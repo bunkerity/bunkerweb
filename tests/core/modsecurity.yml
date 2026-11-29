@@ -118,6 +118,35 @@ actions:
     status: 404
     integrations:
       - "All-in-one"
+  # Whitelisted clients must skip phase 1 CRS rules (e.g. 920420) as well as later phases.
+  whitelist_phase1_non_whitelisted:
+    type: status
+    url: "http://www.example.com/?id=/etc/passwd"
+    headers:
+      Content-Type: "application/octet-stream"
+    status: 403
+    log: '[id "920420"]'
+  whitelist_phase1_bypass:
+    type: status
+    url: "http://www.example.com/?id=/etc/passwd"
+    headers:
+      Content-Type: "application/octet-stream"
+    status: 200
+    not_log: '[id "920420"]'
+    config:
+      USE_WHITELIST: "yes"
+      WHITELIST_IP: "0.0.0.0/0"
+  whitelist_phase1_bypass_global:
+    type: status
+    url: "http://www.example.com/?id=/etc/passwd"
+    headers:
+      Content-Type: "application/octet-stream"
+    status: 200
+    not_log: '[id "920420"]'
+    config:
+      USE_MODSECURITY_GLOBAL_CRS: "yes"
+      USE_WHITELIST: "yes"
+      WHITELIST_IP: "0.0.0.0/0"
 
 config:
   USE_MODSECURITY: "yes"

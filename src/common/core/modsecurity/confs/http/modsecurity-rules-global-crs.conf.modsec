@@ -160,8 +160,11 @@ include /etc/nginx/modsec-crs/*.conf
     {% endif %}
 include /etc/nginx/http/*.modsec-crs
 
-# Check if client is whitelisted
-SecRule ENV:is_whitelisted "yes" "id:9800000,phase:1,allow,nolog,ctl:ruleEngine=Off"
+# Check if client is whitelisted. Keep allow separate from ctl:ruleEngine=Off because
+# libModSecurity runs ctl actions before disruptive actions and skips allow once the
+# engine is Off; 9800001 only fires as a fallback when SecRuleEngine is DetectionOnly.
+SecRule ENV:is_whitelisted "yes" "id:9800000,phase:1,allow,nolog"
+SecRule ENV:is_whitelisted "yes" "id:9800001,phase:1,pass,nolog,ctl:ruleEngine=Off"
 
 # include OWASP CRS rules
     {% if effective_crs_version == "3" %}
