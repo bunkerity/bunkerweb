@@ -231,12 +231,12 @@ def test_the_redis_client_is_built_from_the_global_configuration(h, redis_calls)
     assert kwargs["redis_username"] is None and kwargs["redis_password"] == "pw"
 
 
-def test_redis_ssl_verification_defaults_to_on(h, redis_calls):
+def test_redis_ssl_verification_defaults_to_off(h, redis_calls):
     h.config.get_config.return_value = {"USE_REDIS": "yes"}
 
     h.utils.get_redis_client()
 
-    assert redis_calls[0]["redis_ssl_verify"] is True
+    assert redis_calls[0]["redis_ssl_verify"] is False
 
 
 def test_the_redis_client_is_cached_per_request(h, redis_calls):

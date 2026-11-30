@@ -284,7 +284,7 @@ Advanced ACME certificate management with custom CA support, certificate monitor
 | `ACME_EAB_HMAC_KEY`                  |             | multisite | 否     | External Account Binding HMAC key (base64-encoded, required when EAB Key ID is set).                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `ACME_CA_CERT_PATH`                  |             | multisite | 否     | File path to the root CA certificate for private ACME servers (Step CA, Vault PKI). Required when the CA root is not in the system trust store.                                                                                                                                                                                                                                                                                                                                                  |
 | `ACME_CHALLENGE`                     | `http`      | multisite | 否     | ACME challenge type. HTTP-01 is simplest; DNS-01 is required for wildcard certificates; TLS-ALPN-01 works when port 80 is unavailable but needs a core with the ClientHello plugin hook (1.6.18~rc3 or later).                                                                                                                                                                                                                                                                                   |
-| `ACME_DNS_PROVIDER`                  |             | multisite | 否     | DNS provider for DNS-01 challenges. Hosttech requires BunkerWeb core 1.6.18~rc5 or newer.                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `ACME_DNS_PROVIDER`                  |             | multisite | 否     | DNS provider for DNS-01 challenges. Hosttech requires BunkerWeb core 1.6.18 or newer.                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `ACME_DNS_CREDENTIAL_ITEM`           |             | multisite | 是     | Configuration item for the DNS provider credentials (e.g. 'cloudflare_api_token 123456'). Values can be base64 encoded.                                                                                                                                                                                                                                                                                                                                                                          |
 | `ACME_DNS_CREDENTIAL_DECODE_BASE64`  | `yes`       | multisite | 是     | Automatically decode base64 encoded DNS provider credentials.                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `ACME_DNS_PROPAGATION`               | `default`   | multisite | 否     | DNS-01 propagation wait in seconds. 'default': 120s for most providers, Hosttech's 600s default, or Route53's sync polling. Set a number to override.                                                                                                                                                                                                                                                                                                                                            |
@@ -622,6 +622,53 @@ BunkerWeb 允许您指定某些用户、IP 或请求应完全绕过 antibot 挑�
         - Cap.js **instrumentation 挑战**（默认开启）通过 `eval` 执行服务器提供的 JavaScript，nonce 无法对其授权。BunkerWeb 在同源隔离 iframe 中运行小组件，由该 iframe 携带所需的 `'unsafe-eval'`，因此主挑战页面保持严格的、无 `eval` 的 CSP——无需任何配置。
 
     有关其他配置选项，请参阅[通用设置](#通用设置)。
+
+=== "ALTCHA"
+
+    ALTCHA 提供工作量证明挑战。请在您控制的 HTTPS 源（例如 `https://altcha.example.com`）上托管浏览器组件和挑战端点，并运行自己的验证服务。将 [官方 npm 包 `altcha@2.2.4`](https://www.npmjs.com/package/altcha/v/2.2.4) 中的 `dist/altcha.js` 原样部署为 `/assets/altcha.min.js` 上的 JavaScript 模块。框架会检查模块的完整性。通过 `GET /v1/challenge?apiKey=<sitekey>` 提供标准 v1 SHA 挑战，省略 `X-Altcha-Config` 覆盖项。在模块和挑战端点的 CORS 策略中允许受保护站点的 HTTPS 源，并将挑战及挑战页面排除在反向代理或 CDN 的共享缓存之外。
+
+    浏览器访问的 HTTPS 源和所有 HTTPS 验证服务都必须使用 DNS 主机名。将 `ANTIBOT_ALTCHA_BACKEND_URL` 留空即可使用前端进行验证。内部 HTTP 验证服务可以使用 IP 地址。
+
+    | 设置                          | 默认值 | 上下文    | 多个 | 描述                                  |
+    | ----------------------------- | ------ | --------- | ---- | ------------------------------------- |
+    | `USE_ANTIBOT`                 | `no`   | multisite | 否   | 设为 `altcha` 以启用此挑战。          |
+    | `ANTIBOT_ALTCHA_FRONTEND_URL` |        | multisite | 否   | 提供浏览器组件和挑战端点的 HTTPS 源。 |
+    | `ANTIBOT_ALTCHA_BACKEND_URL`  |        | multisite | 否   | 验证服务的内部源。留空时使用前端源。  |
+    | `ANTIBOT_ALTCHA_SITEKEY`      |        | multisite | 否   | 发送到挑战端点的公开站点密钥。        |
+    | `ANTIBOT_ALTCHA_SECRET`       |        | multisite | 否   | 验证请求所需的服务端密钥。            |
+
+    两个 URL 都只填写源，即协议、主机和可选端口。验证端点应仅供 BunkerWeb 访问，即使它与前端共用同一个源。组件在受保护站点的隔离框架中运行。
+
+    挑战表单向 BunkerWeb 提交 `altcha` 和 `next`。BunkerWeb 向 `POST /v1/verify/signature` 发送 JSON，字段为 `"payload"`（表单中的 `altcha` 值）和 `"secret"`。只有响应为 HTTP 200，且 JSON 对象中包含 `"verified": true` 和与配置的站点密钥完全一致的 `"apiKey"` 字符串时，BunkerWeb 才接受验证结果。验证服务必须验证证明及其站点绑定，检查有效期，并确保每份证明只能在所有副本间原子地使用一次。
+
+    免费的开源 ALTCHA 组件和 SDK 可与运营方提供的、实现此 v1 接口约定的验证服务搭配使用。Sentinel 是独立的付费自托管产品。部署前请确认具体的 Sentinel 版本符合上述接口约定。[ALTCHA 许可与产品对比](https://altcha.org/docs/open-source-vs-paid/)
+
+    **使用 Helm 和 Kubernetes Ingress**
+
+    对于 BunkerWeb 已发现的 `app.example.com` 服务，请先配置服务端密钥。在调度器所在的命名空间创建名为 `altcha-app` 的 Secret，键名为 `secret`。在以下 Helm values 中引用它。`app.example.com_` 前缀将此设置限定在该服务。
+
+    ```yaml
+    scheduler:
+      extraEnvs:
+        - name: app.example.com_ANTIBOT_ALTCHA_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: altcha-app
+              key: secret
+    ```
+
+    将以下注解添加到现有 Ingress。为每个服务配置独立的站点密钥及其对应的服务端密钥。在此处设置前后端源和站点密钥，服务端密钥使用上面的 Secret 引用。
+
+    ```yaml
+    metadata:
+      annotations:
+        bunkerweb.io/USE_ANTIBOT: "altcha"
+        bunkerweb.io/ANTIBOT_ALTCHA_FRONTEND_URL: "https://altcha.example.com"
+        bunkerweb.io/ANTIBOT_ALTCHA_BACKEND_URL: "https://altcha-verifier.example.com"
+        bunkerweb.io/ANTIBOT_ALTCHA_SITEKEY: "app-site-key"
+    ```
+
+    回滚时，在 Ingress 中恢复之前的 `USE_ANTIBOT` 值及相应设置。等待 BunkerWeb 应用变更，并验证之前的提供方能完成挑战。随后删除不再使用的 ALTCHA 设置和 Secret 引用。
 
 ### 示例配置
 
@@ -1113,8 +1160,12 @@ STREAM 支持 :warning:
     | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
     | `ip:danmeuk-tor-exit`                     | Tor 出口节点 IP (dan.me.uk)                                                                                                                                                 | `https://www.dan.me.uk/torlist/?exit`                                                                                                 |
     | `ua:mitchellkrogza-bad-user-agents`       | Nginx 阻止不良机器人、垃圾邮件引荐来源、漏洞扫描器、用户代理、恶意软件、广告软件、勒索软件、恶意网站，具有反 DDOS、Wordpress 主题检测器阻止和针对重复违规者的 Fail2Ban Jail | `https://raw.githubusercontent.com/mitchellkrogza/nginx-ultimate-bad-bot-blocker/master/_generator_lists/bad-user-agents.list`        |
-    | `ip:laurent-minne-data-shield-aggressive` | Data-Shield IPv4 Blocklist - Laurent M. - 适用于 Web 应用, WordPress, VPS (Apache/Nginx)                                                                                    | `https://raw.githubusercontent.com/duggytuxy/Data-Shield_IPv4_Blocklist/refs/heads/main/prod_data-shield_ipv4_blocklist.txt`          |
-    | `ip:laurent-minne-data-shield-critical`   | Data-Shield IPv4 Blocklist - Laurent M. - 适用于 DMZs, SaaS, API 和关键资产                                                                                                 | `https://raw.githubusercontent.com/duggytuxy/Data-Shield_IPv4_Blocklist/refs/heads/main/prod_critical_data-shield_ipv4_blocklist.txt` |
+    | `ip:laurent-minne-data-shield-aggressive` | Data-Shield IPv4 Blocklist (Community Standard) - Laurent M.                                                                                                                | `https://raw.githubusercontent.com/duggytuxy/Data-Shield_IPv4_Blocklist/refs/heads/main/prod_data-shield_ipv4_blocklist.txt`          |
+
+    !!! info "Data-Shield Pro"
+        [Data-Shield Pro](https://data-shield.eu/?utm_source=external-docs&utm_medium=cta&utm_campaign=bunkerweb-docs) 是付费订阅，包含 Critical 配置：在 Standard 列表的基础上增加更多被阻止的来源，用于更严格的入站过滤，但误拦合法流量的风险更高。原 `ip:laurent-minne-data-shield-critical` 预设已停用，现在下载免费的 Community Standard 列表。
+
+        Pro 源需要身份验证，而 BunkerWeb 没有单独的订阅源凭据设置。嵌入 URL 设置中的凭据（`http://user:pass@url`）会保存在该设置中，并显示在 Web 界面和日志里。因此请遵循[供应商指南](https://data-shield.eu/docs/?utm_source=external-docs&utm_medium=cta&utm_campaign=bunkerweb-docs)：不要把设备令牌放进 URL，而是在您自己的网络中使用中继，即一个向上游进行身份验证、并仅向您的 BunkerWeb 实例提供该文件的服务，然后将中继 URL 添加到 `BLACKLIST_IP_URLS`。HTTP Basic 选项以设备 ID 作为用户名、令牌作为密码，但这会把令牌保存在该设置中。订阅用户可在[订阅者门户](https://feeds.data-shield.eu/?utm_source=external-docs&utm_medium=cta&utm_campaign=bunkerweb-docs)中管理设备。
 
     **配置：** 指定多个列表，以空格分隔。例如：
     ```yaml
@@ -1123,9 +1174,6 @@ STREAM 支持 :warning:
 
     !!! tip "社区与手动配置"
         社区黑名单提供了一种方便的方式来开始使用经过验证的黑名单源。您可以将它们与手动 URL 配置一起使用，以实现最大的灵活性。
-
-    !!! note "致谢"
-        感谢 Laurent Minne 贡献了 [Data-Shield 阻止列表](https://duggytuxy.github.io/#)！
 
 === "IP 地址"
     **这是做什么的：** 根据访问者的 IP 地址或网络阻止访问。
@@ -2025,7 +2073,7 @@ CrowdSec 是一种现代的开源安全引擎，它基于行为分析和社区�
     services:
       bunkerweb:
         # 这是将用于在调度器中识别实例的名称
-        image: bunkerity/bunkerweb:1.6.18-rc5
+        image: bunkerity/bunkerweb:1.6.19-rc2
         ports:
           - "80:8080/tcp"
           - "443:8443/tcp"
@@ -2042,7 +2090,7 @@ CrowdSec 是一种现代的开源安全引擎，它基于行为分析和社区�
             syslog-address: "udp://10.20.30.254:514" # syslog 服务的 IP 地址
 
       bw-scheduler:
-        image: bunkerity/bunkerweb-scheduler:1.6.18-rc5
+        image: bunkerity/bunkerweb-scheduler:1.6.19-rc2
         environment:
           <<: *bw-env
           BUNKERWEB_INSTANCES: "bunkerweb" # 确保设置正确的实例名称
@@ -4500,7 +4548,7 @@ ModSecurity 插件将功能强大的 [ModSecurity](https://modsecurity.org) Web 
     为了在绕过 ModSecurity 后仍保护上传内容，请将其与文件扫描插件配合使用，例如 [ClamAV](https://github.com/bunkerity/bunkerweb-plugins/tree/main/clamav) 或 [VirusTotal](https://github.com/bunkerity/bunkerweb-plugins/tree/main/virustotal)——它们检查上传文件本身，而不是原始请求体。
 
 !!! warning "响应体阻断与压缩响应"
-    如果响应体阻断规则在响应头发送后才触发，客户端可能先收到原始状态码（如 `200`），随后出现响应体不完整或分块传输错误，而不是完整的 `403` 响应。BunkerWeb 应用 gzip、Brotli 或 zstd 压缩时都可能出现这种情况。从 `1.6.18~rc5` 开始，Brotli 的行为与 gzip 已有的行为一致。请检查 ModSecurity 审计日志和错误日志，确定触发的规则，并用范围严格受限的排除规则处理已确认的误报。
+    如果响应体阻断规则在响应头发送后才触发，客户端可能先收到原始状态码（如 `200`），随后出现响应体不完整或分块传输错误，而不是完整的 `403` 响应。BunkerWeb 应用 gzip、Brotli 或 zstd 压缩时都可能出现这种情况。从 `1.6.18` 开始，Brotli 的行为与 gzip 已有的行为一致。请检查 ModSecurity 审计日志和错误日志，确定触发的规则，并用范围严格受限的排除规则处理已确认的误报。
 
 !!! warning "上游压缩的响应体"
     CRS v4 不检查上游已经压缩的响应体（`gzip`、`br` 或 `zstd`）。BunkerWeb 不会为检查而解压这些响应体。如果需要检查响应体，请配置上游返回未压缩的内容。对于遵循此请求头的上游，可以仅在受影响的服务和 location 中移除转发请求的 `Accept-Encoding` 头，以请求未压缩的响应：
@@ -4565,14 +4613,14 @@ SecAction \
 - 该操作在**阶段 1**（请求生命周期的早期）执行。
 - 它通过设置变量 `tx.crs_exclusions_wordpress` 来启用 WordPress 特定的 CRS 排除项。
 
-#### 使用 `modsec` 更新 CRS 规则
+#### 使用 `modsec-crs` 更新 CRS 规则
 
-要微调已加载的 CRS 规则，您可以使用 `modsec` 类型的自定义配置。例如，您可以为某些请求路径删除特定的规则或标签：
+要微调已加载的 CRS 规则，您可以使用 `modsec-crs` 类型的自定义配置。例如，您可以为某些请求路径删除特定的规则或标签。`ctl:ruleRemove*` 操作只影响在它之后执行的规则，因此下面的规则在 `phase:1` 中执行，并且该配置在 CRS 之前加载：
 
 ```conf
-SecRule REQUEST_FILENAME "/wp-admin/admin-ajax.php" "id:1,ctl:ruleRemoveByTag=attack-xss,ctl:ruleRemoveByTag=attack-rce"
-SecRule REQUEST_FILENAME "/wp-admin/options.php" "id:2,ctl:ruleRemoveByTag=attack-xss"
-SecRule REQUEST_FILENAME "^/wp-json/yoast" "id:3,ctl:ruleRemoveById=930120"
+SecRule REQUEST_FILENAME "/wp-admin/admin-ajax.php" "id:1,phase:1,pass,t:none,nolog,ctl:ruleRemoveByTag=attack-xss,ctl:ruleRemoveByTag=attack-rce"
+SecRule REQUEST_FILENAME "/wp-admin/options.php" "id:2,phase:1,pass,t:none,nolog,ctl:ruleRemoveByTag=attack-xss"
+SecRule REQUEST_FILENAME "^/wp-json/yoast" "id:3,phase:1,pass,t:none,nolog,ctl:ruleRemoveById=930120"
 ```
 
 在此示例中：
@@ -4580,6 +4628,8 @@ SecRule REQUEST_FILENAME "^/wp-json/yoast" "id:3,ctl:ruleRemoveById=930120"
 - **规则 1**：为对 `/wp-admin/admin-ajax.php` 的请求删除标记为 `attack-xss` 和 `attack-rce` 的规则。
 - **规则 2**：为对 `/wp-admin/options.php` 的请求删除标记为 `attack-xss` 的规则。
 - **规则 3**：为匹配 `/wp-json/yoast` 的请求删除特定规则（ID `930120`）。
+
+在加载配置时生效的 `SecRuleRemoveById`、`SecRuleRemoveByTag`、`SecRuleUpdateTargetById` 和 `SecRuleUpdateTargetByTag` 指令，应放在 `modsec` 类型的自定义配置中（位于 CRS 之后）。
 
 !!! info "执行顺序"
     BunkerWeb 中 ModSecurity 的执行顺序如下，确保了规则应用的清晰和逻辑性：
@@ -4720,7 +4770,7 @@ BunkerWeb 会基于您配置的 CA 证书包和策略评估每一次 TLS 握手�
 
 1. 插件持续监控所选站点的 HTTPS 握手。
 2. 在 TLS 交换阶段，BunkerWeb 检查客户端证书，并与指定的受信任存储进行链路校验。
-3. 验证模式决定是否拒绝、宽松接受或仅用于诊断地放行未携带证书的客户端。
+3. 验证模式决定是拒绝、放行未携带证书的客户端，还是仅用于诊断地接受。参见下文“各模式保护什么”。
 4. （可选）BunkerWeb 通过 `X-SSL-Client-*` 请求头暴露验证结果，便于上游应用实现自定义的访问逻辑。
 
 !!! success "主要优势"
@@ -4736,37 +4786,83 @@ BunkerWeb 会基于您配置的 CA 证书包和策略评估每一次 TLS 握手�
 
 1. **启用功能：** 在目标站点将 `USE_MTLS` 设置为 `yes`。
 2. **提供 CA 证书包：** 将 `MTLS_CA_CERTIFICATE` 指向 Scheduler 可读取的 PEM 文件，或通过 `MTLS_CA_CERTIFICATE_DATA` 直接提供 base64/PEM 内联数据。Scheduler 会验证、缓存并将证书包分发到每个实例，无需逐实例挂载。
-3. **选择验证模式：** `on` 强制要求证书，`optional` 允许回退，`optional_no_ca` 仅用于短期诊断。
+3. **选择验证模式：** `on` 强制要求证书，`optional` 放行未携带证书的客户端（仅在 `MTLS_URL` 列出的路径上要求证书），`optional_no_ca` 仅用于短期诊断。
 4. **调节链路深度：** 若组织存在多级中间证书，可调整 `MTLS_VERIFY_DEPTH`。
 5. **转发验证结果（可选）：** 若后端需要检查证书信息，请保持 `MTLS_FORWARD_CLIENT_HEADERS` 为 `yes`。
 6. **维护吊销数据：** 若发布 CRL，请配置 `MTLS_CRL`（或 `MTLS_CRL_DATA`），使 BunkerWeb 能拒绝已吊销的证书。
+7. **选择明文 HTTP 的处理方式：** `MTLS_HTTP_POLICY`（默认 `redirect`）决定本应受 mTLS 保护的明文 HTTP 请求如何处理。
+8. **决定证书失败是否计入封禁（可选）：** `MTLS_COUNT_BAD_BEHAVIOR`（默认 `no`）可让 Bad Behavior 统计这些失败。
 
 Scheduler 会先验证完整的候选 CA 证书包以及每个 CRL，再替换缓存文件。若 CRL 无法解析，或其签发者存在于证书包中而签名校验失败，该 CRL 会被拒绝；若签发 CRL 的 CA 不在证书包内，则记录警告后照常发布，因为 NGINX 会使用客户端提供的中间证书构建证书链。如果数据无法读取、格式无效或不匹配，则保留原有的 CA/CRL 配对并记录错误。请同时轮换 CA 和对应的 CRL，并及时修复无效来源，尤其要在 CRL 到期前完成。同时清空 `MTLS_CRL` 和 `MTLS_CRL_DATA` 表示主动移除吊销检查。移除 CA 配置、禁用 mTLS 或删除服务会移除相应的缓存文件；只要 `USE_MTLS` 仍为 `yes` 且模式不是 `optional_no_ca`，`ssl_verify_client` 就会继续针对内置的占位 CA 生效：`on` 模式下所有客户端都会收到 400，`optional` 模式下所有出示证书的客户端都会收到 400，直到重新配置 CA 为止。实际发生的移除会请求重新加载配置。
 
+`client-cert` 任务每小时运行一次，因此您在磁盘上替换的 CA 证书包或 CRL 文件会在一小时内被获取。对于已过期的 CRL（在发布新的 CRL 之前，由该 CA 签发的所有客户端都会被拒绝）和已过期的 CA 证书，任务会记录错误。对于 7 天内到期的 CRL、30 天内到期的 CA 证书、证书包中不是 CA 的证书，以及（一旦配置了至少一个 CRL）证书包中没有 CRL 的每个 CA，任务会记录警告。缺少 CRL 的警告会点名每个没有 CRL 的 CA：证书链中每个签发证书的 CA（包括根 CA）都必须在 CRL 集合中有对应的 CRL，否则证书链包含其签发证书的客户端会被拒绝。上述各种情况下，任务仍会发布这些材料：无论如何 NGINX 都会拒绝受影响的客户端，保留旧材料也不会更好。
+
+### 各模式保护什么
+
+“到达您的后端”指其他 BunkerWeb 插件也接受该请求之后，请求被转发到服务。
+
+- **`on`：** 每个 HTTPS 请求都需要能通过 CA 证书包验证的证书。没有证书或证书无效的请求会收到 NGINX 返回的 `400`，永远不会到达您的后端。明文 HTTP 遵循 `MTLS_HTTP_POLICY`，覆盖所有路径。
+- **不带 `MTLS_URL` 的 `optional`：** 本身不强制任何内容。没有证书的客户端可到达您的后端，无论 HTTPS 还是明文 HTTP。出示无效证书的客户端在 HTTPS 上仍会被拒绝（`400`）。当您的应用读取转发的 `X-SSL-Client-*` 请求头并自行决定时，可使用该模式。
+- **带 `MTLS_URL` 的 `optional`：** 只有匹配规则的路径需要有效证书。在 HTTPS 上，没有证书的客户端在这些路径上会收到 `403`。在明文 HTTP 上，这些路径遵循 `MTLS_HTTP_POLICY`。其他路径无论有无证书都可到达您的后端，HTTPS 和 HTTP 均如此。出示无效证书的客户端在所有路径上都会被拒绝（`400`）。
+- **`optional_no_ca`：** 用于诊断，而非保护。NGINX 会请求证书，并容忍信任链错误（自签名证书、未知颁发者、不受信任的证书链），因此没有任何 CA 担保的客户端仍能完成握手。其他任何验证错误仍会在 HTTPS 上以 `400` 拒绝客户端，例如已过期或已吊销的证书。不带 `MTLS_URL` 时不强制任何内容。带 `MTLS_URL` 时，匹配的路径仍需要能通过 CA 证书包验证的证书；若未配置 CA 证书包，则无法验证任何证书，这些路径会拒绝所有客户端。
+
+在 `SECURITY_MODE=detect` 下，BunkerWeb 自身发出的拒绝和重定向（按路径规则、明文 HTTP 策略、无效的 `MTLS_URL` 规则）只会被记录而不会执行，请求会继续交给下一个插件。`on` 和 `optional` 在握手层面的检查由 NGINX 完成，不受安全模式影响。
+
+### 明文 HTTP 请求
+
+客户端证书只在 TLS 内传输，因此握手层面的检查无法保护明文 HTTP。对于 `USE_MTLS` 为 `yes` 的服务，`MTLS_HTTP_POLICY` 决定本应受 mTLS 保护的明文 HTTP 请求如何处理：`MTLS_VERIFY_CLIENT` 为 `on` 时是所有路径，否则是 `MTLS_URL` 匹配的路径。在不带 `MTLS_URL` 的 `optional` 或 `optional_no_ca` 下，mTLS 在 HTTPS 上不保护任何内容，因此在 HTTP 上同样不保护。
+
+- `redirect`（默认）：客户端会收到指向同一 URL 的 HTTPS 地址的 `301`。没有可用 `Host` 请求头的请求则会被拒绝。该重定向会保留 `Host` 请求头中的端口，与 SSL 插件的重定向一致：当 HTTP 与 HTTPS 端口不同且不是标准的 80/443 组合时，客户端会被通过 HTTPS 重定向到 HTTP 端口号。此时请使用 `MTLS_HTTP_POLICY=deny`，或在 BunkerWeb 前端做重定向。
+- `deny`：请求以拒绝状态码被拒绝（`DENY_HTTP_STATUS`，默认 `403`）。
+- `allow`：当 `MTLS_VERIFY_CLIENT` 为 `on` 时，明文 HTTP 像以前一样被提供服务。`MTLS_URL` 路径仍被拒绝。
+
+SSL 插件已经发出的 HTTPS 重定向（`REDIRECT_HTTP_TO_HTTPS`，或其检测到 HTTPS 时的 `AUTO_REDIRECT_HTTP_TO_HTTPS`）优先生效，因此该策略只会看到这种重定向放行的明文 HTTP 请求。ACME HTTP-01 质询仍可访问：当某个 solver 拥有它时，对 `/.well-known/acme-challenge/<token>` 的明文 HTTP `GET` 或 `HEAD` 不会被处理，即存在令牌的本地 Let's Encrypt solver，或将 `LETS_ENCRYPT_PASSTHROUGH` 或 `ACME_PASSTHROUGH` 设为 `yes`。`/.well-known/acme-challenge/` 下的其他任何路径都遵循该策略。在服务上将 `LISTEN_HTTP` 设为 `no` 可完全关闭明文 HTTP 端口。
+
 ### 配置设置
 
-| 设置                           | 默认值 | 上下文    | 多个 | 说明                                                                                                                                                                                                |
-| ------------------------------ | ------ | --------- | ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `USE_MTLS`                     | `no`   | multisite | 否   | **启用 mutual TLS：** 为当前站点启用客户端证书认证。                                                                                                                                                |
-| `MTLS_CA_CERTIFICATE_PRIORITY` | `file` | multisite | 否   | **客户端 CA 证书包优先级：** 客户端 CA 证书包的来源：`file`（路径）或 `data`（base64/PEM）。                                                                                                        |
-| `MTLS_CA_CERTIFICATE`          |        | multisite | 否   | **客户端 CA 证书包路径：** 受信任客户端 CA 证书包（PEM）的路径，需 Scheduler 可读。当 `MTLS_VERIFY_CLIENT` 为 `on` 或 `optional` 时必填。                                                           |
-| `MTLS_CA_CERTIFICATE_DATA`     |        | multisite | 否   | **客户端 CA 证书包数据：** 直接以 base64 或 PEM 提供的受信任客户端 CA 证书包（例如通过 Web UI）。                                                                                                   |
-| `MTLS_VERIFY_CLIENT`           | `on`   | multisite | 否   | **验证模式：** 选择是否强制要求证书（`on`）、允许可选证书（`optional`），或在不验证 CA 的情况下接受证书（`optional_no_ca`）。                                                                       |
-| `MTLS_URL`                     |        | multisite | 是   | **mTLS URL：** 用于与请求 URI 匹配的正则表达式，仅在匹配的路径上强制要求有效的客户端证书（仅 HTTP）。需要将 `MTLS_VERIFY_CLIENT` 设置为 `optional` 或 `optional_no_ca`。留空则对整个站点强制 mTLS。 |
-| `MTLS_VERIFY_DEPTH`            | `2`    | multisite | 否   | **验证深度：** 接受的客户端证书最大链深。                                                                                                                                                           |
-| `MTLS_FORWARD_CLIENT_HEADERS`  | `yes`  | multisite | 否   | **转发客户端请求头：** 传播验证结果（状态、DN、签发者、序列号、指纹和有效期等 `X-SSL-Client-*` 请求头）。客户端自行发送的 `X-SSL-*` 请求头总是在入口处被剥离，因此这些值无法被伪造。                |
-| `MTLS_CRL_PRIORITY`            | `file` | multisite | 否   | **客户端 CRL 优先级：** CRL 的来源：`file`（路径）或 `data`（base64/PEM）。                                                                                                                         |
-| `MTLS_CRL`                     |        | multisite | 否   | **客户端 CRL 路径：** 指向 PEM 编码证书吊销列表的可选路径，需 Scheduler 可读。仅在成功加载 CA 证书包时生效。NGINX 要求 CRL 文件包含验证链中每个 CA 的吊销列表。                                     |
-| `MTLS_CRL_DATA`                |        | multisite | 否   | **客户端 CRL 数据：** 直接以 base64 或 PEM 提供的吊销列表。                                                                                                                                         |
+| 设置                           | 默认值     | 上下文    | 多个 | 说明                                                                                                                                                                                                                                                                                                                                   |
+| ------------------------------ | ---------- | --------- | ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `USE_MTLS`                     | `no`       | multisite | 否   | **启用 mutual TLS：** 为当前站点启用客户端证书认证。                                                                                                                                                                                                                                                                                   |
+| `MTLS_CA_CERTIFICATE_PRIORITY` | `file`     | multisite | 否   | **客户端 CA 证书包优先级：** 客户端 CA 证书包的来源：`file`（路径）或 `data`（base64/PEM）。                                                                                                                                                                                                                                           |
+| `MTLS_CA_CERTIFICATE`          |            | multisite | 否   | **客户端 CA 证书包路径：** 受信任客户端 CA 证书包（PEM）的路径，需 Scheduler 可读。当 `MTLS_VERIFY_CLIENT` 为 `on` 或 `optional` 时必填。                                                                                                                                                                                              |
+| `MTLS_CA_CERTIFICATE_DATA`     |            | multisite | 否   | **客户端 CA 证书包数据：** 直接以 base64 或 PEM 提供的受信任客户端 CA 证书包（例如通过 Web UI）。                                                                                                                                                                                                                                      |
+| `MTLS_VERIFY_CLIENT`           | `on`       | multisite | 否   | **验证模式：** `on` 要求每个 HTTPS 请求都带有效证书。`optional` 请求证书、拒绝无效证书，除非设置了 `MTLS_URL`，否则不再强制其他内容。`optional_no_ca` 请求证书但不对照 CA 验证（仅用于诊断）。参见“各模式保护什么”。                                                                                                                   |
+| `MTLS_URL`                     |            | multisite | 是   | **mTLS URL：** 作用于规范化请求 URI 的正则表达式，仅在匹配的路径上要求有效的客户端证书，HTTPS 与明文 HTTP 均适用。需要将 `MTLS_VERIFY_CLIENT` 设置为 `optional`。区分大小写，请锚定到目录。留空表示没有按路径的规则：在 `optional` 或 `optional_no_ca` 下不强制任何内容，要对整个站点要求证书，需将 `MTLS_VERIFY_CLIENT` 设置为 `on`。 |
+| `MTLS_HTTP_POLICY`             | `redirect` | multisite | 否   | **HTTP 策略：** 对本应受 mTLS 保护的明文 HTTP 请求如何处理：`redirect` 重定向到 HTTPS，`deny` 拒绝，`allow` 放行（仅限全站模式，`MTLS_URL` 路径仍被拒绝）。                                                                                                                                                                            |
+| `MTLS_COUNT_BAD_BEHAVIOR`      | `no`       | multisite | 否   | **在 Bad Behavior 中统计 mTLS 失败：** 让 Bad Behavior 统计客户端证书缺失或无效时 NGINX 返回的 `400`，以及 mTLS 自身发出的拒绝。设为 `no` 时，没有有效证书的客户端不会仅因此被封禁。                                                                                                                                                   |
+| `MTLS_VERIFY_DEPTH`            | `2`        | multisite | 否   | **验证深度：** 接受的客户端证书最大链深。                                                                                                                                                                                                                                                                                              |
+| `MTLS_FORWARD_CLIENT_HEADERS`  | `yes`      | multisite | 否   | **转发客户端请求头：** 传播验证结果（状态、DN、签发者、序列号、指纹和有效期等 `X-SSL-Client-*` 请求头）。客户端自行发送的 `X-SSL-*` 请求头总是在入口处被剥离，因此这些值无法被伪造。                                                                                                                                                   |
+| `MTLS_CRL_PRIORITY`            | `file`     | multisite | 否   | **客户端 CRL 优先级：** CRL 的来源：`file`（路径）或 `data`（base64/PEM）。                                                                                                                                                                                                                                                            |
+| `MTLS_CRL`                     |            | multisite | 否   | **客户端 CRL 路径：** 指向 PEM 编码证书吊销列表的可选路径，需 Scheduler 可读。仅在成功加载 CA 证书包时生效。NGINX 要求链中每个签发证书的 CA（包括根 CA）都提供 CRL。过期的 CRL 会导致其 CA 的客户端被拒绝。                                                                                                                            |
+| `MTLS_CRL_DATA`                |            | multisite | 否   | **客户端 CRL 数据：** 直接以 base64 或 PEM 提供的吊销列表。                                                                                                                                                                                                                                                                            |
 
-!!! tip "锚定路径模式时要覆盖其下的所有内容"
-    请写 `^/admin(/|$)` 而不是 `^/admin$`。只锚定单一精确路径的模式不会匹配 `/admin/`、`/admin%2f` 或 `/admin;foo`，而你的应用仍可能在这些路径上提供同一资源。匹配基于解码并规范化后的路径，因此 `/a/../admin` 和 `//admin` 已被覆盖。
+!!! info "新的 CRL 或客户端 CA 变更会清除已缓存的 TLS 会话"
+    CRL 或客户端 CA 证书包的变更会一次性清除实例中所有已缓存的 TLS 会话，因为会话缓存的名称包含已发布 CA 证书包和 CRL 的哈希值。已吊销的证书无法恢复之前的会话，其他客户端只需重新进行一次完整握手。
+
+!!! tip "谨慎编写 `MTLS_URL` 规则"
+    - 匹配区分大小写：`^/admin` 不匹配 `/Admin`。在模式开头加上 `(?i)` 可忽略大小写。
+    - 正则作用于经 NGINX 规范化后的 URI（已解码、点段已解析、重复斜杠已合并），不含查询字符串，因此 `/a/../admin` 和 `//admin` 已被覆盖。
+    - 请锚定到目录，而不是文件名。请写 `^/admin(/|$)` 而不是 `^/admin$`，后者不匹配 `/admin/`。锚定到文件名的规则（如 `^/admin/index\.html$`）同样不覆盖 `/admin/`：NGINX 会通过内部重定向从该文件提供它。
+    - 路径参数（如 `/admin;x=1`）以及您的后端在 NGINX 之外额外执行的任何规范化（例如 `..;/` 或反斜杠）需要由您自行在正则中覆盖。BunkerWeb 匹配的是 NGINX 看到的 URI。
+    - 无效的正则会以关闭方式失败：任何此前没有规则匹配的请求都会被拒绝（`403`），直到您修复它。BunkerWeb 会在启动时以及每次重新加载后记录一条指明服务和模式的错误。
 
 !!! tip "配置一次，处处分发"
     CA 证书包和吊销列表无需挂载到 BunkerWeb 容器中。只需将文件路径或内联数据提供给 Scheduler；Scheduler 会验证、缓存并将其分发到每个实例。更新会在下一次任务运行时自动获取并重新分发。
 
 !!! warning "严格模式需提供 CA 证书包"
     当 `MTLS_VERIFY_CLIENT` 为 `on` 或 `optional` 时，Scheduler 必须能够验证并缓存客户端 CA 证书包。在证书包通过验证并分发之前，每个实例都会回退到一个没有任何客户端能够构建信任链的占位 CA。在 `on` 模式下，所有客户端都会被拒绝，而此前该服务是在完全不做客户端验证的情况下运行的。在 `optional` 模式下，不提供证书的客户端仍会被放行，这正是该模式的含义；此类请求的强制执行来自 `MTLS_URL`，且仅在其已设置时生效，若留空则没有任何强制执行。而提供了证书的客户端会被拒绝，因为没有任何东西可以用来验证它。`optional_no_ca` 仅建议用于排查问题，因为它会降低认证强度。若 Scheduler 在 `/var/cache/bunkerweb` 非持久化的情况下重启，该状态将一直持续，直到首次任务运行完成并重新分发 CA 证书包；因此在需要严格执行策略的场景下，请使用持久化的缓存卷。
+
+!!! warning "mTLS 先于白名单运行"
+    mTLS 在 SSL 插件之后、白名单之前被评估。匹配 `WHITELIST_IP`、`WHITELIST_URI`、`WHITELIST_USER_AGENT`（或 `WHITELIST_RDNS`、`WHITELIST_ASN` 的默认条目）的客户端，在 mTLS 要求证书的地方仍然需要证书。在 1.6.19 之前，白名单会跳过 `MTLS_URL` 检查。若要恢复该优先级，请将 `PLUGINS_ORDER_ACCESS` 设置为 `ssl whitelist mtls`。如果您自行设置了 `PLUGINS_ORDER_ACCESS`（全局或按服务），您的值会被保留：若其中未包含 `mtls`，mTLS 在该处仍会在白名单之后运行。请在该值中将 `mtls` 紧跟在 `ssl` 之后。
+
+!!! info "Bad Behavior 默认不统计证书失败"
+    当 `MTLS_COUNT_BAD_BEHAVIOR` 为 `no` 时，Bad Behavior 插件不会统计客户端证书缺失或无效时 NGINX 返回的 `400`，也不会统计 mTLS 自身发出的拒绝（按路径规则、明文 HTTP 策略、无效的 `MTLS_URL` 正则），因此没有有效证书的客户端不会仅因此被封禁。同一服务上的其他 `400` 仍会计入。设为 `yes` 可重新统计。对证书缺失或无效的响应现在是 BunkerWeb 的 `400` 错误页面，前提是 Errors 插件处理 `400`（默认如此，除非 `ERRORS` 为 `400` 设置了自定义页面）；否则仍是 NGINX 的标准页面。
+
+!!! info "Stream 服务"
+    在 stream 服务上只有握手层面的检查生效，因此只有将 `MTLS_VERIFY_CLIENT` 设为 `on` 才会强制任何内容。`optional` 和 `optional_no_ca` 会放行没有证书的客户端，而 `MTLS_URL` 和 `MTLS_HTTP_POLICY` 仅适用于 HTTP。
+
+!!! info "`X-SSL-Client-*` 请求头只会到达反向代理和 gRPC 上游"
+    BunkerWeb 会把验证结果转发给使用反向代理或 gRPC 插件配置的服务。PHP/FastCGI 和自定义 location 不会收到它们：请在您的配置中自行传递 NGINX 的 `$ssl_client_*` 变量。
 
 !!! info "受信证书与验证"
     BunkerWeb 使用同一份 CA 证书包完成链路校验与信任构建，确保吊销检查和握手验证保持一致。
@@ -4783,10 +4879,10 @@ Scheduler 会先验证完整的候选 CA 证书包以及每个 CRL，再替换�
     然后通过 `REVERSE_PROXY_HEADERS: "X-SSL-Client-Verify $trusted_ssl_verify"` 转发。仅使用 `REVERSE_PROXY_HEADERS` 无效：`proxy_set_header` 求值时 `$http_x_ssl_client_verify` 已经为空，而 `set` 运行在 server-rewrite 阶段，早于剥离。
 
 !!! warning "按路径的 mTLS 需要可选模式"
-    NGINX 的 `ssl_verify_client` 指令仅在 `server` 上下文有效，无法置于 `location` 块中。若只想在部分路径上要求证书，请将 `MTLS_VERIFY_CLIENT` 设为 `optional`（或 `optional_no_ca`），使所有路径都能完成握手，然后在 `MTLS_URL_n` 中列出受保护的路径。BunkerWeb 随后会在 Lua 中按请求对匹配的 URL 强制证书。如果在设置 `MTLS_URL_n` 的同时仍将 `MTLS_VERIFY_CLIENT` 保持为 `on`，NGINX 会在握手阶段直接拒绝无证书的客户端，按路径逻辑无从生效，强制仍是全站范围。
+    NGINX 的 `ssl_verify_client` 指令仅在 `server` 上下文有效，无法置于 `location` 块中。若只想在部分路径上要求证书，请将 `MTLS_VERIFY_CLIENT` 设为 `optional`，使所有路径都能完成握手，然后在 `MTLS_URL_n` 中列出受保护的路径。BunkerWeb 随后会在 Lua 中按请求对匹配的 URL 强制证书。要获得真正的强制效果请使用 `optional`：`optional_no_ca` 会在握手时跳过 CA 检查，而按路径的检查仍需要能通过 CA 证书包验证的证书，因此未配置 CA 证书包时，匹配的路径会拒绝所有客户端。如果在设置 `MTLS_URL_n` 的同时仍将 `MTLS_VERIFY_CLIENT` 保持为 `on`，NGINX 会在握手阶段直接拒绝无证书的客户端，按路径逻辑无从生效，强制仍是全站范围（此时 BunkerWeb 会在启动时记录一条警告）。
 
 !!! info "可选模式下浏览器的证书提示"
-    TLS 握手发生在 NGINX 获知请求 URL 之前，因此在 `optional` 模式下，NGINX 仍会在每次连接时发送 `CertificateRequest`。强制变为按路径，但握手层面的请求邀请不会——浏览器在未受保护的路径上仍可能提示选择证书（行为因浏览器而异）。在这些路径上，无论是否提供证书，BunkerWeb 都会放行请求。
+    TLS 握手发生在 NGINX 获知请求 URL 之前，因此在 `optional` 模式下，NGINX 仍会在每次连接时发送 `CertificateRequest`。强制变为按路径，但握手层面的请求邀请不会：浏览器在未受保护的路径上仍可能提示选择证书（行为因浏览器而异）。在这些路径上，无论是否提供证书，BunkerWeb 都会放行请求。
 
 ### 配置示例
 
@@ -4804,7 +4900,7 @@ Scheduler 会先验证完整的候选 CA 证书包以及每个 CRL，再替换�
 
 === "可选客户端认证"
 
-    允许匿名用户访问，但在客户端提供证书时转发证书详情：
+    允许匿名用户访问，但在客户端提供证书时转发证书详情。这本身不强制任何内容：由您的应用根据转发的请求头决定：
 
     ```yaml
     USE_MTLS: "yes"
@@ -4831,17 +4927,18 @@ Scheduler 会先验证完整的候选 CA 证书包以及每个 CRL，再替换�
     USE_MTLS: "yes"
     MTLS_CA_CERTIFICATE: "/etc/bunkerweb/mtls/partner-ca.pem"
     MTLS_VERIFY_CLIENT: "optional"
-    MTLS_URL_1: "^/login"
-    MTLS_URL_2: "^/admin"
+    MTLS_URL_1: "^/login(/|$)"
+    MTLS_URL_2: "^/admin(/|$)"
     MTLS_FORWARD_CLIENT_HEADERS: "yes"
     ```
 
-    | 请求         | 证书        | 结果                        |
-    | ------------ | ----------- | --------------------------- |
-    | `GET /`      | 无          | 允许（路径不受 mTLS 约束）  |
-    | `GET /login` | 无          | 拒绝（`403`）               |
-    | `GET /login` | 有效        | 允许，转发 `X-SSL-Client-*` |
-    | `GET /login` | 无效 / 过期 | 拒绝（`403`）               |
+    | 请求                 | 证书        | 结果                                               |
+    | -------------------- | ----------- | -------------------------------------------------- |
+    | `GET /`              | 无          | 允许（路径不受 mTLS 约束）                         |
+    | `GET /login`         | 无          | 拒绝（`403`）                                      |
+    | `GET /login`         | 有效        | 允许，转发 `X-SSL-Client-*`                        |
+    | 任意路径             | 无效 / 过期 | 被 NGINX 拒绝（`400`）                             |
+    | `GET /login`（HTTP） | 无          | 重定向到 HTTPS（`MTLS_HTTP_POLICY` 为 `redirect`） |
 
 ## OpenAPI Validator <img src='../../assets/img/pro-icon.svg' alt='crown pro icon' height='24px' width='24px' style='transform : translateY(3px);'> (PRO)
 

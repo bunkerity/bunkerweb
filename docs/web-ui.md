@@ -47,7 +47,7 @@ The UI expects the scheduler/(BunkerWeb) API/redis/database stack to be reachabl
 
     services:
       bunkerweb:
-        image: bunkerity/bunkerweb:1.6.18-rc5
+        image: bunkerity/bunkerweb:1.6.19-rc2
         ports:
           - "80:8080/tcp"
           - "443:8443/tcp"
@@ -62,7 +62,7 @@ The UI expects the scheduler/(BunkerWeb) API/redis/database stack to be reachabl
           - bw-services
 
       bw-scheduler:
-        image: bunkerity/bunkerweb-scheduler:1.6.18-rc5
+        image: bunkerity/bunkerweb-scheduler:1.6.19-rc2
         environment:
           <<: *service-env
           BUNKERWEB_INSTANCES: "bunkerweb" # Make sure to set the correct instance name
@@ -86,7 +86,7 @@ The UI expects the scheduler/(BunkerWeb) API/redis/database stack to be reachabl
           - bw-db
 
       bw-ui:
-        image: bunkerity/bunkerweb-ui:1.6.18-rc5
+        image: bunkerity/bunkerweb-ui:1.6.19-rc2
         environment:
           <<: *service-env
           ADMIN_USERNAME: "admin"
@@ -347,7 +347,7 @@ log {
 - Dashboard for requests, bans, cache, and jobs; restart/reload instances.
 - Create/update/delete services and global settings with validation against plugin schemas.
 - Upload and manage custom configs (NGINX/ModSecurity) and plugins (external or PRO).
-- View logs, search reports, and inspect cached artefacts.
+- Search reports and inspect cached artefacts. From 1.6.19~rc2, only super-admins can view, stream, or download logs.
 - Manage UI users, roles, sessions, and TOTP with recovery codes.
 - Upgrade to BunkerWeb PRO and inspect license status from the dedicated page.
 

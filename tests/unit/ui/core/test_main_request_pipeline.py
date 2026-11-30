@@ -206,13 +206,16 @@ class TestAuthenticatedSession:
         resp = um.client(None).get("/check")
         assert resp.status_code == 200
 
-    def test_failover_is_announced_with_the_message(self, um):
+    @pytest.mark.parametrize("admin", [True, False], ids=["super-admin", "reader"])
+    def test_failover_is_announced_with_the_message(self, um, monkeypatch, admin):
         um.db.get_metadata.return_value = um.metadata(failover=True, failover_message="nginx: bad directive")
         um.deps.BW_CONFIG.get_plugins.return_value = {}
-        client, _ = authed_env(um)
+        monkeypatch.setattr(um.main, "_list_log_files", lambda: {"main": ["error.log"]})
+        client, _ = authed_env(um, admin=admin, roles=("admin",) if admin else ("reader",))
         messages = flashed(client)
         assert any("could not be applied" in m for m in messages)
         assert any("nginx: bad directive" in m for m in messages)
+        assert any("/logs?file=error.log" in m for m in messages) is admin
 
     def test_applied_changes_are_announced_once(self, um):
         um.data["CONFIG_CHANGED"] = True

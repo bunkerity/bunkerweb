@@ -16,7 +16,7 @@ from flask_login import current_user
 from app.dependencies import BW_CONFIG, DATA, DB
 from app.utils import LOGGER, MAX_PASSWORD_BYTES, USER_PASSWORD_RX, flash, gen_password_hash, password_exceeds_bcrypt_limit, _sanitize_internal_next
 
-from app.routes.utils import REVERSE_PROXY_PATH, handle_error
+from app.routes.utils import REVERSE_PROXY_PATH, can_view_secrets, handle_error
 
 setup = Blueprint("setup", __name__)
 
@@ -90,6 +90,10 @@ def setup_page():
     if admin_user and not ui_reverse_proxy:
         if not current_user.is_authenticated:
             return redirect(url_for("login.login_page", next=url_for("setup.setup_page")))
+
+    # The wizard pre-fills the stored credentials (license key, certificate key, DNS and ZeroSSL secrets): only a user who can save them gets it
+    if current_user.is_authenticated and not can_view_secrets():
+        return redirect(url_for("home.home_page"))
 
     # No admin + authenticated edge case
     if not admin_user and current_user.is_authenticated:

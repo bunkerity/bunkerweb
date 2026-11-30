@@ -1268,7 +1268,7 @@ docker run -d \
   -p 80:8080/tcp \
   -p 443:8443/tcp \
   -p 443:8443/udp \
-  bunkerity/bunkerweb-all-in-one:1.6.18-rc5
+  bunkerity/bunkerweb-all-in-one:1.6.19-rc2
 ```
 
 Standardmäßig stellt der Container Folgendes bereit:
@@ -1284,7 +1284,7 @@ Ein benanntes Volume (oder Bind-Mount) ist erforderlich, um die unter `/data` ge
 ```yaml
 services:
   bunkerweb-aio:
-    image: bunkerity/bunkerweb-all-in-one:1.6.18-rc5
+    image: bunkerity/bunkerweb-all-in-one:1.6.19-rc2
     volumes:
       - bw-storage:/data
 ...
@@ -1362,7 +1362,7 @@ docker run -d \
   -e API_PASSWORD=StrongP@ssw0rd \
   -p 80:8080/tcp -p 443:8443/tcp -p 443:8443/udp \
   -p 8888:8888/tcp \
-  bunkerity/bunkerweb-all-in-one:1.6.18-rc5
+  bunkerity/bunkerweb-all-in-one:1.6.19-rc2
 ```
 
 Empfohlen (hinter BunkerWeb) — veröffentlichen Sie `8888` nicht; verwenden Sie stattdessen einen Reverse-Proxy:
@@ -1370,7 +1370,7 @@ Empfohlen (hinter BunkerWeb) — veröffentlichen Sie `8888` nicht; verwenden Si
 ```yaml
 services:
   bunkerweb-aio:
-    image: bunkerity/bunkerweb-all-in-one:1.6.18-rc5
+    image: bunkerity/bunkerweb-all-in-one:1.6.19-rc2
     container_name: bunkerweb-aio
     ports:
       - "80:8080/tcp"
@@ -1457,7 +1457,7 @@ docker run -d \
   -p 80:8080/tcp \
   -p 443:8443/tcp \
   -p 443:8443/udp \
-  bunkerity/bunkerweb-all-in-one:1.6.18-rc5```
+  bunkerity/bunkerweb-all-in-one:1.6.19-rc2```
 
 * Der **eingebettete CrowdSec-Agent startet nur**, wenn der Container die Umgebungsvariable `USE_CROWDSEC=yes` ohne Präfix und eine lokale `CROWDSEC_API` hat. CrowdSec nur für einen einzelnen Dienst zu aktivieren (`www.example.com_USE_CROWDSEC=yes`) startet ihn nicht.
 * Wenn `USE_CROWDSEC=yes`, wird das Einstiegsskript:
@@ -1516,7 +1516,7 @@ docker run -d \
   -p 80:8080/tcp \
   -p 443:8443/tcp \
   -p 443:8443/udp \
-  bunkerity/bunkerweb-all-in-one:1.6.18-rc5
+  bunkerity/bunkerweb-all-in-one:1.6.19-rc2
 ```
 
 !!! info "Wie es intern funktioniert"
@@ -1538,7 +1538,7 @@ docker run -d \
   -p 80:8080/tcp \
   -p 443:8443/tcp \
   -p 443:8443/udp \
-  bunkerity/bunkerweb-all-in-one:1.6.18-rc5
+  bunkerity/bunkerweb-all-in-one:1.6.19-rc2
 ```
 
 Hinweise:
@@ -1560,7 +1560,7 @@ docker run -d \
   -p 80:8080/tcp \
   -p 443:8443/tcp \
   -p 443:8443/udp \
-  bunkerity/bunkerweb-all-in-one:1.6.18-rc5
+  bunkerity/bunkerweb-all-in-one:1.6.19-rc2
 ```
 
 Es ist derselbe Variablenname wie in den offiziellen CrowdSec-Images, eine bestehende Konfiguration lässt sich also übernehmen.
@@ -1599,7 +1599,7 @@ docker run -d \
   -p 80:8080/tcp \
   -p 443:8443/tcp \
   -p 443:8443/udp \
-  bunkerity/bunkerweb-all-in-one:1.6.18-rc5
+  bunkerity/bunkerweb-all-in-one:1.6.19-rc2
 ```
 
 * Die **lokale Registrierung** wird übersprungen, wenn `CROWDSEC_API` nicht `127.0.0.1` oder `localhost` ist.
@@ -1631,13 +1631,13 @@ Um Ihre Docker-Bereitstellung zu erleichtern, stellen wir auf [Docker Hub](https
 Durch den Zugriff auf diese vorgefertigten Images von Docker Hub können Sie BunkerWeb schnell in Ihrer Docker-Umgebung ziehen und ausführen, wodurch umfangreiche Konfigurations- oder Einrichtungsprozesse entfallen. Dieser optimierte Ansatz ermöglicht es Ihnen, sich auf die Nutzung der Funktionen von BunkerWeb zu konzentrieren, ohne unnötige Komplexität.
 
 ```shell
-docker pull bunkerity/bunkerweb:1.6.18-rc5
+docker pull bunkerity/bunkerweb:1.6.19-rc2
 ```
 
 Docker-Images sind auch auf [GitHub-Paketen](https://github.com/orgs/bunkerity/packages?repo_name=bunkerweb) verfügbar und können über die Repository-Adresse `ghcr.io` heruntergeladen werden:
 
 ```shell
-docker pull ghcr.io/bunkerity/bunkerweb:1.6.18-rc5
+docker pull ghcr.io/bunkerity/bunkerweb:1.6.19-rc2
 ```
 
 Schlüsselkonzepte für die Docker-Integration sind:
@@ -1647,7 +1647,7 @@ Schlüsselkonzepte für die Docker-Integration sind:
 - **Netzwerke**: Docker-Netzwerke spielen eine wichtige Rolle bei der Integration von BunkerWeb. Diese Netzwerke dienen zwei Hauptzwecken: dem Bereitstellen von Ports für Clients und dem Verbinden mit Upstream-Webdiensten. Durch das Bereitstellen von Ports kann BunkerWeb eingehende Anfragen von Clients annehmen und ihnen den Zugriff auf die geschützten Webdienste ermöglichen. Darüber hinaus kann BunkerWeb durch die Verbindung mit Upstream-Webdiensten den Datenverkehr effizient weiterleiten und verwalten und so eine verbesserte Sicherheit und Leistung bieten.
 
 !!! info "Datenbank-Backend"
-    Bitte beachten Sie, dass unsere Anweisungen davon ausgehen, dass Sie SQLite als Standard-Datenbank-Backend verwenden, wie durch die Einstellung `DATABASE_URI` konfiguriert. Es werden jedoch auch andere Datenbank-Backends unterstützt. Weitere Informationen finden Sie in den docker-compose-Dateien im Ordner [misc/integrations](https://github.com/bunkerity/bunkerweb/tree/v1.6.18-rc5/misc/integrations) des Repositorys.
+    Bitte beachten Sie, dass unsere Anweisungen davon ausgehen, dass Sie SQLite als Standard-Datenbank-Backend verwenden, wie durch die Einstellung `DATABASE_URI` konfiguriert. Es werden jedoch auch andere Datenbank-Backends unterstützt. Weitere Informationen finden Sie in den docker-compose-Dateien im Ordner [misc/integrations](https://github.com/bunkerity/bunkerweb/tree/v1.6.19-rc2/misc/integrations) des Repositorys.
 
 ### Docker-Image-Tags {#docker-image-tags}
 
@@ -1674,7 +1674,7 @@ Einstellungen werden dem Scheduler über Docker-Umgebungsvariablen übergeben:
 ...
 services:
   bw-scheduler:
-    image: bunkerity/bunkerweb-scheduler:1.6.18-rc5
+    image: bunkerity/bunkerweb-scheduler:1.6.19-rc2
     environment:
       - MY_SETTING=value
       - ANOTHER_SETTING=another value
@@ -1721,7 +1721,7 @@ Dadurch wird sichergestellt, dass sensible Einstellungen aus der Umgebung und de
 Der [Scheduler](concepts.md#scheduler) läuft in seinem eigenen Container, der auch auf Docker Hub verfügbar ist:
 
 ```shell
-docker pull bunkerity/bunkerweb-scheduler:1.6.18-rc5
+docker pull bunkerity/bunkerweb-scheduler:1.6.19-rc2
 ```
 
 !!! info "BunkerWeb-Einstellungen"
@@ -1742,7 +1742,7 @@ docker pull bunkerity/bunkerweb-scheduler:1.6.18-rc5
 
     services:
       bunkerweb:
-        image: bunkerity/bunkerweb:1.6.18-rc5
+        image: bunkerity/bunkerweb:1.6.19-rc2
         environment:
           # Dies setzt die API-Einstellungen für den BunkerWeb-Container
           <<: *bw-api-env
@@ -1751,7 +1751,7 @@ docker pull bunkerity/bunkerweb-scheduler:1.6.18-rc5
           - bw-universe
 
       bw-scheduler:
-        image: bunkerity/bunkerweb-scheduler:1.6.18-rc5
+        image: bunkerity/bunkerweb-scheduler:1.6.19-rc2
         environment:
           # Dies setzt die API-Einstellungen für den Scheduler-Container
           <<: *bw-api-env
@@ -1769,7 +1769,7 @@ Ein Volume wird benötigt, um die vom Scheduler verwendete SQLite-Datenbank und 
 ...
 services:
   bw-scheduler:
-    image: bunkerity/bunkerweb-scheduler:1.6.18-rc5
+    image: bunkerity/bunkerweb-scheduler:1.6.19-rc2
     volumes:
       - bw-storage:/data
 ...
@@ -1917,7 +1917,7 @@ x-bw-api-env: &bw-api-env
 
 services:
   bunkerweb:
-    image: bunkerity/bunkerweb:1.6.18-rc5
+    image: bunkerity/bunkerweb:1.6.19-rc2
     ports:
       - "80:8080/tcp"
       - "443:8443/tcp"
@@ -1930,7 +1930,7 @@ services:
       - bw-universe
 ...
   bw-scheduler:
-    image: bunkerity/bunkerweb-scheduler:1.6.18-rc5
+    image: bunkerity/bunkerweb-scheduler:1.6.19-rc2
     environment:
       <<: *bw-api-env
       BUNKERWEB_INSTANCES: "bunkerweb" # Diese Einstellung ist obligatorisch, um die BunkerWeb-Instanz anzugeben
@@ -1963,7 +1963,7 @@ x-bw-api-env: &bw-api-env
 
 services:
   bunkerweb:
-    image: bunkerity/bunkerweb:1.6.18-rc5
+    image: bunkerity/bunkerweb:1.6.19-rc2
     ports:
       - "80:8080/tcp"
       - "443:8443/tcp"
@@ -1976,7 +1976,7 @@ services:
       - bw-services
 
   bw-scheduler:
-    image: bunkerity/bunkerweb-scheduler:1.6.18-rc5
+    image: bunkerity/bunkerweb-scheduler:1.6.19-rc2
     depends_on:
       - bunkerweb
     environment:
@@ -2043,8 +2043,8 @@ Um zu beginnen, laden Sie das Installationsskript und seine Prüfsumme herunter 
 
 ```bash
 # Skript und Prüfsumme herunterladen
-curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.18-rc5/install-bunkerweb.sh
-curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.18-rc5/install-bunkerweb.sh.sha256
+curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.19-rc2/install-bunkerweb.sh
+curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.19-rc2/install-bunkerweb.sh.sha256
 
 # Prüfsumme überprüfen
 sha256sum -c install-bunkerweb.sh.sha256
@@ -2147,7 +2147,7 @@ Für nicht-interaktive oder automatisierte Setups kann das Skript mit Befehlszei
 
 | Option                  | Beschreibung                                                                                 |
 | ----------------------- | -------------------------------------------------------------------------------------------- |
-| `-v, --version VERSION` | Gibt die zu installierende BunkerWeb-Version an (z. B. `1.6.18~rc5`).                        |
+| `-v, --version VERSION` | Gibt die zu installierende BunkerWeb-Version an (z. B. `1.6.18`).                        |
 | `-w, --enable-wizard`   | Aktiviert den Einrichtungsassistenten.                                                       |
 | `-n, --no-wizard`       | Deaktiviert den Einrichtungsassistenten.                                                     |
 | `-y, --yes`             | Führt im nicht-interaktiven Modus mit Standardantworten für alle Eingabeaufforderungen aus.  |
@@ -2214,7 +2214,7 @@ sudo ./install-bunkerweb.sh --yes
 sudo ./install-bunkerweb.sh --worker --no-wizard
 
 # Eine bestimmte Version installieren
-sudo ./install-bunkerweb.sh --version 1.6.18~rc5
+sudo ./install-bunkerweb.sh --version 1.6.19~rc2
 
 # Manager-Setup mit entfernten Worker-Instanzen (Instanzen erforderlich)
 sudo ./install-bunkerweb.sh --manager --instances "192.168.1.10 192.168.1.11"
@@ -2345,11 +2345,11 @@ Abhängig von Ihren Entscheidungen während der Installation:
 
 1. Bearbeiten Sie `/etc/bunkerweb/variables.env`, um BunkerWeb manuell zu konfigurieren
 2. Fügen Sie Ihre Servereinstellungen und geschützten Dienste hinzu
-3. Starten Sie den Scheduler neu: `sudo systemctl restart bunkerweb-scheduler`
+3. Laden Sie den Scheduler neu, der die Konfiguration neu generiert und BunkerWeb neu lädt: `sudo systemctl reload bunkerweb-scheduler`. Starten Sie ihn stattdessen neu (`sudo systemctl restart bunkerweb bunkerweb-scheduler`), wenn Sie `DATABASE_URI` oder eine Scheduler-Option wie `HEALTHCHECK_INTERVAL`, `RELOAD_MIN_TIMEOUT` oder die Scheduler-Protokolleinstellungen geändert haben, da der Scheduler diese nur beim Start liest.
 
 ### Installation mit dem Paketmanager
 
-Installieren Sie unter Debian, Ubuntu und RHEL **NGINX 1.30.7 vor BunkerWeb**. Verwenden Sie die vorgefertigten Pakete aus dem [offiziellen NGINX-Repository](https://nginx.org/en/linux_packages.html). Das Kompilieren von NGINX aus dem Quellcode oder die Verwendung von Paketen aus verschiedenen Repositories funktioniert nicht mit den offiziellen vorgefertigten Paketen von BunkerWeb. Sie haben jedoch die Möglichkeit, BunkerWeb aus dem Quellcode zu erstellen.
+Installieren Sie unter Debian, Ubuntu und RHEL **NGINX 1.30.8 vor BunkerWeb**. Verwenden Sie die vorgefertigten Pakete aus dem [offiziellen NGINX-Repository](https://nginx.org/en/linux_packages.html). Das Kompilieren von NGINX aus dem Quellcode oder die Verwendung von Paketen aus verschiedenen Repositories funktioniert nicht mit den offiziellen vorgefertigten Paketen von BunkerWeb. Sie haben jedoch die Möglichkeit, BunkerWeb aus dem Quellcode zu erstellen.
 
 === "Debian Bookworm/Trixie"
 
@@ -2364,11 +2364,11 @@ Installieren Sie unter Debian, Ubuntu und RHEL **NGINX 1.30.7 vor BunkerWeb**. V
     | sudo tee /etc/apt/sources.list.d/nginx.list
     ```
 
-    Sie sollten jetzt NGINX 1.30.7 installieren können:
+    Sie sollten jetzt NGINX 1.30.8 installieren können:
 
     ```shell
     sudo apt update && \
-    sudo apt install -y --allow-downgrades nginx=1.30.7-1~$(lsb_release -cs)
+    sudo apt install -y --allow-downgrades nginx=1.30.8-1~$(lsb_release -cs)
     ```
 
     !!! example "Einrichtungsassistenten deaktivieren"
@@ -2378,12 +2378,12 @@ Installieren Sie unter Debian, Ubuntu und RHEL **NGINX 1.30.7 vor BunkerWeb**. V
         export UI_WIZARD=no
         ```
 
-    Und installieren Sie schließlich BunkerWeb 1.6.18~rc5:
+    Und installieren Sie schließlich BunkerWeb 1.6.19~rc2:
 
     ```shell
     curl -s https://repo.bunkerweb.io/install/script.deb.sh | sudo bash && \
     sudo apt update && \
-    sudo -E apt install -y --allow-downgrades bunkerweb=1.6.18~rc5
+    sudo -E apt install -y --allow-downgrades bunkerweb=1.6.19~rc2
     ```
 
     Um ein Upgrade der NGINX- und/oder BunkerWeb-Pakete bei der Ausführung von `apt upgrade` zu verhindern, können Sie den folgenden Befehl verwenden:
@@ -2405,11 +2405,11 @@ Installieren Sie unter Debian, Ubuntu und RHEL **NGINX 1.30.7 vor BunkerWeb**. V
     | sudo tee /etc/apt/sources.list.d/nginx.list
     ```
 
-    Sie sollten jetzt NGINX 1.30.7 installieren können:
+    Sie sollten jetzt NGINX 1.30.8 installieren können:
 
     ```shell
     sudo apt update && \
-    sudo apt install -y --allow-downgrades nginx=1.30.7-1~$(lsb_release -cs)
+    sudo apt install -y --allow-downgrades nginx=1.30.8-1~$(lsb_release -cs)
     ```
 
     !!! example "Einrichtungsassistenten deaktivieren"
@@ -2419,12 +2419,12 @@ Installieren Sie unter Debian, Ubuntu und RHEL **NGINX 1.30.7 vor BunkerWeb**. V
         export UI_WIZARD=no
         ```
 
-    Und installieren Sie schließlich BunkerWeb 1.6.18~rc5:
+    Und installieren Sie schließlich BunkerWeb 1.6.19~rc2:
 
     ```shell
     curl -s https://repo.bunkerweb.io/install/script.deb.sh | sudo bash && \
     sudo apt update && \
-    sudo -E apt install -y --allow-downgrades bunkerweb=1.6.18~rc5
+    sudo -E apt install -y --allow-downgrades bunkerweb=1.6.19~rc2
     ```
 
     Um ein Upgrade der NGINX- und/oder BunkerWeb-Pakete bei der Ausführung von `apt upgrade` zu verhindern, können Sie den folgenden Befehl verwenden:
@@ -2442,9 +2442,12 @@ Installieren Sie unter Debian, Ubuntu und RHEL **NGINX 1.30.7 vor BunkerWeb**. V
         sudo dnf config-manager setopt updates-testing.enabled=1
         ```
 
-    Die BunkerWeb-Pakete für Fedora 43, 44 und 45 benötigen NGINX 1.30.6 aus den Fedora-Repositories, bis Fedora 1.30.7 bereitstellt.
+    Fedora stellt NGINX 1.30.8 noch nicht bereit. Die BunkerWeb-Pakete für Fedora 44 und 45 benötigen NGINX 1.30.7 aus den Fedora-Repositories, und Fedora 43 benötigt NGINX 1.30.6.
 
     ```shell
+    # Fedora 44 und 45
+    sudo dnf install -y --allowerasing nginx-1.30.7
+    # Fedora 43
     sudo dnf install -y --allowerasing nginx-1.30.6
     ```
 
@@ -2455,12 +2458,12 @@ Installieren Sie unter Debian, Ubuntu und RHEL **NGINX 1.30.7 vor BunkerWeb**. V
         export UI_WIZARD=no
         ```
 
-    Und installieren Sie schließlich BunkerWeb 1.6.18~rc5:
+    Und installieren Sie schließlich BunkerWeb 1.6.19~rc2:
 
     ```shell
     curl -s https://repo.bunkerweb.io/install/script.rpm.sh | sudo bash && \
 	sudo dnf makecache && \
-	sudo -E dnf install -y --allowerasing bunkerweb-1.6.18~rc5
+	sudo -E dnf install -y --allowerasing bunkerweb-1.6.19~rc2
     ```
 
     Um ein Upgrade der NGINX- und/oder BunkerWeb-Pakete bei der Ausführung von `dnf upgrade` zu verhindern, können Sie den folgenden Befehl verwenden:
@@ -2492,11 +2495,19 @@ Installieren Sie unter Debian, Ubuntu und RHEL **NGINX 1.30.7 vor BunkerWeb**. V
     module_hotfixes=true
     ```
 
-    Sie sollten jetzt NGINX 1.30.7 installieren können:
+    Sie sollten jetzt NGINX 1.30.8 installieren können:
 
     ```shell
-    sudo dnf install --allowerasing nginx-1.30.7
+    sudo dnf install --allowerasing nginx-1.30.8
     ```
+
+    Das Paket `bunkerweb` benötigt `ssdeep-libs`, das nur im EPEL-Repository verfügbar ist. Aktivieren Sie es daher zuerst:
+
+    ```shell
+    sudo dnf install -y epel-release
+    ```
+
+    Unter Red Hat Enterprise Linux selbst ist `epel-release` nicht in den Standard-Repositories enthalten: Installieren Sie das EPEL-Release-Paket wie in der [EPEL-Dokumentation](https://docs.fedoraproject.org/en-US/epel/getting-started/) beschrieben.
 
     !!! example "Einrichtungsassistenten deaktivieren"
         Wenn Sie den Einrichtungsassistenten der Web-UI bei der Installation von BunkerWeb nicht verwenden möchten, exportieren Sie die folgende Variable:
@@ -2505,17 +2516,18 @@ Installieren Sie unter Debian, Ubuntu und RHEL **NGINX 1.30.7 vor BunkerWeb**. V
         export UI_WIZARD=no
         ```
 
-    Und installieren Sie schließlich BunkerWeb 1.6.18~rc5:
+    Und installieren Sie schließlich BunkerWeb 1.6.19~rc2:
 
     ```shell
     curl -s https://repo.bunkerweb.io/install/script.rpm.sh | sudo bash && \
-    sudo dnf check-update && \
-    sudo -E dnf install -y --allowerasing bunkerweb-1.6.18~rc5
+    sudo dnf makecache && \
+    sudo -E dnf install -y --allowerasing bunkerweb-1.6.19~rc2
     ```
 
-    Um ein Upgrade der NGINX- und/oder BunkerWeb-Pakete bei der Ausführung von `dnf upgrade` zu verhindern, können Sie den folgenden Befehl verwenden:
+    Um ein Upgrade der NGINX- und/oder BunkerWeb-Pakete bei der Ausführung von `dnf upgrade` zu verhindern, können Sie den folgenden Befehl verwenden, der zuerst das `versionlock`-Plugin von `dnf` installiert:
 
     ```shell
+    sudo dnf install -y python3-dnf-plugin-versionlock && \
     sudo dnf versionlock add nginx && \
     sudo dnf versionlock add bunkerweb
     ```
@@ -2527,17 +2539,266 @@ Die manuelle Konfiguration von BunkerWeb erfolgt durch Bearbeiten der Datei `/et
 ```conf
 MEINE_EINSTELLUNG_1=wert1
 MEINE_EINSTELLUNG_2=wert2
-...```
+...
+```
 
 Bei der Installation wird BunkerWeb mit drei Diensten `bunkerweb`, `bunkerweb-scheduler` und `bunkerweb-ui` geliefert, die Sie mit `systemctl` verwalten können.
 
-Wenn Sie die BunkerWeb-Konfiguration manuell über `/etc/bunkerweb/variables.env` bearbeiten, reicht ein Neustart des `bunkerweb-scheduler`-Dienstes aus, um die Konfiguration ohne Ausfallzeit zu generieren und neu zu laden. In bestimmten Fällen (z. B. bei Änderung der lauschenden Ports) müssen Sie jedoch möglicherweise den `bunkerweb`-Dienst neu starten.
+Wenn Sie die BunkerWeb-Konfiguration manuell über `/etc/bunkerweb/variables.env` bearbeiten, reicht ein Reload des `bunkerweb-scheduler`-Dienstes (`sudo systemctl reload bunkerweb-scheduler`) aus, um die Konfiguration ohne Ausfallzeit zu generieren und neu zu laden; ein Neustart funktioniert ebenfalls. In bestimmten Fällen (z. B. bei Änderung der lauschenden Ports) müssen Sie jedoch möglicherweise den `bunkerweb`-Dienst neu starten.
 
 Der Entrypoint des `bunkerweb`-Dienstes liest außerdem direkt die folgende Variable, außerhalb des normalen Einstellungsflusses:
 
 | Einstellung              | Beschreibung                                                                                                                                                                                                              | Zulässige Werte | Standard |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- | -------- |
 | `KEEP_CONFIG_ON_RESTART` | Behält beim Neustart des `bunkerweb`-Dienstes die zuvor generierte Konfiguration anstatt die Lade-Konfiguration zu rendern. Startet die beibehaltene Konfiguration nicht, greift die Instanz auf die Lade-Konfiguration zurück, bis der Scheduler die neueste Konfiguration überträgt. Wird aus der Umgebung oder `/etc/bunkerweb/variables.env` gelesen, niemals aus der Datenbank. | `yes` oder `no` | `no`     |
+
+### Konfigurationsmanagement (Ansible, Puppet)
+
+Es gibt weder eine offizielle Ansible-Rolle noch ein offizielles Puppet-Modul für BunkerWeb, und die frühere Rolle `bunkerity/bunkerweb-ansible` ist archiviert und wird nicht mehr gepflegt. Die folgenden Beispiele wurden mit ansible-core 2.16 und 2.14 sowie OpenVox (Puppet) 8 unter Ubuntu 24.04 und Rocky Linux 9 mit der standardmäßigen SQLite-Datenbank getestet. Verstehen Sie sie als Ausgangspunkt, den Sie an Ihre Umgebung anpassen.
+
+Sie setzen voraus, dass die Paket-Repositories von NGINX und BunkerWeb bereits wie unter [Installation mit dem Paketmanager](#installation-mit-dem-paketmanager) eingerichtet sind, auf der RHEL-Familie samt EPEL. Das Ansible-Modul `apt` benötigt außerdem `python3-apt` auf Debian- und Ubuntu-Zielsystemen.
+
+Unabhängig vom Werkzeug muss die Automatisierung:
+
+- **NGINX und BunkerWeb in einer einzigen Transaktion installieren.** Das Paket `bunkerweb` verlangt eine exakte NGINX-Version, daher schlagen zwei getrennte Installationen bei einem Upgrade fehl, solange die Pakete gesperrt sind.
+- **Beide Pakete sperren und nach jedem Upgrade erneut sperren.** apt hebt die Sperre eines gesperrten Pakets auf, das es aktualisiert. Auf der RHEL-Familie verwalten die Beispiele jeden Sperreintrag mit genau dem Namen `nginx` oder `bunkerweb`, in jeder Form (zum Beispiel `nginx-1.*` oder `nginx-[12].*`), schreiben ihn bei jedem Lauf auf die installierten Versionen um und lassen Sperren auf andere Pakete unberührt. Die Beispiele bearbeiten die Listendatei, die das Plugin verwendet (`locklist` in `/etc/dnf/plugins/versionlock.conf`). Setzen Sie die Sperre bei jedem Lauf nach dem Installationsschritt.
+- **`UI_WIZARD=no` in der Umgebung der Installation setzen**, um den Einrichtungsassistenten zu überspringen.
+- **`/etc/bunkerweb/variables.env` nach dem Paket schreiben**, als vollständige Datei, mit Besitzer `root:nginx` und Modus `0660`. Das Installationsskript des Pakets setzt den Besitzer von `/etc/bunkerweb` zurück und legt eine Platzhalterdatei an, die Ihre Datei ersetzt.
+- **Änderungen nur durch einen Neustart von `bunkerweb-scheduler` anwenden, wie es die Beispiele tun.** Der Scheduler liest `variables.env` beim Start, daher übernimmt dies die Einstellungen, die der Scheduler verarbeitet, auch solche, die er nur beim Start liest, etwa `DATABASE_URI`, was ein Reload nicht leistet. NGINX liefert während des Neustarts weiter aus, und der Scheduler lädt es neu. Die unter [Konfiguration und Dienst](#konfiguration-und-dienst) beschriebenen Ausnahmen, die Änderung der Listen-Ports und `KEEP_CONFIG_ON_RESTART`, erfordern weiterhin einen Neustart von `bunkerweb`, den die Beispiele nicht ausführen. Ein Neustart direkt nach einer Neuinstallation kann etwa 40 Sekunden dauern (das Protokoll zeigt `Timeout while waiting scheduler to stop`); das ist zu erwarten.
+
+Nach einem erfolgreichen Neustart speichern die Beispiele den SHA-256 der angewendeten Datei in `/var/lib/bunkerweb-cm/variables.env.sha256` (die Beispiele legen `/var/lib/bunkerweb-cm` als `root:root 0700` an und erzwingen das bei jedem Lauf) und starten neu, sobald `variables.env` nicht mehr dazu passt oder die Datei fehlt; ein Lauf, der auf halbem Weg abgebrochen wurde, wird so vom nächsten Lauf abgeschlossen. Wenn Sie diese Datei löschen, erzwingt das beim nächsten Lauf einen Neustart. Der Neustart erfolgt auch, wenn diese Datei keine reguläre Datei ist, die root gehört. Die Beispiele starten `bunkerweb` nie neu, eine Änderung der Listen-Ports erfordert diesen Neustart daher weiterhin von Hand. Bei einem erneuten Lauf ohne Änderungen meldet Ansible `changed=0` und Puppet beendet sich mit 0 (mit `--detailed-exitcodes` bedeutet 2, dass es etwas geändert hat).
+
+=== "Ansible"
+
+    ```yaml
+    # BunkerWeb Linux packages: install, hold, configure. Run: ansible-playbook bunkerweb.yml
+    # Assumes the nginx.org and BunkerWeb repositories (and epel-release on RHEL family) are already set up.
+    - hosts: all
+      become: true
+      vars:
+        nginx_version: "1.30.8"
+        bunkerweb_version: "1.6.19~rc2"
+        bunkerweb_settings: # the whole /etc/bunkerweb/variables.env
+          MULTISITE: "yes"
+          SERVER_NAME: ""
+          HTTP_PORT: "80"
+          HTTPS_PORT: "443"
+          API_LISTEN_IP: "127.0.0.1"
+          DNS_RESOLVERS: "9.9.9.9 8.8.8.8"
+      tasks:
+        # BunkerWeb depends on an exact nginx version: install both in ONE transaction, even when they are held.
+        - name: Install nginx and BunkerWeb (Debian family)
+          ansible.builtin.apt:
+            name: ["nginx={{ nginx_version }}-1~{{ ansible_facts['distribution_release'] }}", "bunkerweb={{ bunkerweb_version }}"]
+            allow_downgrade: true
+            allow_change_held_packages: true
+          environment: { UI_WIZARD: "no" } # skips the setup wizard
+          when: ansible_facts['os_family'] == 'Debian'
+        - name: Hold both packages (Debian family)
+          ansible.builtin.dpkg_selections: { name: "{{ item }}", selection: hold }
+          loop: [nginx, bunkerweb]
+          when: ansible_facts['os_family'] == 'Debian'
+
+        - name: Install nginx and BunkerWeb (RHEL family)
+          ansible.builtin.dnf:
+            name: [python3-dnf-plugin-versionlock, "nginx-{{ nginx_version }}", "bunkerweb-{{ bunkerweb_version }}"]
+            allowerasing: true
+            allow_downgrade: true
+            disable_plugin: [versionlock] # an existing lock would block the version change
+          environment: { UI_WIZARD: "no" }
+          when: ansible_facts['os_family'] == 'RedHat'
+        - name: Lock exactly nginx and BunkerWeb at the installed versions (RHEL family)
+          ansible.builtin.shell: |
+            set -e
+            # The versionlock list: the "locklist" setting of the [main] section, read as an INI parser reads it (a missing one fails the run).
+            lockfile=$(python3 -c 'import configparser as c,sys;p=c.ConfigParser(strict=False,interpolation=None,delimiters="=");p.read_file(open(sys.argv[1]));print(p.get("main","locklist"))' /etc/dnf/plugins/versionlock.conf)
+            [ "${lockfile#/}" != "$lockfile" ] || { echo "versionlock: locklist must be an absolute path, got: $lockfile" >&2; exit 1; }
+            lockfile=$(readlink -f "$lockfile") # edit the real file, never a symlink to it
+            [ -f "$lockfile" ] || { echo "versionlock: $lockfile is not a regular file" >&2; exit 1; }
+            for pass in 1 2; do
+              installed=$(rpm -q --qf '%{NAME}-%{EPOCHNUM}:%{VERSION}-%{RELEASE}.*\n' nginx bunkerweb)
+              list=$(dnf versionlock list)
+              # these two packages in any form, not nginx-module-*; grep status 1 is "no match", anything else fails the run
+              locked=$(printf '%s\n' "$list" | grep -E '^!?(nginx|bunkerweb)([^-A-Za-z0-9_]|-[^A-Za-z]|$)' || [ $? = 1 ])
+              [ "$(printf '%s\n' "$locked" | sort)" = "$(printf '%s\n' "$installed" | sort)" ] && exit 0
+              [ $pass = 2 ] && { echo "versionlock entries left: $locked" >&2; exit 1; }
+              # Build the complete new list in a copy (same directory, owner, mode and SELinux context), then publish it with one
+              # rename: a read error leaves the list untouched, and the packages are never unlocked. The old entries are removed by
+              # exact text: "dnf versionlock delete" reads nginx* as a glob and drops nginx-module-* locks too.
+              tmp=$(mktemp "$lockfile.XXXXXX"); trap 'rm -f "$tmp"' EXIT
+              cp -a "$lockfile" "$tmp"
+              printf '%s\n' "$locked" | grep -vxFf - "$lockfile" >"$tmp" || [ $? = 1 ]
+              printf '%s\n' "$installed" >>"$tmp"
+              mv "$tmp" "$lockfile"
+              echo "locks replaced"
+            done
+          register: lock
+          changed_when: "'locks replaced' in lock.stdout"
+          when: ansible_facts['os_family'] == 'RedHat'
+
+        - name: Write variables.env, after the package (its install script resets ownership)
+          ansible.builtin.copy:
+            dest: /etc/bunkerweb/variables.env
+            content: |
+              {% for key, value in bunkerweb_settings.items() %}
+              {{ key }}={{ value }}
+              {% endfor %}
+            owner: root
+            group: nginx
+            mode: "0660"
+        - name: Enable and start BunkerWeb
+          ansible.builtin.service: { name: "{{ item }}", state: started, enabled: true }
+          loop: [bunkerweb, bunkerweb-scheduler]
+        # Record what was applied, not what was written: restart the scheduler when the SHA-256 of variables.env differs
+        # from the one stored after the last successful restart, so a run that stopped half way is finished by the next one.
+        # The marker lives in a directory of its own: the package gives /var/lib/bunkerweb to nginx, and root must not write there.
+        # A restart, not a reload: the scheduler reads variables.env when it starts, and a reload sent while it is
+        # still starting is ignored. This does not restart bunkerweb (the scheduler reloads it): a change of listening
+        # ports still needs "systemctl restart bunkerweb".
+        - name: Create the marker directory, root only
+          ansible.builtin.file: { path: /var/lib/bunkerweb-cm, state: directory, owner: root, group: root, mode: "0700" }
+        - name: Apply the settings
+          ansible.builtin.shell: |
+            set -e
+            dir=/var/lib/bunkerweb-cm
+            applied=$dir/variables.env.sha256
+            now=$(sha256sum /etc/bunkerweb/variables.env)
+            # Trust the marker only as a regular file owned by root, never a symlink or a file planted before the directory was secured.
+            [ -f $applied ] && [ ! -L $applied ] && [ "$(stat -c %u $applied)" = 0 ] && [ "$now" = "$(cat $applied)" ] && exit 0
+            systemctl restart bunkerweb-scheduler
+            tmp=$(mktemp $dir/.sha256.XXXXXX)
+            echo "$now" >$tmp
+            mv -fT $tmp $applied # a rename replaces a symlink instead of writing through it
+            echo restarted
+          register: apply
+          changed_when: "'restarted' in apply.stdout"
+    ```
+
+    Speichern Sie es als `bunkerweb.yml` und führen Sie es aus:
+
+    ```shell
+    ansible-playbook -i <inventory> bunkerweb.yml
+    ```
+
+=== "Puppet"
+
+    ```puppet
+    # BunkerWeb Linux packages: install, hold, configure. Run: puppet apply bunkerweb.pp
+    # Assumes the nginx.org and BunkerWeb repositories (and epel-release on RHEL family) are already set up.
+    $nginx_version     = '1.30.8'
+    $bunkerweb_version = '1.6.19~rc2'
+    $settings = { # the whole /etc/bunkerweb/variables.env
+      'MULTISITE'     => 'yes',
+      'SERVER_NAME'   => '',
+      'HTTP_PORT'     => '80',
+      'HTTPS_PORT'    => '443',
+      'API_LISTEN_IP' => '127.0.0.1',
+      'DNS_RESOLVERS' => '9.9.9.9 8.8.8.8',
+    }
+
+    Exec { provider => shell, path => ['/usr/bin', '/bin', '/usr/sbin'] }
+
+    # BunkerWeb depends on an exact nginx version: install both in ONE transaction, even when they are held.
+    # That needs an exec: a package resource cannot pass UI_WIZARD=no (skips the setup wizard) or change held packages.
+    if $facts['os']['family'] == 'Debian' {
+      $nginx_pkg = "nginx=${nginx_version}-1~${facts['os']['distro']['codename']}"
+      $install   = "apt-get install -y --allow-downgrades --allow-change-held-packages ${nginx_pkg} bunkerweb=${bunkerweb_version}"
+      $installed = "test \"$(dpkg-query -W -f='\${Version} ' bunkerweb nginx)\" = \"${bunkerweb_version} ${nginx_version}-1~${facts['os']['distro']['codename']} \""
+      $hold      = 'apt-mark hold nginx bunkerweb'
+      $held      = 'apt-mark showhold | grep -qx nginx && apt-mark showhold | grep -qx bunkerweb'
+    } else {
+      $install   = "dnf install -y --allowerasing --disableplugin=versionlock python3-dnf-plugin-versionlock nginx-${nginx_version} bunkerweb-${bunkerweb_version}"
+      $installed = "rpm -q python3-dnf-plugin-versionlock nginx-${nginx_version} bunkerweb-${bunkerweb_version}"
+      # The lock entries of exactly nginx and bunkerweb, in any form, must equal the installed versions. CHECK=1 only checks.
+      $lock = @(LOCK)
+        set -e
+        # The versionlock list: the "locklist" setting of the [main] section, read as an INI parser reads it (a missing one fails the run).
+        lockfile=$(python3 -c 'import configparser as c,sys;p=c.ConfigParser(strict=False,interpolation=None,delimiters="=");p.read_file(open(sys.argv[1]));print(p.get("main","locklist"))' /etc/dnf/plugins/versionlock.conf)
+        [ "${lockfile#/}" != "$lockfile" ] || { echo "versionlock: locklist must be an absolute path, got: $lockfile" >&2; exit 1; }
+        lockfile=$(readlink -f "$lockfile") # edit the real file, never a symlink to it
+        [ -f "$lockfile" ] || { echo "versionlock: $lockfile is not a regular file" >&2; exit 1; }
+        for pass in 1 2; do
+          installed=$(rpm -q --qf '%{NAME}-%{EPOCHNUM}:%{VERSION}-%{RELEASE}.*\n' nginx bunkerweb)
+          list=$(dnf versionlock list)
+          # these two packages in any form, not nginx-module-*; grep status 1 is "no match", anything else fails the run
+          locked=$(printf '%s\n' "$list" | grep -E '^!?(nginx|bunkerweb)([^-A-Za-z0-9_]|-[^A-Za-z]|$)' || [ $? = 1 ])
+          [ "$(printf '%s\n' "$locked" | sort)" = "$(printf '%s\n' "$installed" | sort)" ] && exit 0
+          [ -n "$CHECK" ] && exit 1
+          [ $pass = 2 ] && { echo "versionlock entries left: $locked" >&2; exit 1; }
+          # Build the complete new list in a copy (same directory, owner, mode and SELinux context), then publish it with one
+          # rename: a read error leaves the list untouched, and the packages are never unlocked. The old entries are removed by
+          # exact text: "dnf versionlock delete" reads nginx* as a glob and drops nginx-module-* locks too.
+          tmp=$(mktemp "$lockfile.XXXXXX"); trap 'rm -f "$tmp"' EXIT
+          cp -a "$lockfile" "$tmp"
+          printf '%s\n' "$locked" | grep -vxFf - "$lockfile" >"$tmp" || [ $? = 1 ]
+          printf '%s\n' "$installed" >>"$tmp"
+          mv "$tmp" "$lockfile"
+          echo "locks replaced"
+        done
+        |- LOCK
+      $hold      = $lock
+      $held      = "CHECK=1\n${lock}"
+    }
+
+    exec { 'install':
+      command     => $install,
+      unless      => $installed,
+      environment => ['UI_WIZARD=no', 'DEBIAN_FRONTEND=noninteractive'],
+      timeout     => 900,
+    }
+    exec { 'hold':
+      command => $hold,
+      unless  => $held,
+      require => Exec['install'],
+    }
+    # After the package: its install script resets ownership under /etc/bunkerweb.
+    file { '/etc/bunkerweb/variables.env':
+      owner   => 'root',
+      group   => 'nginx',
+      mode    => '0660',
+      content => join($settings.map |$key, $value| { "${key}=${value}\n" }, ''),
+      require => Exec['hold'],
+    }
+    service { 'bunkerweb':
+      ensure  => running,
+      enable  => true,
+      require => Exec['install'],
+    }
+    service { 'bunkerweb-scheduler':
+      ensure  => running,
+      enable  => true,
+      require => Exec['install'],
+    }
+    # Record what was applied, not what was written: restart the scheduler when the SHA-256 of variables.env differs from
+    # the one stored after the last successful restart, so a run that stopped half way is finished by the next one.
+    # The marker lives in a directory of its own: the package gives /var/lib/bunkerweb to nginx, and root must not write there.
+    # A restart, not a reload: the scheduler reads variables.env when it starts, and a reload sent while it is still
+    # starting is ignored. This does not restart bunkerweb (the scheduler reloads it): a change of listening ports
+    # still needs "systemctl restart bunkerweb".
+    file { '/var/lib/bunkerweb-cm':
+      ensure => directory,
+      owner  => 'root',
+      group  => 'root',
+      mode   => '0700',
+    }
+    exec { 'apply settings':
+      # Trust the marker only as a regular file owned by root, never a symlink or a file planted before the directory was
+      # secured. The marker is replaced by a rename, which replaces a symlink instead of writing through it.
+      command => 'now=$(sha256sum /etc/bunkerweb/variables.env) && systemctl restart bunkerweb-scheduler && tmp=$(mktemp /var/lib/bunkerweb-cm/.sha256.XXXXXX) && echo "$now" >$tmp && mv -fT $tmp /var/lib/bunkerweb-cm/variables.env.sha256',
+      unless  => 'f=/var/lib/bunkerweb-cm/variables.env.sha256; now=$(sha256sum /etc/bunkerweb/variables.env) && test -f $f && test ! -L $f && test "$(stat -c %u $f)" = 0 && test "$now" = "$(cat $f)"',
+      require => [File['/etc/bunkerweb/variables.env', '/var/lib/bunkerweb-cm'], Service['bunkerweb-scheduler']],
+    }
+    ```
+
+    Speichern Sie es als `bunkerweb.pp` und führen Sie es aus:
+
+    ```shell
+    sudo puppet apply bunkerweb.pp
+    ```
+
+Für ein Upgrade ändern Sie die beiden Versionsvariablen (`nginx_version` und `bunkerweb_version` in Ansible, `$nginx_version` und `$bunkerweb_version` in Puppet) und führen die Automatisierung erneut aus. Sie aktualisiert beide Pakete in einer Transaktion und setzt die Sperren wieder.
+
+Die Beispiele sind auf Fedora nicht getestet; Fedora verwendet DNF 5 und handhabt Versionssperren anders.
 
 ### Transparente Huge Pages {#linux-transparent-huge-pages}
 
@@ -2632,7 +2893,7 @@ Durch die Übernahme dieses Ansatzes können Sie eine Echtzeit-Rekonfiguration v
     Die Docker Autoconf-Integration impliziert die Verwendung des **Multisite-Modus**. Weitere Informationen finden Sie im [Multisite-Abschnitt](concepts.md#multisite-mode) der Dokumentation.
 
 !!! info "Datenbank-Backend"
-    Bitte beachten Sie, dass unsere Anweisungen davon ausgehen, dass Sie MariaDB als Standard-Datenbank-Backend verwenden, wie durch die Einstellung `DATABASE_URI` konfiguriert. Wir verstehen jedoch, dass Sie möglicherweise alternative Backends für Ihre Docker-Integration bevorzugen. In diesem Fall können Sie sicher sein, dass auch andere Datenbank-Backends möglich sind. Weitere Informationen finden Sie in den docker-compose-Dateien im Ordner [misc/integrations](https://github.com/bunkerity/bunkerweb/tree/v1.6.18-rc5/misc/integrations) des Repositorys.
+    Bitte beachten Sie, dass unsere Anweisungen davon ausgehen, dass Sie MariaDB als Standard-Datenbank-Backend verwenden, wie durch die Einstellung `DATABASE_URI` konfiguriert. Wir verstehen jedoch, dass Sie möglicherweise alternative Backends für Ihre Docker-Integration bevorzugen. In diesem Fall können Sie sicher sein, dass auch andere Datenbank-Backends möglich sind. Weitere Informationen finden Sie in den docker-compose-Dateien im Ordner [misc/integrations](https://github.com/bunkerity/bunkerweb/tree/v1.6.19-rc2/misc/integrations) des Repositorys.
 
 Um automatisierte Konfigurationsupdates zu ermöglichen, fügen Sie einen zusätzlichen Container namens `bw-autoconf` zum Stack hinzu. Dieser Container hostet den Autoconf-Dienst, der dynamische Konfigurationsänderungen für BunkerWeb verwaltet.
 
@@ -2646,7 +2907,7 @@ x-bw-env: &bw-env
 
 services:
   bunkerweb:
-    image: bunkerity/bunkerweb:1.6.18-rc5
+    image: bunkerity/bunkerweb:1.6.19-rc2
     ports:
       - "80:8080/tcp"
       - "443:8443/tcp"
@@ -2661,7 +2922,7 @@ services:
       - bw-services
 
   bw-scheduler:
-    image: bunkerity/bunkerweb-scheduler:1.6.18-rc5
+    image: bunkerity/bunkerweb-scheduler:1.6.19-rc2
     environment:
       <<: *bw-env
       BUNKERWEB_INSTANCES: "" # Wir müssen die BunkerWeb-Instanz hier nicht angeben, da sie automatisch vom Autoconf-Dienst erkannt werden
@@ -2676,7 +2937,7 @@ services:
       - bw-db
 
   bw-autoconf:
-    image: bunkerity/bunkerweb-autoconf:1.6.18-rc5
+    image: bunkerity/bunkerweb-autoconf:1.6.19-rc2
     depends_on:
       - bunkerweb
       - bw-docker
@@ -2848,7 +3109,7 @@ Wenn `AUTOCONF_DISABLE_CLEANUP=yes` am `bw-autoconf`-Container gesetzt ist:
 ```yaml
 services:
   bw-autoconf:
-    image: bunkerity/bunkerweb-autoconf:1.6.18-rc5
+    image: bunkerity/bunkerweb-autoconf:1.6.19-rc2
     environment:
       AUTOCONF_MODE: "yes"
       AUTOCONF_DISABLE_CLEANUP: "yes" # entfernte Dienste als Entwürfe beibehalten
@@ -2884,13 +3145,13 @@ networks:
     ...
     services:
       bunkerweb:
-        image: bunkerity/bunkerweb:1.6.18-rc5
+        image: bunkerity/bunkerweb:1.6.19-rc2
         labels:
           - "bunkerweb.INSTANCE=yes"
           - "bunkerweb.NAMESPACE=my-namespace" # Setzen Sie den Namespace für die BunkerWeb-Instanz, damit der Autoconf-Dienst sie erkennen kann
       ...
       bw-autoconf:
-        image: bunkerity/bunkerweb-autoconf:1.6.18-rc5
+        image: bunkerity/bunkerweb-autoconf:1.6.19-rc2
         environment:
           ...
           NAMESPACES: "my-namespace my-other-namespace" # Lauschen Sie nur auf diese Namespaces
@@ -2963,7 +3224,7 @@ Angesichts des Vorhandenseins mehrerer BunkerWeb-Instanzen ist es erforderlich, 
     ```
 
 !!! info "Datenbank-Backend"
-    Bitte beachten Sie, dass unsere Anweisungen davon ausgehen, dass Sie MariaDB als Standard-Datenbank-Backend verwenden, wie durch die Einstellung `DATABASE_URI` konfiguriert. Wir verstehen jedoch, dass Sie möglicherweise alternative Backends für Ihre Docker-Integration bevorzugen. In diesem Fall können Sie sicher sein, dass auch andere Datenbank-Backends möglich sind. Weitere Informationen finden Sie in den docker-compose-Dateien im Ordner [misc/integrations](https://github.com/bunkerity/bunkerweb/tree/v1.6.18-rc5/misc/integrations) des Repositorys.
+    Bitte beachten Sie, dass unsere Anweisungen davon ausgehen, dass Sie MariaDB als Standard-Datenbank-Backend verwenden, wie durch die Einstellung `DATABASE_URI` konfiguriert. Wir verstehen jedoch, dass Sie möglicherweise alternative Backends für Ihre Docker-Integration bevorzugen. In diesem Fall können Sie sicher sein, dass auch andere Datenbank-Backends möglich sind. Weitere Informationen finden Sie in den docker-compose-Dateien im Ordner [misc/integrations](https://github.com/bunkerity/bunkerweb/tree/v1.6.19-rc2/misc/integrations) des Repositorys.
 
     Die Einrichtung von geclusterten Datenbank-Backends liegt außerhalb des Geltungsbereichs dieser Dokumentation.
 
@@ -3078,7 +3339,7 @@ The **BunkerWeb controller** automatically discovers pods with BunkerWeb sidecar
 ```yaml
 controller:
   enabled: true
-  tag: "1.6.18~rc5"
+  tag: "1.6.19~rc2"
 ```
 
 2. For each sidecar, add:
@@ -3248,7 +3509,7 @@ In your BunkerWeb chart `values.yaml`, configure the `BUNKERWEB_INSTANCES` envir
 
 ```yaml
 scheduler:
-  tag: "1.6.18~rc5"
+  tag: "1.6.19~rc2"
   extraEnvs:
     - name: BUNKERWEB_INSTANCES
       value: "http://app1-bunkerweb-workers.namespace.svc.cluster.local:5000 http://app2-bunkerweb-workers.namespace.svc.cluster.local:5000"
@@ -3292,7 +3553,7 @@ spec:
 
         # BunkerWeb Sidecar
         - name: bunkerweb
-          image: bunkerity/bunkerweb:1.6.18-rc5
+          image: bunkerity/bunkerweb:1.6.19-rc2
           ports:
             - containerPort: 8080  # Exposed HTTP port
             - containerPort: 5000  # Internal API (mandatory)
@@ -3574,7 +3835,7 @@ To add a new application protected by BunkerWeb:
 
 #### Vollständige YAML-Dateien
 
-Anstatt das Helm-Chart zu verwenden, können Sie auch die YAML-Vorlagen im Ordner [misc/integrations](https://github.com/bunkerity/bunkerweb/tree/v1.6.18-rc5/misc/integrations) des GitHub-Repositorys verwenden. Bitte beachten Sie, dass wir dringend empfehlen, stattdessen das Helm-Chart zu verwenden.
+Anstatt das Helm-Chart zu verwenden, können Sie auch die YAML-Vorlagen im Ordner [misc/integrations](https://github.com/bunkerity/bunkerweb/tree/v1.6.19-rc2/misc/integrations) des GitHub-Repositorys verwenden. Bitte beachten Sie, dass wir dringend empfehlen, stattdessen das Helm-Chart zu verwenden.
 
 !!! warning "DNS_RESOLVERS muss den DNS-Service des Clusters benennen"
 
@@ -3726,7 +3987,7 @@ metadata:
           serviceAccountName: sa-bunkerweb
           containers:
             - name: bunkerweb-controller
-              image: bunkerity/bunkerweb-autoconf:1.6.18-rc5
+              image: bunkerity/bunkerweb-autoconf:1.6.19-rc2
               imagePullPolicy: Always
               env:
                 - name: NAMESPACES
@@ -3907,11 +4168,11 @@ service:
 
 # BunkerWeb-Einstellungen
 bunkerweb:
-  tag: 1.6.18~rc5
+  tag: 1.6.19~rc2
 
 # Scheduler-Einstellungen
 scheduler:
-  tag: 1.6.18~rc5
+  tag: 1.6.19~rc2
   extraEnvs:
     # Aktivieren Sie das Real-IP-Modul, um die echte IP der Clients zu erhalten
     - name: USE_REAL_IP
@@ -3919,11 +4180,11 @@ scheduler:
 
 # Controller-Einstellungen
 controller:
-  tag: 1.6.18~rc5
+  tag: 1.6.19~rc2
 
 # UI-Einstellungen
 ui:
-  tag: 1.6.18~rc5
+  tag: 1.6.19~rc2
 ```
 
 Installieren Sie BunkerWeb mit benutzerdefinierten Werten:
@@ -4545,7 +4806,7 @@ Da mehrere Instanzen von BunkerWeb ausgeführt werden, muss ein gemeinsamer Date
 Was das Datenbank-Volume betrifft, so gibt die Dokumentation keinen spezifischen Ansatz vor. Die Wahl eines freigegebenen Ordners oder eines bestimmten Treibers für das Datenbank-Volume hängt von Ihrem einzigartigen Anwendungsfall ab und bleibt dem Leser als Übung überlassen.
 
 !!! info "Datenbank-Backend"
-    Bitte beachten Sie, dass unsere Anweisungen davon ausgehen, dass Sie MariaDB als Standard-Datenbank-Backend verwenden, wie durch die Einstellung `DATABASE_URI` konfiguriert. Wir verstehen jedoch, dass Sie möglicherweise alternative Backends für Ihre Docker-Integration bevorzugen. In diesem Fall können Sie sicher sein, dass auch andere Datenbank-Backends möglich sind. Weitere Informationen finden Sie in den docker-compose-Dateien im Ordner [misc/integrations](https://github.com/bunkerity/bunkerweb/tree/v1.6.18-rc5/misc/integrations) des Repositorys.
+    Bitte beachten Sie, dass unsere Anweisungen davon ausgehen, dass Sie MariaDB als Standard-Datenbank-Backend verwenden, wie durch die Einstellung `DATABASE_URI` konfiguriert. Wir verstehen jedoch, dass Sie möglicherweise alternative Backends für Ihre Docker-Integration bevorzugen. In diesem Fall können Sie sicher sein, dass auch andere Datenbank-Backends möglich sind. Weitere Informationen finden Sie in den docker-compose-Dateien im Ordner [misc/integrations](https://github.com/bunkerity/bunkerweb/tree/v1.6.19-rc2/misc/integrations) des Repositorys.
 
     Die Einrichtung von geclusterten Datenbank-Backends liegt außerhalb des Geltungsbereichs dieser Dokumentation.
 
@@ -4559,7 +4820,7 @@ x-bw-env: &bw-env
 
 services:
   bunkerweb:
-    image: bunkerity/bunkerweb:1.6.18-rc5
+    image: bunkerity/bunkerweb:1.6.19-rc2
     ports:
       - published: 80
         target: 8080
@@ -4588,7 +4849,7 @@ services:
         - "bunkerweb.INSTANCE=yes" # Obligatorisches Label für den Autoconf-Dienst, um die BunkerWeb-Instanz zu identifizieren
 
   bw-scheduler:
-    image: bunkerity/bunkerweb-scheduler:1.6.18-rc5
+    image: bunkerity/bunkerweb-scheduler:1.6.19-rc2
     environment:
       <<: *bw-env
       BUNKERWEB_INSTANCES: "" # Wir müssen die BunkerWeb-Instanz hier nicht angeben, da sie automatisch vom Autoconf-Dienst erkannt werden
@@ -4609,7 +4870,7 @@ services:
           - "node.role == worker"
 
   bw-autoconf:
-    image: bunkerity/bunkerweb-autoconf:1.6.18-rc5
+    image: bunkerity/bunkerweb-autoconf:1.6.19-rc2
     environment:
       SWARM_MODE: "yes"
       DATABASE_URI: "mariadb+pymysql://bunkerweb:changeme@bw-db:3306/db" # Denken Sie daran, ein stärkeres Passwort für die Datenbank festzulegen
@@ -4761,7 +5022,7 @@ networks:
     ...
     services:
       bunkerweb:
-        image: bunkerity/bunkerweb:1.6.18-rc5
+        image: bunkerity/bunkerweb:1.6.19-rc2
         ...
         deploy:
           mode: global
@@ -4773,7 +5034,7 @@ networks:
             - "bunkerweb.NAMESPACE=my-namespace" # Setzen Sie den Namespace für die BunkerWeb-Instanz
       ...
       bw-autoconf:
-        image: bunkerity/bunkerweb-autoconf:1.6.18-rc5
+        image: bunkerity/bunkerweb-autoconf:1.6.19-rc2
         environment:
           NAMESPACES: "my-namespace my-other-namespace" # Lauschen Sie nur auf diese Namespaces
           ...

@@ -283,7 +283,7 @@ Advanced ACME certificate management with custom CA support, certificate monitor
 | `ACME_EAB_HMAC_KEY`                  |              | multisite | nein     | External Account Binding HMAC key (base64-encoded, required when EAB Key ID is set).                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `ACME_CA_CERT_PATH`                  |              | multisite | nein     | File path to the root CA certificate for private ACME servers (Step CA, Vault PKI). Required when the CA root is not in the system trust store.                                                                                                                                                                                                                                                                                                                                                  |
 | `ACME_CHALLENGE`                     | `http`       | multisite | nein     | ACME challenge type. HTTP-01 is simplest; DNS-01 is required for wildcard certificates; TLS-ALPN-01 works when port 80 is unavailable but needs a core with the ClientHello plugin hook (1.6.18~rc3 or later).                                                                                                                                                                                                                                                                                   |
-| `ACME_DNS_PROVIDER`                  |              | multisite | nein     | DNS provider for DNS-01 challenges. Hosttech requires BunkerWeb core 1.6.18~rc5 or newer.                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `ACME_DNS_PROVIDER`                  |              | multisite | nein     | DNS provider for DNS-01 challenges. Hosttech requires BunkerWeb core 1.6.18 or newer.                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `ACME_DNS_CREDENTIAL_ITEM`           |              | multisite | ja       | Configuration item for the DNS provider credentials (e.g. 'cloudflare_api_token 123456'). Values can be base64 encoded.                                                                                                                                                                                                                                                                                                                                                                          |
 | `ACME_DNS_CREDENTIAL_DECODE_BASE64`  | `yes`        | multisite | ja       | Automatically decode base64 encoded DNS provider credentials.                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `ACME_DNS_PROPAGATION`               | `default`    | multisite | nein     | DNS-01 propagation wait in seconds. 'default': 120s for most providers, Hosttech's 600s default, or Route53's sync polling. Set a number to override.                                                                                                                                                                                                                                                                                                                                            |
@@ -621,6 +621,53 @@ Beispiele:
         - Cap.js-**Instrumentierungs-Challenges** (standardmäßig aktiv) führen vom Server geliefertes JavaScript über `eval` aus, das ein Nonce nicht autorisieren kann. BunkerWeb führt das Widget in einem isolierten, gleichdomänigen iframe aus, das das nötige `'unsafe-eval'` trägt, sodass die Haupt-Challenge-Seite eine strikte, eval-freie CSP behält — keine Konfiguration erforderlich.
 
     Weitere Optionen finden Sie in den [Allgemeinen Parametern](#allgemeine-parameter).
+
+=== "ALTCHA"
+
+    ALTCHA bietet eine Proof-of-Work-Challenge. Betreiben Sie das Browser-Widget und den Challenge-Endpunkt auf einem eigenen HTTPS-Origin wie `https://altcha.example.com` und verwenden Sie einen eigenen Verifizierungsdienst. Stellen Sie `dist/altcha.js` aus dem [offiziellen npm-Paket `altcha@2.2.4`](https://www.npmjs.com/package/altcha/v/2.2.4) unverändert als JavaScript-Modul unter `/assets/altcha.min.js` bereit. Der Frame prüft die Integrität der Datei. Stellen Sie Standard-SHA-Challenges nach v1 unter `GET /v1/challenge?apiKey=<sitekey>` bereit und verzichten Sie auf `X-Altcha-Config`-Überschreibungen. Erlauben Sie den HTTPS-Origin der geschützten Website per CORS sowohl für das Modul als auch für den Challenge-Endpunkt. Nehmen Sie Challenges und Challenge-Seiten vom gemeinsamen Caching durch Reverse-Proxy oder CDN aus.
+
+    Verwenden Sie für den HTTPS-Ursprung des Widgets und für jeden HTTPS-Verifizierungsdienst einen DNS-Hostnamen. Lassen Sie `ANTIBOT_ALTCHA_BACKEND_URL` leer, um das Frontend zur Verifizierung zu nutzen. Ein interner HTTP-Verifizierungsdienst kann eine IP-Adresse verwenden.
+
+    | Parameter                     | Standardwert | Kontext   | Mehrfach | Beschreibung                                                                    |
+    | ----------------------------- | ------------ | --------- | -------- | ------------------------------------------------------------------------------- |
+    | `USE_ANTIBOT`                 | `no`         | Multisite | nein     | Mit `altcha` diese Challenge auswählen.                                         |
+    | `ANTIBOT_ALTCHA_FRONTEND_URL` |              | Multisite | nein     | HTTPS-Origin für Widget und Challenge-Endpunkt.                                 |
+    | `ANTIBOT_ALTCHA_BACKEND_URL`  |              | Multisite | nein     | Interner Origin des Verifizierungsdienstes. Leer verwendet den Frontend-Origin. |
+    | `ANTIBOT_ALTCHA_SITEKEY`      |              | Multisite | nein     | Öffentlicher Sitekey für den Challenge-Endpunkt.                                |
+    | `ANTIBOT_ALTCHA_SECRET`       |              | Multisite | nein     | Erforderlicher serverseitiger Schlüssel für die Verifizierungsanfrage.          |
+
+    Beide URLs müssen Origins sein, also aus Schema, Host und optionalem Port bestehen. Erlauben Sie nur BunkerWeb den Zugriff auf den Verifizierungsendpunkt, auch wenn er den Frontend-Origin nutzt. Das Widget läuft in einem isolierten Frame auf der geschützten Website.
+
+    Das Formular sendet `altcha` und `next` an BunkerWeb. BunkerWeb sendet `POST /v1/verify/signature` mit den JSON-Feldern `"payload"` (dem Formularwert `altcha`) und `"secret"`. BunkerWeb akzeptiert ausschließlich HTTP 200 mit einem JSON-Objekt, das `"verified": true` und als `"apiKey"` den konfigurierten Sitekey als Zeichenkette enthält. Der Verifizierungsdienst muss den Nachweis und dessen Bindung an die Website prüfen, den Ablaufzeitpunkt durchsetzen und jeden Nachweis über alle Replikate hinweg atomar genau einmal einlösen.
+
+    Das kostenlose Open-Source-Widget und SDK von ALTCHA lassen sich mit einem eigenen Verifizierungsdienst verwenden, der diesen v1-Vertrag implementiert. Sentinel ist ein separates, kostenpflichtiges Self-Hosting-Produkt. Prüfen Sie die konkrete Sentinel-Version vor dem Einsatz gegen diesen Vertrag. [ALTCHA-Lizenzen und Produktvergleich](https://altcha.org/docs/open-source-vs-paid/)
+
+    **Helm mit Kubernetes Ingress**
+
+    Richten Sie für einen vorhandenen, von BunkerWeb bereits erkannten Dienst `app.example.com` zuerst den geheimen Schlüssel ein. Legen Sie im Namespace des Schedulers ein Secret namens `altcha-app` mit dem Schlüssel `secret` an. Referenzieren Sie es in den folgenden Helm-Werten. Das Präfix `app.example.com_` beschränkt die Einstellung auf diesen Dienst.
+
+    ```yaml
+    scheduler:
+      extraEnvs:
+        - name: app.example.com_ANTIBOT_ALTCHA_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: altcha-app
+              key: secret
+    ```
+
+    Ergänzen Sie den vorhandenen Ingress um diese Annotationen. Verwenden Sie pro Dienst einen eigenen Sitekey und den dazugehörigen geheimen Schlüssel. Tragen Sie hier die Origins und den Sitekey ein. Der geheime Schlüssel bleibt in der zuvor gezeigten Secret-Referenz.
+
+    ```yaml
+    metadata:
+      annotations:
+        bunkerweb.io/USE_ANTIBOT: "altcha"
+        bunkerweb.io/ANTIBOT_ALTCHA_FRONTEND_URL: "https://altcha.example.com"
+        bunkerweb.io/ANTIBOT_ALTCHA_BACKEND_URL: "https://altcha-verifier.example.com"
+        bunkerweb.io/ANTIBOT_ALTCHA_SITEKEY: "app-site-key"
+    ```
+
+    Stellen Sie zur Rückkehr den vorherigen Wert von `USE_ANTIBOT` mitsamt den zugehörigen Einstellungen im Ingress wieder her. Warten Sie, bis BunkerWeb die Änderung übernommen hat, und testen Sie eine Challenge des vorherigen Anbieters. Entfernen Sie anschließend die ungenutzten ALTCHA-Einstellungen und die Secret-Referenz.
 
 ### Konfigurationsbeispiele
 
@@ -1098,8 +1145,12 @@ Befolgen Sie diese Schritte, um die Blacklist-Funktion einzurichten und zu verwe
     | :---------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------ |
     | `ip:danmeuk-tor-exit`                     | IP-Adressen von Tor-Exit-Nodes (dan.me.uk)                                                                                                                                                                                | `https://www.dan.me.uk/torlist/?exit`                                                                                                 |
     | `ua:mitchellkrogza-bad-user-agents`       | Nginx Block Bad Bots, Spam Referrer Blocker, Vulnerability Scanners, User-Agents, Malware, Adware, Ransomware, Malicious Sites, mit Anti-DDOS, Wordpress Theme Detector Blocking und Fail2Ban Jail für Wiederholungstäter | `https://raw.githubusercontent.com/mitchellkrogza/nginx-ultimate-bad-bot-blocker/master/_generator_lists/bad-user-agents.list`        |
-    | `ip:laurent-minne-data-shield-aggressive` | Data-Shield IPv4 Blocklist - Laurent M. - Für Web Apps, WordPress, VPS (Apache/Nginx)                                                                                                                                     | `https://raw.githubusercontent.com/duggytuxy/Data-Shield_IPv4_Blocklist/refs/heads/main/prod_data-shield_ipv4_blocklist.txt`          |
-    | `ip:laurent-minne-data-shield-critical`   | Data-Shield IPv4 Blocklist - Laurent M. - Für DMZs, SaaS, API & Kritische Assets                                                                                                                                          | `https://raw.githubusercontent.com/duggytuxy/Data-Shield_IPv4_Blocklist/refs/heads/main/prod_critical_data-shield_ipv4_blocklist.txt` |
+    | `ip:laurent-minne-data-shield-aggressive` | Data-Shield IPv4 Blocklist (Community Standard) - Laurent M.                                                                                                                                                              | `https://raw.githubusercontent.com/duggytuxy/Data-Shield_IPv4_Blocklist/refs/heads/main/prod_data-shield_ipv4_blocklist.txt`          |
+
+    !!! info "Data-Shield Pro"
+        [Data-Shield Pro](https://data-shield.eu/?utm_source=external-docs&utm_medium=cta&utm_campaign=bunkerweb-docs) ist ein kostenpflichtiges Abonnement mit dem Critical-Profil: die Standard-Liste plus zusätzliche blockierte Quellen, für strengeres Filtern des eingehenden Datenverkehrs, mit höherem Risiko, legitimen Datenverkehr zu blockieren. Das frühere Preset `ip:laurent-minne-data-shield-critical` ist eingestellt und lädt jetzt die kostenlose Community-Standard-Liste herunter.
+
+        Der Pro-Feed erfordert eine Authentifizierung, und BunkerWeb hat keine eigene Einstellung für Feed-Zugangsdaten. In eine URL-Einstellung eingebettete Zugangsdaten (`http://user:pass@url`) werden in dieser Einstellung gespeichert und in der Web-Oberfläche und in den Logs angezeigt. Befolgen Sie daher die [Hinweise des Anbieters](https://data-shield.eu/docs/?utm_source=external-docs&utm_medium=cta&utm_campaign=bunkerweb-docs): Halten Sie das Geräte-Token aus URLs heraus und nutzen Sie ein Relay in Ihrem eigenen Netzwerk, also einen Dienst, der sich beim Anbieter authentifiziert und die Datei nur Ihren BunkerWeb-Instanzen bereitstellt. Tragen Sie dann die Relay-URL in `BLACKLIST_IP_URLS` ein. Die Option HTTP Basic nimmt die Geräte-ID als Benutzer und das Token als Passwort, legt das Token aber in der Einstellung ab. Abonnenten verwalten ihre Geräte im [Abonnentenportal](https://feeds.data-shield.eu/?utm_source=external-docs&utm_medium=cta&utm_campaign=bunkerweb-docs).
 
     **Konfiguration:** Geben Sie mehrere Listen durch Leerzeichen getrennt an. Zum Beispiel:
     ```yaml
@@ -1108,9 +1159,6 @@ Befolgen Sie diese Schritte, um die Blacklist-Funktion einzurichten und zu verwe
 
     !!! tip "Community-Listen vs. manuelle Konfiguration"
         Community-Blacklists bieten eine bequeme Möglichkeit, mit bewährten Blacklist-Quellen zu beginnen. Sie können diese parallel zu manuellen URL-Konfigurationen für maximale Flexibilität verwenden.
-
-    !!! note "Danksagung"
-        Vielen Dank an Laurent Minne für den Beitrag der [Data-Shield-Blocklisten](https://duggytuxy.github.io/#)!
 
 === "IP-Adresse"
     **Was es bewirkt:** Blockiert Besucher basierend auf ihrer IP-Adresse oder ihrem Netzwerk.
@@ -1992,7 +2040,7 @@ Standardmäßig fragt BunkerWeb bei jeder Anfrage CrowdSec ab. Setzen Sie `CROWD
     services:
       bunkerweb:
         # Dies ist der Name, der zur Identifizierung der Instanz im Scheduler verwendet wird
-        image: bunkerity/bunkerweb:1.6.18-rc5
+        image: bunkerity/bunkerweb:1.6.19-rc2
         ports:
           - "80:8080/tcp"
           - "443:8443/tcp"
@@ -2009,7 +2057,7 @@ Standardmäßig fragt BunkerWeb bei jeder Anfrage CrowdSec ab. Setzen Sie `CROWD
             syslog-address: "udp://10.20.30.254:514" # Die IP-Adresse des syslog-Dienstes
 
       bw-scheduler:
-        image: bunkerity/bunkerweb-scheduler:1.6.18-rc5
+        image: bunkerity/bunkerweb-scheduler:1.6.19-rc2
         environment:
           <<: *bw-env
           BUNKERWEB_INSTANCES: "bunkerweb" # Stellen Sie sicher, dass Sie den richtigen Instanznamen festlegen
@@ -4438,7 +4486,7 @@ Führen Sie die folgenden Schritte aus, um ModSecurity zu konfigurieren und zu v
     Um Uploads nach dem Umgehen von ModSecurity weiterhin zu schützen, kombinieren Sie dies mit einem Datei-Scan-Plugin wie [ClamAV](https://github.com/bunkerity/bunkerweb-plugins/tree/main/clamav) oder [VirusTotal](https://github.com/bunkerity/bunkerweb-plugins/tree/main/virustotal) — sie prüfen die hochgeladene Datei selbst statt des rohen Anforderungskörpers.
 
 !!! warning "Antwortkörper-Sperren und komprimierte Antworten"
-    Greift eine Sperrregel für den Antwortkörper erst nach dem Senden der Antwortheader, kann der Client den ursprünglichen Status (etwa `200`) und anschließend einen Fehler wegen eines unvollständigen Antwortkörpers oder einer unvollständigen Chunked-Übertragung erhalten, statt einer vollständigen `403`-Antwort. Dies kann bei gzip-, Brotli- oder zstd-Komprimierung durch BunkerWeb auftreten. Ab `1.6.18~rc5` verhält sich Brotli wie bisher gzip. Prüfen Sie die ModSecurity-Audit- und Fehlerprotokolle auf die ausgelöste Regel und behandeln Sie bestätigte Falsch-Positive mit eng begrenzten Ausschlüssen.
+    Greift eine Sperrregel für den Antwortkörper erst nach dem Senden der Antwortheader, kann der Client den ursprünglichen Status (etwa `200`) und anschließend einen Fehler wegen eines unvollständigen Antwortkörpers oder einer unvollständigen Chunked-Übertragung erhalten, statt einer vollständigen `403`-Antwort. Dies kann bei gzip-, Brotli- oder zstd-Komprimierung durch BunkerWeb auftreten. Ab `1.6.18` verhält sich Brotli wie bisher gzip. Prüfen Sie die ModSecurity-Audit- und Fehlerprotokolle auf die ausgelöste Regel und behandeln Sie bestätigte Falsch-Positive mit eng begrenzten Ausschlüssen.
 
 !!! warning "Vom Upstream komprimierte Antwortkörper"
     CRS v4 prüft keine Antwortkörper, die bereits vom Upstream komprimiert wurden (`gzip`, `br` oder `zstd`). BunkerWeb dekomprimiert diese Körper nicht zur Prüfung. Wenn eine Prüfung erforderlich ist, konfigurieren Sie den Upstream für unkomprimierte Inhalte. Entfernen Sie bei einem Upstream, der diesen Header berücksichtigt, `Accept-Encoding` aus der weitergeleiteten Anfrage, ausschließlich für den betroffenen Dienst und die betroffene Location:
@@ -4503,14 +4551,14 @@ In diesem Beispiel:
 - Die Aktion wird in **Phase 1** (früh im Anfrage-Lebenszyklus) ausgeführt.
 - Sie aktiviert WordPress-spezifische CRS-Ausschlüsse, indem sie die Variable `tx.crs_exclusions_wordpress` setzt.
 
-#### Aktualisieren von CRS-Regeln mit `modsec`
+#### Aktualisieren von CRS-Regeln mit `modsec-crs`
 
-Um die geladenen CRS-Regeln zu optimieren, können Sie eine benutzerdefinierte Konfiguration vom Typ `modsec` verwenden. Sie können beispielsweise bestimmte Regeln oder Tags für bestimmte Anfragepfade entfernen:
+Um die geladenen CRS-Regeln zu optimieren, können Sie eine benutzerdefinierte Konfiguration vom Typ `modsec-crs` verwenden. Sie können beispielsweise bestimmte Regeln oder Tags für bestimmte Anfragepfade entfernen. Eine `ctl:ruleRemove*`-Aktion wirkt nur auf Regeln, die nach ihr ausgeführt werden. Deshalb laufen die folgenden Regeln in `phase:1`, und die Konfiguration wird vor dem CRS geladen:
 
 ```conf
-SecRule REQUEST_FILENAME "/wp-admin/admin-ajax.php" "id:1,ctl:ruleRemoveByTag=attack-xss,ctl:ruleRemoveByTag=attack-rce"
-SecRule REQUEST_FILENAME "/wp-admin/options.php" "id:2,ctl:ruleRemoveByTag=attack-xss"
-SecRule REQUEST_FILENAME "^/wp-json/yoast" "id:3,ctl:ruleRemoveById=930120"
+SecRule REQUEST_FILENAME "/wp-admin/admin-ajax.php" "id:1,phase:1,pass,t:none,nolog,ctl:ruleRemoveByTag=attack-xss,ctl:ruleRemoveByTag=attack-rce"
+SecRule REQUEST_FILENAME "/wp-admin/options.php" "id:2,phase:1,pass,t:none,nolog,ctl:ruleRemoveByTag=attack-xss"
+SecRule REQUEST_FILENAME "^/wp-json/yoast" "id:3,phase:1,pass,t:none,nolog,ctl:ruleRemoveById=930120"
 ```
 
 In diesem Beispiel:
@@ -4518,6 +4566,8 @@ In diesem Beispiel:
 - **Regel 1**: Entfernt Regeln mit den Tags `attack-xss` und `attack-rce` für Anfragen an `/wp-admin/admin-ajax.php`.
 - **Regel 2**: Entfernt Regeln mit dem Tag `attack-xss` für Anfragen an `/wp-admin/options.php`.
 - **Regel 3**: Entfernt eine bestimmte Regel (ID `930120`) für Anfragen, die auf `/wp-json/yoast` passen.
+
+Die Direktiven `SecRuleRemoveById`, `SecRuleRemoveByTag`, `SecRuleUpdateTargetById` und `SecRuleUpdateTargetByTag`, die beim Laden der Konfiguration wirken, gehören in eine benutzerdefinierte Konfiguration vom Typ `modsec` (nach dem CRS).
 
 !!! info "Reihenfolge der Ausführung"
     Die Ausführungsreihenfolge für ModSecurity in BunkerWeb ist wie folgt, um eine klare und logische Abfolge der Regelanwendung zu gewährleisten:
@@ -4658,7 +4708,7 @@ BunkerWeb bewertet jeden TLS-Handshake anhand des von Ihnen bereitgestellten CA-
 
 1. Das Plugin überwacht die HTTPS-Handshakes der ausgewählten Site.
 2. Während des TLS-Austauschs prüft BunkerWeb das Client-Zertifikat und vergleicht die Kette mit Ihrem Vertrauensspeicher.
-3. Der gewählte Verifizierungsmodus entscheidet, ob nicht authentifizierte Clients abgewiesen, toleriert oder zu Diagnosezwecken zugelassen werden.
+3. Der gewählte Verifizierungsmodus entscheidet, ob nicht authentifizierte Clients abgewiesen, durchgelassen oder zu Diagnosezwecken zugelassen werden. Siehe unten "Was jeder Modus schützt".
 4. (Optional) BunkerWeb stellt die Ergebnisse über `X-SSL-Client-*`-Header bereit, damit Ihre Anwendungen eigene Autorisierungsregeln anwenden können.
 
 !!! success "Wesentliche Vorteile"
@@ -4674,43 +4724,89 @@ Gehen Sie diese Schritte durch, um Mutual TLS kontrolliert einzuführen:
 
 1. **Funktion aktivieren:** Setzen Sie `USE_MTLS` auf `yes` für die Site, die Zertifikatsauthentifizierung benötigt.
 2. **CA-Bundle bereitstellen:** Verweisen Sie mit `MTLS_CA_CERTIFICATE` auf eine PEM-Datei, die für den Scheduler lesbar ist, oder übergeben Sie das Bundle direkt als base64/PEM-Daten mit `MTLS_CA_CERTIFICATE_DATA`. Der Scheduler validiert, cached und verteilt das Bundle an jede Instanz, sodass keine Einbindung pro Instanz nötig ist.
-3. **Verifizierungsmodus wählen:** Nutzen Sie `on` für verpflichtende Zertifikate, `optional` für fallback-fähige Szenarien oder `optional_no_ca` kurzfristig zur Diagnose.
+3. **Verifizierungsmodus wählen:** Nutzen Sie `on` für verpflichtende Zertifikate, `optional`, um Clients ohne Zertifikat durchzulassen (und ein Zertifikat nur auf den in `MTLS_URL` aufgeführten Pfaden zu verlangen), oder `optional_no_ca` kurzfristig zur Diagnose.
 4. **Kettentiefe anpassen:** Erhöhen oder verringern Sie `MTLS_VERIFY_DEPTH`, falls Ihre PKI mehrere Zwischenstellen nutzt.
 5. **Ergebnisse weiterreichen (optional):** Belassen Sie `MTLS_FORWARD_CLIENT_HEADERS` auf `yes`, wenn nachgelagerte Anwendungen Zertifikatsinformationen benötigen.
 6. **Revokationslisten pflegen:** Setzen Sie `MTLS_CRL` (oder `MTLS_CRL_DATA`), sobald Sie eine CRL publizieren, damit BunkerWeb widerrufene Zertifikate ablehnt.
+7. **Verhalten bei einfachem HTTP festlegen:** `MTLS_HTTP_POLICY` (standardmäßig `redirect`) bestimmt, was mit einfachen HTTP-Anfragen geschieht, die mTLS hätte schützen sollen.
+8. **Festlegen, ob Zertifikatsfehler zu Sperren zählen (optional):** Mit `MTLS_COUNT_BAD_BEHAVIOR` (standardmäßig `no`) zählt Bad Behavior sie mit.
 
 Der Scheduler prüft das vollständige neue CA-Bundle sowie jede CRL, bevor eine der Cache-Dateien ersetzt wird. Eine CRL wird abgelehnt, wenn sie nicht gelesen werden kann oder wenn ihr Aussteller Teil des Bundles ist und die Signatur nicht dagegen verifiziert; eine CRL, die von einer CA außerhalb des Bundles signiert wurde, wird mit einer Warnung veröffentlicht, da NGINX die Kette aus den vom Client gesendeten Zwischenzertifikaten aufbaut. Bei unlesbaren, ungültigen oder nicht zusammenpassenden Daten bleibt das bisherige CA/CRL-Paar erhalten und ein Fehler wird protokolliert. Erneuern Sie CA und CRL gemeinsam und korrigieren Sie ungültige Quellen zeitnah, insbesondere vor Ablauf einer CRL. Wenn sowohl `MTLS_CRL` als auch `MTLS_CRL_DATA` geleert werden, wird die Sperrlistenprüfung bewusst entfernt. Das Entfernen der CA-Konfiguration, das Deaktivieren von mTLS oder das Löschen des Dienstes entfernt dessen Cache-Dateien; solange `USE_MTLS` auf `yes` bleibt und der Modus nicht `optional_no_ca` ist, gilt `ssl_verify_client` dann gegen eine eingebaute Platzhalter-CA: mit `on` erhält jeder Client eine 400, mit `optional` jeder Client, der ein Zertifikat vorlegt, bis wieder eine CA konfiguriert ist. Tatsächliche Entfernungen lösen eine Neuladung aus.
 
+Der Job `client-cert` läuft stündlich, sodass eine auf dem Datenträger ersetzte CA-Bundle- oder CRL-Datei innerhalb einer Stunde übernommen wird. Er protokolliert einen Fehler für eine abgelaufene CRL (jeder Client der CA, die sie signiert hat, wird abgewiesen, bis eine neue CRL veröffentlicht ist) und für ein abgelaufenes CA-Zertifikat. Er protokolliert eine Warnung für eine CRL, die innerhalb von 7 Tagen abläuft, für ein CA-Zertifikat, das innerhalb von 30 Tagen abläuft, für ein Zertifikat des Bundles, das keine CA ist, und, sobald mindestens eine CRL konfiguriert ist, für jede CA des Bundles ohne CRL. Die Warnung für eine fehlende CRL nennt jede CA ohne CRL: Jede CA, die ein Zertifikat der Kette ausstellt, auch die Root-CA, muss ihre CRL in der Menge haben, sonst werden Clients abgewiesen, deren Kette ein von ihr ausgestelltes Zertifikat enthält. Der Job veröffentlicht das Material in jedem dieser Fälle trotzdem: NGINX weist die betroffenen Clients ohnehin ab, und ältere Daten zu behalten wäre nicht besser.
+
+### Was jeder Modus schützt
+
+"Erreicht Ihr Backend" bedeutet: Die Anfrage wird an den Dienst weitergeleitet, nachdem auch die übrigen BunkerWeb-Plugins sie akzeptiert haben.
+
+- **`on`:** Jede HTTPS-Anfrage braucht ein Zertifikat, das sich gegen das CA-Bundle validieren lässt. Eine Anfrage ohne Zertifikat oder mit ungültigem Zertifikat erhält von NGINX eine `400` und erreicht Ihr Backend nie. Einfaches HTTP folgt `MTLS_HTTP_POLICY`, auf jedem Pfad.
+- **`optional` ohne `MTLS_URL`:** Erzwingt von sich aus nichts. Ein Client ohne Zertifikat erreicht Ihr Backend, über HTTPS und über einfaches HTTP. Ein Client, der ein ungültiges Zertifikat vorlegt, wird über HTTPS weiterhin abgewiesen (`400`). Nutzen Sie diesen Modus, wenn Ihre Anwendung die weitergeleiteten `X-SSL-Client-*`-Header liest und selbst entscheidet.
+- **`optional` mit `MTLS_URL`:** Nur die Pfade, die zu einer Regel passen, brauchen ein gültiges Zertifikat. Über HTTPS erhält ein Client ohne Zertifikat auf diesen Pfaden eine `403`. Über einfaches HTTP folgen diese Pfade `MTLS_HTTP_POLICY`. Jeder andere Pfad erreicht Ihr Backend mit oder ohne Zertifikat, über HTTPS und über HTTP. Ein Client, der ein ungültiges Zertifikat vorlegt, wird auf jedem Pfad abgewiesen (`400`).
+- **`optional_no_ca`:** Zur Diagnose, nicht zum Schutz. NGINX fordert ein Zertifikat an und toleriert die Fehler der Vertrauenskette (selbst signiertes Zertifikat, unbekannter Aussteller, nicht vertrauenswürdige Kette), sodass ein Client, für den keine CA bürgt, den Handshake trotzdem besteht. Jeder andere Prüffehler weist den Client über HTTPS weiterhin mit `400` ab, zum Beispiel ein abgelaufenes oder gesperrtes Zertifikat. Ohne `MTLS_URL` erzwingt der Modus nichts. Mit `MTLS_URL` brauchen die passenden Pfade weiterhin ein Zertifikat, das sich gegen ein CA-Bundle validieren lässt; ist kein CA-Bundle konfiguriert, kann nichts validiert werden, sodass diese Pfade jeden Client ablehnen.
+
+Mit `SECURITY_MODE=detect` werden die Ablehnungen und Weiterleitungen, die BunkerWeb selbst ausspricht (Pfadregel, Richtlinie für einfaches HTTP, ungültige `MTLS_URL`-Regel), nur protokolliert und nicht durchgesetzt; die Anfrage geht an das nächste Plugin weiter. Die Prüfung auf Handshake-Ebene bei `on` und `optional` übernimmt NGINX, der Sicherheitsmodus beeinflusst sie nicht.
+
+### Einfache HTTP-Anfragen
+
+Ein Client-Zertifikat wird nur innerhalb von TLS übertragen, daher kann die Handshake-Prüfung einfaches HTTP nicht schützen. Für einen Dienst mit `USE_MTLS` auf `yes` legt `MTLS_HTTP_POLICY` fest, was mit einer einfachen HTTP-Anfrage geschieht, die mTLS hätte schützen sollen: jeder Pfad, wenn `MTLS_VERIFY_CLIENT` auf `on` steht, sonst die `MTLS_URL`-Pfade. Mit `optional` oder `optional_no_ca` ohne `MTLS_URL` schützt mTLS über HTTPS nichts, also auch über HTTP nichts.
+
+- `redirect` (Standard): Der Client erhält eine `301` auf dieselbe URL über HTTPS. Eine Anfrage ohne brauchbaren `Host`-Header wird stattdessen abgelehnt. Sie behält den Port des `Host`-Headers bei, wie die Weiterleitung des SSL-Plugins: Wo sich HTTP- und HTTPS-Port unterscheiden und nicht das Standardpaar 80/443 sind, wird der Client über HTTPS auf die HTTP-Portnummer weitergeleitet. Verwenden Sie dort `MTLS_HTTP_POLICY=deny` oder leiten Sie vor BunkerWeb weiter.
+- `deny`: Die Anfrage wird mit dem Ablehnungsstatus abgewiesen (`DENY_HTTP_STATUS`, standardmäßig `403`).
+- `allow`: Einfaches HTTP wird wie zuvor ausgeliefert, wenn `MTLS_VERIFY_CLIENT` auf `on` steht. Die `MTLS_URL`-Pfade bleiben abgelehnt.
+
+Eine HTTPS-Weiterleitung, die das SSL-Plugin bereits ausgibt (`REDIRECT_HTTP_TO_HTTPS`, oder `AUTO_REDIRECT_HTTP_TO_HTTPS`, wenn es HTTPS erkennt), hat Vorrang; die Richtlinie sieht daher nur die einfachen HTTP-Anfragen, die diese Weiterleitung durchlässt. ACME-HTTP-01-Challenges bleiben erreichbar: Ein einfaches HTTP-`GET` oder `HEAD` auf `/.well-known/acme-challenge/<token>` wird nicht angetastet, wenn ein Solver es besitzt, also der lokale Let's-Encrypt-Solver mit vorhandenem Token oder `LETS_ENCRYPT_PASSTHROUGH` bzw. `ACME_PASSTHROUGH` auf `yes`. Jeder andere Pfad unter `/.well-known/acme-challenge/` folgt der Richtlinie. Setzen Sie `LISTEN_HTTP` für den Dienst auf `no`, um den HTTP-Port ganz zu schließen.
+
 ### Konfigurationseinstellungen
 
-| Einstellung                    | Standardwert | Kontext   | Mehrfach | Beschreibung                                                                                                                                                                                                                                                                                    |
-| ------------------------------ | ------------ | --------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `USE_MTLS`                     | `no`         | multisite | nein     | **Mutual TLS verwenden:** Aktiviert die Client-Zertifikatsauthentifizierung für die aktuelle Site.                                                                                                                                                                                              |
-| `MTLS_CA_CERTIFICATE_PRIORITY` | `file`       | multisite | nein     | **Priorität des Client-CA-Bundles:** Quelle des Client-CA-Bundles: `file` (Pfad) oder `data` (base64/PEM).                                                                                                                                                                                      |
-| `MTLS_CA_CERTIFICATE`          |              | multisite | nein     | **Client-CA-Bundle-Pfad:** Pfad zum vertrauenswürdigen Client-CA-Bundle (PEM), lesbar für den Scheduler. Erforderlich, wenn `MTLS_VERIFY_CLIENT` `on` oder `optional` ist.                                                                                                                      |
-| `MTLS_CA_CERTIFICATE_DATA`     |              | multisite | nein     | **Client-CA-Bundle-Daten:** Vertrauenswürdiges Client-CA-Bundle direkt als base64 oder PEM (z. B. über die Web-UI).                                                                                                                                                                             |
-| `MTLS_VERIFY_CLIENT`           | `on`         | multisite | nein     | **Verifizierungsmodus:** Legen Sie fest, ob Zertifikate erforderlich sind (`on`), optional (`optional`) oder ohne CA-Prüfung akzeptiert werden (`optional_no_ca`).                                                                                                                              |
-| `MTLS_URL`                     |              | multisite | ja       | **mTLS-URL:** Regex, der gegen die Anfrage-URI geprüft wird, um nur auf passenden Pfaden ein gültiges Client-Zertifikat zu verlangen (nur HTTP). Erfordert `MTLS_VERIFY_CLIENT` auf `optional` oder `optional_no_ca`. Leer lassen, um mTLS für die gesamte Site zu erzwingen.                   |
-| `MTLS_VERIFY_DEPTH`            | `2`          | multisite | nein     | **Verifizierungstiefe:** Maximale akzeptierte Zertifikatskettentiefe für Client-Zertifikate.                                                                                                                                                                                                    |
-| `MTLS_FORWARD_CLIENT_HEADERS`  | `yes`        | multisite | nein     | **Client-Header weiterleiten:** Gibt Verifizierungsergebnisse (`X-SSL-Client-*`-Header mit Status, DN, Aussteller, Seriennummer, Fingerabdruck, Gültigkeit) weiter. Vom Client gesendete `X-SSL-*`-Header werden beim Eingang stets entfernt, sodass diese Werte nicht gefälscht werden können. |
-| `MTLS_CRL_PRIORITY`            | `file`       | multisite | nein     | **Priorität der Client-CRL:** Quelle der CRL: `file` (Pfad) oder `data` (base64/PEM).                                                                                                                                                                                                           |
-| `MTLS_CRL`                     |              | multisite | nein     | **Client-CRL-Pfad:** Optionaler Pfad zu einer PEM-codierten Sperrliste, lesbar für den Scheduler. Wird nur angewendet, wenn das CA-Bundle erfolgreich geladen wurde. NGINX benötigt in der CRL-Datei eine Sperrliste für jede CA in der Verifizierungskette.                                    |
-| `MTLS_CRL_DATA`                |              | multisite | nein     | **Client-CRL-Daten:** Sperrliste direkt als base64 oder PEM.                                                                                                                                                                                                                                    |
+| Einstellung                    | Standardwert | Kontext   | Mehrfach | Beschreibung                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| ------------------------------ | ------------ | --------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `USE_MTLS`                     | `no`         | multisite | nein     | **Mutual TLS verwenden:** Aktiviert die Client-Zertifikatsauthentifizierung für die aktuelle Site.                                                                                                                                                                                                                                                                                                                                                                        |
+| `MTLS_CA_CERTIFICATE_PRIORITY` | `file`       | multisite | nein     | **Priorität des Client-CA-Bundles:** Quelle des Client-CA-Bundles: `file` (Pfad) oder `data` (base64/PEM).                                                                                                                                                                                                                                                                                                                                                                |
+| `MTLS_CA_CERTIFICATE`          |              | multisite | nein     | **Client-CA-Bundle-Pfad:** Pfad zum vertrauenswürdigen Client-CA-Bundle (PEM), lesbar für den Scheduler. Erforderlich, wenn `MTLS_VERIFY_CLIENT` `on` oder `optional` ist.                                                                                                                                                                                                                                                                                                |
+| `MTLS_CA_CERTIFICATE_DATA`     |              | multisite | nein     | **Client-CA-Bundle-Daten:** Vertrauenswürdiges Client-CA-Bundle direkt als base64 oder PEM (z. B. über die Web-UI).                                                                                                                                                                                                                                                                                                                                                       |
+| `MTLS_VERIFY_CLIENT`           | `on`         | multisite | nein     | **Verifizierungsmodus:** `on` verlangt auf jeder HTTPS-Anfrage ein gültiges Zertifikat. `optional` fordert ein Zertifikat an, weist ein ungültiges ab und erzwingt nichts weiter, solange `MTLS_URL` nicht gesetzt ist. `optional_no_ca` fordert ein Zertifikat an, ohne es gegen eine CA zu validieren (nur zur Diagnose). Siehe "Was jeder Modus schützt".                                                                                                              |
+| `MTLS_URL`                     |              | multisite | ja       | **mTLS-URL:** Regex auf die normalisierte Anfrage-URI, die nur auf passenden Pfaden ein gültiges Client-Zertifikat verlangt, über HTTPS und über einfaches HTTP. Erfordert `MTLS_VERIFY_CLIENT` auf `optional`. Unterscheidet Groß- und Kleinschreibung, auf ein Verzeichnis verankern. Leer lassen für keine Pfadregel: mit `optional` oder `optional_no_ca` wird dann nichts erzwungen, und ein Zertifikat für die gesamte Site verlangt `MTLS_VERIFY_CLIENT` auf `on`. |
+| `MTLS_HTTP_POLICY`             | `redirect`   | multisite | nein     | **HTTP-Richtlinie:** Was mit einer einfachen HTTP-Anfrage geschieht, die mTLS hätte schützen sollen: per `redirect` auf HTTPS weiterleiten, per `deny` ablehnen oder per `allow` zulassen (nur im Modus für die ganze Site, die `MTLS_URL`-Pfade bleiben abgelehnt).                                                                                                                                                                                                      |
+| `MTLS_COUNT_BAD_BEHAVIOR`      | `no`         | multisite | nein     | **mTLS-Fehler in Bad Behavior zählen:** Bad Behavior zählt die `400`, die NGINX bei fehlendem oder ungültigem Client-Zertifikat antwortet, und die Ablehnungen, die mTLS selbst ausspricht. Bei `no` wird ein Client ohne gültiges Zertifikat dafür allein nicht gesperrt.                                                                                                                                                                                                |
+| `MTLS_VERIFY_DEPTH`            | `2`          | multisite | nein     | **Verifizierungstiefe:** Maximale akzeptierte Zertifikatskettentiefe für Client-Zertifikate.                                                                                                                                                                                                                                                                                                                                                                              |
+| `MTLS_FORWARD_CLIENT_HEADERS`  | `yes`        | multisite | nein     | **Client-Header weiterleiten:** Gibt Verifizierungsergebnisse (`X-SSL-Client-*`-Header mit Status, DN, Aussteller, Seriennummer, Fingerabdruck, Gültigkeit) weiter. Vom Client gesendete `X-SSL-*`-Header werden beim Eingang stets entfernt, sodass diese Werte nicht gefälscht werden können.                                                                                                                                                                           |
+| `MTLS_CRL_PRIORITY`            | `file`       | multisite | nein     | **Priorität der Client-CRL:** Quelle der CRL: `file` (Pfad) oder `data` (base64/PEM).                                                                                                                                                                                                                                                                                                                                                                                     |
+| `MTLS_CRL`                     |              | multisite | nein     | **Client-CRL-Pfad:** Optionaler Pfad zu einer PEM-codierten Sperrliste, lesbar für den Scheduler. Wird nur angewendet, wenn das CA-Bundle erfolgreich geladen wurde. NGINX braucht eine CRL von jeder CA, die ein Zertifikat der Kette ausstellt, einschließlich der Root-CA. Eine abgelaufene CRL weist die Clients ihrer CA ab.                                                                                                                                         |
+| `MTLS_CRL_DATA`                |              | multisite | nein     | **Client-CRL-Daten:** Sperrliste direkt als base64 oder PEM.                                                                                                                                                                                                                                                                                                                                                                                                              |
 
-!!! tip "Verankern Sie ein Pfadmuster so, dass alles darunter erfasst wird"
-    Schreiben Sie `^/admin(/|$)` statt `^/admin$`. Ein Muster, das auf genau einen Pfad verankert ist, trifft weder `/admin/` noch `/admin%2f` oder `/admin;foo`, während Ihre Anwendung dort dieselbe Ressource ausliefern kann. Abgeglichen wird der dekodierte und normalisierte Pfad, daher sind `/a/../admin` und `//admin` schon abgedeckt.
+!!! info "Eine neue CRL oder eine geänderte Client-CA verwirft die zwischengespeicherten TLS-Sitzungen"
+    Eine Änderung der CRL oder des Client-CA-Bundles verwirft einmalig alle zwischengespeicherten TLS-Sitzungen der Instanz, weil der Sitzungscache nach einem Hash der veröffentlichten CA-Bundles und CRLs benannt ist. Ein widerrufenes Zertifikat kann keine frühere Sitzung wieder aufnehmen, und alle anderen Clients führen einmal einen vollständigen Handshake durch.
+
+!!! tip "Schreiben Sie `MTLS_URL`-Regeln mit Sorgfalt"
+    - Der Abgleich unterscheidet Groß- und Kleinschreibung: `^/admin` trifft `/Admin` nicht. Beginnen Sie das Muster mit `(?i)`, um die Schreibweise zu ignorieren.
+    - Die Regex läuft auf der URI, wie NGINX sie normalisiert (dekodiert, Punktsegmente aufgelöst, doppelte Schrägstriche zusammengeführt), ohne Query-String; `/a/../admin` und `//admin` sind daher schon abgedeckt.
+    - Verankern Sie auf ein Verzeichnis, nicht auf einen Dateinamen. Schreiben Sie `^/admin(/|$)` statt `^/admin$`, das `/admin/` nicht trifft. Eine auf einen Dateinamen verankerte Regel wie `^/admin/index\.html$` deckt `/admin/` ebenfalls nicht ab: NGINX liefert es per internem Redirect aus dieser Datei aus.
+    - Pfadparameter wie `/admin;x=1` und jede weitere Normalisierung, die Ihr Backend zusätzlich zu der von NGINX vornimmt (zum Beispiel `..;/` oder Backslashes), müssen Sie selbst in der Regex abdecken. BunkerWeb gleicht die URI ab, die NGINX sieht.
+    - Eine ungültige Regex schlägt geschlossen fehl: Jede Anfrage, auf die keine frühere Regel gepasst hat, wird abgelehnt (`403`), bis Sie sie korrigieren. BunkerWeb protokolliert beim Start und nach jedem Reload einen Fehler, der den Dienst und das Muster nennt.
 
 !!! tip "Einmal konfigurieren, überall verteilt"
     CA-Bundles und Sperrlisten müssen nicht in die BunkerWeb-Container eingehängt werden. Stellen Sie sie nur dem Scheduler bereit, als Dateipfad oder als Inline-Daten; der Scheduler validiert sie, cached sie und verteilt sie an jede Instanz. Aktualisierungen werden beim nächsten Job-Lauf automatisch übernommen und neu verteilt.
 
 !!! warning "CA-Bundle für strenge Modi obligatorisch"
-    Sobald `MTLS_VERIFY_CLIENT` auf `on` oder `optional` steht, muss der Scheduler ein Client-CA-Bundle validieren und cachen können. Solange keines validiert und verteilt wurde, greift jede Instanz auf eine Platzhalter-CA zurück, zu der kein Client eine Vertrauenskette bilden kann. Bei `on` wird damit jeder Client abgewiesen, wo der Dienst zuvor ganz ohne Client-Prüfung lief. Bei `optional` wird ein Client ohne Zertifikat weiterhin durchgelassen, denn genau das bedeutet dieser Modus; die Durchsetzung für solche Anfragen kommt aus `MTLS_URL`, sofern es gesetzt ist, und bleibt ganz aus, wenn es leer ist. Ein Client, der ein Zertifikat vorlegt, wird abgewiesen, weil sich gegen die Platzhalter-CA keine Vertrauenskette bilden lässt. Verwenden Sie `optional_no_ca` nur zur Fehlersuche – dieser Modus schwächt die Client-Authentifizierung. Nach einem Neustart des Schedulers mit einem nicht persistenten `/var/cache/bunkerweb` bleibt dieser Zustand bestehen, bis der erste Job-Lauf abgeschlossen ist und das CA-Bundle neu verteilt hat; verwenden Sie deshalb ein persistentes Cache-Volume, wenn eine strikte Durchsetzung erforderlich ist.
+    Sobald `MTLS_VERIFY_CLIENT` auf `on` oder `optional` steht, muss der Scheduler ein Client-CA-Bundle validieren und cachen können. Solange keines validiert und verteilt wurde, greift jede Instanz auf eine Platzhalter-CA zurück, zu der kein Client eine Vertrauenskette bilden kann. Bei `on` wird damit jeder Client abgewiesen, wo der Dienst zuvor ganz ohne Client-Prüfung lief. Bei `optional` wird ein Client ohne Zertifikat weiterhin durchgelassen, denn genau das bedeutet dieser Modus; die Durchsetzung für solche Anfragen kommt aus `MTLS_URL`, sofern es gesetzt ist, und bleibt ganz aus, wenn es leer ist. Ein Client, der ein Zertifikat vorlegt, wird abgewiesen, weil sich gegen die Platzhalter-CA keine Vertrauenskette bilden lässt. Verwenden Sie `optional_no_ca` nur zur Fehlersuche, denn dieser Modus schwächt die Client-Authentifizierung. Nach einem Neustart des Schedulers mit einem nicht persistenten `/var/cache/bunkerweb` bleibt dieser Zustand bestehen, bis der erste Job-Lauf abgeschlossen ist und das CA-Bundle neu verteilt hat; verwenden Sie deshalb ein persistentes Cache-Volume, wenn eine strikte Durchsetzung erforderlich ist.
+
+!!! warning "mTLS läuft vor der Whitelist"
+    mTLS wird direkt nach dem SSL-Plugin und vor der Whitelist ausgewertet. Ein Client, der auf `WHITELIST_IP`, `WHITELIST_URI`, `WHITELIST_USER_AGENT` (oder einen Standardeintrag von `WHITELIST_RDNS` oder `WHITELIST_ASN`) passt, braucht dort ein Zertifikat, wo mTLS eines verlangt. Vor 1.6.19 übersprang die Whitelist die `MTLS_URL`-Prüfung. Um diese Rangfolge wiederherzustellen, setzen Sie `PLUGINS_ORDER_ACCESS` auf `ssl whitelist mtls`. Wenn Sie `PLUGINS_ORDER_ACCESS` selbst setzen, global oder pro Service, bleibt Ihr Wert erhalten: Nennt er `mtls` nicht, läuft mTLS dort weiterhin nach der Whitelist. Setzen Sie `mtls` in diesem Wert direkt hinter `ssl`.
+
+!!! info "Bad Behavior zählt Zertifikatsfehler standardmäßig nicht"
+    Mit `MTLS_COUNT_BAD_BEHAVIOR` auf `no` zählt das Plugin Bad Behavior die `400`, die NGINX bei fehlendem oder ungültigem Client-Zertifikat antwortet, sowie die Ablehnungen, die mTLS selbst ausspricht (Pfadregel, Richtlinie für einfaches HTTP, ungültige `MTLS_URL`-Regex), nicht mit. Ein Client ohne gültiges Zertifikat wird dafür allein also nicht gesperrt. Jede andere `400` auf demselben Dienst zählt weiterhin. Setzen Sie die Einstellung auf `yes`, um sie wieder mitzuzählen. Die Antwort auf ein fehlendes oder ungültiges Zertifikat ist jetzt die `400`-Fehlerseite von BunkerWeb, wenn das Errors-Plugin `400` behandelt (Standard, sofern `ERRORS` keine eigene Seite für `400` setzt); andernfalls bleibt es die Standardseite von NGINX.
+
+!!! info "Stream-Dienste"
+    Auf einem Stream-Dienst gilt nur die Prüfung auf Handshake-Ebene, sodass nur `MTLS_VERIFY_CLIENT` auf `on` etwas erzwingt. `optional` und `optional_no_ca` lassen einen Client ohne Zertifikat durch, und `MTLS_URL` sowie `MTLS_HTTP_POLICY` gelten nur für HTTP.
+
+!!! info "`X-SSL-Client-*`-Header erreichen nur Reverse-Proxy- und gRPC-Upstreams"
+    BunkerWeb leitet die Verifizierungsergebnisse an Dienste weiter, die mit den Plugins Reverse Proxy oder gRPC konfiguriert sind. PHP/FastCGI und eigene Locations erhalten sie nicht: Reichen Sie die NGINX-Variablen `$ssl_client_*` in Ihrer Konfiguration selbst weiter.
 
 !!! info "Vertrauensquelle und Verifizierung"
     BunkerWeb nutzt dasselbe CA-Bundle sowohl für die Client-Prüfung als auch für den Aufbau der Vertrauenskette, damit OCSP/CRL-Checks konsistent bleiben.
 
 !!! info "Eingehende `X-SSL-*`-Header werden stets entfernt"
-    BunkerWeb entfernt jeden vom Client gesendeten `X-SSL-*`-Request-Header, bevor die Anfrage Ihre Anwendung erreicht – auf jeder Site, unabhängig davon, ob mTLS aktiviert ist, und gleichermaßen unter HTTP/1.1, HTTP/2 und HTTP/3. Weitergegeben werden nur die Werte, die BunkerWeb aus dem verifizierten TLS-Handshake ableitet, und auch nur dann, wenn `MTLS_FORWARD_CLIENT_HEADERS` auf `yes` steht. Ein Client kann `X-SSL-Client-Verify: SUCCESS` somit nicht fälschen.
+    BunkerWeb entfernt jeden vom Client gesendeten `X-SSL-*`-Request-Header, bevor die Anfrage Ihre Anwendung erreicht, auf jeder Site, unabhängig davon, ob mTLS aktiviert ist, und gleichermaßen unter HTTP/1.1, HTTP/2 und HTTP/3. Weitergegeben werden nur die Werte, die BunkerWeb aus dem verifizierten TLS-Handshake ableitet, und auch nur dann, wenn `MTLS_FORWARD_CLIENT_HEADERS` auf `yes` steht. Ein Client kann `X-SSL-Client-Verify: SUCCESS` somit nicht fälschen.
 
     Steht BunkerWeb hinter einem weiteren Proxy, der mTLS terminiert und diese Header selbst setzt, müssen Sie den Wert vor dem Entfernen sichern und erneut veröffentlichen. Legen Sie dazu eine eigene `server-http`-Konfiguration an:
 
@@ -4721,10 +4817,10 @@ Der Scheduler prüft das vollständige neue CA-Bundle sowie jede CRL, bevor eine
     und geben Sie ihn anschließend mit `REVERSE_PROXY_HEADERS: "X-SSL-Client-Verify $trusted_ssl_verify"` weiter. `REVERSE_PROXY_HEADERS` allein genügt nicht: `$http_x_ssl_client_verify` ist bereits leer, wenn `proxy_set_header` ausgewertet wird, während `set` in der Server-Rewrite-Phase und damit vor dem Entfernen läuft.
 
 !!! warning "Pfadbezogenes mTLS erfordert den optionalen Modus"
-    Die NGINX-Direktive `ssl_verify_client` ist nur im `server`-Kontext gültig – sie kann nicht in einem `location`-Block stehen. Um ein Zertifikat nur auf bestimmten Pfaden zu verlangen, setzen Sie `MTLS_VERIFY_CLIENT` auf `optional` (oder `optional_no_ca`), damit der Handshake für jeden Pfad abgeschlossen wird, und listen Sie die geschützten Pfade in `MTLS_URL_n` auf. BunkerWeb erzwingt das Zertifikat dann pro Anfrage in Lua auf den passenden URLs. Belassen Sie `MTLS_VERIFY_CLIENT` auf `on`, während Sie `MTLS_URL_n` setzen, weist NGINX Clients ohne Zertifikat bereits beim Handshake ab, bevor die pfadbezogene Logik greift – die Erzwingung bleibt dann site-weit.
+    Die NGINX-Direktive `ssl_verify_client` ist nur im `server`-Kontext gültig: Sie kann nicht in einem `location`-Block stehen. Um ein Zertifikat nur auf bestimmten Pfaden zu verlangen, setzen Sie `MTLS_VERIFY_CLIENT` auf `optional`, damit der Handshake für jeden Pfad abgeschlossen wird, und listen Sie die geschützten Pfade in `MTLS_URL_n` auf. BunkerWeb erzwingt das Zertifikat dann pro Anfrage in Lua auf den passenden URLs. Verwenden Sie `optional` für echte Durchsetzung: `optional_no_ca` überspringt die CA-Prüfung beim Handshake, und die Pfadprüfung braucht trotzdem ein Zertifikat, das sich gegen ein CA-Bundle validieren lässt; ist kein CA-Bundle konfiguriert, lehnen die passenden Pfade jeden Client ab. Belassen Sie `MTLS_VERIFY_CLIENT` auf `on`, während Sie `MTLS_URL_n` setzen, weist NGINX Clients ohne Zertifikat bereits beim Handshake ab, bevor die pfadbezogene Logik greift, die Erzwingung bleibt dann site-weit (BunkerWeb protokolliert in diesem Fall beim Start eine Warnung).
 
 !!! info "Browser-Zertifikatsabfragen im optionalen Modus"
-    Der TLS-Handshake erfolgt, bevor NGINX die angeforderte URL kennt; im Modus `optional` sendet NGINX daher weiterhin bei jeder Verbindung einen `CertificateRequest`. Die Erzwingung wird pfadbezogen, die Einladung auf Handshake-Ebene jedoch nicht – Browser fragen unter Umständen auch auf ungeschützten Pfaden nach einem Zertifikat (Verhalten je nach Browser unterschiedlich). Auf diesen Pfaden lässt BunkerWeb die Anfrage zu, ob ein Zertifikat vorgelegt wird oder nicht.
+    Der TLS-Handshake erfolgt, bevor NGINX die angeforderte URL kennt; im Modus `optional` sendet NGINX daher weiterhin bei jeder Verbindung einen `CertificateRequest`. Die Erzwingung wird pfadbezogen, die Einladung auf Handshake-Ebene jedoch nicht: Browser fragen unter Umständen auch auf ungeschützten Pfaden nach einem Zertifikat (Verhalten je nach Browser unterschiedlich). Auf diesen Pfaden lässt BunkerWeb die Anfrage zu, ob ein Zertifikat vorgelegt wird oder nicht.
 
 ### Konfigurationsbeispiele
 
@@ -4742,7 +4838,7 @@ Der Scheduler prüft das vollständige neue CA-Bundle sowie jede CRL, bevor eine
 
 === "Optionale Client-Authentifizierung"
 
-    Erlauben Sie anonyme Nutzer, übermitteln Sie aber Zertifikatsdetails, sobald ein Client eines präsentiert:
+    Erlauben Sie anonyme Nutzer, übermitteln Sie aber Zertifikatsdetails, sobald ein Client eines präsentiert. Das erzwingt von sich aus nichts: Ihre Anwendung entscheidet anhand der weitergeleiteten Header:
 
     ```yaml
     USE_MTLS: "yes"
@@ -4769,17 +4865,18 @@ Der Scheduler prüft das vollständige neue CA-Bundle sowie jede CRL, bevor eine
     USE_MTLS: "yes"
     MTLS_CA_CERTIFICATE: "/etc/bunkerweb/mtls/partner-ca.pem"
     MTLS_VERIFY_CLIENT: "optional"
-    MTLS_URL_1: "^/login"
-    MTLS_URL_2: "^/admin"
+    MTLS_URL_1: "^/login(/|$)"
+    MTLS_URL_2: "^/admin(/|$)"
     MTLS_FORWARD_CLIENT_HEADERS: "yes"
     ```
 
-    | Anfrage      | Zertifikat            | Ergebnis                                 |
-    | ------------ | --------------------- | ---------------------------------------- |
-    | `GET /`      | keines                | Erlaubt (Pfad ohne mTLS)                 |
-    | `GET /login` | keines                | Abgelehnt (`403`)                        |
-    | `GET /login` | gültig                | Erlaubt, `X-SSL-Client-*` weitergeleitet |
-    | `GET /login` | ungültig / abgelaufen | Abgelehnt (`403`)                        |
+    | Anfrage             | Zertifikat            | Ergebnis                                                     |
+    | ------------------- | --------------------- | ------------------------------------------------------------ |
+    | `GET /`             | keines                | Erlaubt (Pfad ohne mTLS)                                     |
+    | `GET /login`        | keines                | Abgelehnt (`403`)                                            |
+    | `GET /login`        | gültig                | Erlaubt, `X-SSL-Client-*` weitergeleitet                     |
+    | beliebiger Pfad     | ungültig / abgelaufen | Von NGINX abgewiesen (`400`)                                 |
+    | `GET /login` (HTTP) | keines                | Auf HTTPS weitergeleitet (`MTLS_HTTP_POLICY` ist `redirect`) |
 
 ## OpenAPI Validator <img src='../../assets/img/pro-icon.svg' alt='crown pro icon' height='24px' width='24px' style='transform : translateY(3px);'> (PRO)
 

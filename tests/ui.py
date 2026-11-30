@@ -38,6 +38,7 @@ from ui_handlers import (
     fetch_handle,
     count_handle,
     database_handle,
+    modsec_handle,
 )
 
 LOGGER = getLogger("UI_TEST")
@@ -175,6 +176,8 @@ with build_driver(LOGGER, accept_insecure_certs=True) as driver:
                 count_handle(LOGGER, ctx, step_data)
             elif step_data.type == "database":
                 database_handle(LOGGER, ARGS.integration, action.database, step_data)
+            elif step_data.type == "modsec":
+                modsec_handle(LOGGER, ARGS.integration, ctx, step_data)
             else:
                 if step_data.item in ("service", "global_config"):
                     service_flow_handle(LOGGER, ctx, step_data)
@@ -195,3 +198,6 @@ with build_driver(LOGGER, accept_insecure_certs=True) as driver:
 
     if getenv("TESTS_WAIT", "no") == "yes":
         sleep(1000)
+
+# run.sh reads this after the action: without it `full_clean` is ignored on a ui run and the next action keeps the admin account
+redis_client.set("full_clean", int(action.full_clean))

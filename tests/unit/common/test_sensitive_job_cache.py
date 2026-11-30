@@ -69,6 +69,8 @@ def test_convention_without_context(name, expected):
         ("Client-Key.PEM", "ReverseProxy", "Trusted-Cert"),
         ("CLIENT-KEY.PEM", "GRPC", "GRPC-Trusted-Cert"),
         ("Key.PEM", "CustomCert", "Custom-Cert"),
+        ("instance.id", "bunkernet", "bunkernet-register"),
+        ("Instance.ID", "BunkerNet", "Bunkernet-Register"),
         (FAILOVER_ARCHIVE.upper(), "Jobs", "Failover-Backup"),
     ],
 )
@@ -108,6 +110,9 @@ def test_mapped_core_entries_are_sensitive_in_their_plugin(name, plugin, job):
         ("client-key.pem", "other", "trusted-cert"),
         ("client-key.pem", "reverseproxy", "grpc-trusted-cert"),
         ("client-key.pem", "grpc", "trusted-cert"),
+        ("instance.id", "other", "bunkernet-register"),
+        ("instance.id", "bunkernet", "bunkernet-send"),
+        ("instance.id.bak", "bunkernet", "bunkernet-register"),
         ("client-key.pem.bak", "reverseproxy", "trusted-cert"),
     ],
 )

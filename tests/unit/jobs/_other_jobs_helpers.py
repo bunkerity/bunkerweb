@@ -17,6 +17,12 @@ import certificate_validation  # noqa: F401
 import common_utils
 from common_utils import bytes_hash
 
+
+def list_url_file(plugin, url, kind="IP"):
+    """Name of a downloaded URL's parsed cache: blacklist keeps one per kind, the other list jobs one per URL."""
+    return f"{bytes_hash(f'{kind} {url}' if plugin == 'blacklist' else url, algorithm='sha1')}.list"
+
+
 ROOT = pathlib.Path(os.environ.get("BW_C2_SOURCE_ROOT", pathlib.Path(__file__).resolve().parents[3]))
 
 
@@ -52,7 +58,7 @@ class Cache:
         data = self.data.get((service_id, name))
         return bytes_hash(data) if data is not None else None
 
-    def del_cache(self, name, service_id=""):
+    def del_cache(self, name, service_id="", *, db_first=False):
         path = name if isinstance(name, pathlib.Path) else self.job_path / service_id / name
         self.data.pop((service_id, path.name), None)
         path.unlink(missing_ok=True)

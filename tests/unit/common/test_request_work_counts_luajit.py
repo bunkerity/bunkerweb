@@ -237,12 +237,15 @@ def test_plugin_object_ceiling(work_counts):
 
 def test_base_get_variable_ceiling(work_counts):
     _, counts = work_counts
-    assert counts["base"] <= 464, counts
+    # plugin:initialize reads every declared setting once per object. 1.6.19 added 6 declared settings: mtls
+    # MTLS_HTTP_POLICY and MTLS_COUNT_BAD_BEHAVIOR (1 object each, +2) and the 4 antibot ANTIBOT_ALTCHA_* settings
+    # (2 objects, +8). 464 + 10 = 474.
+    assert counts["base"] <= 474, counts
 
 
 def test_total_get_variable_ceiling(work_counts):
     profile, counts = work_counts
-    assert counts["total"] <= (536 if profile == "g1" else 538), counts
+    assert counts["total"] <= (546 if profile == "g1" else 548), counts
 
 
 def test_shared_dict_operation_ceilings(work_counts):

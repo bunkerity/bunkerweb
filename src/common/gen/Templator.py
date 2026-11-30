@@ -5,6 +5,7 @@ from contextlib import suppress
 from ctypes import CDLL, c_char_p, c_int, c_long, c_void_p
 from ctypes.util import find_library
 from functools import lru_cache
+from hashlib import sha256
 from importlib import import_module
 from glob import glob
 from math import ceil
@@ -13,6 +14,7 @@ from os.path import basename, join, sep
 from pathlib import Path
 from random import choice
 from ssl import PROTOCOL_TLS_SERVER, SSLContext
+from stat import S_ISDIR
 from string import ascii_letters, digits
 from re import search as re_search, escape as re_escape
 from subprocess import run
@@ -32,6 +34,8 @@ from jinja2 import Environment, FileSystemBytecodeCache, FileSystemLoader, Undef
 
 logger = getLogger("TEMPLATOR")
 _ssl_ecdh_curve_resolution_logged = False
+# Global templates that probe the plugin fragment folders the server phase stages, so they render after it.
+DEFERRED_GLOBAL_TEMPLATES = frozenset({"http/modsecurity-rules-global-crs.conf.modsec"})
 
 
 @lru_cache(maxsize=1)
@@ -157,6 +161,49 @@ def resolve_ssl_ecdh_curve(value: str, fallback: str = "prime256v1:secp384r1") -
         logger.warning(f"Resolved ssl_ecdh_curve (fallback): {fallback}")
         _ssl_ecdh_curve_resolution_logged = True
     return fallback
+
+
+def mtls_cache_digest() -> str:
+    """Short hash of the published mTLS material of every service, "" when there is none.
+
+    The TLS session cache zone name carries it: a zone survives a reload, so a client that a new CRL
+    revokes, or whose CA left a bundle, would otherwise resume its cached session until
+    ``ssl_session_timeout``. Any change gives a new zone and drops every cached session once.
+    Each service counts as (name, CA bundle hash, CRL hash), so assigning a CRL to another service counts too.
+    Staging and backup directories start with a dot and are not published; they are skipped.
+    Raises when a published file cannot be read, so the generation keeps the previous configuration.
+    """
+    root = Path(sep, "var", "cache", "bunkerweb", "mtls")
+
+    def file_hash(path: Path) -> str:
+        try:
+            return sha256(path.read_bytes()).hexdigest()
+        except FileNotFoundError:
+            return "-"
+        except OSError as e:
+            raise RuntimeError(f"Cannot read the published mTLS file {path}: {e}") from e
+
+    def is_service_dir(path: Path) -> bool:
+        # Path.is_dir() answers False on any OSError (Python 3.14), which would silently drop the service from the digest.
+        # A vanished entry raises too: a publication renames directories, and skipping one could publish a partial digest.
+        try:
+            return S_ISDIR(path.lstat().st_mode)  # lstat: a symlink is not a service directory
+        except OSError as e:
+            raise RuntimeError(f"Cannot inspect the published mTLS entry {path}: {e}") from e
+
+    try:
+        entries = [path for path in root.iterdir() if not path.name.startswith(".")]
+    except FileNotFoundError:
+        return ""
+    except OSError as e:
+        raise RuntimeError(f"Cannot list the published mTLS directory {root}: {e}") from e
+
+    services = sorted(path for path in entries if is_service_dir(path))
+
+    entries = [(path.name, file_hash(path / "ca.pem"), file_hash(path / "crl.pem")) for path in services]
+    # A purge can leave an empty service directory behind: it holds nothing and counts for nothing.
+    entries = [entry for entry in entries if entry[1:] != ("-", "-")]
+    return sha256(repr(entries).encode()).hexdigest()[:16] if entries else ""
 
 
 class ConfigurableCustomUndefined(Undefined):
@@ -436,6 +483,8 @@ class Templator:
             "read_lines": Templator.read_lines,
             "import": import_module,
             "resolve_ssl_ecdh_curve": resolve_ssl_ecdh_curve,
+            # Read once per generation, so every zone declaration of the render carries the same name.
+            "mtls_cache_digest": mtls_cache_digest(),
             "normalize_memory_size": Templator._normalize_memory_size,
         }
 
@@ -452,7 +501,6 @@ class Templator:
         _ssl_ecdh_curve_resolution_logged = False
         if self._uses_auto_ssl_ecdh_curve():
             resolve_ssl_ecdh_curve("auto")
-        failures = self._render_global()
         server_name = self._config.get("SERVER_NAME", "www.example.com").strip()
         # an empty SERVER_NAME renders no server at all, like multisite already does, instead of an empty server_name directive
         servers = [server_name] if server_name else []
@@ -467,6 +515,7 @@ class Templator:
         max_workers = min(worker_target, len(servers)) or 1
         batch_size = max(1, ceil(len(servers) / max_workers))
 
+        failures = self._render_global()
         server_start = perf_counter()
         with ProcessPoolExecutor(max_workers=max_workers, mp_context=mp.get_context("fork")) as executor:
             future_to_batch = {}
@@ -485,7 +534,7 @@ class Templator:
                     elapsed = perf_counter() - server_start
                     logger.info(f"Progress: {completed_servers}/{len(servers)} servers ({progress_pct:.1f}%) in {elapsed:.1f}s")
 
-        return failures
+        return failures + self._render_deferred_global()
 
     def __getstate__(self) -> Dict[str, Any]:
         state = self.__dict__.copy()
@@ -694,27 +743,28 @@ class Templator:
         return owners
 
     def _render_global(self) -> List[str]:
-        """Render global templates. Returns what failed."""
-        global_start = perf_counter()
-
+        """Write variables.env and render the global templates the server phase may read. Returns what failed."""
         failures = [] if self._write_config() else ["variables.env"]
-        templates = self._find_templates(
-            [
-                "global",
-                "http",
-                "stream",
-                "default-server-http",
-            ]
-        )
+        return failures + self._render_global_templates(deferred=False)
+
+    def _render_deferred_global(self) -> List[str]:
+        """Render the global templates that need what the server phase staged. Returns what failed."""
+        return self._render_global_templates(deferred=True)
+
+    def _render_global_templates(self, deferred: bool) -> List[str]:
+        global_start = perf_counter()
+        templates = [
+            template
+            for template in self._find_templates(["global", "http", "stream", "default-server-http"])
+            if (template in DEFERRED_GLOBAL_TEMPLATES) == deferred
+        ]
 
         template_vars = self._base_template_vars.copy()
         template_vars["all"] = self._full_config
         template_vars.update(self._config)
 
-        for template in templates:
-            if not self._render_template(template, template_vars):
-                failures.append(template)
-        logger.debug(f"Global rendering completed in {perf_counter() - global_start:.3f}s")
+        failures = [template for template in templates if not self._render_template(template, template_vars)]
+        logger.debug(f"Global rendering ({'deferred' if deferred else 'main'}) completed in {perf_counter() - global_start:.3f}s")
         return failures
 
     def _render_server_batch(self, servers: List[str]) -> List[str]:

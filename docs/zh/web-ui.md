@@ -52,7 +52,7 @@ UI 需要可访问的 scheduler /（BunkerWeb）API / redis / 数据库。
 
     services:
       bunkerweb:
-        image: bunkerity/bunkerweb:1.6.18-rc5
+        image: bunkerity/bunkerweb:1.6.19-rc2
         ports:
           - "80:8080/tcp"
           - "443:8443/tcp"
@@ -63,7 +63,7 @@ UI 需要可访问的 scheduler /（BunkerWeb）API / redis / 数据库。
         networks: [bw-universe, bw-services]
 
       bw-scheduler:
-        image: bunkerity/bunkerweb-scheduler:1.6.18-rc5
+        image: bunkerity/bunkerweb-scheduler:1.6.19-rc2
         environment:
           <<: *service-env
           BUNKERWEB_INSTANCES: "bunkerweb"
@@ -83,7 +83,7 @@ UI 需要可访问的 scheduler /（BunkerWeb）API / redis / 数据库。
         networks: [bw-universe, bw-db]
 
       bw-ui:
-        image: bunkerity/bunkerweb-ui:1.6.18-rc5
+        image: bunkerity/bunkerweb-ui:1.6.19-rc2
         environment:
           <<: *service-env
           ADMIN_USERNAME: "admin"
@@ -297,7 +297,7 @@ log { source(s_net); destination(d_dyna_file); };
 - 请求、封禁、缓存和任务的仪表板；重启/重载实例。
 - 创建/更新/删除服务和全局设置，并按插件模式校验。
 - 上传和管理自定义配置（NGINX/ModSecurity）与插件（外部或 PRO）。
-- 查看日志、搜索报表、检查缓存制品。
+- 搜索报表、检查缓存制品。从 1.6.19~rc2 起，仅超级管理员可以查看、实时跟踪或下载日志。
 - 管理 UI 用户、角色、会话及 TOTP（含恢复码）。
 - 升级到 BunkerWeb PRO 并在专页查看许可证状态。
 

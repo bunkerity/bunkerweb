@@ -721,7 +721,7 @@ Falls Sie Ihre UI-Anmeldeinformationen vergessen haben oder Probleme mit 2FA hab
     - Öffnen Sie die Web-UI und gehen Sie zur Support-Seite.
     - Wählen Sie den Geltungsbereich: Exportieren Sie die globalen Einstellungen oder wählen Sie einen bestimmten Dienst aus.
     - Klicken Sie, um das Konfigurationsarchiv für den ausgewählten Geltungsbereich herunterzuladen.
-    - Laden Sie optional Protokolle herunter: Die exportierten Protokolle werden automatisch anonymisiert (alle IP-Adressen und Domains werden maskiert).
+    - Ab 1.6.19~rc2 können nur Superadministratoren das Protokollarchiv herunterladen. IP-Adressen und Domains werden beim Export maskiert.
 
 === "Support-Paket mit bwcli exportieren"
 

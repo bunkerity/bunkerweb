@@ -3,18 +3,22 @@ from collections import defaultdict
 from datetime import datetime
 from functools import wraps
 from io import BytesIO
+from re import error as RegexError, search as re_search
 from time import sleep, time
-from typing import Any, Dict, Optional, Tuple, Union
+from typing import Any, Dict, List, Optional, Tuple, Union
 from uuid import uuid4
 
 from flask import Response, g, has_request_context, redirect, request, url_for
+from flask_login import current_user
 from qrcode.main import QRCode
 from regex import compile as re_compile
 
 from app.dependencies import BW_CONFIG, CONFIG_TASKS_EXECUTOR, DATA, DB
+from app.raw_drafts import MaskedSetting
 from app.utils import LOGGER, flash
 
 from common_utils import get_redis_client as get_common_redis_client, getenv_bool, parse_duration_int  # type: ignore
+from support_common import REDACTED, mask_config as mask_settings  # type: ignore
 
 LOG_RX = re_compile(r"^(?P<date>\d+/\d+/\d+\s\d+:\d+:\d+)\s\[(?P<level>[a-z]+)\]\s\d+#\d+:\s(?P<message>[^\n]+)$")
 REVERSE_PROXY_PATH = re_compile(r"^(?P<host>https?://.{1,255}(:((6553[0-5])|(655[0-2]\d)|(65[0-4]\d{2})|(6[0-4]\d{3})|([1-5]\d{4})|([0-5]{0,5})|(\d{1,4})))?)$")
@@ -23,6 +27,110 @@ CUSTOM_CONF_RX = re_compile(
     r"^CUSTOM_CONF_(?P<type>HTTP|SERVER_STREAM|STREAM|DEFAULT_SERVER_HTTP|SERVER_HTTP|MODSEC_CRS|MODSEC|CRS_PLUGINS_BEFORE|CRS_PLUGINS_AFTER)_(?P<name>.+)$"
 )
 FILE_SETTING_NAME_RX = re_compile(r"^(?P<setting>.+)__FILE_NAME(?P<suffix>_\d+)?$")
+
+
+def can_view_secrets() -> bool:
+    """Whether the current user may receive the stored value of a secret setting: only a user holding `write`, who has to be able to edit and keep it."""
+    return bool(getattr(current_user, "is_authenticated", False) and "write" in getattr(current_user, "list_permissions", ()))
+
+
+def mask_secrets(config: Any, *, flat: bool = False, settings: Optional[dict] = None) -> Any:
+    """Return a view of flat or detailed settings for the current user without mutating the input."""
+    if not isinstance(config, dict) or not config or can_view_secrets():
+        return config
+    if settings is None:
+        settings = BW_CONFIG.get_plugins_settings()
+    # Distinguish a redaction even if the original is a literal "[REDACTED]".
+    token = uuid4().hex
+    entries = (
+        {key: {"value": value} for key, value in config.items()}
+        if flat
+        else {key: dict(data) if isinstance(data, dict) else data for key, data in config.items()}
+    )
+    masked = mask_settings(entries, settings, redacted=token)
+    for data in masked.values():
+        if isinstance(data, dict):
+            for field in ("value", "default"):
+                value = data.get(field)
+                if isinstance(value, str) and token in value:
+                    data[field] = MaskedSetting(value.replace(token, REDACTED))
+                    data["redacted"] = True
+    return {key: data["value"] for key, data in masked.items()} if flat else masked
+
+
+def mask_template(template: Any, *, settings: Optional[dict] = None) -> Any:
+    """A template (`{"settings": {name: value}, ...}`) as the current user may see it, see mask_secrets."""
+    if not isinstance(template, dict) or not isinstance(template.get("settings"), dict):
+        return template
+    values = mask_secrets(template["settings"], flat=True, settings=settings)
+    result = {**template, "settings": values}
+    if any(isinstance(value, MaskedSetting) for value in values.values()):
+        result["redacted"] = True
+    return result
+
+
+def mask_pre_render(pre_render: Any) -> Any:
+    """The `pre_render` data of a plugin page as the current user may see it: the cards a plugin flags `secret` (BunkerNet instance ID, ...) hold the
+    placeholder, see mask_secrets. Never modifies `pre_render`."""
+    if not isinstance(pre_render, dict) or can_view_secrets():
+        return pre_render
+    return {
+        key: {**card, "value": REDACTED} if isinstance(card, dict) and card.get("secret") and card.get("value") else card for key, card in pre_render.items()
+    }
+
+
+def mask_render_context(context: dict) -> None:
+    """Mask, in place, every variable a template receives that carries stored setting values. Runs on every render (`before_render_template`),
+    so a page that forgets to mask its own config still cannot ship a secret to a user who cannot edit it. A new context variable holding
+    setting values has to be listed here."""
+    can_view = can_view_secrets()
+    if "user_readonly" in context:
+        context["user_readonly"] = not can_view
+        context["is_readonly"] = context.get("db_readonly", False) or (not can_view and not (has_request_context() and request.path.startswith("/profile")))
+        context["user_admin"] = getattr(current_user, "admin", False)
+    if can_view:
+        return
+    settings = (
+        BW_CONFIG.get_plugins_settings()
+        if any(
+            context.get(key)
+            for key in (
+                "config",
+                "raw_draft_config",
+                "templates",
+                "template_data",
+                "template_meta",
+                "template_meta_serialized",
+                "plugins",
+                "plugin",
+                "multisite_settings_catalog",
+            )
+        )
+        else None
+    )
+    for key in ("config", "raw_draft_config"):
+        if key in context:
+            context[key] = mask_secrets(context[key], settings=settings)
+    if isinstance(context.get("templates"), dict):
+        context["templates"] = {template_id: mask_template(template, settings=settings) for template_id, template in context["templates"].items()}
+    for key in ("template_data", "template_meta", "template_meta_serialized"):
+        if key in context:
+            context[key] = mask_template(context[key], settings=settings)
+    if context.get("pro_license_key"):
+        context["pro_license_key"] = REDACTED
+    if isinstance(context.get("plugins"), dict):
+        context["plugins"] = {
+            plugin_id: {**plugin, "settings": mask_secrets(plugin["settings"], settings=settings)} if isinstance(plugin.get("settings"), dict) else plugin
+            for plugin_id, plugin in context["plugins"].items()
+        }
+    if isinstance(context.get("plugin"), dict) and isinstance(context["plugin"].get("settings"), dict):
+        context["plugin"] = {**context["plugin"], "settings": mask_secrets(context["plugin"]["settings"], settings=settings)}
+    if isinstance(context.get("multisite_settings_catalog"), list):
+        catalog = {entry["key"]: entry for entry in context["multisite_settings_catalog"]}
+        context["multisite_settings_catalog"] = list(mask_secrets(catalog, settings=settings).values())
+    if isinstance(context.get("pre_render"), dict) and isinstance(context["pre_render"].get("data"), dict):
+        pre_render = context["pre_render"]
+        context["pre_render"] = {**pre_render, "data": mask_pre_render(pre_render["data"])}
 
 
 CONFIG_TASK_TIMEOUT = 60  # same bound as the loading watchdog in check_reloading
@@ -275,10 +383,10 @@ def get_redis_client():
         redis_timeout=db_config.get("REDIS_TIMEOUT", "1000.0"),
         redis_keepalive_pool=db_config.get("REDIS_KEEPALIVE_POOL", "10"),
         redis_ssl=db_config.get("REDIS_SSL", "no") == "yes",
-        # Fallback is "yes", not the plugin.json default of "no": before this parameter
-        # existed the UI never passed ssl_cert_reqs, so redis-py verified by default. An
-        # operator who never set REDIS_SSL_VERIFY must not lose that; an explicit "no" is honored.
-        redis_ssl_verify=db_config.get("REDIS_SSL_VERIFY", "yes") != "no",
+        # db_config holds the non-default settings only, so an absent key means "equal to the
+        # plugin.json default" (no), not "never set". The fallback has to be that default, like
+        # the WAF, or an operator cannot turn verification off; an explicit "yes" is honored.
+        redis_ssl_verify=db_config.get("REDIS_SSL_VERIFY", "no") != "no",
         redis_username=db_config.get("REDIS_USERNAME") or None,
         redis_password=db_config.get("REDIS_PASSWORD") or None,
         redis_sentinel_hosts=db_config.get("REDIS_SENTINEL_HOSTS", []),
@@ -351,6 +459,41 @@ def extract_file_setting_names(variables: Dict[str, str]) -> Dict[str, str]:
         file_setting_names[setting_name] = _sanitize_filename(variables.pop(key, ""))
 
     return file_setting_names
+
+
+def reset_cleared_settings(variables: Dict[str, str], plugins_settings: Dict[str, dict]) -> List[str]:
+    """
+    Easy mode: give a field the user emptied the setting's default, as if the default had been typed.
+
+    Only a field the setting cannot hold empty is touched, and only when the setting has a non-empty
+    default. A setting whose regex accepts the empty string keeps it, so an empty CSP or cookie-flags
+    value stays reachable. A numbered field (``REVERSE_PROXY_URL_1``) is never reset: the base default
+    would duplicate the first group (a second ``location /``), so it keeps failing validation and the
+    save reports the error. Returns the names of the fields that were reset.
+    """
+    reset: List[str] = []
+    for key, value in list(variables.items()):
+        if value != "":
+            continue
+
+        setting = plugins_settings.get(key)
+        if setting is None:
+            continue
+
+        default = setting.get("default", "")
+        if not default or setting.get("type") == "file":
+            continue
+
+        try:
+            if re_search(setting.get("regex", ""), "") is not None:
+                continue
+        except RegexError:
+            continue
+
+        variables[key] = default
+        reset.append(key)
+
+    return reset
 
 
 def parse_search_panes(source, *, sort_values: bool = False) -> str:

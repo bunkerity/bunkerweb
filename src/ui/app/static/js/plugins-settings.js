@@ -1147,10 +1147,33 @@ $(document).ready(() => {
 
     // Skip default-method values the user didn't touch; submitting them would
     // create a method="ui" DB row that shadows the template/default overlay.
-    const shouldSkipUnchangedDefault = ($input, currentValue) => {
+    //
+    // A field left out of the post resolves to the template value on a new
+    // service (the stored default only when no template sets it), so the
+    // comparison point there is the template value, not data-original: a value
+    // the user set back to the global default must still be posted when the
+    // template says otherwise.
+    const isNewPlainService =
+      window.location.pathname.endsWith("/new") &&
+      !new URLSearchParams(window.location.search).get("clone");
+    const templateValueOf = ($input) => {
+      const $holder = $input
+        .parents()
+        .filter(function () {
+          return $(this).children('input[id$="-template"]').length > 0;
+        })
+        .first();
+      const $template = $holder.children('input[id$="-template"]').first();
+      return $template.length ? $template.val() : undefined;
+    };
+    const shouldSkipUnchangedDefault = ($input, currentValue, isEasy) => {
       const method = $input.attr("data-method");
       if (method !== "default") return false;
-      const original = $input.attr("data-original");
+      let original = $input.attr("data-original");
+      if (isEasy && isNewPlainService) {
+        const templateValue = templateValueOf($input);
+        if (templateValue !== undefined) original = templateValue;
+      }
       if (original === undefined) return false;
       return String(currentValue) === String(original);
     };
@@ -1179,7 +1202,7 @@ $(document).ready(() => {
         }
 
         if (isFileTextSetting) {
-          if (shouldSkipUnchangedDefault($this, settingValue)) {
+          if (shouldSkipUnchangedDefault($this, settingValue, isEasy)) {
             const lastFileName = String(
               $this.data("lastFileName") || $this.attr("data-file-name") || "",
             ).trim();
@@ -1198,7 +1221,7 @@ $(document).ready(() => {
           return;
         }
 
-        if (shouldSkipUnchangedDefault($this, settingValue)) {
+        if (shouldSkipUnchangedDefault($this, settingValue, isEasy)) {
           return;
         }
 
@@ -1218,7 +1241,9 @@ $(document).ready(() => {
           if ($hiddenInput.length && $hiddenInput.attr("name")) {
             const settingName = $hiddenInput.attr("name");
             const settingValue = $hiddenInput.val() || "";
-            if (shouldSkipUnchangedDefault($hiddenInput, settingValue)) {
+            if (
+              shouldSkipUnchangedDefault($hiddenInput, settingValue, isEasy)
+            ) {
               return;
             }
             appendHiddenInput(form, settingName, settingValue);
@@ -1233,7 +1258,7 @@ $(document).ready(() => {
         if ($hiddenInput.length && $hiddenInput.attr("name")) {
           const settingName = $hiddenInput.attr("name");
           const settingValue = $hiddenInput.val() || "";
-          if (shouldSkipUnchangedDefault($hiddenInput, settingValue)) {
+          if (shouldSkipUnchangedDefault($hiddenInput, settingValue, isEasy)) {
             return;
           }
           appendHiddenInput(form, settingName, settingValue);
@@ -1244,6 +1269,8 @@ $(document).ready(() => {
     // Handle missing CSRF token gracefully
     const csrfToken = $("#csrf_token").val() || "";
     appendHiddenInput(form, "csrf_token", csrfToken);
+    const redaction = document.getElementById("redacted-settings");
+    let redacted = redaction?.value === "yes";
 
     if (currentMode === "easy") {
       appendHiddenInput(form, "USE_TEMPLATE", currentTemplate);
@@ -1302,6 +1329,13 @@ $(document).ready(() => {
       const rawConfigSource = rawEditor
         ? rawEditor.getValue()
         : $("#raw-config").val();
+      if (redaction?.dataset.envPrefix) {
+        redacted ||= String(rawConfigSource ?? "")
+          .split(/\r\n?|\n/)
+          .some((line) =>
+            line.trimStart().startsWith(redaction.dataset.envPrefix),
+          );
+      }
       const seenRawKeys = new Set();
       const rawEntries = parseRawConfig(rawConfigSource).filter(({ key }) => {
         if (seenRawKeys.has(key)) return false;
@@ -1393,6 +1427,7 @@ $(document).ready(() => {
       );
     }
 
+    if (redacted) appendHiddenInput(form, redaction.dataset.field, "yes");
     return form;
   };
 
@@ -2401,6 +2436,12 @@ $(document).ready(() => {
         .join("/")}/global-settings?as_json=true`,
       type: "GET",
       success: function (globalConfig) {
+        if (
+          Object.values(globalConfig).some((entry) => entry?.redacted === true)
+        ) {
+          alert(t("alert.readonly_mode"));
+          return;
+        }
         const templateContainer = getTemplateContainer(currentTemplate);
 
         const settingsInTemplate = new Set();
@@ -3268,6 +3309,10 @@ $(document).ready(() => {
     }, 200)();
   });
 
+  // The tooltip text is translated, so the template's data-i18n key tells which value the button resets to.
+  const isResetToGlobal = ($button) =>
+    $button.attr("data-i18n") === "tooltip.button.reset_global";
+
   // Reset setting handler
   $(document).on("click", ".reset-setting", function (e) {
     e.preventDefault();
@@ -3276,7 +3321,7 @@ $(document).ready(() => {
     // Find the associated input/select/checkbox/multivalue
     const $settingField = $(this).closest("div").find(".plugin-setting");
     const settingType = $settingField.attr("type");
-    const isGlobal = $(this).attr("data-bs-original-title").includes("global");
+    const isGlobal = isResetToGlobal($(this));
 
     // Get default or global value depending on the button tooltip
     const valueToSet = isGlobal

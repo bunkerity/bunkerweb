@@ -24,7 +24,7 @@ from common_utils import bytes_hash, create_plugin_tar_gz, safe_tar_extractall, 
 from app.dependencies import CORE_PLUGINS_PATH, BW_CONFIG, BW_INSTANCES_UTILS, CONFIG_TASKS_EXECUTOR, DATA, DB, EXTERNAL_PLUGINS_PATH, PRO_PLUGINS_PATH
 from app.utils import ALWAYS_USED_PLUGINS, LOGGER, PLUGIN_NAME_RX, PLUGINS_SPECIFICS, TMP_DIR
 
-from app.routes.utils import PLUGIN_KEYS, error_message, handle_error, verify_data_in_form, wait_applying
+from app.routes.utils import PLUGIN_KEYS, error_message, handle_error, mask_render_context, verify_data_in_form, wait_applying
 
 plugins = Blueprint("plugins", __name__)
 
@@ -397,16 +397,18 @@ def plugins_refresh():
         wait_applying()
 
         plugins = BW_CONFIG.get_plugins(_type="ui", with_data=True)
-        for plugin in plugins:
-            if plugin in new_plugins_ids:
-                DATA["TO_FLASH"].append({"content": f"Plugin {plugin} already exists", "type": "error"})
-                del new_plugins[new_plugins_ids.index(plugin)]
+        to_store = []
+        for plugin_id, plugin in zip(new_plugins_ids, new_plugins):
+            if plugin_id in plugins:
+                DATA["TO_FLASH"].append({"content": f"Plugin {plugin_id} already exists", "type": "error"})
+            else:
+                to_store.append(plugin)
 
-        if not new_plugins:
+        if not to_store:
             DATA["RELOADING"] = False
             return
 
-        err = DB.update_external_plugins(new_plugins, _type="ui", delete_missing=False)
+        err = DB.update_external_plugins(to_store, _type="ui", delete_missing=False)
         if err:
             DATA["TO_FLASH"].append({"content": f"Couldn't update ui plugins to database: {err}", "type": "error"})
         else:
@@ -632,7 +634,8 @@ def custom_plugin_page(plugin: str):
 
             try:
                 # Merge globals and ENV with ENV taking precedence
-                template_vars = {**current_app.jinja_env.globals, **getattr(g, "_env", {})}
+                template_vars = {**current_app.jinja_env.globals, **getattr(g, "_env", {}), "pre_render": pre_render}
+                mask_render_context(template_vars)
 
                 # deepcode ignore Ssti: We trust the plugin template
                 plugin_page = (
@@ -641,7 +644,7 @@ def custom_plugin_page(plugin: str):
                         autoescape=select_autoescape(["html"]),
                     )
                     .from_string(page_content)
-                    .render(pre_render=pre_render, **template_vars)
+                    .render(**template_vars)
                 )
             except BaseException:
                 LOGGER.exception("An error occurred while rendering the plugin page")

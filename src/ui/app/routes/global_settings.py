@@ -8,6 +8,7 @@ from app.dependencies import BW_CONFIG, DATA, DB
 from app.raw_drafts import (
     RAW_DRAFT_SETTINGS,
     RAW_PRESENT_SETTINGS,
+    REDACTED_FORM_FIELD,
     STRUCTURAL_SETTINGS,
     RawDraftSettingsError,
     existing_draft_keys,
@@ -15,7 +16,7 @@ from app.raw_drafts import (
 )
 from app.utils import get_blacklisted_settings, is_editable_method
 
-from app.routes.utils import extract_file_setting_names, handle_error, submit_config_task, wait_applying
+from app.routes.utils import extract_file_setting_names, handle_error, mask_secrets, submit_config_task, wait_applying
 
 global_settings = Blueprint("global_settings", __name__)
 
@@ -34,6 +35,8 @@ def global_settings_page():
     if request.method == "POST":
         if DB.readonly:
             return handle_error("Database is in read-only mode", "global_settings")
+        if REDACTED_FORM_FIELD in request.form:
+            return handle_error("Redacted settings cannot be saved. Reload the page with write access and try again.", "global_settings", True)
         DATA.load_from_file()
 
         # Check variables
@@ -250,7 +253,7 @@ def global_settings_page():
             )
         )
     elif request.args.get("as_json", "false").lower() == "true":
-        return global_config
+        return mask_secrets(global_config)
 
     mode = request.args.get("mode", "advanced")
     search_type = request.args.get("type", "all")

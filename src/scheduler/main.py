@@ -22,7 +22,7 @@ from tarfile import TarError
 from threading import Event, Lock
 from time import monotonic, sleep
 from traceback import format_exc
-from typing import Any, Dict, List, Literal, Optional, Set, Tuple, Union, cast
+from typing import Any, Dict, List, Literal, Mapping, Optional, Set, Tuple, Union, cast
 
 BUNKERWEB_PATH = Path(sep, "usr", "share", "bunkerweb")
 
@@ -63,7 +63,7 @@ from cache_restore import (  # type: ignore
 from API import API  # type: ignore
 
 from ApiCaller import ApiCaller, MIN_RELOAD_TIMEOUT, folder_push_timeout  # type: ignore
-from reload_utils import RELOAD_CONFIRM_MIN_WAIT, RELOAD_CONFIRM_MAX_WAIT, wait_for_reload  # type: ignore
+from reload_utils import RELOAD_CONFIRM_MIN_WAIT, RELOAD_CONFIRM_MAX_WAIT, tick_deadline, wait_for_reload  # type: ignore
 
 APPLYING_CHANGES = Event()
 BACKING_UP_FAILOVER = Event()
@@ -252,6 +252,40 @@ def build_cmd_env() -> Dict[str, str]:
     return cmd_env
 
 
+def build_save_variables(snapshot: Dict[str, str], current_environ: Mapping[str, str], plugins: List[Dict[str, Any]]) -> Dict[str, str]:
+    """Input of the config saver that follows the restoration of the plugin files.
+
+    The snapshot (`get_config()` after the first save) keeps the stored values of the plugins whose files were not restored yet
+    (Database.save_config), so for their settings it is stale: a variable removed since would be written back, and the environment
+    is the only source of a new one (`PROPLUG_MULTI_2`) whose key the snapshot does not hold. Those settings therefore come from
+    the environment alone; anything else keeps the snapshot merge, which filters out the environment variables that are no setting.
+
+    A key is such a setting only when it names it the way the Configurator (`__find_var`, `__var_is_prefixed`) and `Database.save_config`
+    read a key: the setting id, optionally behind a service name (an entry of `SERVER_NAME`) and, for a `multiple` setting, a `_<n>` suffix.
+    A key whose readings are all restored settings is matched whichever one the save picks. A key that can also be read as a core
+    setting, or as no setting, is not matched: the snapshot merge then applies, as before.
+    """
+    # id -> is it `multiple`, for every plugin: a key that also names a core setting must not be taken for a restored one
+    multiple_by_id = {setting_id: bool(setting.get("multiple")) for plugin in plugins for setting_id, setting in plugin["settings"].items()}
+    restored_ids = {setting_id for plugin in plugins if plugin["method"] != "manual" for setting_id in plugin["settings"]}
+    service_ids = set(snapshot.get("SERVER_NAME", "").split()) | set(current_environ.get("SERVER_NAME", "").split())
+
+    def of_plugin(key: str) -> bool:
+        readings = set()
+        # the key as is (global), then behind every service name it starts with (a service name may hold underscores)
+        for rest in [key] + [key[at + 1 :] for at, char in enumerate(key) if char == "_" and key[:at] in service_ids]:  # noqa: E203
+            if rest in multiple_by_id:
+                readings.add(rest)
+            base, _, suffix = rest.rpartition("_")
+            if suffix.isdigit() and multiple_by_id.get(base):
+                readings.add(base)
+        return bool(readings) and readings <= restored_ids
+
+    merged = {key: value for key, value in snapshot.items() if not of_plugin(key)}
+    merged.update({key: value for key, value in current_environ.items() if key in snapshot or of_plugin(key)})
+    return {key: value for key, value in merged.items() if "CUSTOM_CONF" not in key}
+
+
 def handle_stop(signum, frame):
     current_time = datetime.now().astimezone()
     while APPLYING_CHANGES.is_set() and (datetime.now().astimezone() - current_time).seconds < 30:
@@ -433,21 +467,25 @@ def send_file_to_bunkerweb(
     # drops every other node in the cluster.
     targeted = {api.endpoint for api in api_caller.apis} if api_caller is not None else None
 
-    if not IGNORE_FAIL_SENDING_CONFIG:
+    if failed is not None or not IGNORE_FAIL_SENDING_CONFIG:
         for db_instance in SCHEDULER.db.get_instances():
             instance_endpoint = f"{_instance_endpoint(db_instance)}/"
             if targeted is not None and instance_endpoint not in targeted:
                 continue
+
+            response = response_for(responses, db_instance["hostname"], {})
+            status = response.get("status", "down")
+            if failed is not None and instance_endpoint in targets and status != "success":
+                failed[db_instance["hostname"]] = response
+            if IGNORE_FAIL_SENDING_CONFIG:
+                continue
+
             with SCHEDULER_LOCK:
                 known = any(api.endpoint == instance_endpoint for api in SCHEDULER.apis)
 
-            response = response_for(responses, db_instance["hostname"], {"status": "down"})
-            status = response.get("status", "down")
             # The instance answered: it is busy with another change, not down. A busy 503 used to evict it, and
             # the reload that followed then reported a configuration the instance never received.
             busy = status != "success" and is_busy_message(str(response.get("msg", "")))
-            if failed is not None and instance_endpoint in targets and status != "success":
-                failed[db_instance["hostname"]] = response_for(responses, db_instance["hostname"], {})
 
             # Upload success proves reachability, not that the desired configuration is running.
             instance_status = "up" if status == "success" or busy else "down"
@@ -489,6 +527,22 @@ def send_file_to_bunkerweb(
         logger.info(f"Successfully sent {file_path} folder to reachable BunkerWeb instances")
 
     return success
+
+
+def drop_tolerated_push_failures(endpoint: str, failed: Dict[str, Any], logger: Logger = LOGGER) -> None:
+    if IGNORE_FAIL_SENDING_CONFIG and failed:
+        logger.warning(f"{endpoint} was not applied on {', '.join(sorted(failed))}, reloading without it (IGNORE_FAIL_SENDING_CONFIG is set)")
+        failed.clear()
+
+
+def finish_folder_push(endpoint: str, hosts: Set[str], failed: Dict[str, Any], future: Future, logger: Logger = LOGGER) -> None:
+    try:
+        if future.result() is False and not failed:
+            failed.update({hostname: {} for hostname in hosts})
+    except BaseException as error:
+        logger.error(f"Exception while sending {endpoint}: {error}")
+        failed.update({hostname: {} for hostname in hosts})
+    drop_tolerated_push_failures(endpoint, failed, logger)
 
 
 def custom_config_path(root: Path, config: Dict[str, Any]) -> Path:
@@ -1027,12 +1081,7 @@ def publish_configuration(env: Dict[str, Any], outcome: Dict[str, Any]) -> None:
             (endpoint, set(hosts), failed, SCHEDULER_TASKS_EXECUTOR.submit(send_file_to_bunkerweb, paths[endpoint], endpoint, api_caller=caller, failed=failed))
         )
     for endpoint, hosts, failed, future in futures:
-        try:
-            if future.result() is False and not failed:
-                failed.update({hostname: {} for hostname in hosts})
-        except BaseException as error:
-            LOGGER.error(f"Exception while sending {endpoint}: {error}")
-            failed.update({hostname: {} for hostname in hosts})
+        finish_folder_push(endpoint, hosts, failed, future)
         outcome["folders"][endpoint].difference_update(hosts - failed.keys())
         responses.update(failed)
     for hostname, message in take_busy_pushes().items():
@@ -1245,7 +1294,11 @@ def check_configs_changes(*, generate: bool = True) -> Optional[bool]:
                 in_db = False
                 from_template = False
                 for db_conf in db_configs:
-                    if db_conf["service_id"] == service_id and db_conf["name"] == file.stem:
+                    if (
+                        db_conf["service_id"] == service_id
+                        and db_conf["name"] == file.stem
+                        and db_conf["type"].replace("-", "_") == config_type.replace("-", "_")
+                    ):
                         in_db = True
                         if db_conf["template"]:
                             from_template = True
@@ -1334,6 +1387,7 @@ def healthcheck_job():
             return
 
         env = None
+        confirm_deadline = tick_deadline()
 
         for db_instance in SCHEDULER.db.get_instances():
             bw_instance = API.from_instance(db_instance)
@@ -1376,7 +1430,11 @@ def healthcheck_job():
                 state = resp["msg"]
                 pending_status = "failover" if db_instance["status"] == "failover" else "loading"
                 if hostname in HEALTHCHECK_RELOADS:
-                    pending, failed = wait_for_reload([bw_instance], HEALTHCHECK_RELOADS[hostname], RELOAD_CONFIRM_MIN_WAIT)
+                    # This health response can confirm an earlier reload even after the polling budget is spent.
+                    if state == "ok" and resp.get("status") == "success":
+                        pending, failed = {}, {}
+                    else:
+                        pending, failed = wait_for_reload([bw_instance], HEALTHCHECK_RELOADS[hostname], deadline=confirm_deadline)
                     if pending:
                         HEALTHCHECK_LOGGER.warning(f"Reload confirmation still pending for instance {bw_instance.endpoint}: {pending}")
                         ret = SCHEDULER.db.update_instance(hostname, pending_status)
@@ -1444,46 +1502,28 @@ def healthcheck_job():
                         HEALTHCHECK_LOGGER.error(f"Configuration generation failed for instance {bw_instance.endpoint}, catch-up remains pending")
                         continue
 
-                    tmp_futures = [
-                        SCHEDULER_TASKS_EXECUTOR.submit(
-                            send_file_to_bunkerweb,
-                            CUSTOM_CONFIGS_PATH,
-                            "/custom_configs",
-                            HEALTHCHECK_LOGGER,
-                            api_caller=api_caller,
-                        ),
-                        SCHEDULER_TASKS_EXECUTOR.submit(
-                            send_file_to_bunkerweb,
-                            EXTERNAL_PLUGINS_PATH,
-                            "/plugins",
-                            HEALTHCHECK_LOGGER,
-                            api_caller=api_caller,
-                        ),
-                        SCHEDULER_TASKS_EXECUTOR.submit(
-                            send_file_to_bunkerweb,
-                            PRO_PLUGINS_PATH,
-                            "/pro_plugins",
-                            HEALTHCHECK_LOGGER,
-                            api_caller=api_caller,
-                        ),
-                        SCHEDULER_TASKS_EXECUTOR.submit(
-                            send_file_to_bunkerweb,
-                            CONFIG_PATH,
-                            "/confs",
-                            HEALTHCHECK_LOGGER,
-                            api_caller=api_caller,
-                        ),
-                        SCHEDULER_TASKS_EXECUTOR.submit(
-                            send_file_to_bunkerweb,
-                            CACHE_PATH,
-                            "/cache",
-                            HEALTHCHECK_LOGGER,
-                            api_caller=api_caller,
-                        ),
-                    ]
+                    pushes = {
+                        "/custom_configs": CUSTOM_CONFIGS_PATH,
+                        "/plugins": EXTERNAL_PLUGINS_PATH,
+                        "/pro_plugins": PRO_PLUGINS_PATH,
+                        "/confs": CONFIG_PATH,
+                        "/cache": CACHE_PATH,
+                    }
+                    push_failures: Dict[str, Dict[str, Any]] = {endpoint: {} for endpoint in pushes}
+                    tmp_futures = {
+                        endpoint: SCHEDULER_TASKS_EXECUTOR.submit(
+                            send_file_to_bunkerweb, path, endpoint, HEALTHCHECK_LOGGER, api_caller=api_caller, failed=push_failures[endpoint]
+                        )
+                        for endpoint, path in pushes.items()
+                    }
                     # Every upload is awaited before judging: a reload on a partial push would clear the
                     # pending marker for an instance that still lacks part of its configuration.
-                    if not all([future.result() for future in tmp_futures]):
+                    blocked_pushes = False
+                    for endpoint, future in tmp_futures.items():
+                        failed_push = push_failures[endpoint]
+                        finish_folder_push(endpoint, {hostname}, failed_push, future, HEALTHCHECK_LOGGER)
+                        blocked_pushes |= bool(failed_push)
+                    if blocked_pushes:
                         HEALTHCHECK_LOGGER.error(
                             f"Error while sending the configuration to instance {bw_instance.endpoint}, reload skipped, it will be retried"
                         )
@@ -1498,7 +1538,7 @@ def healthcheck_job():
                         timeout=max(RELOAD_MIN_TIMEOUT, 3 * len(env.get("SERVER_NAME", "www.example.com").split())),
                         response=True,
                     )
-                    pending, failed = wait_for_reload([bw_instance], responses or {}, RELOAD_CONFIRM_MIN_WAIT)
+                    pending, failed = wait_for_reload([bw_instance], responses or {}, deadline=confirm_deadline)
                     if pending:
                         HEALTHCHECK_RELOADS[hostname] = responses or {}
                         HEALTHCHECK_LOGGER.warning(f"Reload signalled to instance {bw_instance.endpoint}, confirmation still pending: {pending}")
@@ -1681,8 +1721,7 @@ def main() -> None:
             if args.variables:
                 env_file_path = deepcopy(tmp_variables_path)
             else:
-                merged = env | {k: v for k, v in environ.items() if k in env}
-                env_file_path.write_text(format_env_lines({key: value for key, value in merged.items() if "CUSTOM_CONF" not in key}), encoding="utf-8")
+                env_file_path.write_text(format_env_lines(build_save_variables(env, environ, SCHEDULER.db.get_plugins())), encoding="utf-8")
 
             cmd_env = build_cmd_env()
 
@@ -2283,6 +2322,8 @@ def main() -> None:
 
                     if isinstance(db_metadata, str):
                         raise Exception(f"An error occurred when checking for changes in the database : {db_metadata}")
+
+                    errors = 0  # the stop limit counts consecutive failed ticks
 
                     changes = {
                         "pro_plugins_changed": db_metadata["pro_plugins_changed"],
