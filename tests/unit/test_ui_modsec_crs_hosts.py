@@ -31,10 +31,25 @@ def render(services: dict) -> str:
 
 
 def host_rules(rendered: str) -> list:
-    return [line for line in rendered.splitlines() if line.startswith("SecRule REQUEST_HEADERS:Host")]
+    """Every Host rule as one statement: its line plus the continuation line that carries the rule id and actions."""
+    lines = rendered.splitlines()
+    return [line + (lines[i + 1] if line.endswith("\\") else "") for i, line in enumerate(lines) if line.startswith("SecRule REQUEST_HEADERS:Host")]
 
 
 class UiModsecCrsHostsTest(unittest.TestCase):
+    def assert_ip_rules_only(self, ip_rules: list):
+        """An IP name reaches exactly two Host rules, both IP-only: the IP host marker (9802118) and the IP link of 9802111.
+
+        It never reaches the DNS-name marker (9802117) or the DNS-name link of the other rules.
+        """
+        self.assertEqual(len(ip_rules), 2, ip_rules)
+        markers = [rule for rule in ip_rules if "id:9802118," in rule]
+        links = [rule for rule in ip_rules if "id:" not in rule]
+        self.assertEqual((len(markers), len(links)), (1, 1), ip_rules)
+        self.assertIn("setvar:tx.bw_ui_any_host=1", markers[0])
+        for rule in ip_rules:
+            self.assertNotIn("app", rule)
+
     def test_every_server_name_of_a_ui_service_is_listed(self):
         rules = host_rules(render({"app.example.com": ("yes", "app.example.com UI.Example.com"), "other.com": ("no", "other.com")}))
 
@@ -47,8 +62,7 @@ class UiModsecCrsHostsTest(unittest.TestCase):
         rules = host_rules(render({"app.example.com": ("yes", "app.example.com 10.0.0.5")}))
 
         ip_rules = [rule for rule in rules if "10\\.0\\.0\\.5" in rule]
-        self.assertEqual(len(ip_rules), 1)
-        self.assertNotIn("app", ip_rules[0])
+        self.assert_ip_rules_only(ip_rules)
         for rule in rules:
             if rule not in ip_rules:
                 self.assertIn("app\\.example\\.com", rule)
@@ -61,9 +75,9 @@ class UiModsecCrsHostsTest(unittest.TestCase):
         rules = host_rules(render({"app.example.com": ("yes", "app.example.com 2001:db8::1")}))
 
         ip_rules = [rule for rule in rules if "2001:db8::1" in rule]
-        self.assertEqual(len(ip_rules), 1)
-        self.assertIn("\\[2001:db8::1\\]", ip_rules[0])
-        self.assertNotIn("app", ip_rules[0])
+        self.assert_ip_rules_only(ip_rules)
+        for rule in ip_rules:
+            self.assertIn("\\[2001:db8::1\\]", rule)
         for rule in rules:
             if rule not in ip_rules:
                 self.assertNotIn("2001", rule)

@@ -52,7 +52,7 @@ Die UI erwartet, dass Scheduler/(BunkerWeb-)API/Redis/DB erreichbar sind.
 
     services:
       bunkerweb:
-        image: bunkerity/bunkerweb:1.6.19-rc1
+        image: bunkerity/bunkerweb:1.6.19-rc2
         ports:
           - "80:8080/tcp"
           - "443:8443/tcp"
@@ -63,7 +63,7 @@ Die UI erwartet, dass Scheduler/(BunkerWeb-)API/Redis/DB erreichbar sind.
         networks: [bw-universe, bw-services]
 
       bw-scheduler:
-        image: bunkerity/bunkerweb-scheduler:1.6.19-rc1
+        image: bunkerity/bunkerweb-scheduler:1.6.19-rc2
         environment:
           <<: *service-env
           BUNKERWEB_INSTANCES: "bunkerweb"
@@ -83,7 +83,7 @@ Die UI erwartet, dass Scheduler/(BunkerWeb-)API/Redis/DB erreichbar sind.
         networks: [bw-universe, bw-db]
 
       bw-ui:
-        image: bunkerity/bunkerweb-ui:1.6.19-rc1
+        image: bunkerity/bunkerweb-ui:1.6.19-rc2
         environment:
           <<: *service-env
           ADMIN_USERNAME: "admin"
@@ -297,7 +297,7 @@ log { source(s_net); destination(d_dyna_file); };
 - Dashboard für Requests, Bans, Cache und Jobs; Instanzen neu starten/reloaden.
 - Dienste und globale Einstellungen anlegen/ändern/löschen mit Validierung gegen Plugin-Schemata.
 - Eigene Konfigurationen (NGINX/ModSecurity) und Plugins (extern oder PRO) hochladen und verwalten.
-- Logs einsehen, Reports durchsuchen, Cache-Artefakte inspizieren.
+- Reports durchsuchen und Cache-Artefakte inspizieren. Ab 1.6.19~rc2 können nur Superadministratoren Logs einsehen, live verfolgen oder herunterladen.
 - UI-User, Rollen, Sessions und TOTP samt Recovery-Codes verwalten.
 - Upgrade auf BunkerWeb PRO und Lizenzstatus in der dedizierten Seite einsehen.
 

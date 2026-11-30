@@ -21,6 +21,77 @@ SERVER = "www.example.com"
 Q = "4.3.2.1."
 
 
+UTILS = ROOT / "src/bw/lua/bunkerweb/utils.lua"
+DNS_HELPERS = ("dns_failure_ttl", "get_dns_failure", "remember_dns_failure", "remember_dns_partial")
+
+
+def real_dns_setup(resolver_lua):
+    """The shipped ``get_ips`` and its failure-memory helpers, with the resolver, cachestore and dns_failures dict stubbed.
+
+    ``resolver_lua`` is the body of ``query``: it receives ``name`` and returns what the resolver would.
+    ``CLOCK`` drives the dict expiry; ``DICT_ENTRIES`` shows what was remembered; ``DNS_CACHE`` is the DNS cachestore
+    (apart from ``CACHE``, the plugin's own verdict cache).
+    """
+    text = UTILS.read_text()
+    blocks = []
+    for signature in [f"local function {name}(" for name in DNS_HELPERS] + ["utils.get_ips = function"]:
+        match = re.search(rf"^{re.escape(signature)}.*?^end$", text, re.M | re.S)
+        assert match, signature
+        blocks.append(match.group(0))
+    return (
+        """
+CLOCK, DICT_ENTRIES, DNS_CACHE, FAILURE_TTL = 0, {}, {}, nil
+do
+    local utils = require 'bunkerweb.utils'
+    local resolver = require 'resty.dns.resolver'
+    local encode, decode, ERR, INFO = json.encode, json.decode, ngx.ERR, ngx.INFO
+    local logger = {log = function(_, level, msg) LOGS[#LOGS + 1] = {level, msg} end}
+    local dns_failures = {
+        get = function(_, key)
+            local entry = DICT_ENTRIES[key]
+            if entry and entry.expires > CLOCK then return entry.value end
+        end,
+        add = function(_, key, value, ttl)
+            local entry = DICT_ENTRIES[key]
+            if entry and entry.expires > CLOCK then return false, 'exists' end
+            DICT_ENTRIES[key] = {value = value, ttl = ttl, expires = CLOCK + ttl}
+            return true
+        end,
+        set = function(_, key, value, ttl)
+            DICT_ENTRIES[key] = {value = value, ttl = ttl, expires = CLOCK + ttl}
+            return true
+        end,
+    }
+    utils.get_resolvers = function() return {'127.0.0.1'} end
+    utils.get_variable = function(name)
+        if name == 'DNS_FAILURE_CACHE_TIME' and FAILURE_TTL then return FAILURE_TTL, 'success' end
+        return nil, 'not found'
+    end
+    utils.new_cachestore = function()
+        return {
+            get = function(_, key) return true, DNS_CACHE[key] end,
+            set = function(_, key, value) DNS_CACHE[key] = value; return true end,
+        }
+    end
+    resolver.new = function()
+        return {TYPE_A = 1, TYPE_AAAA = 28, query = function(_, name)
+            DNS_QUERIES[#DNS_QUERIES + 1] = name
+"""
+        + resolver_lua
+        + """
+        end}
+    end
+"""
+        + "\n".join(blocks)
+        + "\nutils.get_dns_failure_ttl = dns_failure_ttl"
+        + "\nend\n"
+    )
+
+
+def real_script(setup, body):
+    return build_script(MODULE, body).replace("PLUGIN = dofile(", setup + "PLUGIN = dofile(", 1)
+
+
 def variables(**overrides):
     return {"USE_DNSBL": "yes", "DNSBL_LIST": "bl.example.org", "DNSBL_IGNORE_IP": "", **overrides}
 
@@ -140,89 +211,113 @@ class TestListedAndClean:
 
 class TestResolverFailure:
     @pytest.mark.parametrize("errcode", [2, 5])
-    def test_real_get_ips_rcode_outage_retries_and_denies_after_recovery(self, errcode):
-        source = re.search(r"^utils.get_ips = function.*?^end$", (ROOT / "src/bw/lua/bunkerweb/utils.lua").read_text(), re.M | re.S)
-        assert source
-        setup = f"""
-do
-    local utils = require 'bunkerweb.utils'
-    local resolver = require 'resty.dns.resolver'
-    local encode, decode, ERR = json.encode, json.decode, ngx.ERR
-    local logger = {{log = function(_, level, msg) LOGS[#LOGS + 1] = {{level, msg}} end}}
-    utils.get_resolvers = function() return {{'127.0.0.1'}} end
-    utils.new_cachestore = function()
-        return {{
-            get = function(_, key) return true, CACHE[key] end,
-            set = function(_, key, value) CACHE[key] = value; return true end,
-        }}
-    end
-    resolver.new = function()
-        return {{TYPE_A = 1, TYPE_AAAA = 28, query = function(_, name)
-            DNS_QUERIES[#DNS_QUERIES + 1] = name
+    def test_real_get_ips_rcode_outage_is_remembered_and_denies_after_the_ttl(self, errcode):
+        setup = real_dns_setup(f"""
             if not RECOVERED then return {{errcode = {errcode}, errstr = 'resolver failure'}} end
             return {{{{address = '127.0.0.2'}}}}
-        end}}
-    end
-""" + source.group(0) + "\nend\n"
+""")
         body = f"""
 VARIABLES = {to_lua(variables())}
 STORE['plugin_dnsbl_lists_{SERVER}'] = {{IGNORE_IP = {{}}}}
 local first = summary(new_plugin(PLUGIN, {{ip_is_global = true}}):access())
 local first_cache = json.encode(CACHE)
 RECOVERED = true
+local inside = summary(new_plugin(PLUGIN, {{ip_is_global = true}}):access())
+local inside_queries = #DNS_QUERIES
+CLOCK = 61
 local second = summary(new_plugin(PLUGIN, {{ip_is_global = true}}):access())
-emit({{first = first, first_cache = json.decode(first_cache), second = second,
-    cache = CACHE, queries = DNS_QUERIES, logs = LOGS}})
+emit({{first = first, first_cache = json.decode(first_cache), inside = inside, inside_queries = inside_queries, second = second,
+    cache = CACHE, dns_cache = DNS_CACHE, queries = DNS_QUERIES, logs = LOGS}})
 """
-        script = build_script(MODULE, body).replace("PLUGIN = dofile(", setup + "PLUGIN = dofile(", 1)
-        out = last_json(run_lua(script))
+        out = last_json(run_lua(real_script(setup, body)))
         assert out["second"].get("status") == 403, out
         assert out["second"]["msg"] == "IP is blacklisted by bl.example.org"
         assert out["first_cache"] == {}
         assert out["first"]["ret"] is True
         assert "status" not in out["first"]
+        # inside the TTL the failure is remembered: no query, and the recovered provider is not consulted yet
+        assert out["inside"]["ret"] is True and "status" not in out["inside"]
+        assert out["inside_queries"] == 1
+        assert list(out["dns_cache"]) == ["dns_4_4.3.2.1.bl.example.org"], "only the recovered answer reaches the DNS cache"
         assert out["queries"] == [Q + "bl.example.org"] * 2
         assert out["cache"][f"plugin_dnsbl_{SERVER}1.2.3.4"] == "bl.example.org"
         assert ["ERR", 'error while sending DNS request to bl.example.org : {} {"A":"resolver failure"}'] in out["logs"]
+        # the remembered failure is a notice, not an error
+        assert ["INFO", 'error while sending DNS request to bl.example.org : {} {"A":"resolver failure"}'] in out["logs"]
 
     def test_real_get_ips_timeout_never_caches_dns_or_clean_verdict(self):
-        source = re.search(r"^utils.get_ips = function.*?^end$", (ROOT / "src/bw/lua/bunkerweb/utils.lua").read_text(), re.M | re.S)
-        assert source
-        setup = """
-do
-    local utils = require 'bunkerweb.utils'
-    local resolver = require 'resty.dns.resolver'
-    local encode, decode, ERR = json.encode, json.decode, ngx.ERR
-    local logger = {log = function(_, level, msg) LOGS[#LOGS + 1] = {level, msg} end}
-    utils.get_resolvers = function() return {'127.0.0.1'} end
-    utils.new_cachestore = function()
-        return {
-            get = function(_, key) return true, CACHE[key] end,
-            set = function(_, key, value) CACHE[key] = value; return true end,
-        }
-    end
-    resolver.new = function()
-        return {TYPE_A = 1, TYPE_AAAA = 28, query = function(_, name)
-            DNS_QUERIES[#DNS_QUERIES + 1] = name
-            return nil, 'timeout'
-        end}
-    end
-""" + source.group(0) + "\nend\n"
+        setup = real_dns_setup("            return nil, 'timeout'\n")
         body = f"""
 VARIABLES = {to_lua(variables())}
 STORE['plugin_dnsbl_lists_{SERVER}'] = {{IGNORE_IP = {{}}}}
 local result = new_plugin(PLUGIN, {{ip_is_global = true}}):access()
 local second = new_plugin(PLUGIN, {{ip_is_global = true}}):access()
 emit({{ret = result.ret, status = result.status, second_ret = second.ret,
-    cache = CACHE, queries = DNS_QUERIES, logs = LOGS}})
+    cache = CACHE, dns_cache = DNS_CACHE, queries = DNS_QUERIES, logs = LOGS}})
 """
-        script = build_script(MODULE, body).replace("PLUGIN = dofile(", setup + "PLUGIN = dofile(", 1)
-        out = last_json(run_lua(script))
-        assert out["cache"] == {}, out
+        out = last_json(run_lua(real_script(setup, body)))
+        assert out["cache"] == {} and out["dns_cache"] == {}, out
         assert (out["ret"], out["second_ret"]) == (True, True)
         assert "status" not in out
-        assert out["queries"] == [Q + "bl.example.org"] * 2
+        # one query in total: the second request reads the remembered failure
+        assert out["queries"] == [Q + "bl.example.org"]
         assert ["ERR", 'error while sending DNS request to bl.example.org : {"A":"timeout"} {}'] in out["logs"]
+        assert ["INFO", 'error while sending DNS request to bl.example.org : {"A":"timeout"} {}'] in out["logs"]
+        assert len([entry for entry in out["logs"] if entry[0] == "ERR" and "sending DNS request" in entry[1]]) == 1
+
+    def test_a_remembered_failure_near_its_expiry_does_not_hide_the_recovered_provider(self):
+        # a.bl is down, b.bl is clean. A second service of the same IP reads a.bl's remembered failure just before it
+        # expires: it must not write a fresh 60 s clean verdict, or a.bl's recovery stays hidden for another minute.
+        setup = real_dns_setup("""
+            if name:find('a.bl', 1, true) then
+                if A_RECOVERED then return {{address = '127.0.0.2'}} end
+                return nil, 'timeout'
+            end
+            return {}
+""")
+        body = f"""
+VARIABLES = {to_lua(variables(DNSBL_LIST="a.bl b.bl"))}
+STORE['plugin_dnsbl_lists_{SERVER}'] = {{IGNORE_IP = {{}}}}
+local first = summary(new_plugin(PLUGIN, {{ip_is_global = true}}):access())
+local first_cache, first_ttl = json.encode(CACHE), CACHE_TTL
+CACHE = {{}}  -- another service of the same IP: no verdict of its own yet
+CLOCK = 59
+CACHE_TTL = nil
+local near_expiry = summary(new_plugin(PLUGIN, {{ip_is_global = true}}):access())
+local near_cache = json.encode(CACHE)
+A_RECOVERED = true
+CLOCK = 61
+local after = summary(new_plugin(PLUGIN, {{ip_is_global = true}}):access())
+emit({{first = first, first_cache = json.decode(first_cache), first_ttl = first_ttl, near_expiry = near_expiry,
+    near_cache = json.decode(near_cache), after = after, queries = DNS_QUERIES}})
+"""
+        out = last_json(run_lua(real_script(setup, body)))
+        # first request: unchanged behaviour, the clean verdict lives a minute
+        assert out["first_cache"] == {f"plugin_dnsbl_{SERVER}1.2.3.4": "ok"} and out["first_ttl"] == 60
+        # near expiry: a.bl is remembered, b.bl is clean, and no verdict is written
+        assert out["near_expiry"]["ret"] is True and "status" not in out["near_expiry"]
+        assert out["near_cache"] == {}
+        # after the expiry the recovered provider is queried and the listed IP is denied
+        assert out["after"].get("status") == 403 and out["after"]["msg"] == "IP is blacklisted by a.bl"
+        assert Q + "a.bl" in out["queries"][-2:]
+
+    @pytest.mark.parametrize(("setting", "ttl"), [(5, 5), (300, 60), (None, 60)], ids=["short", "long", "unset"])
+    def test_the_partial_outage_verdict_lives_as_long_as_the_failure_memory_at_most(self, setting, ttl):
+        # a.bl fails, b.bl is clean: the clean verdict is bounded by DNS_FAILURE_CACHE_TIME when that is under a minute
+        setup = real_dns_setup("""
+            if name:find('a.bl', 1, true) then return nil, 'timeout' end
+            return {}
+""") + f"FAILURE_TTL = {to_lua(setting)}\n"
+        body = f"""
+VARIABLES = {to_lua(variables(DNSBL_LIST="a.bl b.bl"))}
+STORE['plugin_dnsbl_lists_{SERVER}'] = {{IGNORE_IP = {{}}}}
+local result = summary(new_plugin(PLUGIN, {{ip_is_global = true}}):access())
+emit({{ret = result.ret, cache = CACHE, ttl = CACHE_TTL}})
+"""
+        out = last_json(run_lua(real_script(setup, body)))
+        assert out["ret"] is True
+        assert out["cache"] == {f"plugin_dnsbl_{SERVER}1.2.3.4": "ok"}
+        assert out["ttl"] == ttl
 
     def test_a_resolver_failure_never_denies_and_is_logged(self):
         out = access()  # no DNS record at all: the stub reports a lookup failure
@@ -351,6 +446,22 @@ emit({{ ret = result.ret, msg = result.msg, logs = LOGS, queries = DNS_QUERIES }
     def test_a_resolver_failure_is_reported(self):
         out = self._init_worker({})
         assert ["ERR", "error while sending DNS request to bl.example.org : dns failure for 2.0.0.127.bl.example.org"] in out["logs"]
+
+    def test_a_remembered_probe_failure_is_logged_at_info(self):
+        setup = real_dns_setup("            return nil, 'timeout'\n")
+        body = f"""
+VARIABLES = {to_lua(variables())}
+PHASE = "init_worker"
+IS_REQUEST = false
+new_plugin(PLUGIN):init_worker()
+new_plugin(PLUGIN):init_worker()
+emit({{logs = LOGS, queries = DNS_QUERIES}})
+"""
+        out = last_json(run_lua(real_script(setup, body)))
+        message = "error while sending DNS request to bl.example.org : "
+        levels = [level for level, msg in out["logs"] if msg.startswith(message)]
+        assert levels == ["ERR", "INFO"]
+        assert out["queries"] == ["2.0.0.127.bl.example.org"]
 
     def test_nothing_runs_when_no_service_uses_dnsbl(self):
         out = self._init_worker({}, setup="HAS_VARIABLE = false")

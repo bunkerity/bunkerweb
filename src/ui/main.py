@@ -23,7 +23,7 @@ for deps_path in [join(sep, "usr", "share", "bunkerweb", *paths) for paths in ((
         sys_path.append(deps_path)
 
 from app.models.safe_session_cache import SafeFileSystemCache
-from flask import Blueprint, Flask, Response, g, jsonify, make_response, redirect, render_template, request, session, url_for
+from flask import Blueprint, Flask, Response, before_render_template, g, jsonify, make_response, redirect, render_template, request, session, url_for
 
 try:
     from flask_compress import Compress
@@ -80,6 +80,7 @@ from app.lang_config import SUPPORTED_LANGUAGES
 from app.support_bundle import read_plugin_version
 
 from app.routes.about import about
+from app.raw_drafts import REDACTED_ENV_PREFIX, REDACTED_FORM_FIELD, env_setting_line
 from app.routes.bans import bans
 from app.routes.cache import cache
 from app.routes.configs import configs
@@ -100,7 +101,12 @@ from app.routes.setup import setup
 from app.routes.totp import totp
 from app.routes.support import support
 from app.routes.templates import templates as templates_bp
-from app.routes.utils import active_config_tasks, get_redis_client as get_ui_redis_client, session_storage_due
+from app.routes.utils import (
+    active_config_tasks,
+    get_redis_client as get_ui_redis_client,
+    mask_render_context,
+    session_storage_due,
+)
 
 BLUEPRINTS = (
     about,
@@ -879,6 +885,9 @@ with app.app_context():
     app.jinja_env.globals.update(
         get_multiples=get_multiples,
         get_filtered_settings=get_filtered_settings,
+        env_setting_line=env_setting_line,
+        redacted_env_prefix=REDACTED_ENV_PREFIX,
+        redacted_form_field=REDACTED_FORM_FIELD,
         get_blacklisted_settings=get_blacklisted_settings,
         get_plugins_settings=BW_CONFIG.get_plugins_settings,
         human_readable_number=human_readable_number,
@@ -894,6 +903,12 @@ with app.app_context():
     DATA.load_from_file()
     DATA.update({"FORCE_RELOAD_PLUGIN": False, "IS_RELOADING_PLUGINS": False})
     refresh_app_context()
+
+
+@before_render_template.connect_via(app)
+def mask_secrets_for_readers(_app, template, context, **extra):
+    # The one place that keeps the stored value of a secret setting out of every page a user without `write` receives
+    mask_render_context(context)
 
 
 @app.context_processor
@@ -1384,16 +1399,20 @@ def before_request():
 
         if not request.path.startswith("/loading") and current_user.is_authenticated:
             if not changes_ongoing and metadata["failover"]:
-                # Preselect error.log only when the Logs page lists it, otherwise the link would 404
-                logs_args = {}
-                with suppress(OSError):
-                    if "error.log" in _list_log_files()["main"]:
-                        logs_args["file"] = "error.log"
-                logs_url = url_for("logs.logs_page", **logs_args)
+                logs_link = Markup("")
+                if current_user.admin:
+                    # Preselect error.log only when the Logs page lists it, otherwise the link would 404
+                    logs_args = {}
+                    with suppress(OSError):
+                        if "error.log" in _list_log_files()["main"]:
+                            logs_args["file"] = "error.log"
+                    logs_link = Markup(
+                        " Please check <a href='{}' class='text-reset text-decoration-underline'>BunkerWeb's logs</a> for more information."
+                    ).format(url_for("logs.logs_page", **logs_args))
                 flash(
                     Markup(
-                        "<p class='p-0 m-0 fst-italic'>The last changes could not be applied to every instance. They were applied to some instances only (or none); the previous configuration still runs on instances that rejected the changes. Please check <a href='{}' class='text-reset text-decoration-underline'>BunkerWeb's logs</a> for more information.</p>"
-                    ).format(logs_url),
+                        "<p class='p-0 m-0 fst-italic'>The last changes could not be applied to every instance. They were applied to some instances only (or none); the previous configuration still runs on instances that rejected the changes.{}</p>"
+                    ).format(logs_link),
                     "error",
                     save=False,
                 )
@@ -1463,6 +1482,7 @@ def before_request():
             extra_pages=app.config["EXTRA_PAGES"],
             extra_scripts=DATA.get("EXTRA_SCRIPTS", []),
             extra_styles=DATA.get("EXTRA_STYLES", []),
+            # Clear here on purpose: masked at render time (mask_secrets_for_readers), from the user a late authentication hook may have signed in
             config=DB.get_config(global_only=True, methods=True),
         )
 

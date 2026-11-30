@@ -29,7 +29,7 @@ SECTIONS = {
         "quickstart-guide.md": "Quick start guide for first-time setup",
     },
     "Integration Guides": {
-        "integrations.md": "Docker, Kubernetes, Swarm, Linux, and Ansible setup",
+        "integrations.md": "Docker, Kubernetes, Swarm, and Linux setup, including configuration management with Ansible and Puppet",
     },
     "Configuration Reference": {
         "features.md": "Complete settings reference — all plugins, all options",

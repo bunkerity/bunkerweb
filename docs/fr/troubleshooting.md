@@ -721,7 +721,7 @@ Si vous avez oublié vos informations d'identification de l'interface utilisateu
     - Ouvrez l’interface Web et allez à la page Support.
     - Choisissez la portée : exporter les paramètres globaux ou sélectionner un Service spécifique.
     - Cliquez pour télécharger l’archive de configuration pour la portée choisie.
-    - Vous pouvez également télécharger les journaux : les journaux exportés sont automatiquement anonymisés (toutes les adresses IP et les domaines sont masqués).
+    - À partir de la version 1.6.19~rc2, seuls les super-administrateurs peuvent télécharger l’archive des journaux. Les adresses IP et les domaines y sont masqués.
 
 === "Exporter un paquet de support avec bwcli"
 

@@ -45,6 +45,11 @@ local math_max = math.max
 local datastore = cdatastore:new()
 local internalstore
 
+-- Failed DNS lookups are remembered here for DNS_FAILURE_CACHE_TIME seconds. The dict is local to the instance and
+-- kept apart from the cachestore on purpose: nothing in it is an answer, and it must not travel through Redis.
+-- It is nil on an older template : lookups then behave as they did before the failure memory.
+local dns_failures = shared[subsystem == "http" and "dns_failures" or "dns_failures_stream"]
+
 if subsystem == "http" then
 	internalstore = cdatastore:new(shared.internalstore)
 else
@@ -862,6 +867,58 @@ utils.get_resolvers = function()
 	return resolvers
 end
 
+-- How long a failed DNS lookup is remembered : DNS_FAILURE_CACHE_TIME, or 60 seconds when it is missing or invalid
+local function dns_failure_ttl()
+	local ttl = tonumber((utils.get_variable("DNS_FAILURE_CACHE_TIME", false)))
+	if not ttl or ttl < 1 or ttl > 3600 or ttl % 1 ~= 0 then
+		return 60
+	end
+	return ttl
+end
+utils.get_dns_failure_ttl = dns_failure_ttl
+
+-- A remembered failure is never an answer : it only makes the lookup skip the query and report the failure again
+local function get_dns_failure(key)
+	if not dns_failures then
+		return nil
+	end
+	return dns_failures:get(key)
+end
+
+-- Returns true when this call recorded the failure (the caller then logs it), or when no memory exists.
+-- add() is atomic : of several requests that failed together, only one records and logs.
+local function remember_dns_failure(key, err)
+	if not dns_failures then
+		return true
+	end
+	local ok, add_err = dns_failures:add(key, tostring(err):sub(1, 200), dns_failure_ttl())
+	if ok then
+		return true
+	end
+	if add_err ~= "exists" then
+		logger:log(ERR, "can't remember DNS failure of " .. key .. " (" .. tostring(err) .. ") : " .. tostring(add_err))
+	end
+	return false
+end
+
+-- A lookup where one record type failed and another answered : the answer is kept here, with the failed types, for the
+-- same time as a failure. It never goes to the cachestore, so it can't be shared through Redis or live for an hour.
+-- Returns true when this call recorded it (the caller then logs it), or when no memory exists : add() is atomic.
+local function remember_dns_partial(key, ips, err, failed)
+	if not dns_failures then
+		return true
+	end
+	local ok, add_err =
+		dns_failures:add("partial_" .. key, encode({ ips = ips, err = err, failed = failed }), dns_failure_ttl())
+	if ok then
+		return true
+	end
+	if add_err ~= "exists" then
+		logger:log(ERR, "can't remember partial DNS answer of " .. key .. " : " .. tostring(add_err))
+	end
+	return false
+end
+
 utils.get_rdns = function(ip, ctx, pool)
 	ip = ip_key(ip)
 	-- Check cache
@@ -872,9 +929,15 @@ utils.get_rdns = function(ip, ctx, pool)
 	elseif value then
 		return decode(value), "success"
 	end
+	-- A failed lookup is remembered for a short time : no query, same failure (third value)
+	local failure = get_dns_failure("rdns_" .. ip)
+	if failure then
+		return false, failure, true
+	end
 	-- Get resolvers
 	local resolvers, err = utils.get_resolvers()
 	if not resolvers then
+		remember_dns_failure("rdns_" .. ip, err)
 		return false, err
 	end
 	-- Instantiate resolver
@@ -884,6 +947,7 @@ utils.get_rdns = function(ip, ctx, pool)
 		timeout = 1000,
 	}
 	if not rdns then
+		remember_dns_failure("rdns_" .. ip, err)
 		return false, err
 	end
 	-- Our results
@@ -891,15 +955,19 @@ utils.get_rdns = function(ip, ctx, pool)
 	local ret_err = "success"
 	-- Do rDNS query
 	local answers, err = rdns:reverse_query(ip)
-	-- Resolver failures (timeout, SERVFAIL...) are not negative answers: do not cache them, retry next time
+	-- Resolver failures (timeout, SERVFAIL...) are not negative answers: never cache them as one, remember them briefly
 	if not answers then
-		logger:log(WARN, "error while doing reverse DNS query for " .. ip .. " : " .. err)
+		if remember_dns_failure("rdns_" .. ip, err) then
+			logger:log(WARN, "error while doing reverse DNS query for " .. ip .. " : " .. err)
+		end
 		return false, err
 	end
 	if answers.errcode then
 		ret_err = answers.errstr or tostring(answers.errcode)
 		if answers.errcode ~= 3 then
-			logger:log(WARN, "error while doing reverse DNS query for " .. ip .. " : " .. ret_err)
+			if remember_dns_failure("rdns_" .. ip, ret_err) then
+				logger:log(WARN, "error while doing reverse DNS query for " .. ip .. " : " .. ret_err)
+			end
 			return false, ret_err
 		end
 	end
@@ -917,6 +985,9 @@ utils.get_rdns = function(ip, ctx, pool)
 	return ptrs, ret_err
 end
 
+-- Returns the IPs of fqdn and a message. When the lookup failed, returns false, the error, and a third value that is
+-- true when the failure was remembered. A partial answer (one record type failed, another answered) is returned as a
+-- success with a fourth value : the set of failed types ("A", "AAAA").
 utils.get_ips = function(fqdn, ipv6, ctx, pool, force_ipv6)
 	-- By default perform ipv6 lookups (only if USE_IPV6=yes)
 	if ipv6 == nil then
@@ -941,9 +1012,20 @@ utils.get_ips = function(fqdn, ipv6, ctx, pool, force_ipv6)
 	elseif value then
 		return decode(value), "success"
 	end
+	-- A failed or partial lookup is remembered for a short time : no query, same result
+	local failure = get_dns_failure(cache_key)
+	if failure then
+		return false, failure, true
+	end
+	local partial = get_dns_failure("partial_" .. cache_key)
+	if partial then
+		partial = decode(partial)
+		return partial.ips, partial.err, true, partial.failed
+	end
 	-- Get resolvers
 	local resolvers, err = utils.get_resolvers()
 	if not resolvers then
+		remember_dns_failure(cache_key, err)
 		return false, err
 	end
 	-- Instantiante resolver
@@ -953,6 +1035,7 @@ utils.get_ips = function(fqdn, ipv6, ctx, pool, force_ipv6)
 		timeout = 1000,
 	}
 	if not res then
+		remember_dns_failure(cache_key, err)
 		return false, err
 	end
 	-- Get query types : AAAA and A if using IPv6 / only A if not using IPv6
@@ -965,6 +1048,9 @@ utils.get_ips = function(fqdn, ipv6, ctx, pool, force_ipv6)
 	local res_answers = {}
 	local res_errors = {}
 	local ans_errors = {}
+	local failed = {}
+	-- Logged only by the call that records the failure (see remember_dns_failure and remember_dns_partial)
+	local error_lines = {}
 	local has_answer = false
 	local answers
 	for _, qtype in ipairs(qtypes) do
@@ -973,6 +1059,7 @@ utils.get_ips = function(fqdn, ipv6, ctx, pool, force_ipv6)
 		local qtype_str = qtype == res.TYPE_AAAA and "AAAA" or "A"
 		if not answers then
 			res_errors[qtype_str] = err
+			failed[qtype_str] = true
 		else
 			if answers.errcode then
 				ans_errors[qtype_str] = answers.errstr
@@ -980,8 +1067,9 @@ utils.get_ips = function(fqdn, ipv6, ctx, pool, force_ipv6)
 					has_answer = true
 				else
 					ans_errors[qtype_str] = answers.errstr or tostring(answers.errcode)
-					logger:log(
-						ERR,
+					failed[qtype_str] = true
+					table.insert(
+						error_lines,
 						"error while doing " .. qtype_str .. " DNS query for " .. fqdn .. " : " .. ans_errors[qtype_str]
 					)
 				end
@@ -992,11 +1080,20 @@ utils.get_ips = function(fqdn, ipv6, ctx, pool, force_ipv6)
 		end
 	end
 	for qtype, error in pairs(res_errors) do
-		logger:log(ERR, "error while doing " .. qtype .. " DNS query for " .. fqdn .. " : " .. error)
+		table.insert(error_lines, "error while doing " .. qtype .. " DNS query for " .. fqdn .. " : " .. error)
 	end
-	-- Resolver failures are not negative DNS answers and must be retried.
+	local function log_errors()
+		for _, line in ipairs(error_lines) do
+			logger:log(ERR, line)
+		end
+	end
+	local message = encode(res_errors) .. " " .. encode(ans_errors)
+	-- Resolver failures are not negative DNS answers : never cache them as one, remember them briefly.
 	if not has_answer then
-		return false, encode(res_errors) .. " " .. encode(ans_errors)
+		if remember_dns_failure(cache_key, message) then
+			log_errors()
+		end
+		return false, message
 	end
 	-- Extract all IPs
 	local ips = {}
@@ -1008,12 +1105,19 @@ utils.get_ips = function(fqdn, ipv6, ctx, pool, force_ipv6)
 			end
 		end
 	end
+	-- A partial answer is kept for the failure time only, and never in the cachestore (see remember_dns_partial)
+	if next(failed) then
+		if remember_dns_partial(cache_key, ips, message, failed) then
+			log_errors()
+		end
+		return ips, message, nil, failed
+	end
 	-- Save to cache
 	ok, err = cachestore:set(cache_key, encode(ips), 3600)
 	if not ok then
 		logger:log(ERR, "can't set dns into cachestore : " .. err)
 	end
-	return ips, encode(res_errors) .. " " .. encode(ans_errors)
+	return ips, message, nil, nil
 end
 
 -- Forward-confirmed reverse DNS (FCrDNS) suffix check.
@@ -1022,17 +1126,20 @@ end
 -- only when a suffix match is forward-confirmed; returns nil otherwise.
 -- Fail-closed: resolver errors are logged and return nil. Empty/non-matching forward results
 -- cannot confirm the suffix and are logged as a possible spoof when a plugin logger is supplied.
+-- When no suffix is confirmed and a forward lookup failed (including the record type of the client's own family),
+-- the third value is true : the check is incomplete and the caller must not cache the negative verdict.
 utils.rdns_forward_confirmed = function(rdns_list, suffix_list, ctx, remote_addr, plugin_logger)
 	if not rdns_list or not suffix_list then
 		return nil
 	end
 	remote_addr = ip_key(remote_addr)
 	local log_logger = plugin_logger or logger
+	local forward_failed = false
 	for _, rdns in ipairs(rdns_list) do
 		for _, suffix in ipairs(suffix_list) do
 			if rdns:sub(-#suffix) == suffix then
 				local force_ipv6 = remote_addr:find(":", 1, true) ~= nil
-				local ip_list, err = utils.get_ips(rdns, nil, ctx, true, force_ipv6)
+				local ip_list, err, remembered, failed = utils.get_ips(rdns, nil, ctx, true, force_ipv6)
 				if ip_list then
 					local matcher, matcher_err = ipmatcher_new(ip_list)
 					if not matcher then
@@ -1045,16 +1152,20 @@ utils.rdns_forward_confirmed = function(rdns_list, suffix_list, ctx, remote_addr
 							return suffix, rdns
 						end
 					end
-					if plugin_logger then
+					if failed and failed[force_ipv6 and "AAAA" or "A"] then
+						-- No address of the client's family : this proves nothing, it is not a spoof
+						forward_failed = true
+					elseif plugin_logger then
 						plugin_logger:log(WARN, "IP " .. remote_addr .. " may spoof reverse DNS " .. rdns)
 					end
 				else
-					log_logger:log(ERR, "error while getting rdns (forward check) : " .. err)
+					forward_failed = true
+					log_logger:log(remembered and INFO or ERR, "error while getting rdns (forward check) : " .. err)
 				end
 			end
 		end
 	end
-	return nil
+	return nil, nil, forward_failed
 end
 
 utils.get_country = function(ip)

@@ -65,6 +65,8 @@ _SENSITIVE_CORE_JOB_CACHE_RX = {
     # Upstream mTLS client key, stored under the bare name (the service is a separate column). The CA, certificate and CRL are public.
     ("reverseproxy", "trusted-cert"): re_compile(r"client-key\.pem"),
     ("grpc", "grpc-trusted-cert"): re_compile(r"client-key\.pem"),
+    # The BunkerNet instance ID authenticates this instance to the BunkerNet API
+    ("bunkernet", "bunkernet-register"): re_compile(r"instance\.id"),
 }
 
 

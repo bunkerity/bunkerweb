@@ -120,10 +120,14 @@ actions:
         type: fetch
         url: "%BASE_URL%/reports"
         status: 200
-      read_logs:
+
+      # The log routes are admin-only (the files can hold credentials from older versions): a reader is refused.
+      # Only /logs is probed: every 403 counts for BunkerWeb's bad behavior (threshold 10 per minute) and the
+      # seven write probes below already make eight, so two more would ban the runner before the admin re-check.
+      read_logs_refused:
         type: fetch
         url: "%BASE_URL%/logs"
-        status: 200
+        status: 403
 
       # Reader on a page that carries a CSRF token (the token is per session, any page's will do)
       open_bans_reader:
@@ -214,6 +218,10 @@ actions:
         username: "admin"
         password: "P@ssw0rd"
         sleep: 2.0
+      read_logs_admin:
+        type: fetch
+        url: "%BASE_URL%/logs"
+        status: 200
       verify_state_unchanged:
         type: database
         query: "SET SESSION group_concat_max_len = 67108864; SELECT IF(COUNT(*) = 0, 'STATE_UNCHANGED', CONCAT('STATE_CHANGED:', GROUP_CONCAT(c.tbl))) AS verdict FROM ro_state c LEFT JOIN ro_snapshot s ON s.tbl = c.tbl WHERE s.h IS NULL OR s.h <> c.h"

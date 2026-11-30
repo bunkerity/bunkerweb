@@ -721,7 +721,7 @@ En caso de que hayas olvidado tus credenciales de la interfaz de usuario o esté
     - Abre la Interfaz de Usuario Web y ve a la página de Soporte.
     - Elige el alcance: exporta los ajustes globales o selecciona un Servicio específico.
     - Haz clic para descargar el archivo de configuración para el alcance elegido.
-    - Opcionalmente descarga los registros: los registros exportados se anonimizan automáticamente (todas las direcciones IP y dominios están enmascarados).
+    - A partir de la versión 1.6.19~rc2, solo los superadministradores pueden descargar el archivo de registros. La exportación oculta las direcciones IP y los dominios.
 
 === "Exportar un paquete de soporte con bwcli"
 

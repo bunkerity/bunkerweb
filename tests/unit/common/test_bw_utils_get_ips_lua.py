@@ -9,9 +9,17 @@ pytestmark = pytest.mark.skipif(LUA is None, reason="no lua interpreter on PATH"
 MODULE = module_path("UTILS", BW_MODULES / "utils.lua")
 
 
-def lookup(answers, *, dual=True):
-    source = re.search(r"^utils.get_ips = function.*?^end$", MODULE.read_text(), re.M | re.S)
-    assert source
+HELPERS = ("dns_failure_ttl", "get_dns_failure", "remember_dns_failure", "remember_dns_partial")
+
+
+def source_of(signature):
+    match = re.search(rf"^{re.escape(signature)}.*?^end$", MODULE.read_text(), re.M | re.S)
+    assert match, signature
+    return match.group(0)
+
+
+def lookup(answers, *, dual=True, memory=False):
+    helpers = "\n".join(source_of(f"local function {name}(") for name in HELPERS)
     return run_core(
         MODULE,
         """
@@ -20,6 +28,17 @@ local encode, decode = json.encode, json.decode
 local ERR = ngx.ERR
 local logs = {}
 local logger = {log = function(_, level, msg) logs[#logs + 1] = {level, msg} end}
+utils.get_variable = function() return nil, 'not found' end
+-- dns_failures stays nil without the dict: the lookup then behaves as it did before the failure memory
+local dns_failures
+if MEMORY then
+    local entries = {}
+    dns_failures = {
+        get = function(_, key) return entries[key] end,
+        add = function(_, key, value) if entries[key] then return false, 'exists' end entries[key] = value return true end,
+        set = function(_, key, value) entries[key] = value return true end,
+    }
+end
 local cache, writes, queries = {}, {}, {}
 utils.new_cachestore = function()
     return {
@@ -41,15 +60,18 @@ local resolver = {new = function()
     end}
 end}
 """
-        + source.group(0)
+        + helpers
+        + "\n"
+        + source_of("utils.get_ips = function")
         + f"""
-local ips, err = utils.get_ips('bot.example.com', false, nil, true, {to_lua(dual)})
+local ips, err, _, failed = utils.get_ips('bot.example.com', false, nil, true, {to_lua(dual)})
 local first_writes = #writes
-local second = utils.get_ips('bot.example.com', false, nil, true, {to_lua(dual)})
-emit({{ips = ips, err = err, writes = writes, first_writes = first_writes,
-    queries = queries, second = second, logs = logs}})
+local second, second_err, remembered, second_failed = utils.get_ips('bot.example.com', false, nil, true, {to_lua(dual)})
+emit({{ips = ips, err = err, writes = writes, first_writes = first_writes, failed = failed, remembered = remembered,
+    second_err = second_err, second_failed = second_failed, queries = queries, second = second, logs = logs}})
 """,
         ANSWERS=answers,
+        MEMORY=memory,
     )
 
 
@@ -84,13 +106,14 @@ def test_error_rcodes_return_false_and_retry_without_caching(dual, errcode, errs
 
 
 @pytest.mark.parametrize("answer, expected", [({"errcode": 3, "errstr": "name error"}, {}), ([{"address": "192.0.2.1"}], ["192.0.2.1"])])
-def test_servfail_on_other_family_does_not_prevent_caching_an_answer(answer, expected):
+def test_servfail_on_other_family_is_never_cached_even_without_the_failure_dict(answer, expected):
+    # Rewritten (L49): without the dict this used to cache the partial answer for an hour, losing the failed-family flag.
     out = lookup({"1": answer, "28": {"errcode": 2, "errstr": "server failure"}})
     assert out["ips"] == expected
     assert out["second"] == expected
-    assert out["writes"] == [{"key": "dns_46_bot.example.com", "value": expected, "ttl": 3600}]
-    assert out["first_writes"] == 1
-    assert out["queries"] == [28, 1]
+    assert out["failed"] == {"AAAA": True} and out["second_failed"] == {"AAAA": True}
+    assert not out["writes"]
+    assert out["queries"] == [28, 1, 28, 1], "no dict: each call queries again"
     assert '"AAAA":"server failure"' in out["err"]
 
 
@@ -104,12 +127,37 @@ def test_servfail_on_other_family_does_not_prevent_caching_an_answer(answer, exp
     ],
 )
 @pytest.mark.parametrize("other_fails", [False, True])
-def test_valid_or_negative_answer_is_cached_even_when_other_family_fails(answer, expected, other_fails):
+def test_valid_or_negative_answer_is_cached_only_when_the_other_family_did_not_fail(answer, expected, other_fails):
     out = lookup({"1": answer, "28": False if other_fails else []})
     assert out["ips"] == expected
     assert out["second"] == expected
-    assert out["writes"] == [{"key": "dns_46_bot.example.com", "value": expected, "ttl": 3600}]
-    assert out["first_writes"] == 1
-    assert out["queries"] == [28, 1]
+    if other_fails:  # rewritten (L49): a partial answer is never cached, dict or no dict
+        assert not out["writes"] and out["failed"] == {"AAAA": True}
+        assert out["queries"] == [28, 1, 28, 1]
+    else:
+        assert out["writes"] == [{"key": "dns_46_bot.example.com", "value": expected, "ttl": 3600}]
+        assert out["first_writes"] == 1
+        assert out["queries"] == [28, 1]
     assert ('"AAAA":"timeout"' in out["err"]) == other_fails
     assert ('"A":"name error"' in out["err"]) == (isinstance(answer, dict) and "errstr" in answer)
+
+
+@pytest.mark.parametrize("dual", [False, True])
+def test_total_resolver_failure_is_remembered_when_the_dict_exists(dual):
+    out = lookup({"1": False, "28": False}, dual=dual, memory=True)
+    assert out["ips"] is False and out["second"] is False
+    assert out["remembered"] is True and out["second_err"] == out["err"]
+    assert not out["writes"]
+    assert out["queries"] == ([28, 1] if dual else [1]), "the second call sends no query"
+
+
+@pytest.mark.parametrize("failing", ["1", "28"])
+def test_partial_answer_is_remembered_with_its_failed_family_and_never_cached(failing):
+    other = "28" if failing == "1" else "1"
+    out = lookup({failing: False, other: [{"address": "192.0.2.1"}]}, memory=True)
+    family = {"1": "A", "28": "AAAA"}[failing]
+    assert out["ips"] == ["192.0.2.1"] and out["second"] == ["192.0.2.1"]
+    assert out["failed"] == {family: True} and out["second_failed"] == {family: True}
+    assert out["remembered"] is True
+    assert not out["writes"], "a partial answer is neither cached for an hour nor shared through the cachestore"
+    assert out["queries"] == [28, 1], "the second call sends no query"

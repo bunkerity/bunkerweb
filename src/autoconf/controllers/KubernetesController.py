@@ -25,6 +25,9 @@ HEALTHY_PATH = Path(sep, "var", "tmp", "bunkerweb", "autoconf.healthy")
 # The client read timeout below must remain longer than this server-side timeout.
 WATCH_TIMEOUT_SECONDS = 45
 
+# Longest pause, in seconds, between two watch restarts when the API server keeps answering 410 (version expired).
+EXPIRED_WATCH_MAX_BACKOFF = 30
+
 # (connect, read) timeouts, in seconds, passed as `_request_timeout` to Kubernetes API calls. All
 # watch threads share `_internal_lock` and the thread applying a configuration holds it across these
 # calls: a connection the network dropped without a RST would block that thread, and with it every
@@ -648,8 +651,33 @@ class KubernetesController(Controller):
             path.write_text("ok")
             self._logger.info(f"Kubernetes watch {watch_type} is streaming again, autoconf marked healthy")
 
+    def _current_resource_version(self, what) -> Optional[str]:
+        """The API server's current resourceVersion for this kind, from a one-item list.
+
+        A watch resumed from it skips the replay of every existing object that a watch without a
+        resourceVersion starts with. None when it cannot be read: the caller then falls back to that replay."""
+        try:
+            listing = what(limit=1, _request_timeout=API_REQUEST_TIMEOUT)
+            # Typed lists expose .metadata.resource_version, the Gateway API wrappers return a plain dict.
+            if isinstance(listing, dict):
+                return (listing.get("metadata") or {}).get("resourceVersion") or None
+            return getattr(getattr(listing, "metadata", None), "resource_version", None) or None
+        except Exception as e:
+            self._logger.debug(f"Could not read the current resourceVersion: {e}")
+            return None
+
+    def _request_resync(self) -> None:
+        """Ask for one reconciliation from the live state, through the worker tick that retries deferred applies.
+
+        Used after an expired watch: events between the expired version and the new one are gone for good,
+        and the reconciliation reads every object again, so it covers them."""
+        with self._internal_lock:
+            self._pending_apply = True
+            self._apply_retry_at = time()
+
     def _get_stream_with_retries(self, watch_type, what, retries=5):
         attempt = 0
+        expired = 0  # consecutive expired watches, drives the backoff
         ignored = False
         stream = watch.Watch()
         while attempt < retries:
@@ -659,18 +687,39 @@ class KubernetesController(Controller):
                     self._logger.info(f"Starting Kubernetes watch for {watch_type}, attempt {attempt + 1}/{retries}")
                 ignored = False
                 for event in stream.stream(
-                    what, resource_version=stream.resource_version, timeout_seconds=WATCH_TIMEOUT_SECONDS, _request_timeout=API_REQUEST_TIMEOUT
+                    what,
+                    resource_version=stream.resource_version,
+                    timeout_seconds=WATCH_TIMEOUT_SECONDS,
+                    allow_watch_bookmarks=True,
+                    _request_timeout=API_REQUEST_TIMEOUT,
                 ):
                     # Gateway API wrappers lack the return-type metadata Watch needs to track versions.
                     raw_object = event.get("raw_object") if isinstance(event, dict) else None
                     metadata = raw_object.get("metadata") if isinstance(raw_object, dict) else None
                     if isinstance(metadata, dict) and metadata.get("resourceVersion"):
                         stream.resource_version = metadata["resourceVersion"]
+                    # A bookmark only moves the resourceVersion forward: it is not a change of any object.
+                    if isinstance(event, dict) and event.get("type") == "BOOKMARK":
+                        continue
                     yield event
             except ApiException as e:
-                if e.status == 410 and "Expired: too old resource version: " in e.reason:
+                # 410 arrives as an ERROR event inside the stream ("Expired: too old resource version")
+                # or as the HTTP status of the watch request itself: both mean the version is gone.
+                if e.status == 410:
+                    if time() - started >= WATCH_TIMEOUT_SECONDS // 2:
+                        expired = 0
+                    expired += 1
+                    stream.resource_version = self._current_resource_version(what)
                     self._logger.debug(f"{e.reason} while watching {watch_type}, resetting watch stream")
-                    stream.resource_version = None
+                    # Even when the version could not be read: the replay that follows reports only what still
+                    # exists, so an object deleted during the gap would stay deployed without this reconciliation.
+                    self._request_resync()
+                    if expired == 1:
+                        self._logger.info(f"Kubernetes watch for {watch_type} expired, resuming from resourceVersion {stream.resource_version}")
+                    else:
+                        delay = min(2 ** (expired - 2), EXPIRED_WATCH_MAX_BACKOFF)
+                        self._logger.warning(f"Kubernetes watch for {watch_type} expired {expired} times in a row, retrying in {delay} seconds...")
+                        sleep(delay)
                     ignored = True
                     attempt += 1
                     continue
@@ -690,6 +739,7 @@ class KubernetesController(Controller):
                 if time() - started >= WATCH_TIMEOUT_SECONDS // 2:
                     self._mark_healthy(watch_type)
                     attempt = 0
+                    expired = 0
                     continue
             attempt += 1
             self._logger.warning(f"Retrying {watch_type} in 5 seconds...")

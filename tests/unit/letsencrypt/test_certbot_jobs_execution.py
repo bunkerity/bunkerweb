@@ -7,6 +7,7 @@ from datetime import datetime
 import importlib.util
 import json
 import os
+import shlex
 from pathlib import Path
 import subprocess
 import sys
@@ -138,8 +139,8 @@ def test_new_issues_http_certificate_and_persists_it(job_run):
     command = job_run.popen.call_args.args[0]
     assert command[:4] == [utils.CERTBOT_BIN, "certonly", "-n", "--cert-name"]
     assert command[command.index("-d") + 1] == "app.example.com"
-    assert command[command.index("--manual-auth-hook") + 1] == str(JOBS / "certbot-auth.py")
-    assert command[command.index("--manual-cleanup-hook") + 1] == str(JOBS / "certbot-cleanup.py")
+    assert command[command.index("--manual-auth-hook") + 1] == f"{shlex.quote(sys.executable)} {shlex.quote(str(JOBS / 'certbot-auth.py'))}"
+    assert command[command.index("--manual-cleanup-hook") + 1] == f"{shlex.quote(sys.executable)} {shlex.quote(str(JOBS / 'certbot-cleanup.py'))}"
     assert "--preferred-challenges=http" in command
     assert job_run.popen.call_args.kwargs["env"]["API_TOKEN"] == "test-internal-token"
     assert (job_run.data / "live/app.example.com/fullchain.pem").read_bytes() == b"new certificate"
@@ -949,3 +950,14 @@ def test_an_ipv6_server_name_is_skipped_with_its_own_message(job_run):
     assert names == ["app.example.com"] and config["activated"]
     assert any("Certificates for IPv6 addresses are not supported yet: 2001:db8::1" in m for m in messages), messages
     assert any("No public CA issues certificates for localhost" in m and "2001" not in m for m in messages), messages
+
+
+@pytest.mark.parametrize("interpreter", [sys.executable, "/opt/bw python/bin/python3.11"])
+def test_new_hooks_run_under_the_scheduler_interpreter(job_run, monkeypatch, interpreter):
+    # certbot runs a hook through a shell: the shebang resolves to the system python3 (3.9 on RHEL 9), which cannot import the bundled deps (#4249)
+    monkeypatch.setattr(sys, "executable", interpreter)
+    job_run.rotate = True
+    job_run.load()
+    command = job_run.popen.call_args.args[0]
+    for option, script in (("--manual-auth-hook", "certbot-auth.py"), ("--manual-cleanup-hook", "certbot-cleanup.py")):
+        assert shlex.split(command[command.index(option) + 1]) == [interpreter, str(JOBS / script)]

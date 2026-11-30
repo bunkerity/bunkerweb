@@ -1,5 +1,30 @@
 # Changelog
 
+## v1.6.19~rc2 - 2026/11/30
+
+- [SECURITY] `ui`: users without the `write` permission see `[REDACTED]` instead of secret setting values on the settings pages and in the service export. Only super-admins can view, stream, or download logs, including the Support Logs ZIP.
+- [SECURITY] `mtls`: plain HTTP requests that mTLS should protect are redirected to HTTPS, not served. `MTLS_HTTP_POLICY=allow` restores the old behavior.
+- [SECURITY] `mtls`: a whitelisted client now needs a client certificate where mTLS requires one. `PLUGINS_ORDER_ACCESS=ssl whitelist mtls` restores the old order.
+- [SECURITY] `mtls`: the placeholder CA used while no client CA is configured is regenerated, and its private key is never stored.
+- [SECURITY] `mtls`: a new CRL or client CA bundle drops the cached TLS sessions, so a revoked client cannot resume an earlier session.
+- [SECURITY] `docker`: update the base image to NGINX 1.30.8 and Alpine `libexpat` to 2.11.0-r0, fixing CVE-2026-132779, CVE-2026-124317, CVE-2026-128241 and CVE-2026-134703.
+- [SECURITY] `deps`: update libinjection to v4.0.3, fixing GHSA-r97g-xfh2-h3jj, where a tab or carriage return inside `javascript:` evaded the `@detectXSS` operator that the Core Rule Set XSS rules use.
+- [BREAKING] `mtls`: a missing or invalid client certificate no longer counts toward Bad Behavior bans and gets BunkerWeb's 400 page. `MTLS_COUNT_BAD_BEHAVIOR=yes` counts it again.
+- [BREAKING] `ui`: the web UI now honours the `REDIS_SSL_VERIFY` default (`no`) for all its Redis TLS connections, like the WAF, which fixes Redis and Sentinel behind a private CA, where it always verified the certificate before. To keep verification, set `REDIS_SSL_VERIFY=yes` before upgrading and make sure the UI trusts the issuing CA.
+- [FEATURE] `antibot`: add opt-in, self-hosted ALTCHA proof-of-work challenges. Thanks to @Marvo2011 for the original PR #2922. (Fixes #2675)
+- [FEATURE] `mtls`: the `client-cert` job runs hourly and reports expired, expiring or missing CRLs and expired or non-CA bundle certificates.
+- [FEATURE] `mtls`: an invalid `MTLS_URL` regex is logged at startup with the service and the pattern.
+- [BUGFIX] `scheduler`: a scheduler that starts without its plugin files (a stateless pod on Kubernetes) no longer deletes the jobs, job cache and environment-set values of external and PRO plugins at its first save. It preserves the PRO ACME certificate cache across stateless scheduler restarts.
+- [BUGFIX] `ui`: ModSecurity no longer blocks valid values of the settings fields that carry free text (HTML to inject, Permissions-Policy, allowed methods, secrets and passwords), the profile password change, the template editor and the custom configs of the built-in templates. Every other field, the query string, the CSRF token and every other route stay inspected.
+- [BUGFIX] `installer`: upgrading a native Linux install installs the NGINX version the new BunkerWeb package requires, even when NGINX is held or versionlocked, and checks that both packages download before stopping any service. If the package install fails and the script can verify that the previous or the new packages are in place, it starts the stopped services again and puts your original holds or versionlocks back; otherwise it leaves them as they are and prints the commands to recover. A request for a version older than the installed one is now refused before any change, because the database is not rolled back. (Fixes #4244)
+- [BUGFIX] `core`: a DNS resolver failure is remembered for `DNS_FAILURE_CACHE_TIME` seconds (60 by default), so an outage no longer sends reverse DNS and DNSBL queries on every request. It is still never treated as a missing record.
+- [BUGFIX] `core`: a failed forward lookup during reverse DNS confirmation no longer caches a negative whitelist, greylist or antibot result for a day.
+- [BUGFIX] `modsecurity`: a whitelisted client no longer triggers the phase 1 CRS rules that follow the whitelist rule 9800000, in block and detect mode. Per-service custom `modsec` phase 1 rules placed after the CRS are skipped too. (Fixes #4248)
+- [BUGFIX] `letsencrypt`: Let's Encrypt HTTP-01 works again on RHEL 9 family installs: the certbot hooks run with the scheduler's Python interpreter. (Fixes #4249)
+- [BUGFIX] `autoconf`: the Kubernetes controller no longer loops on an expired watch, reconciling every Service each time. Thanks to @Mohit20057 for PR #4241. (Fixes #4215)
+- [BUGFIX] `ui`: the Reports page shows ModSecurity reports whose matched data is not valid UTF-8 instead of silently dropping them. (Fixes #4261)
+- [DOCS] `linux`: add tested Ansible and Puppet examples (restart only the scheduler to apply changes, resume an interrupted run, exact `nginx` and `bunkerweb` version locks on RHEL), say how to get EPEL on RHEL, install the `versionlock` plugin first, use `dnf makecache` in the RedHat install, and reload the scheduler after editing `variables.env`.
+
 ## v1.6.19~rc1 - 2026/11/23
 
 - [SECURITY] `docker`: update the Alpine `mariadb-client` and `mariadb-common` (11.8.10-r0), `libxml2` (2.13.9-r3) and `py3-pip` (26.1.2-r1) packages, fixing 15 CVEs.

@@ -22,7 +22,7 @@ from tarfile import TarError
 from threading import Event, Lock
 from time import monotonic, sleep
 from traceback import format_exc
-from typing import Any, Dict, List, Literal, Optional, Set, Tuple, Union, cast
+from typing import Any, Dict, List, Literal, Mapping, Optional, Set, Tuple, Union, cast
 
 BUNKERWEB_PATH = Path(sep, "usr", "share", "bunkerweb")
 
@@ -250,6 +250,40 @@ def build_cmd_env() -> Dict[str, str]:
             cmd_env[key] = value
 
     return cmd_env
+
+
+def build_save_variables(snapshot: Dict[str, str], current_environ: Mapping[str, str], plugins: List[Dict[str, Any]]) -> Dict[str, str]:
+    """Input of the config saver that follows the restoration of the plugin files.
+
+    The snapshot (`get_config()` after the first save) keeps the stored values of the plugins whose files were not restored yet
+    (Database.save_config), so for their settings it is stale: a variable removed since would be written back, and the environment
+    is the only source of a new one (`PROPLUG_MULTI_2`) whose key the snapshot does not hold. Those settings therefore come from
+    the environment alone; anything else keeps the snapshot merge, which filters out the environment variables that are no setting.
+
+    A key is such a setting only when it names it the way the Configurator (`__find_var`, `__var_is_prefixed`) and `Database.save_config`
+    read a key: the setting id, optionally behind a service name (an entry of `SERVER_NAME`) and, for a `multiple` setting, a `_<n>` suffix.
+    A key whose readings are all restored settings is matched whichever one the save picks. A key that can also be read as a core
+    setting, or as no setting, is not matched: the snapshot merge then applies, as before.
+    """
+    # id -> is it `multiple`, for every plugin: a key that also names a core setting must not be taken for a restored one
+    multiple_by_id = {setting_id: bool(setting.get("multiple")) for plugin in plugins for setting_id, setting in plugin["settings"].items()}
+    restored_ids = {setting_id for plugin in plugins if plugin["method"] != "manual" for setting_id in plugin["settings"]}
+    service_ids = set(snapshot.get("SERVER_NAME", "").split()) | set(current_environ.get("SERVER_NAME", "").split())
+
+    def of_plugin(key: str) -> bool:
+        readings = set()
+        # the key as is (global), then behind every service name it starts with (a service name may hold underscores)
+        for rest in [key] + [key[at + 1 :] for at, char in enumerate(key) if char == "_" and key[:at] in service_ids]:  # noqa: E203
+            if rest in multiple_by_id:
+                readings.add(rest)
+            base, _, suffix = rest.rpartition("_")
+            if suffix.isdigit() and multiple_by_id.get(base):
+                readings.add(base)
+        return bool(readings) and readings <= restored_ids
+
+    merged = {key: value for key, value in snapshot.items() if not of_plugin(key)}
+    merged.update({key: value for key, value in current_environ.items() if key in snapshot or of_plugin(key)})
+    return {key: value for key, value in merged.items() if "CUSTOM_CONF" not in key}
 
 
 def handle_stop(signum, frame):
@@ -1687,8 +1721,7 @@ def main() -> None:
             if args.variables:
                 env_file_path = deepcopy(tmp_variables_path)
             else:
-                merged = env | {k: v for k, v in environ.items() if k in env}
-                env_file_path.write_text(format_env_lines({key: value for key, value in merged.items() if "CUSTOM_CONF" not in key}), encoding="utf-8")
+                env_file_path.write_text(format_env_lines(build_save_variables(env, environ, SCHEDULER.db.get_plugins())), encoding="utf-8")
 
             cmd_env = build_cmd_env()
 

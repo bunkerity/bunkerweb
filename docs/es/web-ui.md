@@ -52,7 +52,7 @@ La UI requiere scheduler/API de BunkerWeb/redis/base de datos accesibles.
 
     services:
       bunkerweb:
-        image: bunkerity/bunkerweb:1.6.19-rc1
+        image: bunkerity/bunkerweb:1.6.19-rc2
         ports:
           - "80:8080/tcp"
           - "443:8443/tcp"
@@ -63,7 +63,7 @@ La UI requiere scheduler/API de BunkerWeb/redis/base de datos accesibles.
         networks: [bw-universe, bw-services]
 
       bw-scheduler:
-        image: bunkerity/bunkerweb-scheduler:1.6.19-rc1
+        image: bunkerity/bunkerweb-scheduler:1.6.19-rc2
         environment:
           <<: *service-env
           BUNKERWEB_INSTANCES: "bunkerweb"
@@ -83,7 +83,7 @@ La UI requiere scheduler/API de BunkerWeb/redis/base de datos accesibles.
         networks: [bw-universe, bw-db]
 
       bw-ui:
-        image: bunkerity/bunkerweb-ui:1.6.19-rc1
+        image: bunkerity/bunkerweb-ui:1.6.19-rc2
         environment:
           <<: *service-env
           ADMIN_USERNAME: "admin"
@@ -297,7 +297,7 @@ log { source(s_net); destination(d_dyna_file); };
 - Panel para solicitudes, bloqueos, caché y jobs; reinicio/recarga de instancias.
 - Crear/actualizar/eliminar servicios y ajustes globales con validación contra esquemas de plugins.
 - Subir y gestionar configs personalizadas (NGINX/ModSecurity) y plugins (externos o PRO).
-- Ver logs, buscar reportes e inspeccionar artefactos de caché.
+- Buscar reportes e inspeccionar artefactos de caché. A partir de la versión 1.6.19~rc2, solo los superadministradores pueden consultar los registros, seguirlos en directo o descargarlos.
 - Gestionar usuarios de UI, roles, sesiones y TOTP con códigos de recuperación.
 - Actualizar a BunkerWeb PRO y ver estado de licencia en la página dedicada.
 
