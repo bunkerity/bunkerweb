@@ -70,6 +70,8 @@ SHARED_KINDS = instance_state.SHARED_KINDS
 # What earlier builds kept under /var/tmp/bunkerweb for the same purpose: removed on sight, they hold copies of the cache.
 LEGACY_STATE_PATHS = tuple(Path(sep, "var", "tmp", "bunkerweb", name) for name in ("failover", "generated", "accepted"))
 SET_MANIFEST = instance_state.SET_MANIFEST
+# The instances whose recovery copy held links that a restore refused to send, filled by `_restore_accepted_files` for the reload summary (`_restore_from_snapshots`).
+_LINKED_COPIES = set()
 
 CUSTOM_CONFIGS_DIRS = (
     "http",
@@ -607,6 +609,13 @@ def _config_with_api_token(data: bytes, token: str) -> bytes:
     return data + f"API_TOKEN={token}\n".encode()
 
 
+def _prepare_failed(hostname, exc) -> None:
+    """The configuration of one instance could not be prepared, so it is not sent: logged, and kept as the reason of the run if the run fails because of it."""
+    LOGGER.error(f"Failed to prepare instance-specific configuration for {hostname}: {exc}")
+    # The row never carries the message of the exception (a path, any text): its type and errno name, or a cause the code recognises (`instance_state.row_cause`).
+    instance_state.note_refusal(f"Failed to prepare instance-specific configuration for {hostname}: {instance_state.row_cause(exc)}")
+
+
 def _push_configs(instances, src: Path = CONFIG_PATH) -> bool:
     if not src.exists():
         LOGGER.warning(f"Skipping push of {src} → /confs: source does not exist")
@@ -632,7 +641,7 @@ def _push_configs(instances, src: Path = CONFIG_PATH) -> bool:
                 _write_atomic(variables, _config_with_api_token(variables.read_bytes(), instance.get("credential") or getenv("API_TOKEN", "")))
                 ok = _push_one_kind(_build_api_caller([instance]), rendered, "/confs") and ok
         except (OSError, ValueError) as exc:
-            LOGGER.error(f"Failed to prepare instance-specific configuration for {hostname}: {exc}")
+            _prepare_failed(hostname, exc)
             ok = False
     return ok
 
@@ -678,7 +687,7 @@ def _push_captured(api_caller: ApiCaller, instances, rendered: Path, capture: Pa
             copytree(rendered, tree, symlinks=True, dirs_exist_ok=True, copy_function=instance_state.copier_with_content(variables, token_config))
             trees[hostname] = tree
         except (OSError, ValueError) as exc:
-            LOGGER.error(f"Failed to prepare instance-specific configuration for {hostname}: {exc}")
+            _prepare_failed(hostname, exc)
             ok = False
     present = []
     for src, kind in ((CUSTOM_CONFIGS_PATH, "custom_configs"), (EXTERNAL_PLUGINS_PATH, "plugins"), (PRO_PLUGINS_PATH, "pro_plugins")):
@@ -707,7 +716,7 @@ def _push_captured(api_caller: ApiCaller, instances, rendered: Path, capture: Pa
         try:
             pinned.override("variables.env", _config_with_api_token(pinned.read_file("variables.env"), instance.get("credential") or getenv("API_TOKEN", "")))
         except (OSError, ValueError) as exc:
-            LOGGER.error(f"Failed to prepare instance-specific configuration for {hostname}: {exc}")
+            _prepare_failed(hostname, exc)
             del configurations[hostname]
             ok = False
 
@@ -724,6 +733,7 @@ def _push_captured(api_caller: ApiCaller, instances, rendered: Path, capture: Pa
             LOGGER.warning(f"Skipping push of {capture.joinpath('shared', kind)} → {endpoint}: source does not exist")
     if opened.refused:
         LOGGER.warning(instance_state.refused_warning("this push", opened.refused))
+        instance_state.note_refusal(instance_state.refused_notice("this push", opened.refused))
         ok = False
     return ok
 
@@ -872,13 +882,13 @@ def _ensure_state_root() -> None:
     instance_state.ensure_state_root(CONFIRMED_SET_PATH)
 
 
-def _refuse(line: str) -> None:
-    """End the run on a refusal: the line is logged and handed to the worker, which stores it as the reason of the run, then exit 2.
+def _refuse(line: str, row: str | None = None) -> None:
+    """End the run on a refusal: the line is logged, `row` (the line itself when it is not given) is handed to the worker, which stores it as the reason of the run, then exit 2.
 
-    Only for a run that sent nothing: every refusal of this kind comes before the first instance is contacted.
+    Only for a run that sent nothing: every refusal of this kind comes before the first instance is contacted. A line that quotes an exception gives a `row` without it.
     """
     LOGGER.error(line)
-    instance_state.note_refusal(line)
+    instance_state.note_refusal(line if row is None else row)
     sys_exit(2)
 
 
@@ -888,7 +898,10 @@ def _refuse_state_root(exc: instance_state.StateRootError) -> None:
     With no usable place to capture what is sent there is nothing to put back if the reload is refused, so nothing is sent: the same
     outcome as a publication lock that cannot be taken.
     """
-    _refuse(f"Not pushing: {exc}. Nothing was sent; the next dispatch pushes again")
+    _refuse(
+        f"Not pushing: {exc}. Nothing was sent; the next dispatch pushes again",
+        "Not pushing: the recovery state directory of this worker, or the directory of its instances, is a symbolic link. Nothing was sent; the next dispatch pushes again",
+    )
 
 
 def _forget_legacy_state() -> None:
@@ -1010,6 +1023,7 @@ def _remember_confirmed_set(capture: Path, instances) -> list:
     copy" and keeps an older state from being restored over what the instance now runs.
     """
     failed = []
+    causes = {}  # hostname -> why its copy could not be kept: the first one is what the run row says (`instance_state.note_unkept_copies`)
     # Promoted from the capture as it was opened for the sends (`_push_captured`), never from its paths: a kind or the capture replaced since changes nothing that is kept,
     # and a kind that was not in the capture when it was opened is not taken from whatever appeared there later. A capture nobody opened is opened now, kinds included.
     # What is copied is also compared with what each send carried (`PinnedDirectory.copy_to`): a member added, removed or changed between the send and here fails the
@@ -1017,7 +1031,12 @@ def _remember_confirmed_set(capture: Path, instances) -> list:
     tree = instance_state.capture_tree(capture)
     fresh = tree is None
     if fresh:
-        tree = instance_state.StateTree.open_capture(capture)
+        try:
+            tree = instance_state.StateTree.open_capture(capture)
+        except (OSError, ValueError) as exc:
+            # Nothing can be promoted: no instance keeps a copy of this run. Said on the row (the caller only logs the exception and goes on).
+            instance_state.note_unkept_copies(list(instances), {instance.get("hostname"): instance_state.keep_failure_cause(exc) for instance in instances})
+            raise
     try:
         with instance_state.state_lock(CONFIRMED_SET_PATH):
             for instance in instances:
@@ -1041,6 +1060,7 @@ def _remember_confirmed_set(capture: Path, instances) -> list:
                     _install_set(staging, final, instance, kinds, "confirmed reload")
                 except (OSError, ValueError) as exc:
                     LOGGER.warning(f"Could not keep the confirmed state of {instance.get('hostname')} for a later restore: {exc}")
+                    causes[instance.get("hostname")] = instance_state.keep_failure_cause(exc)
                     rmtree(staging, ignore_errors=True)
                     rmtree(final, ignore_errors=True)
                     failed.append(instance)
@@ -1048,14 +1068,18 @@ def _remember_confirmed_set(capture: Path, instances) -> list:
         names = ", ".join(str(instance.get("hostname")) for instance in instances)
         LOGGER.warning(f"Could not keep the confirmed state of {names} for a later restore: {exc}. Nothing was promoted; the older state is marked stale")
         for instance in instances:
+            causes[instance.get("hostname")] = instance_state.keep_failure_cause(exc)
             if not instance_state.mark_stale(CONFIRMED_SET_PATH, instance):
                 LOGGER.error(f"Could not mark the recovery state of {instance.get('hostname')} stale: a restore may put back an older state")
+        instance_state.note_unkept_copies(instances, causes)
         return list(instances)
     finally:
         # The promotion is the end of the capture: its descriptors go with it.
         _close_capture(capture)
         if fresh and tree is not None:
             tree.close()
+    # The run stays a success: the line goes to its row as a notice, and the older copy of each of these instances is already gone.
+    instance_state.note_unkept_copies(failed, causes)
     return failed
 
 
@@ -1136,6 +1160,7 @@ def _restore_accepted_files(snapshot: Path, instance) -> bool:
         # went, and the restore is incomplete.
         if manifest.tree.refused:
             LOGGER.warning(instance_state.refused_warning(instance.get("hostname"), manifest.tree.refused))
+            _LINKED_COPIES.add(str(instance.get("hostname", "unknown")))
             ok = False
         for kind in manifest.get("not_held") or []:
             LOGGER.error(
@@ -1150,7 +1175,7 @@ def _restore_accepted_files(snapshot: Path, instance) -> bool:
 def _restore_from_snapshots(states: dict, instances) -> list:
     """Put each instance's own last accepted files back and reload them. Returns the instances that could not be restored."""
     LOGGER.warning("Reload failed; restoring the last accepted files of each instance")
-    failed, restored = [], []
+    failed, restored, linked = [], [], []
     for instance in instances:
         hostname = instance.get("hostname", "unknown")
         snapshot = states.get(hostname)
@@ -1158,6 +1183,7 @@ def _restore_from_snapshots(states: dict, instances) -> list:
             LOGGER.error(f"{hostname} refused the reload and this worker holds no recovery copy of it: there is nothing to put back, its files stay as pushed")
             failed.append(instance)
             continue
+        _LINKED_COPIES.discard(str(hostname))
         try:
             ok = _restore_accepted_files(snapshot, instance)
         except Exception as exc:
@@ -1168,6 +1194,8 @@ def _restore_from_snapshots(states: dict, instances) -> list:
         else:
             LOGGER.error(f"Failed to ship the recovery copy to {hostname}")
             failed.append(instance)
+            if str(hostname) in _LINKED_COPIES:
+                linked.append(str(hostname))
     if restored:
         caller = _build_api_caller(restored)
         _all_ok, answers = _trigger_reload(caller)
@@ -1176,7 +1204,7 @@ def _restore_from_snapshots(states: dict, instances) -> list:
                 failed.append(instance)
     # The reason of the run, in place of `Job exited with code 2`: said once, with the hostnames, and without the text NGINX answered.
     put_back = [str(instance.get("hostname", "unknown")) for instance in restored if instance not in failed]
-    instance_state.note_refusal(instance_state.reload_refusal_line(put_back, [str(instance.get("hostname", "unknown")) for instance in failed]))
+    instance_state.note_refusal(instance_state.reload_refusal_line(put_back, [str(instance.get("hostname", "unknown")) for instance in failed], linked))
     return failed
 
 
@@ -1203,21 +1231,28 @@ def _restore_deferred_hosts(states: dict, api_caller: ApiCaller, instances, resp
     names = ", ".join(str(inst.get("hostname")) for inst in deferred)
     LOGGER.warning(f"Putting the last accepted files back on {names} (their reload was not attempted)")
     ok = True
-    for instance in deferred:
-        hostname = instance.get("hostname", "unknown")
-        snapshot = states.get(hostname)
-        if snapshot is None:
-            LOGGER.error(f"This worker holds no recovery copy of {hostname}: nothing to put back; the candidate stays there until the next push")
-            ok = False
-            continue
-        try:
-            put_back = _restore_accepted_files(snapshot, instance)
-        except Exception as exc:
-            LOGGER.error(f"Putting the last accepted files back on {hostname} raised: {exc}")
-            put_back = False
-        if not put_back:
-            LOGGER.error(f"Could not put the last accepted files back on {hostname}; the candidate may still be on disk there")
-            ok = False
+    # The put-back logs lines of its own; none of them is the reason of the run, which stays the one noted before it (or none).
+    kept = instance_state.take_refusal()
+    try:
+        for instance in deferred:
+            hostname = instance.get("hostname", "unknown")
+            snapshot = states.get(hostname)
+            if snapshot is None:
+                LOGGER.error(f"This worker holds no recovery copy of {hostname}: nothing to put back; the candidate stays there until the next push")
+                ok = False
+                continue
+            try:
+                put_back = _restore_accepted_files(snapshot, instance)
+            except Exception as exc:
+                LOGGER.error(f"Putting the last accepted files back on {hostname} raised: {exc}")
+                put_back = False
+            if not put_back:
+                LOGGER.error(f"Could not put the last accepted files back on {hostname}; the candidate may still be on disk there")
+                ok = False
+    finally:
+        instance_state.take_refusal()
+        if kept:
+            instance_state.note_refusal(kept)
     return ok
 
 
@@ -1232,23 +1267,30 @@ def _undo_partial_push(states: dict, instances) -> list:
     put-back failed is returned: it keeps what the push left, which the caller reports by name.
     """
     mixed = []
-    for instance in instances:
-        hostname = instance.get("hostname", "unknown")
-        snapshot = states.get(hostname)
-        if snapshot is None:
-            LOGGER.error(f"{hostname} was only partly pushed and this worker holds no recovery copy of it: its files are left incomplete")
-            mixed.append(instance)
-            continue
-        try:
-            put_back = _restore_accepted_files(snapshot, instance)
-        except Exception as exc:
-            LOGGER.error(f"Putting the last accepted files back on {hostname} raised: {exc}")
-            put_back = False
-        if put_back:
-            LOGGER.warning(f"Put the last accepted files back on {hostname} after a push that failed part way")
-        else:
-            LOGGER.error(f"Could not put the last accepted files back on {hostname}: the push left its files incomplete")
-            mixed.append(instance)
+    # The put-back logs lines of its own; none of them is the reason of the run, which stays the one the failure noted before it (or none).
+    kept = instance_state.take_refusal()
+    try:
+        for instance in instances:
+            hostname = instance.get("hostname", "unknown")
+            snapshot = states.get(hostname)
+            if snapshot is None:
+                LOGGER.error(f"{hostname} was only partly pushed and this worker holds no recovery copy of it: its files are left incomplete")
+                mixed.append(instance)
+                continue
+            try:
+                put_back = _restore_accepted_files(snapshot, instance)
+            except Exception as exc:
+                LOGGER.error(f"Putting the last accepted files back on {hostname} raised: {exc}")
+                put_back = False
+            if put_back:
+                LOGGER.warning(f"Put the last accepted files back on {hostname} after a push that failed part way")
+            else:
+                LOGGER.error(f"Could not put the last accepted files back on {hostname}: the push left its files incomplete")
+                mixed.append(instance)
+    finally:
+        instance_state.take_refusal()
+        if kept:
+            instance_state.note_refusal(kept)
     return mixed
 
 
@@ -1264,6 +1306,7 @@ def _publish(api_caller: ApiCaller, instances, rendered: Path, capture: Path) ->
         return _push_captured(api_caller, instances, rendered, capture)
     except Exception as exc:
         LOGGER.error(f"Publishing the configuration raised {type(exc).__name__}: {exc}")
+        instance_state.note_refusal(f"Publishing the configuration failed: {instance_state.row_cause(exc)}")
         return False
 
 
@@ -1402,9 +1445,12 @@ try:
         _refuse_state_root(exc)
     except instance_state.StateLockError as exc:
         # Not `_refuse`: the tests of this branch replace `sys_exit` in the namespace they run the statement in.
-        line = f"Not pushing: another publication (the worker's cache push) still owns the instances: {exc}. Nothing was sent; the next dispatch pushes again"
-        LOGGER.error(line)
-        instance_state.note_refusal(line)
+        LOGGER.error(
+            f"Not pushing: another publication (the worker's cache push) still owns the instances: {exc}. Nothing was sent; the next dispatch pushes again"
+        )
+        instance_state.note_refusal(
+            f"Not pushing: another publication (the worker's cache push) still owns the instances ({instance_state.row_cause(exc)}). Nothing was sent; the next dispatch pushes again"
+        )
         sys_exit(2)
 
     # What a restore puts back, per instance: its last confirmed state. Read BEFORE anything below rewrites the worker's
@@ -1542,7 +1588,11 @@ except SystemExit:
     raise
 except instance_state.CacheLinkError as e:
     # Before any instance was contacted (the purge runs at the start): nothing to put back, and no crash to report.
-    _refuse(f"Not pushing: {e}. Nothing was sent; the next dispatch pushes again")
+    _refuse(
+        f"Not pushing: {e}. Nothing was sent; the next dispatch pushes again",
+        "Not pushing: a plugin directory of the live cache is a symbolic link, and a retired private key behind it would be captured and pushed to every instance. "
+        "Nothing was sent; the next dispatch pushes again",
+    )
 except BaseException as e:
     LOGGER.error(f"push-configs crashed: {type(e).__name__}: {e}\n{format_exc()}")
     if unrestored:

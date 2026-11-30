@@ -187,6 +187,7 @@ def _delivery_attempt(task_id: str, broker_url: str, logger) -> int:
 # the set grew. /usr/share/bunkerweb/utils is on PYTHONPATH in all three worker targets.
 from job_queues import queue_for  # type: ignore # noqa: E402
 from instance_state import (  # type: ignore # noqa: E402
+    NOTICE_PREFIX,
     STATE_ROOT,
     Capture,
     StateLockError,
@@ -195,17 +196,25 @@ from instance_state import (  # type: ignore # noqa: E402
     confirmed_set,
     forget_cache,
     host_of,
+    holds_cache,
+    host_names,
+    keep_failure_cause,
     kind_directory,
     mark_stale,
+    note_owed,
     note_refusal,
     open_capture,
     open_state,
     promote_cache,
     publication_lock,
     refused_warning,
+    row_cause,
     state_lock,
     state_stamp,
+    take_notice,
+    take_owed,
     take_refusal,
+    track_unkept_caches,
     unlisted_entries,
     unlisted_warning,
 )
@@ -642,6 +651,28 @@ class ReloadLeaseUnverified(ReloadLeaseError):
     """The broker could not be asked, or did not answer: nothing is known about the lock, and unknown is not 'still mine'."""
 
 
+# What a failed round says on its run row, by reason code: a closed set written here, each code mapped to its own sentence. The only text a failure of the worker's own
+# (`RoundFailure`) chooses is one of these keys; the hosts it names travel as a list and are escaped and bounded (`host_names`) when the row is built.
+ROUND_SEND_FAILED = "send-failed"
+ROUND_RELOAD_REFUSED = "reload-refused"
+ROUND_FAILURE_LINES = {
+    ROUND_SEND_FAILED: "Failed to send /var/cache/bunkerweb to BunkerWeb instances",
+    ROUND_RELOAD_REFUSED: "Failed to request BunkerWeb reload",
+}
+
+
+class RoundFailure(RuntimeError):
+    """A failure of a cache round that the worker raises itself: `code` is a key of `ROUND_FAILURE_LINES`, `hosts` the instances it names (the hostnames the cache could not be put back on).
+
+    `str(exc)` is the message the worker log keeps; the row never reads it (`_round_failure_line`).
+    """
+
+    def __init__(self, message: str, code: str, hosts=()):
+        super().__init__(message)
+        self.code = code
+        self.hosts = list(hosts)
+
+
 class ReloadLease:
     """The reload lock as ONE round owns it: a token, renewed while the round works, released only by that token.
 
@@ -775,25 +806,53 @@ def _keep_cache_recovery(
     """
     taken = [(instance, api) for instance, api in targets if _reload_took(responses.get(host_of(api)))]
     refused = [(instance, api) for instance, api in targets if not _reload_took(responses.get(host_of(api)))]
+    # The copies this round could not update, with why (the first cause is the one the run row gives): said once, as a notice on the row of the job.
+    unkept: list = []
+    updated: list = []
     if taken:
         try:
             with state_lock(STATE_ROOT):
                 for instance, _api in taken:
                     name = instance.get("hostname")
                     try:
+                        # `promote_cache` answers False both for an instance with no state (nothing was lost) and for a copy it could not build.
+                        had_state = confirmed_set(STATE_ROOT, instance) is not None
                         if cache is None or capture is None:
                             forget_cache(STATE_ROOT, instance)
+                            if had_state:
+                                unkept.append((name, "no copy of the cache was taken for it"))
                         elif state_stamp(STATE_ROOT, instance) != capture.stamps.get(name):
-                            logger.warning(f"The recovery state of {name} was replaced by a full push while this cache push ran: keeping the newer state")
-                        else:
-                            promote_cache(STATE_ROOT, instance, cache)
+                            # Another writer changed the state of this host while the round ran. Only a state that is there and holds a cache stands for the copy of this round
+                            # (it is newer): one that is gone, or that holds no cache, is no copy of it, so the host keeps its notice (and gets one if it had a state when the round began).
+                            if holds_cache(STATE_ROOT, instance):
+                                logger.warning(f"The recovery state of {name} was replaced by a full push while this cache push ran: keeping the newer state")
+                                updated.append(name)
+                            else:
+                                gone = confirmed_set(STATE_ROOT, instance) is None
+                                logger.warning(
+                                    f"The recovery state of {name} {'is gone' if gone else 'was replaced by one that holds no cache'} after this cache push ran: "
+                                    "its recovery copy was not updated with the cache"
+                                )
+                                if capture.stamps.get(name) is not None:
+                                    unkept.append(
+                                        (name, "its recovery copy is no longer there" if gone else "the recovery copy that replaced it holds no cache")
+                                    )
+                        elif promote_cache(STATE_ROOT, instance, cache):
+                            updated.append(name)
+                        elif had_state:
+                            unkept.append((name, "the copy of the cache could not be built"))
                     except Exception as exc:
                         logger.warning(f"Could not keep the cache sent to {name} for a later restore: {exc}")
+                        unkept.append((name, keep_failure_cause(exc)))
         except StateLockError as exc:
             logger.warning(f"Could not keep the cache sent for a later restore: {exc}. Nothing was promoted; the older states are marked stale")
+            updated = []
+            unkept = [(instance.get("hostname"), keep_failure_cause(exc)) for instance, _api in taken]
             for instance, _api in taken:
                 if not mark_stale(STATE_ROOT, instance):
                     logger.error(f"Could not mark the recovery state of {instance.get('hostname')} stale: a restore may put back an older cache")
+        # Per host, across the rounds of one run: a host is cleared only when ITS copy was updated here, never because another host confirmed.
+        track_unkept_caches(updated, unkept)
     not_put_back = []
     locality = {} if locality is None else locality
     for instance, api in refused:
@@ -1026,7 +1085,9 @@ def _stand_down_after_send(exc: "ReloadLeaseError", apis, targets, capture, cach
         logger.error(message)
     else:
         logger.warning(message)
-    return type(exc)(message)
+    failure = type(exc)(message)
+    failure.put_back, failure.stuck = put_back, stuck  # said on the row, as hostnames, instead of the message
+    return failure
 
 
 def _request_reload_debounced(apis, broker_url: str, logger) -> None:
@@ -1139,15 +1200,15 @@ def _request_reload_debounced(apis, broker_url: str, logger) -> None:
             try:
                 publication.enter_context(publication_lock(STATE_ROOT))
             except StateRootError as exc:
-                line = f"Not pushing the cache: {exc}. Nothing was sent; recording the cache push as owed"
-                logger.error(line)
-                # The job that asked for this round has already written its run row: its caller stores the line on that row.
-                note_refusal(line)
+                logger.error(f"Not pushing the cache: {exc}. Nothing was sent; recording the cache push as owed")
+                # The job that asked for this round has already written its run row: its caller stores the line on that row (without the path of the exception).
+                note_refusal(
+                    "Not pushing the cache: the recovery state directory of this worker, or the directory of its instances, is a symbolic link. Nothing was sent"
+                )
                 return
             except StateLockError as exc:
-                line = f"Another publication still owns the instances ({exc}); recording the cache push as owed instead of interleaving with it"
-                logger.warning(line)
-                note_refusal(line)
+                logger.warning(f"Another publication still owns the instances ({exc}); recording the cache push as owed instead of interleaving with it")
+                note_refusal(f"Another publication still owns the instances ({row_cause(exc)}); nothing was sent")
                 return
             try:
                 targets = _recovery_targets(apis)
@@ -1190,7 +1251,7 @@ def _request_reload_debounced(apis, broker_url: str, logger) -> None:
                             # Outside the cache publication lock: the put-back sends from the state, not from the live directory.
                             not_restored = _keep_cache_recovery(targets, captured, cache, {}, logger, lease, locality)
                     if not sent:
-                        raise RuntimeError("Failed to send /var/cache/bunkerweb to BunkerWeb instances")
+                        raise RoundFailure("Failed to send /var/cache/bunkerweb to BunkerWeb instances", ROUND_SEND_FAILED)
 
                     # The answers, not just the verdict: a refusal raises the UI's failover banner and an
                     # accepted reload clears it (a busy instance is neither). Recording is best effort and
@@ -1215,13 +1276,15 @@ def _request_reload_debounced(apis, broker_url: str, logger) -> None:
             finally:
                 publication.close()
             if not reloaded:
-                raise RuntimeError(
+                raise RoundFailure(
                     "Failed to request BunkerWeb reload"
                     + (
                         f"; the last accepted cache could not be put back on {', '.join(not_restored)}, its disk holds the cache the refused reload carried"
                         if not_restored
                         else ""
-                    )
+                    ),
+                    ROUND_RELOAD_REFUSED,
+                    not_restored,
                 )
 
             # The material is on the instances and they have reloaded: now, and only now, is a
@@ -1272,6 +1335,8 @@ def _request_reload_debounced(apis, broker_url: str, logger) -> None:
             # older one it never carried.
             try:
                 client.set(RELOAD_OWED_KEY, uuid4().hex)
+                # Only now does the run row get to say `deferred: `: the broker acknowledged the debt.
+                note_owed()
             except BaseException as exc:
                 # Every other broker write here says so when it fails; this one was the last silent
                 # path left in a change whose whole subject is silent paths.
@@ -1280,17 +1345,102 @@ def _request_reload_debounced(apis, broker_url: str, logger) -> None:
         lease.release()
 
 
-def _record_round_refusal(db, run: tuple, success: bool, error: Optional[str], refusal: str, job: str, run_id: str, logger) -> None:
-    """Write the line a refused cache round logged onto the run row of the job that asked for the round.
+def _row_reason(error: Optional[str], refusal: Optional[str], notice: Optional[str]) -> str:
+    """The `error` of a success row once a refusal and/or a notice are added to what it already says.
 
-    The row stays a success: the job did its work, and the push is owed and retried, which is a deferral, so the reason takes the form the "Deferred" pill reads
-    (`JOB_DEFERRAL_PREFIX`). A reason the run already carries is kept in front of it. The row is found by the reference `add_job_run` handed out (id, job name and the stored timestamps), never as "the latest run of that job": a newer
+    A refusal is a deferral (the push is owed): it takes `JOB_DEFERRAL_PREFIX` and the row is rendered as Deferred. A notice alone takes `NOTICE_PREFIX` (nothing is owed, so
+    it must not read as "waiting"). What the row already carries is kept in front, per kind, with `; ` between the pieces; a row with a deferral stays a deferral.
+    """
+    old_deferral = error[len(JOB_DEFERRAL_PREFIX) :] if error and error.startswith(JOB_DEFERRAL_PREFIX) else None
+    old_notice = error[len(NOTICE_PREFIX) :] if error and error.startswith(NOTICE_PREFIX) else None
+    deferrals = [text for text in (old_deferral, refusal) if text]
+    notices = [text for text in (old_notice, notice) if text]
+    return (JOB_DEFERRAL_PREFIX if deferrals else NOTICE_PREFIX) + "; ".join(deferrals + notices)
+
+
+def _host_key(host) -> str:
+    """A hostname as `host_of` files it (the endpoint of an instance gives it in lower case and without the brackets of an IPv6 literal)."""
+    return str(host).casefold().strip("[]")
+
+
+def _round_hosts(apis) -> Optional[set]:
+    """The hostnames of the instances the round was working on (`apis.apis`), or `None` when `apis` does not hold a list of them."""
+    members = getattr(apis, "apis", None)
+    if not isinstance(members, list):
+        return None
+    try:
+        return {_host_key(host_of(api)) for api in members}
+    except Exception:
+        return None
+
+
+def _host_list(value, known: Optional[set] = None) -> list:
+    """The hostnames a worker-owned failure names, as a list of strings; anything that is not a list or a tuple names none.
+
+    With `known` (`_round_hosts`), a host that is not one of the instances of the round is dropped.
+    """
+    hosts = [str(host) for host in value] if isinstance(value, (list, tuple)) else []
+    return hosts if known is None else [host for host in hosts if _host_key(host) in known]
+
+
+def _round_failure_line(exc, known_hosts: Optional[set] = None) -> str:
+    """What the row says of a round that failed, in place of the message of the exception (which stays in the worker log).
+
+    Only a failure type the worker defines chooses words, and it does so through a fixed reason code: a `RoundFailure` gives the sentence of its code in `ROUND_FAILURE_LINES`
+    (a code outside that set, of any type, is not a choice: the safe fallback), the lease errors give one of three fixed sentences by class, and both name hosts only through a list,
+    escaped and bounded (`host_names`), and only hosts of `known_hosts` (the instances of the round) when the caller holds that list. No string field of an exception (`row_line`, a
+    message) travels to the row. Anything else is `instance_state.row_cause`: the type name and, for an `OSError`, its `errno` name.
+    The class is recognised by `isinstance` against the classes of this module, never by name: a foreign class that shares a name and carries `code`, `hosts`, `put_back` or `stuck`
+    gets the fallback. There is one class object per type in a worker child (`worker.tasks` is imported once and defines them), so `isinstance` has no false negative in production.
+    """
+    if isinstance(exc, RoundFailure):
+        code = getattr(exc, "code", None)
+        line = ROUND_FAILURE_LINES.get(code) if isinstance(code, str) else None
+        if line is None:
+            return row_cause(exc)
+        hosts = _host_list(getattr(exc, "hosts", None), known_hosts)
+        if code == ROUND_RELOAD_REFUSED and hosts:
+            line += f"; the last accepted cache could not be put back on {host_names(hosts)}, its disk holds the cache the refused reload carried"
+        return line
+    if not isinstance(exc, ReloadLeaseError):
+        return row_cause(exc)
+    line = (
+        "the reload lock was no longer this round's"
+        if isinstance(exc, ReloadLeaseLost)
+        else "the reload lock could not be verified" if isinstance(exc, ReloadLeaseUnverified) else "the reload lock could not be shown to be this round's"
+    )
+    put_back, stuck = getattr(exc, "put_back", None), getattr(exc, "stuck", None)
+    if put_back is stuck is None:
+        return line
+    put_back, stuck = _host_list(put_back, known_hosts), _host_list(stuck, known_hosts)
+    line += ". The cache already sent to the instances was never confirmed by a reload"
+    if put_back:
+        line += f"; the last accepted cache was put back on {host_names(put_back)}"
+    if stuck:
+        line += f"; it could not be put back on {host_names(stuck)}: their disk holds a cache no reload confirmed, they must not be restarted before the next confirmed push"
+    return line
+
+
+def _record_round_refusal(
+    db, run: tuple, success: bool, error: Optional[str], refusal: Optional[str], job: str, run_id: str, logger, notice: Optional[str] = None, owed: bool = True
+) -> None:
+    """Write what a cache round said onto the run row of the job that asked for the round: the line it logged when it refused or failed, and its notice.
+
+    The row stays a success: the job did its work. A refusal or a failure of the round leaves the push owed and retried, which is a deferral, so it takes the form the "Deferred" pill reads
+    (`JOB_DEFERRAL_PREFIX`); a notice (a recovery copy that could not be updated) is not, and takes `NOTICE_PREFIX` (`_row_reason`). A reason the run already carries is kept in front of
+    it. The row is found by the reference `add_job_run` handed out (id, job name and the stored timestamps), never as "the latest run of that job": a newer
     dispatch of the same job can have written its own row while the round ran. A run that failed keeps its own reason: it is already shown as a failure.
     Best effort: a database that refuses costs the reason on the row, never the run.
     """
-    if not success or (error and not error.startswith(JOB_DEFERRAL_PREFIX)):
+    if not success or (error and not error.startswith((JOB_DEFERRAL_PREFIX, NOTICE_PREFIX))):
         return
-    reason = f"{error}; {refusal}" if error else f"{JOB_DEFERRAL_PREFIX}{refusal}"
+    if refusal and not owed:
+        # `deferred: ` promises a retry, and the broker never acknowledged the debt that would make one: say what failed, and that the retry is not confirmed.
+        notice = "; ".join(
+            filter(None, (notice, f"{refusal}. The cache delivery failed and its retry is not confirmed: the push could not be recorded as owed"))
+        )
+        refusal = None
+    reason = _row_reason(error, refusal, notice)
     try:
         err = db.update_job_run_error(run, reason)
         if err:
@@ -1374,6 +1524,13 @@ def execute_job(self, job_data: dict) -> dict:
     deferral_reason: Optional[str] = None
     # The line a refused full push logged (`instance_state.note_refusal`): the reason of a failed run, in place of its exit code.
     refusal: Optional[str] = None
+    # A line for a run that succeeded and could not keep a recovery copy (`instance_state.note_notice`): its own prefix, never a deferral.
+    notice: Optional[str] = None
+
+    # Whatever an earlier run of this process left in the two slots a job and a round hand their lines through is not this run's.
+    take_refusal()
+    take_notice()
+    take_owed()
 
     try:
         os.environ.clear()
@@ -1419,6 +1576,7 @@ def execute_job(self, job_data: dict) -> dict:
         # it.
         deferral_reason = drain_deferral_reason()
         refusal = take_refusal()
+        notice = take_notice()
         os.environ.clear()
         os.environ.update(saved_env)
         # After the restore: the job ran without CELERY_BROKER_URL in its environment, and this
@@ -1475,11 +1633,12 @@ def execute_job(self, job_data: dict) -> dict:
     elif not success and refusal and error.startswith("Job exited with code"):
         # A full push that refused to go ahead said why in its own words; a crash keeps its own message.
         error = refusal
-    elif success and deferral_reason:
+    elif success and (deferral_reason or notice):
         # Not a failure: the flags are still raised on purpose, waiting for a precondition (e.g.
         # push-configs: every instance down). Prefixed so the UI can tell this apart from a plain
-        # success (error is None) and from a real failure (success is False).
-        error = f"{JOB_DEFERRAL_PREFIX}{deferral_reason}"
+        # success (error is None) and from a real failure (success is False). A notice alone (a recovery
+        # copy that was not kept, nothing owed) has a prefix of its own and is no deferral.
+        error = _row_reason(None, deferral_reason, notice)
 
     # The reference of the row written just below (`add_job_run` fills it): the cache round further down runs after it, and a refusal of that round belongs on this very row.
     run_refs: list = []
@@ -1522,6 +1681,9 @@ def execute_job(self, job_data: dict) -> dict:
     # with a reachable instance can settle what an earlier one could not deliver -- it does not have
     # to be a run that changed something itself.
     round_refusal: Optional[str] = None
+    round_notice: Optional[str] = None
+    # Whether the broker holds the debt of the push this round failed to make (`note_owed`): without it the row must not promise a retry.
+    round_owed = False
     if apis and (ret in CHANGED_CODES or _reload_is_owed(broker_url, logger)):
         try:
             logger.info(
@@ -1532,12 +1694,16 @@ def execute_job(self, job_data: dict) -> dict:
             _request_reload_debounced(apis, broker_url, logger)
         except Exception as exc:
             logger.error(f"[{run_id}] Cache/reload failed: {exc}")
+            # The push is owed and retried: said on the row of the job that asked for it, as the refusal of a round is.
+            note_refusal(f"Cache/reload failed: {_round_failure_line(exc, _round_hosts(apis))}")
         finally:
             # Taken whatever the round did, so a line never reaches a later run.
             round_refusal = take_refusal()
+            round_notice = take_notice()
+            round_owed = take_owed()
 
-    if round_refusal and db and run_refs:
-        _record_round_refusal(db, run_refs[0], success, error, round_refusal, f"{plugin}/{name}", run_id, logger)
+    if (round_refusal or round_notice) and db and run_refs:
+        _record_round_refusal(db, run_refs[0], success, error, round_refusal, f"{plugin}/{name}", run_id, logger, round_notice, round_owed)
 
     logger.info(f"[{run_id}] Job {plugin}/{name} completed with code {ret} in {duration:.1f}s")
 

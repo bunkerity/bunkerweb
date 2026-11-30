@@ -19,7 +19,7 @@ carries a lock of its own, so a sweep leaves it alone while its writer is runnin
 import os
 from contextlib import contextmanager, suppress
 from datetime import datetime
-from errno import EACCES, EAGAIN, EINVAL, ELOOP, ENOTDIR, ENXIO, EISDIR
+from errno import EACCES, EAGAIN, EINVAL, ELOOP, ENOTDIR, ENXIO, EISDIR, errorcode
 from fcntl import LOCK_EX, LOCK_NB, flock
 from hashlib import sha256
 from io import BytesIO
@@ -93,9 +93,15 @@ REFUSAL_MAX_LENGTH = 500
 _REFUSAL: list[str] = []
 
 
+def _one_line(line: str, limit: int = REFUSAL_MAX_LENGTH) -> str:
+    """The text as ONE line of at most `limit` characters: a newline or a control character is shown escaped (`_printable`), and a longer text is cut with `...`."""
+    line = _printable(line)
+    return line if len(line) <= limit else line[: limit - 3] + "..."
+
+
 def note_refusal(line: str) -> None:
-    """Record the line a refusal logged, right before the job exits 2. Job side."""
-    _REFUSAL.append(line if len(line) <= REFUSAL_MAX_LENGTH else line[: REFUSAL_MAX_LENGTH - 3] + "...")
+    """Record the line a refusal logged, right before the job exits 2. Job side. Stored as one line (`_one_line`)."""
+    _REFUSAL.append(_one_line(line))
 
 
 def take_refusal() -> str | None:
@@ -103,6 +109,61 @@ def take_refusal() -> str | None:
     line = _REFUSAL[-1] if _REFUSAL else None
     _REFUSAL.clear()
     return line
+
+
+# What a run that SUCCEEDED wants to say besides that: the recovery copy of an instance could not be kept. Nothing is owed (the push was applied), so it is not a deferral
+# and does not take `JOB_DEFERRAL_PREFIX`, which the web UI renders as "waiting for an instance". Same crossing as the refusal (the job cannot see its own run row), same bound.
+NOTICE_PREFIX = "notice: "
+_NOTICE: list[str] = []
+
+
+def note_notice(line: str) -> None:
+    """Record a line for the run row of a run that is about to succeed. Job side, or the cache round's. One line, bounded (`_one_line`)."""
+    _NOTICE.append(_one_line(line))
+
+
+def take_notice() -> str | None:
+    """Take the notice recorded since the last take, if any, and forget it, and with it what the rounds of the run tracked (`track_unkept_caches`). Worker side: always taken, so a line never reaches a later run."""
+    line = _NOTICE[-1] if _NOTICE else None
+    _NOTICE.clear()
+    _UNKEPT.clear()
+    return line
+
+
+# Set by the worker's cache round once the broker holds the debt of its push (`bw:reload_owed`, written and acknowledged): the only thing that lets the run row say `deferred: `, which
+# promises a retry. A failure that never reached that write (a broker that errors before the lease, a debt write that failed) has no such promise to make. Module state like the slots above.
+_OWED: list = []
+
+
+def note_owed() -> None:
+    """Record that the push this round owed is now recorded as owed in the broker. Worker side, right after that write succeeded."""
+    _OWED.append(True)
+
+
+def take_owed() -> bool:
+    """Whether the push is recorded as owed since the last take, and forget it. Worker side: always taken, so it never reaches a later run."""
+    owed = bool(_OWED)
+    _OWED.clear()
+    return owed
+
+
+# The recovery copies that the cache rounds of ONE run could not update, per host, with why: a later round clears a host only when it updated that host's own copy.
+_UNKEPT: dict = {}
+
+
+def track_unkept_caches(updated: list, unkept: list) -> None:
+    """One cache round's outcome per host: `updated` hosts had their copy brought up to date (or superseded by a newer state), `unkept` is `(host, cause)` for the ones that could not.
+
+    The notice slot then holds one line for the hosts still without an updated copy at this point of the run (none: no notice). A host that is in neither list (it did not confirm in this
+    round) keeps what an earlier round said of it. Cleared with the slot (`take_notice`), at the start and the end of a run. Worker side.
+    """
+    for host in updated:
+        _UNKEPT.pop(str(host), None)
+    for host, cause in unkept:
+        _UNKEPT[str(host)] = cause
+    _NOTICE.clear()
+    if _UNKEPT:
+        note_notice(recovery_copy_notice(list(_UNKEPT), next(iter(_UNKEPT.values())), cache=True))
 
 
 def resolved_below_parent(root: Path) -> Path:
@@ -456,6 +517,12 @@ def _sent_digest(members: list, hashes: dict) -> dict:
     return digest
 
 
+class CaptureHoldsLinks(OSError):
+    """A directory holds links that leave it or entries that are not regular files, so it is not sent or kept. `names`: the members refused, relative to the directory (at most five)."""
+
+    names: tuple = ()
+
+
 class CaptureChanged(OSError):
     """A directory is no longer what was sent from it: what was copied for the recovery state is not what the instances received, so none of it is kept."""
 
@@ -646,7 +713,9 @@ class PinnedDirectory(os.PathLike):
             raise OSError(EINVAL, f"{self.path} changed while it was read, so it is not sent")
         if met and configuration:
             names = ", ".join(_printable(name) for name in met[:5])
-            raise OSError(EINVAL, f"{self.path} holds links that leave it or entries that are not regular files, so it is not sent: {names}")
+            refusal = CaptureHoldsLinks(EINVAL, f"{self.path} holds links that leave it or entries that are not regular files, so it is not sent: {names}")
+            refusal.names = tuple(met[:5])
+            raise refusal
         # Every override asked for is in the archive exactly once, as a regular file of its own length: an entry that vanished, or became a link or a directory, after
         # the caller read it would otherwise leave the archive without the instance's own credentials and with nothing refused.
         missing = [name for name in self.overrides if sum(m.name == f"./{name}" and m.isreg() for m in tf.members) != 1]
@@ -674,8 +743,11 @@ class PinnedDirectory(os.PathLike):
         entries = _scan_directory(self.fd, "", met.append, carry_fifo=self.kind != "nginx")
         met += _refused_links(entries)
         if met:
-            shown = ", ".join(_printable(f"{self.kind}/{name}" if self.kind else name) for name in met[:5])
-            raise OSError(EINVAL, f"{self.path} holds links that leave it or entries that are not regular files, so it is not kept: {shown}")
+            members = tuple(f"{self.kind}/{name}" if self.kind else name for name in met[:5])
+            shown = ", ".join(_printable(name) for name in members)
+            refusal = CaptureHoldsLinks(EINVAL, f"{self.path} holds links that leave it or entries that are not regular files, so it is not kept: {shown}")
+            refusal.names = members
+            raise refusal
         status = fstat(self.fd)
         destination.mkdir(mode=0o700)
         found = {".": ("dir", S_IMODE(status.st_mode))}
@@ -1103,6 +1175,13 @@ def names_instance(manifest: dict, instance) -> bool:
 _MANIFEST_TEMPORARY = re_compile(rf"{re_escape(SET_MANIFEST)}\.[0-9a-f]{{32}}\.tmp")
 
 
+_LOCK_STILL_HELD = re_compile(r" is still held after [0-9.]+ ?s$")
+# What a row may carry of a name or a hostname: one line (`_printable`), cut. A name is data (a member of a capture, relative to it), so it is bounded as such.
+_ROW_NAME_MAX = 80
+_ROW_HOST_MAX = 100
+_ROW_NAMES_MAX = 5
+
+
 def _ours(name: str) -> bool:
     return name == SET_MANIFEST or _MANIFEST_TEMPORARY.fullmatch(name) is not None
 
@@ -1132,20 +1211,100 @@ def unlisted_warning(hostname, entries: list[str]) -> str:
     return f"The recovery copy of {hostname} holds entries its manifest does not list: {names}. They were not sent"
 
 
-def reload_refusal_line(restored: list, failed: list) -> str:
+def _cut(text, limit: int) -> str:
+    """`text` as one escaped line of at most `limit` characters, cut with `...`."""
+    text = _printable(str(text))
+    return text if len(text) <= limit else text[: limit - 3] + "..."
+
+
+def _host_names(hosts: list) -> str:
+    """At most five hostnames, each escaped and cut (a hostname cannot split a line or fill one), then `and N more`."""
+    shown = ", ".join(_cut(host, _ROW_HOST_MAX) for host in hosts[:_ROW_NAMES_MAX])
+    return shown + (f" and {len(hosts) - _ROW_NAMES_MAX} more" if len(hosts) > _ROW_NAMES_MAX else "")
+
+
+host_names = _host_names  # for the worker, which names hosts in its own row lines
+
+
+def _row_names(names) -> str:
+    """The members of a capture a row names: at most five, relative to the capture as the walk gave them, each escaped and cut, then `and N more`."""
+    names = list(names)
+    shown = ", ".join(_cut(name, _ROW_NAME_MAX) for name in names[:_ROW_NAMES_MAX])
+    return shown + (f" and {len(names) - _ROW_NAMES_MAX} more" if len(names) > _ROW_NAMES_MAX else "")
+
+
+def _errno_name(exc) -> str | None:
+    code = exc.errno if isinstance(exc, OSError) else None
+    return errorcode.get(code) if isinstance(code, int) else None
+
+
+def row_cause(exc) -> str:
+    """Why something failed, as text a run row may carry: the exception's message is NEVER in it (it can hold an absolute path or any text), only
+
+    - a cause the code recognises (a capture that changed after it was sent, one that held links or entries that are not regular files with their member names relative
+      to the capture, a state directory that is a link, a lock that was still held or could not be taken), each a fixed sentence; or
+    - for anything else, the exception's type name and, for an `OSError`, its `errno` name: `OSError (ENOENT)`, `KeyError`.
+    """
+    if isinstance(exc, CaptureChanged):
+        return "the capture changed after it was sent"
+    if isinstance(exc, CaptureHoldsLinks):
+        names = _row_names(getattr(exc, "names", ()))
+        return "the capture held links that leave it or entries that are not regular files" + (f": {names}" if names else "")
+    if isinstance(exc, StateRootError):
+        return "the recovery state directory is a symbolic link"
+    if isinstance(exc, StateLockError):
+        if _LOCK_STILL_HELD.search(str(exc)):
+            return "the lock was still held when the wait ran out"
+        code = _errno_name(exc.__cause__)
+        return "the lock could not be taken" + (f" ({code})" if code else "")
+    kind = "".join(char for char in type(exc).__name__ if char.isalnum() or char == "_")[:60] or "Exception"
+    code = _errno_name(exc)
+    return f"{kind} ({code})" if code else kind
+
+
+def keep_failure_cause(exc) -> str:
+    """Why a recovery copy could not be kept, in an operator's words, from `row_cause` (never the message of the exception; at most 120 characters, one line)."""
+    return _one_line(row_cause(exc), 120)
+
+
+def recovery_copy_notice(hosts: list, cause: str, *, cache: bool = False) -> str:
+    """The one line of a run that succeeded and could not keep the recovery copy of `hosts`: what was applied, why, and what it means for a refused reload.
+
+    `cache` is the cache round's wording (the copy of the configuration is still there, only the cache in it could not be updated).
+    """
+    names = _host_names(hosts)
+    if cache:
+        return (
+            f"The cache was applied, but the recovery copy of {names} could not be updated with it ({cause}). "
+            f"If a later reload is refused, the cache cannot be put back on {names} until the next successful push"
+        )
+    return (
+        f"The configuration was applied, but the recovery copy of {names} could not be kept ({cause}). "
+        f"If a later reload is refused, there is nothing to put back on {names} until the next successful push"
+    )
+
+
+def note_unkept_copies(instances: list, causes: dict) -> None:
+    """Hand the worker the notice of a run that succeeded but could not keep the recovery copy of `instances` (nothing when the list is empty).
+
+    `causes` maps a hostname to why (`keep_failure_cause`); the first instance's cause is the one said. Job side.
+    """
+    if not isinstance(instances, list) or not instances:
+        return
+    cause = causes.get(instances[0].get("hostname")) or "the copy could not be built"
+    note_notice(recovery_copy_notice([str(instance.get("hostname", "unknown")) for instance in instances], cause))
+
+
+def reload_refusal_line(restored: list, failed: list, linked: list = ()) -> str:
     """The one line a full push hands to the worker when its reload failed (`note_refusal`), stored as the reason of the failed run.
 
     Says what happened and where the instances stand, by hostname. "The new configuration was not kept" is claimed only for the hosts in `restored`, whose last
     accepted files were put back and reloaded; for the hosts in `failed` it says the put-back could not be made and their files may still be the ones just
     pushed (what the push itself logs for them). Nothing is claimed for the fleet. It does not carry what NGINX answered: that text can quote configuration
     lines an operator wrote, and the failover banner (`bw_metadata.failover_message`) already holds it. Names are escaped (a hostname cannot split the line)
-    and at most five are listed per group.
+    and at most five are listed per group. `linked`: the instances whose recovery copy held links that a restore refused to send.
     """
-
-    def names(hosts: list) -> str:
-        shown = ", ".join(_printable(str(host)) for host in hosts[:5])
-        return shown + (f" and {len(hosts) - 5} more" if len(hosts) > 5 else "")
-
+    names = _host_names
     parts = ["The reload failed on at least one instance."]
     if restored:
         parts.append(f"The last accepted files were put back and reloaded on {names(restored)}, so the new configuration was not kept there.")
@@ -1154,6 +1313,8 @@ def reload_refusal_line(restored: list, failed: list) -> str:
             f"On {names(failed)} the last accepted files could not be put back, or could not be reloaded after the put-back: their files may still be the "
             "ones just pushed."
         )
+    if linked:
+        parts.append(f"The recovery copy of {names(linked)} held links or entries that are not regular files, which were not sent.")
     return " ".join(parts) + " The change stays pending"
 
 
@@ -1161,6 +1322,14 @@ def refused_warning(hostname, entries: list[str]) -> str:
     """The one line a restore logs for what the walk of the opened state refused (`StateTree.refused`): names only, at most five, escaped like `unlisted_warning`."""
     names = ", ".join(_printable(name) for name in entries[:5]) + (f" and {len(entries) - 5} more" if len(entries) > 5 else "")
     return f"The recovery copy of {hostname} holds links that leave their directory or entries that are not regular files: {names}. They were not sent"
+
+
+def refused_notice(hostname, entries: list[str]) -> str:
+    """`refused_warning` for a run row: the same sentence, with the member names bounded (`_row_names`) and the hostname cut."""
+    return (
+        f"The recovery copy of {_cut(hostname, _ROW_HOST_MAX)} holds links that leave their directory or entries that are not regular files: "
+        f"{_row_names(entries)}. They were not sent"
+    )
 
 
 def _has_identity(manifest: dict) -> bool:
@@ -1281,6 +1450,18 @@ def state_stamp(root: Path, instance) -> str | None:
     directory = confirmed_set(root, instance)
     manifest = read_manifest(directory) if directory is not None else None
     return manifest.get("at") if manifest else None
+
+
+def holds_cache(root: Path, instance) -> bool:
+    """Whether the confirmed state of `instance` holds a cache: a whole state (`confirmed_set`) whose manifest lists `cache` and whose `cache` is a real directory, not a link.
+
+    What a later restore sends as the cache of the instance; a state that lists none (`forget_cache` dropped it, `not_held`) gives a restore that reports itself incomplete.
+    """
+    directory = confirmed_set(root, instance)
+    manifest = read_manifest(directory) if directory is not None else None
+    if not manifest or "cache" not in (listed_kinds(manifest) or []):
+        return False
+    return kind_directory(directory, manifest, "cache") is not None
 
 
 def sweep_root(root: Path) -> list[str]:

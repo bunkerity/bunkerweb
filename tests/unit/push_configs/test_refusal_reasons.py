@@ -102,7 +102,11 @@ def test_a_real_directory_is_not_refused(tmp_path):
 def test_the_purge_refusal_hands_its_logged_line_to_the_worker(tmp_path, plugin):
     push, code = _startup_over(tmp_path, plant=_link_cache_directory(plugin, tmp_path))
     assert code == 2
-    assert instance_state.take_refusal() == _errors(push)[0]
+    # The row says the same without the path of the link (FIX-REASON-7); the log keeps it.
+    assert instance_state.take_refusal() == (
+        "Not pushing: a plugin directory of the live cache is a symbolic link, and a retired private key behind it would be captured and pushed to every instance. "
+        "Nothing was sent; the next dispatch pushes again"
+    )
 
 
 @pytest.mark.parametrize("what", ["root", "instances"])
@@ -122,7 +126,9 @@ def test_the_state_root_refusal_hands_its_logged_line_to_the_worker(tmp_path, wh
     assert code == 2
     (line,) = _errors(push)
     assert line.startswith("Not pushing: ") and "is a symlink" in line
-    assert instance_state.take_refusal() == line
+    assert instance_state.take_refusal() == (
+        "Not pushing: the recovery state directory of this worker, or the directory of its instances, is a symbolic link. Nothing was sent; the next dispatch pushes again"
+    )
 
 
 def test_the_publication_lock_refusal_hands_its_logged_line_to_the_worker(tmp_path, monkeypatch):
@@ -136,7 +142,10 @@ def test_the_publication_lock_refusal_hands_its_logged_line_to_the_worker(tmp_pa
     assert code == 2
     (line,) = _errors(push)
     assert line.startswith("Not pushing: another publication") and "Nothing was sent" in line
-    assert instance_state.take_refusal() == line
+    assert instance_state.take_refusal() == (
+        "Not pushing: another publication (the worker's cache push) still owns the instances (the lock was still held when the wait ran out). "
+        "Nothing was sent; the next dispatch pushes again"
+    )
 
 
 def test_a_clean_run_hands_over_no_reason(tmp_path):

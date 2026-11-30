@@ -26,6 +26,11 @@ def _note(line):
     return RUN_TASKS.take_refusal.__globals__["note_refusal"](line)
 
 
+def _owed():
+    """What the real round does once the broker holds the debt of its push (`instance_state.note_owed`): only then may the row say `deferred: `."""
+    return RUN_TASKS.take_refusal.__globals__["note_owed"]()
+
+
 @pytest.fixture(autouse=True)
 def _clean():
     for tasks in (RUN_TASKS, TASKS):
@@ -77,6 +82,7 @@ def _drive(monkeypatch, db, round_):
 def _refusing_round(line=LINE):
     def round_(apis, broker_url, logger):
         _note(line)
+        _owed()
 
     return round_
 
@@ -99,6 +105,7 @@ def test_a_newer_row_of_the_same_job_written_meanwhile_is_not_touched(stub_runti
     def round_(apis, broker_url, logger):
         db.add_job_run("bunkernet-cleanup-stats", True, None, None, error=None)  # an overlapping dispatch finished first
         _note(LINE)
+        _owed()
 
     _drive(monkeypatch, db, round_)
     older, newer = db.rows
@@ -209,7 +216,10 @@ def test_a_linked_state_root_hands_its_logged_line_to_the_caller(tmp_path, monke
     LOGGER.reset_mock()
     job.run()
     (logged,) = _logged(LOGGER.error, "Not pushing the cache")
-    assert TASKS.take_refusal() == logged
+    # The row carries the same refusal without the path of the exception (FIX-REASON-7); the log keeps the exception's own words.
+    assert TASKS.take_refusal() == (
+        "Not pushing the cache: the recovery state directory of this worker, or the directory of its instances, is a symbolic link. Nothing was sent"
+    )
     assert "precious" not in logged and "bw-1" not in logged, "no content of the state in the line"
 
 
@@ -220,7 +230,8 @@ def test_a_publication_that_still_owns_the_instances_hands_its_logged_line_to_th
     LOGGER.reset_mock()
     job.run()
     (logged,) = _logged(LOGGER.warning, "Another publication still owns the instances")
-    assert TASKS.take_refusal() == logged
+    assert logged.startswith("Another publication still owns the instances (the lock is still held after 600 s)")
+    assert TASKS.take_refusal() == "Another publication still owns the instances (the lock was still held when the wait ran out); nothing was sent"
     assert job.sent_from == []
 
 
