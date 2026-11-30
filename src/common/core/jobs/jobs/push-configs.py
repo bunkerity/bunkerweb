@@ -1087,6 +1087,9 @@ def _restore_from_snapshots(states: dict, instances) -> list:
         for instance, api in zip(restored, caller.apis):
             if not _reload_succeeded(answers.get(_host_of(api))):
                 failed.append(instance)
+    # The reason of the run, in place of `Job exited with code 2`: said once, with the hostnames, and without the text NGINX answered.
+    put_back = [str(instance.get("hostname", "unknown")) for instance in restored if instance not in failed]
+    instance_state.note_refusal(instance_state.reload_refusal_line(put_back, [str(instance.get("hostname", "unknown")) for instance in failed]))
     return failed
 
 

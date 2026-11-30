@@ -197,6 +197,7 @@ from instance_state import (  # type: ignore # noqa: E402
     host_of,
     kind_directory,
     mark_stale,
+    note_refusal,
     open_capture,
     open_state,
     promote_cache,
@@ -1132,10 +1133,15 @@ def _request_reload_debounced(apis, broker_url: str, logger) -> None:
             try:
                 publication.enter_context(publication_lock(STATE_ROOT))
             except StateRootError as exc:
-                logger.error(f"Not pushing the cache: {exc}. Nothing was sent; recording the cache push as owed")
+                line = f"Not pushing the cache: {exc}. Nothing was sent; recording the cache push as owed"
+                logger.error(line)
+                # The job that asked for this round has already written its run row: its caller stores the line on that row.
+                note_refusal(line)
                 return
             except StateLockError as exc:
-                logger.warning(f"Another publication still owns the instances ({exc}); recording the cache push as owed instead of interleaving with it")
+                line = f"Another publication still owns the instances ({exc}); recording the cache push as owed instead of interleaving with it"
+                logger.warning(line)
+                note_refusal(line)
                 return
             try:
                 targets = _recovery_targets(apis)
@@ -1257,6 +1263,25 @@ def _request_reload_debounced(apis, broker_url: str, logger) -> None:
                 logger.error(f"Could not record that a cache push is still owed after a failed reload: {exc}")
         # Only by the token this round minted: a lock another round took over is not deleted from under it.
         lease.release()
+
+
+def _record_round_refusal(db, run: tuple, success: bool, error: Optional[str], refusal: str, job: str, run_id: str, logger) -> None:
+    """Write the line a refused cache round logged onto the run row of the job that asked for the round.
+
+    The row stays a success: the job did its work, and the push is owed and retried, which is a deferral, so the reason takes the form the "Deferred" pill reads
+    (`JOB_DEFERRAL_PREFIX`). A reason the run already carries is kept in front of it. The row is found by the reference `add_job_run` handed out (id, job name and the stored timestamps), never as "the latest run of that job": a newer
+    dispatch of the same job can have written its own row while the round ran. A run that failed keeps its own reason: it is already shown as a failure.
+    Best effort: a database that refuses costs the reason on the row, never the run.
+    """
+    if not success or (error and not error.startswith(JOB_DEFERRAL_PREFIX)):
+        return
+    reason = f"{error}; {refusal}" if error else f"{JOB_DEFERRAL_PREFIX}{refusal}"
+    try:
+        err = db.update_job_run_error(run, reason)
+        if err:
+            logger.warning(f"[{run_id}] Could not record the refusal of the cache push on the run of {job}: {err}")
+    except Exception as exc:
+        logger.warning(f"[{run_id}] Could not record the refusal of the cache push on the run of {job}: {exc}")
 
 
 @app.task(
@@ -1441,9 +1466,11 @@ def execute_job(self, job_data: dict) -> dict:
         # success (error is None) and from a real failure (success is False).
         error = f"{JOB_DEFERRAL_PREFIX}{deferral_reason}"
 
+    # The reference of the row written just below (`add_job_run` fills it): the cache round further down runs after it, and a refusal of that round belongs on this very row.
+    run_refs: list = []
     if db:
         try:
-            err = db.add_job_run(name, success, start, end, error=error)
+            err = db.add_job_run(name, success, start, end, error=error, run_id_out=run_refs)
             if err:
                 logger.error(f"[{run_id}] Failed to record job run: {err}")
         except Exception as exc:
@@ -1479,6 +1506,7 @@ def execute_job(self, job_data: dict) -> dict:
     # `or _reload_is_owed(...)`: the push ships the whole /var/cache/bunkerweb tree, so any run
     # with a reachable instance can settle what an earlier one could not deliver -- it does not have
     # to be a run that changed something itself.
+    round_refusal: Optional[str] = None
     if apis and (ret in CHANGED_CODES or _reload_is_owed(broker_url, logger)):
         try:
             logger.info(
@@ -1489,6 +1517,12 @@ def execute_job(self, job_data: dict) -> dict:
             _request_reload_debounced(apis, broker_url, logger)
         except Exception as exc:
             logger.error(f"[{run_id}] Cache/reload failed: {exc}")
+        finally:
+            # Taken whatever the round did, so a line never reaches a later run.
+            round_refusal = take_refusal()
+
+    if round_refusal and db and run_refs:
+        _record_round_refusal(db, run_refs[0], success, error, round_refusal, f"{plugin}/{name}", run_id, logger)
 
     logger.info(f"[{run_id}] Job {plugin}/{name} completed with code {ret} in {duration:.1f}s")
 

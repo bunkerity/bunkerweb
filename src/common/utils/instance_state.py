@@ -854,6 +854,31 @@ def unlisted_warning(hostname, entries: list[str]) -> str:
     return f"The recovery copy of {hostname} holds entries its manifest does not list: {names}. They were not sent"
 
 
+def reload_refusal_line(restored: list, failed: list) -> str:
+    """The one line a full push hands to the worker when its reload failed (`note_refusal`), stored as the reason of the failed run.
+
+    Says what happened and where the instances stand, by hostname. "The new configuration was not kept" is claimed only for the hosts in `restored`, whose last
+    accepted files were put back and reloaded; for the hosts in `failed` it says the put-back could not be made and their files may still be the ones just
+    pushed (what the push itself logs for them). Nothing is claimed for the fleet. It does not carry what NGINX answered: that text can quote configuration
+    lines an operator wrote, and the failover banner (`bw_metadata.failover_message`) already holds it. Names are escaped (a hostname cannot split the line)
+    and at most five are listed per group.
+    """
+
+    def names(hosts: list) -> str:
+        shown = ", ".join(_printable(str(host)) for host in hosts[:5])
+        return shown + (f" and {len(hosts) - 5} more" if len(hosts) > 5 else "")
+
+    parts = ["The reload failed on at least one instance."]
+    if restored:
+        parts.append(f"The last accepted files were put back and reloaded on {names(restored)}, so the new configuration was not kept there.")
+    if failed:
+        parts.append(
+            f"On {names(failed)} the last accepted files could not be put back, or could not be reloaded after the put-back: their files may still be the "
+            "ones just pushed."
+        )
+    return " ".join(parts) + " The change stays pending"
+
+
 def refused_warning(hostname, entries: list[str]) -> str:
     """The one line a restore logs for what the walk of the opened state refused (`StateTree.refused`): names only, at most five, escaped like `unlisted_warning`."""
     names = ", ".join(_printable(name) for name in entries[:5]) + (f" and {len(entries) - 5} more" if len(entries) > 5 else "")

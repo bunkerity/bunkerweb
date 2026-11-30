@@ -19,8 +19,22 @@ JOB_RUN_ERROR_MAX_LENGTH = 4096
 class DatabaseJobsMixin(DatabaseMixinBase):
     """Job runs and job cache management."""
 
-    def add_job_run(self, job_name: str, success: bool, start_date: datetime, end_date: Optional[datetime] = None, error: Optional[str] = None) -> str:
-        """Add a job run. ``error`` is the failure message, if the caller could observe one."""
+    def add_job_run(
+        self,
+        job_name: str,
+        success: bool,
+        start_date: datetime,
+        end_date: Optional[datetime] = None,
+        error: Optional[str] = None,
+        *,
+        run_id_out: Optional[List[tuple]] = None,
+    ) -> str:
+        """Add a job run. ``error`` is the failure message, if the caller could observe one.
+
+        The return value is the error string (``""`` on success) for every caller. A caller that needs to find the row again
+        (``update_job_run_error``) passes an empty list as ``run_id_out`` and gets one reference appended once the row is committed: ``(id, job_name,
+        start_date, end_date)`` as the database stores them, read back inside the insert transaction. The caller hands it back as is, and never builds one.
+        """
         with self._db_session() as session:
             if self.readonly:
                 return "The database is read-only, the changes will not be saved"
@@ -31,15 +45,75 @@ class DatabaseJobsMixin(DatabaseMixinBase):
             if error and len(error) > JOB_RUN_ERROR_MAX_LENGTH:
                 error = error[: JOB_RUN_ERROR_MAX_LENGTH - 3] + "..."
 
-            session.add(
-                Jobs_runs(job_name=job_name, success=success, start_date=start_date, end_date=end_date or datetime.now().astimezone(), error=error or None)
-            )
+            end_date = end_date or datetime.now().astimezone()
 
+            def new_run() -> Jobs_runs:
+                return Jobs_runs(job_name=job_name, success=success, start_date=start_date, end_date=end_date, error=error or None)
+
+            run = new_run()
+            session.add(run)
+
+            reference = None
             try:
+                if run_id_out is not None:
+                    # Read back from the database INSIDE the insert transaction. Both session factories use expire_on_commit=False, so the attributes of the
+                    # row after the commit are the caller's own values and cost no statement, while the engine may have rounded the datetimes (MariaDB/MySQL
+                    # DATETIME without fractional seconds). Not after the commit either: that read can land on a row that took a freed id (SQLite).
+                    try:
+                        session.flush()
+                        session.refresh(run, ["id", "job_name", "start_date", "end_date"])
+                        reference = (run.id, run.job_name, run.start_date, run.end_date)
+                    except Exception:
+                        # No reference, but the run is still to be written. A failed statement can leave the transaction unusable (PostgreSQL), so the insert
+                        # starts again on a clean one.
+                        reference = None
+                        session.rollback()
+                        run = new_run()
+                        session.add(run)
                 session.commit()
             except BaseException as e:
                 return str(e)
+            # Handed out only once the commit succeeded: a reference to a row that was not written points at nothing, or at another row.
+            if run_id_out is not None and reference is not None:
+                run_id_out.append(reference)
         return ""
+
+    def update_job_run_error(self, run: tuple, error: str) -> str:
+        """Set the reason of a SUCCESSFUL run that was written earlier, found by the reference ``add_job_run(..., run_id_out=...)`` handed out.
+
+        For a reason that only exists after the row was written: the worker's cache round runs after the run row of the job that asked for it. By that row,
+        never "the latest run of that job": a newer dispatch of the same job can have written its own row meanwhile. The id alone is not enough either: the
+        run history can be deleted while the round waits (plugin update, excess-runs cleanup) and SQLite gives a freed id to the next row, so the job name and
+        both timestamps must match too. A failed run keeps its own reason, and the row stays a success: only ``error`` changes. Returns ``""`` or an error
+        string, like every mutator here.
+        """
+        run_id, job_name, start_date, end_date = run
+        with self._db_session() as session:
+            if self.readonly:
+                return "The database is read-only, the changes will not be saved"
+
+            if error and len(error) > JOB_RUN_ERROR_MAX_LENGTH:
+                error = error[: JOB_RUN_ERROR_MAX_LENGTH - 3] + "..."
+
+            try:
+                updated = session.execute(
+                    update(Jobs_runs)
+                    .where(
+                        Jobs_runs.id == run_id,
+                        Jobs_runs.job_name == job_name,
+                        Jobs_runs.start_date == start_date,
+                        Jobs_runs.end_date == end_date,
+                        Jobs_runs.success.is_(True),
+                    )
+                    .values({Jobs_runs.error: error or None}),
+                    execution_options={"synchronize_session": False},
+                ).rowcount
+                session.commit()
+            except BaseException as e:
+                with suppress(Exception):
+                    session.rollback()
+                return str(e)
+        return "" if updated else f"There is no successful run of {job_name} with id {run_id} to update"
 
     def clear_deferred_job_runs(self, *reason_prefixes: str, before: datetime) -> str:
         """Drop a ``deferred:`` marker that a later push has since made false.
@@ -248,18 +322,24 @@ class DatabaseJobsMixin(DatabaseMixinBase):
         """Get job cache file."""
         entities = []
         if with_info:
-            entities.extend([Jobs_cache.last_update, Jobs_cache.checksum])
+            entities.extend([Jobs_cache.last_update, Jobs_cache.checksum, Jobs_cache.file_name, Jobs_cache.job_name])
         if with_data:
             entities.extend([Jobs_cache.id, Jobs_cache.data])
 
         filters = {"job_name": job_name, "file_name": file_name, "service_id": service_id or None}
 
+        stored_plugin_id = ""
         with self._db_session() as session:
+            job = None
             if plugin_id:
                 job = session.scalars(select(Jobs).filter_by(name=job_name, plugin_id=plugin_id).limit(1)).first()
                 if not job:
                     return None
             data = session.execute(select(*entities).filter_by(**filters).limit(1)).first()
+            if data and with_info:
+                # The filters above follow the database collation (MariaDB/MySQL: case-insensitive, trailing spaces ignored),
+                # so the caller's spelling may differ from what is stored. Hand back the stored names for access decisions.
+                stored_plugin_id = job.plugin_id if job else session.scalar(select(Jobs.plugin_id).filter_by(name=data.job_name).limit(1)) or ""
             blob = None
             if data and with_data:
                 # Resolved inside the session: a chunked blob is read back from bw_blob_chunks.
@@ -280,6 +360,9 @@ class DatabaseJobsMixin(DatabaseMixinBase):
         if with_info:
             ret_data["last_update"] = data.last_update.timestamp() if data.last_update is not None else "Never"
             ret_data["checksum"] = data.checksum
+            ret_data["file_name"] = data.file_name
+            ret_data["job_name"] = data.job_name
+            ret_data["plugin_id"] = stored_plugin_id
         if with_data:
             ret_data["data"] = blob
         return ret_data
