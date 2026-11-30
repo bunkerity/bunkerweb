@@ -7,9 +7,9 @@ from io import BytesIO
 from os import sep
 from os.path import join, realpath
 from sys import path as sys_path
-from tarfile import open as tar_open
+from tarfile import TarFile, open as tar_open
 from time import sleep
-from typing import Any, Dict, List, Literal, Optional, Tuple, Union
+from typing import Any, Callable, Dict, List, Literal, Optional, Tuple, Union
 from urllib.parse import urlsplit
 
 # Update system path for dependencies
@@ -134,7 +134,14 @@ class ApiCaller:
         return ret, responses
 
     def send_files(
-        self, path: str, url: str, timeout=(5, 30), response: bool = False, write_timeout: Optional[int] = None
+        self,
+        path: str,
+        url: str,
+        timeout=(5, 30),
+        response: bool = False,
+        write_timeout: Optional[int] = None,
+        before_send: Optional[Callable[[], None]] = None,
+        archive: Optional[Callable[[TarFile], None]] = None,
     ) -> Union[bool, Tuple[bool, Optional[Dict[str, Any]]]]:
         """Upload a directory as one archive.
 
@@ -144,15 +151,29 @@ class ApiCaller:
         budget is. It defaults to the read budget, which is the one already sized for this archive:
         every folder push wants the body to get the time the caller asked for, and the connect
         component stays short so a host that never answers still fails fast.
+
+        before_send runs once, after the archive is built and before the first request. A caller whose
+        permission to write to the instances can lapse (the worker's reload lease) checks it there, so
+        the check is the last thing before the bytes leave and not before the slow compression. What it
+        raises propagates and nothing is sent. Without it nothing changes.
+
+        archive, when given, adds the content to the open archive itself and `path` is then only a label: it is never resolved. A caller that checked a
+        directory and must send exactly what it checked (the worker restoring a recovery state) opens it once and passes the walk of that open directory here,
+        because a path resolved now may name something else than it did at the check. Without it the archive is `path` resolved, as it always was.
         """
         if write_timeout is None:
             write_timeout = timeout[1] if isinstance(timeout, (tuple, list)) else timeout
 
         with BytesIO() as tgz:
             with tar_open(mode="w:gz", fileobj=tgz, compresslevel=3) as tf:
-                # top-level path may itself be a symlink (resolve it); nested symlinks must stay symlinks (no dereference)
-                tf.add(realpath(path), arcname=".")
+                if archive is not None:
+                    archive(tf)
+                else:
+                    # top-level path may itself be a symlink (resolve it); nested symlinks must stay symlinks (no dereference)
+                    tf.add(realpath(path), arcname=".")
             tgz.seek(0, 0)
+            if before_send is not None:
+                before_send()
             files = {"archive.tar.gz": tgz}
             ret = self.send_to_apis("POST", url, files=files, timeout=timeout, response=response, write_timeout=write_timeout)
             if response:

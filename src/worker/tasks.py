@@ -191,6 +191,7 @@ from instance_state import (  # type: ignore # noqa: E402
     Capture,
     StateLockError,
     StateRootError,
+    archive_kwargs,
     confirmed_set,
     forget_cache,
     host_of,
@@ -200,6 +201,7 @@ from instance_state import (  # type: ignore # noqa: E402
     open_state,
     promote_cache,
     publication_lock,
+    refused_warning,
     state_lock,
     state_stamp,
     take_refusal,
@@ -921,56 +923,67 @@ def _put_back_accepted_cache(instance, api, logger, lease: "Optional[ReloadLease
     """
     name = instance.get("hostname")
     state = confirmed_set(STATE_ROOT, instance)
-    # Read once more, now: it must still be a valid manifest of this very instance (`open_state`), and it is the only one the decisions below are taken on.
-    manifest = open_state(state, instance) if state is not None else None
+    # Read once more, now: it must still be a valid manifest of this very instance (`open_state`), and it is the only one the decisions below are taken on. The
+    # state is opened once here (`pin`): the cache is sent from the directory that was opened and checked, never from a path resolved again at the send, so a
+    # swap of the cache directory or of the state directory after this point changes nothing that is sent.
+    manifest = open_state(state, instance, pin=True) if state is not None else None
     if state is None or manifest is None:
         logger.error(f"{name} did not take the cache reload and this worker holds no recovery copy of it: the cache it was sent stays on its disk")
         return False
-    # Once per put-back: an entry of the state its manifest does not list is never sent.
-    unlisted = unlisted_entries(state, manifest)
-    if unlisted:
-        logger.warning(unlisted_warning(name, unlisted))
-    # Listed in the manifest and a real directory, never a link: `send_files` resolves its target, so anything else would ship what it points to.
-    kept = kind_directory(state, manifest, "cache")
-    if "cache" in (manifest.get("not_held") or []) or kept is None:
-        logger.error(f"The recovery copy of {name} holds no cache: the cache it was sent stays on its disk, the restore is incomplete")
-        return False
-    if _shares_cache_directory(host_of(api), locality):
-        logger.error(
-            f"{name} reads this worker's own cache directory, or this worker cannot tell that it does not: the accepted cache cannot be put back there without replacing the live one, the refused cache stays on its disk until the next push"
-        )
-        return False
-    from ApiCaller import folder_push_timeout  # type: ignore
-
     try:
-        put_back_timeout = folder_push_timeout(30, _push_service_count(logger))  # sizing first: the check below is the last thing before the send
-
-        def check_lease() -> None:
-            # Run by `send_files` after the archive is built, immediately before the first request. A put-back is a recovery write, fenced
-            # by the publication lock the round still holds (no other writer of any instance can send or reload meanwhile), so a lease that
-            # cannot be shown to be this round's does not stop it: leaving the refused cache on the disk is the unsafe side. It is said.
-            try:
-                if lease is not None:
-                    lease.verify()
-            except ReloadLeaseError as exc:
-                logger.warning(
-                    f"Putting the last accepted cache back on {name} without the reload lock ({exc}); the publication lock still serializes the writers"
-                )
-
-        # Under the cache publication lock like every other `/cache` push (`tests/unit/common/test_cache_publication_lock.py` holds the
-        # tree to it): the send reads the state, not the live directory, so the lock costs the jobs a wait and protects nothing here.
-        with cache_publication_lock(logger):
-            put_back = bool(
-                _caller_for(api).send_files(kept.as_posix(), "/cache", timeout=put_back_timeout, before_send=check_lease if lease is not None else None)
+        # Once per put-back: an entry of the state its manifest does not list is never sent.
+        unlisted = unlisted_entries(state, manifest)
+        if unlisted:
+            logger.warning(unlisted_warning(name, unlisted))
+        # Listed in the manifest and a real directory, never a link: opened without following one, and archived through that open directory.
+        kept = kind_directory(state, manifest, "cache")
+        if "cache" in (manifest.get("not_held") or []) or kept is None:
+            logger.error(f"The recovery copy of {name} holds no cache: the cache it was sent stays on its disk, the restore is incomplete")
+            return False
+        if _shares_cache_directory(host_of(api), locality):
+            logger.error(
+                f"{name} reads this worker's own cache directory, or this worker cannot tell that it does not: the accepted cache cannot be put back there without replacing the live one, the refused cache stays on its disk until the next push"
             )
-    except Exception as exc:
-        logger.error(f"Putting the last accepted cache back on {name} raised {type(exc).__name__}: {exc}")
-        return False
-    if not put_back:
-        logger.error(f"Could not put the last accepted cache back on {name}: the cache it was sent stays on its disk")
-    else:
-        logger.warning(f"Put the last accepted cache back on {name}: its reload was not confirmed")
-    return put_back
+            return False
+        from ApiCaller import folder_push_timeout  # type: ignore
+
+        try:
+            put_back_timeout = folder_push_timeout(30, _push_service_count(logger))  # sizing first: the check below is the last thing before the send
+
+            def check_lease() -> None:
+                # Run by `send_files` after the archive is built, immediately before the first request. A put-back is a recovery write, fenced
+                # by the publication lock the round still holds (no other writer of any instance can send or reload meanwhile), so a lease that
+                # cannot be shown to be this round's does not stop it: leaving the refused cache on the disk is the unsafe side. It is said.
+                try:
+                    if lease is not None:
+                        lease.verify()
+                except ReloadLeaseError as exc:
+                    logger.warning(
+                        f"Putting the last accepted cache back on {name} without the reload lock ({exc}); the publication lock still serializes the writers"
+                    )
+
+            # Under the cache publication lock like every other `/cache` push (`tests/unit/common/test_cache_publication_lock.py` holds the
+            # tree to it): the send reads the state, not the live directory, so the lock costs the jobs a wait and protects nothing here.
+            with cache_publication_lock(logger):
+                put_back = bool(
+                    _caller_for(api).send_files(
+                        kept.as_posix(), "/cache", timeout=put_back_timeout, before_send=check_lease if lease is not None else None, **archive_kwargs(kept)
+                    )
+                )
+        except Exception as exc:
+            logger.error(f"Putting the last accepted cache back on {name} raised {type(exc).__name__}: {exc}")
+            return False
+        if manifest.tree.refused:
+            # What the walk met inside the cache and did not send (a link that leaves it, a file that is not regular): the rest went, and the put-back is incomplete.
+            logger.warning(refused_warning(name, manifest.tree.refused))
+            put_back = False
+        if not put_back:
+            logger.error(f"Could not put the last accepted cache back on {name}: the cache it was sent stays on its disk")
+        else:
+            logger.warning(f"Put the last accepted cache back on {name}: its reload was not confirmed")
+        return put_back
+    finally:
+        manifest.tree.close()
 
 
 def _stand_down_after_send(exc: "ReloadLeaseError", apis, targets, capture, cache, logger, locality: dict) -> "ReloadLeaseError":

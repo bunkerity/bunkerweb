@@ -558,15 +558,18 @@ def _push_one_kind(api_caller: ApiCaller, src: Path, endpoint: str, capture_to: 
         LOGGER.warning(f"Skipping push of {src} → {endpoint}: source does not exist")
         return True
     LOGGER.info(f"Pushing {src} → {endpoint} ({len(api_caller.apis)} instance(s)) ...")
+    # A directory a restore opened and checked once is archived through that open directory: `send_files` would resolve its path again, and a path can name
+    # something else by now. Nothing is passed for a plain path, so every other push is the call it always was.
+    pinned = instance_state.archive_kwargs(src) if capture_to is None else {}
 
     if endpoint != "/cache":
-        return bool(api_caller.send_files(_captured_source(src, capture_to).as_posix(), endpoint, timeout=INSTANCE_PUSH_TIMEOUT))
+        return bool(api_caller.send_files(_captured_source(src, capture_to).as_posix(), endpoint, timeout=INSTANCE_PUSH_TIMEOUT, **pinned))
     # A co-located instance (all-in-one, Linux) swaps THIS host's /var/cache/bunkerweb, so a job's
     # `cache_file` landing between the tar and the swap is deleted: see `jobs.cache_publication_lock`. The capture is taken
     # and sent under the SAME hold of that lock: what was captured is what the instance receives and what it swapped in.
     try:
         with cache_publication_lock(LOGGER):
-            return bool(api_caller.send_files(_captured_source(src, capture_to).as_posix(), endpoint, timeout=INSTANCE_PUSH_TIMEOUT))
+            return bool(api_caller.send_files(_captured_source(src, capture_to).as_posix(), endpoint, timeout=INSTANCE_PUSH_TIMEOUT, **pinned))
     except CachePublicationLockError:
         return False
 
@@ -602,6 +605,12 @@ def _push_configs(instances, src: Path = CONFIG_PATH) -> bool:
     for instance in instances:
         hostname = instance.get("hostname", "unknown")
         try:
+            if isinstance(src, instance_state.PinnedDirectory):
+                # A recovery state's configuration, opened and checked once: the instance's token replaces `variables.env` in the archive, read from the open
+                # directory, instead of in a copy made from a path that can name something else by now.
+                token_config = _config_with_api_token(src.read_file("variables.env"), instance.get("credential") or getenv("API_TOKEN", ""))
+                ok = _push_one_kind(_build_api_caller([instance]), src.with_override("variables.env", token_config), "/confs") and ok
+                continue
             with TemporaryDirectory(prefix="bw-push-configs-") as tmp:
                 rendered = Path(tmp, "nginx")
                 copytree(src, rendered, symlinks=True)
@@ -1008,32 +1017,47 @@ def _restore_accepted_files(snapshot: Path, instance) -> bool:
     """
     # Opened once, now, because the path was found earlier: a swap by the other writer may be between its two renames, and a restore of a directory that is
     # not there would otherwise push nothing and call itself done. What was put in its place (another instance's state, or a link to one) is not this instance's.
-    # The manifest returned is the one every decision below is taken on, up to the last send.
-    manifest = instance_state.open_state(snapshot, instance)
-    if manifest is None or not instance_state.has_configuration(snapshot, manifest):
+    # The manifest returned is the one every decision below is taken on, up to the last send, and it carries the opened state: the kinds are opened without
+    # following a link now, and what is sent is read through those descriptors, so a swap of any path after this point changes nothing that is sent.
+    manifest = instance_state.open_state(snapshot, instance, pin=True)
+    if manifest is None:
         LOGGER.error(f"The recovery copy of {instance.get('hostname')} is not readable now (it was being replaced): nothing was put back")
         return False
-    endpoints = (("cache", "/cache"), ("custom_configs", "/custom_configs"), ("plugins", "/plugins"), ("pro_plugins", "/pro_plugins"))
-    # Only a kind the manifest lists AND that is a real directory is sent: `send_files` resolves its target, so a link, or a directory nobody listed,
-    # would otherwise ship whatever it points to, authenticated, to the instance. All are resolved before the first send.
-    sources = {kind: instance_state.kind_directory(snapshot, manifest, kind) for kind, _endpoint in endpoints}
-    api_caller = _build_api_caller([instance])
-    ok = _push_configs([instance], snapshot.joinpath("nginx"))
-    for kind, endpoint in endpoints:
-        source = sources[kind]
-        if source is not None:
-            ok = _push_one_kind(api_caller, source, endpoint) and ok
-        elif kind in (instance_state.listed_kinds(manifest) or []):
-            LOGGER.error(f"The recovery copy of {instance.get('hostname')} lists {kind} but does not hold it")
+    try:
+        if not instance_state.has_configuration(snapshot, manifest):
+            LOGGER.error(f"The recovery copy of {instance.get('hostname')} is not readable now (it was being replaced): nothing was put back")
+            return False
+        endpoints = (("cache", "/cache"), ("custom_configs", "/custom_configs"), ("plugins", "/plugins"), ("pro_plugins", "/pro_plugins"))
+        # Only a kind the manifest lists AND that is a real directory is sent, and it is sent from the directory that was opened here, never from its path: a link,
+        # or a directory nobody listed, would otherwise ship whatever it points to, authenticated, to the instance. All are resolved before the first send.
+        sources = {kind: instance_state.kind_directory(snapshot, manifest, kind) for kind, _endpoint in endpoints}
+        configuration = instance_state.kind_directory(snapshot, manifest, "nginx")
+        api_caller = _build_api_caller([instance])
+        ok = _push_configs([instance], configuration)
+        for kind, endpoint in endpoints:
+            source = sources[kind]
+            if source is not None:
+                ok = _push_one_kind(api_caller, source, endpoint) and ok
+            elif kind in (instance_state.listed_kinds(manifest) or []):
+                LOGGER.error(f"The recovery copy of {instance.get('hostname')} lists {kind} but does not hold it")
+                ok = False
+        # Once per restore: a kind the manifest does not list, or any other entry of the state it does not name, is skipped and never sent.
+        unlisted = instance_state.unlisted_entries(snapshot, manifest)
+        if unlisted:
+            LOGGER.warning(instance_state.unlisted_warning(instance.get("hostname"), unlisted))
+        # Once per restore: what the walk met inside a kind and did not send (a link that leaves its kind, a file that is not regular). The rest of the kind
+        # went, and the restore is incomplete.
+        if manifest.tree.refused:
+            LOGGER.warning(instance_state.refused_warning(instance.get("hostname"), manifest.tree.refused))
             ok = False
-    # Once per restore: a kind the manifest does not list, or any other entry of the state it does not name, is skipped and never sent.
-    unlisted = instance_state.unlisted_entries(snapshot, manifest)
-    if unlisted:
-        LOGGER.warning(instance_state.unlisted_warning(instance.get("hostname"), unlisted))
-    for kind in manifest.get("not_held") or []:
-        LOGGER.error(f"The recovery copy of {instance.get('hostname')} holds no {kind}: it stays as the refused run pushed it, so the restore is incomplete")
-        ok = False
-    return ok
+        for kind in manifest.get("not_held") or []:
+            LOGGER.error(
+                f"The recovery copy of {instance.get('hostname')} holds no {kind}: it stays as the refused run pushed it, so the restore is incomplete"
+            )
+            ok = False
+        return ok
+    finally:
+        manifest.tree.close()
 
 
 def _restore_from_snapshots(states: dict, instances) -> list:

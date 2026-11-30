@@ -16,20 +16,44 @@ happens under `state_lock`, taken for one short step at a time; a directory a wr
 carries a lock of its own, so a sweep leaves it alone while its writer is running and removes it once that writer is dead.
 """
 
+import os
 from contextlib import contextmanager, suppress
 from datetime import datetime
-from errno import EACCES, EAGAIN, EINVAL
+from errno import EACCES, EAGAIN, EINVAL, ELOOP, ENOTDIR, ENXIO, EISDIR
 from fcntl import LOCK_EX, LOCK_NB, flock
+from io import BytesIO
 from json import dumps, loads
-from os import O_CREAT, O_EXCL, O_NONBLOCK, O_NOFOLLOW, O_RDONLY, O_RDWR, O_WRONLY, close as os_close, fdopen, fstat, link as os_link, open as os_open
+from os import (
+    O_CLOEXEC,
+    O_CREAT,
+    O_DIRECTORY,
+    O_EXCL,
+    O_NONBLOCK,
+    O_NOFOLLOW,
+    O_RDONLY,
+    O_RDWR,
+    O_WRONLY,
+    close as os_close,
+    fdopen,
+    fstat,
+    link as os_link,
+    open as os_open,
+)
 from os.path import lexists
 from pathlib import Path
 from re import compile as re_compile, escape as re_escape
 from shutil import copy2 as shutil_copy2, copytree, rmtree
-from stat import S_ISREG
+from stat import S_IMODE, S_ISDIR, S_ISFIFO, S_ISLNK, S_ISREG
+from tarfile import FIFOTYPE, REGTYPE, SYMTYPE, TarFile, TarInfo
 from time import monotonic, sleep
 from urllib.parse import quote, urlsplit
 from uuid import uuid4
+
+try:  # the owner names a tar member carries, as `TarFile.gettarinfo` fills them
+    import grp
+    import pwd
+except ImportError:  # pragma: no cover - not on the platforms this runs on
+    grp = pwd = None
 
 STATE_ROOT = Path("/var/lib/bunkerweb/accepted")
 SHARED_KINDS = ("cache", "custom_configs", "plugins", "pro_plugins")
@@ -124,13 +148,16 @@ def open_regular_nofollow(path: Path, *, exclusive: bool) -> int:
     return descriptor
 
 
-def open_regular_read(path: Path) -> int:
+def open_regular_read(path: Path | str, *, dir_fd: int | None = None) -> int:
     """Open `path` read-only without following a link at the last component and WITHOUT blocking, and require a regular file. Raises `OSError`.
+
+    With `dir_fd` the path is read relative to that open directory (a bare name), so what is read is below the directory that was opened, not below whatever the
+    path of that directory names by now.
 
     `open(path)` on a FIFO with no writer waits for one, and the state is read under `state_lock` (the sweep, `confirmed_set`), so a FIFO planted at a
     name this worker reads would stall every writer behind that lock. `O_NONBLOCK` returns at once, and what is not a regular file is refused. The caller owns the descriptor.
     """
-    descriptor = os_open(path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK)
+    descriptor = os_open(path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC, dir_fd=dir_fd)
     try:
         if not S_ISREG(fstat(descriptor).st_mode):
             raise OSError(EINVAL, f"{path} is not a regular file")
@@ -144,6 +171,419 @@ def write_new_file(path: Path, text: str) -> None:
     """Write `text` to a file that must not exist yet, owner only, never through a link (see `open_regular_nofollow`)."""
     with fdopen(open_regular_nofollow(path, exclusive=True), "w", encoding="utf-8") as handle:
         handle.write(text)
+
+
+# ── a state opened once, and archived through the descriptors that were checked ─────────────────────────────────────────────────────────────────────────
+#
+# A restore used to check a state by path (`open_state`, `kind_directory`) and send it by path (`ApiCaller.send_files` archived `realpath(path)`): a kind
+# directory, or the whole state directory, replaced by a link between the two was followed, and what the link pointed to went to the instance. The state is
+# now opened ONCE (`StateTree.open`: every name below the trusted parent with `O_DIRECTORY | O_NOFOLLOW`), the manifest and the kinds are read and checked
+# through those descriptors, and the archive is built by walking them (`PinnedDirectory.archive`): a path is never resolved again, so a swap of any path
+# afterwards changes nothing that is read. What stays open is a writer with the worker's uid changing the CONTENT of a file of the checked tree while it is read.
+
+
+class _Fd:
+    """The two things `TarFile.gettarinfo` asks of an open file: its descriptor (it stats that, never a name) and a label."""
+
+    def __init__(self, descriptor: int, name: str):
+        self._descriptor = descriptor
+        self.name = name
+
+    def fileno(self) -> int:
+        return self._descriptor
+
+
+# The most links one resolution may follow, as the kernel's own bound (`MAXSYMLINKS`): a longer chain, or a cycle, is not archived.
+MAX_LINK_HOPS = 40
+
+
+def _bad_link_target(target: str) -> bool:
+    return not target or target.startswith("/") or "\x00" in target
+
+
+def _link_stays_inside(model: dict, relative: str, target: str) -> bool:
+    """Whether the link at `relative` (below the kind) still ends below the kind once it is followed through the members the walk found.
+
+    `model` maps every path of the walk below the kind to `(type, link target)`, type being `dir`, `file`, `fifo` or `link`. The target is resolved component by
+    component the way the receiving instance will: a link met on the way is replaced by its own target, relative to the directory that holds it, and a `..`
+    pops the directory reached so far, so `a -> dir/b/../x` with `dir/b -> ..` is seen to climb out (its text alone does not). A resolution fails when it
+    climbs above the kind, meets an absolute target, or follows more than `MAX_LINK_HOPS` links (a cycle). Where a component is not a member (a link that
+    points at nothing, a name the walk refused, a file) nothing is found below it any more, so what is left of the target is only read as text: it must still
+    stay inside, which is what the check always did for a link that points at nothing. Let's Encrypt keeps `live/<name>/fullchain.pem -> ../../archive/<name>/fullchain1.pem`
+    in the cache: a relative link that stays inside is what our own writers produce, and it is archived as the link it is (never opened).
+    """
+    if _bad_link_target(target):
+        return False
+    stack = relative.split("/")[:-1]
+    pending = target.split("/")
+    hops = 0
+    while pending:
+        part = pending.pop(0)
+        if part in ("", "."):
+            continue
+        if part == "..":
+            if not stack:
+                return False
+            stack.pop()
+            continue
+        entry = model.get("/".join([*stack, part]))
+        if entry is not None and entry[0] == "link":
+            hops += 1
+            if hops > MAX_LINK_HOPS or _bad_link_target(entry[1]):
+                return False
+            pending = entry[1].split("/") + pending
+            continue
+        stack.append(part)
+    return True
+
+
+def _tar_info_of_entry(tf: TarFile, status, arcname: str, member_type: bytes, target: str = "") -> TarInfo:
+    """The member `TarFile.gettarinfo` would build for a symlink or a FIFO, from an `lstat` taken relative to an open directory (neither is ever opened)."""
+    info = tf.tarinfo()
+    info.name = arcname
+    info.mode = S_IMODE(status.st_mode)
+    info.uid, info.gid, info.size, info.mtime = status.st_uid, status.st_gid, 0, status.st_mtime
+    info.type, info.linkname = member_type, target
+    if pwd is not None:
+        with suppress(KeyError):
+            info.uname = pwd.getpwuid(info.uid)[0]
+    if grp is not None:
+        with suppress(KeyError):
+            info.gname = grp.getgrgid(info.gid)[0]
+    return info
+
+
+def _open_below(name: str, flags: int, directory: int) -> int | None:
+    """Open `name` (one component) relative to `directory` without following a link, or None when it is one, or no longer what it was listed as."""
+    try:
+        return os_open(name, flags | O_NOFOLLOW | O_CLOEXEC, dir_fd=directory)
+    except OSError as exc:
+        if exc.errno in (ELOOP, ENOTDIR, ENXIO, EISDIR):
+            return None
+        raise
+
+
+def _scan_directory(descriptor: int, prefix: str, refuse, carry_fifo: bool) -> list:
+    """What the walk may archive below the open directory, as `(name, type, detail)` in the order `TarFile.add` lists it: `dir` (detail: its own list), `link`
+    (its target), `file`, `fifo`. Each entry is looked at with `lstat` relative to its parent descriptor and a directory is opened with `O_NOFOLLOW`; nothing else
+    is opened. A socket, a device, a FIFO where none may be, and a name that is no longer what it was listed as are refused with `refuse(relative)`.
+    """
+    entries = []
+    for name in sorted(os.listdir(descriptor)):
+        relative = prefix + name
+        status = os.stat(name, dir_fd=descriptor, follow_symlinks=False)
+        if S_ISDIR(status.st_mode):
+            below = _open_below(name, O_RDONLY | O_DIRECTORY, descriptor)
+            if below is None:
+                refuse(relative)
+                continue
+            try:
+                entries.append((name, "dir", _scan_directory(below, relative + "/", refuse, carry_fifo)))
+            finally:
+                os_close(below)
+        elif S_ISLNK(status.st_mode):
+            try:
+                entries.append((name, "link", os.readlink(name, dir_fd=descriptor)))
+            except OSError as exc:
+                if exc.errno != EINVAL:
+                    raise
+                refuse(relative)  # it stopped being a link after it was listed
+        elif S_ISREG(status.st_mode):
+            entries.append((name, "file", None))
+        elif S_ISFIFO(status.st_mode) and carry_fifo:
+            entries.append((name, "fifo", None))
+        else:
+            refuse(relative)
+    return entries
+
+
+def _refused_links(entries: list) -> list[str]:
+    """The links of the scan that do not stay inside the kind, in walk order. A link that is refused is a member of the model for the others: whoever follows it
+    meets the same failure, so one pass over the whole scan is the decision on the members finally archived."""
+    model = {}
+
+    def collect(below: list, prefix: str) -> None:
+        for name, kind, detail in below:
+            model[prefix + name] = (kind, detail if kind == "link" else None)
+            if kind == "dir":
+                collect(detail, prefix + name + "/")
+
+    collect(entries, "")
+    return [relative for relative, (kind, target) in model.items() if kind == "link" and not _link_stays_inside(model, relative, target)]
+
+
+def _link_paths(entries: list, prefix: str) -> list[str]:
+    paths = []
+    for name, kind, detail in entries:
+        if kind == "link":
+            paths.append(prefix + name)
+        elif kind == "dir":
+            paths += _link_paths(detail, prefix + name + "/")
+    return paths
+
+
+def _without(entries: list, prefix: str, dropped: set) -> list:
+    return [
+        (name, kind, _without(detail, prefix + name + "/", dropped) if kind == "dir" else detail)
+        for name, kind, detail in entries
+        if prefix + name not in dropped
+    ]
+
+
+def _add_directory(tf: TarFile, descriptor: int, arcname: str, prefix: str, entries: list, refuse, overrides: dict) -> None:
+    """Add the open directory and the entries the scan kept below it, in the order and with the members `TarFile.add` builds for the same tree.
+
+    Every entry is looked at again, relative to its parent descriptor, and must still be what the scan recorded (a link, with the very same target): an entry
+    that changed is refused, never archived, so the members written are among the ones the links were judged against. A directory is walked through its own
+    descriptor, a regular file is read from the descriptor it was opened as, a link is recorded as a link and never opened, a FIFO is recorded as the FIFO member
+    it always was (named, never opened).
+    """
+    tf.addfile(tf.gettarinfo(arcname=arcname, fileobj=_Fd(descriptor, arcname)))
+    for name, kind, detail in entries:
+        child, relative = f"{arcname}/{name}", prefix + name
+        try:
+            status = os.stat(name, dir_fd=descriptor, follow_symlinks=False)
+        except FileNotFoundError:
+            refuse(relative)
+            continue
+        if kind == "dir" and S_ISDIR(status.st_mode):
+            below = _open_below(name, O_RDONLY | O_DIRECTORY, descriptor)
+            if below is None:
+                refuse(relative)
+                continue
+            try:
+                _add_directory(tf, below, child, relative + "/", detail, refuse, overrides)
+            finally:
+                os_close(below)
+        elif kind == "link" and S_ISLNK(status.st_mode):
+            try:
+                target = os.readlink(name, dir_fd=descriptor)
+            except OSError as exc:
+                if exc.errno != EINVAL:
+                    raise
+                target = None  # it stopped being a link after it was looked at
+            if target == detail:
+                tf.addfile(_tar_info_of_entry(tf, status, child, SYMTYPE, target))
+            else:
+                refuse(relative)
+        elif kind == "file" and S_ISREG(status.st_mode):
+            _add_file(tf, descriptor, name, child, relative, refuse, overrides)
+        elif kind == "fifo" and S_ISFIFO(status.st_mode):
+            tf.addfile(_tar_info_of_entry(tf, status, child, FIFOTYPE))
+        else:
+            refuse(relative)
+
+
+def _add_file(tf: TarFile, directory: int, name: str, arcname: str, relative: str, refuse, overrides: dict) -> None:
+    opened = _open_below(name, O_RDONLY | O_NONBLOCK, directory)
+    if opened is None:
+        refuse(relative)
+        return
+    handle = None
+    try:
+        status = fstat(opened)
+        if S_ISREG(status.st_mode):  # not swapped for a directory, a FIFO or a device between the listing and the open
+            handle = fdopen(opened, "rb")
+    finally:
+        if handle is None:  # a rejection, or `fstat` or `fdopen` raising: the descriptor is still ours
+            os_close(opened)
+    if handle is None:
+        refuse(relative)
+        return
+    with handle:
+        info = tf.gettarinfo(arcname=arcname, fileobj=_Fd(opened, arcname))
+        if relative in overrides:
+            # The member that carries this instance's own token: always a regular file with its own bytes, and never the target of a hard link member for a later name.
+            data = overrides[relative]
+            info.type, info.linkname, info.size = REGTYPE, "", len(data)
+            if tf.inodes.get((status.st_ino, status.st_dev)) == arcname:
+                del tf.inodes[(status.st_ino, status.st_dev)]
+            tf.addfile(info, BytesIO(data))
+        elif info.isreg():
+            tf.addfile(info, handle)
+        else:  # a second name of an inode already in the archive: a hard link member, as `TarFile.add` writes it
+            tf.addfile(info)
+
+
+class PinnedDirectory(os.PathLike):
+    """A directory of a state that was opened (and checked) once: what is read from it is below that open directory, whatever its path names now.
+
+    Acts as the path it was opened from where a caller only names it (`str`, `as_posix`, `Path(...)`, the log line of a push), and carries `archive`, which
+    `ApiCaller.send_files(archive=...)` uses in place of resolving a path. Borrowed from its `StateTree`, which owns and closes the descriptor.
+    """
+
+    def __init__(self, tree: "StateTree", descriptor: int, path: Path, kind: str | None, overrides: dict | None = None):
+        self._tree = tree
+        self._descriptor = descriptor
+        self.path = path
+        self.kind = kind
+        self.overrides = overrides or {}
+
+    @property
+    def fd(self) -> int:
+        if self._tree.closed:
+            raise ValueError(f"the recovery state {self.path} is closed")
+        return self._descriptor
+
+    def __fspath__(self) -> str:
+        return self.path.as_posix()
+
+    def __str__(self) -> str:
+        return self.path.as_posix()
+
+    def __repr__(self) -> str:
+        return f"PinnedDirectory({self.path.as_posix()!r})"
+
+    def as_posix(self) -> str:
+        return self.path.as_posix()
+
+    @property
+    def name(self) -> str:
+        return self.path.name
+
+    def exists(self) -> bool:
+        return not self._tree.closed
+
+    def with_override(self, name: str, data: bytes) -> "PinnedDirectory":
+        """The same directory, with the regular file `name` (at its top level) archived with `data` in place of its own bytes."""
+        return PinnedDirectory(self._tree, self._descriptor, self.path, self.kind, self.overrides | {name: data})
+
+    def read_file(self, name: str) -> bytes:
+        """The bytes of a regular file directly below this directory, never through a link. Raises `OSError`."""
+        with fdopen(open_regular_read(name, dir_fd=self.fd), "rb") as handle:
+            return handle.read()
+
+    def has_regular_file(self, name: str) -> bool:
+        try:
+            os_close(open_regular_read(name, dir_fd=self.fd))
+        except OSError:
+            return False
+        return True
+
+    def archive(self, tf: TarFile) -> None:
+        """Add this directory to `tf` as `tf.add(realpath(path), arcname=".")` would, walking the descriptors and refusing what it must not follow.
+
+        The configuration (`nginx`) is all or nothing: it is the one tree that cannot be put back in part, and `copytree` refused a special file in it before this
+        walk existed, so anything refused there raises `OSError` and nothing is sent. Any other kind goes without what was refused, and the caller reports the
+        restore as incomplete (`StateTree.refused`).
+
+        The tree is scanned first and every link is judged on the scan (`_link_stays_inside`); only then are the members written, each one checked again against the
+        scan. An override asked for (`with_override`) that is not in the archive exactly once as a regular file fails the archive, as does any change to a link the
+        scan kept: both raise `OSError` before anything is sent.
+        """
+        met = []
+
+        def refuse(relative: str) -> None:
+            entry = f"{self.kind}/{relative}" if self.kind else relative
+            met.append(entry)
+            if entry not in self._tree.refused:
+                self._tree.refused.append(entry)
+
+        configuration = self.kind == "nginx"
+        entries = _scan_directory(self.fd, "", refuse, carry_fifo=not configuration)
+        dropped = _refused_links(entries)
+        for relative in dropped:
+            refuse(relative)
+        kept = _without(entries, "", set(dropped))
+        _add_directory(tf, self.fd, ".", "", kept, refuse, self.overrides)
+        # A link was judged against the other members of the scan (through the link it follows and the directories it crosses). One of them that is not what the
+        # scan saw by the time it is written takes the ground from the links already archived through it, and they cannot be taken back: nothing is sent.
+        if {f"./{relative}" for relative in _link_paths(kept, "")} != {m.name for m in tf.members if m.issym()}:
+            raise OSError(EINVAL, f"{self.path} changed while it was read, so it is not sent")
+        if met and configuration:
+            names = ", ".join(_printable(name) for name in met[:5])
+            raise OSError(EINVAL, f"{self.path} holds links that leave it or entries that are not regular files, so it is not sent: {names}")
+        # Every override asked for is in the archive exactly once, as a regular file of its own length: an entry that vanished, or became a link or a directory, after
+        # the caller read it would otherwise leave the archive without the instance's own credentials and with nothing refused.
+        missing = [name for name in self.overrides if sum(m.name == f"./{name}" and m.isreg() for m in tf.members) != 1]
+        if missing:
+            raise OSError(
+                EINVAL,
+                f"{self.path} has no regular file {', '.join(_printable(name) for name in missing)} to carry the instance's own settings, so it is not sent",
+            )
+
+
+def _open_below_trusted_parent(directory: Path) -> int | None:
+    """Open `directory` (`<root>/instances/<key>`) with every name from the state root down opened `O_DIRECTORY | O_NOFOLLOW` relative to its parent.
+
+    Only the directory that holds the root is resolved (the images link `/var/lib/bunkerweb` to `/data/lib`: that indirection is trusted, as in
+    `check_state_root`); the root, `instances` and the state itself are never followed. None when any of them is a link, missing, or not a directory.
+    """
+    parts = directory.parts
+    depth = min(3, len(parts) - (1 if directory.is_absolute() else 0))
+    if depth < 1:
+        return None
+    base = Path(*parts[: len(parts) - depth]) if len(parts) > depth else Path()
+    try:
+        descriptor = os_open(base.resolve(), O_RDONLY | O_DIRECTORY | O_CLOEXEC)
+    except OSError:
+        return None
+    try:
+        for name in parts[len(parts) - depth :]:
+            below = os_open(name, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC, dir_fd=descriptor)
+            os_close(descriptor)
+            descriptor = below
+    except OSError:
+        os_close(descriptor)
+        return None
+    return descriptor
+
+
+class StateTree:
+    """The descriptors of one opened state: its directory and, as they are asked for, its kinds. Close it when the last send is over."""
+
+    def __init__(self, descriptor: int, path: Path):
+        self.closed = False
+        # What the walk refused to send (a link that leaves its kind, a non-regular file), as `<kind>/<path below it>`, in the order met.
+        self.refused: list[str] = []
+        self._kinds: dict[str, PinnedDirectory] = {}
+        self.directory = PinnedDirectory(self, descriptor, path, None)
+
+    @classmethod
+    def open(cls, directory: Path) -> "StateTree | None":
+        descriptor = _open_below_trusted_parent(directory)
+        return None if descriptor is None else cls(descriptor, directory)
+
+    def kind(self, kind: str) -> PinnedDirectory | None:
+        """The kind directory of this state as it is now, opened without following a link; None when it is a link, a file, or missing."""
+        if kind not in STATE_KINDS:
+            return None
+        if kind not in self._kinds:
+            if self.closed:
+                return None
+            try:
+                descriptor = _open_below(kind, O_RDONLY | O_DIRECTORY, self.directory.fd)
+            except OSError:  # missing, or not readable
+                return None
+            if descriptor is None:
+                return None
+            self._kinds[kind] = PinnedDirectory(self, descriptor, self.directory.path.joinpath(kind), kind)
+        return self._kinds[kind]
+
+    def close(self) -> None:
+        if self.closed:
+            return
+        self.closed = True
+        for pinned in (*self._kinds.values(), self.directory):
+            with suppress(OSError):
+                os_close(pinned._descriptor)
+
+    def __del__(self):
+        self.close()
+
+
+class StateManifest(dict):
+    """A manifest read through the opened directory of its state. It carries that `StateTree`: asked of this manifest, `kind_directory`, `has_configuration` and
+    `unlisted_entries` answer from the opened descriptors instead of from paths. The holder closes `tree`."""
+
+    def __init__(self, manifest: dict, tree: StateTree):
+        super().__init__(manifest)
+        self.tree = tree
+
+
+def archive_kwargs(source) -> dict:
+    """The keyword a push passes to `send_files` for a source that was opened and checked once (`{}` for a plain path: the call is then what it always was)."""
+    return {"archive": source.archive} if isinstance(source, PinnedDirectory) else {}
 
 
 def lock_path(root: Path) -> Path:
@@ -314,9 +754,16 @@ def ensure_state_root(root: Path) -> None:
 
 
 def read_manifest(directory: Path) -> dict | None:
-    """The manifest of a state, or None when it is missing, unreadable, not an object, or not a regular file (a link or a FIFO is no manifest)."""
+    """The manifest of a state, or None when it is missing, unreadable, not an object, or not a regular file (a link or a FIFO is no manifest).
+
+    `directory` is a path, or a `PinnedDirectory` (the opened state): then the manifest is read from that open directory, whatever its path names by now.
+    """
     try:
-        with fdopen(open_regular_read(directory.joinpath(SET_MANIFEST)), encoding="utf-8") as handle:
+        if isinstance(directory, PinnedDirectory):
+            descriptor = open_regular_read(SET_MANIFEST, dir_fd=directory.fd)
+        else:
+            descriptor = open_regular_read(directory.joinpath(SET_MANIFEST))
+        with fdopen(descriptor, encoding="utf-8") as handle:
             manifest = loads(handle.read())
     except (OSError, ValueError):
         return None
@@ -345,18 +792,25 @@ def kind_directory(directory: Path, manifest: dict, kind: str) -> Path | None:
     """`directory/kind` when the manifest lists that kind and it is a real directory, not a link; otherwise None.
 
     What a reader of a state must ask before it sends, copies or lists a kind: `is_dir()` alone follows a link, and says nothing of what the manifest lists.
+    For a manifest that came with its opened state (`open_state(..., pin=True)`) the answer is the `PinnedDirectory` of that kind, opened now without following a link.
     """
     kinds = listed_kinds(manifest)
     if kinds is None or kind not in kinds:
         return None
+    tree = getattr(manifest, "tree", None)
+    if tree is not None:
+        return tree.kind(kind)
     path = directory.joinpath(kind)
     return path if path.is_dir() and not path.is_symlink() else None
 
 
 def has_configuration(directory: Path, manifest: dict) -> bool:
     """Whether the state holds the instance's own configuration: a listed, real `nginx` directory with a regular `variables.env` (never a link)."""
-    if kind_directory(directory, manifest, "nginx") is None:
+    nginx = kind_directory(directory, manifest, "nginx")
+    if nginx is None:
         return False
+    if isinstance(nginx, PinnedDirectory):
+        return nginx.has_regular_file("variables.env")
     variables = directory.joinpath("nginx", "variables.env")
     return variables.is_file() and not variables.is_symlink()
 
@@ -386,9 +840,11 @@ def unlisted_entries(directory: Path, manifest: dict) -> list[str]:
     Sorted; links included. Only the exact manifest and the exact temporary of `forget_cache` are left out: a look-alike (`MANIFEST.json.backup`) is named.
     """
     listed = listed_kinds(manifest) or []
+    tree = getattr(manifest, "tree", None)
     try:
-        return sorted(entry.name for entry in directory.iterdir() if not _ours(entry.name) and entry.name not in listed)
-    except OSError:
+        names = os.listdir(tree.directory.fd) if tree is not None else [entry.name for entry in directory.iterdir()]
+        return sorted(name for name in names if not _ours(name) and name not in listed)
+    except (OSError, ValueError):
         return []
 
 
@@ -396,6 +852,12 @@ def unlisted_warning(hostname, entries: list[str]) -> str:
     """The one line a restore logs for the entries of `unlisted_entries` (names only, at most five, no content, escaped so that a name cannot split the line)."""
     names = ", ".join(_printable(name) for name in entries[:5]) + (f" and {len(entries) - 5} more" if len(entries) > 5 else "")
     return f"The recovery copy of {hostname} holds entries its manifest does not list: {names}. They were not sent"
+
+
+def refused_warning(hostname, entries: list[str]) -> str:
+    """The one line a restore logs for what the walk of the opened state refused (`StateTree.refused`): names only, at most five, escaped like `unlisted_warning`."""
+    names = ", ".join(_printable(name) for name in entries[:5]) + (f" and {len(entries) - 5} more" if len(entries) > 5 else "")
+    return f"The recovery copy of {hostname} holds links that leave their directory or entries that are not regular files: {names}. They were not sent"
 
 
 def _has_identity(manifest: dict) -> bool:
@@ -427,13 +889,29 @@ def unusable_state(root: Path, instance) -> bool:
     return lexists(directory.joinpath(SET_MANIFEST))
 
 
-def open_state(directory: Path, instance) -> dict | None:
+def open_state(directory: Path, instance, *, pin: bool = False) -> dict | None:
     """The manifest of the state at `directory` when it may be sent to `instance`, read once; None when it may not be.
 
     What a restore asks before it decides anything about a state it found earlier: the path is still a real directory (a link is never followed to another
     state), its manifest is valid (`listed_kinds`) and names this instance (`names_instance`, the comparison `confirmed_set` makes). The caller uses the manifest
     returned for every decision up to its last send and reads it no more: a second read could be of another state. A directory that is not one has no manifest.
+
+    With `pin` the state is opened ONCE for a send (`StateTree.open`) and the manifest is read, and every later question asked of it, through that open directory:
+    the result is a `StateManifest` whose `tree` the caller closes after its last send. Without it nothing stays open and the answer is a plain dict.
     """
+    if pin:
+        tree = StateTree.open(directory)
+        if tree is None:
+            return None
+        try:
+            manifest = read_manifest(tree.directory)
+            if manifest is None or listed_kinds(manifest) is None or not names_instance(manifest, instance):
+                tree.close()
+                return None
+            return StateManifest(manifest, tree)
+        except BaseException:
+            tree.close()
+            raise
     if directory.is_symlink():
         return None
     manifest = read_manifest(directory)
