@@ -384,9 +384,10 @@ def _purge_retired_caches(db: Database) -> None:
     """
     linked = sorted(plugin_id for plugin_id in {plugin_id for plugin_id, _ in RETIRED_CACHE_PATHS} if CACHE_PATH.joinpath(plugin_id).is_symlink())
     if linked:
-        raise RuntimeError(
-            f"Not purging the retired cache files: {', '.join(str(CACHE_PATH.joinpath(plugin_id)) for plugin_id in linked)} is a symlink, and a retired private "
-            "key behind it would be captured and pushed to every instance. Replace the link with a real directory or remove it"
+        # A deliberate refusal, ended by the handler of the main flow with one line and no traceback (`CacheLinkError`).
+        raise instance_state.CacheLinkError(
+            f"{', '.join(str(CACHE_PATH.joinpath(plugin_id)) for plugin_id in linked)} {'is a symlink' if len(linked) == 1 else 'are symlinks'}, and a retired "
+            "private key behind it would be captured and pushed to every instance. Replace the link with a real directory, or remove it"
         )
     errors = []
     for job_name, file_name in RETIRED_CACHE_ROWS:
@@ -793,14 +794,23 @@ def _ensure_state_root() -> None:
     instance_state.ensure_state_root(CONFIRMED_SET_PATH)
 
 
+def _refuse(line: str) -> None:
+    """End the run on a refusal: the line is logged and handed to the worker, which stores it as the reason of the run, then exit 2.
+
+    Only for a run that sent nothing: every refusal of this kind comes before the first instance is contacted.
+    """
+    LOGGER.error(line)
+    instance_state.note_refusal(line)
+    sys_exit(2)
+
+
 def _refuse_state_root(exc: instance_state.StateRootError) -> None:
     """End the run: a planted link as the state directory. Nothing behind it was read or changed.
 
     With no usable place to capture what is sent there is nothing to put back if the reload is refused, so nothing is sent: the same
     outcome as a publication lock that cannot be taken.
     """
-    LOGGER.error(f"Not pushing: {exc}. Nothing was sent; the next dispatch pushes again")
-    sys_exit(2)
+    _refuse(f"Not pushing: {exc}. Nothing was sent; the next dispatch pushes again")
 
 
 def _forget_legacy_state() -> None:
@@ -969,6 +979,18 @@ def _recovery_states(instances) -> dict:
         if snapshot is not None:
             states[hostname] = snapshot
             continue
+        if instance_state.foreign_state(CONFIRMED_SET_PATH, instance):
+            LOGGER.warning(
+                f"The recovery copy found for {hostname} belongs to another instance (or to an earlier registration of this hostname), so it is not used: "
+                "the push goes ahead, and if this reload is refused there is nothing to put back. The copy is made once a reload of it is confirmed"
+            )
+            continue
+        if instance_state.unusable_state(CONFIRMED_SET_PATH, instance):
+            LOGGER.warning(
+                f"The recovery copy found for {hostname} is unreadable (its manifest is not valid or does not say which instance it belongs to), so it is not used: "
+                "the push goes ahead, and if this reload is refused there is nothing to put back. The copy is made once a reload of it is confirmed"
+            )
+            continue
         LOGGER.warning(
             f"This worker holds no recovery copy of {hostname} (a first install, a worker volume that was lost, or the first run after an upgrade): "
             "the push goes ahead, and if this reload is refused there is nothing to put back. The copy is made once a reload of it is confirmed"
@@ -1004,8 +1026,10 @@ def _restore_accepted_files(snapshot: Path, instance) -> bool:
         elif kind in (instance_state.listed_kinds(manifest) or []):
             LOGGER.error(f"The recovery copy of {instance.get('hostname')} lists {kind} but does not hold it")
             ok = False
-        elif snapshot.joinpath(kind).is_symlink() or snapshot.joinpath(kind).exists():
-            LOGGER.warning(f"The recovery copy of {instance.get('hostname')} holds a {kind} its manifest does not list: it is not sent")
+    # Once per restore: a kind the manifest does not list, or any other entry of the state it does not name, is skipped and never sent.
+    unlisted = instance_state.unlisted_entries(snapshot, manifest)
+    if unlisted:
+        LOGGER.warning(instance_state.unlisted_warning(instance.get("hostname"), unlisted))
     for kind in manifest.get("not_held") or []:
         LOGGER.error(f"The recovery copy of {instance.get('hostname')} holds no {kind}: it stays as the refused run pushed it, so the restore is incomplete")
         ok = False
@@ -1263,9 +1287,10 @@ try:
         # Only a link planted after the check at the start of the run: that check is the one that normally reports it.
         _refuse_state_root(exc)
     except instance_state.StateLockError as exc:
-        LOGGER.error(
-            f"Not pushing: another publication (the worker's cache push) still owns the instances: {exc}. Nothing was sent; the next dispatch pushes again"
-        )
+        # Not `_refuse`: the tests of this branch replace `sys_exit` in the namespace they run the statement in.
+        line = f"Not pushing: another publication (the worker's cache push) still owns the instances: {exc}. Nothing was sent; the next dispatch pushes again"
+        LOGGER.error(line)
+        instance_state.note_refusal(line)
         sys_exit(2)
 
     # What a restore puts back, per instance: its last confirmed state. Read BEFORE anything below rewrites the worker's
@@ -1401,6 +1426,9 @@ try:
     sys_exit(status)
 except SystemExit:
     raise
+except instance_state.CacheLinkError as e:
+    # Before any instance was contacted (the purge runs at the start): nothing to put back, and no crash to report.
+    _refuse(f"Not pushing: {e}. Nothing was sent; the next dispatch pushes again")
 except BaseException as e:
     LOGGER.error(f"push-configs crashed: {type(e).__name__}: {e}\n{format_exc()}")
     if unrestored:

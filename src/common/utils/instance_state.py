@@ -22,7 +22,9 @@ from errno import EACCES, EAGAIN, EINVAL
 from fcntl import LOCK_EX, LOCK_NB, flock
 from json import dumps, loads
 from os import O_CREAT, O_EXCL, O_NONBLOCK, O_NOFOLLOW, O_RDONLY, O_RDWR, O_WRONLY, close as os_close, fdopen, fstat, link as os_link, open as os_open
+from os.path import lexists
 from pathlib import Path
+from re import compile as re_compile, escape as re_escape
 from shutil import copy2 as shutil_copy2, copytree, rmtree
 from stat import S_ISREG
 from time import monotonic, sleep
@@ -54,6 +56,28 @@ class StateLockError(RuntimeError):
 
 class StateRootError(StateLockError):
     """The state root or its `instances` directory is a symlink: nothing behind it is read, changed or swept, and no writer goes on."""
+
+
+class CacheLinkError(RuntimeError):
+    """A plugin directory of the live cache is a symlink: the run is refused on purpose, before anything is deleted or sent. Not a crash."""
+
+
+# What a refused full push hands to the worker, which stores it as the reason of the run (`Jobs_runs.error`) in place of `Job exited with code 2`. The job
+# cannot see its own run row (the worker writes it after the job has exited), so the line crosses through this module, which both import. One line, bounded.
+REFUSAL_MAX_LENGTH = 500
+_REFUSAL: list[str] = []
+
+
+def note_refusal(line: str) -> None:
+    """Record the line a refusal logged, right before the job exits 2. Job side."""
+    _REFUSAL.append(line if len(line) <= REFUSAL_MAX_LENGTH else line[: REFUSAL_MAX_LENGTH - 3] + "...")
+
+
+def take_refusal() -> str | None:
+    """Take the line the job that just ran recorded, if any, and forget it. Worker side: always taken, so a line never reaches a later run."""
+    line = _REFUSAL[-1] if _REFUSAL else None
+    _REFUSAL.clear()
+    return line
 
 
 def resolved_below_parent(root: Path) -> Path:
@@ -340,6 +364,67 @@ def has_configuration(directory: Path, manifest: dict) -> bool:
 def names_instance(manifest: dict, instance) -> bool:
     """Whether the manifest says the state is the one of this very instance (hostname and creation date)."""
     return manifest.get("identity") == instance_identity(instance)
+
+
+# The one temporary our own code leaves in a state directory: `forget_cache` writes `<manifest>.<uuid4 hex>.tmp` and renames it over the manifest. Every other
+# writer works in a `.new` or `.old` directory beside the state, never inside it, so nothing else is expected there besides the kinds and the manifest.
+_MANIFEST_TEMPORARY = re_compile(rf"{re_escape(SET_MANIFEST)}\.[0-9a-f]{{32}}\.tmp")
+
+
+def _ours(name: str) -> bool:
+    return name == SET_MANIFEST or _MANIFEST_TEMPORARY.fullmatch(name) is not None
+
+
+def _printable(name: str) -> str:
+    """A name as one safe piece of a log line: a control character, a newline or a line separator is shown escaped (`\\n`, `\\x1b`), never written."""
+    return "".join(char if char.isprintable() else char.encode("unicode_escape").decode("ascii") for char in name)
+
+
+def unlisted_entries(directory: Path, manifest: dict) -> list[str]:
+    """What the state directory holds besides its manifest, our own manifest temporary and the kinds the manifest lists: a name a restore skips, never sends.
+
+    Sorted; links included. Only the exact manifest and the exact temporary of `forget_cache` are left out: a look-alike (`MANIFEST.json.backup`) is named.
+    """
+    listed = listed_kinds(manifest) or []
+    try:
+        return sorted(entry.name for entry in directory.iterdir() if not _ours(entry.name) and entry.name not in listed)
+    except OSError:
+        return []
+
+
+def unlisted_warning(hostname, entries: list[str]) -> str:
+    """The one line a restore logs for the entries of `unlisted_entries` (names only, at most five, no content, escaped so that a name cannot split the line)."""
+    names = ", ".join(_printable(name) for name in entries[:5]) + (f" and {len(entries) - 5} more" if len(entries) > 5 else "")
+    return f"The recovery copy of {hostname} holds entries its manifest does not list: {names}. They were not sent"
+
+
+def _has_identity(manifest: dict) -> bool:
+    """Whether the manifest carries an identity of the shape `instance_identity` writes (`<hostname>|<creation date>`): a string with its separator."""
+    identity = manifest.get("identity")
+    return isinstance(identity, str) and "|" in identity
+
+
+def foreign_state(root: Path, instance) -> bool:
+    """Whether the directory kept for this instance holds a recovery copy that names another one (another hostname's files, or the same hostname registered
+    again), so that it is present but not used. A missing, unreadable or linked directory is not such a copy: it is no copy at all, and a manifest without a
+    valid identity is not one either (`unusable_state`): it names nobody."""
+    directory = set_path(root, instance)
+    if directory.is_symlink():
+        return False
+    manifest = read_manifest(directory)
+    return manifest is not None and _has_identity(manifest) and not names_instance(manifest, instance)
+
+
+def unusable_state(root: Path, instance) -> bool:
+    """Whether the directory kept for this instance holds a manifest that cannot say whose it is: not valid JSON, not an object, not a regular file (a link, a
+    FIFO), or without a valid identity. Present but unreadable, so neither a first install nor another instance's copy."""
+    directory = set_path(root, instance)
+    if directory.is_symlink():
+        return False
+    manifest = read_manifest(directory)
+    if manifest is not None:
+        return not _has_identity(manifest)
+    return lexists(directory.joinpath(SET_MANIFEST))
 
 
 def open_state(directory: Path, instance) -> dict | None:

@@ -202,6 +202,9 @@ from instance_state import (  # type: ignore # noqa: E402
     publication_lock,
     state_lock,
     state_stamp,
+    take_refusal,
+    unlisted_entries,
+    unlisted_warning,
 )
 from reload_confirmation import hosts_confirmed_late  # type: ignore # noqa: E402
 from reload_outcome import is_unconfirmed_reply  # type: ignore # noqa: E402
@@ -923,6 +926,10 @@ def _put_back_accepted_cache(instance, api, logger, lease: "Optional[ReloadLease
     if state is None or manifest is None:
         logger.error(f"{name} did not take the cache reload and this worker holds no recovery copy of it: the cache it was sent stays on its disk")
         return False
+    # Once per put-back: an entry of the state its manifest does not list is never sent.
+    unlisted = unlisted_entries(state, manifest)
+    if unlisted:
+        logger.warning(unlisted_warning(name, unlisted))
     # Listed in the manifest and a real directory, never a link: `send_files` resolves its target, so anything else would ship what it points to.
     kept = kind_directory(state, manifest, "cache")
     if "cache" in (manifest.get("not_held") or []) or kept is None:
@@ -1312,6 +1319,8 @@ def execute_job(self, job_data: dict) -> dict:
     # What the job deferred instead of doing, if anything -- drained in `finally` below, folded
     # into `error` (prefixed) only once we know the run is otherwise a success.
     deferral_reason: Optional[str] = None
+    # The line a refused full push logged (`instance_state.note_refusal`): the reason of a failed run, in place of its exit code.
+    refusal: Optional[str] = None
 
     try:
         os.environ.clear()
@@ -1356,6 +1365,7 @@ def execute_job(self, job_data: dict) -> dict:
         # that guarantee only holds unconditionally if nothing between here and the drain can skip
         # it.
         deferral_reason = drain_deferral_reason()
+        refusal = take_refusal()
         os.environ.clear()
         os.environ.update(saved_env)
         # After the restore: the job ran without CELERY_BROKER_URL in its environment, and this
@@ -1409,6 +1419,9 @@ def execute_job(self, job_data: dict) -> dict:
     # logged is the only description of that failure there is.
     if not success and error is None:
         error = executor.last_error
+    elif not success and refusal and error.startswith("Job exited with code"):
+        # A full push that refused to go ahead said why in its own words; a crash keeps its own message.
+        error = refusal
     elif success and deferral_reason:
         # Not a failure: the flags are still raised on purpose, waiting for a precondition (e.g.
         # push-configs: every instance down). Prefixed so the UI can tell this apart from a plain
