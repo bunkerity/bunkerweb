@@ -435,5 +435,5 @@ jobs:
         if: inputs.TYPE == 'ui' && failure() && hashFiles('error.png') != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: error-screenshot-${{ inputs.TEST }}
+          name: error-screenshot-${{ needs.setup.outputs.integration }}-${{ needs.setup.outputs.test }}
           path: error.png
