@@ -1639,7 +1639,13 @@ class Database:
                 if changed:
                     to_update.append({"type": "job", "filter": {"plugin_id": jk[0], "name": jk[1]}, "data": new_j})
 
+            # A kept plugin's jobs stay with their cache and run history: the cache is state the plugin's files cannot rebuild
+            # (the ACME plugin keeps its certificates there). Job names are unique across plugins, so a job whose name an
+            # incoming job claims is not kept, as for settings.
+            incoming_job_names = {_collation_key(jk[1]) for jk in new_job_keys}
             for jk in old_job_keys - new_job_keys:
+                if jk[0] in kept_plugin_ids and _collation_key(jk[1]) not in incoming_job_names:
+                    continue
                 to_delete.extend(
                     (
                         {"type": "job_cache", "filter": {"job_name": jk[1]}},
@@ -2334,12 +2340,24 @@ class Database:
                 existing_autoconf_services = session.query(Services.id).filter_by(method="autoconf").all()
                 drafted_service_ids = {row.id for row in existing_autoconf_services if row.id not in incoming_service_ids}
 
+            # A scheduler that starts before the files of a plugin it keeps in the database are restored (a stateless pod) saves a
+            # config without that plugin's keys: the Configurator drops its variables as unknown and default-fills nothing for it.
+            # That is not the operator removing them, so the values the scheduler stored for those settings stay. Once the files
+            # are back the keys are known again and a removed variable is pruned as usual.
+            unrestored_setting_ids: Set[str] = set()
+            if method == "scheduler":
+                unrestored_setting_ids = {
+                    setting.id for setting in session.query(Settings.id).join(Plugins, Settings.plugin_id == Plugins.id).filter(Plugins.method != "manual")
+                } - set(config)
+
             self.logger.debug(f"Cleaning up {method} old global settings")
             # Collect global settings to delete
             global_settings_to_delete = []
             global_method_total = 0
             cleanup_methods = EDITABLE_METHODS if method in EDITABLE_METHODS else {method}
             for db_global_config in [] if partial else session.query(Global_values).filter(Global_values.method.in_(cleanup_methods)).all():
+                if db_global_config.setting_id in unrestored_setting_ids:
+                    continue
                 key = db_global_config.setting_id
                 if db_global_config.suffix:
                     key = f"{key}_{db_global_config.suffix}"
@@ -2398,7 +2416,7 @@ class Database:
             ):
                 # Preserve settings of services about to be drafted by the autoconf disable_cleanup path
                 # so they can be re-published when the orchestration object returns.
-                if db_service_config.service_id in drafted_service_ids:
+                if db_service_config.service_id in drafted_service_ids or db_service_config.setting_id in unrestored_setting_ids:
                     continue
                 key = f"{db_service_config.service_id}_{db_service_config.setting_id}"
                 if db_service_config.suffix:
