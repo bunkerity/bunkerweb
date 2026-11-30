@@ -100,6 +100,15 @@
     "regex": "^(?! )(?:( *[^ ]+)(?![^ ])(?!.*\\1))*$",
     "type": "multivalue"
   },
+  "DNS_FAILURE_CACHE_TIME": {
+    "context": "global",
+    "default": "60",
+    "help": "Time in seconds (1 to 3600) during which a failed DNS lookup (timeout, SERVFAIL, REFUSED) is remembered before it is sent again. A remembered failure is never treated as a missing record.",
+    "id": "dns-failure-cache-time",
+    "label": "DNS failure cache time",
+    "regex": "^(?:[1-9]\\d{0,2}|[12]\\d{3}|3[0-5]\\d{2}|3600)$",
+    "type": "text"
+  },
   "CLIENT_BODY_TIMEOUT": {
     "context": "multisite",
     "default": "10s",

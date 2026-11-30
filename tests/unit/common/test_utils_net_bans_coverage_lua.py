@@ -12,7 +12,29 @@ ngx.thread = {kill = function() end}
 ngx.now = function() return 1000 end
 ngx.sleep = function() end
 local locks = {}
-ngx.shared = {internalstore = {}, datastore_stream = {}, datastore = {
+-- Stand-in for the dns_failures / dns_failures_stream shared dicts: expiry on read against DNS_CLOCK, atomic add.
+DNS_CLOCK = 0
+local function failure_dict(entries)
+    return {
+        get = function(_, key)
+            local entry = entries[key]
+            if entry and entry.expires > DNS_CLOCK then return entry.value end
+        end,
+        add = function(_, key, value, ttl)
+            local entry = entries[key]
+            if entry and entry.expires > DNS_CLOCK then return false, "exists" end
+            entries[key] = {value = value, ttl = ttl, expires = DNS_CLOCK + ttl}
+            return true
+        end,
+        set = function(_, key, value, ttl)
+            entries[key] = {value = value, ttl = ttl, expires = DNS_CLOCK + ttl}
+            return true
+        end,
+    }
+end
+FAILURES, FAILURES_STREAM = {}, {}
+ngx.shared = {internalstore = {}, datastore_stream = {}, dns_failures = failure_dict(FAILURES),
+  dns_failures_stream = failure_dict(FAILURES_STREAM), datastore = {
     safe_add = function(_, k, v) if locks[k] then return false, "exists" end locks[k] = v return true end,
     get = function(_, k) return locks[k] end,
     delete = function(_, k) locks[k] = nil end}}
@@ -69,7 +91,7 @@ package.loaded["resty.ipmatcher"] = {
             return false
         end}
     end}
-CACHE, QUERIES = {}, {}
+CACHE, QUERIES, REVERSE_CALLS = {}, {}, 0
 package.loaded["resty.dns.resolver"] = {new = function()
     if RESOLVER_ERROR then return nil, "resolver unavailable" end
     return {TYPE_A = 1, TYPE_AAAA = 28,
@@ -79,7 +101,7 @@ package.loaded["resty.dns.resolver"] = {new = function()
             if answer == nil or answer == false then return nil, "timeout" end
             return answer
         end,
-        reverse_query = function(_, ip) REVERSE_IP = ip return PTRS, "reverse timeout" end}
+        reverse_query = function(_, ip) REVERSE_IP = ip; REVERSE_CALLS = REVERSE_CALLS + 1 return PTRS, "reverse timeout" end}
 end}
 REDIS_CALLS = {}
 package.loaded["bunkerweb.clusterstore"] = {new = function()
@@ -171,17 +193,23 @@ PTRS = {{ptrdname = 'bot.example'}, {address = 'ignored'}}
         + failure
         + r"""
 local result, err = utils.get_rdns('::ffff:192.0.2.1')
-local second = utils.get_rdns('192.0.2.1')
-emit({result = result, second = second, err = err, cache = CACHE, ip = REVERSE_IP, logs = LOGS})
+local second, second_err, remembered = utils.get_rdns('192.0.2.1')
+emit({result = result, second = second, err = err, cache = CACHE, ip = REVERSE_IP, logs = LOGS,
+    calls = REVERSE_CALLS, remembered = remembered, second_err = second_err, failures = FAILURES})
 """
     )
     if "RESOLVER" in failure:
         assert out["result"] is False and out["err"] == "resolver unavailable"
+        # the setup failure is remembered under the canonical key: the second call reports it again
+        assert out["second"] is False and out["remembered"] is True and "rdns_192.0.2.1" in out["failures"]
     else:
         assert out["ip"] == "192.0.2.1"
         if failure == "PTRS = nil":
             # a resolver failure is not a negative answer: nothing cached, the caller sees the error
             assert out["result"] is False and out["err"] == "reverse timeout" and out["cache"] == {}
+            # ... but it is remembered under the canonical key: one query, the second call reports it again
+            assert out["calls"] == 1 and out["second"] is False and out["remembered"] is True
+            assert out["second_err"] == "reverse timeout" and list(out["failures"]) == ["rdns_192.0.2.1"]
             return
         assert out["result"] == (["bot.example"] if not failure or "CACHE_GET" in failure else {})
         if "CACHE_GET" in failure:
@@ -212,6 +240,94 @@ emit({ips = ips, v4 = v4, second = second, err = err, cache = CACHE, logs = LOGS
         assert out["second"] == out["ips"]
         if setup:
             assert out["logs"]
+
+
+def test_reverse_failure_memory_uses_the_setting_and_expires():
+    out = run(r"""
+VARIABLES.global.DNS_FAILURE_CACHE_TIME = "45"
+PTRS = nil
+utils.get_rdns('192.0.2.1')
+local ttl = FAILURES['rdns_192.0.2.1'].ttl
+utils.get_rdns('192.0.2.1')
+local calls_inside = REVERSE_CALLS
+DNS_CLOCK = 46
+PTRS = {{ptrdname = 'bot.example'}}
+local result, _, remembered = utils.get_rdns('192.0.2.1')
+emit({ttl = ttl, inside = calls_inside, after = REVERSE_CALLS, result = result, remembered = remembered, cache = CACHE})
+""")
+    assert out["ttl"] == 45 and out["inside"] == 1 and out["after"] == 2
+    assert out["result"] == ["bot.example"] and "remembered" not in out and "rdns_192.0.2.1" in out["cache"]
+
+
+def test_failure_memory_of_the_stream_subsystem_uses_its_own_dict():
+    out = run_core(
+        MODULE,
+        HARNESS + r"""
+PTRS = nil
+utils.get_rdns('192.0.2.1')
+local _, _, remembered = utils.get_rdns('192.0.2.1')
+emit({http = FAILURES, stream = FAILURES_STREAM, calls = REVERSE_CALLS, remembered = remembered})
+""",
+        subsystem="stream",
+    )
+    assert out["http"] == {} and list(out["stream"]) == ["rdns_192.0.2.1"]
+    assert out["calls"] == 1 and out["remembered"] is True
+
+
+@pytest.mark.parametrize("ipv6", ["yes", "no"])
+def test_forward_dns_failure_is_remembered_per_family_key_and_recovers(ipv6):
+    out = run(
+        r"""
+VARIABLES.global.USE_IPV6 = '"""
+        + ipv6
+        + r"""'
+ANSWERS = {}
+local first, err = utils.get_ips('bot.example')
+local sent = #QUERIES
+local second, second_err, remembered = utils.get_ips('bot.example')
+local inside = #QUERIES
+local other_family = utils.get_ips('bot.example', false)
+local other = #QUERIES - inside
+ANSWERS = {['1'] = {{address = '192.0.2.1'}}, ['28'] = {{address = '2001:db8::1'}}}
+DNS_CLOCK = 61
+local recovered = utils.get_ips('bot.example')
+emit({first = first, second = second, err = err, same_err = err == second_err, remembered = remembered, sent = sent, inside = inside,
+    other = other, recovered = recovered, cache = CACHE, keys = FAILURES})
+"""
+    )
+    assert out["first"] is False and out["second"] is False and out["same_err"] and out["remembered"] is True
+    assert (
+        out["inside"] == out["sent"]
+        and out["cache"]
+        and list(out["keys"]) == ["dns_46_bot.example" if ipv6 == "yes" else "dns_4_bot.example"] + (["dns_4_bot.example"] if ipv6 == "yes" else [])
+    )
+    assert (out["other"] > 0) == (ipv6 == "yes"), "another family key must not read this memory"
+    assert out["recovered"] == (["2001:db8::1", "192.0.2.1"] if ipv6 == "yes" else ["192.0.2.1"])
+
+
+@pytest.mark.parametrize("client, down, setting", [("2001:db8::1", "28", "no"), ("192.0.2.1", "1", "yes")])
+def test_forward_confirmation_is_incomplete_when_the_clients_family_failed_and_it_is_remembered(client, down, setting):
+    out = run(
+        r"""
+VARIABLES.global.USE_IPV6 = '"""
+        + setting
+        + r"""'
+ANSWERS = {['1'] = {{address = '192.0.2.1'}}, ['28'] = {{address = '2001:db8::1'}}}
+ANSWERS['"""
+        + down
+        + r"""'] = false
+local function confirm() return utils.rdns_forward_confirmed({'x.bot.example'}, {'.bot.example'}, nil, '"""
+        + client
+        + r"""') end
+local a, b, first = confirm()
+local sent = #QUERIES
+local c, d, second = confirm()
+emit({first = first, second = second, sent = sent, total = #QUERIES, cache = CACHE})
+"""
+    )
+    assert out["first"] is True and out["second"] is True
+    assert out["total"] == out["sent"], "the second confirmation must send no query"
+    assert out["cache"] == {}, "an incomplete answer never reaches the cachestore"
 
 
 @pytest.mark.parametrize("kind", ["country", "asn"])
