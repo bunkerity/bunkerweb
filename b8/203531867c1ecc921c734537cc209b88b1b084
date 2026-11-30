@@ -1,0 +1,25 @@
+src/deps/install.sh
+  s_0ea919d581abb8::t_2a4e740ebcd2cf 258
+CHANGELOG.md
+  s_0ea919d581abb8::t_d26a807d88ddf1 9
+src/bw/Dockerfile
+  s_0ea919d581abb8::t_57d4ebceb6ec7a 1,72,81
+src/all-in-one/Dockerfile
+  s_0ea919d581abb8::t_57d4ebceb6ec7a 1,168,177
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "b8203531867c1ecc921c734537cc209b88b1b084",
+  "prompts": {},
+  "sessions": {
+    "s_0ea919d581abb8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "27358e04-5227-4d44-b018-3960a4dbde5a",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
