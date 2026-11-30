@@ -24,12 +24,11 @@ services:
       api.example.com_USE_REVERSE_PROXY: "yes"
       api.example.com_REVERSE_PROXY_HOST: "http://127.0.0.1:8888" # Internal API endpoint
 
-      # Redis (doubles as the WAF datastore and the Celery broker for the bundled worker)
+      # Redis (WAF datastore, database 0: the image Redis has one database; the bundled worker uses its own broker on 6380)
       USE_REDIS: "yes"
       REDIS_HOST: "127.0.0.1"
       REDIS_PORT: "6379"
-      REDIS_DATABASE: "1"
-      CELERY_BROKER_URL: "redis://127.0.0.1:6379/0"
+      REDIS_DATABASE: "0"
       SERVICE_SCHEDULER: "yes"
       SERVICE_WORKER: "yes"
 

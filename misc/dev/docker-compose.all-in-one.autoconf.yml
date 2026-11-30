@@ -29,12 +29,11 @@ services:
       SESSIONS_CHECK_IP: "no"
       GENERATE_SELF_SIGNED_SSL: "yes"
 
-      # Redis / Celery / API (bundled in the all-in-one image)
+      # Redis / Celery / API (bundled in the all-in-one image; the image default broker on 6380 applies, the WAF Redis has one database)
       USE_REDIS: "yes"
       REDIS_HOST: "127.0.0.1"
       REDIS_PORT: "6379"
-      REDIS_DATABASE: "1"
-      CELERY_BROKER_URL: "redis://127.0.0.1:6379/0"
+      REDIS_DATABASE: "0"
       SERVICE_SCHEDULER: "yes"
       SERVICE_WORKER: "yes"
       SERVICE_API: "yes"
