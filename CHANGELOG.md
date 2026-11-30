@@ -8,6 +8,7 @@
 - [SECURITY] `mtls`: the placeholder CA used while no client CA is configured is regenerated, and its private key is never stored.
 - [SECURITY] `mtls`: a new CRL or client CA bundle drops the cached TLS sessions, so a revoked client cannot resume an earlier session.
 - [SECURITY] `docker`: update the base image to NGINX 1.30.8 and Alpine `libexpat` to 2.11.0-r0, fixing CVE-2026-132779, CVE-2026-124317, CVE-2026-128241 and CVE-2026-134703.
+- [SECURITY] `deps`: update libinjection to v4.0.3, fixing GHSA-r97g-xfh2-h3jj, where a tab or carriage return inside `javascript:` evaded the `@detectXSS` operator that the Core Rule Set XSS rules use.
 - [BREAKING] `mtls`: a missing or invalid client certificate no longer counts toward Bad Behavior bans and gets BunkerWeb's 400 page. `MTLS_COUNT_BAD_BEHAVIOR=yes` counts it again.
 - [FEATURE] `antibot`: add opt-in, self-hosted ALTCHA proof-of-work challenges. Thanks to @Marvo2011 for the original PR #2922. (Fixes #2675)
 - [FEATURE] `mtls`: the `client-cert` job runs hourly and reports expired, expiring or missing CRLs and expired or non-CA bundle certificates.
