@@ -2345,7 +2345,7 @@ Abhängig von Ihren Entscheidungen während der Installation:
 
 1. Bearbeiten Sie `/etc/bunkerweb/variables.env`, um BunkerWeb manuell zu konfigurieren
 2. Fügen Sie Ihre Servereinstellungen und geschützten Dienste hinzu
-3. Starten Sie den Scheduler neu: `sudo systemctl restart bunkerweb-scheduler`
+3. Laden Sie den Scheduler neu, der die Konfiguration neu generiert und BunkerWeb neu lädt: `sudo systemctl reload bunkerweb-scheduler`. Starten Sie ihn stattdessen neu (`sudo systemctl restart bunkerweb bunkerweb-scheduler`), wenn Sie `DATABASE_URI` oder eine Scheduler-Option wie `HEALTHCHECK_INTERVAL`, `RELOAD_MIN_TIMEOUT` oder die Scheduler-Protokolleinstellungen geändert haben, da der Scheduler diese nur beim Start liest.
 
 ### Installation mit dem Paketmanager
 
@@ -2501,6 +2501,14 @@ Installieren Sie unter Debian, Ubuntu und RHEL **NGINX 1.30.8 vor BunkerWeb**. V
     sudo dnf install --allowerasing nginx-1.30.8
     ```
 
+    Das Paket `bunkerweb` benötigt `ssdeep-libs`, das nur im EPEL-Repository verfügbar ist. Aktivieren Sie es daher zuerst:
+
+    ```shell
+    sudo dnf install -y epel-release
+    ```
+
+    Unter Red Hat Enterprise Linux selbst ist `epel-release` nicht in den Standard-Repositories enthalten: Installieren Sie das EPEL-Release-Paket wie in der [EPEL-Dokumentation](https://docs.fedoraproject.org/en-US/epel/getting-started/) beschrieben.
+
     !!! example "Einrichtungsassistenten deaktivieren"
         Wenn Sie den Einrichtungsassistenten der Web-UI bei der Installation von BunkerWeb nicht verwenden möchten, exportieren Sie die folgende Variable:
 
@@ -2512,13 +2520,14 @@ Installieren Sie unter Debian, Ubuntu und RHEL **NGINX 1.30.8 vor BunkerWeb**. V
 
     ```shell
     curl -s https://repo.bunkerweb.io/install/script.rpm.sh | sudo bash && \
-    sudo dnf check-update && \
+    sudo dnf makecache && \
     sudo -E dnf install -y --allowerasing bunkerweb-1.6.19~rc1
     ```
 
-    Um ein Upgrade der NGINX- und/oder BunkerWeb-Pakete bei der Ausführung von `dnf upgrade` zu verhindern, können Sie den folgenden Befehl verwenden:
+    Um ein Upgrade der NGINX- und/oder BunkerWeb-Pakete bei der Ausführung von `dnf upgrade` zu verhindern, können Sie den folgenden Befehl verwenden, der zuerst das `versionlock`-Plugin von `dnf` installiert:
 
     ```shell
+    sudo dnf install -y python3-dnf-plugin-versionlock && \
     sudo dnf versionlock add nginx && \
     sudo dnf versionlock add bunkerweb
     ```
@@ -2530,17 +2539,266 @@ Die manuelle Konfiguration von BunkerWeb erfolgt durch Bearbeiten der Datei `/et
 ```conf
 MEINE_EINSTELLUNG_1=wert1
 MEINE_EINSTELLUNG_2=wert2
-...```
+...
+```
 
 Bei der Installation wird BunkerWeb mit drei Diensten `bunkerweb`, `bunkerweb-scheduler` und `bunkerweb-ui` geliefert, die Sie mit `systemctl` verwalten können.
 
-Wenn Sie die BunkerWeb-Konfiguration manuell über `/etc/bunkerweb/variables.env` bearbeiten, reicht ein Neustart des `bunkerweb-scheduler`-Dienstes aus, um die Konfiguration ohne Ausfallzeit zu generieren und neu zu laden. In bestimmten Fällen (z. B. bei Änderung der lauschenden Ports) müssen Sie jedoch möglicherweise den `bunkerweb`-Dienst neu starten.
+Wenn Sie die BunkerWeb-Konfiguration manuell über `/etc/bunkerweb/variables.env` bearbeiten, reicht ein Reload des `bunkerweb-scheduler`-Dienstes (`sudo systemctl reload bunkerweb-scheduler`) aus, um die Konfiguration ohne Ausfallzeit zu generieren und neu zu laden; ein Neustart funktioniert ebenfalls. In bestimmten Fällen (z. B. bei Änderung der lauschenden Ports) müssen Sie jedoch möglicherweise den `bunkerweb`-Dienst neu starten.
 
 Der Entrypoint des `bunkerweb`-Dienstes liest außerdem direkt die folgende Variable, außerhalb des normalen Einstellungsflusses:
 
 | Einstellung              | Beschreibung                                                                                                                                                                                                              | Zulässige Werte | Standard |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- | -------- |
 | `KEEP_CONFIG_ON_RESTART` | Behält beim Neustart des `bunkerweb`-Dienstes die zuvor generierte Konfiguration anstatt die Lade-Konfiguration zu rendern. Startet die beibehaltene Konfiguration nicht, greift die Instanz auf die Lade-Konfiguration zurück, bis der Scheduler die neueste Konfiguration überträgt. Wird aus der Umgebung oder `/etc/bunkerweb/variables.env` gelesen, niemals aus der Datenbank. | `yes` oder `no` | `no`     |
+
+### Konfigurationsmanagement (Ansible, Puppet)
+
+Es gibt weder eine offizielle Ansible-Rolle noch ein offizielles Puppet-Modul für BunkerWeb, und die frühere Rolle `bunkerity/bunkerweb-ansible` ist archiviert und wird nicht mehr gepflegt. Die folgenden Beispiele wurden mit ansible-core 2.16 und 2.14 sowie OpenVox (Puppet) 8 unter Ubuntu 24.04 und Rocky Linux 9 mit der standardmäßigen SQLite-Datenbank getestet. Verstehen Sie sie als Ausgangspunkt, den Sie an Ihre Umgebung anpassen.
+
+Sie setzen voraus, dass die Paket-Repositories von NGINX und BunkerWeb bereits wie unter [Installation mit dem Paketmanager](#installation-mit-dem-paketmanager) eingerichtet sind, auf der RHEL-Familie samt EPEL. Das Ansible-Modul `apt` benötigt außerdem `python3-apt` auf Debian- und Ubuntu-Zielsystemen.
+
+Unabhängig vom Werkzeug muss die Automatisierung:
+
+- **NGINX und BunkerWeb in einer einzigen Transaktion installieren.** Das Paket `bunkerweb` verlangt eine exakte NGINX-Version, daher schlagen zwei getrennte Installationen bei einem Upgrade fehl, solange die Pakete gesperrt sind.
+- **Beide Pakete sperren und nach jedem Upgrade erneut sperren.** apt hebt die Sperre eines gesperrten Pakets auf, das es aktualisiert. Auf der RHEL-Familie verwalten die Beispiele jeden Sperreintrag mit genau dem Namen `nginx` oder `bunkerweb`, in jeder Form (zum Beispiel `nginx-1.*` oder `nginx-[12].*`), schreiben ihn bei jedem Lauf auf die installierten Versionen um und lassen Sperren auf andere Pakete unberührt. Die Beispiele bearbeiten die Listendatei, die das Plugin verwendet (`locklist` in `/etc/dnf/plugins/versionlock.conf`). Setzen Sie die Sperre bei jedem Lauf nach dem Installationsschritt.
+- **`UI_WIZARD=no` in der Umgebung der Installation setzen**, um den Einrichtungsassistenten zu überspringen.
+- **`/etc/bunkerweb/variables.env` nach dem Paket schreiben**, als vollständige Datei, mit Besitzer `root:nginx` und Modus `0660`. Das Installationsskript des Pakets setzt den Besitzer von `/etc/bunkerweb` zurück und legt eine Platzhalterdatei an, die Ihre Datei ersetzt.
+- **Änderungen nur durch einen Neustart von `bunkerweb-scheduler` anwenden, wie es die Beispiele tun.** Der Scheduler liest `variables.env` beim Start, daher übernimmt dies die Einstellungen, die der Scheduler verarbeitet, auch solche, die er nur beim Start liest, etwa `DATABASE_URI`, was ein Reload nicht leistet. NGINX liefert während des Neustarts weiter aus, und der Scheduler lädt es neu. Die unter [Konfiguration und Dienst](#konfiguration-und-dienst) beschriebenen Ausnahmen, die Änderung der Listen-Ports und `KEEP_CONFIG_ON_RESTART`, erfordern weiterhin einen Neustart von `bunkerweb`, den die Beispiele nicht ausführen. Ein Neustart direkt nach einer Neuinstallation kann etwa 40 Sekunden dauern (das Protokoll zeigt `Timeout while waiting scheduler to stop`); das ist zu erwarten.
+
+Nach einem erfolgreichen Neustart speichern die Beispiele den SHA-256 der angewendeten Datei in `/var/lib/bunkerweb-cm/variables.env.sha256` (die Beispiele legen `/var/lib/bunkerweb-cm` als `root:root 0700` an und erzwingen das bei jedem Lauf) und starten neu, sobald `variables.env` nicht mehr dazu passt oder die Datei fehlt; ein Lauf, der auf halbem Weg abgebrochen wurde, wird so vom nächsten Lauf abgeschlossen. Wenn Sie diese Datei löschen, erzwingt das beim nächsten Lauf einen Neustart. Der Neustart erfolgt auch, wenn diese Datei keine reguläre Datei ist, die root gehört. Die Beispiele starten `bunkerweb` nie neu, eine Änderung der Listen-Ports erfordert diesen Neustart daher weiterhin von Hand. Bei einem erneuten Lauf ohne Änderungen meldet Ansible `changed=0` und Puppet beendet sich mit 0 (mit `--detailed-exitcodes` bedeutet 2, dass es etwas geändert hat).
+
+=== "Ansible"
+
+    ```yaml
+    # BunkerWeb Linux packages: install, hold, configure. Run: ansible-playbook bunkerweb.yml
+    # Assumes the nginx.org and BunkerWeb repositories (and epel-release on RHEL family) are already set up.
+    - hosts: all
+      become: true
+      vars:
+        nginx_version: "1.30.8"
+        bunkerweb_version: "1.6.19~rc1"
+        bunkerweb_settings: # the whole /etc/bunkerweb/variables.env
+          MULTISITE: "yes"
+          SERVER_NAME: ""
+          HTTP_PORT: "80"
+          HTTPS_PORT: "443"
+          API_LISTEN_IP: "127.0.0.1"
+          DNS_RESOLVERS: "9.9.9.9 8.8.8.8"
+      tasks:
+        # BunkerWeb depends on an exact nginx version: install both in ONE transaction, even when they are held.
+        - name: Install nginx and BunkerWeb (Debian family)
+          ansible.builtin.apt:
+            name: ["nginx={{ nginx_version }}-1~{{ ansible_facts['distribution_release'] }}", "bunkerweb={{ bunkerweb_version }}"]
+            allow_downgrade: true
+            allow_change_held_packages: true
+          environment: { UI_WIZARD: "no" } # skips the setup wizard
+          when: ansible_facts['os_family'] == 'Debian'
+        - name: Hold both packages (Debian family)
+          ansible.builtin.dpkg_selections: { name: "{{ item }}", selection: hold }
+          loop: [nginx, bunkerweb]
+          when: ansible_facts['os_family'] == 'Debian'
+
+        - name: Install nginx and BunkerWeb (RHEL family)
+          ansible.builtin.dnf:
+            name: [python3-dnf-plugin-versionlock, "nginx-{{ nginx_version }}", "bunkerweb-{{ bunkerweb_version }}"]
+            allowerasing: true
+            allow_downgrade: true
+            disable_plugin: [versionlock] # an existing lock would block the version change
+          environment: { UI_WIZARD: "no" }
+          when: ansible_facts['os_family'] == 'RedHat'
+        - name: Lock exactly nginx and BunkerWeb at the installed versions (RHEL family)
+          ansible.builtin.shell: |
+            set -e
+            # The versionlock list: the "locklist" setting of the [main] section, read as an INI parser reads it (a missing one fails the run).
+            lockfile=$(python3 -c 'import configparser as c,sys;p=c.ConfigParser(strict=False,interpolation=None,delimiters="=");p.read_file(open(sys.argv[1]));print(p.get("main","locklist"))' /etc/dnf/plugins/versionlock.conf)
+            [ "${lockfile#/}" != "$lockfile" ] || { echo "versionlock: locklist must be an absolute path, got: $lockfile" >&2; exit 1; }
+            lockfile=$(readlink -f "$lockfile") # edit the real file, never a symlink to it
+            [ -f "$lockfile" ] || { echo "versionlock: $lockfile is not a regular file" >&2; exit 1; }
+            for pass in 1 2; do
+              installed=$(rpm -q --qf '%{NAME}-%{EPOCHNUM}:%{VERSION}-%{RELEASE}.*\n' nginx bunkerweb)
+              list=$(dnf versionlock list)
+              # these two packages in any form, not nginx-module-*; grep status 1 is "no match", anything else fails the run
+              locked=$(printf '%s\n' "$list" | grep -E '^!?(nginx|bunkerweb)([^-A-Za-z0-9_]|-[^A-Za-z]|$)' || [ $? = 1 ])
+              [ "$(printf '%s\n' "$locked" | sort)" = "$(printf '%s\n' "$installed" | sort)" ] && exit 0
+              [ $pass = 2 ] && { echo "versionlock entries left: $locked" >&2; exit 1; }
+              # Build the complete new list in a copy (same directory, owner, mode and SELinux context), then publish it with one
+              # rename: a read error leaves the list untouched, and the packages are never unlocked. The old entries are removed by
+              # exact text: "dnf versionlock delete" reads nginx* as a glob and drops nginx-module-* locks too.
+              tmp=$(mktemp "$lockfile.XXXXXX"); trap 'rm -f "$tmp"' EXIT
+              cp -a "$lockfile" "$tmp"
+              printf '%s\n' "$locked" | grep -vxFf - "$lockfile" >"$tmp" || [ $? = 1 ]
+              printf '%s\n' "$installed" >>"$tmp"
+              mv "$tmp" "$lockfile"
+              echo "locks replaced"
+            done
+          register: lock
+          changed_when: "'locks replaced' in lock.stdout"
+          when: ansible_facts['os_family'] == 'RedHat'
+
+        - name: Write variables.env, after the package (its install script resets ownership)
+          ansible.builtin.copy:
+            dest: /etc/bunkerweb/variables.env
+            content: |
+              {% for key, value in bunkerweb_settings.items() %}
+              {{ key }}={{ value }}
+              {% endfor %}
+            owner: root
+            group: nginx
+            mode: "0660"
+        - name: Enable and start BunkerWeb
+          ansible.builtin.service: { name: "{{ item }}", state: started, enabled: true }
+          loop: [bunkerweb, bunkerweb-scheduler]
+        # Record what was applied, not what was written: restart the scheduler when the SHA-256 of variables.env differs
+        # from the one stored after the last successful restart, so a run that stopped half way is finished by the next one.
+        # The marker lives in a directory of its own: the package gives /var/lib/bunkerweb to nginx, and root must not write there.
+        # A restart, not a reload: the scheduler reads variables.env when it starts, and a reload sent while it is
+        # still starting is ignored. This does not restart bunkerweb (the scheduler reloads it): a change of listening
+        # ports still needs "systemctl restart bunkerweb".
+        - name: Create the marker directory, root only
+          ansible.builtin.file: { path: /var/lib/bunkerweb-cm, state: directory, owner: root, group: root, mode: "0700" }
+        - name: Apply the settings
+          ansible.builtin.shell: |
+            set -e
+            dir=/var/lib/bunkerweb-cm
+            applied=$dir/variables.env.sha256
+            now=$(sha256sum /etc/bunkerweb/variables.env)
+            # Trust the marker only as a regular file owned by root, never a symlink or a file planted before the directory was secured.
+            [ -f $applied ] && [ ! -L $applied ] && [ "$(stat -c %u $applied)" = 0 ] && [ "$now" = "$(cat $applied)" ] && exit 0
+            systemctl restart bunkerweb-scheduler
+            tmp=$(mktemp $dir/.sha256.XXXXXX)
+            echo "$now" >$tmp
+            mv -fT $tmp $applied # a rename replaces a symlink instead of writing through it
+            echo restarted
+          register: apply
+          changed_when: "'restarted' in apply.stdout"
+    ```
+
+    Speichern Sie es als `bunkerweb.yml` und führen Sie es aus:
+
+    ```shell
+    ansible-playbook -i <inventory> bunkerweb.yml
+    ```
+
+=== "Puppet"
+
+    ```puppet
+    # BunkerWeb Linux packages: install, hold, configure. Run: puppet apply bunkerweb.pp
+    # Assumes the nginx.org and BunkerWeb repositories (and epel-release on RHEL family) are already set up.
+    $nginx_version     = '1.30.8'
+    $bunkerweb_version = '1.6.19~rc1'
+    $settings = { # the whole /etc/bunkerweb/variables.env
+      'MULTISITE'     => 'yes',
+      'SERVER_NAME'   => '',
+      'HTTP_PORT'     => '80',
+      'HTTPS_PORT'    => '443',
+      'API_LISTEN_IP' => '127.0.0.1',
+      'DNS_RESOLVERS' => '9.9.9.9 8.8.8.8',
+    }
+
+    Exec { provider => shell, path => ['/usr/bin', '/bin', '/usr/sbin'] }
+
+    # BunkerWeb depends on an exact nginx version: install both in ONE transaction, even when they are held.
+    # That needs an exec: a package resource cannot pass UI_WIZARD=no (skips the setup wizard) or change held packages.
+    if $facts['os']['family'] == 'Debian' {
+      $nginx_pkg = "nginx=${nginx_version}-1~${facts['os']['distro']['codename']}"
+      $install   = "apt-get install -y --allow-downgrades --allow-change-held-packages ${nginx_pkg} bunkerweb=${bunkerweb_version}"
+      $installed = "test \"$(dpkg-query -W -f='\${Version} ' bunkerweb nginx)\" = \"${bunkerweb_version} ${nginx_version}-1~${facts['os']['distro']['codename']} \""
+      $hold      = 'apt-mark hold nginx bunkerweb'
+      $held      = 'apt-mark showhold | grep -qx nginx && apt-mark showhold | grep -qx bunkerweb'
+    } else {
+      $install   = "dnf install -y --allowerasing --disableplugin=versionlock python3-dnf-plugin-versionlock nginx-${nginx_version} bunkerweb-${bunkerweb_version}"
+      $installed = "rpm -q python3-dnf-plugin-versionlock nginx-${nginx_version} bunkerweb-${bunkerweb_version}"
+      # The lock entries of exactly nginx and bunkerweb, in any form, must equal the installed versions. CHECK=1 only checks.
+      $lock = @(LOCK)
+        set -e
+        # The versionlock list: the "locklist" setting of the [main] section, read as an INI parser reads it (a missing one fails the run).
+        lockfile=$(python3 -c 'import configparser as c,sys;p=c.ConfigParser(strict=False,interpolation=None,delimiters="=");p.read_file(open(sys.argv[1]));print(p.get("main","locklist"))' /etc/dnf/plugins/versionlock.conf)
+        [ "${lockfile#/}" != "$lockfile" ] || { echo "versionlock: locklist must be an absolute path, got: $lockfile" >&2; exit 1; }
+        lockfile=$(readlink -f "$lockfile") # edit the real file, never a symlink to it
+        [ -f "$lockfile" ] || { echo "versionlock: $lockfile is not a regular file" >&2; exit 1; }
+        for pass in 1 2; do
+          installed=$(rpm -q --qf '%{NAME}-%{EPOCHNUM}:%{VERSION}-%{RELEASE}.*\n' nginx bunkerweb)
+          list=$(dnf versionlock list)
+          # these two packages in any form, not nginx-module-*; grep status 1 is "no match", anything else fails the run
+          locked=$(printf '%s\n' "$list" | grep -E '^!?(nginx|bunkerweb)([^-A-Za-z0-9_]|-[^A-Za-z]|$)' || [ $? = 1 ])
+          [ "$(printf '%s\n' "$locked" | sort)" = "$(printf '%s\n' "$installed" | sort)" ] && exit 0
+          [ -n "$CHECK" ] && exit 1
+          [ $pass = 2 ] && { echo "versionlock entries left: $locked" >&2; exit 1; }
+          # Build the complete new list in a copy (same directory, owner, mode and SELinux context), then publish it with one
+          # rename: a read error leaves the list untouched, and the packages are never unlocked. The old entries are removed by
+          # exact text: "dnf versionlock delete" reads nginx* as a glob and drops nginx-module-* locks too.
+          tmp=$(mktemp "$lockfile.XXXXXX"); trap 'rm -f "$tmp"' EXIT
+          cp -a "$lockfile" "$tmp"
+          printf '%s\n' "$locked" | grep -vxFf - "$lockfile" >"$tmp" || [ $? = 1 ]
+          printf '%s\n' "$installed" >>"$tmp"
+          mv "$tmp" "$lockfile"
+          echo "locks replaced"
+        done
+        |- LOCK
+      $hold      = $lock
+      $held      = "CHECK=1\n${lock}"
+    }
+
+    exec { 'install':
+      command     => $install,
+      unless      => $installed,
+      environment => ['UI_WIZARD=no', 'DEBIAN_FRONTEND=noninteractive'],
+      timeout     => 900,
+    }
+    exec { 'hold':
+      command => $hold,
+      unless  => $held,
+      require => Exec['install'],
+    }
+    # After the package: its install script resets ownership under /etc/bunkerweb.
+    file { '/etc/bunkerweb/variables.env':
+      owner   => 'root',
+      group   => 'nginx',
+      mode    => '0660',
+      content => join($settings.map |$key, $value| { "${key}=${value}\n" }, ''),
+      require => Exec['hold'],
+    }
+    service { 'bunkerweb':
+      ensure  => running,
+      enable  => true,
+      require => Exec['install'],
+    }
+    service { 'bunkerweb-scheduler':
+      ensure  => running,
+      enable  => true,
+      require => Exec['install'],
+    }
+    # Record what was applied, not what was written: restart the scheduler when the SHA-256 of variables.env differs from
+    # the one stored after the last successful restart, so a run that stopped half way is finished by the next one.
+    # The marker lives in a directory of its own: the package gives /var/lib/bunkerweb to nginx, and root must not write there.
+    # A restart, not a reload: the scheduler reads variables.env when it starts, and a reload sent while it is still
+    # starting is ignored. This does not restart bunkerweb (the scheduler reloads it): a change of listening ports
+    # still needs "systemctl restart bunkerweb".
+    file { '/var/lib/bunkerweb-cm':
+      ensure => directory,
+      owner  => 'root',
+      group  => 'root',
+      mode   => '0700',
+    }
+    exec { 'apply settings':
+      # Trust the marker only as a regular file owned by root, never a symlink or a file planted before the directory was
+      # secured. The marker is replaced by a rename, which replaces a symlink instead of writing through it.
+      command => 'now=$(sha256sum /etc/bunkerweb/variables.env) && systemctl restart bunkerweb-scheduler && tmp=$(mktemp /var/lib/bunkerweb-cm/.sha256.XXXXXX) && echo "$now" >$tmp && mv -fT $tmp /var/lib/bunkerweb-cm/variables.env.sha256',
+      unless  => 'f=/var/lib/bunkerweb-cm/variables.env.sha256; now=$(sha256sum /etc/bunkerweb/variables.env) && test -f $f && test ! -L $f && test "$(stat -c %u $f)" = 0 && test "$now" = "$(cat $f)"',
+      require => [File['/etc/bunkerweb/variables.env', '/var/lib/bunkerweb-cm'], Service['bunkerweb-scheduler']],
+    }
+    ```
+
+    Speichern Sie es als `bunkerweb.pp` und führen Sie es aus:
+
+    ```shell
+    sudo puppet apply bunkerweb.pp
+    ```
+
+Für ein Upgrade ändern Sie die beiden Versionsvariablen (`nginx_version` und `bunkerweb_version` in Ansible, `$nginx_version` und `$bunkerweb_version` in Puppet) und führen die Automatisierung erneut aus. Sie aktualisiert beide Pakete in einer Transaktion und setzt die Sperren wieder.
+
+Die Beispiele sind auf Fedora nicht getestet; Fedora verwendet DNF 5 und handhabt Versionssperren anders.
 
 ### Transparente Huge Pages {#linux-transparent-huge-pages}
 
