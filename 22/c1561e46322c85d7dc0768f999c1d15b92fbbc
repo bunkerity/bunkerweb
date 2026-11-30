@@ -1,0 +1,25 @@
+misc/dev/docker-compose.all-in-one.api.yml
+  s_67522df5b48ec8::t_13b2558d2b48e7 27,31
+misc/dev/docker-compose.all-in-one.yml
+  s_67522df5b48ec8::t_13b2558d2b48e7 35
+misc/dev/docker-compose.all-in-one.ui.yml
+  s_67522df5b48ec8::t_13b2558d2b48e7 36
+misc/dev/docker-compose.all-in-one.autoconf.yml
+  s_67522df5b48ec8::t_13b2558d2b48e7 32,36
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "22c1561e46322c85d7dc0768f999c1d15b92fbbc",
+  "prompts": {},
+  "sessions": {
+    "s_67522df5b48ec8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8a7c8c2f-29e1-4596-bea4-0006c981caf5",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
