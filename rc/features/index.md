@@ -1,6 +1,6 @@
 # Features
 
-This section contains the full list of settings supported by BunkerWeb. If you are not yet familiar with BunkerWeb, you should first read the [concepts](https://docs.bunkerweb.io/1.6.19~rc1/concepts/) section of the documentation. Please follow the instructions for your own [integration](https://docs.bunkerweb.io/1.6.19~rc1/integrations/) on how to apply the settings.
+This section contains the full list of settings supported by BunkerWeb. If you are not yet familiar with BunkerWeb, you should first read the [concepts](https://docs.bunkerweb.io/1.6.19~rc2/concepts/) section of the documentation. Please follow the instructions for your own [integration](https://docs.bunkerweb.io/1.6.19~rc2/integrations/) on how to apply the settings.
 
 ## Global settings
 
@@ -115,18 +115,21 @@ The value is a list of reasons separated by spaces, among `crowdsec`, `bad_behav
 
 === "Network & Port Settings"
 
-    | Setting                 | Default      | Context   | Multiple | Description                                                                            |
-    | ----------------------- | ------------ | --------- | -------- | -------------------------------------------------------------------------------------- |
-    | `HTTP_PORT`             | `8080`       | global    | Yes      | **HTTP Port:** Port number for HTTP traffic. Leave empty to disable HTTP listening.    |
-    | `HTTPS_PORT`            | `8443`       | global    | Yes      | **HTTPS Port:** Port number for HTTPS traffic. Leave empty to disable HTTPS listening. |
-    | `USE_IPV6`              | `no`         | global    | No       | **IPv6 Support:** Enable IPv6 connectivity.                                            |
-    | `DNS_RESOLVERS`         | `127.0.0.11` | global    | No       | **DNS Resolvers:** DNS addresses of resolvers to use.                                  |
-    | `CLIENT_BODY_TIMEOUT`   | `10s`        | multisite | No       | **Client Body Timeout:** Timeout for reading the client request body.                  |
-    | `CLIENT_HEADER_TIMEOUT` | `10s`        | multisite | No       | **Client Header Timeout:** Timeout for reading the client request header.              |
-    | `KEEPALIVE_TIMEOUT`     | `15s`        | global    | No       | **Keepalive Timeout:** Timeout for keep-alive client connections.                      |
-    | `SEND_TIMEOUT`          | `10s`        | global    | No       | **Send Timeout:** Timeout for transmitting a response to the client.                   |
+    | Setting                  | Default      | Context   | Multiple | Description                                                                                                |
+    | ------------------------ | ------------ | --------- | -------- | ---------------------------------------------------------------------------------------------------------- |
+    | `HTTP_PORT`              | `8080`       | global    | Yes      | **HTTP Port:** Port number for HTTP traffic. Leave empty to disable HTTP listening.                        |
+    | `HTTPS_PORT`             | `8443`       | global    | Yes      | **HTTPS Port:** Port number for HTTPS traffic. Leave empty to disable HTTPS listening.                     |
+    | `USE_IPV6`               | `no`         | global    | No       | **IPv6 Support:** Enable IPv6 connectivity.                                                                |
+    | `DNS_RESOLVERS`          | `127.0.0.11` | global    | No       | **DNS Resolvers:** DNS addresses of resolvers to use.                                                      |
+    | `DNS_FAILURE_CACHE_TIME` | `60`         | global    | No       | **DNS Failure Cache Time:** Seconds a failed DNS lookup is remembered before it is sent again (1 to 3600). |
+    | `CLIENT_BODY_TIMEOUT`    | `10s`        | multisite | No       | **Client Body Timeout:** Timeout for reading the client request body.                                      |
+    | `CLIENT_HEADER_TIMEOUT`  | `10s`        | multisite | No       | **Client Header Timeout:** Timeout for reading the client request header.                                  |
+    | `KEEPALIVE_TIMEOUT`      | `15s`        | global    | No       | **Keepalive Timeout:** Timeout for keep-alive client connections.                                          |
+    | `SEND_TIMEOUT`           | `10s`        | global    | No       | **Send Timeout:** Timeout for transmitting a response to the client.                                       |
 
     Set `CLIENT_HEADER_TIMEOUT` and `CLIENT_BODY_TIMEOUT` per service for long-lived gRPC streams (for example, `netbird.example.com_CLIENT_HEADER_TIMEOUT=1d`). Keep the global `CLIENT_HEADER_TIMEOUT` short: it also bounds TLS handshakes on the default server and how long incomplete handshakes can keep old workers alive after a reload. Existing `client_header_timeout` or `client_body_timeout` directives in `server-http` custom configurations keep working when the service inherits the global value. Remove the matching custom directive when setting a different per-service timeout to avoid duplicate directives.
+
+    A failed DNS lookup (timeout, SERVFAIL, REFUSED) is remembered for `DNS_FAILURE_CACHE_TIME` seconds, so a resolver outage no longer sends reverse DNS and DNSBL queries on every request. A remembered failure is never treated as a missing record.
 
 === "Stream Server Settings"
 
@@ -265,7 +268,7 @@ The value is a list of reasons separated by spaces, among `crowdsec`, `bad_behav
 
 ## ACME  (PRO)
 
-For a more detailed guide, see the [advanced usages](https://docs.bunkerweb.io/1.6.19~rc1/advanced/#acme) documentation.
+For a more detailed guide, see the [advanced usages](https://docs.bunkerweb.io/1.6.19~rc2/advanced/#acme) documentation.
 
 STREAM support :white_check_mark:
 
@@ -315,7 +318,7 @@ Advanced ACME certificate management with custom CA support, certificate monitor
 
 ## Anti DDoS  (PRO)
 
-For a more detailed guide, see the [advanced usages](https://docs.bunkerweb.io/1.6.19~rc1/advanced/#anti-ddos-pro) documentation.
+For a more detailed guide, see the [advanced usages](https://docs.bunkerweb.io/1.6.19~rc2/advanced/#anti-ddos-pro) documentation.
 
 STREAM support :x:
 
@@ -618,6 +621,53 @@ BunkerWeb allows you to specify certain users, IPs, or requests that should bypa
         - Cap.js **instrumentation challenges** (on by default) run server-supplied JavaScript via `eval`, which a nonce cannot authorize. BunkerWeb runs the widget in an isolated same-origin iframe that carries the needed `'unsafe-eval'`, so the main challenge page keeps a strict, eval-free CSP — no configuration required.
 
     Refer to the [Common Settings](#common-settings) for additional configuration options.
+
+=== "ALTCHA"
+
+    ALTCHA adds a proof-of-work challenge. Host the browser widget and challenge endpoint on your own HTTPS origin, such as `https://altcha.example.com`, and run a verifier under your control. Serve `dist/altcha.js` from the [official `altcha@2.2.4` npm package](https://www.npmjs.com/package/altcha/v/2.2.4) unchanged as a JavaScript module at `/assets/altcha.min.js`. The frame checks its integrity. Serve baseline v1 SHA challenges from `GET /v1/challenge?apiKey=<sitekey>` and omit `X-Altcha-Config` overrides. Allow the protected site's HTTPS origin in CORS for both the module and the challenge endpoint. Configure any reverse proxy or CDN to keep challenges and challenge pages out of shared caches.
+
+    Use a DNS hostname for the browser-facing HTTPS origin and for every HTTPS verifier. Leave `ANTIBOT_ALTCHA_BACKEND_URL` empty to use the frontend for verification. A private HTTP verifier can use an IP address.
+
+    | Setting                       | Default | Context   | Multiple | Description                                                 |
+    | ----------------------------- | ------- | --------- | -------- | ----------------------------------------------------------- |
+    | `USE_ANTIBOT`                 | `no`    | multisite | no       | Select the ALTCHA challenge with `altcha`.                  |
+    | `ANTIBOT_ALTCHA_FRONTEND_URL` |         | multisite | no       | HTTPS origin for the browser widget and challenge endpoint. |
+    | `ANTIBOT_ALTCHA_BACKEND_URL`  |         | multisite | no       | Internal verifier origin. Empty uses the frontend origin.   |
+    | `ANTIBOT_ALTCHA_SITEKEY`      |         | multisite | no       | Public site key sent to the challenge endpoint.             |
+    | `ANTIBOT_ALTCHA_SECRET`       |         | multisite | no       | Required server-side secret for the verification request.   |
+
+    Use origins for both URLs. An origin consists of a scheme, host and optional port. Keep the verifier endpoint private to BunkerWeb, especially when it shares the frontend origin. The widget runs in an isolated frame on the protected site.
+
+    The challenge form submits `altcha` and `next` to BunkerWeb. BunkerWeb sends `POST /v1/verify/signature` with JSON fields `"payload"` (the `altcha` form value) and `"secret"`. It accepts only HTTP 200 with a JSON object containing `"verified": true` and an `"apiKey"` string equal to the configured site key. The verifier must validate the proof and site binding, enforce expiry, and atomically consume each proof once across all verifier replicas.
+
+    The free, open-source ALTCHA widget and SDK can be used with an operator-supplied verifier that implements this v1 contract. Sentinel is a separate paid, self-hosted product. Verify the exact Sentinel release against this contract before deployment. [ALTCHA licensing and product comparison](https://altcha.org/docs/open-source-vs-paid/)
+
+    **Helm with Kubernetes Ingress**
+
+    For an existing `app.example.com` service already discovered by BunkerWeb, configure the secret first. In the Scheduler namespace, provision a Secret named `altcha-app` with the key `secret`. Reference it from these Helm values. The `app.example.com_` prefix scopes the setting to that service.
+
+    ```yaml
+    scheduler:
+      extraEnvs:
+        - name: app.example.com_ANTIBOT_ALTCHA_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: altcha-app
+              key: secret
+    ```
+
+    Add these annotations to the existing Ingress. Give each service its own site key and matching secret. Set the frontend, backend and site key here, and keep the secret in the Secret reference above.
+
+    ```yaml
+    metadata:
+      annotations:
+        bunkerweb.io/USE_ANTIBOT: "altcha"
+        bunkerweb.io/ANTIBOT_ALTCHA_FRONTEND_URL: "https://altcha.example.com"
+        bunkerweb.io/ANTIBOT_ALTCHA_BACKEND_URL: "https://altcha-verifier.example.com"
+        bunkerweb.io/ANTIBOT_ALTCHA_SITEKEY: "app-site-key"
+    ```
+
+    To roll back, restore the previous `USE_ANTIBOT` value and its settings in the Ingress, wait for BunkerWeb to apply the change, and verify a challenge with the previous provider. Then remove the unused ALTCHA settings and Secret reference.
 
 ### Example Configurations
 
@@ -1084,7 +1134,7 @@ Follow these steps to configure and use the Blacklist feature:
 2. **Configure block rules:** Define which IPs, networks, rDNS patterns, ASNs, User-Agents, or URIs should be blocked.
 3. **Set up ignore rules:** Specify any exceptions that should bypass the blacklist checks.
 4. **Add external sources:** Configure URLs for automatically downloading and updating blacklist data.
-5. **Monitor effectiveness:** Check the [web UI](https://docs.bunkerweb.io/1.6.19~rc1/web-ui/) to see statistics on blocked requests.
+5. **Monitor effectiveness:** Check the [web UI](https://docs.bunkerweb.io/1.6.19~rc2/web-ui/) to see statistics on blocked requests.
 
 !!! info "stream mode"
     When using stream mode, only IP, rDNS, and ASN checks will be performed.
@@ -1393,7 +1443,7 @@ Follow these steps to configure and use the BunkerNet feature:
 2. **Initial registration:** Upon first startup, your instance will automatically register with the BunkerNet API and receive a unique identifier.
 3. **Automatic updates:** Your instance will automatically download the latest threat database on a regular schedule.
 4. **Automatic reporting:** When your instance blocks a malicious IP address, it will automatically contribute this data to the community.
-5. **Monitor protection:** Check the [web UI](https://docs.bunkerweb.io/1.6.19~rc1/web-ui/) to see statistics on threats blocked by BunkerNet intelligence.
+5. **Monitor protection:** Check the [web UI](https://docs.bunkerweb.io/1.6.19~rc2/web-ui/) to see statistics on threats blocked by BunkerNet intelligence.
 
 ### Configuration Settings
 
@@ -1491,7 +1541,7 @@ Pro tip: When viewing your alerts, click the "columns" option and check the "con
 
 ## Cache  (PRO)
 
-For a more detailed guide, see the [advanced usages](https://docs.bunkerweb.io/1.6.19~rc1/advanced/#cache-pro) documentation.
+For a more detailed guide, see the [advanced usages](https://docs.bunkerweb.io/1.6.19~rc2/advanced/#cache-pro) documentation.
 
 STREAM support :x:
 
@@ -1738,7 +1788,7 @@ Follow these steps to configure and use the Country feature:
 1. **Define your strategy:** Decide whether you want to use a whitelist approach (allow only specific countries) or a blacklist approach (block specific countries).
 2. **Configure countries or groups:** Add ISO 3166-1 alpha-2 country codes (two-letter codes like US, GB, FR) and/or supported group tokens (like `@EU`, `@SCHENGEN`) to either the `WHITELIST_COUNTRY` or `BLACKLIST_COUNTRY` setting.
 3. **Apply settings:** Once configured, the country-based restrictions will apply to all visitors to your site.
-4. **Monitor effectiveness:** Check the [web UI](https://docs.bunkerweb.io/1.6.19~rc1/web-ui/) to see statistics on blocked requests by country.
+4. **Monitor effectiveness:** Check the [web UI](https://docs.bunkerweb.io/1.6.19~rc2/web-ui/) to see statistics on blocked requests by country.
 
 ### Configuration Settings
 
@@ -2000,7 +2050,7 @@ Follow one of the environment-specific guides below so the CrowdSec agent ingest
     services:
       bunkerweb:
         # This is the name that will be used to identify the instance in the Scheduler
-        image: bunkerity/bunkerweb:1.6.19-rc1
+        image: bunkerity/bunkerweb:1.6.19-rc2
         ports:
           - "80:8080/tcp"
           - "443:8443/tcp"
@@ -2017,7 +2067,7 @@ Follow one of the environment-specific guides below so the CrowdSec agent ingest
             syslog-address: "udp://10.20.30.254:514" # The IP address of the syslog service
 
       bw-scheduler:
-        image: bunkerity/bunkerweb-scheduler:1.6.19-rc1
+        image: bunkerity/bunkerweb-scheduler:1.6.19-rc2
         environment:
           <<: *bw-env
           BUNKERWEB_INSTANCES: "bunkerweb" # Make sure to set the correct instance name
@@ -2184,7 +2234,7 @@ Follow one of the environment-specific guides below so the CrowdSec agent ingest
 
     The BunkerWeb All-In-One (AIO) Docker image comes with CrowdSec fully integrated. You don't need to set up a separate CrowdSec instance or manually configure acquisition files for BunkerWeb logs when using the internal CrowdSec agent.
 
-    Refer to the [All-In-One (AIO) Image integration documentation](https://docs.bunkerweb.io/1.6.19~rc1/integrations/#crowdsec-integration).
+    Refer to the [All-In-One (AIO) Image integration documentation](https://docs.bunkerweb.io/1.6.19~rc2/integrations/#crowdsec-integration).
 
 ### Step&nbsp;2 – Configure BunkerWeb settings
 
@@ -2311,7 +2361,7 @@ A service with `USE_CROWDSEC` set to `yes` and both URLs empty checks nothing, a
 
 ## Custom Pages  (PRO)
 
-For a more detailed guide, see the [advanced usages](https://docs.bunkerweb.io/1.6.19~rc1/advanced/#custom-pages-pro) documentation.
+For a more detailed guide, see the [advanced usages](https://docs.bunkerweb.io/1.6.19~rc2/advanced/#custom-pages-pro) documentation.
 
 STREAM support :x:
 
@@ -2522,7 +2572,7 @@ Follow these steps to configure and use the DNSBL feature:
 1. **Control the feature:** DNSBL is enabled by default. Set `USE_DNSBL` to `no` to disable it.
 2. **Configure DNSBL servers:** Add the domain names of the DNSBL services you want to use to the `DNSBL_LIST` setting.
 3. **Apply settings:** Once configured, BunkerWeb will automatically check incoming connections against the specified DNSBL servers.
-4. **Monitor effectiveness:** Check the [web UI](https://docs.bunkerweb.io/1.6.19~rc1/web-ui/) to see statistics on requests blocked by DNSBL checks.
+4. **Monitor effectiveness:** Check the [web UI](https://docs.bunkerweb.io/1.6.19~rc2/web-ui/) to see statistics on requests blocked by DNSBL checks.
 
 ### Configuration Settings
 
@@ -2623,7 +2673,7 @@ Follow these steps to configure and use the DNSBL feature:
 
 <p align='center'></p>
 
-For a more detailed guide, see the [advanced usages](https://docs.bunkerweb.io/1.6.19~rc1/advanced/#easy-resolve-pro) documentation.
+For a more detailed guide, see the [advanced usages](https://docs.bunkerweb.io/1.6.19~rc2/advanced/#easy-resolve-pro) documentation.
 
 STREAM support :x:
 
@@ -2729,7 +2779,7 @@ Follow these steps to configure and use the Greylist feature:
 1. **Enable the feature:** The Greylist feature is disabled by default. Set the `USE_GREYLIST` setting to `yes` to enable it.
 2. **Configure greylist rules:** Define which IPs, networks, rDNS patterns, ASNs, User-Agents, or URIs should be greylisted.
 3. **Add external sources:** Optionally, configure URLs for automatically downloading and updating greylist data.
-4. **Monitor access:** Check the [web UI](https://docs.bunkerweb.io/1.6.19~rc1/web-ui/) to see which visitors are being allowed or denied.
+4. **Monitor access:** Check the [web UI](https://docs.bunkerweb.io/1.6.19~rc2/web-ui/) to see which visitors are being allowed or denied.
 
 !!! tip "Access Control Behavior"
     When the greylist feature is enabled with the `USE_GREYLIST` setting set to `yes`:
@@ -3399,7 +3449,7 @@ Follow these steps to configure and use the HTML Injection feature:
 
 ## LDAP SSO  (PRO)
 
-For a more detailed guide, see the [advanced usages](https://docs.bunkerweb.io/1.6.19~rc1/advanced/#ldap-sso-pro) documentation.
+For a more detailed guide, see the [advanced usages](https://docs.bunkerweb.io/1.6.19~rc2/advanced/#ldap-sso-pro) documentation.
 
 STREAM support :x:
 
@@ -3729,7 +3779,7 @@ The Limit plugin in BunkerWeb provides robust capabilities to enforce limiting p
 2. **Enable Global Rate Limiting:** Use `USE_LIMIT_REQ_GLOBAL` to cap the total aggregate request rate for a service, independent of client IP or URL, when protecting origin capacity matters more than per-client fairness.
 3. **Enable Connection Limiting:** Use `USE_LIMIT_CONN` to enable connection limiting and set the maximum number of concurrent connections for different protocols.
 4. **Apply Granular Control:** Create multiple rate limit rules for different URLs to provide varying levels of protection across your site.
-5. **Monitor Effectiveness:** Use the [web UI](https://docs.bunkerweb.io/1.6.19~rc1/web-ui/) to view statistics on limited requests and connections.
+5. **Monitor Effectiveness:** Use the [web UI](https://docs.bunkerweb.io/1.6.19~rc2/web-ui/) to view statistics on limited requests and connections.
 
 ### Configuration Settings
 
@@ -3884,7 +3934,7 @@ When `SECURITY_MODE` is `detect`, connection limits are evaluated and logged (`l
 
 <p align='center'></p>
 
-For a more detailed guide, see the [advanced usages](https://docs.bunkerweb.io/1.6.19~rc1/advanced/#load-balancer-pro) documentation.
+For a more detailed guide, see the [advanced usages](https://docs.bunkerweb.io/1.6.19~rc2/advanced/#load-balancer-pro) documentation.
 
 STREAM support :x:
 
@@ -3916,7 +3966,7 @@ Provides load balancing feature to group of upstreams with optional healthchecks
 
 ## Maintenance  (PRO)
 
-For a more detailed guide, see the [advanced usages](https://docs.bunkerweb.io/1.6.19~rc1/advanced/#maintenance-pro) documentation.
+For a more detailed guide, see the [advanced usages](https://docs.bunkerweb.io/1.6.19~rc2/advanced/#maintenance-pro) documentation.
 
 STREAM support :x:
 
@@ -3938,7 +3988,7 @@ The Metrics plugin provides comprehensive monitoring and data collection capabil
 2. These metrics include counters for blocked requests, performance measurements, and various security-related statistics.
 3. The data is stored efficiently in memory, with configurable limits to prevent excessive resource usage.
 4. For multi-instance setups, Redis can be used to centralize and aggregate metrics data.
-5. The collected metrics can be accessed through the API or visualized in the [web UI](https://docs.bunkerweb.io/1.6.19~rc1/web-ui/).
+5. The collected metrics can be accessed through the API or visualized in the [web UI](https://docs.bunkerweb.io/1.6.19~rc2/web-ui/).
 6. This information helps you identify security threats, troubleshoot issues, and optimize your configuration.
 
 ### Technical Implementation
@@ -3959,7 +4009,7 @@ Follow these steps to configure and use the Metrics feature:
 1. **Enable the feature:** Metrics collection is enabled by default. You can control this with the `USE_METRICS` setting.
 2. **Configure memory allocation:** Set the amount of memory to allocate for metrics storage using the `METRICS_MEMORY_SIZE` setting.
 3. **Set storage limits:** Define how many blocked requests to store per worker and in Redis with the respective settings.
-4. **Access the data:** View the collected metrics through the [web UI](https://docs.bunkerweb.io/1.6.19~rc1/web-ui/) or API endpoints.
+4. **Access the data:** View the collected metrics through the [web UI](https://docs.bunkerweb.io/1.6.19~rc2/web-ui/) or API endpoints.
 5. **Analyze the information:** Use the gathered data to identify patterns, detect security issues, and optimize your configuration.
 
 ### Collected Metrics
@@ -4097,7 +4147,7 @@ For example, `/metrics/requests` returns information about blocked requests.
 
 ## Migration  (PRO)
 
-For a more detailed guide, see the [advanced usages](https://docs.bunkerweb.io/1.6.19~rc1/advanced/#migration-pro) documentation.
+For a more detailed guide, see the [advanced usages](https://docs.bunkerweb.io/1.6.19~rc2/advanced/#migration-pro) documentation.
 
 STREAM support :white_check_mark:
 
@@ -4301,7 +4351,7 @@ Whether you need to restrict HTTP methods, manage request sizes, optimize file c
         - Verify plugin integrity using checksums when available.
         - Regularly review and update plugins to ensure security and compatibility.
 
-        For more details, refer to the [Plugins documentation](https://docs.bunkerweb.io/1.6.19~rc1/plugins/).
+        For more details, refer to the [Plugins documentation](https://docs.bunkerweb.io/1.6.19~rc2/plugins/).
 
     | Setting                 | Default | Context | Multiple | Description                                                                    |
     | ----------------------- | ------- | ------- | -------- | ------------------------------------------------------------------------------ |
@@ -4435,7 +4485,7 @@ Follow these steps to configure and use ModSecurity:
 1. **Enable the feature:** ModSecurity is enabled by default. This can be controlled using the `USE_MODSECURITY` setting.
 2. **Select a CRS version:** Choose a version of the OWASP Core Rule Set (v3 or v4).
 3. **Add plugins:** Optionally activate CRS plugins to enhance rule coverage.
-4. **Monitor and tune:** Use logs and the [web UI](https://docs.bunkerweb.io/1.6.19~rc1/web-ui/) to identify false positives and adjust settings.
+4. **Monitor and tune:** Use logs and the [web UI](https://docs.bunkerweb.io/1.6.19~rc2/web-ui/) to identify false positives and adjust settings.
 
 ### Configuration Settings
 
@@ -4690,7 +4740,7 @@ BunkerWeb evaluates each handshake against the CA bundle and policy you configur
 
 1. The plugin watches HTTPS handshakes on the selected site.
 2. During the TLS exchange, BunkerWeb inspects the client certificate and verifies its chain against your configured trust store.
-3. The verification mode decides whether unauthenticated clients are rejected, allowed with warnings, or accepted for diagnostics.
+3. The verification mode decides whether unauthenticated clients are rejected, let through, or accepted for diagnostics. See "What each mode protects" below.
 4. (Optional) BunkerWeb exposes the verification outcome through `X-SSL-Client-*` headers so your application layer can apply finer-grained logic.
 
 !!! success "Key benefits"
@@ -4706,37 +4756,83 @@ Follow these steps to deploy mutual TLS with confidence:
 
 1. **Enable the feature:** Set `USE_MTLS` to `yes` on the sites that require certificate authentication.
 2. **Provide the CA bundle:** Point `MTLS_CA_CERTIFICATE` at a PEM file readable by the Scheduler, or supply the bundle inline as base64/PEM data with `MTLS_CA_CERTIFICATE_DATA`. The Scheduler validates, caches, and distributes the bundle to every instance, so no per-instance mounting is needed.
-3. **Select the verification mode:** Pick `on` for mandatory certificates, `optional` to allow fallbacks, or `optional_no_ca` for temporary diagnostics.
+3. **Select the verification mode:** Pick `on` for mandatory certificates, `optional` to let clients without a certificate through (and require one only on the paths listed in `MTLS_URL`), or `optional_no_ca` for temporary diagnostics.
 4. **Tune chain depth:** Adjust `MTLS_VERIFY_DEPTH` if your organization issues intermediate certificates beyond the default depth.
 5. **Forward results (optional):** Keep `MTLS_FORWARD_CLIENT_HEADERS` at `yes` when upstream services should inspect the presented certificate.
 6. **Maintain revocation data:** If you publish a CRL, set `MTLS_CRL` (or `MTLS_CRL_DATA`) so BunkerWeb can deny revoked certificates.
+7. **Choose what plain HTTP does:** `MTLS_HTTP_POLICY` (`redirect` by default) decides what happens to plain HTTP requests that mTLS should have protected.
+8. **Decide whether certificate failures count toward bans (optional):** `MTLS_COUNT_BAD_BEHAVIOR` (`no` by default) lets Bad Behavior count them.
 
 The Scheduler validates the whole candidate CA bundle and every CRL before replacing either cached file. A CRL is refused when it cannot be parsed, or when its issuer is part of the bundle and the signature does not verify against it; a CRL signed by a CA that is absent from the bundle is published with a warning, because NGINX builds the chain from the intermediates the client presents. An unreadable, malformed or mismatched replacement keeps the previous CA/CRL pair and logs an error. Rotate the CA and its CRL together, and correct invalid sources promptly, especially before a CRL expires. Clearing both `MTLS_CRL` and `MTLS_CRL_DATA` deliberately removes revocation checking. Removing the CA configuration, disabling mTLS, or deleting the service removes its cached material; while `USE_MTLS` stays `yes` with any mode other than `optional_no_ca`, `ssl_verify_client` then applies against a built-in placeholder CA, so every client gets a 400 with `on` and every client presenting a certificate gets a 400 with `optional`, until a CA is configured again. Effective removals request a reload.
 
+The `client-cert` job runs every hour, so a CA bundle or CRL file you replace on disk is picked up within the hour. It logs an error for an expired CRL (every client of the CA that signed it is refused until a fresh CRL is published) and for an expired CA certificate. It logs a warning for a CRL that expires within 7 days, for a CA certificate that expires within 30 days, for a certificate of the bundle that is not a CA, and, once at least one CRL is configured, for each CA of the bundle that has no CRL. The warning for a missing CRL names each CA without a CRL: every CA that issues a certificate of the chain, the root included, must have its CRL in the set, or clients whose chain includes a certificate it issued are refused. The job still publishes the material in each case: NGINX refuses the affected clients either way, and keeping older material would be no better.
+
+### What each mode protects
+
+"Reaches your backend" means the request is forwarded to the service once the other BunkerWeb plugins have accepted it too.
+
+- **`on`:** every HTTPS request needs a certificate that validates against the CA bundle. A request with no certificate or an invalid one gets a `400` from NGINX and never reaches your backend. Plain HTTP follows `MTLS_HTTP_POLICY`, on every path.
+- **`optional` without `MTLS_URL`:** enforces nothing by itself. A client without a certificate reaches your backend, on HTTPS and on plain HTTP. A client that presents an invalid certificate is still refused (`400`) on HTTPS. Use it when your application reads the forwarded `X-SSL-Client-*` headers and decides for itself.
+- **`optional` with `MTLS_URL`:** only the paths that match a rule need a valid certificate. On HTTPS a client without one gets a `403` on those paths. On plain HTTP those paths follow `MTLS_HTTP_POLICY`. Every other path reaches your backend with or without a certificate, on HTTPS and on HTTP. A client that presents an invalid certificate is refused (`400`) on every path.
+- **`optional_no_ca`:** for diagnostics, not protection. NGINX asks for a certificate and tolerates the trust-chain errors (self-signed certificate, unknown issuer, untrusted chain), so a client that no CA vouches for still completes the handshake. Any other verification error still refuses the client with a `400` on HTTPS, for example an expired or revoked certificate. Without `MTLS_URL` it enforces nothing. With `MTLS_URL`, the matching paths still need a certificate that validates against a CA bundle, and with no CA bundle configured nothing can validate, so those paths deny every client.
+
+In `SECURITY_MODE=detect`, the denials and redirects that BunkerWeb itself issues (per-path rule, plain HTTP policy, invalid `MTLS_URL` rule) are logged and not enforced, and the request goes on to the next plugin. The handshake-level check of `on` and `optional` is done by NGINX and is not affected by the security mode.
+
+### Plain HTTP requests
+
+A client certificate travels only inside TLS, so the handshake check cannot protect plain HTTP. For a service with `USE_MTLS` set to `yes`, `MTLS_HTTP_POLICY` decides what happens to a plain HTTP request that mTLS should have protected: every path when `MTLS_VERIFY_CLIENT` is `on`, the `MTLS_URL` paths otherwise. Under `optional` or `optional_no_ca` without `MTLS_URL`, mTLS protects nothing on HTTPS, so nothing on HTTP either.
+
+- `redirect` (default): the client gets a `301` to the same URL over HTTPS. A request without a usable `Host` header is denied instead. It keeps the port of the `Host` header, as the SSL plugin's redirect does: where the HTTP and HTTPS ports differ and are not the standard 80/443 pair, the client is sent over HTTPS to the HTTP port number, so use `MTLS_HTTP_POLICY=deny` there, or redirect in front of BunkerWeb.
+- `deny`: the request is refused with the deny status (`DENY_HTTP_STATUS`, `403` by default).
+- `allow`: plain HTTP is served as before when `MTLS_VERIFY_CLIENT` is `on`. The `MTLS_URL` paths stay denied.
+
+An HTTPS redirect already issued by the SSL plugin (`REDIRECT_HTTP_TO_HTTPS`, or `AUTO_REDIRECT_HTTP_TO_HTTPS` when it detects HTTPS) comes first, so the policy only sees the plain HTTP requests that redirect lets through. ACME HTTP-01 challenges stay reachable: a plain HTTP `GET` or `HEAD` on `/.well-known/acme-challenge/<token>` is not touched when a solver owns it, which means the local Let's Encrypt solver with the token present, or `LETS_ENCRYPT_PASSTHROUGH` or `ACME_PASSTHROUGH` set to `yes`. Any other path under `/.well-known/acme-challenge/` follows the policy. Set `LISTEN_HTTP` to `no` on the service to close the plain HTTP port entirely.
+
 ### Configuration Settings
 
-| Setting                        | Default | Context   | Multiple | Description                                                                                                                                                                                                                                               |
-| ------------------------------ | ------- | --------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `USE_MTLS`                     | `no`    | multisite | no       | **Use mutual TLS:** Enable client certificate authentication for the current site.                                                                                                                                                                        |
-| `MTLS_CA_CERTIFICATE_PRIORITY` | `file`  | multisite | no       | **Client CA bundle priority:** Source of the client CA bundle: `file` (path) or `data` (base64/PEM).                                                                                                                                                      |
-| `MTLS_CA_CERTIFICATE`          |         | multisite | no       | **Client CA bundle path:** Path to the trusted client CA bundle (PEM), readable by the Scheduler. Required when `MTLS_VERIFY_CLIENT` is `on` or `optional`.                                                                                               |
-| `MTLS_CA_CERTIFICATE_DATA`     |         | multisite | no       | **Client CA bundle data:** Trusted client CA bundle supplied directly as base64 or plaintext PEM (e.g. through the web UI).                                                                                                                               |
-| `MTLS_VERIFY_CLIENT`           | `on`    | multisite | no       | **Verify client mode:** Choose whether certificates are required (`on`), optional (`optional`), or accepted without CA validation (`optional_no_ca`).                                                                                                     |
-| `MTLS_URL`                     |         | multisite | yes      | **mTLS URL:** Regex matched against the request URI to enforce a valid client certificate only on matching paths (HTTP only). Requires `MTLS_VERIFY_CLIENT` set to `optional` or `optional_no_ca`. Leave empty to enforce mTLS on the whole site.         |
-| `MTLS_VERIFY_DEPTH`            | `2`     | multisite | no       | **Verify depth:** Maximum certificate chain depth accepted for client certificates.                                                                                                                                                                       |
-| `MTLS_FORWARD_CLIENT_HEADERS`  | `yes`   | multisite | no       | **Forward client headers:** Propagate verification results (`X-SSL-Client-*` headers with status, DN, issuer, serial, fingerprint, validity window). Client-supplied `X-SSL-*` headers are always stripped on ingress, so these values cannot be spoofed. |
-| `MTLS_CRL_PRIORITY`            | `file`  | multisite | no       | **Client CRL priority:** Source of the CRL: `file` (path) or `data` (base64/PEM).                                                                                                                                                                         |
-| `MTLS_CRL`                     |         | multisite | no       | **Client CRL path:** Optional path to a PEM-encoded certificate revocation list, readable by the Scheduler. Applied only when the CA bundle is successfully loaded. nginx requires the CRL file to contain a CRL for every CA in the verification chain.  |
-| `MTLS_CRL_DATA`                |         | multisite | no       | **Client CRL data:** Certificate revocation list supplied directly as base64 or plaintext PEM.                                                                                                                                                            |
+| Setting                        | Default    | Context   | Multiple | Description                                                                                                                                                                                                                                                                                                                                                                                                                |
+| ------------------------------ | ---------- | --------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `USE_MTLS`                     | `no`       | multisite | no       | **Use mutual TLS:** Enable client certificate authentication for the current site.                                                                                                                                                                                                                                                                                                                                         |
+| `MTLS_CA_CERTIFICATE_PRIORITY` | `file`     | multisite | no       | **Client CA bundle priority:** Source of the client CA bundle: `file` (path) or `data` (base64/PEM).                                                                                                                                                                                                                                                                                                                       |
+| `MTLS_CA_CERTIFICATE`          |            | multisite | no       | **Client CA bundle path:** Path to the trusted client CA bundle (PEM), readable by the Scheduler. Required when `MTLS_VERIFY_CLIENT` is `on` or `optional`.                                                                                                                                                                                                                                                                |
+| `MTLS_CA_CERTIFICATE_DATA`     |            | multisite | no       | **Client CA bundle data:** Trusted client CA bundle supplied directly as base64 or plaintext PEM (e.g. through the web UI).                                                                                                                                                                                                                                                                                                |
+| `MTLS_VERIFY_CLIENT`           | `on`       | multisite | no       | **Verify client mode:** `on` requires a valid certificate on every HTTPS request. `optional` asks for a certificate, refuses an invalid one and enforces nothing more unless `MTLS_URL` is set. `optional_no_ca` asks for a certificate without validating it against a CA (diagnostics only). See "What each mode protects".                                                                                              |
+| `MTLS_URL`                     |            | multisite | yes      | **mTLS URL:** Regex on the normalized request URI that requires a valid client certificate only on matching paths, on HTTPS and on plain HTTP. Requires `MTLS_VERIFY_CLIENT` set to `optional`. Case-sensitive, anchor it on a directory. Leave empty for no per-path rule: with `optional` or `optional_no_ca` nothing is enforced, and requiring a certificate on the whole site needs `MTLS_VERIFY_CLIENT` set to `on`. |
+| `MTLS_HTTP_POLICY`             | `redirect` | multisite | no       | **HTTP policy:** What to do with a plain HTTP request that mTLS should have protected: `redirect` it to HTTPS, `deny` it, or `allow` it (server-wide mode only, the `MTLS_URL` paths stay denied).                                                                                                                                                                                                                         |
+| `MTLS_COUNT_BAD_BEHAVIOR`      | `no`       | multisite | no       | **Count mTLS failures in Bad Behavior:** Let Bad Behavior count the `400` that NGINX answers for a missing or invalid client certificate, and the denials mTLS issues itself. When `no`, a client without a valid certificate is not banned for that alone.                                                                                                                                                                |
+| `MTLS_VERIFY_DEPTH`            | `2`        | multisite | no       | **Verify depth:** Maximum certificate chain depth accepted for client certificates.                                                                                                                                                                                                                                                                                                                                        |
+| `MTLS_FORWARD_CLIENT_HEADERS`  | `yes`      | multisite | no       | **Forward client headers:** Propagate verification results (`X-SSL-Client-*` headers with status, DN, issuer, serial, fingerprint, validity window). Client-supplied `X-SSL-*` headers are always stripped on ingress, so these values cannot be spoofed.                                                                                                                                                                  |
+| `MTLS_CRL_PRIORITY`            | `file`     | multisite | no       | **Client CRL priority:** Source of the CRL: `file` (path) or `data` (base64/PEM).                                                                                                                                                                                                                                                                                                                                          |
+| `MTLS_CRL`                     |            | multisite | no       | **Client CRL path:** Optional path to a PEM-encoded certificate revocation list, readable by the Scheduler. Applied only when the CA bundle is successfully loaded. NGINX needs a CRL from every CA that issues a certificate of the chain, the root included. An expired CRL refuses the clients of its CA.                                                                                                               |
+| `MTLS_CRL_DATA`                |            | multisite | no       | **Client CRL data:** Certificate revocation list supplied directly as base64 or plaintext PEM.                                                                                                                                                                                                                                                                                                                             |
 
-!!! tip "Anchor a path pattern to cover everything below it"
-    Write `^/admin(/|$)` rather than `^/admin$`. A pattern anchored on a single exact path does not match `/admin/`, `/admin%2f` or `/admin;foo`, and your application may still serve the same resource on those. Matching runs on the decoded, dot-resolved path, so `/a/../admin` and `//admin` are already covered.
+!!! info "A new CRL or client CA change drops the cached TLS sessions"
+    A CRL or client CA bundle change drops every cached TLS session of the instance once, because the session cache is named after a hash of the published CA bundles and CRLs. A revoked certificate cannot resume an earlier session, and every other client does one full handshake.
+
+!!! tip "Write `MTLS_URL` rules with care"
+    - The match is case-sensitive: `^/admin` does not match `/Admin`. Start the pattern with `(?i)` to ignore case.
+    - The regex runs on the URI as NGINX normalizes it (decoded, dot segments resolved, repeated slashes merged), without the query string, so `/a/../admin` and `//admin` are already covered.
+    - Anchor on a directory, not on a file name. Write `^/admin(/|$)` rather than `^/admin$`, which does not match `/admin/`. A rule anchored on a file name such as `^/admin/index\.html$` does not cover `/admin/` either: NGINX serves it from that file through an internal redirect.
+    - Path parameters such as `/admin;x=1`, and any other normalization your backend applies on top of NGINX's (for example `..;/` or backslashes), are yours to cover in the regex. BunkerWeb matches the URI NGINX sees.
+    - An invalid regex fails closed: every request that no earlier rule matched is denied (`403`) until you fix it. BunkerWeb logs an error that names the service and the pattern at startup and after each reload.
 
 !!! tip "Configure once, distributed everywhere"
     CA bundles and revocation lists do not need to be mounted into the BunkerWeb containers. Supply them to the Scheduler only, as a file path or inline data; the Scheduler validates them, caches them, and distributes them to every instance. Updates are picked up and redistributed automatically on the next job run.
 
 !!! warning "Provide the CA bundle for strict modes"
     When `MTLS_VERIFY_CLIENT` is `on` or `optional`, the Scheduler must be able to validate and cache a client CA bundle. Until it has validated and distributed one, every instance falls back to a placeholder CA that no client can chain to. With `on` that means every client is rejected, where the service previously ran with client verification switched off entirely. With `optional` a client that presents no certificate is still allowed through, which is what that mode means; enforcement for those requests comes from `MTLS_URL` when it is set, and nothing enforces them when it is left empty. A client that does present a certificate is rejected, because nothing can be validated against the placeholder. Use `optional_no_ca` only for diagnostics because it weakens client authentication. After a Scheduler restart with a non-persistent `/var/cache/bunkerweb`, that state lasts until the first job run completes and redistributes the CA bundle, so use a persistent cache volume where a strict enforcement posture is required.
+
+!!! warning "mTLS runs before the whitelist"
+    mTLS is evaluated right after the SSL plugin and before the whitelist. A client that matches `WHITELIST_IP`, `WHITELIST_URI`, `WHITELIST_USER_AGENT` (or a default `WHITELIST_RDNS` or `WHITELIST_ASN` entry) still needs a certificate where mTLS requires one. Before 1.6.19 the whitelist skipped the `MTLS_URL` check. To restore that precedence, set `PLUGINS_ORDER_ACCESS` to `ssl whitelist mtls`. If you set `PLUGINS_ORDER_ACCESS` yourself, globally or per service, your value is kept: when it does not name `mtls`, mTLS still runs after the whitelist there. Put `mtls` right after `ssl` in that value.
+
+!!! info "Bad Behavior does not count certificate failures by default"
+    With `MTLS_COUNT_BAD_BEHAVIOR` at `no`, the `400` that NGINX answers when the client certificate is missing or invalid, and the denials mTLS issues itself (per-path rule, plain HTTP policy, invalid `MTLS_URL` regex), are not counted by the Bad Behavior plugin, so a client without a valid certificate is not banned for that alone. Any other `400` on the same service still counts. Set it to `yes` to count them again. The answer to a missing or invalid certificate is now BunkerWeb's `400` error page when the Errors plugin handles `400` (the default, unless `ERRORS` sets a custom page for `400`); otherwise it stays NGINX's stock page.
+
+!!! info "Stream services"
+    On a stream service only the handshake-level check applies, so only `MTLS_VERIFY_CLIENT` set to `on` enforces anything. A client without a certificate is let through by `optional` and `optional_no_ca`, and `MTLS_URL` and `MTLS_HTTP_POLICY` are HTTP only.
+
+!!! info "`X-SSL-Client-*` headers reach reverse proxy and gRPC upstreams only"
+    BunkerWeb forwards the verification results to services configured with the reverse proxy or gRPC plugins. PHP/FastCGI and custom locations do not receive them: pass the `$ssl_client_*` NGINX variables yourself in your configuration.
 
 !!! info "Trusted certificate vs. verification"
     BunkerWeb reuses the same CA bundle for client verification and for building trust chains, keeping revocation checks and handshake validation consistent.
@@ -4753,10 +4849,10 @@ The Scheduler validates the whole candidate CA bundle and every CRL before repla
     then forward it with `REVERSE_PROXY_HEADERS: "X-SSL-Client-Verify $trusted_ssl_verify"`. `REVERSE_PROXY_HEADERS` alone does not work: `$http_x_ssl_client_verify` is already empty by the time `proxy_set_header` evaluates it, whereas `set` runs in the server-rewrite phase, before the strip.
 
 !!! warning "Per-path mTLS requires optional mode"
-    NGINX's `ssl_verify_client` directive is server-scope only — it cannot be set per `location`. To require a certificate on some paths only, set `MTLS_VERIFY_CLIENT` to `optional` so the handshake completes for every path, then list the protected paths in `MTLS_URL_n`. BunkerWeb enforces the certificate per-request in Lua on the matching URLs. Use `optional` for real enforcement: `optional_no_ca` skips CA chain validation, so a matching URL would accept any presented certificate and provides no meaningful protection. If you leave `MTLS_VERIFY_CLIENT` at `on` while setting `MTLS_URL_n`, NGINX rejects certificate-less clients during the handshake before BunkerWeb can apply the per-path logic, so enforcement stays site-wide (BunkerWeb logs a warning at startup in this case). If an `MTLS_URL_n` value is not a valid regex, BunkerWeb fails closed — requests are denied (`403`) and the offending pattern is logged — rather than silently letting the path through; fix the pattern to restore service.
+    NGINX's `ssl_verify_client` directive is server-scope only: it cannot be set per `location`. To require a certificate on some paths only, set `MTLS_VERIFY_CLIENT` to `optional` so the handshake completes for every path, then list the protected paths in `MTLS_URL_n`. BunkerWeb enforces the certificate per-request in Lua on the matching URLs. Use `optional` for real enforcement: `optional_no_ca` skips the CA check at the handshake, and the per-path check still needs a certificate that validates against a CA bundle, so with no CA bundle configured the matching paths deny every client. If you leave `MTLS_VERIFY_CLIENT` at `on` while setting `MTLS_URL_n`, NGINX rejects certificate-less clients during the handshake before BunkerWeb can apply the per-path logic, so enforcement stays site-wide (BunkerWeb logs a warning at startup in this case).
 
 !!! info "Browser certificate prompts with optional mode"
-    The TLS handshake happens before NGINX knows which URL was requested, so under `optional` NGINX still sends a `CertificateRequest` on every connection. Enforcement becomes per-path, but the handshake-level invitation does not — browsers may still prompt for a certificate on unprotected paths (behaviour varies per browser). On those paths BunkerWeb allows the request whether or not a certificate is presented.
+    The TLS handshake happens before NGINX knows which URL was requested, so under `optional` NGINX still sends a `CertificateRequest` on every connection. Enforcement becomes per-path, but the handshake-level invitation does not: browsers may still prompt for a certificate on unprotected paths (behaviour varies per browser). On those paths BunkerWeb allows the request whether or not a certificate is presented.
 
 ### Example Configurations
 
@@ -4774,7 +4870,7 @@ The Scheduler validates the whole candidate CA bundle and every CRL before repla
 
 === "Optional client authentication"
 
-    Allow anonymous users but forward certificate details when a client presents one:
+    Allow anonymous users but forward certificate details when a client presents one. This enforces nothing by itself: your application decides from the forwarded headers:
 
     ```yaml
     USE_MTLS: "yes"
@@ -4801,23 +4897,24 @@ The Scheduler validates the whole candidate CA bundle and every CRL before repla
     USE_MTLS: "yes"
     MTLS_CA_CERTIFICATE: "/etc/bunkerweb/mtls/partner-ca.pem"
     MTLS_VERIFY_CLIENT: "optional"
-    MTLS_URL_1: "^/login"
-    MTLS_URL_2: "^/admin"
+    MTLS_URL_1: "^/login(/|$)"
+    MTLS_URL_2: "^/admin(/|$)"
     MTLS_FORWARD_CLIENT_HEADERS: "yes"
     ```
 
-    | Request      | Certificate       | Result                              |
-    | ------------ | ----------------- | ----------------------------------- |
-    | `GET /`      | none              | Allowed (path not under mTLS)       |
-    | `GET /login` | none              | Denied (`403`)                      |
-    | `GET /login` | valid             | Allowed, `X-SSL-Client-*` forwarded |
-    | `GET /login` | invalid / expired | Denied (`403`)                      |
+    | Request             | Certificate       | Result                                                 |
+    | ------------------- | ----------------- | ------------------------------------------------------ |
+    | `GET /`             | none              | Allowed (path not under mTLS)                          |
+    | `GET /login`        | none              | Denied (`403`)                                         |
+    | `GET /login`        | valid             | Allowed, `X-SSL-Client-*` forwarded                    |
+    | any path            | invalid / expired | Refused (`400`) by NGINX                               |
+    | `GET /login` (HTTP) | none              | Redirected to HTTPS (`MTLS_HTTP_POLICY` is `redirect`) |
 
 ## OpenAPI Validator  (PRO)
 
 <p align='center'></p>
 
-For a more detailed guide, see the [advanced usages](https://docs.bunkerweb.io/1.6.19~rc1/advanced/#openapi-validator-pro) documentation.
+For a more detailed guide, see the [advanced usages](https://docs.bunkerweb.io/1.6.19~rc2/advanced/#openapi-validator-pro) documentation.
 
 STREAM support :x:
 
@@ -4838,7 +4935,7 @@ Validates incoming HTTP requests against an OpenAPI / Swagger specification.
 
 <p align='center'></p>
 
-For a more detailed guide, see the [advanced usages](https://docs.bunkerweb.io/1.6.19~rc1/advanced/#openid-connect-pro) documentation.
+For a more detailed guide, see the [advanced usages](https://docs.bunkerweb.io/1.6.19~rc2/advanced/#openid-connect-pro) documentation.
 
 STREAM support :x:
 
@@ -5007,10 +5104,10 @@ The Pro plugin bundles advanced features and enhancements for enterprise deploym
 
 Follow these steps to configure and use the Pro features:
 
-1. **Obtain a license key:** start a 30-day free trial or purchase a Pro license from the [BunkerWeb Panel](https://panel.bunkerweb.io/store/bunkerweb-pro?utm_campaign=self&utm_source=doc) ([step-by-step guide](https://docs.bunkerweb.io/1.6.19~rc1/index/#pro-version)).
+1. **Obtain a license key:** start a 30-day free trial or purchase a Pro license from the [BunkerWeb Panel](https://panel.bunkerweb.io/store/bunkerweb-pro?utm_campaign=self&utm_source=doc) ([step-by-step guide](https://docs.bunkerweb.io/1.6.19~rc2/index/#pro-version)).
 2. **Configure your license key:** Use the `PRO_LICENSE_KEY` setting to configure your license.
 3. **Let BunkerWeb handle the rest:** Once configured with a valid license, Pro plugins are automatically downloaded and activated.
-4. **Monitor your Pro status:** Check the health indicators in the [web UI](https://docs.bunkerweb.io/1.6.19~rc1/web-ui/) to confirm your Pro subscription status.
+4. **Monitor your Pro status:** Check the health indicators in the [web UI](https://docs.bunkerweb.io/1.6.19~rc2/web-ui/) to confirm your Pro subscription status.
 
 ### Configuration Settings
 
@@ -5044,7 +5141,7 @@ Follow these steps to configure and use the Pro features:
 - **BunkerWeb PRO Standard:** Full access to Pro features without technical support.
 - **BunkerWeb PRO Enterprise:** Full access to Pro features with dedicated technical support.
 
-You can explore Pro features with a free 30-day trial. Start it from the [BunkerWeb Panel](https://panel.bunkerweb.io/store/bunkerweb-pro?utm_campaign=self&utm_source=doc) and learn more about flexible pricing options based on the number of services protected by BunkerWeb PRO: order a plan, then keep **Free 30 Days Trial** as the payment method at checkout ([step-by-step guide](https://docs.bunkerweb.io/1.6.19~rc1/index/#pro-version)).
+You can explore Pro features with a free 30-day trial. Start it from the [BunkerWeb Panel](https://panel.bunkerweb.io/store/bunkerweb-pro?utm_campaign=self&utm_source=doc) and learn more about flexible pricing options based on the number of services protected by BunkerWeb PRO: order a plan, then keep **Free 30 Days Trial** as the payment method at checkout ([step-by-step guide](https://docs.bunkerweb.io/1.6.19~rc2/index/#pro-version)).
 
 ## Prometheus exporter  (PRO)
 
@@ -5596,7 +5693,7 @@ Follow these steps to configure and use the Reverse Proxy feature:
     !!! info "Reusing backend connections"
         `REVERSE_PROXY_KEEPALIVE=yes` only makes BunkerWeb send the configured HTTP version (`1.1` by default) and an empty `Connection` header to the backend. It does not create a connection pool: with an ordinary `REVERSE_PROXY_HOST` URL, NGINX opens a new connection to the backend for each request.
 
-        To reuse backend connections, declare a named `upstream` with `keepalive` in an [`http` custom configuration](https://docs.bunkerweb.io/1.6.19~rc1/advanced/#custom-configurations), then point `REVERSE_PROXY_HOST` at the group name **without a port**: the port goes on the `server` line of the `upstream`.
+        To reuse backend connections, declare a named `upstream` with `keepalive` in an [`http` custom configuration](https://docs.bunkerweb.io/1.6.19~rc2/advanced/#custom-configurations), then point `REVERSE_PROXY_HOST` at the group name **without a port**: the port goes on the `server` line of the `upstream`.
 
         ```nginx
         upstream app_pool {
@@ -5962,7 +6059,7 @@ Follow these steps to configure and use the Reverse Scan feature:
 1. **Enable the feature:** Set the `USE_REVERSE_SCAN` setting to `yes` to enable client port scanning.
 2. **Configure ports to scan:** Customize the `REVERSE_SCAN_PORTS` setting to specify which client ports should be checked.
 3. **Set scan timeout:** Adjust the `REVERSE_SCAN_TIMEOUT` to balance thorough scanning with performance.
-4. **Monitor scan activity:** Check logs and the [web UI](https://docs.bunkerweb.io/1.6.19~rc1/web-ui/) to review scan results and potential security incidents.
+4. **Monitor scan activity:** Check logs and the [web UI](https://docs.bunkerweb.io/1.6.19~rc2/web-ui/) to review scan results and potential security incidents.
 
 ### Configuration Settings
 
@@ -6122,7 +6219,7 @@ For more information, see the [robots.txt documentation](https://www.robotstxt.o
 
 ## SAML  (PRO)
 
-For a more detailed guide, see the [advanced usages](https://docs.bunkerweb.io/1.6.19~rc1/advanced/#saml-pro) documentation.
+For a more detailed guide, see the [advanced usages](https://docs.bunkerweb.io/1.6.19~rc2/advanced/#saml-pro) documentation.
 
 STREAM support :x:
 
@@ -6601,7 +6698,7 @@ Integrate easily the BunkerWeb UI.
 
 ## UI Single Sign-On  (PRO)
 
-For a more detailed guide, see the [advanced usages](https://docs.bunkerweb.io/1.6.19~rc1/advanced/#ui-single-sign-on-pro) documentation.
+For a more detailed guide, see the [advanced usages](https://docs.bunkerweb.io/1.6.19~rc2/advanced/#ui-single-sign-on-pro) documentation.
 
 STREAM support :x:
 
@@ -6632,7 +6729,7 @@ Enable SSO authentication for the BunkerWeb web interface by reading headers set
 
 <p align='center'></p>
 
-For a more detailed guide, see the [advanced usages](https://docs.bunkerweb.io/1.6.19~rc1/advanced/#user-manager-pro) documentation.
+For a more detailed guide, see the [advanced usages](https://docs.bunkerweb.io/1.6.19~rc2/advanced/#user-manager-pro) documentation.
 
 STREAM support :x:
 
@@ -6666,7 +6763,7 @@ Follow these steps to configure and use the Whitelist feature:
 1. **Enable the feature:** Whitelist is enabled by default (`USE_WHITELIST=yes`), with preset rDNS suffixes and ASN `32934`. Review these trusted sources; set `USE_WHITELIST=no` to disable it.
 2. **Configure allow rules:** Define which IPs, networks, rDNS patterns, ASNs, User-Agents, or URIs should be whitelisted.
 3. **Add external sources:** Configure URLs for automatically downloading and updating whitelist data.
-4. **Monitor access:** Check the [web UI](https://docs.bunkerweb.io/1.6.19~rc1/web-ui/) to see which visitors are being allowed or denied.
+4. **Monitor access:** Check the [web UI](https://docs.bunkerweb.io/1.6.19~rc2/web-ui/) to see which visitors are being allowed or denied.
 
 !!! info "stream mode"
     When using stream mode, only IP, rDNS, and ASN checks are performed.
@@ -6843,7 +6940,7 @@ TrustedMonitor/\d+\.\d+
 
 ## Wildcard  (PRO)
 
-For a more detailed guide, see the [advanced usages](https://docs.bunkerweb.io/1.6.19~rc1/advanced/#wildcard-pro) documentation.
+For a more detailed guide, see the [advanced usages](https://docs.bunkerweb.io/1.6.19~rc2/advanced/#wildcard-pro) documentation.
 
 STREAM support :x:
 
