@@ -1,0 +1,21 @@
+tests/ui/reader.yml
+  s_8826f2b7a0c568::t_4212677c3b6a6c 221-224
+  s_8826f2b7a0c568::t_7fccb14b8051bb 123,127,130
+  s_8826f2b7a0c568::t_d3ecfd1c3f0ab3 124-126
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "d05c35f55028422fe0e7eb2032450a4e7dd9f7f2",
+  "prompts": {},
+  "sessions": {
+    "s_8826f2b7a0c568": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1c60b275-3dfc-464a-b46d-67c26f6c0cdd",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
