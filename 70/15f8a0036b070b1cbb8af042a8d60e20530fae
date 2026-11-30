@@ -1,0 +1,29 @@
+src/common/core/modsecurity/confs/http/modsecurity-rules-global-crs.conf.modsec
+  s_df2393f7722e4f::t_21ef84eb9ad71b 163-167
+  s_df2393f7722e4f::t_2560406f547806 208-209
+  s_df2393f7722e4f::t_ec47eb05607d96 210
+tests/unit/gen/test_modsec_whitelist_kill_switch.py
+  s_df2393f7722e4f::t_19d197ac339928 81
+  s_df2393f7722e4f::t_1f6492fab1cc71 1-45,49-80,82-98,107-121
+  s_df2393f7722e4f::t_50d5b4238ac6d3 46-48,99-106
+src/common/core/modsecurity/confs/server-http/modsecurity-rules.conf.modsec
+  s_df2393f7722e4f::t_70976c21aa7fe3 213-217
+  s_df2393f7722e4f::t_25f89aac965a73 278-280
+  s_df2393f7722e4f::t_e87de241c8c9b4 281-282
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "7015f8a0036b070b1cbb8af042a8d60e20530fae",
+  "prompts": {},
+  "sessions": {
+    "s_df2393f7722e4f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5ead14a0-35b9-4fc8-9e63-9935aab33c00",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
