@@ -20,6 +20,7 @@
 - [BUGFIX] `core`: a DNS resolver failure is remembered for `DNS_FAILURE_CACHE_TIME` seconds (60 by default), so an outage no longer sends reverse DNS and DNSBL queries on every request. It is still never treated as a missing record.
 - [BUGFIX] `core`: a failed forward lookup during reverse DNS confirmation no longer caches a negative whitelist, greylist or antibot result for a day.
 - [BUGFIX] `modsecurity`: a whitelisted client no longer triggers the phase 1 CRS rules that follow the whitelist rule 9800000, in block and detect mode. Per-service custom `modsec` phase 1 rules placed after the CRS are skipped too. (Fixes #4248)
+- [BUGFIX] `letsencrypt`: Let's Encrypt HTTP-01 works again on RHEL 9 family installs: the certbot hooks run with the scheduler's Python interpreter. (Fixes #4249)
 - [DOCS] `linux`: add tested Ansible and Puppet examples (restart only the scheduler to apply changes, resume an interrupted run, exact `nginx` and `bunkerweb` version locks on RHEL), say how to get EPEL on RHEL, install the `versionlock` plugin first, use `dnf makecache` in the RedHat install, and reload the scheduler after editing `variables.env`.
 
 ## v1.6.19~rc1 - 2026/11/23
