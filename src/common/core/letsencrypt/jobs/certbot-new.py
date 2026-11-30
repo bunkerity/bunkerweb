@@ -9,8 +9,9 @@ from os import getenv, sep
 from os.path import join
 from pathlib import Path
 from re import MULTILINE, search
+from shlex import quote
 from subprocess import DEVNULL, PIPE, STDOUT, Popen, run
-from sys import exit as sys_exit, path as sys_path
+from sys import executable as sys_executable, exit as sys_exit, path as sys_path
 from time import sleep
 from threading import Event, Lock, Thread
 from traceback import format_exc
@@ -75,6 +76,11 @@ RUNNING_LOCK = Lock()
 RUNNING_CERTBOT = 0
 MONITOR_STOP = Event()
 MONITOR_THREAD: Optional[Thread] = None
+
+
+def hook_command(script: str) -> str:
+    # certbot runs a hook through a shell, so the shebang would pick the system python3 (3.9 on RHEL 9), which cannot import the bundled deps
+    return f"{quote(sys_executable)} {quote(JOBS_PATH.joinpath(script).as_posix())}"
 
 
 def _monitor_certbot_progress() -> None:
@@ -896,9 +902,9 @@ def certbot_new(
                 "--manual",
                 "--preferred-challenges=http",
                 "--manual-auth-hook",
-                JOBS_PATH.joinpath("certbot-auth.py").as_posix(),
+                hook_command("certbot-auth.py"),
                 "--manual-cleanup-hook",
-                JOBS_PATH.joinpath("certbot-cleanup.py").as_posix(),
+                hook_command("certbot-cleanup.py"),
             ]
         )
 

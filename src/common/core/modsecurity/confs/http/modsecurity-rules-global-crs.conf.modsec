@@ -160,8 +160,11 @@ include /etc/nginx/modsec-crs/*.conf
     {% endif %}
 include /etc/nginx/http/*.modsec-crs
 
-# Check if client is whitelisted
-SecRule ENV:is_whitelisted "yes" "id:9800000,phase:1,allow,nolog,ctl:ruleEngine=Off"
+# Check if client is whitelisted: ctl:ruleEngine=Off disables phases 2 to 5 and skipAfter jumps over
+# the rest of phase 1 to BW_WHITELIST_END, in block and detect mode alike. allow cannot do both:
+# libModSecurity runs ctl before the disruptive action and then drops allow because the engine is
+# off, and in DetectionOnly it never runs a disruptive action at all.
+SecRule ENV:is_whitelisted "yes" "id:9800000,phase:1,pass,nolog,ctl:ruleEngine=Off,skipAfter:BW_WHITELIST_END"
 
 # include OWASP CRS rules
     {% if effective_crs_version == "3" %}
@@ -201,6 +204,9 @@ include {{ after_file }}
         {% endwith %}
       {% endwith %}
     {% endif %}
+
+# End of the rules a whitelisted client skips (see rule 9800000)
+SecMarker BW_WHITELIST_END
 
 # set reasons data tx vars
 SecRuleUpdateActionById 949110 \

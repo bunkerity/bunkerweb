@@ -1531,10 +1531,10 @@ function antibot:is_ignored_ip()
 	if check_rdns then
 		-- Get rDNS
 		-- luacheck: ignore 421
-		local rdns_list, err = get_rdns(self.ctx.bw.remote_addr, self.ctx, true)
+		local rdns_list, err, remembered = get_rdns(self.ctx.bw.remote_addr, self.ctx, true)
 		if rdns_list then
 			-- Check if rDNS is in ignore list (forward-confirmed before ignoring)
-			local rdns_suffix = rdns_forward_confirmed(
+			local rdns_suffix, _, forward_failed = rdns_forward_confirmed(
 				rdns_list,
 				self.lists["IGNORE_RDNS"],
 				self.ctx,
@@ -1544,9 +1544,12 @@ function antibot:is_ignored_ip()
 			if rdns_suffix then
 				return true, "rDNS " .. rdns_suffix
 			end
+			-- A failed forward lookup leaves the rDNS check incomplete, like a failed rDNS lookup
+			rdns_failed = forward_failed
 		else
 			rdns_failed = true
-			self.logger:log(ERR, "error while getting rdns : " .. err)
+			-- A failure remembered from an earlier request is not logged as an error again
+			self.logger:log(remembered and INFO or ERR, "error while getting rdns : " .. err)
 		end
 	end
 

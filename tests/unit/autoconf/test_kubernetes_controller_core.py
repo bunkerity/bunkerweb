@@ -572,6 +572,190 @@ def test_expired_resource_version_resets_the_stream_without_sleeping(ctrl, fake_
     assert fake_watch.calls[1][2] is None
 
 
+# --- expired watches (#4215) ----------------------------------------------------------------------------
+
+EXPIRED = "Expired: too old resource version: 5 (9)"
+
+
+def lister_at(version="100"):
+    return MagicMock(return_value=SimpleNamespace(metadata=SimpleNamespace(resource_version=version)))
+
+
+def service_event(version, name="svc"):
+    return {"type": "ADDED", "object": name, "raw_object": {"metadata": {"resourceVersion": version}}}
+
+
+def test_an_expired_watch_lists_once_and_resumes_from_the_listed_version(ctrl, fake_watch, monkeypatch):
+    monkeypatch.setattr(module, "time", lambda: 0.0)
+    lister = lister_at("100")
+    fake_watch.script += [ApiException(status=410, reason=EXPIRED), [service_event("101")], Stop()]
+
+    gen = ctrl._get_stream_with_retries("service", lister)
+    event = next(gen)
+    with pytest.raises(Stop):
+        next(gen)
+
+    assert event["raw_object"]["metadata"]["resourceVersion"] == "101"
+    lister.assert_called_once_with(limit=1, _request_timeout=module.API_REQUEST_TIMEOUT)
+    assert [call[2] for call in fake_watch.calls] == [None, "100", "101"]
+
+
+def test_an_expired_watch_does_not_reset_to_a_replay_of_every_object(ctrl, fake_watch, monkeypatch):
+    monkeypatch.setattr(module, "time", lambda: 0.0)
+    fake_watch.script += [ApiException(status=410, reason=EXPIRED), Stop()]
+
+    with pytest.raises(Stop):
+        next(ctrl._get_stream_with_retries("service", lister_at("100")))
+
+    assert fake_watch.calls[1][2] is not None
+
+
+def test_repeated_expiry_backs_off_and_never_busy_loops(ctrl, fake_watch, monkeypatch):
+    monkeypatch.setattr(module, "time", lambda: 0.0)
+    lister = lister_at("100")
+    fake_watch.script += [ApiException(status=410, reason=EXPIRED) for _ in range(8)]
+    log = attach_log(ctrl)
+
+    with pytest.raises(RuntimeError, match="Failed to watch service after 8 retries"):
+        next(ctrl._get_stream_with_retries("service", lister, retries=8))
+
+    assert lister.call_count == 8
+    assert len(fake_watch.calls) == 8
+    assert fake_watch.sleeps == [1, 2, 4, 8, 16, 30, 30]
+    assert len(log.messages(logging.INFO)) == 2  # "Starting" once and the first expiry: the repeats are warnings, not a flood
+    assert log.has("expired 2 times in a row, retrying in 1 seconds", logging.WARNING)
+
+
+def test_the_first_expiry_is_visible_at_info_level(ctrl, fake_watch, monkeypatch):
+    monkeypatch.setattr(module, "time", lambda: 0.0)
+    fake_watch.script += [ApiException(status=410, reason=EXPIRED), Stop()]
+    log = attach_log(ctrl)
+
+    with pytest.raises(Stop):
+        next(ctrl._get_stream_with_retries("service", lister_at("100")))
+
+    assert log.has("Kubernetes watch for service expired, resuming from resourceVersion 100", logging.INFO)
+    assert fake_watch.sleeps == []
+
+
+def test_a_stream_that_lived_long_resets_the_expiry_backoff(ctrl, fake_watch, monkeypatch):
+    now = [0.0]
+    monkeypatch.setattr(module, "time", lambda: now[0])
+
+    def lived_long():
+        now[0] += 100
+        return
+        yield
+
+    lister = lister_at("100")
+    fake_watch.script += [ApiException(status=410, reason=EXPIRED), lived_long(), ApiException(status=410, reason=EXPIRED), Stop()]
+
+    with pytest.raises(Stop):
+        next(ctrl._get_stream_with_retries("service", lister))
+
+    assert lister.call_count == 2
+    assert fake_watch.sleeps == []
+
+
+def test_an_http_level_410_is_treated_like_an_expired_stream(ctrl, fake_watch, monkeypatch):
+    monkeypatch.setattr(module, "time", lambda: 0.0)
+    fake_watch.script += [ApiException(status=410, reason="Gone"), Stop()]
+
+    with pytest.raises(Stop):
+        next(ctrl._get_stream_with_retries("service", lister_at("100")))
+
+    assert fake_watch.calls[1][2] == "100"
+
+
+def test_a_gateway_api_lister_returns_a_plain_dict(ctrl, fake_watch, monkeypatch):
+    monkeypatch.setattr(module, "time", lambda: 0.0)
+    lister = MagicMock(return_value={"metadata": {"resourceVersion": "77"}, "items": []})
+    fake_watch.script += [ApiException(status=410, reason=EXPIRED), Stop()]
+
+    with pytest.raises(Stop):
+        next(ctrl._get_stream_with_retries("httproute", lister))
+
+    assert fake_watch.calls[1][2] == "77"
+
+
+def test_when_the_version_cannot_be_read_the_watch_falls_back_to_a_replay_without_a_full_list(ctrl, fake_watch, monkeypatch):
+    monkeypatch.setattr(module, "time", lambda: 0.0)
+    lister = MagicMock(side_effect=ApiException(status=500, reason="boom"))
+    fake_watch.script += [ApiException(status=410, reason=EXPIRED), Stop()]
+
+    with pytest.raises(Stop):
+        next(ctrl._get_stream_with_retries("service", lister))
+
+    lister.assert_called_once_with(limit=1, _request_timeout=module.API_REQUEST_TIMEOUT)
+    assert fake_watch.calls[1][2] is None
+
+
+def test_an_object_deleted_during_the_gap_is_dropped_even_when_the_version_cannot_be_read(wired, fake_db, fake_watch):
+    # Rewritten (L49): this used to assert that no reconciliation was requested when the one-item list failed. The replay
+    # of an empty kind reports nothing, so the deleted Service would stay deployed.
+    wired._pending_apply = True
+    wired._trigger_apply_if_idle()
+    assert fake_db.saved_configs[-1]["app.example.com_USE_ANTIBOT"] == "captcha"
+
+    lister = MagicMock(side_effect=ApiException(status=500, reason="boom"))
+    fake_watch.script += [ApiException(status=410, reason=EXPIRED), Stop()]
+    with pytest.raises(Stop):
+        next(wired._get_stream_with_retries("service", lister))
+
+    assert fake_watch.calls[1][2] is None  # no version: the replay starts empty, no event will report the deletion
+    assert wired._pending_apply is True
+    wired.get_services = lambda: []  # the Service was deleted while the watch was down
+    wired._retry_deferred_apply()
+
+    assert len(fake_db.saved_configs) == 2
+    assert not any(key.startswith("app.example.com_") for key in fake_db.saved_configs[-1])
+    assert wired._pending_apply is False
+
+
+def test_an_expired_watch_asks_for_one_resync(ctrl, fake_watch, monkeypatch):
+    monkeypatch.setattr(module, "time", lambda: 50.0)
+    fake_watch.script += [ApiException(status=410, reason=EXPIRED), Stop()]
+
+    with pytest.raises(Stop):
+        next(ctrl._get_stream_with_retries("service", lister_at("100")))
+
+    assert ctrl._pending_apply is True
+    assert ctrl._apply_retry_at == 50.0
+
+
+def test_a_change_made_while_the_watch_was_expired_is_applied_by_the_resync(wired, fake_db, fake_watch):
+    fake_watch.script += [ApiException(status=410, reason=EXPIRED), Stop()]
+
+    with pytest.raises(Stop):
+        next(wired._get_stream_with_retries("service", lister_at("100")))
+    # The Service below was created after the expired version and before the listed one: no watch event will ever carry it.
+    wired.get_services = lambda: [{"SERVER_NAME": "new.example.com", "NAMESPACE": "prod", "USE_ANTIBOT": "captcha"}]
+    wired._retry_deferred_apply()
+
+    assert fake_db.saved_configs[0]["new.example.com_USE_ANTIBOT"] == "captcha"
+    assert wired._pending_apply is False
+
+
+def test_bookmarks_advance_the_version_without_being_events(ctrl, fake_watch, monkeypatch):
+    now = [0.0]
+    monkeypatch.setattr(module, "time", lambda: now[0])
+
+    def bookmark_then_long_close():
+        yield {"type": "BOOKMARK", "object": None, "raw_object": {"metadata": {"resourceVersion": "99"}}}
+        now[0] += 100
+
+    fake_watch.script += [bookmark_then_long_close(), [service_event("120")], Stop()]
+
+    gen = ctrl._get_stream_with_retries("service", "lister")
+    event = next(gen)
+    with pytest.raises(Stop):
+        next(gen)
+
+    assert event["type"] == "ADDED"
+    assert fake_watch.calls[0][1]["allow_watch_bookmarks"] is True
+    assert fake_watch.calls[1][2] == "99"
+
+
 @pytest.mark.parametrize(
     ("error", "fragment"),
     [

@@ -4,8 +4,12 @@
 from contextlib import suppress
 from datetime import datetime, timedelta
 from logging import Logger
+from socket import getaddrinfo, setdefaulttimeout
+from ssl import CERT_NONE, SSLContext, PROTOCOL_TLS_CLIENT
+from subprocess import PIPE, STDOUT, run as run_command
 from time import sleep
 from typing import Any
+from urllib.request import urlopen
 
 from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys
@@ -14,6 +18,30 @@ from selenium.webdriver.support.select import Select
 from selenium.common.exceptions import ElementNotInteractableException, JavascriptException, TimeoutException
 
 from utils.ui import assert_button_click, safe_get_element
+
+
+def _log_failure_diagnostics(LOGGER: Logger, driver, server_name: str) -> None:
+    """Logs what separates a DNS, a connection and a page-script cause. Never raises."""
+
+    def probe(label: str, func) -> None:
+        try:
+            LOGGER.error(f"🦊 [diag] {label}: {func()}")
+        except Exception as e:  # a diagnostic must never change the exit code
+            LOGGER.error(f"🦊 [diag] {label} failed: {e!r}")
+
+    tls = SSLContext(PROTOCOL_TLS_CLIENT)
+    tls.check_hostname, tls.verify_mode = False, CERT_NONE
+    fetch_check = "const done = arguments[arguments.length - 1]; fetch('/check', {cache: 'no-store'}).then(r => done('status ' + r.status)).catch(e => done('error ' + e));"
+    probe("url and title", lambda: (driver.current_url, driver.title))
+    probe("navigator.onLine", lambda: driver.execute_script("return navigator.onLine"))
+    probe("in-page fetch /check", lambda: (driver.set_script_timeout(8), driver.execute_async_script(fetch_check))[1])
+    probe("page_source[:2000]", lambda: driver.page_source[:2000])
+    probe(f"runner DNS {server_name}", lambda: (setdefaulttimeout(5), sorted({a[4][0] for a in getaddrinfo(server_name, 443)}))[1])
+    probe("runner GET /check", lambda: urlopen(f"https://{server_name}/check", timeout=5, context=tls).status)
+    probe(
+        "dnsmasq container log",
+        lambda: run_command(["docker", "logs", "--tail", "30", "dnsmasq"], stdout=PIPE, stderr=STDOUT, text=True, timeout=10).stdout[-3000:],
+    )
 
 
 def handle(LOGGER: Logger, ctx, step_data: Any) -> str:
@@ -325,6 +353,7 @@ def handle(LOGGER: Logger, ctx, step_data: Any) -> str:
     if not driver.current_url.endswith("/login"):
         LOGGER.error(f"Didn't get redirected to login page: {driver.current_url}, exiting ...")
         driver.save_screenshot("error.png")
+        _log_failure_diagnostics(LOGGER, driver, step_data.server_name)
         exit(1)
 
     if step_data.server_name not in driver.current_url:

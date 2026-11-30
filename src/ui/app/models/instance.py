@@ -2,7 +2,8 @@
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import suppress
 from datetime import datetime, timedelta
-from heapq import heappush, heapreplace
+from heapq import heappush, heapreplace, nlargest
+from itertools import chain
 from json import dumps as json_dumps, loads
 from math import isfinite
 from operator import itemgetter
@@ -52,6 +53,22 @@ def decode_search_panes(search_panes: str) -> dict[str, list[str]]:
             field, values = field_filter.split(":", 1)
             pane_filters[field] = [unquote(value) for value in values.split(",")]
     return pane_filters
+
+
+def _loads_lenient(raw):
+    """``json.loads`` that survives invalid UTF-8 in stored bytes.
+
+    ModSecurity matched data keeps its raw bytes after CRS transformations (latin-1
+    accents, for example), so a stored report can hold bytes that strict decoding rejects.
+    Those bytes become U+FFFD; anything still not JSON raises ``ValueError`` as before.
+    ``loads`` goes first so BOM, UTF-16 and UTF-32 payloads keep the detection it does on bytes.
+    """
+    try:
+        return loads(raw)
+    except UnicodeDecodeError:
+        if not isinstance(raw, (bytes, bytearray)):
+            raise
+        return loads(bytes(raw).decode("utf-8", "replace"))
 
 
 def _copy_home_aggregates(agg: dict) -> dict:
@@ -394,7 +411,7 @@ class InstancesUtils:
     @staticmethod
     def _decode_redis_report(raw) -> Optional[dict]:
         try:
-            report = loads(raw)
+            report = _loads_lenient(raw)
             if not isinstance(report, dict):
                 return None
             report_id = report.get("id")
@@ -421,6 +438,10 @@ class InstancesUtils:
         for field in pane_fields:
             max_values = max(0, self._REPORT_PANE_MAX_VALUES)
             top_heap: list[tuple[int, str]] = []
+            # Only labels that distinct raw keys can share are summed in a dict. Valid UTF-8 decodes
+            # one-to-one, so the two merging steps are the replacement character (invalid bytes, or a
+            # literal U+FFFD) and the empty key mapped to "N/A". Ordinary labels stay in the bounded heap.
+            collidable: dict[str, int] = {}
             total = 0
             try:
                 for raw_value, raw_count in self._iter_redis_hash(redis_client, facet_key(cluster, field)):
@@ -430,6 +451,9 @@ class InstancesUtils:
                         raise ValueError("invalid facet count")
                     total += count
                     if max_values == 0:
+                        continue
+                    if value == "N/A" or "\ufffd" in value:
+                        collidable[value] = collidable.get(value, 0) + count
                         continue
                     item = (count, value)
                     if len(top_heap) < max_values:
@@ -441,7 +465,8 @@ class InstancesUtils:
             except Exception:
                 continue
 
-            pane_counts[field] = {value: {"total": count, "count": count} for count, value in sorted(top_heap, key=lambda item: (-item[0], item[1]))}
+            top = nlargest(max_values, chain(top_heap, ((count, value) for value, count in collidable.items())))
+            pane_counts[field] = {value: {"total": count, "count": count} for count, value in sorted(top, key=lambda item: (-item[0], item[1]))}
 
         # Concurrent trim/push invalidates the snapshot rather than combining generations.
         if self._get_redis_request_state(redis_client) != state:
@@ -775,7 +800,7 @@ class InstancesUtils:
         if redis_client:
             try:
                 payload = redis_client.get(f"{requests_key(is_cluster(redis_client))}:ban_evidence:{ban_id}")
-                result = resolved(loads(payload)) if payload else None
+                result = resolved(_loads_lenient(payload)) if payload else None
                 if result is not None:
                     return result
             except Exception as e:
