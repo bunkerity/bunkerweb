@@ -21,12 +21,18 @@ from tarfile import open as tar_open
 from tempfile import NamedTemporaryFile, mkdtemp
 
 from common_utils import safe_tar_extractall  # type: ignore
+from instance_state import STATE_ROOT, resolved_below_parent as _resolved_below_parent  # type: ignore
 from logger import getLogger  # type: ignore
 
 CACHE_ROOT = Path("/var/cache/bunkerweb")
 RESOLVED_CACHE_ROOT = CACHE_ROOT.resolve()
 CONFIG_ROOT = Path("/etc/bunkerweb/configs")
 RESOLVED_CONFIG_ROOT = CONFIG_ROOT.resolve()
+
+
+# The worker's per-instance recovery state (`instance_state.STATE_ROOT`) holds the API token and private keys. The images link its parent,
+# /var/lib/bunkerweb, to /data/lib, so it is trusted the way the two roots above are, but only through that parent.
+RESOLVED_STATE_ROOT = _resolved_below_parent(STATE_ROOT)
 # The scheduler's failover backup is a folder: cache row rooted here, not under the cache root.
 TMP_ROOT = Path("/var/tmp/bunkerweb")
 RESOLVED_TMP_ROOT = TMP_ROOT.resolve()
@@ -72,7 +78,7 @@ LOGGER = getLogger("CACHE-RESTORE")
 
 
 def _check_path(path: Path) -> Path:
-    roots = ((CACHE_ROOT, RESOLVED_CACHE_ROOT), (CONFIG_ROOT, RESOLVED_CONFIG_ROOT))
+    roots = ((CACHE_ROOT, RESOLVED_CACHE_ROOT), (CONFIG_ROOT, RESOLVED_CONFIG_ROOT), (STATE_ROOT, RESOLVED_STATE_ROOT))
     if not path.is_absolute() or path == path.parent or any(path in pair for pair in roots) or ".." in path.parts:
         raise ValueError(f"Invalid cache path: {path}")
     # Container images intentionally link this installed root to /data/cache.

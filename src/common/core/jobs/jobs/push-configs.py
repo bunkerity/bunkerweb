@@ -6,8 +6,8 @@
 # in-process generate_*/send_file_to_bunkerweb path that lived in the
 # scheduler before the worker refactor.
 
-from contextlib import nullcontext, suppress
-from datetime import datetime
+from contextlib import ExitStack, nullcontext, suppress
+from hashlib import sha256
 from io import BytesIO
 from os import getenv, sep
 from os.path import join
@@ -40,7 +40,9 @@ from custom_configs_drift import (  # type: ignore
     write_projection,
 )
 from logger import setup_logger  # type: ignore
-from reload_outcome import record_reload_responses  # type: ignore
+from reload_outcome import is_not_attempted_reply, record_reload_responses, reload_applied_but_unconfirmed, reload_not_attempted  # type: ignore
+import instance_state  # type: ignore
+import reload_confirmation  # type: ignore
 from jobs import CachePublicationLockError, _write_atomic, cache_publication_lock, note_deferral  # type: ignore
 
 try:
@@ -56,7 +58,17 @@ CACHE_PATH = Path(sep, "var", "cache", "bunkerweb")
 CUSTOM_CONFIGS_PATH = Path(sep, "etc", "bunkerweb", "configs")
 EXTERNAL_PLUGINS_PATH = Path(sep, "etc", "bunkerweb", "plugins")
 PRO_PLUGINS_PATH = Path(sep, "etc", "bunkerweb", "pro", "plugins")
-FAILOVER_PATH = Path(sep, "var", "tmp", "bunkerweb", "failover")
+# The recovery state of every instance, the one source a restore reads (see `_remember_confirmed_set`): `instances/<key>/` holds
+# what that instance accepted at its last confirmed reload (key: `_instance_key`), and a run's own captures live beside it. It
+# is on /var/lib/bunkerweb, which is on the /data volume in the worker and all-in-one images and a plain directory on Linux:
+# unlike /var/tmp/bunkerweb it survives the recreation of a worker container and the systemd-tmpfiles clean of /var/tmp.
+# Everything in it is owner only (0700): it holds every service's settings (private keys included), the custom configs and the
+# cache, so a backup of that volume now carries those secrets.
+CONFIRMED_SET_PATH = instance_state.STATE_ROOT
+SHARED_KINDS = instance_state.SHARED_KINDS
+# What earlier builds kept under /var/tmp/bunkerweb for the same purpose: removed on sight, they hold copies of the cache.
+LEGACY_STATE_PATHS = tuple(Path(sep, "var", "tmp", "bunkerweb", name) for name in ("failover", "generated", "accepted"))
+SET_MANIFEST = instance_state.SET_MANIFEST
 
 CUSTOM_CONFIGS_DIRS = (
     "http",
@@ -79,9 +91,39 @@ CUSTOM_CONFIGS_DIRS = (
 # with the WAF datastore, which evicts on purpose. Do not "optimize" the policy back.
 LOCK_KEY = "bw:push_configs_inflight"
 LOCK_TTL = 1800  # matches Celery task_time_limit
-FAILOVER_KEEP = 3
 INSTANCE_PUSH_TIMEOUT = (5, 60)
 RELOAD_TIMEOUT = (5, 30)
+# After a reload that only failed to CONFIRM, how long to keep asking the instance whether that generation became ready on
+# its own, and how often (one implementation, shared with the worker's job-driven cache push): see `reload_confirmation`.
+READINESS_WAIT = reload_confirmation.READINESS_WAIT
+READINESS_POLL = reload_confirmation.READINESS_POLL
+# Full render, push and reload attempts that may fail for ONE unchanged set of pending changes before the job stops
+# repeating them (counted on the job broker, see `_retries_exhausted`), and how long that memory lives.
+FULL_PUSH_RETRIES = 3
+FULL_PUSH_RETRY_TTL = 1800
+FULL_PUSH_RETRY_KEY = "bw:push_configs_failed_reloads:"
+# The change flags and watermarks that identify "the same pending change" (mirrors `push_fingerprint` in the scheduler).
+PENDING_FLAGS = (
+    "pro_plugins_changed",
+    "external_plugins_changed",
+    "custom_configs_changed",
+    "plugins_config_changed",
+    "instances_changed",
+    "certificates_changed",
+)
+CHANGE_KEYS = (
+    "pro_plugins_changed",
+    "last_pro_plugins_change",
+    "external_plugins_changed",
+    "last_external_plugins_change",
+    "custom_configs_changed",
+    "last_custom_configs_change",
+    "plugins_config_changed",
+    "instances_changed",
+    "last_instances_change",
+    "certificates_changed",
+    "last_certificates_change",
+)
 
 RETIRED_CACHE_ROWS = {
     ("api-server-cert", "api-server-cert.key"),
@@ -275,7 +317,10 @@ def _materialize_plugins(db: Database, target: Path, *, pro: bool) -> None:
     target.mkdir(parents=True, exist_ok=True)
 
     plugins = db.get_plugins(_type="pro" if pro else "external", with_data=True, only_enabled=True)
-    keep_ids = {p["id"] for p in plugins}
+    # A plugin without an archive is one whose uninstall is pending (its template is still named by a USE_TEMPLATE, or a
+    # PRO licence lapsed): its files are no longer shipped, so its directory goes like any other that is not kept. Keeping
+    # the id kept a warm worker's stale copy shipping while a fresh worker, with nothing to extract, shipped nothing.
+    keep_ids = {p["id"] for p in plugins if p.get("data")}
 
     for entry in target.iterdir():
         if entry.name in keep_ids:
@@ -329,22 +374,39 @@ def _purge_retired_caches(db: Database) -> None:
 
     A FILE that will not delete stays fatal, and that is the point of the asymmetry. The retired
     entries include `api-server-cert.key` and `default-server-cert.key`, and whatever is still
-    under CACHE_PATH after this point gets copied into the failover snapshot (`_snapshot_failover`)
-    and pushed to every instance (`_push_all`). Aborting beats redistributing retired private keys,
+    under CACHE_PATH after this point gets copied into the confirmed set (`_remember_confirmed_set`)
+    and pushed to every instance (`_push_captured`). Aborting beats redistributing retired private keys,
     so no exception is caught below.
+
+    The same goes for a plugin directory of the live cache that is a link: the unlink below would follow it, and a retired key behind it would stay and
+    be copied into the capture and the recovery states. The run stops before anything is deleted. The root `CACHE_PATH` itself may be a link (the
+    images link it to the data volume) and stays trusted.
     """
+    linked = sorted(plugin_id for plugin_id in {plugin_id for plugin_id, _ in RETIRED_CACHE_PATHS} if CACHE_PATH.joinpath(plugin_id).is_symlink())
+    if linked:
+        raise RuntimeError(
+            f"Not purging the retired cache files: {', '.join(str(CACHE_PATH.joinpath(plugin_id)) for plugin_id in linked)} is a symlink, and a retired private "
+            "key behind it would be captured and pushed to every instance. Replace the link with a real directory or remove it"
+        )
     errors = []
     for job_name, file_name in RETIRED_CACHE_ROWS:
         error = db.delete_job_cache(file_name, job_name=job_name)
         if error:
             errors.append(f"{job_name}/{file_name}: {error}")
 
-    cache_roots = [CACHE_PATH]
-    if FAILOVER_PATH.is_dir():
-        cache_roots.extend(snapshot.joinpath("cache") for snapshot in FAILOVER_PATH.iterdir() if snapshot.is_dir())
-    for cache_root in cache_roots:
+    # Every instance's recovery state holds a copy of the cache that a restore would ship back to it. The copies are hard links to
+    # one capture, so each name is removed from each state.
+    # `instances/` also holds regular files (`<key>.stale`, the marker of a state that must not be restored): only a directory has a cache.
+    # A link as a state, as its `cache` or as a plugin directory in it is no state of ours (`instance_state._is_whole`): an unlink through it
+    # would delete a file elsewhere. The live cache's plugin directories were checked above; its root may be a link to the data volume in the images.
+    sets = CONFIRMED_SET_PATH.joinpath("instances")
+    state_caches = [state.joinpath("cache") for state in sets.iterdir() if state.is_dir() and not state.is_symlink()] if sets.is_dir() else []
+    for cache_root in (CACHE_PATH, *(cache for cache in state_caches if not cache.is_symlink())):
         for plugin_id, file_name in RETIRED_CACHE_PATHS:
-            cache_root.joinpath(plugin_id, file_name).unlink(missing_ok=True)
+            plugin_dir = cache_root.joinpath(plugin_id)
+            if cache_root is not CACHE_PATH and plugin_dir.is_symlink():
+                continue
+            plugin_dir.joinpath(file_name).unlink(missing_ok=True)
 
     if errors:
         LOGGER.warning(f"Could not purge some retired cache rows from the database: {'; '.join(errors)}")
@@ -489,20 +551,31 @@ def _build_api_caller(instances, *, hostnames=None) -> ApiCaller:
     return ApiCaller(apis)
 
 
-def _push_one_kind(api_caller: ApiCaller, src: Path, endpoint: str) -> bool:
+def _push_one_kind(api_caller: ApiCaller, src: Path, endpoint: str, capture_to: Path | None = None) -> bool:
+    """Ship one directory. With `capture_to`, the directory is first copied there and the copy is what is sent."""
     if not src.exists():
         LOGGER.warning(f"Skipping push of {src} → {endpoint}: source does not exist")
         return True
     LOGGER.info(f"Pushing {src} → {endpoint} ({len(api_caller.apis)} instance(s)) ...")
+
     if endpoint != "/cache":
-        return bool(api_caller.send_files(src.as_posix(), endpoint, timeout=INSTANCE_PUSH_TIMEOUT))
+        return bool(api_caller.send_files(_captured_source(src, capture_to).as_posix(), endpoint, timeout=INSTANCE_PUSH_TIMEOUT))
     # A co-located instance (all-in-one, Linux) swaps THIS host's /var/cache/bunkerweb, so a job's
-    # `cache_file` landing between the tar and the swap is deleted: see `jobs.cache_publication_lock`.
+    # `cache_file` landing between the tar and the swap is deleted: see `jobs.cache_publication_lock`. The capture is taken
+    # and sent under the SAME hold of that lock: what was captured is what the instance receives and what it swapped in.
     try:
         with cache_publication_lock(LOGGER):
-            return bool(api_caller.send_files(src.as_posix(), endpoint, timeout=INSTANCE_PUSH_TIMEOUT))
+            return bool(api_caller.send_files(_captured_source(src, capture_to).as_posix(), endpoint, timeout=INSTANCE_PUSH_TIMEOUT))
     except CachePublicationLockError:
         return False
+
+
+def _captured_source(src: Path, capture_to: Path | None) -> Path:
+    """What is sent: `src` itself, or, when the run captures, the copy of it just made."""
+    if capture_to is None:
+        return src
+    _capture_kind(src, capture_to)
+    return capture_to
 
 
 def _config_with_api_token(data: bytes, token: str) -> bytes:
@@ -540,15 +613,39 @@ def _push_configs(instances, src: Path = CONFIG_PATH) -> bool:
     return ok
 
 
-def _push_all(api_caller: ApiCaller, instances, config_path: Path | None = None) -> bool:
-    ok = _push_configs(instances) if config_path is None else _push_configs(instances, config_path)
-    for src, endpoint in (
-        (CACHE_PATH, "/cache"),
-        (CUSTOM_CONFIGS_PATH, "/custom_configs"),
-        (EXTERNAL_PLUGINS_PATH, "/plugins"),
-        (PRO_PLUGINS_PATH, "/pro_plugins"),
-    ):
-        ok = _push_one_kind(api_caller, src, endpoint) and ok
+def _push_captured(api_caller: ApiCaller, instances, rendered: Path, capture: Path) -> bool:
+    """Capture every artifact of this run as it is sent, and send it FROM the capture.
+
+    Copies first, sends after: the per-instance configuration trees (each with its own credential) and the three small kinds are
+    copied before anything is shipped, so a copy that fails leaves every instance untouched. The cache is copied and sent under
+    one hold of the cache publication lock (`_push_one_kind`), the only way to know what the instance swapped in. What a later
+    restore puts back is this capture, promoted once the reload is confirmed (`_remember_confirmed_set`), never a re-copy of a
+    live directory.
+    """
+    ok = True
+    trees = {}
+    for instance in instances:
+        hostname = instance.get("hostname", "unknown")
+        try:
+            tree = capture.joinpath("nginx", _instance_key(hostname))
+            tree.mkdir(mode=0o700)
+            copytree(rendered, tree, symlinks=True, dirs_exist_ok=True)
+            variables = tree.joinpath("variables.env")
+            _write_atomic(variables, _config_with_api_token(variables.read_bytes(), instance.get("credential") or getenv("API_TOKEN", "")))
+            trees[hostname] = tree
+        except (OSError, ValueError) as exc:
+            LOGGER.error(f"Failed to prepare instance-specific configuration for {hostname}: {exc}")
+            ok = False
+    for src, kind in ((CUSTOM_CONFIGS_PATH, "custom_configs"), (EXTERNAL_PLUGINS_PATH, "plugins"), (PRO_PLUGINS_PATH, "pro_plugins")):
+        if src.exists():
+            _capture_kind(src, capture.joinpath("shared", kind))
+    ok = _push_one_kind(api_caller, CACHE_PATH, "/cache", capture_to=capture.joinpath("shared", "cache")) and ok
+    for instance in instances:
+        tree = trees.get(instance.get("hostname", "unknown"))
+        if tree is not None:
+            ok = _push_one_kind(_build_api_caller([instance]), tree, "/confs") and ok
+    for kind, endpoint in (("custom_configs", "/custom_configs"), ("plugins", "/plugins"), ("pro_plugins", "/pro_plugins")):
+        ok = _push_one_kind(api_caller, capture.joinpath("shared", kind), endpoint) and ok
     return ok
 
 
@@ -571,56 +668,480 @@ def _record_failover(db: Database, responses: dict, *, fleet: bool = True) -> No
     record_reload_responses(db, responses, fleet=fleet, logger=LOGGER)
 
 
-def _snapshot_failover() -> Path | None:
-    # Split workers retain accepted output here; co-located instances can use their live tree.
-    accepted = FAILOVER_PATH.parent.joinpath("generated")
-    source = accepted if accepted.is_dir() else CONFIG_PATH
-    if not source.is_dir() or source.joinpath(".bw-install-incomplete").exists():
+def _reload_left_applied(responses: dict, api_caller: ApiCaller) -> bool:
+    """Whether the failed reload only failed to CONFIRM in time on some hosts (the others took it or never attempted it).
+
+    api.lua answers that way once `nginx -t` passed and the HUP landed but the new workers did not publish readiness
+    inside the window (a loaded host). That is NOT proof the new configuration is serving: nginx may have kept its old
+    workers (a rejected candidate under DISABLE_CONFIGURATION_TESTING=yes) or the generation may never publish. The
+    caller therefore asks the instances (`_generations_became_ready`) before keeping or restoring. See
+    `reload_outcome.reload_applied_but_unconfirmed` for what counts. A host that never attempted its reload is judged on
+    its own (it is deferred): it neither blocks the check of the slow hosts nor is asked about.
+    """
+    return reload_applied_but_unconfirmed(responses, len(api_caller.apis))
+
+
+def _host_of(api) -> str:
+    """The key `ApiCaller.send_to_apis` files this instance's answer under."""
+    return instance_state.host_of(api)
+
+
+def _reload_not_attempted(responses: dict, api_caller: ApiCaller) -> bool:
+    """Whether the failed reload never reached nginx: the instance's preflight ran out of budget before any HUP.
+
+    Nothing was applied and nothing was refused, so there is nothing to restore and no failure to count.
+    """
+    return reload_not_attempted(responses, len(api_caller.apis))
+
+
+def _generation_ready(api, generation: str, budget: float | None = None) -> bool:
+    """Ask one instance whether the generation of a reload is serving and published readiness (`GET /reload/generation`)."""
+    return reload_confirmation.generation_ready(api, generation, budget)
+
+
+def _generations_became_ready(api_caller: ApiCaller, responses: dict, *, probe=None, wait=None, poll=None, clock=None, pause=None) -> bool:
+    """Whether every instance whose reload failed only to confirm later published readiness for THAT reload.
+
+    A confirmation timeout proves only that readiness was never observed inside the window. The generation can still
+    become ready afterwards (a loaded host), or never (nginx kept its old workers, or init aborted). The reload answer
+    names its generation; the instance says whether it published readiness for it. Anything unknown, a missing
+    generation (an older instance), a failing probe or the wait running out, is "not ready": the caller restores.
+    A host that never attempted its reload has no generation to ask about and is not part of this check: the caller
+    defers it, whatever the other hosts answered. One implementation for this job and for the worker's job-driven cache
+    push (`reload_confirmation`): one deadline for the whole check, the instances asked at the same time, a probe still
+    running when it ends abandoned in a daemon thread.
+    """
+    return reload_confirmation.generations_became_ready(
+        api_caller.apis,
+        responses,
+        probe=probe or _generation_ready,
+        wait=READINESS_WAIT if wait is None else wait,
+        poll=READINESS_POLL if poll is None else poll,
+        clock=clock,
+        pause=pause,
+        logger=LOGGER,
+    )
+
+
+def _change_fingerprint(metadata) -> str | None:
+    """A short digest of the pending change flags and watermarks, or None when nothing is pending or it cannot be read.
+
+    A push with no flag raised (an instance back from a restart, still loading) is not "a change that failed": every such
+    push would share one fingerprint, and bounding it would hold a loading instance's access controls off.
+    """
+    if not isinstance(metadata, dict) or not any(metadata.get(flag) for flag in PENDING_FLAGS):
         return None
-    FAILOVER_PATH.mkdir(parents=True, exist_ok=True)
-    snapshot = FAILOVER_PATH.joinpath(datetime.now().astimezone().strftime("%Y%m%dT%H%M%S"))
-    try:
-        snapshot.mkdir(parents=True, exist_ok=True)
-        copytree(source, snapshot.joinpath("nginx"), dirs_exist_ok=True, symlinks=True)
-        if CACHE_PATH.is_dir():
-            # A job's `cache_file` writes through a temporary file that vanishes on rename, which a
-            # concurrent copy trips over (and then the whole snapshot is lost): copy under the lock.
-            with cache_publication_lock(LOGGER):
-                copytree(CACHE_PATH, snapshot.joinpath("cache"), dirs_exist_ok=True, symlinks=True)
-    except BaseException as e:
-        LOGGER.warning(f"Failover snapshot failed: {e}")
-        return None
-
-    snapshots = sorted([p for p in FAILOVER_PATH.iterdir() if p.is_dir()])
-    for old in snapshots[:-FAILOVER_KEEP]:
-        rmtree(old, ignore_errors=True)
-    return snapshot
+    return sha256(repr([(key, metadata.get(key)) for key in CHANGE_KEYS]).encode()).hexdigest()[:16]
 
 
-def _remember_rendered_config(source: Path) -> None:
-    from sync_tree import sync_tree
+def _retries_exhausted(client, fingerprint: str | None) -> bool:
+    """Whether this very set of pending changes already failed its full push `FULL_PUSH_RETRIES` times.
 
-    accepted = FAILOVER_PATH.parent.joinpath("generated")
-    accepted.parent.mkdir(parents=True, exist_ok=True)
-    with TemporaryDirectory(prefix="bw-accepted-", dir=accepted.parent) as tmp:
-        staging = Path(tmp, "nginx")
-        copytree(source, staging, symlinks=True)
-        sync_tree(staging, accepted)
-
-
-def _restore_from_snapshot(snapshot: Path, api_caller: ApiCaller, instances) -> bool:
-    LOGGER.warning(f"Reload failed; restoring failover snapshot {snapshot.name}")
-    nginx_snap = snapshot.joinpath("nginx")
-    cache_snap = snapshot.joinpath("cache")
-    ok = True
-    if nginx_snap.is_dir():
-        ok = _push_configs(instances, nginx_snap) and ok
-    if cache_snap.is_dir():
-        ok = _push_one_kind(api_caller, cache_snap, "/cache") and ok
-    if not ok:
-        LOGGER.error("Failed to ship failover snapshot to instances")
+    The scheduler re-dispatches a push whose changes stay pending (healthcheck redispatch, the APPLY_RETRY_INTERVAL
+    re-arm), and a run that reloads and fails leaves them pending, so without a bound the same render, push and
+    reload repeat forever. It mirrors the scheduler's FAILED_PUSH_FINGERPRINT: a NEW change has another fingerprint and
+    is attempted at once, and the memory expires after FULL_PUSH_RETRY_TTL so a fixed environment gets another go.
+    Without the broker (no coordination, see the lease) nothing is counted.
+    """
+    if client is None or not fingerprint:
         return False
-    return _trigger_reload(api_caller)[0]
+    try:
+        count = client.get(FULL_PUSH_RETRY_KEY + fingerprint)
+        return int(count or 0) >= FULL_PUSH_RETRIES
+    except Exception as exc:
+        LOGGER.debug(f"Could not read the failed-reload counter: {exc}")
+        return False
+
+
+def _note_failed_reload(client, fingerprint: str | None) -> None:
+    if client is None or not fingerprint:
+        return
+    try:
+        # One MULTI/EXEC: a count with no expiry (an EXPIRE that failed after the INCR) would block this change for good.
+        key = FULL_PUSH_RETRY_KEY + fingerprint
+        pipe = client.pipeline(transaction=True)
+        pipe.incr(key)
+        pipe.expire(key, FULL_PUSH_RETRY_TTL)
+        pipe.execute()
+    except Exception as exc:
+        LOGGER.debug(f"Could not count the failed reload: {exc}")
+
+
+def _forget_failed_reloads(client, fingerprint: str | None) -> None:
+    if client is None or not fingerprint:
+        return
+    with suppress(Exception):
+        client.delete(FULL_PUSH_RETRY_KEY + fingerprint)
+
+
+def _instance_key(hostname) -> str:
+    """The directory name one instance's recovery state lives under (see `instance_state.instance_key`)."""
+    return instance_state.instance_key(hostname)
+
+
+def _instance_identity(instance) -> str:
+    """What tells an instance from another that was later registered under the same hostname (delete, then add again)."""
+    return instance_state.instance_identity(instance)
+
+
+def _set_path(instance) -> Path:
+    return instance_state.set_path(CONFIRMED_SET_PATH, instance)
+
+
+def _ensure_state_root() -> None:
+    """The directory every piece of recovery material lives under: owner only, before anything is written into it."""
+    instance_state.ensure_state_root(CONFIRMED_SET_PATH)
+
+
+def _refuse_state_root(exc: instance_state.StateRootError) -> None:
+    """End the run: a planted link as the state directory. Nothing behind it was read or changed.
+
+    With no usable place to capture what is sent there is nothing to put back if the reload is refused, so nothing is sent: the same
+    outcome as a publication lock that cannot be taken.
+    """
+    LOGGER.error(f"Not pushing: {exc}. Nothing was sent; the next dispatch pushes again")
+    sys_exit(2)
+
+
+def _forget_legacy_state() -> None:
+    """Remove what no run uses any more, before anything else touches the state directory.
+
+    The copies earlier builds kept under /var/tmp, the layout of the single confirmed set (files directly under the root),
+    and what an interrupted run left behind: a capture (`.capture-*`) or a half-built set (`*.new`, `*.old`).
+
+    The sweep of the state root runs under `state_lock`, which the worker's job-driven cache push takes too (`instance_state`):
+    it leaves alone a capture that push is still using, and a swap that stopped between its two renames is put back from its
+    `.old` before anything is removed (`instance_state.sweep_root`). When the lock cannot be taken inside its bound nothing in
+    the root is touched: the sweep is housekeeping, and a state or a capture that is kept is never a loss.
+    """
+    for legacy in LEGACY_STATE_PATHS:
+        if legacy.is_dir():
+            rmtree(legacy, ignore_errors=True)
+    for sibling in ("new", "old"):
+        rmtree(CONFIRMED_SET_PATH.with_name(f"{CONFIRMED_SET_PATH.name}.{sibling}"), ignore_errors=True)
+    if not CONFIRMED_SET_PATH.is_dir():
+        return
+    try:
+        with instance_state.state_lock(CONFIRMED_SET_PATH):
+            recovered = instance_state.sweep_root(CONFIRMED_SET_PATH)
+    except instance_state.StateRootError as exc:
+        # A link planted after the check at the start of the run: nothing was touched, and the run ends here, before the purge and the prune enumerate it.
+        _refuse_state_root(exc)
+    except instance_state.StateLockError as exc:
+        LOGGER.error(f"Not cleaning the recovery state directory: {exc}. Nothing in it was touched")
+        return
+    for key in recovered:
+        LOGGER.warning(f"Put the last confirmed recovery state of {key} back: an earlier run stopped while replacing it")
+
+
+def _forget_deleted_instances(registered_instances) -> None:
+    """Drop the recovery state of instances that are no longer registered.
+
+    Only when something is registered: an empty answer may be a database that could not be read, and wiping every state on
+    it would leave the next run with nothing to restore from. A deleted instance costs disk until then, not safety, and a
+    hostname registered again later is not mistaken for it (the identity in the manifest holds its creation date).
+    """
+    if not registered_instances:
+        return
+    kept = {_instance_key(inst.get("hostname", "unknown")) for inst in registered_instances}
+    sets = CONFIRMED_SET_PATH.joinpath("instances")
+    if not sets.is_dir():
+        return
+    try:
+        with instance_state.state_lock(CONFIRMED_SET_PATH):
+            for state in sets.iterdir():
+                if state.name.removesuffix(instance_state.STALE_SUFFIX) in kept:
+                    continue
+                if state.is_dir():
+                    rmtree(state, ignore_errors=True)
+                else:
+                    with suppress(OSError):
+                        state.unlink()
+    except instance_state.StateRootError as exc:
+        _refuse_state_root(exc)  # a link planted after the check at the start of the run, see `_forget_legacy_state`
+    except instance_state.StateLockError as exc:
+        LOGGER.warning(f"Not removing the recovery state of deleted instances: {exc}")
+
+
+def _read_manifest(directory: Path) -> dict | None:
+    return instance_state.read_manifest(directory)
+
+
+def _confirmed_set(instance) -> Path | None:
+    """The last state this worker confirmed for ONE instance, or None when it holds none for it.
+
+    One directory per instance: its own `nginx` tree as it was sent (its credential included), the other kinds the push
+    shipped it (`cache`, `custom_configs`, `plugins`, `pro_plugins`) and a manifest written last. A set is complete only
+    when the manifest exists, names this very instance (hostname and creation date) and every kind it lists is there, so a
+    copy cut short by a crash or a clean of the disk, or one left by an instance that was deleted and registered again, reads
+    as "no set", never as a smaller one. It is read in place: it is only replaced after a confirmed reload of this
+    instance, by the run that holds the push lease, or by a job-driven cache push (`worker/tasks.py`, same module).
+    """
+    return instance_state.confirmed_set(CONFIRMED_SET_PATH, instance)
+
+
+def _install_set(staging: Path, final: Path, instance, kinds: list[str], source: str, not_held: tuple[str, ...] = ()) -> None:
+    """Make `staging` the state of `instance`: manifest last, then swap in with the old one kept until the new one is in place."""
+    instance_state.install_set(staging, final, instance, kinds, source, not_held)
+
+
+def _link_or_copy(source, destination, *, follow_symlinks=True):
+    """Copy a file into a set as a hard link when the filesystem allows (the captured files are never written to again)."""
+    return instance_state.link_or_copy(source, destination, follow_symlinks=follow_symlinks)
+
+
+def _new_capture() -> Path:
+    """The directory this run copies everything it sends into. Owner only from its creation; removed by the run, or by the next one."""
+    _ensure_state_root()
+    capture = CONFIRMED_SET_PATH.joinpath(f".capture-{uuid4().hex}")
+    capture.mkdir(mode=0o700)
+    for sub in ("shared", "nginx"):
+        capture.joinpath(sub).mkdir(mode=0o700)
+    return capture
+
+
+def _capture_kind(live: Path, destination: Path) -> None:
+    """Copy one live directory into the capture, the directory created owner-only before its first file lands in it."""
+    destination.mkdir(mode=0o700, parents=True)
+    copytree(live, destination, symlinks=True, dirs_exist_ok=True)
+
+
+def _remember_confirmed_set(capture: Path, instances) -> list:
+    """Promote, for each of `instances`, what was SENT to it in this run (the capture) to its confirmed state.
+
+    Called only for the instances whose reload this run saw confirmed. The capture holds the artifacts as they left this
+    worker, so the set is what the instance accepted, byte for byte, and nothing is read back from a live directory a later
+    job may have changed. A set is replaced instance by instance: the state of an instance this run did not push to, or whose
+    reload was not confirmed, is untouched. Returns the instances whose set could not be built: for each of them the older
+    set is removed rather than kept (it predates the generation just confirmed, and restoring it would put an older
+    configuration over a newer accepted one), so the next run finds no recovery copy for it, warns, and pushes anyway.
+
+    The whole promotion runs under `state_lock`, so the worker's job-driven cache push never builds in the same `<key>.new`
+    at the same moment. When the lock cannot be taken inside its bound nothing is promoted and every instance is returned as
+    failed: each is marked stale (`instance_state.mark_stale`, one new file, no lock needed), which reads as "no recovery
+    copy" and keeps an older state from being restored over what the instance now runs.
+    """
+    failed = []
+    try:
+        with instance_state.state_lock(CONFIRMED_SET_PATH):
+            for instance in instances:
+                final = _set_path(instance)
+                staging = final.with_name(final.name + ".new")
+                rmtree(staging, ignore_errors=True)
+                try:
+                    staging.mkdir(mode=0o700, parents=True)
+                    kinds = ["nginx"]
+                    capture.joinpath("nginx", _instance_key(instance.get("hostname", "unknown"))).replace(staging.joinpath("nginx"))
+                    for kind in SHARED_KINDS:
+                        shared = capture.joinpath("shared", kind)
+                        if shared.is_dir():
+                            copytree(shared, staging.joinpath(kind), symlinks=True, copy_function=_link_or_copy)
+                            kinds.append(kind)
+                    _install_set(staging, final, instance, kinds, "confirmed reload")
+                except (OSError, ValueError) as exc:
+                    LOGGER.warning(f"Could not keep the confirmed state of {instance.get('hostname')} for a later restore: {exc}")
+                    rmtree(staging, ignore_errors=True)
+                    rmtree(final, ignore_errors=True)
+                    failed.append(instance)
+    except instance_state.StateLockError as exc:
+        names = ", ".join(str(instance.get("hostname")) for instance in instances)
+        LOGGER.warning(f"Could not keep the confirmed state of {names} for a later restore: {exc}. Nothing was promoted; the older state is marked stale")
+        for instance in instances:
+            if not instance_state.mark_stale(CONFIRMED_SET_PATH, instance):
+                LOGGER.error(f"Could not mark the recovery state of {instance.get('hostname')} stale: a restore may put back an older state")
+        return list(instances)
+    return failed
+
+
+def _recovery_states(instances) -> dict:
+    """For each instance that has one: the state a restore will read. An instance with none is warned about, and pushed.
+
+    A state is what this worker confirmed the instance accepted (`_remember_confirmed_set`). An instance without one (a first
+    install, a worker volume that was lost, the first run after an upgrade) is pushed all the same: nothing is read from the
+    instance and nothing refuses the push. The cost is a known limit: if that reload is refused there is nothing to put back,
+    which the run reports as a failure of that instance (`_restore_from_snapshots`). Its state is created from what the push
+    sent once a reload of it is confirmed, so the warning is seen once per instance, not on every run.
+    """
+    states = {}
+    for instance in instances:
+        hostname = instance.get("hostname", "unknown")
+        snapshot = _confirmed_set(instance)
+        if snapshot is not None:
+            states[hostname] = snapshot
+            continue
+        LOGGER.warning(
+            f"This worker holds no recovery copy of {hostname} (a first install, a worker volume that was lost, or the first run after an upgrade): "
+            "the push goes ahead, and if this reload is refused there is nothing to put back. The copy is made once a reload of it is confirmed"
+        )
+    return states
+
+
+def _restore_accepted_files(snapshot: Path, instance) -> bool:
+    """Ship every kind the snapshot holds back to ONE instance, in the order a push ships them, WITHOUT reloading.
+
+    The pushes do not reload by themselves, so this is also what puts the last accepted files back on a host that never
+    attempted its reload. A restore that cannot put back everything the instance was sent is a failure, not a smaller
+    success: a kind the manifest lists but the directory lacks, or one the set records as not held (the cache of a set whose
+    rebuild failed, or of a set an older build kept without one), is reported and makes this False.
+    """
+    # Opened once, now, because the path was found earlier: a swap by the other writer may be between its two renames, and a restore of a directory that is
+    # not there would otherwise push nothing and call itself done. What was put in its place (another instance's state, or a link to one) is not this instance's.
+    # The manifest returned is the one every decision below is taken on, up to the last send.
+    manifest = instance_state.open_state(snapshot, instance)
+    if manifest is None or not instance_state.has_configuration(snapshot, manifest):
+        LOGGER.error(f"The recovery copy of {instance.get('hostname')} is not readable now (it was being replaced): nothing was put back")
+        return False
+    endpoints = (("cache", "/cache"), ("custom_configs", "/custom_configs"), ("plugins", "/plugins"), ("pro_plugins", "/pro_plugins"))
+    # Only a kind the manifest lists AND that is a real directory is sent: `send_files` resolves its target, so a link, or a directory nobody listed,
+    # would otherwise ship whatever it points to, authenticated, to the instance. All are resolved before the first send.
+    sources = {kind: instance_state.kind_directory(snapshot, manifest, kind) for kind, _endpoint in endpoints}
+    api_caller = _build_api_caller([instance])
+    ok = _push_configs([instance], snapshot.joinpath("nginx"))
+    for kind, endpoint in endpoints:
+        source = sources[kind]
+        if source is not None:
+            ok = _push_one_kind(api_caller, source, endpoint) and ok
+        elif kind in (instance_state.listed_kinds(manifest) or []):
+            LOGGER.error(f"The recovery copy of {instance.get('hostname')} lists {kind} but does not hold it")
+            ok = False
+        elif snapshot.joinpath(kind).is_symlink() or snapshot.joinpath(kind).exists():
+            LOGGER.warning(f"The recovery copy of {instance.get('hostname')} holds a {kind} its manifest does not list: it is not sent")
+    for kind in manifest.get("not_held") or []:
+        LOGGER.error(f"The recovery copy of {instance.get('hostname')} holds no {kind}: it stays as the refused run pushed it, so the restore is incomplete")
+        ok = False
+    return ok
+
+
+def _restore_from_snapshots(states: dict, instances) -> list:
+    """Put each instance's own last accepted files back and reload them. Returns the instances that could not be restored."""
+    LOGGER.warning("Reload failed; restoring the last accepted files of each instance")
+    failed, restored = [], []
+    for instance in instances:
+        hostname = instance.get("hostname", "unknown")
+        snapshot = states.get(hostname)
+        if snapshot is None:
+            LOGGER.error(f"{hostname} refused the reload and this worker holds no recovery copy of it: there is nothing to put back, its files stay as pushed")
+            failed.append(instance)
+            continue
+        try:
+            ok = _restore_accepted_files(snapshot, instance)
+        except Exception as exc:
+            LOGGER.error(f"Restoring {hostname} raised: {exc}")
+            ok = False
+        if ok:
+            restored.append(instance)
+        else:
+            LOGGER.error(f"Failed to ship the recovery copy to {hostname}")
+            failed.append(instance)
+    if restored:
+        caller = _build_api_caller(restored)
+        _all_ok, answers = _trigger_reload(caller)
+        for instance, api in zip(restored, caller.apis):
+            if not _reload_succeeded(answers.get(_host_of(api))):
+                failed.append(instance)
+    return failed
+
+
+def _reload_succeeded(answer) -> bool:
+    return isinstance(answer, dict) and answer.get("status") == "success"
+
+
+def _confirmed_instances(instances, api_caller: ApiCaller, responses: dict) -> list:
+    """The instances whose reload answered success, from the answers `send_to_apis` filed per host."""
+    return [inst for inst, api in zip(instances, api_caller.apis) if _reload_succeeded(responses.get(_host_of(api)))]
+
+
+def _restore_deferred_hosts(states: dict, api_caller: ApiCaller, instances, responses: dict) -> bool:
+    """Put the last accepted files back, without a reload, on the hosts that never attempted theirs.
+
+    The pushes swapped the candidate into those hosts' live directories and the reload that would have tested it never
+    ran, so a restart there would load an unchecked candidate. The hosts that did reload are left alone: their running
+    generation is the new one. The next dispatch pushes the candidate again. A host with no recovery copy has nothing to put
+    back, and that is a failure the caller reports.
+    """
+    deferred = [inst for inst, api in zip(instances, api_caller.apis) if is_not_attempted_reply(responses.get(_host_of(api)))]
+    if not deferred:
+        return True
+    names = ", ".join(str(inst.get("hostname")) for inst in deferred)
+    LOGGER.warning(f"Putting the last accepted files back on {names} (their reload was not attempted)")
+    ok = True
+    for instance in deferred:
+        hostname = instance.get("hostname", "unknown")
+        snapshot = states.get(hostname)
+        if snapshot is None:
+            LOGGER.error(f"This worker holds no recovery copy of {hostname}: nothing to put back; the candidate stays there until the next push")
+            ok = False
+            continue
+        try:
+            put_back = _restore_accepted_files(snapshot, instance)
+        except Exception as exc:
+            LOGGER.error(f"Putting the last accepted files back on {hostname} raised: {exc}")
+            put_back = False
+        if not put_back:
+            LOGGER.error(f"Could not put the last accepted files back on {hostname}; the candidate may still be on disk there")
+            ok = False
+    return ok
+
+
+def _undo_partial_push(states: dict, instances) -> list:
+    """After a push that failed part way: put each instance's last accepted files back, with no reload. Returns those left mixed.
+
+    A push replaces files kind by kind, so a failure in the middle leaves the instances it reached with part of the candidate
+    on disk, and a default restart keeps whatever is on disk (`KEEP_CONFIG_ON_RESTART`, bw/entrypoint.sh), so that mixed tree
+    would run. Every instance of the run is treated as touched: the cache goes to all of them first and the sender cannot say
+    which one failed. No reload: none ran this run, so each instance still serves the accepted generation, and the files put
+    back are the files that generation was loaded from. An instance with no recovery copy (nothing to put back) or whose
+    put-back failed is returned: it keeps what the push left, which the caller reports by name.
+    """
+    mixed = []
+    for instance in instances:
+        hostname = instance.get("hostname", "unknown")
+        snapshot = states.get(hostname)
+        if snapshot is None:
+            LOGGER.error(f"{hostname} was only partly pushed and this worker holds no recovery copy of it: its files are left incomplete")
+            mixed.append(instance)
+            continue
+        try:
+            put_back = _restore_accepted_files(snapshot, instance)
+        except Exception as exc:
+            LOGGER.error(f"Putting the last accepted files back on {hostname} raised: {exc}")
+            put_back = False
+        if put_back:
+            LOGGER.warning(f"Put the last accepted files back on {hostname} after a push that failed part way")
+        else:
+            LOGGER.error(f"Could not put the last accepted files back on {hostname}: the push left its files incomplete")
+            mixed.append(instance)
+    return mixed
+
+
+def _publish(api_caller: ApiCaller, instances, rendered: Path, capture: Path) -> bool:
+    """`_push_captured`, with an exception counted as a failed publication, exactly like a send that returned False.
+
+    A send that fails returns False and the caller puts the accepted files back; an exception raised after the first
+    successful upload (building the archive of a later kind, a credential that cannot be read) used to skip that and reach
+    the outer exit with the candidate half on the instances. The type and message of the exception are logged, never a
+    payload.
+    """
+    try:
+        return _push_captured(api_caller, instances, rendered, capture)
+    except Exception as exc:
+        LOGGER.error(f"Publishing the configuration raised {type(exc).__name__}: {exc}")
+        return False
+
+
+def _roll_back_after_crash(db: Database, states: dict, instances) -> None:
+    """The run is ending on an exception, with candidate files that no reload has confirmed on the instances: put the accepted ones back.
+
+    The same undo as a failed push (no reload: the instances still serve the generation those files belong to). It never
+    raises, so it cannot hide the exception that brought the run here; what it could not put back is named and marked.
+    """
+    try:
+        left_mixed = _undo_partial_push(states, instances)
+        if left_mixed:
+            LOGGER.error(f"Left with an incomplete tree after the failed run: {', '.join(str(inst.get('hostname')) for inst in left_mixed)}")
+            _mark_failover(db, left_mixed)
+    except BaseException as exc:
+        LOGGER.error(f"Could not put the last accepted files back after the failed run: {type(exc).__name__}: {exc}")
 
 
 def _mark_failover(db: Database, instances) -> None:
@@ -639,6 +1160,15 @@ status = 0
 lock_acquired = False
 client = None
 render_dir = None
+capture_dir = None
+change_fingerprint = None
+# Read by the handler at the end of the main block, which can run before any of them was set.
+unrestored = False
+db = None
+states: dict = {}
+instances: list = []
+# Holds `instance_state.publication_lock` once this run owns a publication; closed by the handler at the end, whichever way it ends.
+publication = ExitStack()
 
 try:
     target_hostnames_env = getenv("PUSH_CONFIGS_TARGETS", "").strip()
@@ -673,9 +1203,32 @@ try:
     # by this run. Snapshotting after the reads would swallow it.
     metadata_snapshot = db.get_metadata()
 
+    # The same unchanged set of pending changes that already failed its full reload FULL_PUSH_RETRIES times is not
+    # pushed again: a render, a push to every instance and a reload that failed before will fail the same way, and
+    # the scheduler would otherwise dispatch it again for as long as the changes stay pending.
+    change_fingerprint = _change_fingerprint(metadata_snapshot)
+    if _retries_exhausted(client, change_fingerprint):
+        reason = (
+            f"this set of pending changes already failed its reload {FULL_PUSH_RETRIES} times; not pushing it again "
+            f"until it changes or {FULL_PUSH_RETRY_TTL // 60} minutes pass (see the earlier runs)"
+        )
+        LOGGER.error(f"Not pushing: {reason}")
+        note_deferral(reason)
+        sys_exit(0)
+
+    # A link as the state directory is refused BEFORE any housekeeping: the sweep, the retired-cache purge and the prune enumerate and
+    # delete through it, and a refusal at the publication lock further down comes after that deletion. Reported once, here.
+    try:
+        instance_state.check_state_root(CONFIRMED_SET_PATH)
+    except instance_state.StateRootError as exc:
+        _refuse_state_root(exc)
+
+    # Before anything else uses the state directory: what an interrupted run left in it (a capture, a half-built set) goes first.
+    _forget_legacy_state()
     _purge_retired_caches(db)
 
     registered_instances = db.get_instances(with_credential=True)
+    _forget_deleted_instances(registered_instances)
     instances = [inst for inst in registered_instances if inst.get("status") != "down"]
     if not instances:
         # "Nothing registered" and "everything registered is down" look the same here and are
@@ -700,7 +1253,24 @@ try:
             LOGGER.warning(f"No live targets matched {sorted(target_hostnames)}; nothing to push")
             sys_exit(0)
 
-    snapshot = _snapshot_failover()
+    # One writer at a time owns a publication, from here to the end of the run: the worker's job-driven cache push sends the same
+    # instances their cache and reloads them, and two writers that interleave cannot be ordered afterwards (the state of an instance
+    # would record the cache of whichever promoted last, not the one its last confirmed reload loaded). Taken BEFORE the states
+    # are read, so what a restore puts back is what the other writer left. Nothing was sent yet when it cannot be taken.
+    try:
+        publication.enter_context(instance_state.publication_lock(CONFIRMED_SET_PATH))
+    except instance_state.StateRootError as exc:
+        # Only a link planted after the check at the start of the run: that check is the one that normally reports it.
+        _refuse_state_root(exc)
+    except instance_state.StateLockError as exc:
+        LOGGER.error(
+            f"Not pushing: another publication (the worker's cache push) still owns the instances: {exc}. Nothing was sent; the next dispatch pushes again"
+        )
+        sys_exit(2)
+
+    # What a restore puts back, per instance: its last confirmed state. Read BEFORE anything below rewrites the worker's
+    # directories. An instance with none is warned about and pushed all the same (see `_recovery_states`).
+    states = _recovery_states(instances)
 
     custom_configs_materialized = _materialize_custom_configs(db)
     _materialize_plugins(db, EXTERNAL_PLUGINS_PATH, pro=False)
@@ -716,17 +1286,49 @@ try:
 
     api_caller = _build_api_caller(instances)
 
-    push_ok = _push_all(api_caller, instances, rendered_path)
+    capture_dir = _new_capture()
+    # From the first byte sent until the candidate is confirmed, or the accepted files are back: an exception in between
+    # (the handler at the end of this block) puts them back too, whatever raised it.
+    unrestored = True
+    push_ok = _publish(api_caller, instances, rendered_path, capture_dir)
     if not push_ok:
         LOGGER.error("One or more artifact pushes failed (see per-instance logs above)")
-        # A failed install may have left a mixed tree; keep the old workers and retry delivery.
+        # A failed install may have left a mixed tree on the instances it reached: put each one's last accepted files back (the
+        # old workers keep serving, nothing is reloaded or acknowledged) and retry delivery on the next dispatch.
+        left_mixed = _undo_partial_push(states, instances)
+        unrestored = False
+        if left_mixed:
+            LOGGER.error(f"Left with an incomplete tree after the failed push: {', '.join(str(inst.get('hostname')) for inst in left_mixed)}")
+            _mark_failover(db, left_mixed)
         sys_exit(2)
 
     reload_ok, reload_responses = _trigger_reload(api_caller)
+    if not reload_ok and _reload_left_applied(reload_responses, api_caller):
+        # Only the confirmation timed out. Establish which generation is serving before deciding: if the new one
+        # became ready after the window, the reload succeeded late and must be kept and acknowledged like any other.
+        LOGGER.warning("The reload was not confirmed in time; asking the instances whether the new generation became ready")
+        if _generations_became_ready(api_caller, reload_responses):
+            LOGGER.info("The new generation became ready after the confirmation window; keeping it")
+            # Decided per host: the slow hosts took the change, a host that never attempted its reload still owes it.
+            reload_responses = {
+                host: answer if is_not_attempted_reply(answer) else {"status": "success", "msg": "reload confirmed late"}
+                for host, answer in reload_responses.items()
+            }
+            reload_ok = not _reload_not_attempted(reload_responses, api_caller)
+        else:
+            LOGGER.error("The new generation did not become ready; treating the reload as failed")
     _record_failover(db, reload_responses, fleet=not target_hostnames)
     if reload_ok:
+        unrestored = False
         LOGGER.info("Push and reload completed successfully")
-        _remember_rendered_config(rendered_path)
+        _forget_failed_reloads(client, change_fingerprint)
+        try:
+            # What each instance was SENT is what it now runs: promote the capture, per instance. That is also how an instance
+            # that had no recovery copy gets one. An instance whose set cannot be built loses the older one (it predates this
+            # generation): the next run warns that it has none.
+            _remember_confirmed_set(capture_dir, instances)
+        except (OSError, ValueError) as exc:
+            LOGGER.warning(f"Could not keep the confirmed state for a later restore: {exc}")
         # Exit 0 also covers lease skips and deferrals; only confirmed delivery can acknowledge changes.
         if not caches_materialized:
             # The cache publication lock was not free within its budget, so the cache pushed above is
@@ -745,14 +1347,51 @@ try:
             note_deferral(reason)
         else:
             acknowledge_changes(db, metadata_snapshot, "pushed and reloaded")
+    elif _reload_not_attempted(reload_responses, api_caller):
+        # No HUP was sent on at least one host (its preflight ran out of its time budget) and no host refused or stayed
+        # unconfirmed: nothing was applied there and nothing was refused. Restoring would push the old tree over a
+        # configuration that was never tried, marking failover would blame it, and counting it would spend the retry
+        # budget of a change that has not failed yet. Leave the changes pending, unacknowledged, for the next dispatch.
+        reason = "the reload was not attempted (the instance's preflight ran out of time); nothing was applied or refused, a re-push is still owed"
+        LOGGER.warning(f"Not restoring, not counting a failure: {reason}")
+        # Only a run that ends 0 shows this as a deferral (worker/tasks.py reads the reason for a success only): a failed
+        # put-back below ends 2, which the job history shows as a failed run.
+        note_deferral(reason)
+        # The candidate files are already in the live directories of those hosts, and a restart there would load them
+        # without any test. Put the last accepted ones back (no reload); the hosts that did reload keep the new ones.
+        try:
+            # The hosts that DID reload run the new generation now: what they were sent is their confirmed state.
+            confirmed_hosts = _confirmed_instances(instances, api_caller, reload_responses)
+            if confirmed_hosts:
+                _remember_confirmed_set(capture_dir, confirmed_hosts)
+        except Exception as exc:
+            LOGGER.warning(f"Could not keep the confirmed state for a later restore: {exc}")
+        try:
+            put_back = _restore_deferred_hosts(states, api_caller, instances, reload_responses)
+        except Exception as exc:
+            LOGGER.error(f"Could not put the last accepted files back on the deferred hosts: {exc}")
+            put_back = False
+        unrestored = False
+        if not put_back:
+            # Not a clean deferral any more: a restart of a deferred host would load the candidate nobody tested. The
+            # changes stay pending (nothing is acknowledged here) so the next dispatch pushes again, and the run reports
+            # a failure instead of 0 so the caller and the job history show it. It is not a failed reload: the retry
+            # budget is not spent on it.
+            LOGGER.error("The last accepted files could not be put back on the deferred host(s): the candidate files stay there until the next push")
+            status = 2
     else:
         LOGGER.error("Reload failed on at least one instance")
         status = 2
-        if snapshot is not None and _restore_from_snapshot(snapshot, api_caller, instances):
+        # Counted whatever happens next (restored, failover, or an unconfirmed generation): the changes stay
+        # pending and the scheduler re-dispatches this push, which must not repeat the same full reload forever.
+        _note_failed_reload(client, change_fingerprint)
+        failed = _restore_from_snapshots(states, instances)
+        unrestored = False
+        if not failed:
             LOGGER.warning("Successfully restored previous configuration after reload failure")
         else:
-            LOGGER.error("Failover restore failed; marking instances as failover")
-            _mark_failover(db, instances)
+            LOGGER.error(f"Failover restore failed for {', '.join(str(inst.get('hostname')) for inst in failed)}; marking them as failover")
+            _mark_failover(db, failed)
 
     # Return 2 on a failed apply, even if failover restored service. Never return 1: the legacy
     # ret==1 / _request_reload_debounced path in worker.tasks would otherwise
@@ -763,9 +1402,16 @@ try:
 except SystemExit:
     raise
 except BaseException as e:
-    LOGGER.error(f"push-configs crashed: {e}\n{format_exc()}")
+    LOGGER.error(f"push-configs crashed: {type(e).__name__}: {e}\n{format_exc()}")
+    if unrestored:
+        # Instances were pushed and nothing confirmed or restored them: whatever raised this, the accepted files go back.
+        _roll_back_after_crash(db, states, instances)
     sys_exit(2)
 finally:
+    publication.close()
+    if capture_dir is not None:
+        # The capture is a second copy of everything this run sent, secrets included: it never outlives the run.
+        rmtree(capture_dir, ignore_errors=True)
     if render_dir is not None:
         try:
             render_dir.cleanup()

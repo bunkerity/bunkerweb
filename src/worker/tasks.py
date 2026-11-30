@@ -1,7 +1,12 @@
+import errno
 import json
 import os
-from contextlib import suppress
+from contextlib import ExitStack, suppress
 from datetime import datetime
+from pathlib import Path
+from shutil import copytree
+from socket import SOCK_STREAM, getaddrinfo, socket as new_socket
+from threading import Event, Lock, Thread
 from typing import Optional
 from uuid import uuid4
 
@@ -66,7 +71,10 @@ def _get_apis(logger=None):
         except Exception:
             db_instances = []
         if db_instances:
-            return ApiCaller([API.from_instance(inst, token=token) for inst in db_instances])
+            caller = ApiCaller([API.from_instance(inst, token=token) for inst in db_instances])
+            # Parallel to `caller.apis`: the recovery state of an instance (see `_keep_cache_recovery`) is keyed by its row.
+            caller.bw_instances = db_instances
+            return caller
 
     env_hostnames = [hostname.strip() for hostname in os.getenv("BUNKERWEB_INSTANCES", "").split() if hostname.strip()]
     if not env_hostnames:
@@ -178,6 +186,25 @@ def _delivery_attempt(task_id: str, broker_url: str, logger) -> int:
 # the job would write one key, the worker drain another, and the change flag would stay pinned while
 # the set grew. /usr/share/bunkerweb/utils is on PYTHONPATH in all three worker targets.
 from job_queues import queue_for  # type: ignore # noqa: E402
+from instance_state import (  # type: ignore # noqa: E402
+    STATE_ROOT,
+    Capture,
+    StateLockError,
+    StateRootError,
+    confirmed_set,
+    forget_cache,
+    host_of,
+    kind_directory,
+    mark_stale,
+    open_capture,
+    open_state,
+    promote_cache,
+    publication_lock,
+    state_lock,
+    state_stamp,
+)
+from reload_confirmation import hosts_confirmed_late  # type: ignore # noqa: E402
+from reload_outcome import is_unconfirmed_reply  # type: ignore # noqa: E402
 from jobs import (  # type: ignore # noqa: E402
     JOB_DEFERRAL_PREFIX,
     JOB_REQUEUE_COUNT_ENV,
@@ -189,6 +216,8 @@ from jobs import (  # type: ignore # noqa: E402
     drain_requeue_request,
 )
 
+# What a job-driven push ships (`/cache` on the instances); the recovery states keep a copy of it, see `_keep_cache_recovery`.
+CACHE_DIR = "/var/cache/bunkerweb"
 RELOAD_LOCK_KEY = "bw:reload_pending"
 RELOAD_DIRTY_KEY = "bw:reload_dirty"
 # push-configs' own lease, held for its WHOLE run -- render, push, reload (its LOCK_KEY,
@@ -254,11 +283,29 @@ MAX_RELOAD_ROUNDS = 5
 # Releasing the lock and checking the dirty flag has to be one step. Do it in two and a job that
 # raises the flag in between finds the holder already gone and the lock already free, having
 # failed its own acquisition a moment earlier -- its files then wait for whatever reloads next.
+#
+# And only the OWNER may release: the lock holds the token its round minted (ARGV[1]). A round whose lease ran out and was taken
+# by another one finds a token that is not its own and releases nothing (-1: "not yours"), where an unconditional `del` released the
+# other round's lock and let a third one in on top of it.
 RELEASE_IF_CLEAN = """
+if redis.call('get', KEYS[1]) ~= ARGV[1] then return -1 end
 if redis.call('exists', KEYS[2]) == 1 then return 0 end
 redis.call('del', KEYS[1])
 return 1
 """
+# The same compare-and-act for the other two writes a round makes to the lock: renew the lease (ARGV[2] seconds) and give it up.
+EXTEND_IF_OWNER = """
+if redis.call('get', KEYS[1]) ~= ARGV[1] then return 0 end
+return redis.call('expire', KEYS[1], ARGV[2])
+"""
+RELEASE_IF_OWNER = """
+if redis.call('get', KEYS[1]) ~= ARGV[1] then return 0 end
+redis.call('del', KEYS[1])
+return 1
+"""
+# How often the holder renews its lease while it works: a third of the TTL, so two renewals can be missed (a broker that
+# answers late) before the lock could expire under a round that is still running.
+RELOAD_LOCK_RENEW_EVERY = RELOAD_LOCK_TTL / 3
 # Settling the debt is a compare-and-delete for the same reason releasing the lock is a
 # compare-and-set. A job that found no instance while this push was building its tar wrote a debt
 # this tar cannot possibly carry; a blind `del` erases it, RELEASE_IF_CLEAN then sees a clean run,
@@ -519,6 +566,442 @@ def _push_service_count(logger=None) -> int:
     return len(os.getenv("SERVER_NAME", "").split())
 
 
+def _recovery_targets(apis) -> list:
+    """The `(instance, api)` pairs of this push that have a recovery state to keep in step with what they are sent.
+
+    A cache alone is not a state, so an instance with none (a first install, a worker with a fresh volume) gets none here: the
+    next full push creates it. Empty when the caller carries no instance rows (the BUNKERWEB_INSTANCES fallback).
+    """
+    rows = getattr(apis, "bw_instances", None)
+    if not isinstance(rows, list):
+        return []
+    return [(row, api) for row, api in zip(rows, apis.apis) if confirmed_set(STATE_ROOT, row) is not None]
+
+
+def _open_recovery_capture(targets, logger) -> Optional[Capture]:
+    """Create the owner-only directory this round copies the cache into, and note which state each target holds right now.
+
+    Taken under `state_lock` for the length of the creation only, and BEFORE the cache publication lock, never inside it: the
+    two locks are never nested here. The directory holds a lock of its own for as long as the round lives, so the sweep of a
+    full push (`instance_state.sweep_root`) leaves it alone and removes it only once this process is dead. The stamps are the
+    manifests' `at` of the states at this moment: a full push that replaces a state before this round promotes into it is
+    seen by `_keep_cache_recovery` and wins. None when nothing needs keeping, or when the directory could not be made: the
+    round then sends the cache as it is and the confirmed instances' states are marked as not holding it.
+    """
+    if not targets:
+        return None
+    try:
+        with state_lock(STATE_ROOT):
+            capture = open_capture(STATE_ROOT, "cache")
+            capture.stamps = {instance.get("hostname"): state_stamp(STATE_ROOT, instance) for instance, _api in targets}
+        return capture
+    except (OSError, StateLockError) as exc:
+        logger.warning(f"Could not prepare a copy of the cache for the recovery states ({exc}); sending it as it is, their cache is no longer kept")
+        return None
+
+
+def _copy_cache_for_recovery(capture: Optional[Capture], logger) -> Optional[Path]:
+    """Copy `/var/cache/bunkerweb` into the capture, to be sent FROM and kept for the recovery states. None if not needed or not possible.
+
+    Called under the cache publication lock, the same hold that sends it, so the copy is what the instances receive and what a
+    restore will put back (`push-configs.py` `_push_captured` does the same for a full push).
+    """
+    if capture is None:
+        return None
+    try:
+        cache = capture.path.joinpath("cache")
+        cache.mkdir(mode=0o700)
+        copytree(CACHE_DIR, cache, symlinks=True, dirs_exist_ok=True)
+        return cache
+    except OSError as exc:
+        logger.warning(f"Could not copy the cache for the recovery states ({exc}); sending it as it is, their cache is no longer kept")
+        return None
+
+
+class ReloadLeaseError(RuntimeError):
+    """The round cannot show that the reload lock is still its own. It stops touching instances (`_stand_down_after_send` first puts back what it already sent)."""
+
+
+class ReloadLeaseLost(ReloadLeaseError):
+    """The reload lock is no longer this round's: the broker answered that another round holds it, or that it expired."""
+
+
+class ReloadLeaseUnverified(ReloadLeaseError):
+    """The broker could not be asked, or did not answer: nothing is known about the lock, and unknown is not 'still mine'."""
+
+
+class ReloadLease:
+    """The reload lock as ONE round owns it: a token, renewed while the round works, released only by that token.
+
+    The key used to hold a bare "1" with a 300 s TTL that nothing renewed, and the round released it with an unconditional
+    delete. A round that outlived its TTL (the cache publication lock alone can be waited for 600 s) was joined by a second
+    one, and the first one's release then deleted the SECOND round's lock. Now: the value is a token (`SET NX`), a daemon
+    thread renews the TTL every `RELOAD_LOCK_RENEW_EVERY` while the round runs, `verify()` renews synchronously (called after each
+    blocking wait and immediately before each send to an instance), and every write goes through a script that compares the token
+    first. The two differ on a broker that cannot be reached: the heartbeat retries it (the TTL is three beats long, so one miss costs
+    nothing and is not a verdict), but `verify()` passes only on the broker's positive answer that the key holds this token, and raises
+    `ReloadLeaseUnverified` otherwise; a broker that answers "not yours" is `ReloadLeaseLost`, and it stays lost.
+    """
+
+    def __init__(self, client, logger):
+        self.client = client
+        self.logger = logger
+        self.token = uuid4().hex
+        self.lost = Event()
+        self._stop = Event()
+        self._thread: Optional[Thread] = None
+
+    def acquire(self) -> bool:
+        if not self.client.set(RELOAD_LOCK_KEY, self.token, nx=True, ex=RELOAD_LOCK_TTL):
+            return False
+        self._thread = Thread(target=self._beat, daemon=True, name="bw-reload-lease")
+        self._thread.start()
+        return True
+
+    def _beat(self) -> None:
+        while not self._stop.wait(RELOAD_LOCK_RENEW_EVERY):
+            if not self.extend():
+                return
+
+    def extend(self) -> bool:
+        """Renew the TTL. False once the lock is known to belong to someone else (or to nobody)."""
+        if self.lost.is_set():
+            return False
+        try:
+            if int(self.client.eval(EXTEND_IF_OWNER, 1, RELOAD_LOCK_KEY, self.token, RELOAD_LOCK_TTL)) == 1:
+                return True
+        except Exception as exc:
+            self.logger.warning(f"Could not renew the reload lock ({exc}); trying again")
+            return True
+        self.lost.set()
+        return False
+
+    def verify(self) -> None:
+        """Return only when the broker answered that the lock holds this round's token (renewed on the way); raise otherwise.
+
+        Not `extend()`: the heartbeat may retry a broker it cannot reach, because the TTL is three beats long. A check that a
+        step is about to rely on has no such margin, so a timeout or any other error is `ReloadLeaseUnverified`, and only a
+        positive answer passes. `ReloadLeaseLost` is the broker saying the key is not this round's (it stays lost).
+        """
+        if self.lost.is_set():
+            raise ReloadLeaseLost(self._LOST)
+        try:
+            owned = int(self.client.eval(EXTEND_IF_OWNER, 1, RELOAD_LOCK_KEY, self.token, RELOAD_LOCK_TTL)) == 1
+        except Exception as exc:
+            raise ReloadLeaseUnverified(
+                f"the reload lock could not be verified ({type(exc).__name__}: {exc}); this round does not act on an ownership it cannot confirm"
+            ) from exc
+        if not owned:
+            self.lost.set()
+            raise ReloadLeaseLost(self._LOST)
+
+    _LOST = "the reload lock was taken over by another round while this one was still working; this round stopped without touching the instances again"
+
+    def release_if_clean(self, dirty_key: str) -> int:
+        """Release it when nothing is flagged: 1 released, 0 flagged (go round again), -1 the lock is not this round's."""
+        return int(self.client.eval(RELEASE_IF_CLEAN, 2, RELOAD_LOCK_KEY, dirty_key, self.token))
+
+    def release(self) -> bool:
+        """Stop renewing and delete the lock, only if it is still this round's token."""
+        self._stop.set()
+        try:
+            return bool(self.client.eval(RELEASE_IF_OWNER, 1, RELOAD_LOCK_KEY, self.token))
+        except Exception as exc:
+            self.logger.warning(f"Could not release the reload lock ({exc}); it expires on its own")
+            return False
+
+
+def _settle_late_reloads(apis, lease: "ReloadLease", responses: dict, logger) -> tuple[bool, dict]:
+    """Decide a reload that only failed to CONFIRM the way a full push does: from the generation that became ready.
+
+    An instance whose answer is the confirmation timeout and names its generation is asked, within `READINESS_WAIT`
+    (`reload_confirmation`, the function `push-configs` uses), whether that generation published readiness afterwards. If it
+    did, its answer becomes a success: the reload counts, its banner entry clears and its recovery state is kept. If it did not
+    inside the budget, nothing changes: it is neither confirmed nor refused, and `_keep_cache_recovery` treats it as not
+    taken (the accepted cache goes back on its disk). That is the safe side: the disk then only ever holds a cache that was
+    confirmed, so a restart cannot load an unconfirmed one, and the owed retry sends the new cache again and decides it.
+    Only called for a reload that did not succeed everywhere. Returns whether every instance answered success now, and the answers.
+    """
+    waiting = any(isinstance(a, dict) and a.get("status") != "success" and is_unconfirmed_reply(a.get("msg")) for a in responses.values())
+    if not waiting:
+        return False, responses
+    # The wait can be 45 s long: the holder keeps its lock for it (renewed by token, never a key that is someone else's). A lease that
+    # cannot be shown to be this round's is not waited on: nothing is settled, which is the 'not confirmed' side (the accepted cache goes
+    # back on the disk of those instances, the owed retry decides the new one).
+    try:
+        lease.verify()
+    except ReloadLeaseError as exc:
+        logger.warning(f"Not asking whether the new generation became ready: {exc}")
+        return False, responses
+    logger.warning("The reload was not confirmed in time; asking the instances whether the new generation became ready")
+    late = hosts_confirmed_late(apis.apis, responses, logger=logger)
+    settled = responses.copy()
+    for host in late:
+        logger.info(f"The new generation of {host} became ready after the confirmation window; keeping it")
+        settled[host] = {"status": "success", "msg": "reload confirmed late"}
+    return _all_took(apis, settled), settled
+
+
+def _all_took(apis, responses: dict) -> bool:
+    """Whether every instance of the caller answered, and answered success."""
+    return all(isinstance(responses.get(host_of(api)), dict) and responses[host_of(api)].get("status") == "success" for api in apis.apis)
+
+
+def _keep_cache_recovery(
+    targets, capture: Optional[Capture], cache: Optional[Path], responses: dict, logger, lease: "Optional[ReloadLease]" = None, locality: Optional[dict] = None
+) -> list:
+    """Make the recovery state of each instance agree with its own answer, so that a later refused save restores THIS cache.
+
+    An instance that answered success, or confirmed late, gets the cache it was sent as the cache of its state (promoted under
+    `state_lock`, unless a full push replaced the state since this round started: that state is newer and stays). Without a
+    copy (it could not be taken) the state is marked as not holding the cache, which makes a restore from it report itself
+    incomplete rather than put an older cache back; if the lock cannot be taken in its bound, the state is marked stale
+    instead (no lock needed) and nothing is promoted. An instance that did not take the reload has the older cache of its state
+    put back on its disk (`_put_back_accepted_cache`), so a restart loads the last accepted one. Returns the hostnames whose
+    accepted cache could not be put back. `lease` is checked before each put-back but does not stop it (see there); `locality`
+    is the dict of the round that remembers which instances read this worker's own cache directory.
+    """
+    taken = [(instance, api) for instance, api in targets if _reload_took(responses.get(host_of(api)))]
+    refused = [(instance, api) for instance, api in targets if not _reload_took(responses.get(host_of(api)))]
+    if taken:
+        try:
+            with state_lock(STATE_ROOT):
+                for instance, _api in taken:
+                    name = instance.get("hostname")
+                    try:
+                        if cache is None or capture is None:
+                            forget_cache(STATE_ROOT, instance)
+                        elif state_stamp(STATE_ROOT, instance) != capture.stamps.get(name):
+                            logger.warning(f"The recovery state of {name} was replaced by a full push while this cache push ran: keeping the newer state")
+                        else:
+                            promote_cache(STATE_ROOT, instance, cache)
+                    except Exception as exc:
+                        logger.warning(f"Could not keep the cache sent to {name} for a later restore: {exc}")
+        except StateLockError as exc:
+            logger.warning(f"Could not keep the cache sent for a later restore: {exc}. Nothing was promoted; the older states are marked stale")
+            for instance, _api in taken:
+                if not mark_stale(STATE_ROOT, instance):
+                    logger.error(f"Could not mark the recovery state of {instance.get('hostname')} stale: a restore may put back an older cache")
+    not_put_back = []
+    locality = {} if locality is None else locality
+    for instance, api in refused:
+        if not _put_back_accepted_cache(instance, api, logger, lease, locality):
+            not_put_back.append(str(instance.get("hostname")))
+    return not_put_back
+
+
+def _reload_took(answer) -> bool:
+    return isinstance(answer, dict) and answer.get("status") == "success"
+
+
+def _caller_for(api):
+    """A caller of ONE instance (the restore goes to the instance that did not take the reload, not to the fleet)."""
+    from ApiCaller import ApiCaller  # type: ignore
+
+    return ApiCaller([api])
+
+
+LOCALITY_LOOKUP_TIMEOUT = 3.0
+MAX_PENDING_LOOKUPS = 4
+_STALLED = "<stalled>"  # a key of the per-round dict that cannot be a host name
+_PENDING_LOOKUPS: dict = {}
+_PENDING_LOOKUPS_LOCK = Lock()
+
+
+def _shares_cache_directory(host: str, round_state: Optional[dict] = None) -> bool:
+    """Whether the instance at `host` may read the very directory this worker's jobs write (`/var/cache/bunkerweb`).
+
+    Decided BEFORE anything is sent to it, by comparing addresses and writing nothing: the instance is on this host when
+    one of the addresses its name resolves to is an address of this host, which only a local address can be bound to
+    (every 127.x.y.z, `::1`, and each address of each local interface; an address of another host, container or pod fails
+    with EADDRNOTAVAIL). That covers the all-in-one image and the Linux package whatever name the instance was registered
+    under (`127.0.0.1`, `localhost`, the machine's name, its LAN address). Only a PROOF that every address is not local says
+    'remote': `EADDRNOTAVAIL` from `bind`. Anything the worker could not find out (a name that does not resolve, or not inside
+    `LOCALITY_LOOKUP_TIMEOUT`, no socket to be had, a denied bind) is treated as shared: the cost is one put-back not made and
+    named, the cost of the opposite error is the worker's own live cache replaced. Not covered, by the nature of the test: a
+    remote instance that mounts this worker's cache volume. `round_state` (a dict the caller keeps for one round) remembers the
+    answer per name and, once a lookup has timed out, answers 'shared' for the other names without looking them up.
+    """
+    if round_state is not None and host in round_state:
+        return round_state[host]
+    shared = _lookup_shares_cache_directory(host, round_state)
+    if round_state is not None:
+        round_state[host] = shared
+    return shared
+
+
+class _Lookup:
+    """One name resolution on a thread of its own, so that waiting for it can be given up (`getaddrinfo` has no deadline)."""
+
+    def __init__(self, host: str):
+        self.host = host
+        self.done = Event()
+        self.found = None
+        self.thread = Thread(target=self._run, daemon=True, name="bw-locality-lookup")
+
+    def _run(self) -> None:
+        try:
+            self.found = getaddrinfo(self.host, None, type=SOCK_STREAM)
+        except BaseException:
+            self.found = None  # any failure to resolve is 'unknown', the same as an empty answer
+        finally:
+            self.done.set()
+            with _PENDING_LOOKUPS_LOCK:
+                if _PENDING_LOOKUPS.get(self.host) is self:
+                    del _PENDING_LOOKUPS[self.host]
+
+
+def _resolve_within_deadline(host: str):
+    """`(addresses, stalled)`: the addresses of `host`, or None when they are not known; `stalled` when the cause is the deadline (or no thread to run it).
+
+    A lookup that outlives the deadline keeps running on its daemon thread, which never keeps the process from exiting. It stays
+    in `_PENDING_LOOKUPS` until it returns: a second request for the same name waits on that one instead of starting another, and
+    no more than `MAX_PENDING_LOOKUPS` run at once (the rest answer None at once), so a stuck resolver costs a bounded number
+    of threads however many rounds ask.
+    """
+    with _PENDING_LOOKUPS_LOCK:
+        lookup = _PENDING_LOOKUPS.get(host)
+        if lookup is None:
+            if len(_PENDING_LOOKUPS) >= MAX_PENDING_LOOKUPS:
+                return None, True
+            lookup = _Lookup(host)
+            try:
+                lookup.thread.start()
+            except RuntimeError:
+                return None, True
+            _PENDING_LOOKUPS[host] = lookup
+    if not lookup.done.wait(LOCALITY_LOOKUP_TIMEOUT):
+        return None, True
+    return lookup.found or None, False
+
+
+def _lookup_shares_cache_directory(host: str, round_state: Optional[dict]) -> bool:
+    """`True` unless every address of `host` was proven not to be an address of this host. Unknown is shared.
+
+    Only `EADDRNOTAVAIL` from `bind` proves an address is not local. A successful bind proves it is. Anything else (no socket
+    to be had, a bind that is denied, an address family this host lacks, a name that does not resolve in time) proves nothing,
+    and the answer is the one that sends nothing: the cost is a put-back not made and named, where the opposite mistake would
+    replace the worker's own live cache. After one lookup has timed out in this round, the other names are not looked up at all.
+    """
+    if round_state is not None and round_state.get(_STALLED):
+        return True
+    found, stalled = _resolve_within_deadline(host)
+    if stalled and round_state is not None:
+        round_state[_STALLED] = True
+    if found is None:
+        return True
+    for family, _kind, _proto, _name, sockaddr in found:
+        try:
+            with new_socket(family, SOCK_STREAM) as probe:
+                probe.bind((sockaddr[0], 0, *sockaddr[2:]))
+            return True
+        except OSError as exc:
+            if exc.errno != errno.EADDRNOTAVAIL:
+                return True
+        except Exception:
+            return True
+    return False
+
+
+def _put_back_accepted_cache(instance, api, logger, lease: "Optional[ReloadLease]" = None, locality: Optional[dict] = None) -> bool:
+    """The reload of this instance was refused or never confirmed: put the cache of its last accepted state back on its disk.
+
+    The push already replaced the instance's `/var/cache/bunkerweb` with the new cache, and nginx kept its old workers, so a
+    restart before the next push would load a cache no reload accepted. No reload follows: none ran or none was confirmed, the
+    instance still serves the generation that state belongs to. A state with no cache, or no state, has nothing to put back and
+    is reported by name. The files are sent from the state, never from the live directory, so nothing here reads or writes it.
+
+    An instance on THIS host (all-in-one, Linux) reads the very directory the jobs write: putting the older cache on its disk
+    would replace the worker's live cache with it, and the owed retry would then send, confirm and acknowledge material that is
+    no longer there. That is established first (`_shares_cache_directory`), and such an instance keeps the refused cache on its
+    disk until the next push, which is reported by name.
+    """
+    name = instance.get("hostname")
+    state = confirmed_set(STATE_ROOT, instance)
+    # Read once more, now: it must still be a valid manifest of this very instance (`open_state`), and it is the only one the decisions below are taken on.
+    manifest = open_state(state, instance) if state is not None else None
+    if state is None or manifest is None:
+        logger.error(f"{name} did not take the cache reload and this worker holds no recovery copy of it: the cache it was sent stays on its disk")
+        return False
+    # Listed in the manifest and a real directory, never a link: `send_files` resolves its target, so anything else would ship what it points to.
+    kept = kind_directory(state, manifest, "cache")
+    if "cache" in (manifest.get("not_held") or []) or kept is None:
+        logger.error(f"The recovery copy of {name} holds no cache: the cache it was sent stays on its disk, the restore is incomplete")
+        return False
+    if _shares_cache_directory(host_of(api), locality):
+        logger.error(
+            f"{name} reads this worker's own cache directory, or this worker cannot tell that it does not: the accepted cache cannot be put back there without replacing the live one, the refused cache stays on its disk until the next push"
+        )
+        return False
+    from ApiCaller import folder_push_timeout  # type: ignore
+
+    try:
+        put_back_timeout = folder_push_timeout(30, _push_service_count(logger))  # sizing first: the check below is the last thing before the send
+
+        def check_lease() -> None:
+            # Run by `send_files` after the archive is built, immediately before the first request. A put-back is a recovery write, fenced
+            # by the publication lock the round still holds (no other writer of any instance can send or reload meanwhile), so a lease that
+            # cannot be shown to be this round's does not stop it: leaving the refused cache on the disk is the unsafe side. It is said.
+            try:
+                if lease is not None:
+                    lease.verify()
+            except ReloadLeaseError as exc:
+                logger.warning(
+                    f"Putting the last accepted cache back on {name} without the reload lock ({exc}); the publication lock still serializes the writers"
+                )
+
+        # Under the cache publication lock like every other `/cache` push (`tests/unit/common/test_cache_publication_lock.py` holds the
+        # tree to it): the send reads the state, not the live directory, so the lock costs the jobs a wait and protects nothing here.
+        with cache_publication_lock(logger):
+            put_back = bool(
+                _caller_for(api).send_files(kept.as_posix(), "/cache", timeout=put_back_timeout, before_send=check_lease if lease is not None else None)
+            )
+    except Exception as exc:
+        logger.error(f"Putting the last accepted cache back on {name} raised {type(exc).__name__}: {exc}")
+        return False
+    if not put_back:
+        logger.error(f"Could not put the last accepted cache back on {name}: the cache it was sent stays on its disk")
+    else:
+        logger.warning(f"Put the last accepted cache back on {name}: its reload was not confirmed")
+    return put_back
+
+
+def _stand_down_after_send(exc: "ReloadLeaseError", apis, targets, capture, cache, logger, locality: dict) -> "ReloadLeaseError":
+    """The cache was sent and the reload lock cannot be shown to be this round's: no reload is requested, the last accepted cache goes back.
+
+    Without this the instances that already received the candidate cache would keep it with no reload coming and no put-back, and a
+    restart before the retry would load a cache nothing confirmed. Writing to the instances without the reload lock is safe HERE
+    because this round still holds `instance_state.publication_lock` (taken before the capture, released by the caller after this
+    returns): every other writer of an instance, a second round that took the reload lock over and `push-configs` alike, waits for
+    it before it sends, reloads or records anything, so it can neither send meanwhile nor see the instance between the two writes,
+    and what it sends afterwards is applied after the put-back. A job writing the worker's cache directory touches no instance. The
+    exposure that remains is a second worker with a private state volume (its publication lock is another file): `src/worker/AGENTS.md`
+    already limits the supported topology to one worker, or workers sharing `/var/lib/bunkerweb`.
+
+    The put-back is the usual one (`_put_back_accepted_cache`: an instance on this host or without a usable copy is skipped and named).
+    Returns the exception to raise, the same class as `exc`, whose message names what could not be put back.
+    """
+    not_put_back = _keep_cache_recovery(targets, capture, cache, {}, logger, None, locality)
+    held = {id(api) for _instance, api in targets}
+    # An instance with no recovery state at all received the cache too, and has nothing to be given back.
+    every = apis.apis if isinstance(getattr(apis, "apis", None), list) else []
+    unmanaged = [str(host_of(api)) for api in every if id(api) not in held]
+    stuck = not_put_back + unmanaged
+    put_back = [str(instance.get("hostname")) for instance, _api in targets if str(instance.get("hostname")) not in not_put_back]
+    message = f"{exc}. The cache already sent to the instances was never confirmed by a reload"
+    if put_back:
+        message += f"; the last accepted cache was put back on {', '.join(put_back)}"
+    if stuck:
+        message += (
+            f"; it could not be put back on {', '.join(stuck)}: their disk holds a cache no reload confirmed, "
+            "they must not be restarted before the next confirmed push"
+        )
+        logger.error(message)
+    else:
+        logger.warning(message)
+    return type(exc)(message)
+
+
 def _request_reload_debounced(apis, broker_url: str, logger) -> None:
     """Push the cache tree to every instance and reload them, one reload at a time.
 
@@ -535,6 +1018,8 @@ def _request_reload_debounced(apis, broker_url: str, logger) -> None:
 
     client = _broker_client(broker_url)
     test = "no" if os.getenv("DISABLE_CONFIGURATION_TESTING", "no").lower() == "yes" else "yes"
+    # Decided once for the whole call: which instances read this worker's own cache directory (`_shares_cache_directory`).
+    locality: dict = {}
 
     # Never reload on top of a configuration push. push-configs renders with
     # `gen/main.py --output /etc/nginx`, and gen/main.py EMPTIES its output directory before
@@ -571,7 +1056,8 @@ def _request_reload_debounced(apis, broker_url: str, logger) -> None:
     # window where the holder checked, found nothing, and released.
     client.set(RELOAD_DIRTY_KEY, "1", ex=RELOAD_LOCK_TTL)
 
-    if not client.set(RELOAD_LOCK_KEY, "1", nx=True, ex=RELOAD_LOCK_TTL):
+    lease = ReloadLease(client, logger)
+    if not lease.acquire():
         logger.info("Reload already running, flagged the run as dirty for the holder to pick up")
         return
 
@@ -613,17 +1099,89 @@ def _request_reload_debounced(apis, broker_url: str, logger) -> None:
             # behind a 30 s reload buys nothing.
             # Acquisition failure raises before send_files; the existing failure path retains
             # reload debt and deferred acknowledgements for a later attempt.
-            with cache_publication_lock(logger):
-                if not apis.send_files("/var/cache/bunkerweb", "/cache", timeout=folder_push_timeout(30, _push_service_count(logger))):
-                    raise RuntimeError("Failed to send /var/cache/bunkerweb to BunkerWeb instances")
+            #
+            # The recovery states follow what is sent here: an instance that has one gets, once ITS reload is
+            # confirmed, the cache it was just sent as the cache of that state (a refused save of push-configs restores the
+            # state, and one that kept an older cache would put it back over a newer accepted one). The copy is taken in
+            # the same hold of the lock that sends it, and sent from, so it is what the instance received.
+            # One writer at a time owns a publication (`instance_state.publication_lock`): `push-configs` sends the same instances their
+            # files and reloads them, and the state of an instance has to end up holding what its LAST confirmed reload loaded, which
+            # two interleaved writers cannot be ordered to. The states a round keeps are read, and the instances touched, only
+            # inside it. The wait is bounded; the reload lease is renewed meanwhile, so waiting for it never costs the lock.
+            publication = ExitStack()
+            try:
+                publication.enter_context(publication_lock(STATE_ROOT))
+            except StateRootError as exc:
+                logger.error(f"Not pushing the cache: {exc}. Nothing was sent; recording the cache push as owed")
+                return
+            except StateLockError as exc:
+                logger.warning(f"Another publication still owns the instances ({exc}); recording the cache push as owed instead of interleaving with it")
+                return
+            try:
+                targets = _recovery_targets(apis)
+                captured = _open_recovery_capture(targets, logger)
+                not_restored = []
+                cache = None
+                try:
+                    attempted = sent = False
+                    try:
+                        with cache_publication_lock(logger):
+                            cache = _copy_cache_for_recovery(captured, logger)
+                            # Sizing (a database query) first: it is slow and the lease may change hands meanwhile.
+                            push_timeout = folder_push_timeout(30, _push_service_count(logger))
+                            attempted = True
+                            try:
+                                # The archive is built inside `send_files`, which then runs `lease.verify` and sends at once: the check is
+                                # the last thing before the bytes leave, after the wait for the lock (up to 600 s), the copy, the sizing
+                                # and the compression. Only a positive answer of the broker passes.
+                                sent = bool(
+                                    apis.send_files(
+                                        cache.as_posix() if cache is not None else CACHE_DIR, "/cache", timeout=push_timeout, before_send=lease.verify
+                                    )
+                                )
+                            except ReloadLeaseError:
+                                # Raised by the check, before the first request: nothing reached an instance, so nothing to put back.
+                                attempted = False
+                                raise
+                    finally:
+                        if attempted and not sent:
+                            # Some instance may already hold the new cache with no reload coming: none of them has confirmed it.
+                            # Outside the cache publication lock: the put-back sends from the state, not from the live directory.
+                            not_restored = _keep_cache_recovery(targets, captured, cache, {}, logger, lease, locality)
+                    if not sent:
+                        raise RuntimeError("Failed to send /var/cache/bunkerweb to BunkerWeb instances")
 
-            # The answers, not just the verdict: a refusal raises the UI's failover banner and an
-            # accepted reload clears it (a busy instance is neither). Recording is best effort and
-            # runs before the raise, so a refused reload is both shown and still retried.
-            reloaded, reload_responses = apis.send_to_apis("POST", f"/reload?test={test}", timeout=RELOAD_TIMEOUT, response=True)
-            record_reload_responses(get_worker_db(), reload_responses, fleet=True, logger=logger)
+                    # The answers, not just the verdict: a refusal raises the UI's failover banner and an
+                    # accepted reload clears it (a busy instance is neither). Recording is best effort and
+                    # runs before the raise, so a refused reload is both shown and still retried.
+                    try:
+                        lease.verify()
+                    except ReloadLeaseError as exc:
+                        # The cache is on the instances and no reload will confirm it: the publication lock this round still holds is
+                        # what serializes the writers of the instances, so the last accepted cache goes back before it is let go.
+                        raise _stand_down_after_send(exc, apis, targets, captured, cache, logger, locality) from exc
+                    reloaded, reload_responses = apis.send_to_apis("POST", f"/reload?test={test}", timeout=RELOAD_TIMEOUT, response=True)
+                    if not reloaded:
+                        # Decided like a full push decides it: from the generation that became ready, before the copy is dropped.
+                        reloaded, reload_responses = _settle_late_reloads(apis, lease, reload_responses, logger)
+                    record_reload_responses(get_worker_db(), reload_responses, fleet=True, logger=logger)
+                    # Per instance, before the raise below: the ones that took the reload run the new cache even if another did
+                    # not, and the ones that did not have the last accepted cache put back on their disk.
+                    not_restored = _keep_cache_recovery(targets, captured, cache, reload_responses, logger, lease, locality)
+                finally:
+                    if captured is not None:
+                        captured.release()
+            finally:
+                publication.close()
             if not reloaded:
-                raise RuntimeError("Failed to request BunkerWeb reload")
+                raise RuntimeError(
+                    "Failed to request BunkerWeb reload"
+                    + (
+                        f"; the last accepted cache could not be put back on {', '.join(not_restored)}, its disk holds the cache the refused reload carried"
+                        if not_restored
+                        else ""
+                    )
+                )
 
             # The material is on the instances and they have reloaded: now, and only now, is a
             # change that shipped with it genuinely applied.
@@ -648,11 +1206,17 @@ def _request_reload_debounced(apis, broker_url: str, logger) -> None:
                 _clear_settled_deferral_pills(round_start, logger)
             client.delete(RELOAD_OWED_ATTEMPTS_KEY)
 
-            released = bool(client.eval(RELEASE_IF_CLEAN, 2, RELOAD_LOCK_KEY, RELOAD_DIRTY_KEY))
+            outcome = lease.release_if_clean(RELOAD_DIRTY_KEY)
+            if outcome == -1:
+                # Everything this round did was verified at the time; what cannot be said is whether another round started
+                # meanwhile. Owed (the `finally` below), so the next job re-sends and re-confirms.
+                logger.error("The reload lock was no longer this round's when it finished: another round took it over. Recording the cache push as owed")
+                return
+            released = outcome == 1
             if released:
                 return
             logger.info("Another job finished during the reload, pushing and reloading again")
-            client.expire(RELOAD_LOCK_KEY, RELOAD_LOCK_TTL)
+            lease.verify()
 
         logger.warning(f"Still dirty after {MAX_RELOAD_ROUNDS} reload rounds, leaving it to the next job")
     finally:
@@ -671,7 +1235,8 @@ def _request_reload_debounced(apis, broker_url: str, logger) -> None:
                 # Every other broker write here says so when it fails; this one was the last silent
                 # path left in a change whose whole subject is silent paths.
                 logger.error(f"Could not record that a cache push is still owed after a failed reload: {exc}")
-            client.delete(RELOAD_LOCK_KEY)
+        # Only by the token this round minted: a lock another round took over is not deleted from under it.
+        lease.release()
 
 
 @app.task(

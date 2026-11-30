@@ -1,6 +1,7 @@
 """Every push-configs cache send must exclude concurrent Job cache writers."""
 
 import ast
+import json
 import sys
 from fcntl import LOCK_EX, LOCK_NB, LOCK_UN, flock
 from pathlib import Path
@@ -44,35 +45,49 @@ def push(tmp_path, monkeypatch):
     return module
 
 
-def test_push_all_locks_only_cache(push, tmp_path):
+def test_push_captured_locks_only_the_cache_and_captures_it_inside_the_lock(push, tmp_path):
     seen = {}
     caller = Mock(apis=[Mock()])
-    caller.send_files.side_effect = lambda src, endpoint, **kwargs: seen.setdefault(endpoint, _probe(tmp_path)) or True
-    configs = tmp_path / "nginx"
-    configs.mkdir()
-    (configs / "variables.env").write_text("API_TOKEN=test\n")
-    original_push_configs = push._push_configs
-    push._push_configs = lambda instances: original_push_configs(instances, configs)
-    push._build_api_caller = Mock(return_value=caller)
 
-    assert push._push_all(caller, [{"hostname": "instance"}]) is True
+    def send(src, endpoint, **kwargs):
+        seen.setdefault(endpoint, _probe(tmp_path))
+        if endpoint == "/cache":
+            assert Path(src).joinpath("c.txt").read_text() == "cache", "what is sent is the capture, taken inside the same hold of the lock"
+        return True
+
+    caller.send_files.side_effect = send
+    (tmp_path / "c.txt").write_text("cache")
+    rendered = tmp_path / "render"
+    rendered.mkdir()
+    (rendered / "variables.env").write_text("API_TOKEN=test\n")
+    capture = tmp_path.with_name(tmp_path.name + "-capture")  # outside the (fake) live trees, which are all tmp_path here
+    (capture / "nginx").mkdir(parents=True)
+    (capture / "shared").mkdir()
+    push._build_api_caller = Mock(return_value=caller)
+    push._write_atomic = lambda path, data: Path(path).write_bytes(data)
+
+    assert push._push_captured(caller, [{"hostname": "instance"}], rendered, capture) is True
     assert seen["/cache"] is True
     for endpoint in ("/confs", "/custom_configs", "/plugins", "/pro_plugins"):
         assert seen[endpoint] is False
     assert _probe(tmp_path) is False
 
 
-def test_snapshot_restore_locks_cache(push, tmp_path):
+def test_restore_locks_cache(push, tmp_path):
     snapshot = tmp_path / "snapshot"
     (snapshot / "cache").mkdir(parents=True)
+    (snapshot / "nginx").mkdir()
+    (snapshot / "nginx" / "variables.env").write_text("X=1\n")
+    # A restore sends only what the manifest lists (a state always has one: `confirmed_set` finds no state without it).
+    (snapshot / "MANIFEST.json").write_text(json.dumps({"kinds": ["nginx", "cache"], "identity": "instance|None"}))
     seen = []
     caller = Mock(apis=[Mock()])
     caller.send_files.side_effect = lambda *args, **kwargs: seen.append(_probe(tmp_path)) or True
-    caller.send_to_apis.side_effect = lambda *args, **kwargs: (not _probe(tmp_path), {})
+    push._build_api_caller = Mock(return_value=caller)
+    push._push_configs = lambda instances, src: True
 
-    assert push._restore_from_snapshot(snapshot, caller, []) is True
+    assert push._restore_accepted_files(snapshot, {"hostname": "instance"}) is True
     assert seen == [True]
-    caller.send_to_apis.assert_called_once()
     assert _probe(tmp_path) is False
 
 
