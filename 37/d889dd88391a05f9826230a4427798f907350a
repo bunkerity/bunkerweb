@@ -1,0 +1,202 @@
+docs/troubleshooting.md
+  s_a83a67d401844a::t_189ad74950377e 724
+tests/unit/bunkernet/test_registration_retry.py
+  s_6d90f56b05486f::t_436611d0b80dec 24,38
+docs/zh/web-ui.md
+  s_a83a67d401844a::t_189ad74950377e 300
+src/ui/main.py
+  s_bb181e27078580::t_4ae47916155e10 1485
+  s_000280b736bb71::t_7890817fb7286f 26
+  s_6d90f56b05486f::t_02e737e20f5d72 105-109,888-890
+  s_6d90f56b05486f::t_70f631dbd45204 83
+  s_667026a97e7a18::t_4134a55e2192d5 1402-1411,1414-1415
+  s_000280b736bb71::t_4e5c6ab0db9118 908-911
+  s_6d90f56b05486f::t_8ceae8fb5aef39 104
+  s_000280b736bb71::t_e1b34c07c1aea4 912-913
+src/ui/app/raw_drafts.py
+  s_6d90f56b05486f::t_56d39757a55bfe 10-22
+  s_6d90f56b05486f::t_174d26f3dfe87b 23
+src/ui/app/routes/global_settings.py
+  s_6d90f56b05486f::t_56d39757a55bfe 11,19
+  s_000280b736bb71::t_8d4e2eb6f5e429 256
+  s_6d90f56b05486f::t_02e737e20f5d72 38-39
+tests/unit/test_secret_setting_catalog.py
+  s_6d90f56b05486f::t_91526136570362 73-75
+  s_bb181e27078580::t_6a1093e74ac39d 1-15,22-37,41-51,55-56,58-72,76-86,88-133
+  s_6d90f56b05486f::t_cac7454cc36dc2 21,38-40,52-54,57,87,134-136
+  s_6d90f56b05486f::t_1068cd6f4d691b 16-20
+src/common/utils/common_utils.py
+  s_bb181e27078580::t_1670b6c5251880 68-69
+src/ui/app/static/js/pages/template_edit.js
+  s_6d90f56b05486f::t_436611d0b80dec 3748,3914,3974
+docs/fr/troubleshooting.md
+  s_a83a67d401844a::t_189ad74950377e 724
+src/ui/app/routes/utils.py
+  s_6d90f56b05486f::t_47df8cb9e62af3 21,38,43-44,50-51,54-58,68-69,78,86-88,90-91,120-122,124-126,131-133
+  s_000280b736bb71::t_c1865e2e5b9ba4 12
+  s_000280b736bb71::t_cf4d7224df4957 72-76,80-81
+  s_000280b736bb71::t_cf7bdc339a392a 116-117
+  s_000280b736bb71::t_d550cc0ed36b54 32-33,35-36,40,59-60,62-64,70-71,82-85,92,111-112,114,119
+  s_000280b736bb71::t_9bcb53421813a1 77,79
+  s_bb181e27078580::t_0b1e16572452e4 52-53
+  s_6d90f56b05486f::t_56d39757a55bfe 17,45-49,93-110
+  s_6d90f56b05486f::t_f4950d3d1aadcd 34,37,39,41-42,61,65-67,89,113,115,118,123,127-130
+  s_07384d2ea10d97::t_65a9786c4144b1 134-135
+tests/unit/bunkernet/test_register_never_logs_instance_id.py
+  s_bb181e27078580::t_b6a7b402c2a77d 1-4,6,11-30
+  s_6d90f56b05486f::t_436611d0b80dec 5,7-10,31-40
+src/ui/app/routes/pro.py
+  s_6d90f56b05486f::t_56d39757a55bfe 6
+  s_6d90f56b05486f::t_436611d0b80dec 56-57
+tests/unit/ui/core/test_reader_secret_masking.py
+  s_000280b736bb71::t_6475f514f092ee 195,200,207-220,222-240,242-247
+  s_000280b736bb71::t_8c73484428306f 221
+  s_000280b736bb71::t_9bcb53421813a1 171
+  s_6d90f56b05486f::t_a1d0f116820710 23,129,146
+  s_bb181e27078580::t_22cac6a330b859 191-192,198,204-206,241,248
+  s_000280b736bb71::t_78d57e46cfab17 1-22,24-65,67-128,130-145,147-170,172-189
+  s_6d90f56b05486f::t_e53e34101bf6e0 66
+  s_6d90f56b05486f::t_e4e74c8d1f6e91 190,193-194,196-197,199,201-203
+src/ui/app/static/js/plugins-settings.js
+  s_6d90f56b05486f::t_70f631dbd45204 1334
+  s_6d90f56b05486f::t_103f354e72385d 2442-2444
+  s_6d90f56b05486f::t_734ce25bb137dc 2439-2441
+  s_6d90f56b05486f::t_2f7ef7a33de09e 1272-1273,1332-1333,1335-1338,1430
+src/common/utils/support_common.py
+  s_bb181e27078580::t_1d5d426c30da0f 486-504,569-570,572-573
+  s_000280b736bb71::t_d72a0203d26efd 568,571,575-576
+  s_000280b736bb71::t_20f1dcb29abce6 590
+  s_6d90f56b05486f::t_10e329fc9601ee 505-506,533,542,545,551-552,559,564,574,579,598,601,603,605
+src/ui/app/routes/templates.py
+  s_000280b736bb71::t_3a03237607d07d 10
+  s_6d90f56b05486f::t_02e737e20f5d72 241-242
+  s_000280b736bb71::t_f5562bff03c202 394
+docs/es/troubleshooting.md
+  s_a83a67d401844a::t_189ad74950377e 724
+docs/web-ui.md
+  s_a83a67d401844a::t_189ad74950377e 350
+tests/unit/ui/core/test_main_request_pipeline.py
+  s_667026a97e7a18::t_640f3d683e0c0e 209-210,213-214,218
+src/common/core/bunkernet/jobs/bunkernet-register.py
+  s_bb181e27078580::t_1670b6c5251880 106,109
+  s_6d90f56b05486f::t_e1b58141d54d7f 70,72,84-85,91,95,100,102,113,115,123
+tests/unit/ui/test_raw_defaults_submit_dom.py
+  s_6d90f56b05486f::t_70f631dbd45204 57-68,71-75
+  s_6d90f56b05486f::t_cf8cfc4127cad0 76-79,84-87,89-91
+  s_6d90f56b05486f::t_734ce25bb137dc 80-83,88,92
+  s_6d90f56b05486f::t_75e1bd48e48071 43,69-70
+  s_6d90f56b05486f::t_5c96cb8185552c 42
+  s_6d90f56b05486f::t_73694dc0f02c45 93-94
+src/ui/app/routes/setup.py
+  s_000280b736bb71::t_b4db5ce1a6344e 94-96
+  s_000280b736bb71::t_bf94aca621347a 19
+  s_000280b736bb71::t_1ff812b3bfe7e8 97
+src/ui/app/templates/pro.html
+  s_6d90f56b05486f::t_2f7ef7a33de09e 175-177
+docs/de/web-ui.md
+  s_a83a67d401844a::t_189ad74950377e 300
+src/ui/app/routes/services.py
+  s_6d90f56b05486f::t_56d39757a55bfe 18-19,22
+  s_000280b736bb71::t_c0d68d4e8c1660 919
+  s_000280b736bb71::t_14ae204e89c039 32
+  s_6d90f56b05486f::t_02e737e20f5d72 323-324,928,1038-1039
+docs/zh/troubleshooting.md
+  s_a83a67d401844a::t_189ad74950377e 723
+tests/unit/common/test_sensitive_job_cache.py
+  s_bb181e27078580::t_b6a7b402c2a77d 72-73,113-115
+src/ui/app/routes/logs.py
+  s_667026a97e7a18::t_4134a55e2192d5 10-11,112-115,177-179,187,193-194,216-218,325
+src/ui/app/templates/models/plugins_settings_raw.html
+  s_6d90f56b05486f::t_2f7ef7a33de09e 3-6,45,50-51,69,75-76
+  s_6d90f56b05486f::t_14efe2fdf0479b 2
+docs/es/web-ui.md
+  s_a83a67d401844a::t_189ad74950377e 300
+docs/de/troubleshooting.md
+  s_a83a67d401844a::t_189ad74950377e 724
+CHANGELOG.md
+  s_a83a67d401844a::t_1dd3000d74464f 5
+tests/unit/ui/routes/test_routes_logs.py
+  s_667026a97e7a18::t_5899e21e1cf066 118-141
+src/ui/app/routes/support.py
+  s_667026a97e7a18::t_4134a55e2192d5 48-51,71-73
+tests/unit/ui/test_raw_mode_skips_unchanged_defaults.py
+  s_6d90f56b05486f::t_70f631dbd45204 29,156-158
+src/ui/app/routes/plugins.py
+  s_6d90f56b05486f::t_02e737e20f5d72 27,637-638,647
+src/ui/app/templates/menu.html
+  s_667026a97e7a18::t_4134a55e2192d5 64
+docs/fr/web-ui.md
+  s_a83a67d401844a::t_189ad74950377e 300
+tests/unit/ui/core/test_secret_masking_write_paths.py
+  s_6d90f56b05486f::t_1f3cf0d1d755d7 191-192,203
+  s_6d90f56b05486f::t_b9a50733ca22c5 15-17
+  s_bb181e27078580::t_7abee5490ffc53 1-2,4-8,11-14,18,21-30,32-43,48,52-56,60,68-90,93,115-119,121,123-145,147-149,151-155,163-182,185-186,195-196,199-202,204-209,211-216,223,226-227,234-238
+  s_6d90f56b05486f::t_a1d0f116820710 3,10,19-20,91-92,94-114,120,122,146,150,183-184,187-190,193-194,197-198,210,217-222,224-225,228-233,239-246,248-257
+  s_6d90f56b05486f::t_3acdb5de051d3c 31,44-47,50-51,57-59,61-67
+  s_6d90f56b05486f::t_3451694a2a966a 9,49
+  s_263a6406ec1ef8::t_c8dcb02532ff9f 156-162,247
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "37d889dd88391a05f9826230a4427798f907350a",
+  "prompts": {},
+  "sessions": {
+    "s_000280b736bb71": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "24ad3e65-7386-451c-9ec0-0d665a65a9a0",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_07384d2ea10d97": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "665ee5a2-6b8a-4dfb-92fa-e37239aabbcc",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_263a6406ec1ef8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5e948458-ddce-4c4b-8ff9-115fc769df49",
+        "model": "claude-mythos-5-2"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_667026a97e7a18": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a20d6b-1fb5-7763-ac12-7b8ef8c5ab8d",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_6d90f56b05486f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a20d31-7843-7653-9c6e-b9032d4be38a",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_a83a67d401844a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a20d3d-1321-7f30-86a2-b4c17ba1f94e",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_bb181e27078580": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "86fd3c1d-58f8-489a-b59d-be20b7c70544",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
