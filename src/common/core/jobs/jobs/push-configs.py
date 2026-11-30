@@ -7,6 +7,7 @@
 # scheduler before the worker refactor.
 
 from contextlib import ExitStack, nullcontext, suppress
+from errno import EINVAL
 from hashlib import sha256
 from io import BytesIO
 from os import getenv, sep
@@ -553,33 +554,43 @@ def _build_api_caller(instances, *, hostnames=None) -> ApiCaller:
 
 
 def _push_one_kind(api_caller: ApiCaller, src: Path, endpoint: str, capture_to: Path | None = None) -> bool:
-    """Ship one directory. With `capture_to`, the directory is first copied there and the copy is what is sent."""
+    """Ship one directory. With `capture_to`, the directory is first copied there and the copy is what is sent (through the open capture it is in, when there is one)."""
     if not src.exists():
         LOGGER.warning(f"Skipping push of {src} → {endpoint}: source does not exist")
         return True
     LOGGER.info(f"Pushing {src} → {endpoint} ({len(api_caller.apis)} instance(s)) ...")
-    # A directory a restore opened and checked once is archived through that open directory: `send_files` would resolve its path again, and a path can name
-    # something else by now. Nothing is passed for a plain path, so every other push is the call it always was.
-    pinned = instance_state.archive_kwargs(src) if capture_to is None else {}
-
+    # A directory a restore or a capture opened and checked once is archived through that open directory: `send_files` would resolve its path again, and a path can
+    # name something else by now. Nothing is passed for a plain path, so every other push is the call it always was.
     if endpoint != "/cache":
-        return bool(api_caller.send_files(_captured_source(src, capture_to).as_posix(), endpoint, timeout=INSTANCE_PUSH_TIMEOUT, **pinned))
+        source = _captured_source(src, capture_to)
+        return bool(api_caller.send_files(source.as_posix(), endpoint, timeout=INSTANCE_PUSH_TIMEOUT, **instance_state.archive_kwargs(source)))
     # A co-located instance (all-in-one, Linux) swaps THIS host's /var/cache/bunkerweb, so a job's
     # `cache_file` landing between the tar and the swap is deleted: see `jobs.cache_publication_lock`. The capture is taken
     # and sent under the SAME hold of that lock: what was captured is what the instance receives and what it swapped in.
     try:
         with cache_publication_lock(LOGGER):
-            return bool(api_caller.send_files(_captured_source(src, capture_to).as_posix(), endpoint, timeout=INSTANCE_PUSH_TIMEOUT, **pinned))
+            source = _captured_source(src, capture_to)
+            return bool(api_caller.send_files(source.as_posix(), endpoint, timeout=INSTANCE_PUSH_TIMEOUT, **instance_state.archive_kwargs(source)))
     except CachePublicationLockError:
         return False
 
 
-def _captured_source(src: Path, capture_to: Path | None) -> Path:
-    """What is sent: `src` itself, or, when the run captures, the copy of it just made."""
+def _captured_source(src: Path, capture_to: Path | None):
+    """What is sent: `src` itself, or, when the run captures, the copy of it just made.
+
+    When the capture is open (`_open_capture`) the copy is taken from it as soon as it is complete: the directory that comes back is the one that was copied into, opened
+    without following a link and archived through its descriptor, whatever `capture_to` names by the time the bytes are read.
+    """
     if capture_to is None:
         return src
     _capture_kind(src, capture_to)
-    return capture_to
+    tree = instance_state.capture_tree(capture_to)
+    if tree is None:
+        return capture_to
+    pinned = tree.below(*capture_to.relative_to(tree.directory.path).parts, kind=capture_to.name)
+    if pinned is None:
+        raise OSError(EINVAL, f"{capture_to} is no longer a directory of its capture after it was copied (a link, or gone), so nothing is sent from it")
+    return pinned
 
 
 def _config_with_api_token(data: bytes, token: str) -> bytes:
@@ -608,7 +619,10 @@ def _push_configs(instances, src: Path = CONFIG_PATH) -> bool:
             if isinstance(src, instance_state.PinnedDirectory):
                 # A recovery state's configuration, opened and checked once: the instance's token replaces `variables.env` in the archive, read from the open
                 # directory, instead of in a copy made from a path that can name something else by now.
-                token_config = _config_with_api_token(src.read_file("variables.env"), instance.get("credential") or getenv("API_TOKEN", ""))
+                # A capture's configuration already carries the bytes read and adjusted when it was opened (`_push_captured`): they are what its state keeps too.
+                token_config = src.overrides.get("variables.env")
+                if token_config is None:
+                    token_config = _config_with_api_token(src.read_file("variables.env"), instance.get("credential") or getenv("API_TOKEN", ""))
                 ok = _push_one_kind(_build_api_caller([instance]), src.with_override("variables.env", token_config), "/confs") and ok
                 continue
             with TemporaryDirectory(prefix="bw-push-configs-") as tmp:
@@ -623,6 +637,15 @@ def _push_configs(instances, src: Path = CONFIG_PATH) -> bool:
     return ok
 
 
+def _open_capture(capture: Path):
+    """Open the capture once (`StateTree.open_capture`) and keep it until the promotion or the end of the run (`_close_capture`). None when it is not a real directory."""
+    return instance_state.open_capture_tree(capture)
+
+
+def _close_capture(capture: Path) -> None:
+    instance_state.close_capture_tree(capture)
+
+
 def _push_captured(api_caller: ApiCaller, instances, rendered: Path, capture: Path) -> bool:
     """Capture every artifact of this run as it is sent, and send it FROM the capture.
 
@@ -631,6 +654,15 @@ def _push_captured(api_caller: ApiCaller, instances, rendered: Path, capture: Pa
     one hold of the cache publication lock (`_push_one_kind`), the only way to know what the instance swapped in. What a later
     restore puts back is this capture, promoted once the reload is confirmed (`_remember_confirmed_set`), never a re-copy of a
     live directory.
+
+    The capture is opened ONCE, as soon as those copies are done (and the cache the moment its copy is complete), and everything is archived and later promoted
+    through the descriptors that were opened: a kind, a sub-directory, a file or the capture itself replaced by a link between the copy and the send is never followed.
+    A capture that is not what was copied (a link or a missing directory where a kind or the capture was) sends nothing at all. What the walk refused (a link that
+    leaves its kind, a file that is not regular) is named once and fails the push, as a send that returned False does.
+
+    Each instance's `variables.env` is read from its open directory once the capture is open, adjusted in memory, and those bytes are what `/confs` carries and what
+    the recovery copy keeps (`PinnedDirectory.override`). What each directory archived is noted (`StateTree.record`), and the promotion keeps a copy only if it is
+    what was sent (`CaptureChanged` otherwise).
     """
     ok = True
     trees = {}
@@ -639,23 +671,60 @@ def _push_captured(api_caller: ApiCaller, instances, rendered: Path, capture: Pa
         try:
             tree = capture.joinpath("nginx", _instance_key(hostname))
             tree.mkdir(mode=0o700)
-            copytree(rendered, tree, symlinks=True, dirs_exist_ok=True)
-            variables = tree.joinpath("variables.env")
-            _write_atomic(variables, _config_with_api_token(variables.read_bytes(), instance.get("credential") or getenv("API_TOKEN", "")))
+            # The rendered `variables.env` lands in the capture already carrying this instance's own token, created exclusively as part of the copy: nothing in the capture
+            # is read or written back by path once the copy is complete. What is sent and kept is decided again from the opened file (below).
+            variables = rendered.joinpath("variables.env")
+            token_config = _config_with_api_token(variables.read_bytes(), instance.get("credential") or getenv("API_TOKEN", ""))
+            copytree(rendered, tree, symlinks=True, dirs_exist_ok=True, copy_function=instance_state.copier_with_content(variables, token_config))
             trees[hostname] = tree
         except (OSError, ValueError) as exc:
             LOGGER.error(f"Failed to prepare instance-specific configuration for {hostname}: {exc}")
             ok = False
+    present = []
     for src, kind in ((CUSTOM_CONFIGS_PATH, "custom_configs"), (EXTERNAL_PLUGINS_PATH, "plugins"), (PRO_PLUGINS_PATH, "pro_plugins")):
         if src.exists():
             _capture_kind(src, capture.joinpath("shared", kind))
+            present.append(kind)
+
+    opened = _open_capture(capture)
+    if opened is None:
+        LOGGER.error(f"Not pushing: the capture {capture} is no longer a directory of the state (a link, or gone). Nothing was sent")
+        return False
+    configurations = {hostname: opened.below("nginx", path.name, kind="nginx") for hostname, path in trees.items()}
+    shared = {kind: opened.below("shared", kind, kind=kind) for kind in present}
+    gone = [name for name, pinned in (*configurations.items(), *shared.items()) if pinned is None]
+    if gone:
+        LOGGER.error(f"Not pushing: {', '.join(gone)} of the capture {capture} is no longer a directory (a link, or gone). Nothing was sent")
+        return False
+
+    # The instance's own `variables.env` is read from the open directory (never a link, never by path), adjusted in memory, and those bytes are what `/confs` carries
+    # and what the recovery copy keeps (`override`): the capture is not written to once it is complete. One that cannot be read sends nothing for that instance.
+    for instance in instances:
+        hostname = instance.get("hostname", "unknown")
+        pinned = configurations.get(hostname)
+        if pinned is None:
+            continue
+        try:
+            pinned.override("variables.env", _config_with_api_token(pinned.read_file("variables.env"), instance.get("credential") or getenv("API_TOKEN", "")))
+        except (OSError, ValueError) as exc:
+            LOGGER.error(f"Failed to prepare instance-specific configuration for {hostname}: {exc}")
+            del configurations[hostname]
+            ok = False
+
     ok = _push_one_kind(api_caller, CACHE_PATH, "/cache", capture_to=capture.joinpath("shared", "cache")) and ok
     for instance in instances:
-        tree = trees.get(instance.get("hostname", "unknown"))
-        if tree is not None:
-            ok = _push_one_kind(_build_api_caller([instance]), tree, "/confs") and ok
+        pinned = configurations.get(instance.get("hostname", "unknown"))
+        if pinned is not None:
+            # Emitted exactly once as a regular member carrying the bytes above, or nothing is sent (`_push_configs`).
+            ok = _push_configs([instance], pinned) and ok
     for kind, endpoint in (("custom_configs", "/custom_configs"), ("plugins", "/plugins"), ("pro_plugins", "/pro_plugins")):
-        ok = _push_one_kind(api_caller, capture.joinpath("shared", kind), endpoint) and ok
+        if kind in shared:
+            ok = _push_one_kind(api_caller, shared[kind], endpoint) and ok
+        else:
+            LOGGER.warning(f"Skipping push of {capture.joinpath('shared', kind)} → {endpoint}: source does not exist")
+    if opened.refused:
+        LOGGER.warning(instance_state.refused_warning("this push", opened.refused))
+        ok = False
     return ok
 
 
@@ -941,6 +1010,14 @@ def _remember_confirmed_set(capture: Path, instances) -> list:
     copy" and keeps an older state from being restored over what the instance now runs.
     """
     failed = []
+    # Promoted from the capture as it was opened for the sends (`_push_captured`), never from its paths: a kind or the capture replaced since changes nothing that is kept,
+    # and a kind that was not in the capture when it was opened is not taken from whatever appeared there later. A capture nobody opened is opened now, kinds included.
+    # What is copied is also compared with what each send carried (`PinnedDirectory.copy_to`): a member added, removed or changed between the send and here fails the
+    # promotion of that instance (`CaptureChanged`), which is handled as any failed build below: its older state goes, and the next run warns that it has no recovery copy.
+    tree = instance_state.capture_tree(capture)
+    fresh = tree is None
+    if fresh:
+        tree = instance_state.StateTree.open_capture(capture)
     try:
         with instance_state.state_lock(CONFIRMED_SET_PATH):
             for instance in instances:
@@ -948,13 +1025,18 @@ def _remember_confirmed_set(capture: Path, instances) -> list:
                 staging = final.with_name(final.name + ".new")
                 rmtree(staging, ignore_errors=True)
                 try:
+                    if tree is None:
+                        raise OSError(EINVAL, f"the capture {capture} is no longer a directory of the state (a link, or gone)")
                     staging.mkdir(mode=0o700, parents=True)
                     kinds = ["nginx"]
-                    capture.joinpath("nginx", _instance_key(instance.get("hostname", "unknown"))).replace(staging.joinpath("nginx"))
+                    configuration = tree.below("nginx", _instance_key(instance.get("hostname", "unknown")), kind="nginx", new=fresh)
+                    if configuration is None:
+                        raise OSError(EINVAL, f"no configuration of the capture {capture} was kept for it")
+                    configuration.copy_to(staging.joinpath("nginx"))
                     for kind in SHARED_KINDS:
-                        shared = capture.joinpath("shared", kind)
-                        if shared.is_dir():
-                            copytree(shared, staging.joinpath(kind), symlinks=True, copy_function=_link_or_copy)
+                        shared = tree.below("shared", kind, kind=kind, new=fresh)
+                        if shared is not None:
+                            shared.copy_to(staging.joinpath(kind))
                             kinds.append(kind)
                     _install_set(staging, final, instance, kinds, "confirmed reload")
                 except (OSError, ValueError) as exc:
@@ -969,6 +1051,11 @@ def _remember_confirmed_set(capture: Path, instances) -> list:
             if not instance_state.mark_stale(CONFIRMED_SET_PATH, instance):
                 LOGGER.error(f"Could not mark the recovery state of {instance.get('hostname')} stale: a restore may put back an older state")
         return list(instances)
+    finally:
+        # The promotion is the end of the capture: its descriptors go with it.
+        _close_capture(capture)
+        if fresh and tree is not None:
+            tree.close()
     return failed
 
 
@@ -1466,6 +1553,7 @@ finally:
     publication.close()
     if capture_dir is not None:
         # The capture is a second copy of everything this run sent, secrets included: it never outlives the run.
+        _close_capture(capture_dir)
         rmtree(capture_dir, ignore_errors=True)
     if render_dir is not None:
         try:

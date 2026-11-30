@@ -12,6 +12,7 @@ race from the reader's side ("Failover snapshot failed: ... .bw-tmp: No such fil
 """
 
 import ast
+from json import dumps
 import threading
 from contextlib import nullcontext
 from datetime import datetime
@@ -22,6 +23,7 @@ from stat import S_IRGRP, S_IRUSR, S_IWUSR
 from tarfile import TarInfo, open as tar_open
 from unittest.mock import Mock
 
+import instance_state
 import jobs
 import letsencrypt_consistency
 import pytest
@@ -34,7 +36,10 @@ LIFTED = (
     "_is_letsencrypt_tree",
     "_materialize_cache_row",
     "_materialize_caches",
-    "_snapshot_failover",
+    "_push_one_kind",
+    "_captured_source",
+    "_capture_kind",
+    "INSTANCE_PUSH_TIMEOUT",
 )
 
 
@@ -48,10 +53,14 @@ def _lift(tmp_path, **overrides):
     namespace = {
         "CACHE_PATH": tmp_path / "cache",
         "CONFIG_PATH": tmp_path / "nginx",
-        "FAILOVER_PATH": tmp_path / "failover",
-        "FAILOVER_KEEP": 3,
+        "CONFIRMED_SET_PATH": tmp_path / "state" / "accepted",
+        "CUSTOM_CONFIGS_PATH": tmp_path / "configs",
+        "EXTERNAL_PLUGINS_PATH": tmp_path / "plugins",
+        "PRO_PLUGINS_PATH": tmp_path / "pro-plugins",
+        "dumps": dumps,
         "LOGGER": Mock(),
         "Database": Mock,
+        "ApiCaller": Mock,
         "BytesIO": BytesIO,
         "Path": Path,
         "datetime": datetime,
@@ -66,6 +75,7 @@ def _lift(tmp_path, **overrides):
         "CachePublicationLockError": jobs.CachePublicationLockError,
         "cache_publication_lock": jobs.cache_publication_lock,
         "le_cache_write_lock": letsencrypt_consistency.le_cache_write_lock,
+        "instance_state": instance_state,
     }
     namespace.update(overrides)
     exec(compile(ast.fix_missing_locations(ast.Module(body=nodes, type_ignores=[])), str(SOURCE), "exec"), namespace)
@@ -188,20 +198,26 @@ def test_the_letsencrypt_tree_is_rebuilt_in_the_certbot_lock_order(tmp_path, cac
     assert calls == [{}, {"plugin_id": "letsencrypt"}]  # the row is re-read inside the locks
 
 
-def test_the_failover_snapshot_copies_the_cache_under_the_lock(tmp_path, cache_root):
+def test_the_cache_is_captured_and_sent_under_the_lock(tmp_path, cache_root):
+    """What the instance is sent is a capture taken inside the same hold of the lock: a job cannot publish in between."""
     namespace = _lift(tmp_path)
-    (tmp_path / "nginx").mkdir()
-    (tmp_path / "nginx" / "nginx.conf").write_text("conf")
     (cache_root / "certificates").mkdir()
     (cache_root / "certificates" / "cert.pem").write_bytes(b"CERT")
-    result = []
+    namespace["CACHE_PATH"] = cache_root
+    capture = tmp_path / "capture" / "cache"
+    sent = []
+    caller = Mock()
+    caller.apis = [Mock()]
+    caller.send_files.side_effect = lambda path, endpoint, **kwargs: sent.append((endpoint, Path(path, "certificates", "cert.pem").read_bytes())) or True
+    done = []
 
     with jobs.cache_publication_lock():
-        runner = threading.Thread(target=lambda: result.append(namespace["_snapshot_failover"]()), daemon=True)
+        runner = threading.Thread(target=lambda: done.append(namespace["_push_one_kind"](caller, cache_root, "/cache", capture_to=capture)), daemon=True)
         runner.start()
         runner.join(timeout=0.5)
-        assert runner.is_alive(), "the snapshot copied the cache while a job held the publication lock"
+        assert runner.is_alive(), "the cache was captured while a job held the publication lock"
 
     runner.join(timeout=5)
-    assert result and result[0] is not None
-    assert result[0].joinpath("cache", "certificates", "cert.pem").read_bytes() == b"CERT"
+    assert done == [True], "the push never finished"
+    assert sent == [("/cache", b"CERT")], "what is sent is the capture"
+    assert capture.joinpath("certificates", "cert.pem").read_bytes() == b"CERT"

@@ -606,11 +606,14 @@ def _open_recovery_capture(targets, logger) -> Optional[Capture]:
         return None
 
 
-def _copy_cache_for_recovery(capture: Optional[Capture], logger) -> Optional[Path]:
+def _copy_cache_for_recovery(capture: Optional[Capture], logger):
     """Copy `/var/cache/bunkerweb` into the capture, to be sent FROM and kept for the recovery states. None if not needed or not possible.
 
     Called under the cache publication lock, the same hold that sends it, so the copy is what the instances receive and what a
-    restore will put back (`push-configs.py` `_push_captured` does the same for a full push).
+    restore will put back (`push-configs.py` `_push_captured` does the same for a full push). What comes back is the copy opened once,
+    as soon as it is complete (`Capture.pinned`: `O_NOFOLLOW` from the trusted parent of the state root down): it is archived and later promoted
+    through that open directory, so a swap of the copy or of the capture after this point changes nothing that is sent or kept. A copy that is
+    no longer a real directory by then is no copy: the cache goes as it is, and the states are marked as not holding it.
     """
     if capture is None:
         return None
@@ -618,7 +621,10 @@ def _copy_cache_for_recovery(capture: Optional[Capture], logger) -> Optional[Pat
         cache = capture.path.joinpath("cache")
         cache.mkdir(mode=0o700)
         copytree(CACHE_DIR, cache, symlinks=True, dirs_exist_ok=True)
-        return cache
+        pinned = capture.pinned("cache", kind="cache")
+        if pinned is None:
+            raise OSError(f"{cache} is no longer a directory of its capture (a link, or gone)")
+        return pinned
     except OSError as exc:
         logger.warning(f"Could not copy the cache for the recovery states ({exc}); sending it as it is, their cache is no longer kept")
         return None
@@ -1162,9 +1168,18 @@ def _request_reload_debounced(apis, broker_url: str, logger) -> None:
                                 # and the compression. Only a positive answer of the broker passes.
                                 sent = bool(
                                     apis.send_files(
-                                        cache.as_posix() if cache is not None else CACHE_DIR, "/cache", timeout=push_timeout, before_send=lease.verify
+                                        cache.as_posix() if cache is not None else CACHE_DIR,
+                                        "/cache",
+                                        timeout=push_timeout,
+                                        before_send=lease.verify,
+                                        **archive_kwargs(cache),
                                     )
                                 )
+                                if sent and cache is not None and captured.tree is not None and captured.tree.refused:
+                                    # What the walk met in the copy and did not send (a link that leaves it, a file that is not regular): the instances hold a
+                                    # cache without it, and it is no cache this round can call sent. Handled as a send that returned False.
+                                    logger.warning(refused_warning("this cache push", captured.tree.refused))
+                                    sent = False
                             except ReloadLeaseError:
                                 # Raised by the check, before the first request: nothing reached an instance, so nothing to put back.
                                 attempted = False

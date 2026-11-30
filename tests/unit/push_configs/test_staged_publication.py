@@ -34,29 +34,41 @@ def test_renderer_uses_private_output(tmp_path):
     assert namespace["CONFIG_PATH"] == Path("/etc/nginx")
 
 
-def test_push_all_uploads_the_candidate(tmp_path):
-    namespace = functions()
-    namespace.update(CACHE_PATH=tmp_path, CUSTOM_CONFIGS_PATH=tmp_path, EXTERNAL_PLUGINS_PATH=tmp_path, PRO_PLUGINS_PATH=tmp_path)
-    seen = []
-    namespace["_push_configs"] = lambda instances, src: seen.append(src) or True
-    namespace["_push_one_kind"] = lambda *args: True
-    assert namespace["_push_all"](object(), [], tmp_path)
-    assert seen == [tmp_path]
-
-
-def test_only_confirmed_render_is_retained(tmp_path, monkeypatch):
+def test_push_captured_uploads_the_candidate_from_a_capture_of_it(tmp_path):
     import shutil
-    from tempfile import TemporaryDirectory
 
-    monkeypatch.syspath_prepend(str(ROOT / "src/common/gen"))
     namespace = functions()
-    namespace.update(copytree=shutil.copytree, TemporaryDirectory=TemporaryDirectory, FAILOVER_PATH=tmp_path / "failover")
-    source = tmp_path / "candidate"
-    source.mkdir()
-    (source / "policy.conf").write_text("deny all;")
-    namespace["_remember_rendered_config"](source)
-    assert (tmp_path / "generated/policy.conf").read_text() == "deny all;"
-    assert (source / "policy.conf").read_text() == "deny all;"
+    live = tmp_path / "live"
+    live.mkdir()
+    (live / "a.txt").write_text("candidate")
+    rendered = tmp_path / "render"
+    rendered.mkdir()
+    (rendered / "variables.env").write_text("X=1\n")
+    capture = tmp_path / "capture"
+    (capture / "nginx").mkdir(parents=True)
+    (capture / "shared").mkdir()
+    import instance_state
+
+    namespace.update(
+        instance_state=instance_state,
+        copytree=shutil.copytree,
+        getenv=lambda name, default=None: default,
+        CACHE_PATH=live,
+        CUSTOM_CONFIGS_PATH=live,
+        EXTERNAL_PLUGINS_PATH=tmp_path / "none",
+        PRO_PLUGINS_PATH=tmp_path / "none",
+        _write_atomic=lambda path, data: path.write_bytes(data),
+        _build_api_caller=lambda instances: object(),
+    )
+    sent = []
+    namespace["_push_one_kind"] = lambda caller, src, endpoint, capture_to=None: sent.append((Path(src), endpoint, capture_to)) or True
+    assert namespace["_push_captured"](object(), [{"hostname": "bw-1", "credential": "tok"}], rendered, capture)
+    tree = capture / "nginx" / "bw-1"
+    assert "API_TOKEN=tok" in (tree / "variables.env").read_text(), "the tree sent to an instance carries its own credential"
+    assert (live, "/cache", capture / "shared" / "cache") in sent, "the cache is captured while it is sent"
+    assert (tree, "/confs", None) in sent, "the configuration is sent FROM its capture"
+    assert (capture / "shared" / "custom_configs", "/custom_configs", None) in sent
+    assert (capture / "shared" / "custom_configs" / "a.txt").read_text() == "candidate"
 
 
 def test_failed_apply_never_replaces_accepted_output(tmp_path):
@@ -71,14 +83,21 @@ def test_failed_apply_never_replaces_accepted_output(tmp_path):
     namespace = dict(
         _trigger_reload=lambda caller: (False, {}),
         _record_failover=Mock(),
-        _restore_from_snapshot=Mock(return_value=True),
-        _remember_rendered_config=remember,
+        _reload_left_applied=lambda responses, caller: False,
+        _reload_not_attempted=lambda responses, caller: False,
+        _note_failed_reload=Mock(),
+        client=None,
+        change_fingerprint=None,
+        _restore_from_snapshots=Mock(return_value=[]),
+        _remember_confirmed_set=remember,
+        _restore_deferred_hosts=Mock(),
         LOGGER=Mock(),
         api_caller=object(),
         db=object(),
         instances=[],
         target_hostnames=[],
-        snapshot=object(),
+        states={},
+        capture_dir=Path("."),
         status=0,
         sys_exit=lambda code: (_ for _ in ()).throw(SystemExit(code)),
     )
@@ -96,16 +115,20 @@ def test_temporary_cleanup_failure_still_releases_push_lease():
     tree = ast.parse(JOB.read_text())
     main = next(node for node in tree.body if isinstance(node, ast.Try) and node.finalbody)
     client = Mock()
+    publication = Mock()  # the `ExitStack` that holds the publication lock
     namespace = dict(
         render_dir=Mock(cleanup=Mock(side_effect=OSError("cleanup failed"))),
+        capture_dir=None,
         LOGGER=Mock(),
         lock_acquired=True,
         client=client,
         LOCK_KEY="push-lease",
         suppress=suppress,
+        publication=publication,
     )
     exec(compile(ast.Module(body=main.finalbody, type_ignores=[]), str(JOB), "exec"), namespace)
     client.delete.assert_called_once_with("push-lease")
+    publication.close.assert_called_once_with()
 
 
 def test_failed_artifact_install_never_reloads_partial_tree():
@@ -124,8 +147,13 @@ def test_failed_artifact_install_never_reloads_partial_tree():
     )
     reload = Mock(return_value=(True, {}))
     namespace = dict(
-        _push_all=Mock(return_value=False),
+        _publish=Mock(return_value=False),
+        capture_dir=Path("/private/capture"),
         _trigger_reload=reload,
+        _undo_partial_push=lambda *args: [],
+        _mark_failover=Mock(),
+        db=None,
+        states={},
         LOGGER=Mock(),
         api_caller=object(),
         instances=[],

@@ -21,6 +21,7 @@ from contextlib import contextmanager, suppress
 from datetime import datetime
 from errno import EACCES, EAGAIN, EINVAL, ELOOP, ENOTDIR, ENXIO, EISDIR
 from fcntl import LOCK_EX, LOCK_NB, flock
+from hashlib import sha256
 from io import BytesIO
 from json import dumps, loads
 from os import (
@@ -42,7 +43,7 @@ from os import (
 from os.path import lexists
 from pathlib import Path
 from re import compile as re_compile, escape as re_escape
-from shutil import copy2 as shutil_copy2, copytree, rmtree
+from shutil import copy2 as shutil_copy2, copystat as shutil_copystat, copytree, rmtree
 from stat import S_IMODE, S_ISDIR, S_ISFIFO, S_ISLNK, S_ISREG
 from tarfile import FIFOTYPE, REGTYPE, SYMTYPE, TarFile, TarInfo
 from time import monotonic, sleep
@@ -374,23 +375,46 @@ def _add_directory(tf: TarFile, descriptor: int, arcname: str, prefix: str, entr
             refuse(relative)
 
 
+def _own_regular(opened: int):
+    """The descriptor `opened` as a binary reader when it is a regular file; None when it is not (swapped for a directory, a FIFO or a device since the listing).
+
+    The descriptor is ours from the moment it was opened: whatever is not a returned reader (a rejection, `fstat` or `fdopen` raising) closes it here.
+    """
+    handle = None
+    try:
+        if S_ISREG(fstat(opened).st_mode):
+            handle = fdopen(opened, "rb")
+    finally:
+        if handle is None:
+            os_close(opened)
+    return handle
+
+
+class _Hashing:
+    """The reader `TarFile.addfile` copies a member from, hashing the bytes that go into the archive."""
+
+    def __init__(self, handle):
+        self._handle = handle
+        self.digest = sha256()
+
+    def read(self, size: int = -1) -> bytes:
+        chunk = self._handle.read(size)
+        self.digest.update(chunk)
+        return chunk
+
+
 def _add_file(tf: TarFile, directory: int, name: str, arcname: str, relative: str, refuse, overrides: dict) -> None:
+    hashes = getattr(tf, "content_hashes", None)  # set by `PinnedDirectory.archive` for the length of its walk; a bare walk records nothing
     opened = _open_below(name, O_RDONLY | O_NONBLOCK, directory)
     if opened is None:
         refuse(relative)
         return
-    handle = None
-    try:
-        status = fstat(opened)
-        if S_ISREG(status.st_mode):  # not swapped for a directory, a FIFO or a device between the listing and the open
-            handle = fdopen(opened, "rb")
-    finally:
-        if handle is None:  # a rejection, or `fstat` or `fdopen` raising: the descriptor is still ours
-            os_close(opened)
+    handle = _own_regular(opened)
     if handle is None:
         refuse(relative)
         return
     with handle:
+        status = fstat(opened)
         info = tf.gettarinfo(arcname=arcname, fileobj=_Fd(opened, arcname))
         if relative in overrides:
             # The member that carries this instance's own token: always a regular file with its own bytes, and never the target of a hard link member for a later name.
@@ -398,11 +422,128 @@ def _add_file(tf: TarFile, directory: int, name: str, arcname: str, relative: st
             info.type, info.linkname, info.size = REGTYPE, "", len(data)
             if tf.inodes.get((status.st_ino, status.st_dev)) == arcname:
                 del tf.inodes[(status.st_ino, status.st_dev)]
+            if hashes is not None:
+                hashes[info.name] = sha256(data).hexdigest()
             tf.addfile(info, BytesIO(data))
         elif info.isreg():
-            tf.addfile(info, handle)
+            reader = _Hashing(handle)
+            tf.addfile(info, reader)
+            if hashes is not None:
+                hashes[info.name] = reader.digest.hexdigest()
         else:  # a second name of an inode already in the archive: a hard link member, as `TarFile.add` writes it
             tf.addfile(info)
+
+
+def _sent_digest(members: list, hashes: dict) -> dict:
+    """What an archive carried, per member, as `name -> (type, mode[, size, sha256 | link target])`: no content is kept.
+
+    A hard link member (a second name of an inode already in the archive) is the regular file it names, so that it compares equal to a copy that holds the same
+    bytes under its own name.
+    """
+    digest = {}
+    for member in members:
+        mode = S_IMODE(member.mode)
+        if member.isdir():
+            digest[member.name] = ("dir", mode)
+        elif member.issym():
+            digest[member.name] = ("link", mode, member.linkname)
+        elif member.isfifo():
+            digest[member.name] = ("fifo", mode)
+        elif member.islnk():
+            digest[member.name] = digest.get(member.linkname, ("hard link to a member that is not in the archive", member.linkname))
+        else:
+            digest[member.name] = ("file", mode, member.size, hashes.get(member.name))
+    return digest
+
+
+class CaptureChanged(OSError):
+    """A directory is no longer what was sent from it: what was copied for the recovery state is not what the instances received, so none of it is kept."""
+
+
+def _changed(path: Path) -> OSError:
+    return OSError(EINVAL, f"{path} changed while it was copied, so it is not kept")
+
+
+def _copy_attributes(path: Path, status) -> None:
+    os.chmod(path, S_IMODE(status.st_mode))
+    os.utime(path, ns=(status.st_atime_ns, status.st_mtime_ns))
+
+
+COPY_CHUNK = 1 << 20
+
+
+def _read_through(handle, sink=None) -> str:
+    """The SHA-256 of what is left of `handle`, written to `sink` as it is read; one chunk in memory at a time."""
+    digest = sha256()
+    while chunk := handle.read(COPY_CHUNK):
+        digest.update(chunk)
+        if sink is not None:
+            sink.write(chunk)
+    return digest.hexdigest()
+
+
+def _copy_file(descriptor: int, name: str, target: Path, data: bytes | None = None) -> tuple:
+    """One regular file of an open directory into `target`, as `(mode, size, sha256)` of what `target` holds.
+
+    The file is opened first and `target` is a new file of its own (`open(..., "xb")`: its own inode, never a hard link to the captured one) written from that open
+    descriptor, and the digest is computed over the bytes as they are written: whatever is done to the capture after the copy cannot change `target`, and what
+    `target` holds is what was hashed. `data`, when given, is the content to keep in its place (the instance's own settings): a new file with those bytes.
+    """
+    opened = _open_below(name, O_RDONLY | O_NONBLOCK, descriptor)
+    if opened is None:
+        raise _changed(target)
+    handle = _own_regular(opened)
+    if handle is None:
+        raise _changed(target)
+    with handle:
+        status = fstat(opened)
+        if data is not None:
+            with target.open("xb") as copy:
+                copy.write(data)
+            _copy_attributes(target, status)
+            return S_IMODE(status.st_mode), len(data), sha256(data).hexdigest()
+        with target.open("xb") as copy:
+            digest = _read_through(handle, copy)
+            size = copy.tell()
+        _copy_attributes(target, status)
+        return S_IMODE(status.st_mode), size, digest
+
+
+def _copy_directory(descriptor: int, entries: list, destination: Path, prefix: str, overrides: dict, found: dict) -> None:
+    """Write what the scan listed below the open directory into `destination`, looking each entry up again relative to its parent descriptor: an entry that is no
+    longer what the scan recorded (a link with the very same target, a directory, a regular file, a FIFO) is not kept. What was kept is noted in `found` as
+    `_sent_digest` notes what an archive carried."""
+    for name, kind, detail in entries:
+        target = destination.joinpath(name)
+        relative = prefix + name
+        try:
+            status = os.stat(name, dir_fd=descriptor, follow_symlinks=False)
+        except FileNotFoundError:
+            raise _changed(target) from None
+        if kind == "dir" and S_ISDIR(status.st_mode):
+            below = _open_below(name, O_RDONLY | O_DIRECTORY, descriptor)
+            if below is None:
+                raise _changed(target)
+            try:
+                target.mkdir(mode=0o700)
+                _copy_directory(below, detail, target, relative + "/", overrides, found)
+                opened = fstat(below)
+                _copy_attributes(target, opened)
+                found[f"./{relative}"] = ("dir", S_IMODE(opened.st_mode))
+            finally:
+                os_close(below)
+        elif kind == "link" and S_ISLNK(status.st_mode) and os.readlink(name, dir_fd=descriptor) == detail:
+            os.symlink(detail, target)
+            found[f"./{relative}"] = ("link", S_IMODE(status.st_mode), detail)
+        elif kind == "file" and S_ISREG(status.st_mode):
+            mode, size, digest = _copy_file(descriptor, name, target, overrides.get(relative))
+            found[f"./{relative}"] = ("file", mode, size, digest)
+        elif kind == "fifo" and S_ISFIFO(status.st_mode):
+            os.mkfifo(target, S_IMODE(status.st_mode))
+            os.chmod(target, S_IMODE(status.st_mode))  # `mkfifo` is cut by the umask
+            found[f"./{relative}"] = ("fifo", S_IMODE(status.st_mode))
+        else:
+            raise _changed(target)
 
 
 class PinnedDirectory(os.PathLike):
@@ -448,6 +589,13 @@ class PinnedDirectory(os.PathLike):
         """The same directory, with the regular file `name` (at its top level) archived with `data` in place of its own bytes."""
         return PinnedDirectory(self._tree, self._descriptor, self.path, self.kind, self.overrides | {name: data})
 
+    def override(self, name: str, data: bytes) -> None:
+        """Make `data` the content of the regular file `name` (at its top level) of this directory, in every archive and every copy that is made of it from now on.
+
+        The file in the directory is not written: it stays what it was, and the one the archive carries and the copy keeps holds `data`.
+        """
+        self.overrides[name] = data
+
     def read_file(self, name: str) -> bytes:
         """The bytes of a regular file directly below this directory, never through a link. Raises `OSError`."""
         with fdopen(open_regular_read(name, dir_fd=self.fd), "rb") as handle:
@@ -472,6 +620,8 @@ class PinnedDirectory(os.PathLike):
         scan kept: both raise `OSError` before anything is sent.
         """
         met = []
+        hashes = {}
+        first = len(tf.members)
 
         def refuse(relative: str) -> None:
             entry = f"{self.kind}/{relative}" if self.kind else relative
@@ -485,7 +635,11 @@ class PinnedDirectory(os.PathLike):
         for relative in dropped:
             refuse(relative)
         kept = _without(entries, "", set(dropped))
-        _add_directory(tf, self.fd, ".", "", kept, refuse, self.overrides)
+        tf.content_hashes = hashes
+        try:
+            _add_directory(tf, self.fd, ".", "", kept, refuse, self.overrides)
+        finally:
+            del tf.content_hashes
         # A link was judged against the other members of the scan (through the link it follows and the directories it crosses). One of them that is not what the
         # scan saw by the time it is written takes the ground from the links already archived through it, and they cannot be taken back: nothing is sent.
         if {f"./{relative}" for relative in _link_paths(kept, "")} != {m.name for m in tf.members if m.issym()}:
@@ -501,16 +655,51 @@ class PinnedDirectory(os.PathLike):
                 EINVAL,
                 f"{self.path} has no regular file {', '.join(_printable(name) for name in missing)} to carry the instance's own settings, so it is not sent",
             )
+        self._tree.record(self.path, _sent_digest(tf.members[first:], hashes))
+
+    def copy_to(self, destination: Path) -> None:
+        """Make `destination` (a path that does not exist yet) a copy of this directory as it was opened, as `copytree(symlinks=True)` would.
+
+        What a state keeps of a capture is the content that was sent from it: this reads the open descriptors, never the path the capture had. A regular file is a new
+        file of its own (its own inode, written from the open descriptor: never a hard link to the capture, so nothing done to the capture afterwards reaches the copy),
+        a link is recreated as the link it is and a FIFO as a FIFO. What the
+        archive refuses (a link that leaves the directory, a socket, a device, a FIFO in the configuration) is refused here too, and nothing is kept: `OSError`, with
+        `destination` possibly part written, for the caller to remove. `ValueError` when the tree is closed.
+
+        When the directory was archived before (`archive`, which notes what it carried), what is copied here is compared with it member by member (name, type, mode, size,
+        link target, and the SHA-256 of the bytes of a regular file, each read once, as it is copied): a member added, removed or replaced since, or one whose bytes or mode
+        are not the ones that were sent, raises `CaptureChanged` and nothing is kept. A directory that was never archived is copied as it is.
+        """
+        met = []
+        entries = _scan_directory(self.fd, "", met.append, carry_fifo=self.kind != "nginx")
+        met += _refused_links(entries)
+        if met:
+            shown = ", ".join(_printable(f"{self.kind}/{name}" if self.kind else name) for name in met[:5])
+            raise OSError(EINVAL, f"{self.path} holds links that leave it or entries that are not regular files, so it is not kept: {shown}")
+        status = fstat(self.fd)
+        destination.mkdir(mode=0o700)
+        found = {".": ("dir", S_IMODE(status.st_mode))}
+        _copy_directory(self.fd, entries, destination, "", self.overrides, found)
+        _copy_attributes(destination, status)
+        missing = [name for name in self.overrides if found.get(f"./{name}", ("",))[0] != "file"]
+        if missing:
+            raise OSError(
+                EINVAL,
+                f"{self.path} has no regular file {', '.join(_printable(name) for name in missing)} to carry the instance's own settings, so it is not kept",
+            )
+        sent = self._tree.sent.get(self.path.as_posix(), found)
+        if sent != found:
+            raise CaptureChanged(EINVAL, f"{self.path} changed after it was sent, so it is not kept")
 
 
-def _open_below_trusted_parent(directory: Path) -> int | None:
-    """Open `directory` (`<root>/instances/<key>`) with every name from the state root down opened `O_DIRECTORY | O_NOFOLLOW` relative to its parent.
+def _open_below_trusted_parent(directory: Path, depth: int = 3) -> int | None:
+    """Open `directory` (`<root>/instances/<key>`, or `<root>/.capture-<name>-<id>` with `depth=2`) with every name from the state root down opened `O_DIRECTORY | O_NOFOLLOW` relative to its parent.
 
     Only the directory that holds the root is resolved (the images link `/var/lib/bunkerweb` to `/data/lib`: that indirection is trusted, as in
     `check_state_root`); the root, `instances` and the state itself are never followed. None when any of them is a link, missing, or not a directory.
     """
     parts = directory.parts
-    depth = min(3, len(parts) - (1 if directory.is_absolute() else 0))
+    depth = min(depth, len(parts) - (1 if directory.is_absolute() else 0))
     if depth < 1:
         return None
     base = Path(*parts[: len(parts) - depth]) if len(parts) > depth else Path()
@@ -536,6 +725,9 @@ class StateTree:
         self.closed = False
         # What the walk refused to send (a link that leaves its kind, a non-regular file), as `<kind>/<path below it>`, in the order met.
         self.refused: list[str] = []
+        # What each directory of this tree carried the last time it was archived (`PinnedDirectory.archive`), by path: digests, never content. `None` is a directory
+        # archived twice with different content, which is two different things sent: no copy of it can be both.
+        self.sent: dict[str, dict | None] = {}
         self._kinds: dict[str, PinnedDirectory] = {}
         self.directory = PinnedDirectory(self, descriptor, path, None)
 
@@ -543,6 +735,48 @@ class StateTree:
     def open(cls, directory: Path) -> "StateTree | None":
         descriptor = _open_below_trusted_parent(directory)
         return None if descriptor is None else cls(descriptor, directory)
+
+    @classmethod
+    def open_capture(cls, directory: Path) -> "StateTree | None":
+        """Open a capture (`<root>/.capture-<name>-<id>`) the way a state is opened: the state root and the capture are opened `O_DIRECTORY | O_NOFOLLOW` below the
+        trusted parent of the root. None when either is a link, missing, or not a directory. What is read from it afterwards is what it held when it was opened.
+        """
+        descriptor = _open_below_trusted_parent(directory, 2)
+        return None if descriptor is None else cls(descriptor, directory)
+
+    def record(self, path: Path, digest: dict) -> None:
+        """Note what an archive of the directory at `path` carried (`_sent_digest`)."""
+        key = Path(path).as_posix()
+        known = self.sent.get(key, digest)
+        self.sent[key] = digest if known == digest else None
+
+    def below(self, *names: str, kind: str | None = None, new: bool = True) -> "PinnedDirectory | None":
+        """The directory `names` below this tree, every name opened without following a link and relative to the one before; the same object every time it is asked for.
+
+        `kind` is what the archive and the copy treat it as (`nginx` is all or nothing). None when a name is a link, a file or missing. With `new=False` only a directory
+        that was opened before is answered: what appeared after the tree was opened is not part of it.
+        """
+        key = "/".join(names)
+        if key not in self._kinds:
+            if self.closed or not new:
+                return None
+            descriptor = None
+            try:
+                parent = self.directory.fd
+                for name in names:
+                    child = _open_below(name, O_RDONLY | O_DIRECTORY, parent)
+                    if descriptor is not None:
+                        os_close(descriptor)
+                    descriptor = child
+                    if child is None:
+                        return None
+                    parent = child
+            except OSError:
+                if descriptor is not None:
+                    os_close(descriptor)
+                return None
+            self._kinds[key] = PinnedDirectory(self, descriptor, self.directory.path.joinpath(*names), kind)
+        return self._kinds[key]
 
     def kind(self, kind: str) -> PinnedDirectory | None:
         """The kind directory of this state as it is now, opened without following a link; None when it is a link, a file, or missing."""
@@ -579,6 +813,35 @@ class StateManifest(dict):
     def __init__(self, manifest: dict, tree: StateTree):
         super().__init__(manifest)
         self.tree = tree
+
+
+# The captures of this process that are open (`open_capture_tree`), by path: a writer opens its capture once its copies are done, every send reads the descriptors it
+# opened, and the promotion that follows reads the same ones. Closed by the promotion, or by the writer when its run ends.
+_OPEN_CAPTURES: dict[str, StateTree] = {}
+
+
+def open_capture_tree(capture: Path) -> StateTree | None:
+    """Open `capture` once (`StateTree.open_capture`) and keep it for `capture_tree` until `close_capture_tree`; one already open for that path is closed first."""
+    close_capture_tree(capture)
+    tree = StateTree.open_capture(capture)
+    if tree is not None:
+        _OPEN_CAPTURES[Path(capture).as_posix()] = tree
+    return tree
+
+
+def capture_tree(path: Path) -> StateTree | None:
+    """The open tree of the capture that `path` is, or is below (None when none is open): what a send or a promotion of a part of a capture reads through."""
+    for candidate in (path, *Path(path).parents):
+        tree = _OPEN_CAPTURES.get(Path(candidate).as_posix())
+        if tree is not None:
+            return tree
+    return None
+
+
+def close_capture_tree(capture: Path) -> None:
+    tree = _OPEN_CAPTURES.pop(Path(capture).as_posix(), None)
+    if tree is not None:
+        tree.close()
 
 
 def archive_kwargs(source) -> dict:
@@ -665,9 +928,24 @@ class Capture:
         self._descriptor = descriptor
         # What the writer notes under its lock about the states it will promote into (see `state_stamp`).
         self.stamps: dict = {}
+        # The capture opened once its writer is done copying (`pinned`): from then on what is sent and promoted is read through it.
+        self.tree: StateTree | None = None
+
+    def pinned(self, *names: str, kind: str | None = None) -> "PinnedDirectory | None":
+        """The directory `names` of this capture, opened without following a link (`StateTree.below`); the capture itself is opened by the first call.
+
+        Called when the copy into it is complete: a swap of the capture or of anything below it after this point changes nothing that is read through the result.
+        None when the capture or a name below it is a link, missing, or not a directory. Closed by `release`.
+        """
+        if self.tree is None:
+            self.tree = StateTree.open_capture(self.path)
+        return None if self.tree is None else self.tree.below(*names, kind=kind)
 
     def release(self) -> None:
         """Remove the directory and let go of its lock. Safe to call twice."""
+        if self.tree is not None:
+            self.tree.close()
+            self.tree = None
         rmtree(self.path, ignore_errors=True)
         if self._descriptor is not None:
             os_close(self._descriptor)
@@ -1084,6 +1362,23 @@ def link_or_copy(source, destination, *, follow_symlinks=True):
     return destination
 
 
+def copier_with_content(source: Path, data: bytes):
+    """The `copy_function` of a `copytree` that carries `data` in place of the bytes of the file `source`, and copies every other file as `copy2` does.
+
+    The file is created exclusively (`open(..., "xb")`: never into a name that already exists, never through a link) with the mode and times of `source`.
+    """
+
+    def copy(src, dst, *, follow_symlinks=True):
+        if Path(src) != source:
+            return shutil_copy2(src, dst, follow_symlinks=follow_symlinks)
+        with open(dst, "xb") as handle:
+            handle.write(data)
+        shutil_copystat(src, dst)
+        return dst
+
+    return copy
+
+
 def install_set(staging: Path, final: Path, instance, kinds: list[str], source: str, not_held: tuple[str, ...] = ()) -> None:
     """Make `staging` the state of `instance`: manifest last, then swap in with the old one kept until the new one is in place.
 
@@ -1120,7 +1415,8 @@ def promote_cache(root: Path, instance, cache: Path) -> bool:
     staging directory, and the set is swapped in whole, so a restore never sees half of an update. A state that listed the
     cache as not held now holds one. The caller holds `state_lock`. False when the set could not be built: the older one is then marked
     as not holding the cache (`forget_cache`), because it predates what the instance runs and must not be restored as if it
-    were current.
+    were current. A pinned `cache` that is no longer what was sent from it is the same failure, and is raised (`CaptureChanged`, after the older state was marked)
+    so that the caller can say that the cache changed after it was sent.
     """
     current = confirmed_set(root, instance)
     if current is None:
@@ -1138,13 +1434,18 @@ def promote_cache(root: Path, instance, cache: Path) -> bool:
         kinds = [kind for kind in listed if kind != "cache" and kind_directory(current, manifest, kind) is not None]
         for kind in kinds:
             copytree(current.joinpath(kind), staging.joinpath(kind), symlinks=True, copy_function=link_or_copy)
-        copytree(cache, staging.joinpath("cache"), symlinks=True, copy_function=link_or_copy)
+        if isinstance(cache, PinnedDirectory):
+            cache.copy_to(staging.joinpath("cache"))  # the content that was sent, through the descriptors it was sent from
+        else:
+            copytree(cache, staging.joinpath("cache"), symlinks=True, copy_function=link_or_copy)
         kinds.append("cache")
         not_held = tuple(kind for kind in manifest.get("not_held") or [] if kind != "cache")
         install_set(staging, current, instance, kinds, f"{manifest.get('source', 'confirmed reload')}; cache from a job push", not_held)
-    except (OSError, ValueError):
+    except (OSError, ValueError) as exc:
         rmtree(staging, ignore_errors=True)
         forget_cache(root, instance)
+        if isinstance(exc, CaptureChanged):
+            raise  # the state is already marked as not holding the cache; the caller says why
         return False
     return True
 

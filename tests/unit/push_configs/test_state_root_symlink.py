@@ -760,7 +760,7 @@ def test_a_planted_staging_directory_does_not_redirect_a_promotion(tmp_path, pla
 
 
 def test_hard_links_between_a_capture_a_promotion_and_the_states_keep_working(tmp_path):
-    """The recovery copies are hard links to one capture, and a cache promotion links the other kinds of the old state into the new one."""
+    """A recovery copy is a file of its own (FIX-TOCTOU-5: no hard link to the capture), and a cache promotion links the other kinds of the old state into the new one."""
     root = tmp_path / "accepted"
     push = _load(tmp_path)
     push.CONFIRMED_SET_PATH = root
@@ -772,7 +772,7 @@ def test_hard_links_between_a_capture_a_promotion_and_the_states_keep_working(tm
     assert push._remember_confirmed_set(capture, [instance]) == []
     state = instance_state.confirmed_set(root, instance)
     kept = os.stat(state / "custom_configs" / "http" / "mine.conf")
-    assert kept.st_ino == captured.st_ino and kept.st_nlink >= 2, "the state's file is a hard link to the capture's"
+    assert kept.st_ino != captured.st_ino and kept.st_nlink == 1, "the state's file is a copy of its own, not a hard link to the capture's"
     push.rmtree(capture)
     new_cache = tmp_path / "round-cache"
     new_cache.mkdir()
