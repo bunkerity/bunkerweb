@@ -1,0 +1,24 @@
+tests/ui_handlers/setup.py
+  s_8429cc59d910ff::t_955b7e9e9a5cc8 8,29,32-33,40
+  s_8429cc59d910ff::t_f7fd6ca8bd884e 41-44
+  s_8429cc59d910ff::t_73874c56c5378d 9
+  s_8429cc59d910ff::t_5e2980128b4976 7,12,23-28,30-31,34-39,45-46,356
+.github/workflows/integration-tests.yml
+  s_8429cc59d910ff::t_dbf6bb2a2f19c8 438
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "cb868906fa799a3cd5cae5ee518360af1eba08be",
+  "prompts": {},
+  "sessions": {
+    "s_8429cc59d910ff": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d1772fa4-26db-41ab-8b4e-a3efec46d582",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
