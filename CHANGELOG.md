@@ -15,6 +15,7 @@
 - [FEATURE] `mtls`: the `client-cert` job runs hourly and reports expired, expiring or missing CRLs and expired or non-CA bundle certificates.
 - [FEATURE] `mtls`: an invalid `MTLS_URL` regex is logged at startup with the service and the pattern.
 - [BUGFIX] `scheduler`: a scheduler that starts without its plugin files (a stateless pod on Kubernetes) no longer deletes the jobs, job cache and environment-set values of external and PRO plugins at its first save. It preserves the PRO ACME certificate cache across stateless scheduler restarts.
+- [BUGFIX] `ui`: ModSecurity no longer blocks valid values of the settings fields that carry free text (HTML to inject, Permissions-Policy, allowed methods, secrets and passwords), the profile password change, the template editor and the custom configs of the built-in templates. Every other field, the query string, the CSRF token and every other route stay inspected.
 
 ## v1.6.19~rc1 - 2026/11/23
 
