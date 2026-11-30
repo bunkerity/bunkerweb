@@ -1,6 +1,6 @@
 # Changelog
 
-## v1.6.19~rc2 - ????/??/??
+## v1.6.19~rc2 - 2026/11/30
 
 - [SECURITY] `ui`: users without the `write` permission see `[REDACTED]` instead of secret setting values on the settings pages and in the service export. Only super-admins can view, stream, or download logs, including the Support Logs ZIP.
 - [SECURITY] `mtls`: plain HTTP requests that mTLS should protect are redirected to HTTPS, not served. `MTLS_HTTP_POLICY=allow` restores the old behavior.
