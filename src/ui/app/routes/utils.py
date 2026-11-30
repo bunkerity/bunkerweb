@@ -383,10 +383,10 @@ def get_redis_client():
         redis_timeout=db_config.get("REDIS_TIMEOUT", "1000.0"),
         redis_keepalive_pool=db_config.get("REDIS_KEEPALIVE_POOL", "10"),
         redis_ssl=db_config.get("REDIS_SSL", "no") == "yes",
-        # Fallback is "yes", not the plugin.json default of "no": before this parameter
-        # existed the UI never passed ssl_cert_reqs, so redis-py verified by default. An
-        # operator who never set REDIS_SSL_VERIFY must not lose that; an explicit "no" is honored.
-        redis_ssl_verify=db_config.get("REDIS_SSL_VERIFY", "yes") != "no",
+        # db_config holds the non-default settings only, so an absent key means "equal to the
+        # plugin.json default" (no), not "never set". The fallback has to be that default, like
+        # the WAF, or an operator cannot turn verification off; an explicit "yes" is honored.
+        redis_ssl_verify=db_config.get("REDIS_SSL_VERIFY", "no") != "no",
         redis_username=db_config.get("REDIS_USERNAME") or None,
         redis_password=db_config.get("REDIS_PASSWORD") or None,
         redis_sentinel_hosts=db_config.get("REDIS_SENTINEL_HOSTS", []),
