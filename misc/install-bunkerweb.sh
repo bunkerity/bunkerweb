@@ -44,8 +44,38 @@ _bw_wipe_secret_tmpfiles() {
     _BW_SECRET_TMPFILES=()
 }
 
+_BW_RPM_LOCK_BACKUP=""
+declare -a _BW_APT_UPGRADE_HOLDS=()
+# Native upgrade recovery state. PHASE: "" (idle) → stopping → installing → installed.
+_BW_UPGRADE_PHASE=""
+_BW_UPGRADE_RESTART=""
+_BW_UPGRADE_FAMILY="" _BW_UPGRADE_OLD_STATE="" _BW_UPGRADE_NEW_BW="" _BW_UPGRADE_NEW_NGINX=""
+
 # EXIT hook — runs on every exit path (normal, error, signal). Keep callees idempotent.
 _bw_install_cleanup() {
+    local _upgrade_state=""
+    case "$_BW_UPGRADE_PHASE" in
+        stopping | installing) _upgrade_state=$(_upgrade_package_state) ;;
+        installed) _upgrade_state=new ;;
+    esac
+    if [ "$_upgrade_state" = unknown ]; then
+        # Partial package transaction: guessing could make it worse. Leave units and pins as they are.
+        _upgrade_print_recovery
+    else
+        if [ "${#_BW_APT_UPGRADE_HOLDS[@]}" -gt 0 ]; then
+            apt-mark hold "${_BW_APT_UPGRADE_HOLDS[@]}" || print_error "Could not restore the original APT holds."
+        fi
+        if [ -n "$_BW_RPM_LOCK_BACKUP" ]; then
+            if _restore_upgrade_rpm_locks && [ "$_upgrade_state" = new ]; then
+                print_warning "The versionlocks for bunkerweb and nginx now name the previous versions while the new ones are installed. Run: dnf versionlock delete bunkerweb nginx && dnf versionlock add bunkerweb nginx"
+            fi
+        fi
+        # Also after the install: an interrupt while re-pinning or restarting leaves units down. The restart
+        # loop empties the list, so a normal run starts nothing here.
+        case "$_BW_UPGRADE_PHASE" in
+            stopping | installing | installed) _upgrade_restart_stopped ;;
+        esac
+    fi
     # Until recreation begins, restore the complete original upgrade configuration.
     if declare -F _docker_restore_upgrade_files >/dev/null 2>&1; then
         _docker_restore_upgrade_files || true
@@ -397,9 +427,16 @@ print_step() {
 }
 
 run_cmd() {
+    local _return_status=no _cmd_status=0
+    if [ "${1:-}" = --return-status ]; then
+        _return_status=yes
+        shift
+    fi
     echo -e "${BLUE}[CMD]${NC} $*"
-    if ! "$@"; then
+    "$@" || _cmd_status=$?
+    if [ "$_cmd_status" -ne 0 ]; then
         print_error "Command failed: $*"
+        if [ "$_return_status" = yes ]; then return "$_cmd_status"; fi
         exit 1
     fi
 }
@@ -9215,6 +9252,14 @@ check_existing_installation() {
                 print_status "BunkerWeb ${INSTALLED_VERSION} already installed. Nothing to do."; exit 0
             fi
         else
+            # Same refusal as the Docker path: the database schema is never rolled back, so the older
+            # scheduler would crash-loop on it. Runs before any package, hold, lock, backup or service action.
+            if _docker_is_downgrade "$INSTALLED_VERSION" "$BUNKERWEB_VERSION"; then
+                print_error "Refusing to downgrade: BunkerWeb ${INSTALLED_VERSION} is installed, and ${BUNKERWEB_VERSION} is older."
+                print_error "A downgrade is not supported because the database is not rolled back; the older scheduler would fail on the newer schema."
+                print_error "To roll back, restore the backup taken before the upgrade: https://docs.bunkerweb.io/1.6/upgrading#rollback"
+                exit 1
+            fi
             print_warning "Requested version ${BUNKERWEB_VERSION} differs from installed version ${INSTALLED_VERSION}. Upgrade will be attempted."
             if [ "$INTERACTIVE_MODE" = "yes" ]; then
                 if ! tui_yesno "Upgrade BunkerWeb" \
@@ -9360,7 +9405,241 @@ should_skip_upgrade_backup() {
     return 1
 }
 
+_save_upgrade_rpm_locks() {
+    local _lockfile="" _plugin_dirs="" _dir _path _backup _python=python3
+    if [ "$1" = yes ]; then
+        _lockfile=/etc/dnf/versionlock.toml
+        if ! "$_python" -I -c 'import tomllib' 2>/dev/null; then
+            _python=python3.12
+            "$_python" -I -c 'import tomllib' || return 1
+        fi
+    else
+        if [ -x /usr/libexec/platform-python ]; then _python=/usr/libexec/platform-python; fi
+        command -v "$_python" >/dev/null || return 1
+        # DNF4 reads versionlock.conf from its configured plugin directories.
+        if [ -f /etc/dnf/dnf.conf ]; then
+            _plugin_dirs=$(sed -nE 's/^[[:blank:]]*pluginconfpath[[:blank:]]*=[[:blank:]]*(.*)/\1/p' /etc/dnf/dnf.conf) || return 1
+        fi
+        _plugin_dirs=${_plugin_dirs:-/etc/dnf/plugins}
+        # shellcheck disable=SC2086
+        for _dir in ${_plugin_dirs//,/ }; do
+            [ -f "$_dir/versionlock.conf" ] || continue
+            _path=$(sed -nE 's/^[[:blank:]]*locklist[[:blank:]]*[:=][[:blank:]]*(.*[^[:space:]])[[:space:]]*$/\1/p' "$_dir/versionlock.conf") || return 1
+            _lockfile=${_path:-$_lockfile}
+        done
+    fi
+    [ -n "$_lockfile" ] && [ ! -L "$_lockfile" ] || return 1
+    [ ! -e "$_lockfile" ] || [ -f "$_lockfile" ] || return 1
+    _backup=$(mktemp -d "${_lockfile}.bunkerweb.XXXXXX") || return 1
+    if [ -e "$_lockfile" ] && ! cp -a -- "$_lockfile" "$_backup/original"; then
+        rmdir "$_backup"
+        return 1
+    fi
+    _BW_RPM_LOCKFILE=$_lockfile
+    _BW_RPM_LOCK_BACKUP=$_backup
+    _BW_RPM_LOCK_DNF5=$1
+    _BW_RPM_LOCK_PYTHON=$_python
+}
+
+_merge_upgrade_rpm_locks() {
+    "$_BW_RPM_LOCK_PYTHON" -I - "$_BW_RPM_LOCK_DNF5" "$_BW_RPM_LOCKFILE" "$_BW_RPM_LOCK_BACKUP" <<'PY'
+import json
+import os
+import re
+import shutil
+import stat
+import sys
+from pathlib import Path
+
+
+def read_lockfile(path):
+    try:
+        fd = os.open(str(path), os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    except FileNotFoundError:
+        return b"", None
+    with os.fdopen(fd, "rb") as file:
+        metadata = os.fstat(file.fileno())
+        if not stat.S_ISREG(metadata.st_mode):
+            raise ValueError("Expected a regular versionlock file: {}".format(path))
+        return file.read(), metadata
+
+
+def is_dnf4_target(line):
+    spec = line.strip().lstrip(b"!")
+    # DNF4's delete matches exact names and name-[epoch:]version-release.arch.
+    return spec in (b"bunkerweb", b"nginx") or re.fullmatch(rb"(?:bunkerweb|nginx)-(?:[0-9]+:)?[^:-]+-[^-]+\.[^-]+", spec) is not None
+
+
+def toml_value(value):
+    if isinstance(value, str):
+        return json.dumps(value, ensure_ascii=False).replace("\x7f", "\\u007f")
+    if isinstance(value, list):
+        return "[" + ", ".join(map(toml_value, value)) + "]"
+    if isinstance(value, dict):
+        return "{ " + ", ".join(toml_value(key) + " = " + toml_value(item) for key, item in value.items()) + " }"
+    if isinstance(value, bool):
+        return str(value).lower()
+    if isinstance(value, (int, float)):
+        return str(value)
+    return value.isoformat()
+
+
+def merge_dnf5(current, original):
+    from tomllib import loads
+
+    live = loads(current.decode())
+    saved = loads(original.decode())
+    if any(config.get("version", "1.0") != "1.0" for config in (live, saved)):
+        raise ValueError("Unsupported DNF5 versionlock file format")
+    targets = ("bunkerweb", "nginx")
+    packages = live.get("packages", [])
+    merged = [rule for rule in packages if rule.get("name") not in targets]
+    merged += [rule for rule in saved.get("packages", []) if rule.get("name") in targets]
+    if merged == packages:
+        return current
+    live["version"] = "1.0"
+    live["packages"] = merged
+    return "".join(toml_value(key) + " = " + toml_value(value) + "\n" for key, value in live.items()).encode()
+
+
+def merge_dnf4(current, original):
+    live = current.splitlines(keepends=True)
+    saved_targets = [line for line in original.splitlines(keepends=True) if is_dnf4_target(line)]
+    if saved_targets == [line for line in live if is_dnf4_target(line)]:
+        return current
+    retained = b"".join(line for line in live if not is_dnf4_target(line))
+    if retained and not retained.endswith(b"\n") and saved_targets:
+        retained += b"\n"
+    return retained + b"".join(saved_targets)
+
+
+dnf5, lockfile, backup = sys.argv[1:]
+path = Path(lockfile)
+original = Path(backup) / "original"
+candidate = Path(backup) / "merged"
+merge = merge_dnf5 if dnf5 == "yes" else merge_dnf4
+saved, saved_stat = read_lockfile(original)
+for _ in range(3):
+    current, current_stat = read_lockfile(path)
+    restored = merge(current, saved)
+    if restored == current:
+        break
+    candidate.write_bytes(restored)
+    metadata = current_stat or saved_stat
+    os.chown(str(candidate), metadata.st_uid, metadata.st_gid)
+    try:
+        shutil.copystat(str(path if current_stat else original), str(candidate))
+    except FileNotFoundError:
+        continue
+    # Re-read before replacing so an intervening package-manager edit can be merged too.
+    if read_lockfile(path) == (current, current_stat):
+        candidate.replace(path)
+        break
+else:
+    raise RuntimeError("Versionlocks kept changing during recovery")
+PY
+}
+
+_restore_upgrade_rpm_locks() {
+    if ! _merge_upgrade_rpm_locks; then
+        print_error "Could not restore NGINX and BunkerWeb versionlocks. Snapshot: $_BW_RPM_LOCK_BACKUP"
+        return 1
+    fi
+    rm -f -- "$_BW_RPM_LOCK_BACKUP/original" "$_BW_RPM_LOCK_BACKUP/merged"
+    rmdir "$_BW_RPM_LOCK_BACKUP"
+    _BW_RPM_LOCK_BACKUP=""
+}
+
+# Installed "bunkerweb nginx" full identities, one line: apt epoch:version-revision as dpkg prints it, RPM epoch:version-release.
+# Fails when unreadable.
+_upgrade_installed_state() {
+    local _out _name _version _flag _bw="" _nginx=""
+    if [ "$_BW_UPGRADE_FAMILY" = apt ]; then
+        _out=$(dpkg-query -W -f='${Package} ${Version} ${db:Status-Abbrev}\n' bunkerweb nginx 2>/dev/null) || return 1
+    else
+        _out=$(rpm -q --qf '%{NAME} %{EPOCHNUM}:%{VERSION}-%{RELEASE}\n' bunkerweb nginx 2>/dev/null) || return 1
+    fi
+    while read -r _name _version _flag; do
+        if [ "$_BW_UPGRADE_FAMILY" = apt ]; then
+            [ "$_flag" = ii ] || return 1
+        fi
+        case "$_name" in
+            bunkerweb) if [ -n "$_bw" ]; then return 1; fi; _bw=$_version ;;
+            nginx) if [ -n "$_nginx" ]; then return 1; fi; _nginx=$_version ;;
+            *) return 1 ;;
+        esac
+    done <<< "$_out"
+    [ -n "$_bw" ] && [ -n "$_nginx" ] || return 1
+    echo "$_bw $_nginx"
+}
+
+# Resolved "bunkerweb nginx" identities (epoch:version-release) of the RPM pair about to be installed; fails when not unique.
+_upgrade_resolve_rpm_target() {
+    local _out _bw _nginx
+    _out=$(dnf -q repoquery --latest-limit=1 --queryformat '%{name} %{epoch}:%{version}-%{release}\n' "$@" 2>/dev/null) || return 1
+    _bw=$(sed -n 's/^bunkerweb //p' <<< "$_out")
+    _nginx=$(sed -n 's/^nginx //p' <<< "$_out")
+    [ -n "$_bw" ] && [ -n "$_nginx" ] || return 1
+    [[ "$_bw$_nginx" != *$'\n'* ]] || return 1
+    echo "$_bw $_nginx"
+}
+
+# old: both packages as before the run. new: both fully at the target. unknown: anything else.
+# Epoch, version and release all count: the same version with another epoch or release is not the target.
+_upgrade_package_state() {
+    local _now
+    _now=$(_upgrade_installed_state) || { echo unknown; return; }
+    if [ "$_now" = "$_BW_UPGRADE_OLD_STATE" ]; then
+        echo old
+    elif [ -n "$_BW_UPGRADE_NEW_BW" ] && [ "$_now" = "$_BW_UPGRADE_NEW_BW $_BW_UPGRADE_NEW_NGINX" ]; then
+        echo new
+    else
+        echo unknown
+    fi
+}
+
+_upgrade_restart_stopped() {
+    local _svc
+    [ -n "$_BW_UPGRADE_RESTART" ] || return 0
+    print_step "Starting the services that the failed upgrade stopped"
+    for _svc in $_BW_UPGRADE_RESTART; do
+        if systemctl is-active --quiet "$_svc"; then continue; fi
+        run_cmd --return-status systemctl start "$_svc" || true
+    done
+    _BW_UPGRADE_RESTART=""
+}
+
+_upgrade_print_recovery() {
+    print_error "The installer could not verify which BunkerWeb and NGINX packages are installed (the previous pair, the new pair, or a mix)."
+    print_error "It left the services and the holds or versionlocks as they are: no service was restarted and the original holds or versionlocks were not put back. Recover as root:"
+    if [ "$_BW_UPGRADE_FAMILY" = apt ]; then
+        echo "  dpkg --configure -a"
+        echo "  apt-get install -f"
+        echo "  apt-get install -y --allow-downgrades bunkerweb=${_BW_UPGRADE_NEW_BW:-$BUNKERWEB_VERSION} nginx=$_BW_UPGRADE_NEW_NGINX"
+        echo "  apt-mark hold bunkerweb nginx"
+        [ "${#_BW_APT_UPGRADE_HOLDS[@]}" -eq 0 ] || echo "  (before the run these were held: ${_BW_APT_UPGRADE_HOLDS[*]})"
+    else
+        echo "  dnf check"
+        echo "  dnf install -y --allowerasing bunkerweb-${_BW_UPGRADE_NEW_BW:-$BUNKERWEB_VERSION} nginx-$_BW_UPGRADE_NEW_NGINX"
+        echo "  dnf versionlock add bunkerweb nginx"
+        echo "  (your original versionlocks are saved in $_BW_RPM_LOCK_BACKUP/original)"
+    fi
+    [ -z "$_BW_UPGRADE_RESTART" ] || echo "  systemctl start $_BW_UPGRADE_RESTART"
+    _BW_UPGRADE_PHASE=""
+    _BW_APT_UPGRADE_HOLDS=()
+}
+
 upgrade_only() {
+    local _upgrade_fd
+    if ! { exec {_upgrade_fd}>>/run/bunkerweb-easy-install-upgrade.lock && flock -n "$_upgrade_fd"; }; then
+        print_error "Could not acquire the Easy Install upgrade lock. Check for another running upgrade."
+        exit 1
+    fi
+    if [ "$(cat /usr/share/bunkerweb/VERSION)" != "$INSTALLED_VERSION" ]; then
+        print_error "The installed BunkerWeb version changed. Run Easy Install again."
+        exit 1
+    fi
+
     if should_skip_upgrade_backup; then
         print_status "Skipping pre-upgrade backup (scheduler not enabled; worker/ui/api install)."
     else
@@ -9406,72 +9685,142 @@ to /etc/bunkerweb and the database schema."
     fi
 
     print_status "Upgrade mode: $INSTALLED_VERSION -> $BUNKERWEB_VERSION"
-    perform_upgrade_backup
-    # Remove holds/versionlocks.
+    print_step "Checking the BunkerWeb and NGINX upgrade transaction"
+    local _bunkerweb_pkg _nginx_pkg _metadata _target _pin _lock_backup _holds _pkg _dnf_version _dnf5=no
+    local -a _install _preflight
+    # Published RC dependencies can differ from the release-line fallback.
     case "$DISTRO_ID" in
         debian|ubuntu)
-            if command -v apt-mark >/dev/null 2>&1; then
-                print_status "Removing holds (bunkerweb, nginx)"
-                apt-mark unhold bunkerweb nginx >/dev/null 2>&1 || true
+            _bunkerweb_pkg="bunkerweb=$BUNKERWEB_VERSION"
+            run_cmd apt-get update
+            if ! _metadata=$(apt-cache show "$_bunkerweb_pkg"); then
+                print_error "Could not read package metadata for $_bunkerweb_pkg."
+                exit 1
             fi
+            _pin=$(sed -nE '/^Depends: /s/.*[ ,]nginx \(= ([^ )]+)\).*/\1/p' <<< "$_metadata" | sort -u)
+            _nginx_pkg="nginx=${_pin:-$NGINX_VERSION}"
+            _install=(apt-get install -y --allow-downgrades)
+            _preflight=(--download-only)
+            _BW_UPGRADE_FAMILY=apt
+            _BW_UPGRADE_NEW_BW=$BUNKERWEB_VERSION
+            _BW_UPGRADE_NEW_NGINX=${_nginx_pkg#nginx=}
             ;;
         fedora|rhel|rocky|almalinux|centos)
-            if command -v dnf >/dev/null 2>&1; then
-                print_status "Removing versionlock (bunkerweb, nginx)"
-                dnf versionlock delete bunkerweb nginx >/dev/null 2>&1 || true
+            _bunkerweb_pkg="bunkerweb-$BUNKERWEB_VERSION"
+            if ! _metadata=$(dnf -q --refresh repoquery --requires --latest-limit=1 "$_bunkerweb_pkg"); then
+                print_error "Could not read package metadata for $_bunkerweb_pkg."
+                exit 1
             fi
-            ;;
-    esac
-    # Stop bunkerweb (drain) → api/ui → scheduler LAST. Snapshot active units into
-    # _restart_after_upgrade in REVERSE order (scheduler restarts first to render templates).
-    # Skipping the snapshot would leave services down — package postinst only restarts if-active.
-    print_step "Stopping services prior to upgrade"
-    local _restart_after_upgrade=""
-    for svc in bunkerweb bunkerweb-api bunkerweb-ui bunkerweb-scheduler; do
-        # is-active is safe for absent units; the old `list-units | grep "^name"` guard
-        # never matched (list-units indents every line with spaces or a ● bullet), so the
-        # whole drain/restart sequence was dead code.
-        if systemctl is-active --quiet "$svc" 2>/dev/null; then
-            _restart_after_upgrade="${svc} ${_restart_after_upgrade}"
-            run_cmd systemctl stop "$svc"
-        fi
-    done
-    # Install new version only — do NOT reinstall nginx.
-    print_step "Upgrading BunkerWeb package"
-    case "$DISTRO_ID" in
-        debian|ubuntu)
-            run_cmd apt update
-            run_cmd apt install -y --allow-downgrades "bunkerweb=$BUNKERWEB_VERSION"
-            run_cmd apt-mark hold bunkerweb nginx
-            ;;
-        fedora|rhel|rocky|almalinux|centos)
-            if [ "$DISTRO_ID" = "fedora" ]; then
-                run_cmd dnf makecache || true
+            _pin=$(sed -nE 's/^nginx = ([^[:space:]]+)$/\1/p' <<< "$_metadata" | sort -u)
+            _nginx_pkg="nginx-${_pin:-$NGINX_VERSION}"
+            _dnf_version=$(dnf --version)
+            _install=(dnf install -y --allowerasing)
+            if [[ "$_dnf_version" == *'dnf5 version '* ]]; then
+                _dnf5=yes
+                _install+=(--setopt=skip_unavailable=False --setopt=skip_broken=False)
             else
-                dnf check-update || true
+                _install+=(--setopt=strict=True)
             fi
-            run_cmd dnf install -y --allowerasing "bunkerweb-$BUNKERWEB_VERSION"
-            run_cmd dnf versionlock add bunkerweb nginx
+            _preflight=(--downloadonly)
+            _BW_UPGRADE_FAMILY=rpm
+            # Unresolvable: no "new" state is ever matched, a failed install is left to manual recovery.
+            _BW_UPGRADE_NEW_NGINX=${_nginx_pkg#nginx-}
+            if _target=$(_upgrade_resolve_rpm_target "$_bunkerweb_pkg" "$_nginx_pkg"); then
+                _BW_UPGRADE_NEW_BW=${_target% *}
+                _BW_UPGRADE_NEW_NGINX=${_target#* }
+            fi
             ;;
         *)
             print_error "Upgrade not implemented for $DISTRO_ID — aborting."
             exit 1
             ;;
     esac
+    if [[ "$_pin" == *$'\n'* ]]; then
+        print_error "Conflicting NGINX requirements in package metadata for $_bunkerweb_pkg."
+        exit 1
+    fi
+    if [ "${_install[0]}" = dnf ]; then
+        if ! _save_upgrade_rpm_locks "$_dnf5"; then
+            print_error "Could not save the original DNF versionlocks."
+            exit 1
+        fi
+        run_cmd dnf versionlock delete bunkerweb nginx
+    else
+        if ! _holds=$(apt-mark showhold); then
+            print_error "Could not read the original APT holds."
+            exit 1
+        fi
+        while IFS= read -r _pkg; do
+            case "$_pkg" in
+                bunkerweb|bunkerweb:*|nginx|nginx:*) _BW_APT_UPGRADE_HOLDS+=("$_pkg") ;;
+            esac
+        done <<< "$_holds"
+        if [ "${#_BW_APT_UPGRADE_HOLDS[@]}" -gt 0 ]; then
+            run_cmd apt-mark unhold "${_BW_APT_UPGRADE_HOLDS[@]}"
+        fi
+    fi
+    run_cmd "${_install[@]}" "${_preflight[@]}" "$_bunkerweb_pkg" "$_nginx_pkg"
+
+    if ! _BW_UPGRADE_OLD_STATE=$(_upgrade_installed_state); then
+        print_error "Could not read the installed BunkerWeb and NGINX versions. Nothing was changed."
+        exit 1
+    fi
+
+    perform_upgrade_backup
+    # Stop bunkerweb (drain) → api/ui → scheduler LAST. Snapshot active units into
+    # _BW_UPGRADE_RESTART in REVERSE order (scheduler restarts first to render templates).
+    # Skipping the snapshot would leave services down — package postinst only restarts if-active.
+    print_step "Stopping services prior to upgrade"
+    _BW_UPGRADE_PHASE=stopping
+    for svc in bunkerweb bunkerweb-api bunkerweb-ui bunkerweb-scheduler; do
+        # is-active is safe for absent units; the old `list-units | grep "^name"` guard
+        # never matched (list-units indents every line with spaces or a ● bullet), so the
+        # whole drain/restart sequence was dead code.
+        if systemctl is-active --quiet "$svc" 2>/dev/null; then
+            _BW_UPGRADE_RESTART="${svc} ${_BW_UPGRADE_RESTART}"
+            run_cmd systemctl stop "$svc"
+        fi
+    done
+    print_step "Upgrading BunkerWeb and NGINX packages"
+    _BW_UPGRADE_PHASE=installing
+    run_cmd "${_install[@]}" "$_bunkerweb_pkg" "$_nginx_pkg"
+    _BW_UPGRADE_PHASE=installed
+    local _upgrade_status=0 _start_status
+    if [ "${_install[0]}" = dnf ]; then
+        if run_cmd --return-status dnf versionlock add bunkerweb nginx; then
+            _lock_backup=$_BW_RPM_LOCK_BACKUP
+            _BW_RPM_LOCK_BACKUP=""
+            rm -f -- "$_lock_backup/original" || _upgrade_status=$?
+            rmdir "$_lock_backup" || _upgrade_status=$?
+        else
+            _upgrade_status=$?
+        fi
+    else
+        if run_cmd --return-status apt-mark hold bunkerweb nginx; then
+            _BW_APT_UPGRADE_HOLDS=()
+        else
+            _upgrade_status=$?
+        fi
+    fi
     # Restart every unit that was active before the upgrade. The package
     # postinst only auto-restarts CURRENTLY active services, and we stopped
     # them above — so without this loop the operator's services stay down
     # after a successful upgrade.
-    if [ -n "$_restart_after_upgrade" ]; then
+    if [ -n "$_BW_UPGRADE_RESTART" ]; then
         print_step "Restarting services that were active before the upgrade"
-        for svc in $_restart_after_upgrade; do
+        for svc in $_BW_UPGRADE_RESTART; do
             if systemctl is-active --quiet "$svc"; then
                 print_status "Service $svc already restarted by postinst, skipping."
                 continue
             fi
-            run_cmd systemctl start "$svc"
+            run_cmd --return-status systemctl start "$svc" || {
+                _start_status=$?
+                if [ "$_upgrade_status" -eq 0 ]; then _upgrade_status=$_start_status; fi
+            }
         done
+        _BW_UPGRADE_RESTART=""
     fi
+    if [ "$_upgrade_status" -ne 0 ]; then exit "$_upgrade_status"; fi
     show_final_info
     exit 0
 }
