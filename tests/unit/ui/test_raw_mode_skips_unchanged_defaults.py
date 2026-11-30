@@ -26,6 +26,7 @@ from shutil import which
 
 import pytest
 from jinja2 import Environment, FileSystemLoader
+from app.raw_drafts import REDACTED_ENV_PREFIX, REDACTED_FORM_FIELD, env_setting_line
 
 ROOT = Path(__file__).resolve().parents[3]
 UI = ROOT / "src" / "ui" / "app"
@@ -152,6 +153,9 @@ def _render(config: dict, settings: dict, multiples: dict | None = None, endpoin
         user_readonly=False,
         clone=False,
         raw_draft_config=None,
+        redacted_env_prefix=REDACTED_ENV_PREFIX,
+        redacted_form_field=REDACTED_FORM_FIELD,
+        env_setting_line=env_setting_line,
     )
 
 

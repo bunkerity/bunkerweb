@@ -15,8 +15,11 @@ from app.dependencies import BW_CONFIG, DATA, DB
 from app.raw_drafts import (
     RAW_DRAFT_SETTINGS,
     RAW_PRESENT_SETTINGS,
+    REDACTED_ENV_PREFIX,
+    REDACTED_FORM_FIELD,
     STRUCTURAL_SETTINGS,
     RawDraftSettingsError,
+    env_setting_line,
     existing_draft_keys,
     parse_raw_draft_settings,
 )
@@ -26,6 +29,7 @@ from app.routes.utils import (
     CUSTOM_CONF_RX,
     extract_file_setting_names,
     handle_error,
+    mask_secrets,
     reset_cleared_settings,
     submit_config_task,
     verify_data_in_form,
@@ -316,6 +320,8 @@ def services_service_page(service: str):
     if request.method == "POST":
         if DB.readonly:
             return handle_error("Database is in read-only mode", "services")
+        if REDACTED_FORM_FIELD in request.form:
+            return handle_error("Redacted settings cannot be saved. Reload the page with write access and try again.", "services", True)
 
         DATA.load_from_file()
 
@@ -910,7 +916,7 @@ def services_service_export():
 
     include_configs = request.args.get("include_configs", "").lower() in ("1", "yes", "true", "on")
 
-    db_config = BW_CONFIG.get_config(methods=False, with_drafts=True)
+    db_config = mask_secrets(BW_CONFIG.get_config(methods=False, with_drafts=True), flat=True)
 
     def export_service(service: str) -> List[str]:
         if service not in db_config["SERVER_NAME"].split():
@@ -919,7 +925,7 @@ def services_service_export():
         lines = [f"# Configuration for {service}\n"]
         for setting in db_config:
             if setting.startswith(f"{service}_"):
-                lines.append(f"{setting}={db_config[setting]}\n")
+                lines.append(env_setting_line(setting, db_config[setting]) + "\n")
         lines.append("\n")
         return lines
 
@@ -1029,6 +1035,8 @@ def services_service_import():
     services_map: Dict[str, Dict[str, str]] = {}
     parse_errors: List[str] = []
     if env_content:
+        if any(line.lstrip().startswith(REDACTED_ENV_PREFIX) for line in env_content.splitlines()):
+            return handle_error("The export contains redacted settings and cannot be imported.", "services", True)
         services_map, parse_errors = parse_services_export(env_content)
 
     if not services_map and not parsed_configs and not configs_parse_errors:

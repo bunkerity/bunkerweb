@@ -3745,6 +3745,7 @@ const buildEasyPayload = ({ validate = true } = {}) => {
       settings,
       steps,
       configs,
+      ...(ctx.template?.redacted === true ? { redacted: true } : {}),
     },
   };
 };
@@ -3910,6 +3911,7 @@ const loadTemplateIntoEditor = (template) => {
         : {},
     steps: Array.isArray(template.steps) ? template.steps : [],
     configs: Array.isArray(template.configs) ? template.configs : [],
+    ...(template.redacted === true ? { redacted: true } : {}),
   };
   ctx.template = JSON.parse(JSON.stringify(safeTemplate));
   if (dom.templateIdInput) {
@@ -3969,6 +3971,7 @@ const buildPayloadFromRawObject = (raw, { validate = true } = {}) => {
     );
     return { isValid: errors.length === 0, errors, payload };
   }
+  if (raw.redacted === true) payload.redacted = true;
 
   const rawId = typeof raw.id === "string" ? raw.id.trim() : "";
   if (rawId) {

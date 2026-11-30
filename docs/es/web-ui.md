@@ -297,7 +297,7 @@ log { source(s_net); destination(d_dyna_file); };
 - Panel para solicitudes, bloqueos, caché y jobs; reinicio/recarga de instancias.
 - Crear/actualizar/eliminar servicios y ajustes globales con validación contra esquemas de plugins.
 - Subir y gestionar configs personalizadas (NGINX/ModSecurity) y plugins (externos o PRO).
-- Ver logs, buscar reportes e inspeccionar artefactos de caché.
+- Buscar reportes e inspeccionar artefactos de caché. A partir de la versión 1.6.19~rc2, solo los superadministradores pueden consultar los registros, seguirlos en directo o descargarlos.
 - Gestionar usuarios de UI, roles, sesiones y TOTP con códigos de recuperación.
 - Actualizar a BunkerWeb PRO y ver estado de licencia en la página dedicada.
 

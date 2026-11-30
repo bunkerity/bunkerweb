@@ -1269,6 +1269,8 @@ $(document).ready(() => {
     // Handle missing CSRF token gracefully
     const csrfToken = $("#csrf_token").val() || "";
     appendHiddenInput(form, "csrf_token", csrfToken);
+    const redaction = document.getElementById("redacted-settings");
+    let redacted = redaction?.value === "yes";
 
     if (currentMode === "easy") {
       appendHiddenInput(form, "USE_TEMPLATE", currentTemplate);
@@ -1327,6 +1329,13 @@ $(document).ready(() => {
       const rawConfigSource = rawEditor
         ? rawEditor.getValue()
         : $("#raw-config").val();
+      if (redaction?.dataset.envPrefix) {
+        redacted ||= String(rawConfigSource ?? "")
+          .split(/\r\n?|\n/)
+          .some((line) =>
+            line.trimStart().startsWith(redaction.dataset.envPrefix),
+          );
+      }
       const seenRawKeys = new Set();
       const rawEntries = parseRawConfig(rawConfigSource).filter(({ key }) => {
         if (seenRawKeys.has(key)) return false;
@@ -1418,6 +1427,7 @@ $(document).ready(() => {
       );
     }
 
+    if (redacted) appendHiddenInput(form, redaction.dataset.field, "yes");
     return form;
   };
 
@@ -2426,6 +2436,12 @@ $(document).ready(() => {
         .join("/")}/global-settings?as_json=true`,
       type: "GET",
       success: function (globalConfig) {
+        if (
+          Object.values(globalConfig).some((entry) => entry?.redacted === true)
+        ) {
+          alert(t("alert.readonly_mode"));
+          return;
+        }
         const templateContainer = getTemplateContainer(currentTemplate);
 
         const settingsInTemplate = new Set();

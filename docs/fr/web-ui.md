@@ -297,7 +297,7 @@ log { source(s_net); destination(d_dyna_file); };
 - Tableau de bord pour requêtes, bannissements, cache et tâches ; redémarrage/rechargement d’instances.
 - Création/mise à jour/suppression de services et paramètres globaux avec validation sur les schémas de plugins.
 - Téléversement et gestion de configs personnalisées (NGINX/ModSecurity) et de plugins (externes ou PRO).
-- Consultation des journaux, recherche de rapports, inspection des artefacts de cache.
+- Rechercher des rapports et inspecter les artefacts du cache. À partir de la version 1.6.19~rc2, seuls les super-administrateurs peuvent consulter, suivre en direct ou télécharger les journaux.
 - Gestion des utilisateurs UI, rôles, sessions et TOTP avec codes de récupération.
 - Mise à niveau vers BunkerWeb PRO et visualisation du statut de licence via la page dédiée.
 

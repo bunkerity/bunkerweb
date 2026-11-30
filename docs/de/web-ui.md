@@ -297,7 +297,7 @@ log { source(s_net); destination(d_dyna_file); };
 - Dashboard für Requests, Bans, Cache und Jobs; Instanzen neu starten/reloaden.
 - Dienste und globale Einstellungen anlegen/ändern/löschen mit Validierung gegen Plugin-Schemata.
 - Eigene Konfigurationen (NGINX/ModSecurity) und Plugins (extern oder PRO) hochladen und verwalten.
-- Logs einsehen, Reports durchsuchen, Cache-Artefakte inspizieren.
+- Reports durchsuchen und Cache-Artefakte inspizieren. Ab 1.6.19~rc2 können nur Superadministratoren Logs einsehen, live verfolgen oder herunterladen.
 - UI-User, Rollen, Sessions und TOTP samt Recovery-Codes verwalten.
 - Upgrade auf BunkerWeb PRO und Lizenzstatus in der dedizierten Seite einsehen.
 
