@@ -3545,20 +3545,23 @@ Conseil professionnel : Lorsque vous consultez vos alertes, cliquez sur l'option
 
 Si votre environnement doit faire passer le trafic HTTP(S) sortant par un proxy direct (par exemple un proxy d'entreprise ou Squid), vous pouvez utiliser les variables d'environnement de proxy standard. Il n'existe pas de réglage BunkerWeb dédié.
 
-**NGINX lui-même n'utilise pas ces variables pour le trafic upstream**, donc la configuration du proxy direct ne concerne que les composants qui initient des requêtes sortantes. En pratique, configurez-les sur le **Scheduler**, car il gère des tâches périodiques comme les renouvellements de certificats Let's Encrypt, les appels d'API externes et les webhooks.
+**NGINX n'utilise pas ces variables pour le trafic upstream du proxy inverse.** Le **Scheduler** les utilise pour les tâches sortantes périodiques, comme les renouvellements de certificats Let's Encrypt, les appels d'API externes et les webhooks. L'**instance BunkerWeb** les utilise également pour les requêtes sortantes vers l'API BunkerNet depuis ses workers NGINX, y compris la vérification d'état. Dans les déploiements à composants séparés, configurez le proxy sur les deux composants.
 
 Les variables couramment utilisées sont :
 
-- `HTTP_PROXY` / `HTTPS_PROXY` : URL du proxy, éventuellement avec identifiants.
-- `NO_PROXY` : liste séparée par des virgules des hôtes, domaines ou CIDR à exclure du proxy (adaptez selon l'intégration : noms de services en Docker/Swarm, domaines de cluster en Kubernetes, ou simplement localhost sous Linux).
+- `HTTP_PROXY` / `HTTPS_PROXY` : URL du proxy, éventuellement avec authentification HTTP Basic (par exemple `http://user:password@proxy.example.local:3128`). Pour BunkerNet, l'URL du proxy doit utiliser le schéma `http://`, même pour les destinations HTTPS (via CONNECT). Encodez les caractères réservés des identifiants avec un encodage en pourcentage. Les variantes en minuscules sont prioritaires sur celles en majuscules pour BunkerNet.
+- `NO_PROXY` : liste séparée par des virgules des hôtes, domaines, adresses IP ou CIDR devant contourner le proxy (adaptez selon l'intégration : noms de services en Docker/Swarm, domaines de cluster en Kubernetes ou simplement localhost sous Linux). BunkerNet prend également en charge `*` pour contourner entièrement le proxy et les ports facultatifs dans les entrées d'hôtes. La correspondance CIDR s'applique aux destinations dont l'adresse IP est littérale.
 - `REQUESTS_CA_BUNDLE` / `SSL_CERT_FILE` : optionnel, requis si le proxy utilise une AC personnalisée. Montez le bundle CA dans le conteneur et pointez ces variables vers celui-ci afin que les requêtes Python puissent valider TLS (adaptez le chemin à votre image de base).
+
+!!! note "Authentification du proxy et confiance TLS"
+    Stockez les identifiants réels du proxy de manière sécurisée et utilisez la configuration habituelle de confiance TLS de BunkerWeb pour les requêtes HTTPS Lua. Dans ces exemples, `REQUESTS_CA_BUNDLE` et `SSL_CERT_FILE` configurent Python, et non le client Lua de NGINX. Recréez les conteneurs ou redémarrez les services lorsque les variables d'environnement du proxy changent.
 
 !!! warning "NO_PROXY est requis pour le trafic interne"
     Si vous omettez les plages internes ou les noms de services, le trafic interne peut être envoyé au proxy et échouer. Adaptez la liste à votre intégration (par exemple noms de services Docker, domaines de cluster Kubernetes ou simplement localhost sous Linux).
 
 === "Linux"
 
-    Ajoutez les variables dans `/etc/bunkerweb/variables.env`. Ce fichier est chargé par les deux services, mais seul le Scheduler les utilisera :
+    Ajoutez les variables dans `/etc/bunkerweb/variables.env`. Le Scheduler et l'instance BunkerWeb chargent tous deux les paramètres du proxy depuis ce fichier. Utilisez des valeurs sans guillemets :
 
     ```conf
     HTTP_PROXY=http://proxy.example.local:3128
@@ -3577,7 +3580,7 @@ Les variables couramment utilisées sont :
 
 === "Tout-en-un"
 
-    Fournissez les variables lors de la création du conteneur (et montez le bundle CA si nécessaire). L'image All-in-one inclut le Scheduler, ce qui couvre les tâches sortantes :
+    Fournissez les variables lors de la création du conteneur (et montez le bundle CA si nécessaire). L'image All-in-one inclut BunkerWeb et le Scheduler, couvrant ainsi les requêtes BunkerNet et les tâches sortantes du Scheduler :
 
     ```bash
     docker run -d \
@@ -3599,12 +3602,18 @@ Les variables couramment utilisées sont :
 
 === "Docker"
 
-    Ajoutez les variables au conteneur scheduler :
+    Configurez les variables du proxy sur les services BunkerWeb et Scheduler. Les mêmes valeurs peuvent être partagées à l'aide d'une ancre YAML ; les variables d'environnement CA ci-dessous s'appliquent à Python dans le Scheduler.
 
     ```yaml
+    bunkerweb:
+      image: bunkerity/bunkerweb:1.6.18
+      environment:
+        HTTP_PROXY: "http://proxy.example.local:3128"
+        HTTPS_PROXY: "http://proxy.example.local:3128"
+        NO_PROXY: "localhost,127.0.0.1,bunkerweb,bw-scheduler,redis,db"
+      ...
     bw-scheduler:
       image: bunkerity/bunkerweb-scheduler:1.6.18
-      ...
       environment:
         HTTP_PROXY: "http://proxy.example.local:3128"
         HTTPS_PROXY: "http://proxy.example.local:3128"
@@ -3618,12 +3627,18 @@ Les variables couramment utilisées sont :
 
 === "Docker autoconf"
 
-    Appliquez les variables au conteneur scheduler :
+    Configurez les variables du proxy sur les services BunkerWeb et Scheduler. Les mêmes valeurs peuvent être partagées à l'aide d'une ancre YAML ; les variables d'environnement CA ci-dessous s'appliquent à Python dans le Scheduler.
 
     ```yaml
+    bunkerweb:
+      image: bunkerity/bunkerweb:1.6.18
+      environment:
+        HTTP_PROXY: "http://proxy.example.local:3128"
+        HTTPS_PROXY: "http://proxy.example.local:3128"
+        NO_PROXY: "localhost,127.0.0.1,bunkerweb,bw-scheduler,redis,db"
+      ...
     bw-scheduler:
       image: bunkerity/bunkerweb-scheduler:1.6.18
-      ...
       environment:
         HTTP_PROXY: "http://proxy.example.local:3128"
         HTTPS_PROXY: "http://proxy.example.local:3128"
@@ -3637,9 +3652,17 @@ Les variables couramment utilisées sont :
 
 === "Kubernetes"
 
-    Ajoutez les variables au pod Scheduler via `extraEnvs`. Si vous avez besoin d'une AC personnalisée, montez-la via `extraVolumes`/`extraVolumeMounts` et pointez les variables vers le chemin monté :
+    Ajoutez les variables aux pods BunkerWeb et Scheduler via `extraEnvs`. Si le Scheduler nécessite une AC personnalisée, montez-la via `extraVolumes`/`extraVolumeMounts` et pointez les variables CA de Python vers le chemin monté :
 
     ```yaml
+    bunkerweb:
+      extraEnvs:
+        - name: HTTP_PROXY
+          value: "http://proxy.example.local:3128"
+        - name: HTTPS_PROXY
+          value: "http://proxy.example.local:3128"
+        - name: NO_PROXY
+          value: "localhost,127.0.0.1,.svc,.cluster.local"
     scheduler:
       extraEnvs:
         - name: HTTP_PROXY
@@ -3661,12 +3684,18 @@ Les variables couramment utilisées sont :
 
         **Plus d'informations sont disponibles dans la [documentation de l'intégration Swarm](integrations.md#swarm).**
 
-    Ajoutez les variables au service scheduler :
+    Configurez les variables du proxy sur les services BunkerWeb et Scheduler. Les mêmes valeurs peuvent être partagées à l'aide d'une ancre YAML ; les variables d'environnement CA ci-dessous s'appliquent à Python dans le Scheduler.
 
     ```yaml
+    bunkerweb:
+      image: bunkerity/bunkerweb:1.6.18
+      environment:
+        HTTP_PROXY: "http://proxy.example.local:3128"
+        HTTPS_PROXY: "http://proxy.example.local:3128"
+        NO_PROXY: "localhost,127.0.0.1,bunkerweb,bw-scheduler,redis,db"
+      ...
     bw-scheduler:
       image: bunkerity/bunkerweb-scheduler:1.6.18
-      ...
       environment:
         HTTP_PROXY: "http://proxy.example.local:3128"
         HTTPS_PROXY: "http://proxy.example.local:3128"
