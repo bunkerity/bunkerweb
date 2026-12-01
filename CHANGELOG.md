@@ -7,6 +7,7 @@
 - [SECURITY] `api`: an ACL bootstrap entry set to `false` now revokes the permission, and `"admin": false` removes the admin flag.
 - [SECURITY] `api`: ACL bootstrap values that are not JSON booleans are ignored with a warning. 1.6.18 read `"admin": "false"` as true: check your file and the stored rights.
 - [SECURITY] `api`: `BISCUIT_PRIVATE_KEY` and `BISCUIT_PUBLIC_KEY` now replace the stored key files. If yours differ from the files, issued tokens stop working after the upgrade.
+- [SECURITY] `docker`: update the Alpine `openssl` packages to 3.5.10-r0, fixing CVE-2026-124709 and CVE-2026-107493.
 - [FEATURE] `ui`: a plugin page can set `menu_entry` on its blueprint to show its own name and its plugin's icon in the sidebar.
 - [BUGFIX] `api`: setting values that fail their setting's check and API ports outside 1 to 65535 are refused; an unchanged stored value is not rechecked.
 - [BUGFIX] `api`: an instance name or server name over 256 characters is refused (422) instead of failing in the database or being stored on SQLite.

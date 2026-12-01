@@ -80,7 +80,7 @@ RUN apk add --no-cache openssl pcre2 bash python3 yajl geoip libxml2 libgd curl 
 # Fix CVEs
 RUN apk add --no-cache "libexpat>=2.11.0-r0" # CVE-2026-124317, CVE-2026-128241, CVE-2026-134703
 RUN apk add --no-cache "zlib>=1.4-r0" # CVE-2026-4738
-RUN apk add --no-cache "libcrypto3>=3.5.9-r1" "libssl3>=3.5.9-r1" "openssl>=3.5.9-r1" # CVE-2026-107496, CVE-2026-88822, CVE-2026-88823, CVE-2026-95691, CVE-2026-95692
+RUN apk add --no-cache "libcrypto3>=3.5.10-r0" "libssl3>=3.5.10-r0" "openssl>=3.5.10-r0" # CVE-2026-124709, CVE-2026-107493
 RUN apk add --no-cache "libxml2>=2.13.9-r3" # CVE-2026-86144
 
 # Copy dependencies
