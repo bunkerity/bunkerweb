@@ -190,6 +190,12 @@ BunkerWeb API 是用于管理实例、服务、封禁、插件、任务和自定
   - `jobs`: `job_read`, `job_run`
 - `resource_id` 通常是第二个路径段（如 `/services/{id}`）；"*" 表示全局访问。
 - 通过 `API_ACL_BOOTSTRAP_FILE` 或挂载的 `/var/lib/bunkerweb/api_acl_bootstrap.json` 启动非管理员用户和权限。每个用户可使用明文 `password` 或预先哈希的 `password_hash`/`password_bcrypt`（参见下面的提示）。
+- 该文件列出要添加的授权，与通过 API 授予的授权并存；它不是完整的期望状态。每次启动时，设为 `true` 的权限会被授予，设为 `false` 的权限（`"config_update": false`，列表形式为 `"granted": false`）会被撤销。只有 JSON 的 `true` 才授予，只有 JSON 的 `false` 才撤销：任何其他值（`0`、`null`、`"false"`、`"no"`、`1`、`"true"`）都会被忽略，并在 API 日志中给出警告。文件未提及的权限保持不变。
+- `false` 只移除它所指明的授权：全局授权（`"*"`）仍然覆盖每个资源 ID，限定到某个 ID 的授权在全局授权被撤销后仍然有效。要移除全部访问，请两者都撤销。
+- 对已有管理员设置 `"admin": false` 会移除其管理员标志；缺少 `admin` 键不会改变任何内容，`"admin": true` 也绝不会提升已有用户。通过文件降级是单向的。要移交管理员角色，请把要降级的用户列在新管理员之前：文件仅在不存在管理员时才把新用户创建为管理员，否则创建为非管理员，安装将因此没有管理员。
+
+!!! warning "撤销的权限和降级只对新 token 生效"
+    撤销或降级之前签发的 token 会保留其权限（或 `admin(true)`），直到过期（`API_BISCUIT_TTL_SECONDS`）或 Biscuit 密钥被轮换。
 
 !!! danger "这些写入权限等同于管理员权限"
     授予以下任一权限就等同于授予完整的管理员权限。写入的内容——自定义配置、服务变量（例如 `REVERSE_PROXY_URL`）、上传的插件和全局设置——会**原样**渲染为原始 NGINX / OpenResty Lua 配置，并在 BunkerWeb worker 和 scheduler 上运行。因此，持有其中任一权限的令牌都可用 BunkerWeb 进程用户的身份执行任意代码。实例写入范围因另一原因而等同于管理员权限：每次调用已注册实例都会携带 `API_TOKEN` 管理员覆盖，而 scheduler 会将生成的配置和缓存（包括 TLS 私钥）推送到数据库中的每个实例，因此注册一个 endpoint 就能收集所有这些内容：

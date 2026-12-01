@@ -440,6 +440,12 @@ def on_starting(server):
                 else:
                     iterable = []
 
+                def _get_admin():
+                    try:
+                        return DB.get_api_user()
+                    except Exception:
+                        return None
+
                 # Helper: check if user exists and admin flag
                 def _get_user(username: str):
                     try:
@@ -448,10 +454,46 @@ def on_starting(server):
                     except Exception:
                         return None
 
+                # A permission the file states as false is revoked (the row is kept with granted=false, and none is created
+                # for a grant that never existed). A permission the file does not mention is left as it is.
+                # The global scope is stored as NULL (dict form), "*" or "" (list form, as written; the token route reads all three as
+                # "*"), so a revocation on it covers every spelling. No row means no change and no log.
+                def _scopes(resource_id):
+                    return (None, "*", "") if resource_id in (None, "*", "") else (resource_id,)
+
+                def _revoke(username: str, permission: str, resource_type: str, resource_id):
+                    for scope_id in _scopes(resource_id):
+                        err = DB.revoke_api_permission(username, permission, resource_type=resource_type, resource_id=scope_id)
+                        if err:
+                            LOGGER.error(f"Couldn't revoke {username}:{permission} on {resource_type}/{scope_id or '*'}: {err}")
+
+                def _holds(username: str, permission: str, resource_type: str, resource_id) -> bool | None:
+                    """Whether the grant is stored, or None when the stored state could not be read."""
+                    try:
+                        rows = DB.get_api_permissions(username, resource_type=resource_type)  # granted rows only
+                    except Exception:
+                        return None
+                    return any(row.permission == permission and row.resource_id in _scopes(resource_id) for row in rows or [])
+
+                # Only a JSON true grants and only a JSON false revokes. Any other value ("false", 0, null, ...) is ignored,
+                # so a typo can neither grant nor leave an operator believing a permission was revoked. Under 1.6.18 such a
+                # value granted, so the warning says what is stored now.
+                def _ignore_value(username: str, permission: str, scope: str, value, state: str):
+                    LOGGER.warning(
+                        f"Ignoring {username}:{permission} on {scope}: expected true or false, got {value!r}. {state} Use JSON true or false to change it."
+                    )
+
+                def _permission_state(username: str, permission: str, resource_type: str, resource_id) -> str:
+                    held = _holds(username, permission, resource_type, resource_id)
+                    if held is None:
+                        return f"The stored permissions of {username} could not be read."
+                    return f"{username} currently holds this permission." if held else f"{username} does not hold this permission."
+
                 for uname, udata in iterable:
                     if not uname:
                         continue
-                    admin_flag = bool(udata.get("admin", False)) if isinstance(udata, dict) else False
+                    # Only a JSON true makes a new user an admin (`"admin": "false"` is a non-empty string, truthy for `bool`).
+                    admin_flag = isinstance(udata, dict) and udata.get("admin") is True
                     pwd_hash = None
                     if isinstance(udata, dict):
                         # Accept either plaintext password or bcrypt hash
@@ -490,8 +532,28 @@ def on_starting(server):
                             err = DB.update_api_user(uname, pwd_hash, method="manual")
                             if err:
                                 LOGGER.error(f"Couldn't update API user {uname}: {err}")
+
+                        # An explicit "admin": false demotes an existing admin; an absent key, or true, changes nothing.
+                        # Tokens issued before the demotion carry admin(true) until they expire.
+                        if isinstance(udata, dict) and "admin" in udata:
+                            if udata["admin"] is False:
+                                err = DB.demote_api_user(uname)
+                                if err:
+                                    LOGGER.error(f"Couldn't remove the admin flag of API user {uname}: {err}")
+                                elif not _get_admin():
+                                    LOGGER.warning(
+                                        f'No admin API user remains after "admin": false for {uname}. "admin": true in the bootstrap file does not promote an '
+                                        "existing user: list the user to demote before the new admin, or use API_TOKEN."
+                                    )
+                            elif udata["admin"] is not True:
+                                is_admin = bool(existing.get("admin") if isinstance(existing, dict) else getattr(existing, "admin", False))
+                                _ignore_value(
+                                    uname, "admin", "user", udata["admin"], f"{uname} is currently an admin." if is_admin else f"{uname} is not an admin."
+                                )
                     else:
                         # No user -> create
+                        if isinstance(udata, dict) and "admin" in udata and udata["admin"] is not True and udata["admin"] is not False:
+                            _ignore_value(uname, "admin", "user", udata["admin"], f"{uname} is not an admin (a new user is created without the admin flag).")
                         if pwd_hash is None:
                             # Generate a secure random password when not provided
                             rand_pwd = token_hex(24)
@@ -528,12 +590,18 @@ def on_starting(server):
                                             for pname, granted in perm_map.items():
                                                 if not isinstance(pname, str):
                                                     continue
-                                                if bool(granted):
+                                                if granted is True:
                                                     # grant_api_permission() logs a warning when an admin-equivalent
                                                     # (code-execution-capable) write scope is granted to a non-admin user.
                                                     err = DB.grant_api_permission(uname, pname, resource_type=rtype, resource_id=rid_norm, granted=True)
                                                     if err:
                                                         LOGGER.warning(f"Couldn't grant {uname}:{pname} on {rtype}/{rid_norm or '*'}: {err}")
+                                                elif granted is False:
+                                                    _revoke(uname, pname, rtype, rid_norm)
+                                                else:
+                                                    _ignore_value(
+                                                        uname, pname, f"{rtype}/{rid_norm or '*'}", granted, _permission_state(uname, pname, rtype, rid_norm)
+                                                    )
                                 else:
                                     LOGGER.warning(f"Invalid permissions format for user {uname} at resource_type={rtype}")
                         elif isinstance(perms, list):
@@ -543,11 +611,17 @@ def on_starting(server):
                                 pname = p.get("permission")
                                 rtype = p.get("resource_type")
                                 rid = p.get("resource_id")
-                                granted = bool(p.get("granted", True))
-                                if isinstance(pname, str) and isinstance(rtype, str) and granted:
+                                granted = p.get("granted", True)
+                                if not (isinstance(pname, str) and isinstance(rtype, str)):
+                                    continue
+                                if granted is True:
                                     err = DB.grant_api_permission(uname, pname, resource_type=rtype, resource_id=rid, granted=True)
                                     if err:
                                         LOGGER.warning(f"Couldn't grant {uname}:{pname} on {rtype}/{rid or '*'}: {err}")
+                                elif granted is False:
+                                    _revoke(uname, pname, rtype, rid)
+                                else:
+                                    _ignore_value(uname, pname, f"{rtype}/{rid or '*'}", granted, _permission_state(uname, pname, rtype, rid))
                     except Exception as e:
                         LOGGER.error(f"Failed to apply permissions for {uname}: {e}")
     except JSONDecodeError as e:
