@@ -381,11 +381,11 @@ Docs oder Schema deaktivieren, indem die zugehörigen URLs auf `off|disabled|non
   - `DELETE /instances`: API-gemanagte Instanzen en masse löschen; Einträge außerhalb der API werden übersprungen.
   - Health/Aktionen: `GET /instances/ping`, `GET /instances/{hostname}/ping`, `POST /instances/reload?test=yes|no`, `POST /instances/{hostname}/reload`, `POST /instances/stop`, `POST /instances/{hostname}/stop`.
 - **Global settings**
-  - `GET /global_settings`: standardmäßig nur Nicht-Defaults; `full=true` für alle Settings, `methods=true` für Herkunft.
+  - `GET /global_settings`: standardmäßig nur Nicht-Defaults; `full=true` für alle Settings, `methods=true` für Herkunft. Geheime Settings (Passwörter, private Schlüssel, Tokens, Zugangsdaten in URLs) werden für einen Aufrufer ohne Schreibrecht darauf als `********` maskiert.
   - `PATCH /global_settings`: API-eigene Globals upserten; read-only Keys werden abgelehnt.
 - **Services**
   - `GET /services`: Dienste auflisten (Drafts standardmäßig enthalten).
-  - `GET /services/{service}`: Nicht-Defaults oder volle Config holen (`full=true`); `methods=true` fügt Herkunft hinzu.
+  - `GET /services/{service}`: Nicht-Defaults oder volle Config holen (`full=true`); `methods=true` fügt Herkunft hinzu. Geheime Settings werden für einen Aufrufer ohne Schreibrecht darauf als `********` maskiert, wie bei `GET /global_settings`.
   - `POST /services`: Dienst anlegen (Draft oder online), Variablen setzen und `SERVER_NAME`-Roster atomar aktualisieren.
   - `PATCH /services/{service}`: umbenennen, Variablen updaten, Draft toggeln.
   - `DELETE /services/{service}`: Dienst und abgeleitete Config-Keys entfernen.

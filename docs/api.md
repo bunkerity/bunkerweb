@@ -384,11 +384,11 @@ Disable docs or schema by setting their URLs to `off|disabled|none|false|0`. Set
   - `DELETE /instances`: bulk delete API-managed instances; non-API entries are skipped.
   - Health/actions: `GET /instances/ping`, `GET /instances/{hostname}/ping`, `POST /instances/reload?test=yes|no`, `POST /instances/{hostname}/reload`, `POST /instances/stop`, `POST /instances/{hostname}/stop`.
 - **Global settings**
-  - `GET /global_settings`: non-defaults by default; add `full=true` for all settings, `methods=true` to include provenance.
+  - `GET /global_settings`: non-defaults by default; add `full=true` for all settings, `methods=true` to include provenance. Secret settings (passwords, private keys, tokens, credentials inside URLs) are masked as `********` for a caller who may not write them.
   - `PATCH /global_settings`: upsert API-owned globals; read-only keys are rejected.
 - **Services**
   - `GET /services`: list services (include drafts by default).
-  - `GET /services/{service}`: fetch non-defaults or full config (`full=true`); `methods=true` includes provenance.
+  - `GET /services/{service}`: fetch non-defaults or full config (`full=true`); `methods=true` includes provenance. Secret settings are masked as `********` for a caller who may not write them, as in `GET /global_settings`.
   - `POST /services`: create a service (draft or online), set variables, and update `SERVER_NAME` roster atomically.
   - `PATCH /services/{service}`: rename, update variables, toggle draft. A rename moves the service's custom configs, per-service settings and job cache to the new name in the same operation. API permissions scoped to the old name are not moved, and a service defined outside the API (environment, autoconf, wizard) cannot be renamed here.
   - `DELETE /services/{service}`: remove service and derived config keys.

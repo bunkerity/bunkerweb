@@ -381,11 +381,11 @@ BunkerWeb API 是用于管理实例、服务、封禁、插件、任务和自定
   - `DELETE /instances`: 批量删除 API 管理的实例；非 API 条目会被跳过。
   - 健康/操作：`GET /instances/ping`, `GET /instances/{hostname}/ping`, `POST /instances/reload?test=yes|no`, `POST /instances/{hostname}/reload`, `POST /instances/stop`, `POST /instances/{hostname}/stop`。
 - **Global settings**
-  - `GET /global_settings`: 默认只返回非默认值；加 `full=true` 查看全部，加 `methods=true` 包含来源。
+  - `GET /global_settings`: 默认只返回非默认值；加 `full=true` 查看全部，加 `methods=true` 包含来源。对无权写入的调用方，机密设置（密码、私钥、令牌、URL 中的凭据）以 `********` 掩码返回。
   - `PATCH /global_settings`: upsert API 拥有的全局设置；只读键被拒绝。
 - **Services**
   - `GET /services`: 列出服务（默认包含草稿）。
-  - `GET /services/{service}`: 获取非默认或完整配置（`full=true`）；`methods=true` 包含来源。
+  - `GET /services/{service}`: 获取非默认或完整配置（`full=true`）；`methods=true` 包含来源。对无权写入的调用方，机密设置以 `********` 掩码返回，与 `GET /global_settings` 相同。
   - `POST /services`: 创建服务（draft 或 online），设置变量，并原子更新 `SERVER_NAME` 清单。
   - `PATCH /services/{service}`: 重命名、更新变量、切换 draft。
   - `DELETE /services/{service}`: 删除服务及派生的配置键。

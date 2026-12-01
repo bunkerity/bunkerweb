@@ -11,6 +11,7 @@ from app.models.api_database import APIDatabase
 from logger import getLogger  # type: ignore
 
 from Database import Database  # type: ignore
+from model import Settings  # type: ignore
 
 TMP_DIR = Path(sep, "var", "tmp", "bunkerweb")
 LIB_DIR = Path(sep, "var", "lib", "bunkerweb")
@@ -65,6 +66,80 @@ def reportable_config(conf: Dict[str, Any], *, methods: bool) -> Dict[str, Any]:
         elif data.get("method", "default") != "default" or data.get("template"):
             reportable[key] = data if methods else data["value"]
     return reportable
+
+
+SECRET_PLACEHOLDER = "********"
+# Credentials no data rule covers: API_TOKEN is accepted as an admin Bearer, and DATABASE_URI* can carry the
+# password in the query string (a userinfo part is already masked by URL_CREDENTIALS_RX).
+EXTRA_SECRET_SETTINGS = frozenset(("API_TOKEN", "DATABASE_URI", "DATABASE_URI_READONLY"))
+_MULTIPLE_SUFFIX_RX = re_compile(r"_\d+$")
+# `scheme://user:password@host`: the whole userinfo goes, so a token used as the user name goes too. A setting that
+# holds several URLs (`BLACKLIST_*_URLS`, `REAL_IP_FROM_URLS`) is masked per URL: the non-secret part stays readable.
+URL_CREDENTIALS_RX = re_compile(r"(?<=://)[^/\s?#]+@")
+_MASKED_URL = f"://{SECRET_PLACEHOLDER}@"
+
+
+def is_secret_typed(setting_id: str, setting_type: str) -> bool:
+    """Secret by data: type "password", or a private key typed "file" (`*_SSL_KEY_DATA`, `SAML_SP_PRIVATE_KEY`)."""
+    return setting_type == "password" or (setting_type == "file" and ("KEY" in setting_id or "PRIVATE" in setting_id))
+
+
+def secret_setting_ids(db: Database) -> frozenset:  # type: ignore[valid-type]
+    """Ids of the secret settings (core and external plugins): `is_secret_typed` plus EXTRA_SECRET_SETTINGS."""
+    with db._db_session() as session:
+        rows = session.query(Settings.id, Settings.type).filter(Settings.type.in_(("password", "file"))).all()
+    return EXTRA_SECRET_SETTINGS.union(row.id for row in rows if is_secret_typed(row.id, row.type))
+
+
+def is_secret_setting(key: str, secret_ids: frozenset) -> bool:
+    """True when a config key names a secret setting, with its multiple-setting suffix (`_1`) and/or a `<service>_` prefix."""
+    bases = (key, _MULTIPLE_SUFFIX_RX.sub("", key))
+    return any(base == sid or base.endswith(f"_{sid}") for base in bases for sid in secret_ids)
+
+
+def _mask_url_credentials(value: Any) -> Any:
+    return URL_CREDENTIALS_RX.sub(f"{SECRET_PLACEHOLDER}@", value) if isinstance(value, str) else value
+
+
+def redact_secret_settings(conf: Dict[str, Any], secret_ids: frozenset) -> Dict[str, Any]:
+    """Copy of a `get_config`/`reportable_config` result with the secrets masked.
+
+    Handles both shapes: a bare value, or the `methods=True` dict. In that dict `value` and `default` can both hold
+    a secret (a template's value, the global value under a service row), so both are masked; the other fields
+    (`method`, `global`, `template`, `file_name`, `is_draft`) hold none. A secret setting is masked whether or not
+    it holds a value, so the answer does not tell which secrets are configured. Any other setting loses the
+    credentials of the URLs it holds.
+    """
+    redacted = {}
+    for key, data in conf.items():
+        secret = is_secret_setting(key, secret_ids)
+        if isinstance(data, dict):
+            masked = {field: SECRET_PLACEHOLDER if secret else _mask_url_credentials(data[field]) for field in ("value", "default") if field in data}
+            redacted[key] = {**data, **masked}
+        else:
+            redacted[key] = SECRET_PLACEHOLDER if secret else _mask_url_credentials(data)
+    return redacted
+
+
+def masked_setting_keys(settings: Dict[str, str], db: Database) -> list:  # type: ignore[valid-type]
+    """Keys of a write whose value is what `redact_secret_settings` produces: storing it would replace a credential by its mask."""
+    if not any(SECRET_PLACEHOLDER in value for value in settings.values()):
+        return []
+    secrets = secret_setting_ids(db)
+    return sorted(key for key, value in settings.items() if (value == SECRET_PLACEHOLDER and is_secret_setting(key, secrets)) or _MASKED_URL in value)
+
+
+def caller_may_write(request: Any, resource_type: str, permission: str, resource_id: str = "*") -> bool:
+    """True for an admin, or a caller holding `permission` on `resource_id` (every resource by default). Fails closed."""
+    from fastapi import HTTPException
+
+    from .auth.biscuit import authorize_resource
+
+    try:
+        authorize_resource(request, resource_type, permission, resource_id)
+    except HTTPException:
+        return False
+    return True
 
 
 USER_PASSWORD_RX = re_compile(r"^(?=.*\p{Ll})(?=.*\p{Lu})(?=.*\d)(?=.*\P{Alnum}).{8,}$")

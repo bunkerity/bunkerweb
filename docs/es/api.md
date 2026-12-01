@@ -381,11 +381,11 @@ Desactiva docs o esquema poniendo sus URLs en `off|disabled|none|false|0`. Defin
   - `DELETE /instances`: borrar en masa instancias gestionadas por la API; las ajenas se omiten.
   - Salud/acciones: `GET /instances/ping`, `GET /instances/{hostname}/ping`, `POST /instances/reload?test=yes|no`, `POST /instances/{hostname}/reload`, `POST /instances/stop`, `POST /instances/{hostname}/stop`.
 - **Global settings**
-  - `GET /global_settings`: por defecto solo no-defaults; añade `full=true` para todos los ajustes, `methods=true` para incluir procedencia.
+  - `GET /global_settings`: por defecto solo no-defaults; añade `full=true` para todos los ajustes, `methods=true` para incluir procedencia. Los ajustes secretos (contraseñas, claves privadas, tokens, credenciales dentro de URL) se enmascaran como `********` para un llamante que no puede escribirlos.
   - `PATCH /global_settings`: upsert de globals propiedad de la API; claves de solo lectura se rechazan.
 - **Services**
   - `GET /services`: lista servicios (incluye borradores por defecto).
-  - `GET /services/{service}`: obtiene no-defaults o config completa (`full=true`); `methods=true` incluye procedencia.
+  - `GET /services/{service}`: obtiene no-defaults o config completa (`full=true`); `methods=true` incluye procedencia. Los ajustes secretos se enmascaran como `********` para un llamante que no puede escribirlos, igual que en `GET /global_settings`.
   - `POST /services`: crea un servicio (draft u online), define variables y actualiza `SERVER_NAME` de forma atómica.
   - `PATCH /services/{service}`: renombrar, actualizar variables, alternar draft.
   - `DELETE /services/{service}`: eliminar servicio y claves derivadas de config.

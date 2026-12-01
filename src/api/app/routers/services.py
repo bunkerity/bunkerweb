@@ -1,14 +1,60 @@
 from contextlib import suppress
-from typing import Any, Dict, Optional
+from functools import wraps
+from typing import Any, Callable, Dict, Optional
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import JSONResponse
 
 from ..auth.guard import guard
-from ..utils import get_db, reportable_config
+from ..utils import (
+    SECRET_PLACEHOLDER,
+    caller_may_write,
+    get_db,
+    masked_setting_keys,
+    redact_secret_settings,
+    reportable_config,
+    secret_setting_ids,
+)
 from ..schemas import ServiceCreateRequest, ServiceUpdateRequest
 
 router = APIRouter(prefix="/services", tags=["services"])
+
+
+def _refuse_masked_variables(handler: Callable[..., JSONResponse]) -> Callable[..., JSONResponse]:
+    """Refuse, before anything is read or written, a variable that is the mask a read returned for a secret."""
+
+    @wraps(handler)
+    def wrapper(*args, **kwargs) -> JSONResponse:
+        req = kwargs["req"] if "req" in kwargs else args[-1]
+        masked = masked_setting_keys({key: "" if value is None else str(value) for key, value in (req.variables or {}).items()}, get_db())
+        if masked:
+            message = f"The value {SECRET_PLACEHOLDER} is the placeholder for a hidden secret or credential, not a value: {', '.join(masked)}"
+            return JSONResponse(status_code=400, content={"status": "error", "message": message})
+        return handler(*args, **kwargs)
+
+    return wrapper
+
+
+def _hide_secrets(db, conf: Dict[str, Any], service_writer: bool) -> Dict[str, Any]:
+    """Mask the secrets of a `get_config(methods=True)` service read for a caller who may not write both the service and the global config.
+
+    - A caller who may not write the service sees no secret.
+    - A service writer keeps the secrets stored on its own service (a row of that service) and loses the ones the
+      service only inherits (a global value, a template value, a plugin default): they are global data it cannot
+      read through `/global_settings`. The `default` of an own entry is the global value of that setting, so it is
+      masked too.
+    """
+    secrets = secret_setting_ids(db)
+    if not service_writer:
+        return redact_secret_settings(conf, secrets)
+
+    hidden = {}
+    for key, data in conf.items():
+        if isinstance(data, dict) and data.get("global") is False and data.get("method", "default") != "default":
+            hidden[key] = {**data, "default": redact_secret_settings({key: {"default": data.get("default", "")}}, secrets)[key]["default"]}
+        else:
+            hidden[key] = redact_secret_settings({key: data}, secrets)[key]
+    return hidden
 
 
 def _iso(dt) -> Optional[str]:
@@ -32,8 +78,11 @@ def list_services(with_drafts: bool = True) -> JSONResponse:
 
 
 @router.get("/{service}", dependencies=[Depends(guard)])
-def get_service(service: str, full: bool = False, methods: bool = True, with_drafts: bool = True) -> JSONResponse:
+def get_service(request: Request, service: str, full: bool = False, methods: bool = True, with_drafts: bool = True) -> JSONResponse:
     """Get configuration for a specific service.
+
+    Secret settings are masked unless the caller may update this service and the global config. A caller who may only
+    update this service keeps the secrets set on it and loses the inherited ones.
 
     Args:
         service: Service identifier
@@ -46,6 +95,16 @@ def get_service(service: str, full: bool = False, methods: bool = True, with_dra
     exists = any(s.get("id") == service for s in db.get_services(with_drafts=True))
     if not exists:
         return JSONResponse(status_code=404, content={"status": "error", "message": f"Service {service} not found"})
+
+    service_writer = caller_may_write(request, "services", "service_update", service)
+    if not (service_writer and caller_may_write(request, "global_config", "global_config_update")):
+        conf = db.get_config(methods=True, with_drafts=with_drafts, service=service)
+        if not full:
+            conf = reportable_config(conf, methods=True)
+        conf = _hide_secrets(db, conf, service_writer)
+        if not methods:
+            conf = {key: data["value"] if isinstance(data, dict) else data for key, data in conf.items()}
+        return JSONResponse(status_code=200, content={"status": "success", "service": service, "config": conf})
 
     if full:
         conf = db.get_config(methods=methods, with_drafts=with_drafts, service=service)
@@ -89,6 +148,7 @@ def _service_method(service: str) -> Optional[str]:
 
 
 @router.post("", dependencies=[Depends(guard)])
+@_refuse_masked_variables
 def create_service(req: ServiceCreateRequest) -> JSONResponse:
     """Create a new service with the specified configuration.
 
@@ -130,6 +190,7 @@ def create_service(req: ServiceCreateRequest) -> JSONResponse:
 
 
 @router.patch("/{service}", dependencies=[Depends(guard)])
+@_refuse_masked_variables
 def update_service(service: str, req: ServiceUpdateRequest) -> JSONResponse:
     """Update an existing service's configuration.
 
