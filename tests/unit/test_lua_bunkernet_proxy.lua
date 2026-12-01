@@ -5,7 +5,7 @@ local env, options, sent, credentials, closed
 local function reset(values)
 	env, options, sent, credentials, closed = values, nil, nil, nil, false
 end
-os.getenv = function(key)
+os.getenv = function(key) -- luacheck: ignore 122
 	return env[key]
 end
 package.loaded["middleclass"] = function()
@@ -66,7 +66,7 @@ package.loaded["resty.http"] = {
 	end,
 }
 -- The OS metadata is unrelated to the proxy behavior.
-io.popen = function()
+io.popen = function() -- luacheck: ignore 122
 	return nil
 end
 local bunkernet = assert(loadfile(source))()
