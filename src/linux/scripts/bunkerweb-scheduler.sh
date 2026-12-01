@@ -241,10 +241,11 @@ EOL
             fi
         else
             # Create temporary Python script to update version
-            cat > "$bw_tmp_dir/version_update.py" << EOL
+            # The version reaches Python through the environment and the SQL through a bound parameter, never through the source text.
+            cat > "$bw_tmp_dir/version_update.py" << 'EOL'
 #!/usr/bin/env python3
 import sqlalchemy as sa
-from os import getenv
+from os import environ
 
 from Database import Database
 from logger import getLogger
@@ -252,16 +253,17 @@ from logger import getLogger
 LOGGER = getLogger('SCHEDULER.SYSTEMD')
 
 db = Database(LOGGER)
-with db.sql_engine.connect() as conn:
-    conn.execute(sa.text("UPDATE bw_metadata SET version = '${installed_version}' WHERE id = 1"))
+with db.sql_engine.begin() as conn:
+    conn.execute(sa.text("UPDATE bw_metadata SET version = :version WHERE id = 1"), {"version": environ["BW_INSTALLED_VERSION"]})
 EOL
             # Ensure the temporary script is readable by nginx under UMask=027, but not writable
             chmod 644 "$bw_tmp_dir/version_update.py"
 
-            if ! run_as_nginx env PYTHONPATH="$PYTHONPATH" "$PYTHON_BIN" "$bw_tmp_dir/version_update.py"; then
+            if ! run_as_nginx env PYTHONPATH="$PYTHONPATH" BW_INSTALLED_VERSION="$installed_version" "$PYTHON_BIN" "$bw_tmp_dir/version_update.py"; then
                 log "SYSTEMCTL" "❌" "Failed to update database version (nginx user execution error)"
                 exit 1
             fi
+            log "SYSTEMCTL" "⚠️" "WARNING: the database was created by a development or testing build and was marked as version $installed_version without running a migration; this path is not a supported upgrade"
         fi
     fi
 
