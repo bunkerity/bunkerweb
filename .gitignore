@@ -22,3 +22,4 @@ src/ui/client/templates
 src/ui/static
 src/ui/templates
 .DS_Store
+misc/installer/dist/

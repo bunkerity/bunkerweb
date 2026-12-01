@@ -285,7 +285,7 @@ git() {
             copyfile(Path.cwd() / "misc/check-version-consistency.sh", directory / "misc/check-version-consistency.sh")
             pins = {
                 "src/bw/Dockerfile": 'LABEL version="1.6.15~rc2"\n',
-                "misc/install-bunkerweb.sh": 'DEFAULT_BUNKERWEB_VERSION="1.6.15~rc2"\n',
+                "misc/installer/05-globals.sh": 'DEFAULT_BUNKERWEB_VERSION="1.6.15~rc2"\n',
                 "publiccode.yml": "softwareVersion: 1.6.15~rc2\n",
                 "pyproject.toml": 'version = "1.6.15~rc2"\n',
                 ".github/ISSUE_TEMPLATE/bug_report.yml": "      value: 1.6.15~rc2\n",

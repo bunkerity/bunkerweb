@@ -33,6 +33,13 @@ repos:
         types: [text]
         files: ^src/ui/app/static/.*\.(js|css)$
 
+      - id: installer-shellcheck
+        name: Shellcheck the joined installer
+        entry: sh misc/installer/lint.sh
+        language: system
+        pass_filenames: false
+        files: ^misc/installer/
+
       - id: prettier
         name: Prettier
         entry: prettier --write
@@ -88,4 +95,4 @@ repos:
     rev: 99470f5e12208ff0fb17ab81c3c494f7620a1d8d # frozen: v0.11.0
     hooks:
       - id: shellcheck
-        exclude: ^tests/
+        exclude: ^(tests/|misc/installer/[0-9]{2}-)
