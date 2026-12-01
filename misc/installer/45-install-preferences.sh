@@ -1,3 +1,58 @@
+# Ask which DNS providers to use (several allowed, plus a custom list) and set DNS_RESOLVERS_INPUT to their IPs
+# in list order, then the custom IPs, without duplicates. Nothing ticked re-asks; cancel keeps the default selection;
+# cancelling the custom input drops Custom.
+_ask_dns_resolvers() {
+    local _sel _tag _custom _ips _words
+    while true; do
+        if ! _sel=$(tui_checklist "DNS Resolvers" \
+            "Select the DNS providers BunkerWeb resolves names with:" \
+            "dns4eu cloudflare" \
+            dns4eu "DNS4EU (European public resolver)" \
+            quad9 "Quad9 (does not serve users in France)" \
+            cloudflare "Cloudflare" \
+            google "Google" \
+            custom "Custom (enter your own resolver IPs)"); then
+            DNS_RESOLVERS_INPUT="$DNS_DEFAULT_RESOLVERS"
+            return 0
+        fi
+        if [ -z "$_sel" ]; then
+            tui_msgbox "DNS Resolvers" "Select at least one DNS provider."
+            continue
+        fi
+        _ips=""
+        # No `read` loop here: the plain-read tui_input below must keep the real stdin.
+        for _tag in $_sel; do
+            case "$_tag" in
+                dns4eu)     _ips="${_ips:+$_ips }$DNS_DNS4EU_IPS" ;;
+                quad9)      _ips="${_ips:+$_ips }$DNS_QUAD9_IPS" ;;
+                cloudflare) _ips="${_ips:+$_ips }$DNS_CLOUDFLARE_IPS" ;;
+                google)     _ips="${_ips:+$_ips }$DNS_GOOGLE_IPS" ;;
+                custom)
+                    while true; do
+                        # Cancel drops Custom; an empty or blank answer asks again.
+                        _custom=$(tui_input "DNS Resolvers" \
+                            "Space-separated DNS resolver IPs:" "") || { _custom=""; break; }
+                        [ -n "${_custom//[[:space:]]/}" ] && break
+                        tui_msgbox "DNS Resolvers" \
+                            "DNS resolvers cannot be empty. Please enter at least one resolver."
+                    done
+                    _ips="${_ips:+$_ips }$_custom"
+                    ;;
+            esac
+        done
+        # Custom cancelled and nothing else ticked: ask again.
+        [ -n "${_ips//[[:space:]]/}" ] || continue
+        # settings.json rejects a leading space and repeated entries: split on blanks, keep the first occurrence.
+        read -ra _words <<< "$_ips"
+        _ips=""
+        for _tag in "${_words[@]}"; do
+            case " $_ips " in *" $_tag "*) ;; *) _ips="${_ips:+$_ips }$_tag" ;; esac
+        done
+        DNS_RESOLVERS_INPUT="$_ips"
+        return 0
+    done
+}
+
 ask_user_preferences() {
     # Docker mode — same step sequence as the Linux path: installation type,
     # per-type configuration, then the shared configuration recap. The stack is
@@ -78,20 +133,8 @@ ask_user_preferences() {
         # Ask about custom DNS resolvers for full, manager, or worker installations
         if [[ "$INSTALL_TYPE" = "full" || "$INSTALL_TYPE" = "manager" || "$INSTALL_TYPE" = "worker" ]] && [ -z "$DNS_RESOLVERS_INPUT" ]; then
             tui_section "🔍 DNS Resolvers Configuration" \
-                "Default: 9.9.9.9 149.112.112.112 8.8.8.8 8.8.4.4 (Quad9 and Google DNS)"
-            if tui_yesno "DNS Resolvers" "Use custom DNS resolvers?" "no"; then
-                while true; do
-                    DNS_RESOLVERS_INPUT=$(tui_input "DNS Resolvers" \
-                        "Space-separated DNS resolver IPs:" "") || DNS_RESOLVERS_INPUT=""
-                    if [ -n "$DNS_RESOLVERS_INPUT" ]; then
-                        break
-                    fi
-                    tui_msgbox "DNS Resolvers" \
-                        "DNS resolvers cannot be empty. Please enter at least one resolver."
-                done
-            else
-                DNS_RESOLVERS_INPUT="9.9.9.9 149.112.112.112 8.8.8.8 8.8.4.4"
-            fi
+                "Default: $DNS_DEFAULT_RESOLVERS (DNS4EU and Cloudflare)"
+            _ask_dns_resolvers
         fi
 
         # Ask about internal API HTTPS communication for full, manager, or worker installations

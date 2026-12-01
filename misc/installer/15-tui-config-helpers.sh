@@ -591,6 +591,122 @@ tui_menu() {
     done
 }
 
+# tui_checklist TITLE PROMPT DEFAULT_TAGS TAG1 DESC1 [TAG2 DESC2 ...] — multi-select.
+# DEFAULT_TAGS is a space-separated list of preselected tags. Echoes the chosen tags, one per line,
+# in list order (nothing when none is chosen); 1 on Cancel. Descriptions must not contain commas (gum --selected).
+# Fallback: numbered list on stderr; answer = numbers split by spaces or commas, empty keeps the defaults.
+tui_checklist() {
+    local title="$1" prompt="$2" default_tags=" $3 "
+    prompt=$(_tui_expand_newlines "$prompt")
+    shift 3
+    if [ $(( $# % 2 )) -ne 0 ]; then
+        print_error "tui_checklist: odd argument count ($#) — every tag needs a description."
+        return 2
+    fi
+    local i tag desc tags=() descs=() on=()
+    while [ $# -ge 2 ]; do
+        tag="$1"; desc="$2"; shift 2
+        tags+=("$tag"); descs+=("$desc")
+        case "$default_tags" in *" $tag "*) on+=(1) ;; *) on+=(0) ;; esac
+    done
+
+    local _picked=() _labels=""
+
+    if [ "$GUM_AVAILABLE" = "yes" ]; then
+        # gum choose prints the chosen labels, one per line, in list order — map back to tags.
+        # gum 2.0.2 toggles with x (space does nothing); the caller's prompt carries no key hint.
+        local _gum_args=(
+            --no-limit
+            --header        "$prompt (x toggles, enter confirms)"
+            --cursor        "${TUI_CURSOR_GLYPH} "
+            --cursor.foreground "#2eac68"
+        )
+        local _sel=""
+        for ((i=0; i<${#tags[@]}; i++)); do
+            [ "${on[$i]}" = 1 ] && _sel+="${_sel:+,}${descs[$i]}"
+        done
+        [ -n "$_sel" ] && _gum_args+=(--selected "$_sel")
+        local _gum_out _rc=0 _line
+        _gum_out=$(gum choose "${_gum_args[@]}" "${descs[@]}") || _rc=$?
+        if ! _tui_normalize_rc "$_rc"; then
+            return 1
+        fi
+        while IFS= read -r _line; do
+            [ -n "$_line" ] || continue
+            for ((i=0; i<${#descs[@]}; i++)); do
+                if [ "${descs[$i]}" = "$_line" ]; then _picked+=("$i"); break; fi
+            done
+        done <<< "$_gum_out"
+    elif [ "$WHIPTAIL_AVAILABLE" = "yes" ]; then
+        local _wt_args=() _wt_out _rc=0 _line
+        for ((i=0; i<${#tags[@]}; i++)); do
+            _wt_args+=("${tags[$i]}" "${descs[$i]}" "$([ "${on[$i]}" = 1 ] && echo ON || echo OFF)")
+        done
+        _wt_out=$(whiptail --backtitle "$TUI_BACKTITLE" --title "$title" --separate-output \
+                           --checklist "$prompt (space toggles, enter confirms)" $((10 + ${#tags[@]})) 78 "${#tags[@]}" \
+                           "${_wt_args[@]}" 3>&1 1>&2 2>&3) || _rc=$?
+        if ! _tui_normalize_rc "$_rc"; then
+            return 1
+        fi
+        while IFS= read -r _line; do
+            [ -n "$_line" ] || continue
+            for ((i=0; i<${#tags[@]}; i++)); do
+                if [ "${tags[$i]}" = "$_line" ]; then _picked+=("$i"); break; fi
+            done
+        done <<< "$_wt_out"
+    else
+        local _defaults=""
+        {
+            echo -e "${YELLOW}${prompt}${NC}"
+            for ((i=0; i<${#tags[@]}; i++)); do
+                if [ "${on[$i]}" = 1 ]; then
+                    printf "  %d) [x] %s\n" "$((i + 1))" "${descs[$i]}"
+                    _defaults+="${_defaults:+ }$((i + 1))"
+                else
+                    printf "  %d) [ ] %s\n" "$((i + 1))" "${descs[$i]}"
+                fi
+            done
+        } >&2
+        local reply _tok _ok _seen
+        while true; do
+            echo -e "${YELLOW}Select options, numbers separated by spaces or commas [${_defaults:-none}]:${NC} " >&2
+            IFS= read -r reply
+            reply="${reply//,/ }"
+            [ -n "${reply//[[:space:]]/}" ] || reply="$_defaults"
+            _ok=1; _seen=" "
+            for _tok in $reply; do
+                if [[ "$_tok" =~ ^[0-9]+$ ]] && [ "$_tok" -ge 1 ] && [ "$_tok" -le "${#tags[@]}" ]; then
+                    _seen+="$_tok "
+                else
+                    _ok=0; break
+                fi
+            done
+            if [ "$_ok" = 1 ]; then
+                for ((i=0; i<${#tags[@]}; i++)); do
+                    case "$_seen" in *" $((i + 1)) "*) _picked+=("$i") ;; esac
+                done
+                break
+            fi
+            echo "Invalid answer. Use numbers between 1 and ${#tags[@]}, separated by spaces or commas." >&2
+        done
+    fi
+
+    # Whatever the tier, emit in list order (gum and whiptail already do; the loop keeps one rule).
+    local _idx _out=""
+    for ((i=0; i<${#tags[@]}; i++)); do
+        for _idx in "${_picked[@]}"; do
+            if [ "$_idx" = "$i" ]; then
+                _out+="${tags[$i]}"$'\n'
+                _labels+="${_labels:+, }${descs[$i]}"
+                break
+            fi
+        done
+    done
+    _tui_log_choice "$title" "${_labels:-<none>}"
+    printf '%s' "$_out"
+    return 0
+}
+
 # tui_msgbox TITLE TEXT [HEIGHT] — blocking ack dialog. Auto-sized height (clamped to term), --scrolltext.
 # Fallback: prints + waits for Enter, all output on stderr ($(...) safe).
 tui_msgbox() {

@@ -251,6 +251,12 @@ MANAGER_IP_INPUT=""
 SERVER_IP_INPUT=""
 RESOLVED_SERVER_IP=""
 DNS_RESOLVERS_INPUT=""
+# DNS providers offered by the install prompt. Google is offered but never part of a default.
+DNS_DNS4EU_IPS="86.54.11.100 86.54.11.200"
+DNS_QUAD9_IPS="9.9.9.9 149.112.112.112"
+DNS_CLOUDFLARE_IPS="1.1.1.1 1.0.0.1"
+DNS_GOOGLE_IPS="8.8.8.8 8.8.4.4"
+DNS_DEFAULT_RESOLVERS="$DNS_DNS4EU_IPS $DNS_CLOUDFLARE_IPS"
 API_LISTEN_HTTPS_INPUT=""
 UPGRADE_SCENARIO="no"
 # Canonical host-package install marker — written by the BunkerWeb package, never

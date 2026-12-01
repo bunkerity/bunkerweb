@@ -22,7 +22,7 @@ write_default_variables_env_template() {
 # The IS_LOADING flag is managed automatically by the deb/rpm postinstall
 # and the wizard; do not pre-seed it here.
 SERVER_NAME=
-DNS_RESOLVERS=9.9.9.9 149.112.112.112 8.8.8.8 8.8.4.4
+DNS_RESOLVERS=86.54.11.100 86.54.11.200 1.1.1.1 1.0.0.1
 HTTP_PORT=80
 HTTPS_PORT=443
 API_LISTEN_IP=127.0.0.1
