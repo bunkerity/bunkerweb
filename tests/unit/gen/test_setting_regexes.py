@@ -175,9 +175,9 @@ REWRITES: dict[str, tuple[str, str | tuple[str, ...], str | None]] = {
         _COOKIE_FLAG,
     ),
     _COOKIE_FLAGS_OLD: (_COOKIE_FLAGS_NEW, ("cookie-attribute", "cookie-no-flag", "cookie-no-name", "cookie-name-chars"), None),
-    # The token must be whole (`(?![^ ])`) so it is not re-split; \2 captured its leading spaces
-    # and \1 still does.
-    r"^(?! )(( *[^ ]+)(?!.*\2))*$": (r"^(?! )(?:( *[^ ]+)(?![^ ])(?!.*\1))*$", "same", None),
+    # DNS_RESOLVERS: the token must be whole (`(?![^ ])`) so it is not re-split, and the duplicate
+    # check looks for the same whole entry after a space instead of the entry as a substring.
+    r"^(?! )(( *[^ ]+)(?!.*\2))*$": (r"^(?! )(?:( *)([^ ]+)(?![^ ])(?!.* \2(?![^ ])))*$", "exact-duplicate", None),
     # `A+B*` with A a subset of B: quadratic on a near miss.
     rf"^(https?:\/\/{_URL_OLD})?$": (rf"^(https?:\/\/{_URL_NEW})?$", "same", None),
     rf"^https?:\/\/{_URL_OLD}$": (rf"^https?:\/\/{_URL_NEW}$", "same", None),
@@ -298,6 +298,10 @@ _EXPLAINED = {
     "ipv6-mixed-unique": (
         "API whitelist: mixed IPv6 is accepted while retaining the leading-space and duplicate restrictions",
         lambda old, new, value, item: new and not old and _ipv6_mixed_change(value, item, rf"^(?:{_token(_IP)}(?!.*\D\1([^\d\/]|$))(?: +|$))*$"),
+    ),
+    "exact-duplicate": (
+        "DNS_RESOLVERS: only an entry repeated whole is a duplicate, not one that contains an earlier entry ('10.0.0.1 10.0.0.10')",
+        lambda old, new, value, item: new == (len(entries := [e for e in value.split(" ") if e]) == len(set(entries))),
     ),
     "glued": (
         "two list items with no space between them ('404500', 'FRDE') were one field the list consumers never split",

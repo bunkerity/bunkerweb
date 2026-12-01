@@ -97,7 +97,7 @@
     "help": "DNS addresses of resolvers to use.",
     "id": "dns-resolvers",
     "label": "DNS resolvers",
-    "regex": "^(?! )(?:( *[^ ]+)(?![^ ])(?!.*\\1))*$",
+    "regex": "^(?! )(?:( *)([^ ]+)(?![^ ])(?!.* \\2(?![^ ])))*$",
     "type": "multivalue"
   },
   "DNS_FAILURE_CACHE_TIME": {
