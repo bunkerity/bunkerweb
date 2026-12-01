@@ -9,11 +9,14 @@
 - [SECURITY] `api`: `BISCUIT_PRIVATE_KEY` and `BISCUIT_PUBLIC_KEY` now replace the stored key files. If yours differ from the files, issued tokens stop working after the upgrade.
 - [SECURITY] `docker`: update the Alpine `openssl` packages to 3.5.10-r0, fixing CVE-2026-124709 and CVE-2026-107493.
 - [FEATURE] `ui`: a plugin page can set `menu_entry` on its blueprint to show its own name and its plugin's icon in the sidebar.
+- [FEATURE] `installer`: pick the DNS resolvers from a checklist. New Linux installs default to DNS4EU and Cloudflare; existing installs keep their `DNS_RESOLVERS`.
 - [BUGFIX] `api`: setting values that fail their setting's check and API ports outside 1 to 65535 are refused; an unchanged stored value is not rechecked.
 - [BUGFIX] `api`: an instance name or server name over 256 characters is refused (422) instead of failing in the database or being stored on SQLite.
 - [BUGFIX] `scheduler`: an instance with an unusable API port is marked down and skipped instead of stopping the scheduler, the web UI and the jobs.
 - [BUGFIX] `scheduler`: the version of a development or testing database is now committed, and the container scheduler stops when the update fails.
 - [BUGFIX] `core`: `DATASTORE_LRU_SIZE` now defaults to `10k` (was `1k`); installs with thousands of host names should still raise it.
+- [BUGFIX] `core`: `DNS_RESOLVERS` accepts a resolver that contains an earlier one, such as `10.0.0.1 10.0.0.10`, and refuses every real repeat.
+- [BUGFIX] `core`: `API_WHITELIST_IP` no longer refuses IPv6 lists such as `::1 abc::1` as duplicates.
 
 ## v1.6.19~rc2 - 2026/11/30
 
