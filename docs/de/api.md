@@ -397,6 +397,7 @@ Docs oder Schema deaktivieren, indem die zugehörigen URLs auf `off|disabled|non
   - `PATCH /services/{service}`: umbenennen, Variablen updaten, Draft toggeln.
   - `DELETE /services/{service}`: Dienst und abgeleitete Config-Keys entfernen.
   - `POST /services/{service}/convert?convert_to=online|draft`: Draft/Online schnell umschalten.
+  - Einstellungswerte: `PATCH /global_settings` und `POST /services` antworten mit `400`, `PATCH /services/{service}` mit `422`, wenn ein Wert nicht zu seiner Einstellung passt. Die Antwort nennt den Key, nicht den Wert. Nur geänderte Werte werden geprüft, ein unverändert zurückgesendeter gespeicherter Wert wird nicht abgelehnt.
 - **Custom configs**
   - `GET /configs`: Snippets auflisten (Default-Service `global`); `with_data=true` bettet druckbaren Inhalt ein.
   - `POST /configs`, `POST /configs/upload`: Snippets via JSON oder File-Upload erstellen.

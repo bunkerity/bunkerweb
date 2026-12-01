@@ -397,6 +397,7 @@ Désactivez docs ou schéma en mettant leurs URLs à `off|disabled|none|false|0`
   - `PATCH /services/{service}` : renommer, mettre à jour les variables, basculer le draft.
   - `DELETE /services/{service}` : supprimer le service et les clés dérivées de config.
   - `POST /services/{service}/convert?convert_to=online|draft` : bascule rapide draft/online.
+  - Valeurs des paramètres : `PATCH /global_settings` et `POST /services` répondent `400`, et `PATCH /services/{service}` répond `422`, lorsqu’une valeur ne correspond pas à son paramètre. La réponse nomme la clé, pas la valeur. Seules les valeurs modifiées sont vérifiées : une valeur stockée renvoyée telle quelle n’est pas refusée.
 - **Custom configs**
   - `GET /configs` : lister les snippets (service par défaut `global`) ; `with_data=true` intègre le contenu imprimable.
   - `POST /configs`, `POST /configs/upload` : créer des snippets via JSON ou upload de fichier.

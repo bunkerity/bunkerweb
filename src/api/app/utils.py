@@ -129,6 +129,55 @@ def masked_setting_keys(settings: Dict[str, str], db: Database) -> list:  # type
     return sorted(key for key, value in settings.items() if (value == SECRET_PLACEHOLDER and is_secret_setting(key, secrets)) or _MASKED_URL in value)
 
 
+# Settings the scheduler copies into the instance rows (`bw_instances.port`, `https_port`): their regex (`^\d+$`) lets
+# `70000` through, and a row holding it makes `API.from_instance` raise. The range lives here, not in settings.json.
+API_PORT_SETTINGS = frozenset(("API_HTTP_PORT", "API_HTTPS_PORT"))
+# `is_valid_setting` answers these for a key that names no setting of that context: `save_config` ignores such a key, and
+# a client that sends one keeps getting the answer it got before. Only a value is refused here.
+IGNORED_KEY_REASONS = frozenset(("missing", "not multisite"))
+
+
+def invalid_setting_values(db: Database, settings: Dict[str, Any], *, multisite: bool = False, current: Optional[Dict[str, Any]] = None) -> Dict[str, str]:  # type: ignore[valid-type]
+    """`{key: reason}` for each value of a write the UI and the configurator would refuse, `{}` when all are storable.
+
+    Same check as the UI (`Database.is_valid_setting`: the setting's regex, no embedded newline), plus the port range
+    of `API_PORT_SETTINGS`. A key that names no setting is not judged (`IGNORED_KEY_REASONS`). `multisite` is for
+    unprefixed keys of one service. The reason never holds the value, so the caller can return it as is.
+
+    `current` is the stored value of each key (`get_config(methods=False)`): a key posted with that same value is not
+    judged, as the UI does (it drops the unchanged variables before `check_variables`). A value stored under an older or
+    looser rule must not lock out a client that writes back what it read.
+
+    A numeric suffix on a setting that is not multiple (`API_HTTP_PORT_1`) is not ignored by `save_config`: the value
+    lands on the setting itself. It is therefore judged against that setting.
+    """
+    invalid = {}
+    for key, value in settings.items():
+        text = "" if value is None else str(value)
+        if current is not None and key in current and str(current[key]) == text:
+            continue
+        base = key
+        valid, reason = db.is_valid_setting(key, value=text, multisite=multisite)
+        if not valid and reason == "not multiple":
+            base = _MULTIPLE_SUFFIX_RX.sub("", key)
+            valid, reason = db.is_valid_setting(base, value=text, multisite=multisite)
+        if not valid and reason in IGNORED_KEY_REASONS:
+            continue
+        if valid and base in API_PORT_SETTINGS and Database.parse_port(value) is None:
+            valid, reason = False, "not a port number between 1 and 65535"
+        if not valid:
+            invalid[key] = reason
+    return invalid
+
+
+def invalid_values_response(invalid: Dict[str, str]):
+    """The 400 that names each refused key and its reason."""
+    from fastapi.responses import JSONResponse
+
+    message = "; ".join(f"Invalid value for {key}: {reason}" for key, reason in sorted(invalid.items()))
+    return JSONResponse(status_code=400, content={"status": "error", "message": message})
+
+
 def caller_may_write(request: Any, resource_type: str, permission: str, resource_id: str = "*") -> bool:
     """True for an admin, or a caller holding `permission` on `resource_id` (every resource by default). Fails closed."""
     from fastapi import HTTPException

@@ -8,6 +8,8 @@ from ..utils import (
     SECRET_PLACEHOLDER,
     caller_may_write,
     get_db,
+    invalid_setting_values,
+    invalid_values_response,
     masked_setting_keys,
     redact_secret_settings,
     reportable_config,
@@ -63,6 +65,13 @@ def update_global_settings(payload: GlobalSettingsUpdate) -> JSONResponse:
                 "message": f"The value {SECRET_PLACEHOLDER} is the placeholder for a hidden secret or credential, not a value: {', '.join(masked)}",
             },
         )
+
+    # `save_config` checks no value: what the UI would refuse must not be stored here either.
+    # Like the UI, only what changes is checked: a stored value that fails its regex and is sent back unchanged is not refused.
+    db = get_db()
+    invalid = invalid_setting_values(db, to_set, current=db.get_config(global_only=True, methods=False))
+    if invalid:
+        return invalid_values_response(invalid)
 
     ret = get_db().save_config(to_set, "api", changed=True, skip_service_management=True, partial=True)
     if isinstance(ret, str):

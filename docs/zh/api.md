@@ -397,6 +397,7 @@ BunkerWeb API 是用于管理实例、服务、封禁、插件、任务和自定
   - `PATCH /services/{service}`: 重命名、更新变量、切换 draft。
   - `DELETE /services/{service}`: 删除服务及派生的配置键。
   - `POST /services/{service}/convert?convert_to=online|draft`: 快速切换 draft/online。
+  - 设置值：当值与其设置不匹配时，`PATCH /global_settings` 和 `POST /services` 返回 `400`，`PATCH /services/{service}` 返回 `422`。响应指明键名，不包含值。只检查发生变化的值，原样回传的已存储值不会被拒绝。
 - **Custom configs**
   - `GET /configs`: 列出片段（默认服务 `global`）；`with_data=true` 内嵌可打印内容。
   - `POST /configs`, `POST /configs/upload`: 通过 JSON 或文件上传创建片段。

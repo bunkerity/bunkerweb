@@ -10,6 +10,8 @@ from ..utils import (
     SECRET_PLACEHOLDER,
     caller_may_write,
     get_db,
+    invalid_setting_values,
+    invalid_values_response,
     masked_setting_keys,
     redact_secret_settings,
     reportable_config,
@@ -184,6 +186,12 @@ def create_service(req: ServiceCreateRequest) -> JSONResponse:
     if other:
         return JSONResponse(status_code=400, content={"status": "error", "message": f"A server name of {name} is already used by service {other}"})
 
+    # `save_config` checks no value: PATCH /services/{service} refuses what the UI refuses, and so must the creation.
+    # As in the UI, a value equal to the global one the service inherits is not a change.
+    invalid = invalid_setting_values(get_db(), req.variables or {}, multisite=True, current=get_db().get_config(global_only=True, methods=False))
+    if invalid:
+        return invalid_values_response(invalid)
+
     conf["SERVER_NAME"] = " ".join(sorted(existing | {name}))
 
     return _persist_config(conf)
@@ -252,7 +260,11 @@ def update_service(service: str, req: ServiceUpdateRequest) -> JSONResponse:
             if other:
                 return JSONResponse(status_code=400, content={"status": "error", "message": f"A server name of {new_name} is already used by service {other}"})
 
+    # Only what changes is checked, as in the UI: a stored value that fails its regex and is sent back unchanged is not refused.
+    current = db.get_config(methods=False, with_drafts=True, service=service)
     for key, value in (req.variables or {}).items():
+        if key in current and str(current[key]) == ("" if value is None else str(value)):
+            continue
         valid, reason = db.is_valid_setting(key, value=value, multisite=True)
         if not valid:
             return JSONResponse(status_code=422, content={"status": "error", "message": f"Invalid value for {key}: {reason}"})

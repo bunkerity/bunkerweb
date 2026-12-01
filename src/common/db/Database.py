@@ -6094,6 +6094,21 @@ class Database:
 
             return cache_files
 
+    @staticmethod
+    def parse_port(value: Any) -> Optional[int]:
+        """The port a setting value or a column holds, or None when it is not an integer from 1 to 65535.
+
+        Same reading as `API.build_endpoint`, which the scheduler runs on every instance row: whatever this
+        accepts builds a client, whatever it refuses makes `API.from_instance` raise.
+        """
+        if isinstance(value, (bool, float)):
+            return None
+        try:
+            port = int(value)
+        except (TypeError, ValueError):
+            return None
+        return port if 1 <= port <= 65535 else None
+
     def add_instance(
         self,
         hostname: str,

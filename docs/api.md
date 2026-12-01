@@ -400,6 +400,7 @@ Disable docs or schema by setting their URLs to `off|disabled|none|false|0`. Set
   - `PATCH /services/{service}`: rename, update variables, toggle draft. A rename moves the service's custom configs, per-service settings and job cache to the new name in the same operation. API permissions scoped to the old name are not moved, and a service defined outside the API (environment, autoconf, wizard) cannot be renamed here.
   - `DELETE /services/{service}`: remove service and derived config keys.
   - `POST /services/{service}/convert?convert_to=online|draft`: switch draft/online quickly.
+  - Setting values: `PATCH /global_settings` and `POST /services` answer `400`, and `PATCH /services/{service}` answers `422`, when a value does not match its setting. The answer names the key, not the value. Only values that change are checked, so a stored value sent back unchanged is not refused.
 - **Custom configs**
   - `GET /configs`: list snippets (default service `global`); `with_data=true` embeds printable content.
   - `POST /configs`, `POST /configs/upload`: create snippets via JSON or file upload.
