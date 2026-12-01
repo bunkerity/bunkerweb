@@ -1,0 +1,45 @@
+CHANGELOG.md
+  s_774f11df17d77f::t_ed74ef052d7d7b 5-15
+  s_774f11df17d77f::t_d4c59f8578505c 3-4
+  s_774f11df17d77f::t_068ad00dbd58fb 16
+src/ui/app/static/js/i18n.js
+  s_fd38650f141f6e::t_f47e00946ecfa6 29-30,277,395-397
+src/ui/app/templates/breadcrumb.html
+  s_fd38650f141f6e::t_af03c82f62934d 1,53-61,64-65
+src/ui/app/templates/dashboard.html
+  s_fd38650f141f6e::t_9329edccc632ba 14,134-137
+src/ui/app/templates/menu.html
+  s_fd38650f141f6e::t_992f60c51a5ea6 148-150,158-159
+src/ui/app/templates/models/plugins_settings_easy.html
+  s_fd38650f141f6e::t_ed4c0bddb13e43 109,117
+src/ui/app/templates/navbar.html
+  s_fd38650f141f6e::t_5e4f9099cbd2f0 5,84,125
+src/ui/main.py
+  s_fd38650f141f6e::t_1f879ecbb485e6 420-436,1500
+tests/unit/test_ui_label_fallbacks.py
+  s_fd38650f141f6e::t_5c8fd55840d83c 3,8,72-170,172
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "899b86b1d27d74d3c2c3f33babc1bfa8f2767c7a",
+  "prompts": {},
+  "sessions": {
+    "s_774f11df17d77f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "83f7026f-4180-4e16-a523-c2d8106cd2e4",
+        "model": "unknown"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_fd38650f141f6e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3c0022ba-8d0a-4a1a-af28-1cde0ae00f42",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
