@@ -13,6 +13,7 @@ The image layout (`/var/lib/bunkerweb` itself a link to `/data/lib`) and the nat
 
 import ast
 import hashlib
+import json
 import os
 from contextlib import ExitStack
 from pathlib import Path
@@ -73,7 +74,7 @@ def _recovery_set(tmp_path):
     (victim / "instances" / "ghost" / "MANIFEST.json").write_text("{}")
     (victim / "instances" / "bw-1.new").mkdir()
     (victim / "instances" / "bw-1.new" / "half.txt").write_text("a half-built set")
-    (victim / "instances" / "bw-1.stale").write_text("")
+    (victim / "instances" / "bw-2.gen").write_text("{}")  # a record of a host that has no state here: a regular file the sweep must keep
     # What the retired-cache purge of the startup unlinks from every state it can reach (`_purge_retired_caches`).
     retired = victim / RETIRED_IN_STATE
     retired.parent.mkdir(parents=True, exist_ok=True)
@@ -262,7 +263,11 @@ def test_every_way_into_the_state_refuses_a_linked_root_and_touches_nothing(tmp_
         instance_state.ensure_state_root(layout)
     with pytest.raises(instance_state.StateLockError, match="symlink"):
         instance_state.open_capture(layout, "cache")
-    assert instance_state.mark_stale(layout, instance) is False, "no marker is written behind the link"
+    owner = instance_state.Owner()
+    assert instance_state.begin_publication(layout, instance, owner) is False, "no record is set pending behind the link"
+    assert owner.unarmed == ["bw-1"]
+    assert instance_state.restore_eligible(layout, instance, owner) is False, "no record is returned to plain behind the link"
+    assert instance_state.withdraw(layout, instance) is False, "a plain record behind the link cannot be removed through it, and still makes a state eligible"
     assert listing(victim) == before
 
 
@@ -273,7 +278,12 @@ def test_a_real_root_with_a_real_instances_directory_is_accepted_in_both_layouts
             pass
     capture = instance_state.open_capture(layout, "cache")
     capture.release()
-    assert instance_state.mark_stale(layout, _instance("bw-1")) is True
+    instance = _instance("bw-1")
+    owner = instance_state.Owner()
+    instance_state._write_record(instance_state.record_path(layout, instance), "g" * 32)
+    assert instance_state.begin_publication(layout, instance, owner) is True
+    record = instance_state.read_record_checked(instance_state.record_path(layout, instance))[0]
+    assert record == instance_state.Record("g" * 32, str(owner)) and owner.unarmed == []
 
 
 def test_a_root_that_does_not_exist_yet_is_created_as_before(layout):
@@ -379,7 +389,7 @@ def test_the_retired_cache_purge_still_empties_the_real_states_next_to_a_link(tm
     real.mkdir(parents=True)
     (real / "default-server-cert.key").write_text("RETIRED")
     (real / "keep.txt").write_text("kept")
-    (root / "instances" / "bw-2.stale").write_text("")
+    (root / "instances" / "bw-2.gen").write_text("{}")
     before = listing(foreign)
     _purge(_load(tmp_path), root)
     assert not (real / "default-server-cert.key").exists()
@@ -608,57 +618,73 @@ def test_the_manifest_temporary_of_a_state_is_a_fresh_file_in_the_state_director
     root = tmp_path / "accepted"
     _push, instance, state = _confirmed_state(tmp_path, root)
     seen = []
-    real_replace = Path.replace
+    real_replace = os.replace
 
-    def spy(self, target):
-        seen.append((self, Path(target)))
-        return real_replace(self, target)
+    def spy(source, target, **kwargs):
+        # The rename is relative to the open state directory (`src_dir_fd`): that descriptor is the state directory, never a path resolved again.
+        directory = kwargs.get("src_dir_fd")
+        seen.append((str(source), str(target), directory is not None and os.fstat(directory).st_ino == state.stat().st_ino))
+        return real_replace(source, target, **kwargs)
 
-    monkeypatch.setattr(Path, "replace", spy)
+    monkeypatch.setattr(os, "replace", spy)
     instance_state.forget_cache(root, instance)
-    renames = [(source, target) for source, target in seen if target.name == "MANIFEST.json"]
-    assert len(renames) == 1 and renames[0][0].parent == state and renames[0][0].name != "MANIFEST.json.tmp"
+    renames = [entry for entry in seen if entry[1] == "MANIFEST.json"]
+    assert len(renames) == 1 and renames[0][2] and renames[0][0] != "MANIFEST.json.tmp"
+    assert renames[0][0].startswith("MANIFEST.json.") and renames[0][0].endswith(".tmp") and "/" not in renames[0][0]
 
 
 @pytest.mark.parametrize("plant", ["link", "dangling-link", "directory", "fifo"])
-def test_a_stale_marker_that_is_not_a_regular_file_is_reported_and_nothing_behind_it_is_written(tmp_path, plant):
-    """Outcome 4: `mark_stale` opened the marker for truncation; a link made it write (or create) a file elsewhere, and it called that success."""
+def test_a_record_path_that_is_not_a_regular_file_is_never_written_through(tmp_path, plant):
+    """A link, a FIFO or a directory planted where the record goes: nothing behind it is written or created, and the record is a regular file of ours or an error, never the planted thing."""
     root = tmp_path / "accepted"
     instance = _instance("bw-1")
     instance_state.ensure_state_root(root)
-    marker = instance_state.stale_path(root, instance)
+    record = instance_state.record_path(root, instance)
     victim = _victim_file(tmp_path)
     created = tmp_path / "not-created.txt"
     if plant == "link":
-        marker.symlink_to(victim)
+        record.symlink_to(victim)
     elif plant == "dangling-link":
-        marker.symlink_to(created)
+        record.symlink_to(created)
     elif plant == "fifo":
-        os.mkfifo(marker)
+        os.mkfifo(record)
     else:
-        marker.mkdir()
+        record.mkdir()
     before = _file_state(victim)
     # A FIFO with a reader would let a non-blocking open succeed: only the type of what was opened refuses it.
-    reader = os.open(marker, os.O_RDONLY | os.O_NONBLOCK) if plant == "fifo" else None
+    reader = os.open(record, os.O_RDONLY | os.O_NONBLOCK) if plant == "fifo" else None
     try:
-        assert instance_state.mark_stale(root, instance) is False, "an invalid marker is a failure the caller reports"
+        # What is planted is no record: there is nothing to set pending, and nothing is written behind it.
+        assert instance_state.begin_publication(root, instance, instance_state.Owner()) is True
+        assert _file_state(victim) == before and not created.exists()
+        assert instance_state.confirmed_set(root, instance) is None
+        if plant == "directory":
+            with pytest.raises(OSError):
+                instance_state._write_record(record, "g" * 32)
+            assert record.is_dir() and not list(record.parent.glob("*.tmp")), "the temporary is removed after the failed rename"
+        else:
+            instance_state._write_record(record, "g" * 32)  # the NAME is replaced by a regular file; what it pointed to is never opened
+            assert record.is_file() and not record.is_symlink()
     finally:
         if reader is not None:
             os.close(reader)
     assert _file_state(victim) == before
     assert not created.exists(), "a dangling link was not followed to create its target"
-    assert (plant == "directory") == marker.is_dir() and marker.is_symlink() == plant.endswith("link")
 
 
-def test_marking_a_state_stale_keeps_what_an_existing_marker_holds_and_a_fresh_one_is_a_regular_owner_only_file(tmp_path):
+def test_a_record_is_a_regular_owner_only_file_replaced_by_a_rename_that_leaves_no_temporary(tmp_path):
     root = tmp_path / "accepted"
     instance = _instance("bw-1")
-    marker = instance_state.stale_path(root, instance)
-    assert instance_state.mark_stale(root, instance) is True
-    assert marker.is_file() and not marker.is_symlink() and marker.stat().st_mode & 0o777 == 0o600 and marker.read_bytes() == b""
-    marker.write_text("an existing marker")
-    assert instance_state.mark_stale(root, instance) is True
-    assert marker.read_text() == "an existing marker", "an existing target is not truncated"
+    instance_state.ensure_state_root(root)
+    record = instance_state.record_path(root, instance)
+    instance_state._write_record(record, "a" * 32)
+    assert record.is_file() and not record.is_symlink() and record.stat().st_mode & 0o777 == 0o600
+    assert json.loads(record.read_text()) == {"generation": "a" * 32}
+    inode = record.stat().st_ino
+    instance_state._write_record(record, "a" * 32, "someone")
+    assert json.loads(record.read_text()) == {"generation": "a" * 32, "owner": "someone"}
+    assert record.stat().st_ino != inode, "replaced by a rename of a new file, not rewritten in place"
+    assert sorted(path.name for path in record.parent.iterdir()) == [record.name]
 
 
 # ── the inventory rows: every other write below the root ──────────────────────────────────────────────────────────────
@@ -760,7 +786,7 @@ def test_a_planted_staging_directory_does_not_redirect_a_promotion(tmp_path, pla
 
 
 def test_hard_links_between_a_capture_a_promotion_and_the_states_keep_working(tmp_path):
-    """A recovery copy is a file of its own (FIX-TOCTOU-5: no hard link to the capture), and a cache promotion links the other kinds of the old state into the new one."""
+    """A recovery copy is a file of its own (FIX-TOCTOU-5: no hard link to the capture), and so is what a cache promotion carries over from the old state (BW-2711: copied from the opened state)."""
     root = tmp_path / "accepted"
     push = _load(tmp_path)
     push.CONFIRMED_SET_PATH = root
@@ -774,15 +800,21 @@ def test_hard_links_between_a_capture_a_promotion_and_the_states_keep_working(tm
     kept = os.stat(state / "custom_configs" / "http" / "mine.conf")
     assert kept.st_ino != captured.st_ino and kept.st_nlink == 1, "the state's file is a copy of its own, not a hard link to the capture's"
     push.rmtree(capture)
-    new_cache = tmp_path / "round-cache"
-    new_cache.mkdir()
-    (new_cache / "cache.txt").write_text("cache-two")
-    before = os.stat(state / "custom_configs" / "http" / "mine.conf").st_ino
-    with instance_state.state_lock(root):
-        assert instance_state.promote_cache(root, instance, new_cache) is True
+    capture = root / ".capture-cache-round"
+    (capture / "cache").mkdir(parents=True)
+    (capture / "cache" / "cache.txt").write_text("cache-two")
+    held = tmp_path / "held-mine.conf"
+    os.link(state / "custom_configs" / "http" / "mine.conf", held)  # keeps the inode of the old state's file after the install replaces it
+    tree = instance_state.StateTree.open_capture(capture)
+    try:
+        with instance_state.state_lock(root):
+            assert instance_state.promote_cache(root, instance, tree.below("cache", kind="cache")) is True
+    finally:
+        tree.close()
     promoted = instance_state.confirmed_set(root, instance)
     assert (promoted / "cache" / "cache.txt").read_text() == "cache-two"
-    assert os.stat(promoted / "custom_configs" / "http" / "mine.conf").st_ino == before, "the other kinds are carried over as hard links"
+    carried = os.stat(promoted / "custom_configs" / "http" / "mine.conf")
+    assert carried.st_ino != os.stat(held).st_ino and carried.st_nlink == 1, "the other kinds are carried over as files of their own, not hard links"
 
 
 @pytest.mark.parametrize("plant", ["symlink", "hardlink"])

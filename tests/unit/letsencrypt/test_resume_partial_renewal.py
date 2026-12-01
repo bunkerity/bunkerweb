@@ -5,7 +5,8 @@ used to exit 2: the run was recorded failed and nothing was published, so A's ne
 the database while every instance kept serving the old one until an unrelated reload. Exit 3 means
 "changed material, run failed" (the same value as dev's `d7bf3b350`): the worker publishes it and
 records the run failed. The gates stay 1.7's -- a failed cache restore is a plain 2 and never
-publishes, and a direct delivery that went through must not make the worker deliver twice.
+publishes. The job delivers nothing itself (FIX-CERT-27): the worker's cache round is the only delivery,
+so a job that rotated something exits 1 (3 for a partial renewal) and sends nothing.
 
 The whole script is run as shipped, with certbot, the instances and the database stubbed and real
 lineage files on disk.
@@ -42,8 +43,6 @@ def run_renew(
     consistent=True,
     cached=True,
     instances=(UP,),
-    pushed=True,
-    reload_sent=True,
 ):
     """Run the script once. Returns ``(exit code, ApiCaller double, Job double)``."""
     data = tmp_path / "data"
@@ -63,8 +62,6 @@ def run_renew(
     monkeypatch.setattr("subprocess.Popen", _Process)
 
     caller = Mock()
-    caller.send_files.return_value = pushed
-    caller.send_to_apis.return_value = (reload_sent, {})
     job = Mock(restore_ok=restore_ok)
     job.cache_dir.return_value = (cached, "" if cached else "disk full")
     job.db.get_instances.return_value = list(instances)
@@ -128,11 +125,13 @@ class TestUnchangedBehaviour:
         assert code == 0
         caller.send_files.assert_not_called()
 
-    def test_every_lineage_renewed_and_delivered_exits_zero(self, tmp_path, monkeypatch):
-        code, caller, _ = run_renew(tmp_path, monkeypatch, before=BEFORE, certbot=rotate("a.example", "b.example"))
-        assert code == 0
-        caller.send_files.assert_called_once()
-        caller.send_to_apis.assert_called_once()
+    def test_every_lineage_renewed_exits_one_and_sends_nothing(self, tmp_path, monkeypatch):
+        # FIX-CERT-27: the job exits 1 so the worker's cache round delivers; it never asks the database for instances nor builds a caller.
+        code, caller, job = run_renew(tmp_path, monkeypatch, before=BEFORE, certbot=rotate("a.example", "b.example"))
+        assert code == 1
+        caller.send_files.assert_not_called()
+        caller.send_to_apis.assert_not_called()
+        job.db.get_instances.assert_not_called()
 
     def test_every_lineage_renewed_but_not_deliverable_exits_one(self, tmp_path, monkeypatch):
         code, _, _ = run_renew(tmp_path, monkeypatch, before=BEFORE, certbot=rotate("a.example", "b.example"), instances=())
@@ -150,19 +149,12 @@ class TestPartialRenewal:
         assert code == 3
         job.cache_dir.assert_called_once()
 
-    def test_delivered_directly_it_stays_a_failure_without_asking_for_a_second_delivery(self, tmp_path, monkeypatch):
+    def test_a_partial_renewal_stays_a_failure_and_sends_nothing(self, tmp_path, monkeypatch):
+        # 3 = changed material, run failed: the failed lineage keeps the run a failure, the worker's cache round still delivers what rotated.
         code, caller, _ = run_renew(tmp_path, monkeypatch, before=BEFORE, certbot=rotate("a.example"), returncode=1)
-        assert code == 2, "the other lineage's failure must stay visible, and 3 would make the worker deliver again"
-        caller.send_files.assert_called_once()
-        caller.send_to_apis.assert_called_once()
-
-    def test_a_push_that_failed_leaves_the_worker_to_deliver(self, tmp_path, monkeypatch):
-        code, _, _ = run_renew(tmp_path, monkeypatch, before=BEFORE, certbot=rotate("a.example"), returncode=1, pushed=False)
         assert code == 3
-
-    def test_a_reload_that_was_refused_leaves_the_worker_to_deliver(self, tmp_path, monkeypatch):
-        code, _, _ = run_renew(tmp_path, monkeypatch, before=BEFORE, certbot=rotate("a.example"), returncode=1, reload_sent=False)
-        assert code == 3
+        caller.send_files.assert_not_called()
+        caller.send_to_apis.assert_not_called()
 
     def test_a_timeout_with_a_rotated_lineage_exits_three(self, tmp_path, monkeypatch):
         code, _, _ = run_renew(tmp_path, monkeypatch, before=BEFORE, certbot=rotate("a.example"), returncode=None, finished=False, instances=())

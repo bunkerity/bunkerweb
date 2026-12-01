@@ -87,7 +87,7 @@ def test_a_crash_after_a_line_was_noted_keeps_the_crash_reason(stub_runtime, mon
 
     stub_runtime.run.side_effect = run
     call = _run(monkeypatch)
-    assert call.kwargs["error"] == "Job crashed: boom"
+    assert call.kwargs["error"] == "Job crashed: RuntimeError"
 
 
 def test_the_stored_line_is_bounded(stub_runtime, monkeypatch):  # noqa: F811
@@ -108,7 +108,7 @@ def test_an_unlisted_directory_in_the_state_is_named_once_by_a_put_back(put_back
     state = _state(root, instance, cache="accepted")
     (state / "planted").mkdir()
     (state / "other").mkdir()
-    monkeypatch.setattr(TASKS, "confirmed_set", lambda root_, instance_: state)
+    monkeypatch.setattr(TASKS, "confirmed_set", lambda root_, instance_, **_kw: state)
     assert run() is True
     (line,) = _warnings()
     assert "planted" in line and "other" in line and "bw-1" in line and "not sent" in line
@@ -117,7 +117,7 @@ def test_an_unlisted_directory_in_the_state_is_named_once_by_a_put_back(put_back
 def test_a_clean_state_logs_no_such_warning_on_a_put_back(put_back, monkeypatch):  # noqa: F811
     root, instance, sent, _victim, run = put_back
     state = _state(root, instance, cache="accepted")
-    monkeypatch.setattr(TASKS, "confirmed_set", lambda root_, instance_: state)
+    monkeypatch.setattr(TASKS, "confirmed_set", lambda root_, instance_, **_kw: state)
     assert run() is True
     assert _warnings() == []
     assert not _errors()

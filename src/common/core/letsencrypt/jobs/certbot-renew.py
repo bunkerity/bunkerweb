@@ -10,17 +10,13 @@ for deps_path in [join(sep, "usr", "share", "bunkerweb", *paths) for paths in ((
     if deps_path not in sys_path:
         sys_path.append(deps_path)
 
-from API import API  # type: ignore
-from ApiCaller import ApiCaller  # type: ignore
 from common_utils import file_hash  # type: ignore
 from logger import getLogger  # type: ignore
-from jobs import Job, cache_publication_lock  # type: ignore
-from reload_outcome import record_reload_responses  # type: ignore
+from jobs import Job  # type: ignore
 from certbot_concurrency import ensure_accounts_for_orphans
 from letsencrypt_utils import (
     CERTBOT_BIN,
     DEPS_PATH,
-    LETSENCRYPT_CACHE_PATH as CACHE_PATH,
     LETSENCRYPT_DATA_PATH as DATA_PATH,
     LETSENCRYPT_LOGS_DIR as LOGS_DIR,
     LETSENCRYPT_WORK_DIR as WORK_DIR,
@@ -60,13 +56,6 @@ LOGGER = getLogger("LETS-ENCRYPT.RENEW")
 
 LOGGER_CERTBOT = getLogger("LETS-ENCRYPT.RENEW.CERTBOT")
 CERTBOT_TIMEOUT = 900  # 15 minutes max for a single certbot invocation
-# DEV-2b6. Read budget for the reload this job triggers itself. It has to OUTLIVE the
-# instance-side swap wait (`SWAP_WAIT_TIMEOUT` in src/bw/lua/bunkerweb/api.lua): an instance
-# busy applying a configuration answers 503 there, and ApiCaller only retries a 503 it
-# actually receives -- send_to_apis' own 10 s default expires at the same moment the
-# refusal is written, turning a retryable busy into an unretryable timeout. Same value as
-# every other /reload caller (src/worker/tasks.py and friends).
-RELOAD_TIMEOUT = (5, 30)
 status = 0
 
 try:
@@ -253,45 +242,12 @@ try:
                         LOGGER.warning(f"Certificate inventory sync completed with errors: {import_summary['errors']}")
                 except Exception as exc:
                     LOGGER.warning(f"Unable to sync the certificate inventory: {exc}")
-                # Only when a cert was actually renewed this run (status==1, or 3 when another lineage failed): deliver the renewed LE
-                # cache to every live instance NOW, directly. Same whole-/var/cache push + /reload the
-                # worker's reload path performs on ret==1 (src/worker/tasks.py:81), issued here so it
-                # CANNOT be silently dropped by the shared 10s bw:reload_pending debounce that any other
-                # reload-flagged job finishing in the same window can steal. On any failure we leave
-                # status==1 so the worker's debounced reload path still runs as a fallback. We hold
-                # le_cache_write_lock around the read so push-configs cannot rmtree/rebuild the tree mid-send.
-                if status in (1, 3):
-                    try:
-                        token = getenv("API_TOKEN") or None
-                        instances = [i for i in JOB.db.get_instances(with_credential=True) if i.get("status") != "down"]
-                        if instances:
-                            api_caller = ApiCaller([API.from_instance(i, token=token) for i in instances])
-                            with le_cache_write_lock(), cache_publication_lock(LOGGER):
-                                pushed = bool(api_caller.send_files(str(CACHE_PATH.parent), "/cache"))
-                            if not pushed:
-                                LOGGER.error("Failed to push renewed Let's Encrypt cache to one or more instances; leaving worker reload path as fallback")
-                            else:
-                                test = "no" if getenv("DISABLE_CONFIGURATION_TESTING", "no").lower() == "yes" else "yes"
-                                # DEV-2b6. Explicit budget: send_to_apis' 10 s default is exactly the instance-side
-                                # swap wait, so the busy 503 would race the deadline. See RELOAD_TIMEOUT above.
-                                sent, reload_responses = api_caller.send_to_apis("POST", f"/reload?test={test}", timeout=RELOAD_TIMEOUT, response=True)
-                                # This reload's answers are the only verdict for it: a refusal raises the UI's failover banner, an
-                                # accepted reload clears it. Best effort, never changes what this job reports.
-                                record_reload_responses(JOB.db, reload_responses, fleet=True, logger=LOGGER)
-                                if not sent:
-                                    LOGGER.error(
-                                        "Renewed LE cache pushed but reload request failed on at least one instance; leaving worker reload path as fallback"
-                                    )
-                                else:
-                                    LOGGER.info("Successfully delivered renewed Let's Encrypt cache and reloaded instances")
-                                    # delivered here; don't double-fire the debounced worker reload. A partial
-                                    # renewal (3) falls back to 2 so the lineage that failed stays a failed run.
-                                    status = 0 if status == 1 else 2
-                        else:
-                            LOGGER.info("No live instances registered; leaving delivery to the reload path")
-                    except BaseException as e:
-                        LOGGER.error(f"Exception while delivering renewed LE cache to instances: {e}; falling back to reload path")
-                        # status stays 1 → the worker's debounced reload path retries the push+reload
+                # Nothing is sent from here. A renewal (status 1, or 3 when another lineage failed: the run stays a failure and still
+                # publishes) exits so, and the worker's cache round (`_request_reload_debounced`, src/worker/tasks.py) delivers the whole
+                # cache once: armed for its own owner, under the publication lock, promoted after its confirmed reload, the last accepted
+                # cache put back if the reload is refused. A job finishing inside another round's window is not dropped there: the loser
+                # raises bw:reload_dirty before it bids for the lease and the holder pushes again, and a round that stops early records
+                # bw:reload_owed, which any later run carries (tests/unit/worker/test_fix_cert_27_debounce.py).
 except SystemExit as e:
     status = e.code
 except BaseException as e:

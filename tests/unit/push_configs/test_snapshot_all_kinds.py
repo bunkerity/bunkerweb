@@ -334,7 +334,12 @@ def _state(push, instance, *, kinds=("nginx", "cache", "custom_configs", "plugin
     state = push._set_path(instance)
     for kind in kinds:
         _write(state / kind, "variables.env" if kind == "nginx" else "f", kind)
-    (state / "MANIFEST.json").write_text(dumps({"kinds": list(kinds), "not_held": list(not_held), "identity": push._instance_identity(instance)}))
+    generation = "c" * 32
+    (state / "MANIFEST.json").write_text(
+        dumps({"kinds": list(kinds), "not_held": list(not_held), "identity": push._instance_identity(instance), "generation": generation})
+    )
+    # The eligibility record beside the state names that generation: without it no run reads the state as one.
+    push.instance_state._write_record(state.with_name(state.name + ".gen"), generation)
     return state
 
 
@@ -535,6 +540,7 @@ def test_a_state_an_earlier_build_adopted_from_an_instance_still_serves_and_the_
                 "identity": push._instance_identity(instance),
                 "source": "adopted from bw-1",
                 "at": "2026-11-20T10:00:00+00:00",
+                "generation": "c" * 32,  # the record `_state` wrote beside it names this one
             }
         )
     )
@@ -662,7 +668,7 @@ def test_every_directory_that_receives_recovery_material_is_owner_only_before_th
     try:
         push = _load(tmp_path)
         seen = []
-        real_copytree, real_link = push.copytree, push._link_or_copy
+        real_copytree = push.copytree
         real_capture = push._capture_kind
 
         def watch_copytree(src, dst, *args, **kwargs):
@@ -671,7 +677,6 @@ def test_every_directory_that_receives_recovery_material_is_owner_only_before_th
             return real_copytree(src, dst, *args, **kwargs)
 
         push.copytree = watch_copytree
-        push._link_or_copy = real_link
         push._capture_kind = real_capture
         instances = [_instance("bw-1")]
         _push_and_confirm(push, tmp_path, Fleet(push, ["bw-1"]), instances, "x")
@@ -721,7 +726,8 @@ def test_what_an_interrupted_run_left_behind_is_removed_before_anything_uses_the
     _write(root.with_name("accepted.new"), "f", "x")
     push._forget_legacy_state()
     assert sorted(p.name for p in root.iterdir()) == ["instances"]
-    assert [p.name for p in (root / "instances").iterdir()] == [push._instance_key("bw-1")]
+    key = push._instance_key("bw-1")
+    assert sorted(p.name for p in (root / "instances").iterdir()) == sorted([key, key + ".gen"]), "the state and its record are kept, nothing else"
     assert push._confirmed_set(instance) is not None, "the confirmed state itself is kept"
     assert not root.with_name("accepted.new").exists()
 
@@ -817,7 +823,10 @@ def _push_phase(push_ok, mixed):
     calls = Mock()
     namespace = dict(
         _new_capture=lambda: Path("capture"),
-        _publish=lambda *a: push_ok,
+        _publish=lambda *a: (calls.publish(), push_ok)[1],
+        _begin_publications=calls.begin,
+        _RELOAD_ISSUED=set(),
+        instance_state=instance_state,
         _undo_partial_push=lambda *a: (calls.undo(*a), mixed)[1],
         _mark_failover=calls.mark,
         api_caller="caller",
@@ -838,6 +847,8 @@ def _push_phase(push_ok, mixed):
 def test_the_main_flow_restores_before_it_exits_and_still_fails_without_acknowledging():
     code, calls, _ = _push_phase(False, [])
     assert code == 2
+    assert [c[0] for c in calls.mock_calls[:2]] == ["begin", "publish"], "every host's record is set pending before anything is published"
+    assert calls.begin.call_args.args[0] == ["one", "two"] and isinstance(calls.begin.call_args.args[1], instance_state.Owner)
     calls.undo.assert_called_once_with({"one": "state"}, ["one", "two"])
     calls.mark.assert_not_called()
 

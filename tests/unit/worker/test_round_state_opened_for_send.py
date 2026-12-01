@@ -27,7 +27,7 @@ def test_a_state_of_another_instance_in_place_of_the_selected_one_is_not_sent(pu
     root, instance, sent, _victim, run = put_back
     state = _state(root, instance, cache="accepted")
     shutil.copytree(_state_of_another_instance(state, tmp_path), state, symlinks=True)
-    monkeypatch.setattr(TASKS, "confirmed_set", lambda root_, instance_: state)
+    monkeypatch.setattr(TASKS, "confirmed_set", lambda root_, instance_, **_kw: state)
     assert run() is False
     assert sent == {}
     assert VICTIM.encode() not in _blob(sent)
@@ -38,7 +38,7 @@ def test_a_link_to_the_state_of_another_instance_in_place_of_the_selected_one_is
     root, instance, sent, _victim, run = put_back
     state = _state(root, instance, cache="accepted")
     state.symlink_to(_state_of_another_instance(state, tmp_path))
-    monkeypatch.setattr(TASKS, "confirmed_set", lambda root_, instance_: state)
+    monkeypatch.setattr(TASKS, "confirmed_set", lambda root_, instance_, **_kw: state)
     assert run() is False
     assert sent == {}
     assert any("holds no recovery copy of it" in e for e in _errors())
@@ -50,7 +50,7 @@ def test_a_link_to_a_state_that_names_this_instance_is_not_sent_either(put_back,
     other = _state(tmp_path / "elsewhere" / "accepted", instance, cache=VICTIM)
     shutil.rmtree(state)
     state.symlink_to(other)
-    monkeypatch.setattr(TASKS, "confirmed_set", lambda root_, instance_: state)
+    monkeypatch.setattr(TASKS, "confirmed_set", lambda root_, instance_, **_kw: state)
     assert run() is False
     assert sent == {}
     assert VICTIM.encode() not in _blob(sent)
@@ -59,7 +59,7 @@ def test_a_link_to_a_state_that_names_this_instance_is_not_sent_either(put_back,
 def test_the_selected_state_that_is_the_instances_own_is_put_back(put_back, monkeypatch):  # noqa: F811
     root, instance, sent, _victim, run = put_back
     state = _state(root, instance, cache="accepted")
-    monkeypatch.setattr(TASKS, "confirmed_set", lambda root_, instance_: state)
+    monkeypatch.setattr(TASKS, "confirmed_set", lambda root_, instance_, **_kw: state)
     assert run() is True
     assert b"accepted" in _blob(sent)
     assert not _errors()
@@ -72,7 +72,7 @@ def test_a_manifest_with_an_invalid_not_held_is_never_sent_from(put_back, monkey
     manifest = json.loads((state / "MANIFEST.json").read_text())
     manifest.update(changes)
     (state / "MANIFEST.json").write_text(json.dumps(manifest))
-    monkeypatch.setattr(TASKS, "confirmed_set", lambda root_, instance_: state)
+    monkeypatch.setattr(TASKS, "confirmed_set", lambda root_, instance_, **_kw: state)
     assert run() is False
     assert sent == {}
 
@@ -80,12 +80,12 @@ def test_a_manifest_with_an_invalid_not_held_is_never_sent_from(put_back, monkey
 def test_the_manifest_is_read_once_after_the_state_is_selected(put_back, monkeypatch):  # noqa: F811
     root, instance, sent, _victim, run = put_back
     state = _state(root, instance, cache="accepted")
-    monkeypatch.setattr(TASKS, "confirmed_set", lambda root_, instance_: state)
+    monkeypatch.setattr(TASKS, "confirmed_set", lambda root_, instance_, **_kw: state)
     reads = []
     # The module `tasks` imported `open_state` from may not be the one this file imports (the suite loads it its own way): patch the one it runs in.
     namespace = TASKS.open_state.__globals__
-    real = namespace["read_manifest"]
-    monkeypatch.setitem(namespace, "read_manifest", lambda directory: (reads.append(directory), real(directory))[1])
+    real = namespace["read_manifest_checked"]
+    monkeypatch.setitem(namespace, "read_manifest_checked", lambda directory: (reads.append(directory), real(directory))[1])
     assert run() is True
     assert len(reads) == 1
 
@@ -95,17 +95,17 @@ def test_the_manifest_is_read_once_after_the_state_is_selected(put_back, monkeyp
 
 def _second_read_is_the_state_of_another_instance(monkeypatch):
     """After the first read (`confirmed_set`), the manifest read names another instance: the swap between the two reads."""
-    real = instance_state.read_manifest
+    real = instance_state.read_manifest_checked
     reads = []
 
     def read(directory):
-        manifest = real(directory)
+        manifest, failure = real(directory)
         reads.append(directory)
         if len(reads) == 2 and manifest is not None:
             manifest = {**manifest, "identity": instance_state.instance_identity(_instance("bw-2"))}
-        return manifest
+        return manifest, failure
 
-    monkeypatch.setattr(instance_state, "read_manifest", read)
+    monkeypatch.setattr(instance_state, "read_manifest_checked", read)
 
 
 def test_promotion_never_builds_the_state_of_an_instance_from_another_ones_manifest(tmp_path, monkeypatch):
@@ -113,8 +113,8 @@ def test_promotion_never_builds_the_state_of_an_instance_from_another_ones_manif
     instance = _instance("bw-1")
     _state(root, instance, cache="old")
     copies = []
-    real_copytree = instance_state.copytree
-    monkeypatch.setattr(instance_state, "copytree", lambda *a, **k: (copies.append(a), real_copytree(*a, **k))[1])
+    real_copy = instance_state.PinnedDirectory.copy_to
+    monkeypatch.setattr(instance_state.PinnedDirectory, "copy_to", lambda self, destination: (copies.append(destination), real_copy(self, destination))[1])
     _second_read_is_the_state_of_another_instance(monkeypatch)
     cache = tmp_path / "newcache"
     cache.mkdir()

@@ -31,12 +31,9 @@ for deps_path in [join(sep, "usr", "share", "bunkerweb", *paths) for paths in ((
 
 from requests import get
 
-from API import API  # type: ignore
-from ApiCaller import ApiCaller  # type: ignore
 from common_utils import bytes_hash, effective_cpu_count, file_hash, parse_duration_int  # type: ignore
-from jobs import Job, cache_publication_lock, can_requeue, job_requeue_count, request_requeue  # type: ignore
+from jobs import Job, can_requeue, job_requeue_count, request_requeue  # type: ignore
 from logger import getLogger  # type: ignore
-from reload_outcome import record_reload_responses  # type: ignore
 
 from letsencrypt_utils import (
     CERTBOT_BIN,
@@ -108,13 +105,6 @@ PROFILE_NAME_LIMITS = {"classic": 100, "tlsserver": 25, "shortlived": 25}
 ACME_SERVER_TYPES = ("letsencrypt", "zerossl")
 DNS_PROPAGATION_DEFAULT = "default"
 CERTBOT_TIMEOUT = 900  # 15 minutes max for a single certbot invocation
-# DEV-2b6. Read budget for the reload this job triggers itself. It has to OUTLIVE the
-# instance-side swap wait (`SWAP_WAIT_TIMEOUT` in src/bw/lua/bunkerweb/api.lua): an instance
-# busy applying a configuration answers 503 there, and ApiCaller only retries a 503 it
-# actually receives -- send_to_apis' own 10 s default expires at the same moment the
-# refusal is written, turning a retryable busy into an unretryable timeout. Same value as
-# every other /reload caller (src/worker/tasks.py and friends).
-RELOAD_TIMEOUT = (5, 30)
 
 # Set from certbot_new(), which can run in a thread pool, so the recovery below the generation loop
 # knows a purge happened without threading a return value back through the executor.
@@ -1301,6 +1291,7 @@ try:
         pending_services.append((service, config))
 
     if pending_services:
+        issued_any = failed_any = False
         if concurrent_requests:
             required_accounts: Set[Tuple[bool, str]] = set()
             required_zerossl_accounts: Set[Tuple[bool, str]] = set()
@@ -1353,11 +1344,12 @@ try:
                         config["exists"] = success
                         if success:
                             status = 1 if status == 0 else status
+                            issued_any = True
                             # Persist now, not at the end of the job: a redelivery restores the
                             # DB blob over DATA_PATH, so anything not yet in the DB is re-ordered.
                             persist_issued_certificate(service)
                         else:
-                            status = 2
+                            failed_any = True
             else:
                 for service, config in pending_services:
                     # Same containment as the concurrent branch above: one service raising must not
@@ -1369,11 +1361,16 @@ try:
                         config["exists"] = False
                     if config["exists"]:
                         status = 1 if status == 0 else status
+                        issued_any = True
                         persist_issued_certificate(service)
                     else:
-                        status = 2
+                        failed_any = True
         finally:
             stop_progress_monitor()
+        # Issuance and failure are tracked apart: a service that failed does not hide one that was issued and persisted (exit 2 requests no cache round, so that
+        # certificate would never reach the instances). Both: 3, a failure that changed material (recorded failed, still published). Only failures: 2.
+        if failed_any:
+            status = 3 if issued_any else 2
 
     # A purge during the loop above strands every renewal conf naming that account, and the persist
     # at the end refuses an inconsistent tree, so leaving the repair to the next run would never let
@@ -1481,46 +1478,12 @@ try:
                             LOGGER.warning(f"Certificate inventory sync completed with errors: {import_summary['errors']}")
                     except Exception as exc:
                         LOGGER.warning(f"Unable to sync the certificate inventory: {exc}")
-                    # Only when a cert was actually issued/renewed this run (status==1, set per
-                    # successful service above): deliver the freshly issued LE cache to every live
-                    # instance NOW, directly. This is the same whole-/var/cache push + /reload the
-                    # worker's reload path performs on ret==1 (src/worker/tasks.py:81), but issued
-                    # here so it CANNOT be silently dropped by the shared 10s bw:reload_pending
-                    # debounce — which any other reload-flagged job finishing in the same window can
-                    # steal, killing this cert's /cache push. On no-op runs (status==0) we push
-                    # nothing, matching today's behavior. On any failure we leave status==1 so the
-                    # worker's debounced reload path still runs as a fallback. le_cache_write_lock is
-                    # held around the read so push-configs cannot rmtree/rebuild the tree mid-send.
-                    if status == 1:
-                        try:
-                            token = getenv("API_TOKEN") or None
-                            instances = [i for i in JOB.db.get_instances(with_credential=True) if i.get("status") != "down"]
-                            if instances:
-                                api_caller = ApiCaller([API.from_instance(i, token=token) for i in instances])
-                                with le_cache_write_lock(), cache_publication_lock(LOGGER):
-                                    pushed = bool(api_caller.send_files(str(CACHE_PATH.parent), "/cache"))
-                                if not pushed:
-                                    LOGGER.error("Failed to push Let's Encrypt cache to one or more instances; leaving worker reload path as fallback")
-                                else:
-                                    test = "no" if getenv("DISABLE_CONFIGURATION_TESTING", "no").lower() == "yes" else "yes"
-                                    # DEV-2b6. Explicit budget: send_to_apis' 10 s default is exactly the instance-side
-                                    # swap wait, so the busy 503 would race the deadline. See RELOAD_TIMEOUT above.
-                                    sent, reload_responses = api_caller.send_to_apis("POST", f"/reload?test={test}", timeout=RELOAD_TIMEOUT, response=True)
-                                    # This reload's answers are the only verdict for it: a refusal raises the UI's failover banner, an
-                                    # accepted reload clears it. Best effort, never changes what this job reports.
-                                    record_reload_responses(JOB.db, reload_responses, fleet=True, logger=LOGGER)
-                                    if not sent:
-                                        LOGGER.error(
-                                            "LE cache pushed but reload request failed on at least one instance; leaving worker reload path as fallback"
-                                        )
-                                    else:
-                                        LOGGER.info("Successfully delivered Let's Encrypt cache and reloaded instances")
-                                        status = 0  # delivered here; don't double-fire the debounced worker reload
-                            else:
-                                LOGGER.info("No live instances registered; leaving delivery to the reload path")
-                        except BaseException as e:
-                            LOGGER.error(f"Exception while delivering LE cache to instances: {e}; falling back to reload path")
-                            # status stays 1 → the worker's debounced reload path retries the push+reload
+                    # Nothing is sent from here. A run that issued or renewed something (status 1) exits 1, and the worker's cache round
+                    # (`_request_reload_debounced`, src/worker/tasks.py) delivers the whole cache once: armed for its own owner, under the
+                    # publication lock, promoted after its confirmed reload, the last accepted cache put back if the reload is refused.
+                    # The guarantee that a job finishing inside another round's window is not dropped lives there: the loser raises
+                    # bw:reload_dirty before it bids for the lease and the holder pushes again, and a round that stops early records
+                    # bw:reload_owed, which any later run carries (tests/unit/worker/test_fix_cert_27_debounce.py).
 except SystemExit as e:
     status = e.code
 except BaseException as e:

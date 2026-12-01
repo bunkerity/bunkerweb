@@ -115,7 +115,7 @@ def test_a_listed_cache_replaced_by_a_link_after_the_state_was_found_is_never_se
     state = _state(root, instance, cache="accepted")
     _replace_with_link(state / "cache", victim)
     # The swap this guards against happens between `confirmed_set` and the send; the state is handed over as it was found.
-    monkeypatch.setattr(TASKS, "confirmed_set", lambda root_, instance_: state)
+    monkeypatch.setattr(TASKS, "confirmed_set", lambda root_, instance_, **_kw: state)
     assert run() is False
     assert sent == {}
     assert any("holds no cache" in e for e in _errors())
@@ -126,7 +126,7 @@ def test_a_listed_cache_that_is_missing_still_reports_an_incomplete_restore(put_
     state = _state(root, instance, cache="accepted")
     (state / "cache" / "job.txt").unlink()
     (state / "cache").rmdir()
-    monkeypatch.setattr(TASKS, "confirmed_set", lambda root_, instance_: state)
+    monkeypatch.setattr(TASKS, "confirmed_set", lambda root_, instance_, **_kw: state)
     assert run() is False
     assert "The recovery copy of bw-1 holds no cache: the cache it was sent stays on its disk, the restore is incomplete" in _errors()
     assert sent == {}

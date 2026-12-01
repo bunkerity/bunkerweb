@@ -37,6 +37,11 @@ class TestClassify:
         condition, never a rejected configuration."""
         assert classify_reload_responses({"a": {"status": "error", "msg": reply}}) == {}
 
+    def test_an_instance_that_never_attempted_its_reload_is_recorded_with_its_reason(self):
+        """api.lua's `reload not attempted: <reason>` is no refusal and no busy lock: the banner shows it as a deferral."""
+        answer = {"status": "error", "msg": "reload not attempted: the `timeout` command is not installed"}
+        assert classify_reload_responses({"a": answer, "b": OK}) == {"a": answer["msg"], "b": None}
+
     def test_the_busy_prefix_with_a_detail_is_ignored_too(self):
         assert classify_reload_responses({"a": {"status": "error", "msg": "cannot take the swap lock: no memory"}}) == {}
 

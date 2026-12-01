@@ -92,6 +92,26 @@ def cache_root(tmp_path, monkeypatch):
     return root
 
 
+@pytest.fixture
+def new_thread():
+    """Build a thread the test starts; teardown joins every one that was started and fails if one does not end."""
+    made = []
+
+    def make(target, *args):
+        thread = threading.Thread(target=target, args=args, daemon=True)
+        made.append(thread)
+        return thread
+
+    yield make
+    stuck = []
+    for thread in made:
+        if thread.ident is not None:
+            thread.join(timeout=5)
+            if thread.is_alive():
+                stuck.append(thread)
+    assert not stuck, f"threads still running at the end of the test: {stuck}"
+
+
 def _row(file_name, data, plugin_id="certificates", service_id="www.example.com", job_name="deploy-certificates"):
     return {"plugin_id": plugin_id, "service_id": service_id, "file_name": file_name, "job_name": job_name, "data": data}
 
@@ -107,7 +127,7 @@ def _le_tgz(tree_root):
     return f"folder:{tree_root}.tgz", buffer.getvalue()
 
 
-def test_a_job_write_cannot_land_between_the_db_read_and_the_disk_write(tmp_path, cache_root):
+def test_a_job_write_cannot_land_between_the_db_read_and_the_disk_write(tmp_path, cache_root, new_thread):
     materialize = _lift(tmp_path)["_materialize_caches"]
     target = cache_root / "certificates" / "www.example.com" / "cert.pem"
     target.parent.mkdir(parents=True)
@@ -120,7 +140,7 @@ def test_a_job_write_cannot_land_between_the_db_read_and_the_disk_write(tmp_path
             jobs._write_atomic(target, b"NEW")
         finished.set()
 
-    worker = threading.Thread(target=job)
+    worker = new_thread(job)
 
     def get_jobs_cache_files(**kwargs):
         worker.start()
@@ -132,12 +152,12 @@ def test_a_job_write_cannot_land_between_the_db_read_and_the_disk_write(tmp_path
     assert target.read_bytes() == b"NEW"  # the stale blob must not be written over the job's copy
 
 
-def test_the_db_read_is_inside_the_lock(tmp_path, cache_root):
+def test_the_db_read_is_inside_the_lock(tmp_path, cache_root, new_thread):
     materialize = _lift(tmp_path)["_materialize_caches"]
     db = Mock(get_jobs_cache_files=Mock(return_value=[]))
 
     with jobs.cache_publication_lock():
-        runner = threading.Thread(target=materialize, args=(db,), daemon=True)
+        runner = new_thread(materialize, db)
         runner.start()
         runner.join(timeout=0.5)
         assert runner.is_alive(), "materialize finished while a job held the publication lock"
@@ -159,7 +179,7 @@ def test_a_lock_timeout_fails_the_step_closed_without_reading_the_db(tmp_path, c
     assert namespace["_materialize_caches"](db) is True
 
 
-def test_the_letsencrypt_tree_is_rebuilt_in_the_certbot_lock_order(tmp_path, cache_root):
+def test_the_letsencrypt_tree_is_rebuilt_in_the_certbot_lock_order(tmp_path, cache_root, new_thread):
     """certbot-new takes the LE lock and then the publication lock; materialize must not invert it.
 
     A holds the LE lock and waits for the publication lock while materialize still holds it for its
@@ -179,7 +199,7 @@ def test_the_letsencrypt_tree_is_rebuilt_in_the_certbot_lock_order(tmp_path, cac
             with jobs.cache_publication_lock():
                 pass
 
-    certbot_thread = threading.Thread(target=certbot, daemon=True)
+    certbot_thread = new_thread(certbot)
 
     def get_jobs_cache_files(**kwargs):
         calls.append(kwargs)
@@ -188,7 +208,7 @@ def test_the_letsencrypt_tree_is_rebuilt_in_the_certbot_lock_order(tmp_path, cac
             assert holds_le_lock.wait(timeout=5)
         return [row]
 
-    runner = threading.Thread(target=namespace["_materialize_caches"], args=(Mock(get_jobs_cache_files=get_jobs_cache_files),), daemon=True)
+    runner = new_thread(namespace["_materialize_caches"], Mock(get_jobs_cache_files=get_jobs_cache_files))
     runner.start()
     runner.join(timeout=5)
     certbot_thread.join(timeout=5)
@@ -198,7 +218,7 @@ def test_the_letsencrypt_tree_is_rebuilt_in_the_certbot_lock_order(tmp_path, cac
     assert calls == [{}, {"plugin_id": "letsencrypt"}]  # the row is re-read inside the locks
 
 
-def test_the_cache_is_captured_and_sent_under_the_lock(tmp_path, cache_root):
+def test_the_cache_is_captured_and_sent_under_the_lock(tmp_path, cache_root, new_thread):
     """What the instance is sent is a capture taken inside the same hold of the lock: a job cannot publish in between."""
     namespace = _lift(tmp_path)
     (cache_root / "certificates").mkdir()
@@ -212,7 +232,7 @@ def test_the_cache_is_captured_and_sent_under_the_lock(tmp_path, cache_root):
     done = []
 
     with jobs.cache_publication_lock():
-        runner = threading.Thread(target=lambda: done.append(namespace["_push_one_kind"](caller, cache_root, "/cache", capture_to=capture)), daemon=True)
+        runner = new_thread(lambda: done.append(namespace["_push_one_kind"](caller, cache_root, "/cache", capture_to=capture)))
         runner.start()
         runner.join(timeout=0.5)
         assert runner.is_alive(), "the cache was captured while a job held the publication lock"

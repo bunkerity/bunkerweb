@@ -19,7 +19,7 @@ carries a lock of its own, so a sweep leaves it alone while its writer is runnin
 import os
 from contextlib import contextmanager, suppress
 from datetime import datetime
-from errno import EACCES, EAGAIN, EINVAL, ELOOP, ENOTDIR, ENXIO, EISDIR, errorcode
+from errno import EACCES, EAGAIN, EINVAL, ELOOP, ENOENT, ENOTDIR, ENXIO, EISDIR, errorcode
 from fcntl import LOCK_EX, LOCK_NB, flock
 from hashlib import sha256
 from io import BytesIO
@@ -43,11 +43,12 @@ from os import (
 from os.path import lexists
 from pathlib import Path
 from re import compile as re_compile, escape as re_escape
-from shutil import copy2 as shutil_copy2, copystat as shutil_copystat, copytree, rmtree
+from shutil import copy2 as shutil_copy2, copystat as shutil_copystat, rmtree
 from stat import S_IMODE, S_ISDIR, S_ISFIFO, S_ISLNK, S_ISREG
 from tarfile import FIFOTYPE, REGTYPE, SYMTYPE, TarFile, TarInfo
-from time import monotonic, sleep
-from urllib.parse import quote, urlsplit
+from time import monotonic, sleep, time
+from typing import NamedTuple
+from urllib.parse import quote, unquote, urlsplit
 from uuid import uuid4
 
 try:  # the owner names a tar member carries, as `TarFile.gettarinfo` fills them
@@ -71,8 +72,12 @@ PUBLICATION_WAIT = 600.0
 # A capture directory (`.capture-*`) holds a lock of its own for as long as its writer needs it: see `open_capture`.
 CAPTURE_PREFIX = ".capture-"
 CAPTURE_ALIVE = ".alive"
-# `<key>.stale` beside a state says that it no longer describes what the instance runs and must not be restored from.
-STALE_SUFFIX = ".stale"
+# `<key>.gen` beside a state is its ELIGIBILITY RECORD: the one generation of that host that may be put back, see `Record`.
+RECORD_SUFFIX = ".gen"
+# A record is written through a temporary of this shape (`<key>.gen.<32 hex>.tmp`) and renamed over the record. A killed writer leaves one; the sweep removes it once it is this old (a
+# live writer holds it for a few milliseconds).
+_RECORD_TEMPORARY = re_compile(r"[^.]+\.gen\.[0-9a-f]{32}\.tmp")
+_STRAY_TEMPORARY_AGE = 3600.0
 
 
 class StateLockError(RuntimeError):
@@ -105,8 +110,11 @@ def note_refusal(line: str) -> None:
 
 
 def take_refusal() -> str | None:
-    """Take the line the job that just ran recorded, if any, and forget it. Worker side: always taken, so a line never reaches a later run."""
-    line = _REFUSAL[-1] if _REFUSAL else None
+    """Take the line the job that just ran recorded, if any, and forget it. Worker side: always taken, so a line never reaches a later run.
+
+    Several lines noted in one run give the FIRST: the cause comes before its consequences (a configuration that could not be prepared, then the capture that held links).
+    """
+    line = _REFUSAL[0] if _REFUSAL else None
     _REFUSAL.clear()
     return line
 
@@ -117,9 +125,24 @@ NOTICE_PREFIX = "notice: "
 _NOTICE: list[str] = []
 
 
+class Notice(str):
+    """A notice line that remembers what its at-risk part is made of (`at_risk`: the hosts whose older copy may still be put back, the cause said of them, the wording `cache`), so that a row
+    which has less room than the line (a failed row: its own failure comes first) formats THAT part again into what is left, and never cuts it (`fitted_at_risk`). A plain `str` has no structure.
+    """
+
+    at_risk: tuple | None
+
+    def __new__(cls, text: str, at_risk: tuple | None = None):
+        instance = super().__new__(cls, text)
+        instance.at_risk = at_risk
+        return instance
+
+
 def note_notice(line: str) -> None:
     """Record a line for the run row of a run that is about to succeed. Job side, or the cache round's. One line, bounded (`_one_line`)."""
-    _NOTICE.append(_one_line(line))
+    text = _one_line(line)
+    at_risk = getattr(line, "at_risk", None)
+    _NOTICE.append(Notice(text, at_risk) if at_risk is not None and text == line else text)
 
 
 def take_notice() -> str | None:
@@ -163,7 +186,7 @@ def track_unkept_caches(updated: list, unkept: list) -> None:
         _UNKEPT[str(host)] = cause
     _NOTICE.clear()
     if _UNKEPT:
-        note_notice(recovery_copy_notice(list(_UNKEPT), next(iter(_UNKEPT.values())), cache=True))
+        note_notice(_copy_notices(_UNKEPT, cache=True))
 
 
 def resolved_below_parent(root: Path) -> Path:
@@ -1090,6 +1113,35 @@ def host_of(api) -> str:
         return api.endpoint.replace("http://", "").replace("https://", "").split(":")[0]
 
 
+def registered_names(root: Path, host: str, uncertain: list | None = None) -> list[str]:
+    """The hostnames a destination called `host` is filed under: `host` itself, and every hostname with a record in `root` that differs from it only by case.
+
+    `host_of(api)` is lower case (`urlsplit`), the key of a state is the hostname as the database gave it (`instance_key` folds nothing): a fallback destination `bw-1` has to find the record of
+    the registered `BW-1`, or it is never armed. Only records are looked at, and only a case-insensitive equality counts (`bw-10` is another host). A root that cannot be listed: `[host]`.
+    A listing that FAILED (anything but an observed absence of the directory, `_ABSENT_ERRNOS`; a state root behind a link too) proves nothing about the records: the failure is appended to
+    `uncertain` when the caller passes it, and the caller treats the host as one it could not arm.
+    """
+    names = [host]
+    wanted = host.strip("[]").lower()
+    try:
+        check_state_root(root)
+        entries = os.listdir(root.joinpath("instances"))
+    except StateRootError as exc:
+        if uncertain is not None:
+            uncertain.append(exc)
+        return names
+    except OSError as exc:
+        if uncertain is not None and exc.errno not in _ABSENT_ERRNOS:
+            uncertain.append(exc)
+        return names
+    for entry in sorted(entries):
+        if entry.endswith(RECORD_SUFFIX):
+            name = unquote(key_of_entry(entry))
+            if name not in names and name.strip("[]").lower() == wanted:
+                names.append(name)
+    return names
+
+
 def set_path(root: Path, instance) -> Path:
     return root.joinpath("instances", instance_key(instance.get("hostname", "unknown")))
 
@@ -1103,10 +1155,16 @@ def ensure_state_root(root: Path) -> None:
         directory.chmod(0o700)
 
 
-def read_manifest(directory: Path) -> dict | None:
-    """The manifest of a state, or None when it is missing, unreadable, not an object, or not a regular file (a link or a FIFO is no manifest).
+# What a failed read of a manifest says about the state: these errnos are an OBSERVED absence (no such file or directory, a link, a file that is not a regular one); any other
+# failure (`EIO`, `EMFILE`, `EACCES`...) says nothing about what the state holds.
+_ABSENT_ERRNOS = frozenset({ENOENT, ENOTDIR, ELOOP, EINVAL})
 
-    `directory` is a path, or a `PinnedDirectory` (the opened state): then the manifest is read from that open directory, whatever its path names by now.
+
+def read_manifest_checked(directory: Path) -> tuple[dict | None, OSError | None]:
+    """`(manifest, failure)`: the manifest of a state as `read_manifest` gives it, and the `OSError` when the read FAILED for a reason that proves nothing.
+
+    `failure` is the exception when the read raised an `OSError` that is not an observed absence (`_ABSENT_ERRNOS`): the state may well be there and valid. A missing file, a link or a
+    non-regular file, content that is not JSON or not an object, is observed: the manifest is None and `failure` is None.
     """
     try:
         if isinstance(directory, PinnedDirectory):
@@ -1115,9 +1173,249 @@ def read_manifest(directory: Path) -> dict | None:
             descriptor = open_regular_read(directory.joinpath(SET_MANIFEST))
         with fdopen(descriptor, encoding="utf-8") as handle:
             manifest = loads(handle.read())
-    except (OSError, ValueError):
-        return None
-    return manifest if isinstance(manifest, dict) else None
+    except ValueError:
+        return None, None
+    except OSError as exc:
+        return None, (None if exc.errno in _ABSENT_ERRNOS else exc)
+    return (manifest if isinstance(manifest, dict) else None), None
+
+
+def read_manifest(directory: Path) -> dict | None:
+    """The manifest of a state, or None when it is missing, unreadable, not an object, or not a regular file (a link or a FIFO is no manifest).
+
+    `directory` is a path, or a `PinnedDirectory` (the opened state): then the manifest is read from that open directory, whatever its path names by now.
+    """
+    return read_manifest_checked(directory)[0]
+
+
+def _read(directory, uncertain: list | None) -> dict | None:
+    """The manifest of `directory` (`read_manifest`). A caller that must tell an observed absence from a read that FAILED passes `uncertain`: the failure of THIS read is appended to it, never a second look's."""
+    if uncertain is None:
+        return read_manifest(directory)
+    manifest, failure = read_manifest_checked(directory)
+    if failure is not None:
+        uncertain.append(failure)
+    return manifest
+
+
+# ── the eligibility record ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+#
+# A recovery state is eligible for a put-back only through a record, `<key>.gen` beside it, written atomically (an exclusive temporary beside it, `fsync`, rename):
+#
+#     {"generation": "<token>"}                      plain: the state whose manifest names that generation may be put back, by anyone
+#     {"generation": "<token>", "owner": "<token>"}  pending: a publication is in progress; only that publication may put that generation back
+#
+# Every manifest carries the `generation` of the state it describes (a random token made when the state is built). A reader selects a state only when the record exists, can be
+# read, and names the generation of the manifest the reader itself read; a pending record counts only for the run that owns it. No record, a record that cannot be read, another
+# generation, or a pending record of another run: no state for that host. So a state that was put back by a rename, a replacement of the directory, a superseded `<key>.old`, or
+# anything written before records existed, is never eligible by itself.
+#
+# A publication sets the record of every host it will send to PENDING before anything is sent (`begin_publication`), returns it to plain after a put-back that the instance
+# confirmed (`restore_eligible`), and writes the record of the new generation as the very last step of an install (`install_set`). A run that dies in between leaves the record
+# pending, and the host has no recovery copy until the next successful push.
+
+
+class Record(NamedTuple):
+    """What `<key>.gen` says: the generation that may be put back and, while a publication is in progress, the token of the run that owns it."""
+
+    generation: str
+    owner: str | None = None
+
+
+class Owner(str):
+    """The token of one publication (a run of `push-configs`, a cache round). A `str`, so it compares with the owner a record holds; `unarmed` collects the hosts that could not be set pending."""
+
+    def __new__(cls, value: str | None = None):
+        instance = super().__new__(cls, value or uuid4().hex)
+        instance.unarmed = []  # hosts whose record could not be set pending (or not durably)
+        instance.settled = set()  # hosts that a promotion, a late arming, a withdrawal or a Rule A release has since settled
+        instance.unenumerated = (
+            set()
+        )  # destinations whose records could not be LISTED: the status of the one record found says nothing of the names never inspected (`note_unenumerated`)
+        instance.kept_causes = (
+            {}
+        )  # hostname -> why its recovery copy could not be kept, as the full push noted it: the final notice of the run merges the unsettled hosts into these
+        return instance
+
+
+def new_generation() -> str:
+    return uuid4().hex
+
+
+def _record_beside(directory: Path) -> Path:
+    """The record of the state at `directory` (`<root>/instances/<key>`)."""
+    return directory.with_name(directory.name + RECORD_SUFFIX)
+
+
+def record_path(root: Path, instance) -> Path:
+    return _record_beside(set_path(root, instance))
+
+
+def read_record_checked(path: Path) -> tuple[Record | None, OSError | None]:
+    """`(record, failure)`: the record at `path`, and the `OSError` when the read FAILED for a reason that proves nothing (as `read_manifest_checked` does for a manifest).
+
+    A missing file, a link, a file that is not a regular one, content that is not a record, are observed: no record, no failure.
+    """
+    try:
+        with fdopen(open_regular_read(path), encoding="utf-8") as handle:
+            content = loads(handle.read())
+    except ValueError:
+        return None, None
+    except OSError as exc:
+        return None, (None if exc.errno in _ABSENT_ERRNOS else exc)
+    generation, owner = content.get("generation") if isinstance(content, dict) else None, content.get("owner") if isinstance(content, dict) else None
+    if not isinstance(generation, str) or not generation or not (owner is None or (isinstance(owner, str) and owner)):
+        return None, None
+    return Record(generation, owner), None
+
+
+def _write_record(path: Path, generation: str, owner: str | None = None) -> None:
+    """Make the record at `path` say `generation` (pending for `owner` when given). Atomic: an exclusive temporary beside it, `fsync`, rename, `fsync` of the directory. Raises `OSError`."""
+    temporary = path.with_name(f"{path.name}.{uuid4().hex}.tmp")
+    descriptor = open_regular_nofollow(temporary, exclusive=True)
+    try:
+        with fdopen(descriptor, "w", encoding="utf-8") as handle:
+            handle.write(dumps({"generation": generation} if owner is None else {"generation": generation, "owner": str(owner)}))
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temporary, path)
+    except BaseException:
+        with suppress(OSError):
+            temporary.unlink()
+        raise
+    _sync_directory(path.parent)  # the rename is durable once its directory is: a failure is NOT swallowed (the caller says what it means, see each call)
+
+
+def _sync_directory(directory: Path) -> None:
+    """`fsync` of `directory`. Raises `OSError`: a rename or an unlink in it is not durable until this returned, and a filesystem crash may bring the previous entry back.
+
+    What a failure leads to, per caller: `begin_publication` (pending write) -> the host is unarmed (`owner.unarmed`, send with the warning); `install_set` (the record of the new generation)
+    -> `NotInService`; `forget_cache_in` -> the rewrite is not in service (False); `restore_eligible` -> False (the record is not returned to plain, the host stays at risk until settled);
+    `withdraw` (the record removal) -> False (it may come back after a crash).
+    """
+    descriptor = os_open(directory, O_RDONLY | O_DIRECTORY | O_CLOEXEC)
+    try:
+        os.fsync(descriptor)
+    finally:
+        os_close(descriptor)
+
+
+def _eligible(record: Record | None, manifest: dict, owner) -> bool:
+    """Whether `record` makes the state whose manifest is `manifest` eligible for the run `owner` (None: a reader that owns no publication)."""
+    generation = manifest.get("generation")
+    if record is None or not isinstance(generation, str) or record.generation != generation:
+        return False
+    return record.owner is None or (owner is not None and record.owner == owner)
+
+
+def _selected(directory: Path, manifest: dict, owner, uncertain: list | None) -> bool:
+    """Whether the record beside `directory` makes the state with this manifest eligible. A record that could not be READ is reported in `uncertain` and selects nothing."""
+    record, failure = read_record_checked(_record_beside(directory))
+    if failure is not None and uncertain is not None:
+        uncertain.append(failure)
+    return _eligible(record, manifest, owner)
+
+
+def begin_publication(root: Path, instance, owner) -> bool:
+    """Set the record of `instance` PENDING for `owner`, before anything is sent to it: the record keeps naming the generation it named (the one that may be put back) and says whose it is.
+
+    Nothing to do, and True, when there is no record (no state is eligible), when it is already pending for this run, or pending for another one (that one is dead: nobody but
+    its owner could use that generation, and no run revives it). False when the record could not be written: the host's older copy is still eligible, and `owner.unarmed` names it.
+    Needs no lock beyond the publication lock the caller holds: it writes one small file.
+    """
+    try:
+        ensure_state_root(root)
+        path = record_path(root, instance)
+        record, failure = read_record_checked(path)
+        if failure is not None:
+            raise failure
+        if record is None or record.owner is not None:
+            return True
+        _write_record(path, record.generation, owner)
+    except (OSError, StateRootError):
+        if hasattr(owner, "unarmed") and instance.get("hostname") not in owner.unarmed:
+            owner.unarmed.append(instance.get("hostname"))
+        return False
+    _settle(owner, instance)  # armed (again): pending for this run, so nothing older is eligible for anyone else
+    return True
+
+
+def _settle(owner, instance) -> None:
+    """Say that the host of `instance` is no longer at risk for the run `owner` (it was armed late, withdrawn, promoted or released on evidence)."""
+    if hasattr(owner, "settled"):
+        owner.settled.add(instance.get("hostname"))
+
+
+def note_unenumerated(owner, host: str) -> None:
+    """The records `host` may be filed under could not be listed (`registered_names(..., uncertain)`). Kept apart from `owner.unarmed`: arming or settling the ONE record that was found (`bw-1`) says
+    nothing of the names never inspected (`BW-1`), so only an enumeration that succeeds for the host (`note_enumerated`) clears this."""
+    if hasattr(owner, "unenumerated"):
+        owner.unenumerated.add(host)
+
+
+def note_enumerated(owner, host: str) -> None:
+    """The records of `host` were listed without a failure: the enumeration doubt of an earlier round of this run is gone."""
+    if hasattr(owner, "unenumerated"):
+        owner.unenumerated.discard(host)
+
+
+def unsettled_hosts(owner) -> list:
+    """The hostnames this run could not arm (`owner.unarmed`) and that nothing has settled since, then the destinations whose records could not be listed and have not been since: their older generation
+    may still be eligible although the host may run another."""
+    if not hasattr(owner, "unarmed"):
+        return []
+    hosts = [host for host in dict.fromkeys(owner.unarmed) if host not in owner.settled]
+    return list(dict.fromkeys([*hosts, *sorted(getattr(owner, "unenumerated", ()))]))
+
+
+def restore_eligible(root: Path, instance, owner) -> bool:
+    """Return the record of `instance` from pending-for-`owner` to plain, naming the same generation: the owner has EVIDENCE of what the host runs (Rule A: nothing was sent to it, or it
+    refused the reload for certain and the put-back was made, or the put-back was made and a reload of it was confirmed), so that generation is again the last working one.
+
+    Only a record that is pending for THIS run is turned plain; for a host this run could not arm (`owner.unarmed`, its record is plain and still names that generation) the evidence settles it.
+    Anything else is left as it is and the answer is False. A directory `fsync` that fails is a failure: the record is not claimed to be plain.
+    """
+    try:
+        path = record_path(root, instance)
+        record, failure = read_record_checked(path)
+        if failure is not None or record is None or owner is None:
+            return False
+        if record.owner is None and instance.get("hostname") in getattr(owner, "unarmed", ()):
+            check_state_root(root)  # a state directory behind a link is never vouched for
+            _settle(owner, instance)
+            return True
+        if record.owner != owner:
+            return False
+        _write_record(path, record.generation)
+    except (OSError, StateRootError):
+        return False
+    _settle(owner, instance)
+    return True
+
+
+def withdraw(root: Path, instance, owner=None) -> bool:
+    """Make no state of `instance` eligible: the record goes. For a writer that cannot take the state lock, or whose view of the state cannot be trusted. True when no state is eligible afterwards
+    AND that is durable: the record is gone, or it is pending (only its dead owner could use it), and the directory sync that makes the removal (or the write of the pending record) survive a crash
+    succeeded. False when the record could not be removed and is still plain, or when what is seen (gone, or pending) is not known to be durable: the host stays unsettled.
+    """
+    try:
+        ensure_state_root(root)
+        path = record_path(root, instance)
+        path.unlink(missing_ok=True)
+        _sync_directory(path.parent)  # an unlink that is not durable may bring the record back after a crash
+    except (OSError, StateRootError):
+        # The removal did not complete. What is on the disk now settles the host only when it is no state's eligibility (gone, or pending) AND a directory sync succeeds now:
+        # a pending record whose write was never synced (a failed arming) may vanish in a crash and leave the plain older one in its place.
+        try:
+            path = record_path(root, instance)
+            record, failure = read_record_checked(path)
+            if failure is not None or (record is not None and record.owner is None):
+                return False
+            _sync_directory(path.parent)
+        except (OSError, StateRootError):
+            return False
+    _settle(owner, instance)
+    return True
 
 
 def listed_kinds(manifest: dict) -> list[str] | None:
@@ -1224,6 +1522,7 @@ def _host_names(hosts: list) -> str:
 
 
 host_names = _host_names  # for the worker, which names hosts in its own row lines
+cut_text = _cut  # and cuts a line of its own the same way
 
 
 def _row_names(names) -> str:
@@ -1243,10 +1542,15 @@ def row_cause(exc) -> str:
 
     - a cause the code recognises (a capture that changed after it was sent, one that held links or entries that are not regular files with their member names relative
       to the capture, a state directory that is a link, a lock that was still held or could not be taken), each a fixed sentence; or
-    - for anything else, the exception's type name and, for an `OSError`, its `errno` name: `OSError (ENOENT)`, `KeyError`.
+    - for anything else, the exception's type name and, for an `OSError`, its `errno` name: `OSError (ENOENT)`, `KeyError` (`row_kind`).
+
+    For the sites that raise or catch the exception from the worker's own code (a capture copy, a state lock, a round). An exception that came out of a JOB goes
+    through `row_kind` instead: a job can raise `CaptureHoldsLinks` itself, and its `names` would then be text of the job's choosing.
     """
     if isinstance(exc, CaptureChanged):
         return "the capture changed after it was sent"
+    if isinstance(exc, NotInService):
+        return NEW_COPY_NOT_IN_SERVICE
     if isinstance(exc, CaptureHoldsLinks):
         names = _row_names(getattr(exc, "names", ()))
         return "the capture held links that leave it or entries that are not regular files" + (f": {names}" if names else "")
@@ -1257,6 +1561,16 @@ def row_cause(exc) -> str:
             return "the lock was still held when the wait ran out"
         code = _errno_name(exc.__cause__)
         return "the lock could not be taken" + (f" ({code})" if code else "")
+    return row_kind(exc)
+
+
+def row_kind(exc) -> str:
+    """What a run row says of an exception it did not construct itself: its type name and, for an `OSError`, its `errno` name, and nothing else.
+
+    The form for a GENERIC job boundary (the crash row of `execute_job`, the executor's failure row): the exception came out of job code, so nothing it carries is copied
+    (not its message, not `CaptureHoldsLinks.names`, which a job can raise itself with any text), and no cause is recognised from it. `row_cause` is for the sites
+    that construct the exception themselves.
+    """
     kind = "".join(char for char in type(exc).__name__ if char.isalnum() or char == "_")[:60] or "Exception"
     code = _errno_name(exc)
     return f"{kind} ({code})" if code else kind
@@ -1267,21 +1581,81 @@ def keep_failure_cause(exc) -> str:
     return _one_line(row_cause(exc), 120)
 
 
-def recovery_copy_notice(hosts: list, cause: str, *, cache: bool = False) -> str:
+# The cause that is added to a host's when its older recovery copy could not be invalidated for certain (`forget_cache_in`, `begin_publication`): the older copy is neither gone nor
+# marked, so a later refused reload on that host may restore it over what the host runs now. A fixed sentence: no path, no exception text.
+OLDER_COPY_UNMARKED = "its older copy could not be marked as out of date"
+# The cause of a host whose NEW copy is in place and whole but whose stale marker could not be removed (`NotInService`): not eligible until the next successful push.
+NEW_COPY_NOT_IN_SERVICE = "its new copy could not be put in service"
+_CAUSE_MAX = 200
+
+
+def unmarked_cause(cause: str) -> str:
+    """`cause` followed by `OLDER_COPY_UNMARKED`, one line of at most 200 characters (the cause is cut, never the sentence); the sentence alone for an empty cause."""
+    head = _one_line(cause, _CAUSE_MAX - len(OLDER_COPY_UNMARKED) - 2) if cause else ""
+    return f"{head}; {OLDER_COPY_UNMARKED}" if head else OLDER_COPY_UNMARKED
+
+
+def recovery_copy_notice(hosts: list, cause: str, *, cache: bool = False, names: str | None = None) -> str:
     """The one line of a run that succeeded and could not keep the recovery copy of `hosts`: what was applied, why, and what it means for a refused reload.
 
-    `cache` is the cache round's wording (the copy of the configuration is still there, only the cache in it could not be updated).
+    `cache` is the cache round's wording (the copy of the configuration is still there, only the cache in it could not be updated). A `cause` made by `unmarked_cause` says the
+    opposite of the usual consequence: the older copy was not invalidated, so a refused reload may put it back. `names` is the host list as the line writes it (default: `_host_names`).
     """
-    names = _host_names(hosts)
+    names = _host_names(hosts) if names is None else names
+    unmarked = OLDER_COPY_UNMARKED in cause
     if cache:
-        return (
-            f"The cache was applied, but the recovery copy of {names} could not be updated with it ({cause}). "
-            f"If a later reload is refused, the cache cannot be put back on {names} until the next successful push"
-        )
-    return (
-        f"The configuration was applied, but the recovery copy of {names} could not be kept ({cause}). "
-        f"If a later reload is refused, there is nothing to put back on {names} until the next successful push"
-    )
+        consequence = f"an older cache may be put back on {names}" if unmarked else f"the cache cannot be put back on {names} until the next successful push"
+        return f"The cache was applied, but the recovery copy of {names} could not be updated with it ({cause}). If a later reload is refused, {consequence}"
+    consequence = f"an older state may be put back on {names}" if unmarked else f"there is nothing to put back on {names} until the next successful push"
+    return f"The configuration was applied, but the recovery copy of {names} could not be kept ({cause}). If a later reload is refused, {consequence}"
+
+
+def _fitted_notice(hosts: list, cause: str, *, cache: bool, limit: int = REFUSAL_MAX_LENGTH) -> str:
+    """`recovery_copy_notice` of `hosts` in at most `limit` characters, whole: the hostnames are written twice in it, so when it is too long fewer of them are named (the rest are counted, `and N more`) and, for one that is
+    still too long, the name is cut. The summary and the consequence are never cut."""
+    line = recovery_copy_notice(hosts, cause, cache=cache)
+    if len(line) <= limit:
+        return line
+    room = max((limit - len(recovery_copy_notice(hosts, cause, cache=cache, names=""))) // 2, 1)
+    for count in range(min(len(hosts), _ROW_NAMES_MAX), 0, -1):
+        rest = len(hosts) - count
+        names = ", ".join(_cut(host, _ROW_HOST_MAX) for host in hosts[:count]) + (f" and {rest} more" if rest else "")
+        if len(names) <= room:
+            return recovery_copy_notice(hosts, cause, cache=cache, names=names)
+    suffix = f" and {len(hosts) - 1} more" if len(hosts) > 1 else ""
+    return recovery_copy_notice(hosts, cause, cache=cache, names=_cut(hosts[0], max(room - len(suffix), 4)) + suffix)
+
+
+def _copy_notices(causes: dict, *, cache: bool) -> str:
+    """One line for `causes` (host -> why its copy could not be kept).
+
+    The hosts whose older copy may still be put back (`OLDER_COPY_UNMARKED` in the cause) come FIRST and always whole: their summary and consequence are reserved room, and when they
+    are too many to be named the rest are counted. The hosts whose older copy is certainly out of use follow in what is left (cut with `...`; dropped when almost nothing is). A row with
+    hosts of one kind only is the one sentence it always was.
+    """
+    ordinary = {host: cause for host, cause in causes.items() if OLDER_COPY_UNMARKED not in cause}
+    at_risk = {host: cause for host, cause in causes.items() if OLDER_COPY_UNMARKED in cause}
+    if not at_risk:
+        return recovery_copy_notice(list(ordinary), next(iter(ordinary.values())), cache=cache)
+    structure = (list(at_risk), next(iter(at_risk.values())), cache)
+    head = _fitted_notice(structure[0], structure[1], cache=cache)
+    if not ordinary:
+        return Notice(head, structure)
+    room = REFUSAL_MAX_LENGTH - len(head) - 2
+    tail = recovery_copy_notice(list(ordinary), next(iter(ordinary.values())), cache=cache)
+    return Notice(f"{head}. {_cut(tail, room)}" if room >= 24 else head, structure)
+
+
+def fitted_at_risk(notice, limit: int) -> str | None:
+    """The at-risk part of `notice` (the hosts whose older copy may still be put back) in at most `limit` characters, formatted again with the existing `and N more` form: the summary and the
+    consequence are whole, only the hostnames shrink. `None` for a notice that holds no such structure (a plain line) or that cannot be made to fit (`limit` below its fixed text).
+    """
+    at_risk = getattr(notice, "at_risk", None)
+    if at_risk is None:
+        return None
+    hosts, cause, cache = at_risk
+    line = _fitted_notice(hosts, cause, cache=cache, limit=limit)
+    return line if len(line) <= limit else None
 
 
 def note_unkept_copies(instances: list, causes: dict) -> None:
@@ -1291,8 +1665,8 @@ def note_unkept_copies(instances: list, causes: dict) -> None:
     """
     if not isinstance(instances, list) or not instances:
         return
-    cause = causes.get(instances[0].get("hostname")) or "the copy could not be built"
-    note_notice(recovery_copy_notice([str(instance.get("hostname", "unknown")) for instance in instances], cause))
+    per_host = {str(instance.get("hostname", "unknown")): causes.get(instance.get("hostname")) or "the copy could not be built" for instance in instances}
+    note_notice(_copy_notices(per_host, cache=False))
 
 
 def reload_refusal_line(restored: list, failed: list, linked: list = ()) -> str:
@@ -1361,15 +1735,17 @@ def unusable_state(root: Path, instance) -> bool:
     return lexists(directory.joinpath(SET_MANIFEST))
 
 
-def open_state(directory: Path, instance, *, pin: bool = False) -> dict | None:
+def open_state(directory: Path, instance, *, pin: bool = False, owner=None) -> dict | None:
     """The manifest of the state at `directory` when it may be sent to `instance`, read once; None when it may not be.
 
-    What a restore asks before it decides anything about a state it found earlier: the path is still a real directory (a link is never followed to another
-    state), its manifest is valid (`listed_kinds`) and names this instance (`names_instance`, the comparison `confirmed_set` makes). The caller uses the manifest
-    returned for every decision up to its last send and reads it no more: a second read could be of another state. A directory that is not one has no manifest.
+    What a restore asks before it decides anything about a state it found earlier: the path is a real directory (a link is never followed to another state), its manifest is valid
+    (`listed_kinds`), names this instance (`names_instance`, the comparison `confirmed_set` makes) and carries the generation the eligibility record beside the state names (`_eligible`; a
+    pending record counts for `owner` only). The caller uses the manifest returned for every decision up to its last send and reads it no more: a second read could be of another
+    state. A directory that is not one has no manifest.
 
     With `pin` the state is opened ONCE for a send (`StateTree.open`) and the manifest is read, and every later question asked of it, through that open directory:
-    the result is a `StateManifest` whose `tree` the caller closes after its last send. Without it nothing stays open and the answer is a plain dict.
+    the result is a `StateManifest` whose `tree` the caller closes after its last send. The generation is compared with the record on the manifest read through that descriptor.
+    Without it nothing stays open and the answer is a plain dict.
     """
     if pin:
         tree = StateTree.open(directory)
@@ -1377,7 +1753,7 @@ def open_state(directory: Path, instance, *, pin: bool = False) -> dict | None:
             return None
         try:
             manifest = read_manifest(tree.directory)
-            if manifest is None or listed_kinds(manifest) is None or not names_instance(manifest, instance):
+            if manifest is None or listed_kinds(manifest) is None or not names_instance(manifest, instance) or not _selected(directory, manifest, owner, None):
                 tree.close()
                 return None
             return StateManifest(manifest, tree)
@@ -1387,25 +1763,32 @@ def open_state(directory: Path, instance, *, pin: bool = False) -> dict | None:
     if directory.is_symlink():
         return None
     manifest = read_manifest(directory)
-    if manifest is None or listed_kinds(manifest) is None or not names_instance(manifest, instance):
+    if manifest is None or listed_kinds(manifest) is None or not names_instance(manifest, instance) or not _selected(directory, manifest, owner, None):
         return None
     return manifest
 
 
-def confirmed_set(root: Path, instance) -> Path | None:
+def confirmed_set(root: Path, instance, uncertain: list | None = None, owner=None) -> Path | None:
     """The last state confirmed for ONE instance, or None when there is none for it.
 
     A set is complete only when the manifest exists, names this very instance (hostname and creation date) and every kind it
     lists is there, so a copy cut short by a crash or a clean of the disk, or one left by an instance that was deleted and
-    registered again, reads as "no set", never as a smaller one.
+    registered again, reads as "no set", never as a smaller one. It is also eligible: the record beside it names the generation of its manifest (see `Record`); a pending
+    record counts only for `owner`, the run that set it.
+
+    `uncertain`: a caller that must tell "there is none" from "it could not be read" passes a list; the `OSError` is appended when the manifest or the record read FAILED for a reason that
+    proves nothing (`read_manifest_checked`). A missing or invalid manifest, no record, another instance's state, an incomplete state are observed and append nothing.
     """
+    return _confirmed(root, instance, uncertain, owner)[0]
+
+
+def _confirmed(root: Path, instance, uncertain: list | None, owner=None) -> tuple:
+    """`(directory, manifest)` of the confirmed state, from ONE read of the manifest and ONE of the record; `(None, None)` when there is none."""
     directory = set_path(root, instance)
-    if stale_path(root, instance).exists():
-        return None
-    manifest = read_manifest(directory)
-    if manifest is None or not names_instance(manifest, instance):
-        return None
-    return directory if _is_whole(directory, manifest) else None
+    manifest = _read(directory, uncertain)
+    if manifest is None or not names_instance(manifest, instance) or not _selected(directory, manifest, owner, uncertain):
+        return None, None
+    return (directory, manifest) if _is_whole(directory, manifest) else (None, None)
 
 
 def _is_whole(directory: Path, manifest: dict) -> bool:
@@ -1423,76 +1806,89 @@ def _is_whole(directory: Path, manifest: dict) -> bool:
     return has_configuration(directory, manifest)
 
 
-def stale_path(root: Path, instance) -> Path:
-    path = set_path(root, instance)
-    return path.with_name(path.name + STALE_SUFFIX)
+def state_stamp(root: Path, instance, owner=None) -> str | None:
+    """When the current state of `instance` was written (its manifest's `at`), to tell later that another writer replaced it. None when there is no eligible state (observed).
 
-
-def mark_stale(root: Path, instance) -> bool:
-    """Say that the state of `instance` no longer describes what it runs, without taking the state lock.
-
-    For a writer that could not take the lock inside its bound and therefore could not promote what its instance now runs:
-    the older state must not be restored as if it were current, and it cannot be edited or removed without the lock. The
-    marker is one new file (atomic, idempotent), read by `confirmed_set` as "no state": the next run warns that this worker
-    holds no recovery copy of it, and the next confirmed full push replaces the state and removes the marker. It is created without following a
-    link and an existing marker is not truncated: a marker that is a link or a directory is no marker, and the caller is told it could not be written.
+    Raises the `OSError` of a read that FAILED: a stamp that could not be read is not "no state" and never differs from another one, so a caller compares two stamps only when both were read.
     """
-    try:
-        ensure_state_root(root)
-        os_close(open_regular_nofollow(stale_path(root, instance), exclusive=False))
-    except (OSError, StateRootError):
-        return False
-    return True
-
-
-def state_stamp(root: Path, instance) -> str | None:
-    """When the current state of `instance` was written (its manifest's `at`), to tell later that another writer replaced it."""
-    directory = confirmed_set(root, instance)
-    manifest = read_manifest(directory) if directory is not None else None
+    uncertain: list = []
+    manifest = _confirmed(root, instance, uncertain, owner)[1]
+    if uncertain:
+        raise uncertain[0]
     return manifest.get("at") if manifest else None
 
 
-def holds_cache(root: Path, instance) -> bool:
+def holds_cache(root: Path, instance, owner=None) -> bool:
     """Whether the confirmed state of `instance` holds a cache: a whole state (`confirmed_set`) whose manifest lists `cache` and whose `cache` is a real directory, not a link.
 
     What a later restore sends as the cache of the instance; a state that lists none (`forget_cache` dropped it, `not_held`) gives a restore that reports itself incomplete.
     """
-    directory = confirmed_set(root, instance)
-    manifest = read_manifest(directory) if directory is not None else None
+    directory, manifest = _confirmed(root, instance, None, owner)
     if not manifest or "cache" not in (listed_kinds(manifest) or []):
         return False
     return kind_directory(directory, manifest, "cache") is not None
 
 
-def sweep_root(root: Path) -> list[str]:
+# Why a host's round row says its older recovery copy is gone: an update of it was interrupted and nothing eligible was left (`discard_leftovers`).
+COPY_NOT_USABLE = "an interrupted update left no usable recovery copy"
+
+
+def discard_leftovers(root: Path, instance) -> bool:
+    """Remove what an interrupted update of `instance` left beside its state (`<key>.old`, `<key>.new`). The caller holds `state_lock`. True when a `<key>.old` was there.
+
+    For a writer that finds the host without an eligible state but with an older directory beside it: nothing eligible can come back from it (the record names no such generation), and it must not
+    be left for a sweep to move around.
+    """
+    final = set_path(root, instance)
+    old = final.with_name(final.name + ".old")
+    found = old.exists() or old.is_symlink()
+    for leftover in (old, final.with_name(final.name + ".new")):
+        _remove(leftover)
+    return found
+
+
+def sweep_root(root: Path, unreadable: list | None = None) -> list[str]:
     """What an interrupted run left in the state root goes, after the last complete state it protected is put back. Caller holds `state_lock`.
 
-    First, per instance: a swap (`install_set`) that stopped between its two renames leaves the old state as `<key>.old` and
-    no `<key>`. When the final directory is missing or incomplete and the `.old` beside it is a whole state of that very
-    instance (manifest present, its identity names the instance this directory is for, every kind listed there, its own
-    configuration among them), it is renamed back before anything is removed. A `.old` beside a whole final directory is
-    superseded and goes, as is every `.new`. Then the rest of the root: captures whose writer is gone, the layout of earlier
+    First, per instance: a swap (`install_set`) that stopped between its two renames leaves the old state as `<key>.old` and no `<key>`. The `.old` is put back as the state only when the
+    final directory is missing or incomplete, the `.old` is a whole state of that very instance, AND the host's eligibility record is plain and names the generation of the `.old` manifest: a
+    record that is pending (an update was in progress), names another generation (the `.old` is superseded: the install completed and only its cleanup failed), or is missing, restores
+    nothing. A `.old` beside a whole final directory is superseded and goes, as is every `.new`. A directory whose manifest or record could not be READ proves nothing: that host keeps both
+    directories (nothing is deleted or restored over the other) and its key is appended to `unreadable`. Then the rest of the root: captures whose writer is gone, the layout of earlier
     builds, stray files. A capture whose lock is held belongs to a writer that is running (a job-driven round between its
     capture and its promotion) and stays. Returns the keys that were recovered from `.old`.
     """
     recovered = []
+    kept_aside = set()
     instances = root.joinpath("instances")
     if instances.is_dir():
         for old in sorted(instances.iterdir()):
             if not old.name.endswith(".old") or not old.is_dir():
                 continue
             final = old.with_name(old.name[: -len(".old")])
-            if _is_whole_state_of(final, final.name):
-                continue
-            if _is_whole_state_of(old, final.name):
-                _remove(final)
-                old.replace(final)
-                recovered.append(final.name)
+            try:
+                if _is_whole_state_of(final, final.name):
+                    continue
+                manifest = _whole_manifest_of(old, final.name)
+                record, failure = read_record_checked(_record_beside(final))
+                if failure is not None:
+                    raise failure
+                if manifest is not None and _eligible(record, manifest, None):
+                    _remove(final)
+                    old.replace(final)
+                    recovered.append(final.name)
+            except OSError:
+                kept_aside.add(old.name)
+                if unreadable is not None:
+                    unreadable.append(final.name)
         for state in instances.iterdir():
-            # `instances/` holds one directory per state, its `.new` and `.old`, and one regular file per stale marker (`<key>.stale`,
-            # `mark_stale`): the marker stays, it is what keeps an older state from being restored. Anything else that is not a
-            # directory is no state of ours.
-            if state.name.endswith(STALE_SUFFIX) and state.is_file():
+            # `instances/` holds one directory per state, its `.new` and `.old`, and one regular file per eligibility record (`<key>.gen`): the record stays, it is what makes a state
+            # eligible. A record temporary stays while its writer may still be running. Anything else that is not a directory is no state of ours.
+            if state.name.endswith(RECORD_SUFFIX) and state.is_file():
+                continue
+            if _RECORD_TEMPORARY.fullmatch(state.name) and _younger_than(state, _STRAY_TEMPORARY_AGE):
+                continue
+            if state.name in kept_aside:
                 continue
             if state.name.endswith((".new", ".old")) or state.is_symlink() or not state.is_dir():
                 _remove(state)
@@ -1519,19 +1915,41 @@ def _remove(path: Path) -> None:
             path.unlink()
 
 
-def _is_whole_state_of(directory: Path, key: str) -> bool:
-    """Whether `directory` is a complete state that belongs to the instance whose directory name is `key`.
+def _younger_than(path: Path, seconds: float) -> bool:
+    try:
+        return time() - path.lstat().st_mtime < seconds
+    except OSError:
+        return False
+
+
+def _whole_manifest_of(directory: Path, key: str) -> dict | None:
+    """The manifest of `directory` when it is a complete state that belongs to the instance whose directory name is `key`, else None. Raises the `OSError` of a manifest read that FAILED (it proves nothing).
 
     The creation date in the identity is a property of the registry row and is checked, as always, when the state is read
     for an instance (`confirmed_set`); here the hostname in it has to map to `key`, so a directory is never given the state
     of another instance.
     """
-    manifest = read_manifest(directory)
+    manifest, failure = read_manifest_checked(directory)
+    if failure is not None:
+        raise failure
     if manifest is None or not isinstance(manifest.get("identity"), str):
-        return False
+        return None
     if instance_key(manifest["identity"].rsplit("|", 1)[0]) != key:
-        return False
-    return _is_whole(directory, manifest)
+        return None
+    return manifest if _is_whole(directory, manifest) else None
+
+
+def _is_whole_state_of(directory: Path, key: str) -> bool:
+    """Whether `directory` is a complete state that belongs to the instance whose directory name is `key` (`_whole_manifest_of`); raises the `OSError` of a manifest read that FAILED."""
+    return _whole_manifest_of(directory, key) is not None
+
+
+def key_of_entry(name: str) -> str:
+    """The instance key a name in `<root>/instances` belongs to: its state, `<key>.old`, `<key>.new`, its record `<key>.gen` and a record temporary all start with it.
+
+    A key never holds a dot (`instance_key` quotes them), so the first dot ends it.
+    """
+    return name.split(".", 1)[0]
 
 
 def link_or_copy(source, destination, *, follow_symlinks=True):
@@ -1560,100 +1978,243 @@ def copier_with_content(source: Path, data: bytes):
     return copy
 
 
-def install_set(staging: Path, final: Path, instance, kinds: list[str], source: str, not_held: tuple[str, ...] = ()) -> None:
+class NotInService(OSError):
+    """The new state of a host is in place and whole, but the record that makes it eligible could not be written: it is not eligible for a put-back until the next successful push."""
+
+
+def open_staging(path: Path) -> int:
+    """Open the staging directory `path` (`<root>/instances/<key>.new`, just made) with every name below the trusted parent `O_DIRECTORY | O_NOFOLLOW`, and keep it open while the set is built.
+
+    The caller passes the descriptor to `install_set(..., pinned=)` and closes it. `OSError(EINVAL)` when the path is not a real directory of the state.
+    """
+    descriptor = _open_below_trusted_parent(path)
+    if descriptor is None:
+        raise OSError(EINVAL, "the staging directory is not a real directory of the state")
+    return descriptor
+
+
+def install_set(staging: Path, final: Path, instance, kinds: list[str], source: str, not_held: tuple[str, ...] = (), pinned: int | None = None) -> None:
     """Make `staging` the state of `instance`: manifest last, then swap in with the old one kept until the new one is in place.
 
-    The caller holds `state_lock`. A worker that stops between the two renames leaves `<key>.old` and no `<key>`: `sweep_root`
-    puts that state back before it removes anything.
+    The manifest carries a new `generation`. The caller holds `state_lock`, and the record of the host is pending (`begin_publication`) or gone: the record of the NEW generation is written here,
+    as the very last step, once the new state is in place and is what was written (its manifest read back at the state path) and the old directory is removed. Any failure or kill before that
+    leaves the older record, which names the older generation: the state at the path is no longer that one, so nothing is eligible, and no cleanup has to succeed. A worker that stops between the
+    two renames leaves `<key>.old` and no `<key>`: its record is pending, and `sweep_root` brings nothing back. `NotInService` when the record cannot be written.
+
+    `pinned` is the descriptor of the staging directory (`open_staging`) opened right after it was made and held through the copy and its check: the manifest is written through it, and the path
+    must still name that very directory before the swap and again once it is at the state path, before anything reads it back or the record is written. A caller that passes none gets the directory
+    the path names at the start of this call.
 
     `not_held` names the kinds the instance holds that this set could not capture (the cache, once `forget_cache` dropped it,
     or in a set an older build kept without one): a restore from it is incomplete and says so.
     """
-    staging.chmod(0o700)
-    manifest = {
-        "kinds": kinds,
-        "not_held": list(not_held),
-        "identity": instance_identity(instance),
-        "source": source,
-        "at": datetime.now().astimezone().isoformat(),
-    }
-    write_new_file(staging.joinpath(SET_MANIFEST), dumps(manifest))
-    previous = final.with_name(final.name + ".old")
-    rmtree(previous, ignore_errors=True)
-    if final.exists():
-        final.replace(previous)
-    staging.replace(final)
-    rmtree(previous, ignore_errors=True)
-    # A stale marker described the state this one replaces (see `mark_stale`).
-    final.with_name(final.name + STALE_SUFFIX).unlink(missing_ok=True)
+    own = pinned is None
+    descriptor = open_staging(staging) if own else pinned
+    try:
+        if not _names_directory(staging, descriptor):
+            raise OSError(EINVAL, "the staging directory is no longer the one that was built, so it is not installed")
+        os.fchmod(descriptor, 0o700)
+        generation = new_generation()
+        manifest = {
+            "kinds": kinds,
+            "not_held": list(not_held),
+            "identity": instance_identity(instance),
+            "source": source,
+            "at": datetime.now().astimezone().isoformat(),
+            "generation": generation,
+        }
+        with fdopen(
+            os_open(SET_MANIFEST, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC, 0o600, dir_fd=descriptor), "w", encoding="utf-8"
+        ) as handle:
+            handle.write(dumps(manifest))
+        previous = final.with_name(final.name + ".old")
+        rmtree(previous, ignore_errors=True)
+        if final.exists():
+            final.replace(previous)
+        staging.replace(final)
+        # The directory at the state path must be the one that holds the checked copy, or nothing is read back or recorded.
+        if not _names_directory(final, descriptor):
+            raise OSError(EINVAL, "the directory at the state path is not the one that was built, so it is not put in service")
+        if read_manifest(final) != manifest:  # VERIFY before the record: what is at the state path now is the state that was just written
+            raise OSError(EINVAL, "the new state is not what was written once in place, so it is not put in service")
+        rmtree(previous, ignore_errors=True)
+        try:
+            _write_record(_record_beside(final), generation)
+        except OSError as exc:
+            raise NotInService(exc.errno or EINVAL, "the eligibility record could not be written") from exc
+    finally:
+        if own:
+            os_close(descriptor)
 
 
-def promote_cache(root: Path, instance, cache: Path) -> bool:
-    """Make `cache` (a copy of what the instance was just sent at `/cache`, its reload confirmed) the cache of its state.
+def promote_cache(root: Path, instance, cache: PinnedDirectory, failure: list | None = None, unmarked: list | None = None, owner=None) -> bool:
+    """Make `cache` (the opened copy of what the instance was just sent at `/cache`, its reload confirmed) the cache of its state.
 
     Only an instance that HAS a state gets one: a cache alone is not a state (no configuration to restore it with), so for an
-    instance with none this does nothing and returns False. The other kinds are carried over as they are, hard-linked into a
-    staging directory, and the set is swapped in whole, so a restore never sees half of an update. A state that listed the
-    cache as not held now holds one. The caller holds `state_lock`. False when the set could not be built: the older one is then marked
-    as not holding the cache (`forget_cache`), because it predates what the instance runs and must not be restored as if it
-    were current. A pinned `cache` that is no longer what was sent from it is the same failure, and is raised (`CaptureChanged`, after the older state was marked)
-    so that the caller can say that the cache changed after it was sent.
+    instance with none this does nothing and returns False. The other kinds are carried over as they are, copied into a
+    staging directory, and the set is swapped in whole, so a restore never sees half of an update. The current state is opened once
+    (`open_state(..., pin=True)`) and each kind is copied from the directory `kind_directory` opened for it (`PinnedDirectory.copy_to`): a kind
+    swapped for a link, or the state swapped for another directory, after the check is never followed, and a kind that holds a link leaving
+    it or a socket is refused like a capture is. A state that listed the cache as not held now holds one. The caller holds `state_lock`.
+
+    Pending first, record last: the host's record is pending for `owner` (`begin_publication`: a round sets it for every host before it sends anything, and the owner is its token; a caller
+    that passes none is its own publication and begins it here) before anything of the state is read for the update or changed; `install_set` writes the record of the new generation as its last step.
+    When the record cannot be set pending nothing is attempted: the state is left as it is, `unmarked` gets `True` (the caller says that an older cache may be put back) and the answer is False. A state that
+    cannot be read (a read that failed proves no absence) is withdrawn (`withdraw`), and its error handed back. False when the set could not be built: the host stays pending, except that the older
+    state is then rewritten as not holding the cache, with a generation of its own (`forget_cache_in`, relative to the directory that was opened) when that can be done whole. A pinned `cache` that is no longer what was sent from
+    it is the same failure, and is raised (`CaptureChanged`) so that the caller can say that the cache changed after it was sent. A caller that wants to know WHY the build failed passes a
+    list as `failure`: the exception that was swallowed is appended to it (its message is for the log, its `row_cause` for a run row). The return value means the same for every caller.
     """
-    current = confirmed_set(root, instance)
+    owner = Owner() if owner is None else owner
+    uncertain: list = []
+    try:
+        current = confirmed_set(root, instance, uncertain, owner)
+    except OSError as exc:
+        uncertain.append(exc)
+        current = None
     if current is None:
+        if uncertain:
+            # The state could not be inspected: it may be there and valid, and once reads recover a restore would select it. Withdrawing the record is the answer.
+            if not withdraw(root, instance, owner) and unmarked is not None:
+                unmarked.append(True)
+            if failure is not None:
+                failure.append(uncertain[0])
+        return False
+    if not begin_publication(root, instance, owner):  # PENDING FIRST: nothing below reads or changes the state before the host is pending
+        if unmarked is not None:
+            unmarked.append(True)
         return False
     staging = current.with_name(current.name + ".new")
-    rmtree(staging, ignore_errors=True)
+    manifest = None
+    pinned = None
     try:
-        staging.mkdir(mode=0o700, parents=True)
         # The manifest is read again after `confirmed_set` validated one: this read must still be a valid manifest of THIS instance before it becomes the source
-        # and the destination of a copy, or the state of another instance swapped in between would be stamped with this one's identity.
-        manifest = open_state(current, instance)
+        # and the destination of a copy, or the state of another instance swapped in between would be stamped with this one's identity. The state is opened with it,
+        # once: every kind below is copied from the directory that was checked, never from a path resolved again.
+        manifest = open_state(current, instance, pin=True, owner=owner)
         if manifest is None:
             raise ValueError("the state is no longer the valid state of this instance")
-        listed = listed_kinds(manifest) or []
-        kinds = [kind for kind in listed if kind != "cache" and kind_directory(current, manifest, kind) is not None]
-        for kind in kinds:
-            copytree(current.joinpath(kind), staging.joinpath(kind), symlinks=True, copy_function=link_or_copy)
-        if isinstance(cache, PinnedDirectory):
-            cache.copy_to(staging.joinpath("cache"))  # the content that was sent, through the descriptors it was sent from
-        else:
-            copytree(cache, staging.joinpath("cache"), symlinks=True, copy_function=link_or_copy)
+        rmtree(staging, ignore_errors=True)
+        staging.mkdir(mode=0o700, parents=True)
+        pinned = open_staging(staging)  # held through the copy and the check: what is installed is the directory that holds the checked copy
+        kinds = []
+        for kind in listed_kinds(manifest) or []:
+            if kind == "cache":
+                continue  # replaced by the copy of what was sent, below
+            source = kind_directory(current, manifest, kind)
+            if source is None:
+                # Listed, and no longer a real directory that can be opened: a state built without it would put back less than the instance was sent (a refused
+                # `custom_configs` would stay on the instance) while reporting success.
+                raise OSError(EINVAL, f"the state lists {kind} but it can no longer be opened, so it is not carried over")
+            source.copy_to(staging.joinpath(kind))
+            kinds.append(kind)
+        cache.copy_to(staging.joinpath("cache"))  # the content that was sent, through the descriptors it was sent from
         kinds.append("cache")
         not_held = tuple(kind for kind in manifest.get("not_held") or [] if kind != "cache")
-        install_set(staging, current, instance, kinds, f"{manifest.get('source', 'confirmed reload')}; cache from a job push", not_held)
-    except (OSError, ValueError) as exc:
+        # The set that is about to replace the state must be a state every reader accepts: `_is_whole` (what `confirmed_set` asks) finds every kind a real directory
+        # and the instance's own configuration in it, a regular `nginx/variables.env` that is no link.
+        if not _is_whole(staging, {"kinds": kinds, "not_held": list(not_held)}):
+            raise OSError(EINVAL, "the staged state lacks a kind it lists or a regular nginx/variables.env, so it is not installed")
+        install_set(staging, current, instance, kinds, f"{manifest.get('source', 'confirmed reload')}; cache from a job push", not_held, pinned=pinned)
+    except Exception as exc:  # any failure of the build: the host stays marked; the older state predates what the instance runs, whatever the exception was
         rmtree(staging, ignore_errors=True)
-        forget_cache(root, instance)
+        if manifest is not None and not isinstance(exc, NotInService):
+            forget_cache_in(root, instance, manifest)
         if isinstance(exc, CaptureChanged):
-            raise  # the state is already marked as not holding the cache; the caller says why
+            raise  # the state is already marked; the caller says why
+        if failure is not None:
+            failure.append(exc)
+        return False
+    finally:
+        if pinned is not None:
+            os_close(pinned)
+        if manifest is not None:
+            manifest.tree.close()
+    return True
+
+
+def _names_directory(path: Path, descriptor: int) -> bool:
+    """Whether `path` (every name from the state root down opened without following a link) is the very directory the open `descriptor` is."""
+    other = _open_below_trusted_parent(path)
+    if other is None:
+        return False
+    try:
+        mine, theirs = fstat(descriptor), fstat(other)
+        return (mine.st_dev, mine.st_ino) == (theirs.st_dev, theirs.st_ino)
+    finally:
+        os_close(other)
+
+
+def forget_cache_in(root: Path, instance, manifest) -> bool:
+    """Record that the state of `instance` no longer holds the cache the instance runs, for a state that was opened and checked (`open_state(..., pin=True)`, `manifest.tree`):
+    a restore from it reports itself incomplete. Everything is done relative to THAT directory. The caller has set the record of the host pending first (`begin_publication`): this is the
+    update, and it writes the record of the rewritten state last.
+
+    The manifest is replaced (a temporary created exclusively, then renamed over it, with a generation of its own) and the cache removed through the open descriptor, so a swap of the state path
+    after the check is never followed. The older cache is removed with the manifest entry, never kept. The record is written only when the rewrite is done, the manifest read back through the
+    open descriptor is the one written, and the path still names that directory and holds a whole state; a directory put at the path afterwards carries another generation and is not eligible.
+    Any failure leaves the record as it was (pending), so the host has no recovery copy until the next successful push. Returns whether the rewritten state is in service. The caller holds `state_lock`.
+    """
+    tree = getattr(manifest, "tree", None)
+    if tree is None or tree.closed:
+        return False
+    descriptor = tree.directory.fd
+    temporary = f"{SET_MANIFEST}.{uuid4().hex}.tmp"
+    try:
+        listed = listed_kinds(manifest)
+        if listed is None:
+            raise OSError(EINVAL, "the manifest of the state names a kind that is not one")
+        forgotten = dict(manifest)
+        forgotten["kinds"] = [kind for kind in listed if kind != "cache"]
+        forgotten["not_held"] = sorted({*(manifest.get("not_held") or []), "cache"})
+        forgotten["generation"] = new_generation()
+        with fdopen(
+            os_open(temporary, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC, 0o600, dir_fd=descriptor), "w", encoding="utf-8"
+        ) as handle:
+            handle.write(dumps(forgotten))
+        os.replace(temporary, SET_MANIFEST, src_dir_fd=descriptor, dst_dir_fd=descriptor)
+        with suppress(FileNotFoundError):
+            if S_ISDIR(os.stat("cache", dir_fd=descriptor, follow_symlinks=False).st_mode):
+                rmtree("cache", ignore_errors=True, dir_fd=descriptor)
+            else:
+                os.unlink("cache", dir_fd=descriptor)
+        if read_manifest(tree.directory) != forgotten or not _names_directory(tree.directory.path, descriptor) or not _is_whole(tree.directory.path, forgotten):
+            return False
+        _write_record(_record_beside(tree.directory.path), forgotten["generation"])
+    except OSError:
+        with suppress(OSError):
+            os.unlink(temporary, dir_fd=descriptor)
         return False
     return True
 
 
-def forget_cache(root: Path, instance) -> None:
-    """Record that the state of `instance` no longer holds the cache the instance runs: a restore from it reports itself incomplete.
+def forget_cache(root: Path, instance, owner=None) -> bool:
+    """`forget_cache_in` for a caller that holds no opened state: `confirmed_set` finds the state, `open_state(..., pin=True)` opens and verifies it ONCE, the host's record is set pending for
+    `owner` (a caller that passes none is its own publication), and the cache is dropped relative to that directory, never to the path again.
 
-    The older cache is removed with the manifest entry, never kept: restoring it would silently put an older cache over a
-    newer accepted one, which is exactly what this is for. Best effort: a state that cannot be rewritten is removed, so the next
-    run finds no recovery copy for the instance and warns. The caller holds `state_lock`.
+    Returns whether the older cache is certainly out of use: True when there is no state (OBSERVED: an inspection that failed proves nothing, the record is withdrawn and its result is
+    returned), or the host was set pending before the update; False when the record could not be set pending, in which case nothing was changed and the older state stays eligible. The caller holds `state_lock`.
     """
-    current = confirmed_set(root, instance)
-    if current is None:
-        return
-    manifest = read_manifest(current)
-    if manifest is None or not names_instance(manifest, instance):  # read again after `confirmed_set`: a state that is another instance's now is not rewritten
-        return
+    owner = Owner() if owner is None else owner
+    uncertain: list = []
     try:
-        listed = listed_kinds(manifest)  # read again after `confirmed_set` validated one: a manifest that is no longer valid is removed with its state, below
-        if listed is None:
-            raise OSError(EINVAL, "the manifest of the state names a kind that is not one")
-        manifest["kinds"] = [kind for kind in listed if kind != "cache"]
-        manifest["not_held"] = sorted({*(manifest.get("not_held") or []), "cache"})
-        # A name nobody can have planted, created exclusively and without following a link, then renamed over the manifest.
-        temporary = current.joinpath(f"{SET_MANIFEST}.{uuid4().hex}.tmp")
-        write_new_file(temporary, dumps(manifest))
-        temporary.replace(current.joinpath(SET_MANIFEST))
-        rmtree(current.joinpath("cache"), ignore_errors=True)
+        current = confirmed_set(root, instance, uncertain, owner)
     except OSError:
-        rmtree(current, ignore_errors=True)
+        return withdraw(root, instance, owner)
+    if current is None:
+        return not uncertain or withdraw(root, instance, owner)
+    if not begin_publication(root, instance, owner):  # PENDING FIRST
+        return False
+    try:
+        manifest = open_state(
+            current, instance, pin=True, owner=owner
+        )  # read again after `confirmed_set`: a state that is another instance's now is not rewritten
+    except OSError:
+        return True
+    if manifest is None:
+        return True
+    try:
+        forget_cache_in(root, instance, manifest)
+        return True
+    finally:
+        manifest.tree.close()

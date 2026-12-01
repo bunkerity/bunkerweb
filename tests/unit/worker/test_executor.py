@@ -66,7 +66,7 @@ class TestLastError:
         assert ex.run({"name": "ok", "path": str(tmp_path), "file": "ok.py"}) == 0
         assert ex.last_error is None
 
-    def test_a_job_that_raises_reports_what_it_raised(self, tmp_path, monkeypatch):
+    def test_a_job_that_raises_reports_the_kind_of_failure_not_its_message(self, tmp_path, monkeypatch):
         job = tmp_path / "jobs"
         job.mkdir()
         (job / "boom.py").write_text("raise RuntimeError('upstream unreachable')\n")
@@ -75,4 +75,4 @@ class TestLastError:
         ex = JobExecutor(LOGGER)
 
         assert ex.run({"name": "boom", "path": str(tmp_path), "file": "boom.py"}) == 2
-        assert "upstream unreachable" in ex.last_error
+        assert ex.last_error == "Job 'boom' failed: RuntimeError", "the message is in the worker log, never on the row"

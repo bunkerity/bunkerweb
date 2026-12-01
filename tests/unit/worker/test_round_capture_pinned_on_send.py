@@ -211,7 +211,11 @@ def test_an_entry_below_the_copy_swapped_for_a_link_out_of_it_is_not_sent_and_fa
     refusals = [w for w in _warnings() if f"cache/{relative}" in w]
     assert len(refusals) == 1, _warnings()
     assert "not sent" in refusals[0]
-    assert ns.push.cache_of(ns.instance) == {"job.txt": "old"}, "a push that failed promotes nothing"
+    # A push that failed promotes nothing: the state on disk is the old one, and its record stays pending (nobody put it back), so no run reads it as eligible.
+    state = instance_state.set_path(ns.push.root, ns.instance)
+    assert {p.relative_to(state / "cache").as_posix(): p.read_text() for p in (state / "cache").rglob("*") if p.is_file()} == {"job.txt": "old"}
+    assert instance_state.read_record_checked(instance_state.record_path(ns.push.root, ns.instance))[0].owner is not None
+    assert ns.push.cache_of(ns.instance) is None
 
 
 def test_a_link_inside_the_cache_that_stays_inside_is_sent_as_the_link_it_is(rounding):

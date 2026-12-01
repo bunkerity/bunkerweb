@@ -46,7 +46,7 @@ def _load_cache_functions(cache_path, failover_path):
         "CachePublicationLockError": CachePublicationLockError,
         "CACHE_PATH": cache_path,
         "Database": object,
-        "FAILOVER_PATH": failover_path,
+        "CONFIRMED_SET_PATH": failover_path,
         "LOGGER": Logger(),
         "Path": Path,
         "S_IRGRP": 0o040,
@@ -77,7 +77,7 @@ def test_retired_certificate_caches_are_deleted_and_never_materialized(tmp_path)
     }
     cache_path = tmp_path / "cache"
     failover_path = tmp_path / "failover"
-    snapshot_cache = failover_path / "previous" / "cache"
+    snapshot_cache = failover_path / "instances" / "bw-1" / "cache"
     for cache_root in (cache_path, snapshot_cache):
         for plugin_id, file_name in retired_paths:
             path = cache_root / plugin_id / file_name
@@ -120,7 +120,7 @@ def test_retired_certificate_caches_are_deleted_and_never_materialized(tmp_path)
     }
     assert not any((cache_root / plugin_id / file_name).exists() for cache_root in (cache_path, snapshot_cache) for plugin_id, file_name in retired_paths)
     source = SOURCE.read_text()
-    assert source.index("_purge_retired_caches(db)") < source.index("snapshot = _snapshot_failover()")
+    assert source.index("_purge_retired_caches(db)") < source.index("states = _recovery_states(instances)")
 
 
 def test_retired_certificate_cache_db_failure_is_not_fatal(tmp_path):
@@ -153,8 +153,8 @@ def test_retired_certificate_cache_db_failure_is_not_fatal(tmp_path):
 def test_an_undeletable_retired_key_file_still_aborts_the_push(tmp_path, monkeypatch):
     """The asymmetry with the test above is deliberate, and it is the security-relevant half.
 
-    Everything left under CACHE_PATH once this returns is copied into the failover snapshot
-    (`_snapshot_failover`) and shipped to every instance (`_push_all`), and the retired entries
+    Everything left under CACHE_PATH once this returns is copied into the confirmed set
+    (`_remember_confirmed_set`) and shipped to every instance (`_push_all`), and the retired entries
     include `api-server-cert.key` and `default-server-cert.key`. Aborting the push beats
     redistributing retired private keys, so an unlink failure must keep propagating.
     """

@@ -283,15 +283,15 @@ def test_a_crash_keeps_its_own_reason_over_the_line_of_a_failed_reload(stub_runt
     db = FakeDb()
     monkeypatch.setattr(RUN_TASKS, "get_worker_db", lambda: db)
     RUN_TASKS.execute_job(_Self(), dict(JOB))
-    assert db.rows[0]["error"] == "Job crashed: boom"
+    assert db.rows[0]["error"] == "Job crashed: RuntimeError"
 
 
 def test_a_failed_run_without_any_reason_is_not_given_one_by_the_round(stub_runtime, monkeypatch):  # noqa: F811
-    """Exit 3 as a plain return value: failed, published, and `last_error` empty. The guard is the failure itself, not the presence of a reason."""
+    """Exit 3 as a plain return value: failed, published, and `last_error` empty. The row gets the fixed sentence that sends the operator to the log, and the round does not touch it."""
     stub_runtime.run = Mock(return_value=3)
     stub_runtime.last_error = None
     db = FakeDb()
     _drive(monkeypatch, db, _refusing_round())
     (row,) = db.rows
-    assert row["success"] is False and row["error"] is None
+    assert row["success"] is False and row["error"] == RUN_TASKS.JOB_FAILED_NO_REASON
     assert db.updates == []

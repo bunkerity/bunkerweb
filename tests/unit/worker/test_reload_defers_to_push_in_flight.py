@@ -26,6 +26,8 @@ it may already have pushed `/cache` before the job wrote them. So the debt is re
 dropped, and the next run carries it -- the same machinery the no-instance branch uses.
 """
 
+from unittest.mock import ANY
+
 from test_delivery_guarantees import BROKER, LOGGER, TASKS
 from test_reload_broadcast import _LockRedis, _apis, _with_redis
 
@@ -82,7 +84,7 @@ def test_no_push_in_flight_still_pushes_and_reloads():
     with _with_redis(client):
         TASKS._request_reload_debounced(apis, BROKER, LOGGER)
 
-    apis.send_files.assert_called_once_with("/var/cache/bunkerweb", "/cache", timeout=(5, 30))
+    apis.send_files.assert_called_once_with("/var/cache/bunkerweb", "/cache", timeout=(5, 30), before_send=ANY)
     apis.send_to_apis.assert_called_once_with("POST", "/reload?test=yes", timeout=(5, 30), response=True)
 
 

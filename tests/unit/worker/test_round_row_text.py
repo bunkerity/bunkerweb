@@ -170,8 +170,8 @@ REAL_PROMOTE = TASKS.promote_cache
 
 
 def _promote_unless(monkeypatch, refused):
-    def promote(root, instance, cache):
-        return False if instance["hostname"] in refused else REAL_PROMOTE(root, instance, cache)
+    def promote(root, instance, cache, failure=None, unmarked=None, owner=None):
+        return False if instance["hostname"] in refused else REAL_PROMOTE(root, instance, cache, failure, unmarked, owner)
 
     monkeypatch.setattr(TASKS, "promote_cache", promote)
 
@@ -193,9 +193,12 @@ def test_a_host_restored_by_a_later_round_leaves_the_notice_and_the_other_host_s
     push.run()
     first = TASKS.take_notice()
     assert first is not None and "bw-1, bw-2" in first
-    # the mirror, in one run: round 1 loses both, round 2 updates bw-1 only
+    # the mirror, in one run: round 1 loses both; a full push gives bw-1 a record again (a round alone cannot); round 2 updates bw-1 only
+    for instance in (_one, _two):
+        _state(push.root, instance, cache="old")  # a new run: both hosts have a copy again
     _promote_unless(monkeypatch, {"bw-1", "bw-2"})
     push.run()
+    _state(push.root, _one, cache="old")
     _promote_unless(monkeypatch, {"bw-2"})
     push.run()
     line = TASKS.take_notice()
@@ -206,6 +209,8 @@ def test_every_host_updated_by_later_rounds_leaves_no_notice(tmp_path, monkeypat
     push, _one, _two = _two_hosts(tmp_path, monkeypatch)
     _promote_unless(monkeypatch, {"bw-1", "bw-2"})
     push.run()
+    for instance in (_one, _two):
+        _state(push.root, instance, cache="old")  # a full push: a round alone cannot give a host a copy again
     _promote_unless(monkeypatch, set())
     push.run()
     assert TASKS.take_notice() is None
@@ -463,6 +468,8 @@ def _lose_then(monkeypatch, tmp_path, between, *, first=True):
     if first:
         _promote_unless(monkeypatch, {"bw-1"})
         push.run()  # the notice of round 1 stays in the slot: the second round is part of the same run
+        # Round 1 left the record of bw-1 pending: a round alone cannot give it a copy again. A full push does (it writes a record for the state it installs).
+        _state(push.root, one, cache="old")
     _promote_unless(monkeypatch, set())
     push.during_send = lambda: between(push, one)
     push.run()

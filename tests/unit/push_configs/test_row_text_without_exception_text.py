@@ -82,10 +82,10 @@ def test_a_copy_that_cannot_be_kept_for_an_unknown_reason_stores_the_type_and_th
     push, _fleet, instances, states = _flow(tmp_path)
     real = push._install_set
 
-    def install(staging, final, instance, kinds, source):
+    def install(staging, final, instance, kinds, source, not_held=(), pinned=None):
         if instance["hostname"] == "bw-2":
             raise OSError(errno.EIO, NASTY, "/home/secret/keys/tls.key")
-        return real(staging, final, instance, kinds, source)
+        return real(staging, final, instance, kinds, source, not_held, pinned=pinned)
 
     push._install_set = install
     assert _run_main_flow(push, tmp_path, instances, states) == 0
@@ -212,7 +212,17 @@ def test_the_publication_lock_refusal_stores_a_closed_cause(tmp_path, monkeypatc
 # ── every call site, by construction ──────────────────────────────────────────────────────────────────────────────────
 
 NOTING = {"note_refusal", "note_notice", "_refuse"}
-SAFE_CALLS = {"row_cause", "keep_failure_cause", "_round_failure_line", "_host_names", "type", "reload_refusal_line", "recovery_copy_notice", "refused_notice"}
+SAFE_CALLS = {
+    "row_cause",
+    "row_kind",
+    "keep_failure_cause",
+    "_round_failure_line",
+    "_host_names",
+    "type",
+    "reload_refusal_line",
+    "recovery_copy_notice",
+    "refused_notice",
+}
 EXCEPTION_NAMES = {"exc", "e", "err", "error", "exception"}
 
 
@@ -273,3 +283,45 @@ def test_no_call_that_stores_a_row_text_puts_an_exception_in_it(relative):
     print(f"{relative}: {sorted({node.lineno for _function, node in sites})}")
     bad = [f"{relative}:{node.lineno} {ast.unparse(node)}" for function, node in sites if _tainted(function, _row_argument(node))]
     assert not bad, "\n".join(bad)
+
+
+# ── FIX-ROW-11: two refusals noted in one run, the row keeps the FIRST (the cause comes before its consequences) ─────────────────────────────────────
+
+
+def test_two_notes_in_one_run_give_the_first():
+    instance_state.note_refusal("the cause")
+    instance_state.note_refusal("its consequence")
+    assert instance_state.take_refusal() == "the cause"
+    assert instance_state.take_refusal() is None, "taking empties the slot"
+
+
+def test_a_note_put_back_after_a_take_is_the_first_of_the_next_round_of_notes():
+    """The put-back that follows a failed push takes the line, does its own work and re-notes it: the slot then holds exactly that line."""
+    instance_state.note_refusal("the cause")
+    kept = instance_state.take_refusal()
+    instance_state.note_refusal("a line of the put-back")
+    instance_state.take_refusal()
+    instance_state.note_refusal(kept)
+    assert instance_state.take_refusal() == "the cause"
+
+
+def test_a_prepare_failure_and_a_capture_with_links_in_one_push_store_the_prepare_line(tmp_path):
+    """The `envlink` case of VPS-LIVE-8: the worker log has both lines, and the row used to keep the later, the consequence."""
+    push, _fleet, instances, states = _flow(tmp_path)
+    _with_real_archives(push)
+    victim = tmp_path / "victim"
+    victim.mkdir()
+    (push.CACHE_PATH / "evil").symlink_to(victim)
+    real = push._config_with_api_token
+
+    def config(data, token):
+        if token == "token-bw-2":
+            raise ValueError(NASTY)
+        return real(data, token)
+
+    push._config_with_api_token = config
+    assert _run_main_flow(push, tmp_path, instances, states) == 2
+    assert _logged(push, "error", "Failed to prepare") and _logged(push, "warning", "holds links"), "both lines are logged"
+    row = instance_state.take_refusal()
+    assert row == "Failed to prepare instance-specific configuration for bw-2: ValueError"
+    _no_leak(row)

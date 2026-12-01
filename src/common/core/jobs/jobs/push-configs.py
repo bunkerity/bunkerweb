@@ -10,7 +10,7 @@ from contextlib import ExitStack, nullcontext, suppress
 from errno import EINVAL
 from hashlib import sha256
 from io import BytesIO
-from os import getenv, sep
+from os import close as os_close, getenv, sep
 from os.path import join
 from pathlib import Path
 from shutil import copytree, rmtree
@@ -398,8 +398,8 @@ def _purge_retired_caches(db: Database) -> None:
         if error:
             errors.append(f"{job_name}/{file_name}: {error}")
 
-    # Every instance's recovery state holds a copy of the cache that a restore would ship back to it. The copies are hard links to
-    # one capture, so each name is removed from each state.
+    # Every instance's recovery state holds a copy of the cache that a restore would ship back to it. Each state holds files of its own (no inode is
+    # shared with the capture or with another state), so each name is removed from each state.
     # `instances/` also holds regular files (`<key>.stale`, the marker of a state that must not be restored): only a directory has a cache.
     # A link as a state, as its `cache` or as a plugin directory in it is no state of ours (`instance_state._is_whole`): an unlink through it
     # would delete a file elsewhere. The live cache's plugin directories were checked above; its root may be a link to the data volume in the images.
@@ -922,9 +922,10 @@ def _forget_legacy_state() -> None:
         rmtree(CONFIRMED_SET_PATH.with_name(f"{CONFIRMED_SET_PATH.name}.{sibling}"), ignore_errors=True)
     if not CONFIRMED_SET_PATH.is_dir():
         return
+    unreadable: list = []
     try:
         with instance_state.state_lock(CONFIRMED_SET_PATH):
-            recovered = instance_state.sweep_root(CONFIRMED_SET_PATH)
+            recovered = instance_state.sweep_root(CONFIRMED_SET_PATH, unreadable)
     except instance_state.StateRootError as exc:
         # A link planted after the check at the start of the run: nothing was touched, and the run ends here, before the purge and the prune enumerate it.
         _refuse_state_root(exc)
@@ -933,6 +934,10 @@ def _forget_legacy_state() -> None:
         return
     for key in recovered:
         LOGGER.warning(f"Put the last confirmed recovery state of {key} back: an earlier run stopped while replacing it")
+    for key in unreadable:
+        LOGGER.warning(
+            f"Could not read the recovery state of {key} while cleaning up after an interrupted run: both of its directories were kept, and neither was used"
+        )
 
 
 def _forget_deleted_instances(registered_instances) -> None:
@@ -951,7 +956,8 @@ def _forget_deleted_instances(registered_instances) -> None:
     try:
         with instance_state.state_lock(CONFIRMED_SET_PATH):
             for state in sets.iterdir():
-                if state.name.removesuffix(instance_state.STALE_SUFFIX) in kept:
+                # Everything that belongs to a registered host stays, whatever its suffix: its state, its `.old` and `.new` (an interrupted update the sweep or the next push settles), its record.
+                if instance_state.key_of_entry(state.name) in kept:
                     continue
                 if state.is_dir():
                     rmtree(state, ignore_errors=True)
@@ -981,14 +987,9 @@ def _confirmed_set(instance) -> Path | None:
     return instance_state.confirmed_set(CONFIRMED_SET_PATH, instance)
 
 
-def _install_set(staging: Path, final: Path, instance, kinds: list[str], source: str, not_held: tuple[str, ...] = ()) -> None:
-    """Make `staging` the state of `instance`: manifest last, then swap in with the old one kept until the new one is in place."""
-    instance_state.install_set(staging, final, instance, kinds, source, not_held)
-
-
-def _link_or_copy(source, destination, *, follow_symlinks=True):
-    """Copy a file into a set as a hard link when the filesystem allows (the captured files are never written to again)."""
-    return instance_state.link_or_copy(source, destination, follow_symlinks=follow_symlinks)
+def _install_set(staging: Path, final: Path, instance, kinds: list[str], source: str, not_held: tuple[str, ...] = (), pinned: int | None = None) -> None:
+    """Make `staging` the state of `instance`: manifest last, then swap in with the old one kept until the new one is in place. `pinned` is the open staging directory (`open_staging`)."""
+    instance_state.install_set(staging, final, instance, kinds, source, not_held, pinned=pinned)
 
 
 def _new_capture() -> Path:
@@ -1007,21 +1008,77 @@ def _capture_kind(live: Path, destination: Path) -> None:
     copytree(live, destination, symlinks=True, dirs_exist_ok=True)
 
 
-def _remember_confirmed_set(capture: Path, instances) -> list:
+# The token of the publication this run is (set by the main block before anything is sent): the owner of the pending records `_begin_publications` wrote, and the only run that may put those
+# generations back (`_restore_accepted_files`) and return them to plain after a confirmed put-back (`_put_back_confirmed`). None outside a run.
+_PUBLICATION_OWNER = None
+
+# The hostnames a reload was requested of in this run (set by the main block right before the first `POST /reload`). From then on a host may already run the candidate: a put-back of its files
+# (`_undo_partial_push`) is disk only and does not return its record to plain (Rule A: only a definite refusal, or a put-back followed by a confirmed reload, does).
+_RELOAD_ISSUED = set()
+
+
+def _begin_publications(instances, owner=None) -> None:
+    """BEFORE anything is sent: set the eligibility record of every host of this run pending for `owner`, so that no run but this one can put back an older generation of any of them.
+
+    Every host, whatever the order the builds will come in: a kill at any later point, in the build of the first host or of the last, leaves the record of each host that has one pending, so no
+    host has an eligible state older than what it confirms. A host whose record cannot be set pending is warned about and sent to all the same (the push is not changed by it): its older copy is still
+    eligible until the promotion marks it again (`_remember_confirmed_set` says so on the row when it cannot).
+    """
+    owner = owner or _PUBLICATION_OWNER or instance_state.Owner()
+    for instance in instances:
+        try:
+            armed = instance_state.begin_publication(CONFIRMED_SET_PATH, instance, owner)
+        except Exception as exc:
+            LOGGER.warning(f"Could not mark the recovery state of {instance.get('hostname')} as in use: {exc}")
+            if hasattr(owner, "unarmed") and instance.get("hostname") not in owner.unarmed:
+                owner.unarmed.append(instance.get("hostname"))  # not armed, so said on the row unless something settles it
+            continue
+        if not armed:
+            LOGGER.warning(
+                f"Could not mark the recovery state of {instance.get('hostname')} as out of date before the push: if a later reload is refused, an older state may be put back"
+            )
+
+
+def _say_unsettled(instances) -> None:
+    """At the end of the run, success or failure (Rule B): a host this run could not arm (`_PUBLICATION_OWNER.unarmed`) and that nothing settled (a promotion that armed it late, a withdrawal, a confirmed
+    put-back, a release with evidence) is said on the row with the at-risk sentence, together with the causes `_remember_confirmed_set` already noted (the last notice of a run is the one stored). Nothing
+    is said when every host was armed or settled."""
+    owner = _PUBLICATION_OWNER
+    unsettled = instance_state.unsettled_hosts(owner) if owner is not None else []
+    if not unsettled:
+        return
+    causes = dict(getattr(owner, "kept_causes", {}))
+    for host in unsettled:
+        cause = causes.get(host, "")
+        causes[host] = cause if instance_state.OLDER_COPY_UNMARKED in cause else instance_state.unmarked_cause(cause)
+    instance_state.note_unkept_copies([instance for instance in instances if instance.get("hostname") in causes], causes)
+
+
+def _put_back_confirmed(instance) -> None:
+    """The last accepted files of `instance` were put back (and, where a reload followed, it was confirmed): the generation this run held pending is again the last working one."""
+    try:
+        instance_state.restore_eligible(CONFIRMED_SET_PATH, instance, _PUBLICATION_OWNER)
+    except Exception as exc:
+        LOGGER.warning(f"Could not return the recovery state of {instance.get('hostname')} to service after the put-back: {exc}")
+
+
+def _remember_confirmed_set(capture: Path, instances, owner=None) -> list:
     """Promote, for each of `instances`, what was SENT to it in this run (the capture) to its confirmed state.
 
     Called only for the instances whose reload this run saw confirmed. The capture holds the artifacts as they left this
     worker, so the set is what the instance accepted, byte for byte, and nothing is read back from a live directory a later
     job may have changed. A set is replaced instance by instance: the state of an instance this run did not push to, or whose
-    reload was not confirmed, is untouched. Returns the instances whose set could not be built: for each of them the older
-    set is removed rather than kept (it predates the generation just confirmed, and restoring it would put an older
-    configuration over a newer accepted one), so the next run finds no recovery copy for it, warns, and pushes anyway.
+    reload was not confirmed, is untouched. Returns the instances whose set could not be built. The record of every host was set pending BEFORE anything was sent
+    (`_begin_publications`; a caller that did not does it for each host here, before it touches the state) and the record of the new generation is written only as the very last step of an install that
+    succeeded (`install_set`), so a host whose set could not be built stays pending (the older set predates the generation just confirmed, and restoring it would put an older configuration over a newer accepted one): the next
+    run finds no recovery copy for it, warns, and pushes anyway. A host whose record cannot be set pending is not touched at all and says so (`unmarked_cause`).
 
     The whole promotion runs under `state_lock`, so the worker's job-driven cache push never builds in the same `<key>.new`
     at the same moment. When the lock cannot be taken inside its bound nothing is promoted and every instance is returned as
-    failed: each is marked stale (`instance_state.mark_stale`, one new file, no lock needed), which reads as "no recovery
+    failed: each record is withdrawn (`instance_state.withdraw`, no lock needed), which reads as "no recovery
     copy" and keeps an older state from being restored over what the instance now runs.
     """
+    owner = owner or _PUBLICATION_OWNER or instance_state.Owner()
     failed = []
     causes = {}  # hostname -> why its copy could not be kept: the first one is what the run row says (`instance_state.note_unkept_copies`)
     # Promoted from the capture as it was opened for the sends (`_push_captured`), never from its paths: a kind or the capture replaced since changes nothing that is kept,
@@ -1040,13 +1097,24 @@ def _remember_confirmed_set(capture: Path, instances) -> list:
     try:
         with instance_state.state_lock(CONFIRMED_SET_PATH):
             for instance in instances:
+                hostname = instance.get("hostname")
                 final = _set_path(instance)
                 staging = final.with_name(final.name + ".new")
-                rmtree(staging, ignore_errors=True)
+                # PENDING FIRST, record last (`install_set`): from here on a kill, an exception or a failed step leaves the record pending (or naming a generation that is no longer at the path), and nothing older is eligible for a put-back.
+                if not instance_state.begin_publication(CONFIRMED_SET_PATH, instance, owner):
+                    LOGGER.warning(
+                        f"Could not mark the recovery state of {hostname} as out of date, so it was not replaced: if a later reload is refused, an older state may be put back"
+                    )
+                    causes[hostname] = instance_state.unmarked_cause("")
+                    failed.append(instance)
+                    continue
+                pinned = None
                 try:
+                    rmtree(staging, ignore_errors=True)
                     if tree is None:
                         raise OSError(EINVAL, f"the capture {capture} is no longer a directory of the state (a link, or gone)")
                     staging.mkdir(mode=0o700, parents=True)
+                    pinned = instance_state.open_staging(staging)  # held through the copy: what is installed is the directory that holds the checked copy
                     kinds = ["nginx"]
                     configuration = tree.below("nginx", _instance_key(instance.get("hostname", "unknown")), kind="nginx", new=fresh)
                     if configuration is None:
@@ -1057,21 +1125,25 @@ def _remember_confirmed_set(capture: Path, instances) -> list:
                         if shared is not None:
                             shared.copy_to(staging.joinpath(kind))
                             kinds.append(kind)
-                    _install_set(staging, final, instance, kinds, "confirmed reload")
-                except (OSError, ValueError) as exc:
-                    LOGGER.warning(f"Could not keep the confirmed state of {instance.get('hostname')} for a later restore: {exc}")
-                    causes[instance.get("hostname")] = instance_state.keep_failure_cause(exc)
-                    rmtree(staging, ignore_errors=True)
-                    rmtree(final, ignore_errors=True)
+                    _install_set(staging, final, instance, kinds, "confirmed reload", pinned=pinned)
+                except Exception as exc:  # any failure of the build: the host stays pending, whatever the exception was
+                    LOGGER.warning(f"Could not keep the confirmed state of {hostname} for a later restore: {exc}")
+                    causes[hostname] = instance_state.keep_failure_cause(exc)
+                    rmtree(staging, ignore_errors=True)  # housekeeping: the record is what keeps the older state from being restored
                     failed.append(instance)
+                finally:
+                    if pinned is not None:
+                        os_close(pinned)
     except instance_state.StateLockError as exc:
         names = ", ".join(str(instance.get("hostname")) for instance in instances)
-        LOGGER.warning(f"Could not keep the confirmed state of {names} for a later restore: {exc}. Nothing was promoted; the older state is marked stale")
+        LOGGER.warning(f"Could not keep the confirmed state of {names} for a later restore: {exc}. Nothing was promoted; the older state is withdrawn")
         for instance in instances:
             causes[instance.get("hostname")] = instance_state.keep_failure_cause(exc)
-            if not instance_state.mark_stale(CONFIRMED_SET_PATH, instance):
-                LOGGER.error(f"Could not mark the recovery state of {instance.get('hostname')} stale: a restore may put back an older state")
+            if not instance_state.withdraw(CONFIRMED_SET_PATH, instance, owner):
+                LOGGER.error(f"Could not withdraw the recovery state of {instance.get('hostname')}: a restore may put back an older state")
+                causes[instance.get("hostname")] = instance_state.unmarked_cause(causes[instance.get("hostname")])
         instance_state.note_unkept_copies(instances, causes)
+        getattr(owner, "kept_causes", {}).update(causes)
         return list(instances)
     finally:
         # The promotion is the end of the capture: its descriptors go with it.
@@ -1080,6 +1152,7 @@ def _remember_confirmed_set(capture: Path, instances) -> list:
             tree.close()
     # The run stays a success: the line goes to its row as a notice, and the older copy of each of these instances is already gone.
     instance_state.note_unkept_copies(failed, causes)
+    getattr(owner, "kept_causes", {}).update(causes)  # `_say_unsettled` merges the unsettled hosts into what was noted here
     return failed
 
 
@@ -1130,7 +1203,7 @@ def _restore_accepted_files(snapshot: Path, instance) -> bool:
     # not there would otherwise push nothing and call itself done. What was put in its place (another instance's state, or a link to one) is not this instance's.
     # The manifest returned is the one every decision below is taken on, up to the last send, and it carries the opened state: the kinds are opened without
     # following a link now, and what is sent is read through those descriptors, so a swap of any path after this point changes nothing that is sent.
-    manifest = instance_state.open_state(snapshot, instance, pin=True)
+    manifest = instance_state.open_state(snapshot, instance, pin=True, owner=_PUBLICATION_OWNER)
     if manifest is None:
         LOGGER.error(f"The recovery copy of {instance.get('hostname')} is not readable now (it was being replaced): nothing was put back")
         return False
@@ -1202,6 +1275,11 @@ def _restore_from_snapshots(states: dict, instances) -> list:
         for instance, api in zip(restored, caller.apis):
             if not _reload_succeeded(answers.get(_host_of(api))):
                 failed.append(instance)
+            else:
+                _put_back_confirmed(instance)  # put back AND reloaded: the generation it holds is again the last working one
+    # The put-back above works through `_push_configs`, which notes a preparation failure of its own (`_prepare_failed`, already in the log): those notes are the
+    # put-back's, not the reason of the run. The slot keeps the FIRST note, so one left in it would hide the reload failure and the hosts that could not be put back.
+    instance_state.take_refusal()
     # The reason of the run, in place of `Job exited with code 2`: said once, with the hostnames, and without the text NGINX answered.
     put_back = [str(instance.get("hostname", "unknown")) for instance in restored if instance not in failed]
     instance_state.note_refusal(instance_state.reload_refusal_line(put_back, [str(instance.get("hostname", "unknown")) for instance in failed], linked))
@@ -1249,6 +1327,8 @@ def _restore_deferred_hosts(states: dict, api_caller: ApiCaller, instances, resp
             if not put_back:
                 LOGGER.error(f"Could not put the last accepted files back on {hostname}; the candidate may still be on disk there")
                 ok = False
+            else:
+                _put_back_confirmed(instance)  # no reload ran on this host: it still serves that generation
     finally:
         instance_state.take_refusal()
         if kept:
@@ -1284,6 +1364,13 @@ def _undo_partial_push(states: dict, instances) -> list:
                 put_back = False
             if put_back:
                 LOGGER.warning(f"Put the last accepted files back on {hostname} after a push that failed part way")
+                if hostname in _RELOAD_ISSUED:
+                    # A reload was requested of this host before the run was interrupted: it may already run the candidate, and the files put back are not reloaded here. Its record stays pending.
+                    LOGGER.warning(
+                        f"A reload was requested of {hostname} before the push stopped: its recovery state stays out of service until the next successful push"
+                    )
+                else:
+                    _put_back_confirmed(instance)  # no reload ran: the instance still serves that generation
             else:
                 LOGGER.error(f"Could not put the last accepted files back on {hostname}: the push left its files incomplete")
                 mixed.append(instance)
@@ -1472,6 +1559,11 @@ try:
     api_caller = _build_api_caller(instances)
 
     capture_dir = _new_capture()
+    # BEFORE anything is sent: every host's eligibility record goes pending for this run (the generation it names can be put back by this run alone, and only after its put-back is
+    # confirmed is it plain again), so a kill at any later point, whichever host is being built, leaves no host with an older state eligible.
+    _RELOAD_ISSUED.clear()
+    _PUBLICATION_OWNER = instance_state.Owner()
+    _begin_publications(instances, _PUBLICATION_OWNER)
     # From the first byte sent until the candidate is confirmed, or the accepted files are back: an exception in between
     # (the handler at the end of this block) puts them back too, whatever raised it.
     unrestored = True
@@ -1487,6 +1579,9 @@ try:
             _mark_failover(db, left_mixed)
         sys_exit(2)
 
+    _RELOAD_ISSUED.update(
+        instance.get("hostname") for instance in instances
+    )  # BEFORE the request: an interruption from here on may leave a host on the candidate
     reload_ok, reload_responses = _trigger_reload(api_caller)
     if not reload_ok and _reload_left_applied(reload_responses, api_caller):
         # Only the confirmation timed out. Establish which generation is serving before deciding: if the new one
@@ -1600,6 +1695,11 @@ except BaseException as e:
         _roll_back_after_crash(db, states, instances)
     sys_exit(2)
 finally:
+    if _PUBLICATION_OWNER is not None:
+        try:
+            _say_unsettled(instances)
+        except Exception as exc:  # the row loses a sentence, never the exit code
+            LOGGER.warning(f"Could not say which hosts may still have an older recovery copy eligible: {exc}")
     publication.close()
     if capture_dir is not None:
         # The capture is a second copy of everything this run sent, secrets included: it never outlives the run.

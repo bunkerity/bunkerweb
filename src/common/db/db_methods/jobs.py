@@ -78,13 +78,14 @@ class DatabaseJobsMixin(DatabaseMixinBase):
                 run_id_out.append(reference)
         return ""
 
-    def update_job_run_error(self, run: tuple, error: str) -> str:
-        """Set the reason of a SUCCESSFUL run that was written earlier, found by the reference ``add_job_run(..., run_id_out=...)`` handed out.
+    def update_job_run_error(self, run: tuple, error: str, success: bool = True) -> str:
+        """Set the reason of a SUCCESSFUL run (or, with ``success=False``, of a FAILED one) that was written earlier, found by the reference ``add_job_run(..., run_id_out=...)`` handed out.
 
         For a reason that only exists after the row was written: the worker's cache round runs after the run row of the job that asked for it. By that row,
         never "the latest run of that job": a newer dispatch of the same job can have written its own row meanwhile. The id alone is not enough either: the
         run history can be deleted while the round waits (plugin update, excess-runs cleanup) and SQLite gives a freed id to the next row, so the job name and
-        both timestamps must match too. A failed run keeps its own reason, and the row stays a success: only ``error`` changes. Returns ``""`` or an error
+        both timestamps must match too, and so must the kind of row (``success``): a failed run is only reached when the caller says it means one (the notice of a cache round that followed an
+        exit-3 job, which is appended to the failure and replaces nothing). The row keeps its kind: only ``error`` changes. Returns ``""`` or an error
         string, like every mutator here.
         """
         run_id, job_name, start_date, end_date = run
@@ -103,7 +104,7 @@ class DatabaseJobsMixin(DatabaseMixinBase):
                         Jobs_runs.job_name == job_name,
                         Jobs_runs.start_date == start_date,
                         Jobs_runs.end_date == end_date,
-                        Jobs_runs.success.is_(True),
+                        Jobs_runs.success.is_(success),
                     )
                     .values({Jobs_runs.error: error or None}),
                     execution_options={"synchronize_session": False},
@@ -113,7 +114,7 @@ class DatabaseJobsMixin(DatabaseMixinBase):
                 with suppress(Exception):
                     session.rollback()
                 return str(e)
-        return "" if updated else f"There is no successful run of {job_name} with id {run_id} to update"
+        return "" if updated else f"There is no {'successful' if success else 'failed'} run of {job_name} with id {run_id} to update"
 
     def clear_deferred_job_runs(self, *reason_prefixes: str, before: datetime) -> str:
         """Drop a ``deferred:`` marker that a later push has since made false.

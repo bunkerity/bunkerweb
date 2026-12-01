@@ -55,12 +55,12 @@ def test_one_instance_whose_copy_cannot_be_built_is_named_and_the_run_stays_a_su
     push, _fleet, instances, states = _flow(tmp_path)
     real = push._install_set
 
-    def install(staging, final, instance, kinds, source):
+    def install(staging, final, instance, kinds, source, not_held=(), pinned=None):
         if instance["hostname"] == "bw-2":
             raise instance_state.CaptureChanged(
                 errno.EINVAL, "/var/lib/bunkerweb/accepted/.capture-1/shared/cache changed after it was sent, so it is not kept"
             )
-        return real(staging, final, instance, kinds, source)
+        return real(staging, final, instance, kinds, source, not_held, pinned=pinned)
 
     push._install_set = install
     assert _run_main_flow(push, tmp_path, instances, states) == 0, "the exit code is unchanged"

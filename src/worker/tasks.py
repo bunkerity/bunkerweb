@@ -7,6 +7,7 @@ from pathlib import Path
 from shutil import copytree
 from socket import SOCK_STREAM, getaddrinfo, socket as new_socket
 from threading import Event, Lock, Thread
+from traceback import format_exc
 from typing import Optional
 from uuid import uuid4
 
@@ -172,7 +173,10 @@ def _delivery_attempt(task_id: str, broker_url: str, logger) -> int:
             client.expire(key, 86400)
         return attempt
     except Exception as exc:
-        logger.warning(f"Could not read the delivery counter, running the job unbounded: {exc}")
+        logger.warning(
+            f"Could not read the delivery counter, running the job unbounded: {exc}. A redelivery of a run that died after writing its output cannot be told from a first delivery now: "
+            "if this is one, its output reaches the instances only with the next cache push"
+        )
         return 0
 
 
@@ -187,39 +191,56 @@ def _delivery_attempt(task_id: str, broker_url: str, logger) -> int:
 # the set grew. /usr/share/bunkerweb/utils is on PYTHONPATH in all three worker targets.
 from job_queues import queue_for  # type: ignore # noqa: E402
 from instance_state import (  # type: ignore # noqa: E402
+    COPY_NOT_USABLE,
     NOTICE_PREFIX,
+    OLDER_COPY_UNMARKED,
+    REFUSAL_MAX_LENGTH,
     STATE_ROOT,
     Capture,
+    Owner,
     StateLockError,
     StateRootError,
     archive_kwargs,
+    begin_publication,
     confirmed_set,
+    cut_text,
+    discard_leftovers,
+    fitted_at_risk,
     forget_cache,
     host_of,
     holds_cache,
     host_names,
     keep_failure_cause,
     kind_directory,
-    mark_stale,
+    registered_names,
+    restore_eligible,
+    withdraw,
+    note_enumerated,
     note_owed,
     note_refusal,
+    note_unenumerated,
     open_capture,
     open_state,
     promote_cache,
     publication_lock,
     refused_warning,
     row_cause,
+    row_kind,
+    set_path,
     state_lock,
     state_stamp,
+    sweep_root,
     take_notice,
     take_owed,
     take_refusal,
     track_unkept_caches,
     unlisted_entries,
     unlisted_warning,
+    unmarked_cause,
+    unsettled_hosts,
 )
 from reload_confirmation import hosts_confirmed_late  # type: ignore # noqa: E402
-from reload_outcome import is_unconfirmed_reply  # type: ignore # noqa: E402
+from reload_outcome import BUSY_REPLIES, NOT_ATTEMPTED_REPLY, is_unconfirmed_reply  # type: ignore # noqa: E402
 from jobs import (  # type: ignore # noqa: E402
     JOB_DEFERRAL_PREFIX,
     JOB_REQUEUE_COUNT_ENV,
@@ -281,6 +302,8 @@ RELOAD_TIMEOUT = (5, 30)
 # recorded failed but still published, where a plain failure (2) publishes nothing.
 SUCCESS_CODES = (0, 1)
 CHANGED_CODES = (1, 3)
+# The reason of a failed run for which nothing safe to show is known (the executor kept none): the details are in the worker log.
+JOB_FAILED_NO_REASON = "The job failed without a recorded reason; the worker log has the details"
 # Long enough to cover a push plus a reload with configuration testing on a slow instance. The
 # holder deletes the key when it is done, so this only matters when a worker dies mid-reload.
 # DEV-2b3 (port of dev 462c1e851): the push read budget is no longer flat -- `folder_push_timeout`
@@ -581,6 +604,22 @@ def _push_service_count(logger=None) -> int:
     return len(os.getenv("SERVER_NAME", "").split())
 
 
+def _settle_interrupted_swaps(logger) -> None:
+    """Before the targets are chosen: put back what a swap that stopped between its two renames left (`<key>.old` and no `<key>`), the sweep a full push runs, under `state_lock`.
+
+    A host that holds only `<key>.old` is then a host with a state, so the round tracks it and updates it (marked first) instead of leaving it for a later sweep to bring the older state
+    back over what this round confirms. The sweep is housekeeping: a lock that cannot be taken only costs this (`_may_hold_state` still keeps such a host as a target).
+    """
+    try:
+        with state_lock(STATE_ROOT):
+            recovered = sweep_root(STATE_ROOT)
+    except (OSError, StateLockError) as exc:
+        logger.warning(f"Not cleaning the recovery state directory before the cache push: {exc}")
+        return
+    for key in recovered:
+        logger.warning(f"Put the last confirmed recovery state of {key} back: an earlier run stopped while replacing it")
+
+
 def _recovery_targets(apis) -> list:
     """The `(instance, api)` pairs of this push that have a recovery state to keep in step with what they are sent.
 
@@ -590,7 +629,18 @@ def _recovery_targets(apis) -> list:
     rows = getattr(apis, "bw_instances", None)
     if not isinstance(rows, list):
         return []
-    return [(row, api) for row, api in zip(rows, apis.apis) if confirmed_set(STATE_ROOT, row) is not None]
+    return [(row, api) for row, api in zip(rows, apis.apis) if _may_hold_state(row)]
+
+
+def _may_hold_state(row) -> bool:
+    """Whether the instance has a recovery state, or MAY have one: a state that could not be read is no proof of none (`_keep_cache_recovery` marks it stale), and a `<key>.old` left aside is
+    the older state a sweep would bring back: both stay targets."""
+    unreadable: list = []
+    try:
+        directory = set_path(STATE_ROOT, row)
+        return confirmed_set(STATE_ROOT, row, unreadable) is not None or bool(unreadable) or directory.with_name(directory.name + ".old").exists()
+    except OSError:
+        return True
 
 
 def _open_recovery_capture(targets, logger) -> Optional[Capture]:
@@ -608,7 +658,11 @@ def _open_recovery_capture(targets, logger) -> Optional[Capture]:
     try:
         with state_lock(STATE_ROOT):
             capture = open_capture(STATE_ROOT, "cache")
-            capture.stamps = {instance.get("hostname"): state_stamp(STATE_ROOT, instance) for instance, _api in targets}
+            for instance, _api in targets:
+                try:
+                    capture.stamps[instance.get("hostname")] = state_stamp(STATE_ROOT, instance)
+                except OSError as exc:
+                    capture.stamps[instance.get("hostname")] = exc  # a stamp that could not be read: never compared, a failure of that host
         return capture
     except (OSError, StateLockError) as exc:
         logger.warning(f"Could not prepare a copy of the cache for the recovery states ({exc}); sending it as it is, their cache is no longer kept")
@@ -637,6 +691,73 @@ def _copy_cache_for_recovery(capture: Optional[Capture], logger):
     except OSError as exc:
         logger.warning(f"Could not copy the cache for the recovery states ({exc}); sending it as it is, their cache is no longer kept")
         return None
+
+
+def _round_destinations(apis, owner: Optional[Owner] = None, logger=None) -> list:
+    """The `(instance row, api)` pairs the round sends to: whatever the list is built from (Rule B). The rows of the database list when the caller carries them, else a row made of the hostname of each
+    api (the `BUNKERWEB_INSTANCES` fallback, which can name a host registered earlier, in a database outage). A destination is armed (`_begin_round`) but only a target (`_recovery_targets`: identity
+    validated) is ever promoted or put back, so a fallback host is left pending after a confirmed reload."""
+    rows = getattr(apis, "bw_instances", None)
+    if isinstance(rows, list):
+        return list(zip(rows, apis.apis))
+    members = getattr(apis, "apis", None)
+    if not isinstance(members, list):
+        return []
+    # A record is filed under the hostname the database gave, `host_of` is lower case: every name this host is filed under is armed (`registered_names`). A listing of the records that FAILED proves
+    # nothing: that host could not be armed (`owner.unarmed`: the send still happens, the host is on the row until something settles it).
+    destinations = []
+    for api in members:
+        host, uncertain = host_of(api), []
+        destinations.extend(({"hostname": name}, api) for name in registered_names(STATE_ROOT, host, uncertain))
+        if not uncertain:
+            note_enumerated(owner, host)
+        elif owner is not None and host not in getattr(owner, "unenumerated", ()):
+            # Not `owner.unarmed`: arming the record named `host` (if there is one) must not settle the names that were never looked at.
+            note_unenumerated(owner, host)
+            if logger is not None:
+                logger.warning(
+                    f"Could not list the recovery records of {host} ({uncertain[0]}); its older copy may not be marked as out of date before the cache push: if a later reload is refused, an older cache may be put back on it"
+                )
+    return destinations
+
+
+def _note_unsettled(owner: Owner) -> None:
+    """At the end of the round: a host this round could not arm and that nothing settled (a promotion that armed it late, a withdrawal, a put-back with Rule A evidence, a release) says so on the row,
+    with the at-risk sentence, whatever the row is (success or failure) and whichever host it is (a target or a fallback destination). Nothing is said for a host armed and settled.
+    """
+    hosts = unsettled_hosts(owner)
+    if hosts:
+        track_unkept_caches([], [(host, unmarked_cause("")) for host in hosts])
+
+
+def _begin_round(destinations, owner: Owner, logger) -> None:
+    """BEFORE the cache is sent: the record of every destination of the round (`_round_destinations`) goes pending for `owner`, whatever the order the promotions will come in.
+
+    A kill, an exception or a failed step at any later point then leaves each of those hosts without an eligible state older than what it confirms (`instance_state.begin_publication`). A host whose record
+    cannot be set pending is said in the log, and the cache is sent to it all the same: what is sent does not change; its promotion tries the record again and says so on the row when it cannot.
+    """
+    for instance, _api in destinations:
+        name = instance.get("hostname")
+        try:
+            armed = begin_publication(STATE_ROOT, instance, owner)
+        except Exception as exc:
+            logger.warning(f"Could not mark the recovery state of {name} as in use: {exc}")
+            if hasattr(owner, "unarmed") and name not in owner.unarmed:
+                owner.unarmed.append(name)  # not armed, so said on the row unless something settles it
+            continue
+        if not armed:
+            logger.warning(
+                f"Could not mark the recovery state of {name} as out of date before the cache push: if a later reload is refused, an older cache may be put back on it"
+            )
+
+
+def _release_round(destinations, owner: Owner, logger) -> None:
+    """The round ended before anything reached an instance: the records it set pending (and the hosts it could not arm) are exactly what the instances run, so they are plain again (evidence i of Rule A)."""
+    for instance, _api in destinations:
+        try:
+            restore_eligible(STATE_ROOT, instance, owner)
+        except Exception as exc:
+            logger.warning(f"Could not return the recovery state of {instance.get('hostname')} to service: {exc}")
 
 
 class ReloadLeaseError(RuntimeError):
@@ -791,7 +912,15 @@ def _all_took(apis, responses: dict) -> bool:
 
 
 def _keep_cache_recovery(
-    targets, capture: Optional[Capture], cache: Optional[Path], responses: dict, logger, lease: "Optional[ReloadLease]" = None, locality: Optional[dict] = None
+    targets,
+    capture: Optional[Capture],
+    cache: Optional[Path],
+    responses: dict,
+    logger,
+    lease: "Optional[ReloadLease]" = None,
+    locality: Optional[dict] = None,
+    owner: Optional[Owner] = None,
+    reload_issued: bool = True,
 ) -> list:
     """Make the recovery state of each instance agree with its own answer, so that a later refused save restores THIS cache.
 
@@ -802,7 +931,10 @@ def _keep_cache_recovery(
     instead (no lock needed) and nothing is promoted. An instance that did not take the reload has the older cache of its state
     put back on its disk (`_put_back_accepted_cache`), so a restart loads the last accepted one. Returns the hostnames whose
     accepted cache could not be put back. `lease` is checked before each put-back but does not stop it (see there); `locality`
-    is the dict of the round that remembers which instances read this worker's own cache directory.
+    is the dict of the round that remembers which instances read this worker's own cache directory. `owner` is the token of the publication this round is: the records of its hosts were set
+    pending for it before the send (`_begin_round`), so only it reads those states as eligible, and it returns a host's record to plain only after the put-back of that host was made AND the refusal
+    is certain (Rule A, `_reload_refused_for_certain`): `reload_issued` False says that no reload was requested of any host (the cache send failed, or the lease was lost before `/reload`), so what each
+    host runs is what its state says; otherwise a missing reply, one that is no object, an empty one or the confirmation timeout leaves the record pending (the host may already run the new generation).
     """
     taken = [(instance, api) for instance, api in targets if _reload_took(responses.get(host_of(api)))]
     refused = [(instance, api) for instance, api in targets if not _reload_took(responses.get(host_of(api)))]
@@ -814,21 +946,62 @@ def _keep_cache_recovery(
             with state_lock(STATE_ROOT):
                 for instance, _api in taken:
                     name = instance.get("hostname")
+                    failures: list = []
+                    unmarked: list = []  # `promote_cache` appends to it when its invalidation of the older state is not certain
                     try:
                         # `promote_cache` answers False both for an instance with no state (nothing was lost) and for a copy it could not build.
-                        had_state = confirmed_set(STATE_ROOT, instance) is not None
+                        unreadable: list = []
+                        try:
+                            had_state = confirmed_set(STATE_ROOT, instance, unreadable, owner) is not None
+                        except OSError as exc:
+                            unreadable.append(exc)
+                            had_state = False
+                        if unreadable:
+                            unkept.append((name, _unreadable_state_cause(instance, unreadable[0], logger, owner)))
+                            continue
+                        if not had_state and discard_leftovers(STATE_ROOT, instance):
+                            # A swap that was interrupted left an older directory and nothing eligible (the sweep before the round could not run, or the record does not name it): there is nothing to
+                            # promote into and nothing to invalidate, and the host says so instead of leaving it for a later sweep.
+                            logger.warning(
+                                f"The recovery state of {name} was left by an interrupted update and is not usable: it was removed, and the cache was not kept for it"
+                            )
+                            unkept.append((name, COPY_NOT_USABLE))
+                            continue
+                        # The two stamps of the state (when the round began, now) are compared only when BOTH were read: a read that failed is a failure of that host, never "replaced by a newer state".
+                        began = now = stamp_error = None
+                        if cache is not None and capture is not None:
+                            began = capture.stamps.get(name)
+                            if isinstance(began, OSError):
+                                stamp_error = began
+                            else:
+                                try:
+                                    now = state_stamp(STATE_ROOT, instance, owner)
+                                except OSError as exc:
+                                    stamp_error = exc
                         if cache is None or capture is None:
-                            forget_cache(STATE_ROOT, instance)
-                            if had_state:
-                                unkept.append((name, "no copy of the cache was taken for it"))
-                        elif state_stamp(STATE_ROOT, instance) != capture.stamps.get(name):
-                            # Another writer changed the state of this host while the round ran. Only a state that is there and holds a cache stands for the copy of this round
+                            # The state is marked first, then opened and verified once and rewritten relative to that directory (`forget_cache`); not certain: it could not be marked, so the older cache may still be selected.
+                            certain = forget_cache(STATE_ROOT, instance, owner)
+                            if had_state or not certain:
+                                cause = "no copy of the cache was taken for it"
+                                unkept.append((name, cause if certain else _older_copy_unmarked(name, cause, logger)))
+                        elif stamp_error is not None:
+                            unkept.append((name, _unreadable_state_cause(instance, stamp_error, logger, owner)))
+                        elif now != began:
+                            # Another writer changed the state of this host while the round ran (two stamps that were both READ, and differ). Only a state that is there and holds a cache stands for the copy of this round
                             # (it is newer): one that is gone, or that holds no cache, is no copy of it, so the host keeps its notice (and gets one if it had a state when the round began).
-                            if holds_cache(STATE_ROOT, instance):
+                            if holds_cache(STATE_ROOT, instance, owner):
                                 logger.warning(f"The recovery state of {name} was replaced by a full push while this cache push ran: keeping the newer state")
                                 updated.append(name)
                             else:
-                                gone = confirmed_set(STATE_ROOT, instance) is None
+                                again: list = []
+                                try:
+                                    gone = confirmed_set(STATE_ROOT, instance, again, owner) is None
+                                except OSError as exc:
+                                    gone = True
+                                    again.append(exc)
+                                if again:  # the state could not be read this time: not "gone", and not to be selected again once reads recover
+                                    unkept.append((name, _unreadable_state_cause(instance, again[0], logger, owner)))
+                                    continue
                                 logger.warning(
                                     f"The recovery state of {name} {'is gone' if gone else 'was replaced by one that holds no cache'} after this cache push ran: "
                                     "its recovery copy was not updated with the cache"
@@ -837,32 +1010,100 @@ def _keep_cache_recovery(
                                     unkept.append(
                                         (name, "its recovery copy is no longer there" if gone else "the recovery copy that replaced it holds no cache")
                                     )
-                        elif promote_cache(STATE_ROOT, instance, cache):
+                        elif promote_cache(STATE_ROOT, instance, cache, failure=failures, unmarked=unmarked, owner=owner):
                             updated.append(name)
-                        elif had_state:
-                            unkept.append((name, "the copy of the cache could not be built"))
+                        elif had_state or unmarked:
+                            # `promote_cache` swallowed the exception that made the build fail and handed it back: the log has it, the row has its cause (`row_cause`).
+                            if failures:
+                                logger.warning(f"Could not update the recovery copy of the cache of {name}: {failures[0]}")
+                                cause = keep_failure_cause(failures[0])
+                            else:
+                                cause = "the recovery copy was not updated" if unmarked else "the copy of the cache could not be built"
+                            unkept.append((name, _older_copy_unmarked(name, cause, logger) if unmarked else cause))
                     except Exception as exc:
                         logger.warning(f"Could not keep the cache sent to {name} for a later restore: {exc}")
-                        unkept.append((name, keep_failure_cause(exc)))
+                        cause = keep_failure_cause(exc)
+                        unkept.append((name, _older_copy_unmarked(name, cause, logger) if unmarked else cause))
         except StateLockError as exc:
-            logger.warning(f"Could not keep the cache sent for a later restore: {exc}. Nothing was promoted; the older states are marked stale")
+            logger.warning(f"Could not keep the cache sent for a later restore: {exc}. Nothing was promoted; the older states are withdrawn")
             updated = []
-            unkept = [(instance.get("hostname"), keep_failure_cause(exc)) for instance, _api in taken]
+            unkept = []
             for instance, _api in taken:
-                if not mark_stale(STATE_ROOT, instance):
-                    logger.error(f"Could not mark the recovery state of {instance.get('hostname')} stale: a restore may put back an older cache")
+                cause = keep_failure_cause(exc)
+                if not withdraw(STATE_ROOT, instance, owner):
+                    logger.error(f"Could not withdraw the recovery state of {instance.get('hostname')}: a restore may put back an older cache")
+                    cause = unmarked_cause(cause)
+                unkept.append((instance.get("hostname"), cause))
         # Per host, across the rounds of one run: a host is cleared only when ITS copy was updated here, never because another host confirmed.
         track_unkept_caches(updated, unkept)
     not_put_back = []
     locality = {} if locality is None else locality
     for instance, api in refused:
-        if not _put_back_accepted_cache(instance, api, logger, lease, locality):
+        certain = (not reload_issued) or _reload_refused_for_certain(responses.get(host_of(api)))
+        if not _put_back_accepted_cache(instance, api, logger, lease, locality, owner, refused=certain):
             not_put_back.append(str(instance.get("hostname")))
     return not_put_back
 
 
+def _unreadable_state_cause(instance, error, logger, owner=None) -> str:
+    """A recovery state that could not be READ (an inspection that failed proves no absence: once reads recover an older cache would be selected again): its record is withdrawn, no lock needed.
+
+    Returns the cause for the host's notice: the failure (`keep_failure_cause`), with the fixed sentence of `_older_copy_unmarked` when the record could not be withdrawn.
+    """
+    name = instance.get("hostname")
+    logger.warning(f"Could not read the recovery state of {name}: {error}")
+    cause = keep_failure_cause(error)
+    return cause if withdraw(STATE_ROOT, instance, owner) else _older_copy_unmarked(name, cause, logger)
+
+
+def _older_copy_unmarked(name, cause: str, logger) -> str:
+    """The cause of a host whose older recovery copy could not be invalidated for certain: said in the worker log, and on the row with a fixed sentence (`unmarked_cause`)."""
+    logger.warning(f"Could not mark the older recovery copy of {name} as out of date: if a later reload is refused, an older cache may be put back on it")
+    return unmarked_cause(cause)
+
+
 def _reload_took(answer) -> bool:
     return isinstance(answer, dict) and answer.get("status") == "success"
+
+
+# The replies of `POST /reload` (`src/bw/lua/bunkerweb/api.lua`) that PROVE the candidate did not take effect: each is given before nginx was signalled, so the instance still runs the
+# generation it ran before (Rule A (ii)). A closed list; every other reply, known or unknown, keeps the record pending (a reply that comes after the signal, or that cannot tell whether it was sent):
+#   api.lua:818  `cannot take the swap lock: <reason>` and :824 `a configuration swap is still in progress` (`BUSY_REPLIES`: the handler returns before `reload_locked`)
+#   api.lua:688  `reload not attempted: <reason>` (`NOT_ATTEMPTED_REPLY`: the preflight used its budget, nothing signalled)
+#   api.lua:661  `cannot run ModSecurity audit preflight` (the preflight did not start)
+#   api.lua:725  `config check failed: <nginx -t output>` (the configuration test failed before the signal)
+#   api.lua:734, :742  `reload failed: can't create reload marker: ...`, `reload failed: can't write reload marker: ...` (before the signal)
+#   api.lua:775  `err = <kill error>` when `kill(HUP)` itself failed and no service reload was tried: every error but `Operation not permitted` (that one goes to the `sudo ... service reload` fallback, whose
+#                failure carries the same text, and a command that failed may have signalled nginx)
+# NOT on the list: api.lua:348/:784 `reload failed: initialization did not confirm readiness` (given AFTER the HUP: `read_reload_marker` returns nil on an open error, `api.lua:315`, and `confirm_reload` reads that as a changed marker, so the
+# candidate may be starting), api.lua:709 (the free text of the preflight script: no fixed prefix to recognise), :773 `reload failed: the service reload did not finish inside the Ns budget` (the FreeBSD
+# command was killed by the deadline and may already have signalled nginx), :356/:784 `reload failed: timed out waiting for new workers ...` (nginx was signalled and may serve the candidate), :833 `reload failed: <error>` (the handler raised, at an unknown point), a missing reply, and anything else.
+_REFUSED_BEFORE_THE_SIGNAL = (
+    *BUSY_REPLIES,
+    NOT_ATTEMPTED_REPLY,
+    "cannot run ModSecurity audit preflight",
+    "config check failed",
+    "reload failed: can't create reload marker",
+    "reload failed: can't write reload marker",
+)
+_SIGNAL_NOT_SENT = "err = "
+_SIGNAL_MAYBE_SENT = "err = Operation not permitted"
+
+
+def _reload_refused_for_certain(answer) -> bool:
+    """Whether the host ANSWERED that the reload was refused BEFORE nginx was signalled, so that it still runs the generation it ran before (Rule A (ii)).
+
+    A closed list (`_REFUSED_BEFORE_THE_SIGNAL`, with the `api.lua` lines): a missing reply, an answer that is no object or says nothing, the confirmation timeout, a failure after the signal, the
+    timeout of the FreeBSD service reload and any text this version does not know are not evidence.
+    """
+    if not isinstance(answer, dict) or answer.get("status") == "success":
+        return False
+    message = answer.get("msg")
+    if not isinstance(message, str):
+        return False
+    if message.startswith(_REFUSED_BEFORE_THE_SIGNAL):
+        return True
+    return message.startswith(_SIGNAL_NOT_SENT) and not message.startswith(_SIGNAL_MAYBE_SENT)
 
 
 def _caller_for(api):
@@ -974,7 +1215,9 @@ def _lookup_shares_cache_directory(host: str, round_state: Optional[dict]) -> bo
     return False
 
 
-def _put_back_accepted_cache(instance, api, logger, lease: "Optional[ReloadLease]" = None, locality: Optional[dict] = None) -> bool:
+def _put_back_accepted_cache(
+    instance, api, logger, lease: "Optional[ReloadLease]" = None, locality: Optional[dict] = None, owner: Optional[Owner] = None, refused: bool = False
+) -> bool:
     """The reload of this instance was refused or never confirmed: put the cache of its last accepted state back on its disk.
 
     The push already replaced the instance's `/var/cache/bunkerweb` with the new cache, and nginx kept its old workers, so a
@@ -986,13 +1229,17 @@ def _put_back_accepted_cache(instance, api, logger, lease: "Optional[ReloadLease
     would replace the worker's live cache with it, and the owed retry would then send, confirm and acknowledge material that is
     no longer there. That is established first (`_shares_cache_directory`), and such an instance keeps the refused cache on its
     disk until the next push, which is reported by name.
+
+    The put-back is disk only: the record of the host returns to plain only when `refused` says that the host cannot run what was sent (nothing was requested of it, or it answered with a definite
+    refusal of the reload: Rule A). Otherwise it stays pending for `owner` and the host has no recovery copy until the next successful full push.
     """
     name = instance.get("hostname")
-    state = confirmed_set(STATE_ROOT, instance)
+    state = confirmed_set(STATE_ROOT, instance, owner=owner)
     # Read once more, now: it must still be a valid manifest of this very instance (`open_state`), and it is the only one the decisions below are taken on. The
     # state is opened once here (`pin`): the cache is sent from the directory that was opened and checked, never from a path resolved again at the send, so a
-    # swap of the cache directory or of the state directory after this point changes nothing that is sent.
-    manifest = open_state(state, instance, pin=True) if state is not None else None
+    # swap of the cache directory or of the state directory after this point changes nothing that is sent. The record of its host is pending for `owner` (the round that
+    # sent the cache): only that round reads it as eligible, and it returns it to plain below once the put-back was made.
+    manifest = open_state(state, instance, pin=True, owner=owner) if state is not None else None
     if state is None or manifest is None:
         logger.error(f"{name} did not take the cache reload and this worker holds no recovery copy of it: the cache it was sent stays on its disk")
         return False
@@ -1047,12 +1294,17 @@ def _put_back_accepted_cache(instance, api, logger, lease: "Optional[ReloadLease
             logger.error(f"Could not put the last accepted cache back on {name}: the cache it was sent stays on its disk")
         else:
             logger.warning(f"Put the last accepted cache back on {name}: its reload was not confirmed")
+            # Put back, and the instance serves the generation of that state again only when it is certain that it never took the new one (`refused`): only then is the record plain (for any run).
+            if refused:
+                restore_eligible(STATE_ROOT, instance, owner)
+            else:
+                logger.warning(f"The reload of {name} was not refused for certain: its recovery copy stays out of service until the next successful push")
         return put_back
     finally:
         manifest.tree.close()
 
 
-def _stand_down_after_send(exc: "ReloadLeaseError", apis, targets, capture, cache, logger, locality: dict) -> "ReloadLeaseError":
+def _stand_down_after_send(exc: "ReloadLeaseError", apis, targets, capture, cache, logger, locality: dict, owner: Optional[Owner] = None) -> "ReloadLeaseError":
     """The cache was sent and the reload lock cannot be shown to be this round's: no reload is requested, the last accepted cache goes back.
 
     Without this the instances that already received the candidate cache would keep it with no reload coming and no put-back, and a
@@ -1067,7 +1319,7 @@ def _stand_down_after_send(exc: "ReloadLeaseError", apis, targets, capture, cach
     The put-back is the usual one (`_put_back_accepted_cache`: an instance on this host or without a usable copy is skipped and named).
     Returns the exception to raise, the same class as `exc`, whose message names what could not be put back.
     """
-    not_put_back = _keep_cache_recovery(targets, capture, cache, {}, logger, None, locality)
+    not_put_back = _keep_cache_recovery(targets, capture, cache, {}, logger, None, locality, owner, reload_issued=False)
     held = {id(api) for _instance, api in targets}
     # An instance with no recovery state at all received the cache too, and has nothing to be given back.
     every = apis.apis if isinstance(getattr(apis, "apis", None), list) else []
@@ -1197,6 +1449,8 @@ def _request_reload_debounced(apis, broker_url: str, logger) -> None:
             # two interleaved writers cannot be ordered to. The states a round keeps are read, and the instances touched, only
             # inside it. The wait is bounded; the reload lease is renewed meanwhile, so waiting for it never costs the lock.
             publication = ExitStack()
+            # The token of THIS publication: the records of its hosts go pending for it before the send, and only it reads them as eligible until they are plain again.
+            owner = Owner()
             try:
                 publication.enter_context(publication_lock(STATE_ROOT))
             except StateRootError as exc:
@@ -1211,7 +1465,9 @@ def _request_reload_debounced(apis, broker_url: str, logger) -> None:
                 note_refusal(f"Another publication still owns the instances ({row_cause(exc)}); nothing was sent")
                 return
             try:
+                _settle_interrupted_swaps(logger)
                 targets = _recovery_targets(apis)
+                destinations = _round_destinations(apis, owner, logger)
                 captured = _open_recovery_capture(targets, logger)
                 not_restored = []
                 cache = None
@@ -1222,6 +1478,7 @@ def _request_reload_debounced(apis, broker_url: str, logger) -> None:
                             cache = _copy_cache_for_recovery(captured, logger)
                             # Sizing (a database query) first: it is slow and the lease may change hands meanwhile.
                             push_timeout = folder_push_timeout(30, _push_service_count(logger))
+                            _begin_round(destinations, owner, logger)  # every destination, BEFORE the first byte is sent
                             attempted = True
                             try:
                                 # The archive is built inside `send_files`, which then runs `lease.verify` and sends at once: the check is
@@ -1249,7 +1506,9 @@ def _request_reload_debounced(apis, broker_url: str, logger) -> None:
                         if attempted and not sent:
                             # Some instance may already hold the new cache with no reload coming: none of them has confirmed it.
                             # Outside the cache publication lock: the put-back sends from the state, not from the live directory.
-                            not_restored = _keep_cache_recovery(targets, captured, cache, {}, logger, lease, locality)
+                            not_restored = _keep_cache_recovery(targets, captured, cache, {}, logger, lease, locality, owner, reload_issued=False)
+                        elif not attempted:
+                            _release_round(destinations, owner, logger)  # nothing reached an instance: what each one runs is what its state says
                     if not sent:
                         raise RoundFailure("Failed to send /var/cache/bunkerweb to BunkerWeb instances", ROUND_SEND_FAILED)
 
@@ -1261,7 +1520,7 @@ def _request_reload_debounced(apis, broker_url: str, logger) -> None:
                     except ReloadLeaseError as exc:
                         # The cache is on the instances and no reload will confirm it: the publication lock this round still holds is
                         # what serializes the writers of the instances, so the last accepted cache goes back before it is let go.
-                        raise _stand_down_after_send(exc, apis, targets, captured, cache, logger, locality) from exc
+                        raise _stand_down_after_send(exc, apis, targets, captured, cache, logger, locality, owner) from exc
                     reloaded, reload_responses = apis.send_to_apis("POST", f"/reload?test={test}", timeout=RELOAD_TIMEOUT, response=True)
                     if not reloaded:
                         # Decided like a full push decides it: from the generation that became ready, before the copy is dropped.
@@ -1269,11 +1528,12 @@ def _request_reload_debounced(apis, broker_url: str, logger) -> None:
                     record_reload_responses(get_worker_db(), reload_responses, fleet=True, logger=logger)
                     # Per instance, before the raise below: the ones that took the reload run the new cache even if another did
                     # not, and the ones that did not have the last accepted cache put back on their disk.
-                    not_restored = _keep_cache_recovery(targets, captured, cache, reload_responses, logger, lease, locality)
+                    not_restored = _keep_cache_recovery(targets, captured, cache, reload_responses, logger, lease, locality, owner)
                 finally:
                     if captured is not None:
                         captured.release()
             finally:
+                _note_unsettled(owner)
                 publication.close()
             if not reloaded:
                 raise RoundFailure(
@@ -1358,6 +1618,32 @@ def _row_reason(error: Optional[str], refusal: Optional[str], notice: Optional[s
     return (JOB_DEFERRAL_PREFIX if deferrals else NOTICE_PREFIX) + "; ".join(deferrals + notices)
 
 
+# What a failed row keeps of its own failure before the at-risk notice is formatted into the rest: its fixed sentence, cut to this many characters when it is longer.
+FAILED_ROW_PRIMARY_MIN = 100
+
+
+def _failed_row(error: str, refusal: str, notice: Optional[str]) -> str:
+    """The `error` of a failed run that carries the at-risk notice: its refusal (the primary failure) or its exit-code reason, then, when another host of the same run could not have its older recovery
+    copy invalidated (the notice names `OLDER_COPY_UNMARKED`), that warning, in at most `REFUSAL_MAX_LENGTH` characters in all. The same composer writes a full push row and a round row.
+
+    Composed to fit, not cut afterwards: the room of the primary failure is reserved first (all of it up to `FAILED_ROW_PRIMARY_MIN` characters), the at-risk summary is then formatted into what
+    remains with the `and N more` form (`instance_state.fitted_at_risk`), so its consequence sentence is always whole, and what the notice left over goes back to the primary failure, which is cut
+    (`...`) only when it is longer. A row that fits as it is stays exactly `<head>. <notice>`. An ordinary notice (the older copy is certainly out of use) adds nothing to a failed run, as before.
+    """
+    head = refusal or error  # a mixed push can exit 2 with an at-risk notice and no refusal: the exit-code reason is then what the notice is appended to
+    if not notice or OLDER_COPY_UNMARKED not in notice:
+        return head
+    if len(head) + 2 + len(notice) <= REFUSAL_MAX_LENGTH:
+        return f"{head}. {notice}"
+    fitted = fitted_at_risk(notice, REFUSAL_MAX_LENGTH - 2 - min(len(head), FAILED_ROW_PRIMARY_MIN))
+    if fitted is None:
+        # A plain line with no structure to format again (the instance_state builders always give one): the old rule, the refusal is the part that is cut, the line is kept whole.
+        room = REFUSAL_MAX_LENGTH - len(notice) - 2
+        return f"{head if len(head) <= room else cut_text(head, room) if room >= 24 else error}. {notice}"
+    room = REFUSAL_MAX_LENGTH - 2 - len(fitted)
+    return f"{head if len(head) <= room else cut_text(head, room)}. {fitted}"
+
+
 def _host_key(host) -> str:
     """A hostname as `host_of` files it (the endpoint of an instance gives it in lower case and without the brackets of an IPv6 literal)."""
     return str(host).casefold().strip("[]")
@@ -1429,20 +1715,29 @@ def _record_round_refusal(
     The row stays a success: the job did its work. A refusal or a failure of the round leaves the push owed and retried, which is a deferral, so it takes the form the "Deferred" pill reads
     (`JOB_DEFERRAL_PREFIX`); a notice (a recovery copy that could not be updated) is not, and takes `NOTICE_PREFIX` (`_row_reason`). A reason the run already carries is kept in front of
     it. The row is found by the reference `add_job_run` handed out (id, job name and the stored timestamps), never as "the latest run of that job": a newer
-    dispatch of the same job can have written its own row while the round ran. A run that failed keeps its own reason: it is already shown as a failure.
+    dispatch of the same job can have written its own row while the round ran. A run that failed keeps its own reason: it is already shown as a failure, and only the at-risk notice (a host whose older
+    copy may still be put back, `OLDER_COPY_UNMARKED`) is appended to it, whole, the part that is cut being its own text (`_failed_row`).
     Best effort: a database that refuses costs the reason on the row, never the run.
     """
-    if not success or (error and not error.startswith((JOB_DEFERRAL_PREFIX, NOTICE_PREFIX))):
-        return
-    if refusal and not owed:
-        # `deferred: ` promises a retry, and the broker never acknowledged the debt that would make one: say what failed, and that the retry is not confirmed.
-        notice = "; ".join(
-            filter(None, (notice, f"{refusal}. The cache delivery failed and its retry is not confirmed: the push could not be recorded as owed"))
-        )
-        refusal = None
-    reason = _row_reason(error, refusal, notice)
+    if not success:
+        # A run that failed keeps its own reason (it is shown as a failure) and a refusal of the round is no deferral for it. Only the notice of a host whose older copy may still be put back is
+        # appended, whole, as `_failed_row` does for a full push: a job that exits 3 (changed material, the round follows) or any failed run that carried a debt would otherwise hide it.
+        if not error or not notice or OLDER_COPY_UNMARKED not in notice or notice in error:
+            return
+        reason, success_row = _failed_row(error, "", notice), False
+    else:
+        success_row = True
+        if error and not error.startswith((JOB_DEFERRAL_PREFIX, NOTICE_PREFIX)):
+            return
+        if refusal and not owed:
+            # `deferred: ` promises a retry, and the broker never acknowledged the debt that would make one: say what failed, and that the retry is not confirmed.
+            notice = "; ".join(
+                filter(None, (notice, f"{refusal}. The cache delivery failed and its retry is not confirmed: the push could not be recorded as owed"))
+            )
+            refusal = None
+        reason = _row_reason(error, refusal, notice)
     try:
-        err = db.update_job_run_error(run, reason)
+        err = db.update_job_run_error(run, reason) if success_row else db.update_job_run_error(run, reason, success=False)
         if err:
             logger.warning(f"[{run_id}] Could not record the refusal of the cache push on the run of {job}: {err}")
     except Exception as exc:
@@ -1501,6 +1796,12 @@ def execute_job(self, job_data: dict) -> dict:
         }
 
     executor = JobExecutor(logger)
+
+    # A delivery after the first means an earlier one started this dispatch and never acknowledged it (the worker died, `task_acks_late`): it may have written files the instances never got
+    # (a certificate persisted before its delivery debt was recorded), and this run, which finds that work done, exits 0 and owes nothing by itself. The counter is written to the broker
+    # BEFORE the job starts and survives the process, so it is the signal; Celery's own `redelivered` flag only backs it up when the counter could not be written. When this run
+    # exits 0 (a failed one vouches for nothing on disk), one cache round follows: it sends the whole live cache, which carries what the dead run wrote. A first delivery costs nothing more than the counter it always wrote.
+    redelivered = attempt > 1 or ((getattr(self.request, "delivery_info", None) or {}).get("redelivered") is True)
 
     logger.info(f"[{run_id}] Starting job {plugin}/{name}" + (f" (delivery {attempt})" if attempt > 1 else ""))
 
@@ -1566,8 +1867,10 @@ def execute_job(self, job_data: dict) -> dict:
             error = f"Job exited with code {ret}" + (" (changed material, run failed)" if ret in CHANGED_CODES else "")
             logger.error(f"[{run_id}] Job {plugin}/{name} exited with code {ret}")
     except Exception as exc:
-        error = f"Job crashed: {exc}"
+        # The row never carries the message of the exception (it can hold an absolute path or any text): the type name and `errno` name (`row_kind`: a job can raise any type, with any fields, so none is read). The log keeps it, and the traceback.
+        error = f"Job crashed: {row_kind(exc)}"
         logger.error(f"[{run_id}] Job {plugin}/{name} crashed: {exc}")
+        logger.error(f"[{run_id}] Job {plugin}/{name} crashed, traceback:\n{format_exc()}")
     finally:
         # First, before anything below that could itself raise (e.g. `_requeue_if_asked`'s
         # unguarded `int(job_data.get("requeue_count") or 0)`): a reason left by a job that then
@@ -1595,6 +1898,9 @@ def execute_job(self, job_data: dict) -> dict:
     # now runs after the work: a raise here used to cost a dispatch that had done nothing, and would
     # now cost the run row and re-run a job that already ran.
     resolution_failed = False
+    # Only a redelivered run that exits 0 owes the round: it found the work the dead run did already done. A run that failed did not vouch for what is on disk (`certbot-renew` and `certbot-new` exit 2
+    # when they reject their own tree after a failed restore), so a round would send a tree the job itself refused to publish; it behaves as a first delivery with that code.
+    redelivered_clean = redelivered and ret == 0
     try:
         apis = _get_apis(logger)
     except BaseException as exc:
@@ -1602,7 +1908,7 @@ def execute_job(self, job_data: dict) -> dict:
         apis = None
         resolution_failed = True
 
-    if ret in CHANGED_CODES and not apis:
+    if (ret in CHANGED_CODES or redelivered_clean) and not apis:
         # The job wrote its output and asked for it to be shipped, and there is nobody to ship it
         # to. Left silent (which it was), the cache stays on the worker, the instances keep serving
         # the previous configuration, and the run records as a plain success -- the operator has
@@ -1630,9 +1936,13 @@ def execute_job(self, job_data: dict) -> dict:
     # logged is the only description of that failure there is.
     if not success and error is None:
         error = executor.last_error
-    elif not success and refusal and error.startswith("Job exited with code"):
-        # A full push that refused to go ahead said why in its own words; a crash keeps its own message.
-        error = refusal
+        if not isinstance(error, str) or not error:
+            # A failed row always has a reason: nothing safe is known here, so the row sends the operator to the log.
+            error = JOB_FAILED_NO_REASON
+    elif not success and (refusal or notice) and error.startswith("Job exited with code"):
+        # A full push that refused to go ahead said why in its own words; a crash keeps its own message. A host of that push whose older copy may still be put back says so too: appended, never cut,
+        # also when the push said no reason of its own (a mixed push exits 2 with the notice alone).
+        error = _failed_row(error, refusal, notice)
     elif success and (deferral_reason or notice):
         # Not a failure: the flags are still raised on purpose, waiting for a precondition (e.g.
         # push-configs: every instance down). Prefixed so the UI can tell this apart from a plain
@@ -1684,26 +1994,32 @@ def execute_job(self, job_data: dict) -> dict:
     round_notice: Optional[str] = None
     # Whether the broker holds the debt of the push this round failed to make (`note_owed`): without it the row must not promise a retry.
     round_owed = False
-    if apis and (ret in CHANGED_CODES or _reload_is_owed(broker_url, logger)):
+    if apis and (ret in CHANGED_CODES or redelivered_clean or _reload_is_owed(broker_url, logger)):
         try:
             logger.info(
                 f"[{run_id}] Job {plugin}/{name} requested reload"
                 if ret in CHANGED_CODES
-                else f"[{run_id}] Carrying a cache push an earlier job could not deliver"
+                else (
+                    f"[{run_id}] Job {plugin}/{name} was redelivered after an unfinished run: sending the cache, which carries what that run wrote"
+                    if redelivered_clean
+                    else f"[{run_id}] Carrying a cache push an earlier job could not deliver"
+                )
             )
             _request_reload_debounced(apis, broker_url, logger)
         except Exception as exc:
             logger.error(f"[{run_id}] Cache/reload failed: {exc}")
             # The push is owed and retried: said on the row of the job that asked for it, as the refusal of a round is.
+            # A failure after the round started is the last word of the round: it replaces a refusal the round noted earlier (a slot keeps the first line of a run, so this one takes it first).
+            take_refusal()
             note_refusal(f"Cache/reload failed: {_round_failure_line(exc, _round_hosts(apis))}")
         finally:
             # Taken whatever the round did, so a line never reaches a later run.
             round_refusal = take_refusal()
             round_notice = take_notice()
             round_owed = take_owed()
-
-    if (round_refusal or round_notice) and db and run_refs:
-        _record_round_refusal(db, run_refs[0], success, error, round_refusal, f"{plugin}/{name}", run_id, logger, round_notice, round_owed)
+            # Written here, not after the block: an exit that is no `Exception` (the round interrupted) still leaves the notice of a host at risk on the row.
+            if (round_refusal or round_notice) and db and run_refs:
+                _record_round_refusal(db, run_refs[0], success, error, round_refusal, f"{plugin}/{name}", run_id, logger, round_notice, round_owed)
 
     logger.info(f"[{run_id}] Job {plugin}/{name} completed with code {ret} in {duration:.1f}s")
 

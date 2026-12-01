@@ -10,6 +10,7 @@ from unittest.mock import Mock, patch
 
 import pytest
 
+import instance_state
 import jobs
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -79,7 +80,9 @@ def test_restore_locks_cache(push, tmp_path):
     (snapshot / "nginx").mkdir()
     (snapshot / "nginx" / "variables.env").write_text("X=1\n")
     # A restore sends only what the manifest lists (a state always has one: `confirmed_set` finds no state without it).
-    (snapshot / "MANIFEST.json").write_text(json.dumps({"kinds": ["nginx", "cache"], "identity": "instance|None"}))
+    # ... and a generation that the eligibility record beside it names (`<snapshot>.gen`).
+    (snapshot / "MANIFEST.json").write_text(json.dumps({"kinds": ["nginx", "cache"], "identity": "instance|None", "generation": "a" * 32}))
+    instance_state._write_record(tmp_path / "snapshot.gen", "a" * 32)
     seen = []
     caller = Mock(apis=[Mock()])
     caller.send_files.side_effect = lambda *args, **kwargs: seen.append(_probe(tmp_path)) or True

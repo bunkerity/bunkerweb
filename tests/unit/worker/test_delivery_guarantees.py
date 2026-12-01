@@ -223,6 +223,8 @@ class TestBrokerClient:
             # explicitly so this keeps pinning the push-and-reload path, which is the one that grew
             # its own unguarded connection.
             client.exists = Mock(return_value=0)
+            # The lock scripts answer integers (renewal 1, release 1), as the broker does.
+            client.eval = Mock(return_value=1)
             return client
 
         monkeypatch.setattr(TASKS, "_broker_client", _client)
@@ -352,7 +354,8 @@ class TestFailureReason:
         db = Mock()
         db.add_job_run = Mock(return_value="")
         monkeypatch.setattr(TASKS, "get_worker_db", lambda: db)
-        with _with_redis(_FakeRedis(counts={"bw:job_attempt:run-1": 1})):
+        # A FIRST delivery: a count of 1 already in the broker would make this a redelivery, which (FIX-R50-28) owes a cache round and, with no instance, a deferral on the row.
+        with _with_redis(_FakeRedis(counts={})):
             TASKS.execute_job(_Self(), dict(JOB))
         return db.add_job_run.call_args
 
@@ -364,12 +367,12 @@ class TestFailureReason:
         assert call.args[1] is False
         assert call.kwargs["error"] == "Job exited with code 2"
 
-    def test_a_crash_records_what_was_raised(self, stub_runtime, monkeypatch):
+    def test_a_crash_records_what_kind_of_failure_it_was(self, stub_runtime, monkeypatch):
         stub_runtime.run = Mock(side_effect=RuntimeError("no route to the ACME directory"))
 
         call = self._record(monkeypatch)
 
-        assert call.kwargs["error"] == "Job crashed: no route to the ACME directory"
+        assert call.kwargs["error"] == "Job crashed: RuntimeError"  # the message stays in the worker log, never on the row
 
     def test_a_job_the_executor_refused_records_the_executor_s_own_reason(self, stub_runtime, monkeypatch):
         """`JobExecutor.run` returns a bare `2` for a path it refused or a module it could not

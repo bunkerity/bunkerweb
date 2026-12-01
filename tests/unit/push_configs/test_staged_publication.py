@@ -125,6 +125,7 @@ def test_temporary_cleanup_failure_still_releases_push_lease():
         LOCK_KEY="push-lease",
         suppress=suppress,
         publication=publication,
+        _PUBLICATION_OWNER=None,  # the finally block reads it to say the hosts nothing settled
     )
     exec(compile(ast.Module(body=main.finalbody, type_ignores=[]), str(JOB), "exec"), namespace)
     client.delete.assert_called_once_with("push-lease")

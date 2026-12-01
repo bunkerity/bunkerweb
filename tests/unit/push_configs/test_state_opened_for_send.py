@@ -14,6 +14,7 @@ from pathlib import Path
 import pytest
 
 import instance_state
+from test_promote_kinds_pinned import _pinned_cache
 from test_snapshot_all_kinds import _instance
 from test_state_read_validation import ENDPOINTS, KINDS, VICTIM, _errors, _link_to, _rewrite_manifest, _state_with_kinds, everything_sent, restore  # noqa: F401
 
@@ -105,8 +106,8 @@ def test_the_manifest_is_read_once_per_restore(recorded, monkeypatch):
     """Every decision up to the last send is taken on the one manifest that was validated: no later read can see another."""
     push, instance, state, sent, _victim, trees = recorded
     reads = []
-    real = instance_state.read_manifest
-    monkeypatch.setattr(instance_state, "read_manifest", lambda directory: (reads.append(directory), real(directory))[1])
+    real = instance_state.read_manifest_checked
+    monkeypatch.setattr(instance_state, "read_manifest_checked", lambda directory: (reads.append(directory), real(directory))[1])
     assert push._restore_accepted_files(state, instance) is True
     assert len(reads) == 1
 
@@ -196,12 +197,14 @@ def test_forget_cache_then_promote_cache_keep_the_state_valid(tmp_path):
     manifest = json.loads((final / "MANIFEST.json").read_text())
     assert manifest["kinds"] == ["nginx"] and manifest["not_held"] == ["cache"]
     assert instance_state.confirmed_set(root, instance) == final
-    cache = tmp_path / "newcache"
-    cache.mkdir()
-    (cache / "job.txt").write_text("new")
-    assert instance_state.promote_cache(root, instance, cache) is True
+    tree, cache = _pinned_cache(root, "new")
+    try:
+        assert instance_state.promote_cache(root, instance, cache) is True
+    finally:
+        tree.close()
     manifest = json.loads((final / "MANIFEST.json").read_text())
     assert "cache" in manifest["kinds"] and manifest["not_held"] == []
+    assert (final / "cache" / "job.txt").read_text() == "new"
     assert instance_state.confirmed_set(root, instance) == final
 
 

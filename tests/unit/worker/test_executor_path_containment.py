@@ -50,7 +50,8 @@ def test_worker_refuses_escape_without_executing(tmp_path, executor, caplog, kin
     assert executor.run({"name": "run", "path": str(plugin), "file": filename}) == 2
     assert not marker.exists()
     assert "jobs directory" in executor.last_error
-    assert executor.last_error in caplog.text
+    # The row has no path; the worker log keeps the whole line, the directory included.
+    assert str(tmp_path) not in executor.last_error and str(tmp_path) in caplog.text
 
 
 @pytest.mark.parametrize("filename", ["run.py", "sub/run.py", "./run.py"])

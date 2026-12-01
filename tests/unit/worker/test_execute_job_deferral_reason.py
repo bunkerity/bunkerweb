@@ -136,7 +136,7 @@ class TestADeferredRunIsRecorded:
         call = _run(monkeypatch)
 
         assert call.args[1] is False  # a crash is a real failure, not a deferral
-        assert call.kwargs["error"] == "Job crashed: boom"
+        assert call.kwargs["error"] == "Job crashed: RuntimeError"
 
     def test_mutation_dropping_the_fold_loses_the_reason(self, stub_runtime, monkeypatch):
         """Pins the fold in `execute_job` itself: if the `elif success and deferral_reason:`

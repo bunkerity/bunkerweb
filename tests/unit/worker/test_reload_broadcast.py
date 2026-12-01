@@ -9,7 +9,7 @@ these pin the mechanism.
 """
 
 from types import ModuleType
-from unittest.mock import Mock, patch
+from unittest.mock import ANY, DEFAULT, Mock, patch
 
 from test_delivery_guarantees import BROKER, LOGGER, TASKS
 
@@ -26,6 +26,8 @@ class _LockRedis:
         self.keys = dict(held or {})
         self.sets = {"bw:reload_pending_acks": set(pending_acks or ())}
         self.expirations = []
+        # Every renewal of the lock by its owner (`EXTEND_IF_OWNER`), apart from `expirations`, which only `expire()` appends to.
+        self.extensions = []
         # Every TTL the fake was actually asked for, whichever way it was asked. `set(..., ex=)` used
         # to be accepted and thrown away, which made "this key must never expire" unfalsifiable: the
         # assertion read `expirations`, a list only `expire()` appends to, so the mutant that ships
@@ -84,31 +86,55 @@ class _LockRedis:
         self.expirations.append((key, ttl))
         self.ttls[key] = ttl
 
-    def eval(self, script, _numkeys, key, arg):
+    def eval(self, script, _numkeys, *args):
         """redis-py's EVAL -- Lua run by the Redis server, not Python's builtin.
 
-        Stands in for both scripts `tasks.py` ships: RELEASE_IF_CLEAN (release the lock only while
-        nothing is flagged) and SETTLE_OWED_IF_UNCHANGED (delete the debt only while it is still the
-        token this round claimed).
+        Stands in for the four scripts `tasks.py` ships, each mirroring its Lua line for line:
+        SETTLE_OWED_IF_UNCHANGED (delete the debt only while it is still the token this round claimed),
+        RELEASE_IF_CLEAN (owner only: -1 when the lock is not this token's, else release only while nothing is flagged),
+        EXTEND_IF_OWNER (renew the TTL of the lock only while it holds this token) and RELEASE_IF_OWNER (delete it only then).
         """
+        key = args[0]
         self.ops.append(("eval", key))
         if script == TASKS.SETTLE_OWED_IF_UNCHANGED:
-            if self.keys.get(key) != arg:
+            if self.keys.get(key) != args[1]:
                 return 0
             # `pop`, not `del`: Redis's DEL on a missing key is a no-op, and raising KeyError here
             # would pin callers for a failure mode production does not have.
             self.keys.pop(key, None)
             return 1
-        assert script == TASKS.RELEASE_IF_CLEAN, "the fake models exactly two scripts; a third would be silently mis-run"
-        if arg in self.keys:
+        if script == TASKS.RELEASE_IF_CLEAN:
+            dirty, token = args[1], args[2]
+            if self.keys.get(key) != token:
+                return -1
+            if dirty in self.keys:
+                return 0
+            self.keys.pop(key, None)
+            return 1
+        if script == TASKS.EXTEND_IF_OWNER:
+            token, ttl = args[1], args[2]
+            if self.keys.get(key) != token:
+                return 0
+            self.extensions.append((key, ttl))
+            self.ttls[key] = ttl
+            return 1
+        assert script == TASKS.RELEASE_IF_OWNER, "the fake models exactly four scripts; a fifth would be silently mis-run"
+        if self.keys.get(key) != args[1]:
             return 0
         self.keys.pop(key, None)
         return 1
 
 
+def _checked_send(*_args, **kwargs):
+    """What `ApiCaller.send_files` does with `before_send`: it runs after the archive is built, before anything is sent."""
+    if kwargs.get("before_send") is not None:
+        kwargs["before_send"]()
+    return DEFAULT  # the mock's own `return_value`, which a test may set
+
+
 def _apis():
     apis = Mock()
-    apis.send_files = Mock(return_value=True)
+    apis.send_files = Mock(return_value=True, side_effect=_checked_send)
     apis.send_to_apis = Mock(return_value=(True, {}))
     return apis
 
@@ -143,7 +169,7 @@ def test_the_holder_pushes_the_cache_then_reloads():
 
     # DEV-2b3 (port of dev 462c1e851): the read budget is derived from the service count now,
     # and lands on the previous flat 30s for a single service.
-    apis.send_files.assert_called_once_with("/var/cache/bunkerweb", "/cache", timeout=(5, 30))
+    apis.send_files.assert_called_once_with("/var/cache/bunkerweb", "/cache", timeout=(5, 30), before_send=ANY)
     apis.send_to_apis.assert_called_once_with("POST", "/reload?test=yes", timeout=(5, 30), response=True)
     # Held for the next job to take, not left behind to block it for a minute.
     assert TASKS.RELOAD_LOCK_KEY not in client.keys
@@ -178,9 +204,9 @@ def test_the_flag_goes_up_before_the_lock_is_contested():
 def test_the_holder_cannot_release_while_a_job_is_flagged():
     """The release is one atomic step for the same reason: checking then deleting lets a flag
     land in between."""
-    client = _LockRedis()
+    client = _LockRedis({TASKS.RELOAD_LOCK_KEY: "token"})
     client.keys[TASKS.RELOAD_DIRTY_KEY] = "1"
-    assert client.eval(TASKS.RELEASE_IF_CLEAN, 2, TASKS.RELOAD_LOCK_KEY, TASKS.RELOAD_DIRTY_KEY) == 0
+    assert client.eval(TASKS.RELEASE_IF_CLEAN, 2, TASKS.RELOAD_LOCK_KEY, TASKS.RELOAD_DIRTY_KEY, "token") == 0
     assert "if redis.call('exists', KEYS[2]) == 1 then return 0 end" in TASKS.RELEASE_IF_CLEAN
 
 
@@ -203,7 +229,8 @@ def test_a_job_that_finishes_during_the_push_earns_another_round():
 
     assert apis.send_files.call_count == 2
     assert apis.send_to_apis.call_count == 2
-    assert client.expirations == [(TASKS.RELOAD_LOCK_KEY, TASKS.RELOAD_LOCK_TTL)]
+    assert client.expirations == [], "the lease is renewed by its token, never by a bare expire on a key that may be someone else's"
+    assert (TASKS.RELOAD_LOCK_KEY, TASKS.RELOAD_LOCK_TTL) in client.extensions, "the extra round renews the lease"
 
 
 def test_a_steady_stream_of_dirty_jobs_cannot_pin_the_worker():

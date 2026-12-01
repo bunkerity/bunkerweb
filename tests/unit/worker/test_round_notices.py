@@ -1,7 +1,7 @@
 """What the run row says when a cache round kept no recovery copy, or failed after it started (BW-2719, BW-2720 item 2e).
 
 A recovery copy that could not be kept is not a failure (the cache was applied) and nothing is owed, so the row stays a success and carries the line under its own
-prefix (`instance_state.NOTICE_PREFIX`), not the `deferred: ` one the web UI renders as "waiting for an instance". A round that FAILS after it started (a send that
+prefix (`instance_state.NOTICE_PREFIX`), not the `deferred: ` one the web UI renders as `Delivery deferred: <reason>`. A round that FAILS after it started (a send that
 returned False, a reload that was refused or not confirmed) leaves the push owed, and its line takes the form of a deferral on the originating row, as the refused
 round of BW-2629 does.
 """
@@ -166,8 +166,8 @@ def test_a_cache_copy_that_cannot_be_promoted_makes_the_notice_and_changes_nothi
         _state(job.root, instance, cache="old")
     real = TASKS.promote_cache
 
-    def promote(root, instance, cache):
-        return False if instance["hostname"] == "bw-1" else real(root, instance, cache)
+    def promote(root, instance, cache, failure=None, unmarked=None, owner=None):
+        return False if instance["hostname"] == "bw-1" else real(root, instance, cache, owner=owner)
 
     monkeypatch.setattr(TASKS, "promote_cache", promote)
     job.run()
@@ -193,7 +193,7 @@ def test_a_cache_that_changed_after_it_was_sent_is_named(tmp_path, monkeypatch):
     job = Push(tmp_path, monkeypatch, [instance])
     _state(job.root, instance, cache="old")
 
-    def promote(root, inst, cache):
+    def promote(root, inst, cache, failure=None, unmarked=None, owner=None):
         # The class of the `instance_state` that `TASKS` holds: the loader of the test copy evicts its own import, so the module this file imports can be another object.
         raise TASKS.row_cause.__globals__["CaptureChanged"](
             22, "/var/lib/bunkerweb/accepted/.capture-cache-1/cache changed after it was sent, so it is not kept"
@@ -314,7 +314,7 @@ def test_a_job_that_notes_and_crashes_leaves_nothing_for_the_next_job(stub_runti
     RUN_TASKS.execute_job(_Self(), dict(JOB))
     stub_runtime.run = Mock(return_value=0)
     RUN_TASKS.execute_job(_Self(), dict(JOB))
-    assert db.rows[0]["error"] == "Job crashed: boom"
+    assert db.rows[0]["error"] == "Job crashed: RuntimeError"
     assert db.rows[1]["error"] is None
 
 
@@ -334,15 +334,20 @@ def test_a_link_planted_in_the_cache_copy_after_the_send_is_a_copy_that_could_no
     assert job.cache_of(one) is None and job.cache_of(two) is None, "the older cache is not kept as if it were current (unchanged)"
 
 
-def test_a_later_round_that_kept_every_copy_supersedes_the_notice_of_an_earlier_one(tmp_path, monkeypatch):
-    """A run goes round again while jobs keep finishing: the copy that could not be updated in round 1 is updated in round 2, and the line would be false."""
+def test_a_later_round_does_not_revive_a_copy_that_an_earlier_one_could_not_update_and_the_next_full_push_does(tmp_path, monkeypatch):
+    """Round 1 sent the cache and could not update the copy: the host's record stays pending, so it has no eligible copy. Round 2 cannot make a state out of a cache alone, so the notice stays
+    true (it is not superseded); only the next full push (`_state` stands for it) writes a record again, and then a round keeps the copy and the line goes."""
     one = _instance("bw-1")
     job = Push(tmp_path, monkeypatch, [one])
     _state(job.root, one, cache="old")
     real = TASKS.promote_cache
-    monkeypatch.setattr(TASKS, "promote_cache", lambda root, instance, cache: False)
+    monkeypatch.setattr(TASKS, "promote_cache", lambda root, instance, cache, failure=None, unmarked=None, owner=None: False)
     job.run()
     monkeypatch.setattr(TASKS, "promote_cache", real)
+    job.run()
+    assert TASKS.take_notice() is not None, "the copy is still not usable: the earlier notice is still true"
+    assert job.cache_of(one) is None
+    _state(job.root, one, cache="old")  # the next full push
     job.run()
     assert TASKS.take_notice() is None
     assert job.cache_of(one) == {"job.txt": "new"}
@@ -358,11 +363,11 @@ def test_a_state_that_is_gone_when_the_promotion_runs_is_not_a_copy_that_could_n
     @contextmanager
     def vanishing(root):
         with real_lock(root):  # after the targets were chosen, before the promotion: the state is gone
-            monkeypatch.setattr(TASKS, "confirmed_set", lambda r, i: None)
+            monkeypatch.setattr(TASKS, "confirmed_set", lambda r, i, uncertain=None, owner=None: None)
             yield
 
     monkeypatch.setattr(TASKS, "state_lock", vanishing)
-    monkeypatch.setattr(TASKS, "promote_cache", lambda root, instance, cache: False)
+    monkeypatch.setattr(TASKS, "promote_cache", lambda root, instance, cache, failure=None, unmarked=None, owner=None: False)
     job.run()
     assert TASKS.take_notice() is None
 

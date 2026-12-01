@@ -80,7 +80,11 @@ def _realistic_state(root: Path) -> Path:
     for kind in ("cache", "custom_configs", "plugins", "pro_plugins", "nginx"):
         # What the capture promotion does: every file a hard link of the captured one (so the state holds nlink > 1 files).
         shutil.copytree(capture / kind, state / kind, symlinks=True, copy_function=instance_state.link_or_copy)
-    (state / "MANIFEST.json").write_text('{"kinds": ["nginx", "cache", "custom_configs", "plugins", "pro_plugins"], "not_held": [], "identity": "bw-1|2026"}')
+    generation = "c" * 32
+    (state / "MANIFEST.json").write_text(
+        '{"kinds": ["nginx", "cache", "custom_configs", "plugins", "pro_plugins"], "not_held": [], "identity": "bw-1|2026", "generation": "%s"}' % generation
+    )
+    instance_state._write_record(state.with_name("bw-1.gen"), generation)  # the eligibility record that makes the state one for a reader
     return state
 
 

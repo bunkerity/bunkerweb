@@ -271,8 +271,8 @@ def test_a_manifest_naming_a_path_is_no_state_and_promotion_never_builds_a_path_
     cache.mkdir()
     (cache / "job.txt").write_text("new")
     copies = []
-    real = instance_state.copytree
-    monkeypatch.setattr(instance_state, "copytree", lambda *a, **k: (copies.append((a, k)), real(*a, **k))[1])
+    real = instance_state.PinnedDirectory.copy_to
+    monkeypatch.setattr(instance_state.PinnedDirectory, "copy_to", lambda self, destination: (copies.append(destination), real(self, destination))[1])
     before = listing(tmp_path)
     assert instance_state.confirmed_set(root, instance) is None
     assert instance_state.promote_cache(root, instance, cache) is False
@@ -307,20 +307,20 @@ def test_promotion_re_validates_the_manifest_it_reads_a_second_time(tmp_path, mo
     escape = final.parent / "x"
     escape.mkdir()
     (escape / "payload.txt").write_text(VICTIM)
-    real = instance_state.read_manifest
+    real = instance_state.read_manifest_checked
     reads = []
 
     def read(directory):
-        manifest = real(directory)
+        manifest, failure = real(directory)
         reads.append(directory)
         if len(reads) > 1 and manifest is not None:
             manifest = {**manifest, "kinds": ["nginx", "../x"]}
-        return manifest
+        return manifest, failure
 
-    monkeypatch.setattr(instance_state, "read_manifest", read)
+    monkeypatch.setattr(instance_state, "read_manifest_checked", read)
     copies = []
-    real_copytree = instance_state.copytree
-    monkeypatch.setattr(instance_state, "copytree", lambda *a, **k: (copies.append(a), real_copytree(*a, **k))[1])
+    real_copy = instance_state.PinnedDirectory.copy_to
+    monkeypatch.setattr(instance_state.PinnedDirectory, "copy_to", lambda self, destination: (copies.append(destination), real_copy(self, destination))[1])
     cache = tmp_path / "newcache"
     cache.mkdir()
     (cache / "job.txt").write_text("new")
@@ -471,21 +471,23 @@ def test_a_fifo_inside_a_kind_does_not_block_the_promotion(tmp_path):
     bounded(lambda: instance_state.promote_cache(root, instance, cache), release=lambda: unblock_fifo(fifo))
 
 
-def test_the_cache_rewrite_of_a_state_whose_manifest_is_no_longer_valid_removes_the_state(tmp_path, monkeypatch):
+def test_the_cache_rewrite_of_a_state_whose_manifest_is_no_longer_valid_when_it_is_opened_writes_nothing(tmp_path, monkeypatch):
     root = tmp_path / "accepted"
     instance = _instance("bw-1")
     final = _state_with_kinds(root, instance, ["nginx", "cache"], tmp_path)
     escape = final.parent / "x"
     escape.mkdir()
-    real = instance_state.read_manifest
+    real = instance_state.read_manifest_checked
     reads = []
 
     def read(directory):
-        manifest = real(directory)
+        manifest, failure = real(directory)
         reads.append(directory)
-        return manifest if len(reads) == 1 or manifest is None else {**manifest, "kinds": ["nginx", "../x"]}
+        return (manifest if len(reads) == 1 or manifest is None else {**manifest, "kinds": ["nginx", "../x"]}), failure
 
-    monkeypatch.setattr(instance_state, "read_manifest", read)
-    instance_state.forget_cache(root, instance)
-    assert not final.exists(), "a state whose manifest names a path is removed, never rewritten"
-    assert escape.exists()
+    monkeypatch.setattr(instance_state, "read_manifest_checked", read)
+    before = (final / "MANIFEST.json").read_bytes()
+    # The second read is the one `open_state` makes of the directory it opened: a manifest that names a path is no state, so there is nothing to rewrite and nothing a restore would read.
+    assert instance_state.forget_cache(root, instance) is True
+    assert (final / "MANIFEST.json").read_bytes() == before, "a state whose manifest names a path is never rewritten"
+    assert escape.exists() and not list(final.glob("*.tmp"))

@@ -344,7 +344,9 @@ class TestTheReloadPathSettlesTheDebt:
                 TASKS._request_reload_debounced(apis, BROKER, LOGGER)
 
         ordered = [(op, key) for op, key in client.ops if key in (TASKS.RELOAD_OWED_KEY, TASKS.RELOAD_LOCK_KEY)]
-        assert ordered.index(("set", TASKS.RELOAD_OWED_KEY)) < ordered.index(("delete", TASKS.RELOAD_LOCK_KEY))
+        # The lock goes last, through the owner-checked script (an `eval`); the earlier evals on it are renewals.
+        released_at = len(ordered) - 1 - ordered[::-1].index(("eval", TASKS.RELOAD_LOCK_KEY))
+        assert ordered.index(("set", TASKS.RELOAD_OWED_KEY)) < released_at
 
     def test_a_failed_push_leaves_it_owed(self):
         """The other half of the same defect: a push that fails logs an error and, before this,

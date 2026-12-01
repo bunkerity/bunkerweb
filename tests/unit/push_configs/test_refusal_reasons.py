@@ -7,8 +7,8 @@ the worker (`instance_state.note_refusal`), which stores it as the reason of the
 """
 
 import json
+import os
 import shutil
-from pathlib import Path
 from unittest.mock import Mock, patch
 
 import pytest
@@ -279,8 +279,8 @@ def test_the_manifest_itself_is_not_named(restore):  # noqa: F811
 def test_the_temporary_manifest_the_writer_leaves_is_not_named(restore):  # noqa: F811
     """Driven from the writer: `forget_cache` writes `<manifest>.<uuid4 hex>.tmp` and renames it over the manifest; stop the rename and the temporary stays."""
     push, instance, state, sent, _victim = restore
-    real_replace = Path.replace
-    with patch.object(Path, "replace", lambda self, target: None if self.name.endswith(".tmp") else real_replace(self, target)):
+    real_replace = os.replace
+    with patch.object(os, "replace", lambda source, target, **kwargs: None if str(source).endswith(".tmp") else real_replace(source, target, **kwargs)):
         instance_state.forget_cache(push.CONFIRMED_SET_PATH, instance)
     left = [entry.name for entry in state.iterdir() if entry.name.endswith(".tmp")]
     assert len(left) == 1 and left[0].startswith("MANIFEST.json."), left
