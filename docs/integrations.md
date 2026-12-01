@@ -2138,7 +2138,7 @@ You will be asked to make the following choices:
 5.  **Redis/Valkey Integration**: Enable Redis/Valkey to share session data, metrics, and security data across nodes for seamless clustering and load balancing. You can install locally or point to an existing server. Available for Full Stack and Manager installations only.
 6.  **Database**: For Full Stack and Manager installations, choose SQLite, a local MariaDB/PostgreSQL install, or an existing external database.
 7.  **Web UI Admin User**: For UI-bearing installations, choose whether to pre-create the first admin user. The installer defaults to creating one when the wizard is disabled.
-8.  **DNS Resolvers**: For Full Stack, Manager, and Worker installations, you can optionally specify custom DNS resolver IPs.
+8.  **DNS Resolvers**: For Full Stack, Manager, and Worker installations, pick the DNS providers from a checklist: **DNS4EU** and **Cloudflare** are preselected, **Quad9**, **Google** and **Custom** (your own resolver IPs) are optional. The result is written to `DNS_RESOLVERS`.
 9.  **Internal API HTTPS**: For Full Stack, Manager, and Worker installations, choose whether to enable HTTPS for internal API communication between the scheduler/manager and BunkerWeb/worker instances (default: HTTP only).
 10. **API Service**: For Full Stack and Manager installations, choose whether to enable the optional external API service. It is disabled by default on Linux installations.
 
@@ -2699,7 +2699,7 @@ After a successful restart, the examples record the SHA-256 of the applied file 
           HTTP_PORT: "80"
           HTTPS_PORT: "443"
           API_LISTEN_IP: "127.0.0.1"
-          DNS_RESOLVERS: "9.9.9.9 8.8.8.8"
+          DNS_RESOLVERS: "86.54.11.100 86.54.11.200 1.1.1.1 1.0.0.1"
       tasks:
         # BunkerWeb depends on an exact nginx version: install both in ONE transaction, even when they are held.
         - name: Install nginx and BunkerWeb (Debian family)
@@ -2808,7 +2808,7 @@ After a successful restart, the examples record the SHA-256 of the applied file 
       'HTTP_PORT'     => '80',
       'HTTPS_PORT'    => '443',
       'API_LISTEN_IP' => '127.0.0.1',
-      'DNS_RESOLVERS' => '9.9.9.9 8.8.8.8',
+      'DNS_RESOLVERS' => '86.54.11.100 86.54.11.200 1.1.1.1 1.0.0.1',
     }
 
     Exec { provider => shell, path => ['/usr/bin', '/bin', '/usr/sbin'] }

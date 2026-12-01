@@ -505,7 +505,7 @@ Manager 是集群的大脑，运行 Scheduler、数据库以及可选的 Web 界
         | :---------------------- | :------------------------------------------------------------------------ |
         | **BunkerWeb 实例**      | 输入 Worker 节点 IP，空格分隔（例如 `192.168.10.11 192.168.10.12`）。     |
         | **Whitelist IP**        | 接受检测到的 IP，或输入网段（例如 `192.168.10.0/24`）以允许访问内部 API。 |
-        | **DNS 解析器**          | 选择 **否** 以保留默认值，或指定自定义解析器。                            |
+        | **DNS 解析器**          | 默认选中 **DNS4EU**、**Cloudflare**，可选 **Quad9**、**Google**、**Custom**，写入 `DNS_RESOLVERS`。 |
         | **内部 API 启用 HTTPS** | **推荐：** 选择 **是** 自动生成证书，保护 Manager-Worker 通信。           |
         | **Web UI 服务**         | 选择 **是** 启用界面（强烈推荐）。                                        |
         | **API 服务**            | 除非需要公共 REST API，否则选择 **否**。                                  |
@@ -1108,13 +1108,13 @@ systemctl status systemd-resolved
     # 为 DNS 通信创建一个自定义网络
     docker network create bw-dns
 
-    # 使用 dockurr/dnsmasq 运行 dnsmasq 容器，并使用 Quad9 DNS
-    # Quad9 提供专注于安全的 DNS 解析，并带有恶意软件拦截功能
+    # 使用 dockurr/dnsmasq 运行 dnsmasq 容器，并使用 DNS4EU 和 Cloudflare DNS
+    # DNS4EU 是欧盟公共解析器（未过滤服务），Cloudflare 为第二上游
     docker run -d \
         --name dnsmasq \
         --network bw-dns \
-        -e DNS1="9.9.9.9" \
-        -e DNS2="149.112.112.112" \
+        -e DNS1="86.54.11.100" \
+        -e DNS2="1.1.1.1" \
         -p 53:53/udp \
         -p 53:53/tcp \
         --cap-add=NET_ADMIN \
@@ -1143,11 +1143,11 @@ systemctl status systemd-resolved
         image: dockurr/dnsmasq
         container_name: dnsmasq
         environment:
-          # 使用 Quad9 DNS 服务器以增强安全性和隐私
-          # 主服务器：9.9.9.9 (Quad9，带恶意软件拦截)
-          # 备用服务器：149.112.112.112 (Quad9 备用服务器)
-          DNS1: "9.9.9.9"
-          DNS2: "149.112.112.112"
+          # 使用 DNS4EU 和 Cloudflare 作为上游解析器
+          # 主服务器：86.54.11.100 (DNS4EU，欧盟公共解析器，未过滤)
+          # 备用服务器：1.1.1.1 (Cloudflare)
+          DNS1: "86.54.11.100"
+          DNS2: "1.1.1.1"
         ports:
           - 53:53/udp
           - 53:53/tcp
@@ -2613,7 +2613,7 @@ BunkerWeb 支持使用外部或远程的 [PHP-FPM](https://www.php.net/manual/en
     ```conf
     HTTP_PORT=80
     HTTPS_PORT=443
-    DNS_RESOLVERS=9.9.9.9 8.8.8.8 8.8.4.4
+    DNS_RESOLVERS=86.54.11.100 86.54.11.200 1.1.1.1 1.0.0.1
     API_LISTEN_IP=127.0.0.1
     MULTISITE=yes
     SERVER_NAME=app1.example.com app2.example.com app3.example.com

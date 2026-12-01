@@ -2120,7 +2120,7 @@ Se te pedirá que tomes las siguientes decisiones:
 3.  **Integración con CrowdSec**: Opta por instalar el motor de seguridad CrowdSec para una protección avanzada contra amenazas en tiempo real. Disponible solo para instalaciones de Pila completa.
 4.  **CrowdSec AppSec**: Si eliges instalar CrowdSec, también puedes habilitar el componente de Seguridad de Aplicaciones (AppSec), que añade capacidades de WAF.
 5.  **Redis/Valkey**: Activa Redis/Valkey para compartir sesiones, métricas y datos de seguridad entre nodos (clustering y balanceo). Instalación local o servidor existente. Disponible solo para Pila completa y Gestor.
-6.  **Resolvers DNS**: Para instalaciones de Pila completa, Gestor y Trabajador, puede especificar opcionalmente IPs de resolvers DNS personalizados.
+6.  **Resolvers DNS**: Para instalaciones de Pila completa, Gestor y Trabajador, elija los proveedores DNS en una lista: **DNS4EU** y **Cloudflare** vienen marcados, **Quad9**, **Google** y **Custom** (sus propias IPs de resolvers) son opcionales. El resultado se escribe en `DNS_RESOLVERS`.
 7.  **API interna HTTPS**: Para instalaciones de Pila completa, Gestor y Trabajador, elija si habilitar HTTPS para la comunicación API interna entre el programador/gestor y las instancias BunkerWeb/trabajador (predeterminado: solo HTTP).
 8.  **Servicio de API**: Para instalaciones de Pila completa y Gestor, elige si habilitar el servicio API externo opcional. Está deshabilitado por defecto en las instalaciones de Linux.
 
@@ -2585,7 +2585,7 @@ Tras un reinicio correcto, los ejemplos guardan el SHA-256 del archivo aplicado 
           HTTP_PORT: "80"
           HTTPS_PORT: "443"
           API_LISTEN_IP: "127.0.0.1"
-          DNS_RESOLVERS: "9.9.9.9 8.8.8.8"
+          DNS_RESOLVERS: "86.54.11.100 86.54.11.200 1.1.1.1 1.0.0.1"
       tasks:
         # BunkerWeb depends on an exact nginx version: install both in ONE transaction, even when they are held.
         - name: Install nginx and BunkerWeb (Debian family)
@@ -2694,7 +2694,7 @@ Tras un reinicio correcto, los ejemplos guardan el SHA-256 del archivo aplicado 
       'HTTP_PORT'     => '80',
       'HTTPS_PORT'    => '443',
       'API_LISTEN_IP' => '127.0.0.1',
-      'DNS_RESOLVERS' => '9.9.9.9 8.8.8.8',
+      'DNS_RESOLVERS' => '86.54.11.100 86.54.11.200 1.1.1.1 1.0.0.1',
     }
 
     Exec { provider => shell, path => ['/usr/bin', '/bin', '/usr/sbin'] }

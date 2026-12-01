@@ -2119,7 +2119,7 @@ Sie werden gebeten, die folgenden Entscheidungen zu treffen:
 3.  **CrowdSec-Integration**: Entscheiden Sie sich für die Installation der CrowdSec-Sicherheits-Engine für erweiterten Echtzeit-Bedrohungsschutz. Nur für Full Stack-Installationen verfügbar.
 4.  **CrowdSec AppSec**: Wenn Sie sich für die Installation von CrowdSec entscheiden, können Sie auch die Application Security (AppSec)-Komponente aktivieren, die WAF-Funktionen hinzufügt.
 5.  **Redis/Valkey-Integration**: Aktiviert Redis/Valkey, um Sitzungsdaten, Metriken und Sicherheitsdaten über mehrere Knoten zu teilen – für Clustering und Load-Balancing. Lokal installieren oder bestehenden Server verwenden. Nur für Full Stack und Manager verfügbar.
-6.  **DNS-Resolver**: Für Full Stack-, Manager- und Worker-Installationen können Sie optional benutzerdefinierte DNS-Resolver-IPs angeben.
+6.  **DNS-Resolver**: Für Full Stack-, Manager- und Worker-Installationen wählen Sie die DNS-Anbieter aus einer Checkliste: **DNS4EU** und **Cloudflare** sind vorgewählt, **Quad9**, **Google** und **Custom** (eigene Resolver-IPs) sind optional. Das Ergebnis wird in `DNS_RESOLVERS` geschrieben.
 7.  **Interne API HTTPS**: Für Full Stack-, Manager- und Worker-Installationen können Sie HTTPS für die interne API-Kommunikation zwischen Scheduler/Manager und BunkerWeb/Worker-Instanzen aktivieren (Standard: nur HTTP).
 8.  **API-Dienst**: Für Full Stack- und Manager-Installationen können Sie den optionalen externen API-Dienst aktivieren. Er ist bei Linux-Installationen standardmäßig deaktiviert.
 
@@ -2584,7 +2584,7 @@ Nach einem erfolgreichen Neustart speichern die Beispiele den SHA-256 der angewe
           HTTP_PORT: "80"
           HTTPS_PORT: "443"
           API_LISTEN_IP: "127.0.0.1"
-          DNS_RESOLVERS: "9.9.9.9 8.8.8.8"
+          DNS_RESOLVERS: "86.54.11.100 86.54.11.200 1.1.1.1 1.0.0.1"
       tasks:
         # BunkerWeb depends on an exact nginx version: install both in ONE transaction, even when they are held.
         - name: Install nginx and BunkerWeb (Debian family)
@@ -2693,7 +2693,7 @@ Nach einem erfolgreichen Neustart speichern die Beispiele den SHA-256 der angewe
       'HTTP_PORT'     => '80',
       'HTTPS_PORT'    => '443',
       'API_LISTEN_IP' => '127.0.0.1',
-      'DNS_RESOLVERS' => '9.9.9.9 8.8.8.8',
+      'DNS_RESOLVERS' => '86.54.11.100 86.54.11.200 1.1.1.1 1.0.0.1',
     }
 
     Exec { provider => shell, path => ['/usr/bin', '/bin', '/usr/sbin'] }

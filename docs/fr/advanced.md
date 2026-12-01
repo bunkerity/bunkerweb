@@ -505,7 +505,7 @@ Le Manager est le cerveau du cluster. Il exécute le Scheduler, la base de donn�
         | :--------------------------- | :------------------------------------------------------------------------------------------------------------------------- |
         | **Instances BunkerWeb**      | Saisissez les IP de vos nœuds worker séparées par des espaces (ex : `192.168.10.11 192.168.10.12`).                        |
         | **Whitelist IP**             | Acceptez l'IP détectée ou saisissez un sous-réseau (ex : `192.168.10.0/24`) pour autoriser l'accès à l'API.                |
-        | **Résolveurs DNS**           | Choisissez **Non** pour conserver les valeurs par défaut, ou fournissez les vôtres.                                        |
+        | **Résolveurs DNS**           | Présélection : **DNS4EU**, **Cloudflare**. En option : **Quad9**, **Google**, **Custom**. Valeur : `DNS_RESOLVERS`.        |
         | **HTTPS pour l'API interne** | **Recommandé :** choisissez **Oui** pour générer automatiquement des certificats et sécuriser les échanges manager-worker. |
         | **Service Web UI**           | Choisissez **Oui** pour activer l'interface Web (fortement recommandé).                                                    |
         | **Service API**              | Choisissez **Non** sauf besoin d'API REST publique pour des outils externes.                                               |
@@ -1108,13 +1108,13 @@ Pour activer systemd-resolved comme résolveur DNS dans BunkerWeb, définissez l
     # Create a custom network for DNS communication
     docker network create bw-dns
 
-    # Run dnsmasq container using dockurr/dnsmasq with Quad9 DNS
-    # Quad9 provides security-focused DNS resolution with malware blocking
+    # Run dnsmasq container using dockurr/dnsmasq with DNS4EU and Cloudflare DNS
+    # DNS4EU is the EU public resolver (unfiltered service); Cloudflare is the second upstream
     docker run -d \
         --name dnsmasq \
         --network bw-dns \
-        -e DNS1="9.9.9.9" \
-        -e DNS2="149.112.112.112" \
+        -e DNS1="86.54.11.100" \
+        -e DNS2="1.1.1.1" \
         -p 53:53/udp \
         -p 53:53/tcp \
         --cap-add=NET_ADMIN \
@@ -1143,11 +1143,11 @@ Pour activer systemd-resolved comme résolveur DNS dans BunkerWeb, définissez l
         image: dockurr/dnsmasq
         container_name: dnsmasq
         environment:
-          # Using Quad9 DNS servers for enhanced security and privacy
-          # Primary: 9.9.9.9 (Quad9 with malware blocking)
-          # Secondary: 149.112.112.112 (Quad9 backup server)
-          DNS1: "9.9.9.9"
-          DNS2: "149.112.112.112"
+          # Using DNS4EU and Cloudflare as upstream resolvers
+          # Primary: 86.54.11.100 (DNS4EU, EU public resolver, unfiltered)
+          # Secondary: 1.1.1.1 (Cloudflare)
+          DNS1: "86.54.11.100"
+          DNS2: "1.1.1.1"
         ports:
           - 53:53/udp
           - 53:53/tcp
@@ -2614,7 +2614,7 @@ BunkerWeb prend en charge PHP en utilisant des  instances [PHP-FPM externes ou ]
     ```conf
     HTTP_PORT=80
     HTTPS_PORT=443
-    DNS_RESOLVERS=9.9.9.9 8.8.8.8 8.8.4.4
+    DNS_RESOLVERS=86.54.11.100 86.54.11.200 1.1.1.1 1.0.0.1
     API_LISTEN_IP=127.0.0.1
     MULTISITE=yes
     SERVER_NAME=app1.example.com app2.example.com app3.example.com
