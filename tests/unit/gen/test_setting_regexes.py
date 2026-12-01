@@ -136,8 +136,8 @@ REWRITES: dict[str, tuple[str, str | tuple[str, ...], str | None]] = {
     rf"^(?! )( *{_IP} *)*$": (rf"^(?:{_token(_IP_IPV6_NEW)}(?: +|$))*$", ("glued", "ipv6-zone", "ipv6-mixed-unpadded"), _IP),
     # Same, and the duplicate check's backreference follows the IP group from \2 to \1.
     rf"^(?! )( *{_IP}(?!.*\D\2([^\d\/]|$)) *)*$": (
-        rf"^(?:{_token(_IP_IPV6_NEW)}(?!.*\D\1([^\d\/]|$))(?: +|$))*$",
-        ("glued", "ipv6-zone", "ipv6-mixed-unique"),
+        rf"^(?:{_token(_IP_IPV6_NEW)}(?!.* \1(?![^ ]))(?: +|$))*$",
+        ("glued", "ipv6-zone", "ipv6-mixed-unique", "ipv6-hex-boundary"),
         _IP,
     ),
     rf"^( *({_PORT}) *)+$": (_plus_list(_token(_PORT)), "glued", _PORT),
@@ -297,7 +297,11 @@ _EXPLAINED = {
     ),
     "ipv6-mixed-unique": (
         "API whitelist: mixed IPv6 is accepted while retaining the leading-space and duplicate restrictions",
-        lambda old, new, value, item: new and not old and _ipv6_mixed_change(value, item, rf"^(?:{_token(_IP)}(?!.*\D\1([^\d\/]|$))(?: +|$))*$"),
+        lambda old, new, value, item: new and not old and _ipv6_mixed_change(value, item, rf"^(?:{_token(_IP)}(?!.* \1(?![^ ]))(?: +|$))*$"),
+    ),
+    "ipv6-hex-boundary": (
+        "API whitelist: the duplicate check ended an entry at a hex letter, so '::1 abc::1' and '::1 ::1f' were refused as repeats; only an entry repeated whole is one",
+        lambda old, new, value, item: new and not old and len(entries := value.split()) == len(set(entries)),
     ),
     "exact-duplicate": (
         "DNS_RESOLVERS: only an entry repeated whole is a duplicate, not one that contains an earlier entry ('10.0.0.1 10.0.0.10')",
@@ -541,6 +545,9 @@ _FIXED += [
     "::FFFF:192.0.2.1",
     "0:0:0:0:0:ffff:192.0.2.1",
     "2001:db8::ffff:192.0.2.1/128",
+    "::1 abc::1",
+    "::1 ::1f",
+    "::1 ::1",
 ]
 
 
