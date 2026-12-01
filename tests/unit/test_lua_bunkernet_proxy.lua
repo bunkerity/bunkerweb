@@ -132,7 +132,11 @@ assert(options == nil and sent)
 assert(request({ HTTPS_PROXY = auth_proxy, NO_PROXY = "example.com" }, "https://notexample.com"))
 assert(options.https_proxy == proxy)
 
-for _, invalid in ipairs({ "https://user:secret@proxy.example.com", "http://user:secret@", "http://user:secret@proxy.example.com:abc" }) do
+for _, invalid in ipairs({
+	"https://user:secret@proxy.example.com",
+	"http://user:secret@",
+	"http://user:secret@proxy.example.com:abc",
+}) do
 	local ok, err = request({ HTTPS_PROXY = invalid }, https)
 	assert(not ok and not sent and not options)
 	assert(err == "invalid BunkerNet proxy URL (expected an HTTP proxy URL)")
