@@ -13,14 +13,17 @@ The real hook runs against a real database and real ``biscuit_auth`` keys; only 
 """
 
 import json
+import os
 import runpy
+import stat
 import sys
+import threading
 from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
 from bcrypt import checkpw, gensalt, hashpw
-from biscuit_auth import KeyPair
+from biscuit_auth import Biscuit, BiscuitBuilder, KeyPair, PrivateKey, PublicKey
 
 ROOT = Path(__file__).resolve().parents[3]
 
@@ -574,6 +577,220 @@ def test_the_warning_says_a_non_admin_is_not_an_admin(hook):
     [message] = _ignored(hook)
     assert "ci is not an admin" in message
     assert hook.db.get_api_user(username="ci", as_dict=True)["admin"] is False
+
+
+# --------------------------------------------------------------------------- Biscuit keys
+
+
+def test_keys_are_generated_once_and_reused_across_restarts(hook):
+    hook.start()
+    first = hook.keys()
+    assert first[0] and first[1]
+    assert stat.S_IMODE(hook.public.stat().st_mode) == 0o600
+    assert stat.S_IMODE(hook.private.stat().st_mode) == 0o600
+
+    hook.start()
+    hook.start()
+
+    assert hook.keys() == first, "no key supplied: the generated files keep being used (an upgrade keeps its tokens)"
+
+
+def test_environment_keys_replace_existing_key_files(hook, monkeypatch):
+    hook.start()
+    old_public, old_private = hook.keys()
+    new_public, new_private = _pair()
+    monkeypatch.setenv("BISCUIT_PUBLIC_KEY", new_public)
+    monkeypatch.setenv("BISCUIT_PRIVATE_KEY", new_private)
+
+    hook.start()
+
+    assert hook.keys() == (new_public, new_private)
+    assert (new_public, new_private) != (old_public, old_private)
+    assert (hook.tmp_path / "public.hash").read_text() != "" and (hook.tmp_path / "private.hash").read_text() != ""
+    assert stat.S_IMODE(hook.public.stat().st_mode) == 0o600
+    assert stat.S_IMODE(hook.private.stat().st_mode) == 0o600
+    assert not list(hook.tmp_path.glob(".*.tmp")) and not list(hook.tmp_path.glob("*.tmp")), "no temporary file is left behind"
+
+    hook.start()
+    assert hook.keys() == (new_public, new_private), "a second start with the same keys changes nothing"
+
+
+def test_a_token_of_the_replaced_key_stops_verifying(hook, monkeypatch):
+    hook.start()
+    old_public, old_private = hook.keys()
+    token = BiscuitBuilder('user("ci");').build(PrivateKey(old_private)).to_base64()
+    Biscuit.from_base64(token, PublicKey(old_public))  # control: the old key verifies it
+
+    new_public, new_private = _pair()
+    monkeypatch.setenv("BISCUIT_PUBLIC_KEY", new_public)
+    monkeypatch.setenv("BISCUIT_PRIVATE_KEY", new_private)
+    hook.start()
+
+    with pytest.raises(Exception):
+        Biscuit.from_base64(token, PublicKey(hook.public.read_text().strip()))
+
+
+def test_environment_keys_on_a_fresh_volume_are_stored(hook, monkeypatch):
+    public, private = _pair()
+    monkeypatch.setenv("BISCUIT_PUBLIC_KEY", public)
+    monkeypatch.setenv("BISCUIT_PRIVATE_KEY", private)
+
+    hook.start()
+
+    assert hook.keys() == (public, private)
+
+
+def test_environment_keys_win_over_files_edited_by_hand(hook, monkeypatch):
+    public, private = _pair()
+    monkeypatch.setenv("BISCUIT_PUBLIC_KEY", public)
+    monkeypatch.setenv("BISCUIT_PRIVATE_KEY", private)
+    hook.start()
+    stale_public, _ = _pair()
+    hook.public.write_text(stale_public)  # the hash files still say "unchanged"
+
+    hook.start()
+
+    assert hook.keys() == (public, private)
+
+
+def test_keys_from_docker_secrets_rotate_like_environment_keys(hook, monkeypatch):
+    hook.start()
+    public, private = _pair()
+    monkeypatch.setenv("BISCUIT_PUBLIC_KEY", "placeholder")  # so the update done by the hook is undone at teardown
+    monkeypatch.setenv("BISCUIT_PRIVATE_KEY", "placeholder")
+    monkeypatch.delenv("BISCUIT_PUBLIC_KEY")
+    monkeypatch.delenv("BISCUIT_PRIVATE_KEY")
+    hook.scope["handle_docker_secrets"] = lambda: {"BISCUIT_PUBLIC_KEY": public, "BISCUIT_PRIVATE_KEY": private}
+
+    hook.start()
+
+    assert hook.keys() == (public, private)
+
+
+@pytest.mark.parametrize("which", ["BISCUIT_PUBLIC_KEY", "BISCUIT_PRIVATE_KEY"])
+def test_half_a_pair_stops_the_start_and_leaves_the_files(hook, monkeypatch, which):
+    hook.start()
+    before = hook.keys()
+    public, private = _pair()
+    monkeypatch.setenv(which, public if which == "BISCUIT_PUBLIC_KEY" else private)
+
+    with pytest.raises(SystemExit) as raised:
+        hook.start()
+
+    assert raised.value.code == 1
+    assert "BISCUIT_PUBLIC_KEY" in hook.critical() and "BISCUIT_PRIVATE_KEY" in hook.critical()
+    assert hook.keys() == before, "a failed rotation must not fall back to, or change, the old files"
+
+
+def test_a_pair_whose_halves_do_not_match_stops_the_start(hook, monkeypatch):
+    hook.start()
+    before = hook.keys()
+    monkeypatch.setenv("BISCUIT_PUBLIC_KEY", _pair()[0])
+    monkeypatch.setenv("BISCUIT_PRIVATE_KEY", _pair()[1])
+
+    with pytest.raises(SystemExit) as raised:
+        hook.start()
+
+    assert raised.value.code == 1
+    assert "match" in hook.critical()
+    assert hook.keys() == before
+
+
+@pytest.mark.parametrize("bad", ["not-hex", "zz" * 32, "ed25519/00"])
+def test_a_malformed_key_stops_the_start(hook, monkeypatch, bad):
+    hook.start()
+    before = hook.keys()
+    public, private = _pair()
+    monkeypatch.setenv("BISCUIT_PUBLIC_KEY", public)
+    monkeypatch.setenv("BISCUIT_PRIVATE_KEY", bad)
+
+    with pytest.raises(SystemExit) as raised:
+        hook.start()
+
+    assert raised.value.code == 1
+    assert hook.critical()
+    assert hook.keys() == before
+
+
+def test_a_malformed_key_on_a_fresh_volume_stops_the_start_instead_of_generating(hook, monkeypatch):
+    public, _ = _pair()
+    monkeypatch.setenv("BISCUIT_PUBLIC_KEY", public)
+    monkeypatch.setenv("BISCUIT_PRIVATE_KEY", "not-hex")
+
+    with pytest.raises(SystemExit):
+        hook.start()
+
+    assert not hook.public.exists() and not hook.private.exists(), "no silent fallback to generated keys"
+
+
+def test_concurrent_writers_never_expose_a_partial_key_file(hook):
+    write = hook.scope["_write_secret_file"]
+    target = hook.tmp_path / "shared"
+    values = ["a" * 4000, "b" * 4000]
+    write(target, values[0])
+    stop = threading.Event()
+    seen = []
+
+    def writer(value):
+        while not stop.is_set():
+            write(target, value)
+
+    def reader():
+        for _ in range(400):
+            seen.append(target.read_text())
+
+    writers = [threading.Thread(target=writer, args=(value,)) for value in values * 2]
+    for thread in writers:
+        thread.start()
+    reader()
+    stop.set()
+    for thread in writers:
+        thread.join()
+
+    assert set(seen) <= set(values), "a reader saw an empty or half-written file"
+    assert stat.S_IMODE(target.stat().st_mode) == 0o600
+    assert sorted(path.name for path in hook.tmp_path.iterdir() if path.name.startswith(".shared")) == []
+
+
+def test_the_temporary_file_has_a_random_exclusive_name(hook, monkeypatch):
+    created = []
+    real_replace = hook.scope["replace"]
+    monkeypatch.setitem(hook.scope, "replace", lambda src, dst: (created.append(Path(src).name), real_replace(src, dst)))
+    write = hook.scope["_write_secret_file"]
+
+    write(hook.tmp_path / "secret", "one")
+    write(hook.tmp_path / "secret", "two")
+
+    assert len(created) == 2 and created[0] != created[1], "the name must not be a function of the pid and thread id"
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root ignores directory permissions")
+def test_a_key_directory_that_is_not_writable_stops_the_start_and_leaves_the_files(hook, monkeypatch):
+    keys_dir = hook.tmp_path / "keys"
+    keys_dir.mkdir()
+    for name, file_name in (
+        ("BISCUIT_PUBLIC_KEY_FILE", "public"),
+        ("BISCUIT_PRIVATE_KEY_FILE", "private"),
+        ("BISCUIT_PUBLIC_KEY_HASH_FILE", "public.hash"),
+        ("BISCUIT_PRIVATE_KEY_HASH_FILE", "private.hash"),
+    ):
+        hook.scope[name] = keys_dir / file_name
+    hook.start()
+    before = {path.name: path.read_text() for path in keys_dir.iterdir()}
+    public, private = _pair()
+    monkeypatch.setenv("BISCUIT_PUBLIC_KEY", public)
+    monkeypatch.setenv("BISCUIT_PRIVATE_KEY", private)
+
+    keys_dir.chmod(0o555)
+    try:
+        with pytest.raises(SystemExit) as raised:
+            hook.start()
+    finally:
+        keys_dir.chmod(0o755)
+
+    assert raised.value.code == 1
+    assert "Permission denied" in hook.critical(), "the operator must read why the rotation did not happen"
+    assert {path.name: path.read_text() for path in keys_dir.iterdir()} == before, "no file changed and no temporary file is left"
 
 
 # --------------------------------------------------------------------------- admin value of a NEW user

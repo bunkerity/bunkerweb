@@ -167,6 +167,7 @@ Elige el sabor que encaje con tu entorno.
 - Si el Bearer coincide con `API_TOKEN`, el acceso es total/admin. Si no, el guard de Biscuit aplica ACL.
 - El payload de Biscuit incluye usuario, tiempo, IP cliente, host, versión, un rol amplio `role("api_user", ["read", "write"])` y `admin(true)` o permisos finos `api_perm(resource_type, resource_id|*, permission)`.
 - TTL es `API_BISCUIT_TTL_SECONDS` (0/off desactiva expiración). Las llaves viven en `/var/lib/bunkerweb/.api_biscuit_private_key` y `.api_biscuit_public_key` salvo que se pasen con `BISCUIT_PRIVATE_KEY`/`BISCUIT_PUBLIC_KEY`.
+- Para rotar las llaves, define `BISCUIT_PRIVATE_KEY` y `BISCUIT_PUBLIC_KEY` (las cadenas `ed25519-private/…` y `ed25519/…` de un mismo par de llaves) y reinicia la API: reemplazan los archivos de llaves y todo token firmado con la llave anterior se rechaza entonces con `401`. Si defines solo una de ellas, o dos llaves que no coinciden, el arranque se detiene con un error en el log. Si no defines ninguna, se siguen usando los archivos de llaves existentes.
 - Los endpoints de auth solo están expuestos cuando existe al menos un usuario de API en la base.
 
 !!! tip "Auth rápido"

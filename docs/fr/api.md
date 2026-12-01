@@ -167,6 +167,7 @@ Choisissez la saveur adaptée à votre environnement.
 - Si le Bearer correspond à `API_TOKEN`, l’accès est total/admin. Sinon, la garde Biscuit applique les ACL.
 - Le payload Biscuit inclut utilisateur, heure, IP cliente, host, version, un rôle large `role("api_user", ["read", "write"])` et soit `admin(true)`, soit des permissions fines `api_perm(resource_type, resource_id|*, permission)`.
 - TTL : `API_BISCUIT_TTL_SECONDS` (0/off désactive l’expiration). Les clés sont sous `/var/lib/bunkerweb/.api_biscuit_private_key` et `.api_biscuit_public_key`, sauf si fournies via `BISCUIT_PRIVATE_KEY`/`BISCUIT_PUBLIC_KEY`.
+- Pour effectuer la rotation des clés, définissez `BISCUIT_PRIVATE_KEY` et `BISCUIT_PUBLIC_KEY` (les chaînes `ed25519-private/…` et `ed25519/…` d’une même paire de clés) et redémarrez l’API : elles remplacent les fichiers de clés, et tout jeton signé avec l’ancienne clé est alors refusé avec `401`. Définir une seule des deux, ou deux clés qui ne correspondent pas, arrête le démarrage avec une erreur dans le journal. Sans aucune des deux, les fichiers de clés existants restent utilisés.
 - Les endpoints d’auth ne sont exposés que lorsqu’au moins un utilisateur API existe en base.
 
 !!! tip "Démarrage auth"

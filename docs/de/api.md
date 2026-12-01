@@ -167,6 +167,7 @@ Wählen Sie die Variante, die zu Ihrer Umgebung passt.
 - Stimmt der Bearer-Token mit `API_TOKEN` überein, besteht voller/Admin-Zugriff. Sonst erzwingt der Biscuit-Guard ACLs.
 - Biscuit-Payload enthält Benutzer, Zeit, Client-IP, Host, Version, eine grobe `role("api_user", ["read", "write"])` und entweder `admin(true)` oder feingranulare `api_perm(resource_type, resource_id|*, permission)`.
 - TTL: `API_BISCUIT_TTL_SECONDS` (0/off deaktiviert Ablauf). Schlüssel liegen unter `/var/lib/bunkerweb/.api_biscuit_private_key` und `.api_biscuit_public_key`, sofern nicht via `BISCUIT_PRIVATE_KEY`/`BISCUIT_PUBLIC_KEY` gesetzt.
+- Schlüsselrotation: `BISCUIT_PRIVATE_KEY` und `BISCUIT_PUBLIC_KEY` beide setzen (die Strings `ed25519-private/…` und `ed25519/…` eines Schlüsselpaars) und die API neu starten: Sie ersetzen die Schlüsseldateien, und jedes mit dem bisherigen Schlüssel signierte Token wird danach mit `401` abgelehnt. Ist nur einer von beiden gesetzt oder passen die beiden Schlüssel nicht zusammen, bricht der Start mit einem Fehler im Log ab. Sind beide nicht gesetzt, werden die vorhandenen Schlüsseldateien weiter verwendet.
 - Auth-Endpoints sind nur verfügbar, wenn mindestens ein API-User in der Datenbank existiert.
 
 !!! tip "Auth-Quickstart"
