@@ -44,6 +44,7 @@ local store = {
         return true
     end,
     delete_all = function() touched = true; return true end,
+    get = function() return nil, "not found" end,
     set = function(_, key, value)
         if failure == "set:" .. key then return false, "write failed" end
         stored[key] = value
@@ -77,7 +78,7 @@ end
 package.preload["cjson"] = function() return { encode = function() return "[]" end } end
 package.preload["resty.random"] = function() return {} end
 package.preload["resty.string"] = function() return {} end
-ngx = { config = { subsystem = "http" }, shared = {}, INFO = 1, ERR = 2, NOTICE = 3, WARN = 4 }
+ngx = { config = { subsystem = "http" }, shared = { internalstore = { incr = function() return 1 end } }, INFO = 1, ERR = 2, NOTICE = 3, WARN = 4 }
 local body = assert(loadfile(body_path))
 io.open = function(path)
     if path == "/var/run/bunkerweb/api-internal.token" then

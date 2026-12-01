@@ -79,8 +79,27 @@ local SWAP_WAIT_TIMEOUT = 10
 -- and the scheduler retries a 503 three times two seconds apart (ApiCaller BUSY_ATTEMPTS), so a
 -- loser is not reported as a failed push.
 local PUSH_LOCK_WAIT = 10
--- New workers publish readiness from a timer delayed by five seconds.
-local RELOAD_CONFIRM_TIMEOUT = 10
+-- How long confirm_reload() waits for the new workers to publish readiness, counted from the HUP.
+-- Readiness comes from a timer delayed by five seconds (init-worker-lua.conf), after which ONE worker
+-- runs every plugin's init_worker() under a lock the others queue on. Measured on a loaded 16-worker host
+-- (2026-11-20, bw17): 7 to 9 s for a normal reload, and 10.3, 12.4, 14.3 and 30.5 s for four slow ones.
+-- At 10 s a normal reload had one second of margin and three of those four were reported as failures
+-- although nginx had switched to the new configuration. 20 s covers all but the 30 s outlier.
+-- The ceiling is the callers' 30 s read budget (see SWAP_WAIT_TIMEOUT above): a verdict written after the
+-- caller stopped reading is a ReadTimeout with no status, which push-configs answers with a restore.
+-- RELOAD_ANSWER_BUDGET is what the WHOLE handler may spend, counted from the request's start: lock queue,
+-- preflight (ModSecurity check, `nginx -t`) and confirmation share it, and it leaves 5 s of the 30 for the
+-- response. The preflight is bounded so that RELOAD_CONFIRM_RESERVE seconds are always left for the
+-- confirmation; the confirmation then waits the shorter of RELOAD_CONFIRM_TIMEOUT and what is left of the
+-- budget. A reserve is not a floor on the wait: a floor that overrode the budget answered after 31 s once a
+-- preflight had taken 21.
+local RELOAD_CONFIRM_TIMEOUT = 20
+local RELOAD_ANSWER_BUDGET = 25
+local RELOAD_CONFIRM_RESERVE = 10
+-- A preflight command is killed this long after its budget ends (`timeout -k`).
+local PREFLIGHT_KILL_GRACE = 1
+-- The FreeBSD service fallback only signals the master, which takes well under a second; it gets at most this long.
+local SIGNAL_FALLBACK_LIMIT = 5
 local kill = rsignal.kill
 local get_master_pid = process.get_master_pid
 local execute = os.execute
@@ -217,12 +236,65 @@ local function get_nginx_conf()
 	return "/etc/nginx/nginx.conf"
 end
 
--- Run `nginx -t` and report whether the configuration on disk is loadable, plus its raw output.
-local function test_nginx_conf()
-	local command = get_nginx_bin() .. " -t -e /var/log/bunkerweb/error.log -c " .. get_nginx_conf() .. " 2>&1"
-	local handle = io.popen(command)
-	local result = handle:read("*a")
+local EXIT_MARK = "BW-EXIT:"
+local timeout_available = nil
+local timeout_missing_until = 0
+-- A hit stays cached for the life of the worker. A miss only holds for this many seconds: installing the command
+-- must take effect without recycling the workers, and every reload asked in between answers "not attempted" anyway.
+local TIMEOUT_MISS_RECHECK = 30
+
+local function have_timeout()
+	if timeout_available == false and os.time() >= timeout_missing_until then
+		timeout_available = nil
+	end
+	if timeout_available == nil then
+		local rc = execute("command -v timeout >/dev/null 2>&1")
+		timeout_available = (rc == 0 or rc == true)
+		if not timeout_available then
+			timeout_missing_until = os.time() + TIMEOUT_MISS_RECHECK
+		end
+	end
+	return timeout_available
+end
+
+-- Run a shell command with a time limit. Returns its output, whether the limit killed it, and its exit status.
+-- A command that exceeds the limit is killed (`timeout`: coreutils on Linux and in the images, the FreeBSD base
+-- system), so a preflight can no longer hold the request past the answer budget. Without a limit (nil) the command
+-- runs unbounded, as the upload path wants. WITH a limit it is never run unbounded: a host without `timeout`
+-- cannot honour the limit, so nothing is run and the caller reads "cannot run".
+local function run_bounded(command, seconds)
+	local wrapped = command
+	if seconds then
+		if not have_timeout() then
+			return nil, false, nil
+		end
+		wrapped = "timeout -k " .. PREFLIGHT_KILL_GRACE .. " " .. math.max(1, math.floor(seconds)) .. " " .. command
+	end
+	local handle = io.popen("( " .. wrapped .. ' ) ; echo "' .. EXIT_MARK .. '$?"')
+	if not handle then
+		return nil, false, nil
+	end
+	local result = handle:read("*a") or ""
 	handle:close()
+	local output, status = result:match("^(.*)BW%-EXIT:(%d+)\n?$")
+	if not output then
+		return result, false, nil
+	end
+	status = tonumber(status)
+	return output, status == 124 or status == 137, status
+end
+
+-- Run `nginx -t` and report whether the configuration on disk is loadable, plus its raw output.
+-- Third result: the time limit killed it, so the configuration was neither accepted nor refused.
+local function test_nginx_conf(seconds)
+	local command = get_nginx_bin() .. " -t -e /var/log/bunkerweb/error.log -c " .. get_nginx_conf() .. " 2>&1"
+	local result, timed_out = run_bounded(command, seconds)
+	if not result then
+		return false, "cannot run nginx -t"
+	end
+	if timed_out then
+		return false, result, true
+	end
 
 	-- Check for success message in output regardless of exit code
 	if string.match(result, "configuration file .+ test is successful") then
@@ -256,9 +328,18 @@ local function clear_reload_marker(token)
 end
 
 -- Neither worker rotation nor nginx -t proves this reload's init_by_lua succeeded.
-local function confirm_reload(token)
+--
+-- `started` is when the request began (before the swap lock queue). The wait ends when RELOAD_CONFIRM_TIMEOUT is
+-- spent or when the answer budget (started + RELOAD_ANSWER_BUDGET) is, whichever comes first, so the answer still
+-- fits the caller's read budget. Without `started` the wait is the full RELOAD_CONFIRM_TIMEOUT.
+local function confirm_reload(token, started)
 	ngx.update_time()
-	local deadline = ngx.now() + RELOAD_CONFIRM_TIMEOUT
+	local limit = RELOAD_CONFIRM_TIMEOUT
+	if started then
+		limit = math.min(limit, started + RELOAD_ANSWER_BUDGET - ngx.now())
+	end
+	limit = math.max(limit, 0)
+	local deadline = ngx.now() + limit
 	local ready_key = "misc_ready_" .. token
 	while true do
 		if shared.internalstore:get(ready_key) == "ok" then
@@ -272,7 +353,7 @@ local function confirm_reload(token)
 			return false, "initialization did not confirm readiness"
 		end
 		if ngx.now() >= deadline then
-			return false, "timed out waiting for new workers after " .. RELOAD_CONFIRM_TIMEOUT .. "s"
+			return false, "timed out waiting for new workers after " .. math.floor(limit + 0.5) .. "s"
 		end
 		ngx.sleep(0.05)
 	end
@@ -564,28 +645,73 @@ end
 -- this user, which is the user the nginx workers run as. Only valid when the script prints exactly
 -- its success line: an empty read or a traceback must never read as "go ahead".
 -- Only called with VARIABLES_PATH or the staging path built from a fixed destination.
-local function check_audit_storage(variables_path)
-	local handle = io.popen("python3 /usr/share/bunkerweb/utils/modsecurity_audit.py '" .. variables_path .. "' 2>&1")
-	if not handle then
+local function check_audit_storage(variables_path, seconds)
+	local result, timed_out =
+		run_bounded("python3 /usr/share/bunkerweb/utils/modsecurity_audit.py '" .. variables_path .. "' 2>&1", seconds)
+	if not result then
 		return false, "cannot run ModSecurity audit preflight"
 	end
-	local result = handle:read("*a")
-	handle:close()
+	if timed_out then
+		return false, result, true
+	end
 	return result == "ModSecurity audit preflight successful\n", result
 end
 
 -- The body returns the response triple instead of sending it, so the wrapper below has ONE place
 -- to release the swap lock whichever way the reload ends (dev 32a2985ab's `reload_locked` split,
--- on this tree's primitive).
-local function reload_locked(test_arg)
-	local valid, validation_error = check_audit_storage(VARIABLES_PATH)
+-- on this tree's primitive). A fourth value, the reload's generation token, is returned once nginx
+-- was signalled: it names the generation GET /reload/generation can be asked about afterwards.
+--
+-- ONE deadline governs the request: `started + RELOAD_ANSWER_BUDGET`. The preflight may use what is left of it
+-- minus RELOAD_CONFIRM_RESERVE, and a preflight that does not finish in that time is killed and answers 503
+-- ("reload not attempted"): nothing was signalled, the instance still runs its old generation, and the caller
+-- treats the answer as "busy" (no verdict, retry) instead of restoring a snapshot over it.
+local function reload_locked(test_arg, started)
+	local function preflight_seconds()
+		if not started then
+			return nil
+		end
+		ngx.update_time()
+		return started + RELOAD_ANSWER_BUDGET - RELOAD_CONFIRM_RESERVE - ngx.now()
+	end
+	local function not_attempted(reason)
+		logger:log(ERR, "reload not attempted : " .. reason)
+		return HTTP_SERVICE_UNAVAILABLE, "error", "reload not attempted: " .. reason
+	end
+
+	local seconds = preflight_seconds()
+	if seconds and seconds < 1 then
+		return not_attempted(
+			"the swap lock wait left no time for the preflight (" .. RELOAD_ANSWER_BUDGET .. "s budget)"
+		)
+	end
+	-- Every command before the signal has to be bounded. Without `timeout` none can be, and running them anyway
+	-- is what the deadline exists to prevent: answer that nothing was attempted instead.
+	if seconds and not have_timeout() then
+		return not_attempted("the `timeout` command is not installed, so the preflight cannot be bounded")
+	end
+	local valid, validation_error, audit_timed_out = check_audit_storage(VARIABLES_PATH, seconds)
+	if audit_timed_out then
+		return not_attempted(
+			"the ModSecurity audit preflight did not finish inside the " .. RELOAD_ANSWER_BUDGET .. "s budget"
+		)
+	end
 	if not valid then
 		return HTTP_INTERNAL_SERVER_ERROR, "error", validation_error
 	end
 	if test_arg ~= "no" then
 		-- Check Nginx configuration
 		logger:log(NOTICE, "Checking Nginx configuration")
-		local ok, result = test_nginx_conf()
+		seconds = preflight_seconds()
+		if seconds and seconds < 1 then
+			return not_attempted(
+				"the ModSecurity audit preflight left no time for nginx -t (" .. RELOAD_ANSWER_BUDGET .. "s budget)"
+			)
+		end
+		local ok, result, test_timed_out = test_nginx_conf(seconds)
+		if test_timed_out then
+			return not_attempted("nginx -t did not finish inside the " .. RELOAD_ANSWER_BUDGET .. "s budget")
+		end
 		if not ok then
 			return HTTP_INTERNAL_SERVER_ERROR, "error", "config check failed: " .. result
 		end
@@ -613,26 +739,44 @@ local function reload_locked(test_arg)
 	local ok, err = kill(get_master_pid(), "HUP")
 	if not ok then
 		-- FreeBSD package mode runs nginx master as root; fallback to sudo-managed rc reload.
-		local rc
+		-- Under the same deadline as the rest of the request: the command is killed when it overruns, and what
+		-- it is given never exceeds what is left of the answer budget.
+		local signalled, signal_timed_out = false, false
 		if err == "Operation not permitted" then
-			rc = execute("sudo -n /usr/sbin/service bunkerweb reload >/dev/null 2>&1")
+			local limit = SIGNAL_FALLBACK_LIMIT
+			if started then
+				ngx.update_time()
+				limit = math.min(limit, started + RELOAD_ANSWER_BUDGET - ngx.now() - PREFLIGHT_KILL_GRACE)
+			end
+			if limit < 1 then
+				signal_timed_out = true
+			else
+				local _, killed, status =
+					run_bounded("sudo -n /usr/sbin/service bunkerweb reload >/dev/null 2>&1", limit)
+				signalled, signal_timed_out = status == 0, killed
+			end
 		end
-		if rc ~= 0 and rc ~= true then
+		if not signalled then
 			clear_reload_marker(token)
-			return HTTP_INTERNAL_SERVER_ERROR, "error", "err = " .. err
+			if signal_timed_out then
+				return HTTP_INTERNAL_SERVER_ERROR,
+					"error",
+					"reload failed: the service reload did not finish inside the " .. RELOAD_ANSWER_BUDGET .. "s budget"
+			end
+			return HTTP_INTERNAL_SERVER_ERROR, "error", "err = " .. tostring(err)
 		end
 	end
 
 	-- The signal landing says nothing about the reload succeeding : see confirm_reload().
-	local reloaded, detail = confirm_reload(token)
+	local reloaded, detail = confirm_reload(token, started)
 	if not reloaded then
 		clear_reload_marker(token)
 		logger:log(ERR, "Nginx reload was not confirmed : " .. detail)
-		return HTTP_INTERNAL_SERVER_ERROR, "error", "reload failed: " .. detail
+		return HTTP_INTERNAL_SERVER_ERROR, "error", "reload failed: " .. detail, token
 	end
 	logger:log(NOTICE, "Nginx reloaded (" .. detail .. ")")
 
-	return HTTP_OK, "success", "reload successful"
+	return HTTP_OK, "success", "reload successful", token
 end
 
 api.global.POST["^/reload"] = function(self)
@@ -653,6 +797,8 @@ api.global.POST["^/reload"] = function(self)
 	-- underneath -- the exact overlap this wait exists to prevent, on a systematic schedule.
 	-- Waiting is still deliberate: answering 503 immediately would make the caller treat the push
 	-- as failed and roll it back.
+	-- Before the lock queue, so the confirmation wait can be capped by what the whole request may spend.
+	local started = ngx.now()
 	local token, lock_err, add_err = take_swap_lock(SWAP_WAIT_TIMEOUT)
 	if not token then
 		-- DEV-2b5 residual 10. A full zone is not a busy instance: say so, at ERR, with the reason
@@ -671,13 +817,44 @@ api.global.POST["^/reload"] = function(self)
 
 	-- pcall so an error inside the section still releases the key: leaving it held costs every
 	-- later push and reload until the TTL expires, which is now 15 minutes.
-	local ran, status, level, message = pcall(reload_locked, test_arg)
+	local ran, status, level, message, generation = pcall(reload_locked, test_arg, started)
 	release_swap_lock(token)
 	if not ran then
 		logger:log(ERR, "the reload raised: " .. tostring(status))
 		return self:response(HTTP_INTERNAL_SERVER_ERROR, "error", "reload failed: " .. tostring(status))
 	end
-	return self:response(status, level, message)
+	local http_status, resp = self:response(status, level, message)
+	-- Named so a caller whose confirmation timed out can ask whether THIS generation became ready afterwards.
+	resp["generation"] = generation
+	return http_status, resp
+end
+
+-- Whether the generation a reload answered with has published readiness. The workers of a generation that was
+-- accepted but slow to initialise publish `misc_ready_<token>` when they are done, after the reload already
+-- answered; this is the one place that reads it back. "pending" covers a generation nginx never accepted, one
+-- whose init aborted and one still starting: the caller tells them apart by waiting, not by this answer.
+api.global.GET["^/reload/generation$"] = function(self)
+	local token = ngx.req.get_uri_args().token
+	if type(token) ~= "string" or token == "" or #token > 128 or not token:match("^[%w:._-]+$") then
+		return self:response(HTTP_BAD_REQUEST, "error", "missing or invalid generation token")
+	end
+	-- Two facts, both read from the shared dict so every worker answers alike, a draining one included, and both kept
+	-- under names the `^misc_` wipe of init-lua.conf does not match (a failed init cannot lose them):
+	-- `serving_generation` = "<seq>\t<token>": the generation whose workers claimed the serving place
+	--   (init-worker-lua.conf); claims only ever move to a higher <seq>, the counter init-lua.conf mints once per init;
+	-- `serving_ready_<seq>`: that generation's own workers published readiness.
+	-- "ready" needs both, so an old token cannot be vouched for once a newer generation serves, a late worker of an
+	-- older generation cannot take the place back, and a generation that never forked workers can neither take it
+	-- nor lose it.
+	local record = shared.internalstore:get("serving_generation")
+	local seq, serving_token
+	if type(record) == "string" then
+		seq, serving_token = record:match("^(%d+)\t(.*)$")
+	end
+	if seq and serving_token == token and shared.internalstore:get("serving_ready_" .. seq) == "ok" then
+		return self:response(HTTP_OK, "success", "ready")
+	end
+	return self:response(HTTP_OK, "success", "pending")
 end
 
 api.global.POST["^/stop$"] = function(self)

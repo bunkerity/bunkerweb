@@ -115,6 +115,14 @@ local store = {
     set = function(_, key, value) data[key] = value; return true end,
 }
 package.loaded["bunkerweb.reload_marker_token"] = captured
+package.loaded["bunkerweb.reload_generation_seq"] = 7
+local clock = 0
+local dict = {
+    get = function(_, key) return data[key] end,
+    set = function(_, key, value) data[key] = value; return true end,
+    add = function(_, key, value) if data[key] ~= nil then return false, "exists" end; data[key] = value; return true end,
+    delete = function(_, key) data[key] = nil end,
+}
 package.preload["bunkerweb.helpers"] = function() return {} end
 package.preload["bunkerweb.utils"] = function() return {
     get_variable = function(key) if key == "IS_LOADING" then return "%s" end; return "info" end,
@@ -125,7 +133,8 @@ package.preload["resty.lock"] = function() return {
     new = function() return { lock = function() return 0 end, unlock = function() return true end } end,
 } end
 ngx = {
-    ERR = 1, INFO = 2, WARN = 3, NOTICE = 4, config = { subsystem = "http" }, shared = {},
+    ERR = 1, INFO = 2, WARN = 3, NOTICE = 4, config = { subsystem = "http" }, shared = { internalstore = dict },
+    update_time = function() clock = clock + 0.01 end, now = function() return clock end,
     worker = { id = function() return 0 end, pid = function() return 1 end, exiting = function() return false end },
     timer = { at = function(_, callback) timers[#timers+1] = callback; return true end },
 }
@@ -137,6 +146,8 @@ end
 init_worker()
 if timers[1] then timers[1](false) end
 assert(data["misc_ready_" .. captured] == "ok", "captured readiness was not published")
+assert(data.serving_generation == "7\t" .. captured, "the generation did not claim serving when its worker started")
+assert(data.serving_ready_7 == "ok", "its readiness was not published for GET /reload/generation")
 if captured == "current" then
     assert(marker == nil, "matching marker not cleared")
 else

@@ -175,7 +175,7 @@ package.preload["resty.string"] = function() return { to_hex = function(value) r
 ngx = {
     INFO = "INFO", ERR = "ERR", NOTICE = "NOTICE", WARN = "WARN",
     config = { subsystem = "http" },
-    shared = { internalstore = {}, internalstore_stream = {} },
+    shared = { internalstore = { incr = function() return 1 end }, internalstore_stream = {} },
 }
 io.open = function(path)
     if path == "/var/tmp/bunkerweb_reloading" then return nil, "No such file", 2 end

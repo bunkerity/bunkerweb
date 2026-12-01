@@ -260,12 +260,12 @@ reload_locked = function()
 end
 
 api = { global = { POST = {} } }
-local self = { response = function(_, status, level, message) return { status, level, message } end }
+local self = { response = function(_, status, level, message) return status, { status = level, msg = message } end }
 
 %s
 
-local out = api.global.POST["^/reload"](self)
-print(string.format("%%d|%%d|%%s|%%d|%%s|%%s|%%s|%%s", taken, released, tostring(body_saw_key), out[1], out[2], out[3], tostring(key_value), table.concat(log_lines, " ~~ ")))
+local out_status, out = api.global.POST["^/reload"](self)
+print(string.format("%%d|%%d|%%s|%%d|%%s|%%s|%%s|%%s", taken, released, tostring(body_saw_key), out_status, out.status, out.msg, tostring(key_value), table.concat(log_lines, " ~~ ")))
 """
 
 

@@ -125,6 +125,7 @@ Lua style is configured at the repo root: `.luacheckrc` (declared globals and ig
 
 - `utils.is_cosocket_available()` is the authoritative cosocket check; do not infer availability from a phase list.
 - `KEEP_CONFIG_ON_RESTART=yes` preserves the NGINX config across restarts; a kept config that fails to start falls back once to the loading config. An interrupted install (`/etc/nginx/.bw-install-incomplete`) is never kept. A stop request during startup never starts nginx again. All-in-one HUP waits up to 300 s for an install in progress.
+- The serving-generation claim in `init-worker-lua.conf` never proceeds without its lock: when the lock is held, the worker logs at ERR and retries from a timer under the lock (every 0.5 s, at most 12 times) instead of reading or writing the record unsynchronized.
 - Logs are redirected to `/proc/1/fd/{1,2}` (container stdout/stderr).
 - The entrypoint traps SIGTERM (stop) and SIGHUP (reload) and waits on the NGINX process.
 - Container layout: code under `/usr/share/bunkerweb/` (`lua/`, `core/`, `confs/`, `gen/`, `helpers/`, `utils/`), persistent volume at `/data/` (cache, lib, www, configs, plugins, pro), generated config in `/etc/nginx/`.

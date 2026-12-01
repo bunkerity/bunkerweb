@@ -330,8 +330,8 @@ class TestEveryStartAndReloadPathRunsThePreflight:
     def test_api_reload_checks_the_live_configuration_first(self):
         text = read("src/bw/lua/bunkerweb/api.lua")
         body = text[text.index("local function reload_locked") :]
-        assert body.index("check_audit_storage(") < body.index("test_nginx_conf()")
-        assert "VARIABLES_PATH" in body[: body.index("test_nginx_conf()")]
+        assert body.index("check_audit_storage(") < body.index("test_nginx_conf(")
+        assert "VARIABLES_PATH" in body[: body.index("test_nginx_conf(")]
 
     def test_api_push_checks_the_staged_configuration_before_the_swap(self):
         text = read("src/bw/lua/bunkerweb/api.lua")
