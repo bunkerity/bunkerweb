@@ -391,12 +391,17 @@ TUI_BACKTITLE="BunkerWeb — Powerful Protection, Simplified."
 # gum bootstrap — pinned for supply-chain safety. When bumping GUM_VERSION:
 #   1. fetch https://github.com/charmbracelet/gum/releases/download/v$VER/checksums.txt
 #   2. update each Linux_ SHA256 below
+#   3. v2+ signs checksums.txt with a sigstore bundle (checksums.txt.sigstore.json, no .sig/.pem). Check the
+#      signing identity in its certificate still equals the --certificate-identity in install_gum_silent():
+#      https://github.com/charmbracelet/meta/.github/workflows/goreleaser.yml@refs/heads/main
+#      That workflow is reusable, so --certificate-github-workflow-repository must stay charmbracelet/gum.
+#   4. skip v2.0.0 (leaked raw ANSI escape sequences from non-interactive commands; fixed in 2.0.1)
 # ---------------------------------------------------------------------------
-readonly GUM_VERSION="0.17.0"
+readonly GUM_VERSION="2.0.2"
 readonly GUM_GH_RELEASE="https://github.com/charmbracelet/gum/releases/download/v${GUM_VERSION}"
 # Pinned against Charm's `checksums.txt`. cosign-verified at runtime when available; pins are the local trust anchor.
-readonly GUM_SHA256_LINUX_X86_64="69ee169bd6387331928864e94d47ed01ef649fbfe875baed1bbf27b5377a6fdb"
-readonly GUM_SHA256_LINUX_ARM64="b0b9ed95cbf7c8b7073f17b9591811f5c001e33c7cfd066ca83ce8a07c576f9c"
+readonly GUM_SHA256_LINUX_X86_64="d842e06d93dbed90af48cb8dd10698db6f22e331fc40346bb37bbc753109edc2"
+readonly GUM_SHA256_LINUX_ARM64="8ebf8b54ec1e8c81f2bb58b59ff9b70998186a4d11375f0cf357b80e0ccfa1d5"
 
 # Colored output. Under --quiet, status/step go to /dev/null but warning/error
 # still surface via saved stderr fd ($_BW_ERR_FD=4) — operator must see fatals.

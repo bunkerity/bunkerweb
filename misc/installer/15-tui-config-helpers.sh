@@ -99,14 +99,12 @@ install_gum_silent() {
         curl --proto '=https' --tlsv1.2 --fail --silent --show-error --connect-timeout 10 --max-time 30 -L \
              -o "$_tmp/checksums.txt"     "$GUM_GH_RELEASE/checksums.txt"     || return 1
         curl --proto '=https' --tlsv1.2 --fail --silent --show-error --connect-timeout 10 --max-time 30 -L \
-             -o "$_tmp/checksums.txt.sig" "$GUM_GH_RELEASE/checksums.txt.sig" || return 1
-        curl --proto '=https' --tlsv1.2 --fail --silent --show-error --connect-timeout 10 --max-time 30 -L \
-             -o "$_tmp/checksums.txt.pem" "$GUM_GH_RELEASE/checksums.txt.pem" || return 1
+             -o "$_tmp/checksums.txt.sigstore.json" "$GUM_GH_RELEASE/checksums.txt.sigstore.json" || return 1
         if ! ( cd "$_tmp" && cosign verify-blob \
-                  --certificate checksums.txt.pem \
-                  --signature checksums.txt.sig \
-                  --certificate-identity-regexp '^https://github\.com/charmbracelet/gum/' \
+                  --bundle checksums.txt.sigstore.json \
+                  --certificate-identity 'https://github.com/charmbracelet/meta/.github/workflows/goreleaser.yml@refs/heads/main' \
                   --certificate-oidc-issuer 'https://token.actions.githubusercontent.com' \
+                  --certificate-github-workflow-repository charmbracelet/gum \
                   checksums.txt >/dev/null 2>&1 ); then
             print_error "cosign verification of upstream checksums.txt failed"
             return 1
