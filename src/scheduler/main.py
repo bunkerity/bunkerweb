@@ -564,7 +564,11 @@ def generate_custom_configs(configs: Optional[List[Dict[str, Any]]] = None, *, o
                 if custom_config["data"] or custom_config.get("method") == "manual":
                     tmp_path = custom_config_path(original_path, custom_config)
                     tmp_path.parent.mkdir(parents=True, exist_ok=True)
-                    _write_atomic(tmp_path, custom_config["data"])
+                    data = custom_config["data"]
+                    # ModSecurity includes need a line terminator to avoid parser errors across files.
+                    if data and not data.endswith(b"\n"):
+                        data += b"\n"
+                    _write_atomic(tmp_path, data)
                     desired_perms = S_IRUSR | S_IWUSR | S_IRGRP  # 0o640
                     if tmp_path.stat().st_mode & 0o777 != desired_perms:
                         tmp_path.chmod(desired_perms)
