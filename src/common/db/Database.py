@@ -6137,6 +6137,10 @@ class Database:
             return f"Invalid instance https port for {hostname}: expected a number between 1 and 65535"
         port, https_port = http_port, tls_port
 
+        for column, value in (("name", name or "manual instance"), ("server_name", server_name)):
+            if not self.is_text(value):
+                return f"Invalid instance {column} for {hostname}: expected a text of at most 256 characters"
+
         with self._db_session() as session:
             if self.readonly:
                 return "The database is read-only, the changes will not be saved"
@@ -6369,6 +6373,10 @@ class Database:
                 return f"Invalid instance {label} for {hostname}: expected a number between 1 and 65535"
         port = None if port is None else self.parse_port(port)
         https_port = None if https_port is None else self.parse_port(https_port)
+
+        for column, value in (("name", name), ("server_name", server_name)):
+            if value is not None and not self.is_text(value):
+                return f"Invalid instance {column} for {hostname}: expected a text of at most 256 characters"
 
         with self._db_session() as session:
             if self.readonly:
