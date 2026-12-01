@@ -33,7 +33,7 @@ def run_deploy(reload_replies):
             )
         ),
         "logger": SimpleNamespace(getLogger=lambda name: logger),
-        "API": SimpleNamespace(API=SimpleNamespace(from_instance=lambda instance: api)),
+        "API": SimpleNamespace(API=SimpleNamespace(from_instance=lambda instance: api, try_from_instance=lambda instance, **kwargs: api)),
     }
     exit_info = {"code": None}
     with patch.dict(sys.modules, modules):

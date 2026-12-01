@@ -222,6 +222,47 @@ def _instance_endpoint(db_instance: Dict[str, Any]) -> str:
     )
 
 
+# Rows already reported as unusable, so that the healthcheck (every HEALTHCHECK_INTERVAL) does not repeat the error. Cleared at each regeneration.
+_REPORTED_UNUSABLE_INSTANCES: Set[Tuple[Any, ...]] = set()
+
+
+def usable_instances() -> List[Dict[str, Any]]:
+    """`SCHEDULER.db.get_instances()` without the rows no API client can be built from.
+
+    A stored port that is not a port (1.6.18 wrote `5000x`, autoconf copies an annotation, the environment) made
+    `API.from_instance` and `_instance_endpoint` raise `ValueError` out of the main loop, and the bare `except`
+    of `main()` stopped the scheduler. Such a row is logged and skipped: the other instances keep being served,
+    and the row stays in the database for its owner to correct.
+    """
+    assert SCHEDULER is not None
+    usable = []
+    for db_instance in SCHEDULER.db.get_instances():
+        try:
+            _instance_endpoint(db_instance)
+        except ValueError as e:
+            key = tuple(db_instance.get(column) for column in ("hostname", "port", "https_port", "listen_https"))
+            if key not in _REPORTED_UNUSABLE_INSTANCES:
+                _REPORTED_UNUSABLE_INSTANCES.add(key)
+                LOGGER.error(
+                    f"Ignoring instance {db_instance.get('hostname')} (port: {db_instance.get('port')!r}, https port: {db_instance.get('https_port')!r}, "
+                    f"listen https: {db_instance.get('listen_https')!r}): {e}. It stays in the database: correct its port to serve it again ..."
+                )
+            if db_instance.get("status") != "down":
+                # Left `up`, the UI and the API would show a healthy instance that never receives a configuration.
+                ret = SCHEDULER.db.update_instance(db_instance["hostname"], "down")
+                if ret:
+                    LOGGER.error(f"Couldn't update instance {db_instance.get('hostname')} status to down in the database: {ret}")
+            continue
+        usable.append(db_instance)
+    return usable
+
+
+def build_instance_apis() -> List[API]:
+    """One API client per usable instance row. Called at the start and at each configuration regeneration: an unusable row is reported again each time."""
+    _REPORTED_UNUSABLE_INSTANCES.clear()
+    return [API.from_instance(db_instance) for db_instance in usable_instances()]
+
+
 def build_cmd_env() -> Dict[str, str]:
     """Environment handed to the gen/ and save_config subprocesses.
 
@@ -429,7 +470,7 @@ def take_busy_pushes() -> Dict[str, str]:
 def confirm_unconfirmed_reloads(responses: Dict[str, Any], timeout: Union[int, float]) -> Dict[str, str]:
     """Keep scheduler's readiness bound and database hostnames around the shared health poll."""
     assert SCHEDULER is not None
-    instances = SCHEDULER.db.get_instances()
+    instances = usable_instances()
     apis = []
     for instance in instances:
         response = response_for(responses, instance["hostname"], {})
@@ -468,7 +509,7 @@ def send_file_to_bunkerweb(
     targeted = {api.endpoint for api in api_caller.apis} if api_caller is not None else None
 
     if failed is not None or not IGNORE_FAIL_SENDING_CONFIG:
-        for db_instance in SCHEDULER.db.get_instances():
+        for db_instance in usable_instances():
             instance_endpoint = f"{_instance_endpoint(db_instance)}/"
             if targeted is not None and instance_endpoint not in targeted:
                 continue
@@ -1006,7 +1047,7 @@ def publish_configuration(env: Dict[str, Any], outcome: Dict[str, Any]) -> None:
     catchup_reloads = set()
     if outcome.get("changed") or "recipients" not in outcome:
         reachable = {api.endpoint for api in SCHEDULER.apis}
-        for instance in SCHEDULER.db.get_instances():
+        for instance in usable_instances():
             hostname = instance["hostname"]
             if hostname in HEALTHCHECK_RELOADS and f"{_instance_endpoint(instance)}/" in reachable:
                 responses[hostname] = response_for(HEALTHCHECK_RELOADS[hostname], hostname, {}).copy()
@@ -1031,7 +1072,7 @@ def publish_configuration(env: Dict[str, Any], outcome: Dict[str, Any]) -> None:
     if "recipients" not in outcome:
         with SCHEDULER_LOCK:
             apis = {api.endpoint: api for api in SCHEDULER.apis}
-        instances = SCHEDULER.db.get_instances()
+        instances = usable_instances()
         outcome["recipients"] = {instance["hostname"]: apis[endpoint] for instance in instances if (endpoint := f"{_instance_endpoint(instance)}/") in apis}
         for instance in instances:
             if instance["hostname"] not in outcome["recipients"]:
@@ -1389,7 +1430,7 @@ def healthcheck_job():
         env = None
         confirm_deadline = tick_deadline()
 
-        for db_instance in SCHEDULER.db.get_instances():
+        for db_instance in usable_instances():
             bw_instance = API.from_instance(db_instance)
             try:
                 try:
@@ -1702,9 +1743,7 @@ def main() -> None:
 
         task_futures: List[Future] = []
 
-        SCHEDULER.apis = []
-        for db_instance in SCHEDULER.db.get_instances():
-            SCHEDULER.apis.append(API.from_instance(db_instance))
+        SCHEDULER.apis = build_instance_apis()
 
         db_metadata = cast(Dict[str, Any], db_metadata)
         scheduler_first_start = db_metadata["scheduler_first_start"]
@@ -2066,7 +2105,7 @@ def main() -> None:
                         responses = publication["responses"]
                         unconfirmed = publication["unconfirmed"]
 
-                    for db_instance in SCHEDULER.db.get_instances():
+                    for db_instance in usable_instances():
                         if generation_failed and not publication.get("rendered"):
                             break
                         if db_instance["hostname"] not in publication.get("recipients", {}):
@@ -2138,7 +2177,9 @@ def main() -> None:
 
                     task_futures.clear()
                     NEEDS_CONFIG_PENDING.update(instance["hostname"] for instance in SCHEDULER.db.get_instances())
-                    LOGGER.warning("No BunkerWeb instance found, skipping bunkerweb reload ...")
+                    LOGGER.warning(
+                        "No usable BunkerWeb instance found (none registered, or every registered instance has an unusable port), skipping bunkerweb reload ..."
+                    )
                     previous_metadata = SCHEDULER.db.get_metadata()
                     previous_failover = isinstance(previous_metadata, dict) and previous_metadata.get("failover", False)
                     if previous_failover and not generation_failures:
@@ -2442,9 +2483,7 @@ def main() -> None:
                 claim_changes(CHANGES, plugins_changes=changed_plugins or None)
 
                 if INSTANCES_NEED_GENERATION:
-                    SCHEDULER.apis = []
-                    for db_instance in SCHEDULER.db.get_instances():
-                        SCHEDULER.apis.append(API.from_instance(db_instance))
+                    SCHEDULER.apis = build_instance_apis()
 
                 if CONFIGS_NEED_GENERATION:
                     generate_custom_configs(SCHEDULER.db.get_custom_configs(), send=False)

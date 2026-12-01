@@ -125,7 +125,7 @@ try:
         sys_exit(2)
 
     # Create API instances for each database instance (HTTPS-aware)
-    apis = [API.from_instance(instance) for instance in JOB.db.get_instances()]
+    apis = [api for api in (API.try_from_instance(instance, logger=LOGGER) for instance in JOB.db.get_instances()) if api is not None]
 
     apiCaller = ApiCaller(apis)
 

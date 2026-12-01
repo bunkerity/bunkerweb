@@ -355,7 +355,7 @@ def test_without_any_instance_the_reload_is_skipped_but_the_run_counts_as_succes
     with caplog.at_level(logging.INFO):
         drive.run()
     assert reloads(drive) == []
-    assert "No BunkerWeb instance found, skipping bunkerweb reload" in caplog.text
+    assert "No usable BunkerWeb instance found" in caplog.text and "skipping bunkerweb reload" in caplog.text
     assert set_metadata_calls(drive)[0]["failover"] is False
 
 

@@ -6109,6 +6109,11 @@ class Database:
             return None
         return port if 1 <= port <= 65535 else None
 
+    @staticmethod
+    def is_text(value: Any) -> bool:
+        """Whether an instance's `name` or `server_name` fits its String(256) column."""
+        return isinstance(value, str) and len(value) <= 256
+
     def add_instance(
         self,
         hostname: str,
@@ -6124,6 +6129,13 @@ class Database:
         """Add instance."""
         if not is_valid_host(hostname):
             return f"Invalid instance hostname: {hostname}"
+
+        http_port, tls_port = self.parse_port(port), self.parse_port(https_port)
+        if http_port is None:
+            return f"Invalid instance port for {hostname}: expected a number between 1 and 65535"
+        if tls_port is None:
+            return f"Invalid instance https port for {hostname}: expected a number between 1 and 65535"
+        port, https_port = http_port, tls_port
 
         with self._db_session() as session:
             if self.readonly:
@@ -6239,6 +6251,24 @@ class Database:
                     )
                     return ""
 
+            # What each row holds before the delete: a value that cannot be stored keeps the last one that worked.
+            previous = {
+                row.hostname: {"name": row.name, "port": row.port, "https_port": row.https_port, "server_name": row.server_name}
+                for row in session.query(Instances.hostname, Instances.name, Instances.port, Instances.https_port, Instances.server_name)
+            }
+
+            def usable(hostname: str, column: str, label: str, value: Any, default: Any, is_valid: Callable[[Any], bool]) -> Any:
+                """`value` when the column can hold it, else the row's previous value, else `default`, and an error log either way."""
+                if is_valid(value):
+                    return value
+                kept = previous.get(hostname, {}).get(column)
+                fallback = kept if is_valid(kept) else default
+                self.logger.error(f"Instance {hostname}: {label} {str(value)[:64]!r} is not usable, keeping {fallback!r} ...")
+                return fallback
+
+            def is_port(value: Any) -> bool:
+                return self.parse_port(value) is not None
+
             session.query(Instances).filter(Instances.method == method).delete()
 
             for instance in instances:
@@ -6246,14 +6276,20 @@ class Database:
                     continue
 
                 current_time = datetime.now().astimezone()
+                hostname = instance["hostname"]
+                env = instance["env"]
+                name = usable(hostname, "name", "name", instance.get("name", "manual instance"), "manual instance", self.is_text)
+                port = self.parse_port(usable(hostname, "port", "API_HTTP_PORT", env.get("API_HTTP_PORT", 5000), 5000, is_port))
+                https_port = self.parse_port(usable(hostname, "https_port", "API_HTTPS_PORT", env.get("API_HTTPS_PORT", 5443), 5443, is_port))
+                server_name = usable(hostname, "server_name", "API_SERVER_NAME", env.get("API_SERVER_NAME", "bwapi"), "bwapi", self.is_text)
 
-                db_instance = session.query(Instances).filter_by(hostname=instance["hostname"]).first()
+                db_instance = session.query(Instances).filter_by(hostname=hostname).first()
                 if db_instance is not None:
-                    db_instance.name = instance.get("name", "manual instance")
-                    db_instance.port = instance["env"].get("API_HTTP_PORT", 5000)
-                    db_instance.listen_https = instance["env"].get("API_LISTEN_HTTPS", "no") == "yes"
-                    db_instance.https_port = instance["env"].get("API_HTTPS_PORT", 5443)
-                    db_instance.server_name = instance["env"].get("API_SERVER_NAME", "bwapi")
+                    db_instance.name = name
+                    db_instance.port = port
+                    db_instance.listen_https = env.get("API_LISTEN_HTTPS", "no") == "yes"
+                    db_instance.https_port = https_port
+                    db_instance.server_name = server_name
                     db_instance.type = instance.get("type", "static")
                     db_instance.status = instance.get("status", "up" if instance.get("health", True) else "down")
                     db_instance.method = instance.get("method", method)
@@ -6263,12 +6299,12 @@ class Database:
 
                 to_put.append(
                     Instances(
-                        hostname=instance["hostname"],
-                        name=instance.get("name", "manual instance"),
-                        port=instance["env"].get("API_HTTP_PORT", 5000),
-                        listen_https=instance["env"].get("API_LISTEN_HTTPS", "no") == "yes",
-                        https_port=instance["env"].get("API_HTTPS_PORT", 5443),
-                        server_name=instance["env"].get("API_SERVER_NAME", "bwapi"),
+                        hostname=hostname,
+                        name=name,
+                        port=port,
+                        listen_https=env.get("API_LISTEN_HTTPS", "no") == "yes",
+                        https_port=https_port,
+                        server_name=server_name,
                         type=instance.get("type", "static"),
                         status="up" if instance.get("health", True) else "down",
                         method=instance.get("method", method),
@@ -6328,6 +6364,12 @@ class Database:
         changed: Optional[bool] = True,
     ) -> str:
         """Update instance metadata fields (name, port, server_name, method)."""
+        for label, value in (("port", port), ("https port", https_port)):
+            if value is not None and self.parse_port(value) is None:
+                return f"Invalid instance {label} for {hostname}: expected a number between 1 and 65535"
+        port = None if port is None else self.parse_port(port)
+        https_port = None if https_port is None else self.parse_port(https_port)
+
         with self._db_session() as session:
             if self.readonly:
                 return "The database is read-only, the changes will not be saved"
