@@ -3543,20 +3543,23 @@ BunkerWeb 提供了许多安全功能，您可以通过[功能](features.md)进�
 
 如果你的环境需要将出站 HTTP(S) 流量通过前向代理（例如企业代理或 Squid），可以使用标准的代理环境变量。BunkerWeb 没有专用配置。
 
-**NGINX 本身不会使用这些变量来处理上游流量**，因此前向代理配置只影响发起出站请求的组件。实际使用中，请将其设置在 **Scheduler** 上，因为它负责 Let's Encrypt 证书续期、外部 API 调用以及 Webhook 等周期性任务。
+**NGINX 不使用这些变量处理反向代理的上游流量。** **Scheduler** 使用它们执行 Let's Encrypt 证书续期、外部 API 调用和 Webhook 等周期性出站任务。**BunkerWeb 实例**也在其 NGINX worker 中使用这些变量向 BunkerNet API 发起出站请求，包括状态检查。在组件分离的部署中，请为两者配置代理。
 
 常用变量如下：
 
-- `HTTP_PROXY` / `HTTPS_PROXY`：代理 URL，可选带凭据。
-- `NO_PROXY`：以逗号分隔的主机、域名或 CIDR 列表，用于绕过代理（根据集成调整：Docker/Swarm 的服务名、Kubernetes 的集群域名，或 Linux 上仅 localhost）。
+- `HTTP_PROXY` / `HTTPS_PROXY`：代理 URL，可选 HTTP Basic 身份验证（例如 `http://user:password@proxy.example.local:3128`）。对于 BunkerNet，代理 URL 必须使用 `http://` 协议，即使目标使用 HTTPS（通过 CONNECT）。对凭据中的保留字符进行百分号编码。BunkerNet 优先使用小写变量。
+- `NO_PROXY`：以逗号分隔的主机、域名、IP 地址或 CIDR 列表，用于绕过代理（根据集成调整：Docker/Swarm 的服务名、Kubernetes 的集群域名或 Linux 上仅 localhost）。BunkerNet 还支持使用 `*` 完全绕过代理，以及在主机条目中指定可选端口。CIDR 匹配适用于直接使用 IP 地址的目标。
 - `REQUESTS_CA_BUNDLE` / `SSL_CERT_FILE`：可选，当代理使用自定义 CA 时需要。将 CA bundle 挂载到容器并指向该路径，以便 Python 请求验证 TLS（路径按基础镜像调整）。
+
+!!! note "代理身份验证和 TLS 信任"
+    安全存储真实的代理凭据，并对 Lua HTTPS 请求使用 BunkerWeb 的常规 TLS 信任配置。这些示例中的 `REQUESTS_CA_BUNDLE` 和 `SSL_CERT_FILE` 用于配置 Python，而非 NGINX Lua 客户端。代理环境变量发生变化时，请重新创建容器或重启服务。
 
 !!! warning "NO_PROXY 对内部流量是必需的"
     如果省略内部网段或服务名，内部流量可能会走代理并失败。请根据集成调整列表（例如 Docker 服务名、Kubernetes 集群域名或 Linux 上仅 localhost）。
 
 === "Linux"
 
-    将变量添加到 `/etc/bunkerweb/variables.env`。该文件会被两个服务加载，但只有 Scheduler 会使用它们：
+    将变量添加到 `/etc/bunkerweb/variables.env`。Scheduler 和 BunkerWeb 实例均从此文件加载代理设置。请使用不带引号的值：
 
     ```conf
     HTTP_PROXY=http://proxy.example.local:3128
@@ -3575,7 +3578,7 @@ BunkerWeb 提供了许多安全功能，您可以通过[功能](features.md)进�
 
 === "All-in-one"
 
-    在创建容器时提供这些变量（如有需要请挂载 CA bundle）。All-in-one 镜像包含 Scheduler，因此可覆盖出站任务：
+    在创建容器时提供这些变量（如有需要请挂载 CA bundle）。All-in-one 镜像包含 BunkerWeb 和 Scheduler，因此涵盖 BunkerNet 请求和 Scheduler 出站任务：
 
     ```bash
     docker run -d \
@@ -3597,12 +3600,18 @@ BunkerWeb 提供了许多安全功能，您可以通过[功能](features.md)进�
 
 === "Docker"
 
-    将变量添加到 scheduler 容器：
+    在 BunkerWeb 和 Scheduler 服务中设置代理变量。可以使用 YAML 锚点共享相同的值；下面的 CA 环境变量适用于 Scheduler 中的 Python。
 
     ```yaml
+    bunkerweb:
+      image: bunkerity/bunkerweb:1.6.18
+      environment:
+        HTTP_PROXY: "http://proxy.example.local:3128"
+        HTTPS_PROXY: "http://proxy.example.local:3128"
+        NO_PROXY: "localhost,127.0.0.1,bunkerweb,bw-scheduler,redis,db"
+      ...
     bw-scheduler:
       image: bunkerity/bunkerweb-scheduler:1.6.18
-      ...
       environment:
         HTTP_PROXY: "http://proxy.example.local:3128"
         HTTPS_PROXY: "http://proxy.example.local:3128"
@@ -3616,12 +3625,18 @@ BunkerWeb 提供了许多安全功能，您可以通过[功能](features.md)进�
 
 === "Docker autoconf"
 
-    将变量应用到 scheduler 容器：
+    在 BunkerWeb 和 Scheduler 服务中设置代理变量。可以使用 YAML 锚点共享相同的值；下面的 CA 环境变量适用于 Scheduler 中的 Python。
 
     ```yaml
+    bunkerweb:
+      image: bunkerity/bunkerweb:1.6.18
+      environment:
+        HTTP_PROXY: "http://proxy.example.local:3128"
+        HTTPS_PROXY: "http://proxy.example.local:3128"
+        NO_PROXY: "localhost,127.0.0.1,bunkerweb,bw-scheduler,redis,db"
+      ...
     bw-scheduler:
       image: bunkerity/bunkerweb-scheduler:1.6.18
-      ...
       environment:
         HTTP_PROXY: "http://proxy.example.local:3128"
         HTTPS_PROXY: "http://proxy.example.local:3128"
@@ -3635,9 +3650,17 @@ BunkerWeb 提供了许多安全功能，您可以通过[功能](features.md)进�
 
 === "Kubernetes"
 
-    使用 `extraEnvs` 将变量添加到 Scheduler Pod。如需自定义 CA，可通过 `extraVolumes`/`extraVolumeMounts` 挂载并指向挂载路径：
+    使用 `extraEnvs` 将变量添加到 BunkerWeb 和 Scheduler Pod。如果 Scheduler 需要自定义 CA，请通过 `extraVolumes`/`extraVolumeMounts` 挂载，并将 Python CA 变量指向挂载路径：
 
     ```yaml
+    bunkerweb:
+      extraEnvs:
+        - name: HTTP_PROXY
+          value: "http://proxy.example.local:3128"
+        - name: HTTPS_PROXY
+          value: "http://proxy.example.local:3128"
+        - name: NO_PROXY
+          value: "localhost,127.0.0.1,.svc,.cluster.local"
     scheduler:
       extraEnvs:
         - name: HTTP_PROXY
@@ -3659,12 +3682,18 @@ BunkerWeb 提供了许多安全功能，您可以通过[功能](features.md)进�
 
         **更多信息请参阅 [Swarm 集成文档](integrations.md#swarm)。**
 
-    将变量添加到 scheduler 服务：
+    在 BunkerWeb 和 Scheduler 服务中设置代理变量。可以使用 YAML 锚点共享相同的值；下面的 CA 环境变量适用于 Scheduler 中的 Python。
 
     ```yaml
+    bunkerweb:
+      image: bunkerity/bunkerweb:1.6.18
+      environment:
+        HTTP_PROXY: "http://proxy.example.local:3128"
+        HTTPS_PROXY: "http://proxy.example.local:3128"
+        NO_PROXY: "localhost,127.0.0.1,bunkerweb,bw-scheduler,redis,db"
+      ...
     bw-scheduler:
       image: bunkerity/bunkerweb-scheduler:1.6.18
-      ...
       environment:
         HTTP_PROXY: "http://proxy.example.local:3128"
         HTTPS_PROXY: "http://proxy.example.local:3128"
