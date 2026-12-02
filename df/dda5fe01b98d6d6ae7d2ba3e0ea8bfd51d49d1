@@ -1,0 +1,93 @@
+CHANGELOG.md
+  s_e504d0bf25b882::t_37dae99cf3c783 21
+misc/installer/05-globals.sh
+  s_e504d0bf25b882::t_49b2a0e2aaa42e 388-400,404-405
+  s_69cb709f83bb83::t_3d922237632327 401-403,406
+docs/integrations.md
+  s_e504d0bf25b882::t_4ff52dc1ed92c7 2191
+  s_69cb709f83bb83::t_9b1e8d4d9957d4 2190
+docs/de/integrations.md
+  s_69cb709f83bb83::t_d6593da1f4311f 2188
+  s_e504d0bf25b882::t_4ff52dc1ed92c7 2189
+docs/fr/integrations.md
+  s_e504d0bf25b882::t_4ff52dc1ed92c7 2190
+  s_69cb709f83bb83::t_5840e8b07367ef 2189
+tests/unit/linux/test_install_resume_flags.py
+  s_e504d0bf25b882::t_fce72fc21027ca 258
+  s_69cb709f83bb83::t_4656fbcdc0a913 279-288
+  s_69cb709f83bb83::t_66618bea90f87a 29-32,39-43,46-48,71
+  s_84d914ce344af7::t_1eebac20664fda 348-355,359-360
+  s_69cb709f83bb83::t_df665ed99fb992 270-272,316-317
+  s_e504d0bf25b882::t_ff5887a58d4e1e 1-7,9-10,12-13,15,18-28,33-38,44-45,49-57,61-63,65,67-70,72-76,78-79,81-82,84-86,93-106,110-181,183-208,212-219,221-238,240-248,250-252,255-257,259-262,420,423-424,428,430-431,438-439,441
+  s_e504d0bf25b882::t_c6537f0dc14ce8 107-109,209-211
+  s_e504d0bf25b882::t_a10485f8671e91 239
+  s_69cb709f83bb83::t_abed5b5dc0ae6e 263-269,273-278,289-303,305-315,318-347,361-419,429,432-437,440
+  s_e504d0bf25b882::t_e3e02aa565ead9 87-92,182,421-422,427
+  s_e504d0bf25b882::t_d5f6b33a5f519b 220
+  s_69cb709f83bb83::t_6c0138a7010ce9 304
+  s_e504d0bf25b882::t_c73021802ada99 253-254
+  s_e504d0bf25b882::t_b6265de2f83a49 8,11,14,16-17,58-60,64,66,77,80,83,249
+  s_84d914ce344af7::t_b49f6a19885fc5 356-358
+  s_b2992b9035981f::t_fe3696936499a9 425-426
+docs/zh/integrations.md
+  s_e504d0bf25b882::t_4ff52dc1ed92c7 2191
+  s_69cb709f83bb83::t_981ac08c5c9cc2 2190
+misc/installer/10-save-state.sh
+  s_84d914ce344af7::t_2f62d7bd1f6932 138,146
+  s_e504d0bf25b882::t_3f9d98f9163234 116-124,126-128,159,191-194,197-198,200-204,206-212,215,218-223,226,228-234
+  s_69cb709f83bb83::t_90ebd7c4c51873 309-313,315-316
+  s_69cb709f83bb83::t_2da1e86feb85f8 125,129-137,139-145,147-158,161-190,195-196,199,205,213-214,216-217,224-225,227
+  s_69cb709f83bb83::t_e9362db86ba196 294,298-299
+  s_e504d0bf25b882::t_5b5c7440bbdb57 160
+  s_e504d0bf25b882::t_0f11ec71515806 341,346-348,351-353
+  s_e504d0bf25b882::t_8d640137d296f4 291-293,295-297,300-304,308,314,317
+  s_69cb709f83bb83::t_8a8070f55bc4af 342-345,354
+docs/es/integrations.md
+  s_69cb709f83bb83::t_b706f374b00ada 2188
+  s_e504d0bf25b882::t_4ff52dc1ed92c7 2189
+misc/installer/75-arguments.sh
+  s_e504d0bf25b882::t_15a121dd342d51 812-815
+  s_e504d0bf25b882::t_f114626fb27b20 188,193,198,250,340,345,352,357,362,370,382,390,398,406,413,420,427,434,442,448,453,472,485,496,512,526,540,545,550,555,562,567,577,587,597,609,621,626,631,636,642,647,658,669,679,689,695,701,707,713,718,723,728,738,743
+  s_e504d0bf25b882::t_9055450f2dd590 804
+  s_69cb709f83bb83::t_495d0e063077e1 351,369,381,389,397,405,412,419,426,433,510,524,538,608,620
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "dfdda5fe01b98d6d6ae7d2ba3e0ea8bfd51d49d1",
+  "prompts": {},
+  "sessions": {
+    "s_69cb709f83bb83": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "257dfd2d-d43a-4ecf-9a5e-af1eb643302c",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_84d914ce344af7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23644-b1b2-7ee0-a40b-c6c39e12c2f5",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_b2992b9035981f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "801fea72-140d-4cde-917c-e65019ec5deb",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_e504d0bf25b882": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "215d092d-e908-4e5e-bf8f-fce74903c9db",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
