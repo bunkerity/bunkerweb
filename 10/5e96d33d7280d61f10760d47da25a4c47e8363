@@ -1,0 +1,165 @@
+tests/core/logformat/plugin/authuser/confs/server-http/authuser.conf
+  s_8f5e7dca4beec2::t_301173890b78f4 1-3
+tests/core/logformat/plugin/authuser/plugin.json
+  s_8f5e7dca4beec2::t_a089f095006a64 1-27
+tests/core/crowdsec.yml
+  s_8f5e7dca4beec2::t_28a12eb2029858 186,189-214
+  s_a46540118e0d9b::t_476b4f5ad6ce13 187-188
+docs/fr/advanced.md
+  s_8f5e7dca4beec2::t_adcbd06baa0227 2948
+  s_8f5e7dca4beec2::t_774095e97d54c1 2971
+  s_8f5e7dca4beec2::t_461fc075bdacff 2958-2965
+src/common/README.de.md
+  s_8f5e7dca4beec2::t_774095e97d54c1 179
+src/common/README.fr.md
+  s_8f5e7dca4beec2::t_774095e97d54c1 179
+tests/scripts/before/logformat.sh
+  s_90b2f520b24ec5::t_18305737c6ea48 11-12,14-20,23,25,27-28
+  s_a46540118e0d9b::t_4dd1341bf507bb 1-10,21-22,24,26,29-37
+  s_90b2f520b24ec5::t_d905f80906041e 13
+docs/zh/upgrading.md
+  s_8f5e7dca4beec2::t_9ba20897c5b1b2 9-12
+src/common/settings.json
+  s_8f5e7dca4beec2::t_2912d5b9baa9ab 506
+docs/de/features.md
+  s_8f5e7dca4beec2::t_774095e97d54c1 188
+tests/core/authbasic.yml
+  s_a46540118e0d9b::t_a84afa0ca813ad 111-118
+  s_8f5e7dca4beec2::t_28a12eb2029858 97-110,119
+tests/unit/gen/test_log_user.py
+  s_a46540118e0d9b::t_83d847997bd96f 172-207
+  s_8f5e7dca4beec2::t_1c2ae0a34e4220 169-171,210,213-217
+  s_8f5e7dca4beec2::t_a31c1866901e48 1-139,143-168,208-209,211-212,218-238,240-326
+  s_8f5e7dca4beec2::t_4898b303385af1 140-142,239
+docs/advanced.md
+  s_8f5e7dca4beec2::t_adcbd06baa0227 2948
+  s_8f5e7dca4beec2::t_461fc075bdacff 2958-2965
+  s_8f5e7dca4beec2::t_774095e97d54c1 2971
+tests/core/logformat/crowdsec.py
+  s_8f5e7dca4beec2::t_5740d4d4219d62 37-39
+  s_8f5e7dca4beec2::t_3a1f63417ee0ba 163
+  s_8f5e7dca4beec2::t_ab3aed6d807f81 125
+  s_a46540118e0d9b::t_88a99c0e32e63f 32,68-69,80-81
+  s_a46540118e0d9b::t_ac811739be88b4 16-17
+  s_8f5e7dca4beec2::t_0d5ca352a45a2e 77-79,87-90
+  s_8f5e7dca4beec2::t_2018824c78138b 153
+  s_8f5e7dca4beec2::t_3aede7a9b2f8a1 1-15,18-31,33-36,40-47,53-67,70-76,91-124,126-152,154-162,164-181
+  s_a46540118e0d9b::t_d4a75c252e5e3d 82-86
+  s_a46540118e0d9b::t_c117c30cb390a0 48-52
+tests/core/logformat/www/static.example.com/fb/real.txt
+  s_8f5e7dca4beec2::t_a089f095006a64 1
+src/common/confs/http.conf
+  s_a46540118e0d9b::t_79ac606bed22b8 49-52
+  s_8f5e7dca4beec2::t_81c683a7424902 16-44
+  s_a46540118e0d9b::t_c5bac2d50c5e10 57
+tests/core/logformat/www/static.example.com/fallback.html
+  s_8f5e7dca4beec2::t_a089f095006a64 1
+tests/unit/common/test_authbasic_auth_user_lua.py
+  s_8f5e7dca4beec2::t_afe212d5f657ca 1-35,37-126
+  s_8f5e7dca4beec2::t_5740d4d4219d62 36
+docs/features.md
+  s_8f5e7dca4beec2::t_774095e97d54c1 188
+docs/es/features.md
+  s_8f5e7dca4beec2::t_774095e97d54c1 188
+docs/zh/features.md
+  s_8f5e7dca4beec2::t_774095e97d54c1 190
+tests/core/logformat.yml
+  s_a46540118e0d9b::t_24515a171340cd 47-48
+  s_8f5e7dca4beec2::t_6e176312709514 1-46,49-61
+docs/zh/advanced.md
+  s_8f5e7dca4beec2::t_774095e97d54c1 2970
+  s_8f5e7dca4beec2::t_461fc075bdacff 2957-2964
+  s_8f5e7dca4beec2::t_adcbd06baa0227 2947
+docs/fr/upgrading.md
+  s_8f5e7dca4beec2::t_9ba20897c5b1b2 9-12
+src/common/README.es.md
+  s_8f5e7dca4beec2::t_774095e97d54c1 179
+tests/core/logformat/www/static.example.com/index.html
+  s_8f5e7dca4beec2::t_a089f095006a64 1
+docs/de/advanced.md
+  s_8f5e7dca4beec2::t_461fc075bdacff 2959-2966
+  s_8f5e7dca4beec2::t_774095e97d54c1 2972
+  s_8f5e7dca4beec2::t_adcbd06baa0227 2949
+src/common/core/authbasic/authbasic.lua
+  s_8f5e7dca4beec2::t_ee747807170b0d 431-433
+docs/fr/features.md
+  s_8f5e7dca4beec2::t_774095e97d54c1 188
+src/common/confs/server-http/access-lua.conf
+  s_8f5e7dca4beec2::t_1c2ae0a34e4220 195-199
+  s_8f5e7dca4beec2::t_546e24b9417d91 200-204
+tests/ui/log_user_tokenizer.test.js
+  s_8f5e7dca4beec2::t_e98bbc5c294cd0 20,37-39,48
+  s_8f5e7dca4beec2::t_751df8b909d56e 1-19,21-36,40-47,49-145
+src/common/README.md
+  s_8f5e7dca4beec2::t_774095e97d54c1 179
+docs/es/advanced.md
+  s_8f5e7dca4beec2::t_461fc075bdacff 2959-2966
+  s_8f5e7dca4beec2::t_adcbd06baa0227 2949
+  s_8f5e7dca4beec2::t_774095e97d54c1 2972
+docs/es/upgrading.md
+  s_8f5e7dca4beec2::t_9ba20897c5b1b2 9-12
+tests/core/logformat/plugin/authuser/authuser.lua
+  s_8f5e7dca4beec2::t_a089f095006a64 10-11,17
+  s_8f5e7dca4beec2::t_301173890b78f4 1-9,12-16,18-23
+tests/core/logformat/check.py
+  s_8f5e7dca4beec2::t_7134e85aaa359d 47,69
+  s_8f5e7dca4beec2::t_5740d4d4219d62 147-149,151-158,160-162,164-174,176-182,219-221,223-230,291-295
+  s_8f5e7dca4beec2::t_e96fd3f6631971 1-17,21,23-39,43-46,48-49,56-68,70-110,112-116,119-142,146,159,183-197,200-204,208-216,231-233,247-249,251-254,302-303,312-333
+  s_8f5e7dca4beec2::t_adf96a49834769 243-244
+  s_8f5e7dca4beec2::t_065b581d9137f7 255-288,290,296-301,304-311
+  s_8f5e7dca4beec2::t_8001601f293d7e 289
+  s_8f5e7dca4beec2::t_53ea48f573a411 50-55,117-118
+  s_8f5e7dca4beec2::t_e4268866af9d57 234-242,245-246,250
+  s_a46540118e0d9b::t_64b3bd8300ba01 18-20,22,40-42
+  s_a46540118e0d9b::t_a39ceeedc239ca 207
+  s_a46540118e0d9b::t_5250c913f91a3d 143-145,150,163,175,198-199,205-206,217-218,222
+  s_7a8ef8a33c5b78::t_9ae4a0defd56c1 111
+src/common/README.zh.md
+  s_8f5e7dca4beec2::t_774095e97d54c1 181
+docs/upgrading.md
+  s_8f5e7dca4beec2::t_9ba20897c5b1b2 9-12
+tests/unit/ui/test_log_user_tokenizer.py
+  s_8f5e7dca4beec2::t_da958e237f3d51 1-16
+docs/de/upgrading.md
+  s_8f5e7dca4beec2::t_9ba20897c5b1b2 9-12
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "105e96d33d7280d61f10760d47da25a4c47e8363",
+  "prompts": {},
+  "sessions": {
+    "s_7a8ef8a33c5b78": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "08967985-cda4-474e-8518-16482b3de62d",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_8f5e7dca4beec2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "08b26ccc-3cf2-4b33-b359-a2ac11133663",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_90b2f520b24ec5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1e2dfddd-dd65-4d5d-b083-98f067365ff8",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_a46540118e0d9b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e979db8a-1749-4641-9bb0-aeebff2708c4",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
