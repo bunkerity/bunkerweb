@@ -604,17 +604,15 @@ class BiscuitGuard:
             raise RuntimeError(f"Failed to load Biscuit public key: {e}")
 
     def __call__(self, request: Request) -> None:
-        # Skip auth for health, login, and OpenAPI/docs endpoints
+        # Skip auth for health, ping and login (the documentation pages are FastAPI routes outside this dependency,
+        # so they need no exemption: one would only ever exempt a management route sharing their prefix)
         # Strip root_path prefix if configured (handles proxy/gateway scenarios)
         path = request.scope.get("path", request.url.path)
         root_path = api_config.API_ROOT_PATH
         if root_path and path.startswith(root_path):
             path = path[len(root_path) :] or "/"  # noqa: E203
         self._logger.debug(f"Biscuit start: {request.method} {path} from {request.client.host if request.client else 'unknown'}")
-        openapi_match = api_config.openapi_url and path == api_config.openapi_url
-        docs_match = api_config.docs_url and path.startswith(api_config.docs_url)
-        redoc_match = api_config.redoc_url and path.startswith(api_config.redoc_url)
-        if path in ("/health", "/ping") or bool(openapi_match) or bool(docs_match) or path == "/auth" or path.startswith("/auth/") or bool(redoc_match):
+        if path in ("/health", "/ping") or path == "/auth" or path.startswith("/auth/"):
             self._logger.debug(f"Biscuit skip for path: {path}")
             return
 
