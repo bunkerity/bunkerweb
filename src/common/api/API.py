@@ -4,6 +4,7 @@ from contextlib import suppress
 from copy import deepcopy
 from typing import Literal, Optional, Union
 from os import getenv
+from ssl import SSLError as TlsError
 from urllib.parse import urlsplit
 from requests import Session, request
 from requests.adapters import HTTPAdapter
@@ -45,6 +46,28 @@ def _carries_write_timeout(exc: Optional[BaseException], depth: int = 4) -> bool
     if _carries_write_timeout(exc.__cause__, depth - 1) or _carries_write_timeout(exc.__context__, depth - 1):
         return True
     return any(isinstance(arg, BaseException) and _carries_write_timeout(arg, depth - 1) for arg in getattr(exc, "args", ()))
+
+
+# What OpenSSL reports when the bytes answering our ClientHello are not TLS at all. The reason depends on the answer and on
+# the version: an HTTP reply is WRONG_VERSION_NUMBER on 1.1.x and 3.0, HTTP_REQUEST on some builds, RECORD_LAYER_FAILURE on
+# 3.5 (which gives the same reason for any other plaintext too), and a reply that starts with a TLS-looking header reads
+# differently again. The message text is matched as well for builds that do not expose `reason`.
+# Not in the list on purpose: UNEXPECTED_EOF_WHILE_READING and a reset (the peer said nothing), certificate or fingerprint
+# errors, and a TLS alert (the peer does speak TLS).
+_NOT_TLS_REASONS = frozenset(
+    {"WRONG_VERSION_NUMBER", "HTTP_REQUEST", "HTTPS_PROXY_REQUEST", "UNKNOWN_PROTOCOL", "RECORD_LAYER_FAILURE", "PACKET_LENGTH_TOO_LONG"}
+)
+_NOT_TLS_TEXT = tuple(reason.replace("_", " ").lower() for reason in _NOT_TLS_REASONS)
+
+
+def _peer_is_not_speaking_tls(exc: Optional[BaseException], depth: int = 6) -> bool:
+    """Whether the handshake failed because what answered is not TLS (urllib3 and requests nest the ssl error in args)."""
+    if exc is None or depth < 0:
+        return False
+    if isinstance(exc, TlsError) and (getattr(exc, "reason", None) in _NOT_TLS_REASONS or any(text in str(exc).lower() for text in _NOT_TLS_TEXT)):
+        return True
+    nested = (exc.__cause__, exc.__context__, getattr(exc, "reason", None), *getattr(exc, "args", ()))
+    return any(isinstance(item, BaseException) and _peer_is_not_speaking_tls(item, depth - 1) for item in nested)
 
 
 def _connection_class(base, write_timeout: float):
@@ -197,6 +220,13 @@ class API:
         if self.__tls_mode == "pinned" and not self.__tls_fingerprint:
             return False, "TLS pinning requires a fingerprint", None, None
 
+        instance = urlsplit(self.__endpoint).netloc
+        # Pinning is a property of the TLS channel, so a pinned client has no other channel to use: refused before
+        # anything is built or sent, token and body included.
+        if pinned and urlsplit(self.__endpoint).scheme != "https":
+            self.__logger.error(f"Refusing to contact pinned instance {instance}: its endpoint is not https")
+            return False, f"Refusing to contact pinned instance {instance}: TLS pinning needs an https endpoint", None, None
+
         full_url = f"{self.__endpoint}{url if not url.startswith('/') else url[1:]}"
         # DEV-2b5: every caller unpacks a four-tuple -- ApiCaller.send_to_apis does it inside a
         # thread-pool task -- so no path out of here may raise. Building the sender, the cleartext
@@ -220,8 +250,20 @@ class API:
                     timeout=timeout,
                     headers=deepcopy(headers),
                     verify=False,  # TODO: per-instance CA verification (tls_mode "verify") is a Tier B follow-up
+                    # Requests keeps the body across a 307/308 and sends the hop through the adapter mounted for its
+                    # scheme, which has no fingerprint check: a pinned client reads the redirect answer and stops.
+                    **({"allow_redirects": False} if pinned else {}),
                     **deepcopy(kwargs),
                 )
+                if pinned and 300 <= resp.status_code < 400:
+                    # The Location is chosen by whoever answered, so it is not repeated here.
+                    self.__logger.error(f"Pinned instance {instance} answered with a redirect ({resp.status_code}), not followed")
+                    return (
+                        False,
+                        f"Pinned instance {instance} answered with a redirect ({resp.status_code}): redirects are not followed",
+                        resp.status_code,
+                        None,
+                    )
             except ConnectionError as e:
                 # A body write that ran out its own budget is not a TLS problem, whatever the
                 # scheme. Retrying it in cleartext spends the budget a second time and re-uploads
@@ -237,7 +279,16 @@ class API:
                 # be silently downgraded to plaintext HTTP.
                 if urlsplit(self.__endpoint).scheme != "https" or pinned:
                     return False, f"Connection error: {e}", None, None
-                self.__logger.warning(f"SSL connection error when contacting {self.__endpoint}{url}, trying HTTP: {e}")
+                # Only a peer that is not speaking TLS gets the plain HTTP retry: an instance that has no
+                # certificate yet serves plain HTTP on this port (confs/api.conf). A reset, a refused or
+                # dropped connection, a timeout and a certificate error never do, or whoever caused them would
+                # receive the bearer token and the payload in cleartext. The criterion is "the peer is not
+                # speaking TLS", not "the peer is BunkerWeb": nothing here proves who answered, and an active
+                # on-path attacker who answers the handshake with plaintext still gets the retry. That is the
+                # accepted limit until a strict mode (no fallback) exists.
+                if not _peer_is_not_speaking_tls(e):
+                    return False, f"Connection error: {full_url} (not retried over HTTP): {e}", None, None
+                self.__logger.warning(f"{full_url} answered the TLS handshake without speaking TLS, trying HTTP: {e}")
                 resp = send(
                     method,
                     # replace(..., 1) strips the scheme prefix. lstrip takes a character SET, so it
@@ -250,7 +301,10 @@ class API:
                     verify=False,
                     **deepcopy(kwargs),
                 )
-                self.__logger.debug(f"Response after retrying with HTTP: status={resp.status_code}, reason={resp.reason}, text={resp.text}")
+                # Never the body: an answer can carry secrets, and a debug log is not where they belong.
+                self.__logger.debug(
+                    f"Response after retrying with HTTP: status={resp.status_code}, reason={resp.reason}, length={resp.headers.get('Content-Length', 'unknown')}"
+                )
 
             return True, "ok", resp.status_code, resp.json()
         except Exception as e:
@@ -350,6 +404,21 @@ class API:
             tls_fingerprint=instance.get("tls_fingerprint"),
             revoked=revoked,
         )
+
+    @classmethod
+    def try_from_instance(cls, instance: dict, *, token: Optional[str] = None, logger=None) -> Optional["API"]:
+        """
+        Like `from_instance`, for a caller that serves every instance row: a row whose port is unusable
+        (1.6.18 stored `5000x` and `70000`) is logged and skipped (None), so that it does not stop the healthy ones.
+        """
+        try:
+            return cls.from_instance(instance, token=token)
+        except ValueError as e:
+            (logger or getLogger("API")).warning(
+                f"Skipping invalid instance {instance.get('hostname', '<missing>')} (port: {instance.get('port')!r}, "
+                f"https port: {instance.get('https_port')!r}, listen https: {instance.get('listen_https')!r}): {e}"
+            )
+            return None
 
     @classmethod
     def from_url_or_parts(

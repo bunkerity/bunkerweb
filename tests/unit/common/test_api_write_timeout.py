@@ -22,7 +22,8 @@ from time import monotonic
 from unittest.mock import patch
 
 import pytest
-from requests.exceptions import ConnectionError as RequestsConnectionError
+from requests.exceptions import ConnectionError as RequestsConnectionError, SSLError as RequestsSSLError
+from ssl import SSLError
 
 ROOT = Path(__file__).resolve().parents[3]
 for _p in (ROOT / "src" / "common" / "api", ROOT / "src" / "common" / "utils"):
@@ -79,6 +80,9 @@ def test_a_failing_cleartext_retry_is_reported_not_raised():
 
     def _both_fail(*args, **kwargs):
         calls.append(args)
+        if len(calls) == 1:
+            # The only first failure that earns the retry: what answered the handshake is not TLS (dev 3d2cfa942).
+            raise RequestsSSLError(SSLError(1, "[SSL: WRONG_VERSION_NUMBER] wrong version number (_ssl.c:1000)"))
         raise RequestsConnectionError(f"call {len(calls)} refused")
 
     with patch("API.request", side_effect=_both_fail):
