@@ -1,0 +1,16 @@
+misc/installer/55-network-native-config.sh
+  h_a33a1e80933106 290,311
+misc/installer/75-arguments.sh
+  h_a33a1e80933106 122
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "c89a70ee806452b423ff196e65b2eb16d8170265",
+  "prompts": {},
+  "humans": {
+    "h_a33a1e80933106": {
+      "author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

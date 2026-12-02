@@ -1,0 +1,33 @@
+src/ui/app/static/js/i18n.js
+  s_c76c9b507fb1a7::t_27f2ee80480557 29-30,277,395-397
+src/ui/app/templates/breadcrumb.html
+  s_c76c9b507fb1a7::t_20d9869f52861e 1,53-61,64-65
+src/ui/app/templates/dashboard.html
+  s_c76c9b507fb1a7::t_4b2015bd6821aa 14,134-137
+src/ui/app/templates/menu.html
+  s_c76c9b507fb1a7::t_9a77b128d1a5fe 148-150,158-159
+src/ui/app/templates/models/plugins_settings_easy.html
+  s_c76c9b507fb1a7::t_41be96b4f40e3d 109,117
+src/ui/app/templates/navbar.html
+  s_c76c9b507fb1a7::t_528f5be4f20034 5,84,125
+src/ui/main.py
+  s_c76c9b507fb1a7::t_33a275f81e5652 420-436,1500
+tests/unit/test_ui_label_fallbacks.py
+  s_c76c9b507fb1a7::t_d2920ebbb98981 3,8,72-170,172
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "e7d0270f76d17420bd70f8eaef5df1e6e4ada236",
+  "prompts": {},
+  "sessions": {
+    "s_c76c9b507fb1a7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "230ebc93-906f-49d4-a015-7598f10f3d6c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
