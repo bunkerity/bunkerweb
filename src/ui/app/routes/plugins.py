@@ -53,7 +53,7 @@ from app.models.plugin_catalog import (
 )
 from app.utils import LOGGER, PLUGIN_NAME_RX, TMP_DIR, get_activation_map, is_plugin_active
 
-from app.routes.utils import PLUGIN_KEYS, error_message, handle_error, verify_data_in_form, wait_applying, submit_config_task
+from app.routes.utils import flash_from_task, PLUGIN_KEYS, error_message, handle_error, verify_data_in_form, wait_applying, submit_config_task
 
 plugins = Blueprint("plugins", __name__)
 
@@ -188,11 +188,12 @@ def delete_plugin():
             for plugin in plugins:
                 try:
                     API_CLIENT.delete_plugin(plugin)
-                    DATA["TO_FLASH"].append(
+                    flash_from_task(
+                        DATA,
                         {
                             "content": translated("plugins.flash.deleted_plugin_successfully", plugin=plugin) or f"Deleted plugin {plugin} successfully",
                             "type": "success",
-                        }
+                        },
                     )
                     deleted_plugins.append(plugin)
                 except ApiClientError as e:
@@ -203,14 +204,15 @@ def delete_plugin():
                             translated("plugins.flash.couldn_t_delete_plugin_in_database", plugin=plugin, message=e.message)
                             or f"Couldn't delete plugin {plugin} in database: {e.message}"
                         )
-                    DATA["TO_FLASH"].append({"content": message, "type": "error"})
+                    flash_from_task(DATA, {"content": message, "type": "error"})
                 except ApiUnavailableError as e:
-                    DATA["TO_FLASH"].append(
+                    flash_from_task(
+                        DATA,
                         {
                             "content": translated("plugins.flash.couldn_t_delete_plugin", plugin=plugin, message=e.message)
                             or f"Couldn't delete plugin {plugin}: {e.message}",
                             "type": "error",
-                        }
+                        },
                     )
 
             if deleted_plugins:
@@ -276,28 +278,31 @@ def enable_plugin():
                 message = translated("plugins.flash.plugin_enabled", plugin=plugin) or f"Plugin {plugin} enabled successfully"
             else:
                 message = translated("plugins.flash.plugin_disabled", plugin=plugin) or f"Plugin {plugin} disabled successfully"
-            DATA["TO_FLASH"].append(
+            flash_from_task(
+                DATA,
                 {
                     "content": message,
                     "type": "success",
-                }
+                },
             )
         except (ApiClientError, ApiUnavailableError) as e:
-            DATA["TO_FLASH"].append(
+            flash_from_task(
+                DATA,
                 {
                     "content": translated("plugins.flash.couldn_t_update_plugin", plugin=plugin, message=e.message)
                     or f"Couldn't update plugin {plugin}: {e.message}",
                     "type": "error",
-                }
+                },
             )
         except Exception as e:
             # Keep the plugin-specific error; submit_config_task handles uncaught failures.
             LOGGER.exception(f"Failed to toggle plugin {plugin!r}")
-            DATA["TO_FLASH"].append(
+            flash_from_task(
+                DATA,
                 {
                     "content": translated("plugins.flash.couldn_t_update_plugin_2", plugin=plugin, e=e) or f"Couldn't update plugin {plugin}: {e}",
                     "type": "error",
-                }
+                },
             )
         finally:
             DATA["RELOADING"] = False
@@ -344,6 +349,15 @@ def get_plugin_path(plugin_id: str) -> Optional[Path]:
 
     # Plugin not found in filesystem
     return None
+
+
+def in_scratch_dir(path: Path) -> bool:
+    """True only for a directory under the UI scratch dir, i.e. one extracted from the API blob.
+
+    Every cleanup `rmtree` is gated on this, never on "not an external/PRO plugin path": a core
+    plugin is on disk under neither, and its own directory would be deleted.
+    """
+    return path.resolve().is_relative_to(TMP_DIR.resolve())
 
 
 def run_action(plugin: str, function_name: str = "", *, tmp_dir: Optional[Path] = None) -> Union[dict, Response]:
@@ -422,7 +436,7 @@ def run_action(plugin: str, function_name: str = "", *, tmp_dir: Optional[Path] 
         if tmp_dir.as_posix() in sys_path:
             sys_path.remove(tmp_dir.as_posix())
         sys_modules.pop(module_name, None)
-        if function_name != "pre_render" and not str(tmp_dir).startswith((str(EXTERNAL_PLUGINS_PATH), str(PRO_PLUGINS_PATH))):
+        if function_name != "pre_render" and in_scratch_dir(tmp_dir):
             rmtree(tmp_dir, ignore_errors=True)
             TMP_DIR.joinpath("ui").mkdir(parents=True, exist_ok=True)
 
@@ -472,8 +486,8 @@ def run_action(plugin: str, function_name: str = "", *, tmp_dir: Optional[Path] 
             sys_path.remove(tmp_dir.as_posix())
         sys_modules.pop(module_name, None)
 
-        # Only clean up temporary directories that aren't permanent plugin paths
-        if function_name != "pre_render" and not str(tmp_dir).startswith((str(EXTERNAL_PLUGINS_PATH), str(PRO_PLUGINS_PATH))):
+        # Only clean up what was extracted to the scratch dir, never a plugin directory on disk
+        if function_name != "pre_render" and in_scratch_dir(tmp_dir):
             rmtree(tmp_dir, ignore_errors=True)
             TMP_DIR.joinpath("ui").mkdir(parents=True, exist_ok=True)
 
@@ -549,12 +563,13 @@ def plugins_refresh():
                     errors += 1
                     message = f"{file} is not a valid zip file. ({folder_name or temp_folder_name})"
                     LOGGER.exception(message)
-                    DATA["TO_FLASH"].append(
+                    flash_from_task(
+                        DATA,
                         {
                             "content": translated("plugins.flash.check_logs_more_details", message=message) or f"{message}, check logs for more details",
                             "type": "error",
                             "save": False,
-                        }
+                        },
                     )
             else:
                 try:
@@ -568,45 +583,49 @@ def plugins_refresh():
                     errors += 1
                     message = f"{file} is not a valid tar file ({folder_name or temp_folder_name})"
                     LOGGER.exception(message)
-                    DATA["TO_FLASH"].append(
+                    flash_from_task(
+                        DATA,
                         {
                             "content": translated("plugins.flash.check_logs_more_details", message=message) or f"{message}, check logs for more details",
                             "type": "error",
                             "save": False,
-                        }
+                        },
                     )
                 except ReadError:
                     errors += 1
                     message = f"Couldn't read file {file} ({folder_name or temp_folder_name})"
                     LOGGER.exception(message)
-                    DATA["TO_FLASH"].append(
+                    flash_from_task(
+                        DATA,
                         {
                             "content": translated("plugins.flash.check_logs_more_details", message=message) or f"{message}, check logs for more details",
                             "type": "error",
                             "save": False,
-                        }
+                        },
                     )
                 except CompressionError:
                     errors += 1
                     message = f"{file} is not a valid tar file ({folder_name or temp_folder_name})"
                     LOGGER.exception(message)
-                    DATA["TO_FLASH"].append(
+                    flash_from_task(
+                        DATA,
                         {
                             "content": translated("plugins.flash.check_logs_more_details", message=message) or f"{message}, check logs for more details",
                             "type": "error",
                             "save": False,
-                        }
+                        },
                     )
                 except HeaderError:
                     errors += 1
                     message = f"The file plugin.json in {file} is not valid ({folder_name or temp_folder_name})"
                     LOGGER.exception(message)
-                    DATA["TO_FLASH"].append(
+                    flash_from_task(
+                        DATA,
                         {
                             "content": translated("plugins.flash.check_logs_more_details", message=message) or f"{message}, check logs for more details",
                             "type": "error",
                             "save": False,
-                        }
+                        },
                     )
 
             if is_dir:
@@ -634,13 +653,14 @@ def plugins_refresh():
 
             if not PLUGIN_NAME_RX.match(folder_name):
                 errors += 1
-                DATA["TO_FLASH"].append(
+                flash_from_task(
+                    DATA,
                     {
                         "content": translated("plugins.flash.invalid_plugin_name_can_only_contain", temp_folder_name=temp_folder_name)
                         or f"Invalid plugin name for {temp_folder_name}. (Can only contain numbers, letters, underscores and hyphens (min 4 characters and max 64))",
                         "type": "error",
                         "save": False,
-                    }
+                    },
                 )
                 raise Exception
 
@@ -660,17 +680,19 @@ def plugins_refresh():
             new_plugins_ids.append(folder_name)
         except KeyError:
             errors += 1
-            DATA["TO_FLASH"].append(
+            flash_from_task(
+                DATA,
                 {
                     "content": translated("plugins.flash.not_valid_plugin_plugin_json_file", file=file, value=folder_name or temp_folder_name)
                     or f"{file} is not a valid plugin (plugin.json file is missing) ({folder_name or temp_folder_name})",
                     "type": "error",
                     "save": False,
-                }
+                },
             )
         except JSONDecodeError as e:
             errors += 1
-            DATA["TO_FLASH"].append(
+            flash_from_task(
+                DATA,
                 {
                     "content": translated(
                         "plugins.flash.file_plugin_json_not_valid_line",
@@ -684,11 +706,12 @@ def plugins_refresh():
                     or f"The file plugin.json in {file} is not valid ({e.msg}: line {e.lineno} column {e.colno} (char {e.pos})) ({folder_name or temp_folder_name})",
                     "type": "error",
                     "save": False,
-                }
+                },
             )
         except ValueError:
             errors += 1
-            DATA["TO_FLASH"].append(
+            flash_from_task(
+                DATA,
                 {
                     "content": translated(
                         "plugins.flash.file_plugin_json_missing_one_more", value=", ".join(PLUGIN_KEYS), value2=folder_name or temp_folder_name
@@ -696,24 +719,25 @@ def plugins_refresh():
                     or f"The file plugin.json is missing one or more of the following keys: {', '.join(PLUGIN_KEYS)} ({folder_name or temp_folder_name})",
                     "type": "error",
                     "save": False,
-                }
+                },
             )
         except FileExistsError:
             errors += 1
-            DATA["TO_FLASH"].append(
+            flash_from_task(
+                DATA,
                 {
                     "content": translated("plugins.flash.plugin_named_already_exists", folder_name=folder_name)
                     or f"A plugin named {folder_name} already exists",
                     "type": "error",
                     "save": False,
-                }
+                },
             )
         except (TarError, OSError) as e:
             errors += 1
-            DATA["TO_FLASH"].append({"content": str(e), "type": "error", "save": False})
+            flash_from_task(DATA, {"content": str(e), "type": "error", "save": False})
         except Exception as e:
             errors += 1
-            DATA["TO_FLASH"].append({"content": str(e), "type": "error", "save": False})
+            flash_from_task(DATA, {"content": str(e), "type": "error", "save": False})
 
     if errors >= files_count:
         return redirect(url_for("loading", next=url_for("plugins.plugins_page")))
@@ -722,20 +746,25 @@ def plugins_refresh():
         wait_applying()
 
         plugins = BW_CONFIG.get_plugins(_type="ui", with_data=True)
-        for plugin in plugins:
-            if plugin in new_plugins_ids:
-                DATA["TO_FLASH"].append(
-                    {"content": translated("plugins.flash.plugin_already_exists", plugin=plugin) or f"Plugin {plugin} already exists", "type": "error"}
+        # Walk the two parallel lists together: deleting from one while indexing by the other shifted every
+        # later plugin onto the wrong id.
+        to_store = []
+        for plugin_id, plugin in zip(new_plugins_ids, new_plugins):
+            if plugin_id in plugins:
+                flash_from_task(
+                    DATA,
+                    {"content": translated("plugins.flash.plugin_already_exists", plugin=plugin_id) or f"Plugin {plugin_id} already exists", "type": "error"},
                 )
-                del new_plugins[new_plugins_ids.index(plugin)]
+            else:
+                to_store.append(plugin)
 
-        if not new_plugins:
+        if not to_store:
             DATA["RELOADING"] = False
             return
 
         # Upload each plugin's tar.gz data via the API upload endpoint
         upload_files = []
-        for plugin in new_plugins:
+        for plugin in to_store:
             plugin_data = plugin.get("data", b"")
             if plugin_data:
                 upload_files.append(("files", (f"{plugin['id']}.tar.gz", BytesIO(plugin_data), "application/gzip")))
@@ -746,31 +775,34 @@ def plugins_refresh():
                 created = result.get("created", [])
                 errors = result.get("errors", [])
                 if created:
-                    DATA["TO_FLASH"].append(
+                    flash_from_task(
+                        DATA,
                         {
                             "content": translated("plugins.flash.plugins_uploaded_successfully", value=", ".join(created))
                             or f"Plugins uploaded successfully: {', '.join(created)}",
                             "type": "success",
-                        }
+                        },
                     )
                 for error in errors:
-                    DATA["TO_FLASH"].append(
+                    flash_from_task(
+                        DATA,
                         {
                             "content": translated("plugins.flash.plugin_upload_error", value=error.get("file", "?"), value2=error.get("error", "unknown"))
                             or f"Plugin upload error ({error.get('file', '?')}): {error.get('error', 'unknown')}",
                             "type": "error",
-                        }
+                        },
                     )
                 if not created and not errors:
-                    DATA["TO_FLASH"].append(
-                        {"content": translated("plugins.flash.plugins_uploaded_successfully_2") or "Plugins uploaded successfully", "type": "success"}
+                    flash_from_task(
+                        DATA, {"content": translated("plugins.flash.plugins_uploaded_successfully_2") or "Plugins uploaded successfully", "type": "success"}
                     )
             except (ApiClientError, ApiUnavailableError) as e:
-                DATA["TO_FLASH"].append(
-                    {"content": translated("plugins.flash.couldn_t_update_ui_plugins_via", e=e) or f"Couldn't update ui plugins via API: {e}", "type": "error"}
+                flash_from_task(
+                    DATA,
+                    {"content": translated("plugins.flash.couldn_t_update_ui_plugins_via", e=e) or f"Couldn't update ui plugins via API: {e}", "type": "error"},
                 )
         else:
-            DATA["TO_FLASH"].append({"content": translated("plugins.flash.no_plugin_data_upload") or "No plugin data to upload", "type": "error"})
+            flash_from_task(DATA, {"content": translated("plugins.flash.no_plugin_data_upload") or "No plugin data to upload", "type": "error"})
 
         DATA["RELOADING"] = False
 
@@ -966,13 +998,15 @@ def _catalog_job(plugin_id: str, tag: str, digest: str, *, replace: bool, done: 
         try:
             archive = fetch_archive(SOURCES["plugins"]["repo"], tag)
         except ValueError as e:
-            DATA["TO_FLASH"].append(
-                {"content": translated("plugins.flash.refused_download", plugin_id=plugin_id, e=e) or f"Refused to download {plugin_id}: {e}", "type": "error"}
+            flash_from_task(
+                DATA,
+                {"content": translated("plugins.flash.refused_download", plugin_id=plugin_id, e=e) or f"Refused to download {plugin_id}: {e}", "type": "error"},
             )
             return
         except RequestException as e:
-            DATA["TO_FLASH"].append(
-                {"content": translated("plugins.flash.couldn_t_download", plugin_id=plugin_id, e=e) or f"Couldn't download {plugin_id}: {e}", "type": "error"}
+            flash_from_task(
+                DATA,
+                {"content": translated("plugins.flash.couldn_t_download", plugin_id=plugin_id, e=e) or f"Couldn't download {plugin_id}: {e}", "type": "error"},
             )
             return
 
@@ -985,12 +1019,13 @@ def _catalog_job(plugin_id: str, tag: str, digest: str, *, replace: bool, done: 
         # preview the operator confirmed true: that list was read from these same bytes.
         if not verify_digest(archive, digest):
             LOGGER.error(f"Archive digest mismatch installing {plugin_id} from {tag}: expected {digest}")
-            DATA["TO_FLASH"].append(
+            flash_from_task(
+                DATA,
                 {
                     "content": translated("plugins.flash.archive_no_longer_matches_what_catalogue", tag=tag, plugin_id=plugin_id)
                     or f"The {tag} archive no longer matches what the catalogue listed. Nothing was installed for {plugin_id}.",
                     "type": "error",
-                }
+                },
             )
             return
 
@@ -1001,11 +1036,12 @@ def _catalog_job(plugin_id: str, tag: str, digest: str, *, replace: bool, done: 
         payload, problem = repack_plugin(archive, plugin_id)
         if problem or payload is None:
             LOGGER.error(f"Rejected catalogue archive for {plugin_id}: {problem}")
-            DATA["TO_FLASH"].append(
+            flash_from_task(
+                DATA,
                 {
                     "content": translated(keys["refused"], plugin_id=plugin_id, problem=problem) or f"Refused to {action} {plugin_id}: {problem}",
                     "type": "error",
-                }
+                },
             )
             return
 
@@ -1021,33 +1057,36 @@ def _catalog_job(plugin_id: str, tag: str, digest: str, *, replace: bool, done: 
         errors = result.get("errors") or []
         if created != [plugin_id] or errors:
             detail = "; ".join(f"{e.get('file', '?')}: {e.get('error', 'unknown')}" for e in errors) or f"the API reported {created or 'nothing'} as installed"
-            DATA["TO_FLASH"].append(
+            flash_from_task(
+                DATA,
                 {
                     "content": translated(keys["incomplete"], plugin_id=plugin_id, detail=detail)
                     or f"{action.capitalize()} of {plugin_id} did not complete: {detail}",
                     "type": "error",
-                }
+                },
             )
             return
 
-        DATA["TO_FLASH"].append({"content": done, "type": "success"})
+        flash_from_task(DATA, {"content": done, "type": "success"})
         with suppress(ApiClientError, ApiUnavailableError):
             API_CLIENT.checked_changes(["config"], plugins_changes=[plugin_id], value=True)
     except (ApiClientError, ApiUnavailableError) as e:
-        DATA["TO_FLASH"].append(
+        flash_from_task(
+            DATA,
             {
                 "content": translated(keys["failed"], plugin_id=plugin_id, message=e.message) or f"Couldn't {action} {plugin_id}: {e.message}",
                 "type": "error",
-            }
+            },
         )
     except Exception as e:
         # Keep the catalogue-specific error; submit_config_task handles uncaught failures.
         LOGGER.exception(f"Failed to {action} catalogue plugin {plugin_id!r}")
-        DATA["TO_FLASH"].append(
+        flash_from_task(
+            DATA,
             {
                 "content": translated(keys["failed_unexpected"], plugin_id=plugin_id, e=e) or f"Couldn't {action} {plugin_id}: {e}",
                 "type": "error",
-            }
+            },
         )
     finally:
         DATA["RELOADING"] = False
@@ -1328,7 +1367,7 @@ def custom_plugin_page(plugin: str):
         # rendering an empty (previously misleading) embedded page
         if not (tmp_page_dir / "template.html").is_file() and not (tmp_page_dir / "actions.py").is_file():
             # Only ever delete DB-blob extractions, never a permanent plugin directory
-            if str(tmp_page_dir).startswith(str(TMP_DIR)):
+            if in_scratch_dir(tmp_page_dir):
                 rmtree(tmp_page_dir.parent, ignore_errors=True)
 
             try:
@@ -1383,7 +1422,7 @@ def custom_plugin_page(plugin: str):
                 plugin_page = '<div class="mt-2 mb-2 alert alert-danger text-center" role="alert">An error occurred while rendering the plugin page<br/>See logs for more details</div>'
 
             # Clean up temporary directories if extracted from database
-            if not str(tmp_page_dir).startswith((str(EXTERNAL_PLUGINS_PATH), str(PRO_PLUGINS_PATH))):
+            if in_scratch_dir(tmp_page_dir):
                 rmtree(tmp_page_dir.parent, ignore_errors=True)
 
     return render_template("plugin_page.html", plugin_page=plugin_page, plugin=plugin_data, is_used=is_used, is_metrics=is_metrics_on, pre_render=pre_render)

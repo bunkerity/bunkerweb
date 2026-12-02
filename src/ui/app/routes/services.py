@@ -31,17 +31,20 @@ from service_classification import MODE_REDIRECT_ONLY, MODE_STANDARD, SERVICE_MO
 
 from app.dependencies import API_CLIENT, BW_CONFIG, CORE_PLUGINS_PATH, DATA
 from app.api_client import ApiClientError, ApiUnavailableError
-from app.i18n import translated
+from app.i18n import plugin_text, translated
+from app.models.plugin_activation import is_plugin_active_for_service
 from app.models.secret_settings import redact_secrets, restore_secrets, secret_setting_names
 from app.models.save_scope import control_keys, restore_unowned_settings, templates_unchanged
 from app.raw_drafts import (
     RAW_DRAFT_SETTINGS,
     RAW_PRESENT_SETTINGS,
     STRUCTURAL_SETTINGS,
+    REDACTED_ENV_PREFIX,
     RawDraftSettingsError,
     draft_edits_discarded,
     draft_state_changes,
     drafted_settings,
+    env_setting_line,
     existing_draft_keys,
     freeze_draft_edits,
     locked_draft_change,
@@ -61,8 +64,11 @@ from app.routes.utils import (
     CUSTOM_CONF_RX,
     cors_required,
     extract_file_setting_names,
+    flash_from_task,
     handle_error,
+    mask_secrets,
     parse_search_panes_dict,
+    reset_cleared_settings,
     verify_data_in_form,
     wait_applying,
     submit_config_task,
@@ -204,10 +210,20 @@ def services_page():
     except Exception:  # nosec B110 - the page renders without the notice rather than not at all
         single_site = False
 
+    # The New service dialog lists the installed templates beside the core ones. Optional: without
+    # them the dialog still offers the core templates.
+    try:
+        installed_templates = API_CLIENT.get_templates()
+    except (ApiClientError, ApiUnavailableError):
+        installed_templates = {}
+
     return render_template(
         "services.html",
         single_site=single_site,
         services=services_list,
+        templates=installed_templates,
+        # Every name the New service dialog must refuse before the round trip (drafts included).
+        taken_names=sorted(row["id"] for row in services_list if row.get("id")),
         services_with_configs=services_with_configs,
         # Advisory: services that would qualify as `redirect_only` and, once redirect-only billing
         # goes live, stop consuming a PRO slot -- `EXEMPTION_ENABLED` is still False, so today the
@@ -356,7 +372,66 @@ def _service_mode_context(service: str, config: Dict[str, Any]) -> Dict[str, Any
     row = next((item for item in rows if item.get("service") == service), None)
     if row is None:
         return {}
-    return {"current": MODE_STANDARD, "target": MODE_REDIRECT_ONLY, "blocking_reasons": list(row.get("blocking_reasons") or [])}
+    return {
+        "current": MODE_STANDARD,
+        "target": MODE_REDIRECT_ONLY,
+        "blocking_reasons": [explain_mode_reason(str(reason)) for reason in row.get("blocking_reasons") or []],
+    }
+
+
+# The audit's `explain()` (common/utils/service_classification.py) answers in fixed English
+# sentences meant for logs. Each known shape is re-said through the catalog; anything else is shown
+# as sent, so a new reason is never hidden.
+_MODE_REASONS: Tuple[Tuple[str, str, str], ...] = (
+    (
+        r"^setting (?P<setting>\S+) is not on redirect-only allowlist v\d+$",
+        "service.mode.reason.not_allowed",
+        "{setting} cannot be set on a redirect-only service.",
+    ),
+    (
+        r"^setting (?P<setting>\S+)='(?P<value>.*)' is only allowed as (?P<allowed>\S+)$",
+        "service.mode.reason.only_value",
+        "{setting} is set to {value}; a redirect-only service needs {allowed}.",
+    ),
+    (
+        r"^setting (?P<setting>\S+) is absent and defaults to '(?P<value>.*)', which is not on redirect-only allowlist v\d+$",
+        "service.mode.reason.default_not_allowed",
+        "{setting} defaults to {value}, which a redirect-only service cannot use.",
+    ),
+    (
+        r"^setting (?P<setting>\S+) is absent and defaults to '(?P<value>.*)', which is only allowed as (?P<allowed>\S+)$",
+        "service.mode.reason.only_value",
+        "{setting} is set to {value}; a redirect-only service needs {allowed}.",
+    ),
+    (r"^no REDIRECT_TO target set$", "service.mode.reason.no_target", "No redirect target is set (REDIRECT_TO)."),
+    (r"^(?P<count>\d+) custom config\(s\) attached$", "service.mode.reason.custom_configs", "Custom configurations attached: {count}."),
+    # One whole sentence per attachable type the classifier can refuse; the generic one quotes an id this build does not know.
+    (
+        r"^resource attachment of type 'upstream' is not allowed$",
+        "service.mode.reason.attachment_upstream",
+        "An attached upstream is not allowed on a redirect-only service.",
+    ),
+    (
+        r"^resource attachment of type 'workflow' is not allowed$",
+        "service.mode.reason.attachment_workflow",
+        "An attached workflow is not allowed on a redirect-only service.",
+    ),
+    (
+        r"^resource attachment of type '(?P<kind>[^']+)' is not allowed$",
+        "service.mode.reason.attachment_other",
+        "An attached resource of type “{kind}” is not allowed on a redirect-only service.",
+    ),
+)
+
+
+def explain_mode_reason(reason: str) -> str:
+    """One `explain()` sentence, said through the catalog when its shape is known."""
+    for pattern, key, english in _MODE_REASONS:
+        match = search(pattern, reason)
+        if match:
+            values = {name: value.replace("|", " / ") for name, value in match.groupdict().items()}
+            return translated(key, **values) or english.format(**values)
+    return reason
 
 
 def _service_rows(services_list) -> List[Dict[str, Any]]:
@@ -370,7 +445,9 @@ def _service_rows(services_list) -> List[Dict[str, Any]]:
         {
             "name": service["id"],
             "type": "draft" if service.get("is_draft") else "online",
-            "method": service.get("method") or "",
+            # The reserved default server is seeded with the `wizard` method (a value reused to avoid
+            # a methods enum migration), but no wizard ever ran for it: show it as built in.
+            "method": "default" if is_reserved_default_server(service) else (service.get("method") or ""),
             "security_mode": service.get("security_mode") or "block",
             "template": service.get("template") or "",
             "creation_date": _local_iso(service.get("creation_date")),
@@ -747,16 +824,18 @@ def services_convert():
                 services_to_convert.add(db_service["id"])
 
         for non_editable_service in non_editable_services:
-            DATA["TO_FLASH"].append(
+            flash_from_task(
+                DATA,
                 {
                     "content": translated("services.flash.service_not_ui_api_service_will", non_editable_service=non_editable_service)
                     or f"Service {non_editable_service} is not a UI/API service and will not be converted.",
                     "type": "error",
-                }
+                },
             )
 
         for non_convertible_service in non_convertible_services:
-            DATA["TO_FLASH"].append(
+            flash_from_task(
+                DATA,
                 {
                     "content": translated(
                         (
@@ -768,16 +847,17 @@ def services_convert():
                     )
                     or f"Service {non_convertible_service} is already a {convert_to} service and will not be converted.",
                     "type": "error",
-                }
+                },
             )
 
         if not services_to_convert:
-            DATA["TO_FLASH"].append(
+            flash_from_task(
+                DATA,
                 {
                     "content": translated("services.flash.all_selected_services_could_not_found")
                     or "All selected services could not be found, are not UI/API services or are already converted.",
                     "type": "error",
-                }
+                },
             )
             DATA.update({"RELOADING": False, "CONFIG_CHANGED": False})
             return
@@ -789,10 +869,11 @@ def services_convert():
         try:
             API_CLIENT.save_config(db_config, "ui", changed=True)
         except Exception as e:
-            DATA["TO_FLASH"].append({"content": str(e), "type": "error"})
+            flash_from_task(DATA, {"content": str(e), "type": "error"})
             DATA.update({"RELOADING": False, "CONFIG_CHANGED": False})
             return
-        DATA["TO_FLASH"].append(
+        flash_from_task(
+            DATA,
             {
                 "content": translated(
                     "services.flash.converted_services_draft" if convert_to == "draft" else "services.flash.converted_services_online",
@@ -800,17 +881,25 @@ def services_convert():
                 )
                 or f"Converted to \"{convert_to.title()}\" services: {', '.join(services_to_convert)}",
                 "type": "success",
-            }
+            },
         )
         DATA["RELOADING"] = False
 
     DATA.update({"RELOADING": True, "LAST_RELOAD": time(), "CONFIG_CHANGED": True})
     _submit_service_task(convert_services, services, convert_to)
 
+    # The service page's own "Move to draft" / "Put online" lands back on that service. Built from
+    # the posted id, never from a posted URL, so this cannot be turned into an open redirect.
+    back = (
+        url_for("services.services_service_page", service=services[0])
+        if request.form.get("return_to") == "service" and len(services) == 1
+        else url_for("services.services_page")
+    )
+
     return redirect(
         url_for(
             "loading",
-            next=url_for("services.services_page"),
+            next=back,
             message=translated(
                 (
                     ("loading.services.convert_draft_other" if len(services) > 1 else "loading.services.convert_draft_one")
@@ -893,10 +982,11 @@ def services_mode_convert(service: str):
             # A 409 body carries the classifier's reasons; `base_api_client` surfaces its message.
             # The modal has already shown the reasons it knew about, so this is the race -- the
             # configuration changed between the page render and the click.
-            DATA["TO_FLASH"].append({"content": getattr(e, "message", None) or str(e), "type": "error"})
+            flash_from_task(DATA, {"content": getattr(e, "message", None) or str(e), "type": "error"})
             DATA.update({"RELOADING": False, "CONFIG_CHANGED": False})
             return
-        DATA["TO_FLASH"].append(
+        flash_from_task(
+            DATA,
             {
                 "content": translated(
                     "services.flash.service_now_declared_redirect_only" if mode == MODE_REDIRECT_ONLY else "services.flash.service_now_declared_standard",
@@ -904,7 +994,7 @@ def services_mode_convert(service: str):
                 )
                 or f'Service {service} is now declared "{mode}".',
                 "type": "success",
-            }
+            },
         )
         DATA["RELOADING"] = False
 
@@ -978,21 +1068,23 @@ def services_delete():
         for non_deletable_service in non_deletable_services:
             # One whole sentence per reason: the reason is part of the translation, never interpolated.
             reason_key = non_deletable_reasons.get(non_deletable_service, "services.flash.service_will_not_deleted")
-            DATA["TO_FLASH"].append(
+            flash_from_task(
+                DATA,
                 {
                     "content": translated(reason_key, non_deletable_service=non_deletable_service)
                     or f"Service {non_deletable_service} is not a UI/API service and will not be deleted.",
                     "type": "error",
-                }
+                },
             )
 
         if not services_to_delete:
-            DATA["TO_FLASH"].append(
+            flash_from_task(
+                DATA,
                 {
                     "content": translated("services.flash.all_selected_services_could_not_found_2")
                     or "All selected services could not be found or are not UI/API services.",
                     "type": "error",
-                }
+                },
             )
             DATA.update({"RELOADING": False, "CONFIG_CHANGED": False})
             return
@@ -1001,12 +1093,13 @@ def services_delete():
             try:
                 API_CLIENT.delete_service(service_id)
             except (ApiClientError, ApiUnavailableError) as e:
-                DATA["TO_FLASH"].append(
+                flash_from_task(
+                    DATA,
                     {
                         "content": translated("services.flash.failed_delete_drafted_autoconf_service", service_id=service_id, message=e.message)
                         or f"Failed to delete drafted autoconf service {service_id}: {e.message}",
                         "type": "error",
-                    }
+                    },
                 )
                 DATA.update({"RELOADING": False, "CONFIG_CHANGED": False})
                 return
@@ -1021,17 +1114,19 @@ def services_delete():
 
         ret = BW_CONFIG.gen_conf(new_env, [], check_changes=not all_drafts)
         if isinstance(ret, str):
-            DATA["TO_FLASH"].append({"content": ret, "type": "error"})
+            flash_from_task(DATA, {"content": ret, "type": "error"})
             DATA.update({"RELOADING": False, "CONFIG_CHANGED": False})
             return
         deleted_names = ", ".join(services_to_delete)
         if len(services_to_delete) > 1:
-            DATA["TO_FLASH"].append(
-                {"content": translated("services.flash.services_deleted", services=deleted_names) or f"Deleted services: {deleted_names}", "type": "success"}
+            flash_from_task(
+                DATA,
+                {"content": translated("services.flash.services_deleted", services=deleted_names) or f"Deleted services: {deleted_names}", "type": "success"},
             )
         else:
-            DATA["TO_FLASH"].append(
-                {"content": translated("services.flash.service_deleted", services=deleted_names) or f"Deleted service: {deleted_names}", "type": "success"}
+            flash_from_task(
+                DATA,
+                {"content": translated("services.flash.service_deleted", services=deleted_names) or f"Deleted service: {deleted_names}", "type": "success"},
             )
         DATA["RELOADING"] = False
 
@@ -1196,7 +1291,7 @@ def plugin_picker_options(plugins_data: Dict[str, dict], *, service_scope: bool,
             continue
         if not any(not service_scope or setting.get("context") == "multisite" for setting in settings.values()):
             continue
-        options.append({"id": plugin_id, "name": data.get("name") or plugin_id, "type": data.get("type", "core")})
+        options.append({"id": plugin_id, "name": plugin_text(plugin_id, "meta.name", data.get("name") or plugin_id), "type": data.get("type", "core")})
     return sorted(options, key=lambda option: option["name"].lower())
 
 
@@ -1634,14 +1729,15 @@ def update_service(
                 if not is_editable_method(db_custom_config["method"]) and db_custom_config["template"] not in split_templates(
                     variables.get("USE_TEMPLATE", "")
                 ):
-                    DATA["TO_FLASH"].append(
+                    flash_from_task(
+                        DATA,
                         {
                             "content": (
                                 translated("services.flash.template_custom_config_cannot_edited_because", key=key, value=db_custom_config["method"])
                                 or f"The template Custom config {key} cannot be edited because it has been created via the {db_custom_config['method']} method."
                             ),
                             "type": "error",
-                        }
+                        },
                     )
                     continue
                 # `data` is None on the default dict above, which is reached whenever the lookup
@@ -1739,12 +1835,17 @@ def update_service(
     if draft_settings is None:
         discarded_draft_edits = freeze_draft_edits(variables, drafted, db_config)
     elif error := locked_draft_change(draft_settings, draft_config, lambda key: key.removeprefix(f"{draft_target}_")):
-        DATA["TO_FLASH"].append({"content": error, "type": "error"})
+        flash_from_task(DATA, {"content": error, "type": "error"})
         DATA.update({"RELOADING": False, "CONFIG_CHANGED": False})
         return
     draft_state_changed = any(
         draft_state_changes(desired, draft_config.get(key.removeprefix(f"{draft_target}_"))) for key, desired in (draft_settings or {}).items()
     )
+
+    if mode == "easy" and not BW_CONFIG._Config__ignore_regex_check:
+        # An emptied field the setting cannot hold empty takes its default, like typing the default would.
+        # Without it check_variables refuses the empty value and the field falls back to the stored (template) one.
+        reset_cleared_settings(variables, BW_CONFIG.get_plugins_settings())
 
     variables_to_check = variables.copy()
     has_file_name_changes = False
@@ -1799,7 +1900,8 @@ def update_service(
         and not has_file_name_changes
     ):
         draft_notice = f" {draft_edits_discarded()}" if discarded_draft_edits else ""
-        DATA["TO_FLASH"].append(
+        flash_from_task(
+            DATA,
             {
                 "content": (
                     translated(
@@ -1814,7 +1916,7 @@ def update_service(
                 )
                 + draft_notice,
                 "type": "warning",
-            }
+            },
         )
         DATA.update({"RELOADING": False, "CONFIG_CHANGED": False})
         return
@@ -1833,12 +1935,13 @@ def update_service(
         and not configs_changed
         and not has_file_name_changes
     ):
-        DATA["TO_FLASH"].append(
+        flash_from_task(
+            DATA,
             {
                 "content": translated("services.flash.service_not_saved_every_changed_value", service=service)
                 or f"The service {service} was not saved: every changed value was refused.",
                 "type": "error",
-            }
+            },
         )
         DATA.update({"RELOADING": False, "CONFIG_CHANGED": False})
         return
@@ -1936,24 +2039,34 @@ def update_service(
             if isinstance(cfg_copy.get("data"), bytes):
                 cfg_copy["data"] = cfg_copy["data"].decode("utf-8", errors="replace")
             serializable_configs.append(cfg_copy)
+        # The payload is a snapshot of every service's configs read before this save: the API replaces only the rows of the
+        # services named here, so a config created for another service in between is neither deleted nor overwritten by the stale copy.
+        # The destination only. The retired name was in this scope for configs still keyed to it, but the service edit above is a
+        # transaction of its own that has finished by now: a rename re-keyed the rows to the new name (`_sc_apply_service_rename`), and
+        # when it was not paired as one the old service was deleted with its rows (`delete_service_rows`), the payload (re-keyed to the
+        # new name) carrying the copies. Nothing is left under the retired name that this write has to replace, and the name may
+        # belong to another service by now, whose configs a scope that still named it would delete.
+        scoped_services = {new_server_name} - {"", "new"}
         try:
             saved = API_CLIENT.bulk_save_configs(
                 serializable_configs,
                 override_method,
                 changed=service != "new" and (was_draft != is_draft or not is_draft),
+                services=scoped_services,
             )
             # The configs ARE saved; the API only answers with a message when it has something
             # to report about them (a referenced service that does not exist). Swallowing it
             # left the operator with a green "saved" and a config that matches nothing.
             if message := (saved or {}).get("message"):
-                DATA["TO_FLASH"].append({"content": message, "type": "warning"})
+                flash_from_task(DATA, {"content": message, "type": "warning"})
         except Exception as e:
             config_save_failed = True
-            DATA["TO_FLASH"].append(
+            flash_from_task(
+                DATA,
                 {
                     "content": translated("flash.error_occurred_while_saving_custom_configs", e=e) or f"An error occurred while saving the custom configs: {e}",
                     "type": "error",
-                }
+                },
             )
         skipped_config_changes = False
     else:
@@ -1968,7 +2081,7 @@ def update_service(
     if operation.endswith("already exists."):
         # `models/config.py` builds this refusal in English ("Service <name> already exists."): translate it here.
         clash = operation.removeprefix("Service ").removesuffix(" already exists.")
-        DATA["TO_FLASH"].append({"content": translated("services.flash.service_already_exists", service=clash) or operation, "type": "warning"})
+        flash_from_task(DATA, {"content": translated("services.flash.service_already_exists", service=clash) or operation, "type": "warning"})
         operation = None
     elif config_save_failed and not error:
         # The error is flashed already. The service edit stands, but its custom configs did not land: neither
@@ -2000,27 +2113,29 @@ def update_service(
 
     if operation:
         if error:
-            DATA["TO_FLASH"].append({"content": operation, "type": "error"})
+            flash_from_task(DATA, {"content": operation, "type": "error"})
         else:
-            DATA["TO_FLASH"].append({"content": operation, "type": "warning" if refused_count else "success"})
+            flash_from_task(DATA, {"content": operation, "type": "warning" if refused_count else "success"})
             if discarded_draft_edits:
-                DATA["TO_FLASH"].append({"content": draft_edits_discarded(), "type": "warning"})
-            DATA["TO_FLASH"].append(
+                flash_from_task(DATA, {"content": draft_edits_discarded(), "type": "warning"})
+            flash_from_task(
+                DATA,
                 {
                     "content": translated("flash.scheduler_will_attempt_apply_changes") or "The Scheduler will attempt to apply the changes.",
                     "type": "success",
                     "save": False,
-                }
+                },
             )
 
     if skipped_config_changes:
         # After the refusal, not before it: the operator reads the cause, then its consequence.
-        DATA["TO_FLASH"].append(
+        flash_from_task(
+            DATA,
             {
                 "content": translated("services.flash.custom_configs_not_saved_because_rename")
                 or "The custom configs were not saved because the rename was refused.",
                 "type": "warning",
-            }
+            },
         )
 
     DATA["RELOADING"] = False
@@ -2069,6 +2184,100 @@ def core_plugin_order() -> Dict[str, List[str]]:
         LOGGER.debug(f"Could not read the core plugin order: {e}")
         return {}
     return order if isinstance(order, dict) else {}
+
+
+# The per-service `PLUGINS_ORDER_<PHASE>` settings the Execution order tab edits, with the
+# `order.json` phase each one orders. Only the multisite ones: the global phases (init, timer...)
+# cannot differ per service. `LOG_DEFAULT` orders the default server's log phase only.
+_ORDER_PHASES_HTTP: Tuple[Tuple[str, str], ...] = (
+    ("SET", "set"),
+    ("ACCESS", "access"),
+    ("SSL_CERTIFICATE", "ssl_certificate"),
+    ("HEADER", "headers"),
+    ("LOG", "log"),
+)
+_ORDER_PHASES_STREAM: Tuple[Tuple[str, str], ...] = (
+    ("PREREAD", "preread"),
+    ("SSL_CERTIFICATE", "ssl_certificate"),
+    ("LOG_STREAM", "log_stream"),
+)
+
+
+def execution_order_context(
+    db_config: Dict[str, Any],
+    settings: Dict[str, Any],
+    plugins: Dict[str, Any],
+    plugin_order: Dict[str, List[str]],
+    attachments: Dict[str, Any],
+    *,
+    is_stream: bool,
+) -> List[Dict[str, Any]]:
+    """What the Execution order tab shows and edits, one entry per phase.
+
+    The runtime orders a phase in three passes (bw/lua/bunkerweb/helpers.lua `order_plugins`): the
+    ids of the `PLUGINS_ORDER_<PHASE>` setting, then the `order.json` ones not taken yet, then any
+    other plugin of the phase alphabetically. The tab edits pass 1 only. Its candidates are the ids
+    the setting, its default and `order.json` name for the phase: an external plugin that implements
+    the phase without being named anywhere still runs (pass 3) but cannot be listed, since only its
+    Lua says it implements the phase.
+
+    Nothing here posts: the tab writes one `PLUGINS_ORDER_<PHASE>` input into the compose form, and
+    only for a phase the operator changed.
+    """
+    phases = []
+    for suffix, phase in _ORDER_PHASES_STREAM if is_stream else _ORDER_PHASES_HTTP:
+        key = f"PLUGINS_ORDER_{suffix}"
+        definition = settings.get(key) or {}
+        entry = db_config.get(key) or {}
+        default = split_templates(definition.get("default", ""))
+        value = split_templates(entry.get("value", definition.get("default", "")) or "")
+        candidates = []
+        for plugin_id in dict.fromkeys([*value, *default, *(plugin_order.get(phase) or [])]):
+            data = plugins.get(plugin_id) or {}
+            candidates.append(
+                {
+                    "id": plugin_id,
+                    "name": plugin_text(plugin_id, "meta.name", data.get("name") or plugin_id),
+                    "description": plugin_text(plugin_id, "meta.description", data.get("description") or ""),
+                    "installed": bool(data),
+                    "active": bool(data) and is_plugin_active_for_service(plugin_id, data.get("name", ""), db_config, attachments),
+                }
+            )
+        phases.append(
+            {
+                "key": key,
+                "phase": phase,
+                "suffix": suffix,
+                "value": value,
+                "default": default,
+                "candidates": candidates,
+                "locked": not is_editable_method(entry.get("method", "default"), allow_default=True) and not entry.get("global"),
+            }
+        )
+    return phases
+
+
+def service_header_context(service: str, rows: List[Dict[str, Any]], db_config: Dict[str, Any]) -> Dict[str, Any]:
+    """The header card of a service page: what the services list says about this one service.
+
+    Empty for /services/new. Falls back to the service's own settings when the list could not be
+    read, so the card still says Online/Draft and Block/Detect.
+    """
+    if not service:
+        return {}
+    # The card is optional: an answer that is not a list of rows costs it its list half, never the page.
+    row = next((item for item in rows if isinstance(item, dict) and item.get("id") == service), None) if isinstance(rows, list) else None
+    row = row or {}
+    method = row.get("method") or (db_config.get("SERVER_NAME") or {}).get("method") or "ui"
+    return {
+        "is_draft": bool(row["is_draft"]) if "is_draft" in row else (db_config.get("IS_DRAFT") or {}).get("value") == "yes",
+        "security_mode": row.get("security_mode") or (db_config.get("SECURITY_MODE") or {}).get("value") or "block",
+        "method": "default" if is_reserved_default_server(row) else method,
+        "last_update": _local_iso(row.get("last_update")),
+        # Same gate as the list's bulk conversion (convert_services): only a UI or API service can
+        # be moved to draft or put online from here, and never the reserved default server.
+        "convertible": bool(row) and is_ui_api_method(row.get("method") or "") and not is_reserved_default_server(row),
+    }
 
 
 @services.route("/services/<string:service>", methods=["GET", "POST"])
@@ -2204,6 +2413,37 @@ def services_service_page(service: str):
             return handle_error(
                 translated("services.flash.server_name_missing") or "The service was not created because the server name was not provided.", "services"
             )
+
+        # A name that is already taken is refused HERE, before anything is queued: the task would
+        # refuse it too, but only after a detour through /loading that ended on the EXISTING
+        # service with a success banner beside the refusal. Back to the form, with the reason.
+        if service == "new" and posted_name in services:
+            # The New service dialog posts with `fetch`, which follows a redirect and so loads the form itself:
+            # the flash below is shown to that discarded response and the user lands on an empty form, told
+            # nothing. It gets the message back instead and shows it in the dialog (the page already refuses
+            # the names it knows; this is the race, and a name created in another tab).
+            if request.headers.get("X-Requested-With", "").lower() == "xmlhttprequest":
+                return (
+                    jsonify({"message": translated("services.flash.service_already_exists", service=posted_name) or f"Service {posted_name} already exists."}),
+                    409,
+                )
+            flash(translated("services.flash.service_already_exists", service=posted_name) or f"Service {posted_name} already exists.", "error")
+            return redirect(url_for("services.services_service_page", service="new", **({"clone": clone} if clone else {})))
+
+        # The raw editor posts one hidden input per line, so a key typed twice arrives twice, and
+        # `to_dict()` keeps only the FIRST value: the line the operator just added was dropped
+        # without a word, and the save ended on "no values were changed". Name the keys instead.
+        if mode == "raw":
+            repeated = sorted(
+                key for key in request.form if key not in ("csrf_token", RAW_DRAFT_SETTINGS, RAW_PRESENT_SETTINGS) and len(set(request.form.getlist(key))) > 1
+            )
+            if repeated:
+                flash(
+                    translated("services.flash.raw_repeated_settings", settings=", ".join(repeated))
+                    or f"Nothing was saved: these settings are set more than once with different values: {', '.join(repeated)}. Keep one line for each.",
+                    "error",
+                )
+                return redirect(url_for("services.services_service_page", service=service, **request.args.to_dict()))
 
         # Id ONLY here, on purpose -- mirrors the API's own PATCH gate (api/app/routers/services.py,
         # the `is_default_server(target)` block below its rename handling). Inertness is decided by
@@ -2394,6 +2634,23 @@ def services_service_page(service: str):
 
     service_id = "" if service == "new" else service
     default_server = _reserved_default_server(service_id)
+
+    # Header card: the services list's own row for this service (status, mode, method, last update).
+    try:
+        service_list_rows = API_CLIENT.get_services(with_drafts=True) if service_id else []
+    except (ApiClientError, ApiUnavailableError):
+        service_list_rows = []
+    is_stream = (db_config.get("SERVER_TYPE") or {}).get("value", "http") == "stream"
+    try:
+        execution_order = (
+            execution_order_context(db_config, BW_CONFIG.get_settings(), BW_CONFIG.get_plugins(), core_plugin_order(), attachments, is_stream=is_stream)
+            if service_id and not default_server
+            else []
+        )
+    except Exception as e:  # noqa: B902 -- the tab is optional, the page is not
+        LOGGER.warning(f"Could not build the execution order of {service_id}: {e}")
+        execution_order = []
+
     return render_template(
         "service_settings.html",
         # Secrets as a placeholder, restored by update_service -- the two always go together.
@@ -2434,6 +2691,11 @@ def services_service_page(service: str):
         # the shelf reads a falsy `allowed_plugins` as "no allowlist".
         default_server=default_server,
         allowed_plugins=DEFAULT_SERVER_PLUGINS if default_server else None,
+        service_header=service_header_context(service_id, service_list_rows, db_config),
+        # The header's service picker navigates between services; on /services/new the same list
+        # lets the browser refuse a taken name before the form is sent.
+        service_names=sorted(services),
+        execution_order=execution_order,
         # /services/new checks the name in the browser against the SAME regex `check_variables`
         # applies on save, so a refusal keeps the form instead of costing the operator every
         # field they filled in (QA H6). Empty -- no browser check -- where the save would not
@@ -2685,7 +2947,8 @@ def services_service_export():
 
     include_configs = request.args.get("include_configs", "").lower() in ("1", "yes", "true", "on")
 
-    db_config = BW_CONFIG.get_config(methods=False, with_drafts=True)
+    # A reader's export carries no credential: a masked line is a comment, so the file can never be imported as the secret
+    db_config = mask_secrets(BW_CONFIG.get_config(methods=False, with_drafts=True), flat=True)
 
     def export_service(service: str) -> List[str]:
         if service not in db_config["SERVER_NAME"].split():
@@ -2694,7 +2957,7 @@ def services_service_export():
         lines = [f"# Configuration for {service}\n"]
         for setting in db_config:
             if setting.startswith(f"{service}_"):
-                lines.append(f"{setting}={db_config[setting]}\n")
+                lines.append(env_setting_line(setting, db_config[setting]) + "\n")
         lines.append("\n")
         return lines
 
@@ -2833,6 +3096,12 @@ def services_service_import():
     services_map: Dict[str, Dict[str, str]] = {}
     parse_errors: List[str] = []
     if env_content:
+        if any(line.lstrip().startswith(REDACTED_ENV_PREFIX) for line in env_content.splitlines()):
+            return handle_error(
+                translated("services.flash.export_redacted_cannot_be_imported") or "The export contains redacted settings and cannot be imported.",
+                "services",
+                True,
+            )
         services_map, parse_errors = parse_services_export(env_content)
 
     if not services_map and not parsed_configs and not configs_parse_errors:
@@ -2856,7 +3125,7 @@ def services_service_import():
         wait_applying()
 
         for error in parse_errors:
-            DATA["TO_FLASH"].append({"content": translated("flash.import_warning", error=error) or f"Import warning: {error}", "type": "error"})
+            flash_from_task(DATA, {"content": translated("flash.import_warning", error=error) or f"Import warning: {error}", "type": "error"})
 
         existing_services = {service["id"] for service in API_CLIENT.get_services(with_drafts=True)}
         base_config = API_CLIENT.get_global_settings(full=True, methods=True)
@@ -2886,40 +3155,43 @@ def services_service_import():
             operation, error = BW_CONFIG.new_service(service_variables, is_draft=is_draft, override_method="ui", check_changes=not is_draft)
             if error:
                 failed.append(service_id)
-                DATA["TO_FLASH"].append({"content": operation, "type": "error"})
+                flash_from_task(DATA, {"content": operation, "type": "error"})
                 continue
 
             created.append(server_name.split(" ")[0])
 
         if created:
-            DATA["TO_FLASH"].append(
+            flash_from_task(
+                DATA,
                 {
                     "content": translated(
                         "services.flash.imported_services" if len(created) > 1 else "services.flash.imported_service", names=", ".join(created)
                     )
                     or f"Imported service{'s' if len(created) > 1 else ''}: {', '.join(created)}",
                     "type": "success",
-                }
+                },
             )
         if skipped:
-            DATA["TO_FLASH"].append(
+            flash_from_task(
+                DATA,
                 {
                     "content": translated(
                         "services.flash.skipped_existing_services" if len(skipped) > 1 else "services.flash.skipped_existing_service", names=", ".join(skipped)
                     )
                     or f"Skipped existing service{'s' if len(skipped) > 1 else ''}: {', '.join(skipped)}",
                     "type": "warning",
-                }
+                },
             )
         if failed:
-            DATA["TO_FLASH"].append(
+            flash_from_task(
+                DATA,
                 {
                     "content": translated(
                         "services.flash.failed_import_services" if len(failed) > 1 else "services.flash.failed_import_service", names=", ".join(failed)
                     )
                     or f"Failed to import service{'s' if len(failed) > 1 else ''}: {', '.join(failed)}",
                     "type": "error",
-                }
+                },
             )
 
         configs_results = None

@@ -132,6 +132,12 @@ threads = int(getenv("MAX_THREADS", MAX_WORKERS * 2))
 max_requests = int(getenv("UI_MAX_REQUESTS", getenv("MAX_REQUESTS", "1000")))
 max_requests_jitter = min(50, max_requests // 10)
 graceful_timeout = 30
+# A worker that reached `max_requests` leaves its event loop at once, so it stops its heartbeat while a save
+# queued on CONFIG_TASKS_EXECUTOR may still be running: the interpreter waits for that thread at exit and the
+# arbiter kills the worker `timeout` seconds after the last heartbeat. The default 30 s killed saves that were
+# still waiting on the scheduler (the API write never happened, no error). It has to outlast the longest
+# save, which is `WAIT_APPLYING_TIMEOUT` plus the write. A wedged worker is now reaped after 120 s, not 30 s.
+timeout = 120
 http_protocols = "h1"  # TODO: add h2 when fixed and h3 when supported
 
 DEBUG = getenv_bool("DEBUG")
@@ -583,6 +589,8 @@ def on_starting(server):
                 )
             except (ApiClientError, ApiUnavailableError) as e:
                 LOGGER.error(f"Couldn't update the admin user via API: {e}")
+            # the secret is gone: the credential override below must not write the old, undecryptable one back
+            ADMIN_USER["totp_secret"] = None
 
         if env_admin_username or env_admin_password:
             override_admin_creds = getenv("OVERRIDE_ADMIN_CREDS", "no").lower() == "yes"

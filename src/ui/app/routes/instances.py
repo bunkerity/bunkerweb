@@ -1,7 +1,9 @@
+from bisect import bisect_right
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from datetime import datetime
 from time import time
-from typing import Literal
-from flask import Blueprint, jsonify, redirect, render_template, request, url_for
+from typing import Iterable, Literal, Optional
+from flask import Blueprint, abort, jsonify, redirect, render_template, request, url_for
 from flask_login import login_required
 
 from common_utils import parse_host  # type: ignore
@@ -12,7 +14,7 @@ from app.form_retry import keep_form, take_form_retry
 from app.utils import flash, is_readonly_request, is_ui_api_method
 
 from app.models.instance import Instance
-from app.routes.utils import handle_error, verify_data_in_form, submit_config_task
+from app.routes.utils import flash_from_task, handle_error, verify_data_in_form, submit_config_task
 
 instances = Blueprint("instances", __name__)
 
@@ -49,7 +51,43 @@ def instances_page():
         flash(translated("instances.flash.could_not_fetch_instances_api") or "Could not fetch instances from the API.", "error")
         instances_list = []
 
-    return render_template("instances.html", instances=instances_list, form_retry=take_form_retry())
+    return render_template("instances.html", instances=instances_list, fleet=fleet_summary(instances_list), form_retry=take_form_retry())
+
+
+# Last seen buckets: upper bounds in seconds (< 30 s, 30 s – 5 min, 5 min – 1 h), then older, then never.
+LAST_SEEN_BOUNDS = (30, 300, 3600)
+LAST_SEEN_BUCKETS = ("lt30", "lt5m", "lt1h", "gt1h", "never")
+FLEET_TYPES = ("container", "pod", "static")
+
+
+def fleet_summary(instances_list: Iterable, now: Optional[datetime] = None) -> dict:
+    """Counts behind the Fleet cards: time since each instance last reported, and how each one runs.
+
+    `seen` and `types` are ordered (id, count) pairs. Naive timestamps are read as server-local time,
+    like the `to_iso` filter the table uses. A type the table does not know is counted as static,
+    as the table renders it. `top_type` is the most common type, the first one on a tie.
+    """
+    now = now or datetime.now().astimezone()
+    seen = dict.fromkeys(LAST_SEEN_BUCKETS, 0)
+    types = dict.fromkeys(FLEET_TYPES, 0)
+    for instance in instances_list:
+        types[instance.type if instance.type in types else "static"] += 1
+        last_seen = instance.last_seen
+        if isinstance(last_seen, str):
+            try:
+                last_seen = datetime.fromisoformat(last_seen)
+            except ValueError:
+                last_seen = None
+        if not isinstance(last_seen, datetime):
+            seen["never"] += 1
+            continue
+        seen[LAST_SEEN_BUCKETS[bisect_right(LAST_SEEN_BOUNDS, (now - last_seen.astimezone()).total_seconds())]] += 1
+    return {
+        "total": sum(types.values()),
+        "seen": list(seen.items()),
+        "types": list(types.items()),
+        "top_type": max(types, key=lambda type_: types[type_]),
+    }
 
 
 @instances.route("/instances/new", methods=["POST"])
@@ -201,6 +239,11 @@ def instances_revoke(hostname: str):
 @instances.route("/instances/<string:action>", methods=["POST"])
 @login_required
 def instances_action(action: Literal["ping", "reload", "stop", "delete"]):  # TODO: see if we can support start and restart
+    # Refuse a word the route does not know before any gate or lookup: the message tables below are keyed on
+    # the four actions, so anything else was a KeyError (a 500) or reached an instance.
+    if action != "ping" and action not in ACTIONS:
+        abort(404)
+
     # `ping` reads instance health and changes nothing, so a view-only session keeps it; the
     # other three actions mutate the instances and stay behind both gates.
     if action != "ping":
@@ -304,38 +347,41 @@ def instances_action(action: Literal["ping", "reload", "stop", "delete"]):  # TO
         def execute_action(instance):
             ret = Instance.from_hostname(instance, API_CLIENT)
             if not ret:
-                DATA["TO_FLASH"].append(
+                flash_from_task(
+                    DATA,
                     {
                         "content": translated("instances.flash.instance_does_not_exist", instance=instance) or f"The instance {instance} does not exist.",
                         "type": "error",
-                    }
+                    },
                 )
                 return
 
             method = getattr(ret, action, None)
             if method is None or not callable(method):
-                DATA["TO_FLASH"].append(
+                flash_from_task(
+                    DATA,
                     {
                         "content": translated(NO_METHOD_KEYS[action], instance=instance) or f"The instance {instance} does not have a {action} method.",
                         "type": "error",
-                    }
+                    },
                 )
                 return
 
             ret = method()
             if str(ret).startswith("Can't"):
-                DATA["TO_FLASH"].append({"content": ret, "type": "error"})
+                flash_from_task(DATA, {"content": ret, "type": "error"})
                 return
             message = (
                 translated("instances.flash.instance_reloaded", instance=instance)
                 if action == "reload"
                 else translated("instances.flash.instance_stopped", instance=instance)
             )
-            DATA["TO_FLASH"].append(
+            flash_from_task(
+                DATA,
                 {
                     "content": message or f"Instance {instance} {ACTIONS[action]['past']} successfully.",
                     "type": "success",
-                }
+                },
             )
 
         def execute_actions(instances):
