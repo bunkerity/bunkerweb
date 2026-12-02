@@ -218,6 +218,58 @@ function uninstall_collection() {
 	fi
 }
 
+# True for the endpoint the packaged AppSec acquisition serves: plain http, host 127.0.0.1 or
+# localhost (exact, not a prefix), an optional port and an optional path. Not [::1] (the listener
+# binds 127.0.0.1 only) and not https (the listener speaks plain http). One definition for the
+# acquisition and the collections below, so the two cannot disagree.
+function is_local_appsec_url() {
+	[[ "$1" =~ ^http://(127\.0\.0\.1|localhost)(:[0-9]+)?(/.*)?$ ]]
+}
+
+# The packaged AppSec acquisition only loads while the AppSec collections are installed, which is
+# the case for a local endpoint only. For any other CROWDSEC_APPSEC_URL the file is parked next to
+# itself (CrowdSec exits with "no appsec-config found" otherwise) and moved back for a local one, so
+# an acquisition the operator customised is kept. CrowdSec only reads *.yaml and *.yml from
+# acquis.d, so the parked name must end in neither. Keep the default content in step with
+# conf/appsec.yaml. Returns non-zero, with a failure logged, when the filesystem refuses.
+function set_appsec_acquisition() {
+	local appsec_url="$1"
+	local appsec_file="${2:-/etc/crowdsec/acquis.d/appsec.yaml}"
+	local parked_file="${appsec_file}.bw-disabled"
+	if is_local_appsec_url "$appsec_url"; then
+		[ -f "$appsec_file" ] && return 0
+		if [ -f "$parked_file" ]; then
+			if ! mv -- "$parked_file" "$appsec_file"; then
+				log "ENTRYPOINT" "❌" "[CROWDSEC] Failed to restore the AppSec acquisition from $parked_file."
+				return 1
+			fi
+			log "ENTRYPOINT" "ℹ️" "[CROWDSEC] Restored the AppSec acquisition."
+		else
+			if ! { printf '%s\n' "appsec_config: crowdsecurity/appsec-default" "labels:" "  type: appsec" "listen_addr: 127.0.0.1:7422" "source: appsec" > "$appsec_file" && chmod 660 "$appsec_file"; }; then
+				rm -f -- "$appsec_file" 2> /dev/null
+				log "ENTRYPOINT" "❌" "[CROWDSEC] Failed to write the AppSec acquisition $appsec_file."
+				return 1
+			fi
+			log "ENTRYPOINT" "ℹ️" "[CROWDSEC] Wrote the packaged AppSec acquisition."
+		fi
+	elif [ -e "$appsec_file" ]; then
+		if [ -e "$parked_file" ]; then
+			# A parked copy is older than a live one only when the container was recreated, then the live one is the packaged file.
+			if cmp -s -- "$appsec_file" "$parked_file" && rm -f -- "$appsec_file"; then
+				log "ENTRYPOINT" "ℹ️" "[CROWDSEC] AppSec is not local, the AppSec acquisition stays parked."
+				return 0
+			fi
+			log "ENTRYPOINT" "❌" "[CROWDSEC] $appsec_file and $parked_file differ, cannot park the AppSec acquisition: remove one of them."
+			return 1
+		fi
+		if ! mv -- "$appsec_file" "$parked_file"; then
+			log "ENTRYPOINT" "❌" "[CROWDSEC] Failed to park the AppSec acquisition $appsec_file (bind mount or read-only?)."
+			return 1
+		fi
+		log "ENTRYPOINT" "ℹ️" "[CROWDSEC] AppSec is not local, parked the AppSec acquisition as $parked_file."
+	fi
+}
+
 # Function to install or upgrade a CrowdSec parser
 function install_or_upgrade_parser() {
 	local parser_name="$1"
@@ -353,7 +405,13 @@ if [ "${USE_CROWDSEC}" = "yes" ] && [[ "${CROWDSEC_API:-http://127.0.0.1:8000}" 
 	install_or_upgrade_collection "bunkerity/bunkerweb"
 	install_or_upgrade_collection "crowdsecurity/linux"
 
-	if [[ "${CROWDSEC_APPSEC_URL}" == http://127.0.0.1* || "${CROWDSEC_APPSEC_URL}" == http://localhost* ]]; then
+	# A failed acquisition change stops the startup: going on would leave the AppSec acquisition and
+	# the collections out of step with CROWDSEC_APPSEC_URL, and a requested local AppSec may be off.
+	# Both collections stay untouched, so a fixed configuration starts cleanly on the next run.
+	if ! set_appsec_acquisition "${CROWDSEC_APPSEC_URL}"; then
+		log "ENTRYPOINT" "❌" "[CROWDSEC] The AppSec acquisition could not be changed, stopping the startup (AppSec collections left as they are)."
+		exit 1
+	elif is_local_appsec_url "${CROWDSEC_APPSEC_URL}"; then
 		install_or_upgrade_collection "crowdsecurity/appsec-virtual-patching"
 		install_or_upgrade_collection "crowdsecurity/appsec-generic-rules"
 	else
