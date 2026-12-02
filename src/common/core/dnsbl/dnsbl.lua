@@ -26,9 +26,9 @@ local match_header_rules = utils.match_header_rules
 
 local is_in_dnsbl = function(addr, server)
 	local request = arpa_str(addr):gsub("%.in%-addr%.arpa", ""):gsub("%.ip6%.arpa", "") .. "." .. server
-	local ips, err = get_ips(request, false, nil, true)
+	local ips, err, remembered = get_ips(request, false, nil, true)
 	if not ips then
-		return nil, server, err
+		return nil, server, err, remembered
 	end
 	for _, ip in ipairs(ips) do
 		if ip:find "^127%.0%.0%." then
@@ -170,7 +170,7 @@ function dnsbl:init_worker()
 	elseif not is_needed then
 		return self:ret(true, "no service uses DNSBL, skipping init_worker")
 	end
-	-- Loop on DNSBL list
+	-- Probe the global baseline only; service overrides must not multiply startup DNS traffic.
 	local threads = {}
 	for server in self.variables["DNSBL_LIST"]:gmatch("%S+") do
 		-- Create thread
@@ -180,11 +180,12 @@ function dnsbl:init_worker()
 	-- Wait for threads
 	for data, thread in pairs(threads) do
 		-- luacheck: ignore 421
-		local ok, result, server, err = wait(thread)
+		local ok, result, server, err, remembered = wait(thread)
 		if not ok then
 			self.logger:log(ERR, "error while waiting thread of " .. data .. " check : " .. result)
 		elseif result == nil then
-			self.logger:log(ERR, "error while sending DNS request to " .. server .. " : " .. err)
+			-- A failure remembered from an earlier lookup is not logged as an error again
+			self.logger:log(remembered and INFO or ERR, "error while sending DNS request to " .. server .. " : " .. err)
 		elseif not result then
 			self.logger:log(ERR, "dnsbl check for " .. server .. " failed")
 		else
@@ -279,7 +280,7 @@ function dnsbl:access()
 		end
 		-- Wait for first thread
 		-- luacheck: ignore 421
-		local ok, result, server, err = wait(unpack(wait_threads))
+		local ok, result, server, err, remembered = wait(unpack(wait_threads))
 		-- Error case
 		if not ok then
 			ret_threads = false
@@ -291,7 +292,8 @@ function dnsbl:access()
 		-- DNS error
 		if result == nil then
 			had_error = true
-			self.logger:log(ERR, "error while sending DNS request to " .. server .. " : " .. err)
+			-- A failure remembered from an earlier lookup is not logged as an error again
+			self.logger:log(remembered and INFO or ERR, "error while sending DNS request to " .. server .. " : " .. err)
 		else
 			has_answer = true
 		end
@@ -316,7 +318,7 @@ function dnsbl:access()
 		if ret_threads then
 			local ok, err = self:add_to_cache(self.ctx.bw.remote_addr, ret_server)
 			if not ok then
-				return self:ret(false, "error while adding element to cache : " .. err)
+				self.logger:log(ERR, "error while adding element to cache : " .. err)
 			end
 			self:set_metric("counters", "failed_dnsbl", 1)
 			return self:ret(
@@ -345,8 +347,13 @@ function dnsbl:preread()
 	return self:access()
 end
 
+-- "|" is in neither a service name nor an IP, so two (service, IP) pairs never share a key
+local function cache_key(self, ip)
+	return "plugin_dnsbl_" .. self.ctx.bw.server_name .. "|" .. ip
+end
+
 function dnsbl:is_in_cache(ip)
-	local ok, data = self.cachestore_local:get("plugin_dnsbl_" .. self.ctx.bw.server_name .. ip)
+	local ok, data = self.cachestore_local:get(cache_key(self, ip))
 	if not ok then
 		return false, data
 	end
@@ -354,7 +361,7 @@ function dnsbl:is_in_cache(ip)
 end
 
 function dnsbl:add_to_cache(ip, value)
-	local ok, err = self.cachestore_local:set("plugin_dnsbl_" .. self.ctx.bw.server_name .. ip, value, 86400)
+	local ok, err = self.cachestore_local:set(cache_key(self, ip), value, 86400)
 	if not ok then
 		return false, err
 	end

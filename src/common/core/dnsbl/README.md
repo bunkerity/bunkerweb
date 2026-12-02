@@ -24,7 +24,7 @@ Follow these steps to configure and use the DNSBL feature:
 | Setting      | Default                                             | Context   | Multiple | Description                                                                 |
 | ------------ | --------------------------------------------------- | --------- | -------- | --------------------------------------------------------------------------- |
 | `USE_DNSBL`  | `no`                                                | multisite | no       | Enable DNSBL: set to `yes` to enable DNSBL checks for incoming connections. |
-| `DNSBL_LIST` | `bl.blocklist.de sbl.spamhaus.org xbl.spamhaus.org` | global    | no       | DNSBL servers: list of DNSBL server domains to check, separated by spaces.  |
+| `DNSBL_LIST` | `bl.blocklist.de sbl.spamhaus.org xbl.spamhaus.org` | multisite | no       | DNSBL servers: list of DNSBL server domains to check, separated by spaces.  |
 
 **Ignore Lists**
 

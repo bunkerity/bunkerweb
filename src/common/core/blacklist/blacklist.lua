@@ -88,13 +88,10 @@ function blacklist:initialize(ctx)
 			self.logger:log(ERR, err)
 			self.lists = {}
 		else
-			-- Create a deep copy to avoid modifying the shared internalstore reference
+			-- Outer table is per object; the stored arrays are shared and already deduplicated, so they are only ever read.
 			self.lists = {}
 			for kind, list in pairs(internalstore_lists) do
-				self.lists[kind] = {}
-				for _, item in ipairs(list) do
-					table.insert(self.lists[kind], item)
-				end
+				self.lists[kind] = list
 			end
 		end
 		local kinds = {
@@ -110,15 +107,26 @@ function blacklist:initialize(ctx)
 			["IGNORE_URI"] = {},
 		}
 		for kind, _ in pairs(kinds) do
-			if not self.lists[kind] then
-				self.lists[kind] = {}
-			end
-			for data in self.variables["BLACKLIST_" .. kind]:gmatch("%S+") do
+			local stored = self.lists[kind] or {}
+			local inline = {}
+			for data in (self.variables["BLACKLIST_" .. kind] or ""):gmatch("%S+") do
 				if data ~= "" then
-					table.insert(self.lists[kind], data)
+					table.insert(inline, data)
 				end
 			end
-			self.lists[kind] = deduplicate_list(self.lists[kind])
+			if #inline == 0 then
+				self.lists[kind] = stored
+			else
+				-- Copy before merging: never mutate the shared stored array.
+				local merged = {}
+				for _, item in ipairs(stored) do
+					table.insert(merged, item)
+				end
+				for _, item in ipairs(inline) do
+					table.insert(merged, item)
+				end
+				self.lists[kind] = deduplicate_list(merged)
+			end
 		end
 		-- Composite rules, parsed once in init(). for_server() merges the scopes the way
 		-- utils.get_variable does: a global rule holds unless the service declared that key.
@@ -354,14 +362,17 @@ function blacklist:access()
 	-- Perform checks
 	for k, _ in pairs(checks) do
 		if not already_cached[k] then
-			local ok, blacklisted = self:is_blacklisted(k)
+			local ok, blacklisted, incomplete = self:is_blacklisted(k)
 			if ok == nil then
 				self.logger:log(ERR, "error while checking if " .. k .. " is blacklisted : " .. blacklisted)
 			else
-				-- luacheck: ignore 421
-				local ok, err = self:add_to_cache(self:kind_to_ele(k), blacklisted)
-				if not ok then
-					self.logger:log(ERR, "error while adding element to cache : " .. err)
+				-- A verdict taken without the complete rDNS check (resolver error) is not cached: the next request retries it
+				if not incomplete then
+					-- luacheck: ignore 421
+					local ok, err = self:add_to_cache(self:kind_to_ele(k), blacklisted)
+					if not ok then
+						self.logger:log(ERR, "error while adding element to cache : " .. err)
+					end
 				end
 				if blacklisted ~= "ok" then
 					local data = self:get_data(blacklisted)
@@ -519,9 +530,10 @@ function blacklist:is_ignored(rule)
 			check_rdns = false
 		end
 		if check_rdns then
-			local rdns_list, rdns_err = get_rdns(self.ctx.bw.remote_addr, self.ctx, true)
+			local rdns_list, rdns_err, remembered = get_rdns(self.ctx.bw.remote_addr, self.ctx, true)
 			if not rdns_list then
-				self.logger:log(ERR, "error while getting rdns : " .. rdns_err)
+				-- A failure remembered from an earlier request is not logged as an error again
+				self.logger:log(remembered and INFO or ERR, "error while getting rdns : " .. rdns_err)
 			else
 				-- Forward-confirmed, fail-closed : same guard the flat pass puts on its own
 				-- ignore bypass, since an unconfirmed PTR here would waive a deny verdict.
@@ -609,6 +621,7 @@ function blacklist:is_blacklisted_ip()
 	end
 
 	-- Check if rDNS is needed
+	local rdns_failed = false
 	local check_rdns = self.lists["RDNS"] and #self.lists["RDNS"] > 0
 	if self.variables["BLACKLIST_RDNS_GLOBAL"] == "yes" and not self.ctx.bw.ip_is_global then
 		check_rdns = false
@@ -616,28 +629,31 @@ function blacklist:is_blacklisted_ip()
 	if check_rdns then
 		-- Get rDNS
 		-- luacheck: ignore 421
-		local rdns_list, err = get_rdns(self.ctx.bw.remote_addr, self.ctx, true)
+		local rdns_list, err, remembered = get_rdns(self.ctx.bw.remote_addr, self.ctx, true)
 		if rdns_list then
 			-- Check if rDNS is in ignore list (forward-confirmed before honoring the bypass, fail-closed)
-			local ignore = rdns_forward_confirmed(
+			local ignore_suffix, _, forward_failed = rdns_forward_confirmed(
 				rdns_list,
 				self.lists["IGNORE_RDNS"],
 				self.ctx,
 				self.ctx.bw.remote_addr,
 				self.logger
-			) ~= nil
+			)
 			-- Check if rDNS is in blacklist
-			if not ignore then
+			if ignore_suffix == nil then
 				for _, rdns in ipairs(rdns_list) do
 					for _, suffix in ipairs(self.lists["RDNS"]) do
 						if rdns:sub(-#suffix) == suffix then
-							return true, "rDNS " .. suffix
+							-- Still denied when the ignore could not be confirmed, but the verdict is incomplete : not cached
+							return true, "rDNS " .. suffix, forward_failed
 						end
 					end
 				end
 			end
 		else
-			self.logger:log(ERR, "error while getting rdns : " .. err)
+			rdns_failed = true
+			-- A failure remembered from an earlier request is not logged as an error again
+			self.logger:log(remembered and INFO or ERR, "error while getting rdns : " .. err)
 		end
 	end
 
@@ -665,8 +681,8 @@ function blacklist:is_blacklisted_ip()
 		end
 	end
 
-	-- Not blacklisted
-	return false, "ok"
+	-- Not blacklisted (third value: the rDNS check could not run)
+	return false, "ok", rdns_failed
 end
 
 function blacklist:is_blacklisted_uri()

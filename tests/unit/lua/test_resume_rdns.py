@@ -27,7 +27,7 @@ def function_source(path, signature):
 
 PREAMBLE = r"""
 local utils, cache, encoded, queries, logs = {}, {}, {}, {}, {}
-local ERR, WARN = 'ERR', 'WARN'
+local ERR, WARN, INFO = 'ERR', 'WARN', 'INFO'
 local ip_key = require('bunkerweb.ipaddr').key
 local logger = {log = function(_, level, message) table.insert(logs, {level, message}) end}
 local use_ipv6, setup_error, query_error, a_nxdomain = 'no', false, false, false
@@ -86,10 +86,16 @@ local ctx = {bw = {remote_addr = '2001:0DB8:0000:0000:0000:0000:0000:0001', ip_i
 """
 
 
+def failure_memory_source():
+    """The failure-memory helpers the three functions call, with no shared dict (an older template)."""
+    names = ("dns_failure_ttl", "get_dns_failure", "remember_dns_failure", "remember_dns_partial")
+    return "local dns_failures = nil\n" + "\n".join(function_source(UTILS, f"local function {name}(") for name in names)
+
+
 def run_lua(tmp_path, body):
     addresses = ["2001:db8::1", "2001:0DB8:0000:0000:0000:0000:0000:0001", "2001:db8::2", "192.0.2.1", "192.0.2.2"]
     mapping = "{" + ",".join(f"[{json.dumps(ip)}]={json.dumps(str(ipaddress.ip_address(ip)))}" for ip in addresses) + "}"
-    source = PREAMBLE.replace("__CANONICAL__", mapping)
+    source = PREAMBLE.replace("__CANONICAL__", mapping) + "\n" + failure_memory_source()
     for name in ("get_rdns", "get_ips", "rdns_forward_confirmed"):
         source += "\n" + function_source(UTILS, f"utils.{name} = function")
     script = tmp_path / "rdns.lua"
@@ -168,14 +174,15 @@ assert(#queries == 4, 'successful retry must be cached')
     )
 
 
-def test_negative_reverse_cache(tmp_path):
+def test_reverse_resolver_failure_is_not_cached_as_no_ptr(tmp_path):
     run_lua(
         tmp_path,
         """
 query_error = true
-assert(#utils.get_rdns(ctx.bw.remote_addr, ctx, true) == 0)
+local ptrs = utils.get_rdns(ctx.bw.remote_addr, ctx, true)
+assert(ptrs == false, 'a resolver failure is a failure, not an empty PTR list')
 query_error = false
-assert(#utils.get_rdns(ctx.bw.remote_addr, ctx, true) == 0)
+assert(#utils.get_rdns(ctx.bw.remote_addr, ctx, true) == 1, 'the next lookup asks again and sees the PTR')
 """,
     )
 

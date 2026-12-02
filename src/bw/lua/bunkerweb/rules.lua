@@ -26,6 +26,7 @@ local rules = {}
 
 local ngx = ngx
 local ERR = ngx.ERR
+local INFO = ngx.INFO
 local ipmatcher_new = ipmatcher.new
 local get_rdns = utils.get_rdns
 local rdns_forward_confirmed = utils.rdns_forward_confirmed
@@ -313,15 +314,26 @@ function rules.match_term(term, opts)
 		if opts.rdns_global and not ctx.bw.ip_is_global then
 			return false
 		end
-		local rdns_list, err = get_rdns(ctx.bw.remote_addr, ctx, true)
+		local rdns_list, err, remembered = get_rdns(ctx.bw.remote_addr, ctx, true)
 		if not rdns_list then
 			if opts.logger then
-				opts.logger:log(ERR, "error while getting rdns : " .. tostring(err))
+				-- A failure remembered from an earlier request is not logged as an error again
+				opts.logger:log(remembered and INFO or ERR, "error while getting rdns : " .. tostring(err))
 			end
 			return nil
 		end
 		if opts.rdns_forward_confirm then
-			return rdns_forward_confirmed(rdns_list, term.values, ctx, ctx.bw.remote_addr, opts.logger) ~= nil
+			local suffix, _, forward_failed =
+				rdns_forward_confirmed(rdns_list, term.values, ctx, ctx.bw.remote_addr, opts.logger)
+			if suffix ~= nil then
+				return true
+			end
+			-- A forward lookup that failed (a resolver outage) proves nothing: unknown, so the rule is
+			-- skipped and nothing is cached, instead of a definite "not confirmed".
+			if forward_failed then
+				return nil
+			end
+			return false
 		end
 		-- Deny lists match the PTR without forward confirmation, exactly like their flat
 		-- BLACKLIST_RDNS pass: spoofing a PTR into a blocklist is not an attack.

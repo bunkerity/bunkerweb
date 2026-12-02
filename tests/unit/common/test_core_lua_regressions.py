@@ -22,6 +22,12 @@ def source(path, pattern):
     return match.group(0)
 
 
+def dns_failure_memory():
+    """The failure-memory helpers `utils.get_ips` calls, with no shared dict (an older template): lookups still report failures."""
+    names = ("dns_failure_ttl", "get_dns_failure", "remember_dns_failure", "remember_dns_partial")
+    return "local dns_failures = nil\n" + "\n".join(source(BW / "utils.lua", rf"^local function {name}\(.*?^end$") for name in names) + "\n"
+
+
 def run(script):
     result = subprocess.run(
         [LUA, "-"],
@@ -228,6 +234,7 @@ def test_dns_outage_is_retried_but_real_answers_are_cached(answer, dual):
         "set = function(_, key, val) cache[key] = val; writes = writes + 1; return true end} end\n"
         "utils.get_resolvers = function() return {'127.0.0.1'} end\n"
         f"local resolver = {{new = function() return {{TYPE_A = 1, TYPE_AAAA = 28, query = function() queries = queries + 1; return {answer} end}} end}}\n"
+        + dns_failure_memory()
         + source(BW / "utils.lua", r"^utils.get_ips = function.*?^end$")
         + f"""
 local first = utils.get_ips('bot.example.com', false, nil, true, {_lua(dual)})
