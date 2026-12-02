@@ -64,7 +64,7 @@ services:
       USE_GZIP: "yes"
       SESSIONS_CHECK_IP: "no"
       EXTERNAL_PLUGIN_URLS: "https://github.com/bunkerity/bunkerweb-plugins/archive/refs/heads/dev.zip"
-      CUSTOM_CONF_MODSEC_CRS_reqbody-suppress: "SecRuleRemoveById 200002"
+      CUSTOM_CONF_MODSEC_CRS_reqbody-suppress: "SecRuleRemoveById 9800200"
       www.example.com_USE_TEMPLATE: "ui"
       www.example.com_GENERATE_SELF_SIGNED_SSL: "yes"
       www.example.com_USE_REVERSE_PROXY: "yes"

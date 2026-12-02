@@ -59,7 +59,7 @@ services:
       USE_REVERSE_PROXY: "yes"
       REVERSE_PROXY_URL: "/"
       REVERSE_PROXY_HOST: "http://app1:8080"
-      CUSTOM_CONF_MODSEC_CRS_reqbody-suppress: "SecRuleRemoveById 200002"
+      CUSTOM_CONF_MODSEC_CRS_reqbody-suppress: "SecRuleRemoveById 9800200"
     restart: "unless-stopped"
     networks:
       bw-universe:

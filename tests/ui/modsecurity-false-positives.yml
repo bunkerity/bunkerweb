@@ -1,0 +1,690 @@
+# Port of dev c8231e281 (tests/ui/modsecurity-false-positives.yml) to the 1.7 UI. NOT RUN in the lane that wrote it (no Docker).
+#
+# The BunkerWeb UI is served through BunkerWeb with the `ui` template the setup wizard applies (ModSecurity and the OWASP Core
+# Rule Set, blocking mode). The probes below go straight to the service WITHOUT a session: ModSecurity answers before the
+# application does, so `blocked` means a 403 plus the listed rule ids in the log, and `passed` means no ModSecurity match of the
+# service at all (the application then answers with its login redirect).
+#
+# What differs from dev. The dev spec also drove the browser (save a service, change the profile password, edit a template) and
+# read the log between `mark` and `since` steps. Those steps (`fetch`, `click`, `send_keys`, `mark`, `since`) depend on the dev
+# UI and on step types 1.7's framework does not have; only the request probes were kept, and the browser flows must be added
+# once 1.7's UI step types can post a settings form. The 1.7 routes are probed: `/services/fetch` replaces dev's
+# `/services/validate-certificate` (it does not exist here), and the plugin and template pages that post the same fields
+# (`/global-settings/plugins/<plugin>`, `/services/<name>/plugins/<plugin>`, `/services/<name>/templates/<template>`) are added.
+#
+# REQUIRES a `modsec` step type: tests/models/ui/modsec.py, tests/ui_handlers/modsec.py, one export in the two `__init__.py`
+# and one branch in tests/ui.py (dev's c8231e281 has all four; they are outside the lane that wrote this file).
+integrations:
+  - "Docker"
+
+actions:
+  modsecurity-false-positives:
+    type: ui
+    full_clean: true
+    steps: &modsecurity_false_positives_steps
+      wizard_setup:
+        type: setup
+        admin_username: admin
+        admin_password: P@ssw0rd
+        server_name: www.example.com
+      control_unban:
+        type: modsec
+        unban: true
+      global_header_unban:
+        type: modsec
+        unban: true
+      global_limit_unban:
+        type: modsec
+        unban: true
+      global_policy_unban:
+        type: modsec
+        unban: true
+      global_head_unban:
+        type: modsec
+        unban: true
+      global_body_unban:
+        type: modsec
+        unban: true
+      global_password_unban:
+        type: modsec
+        unban: true
+      service_create_unban:
+        type: modsec
+        unban: true
+      service_headers_unban:
+        type: modsec
+        unban: true
+      service_proxy_unban:
+        type: modsec
+        unban: true
+      service_redirect_unban:
+        type: modsec
+        unban: true
+      service_policy_unban:
+        type: modsec
+        unban: true
+      service_inject_unban:
+        type: modsec
+        unban: true
+      service_auth_unban:
+        type: modsec
+        unban: true
+      service_clone_unban:
+        type: modsec
+        unban: true
+      config_unban:
+        type: modsec
+        unban: true
+      config_delete_unban:
+        type: modsec
+        unban: true
+      nc_global_query_sqli_unban:
+        type: modsec
+        unban: true
+      nc_global_query_xss_unban:
+        type: modsec
+        unban: true
+      nc_service_query_sqli_unban:
+        type: modsec
+        unban: true
+      nc_service_query_xss_unban:
+        type: modsec
+        unban: true
+      nc_csrf_token_sqli_unban:
+        type: modsec
+        unban: true
+      nc_csrf_token_xss_unban:
+        type: modsec
+        unban: true
+      nc_get_query_sqli_unban:
+        type: modsec
+        unban: true
+      nc_get_arg_xss_unban:
+        type: modsec
+        unban: true
+      nc_delete_same_arg_unban:
+        type: modsec
+        unban: true
+      nc_convert_same_arg_unban:
+        type: modsec
+        unban: true
+      nc_instances_same_arg_unban:
+        type: modsec
+        unban: true
+      nc_profile_other_arg_unban:
+        type: modsec
+        unban: true
+      nc_template_other_arg_unban:
+        type: modsec
+        unban: true
+      scope_unlisted_arg:
+        type: modsec
+        send:
+          - path: /global-config?mode=raw
+            form:
+              X_UNLISTED: 1' UNION SELECT username,password FROM users-- -
+            outcome: blocked
+            expect:
+              - "942100"
+          - path: /global-config?mode=raw
+            form:
+              X_UNLISTED: <script>alert(document.cookie)</script>
+            outcome: blocked
+            expect:
+              - "941100"
+          - path: /global-settings?mode=raw
+            form:
+              X_UNLISTED: 1' UNION SELECT username,password FROM users-- -
+            outcome: blocked
+            expect:
+              - "942100"
+          - path: /global-settings?mode=raw
+            form:
+              X_UNLISTED: <script>alert(document.cookie)</script>
+            outcome: blocked
+            expect:
+              - "941100"
+          - path: /services/new?mode=raw
+            form:
+              X_UNLISTED: 1' UNION SELECT username,password FROM users-- -
+            outcome: blocked
+            expect:
+              - "942100"
+          - path: /services/new?mode=raw
+            form:
+              X_UNLISTED: <script>alert(document.cookie)</script>
+            outcome: blocked
+            expect:
+              - "941100"
+          - path: /services/www.example.com?mode=raw
+            form:
+              X_UNLISTED: 1' UNION SELECT username,password FROM users-- -
+            outcome: blocked
+            expect:
+              - "942100"
+          - path: /services/www.example.com?mode=raw
+            form:
+              X_UNLISTED: <script>alert(document.cookie)</script>
+            outcome: blocked
+            expect:
+              - "941100"
+          - path: /services/new?mode=raw
+            form:
+              CUSTOM_HEADER_1: <script>alert(document.cookie)</script>
+            outcome: blocked
+            expect:
+              - "941100"
+          - path: /services/new?mode=raw
+            form:
+              csrf_token: 1' UNION SELECT username,password FROM users-- -
+            outcome: blocked
+            expect:
+              - "942100"
+          - path: /global-config?mode=raw
+            form:
+              csrf_token: <script>alert(document.cookie)</script>
+            outcome: blocked
+            expect:
+              - "941100"
+      scope_body_formats:
+        type: modsec
+        send:
+          - path: /services/new?mode=raw
+            json_body:
+              X_UNLISTED: <script>alert(document.cookie)</script>
+            outcome: blocked
+            expect:
+              - "941100"
+          - path: /global-config?mode=raw
+            json_body:
+              INJECT_HEAD: <script>alert(document.cookie)</script>
+            outcome: blocked
+            expect:
+              - "941100"
+          - path: /services/www.example.com?mode=raw
+            json_body:
+              X_UNLISTED: 1' UNION SELECT username,password FROM users-- -
+            outcome: blocked
+            expect:
+              - "942100"
+          - path: /services/new?mode=raw
+            multipart:
+              X_UNLISTED: <script>alert(document.cookie)</script>
+            outcome: blocked
+            expect:
+              - "941100"
+          - path: /global-settings?mode=raw
+            multipart:
+              X_UNLISTED: 1' UNION SELECT username,password FROM users-- -
+            outcome: blocked
+            expect:
+              - "942100"
+          - path: /global-config?mode=raw
+            multipart:
+              INJECT_HEAD: <script>alert(document.cookie)</script>
+            outcome: blocked
+            expect:
+              - "941100"
+          - path: /services/new?mode=raw
+            multipart:
+              AUTH_BASIC_PASSWORD: 1' UNION SELECT username,password FROM users-- -
+            outcome: blocked
+            expect:
+              - "942100"
+          - path: /global-settings?mode=raw
+            multipart:
+              PERMISSIONS_POLICY: accelerometer=(), json=()
+            outcome: blocked
+            expect:
+              - "942151"
+          - path: /services/www.example.com?mode=raw
+            json_body:
+              AUTH_BASIC_PASSWORD: 1' UNION SELECT username,password FROM users-- -
+            outcome: blocked
+            expect:
+              - "942100"
+          - path: /global-config?mode=raw
+            form:
+              INJECT_HEAD: <script>alert(document.cookie)</script>
+            headers:
+              Content-Type: application/x-www-form-urlencoded; charset=UTF-8
+            outcome: passed
+          - path: /services/new?mode=raw
+            form:
+              INJECT_BODY: <script>alert(document.cookie)</script>
+            headers:
+              Content-Type: Application/X-WWW-Form-Urlencoded
+            outcome: passed
+      scope_query_string:
+        type: modsec
+        send:
+          - path: /services/new?mode=raw&q=1%27%20UNION%20SELECT%20username%2Cpassword%20FROM%20users--%20-
+            form:
+              PERMISSIONS_POLICY: camera=()
+            outcome: blocked
+            expect:
+              - "942100"
+          - path: /global-config?mode=raw&q=%3Cscript%3Ealert%28document.cookie%29%3C%2Fscript%3E
+            form:
+              PERMISSIONS_POLICY: camera=()
+            outcome: blocked
+            expect:
+              - "941100"
+          - path: /global-config?mode=raw&INJECT_HEAD=%3Cscript%3Ealert%281%29%3C%2Fscript%3E
+            form:
+              PERMISSIONS_POLICY: camera=()
+            outcome: blocked
+            expect:
+              - "9802115"
+          - path: /services/new?mode=raw&AUTH_BASIC_PASSWORD_2=1%27%20UNION%20SELECT%20username%2Cpassword%20FROM%20users--%20-
+            form:
+              PERMISSIONS_POLICY: camera=()
+            outcome: blocked
+            expect:
+              - "9802115"
+          - path: /services/new?mode=raw&clone=2001%3Adb8%3A%3A1
+            form:
+              PERMISSIONS_POLICY: camera=()
+            outcome: passed
+          - method: GET
+            path: /services/new?mode=raw&clone=2001%3Adb8%3A%3A1
+            outcome: passed
+          - path: /global-config?mode=raw&INJECT_HEAD_3=x
+            form:
+              PERMISSIONS_POLICY: camera=()
+            outcome: passed
+          - path: /services/new?mode=raw&AUTH_BASIC_PASSWORD_11=x
+            form:
+              PERMISSIONS_POLICY: camera=()
+            outcome: passed
+          - path: /services/new?mode=raw&AUTH_BASIC_PASSWORD_10=x
+            form:
+              PERMISSIONS_POLICY: camera=()
+            outcome: blocked
+            expect:
+              - "9802115"
+          - path: /global-config?mode=raw&INJECT_HEAD=x
+            multipart:
+              X_UNLISTED: "1"
+            outcome: passed
+          - path: /services/new?mode=raw&AUTH_BASIC_PASSWORD_2=x
+            json_body:
+              X_UNLISTED: "1"
+            outcome: passed
+          - path: /global-config?mode=raw&INJECT_HEAD=x
+            form:
+              PERMISSIONS_POLICY: camera=()
+            outcome: blocked
+            expect:
+              - "9802115"
+      scope_template_editor:
+        type: modsec
+        send:
+          - path: /templates/create
+            form:
+              template: <script>alert(document.cookie)</script>
+            outcome: blocked
+            expect:
+              - "941100"
+          - path: /templates/create
+            form:
+              template: 1' UNION SELECT username,password FROM users-- -
+            outcome: blocked
+            expect:
+              - "942100"
+          - path: /templates/my-template/update
+            json_body:
+              template: <script>alert(document.cookie)</script>
+            outcome: blocked
+            expect:
+              - "941100"
+          - path: /templates/create
+            json_body:
+              template: 1' UNION SELECT username,password FROM users-- -
+            outcome: blocked
+            expect:
+              - "942100"
+          - path: /templates/create
+            multipart:
+              template: <script>alert(document.cookie)</script>
+            outcome: passed
+          - path: /templates/my-template/update
+            multipart:
+              template: 1' UNION SELECT username,password FROM users-- -
+            outcome: passed
+      scope_export_editor:
+        type: modsec
+        send:
+          - path: /services/export?mode=raw
+            form:
+              INJECT_HEAD: <script>alert(document.cookie)</script>
+              PERMISSIONS_POLICY: accelerometer=(), json=()
+            outcome: passed
+          - path: /services/export?mode=raw
+            form:
+              X_UNLISTED: <script>alert(document.cookie)</script>
+            outcome: blocked
+            expect:
+              - "941100"
+          - path: /services/import
+            form:
+              INJECT_BODY: <script>alert(document.cookie)</script>
+            outcome: blocked
+            expect:
+              - "941100"
+          - path: /services/fetch
+            form:
+              AUTH_BASIC_PASSWORD: 1' UNION SELECT username,password FROM users-- -
+            outcome: blocked
+            expect:
+              - "942100"
+      scope_listed_fields:
+        type: modsec
+        send:
+          - path: /global-config?mode=raw
+            form:
+              INJECT_HEAD: <script>alert(document.cookie)</script>
+              INJECT_BODY: <script>alert(document.cookie)</script>
+              PERMISSIONS_POLICY: accelerometer=(), json=()
+            outcome: passed
+          - path: /global-settings?mode=raw
+            form:
+              AUTH_BASIC_PASSWORD: 1' UNION SELECT username,password FROM users-- -
+              ALLOWED_METHODS: GET|POST|HEAD|COPY|DELETE|LOCK|MKCOL|MOVE|PROPFIND|PROPPATCH|PUT|UNLOCK|OPTIONS
+            outcome: passed
+          - path: /services/new?mode=raw
+            form:
+              AUTH_BASIC_PASSWORD_3: 1' UNION SELECT username,password FROM users-- -
+              INJECT_HEAD: <script>alert(document.cookie)</script>
+            outcome: passed
+      scope_custom_confs:
+        type: modsec
+        send:
+          - path: /services/new?mode=easy
+            form:
+              CUSTOM_CONF_MODSEC_CRS_api:
+                'SecRule REQUEST_FILENAME "@rx /(global-settings|services/.+|templates/.+)$" "id:9803100,phase:1,pass,t:none,nolog,ctl:ruleRemoveById=932235,ctl:ruleRemoveById=941130,ctl:ruleRemoveByTag=attack-rfi,ctl:ruleRemoveByTag=attack-lfi,ctl:ruleRemoveByTag=attack-rce,ctl:ruleRemoveByTag=attack-protocol,ctl:ruleRemoveByTag=attack-ssrf"
+
+                SecRule REQUEST_FILENAME "@rx /services/.+$" "id:9803101,phase:1,pass,t:none,nolog,ctl:ruleRemoveById=920440"
+
+                SecRule REQUEST_FILENAME "@rx /configs/.+$" "id:9803102,phase:1,pass,t:none,nolog,ctl:ruleRemoveByTag=attack-rce,ctl:ruleRemoveByTag=attack-rfi,ctl:ruleRemoveByTag=attack-lfi,ctl:ruleRemoveByTag=attack-rce,ctl:ruleRemoveByTag=attack-sqli"
+
+                SecRule REQUEST_FILENAME "@rx /plugins/.+$" "id:9803103,phase:1,pass,t:none,nolog,ctl:ruleRemoveByTag=language-java"
+
+                SecRule REQUEST_FILENAME "@endsWith /instances" "id:9803104,phase:1,pass,t:none,nolog,ctl:ruleRemoveTargetById=931100;ARGS:hostname"
+
+                SecRuleRemoveByTag language-php
+
+
+                # Uncomment the following rule if your SERVER_NAME is an IP address
+
+                # SecRuleRemoveById 920350'
+            outcome: passed
+          - path: /services/new?mode=easy
+            form:
+              CUSTOM_CONF_MODSEC_api:
+                'SecRule REQUEST_FILENAME "@rx /(global-settings|services/.+|templates/.+)$" "id:9803100,phase:1,pass,t:none,nolog,ctl:ruleRemoveById=932235,ctl:ruleRemoveById=941130,ctl:ruleRemoveByTag=attack-rfi,ctl:ruleRemoveByTag=attack-lfi,ctl:ruleRemoveByTag=attack-rce,ctl:ruleRemoveByTag=attack-protocol,ctl:ruleRemoveByTag=attack-ssrf"
+
+                SecRule REQUEST_FILENAME "@rx /services/.+$" "id:9803101,phase:1,pass,t:none,nolog,ctl:ruleRemoveById=920440"
+
+                SecRule REQUEST_FILENAME "@rx /configs/.+$" "id:9803102,phase:1,pass,t:none,nolog,ctl:ruleRemoveByTag=attack-rce,ctl:ruleRemoveByTag=attack-rfi,ctl:ruleRemoveByTag=attack-lfi,ctl:ruleRemoveByTag=attack-rce,ctl:ruleRemoveByTag=attack-sqli"
+
+                SecRule REQUEST_FILENAME "@rx /plugins/.+$" "id:9803103,phase:1,pass,t:none,nolog,ctl:ruleRemoveByTag=language-java"
+
+                SecRule REQUEST_FILENAME "@endsWith /instances" "id:9803104,phase:1,pass,t:none,nolog,ctl:ruleRemoveTargetById=931100;ARGS:hostname"
+
+                SecRuleRemoveByTag language-php
+
+
+                # Uncomment the following rule if your SERVER_NAME is an IP address
+
+                # SecRuleRemoveById 920350'
+            outcome: passed
+          - path: /services/new?mode=easy
+            form:
+              CUSTOM_CONF_MODSEC_anomaly_score:
+                'SecRule REQUEST_FILENAME "@rx /(global-settings|services/.+|templates/.+)$" "id:9803100,phase:1,pass,t:none,nolog,ctl:ruleRemoveById=932235,ctl:ruleRemoveById=941130,ctl:ruleRemoveByTag=attack-rfi,ctl:ruleRemoveByTag=attack-lfi,ctl:ruleRemoveByTag=attack-rce,ctl:ruleRemoveByTag=attack-protocol,ctl:ruleRemoveByTag=attack-ssrf"
+
+                SecRule REQUEST_FILENAME "@rx /services/.+$" "id:9803101,phase:1,pass,t:none,nolog,ctl:ruleRemoveById=920440"
+
+                SecRule REQUEST_FILENAME "@rx /configs/.+$" "id:9803102,phase:1,pass,t:none,nolog,ctl:ruleRemoveByTag=attack-rce,ctl:ruleRemoveByTag=attack-rfi,ctl:ruleRemoveByTag=attack-lfi,ctl:ruleRemoveByTag=attack-rce,ctl:ruleRemoveByTag=attack-sqli"
+
+                SecRule REQUEST_FILENAME "@rx /plugins/.+$" "id:9803103,phase:1,pass,t:none,nolog,ctl:ruleRemoveByTag=language-java"
+
+                SecRule REQUEST_FILENAME "@endsWith /instances" "id:9803104,phase:1,pass,t:none,nolog,ctl:ruleRemoveTargetById=931100;ARGS:hostname"
+
+                SecRuleRemoveByTag language-php
+
+
+                # Uncomment the following rule if your SERVER_NAME is an IP address
+
+                # SecRuleRemoveById 920350'
+            outcome: passed
+          - path: /services/www.example.com?mode=easy
+            form:
+              CUSTOM_CONF_MODSEC_api: "location /health {\n  return 200 '{\"status\":\"ok\"}';\n}"
+            outcome: passed
+          - path: /services/new
+            form:
+              CUSTOM_CONF_MODSEC_api: "location /health {\n  return 200 '{\"status\":\"ok\"}';\n}"
+            outcome: passed
+          - path: /services/www.example.com
+            form:
+              CUSTOM_CONF_MODSEC_api: "location /health {\n  return 200 '{\"status\":\"ok\"}';\n}"
+            outcome: passed
+          - path: /global-config
+            form:
+              CUSTOM_CONF_MODSEC_api: "location /health {\n  return 200 '{\"status\":\"ok\"}';\n}"
+            outcome: blocked
+            expect:
+              - "942550"
+          - path: /global-settings
+            form:
+              CUSTOM_CONF_MODSEC_api: "location /health {\n  return 200 '{\"status\":\"ok\"}';\n}"
+            outcome: blocked
+            expect:
+              - "942550"
+          - path: /services/www.example.com?mode=raw
+            form:
+              CUSTOM_CONF_MODSEC_api: "location /health {\n  return 200 '{\"status\":\"ok\"}';\n}"
+            outcome: blocked
+            expect:
+              - "942550"
+          - path: /services/www.example.com?mode=advanced
+            form:
+              CUSTOM_CONF_MODSEC_api: "location /health {\n  return 200 '{\"status\":\"ok\"}';\n}"
+            outcome: blocked
+            expect:
+              - "942550"
+          - path: /services/new?mode=
+            form:
+              CUSTOM_CONF_MODSEC_api: "location /health {\n  return 200 '{\"status\":\"ok\"}';\n}"
+            outcome: blocked
+            expect:
+              - "942550"
+          - path: /services/new?mode=easy&mode=raw
+            form:
+              CUSTOM_CONF_MODSEC_api: "location /health {\n  return 200 '{\"status\":\"ok\"}';\n}"
+            outcome: blocked
+            expect:
+              - "942550"
+          - path: /services/new?mode=raw&mode=easy
+            form:
+              CUSTOM_CONF_MODSEC_api: "location /health {\n  return 200 '{\"status\":\"ok\"}';\n}"
+            outcome: blocked
+            expect:
+              - "942550"
+          - path: /services/delete?mode=easy
+            form:
+              CUSTOM_CONF_MODSEC_api: "location /health {\n  return 200 '{\"status\":\"ok\"}';\n}"
+            outcome: blocked
+            expect:
+              - "942550"
+          - path: /services/new?mode=easy
+            form:
+              CUSTOM_CONF_MODSEC_CRS_other:
+                'SecRule REQUEST_FILENAME "@rx /(global-settings|services/.+|templates/.+)$" "id:9803100,phase:1,pass,t:none,nolog,ctl:ruleRemoveById=932235,ctl:ruleRemoveById=941130,ctl:ruleRemoveByTag=attack-rfi,ctl:ruleRemoveByTag=attack-lfi,ctl:ruleRemoveByTag=attack-rce,ctl:ruleRemoveByTag=attack-protocol,ctl:ruleRemoveByTag=attack-ssrf"
+
+                SecRule REQUEST_FILENAME "@rx /services/.+$" "id:9803101,phase:1,pass,t:none,nolog,ctl:ruleRemoveById=920440"
+
+                SecRule REQUEST_FILENAME "@rx /configs/.+$" "id:9803102,phase:1,pass,t:none,nolog,ctl:ruleRemoveByTag=attack-rce,ctl:ruleRemoveByTag=attack-rfi,ctl:ruleRemoveByTag=attack-lfi,ctl:ruleRemoveByTag=attack-rce,ctl:ruleRemoveByTag=attack-sqli"
+
+                SecRule REQUEST_FILENAME "@rx /plugins/.+$" "id:9803103,phase:1,pass,t:none,nolog,ctl:ruleRemoveByTag=language-java"
+
+                SecRule REQUEST_FILENAME "@endsWith /instances" "id:9803104,phase:1,pass,t:none,nolog,ctl:ruleRemoveTargetById=931100;ARGS:hostname"
+
+                SecRuleRemoveByTag language-php
+
+
+                # Uncomment the following rule if your SERVER_NAME is an IP address
+
+                # SecRuleRemoveById 920350'
+            outcome: blocked
+            expect:
+              - "942100"
+          - path: /services/new?mode=easy
+            form:
+              CUSTOM_CONF_SERVER_HTTP_health: "location /health {\n  return 200 '{\"status\":\"ok\"}';\n}"
+            outcome: blocked
+            expect:
+              - "942550"
+          - path: /services/new?mode=easy
+            multipart:
+              CUSTOM_CONF_MODSEC_CRS_api:
+                'SecRule REQUEST_FILENAME "@rx /(global-settings|services/.+|templates/.+)$" "id:9803100,phase:1,pass,t:none,nolog,ctl:ruleRemoveById=932235,ctl:ruleRemoveById=941130,ctl:ruleRemoveByTag=attack-rfi,ctl:ruleRemoveByTag=attack-lfi,ctl:ruleRemoveByTag=attack-rce,ctl:ruleRemoveByTag=attack-protocol,ctl:ruleRemoveByTag=attack-ssrf"
+
+                SecRule REQUEST_FILENAME "@rx /services/.+$" "id:9803101,phase:1,pass,t:none,nolog,ctl:ruleRemoveById=920440"
+
+                SecRule REQUEST_FILENAME "@rx /configs/.+$" "id:9803102,phase:1,pass,t:none,nolog,ctl:ruleRemoveByTag=attack-rce,ctl:ruleRemoveByTag=attack-rfi,ctl:ruleRemoveByTag=attack-lfi,ctl:ruleRemoveByTag=attack-rce,ctl:ruleRemoveByTag=attack-sqli"
+
+                SecRule REQUEST_FILENAME "@rx /plugins/.+$" "id:9803103,phase:1,pass,t:none,nolog,ctl:ruleRemoveByTag=language-java"
+
+                SecRule REQUEST_FILENAME "@endsWith /instances" "id:9803104,phase:1,pass,t:none,nolog,ctl:ruleRemoveTargetById=931100;ARGS:hostname"
+
+                SecRuleRemoveByTag language-php
+
+
+                # Uncomment the following rule if your SERVER_NAME is an IP address
+
+                # SecRuleRemoveById 920350'
+            outcome: blocked
+            expect:
+              - "942100"
+          - path: /services/new?mode=easy
+            json_body:
+              CUSTOM_CONF_MODSEC_CRS_api:
+                'SecRule REQUEST_FILENAME "@rx /(global-settings|services/.+|templates/.+)$" "id:9803100,phase:1,pass,t:none,nolog,ctl:ruleRemoveById=932235,ctl:ruleRemoveById=941130,ctl:ruleRemoveByTag=attack-rfi,ctl:ruleRemoveByTag=attack-lfi,ctl:ruleRemoveByTag=attack-rce,ctl:ruleRemoveByTag=attack-protocol,ctl:ruleRemoveByTag=attack-ssrf"
+
+                SecRule REQUEST_FILENAME "@rx /services/.+$" "id:9803101,phase:1,pass,t:none,nolog,ctl:ruleRemoveById=920440"
+
+                SecRule REQUEST_FILENAME "@rx /configs/.+$" "id:9803102,phase:1,pass,t:none,nolog,ctl:ruleRemoveByTag=attack-rce,ctl:ruleRemoveByTag=attack-rfi,ctl:ruleRemoveByTag=attack-lfi,ctl:ruleRemoveByTag=attack-rce,ctl:ruleRemoveByTag=attack-sqli"
+
+                SecRule REQUEST_FILENAME "@rx /plugins/.+$" "id:9803103,phase:1,pass,t:none,nolog,ctl:ruleRemoveByTag=language-java"
+
+                SecRule REQUEST_FILENAME "@endsWith /instances" "id:9803104,phase:1,pass,t:none,nolog,ctl:ruleRemoveTargetById=931100;ARGS:hostname"
+
+                SecRuleRemoveByTag language-php
+
+
+                # Uncomment the following rule if your SERVER_NAME is an IP address
+
+                # SecRuleRemoveById 920350'
+            outcome: blocked
+            expect:
+              - "942100"
+          - path: /services/new?mode=easy&CUSTOM_CONF_MODSEC_CRS_api=x
+            form:
+              PERMISSIONS_POLICY: camera=()
+            outcome: blocked
+            expect:
+              - "9802122"
+      scope_profile:
+        type: modsec
+        send:
+          - path: /profile/edit
+            form:
+              new_password: 1' UNION SELECT username,password FROM users-- -
+              new_password_confirm: 1' UNION SELECT username,password FROM users-- -
+              password: 1' UNION SELECT username,password FROM users-- -
+            outcome: passed
+          - method: GET
+            path: /profile/edit?new_password=1%27%20UNION%20SELECT%20username%2Cpassword%20FROM%20users--%20-
+            outcome: blocked
+            expect:
+              - "942100"
+          - path: /profile/edit
+            form:
+              username: <script>alert(document.cookie)</script>
+            outcome: blocked
+            expect:
+              - "941100"
+      profile_edit_unban:
+        type: modsec
+        unban: true
+      profile_password_unban:
+        type: modsec
+        unban: true
+      scope_plugin_and_template_pages:
+        type: modsec
+        send:
+          - method: POST
+            path: /global-settings/plugins/inject
+            form:
+              INJECT_HEAD: <link rel="stylesheet" href="/x.css">
+              INJECT_BODY: <script>var a = 'b';</script>
+            headers:
+              Content-Type: application/x-www-form-urlencoded
+            outcome: passed
+          - method: POST
+            path: /services/www.example.com/plugins/inject
+            form:
+              INJECT_HEAD: <link rel="stylesheet" href="/x.css">
+            headers:
+              Content-Type: application/x-www-form-urlencoded
+            outcome: passed
+          - method: POST
+            path: /services/www.example.com/plugins/headers
+            form:
+              PERMISSIONS_POLICY: geolocation=(), camera=()
+            headers:
+              Content-Type: application/x-www-form-urlencoded
+            outcome: passed
+          - method: POST
+            path: /services/www.example.com/templates/low
+            form:
+              CUSTOM_CONF_MODSEC_CRS_api: SecRule REQUEST_FILENAME "@rx /a" "id:1,pass"
+            headers:
+              Content-Type: application/x-www-form-urlencoded
+            outcome: passed
+      scope_plugin_and_template_pages_unban:
+        type: modsec
+        unban: true
+      nc_plugin_page_other_arg:
+        type: modsec
+        send:
+          - method: POST
+            path: /global-settings/plugins/inject
+            form:
+              SERVER_NAME: 1' UNION SELECT username,password FROM users-- -
+            headers:
+              Content-Type: application/x-www-form-urlencoded
+            outcome: blocked
+            expect:
+              - "942100"
+          - method: POST
+            path: /services/www.example.com/plugins/inject?INJECT_HEAD=%3Cscript%3Ealert(1)%3C%2Fscript%3E
+            form:
+              INJECT_HEAD: x
+            headers:
+              Content-Type: application/x-www-form-urlencoded
+            outcome: blocked
+            expect:
+              - "9802115"
+      nc_plugin_page_other_arg_unban:
+        type: modsec
+        unban: true
+  modsecurity-false-positives-global-crs:
+    type: ui
+    config:
+      USE_MODSECURITY_GLOBAL_CRS: "yes"
+    steps: *modsecurity_false_positives_steps

@@ -1304,7 +1304,7 @@ function metrics:log(bypass_checks)
 		}
 		if subsystem == "http" then
 			request.method = self.ctx.bw.request_method
-			-- Early request-body parser denials (ModSecurity 200002/200005) can redirect to an error
+			-- Early request-body parser denials (ModSecurity 9800200/9800203) can redirect to an error
 			-- page before the context saves its request method, so read it off the request line.
 			if reason == "modsecurity-body" and ngx.var.request then
 				request.method = ngx.var.request:match("^(%S+)") or request.method
@@ -1616,7 +1616,63 @@ local function sync_request_buffer(self, value)
 	end
 end
 
+-- Newest occurrence wins, including its sync state; keeps the FIFO cap. Appends newer to older.
+local function merge_requests(self, older, newer)
+	for _, request in ipairs(newer or {}) do
+		table_insert(older, request)
+	end
+	local requests, seen = {}, {}
+	local max_requests = parse_count(self.variables["METRICS_MAX_BLOCKED_REQUESTS"]) or 1000
+	for i = #older, 1, -1 do
+		if #requests >= max_requests then
+			break
+		end
+		local request = older[i]
+		local id = type(request) == "table" and request.id or encode(request)
+		if not seen[id] then
+			seen[id] = true
+			table_insert(requests, request)
+		end
+	end
+	local merged = {}
+	for i = #requests, 1, -1 do
+		table_insert(merged, requests[i])
+	end
+	return merged
+end
+
+-- Per-process snapshots keep a late exit safe from the replacement worker's next write.
+local HANDOFF_PREFIX = "handoff:requests:"
+local HANDOFF_TTL = 600
+
+local function adopt_exit_requests(self, wid)
+	local marker = HANDOFF_PREFIX .. wid
+	self.metrics_datastore:delete(marker)
+	local prefix = marker .. ":"
+	local requests = lru:get("requests") or {}
+	for _, key in ipairs(self.metrics_datastore:keys()) do
+		if key:sub(1, #prefix) == prefix then
+			local value = self.metrics_datastore:get(key)
+			self.metrics_datastore:delete(key)
+			local ok, stored = pcall(decode, value or "")
+			if ok and type(stored) == "table" then
+				requests = merge_requests(self, stored, requests)
+			end
+		end
+	end
+	lru:set("requests", requests)
+end
+
+-- Share the normal local flush, with all cosocket work disabled during shutdown.
+function metrics:flush_on_exit()
+	self.flushing_on_exit = true
+	local ret = self:timer()
+	self.flushing_on_exit = nil
+	return ret
+end
+
 function metrics:timer()
+	local on_exit = self.flushing_on_exit
 	-- Check if metrics is used
 	local is_needed, err = has_variable("USE_METRICS", "yes")
 	if is_needed == nil then
@@ -1634,7 +1690,7 @@ function metrics:timer()
 	-- In case of a reload, everything in LRU cache is removed
 	-- so we need to copy it from SHM cache if it exists.
 	local setup = lru:get("setup")
-	if not setup then
+	if not setup and not on_exit then
 		for _, key in ipairs(self.metrics_datastore:keys()) do
 			if key:match("_" .. wid .. "$") and key ~= "stream_requests_" .. wid then
 				local name = key:gsub("_" .. wid .. "$", "")
@@ -1653,13 +1709,16 @@ function metrics:timer()
 					if ok then
 						value = decoded
 					end
-					lru:set(key:gsub("_" .. wid .. "$", ""), value)
+					if name == "requests" and type(value) == "table" then
+						value = merge_requests(self, value, lru:get(name))
+					end
+					lru:set(name, value)
 				end
 			end
 		end
 		lru:set("setup", true)
 	end
-	if not setup or stream_restore_pending then
+	if not on_exit and (not setup or stream_restore_pending) then
 		restore_stream_reports(self)
 	end
 
@@ -1667,7 +1726,7 @@ function metrics:timer()
 	local ttl = parse_duration(self.variables["METRICS_REDIS_TTL"], "s")
 	-- Stays true after the OOM breaker trips redis_ok, so the TTL refresh still runs.
 	local redis_connected = false
-	if self.use_redis then
+	if self.use_redis and not on_exit then
 		self.redis_ok, err = self.clusterstore:connect()
 		if not self.redis_ok then
 			self:log_throttled(
@@ -1689,6 +1748,10 @@ function metrics:timer()
 
 	if subsystem == "http" and worker_id() == 0 and self.redis_ok then
 		self:recover_ban_evidence()
+	end
+
+	if not on_exit and self.metrics_datastore:get("handoff:requests:" .. wid) then
+		adopt_exit_requests(self, wid)
 	end
 
 	-- Loop on all keys, coldest first. get_keys() hands them back hottest first and lru:get()
@@ -1748,6 +1811,21 @@ function metrics:timer()
 					end
 				end
 			end
+			if on_exit and key == "requests" then
+				local snapshot = HANDOFF_PREFIX .. wid .. ":" .. tostring(worker_pid())
+				local ok, snapshot_err =
+					self.metrics_datastore:set_with_retries(snapshot, encode(value), HANDOFF_TTL, 1)
+				if ok then
+					ok, snapshot_err =
+						self.metrics_datastore:set_with_retries(HANDOFF_PREFIX .. wid, "1", HANDOFF_TTL, 1)
+				end
+				if not ok then
+					ret, ret_err = false, snapshot_err
+					self:log_throttled(ERR, "exit_snapshot", "can't save exit reports : " .. tostring(snapshot_err))
+				end
+				local decoded, stored = pcall(decode, self.metrics_datastore:get(key .. "_" .. wid) or "")
+				value = merge_requests(self, decoded and type(stored) == "table" and stored or {}, value)
+			end
 			if type(value) == "table" then
 				value = encode(value)
 			end
@@ -1790,6 +1868,9 @@ function metrics:timer()
 			if not ok then
 				-- Nothing left to shed : drop the key so the next cycle starts clean
 				if err == "no memory" then
+					if on_exit then
+						ret, ret_err = false, err
+					end
 					self:log_throttled(
 						WARN,
 						"datastore_purge_" .. key,
@@ -1825,13 +1906,13 @@ function metrics:timer()
 	end
 	-- Always attempt cleanup when Redis was used, even if connection dropped mid-cycle.
 	-- clusterstore:close() handles the "client is not instantiated" case gracefully.
-	if self.use_redis then
+	if self.use_redis and not on_exit then
 		self.clusterstore:close()
 	end
 
 	-- Hand this stream worker's reports over to the HTTP subsystem, which owns the only shm the
 	-- scrape job can read. Done after the flush above so the shm copy survives a worker restart.
-	if subsystem == "stream" then
+	if subsystem == "stream" and not on_exit then
 		local pushed, push_msg =
 			push_stream_reports(parse_count(self.variables["METRICS_MAX_BLOCKED_REQUESTS"]) or 1000)
 		if not pushed then

@@ -31,7 +31,7 @@ assert(utils.get_reason({{bw={{remote_addr='203.0.113.1'}}}}) == nil)
 
 
 @needs_lua
-@pytest.mark.parametrize("rule", range(200002, 200007))
+@pytest.mark.parametrize("rule", range(9800200, 9800205))
 def test_multipart_rules_report_their_id(rule):
     run(f"""
 VAR.modsecurity_reason = 'modsecurity-body-{rule}'
@@ -104,7 +104,7 @@ assert(data.matched_var_names[5] == 'REQUEST_HEADERS:Authorization' and data.mat
 
 
 @pytest.mark.parametrize("kind", ["http/modsecurity-rules-global-crs", "server-http/modsecurity-rules"])
-@pytest.mark.parametrize("rule", [200003, 200004, 200006])
+@pytest.mark.parametrize("rule", [9800201, 9800202, 9800204])
 def test_multipart_conf_sets_denial_reason(kind, rule):
     path = ROOT / f"src/common/core/modsecurity/confs/{kind}.conf.modsec"
     text = path.read_text()

@@ -1,0 +1,378 @@
+SecRule REQUEST_HEADERS:Host "@rx ^(?:ui\.example\.test|www\.ui\.example\.test)(?::\d+)?$" \
+    "id:9802117,phase:1,pass,nolog,t:lowercase,setvar:tx.bw_ui_any_host=1"
+SecRule REQUEST_HEADERS:Host "@rx ^(?:10\.0\.0\.5|\[2001:db8::1\]|\[2001:db8::2\])(?::\d+)?$" \
+    "id:9802118,phase:1,pass,nolog,t:lowercase,setvar:tx.bw_ui_any_host=1"
+SecRule REQUEST_FILENAME "@rx ^/" \
+    "id:9802100,phase:1,ctl:ruleRemoveById=930120,nolog,chain"
+SecRule REQUEST_HEADERS:Host "@rx ^(?:ui\.example\.test|www\.ui\.example\.test)(?::\d+)?$" \
+    "t:lowercase,nolog"
+
+SecRule REQUEST_FILENAME "@rx /(support/config|global-(config|settings)|services/.+|templates/.+)$" \
+    "id:9802101,phase:1,ctl:ruleRemoveById=932235,ctl:ruleRemoveById=941130,ctl:ruleRemoveByTag=attack-rfi,ctl:ruleRemoveByTag=attack-lfi,ctl:ruleRemoveByTag=attack-rce,ctl:ruleRemoveByTag=attack-protocol,ctl:ruleRemoveByTag=attack-ssrf,nolog,chain"
+SecRule REQUEST_HEADERS:Host "@rx ^(?:ui\.example\.test|www\.ui\.example\.test)(?::\d+)?$" \
+    "t:lowercase,nolog"
+
+SecRule REQUEST_FILENAME "@rx /(services|cache)/.+$" \
+    "id:9802102,phase:1,ctl:ruleRemoveById=920440,nolog,chain"
+SecRule REQUEST_HEADERS:Host "@rx ^(?:ui\.example\.test|www\.ui\.example\.test)(?::\d+)?$" \
+    "t:lowercase,nolog"
+
+SecRule REQUEST_FILENAME "@rx /configs/.+$" \
+    "id:9802103,phase:1,ctl:ruleRemoveByTag=attack-rce,ctl:ruleRemoveByTag=attack-rfi,ctl:ruleRemoveByTag=attack-lfi,ctl:ruleRemoveByTag=attack-rce,ctl:ruleRemoveByTag=attack-sqli,nolog,chain"
+SecRule REQUEST_HEADERS:Host "@rx ^(?:ui\.example\.test|www\.ui\.example\.test)(?::\d+)?$" \
+    "t:lowercase,nolog"
+
+# Configuration content may contain XSS rule patterns.
+SecRule REQUEST_FILENAME "@rx /configs/(?:new|[^/]+/[^/]+/[^/]+)$" \
+    "id:9802112,phase:1,pass,nolog,t:none,t:normalizePath,ctl:ruleRemoveTargetById=941140;ARGS:value,ctl:ruleRemoveTargetById=941160;ARGS:value,ctl:ruleRemoveTargetById=941210;ARGS:value,chain"
+SecRule REQUEST_METHOD "@streq POST" "t:none,chain"
+SecRule REQUEST_HEADERS:Host "@rx ^(?:ui\.example\.test|www\.ui\.example\.test)(?::\d+)?$" \
+    "t:lowercase,nolog"
+
+SecRule REQUEST_FILENAME "@endsWith /logs" \
+    "id:9802104,phase:1,ctl:ruleRemoveById=953100,ctl:ruleRemoveByTag=attack-disclosure,nolog,chain"
+SecRule REQUEST_HEADERS:Host "@rx ^(?:ui\.example\.test|www\.ui\.example\.test)(?::\d+)?$" \
+    "t:lowercase,nolog"
+
+SecRule REQUEST_FILENAME "@rx /plugins/.+$" \
+    "id:9802105,phase:1,ctl:ruleRemoveByTag=language-java,nolog,chain"
+SecRule REQUEST_HEADERS:Host "@rx ^(?:ui\.example\.test|www\.ui\.example\.test)(?::\d+)?$" \
+    "t:lowercase,nolog"
+
+SecRule REQUEST_FILENAME "@rx /fonts/.+$" \
+    "id:9802106,phase:1,ctl:ruleRemoveById=920440,nolog,chain"
+SecRule REQUEST_HEADERS:Host "@rx ^(?:ui\.example\.test|www\.ui\.example\.test)(?::\d+)?$" \
+    "t:lowercase,nolog"
+
+SecRule REQUEST_FILENAME "@rx ^/" \
+    "id:9802107,phase:1,ctl:ruleRemoveByTag=language-php,nolog,chain"
+SecRule REQUEST_HEADERS:Host "@rx ^(?:ui\.example\.test|www\.ui\.example\.test)(?::\d+)?$" \
+    "t:lowercase,nolog"
+
+SecRule REQUEST_FILENAME "@endsWith /login" \
+    "id:9802108,phase:1,ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:password,ctl:ruleRemoveTargetByTag=attack-rce;ARGS:password,ctl:ruleRemoveTargetByTag=attack-rfi;ARGS:password,ctl:ruleRemoveTargetByTag=attack-lfi;ARGS:password,ctl:ruleRemoveTargetByTag=attack-protocol;ARGS:password,ctl:ruleRemoveTargetByTag=attack-ssrf;ARGS:password,ctl:ruleRemoveTargetByTag=attack-xss;ARGS:password,nolog,chain"
+SecRule REQUEST_HEADERS:Host "@rx ^(?:ui\.example\.test|www\.ui\.example\.test)(?::\d+)?$" \
+    "t:lowercase,nolog"
+
+SecRule REQUEST_FILENAME "@endsWith /instances/new" \
+    "id:9802109,phase:1,ctl:ruleRemoveTargetById=931100;ARGS:hostname,nolog,chain"
+SecRule REQUEST_HEADERS:Host "@rx ^(?:ui\.example\.test|www\.ui\.example\.test)(?::\d+)?$" \
+    "t:lowercase,nolog"
+
+SecRule REQUEST_FILENAME "@endsWith /reports/fetch" \
+    "id:9802110,phase:1,ctl:ruleEngine=Off,nolog,chain"
+SecRule REQUEST_HEADERS:Host "@rx ^(?:ui\.example\.test|www\.ui\.example\.test)(?::\d+)?$" \
+    "t:lowercase,nolog"
+# The settings forms post free text on purpose: HTML to inject, Permissions-Policy, secrets and the like. Rule 9802114 skips the SQLi
+# and XSS rules for those fields only, one literal ARGS:<name> target each: libmodsecurity v3 takes no regex or macro in a ctl target
+# and ARGS_POST removes nothing. Suffixed multiples are covered up to form_multiple_max. Every other argument, the query string and
+# csrf_token stay under the ordinary CRS rules. The editor posts application/x-www-form-urlencoded: 9802114 and the profile rule
+# 9802113 apply to that content type only, because libmodsecurity v3 also puts multipart fields into ARGS; the template editor posts
+# multipart FormData, so 9802116 applies to multipart/form-data only. Rule 9802115 scores a field named by the very list 9802114 uses
+# when it arrives in the query string of a urlencoded POST (the only body 9802114 exempts), where the removal would hide it from the
+# CRS although the form never sends it there. Routing follows the app: /services/<name> takes POST
+# for every name but the four static POST handlers (convert, delete, import, validate-certificate); export is GET-only, so a service
+# named export is edited through the same route. The easy-mode service form also posts the custom configs of the built-in templates as
+# CUSTOM_CONF_<type>_<name> (NGINX or ModSecurity directives, which the CRS reads as SQLi or XSS). Rule 9802121 skips the SQLi and XSS
+# rules for those fields only, on the service editor routes only, POST and urlencoded, and only where the handler reads them: easy mode
+# (services.py takes `mode` from the query string and defaults to easy), which markers 9802119 and 9802120 record in tx.bw_ui_easy_mode
+# (no mode argument, or exactly one and it is `easy`). Rule 9802122 scores such a name in the query string. form_custom_confs lists exactly
+# the names the built-in templates can post, and a custom config of a template the operator created keeps the ordinary inspection.
+SecRule REQUEST_FILENAME "@rx /(?:global-(?:config|settings)(?:/plugins/[^/]+)?|services/(?!(?:convert|delete|fetch|import)(?:/|$))[^/]+(?:/(?:plugins|templates)/[^/]+)?)$" \
+    "id:9802114,phase:1,pass,nolog,t:none,t:normalizePath,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:ALLOWED_METHODS,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:ALLOWED_METHODS,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:ANTIBOT_CAPJS_SECRET,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:ANTIBOT_CAPJS_SECRET,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:ANTIBOT_HCAPTCHA_SECRET,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:ANTIBOT_HCAPTCHA_SECRET,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:ANTIBOT_MCAPTCHA_SECRET,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:ANTIBOT_MCAPTCHA_SECRET,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:ANTIBOT_RECAPTCHA_API_KEY,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:ANTIBOT_RECAPTCHA_API_KEY,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:ANTIBOT_RECAPTCHA_SECRET,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:ANTIBOT_RECAPTCHA_SECRET,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:ANTIBOT_TURNSTILE_SECRET,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:ANTIBOT_TURNSTILE_SECRET,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:CROWDSEC_API_KEY,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:CROWDSEC_API_KEY,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:CROWDSEC_MANAGEMENT_PASSWORD,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:CROWDSEC_MANAGEMENT_PASSWORD,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:INJECT_BODY,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:INJECT_BODY,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:INJECT_HEAD,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:INJECT_HEAD,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:LETS_ENCRYPT_ZEROSSL_API_KEY,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:LETS_ENCRYPT_ZEROSSL_API_KEY,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:MAXMIND_LICENSE_KEY,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:MAXMIND_LICENSE_KEY,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:PERMISSIONS_POLICY,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:PERMISSIONS_POLICY,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:PRO_LICENSE_KEY,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:PRO_LICENSE_KEY,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:REDIS_PASSWORD,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:REDIS_PASSWORD,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:REDIS_SENTINEL_PASSWORD,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:REDIS_SENTINEL_PASSWORD,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:ROBOTSTXT_DARKVISITORS_TOKEN,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:ROBOTSTXT_DARKVISITORS_TOKEN,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:SESSIONS_SECRET,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:SESSIONS_SECRET,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:ANTIBOT_IGNORE_HEADER_VALUE,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:ANTIBOT_IGNORE_HEADER_VALUE,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:AUTH_BASIC_PASSWORD,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:AUTH_BASIC_PASSWORD,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:BLACKLIST_HEADER_VALUE,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:BLACKLIST_HEADER_VALUE,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:BLACKLIST_IGNORE_HEADER_VALUE,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:BLACKLIST_IGNORE_HEADER_VALUE,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:COUNTRY_IGNORE_HEADER_VALUE,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:COUNTRY_IGNORE_HEADER_VALUE,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:DNSBL_IGNORE_HEADER_VALUE,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:DNSBL_IGNORE_HEADER_VALUE,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:GREYLIST_HEADER_VALUE,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:GREYLIST_HEADER_VALUE,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:LETS_ENCRYPT_DNS_CREDENTIAL_ITEM,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:LETS_ENCRYPT_DNS_CREDENTIAL_ITEM,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:WHITELIST_HEADER_VALUE,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:WHITELIST_HEADER_VALUE,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:ANTIBOT_IGNORE_HEADER_VALUE_1,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:ANTIBOT_IGNORE_HEADER_VALUE_1,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:ANTIBOT_IGNORE_HEADER_VALUE_2,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:ANTIBOT_IGNORE_HEADER_VALUE_2,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:ANTIBOT_IGNORE_HEADER_VALUE_3,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:ANTIBOT_IGNORE_HEADER_VALUE_3,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:ANTIBOT_IGNORE_HEADER_VALUE_4,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:ANTIBOT_IGNORE_HEADER_VALUE_4,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:ANTIBOT_IGNORE_HEADER_VALUE_5,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:ANTIBOT_IGNORE_HEADER_VALUE_5,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:ANTIBOT_IGNORE_HEADER_VALUE_6,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:ANTIBOT_IGNORE_HEADER_VALUE_6,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:ANTIBOT_IGNORE_HEADER_VALUE_7,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:ANTIBOT_IGNORE_HEADER_VALUE_7,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:ANTIBOT_IGNORE_HEADER_VALUE_8,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:ANTIBOT_IGNORE_HEADER_VALUE_8,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:ANTIBOT_IGNORE_HEADER_VALUE_9,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:ANTIBOT_IGNORE_HEADER_VALUE_9,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:ANTIBOT_IGNORE_HEADER_VALUE_10,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:ANTIBOT_IGNORE_HEADER_VALUE_10,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:AUTH_BASIC_PASSWORD_1,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:AUTH_BASIC_PASSWORD_1,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:AUTH_BASIC_PASSWORD_2,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:AUTH_BASIC_PASSWORD_2,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:AUTH_BASIC_PASSWORD_3,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:AUTH_BASIC_PASSWORD_3,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:AUTH_BASIC_PASSWORD_4,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:AUTH_BASIC_PASSWORD_4,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:AUTH_BASIC_PASSWORD_5,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:AUTH_BASIC_PASSWORD_5,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:AUTH_BASIC_PASSWORD_6,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:AUTH_BASIC_PASSWORD_6,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:AUTH_BASIC_PASSWORD_7,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:AUTH_BASIC_PASSWORD_7,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:AUTH_BASIC_PASSWORD_8,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:AUTH_BASIC_PASSWORD_8,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:AUTH_BASIC_PASSWORD_9,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:AUTH_BASIC_PASSWORD_9,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:AUTH_BASIC_PASSWORD_10,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:AUTH_BASIC_PASSWORD_10,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:BLACKLIST_HEADER_VALUE_1,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:BLACKLIST_HEADER_VALUE_1,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:BLACKLIST_HEADER_VALUE_2,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:BLACKLIST_HEADER_VALUE_2,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:BLACKLIST_HEADER_VALUE_3,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:BLACKLIST_HEADER_VALUE_3,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:BLACKLIST_HEADER_VALUE_4,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:BLACKLIST_HEADER_VALUE_4,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:BLACKLIST_HEADER_VALUE_5,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:BLACKLIST_HEADER_VALUE_5,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:BLACKLIST_HEADER_VALUE_6,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:BLACKLIST_HEADER_VALUE_6,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:BLACKLIST_HEADER_VALUE_7,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:BLACKLIST_HEADER_VALUE_7,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:BLACKLIST_HEADER_VALUE_8,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:BLACKLIST_HEADER_VALUE_8,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:BLACKLIST_HEADER_VALUE_9,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:BLACKLIST_HEADER_VALUE_9,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:BLACKLIST_HEADER_VALUE_10,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:BLACKLIST_HEADER_VALUE_10,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:BLACKLIST_IGNORE_HEADER_VALUE_1,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:BLACKLIST_IGNORE_HEADER_VALUE_1,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:BLACKLIST_IGNORE_HEADER_VALUE_2,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:BLACKLIST_IGNORE_HEADER_VALUE_2,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:BLACKLIST_IGNORE_HEADER_VALUE_3,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:BLACKLIST_IGNORE_HEADER_VALUE_3,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:BLACKLIST_IGNORE_HEADER_VALUE_4,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:BLACKLIST_IGNORE_HEADER_VALUE_4,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:BLACKLIST_IGNORE_HEADER_VALUE_5,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:BLACKLIST_IGNORE_HEADER_VALUE_5,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:BLACKLIST_IGNORE_HEADER_VALUE_6,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:BLACKLIST_IGNORE_HEADER_VALUE_6,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:BLACKLIST_IGNORE_HEADER_VALUE_7,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:BLACKLIST_IGNORE_HEADER_VALUE_7,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:BLACKLIST_IGNORE_HEADER_VALUE_8,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:BLACKLIST_IGNORE_HEADER_VALUE_8,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:BLACKLIST_IGNORE_HEADER_VALUE_9,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:BLACKLIST_IGNORE_HEADER_VALUE_9,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:BLACKLIST_IGNORE_HEADER_VALUE_10,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:BLACKLIST_IGNORE_HEADER_VALUE_10,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:COUNTRY_IGNORE_HEADER_VALUE_1,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:COUNTRY_IGNORE_HEADER_VALUE_1,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:COUNTRY_IGNORE_HEADER_VALUE_2,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:COUNTRY_IGNORE_HEADER_VALUE_2,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:COUNTRY_IGNORE_HEADER_VALUE_3,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:COUNTRY_IGNORE_HEADER_VALUE_3,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:COUNTRY_IGNORE_HEADER_VALUE_4,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:COUNTRY_IGNORE_HEADER_VALUE_4,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:COUNTRY_IGNORE_HEADER_VALUE_5,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:COUNTRY_IGNORE_HEADER_VALUE_5,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:COUNTRY_IGNORE_HEADER_VALUE_6,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:COUNTRY_IGNORE_HEADER_VALUE_6,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:COUNTRY_IGNORE_HEADER_VALUE_7,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:COUNTRY_IGNORE_HEADER_VALUE_7,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:COUNTRY_IGNORE_HEADER_VALUE_8,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:COUNTRY_IGNORE_HEADER_VALUE_8,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:COUNTRY_IGNORE_HEADER_VALUE_9,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:COUNTRY_IGNORE_HEADER_VALUE_9,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:COUNTRY_IGNORE_HEADER_VALUE_10,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:COUNTRY_IGNORE_HEADER_VALUE_10,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:DNSBL_IGNORE_HEADER_VALUE_1,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:DNSBL_IGNORE_HEADER_VALUE_1,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:DNSBL_IGNORE_HEADER_VALUE_2,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:DNSBL_IGNORE_HEADER_VALUE_2,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:DNSBL_IGNORE_HEADER_VALUE_3,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:DNSBL_IGNORE_HEADER_VALUE_3,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:DNSBL_IGNORE_HEADER_VALUE_4,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:DNSBL_IGNORE_HEADER_VALUE_4,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:DNSBL_IGNORE_HEADER_VALUE_5,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:DNSBL_IGNORE_HEADER_VALUE_5,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:DNSBL_IGNORE_HEADER_VALUE_6,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:DNSBL_IGNORE_HEADER_VALUE_6,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:DNSBL_IGNORE_HEADER_VALUE_7,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:DNSBL_IGNORE_HEADER_VALUE_7,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:DNSBL_IGNORE_HEADER_VALUE_8,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:DNSBL_IGNORE_HEADER_VALUE_8,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:DNSBL_IGNORE_HEADER_VALUE_9,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:DNSBL_IGNORE_HEADER_VALUE_9,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:DNSBL_IGNORE_HEADER_VALUE_10,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:DNSBL_IGNORE_HEADER_VALUE_10,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:GREYLIST_HEADER_VALUE_1,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:GREYLIST_HEADER_VALUE_1,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:GREYLIST_HEADER_VALUE_2,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:GREYLIST_HEADER_VALUE_2,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:GREYLIST_HEADER_VALUE_3,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:GREYLIST_HEADER_VALUE_3,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:GREYLIST_HEADER_VALUE_4,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:GREYLIST_HEADER_VALUE_4,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:GREYLIST_HEADER_VALUE_5,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:GREYLIST_HEADER_VALUE_5,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:GREYLIST_HEADER_VALUE_6,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:GREYLIST_HEADER_VALUE_6,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:GREYLIST_HEADER_VALUE_7,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:GREYLIST_HEADER_VALUE_7,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:GREYLIST_HEADER_VALUE_8,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:GREYLIST_HEADER_VALUE_8,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:GREYLIST_HEADER_VALUE_9,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:GREYLIST_HEADER_VALUE_9,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:GREYLIST_HEADER_VALUE_10,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:GREYLIST_HEADER_VALUE_10,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:LETS_ENCRYPT_DNS_CREDENTIAL_ITEM_1,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:LETS_ENCRYPT_DNS_CREDENTIAL_ITEM_1,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:LETS_ENCRYPT_DNS_CREDENTIAL_ITEM_2,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:LETS_ENCRYPT_DNS_CREDENTIAL_ITEM_2,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:LETS_ENCRYPT_DNS_CREDENTIAL_ITEM_3,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:LETS_ENCRYPT_DNS_CREDENTIAL_ITEM_3,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:LETS_ENCRYPT_DNS_CREDENTIAL_ITEM_4,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:LETS_ENCRYPT_DNS_CREDENTIAL_ITEM_4,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:LETS_ENCRYPT_DNS_CREDENTIAL_ITEM_5,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:LETS_ENCRYPT_DNS_CREDENTIAL_ITEM_5,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:LETS_ENCRYPT_DNS_CREDENTIAL_ITEM_6,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:LETS_ENCRYPT_DNS_CREDENTIAL_ITEM_6,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:LETS_ENCRYPT_DNS_CREDENTIAL_ITEM_7,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:LETS_ENCRYPT_DNS_CREDENTIAL_ITEM_7,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:LETS_ENCRYPT_DNS_CREDENTIAL_ITEM_8,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:LETS_ENCRYPT_DNS_CREDENTIAL_ITEM_8,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:LETS_ENCRYPT_DNS_CREDENTIAL_ITEM_9,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:LETS_ENCRYPT_DNS_CREDENTIAL_ITEM_9,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:LETS_ENCRYPT_DNS_CREDENTIAL_ITEM_10,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:LETS_ENCRYPT_DNS_CREDENTIAL_ITEM_10,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:WHITELIST_HEADER_VALUE_1,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:WHITELIST_HEADER_VALUE_1,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:WHITELIST_HEADER_VALUE_2,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:WHITELIST_HEADER_VALUE_2,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:WHITELIST_HEADER_VALUE_3,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:WHITELIST_HEADER_VALUE_3,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:WHITELIST_HEADER_VALUE_4,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:WHITELIST_HEADER_VALUE_4,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:WHITELIST_HEADER_VALUE_5,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:WHITELIST_HEADER_VALUE_5,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:WHITELIST_HEADER_VALUE_6,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:WHITELIST_HEADER_VALUE_6,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:WHITELIST_HEADER_VALUE_7,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:WHITELIST_HEADER_VALUE_7,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:WHITELIST_HEADER_VALUE_8,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:WHITELIST_HEADER_VALUE_8,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:WHITELIST_HEADER_VALUE_9,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:WHITELIST_HEADER_VALUE_9,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:WHITELIST_HEADER_VALUE_10,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:WHITELIST_HEADER_VALUE_10,\
+    chain"
+SecRule REQUEST_METHOD "@streq POST" "t:none,chain"
+SecRule REQUEST_HEADERS:Content-Type "@rx ^application/x-www-form-urlencoded\s*(?:;|$)" "t:none,t:lowercase,chain"
+SecRule TX:bw_ui_any_host "@eq 1" "t:none,nolog"
+
+# The score goes on the last element: a setvar on an earlier one runs even when the chain fails.
+SecRule REQUEST_FILENAME "@rx /(?:global-(?:config|settings)(?:/plugins/[^/]+)?|services/(?!(?:convert|delete|fetch|import)(?:/|$))[^/]+(?:/(?:plugins|templates)/[^/]+)?)$" \
+    "id:9802115,phase:2,pass,log,msg:'UI settings form: a field excepted from SQLi and XSS inspection is in the query string',severity:'CRITICAL',tag:'ui-settings-form',t:none,t:normalizePath,chain"
+SecRule REQUEST_METHOD "@streq POST" "t:none,chain"
+SecRule REQUEST_HEADERS:Content-Type "@rx ^application/x-www-form-urlencoded\s*(?:;|$)" "t:none,t:lowercase,chain"
+SecRule TX:bw_ui_any_host "@eq 1" "t:none,nolog,chain"
+SecRule ARGS_GET_NAMES "@rx ^(?:ALLOWED_METHODS|ANTIBOT_CAPJS_SECRET|ANTIBOT_HCAPTCHA_SECRET|ANTIBOT_MCAPTCHA_SECRET|ANTIBOT_RECAPTCHA_API_KEY|ANTIBOT_RECAPTCHA_SECRET|ANTIBOT_TURNSTILE_SECRET|CROWDSEC_API_KEY|CROWDSEC_MANAGEMENT_PASSWORD|INJECT_BODY|INJECT_HEAD|LETS_ENCRYPT_ZEROSSL_API_KEY|MAXMIND_LICENSE_KEY|PERMISSIONS_POLICY|PRO_LICENSE_KEY|REDIS_PASSWORD|REDIS_SENTINEL_PASSWORD|ROBOTSTXT_DARKVISITORS_TOKEN|SESSIONS_SECRET|ANTIBOT_IGNORE_HEADER_VALUE|AUTH_BASIC_PASSWORD|BLACKLIST_HEADER_VALUE|BLACKLIST_IGNORE_HEADER_VALUE|COUNTRY_IGNORE_HEADER_VALUE|DNSBL_IGNORE_HEADER_VALUE|GREYLIST_HEADER_VALUE|LETS_ENCRYPT_DNS_CREDENTIAL_ITEM|WHITELIST_HEADER_VALUE|ANTIBOT_IGNORE_HEADER_VALUE_1|ANTIBOT_IGNORE_HEADER_VALUE_2|ANTIBOT_IGNORE_HEADER_VALUE_3|ANTIBOT_IGNORE_HEADER_VALUE_4|ANTIBOT_IGNORE_HEADER_VALUE_5|ANTIBOT_IGNORE_HEADER_VALUE_6|ANTIBOT_IGNORE_HEADER_VALUE_7|ANTIBOT_IGNORE_HEADER_VALUE_8|ANTIBOT_IGNORE_HEADER_VALUE_9|ANTIBOT_IGNORE_HEADER_VALUE_10|AUTH_BASIC_PASSWORD_1|AUTH_BASIC_PASSWORD_2|AUTH_BASIC_PASSWORD_3|AUTH_BASIC_PASSWORD_4|AUTH_BASIC_PASSWORD_5|AUTH_BASIC_PASSWORD_6|AUTH_BASIC_PASSWORD_7|AUTH_BASIC_PASSWORD_8|AUTH_BASIC_PASSWORD_9|AUTH_BASIC_PASSWORD_10|BLACKLIST_HEADER_VALUE_1|BLACKLIST_HEADER_VALUE_2|BLACKLIST_HEADER_VALUE_3|BLACKLIST_HEADER_VALUE_4|BLACKLIST_HEADER_VALUE_5|BLACKLIST_HEADER_VALUE_6|BLACKLIST_HEADER_VALUE_7|BLACKLIST_HEADER_VALUE_8|BLACKLIST_HEADER_VALUE_9|BLACKLIST_HEADER_VALUE_10|BLACKLIST_IGNORE_HEADER_VALUE_1|BLACKLIST_IGNORE_HEADER_VALUE_2|BLACKLIST_IGNORE_HEADER_VALUE_3|BLACKLIST_IGNORE_HEADER_VALUE_4|BLACKLIST_IGNORE_HEADER_VALUE_5|BLACKLIST_IGNORE_HEADER_VALUE_6|BLACKLIST_IGNORE_HEADER_VALUE_7|BLACKLIST_IGNORE_HEADER_VALUE_8|BLACKLIST_IGNORE_HEADER_VALUE_9|BLACKLIST_IGNORE_HEADER_VALUE_10|COUNTRY_IGNORE_HEADER_VALUE_1|COUNTRY_IGNORE_HEADER_VALUE_2|COUNTRY_IGNORE_HEADER_VALUE_3|COUNTRY_IGNORE_HEADER_VALUE_4|COUNTRY_IGNORE_HEADER_VALUE_5|COUNTRY_IGNORE_HEADER_VALUE_6|COUNTRY_IGNORE_HEADER_VALUE_7|COUNTRY_IGNORE_HEADER_VALUE_8|COUNTRY_IGNORE_HEADER_VALUE_9|COUNTRY_IGNORE_HEADER_VALUE_10|DNSBL_IGNORE_HEADER_VALUE_1|DNSBL_IGNORE_HEADER_VALUE_2|DNSBL_IGNORE_HEADER_VALUE_3|DNSBL_IGNORE_HEADER_VALUE_4|DNSBL_IGNORE_HEADER_VALUE_5|DNSBL_IGNORE_HEADER_VALUE_6|DNSBL_IGNORE_HEADER_VALUE_7|DNSBL_IGNORE_HEADER_VALUE_8|DNSBL_IGNORE_HEADER_VALUE_9|DNSBL_IGNORE_HEADER_VALUE_10|GREYLIST_HEADER_VALUE_1|GREYLIST_HEADER_VALUE_2|GREYLIST_HEADER_VALUE_3|GREYLIST_HEADER_VALUE_4|GREYLIST_HEADER_VALUE_5|GREYLIST_HEADER_VALUE_6|GREYLIST_HEADER_VALUE_7|GREYLIST_HEADER_VALUE_8|GREYLIST_HEADER_VALUE_9|GREYLIST_HEADER_VALUE_10|LETS_ENCRYPT_DNS_CREDENTIAL_ITEM_1|LETS_ENCRYPT_DNS_CREDENTIAL_ITEM_2|LETS_ENCRYPT_DNS_CREDENTIAL_ITEM_3|LETS_ENCRYPT_DNS_CREDENTIAL_ITEM_4|LETS_ENCRYPT_DNS_CREDENTIAL_ITEM_5|LETS_ENCRYPT_DNS_CREDENTIAL_ITEM_6|LETS_ENCRYPT_DNS_CREDENTIAL_ITEM_7|LETS_ENCRYPT_DNS_CREDENTIAL_ITEM_8|LETS_ENCRYPT_DNS_CREDENTIAL_ITEM_9|LETS_ENCRYPT_DNS_CREDENTIAL_ITEM_10|WHITELIST_HEADER_VALUE_1|WHITELIST_HEADER_VALUE_2|WHITELIST_HEADER_VALUE_3|WHITELIST_HEADER_VALUE_4|WHITELIST_HEADER_VALUE_5|WHITELIST_HEADER_VALUE_6|WHITELIST_HEADER_VALUE_7|WHITELIST_HEADER_VALUE_8|WHITELIST_HEADER_VALUE_9|WHITELIST_HEADER_VALUE_10)$" \
+    "t:none,setvar:'tx.inbound_anomaly_score_pl1=+%{tx.critical_anomaly_score}'"
+
+SecRule &ARGS_GET:mode "@eq 0" "id:9802119,phase:1,pass,nolog,t:none,setvar:tx.bw_ui_easy_mode=1"
+SecRule &ARGS_GET:mode "@eq 1" "id:9802120,phase:1,pass,nolog,t:none,chain"
+SecRule ARGS_GET:mode "@streq easy" "t:none,setvar:tx.bw_ui_easy_mode=1"
+# 1.7: the template steps page saves in `template` mode whatever the query string says, and that mode consumes the same custom configs.
+SecRule REQUEST_FILENAME "@rx /services/[^/]+/templates/[^/]+$" "id:9802123,phase:1,pass,nolog,t:none,t:normalizePath,setvar:tx.bw_ui_easy_mode=1"
+SecRule REQUEST_FILENAME "@rx /services/(?!(?:convert|delete|fetch|import)(?:/|$))[^/]+(?:/templates/[^/]+)?$" \
+    "id:9802121,phase:1,pass,nolog,t:none,t:normalizePath,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:CUSTOM_CONF_MODSEC_CRS_api,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:CUSTOM_CONF_MODSEC_CRS_api,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:CUSTOM_CONF_MODSEC_anomaly_score,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:CUSTOM_CONF_MODSEC_anomaly_score,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:CUSTOM_CONF_MODSEC_api,\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:CUSTOM_CONF_MODSEC_api,\
+    chain"
+SecRule REQUEST_METHOD "@streq POST" "t:none,chain"
+SecRule REQUEST_HEADERS:Content-Type "@rx ^application/x-www-form-urlencoded\s*(?:;|$)" "t:none,t:lowercase,chain"
+SecRule TX:bw_ui_easy_mode "@eq 1" "t:none,chain"
+SecRule TX:bw_ui_any_host "@eq 1" "t:none,nolog"
+
+SecRule REQUEST_FILENAME "@rx /services/(?!(?:convert|delete|fetch|import)(?:/|$))[^/]+(?:/templates/[^/]+)?$" \
+    "id:9802122,phase:2,pass,log,msg:'UI service form: a custom config field excepted from SQLi and XSS inspection is in the query string',severity:'CRITICAL',tag:'ui-settings-form',t:none,t:normalizePath,chain"
+SecRule REQUEST_METHOD "@streq POST" "t:none,chain"
+SecRule REQUEST_HEADERS:Content-Type "@rx ^application/x-www-form-urlencoded\s*(?:;|$)" "t:none,t:lowercase,chain"
+SecRule TX:bw_ui_easy_mode "@eq 1" "t:none,chain"
+SecRule TX:bw_ui_any_host "@eq 1" "t:none,nolog,chain"
+SecRule ARGS_GET_NAMES "@rx ^(?:CUSTOM_CONF_MODSEC_CRS_api|CUSTOM_CONF_MODSEC_anomaly_score|CUSTOM_CONF_MODSEC_api)$" \
+    "t:none,setvar:'tx.inbound_anomaly_score_pl1=+%{tx.critical_anomaly_score}'"
+
+# The template editor posts the whole template as one multipart field.
+SecRule REQUEST_FILENAME "@rx /templates/(?:create|[^/]+/update)$" \
+    "id:9802116,phase:1,pass,nolog,t:none,t:normalizePath,ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:template,ctl:ruleRemoveTargetByTag=attack-xss;ARGS:template,chain"
+SecRule REQUEST_METHOD "@streq POST" "t:none,chain"
+SecRule REQUEST_HEADERS:Content-Type "@rx ^multipart/form-data\s*(?:;|$)" "t:none,t:lowercase,chain"
+SecRule TX:bw_ui_any_host "@eq 1" "t:none,nolog"
+
+SecRule REQUEST_FILENAME "@endsWith /profile/edit" \
+    "id:9802113,phase:1,ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:new_password,ctl:ruleRemoveTargetByTag=attack-rce;ARGS:new_password,ctl:ruleRemoveTargetByTag=attack-rfi;ARGS:new_password,ctl:ruleRemoveTargetByTag=attack-lfi;ARGS:new_password,ctl:ruleRemoveTargetByTag=attack-protocol;ARGS:new_password,ctl:ruleRemoveTargetByTag=attack-ssrf;ARGS:new_password,ctl:ruleRemoveTargetByTag=attack-xss;ARGS:new_password,ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:new_password_confirm,ctl:ruleRemoveTargetByTag=attack-rce;ARGS:new_password_confirm,ctl:ruleRemoveTargetByTag=attack-rfi;ARGS:new_password_confirm,ctl:ruleRemoveTargetByTag=attack-lfi;ARGS:new_password_confirm,ctl:ruleRemoveTargetByTag=attack-protocol;ARGS:new_password_confirm,ctl:ruleRemoveTargetByTag=attack-ssrf;ARGS:new_password_confirm,ctl:ruleRemoveTargetByTag=attack-xss;ARGS:new_password_confirm,ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:password,ctl:ruleRemoveTargetByTag=attack-rce;ARGS:password,ctl:ruleRemoveTargetByTag=attack-rfi;ARGS:password,ctl:ruleRemoveTargetByTag=attack-lfi;ARGS:password,ctl:ruleRemoveTargetByTag=attack-protocol;ARGS:password,ctl:ruleRemoveTargetByTag=attack-ssrf;ARGS:password,ctl:ruleRemoveTargetByTag=attack-xss;ARGS:password,nolog,chain"
+SecRule REQUEST_METHOD "@streq POST" "t:none,chain"
+SecRule REQUEST_HEADERS:Content-Type "@rx ^application/x-www-form-urlencoded\s*(?:;|$)" "t:none,t:lowercase,chain"
+SecRule TX:bw_ui_any_host "@eq 1" "t:none,nolog"
+
+
+SecRule REQUEST_FILENAME "@rx ^/" \
+    "id:9802111,phase:1,ctl:ruleRemoveById=920350,nolog,chain"
+SecRule REQUEST_HEADERS:Host "@rx ^(?:10\.0\.0\.5|\[2001:db8::1\]|\[2001:db8::2\])(?::\d+)?$" \
+    "t:lowercase,nolog"

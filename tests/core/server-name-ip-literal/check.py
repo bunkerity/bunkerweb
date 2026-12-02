@@ -28,7 +28,7 @@ def diagnostics():
     script = (
         "find /etc/nginx -path '*modsec-crs*' -type f | head -20; "
         'for f in $(find /etc/nginx -name \'ip-host*\' -type f); do echo "== $f"; cat "$f"; done; '
-        "grep -rn 'modsec-crs\\|ip-host\\|1007783' /etc/nginx --include='*modsecurity*' | head -20"
+        "grep -rn 'modsec-crs\\|ip-host\\|9800100' /etc/nginx --include='*modsecurity*' | head -20"
     )
     process = subprocess.run(["docker", "exec", INSTANCE, "sh", "-c", script], text=True, capture_output=True, timeout=60, check=False)
     print("DIAGNOSTICS", process.stdout, process.stderr, file=sys.stderr, flush=True)

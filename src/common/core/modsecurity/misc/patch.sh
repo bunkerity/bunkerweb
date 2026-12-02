@@ -45,4 +45,15 @@ setvar:'tx.bunkerweb_matched_vars=%{tx.bunkerweb_matched_vars}|%{unique_id}|%{ma
 setvar:'tx.bunkerweb_matched_var_names=%{tx.bunkerweb_matched_var_names}|%{unique_id}|%{matched_var_name}',\
 setvar:'tx.bunkerweb_anomaly_score=+%{tx.critical_anomaly_score}'#g" \
     "$file"
+
+  # BunkerWeb's own body parser rules (modsecurity.conf-recommended 200002-200006) live at 9800200-9800204: the CRS
+  # application exclusions (WordPress, Nextcloud, XenForo...) that remove them by number must name the new ids,
+  # or the ctl silently matches nothing.
+  sed -i -E \
+    -e 's/(ctl:ruleRemove(Target)?ById=)200002\b/\19800200/g' \
+    -e 's/(ctl:ruleRemove(Target)?ById=)200003\b/\19800201/g' \
+    -e 's/(ctl:ruleRemove(Target)?ById=)200004\b/\19800202/g' \
+    -e 's/(ctl:ruleRemove(Target)?ById=)200005\b/\19800203/g' \
+    -e 's/(ctl:ruleRemove(Target)?ById=)200006\b/\19800204/g' \
+    "$file"
 done

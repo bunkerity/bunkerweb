@@ -63,7 +63,7 @@ def test_two_ui_services_are_both_covered():
 def test_ip_server_names_go_to_the_ip_rule_only():
     rendered = render(**ctx({"ui": {"USE_UI": "yes", "SERVER_NAME": "ui.example.com 10.0.0.5"}}))
     assert host_patterns(rendered) == {r"ui\.example\.com", r"10\.0\.0\.5"}
-    assert "id:1007781" in rendered
+    assert "id:9802111" in rendered
 
 
 def test_a_service_without_server_name_falls_back_to_its_id():
@@ -90,3 +90,24 @@ def test_a_bare_ipv6_name_is_matched_bracketed_in_the_ip_rule():
 
 def line_is_ui_host_rule(line: str) -> bool:
     return line.startswith(HOST_RULE) and r"ui\.example\.com" in line
+
+
+def host_rule_statements(rendered: str) -> list:
+    """Every Host rule as one statement: its line plus the continuation line that carries the rule id and actions (11047e90a)."""
+    lines = rendered.splitlines()
+    return [line + (lines[i + 1] if line.endswith("\\") else "") for i, line in enumerate(lines) if line.startswith(HOST_RULE)]
+
+
+@pytest.mark.parametrize("ip_name, escaped", [("10.0.0.5", r"10\.0\.0\.5"), ("2001:db8::1", r"\[2001:db8::1\]")])
+def test_an_ip_name_reaches_the_ip_marker_and_the_ip_link_only(ip_name, escaped):
+    """An IP name reaches two Host rules, both IP-only: the IP marker 9802118 and the IP link of 9802111; never the DNS marker 9802117."""
+    rendered = render(**ctx({"app": {"USE_UI": "yes", "SERVER_NAME": f"app.example.com {ip_name}"}}))
+    ip_rules = [rule for rule in host_rule_statements(rendered) if escaped in rule]
+    assert len(ip_rules) == 2, ip_rules
+    markers = [rule for rule in ip_rules if "id:9802118," in rule]
+    links = [rule for rule in ip_rules if "id:" not in rule]
+    assert (len(markers), len(links)) == (1, 1), ip_rules
+    assert "setvar:tx.bw_ui_any_host=1" in markers[0]
+    assert not any("app" in rule for rule in ip_rules)
+    dns_marker = [rule for rule in host_rule_statements(rendered) if "id:9802117," in rule]
+    assert len(dns_marker) == 1 and "app\\.example\\.com" in dns_marker[0] and escaped not in dns_marker[0]

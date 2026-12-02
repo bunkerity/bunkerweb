@@ -18,9 +18,10 @@ CONFS = ROOT / "src" / "common" / "core" / "antibot" / "confs"
 
 
 def _render(path: Path, **variables) -> str:
-    environment = jinja2.Environment(undefined=jinja2.ChainableUndefined, keep_trailing_newline=True)
+    environment = jinja2.Environment(undefined=jinja2.ChainableUndefined, lstrip_blocks=True, trim_blocks=True, keep_trailing_newline=True)
     # Templator exposes `import` to templates; the modsec-crs one uses it to escape hosts.
     environment.globals["import"] = import_module
+    variables = {"INJECT_HEAD": "", "INJECT_BODY": "", **variables}
     return environment.from_string(path.read_text(encoding="utf-8")).render(ANTIBOT_URI="/challenge", **variables)
 
 
@@ -39,7 +40,7 @@ def test_the_challenge_location_and_its_modsec_exclusion_follow_either_source(us
 
     assert ("location /challenge" in location) is expected
     # Without the allow rule, CRS inspects the challenge POST and can block the answer.
-    assert ("id:1010" in modsec) is expected
+    assert ("id:9801500" in modsec) is expected
 
 
 def test_the_http_level_exclusion_covers_workflow_only_services():
@@ -70,3 +71,34 @@ def test_a_service_without_the_flag_at_all_is_treated_as_absent():
     """The compiler emits the flag for every server, but a stale config may not have it."""
     rendered = _render(CONFS / "server-http" / "antibot.conf", USE_ANTIBOT="no")
     assert "location /challenge" not in rendered
+
+
+@pytest.mark.parametrize(
+    ("inject_head", "inject_body"),
+    [
+        ("<style>head</style>", ""),
+        ("", "<script>body</script>"),
+        ("<style>head</style>", "<script>body</script>"),
+    ],
+)
+@pytest.mark.parametrize("use_antibot,has_challenge", [("captcha", "no"), ("no", "yes")])
+def test_the_challenge_page_is_not_rewritten_by_html_injection(inject_head, inject_body, use_antibot, has_challenge):
+    """INJECT_HEAD/INJECT_BODY are server-level sub_filter rules that every location inherits (#3234).
+
+    The challenge page sends a nonce-based CSP that blocks whatever they inject, so the location
+    defines its own no-op rule: NGINX only inherits sub_filter rules into a location that has none.
+    """
+    rendered = _render(
+        CONFS / "server-http" / "antibot.conf", USE_ANTIBOT=use_antibot, WORKFLOWS_HAS_CHALLENGE=has_challenge, INJECT_HEAD=inject_head, INJECT_BODY=inject_body
+    )
+    location = rendered.split("location /challenge", 1)[1]
+
+    assert "sub_filter '</head>' '</head>';" in location
+    # The override must not carry the injected markup itself.
+    assert "head</style>" not in location and "body</script>" not in location
+
+
+def test_no_sub_filter_is_added_when_html_injection_is_unset():
+    rendered = _render(CONFS / "server-http" / "antibot.conf", USE_ANTIBOT="captcha", INJECT_HEAD="", INJECT_BODY="")
+    assert "location /challenge" in rendered
+    assert "sub_filter" not in rendered
