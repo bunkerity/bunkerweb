@@ -3,6 +3,7 @@ from logging import (
     DEBUG,
     ERROR,
     FileHandler,
+    Formatter,
     INFO,
     NOTSET,
     WARNING,
@@ -17,7 +18,7 @@ from logging import (
 from logging.handlers import SysLogHandler
 from os import getenv, sep
 from os.path import join
-from re import match
+from re import compile as re_compile, match
 from socket import SOCK_DGRAM, SOCK_STREAM
 from typing import Optional, Union
 
@@ -37,6 +38,15 @@ class BWLogger(Logger):
         super().__init__(name, NOTSET if name.startswith("sqlalchemy.") else level)
 
 
+class StripAnsiFormatter(Formatter):
+    """Format log entries without ANSI escape sequences, for the file and syslog destinations."""
+
+    ANSI_ESCAPE_RE = re_compile(r"\x1b\[[0-9;]*[a-zA-Z]")
+
+    def format(self, record):
+        return self.ANSI_ESCAPE_RE.sub("", super().format(record))
+
+
 # Set the custom logger class as the default
 setLoggerClass(BWLogger)
 
@@ -46,6 +56,7 @@ default_level = _nameToLevel.get(getenv("CUSTOM_LOG_LEVEL", getenv("LOG_LEVEL", 
 env_log_types = getenv("LOG_TYPES", "stderr").split()
 log_types = {}
 warnings = []
+file_open_failed = False
 
 if "file" in env_log_types:
     log_file_path = getenv(
@@ -55,10 +66,14 @@ if "file" in env_log_types:
     # between slashes, which would let an operator set `LOG_FILE_PATH=/var/log/bunkerweb/../etc/passwd`.
     has_traversal = ".." in log_file_path.split("/")
     if not has_traversal and match(FILE_PATH_PATTERN, log_file_path):
-        log_types["file"] = {
-            "handler": FileHandler(log_file_path),
-            "file_path": log_file_path,
-        }
+        try:
+            log_types["file"] = {
+                "handler": FileHandler(log_file_path),
+                "file_path": log_file_path,
+            }
+        except OSError as e:
+            file_open_failed = True
+            warnings.append(f"Failed to set up file logging to '{log_file_path}': {e}. Logs will not be written to file.")
     else:
         warnings.append(f"The log file path '{log_file_path}' is invalid. Logs will not be written to file.")
 
@@ -111,11 +126,16 @@ if "syslog" in env_log_types:
         warnings.append(f"The syslog address '{syslog_address}' is invalid. Logs will not be sent to syslog.")
 
 if not log_types or "stderr" in env_log_types:
-    if not log_types and "stderr" not in env_log_types:
+    if not log_types and "stderr" not in env_log_types and not file_open_failed:
         warnings.append("No valid log types configured. Defaulting to stderr.")
     log_types["stderr"] = {"handler": StreamHandler()}
 
 basicConfig(format=LOG_FORMAT, datefmt=DATE_FORMAT, level=default_level, handlers=[handler["handler"] for handler in log_types.values()], force=True)
+
+# Colours are kept on stderr (docker logs); files and syslog (Web UI log viewer) get plain text
+for log_type in ("file", "syslog"):
+    if log_type in log_types:
+        log_types[log_type]["handler"].setFormatter(StripAnsiFormatter(LOG_FORMAT, DATE_FORMAT))
 
 # Set the default logging level for every SQLAlchemy logger.
 database_default_level = _nameToLevel.get(getenv("DATABASE_LOG_LEVEL", "WARNING").upper(), WARNING)
