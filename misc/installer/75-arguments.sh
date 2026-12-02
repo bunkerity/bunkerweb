@@ -185,14 +185,17 @@ while [[ $# -gt 0 ]]; do
             require_value "$1" "$2" "version"
             BUNKERWEB_VERSION="$2"
             BUNKERWEB_VERSION_EXPLICIT="yes"
+            _bw_explicit "$1" BUNKERWEB_VERSION
             shift 2
             ;;
         -w|--enable-wizard)
             ENABLE_WIZARD="yes"
+            _bw_explicit "$1" ENABLE_WIZARD
             shift
             ;;
         -n|--no-wizard)
             ENABLE_WIZARD="no"
+            _bw_explicit "$1" ENABLE_WIZARD
             shift
             ;;
         -y|--yes)
@@ -244,6 +247,7 @@ while [[ $# -gt 0 ]]; do
                 --api-only)       INSTALL_TYPE="api"       ;;
             esac
             _INSTALL_TYPE_FLAG="$1"
+            _bw_explicit "$1" INSTALL_TYPE
             shift
             ;;
         --docker)
@@ -333,29 +337,37 @@ while [[ $# -gt 0 ]]; do
             ;;
         --crowdsec)
             CROWDSEC_INSTALL="yes"
+            _bw_explicit "$1" CROWDSEC_INSTALL
             shift
             ;;
         --no-crowdsec)
             CROWDSEC_INSTALL="no"
+            _bw_explicit "$1" CROWDSEC_INSTALL
             shift
             ;;
         --crowdsec-appsec)
             CROWDSEC_INSTALL="yes"
             CROWDSEC_APPSEC_INSTALL="yes"
+            _bw_implied "$1" CROWDSEC_INSTALL "CrowdSec"
+            _bw_explicit "$1" CROWDSEC_APPSEC_INSTALL
             shift
             ;;
         --redis)
             REDIS_INSTALL="yes"
+            _bw_explicit "$1" REDIS_INSTALL
             shift
             ;;
         --no-redis)
             REDIS_INSTALL="no"
+            _bw_explicit "$1" REDIS_INSTALL
             shift
             ;;
         --redis-host)
             require_value "$1" "$2" "host value"
             REDIS_HOST_INPUT="$2"
             REDIS_INSTALL="no"
+            _bw_implied "$1" REDIS_INSTALL "an external Redis"
+            _bw_explicit "$1" REDIS_HOST_INPUT
             shift 2
             ;;
         --redis-port)
@@ -366,44 +378,60 @@ while [[ $# -gt 0 ]]; do
             fi
             REDIS_PORT_INPUT="$2"
             REDIS_INSTALL="no"
+            _bw_implied "$1" REDIS_INSTALL "an external Redis"
+            _bw_explicit "$1" REDIS_PORT_INPUT
             shift 2
             ;;
         --redis-database)
             require_value "$1" "$2" "database number"
             REDIS_DATABASE_INPUT="$2"
             REDIS_INSTALL="no"
+            _bw_implied "$1" REDIS_INSTALL "an external Redis"
+            _bw_explicit "$1" REDIS_DATABASE_INPUT
             shift 2
             ;;
         --redis-username)
             require_value "$1" "$2" "username value"
             REDIS_USERNAME_INPUT="$2"
             REDIS_INSTALL="no"
+            _bw_implied "$1" REDIS_INSTALL "an external Redis"
+            _bw_explicit "$1" REDIS_USERNAME_INPUT
             shift 2
             ;;
         --redis-password)
             require_value "$1" "$2" "password value"
             REDIS_PASSWORD_INPUT="$2"
             REDIS_INSTALL="no"
+            _bw_implied "$1" REDIS_INSTALL "an external Redis"
+            _bw_explicit "$1" REDIS_PASSWORD_INPUT
             shift 2
             ;;
         --redis-ssl)
             REDIS_SSL_INPUT="yes"
             REDIS_INSTALL="no"
+            _bw_implied "$1" REDIS_INSTALL "an external Redis"
+            _bw_explicit "$1" REDIS_SSL_INPUT
             shift
             ;;
         --redis-no-ssl)
             REDIS_SSL_INPUT="no"
             REDIS_INSTALL="no"
+            _bw_implied "$1" REDIS_INSTALL "an external Redis"
+            _bw_explicit "$1" REDIS_SSL_INPUT
             shift
             ;;
         --redis-ssl-verify)
             REDIS_SSL_VERIFY_INPUT="yes"
             REDIS_INSTALL="no"
+            _bw_implied "$1" REDIS_INSTALL "an external Redis"
+            _bw_explicit "$1" REDIS_SSL_VERIFY_INPUT
             shift
             ;;
         --redis-no-ssl-verify)
             REDIS_SSL_VERIFY_INPUT="no"
             REDIS_INSTALL="no"
+            _bw_implied "$1" REDIS_INSTALL "an external Redis"
+            _bw_explicit "$1" REDIS_SSL_VERIFY_INPUT
             shift
             ;;
         --redis-flavor)
@@ -411,15 +439,18 @@ while [[ $# -gt 0 ]]; do
                 redis|valkey) REDIS_FLAVOR="$2" ;;
                 *) print_error "--redis-flavor must be 'redis' or 'valkey'"; exit 1 ;;
             esac
+            _bw_explicit "$1" REDIS_FLAVOR
             shift 2
             ;;
         --redis-bind)
             require_value "$1" "$2" "bind address"
             REDIS_BIND_INPUT="$2"
+            _bw_explicit "$1" REDIS_BIND_INPUT
             shift 2
             ;;
         --redis-no-password)
             REDIS_AUTOPASS="no"
+            _bw_explicit "$1" REDIS_AUTOPASS
             shift
             ;;
         --redis-maxmemory)
@@ -438,6 +469,7 @@ while [[ $# -gt 0 ]]; do
                     fi
                     ;;
             esac
+            _bw_explicit "$1" REDIS_MAXMEMORY_MB
             shift 2
             ;;
         --redis-maxmemory-policy)
@@ -450,6 +482,7 @@ while [[ $# -gt 0 ]]; do
                     exit 1
                     ;;
             esac
+            _bw_explicit "$1" REDIS_MAXMEMORY_POLICY
             shift 2
             ;;
         --database)
@@ -460,6 +493,7 @@ while [[ $# -gt 0 ]]; do
                 none|skip|sqlite|SQLite) DB_INSTALL="none" ;;
                 *) print_error "--database must be one of: mariadb, postgresql, external, none"; exit 1 ;;
             esac
+            _bw_explicit "$1" DB_INSTALL
             shift 2
             ;;
         --db-engine)
@@ -473,7 +507,9 @@ while [[ $# -gt 0 ]]; do
             # Implies external mode unless the user explicitly picked something else.
             if [ -z "$DB_INSTALL" ]; then
                 DB_INSTALL="external"
+                _bw_implied "$1" DB_INSTALL "an external database"
             fi
+            _bw_explicit "$1" DB_EXTERNAL_ENGINE
             shift 2
             ;;
         --db-host)
@@ -485,7 +521,9 @@ while [[ $# -gt 0 ]]; do
             DB_HOST_INPUT="$2"
             if [ -z "$DB_INSTALL" ]; then
                 DB_INSTALL="external"
+                _bw_implied "$1" DB_INSTALL "an external database"
             fi
+            _bw_explicit "$1" DB_HOST_INPUT
             shift 2
             ;;
         --db-port)
@@ -497,29 +535,36 @@ while [[ $# -gt 0 ]]; do
             DB_PORT_INPUT="$2"
             if [ -z "$DB_INSTALL" ]; then
                 DB_INSTALL="external"
+                _bw_implied "$1" DB_INSTALL "an external database"
             fi
+            _bw_explicit "$1" DB_PORT_INPUT
             shift 2
             ;;
         --db-ssl)
             DB_SSL_INPUT="yes"
+            _bw_explicit "$1" DB_SSL_INPUT
             shift
             ;;
         --db-no-ssl)
             DB_SSL_INPUT="no"
+            _bw_explicit "$1" DB_SSL_INPUT
             shift
             ;;
         --db-ssl-verify)
             DB_SSL_VERIFY_INPUT="yes"
+            _bw_explicit "$1" DB_SSL_VERIFY_INPUT
             shift
             ;;
         --db-no-ssl-verify)
             DB_SSL_VERIFY_INPUT="no"
             print_warning "TLS server certificate verification DISABLED for the database connection."
             print_warning "Use --db-ssl-verify in production — the channel is vulnerable to MitM without it."
+            _bw_explicit "$1" DB_SSL_VERIFY_INPUT
             shift
             ;;
         --db-skip-probe)
             DB_SKIP_PROBE="yes"
+            _bw_explicit "$1" DB_SKIP_PROBE
             shift
             ;;
         --db-name)
@@ -529,6 +574,7 @@ while [[ $# -gt 0 ]]; do
                 exit 1
             fi
             DB_NAME_INPUT="$2"
+            _bw_explicit "$1" DB_NAME_INPUT
             shift 2
             ;;
         --db-user)
@@ -538,6 +584,7 @@ while [[ $# -gt 0 ]]; do
                 exit 1
             fi
             DB_USER_INPUT="$2"
+            _bw_explicit "$1" DB_USER_INPUT
             shift 2
             ;;
         --db-password)
@@ -547,6 +594,7 @@ while [[ $# -gt 0 ]]; do
                 print_error "--db-password fails validation: 8+ chars, no quotes/backslashes, single line."
                 exit 1
             fi
+            _bw_explicit "$1" DB_PASSWORD_INPUT
             shift 2
             ;;
         --ui-admin-user)
@@ -557,6 +605,8 @@ while [[ $# -gt 0 ]]; do
             fi
             UI_ADMIN_USERNAME_INPUT="$2"
             UI_ADMIN_CREATE="yes"
+            _bw_implied "$1" UI_ADMIN_CREATE "a web UI admin account"
+            _bw_explicit "$1" UI_ADMIN_USERNAME_INPUT
             shift 2
             ;;
         --ui-admin-password)
@@ -567,27 +617,34 @@ while [[ $# -gt 0 ]]; do
                 print_error "--ui-admin-password fails BunkerWeb rules: 8+ chars, one lowercase, one uppercase, one digit, one special, single line."
                 exit 1
             fi
+            _bw_implied "$1" UI_ADMIN_CREATE "a web UI admin account"
+            _bw_explicit "$1" UI_ADMIN_PASSWORD_INPUT
             shift 2
             ;;
         --no-ui-admin)
             UI_ADMIN_CREATE="no"
+            _bw_explicit "$1" UI_ADMIN_CREATE
             shift
             ;;
         --ui-https-selfsigned)
             UI_SELFSIGNED_INPUT="yes"
+            _bw_explicit "$1" UI_SELFSIGNED_INPUT
             shift
             ;;
         --no-ui-https-selfsigned)
             UI_SELFSIGNED_INPUT="no"
+            _bw_explicit "$1" UI_SELFSIGNED_INPUT
             shift
             ;;
         --ui-direct|--no-ui-reverse-proxy)
             # full only: expose the UI on its own port instead of behind BunkerWeb.
             UI_REVERSE_PROXY_INPUT="no"
+            _bw_explicit "$1" UI_REVERSE_PROXY_INPUT
             shift
             ;;
         --ui-reverse-proxy)
             UI_REVERSE_PROXY_INPUT="yes"
+            _bw_explicit "$1" UI_REVERSE_PROXY_INPUT
             shift
             ;;
         --ui-listen-ip)
@@ -598,6 +655,7 @@ while [[ $# -gt 0 ]]; do
                 exit 1
             fi
             UI_LISTEN_ADDR_INPUT="$2"
+            _bw_explicit "$1" UI_LISTEN_ADDR_INPUT
             shift 2
             ;;
         --api-listen-ip)
@@ -608,6 +666,7 @@ while [[ $# -gt 0 ]]; do
                 exit 1
             fi
             API_LISTEN_ADDR_INPUT="$2"
+            _bw_explicit "$1" API_LISTEN_ADDR_INPUT
             shift 2
             ;;
         --ui-listen-port)
@@ -617,6 +676,7 @@ while [[ $# -gt 0 ]]; do
                 exit 1
             fi
             UI_LISTEN_PORT_INPUT="$2"
+            _bw_explicit "$1" UI_LISTEN_PORT_INPUT
             shift 2
             ;;
         --api-listen-port)
@@ -626,38 +686,46 @@ while [[ $# -gt 0 ]]; do
                 exit 1
             fi
             API_LISTEN_PORT_INPUT="$2"
+            _bw_explicit "$1" API_LISTEN_PORT_INPUT
             shift 2
             ;;
         --instances)
             require_value "$1" "$2" "instances value"
             BUNKERWEB_INSTANCES_INPUT="$2"
+            _bw_explicit "$1" BUNKERWEB_INSTANCES_INPUT
             shift 2
             ;;
         --manager-ip)
             require_value "$1" "$2" "IP value"
             MANAGER_IP_INPUT="$2"
+            _bw_explicit "$1" MANAGER_IP_INPUT
             shift 2
             ;;
         --server-ip)
             require_value "$1" "$2" "IP value"
             SERVER_IP_INPUT="$2"
+            _bw_explicit "$1" SERVER_IP_INPUT
             shift 2
             ;;
         --dns-resolvers)
             require_value "$1" "$2" "resolver list"
             DNS_RESOLVERS_INPUT="$2"
+            _bw_explicit "$1" DNS_RESOLVERS_INPUT
             shift 2
             ;;
         --api-https)
             API_LISTEN_HTTPS_INPUT="yes"
+            _bw_explicit "$1" API_LISTEN_HTTPS_INPUT
             shift
             ;;
         --api|--enable-api)
             SERVICE_API=yes
+            _bw_explicit "$1" SERVICE_API
             shift
             ;;
         --no-api)
             SERVICE_API=no
+            _bw_explicit "$1" SERVICE_API
             shift
             ;;
         --backup-dir)
@@ -667,10 +735,12 @@ while [[ $# -gt 0 ]]; do
             AUTO_BACKUP="no"; shift ;;
         --epel)
             INSTALL_EPEL="yes"
+            _bw_explicit "$1" INSTALL_EPEL
             shift
             ;;
         --no-epel)
             INSTALL_EPEL="no"
+            _bw_explicit "$1" INSTALL_EPEL
             shift
             ;;
         -q|--quiet)
@@ -731,6 +801,7 @@ if [ -z "$DB_PASSWORD_INPUT" ] && [ -n "${BW_DB_PASSWORD:-}" ]; then
         exit 1
     fi
     DB_PASSWORD_INPUT="$BW_DB_PASSWORD"
+    _bw_explicit BW_DB_PASSWORD DB_PASSWORD_INPUT
 fi
 if [ -z "$UI_ADMIN_PASSWORD_INPUT" ] && [ -n "${BW_UI_ADMIN_PASSWORD:-}" ]; then
     if ! validate_ui_admin_password "$BW_UI_ADMIN_PASSWORD"; then
@@ -738,6 +809,10 @@ if [ -z "$UI_ADMIN_PASSWORD_INPUT" ] && [ -n "${BW_UI_ADMIN_PASSWORD:-}" ]; then
         exit 1
     fi
     UI_ADMIN_PASSWORD_INPUT="$BW_UI_ADMIN_PASSWORD"
+    _bw_explicit BW_UI_ADMIN_PASSWORD UI_ADMIN_PASSWORD_INPUT
+fi
+if [ -z "$REDIS_PASSWORD_INPUT" ] && [ -n "${BW_REDIS_PASSWORD:-}" ]; then
+    _bw_explicit BW_REDIS_PASSWORD REDIS_PASSWORD_INPUT
 fi
 REDIS_PASSWORD_INPUT="${REDIS_PASSWORD_INPUT:-${BW_REDIS_PASSWORD:-}}"
 # Existing Redis passwords go into a single variables.env record.

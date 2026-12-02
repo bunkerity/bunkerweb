@@ -2185,6 +2185,8 @@ Para configuraciones no interactivas o automatizadas, el script se puede control
 | `-h, --help`            | Muestra el mensaje de ayuda con todas las opciones disponibles.                                                                                                                                                  |
 | `--dry-run`             | Muestra lo que se instalaría sin hacerlo.                                                                                                                                                                        |
 
+Si existe un estado guardado de una instalación nueva interrumpida, el script la reanuda y conserva los ajustes guardados. Las opciones que vuelva a pasar con un valor distinto se muestran primero: una ejecución interactiva las lista antes del menú Resume / Start over / Cancel (Resume conserva los valores guardados, Start over usa los nuevos), y una ejecución desatendida (`--yes`, `--quiet`) se detiene con código de salida 1 antes de instalar nada y conserva el estado guardado. Vuelva a ejecutar el script sin esas opciones para reanudar con los valores guardados, o añada `--restart-install` para empezar de nuevo con los nuevos. Las contraseñas, claves y tokens se ocultan en esta lista: solo se muestra el nombre de la opción (el instalador sigue imprimiendo las credenciales que genera en su resumen final). Si una variable de contraseña `BW_*` (`BW_DB_PASSWORD`, `BW_UI_ADMIN_PASSWORD`, `BW_REDIS_PASSWORD`) entra en conflicto y quiere reanudar con los ajustes guardados, elimínela con `unset` antes de volver a ejecutar el script.
+
 **Tipos de instalación:**
 
 | Opción             | Descripción                                                                           |

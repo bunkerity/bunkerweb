@@ -2187,6 +2187,8 @@ For non-interactive or automated setups, the script can be controlled with comma
 | `-h, --help`            | Displays the help message with all available options.                                                                                                                                    |
 | `--dry-run`             | Show what would be installed without doing it.                                                                                                                                           |
 
+When a saved state from an interrupted fresh installation exists, the script resumes from it and keeps the saved settings. Options you pass again with a different value are listed first: an interactive run shows them before the Resume / Start over / Cancel menu (Resume keeps the saved values, Start over uses the new ones), and an unattended run (`--yes`, `--quiet`) stops with exit code 1 before anything is installed and keeps the saved state. Rerun without those options to resume with the saved values, or add `--restart-install` to start over with the new ones. Passwords, keys and tokens are hidden in this list: only the option name is shown (the installer still prints the credentials it generated in its final summary). To resume with the saved settings when a `BW_*` password variable (`BW_DB_PASSWORD`, `BW_UI_ADMIN_PASSWORD`, `BW_REDIS_PASSWORD`) conflicts, unset it before rerunning.
+
 **Installation Types:**
 
 | Option             | Description                                                              |

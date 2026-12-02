@@ -18,6 +18,7 @@
 - [BUGFIX] `core`: `DNS_RESOLVERS` accepts a resolver that contains an earlier one, such as `10.0.0.1 10.0.0.10`, and refuses every real repeat.
 - [BUGFIX] `core`: `API_WHITELIST_IP` no longer refuses IPv6 lists such as `::1 abc::1` as duplicates.
 - [BUGFIX] `installer`: no more server IP question at the end of an install or upgrade; a first install notes which address the URLs use.
+- [BUGFIX] `installer`: a resumed install lists options passed again with another value; an unattended rerun stops instead of silently using the saved ones.
 
 ## v1.6.19~rc2 - 2026/11/30
 

@@ -385,6 +385,25 @@ _BW_STATE_VARS=(
     RESOLVED_SERVER_IP DNS_RESOLVERS_INPUT API_LISTEN_HTTPS_INPUT
     BACKUP_DIRECTORY AUTO_BACKUP INSTALL_EPEL SERVICE_API SERVICE_UI
 )
+# Members of _BW_STATE_VARS that describe how THIS run behaves, not what is
+# installed: a resume keeps the current run's value, and they never conflict.
+# No completed phase's result depends on them: they only pick prompt-or-not
+# and OS-guard overrides (all evaluated before the state loads), the final
+# output channel, or the pre-upgrade backup, which only upgrade_only() reads
+# and a resumed fresh install never reaches.
+_BW_STATE_RUNMODE_VARS=(INTERACTIVE_MODE QUIET_MODE FORCE_INSTALL FORCE_TYPE_CHANGE BACKUP_DIRECTORY AUTO_BACKUP)
+# Secret-bearing members: a conflict on one prints the flag name and "(value hidden)".
+_BW_STATE_SECRET_VARS=(
+    CROWDSEC_API_KEY REDIS_PASSWORD_INPUT REDIS_PASSWORD_GENERATED REDIS_REQUIREPASS_LOCAL
+    DB_PASSWORD_INPUT DB_PASSWORD_GENERATED DB_DSN_GENERATED UI_ADMIN_PASSWORD_INPUT UI_ADMIN_PASSWORD_GENERATED
+)
+# Settings the operator gave on this run, recorded by the argument parser as
+# parallel arrays (see _bw_explicit, _bw_implied): the _BW_STATE_VARS member,
+# the flag or BW_* variable the operator used for it, and, for a setting the
+# option only implies (--redis-host implies REDIS_INSTALL=no), what it means.
+_BW_EXPLICIT_VARS=()
+_BW_EXPLICIT_FLAGS=()
+_BW_EXPLICIT_MEANS=()
 
 # Safe defaults so callers can reference glyphs before tui_init() runs.
 TUI_CURSOR_GLYPH="❯"
