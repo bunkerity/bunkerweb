@@ -118,6 +118,9 @@ jobs:
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
           images: bunkerity/${{ inputs.IMAGE }}
+      - name: Compute APT refresh week
+        id: apt-refresh
+        run: echo "week=$(date -u +%G-W%V)" >> "$GITHUB_OUTPUT"
       # Build cached image
       - name: Build image
         if: inputs.CACHE == true
@@ -126,6 +129,8 @@ jobs:
           context: .
           file: ${{ inputs.DOCKERFILE }}
           target: ${{ inputs.TARGET }}
+          build-args: |
+            APT_REFRESH=${{ steps.apt-refresh.outputs.week }}
           platforms: ${{ inputs.ARCH }}
           load: true
           tags: local/${{ inputs.IMAGE }}
@@ -142,6 +147,8 @@ jobs:
           context: .
           file: ${{ inputs.DOCKERFILE }}
           target: ${{ inputs.TARGET }}
+          build-args: |
+            APT_REFRESH=${{ steps.apt-refresh.outputs.week }}
           platforms: ${{ inputs.ARCH }}
           load: ${{ startsWith(inputs.CACHE_SUFFIX, 'arm') == false }}
           tags: local/${{ inputs.IMAGE }}

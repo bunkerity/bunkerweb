@@ -58,7 +58,12 @@ RUN apt-get update && \
 #     CVE-2026-42497 CVE-2026-12087 CVE-2026-48959 CVE-2026-48961 CVE-2026-48962 CVE-2026-57432
 #     CVE-2026-57433 CVE-2025-15649 CVE-2026-7010 CVE-2026-7017
 #   xz-utils (liblzma5) 5.8.1-1+deb13u1 -> +deb13u2: DSA-6549-1 TEMP-1147318-639065
-RUN apt-get update && apt-get install -y --no-install-recommends apt libapt-pkg7.0 bsdutils libblkid1 liblastlog2-2 libmount1 libsmartcols1 libuuid1 login mount openssl util-linux gzip libc-bin libc6 libpcre2-8-0 libsqlite3-0 perl-base liblzma5 && rm -rf /var/lib/apt/lists/*
+#   zlib1g, ca-certificates: CVE-2026-85091 CVE-2026-76844 CVE-2026-27171 DSA-6572-1
+#   zstd (libzstd1) 1.5.7+dfsg-1 -> +deb13u1: CVE-2026-124851
+#   shadow (login.defs passwd) 1:4.17.4-2 -> +deb13u1: CVE-2026-135901
+# Changing APT_REFRESH rebuilds the pin layer to pick up Debian security fixes.
+ARG APT_REFRESH=""
+RUN apt-get update && apt-get install -y --no-install-recommends apt libapt-pkg7.0 bsdutils libblkid1 liblastlog2-2 libmount1 libsmartcols1 libuuid1 login mount openssl util-linux gzip libc-bin libc6 libpcre2-8-0 libsqlite3-0 perl-base liblzma5 zlib1g ca-certificates libzstd1 login.defs passwd && rm -rf /var/lib/apt/lists/*
 
 # Copy dependencies
 COPY --from=builder --chown=0:101 --chmod=550 /usr/share/bunkerweb /usr/share/bunkerweb
