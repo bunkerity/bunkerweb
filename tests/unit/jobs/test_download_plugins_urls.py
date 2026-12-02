@@ -334,3 +334,23 @@ def test_an_archive_that_cannot_be_extracted_fails_the_job(run, url_server, path
     code, logger = run(url_server.https(path))
     assert code == 2, logger.lines
     assert _installed(run.db) == []
+
+
+def test_a_database_error_fails_the_job_and_the_next_run_retries(run, url_server, monkeypatch):
+    """The files are on disk but the database refused them: the job says so instead of claiming the plugins were installed, and the next run writes them."""
+    url_server.routes["/a.tar.gz"] = (200, _plugin_tar("a"), {})
+    update = run.db.update_external_plugins
+    monkeypatch.setattr(run.db, "update_external_plugins", lambda *args, **kwargs: "database unavailable")
+
+    code, logger = run(url_server.https("/a.tar.gz"))
+
+    assert code == 2, logger.lines
+    assert any("database unavailable" in line for line in logger.lines["error"])
+    assert "External plugins downloaded and installed" not in logger.lines["info"], logger.lines
+    assert _installed(run.db) == []
+
+    monkeypatch.setattr(run.db, "update_external_plugins", update)
+    code, logger = run(url_server.https("/a.tar.gz"))
+
+    assert code == 1, logger.lines
+    assert _installed(run.db) == ["a"]

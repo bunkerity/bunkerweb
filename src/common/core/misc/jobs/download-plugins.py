@@ -403,6 +403,10 @@ try:
         # `status`, not 0: a URL that failed above must still fail the job when nothing else installed.
         sys_exit(status)
 
+    # A failed run (2) never claims the plugins were installed: the files are on disk but a URL, the database or a removal failed.
+    if status == 2:
+        sys_exit(status)
+
     status = max(status, 1)
     LOGGER.info("External plugins downloaded and installed")
 

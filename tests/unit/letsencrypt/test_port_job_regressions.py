@@ -25,6 +25,7 @@ def test_zerossl_order_preserves_retry_zero(tmp_path, value, expected):
     module.select_account_id = Mock(return_value="")
     module.stream_certbot = Mock(return_value=True)
     module.Popen = Mock(return_value=SimpleNamespace(returncode=0))
+    module.JOBS_PATH = tmp_path  # the http challenge builds its hook commands from it
     config = {
         "acme_server": "zerossl",
         "server_names": "example.com",
