@@ -1,12 +1,13 @@
 from datetime import datetime
 from hashlib import sha256
 from json import JSONDecodeError, dump, loads
-from os import environ, getenv, sep
+from os import environ, fdopen, fsync, getenv, replace, sep
 from os.path import join
 from pathlib import Path
 from secrets import token_hex
 from stat import S_IRUSR, S_IWUSR
 from sys import exit, path as sys_path
+from tempfile import mkstemp
 from time import sleep
 from traceback import format_exc
 
@@ -152,6 +153,28 @@ if API_SSL_ENABLED and API_SSL_CERTFILE and API_SSL_KEYFILE:
         ca_certs = API_SSL_CA_CERTS
 
 
+def _read_text_or_none(path: Path):
+    try:
+        return path.read_text(encoding="utf-8").strip()
+    except OSError:
+        return None
+
+
+def _write_secret_file(path: Path, content: str) -> None:
+    """Replace ``path`` with ``content`` (mode 600) in one step: a concurrent reader sees the old or the new file, never a partial one."""
+    # mkstemp: random name, exclusive create, mode 600. It needs write access to the directory, not only to the file.
+    fd, tmp_name = mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
+    tmp_path = Path(tmp_name)
+    try:
+        with fdopen(fd, "w", encoding="utf-8") as file:
+            file.write(content)
+            file.flush()
+            fsync(file.fileno())
+        replace(tmp_path, path)
+    finally:
+        tmp_path.unlink(missing_ok=True)
+
+
 def on_starting(server):
     TMP_DIR.mkdir(parents=True, exist_ok=True)
     TMP_UI_DIR.mkdir(parents=True, exist_ok=True)
@@ -181,8 +204,30 @@ def on_starting(server):
         keys_loaded = False
         keys_generated = False
 
-        # * Step 1: Load Biscuit keys from files and validate
-        if BISCUIT_PUBLIC_KEY_FILE.is_file() and BISCUIT_PRIVATE_KEY_FILE.is_file():
+        # * Step 1: Keys supplied through the environment (or Docker secrets) are authoritative: they replace any key files
+        # left by an earlier start, which is what makes a rotation after a compromise effective. A bad or half-supplied
+        # pair stops the start instead of falling back to the old files.
+        pub_hex_env = getenv("BISCUIT_PUBLIC_KEY", "").strip()
+        priv_hex_env = getenv("BISCUIT_PRIVATE_KEY", "").strip()
+        if pub_hex_env or priv_hex_env:
+            if not (pub_hex_env and priv_hex_env):
+                raise ValueError(
+                    "BISCUIT_PUBLIC_KEY and BISCUIT_PRIVATE_KEY must be set together; set both to rotate the keys, or neither to keep the current ones."
+                )
+            try:
+                derived_public_key = KeyPair.from_private_key(PrivateKey(priv_hex_env)).public_key
+                keys_match = derived_public_key.to_bytes() == PublicKey(pub_hex_env).to_bytes()
+            except Exception:
+                raise ValueError("BISCUIT_PUBLIC_KEY or BISCUIT_PRIVATE_KEY is not a valid Biscuit key; not falling back to the key files.") from None
+            if not keys_match:
+                raise ValueError("BISCUIT_PUBLIC_KEY does not match BISCUIT_PRIVATE_KEY; not falling back to the key files.")
+            biscuit_public_key_hex = pub_hex_env
+            biscuit_private_key_hex = priv_hex_env
+            keys_loaded = True
+            LOGGER.info("Valid Biscuit keys successfully loaded from environment variables.")
+
+        # * Step 2: Otherwise load Biscuit keys from files and validate
+        elif BISCUIT_PUBLIC_KEY_FILE.is_file() and BISCUIT_PRIVATE_KEY_FILE.is_file():
             try:
                 pub_hex = BISCUIT_PUBLIC_KEY_FILE.read_text().strip()
                 priv_hex = BISCUIT_PRIVATE_KEY_FILE.read_text().strip()
@@ -200,24 +245,6 @@ def on_starting(server):
                 LOGGER.error(f"Failed to load or validate Biscuit keys from files: {e}. Falling back.")
                 biscuit_public_key_hex = None  # Ensure reset if loading failed
                 biscuit_private_key_hex = None
-
-        # * Step 2: Check environment variables if no valid files loaded
-        if not keys_loaded:
-            pub_hex_env = getenv("BISCUIT_PUBLIC_KEY", "").strip()
-            priv_hex_env = getenv("BISCUIT_PRIVATE_KEY", "").strip()
-            if pub_hex_env and priv_hex_env:
-                try:
-                    # Validate by attempting to load
-                    PublicKey(pub_hex_env)
-                    PrivateKey(priv_hex_env)
-                    biscuit_public_key_hex = pub_hex_env
-                    biscuit_private_key_hex = priv_hex_env
-                    keys_loaded = True
-                    LOGGER.info("Valid Biscuit keys successfully loaded from environment variables.")
-                except Exception as e:
-                    LOGGER.error(f"Failed to validate Biscuit keys from environment variables: {e}. Falling back.")
-                    biscuit_public_key_hex = None  # Ensure reset if env validation failed
-                    biscuit_private_key_hex = None
 
         # * Step 3: Generate new keys if none found or loaded/validated successfully
         if not keys_loaded:
@@ -245,29 +272,22 @@ def on_starting(server):
         public_key_changed = previous_public_key_hash is None or current_public_key_hash != previous_public_key_hash
         private_key_changed = previous_private_key_hash is None or current_private_key_hash != previous_private_key_hash
 
-        if public_key_changed or private_key_changed or keys_generated:
+        # The files are the source the workers and the token route read: they must hold the keys in use even when a hash file says "unchanged"
+        files_stale = (
+            _read_text_or_none(BISCUIT_PUBLIC_KEY_FILE) != biscuit_public_key_hex or _read_text_or_none(BISCUIT_PRIVATE_KEY_FILE) != biscuit_private_key_hex
+        )
+
+        if public_key_changed or private_key_changed or keys_generated or files_stale:
             if keys_generated:
                 LOGGER.warning("Saving newly generated Biscuit keys.")
             else:
                 LOGGER.warning("The Biscuit keys have changed or are being set for the first time.")
 
-            # Update public key file and hash
-            with BISCUIT_PUBLIC_KEY_FILE.open("w", encoding="utf-8") as file:
-                file.write(biscuit_public_key_hex)
-            set_secure_permissions(BISCUIT_PUBLIC_KEY_FILE)
-
-            with BISCUIT_PUBLIC_KEY_HASH_FILE.open("w", encoding="utf-8") as file:
-                file.write(current_public_key_hash)
-            set_secure_permissions(BISCUIT_PUBLIC_KEY_HASH_FILE)
-
-            # Update private key file and hash
-            with BISCUIT_PRIVATE_KEY_FILE.open("w", encoding="utf-8") as file:
-                file.write(biscuit_private_key_hex)
-            set_secure_permissions(BISCUIT_PRIVATE_KEY_FILE)
-
-            with BISCUIT_PRIVATE_KEY_HASH_FILE.open("w", encoding="utf-8") as file:
-                file.write(current_private_key_hash)
-            set_secure_permissions(BISCUIT_PRIVATE_KEY_HASH_FILE)
+            # Each file is replaced atomically (mode 600); the hash files follow once both key files are in place
+            _write_secret_file(BISCUIT_PUBLIC_KEY_FILE, biscuit_public_key_hex)
+            _write_secret_file(BISCUIT_PRIVATE_KEY_FILE, biscuit_private_key_hex)
+            _write_secret_file(BISCUIT_PUBLIC_KEY_HASH_FILE, current_public_key_hash)
+            _write_secret_file(BISCUIT_PRIVATE_KEY_HASH_FILE, current_private_key_hash)
         else:
             LOGGER.info("The Biscuit keys have not changed since the last restart.")
 
@@ -319,6 +339,7 @@ def on_starting(server):
             override_api_creds = getenv("OVERRIDE_API_CREDS", "no").lower() == "yes"
             if API_USER["method"] == "manual" or override_api_creds:
                 updated = False
+                old_api_username = API_USER["username"]
                 if env_api_username and API_USER["username"] != env_api_username:
                     API_USER["username"] = env_api_username
                     updated = True
@@ -343,6 +364,7 @@ def on_starting(server):
                     err = DB.update_api_user(
                         API_USER["username"],
                         API_USER["password"],
+                        old_username=old_api_username,
                         method="manual",
                     )
                     if err:
@@ -405,10 +427,129 @@ def on_starting(server):
         set_secure_permissions(API_ACL_FILE)
         LOGGER.info(f"ACL cache written to {API_ACL_FILE}")
     except Exception as e:
-        LOGGER.error(f"Failed to build ACL cache: {e}")
+        LOGGER.error(f"Failed to build ACL cache: {type(e).__name__}")
 
     # Optional: bootstrap API users and permissions from a JSON file
     # Env: API_ACL_BOOTSTRAP_FILE (defaults to /var/lib/bunkerweb/api_acl_bootstrap.json if present)
+    #
+    # Every restriction the file states (a permission stated false, "admin": false) is collected into `pending` before the first database call
+    # touches it, as {key: (user, grant, verify)}. An entry leaves `pending` only when `verify()` reads the stored state back and finds the
+    # restriction in place (or the user absent). The calls that apply a restriction are best effort and their outcome is never what counts: whatever
+    # is still in `pending` after the block, for any reason (a call answered an error, a call raised, a branch was skipped, an outer handler
+    # caught something), stops the start. No code path can leave a restriction unverified without being listed here.
+    pending: dict = {}
+
+    # The global scope is stored as NULL (dict form), "*" or "" (list form, as written; the token route reads all three as "*"),
+    # so a revocation on it covers every spelling. No row means no change and no log.
+    def _scopes(resource_id):
+        return (None, "*", "") if resource_id in (None, "*", "") else (resource_id,)
+
+    def _holds(username: str, permission: str, resource_type: str, resource_id) -> bool | None:
+        """Whether the grant is stored, or None when the stored state could not be read."""
+        try:
+            rows = DB.get_api_permissions(username, resource_type=resource_type)  # granted rows only
+        except Exception:
+            return None
+        return any(row.permission == permission and row.resource_id in _scopes(resource_id) for row in rows or [])
+
+    def _admin_flag_cleared(username: str) -> bool:
+        """True when the stored list of users says the user is not an admin or does not exist; False when it holds the flag or could not be read."""
+        try:
+            return not dict(DB.list_api_users()).get(username, False)
+        except Exception:
+            return False
+
+    def _err_of(call, *args, **kwargs) -> str:
+        """The error a database call answered, or the type name of the exception it raised (the text of a driver error is never logged)."""
+        try:
+            return call(*args, **kwargs) or ""
+        except Exception as e:
+            return type(e).__name__
+
+    # What the file states that cannot be read as a restriction or a grant. The start stops on any of them (see below): a file the operator wrote to
+    # restrict someone, and that the API cannot understand completely, is never read as "no restriction". A line names the user entry and the kind of
+    # the malformed value, never the value (it may be a secret typed in the wrong place).
+    problems: list = []
+
+    def _kind(value) -> str:
+        return "null" if value is None else type(value).__name__
+
+    def _read_users(users_obj):
+        """The (name, entry) pairs of the file; an entry that is not a mapping, or has no usable name, is a problem and is not applied."""
+        pairs = []
+        if isinstance(users_obj, dict):
+            for index, (uname, udata) in enumerate(users_obj.items()):
+                if not isinstance(uname, str) or not uname:
+                    problems.append(f"user entry #{index + 1} has no name")
+                elif not isinstance(udata, dict):
+                    problems.append(f"entry of API user {uname!r} is a JSON {_kind(udata)}, not an object")
+                else:
+                    pairs.append((uname, udata))
+        elif isinstance(users_obj, list):
+            for index, entry in enumerate(users_obj):
+                if not isinstance(entry, dict):
+                    problems.append(f"users[{index}] is a JSON {_kind(entry)}, not an object")
+                elif not isinstance(entry.get("username"), str) or not entry["username"].strip():
+                    problems.append(f"users[{index}] has no username, or it is not a non-empty string (found a JSON {_kind(entry.get('username'))})")
+                else:
+                    pairs.append((entry["username"].strip(), entry))
+        else:
+            problems.append(f'"users" is a JSON {_kind(users_obj)}, not an object or a list')
+        return pairs
+
+    def _collect_permission(uname: str, where: str, pname, rtype, rid, granted):
+        """Record one permission entry; `granted` of any other type than a JSON boolean is ignored, as the loop does."""
+        if not isinstance(pname, str) or not isinstance(rtype, str) or not (rid is None or isinstance(rid, str)):
+            bad = [n for n, ok in (("permission", isinstance(pname, str)), ("resource_type", isinstance(rtype, str))) if not ok]
+            bad += ["resource_id"] if not (rid is None or isinstance(rid, str)) else []
+            problems.append(f"permission {where} of API user {uname!r} has a {' and a '.join(bad)} that is not a string")
+            return
+        key = (uname, pname, rtype, _scopes(rid))
+        if granted is False:
+            pending[key] = (uname, f"{pname} on {rtype}/{rid or '*'}", lambda: _holds(uname, pname, rtype, rid) is False)
+        elif granted is True:
+            pending.pop(key, None)
+
+    def _collect_restrictions(pairs):
+        """Fill `pending` from the users of the file, in the order the loop applies them (a later true for the same grant cancels an earlier false).
+
+        One malformed-entry-tolerant pass: every well-formed restriction is recorded and every malformed entry is remembered in `problems`.
+        """
+        for uname, udata in pairs:
+            try:
+                if udata.get("admin") is False:
+                    pending[(uname, "the admin flag")] = (uname, "the admin flag", lambda uname=uname: _admin_flag_cleared(uname))
+                perms = udata.get("permissions")
+                if perms is None:
+                    continue
+                if isinstance(perms, dict):
+                    for r_index, (rtype, rid_map) in enumerate(perms.items()):
+                        if not isinstance(rtype, str) or not isinstance(rid_map, dict):
+                            problems.append(
+                                f"permissions[{r_index}] of API user {uname!r} is not a resource type holding an object (found a JSON {_kind(rid_map)})"
+                            )
+                            continue
+                        for i_index, (rid, perm_map) in enumerate(rid_map.items()):
+                            where = f"permissions[{r_index}][{i_index}]"
+                            if not (rid is None or isinstance(rid, str)) or not isinstance(perm_map, dict):
+                                problems.append(f"{where} of API user {uname!r} is not a resource id holding an object (found a JSON {_kind(perm_map)})")
+                                continue
+                            for pname, granted in perm_map.items():
+                                _collect_permission(uname, where, pname, rtype, None if rid in (None, "*", "") else rid, granted)
+                elif isinstance(perms, list):
+                    for index, p in enumerate(perms):
+                        if not isinstance(p, dict):
+                            problems.append(f"permissions[{index}] of API user {uname!r} is a JSON {_kind(p)}, not an object")
+                            continue
+                        _collect_permission(
+                            uname, f"permissions[{index}]", p.get("permission"), p.get("resource_type"), p.get("resource_id"), p.get("granted", True)
+                        )
+                else:
+                    problems.append(f'"permissions" of API user {uname!r} is a JSON {_kind(perms)}, not an object or a list')
+            except Exception as e:
+                problems.append(f"the entry of API user {uname!r} could not be read ({type(e).__name__})")
+
+    collection_done = False
     try:
         bootstrap_path = (getenv("API_ACL_BOOTSTRAP_FILE", "") or "").strip()
         default_bootstrap = LIB_DIR.joinpath("api_acl_bootstrap.json")
@@ -418,38 +559,82 @@ def on_starting(server):
         if bootstrap_path:
             bp = Path(bootstrap_path)
             if not bp.is_file():
-                LOGGER.warning(f"API_ACL_BOOTSTRAP_FILE set but not found: {bootstrap_path}")
+                if bp.exists():
+                    problems.append("API_ACL_BOOTSTRAP_FILE points to something that is not a regular file")
+                else:
+                    LOGGER.warning(f"API_ACL_BOOTSTRAP_FILE set but not found: {bootstrap_path}")
             else:
                 LOGGER.info(f"Bootstrapping API users/permissions from {bootstrap_path}")
-                raw = bp.read_text(encoding="utf-8")
-                data = loads(raw)
+                data = None
+                try:
+                    data = loads(bp.read_text(encoding="utf-8"))
+                except JSONDecodeError as e:
+                    problems.append(f"the file is not valid JSON (line {e.lineno}, column {e.colno})")
+                except Exception as e:
+                    problems.append(f"the file cannot be read ({type(e).__name__})")
+                if data is not None and not isinstance(data, dict):
+                    problems.append(f"the top level of the file is a JSON {_kind(data)}, not an object")
+                    data = None
+                elif data is None and not problems:
+                    problems.append("the top level of the file is a JSON null, not an object")
 
-                users_obj = data.get("users", [])
-                # Allow both dict and list forms
-                if isinstance(users_obj, dict):
-                    iterable = [(uname, udata) for uname, udata in users_obj.items()]
-                elif isinstance(users_obj, list):
-                    iterable = []
-                    for entry in users_obj:
-                        if isinstance(entry, dict) and "username" in entry:
-                            uname = str(entry.get("username", "")).strip()
-                            if uname:
-                                iterable.append((uname, entry))
-                else:
-                    iterable = []
+                # A file that could not be read has no entries to apply; the start stops below.
+                iterable = _read_users(data.get("users", [])) if data is not None else []
+                _collect_restrictions(iterable)
+                collection_done = True
 
-                # Helper: check if user exists and admin flag
-                def _get_user(username: str):
+                def _get_admin():
                     try:
-                        u = DB.get_api_user(username=username)  # type: ignore[arg-type]
-                        return u
+                        return DB.get_api_user()
                     except Exception:
                         return None
+
+                # A lookup that failed is not an absence: None means the user is not stored, LOOKUP_FAILED that the store could not say.
+                LOOKUP_FAILED = object()
+
+                def _get_user(username: str):
+                    try:
+                        return DB.get_api_user(username=username)  # type: ignore[arg-type]
+                    except Exception as e:
+                        LOGGER.error(f"Couldn't look up API user {username}: {type(e).__name__}")
+                        return LOOKUP_FAILED
+
+                # A permission the file states as false is revoked (the row is kept with granted=false, and none is created
+                # for a grant that never existed). A permission the file does not mention is left as it is. Whether it worked is not
+                # decided here: `pending` is verified by a read-back once the block is done.
+                def _revoke(username: str, permission: str, resource_type: str, resource_id):
+                    for scope_id in _scopes(resource_id):
+                        err = _err_of(DB.revoke_api_permission, username, permission, resource_type=resource_type, resource_id=scope_id)
+                        if err:
+                            LOGGER.error(f"Couldn't revoke {username}:{permission} on {resource_type}/{scope_id or '*'}: {err}")
+
+                # Only a JSON true grants and only a JSON false revokes. Any other value ("false", 0, null, ...) is ignored,
+                # so a typo can neither grant nor leave an operator believing a permission was revoked. Under 1.6.18 such a
+                # value granted, so the warning says what is stored now.
+                def _ignore_value(username: str, permission: str, scope: str, value, state: str):
+                    LOGGER.warning(
+                        f"Ignoring {username}:{permission} on {scope}: expected true or false, got {value!r}. {state} Use JSON true or false to change it."
+                    )
+
+                def _permission_state(username: str, permission: str, resource_type: str, resource_id) -> str:
+                    held = _holds(username, permission, resource_type, resource_id)
+                    if held is None:
+                        return f"The stored permissions of {username} could not be read."
+                    return f"{username} currently holds this permission." if held else f"{username} does not hold this permission."
+
+                # An explicit "admin": false demotes an existing admin. Tokens issued before the demotion carry admin(true) until they expire.
+                # Returns whether the call succeeded; whether the flag is cleared is decided by the read-back of `pending`.
+                def _demote(username: str) -> bool:
+                    err = _err_of(DB.demote_api_user, username)
+                    if err:
+                        LOGGER.error(f"Couldn't remove the admin flag of API user {username}: {err}")
+                    return not err
 
                 for uname, udata in iterable:
                     if not uname:
                         continue
-                    admin_flag = bool(udata.get("admin", False)) if isinstance(udata, dict) else False
+                    # Only a JSON true makes a new user an admin (`"admin": "false"` is a non-empty string, truthy for `bool`).
+                    admin_flag = isinstance(udata, dict) and udata.get("admin") is True
                     pwd_hash = None
                     if isinstance(udata, dict):
                         # Accept either plaintext password or bcrypt hash
@@ -482,31 +667,56 @@ def on_starting(server):
                             pwd_hash = gen_password_hash(plain)
 
                     existing = _get_user(uname)
+                    lookup_failed = existing is LOOKUP_FAILED
+                    if lookup_failed:
+                        existing = None
                     if existing:
                         # Update password if provided
                         if pwd_hash is not None:
-                            err = DB.update_api_user(uname, pwd_hash, method="manual")
+                            err = _err_of(DB.update_api_user, uname, pwd_hash, method="manual")
                             if err:
                                 LOGGER.error(f"Couldn't update API user {uname}: {err}")
+
+                        # An absent "admin" key, or true, changes nothing.
+                        if isinstance(udata, dict) and "admin" in udata:
+                            if udata["admin"] is False:
+                                if _demote(uname) and not _get_admin():
+                                    LOGGER.warning(
+                                        f'No admin API user remains after "admin": false for {uname}. "admin": true in the bootstrap file does not promote an '
+                                        "existing user: list the user to demote before the new admin, or use API_TOKEN."
+                                    )
+                            elif udata["admin"] is not True:
+                                is_admin = bool(existing.get("admin") if isinstance(existing, dict) else getattr(existing, "admin", False))
+                                _ignore_value(
+                                    uname, "admin", "user", udata["admin"], f"{uname} is currently an admin." if is_admin else f"{uname} is not an admin."
+                                )
                     else:
                         # No user -> create
+                        if isinstance(udata, dict) and "admin" in udata and udata["admin"] is not True and udata["admin"] is not False:
+                            _ignore_value(uname, "admin", "user", udata["admin"], f"{uname} is not an admin (a new user is created without the admin flag).")
                         if pwd_hash is None:
                             # Generate a secure random password when not provided
                             rand_pwd = token_hex(24)
                             pwd_hash = gen_password_hash(rand_pwd)
                             LOGGER.warning(f"No password provided for {uname}; generated a random one. Please rotate it.")
 
-                        ret = DB.create_api_user(uname, pwd_hash, admin=admin_flag, method="manual")
+                        ret = _err_of(DB.create_api_user, uname, pwd_hash, admin=admin_flag, method="manual")
                         if ret:
                             if admin_flag and "An admin user already exists" in ret:
                                 LOGGER.warning(f"Admin user already exists; creating {uname} as non-admin")
-                                ret2 = DB.create_api_user(uname, pwd_hash, admin=False, method="manual")
+                                ret2 = _err_of(DB.create_api_user, uname, pwd_hash, admin=False, method="manual")
                                 if ret2:
                                     LOGGER.error(f"Couldn't create API user {uname}: {ret2}")
                             elif "already exists" in ret:
                                 LOGGER.info(f"User {uname} already exists; skipping creation")
+                                # The user is stored although the lookup did not say so: a restriction the file states still applies.
+                                if isinstance(udata, dict) and udata.get("admin") is False:
+                                    _demote(uname)
                             else:
                                 LOGGER.error(f"Couldn't create API user {uname}: {ret}")
+                                # Whether the user exists is unknown (the lookup failed too): its stated restriction cannot be verified.
+                                if lookup_failed and isinstance(udata, dict) and udata.get("admin") is False:
+                                    _demote(uname)
 
                     # Apply permissions if provided
                     perms = {}
@@ -526,12 +736,20 @@ def on_starting(server):
                                             for pname, granted in perm_map.items():
                                                 if not isinstance(pname, str):
                                                     continue
-                                                if bool(granted):
+                                                if granted is True:
                                                     # grant_api_permission() logs a warning when an admin-equivalent
                                                     # (code-execution-capable) write scope is granted to a non-admin user.
-                                                    err = DB.grant_api_permission(uname, pname, resource_type=rtype, resource_id=rid_norm, granted=True)
+                                                    err = _err_of(
+                                                        DB.grant_api_permission, uname, pname, resource_type=rtype, resource_id=rid_norm, granted=True
+                                                    )
                                                     if err:
                                                         LOGGER.warning(f"Couldn't grant {uname}:{pname} on {rtype}/{rid_norm or '*'}: {err}")
+                                                elif granted is False:
+                                                    _revoke(uname, pname, rtype, rid_norm)
+                                                else:
+                                                    _ignore_value(
+                                                        uname, pname, f"{rtype}/{rid_norm or '*'}", granted, _permission_state(uname, pname, rtype, rid_norm)
+                                                    )
                                 else:
                                     LOGGER.warning(f"Invalid permissions format for user {uname} at resource_type={rtype}")
                         elif isinstance(perms, list):
@@ -541,17 +759,40 @@ def on_starting(server):
                                 pname = p.get("permission")
                                 rtype = p.get("resource_type")
                                 rid = p.get("resource_id")
-                                granted = bool(p.get("granted", True))
-                                if isinstance(pname, str) and isinstance(rtype, str) and granted:
-                                    err = DB.grant_api_permission(uname, pname, resource_type=rtype, resource_id=rid, granted=True)
+                                granted = p.get("granted", True)
+                                # A malformed item is already in `problems` and stops the start; it is not applied, nor is its value logged.
+                                if not (isinstance(pname, str) and isinstance(rtype, str) and (rid is None or isinstance(rid, str))):
+                                    continue
+                                if granted is True:
+                                    err = _err_of(DB.grant_api_permission, uname, pname, resource_type=rtype, resource_id=rid, granted=True)
                                     if err:
                                         LOGGER.warning(f"Couldn't grant {uname}:{pname} on {rtype}/{rid or '*'}: {err}")
+                                elif granted is False:
+                                    _revoke(uname, pname, rtype, rid)
+                                else:
+                                    _ignore_value(uname, pname, f"{rtype}/{rid or '*'}", granted, _permission_state(uname, pname, rtype, rid))
                     except Exception as e:
-                        LOGGER.error(f"Failed to apply permissions for {uname}: {e}")
-    except JSONDecodeError as e:
-        LOGGER.error(f"Invalid JSON in API ACL bootstrap file: {e}")
+                        LOGGER.error(f"Failed to apply permissions for {uname}: {type(e).__name__}")
     except Exception as e:
-        LOGGER.error(f"Error while bootstrapping API ACL: {e}")
+        LOGGER.error(f"Error while bootstrapping API ACL: {type(e).__name__}")
+        if not collection_done:
+            # The file could not even be located or collected: whatever it restricts is unknown.
+            problems.append(f"the file could not be read completely ({type(e).__name__})")
+
+    # A restriction that was not read back as stored is still a grant: a token issued after this start would carry it. Do not serve.
+    def _verified(verify) -> bool:
+        try:
+            return bool(verify())
+        except Exception:
+            return False
+
+    unverified = [(username, grant) for username, grant, verify in pending.values() if not _verified(verify)]
+    if problems or unverified:
+        for problem in problems:
+            LOGGER.critical(f"API ACL bootstrap file: {problem}. A restriction in it may be missing from what was applied. Exiting.")
+        for username, grant in unverified:
+            LOGGER.critical(f"Couldn't verify that {grant} of API user {username} is revoked. The stored grant would stay valid for new tokens. Exiting.")
+        exit(1)
 
     # Safety check: ensure at least one auth path is configured
     try:

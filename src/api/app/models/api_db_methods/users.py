@@ -90,6 +90,28 @@ class APIUsersMethodsMixin(DatabaseMixinBase):
             rows = session.execute(select(API_users.username, API_users.admin)).all()
             return [(u, bool(a)) for (u, a) in rows]
 
+    def demote_api_user(self, username: str) -> str:
+        """Clear the admin flag of an API user (no-op when the user is not an admin). Returns an error message or an empty string."""
+        with self._db_session() as session:
+            if self.readonly:
+                return "The database is read-only, the changes will not be saved"
+
+            user = session.scalars(select(API_users).filter_by(username=username).limit(1)).first()
+            if not user:
+                return f"User {username} doesn't exist"
+            if not user.admin:
+                return ""
+
+            user.admin = False
+            user.update_date = datetime.now().astimezone()
+
+            try:
+                session.commit()
+            except BaseException as e:
+                return str(e)
+
+        return ""
+
     def update_api_user(
         self,
         username: str,
