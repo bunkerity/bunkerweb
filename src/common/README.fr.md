@@ -120,10 +120,15 @@ Limites à connaître :
     | `HTTPS_PORT`            | `8443`            | multisite | Oui      | **Port HTTPS :** Numéro de port pour le trafic HTTPS. Laisser vide pour désactiver l'écoute HTTPS. |
     | `USE_IPV6`              | `no`              | global    | Non      | **Support IPv6 :** Active la connectivité IPv6.                                                    |
     | `DNS_RESOLVERS`         | `127.0.0.11`      | global    | Non      | **Résolveurs DNS :** Adresses des résolveurs à utiliser.                                           |
-    | `CLIENT_BODY_TIMEOUT`   | `10s`             | global    | Non      | **Timeout corps client :** Délai de lecture du corps de la requête client.                         |
-    | `CLIENT_HEADER_TIMEOUT` | `10s`             | global    | Non      | **Timeout en-têtes client :** Délai de lecture des en-têtes de la requête client.                  |
+    | `DNS_FAILURE_CACHE_TIME` | `60` | global    | Non      | **Durée de mémorisation des échecs DNS :** Secondes pendant lesquelles un échec de requête DNS est mémorisé avant d'être renvoyé (de 1 à 3600). |
+    | `CLIENT_BODY_TIMEOUT`   | `10s`             | multisite | Non      | **Timeout corps client :** Délai de lecture du corps de la requête client.                         |
+    | `CLIENT_HEADER_TIMEOUT` | `10s`             | multisite | Non      | **Timeout en-têtes client :** Délai de lecture des en-têtes de la requête client.                  |
     | `KEEPALIVE_TIMEOUT`     | `15s`             | global    | Non      | **Timeout keepalive :** Délai des connexions client en keepalive.                                  |
     | `SEND_TIMEOUT`          | `10s`             | global    | Non      | **Timeout d'envoi :** Délai maximal de transmission de la réponse au client.                       |
+
+    Un échec de requête DNS (timeout, SERVFAIL, REFUSED) est mémorisé pendant `DNS_FAILURE_CACHE_TIME` secondes : une panne du résolveur n'envoie plus de requêtes DNS inverses et DNSBL à chaque requête. Un échec mémorisé n'est jamais traité comme un enregistrement absent.
+
+    Définissez `CLIENT_HEADER_TIMEOUT` et `CLIENT_BODY_TIMEOUT` par service pour les flux gRPC de longue durée (par exemple, `netbird.example.com_CLIENT_HEADER_TIMEOUT=1d`). Gardez le `CLIENT_HEADER_TIMEOUT` global court : il borne aussi les handshakes TLS du serveur par défaut et le temps pendant lequel des handshakes incomplets peuvent maintenir d'anciens workers après un rechargement. Les directives `client_header_timeout` ou `client_body_timeout` déjà présentes dans des configurations personnalisées `server-http` continuent de fonctionner quand le service hérite de la valeur globale. Supprimez la directive personnalisée correspondante lorsque vous définissez un timeout différent pour un service, afin d'éviter les directives en double.
 
 === "Paramètres serveur Stream"
 
@@ -150,7 +155,7 @@ Limites à connaître :
     | ------------------------------ | ----------------- | -------- | -------- | ------------------------------------------------------------------------------------- |
     | `WORKERLOCK_MEMORY_SIZE`       | `48k`             | global   | Non      | **Mémoire workerlock :** Taille de lua_shared_dict pour l’initialisation des workers. |
     | `DATASTORE_MEMORY_SIZE`        | `64m`             | global   | Non      | **Mémoire datastore :** Taille du datastore interne.                                  |
-    | `DATASTORE_LRU_SIZE`           | `1k`              | global   | Non      | **Taille du LRU datastore :** Nombre d'emplacements pour le LRU du datastore partagé par worker. Accepte un entier ou les suffixes `k`/`m` (par exemple `1k`, `10k`, `1m`). |
+    | `DATASTORE_LRU_SIZE`           | `10k`             | global   | Non      | **Taille du LRU datastore :** Nombre d'emplacements pour le LRU du datastore partagé par worker. Accepte un entier ou les suffixes `k`/`m` (par exemple `1k`, `10k`, `1m`). |
     | `CACHESTORE_MEMORY_SIZE`       | `64m`             | global   | Non      | **Mémoire cachestore :** Taille du cache interne.                                     |
     | `CACHESTORE_IPC_MEMORY_SIZE`   | `16m`             | global   | Non      | **Mémoire cachestore IPC :** Taille du cache interne (IPC).                           |
     | `CACHESTORE_MISS_MEMORY_SIZE`  | `16m`             | global   | Non      | **Mémoire cachestore miss :** Taille du cache interne (miss).                         |

@@ -120,10 +120,15 @@ Zu beachtende Grenzen:
     | `HTTPS_PORT`            | `8443`       | multisite | Ja       | **HTTPS-Port:** Portnummer für HTTPS-Verkehr. Leer lassen, um HTTPS-Listening zu deaktivieren. |
     | `USE_IPV6`              | `no`         | global    | Nein     | **IPv6-Unterstützung:** IPv6-Konnektivität aktivieren.                                         |
     | `DNS_RESOLVERS`         | `127.0.0.11` | global    | Nein     | **DNS-Resolver:** DNS-Adressen der zu verwendenden Resolver.                                   |
-    | `CLIENT_BODY_TIMEOUT`   | `10s`        | global    | Nein     | **Client-Body-Timeout:** Timeout zum Lesen des Request-Bodys vom Client.                       |
-    | `CLIENT_HEADER_TIMEOUT` | `10s`        | global    | Nein     | **Client-Header-Timeout:** Timeout zum Lesen der Request-Header vom Client.                    |
+    | `DNS_FAILURE_CACHE_TIME` | `60` | global    | Nein     | **DNS-Fehler-Cachezeit:** Sekunden, für die eine fehlgeschlagene DNS-Abfrage gemerkt wird, bevor sie erneut gesendet wird (1 bis 3600). |
+    | `CLIENT_BODY_TIMEOUT`   | `10s`        | multisite | Nein     | **Client-Body-Timeout:** Timeout zum Lesen des Request-Bodys vom Client.                       |
+    | `CLIENT_HEADER_TIMEOUT` | `10s`        | multisite | Nein     | **Client-Header-Timeout:** Timeout zum Lesen der Request-Header vom Client.                    |
     | `KEEPALIVE_TIMEOUT`     | `15s`        | global    | Nein     | **Keepalive-Timeout:** Timeout für Keepalive-Clientverbindungen.                               |
     | `SEND_TIMEOUT`          | `10s`        | global    | Nein     | **Sende-Timeout:** Timeout für das Übertragen einer Antwort an den Client.                     |
+
+    Eine fehlgeschlagene DNS-Abfrage (Timeout, SERVFAIL, REFUSED) wird `DNS_FAILURE_CACHE_TIME` Sekunden lang gemerkt, sodass ein Resolver-Ausfall nicht mehr bei jeder Anfrage Reverse-DNS- und DNSBL-Abfragen auslöst. Ein gemerkter Fehler gilt nie als fehlender Eintrag.
+
+    Setzen Sie `CLIENT_HEADER_TIMEOUT` und `CLIENT_BODY_TIMEOUT` pro Service für lang laufende gRPC-Streams (zum Beispiel `netbird.example.com_CLIENT_HEADER_TIMEOUT=1d`). Halten Sie das globale `CLIENT_HEADER_TIMEOUT` kurz: Es begrenzt auch TLS-Handshakes auf dem Default-Server und wie lange unvollständige Handshakes alte Worker nach einem Reload am Leben halten können. Vorhandene `client_header_timeout`- oder `client_body_timeout`-Direktiven in benutzerdefinierten `server-http`-Konfigurationen funktionieren weiter, solange der Service den globalen Wert erbt. Entfernen Sie die entsprechende benutzerdefinierte Direktive, wenn Sie einen abweichenden Timeout pro Service setzen, um doppelte Direktiven zu vermeiden.
 
 === "Stream-Server-Einstellungen"
 
@@ -150,7 +155,7 @@ Zu beachtende Grenzen:
     | ------------------------------ | -------- | ------- | -------- | ------------------------------------------------------------------------------------ |
     | `WORKERLOCK_MEMORY_SIZE`       | `48k`    | global  | Nein     | **Workerlock-Speichergröße:** Größe des lua_shared_dict für Initialisierungs-Worker. |
     | `DATASTORE_MEMORY_SIZE`        | `64m`    | global  | Nein     | **Datastore-Speichergröße:** Größe des internen Datastores.                          |
-    | `DATASTORE_LRU_SIZE`           | `1k`     | global  | Nein     | **Datastore-LRU-Größe:** Anzahl der Slots im geteilten per-Worker-Datastore-LRU. Akzeptiert eine Ganzzahl oder `k`/`m`-Kurzform (z. B. `1k`, `10k`, `1m`). |
+    | `DATASTORE_LRU_SIZE`           | `10k`    | global  | Nein     | **Datastore-LRU-Größe:** Anzahl der Slots im geteilten per-Worker-Datastore-LRU. Akzeptiert eine Ganzzahl oder `k`/`m`-Kurzform (z. B. `1k`, `10k`, `1m`). |
     | `CACHESTORE_MEMORY_SIZE`       | `64m`    | global  | Nein     | **Cachestore-Speichergröße:** Größe des internen Cachestores.                        |
     | `CACHESTORE_IPC_MEMORY_SIZE`   | `16m`    | global  | Nein     | **Cachestore-IPC-Speichergröße:** Größe des internen Cachestores (ipc).              |
     | `CACHESTORE_MISS_MEMORY_SIZE`  | `16m`    | global  | Nein     | **Cachestore-Miss-Speichergröße:** Größe des internen Cachestores (miss).            |

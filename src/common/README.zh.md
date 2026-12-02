@@ -122,10 +122,15 @@ BunkerWeb 中的某些设置支持同一功能的多个配置。要定义多组�
     | `HTTPS_PORT`            | `8443`       | multisite | 是   | **HTTPS 端口：** HTTPS 流量的端口号。留空以禁用HTTPS监听。 |
     | `USE_IPV6`              | `no`         | global    | 否   | **IPv6 支持：** 启用 IPv6 连接。                           |
     | `DNS_RESOLVERS`         | `127.0.0.11` | global    | 否   | **DNS 解析器：** 要使用的解析器的 DNS 地址。               |
-    | `CLIENT_BODY_TIMEOUT`   | `10s`        | global    | 否   | **客户端请求体超时：** 读取客户端请求体的超时时间。        |
-    | `CLIENT_HEADER_TIMEOUT` | `10s`        | global    | 否   | **客户端请求头超时：** 读取客户端请求头的超时时间。        |
+    | `DNS_FAILURE_CACHE_TIME` | `60` | global    | 否   | **DNS 失败缓存时间：** 失败的 DNS 查询在再次发送前被记住的秒数（1 到 3600）。 |
+    | `CLIENT_BODY_TIMEOUT`   | `10s`        | multisite | 否   | **客户端请求体超时：** 读取客户端请求体的超时时间。        |
+    | `CLIENT_HEADER_TIMEOUT` | `10s`        | multisite | 否   | **客户端请求头超时：** 读取客户端请求头的超时时间。        |
     | `KEEPALIVE_TIMEOUT`     | `15s`        | global    | 否   | **Keepalive 超时：** 客户端 Keepalive 连接的超时时间。     |
     | `SEND_TIMEOUT`          | `10s`        | global    | 否   | **发送超时：** 向客户端传输响应的超时时间。                |
+
+    失败的 DNS 查询（超时、SERVFAIL、REFUSED）会被记住 `DNS_FAILURE_CACHE_TIME` 秒，因此解析器故障不再使每个请求都发送反向 DNS 和 DNSBL 查询。被记住的失败绝不会被视为记录不存在。
+
+    对于长连接的 gRPC 流，请按服务设置 `CLIENT_HEADER_TIMEOUT` 和 `CLIENT_BODY_TIMEOUT`（例如 `netbird.example.com_CLIENT_HEADER_TIMEOUT=1d`）。请保持全局 `CLIENT_HEADER_TIMEOUT` 较短：它同时限制默认服务器上的 TLS 握手，以及未完成的握手在重载后可使旧 worker 存活的时间。当服务继承全局值时，`server-http` 自定义配置中已有的 `client_header_timeout` 或 `client_body_timeout` 指令仍然有效。为服务设置不同的超时时，请删除对应的自定义指令，以免出现重复指令。
 
 === "流服务器设置"
 
@@ -152,7 +157,7 @@ BunkerWeb 中的某些设置支持同一功能的多个配置。要定义多组�
     | ------------------------------ | ------ | ------ | ---- | ---------------------------------------------------------------- |
     | `WORKERLOCK_MEMORY_SIZE`       | `48k`  | global | 否   | **工作锁内存大小：** 用于初始化工作进程的 lua_shared_dict 大小。 |
     | `DATASTORE_MEMORY_SIZE`        | `64m`  | global | 否   | **数据存储内存大小：** 内部数据存储的大小。                      |
-    | `DATASTORE_LRU_SIZE`           | `1k`   | global | 否   | **数据存储 LRU 大小：** 每个工作进程共享数据存储 LRU 的槽数。接受整数或 `k`/`m` 简写（例如 `1k`、`10k`、`1m`）。 |
+    | `DATASTORE_LRU_SIZE`           | `10k`  | global | 否   | **数据存储 LRU 大小：** 每个工作进程共享数据存储 LRU 的槽数。接受整数或 `k`/`m` 简写（例如 `1k`、`10k`、`1m`）。 |
     | `CACHESTORE_MEMORY_SIZE`       | `64m`  | global | 否   | **缓存存储内存大小：** 内部缓存存储的大小。                      |
     | `CACHESTORE_IPC_MEMORY_SIZE`   | `16m`  | global | 否   | **缓存存储 IPC 内存大小：** 内部缓存存储 (ipc) 的大小。          |
     | `CACHESTORE_MISS_MEMORY_SIZE`  | `16m`  | global | 否   | **缓存存储未命中内存大小：** 内部缓存存储（未命中）的大小。      |
