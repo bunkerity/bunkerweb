@@ -133,7 +133,12 @@
     "subtitle": "Заблокированные IP-адреса для всех ваших экземпляров BunkerWeb — добавляйте, удаляйте или изменяйте длительность блокировки.",
     "stats": {
       "card": {
-        "by_reason": "Блокировки по причине"
+        "by_reason": "Блокировки по причине",
+        "by_reason_subtitle": "Share of active bans",
+        "by_country": "Bans by country",
+        "by_country_subtitle": "Origin of active bans",
+        "time_left": "Time left",
+        "time_left_subtitle": "Active bans by remaining duration"
       },
       "tile": {
         "active": "Активные блокировки",
@@ -141,11 +146,36 @@
         "countries": "Страны",
         "expiring": "Истекают через ≤ 1 ч",
         "expiring_caption": "Автоматическая ротация",
-        "permanent": "Постоянные блокировки"
+        "permanent": "Постоянные блокировки",
+        "global": "Global scope",
+        "global_caption": "{{count}} on one service",
+        "manual": "Manual",
+        "manual_caption": "Added by an admin",
+        "top_reason": "Top reason",
+        "top_reason_caption": "{{reason}} · {{count}} of {{total}}",
+        "single_ips": "Single IPs",
+        "single_ips_caption": "IPv4 {{v4}} · IPv6 {{v6}}",
+        "countries_caption": "Top: {{list}}",
+        "permanent_caption": "Never expire on their own"
       },
       "reasons": {
         "head_reason": "Причина",
         "meta": "Активных банов: {{count}}"
+      },
+      "center": {
+        "active": "active bans",
+        "countries": "countries"
+      },
+      "head": {
+        "bans": "Bans"
+      },
+      "time_left": {
+        "le_1h": "≤ 1 h",
+        "le_24h": "1 – 24 h",
+        "le_7d": "1 – 7 d",
+        "gt_7d": "> 7 d",
+        "permanent": "Permanent",
+        "soon": "lift within 1 h"
       }
     },
     "flash": {
@@ -177,7 +207,9 @@
       "invalid_bans_parameter_bans_ban": "Неверный параметр bans в /bans/ban.",
       "invalid_filtered_ban_source": "Неверный отфильтрованный источник бана.",
       "unban_crowdsec_needs_review": "этот IP заблокирован блокировкой CrowdSec. Разбаньте его из его строки в таблице, где показаны решения CrowdSec, которые будут удалены.",
-      "unban_crowdsec_forbidden": "Доступ запрещён. Для снятия блокировки CrowdSec нужны ban_delete и crowdsec_delete для каждого затронутого подключения CrowdSec."
+      "unban_crowdsec_forbidden": "Доступ запрещён. Для снятия блокировки CrowdSec нужны ban_delete и crowdsec_delete для каждого затронутого подключения CrowdSec.",
+      "edit_lease_refused": "{{ip}} is a CrowdSec lease and cannot be edited.",
+      "ban_not_found": "No active ban found for {{ip}}."
     },
     "kind": {
       "crowdsec_lease": "Аренда CrowdSec"
@@ -222,6 +254,26 @@
       "on": "Автообновление включено, каждые 10 секунд.",
       "off": "Автообновление приостановлено.",
       "updated": "Баны обновлены: новых {{added}}, истекших {{removed}}."
+    },
+    "tab": {
+      "active": "Active bans",
+      "trends": "Trends"
+    },
+    "empty": {
+      "title": "No active bans",
+      "reasons_text": "Each ban is counted under the rule or plugin that triggered it.",
+      "countries_text": "Bans whose IP has a known location are counted by country."
+    },
+    "permanent_warning": "Permanent ban: it never expires and must be removed by hand.",
+    "edit": {
+      "title": "Edit ban",
+      "lead_prefix": "Ban on",
+      "lead_suffix": "Changes apply on every instance.",
+      "reason_help": "Shown in the Bans table and in reports.",
+      "expiration": "Expiration",
+      "keep_current": "Keep current",
+      "current": "Currently:",
+      "submit": "Save"
     }
   },
   "breadcrumb": {
@@ -371,7 +423,14 @@
     "see_all_releases": "Все выпуски",
     "service_mode_standard": "Вернуть стандартный режим",
     "service_mode_redirect_only": "Объявить «только перенаправление»",
-    "confirm_service_mode": "Подтвердить"
+    "confirm_service_mode": "Подтвердить",
+    "signing_in": "Signing in…",
+    "verifying": "Verifying…",
+    "update_password": "Update password",
+    "new_service": "New service",
+    "create": "Create",
+    "create_and_customize": "Create and customize",
+    "undo": "Undo"
   },
   "cache": {
     "kpi_files": "Файлы",
@@ -390,6 +449,17 @@
       "error_fetching_cache_files": "Ошибка при получении файлов кэша: {{message}}",
       "invalid_cache_files_parameter": "Неверный параметр файлов кэша",
       "no_cache_files_selected": "Файлы кэша не выбраны"
+    },
+    "card": {
+      "age": "File age",
+      "age_sub": "Time since last refresh"
+    },
+    "age": {
+      "lt_1h": "< 1 h",
+      "lt_24h": "1 – 24 h",
+      "lt_7d": "1 – 7 d",
+      "gt_7d": "> 7 d",
+      "fresh": "fresh (< 24 h)"
     }
   },
   "compose": {
@@ -399,7 +469,8 @@
     "filter": {
       "all": "Все",
       "changed": "Изменено",
-      "on": "Включено"
+      "on": "Включено",
+      "all_types": "All types"
     },
     "locked": "Нет контроля здесь",
     "provenance": {
@@ -414,7 +485,22 @@
     },
     "set_value": "Укажите значение…",
     "show_more": "Показать ещё ({{count}})",
-    "unavailable": "Список плагинов не удалось загрузить, поэтому эту страницу нельзя безопасно редактировать. Обновите после ответа API."
+    "unavailable": "Список плагинов не удалось загрузить, поэтому эту страницу нельзя безопасно редактировать. Обновите после ответа API.",
+    "tile": {
+      "plugins_cap": "With a setting that applies here",
+      "enabled_global": "Enabled globally",
+      "enabled_cap": "Including always-on plugins",
+      "disabled_global": "Disabled globally",
+      "disabled_cap_global": "Can still be on per service",
+      "disabled_cap": "Not running for this service",
+      "services_cap": "Configured on this instance",
+      "overridden": "Overridden",
+      "overridden_cap": "Not at the plugin default"
+    },
+    "col": {
+      "value": "Value",
+      "origin": "Origin"
+    }
   },
   "configs": {
     "subtitle": "Пользовательские фрагменты конфигурации NGINX для ваших сервисов — создавайте, редактируйте и управляйте HTTP, ModSecurity и переопределениями на уровне потока.",
@@ -506,6 +592,11 @@
       "name_help": "Используйте буквы, цифры, дефисы или подчеркивания. Суффикс .conf добавляется на диске.",
       "editor_help": "Редактируйте содержимое NGINX или ModSecurity. Сохранение: Ctrl+S или Command+S.",
       "editor_title": "Содержимое конфигурации"
+    },
+    "empty": {
+      "title": "No custom configs yet",
+      "text": "Custom configs add NGINX or ModSecurity snippets to every service or to one of them.",
+      "import": "Import"
     }
   },
   "country": {
@@ -822,18 +913,28 @@
         "count": "Количество",
         "subtitle": "Заблокированные запросы с течением времени",
         "time": "Время",
-        "title": "Статус блокировки по времени"
+        "title": "Blocking history"
       },
       "request_status": {
         "blocked": "Заблокированные запросы",
         "title": "Распределение статусов запросов",
         "http_304": "304 Не изменено",
         "http_404": "404 Не найдено",
-        "http_429": "429 Частота запросов ограничена"
+        "http_429": "429 Частота запросов ограничена",
+        "http_200": "200 OK",
+        "http_301": "301 Moved",
+        "http_302": "302 Redirect",
+        "http_401": "401 Unauthorized",
+        "http_403": "403 Blocked",
+        "class_5xx": "{{code}} Server Error",
+        "class_4xx": "{{code}} Client Error",
+        "class_3xx": "{{code}} Redirect",
+        "class_2xx": "{{code}} Success",
+        "class_other": "HTTP {{code}}"
       },
       "timeseries": {
         "series": "Заблокировано",
-        "title": "Заблокированные запросы во времени (выбранный диапазон)"
+        "title": "Blocked requests (selected range)"
       },
       "tooltip": {
         "blocked_one": "Заблокировано: {{count}}",
@@ -870,7 +971,9 @@
       "renews": "Автоматическое продление",
       "services_licensed": "Лицензировано сервисов: {{count}}",
       "trend_vs_prev": "по сравнению с предыдущим",
-      "vs_prev": "по сравнению с предыдущим"
+      "vs_prev": "по сравнению с предыдущим",
+      "open_source_edition": "Open-source edition",
+      "see_pro_plans": "See PRO plans"
     },
     "tile": {
       "bans_active": "Активные блокировки",
@@ -891,7 +994,7 @@
       "status_sub": "Коды ответов HTTP",
       "reasons_sub": "По сработавшему правилу",
       "map_sub": "Наведите указатель для подробностей",
-      "blocking_sub": "Заблокированные и разрешённые"
+      "blocking_sub": "Blocked requests over the stats window"
     }
   },
   "datatable": {
@@ -1133,11 +1236,12 @@
     "report_details_load_failed": "Не удалось загрузить сведения об отчёте.",
     "report_identifier_missing": "Отсутствует идентификатор отчёта",
     "security_key_verification_failed": "Не удалось проверить ключ безопасности. Повторите попытку.",
-    "webauthn_request_failed": "Запрос ключа безопасности завершился ошибкой. Повторите попытку."
+    "webauthn_request_failed": "Запрос ключа безопасности завершился ошибкой. Повторите попытку.",
+    "config_task_lost": "Your last change was not saved: the task applying it was interrupted. Check the page and try again."
   },
   "flash": {
     "check_jobs_for_details": "Подробности см. на странице «Задачи».",
-    "configuration_pending_instance": "Конфигурация ещё не применена — ожидание запуска экземпляра.",
+    "configuration_pending_instance": "Конфигурация ещё не применена — доставка отложена и будет автоматически повторена.",
     "easter_egg": "Если вы это читаете, значит, вы любопытны",
     "error": "Ошибка",
     "last_configuration_change_failed": "Не удалось применить последнее изменение конфигурации.",
@@ -1281,6 +1385,9 @@
       "password_number": "Пароль должен содержать не менее 1 цифры.",
       "password_special": "Пароль должен содержать не менее 1 специального символа.",
       "password_uppercase": "Пароль должен содержать не менее 1 заглавной буквы."
+    },
+    "aria": {
+      "show_password": "Show password"
     }
   },
   "input_list": {
@@ -1331,6 +1438,24 @@
       "missing_instance_hostname_parameter_instances_new": "Отсутствует параметр instance hostname в /instances/new.",
       "hostname_already_in_use": "Имя хоста {{hostname}} уже используется.",
       "could_not_create_instance": "Не удалось создать экземпляр: {{message}}"
+    },
+    "fleet": {
+      "last_seen": {
+        "title": "Last seen",
+        "subtitle": "Time since each instance last reported",
+        "within": "of {{total}} within 30 s"
+      },
+      "seen": {
+        "lt30": "< 30 s",
+        "lt5m": "30 s – 5 min",
+        "lt1h": "5 min – 1 h",
+        "gt1h": "> 1 h",
+        "never": "Never"
+      },
+      "types": {
+        "title": "Integration types",
+        "subtitle": "How each instance is deployed"
+      }
     }
   },
   "interval": {
@@ -1355,7 +1480,11 @@
       "async": "Асинхронные",
       "failed_last_run": "Последний запуск завершился неудачно",
       "reload_required": "Требуется перезагрузка",
-      "total": "Общее количество задач"
+      "total": "Общее количество задач",
+      "total_caption": "Across {{count}} plugins",
+      "success": "Successful runs",
+      "success_caption": "{{pct}}% of {{runs}} recorded runs",
+      "failed_caption": "See the run history"
     },
     "flash": {
       "job_plugins_will_run_background_by": "Плагины задачи будут выполнены планировщиком в фоновом режиме.",
@@ -1367,7 +1496,17 @@
     },
     "card": {
       "title": "Запланированные задачи",
-      "sub": "Запускаются планировщиком с заданным для каждой задачи интервалом или по запросу"
+      "sub": "Запускаются планировщиком с заданным для каждой задачи интервалом или по запросу",
+      "runs": "Runs",
+      "runs_sub": "By outcome · recorded runs",
+      "runs_center": "success",
+      "failures": "Failures",
+      "failures_sub": "Failed runs per day · last 7 days",
+      "failures_details": "Failed runs"
+    },
+    "run_confirm": {
+      "title": "Run now",
+      "text": "The scheduler runs these jobs in the background:"
     }
   },
   "legend": {
@@ -1459,8 +1598,11 @@
       "save_template": "Сохранение настроек шаблона для сервиса {{service}}"
     },
     "totp": {
-      "token": "Проверка токена TOTP.",
-      "security_key": "Проверка ключа безопасности."
+      "security_key_verified": "Security key verified. Redirecting...",
+      "verified": "Code verified. Redirecting..."
+    },
+    "login": {
+      "signed_in": "Signed in. Redirecting..."
     }
   },
   "login": {
@@ -1475,6 +1617,9 @@
       "couldn_t_log_please_try_again": "Не удалось выполнить вход, попробуйте ещё раз",
       "too_many_failed_attempts": "Слишком много неудачных попыток, повторите через {{minutes}} мин.",
       "throttle_unavailable": "Вход временно недоступен, повторите попытку чуть позже."
+    },
+    "success": {
+      "passkey": "Signed in with a passkey"
     }
   },
   "logs": {
@@ -1514,8 +1659,10 @@
     "trimmed_notice": "--- {{count}} старых строк лога были удалены для повышения производительности ---",
     "flash": {
       "no_such_file": "Такого файла не существует",
-      "invalid_file_path": "Неверный путь к файлу"
-    }
+      "invalid_file_path": "Неверный путь к файлу",
+      "admin_only": "The logs are restricted to administrators"
+    },
+    "live_trimmed_notice": "{{count}} older lines dropped; showing the latest {{limit}} lines. Select a file to view or download older logs."
   },
   "modal": {
     "body": {
@@ -1773,7 +1920,32 @@
         "no_page_title": "Нет страницы для отображения",
         "no_content_title": "Пока нечего показывать",
         "global_settings": "Глобальные настройки",
-        "deactivated_heading": "Этот плагин нигде не используется"
+        "deactivated_heading": "Этот плагин нигде не используется",
+        "top_ips": "Addresses appear here once requests from them are blocked.",
+        "top_countries": "Countries appear here once requests from them are blocked.",
+        "top_urls": "Paths appear here once requests to them are blocked."
+      },
+      "column": {
+        "code": "Code",
+        "count": "Count",
+        "ip": "IP",
+        "url": "URL",
+        "uri": "URI",
+        "id": "ID",
+        "date": "Date",
+        "country": "Country",
+        "server_name": "Server name",
+        "method": "Method",
+        "status": "Status",
+        "security_mode": "Security mode",
+        "ban_scope": "Ban scope",
+        "ban_time": "Ban time",
+        "threshold": "Threshold",
+        "count_time": "Count time",
+        "username": "Username",
+        "success": "Success",
+        "reason": "Reason",
+        "port": "Port"
       }
     },
     "type": {
@@ -1894,7 +2066,8 @@
     "tier": {
       "core": "Основной плагин",
       "pro": "Плагин PRO",
-      "community": "Плагин сообщества"
+      "community": "Плагин сообщества",
+      "external": "External plugin"
     },
     "card": {
       "configure": "Настроить {{name}}",
@@ -2031,7 +2204,8 @@
     "tab": {
       "profile": "Профиль",
       "security": "Безопасность",
-      "sessions": "Сессии"
+      "sessions": "Сессии",
+      "section": "Section"
     },
     "flash": {
       "passkey_has_successfully_deleted": "Ключ доступа успешно удалён.",
@@ -2058,7 +2232,6 @@
       "email_too_long_must_less_than": "Адрес электронной почты слишком длинный. Он должен содержать менее 256 символов.",
       "two_factor_authentication_has_successfully_enabled": "Двухфакторная аутентификация успешно включена.",
       "couldn_t_enable_two_factor_authentication": "Не удалось включить двухфакторную аутентификацию: {{message}}",
-      "totp_token_invalid": "Токен TOTP недействителен.",
       "two_factor_enrolment_expired_reload_page": "Регистрация двухфакторной аутентификации истекла. Обновите страницу и отсканируйте новый QR-код.",
       "two_factor_authentication_already_enabled": "Двухфакторная аутентификация уже включена.",
       "two_factor_authentication_has_successfully_disabled": "Двухфакторная аутентификация успешно отключена.",
@@ -2075,15 +2248,23 @@
       "missing_totp_token_parameter_profile_totp": "Отсутствует параметр totp token в /profile/totp-enable.",
       "missing_current_password_parameter_profile_totp_3": "Отсутствует параметр current password в /profile/totp-enable.",
       "missing_current_password_parameter_profile_totp_2": "Отсутствует параметр current password в /profile/totp-disable.",
-      "missing_current_password_parameter_profile_totp": "Отсутствует параметр current password в /profile/totp-refresh."
+      "missing_current_password_parameter_profile_totp": "Отсутствует параметр current password в /profile/totp-refresh.",
+      "email_updated": "Your email address has been saved."
     },
-    "title": "Ваш профиль"
+    "title": "Ваш профиль",
+    "password": {
+      "strength_line_too_short": "Strength: Too short",
+      "strength_line_weak": "Strength: Weak",
+      "strength_line_fair": "Strength: Fair",
+      "strength_line_good": "Strength: Good",
+      "strength_line_strong": "Strength: Strong"
+    }
   },
   "range_picker": {
-    "1h": "Последняя час",
-    "24h": "Последние 24 часа",
-    "30d": "Последние 30 дней",
-    "7d": "Последняя неделя",
+    "1h": "1 h",
+    "24h": "24 h",
+    "30d": "30 d",
+    "7d": "7 d",
     "aria_label": "Диапазон времени",
     "custom": "Пользовательский"
   },
@@ -2229,6 +2410,20 @@
       "confirm_renew": "Самоподписанных сертификатов к продлению: {{count}}. Продолжить?",
       "confirm_delete": "Сертификатов к удалению: {{count}}. Это действие нельзя отменить. Продолжить?",
       "skipped": "Выбранных сертификатов, не поддерживающих это действие, пропущено: {{skipped}}."
+    },
+    "new_certificate": "New certificate",
+    "horizon": {
+      "title": "Expiry horizon",
+      "subtitle": "Certificates by time left",
+      "due": "Expired or due within 30 days",
+      "d14": "≤ 14 days",
+      "d30": "15 – 30 days",
+      "d60": "31 – 60 days",
+      "later": "> 60 days"
+    },
+    "key_types": {
+      "title": "Key types",
+      "subtitle": "Algorithm and size"
     }
   },
   "crowdsec": {
@@ -2460,6 +2655,10 @@
       "DNS_RESOLVERS": {
         "label": "DNS-резолверы",
         "help": "Адреса DNS-резолверов для использования."
+      },
+      "DNS_FAILURE_CACHE_TIME": {
+        "label": "DNS failure cache time",
+        "help": "Time in seconds (1 to 3600) during which a failed DNS lookup (timeout, SERVFAIL, REFUSED) is remembered before it is sent again. A remembered failure is never treated as a missing record."
       },
       "CLIENT_BODY_TIMEOUT": {
         "label": "Таймаут тела запроса клиента",
@@ -2725,7 +2924,10 @@
       "database_connection_read_only_mode_no": "Соединение с базой данных находится в режиме только для чтения: изменения невозможны.",
       "two_factor_no_recovery_codes": "Двухфакторная аутентификация включена, но коды восстановления недоступны, обновите их:",
       "failover_configuration_error": "Последние изменения не удалось применить, так как они создают ошибку конфигурации NGINX. Проверьте журналы BunkerWeb для получения дополнительной информации. Конфигурация вернулась к последней рабочей версии.",
-      "failover_message": "Сообщение об отказе:"
+      "failover_message": "Сообщение об отказе:",
+      "failover_reload_unconfirmed": "NGINX did not confirm the last reload in time. The instance may be under heavy load: BunkerWeb checks again automatically. If this message stays, check BunkerWeb's logs for more information.",
+      "failover_reload_deferred": "NGINX could not start the last reload on an instance, so the last changes are not applied yet. BunkerWeb tries again automatically; the reason is below.",
+      "change_still_applying": "The change is saved and BunkerWeb is still applying it. If it fails, the error shows on the next page you open."
     }
   },
   "letsencrypt": {
@@ -2760,25 +2962,34 @@
     "bad_behavior_url": "URL",
     "card": {
       "attack_families": {
-        "title": "Семейства атак"
+        "title": "Семейства атак",
+        "sub": "Share of top rule fires"
       },
       "recent": {
         "title": "Последние инциденты"
       },
       "top_asn": {
-        "title": "Топ ASNs"
+        "title": "Топ ASNs",
+        "sub": "Share of blocked requests"
       },
       "top_offenders": {
         "title": "Топ злоумышленников"
       },
       "top_rules": {
         "title": "Топ срабатывающих правил ModSecurity"
+      },
+      "rules_share": {
+        "title": "Rules share",
+        "sub": "Share of ModSecurity rule fires"
       }
     },
     "chart": {
       "timeseries": {
         "series": "Заблокировано",
-        "title": "Заблокированные запросы с течением времени"
+        "title": "Incidents over time"
+      },
+      "incidents": {
+        "sub": "Blocked requests per hour"
       }
     },
     "security_incident": "Инцидент безопасности",
@@ -2797,7 +3008,11 @@
       "fires": "Срабатывания",
       "ip": "IP",
       "rule": "Правило",
-      "top_rule": "Топ правила"
+      "top_rule": "Топ правила",
+      "top_reason": "Top reason",
+      "last_seen": "Last seen",
+      "category": "Category",
+      "family": "Family"
     },
     "tile": {
       "asns": "Топ ASNs",
@@ -2833,7 +3048,28 @@
       "show_bottom": "Самые редкие нарушители"
     },
     "bad_behavior_stored_events": "Сохранённые события",
-    "bad_behavior_evidence_missing": "Доказательства для бана больше недоступны."
+    "bad_behavior_evidence_missing": "Доказательства для бана больше недоступны.",
+    "empty": {
+      "chart": "Nothing blocked in this period",
+      "incidents": "No incident in this period",
+      "asns": "No offender ASN in this period",
+      "rules": "No rule fired in this period",
+      "families": "No known attack family in this period"
+    },
+    "family": {
+      "xss": "Cross-site scripting (XSS)",
+      "lfi": "Path traversal / LFI",
+      "rfi": "Remote file inclusion",
+      "php": "PHP injection",
+      "generic": "Generic application attack",
+      "java": "Java attack",
+      "session": "Session fixation",
+      "scanner": "Scanner detection",
+      "protocol": "HTTP protocol violation",
+      "method": "Method enforcement",
+      "leakage": "Data leakage",
+      "anomaly": "Anomaly score"
+    }
   },
   "scope": {
     "all_services": "Все сервисы",
@@ -2980,12 +3216,34 @@
       "configuration_saved": "Конфигурация сервиса {{service}} сохранена.",
       "configuration_created_with_refusals": "Конфигурация сервиса {{service}} создана, но {{refused_count}} значений было отклонено.",
       "configuration_saved_with_refusals": "Конфигурация сервиса {{service}} сохранена, но {{refused_count}} значений было отклонено.",
-      "default_server_type_refused": "SERVER_TYPE нельзя задать для зарезервированного сервиса {{default_server_id}}: у него нет собственного серверного блока для переключения. Его HTTP-часть — это сам блок сервера по умолчанию, а его stream-часть — настройка DEFAULT_SERVER_STREAM_PORTS."
+      "default_server_type_refused": "SERVER_TYPE нельзя задать для зарезервированного сервиса {{default_server_id}}: у него нет собственного серверного блока для переключения. Его HTTP-часть — это сам блок сервера по умолчанию, а его stream-часть — настройка DEFAULT_SERVER_STREAM_PORTS.",
+      "raw_repeated_settings": "Nothing was saved: these settings are set more than once with different values: {{settings}}. Keep one line for each.",
+      "export_redacted_cannot_be_imported": "The export contains redacted settings and cannot be imported."
     },
     "online": "В сети",
     "subtitle": "Управление многосайтовыми сервисами, защищенными BunkerWeb: создавать, редактировать, переводить в черновик или удалять их.",
     "total": "Все сервисы",
-    "with_configs": "С пользовательскими настройками"
+    "with_configs": "С пользовательскими настройками",
+    "new": {
+      "title": "New service",
+      "lead": "Name the service and pick the template it starts from.",
+      "name_hint": "One or more domains, separated by spaces. The first one names the service.",
+      "core_templates": "BunkerWeb templates",
+      "installed_templates": "Installed templates",
+      "template_desc": {
+        "none": "Default values and global settings only.",
+        "low": "Basic security level that provides essential settings for web application protection.",
+        "medium": "Balanced security level that offers a mix of security features and performance optimizations.",
+        "high": "Advanced security level with focus on robust security measures and comprehensive protection.",
+        "api": "Basic settings when using BunkerWeb's API."
+      },
+      "customize": "Customize the template now",
+      "customize_desc": "Opens the service configuration right after creation, to adjust its settings before it goes online.",
+      "draft_note": "The service is created as a draft: it receives no traffic until you put it online.",
+      "error_empty": "Enter the domain the service answers to.",
+      "error_invalid": "{{name}} is not a valid server name, for example app.example.com.",
+      "error_taken": "{{name}} is already a service. Pick another name."
+    }
   },
   "settings": {
     "custom_config": {
@@ -3277,7 +3535,8 @@
       "subtitle": "Разблокируйте расширенные функции и получите максимум от BunkerWeb.",
       "title": "Обновить до PRO",
       "activate_title": "Активировать лицензию",
-      "activation_note": "Лицензия будет активирована после завершения настройки."
+      "activation_note": "Лицензия будет активирована после завершения настройки.",
+      "no_license_yet": "Don't have a license yet?"
     },
     "step4": {
       "label": {
@@ -3310,7 +3569,9 @@
       "passwords_do_not_match": "Пароли не совпадают.",
       "admin_email_too_long_must_less": "Адрес электронной почты администратора слишком длинный. Он должен содержать менее 256 символов.",
       "admin_username_too_long_must_less": "Имя пользователя администратора слишком длинное. Оно должно содержать менее 256 символов.",
-      "missing_either_one_following_parameters": "Отсутствует один из следующих параметров: {{value}}."
+      "missing_either_one_following_parameters": "Отсутствует один из следующих параметров: {{value}}.",
+      "admin_email_invalid": "The admin email is not a valid email address.",
+      "license_key_invalid": "The PRO license key is not valid."
     },
     "stepper_label": "Этапы настройки",
     "complete": "Завершить настройку",
@@ -3397,8 +3658,9 @@
     "no_url_available": "URL недоступен",
     "unknown": "Неизвестно",
     "deferred": "Отложено",
-    "deferred_tooltip": "Отложено — ожидание запуска экземпляра: {{reason}}",
-    "uploaded": "Загружено"
+    "deferred_tooltip": "Доставка отложена: {{reason}}",
+    "uploaded": "Загружено",
+    "redirecting": "Redirecting…"
   },
   "step": {
     "next": "Далее",
@@ -3427,6 +3689,11 @@
       },
       "community": {
         "title": "Сообщество"
+      },
+      "contact": {
+        "title": "Contact the team",
+        "help": "Questions about a PRO license, an order or a deployment: write to the Bunkerity team.",
+        "form": "Contact form"
       }
     },
     "subtitle": "Скачать логи отладки, извлечь конфигурацию и получить помощь от команды BunkerWeb.",
@@ -3446,7 +3713,10 @@
       "reddit_help": "Обсуждения и объявления."
     },
     "attach_title": "Диагностика для вложения",
-    "attach_help": "Экспорты для обращения в поддержку. Требуют права на запись и скрывают секретные данные."
+    "attach_help": "Экспорты для обращения в поддержку. Требуют права на запись и скрывают секретные данные.",
+    "button": {
+      "open_docs": "Open docs"
+    }
   },
   "tab": {
     "custom_certificate": "Пользовательский сертификат",
@@ -3528,6 +3798,8 @@
       "empty_steps": "Шагов пока нет. Добавьте свой первый шаг.",
       "error_generic": "Что-то пошло не так. Пожалуйста, попробуйте еще раз.",
       "error_missing_endpoint": "Не удалось определить конечную точку для отправки.",
+      "error_session_invalidated": "Ваш сеанс истёк или был аннулирован. Войдите снова перед сохранением.",
+      "error_waf_blocked": "Межсетевой экран веб-приложений (ModSecurity) заблокировал этот запрос: HTTP 403 на {{endpoint}} в {{time}}. Идентификатор правила смотрите в записи журнала ошибок BunkerWeb для этого запроса.",
       "heading_create": "Создать шаблон",
       "heading_edit": "Редактировать шаблон {{id}}",
       "heading_view": "Просмотр шаблона {{id}}",
@@ -3677,7 +3949,15 @@
       "validation_setting_key": "Каждая настройка должна иметь ключ.",
       "validation_settings_unique": "Каждый ключ настройки должен быть уникальным.",
       "missing_config_status_missing": "Отсутствует",
-      "missing_config_status_uploaded": "Загружено"
+      "missing_config_status_uploaded": "Загружено",
+      "tab_general": "General",
+      "tab_review": "Review",
+      "review_help": "Check what the template holds, then save it.",
+      "tabs_label": "Template content",
+      "tab_has_errors": "Has problems",
+      "mode_label": "Edit mode",
+      "mode_desc": "Compose edits the template field by field; Raw edits its JSON.",
+      "raw_editor_help_compose": "Edit the complete template definition as JSON. Switching back to Compose validates the JSON and reloads it there."
     },
     "none": "Нет шаблона"
   },
@@ -3748,7 +4028,8 @@
       "template_not_found_2": "Шаблон не найден.",
       "template_not_found": "Шаблон {{clone_id}} не найден.",
       "user_is_read_only": "Пользователь доступен только для чтения",
-      "error_deleting_template": "Ошибка при удалении шаблона {{template_id}}: {{message}}"
+      "error_deleting_template": "Ошибка при удалении шаблона {{template_id}}: {{message}}",
+      "redacted_cannot_be_saved": "A template holding redacted settings cannot be saved. Reload it with write access and try again."
     },
     "import": {
       "admin_only": "Импорт шаблонов доступен только администраторам",
@@ -3769,7 +4050,12 @@
     "no_match": "Нет шаблонов, соответствующих поиску.",
     "open_template": "Открыть шаблон",
     "read_only": "Только чтение",
-    "search": "Поиск шаблонов..."
+    "search": "Поиск шаблонов...",
+    "tab_installed": "Installed",
+    "type": {
+      "plugin": "Plugin",
+      "custom": "Custom"
+    }
   },
   "theme": {
     "dark": "Темная",
@@ -3813,7 +4099,22 @@
     "col_ip": "IP-адрес",
     "col_reason": "Причина",
     "col_origin": "Источник",
-    "col_target": "Цель"
+    "col_target": "Цель",
+    "pause_live": "Pause live",
+    "resume_live": "Resume live",
+    "live": "Live",
+    "paused": "Paused",
+    "live_paused": "Live feed paused",
+    "live_resumed": "Live feed resumed",
+    "attacks_blocked": "Attacks blocked",
+    "last_24h": "Last 24 hours",
+    "top_country": "Top: {{name}}",
+    "target_caption": "{{count}} attacks blocked",
+    "reason_caption": "{{share}} of blocked requests",
+    "updated_just_now": "Updated just now",
+    "updated_seconds": "Updated {{count}} s ago",
+    "updated_minutes": "Updated {{count}} min ago",
+    "empty_list": "Nothing blocked in the last 24 hours"
   },
   "toast": {
     "autoconf_disclaimer_bold": "Если сервис будет удален или перезапущен, ваша конфигурация UI будет потеряна.",
@@ -3880,7 +4181,8 @@
       "attach_workflow": "Прикрепить {{name}} к сервису",
       "clone_workflow": "Клонировать {{name}}",
       "delete_workflow": "Удалить {{name}}",
-      "delete_certificate": "Удалить сертификат"
+      "delete_certificate": "Удалить сертификат",
+      "edit_ban": "Edit reason or expiration"
     },
     "cannot_delete_original_ban": "Невозможно удалить исходную запись бана.",
     "cannot_remove_disabled": "Невозможно удалить, так как одна или несколько настроек отключены.",
@@ -3951,7 +4253,8 @@
       "view_template": "Просмотреть Шаблон {{template}}",
       "manage_activation": "Управление активацией {{name}} в глобальных настройках",
       "view_default_server": "Просмотреть сервер по умолчанию",
-      "edit_default_server": "Изменить сервер по умолчанию"
+      "edit_default_server": "Изменить сервер по умолчанию",
+      "configure_service": "Configure service {{service}}"
     },
     "modal": {
       "title": {
@@ -4098,7 +4401,8 @@
         "security_mode": "Режим безопасности сервиса (Блокировка или Обнаружение)",
         "select_all": "Выбрать все Сервисы",
         "template": "Шаблон, используемый Сервисом",
-        "type": "Тип Сервиса (Онлайн/Черновик)"
+        "type": "Тип Сервиса (Онлайн/Черновик)",
+        "status": "Status of the Service (Online or Draft)"
       },
       "templates": {
         "actions": "Доступные действия для этого Шаблона",
@@ -4154,6 +4458,10 @@
       "database_read_only_recovery_code_used": "База данных находится в режиме только для чтения, использованный код восстановления остаётся действительным.",
       "token_invalid": "Токен недействителен.",
       "no_token_provided_totp": "Не указан токен в /totp."
+    },
+    "code_aria": "6-digit authentication code",
+    "success": {
+      "security_key": "Security key verified"
     }
   },
   "redirects": {
@@ -4231,7 +4539,8 @@
     "services_count": "{{count}} сервис",
     "services_count_plural": "Сервисов: {{count}}",
     "services_title": "Сервисы, использующие это перенаправление",
-    "to_url_help": "Полный URL с http:// или https://. Относительные адреса назначения не поддерживаются."
+    "to_url_help": "Полный URL с http:// или https://. Относительные адреса назначения не поддерживаются.",
+    "filter_attached": "Attached to a service"
   },
   "upstreams": {
     "add_server": "Добавить сервер",
@@ -4390,7 +4699,8 @@
       "moveRuleDown": "Переместить правило {{n}} вниз",
       "moreActionsForRule": "Дополнительные действия для правила {{n}}",
       "ruleCard": "Правило {{n}} из {{total}} — {{name}}",
-      "ruleTools": "Действия для правила {{n}}"
+      "ruleTools": "Действия для правила {{n}}",
+      "deleteRule": "Delete rule {{n}}"
     },
     "attach": "Прикрепить к сервисам",
     "attach_help": "Правила применяются только к тем сервисам, к которым прикреплен рабочий процесс.",
@@ -4707,7 +5017,10 @@
       "services_open": "Показать сервисы, подключённые к {{name}}",
       "services_title": "Сервисы, подключённые к {{name}}",
       "services_help": "Отключение удаляет этот рабочий процесс только из данного сервиса. Сам рабочий процесс и его правила сохраняются.",
-      "services_none": "Этот рабочий процесс не подключён ни к одному сервису."
+      "services_none": "Этот рабочий процесс не подключён ни к одному сервису.",
+      "service_chip": "{{count}} service",
+      "service_chip_plural": "{{count}} services",
+      "attach_open": "Not attached: attach {{name}} to services"
     },
     "shell": {
       "tabs_label": "Представление рабочих процессов",
@@ -4747,10 +5060,12 @@
       "filter_action": "Действие",
       "any_action": "Любое действие",
       "reset": "Сбросить",
-      "back_to_top": "Наверх",
       "n_of_m": "Правил: {{shown}} из {{total}}",
       "reorder_paused": "Изменение порядка приостановлено, пока фильтр скрывает правила.",
-      "no_match": "Нет правил, соответствующих этим фильтрам"
+      "no_match": "Нет правил, соответствующих этим фильтрам",
+      "jump": "Jump in the rule list",
+      "first_rule": "Go to the first rule",
+      "last_rule": "Go to the last rule"
     },
     "inspector": {
       "apply": "Применить",
@@ -4910,7 +5225,14 @@
     "view_values_of": "Просмотреть значения {{name}}",
     "all_kinds": "Все",
     "plugins_count": "{{count}} плагин",
-    "plugins_count_plural": "Плагинов: {{count}}"
+    "plugins_count_plural": "Плагинов: {{count}}",
+    "view_details": "View details",
+    "invalid_values_ip": "Not a valid IP value, not added: {{values}}",
+    "invalid_values_country": "Not a valid country value, not added: {{values}}",
+    "invalid_values_asn": "Not a valid ASN value, not added: {{values}}",
+    "invalid_values_rdns": "Not a valid reverse DNS value, not added: {{values}}",
+    "invalid_values_user_agent": "Not a valid user agent value, not added: {{values}}",
+    "invalid_values_uri": "Not a valid URI value, not added: {{values}}"
   },
   "validation": {
     "default_field_name": "Это поле",
@@ -4933,7 +5255,11 @@
     "server_name_invalid": "Недопустимое имя сервера.",
     "server_name_not_unique": "Имя сервера не уникально.",
     "server_name_proceed": "Можно продолжить настройку.",
-    "server_name_unique": "Имя сервера уникально."
+    "server_name_unique": "Имя сервера уникально.",
+    "email_invalid": "Enter a valid email address.",
+    "server_name_check_unavailable": "The server name could not be checked from here.",
+    "server_name_named_not_unique": "Server name \"{{name}}\" is not unique.",
+    "server_name_not_checked": "Server name not checked"
   },
   "web_cache": {
     "available": "Доступно",
@@ -4992,11 +5318,15 @@
     "no_requests_for": "Нет запросов для:",
     "no_counters": "Этот экземпляр еще не зарегистрировал ни одного запроса с кэшированием.",
     "available_tip": "Каталог кэша существует на этом экземпляре. Используется ли он сервисом, показано в разделе Включение для сервисов.",
-    "compact": "Компактный вид",
     "invalidate": "Сделать недействительным",
     "purge_a_url": "Очистить URL",
     "danger_zone": "Опасная зона",
-    "purge_all_phrase": "удалить все"
+    "purge_all_phrase": "удалить все",
+    "instances": "Instances",
+    "instances_sub": "{{reporting}} of {{total}} reporting",
+    "instances_search": "Search instance, host or path",
+    "all_states": "All states",
+    "instances_none": "No instance matches the search or the filter."
   },
   "service": {
     "default_server": {
@@ -5010,10 +5340,19 @@
       "single_site": "Сервер по умолчанию становится настраиваемым, когда MULTISITE установлен в yes; в односайтовом режиме он сохраняет встроенное поведение и отвечает на запросы, не соответствующие ни одной настроенной службе."
     },
     "mode": {
-      "help": "Сервис в режиме «только перенаправление» лишь перенаправляет: без обратного прокси, без раздачи файлов, без собственных фрагментов NGINX, без шаблона и без прикреплённых upstream или workflow. Во всём остальном он остаётся полноценным сервисом. Режим объявляется явно и никогда не выводится из настроек перенаправления. Он перестанет расходовать квоту сервисов PRO, как только заработает соответствующая тарификация.",
       "redirect_only": "Только перенаправление",
       "standard": "Стандартный",
-      "title": "Режим сервиса"
+      "title": "Режим сервиса",
+      "reason": {
+        "not_allowed": "{{setting}} cannot be set on a redirect-only service.",
+        "only_value": "{{setting}} is set to {{value}}; a redirect-only service needs {{allowed}}.",
+        "default_not_allowed": "{{setting}} defaults to {{value}}, which a redirect-only service cannot use.",
+        "no_target": "No redirect target is set (REDIRECT_TO).",
+        "custom_configs": "Custom configurations attached: {{count}}.",
+        "attachment_upstream": "An attached upstream is not allowed on a redirect-only service.",
+        "attachment_workflow": "An attached workflow is not allowed on a redirect-only service.",
+        "attachment_other": "An attached resource of type “{{kind}}” is not allowed on a redirect-only service."
+      }
     },
     "resources": {
       "attach": "Прикрепить",
@@ -5062,6 +5401,111 @@
       "confirm_detach_upstream": "Открепить этот апстрим от {{service}}?",
       "confirm_detach_workflow": "Открепить этот рабочий процесс от {{service}}?",
       "confirm_detach_template": "Открепить этот шаблон от {{service}}?"
+    },
+    "config": {
+      "tabs_label": "Service configuration",
+      "tab": {
+        "plugins": "Plugins",
+        "template": "Template",
+        "attachments": "Attachments",
+        "order": "Execution order"
+      },
+      "unsaved": "Unsaved",
+      "move_to_draft": "Move to draft",
+      "put_online": "Put online",
+      "confirm_draft": "Move {{service}} to draft? A draft receives no traffic until it is put online again.",
+      "confirm_online": "Put {{service}} online? It starts answering requests once the configuration is applied.",
+      "mode_help": "A redirect-only service does nothing but redirect: no reverse proxy, no file serving, no custom NGINX snippet, no template and no attached upstream or workflow. The declaration is explicit and is never inferred from the redirect settings.",
+      "mode_why": "Why it cannot be declared now ({{count}})",
+      "mode_desc_compose": "Turn plugins on or off for this service.",
+      "mode_desc_raw": "One KEY=value per line, applied to this service.",
+      "template": {
+        "title": "Template layers",
+        "sub": "Applied on Save, in order: a later layer overrides an earlier one.",
+        "add_layer": "Add a layer",
+        "start_title": "Plugin defaults",
+        "start_sub": "Global settings and plugin defaults, before any layer.",
+        "end_title": "This service’s own values",
+        "end_sub": "Settings set on the service win over every layer.",
+        "settings_count": "{{count}} settings",
+        "overridden": "Overridden",
+        "wins": "Wins",
+        "new": "New",
+        "empty_title": "No template layer",
+        "empty_text": "Add a layer to start from a template.",
+        "empty_locked": "This service uses the plugin defaults and its own values.",
+        "legend_order": "Top to bottom: each layer is applied after the one above",
+        "legend_override": "Overridden: a later layer sets some of the same settings"
+      },
+      "attach": {
+        "intro": "Changes here apply to {{service}} right away; each resource is edited on its own page.",
+        "sub": {
+          "upstream": "One per path",
+          "redirect": "Several redirects",
+          "certificate": "The certificate served for this service",
+          "workflow": "Several, in evaluation order"
+        },
+        "empty": {
+          "upstream": "Requests are served from the local files of the service.",
+          "redirect": "No path of this service redirects elsewhere.",
+          "certificate": "No certificate from the inventory is attached to this service.",
+          "workflow": "No workflow evaluates the requests of this service."
+        },
+        "col": {
+          "servers": "Servers",
+          "from": "From",
+          "to": "To",
+          "source": "Source",
+          "expires": "Expires",
+          "rules": "Rules"
+        }
+      },
+      "order": {
+        "sub": "Top to bottom. Listed plugins run first, then the others in their default order.",
+        "phase_label": "Phase",
+        "phase": {
+          "set": "Set",
+          "access": "Access",
+          "ssl_certificate": "SSL certificate",
+          "headers": "Header",
+          "log": "Log",
+          "preread": "Preread",
+          "log_stream": "Log (stream)"
+        },
+        "phase_sub": {
+          "set": "Runs first on every request, before any access decision.",
+          "access": "Decides whether the request is allowed.",
+          "ssl_certificate": "Picks the certificate during the TLS handshake. The first plugin that has one serves it.",
+          "headers": "Edits the response headers before they are sent.",
+          "log": "Runs after the response is sent: counters, bans, reports.",
+          "preread": "Decides whether the connection is allowed, before it is proxied.",
+          "log_stream": "Runs after the connection ends: counters, bans, reports."
+        },
+        "use_default": "Use default order",
+        "setting": "Setting",
+        "on_save": "is updated on save",
+        "custom": "Custom",
+        "default": "Default",
+        "locked": "This order is set by another method than the web UI, so it is shown read-only here.",
+        "start_title": "Every request to this service",
+        "end_title": "Phase done",
+        "end_sub": "The next phase runs, or the response goes to the client.",
+        "legend_order": "Top to bottom, for every request of this phase",
+        "legend_rest": "Plugins not in the setting run after, in their default order",
+        "legend_skipped": "Skipped: not running on this service",
+        "skipped": "Skipped",
+        "skipped_tip": "Not running on this service, so this phase skips it.",
+        "add": "Add to the order",
+        "up": "Run earlier",
+        "down": "Run later",
+        "remove": "Remove from the order",
+        "runs_after": "Runs after the listed plugins",
+        "declared": "Default position",
+        "moved": "Default position {{position}}, moved here",
+        "added": "Added to the default list",
+        "unordered": "Not in the setting: these run after, in their default order",
+        "unavailable": "The execution order could not be read for this service."
+      }
     }
   },
   "timings": {
@@ -5097,7 +5541,15 @@
     "caption": "Время плагинов по фазам, по умолчанию отсортировано по общему времени",
     "no_share": "Нет доли",
     "no_match": "Нет замеров, соответствующих этим фильтрам",
-    "no_share_hint": "Эта фаза не выполняется один раз на запрос, поэтому у нее нет доли."
+    "no_share_hint": "Эта фаза не выполняется один раз на запрос, поэтому у нее нет доли.",
+    "slowest": "Slowest plugins",
+    "slowest_sub": "Mean time added to one request",
+    "per_request_us": "Microseconds per request",
+    "filters": "Filters",
+    "all_plugins": "All plugins",
+    "min_mean": "Minimum mean (µs)",
+    "min_calls": "Minimum calls",
+    "filters_reset": "Reset"
   },
   "whatsnew": {
     "missing_action": "Открыть журнал изменений на GitHub",
@@ -5133,7 +5585,14 @@
     "leave_title": "Выйти без сохранения?",
     "leave_message": "Несохраненные изменения будут потеряны.",
     "leave": "Выйти без сохранения",
-    "stay": "Продолжить редактирование"
+    "stay": "Продолжить редактирование",
+    "range_info": "{{range}} of {{total}}",
+    "per_page": "_MENU_ per page",
+    "first_page": "First page",
+    "previous_page": "Previous page",
+    "next_page": "Next page",
+    "last_page": "Last page",
+    "more_actions": "More actions"
   },
   "shell": {
     "skip_to_content": "Перейти к основному содержимому",
@@ -5158,7 +5617,8 @@
       "system_hint": "как в вашей ОС"
     },
     "contrast": {
-      "toggle": "Высокая контрастность"
+      "toggle": "Высокая контрастность",
+      "tooltip": "High contrast (accessibility)"
     },
     "density": {
       "toggle": "Компактное отображение"
@@ -5180,9 +5640,19 @@
       "group_today": "Сегодня",
       "group_yesterday": "Вчера",
       "group_earlier": "Ранее",
-      "none_unread": "Нет непрочитанных уведомлений."
+      "none_unread": "Нет непрочитанных уведомлений.",
+      "search": "Search notifications",
+      "type_label": "Notification type",
+      "type_all": "All types",
+      "no_match": "No notification matches. Try another word or type."
     },
-    "top_navigation": "Верхняя панель"
+    "top_navigation": "Верхняя панель",
+    "read_only": {
+      "badge": "Read-only",
+      "title": "Read-only access",
+      "user": "Your account can browse everything, but it cannot save changes.",
+      "database": "The database is read-only: changes cannot be saved."
+    }
   },
   "settings_page": {
     "save_reload": "Сохранить и перезагрузить",
@@ -5208,7 +5678,10 @@
     "groups_link": "Управление группами ресурсов",
     "groups_link_hint": "Повторно используемые списки IP-адресов, сетей и стран, на которые могут ссылаться настройки этого плагина.",
     "reload_alert_title": "Изменения вызывают перезагрузку конфигурации экземпляров.",
-    "reload_alert_body": "После сохранения планировщик повторно применит конфигурацию к вашим экземплярам."
+    "reload_alert_body": "После сохранения планировщик повторно применит конфигурацию к вашим экземплярам.",
+    "mode_desc_compose": "Turn plugins on or off for all services.",
+    "mode_desc_raw": "One KEY=value per line, applied to all services.",
+    "count_one": "{{count}} setting"
   },
   "raw_page": {
     "tiles_label": "Сводка исходной конфигурации",
@@ -5219,12 +5692,62 @@
     "search": "Поиск…",
     "search_label": "Поиск в исходной конфигурации",
     "search_prev": "Предыдущее совпадение",
-    "search_next": "Следующее совпадение"
+    "search_next": "Следующее совпадение",
+    "tile_settings_cap": "Available in this editor",
+    "tile_plugins_cap": "With at least one setting",
+    "tile_modified_cap": "Differ from the default"
   },
   "tables": {
     "top": {
       "share": "Доля",
       "detail": "Подробности"
     }
+  },
+  "charts": {
+    "details": "Details",
+    "others": "others",
+    "legend": {
+      "item": "Item",
+      "value": "Value"
+    },
+    "rank": {
+      "top_n": "Top {{n}}",
+      "rows_shown": "Rows shown"
+    },
+    "modal": {
+      "search": "Search…",
+      "count": "{{count}} items",
+      "no_match": "No matching rows"
+    },
+    "pager": {
+      "range": "{{from}}–{{to}} of {{total}}",
+      "previous": "Previous page",
+      "next": "Next page"
+    },
+    "toolbar": {
+      "menu": "Chart menu",
+      "export_svg": "Download SVG",
+      "export_png": "Download PNG",
+      "export_csv": "Download CSV"
+    }
+  },
+  "states": {
+    "empty": {
+      "chart": "The chart fills in once traffic is recorded.",
+      "items": "Items appear here as soon as BunkerWeb records them."
+    },
+    "unknown_aria": "Unknown, no data yet",
+    "nothing_recorded": "Nothing recorded yet"
+  },
+  "raw": {
+    "invalid_lines": {
+      "title": "Nothing was saved. Fix these lines first:",
+      "not_pair": "Line {{line}}: not in KEY=value form",
+      "unknown_setting": "Line {{line}}: {{key}} is not a known setting",
+      "more": "...and {{count}} more"
+    }
+  },
+  "resources": {
+    "delete_attached_tip": "Attached to a service: detach it from every service before deleting it."
   }
 }

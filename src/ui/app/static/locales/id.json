@@ -133,7 +133,12 @@
     "subtitle": "Alamat IP yang dilarang di seluruh instans BunkerWeb Anda — tambah, hapus, atau sesuaikan durasi larangan.",
     "stats": {
       "card": {
-        "by_reason": "Larangan berdasarkan alasan"
+        "by_reason": "Larangan berdasarkan alasan",
+        "by_reason_subtitle": "Share of active bans",
+        "by_country": "Bans by country",
+        "by_country_subtitle": "Origin of active bans",
+        "time_left": "Time left",
+        "time_left_subtitle": "Active bans by remaining duration"
       },
       "tile": {
         "active": "Larangan aktif",
@@ -141,11 +146,36 @@
         "countries": "Negara",
         "expiring": "Berakhir ≤ 1 j",
         "expiring_caption": "Rotasi otomatis",
-        "permanent": "Larangan permanen"
+        "permanent": "Larangan permanen",
+        "global": "Global scope",
+        "global_caption": "{{count}} on one service",
+        "manual": "Manual",
+        "manual_caption": "Added by an admin",
+        "top_reason": "Top reason",
+        "top_reason_caption": "{{reason}} · {{count}} of {{total}}",
+        "single_ips": "Single IPs",
+        "single_ips_caption": "IPv4 {{v4}} · IPv6 {{v6}}",
+        "countries_caption": "Top: {{list}}",
+        "permanent_caption": "Never expire on their own"
       },
       "reasons": {
         "head_reason": "Alasan",
         "meta": "{{count}} larangan aktif"
+      },
+      "center": {
+        "active": "active bans",
+        "countries": "countries"
+      },
+      "head": {
+        "bans": "Bans"
+      },
+      "time_left": {
+        "le_1h": "≤ 1 h",
+        "le_24h": "1 – 24 h",
+        "le_7d": "1 – 7 d",
+        "gt_7d": "> 7 d",
+        "permanent": "Permanent",
+        "soon": "lift within 1 h"
       }
     },
     "flash": {
@@ -177,7 +207,9 @@
       "invalid_bans_parameter_bans_ban": "Parameter bans tidak valid pada /bans/ban.",
       "invalid_filtered_ban_source": "Sumber larangan terfilter tidak valid.",
       "unban_crowdsec_needs_review": "IP ini diblokir oleh blokir CrowdSec. Batalkan dari barisnya di tabel, yang menampilkan keputusan CrowdSec yang akan dihapus.",
-      "unban_crowdsec_forbidden": "Izin ditolak. Membatalkan blokir CrowdSec memerlukan ban_delete dan crowdsec_delete pada setiap koneksi CrowdSec yang terlibat."
+      "unban_crowdsec_forbidden": "Izin ditolak. Membatalkan blokir CrowdSec memerlukan ban_delete dan crowdsec_delete pada setiap koneksi CrowdSec yang terlibat.",
+      "edit_lease_refused": "{{ip}} is a CrowdSec lease and cannot be edited.",
+      "ban_not_found": "No active ban found for {{ip}}."
     },
     "kind": {
       "crowdsec_lease": "Lease CrowdSec"
@@ -222,6 +254,26 @@
       "on": "Penyegaran otomatis aktif, setiap 10 detik.",
       "off": "Penyegaran otomatis dijeda.",
       "updated": "Larangan diperbarui: {{added}} baru, {{removed}} kedaluwarsa."
+    },
+    "tab": {
+      "active": "Active bans",
+      "trends": "Trends"
+    },
+    "empty": {
+      "title": "No active bans",
+      "reasons_text": "Each ban is counted under the rule or plugin that triggered it.",
+      "countries_text": "Bans whose IP has a known location are counted by country."
+    },
+    "permanent_warning": "Permanent ban: it never expires and must be removed by hand.",
+    "edit": {
+      "title": "Edit ban",
+      "lead_prefix": "Ban on",
+      "lead_suffix": "Changes apply on every instance.",
+      "reason_help": "Shown in the Bans table and in reports.",
+      "expiration": "Expiration",
+      "keep_current": "Keep current",
+      "current": "Currently:",
+      "submit": "Save"
     }
   },
   "breadcrumb": {
@@ -371,7 +423,14 @@
     "see_all_releases": "Lihat semua rilis",
     "service_mode_standard": "Kembalikan ke standar",
     "service_mode_redirect_only": "Deklarasikan hanya pengalihan",
-    "confirm_service_mode": "Konfirmasi"
+    "confirm_service_mode": "Konfirmasi",
+    "signing_in": "Signing in…",
+    "verifying": "Verifying…",
+    "update_password": "Update password",
+    "new_service": "New service",
+    "create": "Create",
+    "create_and_customize": "Create and customize",
+    "undo": "Undo"
   },
   "cache": {
     "kpi_files": "File",
@@ -390,6 +449,17 @@
       "error_fetching_cache_files": "Kesalahan saat mengambil file cache: {{message}}",
       "invalid_cache_files_parameter": "Parameter file cache tidak valid",
       "no_cache_files_selected": "Tidak ada file cache dipilih"
+    },
+    "card": {
+      "age": "File age",
+      "age_sub": "Time since last refresh"
+    },
+    "age": {
+      "lt_1h": "< 1 h",
+      "lt_24h": "1 – 24 h",
+      "lt_7d": "1 – 7 d",
+      "gt_7d": "> 7 d",
+      "fresh": "fresh (< 24 h)"
     }
   },
   "compose": {
@@ -399,7 +469,8 @@
     "filter": {
       "all": "Semua",
       "changed": "Diubah",
-      "on": "Aktif"
+      "on": "Aktif",
+      "all_types": "All types"
     },
     "locked": "Tidak ada kontrol di sini",
     "provenance": {
@@ -414,7 +485,22 @@
     },
     "set_value": "Tetapkan nilai…",
     "show_more": "Tampilkan {{count}} lagi",
-    "unavailable": "Daftar plugin tidak dapat dimuat, jadi halaman ini tidak dapat diedit dengan aman. Muat ulang setelah API merespons."
+    "unavailable": "Daftar plugin tidak dapat dimuat, jadi halaman ini tidak dapat diedit dengan aman. Muat ulang setelah API merespons.",
+    "tile": {
+      "plugins_cap": "With a setting that applies here",
+      "enabled_global": "Enabled globally",
+      "enabled_cap": "Including always-on plugins",
+      "disabled_global": "Disabled globally",
+      "disabled_cap_global": "Can still be on per service",
+      "disabled_cap": "Not running for this service",
+      "services_cap": "Configured on this instance",
+      "overridden": "Overridden",
+      "overridden_cap": "Not at the plugin default"
+    },
+    "col": {
+      "value": "Value",
+      "origin": "Origin"
+    }
   },
   "configs": {
     "subtitle": "Cuplikan konfigurasi NGINX khusus untuk layanan Anda — buat, edit, dan kelola override tingkat HTTP, ModSecurity, dan stream.",
@@ -506,6 +592,11 @@
       "name_help": "Gunakan huruf, angka, tanda hubung, atau garis bawah. Akhiran .conf ditambahkan pada disk.",
       "editor_help": "Edit isi NGINX atau ModSecurity. Simpan dengan Ctrl+S atau Command+S.",
       "editor_title": "Isi konfigurasi"
+    },
+    "empty": {
+      "title": "No custom configs yet",
+      "text": "Custom configs add NGINX or ModSecurity snippets to every service or to one of them.",
+      "import": "Import"
     }
   },
   "country": {
@@ -822,18 +913,28 @@
         "count": "Jumlah",
         "subtitle": "Permintaan yang diblokir dari waktu ke waktu",
         "time": "Waktu",
-        "title": "Status Pemblokiran dari Waktu ke Waktu"
+        "title": "Blocking history"
       },
       "request_status": {
         "blocked": "Permintaan yang Diblokir",
         "title": "Distribusi Status Permintaan",
         "http_304": "304 Tidak Diubah",
         "http_404": "404 Tidak Ditemukan",
-        "http_429": "429 Dibatasi Laju"
+        "http_429": "429 Dibatasi Laju",
+        "http_200": "200 OK",
+        "http_301": "301 Moved",
+        "http_302": "302 Redirect",
+        "http_401": "401 Unauthorized",
+        "http_403": "403 Blocked",
+        "class_5xx": "{{code}} Server Error",
+        "class_4xx": "{{code}} Client Error",
+        "class_3xx": "{{code}} Redirect",
+        "class_2xx": "{{code}} Success",
+        "class_other": "HTTP {{code}}"
       },
       "timeseries": {
         "series": "Diblokir",
-        "title": "Permintaan yang diblokir seiring waktu (rentang yang dipilih)"
+        "title": "Blocked requests (selected range)"
       },
       "tooltip": {
         "blocked_one": "{{count}} diblokir",
@@ -870,7 +971,9 @@
       "renews": "Diperbarui",
       "services_licensed": "{{count}} layanan berlisensi",
       "trend_vs_prev": "vs sebelumnya",
-      "vs_prev": "vs sebelumnya"
+      "vs_prev": "vs sebelumnya",
+      "open_source_edition": "Open-source edition",
+      "see_pro_plans": "See PRO plans"
     },
     "tile": {
       "bans_active": "Larangan aktif",
@@ -891,7 +994,7 @@
       "status_sub": "Kode respons HTTP",
       "reasons_sub": "Berdasarkan aturan pemicu",
       "map_sub": "Arahkan kursor untuk detail",
-      "blocking_sub": "Diblokir vs diizinkan"
+      "blocking_sub": "Blocked requests over the stats window"
     }
   },
   "datatable": {
@@ -1133,11 +1236,12 @@
     "report_details_load_failed": "Gagal memuat detail laporan.",
     "report_identifier_missing": "Pengenal laporan tidak ada",
     "security_key_verification_failed": "Tidak dapat memverifikasi kunci keamanan Anda. Silakan coba lagi.",
-    "webauthn_request_failed": "Permintaan kunci keamanan gagal. Silakan coba lagi."
+    "webauthn_request_failed": "Permintaan kunci keamanan gagal. Silakan coba lagi.",
+    "config_task_lost": "Your last change was not saved: the task applying it was interrupted. Check the page and try again."
   },
   "flash": {
     "check_jobs_for_details": "Periksa halaman Tugas untuk detailnya.",
-    "configuration_pending_instance": "Konfigurasi belum diterapkan — menunggu instans aktif.",
+    "configuration_pending_instance": "Konfigurasi belum diterapkan — pengiriman ditunda dan akan dicoba ulang secara otomatis.",
     "easter_egg": "Jika Anda membaca ini, berarti Anda penasaran",
     "error": "Kesalahan",
     "last_configuration_change_failed": "Perubahan konfigurasi terakhir Anda tidak dapat diterapkan.",
@@ -1281,6 +1385,9 @@
       "password_number": "Kata sandi harus memiliki minimal 1 angka.",
       "password_special": "Kata sandi harus memiliki minimal 1 karakter khusus.",
       "password_uppercase": "Kata sandi harus memiliki minimal 1 huruf kapital."
+    },
+    "aria": {
+      "show_password": "Show password"
     }
   },
   "input_list": {
@@ -1331,6 +1438,24 @@
       "missing_instance_hostname_parameter_instances_new": "Parameter instance hostname tidak ada pada /instances/new.",
       "hostname_already_in_use": "Hostname {{hostname}} sudah digunakan.",
       "could_not_create_instance": "Tidak dapat membuat instans: {{message}}"
+    },
+    "fleet": {
+      "last_seen": {
+        "title": "Last seen",
+        "subtitle": "Time since each instance last reported",
+        "within": "of {{total}} within 30 s"
+      },
+      "seen": {
+        "lt30": "< 30 s",
+        "lt5m": "30 s – 5 min",
+        "lt1h": "5 min – 1 h",
+        "gt1h": "> 1 h",
+        "never": "Never"
+      },
+      "types": {
+        "title": "Integration types",
+        "subtitle": "How each instance is deployed"
+      }
     }
   },
   "interval": {
@@ -1355,7 +1480,11 @@
       "async": "Asinkron",
       "failed_last_run": "Gagal pada eksekusi terakhir",
       "reload_required": "Perlu muat ulang",
-      "total": "Total tugas"
+      "total": "Total tugas",
+      "total_caption": "Across {{count}} plugins",
+      "success": "Successful runs",
+      "success_caption": "{{pct}}% of {{runs}} recorded runs",
+      "failed_caption": "See the run history"
     },
     "flash": {
       "job_plugins_will_run_background_by": "Plugin pekerjaan akan dijalankan di latar belakang oleh scheduler.",
@@ -1367,7 +1496,17 @@
     },
     "card": {
       "title": "Pekerjaan terjadwal",
-      "sub": "Dijalankan oleh penjadwal sesuai interval masing-masing atau sesuai permintaan"
+      "sub": "Dijalankan oleh penjadwal sesuai interval masing-masing atau sesuai permintaan",
+      "runs": "Runs",
+      "runs_sub": "By outcome · recorded runs",
+      "runs_center": "success",
+      "failures": "Failures",
+      "failures_sub": "Failed runs per day · last 7 days",
+      "failures_details": "Failed runs"
+    },
+    "run_confirm": {
+      "title": "Run now",
+      "text": "The scheduler runs these jobs in the background:"
     }
   },
   "legend": {
@@ -1459,8 +1598,11 @@
       "save_template": "Menyimpan pengaturan template untuk layanan {{service}}"
     },
     "totp": {
-      "token": "Memvalidasi token TOTP.",
-      "security_key": "Memvalidasi kunci keamanan."
+      "security_key_verified": "Security key verified. Redirecting...",
+      "verified": "Code verified. Redirecting..."
+    },
+    "login": {
+      "signed_in": "Signed in. Redirecting..."
     }
   },
   "login": {
@@ -1475,6 +1617,9 @@
       "couldn_t_log_please_try_again": "Tidak dapat masuk, silakan coba lagi",
       "too_many_failed_attempts": "Terlalu banyak percobaan gagal, coba lagi dalam {{minutes}} menit.",
       "throttle_unavailable": "Masuk untuk sementara tidak tersedia, silakan coba lagi sebentar."
+    },
+    "success": {
+      "passkey": "Signed in with a passkey"
     }
   },
   "logs": {
@@ -1514,8 +1659,10 @@
     "trimmed_notice": "--- {{count}} baris log yang lebih lama dihapus untuk kinerja ---",
     "flash": {
       "no_such_file": "File tidak ditemukan",
-      "invalid_file_path": "Jalur file tidak valid"
-    }
+      "invalid_file_path": "Jalur file tidak valid",
+      "admin_only": "The logs are restricted to administrators"
+    },
+    "live_trimmed_notice": "{{count}} older lines dropped; showing the latest {{limit}} lines. Select a file to view or download older logs."
   },
   "modal": {
     "body": {
@@ -1773,7 +1920,32 @@
         "no_page_title": "Tidak ada halaman untuk ditampilkan",
         "no_content_title": "Belum ada yang dapat ditampilkan",
         "global_settings": "Pengaturan global",
-        "deactivated_heading": "Plugin ini tidak digunakan di mana pun"
+        "deactivated_heading": "Plugin ini tidak digunakan di mana pun",
+        "top_ips": "Addresses appear here once requests from them are blocked.",
+        "top_countries": "Countries appear here once requests from them are blocked.",
+        "top_urls": "Paths appear here once requests to them are blocked."
+      },
+      "column": {
+        "code": "Code",
+        "count": "Count",
+        "ip": "IP",
+        "url": "URL",
+        "uri": "URI",
+        "id": "ID",
+        "date": "Date",
+        "country": "Country",
+        "server_name": "Server name",
+        "method": "Method",
+        "status": "Status",
+        "security_mode": "Security mode",
+        "ban_scope": "Ban scope",
+        "ban_time": "Ban time",
+        "threshold": "Threshold",
+        "count_time": "Count time",
+        "username": "Username",
+        "success": "Success",
+        "reason": "Reason",
+        "port": "Port"
       }
     },
     "type": {
@@ -1894,7 +2066,8 @@
     "tier": {
       "core": "Plugin inti",
       "pro": "Plugin PRO",
-      "community": "Plugin komunitas"
+      "community": "Plugin komunitas",
+      "external": "External plugin"
     },
     "card": {
       "configure": "Konfigurasi {{name}}",
@@ -2031,7 +2204,8 @@
     "tab": {
       "profile": "Profil",
       "security": "Keamanan",
-      "sessions": "Sesi"
+      "sessions": "Sesi",
+      "section": "Section"
     },
     "flash": {
       "passkey_has_successfully_deleted": "Passkey berhasil dihapus.",
@@ -2058,7 +2232,6 @@
       "email_too_long_must_less_than": "Email terlalu panjang. Harus kurang dari 256 karakter.",
       "two_factor_authentication_has_successfully_enabled": "Autentikasi dua faktor berhasil diaktifkan.",
       "couldn_t_enable_two_factor_authentication": "Tidak dapat mengaktifkan autentikasi dua faktor: {{message}}",
-      "totp_token_invalid": "Token TOTP tidak valid.",
       "two_factor_enrolment_expired_reload_page": "Pendaftaran dua faktor telah kedaluwarsa. Muat ulang halaman dan pindai kode QR baru.",
       "two_factor_authentication_already_enabled": "Autentikasi dua faktor sudah diaktifkan.",
       "two_factor_authentication_has_successfully_disabled": "Autentikasi dua faktor berhasil dinonaktifkan.",
@@ -2075,15 +2248,23 @@
       "missing_totp_token_parameter_profile_totp": "Parameter totp token tidak ada pada /profile/totp-enable.",
       "missing_current_password_parameter_profile_totp_3": "Parameter current password tidak ada pada /profile/totp-enable.",
       "missing_current_password_parameter_profile_totp_2": "Parameter current password tidak ada pada /profile/totp-disable.",
-      "missing_current_password_parameter_profile_totp": "Parameter current password tidak ada pada /profile/totp-refresh."
+      "missing_current_password_parameter_profile_totp": "Parameter current password tidak ada pada /profile/totp-refresh.",
+      "email_updated": "Your email address has been saved."
     },
-    "title": "Profil Anda"
+    "title": "Profil Anda",
+    "password": {
+      "strength_line_too_short": "Strength: Too short",
+      "strength_line_weak": "Strength: Weak",
+      "strength_line_fair": "Strength: Fair",
+      "strength_line_good": "Strength: Good",
+      "strength_line_strong": "Strength: Strong"
+    }
   },
   "range_picker": {
-    "1h": "Satu jam terakhir",
-    "24h": "24 j terakhir",
-    "30d": "30 hari terakhir",
-    "7d": "Minggu lalu",
+    "1h": "1 h",
+    "24h": "24 h",
+    "30d": "30 d",
+    "7d": "7 d",
     "aria_label": "Rentang waktu",
     "custom": "Kustom"
   },
@@ -2229,6 +2410,20 @@
       "confirm_renew": "Sertifikat bertanda tangan sendiri yang akan diperpanjang: {{count}}. Lanjutkan?",
       "confirm_delete": "Sertifikat yang akan dihapus: {{count}}. Tindakan ini tidak dapat dibatalkan. Lanjutkan?",
       "skipped": "Sertifikat terpilih yang tidak mendukung tindakan ini dan dilewati: {{skipped}}."
+    },
+    "new_certificate": "New certificate",
+    "horizon": {
+      "title": "Expiry horizon",
+      "subtitle": "Certificates by time left",
+      "due": "Expired or due within 30 days",
+      "d14": "≤ 14 days",
+      "d30": "15 – 30 days",
+      "d60": "31 – 60 days",
+      "later": "> 60 days"
+    },
+    "key_types": {
+      "title": "Key types",
+      "subtitle": "Algorithm and size"
     }
   },
   "crowdsec": {
@@ -2460,6 +2655,10 @@
       "DNS_RESOLVERS": {
         "label": "Resolver DNS",
         "help": "Alamat DNS resolver yang akan digunakan."
+      },
+      "DNS_FAILURE_CACHE_TIME": {
+        "label": "DNS failure cache time",
+        "help": "Time in seconds (1 to 3600) during which a failed DNS lookup (timeout, SERVFAIL, REFUSED) is remembered before it is sent again. A remembered failure is never treated as a missing record."
       },
       "CLIENT_BODY_TIMEOUT": {
         "label": "Batas Waktu Isi Permintaan Klien",
@@ -2725,7 +2924,10 @@
       "database_connection_read_only_mode_no": "Koneksi database dalam mode baca-saja: tidak ada modifikasi yang memungkinkan.",
       "two_factor_no_recovery_codes": "Autentikasi dua faktor diaktifkan tetapi tidak ada kode pemulihan yang tersedia, silakan segarkan kode tersebut:",
       "failover_configuration_error": "Perubahan terakhir tidak dapat diterapkan karena menyebabkan kesalahan konfigurasi pada NGINX, silakan periksa log BunkerWeb untuk informasi lebih lanjut. Konfigurasi kembali ke versi terakhir yang berfungsi.",
-      "failover_message": "Pesan Failover:"
+      "failover_message": "Pesan Failover:",
+      "failover_reload_unconfirmed": "NGINX did not confirm the last reload in time. The instance may be under heavy load: BunkerWeb checks again automatically. If this message stays, check BunkerWeb's logs for more information.",
+      "failover_reload_deferred": "NGINX could not start the last reload on an instance, so the last changes are not applied yet. BunkerWeb tries again automatically; the reason is below.",
+      "change_still_applying": "The change is saved and BunkerWeb is still applying it. If it fails, the error shows on the next page you open."
     }
   },
   "letsencrypt": {
@@ -2760,25 +2962,34 @@
     "bad_behavior_url": "URL",
     "card": {
       "attack_families": {
-        "title": "Keluarga serangan"
+        "title": "Keluarga serangan",
+        "sub": "Share of top rule fires"
       },
       "recent": {
         "title": "Insiden terbaru"
       },
       "top_asn": {
-        "title": "ASN pelanggar teratas"
+        "title": "ASN pelanggar teratas",
+        "sub": "Share of blocked requests"
       },
       "top_offenders": {
         "title": "Pelanggar teratas"
       },
       "top_rules": {
         "title": "Aturan ModSecurity teratas yang terpicu"
+      },
+      "rules_share": {
+        "title": "Rules share",
+        "sub": "Share of ModSecurity rule fires"
       }
     },
     "chart": {
       "timeseries": {
         "series": "Diblokir",
-        "title": "Permintaan yang diblokir seiring waktu"
+        "title": "Incidents over time"
+      },
+      "incidents": {
+        "sub": "Blocked requests per hour"
       }
     },
     "security_incident": "Insiden Keamanan",
@@ -2797,7 +3008,11 @@
       "fires": "Terpicu",
       "ip": "IP",
       "rule": "Aturan",
-      "top_rule": "Aturan teratas"
+      "top_rule": "Aturan teratas",
+      "top_reason": "Top reason",
+      "last_seen": "Last seen",
+      "category": "Category",
+      "family": "Family"
     },
     "tile": {
       "asns": "ASN pelanggar teratas",
@@ -2833,7 +3048,28 @@
       "show_bottom": "Pelanggar paling sedikit"
     },
     "bad_behavior_stored_events": "Peristiwa tersimpan",
-    "bad_behavior_evidence_missing": "Bukti ban tidak lagi tersedia."
+    "bad_behavior_evidence_missing": "Bukti ban tidak lagi tersedia.",
+    "empty": {
+      "chart": "Nothing blocked in this period",
+      "incidents": "No incident in this period",
+      "asns": "No offender ASN in this period",
+      "rules": "No rule fired in this period",
+      "families": "No known attack family in this period"
+    },
+    "family": {
+      "xss": "Cross-site scripting (XSS)",
+      "lfi": "Path traversal / LFI",
+      "rfi": "Remote file inclusion",
+      "php": "PHP injection",
+      "generic": "Generic application attack",
+      "java": "Java attack",
+      "session": "Session fixation",
+      "scanner": "Scanner detection",
+      "protocol": "HTTP protocol violation",
+      "method": "Method enforcement",
+      "leakage": "Data leakage",
+      "anomaly": "Anomaly score"
+    }
   },
   "scope": {
     "all_services": "Semua Layanan",
@@ -2980,12 +3216,34 @@
       "configuration_saved": "Konfigurasi untuk layanan {{service}} berhasil disimpan.",
       "configuration_created_with_refusals": "Konfigurasi untuk layanan {{service}} dibuat, tetapi {{refused_count}} nilai ditolak.",
       "configuration_saved_with_refusals": "Konfigurasi untuk layanan {{service}} disimpan, tetapi {{refused_count}} nilai ditolak.",
-      "default_server_type_refused": "SERVER_TYPE tidak dapat diatur pada layanan cadangan {{default_server_id}}: layanan ini tidak memiliki blok server sendiri untuk dialihkan. Bagian HTTP-nya adalah blok server default itu sendiri, dan bagian stream-nya adalah pengaturan DEFAULT_SERVER_STREAM_PORTS."
+      "default_server_type_refused": "SERVER_TYPE tidak dapat diatur pada layanan cadangan {{default_server_id}}: layanan ini tidak memiliki blok server sendiri untuk dialihkan. Bagian HTTP-nya adalah blok server default itu sendiri, dan bagian stream-nya adalah pengaturan DEFAULT_SERVER_STREAM_PORTS.",
+      "raw_repeated_settings": "Nothing was saved: these settings are set more than once with different values: {{settings}}. Keep one line for each.",
+      "export_redacted_cannot_be_imported": "The export contains redacted settings and cannot be imported."
     },
     "online": "Online",
     "subtitle": "Kelola layanan multisite yang dilindungi oleh BunkerWeb: buat, edit, ubah menjadi draf, atau hapus.",
     "total": "Total layanan",
-    "with_configs": "Dengan konfigurasi kustom"
+    "with_configs": "Dengan konfigurasi kustom",
+    "new": {
+      "title": "New service",
+      "lead": "Name the service and pick the template it starts from.",
+      "name_hint": "One or more domains, separated by spaces. The first one names the service.",
+      "core_templates": "BunkerWeb templates",
+      "installed_templates": "Installed templates",
+      "template_desc": {
+        "none": "Default values and global settings only.",
+        "low": "Basic security level that provides essential settings for web application protection.",
+        "medium": "Balanced security level that offers a mix of security features and performance optimizations.",
+        "high": "Advanced security level with focus on robust security measures and comprehensive protection.",
+        "api": "Basic settings when using BunkerWeb's API."
+      },
+      "customize": "Customize the template now",
+      "customize_desc": "Opens the service configuration right after creation, to adjust its settings before it goes online.",
+      "draft_note": "The service is created as a draft: it receives no traffic until you put it online.",
+      "error_empty": "Enter the domain the service answers to.",
+      "error_invalid": "{{name}} is not a valid server name, for example app.example.com.",
+      "error_taken": "{{name}} is already a service. Pick another name."
+    }
   },
   "settings": {
     "custom_config": {
@@ -3277,7 +3535,8 @@
       "subtitle": "Buka fitur lanjutan dan dapatkan manfaat maksimal dari BunkerWeb.",
       "title": "Upgrade ke PRO",
       "activate_title": "Aktifkan lisensi",
-      "activation_note": "Lisensi diaktifkan setelah penyiapan selesai."
+      "activation_note": "Lisensi diaktifkan setelah penyiapan selesai.",
+      "no_license_yet": "Don't have a license yet?"
     },
     "step4": {
       "label": {
@@ -3310,7 +3569,9 @@
       "passwords_do_not_match": "Kata sandi tidak cocok.",
       "admin_email_too_long_must_less": "Email admin terlalu panjang. Harus kurang dari 256 karakter.",
       "admin_username_too_long_must_less": "Nama pengguna admin terlalu panjang. Harus kurang dari 256 karakter.",
-      "missing_either_one_following_parameters": "Salah satu dari parameter berikut tidak ada: {{value}}."
+      "missing_either_one_following_parameters": "Salah satu dari parameter berikut tidak ada: {{value}}.",
+      "admin_email_invalid": "The admin email is not a valid email address.",
+      "license_key_invalid": "The PRO license key is not valid."
     },
     "stepper_label": "Langkah penyiapan",
     "complete": "Selesaikan penyiapan",
@@ -3397,8 +3658,9 @@
     "no_url_available": "Tidak ada URL yang tersedia",
     "unknown": "Tidak diketahui",
     "deferred": "Ditangguhkan",
-    "deferred_tooltip": "Ditangguhkan — menunggu instans aktif: {{reason}}",
-    "uploaded": "Diunggah"
+    "deferred_tooltip": "Pengiriman ditunda: {{reason}}",
+    "uploaded": "Diunggah",
+    "redirecting": "Redirecting…"
   },
   "step": {
     "next": "Berikutnya",
@@ -3427,6 +3689,11 @@
       },
       "community": {
         "title": "Komunitas"
+      },
+      "contact": {
+        "title": "Contact the team",
+        "help": "Questions about a PRO license, an order or a deployment: write to the Bunkerity team.",
+        "form": "Contact form"
       }
     },
     "subtitle": "Unduh log debug, ekstrak konfigurasi Anda, dan dapatkan bantuan dari tim BunkerWeb.",
@@ -3446,7 +3713,10 @@
       "reddit_help": "Diskusi dan pengumuman."
     },
     "attach_title": "Diagnostik untuk dilampirkan",
-    "attach_help": "Ekspor untuk permintaan dukungan. Memerlukan izin tulis dan menyamarkan rahasia."
+    "attach_help": "Ekspor untuk permintaan dukungan. Memerlukan izin tulis dan menyamarkan rahasia.",
+    "button": {
+      "open_docs": "Open docs"
+    }
   },
   "tab": {
     "custom_certificate": "Sertifikat Kustom",
@@ -3528,6 +3798,8 @@
       "empty_steps": "Belum ada langkah. Tambahkan langkah pertama Anda.",
       "error_generic": "Terjadi kesalahan. Silakan coba lagi.",
       "error_missing_endpoint": "Tidak dapat menentukan endpoint pengiriman.",
+      "error_session_invalidated": "Sesi Anda telah berakhir atau dibatalkan. Silakan masuk lagi sebelum menyimpan.",
+      "error_waf_blocked": "Firewall aplikasi web (ModSecurity) memblokir permintaan ini: HTTP 403 pada {{endpoint}} pukul {{time}}. Temukan id aturan pada entri log kesalahan BunkerWeb untuk permintaan tersebut.",
       "heading_create": "Buat template",
       "heading_edit": "Ubah templat {{id}}",
       "heading_view": "Lihat Template {{id}}",
@@ -3677,7 +3949,15 @@
       "validation_setting_key": "Setiap pengaturan harus memiliki kunci.",
       "validation_settings_unique": "Setiap kunci pengaturan harus unik.",
       "missing_config_status_missing": "Hilang",
-      "missing_config_status_uploaded": "Diunggah"
+      "missing_config_status_uploaded": "Diunggah",
+      "tab_general": "General",
+      "tab_review": "Review",
+      "review_help": "Check what the template holds, then save it.",
+      "tabs_label": "Template content",
+      "tab_has_errors": "Has problems",
+      "mode_label": "Edit mode",
+      "mode_desc": "Compose edits the template field by field; Raw edits its JSON.",
+      "raw_editor_help_compose": "Edit the complete template definition as JSON. Switching back to Compose validates the JSON and reloads it there."
     },
     "none": "Tanpa Template"
   },
@@ -3748,7 +4028,8 @@
       "template_not_found_2": "Template tidak ditemukan.",
       "template_not_found": "Template {{clone_id}} tidak ditemukan.",
       "user_is_read_only": "Pengguna bersifat baca-saja",
-      "error_deleting_template": "Kesalahan saat menghapus template {{template_id}}: {{message}}"
+      "error_deleting_template": "Kesalahan saat menghapus template {{template_id}}: {{message}}",
+      "redacted_cannot_be_saved": "A template holding redacted settings cannot be saved. Reload it with write access and try again."
     },
     "import": {
       "admin_only": "Impor template dibatasi hanya untuk administrator",
@@ -3769,7 +4050,12 @@
     "no_match": "Tidak ada templat yang cocok dengan pencarian ini.",
     "open_template": "Buka templat",
     "read_only": "Hanya baca",
-    "search": "Cari templat..."
+    "search": "Cari templat...",
+    "tab_installed": "Installed",
+    "type": {
+      "plugin": "Plugin",
+      "custom": "Custom"
+    }
   },
   "theme": {
     "dark": "Gelap",
@@ -3813,7 +4099,22 @@
     "col_ip": "Alamat IP",
     "col_reason": "Alasan",
     "col_origin": "Asal",
-    "col_target": "Target"
+    "col_target": "Target",
+    "pause_live": "Pause live",
+    "resume_live": "Resume live",
+    "live": "Live",
+    "paused": "Paused",
+    "live_paused": "Live feed paused",
+    "live_resumed": "Live feed resumed",
+    "attacks_blocked": "Attacks blocked",
+    "last_24h": "Last 24 hours",
+    "top_country": "Top: {{name}}",
+    "target_caption": "{{count}} attacks blocked",
+    "reason_caption": "{{share}} of blocked requests",
+    "updated_just_now": "Updated just now",
+    "updated_seconds": "Updated {{count}} s ago",
+    "updated_minutes": "Updated {{count}} min ago",
+    "empty_list": "Nothing blocked in the last 24 hours"
   },
   "toast": {
     "autoconf_disclaimer_bold": "Jika layanan dihapus atau dimulai ulang, konfigurasi UI Anda akan hilang.",
@@ -3880,7 +4181,8 @@
       "attach_workflow": "Lampirkan {{name}} ke layanan",
       "clone_workflow": "Klon {{name}}",
       "delete_workflow": "Hapus {{name}}",
-      "delete_certificate": "Hapus sertifikat"
+      "delete_certificate": "Hapus sertifikat",
+      "edit_ban": "Edit reason or expiration"
     },
     "cannot_delete_original_ban": "Tidak dapat menghapus entri Larangan asli.",
     "cannot_remove_disabled": "Tidak dapat menghapus karena satu atau lebih pengaturan dinonaktifkan.",
@@ -3951,7 +4253,8 @@
       "view_template": "Lihat Template {{template}}",
       "manage_activation": "Kelola aktivasi {{name}} di pengaturan global",
       "view_default_server": "Lihat server default",
-      "edit_default_server": "Edit server default"
+      "edit_default_server": "Edit server default",
+      "configure_service": "Configure service {{service}}"
     },
     "modal": {
       "title": {
@@ -4098,7 +4401,8 @@
         "security_mode": "Mode keamanan Layanan (Blokir atau Deteksi)",
         "select_all": "Pilih semua Layanan",
         "template": "Template yang digunakan oleh Layanan",
-        "type": "Tipe layanan (Aktif/Draf)"
+        "type": "Tipe layanan (Aktif/Draf)",
+        "status": "Status of the Service (Online or Draft)"
       },
       "templates": {
         "actions": "Tindakan yang tersedia untuk Template ini",
@@ -4154,6 +4458,10 @@
       "database_read_only_recovery_code_used": "Database dalam mode baca-saja, kode pemulihan yang Anda gunakan tetap berlaku.",
       "token_invalid": "Token tidak valid.",
       "no_token_provided_totp": "Tidak ada token yang diberikan pada /totp."
+    },
+    "code_aria": "6-digit authentication code",
+    "success": {
+      "security_key": "Security key verified"
     }
   },
   "redirects": {
@@ -4231,7 +4539,8 @@
     "services_count": "{{count}} layanan",
     "services_count_plural": "{{count}} layanan",
     "services_title": "Layanan yang menggunakan pengalihan ini",
-    "to_url_help": "URL http:// atau https:// lengkap. Target relatif tidak didukung."
+    "to_url_help": "URL http:// atau https:// lengkap. Target relatif tidak didukung.",
+    "filter_attached": "Attached to a service"
   },
   "upstreams": {
     "add_server": "Tambah server",
@@ -4390,7 +4699,8 @@
       "moveRuleDown": "Pindahkan aturan {{n}} ke bawah",
       "moreActionsForRule": "Tindakan lainnya untuk aturan {{n}}",
       "ruleCard": "Aturan {{n}} dari {{total}} — {{name}}",
-      "ruleTools": "Tindakan untuk aturan {{n}}"
+      "ruleTools": "Tindakan untuk aturan {{n}}",
+      "deleteRule": "Delete rule {{n}}"
     },
     "attach": "Lampirkan ke layanan",
     "attach_help": "Aturan hanya diberlakukan pada layanan tempat sebuah alur kerja dilampirkan.",
@@ -4707,7 +5017,10 @@
       "services_open": "Tampilkan layanan yang dilampirkan ke {{name}}",
       "services_title": "Layanan yang dilampirkan ke {{name}}",
       "services_help": "Pelepasan hanya menghapus alur kerja ini dari layanan tersebut. Alur kerja dan aturannya tetap ada.",
-      "services_none": "Alur kerja ini tidak dilampirkan ke layanan mana pun."
+      "services_none": "Alur kerja ini tidak dilampirkan ke layanan mana pun.",
+      "service_chip": "{{count}} service",
+      "service_chip_plural": "{{count}} services",
+      "attach_open": "Not attached: attach {{name}} to services"
     },
     "shell": {
       "tabs_label": "Tampilan alur kerja",
@@ -4747,10 +5060,12 @@
       "filter_action": "Tindakan",
       "any_action": "Tindakan apa pun",
       "reset": "Atur ulang",
-      "back_to_top": "Kembali ke atas",
       "n_of_m": "{{shown}} dari {{total}} aturan",
       "reorder_paused": "Pengurutan ulang dijeda saat filter menyembunyikan aturan.",
-      "no_match": "Tidak ada aturan yang cocok dengan filter ini"
+      "no_match": "Tidak ada aturan yang cocok dengan filter ini",
+      "jump": "Jump in the rule list",
+      "first_rule": "Go to the first rule",
+      "last_rule": "Go to the last rule"
     },
     "inspector": {
       "apply": "Terapkan",
@@ -4910,7 +5225,14 @@
     "view_values_of": "Lihat nilai {{name}}",
     "all_kinds": "Semua",
     "plugins_count": "{{count}} plugin",
-    "plugins_count_plural": "{{count}} plugin"
+    "plugins_count_plural": "{{count}} plugin",
+    "view_details": "View details",
+    "invalid_values_ip": "Not a valid IP value, not added: {{values}}",
+    "invalid_values_country": "Not a valid country value, not added: {{values}}",
+    "invalid_values_asn": "Not a valid ASN value, not added: {{values}}",
+    "invalid_values_rdns": "Not a valid reverse DNS value, not added: {{values}}",
+    "invalid_values_user_agent": "Not a valid user agent value, not added: {{values}}",
+    "invalid_values_uri": "Not a valid URI value, not added: {{values}}"
   },
   "validation": {
     "default_field_name": "Bidang ini",
@@ -4933,7 +5255,11 @@
     "server_name_invalid": "Nama server tidak valid.",
     "server_name_not_unique": "Nama server tidak unik.",
     "server_name_proceed": "Anda dapat melanjutkan penyiapan.",
-    "server_name_unique": "Nama server unik."
+    "server_name_unique": "Nama server unik.",
+    "email_invalid": "Enter a valid email address.",
+    "server_name_check_unavailable": "The server name could not be checked from here.",
+    "server_name_named_not_unique": "Server name \"{{name}}\" is not unique.",
+    "server_name_not_checked": "Server name not checked"
   },
   "web_cache": {
     "available": "Tersedia",
@@ -4992,11 +5318,15 @@
     "no_requests_for": "Tidak ada permintaan untuk:",
     "no_counters": "Instans ini belum menghitung permintaan yang menggunakan cache.",
     "available_tip": "Direktori cache ada di instans ini. Apakah layanan menggunakannya ditampilkan di bagian Pengaktifan layanan.",
-    "compact": "Ringkas",
     "invalidate": "Batalkan validitas",
     "purge_a_url": "Bersihkan URL",
     "danger_zone": "Zona berbahaya",
-    "purge_all_phrase": "bersihkan semua"
+    "purge_all_phrase": "bersihkan semua",
+    "instances": "Instances",
+    "instances_sub": "{{reporting}} of {{total}} reporting",
+    "instances_search": "Search instance, host or path",
+    "all_states": "All states",
+    "instances_none": "No instance matches the search or the filter."
   },
   "service": {
     "default_server": {
@@ -5010,10 +5340,19 @@
       "single_site": "Server default menjadi dapat dikonfigurasi ketika MULTISITE diatur ke yes; dalam mode situs tunggal ia mempertahankan perilaku bawaannya dan menjawab permintaan yang tidak cocok dengan layanan yang dikonfigurasi mana pun."
     },
     "mode": {
-      "help": "Layanan hanya pengalihan hanya melakukan pengalihan: tanpa proxy terbalik, tanpa penyajian berkas, tanpa cuplikan NGINX khusus, tanpa templat, dan tanpa upstream atau alur kerja yang terpasang. Di semua hal lain layanan ini tetap utuh. Deklarasi ini eksplisit dan tidak pernah disimpulkan dari pengaturan pengalihan. Layanan ini akan berhenti dihitung dalam kuota layanan PRO Anda begitu penagihan hanya pengalihan aktif.",
       "redirect_only": "Hanya pengalihan",
       "standard": "Standar",
-      "title": "Mode layanan"
+      "title": "Mode layanan",
+      "reason": {
+        "not_allowed": "{{setting}} cannot be set on a redirect-only service.",
+        "only_value": "{{setting}} is set to {{value}}; a redirect-only service needs {{allowed}}.",
+        "default_not_allowed": "{{setting}} defaults to {{value}}, which a redirect-only service cannot use.",
+        "no_target": "No redirect target is set (REDIRECT_TO).",
+        "custom_configs": "Custom configurations attached: {{count}}.",
+        "attachment_upstream": "An attached upstream is not allowed on a redirect-only service.",
+        "attachment_workflow": "An attached workflow is not allowed on a redirect-only service.",
+        "attachment_other": "An attached resource of type “{{kind}}” is not allowed on a redirect-only service."
+      }
     },
     "resources": {
       "attach": "Lampirkan",
@@ -5062,6 +5401,111 @@
       "confirm_detach_upstream": "Lepaskan upstream ini dari {{service}}?",
       "confirm_detach_workflow": "Lepaskan alur kerja ini dari {{service}}?",
       "confirm_detach_template": "Lepaskan template ini dari {{service}}?"
+    },
+    "config": {
+      "tabs_label": "Service configuration",
+      "tab": {
+        "plugins": "Plugins",
+        "template": "Template",
+        "attachments": "Attachments",
+        "order": "Execution order"
+      },
+      "unsaved": "Unsaved",
+      "move_to_draft": "Move to draft",
+      "put_online": "Put online",
+      "confirm_draft": "Move {{service}} to draft? A draft receives no traffic until it is put online again.",
+      "confirm_online": "Put {{service}} online? It starts answering requests once the configuration is applied.",
+      "mode_help": "A redirect-only service does nothing but redirect: no reverse proxy, no file serving, no custom NGINX snippet, no template and no attached upstream or workflow. The declaration is explicit and is never inferred from the redirect settings.",
+      "mode_why": "Why it cannot be declared now ({{count}})",
+      "mode_desc_compose": "Turn plugins on or off for this service.",
+      "mode_desc_raw": "One KEY=value per line, applied to this service.",
+      "template": {
+        "title": "Template layers",
+        "sub": "Applied on Save, in order: a later layer overrides an earlier one.",
+        "add_layer": "Add a layer",
+        "start_title": "Plugin defaults",
+        "start_sub": "Global settings and plugin defaults, before any layer.",
+        "end_title": "This service’s own values",
+        "end_sub": "Settings set on the service win over every layer.",
+        "settings_count": "{{count}} settings",
+        "overridden": "Overridden",
+        "wins": "Wins",
+        "new": "New",
+        "empty_title": "No template layer",
+        "empty_text": "Add a layer to start from a template.",
+        "empty_locked": "This service uses the plugin defaults and its own values.",
+        "legend_order": "Top to bottom: each layer is applied after the one above",
+        "legend_override": "Overridden: a later layer sets some of the same settings"
+      },
+      "attach": {
+        "intro": "Changes here apply to {{service}} right away; each resource is edited on its own page.",
+        "sub": {
+          "upstream": "One per path",
+          "redirect": "Several redirects",
+          "certificate": "The certificate served for this service",
+          "workflow": "Several, in evaluation order"
+        },
+        "empty": {
+          "upstream": "Requests are served from the local files of the service.",
+          "redirect": "No path of this service redirects elsewhere.",
+          "certificate": "No certificate from the inventory is attached to this service.",
+          "workflow": "No workflow evaluates the requests of this service."
+        },
+        "col": {
+          "servers": "Servers",
+          "from": "From",
+          "to": "To",
+          "source": "Source",
+          "expires": "Expires",
+          "rules": "Rules"
+        }
+      },
+      "order": {
+        "sub": "Top to bottom. Listed plugins run first, then the others in their default order.",
+        "phase_label": "Phase",
+        "phase": {
+          "set": "Set",
+          "access": "Access",
+          "ssl_certificate": "SSL certificate",
+          "headers": "Header",
+          "log": "Log",
+          "preread": "Preread",
+          "log_stream": "Log (stream)"
+        },
+        "phase_sub": {
+          "set": "Runs first on every request, before any access decision.",
+          "access": "Decides whether the request is allowed.",
+          "ssl_certificate": "Picks the certificate during the TLS handshake. The first plugin that has one serves it.",
+          "headers": "Edits the response headers before they are sent.",
+          "log": "Runs after the response is sent: counters, bans, reports.",
+          "preread": "Decides whether the connection is allowed, before it is proxied.",
+          "log_stream": "Runs after the connection ends: counters, bans, reports."
+        },
+        "use_default": "Use default order",
+        "setting": "Setting",
+        "on_save": "is updated on save",
+        "custom": "Custom",
+        "default": "Default",
+        "locked": "This order is set by another method than the web UI, so it is shown read-only here.",
+        "start_title": "Every request to this service",
+        "end_title": "Phase done",
+        "end_sub": "The next phase runs, or the response goes to the client.",
+        "legend_order": "Top to bottom, for every request of this phase",
+        "legend_rest": "Plugins not in the setting run after, in their default order",
+        "legend_skipped": "Skipped: not running on this service",
+        "skipped": "Skipped",
+        "skipped_tip": "Not running on this service, so this phase skips it.",
+        "add": "Add to the order",
+        "up": "Run earlier",
+        "down": "Run later",
+        "remove": "Remove from the order",
+        "runs_after": "Runs after the listed plugins",
+        "declared": "Default position",
+        "moved": "Default position {{position}}, moved here",
+        "added": "Added to the default list",
+        "unordered": "Not in the setting: these run after, in their default order",
+        "unavailable": "The execution order could not be read for this service."
+      }
     }
   },
   "timings": {
@@ -5097,7 +5541,15 @@
     "caption": "Waktu plugin per fase, secara default diurutkan berdasarkan total waktu",
     "no_share": "Tanpa proporsi",
     "no_match": "Tidak ada waktu yang cocok dengan filter ini",
-    "no_share_hint": "Fase ini tidak berjalan sekali per permintaan, sehingga tidak memiliki proporsi."
+    "no_share_hint": "Fase ini tidak berjalan sekali per permintaan, sehingga tidak memiliki proporsi.",
+    "slowest": "Slowest plugins",
+    "slowest_sub": "Mean time added to one request",
+    "per_request_us": "Microseconds per request",
+    "filters": "Filters",
+    "all_plugins": "All plugins",
+    "min_mean": "Minimum mean (µs)",
+    "min_calls": "Minimum calls",
+    "filters_reset": "Reset"
   },
   "whatsnew": {
     "missing_action": "Buka changelog di GitHub",
@@ -5133,7 +5585,14 @@
     "leave_title": "Keluar tanpa menyimpan?",
     "leave_message": "Perubahan Anda yang belum disimpan akan hilang.",
     "leave": "Keluar tanpa menyimpan",
-    "stay": "Lanjutkan mengedit"
+    "stay": "Lanjutkan mengedit",
+    "range_info": "{{range}} of {{total}}",
+    "per_page": "_MENU_ per page",
+    "first_page": "First page",
+    "previous_page": "Previous page",
+    "next_page": "Next page",
+    "last_page": "Last page",
+    "more_actions": "More actions"
   },
   "shell": {
     "skip_to_content": "Lewati ke konten utama",
@@ -5158,7 +5617,8 @@
       "system_hint": "mengikuti OS Anda"
     },
     "contrast": {
-      "toggle": "Kontras tinggi"
+      "toggle": "Kontras tinggi",
+      "tooltip": "High contrast (accessibility)"
     },
     "density": {
       "toggle": "Kepadatan ringkas"
@@ -5180,9 +5640,19 @@
       "group_today": "Hari ini",
       "group_yesterday": "Kemarin",
       "group_earlier": "Sebelumnya",
-      "none_unread": "Tidak ada notifikasi yang belum dibaca."
+      "none_unread": "Tidak ada notifikasi yang belum dibaca.",
+      "search": "Search notifications",
+      "type_label": "Notification type",
+      "type_all": "All types",
+      "no_match": "No notification matches. Try another word or type."
     },
-    "top_navigation": "Bilah atas"
+    "top_navigation": "Bilah atas",
+    "read_only": {
+      "badge": "Read-only",
+      "title": "Read-only access",
+      "user": "Your account can browse everything, but it cannot save changes.",
+      "database": "The database is read-only: changes cannot be saved."
+    }
   },
   "settings_page": {
     "save_reload": "Simpan dan muat ulang",
@@ -5208,7 +5678,10 @@
     "groups_link": "Kelola grup sumber daya",
     "groups_link_hint": "Daftar IP, jaringan, dan negara yang dapat digunakan kembali dan dirujuk oleh pengaturan plugin ini.",
     "reload_alert_title": "Perubahan memicu pemuatan ulang instans.",
-    "reload_alert_body": "Penjadwal menerapkan ulang konfigurasi ke instans Anda setelah Anda menyimpan."
+    "reload_alert_body": "Penjadwal menerapkan ulang konfigurasi ke instans Anda setelah Anda menyimpan.",
+    "mode_desc_compose": "Turn plugins on or off for all services.",
+    "mode_desc_raw": "One KEY=value per line, applied to all services.",
+    "count_one": "{{count}} setting"
   },
   "raw_page": {
     "tiles_label": "Ringkasan konfigurasi mentah",
@@ -5219,12 +5692,62 @@
     "search": "Cari…",
     "search_label": "Cari konfigurasi mentah",
     "search_prev": "Kecocokan sebelumnya",
-    "search_next": "Kecocokan berikutnya"
+    "search_next": "Kecocokan berikutnya",
+    "tile_settings_cap": "Available in this editor",
+    "tile_plugins_cap": "With at least one setting",
+    "tile_modified_cap": "Differ from the default"
   },
   "tables": {
     "top": {
       "share": "Proporsi",
       "detail": "Rincian"
     }
+  },
+  "charts": {
+    "details": "Details",
+    "others": "others",
+    "legend": {
+      "item": "Item",
+      "value": "Value"
+    },
+    "rank": {
+      "top_n": "Top {{n}}",
+      "rows_shown": "Rows shown"
+    },
+    "modal": {
+      "search": "Search…",
+      "count": "{{count}} items",
+      "no_match": "No matching rows"
+    },
+    "pager": {
+      "range": "{{from}}–{{to}} of {{total}}",
+      "previous": "Previous page",
+      "next": "Next page"
+    },
+    "toolbar": {
+      "menu": "Chart menu",
+      "export_svg": "Download SVG",
+      "export_png": "Download PNG",
+      "export_csv": "Download CSV"
+    }
+  },
+  "states": {
+    "empty": {
+      "chart": "The chart fills in once traffic is recorded.",
+      "items": "Items appear here as soon as BunkerWeb records them."
+    },
+    "unknown_aria": "Unknown, no data yet",
+    "nothing_recorded": "Nothing recorded yet"
+  },
+  "raw": {
+    "invalid_lines": {
+      "title": "Nothing was saved. Fix these lines first:",
+      "not_pair": "Line {{line}}: not in KEY=value form",
+      "unknown_setting": "Line {{line}}: {{key}} is not a known setting",
+      "more": "...and {{count}} more"
+    }
+  },
+  "resources": {
+    "delete_attached_tip": "Attached to a service: detach it from every service before deleting it."
   }
 }

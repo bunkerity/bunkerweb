@@ -133,7 +133,12 @@
     "subtitle": "Direcciones IP bloqueadas en sus instancias de BunkerWeb — agregue, elimine o ajuste las duraciones de bloqueo.",
     "stats": {
       "card": {
-        "by_reason": "Bloqueos por motivo"
+        "by_reason": "Bloqueos por motivo",
+        "by_reason_subtitle": "Proporción de bloqueos activos",
+        "by_country": "Bloqueos por país",
+        "by_country_subtitle": "Origen de los bloqueos activos",
+        "time_left": "Tiempo restante",
+        "time_left_subtitle": "Bloqueos activos por duración restante"
       },
       "tile": {
         "active": "Bloqueos activos",
@@ -141,11 +146,36 @@
         "countries": "Países",
         "expiring": "Caducan en ≤ 1 h",
         "expiring_caption": "Rotación automática",
-        "permanent": "Bloqueos permanentes"
+        "permanent": "Bloqueos permanentes",
+        "global": "Ámbito global",
+        "global_caption": "{{count}} en un solo servicio",
+        "manual": "Manuales",
+        "manual_caption": "Añadidos por un administrador",
+        "top_reason": "Motivo principal",
+        "top_reason_caption": "{{reason}} · {{count}} de {{total}}",
+        "single_ips": "Direcciones IP individuales",
+        "single_ips_caption": "IPv4 {{v4}} · IPv6 {{v6}}",
+        "countries_caption": "Principales: {{list}}",
+        "permanent_caption": "Nunca caducan por sí solos"
       },
       "reasons": {
         "head_reason": "Motivo",
         "meta": "{{count}} bloqueos activos"
+      },
+      "center": {
+        "active": "bloqueos activos",
+        "countries": "países"
+      },
+      "head": {
+        "bans": "Bloqueos"
+      },
+      "time_left": {
+        "le_1h": "≤ 1 h",
+        "le_24h": "1 – 24 h",
+        "le_7d": "1 – 7 días",
+        "gt_7d": "> 7 días",
+        "permanent": "Permanente",
+        "soon": "terminan en menos de 1 h"
       }
     },
     "flash": {
@@ -177,7 +207,9 @@
       "invalid_bans_parameter_bans_ban": "Parámetro bans no válido en /bans/ban.",
       "invalid_filtered_ban_source": "Origen de baneo filtrado no válido.",
       "unban_crowdsec_needs_review": "esta IP está bloqueada por un bloqueo de CrowdSec. Desbanéela desde su fila de la tabla, que muestra las decisiones de CrowdSec que se eliminarán.",
-      "unban_crowdsec_forbidden": "Permiso denegado. Desbanear un bloqueo de CrowdSec requiere ban_delete y crowdsec_delete en cada conexión de CrowdSec implicada."
+      "unban_crowdsec_forbidden": "Permiso denegado. Desbanear un bloqueo de CrowdSec requiere ban_delete y crowdsec_delete en cada conexión de CrowdSec implicada.",
+      "edit_lease_refused": "El bloqueo de {{ip}} lo gestiona CrowdSec y no se puede editar.",
+      "ban_not_found": "No se encontró un bloqueo activo para {{ip}}."
     },
     "kind": {
       "crowdsec_lease": "Concesión CrowdSec"
@@ -222,6 +254,26 @@
       "on": "Actualización automática activada, cada 10 segundos.",
       "off": "Actualización automática en pausa.",
       "updated": "Bloqueos actualizados: {{added}} nuevos, {{removed}} caducados."
+    },
+    "tab": {
+      "active": "Bloqueos activos",
+      "trends": "Tendencias"
+    },
+    "empty": {
+      "title": "No hay bloqueos activos",
+      "reasons_text": "Cada bloqueo se cuenta bajo la regla o el plugin que lo activó.",
+      "countries_text": "Los bloqueos con una IP de ubicación conocida se cuentan por país."
+    },
+    "permanent_warning": "Un bloqueo permanente nunca caduca y debe levantarse manualmente.",
+    "edit": {
+      "title": "Editar bloqueo",
+      "lead_prefix": "Bloqueo de",
+      "lead_suffix": "Los cambios se aplican a todas las instancias.",
+      "reason_help": "Se muestra en la tabla de bloqueos y en los informes.",
+      "expiration": "Caducidad",
+      "keep_current": "Mantener el valor actual",
+      "current": "Actualmente:",
+      "submit": "Guardar"
     }
   },
   "breadcrumb": {
@@ -371,7 +423,14 @@
     "see_all_releases": "Ver todas las versiones",
     "service_mode_standard": "Volver a estándar",
     "service_mode_redirect_only": "Declarar como solo redirección",
-    "confirm_service_mode": "Confirmar"
+    "confirm_service_mode": "Confirmar",
+    "signing_in": "Iniciando sesión…",
+    "verifying": "Verificando…",
+    "update_password": "Cambiar contraseña",
+    "new_service": "Nuevo servicio",
+    "create": "Crear",
+    "create_and_customize": "Crear y personalizar",
+    "undo": "Deshacer"
   },
   "cache": {
     "kpi_files": "Archivos",
@@ -390,6 +449,17 @@
       "error_fetching_cache_files": "Error al obtener los archivos de caché: {{message}}",
       "invalid_cache_files_parameter": "Parámetro de archivos de caché no válido",
       "no_cache_files_selected": "No hay archivos de caché seleccionados"
+    },
+    "card": {
+      "age": "Antigüedad de los archivos",
+      "age_sub": "Tiempo desde la última actualización"
+    },
+    "age": {
+      "lt_1h": "< 1 h",
+      "lt_24h": "1 – 24 h",
+      "lt_7d": "1 – 7 días",
+      "gt_7d": "> 7 días",
+      "fresh": "recientes (< 24 h)"
     }
   },
   "compose": {
@@ -399,7 +469,8 @@
     "filter": {
       "all": "Todos",
       "changed": "Modificado",
-      "on": "En"
+      "on": "En",
+      "all_types": "Todos los tipos"
     },
     "locked": "No hay control aquí",
     "provenance": {
@@ -414,7 +485,22 @@
     },
     "set_value": "Establecer un valor…",
     "show_more": "Mostrar más {{count}}",
-    "unavailable": "La lista de plugins no se pudo cargar, por lo que esta página no se puede editar de forma segura. Recargue una vez que API responda."
+    "unavailable": "La lista de plugins no se pudo cargar, por lo que esta página no se puede editar de forma segura. Recargue una vez que API responda.",
+    "tile": {
+      "plugins_cap": "Con un ajuste que se aplica aquí",
+      "enabled_global": "Activados globalmente",
+      "enabled_cap": "Incluidos los plugins siempre activos",
+      "disabled_global": "Desactivados globalmente",
+      "disabled_cap_global": "Pueden seguir activos por servicio",
+      "disabled_cap": "No se ejecutan para este servicio",
+      "services_cap": "Configurados en esta instancia",
+      "overridden": "Sobrescritos",
+      "overridden_cap": "No están en el valor predeterminado del plugin"
+    },
+    "col": {
+      "value": "Valor",
+      "origin": "Origen"
+    }
   },
   "configs": {
     "subtitle": "Fragmentos de configuración NGINX personalizados para sus servicios — cree, edite y gestione las sobrecargas de HTTP, ModSecurity y a nivel de flujo.",
@@ -506,6 +592,11 @@
       "name_help": "Use letras, dígitos, guiones o guiones bajos. El sufijo .conf se añade en disco.",
       "editor_help": "Edite contenido NGINX o ModSecurity. Guarde con Ctrl+S o Command+S.",
       "editor_title": "Contenido de la configuración"
+    },
+    "empty": {
+      "title": "Aún no hay configuraciones personalizadas",
+      "text": "Las configuraciones personalizadas añaden fragmentos de NGINX o ModSecurity a todos los servicios o a uno de ellos.",
+      "import": "Importar"
     }
   },
   "country": {
@@ -822,18 +913,28 @@
         "count": "Cantidad",
         "subtitle": "Solicitudes bloqueadas a lo largo del tiempo",
         "time": "Hora",
-        "title": "Estado de Bloqueo en el Tiempo"
+        "title": "Historial de bloqueos"
       },
       "request_status": {
         "blocked": "Solicitudes Bloqueadas",
         "title": "Distribución del Estado de Solicitudes",
         "http_304": "304 No modificado",
         "http_404": "404 No encontrado",
-        "http_429": "429 Límite de solicitudes"
+        "http_429": "429 Límite de solicitudes",
+        "http_200": "200 OK",
+        "http_301": "301 Movido",
+        "http_302": "302 Redirección",
+        "http_401": "401 No autorizado",
+        "http_403": "403 Bloqueado",
+        "class_5xx": "{{code}} Error del servidor",
+        "class_4xx": "{{code}} Error del cliente",
+        "class_3xx": "{{code}} Redirección",
+        "class_2xx": "{{code}} Éxito",
+        "class_other": "HTTP {{code}}"
       },
       "timeseries": {
         "series": "Bloqueadas",
-        "title": "Solicitudes bloqueadas a lo largo del tiempo (intervalo seleccionado)"
+        "title": "Solicitudes bloqueadas (periodo seleccionado)"
       },
       "tooltip": {
         "blocked_one": "{{count}} bloqueada",
@@ -870,7 +971,9 @@
       "renews": "Renueva",
       "services_licensed": "Servicios {{count}} licenciados",
       "trend_vs_prev": "vs anterior",
-      "vs_prev": "vs anterior"
+      "vs_prev": "vs anterior",
+      "open_source_edition": "Edición de código abierto",
+      "see_pro_plans": "Ver los planes PRO"
     },
     "tile": {
       "bans_active": "Bloqueos activos",
@@ -891,7 +994,7 @@
       "status_sub": "Códigos de respuesta HTTP",
       "reasons_sub": "Por regla activadora",
       "map_sub": "Pasa el cursor para ver los detalles",
-      "blocking_sub": "Bloqueadas y permitidas"
+      "blocking_sub": "Solicitudes bloqueadas durante el periodo mostrado"
     }
   },
   "datatable": {
@@ -1133,11 +1236,12 @@
     "report_details_load_failed": "No se pudieron cargar los detalles del informe.",
     "report_identifier_missing": "Falta el identificador del informe",
     "security_key_verification_failed": "No se pudo verificar la llave de seguridad. Inténtalo de nuevo.",
-    "webauthn_request_failed": "Falló la solicitud de la llave de seguridad. Inténtalo de nuevo."
+    "webauthn_request_failed": "Falló la solicitud de la llave de seguridad. Inténtalo de nuevo.",
+    "config_task_lost": "No se guardó tu último cambio porque la tarea que lo aplicaba se interrumpió. Revisa la página e inténtalo de nuevo."
   },
   "flash": {
     "check_jobs_for_details": "Consulte la página de Tareas para más detalles.",
-    "configuration_pending_instance": "Configuración aún no aplicada — esperando a que arranque una instancia.",
+    "configuration_pending_instance": "Configuración aún no aplicada — la entrega está aplazada y se reintentará automáticamente.",
     "easter_egg": "Si lees esto, significa que eres curioso",
     "error": "Error",
     "last_configuration_change_failed": "No se pudo aplicar su último cambio de configuración.",
@@ -1281,6 +1385,9 @@
       "password_number": "La contraseña debe tener al menos 1 número.",
       "password_special": "La contraseña debe tener al menos 1 carácter especial.",
       "password_uppercase": "La contraseña debe tener al menos 1 letra mayúscula."
+    },
+    "aria": {
+      "show_password": "Mostrar contraseña"
     }
   },
   "input_list": {
@@ -1331,6 +1438,24 @@
       "missing_instance_hostname_parameter_instances_new": "Falta el parámetro instance hostname en /instances/new.",
       "hostname_already_in_use": "El nombre de host {{hostname}} ya está en uso.",
       "could_not_create_instance": "No se pudo crear la instancia: {{message}}"
+    },
+    "fleet": {
+      "last_seen": {
+        "title": "Última comunicación",
+        "subtitle": "Tiempo desde la última comunicación de cada instancia",
+        "within": "de {{total}} en 30 s o menos"
+      },
+      "seen": {
+        "lt30": "< 30 s",
+        "lt5m": "30 s – 5 min",
+        "lt1h": "5 min – 1 h",
+        "gt1h": "> 1 h",
+        "never": "Nunca"
+      },
+      "types": {
+        "title": "Tipos de integración",
+        "subtitle": "Cómo se despliega cada instancia"
+      }
     }
   },
   "interval": {
@@ -1355,7 +1480,11 @@
       "async": "Asíncrono",
       "failed_last_run": "Última ejecución fallida",
       "reload_required": "Se requiere recargar",
-      "total": "Número total de trabajos"
+      "total": "Número total de trabajos",
+      "total_caption": "En {{count}} plugins",
+      "success": "Ejecuciones correctas",
+      "success_caption": "{{pct}} % de {{runs}} ejecuciones registradas",
+      "failed_caption": "Ver el historial de ejecuciones"
     },
     "flash": {
       "job_plugins_will_run_background_by": "Los plugins de la tarea se ejecutarán en segundo plano mediante el Scheduler.",
@@ -1367,7 +1496,17 @@
     },
     "card": {
       "title": "Tareas programadas",
-      "sub": "Ejecutadas por el planificador a su propio intervalo o bajo demanda"
+      "sub": "Ejecutadas por el planificador a su propio intervalo o bajo demanda",
+      "runs": "Ejecuciones",
+      "runs_sub": "Por resultado · ejecuciones registradas",
+      "runs_center": "correctas",
+      "failures": "Fallos",
+      "failures_sub": "Fallos diarios · últimos 7 días",
+      "failures_details": "Ejecuciones fallidas"
+    },
+    "run_confirm": {
+      "title": "Ejecutar ahora",
+      "text": "El planificador ejecuta estas tareas en segundo plano:"
     }
   },
   "legend": {
@@ -1459,8 +1598,11 @@
       "save_template": "Guardando los ajustes de la plantilla del servicio {{service}}"
     },
     "totp": {
-      "token": "Validando el token TOTP.",
-      "security_key": "Validando la llave de seguridad."
+      "security_key_verified": "Llave de seguridad verificada. Redirigiendo…",
+      "verified": "Código verificado. Redirigiendo…"
+    },
+    "login": {
+      "signed_in": "Sesión iniciada. Redirigiendo…"
     }
   },
   "login": {
@@ -1475,6 +1617,9 @@
       "couldn_t_log_please_try_again": "No se pudo iniciar sesión, inténtelo de nuevo",
       "too_many_failed_attempts": "Demasiados intentos fallidos, inténtalo de nuevo en {{minutes}} min.",
       "throttle_unavailable": "El inicio de sesión no está disponible temporalmente, inténtalo de nuevo en unos instantes."
+    },
+    "success": {
+      "passkey": "Sesión iniciada con una clave de acceso"
     }
   },
   "logs": {
@@ -1514,8 +1659,10 @@
     "trimmed_notice": "--- {{count}} líneas de registro antiguas fueron eliminadas por rendimiento ---",
     "flash": {
       "no_such_file": "El archivo no existe",
-      "invalid_file_path": "Ruta de archivo no válida"
-    }
+      "invalid_file_path": "Ruta de archivo no válida",
+      "admin_only": "The logs are restricted to administrators"
+    },
+    "live_trimmed_notice": "Se omitieron {{count}} líneas anteriores. Se muestran las últimas {{limit}} líneas. Selecciona un archivo para ver o descargar registros anteriores."
   },
   "modal": {
     "body": {
@@ -1773,7 +1920,32 @@
         "no_page_title": "No hay ninguna página que mostrar",
         "no_content_title": "Todavía no hay nada que mostrar",
         "global_settings": "Ajustes globales",
-        "deactivated_heading": "Este plugin no se utiliza en ningún sitio"
+        "deactivated_heading": "Este plugin no se utiliza en ningún sitio",
+        "top_ips": "Las direcciones aparecen aquí cuando se bloquean solicitudes procedentes de ellas.",
+        "top_countries": "Los países aparecen aquí cuando se bloquean solicitudes procedentes de ellos.",
+        "top_urls": "Las rutas aparecen aquí cuando se bloquean solicitudes dirigidas a ellas."
+      },
+      "column": {
+        "code": "Código",
+        "count": "Recuento",
+        "ip": "IP",
+        "url": "URL",
+        "uri": "URI",
+        "id": "ID",
+        "date": "Fecha",
+        "country": "País",
+        "server_name": "Nombre del servidor",
+        "method": "Método",
+        "status": "Estado",
+        "security_mode": "Modo de seguridad",
+        "ban_scope": "Alcance del bloqueo",
+        "ban_time": "Duración del bloqueo",
+        "threshold": "Umbral",
+        "count_time": "Período de recuento",
+        "username": "Nombre de usuario",
+        "success": "Éxito",
+        "reason": "Motivo",
+        "port": "Puerto"
       }
     },
     "type": {
@@ -1894,7 +2066,8 @@
     "tier": {
       "core": "Plugin CORE",
       "pro": "Plugin PRO",
-      "community": "Plugin de la comunidad"
+      "community": "Plugin de la comunidad",
+      "external": "Plugin externo"
     },
     "card": {
       "configure": "Configurar {{name}}",
@@ -2031,7 +2204,8 @@
     "tab": {
       "profile": "Perfil",
       "security": "Seguridad",
-      "sessions": "Sesiones"
+      "sessions": "Sesiones",
+      "section": "Sección"
     },
     "flash": {
       "passkey_has_successfully_deleted": "La clave de acceso se eliminó correctamente.",
@@ -2058,7 +2232,6 @@
       "email_too_long_must_less_than": "El correo electrónico es demasiado largo. Debe tener menos de 256 caracteres.",
       "two_factor_authentication_has_successfully_enabled": "La autenticación de dos factores se activó correctamente.",
       "couldn_t_enable_two_factor_authentication": "No se pudo activar la autenticación de dos factores: {{message}}",
-      "totp_token_invalid": "El token TOTP no es válido.",
       "two_factor_enrolment_expired_reload_page": "El registro de autenticación de dos factores caducó. Recargue la página y escanee el nuevo código QR.",
       "two_factor_authentication_already_enabled": "La autenticación de dos factores ya está activada.",
       "two_factor_authentication_has_successfully_disabled": "La autenticación de dos factores se desactivó correctamente.",
@@ -2075,15 +2248,23 @@
       "missing_totp_token_parameter_profile_totp": "Falta el parámetro totp token en /profile/totp-enable.",
       "missing_current_password_parameter_profile_totp_3": "Falta el parámetro current password en /profile/totp-enable.",
       "missing_current_password_parameter_profile_totp_2": "Falta el parámetro current password en /profile/totp-disable.",
-      "missing_current_password_parameter_profile_totp": "Falta el parámetro current password en /profile/totp-refresh."
+      "missing_current_password_parameter_profile_totp": "Falta el parámetro current password en /profile/totp-refresh.",
+      "email_updated": "Se ha guardado tu dirección de correo."
     },
-    "title": "Su perfil"
+    "title": "Su perfil",
+    "password": {
+      "strength_line_too_short": "Seguridad: Demasiado corta",
+      "strength_line_weak": "Seguridad: Baja",
+      "strength_line_fair": "Seguridad: Media",
+      "strength_line_good": "Seguridad: Buena",
+      "strength_line_strong": "Seguridad: Alta"
+    }
   },
   "range_picker": {
-    "1h": "Última hora",
-    "24h": "Últimas 24 h",
-    "30d": "Últimos 30 días",
-    "7d": "Última semana",
+    "1h": "1 h",
+    "24h": "24 h",
+    "30d": "30 d",
+    "7d": "7 d",
     "aria_label": "Rango de tiempo",
     "custom": "Personalizado"
   },
@@ -2100,25 +2281,34 @@
     "bad_behavior_url": "URL",
     "card": {
       "attack_families": {
-        "title": "Familias de ataques"
+        "title": "Familias de ataques",
+        "sub": "Proporción de activaciones de las reglas principales"
       },
       "recent": {
         "title": "Incidentes más recientes"
       },
       "top_asn": {
-        "title": "ASNs de los principales atacantes"
+        "title": "ASNs de los principales atacantes",
+        "sub": "Proporción de solicitudes bloqueadas"
       },
       "top_offenders": {
         "title": "Principales atacantes"
       },
       "top_rules": {
         "title": "Reglas ModSecurity más activadas"
+      },
+      "rules_share": {
+        "title": "Distribución por regla",
+        "sub": "Proporción de activaciones de reglas de ModSecurity"
       }
     },
     "chart": {
       "timeseries": {
         "series": "Bloqueado",
-        "title": "Solicitudes bloqueadas a lo largo del tiempo"
+        "title": "Evolución de los incidentes"
+      },
+      "incidents": {
+        "sub": "Solicitudes bloqueadas por hora"
       }
     },
     "security_incident": "Incidente de Seguridad",
@@ -2137,7 +2327,11 @@
       "fires": "Activaciones",
       "ip": "IP",
       "rule": "Regla",
-      "top_rule": "Regla principal"
+      "top_rule": "Regla principal",
+      "top_reason": "Motivo principal",
+      "last_seen": "Última detección",
+      "category": "Categoría",
+      "family": "Familia"
     },
     "tile": {
       "asns": "ASNs de los principales atacantes",
@@ -2173,7 +2367,28 @@
       "show_bottom": "Infractores menos frecuentes"
     },
     "bad_behavior_stored_events": "Eventos almacenados",
-    "bad_behavior_evidence_missing": "Las pruebas del bloqueo ya no están disponibles."
+    "bad_behavior_evidence_missing": "Las pruebas del bloqueo ya no están disponibles.",
+    "empty": {
+      "chart": "No se bloqueó nada en este periodo",
+      "incidents": "No hay incidentes en este periodo",
+      "asns": "No hay ASN de origen de bloqueos en este periodo",
+      "rules": "No se activó ninguna regla en este periodo",
+      "families": "No hay familias de ataques conocidas en este periodo"
+    },
+    "family": {
+      "xss": "Cross-site scripting (XSS)",
+      "lfi": "Path traversal / LFI",
+      "rfi": "Inclusión remota de archivos",
+      "php": "Inyección de PHP",
+      "generic": "Ataque genérico a la aplicación",
+      "java": "Ataque Java",
+      "session": "Fijación de sesión",
+      "scanner": "Detección de escáner",
+      "protocol": "Violación del protocolo HTTP",
+      "method": "Control de métodos",
+      "leakage": "Fuga de datos",
+      "anomaly": "Puntuación de anomalía"
+    }
   },
   "scope": {
     "all_services": "Todos los Servicios",
@@ -2320,12 +2535,34 @@
       "configuration_saved": "Se guardó la configuración del servicio {{service}}.",
       "configuration_created_with_refusals": "Se creó la configuración del servicio {{service}}, pero se rechazaron {{refused_count}} valores.",
       "configuration_saved_with_refusals": "Se guardó la configuración del servicio {{service}}, pero se rechazaron {{refused_count}} valores.",
-      "default_server_type_refused": "SERVER_TYPE no se puede establecer en el servicio reservado {{default_server_id}}: no tiene un bloque de servidor propio que cambiar. Su mitad HTTP es el propio bloque de servidor predeterminado, y su mitad de stream es el ajuste DEFAULT_SERVER_STREAM_PORTS."
+      "default_server_type_refused": "SERVER_TYPE no se puede establecer en el servicio reservado {{default_server_id}}: no tiene un bloque de servidor propio que cambiar. Su mitad HTTP es el propio bloque de servidor predeterminado, y su mitad de stream es el ajuste DEFAULT_SERVER_STREAM_PORTS.",
+      "raw_repeated_settings": "No se guardó nada. Estos ajustes aparecen más de una vez con valores distintos: {{settings}}. Deja una línea para cada uno.",
+      "export_redacted_cannot_be_imported": "The export contains redacted settings and cannot be imported."
     },
     "online": "En línea",
     "subtitle": "Gestionar los servicios multisitio protegidos por BunkerWeb: crear, editar, convertir a borrador o eliminarlos.",
     "total": "Servicios totales",
-    "with_configs": "Con configuraciones personalizadas"
+    "with_configs": "Con configuraciones personalizadas",
+    "new": {
+      "title": "Nuevo servicio",
+      "lead": "Dale un nombre al servicio y elige su plantilla inicial.",
+      "name_hint": "Uno o más dominios separados por espacios. El primero da nombre al servicio.",
+      "core_templates": "Plantillas de BunkerWeb",
+      "installed_templates": "Plantillas instaladas",
+      "template_desc": {
+        "none": "Solo valores predeterminados y ajustes globales.",
+        "low": "Nivel de seguridad básico con los ajustes esenciales para proteger aplicaciones web.",
+        "medium": "Nivel equilibrado que combina funciones de seguridad y optimizaciones de rendimiento.",
+        "high": "Nivel avanzado con medidas reforzadas para ofrecer una protección integral.",
+        "api": "Ajustes básicos para usar la API de BunkerWeb."
+      },
+      "customize": "Personalizar la plantilla ahora",
+      "customize_desc": "Abre la configuración al crear el servicio para ajustar sus parámetros antes de ponerlo en línea.",
+      "draft_note": "El servicio se crea como borrador. No recibe tráfico hasta que lo pongas en línea.",
+      "error_empty": "Introduce el dominio al que responde el servicio.",
+      "error_invalid": "«{{name}}» no es un nombre de servidor válido. Ejemplo: app.example.com.",
+      "error_taken": "Ya existe un servicio llamado {{name}}. Elige otro nombre."
+    }
   },
   "settings": {
     "custom_config": {
@@ -2617,7 +2854,8 @@
       "subtitle": "Desbloquea funciones avanzadas y aprovecha al máximo BunkerWeb.",
       "title": "Actualizar a PRO",
       "activate_title": "Activar una licencia",
-      "activation_note": "La licencia se activa cuando completa la configuración."
+      "activation_note": "La licencia se activa cuando completa la configuración.",
+      "no_license_yet": "¿Aún no tienes licencia?"
     },
     "step4": {
       "label": {
@@ -2650,7 +2888,9 @@
       "passwords_do_not_match": "Las contraseñas no coinciden.",
       "admin_email_too_long_must_less": "El correo electrónico del administrador es demasiado largo. Debe tener menos de 256 caracteres.",
       "admin_username_too_long_must_less": "El nombre de usuario administrador es demasiado largo. Debe tener menos de 256 caracteres.",
-      "missing_either_one_following_parameters": "Falta uno de los siguientes parámetros: {{value}}."
+      "missing_either_one_following_parameters": "Falta uno de los siguientes parámetros: {{value}}.",
+      "admin_email_invalid": "La dirección de correo del administrador no es válida.",
+      "license_key_invalid": "La clave de licencia PRO no es válida."
     },
     "stepper_label": "Pasos de configuración",
     "complete": "Completar configuración",
@@ -2737,8 +2977,9 @@
     "no_url_available": "No hay ninguna URL disponible",
     "unknown": "Desconocido",
     "deferred": "Diferido",
-    "deferred_tooltip": "Diferido — esperando a que arranque una instancia: {{reason}}",
-    "uploaded": "Subido"
+    "deferred_tooltip": "Entrega aplazada: {{reason}}",
+    "uploaded": "Subido",
+    "redirecting": "Redirigiendo…"
   },
   "step": {
     "next": "Siguiente",
@@ -2767,6 +3008,11 @@
       },
       "community": {
         "title": "Comunidad"
+      },
+      "contact": {
+        "title": "Contactar con el equipo",
+        "help": "Si tienes preguntas sobre una licencia PRO, un pedido o un despliegue, escribe al equipo de Bunkerity.",
+        "form": "Formulario de contacto"
       }
     },
     "subtitle": "Descargar los registros de depuración, extraer su configuración y obtener ayuda del equipo de BunkerWeb.",
@@ -2786,7 +3032,10 @@
       "reddit_help": "Debates y anuncios."
     },
     "attach_title": "Diagnósticos para adjuntar",
-    "attach_help": "Exportaciones para una solicitud de soporte. Requieren permiso de escritura y ocultan los datos secretos."
+    "attach_help": "Exportaciones para una solicitud de soporte. Requieren permiso de escritura y ocultan los datos secretos.",
+    "button": {
+      "open_docs": "Abrir la documentación"
+    }
   },
   "tab": {
     "custom_certificate": "Certificado Personalizado",
@@ -2868,6 +3117,8 @@
       "empty_steps": "Aún no hay pasos. Agregue su primer paso.",
       "error_generic": "Algo salió mal. Por favor, inténtelo de nuevo.",
       "error_missing_endpoint": "No se pudo determinar el punto final de envío.",
+      "error_session_invalidated": "Su sesión caducó o fue invalidada. Vuelva a iniciar sesión antes de guardar.",
+      "error_waf_blocked": "El firewall de aplicaciones web (ModSecurity) bloqueó esta solicitud: HTTP 403 en {{endpoint}} a las {{time}}. Encuentre el id de la regla en la entrada del registro de errores de BunkerWeb correspondiente a esa solicitud.",
       "heading_create": "Crear plantilla",
       "heading_edit": "Editar plantilla {{id}}",
       "heading_view": "Ver plantilla {{id}}",
@@ -3017,7 +3268,15 @@
       "validation_setting_key": "Cada configuración debe tener una clave.",
       "validation_settings_unique": "Cada clave de configuración debe ser única.",
       "missing_config_status_missing": "Falta",
-      "missing_config_status_uploaded": "Subida"
+      "missing_config_status_uploaded": "Subida",
+      "tab_general": "General",
+      "tab_review": "Revisión",
+      "review_help": "Comprueba el contenido de la plantilla y guárdala.",
+      "tabs_label": "Contenido de la plantilla",
+      "tab_has_errors": "Tiene problemas",
+      "mode_label": "Modo de edición",
+      "mode_desc": "En modo Composición editas los campos de la plantilla. En modo Sin procesar editas el JSON.",
+      "raw_editor_help_compose": "Edita la definición completa de la plantilla en JSON. Al volver a Composición se valida el JSON y se vuelve a cargar la plantilla."
     },
     "none": "Ninguna plantilla"
   },
@@ -3088,7 +3347,8 @@
       "template_not_found_2": "Plantilla no encontrada.",
       "template_not_found": "Plantilla {{clone_id}} no encontrada.",
       "user_is_read_only": "El usuario es de solo lectura",
-      "error_deleting_template": "Error al eliminar la plantilla {{template_id}}: {{message}}"
+      "error_deleting_template": "Error al eliminar la plantilla {{template_id}}: {{message}}",
+      "redacted_cannot_be_saved": "A template holding redacted settings cannot be saved. Reload it with write access and try again."
     },
     "import": {
       "admin_only": "Importar plantillas está restringido a los administradores",
@@ -3109,7 +3369,12 @@
     "no_match": "Ninguna plantilla coincide con esta búsqueda.",
     "open_template": "Abrir plantilla",
     "read_only": "Solo lectura",
-    "search": "Buscar plantillas..."
+    "search": "Buscar plantillas...",
+    "tab_installed": "Instaladas",
+    "type": {
+      "plugin": "Plugin",
+      "custom": "Personalizada"
+    }
   },
   "theme": {
     "dark": "Oscuro",
@@ -3153,7 +3418,22 @@
     "col_ip": "Dirección IP",
     "col_reason": "Motivo",
     "col_origin": "Origen",
-    "col_target": "Destino"
+    "col_target": "Destino",
+    "pause_live": "Pausar la transmisión en directo",
+    "resume_live": "Reanudar la transmisión en directo",
+    "live": "En directo",
+    "paused": "En pausa",
+    "live_paused": "Transmisión en directo pausada",
+    "live_resumed": "Transmisión en directo reanudada",
+    "attacks_blocked": "Ataques bloqueados",
+    "last_24h": "Últimas 24 horas",
+    "top_country": "En primer lugar: {{name}}",
+    "target_caption": "{{count}} ataques bloqueados",
+    "reason_caption": "{{share}} de las solicitudes bloqueadas",
+    "updated_just_now": "Actualizado ahora mismo",
+    "updated_seconds": "Actualizado hace {{count}} s",
+    "updated_minutes": "Actualizado hace {{count}} min",
+    "empty_list": "No se bloqueó nada en las últimas 24 horas"
   },
   "toast": {
     "autoconf_disclaimer_bold": "Si el servicio se elimina o reinicia, tu configuración de UI se perderá.",
@@ -3220,7 +3500,8 @@
       "attach_workflow": "Adjuntar {{name}} a un servicio",
       "clone_workflow": "Clonar {{name}}",
       "delete_workflow": "Eliminar {{name}}",
-      "delete_certificate": "Eliminar certificado"
+      "delete_certificate": "Eliminar certificado",
+      "edit_ban": "Editar el motivo o la caducidad"
     },
     "cannot_delete_original_ban": "No se puede eliminar la entrada de bloqueo original.",
     "cannot_remove_disabled": "No se puede eliminar porque una o más configuraciones están deshabilitadas.",
@@ -3291,7 +3572,8 @@
       "view_template": "Ver Plantilla {{template}}",
       "manage_activation": "Gestionar la activación de {{name}} en la configuración global",
       "view_default_server": "Ver el servidor por defecto",
-      "edit_default_server": "Editar el servidor por defecto"
+      "edit_default_server": "Editar el servidor por defecto",
+      "configure_service": "Configurar el servicio {{service}}"
     },
     "modal": {
       "title": {
@@ -3438,7 +3720,8 @@
         "security_mode": "El modo de seguridad del servicio (Bloquear o Detectar)",
         "select_all": "Seleccionar todos los Servicios",
         "template": "La plantilla utilizada por el Servicio",
-        "type": "Tipo de Servicio (En línea/Borrador)"
+        "type": "Tipo de Servicio (En línea/Borrador)",
+        "status": "Estado del servicio (en línea o borrador)"
       },
       "templates": {
         "actions": "Acciones disponibles para esta Plantilla",
@@ -3494,6 +3777,10 @@
       "database_read_only_recovery_code_used": "La base de datos es de solo lectura, el código de recuperación que utilizó sigue siendo válido.",
       "token_invalid": "El token no es válido.",
       "no_token_provided_totp": "No se proporcionó ningún token en /totp."
+    },
+    "code_aria": "Código de autenticación de 6 dígitos",
+    "success": {
+      "security_key": "Llave de seguridad verificada"
     }
   },
   "certificates": {
@@ -3638,6 +3925,20 @@
       "confirm_renew": "Certificados autofirmados que se renovarán: {{count}}. ¿Continuar?",
       "confirm_delete": "Certificados que se eliminarán: {{count}}. Esta acción no se puede deshacer. ¿Continuar?",
       "skipped": "Certificados seleccionados que no admiten esta acción y se han omitido: {{skipped}}."
+    },
+    "new_certificate": "Nuevo certificado",
+    "horizon": {
+      "title": "Plazos de caducidad",
+      "subtitle": "Certificados por tiempo de validez restante",
+      "due": "Caducados o con vencimiento en 30 días",
+      "d14": "≤ 14 días",
+      "d30": "15 – 30 días",
+      "d60": "31 – 60 días",
+      "later": "> 60 días"
+    },
+    "key_types": {
+      "title": "Tipos de claves",
+      "subtitle": "Algoritmo y tamaño"
     }
   },
   "redirects": {
@@ -3715,7 +4016,8 @@
     "services_count": "{{count}} servicio",
     "services_count_plural": "{{count}} servicios",
     "services_title": "Servicios que utilizan esta redirección",
-    "to_url_help": "Una URL http:// o https:// completa. No se admiten destinos relativos."
+    "to_url_help": "Una URL http:// o https:// completa. No se admiten destinos relativos.",
+    "filter_attached": "Asociada a un servicio"
   },
   "upstreams": {
     "add_server": "Añadir servidor",
@@ -3874,7 +4176,8 @@
       "moveRuleDown": "Mover la regla {{n}} hacia abajo",
       "moreActionsForRule": "Más acciones para la regla {{n}}",
       "ruleCard": "Regla {{n}} de {{total}} — {{name}}",
-      "ruleTools": "Acciones para la regla {{n}}"
+      "ruleTools": "Acciones para la regla {{n}}",
+      "deleteRule": "Eliminar la regla {{n}}"
     },
     "attach": "Adjuntar a los servicios",
     "attach_help": "Las reglas solo se aplican a los servicios a los que está adjunto el flujo de trabajo.",
@@ -4191,7 +4494,10 @@
       "services_open": "Mostrar los servicios vinculados a {{name}}",
       "services_title": "Servicios vinculados a {{name}}",
       "services_help": "Al desvincular, este flujo de trabajo solo se elimina de ese servicio. El flujo de trabajo y sus reglas se conservan.",
-      "services_none": "Este flujo de trabajo no está vinculado a ningún servicio."
+      "services_none": "Este flujo de trabajo no está vinculado a ningún servicio.",
+      "service_chip": "{{count}} servicio",
+      "service_chip_plural": "{{count}} servicios",
+      "attach_open": "Sin asociar: asociar {{name}} a servicios"
     },
     "shell": {
       "tabs_label": "Vista de flujos de trabajo",
@@ -4231,10 +4537,12 @@
       "filter_action": "Acción",
       "any_action": "Cualquier acción",
       "reset": "Restablecer",
-      "back_to_top": "Volver arriba",
       "n_of_m": "{{shown}} de {{total}} reglas",
       "reorder_paused": "La reordenación está en pausa mientras un filtro oculta reglas.",
-      "no_match": "Ninguna regla coincide con estos filtros"
+      "no_match": "Ninguna regla coincide con estos filtros",
+      "jump": "Saltar dentro de la lista de reglas",
+      "first_rule": "Ir a la primera regla",
+      "last_rule": "Ir a la última regla"
     },
     "inspector": {
       "apply": "Aplicar",
@@ -4394,7 +4702,14 @@
     "view_values_of": "Ver valores de {{name}}",
     "all_kinds": "Todos",
     "plugins_count": "{{count}} plugin",
-    "plugins_count_plural": "{{count}} plugins"
+    "plugins_count_plural": "{{count}} plugins",
+    "view_details": "Ver detalles",
+    "invalid_values_ip": "Valor de IP no válido. No se añadió: {{values}}",
+    "invalid_values_country": "Valor de país no válido. No se añadió: {{values}}",
+    "invalid_values_asn": "Valor de ASN no válido. No se añadió: {{values}}",
+    "invalid_values_rdns": "Valor de DNS inverso no válido. No se añadió: {{values}}",
+    "invalid_values_user_agent": "Valor de agente de usuario no válido. No se añadió: {{values}}",
+    "invalid_values_uri": "Valor de URI no válido. No se añadió: {{values}}"
   },
   "validation": {
     "default_field_name": "Este campo",
@@ -4417,7 +4732,11 @@
     "server_name_invalid": "Nombre de servidor no válido.",
     "server_name_not_unique": "El nombre del servidor no es único.",
     "server_name_proceed": "Puedes continuar con la configuración.",
-    "server_name_unique": "El nombre del servidor es único."
+    "server_name_unique": "El nombre del servidor es único.",
+    "email_invalid": "Introduce una dirección de correo válida.",
+    "server_name_check_unavailable": "No se pudo comprobar el nombre del servidor desde aquí.",
+    "server_name_named_not_unique": "El nombre de servidor «{{name}}» ya está en uso.",
+    "server_name_not_checked": "Nombre del servidor sin comprobar"
   },
   "web_cache": {
     "available": "Disponibles",
@@ -4476,11 +4795,15 @@
     "no_requests_for": "Sin solicitudes para:",
     "no_counters": "Esta instancia aún no ha contado ninguna solicitud en caché.",
     "available_tip": "El directorio de caché existe en esta instancia. En Activación por servicio se indica si un servicio lo utiliza.",
-    "compact": "Compacto",
     "invalidate": "Invalidar",
     "purge_a_url": "Purgar una URL",
     "danger_zone": "Zona de peligro",
-    "purge_all_phrase": "purgar todo"
+    "purge_all_phrase": "purgar todo",
+    "instances": "Instancias",
+    "instances_sub": "{{reporting}} de {{total}} envían datos",
+    "instances_search": "Buscar instancia, host o ruta",
+    "all_states": "Todos los estados",
+    "instances_none": "Ninguna instancia coincide con la búsqueda o el filtro."
   },
   "service": {
     "default_server": {
@@ -4494,10 +4817,19 @@
       "single_site": "El servidor por defecto se vuelve configurable cuando MULTISITE está en yes; en modo de sitio único conserva su comportamiento integrado y responde a las solicitudes que no coinciden con ningún servicio configurado."
     },
     "mode": {
-      "help": "Un servicio de solo redirección no hace más que redirigir: sin proxy inverso, sin servir archivos, sin fragmento NGINX personalizado, sin plantilla y sin upstream ni flujo de trabajo adjunto. En todo lo demás sigue siendo un servicio completo. La declaración es explícita y nunca se deduce de los ajustes de redirección. Dejará de contar para su cuota de servicios PRO en cuanto se active la facturación de solo redirección.",
       "redirect_only": "Solo redirección",
       "standard": "Estándar",
-      "title": "Modo del servicio"
+      "title": "Modo del servicio",
+      "reason": {
+        "not_allowed": "No se puede definir {{setting}} en un servicio de solo redirección.",
+        "only_value": "{{setting}} vale {{value}}. Un servicio de solo redirección requiere {{allowed}}.",
+        "default_not_allowed": "El valor predeterminado de {{setting}} es {{value}}. Un servicio de solo redirección no puede usar ese valor.",
+        "no_target": "No se ha definido un destino de redirección (REDIRECT_TO).",
+        "custom_configs": "Configuraciones personalizadas asociadas: {{count}}.",
+        "attachment_upstream": "Un servicio de solo redirección no admite un servidor de origen asociado.",
+        "attachment_workflow": "Un servicio de solo redirección no admite un flujo de trabajo asociado.",
+        "attachment_other": "Un servicio de solo redirección no admite recursos asociados de tipo {{kind}}."
+      }
     },
     "resources": {
       "attach": "Adjuntar",
@@ -4546,6 +4878,111 @@
       "confirm_detach_upstream": "¿Separar este servidor de origen de {{service}}?",
       "confirm_detach_workflow": "¿Separar este flujo de trabajo de {{service}}?",
       "confirm_detach_template": "¿Separar esta plantilla de {{service}}?"
+    },
+    "config": {
+      "tabs_label": "Configuración del servicio",
+      "tab": {
+        "plugins": "Plugins",
+        "template": "Plantilla",
+        "attachments": "Recursos asociados",
+        "order": "Orden de ejecución"
+      },
+      "unsaved": "Sin guardar",
+      "move_to_draft": "Pasar a borrador",
+      "put_online": "Poner en línea",
+      "confirm_draft": "¿Pasar {{service}} a borrador? Un borrador no recibe tráfico hasta que vuelva a estar en línea.",
+      "confirm_online": "¿Poner {{service}} en línea? Empezará a responder solicitudes una vez aplicada la configuración.",
+      "mode_help": "Un servicio de solo redirección se limita a redirigir. No admite proxy inverso, entrega de archivos, fragmentos personalizados de NGINX, plantillas ni servidores de origen o flujos de trabajo asociados. Este modo se declara de forma explícita y nunca se deduce de los ajustes de redirección.",
+      "mode_why": "Por qué no se puede declarar ahora ({{count}})",
+      "mode_desc_compose": "Activa o desactiva plugins para este servicio.",
+      "mode_desc_raw": "Una entrada CLAVE=valor por línea, aplicada a este servicio.",
+      "template": {
+        "title": "Capas de plantillas",
+        "sub": "Se aplican en orden al guardar. Una capa posterior prevalece sobre una anterior.",
+        "add_layer": "Añadir una capa",
+        "start_title": "Valores predeterminados de los plugins",
+        "start_sub": "Ajustes globales y valores predeterminados de los plugins, antes de aplicar las capas.",
+        "end_title": "Valores propios de este servicio",
+        "end_sub": "Los ajustes del servicio prevalecen sobre todas las capas.",
+        "settings_count": "{{count}} ajustes",
+        "overridden": "Sobrescrito",
+        "wins": "Tiene prioridad",
+        "new": "Nuevo",
+        "empty_title": "No hay capas de plantillas",
+        "empty_text": "Añade una capa para partir de una plantilla.",
+        "empty_locked": "Este servicio usa los valores predeterminados de los plugins y sus propios valores.",
+        "legend_order": "De arriba abajo: cada capa se aplica después de la anterior",
+        "legend_override": "Sobrescrito: una capa posterior define algunos de los mismos ajustes"
+      },
+      "attach": {
+        "intro": "Los cambios se aplican a {{service}} de inmediato. Cada recurso se edita en su propia página.",
+        "sub": {
+          "upstream": "Uno por ruta",
+          "redirect": "Varias redirecciones",
+          "certificate": "Certificado que presenta este servicio",
+          "workflow": "Varios, en orden de evaluación"
+        },
+        "empty": {
+          "upstream": "Las solicitudes se atienden con los archivos locales del servicio.",
+          "redirect": "Ninguna ruta de este servicio redirige a otro destino.",
+          "certificate": "Ningún certificado del inventario está asociado a este servicio.",
+          "workflow": "Ningún flujo de trabajo evalúa las solicitudes de este servicio."
+        },
+        "col": {
+          "servers": "Servidores",
+          "from": "Desde",
+          "to": "Hacia",
+          "source": "Origen",
+          "expires": "Caduca",
+          "rules": "Reglas"
+        }
+      },
+      "order": {
+        "sub": "De arriba abajo. Primero se ejecutan los plugins de la lista y luego los demás en su orden predeterminado.",
+        "phase_label": "Fase",
+        "phase": {
+          "set": "Inicialización",
+          "access": "Acceso",
+          "ssl_certificate": "Certificado SSL",
+          "headers": "Cabeceras",
+          "log": "Registro",
+          "preread": "Lectura previa",
+          "log_stream": "Registro (stream)"
+        },
+        "phase_sub": {
+          "set": "Se ejecuta primero en cada solicitud, antes de decidir el acceso.",
+          "access": "Decide si se permite la solicitud.",
+          "ssl_certificate": "Elige el certificado durante la negociación TLS. El primer plugin que tiene uno lo presenta.",
+          "headers": "Modifica las cabeceras de la respuesta antes de enviarlas.",
+          "log": "Se ejecuta tras enviar la respuesta: contadores, bloqueos e informes.",
+          "preread": "Decide si se permite la conexión antes de que el proxy la reenvíe.",
+          "log_stream": "Se ejecuta cuando termina la conexión: contadores, bloqueos e informes."
+        },
+        "use_default": "Usar orden predeterminado",
+        "setting": "Ajuste",
+        "on_save": "se actualiza al guardar",
+        "custom": "Personalizado",
+        "default": "Predeterminado",
+        "locked": "Este orden se define fuera de la interfaz web y aquí aparece en modo de solo lectura.",
+        "start_title": "Cada solicitud a este servicio",
+        "end_title": "Fase completada",
+        "end_sub": "Se ejecuta la fase siguiente o se envía la respuesta al cliente.",
+        "legend_order": "De arriba abajo, para cada solicitud en esta fase",
+        "legend_rest": "Los plugins que no figuran en el ajuste se ejecutan después, en su orden predeterminado",
+        "legend_skipped": "Omitidos: inactivos en este servicio",
+        "skipped": "Omitido",
+        "skipped_tip": "Está inactivo en este servicio y se omite en esta fase.",
+        "add": "Añadir al orden de ejecución",
+        "up": "Ejecutar antes",
+        "down": "Ejecutar después",
+        "remove": "Quitar del orden de ejecución",
+        "runs_after": "Se ejecuta después de los plugins de la lista",
+        "declared": "Posición predeterminada",
+        "moved": "Movido aquí desde la posición predeterminada {{position}}",
+        "added": "Añadido a la lista predeterminada",
+        "unordered": "Fuera del ajuste: se ejecutan después en el orden predeterminado",
+        "unavailable": "No se pudo leer el orden de ejecución de este servicio."
+      }
     }
   },
   "timings": {
@@ -4581,7 +5018,15 @@
     "caption": "Tiempos de plugins por fase, ordenados por tiempo total de forma predeterminada",
     "no_share": "Sin proporción",
     "no_match": "Ningún tiempo coincide con estos filtros",
-    "no_share_hint": "Esta fase no se ejecuta una vez por solicitud, por lo que no tiene proporción."
+    "no_share_hint": "Esta fase no se ejecuta una vez por solicitud, por lo que no tiene proporción.",
+    "slowest": "Plugins más lentos",
+    "slowest_sub": "Tiempo medio añadido a una solicitud",
+    "per_request_us": "Microsegundos por solicitud",
+    "filters": "Filtros",
+    "all_plugins": "Todos los plugins",
+    "min_mean": "Media mínima (µs)",
+    "min_calls": "Mínimo de llamadas",
+    "filters_reset": "Restablecer"
   },
   "whatsnew": {
     "missing_action": "Abrir el changelog en GitHub",
@@ -4822,6 +5267,10 @@
       "DNS_RESOLVERS": {
         "label": "Resolutores DNS",
         "help": "Direcciones DNS de los resolutores a usar."
+      },
+      "DNS_FAILURE_CACHE_TIME": {
+        "label": "Tiempo de caché de fallos DNS",
+        "help": "Tiempo en segundos (de 1 a 3600) durante el que se recuerda una consulta DNS fallida (timeout, SERVFAIL, REFUSED) antes de volver a enviarla. Un fallo recordado nunca se trata como un registro inexistente."
       },
       "CLIENT_BODY_TIMEOUT": {
         "label": "Tiempo de espera del cuerpo del cliente",
@@ -5103,7 +5552,14 @@
     "leave_title": "¿Salir sin guardar?",
     "leave_message": "Se perderán los cambios sin guardar.",
     "leave": "Salir sin guardar",
-    "stay": "Seguir editando"
+    "stay": "Seguir editando",
+    "range_info": "{{range}} de {{total}}",
+    "per_page": "_MENU_ por página",
+    "first_page": "Primera página",
+    "previous_page": "Página anterior",
+    "next_page": "Página siguiente",
+    "last_page": "Última página",
+    "more_actions": "Más acciones"
   },
   "shell": {
     "skip_to_content": "Saltar al contenido principal",
@@ -5128,7 +5584,8 @@
       "system_hint": "sigue su sistema operativo"
     },
     "contrast": {
-      "toggle": "Contraste alto"
+      "toggle": "Contraste alto",
+      "tooltip": "Alto contraste (accesibilidad)"
     },
     "density": {
       "toggle": "Densidad compacta"
@@ -5150,9 +5607,19 @@
       "group_today": "Hoy",
       "group_yesterday": "Ayer",
       "group_earlier": "Anteriores",
-      "none_unread": "No hay notificaciones sin leer."
+      "none_unread": "No hay notificaciones sin leer.",
+      "search": "Buscar notificaciones",
+      "type_label": "Tipo de notificación",
+      "type_all": "Todos los tipos",
+      "no_match": "Ninguna notificación coincide. Prueba con otra palabra u otro tipo."
     },
-    "top_navigation": "Barra superior"
+    "top_navigation": "Barra superior",
+    "read_only": {
+      "badge": "Solo lectura",
+      "title": "Acceso de solo lectura",
+      "user": "Tu cuenta puede consultarlo todo, pero no puede guardar cambios.",
+      "database": "La base de datos es de solo lectura: no se pueden guardar los cambios."
+    }
   },
   "settings_page": {
     "save_reload": "Guardar y recargar",
@@ -5178,7 +5645,10 @@
     "groups_link": "Gestionar grupos de recursos",
     "groups_link_hint": "Listas reutilizables de IP, redes y países que los ajustes de este plugin pueden referenciar.",
     "reload_alert_title": "Los cambios provocan una recarga de las instancias.",
-    "reload_alert_body": "El planificador vuelve a aplicar la configuración a sus instancias al guardar."
+    "reload_alert_body": "El planificador vuelve a aplicar la configuración a sus instancias al guardar.",
+    "mode_desc_compose": "Activa o desactiva los plugins para todos los servicios.",
+    "mode_desc_raw": "Un CLAVE=valor por línea, aplicada a todos los servicios.",
+    "count_one": "{{count}} ajuste"
   },
   "raw_page": {
     "tiles_label": "Resumen de la configuración sin procesar",
@@ -5189,7 +5659,10 @@
     "search": "Buscar…",
     "search_label": "Buscar en la configuración sin procesar",
     "search_prev": "Coincidencia anterior",
-    "search_next": "Coincidencia siguiente"
+    "search_next": "Coincidencia siguiente",
+    "tile_settings_cap": "Disponibles en este editor",
+    "tile_plugins_cap": "Con al menos un ajuste",
+    "tile_modified_cap": "Distintos del valor predeterminado"
   },
   "tables": {
     "top": {
@@ -5205,7 +5678,10 @@
       "database_connection_read_only_mode_no": "La conexión a la base de datos está en modo de solo lectura: no es posible realizar modificaciones.",
       "two_factor_no_recovery_codes": "La autenticación de dos factores está activada pero no hay códigos de recuperación disponibles, actualícelos:",
       "failover_configuration_error": "Los últimos cambios no se pudieron aplicar porque crean un error de configuración en NGINX; consulte los registros de BunkerWeb para más información. La configuración volvió a la última versión funcional.",
-      "failover_message": "Mensaje de conmutación por error:"
+      "failover_message": "Mensaje de conmutación por error:",
+      "failover_reload_unconfirmed": "NGINX did not confirm the last reload in time. The instance may be under heavy load: BunkerWeb checks again automatically. If this message stays, check BunkerWeb's logs for more information.",
+      "failover_reload_deferred": "NGINX could not start the last reload on an instance, so the last changes are not applied yet. BunkerWeb tries again automatically; the reason is below.",
+      "change_still_applying": "El cambio está guardado y BunkerWeb todavía lo está aplicando. Si falla, el error aparecerá en la siguiente página que abra."
     }
   },
   "letsencrypt": {
@@ -5226,5 +5702,52 @@
     "present_not_posted": "El ajuste presente {{setting}} no se envió.",
     "present_not_valid": "El ajuste presente {{setting}} no es válido.",
     "locked_by_method": "El ajuste {{setting}} no puede cambiar su estado de borrador porque lo gestiona el método {{method}}."
+  },
+  "charts": {
+    "details": "Detalles",
+    "others": "otros",
+    "legend": {
+      "item": "Elemento",
+      "value": "Valor"
+    },
+    "rank": {
+      "top_n": "Top {{n}}",
+      "rows_shown": "Filas mostradas"
+    },
+    "modal": {
+      "search": "Buscar…",
+      "count": "{{count}} elementos",
+      "no_match": "No hay filas coincidentes"
+    },
+    "pager": {
+      "range": "{{from}}–{{to}} de {{total}}",
+      "previous": "Página anterior",
+      "next": "Página siguiente"
+    },
+    "toolbar": {
+      "menu": "Chart menu",
+      "export_svg": "Download SVG",
+      "export_png": "Download PNG",
+      "export_csv": "Download CSV"
+    }
+  },
+  "states": {
+    "empty": {
+      "chart": "El gráfico se completará en cuanto se registre tráfico.",
+      "items": "Los elementos aparecerán aquí en cuanto BunkerWeb los registre."
+    },
+    "unknown_aria": "Desconocido, aún sin datos",
+    "nothing_recorded": "Aún no hay nada registrado"
+  },
+  "raw": {
+    "invalid_lines": {
+      "title": "No se guardó nada. Corrige primero estas líneas:",
+      "not_pair": "Línea {{line}}: falta el formato CLAVE=valor",
+      "unknown_setting": "Línea {{line}}: {{key}} no es un ajuste conocido",
+      "more": "… y {{count}} más"
+    }
+  },
+  "resources": {
+    "delete_attached_tip": "Asociado a un servicio. Desvincúlalo de todos los servicios antes de eliminarlo."
   }
 }

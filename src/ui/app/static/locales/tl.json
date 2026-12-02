@@ -133,7 +133,12 @@
     "subtitle": "Mga IP address na binuwag sa iyong mga instance ng BunkerWeb — idagdag, alisin, o ayusin ang tagal ng pagbabawal.",
     "stats": {
       "card": {
-        "by_reason": "Mga ban ayon sa dahilan"
+        "by_reason": "Mga ban ayon sa dahilan",
+        "by_reason_subtitle": "Share of active bans",
+        "by_country": "Bans by country",
+        "by_country_subtitle": "Origin of active bans",
+        "time_left": "Time left",
+        "time_left_subtitle": "Active bans by remaining duration"
       },
       "tile": {
         "active": "Mga aktibong ban",
@@ -141,11 +146,36 @@
         "countries": "Mga bansa",
         "expiring": "Mag-e-expire sa ≤ 1 oras",
         "expiring_caption": "Awtomatikong nagpapalit",
-        "permanent": "Mga permanenteng ban"
+        "permanent": "Mga permanenteng ban",
+        "global": "Global scope",
+        "global_caption": "{{count}} on one service",
+        "manual": "Manual",
+        "manual_caption": "Added by an admin",
+        "top_reason": "Top reason",
+        "top_reason_caption": "{{reason}} · {{count}} of {{total}}",
+        "single_ips": "Single IPs",
+        "single_ips_caption": "IPv4 {{v4}} · IPv6 {{v6}}",
+        "countries_caption": "Top: {{list}}",
+        "permanent_caption": "Never expire on their own"
       },
       "reasons": {
         "head_reason": "Dahilan",
         "meta": "{{count}} aktibong ban"
+      },
+      "center": {
+        "active": "active bans",
+        "countries": "countries"
+      },
+      "head": {
+        "bans": "Bans"
+      },
+      "time_left": {
+        "le_1h": "≤ 1 h",
+        "le_24h": "1 – 24 h",
+        "le_7d": "1 – 7 d",
+        "gt_7d": "> 7 d",
+        "permanent": "Permanent",
+        "soon": "lift within 1 h"
       }
     },
     "flash": {
@@ -177,7 +207,9 @@
       "invalid_bans_parameter_bans_ban": "Hindi wastong parameter na bans sa /bans/ban.",
       "invalid_filtered_ban_source": "Hindi wastong pinaghalungkat na pinagmulan ng ban.",
       "unban_crowdsec_needs_review": "naka-block ang IP na ito ng isang CrowdSec block. Alisin ang ban mula sa row nito sa talahanayan, na nagpapakita ng mga desisyon ng CrowdSec na buburahin.",
-      "unban_crowdsec_forbidden": "Tinanggihan ang pahintulot. Kailangan ng ban_delete at crowdsec_delete sa bawat kasangkot na CrowdSec connection para alisin ang CrowdSec block."
+      "unban_crowdsec_forbidden": "Tinanggihan ang pahintulot. Kailangan ng ban_delete at crowdsec_delete sa bawat kasangkot na CrowdSec connection para alisin ang CrowdSec block.",
+      "edit_lease_refused": "{{ip}} is a CrowdSec lease and cannot be edited.",
+      "ban_not_found": "No active ban found for {{ip}}."
     },
     "kind": {
       "crowdsec_lease": "CrowdSec lease"
@@ -222,6 +254,26 @@
       "on": "Naka-on ang awtomatikong pag-refresh, bawat 10 segundo.",
       "off": "Naka-pause ang awtomatikong pag-refresh.",
       "updated": "Na-update ang mga ban: {{added}} bago, {{removed}} nag-expire."
+    },
+    "tab": {
+      "active": "Active bans",
+      "trends": "Trends"
+    },
+    "empty": {
+      "title": "No active bans",
+      "reasons_text": "Each ban is counted under the rule or plugin that triggered it.",
+      "countries_text": "Bans whose IP has a known location are counted by country."
+    },
+    "permanent_warning": "Permanent ban: it never expires and must be removed by hand.",
+    "edit": {
+      "title": "Edit ban",
+      "lead_prefix": "Ban on",
+      "lead_suffix": "Changes apply on every instance.",
+      "reason_help": "Shown in the Bans table and in reports.",
+      "expiration": "Expiration",
+      "keep_current": "Keep current",
+      "current": "Currently:",
+      "submit": "Save"
     }
   },
   "breadcrumb": {
@@ -371,7 +423,14 @@
     "see_all_releases": "Tingnan ang lahat ng release",
     "service_mode_standard": "Ibalik sa karaniwan",
     "service_mode_redirect_only": "Ideklarang redirect lamang",
-    "confirm_service_mode": "Kumpirmahin"
+    "confirm_service_mode": "Kumpirmahin",
+    "signing_in": "Signing in…",
+    "verifying": "Verifying…",
+    "update_password": "Update password",
+    "new_service": "New service",
+    "create": "Create",
+    "create_and_customize": "Create and customize",
+    "undo": "Undo"
   },
   "cache": {
     "kpi_files": "Mga file",
@@ -390,6 +449,17 @@
       "error_fetching_cache_files": "Error habang kinukuha ang mga cache file: {{message}}",
       "invalid_cache_files_parameter": "Hindi wastong parameter ng cache files",
       "no_cache_files_selected": "Walang napiling cache file"
+    },
+    "card": {
+      "age": "File age",
+      "age_sub": "Time since last refresh"
+    },
+    "age": {
+      "lt_1h": "< 1 h",
+      "lt_24h": "1 – 24 h",
+      "lt_7d": "1 – 7 d",
+      "gt_7d": "> 7 d",
+      "fresh": "fresh (< 24 h)"
     }
   },
   "compose": {
@@ -399,7 +469,8 @@
     "filter": {
       "all": "Lahat",
       "changed": "Binago",
-      "on": "Naka-on"
+      "on": "Naka-on",
+      "all_types": "All types"
     },
     "locked": "Walang kontrol dito",
     "provenance": {
@@ -414,7 +485,22 @@
     },
     "set_value": "Itakda ang halaga…",
     "show_more": "Ipakita ang higit pang {{count}}",
-    "unavailable": "Hindi ma-load ang listahan ng plugin, kaya hindi ligtas na mabago ang pahinang ito. I-reload kapag sumagot ang API."
+    "unavailable": "Hindi ma-load ang listahan ng plugin, kaya hindi ligtas na mabago ang pahinang ito. I-reload kapag sumagot ang API.",
+    "tile": {
+      "plugins_cap": "With a setting that applies here",
+      "enabled_global": "Enabled globally",
+      "enabled_cap": "Including always-on plugins",
+      "disabled_global": "Disabled globally",
+      "disabled_cap_global": "Can still be on per service",
+      "disabled_cap": "Not running for this service",
+      "services_cap": "Configured on this instance",
+      "overridden": "Overridden",
+      "overridden_cap": "Not at the plugin default"
+    },
+    "col": {
+      "value": "Value",
+      "origin": "Origin"
+    }
   },
   "configs": {
     "subtitle": "Mga snippet ng custom na configuration ng NGINX para sa iyong mga serbisyo — lumikha, i-edit, at pamahalaan ang HTTP, ModSecurity, at mga override sa antas ng stream.",
@@ -506,6 +592,11 @@
       "name_help": "Gumamit ng mga titik, digit, gitling o underscore. Idinaragdag ang hulaping .conf sa disk.",
       "editor_help": "I-edit ang nilalaman ng NGINX o ModSecurity. I-save gamit ang Ctrl+S o Command+S.",
       "editor_title": "Nilalaman ng configuration"
+    },
+    "empty": {
+      "title": "No custom configs yet",
+      "text": "Custom configs add NGINX or ModSecurity snippets to every service or to one of them.",
+      "import": "Import"
     }
   },
   "country": {
@@ -822,18 +913,28 @@
         "count": "Bilang",
         "subtitle": "Mga na-block na kahilingan sa paglipas ng panahon",
         "time": "Oras",
-        "title": "Katayuan ng Pag-block sa Paglipas ng Panahon"
+        "title": "Blocking history"
       },
       "request_status": {
         "blocked": "Mga Na-block na Kahilingan",
         "title": "Distribusyon ng Katayuan ng Kahilingan",
         "http_304": "304 Hindi Binago",
         "http_404": "404 Hindi Natagpuan",
-        "http_429": "429 Nilimitahan ang Rate"
+        "http_429": "429 Nilimitahan ang Rate",
+        "http_200": "200 OK",
+        "http_301": "301 Moved",
+        "http_302": "302 Redirect",
+        "http_401": "401 Unauthorized",
+        "http_403": "403 Blocked",
+        "class_5xx": "{{code}} Server Error",
+        "class_4xx": "{{code}} Client Error",
+        "class_3xx": "{{code}} Redirect",
+        "class_2xx": "{{code}} Success",
+        "class_other": "HTTP {{code}}"
       },
       "timeseries": {
         "series": "Na-block",
-        "title": "Mga na-block na request sa paglipas ng panahon (piniling saklaw)"
+        "title": "Blocked requests (selected range)"
       },
       "tooltip": {
         "blocked_one": "{{count}} ang na-block",
@@ -870,7 +971,9 @@
       "renews": "Magre-renew",
       "services_licensed": "Mga serbisyo ng {{count}} na may lisensya",
       "trend_vs_prev": "kumpara sa nakaraang",
-      "vs_prev": "kumpara sa nakaraang"
+      "vs_prev": "kumpara sa nakaraang",
+      "open_source_edition": "Open-source edition",
+      "see_pro_plans": "See PRO plans"
     },
     "tile": {
       "bans_active": "Mga aktibong ban",
@@ -891,7 +994,7 @@
       "status_sub": "Mga HTTP response code",
       "reasons_sub": "Ayon sa nag-trigger na patakaran",
       "map_sub": "Itapat ang pointer para sa detalye",
-      "blocking_sub": "Na-block at pinayagan"
+      "blocking_sub": "Blocked requests over the stats window"
     }
   },
   "datatable": {
@@ -1133,11 +1236,12 @@
     "report_details_load_failed": "Hindi ma-load ang mga detalye ng report.",
     "report_identifier_missing": "Nawawala ang identifier ng report",
     "security_key_verification_failed": "Hindi ma-verify ang iyong security key. Subukan muli.",
-    "webauthn_request_failed": "Nabigo ang request sa security key. Subukan muli."
+    "webauthn_request_failed": "Nabigo ang request sa security key. Subukan muli.",
+    "config_task_lost": "Your last change was not saved: the task applying it was interrupted. Check the page and try again."
   },
   "flash": {
     "check_jobs_for_details": "Tingnan ang pahina ng Jobs para sa detalye.",
-    "configuration_pending_instance": "Hindi pa naaplay ang configuration — hinihintay ang isang instance na mag-start.",
+    "configuration_pending_instance": "Hindi pa naaplay ang configuration — naantala ang paghahatid at awtomatikong susubukan muli.",
     "easter_egg": "Kung nabasa mo ito, ibig sabihin ay mausisa ka",
     "error": "Kamalian",
     "last_configuration_change_failed": "Hindi na-apply ang huli mong pagbabago sa configuration.",
@@ -1281,6 +1385,9 @@
       "password_number": "Ang password ay dapat may hindi bababa sa 1 numero.",
       "password_special": "Ang password ay dapat may hindi bababa sa 1 espesyal na character.",
       "password_uppercase": "Ang password ay dapat may hindi bababa sa 1 malaking titik."
+    },
+    "aria": {
+      "show_password": "Show password"
     }
   },
   "input_list": {
@@ -1331,6 +1438,24 @@
       "missing_instance_hostname_parameter_instances_new": "Kulang ang parameter na instance hostname sa /instances/new.",
       "hostname_already_in_use": "Ang hostname na {{hostname}} ay ginagamit na.",
       "could_not_create_instance": "Hindi nagawa ang instance: {{message}}"
+    },
+    "fleet": {
+      "last_seen": {
+        "title": "Last seen",
+        "subtitle": "Time since each instance last reported",
+        "within": "of {{total}} within 30 s"
+      },
+      "seen": {
+        "lt30": "< 30 s",
+        "lt5m": "30 s – 5 min",
+        "lt1h": "5 min – 1 h",
+        "gt1h": "> 1 h",
+        "never": "Never"
+      },
+      "types": {
+        "title": "Integration types",
+        "subtitle": "How each instance is deployed"
+      }
     }
   },
   "interval": {
@@ -1355,7 +1480,11 @@
       "async": "Asynchronous",
       "failed_last_run": "Nabigo ang huling pagtakbo",
       "reload_required": "Kailangan i-reload",
-      "total": "Kabuuang bilang ng mga gawain"
+      "total": "Kabuuang bilang ng mga gawain",
+      "total_caption": "Across {{count}} plugins",
+      "success": "Successful runs",
+      "success_caption": "{{pct}}% of {{runs}} recorded runs",
+      "failed_caption": "See the run history"
     },
     "flash": {
       "job_plugins_will_run_background_by": "Ang mga plugin ng trabaho ay patatakbuhin sa background ng scheduler.",
@@ -1367,7 +1496,17 @@
     },
     "card": {
       "title": "Mga nakaiskedyul na gawain",
-      "sub": "Pinapatakbo ng scheduler sa kani-kanilang agwat, o kapag hiniling"
+      "sub": "Pinapatakbo ng scheduler sa kani-kanilang agwat, o kapag hiniling",
+      "runs": "Runs",
+      "runs_sub": "By outcome · recorded runs",
+      "runs_center": "success",
+      "failures": "Failures",
+      "failures_sub": "Failed runs per day · last 7 days",
+      "failures_details": "Failed runs"
+    },
+    "run_confirm": {
+      "title": "Run now",
+      "text": "The scheduler runs these jobs in the background:"
     }
   },
   "legend": {
@@ -1459,8 +1598,11 @@
       "save_template": "Sine-save ang mga setting ng template para sa serbisyong {{service}}"
     },
     "totp": {
-      "token": "Bine-verify ang TOTP token.",
-      "security_key": "Bine-verify ang security key."
+      "security_key_verified": "Security key verified. Redirecting...",
+      "verified": "Code verified. Redirecting..."
+    },
+    "login": {
+      "signed_in": "Signed in. Redirecting..."
     }
   },
   "login": {
@@ -1475,6 +1617,9 @@
       "couldn_t_log_please_try_again": "Hindi ka na-log in, subukan muli",
       "too_many_failed_attempts": "Masyadong maraming nabigong pagtatangka, subukang muli pagkalipas ng {{minutes}} minuto.",
       "throttle_unavailable": "Pansamantalang hindi magagamit ang pag-sign in, pakisubukang muli sa ilang sandali."
+    },
+    "success": {
+      "passkey": "Signed in with a passkey"
     }
   },
   "logs": {
@@ -1514,8 +1659,10 @@
     "trimmed_notice": "--- Inalis ang {{count}} na mas lumang linya ng log para sa pagganap ---",
     "flash": {
       "no_such_file": "Walang ganoong file",
-      "invalid_file_path": "Hindi wastong file path"
-    }
+      "invalid_file_path": "Hindi wastong file path",
+      "admin_only": "The logs are restricted to administrators"
+    },
+    "live_trimmed_notice": "{{count}} older lines dropped; showing the latest {{limit}} lines. Select a file to view or download older logs."
   },
   "modal": {
     "body": {
@@ -1773,7 +1920,32 @@
         "no_page_title": "Walang pahinang maipapakita",
         "no_content_title": "Wala pang maipapakita",
         "global_settings": "Mga pangkalahatang setting",
-        "deactivated_heading": "Hindi ginagamit saanman ang plugin na ito"
+        "deactivated_heading": "Hindi ginagamit saanman ang plugin na ito",
+        "top_ips": "Addresses appear here once requests from them are blocked.",
+        "top_countries": "Countries appear here once requests from them are blocked.",
+        "top_urls": "Paths appear here once requests to them are blocked."
+      },
+      "column": {
+        "code": "Code",
+        "count": "Count",
+        "ip": "IP",
+        "url": "URL",
+        "uri": "URI",
+        "id": "ID",
+        "date": "Date",
+        "country": "Country",
+        "server_name": "Server name",
+        "method": "Method",
+        "status": "Status",
+        "security_mode": "Security mode",
+        "ban_scope": "Ban scope",
+        "ban_time": "Ban time",
+        "threshold": "Threshold",
+        "count_time": "Count time",
+        "username": "Username",
+        "success": "Success",
+        "reason": "Reason",
+        "port": "Port"
       }
     },
     "type": {
@@ -1894,7 +2066,8 @@
     "tier": {
       "core": "Pangunahing plugin",
       "pro": "PRO plugin",
-      "community": "Plugin ng komunidad"
+      "community": "Plugin ng komunidad",
+      "external": "External plugin"
     },
     "card": {
       "configure": "I-configure ang {{name}}",
@@ -2031,7 +2204,8 @@
     "tab": {
       "profile": "Profayl",
       "security": "Seguridad",
-      "sessions": "Mga Session"
+      "sessions": "Mga Session",
+      "section": "Section"
     },
     "flash": {
       "passkey_has_successfully_deleted": "Matagumpay na na-delete ang passkey.",
@@ -2058,7 +2232,6 @@
       "email_too_long_must_less_than": "Sobrang haba ng email. Dapat itong wala pang 256 na karakter.",
       "two_factor_authentication_has_successfully_enabled": "Matagumpay na na-enable ang two-factor authentication.",
       "couldn_t_enable_two_factor_authentication": "Hindi na-enable ang two-factor authentication: {{message}}",
-      "totp_token_invalid": "Hindi wasto ang totp token.",
       "two_factor_enrolment_expired_reload_page": "Nag-expire na ang two-factor enrolment. I-reload ang page at i-scan ang bagong QR code.",
       "two_factor_authentication_already_enabled": "Naka-enable na ang two-factor authentication.",
       "two_factor_authentication_has_successfully_disabled": "Matagumpay na na-disable ang two-factor authentication.",
@@ -2075,15 +2248,23 @@
       "missing_totp_token_parameter_profile_totp": "Kulang ang parameter na totp token sa /profile/totp-enable.",
       "missing_current_password_parameter_profile_totp_3": "Kulang ang parameter na current password sa /profile/totp-enable.",
       "missing_current_password_parameter_profile_totp_2": "Kulang ang parameter na current password sa /profile/totp-disable.",
-      "missing_current_password_parameter_profile_totp": "Kulang ang parameter na current password sa /profile/totp-refresh."
+      "missing_current_password_parameter_profile_totp": "Kulang ang parameter na current password sa /profile/totp-refresh.",
+      "email_updated": "Your email address has been saved."
     },
-    "title": "Iyong profayl"
+    "title": "Iyong profayl",
+    "password": {
+      "strength_line_too_short": "Strength: Too short",
+      "strength_line_weak": "Strength: Weak",
+      "strength_line_fair": "Strength: Fair",
+      "strength_line_good": "Strength: Good",
+      "strength_line_strong": "Strength: Strong"
+    }
   },
   "range_picker": {
-    "1h": "Huling oras",
-    "24h": "Huling 24 na oras",
-    "30d": "Nakaraang 30 araw",
-    "7d": "Huling linggo",
+    "1h": "1 h",
+    "24h": "24 h",
+    "30d": "30 d",
+    "7d": "7 d",
     "aria_label": "Saklaw ng oras",
     "custom": "Pasadya"
   },
@@ -2229,6 +2410,20 @@
       "confirm_renew": "Mga self-signed na sertipikong ire-renew: {{count}}. Magpatuloy?",
       "confirm_delete": "Mga sertipikong tatanggalin: {{count}}. Hindi ito mababawi. Magpatuloy?",
       "skipped": "Mga napiling sertipikong nilaktawan dahil hindi puwedeng gamitan ng aksiyong ito: {{skipped}}."
+    },
+    "new_certificate": "New certificate",
+    "horizon": {
+      "title": "Expiry horizon",
+      "subtitle": "Certificates by time left",
+      "due": "Expired or due within 30 days",
+      "d14": "≤ 14 days",
+      "d30": "15 – 30 days",
+      "d60": "31 – 60 days",
+      "later": "> 60 days"
+    },
+    "key_types": {
+      "title": "Key types",
+      "subtitle": "Algorithm and size"
     }
   },
   "crowdsec": {
@@ -2460,6 +2655,10 @@
       "DNS_RESOLVERS": {
         "label": "DNS Resolvers",
         "help": "Mga DNS address ng mga resolver na gagamitin."
+      },
+      "DNS_FAILURE_CACHE_TIME": {
+        "label": "DNS failure cache time",
+        "help": "Time in seconds (1 to 3600) during which a failed DNS lookup (timeout, SERVFAIL, REFUSED) is remembered before it is sent again. A remembered failure is never treated as a missing record."
       },
       "CLIENT_BODY_TIMEOUT": {
         "label": "Client Body Timeout",
@@ -2725,7 +2924,10 @@
       "database_connection_read_only_mode_no": "Nasa read-only mode ang koneksyon sa database: walang posibleng pagbabago.",
       "two_factor_no_recovery_codes": "Naka-enable ang two-factor authentication ngunit walang available na recovery code, i-refresh ang mga ito:",
       "failover_configuration_error": "Hindi na-apply ang mga huling pagbabago dahil nagdulot ito ng configuration error sa NGINX, mangyaring suriin ang mga log ng BunkerWeb para sa karagdagang impormasyon. Bumalik ang configuration sa huling gumaganang bersyon.",
-      "failover_message": "Mensahe ng Failover:"
+      "failover_message": "Mensahe ng Failover:",
+      "failover_reload_unconfirmed": "NGINX did not confirm the last reload in time. The instance may be under heavy load: BunkerWeb checks again automatically. If this message stays, check BunkerWeb's logs for more information.",
+      "failover_reload_deferred": "NGINX could not start the last reload on an instance, so the last changes are not applied yet. BunkerWeb tries again automatically; the reason is below.",
+      "change_still_applying": "The change is saved and BunkerWeb is still applying it. If it fails, the error shows on the next page you open."
     }
   },
   "letsencrypt": {
@@ -2760,25 +2962,34 @@
     "bad_behavior_url": "URL",
     "card": {
       "attack_families": {
-        "title": "Mga pamilya ng pag-atake"
+        "title": "Mga pamilya ng pag-atake",
+        "sub": "Share of top rule fires"
       },
       "recent": {
         "title": "Mga kamakailang insidente"
       },
       "top_asn": {
-        "title": "Mga nangungunang ASNs"
+        "title": "Mga nangungunang ASNs",
+        "sub": "Share of blocked requests"
       },
       "top_offenders": {
         "title": "Mga nangungunang umaatake"
       },
       "top_rules": {
         "title": "Mga nangungunang patakaran ng ModSecurity na na-trigger"
+      },
+      "rules_share": {
+        "title": "Rules share",
+        "sub": "Share of ModSecurity rule fires"
       }
     },
     "chart": {
       "timeseries": {
         "series": "Na-block",
-        "title": "Mga na-block na kahilingan sa paglipas ng panahon"
+        "title": "Incidents over time"
+      },
+      "incidents": {
+        "sub": "Blocked requests per hour"
       }
     },
     "security_incident": "Insidente ng Seguridad",
@@ -2797,7 +3008,11 @@
       "fires": "Mga trigger",
       "ip": "IP",
       "rule": "Patakaran",
-      "top_rule": "Nangungunang patakaran"
+      "top_rule": "Nangungunang patakaran",
+      "top_reason": "Top reason",
+      "last_seen": "Last seen",
+      "category": "Category",
+      "family": "Family"
     },
     "tile": {
       "asns": "Mga nangungunang ASNs",
@@ -2833,7 +3048,28 @@
       "show_bottom": "Pinakakaunting paglabag"
     },
     "bad_behavior_stored_events": "Mga nakaimbak na event",
-    "bad_behavior_evidence_missing": "Hindi na available ang ebidensya ng ban."
+    "bad_behavior_evidence_missing": "Hindi na available ang ebidensya ng ban.",
+    "empty": {
+      "chart": "Nothing blocked in this period",
+      "incidents": "No incident in this period",
+      "asns": "No offender ASN in this period",
+      "rules": "No rule fired in this period",
+      "families": "No known attack family in this period"
+    },
+    "family": {
+      "xss": "Cross-site scripting (XSS)",
+      "lfi": "Path traversal / LFI",
+      "rfi": "Remote file inclusion",
+      "php": "PHP injection",
+      "generic": "Generic application attack",
+      "java": "Java attack",
+      "session": "Session fixation",
+      "scanner": "Scanner detection",
+      "protocol": "HTTP protocol violation",
+      "method": "Method enforcement",
+      "leakage": "Data leakage",
+      "anomaly": "Anomaly score"
+    }
   },
   "scope": {
     "all_services": "Lahat ng Serbisyo",
@@ -2980,12 +3216,34 @@
       "configuration_saved": "Na-save na ang configuration para sa serbisyong {{service}}.",
       "configuration_created_with_refusals": "Nagawa na ang configuration para sa serbisyong {{service}}, ngunit tinanggihan ang {{refused_count}} halaga.",
       "configuration_saved_with_refusals": "Na-save na ang configuration para sa serbisyong {{service}}, ngunit tinanggihan ang {{refused_count}} halaga.",
-      "default_server_type_refused": "Hindi maiitakda ang SERVER_TYPE sa reserved na serbisyong {{default_server_id}}: walang sariling server block ito na mapapalitan. Ang HTTP na bahagi nito ay ang default server block mismo, at ang stream na bahagi nito ay ang setting na DEFAULT_SERVER_STREAM_PORTS."
+      "default_server_type_refused": "Hindi maiitakda ang SERVER_TYPE sa reserved na serbisyong {{default_server_id}}: walang sariling server block ito na mapapalitan. Ang HTTP na bahagi nito ay ang default server block mismo, at ang stream na bahagi nito ay ang setting na DEFAULT_SERVER_STREAM_PORTS.",
+      "raw_repeated_settings": "Nothing was saved: these settings are set more than once with different values: {{settings}}. Keep one line for each.",
+      "export_redacted_cannot_be_imported": "The export contains redacted settings and cannot be imported."
     },
     "online": "Online",
     "subtitle": "Pamahalaan ang mga serbisyo na protektado ng BunkerWeb: lumikha, i-edit, i-convert sa draft, o tanggalin ang mga ito.",
     "total": "Kabuuang bilang ng mga serbisyo",
-    "with_configs": "Na may custom na configuration"
+    "with_configs": "Na may custom na configuration",
+    "new": {
+      "title": "New service",
+      "lead": "Name the service and pick the template it starts from.",
+      "name_hint": "One or more domains, separated by spaces. The first one names the service.",
+      "core_templates": "BunkerWeb templates",
+      "installed_templates": "Installed templates",
+      "template_desc": {
+        "none": "Default values and global settings only.",
+        "low": "Basic security level that provides essential settings for web application protection.",
+        "medium": "Balanced security level that offers a mix of security features and performance optimizations.",
+        "high": "Advanced security level with focus on robust security measures and comprehensive protection.",
+        "api": "Basic settings when using BunkerWeb's API."
+      },
+      "customize": "Customize the template now",
+      "customize_desc": "Opens the service configuration right after creation, to adjust its settings before it goes online.",
+      "draft_note": "The service is created as a draft: it receives no traffic until you put it online.",
+      "error_empty": "Enter the domain the service answers to.",
+      "error_invalid": "{{name}} is not a valid server name, for example app.example.com.",
+      "error_taken": "{{name}} is already a service. Pick another name."
+    }
   },
   "settings": {
     "custom_config": {
@@ -3277,7 +3535,8 @@
       "subtitle": "I-unlock ang mga advanced na feature at masulit ang BunkerWeb.",
       "title": "Mag-upgrade sa PRO",
       "activate_title": "Mag-activate ng lisensya",
-      "activation_note": "Ia-activate ang lisensya kapag natapos mo ang setup."
+      "activation_note": "Ia-activate ang lisensya kapag natapos mo ang setup.",
+      "no_license_yet": "Don't have a license yet?"
     },
     "step4": {
       "label": {
@@ -3310,7 +3569,9 @@
       "passwords_do_not_match": "Hindi tugma ang mga password.",
       "admin_email_too_long_must_less": "Sobrang haba ng admin email. Dapat itong wala pang 256 na karakter.",
       "admin_username_too_long_must_less": "Sobrang haba ng admin username. Dapat itong wala pang 256 na karakter.",
-      "missing_either_one_following_parameters": "Kulang ang isa sa mga sumusunod na parameter: {{value}}."
+      "missing_either_one_following_parameters": "Kulang ang isa sa mga sumusunod na parameter: {{value}}.",
+      "admin_email_invalid": "The admin email is not a valid email address.",
+      "license_key_invalid": "The PRO license key is not valid."
     },
     "stepper_label": "Mga hakbang sa setup",
     "complete": "Tapusin ang setup",
@@ -3397,8 +3658,9 @@
     "no_url_available": "Walang available na URL",
     "unknown": "Hindi alam",
     "deferred": "Naantala",
-    "deferred_tooltip": "Naantala — hinihintay ang isang instance na mag-start: {{reason}}",
-    "uploaded": "Na-upload"
+    "deferred_tooltip": "Naantala ang paghahatid: {{reason}}",
+    "uploaded": "Na-upload",
+    "redirecting": "Redirecting…"
   },
   "step": {
     "next": "Susunod",
@@ -3427,6 +3689,11 @@
       },
       "community": {
         "title": "Komunidad"
+      },
+      "contact": {
+        "title": "Contact the team",
+        "help": "Questions about a PRO license, an order or a deployment: write to the Bunkerity team.",
+        "form": "Contact form"
       }
     },
     "subtitle": "I-download ang mga log ng debug, i-extract ang iyong configuration, at humingi ng tulong sa team ng BunkerWeb.",
@@ -3446,7 +3713,10 @@
       "reddit_help": "Mga talakayan at anunsyo."
     },
     "attach_title": "Diagnostics na ilalakip",
-    "attach_help": "Mga export para sa kahilingan sa suporta. Kailangan ang pahintulot sa pagsulat at itinatago ng mga ito ang mga lihim na datos."
+    "attach_help": "Mga export para sa kahilingan sa suporta. Kailangan ang pahintulot sa pagsulat at itinatago ng mga ito ang mga lihim na datos.",
+    "button": {
+      "open_docs": "Open docs"
+    }
   },
   "tab": {
     "custom_certificate": "Custom na Certificate",
@@ -3528,6 +3798,8 @@
       "empty_steps": "Wala pang mga hakbang. Magdagdag ng iyong unang hakbang.",
       "error_generic": "May nangyaring mali. Mangyaring subukan muli.",
       "error_missing_endpoint": "Hindi matukoy ang submission endpoint.",
+      "error_session_invalidated": "Nag-expire o na-invalidate ang iyong session. Mag-log in muli bago mag-save.",
+      "error_waf_blocked": "Hinarang ng web application firewall (ModSecurity) ang request na ito: HTTP 403 sa {{endpoint}} nang {{time}}. Hanapin ang rule id sa entry ng error log ng BunkerWeb para sa request na iyon.",
       "heading_create": "Lumikha ng template",
       "heading_edit": "I-edit ang template {{id}}",
       "heading_view": "Tingnan ang Template {{id}}",
@@ -3677,7 +3949,15 @@
       "validation_setting_key": "Ang bawat setting ay dapat may key.",
       "validation_settings_unique": "Ang bawat key ng setting ay dapat natatangi.",
       "missing_config_status_missing": "Nawawala",
-      "missing_config_status_uploaded": "Na-upload"
+      "missing_config_status_uploaded": "Na-upload",
+      "tab_general": "General",
+      "tab_review": "Review",
+      "review_help": "Check what the template holds, then save it.",
+      "tabs_label": "Template content",
+      "tab_has_errors": "Has problems",
+      "mode_label": "Edit mode",
+      "mode_desc": "Compose edits the template field by field; Raw edits its JSON.",
+      "raw_editor_help_compose": "Edit the complete template definition as JSON. Switching back to Compose validates the JSON and reloads it there."
     },
     "none": "Walang Template"
   },
@@ -3748,7 +4028,8 @@
       "template_not_found_2": "Hindi nahanap ang template.",
       "template_not_found": "Hindi nahanap ang template na {{clone_id}}.",
       "user_is_read_only": "Read-only ang user",
-      "error_deleting_template": "Error habang tinatanggal ang template na {{template_id}}: {{message}}"
+      "error_deleting_template": "Error habang tinatanggal ang template na {{template_id}}: {{message}}",
+      "redacted_cannot_be_saved": "A template holding redacted settings cannot be saved. Reload it with write access and try again."
     },
     "import": {
       "admin_only": "Ang pag-import ng mga template ay limitado lamang sa mga administrator",
@@ -3769,7 +4050,12 @@
     "no_match": "Walang template na tumutugma sa paghahanap na ito.",
     "open_template": "Buksan ang template",
     "read_only": "Basa lamang",
-    "search": "Maghanap ng mga template..."
+    "search": "Maghanap ng mga template...",
+    "tab_installed": "Installed",
+    "type": {
+      "plugin": "Plugin",
+      "custom": "Custom"
+    }
   },
   "theme": {
     "dark": "Madilim",
@@ -3813,7 +4099,22 @@
     "col_ip": "IP address",
     "col_reason": "Dahilan",
     "col_origin": "Pinagmulan",
-    "col_target": "Target"
+    "col_target": "Target",
+    "pause_live": "Pause live",
+    "resume_live": "Resume live",
+    "live": "Live",
+    "paused": "Paused",
+    "live_paused": "Live feed paused",
+    "live_resumed": "Live feed resumed",
+    "attacks_blocked": "Attacks blocked",
+    "last_24h": "Last 24 hours",
+    "top_country": "Top: {{name}}",
+    "target_caption": "{{count}} attacks blocked",
+    "reason_caption": "{{share}} of blocked requests",
+    "updated_just_now": "Updated just now",
+    "updated_seconds": "Updated {{count}} s ago",
+    "updated_minutes": "Updated {{count}} min ago",
+    "empty_list": "Nothing blocked in the last 24 hours"
   },
   "toast": {
     "autoconf_disclaimer_bold": "Kung aalisin o ire-restart ang serbisyo, mawawala ang iyong UI configuration.",
@@ -3880,7 +4181,8 @@
       "attach_workflow": "Ikabit ang {{name}} sa isang serbisyo",
       "clone_workflow": "Kopyahin ang {{name}}",
       "delete_workflow": "Burahin ang {{name}}",
-      "delete_certificate": "Burahin ang sertipiko"
+      "delete_certificate": "Burahin ang sertipiko",
+      "edit_ban": "Edit reason or expiration"
     },
     "cannot_delete_original_ban": "Hindi mabura ang orihinal na entry ng Ban.",
     "cannot_remove_disabled": "Hindi maaaring alisin dahil ang isa o higit pang setting ay hindi pinagana.",
@@ -3951,7 +4253,8 @@
       "view_template": "Tingnan ang Template na {{template}}",
       "manage_activation": "Pamahalaan ang pag-activate ng {{name}} sa mga pangkalahatang setting",
       "view_default_server": "Tingnan ang default server",
-      "edit_default_server": "I-edit ang default server"
+      "edit_default_server": "I-edit ang default server",
+      "configure_service": "Configure service {{service}}"
     },
     "modal": {
       "title": {
@@ -4098,7 +4401,8 @@
         "security_mode": "Mode ng seguridad ng serbisyo (I-block o I-detect)",
         "select_all": "Piliin ang lahat ng Serbisyo",
         "template": "Ang template na ginagamit ng Serbisyo",
-        "type": "Uri ng serbisyo (Online/Draft)"
+        "type": "Uri ng serbisyo (Online/Draft)",
+        "status": "Status of the Service (Online or Draft)"
       },
       "templates": {
         "actions": "Mga aksyon na available para sa Template na ito",
@@ -4154,6 +4458,10 @@
       "database_read_only_recovery_code_used": "Read-only ang database, mananatiling valid ang recovery code na ginamit mo.",
       "token_invalid": "Hindi wasto ang token.",
       "no_token_provided_totp": "Walang ibinigay na token sa /totp."
+    },
+    "code_aria": "6-digit authentication code",
+    "success": {
+      "security_key": "Security key verified"
     }
   },
   "redirects": {
@@ -4231,7 +4539,8 @@
     "services_count": "{{count}} serbisyo",
     "services_count_plural": "{{count}} mga serbisyo",
     "services_title": "Mga serbisyong gumagamit ng pag-redirect na ito",
-    "to_url_help": "Buong http:// o https:// URL. Hindi sinusuportahan ang mga relatibong target."
+    "to_url_help": "Buong http:// o https:// URL. Hindi sinusuportahan ang mga relatibong target.",
+    "filter_attached": "Attached to a service"
   },
   "upstreams": {
     "add_server": "Magdagdag ng server",
@@ -4390,7 +4699,8 @@
       "moveRuleDown": "Ilipat pababa ang rule {{n}}",
       "moreActionsForRule": "Higit pang aksyon para sa rule {{n}}",
       "ruleCard": "Panuntunan {{n}} ng {{total}} — {{name}}",
-      "ruleTools": "Mga aksiyon para sa patakaran {{n}}"
+      "ruleTools": "Mga aksiyon para sa patakaran {{n}}",
+      "deleteRule": "Delete rule {{n}}"
     },
     "attach": "Ikabit sa mga serbisyo",
     "attach_help": "Ang mga panuntunan ay ipinapatupad lamang sa mga serbisyo kung saan nakakabit ang isang daloy ng trabaho.",
@@ -4707,7 +5017,10 @@
       "services_open": "Ipakita ang mga serbisyong nakakabit sa {{name}}",
       "services_title": "Mga serbisyong nakakabit sa {{name}}",
       "services_help": "Kapag nag-detach, aalisin lang ang daloy ng trabahong ito sa serbisyong iyon. Mananatili ang daloy ng trabaho at ang mga patakaran nito.",
-      "services_none": "Hindi nakakabit sa anumang serbisyo ang daloy ng trabahong ito."
+      "services_none": "Hindi nakakabit sa anumang serbisyo ang daloy ng trabahong ito.",
+      "service_chip": "{{count}} service",
+      "service_chip_plural": "{{count}} services",
+      "attach_open": "Not attached: attach {{name}} to services"
     },
     "shell": {
       "tabs_label": "View ng mga daloy ng trabaho",
@@ -4747,10 +5060,12 @@
       "filter_action": "Aksiyon",
       "any_action": "Anumang aksiyon",
       "reset": "I-reset",
-      "back_to_top": "Bumalik sa itaas",
       "n_of_m": "{{shown}} sa {{total}} na panuntunan",
       "reorder_paused": "Naka-pause ang pag-aayos ng pagkakasunod habang may mga panuntunang nakatago ng filter.",
-      "no_match": "Walang panuntunang tumutugma sa mga filter na ito"
+      "no_match": "Walang panuntunang tumutugma sa mga filter na ito",
+      "jump": "Jump in the rule list",
+      "first_rule": "Go to the first rule",
+      "last_rule": "Go to the last rule"
     },
     "inspector": {
       "apply": "Ilapat",
@@ -4910,7 +5225,14 @@
     "view_values_of": "Tingnan ang mga halaga ng {{name}}",
     "all_kinds": "Lahat",
     "plugins_count": "{{count}} plugin",
-    "plugins_count_plural": "{{count}} mga plugin"
+    "plugins_count_plural": "{{count}} mga plugin",
+    "view_details": "View details",
+    "invalid_values_ip": "Not a valid IP value, not added: {{values}}",
+    "invalid_values_country": "Not a valid country value, not added: {{values}}",
+    "invalid_values_asn": "Not a valid ASN value, not added: {{values}}",
+    "invalid_values_rdns": "Not a valid reverse DNS value, not added: {{values}}",
+    "invalid_values_user_agent": "Not a valid user agent value, not added: {{values}}",
+    "invalid_values_uri": "Not a valid URI value, not added: {{values}}"
   },
   "validation": {
     "default_field_name": "Ang field na ito",
@@ -4933,7 +5255,11 @@
     "server_name_invalid": "Hindi wasto ang pangalan ng server.",
     "server_name_not_unique": "Hindi natatangi ang pangalan ng server.",
     "server_name_proceed": "Maaari kang magpatuloy sa setup.",
-    "server_name_unique": "Natatangi ang pangalan ng server."
+    "server_name_unique": "Natatangi ang pangalan ng server.",
+    "email_invalid": "Enter a valid email address.",
+    "server_name_check_unavailable": "The server name could not be checked from here.",
+    "server_name_named_not_unique": "Server name \"{{name}}\" is not unique.",
+    "server_name_not_checked": "Server name not checked"
   },
   "web_cache": {
     "available": "Magagamit",
@@ -4992,11 +5318,15 @@
     "no_requests_for": "Walang kahilingan para sa:",
     "no_counters": "Wala pang nabilang na naka-cache na kahilingan ang instance na ito.",
     "available_tip": "May direktoryo ng cache sa instance na ito. Ipinapakita sa Pagpapagana sa serbisyo kung ginagamit ito ng isang serbisyo.",
-    "compact": "Siksik",
     "invalidate": "Pawalang-bisa",
     "purge_a_url": "Linisin ang URL",
     "danger_zone": "Mapanganib na bahagi",
-    "purge_all_phrase": "linisin lahat"
+    "purge_all_phrase": "linisin lahat",
+    "instances": "Instances",
+    "instances_sub": "{{reporting}} of {{total}} reporting",
+    "instances_search": "Search instance, host or path",
+    "all_states": "All states",
+    "instances_none": "No instance matches the search or the filter."
   },
   "service": {
     "default_server": {
@@ -5010,10 +5340,19 @@
       "single_site": "Nagiging configurable ang default server kapag naka-set sa yes ang MULTISITE; sa single-site mode, pinapanatili nito ang built-in nitong behavior at sinasagot ang mga request na hindi tugma sa anumang naka-configure na service."
     },
     "mode": {
-      "help": "Ang serbisyong redirect lamang ay nagre-redirect lang: walang reverse proxy, walang paghahain ng file, walang pasadyang NGINX snippet, walang template, at walang nakakabit na upstream o workflow. Sa lahat ng iba pa ay nananatili itong ganap na serbisyo. Tahasan ang deklarasyon at hindi kailanman hinuhulaan mula sa mga setting ng redirect. Titigil itong mabilang sa iyong kuota ng mga serbisyong PRO sa oras na umandar ang pagsingil para sa redirect lamang.",
       "redirect_only": "Redirect lamang",
       "standard": "Karaniwan",
-      "title": "Mode ng serbisyo"
+      "title": "Mode ng serbisyo",
+      "reason": {
+        "not_allowed": "{{setting}} cannot be set on a redirect-only service.",
+        "only_value": "{{setting}} is set to {{value}}; a redirect-only service needs {{allowed}}.",
+        "default_not_allowed": "{{setting}} defaults to {{value}}, which a redirect-only service cannot use.",
+        "no_target": "No redirect target is set (REDIRECT_TO).",
+        "custom_configs": "Custom configurations attached: {{count}}.",
+        "attachment_upstream": "An attached upstream is not allowed on a redirect-only service.",
+        "attachment_workflow": "An attached workflow is not allowed on a redirect-only service.",
+        "attachment_other": "An attached resource of type “{{kind}}” is not allowed on a redirect-only service."
+      }
     },
     "resources": {
       "attach": "Ikabit",
@@ -5062,6 +5401,111 @@
       "confirm_detach_upstream": "Tanggalin ang upstream na ito mula sa {{service}}?",
       "confirm_detach_workflow": "Tanggalin ang daloy ng trabaho na ito mula sa {{service}}?",
       "confirm_detach_template": "Tanggalin ang template na ito mula sa {{service}}?"
+    },
+    "config": {
+      "tabs_label": "Service configuration",
+      "tab": {
+        "plugins": "Plugins",
+        "template": "Template",
+        "attachments": "Attachments",
+        "order": "Execution order"
+      },
+      "unsaved": "Unsaved",
+      "move_to_draft": "Move to draft",
+      "put_online": "Put online",
+      "confirm_draft": "Move {{service}} to draft? A draft receives no traffic until it is put online again.",
+      "confirm_online": "Put {{service}} online? It starts answering requests once the configuration is applied.",
+      "mode_help": "A redirect-only service does nothing but redirect: no reverse proxy, no file serving, no custom NGINX snippet, no template and no attached upstream or workflow. The declaration is explicit and is never inferred from the redirect settings.",
+      "mode_why": "Why it cannot be declared now ({{count}})",
+      "mode_desc_compose": "Turn plugins on or off for this service.",
+      "mode_desc_raw": "One KEY=value per line, applied to this service.",
+      "template": {
+        "title": "Template layers",
+        "sub": "Applied on Save, in order: a later layer overrides an earlier one.",
+        "add_layer": "Add a layer",
+        "start_title": "Plugin defaults",
+        "start_sub": "Global settings and plugin defaults, before any layer.",
+        "end_title": "This service’s own values",
+        "end_sub": "Settings set on the service win over every layer.",
+        "settings_count": "{{count}} settings",
+        "overridden": "Overridden",
+        "wins": "Wins",
+        "new": "New",
+        "empty_title": "No template layer",
+        "empty_text": "Add a layer to start from a template.",
+        "empty_locked": "This service uses the plugin defaults and its own values.",
+        "legend_order": "Top to bottom: each layer is applied after the one above",
+        "legend_override": "Overridden: a later layer sets some of the same settings"
+      },
+      "attach": {
+        "intro": "Changes here apply to {{service}} right away; each resource is edited on its own page.",
+        "sub": {
+          "upstream": "One per path",
+          "redirect": "Several redirects",
+          "certificate": "The certificate served for this service",
+          "workflow": "Several, in evaluation order"
+        },
+        "empty": {
+          "upstream": "Requests are served from the local files of the service.",
+          "redirect": "No path of this service redirects elsewhere.",
+          "certificate": "No certificate from the inventory is attached to this service.",
+          "workflow": "No workflow evaluates the requests of this service."
+        },
+        "col": {
+          "servers": "Servers",
+          "from": "From",
+          "to": "To",
+          "source": "Source",
+          "expires": "Expires",
+          "rules": "Rules"
+        }
+      },
+      "order": {
+        "sub": "Top to bottom. Listed plugins run first, then the others in their default order.",
+        "phase_label": "Phase",
+        "phase": {
+          "set": "Set",
+          "access": "Access",
+          "ssl_certificate": "SSL certificate",
+          "headers": "Header",
+          "log": "Log",
+          "preread": "Preread",
+          "log_stream": "Log (stream)"
+        },
+        "phase_sub": {
+          "set": "Runs first on every request, before any access decision.",
+          "access": "Decides whether the request is allowed.",
+          "ssl_certificate": "Picks the certificate during the TLS handshake. The first plugin that has one serves it.",
+          "headers": "Edits the response headers before they are sent.",
+          "log": "Runs after the response is sent: counters, bans, reports.",
+          "preread": "Decides whether the connection is allowed, before it is proxied.",
+          "log_stream": "Runs after the connection ends: counters, bans, reports."
+        },
+        "use_default": "Use default order",
+        "setting": "Setting",
+        "on_save": "is updated on save",
+        "custom": "Custom",
+        "default": "Default",
+        "locked": "This order is set by another method than the web UI, so it is shown read-only here.",
+        "start_title": "Every request to this service",
+        "end_title": "Phase done",
+        "end_sub": "The next phase runs, or the response goes to the client.",
+        "legend_order": "Top to bottom, for every request of this phase",
+        "legend_rest": "Plugins not in the setting run after, in their default order",
+        "legend_skipped": "Skipped: not running on this service",
+        "skipped": "Skipped",
+        "skipped_tip": "Not running on this service, so this phase skips it.",
+        "add": "Add to the order",
+        "up": "Run earlier",
+        "down": "Run later",
+        "remove": "Remove from the order",
+        "runs_after": "Runs after the listed plugins",
+        "declared": "Default position",
+        "moved": "Default position {{position}}, moved here",
+        "added": "Added to the default list",
+        "unordered": "Not in the setting: these run after, in their default order",
+        "unavailable": "The execution order could not be read for this service."
+      }
     }
   },
   "timings": {
@@ -5097,7 +5541,15 @@
     "caption": "Mga oras ng plugin bawat yugto, nakaayos ayon sa kabuuang oras bilang default",
     "no_share": "Walang bahagi",
     "no_match": "Walang oras na tumutugma sa mga filter na ito",
-    "no_share_hint": "Hindi tumatakbo nang isang beses bawat kahilingan ang yugtong ito, kaya wala itong bahagi."
+    "no_share_hint": "Hindi tumatakbo nang isang beses bawat kahilingan ang yugtong ito, kaya wala itong bahagi.",
+    "slowest": "Slowest plugins",
+    "slowest_sub": "Mean time added to one request",
+    "per_request_us": "Microseconds per request",
+    "filters": "Filters",
+    "all_plugins": "All plugins",
+    "min_mean": "Minimum mean (µs)",
+    "min_calls": "Minimum calls",
+    "filters_reset": "Reset"
   },
   "whatsnew": {
     "missing_action": "Buksan ang changelog sa GitHub",
@@ -5133,7 +5585,14 @@
     "leave_title": "Umalis nang hindi nagse-save?",
     "leave_message": "Mawawala ang iyong mga hindi nai-save na pagbabago.",
     "leave": "Umalis nang hindi nagse-save",
-    "stay": "Magpatuloy sa pag-edit"
+    "stay": "Magpatuloy sa pag-edit",
+    "range_info": "{{range}} of {{total}}",
+    "per_page": "_MENU_ per page",
+    "first_page": "First page",
+    "previous_page": "Previous page",
+    "next_page": "Next page",
+    "last_page": "Last page",
+    "more_actions": "More actions"
   },
   "shell": {
     "skip_to_content": "Lumaktaw sa pangunahing nilalaman",
@@ -5158,7 +5617,8 @@
       "system_hint": "sumusunod sa iyong OS"
     },
     "contrast": {
-      "toggle": "Mataas na contrast"
+      "toggle": "Mataas na contrast",
+      "tooltip": "High contrast (accessibility)"
     },
     "density": {
       "toggle": "Siksik na ayos"
@@ -5180,9 +5640,19 @@
       "group_today": "Ngayon",
       "group_yesterday": "Kahapon",
       "group_earlier": "Mas maaga",
-      "none_unread": "Walang hindi pa nababasang abiso."
+      "none_unread": "Walang hindi pa nababasang abiso.",
+      "search": "Search notifications",
+      "type_label": "Notification type",
+      "type_all": "All types",
+      "no_match": "No notification matches. Try another word or type."
     },
-    "top_navigation": "Bar sa itaas"
+    "top_navigation": "Bar sa itaas",
+    "read_only": {
+      "badge": "Read-only",
+      "title": "Read-only access",
+      "user": "Your account can browse everything, but it cannot save changes.",
+      "database": "The database is read-only: changes cannot be saved."
+    }
   },
   "settings_page": {
     "save_reload": "I-save at i-reload",
@@ -5208,7 +5678,10 @@
     "groups_link": "Pamahalaan ang mga grupo ng mapagkukunan",
     "groups_link_hint": "Mga listahan ng IP, network at bansa na magagamit muli at maaaring sanggunian ng mga setting ng plugin na ito.",
     "reload_alert_title": "Magti-trigger ang mga pagbabago ng pag-reload ng instance.",
-    "reload_alert_body": "Muling ilalapat ng scheduler ang configuration sa iyong mga instance kapag nag-save ka."
+    "reload_alert_body": "Muling ilalapat ng scheduler ang configuration sa iyong mga instance kapag nag-save ka.",
+    "mode_desc_compose": "Turn plugins on or off for all services.",
+    "mode_desc_raw": "One KEY=value per line, applied to all services.",
+    "count_one": "{{count}} setting"
   },
   "raw_page": {
     "tiles_label": "Buod ng raw configuration",
@@ -5219,12 +5692,62 @@
     "search": "Maghanap…",
     "search_label": "Maghanap sa raw configuration",
     "search_prev": "Nakaraang tugma",
-    "search_next": "Susunod na tugma"
+    "search_next": "Susunod na tugma",
+    "tile_settings_cap": "Available in this editor",
+    "tile_plugins_cap": "With at least one setting",
+    "tile_modified_cap": "Differ from the default"
   },
   "tables": {
     "top": {
       "share": "Bahagi",
       "detail": "Detalye"
     }
+  },
+  "charts": {
+    "details": "Details",
+    "others": "others",
+    "legend": {
+      "item": "Item",
+      "value": "Value"
+    },
+    "rank": {
+      "top_n": "Top {{n}}",
+      "rows_shown": "Rows shown"
+    },
+    "modal": {
+      "search": "Search…",
+      "count": "{{count}} items",
+      "no_match": "No matching rows"
+    },
+    "pager": {
+      "range": "{{from}}–{{to}} of {{total}}",
+      "previous": "Previous page",
+      "next": "Next page"
+    },
+    "toolbar": {
+      "menu": "Chart menu",
+      "export_svg": "Download SVG",
+      "export_png": "Download PNG",
+      "export_csv": "Download CSV"
+    }
+  },
+  "states": {
+    "empty": {
+      "chart": "The chart fills in once traffic is recorded.",
+      "items": "Items appear here as soon as BunkerWeb records them."
+    },
+    "unknown_aria": "Unknown, no data yet",
+    "nothing_recorded": "Nothing recorded yet"
+  },
+  "raw": {
+    "invalid_lines": {
+      "title": "Nothing was saved. Fix these lines first:",
+      "not_pair": "Line {{line}}: not in KEY=value form",
+      "unknown_setting": "Line {{line}}: {{key}} is not a known setting",
+      "more": "...and {{count}} more"
+    }
+  },
+  "resources": {
+    "delete_attached_tip": "Attached to a service: detach it from every service before deleting it."
   }
 }

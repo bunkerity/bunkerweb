@@ -133,7 +133,12 @@
     "subtitle": "BunkerWeb örneklerinizdeki engellenmiş IP adresleri — engelleme sürelerini ekleyin, kaldırın veya ayarlayın.",
     "stats": {
       "card": {
-        "by_reason": "Nedene göre yasaklar"
+        "by_reason": "Nedene göre yasaklar",
+        "by_reason_subtitle": "Share of active bans",
+        "by_country": "Bans by country",
+        "by_country_subtitle": "Origin of active bans",
+        "time_left": "Time left",
+        "time_left_subtitle": "Active bans by remaining duration"
       },
       "tile": {
         "active": "Etkin yasaklar",
@@ -141,11 +146,36 @@
         "countries": "Ülkeler",
         "expiring": "≤ 1 saatte sona eren",
         "expiring_caption": "Otomatik dönüşümlü",
-        "permanent": "Kalıcı yasaklar"
+        "permanent": "Kalıcı yasaklar",
+        "global": "Global scope",
+        "global_caption": "{{count}} on one service",
+        "manual": "Manual",
+        "manual_caption": "Added by an admin",
+        "top_reason": "Top reason",
+        "top_reason_caption": "{{reason}} · {{count}} of {{total}}",
+        "single_ips": "Single IPs",
+        "single_ips_caption": "IPv4 {{v4}} · IPv6 {{v6}}",
+        "countries_caption": "Top: {{list}}",
+        "permanent_caption": "Never expire on their own"
       },
       "reasons": {
         "head_reason": "Neden",
         "meta": "{{count}} etkin yasaklama"
+      },
+      "center": {
+        "active": "active bans",
+        "countries": "countries"
+      },
+      "head": {
+        "bans": "Bans"
+      },
+      "time_left": {
+        "le_1h": "≤ 1 h",
+        "le_24h": "1 – 24 h",
+        "le_7d": "1 – 7 d",
+        "gt_7d": "> 7 d",
+        "permanent": "Permanent",
+        "soon": "lift within 1 h"
       }
     },
     "flash": {
@@ -177,7 +207,9 @@
       "invalid_bans_parameter_bans_ban": "/bans/ban üzerinde geçersiz bans parametresi.",
       "invalid_filtered_ban_source": "Geçersiz filtrelenmiş yasaklama kaynağı.",
       "unban_crowdsec_needs_review": "bu IP bir CrowdSec engeli tarafından engelleniyor. Silinecek CrowdSec kararlarını gösteren tablodaki satırından yasağı kaldırın.",
-      "unban_crowdsec_forbidden": "İzin reddedildi. Bir CrowdSec engelini kaldırmak, ilgili her CrowdSec bağlantısında ban_delete ve crowdsec_delete gerektirir."
+      "unban_crowdsec_forbidden": "İzin reddedildi. Bir CrowdSec engelini kaldırmak, ilgili her CrowdSec bağlantısında ban_delete ve crowdsec_delete gerektirir.",
+      "edit_lease_refused": "{{ip}} is a CrowdSec lease and cannot be edited.",
+      "ban_not_found": "No active ban found for {{ip}}."
     },
     "kind": {
       "crowdsec_lease": "CrowdSec kirası"
@@ -222,6 +254,26 @@
       "on": "Otomatik yenileme açık, her 10 saniyede bir.",
       "off": "Otomatik yenileme duraklatıldı.",
       "updated": "Yasaklamalar güncellendi: {{added}} yeni, {{removed}} süresi dolmuş."
+    },
+    "tab": {
+      "active": "Active bans",
+      "trends": "Trends"
+    },
+    "empty": {
+      "title": "No active bans",
+      "reasons_text": "Each ban is counted under the rule or plugin that triggered it.",
+      "countries_text": "Bans whose IP has a known location are counted by country."
+    },
+    "permanent_warning": "Permanent ban: it never expires and must be removed by hand.",
+    "edit": {
+      "title": "Edit ban",
+      "lead_prefix": "Ban on",
+      "lead_suffix": "Changes apply on every instance.",
+      "reason_help": "Shown in the Bans table and in reports.",
+      "expiration": "Expiration",
+      "keep_current": "Keep current",
+      "current": "Currently:",
+      "submit": "Save"
     }
   },
   "breadcrumb": {
@@ -371,7 +423,14 @@
     "see_all_releases": "Tüm sürümleri gör",
     "service_mode_standard": "Standarda geri dön",
     "service_mode_redirect_only": "Yalnızca yönlendirme olarak bildir",
-    "confirm_service_mode": "Onayla"
+    "confirm_service_mode": "Onayla",
+    "signing_in": "Signing in…",
+    "verifying": "Verifying…",
+    "update_password": "Update password",
+    "new_service": "New service",
+    "create": "Create",
+    "create_and_customize": "Create and customize",
+    "undo": "Undo"
   },
   "cache": {
     "kpi_files": "Dosyalar",
@@ -390,6 +449,17 @@
       "error_fetching_cache_files": "Önbellek dosyaları alınırken hata oluştu: {{message}}",
       "invalid_cache_files_parameter": "Geçersiz önbellek dosyaları parametresi",
       "no_cache_files_selected": "Hiç önbellek dosyası seçilmedi"
+    },
+    "card": {
+      "age": "File age",
+      "age_sub": "Time since last refresh"
+    },
+    "age": {
+      "lt_1h": "< 1 h",
+      "lt_24h": "1 – 24 h",
+      "lt_7d": "1 – 7 d",
+      "gt_7d": "> 7 d",
+      "fresh": "fresh (< 24 h)"
     }
   },
   "compose": {
@@ -399,7 +469,8 @@
     "filter": {
       "all": "Tümü",
       "changed": "Değişti",
-      "on": "Evet"
+      "on": "Evet",
+      "all_types": "All types"
     },
     "locked": "Burada kontrol yok",
     "provenance": {
@@ -414,7 +485,22 @@
     },
     "set_value": "Bir değer belirle…",
     "show_more": "{{count}} tane daha göster",
-    "unavailable": "Eklenti listesi yüklenemedi, bu nedenle bu sayfa güvenli bir şekilde düzenlenemez. API yanıtını bekleyin."
+    "unavailable": "Eklenti listesi yüklenemedi, bu nedenle bu sayfa güvenli bir şekilde düzenlenemez. API yanıtını bekleyin.",
+    "tile": {
+      "plugins_cap": "With a setting that applies here",
+      "enabled_global": "Enabled globally",
+      "enabled_cap": "Including always-on plugins",
+      "disabled_global": "Disabled globally",
+      "disabled_cap_global": "Can still be on per service",
+      "disabled_cap": "Not running for this service",
+      "services_cap": "Configured on this instance",
+      "overridden": "Overridden",
+      "overridden_cap": "Not at the plugin default"
+    },
+    "col": {
+      "value": "Value",
+      "origin": "Origin"
+    }
   },
   "configs": {
     "subtitle": "Hizmetleriniz için özel NGINX yapılandırma parçacıkları — HTTP, ModSecurity ve akış düzeyinde geçersiz kılmalar için oluşturun, düzenleyin ve yönetin.",
@@ -506,6 +592,11 @@
       "name_help": "Harf, rakam, tire veya alt çizgi kullanın. .conf son eki diskte eklenir.",
       "editor_help": "NGINX veya ModSecurity içeriğini düzenleyin. Ctrl+S ya da Command+S ile kaydedin.",
       "editor_title": "Yapılandırma içeriği"
+    },
+    "empty": {
+      "title": "No custom configs yet",
+      "text": "Custom configs add NGINX or ModSecurity snippets to every service or to one of them.",
+      "import": "Import"
     }
   },
   "country": {
@@ -822,18 +913,28 @@
         "count": "Adet",
         "subtitle": "Zaman içinde engellenen istekler",
         "time": "Zaman",
-        "title": "Zaman İçinde Engelleme Durumu"
+        "title": "Blocking history"
       },
       "request_status": {
         "blocked": "Engellenen İstekler",
         "title": "İstek Durumu Dağılımı",
         "http_304": "304 Değiştirilmedi",
         "http_404": "404 Bulunamadı",
-        "http_429": "429 İstek hızı sınırlandı"
+        "http_429": "429 İstek hızı sınırlandı",
+        "http_200": "200 OK",
+        "http_301": "301 Moved",
+        "http_302": "302 Redirect",
+        "http_401": "401 Unauthorized",
+        "http_403": "403 Blocked",
+        "class_5xx": "{{code}} Server Error",
+        "class_4xx": "{{code}} Client Error",
+        "class_3xx": "{{code}} Redirect",
+        "class_2xx": "{{code}} Success",
+        "class_other": "HTTP {{code}}"
       },
       "timeseries": {
         "series": "Engellendi",
-        "title": "Zaman içinde engellenen istekler (seçili aralık)"
+        "title": "Blocked requests (selected range)"
       },
       "tooltip": {
         "blocked_one": "{{count}} engellendi",
@@ -870,7 +971,9 @@
       "renews": "Yenile",
       "services_licensed": "Lisanslı servis: {{count}}",
       "trend_vs_prev": "önceki ile karşılaştır",
-      "vs_prev": "önceki ile karşılaştır"
+      "vs_prev": "önceki ile karşılaştır",
+      "open_source_edition": "Open-source edition",
+      "see_pro_plans": "See PRO plans"
     },
     "tile": {
       "bans_active": "Etkin yasaklar",
@@ -891,7 +994,7 @@
       "status_sub": "HTTP yanıt kodları",
       "reasons_sub": "Tetikleyen kurala göre",
       "map_sub": "Ayrıntılar için üzerine gelin",
-      "blocking_sub": "Engellenen ve izin verilen"
+      "blocking_sub": "Blocked requests over the stats window"
     }
   },
   "datatable": {
@@ -1133,11 +1236,12 @@
     "report_details_load_failed": "Rapor ayrıntıları yüklenemedi.",
     "report_identifier_missing": "Rapor tanımlayıcısı eksik",
     "security_key_verification_failed": "Güvenlik anahtarınız doğrulanamadı. Tekrar deneyin.",
-    "webauthn_request_failed": "Güvenlik anahtarı isteği başarısız oldu. Tekrar deneyin."
+    "webauthn_request_failed": "Güvenlik anahtarı isteği başarısız oldu. Tekrar deneyin.",
+    "config_task_lost": "Your last change was not saved: the task applying it was interrupted. Check the page and try again."
   },
   "flash": {
     "check_jobs_for_details": "Ayrıntılar için İşler sayfasını kontrol edin.",
-    "configuration_pending_instance": "Yapılandırma henüz uygulanmadı — bir örneğin başlaması bekleniyor.",
+    "configuration_pending_instance": "Yapılandırma henüz uygulanmadı — teslimat ertelendi ve otomatik olarak yeniden denenecek.",
     "easter_egg": "Bunu okuyorsan meraklısın demektir",
     "error": "Hata",
     "last_configuration_change_failed": "Son yapılandırma değişikliğiniz uygulanamadı.",
@@ -1281,6 +1385,9 @@
       "password_number": "Şifre en az 1 rakam içermelidir.",
       "password_special": "Şifre en az 1 özel karakter içermelidir.",
       "password_uppercase": "Şifre en az 1 büyük harf içermelidir."
+    },
+    "aria": {
+      "show_password": "Show password"
     }
   },
   "input_list": {
@@ -1331,6 +1438,24 @@
       "missing_instance_hostname_parameter_instances_new": "/instances/new üzerinde instance hostname parametresi eksik.",
       "hostname_already_in_use": "{{hostname}} ana bilgisayar adı zaten kullanılıyor.",
       "could_not_create_instance": "Örnek oluşturulamadı: {{message}}"
+    },
+    "fleet": {
+      "last_seen": {
+        "title": "Last seen",
+        "subtitle": "Time since each instance last reported",
+        "within": "of {{total}} within 30 s"
+      },
+      "seen": {
+        "lt30": "< 30 s",
+        "lt5m": "30 s – 5 min",
+        "lt1h": "5 min – 1 h",
+        "gt1h": "> 1 h",
+        "never": "Never"
+      },
+      "types": {
+        "title": "Integration types",
+        "subtitle": "How each instance is deployed"
+      }
     }
   },
   "interval": {
@@ -1355,7 +1480,11 @@
       "async": "Asenkron",
       "failed_last_run": "Son çalıştırma başarısız",
       "reload_required": "Yeniden yükleme gerekiyor",
-      "total": "Toplam işler"
+      "total": "Toplam işler",
+      "total_caption": "Across {{count}} plugins",
+      "success": "Successful runs",
+      "success_caption": "{{pct}}% of {{runs}} recorded runs",
+      "failed_caption": "See the run history"
     },
     "flash": {
       "job_plugins_will_run_background_by": "İşin eklentileri zamanlayıcı tarafından arka planda çalıştırılacak.",
@@ -1367,7 +1496,17 @@
     },
     "card": {
       "title": "Zamanlanmış işler",
-      "sub": "Zamanlayıcı tarafından kendi aralıklarında veya isteğe bağlı çalıştırılır"
+      "sub": "Zamanlayıcı tarafından kendi aralıklarında veya isteğe bağlı çalıştırılır",
+      "runs": "Runs",
+      "runs_sub": "By outcome · recorded runs",
+      "runs_center": "success",
+      "failures": "Failures",
+      "failures_sub": "Failed runs per day · last 7 days",
+      "failures_details": "Failed runs"
+    },
+    "run_confirm": {
+      "title": "Run now",
+      "text": "The scheduler runs these jobs in the background:"
     }
   },
   "legend": {
@@ -1459,8 +1598,11 @@
       "save_template": "{{service}} servisi için şablon ayarları kaydediliyor"
     },
     "totp": {
-      "token": "TOTP belirteci doğrulanıyor.",
-      "security_key": "Güvenlik anahtarı doğrulanıyor."
+      "security_key_verified": "Security key verified. Redirecting...",
+      "verified": "Code verified. Redirecting..."
+    },
+    "login": {
+      "signed_in": "Signed in. Redirecting..."
     }
   },
   "login": {
@@ -1475,6 +1617,9 @@
       "couldn_t_log_please_try_again": "Giriş yapılamadı, lütfen tekrar deneyin",
       "too_many_failed_attempts": "Çok fazla başarısız deneme, {{minutes}} dakika sonra tekrar deneyin.",
       "throttle_unavailable": "Oturum açma geçici olarak kullanılamıyor, lütfen kısa bir süre sonra tekrar deneyin."
+    },
+    "success": {
+      "passkey": "Signed in with a passkey"
     }
   },
   "logs": {
@@ -1514,8 +1659,10 @@
     "trimmed_notice": "--- Performans için {{count}} eski günlük satırı kaldırıldı ---",
     "flash": {
       "no_such_file": "Böyle bir dosya yok",
-      "invalid_file_path": "Geçersiz dosya yolu"
-    }
+      "invalid_file_path": "Geçersiz dosya yolu",
+      "admin_only": "The logs are restricted to administrators"
+    },
+    "live_trimmed_notice": "{{count}} older lines dropped; showing the latest {{limit}} lines. Select a file to view or download older logs."
   },
   "modal": {
     "body": {
@@ -1773,7 +1920,32 @@
         "no_page_title": "Gösterilecek sayfa yok",
         "no_content_title": "Henüz gösterilecek bir şey yok",
         "global_settings": "Küresel ayarlar",
-        "deactivated_heading": "Bu eklenti hiçbir yerde kullanılmıyor"
+        "deactivated_heading": "Bu eklenti hiçbir yerde kullanılmıyor",
+        "top_ips": "Addresses appear here once requests from them are blocked.",
+        "top_countries": "Countries appear here once requests from them are blocked.",
+        "top_urls": "Paths appear here once requests to them are blocked."
+      },
+      "column": {
+        "code": "Code",
+        "count": "Count",
+        "ip": "IP",
+        "url": "URL",
+        "uri": "URI",
+        "id": "ID",
+        "date": "Date",
+        "country": "Country",
+        "server_name": "Server name",
+        "method": "Method",
+        "status": "Status",
+        "security_mode": "Security mode",
+        "ban_scope": "Ban scope",
+        "ban_time": "Ban time",
+        "threshold": "Threshold",
+        "count_time": "Count time",
+        "username": "Username",
+        "success": "Success",
+        "reason": "Reason",
+        "port": "Port"
       }
     },
     "type": {
@@ -1894,7 +2066,8 @@
     "tier": {
       "core": "Çekirdek eklenti",
       "pro": "PRO eklentisi",
-      "community": "Topluluk eklentisi"
+      "community": "Topluluk eklentisi",
+      "external": "External plugin"
     },
     "card": {
       "configure": "{{name}} eklentisini yapılandır",
@@ -2031,7 +2204,8 @@
     "tab": {
       "profile": "Profil",
       "security": "Güvenlik",
-      "sessions": "Oturumlar"
+      "sessions": "Oturumlar",
+      "section": "Section"
     },
     "flash": {
       "passkey_has_successfully_deleted": "Geçiş anahtarı başarıyla silindi.",
@@ -2058,7 +2232,6 @@
       "email_too_long_must_less_than": "E-posta çok uzun. 256 karakterden az olmalıdır.",
       "two_factor_authentication_has_successfully_enabled": "İki faktörlü kimlik doğrulama başarıyla etkinleştirildi.",
       "couldn_t_enable_two_factor_authentication": "İki faktörlü kimlik doğrulama etkinleştirilemedi: {{message}}",
-      "totp_token_invalid": "TOTP jetonu geçersiz.",
       "two_factor_enrolment_expired_reload_page": "İki faktörlü kayıt süresi doldu. Sayfayı yeniden yükleyin ve yeni QR kodunu tarayın.",
       "two_factor_authentication_already_enabled": "İki faktörlü kimlik doğrulama zaten etkin.",
       "two_factor_authentication_has_successfully_disabled": "İki faktörlü kimlik doğrulama başarıyla devre dışı bırakıldı.",
@@ -2075,15 +2248,23 @@
       "missing_totp_token_parameter_profile_totp": "/profile/totp-enable üzerinde totp token parametresi eksik.",
       "missing_current_password_parameter_profile_totp_3": "/profile/totp-enable üzerinde current password parametresi eksik.",
       "missing_current_password_parameter_profile_totp_2": "/profile/totp-disable üzerinde current password parametresi eksik.",
-      "missing_current_password_parameter_profile_totp": "/profile/totp-refresh üzerinde current password parametresi eksik."
+      "missing_current_password_parameter_profile_totp": "/profile/totp-refresh üzerinde current password parametresi eksik.",
+      "email_updated": "Your email address has been saved."
     },
-    "title": "Profiliniz"
+    "title": "Profiliniz",
+    "password": {
+      "strength_line_too_short": "Strength: Too short",
+      "strength_line_weak": "Strength: Weak",
+      "strength_line_fair": "Strength: Fair",
+      "strength_line_good": "Strength: Good",
+      "strength_line_strong": "Strength: Strong"
+    }
   },
   "range_picker": {
-    "1h": "Son saat",
-    "24h": "Son 24 saat",
-    "30d": "Son 30 gün",
-    "7d": "Son hafta",
+    "1h": "1 h",
+    "24h": "24 h",
+    "30d": "30 d",
+    "7d": "7 d",
     "aria_label": "Zaman aralığı",
     "custom": "Özel"
   },
@@ -2229,6 +2410,20 @@
       "confirm_renew": "Yenilenecek kendinden imzalı sertifika sayısı: {{count}}. Devam edilsin mi?",
       "confirm_delete": "Silinecek sertifika sayısı: {{count}}. Bu işlem geri alınamaz. Devam edilsin mi?",
       "skipped": "Bu işleme uygun olmadığı için atlanan seçili sertifika sayısı: {{skipped}}."
+    },
+    "new_certificate": "New certificate",
+    "horizon": {
+      "title": "Expiry horizon",
+      "subtitle": "Certificates by time left",
+      "due": "Expired or due within 30 days",
+      "d14": "≤ 14 days",
+      "d30": "15 – 30 days",
+      "d60": "31 – 60 days",
+      "later": "> 60 days"
+    },
+    "key_types": {
+      "title": "Key types",
+      "subtitle": "Algorithm and size"
     }
   },
   "crowdsec": {
@@ -2460,6 +2655,10 @@
       "DNS_RESOLVERS": {
         "label": "DNS Çözümleyicileri",
         "help": "Kullanılacak çözümleyicilerin DNS adresleri."
+      },
+      "DNS_FAILURE_CACHE_TIME": {
+        "label": "DNS failure cache time",
+        "help": "Time in seconds (1 to 3600) during which a failed DNS lookup (timeout, SERVFAIL, REFUSED) is remembered before it is sent again. A remembered failure is never treated as a missing record."
       },
       "CLIENT_BODY_TIMEOUT": {
         "label": "İstemci Gövdesi Zaman Aşımı",
@@ -2725,7 +2924,10 @@
       "database_connection_read_only_mode_no": "Veritabanı bağlantısı salt okunur modda: değişiklik yapılamaz.",
       "two_factor_no_recovery_codes": "İki faktörlü kimlik doğrulama etkin ancak kullanılabilir kurtarma kodu yok, lütfen bunları yenileyin:",
       "failover_configuration_error": "NGINX üzerinde bir yapılandırma hatası oluşturduğu için son değişiklikler uygulanamadı, lütfen daha fazla bilgi için BunkerWeb günlüklerini kontrol edin. Yapılandırma son çalışan sürüme geri döndü.",
-      "failover_message": "Yedekleme Mesajı:"
+      "failover_message": "Yedekleme Mesajı:",
+      "failover_reload_unconfirmed": "NGINX did not confirm the last reload in time. The instance may be under heavy load: BunkerWeb checks again automatically. If this message stays, check BunkerWeb's logs for more information.",
+      "failover_reload_deferred": "NGINX could not start the last reload on an instance, so the last changes are not applied yet. BunkerWeb tries again automatically; the reason is below.",
+      "change_still_applying": "The change is saved and BunkerWeb is still applying it. If it fails, the error shows on the next page you open."
     }
   },
   "letsencrypt": {
@@ -2760,25 +2962,34 @@
     "bad_behavior_url": "URL",
     "card": {
       "attack_families": {
-        "title": "Saldırı aileleri"
+        "title": "Saldırı aileleri",
+        "sub": "Share of top rule fires"
       },
       "recent": {
         "title": "En son olaylar"
       },
       "top_asn": {
-        "title": "En üstteki ASN'ler"
+        "title": "En üstteki ASN'ler",
+        "sub": "Share of blocked requests"
       },
       "top_offenders": {
         "title": "En üstteki saldırganlar"
       },
       "top_rules": {
         "title": "En çok tetiklenen ModSecurity kuralları"
+      },
+      "rules_share": {
+        "title": "Rules share",
+        "sub": "Share of ModSecurity rule fires"
       }
     },
     "chart": {
       "timeseries": {
         "series": "Engellendi",
-        "title": "Zaman içinde engellenen istekler"
+        "title": "Incidents over time"
+      },
+      "incidents": {
+        "sub": "Blocked requests per hour"
       }
     },
     "security_incident": "Güvenlik Olayı",
@@ -2797,7 +3008,11 @@
       "fires": "Tetiklemeler",
       "ip": "IP",
       "rule": "Kural",
-      "top_rule": "En üstteki kural"
+      "top_rule": "En üstteki kural",
+      "top_reason": "Top reason",
+      "last_seen": "Last seen",
+      "category": "Category",
+      "family": "Family"
     },
     "tile": {
       "asns": "En üstteki saldırgan ASN'ler",
@@ -2833,7 +3048,28 @@
       "show_bottom": "En az ihlal edenler"
     },
     "bad_behavior_stored_events": "Saklanan olaylar",
-    "bad_behavior_evidence_missing": "Yasaklama kanıtları artık mevcut değil."
+    "bad_behavior_evidence_missing": "Yasaklama kanıtları artık mevcut değil.",
+    "empty": {
+      "chart": "Nothing blocked in this period",
+      "incidents": "No incident in this period",
+      "asns": "No offender ASN in this period",
+      "rules": "No rule fired in this period",
+      "families": "No known attack family in this period"
+    },
+    "family": {
+      "xss": "Cross-site scripting (XSS)",
+      "lfi": "Path traversal / LFI",
+      "rfi": "Remote file inclusion",
+      "php": "PHP injection",
+      "generic": "Generic application attack",
+      "java": "Java attack",
+      "session": "Session fixation",
+      "scanner": "Scanner detection",
+      "protocol": "HTTP protocol violation",
+      "method": "Method enforcement",
+      "leakage": "Data leakage",
+      "anomaly": "Anomaly score"
+    }
   },
   "scope": {
     "all_services": "Tüm Servisler",
@@ -2980,12 +3216,34 @@
       "configuration_saved": "{{service}} hizmetinin yapılandırması kaydedildi.",
       "configuration_created_with_refusals": "{{service}} hizmetinin yapılandırması oluşturuldu, ancak {{refused_count}} değer reddedildi.",
       "configuration_saved_with_refusals": "{{service}} hizmetinin yapılandırması kaydedildi, ancak {{refused_count}} değer reddedildi.",
-      "default_server_type_refused": "SERVER_TYPE, ayrılmış {{default_server_id}} servisinde ayarlanamaz: değiştirilecek kendi sunucu bloğu yoktur. HTTP yarısı varsayılan sunucu bloğunun kendisidir, stream yarısı ise DEFAULT_SERVER_STREAM_PORTS ayarıdır."
+      "default_server_type_refused": "SERVER_TYPE, ayrılmış {{default_server_id}} servisinde ayarlanamaz: değiştirilecek kendi sunucu bloğu yoktur. HTTP yarısı varsayılan sunucu bloğunun kendisidir, stream yarısı ise DEFAULT_SERVER_STREAM_PORTS ayarıdır.",
+      "raw_repeated_settings": "Nothing was saved: these settings are set more than once with different values: {{settings}}. Keep one line for each.",
+      "export_redacted_cannot_be_imported": "The export contains redacted settings and cannot be imported."
     },
     "online": "Çevrimiçi",
     "subtitle": "BunkerWeb ile korunan çoklu site hizmetlerini yönetin: oluşturun, düzenleyin, taslağa dönüştürün veya silin.",
     "total": "Toplam hizmetler",
-    "with_configs": "Özel yapılandırmalarla"
+    "with_configs": "Özel yapılandırmalarla",
+    "new": {
+      "title": "New service",
+      "lead": "Name the service and pick the template it starts from.",
+      "name_hint": "One or more domains, separated by spaces. The first one names the service.",
+      "core_templates": "BunkerWeb templates",
+      "installed_templates": "Installed templates",
+      "template_desc": {
+        "none": "Default values and global settings only.",
+        "low": "Basic security level that provides essential settings for web application protection.",
+        "medium": "Balanced security level that offers a mix of security features and performance optimizations.",
+        "high": "Advanced security level with focus on robust security measures and comprehensive protection.",
+        "api": "Basic settings when using BunkerWeb's API."
+      },
+      "customize": "Customize the template now",
+      "customize_desc": "Opens the service configuration right after creation, to adjust its settings before it goes online.",
+      "draft_note": "The service is created as a draft: it receives no traffic until you put it online.",
+      "error_empty": "Enter the domain the service answers to.",
+      "error_invalid": "{{name}} is not a valid server name, for example app.example.com.",
+      "error_taken": "{{name}} is already a service. Pick another name."
+    }
   },
   "settings": {
     "custom_config": {
@@ -3277,7 +3535,8 @@
       "subtitle": "Gelişmiş özelliklerin kilidini açın ve BunkerWeb'den en iyi şekilde yararlanın.",
       "title": "PRO'ya Yükselt",
       "activate_title": "Lisans etkinleştir",
-      "activation_note": "Lisans, kurulumu tamamladığınızda etkinleştirilir."
+      "activation_note": "Lisans, kurulumu tamamladığınızda etkinleştirilir.",
+      "no_license_yet": "Don't have a license yet?"
     },
     "step4": {
       "label": {
@@ -3310,7 +3569,9 @@
       "passwords_do_not_match": "Parolalar eşleşmiyor.",
       "admin_email_too_long_must_less": "Yönetici e-postası çok uzun. 256 karakterden az olmalıdır.",
       "admin_username_too_long_must_less": "Yönetici kullanıcı adı çok uzun. 256 karakterden az olmalıdır.",
-      "missing_either_one_following_parameters": "Aşağıdaki parametrelerden biri eksik: {{value}}."
+      "missing_either_one_following_parameters": "Aşağıdaki parametrelerden biri eksik: {{value}}.",
+      "admin_email_invalid": "The admin email is not a valid email address.",
+      "license_key_invalid": "The PRO license key is not valid."
     },
     "stepper_label": "Kurulum adımları",
     "complete": "Kurulumu tamamla",
@@ -3397,8 +3658,9 @@
     "no_url_available": "Kullanılabilir URL yok",
     "unknown": "Bilinmiyor",
     "deferred": "Ertelendi",
-    "deferred_tooltip": "Ertelendi — bir örneğin başlaması bekleniyor: {{reason}}",
-    "uploaded": "Yüklendi"
+    "deferred_tooltip": "Teslimat ertelendi: {{reason}}",
+    "uploaded": "Yüklendi",
+    "redirecting": "Redirecting…"
   },
   "step": {
     "next": "İleri",
@@ -3427,6 +3689,11 @@
       },
       "community": {
         "title": "Topluluk"
+      },
+      "contact": {
+        "title": "Contact the team",
+        "help": "Questions about a PRO license, an order or a deployment: write to the Bunkerity team.",
+        "form": "Contact form"
       }
     },
     "subtitle": "Hata günlüklerini indirin, yapılandırmanızı çıkarın ve BunkerWeb ekibinden yardım alın.",
@@ -3446,7 +3713,10 @@
       "reddit_help": "Tartışmalar ve duyurular."
     },
     "attach_title": "Eklenecek tanılama bilgileri",
-    "attach_help": "Destek isteği için dışa aktarımlar. Yazma izni gerektirir ve gizli bilgileri maskeler."
+    "attach_help": "Destek isteği için dışa aktarımlar. Yazma izni gerektirir ve gizli bilgileri maskeler.",
+    "button": {
+      "open_docs": "Open docs"
+    }
   },
   "tab": {
     "custom_certificate": "Özel Sertifika",
@@ -3528,6 +3798,8 @@
       "empty_steps": "Henüz adım yok. İlk adımınızı ekleyin.",
       "error_generic": "Bir şeyler ters gitti. Lütfen tekrar deneyin.",
       "error_missing_endpoint": "Gönderim uç noktası belirlenemiyor.",
+      "error_session_invalidated": "Oturumunuzun süresi doldu veya geçersiz kılındı. Kaydetmeden önce lütfen yeniden giriş yapın.",
+      "error_waf_blocked": "Web uygulama güvenlik duvarı (ModSecurity) bu isteği engelledi: {{endpoint}} adresinde {{time}} zamanında HTTP 403. Kural kimliğini, bu isteğe ait BunkerWeb hata günlüğü kaydında bulabilirsiniz.",
       "heading_create": "Şablon oluştur",
       "heading_edit": "{{id}} şablonunu düzenle",
       "heading_view": "{{id}} Şablonunu Görüntüle",
@@ -3677,7 +3949,15 @@
       "validation_setting_key": "Her ayarın bir anahtarı olmalıdır.",
       "validation_settings_unique": "Her ayar anahtarı benzersiz olmalıdır.",
       "missing_config_status_missing": "Eksik",
-      "missing_config_status_uploaded": "Yüklendi"
+      "missing_config_status_uploaded": "Yüklendi",
+      "tab_general": "General",
+      "tab_review": "Review",
+      "review_help": "Check what the template holds, then save it.",
+      "tabs_label": "Template content",
+      "tab_has_errors": "Has problems",
+      "mode_label": "Edit mode",
+      "mode_desc": "Compose edits the template field by field; Raw edits its JSON.",
+      "raw_editor_help_compose": "Edit the complete template definition as JSON. Switching back to Compose validates the JSON and reloads it there."
     },
     "none": "Şablon Yok"
   },
@@ -3748,7 +4028,8 @@
       "template_not_found_2": "Şablon bulunamadı.",
       "template_not_found": "{{clone_id}} şablonu bulunamadı.",
       "user_is_read_only": "Kullanıcı salt okunur",
-      "error_deleting_template": "{{template_id}} şablonu silinirken hata oluştu: {{message}}"
+      "error_deleting_template": "{{template_id}} şablonu silinirken hata oluştu: {{message}}",
+      "redacted_cannot_be_saved": "A template holding redacted settings cannot be saved. Reload it with write access and try again."
     },
     "import": {
       "admin_only": "Şablon içe aktarma yöneticilerle sınırlıdır",
@@ -3769,7 +4050,12 @@
     "no_match": "Bu aramayla eşleşen şablon yok.",
     "open_template": "Şablonu aç",
     "read_only": "Salt okunur",
-    "search": "Şablonlarda ara..."
+    "search": "Şablonlarda ara...",
+    "tab_installed": "Installed",
+    "type": {
+      "plugin": "Plugin",
+      "custom": "Custom"
+    }
   },
   "theme": {
     "dark": "Koyu",
@@ -3813,7 +4099,22 @@
     "col_ip": "IP adresi",
     "col_reason": "Neden",
     "col_origin": "Kaynak",
-    "col_target": "Hedef"
+    "col_target": "Hedef",
+    "pause_live": "Pause live",
+    "resume_live": "Resume live",
+    "live": "Live",
+    "paused": "Paused",
+    "live_paused": "Live feed paused",
+    "live_resumed": "Live feed resumed",
+    "attacks_blocked": "Attacks blocked",
+    "last_24h": "Last 24 hours",
+    "top_country": "Top: {{name}}",
+    "target_caption": "{{count}} attacks blocked",
+    "reason_caption": "{{share}} of blocked requests",
+    "updated_just_now": "Updated just now",
+    "updated_seconds": "Updated {{count}} s ago",
+    "updated_minutes": "Updated {{count}} min ago",
+    "empty_list": "Nothing blocked in the last 24 hours"
   },
   "toast": {
     "autoconf_disclaimer_bold": "Servis kaldırılır veya yeniden başlatılırsa, UI yapılandırmanız kaybolacaktır.",
@@ -3880,7 +4181,8 @@
       "attach_workflow": "{{name}}'i bir servise bağla",
       "clone_workflow": "{{name}}'i kopyala",
       "delete_workflow": "{{name}}'i sil",
-      "delete_certificate": "Sertifikayı sil"
+      "delete_certificate": "Sertifikayı sil",
+      "edit_ban": "Edit reason or expiration"
     },
     "cannot_delete_original_ban": "Orijinal Yasaklama girdisi silinemez.",
     "cannot_remove_disabled": "Bir veya daha fazla ayar devre dışı olduğu için kaldırılamaz.",
@@ -3951,7 +4253,8 @@
       "view_template": "{{template}} Şablonunu Görüntüle",
       "manage_activation": "{{name}}'i küresel ayarlarda etkinleştir",
       "view_default_server": "Varsayılan sunucuyu görüntüle",
-      "edit_default_server": "Varsayılan sunucuyu düzenle"
+      "edit_default_server": "Varsayılan sunucuyu düzenle",
+      "configure_service": "Configure service {{service}}"
     },
     "modal": {
       "title": {
@@ -4098,7 +4401,8 @@
         "security_mode": "Hizmetin güvenlik modu (Engelle veya Tespit Et)",
         "select_all": "Tüm Servisleri Seç",
         "template": "Hizmet tarafından kullanılan şablon",
-        "type": "Servis Türü (Çevrimiçi/Taslak)"
+        "type": "Servis Türü (Çevrimiçi/Taslak)",
+        "status": "Status of the Service (Online or Draft)"
       },
       "templates": {
         "actions": "Bu Şablon için mevcut işlemler",
@@ -4154,6 +4458,10 @@
       "database_read_only_recovery_code_used": "Veritabanı salt okunur, kullandığınız kurtarma kodu geçerli kalır.",
       "token_invalid": "Jeton geçersiz.",
       "no_token_provided_totp": "/totp üzerinde jeton sağlanmadı."
+    },
+    "code_aria": "6-digit authentication code",
+    "success": {
+      "security_key": "Security key verified"
     }
   },
   "redirects": {
@@ -4231,7 +4539,8 @@
     "services_count": "{{count}} servis",
     "services_count_plural": "{{count}} servis",
     "services_title": "Bu yönlendirmeyi kullanan servisler",
-    "to_url_help": "Tam bir http:// veya https:// URL adresi. Göreli hedefler desteklenmez."
+    "to_url_help": "Tam bir http:// veya https:// URL adresi. Göreli hedefler desteklenmez.",
+    "filter_attached": "Attached to a service"
   },
   "upstreams": {
     "add_server": "Sunucu ekle",
@@ -4390,7 +4699,8 @@
       "moveRuleDown": "{{n}} kuralını aşağı taşı",
       "moreActionsForRule": "{{n}} kuralı için daha fazla eylem",
       "ruleCard": "Kural {{n}} / {{total}} — {{name}}",
-      "ruleTools": "{{n}} numaralı kuralın işlemleri"
+      "ruleTools": "{{n}} numaralı kuralın işlemleri",
+      "deleteRule": "Delete rule {{n}}"
     },
     "attach": "Hizmetlere ekle",
     "attach_help": "Kurallar yalnızca bir iş akışının eklendiği hizmetlerde uygulanır.",
@@ -4707,7 +5017,10 @@
       "services_open": "{{name}} iş akışına bağlı servisleri göster",
       "services_title": "{{name}} iş akışına bağlı servisler",
       "services_help": "Ayırma işlemi bu iş akışını yalnızca ilgili servisten kaldırır. İş akışı ve kuralları korunur.",
-      "services_none": "Bu iş akışı hiçbir servise bağlı değil."
+      "services_none": "Bu iş akışı hiçbir servise bağlı değil.",
+      "service_chip": "{{count}} service",
+      "service_chip_plural": "{{count}} services",
+      "attach_open": "Not attached: attach {{name}} to services"
     },
     "shell": {
       "tabs_label": "İş akışları görünümü",
@@ -4747,10 +5060,12 @@
       "filter_action": "İşlem",
       "any_action": "Herhangi bir işlem",
       "reset": "Sıfırla",
-      "back_to_top": "Başa dön",
       "n_of_m": "{{total}} kuraldan {{shown}} tanesi",
       "reorder_paused": "Filtre kuralları gizlerken yeniden sıralama duraklatılır.",
-      "no_match": "Bu filtrelerle eşleşen kural yok"
+      "no_match": "Bu filtrelerle eşleşen kural yok",
+      "jump": "Jump in the rule list",
+      "first_rule": "Go to the first rule",
+      "last_rule": "Go to the last rule"
     },
     "inspector": {
       "apply": "Uygula",
@@ -4910,7 +5225,14 @@
     "view_values_of": "{{name}} değerlerini görüntüle",
     "all_kinds": "Tümü",
     "plugins_count": "{{count}} eklenti",
-    "plugins_count_plural": "{{count}} eklenti"
+    "plugins_count_plural": "{{count}} eklenti",
+    "view_details": "View details",
+    "invalid_values_ip": "Not a valid IP value, not added: {{values}}",
+    "invalid_values_country": "Not a valid country value, not added: {{values}}",
+    "invalid_values_asn": "Not a valid ASN value, not added: {{values}}",
+    "invalid_values_rdns": "Not a valid reverse DNS value, not added: {{values}}",
+    "invalid_values_user_agent": "Not a valid user agent value, not added: {{values}}",
+    "invalid_values_uri": "Not a valid URI value, not added: {{values}}"
   },
   "validation": {
     "default_field_name": "Bu alan",
@@ -4933,7 +5255,11 @@
     "server_name_invalid": "Geçersiz sunucu adı.",
     "server_name_not_unique": "Sunucu adı benzersiz değil.",
     "server_name_proceed": "Kuruluma devam edebilirsiniz.",
-    "server_name_unique": "Sunucu adı benzersiz."
+    "server_name_unique": "Sunucu adı benzersiz.",
+    "email_invalid": "Enter a valid email address.",
+    "server_name_check_unavailable": "The server name could not be checked from here.",
+    "server_name_named_not_unique": "Server name \"{{name}}\" is not unique.",
+    "server_name_not_checked": "Server name not checked"
   },
   "web_cache": {
     "available": "Mevcut",
@@ -4992,11 +5318,15 @@
     "no_requests_for": "Şunun için istek yok:",
     "no_counters": "Bu örnek henüz önbellekli istek saymadı.",
     "available_tip": "Bu örnekte önbellek dizini var. Bir servisin bunu kullanıp kullanmadığı Servis etkinleştirme altında gösterilir.",
-    "compact": "Sıkışık",
     "invalidate": "Geçersiz kıl",
     "purge_a_url": "URL önbelleğini temizle",
     "danger_zone": "Tehlikeli bölge",
-    "purge_all_phrase": "hepsini temizle"
+    "purge_all_phrase": "hepsini temizle",
+    "instances": "Instances",
+    "instances_sub": "{{reporting}} of {{total}} reporting",
+    "instances_search": "Search instance, host or path",
+    "all_states": "All states",
+    "instances_none": "No instance matches the search or the filter."
   },
   "service": {
     "default_server": {
@@ -5010,10 +5340,19 @@
       "single_site": "MULTISITE yes olarak ayarlandığında varsayılan sunucu yapılandırılabilir hâle gelir; tek site modunda yerleşik davranışını korur ve yapılandırılmış herhangi bir hizmetle eşleşmeyen istekleri yanıtlar."
     },
     "mode": {
-      "help": "Yalnızca yönlendirme modundaki bir hizmet sadece yönlendirme yapar: ters vekil yok, dosya sunumu yok, özel NGINX parçacığı yok, şablon yok, bağlı upstream veya iş akışı yok. Diğer her yerde tam bir hizmet olarak kalır. Bildirim açıktır ve asla yönlendirme ayarlarından çıkarsanmaz. Yalnızca yönlendirme faturalandırması devreye girdiğinde PRO hizmet kotanıza sayılmayı bırakacaktır.",
       "redirect_only": "Yalnızca yönlendirme",
       "standard": "Standart",
-      "title": "Hizmet modu"
+      "title": "Hizmet modu",
+      "reason": {
+        "not_allowed": "{{setting}} cannot be set on a redirect-only service.",
+        "only_value": "{{setting}} is set to {{value}}; a redirect-only service needs {{allowed}}.",
+        "default_not_allowed": "{{setting}} defaults to {{value}}, which a redirect-only service cannot use.",
+        "no_target": "No redirect target is set (REDIRECT_TO).",
+        "custom_configs": "Custom configurations attached: {{count}}.",
+        "attachment_upstream": "An attached upstream is not allowed on a redirect-only service.",
+        "attachment_workflow": "An attached workflow is not allowed on a redirect-only service.",
+        "attachment_other": "An attached resource of type “{{kind}}” is not allowed on a redirect-only service."
+      }
     },
     "resources": {
       "attach": "Bağla",
@@ -5062,6 +5401,111 @@
       "confirm_detach_upstream": "Bu upstream {{service}} servisinden ayrılsın mı?",
       "confirm_detach_workflow": "Bu iş akışı {{service}} servisinden ayrılsın mı?",
       "confirm_detach_template": "Bu şablon {{service}} servisinden ayrılsın mı?"
+    },
+    "config": {
+      "tabs_label": "Service configuration",
+      "tab": {
+        "plugins": "Plugins",
+        "template": "Template",
+        "attachments": "Attachments",
+        "order": "Execution order"
+      },
+      "unsaved": "Unsaved",
+      "move_to_draft": "Move to draft",
+      "put_online": "Put online",
+      "confirm_draft": "Move {{service}} to draft? A draft receives no traffic until it is put online again.",
+      "confirm_online": "Put {{service}} online? It starts answering requests once the configuration is applied.",
+      "mode_help": "A redirect-only service does nothing but redirect: no reverse proxy, no file serving, no custom NGINX snippet, no template and no attached upstream or workflow. The declaration is explicit and is never inferred from the redirect settings.",
+      "mode_why": "Why it cannot be declared now ({{count}})",
+      "mode_desc_compose": "Turn plugins on or off for this service.",
+      "mode_desc_raw": "One KEY=value per line, applied to this service.",
+      "template": {
+        "title": "Template layers",
+        "sub": "Applied on Save, in order: a later layer overrides an earlier one.",
+        "add_layer": "Add a layer",
+        "start_title": "Plugin defaults",
+        "start_sub": "Global settings and plugin defaults, before any layer.",
+        "end_title": "This service’s own values",
+        "end_sub": "Settings set on the service win over every layer.",
+        "settings_count": "{{count}} settings",
+        "overridden": "Overridden",
+        "wins": "Wins",
+        "new": "New",
+        "empty_title": "No template layer",
+        "empty_text": "Add a layer to start from a template.",
+        "empty_locked": "This service uses the plugin defaults and its own values.",
+        "legend_order": "Top to bottom: each layer is applied after the one above",
+        "legend_override": "Overridden: a later layer sets some of the same settings"
+      },
+      "attach": {
+        "intro": "Changes here apply to {{service}} right away; each resource is edited on its own page.",
+        "sub": {
+          "upstream": "One per path",
+          "redirect": "Several redirects",
+          "certificate": "The certificate served for this service",
+          "workflow": "Several, in evaluation order"
+        },
+        "empty": {
+          "upstream": "Requests are served from the local files of the service.",
+          "redirect": "No path of this service redirects elsewhere.",
+          "certificate": "No certificate from the inventory is attached to this service.",
+          "workflow": "No workflow evaluates the requests of this service."
+        },
+        "col": {
+          "servers": "Servers",
+          "from": "From",
+          "to": "To",
+          "source": "Source",
+          "expires": "Expires",
+          "rules": "Rules"
+        }
+      },
+      "order": {
+        "sub": "Top to bottom. Listed plugins run first, then the others in their default order.",
+        "phase_label": "Phase",
+        "phase": {
+          "set": "Set",
+          "access": "Access",
+          "ssl_certificate": "SSL certificate",
+          "headers": "Header",
+          "log": "Log",
+          "preread": "Preread",
+          "log_stream": "Log (stream)"
+        },
+        "phase_sub": {
+          "set": "Runs first on every request, before any access decision.",
+          "access": "Decides whether the request is allowed.",
+          "ssl_certificate": "Picks the certificate during the TLS handshake. The first plugin that has one serves it.",
+          "headers": "Edits the response headers before they are sent.",
+          "log": "Runs after the response is sent: counters, bans, reports.",
+          "preread": "Decides whether the connection is allowed, before it is proxied.",
+          "log_stream": "Runs after the connection ends: counters, bans, reports."
+        },
+        "use_default": "Use default order",
+        "setting": "Setting",
+        "on_save": "is updated on save",
+        "custom": "Custom",
+        "default": "Default",
+        "locked": "This order is set by another method than the web UI, so it is shown read-only here.",
+        "start_title": "Every request to this service",
+        "end_title": "Phase done",
+        "end_sub": "The next phase runs, or the response goes to the client.",
+        "legend_order": "Top to bottom, for every request of this phase",
+        "legend_rest": "Plugins not in the setting run after, in their default order",
+        "legend_skipped": "Skipped: not running on this service",
+        "skipped": "Skipped",
+        "skipped_tip": "Not running on this service, so this phase skips it.",
+        "add": "Add to the order",
+        "up": "Run earlier",
+        "down": "Run later",
+        "remove": "Remove from the order",
+        "runs_after": "Runs after the listed plugins",
+        "declared": "Default position",
+        "moved": "Default position {{position}}, moved here",
+        "added": "Added to the default list",
+        "unordered": "Not in the setting: these run after, in their default order",
+        "unavailable": "The execution order could not be read for this service."
+      }
     }
   },
   "timings": {
@@ -5097,7 +5541,15 @@
     "caption": "Aşamaya göre eklenti süreleri, varsayılan olarak toplam süreye göre sıralanır",
     "no_share": "Pay yok",
     "no_match": "Bu filtrelerle eşleşen süre yok",
-    "no_share_hint": "Bu aşama istek başına bir kez çalışmadığı için payı yoktur."
+    "no_share_hint": "Bu aşama istek başına bir kez çalışmadığı için payı yoktur.",
+    "slowest": "Slowest plugins",
+    "slowest_sub": "Mean time added to one request",
+    "per_request_us": "Microseconds per request",
+    "filters": "Filters",
+    "all_plugins": "All plugins",
+    "min_mean": "Minimum mean (µs)",
+    "min_calls": "Minimum calls",
+    "filters_reset": "Reset"
   },
   "whatsnew": {
     "missing_action": "Değişiklik günlüğünü GitHub'da aç",
@@ -5133,7 +5585,14 @@
     "leave_title": "Kaydetmeden çıkılsın mı?",
     "leave_message": "Kaydedilmemiş değişiklikleriniz kaybolacak.",
     "leave": "Kaydetmeden çık",
-    "stay": "Düzenlemeye devam et"
+    "stay": "Düzenlemeye devam et",
+    "range_info": "{{range}} of {{total}}",
+    "per_page": "_MENU_ per page",
+    "first_page": "First page",
+    "previous_page": "Previous page",
+    "next_page": "Next page",
+    "last_page": "Last page",
+    "more_actions": "More actions"
   },
   "shell": {
     "skip_to_content": "Ana içeriğe geç",
@@ -5158,7 +5617,8 @@
       "system_hint": "işletim sisteminizi izler"
     },
     "contrast": {
-      "toggle": "Yüksek kontrast"
+      "toggle": "Yüksek kontrast",
+      "tooltip": "High contrast (accessibility)"
     },
     "density": {
       "toggle": "Sıkışık yerleşim"
@@ -5180,9 +5640,19 @@
       "group_today": "Bugün",
       "group_yesterday": "Dün",
       "group_earlier": "Daha önce",
-      "none_unread": "Okunmamış bildirim yok."
+      "none_unread": "Okunmamış bildirim yok.",
+      "search": "Search notifications",
+      "type_label": "Notification type",
+      "type_all": "All types",
+      "no_match": "No notification matches. Try another word or type."
     },
-    "top_navigation": "Üst çubuk"
+    "top_navigation": "Üst çubuk",
+    "read_only": {
+      "badge": "Read-only",
+      "title": "Read-only access",
+      "user": "Your account can browse everything, but it cannot save changes.",
+      "database": "The database is read-only: changes cannot be saved."
+    }
   },
   "settings_page": {
     "save_reload": "Kaydet ve yeniden yükle",
@@ -5208,7 +5678,10 @@
     "groups_link": "Kaynak gruplarını yönet",
     "groups_link_hint": "Bu eklentinin ayarlarının başvurabileceği yeniden kullanılabilir IP, ağ ve ülke listeleri.",
     "reload_alert_title": "Değişiklikler örneğin yeniden yüklenmesini tetikler.",
-    "reload_alert_body": "Kaydettiğinizde zamanlayıcı yapılandırmayı örneklerinize yeniden uygular."
+    "reload_alert_body": "Kaydettiğinizde zamanlayıcı yapılandırmayı örneklerinize yeniden uygular.",
+    "mode_desc_compose": "Turn plugins on or off for all services.",
+    "mode_desc_raw": "One KEY=value per line, applied to all services.",
+    "count_one": "{{count}} setting"
   },
   "raw_page": {
     "tiles_label": "Ham yapılandırma özeti",
@@ -5219,12 +5692,62 @@
     "search": "Ara…",
     "search_label": "Ham yapılandırmada ara",
     "search_prev": "Önceki eşleşme",
-    "search_next": "Sonraki eşleşme"
+    "search_next": "Sonraki eşleşme",
+    "tile_settings_cap": "Available in this editor",
+    "tile_plugins_cap": "With at least one setting",
+    "tile_modified_cap": "Differ from the default"
   },
   "tables": {
     "top": {
       "share": "Pay",
       "detail": "Ayrıntı"
     }
+  },
+  "charts": {
+    "details": "Details",
+    "others": "others",
+    "legend": {
+      "item": "Item",
+      "value": "Value"
+    },
+    "rank": {
+      "top_n": "Top {{n}}",
+      "rows_shown": "Rows shown"
+    },
+    "modal": {
+      "search": "Search…",
+      "count": "{{count}} items",
+      "no_match": "No matching rows"
+    },
+    "pager": {
+      "range": "{{from}}–{{to}} of {{total}}",
+      "previous": "Previous page",
+      "next": "Next page"
+    },
+    "toolbar": {
+      "menu": "Chart menu",
+      "export_svg": "Download SVG",
+      "export_png": "Download PNG",
+      "export_csv": "Download CSV"
+    }
+  },
+  "states": {
+    "empty": {
+      "chart": "The chart fills in once traffic is recorded.",
+      "items": "Items appear here as soon as BunkerWeb records them."
+    },
+    "unknown_aria": "Unknown, no data yet",
+    "nothing_recorded": "Nothing recorded yet"
+  },
+  "raw": {
+    "invalid_lines": {
+      "title": "Nothing was saved. Fix these lines first:",
+      "not_pair": "Line {{line}}: not in KEY=value form",
+      "unknown_setting": "Line {{line}}: {{key}} is not a known setting",
+      "more": "...and {{count}} more"
+    }
+  },
+  "resources": {
+    "delete_attached_tip": "Attached to a service: detach it from every service before deleting it."
   }
 }

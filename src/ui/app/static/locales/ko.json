@@ -133,7 +133,12 @@
     "subtitle": "BunkerWeb 인스턴스 전반에 걸쳐 차단된 IP 주소 — 차단 기간을 추가, 제거 또는 조정합니다.",
     "stats": {
       "card": {
-        "by_reason": "사유별 차단"
+        "by_reason": "사유별 차단",
+        "by_reason_subtitle": "Share of active bans",
+        "by_country": "Bans by country",
+        "by_country_subtitle": "Origin of active bans",
+        "time_left": "Time left",
+        "time_left_subtitle": "Active bans by remaining duration"
       },
       "tile": {
         "active": "활성 차단",
@@ -141,11 +146,36 @@
         "countries": "국가",
         "expiring": "≤ 1시간 후 만료",
         "expiring_caption": "자동 순환",
-        "permanent": "영구 차단"
+        "permanent": "영구 차단",
+        "global": "Global scope",
+        "global_caption": "{{count}} on one service",
+        "manual": "Manual",
+        "manual_caption": "Added by an admin",
+        "top_reason": "Top reason",
+        "top_reason_caption": "{{reason}} · {{count}} of {{total}}",
+        "single_ips": "Single IPs",
+        "single_ips_caption": "IPv4 {{v4}} · IPv6 {{v6}}",
+        "countries_caption": "Top: {{list}}",
+        "permanent_caption": "Never expire on their own"
       },
       "reasons": {
         "head_reason": "사유",
         "meta": "활성 차단 {{count}}개"
+      },
+      "center": {
+        "active": "active bans",
+        "countries": "countries"
+      },
+      "head": {
+        "bans": "Bans"
+      },
+      "time_left": {
+        "le_1h": "≤ 1 h",
+        "le_24h": "1 – 24 h",
+        "le_7d": "1 – 7 d",
+        "gt_7d": "> 7 d",
+        "permanent": "Permanent",
+        "soon": "lift within 1 h"
       }
     },
     "flash": {
@@ -177,7 +207,9 @@
       "invalid_bans_parameter_bans_ban": "/bans/ban의 bans 매개변수가 잘못되었습니다.",
       "invalid_filtered_ban_source": "잘못된 필터링된 차단 소스입니다.",
       "unban_crowdsec_needs_review": "이 IP는 CrowdSec 차단으로 막혀 있습니다. 삭제될 CrowdSec 결정을 보여 주는 표의 해당 행에서 차단을 해제하세요.",
-      "unban_crowdsec_forbidden": "권한이 거부되었습니다. CrowdSec 차단을 해제하려면 관련된 모든 CrowdSec 연결에 ban_delete 및 crowdsec_delete 권한이 필요합니다."
+      "unban_crowdsec_forbidden": "권한이 거부되었습니다. CrowdSec 차단을 해제하려면 관련된 모든 CrowdSec 연결에 ban_delete 및 crowdsec_delete 권한이 필요합니다.",
+      "edit_lease_refused": "{{ip}} is a CrowdSec lease and cannot be edited.",
+      "ban_not_found": "No active ban found for {{ip}}."
     },
     "kind": {
       "crowdsec_lease": "CrowdSec 임대"
@@ -222,6 +254,26 @@
       "on": "자동 새로고침 켜짐, 10초마다 갱신합니다.",
       "off": "자동 새로고침이 일시 중지되었습니다.",
       "updated": "차단 갱신: 신규 {{added}}개, 만료 {{removed}}개."
+    },
+    "tab": {
+      "active": "Active bans",
+      "trends": "Trends"
+    },
+    "empty": {
+      "title": "No active bans",
+      "reasons_text": "Each ban is counted under the rule or plugin that triggered it.",
+      "countries_text": "Bans whose IP has a known location are counted by country."
+    },
+    "permanent_warning": "Permanent ban: it never expires and must be removed by hand.",
+    "edit": {
+      "title": "Edit ban",
+      "lead_prefix": "Ban on",
+      "lead_suffix": "Changes apply on every instance.",
+      "reason_help": "Shown in the Bans table and in reports.",
+      "expiration": "Expiration",
+      "keep_current": "Keep current",
+      "current": "Currently:",
+      "submit": "Save"
     }
   },
   "breadcrumb": {
@@ -371,7 +423,14 @@
     "see_all_releases": "모든 릴리스 보기",
     "service_mode_standard": "표준으로 되돌리기",
     "service_mode_redirect_only": "리디렉션 전용으로 선언",
-    "confirm_service_mode": "확인"
+    "confirm_service_mode": "확인",
+    "signing_in": "Signing in…",
+    "verifying": "Verifying…",
+    "update_password": "Update password",
+    "new_service": "New service",
+    "create": "Create",
+    "create_and_customize": "Create and customize",
+    "undo": "Undo"
   },
   "cache": {
     "kpi_files": "파일",
@@ -390,6 +449,17 @@
       "error_fetching_cache_files": "캐시 파일을 가져오는 중 오류 발생: {{message}}",
       "invalid_cache_files_parameter": "잘못된 캐시 파일 매개변수",
       "no_cache_files_selected": "선택된 캐시 파일이 없습니다"
+    },
+    "card": {
+      "age": "File age",
+      "age_sub": "Time since last refresh"
+    },
+    "age": {
+      "lt_1h": "< 1 h",
+      "lt_24h": "1 – 24 h",
+      "lt_7d": "1 – 7 d",
+      "gt_7d": "> 7 d",
+      "fresh": "fresh (< 24 h)"
     }
   },
   "compose": {
@@ -399,7 +469,8 @@
     "filter": {
       "all": "전체",
       "changed": "변경됨",
-      "on": "켜짐"
+      "on": "켜짐",
+      "all_types": "All types"
     },
     "locked": "여기에서는 제어 불가",
     "provenance": {
@@ -414,7 +485,22 @@
     },
     "set_value": "값을 설정하세요…",
     "show_more": "{{count}} 더 보기",
-    "unavailable": "플러그인 목록을 로드할 수 없으므로 이 페이지를 안전하게 수정할 수 없습니다. API에 답변하면 다시 로드하세요."
+    "unavailable": "플러그인 목록을 로드할 수 없으므로 이 페이지를 안전하게 수정할 수 없습니다. API에 답변하면 다시 로드하세요.",
+    "tile": {
+      "plugins_cap": "With a setting that applies here",
+      "enabled_global": "Enabled globally",
+      "enabled_cap": "Including always-on plugins",
+      "disabled_global": "Disabled globally",
+      "disabled_cap_global": "Can still be on per service",
+      "disabled_cap": "Not running for this service",
+      "services_cap": "Configured on this instance",
+      "overridden": "Overridden",
+      "overridden_cap": "Not at the plugin default"
+    },
+    "col": {
+      "value": "Value",
+      "origin": "Origin"
+    }
   },
   "configs": {
     "subtitle": "서비스용 사용자 지정 NGINX 구성 조각 — HTTP, ModSecurity 및 스트림 수준 오버라이드를 생성, 편집 및 관리합니다.",
@@ -506,6 +592,11 @@
       "name_help": "문자, 숫자, 하이픈 또는 밑줄을 사용하세요. 디스크에 저장할 때 .conf 접미사가 추가됩니다.",
       "editor_help": "NGINX 또는 ModSecurity 내용을 편집하세요. Ctrl+S 또는 Command+S로 저장합니다.",
       "editor_title": "설정 내용"
+    },
+    "empty": {
+      "title": "No custom configs yet",
+      "text": "Custom configs add NGINX or ModSecurity snippets to every service or to one of them.",
+      "import": "Import"
     }
   },
   "country": {
@@ -822,18 +913,28 @@
         "count": "수치",
         "subtitle": "시간에 따른 차단 요청 수",
         "time": "시간",
-        "title": "시간별 차단 현황"
+        "title": "Blocking history"
       },
       "request_status": {
         "blocked": "차단된 요청",
         "title": "요청 상태 분포",
         "http_304": "304 수정되지 않음",
         "http_404": "404 찾을 수 없음",
-        "http_429": "429 요청 속도 제한됨"
+        "http_429": "429 요청 속도 제한됨",
+        "http_200": "200 OK",
+        "http_301": "301 Moved",
+        "http_302": "302 Redirect",
+        "http_401": "401 Unauthorized",
+        "http_403": "403 Blocked",
+        "class_5xx": "{{code}} Server Error",
+        "class_4xx": "{{code}} Client Error",
+        "class_3xx": "{{code}} Redirect",
+        "class_2xx": "{{code}} Success",
+        "class_other": "HTTP {{code}}"
       },
       "timeseries": {
         "series": "차단됨",
-        "title": "시간별 차단 요청(선택 범위)"
+        "title": "Blocked requests (selected range)"
       },
       "tooltip": {
         "blocked_one": "{{count}}개 차단됨",
@@ -870,7 +971,9 @@
       "renews": "갱신",
       "services_licensed": "{{count}} 서비스 라이선스",
       "trend_vs_prev": "이전과 비교",
-      "vs_prev": "이전과 비교"
+      "vs_prev": "이전과 비교",
+      "open_source_edition": "Open-source edition",
+      "see_pro_plans": "See PRO plans"
     },
     "tile": {
       "bans_active": "활성 차단",
@@ -891,7 +994,7 @@
       "status_sub": "HTTP 응답 코드",
       "reasons_sub": "트리거 규칙 기준",
       "map_sub": "자세한 내용을 보려면 마우스를 올리세요",
-      "blocking_sub": "차단됨과 허용됨"
+      "blocking_sub": "Blocked requests over the stats window"
     }
   },
   "datatable": {
@@ -1133,11 +1236,12 @@
     "report_details_load_failed": "보고서 세부 정보를 불러오지 못했습니다.",
     "report_identifier_missing": "보고서 식별자가 없습니다",
     "security_key_verification_failed": "보안 키를 확인할 수 없습니다. 다시 시도해 주세요.",
-    "webauthn_request_failed": "보안 키 요청에 실패했습니다. 다시 시도해 주세요."
+    "webauthn_request_failed": "보안 키 요청에 실패했습니다. 다시 시도해 주세요.",
+    "config_task_lost": "Your last change was not saved: the task applying it was interrupted. Check the page and try again."
   },
   "flash": {
     "check_jobs_for_details": "자세한 내용은 작업 페이지를 확인하세요.",
-    "configuration_pending_instance": "구성이 아직 적용되지 않음 — 인스턴스 기동 대기 중.",
+    "configuration_pending_instance": "구성이 아직 적용되지 않음 — 전달이 지연되었으며 자동으로 재시도됩니다.",
     "easter_egg": "이 글을 보고 계신다면 호기심이 많으시군요!",
     "error": "오류",
     "last_configuration_change_failed": "마지막 구성 변경 사항을 적용할 수 없었습니다.",
@@ -1281,6 +1385,9 @@
       "password_number": "비밀번호에 숫자가 최소 1개 포함되어야 합니다.",
       "password_special": "비밀번호에 특수 문자가 최소 1개 포함되어야 합니다.",
       "password_uppercase": "비밀번호에 대문자가 최소 1개 포함되어야 합니다."
+    },
+    "aria": {
+      "show_password": "Show password"
     }
   },
   "input_list": {
@@ -1331,6 +1438,24 @@
       "missing_instance_hostname_parameter_instances_new": "/instances/new의 instance hostname 매개변수가 없습니다.",
       "hostname_already_in_use": "호스트명 {{hostname}}은(는) 이미 사용 중입니다.",
       "could_not_create_instance": "인스턴스를 생성하지 못했습니다: {{message}}"
+    },
+    "fleet": {
+      "last_seen": {
+        "title": "Last seen",
+        "subtitle": "Time since each instance last reported",
+        "within": "of {{total}} within 30 s"
+      },
+      "seen": {
+        "lt30": "< 30 s",
+        "lt5m": "30 s – 5 min",
+        "lt1h": "5 min – 1 h",
+        "gt1h": "> 1 h",
+        "never": "Never"
+      },
+      "types": {
+        "title": "Integration types",
+        "subtitle": "How each instance is deployed"
+      }
     }
   },
   "interval": {
@@ -1355,7 +1480,11 @@
       "async": "비동기",
       "failed_last_run": "마지막 실행 실패",
       "reload_required": "다시 로드 필요",
-      "total": "총 작업 수"
+      "total": "총 작업 수",
+      "total_caption": "Across {{count}} plugins",
+      "success": "Successful runs",
+      "success_caption": "{{pct}}% of {{runs}} recorded runs",
+      "failed_caption": "See the run history"
     },
     "flash": {
       "job_plugins_will_run_background_by": "작업의 플러그인은 스케줄러가 백그라운드에서 실행합니다.",
@@ -1367,7 +1496,17 @@
     },
     "card": {
       "title": "예약된 작업",
-      "sub": "스케줄러가 각 작업의 주기에 따라 실행하거나 요청 시 실행합니다"
+      "sub": "스케줄러가 각 작업의 주기에 따라 실행하거나 요청 시 실행합니다",
+      "runs": "Runs",
+      "runs_sub": "By outcome · recorded runs",
+      "runs_center": "success",
+      "failures": "Failures",
+      "failures_sub": "Failed runs per day · last 7 days",
+      "failures_details": "Failed runs"
+    },
+    "run_confirm": {
+      "title": "Run now",
+      "text": "The scheduler runs these jobs in the background:"
     }
   },
   "legend": {
@@ -1459,8 +1598,11 @@
       "save_template": "서비스 {{service}}의 템플릿 설정 저장 중"
     },
     "totp": {
-      "token": "TOTP 토큰 확인 중입니다.",
-      "security_key": "보안 키 확인 중입니다."
+      "security_key_verified": "Security key verified. Redirecting...",
+      "verified": "Code verified. Redirecting..."
+    },
+    "login": {
+      "signed_in": "Signed in. Redirecting..."
     }
   },
   "login": {
@@ -1475,6 +1617,9 @@
       "couldn_t_log_please_try_again": "로그인하지 못했습니다. 다시 시도해 주세요",
       "too_many_failed_attempts": "실패한 시도가 너무 많습니다. {{minutes}}분 후에 다시 시도하세요.",
       "throttle_unavailable": "일시적으로 로그인할 수 없습니다. 잠시 후 다시 시도하세요."
+    },
+    "success": {
+      "passkey": "Signed in with a passkey"
     }
   },
   "logs": {
@@ -1514,8 +1659,10 @@
     "trimmed_notice": "--- 성능을 위해 {{count}}개의 오래된 로그 라인을 제거했습니다 ---",
     "flash": {
       "no_such_file": "해당 파일이 없습니다",
-      "invalid_file_path": "잘못된 파일 경로입니다"
-    }
+      "invalid_file_path": "잘못된 파일 경로입니다",
+      "admin_only": "The logs are restricted to administrators"
+    },
+    "live_trimmed_notice": "{{count}} older lines dropped; showing the latest {{limit}} lines. Select a file to view or download older logs."
   },
   "modal": {
     "body": {
@@ -1773,7 +1920,32 @@
         "no_page_title": "표시할 페이지가 없습니다",
         "no_content_title": "아직 표시할 내용이 없습니다",
         "global_settings": "전역 세팅",
-        "deactivated_heading": "이 플러그인은 어디에서도 사용되지 않습니다"
+        "deactivated_heading": "이 플러그인은 어디에서도 사용되지 않습니다",
+        "top_ips": "Addresses appear here once requests from them are blocked.",
+        "top_countries": "Countries appear here once requests from them are blocked.",
+        "top_urls": "Paths appear here once requests to them are blocked."
+      },
+      "column": {
+        "code": "Code",
+        "count": "Count",
+        "ip": "IP",
+        "url": "URL",
+        "uri": "URI",
+        "id": "ID",
+        "date": "Date",
+        "country": "Country",
+        "server_name": "Server name",
+        "method": "Method",
+        "status": "Status",
+        "security_mode": "Security mode",
+        "ban_scope": "Ban scope",
+        "ban_time": "Ban time",
+        "threshold": "Threshold",
+        "count_time": "Count time",
+        "username": "Username",
+        "success": "Success",
+        "reason": "Reason",
+        "port": "Port"
       }
     },
     "type": {
@@ -1894,7 +2066,8 @@
     "tier": {
       "core": "핵심 플러그인",
       "pro": "PRO 플러그인",
-      "community": "커뮤니티 플러그인"
+      "community": "커뮤니티 플러그인",
+      "external": "External plugin"
     },
     "card": {
       "configure": "{{name}} 설정",
@@ -2031,7 +2204,8 @@
     "tab": {
       "profile": "프로필",
       "security": "보안",
-      "sessions": "세션"
+      "sessions": "세션",
+      "section": "Section"
     },
     "flash": {
       "passkey_has_successfully_deleted": "패스키가 성공적으로 삭제되었습니다.",
@@ -2058,7 +2232,6 @@
       "email_too_long_must_less_than": "이메일이 너무 깁니다. 256자 미만이어야 합니다.",
       "two_factor_authentication_has_successfully_enabled": "2단계 인증이 성공적으로 활성화되었습니다.",
       "couldn_t_enable_two_factor_authentication": "2단계 인증을 활성화하지 못했습니다: {{message}}",
-      "totp_token_invalid": "TOTP 토큰이 잘못되었습니다.",
       "two_factor_enrolment_expired_reload_page": "2단계 인증 등록이 만료되었습니다. 페이지를 새로고침하고 새 QR 코드를 스캔하세요.",
       "two_factor_authentication_already_enabled": "2단계 인증이 이미 활성화되어 있습니다.",
       "two_factor_authentication_has_successfully_disabled": "2단계 인증이 성공적으로 비활성화되었습니다.",
@@ -2075,15 +2248,23 @@
       "missing_totp_token_parameter_profile_totp": "/profile/totp-enable의 totp token 매개변수가 없습니다.",
       "missing_current_password_parameter_profile_totp_3": "/profile/totp-enable의 current password 매개변수가 없습니다.",
       "missing_current_password_parameter_profile_totp_2": "/profile/totp-disable의 current password 매개변수가 없습니다.",
-      "missing_current_password_parameter_profile_totp": "/profile/totp-refresh의 current password 매개변수가 없습니다."
+      "missing_current_password_parameter_profile_totp": "/profile/totp-refresh의 current password 매개변수가 없습니다.",
+      "email_updated": "Your email address has been saved."
     },
-    "title": "내 프로필"
+    "title": "내 프로필",
+    "password": {
+      "strength_line_too_short": "Strength: Too short",
+      "strength_line_weak": "Strength: Weak",
+      "strength_line_fair": "Strength: Fair",
+      "strength_line_good": "Strength: Good",
+      "strength_line_strong": "Strength: Strong"
+    }
   },
   "range_picker": {
-    "1h": "지난 1시간",
-    "24h": "지난 24시간",
-    "30d": "최근 30일",
-    "7d": "지난 1주일",
+    "1h": "1 h",
+    "24h": "24 h",
+    "30d": "30 d",
+    "7d": "7 d",
     "aria_label": "시간 범위",
     "custom": "사용자 정의"
   },
@@ -2229,6 +2410,20 @@
       "confirm_renew": "갱신할 자체 서명 인증서: {{count}}개. 계속하시겠습니까?",
       "confirm_delete": "삭제할 인증서: {{count}}개. 이 작업은 취소할 수 없습니다. 계속하시겠습니까?",
       "skipped": "이 작업을 수행할 수 없어 건너뛴 선택 인증서: {{skipped}}개."
+    },
+    "new_certificate": "New certificate",
+    "horizon": {
+      "title": "Expiry horizon",
+      "subtitle": "Certificates by time left",
+      "due": "Expired or due within 30 days",
+      "d14": "≤ 14 days",
+      "d30": "15 – 30 days",
+      "d60": "31 – 60 days",
+      "later": "> 60 days"
+    },
+    "key_types": {
+      "title": "Key types",
+      "subtitle": "Algorithm and size"
     }
   },
   "crowdsec": {
@@ -2460,6 +2655,10 @@
       "DNS_RESOLVERS": {
         "label": "DNS 리졸버",
         "help": "사용할 리졸버의 DNS 주소."
+      },
+      "DNS_FAILURE_CACHE_TIME": {
+        "label": "DNS failure cache time",
+        "help": "Time in seconds (1 to 3600) during which a failed DNS lookup (timeout, SERVFAIL, REFUSED) is remembered before it is sent again. A remembered failure is never treated as a missing record."
       },
       "CLIENT_BODY_TIMEOUT": {
         "label": "클라이언트 본문 시간 초과",
@@ -2725,7 +2924,10 @@
       "database_connection_read_only_mode_no": "데이터베이스 연결이 읽기 전용 모드입니다: 수정이 불가능합니다.",
       "two_factor_no_recovery_codes": "2단계 인증이 활성화되어 있지만 사용 가능한 복구 코드가 없습니다. 새로고침하세요:",
       "failover_configuration_error": "NGINX 구성 오류가 발생하여 마지막 변경 사항을 적용할 수 없습니다. 자세한 내용은 BunkerWeb 로그를 확인하세요. 구성이 마지막으로 작동하던 버전으로 되돌아갔습니다.",
-      "failover_message": "장애 조치 메시지:"
+      "failover_message": "장애 조치 메시지:",
+      "failover_reload_unconfirmed": "NGINX did not confirm the last reload in time. The instance may be under heavy load: BunkerWeb checks again automatically. If this message stays, check BunkerWeb's logs for more information.",
+      "failover_reload_deferred": "NGINX could not start the last reload on an instance, so the last changes are not applied yet. BunkerWeb tries again automatically; the reason is below.",
+      "change_still_applying": "The change is saved and BunkerWeb is still applying it. If it fails, the error shows on the next page you open."
     }
   },
   "letsencrypt": {
@@ -2760,25 +2962,34 @@
     "bad_behavior_url": "URL",
     "card": {
       "attack_families": {
-        "title": "공격 유형"
+        "title": "공격 유형",
+        "sub": "Share of top rule fires"
       },
       "recent": {
         "title": "최근 발생"
       },
       "top_asn": {
-        "title": "주요 공격자 ASN"
+        "title": "주요 공격자 ASN",
+        "sub": "Share of blocked requests"
       },
       "top_offenders": {
         "title": "상위 공격자"
       },
       "top_rules": {
         "title": "가장 많이 발생한 ModSecurity 규칙"
+      },
+      "rules_share": {
+        "title": "Rules share",
+        "sub": "Share of ModSecurity rule fires"
       }
     },
     "chart": {
       "timeseries": {
         "series": "차단됨",
-        "title": "시간에 따른 차단 요청 수"
+        "title": "Incidents over time"
+      },
+      "incidents": {
+        "sub": "Blocked requests per hour"
       }
     },
     "security_incident": "보안 사고",
@@ -2797,7 +3008,11 @@
       "fires": "발동",
       "ip": "IP",
       "rule": "규칙",
-      "top_rule": "가장 많이 탐지된 규칙"
+      "top_rule": "가장 많이 탐지된 규칙",
+      "top_reason": "Top reason",
+      "last_seen": "Last seen",
+      "category": "Category",
+      "family": "Family"
     },
     "tile": {
       "asns": "주요 공격자 ASN",
@@ -2833,7 +3048,28 @@
       "show_bottom": "최소 위반자"
     },
     "bad_behavior_stored_events": "저장된 이벤트",
-    "bad_behavior_evidence_missing": "차단 근거를 더 이상 사용할 수 없습니다."
+    "bad_behavior_evidence_missing": "차단 근거를 더 이상 사용할 수 없습니다.",
+    "empty": {
+      "chart": "Nothing blocked in this period",
+      "incidents": "No incident in this period",
+      "asns": "No offender ASN in this period",
+      "rules": "No rule fired in this period",
+      "families": "No known attack family in this period"
+    },
+    "family": {
+      "xss": "Cross-site scripting (XSS)",
+      "lfi": "Path traversal / LFI",
+      "rfi": "Remote file inclusion",
+      "php": "PHP injection",
+      "generic": "Generic application attack",
+      "java": "Java attack",
+      "session": "Session fixation",
+      "scanner": "Scanner detection",
+      "protocol": "HTTP protocol violation",
+      "method": "Method enforcement",
+      "leakage": "Data leakage",
+      "anomaly": "Anomaly score"
+    }
   },
   "scope": {
     "all_services": "모든 서비스",
@@ -2980,12 +3216,34 @@
       "configuration_saved": "서비스 {{service}}의 구성이 저장되었습니다.",
       "configuration_created_with_refusals": "서비스 {{service}}의 구성이 생성되었지만 {{refused_count}}개 값이 거부되었습니다.",
       "configuration_saved_with_refusals": "서비스 {{service}}의 구성이 저장되었지만 {{refused_count}}개 값이 거부되었습니다.",
-      "default_server_type_refused": "SERVER_TYPE은 예약된 서비스 {{default_server_id}}에 설정할 수 없습니다. 전환할 자체 서버 블록이 없기 때문입니다. HTTP 부분은 기본 서버 블록 자체이며, stream 부분은 DEFAULT_SERVER_STREAM_PORTS 설정입니다."
+      "default_server_type_refused": "SERVER_TYPE은 예약된 서비스 {{default_server_id}}에 설정할 수 없습니다. 전환할 자체 서버 블록이 없기 때문입니다. HTTP 부분은 기본 서버 블록 자체이며, stream 부분은 DEFAULT_SERVER_STREAM_PORTS 설정입니다.",
+      "raw_repeated_settings": "Nothing was saved: these settings are set more than once with different values: {{settings}}. Keep one line for each.",
+      "export_redacted_cannot_be_imported": "The export contains redacted settings and cannot be imported."
     },
     "online": "온라인",
     "subtitle": "BunkerWeb로 보호된 멀티 사이트 서비스를 관리합니다: 생성, 편집, 초안으로 변환 또는 삭제합니다.",
     "total": "전체 서비스",
-    "with_configs": "사용자 정의 설정과 함께"
+    "with_configs": "사용자 정의 설정과 함께",
+    "new": {
+      "title": "New service",
+      "lead": "Name the service and pick the template it starts from.",
+      "name_hint": "One or more domains, separated by spaces. The first one names the service.",
+      "core_templates": "BunkerWeb templates",
+      "installed_templates": "Installed templates",
+      "template_desc": {
+        "none": "Default values and global settings only.",
+        "low": "Basic security level that provides essential settings for web application protection.",
+        "medium": "Balanced security level that offers a mix of security features and performance optimizations.",
+        "high": "Advanced security level with focus on robust security measures and comprehensive protection.",
+        "api": "Basic settings when using BunkerWeb's API."
+      },
+      "customize": "Customize the template now",
+      "customize_desc": "Opens the service configuration right after creation, to adjust its settings before it goes online.",
+      "draft_note": "The service is created as a draft: it receives no traffic until you put it online.",
+      "error_empty": "Enter the domain the service answers to.",
+      "error_invalid": "{{name}} is not a valid server name, for example app.example.com.",
+      "error_taken": "{{name}} is already a service. Pick another name."
+    }
   },
   "settings": {
     "custom_config": {
@@ -3277,7 +3535,8 @@
       "subtitle": "고급 기능을 잠금 해제하고 BunkerWeb을 최대한 활용해 보세요.",
       "title": "PRO로 업그레이드",
       "activate_title": "라이선스 활성화",
-      "activation_note": "설치를 완료하면 라이선스가 활성화됩니다."
+      "activation_note": "설치를 완료하면 라이선스가 활성화됩니다.",
+      "no_license_yet": "Don't have a license yet?"
     },
     "step4": {
       "label": {
@@ -3310,7 +3569,9 @@
       "passwords_do_not_match": "비밀번호가 일치하지 않습니다.",
       "admin_email_too_long_must_less": "관리자 이메일이 너무 깁니다. 256자 미만이어야 합니다.",
       "admin_username_too_long_must_less": "관리자 사용자 이름이 너무 깁니다. 256자 미만이어야 합니다.",
-      "missing_either_one_following_parameters": "다음 매개변수 중 하나가 없습니다: {{value}}."
+      "missing_either_one_following_parameters": "다음 매개변수 중 하나가 없습니다: {{value}}.",
+      "admin_email_invalid": "The admin email is not a valid email address.",
+      "license_key_invalid": "The PRO license key is not valid."
     },
     "stepper_label": "설치 단계",
     "complete": "설치 완료",
@@ -3397,8 +3658,9 @@
     "no_url_available": "사용 가능한 URL 없음",
     "unknown": "알 수 없음",
     "deferred": "지연됨",
-    "deferred_tooltip": "지연됨 — 인스턴스 기동 대기 중: {{reason}}",
-    "uploaded": "업로드됨"
+    "deferred_tooltip": "전달 지연됨: {{reason}}",
+    "uploaded": "업로드됨",
+    "redirecting": "Redirecting…"
   },
   "step": {
     "next": "다음",
@@ -3427,6 +3689,11 @@
       },
       "community": {
         "title": "커뮤니티"
+      },
+      "contact": {
+        "title": "Contact the team",
+        "help": "Questions about a PRO license, an order or a deployment: write to the Bunkerity team.",
+        "form": "Contact form"
       }
     },
     "subtitle": "디버그 로그 다운로드, 설정 추출, BunkerWeb 팀의 도움을 받으세요.",
@@ -3446,7 +3713,10 @@
       "reddit_help": "토론 및 공지."
     },
     "attach_title": "첨부할 진단 정보",
-    "attach_help": "지원 요청에 첨부할 내보내기 파일입니다. 쓰기 권한이 필요하며 비밀 정보는 가려집니다."
+    "attach_help": "지원 요청에 첨부할 내보내기 파일입니다. 쓰기 권한이 필요하며 비밀 정보는 가려집니다.",
+    "button": {
+      "open_docs": "Open docs"
+    }
   },
   "tab": {
     "custom_certificate": "사용자 정의 인증서",
@@ -3528,6 +3798,8 @@
       "empty_steps": "추가된 단계가 없습니다. 첫 번째 단계를 추가해 보세요.",
       "error_generic": "문제가 발생했습니다. 다시 시도해 주세요.",
       "error_missing_endpoint": "제출 엔드포인트를 확인할 수 없습니다.",
+      "error_session_invalidated": "세션이 만료되었거나 무효화되었습니다. 저장하기 전에 다시 로그인해 주세요.",
+      "error_waf_blocked": "웹 애플리케이션 방화벽(ModSecurity)이 이 요청을 차단했습니다: {{time}}에 {{endpoint}}에서 HTTP 403. 해당 요청의 BunkerWeb 오류 로그 항목에서 규칙 ID를 확인하세요.",
       "heading_create": "템플릿 생성",
       "heading_edit": "템플릿 {{id}} 수정",
       "heading_view": "템플릿 {{id}} 보기",
@@ -3677,7 +3949,15 @@
       "validation_setting_key": "각 세팅에는 키가 있어야 합니다.",
       "validation_settings_unique": "각 세팅 키는 고유해야 합니다.",
       "missing_config_status_missing": "누락",
-      "missing_config_status_uploaded": "업로드됨"
+      "missing_config_status_uploaded": "업로드됨",
+      "tab_general": "General",
+      "tab_review": "Review",
+      "review_help": "Check what the template holds, then save it.",
+      "tabs_label": "Template content",
+      "tab_has_errors": "Has problems",
+      "mode_label": "Edit mode",
+      "mode_desc": "Compose edits the template field by field; Raw edits its JSON.",
+      "raw_editor_help_compose": "Edit the complete template definition as JSON. Switching back to Compose validates the JSON and reloads it there."
     },
     "none": "템플릿 없음"
   },
@@ -3748,7 +4028,8 @@
       "template_not_found_2": "템플릿을 찾을 수 없습니다.",
       "template_not_found": "템플릿 {{clone_id}}을(를) 찾을 수 없습니다.",
       "user_is_read_only": "사용자는 읽기 전용입니다",
-      "error_deleting_template": "템플릿 {{template_id}} 삭제 중 오류 발생: {{message}}"
+      "error_deleting_template": "템플릿 {{template_id}} 삭제 중 오류 발생: {{message}}",
+      "redacted_cannot_be_saved": "A template holding redacted settings cannot be saved. Reload it with write access and try again."
     },
     "import": {
       "admin_only": "템플릿 가져오기는 관리자만 가능합니다",
@@ -3769,7 +4050,12 @@
     "no_match": "검색과 일치하는 템플릿이 없습니다.",
     "open_template": "템플릿 열기",
     "read_only": "읽기 전용",
-    "search": "템플릿 검색..."
+    "search": "템플릿 검색...",
+    "tab_installed": "Installed",
+    "type": {
+      "plugin": "Plugin",
+      "custom": "Custom"
+    }
   },
   "theme": {
     "dark": "어둡게",
@@ -3813,7 +4099,22 @@
     "col_ip": "IP 주소",
     "col_reason": "사유",
     "col_origin": "출처",
-    "col_target": "대상"
+    "col_target": "대상",
+    "pause_live": "Pause live",
+    "resume_live": "Resume live",
+    "live": "Live",
+    "paused": "Paused",
+    "live_paused": "Live feed paused",
+    "live_resumed": "Live feed resumed",
+    "attacks_blocked": "Attacks blocked",
+    "last_24h": "Last 24 hours",
+    "top_country": "Top: {{name}}",
+    "target_caption": "{{count}} attacks blocked",
+    "reason_caption": "{{share}} of blocked requests",
+    "updated_just_now": "Updated just now",
+    "updated_seconds": "Updated {{count}} s ago",
+    "updated_minutes": "Updated {{count}} min ago",
+    "empty_list": "Nothing blocked in the last 24 hours"
   },
   "toast": {
     "autoconf_disclaimer_bold": "서비스가 제거되거나 재시작되면 UI 구성 내용이 손실됩니다.",
@@ -3880,7 +4181,8 @@
       "attach_workflow": "{{name}}을(를) 서비스에 연결",
       "clone_workflow": "{{name}} 복제",
       "delete_workflow": "{{name}} 삭제",
-      "delete_certificate": "인증서 삭제"
+      "delete_certificate": "인증서 삭제",
+      "edit_ban": "Edit reason or expiration"
     },
     "cannot_delete_original_ban": "원본 차단 항목은 삭제할 수 없습니다.",
     "cannot_remove_disabled": "하나 이상의 설정이 비활성화되어 있어 제거할 수 없습니다.",
@@ -3951,7 +4253,8 @@
       "view_template": "템플릿 {{template}} 보기",
       "manage_activation": "전역 설정에서 {{name}} 활성화 관리",
       "view_default_server": "기본 서버 보기",
-      "edit_default_server": "기본 서버 편집"
+      "edit_default_server": "기본 서버 편집",
+      "configure_service": "Configure service {{service}}"
     },
     "modal": {
       "title": {
@@ -4098,7 +4401,8 @@
         "security_mode": "서비스의 보안 모드(차단 또는 탐지)",
         "select_all": "모든 서비스 선택",
         "template": "서비스에서 사용하는 템플릿",
-        "type": "서비스 유형 (온라인/초안)"
+        "type": "서비스 유형 (온라인/초안)",
+        "status": "Status of the Service (Online or Draft)"
       },
       "templates": {
         "actions": "이 템플릿에 사용 가능한 작업",
@@ -4154,6 +4458,10 @@
       "database_read_only_recovery_code_used": "데이터베이스가 읽기 전용 모드이므로 사용한 복구 코드는 계속 유효합니다.",
       "token_invalid": "토큰이 잘못되었습니다.",
       "no_token_provided_totp": "/totp에 토큰이 제공되지 않았습니다."
+    },
+    "code_aria": "6-digit authentication code",
+    "success": {
+      "security_key": "Security key verified"
     }
   },
   "redirects": {
@@ -4231,7 +4539,8 @@
     "services_count": "서비스 {{count}}개",
     "services_count_plural": "서비스 {{count}}개",
     "services_title": "이 리디렉션을 사용하는 서비스",
-    "to_url_help": "완전한 http:// 또는 https:// URL을 입력하세요. 상대 경로 대상은 지원하지 않습니다."
+    "to_url_help": "완전한 http:// 또는 https:// URL을 입력하세요. 상대 경로 대상은 지원하지 않습니다.",
+    "filter_attached": "Attached to a service"
   },
   "upstreams": {
     "add_server": "서버 추가",
@@ -4390,7 +4699,8 @@
       "moveRuleDown": "규칙 {{n}} 아래로 이동",
       "moreActionsForRule": "규칙 {{n}}에 대한 추가 작업",
       "ruleCard": "규칙 {{n}}/{{total}} — {{name}}",
-      "ruleTools": "규칙 {{n}}의 작업"
+      "ruleTools": "규칙 {{n}}의 작업",
+      "deleteRule": "Delete rule {{n}}"
     },
     "attach": "서비스에 연결",
     "attach_help": "규칙은 워크플로우가 연결된 서비스에서만 적용됩니다.",
@@ -4707,7 +5017,10 @@
       "services_open": "{{name}}에 연결된 서비스 표시",
       "services_title": "{{name}}에 연결된 서비스",
       "services_help": "연결 해제 시 해당 서비스에서만 이 워크플로우가 제거됩니다. 워크플로우와 해당 규칙은 유지됩니다.",
-      "services_none": "이 워크플로우는 어떤 서비스에도 연결되어 있지 않습니다."
+      "services_none": "이 워크플로우는 어떤 서비스에도 연결되어 있지 않습니다.",
+      "service_chip": "{{count}} service",
+      "service_chip_plural": "{{count}} services",
+      "attach_open": "Not attached: attach {{name}} to services"
     },
     "shell": {
       "tabs_label": "워크플로우 보기",
@@ -4747,10 +5060,12 @@
       "filter_action": "동작",
       "any_action": "모든 동작",
       "reset": "초기화",
-      "back_to_top": "맨 위로",
       "n_of_m": "규칙 {{total}}개 중 {{shown}}개",
       "reorder_paused": "필터로 규칙이 숨겨진 동안에는 순서 변경이 일시 중지됩니다.",
-      "no_match": "이 필터와 일치하는 규칙이 없습니다"
+      "no_match": "이 필터와 일치하는 규칙이 없습니다",
+      "jump": "Jump in the rule list",
+      "first_rule": "Go to the first rule",
+      "last_rule": "Go to the last rule"
     },
     "inspector": {
       "apply": "적용",
@@ -4910,7 +5225,14 @@
     "view_values_of": "{{name}}의 값 보기",
     "all_kinds": "모두",
     "plugins_count": "플러그인 {{count}}개",
-    "plugins_count_plural": "플러그인 {{count}}개"
+    "plugins_count_plural": "플러그인 {{count}}개",
+    "view_details": "View details",
+    "invalid_values_ip": "Not a valid IP value, not added: {{values}}",
+    "invalid_values_country": "Not a valid country value, not added: {{values}}",
+    "invalid_values_asn": "Not a valid ASN value, not added: {{values}}",
+    "invalid_values_rdns": "Not a valid reverse DNS value, not added: {{values}}",
+    "invalid_values_user_agent": "Not a valid user agent value, not added: {{values}}",
+    "invalid_values_uri": "Not a valid URI value, not added: {{values}}"
   },
   "validation": {
     "default_field_name": "이 필드",
@@ -4933,7 +5255,11 @@
     "server_name_invalid": "유효하지 않은 서버 이름입니다.",
     "server_name_not_unique": "서버 이름이 고유하지 않습니다.",
     "server_name_proceed": "설정을 계속 진행할 수 있습니다.",
-    "server_name_unique": "서버 이름이 고유합니다."
+    "server_name_unique": "서버 이름이 고유합니다.",
+    "email_invalid": "Enter a valid email address.",
+    "server_name_check_unavailable": "The server name could not be checked from here.",
+    "server_name_named_not_unique": "Server name \"{{name}}\" is not unique.",
+    "server_name_not_checked": "Server name not checked"
   },
   "web_cache": {
     "available": "사용 가능",
@@ -4992,11 +5318,15 @@
     "no_requests_for": "요청 없음:",
     "no_counters": "이 인스턴스에서는 아직 캐시 요청이 집계되지 않았습니다.",
     "available_tip": "이 인스턴스에 캐시 디렉터리가 있습니다. 서비스에서 사용하는지는 서비스 활성화 항목에 표시됩니다.",
-    "compact": "간략히",
     "invalidate": "무효화",
     "purge_a_url": "URL 캐시 삭제",
     "danger_zone": "위험 영역",
-    "purge_all_phrase": "모두 삭제"
+    "purge_all_phrase": "모두 삭제",
+    "instances": "Instances",
+    "instances_sub": "{{reporting}} of {{total}} reporting",
+    "instances_search": "Search instance, host or path",
+    "all_states": "All states",
+    "instances_none": "No instance matches the search or the filter."
   },
   "service": {
     "default_server": {
@@ -5010,10 +5340,19 @@
       "single_site": "MULTISITE가 yes로 설정되면 기본 서버를 구성할 수 있게 됩니다. 단일 사이트 모드에서는 내장된 동작을 유지하며 구성된 서비스와 일치하지 않는 요청에 응답합니다."
     },
     "mode": {
-      "help": "리디렉션 전용 서비스는 리디렉션만 수행합니다. 리버스 프록시도, 파일 제공도, 사용자 지정 NGINX 스니페도, 템플릿도, 연결된 업스트림이나 워크플로도 없습니다. 그 외 모든 면에서는 완전한 서비스로 남습니다. 이 선언은 명시적이며 리디렉션 설정으로부터 추론되지 않습니다. 리디렉션 전용 과금이 적용되면 PRO 서비스 할당량에서 제외됩니다.",
       "redirect_only": "리디렉션 전용",
       "standard": "표준",
-      "title": "서비스 모드"
+      "title": "서비스 모드",
+      "reason": {
+        "not_allowed": "{{setting}} cannot be set on a redirect-only service.",
+        "only_value": "{{setting}} is set to {{value}}; a redirect-only service needs {{allowed}}.",
+        "default_not_allowed": "{{setting}} defaults to {{value}}, which a redirect-only service cannot use.",
+        "no_target": "No redirect target is set (REDIRECT_TO).",
+        "custom_configs": "Custom configurations attached: {{count}}.",
+        "attachment_upstream": "An attached upstream is not allowed on a redirect-only service.",
+        "attachment_workflow": "An attached workflow is not allowed on a redirect-only service.",
+        "attachment_other": "An attached resource of type “{{kind}}” is not allowed on a redirect-only service."
+      }
     },
     "resources": {
       "attach": "연결",
@@ -5062,6 +5401,111 @@
       "confirm_detach_upstream": "{{service}}에서 이 업스트림을 분리하시겠습니까?",
       "confirm_detach_workflow": "{{service}}에서 이 워크플로우를 분리하시겠습니까?",
       "confirm_detach_template": "{{service}}에서 이 템플릿을 분리하시겠습니까?"
+    },
+    "config": {
+      "tabs_label": "Service configuration",
+      "tab": {
+        "plugins": "Plugins",
+        "template": "Template",
+        "attachments": "Attachments",
+        "order": "Execution order"
+      },
+      "unsaved": "Unsaved",
+      "move_to_draft": "Move to draft",
+      "put_online": "Put online",
+      "confirm_draft": "Move {{service}} to draft? A draft receives no traffic until it is put online again.",
+      "confirm_online": "Put {{service}} online? It starts answering requests once the configuration is applied.",
+      "mode_help": "A redirect-only service does nothing but redirect: no reverse proxy, no file serving, no custom NGINX snippet, no template and no attached upstream or workflow. The declaration is explicit and is never inferred from the redirect settings.",
+      "mode_why": "Why it cannot be declared now ({{count}})",
+      "mode_desc_compose": "Turn plugins on or off for this service.",
+      "mode_desc_raw": "One KEY=value per line, applied to this service.",
+      "template": {
+        "title": "Template layers",
+        "sub": "Applied on Save, in order: a later layer overrides an earlier one.",
+        "add_layer": "Add a layer",
+        "start_title": "Plugin defaults",
+        "start_sub": "Global settings and plugin defaults, before any layer.",
+        "end_title": "This service’s own values",
+        "end_sub": "Settings set on the service win over every layer.",
+        "settings_count": "{{count}} settings",
+        "overridden": "Overridden",
+        "wins": "Wins",
+        "new": "New",
+        "empty_title": "No template layer",
+        "empty_text": "Add a layer to start from a template.",
+        "empty_locked": "This service uses the plugin defaults and its own values.",
+        "legend_order": "Top to bottom: each layer is applied after the one above",
+        "legend_override": "Overridden: a later layer sets some of the same settings"
+      },
+      "attach": {
+        "intro": "Changes here apply to {{service}} right away; each resource is edited on its own page.",
+        "sub": {
+          "upstream": "One per path",
+          "redirect": "Several redirects",
+          "certificate": "The certificate served for this service",
+          "workflow": "Several, in evaluation order"
+        },
+        "empty": {
+          "upstream": "Requests are served from the local files of the service.",
+          "redirect": "No path of this service redirects elsewhere.",
+          "certificate": "No certificate from the inventory is attached to this service.",
+          "workflow": "No workflow evaluates the requests of this service."
+        },
+        "col": {
+          "servers": "Servers",
+          "from": "From",
+          "to": "To",
+          "source": "Source",
+          "expires": "Expires",
+          "rules": "Rules"
+        }
+      },
+      "order": {
+        "sub": "Top to bottom. Listed plugins run first, then the others in their default order.",
+        "phase_label": "Phase",
+        "phase": {
+          "set": "Set",
+          "access": "Access",
+          "ssl_certificate": "SSL certificate",
+          "headers": "Header",
+          "log": "Log",
+          "preread": "Preread",
+          "log_stream": "Log (stream)"
+        },
+        "phase_sub": {
+          "set": "Runs first on every request, before any access decision.",
+          "access": "Decides whether the request is allowed.",
+          "ssl_certificate": "Picks the certificate during the TLS handshake. The first plugin that has one serves it.",
+          "headers": "Edits the response headers before they are sent.",
+          "log": "Runs after the response is sent: counters, bans, reports.",
+          "preread": "Decides whether the connection is allowed, before it is proxied.",
+          "log_stream": "Runs after the connection ends: counters, bans, reports."
+        },
+        "use_default": "Use default order",
+        "setting": "Setting",
+        "on_save": "is updated on save",
+        "custom": "Custom",
+        "default": "Default",
+        "locked": "This order is set by another method than the web UI, so it is shown read-only here.",
+        "start_title": "Every request to this service",
+        "end_title": "Phase done",
+        "end_sub": "The next phase runs, or the response goes to the client.",
+        "legend_order": "Top to bottom, for every request of this phase",
+        "legend_rest": "Plugins not in the setting run after, in their default order",
+        "legend_skipped": "Skipped: not running on this service",
+        "skipped": "Skipped",
+        "skipped_tip": "Not running on this service, so this phase skips it.",
+        "add": "Add to the order",
+        "up": "Run earlier",
+        "down": "Run later",
+        "remove": "Remove from the order",
+        "runs_after": "Runs after the listed plugins",
+        "declared": "Default position",
+        "moved": "Default position {{position}}, moved here",
+        "added": "Added to the default list",
+        "unordered": "Not in the setting: these run after, in their default order",
+        "unavailable": "The execution order could not be read for this service."
+      }
     }
   },
   "timings": {
@@ -5097,7 +5541,15 @@
     "caption": "단계별 플러그인 소요 시간, 기본적으로 총 시간순 정렬",
     "no_share": "비율 없음",
     "no_match": "이 필터와 일치하는 시간 데이터가 없습니다",
-    "no_share_hint": "이 단계는 요청마다 한 번씩 실행되지 않으므로 비율이 없습니다."
+    "no_share_hint": "이 단계는 요청마다 한 번씩 실행되지 않으므로 비율이 없습니다.",
+    "slowest": "Slowest plugins",
+    "slowest_sub": "Mean time added to one request",
+    "per_request_us": "Microseconds per request",
+    "filters": "Filters",
+    "all_plugins": "All plugins",
+    "min_mean": "Minimum mean (µs)",
+    "min_calls": "Minimum calls",
+    "filters_reset": "Reset"
   },
   "whatsnew": {
     "missing_action": "GitHub에서 변경 로그 열기",
@@ -5133,7 +5585,14 @@
     "leave_title": "저장하지 않고 나가시겠습니까?",
     "leave_message": "저장하지 않은 변경 사항이 사라집니다.",
     "leave": "저장하지 않고 나가기",
-    "stay": "계속 편집"
+    "stay": "계속 편집",
+    "range_info": "{{range}} of {{total}}",
+    "per_page": "_MENU_ per page",
+    "first_page": "First page",
+    "previous_page": "Previous page",
+    "next_page": "Next page",
+    "last_page": "Last page",
+    "more_actions": "More actions"
   },
   "shell": {
     "skip_to_content": "본문으로 바로 가기",
@@ -5158,7 +5617,8 @@
       "system_hint": "운영 체제 설정 따름"
     },
     "contrast": {
-      "toggle": "고대비"
+      "toggle": "고대비",
+      "tooltip": "High contrast (accessibility)"
     },
     "density": {
       "toggle": "조밀한 배치"
@@ -5180,9 +5640,19 @@
       "group_today": "오늘",
       "group_yesterday": "어제",
       "group_earlier": "이전",
-      "none_unread": "읽지 않은 알림이 없습니다."
+      "none_unread": "읽지 않은 알림이 없습니다.",
+      "search": "Search notifications",
+      "type_label": "Notification type",
+      "type_all": "All types",
+      "no_match": "No notification matches. Try another word or type."
     },
-    "top_navigation": "상단 바"
+    "top_navigation": "상단 바",
+    "read_only": {
+      "badge": "Read-only",
+      "title": "Read-only access",
+      "user": "Your account can browse everything, but it cannot save changes.",
+      "database": "The database is read-only: changes cannot be saved."
+    }
   },
   "settings_page": {
     "save_reload": "저장 및 다시 로드",
@@ -5208,7 +5678,10 @@
     "groups_link": "리소스 그룹 관리",
     "groups_link_hint": "이 플러그인의 세팅에서 참조할 수 있는 재사용 가능한 IP, 네트워크 및 국가 목록입니다.",
     "reload_alert_title": "변경하면 인스턴스가 다시 로드됩니다.",
-    "reload_alert_body": "저장하면 스케줄러가 인스턴스에 구성을 다시 적용합니다."
+    "reload_alert_body": "저장하면 스케줄러가 인스턴스에 구성을 다시 적용합니다.",
+    "mode_desc_compose": "Turn plugins on or off for all services.",
+    "mode_desc_raw": "One KEY=value per line, applied to all services.",
+    "count_one": "{{count}} setting"
   },
   "raw_page": {
     "tiles_label": "원시 구성 요약",
@@ -5219,12 +5692,62 @@
     "search": "검색…",
     "search_label": "원시 구성 검색",
     "search_prev": "이전 일치 항목",
-    "search_next": "다음 일치 항목"
+    "search_next": "다음 일치 항목",
+    "tile_settings_cap": "Available in this editor",
+    "tile_plugins_cap": "With at least one setting",
+    "tile_modified_cap": "Differ from the default"
   },
   "tables": {
     "top": {
       "share": "비율",
       "detail": "상세"
     }
+  },
+  "charts": {
+    "details": "Details",
+    "others": "others",
+    "legend": {
+      "item": "Item",
+      "value": "Value"
+    },
+    "rank": {
+      "top_n": "Top {{n}}",
+      "rows_shown": "Rows shown"
+    },
+    "modal": {
+      "search": "Search…",
+      "count": "{{count}} items",
+      "no_match": "No matching rows"
+    },
+    "pager": {
+      "range": "{{from}}–{{to}} of {{total}}",
+      "previous": "Previous page",
+      "next": "Next page"
+    },
+    "toolbar": {
+      "menu": "Chart menu",
+      "export_svg": "Download SVG",
+      "export_png": "Download PNG",
+      "export_csv": "Download CSV"
+    }
+  },
+  "states": {
+    "empty": {
+      "chart": "The chart fills in once traffic is recorded.",
+      "items": "Items appear here as soon as BunkerWeb records them."
+    },
+    "unknown_aria": "Unknown, no data yet",
+    "nothing_recorded": "Nothing recorded yet"
+  },
+  "raw": {
+    "invalid_lines": {
+      "title": "Nothing was saved. Fix these lines first:",
+      "not_pair": "Line {{line}}: not in KEY=value form",
+      "unknown_setting": "Line {{line}}: {{key}} is not a known setting",
+      "more": "...and {{count}} more"
+    }
+  },
+  "resources": {
+    "delete_attached_tip": "Attached to a service: detach it from every service before deleting it."
   }
 }

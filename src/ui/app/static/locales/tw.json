@@ -133,7 +133,12 @@
     "subtitle": "跨您所有 BunkerWeb 執行個體的封鎖 IP 位址 — 建立、移除或調整封鎖期限。",
     "stats": {
       "card": {
-        "by_reason": "依原因統計封鎖"
+        "by_reason": "依原因統計封鎖",
+        "by_reason_subtitle": "Share of active bans",
+        "by_country": "Bans by country",
+        "by_country_subtitle": "Origin of active bans",
+        "time_left": "Time left",
+        "time_left_subtitle": "Active bans by remaining duration"
       },
       "tile": {
         "active": "有效封鎖",
@@ -141,11 +146,36 @@
         "countries": "國家/地區",
         "expiring": "≤ 1 小時後到期",
         "expiring_caption": "自動輪替",
-        "permanent": "永久封鎖"
+        "permanent": "永久封鎖",
+        "global": "Global scope",
+        "global_caption": "{{count}} on one service",
+        "manual": "Manual",
+        "manual_caption": "Added by an admin",
+        "top_reason": "Top reason",
+        "top_reason_caption": "{{reason}} · {{count}} of {{total}}",
+        "single_ips": "Single IPs",
+        "single_ips_caption": "IPv4 {{v4}} · IPv6 {{v6}}",
+        "countries_caption": "Top: {{list}}",
+        "permanent_caption": "Never expire on their own"
       },
       "reasons": {
         "head_reason": "原因",
         "meta": "{{count}} 筆生效中的封鎖"
+      },
+      "center": {
+        "active": "active bans",
+        "countries": "countries"
+      },
+      "head": {
+        "bans": "Bans"
+      },
+      "time_left": {
+        "le_1h": "≤ 1 h",
+        "le_24h": "1 – 24 h",
+        "le_7d": "1 – 7 d",
+        "gt_7d": "> 7 d",
+        "permanent": "Permanent",
+        "soon": "lift within 1 h"
       }
     },
     "flash": {
@@ -177,7 +207,9 @@
       "invalid_bans_parameter_bans_ban": "/bans/ban 上的 bans 參數無效。",
       "invalid_filtered_ban_source": "已篩選的封鎖來源無效。",
       "unban_crowdsec_needs_review": "此 IP 被 CrowdSec 封鎖攔截。請在表格中該 IP 所在列解除封鎖，該列會顯示將被刪除的 CrowdSec 決策。",
-      "unban_crowdsec_forbidden": "權限被拒絕。解除 CrowdSec 封鎖需要在每個相關的 CrowdSec 連線上擁有 ban_delete 與 crowdsec_delete 權限。"
+      "unban_crowdsec_forbidden": "權限被拒絕。解除 CrowdSec 封鎖需要在每個相關的 CrowdSec 連線上擁有 ban_delete 與 crowdsec_delete 權限。",
+      "edit_lease_refused": "{{ip}} is a CrowdSec lease and cannot be edited.",
+      "ban_not_found": "No active ban found for {{ip}}."
     },
     "kind": {
       "crowdsec_lease": "CrowdSec 租約"
@@ -222,6 +254,26 @@
       "on": "自動重新整理已開啟，每 10 秒執行一次。",
       "off": "自動重新整理已暫停。",
       "updated": "封鎖已更新：新增 {{added}} 筆，過期 {{removed}} 筆。"
+    },
+    "tab": {
+      "active": "Active bans",
+      "trends": "Trends"
+    },
+    "empty": {
+      "title": "No active bans",
+      "reasons_text": "Each ban is counted under the rule or plugin that triggered it.",
+      "countries_text": "Bans whose IP has a known location are counted by country."
+    },
+    "permanent_warning": "Permanent ban: it never expires and must be removed by hand.",
+    "edit": {
+      "title": "Edit ban",
+      "lead_prefix": "Ban on",
+      "lead_suffix": "Changes apply on every instance.",
+      "reason_help": "Shown in the Bans table and in reports.",
+      "expiration": "Expiration",
+      "keep_current": "Keep current",
+      "current": "Currently:",
+      "submit": "Save"
     }
   },
   "breadcrumb": {
@@ -371,7 +423,14 @@
     "see_all_releases": "查看所有版本",
     "service_mode_standard": "還原為標準模式",
     "service_mode_redirect_only": "宣告為僅重新導向",
-    "confirm_service_mode": "確認"
+    "confirm_service_mode": "確認",
+    "signing_in": "Signing in…",
+    "verifying": "Verifying…",
+    "update_password": "Update password",
+    "new_service": "New service",
+    "create": "Create",
+    "create_and_customize": "Create and customize",
+    "undo": "Undo"
   },
   "cache": {
     "kpi_files": "檔案",
@@ -390,6 +449,17 @@
       "error_fetching_cache_files": "取得快取檔案時發生錯誤：{{message}}",
       "invalid_cache_files_parameter": "快取檔案參數無效",
       "no_cache_files_selected": "未選取任何快取檔案"
+    },
+    "card": {
+      "age": "File age",
+      "age_sub": "Time since last refresh"
+    },
+    "age": {
+      "lt_1h": "< 1 h",
+      "lt_24h": "1 – 24 h",
+      "lt_7d": "1 – 7 d",
+      "gt_7d": "> 7 d",
+      "fresh": "fresh (< 24 h)"
     }
   },
   "configs": {
@@ -482,6 +552,11 @@
       "name_help": "使用字母、數字、連字號或底線。寫入磁碟時會加上 .conf 副檔名。",
       "editor_help": "編輯 NGINX 或 ModSecurity 內容。使用 Ctrl+S 或 Command+S 儲存。",
       "editor_title": "設定內容"
+    },
+    "empty": {
+      "title": "No custom configs yet",
+      "text": "Custom configs add NGINX or ModSecurity snippets to every service or to one of them.",
+      "import": "Import"
     }
   },
   "country": {
@@ -798,14 +873,24 @@
         "count": "數量",
         "subtitle": "隨時間變化的已封鎖請求",
         "time": "時間",
-        "title": "封鎖狀態隨時間變化"
+        "title": "Blocking history"
       },
       "request_status": {
         "blocked": "已封鎖的請求",
         "title": "請求狀態分佈",
         "http_304": "304 未修改",
         "http_404": "404 找不到",
-        "http_429": "429 請求頻率受限"
+        "http_429": "429 請求頻率受限",
+        "http_200": "200 OK",
+        "http_301": "301 Moved",
+        "http_302": "302 Redirect",
+        "http_401": "401 Unauthorized",
+        "http_403": "403 Blocked",
+        "class_5xx": "{{code}} Server Error",
+        "class_4xx": "{{code}} Client Error",
+        "class_3xx": "{{code}} Redirect",
+        "class_2xx": "{{code}} Success",
+        "class_other": "HTTP {{code}}"
       },
       "top_blocked_ips": {
         "most_blocked": "被封鎖最多的 IP",
@@ -818,7 +903,7 @@
       },
       "timeseries": {
         "series": "已封鎖",
-        "title": "一段時間內的已封鎖請求（所選範圍）"
+        "title": "Blocked requests (selected range)"
       },
       "tooltip": {
         "blocked_one": "已封鎖 {{count}} 次",
@@ -859,7 +944,9 @@
       "renews": "續訂",
       "services_licensed": "{{count}} 服務已授權",
       "trend_vs_prev": "與前次比較",
-      "vs_prev": "與前次比較"
+      "vs_prev": "與前次比較",
+      "open_source_edition": "Open-source edition",
+      "see_pro_plans": "See PRO plans"
     },
     "panel": {
       "timeseries_sub": "所選範圍",
@@ -867,7 +954,7 @@
       "status_sub": "HTTP 回應碼",
       "reasons_sub": "依觸發規則",
       "map_sub": "將游標移至上方以查看詳細資料",
-      "blocking_sub": "已封鎖與已允許"
+      "blocking_sub": "Blocked requests over the stats window"
     }
   },
   "datatable": {
@@ -1109,7 +1196,8 @@
     "report_details_load_failed": "無法載入報告詳細資料。",
     "report_identifier_missing": "缺少報告識別碼",
     "security_key_verification_failed": "無法驗證安全金鑰。請再試一次。",
-    "webauthn_request_failed": "安全金鑰請求失敗。請再試一次。"
+    "webauthn_request_failed": "安全金鑰請求失敗。請再試一次。",
+    "config_task_lost": "Your last change was not saved: the task applying it was interrupted. Check the page and try again."
   },
   "flash": {
     "check_jobs_for_details": "請查看「工作」頁面以取得詳細資訊。",
@@ -1136,7 +1224,7 @@
     "error_fetching_instances": "取得執行個體時發生錯誤",
     "description_too_long": "描述不得超過 4000 個字元",
     "cors_or_ajax_request_required": "需要 CORS 或 AJAX 要求",
-    "configuration_pending_instance": "尚未套用組態——正在等待執行個體啟動。"
+    "configuration_pending_instance": "組態尚未套用——交付已延後，將自動重試。"
   },
   "footer": {
     "blog": "部落格",
@@ -1257,6 +1345,9 @@
       "password_number": "密碼必須至少包含 1 個數字。",
       "password_special": "密碼必須至少包含 1 個特殊字元。",
       "password_uppercase": "密碼必須至少包含 1 個大寫字母。"
+    },
+    "aria": {
+      "show_password": "Show password"
     }
   },
   "input_list": {
@@ -1307,6 +1398,24 @@
       "missing_instance_hostname_parameter_instances_new": "/instances/new 上缺少 instance hostname 參數。",
       "hostname_already_in_use": "主機名稱 {{hostname}} 已被使用。",
       "could_not_create_instance": "無法建立執行個體：{{message}}"
+    },
+    "fleet": {
+      "last_seen": {
+        "title": "Last seen",
+        "subtitle": "Time since each instance last reported",
+        "within": "of {{total}} within 30 s"
+      },
+      "seen": {
+        "lt30": "< 30 s",
+        "lt5m": "30 s – 5 min",
+        "lt1h": "5 min – 1 h",
+        "gt1h": "> 1 h",
+        "never": "Never"
+      },
+      "types": {
+        "title": "Integration types",
+        "subtitle": "How each instance is deployed"
+      }
     }
   },
   "interval": {
@@ -1331,7 +1440,11 @@
       "async": "非同步",
       "failed_last_run": "上次執行失敗",
       "reload_required": "需要重新載入",
-      "total": "總任務數"
+      "total": "總任務數",
+      "total_caption": "Across {{count}} plugins",
+      "success": "Successful runs",
+      "success_caption": "{{pct}}% of {{runs}} recorded runs",
+      "failed_caption": "See the run history"
     },
     "flash": {
       "job_plugins_will_run_background_by": "任務的外掛程式將由排程器在背景執行。",
@@ -1343,7 +1456,17 @@
     },
     "card": {
       "title": "排程工作",
-      "sub": "由排程器依各自的時間間隔執行，也可隨需執行"
+      "sub": "由排程器依各自的時間間隔執行，也可隨需執行",
+      "runs": "Runs",
+      "runs_sub": "By outcome · recorded runs",
+      "runs_center": "success",
+      "failures": "Failures",
+      "failures_sub": "Failed runs per day · last 7 days",
+      "failures_details": "Failed runs"
+    },
+    "run_confirm": {
+      "title": "Run now",
+      "text": "The scheduler runs these jobs in the background:"
     }
   },
   "legend": {
@@ -1435,8 +1558,11 @@
       "save_template": "正在儲存服務 {{service}} 的範本設定"
     },
     "totp": {
-      "token": "正在驗證 TOTP 權杖。",
-      "security_key": "正在驗證安全金鑰。"
+      "security_key_verified": "Security key verified. Redirecting...",
+      "verified": "Code verified. Redirecting..."
+    },
+    "login": {
+      "signed_in": "Signed in. Redirecting..."
     }
   },
   "login": {
@@ -1451,7 +1577,10 @@
     "or_use_password": "或使用您的密碼",
     "notice_password_changed": "您的密碼已變更。請使用新密碼登入。",
     "notice_session_expired": "您的工作階段在變更儲存前已結束，因此未做任何變更。請登入後重試。",
-    "notice_session_timeout": "您的工作階段已達時間上限，因此已登出。請登入以繼續。"
+    "notice_session_timeout": "您的工作階段已達時間上限，因此已登出。請登入以繼續。",
+    "success": {
+      "passkey": "Signed in with a passkey"
+    }
   },
   "logs": {
     "annotation_error": "錯誤",
@@ -1478,7 +1607,8 @@
     "trimmed_notice": "--- 為了效能，已移除 {{count}} 筆較舊的日誌行 ---",
     "flash": {
       "no_such_file": "沒有此檔案",
-      "invalid_file_path": "檔案路徑無效"
+      "invalid_file_path": "檔案路徑無效",
+      "admin_only": "The logs are restricted to administrators"
     },
     "all_sources": "所有來源（即時）",
     "collapse": "收合",
@@ -1491,7 +1621,8 @@
     "pause": "暫停",
     "resume": "繼續",
     "tailing_sources": "正在追蹤 · {{count}} 個來源",
-    "taller": "加高"
+    "taller": "加高",
+    "live_trimmed_notice": "{{count}} older lines dropped; showing the latest {{limit}} lines. Select a file to view or download older logs."
   },
   "modal": {
     "body": {
@@ -1706,7 +1837,32 @@
         "no_page_title": "沒有可顯示的頁面",
         "no_content_title": "尚無內容可顯示",
         "global_settings": "全域設定",
-        "deactivated_heading": "此外掛程式未在任何地方使用"
+        "deactivated_heading": "此外掛程式未在任何地方使用",
+        "top_ips": "Addresses appear here once requests from them are blocked.",
+        "top_countries": "Countries appear here once requests from them are blocked.",
+        "top_urls": "Paths appear here once requests to them are blocked."
+      },
+      "column": {
+        "code": "Code",
+        "count": "Count",
+        "ip": "IP",
+        "url": "URL",
+        "uri": "URI",
+        "id": "ID",
+        "date": "Date",
+        "country": "Country",
+        "server_name": "Server name",
+        "method": "Method",
+        "status": "Status",
+        "security_mode": "Security mode",
+        "ban_scope": "Ban scope",
+        "ban_time": "Ban time",
+        "threshold": "Threshold",
+        "count_time": "Count time",
+        "username": "Username",
+        "success": "Success",
+        "reason": "Reason",
+        "port": "Port"
       }
     },
     "type": {
@@ -1827,7 +1983,8 @@
     "tier": {
       "core": "CORE 外掛程式",
       "pro": "PRO 外掛程式",
-      "community": "社群外掛程式"
+      "community": "社群外掛程式",
+      "external": "External plugin"
     },
     "card": {
       "configure": "設定 {{name}}",
@@ -1964,7 +2121,8 @@
     "tab": {
       "profile": "個人資料",
       "security": "安全性",
-      "sessions": "工作階段"
+      "sessions": "工作階段",
+      "section": "Section"
     },
     "flash": {
       "passkey_has_successfully_deleted": "密碼金鑰已成功刪除。",
@@ -1991,7 +2149,6 @@
       "email_too_long_must_less_than": "電子郵件過長。必須少於 256 個字元。",
       "two_factor_authentication_has_successfully_enabled": "雙重驗證已成功啟用。",
       "couldn_t_enable_two_factor_authentication": "無法啟用雙重驗證：{{message}}",
-      "totp_token_invalid": "totp 權杖無效。",
       "two_factor_enrolment_expired_reload_page": "雙重驗證註冊已過期。請重新載入頁面並掃描新的 QR 碼。",
       "two_factor_authentication_already_enabled": "雙重驗證已啟用。",
       "two_factor_authentication_has_successfully_disabled": "雙重驗證已成功停用。",
@@ -2008,15 +2165,23 @@
       "missing_totp_token_parameter_profile_totp": "/profile/totp-enable 上缺少 totp token 參數。",
       "missing_current_password_parameter_profile_totp_3": "/profile/totp-enable 上缺少 current password 參數。",
       "missing_current_password_parameter_profile_totp_2": "/profile/totp-disable 上缺少 current password 參數。",
-      "missing_current_password_parameter_profile_totp": "/profile/totp-refresh 上缺少 current password 參數。"
+      "missing_current_password_parameter_profile_totp": "/profile/totp-refresh 上缺少 current password 參數。",
+      "email_updated": "Your email address has been saved."
     },
-    "title": "您的個人資料"
+    "title": "您的個人資料",
+    "password": {
+      "strength_line_too_short": "Strength: Too short",
+      "strength_line_weak": "Strength: Weak",
+      "strength_line_fair": "Strength: Fair",
+      "strength_line_good": "Strength: Good",
+      "strength_line_strong": "Strength: Strong"
+    }
   },
   "range_picker": {
-    "1h": "過去一小時",
-    "24h": "過去 24 小時",
-    "30d": "過去 30 天",
-    "7d": "過去一週",
+    "1h": "1 h",
+    "24h": "24 h",
+    "30d": "30 d",
+    "7d": "7 d",
     "aria_label": "時間範圍",
     "custom": "自訂"
   },
@@ -2033,25 +2198,34 @@
     "bad_behavior_url": "URL",
     "card": {
       "attack_families": {
-        "title": "攻擊類型"
+        "title": "攻擊類型",
+        "sub": "Share of top rule fires"
       },
       "recent": {
         "title": "最近事件"
       },
       "top_asn": {
-        "title": "主要攻擊來源 ASN"
+        "title": "主要攻擊來源 ASN",
+        "sub": "Share of blocked requests"
       },
       "top_offenders": {
         "title": "主要攻擊者"
       },
       "top_rules": {
         "title": "觸發次數最多的 ModSecurity 規則"
+      },
+      "rules_share": {
+        "title": "Rules share",
+        "sub": "Share of ModSecurity rule fires"
       }
     },
     "chart": {
       "timeseries": {
         "series": "已封鎖",
-        "title": "封鎖請求趨勢"
+        "title": "Incidents over time"
+      },
+      "incidents": {
+        "sub": "Blocked requests per hour"
       }
     },
     "security_incident": "安全事件",
@@ -2070,7 +2244,11 @@
       "fires": "觸發次數",
       "ip": "IP",
       "rule": "規則",
-      "top_rule": "最常觸發的規則"
+      "top_rule": "最常觸發的規則",
+      "top_reason": "Top reason",
+      "last_seen": "Last seen",
+      "category": "Category",
+      "family": "Family"
     },
     "tile": {
       "asns": "主要攻擊來源 ASN",
@@ -2106,7 +2284,28 @@
       "show_bottom": "違規最少的來源"
     },
     "bad_behavior_stored_events": "已儲存的事件",
-    "bad_behavior_evidence_missing": "封鎖證據已無法使用。"
+    "bad_behavior_evidence_missing": "封鎖證據已無法使用。",
+    "empty": {
+      "chart": "Nothing blocked in this period",
+      "incidents": "No incident in this period",
+      "asns": "No offender ASN in this period",
+      "rules": "No rule fired in this period",
+      "families": "No known attack family in this period"
+    },
+    "family": {
+      "xss": "Cross-site scripting (XSS)",
+      "lfi": "Path traversal / LFI",
+      "rfi": "Remote file inclusion",
+      "php": "PHP injection",
+      "generic": "Generic application attack",
+      "java": "Java attack",
+      "session": "Session fixation",
+      "scanner": "Scanner detection",
+      "protocol": "HTTP protocol violation",
+      "method": "Method enforcement",
+      "leakage": "Data leakage",
+      "anomaly": "Anomaly score"
+    }
   },
   "scope": {
     "all_services": "所有服務",
@@ -2253,12 +2452,34 @@
       "configuration_saved": "已儲存服務 {{service}} 的設定。",
       "configuration_created_with_refusals": "已建立服務 {{service}} 的設定，但有 {{refused_count}} 個值遭拒。",
       "configuration_saved_with_refusals": "已儲存服務 {{service}} 的設定，但有 {{refused_count}} 個值遭拒。",
-      "default_server_type_refused": "無法在保留服務 {{default_server_id}} 上設定 SERVER_TYPE：它沒有自己的伺服器區塊可供切換。它的 HTTP 部分就是預設伺服器區塊本身，而它的 stream 部分則是 DEFAULT_SERVER_STREAM_PORTS 設定。"
+      "default_server_type_refused": "無法在保留服務 {{default_server_id}} 上設定 SERVER_TYPE：它沒有自己的伺服器區塊可供切換。它的 HTTP 部分就是預設伺服器區塊本身，而它的 stream 部分則是 DEFAULT_SERVER_STREAM_PORTS 設定。",
+      "raw_repeated_settings": "Nothing was saved: these settings are set more than once with different values: {{settings}}. Keep one line for each.",
+      "export_redacted_cannot_be_imported": "The export contains redacted settings and cannot be imported."
     },
     "online": "線上",
     "subtitle": "管理受 BunkerWeb 保護的多網站服務：建立、編輯、轉換為草稿或刪除。",
     "total": "總服務",
-    "with_configs": "使用自訂設定"
+    "with_configs": "使用自訂設定",
+    "new": {
+      "title": "New service",
+      "lead": "Name the service and pick the template it starts from.",
+      "name_hint": "One or more domains, separated by spaces. The first one names the service.",
+      "core_templates": "BunkerWeb templates",
+      "installed_templates": "Installed templates",
+      "template_desc": {
+        "none": "Default values and global settings only.",
+        "low": "Basic security level that provides essential settings for web application protection.",
+        "medium": "Balanced security level that offers a mix of security features and performance optimizations.",
+        "high": "Advanced security level with focus on robust security measures and comprehensive protection.",
+        "api": "Basic settings when using BunkerWeb's API."
+      },
+      "customize": "Customize the template now",
+      "customize_desc": "Opens the service configuration right after creation, to adjust its settings before it goes online.",
+      "draft_note": "The service is created as a draft: it receives no traffic until you put it online.",
+      "error_empty": "Enter the domain the service answers to.",
+      "error_invalid": "{{name}} is not a valid server name, for example app.example.com.",
+      "error_taken": "{{name}} is already a service. Pick another name."
+    }
   },
   "settings": {
     "custom_config": {
@@ -2550,7 +2771,8 @@
       "subtitle": "解鎖進階功能，充分利用 BunkerWeb。",
       "title": "升級至 PRO",
       "activate_title": "啟用授權",
-      "activation_note": "完成設定後將啟用授權。"
+      "activation_note": "完成設定後將啟用授權。",
+      "no_license_yet": "Don't have a license yet?"
     },
     "step4": {
       "label": {
@@ -2583,7 +2805,9 @@
       "passwords_do_not_match": "密碼不相符。",
       "admin_email_too_long_must_less": "管理員電子郵件過長。必須少於 256 個字元。",
       "admin_username_too_long_must_less": "管理員使用者名稱過長。必須少於 256 個字元。",
-      "missing_either_one_following_parameters": "缺少以下參數中的任一個：{{value}}。"
+      "missing_either_one_following_parameters": "缺少以下參數中的任一個：{{value}}。",
+      "admin_email_invalid": "The admin email is not a valid email address.",
+      "license_key_invalid": "The PRO license key is not valid."
     },
     "stepper_label": "設定步驟",
     "complete": "完成設定",
@@ -2670,8 +2894,9 @@
     "no_url_available": "沒有可用的 URL",
     "unknown": "未知",
     "deferred": "已延後",
-    "deferred_tooltip": "已延後——正在等待執行個體啟動:{{reason}}",
-    "uploaded": "已上傳"
+    "deferred_tooltip": "交付已延後:{{reason}}",
+    "uploaded": "已上傳",
+    "redirecting": "Redirecting…"
   },
   "step": {
     "next": "下一步",
@@ -2700,6 +2925,11 @@
       },
       "community": {
         "title": "社群"
+      },
+      "contact": {
+        "title": "Contact the team",
+        "help": "Questions about a PRO license, an order or a deployment: write to the Bunkerity team.",
+        "form": "Contact form"
       }
     },
     "subtitle": "下載偵錯記錄、提取您的設定，並向 BunkerWeb 團隊尋求協助。",
@@ -2719,7 +2949,10 @@
       "reddit_help": "討論與公告。"
     },
     "attach_title": "要附加的診斷資訊",
-    "attach_help": "用於支援請求的匯出檔案。需要寫入權限，並會遮蔽機密資訊。"
+    "attach_help": "用於支援請求的匯出檔案。需要寫入權限，並會遮蔽機密資訊。",
+    "button": {
+      "open_docs": "Open docs"
+    }
   },
   "tab": {
     "custom_certificate": "自訂憑證",
@@ -2801,6 +3034,8 @@
       "empty_steps": "尚無步驟。新增第一個步驟。",
       "error_generic": "發生錯誤，請再試一次。",
       "error_missing_endpoint": "無法判斷提交端點。",
+      "error_session_invalidated": "您的工作階段已過期或已失效。儲存前請重新登入。",
+      "error_waf_blocked": "Web 應用程式防火牆（ModSecurity）攔截了此請求：{{time}} 對 {{endpoint}} 的 HTTP 403。請在該請求對應的 BunkerWeb 錯誤日誌項目中查找規則 ID。",
       "heading_create": "建立範本",
       "heading_edit": "編輯範本 {{id}}",
       "heading_view": "檢視範本 {{id}}",
@@ -2950,7 +3185,15 @@
       "validation_setting_key": "每個設定必須有鍵。",
       "validation_settings_unique": "每個設定鍵必須唯一。",
       "missing_config_status_missing": "缺少",
-      "missing_config_status_uploaded": "已上傳"
+      "missing_config_status_uploaded": "已上傳",
+      "tab_general": "General",
+      "tab_review": "Review",
+      "review_help": "Check what the template holds, then save it.",
+      "tabs_label": "Template content",
+      "tab_has_errors": "Has problems",
+      "mode_label": "Edit mode",
+      "mode_desc": "Compose edits the template field by field; Raw edits its JSON.",
+      "raw_editor_help_compose": "Edit the complete template definition as JSON. Switching back to Compose validates the JSON and reloads it there."
     },
     "none": "無範本"
   },
@@ -3021,7 +3264,8 @@
       "template_not_found_2": "找不到範本。",
       "template_not_found": "找不到範本 {{clone_id}}。",
       "user_is_read_only": "使用者為唯讀",
-      "error_deleting_template": "刪除範本 {{template_id}} 時發生錯誤：{{message}}"
+      "error_deleting_template": "刪除範本 {{template_id}} 時發生錯誤：{{message}}",
+      "redacted_cannot_be_saved": "A template holding redacted settings cannot be saved. Reload it with write access and try again."
     },
     "import": {
       "admin_only": "匯入範本僅限管理員操作",
@@ -3042,7 +3286,12 @@
     "no_match": "沒有符合此搜尋的範本。",
     "open_template": "開啟範本",
     "read_only": "唯讀",
-    "search": "搜尋範本..."
+    "search": "搜尋範本...",
+    "tab_installed": "Installed",
+    "type": {
+      "plugin": "Plugin",
+      "custom": "Custom"
+    }
   },
   "theme": {
     "dark": "深色",
@@ -3086,7 +3335,22 @@
     "col_ip": "IP 位址",
     "col_reason": "原因",
     "col_origin": "來源",
-    "col_target": "目標"
+    "col_target": "目標",
+    "pause_live": "Pause live",
+    "resume_live": "Resume live",
+    "live": "Live",
+    "paused": "Paused",
+    "live_paused": "Live feed paused",
+    "live_resumed": "Live feed resumed",
+    "attacks_blocked": "Attacks blocked",
+    "last_24h": "Last 24 hours",
+    "top_country": "Top: {{name}}",
+    "target_caption": "{{count}} attacks blocked",
+    "reason_caption": "{{share}} of blocked requests",
+    "updated_just_now": "Updated just now",
+    "updated_seconds": "Updated {{count}} s ago",
+    "updated_minutes": "Updated {{count}} min ago",
+    "empty_list": "Nothing blocked in the last 24 hours"
   },
   "toast": {
     "autoconf_disclaimer_bold": "如果服務被移除或重新啟動，您的 UI 設定將會遺失。",
@@ -3153,7 +3417,8 @@
       "attach_workflow": "將 {{name}} 連結至服務",
       "clone_workflow": "複製 {{name}}",
       "delete_workflow": "刪除 {{name}}",
-      "delete_certificate": "刪除憑證"
+      "delete_certificate": "刪除憑證",
+      "edit_ban": "Edit reason or expiration"
     },
     "cannot_delete_original_ban": "無法刪除原始封鎖項目。",
     "cannot_remove_disabled": "無法移除，因為一或多個設定已停用。",
@@ -3224,7 +3489,8 @@
       "manage_activation": "在全局設定中管理 {{name}} 的啟用",
       "view_template": "檢視範本 {{template}}",
       "edit_default_server": "編輯預設伺服器",
-      "view_default_server": "檢視預設伺服器"
+      "view_default_server": "檢視預設伺服器",
+      "configure_service": "Configure service {{service}}"
     },
     "modal": {
       "title": {
@@ -3371,7 +3637,8 @@
         "security_mode": "服務的安全模式（封鎖或偵測）",
         "select_all": "選擇所有服務",
         "template": "服務使用的範本",
-        "type": "服務類型 (線上/草稿)"
+        "type": "服務類型 (線上/草稿)",
+        "status": "Status of the Service (Online or Draft)"
       },
       "templates": {
         "actions": "此範本可用的操作",
@@ -3427,7 +3694,11 @@
     },
     "prompt": "請輸入您的 TOTP 代碼。",
     "subtitle_security_key": "請使用安全金鑰確認您的身分。",
-    "or_use_security_key": "或使用您的安全金鑰"
+    "or_use_security_key": "或使用您的安全金鑰",
+    "code_aria": "6-digit authentication code",
+    "success": {
+      "security_key": "Security key verified"
+    }
   },
   "certificates": {
     "acme_help": "選擇已啟用且設定 Let's Encrypt 的現有設定的服務。此操作僅排程設定；憑證細節和挑戰憑證在此處不會輸入。",
@@ -3571,6 +3842,20 @@
       "confirm_renew": "待續期的自我簽署憑證：{{count}} 張。是否繼續？",
       "confirm_delete": "待刪除的憑證：{{count}} 張。此操作無法復原。是否繼續？",
       "skipped": "已略過無法執行此操作的所選憑證：{{skipped}} 張。"
+    },
+    "new_certificate": "New certificate",
+    "horizon": {
+      "title": "Expiry horizon",
+      "subtitle": "Certificates by time left",
+      "due": "Expired or due within 30 days",
+      "d14": "≤ 14 days",
+      "d30": "15 – 30 days",
+      "d60": "31 – 60 days",
+      "later": "> 60 days"
+    },
+    "key_types": {
+      "title": "Key types",
+      "subtitle": "Algorithm and size"
     }
   },
   "resource_groups": {
@@ -3679,7 +3964,14 @@
     "view_values_of": "檢視 {{name}} 的值",
     "all_kinds": "全部",
     "plugins_count": "{{count}} 個外掛程式",
-    "plugins_count_plural": "{{count}} 個外掛程式"
+    "plugins_count_plural": "{{count}} 個外掛程式",
+    "view_details": "View details",
+    "invalid_values_ip": "Not a valid IP value, not added: {{values}}",
+    "invalid_values_country": "Not a valid country value, not added: {{values}}",
+    "invalid_values_asn": "Not a valid ASN value, not added: {{values}}",
+    "invalid_values_rdns": "Not a valid reverse DNS value, not added: {{values}}",
+    "invalid_values_user_agent": "Not a valid user agent value, not added: {{values}}",
+    "invalid_values_uri": "Not a valid URI value, not added: {{values}}"
   },
   "validation": {
     "default_field_name": "此欄位",
@@ -3702,7 +3994,11 @@
     "server_name_invalid": "伺服器名稱無效。",
     "server_name_not_unique": "伺服器名稱不唯一。",
     "server_name_proceed": "您可以繼續進行設定。",
-    "server_name_unique": "伺服器名稱唯一。"
+    "server_name_unique": "伺服器名稱唯一。",
+    "email_invalid": "Enter a valid email address.",
+    "server_name_check_unavailable": "The server name could not be checked from here.",
+    "server_name_named_not_unique": "Server name \"{{name}}\" is not unique.",
+    "server_name_not_checked": "Server name not checked"
   },
   "web_cache": {
     "available": "可用",
@@ -3761,11 +4057,15 @@
     "no_requests_for": "以下狀態沒有請求：",
     "no_counters": "此執行個體尚未計數任何快取請求。",
     "available_tip": "此執行個體上有快取目錄。服務是否使用此目錄可在「服務啟用情況」中檢視。",
-    "compact": "精簡",
     "invalidate": "使快取失效",
     "purge_a_url": "清除某個 URL 的快取",
     "danger_zone": "危險區域",
-    "purge_all_phrase": "全部清理"
+    "purge_all_phrase": "全部清理",
+    "instances": "Instances",
+    "instances_sub": "{{reporting}} of {{total}} reporting",
+    "instances_search": "Search instance, host or path",
+    "all_states": "All states",
+    "instances_none": "No instance matches the search or the filter."
   },
   "compose": {
     "always_on": "永遠開啟",
@@ -3774,7 +4074,8 @@
     "filter": {
       "all": "全部",
       "changed": "已變更",
-      "on": "開啟"
+      "on": "開啟",
+      "all_types": "All types"
     },
     "locked": "這裡沒有控制",
     "provenance": {
@@ -3789,7 +4090,22 @@
     },
     "set_value": "設定一個值…",
     "show_more": "顯示更多 {{count}}",
-    "unavailable": "外掛程式列表無法載入，因此此頁面無法安全編輯。 重新載入後 API 回覆。"
+    "unavailable": "外掛程式列表無法載入，因此此頁面無法安全編輯。 重新載入後 API 回覆。",
+    "tile": {
+      "plugins_cap": "With a setting that applies here",
+      "enabled_global": "Enabled globally",
+      "enabled_cap": "Including always-on plugins",
+      "disabled_global": "Disabled globally",
+      "disabled_cap_global": "Can still be on per service",
+      "disabled_cap": "Not running for this service",
+      "services_cap": "Configured on this instance",
+      "overridden": "Overridden",
+      "overridden_cap": "Not at the plugin default"
+    },
+    "col": {
+      "value": "Value",
+      "origin": "Origin"
+    }
   },
   "redirects": {
     "all": "全部",
@@ -3866,7 +4182,8 @@
     "services_count": "{{count}} 個服務",
     "services_count_plural": "{{count}} 個服務",
     "services_title": "使用此重導向的服務",
-    "to_url_help": "完整的 http:// 或 https:// URL。不支援相對目標位址。"
+    "to_url_help": "完整的 http:// 或 https:// URL。不支援相對目標位址。",
+    "filter_attached": "Attached to a service"
   },
   "upstreams": {
     "add_server": "新增伺服器",
@@ -4025,7 +4342,8 @@
       "moveRuleDown": "將規則 {{n}} 下移",
       "moreActionsForRule": "規則 {{n}} 的更多操作",
       "ruleCard": "規則 {{n}}/{{total}} — {{name}}",
-      "ruleTools": "規則 {{n}} 的操作"
+      "ruleTools": "規則 {{n}} 的操作",
+      "deleteRule": "Delete rule {{n}}"
     },
     "attach": "連接到服務",
     "attach_help": "規則僅在工作流程連接到的服務上執行。",
@@ -4336,7 +4654,10 @@
       "services_open": "顯示與 {{name}} 關聯的服務",
       "services_title": "與 {{name}} 關聯的服務",
       "services_help": "解除關聯只會從該服務移除此工作流程。工作流程及其規則會保留。",
-      "services_none": "此工作流程未與任何服務關聯。"
+      "services_none": "此工作流程未與任何服務關聯。",
+      "service_chip": "{{count}} service",
+      "service_chip_plural": "{{count}} services",
+      "attach_open": "Not attached: attach {{name}} to services"
     },
     "shell": {
       "tabs_label": "工作流程檢視",
@@ -4376,10 +4697,12 @@
       "filter_action": "操作",
       "any_action": "任何操作",
       "reset": "重設",
-      "back_to_top": "回到頂端",
       "n_of_m": "{{total}} 條規則中的 {{shown}} 條",
       "reorder_paused": "篩選條件隱藏規則時，會暫停重新排序。",
-      "no_match": "沒有符合這些篩選條件的規則"
+      "no_match": "沒有符合這些篩選條件的規則",
+      "jump": "Jump in the rule list",
+      "first_rule": "Go to the first rule",
+      "last_rule": "Go to the last rule"
     },
     "inspector": {
       "apply": "套用",
@@ -4499,10 +4822,124 @@
       "single_site": "當 MULTISITE 設為 yes 時,預設伺服器會變成可設定;在單站台模式下,它會保留內建行為,並回應與任何已設定服務都不相符的請求。"
     },
     "mode": {
-      "help": "僅重新導向的服務只執行重新導向：沒有反向代理、不提供檔案、沒有自訂 NGINX 片段、沒有範本，也沒有附加的 upstream 或工作流程。在其他方面它仍是完整的服務。此模式必須明確宣告，絕不會從重新導向設定推斷。一旦僅重新導向計費上線，它將不再佔用您的 PRO 服務配額。",
       "redirect_only": "僅重新導向",
       "standard": "標準",
-      "title": "服務模式"
+      "title": "服務模式",
+      "reason": {
+        "not_allowed": "{{setting}} cannot be set on a redirect-only service.",
+        "only_value": "{{setting}} is set to {{value}}; a redirect-only service needs {{allowed}}.",
+        "default_not_allowed": "{{setting}} defaults to {{value}}, which a redirect-only service cannot use.",
+        "no_target": "No redirect target is set (REDIRECT_TO).",
+        "custom_configs": "Custom configurations attached: {{count}}.",
+        "attachment_upstream": "An attached upstream is not allowed on a redirect-only service.",
+        "attachment_workflow": "An attached workflow is not allowed on a redirect-only service.",
+        "attachment_other": "An attached resource of type “{{kind}}” is not allowed on a redirect-only service."
+      }
+    },
+    "config": {
+      "tabs_label": "Service configuration",
+      "tab": {
+        "plugins": "Plugins",
+        "template": "Template",
+        "attachments": "Attachments",
+        "order": "Execution order"
+      },
+      "unsaved": "Unsaved",
+      "move_to_draft": "Move to draft",
+      "put_online": "Put online",
+      "confirm_draft": "Move {{service}} to draft? A draft receives no traffic until it is put online again.",
+      "confirm_online": "Put {{service}} online? It starts answering requests once the configuration is applied.",
+      "mode_help": "A redirect-only service does nothing but redirect: no reverse proxy, no file serving, no custom NGINX snippet, no template and no attached upstream or workflow. The declaration is explicit and is never inferred from the redirect settings.",
+      "mode_why": "Why it cannot be declared now ({{count}})",
+      "mode_desc_compose": "Turn plugins on or off for this service.",
+      "mode_desc_raw": "One KEY=value per line, applied to this service.",
+      "template": {
+        "title": "Template layers",
+        "sub": "Applied on Save, in order: a later layer overrides an earlier one.",
+        "add_layer": "Add a layer",
+        "start_title": "Plugin defaults",
+        "start_sub": "Global settings and plugin defaults, before any layer.",
+        "end_title": "This service’s own values",
+        "end_sub": "Settings set on the service win over every layer.",
+        "settings_count": "{{count}} settings",
+        "overridden": "Overridden",
+        "wins": "Wins",
+        "new": "New",
+        "empty_title": "No template layer",
+        "empty_text": "Add a layer to start from a template.",
+        "empty_locked": "This service uses the plugin defaults and its own values.",
+        "legend_order": "Top to bottom: each layer is applied after the one above",
+        "legend_override": "Overridden: a later layer sets some of the same settings"
+      },
+      "attach": {
+        "intro": "Changes here apply to {{service}} right away; each resource is edited on its own page.",
+        "sub": {
+          "upstream": "One per path",
+          "redirect": "Several redirects",
+          "certificate": "The certificate served for this service",
+          "workflow": "Several, in evaluation order"
+        },
+        "empty": {
+          "upstream": "Requests are served from the local files of the service.",
+          "redirect": "No path of this service redirects elsewhere.",
+          "certificate": "No certificate from the inventory is attached to this service.",
+          "workflow": "No workflow evaluates the requests of this service."
+        },
+        "col": {
+          "servers": "Servers",
+          "from": "From",
+          "to": "To",
+          "source": "Source",
+          "expires": "Expires",
+          "rules": "Rules"
+        }
+      },
+      "order": {
+        "sub": "Top to bottom. Listed plugins run first, then the others in their default order.",
+        "phase_label": "Phase",
+        "phase": {
+          "set": "Set",
+          "access": "Access",
+          "ssl_certificate": "SSL certificate",
+          "headers": "Header",
+          "log": "Log",
+          "preread": "Preread",
+          "log_stream": "Log (stream)"
+        },
+        "phase_sub": {
+          "set": "Runs first on every request, before any access decision.",
+          "access": "Decides whether the request is allowed.",
+          "ssl_certificate": "Picks the certificate during the TLS handshake. The first plugin that has one serves it.",
+          "headers": "Edits the response headers before they are sent.",
+          "log": "Runs after the response is sent: counters, bans, reports.",
+          "preread": "Decides whether the connection is allowed, before it is proxied.",
+          "log_stream": "Runs after the connection ends: counters, bans, reports."
+        },
+        "use_default": "Use default order",
+        "setting": "Setting",
+        "on_save": "is updated on save",
+        "custom": "Custom",
+        "default": "Default",
+        "locked": "This order is set by another method than the web UI, so it is shown read-only here.",
+        "start_title": "Every request to this service",
+        "end_title": "Phase done",
+        "end_sub": "The next phase runs, or the response goes to the client.",
+        "legend_order": "Top to bottom, for every request of this phase",
+        "legend_rest": "Plugins not in the setting run after, in their default order",
+        "legend_skipped": "Skipped: not running on this service",
+        "skipped": "Skipped",
+        "skipped_tip": "Not running on this service, so this phase skips it.",
+        "add": "Add to the order",
+        "up": "Run earlier",
+        "down": "Run later",
+        "remove": "Remove from the order",
+        "runs_after": "Runs after the listed plugins",
+        "declared": "Default position",
+        "moved": "Default position {{position}}, moved here",
+        "added": "Added to the default list",
+        "unordered": "Not in the setting: these run after, in their default order",
+        "unavailable": "The execution order could not be read for this service."
+      }
     }
   },
   "onboarding": {
@@ -4581,7 +5018,15 @@
     "caption": "各階段的外掛程式耗時，預設依總耗時排序",
     "no_share": "無占比",
     "no_match": "沒有符合這些篩選條件的耗時紀錄",
-    "no_share_hint": "此階段並非每個請求執行一次，因此沒有占比。"
+    "no_share_hint": "此階段並非每個請求執行一次，因此沒有占比。",
+    "slowest": "Slowest plugins",
+    "slowest_sub": "Mean time added to one request",
+    "per_request_us": "Microseconds per request",
+    "filters": "Filters",
+    "all_plugins": "All plugins",
+    "min_mean": "Minimum mean (µs)",
+    "min_calls": "Minimum calls",
+    "filters_reset": "Reset"
   },
   "whatsnew": {
     "missing_action": "在 GitHub 上開啟變更日誌",
@@ -4651,6 +5096,10 @@
       "DNS_RESOLVERS": {
         "label": "DNS 解析器",
         "help": "要使用的解析器 DNS 位址。"
+      },
+      "DNS_FAILURE_CACHE_TIME": {
+        "label": "DNS 失敗快取時間",
+        "help": "失敗的 DNS 查詢（逾時、SERVFAIL、REFUSED）在再次傳送前被記住的秒數（1 到 3600）。被記住的失敗絕不會被視為記錄不存在。"
       },
       "CLIENT_BODY_TIMEOUT": {
         "label": "用戶端本文逾時",
@@ -4932,7 +5381,14 @@
     "leave_title": "不儲存就離開？",
     "leave_message": "未儲存的變更將會遺失。",
     "leave": "不儲存並離開",
-    "stay": "繼續編輯"
+    "stay": "繼續編輯",
+    "range_info": "{{range}} of {{total}}",
+    "per_page": "_MENU_ per page",
+    "first_page": "First page",
+    "previous_page": "Previous page",
+    "next_page": "Next page",
+    "last_page": "Last page",
+    "more_actions": "More actions"
   },
   "shell": {
     "skip_to_content": "跳至主要內容",
@@ -4957,7 +5413,8 @@
       "system_hint": "跟隨作業系統"
     },
     "contrast": {
-      "toggle": "高對比"
+      "toggle": "高對比",
+      "tooltip": "High contrast (accessibility)"
     },
     "density": {
       "toggle": "精簡密度"
@@ -4979,9 +5436,19 @@
       "group_today": "今天",
       "group_yesterday": "昨天",
       "group_earlier": "更早",
-      "none_unread": "沒有未讀通知。"
+      "none_unread": "沒有未讀通知。",
+      "search": "Search notifications",
+      "type_label": "Notification type",
+      "type_all": "All types",
+      "no_match": "No notification matches. Try another word or type."
     },
-    "top_navigation": "頂端列"
+    "top_navigation": "頂端列",
+    "read_only": {
+      "badge": "Read-only",
+      "title": "Read-only access",
+      "user": "Your account can browse everything, but it cannot save changes.",
+      "database": "The database is read-only: changes cannot be saved."
+    }
   },
   "settings_page": {
     "save_reload": "儲存並重新載入",
@@ -5007,7 +5474,10 @@
     "groups_link": "管理資源群組",
     "groups_link_hint": "可重複使用的 IP、網路與國家清單，此外掛程式的設定可參照這些清單。",
     "reload_alert_title": "變更會觸發執行個體重新載入。",
-    "reload_alert_body": "儲存後，排程器會將設定重新套用至您的執行個體。"
+    "reload_alert_body": "儲存後，排程器會將設定重新套用至您的執行個體。",
+    "mode_desc_compose": "Turn plugins on or off for all services.",
+    "mode_desc_raw": "One KEY=value per line, applied to all services.",
+    "count_one": "{{count}} setting"
   },
   "raw_page": {
     "tiles_label": "原始設定摘要",
@@ -5018,7 +5488,10 @@
     "search": "搜尋…",
     "search_label": "搜尋原始設定",
     "search_prev": "上一個符合項目",
-    "search_next": "下一個符合項目"
+    "search_next": "下一個符合項目",
+    "tile_settings_cap": "Available in this editor",
+    "tile_plugins_cap": "With at least one setting",
+    "tile_modified_cap": "Differ from the default"
   },
   "tables": {
     "top": {
@@ -5034,7 +5507,10 @@
       "database_connection_read_only_mode_no": "資料庫連線處於唯讀模式：無法進行任何修改。",
       "two_factor_no_recovery_codes": "雙重驗證已啟用，但沒有可用的復原碼，請重新整理它們：",
       "failover_configuration_error": "最近的變更無法套用，因為這會在 NGINX 上產生設定錯誤，請查看 BunkerWeb 的記錄以取得更多資訊。設定已回復到上一個可運作的版本。",
-      "failover_message": "容錯移轉訊息："
+      "failover_message": "容錯移轉訊息：",
+      "failover_reload_unconfirmed": "NGINX did not confirm the last reload in time. The instance may be under heavy load: BunkerWeb checks again automatically. If this message stays, check BunkerWeb's logs for more information.",
+      "failover_reload_deferred": "NGINX could not start the last reload on an instance, so the last changes are not applied yet. BunkerWeb tries again automatically; the reason is below.",
+      "change_still_applying": "The change is saved and BunkerWeb is still applying it. If it fails, the error shows on the next page you open."
     }
   },
   "letsencrypt": {
@@ -5226,5 +5702,52 @@
         "docs": "CrowdSec 允許清單文件"
       }
     }
+  },
+  "charts": {
+    "details": "Details",
+    "others": "others",
+    "legend": {
+      "item": "Item",
+      "value": "Value"
+    },
+    "rank": {
+      "top_n": "Top {{n}}",
+      "rows_shown": "Rows shown"
+    },
+    "modal": {
+      "search": "Search…",
+      "count": "{{count}} items",
+      "no_match": "No matching rows"
+    },
+    "pager": {
+      "range": "{{from}}–{{to}} of {{total}}",
+      "previous": "Previous page",
+      "next": "Next page"
+    },
+    "toolbar": {
+      "menu": "Chart menu",
+      "export_svg": "Download SVG",
+      "export_png": "Download PNG",
+      "export_csv": "Download CSV"
+    }
+  },
+  "states": {
+    "empty": {
+      "chart": "The chart fills in once traffic is recorded.",
+      "items": "Items appear here as soon as BunkerWeb records them."
+    },
+    "unknown_aria": "Unknown, no data yet",
+    "nothing_recorded": "Nothing recorded yet"
+  },
+  "raw": {
+    "invalid_lines": {
+      "title": "Nothing was saved. Fix these lines first:",
+      "not_pair": "Line {{line}}: not in KEY=value form",
+      "unknown_setting": "Line {{line}}: {{key}} is not a known setting",
+      "more": "...and {{count}} more"
+    }
+  },
+  "resources": {
+    "delete_attached_tip": "Attached to a service: detach it from every service before deleting it."
   }
 }

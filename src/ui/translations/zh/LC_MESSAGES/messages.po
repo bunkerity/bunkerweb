@@ -364,14 +364,53 @@ msgstr "某个决策覆盖了整个网段：删除它会解除该网段内所有
 msgid "bans.crowdsec.warning.unavailable"
 msgstr "不可用，结果将不完整：%(list)s"
 
+msgid "bans.edit.current"
+msgstr "Currently:"
+
+msgid "bans.edit.expiration"
+msgstr "Expiration"
+
+msgid "bans.edit.keep_current"
+msgstr "Keep current"
+
+msgid "bans.edit.lead_prefix"
+msgstr "Ban on"
+
+msgid "bans.edit.lead_suffix"
+msgstr "Changes apply on every instance."
+
+msgid "bans.edit.reason_help"
+msgstr "Shown in the Bans table and in reports."
+
+msgid "bans.edit.submit"
+msgstr "Save"
+
+msgid "bans.edit.title"
+msgstr "Edit ban"
+
+msgid "bans.empty.countries_text"
+msgstr "Bans whose IP has a known location are counted by country."
+
+msgid "bans.empty.reasons_text"
+msgstr "Each ban is counted under the rule or plugin that triggered it."
+
+msgid "bans.empty.title"
+msgstr "No active bans"
+
 msgid "bans.flash.ban_failed"
 msgstr "封禁 %(ip)s 失败：%(error)s"
+
+msgid "bans.flash.ban_not_found"
+msgstr "No active ban found for %(ip)s."
 
 msgid "bans.flash.ban_success"
 msgstr "已成功封禁 %(ip)s。"
 
 msgid "bans.flash.custom_end_date_in_past"
 msgstr "%(ip)s 的自定义封禁结束日期必须在未来"
+
+msgid "bans.flash.edit_lease_refused"
+msgstr "%(ip)s is a CrowdSec lease and cannot be edited."
 
 msgid "bans.flash.invalid_ban_selection_mode"
 msgstr "封禁选择模式无效。"
@@ -490,8 +529,35 @@ msgstr "全部清除"
 msgid "bans.page.import"
 msgstr "导入"
 
+msgid "bans.permanent_warning"
+msgstr "Permanent ban: it never expires and must be removed by hand."
+
+msgid "bans.stats.card.by_country"
+msgstr "Bans by country"
+
+msgid "bans.stats.card.by_country_subtitle"
+msgstr "Origin of active bans"
+
 msgid "bans.stats.card.by_reason"
 msgstr "按原因统计封禁"
+
+msgid "bans.stats.card.by_reason_subtitle"
+msgstr "Share of active bans"
+
+msgid "bans.stats.card.time_left"
+msgstr "Time left"
+
+msgid "bans.stats.card.time_left_subtitle"
+msgstr "Active bans by remaining duration"
+
+msgid "bans.stats.center.active"
+msgstr "active bans"
+
+msgid "bans.stats.center.countries"
+msgstr "countries"
+
+msgid "bans.stats.head.bans"
+msgstr "Bans"
 
 msgid "bans.stats.reasons.head_reason"
 msgstr "原因"
@@ -508,17 +574,71 @@ msgstr "IP + CIDR"
 msgid "bans.stats.tile.countries"
 msgstr "国家/地区"
 
+msgid "bans.stats.tile.countries_caption"
+msgstr "Top: %(list)s"
+
 msgid "bans.stats.tile.expiring"
 msgstr "≤ 1 小时后失效"
 
 msgid "bans.stats.tile.expiring_caption"
 msgstr "自动轮换"
 
+msgid "bans.stats.tile.global"
+msgstr "Global scope"
+
+msgid "bans.stats.tile.global_caption"
+msgstr "%(count)s on one service"
+
+msgid "bans.stats.tile.manual"
+msgstr "Manual"
+
+msgid "bans.stats.tile.manual_caption"
+msgstr "Added by an admin"
+
 msgid "bans.stats.tile.permanent"
 msgstr "永久封禁"
 
+msgid "bans.stats.tile.permanent_caption"
+msgstr "Never expire on their own"
+
+msgid "bans.stats.tile.single_ips"
+msgstr "Single IPs"
+
+msgid "bans.stats.tile.single_ips_caption"
+msgstr "IPv4 %(v4)s · IPv6 %(v6)s"
+
+msgid "bans.stats.tile.top_reason"
+msgstr "Top reason"
+
+msgid "bans.stats.tile.top_reason_caption"
+msgstr "%(reason)s · %(count)s of %(total)s"
+
+msgid "bans.stats.time_left.gt_7d"
+msgstr "> 7 d"
+
+msgid "bans.stats.time_left.le_1h"
+msgstr "≤ 1 h"
+
+msgid "bans.stats.time_left.le_24h"
+msgstr "1 – 24 h"
+
+msgid "bans.stats.time_left.le_7d"
+msgstr "1 – 7 d"
+
+msgid "bans.stats.time_left.permanent"
+msgstr "Permanent"
+
+msgid "bans.stats.time_left.soon"
+msgstr "lift within 1 h"
+
 msgid "bans.subtitle"
 msgstr "您的 BunkerWeb 实例中被封禁的 IP 地址——添加、移除或调整封禁时长。"
+
+msgid "bans.tab.active"
+msgstr "Active bans"
+
+msgid "bans.tab.trends"
+msgstr "Trends"
 
 msgid "breadcrumb.about"
 msgstr "关于"
@@ -691,6 +811,12 @@ msgstr "复制原始数据"
 msgid "button.copy_visible"
 msgstr "复制可见"
 
+msgid "button.create"
+msgstr "Create"
+
+msgid "button.create_and_customize"
+msgstr "Create and customize"
+
 msgid "button.create_config"
 msgstr "创建自定义配置"
 
@@ -799,6 +925,9 @@ msgstr "显示"
 msgid "button.need_help"
 msgstr "需要帮助？"
 
+msgid "button.new_service"
+msgstr "New service"
+
 msgid "button.news"
 msgstr "新闻"
 
@@ -904,6 +1033,9 @@ msgstr "带我看看"
 msgid "button.sign_in_with_passkey"
 msgstr "使用通行密钥登录"
 
+msgid "button.signing_in"
+msgstr "Signing in…"
+
 msgid "button.stop"
 msgstr "停止"
 
@@ -919,6 +1051,9 @@ msgstr "解禁"
 msgid "button.unban_all_filtered"
 msgstr "解除所有匹配的封禁"
 
+msgid "button.undo"
+msgstr "Undo"
+
 msgid "button.update_duration"
 msgstr "更新封禁期限"
 
@@ -927,6 +1062,9 @@ msgstr "更新所有匹配封禁的时长"
 
 msgid "button.update_key"
 msgstr "更新密钥"
+
+msgid "button.update_password"
+msgstr "Update password"
 
 msgid "button.upload_photo"
 msgstr "上传新照片"
@@ -939,6 +1077,9 @@ msgstr "使用模板"
 
 msgid "button.verify"
 msgstr "验证"
+
+msgid "button.verifying"
+msgstr "Verifying…"
 
 msgid "button.view"
 msgstr "查看"
@@ -954,6 +1095,27 @@ msgstr "注销其他会话"
 
 msgid "button.wrap"
 msgstr "换行"
+
+msgid "cache.age.fresh"
+msgstr "fresh (< 24 h)"
+
+msgid "cache.age.gt_7d"
+msgstr "> 7 d"
+
+msgid "cache.age.lt_1h"
+msgstr "< 1 h"
+
+msgid "cache.age.lt_24h"
+msgstr "1 – 24 h"
+
+msgid "cache.age.lt_7d"
+msgstr "1 – 7 d"
+
+msgid "cache.card.age"
+msgstr "File age"
+
+msgid "cache.card.age_sub"
+msgstr "Time since last refresh"
 
 msgid "cache.flash.api_unavailable"
 msgstr "API 不可用：%(message)s"
@@ -1234,6 +1396,27 @@ msgstr "有效期必须在 1 到 825 天之间"
 msgid "certificates.flash.validity_whole_number"
 msgstr "有效期必须为整数天"
 
+msgid "certificates.horizon.d14"
+msgstr "≤ 14 days"
+
+msgid "certificates.horizon.d30"
+msgstr "15 – 30 days"
+
+msgid "certificates.horizon.d60"
+msgstr "31 – 60 days"
+
+msgid "certificates.horizon.due"
+msgstr "Expired or due within 30 days"
+
+msgid "certificates.horizon.later"
+msgstr "> 60 days"
+
+msgid "certificates.horizon.subtitle"
+msgstr "Certificates by time left"
+
+msgid "certificates.horizon.title"
+msgstr "Expiry horizon"
+
 msgid "certificates.issuer"
 msgstr "颁发者"
 
@@ -1249,6 +1432,12 @@ msgstr "在此处拖动匹配的私钥"
 msgid "certificates.key_limit"
 msgstr "最大 1 MiB；静态存储时加密，且不可下载"
 
+msgid "certificates.key_types.subtitle"
+msgstr "Algorithm and size"
+
+msgid "certificates.key_types.title"
+msgstr "Key types"
+
 msgid "certificates.last_error"
 msgstr "上次错误"
 
@@ -1257,6 +1446,9 @@ msgstr "将其标记为此服务的首选库存分配"
 
 msgid "certificates.managed"
 msgstr "受管证书"
+
+msgid "certificates.new_certificate"
+msgstr "New certificate"
 
 msgid "certificates.new_selfsigned"
 msgstr "新的自签名证书"
@@ -1402,8 +1594,62 @@ msgstr "从"
 msgid "certificates.valid_to"
 msgstr "到"
 
+msgid "charts.details"
+msgstr "Details"
+
+msgid "charts.legend.item"
+msgstr "Item"
+
+msgid "charts.legend.value"
+msgstr "Value"
+
+msgid "charts.modal.count"
+msgstr "%(count)s items"
+
+msgid "charts.modal.no_match"
+msgstr "No matching rows"
+
+msgid "charts.modal.search"
+msgstr "Search…"
+
+msgid "charts.others"
+msgstr "others"
+
+msgid "charts.pager.next"
+msgstr "Next page"
+
+msgid "charts.pager.previous"
+msgstr "Previous page"
+
+msgid "charts.pager.range"
+msgstr "%(from)s–%(to)s of %(total)s"
+
+msgid "charts.rank.rows_shown"
+msgstr "Rows shown"
+
+msgid "charts.rank.top_n"
+msgstr "Top %(n)s"
+
+msgid "charts.toolbar.export_csv"
+msgstr "Download CSV"
+
+msgid "charts.toolbar.export_png"
+msgstr "Download PNG"
+
+msgid "charts.toolbar.export_svg"
+msgstr "Download SVG"
+
+msgid "charts.toolbar.menu"
+msgstr "Chart menu"
+
 msgid "compose.always_on"
 msgstr "始终开启"
+
+msgid "compose.col.origin"
+msgstr "Origin"
+
+msgid "compose.col.value"
+msgstr "Value"
 
 msgid "compose.count"
 msgstr "%(on)s 已启用 · %(total)s 可用 · %(locked)s 已锁定"
@@ -1413,6 +1659,9 @@ msgstr "%(count)s 已配置"
 
 msgid "compose.filter.all"
 msgstr "全部"
+
+msgid "compose.filter.all_types"
+msgstr "All types"
 
 msgid "compose.filter.changed"
 msgstr "已更改"
@@ -1452,6 +1701,33 @@ msgstr "设置值…"
 
 msgid "compose.show_more"
 msgstr "显示更多 %(count)s"
+
+msgid "compose.tile.disabled_cap"
+msgstr "Not running for this service"
+
+msgid "compose.tile.disabled_cap_global"
+msgstr "Can still be on per service"
+
+msgid "compose.tile.disabled_global"
+msgstr "Disabled globally"
+
+msgid "compose.tile.enabled_cap"
+msgstr "Including always-on plugins"
+
+msgid "compose.tile.enabled_global"
+msgstr "Enabled globally"
+
+msgid "compose.tile.overridden"
+msgstr "Overridden"
+
+msgid "compose.tile.overridden_cap"
+msgstr "Not at the plugin default"
+
+msgid "compose.tile.plugins_cap"
+msgstr "With a setting that applies here"
+
+msgid "compose.tile.services_cap"
+msgstr "Configured on this instance"
 
 msgid "compose.unavailable"
 msgstr "插件列表无法加载，因此此页面无法安全编辑。 等待 API 响应后重新加载。"
@@ -1548,6 +1824,15 @@ msgstr "配置类型"
 
 msgid "configs.console.view"
 msgstr "查看配置"
+
+msgid "configs.empty.import"
+msgstr "Import"
+
+msgid "configs.empty.text"
+msgstr "Custom configs add NGINX or ModSecurity snippets to every service or to one of them."
+
+msgid "configs.empty.title"
+msgstr "No custom configs yet"
 
 msgid "configs.flash.all_selected_custom_configs_could_not"
 msgstr "所有选定的自定义配置均无法找到、不是 UI/API 自定义配置，或已被转换。"
@@ -2987,7 +3272,7 @@ msgid "dashboard.chart.blocking_status.time"
 msgstr "时间"
 
 msgid "dashboard.chart.blocking_status.title"
-msgstr "阻止状态随时间变化"
+msgstr "Blocking history"
 
 msgid "dashboard.chart.legend.count"
 msgstr "数量"
@@ -3001,8 +3286,38 @@ msgstr "占比"
 msgid "dashboard.chart.request_status.blocked"
 msgstr "被阻止的请求"
 
+msgid "dashboard.chart.request_status.class_2xx"
+msgstr "%(code)s Success"
+
+msgid "dashboard.chart.request_status.class_3xx"
+msgstr "%(code)s Redirect"
+
+msgid "dashboard.chart.request_status.class_4xx"
+msgstr "%(code)s Client Error"
+
+msgid "dashboard.chart.request_status.class_5xx"
+msgstr "%(code)s Server Error"
+
+msgid "dashboard.chart.request_status.class_other"
+msgstr "HTTP %(code)s"
+
+msgid "dashboard.chart.request_status.http_200"
+msgstr "200 OK"
+
+msgid "dashboard.chart.request_status.http_301"
+msgstr "301 Moved"
+
+msgid "dashboard.chart.request_status.http_302"
+msgstr "302 Redirect"
+
 msgid "dashboard.chart.request_status.http_304"
 msgstr "304 未修改"
+
+msgid "dashboard.chart.request_status.http_401"
+msgstr "401 Unauthorized"
+
+msgid "dashboard.chart.request_status.http_403"
+msgstr "403 Blocked"
 
 msgid "dashboard.chart.request_status.http_404"
 msgstr "404 未找到"
@@ -3017,7 +3332,7 @@ msgid "dashboard.chart.timeseries.series"
 msgstr "已拦截"
 
 msgid "dashboard.chart.timeseries.title"
-msgstr "一段时间内的已拦截请求（所选范围）"
+msgstr "Blocked requests (selected range)"
 
 msgid "dashboard.chart.tooltip.blocked_one"
 msgstr "已拦截 %(count)s 次"
@@ -3065,7 +3380,7 @@ msgid "dashboard.mini.scheduled"
 msgstr "计划"
 
 msgid "dashboard.panel.blocking_sub"
-msgstr "已拦截与已允许"
+msgstr "Blocked requests over the stats window"
 
 msgid "dashboard.panel.map_sub"
 msgstr "悬停查看详情"
@@ -3088,8 +3403,14 @@ msgstr "个请求已拦截，共 %(total)s 个"
 msgid "dashboard.status.free_plan"
 msgstr "免费计划"
 
+msgid "dashboard.status.open_source_edition"
+msgstr "Open-source edition"
+
 msgid "dashboard.status.renews"
 msgstr "续订"
+
+msgid "dashboard.status.see_pro_plans"
+msgstr "See PRO plans"
 
 msgid "dashboard.status.services_licensed"
 msgstr "%(count)s 服务已授权"
@@ -3652,6 +3973,9 @@ msgstr "服务器错误"
 msgid "error.ban_update_failed"
 msgstr "更新封禁期限失败。请重试。"
 
+msgid "error.config_task_lost"
+msgstr "Your last change was not saved: the task applying it was interrupted. Check the page and try again."
+
 msgid "error.passkey_registration_failed"
 msgstr "无法注册此通行密钥。请重试。"
 
@@ -3686,7 +4010,7 @@ msgid "flash.check_jobs_for_details"
 msgstr "请查看任务页面以获取详情。"
 
 msgid "flash.configuration_pending_instance"
-msgstr "配置尚未应用——正在等待实例启动。"
+msgstr "配置尚未应用——交付已推迟，将自动重试。"
 
 msgid "flash.cors_or_ajax_request_required"
 msgstr "需要 CORS 或 AJAX 请求"
@@ -3768,6 +4092,9 @@ msgstr "隐私"
 
 msgid "footer.support"
 msgstr "支持"
+
+msgid "form.aria.show_password"
+msgstr "Show password"
 
 msgid "form.checkbox.include_attached_configs"
 msgstr "包含附加的自定义配置"
@@ -4204,6 +4531,12 @@ msgstr "内部 datastore 的大小。"
 msgid "general.settings.DATASTORE_MEMORY_SIZE.label"
 msgstr "Datastore 内存大小"
 
+msgid "general.settings.DNS_FAILURE_CACHE_TIME.help"
+msgstr "失败的 DNS 查询（超时、SERVFAIL、REFUSED）在再次发送前被记住的秒数（1 到 3600）。被记住的失败绝不会被视为记录不存在。"
+
+msgid "general.settings.DNS_FAILURE_CACHE_TIME.label"
+msgstr "DNS 失败缓存时间"
+
 msgid "general.settings.DNS_RESOLVERS.help"
 msgstr "要使用的解析器 DNS 地址。"
 
@@ -4618,6 +4951,36 @@ msgstr "/instances/stop 缺少 instances 参数。"
 msgid "instances.flash.no_instance_selected"
 msgstr "未选择任何实例。"
 
+msgid "instances.fleet.last_seen.subtitle"
+msgstr "Time since each instance last reported"
+
+msgid "instances.fleet.last_seen.title"
+msgstr "Last seen"
+
+msgid "instances.fleet.last_seen.within"
+msgstr "of %(total)s within 30 s"
+
+msgid "instances.fleet.seen.gt1h"
+msgstr "> 1 h"
+
+msgid "instances.fleet.seen.lt1h"
+msgstr "5 min – 1 h"
+
+msgid "instances.fleet.seen.lt30"
+msgstr "< 30 s"
+
+msgid "instances.fleet.seen.lt5m"
+msgstr "30 s – 5 min"
+
+msgid "instances.fleet.seen.never"
+msgstr "Never"
+
+msgid "instances.fleet.types.subtitle"
+msgstr "How each instance is deployed"
+
+msgid "instances.fleet.types.title"
+msgstr "Integration types"
+
 msgid "instances.loading"
 msgstr "正在加载"
 
@@ -4660,6 +5023,24 @@ msgstr "开始日期"
 msgid "job.history.success"
 msgstr "成功"
 
+msgid "jobs.card.failures"
+msgstr "Failures"
+
+msgid "jobs.card.failures_details"
+msgstr "Failed runs"
+
+msgid "jobs.card.failures_sub"
+msgstr "Failed runs per day · last 7 days"
+
+msgid "jobs.card.runs"
+msgstr "Runs"
+
+msgid "jobs.card.runs_center"
+msgstr "success"
+
+msgid "jobs.card.runs_sub"
+msgstr "By outcome · recorded runs"
+
 msgid "jobs.card.sub"
 msgstr "由调度器按各自的时间间隔运行，也可按需运行"
 
@@ -4684,11 +5065,20 @@ msgstr "/jobs/run 上缺少 jobs 参数。"
 msgid "jobs.flash.no_jobs_selected"
 msgstr "未选择任何任务。"
 
+msgid "jobs.run_confirm.text"
+msgstr "The scheduler runs these jobs in the background:"
+
+msgid "jobs.run_confirm.title"
+msgstr "Run now"
+
 msgid "jobs.subtitle"
 msgstr "由 BunkerWeb 调度器运行的计划任务和一次性任务 — 跟踪其状态并按需运行。"
 
 msgid "jobs.tile.async"
 msgstr "异步"
+
+msgid "jobs.tile.failed_caption"
+msgstr "See the run history"
 
 msgid "jobs.tile.failed_last_run"
 msgstr "上次运行失败"
@@ -4696,8 +5086,17 @@ msgstr "上次运行失败"
 msgid "jobs.tile.reload_required"
 msgstr "需要重新加载"
 
+msgid "jobs.tile.success"
+msgstr "Successful runs"
+
+msgid "jobs.tile.success_caption"
+msgstr "%(pct)s%% of %(runs)s recorded runs"
+
 msgid "jobs.tile.total"
 msgstr "总任务数"
+
+msgid "jobs.tile.total_caption"
+msgstr "Across %(count)s plugins"
 
 msgid "legend.locked_settings_annotation"
 msgstr "已锁定 (%(method)s)"
@@ -4834,6 +5233,9 @@ msgstr "正在运行所选任务的插件：%(jobs)s"
 msgid "loading.jobs.run_other"
 msgstr "正在运行所选任务的插件：%(jobs)s"
 
+msgid "loading.login.signed_in"
+msgstr "Signed in. Redirecting..."
+
 msgid "loading.plugins.delete_one"
 msgstr "正在删除插件：%(plugins)s"
 
@@ -4906,11 +5308,11 @@ msgstr "正在保存服务 %(service)s 的 %(plugin)s 设置"
 msgid "loading.services.save_template"
 msgstr "正在保存服务 %(service)s 的模板设置"
 
-msgid "loading.totp.security_key"
-msgstr "正在验证安全密钥。"
+msgid "loading.totp.security_key_verified"
+msgstr "Security key verified. Redirecting..."
 
-msgid "loading.totp.token"
-msgstr "正在验证 TOTP 令牌。"
+msgid "loading.totp.verified"
+msgstr "Code verified. Redirecting..."
 
 msgid "login.flash.couldn_t_log_please_try_again"
 msgstr "无法为您登录，请重试"
@@ -4939,6 +5341,9 @@ msgstr "或使用您的密码"
 msgid "login.subtitle"
 msgstr "登录到您的 BunkerWeb 帐户"
 
+msgid "login.success.passkey"
+msgstr "Signed in with a passkey"
+
 msgid "login.title"
 msgstr "登录"
 
@@ -4959,6 +5364,9 @@ msgstr "展开"
 
 msgid "logs.filter_levels"
 msgstr "级别"
+
+msgid "logs.flash.admin_only"
+msgstr "The logs are restricted to administrators"
 
 msgid "logs.flash.invalid_file_path"
 msgstr "文件路径无效"
@@ -5011,6 +5419,9 @@ msgstr "行"
 msgid "logs.live_title"
 msgstr "实时日志"
 
+msgid "logs.live_trimmed_notice"
+msgstr "%(count)s older lines dropped; showing the latest %(limit)s lines. Select a file to view or download older logs."
+
 msgid "logs.main_logs"
 msgstr "主日志"
 
@@ -5050,6 +5461,9 @@ msgstr "增高"
 msgid "logs.trimmed_notice"
 msgstr "--- 为提高性能，已删除 %(count)s 条较早的日志行 ---"
 
+msgid "main.flash.change_still_applying"
+msgstr "The change is saved and BunkerWeb is still applying it. If it fails, the error shows on the next page you open."
+
 msgid "main.flash.database_connection_read_only_mode_no"
 msgstr "数据库连接处于只读模式：无法进行任何修改。"
 
@@ -5058,6 +5472,12 @@ msgstr "最近的更改无法应用，因为它会在 NGINX 上产生配置错�
 
 msgid "main.flash.failover_message"
 msgstr "故障切换消息："
+
+msgid "main.flash.failover_reload_deferred"
+msgstr "NGINX could not start the last reload on an instance, so the last changes are not applied yet. BunkerWeb tries again automatically; the reason is below."
+
+msgid "main.flash.failover_reload_unconfirmed"
+msgstr "NGINX did not confirm the last reload in time. The instance may be under heavy load: BunkerWeb checks again automatically. If this message stays, check BunkerWeb's logs for more information."
 
 msgid "main.flash.forced_status_reloaded"
 msgstr "已强制重新加载状态"
@@ -5656,6 +6076,66 @@ msgstr "免费"
 msgid "plan.pro"
 msgstr "PRO"
 
+msgid "plugin.page.column.ban_scope"
+msgstr "Ban scope"
+
+msgid "plugin.page.column.ban_time"
+msgstr "Ban time"
+
+msgid "plugin.page.column.code"
+msgstr "Code"
+
+msgid "plugin.page.column.count"
+msgstr "Count"
+
+msgid "plugin.page.column.count_time"
+msgstr "Count time"
+
+msgid "plugin.page.column.country"
+msgstr "Country"
+
+msgid "plugin.page.column.date"
+msgstr "Date"
+
+msgid "plugin.page.column.id"
+msgstr "ID"
+
+msgid "plugin.page.column.ip"
+msgstr "IP"
+
+msgid "plugin.page.column.method"
+msgstr "Method"
+
+msgid "plugin.page.column.port"
+msgstr "Port"
+
+msgid "plugin.page.column.reason"
+msgstr "Reason"
+
+msgid "plugin.page.column.security_mode"
+msgstr "Security mode"
+
+msgid "plugin.page.column.server_name"
+msgstr "Server name"
+
+msgid "plugin.page.column.status"
+msgstr "Status"
+
+msgid "plugin.page.column.success"
+msgstr "Success"
+
+msgid "plugin.page.column.threshold"
+msgstr "Threshold"
+
+msgid "plugin.page.column.uri"
+msgstr "URI"
+
+msgid "plugin.page.column.url"
+msgstr "URL"
+
+msgid "plugin.page.column.username"
+msgstr "Username"
+
 msgid "plugin.page.empty.deactivated_heading"
 msgstr "此插件未在任何地方使用"
 
@@ -5673,6 +6153,15 @@ msgstr "没有可显示的页面"
 
 msgid "plugin.page.empty.restricted_title"
 msgstr "仅限管理员"
+
+msgid "plugin.page.empty.top_countries"
+msgstr "Countries appear here once requests from them are blocked."
+
+msgid "plugin.page.empty.top_ips"
+msgstr "Addresses appear here once requests from them are blocked."
+
+msgid "plugin.page.empty.top_urls"
+msgstr "Paths appear here once requests to them are blocked."
 
 msgid "plugin.page.status.deactivated"
 msgstr "插件已停用；因此，没有可用信息。"
@@ -6010,6 +6499,9 @@ msgstr "社区插件"
 msgid "plugins.tier.core"
 msgstr "CORE 插件"
 
+msgid "plugins.tier.external"
+msgstr "External plugin"
+
 msgid "plugins.tier.pro"
 msgstr "PRO 插件"
 
@@ -6220,6 +6712,9 @@ msgstr "当前密码不正确。"
 msgid "profile.flash.email_too_long_must_less_than"
 msgstr "电子邮件过长。必须少于 256 个字符。"
 
+msgid "profile.flash.email_updated"
+msgstr "Your email address has been saved."
+
 msgid "profile.flash.missing_current_password_parameter_profile_edit"
 msgstr "/profile/edit 上缺少 current password 参数。"
 
@@ -6292,9 +6787,6 @@ msgstr "恢复代码已成功刷新。旧的代码不再有效。"
 msgid "profile.flash.theme_invalid"
 msgstr "主题无效。"
 
-msgid "profile.flash.totp_token_invalid"
-msgstr "totp 令牌无效。"
-
 msgid "profile.flash.two_factor_authentication_already_enabled"
 msgstr "双重验证已启用。"
 
@@ -6343,6 +6835,21 @@ msgstr "从未使用"
 msgid "profile.passkey.unsupported"
 msgstr "此浏览器不支持通行密钥。"
 
+msgid "profile.password.strength_line_fair"
+msgstr "Strength: Fair"
+
+msgid "profile.password.strength_line_good"
+msgstr "Strength: Good"
+
+msgid "profile.password.strength_line_strong"
+msgstr "Strength: Strong"
+
+msgid "profile.password.strength_line_too_short"
+msgstr "Strength: Too short"
+
+msgid "profile.password.strength_line_weak"
+msgstr "Strength: Weak"
+
 msgid "profile.session.browser"
 msgstr "浏览器"
 
@@ -6382,6 +6889,9 @@ msgstr "管理您的帐户、安全和活动会话。"
 msgid "profile.tab.profile"
 msgstr "个人资料"
 
+msgid "profile.tab.section"
+msgstr "Section"
+
 msgid "profile.tab.security"
 msgstr "安全"
 
@@ -6392,22 +6902,34 @@ msgid "profile.title"
 msgstr "您的个人资料"
 
 msgid "range_picker.1h"
-msgstr "过去1小时"
+msgstr "1 h"
 
 msgid "range_picker.24h"
-msgstr "过去24小时"
+msgstr "24 h"
 
 msgid "range_picker.30d"
-msgstr "过去 30 天"
+msgstr "30 d"
 
 msgid "range_picker.7d"
-msgstr "过去一周"
+msgstr "7 d"
 
 msgid "range_picker.aria_label"
 msgstr "时间范围"
 
 msgid "range_picker.custom"
 msgstr "自定义"
+
+msgid "raw.invalid_lines.more"
+msgstr "...and %(count)s more"
+
+msgid "raw.invalid_lines.not_pair"
+msgstr "Line %(line)s: not in KEY=value form"
+
+msgid "raw.invalid_lines.title"
+msgstr "Nothing was saved. Fix these lines first:"
+
+msgid "raw.invalid_lines.unknown_setting"
+msgstr "Line %(line)s: %(key)s is not a known setting"
 
 msgid "raw_drafts.cannot_be_draft"
 msgstr "设置 %(setting)s 无法设为草稿。"
@@ -6457,14 +6979,23 @@ msgstr "上一个匹配项"
 msgid "raw_page.tile_modified"
 msgstr "已修改"
 
+msgid "raw_page.tile_modified_cap"
+msgstr "Differ from the default"
+
 msgid "raw_page.tile_plugins"
 msgstr "插件"
+
+msgid "raw_page.tile_plugins_cap"
+msgstr "With at least one setting"
 
 msgid "raw_page.tile_problems"
 msgstr "问题"
 
 msgid "raw_page.tile_settings"
 msgstr "设置"
+
+msgid "raw_page.tile_settings_cap"
+msgstr "Available in this editor"
 
 msgid "raw_page.tiles_label"
 msgstr "原始配置摘要"
@@ -6545,6 +7076,9 @@ msgstr "来源路径无效：不能包含空格、分号或花括号。"
 
 msgid "redirects.err.invalid_to_url"
 msgstr "目标必须是完整的 http:// 或 https:// URL。"
+
+msgid "redirects.filter_attached"
+msgstr "Attached to a service"
 
 msgid "redirects.flash.at_least_one_service_required"
 msgstr "至少需要一个服务"
@@ -6710,11 +7244,23 @@ msgstr "可疑请求"
 msgid "reports.bad_behavior_url"
 msgstr "URL"
 
+msgid "reports.card.attack_families.sub"
+msgstr "Share of top rule fires"
+
 msgid "reports.card.attack_families.title"
 msgstr "攻击类型"
 
 msgid "reports.card.recent.title"
 msgstr "最近事件"
+
+msgid "reports.card.rules_share.sub"
+msgstr "Share of ModSecurity rule fires"
+
+msgid "reports.card.rules_share.title"
+msgstr "Rules share"
+
+msgid "reports.card.top_asn.sub"
+msgstr "Share of blocked requests"
 
 msgid "reports.card.top_asn.title"
 msgstr "主要攻击来源 ASN"
@@ -6725,11 +7271,14 @@ msgstr "主要攻击者"
 msgid "reports.card.top_rules.title"
 msgstr "触发最多的ModSecurity规则"
 
+msgid "reports.chart.incidents.sub"
+msgstr "Blocked requests per hour"
+
 msgid "reports.chart.timeseries.series"
 msgstr "已阻止"
 
 msgid "reports.chart.timeseries.title"
-msgstr "拦截请求趋势"
+msgstr "Incidents over time"
 
 msgid "reports.crowdsec.source_appsec"
 msgstr "AppSec 检查"
@@ -6742,6 +7291,57 @@ msgstr "本地 API 决策"
 
 msgid "reports.crowdsec.technical_details"
 msgstr "技术详情"
+
+msgid "reports.empty.asns"
+msgstr "No offender ASN in this period"
+
+msgid "reports.empty.chart"
+msgstr "Nothing blocked in this period"
+
+msgid "reports.empty.families"
+msgstr "No known attack family in this period"
+
+msgid "reports.empty.incidents"
+msgstr "No incident in this period"
+
+msgid "reports.empty.rules"
+msgstr "No rule fired in this period"
+
+msgid "reports.family.anomaly"
+msgstr "Anomaly score"
+
+msgid "reports.family.generic"
+msgstr "Generic application attack"
+
+msgid "reports.family.java"
+msgstr "Java attack"
+
+msgid "reports.family.leakage"
+msgstr "Data leakage"
+
+msgid "reports.family.lfi"
+msgstr "Path traversal / LFI"
+
+msgid "reports.family.method"
+msgstr "Method enforcement"
+
+msgid "reports.family.php"
+msgstr "PHP injection"
+
+msgid "reports.family.protocol"
+msgstr "HTTP protocol violation"
+
+msgid "reports.family.rfi"
+msgstr "Remote file inclusion"
+
+msgid "reports.family.scanner"
+msgstr "Scanner detection"
+
+msgid "reports.family.session"
+msgstr "Session fixation"
+
+msgid "reports.family.xss"
+msgstr "Cross-site scripting (XSS)"
 
 msgid "reports.live.off"
 msgstr "自动刷新已暂停。"
@@ -6800,8 +7400,14 @@ msgstr "ASN"
 msgid "reports.table.blocks"
 msgstr "阻止"
 
+msgid "reports.table.category"
+msgstr "Category"
+
 msgid "reports.table.country"
 msgstr "国家/地区"
+
+msgid "reports.table.family"
+msgstr "Family"
 
 msgid "reports.table.fires"
 msgstr "触发"
@@ -6809,8 +7415,14 @@ msgstr "触发"
 msgid "reports.table.ip"
 msgstr "IP"
 
+msgid "reports.table.last_seen"
+msgstr "Last seen"
+
 msgid "reports.table.rule"
 msgstr "规则"
+
+msgid "reports.table.top_reason"
+msgstr "Top reason"
 
 msgid "reports.table.top_rule"
 msgstr "最常触发的规则"
@@ -7016,6 +7628,24 @@ msgstr "TXT/CSV"
 msgid "resource_groups.import_size"
 msgstr "TXT/CSV 导入限制为 256 KiB。"
 
+msgid "resource_groups.invalid_values_asn"
+msgstr "Not a valid ASN value, not added: %(values)s"
+
+msgid "resource_groups.invalid_values_country"
+msgstr "Not a valid country value, not added: %(values)s"
+
+msgid "resource_groups.invalid_values_ip"
+msgstr "Not a valid IP value, not added: %(values)s"
+
+msgid "resource_groups.invalid_values_rdns"
+msgstr "Not a valid reverse DNS value, not added: %(values)s"
+
+msgid "resource_groups.invalid_values_uri"
+msgstr "Not a valid URI value, not added: %(values)s"
+
+msgid "resource_groups.invalid_values_user_agent"
+msgstr "Not a valid user agent value, not added: %(values)s"
+
 msgid "resource_groups.kind"
 msgstr "类型"
 
@@ -7164,8 +7794,14 @@ msgstr "已复制"
 msgid "resource_groups.values_title"
 msgstr "%(name)s 的值"
 
+msgid "resource_groups.view_details"
+msgstr "View details"
+
 msgid "resource_groups.view_values_of"
 msgstr "查看 %(name)s 的值"
+
+msgid "resources.delete_attached_tip"
+msgstr "Attached to a service: detach it from every service before deleting it."
 
 msgid "scope.all_services"
 msgstr "所有服务"
@@ -7362,6 +7998,261 @@ msgstr "阻止"
 msgid "security_mode.detect"
 msgstr "检测"
 
+msgid "service.config.attach.col.expires"
+msgstr "Expires"
+
+msgid "service.config.attach.col.from"
+msgstr "From"
+
+msgid "service.config.attach.col.rules"
+msgstr "Rules"
+
+msgid "service.config.attach.col.servers"
+msgstr "Servers"
+
+msgid "service.config.attach.col.source"
+msgstr "Source"
+
+msgid "service.config.attach.col.to"
+msgstr "To"
+
+msgid "service.config.attach.empty.certificate"
+msgstr "No certificate from the inventory is attached to this service."
+
+msgid "service.config.attach.empty.redirect"
+msgstr "No path of this service redirects elsewhere."
+
+msgid "service.config.attach.empty.upstream"
+msgstr "Requests are served from the local files of the service."
+
+msgid "service.config.attach.empty.workflow"
+msgstr "No workflow evaluates the requests of this service."
+
+msgid "service.config.attach.intro"
+msgstr "Changes here apply to %(service)s right away; each resource is edited on its own page."
+
+msgid "service.config.attach.sub.certificate"
+msgstr "The certificate served for this service"
+
+msgid "service.config.attach.sub.redirect"
+msgstr "Several redirects"
+
+msgid "service.config.attach.sub.upstream"
+msgstr "One per path"
+
+msgid "service.config.attach.sub.workflow"
+msgstr "Several, in evaluation order"
+
+msgid "service.config.confirm_draft"
+msgstr "Move %(service)s to draft? A draft receives no traffic until it is put online again."
+
+msgid "service.config.confirm_online"
+msgstr "Put %(service)s online? It starts answering requests once the configuration is applied."
+
+msgid "service.config.mode_desc_compose"
+msgstr "Turn plugins on or off for this service."
+
+msgid "service.config.mode_desc_raw"
+msgstr "One KEY=value per line, applied to this service."
+
+msgid "service.config.mode_help"
+msgstr "A redirect-only service does nothing but redirect: no reverse proxy, no file serving, no custom NGINX snippet, no template and no attached upstream or workflow. The declaration is explicit and is never inferred from the redirect settings."
+
+msgid "service.config.mode_why"
+msgstr "Why it cannot be declared now (%(count)s)"
+
+msgid "service.config.move_to_draft"
+msgstr "Move to draft"
+
+msgid "service.config.order.add"
+msgstr "Add to the order"
+
+msgid "service.config.order.added"
+msgstr "Added to the default list"
+
+msgid "service.config.order.custom"
+msgstr "Custom"
+
+msgid "service.config.order.declared"
+msgstr "Default position"
+
+msgid "service.config.order.default"
+msgstr "Default"
+
+msgid "service.config.order.down"
+msgstr "Run later"
+
+msgid "service.config.order.end_sub"
+msgstr "The next phase runs, or the response goes to the client."
+
+msgid "service.config.order.end_title"
+msgstr "Phase done"
+
+msgid "service.config.order.legend_order"
+msgstr "Top to bottom, for every request of this phase"
+
+msgid "service.config.order.legend_rest"
+msgstr "Plugins not in the setting run after, in their default order"
+
+msgid "service.config.order.legend_skipped"
+msgstr "Skipped: not running on this service"
+
+msgid "service.config.order.locked"
+msgstr "This order is set by another method than the web UI, so it is shown read-only here."
+
+msgid "service.config.order.moved"
+msgstr "Default position %(position)s, moved here"
+
+msgid "service.config.order.on_save"
+msgstr "is updated on save"
+
+msgid "service.config.order.phase.access"
+msgstr "Access"
+
+msgid "service.config.order.phase.headers"
+msgstr "Header"
+
+msgid "service.config.order.phase.log"
+msgstr "Log"
+
+msgid "service.config.order.phase.log_stream"
+msgstr "Log (stream)"
+
+msgid "service.config.order.phase.preread"
+msgstr "Preread"
+
+msgid "service.config.order.phase.set"
+msgstr "Set"
+
+msgid "service.config.order.phase.ssl_certificate"
+msgstr "SSL certificate"
+
+msgid "service.config.order.phase_label"
+msgstr "Phase"
+
+msgid "service.config.order.phase_sub.access"
+msgstr "Decides whether the request is allowed."
+
+msgid "service.config.order.phase_sub.headers"
+msgstr "Edits the response headers before they are sent."
+
+msgid "service.config.order.phase_sub.log"
+msgstr "Runs after the response is sent: counters, bans, reports."
+
+msgid "service.config.order.phase_sub.log_stream"
+msgstr "Runs after the connection ends: counters, bans, reports."
+
+msgid "service.config.order.phase_sub.preread"
+msgstr "Decides whether the connection is allowed, before it is proxied."
+
+msgid "service.config.order.phase_sub.set"
+msgstr "Runs first on every request, before any access decision."
+
+msgid "service.config.order.phase_sub.ssl_certificate"
+msgstr "Picks the certificate during the TLS handshake. The first plugin that has one serves it."
+
+msgid "service.config.order.remove"
+msgstr "Remove from the order"
+
+msgid "service.config.order.runs_after"
+msgstr "Runs after the listed plugins"
+
+msgid "service.config.order.setting"
+msgstr "Setting"
+
+msgid "service.config.order.skipped"
+msgstr "Skipped"
+
+msgid "service.config.order.skipped_tip"
+msgstr "Not running on this service, so this phase skips it."
+
+msgid "service.config.order.start_title"
+msgstr "Every request to this service"
+
+msgid "service.config.order.sub"
+msgstr "Top to bottom. Listed plugins run first, then the others in their default order."
+
+msgid "service.config.order.unavailable"
+msgstr "The execution order could not be read for this service."
+
+msgid "service.config.order.unordered"
+msgstr "Not in the setting: these run after, in their default order"
+
+msgid "service.config.order.up"
+msgstr "Run earlier"
+
+msgid "service.config.order.use_default"
+msgstr "Use default order"
+
+msgid "service.config.put_online"
+msgstr "Put online"
+
+msgid "service.config.tab.attachments"
+msgstr "Attachments"
+
+msgid "service.config.tab.order"
+msgstr "Execution order"
+
+msgid "service.config.tab.plugins"
+msgstr "Plugins"
+
+msgid "service.config.tab.template"
+msgstr "Template"
+
+msgid "service.config.tabs_label"
+msgstr "Service configuration"
+
+msgid "service.config.template.add_layer"
+msgstr "Add a layer"
+
+msgid "service.config.template.empty_locked"
+msgstr "This service uses the plugin defaults and its own values."
+
+msgid "service.config.template.empty_text"
+msgstr "Add a layer to start from a template."
+
+msgid "service.config.template.empty_title"
+msgstr "No template layer"
+
+msgid "service.config.template.end_sub"
+msgstr "Settings set on the service win over every layer."
+
+msgid "service.config.template.end_title"
+msgstr "This service’s own values"
+
+msgid "service.config.template.legend_order"
+msgstr "Top to bottom: each layer is applied after the one above"
+
+msgid "service.config.template.legend_override"
+msgstr "Overridden: a later layer sets some of the same settings"
+
+msgid "service.config.template.new"
+msgstr "New"
+
+msgid "service.config.template.overridden"
+msgstr "Overridden"
+
+msgid "service.config.template.settings_count"
+msgstr "%(count)s settings"
+
+msgid "service.config.template.start_sub"
+msgstr "Global settings and plugin defaults, before any layer."
+
+msgid "service.config.template.start_title"
+msgstr "Plugin defaults"
+
+msgid "service.config.template.sub"
+msgstr "Applied on Save, in order: a later layer overrides an earlier one."
+
+msgid "service.config.template.title"
+msgstr "Template layers"
+
+msgid "service.config.template.wins"
+msgstr "Wins"
+
+msgid "service.config.unsaved"
+msgstr "Unsaved"
+
 msgid "service.default_server.certificate.action"
 msgstr "编辑证书覆盖"
 
@@ -7380,8 +8271,29 @@ msgstr "默认服务器"
 msgid "service.default_server.single_site"
 msgstr "当 MULTISITE 设置为 yes 时,默认服务器变为可配置;在单站点模式下,它保留内置行为,响应不匹配任何已配置服务的请求。"
 
-msgid "service.mode.help"
-msgstr "仅重定向服务只执行重定向：没有反向代理、不提供文件、没有自定义 NGINX 片段、没有模板，也没有附加的 upstream 或工作流。在其他方面它仍是完整的服务。该模式必须显式声明，绝不会从重定向设置中推断。一旦仅重定向计费上线，它将不再占用您的 PRO 服务配额。"
+msgid "service.mode.reason.attachment_other"
+msgstr "An attached resource of type “%(kind)s” is not allowed on a redirect-only service."
+
+msgid "service.mode.reason.attachment_upstream"
+msgstr "An attached upstream is not allowed on a redirect-only service."
+
+msgid "service.mode.reason.attachment_workflow"
+msgstr "An attached workflow is not allowed on a redirect-only service."
+
+msgid "service.mode.reason.custom_configs"
+msgstr "Custom configurations attached: %(count)s."
+
+msgid "service.mode.reason.default_not_allowed"
+msgstr "%(setting)s defaults to %(value)s, which a redirect-only service cannot use."
+
+msgid "service.mode.reason.no_target"
+msgstr "No redirect target is set (REDIRECT_TO)."
+
+msgid "service.mode.reason.not_allowed"
+msgstr "%(setting)s cannot be set on a redirect-only service."
+
+msgid "service.mode.reason.only_value"
+msgstr "%(setting)s is set to %(value)s; a redirect-only service needs %(allowed)s."
 
 msgid "service.mode.redirect_only"
 msgstr "仅重定向"
@@ -7587,6 +8499,9 @@ msgstr "无法在保留服务 %(default_server_id)s 上设置 SERVER_TYPE：它�
 msgid "services.flash.do_not_have_permission_change_service"
 msgstr "您没有更改服务模式的权限"
 
+msgid "services.flash.export_redacted_cannot_be_imported"
+msgstr "The export contains redacted settings and cannot be imported."
+
 msgid "services.flash.failed_delete_drafted_autoconf_service"
 msgstr "删除草稿 autoconf 服务 %(service_id)s 失败：%(message)s"
 
@@ -7640,6 +8555,9 @@ msgstr "未选择任何服务。"
 
 msgid "services.flash.plugin_does_not_apply_default_server"
 msgstr "此插件不适用于默认服务器"
+
+msgid "services.flash.raw_repeated_settings"
+msgstr "Nothing was saved: these settings are set more than once with different values: %(settings)s. Keep one line for each."
 
 msgid "services.flash.refusing_extract_archive_uncompressed_size_exceeds"
 msgstr "拒绝解压归档文件：解压后大小超过安全限制。"
@@ -7730,6 +8648,54 @@ msgstr "上传的归档文件必须包含 services_export.env 和/或 configs_ex
 
 msgid "services.flash.uploaded_file_not_valid_zip_archive"
 msgstr "上传的文件不是有效的 zip 归档文件。"
+
+msgid "services.new.core_templates"
+msgstr "BunkerWeb templates"
+
+msgid "services.new.customize"
+msgstr "Customize the template now"
+
+msgid "services.new.customize_desc"
+msgstr "Opens the service configuration right after creation, to adjust its settings before it goes online."
+
+msgid "services.new.draft_note"
+msgstr "The service is created as a draft: it receives no traffic until you put it online."
+
+msgid "services.new.error_empty"
+msgstr "Enter the domain the service answers to."
+
+msgid "services.new.error_invalid"
+msgstr "%(name)s is not a valid server name, for example app.example.com."
+
+msgid "services.new.error_taken"
+msgstr "%(name)s is already a service. Pick another name."
+
+msgid "services.new.installed_templates"
+msgstr "Installed templates"
+
+msgid "services.new.lead"
+msgstr "Name the service and pick the template it starts from."
+
+msgid "services.new.name_hint"
+msgstr "One or more domains, separated by spaces. The first one names the service."
+
+msgid "services.new.template_desc.api"
+msgstr "Basic settings when using BunkerWeb's API."
+
+msgid "services.new.template_desc.high"
+msgstr "Advanced security level with focus on robust security measures and comprehensive protection."
+
+msgid "services.new.template_desc.low"
+msgstr "Basic security level that provides essential settings for web application protection."
+
+msgid "services.new.template_desc.medium"
+msgstr "Balanced security level that offers a mix of security features and performance optimizations."
+
+msgid "services.new.template_desc.none"
+msgstr "Default values and global settings only."
+
+msgid "services.new.title"
+msgstr "New service"
 
 msgid "services.online"
 msgstr "在线"
@@ -8157,11 +9123,20 @@ msgstr "%(count)s 项设置"
 msgid "settings_page.count_filtered"
 msgstr "共 %(total)s 项设置，显示 %(shown)s 项"
 
+msgid "settings_page.count_one"
+msgstr "%(count)s setting"
+
 msgid "settings_page.groups_link"
 msgstr "管理资源组"
 
 msgid "settings_page.groups_link_hint"
 msgstr "可重复使用的 IP、网络和国家/地区列表，此插件的设置可引用这些列表。"
+
+msgid "settings_page.mode_desc_compose"
+msgstr "Turn plugins on or off for all services."
+
+msgid "settings_page.mode_desc_raw"
+msgstr "One KEY=value per line, applied to all services."
 
 msgid "settings_page.no_match"
 msgstr "没有符合搜索条件的设置。"
@@ -8235,6 +9210,9 @@ msgstr "已从 %(name)s 加载 · 字符数：%(count)s"
 msgid "setup.file.read_error"
 msgstr "读取文件时出错"
 
+msgid "setup.flash.admin_email_invalid"
+msgstr "The admin email is not a valid email address."
+
 msgid "setup.flash.admin_email_too_long_must_less"
 msgstr "管理员电子邮件过长。必须少于 256 个字符。"
 
@@ -8267,6 +9245,9 @@ msgstr "主机名不能为空。"
 
 msgid "setup.flash.hostname_not_valid"
 msgstr "主机名无效。"
+
+msgid "setup.flash.license_key_invalid"
+msgstr "The PRO license key is not valid."
 
 msgid "setup.flash.missing_either_one_following_parameters"
 msgstr "缺少以下参数中的任意一个：%(value)s。"
@@ -8346,6 +9327,9 @@ msgstr "完成设置后将激活许可证。"
 msgid "setup.step3.label.pro_benefits"
 msgstr "PRO 权益"
 
+msgid "setup.step3.no_license_yet"
+msgstr "Don't have a license yet?"
+
 msgid "setup.step3.pro_benefit_1_description"
 msgstr "解锁所有高级功能，包括增强的安全性、性能和管理工具。"
 
@@ -8409,6 +9393,9 @@ msgstr "账户"
 msgid "shell.contrast.toggle"
 msgstr "高对比度"
 
+msgid "shell.contrast.tooltip"
+msgstr "High contrast (accessibility)"
+
 msgid "shell.density.toggle"
 msgstr "紧凑密度"
 
@@ -8439,8 +9426,14 @@ msgstr "全部标为已读"
 msgid "shell.notifications.mark_read"
 msgstr "标为已读"
 
+msgid "shell.notifications.no_match"
+msgstr "No notification matches. Try another word or type."
+
 msgid "shell.notifications.none_unread"
 msgstr "没有未读通知。"
+
+msgid "shell.notifications.search"
+msgstr "Search notifications"
 
 msgid "shell.notifications.tab_all"
 msgstr "全部"
@@ -8451,11 +9444,29 @@ msgstr "未读"
 msgid "shell.notifications.title"
 msgstr "通知"
 
+msgid "shell.notifications.type_all"
+msgstr "All types"
+
+msgid "shell.notifications.type_label"
+msgstr "Notification type"
+
 msgid "shell.notifications.unread_count"
 msgstr "未读：%(count)s 条"
 
 msgid "shell.notifications.unread_prefix"
 msgstr "未读："
+
+msgid "shell.read_only.badge"
+msgstr "Read-only"
+
+msgid "shell.read_only.database"
+msgstr "The database is read-only: changes cannot be saved."
+
+msgid "shell.read_only.title"
+msgstr "Read-only access"
+
+msgid "shell.read_only.user"
+msgstr "Your account can browse everything, but it cannot save changes."
 
 msgid "shell.search.kind_page"
 msgstr "页面"
@@ -8499,6 +9510,18 @@ msgstr "主题"
 msgid "shell.top_navigation"
 msgstr "顶部栏"
 
+msgid "states.empty.chart"
+msgstr "The chart fills in once traffic is recorded."
+
+msgid "states.empty.items"
+msgstr "Items appear here as soon as BunkerWeb records them."
+
+msgid "states.nothing_recorded"
+msgstr "Nothing recorded yet"
+
+msgid "states.unknown_aria"
+msgstr "Unknown, no data yet"
+
 msgid "status.active"
 msgstr "有效"
 
@@ -8518,7 +9541,7 @@ msgid "status.deferred"
 msgstr "已推迟"
 
 msgid "status.deferred_tooltip"
-msgstr "已推迟——正在等待实例启动:%(reason)s"
+msgstr "交付已推迟:%(reason)s"
 
 msgid "status.done"
 msgstr "已完成"
@@ -8670,6 +9693,9 @@ msgstr "指标插件未激活；因此，没有可用信息。"
 msgid "status.plugin_page.status.not_available"
 msgstr "插件页面在 Beta 阶段尚不可用。"
 
+msgid "status.redirecting"
+msgstr "Redirecting…"
+
 msgid "status.reverse_proxy_configured"
 msgstr "Web 界面已配置反向代理。请继续下一步。"
 
@@ -8715,8 +9741,20 @@ msgstr "用于支持请求的导出文件。需要写入权限，且会隐去机
 msgid "support.attach_title"
 msgstr "待附加的诊断信息"
 
+msgid "support.button.open_docs"
+msgstr "Open docs"
+
 msgid "support.card.community.title"
 msgstr "社区"
+
+msgid "support.card.contact.form"
+msgstr "Contact form"
+
+msgid "support.card.contact.help"
+msgstr "Questions about a PRO license, an order or a deployment: write to the Bunkerity team."
+
+msgid "support.card.contact.title"
+msgstr "Contact the team"
 
 msgid "support.card.docs.title"
 msgstr "文档"
@@ -8967,6 +10005,12 @@ msgstr "筛选"
 msgid "table_system.filters"
 msgstr "筛选条件"
 
+msgid "table_system.first_page"
+msgstr "First page"
+
+msgid "table_system.last_page"
+msgstr "Last page"
+
 msgid "table_system.leave"
 msgstr "不保存并离开"
 
@@ -8976,8 +10020,23 @@ msgstr "未保存的更改将丢失。"
 msgid "table_system.leave_title"
 msgstr "不保存就离开？"
 
+msgid "table_system.more_actions"
+msgstr "More actions"
+
 msgid "table_system.multiple_actions"
 msgstr "所选项目的批量操作"
+
+msgid "table_system.next_page"
+msgstr "Next page"
+
+msgid "table_system.per_page"
+msgstr "_MENU_ per page"
+
+msgid "table_system.previous_page"
+msgstr "Previous page"
+
+msgid "table_system.range_info"
+msgstr "%(range)s of %(total)s"
 
 msgid "table_system.show_all"
 msgstr "显示全部"
@@ -9053,6 +10112,12 @@ msgstr "发生错误，请重试。"
 
 msgid "template.editor.error_missing_endpoint"
 msgstr "无法确定提交端点。"
+
+msgid "template.editor.error_session_invalidated"
+msgstr "您的会话已过期或已失效。保存前请重新登录。"
+
+msgid "template.editor.error_waf_blocked"
+msgstr "Web 应用防火墙（ModSecurity）拦截了此请求：%(time)s 对 %(endpoint)s 的 HTTP 403。请在该请求对应的 BunkerWeb 错误日志条目中查找规则 ID。"
 
 msgid "template.editor.heading_create"
 msgstr "创建模板"
@@ -9137,6 +10202,12 @@ msgstr "已上传 %(total)s 个配置中的 %(uploaded)s 个。仍然缺少: %(m
 
 msgid "template.editor.missing_configs_upload_success"
 msgstr "已成功上传 %(count)s 个配置文件"
+
+msgid "template.editor.mode_desc"
+msgstr "Compose edits the template field by field; Raw edits its JSON."
+
+msgid "template.editor.mode_label"
+msgstr "Edit mode"
 
 msgid "template.editor.multiselect_placeholder"
 msgstr "选择选项"
@@ -9231,6 +10302,9 @@ msgstr "拖放模板 JSON 文件（仅限 .json）以替换当前内容。"
 msgid "template.editor.raw_editor_help"
 msgstr "将完整的模板定义编辑为 JSON。切换回简单模式会验证并重新加载可视化编辑器。"
 
+msgid "template.editor.raw_editor_help_compose"
+msgstr "Edit the complete template definition as JSON. Switching back to Compose validates the JSON and reloads it there."
+
 msgid "template.editor.raw_editor_import_success"
 msgstr "模板 JSON 成功导入。"
 
@@ -9323,6 +10397,9 @@ msgstr "只读"
 
 msgid "template.editor.readonly_user"
 msgstr "您具有只读权限。请联系管理员以申请写入权限。"
+
+msgid "template.editor.review_help"
+msgstr "Check what the template holds, then save it."
 
 msgid "template.editor.select_config_placeholder"
 msgstr "选择一个配置"
@@ -9480,6 +10557,18 @@ msgstr "不可用"
 msgid "template.editor.summary_metadata_updated"
 msgstr "最后更新"
 
+msgid "template.editor.tab_general"
+msgstr "General"
+
+msgid "template.editor.tab_has_errors"
+msgstr "Has problems"
+
+msgid "template.editor.tab_review"
+msgstr "Review"
+
+msgid "template.editor.tabs_label"
+msgstr "Template content"
+
 msgid "template.editor.validation_config_name_required"
 msgstr "定义配置时必须指定名称。"
 
@@ -9621,6 +10710,9 @@ msgstr "模板 %(template)s 已导入。"
 msgid "templates.flash.no_templates_selected_deletion"
 msgstr "未选择要删除的模板。"
 
+msgid "templates.flash.redacted_cannot_be_saved"
+msgstr "A template holding redacted settings cannot be saved. Reload it with write access and try again."
+
 msgid "templates.flash.replaced"
 msgstr "模板 %(template)s 已替换。"
 
@@ -9717,6 +10809,9 @@ msgstr "搜索模板..."
 msgid "templates.subtitle"
 msgstr "可重用配置模板，用于您的服务：捆绑设置、步骤和自定义配置，然后创建、克隆或删除它们。"
 
+msgid "templates.tab_installed"
+msgstr "Installed"
+
 msgid "templates.tag.config"
 msgstr "自定义配置：%(name)s"
 
@@ -9729,6 +10824,12 @@ msgstr "插件：%(name)s"
 msgid "templates.title"
 msgstr "服务模板"
 
+msgid "templates.type.custom"
+msgstr "Custom"
+
+msgid "templates.type.plugin"
+msgstr "Plugin"
+
 msgid "theme.dark"
 msgstr "深色"
 
@@ -9740,6 +10841,9 @@ msgstr "系统"
 
 msgid "threatmap.attacks_24h"
 msgstr "最近 24 小时已拦截"
+
+msgid "threatmap.attacks_blocked"
+msgstr "Attacks blocked"
 
 msgid "threatmap.attacks_today"
 msgstr "今日攻击"
@@ -9777,6 +10881,9 @@ msgstr "报告持久化已关闭"
 msgid "threatmap.empty_help"
 msgstr "可能是过去 24 小时内没有请求被拦截，也可能是报告尚未采集。"
 
+msgid "threatmap.empty_list"
+msgstr "Nothing blocked in the last 24 hours"
+
 msgid "threatmap.empty_title"
 msgstr "此时间段内没有拦截记录"
 
@@ -9795,6 +10902,18 @@ msgstr "报告大约每分钟写入数据库一次，因此地图比真实流量
 msgid "threatmap.fullscreen"
 msgstr "全屏"
 
+msgid "threatmap.last_24h"
+msgstr "Last 24 hours"
+
+msgid "threatmap.live"
+msgstr "Live"
+
+msgid "threatmap.live_paused"
+msgstr "Live feed paused"
+
+msgid "threatmap.live_resumed"
+msgstr "Live feed resumed"
+
 msgid "threatmap.map_sub"
 msgstr "弧线表示来源国家/地区，而非精确位置"
 
@@ -9809,6 +10928,18 @@ msgstr "未定位"
 
 msgid "threatmap.open_live"
 msgstr "实时视图"
+
+msgid "threatmap.pause_live"
+msgstr "Pause live"
+
+msgid "threatmap.paused"
+msgstr "Paused"
+
+msgid "threatmap.reason_caption"
+msgstr "%(share)s of blocked requests"
+
+msgid "threatmap.resume_live"
+msgstr "Resume live"
 
 msgid "threatmap.rolling_window"
 msgstr "滚动时间窗口，约每 30 秒刷新一次"
@@ -9825,11 +10956,17 @@ msgstr "这些数据已停止更新。指标服务没有响应。"
 msgid "threatmap.subtitle"
 msgstr "过去 24 小时内您的实例所拦截流量的来源。"
 
+msgid "threatmap.target_caption"
+msgstr "%(count)s attacks blocked"
+
 msgid "threatmap.ticker_caption"
 msgstr "最近拦截的请求"
 
 msgid "threatmap.ticker_title"
 msgstr "实时事件"
+
+msgid "threatmap.top_country"
+msgstr "Top: %(name)s"
 
 msgid "threatmap.top_origins"
 msgstr "主要来源"
@@ -9849,8 +10986,20 @@ msgstr "主要目标"
 msgid "threatmap.updated"
 msgstr "更新于"
 
+msgid "threatmap.updated_just_now"
+msgstr "Updated just now"
+
+msgid "threatmap.updated_minutes"
+msgstr "Updated %(count)s min ago"
+
+msgid "threatmap.updated_seconds"
+msgstr "Updated %(count)s s ago"
+
 msgid "timings.all_phases"
 msgstr "所有阶段"
+
+msgid "timings.all_plugins"
+msgstr "All plugins"
 
 msgid "timings.calls"
 msgstr "调用次数"
@@ -9870,6 +11019,12 @@ msgstr "插件计时已关闭"
 msgid "timings.export_csv"
 msgstr "导出 CSV"
 
+msgid "timings.filters"
+msgstr "Filters"
+
+msgid "timings.filters_reset"
+msgstr "Reset"
+
 msgid "timings.flash.error_fetching_plugin_timings"
 msgstr "获取插件耗时时出错：%(message)s"
 
@@ -9885,6 +11040,12 @@ msgstr "平均"
 msgid "timings.mean_request"
 msgstr "平均请求时间"
 
+msgid "timings.min_calls"
+msgstr "Minimum calls"
+
+msgid "timings.min_mean"
+msgstr "Minimum mean (µs)"
+
 msgid "timings.no_match"
 msgstr "没有符合这些筛选条件的耗时记录"
 
@@ -9896,6 +11057,9 @@ msgstr "此阶段并非每个请求运行一次，因此没有占比。"
 
 msgid "timings.partial"
 msgstr "部分实例没有响应。以下数据仅涵盖已响应的实例。"
+
+msgid "timings.per_request_us"
+msgstr "Microseconds per request"
 
 msgid "timings.phase"
 msgstr "阶段"
@@ -9923,6 +11087,12 @@ msgstr "占比"
 
 msgid "timings.share_help"
 msgstr "占比是插件总时间相对于请求总时间的比例。并非每个请求执行一次的阶段（worker 启动、后台计时器和内部 API）没有占比，并显示短横线。"
+
+msgid "timings.slowest"
+msgstr "Slowest plugins"
+
+msgid "timings.slowest_sub"
+msgstr "Mean time added to one request"
 
 msgid "timings.subtitle"
 msgstr "每个插件在各请求阶段所需的时间，从所有实例实时读取并合并。"
@@ -10055,6 +11225,9 @@ msgstr "删除 %(name)s"
 
 msgid "tooltip.button.delete_workflow"
 msgstr "删除 %(name)s"
+
+msgid "tooltip.button.edit_ban"
+msgstr "Edit reason or expiration"
 
 msgid "tooltip.button.edit_redirect"
 msgstr "编辑 %(name)s"
@@ -10298,6 +11471,9 @@ msgstr "克隆服务 %(name)s"
 
 msgid "tooltip.link.clone_template"
 msgstr "克隆模板 %(template)s"
+
+msgid "tooltip.link.configure_service"
+msgstr "Configure service %(service)s"
 
 msgid "tooltip.link.download_file"
 msgstr "下载 %(filename)s"
@@ -10689,6 +11865,9 @@ msgstr "服务的安全模式（阻止或检测）"
 msgid "tooltip.table.services.select_all"
 msgstr "选择所有服务"
 
+msgid "tooltip.table.services.status"
+msgstr "Status of the Service (Online or Draft)"
+
 msgid "tooltip.table.services.template"
 msgstr "服务使用的模板"
 
@@ -10794,6 +11973,9 @@ msgstr "ZeroSSL API 重试之间的延迟秒数。"
 msgid "totp.cant_access"
 msgstr "无法访问您的身份验证器？"
 
+msgid "totp.code_aria"
+msgstr "6-digit authentication code"
+
 msgid "totp.flash.database_read_only_recovery_code_used"
 msgstr "数据库为只读，您使用的恢复代码仍然有效。"
 
@@ -10823,6 +12005,9 @@ msgstr "输入来自您的身份验证器应用程序的代码。"
 
 msgid "totp.subtitle_security_key"
 msgstr "请使用安全密钥确认您的身份。"
+
+msgid "totp.success.security_key"
+msgstr "Security key verified"
 
 msgid "totp.title"
 msgstr "双重验证"
@@ -11129,6 +12314,9 @@ msgstr "此字段"
 msgid "validation.dns_challenge_field_required"
 msgstr "使用 DNS 挑战时，此字段为必填项。"
 
+msgid "validation.email_invalid"
+msgstr "Enter a valid email address."
+
 msgid "validation.invalid_date"
 msgstr "无效日期"
 
@@ -11159,11 +12347,20 @@ msgstr "%(field)s 是必填项。"
 msgid "validation.server_name_check_failed"
 msgstr "服务器名称检查失败"
 
+msgid "validation.server_name_check_unavailable"
+msgstr "The server name could not be checked from here."
+
 msgid "validation.server_name_choose_different"
 msgstr "请选择其他服务器名称。"
 
 msgid "validation.server_name_invalid"
 msgstr "服务器名称无效。"
+
+msgid "validation.server_name_named_not_unique"
+msgstr "Server name \"%(name)s\" is not unique."
+
+msgid "validation.server_name_not_checked"
+msgstr "Server name not checked"
 
 msgid "validation.server_name_not_unique"
 msgstr "服务器名称不唯一。"
@@ -11180,6 +12377,9 @@ msgstr "对于特定于服务的封禁，必须选择一个服务。"
 msgid "validation.zerossl_email_or_api_key_required"
 msgstr "ZeroSSL 需要邮箱或 ZeroSSL API 密钥。"
 
+msgid "web_cache.all_states"
+msgstr "All states"
+
 msgid "web_cache.available"
 msgstr "可用"
 
@@ -11191,9 +12391,6 @@ msgstr "状态"
 
 msgid "web_cache.cached_files"
 msgstr "缓存文件"
-
-msgid "web_cache.compact"
-msgstr "紧凑"
 
 msgid "web_cache.counters_window"
 msgstr "自各实例重启以来"
@@ -11254,6 +12451,18 @@ msgstr "命中率"
 
 msgid "web_cache.instance"
 msgstr "实例"
+
+msgid "web_cache.instances"
+msgstr "Instances"
+
+msgid "web_cache.instances_none"
+msgstr "No instance matches the search or the filter."
+
+msgid "web_cache.instances_search"
+msgstr "Search instance, host or path"
+
+msgid "web_cache.instances_sub"
+msgstr "%(reporting)s of %(total)s reporting"
 
 msgid "web_cache.invalidate"
 msgstr "使缓存失效"
@@ -11446,6 +12655,9 @@ msgstr "条件类型"
 
 msgid "workflows.aria.crowdsecField"
 msgstr "CrowdSec 事实"
+
+msgid "workflows.aria.deleteRule"
+msgstr "Delete rule %(n)s"
 
 msgid "workflows.aria.denyStatus"
 msgstr "拒绝状态码"
@@ -11894,6 +13106,9 @@ msgstr "规则按顺序评估，首个匹配的规则生效。带请求率阈值
 msgid "workflows.port.active_rules"
 msgstr "%(count)s 条生效中"
 
+msgid "workflows.port.attach_open"
+msgstr "Not attached: attach %(name)s to services"
+
 msgid "workflows.port.attachment"
 msgstr "关联状态"
 
@@ -11944,6 +13159,11 @@ msgstr "工作流程详情"
 
 msgid "workflows.port.select_workflows"
 msgstr "选择工作流程"
+
+#. plural pair; 1 form(s) for zh, singular in slot 0
+msgid "workflows.port.service_chip"
+msgid_plural "workflows.port.service_chip_plural"
+msgstr[0] "%(count)s service"
 
 msgid "workflows.port.services_count"
 msgstr "服务：%(count)s"
@@ -12377,9 +13597,6 @@ msgstr "任意操作"
 msgid "workflows.toolbar.any_state"
 msgstr "任意状态"
 
-msgid "workflows.toolbar.back_to_top"
-msgstr "返回顶部"
-
 msgid "workflows.toolbar.collapse_all"
 msgstr "全部折叠"
 
@@ -12410,8 +13627,17 @@ msgstr "状态"
 msgid "workflows.toolbar.filters"
 msgstr "筛选条件"
 
+msgid "workflows.toolbar.first_rule"
+msgstr "Go to the first rule"
+
 msgid "workflows.toolbar.full_height"
 msgstr "完整高度"
+
+msgid "workflows.toolbar.jump"
+msgstr "Jump in the rule list"
+
+msgid "workflows.toolbar.last_rule"
+msgstr "Go to the last rule"
 
 msgid "workflows.toolbar.limit_height"
 msgstr "限制高度"

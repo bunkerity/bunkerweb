@@ -133,7 +133,12 @@
     "subtitle": "عناوين IP المحظورة عبر مثيلات BunkerWeb الخاصة بك — أضف، أو احذف، أو اضبط مدة الحظر.",
     "stats": {
       "card": {
-        "by_reason": "عمليات الحظر حسب السبب"
+        "by_reason": "عمليات الحظر حسب السبب",
+        "by_reason_subtitle": "Share of active bans",
+        "by_country": "Bans by country",
+        "by_country_subtitle": "Origin of active bans",
+        "time_left": "Time left",
+        "time_left_subtitle": "Active bans by remaining duration"
       },
       "tile": {
         "active": "عمليات الحظر النشطة",
@@ -141,11 +146,36 @@
         "countries": "البلدان",
         "expiring": "تنتهي خلال ≤ 1 ساعة",
         "expiring_caption": "تدوير تلقائي",
-        "permanent": "عمليات الحظر الدائمة"
+        "permanent": "عمليات الحظر الدائمة",
+        "global": "Global scope",
+        "global_caption": "{{count}} on one service",
+        "manual": "Manual",
+        "manual_caption": "Added by an admin",
+        "top_reason": "Top reason",
+        "top_reason_caption": "{{reason}} · {{count}} of {{total}}",
+        "single_ips": "Single IPs",
+        "single_ips_caption": "IPv4 {{v4}} · IPv6 {{v6}}",
+        "countries_caption": "Top: {{list}}",
+        "permanent_caption": "Never expire on their own"
       },
       "reasons": {
         "head_reason": "السبب",
         "meta": "{{count}} عمليات حظر نشطة"
+      },
+      "center": {
+        "active": "active bans",
+        "countries": "countries"
+      },
+      "head": {
+        "bans": "Bans"
+      },
+      "time_left": {
+        "le_1h": "≤ 1 h",
+        "le_24h": "1 – 24 h",
+        "le_7d": "1 – 7 d",
+        "gt_7d": "> 7 d",
+        "permanent": "Permanent",
+        "soon": "lift within 1 h"
       }
     },
     "flash": {
@@ -177,7 +207,9 @@
       "invalid_bans_parameter_bans_ban": "معامل الحظر غير صالح في /bans/ban.",
       "invalid_filtered_ban_source": "مصدر الحظر المُصفّى غير صالح.",
       "unban_crowdsec_needs_review": "عنوان IP هذا محظور بحظر CrowdSec. ألغِ حظره من صفه في الجدول، الذي يعرض قرارات CrowdSec التي ستُحذف.",
-      "unban_crowdsec_forbidden": "تم رفض الإذن. يتطلب إلغاء حظر CrowdSec الصلاحيتين ban_delete وcrowdsec_delete على كل اتصال CrowdSec معني."
+      "unban_crowdsec_forbidden": "تم رفض الإذن. يتطلب إلغاء حظر CrowdSec الصلاحيتين ban_delete وcrowdsec_delete على كل اتصال CrowdSec معني.",
+      "edit_lease_refused": "{{ip}} is a CrowdSec lease and cannot be edited.",
+      "ban_not_found": "No active ban found for {{ip}}."
     },
     "kind": {
       "crowdsec_lease": "إيجار CrowdSec"
@@ -222,6 +254,26 @@
       "on": "التحديث التلقائي مفعّل، كل 10 ثوانٍ.",
       "off": "التحديث التلقائي متوقف مؤقتًا.",
       "updated": "تم تحديث الحظر: {{added}} جديدة، و{{removed}} منتهية الصلاحية."
+    },
+    "tab": {
+      "active": "Active bans",
+      "trends": "Trends"
+    },
+    "empty": {
+      "title": "No active bans",
+      "reasons_text": "Each ban is counted under the rule or plugin that triggered it.",
+      "countries_text": "Bans whose IP has a known location are counted by country."
+    },
+    "permanent_warning": "Permanent ban: it never expires and must be removed by hand.",
+    "edit": {
+      "title": "Edit ban",
+      "lead_prefix": "Ban on",
+      "lead_suffix": "Changes apply on every instance.",
+      "reason_help": "Shown in the Bans table and in reports.",
+      "expiration": "Expiration",
+      "keep_current": "Keep current",
+      "current": "Currently:",
+      "submit": "Save"
     }
   },
   "breadcrumb": {
@@ -371,7 +423,14 @@
     "see_all_releases": "عرض كل الإصدارات",
     "service_mode_standard": "العودة إلى الوضع القياسي",
     "service_mode_redirect_only": "إعلانها كإعادة توجيه فقط",
-    "confirm_service_mode": "تأكيد"
+    "confirm_service_mode": "تأكيد",
+    "signing_in": "Signing in…",
+    "verifying": "Verifying…",
+    "update_password": "Update password",
+    "new_service": "New service",
+    "create": "Create",
+    "create_and_customize": "Create and customize",
+    "undo": "Undo"
   },
   "cache": {
     "kpi_files": "الملفات",
@@ -390,6 +449,17 @@
       "error_fetching_cache_files": "خطأ في جلب ملفات ذاكرة التخزين المؤقت: {{message}}",
       "invalid_cache_files_parameter": "معامل ملفات ذاكرة التخزين المؤقت غير صالح",
       "no_cache_files_selected": "لم يتم تحديد أي ملفات ذاكرة مؤقتة"
+    },
+    "card": {
+      "age": "File age",
+      "age_sub": "Time since last refresh"
+    },
+    "age": {
+      "lt_1h": "< 1 h",
+      "lt_24h": "1 – 24 h",
+      "lt_7d": "1 – 7 d",
+      "gt_7d": "> 7 d",
+      "fresh": "fresh (< 24 h)"
     }
   },
   "configs": {
@@ -482,6 +552,11 @@
       "name_help": "استخدم الأحرف أو الأرقام أو الشرطات أو الشرطات السفلية. تُضاف اللاحقة .conf على القرص.",
       "editor_help": "عدّل محتوى NGINX أو ModSecurity. احفظ باستخدام Ctrl+S أو Command+S.",
       "editor_title": "محتوى التكوين"
+    },
+    "empty": {
+      "title": "No custom configs yet",
+      "text": "Custom configs add NGINX or ModSecurity snippets to every service or to one of them.",
+      "import": "Import"
     }
   },
   "country": {
@@ -798,14 +873,24 @@
         "count": "العدد",
         "subtitle": "الطلبات المحظورة مع مرور الوقت",
         "time": "الوقت",
-        "title": "حالة الحظر مع مرور الوقت"
+        "title": "Blocking history"
       },
       "request_status": {
         "blocked": "الطلبات المحظورة",
         "title": "توزيع حالة الطلبات",
         "http_304": "304 لم يتم التعديل",
         "http_404": "404 غير موجود",
-        "http_429": "429 تجاوز حد المعدل"
+        "http_429": "429 تجاوز حد المعدل",
+        "http_200": "200 OK",
+        "http_301": "301 Moved",
+        "http_302": "302 Redirect",
+        "http_401": "401 Unauthorized",
+        "http_403": "403 Blocked",
+        "class_5xx": "{{code}} Server Error",
+        "class_4xx": "{{code}} Client Error",
+        "class_3xx": "{{code}} Redirect",
+        "class_2xx": "{{code}} Success",
+        "class_other": "HTTP {{code}}"
       },
       "top_blocked_ips": {
         "most_blocked": "IP الأكثر حظرًا",
@@ -818,7 +903,7 @@
       },
       "timeseries": {
         "series": "محظورة",
-        "title": "الطلبات المحظورة بمرور الوقت (النطاق المحدد)"
+        "title": "Blocked requests (selected range)"
       },
       "tooltip": {
         "blocked_one": "تم حظر {{count}}",
@@ -859,7 +944,9 @@
       "renews": "تجديد",
       "services_licensed": "خدمات {{count}} مرخصة",
       "trend_vs_prev": "مقارنة مع السابقة",
-      "vs_prev": "مقارنة مع السابقة"
+      "vs_prev": "مقارنة مع السابقة",
+      "open_source_edition": "Open-source edition",
+      "see_pro_plans": "See PRO plans"
     },
     "panel": {
       "timeseries_sub": "النطاق المحدد",
@@ -867,7 +954,7 @@
       "status_sub": "رموز استجابة HTTP",
       "reasons_sub": "حسب القاعدة المشغلة",
       "map_sub": "مرر المؤشر لعرض التفاصيل",
-      "blocking_sub": "المحظورة مقابل المسموح بها"
+      "blocking_sub": "Blocked requests over the stats window"
     }
   },
   "datatable": {
@@ -1109,7 +1196,8 @@
     "report_details_load_failed": "تعذر تحميل تفاصيل التقرير.",
     "report_identifier_missing": "معرّف التقرير مفقود",
     "security_key_verification_failed": "تعذر التحقق من مفتاح الأمان. حاول مرة أخرى.",
-    "webauthn_request_failed": "فشل طلب مفتاح الأمان. حاول مرة أخرى."
+    "webauthn_request_failed": "فشل طلب مفتاح الأمان. حاول مرة أخرى.",
+    "config_task_lost": "Your last change was not saved: the task applying it was interrupted. Check the page and try again."
   },
   "flash": {
     "check_jobs_for_details": "راجع صفحة المهام للحصول على التفاصيل.",
@@ -1136,7 +1224,7 @@
     "error_fetching_instances": "خطأ في جلب المثيلات",
     "description_too_long": "لا يمكن أن يتجاوز الوصف 4000 حرف",
     "cors_or_ajax_request_required": "مطلوب طلب CORS أو AJAX",
-    "configuration_pending_instance": "التهيئة لم تُطبَّق بعد — في انتظار تشغيل نسخة."
+    "configuration_pending_instance": "التهيئة لم تُطبَّق بعد — تم تأجيل التسليم وستُعاد المحاولة تلقائيًا."
   },
   "footer": {
     "blog": "المدونة",
@@ -1257,6 +1345,9 @@
       "password_number": "يجب أن تحتوي كلمة المرور على رقم واحد على الأقل.",
       "password_special": "يجب أن تحتوي كلمة المرور على حرف خاص واحد على الأقل.",
       "password_uppercase": "يجب أن تحتوي كلمة المرور على حرف كبير واحد على الأقل."
+    },
+    "aria": {
+      "show_password": "Show password"
     }
   },
   "input_list": {
@@ -1307,6 +1398,24 @@
       "missing_instance_hostname_parameter_instances_new": "معامل اسم مضيف المثيل مفقود في /instances/new.",
       "hostname_already_in_use": "اسم المضيف {{hostname}} مستخدم بالفعل.",
       "could_not_create_instance": "تعذّر إنشاء المثيل: {{message}}"
+    },
+    "fleet": {
+      "last_seen": {
+        "title": "Last seen",
+        "subtitle": "Time since each instance last reported",
+        "within": "of {{total}} within 30 s"
+      },
+      "seen": {
+        "lt30": "< 30 s",
+        "lt5m": "30 s – 5 min",
+        "lt1h": "5 min – 1 h",
+        "gt1h": "> 1 h",
+        "never": "Never"
+      },
+      "types": {
+        "title": "Integration types",
+        "subtitle": "How each instance is deployed"
+      }
     }
   },
   "interval": {
@@ -1331,7 +1440,11 @@
       "async": "غير متزامن",
       "failed_last_run": "فشل التشغيل الأخير",
       "reload_required": "إعادة التحميل مطلوبة",
-      "total": "إجمالي المهام"
+      "total": "إجمالي المهام",
+      "total_caption": "Across {{count}} plugins",
+      "success": "Successful runs",
+      "success_caption": "{{pct}}% of {{runs}} recorded runs",
+      "failed_caption": "See the run history"
     },
     "flash": {
       "job_plugins_will_run_background_by": "ستُشغَّل إضافات المهمة في الخلفية بواسطة المجدول.",
@@ -1343,7 +1456,17 @@
     },
     "card": {
       "title": "المهام المجدولة",
-      "sub": "يشغّلها المجدول وفق فاصلها الزمني الخاص أو عند الطلب"
+      "sub": "يشغّلها المجدول وفق فاصلها الزمني الخاص أو عند الطلب",
+      "runs": "Runs",
+      "runs_sub": "By outcome · recorded runs",
+      "runs_center": "success",
+      "failures": "Failures",
+      "failures_sub": "Failed runs per day · last 7 days",
+      "failures_details": "Failed runs"
+    },
+    "run_confirm": {
+      "title": "Run now",
+      "text": "The scheduler runs these jobs in the background:"
     }
   },
   "legend": {
@@ -1435,8 +1558,11 @@
       "save_template": "جارٍ حفظ إعدادات القالب للخدمة {{service}}"
     },
     "totp": {
-      "token": "جارٍ التحقق من رمز TOTP.",
-      "security_key": "جارٍ التحقق من مفتاح الأمان."
+      "security_key_verified": "Security key verified. Redirecting...",
+      "verified": "Code verified. Redirecting..."
+    },
+    "login": {
+      "signed_in": "Signed in. Redirecting..."
     }
   },
   "login": {
@@ -1451,7 +1577,10 @@
     "or_use_password": "أو استخدم كلمة المرور",
     "notice_password_changed": "تم تغيير كلمة المرور الخاصة بك. سجّل الدخول باستخدام كلمة المرور الجديدة.",
     "notice_session_expired": "انتهت جلستك قبل أن يُحفظ التغيير، لذلك لم يتغيّر أي شيء. سجّل الدخول وحاول مرة أخرى.",
-    "notice_session_timeout": "تم تسجيل خروجك لأن جلستك بلغت الحد الزمني. سجّل الدخول للمتابعة."
+    "notice_session_timeout": "تم تسجيل خروجك لأن جلستك بلغت الحد الزمني. سجّل الدخول للمتابعة.",
+    "success": {
+      "passkey": "Signed in with a passkey"
+    }
   },
   "logs": {
     "annotation_error": "خطأ",
@@ -1478,7 +1607,8 @@
     "trimmed_notice": "--- تم إزالة {{count}} سطر من السجلات القديمة لتحسين الأداء ---",
     "flash": {
       "no_such_file": "لا يوجد ملف كهذا",
-      "invalid_file_path": "مسار الملف غير صالح"
+      "invalid_file_path": "مسار الملف غير صالح",
+      "admin_only": "The logs are restricted to administrators"
     },
     "all_sources": "كل المصادر (مباشر)",
     "collapse": "طي",
@@ -1491,7 +1621,8 @@
     "pause": "إيقاف مؤقت",
     "resume": "استئناف",
     "tailing_sources": "متابعة · {{count}} مصادر",
-    "taller": "أطول"
+    "taller": "أطول",
+    "live_trimmed_notice": "{{count}} older lines dropped; showing the latest {{limit}} lines. Select a file to view or download older logs."
   },
   "modal": {
     "body": {
@@ -1706,7 +1837,32 @@
         "no_page_title": "لا توجد صفحة لعرضها",
         "no_content_title": "لا يوجد ما يُعرض بعد",
         "global_settings": "الإعدادات العامة",
-        "deactivated_heading": "هذه الإضافة غير مستخدمة في أي مكان"
+        "deactivated_heading": "هذه الإضافة غير مستخدمة في أي مكان",
+        "top_ips": "Addresses appear here once requests from them are blocked.",
+        "top_countries": "Countries appear here once requests from them are blocked.",
+        "top_urls": "Paths appear here once requests to them are blocked."
+      },
+      "column": {
+        "code": "Code",
+        "count": "Count",
+        "ip": "IP",
+        "url": "URL",
+        "uri": "URI",
+        "id": "ID",
+        "date": "Date",
+        "country": "Country",
+        "server_name": "Server name",
+        "method": "Method",
+        "status": "Status",
+        "security_mode": "Security mode",
+        "ban_scope": "Ban scope",
+        "ban_time": "Ban time",
+        "threshold": "Threshold",
+        "count_time": "Count time",
+        "username": "Username",
+        "success": "Success",
+        "reason": "Reason",
+        "port": "Port"
       }
     },
     "type": {
@@ -1827,7 +1983,8 @@
     "tier": {
       "core": "إضافة CORE",
       "pro": "إضافة PRO",
-      "community": "إضافة مجتمعية"
+      "community": "إضافة مجتمعية",
+      "external": "External plugin"
     },
     "card": {
       "configure": "تكوين {{name}}",
@@ -1964,7 +2121,8 @@
     "tab": {
       "profile": "الملف الشخصي",
       "security": "الأمان",
-      "sessions": "الجلسات"
+      "sessions": "الجلسات",
+      "section": "Section"
     },
     "flash": {
       "passkey_has_successfully_deleted": "تم حذف مفتاح المرور بنجاح.",
@@ -1991,7 +2149,6 @@
       "email_too_long_must_less_than": "البريد الإلكتروني طويل جدًا. يجب أن يكون أقل من 256 حرفًا.",
       "two_factor_authentication_has_successfully_enabled": "تم تفعيل المصادقة الثنائية بنجاح.",
       "couldn_t_enable_two_factor_authentication": "تعذّر تفعيل المصادقة الثنائية: {{message}}",
-      "totp_token_invalid": "رمز totp غير صالح.",
       "two_factor_enrolment_expired_reload_page": "انتهت صلاحية تسجيل المصادقة الثنائية. أعد تحميل الصفحة وامسح رمز QR الجديد.",
       "two_factor_authentication_already_enabled": "المصادقة الثنائية مفعّلة بالفعل.",
       "two_factor_authentication_has_successfully_disabled": "تم تعطيل المصادقة الثنائية بنجاح.",
@@ -2008,15 +2165,23 @@
       "missing_totp_token_parameter_profile_totp": "معامل رمز totp مفقود في /profile/totp-enable.",
       "missing_current_password_parameter_profile_totp_3": "معامل كلمة المرور الحالية مفقود في /profile/totp-enable.",
       "missing_current_password_parameter_profile_totp_2": "معامل كلمة المرور الحالية مفقود في /profile/totp-disable.",
-      "missing_current_password_parameter_profile_totp": "معامل كلمة المرور الحالية مفقود في /profile/totp-refresh."
+      "missing_current_password_parameter_profile_totp": "معامل كلمة المرور الحالية مفقود في /profile/totp-refresh.",
+      "email_updated": "Your email address has been saved."
     },
-    "title": "ملفك الشخصي"
+    "title": "ملفك الشخصي",
+    "password": {
+      "strength_line_too_short": "Strength: Too short",
+      "strength_line_weak": "Strength: Weak",
+      "strength_line_fair": "Strength: Fair",
+      "strength_line_good": "Strength: Good",
+      "strength_line_strong": "Strength: Strong"
+    }
   },
   "range_picker": {
-    "1h": "الساعة الماضية",
-    "24h": "آخر 24 ساعة",
-    "30d": "آخر 30 يومًا",
-    "7d": "الأسبوع الماضي",
+    "1h": "1 h",
+    "24h": "24 h",
+    "30d": "30 d",
+    "7d": "7 d",
     "aria_label": "نطاق زمني",
     "custom": "مخصص"
   },
@@ -2033,25 +2198,34 @@
     "bad_behavior_url": "URL",
     "card": {
       "attack_families": {
-        "title": "عائلات الهجوم"
+        "title": "عائلات الهجوم",
+        "sub": "Share of top rule fires"
       },
       "recent": {
         "title": "أحدث الحوادث"
       },
       "top_asn": {
-        "title": "أرقام ASN الأعلى"
+        "title": "أرقام ASN الأعلى",
+        "sub": "Share of blocked requests"
       },
       "top_offenders": {
         "title": "أبرز المهاجمين"
       },
       "top_rules": {
         "title": "قواعد ModSecurity الأكثر تفعيلًا"
+      },
+      "rules_share": {
+        "title": "Rules share",
+        "sub": "Share of ModSecurity rule fires"
       }
     },
     "chart": {
       "timeseries": {
         "series": "محظورة",
-        "title": "الطلبات المحظورة مع مرور الوقت"
+        "title": "Incidents over time"
+      },
+      "incidents": {
+        "sub": "Blocked requests per hour"
       }
     },
     "security_incident": "حادث أمني",
@@ -2070,7 +2244,11 @@
       "fires": "تفعيل",
       "ip": "IP",
       "rule": "قاعدة",
-      "top_rule": "قاعدة الأعلى"
+      "top_rule": "قاعدة الأعلى",
+      "top_reason": "Top reason",
+      "last_seen": "Last seen",
+      "category": "Category",
+      "family": "Family"
     },
     "tile": {
       "asns": "أرقام ASN الأعلى",
@@ -2106,7 +2284,28 @@
       "show_bottom": "الأقل مخالفة"
     },
     "bad_behavior_stored_events": "الأحداث المخزّنة",
-    "bad_behavior_evidence_missing": "لم تعد أدلة الحظر متاحة."
+    "bad_behavior_evidence_missing": "لم تعد أدلة الحظر متاحة.",
+    "empty": {
+      "chart": "Nothing blocked in this period",
+      "incidents": "No incident in this period",
+      "asns": "No offender ASN in this period",
+      "rules": "No rule fired in this period",
+      "families": "No known attack family in this period"
+    },
+    "family": {
+      "xss": "Cross-site scripting (XSS)",
+      "lfi": "Path traversal / LFI",
+      "rfi": "Remote file inclusion",
+      "php": "PHP injection",
+      "generic": "Generic application attack",
+      "java": "Java attack",
+      "session": "Session fixation",
+      "scanner": "Scanner detection",
+      "protocol": "HTTP protocol violation",
+      "method": "Method enforcement",
+      "leakage": "Data leakage",
+      "anomaly": "Anomaly score"
+    }
   },
   "scope": {
     "all_services": "جميع الخدمات",
@@ -2253,12 +2452,34 @@
       "configuration_saved": "تم حفظ التكوين للخدمة {{service}}.",
       "configuration_created_with_refusals": "تم إنشاء التكوين للخدمة {{service}}، ولكن تم رفض {{refused_count}} من القيم.",
       "configuration_saved_with_refusals": "تم حفظ التكوين للخدمة {{service}}، ولكن تم رفض {{refused_count}} من القيم.",
-      "default_server_type_refused": "لا يمكن ضبط SERVER_TYPE على الخدمة المحجوزة {{default_server_id}}: فهي لا تملك كتلة خادم خاصة بها لتبديلها. النصف الخاص بـ HTTP هو كتلة الخادم الافتراضي نفسها، والنصف الخاص بالتدفق هو إعداد DEFAULT_SERVER_STREAM_PORTS."
+      "default_server_type_refused": "لا يمكن ضبط SERVER_TYPE على الخدمة المحجوزة {{default_server_id}}: فهي لا تملك كتلة خادم خاصة بها لتبديلها. النصف الخاص بـ HTTP هو كتلة الخادم الافتراضي نفسها، والنصف الخاص بالتدفق هو إعداد DEFAULT_SERVER_STREAM_PORTS.",
+      "raw_repeated_settings": "Nothing was saved: these settings are set more than once with different values: {{settings}}. Keep one line for each.",
+      "export_redacted_cannot_be_imported": "The export contains redacted settings and cannot be imported."
     },
     "online": "متصل",
     "subtitle": "إدارة الخدمات المتعددة المدعومة بـ BunkerWeb: إنشاء، تعديل، تحويل إلى مسودة، أو حذفها.",
     "total": "إجمالي الخدمات",
-    "with_configs": "مع تكوينات مخصصة"
+    "with_configs": "مع تكوينات مخصصة",
+    "new": {
+      "title": "New service",
+      "lead": "Name the service and pick the template it starts from.",
+      "name_hint": "One or more domains, separated by spaces. The first one names the service.",
+      "core_templates": "BunkerWeb templates",
+      "installed_templates": "Installed templates",
+      "template_desc": {
+        "none": "Default values and global settings only.",
+        "low": "Basic security level that provides essential settings for web application protection.",
+        "medium": "Balanced security level that offers a mix of security features and performance optimizations.",
+        "high": "Advanced security level with focus on robust security measures and comprehensive protection.",
+        "api": "Basic settings when using BunkerWeb's API."
+      },
+      "customize": "Customize the template now",
+      "customize_desc": "Opens the service configuration right after creation, to adjust its settings before it goes online.",
+      "draft_note": "The service is created as a draft: it receives no traffic until you put it online.",
+      "error_empty": "Enter the domain the service answers to.",
+      "error_invalid": "{{name}} is not a valid server name, for example app.example.com.",
+      "error_taken": "{{name}} is already a service. Pick another name."
+    }
   },
   "settings": {
     "custom_config": {
@@ -2550,7 +2771,8 @@
       "subtitle": "افتح الميزات المتقدمة واحصل على أقصى استفادة من BunkerWeb.",
       "title": "الترقية إلى PRO",
       "activate_title": "تفعيل ترخيص",
-      "activation_note": "يُفعّل الترخيص عند إكمال الإعداد."
+      "activation_note": "يُفعّل الترخيص عند إكمال الإعداد.",
+      "no_license_yet": "Don't have a license yet?"
     },
     "step4": {
       "label": {
@@ -2583,7 +2805,9 @@
       "passwords_do_not_match": "كلمتا المرور غير متطابقتين.",
       "admin_email_too_long_must_less": "البريد الإلكتروني للمسؤول طويل جدًا. يجب أن يكون أقل من 256 حرفًا.",
       "admin_username_too_long_must_less": "اسم مستخدم المسؤول طويل جدًا. يجب أن يكون أقل من 256 حرفًا.",
-      "missing_either_one_following_parameters": "معامل واحد على الأقل من التالية مفقود: {{value}}."
+      "missing_either_one_following_parameters": "معامل واحد على الأقل من التالية مفقود: {{value}}.",
+      "admin_email_invalid": "The admin email is not a valid email address.",
+      "license_key_invalid": "The PRO license key is not valid."
     },
     "stepper_label": "خطوات الإعداد",
     "complete": "إكمال الإعداد",
@@ -2670,8 +2894,9 @@
     "no_url_available": "لا يتوفر URL",
     "unknown": "مجهول",
     "deferred": "مؤجَّل",
-    "deferred_tooltip": "مؤجَّل — في انتظار تشغيل نسخة: {{reason}}",
-    "uploaded": "مرفوع"
+    "deferred_tooltip": "تم تأجيل التسليم: {{reason}}",
+    "uploaded": "مرفوع",
+    "redirecting": "Redirecting…"
   },
   "step": {
     "next": "التالي",
@@ -2700,6 +2925,11 @@
       },
       "community": {
         "title": "المجتمع"
+      },
+      "contact": {
+        "title": "Contact the team",
+        "help": "Questions about a PRO license, an order or a deployment: write to the Bunkerity team.",
+        "form": "Contact form"
       }
     },
     "subtitle": "تنزيل سجلات التصحيح، واستخراج تكوينك، والحصول على المساعدة من فريق BunkerWeb.",
@@ -2719,7 +2949,10 @@
       "reddit_help": "المناقشات والإعلانات."
     },
     "attach_title": "بيانات التشخيص المطلوب إرفاقها",
-    "attach_help": "ملفات تصدير لطلب دعم. تتطلب إذن الكتابة وتُخفي الأسرار."
+    "attach_help": "ملفات تصدير لطلب دعم. تتطلب إذن الكتابة وتُخفي الأسرار.",
+    "button": {
+      "open_docs": "Open docs"
+    }
   },
   "tab": {
     "custom_certificate": "شهادة مخصصة",
@@ -2801,6 +3034,8 @@
       "empty_steps": "لا توجد خطوات حتى الآن. أضف خطوتك الأولى.",
       "error_generic": "حدث خطأ ما. يرجى المحاولة مرة أخرى.",
       "error_missing_endpoint": "تعذر تحديد نقطة نهاية الإرسال.",
+      "error_session_invalidated": "انتهت صلاحية جلستك أو تم إبطالها. يرجى تسجيل الدخول مرة أخرى قبل الحفظ.",
+      "error_waf_blocked": "حظر جدار حماية تطبيقات الويب (ModSecurity) هذا الطلب: HTTP 403 على {{endpoint}} في {{time}}. اعثر على معرّف القاعدة في إدخال سجل أخطاء BunkerWeb الخاص بذلك الطلب.",
       "heading_create": "إنشاء قالب",
       "heading_edit": "تعديل القالب {{id}}",
       "heading_view": "عرض القالب {{id}}",
@@ -2950,7 +3185,15 @@
       "validation_setting_key": "يجب أن يكون لكل إعداد مفتاح.",
       "validation_settings_unique": "يجب أن يكون كل مفتاح إعداد فريدًا.",
       "missing_config_status_missing": "مفقود",
-      "missing_config_status_uploaded": "تم التحميل"
+      "missing_config_status_uploaded": "تم التحميل",
+      "tab_general": "General",
+      "tab_review": "Review",
+      "review_help": "Check what the template holds, then save it.",
+      "tabs_label": "Template content",
+      "tab_has_errors": "Has problems",
+      "mode_label": "Edit mode",
+      "mode_desc": "Compose edits the template field by field; Raw edits its JSON.",
+      "raw_editor_help_compose": "Edit the complete template definition as JSON. Switching back to Compose validates the JSON and reloads it there."
     },
     "none": "لا يوجد قالب"
   },
@@ -3021,7 +3264,8 @@
       "template_not_found_2": "القالب غير موجود.",
       "template_not_found": "القالب {{clone_id}} غير موجود.",
       "user_is_read_only": "المستخدم للقراءة فقط",
-      "error_deleting_template": "خطأ في حذف القالب {{template_id}}: {{message}}"
+      "error_deleting_template": "خطأ في حذف القالب {{template_id}}: {{message}}",
+      "redacted_cannot_be_saved": "A template holding redacted settings cannot be saved. Reload it with write access and try again."
     },
     "import": {
       "admin_only": "استيراد القوالب مقتصر على المسؤولين",
@@ -3042,7 +3286,12 @@
     "no_match": "لا يوجد قالب يطابق هذا البحث.",
     "open_template": "فتح القالب",
     "read_only": "للقراءة فقط",
-    "search": "البحث في القوالب..."
+    "search": "البحث في القوالب...",
+    "tab_installed": "Installed",
+    "type": {
+      "plugin": "Plugin",
+      "custom": "Custom"
+    }
   },
   "theme": {
     "dark": "داكن",
@@ -3086,7 +3335,22 @@
     "col_ip": "عنوان IP",
     "col_reason": "السبب",
     "col_origin": "المصدر",
-    "col_target": "الهدف"
+    "col_target": "الهدف",
+    "pause_live": "Pause live",
+    "resume_live": "Resume live",
+    "live": "Live",
+    "paused": "Paused",
+    "live_paused": "Live feed paused",
+    "live_resumed": "Live feed resumed",
+    "attacks_blocked": "Attacks blocked",
+    "last_24h": "Last 24 hours",
+    "top_country": "Top: {{name}}",
+    "target_caption": "{{count}} attacks blocked",
+    "reason_caption": "{{share}} of blocked requests",
+    "updated_just_now": "Updated just now",
+    "updated_seconds": "Updated {{count}} s ago",
+    "updated_minutes": "Updated {{count}} min ago",
+    "empty_list": "Nothing blocked in the last 24 hours"
   },
   "toast": {
     "autoconf_disclaimer_bold": "إذا تم إزالة الخدمة أو إعادة تشغيلها، فسيتم فقد تكوين واجهة المستخدم الخاص بك.",
@@ -3153,7 +3417,8 @@
       "attach_workflow": "ربط {{name}} بخدمة",
       "clone_workflow": "نسخ {{name}}",
       "delete_workflow": "حذف {{name}}",
-      "delete_certificate": "حذف الشهادة"
+      "delete_certificate": "حذف الشهادة",
+      "edit_ban": "Edit reason or expiration"
     },
     "cannot_delete_original_ban": "لا يمكن حذف إدخال الحظر الأصلي.",
     "cannot_remove_disabled": "لا يمكن الإزالة لأن إعدادًا واحدًا أو أكثر معطل.",
@@ -3224,7 +3489,8 @@
       "manage_activation": "إدارة تفعيل {{name}} في الإعدادات العامة",
       "view_template": "عرض القالب {{template}}",
       "edit_default_server": "تعديل الخادم الافتراضي",
-      "view_default_server": "عرض الخادم الافتراضي"
+      "view_default_server": "عرض الخادم الافتراضي",
+      "configure_service": "Configure service {{service}}"
     },
     "modal": {
       "title": {
@@ -3371,7 +3637,8 @@
         "security_mode": "وضع الأمان للخدمة (حظر أو اكتشاف)",
         "select_all": "تحديد كل الخدمات",
         "template": "القالب المستخدم بواسطة الخدمة",
-        "type": "نوع الخدمة (متصل/مسودة)"
+        "type": "نوع الخدمة (متصل/مسودة)",
+        "status": "Status of the Service (Online or Draft)"
       },
       "templates": {
         "actions": "الإجراءات المتاحة لهذا القالب",
@@ -3427,7 +3694,11 @@
     },
     "prompt": "يرجى إدخال رمز TOTP الخاص بك.",
     "subtitle_security_key": "أكّد هويتك باستخدام مفتاح الأمان.",
-    "or_use_security_key": "أو استخدم مفتاح الأمان"
+    "or_use_security_key": "أو استخدم مفتاح الأمان",
+    "code_aria": "6-digit authentication code",
+    "success": {
+      "security_key": "Security key verified"
+    }
   },
   "certificates": {
     "acme_help": "حدد الخدمات التي تمكينها وإعدادها بالفعل Let's Encrypt. هذه العملية تقوم فقط بجدولة هذا التكوين؛ لا يتم إدخال تفاصيل الشهادة و بيانات التحدي هنا.",
@@ -3571,6 +3842,20 @@
       "confirm_renew": "الشهادات الموقّعة ذاتيًا المراد تجديدها: {{count}}. هل تريد المتابعة؟",
       "confirm_delete": "الشهادات المراد حذفها: {{count}}. لا يمكن التراجع عن ذلك. هل تريد المتابعة؟",
       "skipped": "الشهادات المحددة التي لا يمكنها تنفيذ هذا الإجراء وتم تخطيها: {{skipped}}."
+    },
+    "new_certificate": "New certificate",
+    "horizon": {
+      "title": "Expiry horizon",
+      "subtitle": "Certificates by time left",
+      "due": "Expired or due within 30 days",
+      "d14": "≤ 14 days",
+      "d30": "15 – 30 days",
+      "d60": "31 – 60 days",
+      "later": "> 60 days"
+    },
+    "key_types": {
+      "title": "Key types",
+      "subtitle": "Algorithm and size"
     }
   },
   "resource_groups": {
@@ -3679,7 +3964,14 @@
     "view_values_of": "عرض قيم {{name}}",
     "all_kinds": "الكل",
     "plugins_count": "{{count}} إضافة",
-    "plugins_count_plural": "{{count}} إضافات"
+    "plugins_count_plural": "{{count}} إضافات",
+    "view_details": "View details",
+    "invalid_values_ip": "Not a valid IP value, not added: {{values}}",
+    "invalid_values_country": "Not a valid country value, not added: {{values}}",
+    "invalid_values_asn": "Not a valid ASN value, not added: {{values}}",
+    "invalid_values_rdns": "Not a valid reverse DNS value, not added: {{values}}",
+    "invalid_values_user_agent": "Not a valid user agent value, not added: {{values}}",
+    "invalid_values_uri": "Not a valid URI value, not added: {{values}}"
   },
   "validation": {
     "default_field_name": "هذا الحقل",
@@ -3702,7 +3994,11 @@
     "server_name_invalid": "اسم الخادم غير صالح.",
     "server_name_not_unique": "اسم الخادم غير فريد.",
     "server_name_proceed": "يمكنك متابعة الإعداد.",
-    "server_name_unique": "اسم الخادم فريد."
+    "server_name_unique": "اسم الخادم فريد.",
+    "email_invalid": "Enter a valid email address.",
+    "server_name_check_unavailable": "The server name could not be checked from here.",
+    "server_name_named_not_unique": "Server name \"{{name}}\" is not unique.",
+    "server_name_not_checked": "Server name not checked"
   },
   "web_cache": {
     "available": "متاح",
@@ -3761,11 +4057,15 @@
     "no_requests_for": "لا توجد طلبات لـ:",
     "no_counters": "لم يسجّل هذا المثيل أي طلب مخزّن مؤقتًا بعد.",
     "available_tip": "مجلد الذاكرة المؤقتة موجود على هذا المثيل. يظهر ما إذا كانت الخدمة تستخدمه ضمن تفعيل الخدمة.",
-    "compact": "مضغوط",
     "invalidate": "إبطال الصلاحية",
     "purge_a_url": "مسح عنوان URL",
     "danger_zone": "منطقة الخطر",
-    "purge_all_phrase": "مسح الجميع"
+    "purge_all_phrase": "مسح الجميع",
+    "instances": "Instances",
+    "instances_sub": "{{reporting}} of {{total}} reporting",
+    "instances_search": "Search instance, host or path",
+    "all_states": "All states",
+    "instances_none": "No instance matches the search or the filter."
   },
   "compose": {
     "always_on": "دائمًا",
@@ -3774,7 +4074,8 @@
     "filter": {
       "all": "الكل",
       "changed": "تم التغيير",
-      "on": "تشغيل"
+      "on": "تشغيل",
+      "all_types": "All types"
     },
     "locked": "لا يوجد تحكم هنا",
     "provenance": {
@@ -3789,7 +4090,22 @@
     },
     "set_value": "عيّن قيمة…",
     "show_more": "عرض المزيد من {{count}}",
-    "unavailable": "لا يمكن تحميل قائمة الإضافات، لذلك لا يمكن تحرير هذه الصفحة بأمان. أعد التحميل بعد تلقي رد من API."
+    "unavailable": "لا يمكن تحميل قائمة الإضافات، لذلك لا يمكن تحرير هذه الصفحة بأمان. أعد التحميل بعد تلقي رد من API.",
+    "tile": {
+      "plugins_cap": "With a setting that applies here",
+      "enabled_global": "Enabled globally",
+      "enabled_cap": "Including always-on plugins",
+      "disabled_global": "Disabled globally",
+      "disabled_cap_global": "Can still be on per service",
+      "disabled_cap": "Not running for this service",
+      "services_cap": "Configured on this instance",
+      "overridden": "Overridden",
+      "overridden_cap": "Not at the plugin default"
+    },
+    "col": {
+      "value": "Value",
+      "origin": "Origin"
+    }
   },
   "redirects": {
     "all": "الكل",
@@ -3866,7 +4182,8 @@
     "services_count": "{{count}} خدمة",
     "services_count_plural": "{{count}} خدمات",
     "services_title": "الخدمات التي تستخدم إعادة التوجيه هذه",
-    "to_url_help": "عنوان URL كامل يبدأ بـ http:// أو https://. الأهداف النسبية غير مدعومة."
+    "to_url_help": "عنوان URL كامل يبدأ بـ http:// أو https://. الأهداف النسبية غير مدعومة.",
+    "filter_attached": "Attached to a service"
   },
   "upstreams": {
     "add_server": "أضف الخادم",
@@ -4025,7 +4342,8 @@
       "moveRuleDown": "نقل القاعدة {{n}} لأسفل",
       "moreActionsForRule": "إجراءات إضافية للقاعدة {{n}}",
       "ruleCard": "القاعدة {{n}} من {{total}} — {{name}}",
-      "ruleTools": "إجراءات القاعدة {{n}}"
+      "ruleTools": "إجراءات القاعدة {{n}}",
+      "deleteRule": "Delete rule {{n}}"
     },
     "attach": "إرفاق بالخدمات",
     "attach_help": "يتم تطبيق القواعد فقط على الخدمات التي تم إرفاق سير العمل بها.",
@@ -4336,7 +4654,10 @@
       "services_open": "عرض الخدمات المرتبطة بـ {{name}}",
       "services_title": "الخدمات المرتبطة بـ {{name}}",
       "services_help": "يؤدي الفصل إلى إزالة مسار العمل هذا من تلك الخدمة فقط. يبقى مسار العمل وقواعده دون تغيير.",
-      "services_none": "مسار العمل هذا غير مرتبط بأي خدمة."
+      "services_none": "مسار العمل هذا غير مرتبط بأي خدمة.",
+      "service_chip": "{{count}} service",
+      "service_chip_plural": "{{count}} services",
+      "attach_open": "Not attached: attach {{name}} to services"
     },
     "shell": {
       "tabs_label": "عرض مسارات العمل",
@@ -4376,10 +4697,12 @@
       "filter_action": "الإجراء",
       "any_action": "أي إجراء",
       "reset": "إعادة تعيين",
-      "back_to_top": "العودة إلى الأعلى",
       "n_of_m": "{{shown}} من أصل {{total}} قواعد",
       "reorder_paused": "تتوقف إعادة الترتيب مؤقتًا ما دام عامل تصفية يُخفي قواعد.",
-      "no_match": "لا توجد قاعدة تطابق عوامل التصفية هذه"
+      "no_match": "لا توجد قاعدة تطابق عوامل التصفية هذه",
+      "jump": "Jump in the rule list",
+      "first_rule": "Go to the first rule",
+      "last_rule": "Go to the last rule"
     },
     "inspector": {
       "apply": "تطبيق",
@@ -4499,10 +4822,124 @@
       "single_site": "يصبح الخادم الافتراضي قابلاً للتهيئة عندما يُضبط MULTISITE على yes؛ في وضع الموقع الواحد يحافظ على سلوكه المدمج ويستجيب للطلبات التي لا تطابق أي خدمة مُهيَّأة."
     },
     "mode": {
-      "help": "خدمة إعادة التوجيه فقط لا تقوم إلا بإعادة التوجيه: بلا وكيل عكسي، وبلا تقديم ملفات، وبلا مقطع NGINX مخصص، وبلا قالب، وبلا upstream أو سير عمل مرفق. وتبقى خدمة كاملة في كل ما عدا ذلك. الإعلان صريح ولا يُستنتج أبدًا من إعدادات إعادة التوجيه. وستتوقف عن الاحتساب ضمن حصة خدمات PRO فور تفعيل فوترة إعادة التوجيه فقط.",
       "redirect_only": "إعادة توجيه فقط",
       "standard": "قياسي",
-      "title": "وضع الخدمة"
+      "title": "وضع الخدمة",
+      "reason": {
+        "not_allowed": "{{setting}} cannot be set on a redirect-only service.",
+        "only_value": "{{setting}} is set to {{value}}; a redirect-only service needs {{allowed}}.",
+        "default_not_allowed": "{{setting}} defaults to {{value}}, which a redirect-only service cannot use.",
+        "no_target": "No redirect target is set (REDIRECT_TO).",
+        "custom_configs": "Custom configurations attached: {{count}}.",
+        "attachment_upstream": "An attached upstream is not allowed on a redirect-only service.",
+        "attachment_workflow": "An attached workflow is not allowed on a redirect-only service.",
+        "attachment_other": "An attached resource of type “{{kind}}” is not allowed on a redirect-only service."
+      }
+    },
+    "config": {
+      "tabs_label": "Service configuration",
+      "tab": {
+        "plugins": "Plugins",
+        "template": "Template",
+        "attachments": "Attachments",
+        "order": "Execution order"
+      },
+      "unsaved": "Unsaved",
+      "move_to_draft": "Move to draft",
+      "put_online": "Put online",
+      "confirm_draft": "Move {{service}} to draft? A draft receives no traffic until it is put online again.",
+      "confirm_online": "Put {{service}} online? It starts answering requests once the configuration is applied.",
+      "mode_help": "A redirect-only service does nothing but redirect: no reverse proxy, no file serving, no custom NGINX snippet, no template and no attached upstream or workflow. The declaration is explicit and is never inferred from the redirect settings.",
+      "mode_why": "Why it cannot be declared now ({{count}})",
+      "mode_desc_compose": "Turn plugins on or off for this service.",
+      "mode_desc_raw": "One KEY=value per line, applied to this service.",
+      "template": {
+        "title": "Template layers",
+        "sub": "Applied on Save, in order: a later layer overrides an earlier one.",
+        "add_layer": "Add a layer",
+        "start_title": "Plugin defaults",
+        "start_sub": "Global settings and plugin defaults, before any layer.",
+        "end_title": "This service’s own values",
+        "end_sub": "Settings set on the service win over every layer.",
+        "settings_count": "{{count}} settings",
+        "overridden": "Overridden",
+        "wins": "Wins",
+        "new": "New",
+        "empty_title": "No template layer",
+        "empty_text": "Add a layer to start from a template.",
+        "empty_locked": "This service uses the plugin defaults and its own values.",
+        "legend_order": "Top to bottom: each layer is applied after the one above",
+        "legend_override": "Overridden: a later layer sets some of the same settings"
+      },
+      "attach": {
+        "intro": "Changes here apply to {{service}} right away; each resource is edited on its own page.",
+        "sub": {
+          "upstream": "One per path",
+          "redirect": "Several redirects",
+          "certificate": "The certificate served for this service",
+          "workflow": "Several, in evaluation order"
+        },
+        "empty": {
+          "upstream": "Requests are served from the local files of the service.",
+          "redirect": "No path of this service redirects elsewhere.",
+          "certificate": "No certificate from the inventory is attached to this service.",
+          "workflow": "No workflow evaluates the requests of this service."
+        },
+        "col": {
+          "servers": "Servers",
+          "from": "From",
+          "to": "To",
+          "source": "Source",
+          "expires": "Expires",
+          "rules": "Rules"
+        }
+      },
+      "order": {
+        "sub": "Top to bottom. Listed plugins run first, then the others in their default order.",
+        "phase_label": "Phase",
+        "phase": {
+          "set": "Set",
+          "access": "Access",
+          "ssl_certificate": "SSL certificate",
+          "headers": "Header",
+          "log": "Log",
+          "preread": "Preread",
+          "log_stream": "Log (stream)"
+        },
+        "phase_sub": {
+          "set": "Runs first on every request, before any access decision.",
+          "access": "Decides whether the request is allowed.",
+          "ssl_certificate": "Picks the certificate during the TLS handshake. The first plugin that has one serves it.",
+          "headers": "Edits the response headers before they are sent.",
+          "log": "Runs after the response is sent: counters, bans, reports.",
+          "preread": "Decides whether the connection is allowed, before it is proxied.",
+          "log_stream": "Runs after the connection ends: counters, bans, reports."
+        },
+        "use_default": "Use default order",
+        "setting": "Setting",
+        "on_save": "is updated on save",
+        "custom": "Custom",
+        "default": "Default",
+        "locked": "This order is set by another method than the web UI, so it is shown read-only here.",
+        "start_title": "Every request to this service",
+        "end_title": "Phase done",
+        "end_sub": "The next phase runs, or the response goes to the client.",
+        "legend_order": "Top to bottom, for every request of this phase",
+        "legend_rest": "Plugins not in the setting run after, in their default order",
+        "legend_skipped": "Skipped: not running on this service",
+        "skipped": "Skipped",
+        "skipped_tip": "Not running on this service, so this phase skips it.",
+        "add": "Add to the order",
+        "up": "Run earlier",
+        "down": "Run later",
+        "remove": "Remove from the order",
+        "runs_after": "Runs after the listed plugins",
+        "declared": "Default position",
+        "moved": "Default position {{position}}, moved here",
+        "added": "Added to the default list",
+        "unordered": "Not in the setting: these run after, in their default order",
+        "unavailable": "The execution order could not be read for this service."
+      }
     }
   },
   "onboarding": {
@@ -4581,7 +5018,15 @@
     "caption": "توقيتات الإضافات لكل مرحلة، مرتّبة افتراضيًا حسب الوقت الإجمالي",
     "no_share": "بلا نسبة",
     "no_match": "لا يوجد توقيت يطابق عوامل التصفية هذه",
-    "no_share_hint": "لا تُشغّل هذه المرحلة مرة واحدة لكل طلب، لذا ليس لها نسبة."
+    "no_share_hint": "لا تُشغّل هذه المرحلة مرة واحدة لكل طلب، لذا ليس لها نسبة.",
+    "slowest": "Slowest plugins",
+    "slowest_sub": "Mean time added to one request",
+    "per_request_us": "Microseconds per request",
+    "filters": "Filters",
+    "all_plugins": "All plugins",
+    "min_mean": "Minimum mean (µs)",
+    "min_calls": "Minimum calls",
+    "filters_reset": "Reset"
   },
   "whatsnew": {
     "missing_action": "افتح سجل التغييرات على GitHub",
@@ -4651,6 +5096,10 @@
       "DNS_RESOLVERS": {
         "label": "مُحلّلات DNS",
         "help": "عناوين مُحلّلات DNS المراد استخدامها."
+      },
+      "DNS_FAILURE_CACHE_TIME": {
+        "label": "DNS failure cache time",
+        "help": "Time in seconds (1 to 3600) during which a failed DNS lookup (timeout, SERVFAIL, REFUSED) is remembered before it is sent again. A remembered failure is never treated as a missing record."
       },
       "CLIENT_BODY_TIMEOUT": {
         "label": "مهلة نص الطلب",
@@ -4932,7 +5381,14 @@
     "leave_title": "المغادرة دون حفظ؟",
     "leave_message": "ستُفقد تغييراتك غير المحفوظة.",
     "leave": "المغادرة دون حفظ",
-    "stay": "متابعة التعديل"
+    "stay": "متابعة التعديل",
+    "range_info": "{{range}} of {{total}}",
+    "per_page": "_MENU_ per page",
+    "first_page": "First page",
+    "previous_page": "Previous page",
+    "next_page": "Next page",
+    "last_page": "Last page",
+    "more_actions": "More actions"
   },
   "shell": {
     "skip_to_content": "تجاوز إلى المحتوى الرئيسي",
@@ -4957,7 +5413,8 @@
       "system_hint": "يتبع نظام التشغيل لديك"
     },
     "contrast": {
-      "toggle": "تباين عالٍ"
+      "toggle": "تباين عالٍ",
+      "tooltip": "High contrast (accessibility)"
     },
     "density": {
       "toggle": "كثافة مضغوطة"
@@ -4979,9 +5436,19 @@
       "group_today": "اليوم",
       "group_yesterday": "أمس",
       "group_earlier": "سابقًا",
-      "none_unread": "لا توجد إشعارات غير مقروءة."
+      "none_unread": "لا توجد إشعارات غير مقروءة.",
+      "search": "Search notifications",
+      "type_label": "Notification type",
+      "type_all": "All types",
+      "no_match": "No notification matches. Try another word or type."
     },
-    "top_navigation": "الشريط العلوي"
+    "top_navigation": "الشريط العلوي",
+    "read_only": {
+      "badge": "Read-only",
+      "title": "Read-only access",
+      "user": "Your account can browse everything, but it cannot save changes.",
+      "database": "The database is read-only: changes cannot be saved."
+    }
   },
   "settings_page": {
     "save_reload": "حفظ وإعادة تحميل",
@@ -5007,7 +5474,10 @@
     "groups_link": "إدارة مجموعات الموارد",
     "groups_link_hint": "قوائم قابلة لإعادة الاستخدام لعناوين IP والشبكات والبلدان يمكن لإعدادات هذه الإضافة الرجوع إليها.",
     "reload_alert_title": "تؤدي التغييرات إلى إعادة تحميل المثيلات.",
-    "reload_alert_body": "يُعيد المجدول تطبيق التكوين على مثيلاتك بمجرد الحفظ."
+    "reload_alert_body": "يُعيد المجدول تطبيق التكوين على مثيلاتك بمجرد الحفظ.",
+    "mode_desc_compose": "Turn plugins on or off for all services.",
+    "mode_desc_raw": "One KEY=value per line, applied to all services.",
+    "count_one": "{{count}} setting"
   },
   "raw_page": {
     "tiles_label": "ملخص التكوين الخام",
@@ -5018,7 +5488,10 @@
     "search": "بحث…",
     "search_label": "البحث في التكوين الخام",
     "search_prev": "التطابق السابق",
-    "search_next": "التطابق التالي"
+    "search_next": "التطابق التالي",
+    "tile_settings_cap": "Available in this editor",
+    "tile_plugins_cap": "With at least one setting",
+    "tile_modified_cap": "Differ from the default"
   },
   "tables": {
     "top": {
@@ -5034,7 +5507,10 @@
       "database_connection_read_only_mode_no": "اتصال قاعدة البيانات في وضع القراءة فقط: لا يمكن إجراء أي تعديلات.",
       "two_factor_no_recovery_codes": "المصادقة الثنائية مفعّلة ولكن لا توجد رموز استرداد متاحة، يرجى تحديثها:",
       "failover_configuration_error": "تعذّر تطبيق آخر التغييرات لأنها تُنشئ خطأ في تكوين NGINX، يرجى مراجعة سجلات BunkerWeb لمزيد من المعلومات. عادت التهيئة إلى آخر نسخة عاملة.",
-      "failover_message": "رسالة التعطل الاحتياطي:"
+      "failover_message": "رسالة التعطل الاحتياطي:",
+      "failover_reload_unconfirmed": "NGINX did not confirm the last reload in time. The instance may be under heavy load: BunkerWeb checks again automatically. If this message stays, check BunkerWeb's logs for more information.",
+      "failover_reload_deferred": "NGINX could not start the last reload on an instance, so the last changes are not applied yet. BunkerWeb tries again automatically; the reason is below.",
+      "change_still_applying": "The change is saved and BunkerWeb is still applying it. If it fails, the error shows on the next page you open."
     }
   },
   "letsencrypt": {
@@ -5226,5 +5702,52 @@
         "docs": "وثائق قوائم السماح في CrowdSec"
       }
     }
+  },
+  "charts": {
+    "details": "Details",
+    "others": "others",
+    "legend": {
+      "item": "Item",
+      "value": "Value"
+    },
+    "rank": {
+      "top_n": "Top {{n}}",
+      "rows_shown": "Rows shown"
+    },
+    "modal": {
+      "search": "Search…",
+      "count": "{{count}} items",
+      "no_match": "No matching rows"
+    },
+    "pager": {
+      "range": "{{from}}–{{to}} of {{total}}",
+      "previous": "Previous page",
+      "next": "Next page"
+    },
+    "toolbar": {
+      "menu": "Chart menu",
+      "export_svg": "Download SVG",
+      "export_png": "Download PNG",
+      "export_csv": "Download CSV"
+    }
+  },
+  "states": {
+    "empty": {
+      "chart": "The chart fills in once traffic is recorded.",
+      "items": "Items appear here as soon as BunkerWeb records them."
+    },
+    "unknown_aria": "Unknown, no data yet",
+    "nothing_recorded": "Nothing recorded yet"
+  },
+  "raw": {
+    "invalid_lines": {
+      "title": "Nothing was saved. Fix these lines first:",
+      "not_pair": "Line {{line}}: not in KEY=value form",
+      "unknown_setting": "Line {{line}}: {{key}} is not a known setting",
+      "more": "...and {{count}} more"
+    }
+  },
+  "resources": {
+    "delete_attached_tip": "Attached to a service: detach it from every service before deleting it."
   }
 }

@@ -364,14 +364,53 @@ msgstr "Satu keputusan mencakup seluruh rentang: menghapusnya membuka blokir set
 msgid "bans.crowdsec.warning.unavailable"
 msgstr "Tidak tersedia, hasilnya akan sebagian: %(list)s"
 
+msgid "bans.edit.current"
+msgstr "Currently:"
+
+msgid "bans.edit.expiration"
+msgstr "Expiration"
+
+msgid "bans.edit.keep_current"
+msgstr "Keep current"
+
+msgid "bans.edit.lead_prefix"
+msgstr "Ban on"
+
+msgid "bans.edit.lead_suffix"
+msgstr "Changes apply on every instance."
+
+msgid "bans.edit.reason_help"
+msgstr "Shown in the Bans table and in reports."
+
+msgid "bans.edit.submit"
+msgstr "Save"
+
+msgid "bans.edit.title"
+msgstr "Edit ban"
+
+msgid "bans.empty.countries_text"
+msgstr "Bans whose IP has a known location are counted by country."
+
+msgid "bans.empty.reasons_text"
+msgstr "Each ban is counted under the rule or plugin that triggered it."
+
+msgid "bans.empty.title"
+msgstr "No active bans"
+
 msgid "bans.flash.ban_failed"
 msgstr "Gagal memblokir %(ip)s: %(error)s"
+
+msgid "bans.flash.ban_not_found"
+msgstr "No active ban found for %(ip)s."
 
 msgid "bans.flash.ban_success"
 msgstr "%(ip)s berhasil diblokir."
 
 msgid "bans.flash.custom_end_date_in_past"
 msgstr "Tanggal akhir pemblokiran khusus untuk %(ip)s harus berada di masa depan"
+
+msgid "bans.flash.edit_lease_refused"
+msgstr "%(ip)s is a CrowdSec lease and cannot be edited."
 
 msgid "bans.flash.invalid_ban_selection_mode"
 msgstr "Mode pemilihan larangan tidak valid."
@@ -490,8 +529,35 @@ msgstr "Hapus semua"
 msgid "bans.page.import"
 msgstr "Impor"
 
+msgid "bans.permanent_warning"
+msgstr "Permanent ban: it never expires and must be removed by hand."
+
+msgid "bans.stats.card.by_country"
+msgstr "Bans by country"
+
+msgid "bans.stats.card.by_country_subtitle"
+msgstr "Origin of active bans"
+
 msgid "bans.stats.card.by_reason"
 msgstr "Larangan berdasarkan alasan"
+
+msgid "bans.stats.card.by_reason_subtitle"
+msgstr "Share of active bans"
+
+msgid "bans.stats.card.time_left"
+msgstr "Time left"
+
+msgid "bans.stats.card.time_left_subtitle"
+msgstr "Active bans by remaining duration"
+
+msgid "bans.stats.center.active"
+msgstr "active bans"
+
+msgid "bans.stats.center.countries"
+msgstr "countries"
+
+msgid "bans.stats.head.bans"
+msgstr "Bans"
 
 msgid "bans.stats.reasons.head_reason"
 msgstr "Alasan"
@@ -508,17 +574,71 @@ msgstr "IP + CIDR"
 msgid "bans.stats.tile.countries"
 msgstr "Negara"
 
+msgid "bans.stats.tile.countries_caption"
+msgstr "Top: %(list)s"
+
 msgid "bans.stats.tile.expiring"
 msgstr "Berakhir ≤ 1 j"
 
 msgid "bans.stats.tile.expiring_caption"
 msgstr "Rotasi otomatis"
 
+msgid "bans.stats.tile.global"
+msgstr "Global scope"
+
+msgid "bans.stats.tile.global_caption"
+msgstr "%(count)s on one service"
+
+msgid "bans.stats.tile.manual"
+msgstr "Manual"
+
+msgid "bans.stats.tile.manual_caption"
+msgstr "Added by an admin"
+
 msgid "bans.stats.tile.permanent"
 msgstr "Larangan permanen"
 
+msgid "bans.stats.tile.permanent_caption"
+msgstr "Never expire on their own"
+
+msgid "bans.stats.tile.single_ips"
+msgstr "Single IPs"
+
+msgid "bans.stats.tile.single_ips_caption"
+msgstr "IPv4 %(v4)s · IPv6 %(v6)s"
+
+msgid "bans.stats.tile.top_reason"
+msgstr "Top reason"
+
+msgid "bans.stats.tile.top_reason_caption"
+msgstr "%(reason)s · %(count)s of %(total)s"
+
+msgid "bans.stats.time_left.gt_7d"
+msgstr "> 7 d"
+
+msgid "bans.stats.time_left.le_1h"
+msgstr "≤ 1 h"
+
+msgid "bans.stats.time_left.le_24h"
+msgstr "1 – 24 h"
+
+msgid "bans.stats.time_left.le_7d"
+msgstr "1 – 7 d"
+
+msgid "bans.stats.time_left.permanent"
+msgstr "Permanent"
+
+msgid "bans.stats.time_left.soon"
+msgstr "lift within 1 h"
+
 msgid "bans.subtitle"
 msgstr "Alamat IP yang dilarang di seluruh instans BunkerWeb Anda — tambah, hapus, atau sesuaikan durasi larangan."
+
+msgid "bans.tab.active"
+msgstr "Active bans"
+
+msgid "bans.tab.trends"
+msgstr "Trends"
 
 msgid "breadcrumb.about"
 msgstr "Tentang"
@@ -691,6 +811,12 @@ msgstr "Salin Data Mentah"
 msgid "button.copy_visible"
 msgstr "Salin Yang Terlihat"
 
+msgid "button.create"
+msgstr "Create"
+
+msgid "button.create_and_customize"
+msgstr "Create and customize"
+
 msgid "button.create_config"
 msgstr "Buat Konfigurasi Kustom"
 
@@ -799,6 +925,9 @@ msgstr "TAMPILKAN"
 msgid "button.need_help"
 msgstr "Butuh Bantuan?"
 
+msgid "button.new_service"
+msgstr "New service"
+
 msgid "button.news"
 msgstr "Berita"
 
@@ -904,6 +1033,9 @@ msgstr "Tunjukkan"
 msgid "button.sign_in_with_passkey"
 msgstr "Masuk dengan passkey"
 
+msgid "button.signing_in"
+msgstr "Signing in…"
+
 msgid "button.stop"
 msgstr "Hentikan"
 
@@ -919,6 +1051,9 @@ msgstr "Batalkan Larangan"
 msgid "button.unban_all_filtered"
 msgstr "Batalkan larangan untuk semua yang cocok"
 
+msgid "button.undo"
+msgstr "Undo"
+
 msgid "button.update_duration"
 msgstr "Perbarui Durasi Larangan"
 
@@ -927,6 +1062,9 @@ msgstr "Perbarui durasi untuk semua larangan yang cocok"
 
 msgid "button.update_key"
 msgstr "Perbarui Kunci"
+
+msgid "button.update_password"
+msgstr "Update password"
 
 msgid "button.upload_photo"
 msgstr "Unggah Foto Baru"
@@ -939,6 +1077,9 @@ msgstr "Gunakan templat"
 
 msgid "button.verify"
 msgstr "Verifikasi"
+
+msgid "button.verifying"
+msgstr "Verifying…"
 
 msgid "button.view"
 msgstr "Lihat"
@@ -954,6 +1095,27 @@ msgstr "Hapus Sesi Lain"
 
 msgid "button.wrap"
 msgstr "Lipat"
+
+msgid "cache.age.fresh"
+msgstr "fresh (< 24 h)"
+
+msgid "cache.age.gt_7d"
+msgstr "> 7 d"
+
+msgid "cache.age.lt_1h"
+msgstr "< 1 h"
+
+msgid "cache.age.lt_24h"
+msgstr "1 – 24 h"
+
+msgid "cache.age.lt_7d"
+msgstr "1 – 7 d"
+
+msgid "cache.card.age"
+msgstr "File age"
+
+msgid "cache.card.age_sub"
+msgstr "Time since last refresh"
 
 msgid "cache.flash.api_unavailable"
 msgstr "API tidak tersedia: %(message)s"
@@ -1234,6 +1396,27 @@ msgstr "Validitas harus antara 1 dan 825 hari"
 msgid "certificates.flash.validity_whole_number"
 msgstr "Validitas harus berupa bilangan bulat hari"
 
+msgid "certificates.horizon.d14"
+msgstr "≤ 14 days"
+
+msgid "certificates.horizon.d30"
+msgstr "15 – 30 days"
+
+msgid "certificates.horizon.d60"
+msgstr "31 – 60 days"
+
+msgid "certificates.horizon.due"
+msgstr "Expired or due within 30 days"
+
+msgid "certificates.horizon.later"
+msgstr "> 60 days"
+
+msgid "certificates.horizon.subtitle"
+msgstr "Certificates by time left"
+
+msgid "certificates.horizon.title"
+msgstr "Expiry horizon"
+
 msgid "certificates.issuer"
 msgstr "Penerbit"
 
@@ -1249,6 +1432,12 @@ msgstr "Letakkan kunci privat yang sesuai di sini"
 msgid "certificates.key_limit"
 msgstr "Maksimum 1 MiB; dienkripsi saat disimpan dan tidak pernah dapat diunduh"
 
+msgid "certificates.key_types.subtitle"
+msgstr "Algorithm and size"
+
+msgid "certificates.key_types.title"
+msgstr "Key types"
+
 msgid "certificates.last_error"
 msgstr "Kesalahan terakhir"
 
@@ -1257,6 +1446,9 @@ msgstr "Tandai sebagai penugasan inventaris utama untuk layanan ini"
 
 msgid "certificates.managed"
 msgstr "Sertifikat terkelola"
+
+msgid "certificates.new_certificate"
+msgstr "New certificate"
 
 msgid "certificates.new_selfsigned"
 msgstr "Sertifikat self-signed baru"
@@ -1402,8 +1594,62 @@ msgstr "Berlaku sejak"
 msgid "certificates.valid_to"
 msgstr "Berlaku hingga"
 
+msgid "charts.details"
+msgstr "Details"
+
+msgid "charts.legend.item"
+msgstr "Item"
+
+msgid "charts.legend.value"
+msgstr "Value"
+
+msgid "charts.modal.count"
+msgstr "%(count)s items"
+
+msgid "charts.modal.no_match"
+msgstr "No matching rows"
+
+msgid "charts.modal.search"
+msgstr "Search…"
+
+msgid "charts.others"
+msgstr "others"
+
+msgid "charts.pager.next"
+msgstr "Next page"
+
+msgid "charts.pager.previous"
+msgstr "Previous page"
+
+msgid "charts.pager.range"
+msgstr "%(from)s–%(to)s of %(total)s"
+
+msgid "charts.rank.rows_shown"
+msgstr "Rows shown"
+
+msgid "charts.rank.top_n"
+msgstr "Top %(n)s"
+
+msgid "charts.toolbar.export_csv"
+msgstr "Download CSV"
+
+msgid "charts.toolbar.export_png"
+msgstr "Download PNG"
+
+msgid "charts.toolbar.export_svg"
+msgstr "Download SVG"
+
+msgid "charts.toolbar.menu"
+msgstr "Chart menu"
+
 msgid "compose.always_on"
 msgstr "Selalu aktif"
+
+msgid "compose.col.origin"
+msgstr "Origin"
+
+msgid "compose.col.value"
+msgstr "Value"
 
 msgid "compose.count"
 msgstr "%(on)s aktif · %(total)s tersedia · %(locked)s terkunci"
@@ -1413,6 +1659,9 @@ msgstr "%(count)s dikonfigurasi"
 
 msgid "compose.filter.all"
 msgstr "Semua"
+
+msgid "compose.filter.all_types"
+msgstr "All types"
 
 msgid "compose.filter.changed"
 msgstr "Diubah"
@@ -1452,6 +1701,33 @@ msgstr "Tetapkan nilai…"
 
 msgid "compose.show_more"
 msgstr "Tampilkan %(count)s lagi"
+
+msgid "compose.tile.disabled_cap"
+msgstr "Not running for this service"
+
+msgid "compose.tile.disabled_cap_global"
+msgstr "Can still be on per service"
+
+msgid "compose.tile.disabled_global"
+msgstr "Disabled globally"
+
+msgid "compose.tile.enabled_cap"
+msgstr "Including always-on plugins"
+
+msgid "compose.tile.enabled_global"
+msgstr "Enabled globally"
+
+msgid "compose.tile.overridden"
+msgstr "Overridden"
+
+msgid "compose.tile.overridden_cap"
+msgstr "Not at the plugin default"
+
+msgid "compose.tile.plugins_cap"
+msgstr "With a setting that applies here"
+
+msgid "compose.tile.services_cap"
+msgstr "Configured on this instance"
 
 msgid "compose.unavailable"
 msgstr "Daftar plugin tidak dapat dimuat, jadi halaman ini tidak dapat diedit dengan aman. Muat ulang setelah API merespons."
@@ -1548,6 +1824,15 @@ msgstr "Jenis konfigurasi"
 
 msgid "configs.console.view"
 msgstr "Lihat konfigurasi"
+
+msgid "configs.empty.import"
+msgstr "Import"
+
+msgid "configs.empty.text"
+msgstr "Custom configs add NGINX or ModSecurity snippets to every service or to one of them."
+
+msgid "configs.empty.title"
+msgstr "No custom configs yet"
 
 msgid "configs.flash.all_selected_custom_configs_could_not"
 msgstr "Semua konfigurasi kustom yang dipilih tidak dapat ditemukan, bukan konfigurasi kustom UI/API, atau sudah dikonversi."
@@ -2987,7 +3272,7 @@ msgid "dashboard.chart.blocking_status.time"
 msgstr "Waktu"
 
 msgid "dashboard.chart.blocking_status.title"
-msgstr "Status Pemblokiran dari Waktu ke Waktu"
+msgstr "Blocking history"
 
 msgid "dashboard.chart.legend.count"
 msgstr "Jumlah"
@@ -3001,8 +3286,38 @@ msgstr "Proporsi"
 msgid "dashboard.chart.request_status.blocked"
 msgstr "Permintaan yang Diblokir"
 
+msgid "dashboard.chart.request_status.class_2xx"
+msgstr "%(code)s Success"
+
+msgid "dashboard.chart.request_status.class_3xx"
+msgstr "%(code)s Redirect"
+
+msgid "dashboard.chart.request_status.class_4xx"
+msgstr "%(code)s Client Error"
+
+msgid "dashboard.chart.request_status.class_5xx"
+msgstr "%(code)s Server Error"
+
+msgid "dashboard.chart.request_status.class_other"
+msgstr "HTTP %(code)s"
+
+msgid "dashboard.chart.request_status.http_200"
+msgstr "200 OK"
+
+msgid "dashboard.chart.request_status.http_301"
+msgstr "301 Moved"
+
+msgid "dashboard.chart.request_status.http_302"
+msgstr "302 Redirect"
+
 msgid "dashboard.chart.request_status.http_304"
 msgstr "304 Tidak Diubah"
+
+msgid "dashboard.chart.request_status.http_401"
+msgstr "401 Unauthorized"
+
+msgid "dashboard.chart.request_status.http_403"
+msgstr "403 Blocked"
 
 msgid "dashboard.chart.request_status.http_404"
 msgstr "404 Tidak Ditemukan"
@@ -3017,7 +3332,7 @@ msgid "dashboard.chart.timeseries.series"
 msgstr "Diblokir"
 
 msgid "dashboard.chart.timeseries.title"
-msgstr "Permintaan yang diblokir seiring waktu (rentang yang dipilih)"
+msgstr "Blocked requests (selected range)"
 
 msgid "dashboard.chart.tooltip.blocked_one"
 msgstr "%(count)s diblokir"
@@ -3065,7 +3380,7 @@ msgid "dashboard.mini.scheduled"
 msgstr "terjadwal"
 
 msgid "dashboard.panel.blocking_sub"
-msgstr "Diblokir vs diizinkan"
+msgstr "Blocked requests over the stats window"
 
 msgid "dashboard.panel.map_sub"
 msgstr "Arahkan kursor untuk detail"
@@ -3088,8 +3403,14 @@ msgstr "diblokir dari %(total)s total"
 msgid "dashboard.status.free_plan"
 msgstr "Paket gratis"
 
+msgid "dashboard.status.open_source_edition"
+msgstr "Open-source edition"
+
 msgid "dashboard.status.renews"
 msgstr "Diperbarui"
+
+msgid "dashboard.status.see_pro_plans"
+msgstr "See PRO plans"
 
 msgid "dashboard.status.services_licensed"
 msgstr "%(count)s layanan berlisensi"
@@ -3652,6 +3973,9 @@ msgstr "Kesalahan Server"
 msgid "error.ban_update_failed"
 msgstr "Gagal memperbarui durasi larangan. Silakan coba lagi."
 
+msgid "error.config_task_lost"
+msgstr "Your last change was not saved: the task applying it was interrupted. Check the page and try again."
+
 msgid "error.passkey_registration_failed"
 msgstr "Tidak dapat mendaftarkan passkey ini. Silakan coba lagi."
 
@@ -3686,7 +4010,7 @@ msgid "flash.check_jobs_for_details"
 msgstr "Periksa halaman Tugas untuk detailnya."
 
 msgid "flash.configuration_pending_instance"
-msgstr "Konfigurasi belum diterapkan — menunggu instans aktif."
+msgstr "Konfigurasi belum diterapkan — pengiriman ditunda dan akan dicoba ulang secara otomatis."
 
 msgid "flash.cors_or_ajax_request_required"
 msgstr "Diperlukan permintaan CORS atau AJAX"
@@ -3768,6 +4092,9 @@ msgstr "Privasi"
 
 msgid "footer.support"
 msgstr "Dukungan"
+
+msgid "form.aria.show_password"
+msgstr "Show password"
 
 msgid "form.checkbox.include_attached_configs"
 msgstr "Sertakan konfigurasi kustom yang dilampirkan"
@@ -4204,6 +4531,12 @@ msgstr "Ukuran datastore internal."
 msgid "general.settings.DATASTORE_MEMORY_SIZE.label"
 msgstr "Ukuran Memori Datastore"
 
+msgid "general.settings.DNS_FAILURE_CACHE_TIME.help"
+msgstr "Time in seconds (1 to 3600) during which a failed DNS lookup (timeout, SERVFAIL, REFUSED) is remembered before it is sent again. A remembered failure is never treated as a missing record."
+
+msgid "general.settings.DNS_FAILURE_CACHE_TIME.label"
+msgstr "DNS failure cache time"
+
 msgid "general.settings.DNS_RESOLVERS.help"
 msgstr "Alamat DNS resolver yang akan digunakan."
 
@@ -4618,6 +4951,36 @@ msgstr "Parameter instances tidak ada pada /instances/stop."
 msgid "instances.flash.no_instance_selected"
 msgstr "Tidak ada instans yang dipilih."
 
+msgid "instances.fleet.last_seen.subtitle"
+msgstr "Time since each instance last reported"
+
+msgid "instances.fleet.last_seen.title"
+msgstr "Last seen"
+
+msgid "instances.fleet.last_seen.within"
+msgstr "of %(total)s within 30 s"
+
+msgid "instances.fleet.seen.gt1h"
+msgstr "> 1 h"
+
+msgid "instances.fleet.seen.lt1h"
+msgstr "5 min – 1 h"
+
+msgid "instances.fleet.seen.lt30"
+msgstr "< 30 s"
+
+msgid "instances.fleet.seen.lt5m"
+msgstr "30 s – 5 min"
+
+msgid "instances.fleet.seen.never"
+msgstr "Never"
+
+msgid "instances.fleet.types.subtitle"
+msgstr "How each instance is deployed"
+
+msgid "instances.fleet.types.title"
+msgstr "Integration types"
+
 msgid "instances.loading"
 msgstr "Memuat"
 
@@ -4660,6 +5023,24 @@ msgstr "Tanggal Mulai"
 msgid "job.history.success"
 msgstr "Berhasil"
 
+msgid "jobs.card.failures"
+msgstr "Failures"
+
+msgid "jobs.card.failures_details"
+msgstr "Failed runs"
+
+msgid "jobs.card.failures_sub"
+msgstr "Failed runs per day · last 7 days"
+
+msgid "jobs.card.runs"
+msgstr "Runs"
+
+msgid "jobs.card.runs_center"
+msgstr "success"
+
+msgid "jobs.card.runs_sub"
+msgstr "By outcome · recorded runs"
+
 msgid "jobs.card.sub"
 msgstr "Dijalankan oleh penjadwal sesuai interval masing-masing atau sesuai permintaan"
 
@@ -4684,11 +5065,20 @@ msgstr "Parameter jobs tidak ada pada /jobs/run."
 msgid "jobs.flash.no_jobs_selected"
 msgstr "Tidak ada job dipilih."
 
+msgid "jobs.run_confirm.text"
+msgstr "The scheduler runs these jobs in the background:"
+
+msgid "jobs.run_confirm.title"
+msgstr "Run now"
+
 msgid "jobs.subtitle"
 msgstr "Tugas terjadwal dan sekali jalan yang dijalankan oleh scheduler BunkerWeb — pantau statusnya dan jalankan sesuai permintaan."
 
 msgid "jobs.tile.async"
 msgstr "Asinkron"
+
+msgid "jobs.tile.failed_caption"
+msgstr "See the run history"
 
 msgid "jobs.tile.failed_last_run"
 msgstr "Gagal pada eksekusi terakhir"
@@ -4696,8 +5086,17 @@ msgstr "Gagal pada eksekusi terakhir"
 msgid "jobs.tile.reload_required"
 msgstr "Perlu muat ulang"
 
+msgid "jobs.tile.success"
+msgstr "Successful runs"
+
+msgid "jobs.tile.success_caption"
+msgstr "%(pct)s%% of %(runs)s recorded runs"
+
 msgid "jobs.tile.total"
 msgstr "Total tugas"
+
+msgid "jobs.tile.total_caption"
+msgstr "Across %(count)s plugins"
 
 msgid "legend.locked_settings_annotation"
 msgstr "Dikunci (%(method)s)"
@@ -4834,6 +5233,9 @@ msgstr "Menjalankan plugin dari pekerjaan yang dipilih: %(jobs)s"
 msgid "loading.jobs.run_other"
 msgstr "Menjalankan plugin dari pekerjaan yang dipilih: %(jobs)s"
 
+msgid "loading.login.signed_in"
+msgstr "Signed in. Redirecting..."
+
 msgid "loading.plugins.delete_one"
 msgstr "Menghapus plugin: %(plugins)s"
 
@@ -4906,11 +5308,11 @@ msgstr "Menyimpan pengaturan %(plugin)s untuk layanan %(service)s"
 msgid "loading.services.save_template"
 msgstr "Menyimpan pengaturan template untuk layanan %(service)s"
 
-msgid "loading.totp.security_key"
-msgstr "Memvalidasi kunci keamanan."
+msgid "loading.totp.security_key_verified"
+msgstr "Security key verified. Redirecting..."
 
-msgid "loading.totp.token"
-msgstr "Memvalidasi token TOTP."
+msgid "loading.totp.verified"
+msgstr "Code verified. Redirecting..."
 
 msgid "login.flash.couldn_t_log_please_try_again"
 msgstr "Tidak dapat masuk, silakan coba lagi"
@@ -4939,6 +5341,9 @@ msgstr "atau gunakan kata sandi Anda"
 msgid "login.subtitle"
 msgstr "Masuk ke akun BunkerWeb Anda"
 
+msgid "login.success.passkey"
+msgstr "Signed in with a passkey"
+
 msgid "login.title"
 msgstr "Masuk"
 
@@ -4959,6 +5364,9 @@ msgstr "Perluas"
 
 msgid "logs.filter_levels"
 msgstr "Level"
+
+msgid "logs.flash.admin_only"
+msgstr "The logs are restricted to administrators"
 
 msgid "logs.flash.invalid_file_path"
 msgstr "Jalur file tidak valid"
@@ -5011,6 +5419,9 @@ msgstr "Baris"
 msgid "logs.live_title"
 msgstr "Log langsung"
 
+msgid "logs.live_trimmed_notice"
+msgstr "%(count)s older lines dropped; showing the latest %(limit)s lines. Select a file to view or download older logs."
+
 msgid "logs.main_logs"
 msgstr "Log Utama"
 
@@ -5050,6 +5461,9 @@ msgstr "Lebih tinggi"
 msgid "logs.trimmed_notice"
 msgstr "--- %(count)s baris log yang lebih lama dihapus untuk kinerja ---"
 
+msgid "main.flash.change_still_applying"
+msgstr "The change is saved and BunkerWeb is still applying it. If it fails, the error shows on the next page you open."
+
 msgid "main.flash.database_connection_read_only_mode_no"
 msgstr "Koneksi database dalam mode baca-saja: tidak ada modifikasi yang memungkinkan."
 
@@ -5058,6 +5472,12 @@ msgstr "Perubahan terakhir tidak dapat diterapkan karena menyebabkan kesalahan k
 
 msgid "main.flash.failover_message"
 msgstr "Pesan Failover:"
+
+msgid "main.flash.failover_reload_deferred"
+msgstr "NGINX could not start the last reload on an instance, so the last changes are not applied yet. BunkerWeb tries again automatically; the reason is below."
+
+msgid "main.flash.failover_reload_unconfirmed"
+msgstr "NGINX did not confirm the last reload in time. The instance may be under heavy load: BunkerWeb checks again automatically. If this message stays, check BunkerWeb's logs for more information."
 
 msgid "main.flash.forced_status_reloaded"
 msgstr "Memaksa status untuk dimuat ulang"
@@ -5662,6 +6082,66 @@ msgstr "GRATIS"
 msgid "plan.pro"
 msgstr "PRO"
 
+msgid "plugin.page.column.ban_scope"
+msgstr "Ban scope"
+
+msgid "plugin.page.column.ban_time"
+msgstr "Ban time"
+
+msgid "plugin.page.column.code"
+msgstr "Code"
+
+msgid "plugin.page.column.count"
+msgstr "Count"
+
+msgid "plugin.page.column.count_time"
+msgstr "Count time"
+
+msgid "plugin.page.column.country"
+msgstr "Country"
+
+msgid "plugin.page.column.date"
+msgstr "Date"
+
+msgid "plugin.page.column.id"
+msgstr "ID"
+
+msgid "plugin.page.column.ip"
+msgstr "IP"
+
+msgid "plugin.page.column.method"
+msgstr "Method"
+
+msgid "plugin.page.column.port"
+msgstr "Port"
+
+msgid "plugin.page.column.reason"
+msgstr "Reason"
+
+msgid "plugin.page.column.security_mode"
+msgstr "Security mode"
+
+msgid "plugin.page.column.server_name"
+msgstr "Server name"
+
+msgid "plugin.page.column.status"
+msgstr "Status"
+
+msgid "plugin.page.column.success"
+msgstr "Success"
+
+msgid "plugin.page.column.threshold"
+msgstr "Threshold"
+
+msgid "plugin.page.column.uri"
+msgstr "URI"
+
+msgid "plugin.page.column.url"
+msgstr "URL"
+
+msgid "plugin.page.column.username"
+msgstr "Username"
+
 msgid "plugin.page.empty.deactivated_heading"
 msgstr "Plugin ini tidak digunakan di mana pun"
 
@@ -5679,6 +6159,15 @@ msgstr "Tidak ada halaman untuk ditampilkan"
 
 msgid "plugin.page.empty.restricted_title"
 msgstr "Hanya administrator"
+
+msgid "plugin.page.empty.top_countries"
+msgstr "Countries appear here once requests from them are blocked."
+
+msgid "plugin.page.empty.top_ips"
+msgstr "Addresses appear here once requests from them are blocked."
+
+msgid "plugin.page.empty.top_urls"
+msgstr "Paths appear here once requests to them are blocked."
 
 msgid "plugin.page.status.deactivated"
 msgstr "Plugin dinonaktifkan; oleh karena itu, tidak ada informasi yang tersedia."
@@ -6016,6 +6505,9 @@ msgstr "Plugin komunitas"
 msgid "plugins.tier.core"
 msgstr "Plugin inti"
 
+msgid "plugins.tier.external"
+msgstr "External plugin"
+
 msgid "plugins.tier.pro"
 msgstr "Plugin PRO"
 
@@ -6226,6 +6718,9 @@ msgstr "Kata sandi saat ini salah."
 msgid "profile.flash.email_too_long_must_less_than"
 msgstr "Email terlalu panjang. Harus kurang dari 256 karakter."
 
+msgid "profile.flash.email_updated"
+msgstr "Your email address has been saved."
+
 msgid "profile.flash.missing_current_password_parameter_profile_edit"
 msgstr "Parameter current password tidak ada pada /profile/edit."
 
@@ -6298,9 +6793,6 @@ msgstr "Kode pemulihan berhasil disegarkan. Kode lama tidak berlaku lagi."
 msgid "profile.flash.theme_invalid"
 msgstr "Tema tidak valid."
 
-msgid "profile.flash.totp_token_invalid"
-msgstr "Token TOTP tidak valid."
-
 msgid "profile.flash.two_factor_authentication_already_enabled"
 msgstr "Autentikasi dua faktor sudah diaktifkan."
 
@@ -6349,6 +6841,21 @@ msgstr "belum pernah digunakan"
 msgid "profile.passkey.unsupported"
 msgstr "Browser ini tidak mendukung passkey."
 
+msgid "profile.password.strength_line_fair"
+msgstr "Strength: Fair"
+
+msgid "profile.password.strength_line_good"
+msgstr "Strength: Good"
+
+msgid "profile.password.strength_line_strong"
+msgstr "Strength: Strong"
+
+msgid "profile.password.strength_line_too_short"
+msgstr "Strength: Too short"
+
+msgid "profile.password.strength_line_weak"
+msgstr "Strength: Weak"
+
 msgid "profile.session.browser"
 msgstr "Browser"
 
@@ -6388,6 +6895,9 @@ msgstr "Kelola akun, keamanan, dan sesi aktif Anda."
 msgid "profile.tab.profile"
 msgstr "Profil"
 
+msgid "profile.tab.section"
+msgstr "Section"
+
 msgid "profile.tab.security"
 msgstr "Keamanan"
 
@@ -6398,22 +6908,34 @@ msgid "profile.title"
 msgstr "Profil Anda"
 
 msgid "range_picker.1h"
-msgstr "Satu jam terakhir"
+msgstr "1 h"
 
 msgid "range_picker.24h"
-msgstr "24 j terakhir"
+msgstr "24 h"
 
 msgid "range_picker.30d"
-msgstr "30 hari terakhir"
+msgstr "30 d"
 
 msgid "range_picker.7d"
-msgstr "Minggu lalu"
+msgstr "7 d"
 
 msgid "range_picker.aria_label"
 msgstr "Rentang waktu"
 
 msgid "range_picker.custom"
 msgstr "Kustom"
+
+msgid "raw.invalid_lines.more"
+msgstr "...and %(count)s more"
+
+msgid "raw.invalid_lines.not_pair"
+msgstr "Line %(line)s: not in KEY=value form"
+
+msgid "raw.invalid_lines.title"
+msgstr "Nothing was saved. Fix these lines first:"
+
+msgid "raw.invalid_lines.unknown_setting"
+msgstr "Line %(line)s: %(key)s is not a known setting"
 
 msgid "raw_drafts.cannot_be_draft"
 msgstr "Pengaturan %(setting)s tidak dapat dijadikan draf."
@@ -6463,14 +6985,23 @@ msgstr "Kecocokan sebelumnya"
 msgid "raw_page.tile_modified"
 msgstr "Diubah"
 
+msgid "raw_page.tile_modified_cap"
+msgstr "Differ from the default"
+
 msgid "raw_page.tile_plugins"
 msgstr "Plugin"
+
+msgid "raw_page.tile_plugins_cap"
+msgstr "With at least one setting"
 
 msgid "raw_page.tile_problems"
 msgstr "Masalah"
 
 msgid "raw_page.tile_settings"
 msgstr "Pengaturan"
+
+msgid "raw_page.tile_settings_cap"
+msgstr "Available in this editor"
 
 msgid "raw_page.tiles_label"
 msgstr "Ringkasan konfigurasi mentah"
@@ -6552,6 +7083,9 @@ msgstr "Jalur sumber tidak valid: tidak boleh berisi spasi, titik koma, atau kur
 
 msgid "redirects.err.invalid_to_url"
 msgstr "Target harus berupa URL http:// atau https:// lengkap."
+
+msgid "redirects.filter_attached"
+msgstr "Attached to a service"
 
 msgid "redirects.flash.at_least_one_service_required"
 msgstr "Setidaknya satu layanan diperlukan"
@@ -6718,11 +7252,23 @@ msgstr "Permintaan mencurigakan"
 msgid "reports.bad_behavior_url"
 msgstr "URL"
 
+msgid "reports.card.attack_families.sub"
+msgstr "Share of top rule fires"
+
 msgid "reports.card.attack_families.title"
 msgstr "Keluarga serangan"
 
 msgid "reports.card.recent.title"
 msgstr "Insiden terbaru"
+
+msgid "reports.card.rules_share.sub"
+msgstr "Share of ModSecurity rule fires"
+
+msgid "reports.card.rules_share.title"
+msgstr "Rules share"
+
+msgid "reports.card.top_asn.sub"
+msgstr "Share of blocked requests"
 
 msgid "reports.card.top_asn.title"
 msgstr "ASN pelanggar teratas"
@@ -6733,11 +7279,14 @@ msgstr "Pelanggar teratas"
 msgid "reports.card.top_rules.title"
 msgstr "Aturan ModSecurity teratas yang terpicu"
 
+msgid "reports.chart.incidents.sub"
+msgstr "Blocked requests per hour"
+
 msgid "reports.chart.timeseries.series"
 msgstr "Diblokir"
 
 msgid "reports.chart.timeseries.title"
-msgstr "Permintaan yang diblokir seiring waktu"
+msgstr "Incidents over time"
 
 msgid "reports.crowdsec.source_appsec"
 msgstr "Inspeksi AppSec"
@@ -6750,6 +7299,57 @@ msgstr "Keputusan API lokal"
 
 msgid "reports.crowdsec.technical_details"
 msgstr "Detail teknis"
+
+msgid "reports.empty.asns"
+msgstr "No offender ASN in this period"
+
+msgid "reports.empty.chart"
+msgstr "Nothing blocked in this period"
+
+msgid "reports.empty.families"
+msgstr "No known attack family in this period"
+
+msgid "reports.empty.incidents"
+msgstr "No incident in this period"
+
+msgid "reports.empty.rules"
+msgstr "No rule fired in this period"
+
+msgid "reports.family.anomaly"
+msgstr "Anomaly score"
+
+msgid "reports.family.generic"
+msgstr "Generic application attack"
+
+msgid "reports.family.java"
+msgstr "Java attack"
+
+msgid "reports.family.leakage"
+msgstr "Data leakage"
+
+msgid "reports.family.lfi"
+msgstr "Path traversal / LFI"
+
+msgid "reports.family.method"
+msgstr "Method enforcement"
+
+msgid "reports.family.php"
+msgstr "PHP injection"
+
+msgid "reports.family.protocol"
+msgstr "HTTP protocol violation"
+
+msgid "reports.family.rfi"
+msgstr "Remote file inclusion"
+
+msgid "reports.family.scanner"
+msgstr "Scanner detection"
+
+msgid "reports.family.session"
+msgstr "Session fixation"
+
+msgid "reports.family.xss"
+msgstr "Cross-site scripting (XSS)"
 
 msgid "reports.live.off"
 msgstr "Penyegaran otomatis dijeda."
@@ -6808,8 +7408,14 @@ msgstr "ASN"
 msgid "reports.table.blocks"
 msgstr "Blokir"
 
+msgid "reports.table.category"
+msgstr "Category"
+
 msgid "reports.table.country"
 msgstr "Negara"
+
+msgid "reports.table.family"
+msgstr "Family"
 
 msgid "reports.table.fires"
 msgstr "Terpicu"
@@ -6817,8 +7423,14 @@ msgstr "Terpicu"
 msgid "reports.table.ip"
 msgstr "IP"
 
+msgid "reports.table.last_seen"
+msgstr "Last seen"
+
 msgid "reports.table.rule"
 msgstr "Aturan"
+
+msgid "reports.table.top_reason"
+msgstr "Top reason"
 
 msgid "reports.table.top_rule"
 msgstr "Aturan teratas"
@@ -7024,6 +7636,24 @@ msgstr "TXT/CSV"
 msgid "resource_groups.import_size"
 msgstr "Impor TXT/CSV dibatasi hingga 256 KiB."
 
+msgid "resource_groups.invalid_values_asn"
+msgstr "Not a valid ASN value, not added: %(values)s"
+
+msgid "resource_groups.invalid_values_country"
+msgstr "Not a valid country value, not added: %(values)s"
+
+msgid "resource_groups.invalid_values_ip"
+msgstr "Not a valid IP value, not added: %(values)s"
+
+msgid "resource_groups.invalid_values_rdns"
+msgstr "Not a valid reverse DNS value, not added: %(values)s"
+
+msgid "resource_groups.invalid_values_uri"
+msgstr "Not a valid URI value, not added: %(values)s"
+
+msgid "resource_groups.invalid_values_user_agent"
+msgstr "Not a valid user agent value, not added: %(values)s"
+
 msgid "resource_groups.kind"
 msgstr "Jenis"
 
@@ -7177,8 +7807,14 @@ msgstr "Disalin"
 msgid "resource_groups.values_title"
 msgstr "Nilai %(name)s"
 
+msgid "resource_groups.view_details"
+msgstr "View details"
+
 msgid "resource_groups.view_values_of"
 msgstr "Lihat nilai %(name)s"
+
+msgid "resources.delete_attached_tip"
+msgstr "Attached to a service: detach it from every service before deleting it."
 
 msgid "scope.all_services"
 msgstr "Semua Layanan"
@@ -7375,6 +8011,261 @@ msgstr "Blokir"
 msgid "security_mode.detect"
 msgstr "Deteksi"
 
+msgid "service.config.attach.col.expires"
+msgstr "Expires"
+
+msgid "service.config.attach.col.from"
+msgstr "From"
+
+msgid "service.config.attach.col.rules"
+msgstr "Rules"
+
+msgid "service.config.attach.col.servers"
+msgstr "Servers"
+
+msgid "service.config.attach.col.source"
+msgstr "Source"
+
+msgid "service.config.attach.col.to"
+msgstr "To"
+
+msgid "service.config.attach.empty.certificate"
+msgstr "No certificate from the inventory is attached to this service."
+
+msgid "service.config.attach.empty.redirect"
+msgstr "No path of this service redirects elsewhere."
+
+msgid "service.config.attach.empty.upstream"
+msgstr "Requests are served from the local files of the service."
+
+msgid "service.config.attach.empty.workflow"
+msgstr "No workflow evaluates the requests of this service."
+
+msgid "service.config.attach.intro"
+msgstr "Changes here apply to %(service)s right away; each resource is edited on its own page."
+
+msgid "service.config.attach.sub.certificate"
+msgstr "The certificate served for this service"
+
+msgid "service.config.attach.sub.redirect"
+msgstr "Several redirects"
+
+msgid "service.config.attach.sub.upstream"
+msgstr "One per path"
+
+msgid "service.config.attach.sub.workflow"
+msgstr "Several, in evaluation order"
+
+msgid "service.config.confirm_draft"
+msgstr "Move %(service)s to draft? A draft receives no traffic until it is put online again."
+
+msgid "service.config.confirm_online"
+msgstr "Put %(service)s online? It starts answering requests once the configuration is applied."
+
+msgid "service.config.mode_desc_compose"
+msgstr "Turn plugins on or off for this service."
+
+msgid "service.config.mode_desc_raw"
+msgstr "One KEY=value per line, applied to this service."
+
+msgid "service.config.mode_help"
+msgstr "A redirect-only service does nothing but redirect: no reverse proxy, no file serving, no custom NGINX snippet, no template and no attached upstream or workflow. The declaration is explicit and is never inferred from the redirect settings."
+
+msgid "service.config.mode_why"
+msgstr "Why it cannot be declared now (%(count)s)"
+
+msgid "service.config.move_to_draft"
+msgstr "Move to draft"
+
+msgid "service.config.order.add"
+msgstr "Add to the order"
+
+msgid "service.config.order.added"
+msgstr "Added to the default list"
+
+msgid "service.config.order.custom"
+msgstr "Custom"
+
+msgid "service.config.order.declared"
+msgstr "Default position"
+
+msgid "service.config.order.default"
+msgstr "Default"
+
+msgid "service.config.order.down"
+msgstr "Run later"
+
+msgid "service.config.order.end_sub"
+msgstr "The next phase runs, or the response goes to the client."
+
+msgid "service.config.order.end_title"
+msgstr "Phase done"
+
+msgid "service.config.order.legend_order"
+msgstr "Top to bottom, for every request of this phase"
+
+msgid "service.config.order.legend_rest"
+msgstr "Plugins not in the setting run after, in their default order"
+
+msgid "service.config.order.legend_skipped"
+msgstr "Skipped: not running on this service"
+
+msgid "service.config.order.locked"
+msgstr "This order is set by another method than the web UI, so it is shown read-only here."
+
+msgid "service.config.order.moved"
+msgstr "Default position %(position)s, moved here"
+
+msgid "service.config.order.on_save"
+msgstr "is updated on save"
+
+msgid "service.config.order.phase.access"
+msgstr "Access"
+
+msgid "service.config.order.phase.headers"
+msgstr "Header"
+
+msgid "service.config.order.phase.log"
+msgstr "Log"
+
+msgid "service.config.order.phase.log_stream"
+msgstr "Log (stream)"
+
+msgid "service.config.order.phase.preread"
+msgstr "Preread"
+
+msgid "service.config.order.phase.set"
+msgstr "Set"
+
+msgid "service.config.order.phase.ssl_certificate"
+msgstr "SSL certificate"
+
+msgid "service.config.order.phase_label"
+msgstr "Phase"
+
+msgid "service.config.order.phase_sub.access"
+msgstr "Decides whether the request is allowed."
+
+msgid "service.config.order.phase_sub.headers"
+msgstr "Edits the response headers before they are sent."
+
+msgid "service.config.order.phase_sub.log"
+msgstr "Runs after the response is sent: counters, bans, reports."
+
+msgid "service.config.order.phase_sub.log_stream"
+msgstr "Runs after the connection ends: counters, bans, reports."
+
+msgid "service.config.order.phase_sub.preread"
+msgstr "Decides whether the connection is allowed, before it is proxied."
+
+msgid "service.config.order.phase_sub.set"
+msgstr "Runs first on every request, before any access decision."
+
+msgid "service.config.order.phase_sub.ssl_certificate"
+msgstr "Picks the certificate during the TLS handshake. The first plugin that has one serves it."
+
+msgid "service.config.order.remove"
+msgstr "Remove from the order"
+
+msgid "service.config.order.runs_after"
+msgstr "Runs after the listed plugins"
+
+msgid "service.config.order.setting"
+msgstr "Setting"
+
+msgid "service.config.order.skipped"
+msgstr "Skipped"
+
+msgid "service.config.order.skipped_tip"
+msgstr "Not running on this service, so this phase skips it."
+
+msgid "service.config.order.start_title"
+msgstr "Every request to this service"
+
+msgid "service.config.order.sub"
+msgstr "Top to bottom. Listed plugins run first, then the others in their default order."
+
+msgid "service.config.order.unavailable"
+msgstr "The execution order could not be read for this service."
+
+msgid "service.config.order.unordered"
+msgstr "Not in the setting: these run after, in their default order"
+
+msgid "service.config.order.up"
+msgstr "Run earlier"
+
+msgid "service.config.order.use_default"
+msgstr "Use default order"
+
+msgid "service.config.put_online"
+msgstr "Put online"
+
+msgid "service.config.tab.attachments"
+msgstr "Attachments"
+
+msgid "service.config.tab.order"
+msgstr "Execution order"
+
+msgid "service.config.tab.plugins"
+msgstr "Plugins"
+
+msgid "service.config.tab.template"
+msgstr "Template"
+
+msgid "service.config.tabs_label"
+msgstr "Service configuration"
+
+msgid "service.config.template.add_layer"
+msgstr "Add a layer"
+
+msgid "service.config.template.empty_locked"
+msgstr "This service uses the plugin defaults and its own values."
+
+msgid "service.config.template.empty_text"
+msgstr "Add a layer to start from a template."
+
+msgid "service.config.template.empty_title"
+msgstr "No template layer"
+
+msgid "service.config.template.end_sub"
+msgstr "Settings set on the service win over every layer."
+
+msgid "service.config.template.end_title"
+msgstr "This service’s own values"
+
+msgid "service.config.template.legend_order"
+msgstr "Top to bottom: each layer is applied after the one above"
+
+msgid "service.config.template.legend_override"
+msgstr "Overridden: a later layer sets some of the same settings"
+
+msgid "service.config.template.new"
+msgstr "New"
+
+msgid "service.config.template.overridden"
+msgstr "Overridden"
+
+msgid "service.config.template.settings_count"
+msgstr "%(count)s settings"
+
+msgid "service.config.template.start_sub"
+msgstr "Global settings and plugin defaults, before any layer."
+
+msgid "service.config.template.start_title"
+msgstr "Plugin defaults"
+
+msgid "service.config.template.sub"
+msgstr "Applied on Save, in order: a later layer overrides an earlier one."
+
+msgid "service.config.template.title"
+msgstr "Template layers"
+
+msgid "service.config.template.wins"
+msgstr "Wins"
+
+msgid "service.config.unsaved"
+msgstr "Unsaved"
+
 msgid "service.default_server.certificate.action"
 msgstr "Edit override sertifikat"
 
@@ -7393,8 +8284,29 @@ msgstr "Server default"
 msgid "service.default_server.single_site"
 msgstr "Server default menjadi dapat dikonfigurasi ketika MULTISITE diatur ke yes; dalam mode situs tunggal ia mempertahankan perilaku bawaannya dan menjawab permintaan yang tidak cocok dengan layanan yang dikonfigurasi mana pun."
 
-msgid "service.mode.help"
-msgstr "Layanan hanya pengalihan hanya melakukan pengalihan: tanpa proxy terbalik, tanpa penyajian berkas, tanpa cuplikan NGINX khusus, tanpa templat, dan tanpa upstream atau alur kerja yang terpasang. Di semua hal lain layanan ini tetap utuh. Deklarasi ini eksplisit dan tidak pernah disimpulkan dari pengaturan pengalihan. Layanan ini akan berhenti dihitung dalam kuota layanan PRO Anda begitu penagihan hanya pengalihan aktif."
+msgid "service.mode.reason.attachment_other"
+msgstr "An attached resource of type “%(kind)s” is not allowed on a redirect-only service."
+
+msgid "service.mode.reason.attachment_upstream"
+msgstr "An attached upstream is not allowed on a redirect-only service."
+
+msgid "service.mode.reason.attachment_workflow"
+msgstr "An attached workflow is not allowed on a redirect-only service."
+
+msgid "service.mode.reason.custom_configs"
+msgstr "Custom configurations attached: %(count)s."
+
+msgid "service.mode.reason.default_not_allowed"
+msgstr "%(setting)s defaults to %(value)s, which a redirect-only service cannot use."
+
+msgid "service.mode.reason.no_target"
+msgstr "No redirect target is set (REDIRECT_TO)."
+
+msgid "service.mode.reason.not_allowed"
+msgstr "%(setting)s cannot be set on a redirect-only service."
+
+msgid "service.mode.reason.only_value"
+msgstr "%(setting)s is set to %(value)s; a redirect-only service needs %(allowed)s."
 
 msgid "service.mode.redirect_only"
 msgstr "Hanya pengalihan"
@@ -7600,6 +8512,9 @@ msgstr "SERVER_TYPE tidak dapat diatur pada layanan cadangan %(default_server_id
 msgid "services.flash.do_not_have_permission_change_service"
 msgstr "Anda tidak memiliki izin untuk mengubah mode layanan"
 
+msgid "services.flash.export_redacted_cannot_be_imported"
+msgstr "The export contains redacted settings and cannot be imported."
+
 msgid "services.flash.failed_delete_drafted_autoconf_service"
 msgstr "Gagal menghapus layanan autoconf draf %(service_id)s: %(message)s"
 
@@ -7653,6 +8568,9 @@ msgstr "Tidak ada layanan dipilih."
 
 msgid "services.flash.plugin_does_not_apply_default_server"
 msgstr "Plugin ini tidak berlaku untuk server default"
+
+msgid "services.flash.raw_repeated_settings"
+msgstr "Nothing was saved: these settings are set more than once with different values: %(settings)s. Keep one line for each."
 
 msgid "services.flash.refusing_extract_archive_uncompressed_size_exceeds"
 msgstr "Menolak mengekstrak arsip: ukuran tidak terkompresi melebihi batas keamanan."
@@ -7743,6 +8661,54 @@ msgstr "Arsip yang diunggah harus berisi services_export.env dan/atau configs_ex
 
 msgid "services.flash.uploaded_file_not_valid_zip_archive"
 msgstr "File yang diunggah bukan arsip zip yang valid."
+
+msgid "services.new.core_templates"
+msgstr "BunkerWeb templates"
+
+msgid "services.new.customize"
+msgstr "Customize the template now"
+
+msgid "services.new.customize_desc"
+msgstr "Opens the service configuration right after creation, to adjust its settings before it goes online."
+
+msgid "services.new.draft_note"
+msgstr "The service is created as a draft: it receives no traffic until you put it online."
+
+msgid "services.new.error_empty"
+msgstr "Enter the domain the service answers to."
+
+msgid "services.new.error_invalid"
+msgstr "%(name)s is not a valid server name, for example app.example.com."
+
+msgid "services.new.error_taken"
+msgstr "%(name)s is already a service. Pick another name."
+
+msgid "services.new.installed_templates"
+msgstr "Installed templates"
+
+msgid "services.new.lead"
+msgstr "Name the service and pick the template it starts from."
+
+msgid "services.new.name_hint"
+msgstr "One or more domains, separated by spaces. The first one names the service."
+
+msgid "services.new.template_desc.api"
+msgstr "Basic settings when using BunkerWeb's API."
+
+msgid "services.new.template_desc.high"
+msgstr "Advanced security level with focus on robust security measures and comprehensive protection."
+
+msgid "services.new.template_desc.low"
+msgstr "Basic security level that provides essential settings for web application protection."
+
+msgid "services.new.template_desc.medium"
+msgstr "Balanced security level that offers a mix of security features and performance optimizations."
+
+msgid "services.new.template_desc.none"
+msgstr "Default values and global settings only."
+
+msgid "services.new.title"
+msgstr "New service"
 
 msgid "services.online"
 msgstr "Online"
@@ -8170,11 +9136,20 @@ msgstr "%(count)s pengaturan"
 msgid "settings_page.count_filtered"
 msgstr "%(shown)s dari %(total)s pengaturan"
 
+msgid "settings_page.count_one"
+msgstr "%(count)s setting"
+
 msgid "settings_page.groups_link"
 msgstr "Kelola grup sumber daya"
 
 msgid "settings_page.groups_link_hint"
 msgstr "Daftar IP, jaringan, dan negara yang dapat digunakan kembali dan dirujuk oleh pengaturan plugin ini."
+
+msgid "settings_page.mode_desc_compose"
+msgstr "Turn plugins on or off for all services."
+
+msgid "settings_page.mode_desc_raw"
+msgstr "One KEY=value per line, applied to all services."
 
 msgid "settings_page.no_match"
 msgstr "Tidak ada pengaturan yang cocok dengan pencarian Anda."
@@ -8248,6 +9223,9 @@ msgstr "Dimuat dari %(name)s · karakter: %(count)s"
 msgid "setup.file.read_error"
 msgstr "Kesalahan membaca file"
 
+msgid "setup.flash.admin_email_invalid"
+msgstr "The admin email is not a valid email address."
+
 msgid "setup.flash.admin_email_too_long_must_less"
 msgstr "Email admin terlalu panjang. Harus kurang dari 256 karakter."
 
@@ -8280,6 +9258,9 @@ msgstr "Hostname tidak boleh kosong."
 
 msgid "setup.flash.hostname_not_valid"
 msgstr "Hostname tidak valid."
+
+msgid "setup.flash.license_key_invalid"
+msgstr "The PRO license key is not valid."
 
 msgid "setup.flash.missing_either_one_following_parameters"
 msgstr "Salah satu dari parameter berikut tidak ada: %(value)s."
@@ -8359,6 +9340,9 @@ msgstr "Lisensi diaktifkan setelah penyiapan selesai."
 msgid "setup.step3.label.pro_benefits"
 msgstr "Manfaat PRO"
 
+msgid "setup.step3.no_license_yet"
+msgstr "Don't have a license yet?"
+
 msgid "setup.step3.pro_benefit_1_description"
 msgstr "Buka semua fitur lanjutan termasuk keamanan yang ditingkatkan, kinerja, dan alat manajemen."
 
@@ -8422,6 +9406,9 @@ msgstr "Akun"
 msgid "shell.contrast.toggle"
 msgstr "Kontras tinggi"
 
+msgid "shell.contrast.tooltip"
+msgstr "High contrast (accessibility)"
+
 msgid "shell.density.toggle"
 msgstr "Kepadatan ringkas"
 
@@ -8452,8 +9439,14 @@ msgstr "Tandai semua sudah dibaca"
 msgid "shell.notifications.mark_read"
 msgstr "Tandai sudah dibaca"
 
+msgid "shell.notifications.no_match"
+msgstr "No notification matches. Try another word or type."
+
 msgid "shell.notifications.none_unread"
 msgstr "Tidak ada notifikasi yang belum dibaca."
+
+msgid "shell.notifications.search"
+msgstr "Search notifications"
 
 msgid "shell.notifications.tab_all"
 msgstr "Semua"
@@ -8464,11 +9457,29 @@ msgstr "Belum dibaca"
 msgid "shell.notifications.title"
 msgstr "Notifikasi"
 
+msgid "shell.notifications.type_all"
+msgstr "All types"
+
+msgid "shell.notifications.type_label"
+msgstr "Notification type"
+
 msgid "shell.notifications.unread_count"
 msgstr "Belum dibaca: %(count)s"
 
 msgid "shell.notifications.unread_prefix"
 msgstr "Belum dibaca:"
+
+msgid "shell.read_only.badge"
+msgstr "Read-only"
+
+msgid "shell.read_only.database"
+msgstr "The database is read-only: changes cannot be saved."
+
+msgid "shell.read_only.title"
+msgstr "Read-only access"
+
+msgid "shell.read_only.user"
+msgstr "Your account can browse everything, but it cannot save changes."
 
 msgid "shell.search.kind_page"
 msgstr "Halaman"
@@ -8512,6 +9523,18 @@ msgstr "Tema"
 msgid "shell.top_navigation"
 msgstr "Bilah atas"
 
+msgid "states.empty.chart"
+msgstr "The chart fills in once traffic is recorded."
+
+msgid "states.empty.items"
+msgstr "Items appear here as soon as BunkerWeb records them."
+
+msgid "states.nothing_recorded"
+msgstr "Nothing recorded yet"
+
+msgid "states.unknown_aria"
+msgstr "Unknown, no data yet"
+
 msgid "status.active"
 msgstr "Aktif"
 
@@ -8531,7 +9554,7 @@ msgid "status.deferred"
 msgstr "Ditangguhkan"
 
 msgid "status.deferred_tooltip"
-msgstr "Ditangguhkan — menunggu instans aktif: %(reason)s"
+msgstr "Pengiriman ditunda: %(reason)s"
 
 msgid "status.done"
 msgstr "Selesai"
@@ -8683,6 +9706,9 @@ msgstr "Plugin metrik tidak diaktifkan; oleh karena itu, tidak ada informasi yan
 msgid "status.plugin_page.status.not_available"
 msgstr "Halaman plugin belum tersedia selama fase beta."
 
+msgid "status.redirecting"
+msgstr "Redirecting…"
+
 msgid "status.reverse_proxy_configured"
 msgstr "Reverse proxy sudah dikonfigurasi untuk antarmuka web. Silakan lanjutkan ke langkah berikutnya."
 
@@ -8728,8 +9754,20 @@ msgstr "Ekspor untuk permintaan dukungan. Memerlukan izin tulis dan menyamarkan 
 msgid "support.attach_title"
 msgstr "Diagnostik untuk dilampirkan"
 
+msgid "support.button.open_docs"
+msgstr "Open docs"
+
 msgid "support.card.community.title"
 msgstr "Komunitas"
+
+msgid "support.card.contact.form"
+msgstr "Contact form"
+
+msgid "support.card.contact.help"
+msgstr "Questions about a PRO license, an order or a deployment: write to the Bunkerity team."
+
+msgid "support.card.contact.title"
+msgstr "Contact the team"
 
 msgid "support.card.docs.title"
 msgstr "Dokumentasi"
@@ -8980,6 +10018,12 @@ msgstr "Filter"
 msgid "table_system.filters"
 msgstr "Filter"
 
+msgid "table_system.first_page"
+msgstr "First page"
+
+msgid "table_system.last_page"
+msgstr "Last page"
+
 msgid "table_system.leave"
 msgstr "Keluar tanpa menyimpan"
 
@@ -8989,8 +10033,23 @@ msgstr "Perubahan Anda yang belum disimpan akan hilang."
 msgid "table_system.leave_title"
 msgstr "Keluar tanpa menyimpan?"
 
+msgid "table_system.more_actions"
+msgstr "More actions"
+
 msgid "table_system.multiple_actions"
 msgstr "Beberapa tindakan untuk item yang dipilih"
+
+msgid "table_system.next_page"
+msgstr "Next page"
+
+msgid "table_system.per_page"
+msgstr "_MENU_ per page"
+
+msgid "table_system.previous_page"
+msgstr "Previous page"
+
+msgid "table_system.range_info"
+msgstr "%(range)s of %(total)s"
 
 msgid "table_system.show_all"
 msgstr "Tampilkan semua"
@@ -9066,6 +10125,12 @@ msgstr "Terjadi kesalahan. Silakan coba lagi."
 
 msgid "template.editor.error_missing_endpoint"
 msgstr "Tidak dapat menentukan endpoint pengiriman."
+
+msgid "template.editor.error_session_invalidated"
+msgstr "Sesi Anda telah berakhir atau dibatalkan. Silakan masuk lagi sebelum menyimpan."
+
+msgid "template.editor.error_waf_blocked"
+msgstr "Firewall aplikasi web (ModSecurity) memblokir permintaan ini: HTTP 403 pada %(endpoint)s pukul %(time)s. Temukan id aturan pada entri log kesalahan BunkerWeb untuk permintaan tersebut."
 
 msgid "template.editor.heading_create"
 msgstr "Buat template"
@@ -9150,6 +10215,12 @@ msgstr "%(uploaded)s dari %(total)s konfigurasi diunggah. Masih hilang: %(missin
 
 msgid "template.editor.missing_configs_upload_success"
 msgstr "%(count)s file konfigurasi berhasil diunggah"
+
+msgid "template.editor.mode_desc"
+msgstr "Compose edits the template field by field; Raw edits its JSON."
+
+msgid "template.editor.mode_label"
+msgstr "Edit mode"
 
 msgid "template.editor.multiselect_placeholder"
 msgstr "Pilih opsi"
@@ -9244,6 +10315,9 @@ msgstr "Lepaskan file template JSON (.json saja) untuk mengganti konten saat ini
 msgid "template.editor.raw_editor_help"
 msgstr "Edit definisi template lengkap sebagai JSON. Beralih kembali ke mode Mudah memvalidasi dan memuat ulang editor visual."
 
+msgid "template.editor.raw_editor_help_compose"
+msgstr "Edit the complete template definition as JSON. Switching back to Compose validates the JSON and reloads it there."
+
 msgid "template.editor.raw_editor_import_success"
 msgstr "JSON template berhasil diimpor."
 
@@ -9336,6 +10410,9 @@ msgstr "Hanya-baca"
 
 msgid "template.editor.readonly_user"
 msgstr "Anda memiliki hak akses hanya-baca. Hubungi administrator untuk meminta akses tulis."
+
+msgid "template.editor.review_help"
+msgstr "Check what the template holds, then save it."
 
 msgid "template.editor.select_config_placeholder"
 msgstr "Pilih konfigurasi"
@@ -9493,6 +10570,18 @@ msgstr "Tidak tersedia"
 msgid "template.editor.summary_metadata_updated"
 msgstr "Pembaruan terakhir"
 
+msgid "template.editor.tab_general"
+msgstr "General"
+
+msgid "template.editor.tab_has_errors"
+msgstr "Has problems"
+
+msgid "template.editor.tab_review"
+msgstr "Review"
+
+msgid "template.editor.tabs_label"
+msgstr "Template content"
+
 msgid "template.editor.validation_config_name_required"
 msgstr "Nama konfigurasi diperlukan saat konfigurasi didefinisikan."
 
@@ -9634,6 +10723,9 @@ msgstr "Template %(template)s diimpor."
 msgid "templates.flash.no_templates_selected_deletion"
 msgstr "Tidak ada template dipilih untuk dihapus."
 
+msgid "templates.flash.redacted_cannot_be_saved"
+msgstr "A template holding redacted settings cannot be saved. Reload it with write access and try again."
+
 msgid "templates.flash.replaced"
 msgstr "Template %(template)s diganti."
 
@@ -9730,6 +10822,9 @@ msgstr "Cari templat..."
 msgid "templates.subtitle"
 msgstr "Templat konfigurasi yang dapat digunakan kembali untuk layanan Anda — kelompokkan pengaturan, langkah, dan konfigurasi kustom, lalu buat, klon, atau hapus."
 
+msgid "templates.tab_installed"
+msgstr "Installed"
+
 msgid "templates.tag.config"
 msgstr "Konfigurasi kustom: %(name)s"
 
@@ -9742,6 +10837,12 @@ msgstr "Plugin: %(name)s"
 msgid "templates.title"
 msgstr "Templat layanan"
 
+msgid "templates.type.custom"
+msgstr "Custom"
+
+msgid "templates.type.plugin"
+msgstr "Plugin"
+
 msgid "theme.dark"
 msgstr "Gelap"
 
@@ -9753,6 +10854,9 @@ msgstr "Sistem"
 
 msgid "threatmap.attacks_24h"
 msgstr "Diblokir, 24 jam terakhir"
+
+msgid "threatmap.attacks_blocked"
+msgstr "Attacks blocked"
 
 msgid "threatmap.attacks_today"
 msgstr "Serangan hari ini"
@@ -9790,6 +10894,9 @@ msgstr "Persistensi laporan dinonaktifkan"
 msgid "threatmap.empty_help"
 msgstr "Tidak ada permintaan yang diblokir dalam 24 jam terakhir, atau laporan belum di-scrape."
 
+msgid "threatmap.empty_list"
+msgstr "Nothing blocked in the last 24 hours"
+
 msgid "threatmap.empty_title"
 msgstr "Tidak ada yang diblokir dalam jendela ini"
 
@@ -9808,6 +10915,18 @@ msgstr "Laporan mencapai basis data sekitar sekali per menit, jadi peta tertingg
 msgid "threatmap.fullscreen"
 msgstr "Layar penuh"
 
+msgid "threatmap.last_24h"
+msgstr "Last 24 hours"
+
+msgid "threatmap.live"
+msgstr "Live"
+
+msgid "threatmap.live_paused"
+msgstr "Live feed paused"
+
+msgid "threatmap.live_resumed"
+msgstr "Live feed resumed"
+
 msgid "threatmap.map_sub"
 msgstr "Busur menggambarkan negara asal, bukan lokasi yang tepat"
 
@@ -9822,6 +10941,18 @@ msgstr "tidak terlokalkan"
 
 msgid "threatmap.open_live"
 msgstr "Tampilan langsung"
+
+msgid "threatmap.pause_live"
+msgstr "Pause live"
+
+msgid "threatmap.paused"
+msgstr "Paused"
+
+msgid "threatmap.reason_caption"
+msgstr "%(share)s of blocked requests"
+
+msgid "threatmap.resume_live"
+msgstr "Resume live"
 
 msgid "threatmap.rolling_window"
 msgstr "Jendela bergulir, diperbarui sekitar setiap 30 detik"
@@ -9838,11 +10969,17 @@ msgstr "Angka ini berhenti diperbarui. Layanan metrik tidak merespons."
 msgid "threatmap.subtitle"
 msgstr "Dari mana lalu lintas yang diblokir instans Anda dalam 24 jam terakhir berasal."
 
+msgid "threatmap.target_caption"
+msgstr "%(count)s attacks blocked"
+
 msgid "threatmap.ticker_caption"
 msgstr "Permintaan terbaru yang diblokir"
 
 msgid "threatmap.ticker_title"
 msgstr "Kejadian langsung"
+
+msgid "threatmap.top_country"
+msgstr "Top: %(name)s"
 
 msgid "threatmap.top_origins"
 msgstr "Asal teratas"
@@ -9862,8 +10999,20 @@ msgstr "Target teratas"
 msgid "threatmap.updated"
 msgstr "Diperbarui"
 
+msgid "threatmap.updated_just_now"
+msgstr "Updated just now"
+
+msgid "threatmap.updated_minutes"
+msgstr "Updated %(count)s min ago"
+
+msgid "threatmap.updated_seconds"
+msgstr "Updated %(count)s s ago"
+
 msgid "timings.all_phases"
 msgstr "Semua fase"
+
+msgid "timings.all_plugins"
+msgstr "All plugins"
 
 msgid "timings.calls"
 msgstr "Panggilan"
@@ -9883,6 +11032,12 @@ msgstr "Waktu plugin dinonaktifkan"
 msgid "timings.export_csv"
 msgstr "Ekspor CSV"
 
+msgid "timings.filters"
+msgstr "Filters"
+
+msgid "timings.filters_reset"
+msgstr "Reset"
+
 msgid "timings.flash.error_fetching_plugin_timings"
 msgstr "Kesalahan saat mengambil waktu plugin: %(message)s"
 
@@ -9898,6 +11053,12 @@ msgstr "Rata-rata"
 msgid "timings.mean_request"
 msgstr "Permintaan rata-rata"
 
+msgid "timings.min_calls"
+msgstr "Minimum calls"
+
+msgid "timings.min_mean"
+msgstr "Minimum mean (µs)"
+
 msgid "timings.no_match"
 msgstr "Tidak ada waktu yang cocok dengan filter ini"
 
@@ -9909,6 +11070,9 @@ msgstr "Fase ini tidak berjalan sekali per permintaan, sehingga tidak memiliki p
 
 msgid "timings.partial"
 msgstr "Beberapa instans tidak merespons. Angka di bawah mencakup yang merespons."
+
+msgid "timings.per_request_us"
+msgstr "Microseconds per request"
 
 msgid "timings.phase"
 msgstr "Fase"
@@ -9936,6 +11100,12 @@ msgstr "Porsi"
 
 msgid "timings.share_help"
 msgstr "Porsi adalah total waktu plugin dibandingkan total waktu permintaan. Fase yang tidak berjalan sekali per permintaan — startup worker, timer latar belakang, dan API internal — tidak memiliki porsi dan menampilkan tanda hubung."
+
+msgid "timings.slowest"
+msgstr "Slowest plugins"
+
+msgid "timings.slowest_sub"
+msgstr "Mean time added to one request"
 
 msgid "timings.subtitle"
 msgstr "Berapa lama setiap plugin membutuhkan waktu di setiap fase permintaan, dibaca langsung dari setiap instans dan digabungkan."
@@ -10068,6 +11238,9 @@ msgstr "Hapus %(name)s"
 
 msgid "tooltip.button.delete_workflow"
 msgstr "Hapus %(name)s"
+
+msgid "tooltip.button.edit_ban"
+msgstr "Edit reason or expiration"
 
 msgid "tooltip.button.edit_redirect"
 msgstr "Ubah %(name)s"
@@ -10311,6 +11484,9 @@ msgstr "Kloning Layanan %(name)s"
 
 msgid "tooltip.link.clone_template"
 msgstr "Kloning Template %(template)s"
+
+msgid "tooltip.link.configure_service"
+msgstr "Configure service %(service)s"
 
 msgid "tooltip.link.download_file"
 msgstr "Unduh %(filename)s"
@@ -10702,6 +11878,9 @@ msgstr "Mode keamanan Layanan (Blokir atau Deteksi)"
 msgid "tooltip.table.services.select_all"
 msgstr "Pilih semua Layanan"
 
+msgid "tooltip.table.services.status"
+msgstr "Status of the Service (Online or Draft)"
+
 msgid "tooltip.table.services.template"
 msgstr "Template yang digunakan oleh Layanan"
 
@@ -10807,6 +11986,9 @@ msgstr "Penundaan dalam detik antara percobaan ulang API ZeroSSL."
 msgid "totp.cant_access"
 msgstr "Tidak dapat mengakses autentikator Anda?"
 
+msgid "totp.code_aria"
+msgstr "6-digit authentication code"
+
 msgid "totp.flash.database_read_only_recovery_code_used"
 msgstr "Database dalam mode baca-saja, kode pemulihan yang Anda gunakan tetap berlaku."
 
@@ -10836,6 +12018,9 @@ msgstr "Masukkan kode dari aplikasi autentikator Anda."
 
 msgid "totp.subtitle_security_key"
 msgstr "Konfirmasi itu Anda dengan kunci keamanan Anda."
+
+msgid "totp.success.security_key"
+msgstr "Security key verified"
 
 msgid "totp.title"
 msgstr "Dua Faktor"
@@ -11146,6 +12331,9 @@ msgstr "Bidang ini"
 msgid "validation.dns_challenge_field_required"
 msgstr "Kolom ini wajib diisi saat menggunakan tantangan DNS."
 
+msgid "validation.email_invalid"
+msgstr "Enter a valid email address."
+
 msgid "validation.invalid_date"
 msgstr "Tanggal tidak valid"
 
@@ -11176,11 +12364,20 @@ msgstr "%(field)s diperlukan."
 msgid "validation.server_name_check_failed"
 msgstr "Pemeriksaan nama server gagal"
 
+msgid "validation.server_name_check_unavailable"
+msgstr "The server name could not be checked from here."
+
 msgid "validation.server_name_choose_different"
 msgstr "Silakan pilih nama server yang berbeda."
 
 msgid "validation.server_name_invalid"
 msgstr "Nama server tidak valid."
+
+msgid "validation.server_name_named_not_unique"
+msgstr "Server name \"%(name)s\" is not unique."
+
+msgid "validation.server_name_not_checked"
+msgstr "Server name not checked"
 
 msgid "validation.server_name_not_unique"
 msgstr "Nama server tidak unik."
@@ -11197,6 +12394,9 @@ msgstr "Layanan harus dipilih untuk larangan spesifik layanan."
 msgid "validation.zerossl_email_or_api_key_required"
 msgstr "ZeroSSL memerlukan email atau kunci API ZeroSSL."
 
+msgid "web_cache.all_states"
+msgstr "All states"
+
 msgid "web_cache.available"
 msgstr "Tersedia"
 
@@ -11208,9 +12408,6 @@ msgstr "Status"
 
 msgid "web_cache.cached_files"
 msgstr "File yang di-cache"
-
-msgid "web_cache.compact"
-msgstr "Ringkas"
 
 msgid "web_cache.counters_window"
 msgstr "Sejak setiap instans dimulai ulang"
@@ -11271,6 +12468,18 @@ msgstr "Tingkat hit"
 
 msgid "web_cache.instance"
 msgstr "Instans"
+
+msgid "web_cache.instances"
+msgstr "Instances"
+
+msgid "web_cache.instances_none"
+msgstr "No instance matches the search or the filter."
+
+msgid "web_cache.instances_search"
+msgstr "Search instance, host or path"
+
+msgid "web_cache.instances_sub"
+msgstr "%(reporting)s of %(total)s reporting"
 
 msgid "web_cache.invalidate"
 msgstr "Batalkan validitas"
@@ -11463,6 +12672,9 @@ msgstr "Jenis kondisi"
 
 msgid "workflows.aria.crowdsecField"
 msgstr "Fakta CrowdSec"
+
+msgid "workflows.aria.deleteRule"
+msgstr "Delete rule %(n)s"
 
 msgid "workflows.aria.denyStatus"
 msgstr "Status tolak"
@@ -11911,6 +13123,9 @@ msgstr "Aturan dievaluasi secara berurutan dan yang pertama cocok menang. Aturan
 msgid "workflows.port.active_rules"
 msgstr "%(count)s aktif"
 
+msgid "workflows.port.attach_open"
+msgstr "Not attached: attach %(name)s to services"
+
 msgid "workflows.port.attachment"
 msgstr "Keterlampiran"
 
@@ -11961,6 +13176,12 @@ msgstr "Detail alur kerja"
 
 msgid "workflows.port.select_workflows"
 msgstr "Pilih alur kerja"
+
+#. plural pair; 2 form(s) for id, singular in slot 0
+msgid "workflows.port.service_chip"
+msgid_plural "workflows.port.service_chip_plural"
+msgstr[0] "%(count)s service"
+msgstr[1] "%(count)s services"
 
 msgid "workflows.port.services_count"
 msgstr "Layanan: %(count)s"
@@ -12394,9 +13615,6 @@ msgstr "Tindakan apa pun"
 msgid "workflows.toolbar.any_state"
 msgstr "Status apa pun"
 
-msgid "workflows.toolbar.back_to_top"
-msgstr "Kembali ke atas"
-
 msgid "workflows.toolbar.collapse_all"
 msgstr "Ciutkan semua"
 
@@ -12427,8 +13645,17 @@ msgstr "Status"
 msgid "workflows.toolbar.filters"
 msgstr "Filter"
 
+msgid "workflows.toolbar.first_rule"
+msgstr "Go to the first rule"
+
 msgid "workflows.toolbar.full_height"
 msgstr "Tinggi penuh"
+
+msgid "workflows.toolbar.jump"
+msgstr "Jump in the rule list"
+
+msgid "workflows.toolbar.last_rule"
+msgstr "Go to the last rule"
 
 msgid "workflows.toolbar.limit_height"
 msgstr "Batasi tinggi"

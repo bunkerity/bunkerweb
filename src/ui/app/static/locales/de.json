@@ -133,7 +133,12 @@
     "subtitle": "Blockierte IP-Adressen für Ihre BunkerWeb-Instanzen — hinzufügen, entfernen oder die Sperrdauer anpassen.",
     "stats": {
       "card": {
-        "by_reason": "Sperren nach Grund"
+        "by_reason": "Sperren nach Grund",
+        "by_reason_subtitle": "Anteil der aktiven Sperren",
+        "by_country": "Sperren nach Land",
+        "by_country_subtitle": "Herkunft der aktiven Sperren",
+        "time_left": "Verbleibende Zeit",
+        "time_left_subtitle": "Aktive Sperren nach Restdauer"
       },
       "tile": {
         "active": "Aktive Sperren",
@@ -141,11 +146,36 @@
         "countries": "Länder",
         "expiring": "Ablauf in ≤ 1 h",
         "expiring_caption": "Automatisch wechselnd",
-        "permanent": "Dauerhafte Sperren"
+        "permanent": "Dauerhafte Sperren",
+        "global": "Globaler Geltungsbereich",
+        "global_caption": "{{count}} auf einem einzelnen Dienst",
+        "manual": "Manuell",
+        "manual_caption": "Von einem Administrator hinzugefügt",
+        "top_reason": "Häufigster Grund",
+        "top_reason_caption": "{{reason}} · {{count}} von {{total}}",
+        "single_ips": "Einzelne IP-Adressen",
+        "single_ips_caption": "IPv4 {{v4}} · IPv6 {{v6}}",
+        "countries_caption": "An der Spitze: {{list}}",
+        "permanent_caption": "Laufen nie von selbst ab"
       },
       "reasons": {
         "head_reason": "Grund",
         "meta": "{{count}} aktive Sperren"
+      },
+      "center": {
+        "active": "aktive Sperren",
+        "countries": "Länder"
+      },
+      "head": {
+        "bans": "Sperren"
+      },
+      "time_left": {
+        "le_1h": "≤ 1 h",
+        "le_24h": "1 – 24 h",
+        "le_7d": "1 – 7 Tage",
+        "gt_7d": "> 7 Tage",
+        "permanent": "Dauerhaft",
+        "soon": "enden innerhalb einer Stunde"
       }
     },
     "flash": {
@@ -177,7 +207,9 @@
       "invalid_bans_parameter_bans_ban": "Ungültiger bans-Parameter auf /bans/ban.",
       "invalid_filtered_ban_source": "Ungültige gefilterte Sperrquelle.",
       "unban_crowdsec_needs_review": "Diese IP ist durch eine CrowdSec-Sperre blockiert. Heben Sie sie in ihrer Tabellenzeile auf, die die zu löschenden CrowdSec-Entscheidungen anzeigt.",
-      "unban_crowdsec_forbidden": "Zugriff verweigert. Zum Aufheben einer CrowdSec-Sperre sind ban_delete und crowdsec_delete für jede betroffene CrowdSec-Verbindung erforderlich."
+      "unban_crowdsec_forbidden": "Zugriff verweigert. Zum Aufheben einer CrowdSec-Sperre sind ban_delete und crowdsec_delete für jede betroffene CrowdSec-Verbindung erforderlich.",
+      "edit_lease_refused": "Die Sperre für {{ip}} wird von CrowdSec verwaltet und kann nicht bearbeitet werden.",
+      "ban_not_found": "Keine aktive Sperre für {{ip}} gefunden."
     },
     "kind": {
       "crowdsec_lease": "CrowdSec-Lease"
@@ -222,6 +254,26 @@
       "on": "Automatische Aktualisierung aktiv, alle 10 Sekunden.",
       "off": "Automatische Aktualisierung pausiert.",
       "updated": "Sperren aktualisiert: {{added}} neu, {{removed}} abgelaufen."
+    },
+    "tab": {
+      "active": "Aktive Sperren",
+      "trends": "Trends"
+    },
+    "empty": {
+      "title": "Keine aktiven Sperren",
+      "reasons_text": "Jede Sperre wird der Regel oder dem Plugin zugeordnet, das sie ausgelöst hat.",
+      "countries_text": "Sperren mit geolokalisierbarer IP-Adresse werden nach Land gezählt."
+    },
+    "permanent_warning": "Eine dauerhafte Sperre läuft nie ab und muss manuell aufgehoben werden.",
+    "edit": {
+      "title": "Sperre bearbeiten",
+      "lead_prefix": "Sperre für",
+      "lead_suffix": "Änderungen gelten für alle Instanzen.",
+      "reason_help": "Wird in der Sperrliste und in Berichten angezeigt.",
+      "expiration": "Ablauf",
+      "keep_current": "Aktuelle Einstellung beibehalten",
+      "current": "Aktuell:",
+      "submit": "Speichern"
     }
   },
   "breadcrumb": {
@@ -371,7 +423,14 @@
     "see_all_releases": "Alle Versionen ansehen",
     "service_mode_standard": "Auf Standard zurücksetzen",
     "service_mode_redirect_only": "Als Nur-Weiterleitung deklarieren",
-    "confirm_service_mode": "Bestätigen"
+    "confirm_service_mode": "Bestätigen",
+    "signing_in": "Anmeldung läuft…",
+    "verifying": "Wird überprüft…",
+    "update_password": "Passwort ändern",
+    "new_service": "Neuer Dienst",
+    "create": "Erstellen",
+    "create_and_customize": "Erstellen und anpassen",
+    "undo": "Rückgängig"
   },
   "cache": {
     "kpi_files": "Dateien",
@@ -390,6 +449,17 @@
       "error_fetching_cache_files": "Fehler beim Laden der Cache-Dateien: {{message}}",
       "invalid_cache_files_parameter": "Ungültiger Cache-Dateien-Parameter",
       "no_cache_files_selected": "Keine Cache-Dateien ausgewählt"
+    },
+    "card": {
+      "age": "Dateialter",
+      "age_sub": "Zeit seit der letzten Aktualisierung"
+    },
+    "age": {
+      "lt_1h": "< 1 h",
+      "lt_24h": "1 – 24 h",
+      "lt_7d": "1 – 7 Tage",
+      "gt_7d": "> 7 Tage",
+      "fresh": "aktuell (< 24 h)"
     }
   },
   "compose": {
@@ -399,7 +469,8 @@
     "filter": {
       "all": "Alle",
       "changed": "Geändert",
-      "on": "Ein"
+      "on": "Ein",
+      "all_types": "Alle Typen"
     },
     "locked": "Keine Kontrolle hier",
     "provenance": {
@@ -414,7 +485,22 @@
     },
     "set_value": "Wert festlegen…",
     "show_more": "Weitere anzeigen ({{count}})",
-    "unavailable": "Die Plugin-Liste konnte nicht geladen werden, daher kann diese Seite nicht sicher bearbeitet werden. Bitte neu laden, sobald API antwortet."
+    "unavailable": "Die Plugin-Liste konnte nicht geladen werden, daher kann diese Seite nicht sicher bearbeitet werden. Bitte neu laden, sobald API antwortet.",
+    "tile": {
+      "plugins_cap": "Mit einer hier geltenden Einstellung",
+      "enabled_global": "Global aktiviert",
+      "enabled_cap": "Einschließlich immer aktiver Plugins",
+      "disabled_global": "Global deaktiviert",
+      "disabled_cap_global": "Kann pro Service weiterhin aktiv sein",
+      "disabled_cap": "Läuft für diesen Service nicht",
+      "services_cap": "Auf dieser Instanz konfiguriert",
+      "overridden": "Überschrieben",
+      "overridden_cap": "Nicht auf dem Plugin-Standard"
+    },
+    "col": {
+      "value": "Wert",
+      "origin": "Herkunft"
+    }
   },
   "configs": {
     "subtitle": "Benutzerdefinierte NGINX-Konfigurations-Snippets für Ihre Dienste — erstellen, bearbeiten und verwalten Sie HTTP-, ModSecurity- und Stream-Level-Überschreibungen.",
@@ -506,6 +592,11 @@
       "name_help": "Verwenden Sie Buchstaben, Ziffern, Bindestriche oder Unterstriche. Auf dem Datenträger wird die Endung .conf angehängt.",
       "editor_help": "Bearbeiten Sie NGINX- oder ModSecurity-Inhalte. Speichern mit Ctrl+S oder Command+S.",
       "editor_title": "Konfigurationsinhalt"
+    },
+    "empty": {
+      "title": "Noch keine benutzerdefinierten Konfigurationen",
+      "text": "Benutzerdefinierte Konfigurationen fügen NGINX- oder ModSecurity-Abschnitte zu allen Diensten oder zu einem einzelnen Dienst hinzu.",
+      "import": "Importieren"
     }
   },
   "country": {
@@ -822,18 +913,28 @@
         "count": "Anzahl",
         "subtitle": "Blockierte Anfragen im Zeitverlauf",
         "time": "Zeit",
-        "title": "Blockierungsstatus über Zeit"
+        "title": "Verlauf der Blockierungen"
       },
       "request_status": {
         "blocked": "Blockierte Anfragen",
         "title": "Verteilung der Anfragestatus",
         "http_304": "304 Nicht geändert",
         "http_404": "404 Nicht gefunden",
-        "http_429": "429 Anfragerate begrenzt"
+        "http_429": "429 Anfragerate begrenzt",
+        "http_200": "200 OK",
+        "http_301": "301 Verschoben",
+        "http_302": "302 Weiterleitung",
+        "http_401": "401 Nicht autorisiert",
+        "http_403": "403 Blockiert",
+        "class_5xx": "{{code}} Serverfehler",
+        "class_4xx": "{{code}} Clientfehler",
+        "class_3xx": "{{code}} Weiterleitung",
+        "class_2xx": "{{code}} Erfolg",
+        "class_other": "HTTP {{code}}"
       },
       "timeseries": {
         "series": "Blockiert",
-        "title": "Blockierte Anfragen im Zeitverlauf (ausgewählter Bereich)"
+        "title": "Blockierte Anfragen (gewählter Zeitraum)"
       },
       "tooltip": {
         "blocked_one": "{{count}} blockiert",
@@ -870,7 +971,9 @@
       "renews": "Erneuert",
       "services_licensed": "{{count}} Dienste lizenziert",
       "trend_vs_prev": "gegenüber vorheriger",
-      "vs_prev": "gegenüber vorheriger"
+      "vs_prev": "gegenüber vorheriger",
+      "open_source_edition": "Open-Source-Edition",
+      "see_pro_plans": "PRO-Tarife ansehen"
     },
     "tile": {
       "bans_active": "Aktive Sperren",
@@ -891,7 +994,7 @@
       "status_sub": "HTTP-Antwortcodes",
       "reasons_sub": "Nach auslösender Regel",
       "map_sub": "Für Details mit der Maus darüberfahren",
-      "blocking_sub": "Blockiert und zugelassen"
+      "blocking_sub": "Blockierte Anfragen im dargestellten Zeitraum"
     }
   },
   "datatable": {
@@ -1133,11 +1236,12 @@
     "report_details_load_failed": "Die Berichtsdetails konnten nicht geladen werden.",
     "report_identifier_missing": "Berichtskennung fehlt",
     "security_key_verification_failed": "Ihr Sicherheitsschlüssel konnte nicht überprüft werden. Bitte versuchen Sie es erneut.",
-    "webauthn_request_failed": "Die Sicherheitsschlüssel-Anfrage ist fehlgeschlagen. Bitte versuchen Sie es erneut."
+    "webauthn_request_failed": "Die Sicherheitsschlüssel-Anfrage ist fehlgeschlagen. Bitte versuchen Sie es erneut.",
+    "config_task_lost": "Ihre letzte Änderung wurde nicht gespeichert, weil die Aufgabe unterbrochen wurde. Prüfen Sie die Seite und versuchen Sie es erneut."
   },
   "flash": {
     "check_jobs_for_details": "Weitere Details finden Sie auf der Jobs-Seite.",
-    "configuration_pending_instance": "Konfiguration noch nicht angewendet — wartet auf eine startende Instanz.",
+    "configuration_pending_instance": "Konfiguration noch nicht angewendet — die Übermittlung ist aufgeschoben und wird automatisch erneut versucht.",
     "easter_egg": "Wenn du das liest, bist du neugierig",
     "error": "Fehler",
     "last_configuration_change_failed": "Ihre letzte Konfigurationsänderung konnte nicht angewendet werden.",
@@ -1281,6 +1385,9 @@
       "password_number": "Das Passwort muss mindestens 1 Zahl enthalten.",
       "password_special": "Das Passwort muss mindestens 1 Sonderzeichen enthalten.",
       "password_uppercase": "Das Passwort muss mindestens 1 Großbuchstaben enthalten."
+    },
+    "aria": {
+      "show_password": "Passwort anzeigen"
     }
   },
   "input_list": {
@@ -1331,6 +1438,24 @@
       "missing_instance_hostname_parameter_instances_new": "instance hostname-Parameter fehlt auf /instances/new.",
       "hostname_already_in_use": "Der Hostname {{hostname}} wird bereits verwendet.",
       "could_not_create_instance": "Instanz konnte nicht erstellt werden: {{message}}"
+    },
+    "fleet": {
+      "last_seen": {
+        "title": "Zuletzt gemeldet",
+        "subtitle": "Zeit seit der letzten Meldung jeder Instanz",
+        "within": "von {{total}} innerhalb von 30 s"
+      },
+      "seen": {
+        "lt30": "< 30 s",
+        "lt5m": "30 s – 5 min",
+        "lt1h": "5 min – 1 h",
+        "gt1h": "> 1 h",
+        "never": "Nie"
+      },
+      "types": {
+        "title": "Integrationsarten",
+        "subtitle": "Bereitstellungsart jeder Instanz"
+      }
     }
   },
   "interval": {
@@ -1355,7 +1480,11 @@
       "async": "Asynchron",
       "failed_last_run": "Letzte Ausführung fehlgeschlagen",
       "reload_required": "Neu laden erforderlich",
-      "total": "Gesamtzahl der Jobs"
+      "total": "Gesamtzahl der Jobs",
+      "total_caption": "Über {{count}} Plugins hinweg",
+      "success": "Erfolgreiche Läufe",
+      "success_caption": "{{pct}} % von {{runs}} erfassten Läufen",
+      "failed_caption": "Verlauf der Läufe ansehen"
     },
     "flash": {
       "job_plugins_will_run_background_by": "Die Plugins der Aufgabe werden im Hintergrund vom Scheduler ausgeführt.",
@@ -1367,7 +1496,17 @@
     },
     "card": {
       "title": "Geplante Aufgaben",
-      "sub": "Vom Scheduler im jeweiligen Intervall oder bei Bedarf ausgeführt"
+      "sub": "Vom Scheduler im jeweiligen Intervall oder bei Bedarf ausgeführt",
+      "runs": "Läufe",
+      "runs_sub": "Nach Ergebnis · erfasste Läufe",
+      "runs_center": "erfolgreich",
+      "failures": "Fehlschläge",
+      "failures_sub": "Fehlgeschlagene Läufe pro Tag · letzte 7 Tage",
+      "failures_details": "Fehlgeschlagene Läufe"
+    },
+    "run_confirm": {
+      "title": "Jetzt ausführen",
+      "text": "Der Scheduler führt diese Aufgaben im Hintergrund aus:"
     }
   },
   "legend": {
@@ -1459,8 +1598,11 @@
       "save_template": "Vorlageneinstellungen für den Dienst {{service}} werden gespeichert"
     },
     "totp": {
-      "token": "TOTP-Token wird überprüft.",
-      "security_key": "Sicherheitsschlüssel wird überprüft."
+      "security_key_verified": "Sicherheitsschlüssel bestätigt. Weiterleitung läuft…",
+      "verified": "Code bestätigt. Weiterleitung läuft…"
+    },
+    "login": {
+      "signed_in": "Angemeldet. Weiterleitung läuft…"
     }
   },
   "login": {
@@ -1475,6 +1617,9 @@
       "couldn_t_log_please_try_again": "Anmeldung nicht möglich, bitte versuchen Sie es erneut",
       "too_many_failed_attempts": "Zu viele fehlgeschlagene Versuche, versuchen Sie es in {{minutes}} Min. erneut.",
       "throttle_unavailable": "Die Anmeldung ist vorübergehend nicht verfügbar, bitte versuchen Sie es gleich noch einmal."
+    },
+    "success": {
+      "passkey": "Mit einem Passkey angemeldet"
     }
   },
   "logs": {
@@ -1514,8 +1659,10 @@
     "trimmed_notice": "--- {{count}} ältere Log-Zeilen wurden aus Performancegründen entfernt ---",
     "flash": {
       "no_such_file": "Datei nicht gefunden",
-      "invalid_file_path": "Ungültiger Dateipfad"
-    }
+      "invalid_file_path": "Ungültiger Dateipfad",
+      "admin_only": "The logs are restricted to administrators"
+    },
+    "live_trimmed_notice": "{{count}} ältere Zeilen ausgelassen. Die letzten {{limit}} Zeilen werden angezeigt. Wählen Sie eine Datei aus, um ältere Protokolle anzusehen oder herunterzuladen."
   },
   "modal": {
     "body": {
@@ -1773,7 +1920,32 @@
         "no_page_title": "Keine Seite zum Anzeigen",
         "no_content_title": "Noch nichts anzuzeigen",
         "global_settings": "Globale Einstellungen",
-        "deactivated_heading": "Dieses Plugin wird nirgends verwendet"
+        "deactivated_heading": "Dieses Plugin wird nirgends verwendet",
+        "top_ips": "Adressen erscheinen hier, sobald Anfragen von ihnen blockiert werden.",
+        "top_countries": "Länder erscheinen hier, sobald Anfragen aus ihnen blockiert werden.",
+        "top_urls": "Pfade erscheinen hier, sobald Anfragen an sie blockiert werden."
+      },
+      "column": {
+        "code": "Code",
+        "count": "Anzahl",
+        "ip": "IP",
+        "url": "URL",
+        "uri": "URI",
+        "id": "ID",
+        "date": "Datum",
+        "country": "Land",
+        "server_name": "Servername",
+        "method": "Methode",
+        "status": "Status",
+        "security_mode": "Sicherheitsmodus",
+        "ban_scope": "Sperrbereich",
+        "ban_time": "Sperrdauer",
+        "threshold": "Schwellenwert",
+        "count_time": "Zählzeitraum",
+        "username": "Benutzername",
+        "success": "Erfolg",
+        "reason": "Grund",
+        "port": "Port"
       }
     },
     "type": {
@@ -1894,7 +2066,8 @@
     "tier": {
       "core": "CORE-Plugin",
       "pro": "PRO-Plugin",
-      "community": "Community-Plugin"
+      "community": "Community-Plugin",
+      "external": "Externes Plugin"
     },
     "card": {
       "configure": "{{name}} konfigurieren",
@@ -2031,7 +2204,8 @@
     "tab": {
       "profile": "Profil",
       "security": "Sicherheit",
-      "sessions": "Sitzungen"
+      "sessions": "Sitzungen",
+      "section": "Abschnitt"
     },
     "flash": {
       "passkey_has_successfully_deleted": "Der Passkey wurde erfolgreich gelöscht.",
@@ -2058,7 +2232,6 @@
       "email_too_long_must_less_than": "Die E-Mail-Adresse ist zu lang. Sie darf höchstens 256 Zeichen umfassen.",
       "two_factor_authentication_has_successfully_enabled": "Die Zwei-Faktor-Authentifizierung wurde erfolgreich aktiviert.",
       "couldn_t_enable_two_factor_authentication": "Die Zwei-Faktor-Authentifizierung konnte nicht aktiviert werden: {{message}}",
-      "totp_token_invalid": "Das TOTP-Token ist ungültig.",
       "two_factor_enrolment_expired_reload_page": "Die Registrierung für die Zwei-Faktor-Authentifizierung ist abgelaufen. Laden Sie die Seite neu und scannen Sie den neuen QR-Code.",
       "two_factor_authentication_already_enabled": "Die Zwei-Faktor-Authentifizierung ist bereits aktiviert.",
       "two_factor_authentication_has_successfully_disabled": "Die Zwei-Faktor-Authentifizierung wurde erfolgreich deaktiviert.",
@@ -2075,15 +2248,23 @@
       "missing_totp_token_parameter_profile_totp": "totp token-Parameter fehlt auf /profile/totp-enable.",
       "missing_current_password_parameter_profile_totp_3": "current password-Parameter fehlt auf /profile/totp-enable.",
       "missing_current_password_parameter_profile_totp_2": "current password-Parameter fehlt auf /profile/totp-disable.",
-      "missing_current_password_parameter_profile_totp": "current password-Parameter fehlt auf /profile/totp-refresh."
+      "missing_current_password_parameter_profile_totp": "current password-Parameter fehlt auf /profile/totp-refresh.",
+      "email_updated": "Ihre E-Mail-Adresse wurde gespeichert."
     },
-    "title": "Ihr Profil"
+    "title": "Ihr Profil",
+    "password": {
+      "strength_line_too_short": "Passwortstärke: Zu kurz",
+      "strength_line_weak": "Passwortstärke: Schwach",
+      "strength_line_fair": "Passwortstärke: Mittel",
+      "strength_line_good": "Passwortstärke: Gut",
+      "strength_line_strong": "Passwortstärke: Stark"
+    }
   },
   "range_picker": {
-    "1h": "Letzte Stunde",
-    "24h": "Letzte 24 h",
-    "30d": "Letzte 30 Tage",
-    "7d": "Letzte Woche",
+    "1h": "1 h",
+    "24h": "24 h",
+    "30d": "30 Tage",
+    "7d": "7 Tage",
     "aria_label": "Zeitraum",
     "custom": "Benutzerdefiniert"
   },
@@ -2100,25 +2281,34 @@
     "bad_behavior_url": "URL",
     "card": {
       "attack_families": {
-        "title": "Angriffsfamilien"
+        "title": "Angriffsfamilien",
+        "sub": "Anteil der Auslösungen der häufigsten Regeln"
       },
       "recent": {
         "title": "Neueste Vorfälle"
       },
       "top_asn": {
-        "title": "Top ASN"
+        "title": "Top ASN",
+        "sub": "Anteil der blockierten Anfragen"
       },
       "top_offenders": {
         "title": "Häufigste Angreifer"
       },
       "top_rules": {
         "title": "Top ausgelöste ModSecurity-Regeln"
+      },
+      "rules_share": {
+        "title": "Verteilung nach Regel",
+        "sub": "Anteil der ausgelösten ModSecurity-Regeln"
       }
     },
     "chart": {
       "timeseries": {
         "series": "Blockiert",
-        "title": "Blockierte Anfragen im Zeitverlauf"
+        "title": "Vorfälle im Zeitverlauf"
+      },
+      "incidents": {
+        "sub": "Blockierte Anfragen pro Stunde"
       }
     },
     "security_incident": "Sicherheitsvorfall",
@@ -2137,7 +2327,11 @@
       "fires": "Auslösungen",
       "ip": "IP",
       "rule": "Regel",
-      "top_rule": "Top Regel"
+      "top_rule": "Top Regel",
+      "top_reason": "Häufigster Grund",
+      "last_seen": "Zuletzt gesehen",
+      "category": "Kategorie",
+      "family": "Familie"
     },
     "tile": {
       "asns": "Top ASN",
@@ -2173,7 +2367,28 @@
       "show_bottom": "Seltenste Angreifer"
     },
     "bad_behavior_stored_events": "Gespeicherte Ereignisse",
-    "bad_behavior_evidence_missing": "Die Nachweise für die Sperre sind nicht mehr verfügbar."
+    "bad_behavior_evidence_missing": "Die Nachweise für die Sperre sind nicht mehr verfügbar.",
+    "empty": {
+      "chart": "In diesem Zeitraum wurde nichts blockiert",
+      "incidents": "Keine Vorfälle in diesem Zeitraum",
+      "asns": "Keine auffälligen ASNs in diesem Zeitraum",
+      "rules": "In diesem Zeitraum wurde keine Regel ausgelöst",
+      "families": "Keine bekannte Angriffsfamilie in diesem Zeitraum"
+    },
+    "family": {
+      "xss": "Cross-Site-Scripting (XSS)",
+      "lfi": "Path Traversal / LFI",
+      "rfi": "Remote File Inclusion",
+      "php": "PHP-Injection",
+      "generic": "Allgemeiner Anwendungsangriff",
+      "java": "Java-Angriff",
+      "session": "Session Fixation",
+      "scanner": "Scanner-Erkennung",
+      "protocol": "HTTP-Protokollverletzung",
+      "method": "Methodendurchsetzung",
+      "leakage": "Datenabfluss",
+      "anomaly": "Anomaliewert"
+    }
   },
   "scope": {
     "all_services": "Alle Dienste",
@@ -2320,12 +2535,34 @@
       "configuration_saved": "Die Konfiguration für den Dienst {{service}} wurde gespeichert.",
       "configuration_created_with_refusals": "Die Konfiguration für den Dienst {{service}} wurde erstellt, aber {{refused_count}} Werte wurden abgelehnt.",
       "configuration_saved_with_refusals": "Die Konfiguration für den Dienst {{service}} wurde gespeichert, aber {{refused_count}} Werte wurden abgelehnt.",
-      "default_server_type_refused": "SERVER_TYPE kann nicht für den reservierten Dienst {{default_server_id}} festgelegt werden: Er hat keinen eigenen Serverblock zum Umschalten. Seine HTTP-Hälfte ist der Standard-Serverblock selbst, und seine Stream-Hälfte ist die Einstellung DEFAULT_SERVER_STREAM_PORTS."
+      "default_server_type_refused": "SERVER_TYPE kann nicht für den reservierten Dienst {{default_server_id}} festgelegt werden: Er hat keinen eigenen Serverblock zum Umschalten. Seine HTTP-Hälfte ist der Standard-Serverblock selbst, und seine Stream-Hälfte ist die Einstellung DEFAULT_SERVER_STREAM_PORTS.",
+      "raw_repeated_settings": "Es wurde nichts gespeichert. Diese Einstellungen sind mehrfach mit verschiedenen Werten definiert: {{settings}}. Behalten Sie jeweils eine Zeile.",
+      "export_redacted_cannot_be_imported": "The export contains redacted settings and cannot be imported."
     },
     "online": "Online",
     "subtitle": "Verwalten Sie die multisiten-Dienste, die von BunkerWeb geschützt sind: erstellen, bearbeiten, in Entwurf umwandeln oder löschen Sie sie.",
     "total": "Gesamtdienste",
-    "with_configs": "Mit benutzerdefinierten Konfigurationen"
+    "with_configs": "Mit benutzerdefinierten Konfigurationen",
+    "new": {
+      "title": "Neuer Dienst",
+      "lead": "Benennen Sie den Dienst und wählen Sie seine Ausgangsvorlage.",
+      "name_hint": "Ein oder mehrere durch Leerzeichen getrennte Domains. Die erste bestimmt den Dienstnamen.",
+      "core_templates": "BunkerWeb-Vorlagen",
+      "installed_templates": "Installierte Vorlagen",
+      "template_desc": {
+        "none": "Nur Standardwerte und globale Einstellungen.",
+        "low": "Grundschutz mit den wichtigsten Einstellungen zum Schutz von Webanwendungen.",
+        "medium": "Ausgewogene Sicherheitsstufe mit Schutzfunktionen und Leistungsoptimierungen.",
+        "high": "Erweiterte Sicherheitsstufe mit robusten Maßnahmen für umfassenden Schutz.",
+        "api": "Grundeinstellungen für die Nutzung der BunkerWeb-API."
+      },
+      "customize": "Vorlage jetzt anpassen",
+      "customize_desc": "Öffnet nach dem Erstellen die Dienstkonfiguration, damit Sie die Einstellungen vor dem Onlineschalten anpassen können.",
+      "draft_note": "Der Dienst wird als Entwurf erstellt. Er erhält erst nach dem Onlineschalten Datenverkehr.",
+      "error_empty": "Geben Sie die Domain ein, auf die der Dienst antwortet.",
+      "error_invalid": "„{{name}}“ ist kein gültiger Servername. Beispiel: app.example.com.",
+      "error_taken": "Der Dienst {{name}} existiert bereits. Wählen Sie einen anderen Namen."
+    }
   },
   "settings": {
     "custom_config": {
@@ -2617,7 +2854,8 @@
       "subtitle": "Schalten Sie erweiterte Funktionen frei und holen Sie das Beste aus BunkerWeb heraus.",
       "title": "Auf PRO upgraden",
       "activate_title": "Lizenz aktivieren",
-      "activation_note": "Die Lizenz wird aktiviert, wenn Sie die Einrichtung abschließen."
+      "activation_note": "Die Lizenz wird aktiviert, wenn Sie die Einrichtung abschließen.",
+      "no_license_yet": "Sie haben noch keine Lizenz?"
     },
     "step4": {
       "label": {
@@ -2650,7 +2888,9 @@
       "passwords_do_not_match": "Die Passwörter stimmen nicht überein.",
       "admin_email_too_long_must_less": "Die Administrator-E-Mail ist zu lang. Sie darf höchstens 256 Zeichen umfassen.",
       "admin_username_too_long_must_less": "Der Administrator-Benutzername ist zu lang. Er darf höchstens 256 Zeichen umfassen.",
-      "missing_either_one_following_parameters": "Einer der folgenden Parameter fehlt: {{value}}."
+      "missing_either_one_following_parameters": "Einer der folgenden Parameter fehlt: {{value}}.",
+      "admin_email_invalid": "Die E-Mail-Adresse des Administrators ist ungültig.",
+      "license_key_invalid": "Der PRO-Lizenzschlüssel ist ungültig."
     },
     "stepper_label": "Einrichtungsschritte",
     "complete": "Einrichtung abschließen",
@@ -2737,8 +2977,9 @@
     "no_url_available": "Keine URL verfügbar",
     "unknown": "Unbekannt",
     "deferred": "Aufgeschoben",
-    "deferred_tooltip": "Aufgeschoben — wartet auf eine startende Instanz: {{reason}}",
-    "uploaded": "Hochgeladen"
+    "deferred_tooltip": "Übermittlung aufgeschoben: {{reason}}",
+    "uploaded": "Hochgeladen",
+    "redirecting": "Weiterleitung läuft…"
   },
   "step": {
     "next": "Weiter",
@@ -2767,6 +3008,11 @@
       },
       "community": {
         "title": "Community"
+      },
+      "contact": {
+        "title": "Team kontaktieren",
+        "help": "Bei Fragen zu einer PRO-Lizenz, einer Bestellung oder einer Bereitstellung schreiben Sie dem Bunkerity-Team.",
+        "form": "Kontaktformular"
       }
     },
     "subtitle": "Laden Sie Debug-Logs herunter, extrahieren Sie Ihre Konfiguration und holen Sie sich Hilfe vom BunkerWeb-Team.",
@@ -2786,7 +3032,10 @@
       "reddit_help": "Diskussionen und Ankündigungen."
     },
     "attach_title": "Diagnosedaten zum Anhängen",
-    "attach_help": "Exporte für eine Supportanfrage. Sie erfordern Schreibrechte und entfernen vertrauliche Daten."
+    "attach_help": "Exporte für eine Supportanfrage. Sie erfordern Schreibrechte und entfernen vertrauliche Daten.",
+    "button": {
+      "open_docs": "Dokumentation öffnen"
+    }
   },
   "tab": {
     "custom_certificate": "Benutzerdefiniertes Zertifikat",
@@ -2868,6 +3117,8 @@
       "empty_steps": "Noch keine Schritte. Fügen Sie Ihren ersten Schritt hinzu.",
       "error_generic": "Etwas ist schief gelaufen. Bitte versuchen Sie es erneut.",
       "error_missing_endpoint": "Der Übermittlungsendpunkt konnte nicht bestimmt werden.",
+      "error_session_invalidated": "Ihre Sitzung ist abgelaufen oder wurde ungültig gemacht. Bitte melden Sie sich vor dem Speichern erneut an.",
+      "error_waf_blocked": "Die Web Application Firewall (ModSecurity) hat diese Anfrage blockiert: HTTP 403 auf {{endpoint}} um {{time}}. Die Regel-ID finden Sie im BunkerWeb-Fehlerprotokolleintrag zu dieser Anfrage.",
       "heading_create": "Vorlage erstellen",
       "heading_edit": "Vorlage {{id}} bearbeiten",
       "heading_view": "Vorlage {{id}} anzeigen",
@@ -3017,7 +3268,15 @@
       "validation_setting_key": "Jede Einstellung muss einen Schlüssel haben.",
       "validation_settings_unique": "Jeder Einstellungsschlüssel muss eindeutig sein.",
       "missing_config_status_missing": "Fehlt",
-      "missing_config_status_uploaded": "Hochgeladen"
+      "missing_config_status_uploaded": "Hochgeladen",
+      "tab_general": "Allgemein",
+      "tab_review": "Überprüfung",
+      "review_help": "Prüfen Sie den Inhalt der Vorlage und speichern Sie sie dann.",
+      "tabs_label": "Vorlageninhalt",
+      "tab_has_errors": "Enthält Fehler",
+      "mode_label": "Bearbeitungsmodus",
+      "mode_desc": "Im Modus „Erstellen“ bearbeiten Sie die einzelnen Felder. Im Rohmodus bearbeiten Sie das JSON.",
+      "raw_editor_help_compose": "Bearbeiten Sie die vollständige Vorlagendefinition als JSON. Bei der Rückkehr zum Erstellmodus wird das JSON geprüft und die Vorlage dort neu geladen."
     },
     "none": "Keine Vorlage"
   },
@@ -3088,7 +3347,8 @@
       "template_not_found_2": "Vorlage nicht gefunden.",
       "template_not_found": "Vorlage {{clone_id}} nicht gefunden.",
       "user_is_read_only": "Benutzer ist schreibgeschützt",
-      "error_deleting_template": "Fehler beim Löschen der Vorlage {{template_id}}: {{message}}"
+      "error_deleting_template": "Fehler beim Löschen der Vorlage {{template_id}}: {{message}}",
+      "redacted_cannot_be_saved": "A template holding redacted settings cannot be saved. Reload it with write access and try again."
     },
     "import": {
       "admin_only": "Das Importieren von Vorlagen ist Administratoren vorbehalten",
@@ -3109,7 +3369,12 @@
     "no_match": "Keine Vorlage entspricht dieser Suche.",
     "open_template": "Vorlage öffnen",
     "read_only": "Schreibgeschützt",
-    "search": "Vorlagen suchen..."
+    "search": "Vorlagen suchen...",
+    "tab_installed": "Installiert",
+    "type": {
+      "plugin": "Plugin",
+      "custom": "Benutzerdefiniert"
+    }
   },
   "theme": {
     "dark": "Dunkel",
@@ -3153,7 +3418,22 @@
     "col_ip": "IP-Adresse",
     "col_reason": "Grund",
     "col_origin": "Herkunft",
-    "col_target": "Ziel"
+    "col_target": "Ziel",
+    "pause_live": "Live-Feed pausieren",
+    "resume_live": "Live-Feed fortsetzen",
+    "live": "Live",
+    "paused": "Pausiert",
+    "live_paused": "Live-Feed pausiert",
+    "live_resumed": "Live-Feed fortgesetzt",
+    "attacks_blocked": "Blockierte Angriffe",
+    "last_24h": "Letzte 24 Stunden",
+    "top_country": "An der Spitze: {{name}}",
+    "target_caption": "{{count}} blockierte Angriffe",
+    "reason_caption": "{{share}} der blockierten Anfragen",
+    "updated_just_now": "Gerade aktualisiert",
+    "updated_seconds": "Vor {{count}} s aktualisiert",
+    "updated_minutes": "Vor {{count}} min aktualisiert",
+    "empty_list": "In den letzten 24 Stunden wurde nichts blockiert"
   },
   "toast": {
     "autoconf_disclaimer_bold": "Wenn der Dienst entfernt oder neu gestartet wird, geht Ihre UI-Konfiguration verloren.",
@@ -3220,7 +3500,8 @@
       "attach_workflow": "{{name}} einem Dienst zuordnen",
       "clone_workflow": "{{name}} klonen",
       "delete_workflow": "{{name}} löschen",
-      "delete_certificate": "Zertifikat löschen"
+      "delete_certificate": "Zertifikat löschen",
+      "edit_ban": "Grund oder Ablauf ändern"
     },
     "cannot_delete_original_ban": "Der ursprüngliche Sperreintrag kann nicht gelöscht werden.",
     "cannot_remove_disabled": "Kann nicht entfernt werden, da eine oder mehrere Einstellungen deaktiviert sind.",
@@ -3291,7 +3572,8 @@
       "view_template": "Vorlage {{template}} anzeigen",
       "manage_activation": "Aktivierung von {{name}} in globalen Einstellungen verwalten",
       "view_default_server": "Standardserver anzeigen",
-      "edit_default_server": "Standardserver bearbeiten"
+      "edit_default_server": "Standardserver bearbeiten",
+      "configure_service": "Dienst {{service}} konfigurieren"
     },
     "modal": {
       "title": {
@@ -3438,7 +3720,8 @@
         "security_mode": "Der Sicherheitsmodus des Dienstes (Blockieren oder Erkennen)",
         "select_all": "Alle Dienste auswählen",
         "template": "Die vom Dienst verwendete Vorlage",
-        "type": "Diensttyp (Online/Entwurf)"
+        "type": "Diensttyp (Online/Entwurf)",
+        "status": "Status des Dienstes (online oder Entwurf)"
       },
       "templates": {
         "actions": "Verfügbare Aktionen für diese Vorlage",
@@ -3494,6 +3777,10 @@
       "database_read_only_recovery_code_used": "Die Datenbank ist schreibgeschützt, der von Ihnen verwendete Wiederherstellungscode bleibt gültig.",
       "token_invalid": "Das Token ist ungültig.",
       "no_token_provided_totp": "Kein Token auf /totp angegeben."
+    },
+    "code_aria": "6-stelliger Authentifizierungscode",
+    "success": {
+      "security_key": "Sicherheitsschlüssel bestätigt"
     }
   },
   "certificates": {
@@ -3638,6 +3925,20 @@
       "confirm_renew": "Zu erneuernde selbstsignierte Zertifikate: {{count}}. Fortfahren?",
       "confirm_delete": "Zu löschende Zertifikate: {{count}}. Dies kann nicht rückgängig gemacht werden. Fortfahren?",
       "skipped": "Ausgewählte Zertifikate, die diese Aktion nicht unterstützen und übersprungen wurden: {{skipped}}."
+    },
+    "new_certificate": "Neues Zertifikat",
+    "horizon": {
+      "title": "Ablauffristen",
+      "subtitle": "Zertifikate nach Restgültigkeit",
+      "due": "Abgelaufen oder in 30 Tagen fällig",
+      "d14": "≤ 14 Tage",
+      "d30": "15 – 30 Tage",
+      "d60": "31 – 60 Tage",
+      "later": "> 60 Tage"
+    },
+    "key_types": {
+      "title": "Schlüsseltypen",
+      "subtitle": "Algorithmus und Größe"
     }
   },
   "redirects": {
@@ -3715,7 +4016,8 @@
     "services_count": "{{count}} Dienst",
     "services_count_plural": "{{count}} Dienste",
     "services_title": "Dienste, die diese Umleitung verwenden",
-    "to_url_help": "Eine vollständige http://- oder https://-URL. Relative Ziele werden nicht unterstützt."
+    "to_url_help": "Eine vollständige http://- oder https://-URL. Relative Ziele werden nicht unterstützt.",
+    "filter_attached": "Einem Dienst zugeordnet"
   },
   "upstreams": {
     "add_server": "Server hinzufügen",
@@ -3874,7 +4176,8 @@
       "moveRuleDown": "Regel {{n}} nach unten verschieben",
       "moreActionsForRule": "Weitere Aktionen für Regel {{n}}",
       "ruleCard": "Regel {{n}} von {{total}} — {{name}}",
-      "ruleTools": "Aktionen für Regel {{n}}"
+      "ruleTools": "Aktionen für Regel {{n}}",
+      "deleteRule": "Regel {{n}} löschen"
     },
     "attach": "An den Diensten befestigen",
     "attach_help": "Die Regeln werden nur auf den Diensten angewendet, an die ein Workflow befestigt ist.",
@@ -4191,7 +4494,10 @@
       "services_open": "Mit {{name}} verknüpfte Dienste anzeigen",
       "services_title": "Mit {{name}} verknüpfte Dienste",
       "services_help": "Beim Trennen wird dieser Arbeitsablauf nur aus diesem Dienst entfernt. Der Arbeitsablauf und seine Regeln bleiben erhalten.",
-      "services_none": "Dieser Arbeitsablauf ist mit keinem Dienst verknüpft."
+      "services_none": "Dieser Arbeitsablauf ist mit keinem Dienst verknüpft.",
+      "service_chip": "{{count}} Dienst",
+      "service_chip_plural": "{{count}} Dienste",
+      "attach_open": "Nicht zugeordnet: {{name}} Diensten zuordnen"
     },
     "shell": {
       "tabs_label": "Arbeitsablaufansicht",
@@ -4231,10 +4537,12 @@
       "filter_action": "Aktion",
       "any_action": "Alle Aktionen",
       "reset": "Zurücksetzen",
-      "back_to_top": "Nach oben",
       "n_of_m": "{{shown}} von {{total}} Regeln",
       "reorder_paused": "Die Änderung der Reihenfolge ist pausiert, solange ein Filter Regeln ausblendet.",
-      "no_match": "Keine Regel entspricht diesen Filtern"
+      "no_match": "Keine Regel entspricht diesen Filtern",
+      "jump": "In der Regelliste springen",
+      "first_rule": "Zur ersten Regel springen",
+      "last_rule": "Zur letzten Regel springen"
     },
     "inspector": {
       "apply": "Anwenden",
@@ -4394,7 +4702,14 @@
     "view_values_of": "Werte von {{name}} anzeigen",
     "all_kinds": "Alle",
     "plugins_count": "{{count}} Plugin",
-    "plugins_count_plural": "{{count}} Plugins"
+    "plugins_count_plural": "{{count}} Plugins",
+    "view_details": "Details anzeigen",
+    "invalid_values_ip": "Kein gültiger Wert für IP. Nicht hinzugefügt: {{values}}",
+    "invalid_values_country": "Kein gültiger Wert für Land. Nicht hinzugefügt: {{values}}",
+    "invalid_values_asn": "Kein gültiger Wert für ASN. Nicht hinzugefügt: {{values}}",
+    "invalid_values_rdns": "Kein gültiger Wert für Reverse-DNS. Nicht hinzugefügt: {{values}}",
+    "invalid_values_user_agent": "Kein gültiger Wert für User-Agent. Nicht hinzugefügt: {{values}}",
+    "invalid_values_uri": "Kein gültiger Wert für URI. Nicht hinzugefügt: {{values}}"
   },
   "validation": {
     "default_field_name": "Dieses Feld",
@@ -4417,7 +4732,11 @@
     "server_name_invalid": "Ungültiger Servername.",
     "server_name_not_unique": "Der Servername ist nicht eindeutig.",
     "server_name_proceed": "Sie können mit der Einrichtung fortfahren.",
-    "server_name_unique": "Der Servername ist eindeutig."
+    "server_name_unique": "Der Servername ist eindeutig.",
+    "email_invalid": "Geben Sie eine gültige E-Mail-Adresse ein.",
+    "server_name_check_unavailable": "Der Servername konnte von hier aus nicht geprüft werden.",
+    "server_name_named_not_unique": "Der Servername „{{name}}“ ist bereits vergeben.",
+    "server_name_not_checked": "Servername nicht überprüft"
   },
   "web_cache": {
     "available": "Verfügbar",
@@ -4476,11 +4795,15 @@
     "no_requests_for": "Keine Anfragen für:",
     "no_counters": "Diese Instanz hat noch keine zwischengespeicherte Anfrage gezählt.",
     "available_tip": "Das Cache-Verzeichnis existiert auf dieser Instanz. Ob ein Dienst es verwendet, steht unter Dienstaktivierung.",
-    "compact": "Kompakt",
     "invalidate": "Ungültig machen",
     "purge_a_url": "URL aus dem Cache löschen",
     "danger_zone": "Gefahrenzone",
-    "purge_all_phrase": "alles leeren"
+    "purge_all_phrase": "alles leeren",
+    "instances": "Instanzen",
+    "instances_sub": "{{reporting}} von {{total}} melden Daten",
+    "instances_search": "Instanz, Host oder Pfad suchen",
+    "all_states": "Alle Statuswerte",
+    "instances_none": "Keine Instanz entspricht der Suche oder dem Filter."
   },
   "service": {
     "default_server": {
@@ -4494,10 +4817,19 @@
       "single_site": "Der Standardserver wird konfigurierbar, wenn MULTISITE auf yes gesetzt ist; im Single-Site-Modus behält er sein integriertes Verhalten und beantwortet Anfragen, die zu keinem konfigurierten Dienst passen."
     },
     "mode": {
-      "help": "Ein Dienst mit Nur-Weiterleitung leitet ausschließlich weiter: kein Reverse Proxy, keine Dateiauslieferung, kein eigenes NGINX-Snippet, keine Vorlage, kein angehängter Upstream und kein Workflow. Überall sonst bleibt er ein vollwertiger Dienst. Die Deklaration ist ausdrücklich und wird nie aus den Weiterleitungseinstellungen abgeleitet. Er zählt nicht mehr gegen Ihr PRO-Dienstkontingent, sobald die Abrechnung für Nur-Weiterleitung aktiv ist.",
       "redirect_only": "Nur Weiterleitung",
       "standard": "Standard",
-      "title": "Dienstmodus"
+      "title": "Dienstmodus",
+      "reason": {
+        "not_allowed": "{{setting}} kann bei einem reinen Weiterleitungsdienst nicht gesetzt werden.",
+        "only_value": "{{setting}} steht auf {{value}}. Ein reiner Weiterleitungsdienst erfordert {{allowed}}.",
+        "default_not_allowed": "Der Standardwert für {{setting}} ist {{value}}. Ein reiner Weiterleitungsdienst kann diesen Wert nicht verwenden.",
+        "no_target": "Es ist kein Weiterleitungsziel festgelegt (REDIRECT_TO).",
+        "custom_configs": "Zugeordnete benutzerdefinierte Konfigurationen: {{count}}.",
+        "attachment_upstream": "Ein reiner Weiterleitungsdienst erlaubt keine Zuordnung eines Upstreams.",
+        "attachment_workflow": "Ein reiner Weiterleitungsdienst erlaubt keine Zuordnung eines Arbeitsablaufs.",
+        "attachment_other": "Ein reiner Weiterleitungsdienst erlaubt keine Zuordnung vom Typ {{kind}}."
+      }
     },
     "resources": {
       "attach": "Zuordnen",
@@ -4546,6 +4878,111 @@
       "confirm_detach_upstream": "Diesen Upstream von {{service}} trennen?",
       "confirm_detach_workflow": "Diesen Workflow von {{service}} trennen?",
       "confirm_detach_template": "Diese Vorlage von {{service}} trennen?"
+    },
+    "config": {
+      "tabs_label": "Dienstkonfiguration",
+      "tab": {
+        "plugins": "Plugins",
+        "template": "Vorlage",
+        "attachments": "Zugeordnete Ressourcen",
+        "order": "Ausführungsreihenfolge"
+      },
+      "unsaved": "Nicht gespeichert",
+      "move_to_draft": "In den Entwurfsstatus versetzen",
+      "put_online": "Online schalten",
+      "confirm_draft": "{{service}} in den Entwurfsstatus versetzen? Ein Entwurf erhält bis zum erneuten Onlineschalten keinen Datenverkehr.",
+      "confirm_online": "{{service}} online schalten? Der Dienst beantwortet Anfragen, sobald die Konfiguration angewendet ist.",
+      "mode_help": "Ein reiner Weiterleitungsdienst leitet nur weiter. Er verwendet weder Reverse-Proxy noch Dateiauslieferung, eigene NGINX-Abschnitte, Vorlagen oder zugeordnete Upstreams und Workflows. Der Modus wird ausdrücklich deklariert und nie aus den Weiterleitungseinstellungen abgeleitet.",
+      "mode_why": "Warum die Deklaration derzeit nicht möglich ist ({{count}})",
+      "mode_desc_compose": "Schalten Sie Plugins für diesen Dienst ein oder aus.",
+      "mode_desc_raw": "Pro Zeile ein SCHLÜSSEL=Wert für diesen Dienst.",
+      "template": {
+        "title": "Vorlagenebenen",
+        "sub": "Beim Speichern der Reihe nach angewendet. Jede spätere Ebene überschreibt frühere Ebenen.",
+        "add_layer": "Ebene hinzufügen",
+        "start_title": "Plugin-Standardwerte",
+        "start_sub": "Globale Einstellungen und Plugin-Standardwerte vor allen Ebenen.",
+        "end_title": "Eigene Werte dieses Dienstes",
+        "end_sub": "Einstellungen am Dienst haben Vorrang vor allen Ebenen.",
+        "settings_count": "{{count}} Einstellungen",
+        "overridden": "Überschrieben",
+        "wins": "Hat Vorrang",
+        "new": "Neu",
+        "empty_title": "Keine Vorlagenebene",
+        "empty_text": "Fügen Sie eine Ebene hinzu, um mit einer Vorlage zu beginnen.",
+        "empty_locked": "Dieser Dienst verwendet die Plugin-Standardwerte und seine eigenen Werte.",
+        "legend_order": "Von oben nach unten: Jede Ebene wird nach der darüberliegenden angewendet",
+        "legend_override": "Überschrieben: Eine spätere Ebene legt einige derselben Einstellungen fest"
+      },
+      "attach": {
+        "intro": "Änderungen gelten sofort für {{service}}. Jede Ressource wird auf ihrer eigenen Seite bearbeitet.",
+        "sub": {
+          "upstream": "Einer pro Pfad",
+          "redirect": "Mehrere Weiterleitungen",
+          "certificate": "Das für diesen Dienst ausgelieferte Zertifikat",
+          "workflow": "Mehrere, in Auswertungsreihenfolge"
+        },
+        "empty": {
+          "upstream": "Anfragen werden aus den lokalen Dateien des Dienstes bedient.",
+          "redirect": "Kein Pfad dieses Dienstes leitet weiter.",
+          "certificate": "Diesem Dienst ist kein Zertifikat aus dem Bestand zugeordnet.",
+          "workflow": "Kein Workflow wertet die Anfragen dieses Dienstes aus."
+        },
+        "col": {
+          "servers": "Server",
+          "from": "Von",
+          "to": "Nach",
+          "source": "Quelle",
+          "expires": "Läuft ab",
+          "rules": "Regeln"
+        }
+      },
+      "order": {
+        "sub": "Von oben nach unten. Aufgelistete Plugins laufen zuerst, anschließend die übrigen in der Standardreihenfolge.",
+        "phase_label": "Phase",
+        "phase": {
+          "set": "Initialisierung",
+          "access": "Zugriff",
+          "ssl_certificate": "SSL-Zertifikat",
+          "headers": "Header",
+          "log": "Protokollierung",
+          "preread": "Vorablesen",
+          "log_stream": "Protokollierung (Stream)"
+        },
+        "phase_sub": {
+          "set": "Läuft bei jeder Anfrage zuerst, vor jeder Zugriffsentscheidung.",
+          "access": "Entscheidet, ob die Anfrage zulässig ist.",
+          "ssl_certificate": "Wählt das Zertifikat beim TLS-Handshake aus. Das erste Plugin mit einem Zertifikat liefert es aus.",
+          "headers": "Ändert die Antwort-Header vor dem Senden.",
+          "log": "Läuft nach dem Senden der Antwort: Zähler, Sperren, Berichte.",
+          "preread": "Entscheidet über die Zulässigkeit der Verbindung, bevor der Proxy sie weiterleitet.",
+          "log_stream": "Läuft nach dem Verbindungsende: Zähler, Sperren, Berichte."
+        },
+        "use_default": "Standardreihenfolge verwenden",
+        "setting": "Einstellung",
+        "on_save": "wird beim Speichern aktualisiert",
+        "custom": "Benutzerdefiniert",
+        "default": "Standard",
+        "locked": "Diese Reihenfolge wird außerhalb der Weboberfläche festgelegt und ist hier schreibgeschützt.",
+        "start_title": "Jede Anfrage an diesen Dienst",
+        "end_title": "Phase abgeschlossen",
+        "end_sub": "Die nächste Phase läuft oder die Antwort geht an den Client.",
+        "legend_order": "Von oben nach unten, für jede Anfrage in dieser Phase",
+        "legend_rest": "Plugins außerhalb der Einstellung laufen danach in der Standardreihenfolge",
+        "legend_skipped": "Übersprungen: auf diesem Dienst inaktiv",
+        "skipped": "Übersprungen",
+        "skipped_tip": "Auf diesem Dienst inaktiv und daher in dieser Phase übersprungen.",
+        "add": "Zur Reihenfolge hinzufügen",
+        "up": "Früher ausführen",
+        "down": "Später ausführen",
+        "remove": "Aus der Reihenfolge entfernen",
+        "runs_after": "Läuft nach den aufgelisteten Plugins",
+        "declared": "Standardposition",
+        "moved": "Von Standardposition {{position}} hierher verschoben",
+        "added": "Zur Standardliste hinzugefügt",
+        "unordered": "Nicht in der Einstellung: laufen danach in Standardreihenfolge",
+        "unavailable": "Die Ausführungsreihenfolge für diesen Dienst konnte nicht gelesen werden."
+      }
     }
   },
   "timings": {
@@ -4581,7 +5018,15 @@
     "caption": "Plugin-Ausführungszeiten je Phase, standardmäßig nach Gesamtzeit sortiert",
     "no_share": "Kein Anteil",
     "no_match": "Keine Ausführungszeit entspricht diesen Filtern",
-    "no_share_hint": "Diese Phase läuft nicht einmal pro Anfrage und hat daher keinen Anteil."
+    "no_share_hint": "Diese Phase läuft nicht einmal pro Anfrage und hat daher keinen Anteil.",
+    "slowest": "Langsamste Plugins",
+    "slowest_sub": "Durchschnittliche Verzögerung pro Anfrage",
+    "per_request_us": "Mikrosekunden pro Anfrage",
+    "filters": "Filter",
+    "all_plugins": "Alle Plugins",
+    "min_mean": "Mindestmittelwert (µs)",
+    "min_calls": "Mindestanzahl an Aufrufen",
+    "filters_reset": "Zurücksetzen"
   },
   "whatsnew": {
     "missing_action": "Changelog auf GitHub öffnen",
@@ -4822,6 +5267,10 @@
       "DNS_RESOLVERS": {
         "label": "DNS-Resolver",
         "help": "DNS-Adressen der zu verwendenden Resolver."
+      },
+      "DNS_FAILURE_CACHE_TIME": {
+        "label": "Cachezeit für DNS-Fehler",
+        "help": "Zeit in Sekunden (1 bis 3600), für die eine fehlgeschlagene DNS-Abfrage (Timeout, SERVFAIL, REFUSED) gemerkt wird, bevor sie erneut gesendet wird. Ein gemerkter Fehler gilt nie als fehlender Eintrag."
       },
       "CLIENT_BODY_TIMEOUT": {
         "label": "Client-Body-Timeout",
@@ -5103,7 +5552,14 @@
     "leave_title": "Ohne Speichern verlassen?",
     "leave_message": "Ihre ungespeicherten Änderungen gehen verloren.",
     "leave": "Ohne Speichern verlassen",
-    "stay": "Weiter bearbeiten"
+    "stay": "Weiter bearbeiten",
+    "range_info": "{{range}} von {{total}}",
+    "per_page": "_MENU_ pro Seite",
+    "first_page": "Erste Seite",
+    "previous_page": "Vorherige Seite",
+    "next_page": "Nächste Seite",
+    "last_page": "Letzte Seite",
+    "more_actions": "Weitere Aktionen"
   },
   "shell": {
     "skip_to_content": "Zum Hauptinhalt springen",
@@ -5128,7 +5584,8 @@
       "system_hint": "folgt Ihrem Betriebssystem"
     },
     "contrast": {
-      "toggle": "Hoher Kontrast"
+      "toggle": "Hoher Kontrast",
+      "tooltip": "Hoher Kontrast (Barrierefreiheit)"
     },
     "density": {
       "toggle": "Kompakte Darstellung"
@@ -5150,9 +5607,19 @@
       "group_today": "Heute",
       "group_yesterday": "Gestern",
       "group_earlier": "Früher",
-      "none_unread": "Keine ungelesenen Benachrichtigungen."
+      "none_unread": "Keine ungelesenen Benachrichtigungen.",
+      "search": "Benachrichtigungen durchsuchen",
+      "type_label": "Benachrichtigungstyp",
+      "type_all": "Alle Typen",
+      "no_match": "Keine passende Benachrichtigung. Versuchen Sie ein anderes Wort oder einen anderen Typ."
     },
-    "top_navigation": "Obere Leiste"
+    "top_navigation": "Obere Leiste",
+    "read_only": {
+      "badge": "Schreibgeschützt",
+      "title": "Schreibgeschützter Zugriff",
+      "user": "Ihr Konto kann alles ansehen, aber keine Änderungen speichern.",
+      "database": "Die Datenbank ist schreibgeschützt: Änderungen können nicht gespeichert werden."
+    }
   },
   "settings_page": {
     "save_reload": "Speichern und neu laden",
@@ -5178,7 +5645,10 @@
     "groups_link": "Ressourcengruppen verwalten",
     "groups_link_hint": "Wiederverwendbare Listen von IPs, Netzwerken und Ländern, auf die die Einstellungen dieses Plugins verweisen können.",
     "reload_alert_title": "Änderungen lösen ein Neuladen der Instanzen aus.",
-    "reload_alert_body": "Der Scheduler wendet die Konfiguration nach dem Speichern erneut auf Ihre Instanzen an."
+    "reload_alert_body": "Der Scheduler wendet die Konfiguration nach dem Speichern erneut auf Ihre Instanzen an.",
+    "mode_desc_compose": "Plugins für alle Services ein- oder ausschalten.",
+    "mode_desc_raw": "Ein SCHLÜSSEL=Wert pro Zeile, gilt für alle Services.",
+    "count_one": "{{count}} Einstellung"
   },
   "raw_page": {
     "tiles_label": "Zusammenfassung der Rohkonfiguration",
@@ -5189,7 +5659,10 @@
     "search": "Suchen…",
     "search_label": "Rohkonfiguration durchsuchen",
     "search_prev": "Vorheriger Treffer",
-    "search_next": "Nächster Treffer"
+    "search_next": "Nächster Treffer",
+    "tile_settings_cap": "In diesem Editor verfügbar",
+    "tile_plugins_cap": "Mit mindestens einer Einstellung",
+    "tile_modified_cap": "Weichen vom Standard ab"
   },
   "tables": {
     "top": {
@@ -5205,7 +5678,10 @@
       "database_connection_read_only_mode_no": "Die Datenbankverbindung befindet sich im schreibgeschützten Modus: keine Änderungen möglich.",
       "two_factor_no_recovery_codes": "Die Zwei-Faktor-Authentifizierung ist aktiviert, aber es sind keine Wiederherstellungscodes verfügbar. Bitte aktualisieren Sie diese:",
       "failover_configuration_error": "Die letzten Änderungen konnten nicht angewendet werden, da sie einen Konfigurationsfehler in NGINX verursachen. Weitere Informationen finden Sie in den Protokollen von BunkerWeb. Die Konfiguration wurde auf die letzte funktionierende Version zurückgesetzt.",
-      "failover_message": "Failover-Meldung:"
+      "failover_message": "Failover-Meldung:",
+      "failover_reload_unconfirmed": "NGINX did not confirm the last reload in time. The instance may be under heavy load: BunkerWeb checks again automatically. If this message stays, check BunkerWeb's logs for more information.",
+      "failover_reload_deferred": "NGINX could not start the last reload on an instance, so the last changes are not applied yet. BunkerWeb tries again automatically; the reason is below.",
+      "change_still_applying": "Die Änderung ist gespeichert und BunkerWeb wendet sie noch an. Schlägt sie fehl, erscheint der Fehler auf der nächsten Seite, die Sie öffnen."
     }
   },
   "letsencrypt": {
@@ -5226,5 +5702,52 @@
     "present_not_posted": "Die vorhandene Einstellung {{setting}} wurde nicht gesendet.",
     "present_not_valid": "Die vorhandene Einstellung {{setting}} ist ungültig.",
     "locked_by_method": "Der Entwurfsstatus der Einstellung {{setting}} kann nicht geändert werden, da sie über die Methode {{method}} verwaltet wird."
+  },
+  "charts": {
+    "details": "Details",
+    "others": "weitere",
+    "legend": {
+      "item": "Element",
+      "value": "Wert"
+    },
+    "rank": {
+      "top_n": "Top {{n}}",
+      "rows_shown": "Angezeigte Zeilen"
+    },
+    "modal": {
+      "search": "Suchen…",
+      "count": "{{count}} Elemente",
+      "no_match": "Keine passenden Zeilen"
+    },
+    "pager": {
+      "range": "{{from}}–{{to}} von {{total}}",
+      "previous": "Vorherige Seite",
+      "next": "Nächste Seite"
+    },
+    "toolbar": {
+      "menu": "Chart menu",
+      "export_svg": "Download SVG",
+      "export_png": "Download PNG",
+      "export_csv": "Download CSV"
+    }
+  },
+  "states": {
+    "empty": {
+      "chart": "Das Diagramm füllt sich, sobald Datenverkehr aufgezeichnet wird.",
+      "items": "Einträge erscheinen hier, sobald BunkerWeb sie aufzeichnet."
+    },
+    "unknown_aria": "Unbekannt, noch keine Daten",
+    "nothing_recorded": "Noch nichts aufgezeichnet"
+  },
+  "raw": {
+    "invalid_lines": {
+      "title": "Es wurde nichts gespeichert. Korrigieren Sie zuerst diese Zeilen:",
+      "not_pair": "Zeile {{line}}: nicht im Format SCHLÜSSEL=Wert",
+      "unknown_setting": "Zeile {{line}}: Die Einstellung {{key}} ist unbekannt",
+      "more": "… und {{count}} weitere"
+    }
+  },
+  "resources": {
+    "delete_attached_tip": "Einem Dienst zugeordnet. Entfernen Sie alle Dienstzuordnungen, bevor Sie das Element löschen."
   }
 }

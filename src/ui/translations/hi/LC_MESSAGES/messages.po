@@ -364,14 +364,53 @@ msgstr "एक निर्णय पूरी रेंज को कवर क
 msgid "bans.crowdsec.warning.unavailable"
 msgstr "उपलब्ध नहीं, परिणाम आंशिक होगा: %(list)s"
 
+msgid "bans.edit.current"
+msgstr "Currently:"
+
+msgid "bans.edit.expiration"
+msgstr "Expiration"
+
+msgid "bans.edit.keep_current"
+msgstr "Keep current"
+
+msgid "bans.edit.lead_prefix"
+msgstr "Ban on"
+
+msgid "bans.edit.lead_suffix"
+msgstr "Changes apply on every instance."
+
+msgid "bans.edit.reason_help"
+msgstr "Shown in the Bans table and in reports."
+
+msgid "bans.edit.submit"
+msgstr "Save"
+
+msgid "bans.edit.title"
+msgstr "Edit ban"
+
+msgid "bans.empty.countries_text"
+msgstr "Bans whose IP has a known location are counted by country."
+
+msgid "bans.empty.reasons_text"
+msgstr "Each ban is counted under the rule or plugin that triggered it."
+
+msgid "bans.empty.title"
+msgstr "No active bans"
+
 msgid "bans.flash.ban_failed"
 msgstr "%(ip)s को प्रतिबंधित करने में विफल: %(error)s"
+
+msgid "bans.flash.ban_not_found"
+msgstr "No active ban found for %(ip)s."
 
 msgid "bans.flash.ban_success"
 msgstr "%(ip)s को सफलतापूर्वक प्रतिबंधित किया गया।"
 
 msgid "bans.flash.custom_end_date_in_past"
 msgstr "%(ip)s के लिए कस्टम बैन समाप्ति तिथि भविष्य में होनी चाहिए"
+
+msgid "bans.flash.edit_lease_refused"
+msgstr "%(ip)s is a CrowdSec lease and cannot be edited."
 
 msgid "bans.flash.invalid_ban_selection_mode"
 msgstr "प्रतिबंध चयन मोड अमान्य है।"
@@ -490,8 +529,35 @@ msgstr "सभी साफ़ करें"
 msgid "bans.page.import"
 msgstr "आयात करें"
 
+msgid "bans.permanent_warning"
+msgstr "Permanent ban: it never expires and must be removed by hand."
+
+msgid "bans.stats.card.by_country"
+msgstr "Bans by country"
+
+msgid "bans.stats.card.by_country_subtitle"
+msgstr "Origin of active bans"
+
 msgid "bans.stats.card.by_reason"
 msgstr "कारण के अनुसार प्रतिबंध"
+
+msgid "bans.stats.card.by_reason_subtitle"
+msgstr "Share of active bans"
+
+msgid "bans.stats.card.time_left"
+msgstr "Time left"
+
+msgid "bans.stats.card.time_left_subtitle"
+msgstr "Active bans by remaining duration"
+
+msgid "bans.stats.center.active"
+msgstr "active bans"
+
+msgid "bans.stats.center.countries"
+msgstr "countries"
+
+msgid "bans.stats.head.bans"
+msgstr "Bans"
 
 msgid "bans.stats.reasons.head_reason"
 msgstr "कारण"
@@ -508,17 +574,71 @@ msgstr "IP + CIDR"
 msgid "bans.stats.tile.countries"
 msgstr "देश"
 
+msgid "bans.stats.tile.countries_caption"
+msgstr "Top: %(list)s"
+
 msgid "bans.stats.tile.expiring"
 msgstr "≤ 1 घंटे में समाप्त"
 
 msgid "bans.stats.tile.expiring_caption"
 msgstr "स्वचालित बदलाव"
 
+msgid "bans.stats.tile.global"
+msgstr "Global scope"
+
+msgid "bans.stats.tile.global_caption"
+msgstr "%(count)s on one service"
+
+msgid "bans.stats.tile.manual"
+msgstr "Manual"
+
+msgid "bans.stats.tile.manual_caption"
+msgstr "Added by an admin"
+
 msgid "bans.stats.tile.permanent"
 msgstr "स्थायी प्रतिबंध"
 
+msgid "bans.stats.tile.permanent_caption"
+msgstr "Never expire on their own"
+
+msgid "bans.stats.tile.single_ips"
+msgstr "Single IPs"
+
+msgid "bans.stats.tile.single_ips_caption"
+msgstr "IPv4 %(v4)s · IPv6 %(v6)s"
+
+msgid "bans.stats.tile.top_reason"
+msgstr "Top reason"
+
+msgid "bans.stats.tile.top_reason_caption"
+msgstr "%(reason)s · %(count)s of %(total)s"
+
+msgid "bans.stats.time_left.gt_7d"
+msgstr "> 7 d"
+
+msgid "bans.stats.time_left.le_1h"
+msgstr "≤ 1 h"
+
+msgid "bans.stats.time_left.le_24h"
+msgstr "1 – 24 h"
+
+msgid "bans.stats.time_left.le_7d"
+msgstr "1 – 7 d"
+
+msgid "bans.stats.time_left.permanent"
+msgstr "Permanent"
+
+msgid "bans.stats.time_left.soon"
+msgstr "lift within 1 h"
+
 msgid "bans.subtitle"
 msgstr "आपके BunkerWeb इंस्टेंस में अवरुद्ध IP पते — जोड़ें, हटाएं, या प्रतिबंध अवधि समायोजित करें।"
+
+msgid "bans.tab.active"
+msgstr "Active bans"
+
+msgid "bans.tab.trends"
+msgstr "Trends"
 
 msgid "breadcrumb.about"
 msgstr "बारे में"
@@ -691,6 +811,12 @@ msgstr "रॉ डेटा कॉपी करें"
 msgid "button.copy_visible"
 msgstr "दृश्यमान कॉपी करें"
 
+msgid "button.create"
+msgstr "Create"
+
+msgid "button.create_and_customize"
+msgstr "Create and customize"
+
 msgid "button.create_config"
 msgstr "कस्टम कॉन्फ़िगरेशन बनाएं"
 
@@ -799,6 +925,9 @@ msgstr "दिखाएं"
 msgid "button.need_help"
 msgstr "सहायता चाहिए?"
 
+msgid "button.new_service"
+msgstr "New service"
+
 msgid "button.news"
 msgstr "समाचार"
 
@@ -904,6 +1033,9 @@ msgstr "दिखाएँ"
 msgid "button.sign_in_with_passkey"
 msgstr "पासकी से साइन इन करें"
 
+msgid "button.signing_in"
+msgstr "Signing in…"
+
 msgid "button.stop"
 msgstr "रोकें"
 
@@ -919,6 +1051,9 @@ msgstr "प्रतिबंध हटाएं"
 msgid "button.unban_all_filtered"
 msgstr "सभी मेल खाते प्रतिबंध हटाएँ"
 
+msgid "button.undo"
+msgstr "Undo"
+
 msgid "button.update_duration"
 msgstr "प्रतिबंध अवधि अपडेट करें"
 
@@ -927,6 +1062,9 @@ msgstr "सभी मेल खाते प्रतिबंधों की �
 
 msgid "button.update_key"
 msgstr "कुंजी अपडेट करें"
+
+msgid "button.update_password"
+msgstr "Update password"
 
 msgid "button.upload_photo"
 msgstr "नई फ़ोटो अपलोड करें"
@@ -939,6 +1077,9 @@ msgstr "टेम्पलेट उपयोग करें"
 
 msgid "button.verify"
 msgstr "सत्यापित करें"
+
+msgid "button.verifying"
+msgstr "Verifying…"
 
 msgid "button.view"
 msgstr "देखें"
@@ -954,6 +1095,27 @@ msgstr "अन्य सत्र समाप्त करें"
 
 msgid "button.wrap"
 msgstr "रैप"
+
+msgid "cache.age.fresh"
+msgstr "fresh (< 24 h)"
+
+msgid "cache.age.gt_7d"
+msgstr "> 7 d"
+
+msgid "cache.age.lt_1h"
+msgstr "< 1 h"
+
+msgid "cache.age.lt_24h"
+msgstr "1 – 24 h"
+
+msgid "cache.age.lt_7d"
+msgstr "1 – 7 d"
+
+msgid "cache.card.age"
+msgstr "File age"
+
+msgid "cache.card.age_sub"
+msgstr "Time since last refresh"
 
 msgid "cache.flash.api_unavailable"
 msgstr "API अनुपलब्ध: %(message)s"
@@ -1234,6 +1396,27 @@ msgstr "वैधता 1 से 825 दिनों के बीच होन�
 msgid "certificates.flash.validity_whole_number"
 msgstr "वैधता दिनों की एक पूर्ण संख्या होनी चाहिए"
 
+msgid "certificates.horizon.d14"
+msgstr "≤ 14 days"
+
+msgid "certificates.horizon.d30"
+msgstr "15 – 30 days"
+
+msgid "certificates.horizon.d60"
+msgstr "31 – 60 days"
+
+msgid "certificates.horizon.due"
+msgstr "Expired or due within 30 days"
+
+msgid "certificates.horizon.later"
+msgstr "> 60 days"
+
+msgid "certificates.horizon.subtitle"
+msgstr "Certificates by time left"
+
+msgid "certificates.horizon.title"
+msgstr "Expiry horizon"
+
 msgid "certificates.issuer"
 msgstr "जारीकर्ता"
 
@@ -1249,6 +1432,12 @@ msgstr "यहां मिलान करने वाला निजी क�
 msgid "certificates.key_limit"
 msgstr "अधिकतम 1 MiB; संग्रहित अवस्था में एन्क्रिप्टेड और कभी डाउनलोड नहीं किया जा सकता"
 
+msgid "certificates.key_types.subtitle"
+msgstr "Algorithm and size"
+
+msgid "certificates.key_types.title"
+msgstr "Key types"
+
 msgid "certificates.last_error"
 msgstr "अंतिम त्रुटि"
 
@@ -1257,6 +1446,9 @@ msgstr "इस सेवा के लिए प्राथमिक इन्�
 
 msgid "certificates.managed"
 msgstr "प्रबंधित प्रमाणपत्र"
+
+msgid "certificates.new_certificate"
+msgstr "New certificate"
 
 msgid "certificates.new_selfsigned"
 msgstr "नया स्व-हस्ताक्षरित प्रमाणपत्र"
@@ -1402,8 +1594,62 @@ msgstr "शुरूआत"
 msgid "certificates.valid_to"
 msgstr "समाप्ति तक"
 
+msgid "charts.details"
+msgstr "Details"
+
+msgid "charts.legend.item"
+msgstr "Item"
+
+msgid "charts.legend.value"
+msgstr "Value"
+
+msgid "charts.modal.count"
+msgstr "%(count)s items"
+
+msgid "charts.modal.no_match"
+msgstr "No matching rows"
+
+msgid "charts.modal.search"
+msgstr "Search…"
+
+msgid "charts.others"
+msgstr "others"
+
+msgid "charts.pager.next"
+msgstr "Next page"
+
+msgid "charts.pager.previous"
+msgstr "Previous page"
+
+msgid "charts.pager.range"
+msgstr "%(from)s–%(to)s of %(total)s"
+
+msgid "charts.rank.rows_shown"
+msgstr "Rows shown"
+
+msgid "charts.rank.top_n"
+msgstr "Top %(n)s"
+
+msgid "charts.toolbar.export_csv"
+msgstr "Download CSV"
+
+msgid "charts.toolbar.export_png"
+msgstr "Download PNG"
+
+msgid "charts.toolbar.export_svg"
+msgstr "Download SVG"
+
+msgid "charts.toolbar.menu"
+msgstr "Chart menu"
+
 msgid "compose.always_on"
 msgstr "हमेशा चालू"
+
+msgid "compose.col.origin"
+msgstr "Origin"
+
+msgid "compose.col.value"
+msgstr "Value"
 
 msgid "compose.count"
 msgstr "%(on)s चालू · %(total)s उपलब्ध · %(locked)s लॉक"
@@ -1413,6 +1659,9 @@ msgstr "%(count)s कॉन्फ़िगर किया गया"
 
 msgid "compose.filter.all"
 msgstr "सभी"
+
+msgid "compose.filter.all_types"
+msgstr "All types"
 
 msgid "compose.filter.changed"
 msgstr "बदला हुआ"
@@ -1452,6 +1701,33 @@ msgstr "एक मान सेट करें…"
 
 msgid "compose.show_more"
 msgstr "%(count)s को अधिक दिखाएँ"
+
+msgid "compose.tile.disabled_cap"
+msgstr "Not running for this service"
+
+msgid "compose.tile.disabled_cap_global"
+msgstr "Can still be on per service"
+
+msgid "compose.tile.disabled_global"
+msgstr "Disabled globally"
+
+msgid "compose.tile.enabled_cap"
+msgstr "Including always-on plugins"
+
+msgid "compose.tile.enabled_global"
+msgstr "Enabled globally"
+
+msgid "compose.tile.overridden"
+msgstr "Overridden"
+
+msgid "compose.tile.overridden_cap"
+msgstr "Not at the plugin default"
+
+msgid "compose.tile.plugins_cap"
+msgstr "With a setting that applies here"
+
+msgid "compose.tile.services_cap"
+msgstr "Configured on this instance"
 
 msgid "compose.unavailable"
 msgstr "प्लगइन की सूची लोड नहीं हो पाई, इसलिए इस पृष्ठ को सुरक्षित रूप से संपादित नहीं किया जा सकता। API के उत्तर मिलने पर पुनः लोड करें।"
@@ -1548,6 +1824,15 @@ msgstr "कॉन्फ़िगरेशन प्रकार"
 
 msgid "configs.console.view"
 msgstr "कॉन्फ़िगरेशन देखें"
+
+msgid "configs.empty.import"
+msgstr "Import"
+
+msgid "configs.empty.text"
+msgstr "Custom configs add NGINX or ModSecurity snippets to every service or to one of them."
+
+msgid "configs.empty.title"
+msgstr "No custom configs yet"
 
 msgid "configs.flash.all_selected_custom_configs_could_not"
 msgstr "सभी चयनित कस्टम कॉन्फ़िगरेशन नहीं मिल सके, UI/API कस्टम कॉन्फ़िगरेशन नहीं हैं, या पहले ही परिवर्तित हो चुके हैं।"
@@ -2987,7 +3272,7 @@ msgid "dashboard.chart.blocking_status.time"
 msgstr "समय"
 
 msgid "dashboard.chart.blocking_status.title"
-msgstr "समय के साथ अवरुद्ध स्थिति"
+msgstr "Blocking history"
 
 msgid "dashboard.chart.legend.count"
 msgstr "संख्या"
@@ -3001,8 +3286,38 @@ msgstr "अनुपात"
 msgid "dashboard.chart.request_status.blocked"
 msgstr "अवरुद्ध अनुरोध"
 
+msgid "dashboard.chart.request_status.class_2xx"
+msgstr "%(code)s Success"
+
+msgid "dashboard.chart.request_status.class_3xx"
+msgstr "%(code)s Redirect"
+
+msgid "dashboard.chart.request_status.class_4xx"
+msgstr "%(code)s Client Error"
+
+msgid "dashboard.chart.request_status.class_5xx"
+msgstr "%(code)s Server Error"
+
+msgid "dashboard.chart.request_status.class_other"
+msgstr "HTTP %(code)s"
+
+msgid "dashboard.chart.request_status.http_200"
+msgstr "200 OK"
+
+msgid "dashboard.chart.request_status.http_301"
+msgstr "301 Moved"
+
+msgid "dashboard.chart.request_status.http_302"
+msgstr "302 Redirect"
+
 msgid "dashboard.chart.request_status.http_304"
 msgstr "304 संशोधित नहीं"
+
+msgid "dashboard.chart.request_status.http_401"
+msgstr "401 Unauthorized"
+
+msgid "dashboard.chart.request_status.http_403"
+msgstr "403 Blocked"
 
 msgid "dashboard.chart.request_status.http_404"
 msgstr "404 नहीं मिला"
@@ -3017,7 +3332,7 @@ msgid "dashboard.chart.timeseries.series"
 msgstr "ब्लॉक किए गए"
 
 msgid "dashboard.chart.timeseries.title"
-msgstr "समय के साथ ब्लॉक किए गए अनुरोध (चयनित सीमा)"
+msgstr "Blocked requests (selected range)"
 
 msgid "dashboard.chart.tooltip.blocked_one"
 msgstr "%(count)s अवरुद्ध"
@@ -3065,7 +3380,7 @@ msgid "dashboard.mini.scheduled"
 msgstr "योजनाबद्ध"
 
 msgid "dashboard.panel.blocking_sub"
-msgstr "ब्लॉक किए गए और अनुमत"
+msgstr "Blocked requests over the stats window"
 
 msgid "dashboard.panel.map_sub"
 msgstr "विवरण के लिए होवर करें"
@@ -3088,8 +3403,14 @@ msgstr "कुल %(total)s में से अवरुद्ध"
 msgid "dashboard.status.free_plan"
 msgstr "मुफ्त योजना"
 
+msgid "dashboard.status.open_source_edition"
+msgstr "Open-source edition"
+
 msgid "dashboard.status.renews"
 msgstr "नवीनीकृत"
+
+msgid "dashboard.status.see_pro_plans"
+msgstr "See PRO plans"
 
 msgid "dashboard.status.services_licensed"
 msgstr "%(count)s सेवाएं लाइसेंस प्राप्त"
@@ -3652,6 +3973,9 @@ msgstr "सर्वर त्रुटि"
 msgid "error.ban_update_failed"
 msgstr "प्रतिबंध अवधि अपडेट करने में विफल। कृपया पुनः प्रयास करें।"
 
+msgid "error.config_task_lost"
+msgstr "Your last change was not saved: the task applying it was interrupted. Check the page and try again."
+
 msgid "error.passkey_registration_failed"
 msgstr "यह पासकी पंजीकृत नहीं की जा सकी। कृपया फिर से प्रयास करें।"
 
@@ -3686,7 +4010,7 @@ msgid "flash.check_jobs_for_details"
 msgstr "विवरण के लिए जॉब्स पेज देखें।"
 
 msgid "flash.configuration_pending_instance"
-msgstr "कॉन्फ़िगरेशन अभी लागू नहीं हुआ — किसी इंस्टेंस के चालू होने की प्रतीक्षा है।"
+msgstr "कॉन्फ़िगरेशन अभी लागू नहीं हुआ — डिलीवरी स्थगित है और अपने-आप दोबारा आज़माई जाएगी।"
 
 msgid "flash.cors_or_ajax_request_required"
 msgstr "CORS या AJAX अनुरोध आवश्यक है"
@@ -3768,6 +4092,9 @@ msgstr "गोपनीयता"
 
 msgid "footer.support"
 msgstr "समर्थन"
+
+msgid "form.aria.show_password"
+msgstr "Show password"
 
 msgid "form.checkbox.include_attached_configs"
 msgstr "संलग्न कस्टम कॉन्फ़िगरेशन शामिल करें"
@@ -4204,6 +4531,12 @@ msgstr "आंतरिक datastore का आकार।"
 msgid "general.settings.DATASTORE_MEMORY_SIZE.label"
 msgstr "Datastore मेमोरी आकार"
 
+msgid "general.settings.DNS_FAILURE_CACHE_TIME.help"
+msgstr "Time in seconds (1 to 3600) during which a failed DNS lookup (timeout, SERVFAIL, REFUSED) is remembered before it is sent again. A remembered failure is never treated as a missing record."
+
+msgid "general.settings.DNS_FAILURE_CACHE_TIME.label"
+msgstr "DNS failure cache time"
+
 msgid "general.settings.DNS_RESOLVERS.help"
 msgstr "उपयोग करने के लिए रिज़ॉल्वर के DNS पते।"
 
@@ -4618,6 +4951,36 @@ msgstr "/instances/stop पर instances पैरामीटर गायब �
 msgid "instances.flash.no_instance_selected"
 msgstr "कोई इंस्टेंस चयनित नहीं।"
 
+msgid "instances.fleet.last_seen.subtitle"
+msgstr "Time since each instance last reported"
+
+msgid "instances.fleet.last_seen.title"
+msgstr "Last seen"
+
+msgid "instances.fleet.last_seen.within"
+msgstr "of %(total)s within 30 s"
+
+msgid "instances.fleet.seen.gt1h"
+msgstr "> 1 h"
+
+msgid "instances.fleet.seen.lt1h"
+msgstr "5 min – 1 h"
+
+msgid "instances.fleet.seen.lt30"
+msgstr "< 30 s"
+
+msgid "instances.fleet.seen.lt5m"
+msgstr "30 s – 5 min"
+
+msgid "instances.fleet.seen.never"
+msgstr "Never"
+
+msgid "instances.fleet.types.subtitle"
+msgstr "How each instance is deployed"
+
+msgid "instances.fleet.types.title"
+msgstr "Integration types"
+
 msgid "instances.loading"
 msgstr "लोड हो रहा है"
 
@@ -4660,6 +5023,24 @@ msgstr "प्रारंभ तिथि"
 msgid "job.history.success"
 msgstr "सफलता"
 
+msgid "jobs.card.failures"
+msgstr "Failures"
+
+msgid "jobs.card.failures_details"
+msgstr "Failed runs"
+
+msgid "jobs.card.failures_sub"
+msgstr "Failed runs per day · last 7 days"
+
+msgid "jobs.card.runs"
+msgstr "Runs"
+
+msgid "jobs.card.runs_center"
+msgstr "success"
+
+msgid "jobs.card.runs_sub"
+msgstr "By outcome · recorded runs"
+
 msgid "jobs.card.sub"
 msgstr "शेड्यूलर द्वारा अपने-अपने अंतराल पर या मांग पर चलाए जाते हैं"
 
@@ -4684,11 +5065,20 @@ msgstr "/jobs/run पर jobs पैरामीटर अनुपस्थि�
 msgid "jobs.flash.no_jobs_selected"
 msgstr "कोई कार्य चयनित नहीं।"
 
+msgid "jobs.run_confirm.text"
+msgstr "The scheduler runs these jobs in the background:"
+
+msgid "jobs.run_confirm.title"
+msgstr "Run now"
+
 msgid "jobs.subtitle"
 msgstr "BunkerWeb शेड्यूलर द्वारा चलाए जाने वाले अनुसूचित और एक-बार के कार्य — उनकी स्थिति को ट्रैक करें और आवश्यकतानुसार चलाएं।"
 
 msgid "jobs.tile.async"
 msgstr "असिंक्रोनस"
+
+msgid "jobs.tile.failed_caption"
+msgstr "See the run history"
 
 msgid "jobs.tile.failed_last_run"
 msgstr "अंतिम रन विफल"
@@ -4696,8 +5086,17 @@ msgstr "अंतिम रन विफल"
 msgid "jobs.tile.reload_required"
 msgstr "रीलोड की आवश्यकता है"
 
+msgid "jobs.tile.success"
+msgstr "Successful runs"
+
+msgid "jobs.tile.success_caption"
+msgstr "%(pct)s%% of %(runs)s recorded runs"
+
 msgid "jobs.tile.total"
 msgstr "कुल कार्य"
+
+msgid "jobs.tile.total_caption"
+msgstr "Across %(count)s plugins"
 
 msgid "legend.locked_settings_annotation"
 msgstr "लॉक किया गया (%(method)s)"
@@ -4834,6 +5233,9 @@ msgstr "चयनित कार्य के प्लगइन चलाए �
 msgid "loading.jobs.run_other"
 msgstr "चयनित कार्यों के प्लगइन चलाए जा रहे हैं: %(jobs)s"
 
+msgid "loading.login.signed_in"
+msgstr "Signed in. Redirecting..."
+
 msgid "loading.plugins.delete_one"
 msgstr "प्लगइन हटाया जा रहा है: %(plugins)s"
 
@@ -4906,11 +5308,11 @@ msgstr "सेवा %(service)s के लिए %(plugin)s सेटिंग�
 msgid "loading.services.save_template"
 msgstr "सेवा %(service)s के लिए टेम्पलेट सेटिंग्स सहेजी जा रही हैं"
 
-msgid "loading.totp.security_key"
-msgstr "सुरक्षा कुंजी सत्यापित की जा रही है।"
+msgid "loading.totp.security_key_verified"
+msgstr "Security key verified. Redirecting..."
 
-msgid "loading.totp.token"
-msgstr "TOTP टोकन सत्यापित किया जा रहा है।"
+msgid "loading.totp.verified"
+msgstr "Code verified. Redirecting..."
 
 msgid "login.flash.couldn_t_log_please_try_again"
 msgstr "आपको लॉग इन नहीं किया जा सका, कृपया पुनः प्रयास करें"
@@ -4939,6 +5341,9 @@ msgstr "या अपना पासवर्ड उपयोग करें"
 msgid "login.subtitle"
 msgstr "अपने BunkerWeb खाते में साइन इन करें"
 
+msgid "login.success.passkey"
+msgstr "Signed in with a passkey"
+
 msgid "login.title"
 msgstr "लॉग इन करें"
 
@@ -4959,6 +5364,9 @@ msgstr "फैलाएँ"
 
 msgid "logs.filter_levels"
 msgstr "स्तर"
+
+msgid "logs.flash.admin_only"
+msgstr "The logs are restricted to administrators"
 
 msgid "logs.flash.invalid_file_path"
 msgstr "फ़ाइल पथ अमान्य है"
@@ -5011,6 +5419,9 @@ msgstr "पंक्तियाँ"
 msgid "logs.live_title"
 msgstr "लाइव लॉग"
 
+msgid "logs.live_trimmed_notice"
+msgstr "%(count)s older lines dropped; showing the latest %(limit)s lines. Select a file to view or download older logs."
+
 msgid "logs.main_logs"
 msgstr "मुख्य लॉग"
 
@@ -5050,6 +5461,9 @@ msgstr "और ऊँचा"
 msgid "logs.trimmed_notice"
 msgstr "--- प्रदर्शन के लिए %(count)s पुरानी लॉग लाइनें हटा दी गईं ---"
 
+msgid "main.flash.change_still_applying"
+msgstr "The change is saved and BunkerWeb is still applying it. If it fails, the error shows on the next page you open."
+
 msgid "main.flash.database_connection_read_only_mode_no"
 msgstr "डेटाबेस कनेक्शन रीड-ओनली मोड में है: कोई संशोधन संभव नहीं।"
 
@@ -5058,6 +5472,12 @@ msgstr "पिछले परिवर्तन लागू नहीं क�
 
 msgid "main.flash.failover_message"
 msgstr "फ़ेलओवर संदेश:"
+
+msgid "main.flash.failover_reload_deferred"
+msgstr "NGINX could not start the last reload on an instance, so the last changes are not applied yet. BunkerWeb tries again automatically; the reason is below."
+
+msgid "main.flash.failover_reload_unconfirmed"
+msgstr "NGINX did not confirm the last reload in time. The instance may be under heavy load: BunkerWeb checks again automatically. If this message stays, check BunkerWeb's logs for more information."
 
 msgid "main.flash.forced_status_reloaded"
 msgstr "स्थिति को जबरन पुनः लोड किया गया"
@@ -5662,6 +6082,66 @@ msgstr "मुफ़्त"
 msgid "plan.pro"
 msgstr "प्रो"
 
+msgid "plugin.page.column.ban_scope"
+msgstr "Ban scope"
+
+msgid "plugin.page.column.ban_time"
+msgstr "Ban time"
+
+msgid "plugin.page.column.code"
+msgstr "Code"
+
+msgid "plugin.page.column.count"
+msgstr "Count"
+
+msgid "plugin.page.column.count_time"
+msgstr "Count time"
+
+msgid "plugin.page.column.country"
+msgstr "Country"
+
+msgid "plugin.page.column.date"
+msgstr "Date"
+
+msgid "plugin.page.column.id"
+msgstr "ID"
+
+msgid "plugin.page.column.ip"
+msgstr "IP"
+
+msgid "plugin.page.column.method"
+msgstr "Method"
+
+msgid "plugin.page.column.port"
+msgstr "Port"
+
+msgid "plugin.page.column.reason"
+msgstr "Reason"
+
+msgid "plugin.page.column.security_mode"
+msgstr "Security mode"
+
+msgid "plugin.page.column.server_name"
+msgstr "Server name"
+
+msgid "plugin.page.column.status"
+msgstr "Status"
+
+msgid "plugin.page.column.success"
+msgstr "Success"
+
+msgid "plugin.page.column.threshold"
+msgstr "Threshold"
+
+msgid "plugin.page.column.uri"
+msgstr "URI"
+
+msgid "plugin.page.column.url"
+msgstr "URL"
+
+msgid "plugin.page.column.username"
+msgstr "Username"
+
 msgid "plugin.page.empty.deactivated_heading"
 msgstr "यह प्लगइन कहीं इस्तेमाल नहीं हो रहा है"
 
@@ -5679,6 +6159,15 @@ msgstr "दिखाने के लिए कोई पेज नहीं"
 
 msgid "plugin.page.empty.restricted_title"
 msgstr "केवल प्रशासकों के लिए"
+
+msgid "plugin.page.empty.top_countries"
+msgstr "Countries appear here once requests from them are blocked."
+
+msgid "plugin.page.empty.top_ips"
+msgstr "Addresses appear here once requests from them are blocked."
+
+msgid "plugin.page.empty.top_urls"
+msgstr "Paths appear here once requests to them are blocked."
 
 msgid "plugin.page.status.deactivated"
 msgstr "प्लगइन निष्क्रिय है; इसलिए, कोई जानकारी उपलब्ध नहीं है।"
@@ -6016,6 +6505,9 @@ msgstr "समुदाय प्लगइन"
 msgid "plugins.tier.core"
 msgstr "CORE प्लगइन"
 
+msgid "plugins.tier.external"
+msgstr "External plugin"
+
 msgid "plugins.tier.pro"
 msgstr "PRO प्लगइन"
 
@@ -6226,6 +6718,9 @@ msgstr "वर्तमान पासवर्ड गलत है।"
 msgid "profile.flash.email_too_long_must_less_than"
 msgstr "ईमेल बहुत लंबा है। इसे 256 वर्णों से कम होना चाहिए।"
 
+msgid "profile.flash.email_updated"
+msgstr "Your email address has been saved."
+
 msgid "profile.flash.missing_current_password_parameter_profile_edit"
 msgstr "/profile/edit पर current password पैरामीटर अनुपस्थित है।"
 
@@ -6298,9 +6793,6 @@ msgstr "पुनर्प्राप्ति कोड सफलतापू�
 msgid "profile.flash.theme_invalid"
 msgstr "थीम अमान्य है।"
 
-msgid "profile.flash.totp_token_invalid"
-msgstr "totp टोकन अमान्य है।"
-
 msgid "profile.flash.two_factor_authentication_already_enabled"
 msgstr "दो-कारक प्रमाणीकरण पहले से सक्षम है।"
 
@@ -6349,6 +6841,21 @@ msgstr "कभी उपयोग नहीं की गई"
 msgid "profile.passkey.unsupported"
 msgstr "यह ब्राउज़र पासकी का समर्थन नहीं करता।"
 
+msgid "profile.password.strength_line_fair"
+msgstr "Strength: Fair"
+
+msgid "profile.password.strength_line_good"
+msgstr "Strength: Good"
+
+msgid "profile.password.strength_line_strong"
+msgstr "Strength: Strong"
+
+msgid "profile.password.strength_line_too_short"
+msgstr "Strength: Too short"
+
+msgid "profile.password.strength_line_weak"
+msgstr "Strength: Weak"
+
 msgid "profile.session.browser"
 msgstr "ब्राउज़र"
 
@@ -6388,6 +6895,9 @@ msgstr "अपने खाते, सुरक्षा और सक्रि�
 msgid "profile.tab.profile"
 msgstr "प्रोफ़ाइल"
 
+msgid "profile.tab.section"
+msgstr "Section"
+
 msgid "profile.tab.security"
 msgstr "सुरक्षा"
 
@@ -6398,22 +6908,34 @@ msgid "profile.title"
 msgstr "आपकी प्रोफ़ाइल"
 
 msgid "range_picker.1h"
-msgstr "पिछले घंटे"
+msgstr "1 h"
 
 msgid "range_picker.24h"
-msgstr "पिछले 24 घंटे"
+msgstr "24 h"
 
 msgid "range_picker.30d"
-msgstr "पिछले 30 दिन"
+msgstr "30 d"
 
 msgid "range_picker.7d"
-msgstr "पिछले सप्ताह"
+msgstr "7 d"
 
 msgid "range_picker.aria_label"
 msgstr "समय सीमा"
 
 msgid "range_picker.custom"
 msgstr "कस्टम"
+
+msgid "raw.invalid_lines.more"
+msgstr "...and %(count)s more"
+
+msgid "raw.invalid_lines.not_pair"
+msgstr "Line %(line)s: not in KEY=value form"
+
+msgid "raw.invalid_lines.title"
+msgstr "Nothing was saved. Fix these lines first:"
+
+msgid "raw.invalid_lines.unknown_setting"
+msgstr "Line %(line)s: %(key)s is not a known setting"
 
 msgid "raw_drafts.cannot_be_draft"
 msgstr "सेटिंग %(setting)s को ड्राफ़्ट नहीं बनाया जा सकता।"
@@ -6463,14 +6985,23 @@ msgstr "पिछला मिलान"
 msgid "raw_page.tile_modified"
 msgstr "संशोधित"
 
+msgid "raw_page.tile_modified_cap"
+msgstr "Differ from the default"
+
 msgid "raw_page.tile_plugins"
 msgstr "प्लगइन्स"
+
+msgid "raw_page.tile_plugins_cap"
+msgstr "With at least one setting"
 
 msgid "raw_page.tile_problems"
 msgstr "समस्याएं"
 
 msgid "raw_page.tile_settings"
 msgstr "सेटिंग्स"
+
+msgid "raw_page.tile_settings_cap"
+msgstr "Available in this editor"
 
 msgid "raw_page.tiles_label"
 msgstr "रॉ कॉन्फ़िगरेशन सारांश"
@@ -6552,6 +7083,9 @@ msgstr "स्रोत पथ मान्य नहीं है: इसमे
 
 msgid "redirects.err.invalid_to_url"
 msgstr "लक्ष्य एक पूर्ण http:// या https:// URL होना चाहिए।"
+
+msgid "redirects.filter_attached"
+msgstr "Attached to a service"
 
 msgid "redirects.flash.at_least_one_service_required"
 msgstr "कम से कम एक सेवा आवश्यक है"
@@ -6718,11 +7252,23 @@ msgstr "संदिग्ध अनुरोध"
 msgid "reports.bad_behavior_url"
 msgstr "URL"
 
+msgid "reports.card.attack_families.sub"
+msgstr "Share of top rule fires"
+
 msgid "reports.card.attack_families.title"
 msgstr "हमले के परिवार"
 
 msgid "reports.card.recent.title"
 msgstr "नवीनतम घटनाएँ"
+
+msgid "reports.card.rules_share.sub"
+msgstr "Share of ModSecurity rule fires"
+
+msgid "reports.card.rules_share.title"
+msgstr "Rules share"
+
+msgid "reports.card.top_asn.sub"
+msgstr "Share of blocked requests"
 
 msgid "reports.card.top_asn.title"
 msgstr "शीर्ष ASN"
@@ -6733,11 +7279,14 @@ msgstr "शीर्ष हमलावर"
 msgid "reports.card.top_rules.title"
 msgstr "सबसे अधिक ट्रिगर हुए ModSecurity नियम"
 
+msgid "reports.chart.incidents.sub"
+msgstr "Blocked requests per hour"
+
 msgid "reports.chart.timeseries.series"
 msgstr "अवरुद्ध"
 
 msgid "reports.chart.timeseries.title"
-msgstr "समय के साथ अवरुद्ध अनुरोध"
+msgstr "Incidents over time"
 
 msgid "reports.crowdsec.source_appsec"
 msgstr "AppSec निरीक्षण"
@@ -6750,6 +7299,57 @@ msgstr "स्थानीय API निर्णय"
 
 msgid "reports.crowdsec.technical_details"
 msgstr "तकनीकी विवरण"
+
+msgid "reports.empty.asns"
+msgstr "No offender ASN in this period"
+
+msgid "reports.empty.chart"
+msgstr "Nothing blocked in this period"
+
+msgid "reports.empty.families"
+msgstr "No known attack family in this period"
+
+msgid "reports.empty.incidents"
+msgstr "No incident in this period"
+
+msgid "reports.empty.rules"
+msgstr "No rule fired in this period"
+
+msgid "reports.family.anomaly"
+msgstr "Anomaly score"
+
+msgid "reports.family.generic"
+msgstr "Generic application attack"
+
+msgid "reports.family.java"
+msgstr "Java attack"
+
+msgid "reports.family.leakage"
+msgstr "Data leakage"
+
+msgid "reports.family.lfi"
+msgstr "Path traversal / LFI"
+
+msgid "reports.family.method"
+msgstr "Method enforcement"
+
+msgid "reports.family.php"
+msgstr "PHP injection"
+
+msgid "reports.family.protocol"
+msgstr "HTTP protocol violation"
+
+msgid "reports.family.rfi"
+msgstr "Remote file inclusion"
+
+msgid "reports.family.scanner"
+msgstr "Scanner detection"
+
+msgid "reports.family.session"
+msgstr "Session fixation"
+
+msgid "reports.family.xss"
+msgstr "Cross-site scripting (XSS)"
 
 msgid "reports.live.off"
 msgstr "स्वतः रीफ़्रेश रुका हुआ है।"
@@ -6808,8 +7408,14 @@ msgstr "ASN"
 msgid "reports.table.blocks"
 msgstr "अवरुद्ध"
 
+msgid "reports.table.category"
+msgstr "Category"
+
 msgid "reports.table.country"
 msgstr "देश"
+
+msgid "reports.table.family"
+msgstr "Family"
 
 msgid "reports.table.fires"
 msgstr "फायर"
@@ -6817,8 +7423,14 @@ msgstr "फायर"
 msgid "reports.table.ip"
 msgstr "IP"
 
+msgid "reports.table.last_seen"
+msgstr "Last seen"
+
 msgid "reports.table.rule"
 msgstr "नियम"
+
+msgid "reports.table.top_reason"
+msgstr "Top reason"
 
 msgid "reports.table.top_rule"
 msgstr "शीर्ष नियम"
@@ -7024,6 +7636,24 @@ msgstr "TXT/CSV"
 msgid "resource_groups.import_size"
 msgstr "TXT/CSV आयात 256 KiB तक सीमित हैं।"
 
+msgid "resource_groups.invalid_values_asn"
+msgstr "Not a valid ASN value, not added: %(values)s"
+
+msgid "resource_groups.invalid_values_country"
+msgstr "Not a valid country value, not added: %(values)s"
+
+msgid "resource_groups.invalid_values_ip"
+msgstr "Not a valid IP value, not added: %(values)s"
+
+msgid "resource_groups.invalid_values_rdns"
+msgstr "Not a valid reverse DNS value, not added: %(values)s"
+
+msgid "resource_groups.invalid_values_uri"
+msgstr "Not a valid URI value, not added: %(values)s"
+
+msgid "resource_groups.invalid_values_user_agent"
+msgstr "Not a valid user agent value, not added: %(values)s"
+
 msgid "resource_groups.kind"
 msgstr "प्रकार"
 
@@ -7177,8 +7807,14 @@ msgstr "कॉपी किया गया"
 msgid "resource_groups.values_title"
 msgstr "%(name)s के मान"
 
+msgid "resource_groups.view_details"
+msgstr "View details"
+
 msgid "resource_groups.view_values_of"
 msgstr "%(name)s के मान देखें"
+
+msgid "resources.delete_attached_tip"
+msgstr "Attached to a service: detach it from every service before deleting it."
 
 msgid "scope.all_services"
 msgstr "सभी सेवाएं"
@@ -7375,6 +8011,261 @@ msgstr "ब्लॉक"
 msgid "security_mode.detect"
 msgstr "पता लगाना"
 
+msgid "service.config.attach.col.expires"
+msgstr "Expires"
+
+msgid "service.config.attach.col.from"
+msgstr "From"
+
+msgid "service.config.attach.col.rules"
+msgstr "Rules"
+
+msgid "service.config.attach.col.servers"
+msgstr "Servers"
+
+msgid "service.config.attach.col.source"
+msgstr "Source"
+
+msgid "service.config.attach.col.to"
+msgstr "To"
+
+msgid "service.config.attach.empty.certificate"
+msgstr "No certificate from the inventory is attached to this service."
+
+msgid "service.config.attach.empty.redirect"
+msgstr "No path of this service redirects elsewhere."
+
+msgid "service.config.attach.empty.upstream"
+msgstr "Requests are served from the local files of the service."
+
+msgid "service.config.attach.empty.workflow"
+msgstr "No workflow evaluates the requests of this service."
+
+msgid "service.config.attach.intro"
+msgstr "Changes here apply to %(service)s right away; each resource is edited on its own page."
+
+msgid "service.config.attach.sub.certificate"
+msgstr "The certificate served for this service"
+
+msgid "service.config.attach.sub.redirect"
+msgstr "Several redirects"
+
+msgid "service.config.attach.sub.upstream"
+msgstr "One per path"
+
+msgid "service.config.attach.sub.workflow"
+msgstr "Several, in evaluation order"
+
+msgid "service.config.confirm_draft"
+msgstr "Move %(service)s to draft? A draft receives no traffic until it is put online again."
+
+msgid "service.config.confirm_online"
+msgstr "Put %(service)s online? It starts answering requests once the configuration is applied."
+
+msgid "service.config.mode_desc_compose"
+msgstr "Turn plugins on or off for this service."
+
+msgid "service.config.mode_desc_raw"
+msgstr "One KEY=value per line, applied to this service."
+
+msgid "service.config.mode_help"
+msgstr "A redirect-only service does nothing but redirect: no reverse proxy, no file serving, no custom NGINX snippet, no template and no attached upstream or workflow. The declaration is explicit and is never inferred from the redirect settings."
+
+msgid "service.config.mode_why"
+msgstr "Why it cannot be declared now (%(count)s)"
+
+msgid "service.config.move_to_draft"
+msgstr "Move to draft"
+
+msgid "service.config.order.add"
+msgstr "Add to the order"
+
+msgid "service.config.order.added"
+msgstr "Added to the default list"
+
+msgid "service.config.order.custom"
+msgstr "Custom"
+
+msgid "service.config.order.declared"
+msgstr "Default position"
+
+msgid "service.config.order.default"
+msgstr "Default"
+
+msgid "service.config.order.down"
+msgstr "Run later"
+
+msgid "service.config.order.end_sub"
+msgstr "The next phase runs, or the response goes to the client."
+
+msgid "service.config.order.end_title"
+msgstr "Phase done"
+
+msgid "service.config.order.legend_order"
+msgstr "Top to bottom, for every request of this phase"
+
+msgid "service.config.order.legend_rest"
+msgstr "Plugins not in the setting run after, in their default order"
+
+msgid "service.config.order.legend_skipped"
+msgstr "Skipped: not running on this service"
+
+msgid "service.config.order.locked"
+msgstr "This order is set by another method than the web UI, so it is shown read-only here."
+
+msgid "service.config.order.moved"
+msgstr "Default position %(position)s, moved here"
+
+msgid "service.config.order.on_save"
+msgstr "is updated on save"
+
+msgid "service.config.order.phase.access"
+msgstr "Access"
+
+msgid "service.config.order.phase.headers"
+msgstr "Header"
+
+msgid "service.config.order.phase.log"
+msgstr "Log"
+
+msgid "service.config.order.phase.log_stream"
+msgstr "Log (stream)"
+
+msgid "service.config.order.phase.preread"
+msgstr "Preread"
+
+msgid "service.config.order.phase.set"
+msgstr "Set"
+
+msgid "service.config.order.phase.ssl_certificate"
+msgstr "SSL certificate"
+
+msgid "service.config.order.phase_label"
+msgstr "Phase"
+
+msgid "service.config.order.phase_sub.access"
+msgstr "Decides whether the request is allowed."
+
+msgid "service.config.order.phase_sub.headers"
+msgstr "Edits the response headers before they are sent."
+
+msgid "service.config.order.phase_sub.log"
+msgstr "Runs after the response is sent: counters, bans, reports."
+
+msgid "service.config.order.phase_sub.log_stream"
+msgstr "Runs after the connection ends: counters, bans, reports."
+
+msgid "service.config.order.phase_sub.preread"
+msgstr "Decides whether the connection is allowed, before it is proxied."
+
+msgid "service.config.order.phase_sub.set"
+msgstr "Runs first on every request, before any access decision."
+
+msgid "service.config.order.phase_sub.ssl_certificate"
+msgstr "Picks the certificate during the TLS handshake. The first plugin that has one serves it."
+
+msgid "service.config.order.remove"
+msgstr "Remove from the order"
+
+msgid "service.config.order.runs_after"
+msgstr "Runs after the listed plugins"
+
+msgid "service.config.order.setting"
+msgstr "Setting"
+
+msgid "service.config.order.skipped"
+msgstr "Skipped"
+
+msgid "service.config.order.skipped_tip"
+msgstr "Not running on this service, so this phase skips it."
+
+msgid "service.config.order.start_title"
+msgstr "Every request to this service"
+
+msgid "service.config.order.sub"
+msgstr "Top to bottom. Listed plugins run first, then the others in their default order."
+
+msgid "service.config.order.unavailable"
+msgstr "The execution order could not be read for this service."
+
+msgid "service.config.order.unordered"
+msgstr "Not in the setting: these run after, in their default order"
+
+msgid "service.config.order.up"
+msgstr "Run earlier"
+
+msgid "service.config.order.use_default"
+msgstr "Use default order"
+
+msgid "service.config.put_online"
+msgstr "Put online"
+
+msgid "service.config.tab.attachments"
+msgstr "Attachments"
+
+msgid "service.config.tab.order"
+msgstr "Execution order"
+
+msgid "service.config.tab.plugins"
+msgstr "Plugins"
+
+msgid "service.config.tab.template"
+msgstr "Template"
+
+msgid "service.config.tabs_label"
+msgstr "Service configuration"
+
+msgid "service.config.template.add_layer"
+msgstr "Add a layer"
+
+msgid "service.config.template.empty_locked"
+msgstr "This service uses the plugin defaults and its own values."
+
+msgid "service.config.template.empty_text"
+msgstr "Add a layer to start from a template."
+
+msgid "service.config.template.empty_title"
+msgstr "No template layer"
+
+msgid "service.config.template.end_sub"
+msgstr "Settings set on the service win over every layer."
+
+msgid "service.config.template.end_title"
+msgstr "This service’s own values"
+
+msgid "service.config.template.legend_order"
+msgstr "Top to bottom: each layer is applied after the one above"
+
+msgid "service.config.template.legend_override"
+msgstr "Overridden: a later layer sets some of the same settings"
+
+msgid "service.config.template.new"
+msgstr "New"
+
+msgid "service.config.template.overridden"
+msgstr "Overridden"
+
+msgid "service.config.template.settings_count"
+msgstr "%(count)s settings"
+
+msgid "service.config.template.start_sub"
+msgstr "Global settings and plugin defaults, before any layer."
+
+msgid "service.config.template.start_title"
+msgstr "Plugin defaults"
+
+msgid "service.config.template.sub"
+msgstr "Applied on Save, in order: a later layer overrides an earlier one."
+
+msgid "service.config.template.title"
+msgstr "Template layers"
+
+msgid "service.config.template.wins"
+msgstr "Wins"
+
+msgid "service.config.unsaved"
+msgstr "Unsaved"
+
 msgid "service.default_server.certificate.action"
 msgstr "सर्टिफिकेट ओवरराइड संपादित करें"
 
@@ -7393,8 +8284,29 @@ msgstr "डिफ़ॉल्ट सर्वर"
 msgid "service.default_server.single_site"
 msgstr "जब MULTISITE को yes पर सेट किया जाता है तो डिफ़ॉल्ट सर्वर कॉन्फ़िगर करने योग्य हो जाता है; सिंगल-साइट मोड में यह अपने बिल्ट-इन व्यवहार को बनाए रखता है और उन अनुरोधों का जवाब देता है जो किसी कॉन्फ़िगर की गई सेवा से मेल नहीं खाते।"
 
-msgid "service.mode.help"
-msgstr "केवल-रीडायरेक्ट सेवा सिर्फ़ रीडायरेक्ट करती है: न रिवर्स प्रॉक्सी, न फ़ाइल सर्विंग, न कस्टम NGINX स्निपेट, न टेम्पलेट, और न कोई संलग्न upstream या वर्कफ़्लो। बाकी हर जगह यह पूरी सेवा बनी रहती है। यह घोषणा स्पष्ट होती है और रीडायरेक्ट सेटिंग्स से कभी अनुमानित नहीं की जाती। जैसे ही केवल-रीडायरेक्ट बिलिंग लागू होगी, यह आपके PRO सेवा कोटे में गिनना बंद कर देगी।"
+msgid "service.mode.reason.attachment_other"
+msgstr "An attached resource of type “%(kind)s” is not allowed on a redirect-only service."
+
+msgid "service.mode.reason.attachment_upstream"
+msgstr "An attached upstream is not allowed on a redirect-only service."
+
+msgid "service.mode.reason.attachment_workflow"
+msgstr "An attached workflow is not allowed on a redirect-only service."
+
+msgid "service.mode.reason.custom_configs"
+msgstr "Custom configurations attached: %(count)s."
+
+msgid "service.mode.reason.default_not_allowed"
+msgstr "%(setting)s defaults to %(value)s, which a redirect-only service cannot use."
+
+msgid "service.mode.reason.no_target"
+msgstr "No redirect target is set (REDIRECT_TO)."
+
+msgid "service.mode.reason.not_allowed"
+msgstr "%(setting)s cannot be set on a redirect-only service."
+
+msgid "service.mode.reason.only_value"
+msgstr "%(setting)s is set to %(value)s; a redirect-only service needs %(allowed)s."
 
 msgid "service.mode.redirect_only"
 msgstr "केवल रीडायरेक्ट"
@@ -7600,6 +8512,9 @@ msgstr "SERVER_TYPE आरक्षित सेवा %(default_server_id)s प
 msgid "services.flash.do_not_have_permission_change_service"
 msgstr "आपके पास सेवा का मोड बदलने की अनुमति नहीं है"
 
+msgid "services.flash.export_redacted_cannot_be_imported"
+msgstr "The export contains redacted settings and cannot be imported."
+
 msgid "services.flash.failed_delete_drafted_autoconf_service"
 msgstr "ड्राफ़्ट autoconf सेवा %(service_id)s हटाने में विफल: %(message)s"
 
@@ -7653,6 +8568,9 @@ msgstr "कोई सेवाएँ चयनित नहीं।"
 
 msgid "services.flash.plugin_does_not_apply_default_server"
 msgstr "यह प्लगइन डिफ़ॉल्ट सर्वर पर लागू नहीं होता"
+
+msgid "services.flash.raw_repeated_settings"
+msgstr "Nothing was saved: these settings are set more than once with different values: %(settings)s. Keep one line for each."
 
 msgid "services.flash.refusing_extract_archive_uncompressed_size_exceeds"
 msgstr "आर्काइव निकालने से इनकार: असंपीड़ित आकार सुरक्षा सीमा से अधिक है।"
@@ -7743,6 +8661,54 @@ msgstr "अपलोड किए गए आर्काइव में service
 
 msgid "services.flash.uploaded_file_not_valid_zip_archive"
 msgstr "अपलोड की गई फ़ाइल मान्य zip आर्काइव नहीं है।"
+
+msgid "services.new.core_templates"
+msgstr "BunkerWeb templates"
+
+msgid "services.new.customize"
+msgstr "Customize the template now"
+
+msgid "services.new.customize_desc"
+msgstr "Opens the service configuration right after creation, to adjust its settings before it goes online."
+
+msgid "services.new.draft_note"
+msgstr "The service is created as a draft: it receives no traffic until you put it online."
+
+msgid "services.new.error_empty"
+msgstr "Enter the domain the service answers to."
+
+msgid "services.new.error_invalid"
+msgstr "%(name)s is not a valid server name, for example app.example.com."
+
+msgid "services.new.error_taken"
+msgstr "%(name)s is already a service. Pick another name."
+
+msgid "services.new.installed_templates"
+msgstr "Installed templates"
+
+msgid "services.new.lead"
+msgstr "Name the service and pick the template it starts from."
+
+msgid "services.new.name_hint"
+msgstr "One or more domains, separated by spaces. The first one names the service."
+
+msgid "services.new.template_desc.api"
+msgstr "Basic settings when using BunkerWeb's API."
+
+msgid "services.new.template_desc.high"
+msgstr "Advanced security level with focus on robust security measures and comprehensive protection."
+
+msgid "services.new.template_desc.low"
+msgstr "Basic security level that provides essential settings for web application protection."
+
+msgid "services.new.template_desc.medium"
+msgstr "Balanced security level that offers a mix of security features and performance optimizations."
+
+msgid "services.new.template_desc.none"
+msgstr "Default values and global settings only."
+
+msgid "services.new.title"
+msgstr "New service"
 
 msgid "services.online"
 msgstr "ऑनलाइन"
@@ -8170,11 +9136,20 @@ msgstr "%(count)s सेटिंग्स"
 msgid "settings_page.count_filtered"
 msgstr "%(total)s सेटिंग्स में से %(shown)s"
 
+msgid "settings_page.count_one"
+msgstr "%(count)s setting"
+
 msgid "settings_page.groups_link"
 msgstr "संसाधन समूह प्रबंधित करें"
 
 msgid "settings_page.groups_link_hint"
 msgstr "IP पतों, नेटवर्क और देशों की पुनः इस्तेमाल योग्य सूचियां, जिनका संदर्भ इस प्लगइन की सेटिंग्स दे सकती हैं।"
+
+msgid "settings_page.mode_desc_compose"
+msgstr "Turn plugins on or off for all services."
+
+msgid "settings_page.mode_desc_raw"
+msgstr "One KEY=value per line, applied to all services."
 
 msgid "settings_page.no_match"
 msgstr "आपकी खोज से कोई सेटिंग मेल नहीं खाती।"
@@ -8248,6 +9223,9 @@ msgstr "%(name)s से लोड किया गया · अक्षर: %(c
 msgid "setup.file.read_error"
 msgstr "फ़ाइल पढ़ने में त्रुटि"
 
+msgid "setup.flash.admin_email_invalid"
+msgstr "The admin email is not a valid email address."
+
 msgid "setup.flash.admin_email_too_long_must_less"
 msgstr "व्यवस्थापक ईमेल बहुत लंबा है। इसे 256 वर्णों से कम होना चाहिए।"
 
@@ -8280,6 +9258,9 @@ msgstr "होस्टनाम खाली नहीं हो सकता�
 
 msgid "setup.flash.hostname_not_valid"
 msgstr "होस्टनाम मान्य नहीं है।"
+
+msgid "setup.flash.license_key_invalid"
+msgstr "The PRO license key is not valid."
 
 msgid "setup.flash.missing_either_one_following_parameters"
 msgstr "निम्नलिखित में से कोई एक पैरामीटर अनुपस्थित है: %(value)s।"
@@ -8359,6 +9340,9 @@ msgstr "सेटअप पूरा करने पर लाइसेंस �
 msgid "setup.step3.label.pro_benefits"
 msgstr "प्रो लाभ"
 
+msgid "setup.step3.no_license_yet"
+msgstr "Don't have a license yet?"
+
 msgid "setup.step3.pro_benefit_1_description"
 msgstr "उन्नत सुरक्षा, प्रदर्शन और प्रबंधन टूल सहित सभी उन्नत सुविधाओं को अनलॉक करें।"
 
@@ -8422,6 +9406,9 @@ msgstr "खाता"
 msgid "shell.contrast.toggle"
 msgstr "उच्च कंट्रास्ट"
 
+msgid "shell.contrast.tooltip"
+msgstr "High contrast (accessibility)"
+
 msgid "shell.density.toggle"
 msgstr "सघन लेआउट"
 
@@ -8452,8 +9439,14 @@ msgstr "सभी को पढ़ा हुआ चिह्नित करे�
 msgid "shell.notifications.mark_read"
 msgstr "पढ़ा हुआ चिह्नित करें"
 
+msgid "shell.notifications.no_match"
+msgstr "No notification matches. Try another word or type."
+
 msgid "shell.notifications.none_unread"
 msgstr "कोई अपठित सूचना नहीं।"
+
+msgid "shell.notifications.search"
+msgstr "Search notifications"
 
 msgid "shell.notifications.tab_all"
 msgstr "सभी"
@@ -8464,11 +9457,29 @@ msgstr "अपठित"
 msgid "shell.notifications.title"
 msgstr "सूचनाएं"
 
+msgid "shell.notifications.type_all"
+msgstr "All types"
+
+msgid "shell.notifications.type_label"
+msgstr "Notification type"
+
 msgid "shell.notifications.unread_count"
 msgstr "अपठित: %(count)s"
 
 msgid "shell.notifications.unread_prefix"
 msgstr "अपठित:"
+
+msgid "shell.read_only.badge"
+msgstr "Read-only"
+
+msgid "shell.read_only.database"
+msgstr "The database is read-only: changes cannot be saved."
+
+msgid "shell.read_only.title"
+msgstr "Read-only access"
+
+msgid "shell.read_only.user"
+msgstr "Your account can browse everything, but it cannot save changes."
 
 msgid "shell.search.kind_page"
 msgstr "पेज"
@@ -8512,6 +9523,18 @@ msgstr "थीम"
 msgid "shell.top_navigation"
 msgstr "शीर्ष पट्टी"
 
+msgid "states.empty.chart"
+msgstr "The chart fills in once traffic is recorded."
+
+msgid "states.empty.items"
+msgstr "Items appear here as soon as BunkerWeb records them."
+
+msgid "states.nothing_recorded"
+msgstr "Nothing recorded yet"
+
+msgid "states.unknown_aria"
+msgstr "Unknown, no data yet"
+
 msgid "status.active"
 msgstr "सक्रिय"
 
@@ -8531,7 +9554,7 @@ msgid "status.deferred"
 msgstr "स्थगित"
 
 msgid "status.deferred_tooltip"
-msgstr "स्थगित — किसी इंस्टेंस के चालू होने की प्रतीक्षा है: %(reason)s"
+msgstr "डिलीवरी स्थगित: %(reason)s"
 
 msgid "status.done"
 msgstr "पूर्ण"
@@ -8683,6 +9706,9 @@ msgstr "मेट्रिक्स प्लगइन सक्रिय नह
 msgid "status.plugin_page.status.not_available"
 msgstr "प्लगइन पृष्ठ बीटा चरण के दौरान अभी उपलब्ध नहीं है।"
 
+msgid "status.redirecting"
+msgstr "Redirecting…"
+
 msgid "status.reverse_proxy_configured"
 msgstr "वेब इंटरफ़ेस के लिए एक रिवर्स प्रॉक्सी पहले से कॉन्फ़िगर है। कृपया अगले चरण पर जाएं।"
 
@@ -8728,8 +9754,20 @@ msgstr "सहायता अनुरोध के लिए निर्य�
 msgid "support.attach_title"
 msgstr "संलग्न करने के लिए निदान जानकारी"
 
+msgid "support.button.open_docs"
+msgstr "Open docs"
+
 msgid "support.card.community.title"
 msgstr "समुदाय"
+
+msgid "support.card.contact.form"
+msgstr "Contact form"
+
+msgid "support.card.contact.help"
+msgstr "Questions about a PRO license, an order or a deployment: write to the Bunkerity team."
+
+msgid "support.card.contact.title"
+msgstr "Contact the team"
 
 msgid "support.card.docs.title"
 msgstr "दस्तावेज़ीकरण"
@@ -8980,6 +10018,12 @@ msgstr "फ़िल्टर"
 msgid "table_system.filters"
 msgstr "फ़िल्टर"
 
+msgid "table_system.first_page"
+msgstr "First page"
+
+msgid "table_system.last_page"
+msgstr "Last page"
+
 msgid "table_system.leave"
 msgstr "बिना सहेजे छोड़ें"
 
@@ -8989,8 +10033,23 @@ msgstr "आपके बिना सहेजे बदलाव खो जा�
 msgid "table_system.leave_title"
 msgstr "बिना सहेजे छोड़ें?"
 
+msgid "table_system.more_actions"
+msgstr "More actions"
+
 msgid "table_system.multiple_actions"
 msgstr "चयनित आइटम के लिए कई कार्रवाइयां"
+
+msgid "table_system.next_page"
+msgstr "Next page"
+
+msgid "table_system.per_page"
+msgstr "_MENU_ per page"
+
+msgid "table_system.previous_page"
+msgstr "Previous page"
+
+msgid "table_system.range_info"
+msgstr "%(range)s of %(total)s"
 
 msgid "table_system.show_all"
 msgstr "सभी दिखाएं"
@@ -9066,6 +10125,12 @@ msgstr "कुछ गलत हुआ। कृपया फिर से प्
 
 msgid "template.editor.error_missing_endpoint"
 msgstr "सबमिशन एंडपॉइंट निर्धारित करने में असमर्थ।"
+
+msgid "template.editor.error_session_invalidated"
+msgstr "आपका सत्र समाप्त हो गया है या अमान्य कर दिया गया है। सहेजने से पहले कृपया फिर से लॉग इन करें।"
+
+msgid "template.editor.error_waf_blocked"
+msgstr "वेब एप्लिकेशन फ़ायरवॉल (ModSecurity) ने इस अनुरोध को रोक दिया: %(time)s पर %(endpoint)s पर HTTP 403। उस अनुरोध की BunkerWeb त्रुटि लॉग प्रविष्टि में नियम आईडी खोजें।"
 
 msgid "template.editor.heading_create"
 msgstr "टेम्पलेट बनाएं"
@@ -9150,6 +10215,12 @@ msgstr "%(total)s कॉन्फ़िग में से %(uploaded)s अप�
 
 msgid "template.editor.missing_configs_upload_success"
 msgstr "%(count)s कॉन्फ़िग फ़ाइलें सफलतापूर्वक अपलोड की गईं"
+
+msgid "template.editor.mode_desc"
+msgstr "Compose edits the template field by field; Raw edits its JSON."
+
+msgid "template.editor.mode_label"
+msgstr "Edit mode"
 
 msgid "template.editor.multiselect_placeholder"
 msgstr "विकल्प चुनें"
@@ -9244,6 +10315,9 @@ msgstr "वर्तमान सामग्री को बदलने क�
 msgid "template.editor.raw_editor_help"
 msgstr "संपूर्ण टेम्पलेट परिभाषा को JSON के रूप में संपादित करें। आसान मोड पर वापस स्विच करने से विज़ुअल संपादक मान्य और पुनः लोड हो जाता है।"
 
+msgid "template.editor.raw_editor_help_compose"
+msgstr "Edit the complete template definition as JSON. Switching back to Compose validates the JSON and reloads it there."
+
 msgid "template.editor.raw_editor_import_success"
 msgstr "टेम्पलेट JSON सफलतापूर्वक आयात किया गया।"
 
@@ -9336,6 +10410,9 @@ msgstr "केवल-पढ़ने के लिए"
 
 msgid "template.editor.readonly_user"
 msgstr "आपके पास केवल-पढ़ने की अनुमति है। लिखने की पहुंच का अनुरोध करने के लिए एक व्यवस्थापक से संपर्क करें।"
+
+msgid "template.editor.review_help"
+msgstr "Check what the template holds, then save it."
 
 msgid "template.editor.select_config_placeholder"
 msgstr "एक कॉन्फ़िगरेशन चुनें"
@@ -9493,6 +10570,18 @@ msgstr "उपलब्ध नहीं है"
 msgid "template.editor.summary_metadata_updated"
 msgstr "अंतिम अपडेट"
 
+msgid "template.editor.tab_general"
+msgstr "General"
+
+msgid "template.editor.tab_has_errors"
+msgstr "Has problems"
+
+msgid "template.editor.tab_review"
+msgstr "Review"
+
+msgid "template.editor.tabs_label"
+msgstr "Template content"
+
 msgid "template.editor.validation_config_name_required"
 msgstr "कॉन्फ़िगरेशन परिभाषित होने पर कॉन्फ़िगरेशन नाम आवश्यक है।"
 
@@ -9634,6 +10723,9 @@ msgstr "टेम्पलेट %(template)s आयात कर दिया �
 msgid "templates.flash.no_templates_selected_deletion"
 msgstr "हटाने के लिए कोई टेम्पलेट चयनित नहीं।"
 
+msgid "templates.flash.redacted_cannot_be_saved"
+msgstr "A template holding redacted settings cannot be saved. Reload it with write access and try again."
+
 msgid "templates.flash.replaced"
 msgstr "टेम्पलेट %(template)s बदल दिया गया।"
 
@@ -9730,6 +10822,9 @@ msgstr "टेम्पलेट्स खोजें..."
 msgid "templates.subtitle"
 msgstr "अपनी सेवाओं के लिए पुन: प्रयोज्य कॉन्फ़िगरेशन टेम्पलेट — सेटिंग्स, चरणों और कस्टम कॉन्फ़िगरेशन को एक साथ समूहित करें, फिर उन्हें बनाएं, क्लोन करें, या हटाएं।"
 
+msgid "templates.tab_installed"
+msgstr "Installed"
+
 msgid "templates.tag.config"
 msgstr "कस्टम कॉन्फ़िगरेशन: %(name)s"
 
@@ -9742,6 +10837,12 @@ msgstr "प्लगइन: %(name)s"
 msgid "templates.title"
 msgstr "सेवा टेम्पलेट"
 
+msgid "templates.type.custom"
+msgstr "Custom"
+
+msgid "templates.type.plugin"
+msgstr "Plugin"
+
 msgid "theme.dark"
 msgstr "डार्क"
 
@@ -9753,6 +10854,9 @@ msgstr "सिस्टम"
 
 msgid "threatmap.attacks_24h"
 msgstr "पिछले 24 घंटों में अवरुद्ध"
+
+msgid "threatmap.attacks_blocked"
+msgstr "Attacks blocked"
 
 msgid "threatmap.attacks_today"
 msgstr "आज के हमले"
@@ -9790,6 +10894,9 @@ msgstr "रिपोर्ट संग्रहण बंद है"
 msgid "threatmap.empty_help"
 msgstr "या तो पिछले 24 घंटों में कोई अनुरोध ब्लॉक नहीं हुआ, या रिपोर्ट अभी तक एकत्र नहीं हुई हैं।"
 
+msgid "threatmap.empty_list"
+msgstr "Nothing blocked in the last 24 hours"
+
 msgid "threatmap.empty_title"
 msgstr "इस अवधि में कुछ भी ब्लॉक नहीं हुआ"
 
@@ -9808,6 +10915,18 @@ msgstr "रिपोर्ट लगभग हर मिनट डेटाब�
 msgid "threatmap.fullscreen"
 msgstr "पूर्ण स्क्रीन"
 
+msgid "threatmap.last_24h"
+msgstr "Last 24 hours"
+
+msgid "threatmap.live"
+msgstr "Live"
+
+msgid "threatmap.live_paused"
+msgstr "Live feed paused"
+
+msgid "threatmap.live_resumed"
+msgstr "Live feed resumed"
+
 msgid "threatmap.map_sub"
 msgstr "चाप मूल देश दर्शाते हैं, सटीक स्थान नहीं"
 
@@ -9822,6 +10941,18 @@ msgstr "स्थान अज्ञात"
 
 msgid "threatmap.open_live"
 msgstr "लाइव दृश्य"
+
+msgid "threatmap.pause_live"
+msgstr "Pause live"
+
+msgid "threatmap.paused"
+msgstr "Paused"
+
+msgid "threatmap.reason_caption"
+msgstr "%(share)s of blocked requests"
+
+msgid "threatmap.resume_live"
+msgstr "Resume live"
 
 msgid "threatmap.rolling_window"
 msgstr "गतिशील समयावधि, लगभग हर 30 सेकंड में रीफ़्रेश"
@@ -9838,11 +10969,17 @@ msgstr "ये आँकड़े अपडेट होना बंद हो 
 msgid "threatmap.subtitle"
 msgstr "पिछले 24 घंटों में आपके इंस्टेंस ने जो ट्रैफ़िक ब्लॉक किया, वह कहाँ से आया।"
 
+msgid "threatmap.target_caption"
+msgstr "%(count)s attacks blocked"
+
 msgid "threatmap.ticker_caption"
 msgstr "हाल ही में अवरुद्ध अनुरोध"
 
 msgid "threatmap.ticker_title"
 msgstr "लाइव घटनाएँ"
+
+msgid "threatmap.top_country"
+msgstr "Top: %(name)s"
 
 msgid "threatmap.top_origins"
 msgstr "प्रमुख स्रोत"
@@ -9862,8 +10999,20 @@ msgstr "प्रमुख लक्ष्य"
 msgid "threatmap.updated"
 msgstr "अपडेट किया गया"
 
+msgid "threatmap.updated_just_now"
+msgstr "Updated just now"
+
+msgid "threatmap.updated_minutes"
+msgstr "Updated %(count)s min ago"
+
+msgid "threatmap.updated_seconds"
+msgstr "Updated %(count)s s ago"
+
 msgid "timings.all_phases"
 msgstr "सभी चरण"
+
+msgid "timings.all_plugins"
+msgstr "All plugins"
 
 msgid "timings.calls"
 msgstr "कॉल"
@@ -9883,6 +11032,12 @@ msgstr "प्लगइन समय बंद है"
 msgid "timings.export_csv"
 msgstr "CSV निर्यात करें"
 
+msgid "timings.filters"
+msgstr "Filters"
+
+msgid "timings.filters_reset"
+msgstr "Reset"
+
 msgid "timings.flash.error_fetching_plugin_timings"
 msgstr "प्लगइन टाइमिंग प्राप्त करने में त्रुटि: %(message)s"
 
@@ -9898,6 +11053,12 @@ msgstr "औसत"
 msgid "timings.mean_request"
 msgstr "औसत अनुरोध"
 
+msgid "timings.min_calls"
+msgstr "Minimum calls"
+
+msgid "timings.min_mean"
+msgstr "Minimum mean (µs)"
+
 msgid "timings.no_match"
 msgstr "इन फ़िल्टर से कोई समय रिकॉर्ड मेल नहीं खाता"
 
@@ -9909,6 +11070,9 @@ msgstr "यह चरण हर अनुरोध पर एक बार न�
 
 msgid "timings.partial"
 msgstr "कुछ इंस्टेंस ने उत्तर नहीं दिया। नीचे के आँकड़े उत्तर देने वालों के हैं।"
+
+msgid "timings.per_request_us"
+msgstr "Microseconds per request"
 
 msgid "timings.phase"
 msgstr "चरण"
@@ -9936,6 +11100,12 @@ msgstr "हिस्सा"
 
 msgid "timings.share_help"
 msgstr "हिस्सा कुल अनुरोध समय के मुकाबले प्लगइन का कुल समय है। जो चरण हर अनुरोध में एक बार नहीं चलते — वर्कर आरंभ, पृष्ठभूमि टाइमर और आंतरिक API — उनका हिस्सा नहीं होता और डैश दिखता है।"
+
+msgid "timings.slowest"
+msgstr "Slowest plugins"
+
+msgid "timings.slowest_sub"
+msgstr "Mean time added to one request"
 
 msgid "timings.subtitle"
 msgstr "हर अनुरोध चरण में प्रत्येक प्लगइन का समय, सभी इंस्टेंस से सीधे पढ़कर एकत्र किया जाता है।"
@@ -10068,6 +11238,9 @@ msgstr "%(name)s हटाएं"
 
 msgid "tooltip.button.delete_workflow"
 msgstr "%(name)s हटाएं"
+
+msgid "tooltip.button.edit_ban"
+msgstr "Edit reason or expiration"
 
 msgid "tooltip.button.edit_redirect"
 msgstr "%(name)s संपादित करें"
@@ -10311,6 +11484,9 @@ msgstr "क्लोन सेवा %(name)s"
 
 msgid "tooltip.link.clone_template"
 msgstr "टेम्पलेट %(template)s क्लोन करें"
+
+msgid "tooltip.link.configure_service"
+msgstr "Configure service %(service)s"
 
 msgid "tooltip.link.download_file"
 msgstr "डाउनलोड %(filename)s"
@@ -10702,6 +11878,9 @@ msgstr "सेवा का सुरक्षा मोड (ब्लॉक य
 msgid "tooltip.table.services.select_all"
 msgstr "सभी सेवाएं चुनें"
 
+msgid "tooltip.table.services.status"
+msgstr "Status of the Service (Online or Draft)"
+
 msgid "tooltip.table.services.template"
 msgstr "सेवा द्वारा उपयोग किया गया टेम्पलेट"
 
@@ -10807,6 +11986,9 @@ msgstr "ZeroSSL API पुनः प्रयासों के बीच स�
 msgid "totp.cant_access"
 msgstr "क्या आपको अपना प्रमाणीकरण कोड नहीं मिल रहा है?"
 
+msgid "totp.code_aria"
+msgstr "6-digit authentication code"
+
 msgid "totp.flash.database_read_only_recovery_code_used"
 msgstr "डेटाबेस केवल-पढ़ने के लिए है, आपके द्वारा उपयोग किया गया पुनर्प्राप्ति कोड वैध बना रहेगा।"
 
@@ -10836,6 +12018,9 @@ msgstr "अपने प्रमाणीकरण ऐप से कोड द�
 
 msgid "totp.subtitle_security_key"
 msgstr "अपनी सुरक्षा कुंजी से अपनी पहचान की पुष्टि करें।"
+
+msgid "totp.success.security_key"
+msgstr "Security key verified"
 
 msgid "totp.title"
 msgstr "दो-कारक"
@@ -11146,6 +12331,9 @@ msgstr "यह फ़ील्ड"
 msgid "validation.dns_challenge_field_required"
 msgstr "DNS चुनौती का उपयोग करते समय यह फ़ील्ड आवश्यक है।"
 
+msgid "validation.email_invalid"
+msgstr "Enter a valid email address."
+
 msgid "validation.invalid_date"
 msgstr "अमान्य दिनांक"
 
@@ -11176,11 +12364,20 @@ msgstr "%(field)s आवश्यक है।"
 msgid "validation.server_name_check_failed"
 msgstr "सर्वर नाम की जाँच विफल रही"
 
+msgid "validation.server_name_check_unavailable"
+msgstr "The server name could not be checked from here."
+
 msgid "validation.server_name_choose_different"
 msgstr "कृपया कोई दूसरा सर्वर नाम चुनें।"
 
 msgid "validation.server_name_invalid"
 msgstr "अमान्य सर्वर नाम।"
+
+msgid "validation.server_name_named_not_unique"
+msgstr "Server name \"%(name)s\" is not unique."
+
+msgid "validation.server_name_not_checked"
+msgstr "Server name not checked"
 
 msgid "validation.server_name_not_unique"
 msgstr "सर्वर नाम अद्वितीय नहीं है।"
@@ -11197,6 +12394,9 @@ msgstr "सेवा-विशिष्ट प्रतिबंध के ल�
 msgid "validation.zerossl_email_or_api_key_required"
 msgstr "ZeroSSL के लिए ईमेल या ZeroSSL API कुंजी में से एक आवश्यक है।"
 
+msgid "web_cache.all_states"
+msgstr "All states"
+
 msgid "web_cache.available"
 msgstr "उपलब्ध"
 
@@ -11208,9 +12408,6 @@ msgstr "स्थिति"
 
 msgid "web_cache.cached_files"
 msgstr "कैश किए गए फ़ाइलें"
-
-msgid "web_cache.compact"
-msgstr "संक्षिप्त"
 
 msgid "web_cache.counters_window"
 msgstr "हर इंस्टेंस के पुनः शुरू होने से अब तक"
@@ -11271,6 +12468,18 @@ msgstr "हिट दर"
 
 msgid "web_cache.instance"
 msgstr "इंस्टेंस"
+
+msgid "web_cache.instances"
+msgstr "Instances"
+
+msgid "web_cache.instances_none"
+msgstr "No instance matches the search or the filter."
+
+msgid "web_cache.instances_search"
+msgstr "Search instance, host or path"
+
+msgid "web_cache.instances_sub"
+msgstr "%(reporting)s of %(total)s reporting"
 
 msgid "web_cache.invalidate"
 msgstr "अमान्य करें"
@@ -11463,6 +12672,9 @@ msgstr "शर्त का प्रकार"
 
 msgid "workflows.aria.crowdsecField"
 msgstr "CrowdSec तथ्य"
+
+msgid "workflows.aria.deleteRule"
+msgstr "Delete rule %(n)s"
 
 msgid "workflows.aria.denyStatus"
 msgstr "अस्वीकार स्थिति"
@@ -11911,6 +13123,9 @@ msgstr "नियमों का मूल्यांकन क्रम म�
 msgid "workflows.port.active_rules"
 msgstr "%(count)s सक्रिय"
 
+msgid "workflows.port.attach_open"
+msgstr "Not attached: attach %(name)s to services"
+
 msgid "workflows.port.attachment"
 msgstr "जुड़ाव"
 
@@ -11961,6 +13176,12 @@ msgstr "कार्यप्रवाह विवरण"
 
 msgid "workflows.port.select_workflows"
 msgstr "कार्यप्रवाह चुनें"
+
+#. plural pair; 2 form(s) for hi, singular in slot 0
+msgid "workflows.port.service_chip"
+msgid_plural "workflows.port.service_chip_plural"
+msgstr[0] "%(count)s service"
+msgstr[1] "%(count)s services"
 
 msgid "workflows.port.services_count"
 msgstr "सेवाएं: %(count)s"
@@ -12394,9 +13615,6 @@ msgstr "कोई भी कार्रवाई"
 msgid "workflows.toolbar.any_state"
 msgstr "कोई भी स्थिति"
 
-msgid "workflows.toolbar.back_to_top"
-msgstr "ऊपर वापस जाएं"
-
 msgid "workflows.toolbar.collapse_all"
 msgstr "सभी संकुचित करें"
 
@@ -12427,8 +13645,17 @@ msgstr "स्थिति"
 msgid "workflows.toolbar.filters"
 msgstr "फ़िल्टर"
 
+msgid "workflows.toolbar.first_rule"
+msgstr "Go to the first rule"
+
 msgid "workflows.toolbar.full_height"
 msgstr "पूरी ऊंचाई"
+
+msgid "workflows.toolbar.jump"
+msgstr "Jump in the rule list"
+
+msgid "workflows.toolbar.last_rule"
+msgstr "Go to the last rule"
 
 msgid "workflows.toolbar.limit_height"
 msgstr "ऊंचाई सीमित करें"

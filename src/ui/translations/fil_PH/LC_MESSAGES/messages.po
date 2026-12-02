@@ -364,14 +364,53 @@ msgstr "Sakop ng isang desisyon ang buong range: ang pagbura nito ay nag-a-unblo
 msgid "bans.crowdsec.warning.unavailable"
 msgstr "Hindi available, bahagya lang ang magiging resulta: %(list)s"
 
+msgid "bans.edit.current"
+msgstr "Currently:"
+
+msgid "bans.edit.expiration"
+msgstr "Expiration"
+
+msgid "bans.edit.keep_current"
+msgstr "Keep current"
+
+msgid "bans.edit.lead_prefix"
+msgstr "Ban on"
+
+msgid "bans.edit.lead_suffix"
+msgstr "Changes apply on every instance."
+
+msgid "bans.edit.reason_help"
+msgstr "Shown in the Bans table and in reports."
+
+msgid "bans.edit.submit"
+msgstr "Save"
+
+msgid "bans.edit.title"
+msgstr "Edit ban"
+
+msgid "bans.empty.countries_text"
+msgstr "Bans whose IP has a known location are counted by country."
+
+msgid "bans.empty.reasons_text"
+msgstr "Each ban is counted under the rule or plugin that triggered it."
+
+msgid "bans.empty.title"
+msgstr "No active bans"
+
 msgid "bans.flash.ban_failed"
 msgstr "Nabigong i-ban ang %(ip)s: %(error)s"
+
+msgid "bans.flash.ban_not_found"
+msgstr "No active ban found for %(ip)s."
 
 msgid "bans.flash.ban_success"
 msgstr "Matagumpay na na-ban ang %(ip)s."
 
 msgid "bans.flash.custom_end_date_in_past"
 msgstr "Ang custom na petsa ng pagtatapos ng ban para sa %(ip)s ay dapat nasa hinaharap"
+
+msgid "bans.flash.edit_lease_refused"
+msgstr "%(ip)s is a CrowdSec lease and cannot be edited."
 
 msgid "bans.flash.invalid_ban_selection_mode"
 msgstr "Hindi wastong mode ng pagpili ng ban."
@@ -490,8 +529,35 @@ msgstr "Alisin lahat"
 msgid "bans.page.import"
 msgstr "Mag-import"
 
+msgid "bans.permanent_warning"
+msgstr "Permanent ban: it never expires and must be removed by hand."
+
+msgid "bans.stats.card.by_country"
+msgstr "Bans by country"
+
+msgid "bans.stats.card.by_country_subtitle"
+msgstr "Origin of active bans"
+
 msgid "bans.stats.card.by_reason"
 msgstr "Mga ban ayon sa dahilan"
+
+msgid "bans.stats.card.by_reason_subtitle"
+msgstr "Share of active bans"
+
+msgid "bans.stats.card.time_left"
+msgstr "Time left"
+
+msgid "bans.stats.card.time_left_subtitle"
+msgstr "Active bans by remaining duration"
+
+msgid "bans.stats.center.active"
+msgstr "active bans"
+
+msgid "bans.stats.center.countries"
+msgstr "countries"
+
+msgid "bans.stats.head.bans"
+msgstr "Bans"
 
 msgid "bans.stats.reasons.head_reason"
 msgstr "Dahilan"
@@ -508,17 +574,71 @@ msgstr "Mga IP + CIDR"
 msgid "bans.stats.tile.countries"
 msgstr "Mga bansa"
 
+msgid "bans.stats.tile.countries_caption"
+msgstr "Top: %(list)s"
+
 msgid "bans.stats.tile.expiring"
 msgstr "Mag-e-expire sa ≤ 1 oras"
 
 msgid "bans.stats.tile.expiring_caption"
 msgstr "Awtomatikong nagpapalit"
 
+msgid "bans.stats.tile.global"
+msgstr "Global scope"
+
+msgid "bans.stats.tile.global_caption"
+msgstr "%(count)s on one service"
+
+msgid "bans.stats.tile.manual"
+msgstr "Manual"
+
+msgid "bans.stats.tile.manual_caption"
+msgstr "Added by an admin"
+
 msgid "bans.stats.tile.permanent"
 msgstr "Mga permanenteng ban"
 
+msgid "bans.stats.tile.permanent_caption"
+msgstr "Never expire on their own"
+
+msgid "bans.stats.tile.single_ips"
+msgstr "Single IPs"
+
+msgid "bans.stats.tile.single_ips_caption"
+msgstr "IPv4 %(v4)s · IPv6 %(v6)s"
+
+msgid "bans.stats.tile.top_reason"
+msgstr "Top reason"
+
+msgid "bans.stats.tile.top_reason_caption"
+msgstr "%(reason)s · %(count)s of %(total)s"
+
+msgid "bans.stats.time_left.gt_7d"
+msgstr "> 7 d"
+
+msgid "bans.stats.time_left.le_1h"
+msgstr "≤ 1 h"
+
+msgid "bans.stats.time_left.le_24h"
+msgstr "1 – 24 h"
+
+msgid "bans.stats.time_left.le_7d"
+msgstr "1 – 7 d"
+
+msgid "bans.stats.time_left.permanent"
+msgstr "Permanent"
+
+msgid "bans.stats.time_left.soon"
+msgstr "lift within 1 h"
+
 msgid "bans.subtitle"
 msgstr "Mga IP address na binuwag sa iyong mga instance ng BunkerWeb — idagdag, alisin, o ayusin ang tagal ng pagbabawal."
+
+msgid "bans.tab.active"
+msgstr "Active bans"
+
+msgid "bans.tab.trends"
+msgstr "Trends"
 
 msgid "breadcrumb.about"
 msgstr "Tungkol sa"
@@ -691,6 +811,12 @@ msgstr "Kopyahin ang Raw Data"
 msgid "button.copy_visible"
 msgstr "Kopyahin ang Nakikita"
 
+msgid "button.create"
+msgstr "Create"
+
+msgid "button.create_and_customize"
+msgstr "Create and customize"
+
 msgid "button.create_config"
 msgstr "Lumikha ng Custom Config"
 
@@ -799,6 +925,9 @@ msgstr "IPAKITA"
 msgid "button.need_help"
 msgstr "Kailangan ng Tulong?"
 
+msgid "button.new_service"
+msgstr "New service"
+
 msgid "button.news"
 msgstr "Balita"
 
@@ -904,6 +1033,9 @@ msgstr "Ipakita sa akin"
 msgid "button.sign_in_with_passkey"
 msgstr "Mag-sign in gamit ang passkey"
 
+msgid "button.signing_in"
+msgstr "Signing in…"
+
 msgid "button.stop"
 msgstr "Itigil"
 
@@ -919,6 +1051,9 @@ msgstr "Alisin ang Ban"
 msgid "button.unban_all_filtered"
 msgstr "Alisin ang lahat ng tumutugmang ban"
 
+msgid "button.undo"
+msgstr "Undo"
+
 msgid "button.update_duration"
 msgstr "I-update ang Tagal ng Ban"
 
@@ -927,6 +1062,9 @@ msgstr "Baguhin ang tagal ng lahat ng tumutugmang ban"
 
 msgid "button.update_key"
 msgstr "I-update ang Key"
+
+msgid "button.update_password"
+msgstr "Update password"
 
 msgid "button.upload_photo"
 msgstr "Mag-upload ng Bagong Larawan"
@@ -939,6 +1077,9 @@ msgstr "Gamitin ang template"
 
 msgid "button.verify"
 msgstr "I-verify"
+
+msgid "button.verifying"
+msgstr "Verifying…"
 
 msgid "button.view"
 msgstr "Tingnan"
@@ -954,6 +1095,27 @@ msgstr "I-log out ang iba pang session"
 
 msgid "button.wrap"
 msgstr "I-wrap"
+
+msgid "cache.age.fresh"
+msgstr "fresh (< 24 h)"
+
+msgid "cache.age.gt_7d"
+msgstr "> 7 d"
+
+msgid "cache.age.lt_1h"
+msgstr "< 1 h"
+
+msgid "cache.age.lt_24h"
+msgstr "1 – 24 h"
+
+msgid "cache.age.lt_7d"
+msgstr "1 – 7 d"
+
+msgid "cache.card.age"
+msgstr "File age"
+
+msgid "cache.card.age_sub"
+msgstr "Time since last refresh"
 
 msgid "cache.flash.api_unavailable"
 msgstr "Hindi available ang API: %(message)s"
@@ -1234,6 +1396,27 @@ msgstr "Ang bisa ay dapat sa pagitan ng 1 at 825 na araw"
 msgid "certificates.flash.validity_whole_number"
 msgstr "Ang bisa ay dapat na buong bilang ng mga araw"
 
+msgid "certificates.horizon.d14"
+msgstr "≤ 14 days"
+
+msgid "certificates.horizon.d30"
+msgstr "15 – 30 days"
+
+msgid "certificates.horizon.d60"
+msgstr "31 – 60 days"
+
+msgid "certificates.horizon.due"
+msgstr "Expired or due within 30 days"
+
+msgid "certificates.horizon.later"
+msgstr "> 60 days"
+
+msgid "certificates.horizon.subtitle"
+msgstr "Certificates by time left"
+
+msgid "certificates.horizon.title"
+msgstr "Expiry horizon"
+
 msgid "certificates.issuer"
 msgstr "Tagapaglabas"
 
@@ -1249,6 +1432,12 @@ msgstr "Ilagay dito ang katugmang pribadong susi"
 msgid "certificates.key_limit"
 msgstr "Maximum 1 MiB; naka-encrypt habang nakaimbak at hindi kailanman mada-download"
 
+msgid "certificates.key_types.subtitle"
+msgstr "Algorithm and size"
+
+msgid "certificates.key_types.title"
+msgstr "Key types"
+
 msgid "certificates.last_error"
 msgstr "Huling error"
 
@@ -1257,6 +1446,9 @@ msgstr "Markahan bilang pangunahing pagtatalaga para sa serbisyong ito"
 
 msgid "certificates.managed"
 msgstr "Mga sertipikong pinamamahalaan"
+
+msgid "certificates.new_certificate"
+msgstr "New certificate"
 
 msgid "certificates.new_selfsigned"
 msgstr "Bagong sertipiko na may sariling sertipikasyon"
@@ -1402,8 +1594,62 @@ msgstr "Nagsimula sa"
 msgid "certificates.valid_to"
 msgstr "Wasto hanggang"
 
+msgid "charts.details"
+msgstr "Details"
+
+msgid "charts.legend.item"
+msgstr "Item"
+
+msgid "charts.legend.value"
+msgstr "Value"
+
+msgid "charts.modal.count"
+msgstr "%(count)s items"
+
+msgid "charts.modal.no_match"
+msgstr "No matching rows"
+
+msgid "charts.modal.search"
+msgstr "Search…"
+
+msgid "charts.others"
+msgstr "others"
+
+msgid "charts.pager.next"
+msgstr "Next page"
+
+msgid "charts.pager.previous"
+msgstr "Previous page"
+
+msgid "charts.pager.range"
+msgstr "%(from)s–%(to)s of %(total)s"
+
+msgid "charts.rank.rows_shown"
+msgstr "Rows shown"
+
+msgid "charts.rank.top_n"
+msgstr "Top %(n)s"
+
+msgid "charts.toolbar.export_csv"
+msgstr "Download CSV"
+
+msgid "charts.toolbar.export_png"
+msgstr "Download PNG"
+
+msgid "charts.toolbar.export_svg"
+msgstr "Download SVG"
+
+msgid "charts.toolbar.menu"
+msgstr "Chart menu"
+
 msgid "compose.always_on"
 msgstr "Laging naka-on"
+
+msgid "compose.col.origin"
+msgstr "Origin"
+
+msgid "compose.col.value"
+msgstr "Value"
 
 msgid "compose.count"
 msgstr "%(on)s naka-on · %(total)s available · %(locked)s naka-lock"
@@ -1413,6 +1659,9 @@ msgstr "%(count)s na-configure"
 
 msgid "compose.filter.all"
 msgstr "Lahat"
+
+msgid "compose.filter.all_types"
+msgstr "All types"
 
 msgid "compose.filter.changed"
 msgstr "Binago"
@@ -1452,6 +1701,33 @@ msgstr "Itakda ang halaga…"
 
 msgid "compose.show_more"
 msgstr "Ipakita ang higit pang %(count)s"
+
+msgid "compose.tile.disabled_cap"
+msgstr "Not running for this service"
+
+msgid "compose.tile.disabled_cap_global"
+msgstr "Can still be on per service"
+
+msgid "compose.tile.disabled_global"
+msgstr "Disabled globally"
+
+msgid "compose.tile.enabled_cap"
+msgstr "Including always-on plugins"
+
+msgid "compose.tile.enabled_global"
+msgstr "Enabled globally"
+
+msgid "compose.tile.overridden"
+msgstr "Overridden"
+
+msgid "compose.tile.overridden_cap"
+msgstr "Not at the plugin default"
+
+msgid "compose.tile.plugins_cap"
+msgstr "With a setting that applies here"
+
+msgid "compose.tile.services_cap"
+msgstr "Configured on this instance"
 
 msgid "compose.unavailable"
 msgstr "Hindi ma-load ang listahan ng plugin, kaya hindi ligtas na mabago ang pahinang ito. I-reload kapag sumagot ang API."
@@ -1548,6 +1824,15 @@ msgstr "Uri ng config"
 
 msgid "configs.console.view"
 msgstr "Tingnan ang config"
+
+msgid "configs.empty.import"
+msgstr "Import"
+
+msgid "configs.empty.text"
+msgstr "Custom configs add NGINX or ModSecurity snippets to every service or to one of them."
+
+msgid "configs.empty.title"
+msgstr "No custom configs yet"
 
 msgid "configs.flash.all_selected_custom_configs_could_not"
 msgstr "Lahat ng napiling custom config ay hindi nahanap, hindi UI/API custom config, o na-convert na."
@@ -2987,7 +3272,7 @@ msgid "dashboard.chart.blocking_status.time"
 msgstr "Oras"
 
 msgid "dashboard.chart.blocking_status.title"
-msgstr "Katayuan ng Pag-block sa Paglipas ng Panahon"
+msgstr "Blocking history"
 
 msgid "dashboard.chart.legend.count"
 msgstr "Bilang"
@@ -3001,8 +3286,38 @@ msgstr "Bahagi"
 msgid "dashboard.chart.request_status.blocked"
 msgstr "Mga Na-block na Kahilingan"
 
+msgid "dashboard.chart.request_status.class_2xx"
+msgstr "%(code)s Success"
+
+msgid "dashboard.chart.request_status.class_3xx"
+msgstr "%(code)s Redirect"
+
+msgid "dashboard.chart.request_status.class_4xx"
+msgstr "%(code)s Client Error"
+
+msgid "dashboard.chart.request_status.class_5xx"
+msgstr "%(code)s Server Error"
+
+msgid "dashboard.chart.request_status.class_other"
+msgstr "HTTP %(code)s"
+
+msgid "dashboard.chart.request_status.http_200"
+msgstr "200 OK"
+
+msgid "dashboard.chart.request_status.http_301"
+msgstr "301 Moved"
+
+msgid "dashboard.chart.request_status.http_302"
+msgstr "302 Redirect"
+
 msgid "dashboard.chart.request_status.http_304"
 msgstr "304 Hindi Binago"
+
+msgid "dashboard.chart.request_status.http_401"
+msgstr "401 Unauthorized"
+
+msgid "dashboard.chart.request_status.http_403"
+msgstr "403 Blocked"
 
 msgid "dashboard.chart.request_status.http_404"
 msgstr "404 Hindi Natagpuan"
@@ -3017,7 +3332,7 @@ msgid "dashboard.chart.timeseries.series"
 msgstr "Na-block"
 
 msgid "dashboard.chart.timeseries.title"
-msgstr "Mga na-block na request sa paglipas ng panahon (piniling saklaw)"
+msgstr "Blocked requests (selected range)"
 
 msgid "dashboard.chart.tooltip.blocked_one"
 msgstr "%(count)s ang na-block"
@@ -3065,7 +3380,7 @@ msgid "dashboard.mini.scheduled"
 msgstr "nakaiskedyul"
 
 msgid "dashboard.panel.blocking_sub"
-msgstr "Na-block at pinayagan"
+msgstr "Blocked requests over the stats window"
 
 msgid "dashboard.panel.map_sub"
 msgstr "Itapat ang pointer para sa detalye"
@@ -3088,8 +3403,14 @@ msgstr "na-block sa kabuuang %(total)s"
 msgid "dashboard.status.free_plan"
 msgstr "Libreng plano"
 
+msgid "dashboard.status.open_source_edition"
+msgstr "Open-source edition"
+
 msgid "dashboard.status.renews"
 msgstr "Magre-renew"
+
+msgid "dashboard.status.see_pro_plans"
+msgstr "See PRO plans"
 
 msgid "dashboard.status.services_licensed"
 msgstr "Mga serbisyo ng %(count)s na may lisensya"
@@ -3652,6 +3973,9 @@ msgstr "Error sa Server"
 msgid "error.ban_update_failed"
 msgstr "Nabigo ang pag-update ng tagal ng ban. Mangyaring subukan muli."
 
+msgid "error.config_task_lost"
+msgstr "Your last change was not saved: the task applying it was interrupted. Check the page and try again."
+
 msgid "error.passkey_registration_failed"
 msgstr "Hindi mairehistro ang passkey na ito. Subukan muli."
 
@@ -3686,7 +4010,7 @@ msgid "flash.check_jobs_for_details"
 msgstr "Tingnan ang pahina ng Jobs para sa detalye."
 
 msgid "flash.configuration_pending_instance"
-msgstr "Hindi pa naaplay ang configuration — hinihintay ang isang instance na mag-start."
+msgstr "Hindi pa naaplay ang configuration — naantala ang paghahatid at awtomatikong susubukan muli."
 
 msgid "flash.cors_or_ajax_request_required"
 msgstr "Kailangan ng CORS o AJAX request"
@@ -3768,6 +4092,9 @@ msgstr "Pribasidad"
 
 msgid "footer.support"
 msgstr "Suporta"
+
+msgid "form.aria.show_password"
+msgstr "Show password"
 
 msgid "form.checkbox.include_attached_configs"
 msgstr "Isama ang mga naka-attach na custom na configuration"
@@ -4204,6 +4531,12 @@ msgstr "Sukat ng internal datastore."
 msgid "general.settings.DATASTORE_MEMORY_SIZE.label"
 msgstr "Datastore Memory Size"
 
+msgid "general.settings.DNS_FAILURE_CACHE_TIME.help"
+msgstr "Time in seconds (1 to 3600) during which a failed DNS lookup (timeout, SERVFAIL, REFUSED) is remembered before it is sent again. A remembered failure is never treated as a missing record."
+
+msgid "general.settings.DNS_FAILURE_CACHE_TIME.label"
+msgstr "DNS failure cache time"
+
 msgid "general.settings.DNS_RESOLVERS.help"
 msgstr "Mga DNS address ng mga resolver na gagamitin."
 
@@ -4618,6 +4951,36 @@ msgstr "Kulang ang parameter na instances sa /instances/stop."
 msgid "instances.flash.no_instance_selected"
 msgstr "Walang napiling instance."
 
+msgid "instances.fleet.last_seen.subtitle"
+msgstr "Time since each instance last reported"
+
+msgid "instances.fleet.last_seen.title"
+msgstr "Last seen"
+
+msgid "instances.fleet.last_seen.within"
+msgstr "of %(total)s within 30 s"
+
+msgid "instances.fleet.seen.gt1h"
+msgstr "> 1 h"
+
+msgid "instances.fleet.seen.lt1h"
+msgstr "5 min – 1 h"
+
+msgid "instances.fleet.seen.lt30"
+msgstr "< 30 s"
+
+msgid "instances.fleet.seen.lt5m"
+msgstr "30 s – 5 min"
+
+msgid "instances.fleet.seen.never"
+msgstr "Never"
+
+msgid "instances.fleet.types.subtitle"
+msgstr "How each instance is deployed"
+
+msgid "instances.fleet.types.title"
+msgstr "Integration types"
+
 msgid "instances.loading"
 msgstr "Naglo-load"
 
@@ -4660,6 +5023,24 @@ msgstr "Petsa ng Simula"
 msgid "job.history.success"
 msgstr "Matagumpay"
 
+msgid "jobs.card.failures"
+msgstr "Failures"
+
+msgid "jobs.card.failures_details"
+msgstr "Failed runs"
+
+msgid "jobs.card.failures_sub"
+msgstr "Failed runs per day · last 7 days"
+
+msgid "jobs.card.runs"
+msgstr "Runs"
+
+msgid "jobs.card.runs_center"
+msgstr "success"
+
+msgid "jobs.card.runs_sub"
+msgstr "By outcome · recorded runs"
+
 msgid "jobs.card.sub"
 msgstr "Pinapatakbo ng scheduler sa kani-kanilang agwat, o kapag hiniling"
 
@@ -4684,11 +5065,20 @@ msgstr "Kulang ang parameter na jobs sa /jobs/run."
 msgid "jobs.flash.no_jobs_selected"
 msgstr "Walang napiling job."
 
+msgid "jobs.run_confirm.text"
+msgstr "The scheduler runs these jobs in the background:"
+
+msgid "jobs.run_confirm.title"
+msgstr "Run now"
+
 msgid "jobs.subtitle"
 msgstr "Mga naka-iskedyul at one-off na gawain na pinapatakbo ng scheduler ng BunkerWeb — subaybayan ang kanilang katayuan at patakbuhin ang mga ito sa pangangailangan."
 
 msgid "jobs.tile.async"
 msgstr "Asynchronous"
+
+msgid "jobs.tile.failed_caption"
+msgstr "See the run history"
 
 msgid "jobs.tile.failed_last_run"
 msgstr "Nabigo ang huling pagtakbo"
@@ -4696,8 +5086,17 @@ msgstr "Nabigo ang huling pagtakbo"
 msgid "jobs.tile.reload_required"
 msgstr "Kailangan i-reload"
 
+msgid "jobs.tile.success"
+msgstr "Successful runs"
+
+msgid "jobs.tile.success_caption"
+msgstr "%(pct)s%% of %(runs)s recorded runs"
+
 msgid "jobs.tile.total"
 msgstr "Kabuuang bilang ng mga gawain"
+
+msgid "jobs.tile.total_caption"
+msgstr "Across %(count)s plugins"
 
 msgid "legend.locked_settings_annotation"
 msgstr "Naka-lock (%(method)s)"
@@ -4834,6 +5233,9 @@ msgstr "Pinapatakbo ang mga plugin ng napiling gawain: %(jobs)s"
 msgid "loading.jobs.run_other"
 msgstr "Pinapatakbo ang mga plugin ng mga napiling gawain: %(jobs)s"
 
+msgid "loading.login.signed_in"
+msgstr "Signed in. Redirecting..."
+
 msgid "loading.plugins.delete_one"
 msgstr "Dine-delete ang plugin: %(plugins)s"
 
@@ -4906,11 +5308,11 @@ msgstr "Sine-save ang mga setting ng %(plugin)s para sa serbisyong %(service)s"
 msgid "loading.services.save_template"
 msgstr "Sine-save ang mga setting ng template para sa serbisyong %(service)s"
 
-msgid "loading.totp.security_key"
-msgstr "Bine-verify ang security key."
+msgid "loading.totp.security_key_verified"
+msgstr "Security key verified. Redirecting..."
 
-msgid "loading.totp.token"
-msgstr "Bine-verify ang TOTP token."
+msgid "loading.totp.verified"
+msgstr "Code verified. Redirecting..."
 
 msgid "login.flash.couldn_t_log_please_try_again"
 msgstr "Hindi ka na-log in, subukan muli"
@@ -4939,6 +5341,9 @@ msgstr "o gamitin ang iyong password"
 msgid "login.subtitle"
 msgstr "Mag-log in sa iyong account ng BunkerWeb"
 
+msgid "login.success.passkey"
+msgstr "Signed in with a passkey"
+
 msgid "login.title"
 msgstr "Mag-login"
 
@@ -4959,6 +5364,9 @@ msgstr "I-expand"
 
 msgid "logs.filter_levels"
 msgstr "Mga antas"
+
+msgid "logs.flash.admin_only"
+msgstr "The logs are restricted to administrators"
 
 msgid "logs.flash.invalid_file_path"
 msgstr "Hindi wastong file path"
@@ -5011,6 +5419,9 @@ msgstr "Mga linya"
 msgid "logs.live_title"
 msgstr "Mga live log"
 
+msgid "logs.live_trimmed_notice"
+msgstr "%(count)s older lines dropped; showing the latest %(limit)s lines. Select a file to view or download older logs."
+
 msgid "logs.main_logs"
 msgstr "Pangunahing mga Log"
 
@@ -5050,6 +5461,9 @@ msgstr "Mas mataas"
 msgid "logs.trimmed_notice"
 msgstr "--- Inalis ang %(count)s na mas lumang linya ng log para sa pagganap ---"
 
+msgid "main.flash.change_still_applying"
+msgstr "The change is saved and BunkerWeb is still applying it. If it fails, the error shows on the next page you open."
+
 msgid "main.flash.database_connection_read_only_mode_no"
 msgstr "Nasa read-only mode ang koneksyon sa database: walang posibleng pagbabago."
 
@@ -5058,6 +5472,12 @@ msgstr "Hindi na-apply ang mga huling pagbabago dahil nagdulot ito ng configurat
 
 msgid "main.flash.failover_message"
 msgstr "Mensahe ng Failover:"
+
+msgid "main.flash.failover_reload_deferred"
+msgstr "NGINX could not start the last reload on an instance, so the last changes are not applied yet. BunkerWeb tries again automatically; the reason is below."
+
+msgid "main.flash.failover_reload_unconfirmed"
+msgstr "NGINX did not confirm the last reload in time. The instance may be under heavy load: BunkerWeb checks again automatically. If this message stays, check BunkerWeb's logs for more information."
 
 msgid "main.flash.forced_status_reloaded"
 msgstr "Pinilit na i-reload ang status"
@@ -5662,6 +6082,66 @@ msgstr "LIBRE"
 msgid "plan.pro"
 msgstr "PRO"
 
+msgid "plugin.page.column.ban_scope"
+msgstr "Ban scope"
+
+msgid "plugin.page.column.ban_time"
+msgstr "Ban time"
+
+msgid "plugin.page.column.code"
+msgstr "Code"
+
+msgid "plugin.page.column.count"
+msgstr "Count"
+
+msgid "plugin.page.column.count_time"
+msgstr "Count time"
+
+msgid "plugin.page.column.country"
+msgstr "Country"
+
+msgid "plugin.page.column.date"
+msgstr "Date"
+
+msgid "plugin.page.column.id"
+msgstr "ID"
+
+msgid "plugin.page.column.ip"
+msgstr "IP"
+
+msgid "plugin.page.column.method"
+msgstr "Method"
+
+msgid "plugin.page.column.port"
+msgstr "Port"
+
+msgid "plugin.page.column.reason"
+msgstr "Reason"
+
+msgid "plugin.page.column.security_mode"
+msgstr "Security mode"
+
+msgid "plugin.page.column.server_name"
+msgstr "Server name"
+
+msgid "plugin.page.column.status"
+msgstr "Status"
+
+msgid "plugin.page.column.success"
+msgstr "Success"
+
+msgid "plugin.page.column.threshold"
+msgstr "Threshold"
+
+msgid "plugin.page.column.uri"
+msgstr "URI"
+
+msgid "plugin.page.column.url"
+msgstr "URL"
+
+msgid "plugin.page.column.username"
+msgstr "Username"
+
 msgid "plugin.page.empty.deactivated_heading"
 msgstr "Hindi ginagamit saanman ang plugin na ito"
 
@@ -5679,6 +6159,15 @@ msgstr "Walang pahinang maipapakita"
 
 msgid "plugin.page.empty.restricted_title"
 msgstr "Para sa mga administrator lamang"
+
+msgid "plugin.page.empty.top_countries"
+msgstr "Countries appear here once requests from them are blocked."
+
+msgid "plugin.page.empty.top_ips"
+msgstr "Addresses appear here once requests from them are blocked."
+
+msgid "plugin.page.empty.top_urls"
+msgstr "Paths appear here once requests to them are blocked."
 
 msgid "plugin.page.status.deactivated"
 msgstr "Ang plugin ay hindi aktibo; kaya naman, walang available na impormasyon."
@@ -6016,6 +6505,9 @@ msgstr "Plugin ng komunidad"
 msgid "plugins.tier.core"
 msgstr "Pangunahing plugin"
 
+msgid "plugins.tier.external"
+msgstr "External plugin"
+
 msgid "plugins.tier.pro"
 msgstr "PRO plugin"
 
@@ -6226,6 +6718,9 @@ msgstr "Mali ang kasalukuyang password."
 msgid "profile.flash.email_too_long_must_less_than"
 msgstr "Sobrang haba ng email. Dapat itong wala pang 256 na karakter."
 
+msgid "profile.flash.email_updated"
+msgstr "Your email address has been saved."
+
 msgid "profile.flash.missing_current_password_parameter_profile_edit"
 msgstr "Kulang ang parameter na current password sa /profile/edit."
 
@@ -6298,9 +6793,6 @@ msgstr "Matagumpay na na-refresh ang mga recovery code. Hindi na valid ang mga l
 msgid "profile.flash.theme_invalid"
 msgstr "Hindi wasto ang tema."
 
-msgid "profile.flash.totp_token_invalid"
-msgstr "Hindi wasto ang totp token."
-
 msgid "profile.flash.two_factor_authentication_already_enabled"
 msgstr "Naka-enable na ang two-factor authentication."
 
@@ -6349,6 +6841,21 @@ msgstr "hindi pa nagagamit"
 msgid "profile.passkey.unsupported"
 msgstr "Hindi sinusuportahan ng browser na ito ang mga passkey."
 
+msgid "profile.password.strength_line_fair"
+msgstr "Strength: Fair"
+
+msgid "profile.password.strength_line_good"
+msgstr "Strength: Good"
+
+msgid "profile.password.strength_line_strong"
+msgstr "Strength: Strong"
+
+msgid "profile.password.strength_line_too_short"
+msgstr "Strength: Too short"
+
+msgid "profile.password.strength_line_weak"
+msgstr "Strength: Weak"
+
 msgid "profile.session.browser"
 msgstr "Browser"
 
@@ -6388,6 +6895,9 @@ msgstr "Pamahalaan ang iyong account, seguridad, at aktibong sesyon."
 msgid "profile.tab.profile"
 msgstr "Profayl"
 
+msgid "profile.tab.section"
+msgstr "Section"
+
 msgid "profile.tab.security"
 msgstr "Seguridad"
 
@@ -6398,22 +6908,34 @@ msgid "profile.title"
 msgstr "Iyong profayl"
 
 msgid "range_picker.1h"
-msgstr "Huling oras"
+msgstr "1 h"
 
 msgid "range_picker.24h"
-msgstr "Huling 24 na oras"
+msgstr "24 h"
 
 msgid "range_picker.30d"
-msgstr "Nakaraang 30 araw"
+msgstr "30 d"
 
 msgid "range_picker.7d"
-msgstr "Huling linggo"
+msgstr "7 d"
 
 msgid "range_picker.aria_label"
 msgstr "Saklaw ng oras"
 
 msgid "range_picker.custom"
 msgstr "Pasadya"
+
+msgid "raw.invalid_lines.more"
+msgstr "...and %(count)s more"
+
+msgid "raw.invalid_lines.not_pair"
+msgstr "Line %(line)s: not in KEY=value form"
+
+msgid "raw.invalid_lines.title"
+msgstr "Nothing was saved. Fix these lines first:"
+
+msgid "raw.invalid_lines.unknown_setting"
+msgstr "Line %(line)s: %(key)s is not a known setting"
 
 msgid "raw_drafts.cannot_be_draft"
 msgstr "Hindi maaaring gawing draft ang setting na %(setting)s."
@@ -6463,14 +6985,23 @@ msgstr "Nakaraang tugma"
 msgid "raw_page.tile_modified"
 msgstr "Binago"
 
+msgid "raw_page.tile_modified_cap"
+msgstr "Differ from the default"
+
 msgid "raw_page.tile_plugins"
 msgstr "Mga Plugin"
+
+msgid "raw_page.tile_plugins_cap"
+msgstr "With at least one setting"
 
 msgid "raw_page.tile_problems"
 msgstr "Mga problema"
 
 msgid "raw_page.tile_settings"
 msgstr "Mga Setting"
+
+msgid "raw_page.tile_settings_cap"
+msgstr "Available in this editor"
 
 msgid "raw_page.tiles_label"
 msgstr "Buod ng raw configuration"
@@ -6552,6 +7083,9 @@ msgstr "Hindi wasto ang source path: hindi ito maaaring maglaman ng espasyo, sem
 
 msgid "redirects.err.invalid_to_url"
 msgstr "Ang target ay dapat kumpletong http:// o https:// URL."
+
+msgid "redirects.filter_attached"
+msgstr "Attached to a service"
 
 msgid "redirects.flash.at_least_one_service_required"
 msgstr "Kailangan ng hindi bababa sa isang serbisyo"
@@ -6718,11 +7252,23 @@ msgstr "Mga kahilingang kahina-hinala"
 msgid "reports.bad_behavior_url"
 msgstr "URL"
 
+msgid "reports.card.attack_families.sub"
+msgstr "Share of top rule fires"
+
 msgid "reports.card.attack_families.title"
 msgstr "Mga pamilya ng pag-atake"
 
 msgid "reports.card.recent.title"
 msgstr "Mga kamakailang insidente"
+
+msgid "reports.card.rules_share.sub"
+msgstr "Share of ModSecurity rule fires"
+
+msgid "reports.card.rules_share.title"
+msgstr "Rules share"
+
+msgid "reports.card.top_asn.sub"
+msgstr "Share of blocked requests"
 
 msgid "reports.card.top_asn.title"
 msgstr "Mga nangungunang ASNs"
@@ -6733,11 +7279,14 @@ msgstr "Mga nangungunang umaatake"
 msgid "reports.card.top_rules.title"
 msgstr "Mga nangungunang patakaran ng ModSecurity na na-trigger"
 
+msgid "reports.chart.incidents.sub"
+msgstr "Blocked requests per hour"
+
 msgid "reports.chart.timeseries.series"
 msgstr "Na-block"
 
 msgid "reports.chart.timeseries.title"
-msgstr "Mga na-block na kahilingan sa paglipas ng panahon"
+msgstr "Incidents over time"
 
 msgid "reports.crowdsec.source_appsec"
 msgstr "Inspeksyon ng AppSec"
@@ -6750,6 +7299,57 @@ msgstr "Desisyon ng Local API"
 
 msgid "reports.crowdsec.technical_details"
 msgstr "Mga teknikal na detalye"
+
+msgid "reports.empty.asns"
+msgstr "No offender ASN in this period"
+
+msgid "reports.empty.chart"
+msgstr "Nothing blocked in this period"
+
+msgid "reports.empty.families"
+msgstr "No known attack family in this period"
+
+msgid "reports.empty.incidents"
+msgstr "No incident in this period"
+
+msgid "reports.empty.rules"
+msgstr "No rule fired in this period"
+
+msgid "reports.family.anomaly"
+msgstr "Anomaly score"
+
+msgid "reports.family.generic"
+msgstr "Generic application attack"
+
+msgid "reports.family.java"
+msgstr "Java attack"
+
+msgid "reports.family.leakage"
+msgstr "Data leakage"
+
+msgid "reports.family.lfi"
+msgstr "Path traversal / LFI"
+
+msgid "reports.family.method"
+msgstr "Method enforcement"
+
+msgid "reports.family.php"
+msgstr "PHP injection"
+
+msgid "reports.family.protocol"
+msgstr "HTTP protocol violation"
+
+msgid "reports.family.rfi"
+msgstr "Remote file inclusion"
+
+msgid "reports.family.scanner"
+msgstr "Scanner detection"
+
+msgid "reports.family.session"
+msgstr "Session fixation"
+
+msgid "reports.family.xss"
+msgstr "Cross-site scripting (XSS)"
 
 msgid "reports.live.off"
 msgstr "Naka-pause ang awtomatikong pag-refresh."
@@ -6808,8 +7408,14 @@ msgstr "ASN"
 msgid "reports.table.blocks"
 msgstr "Mga pagbabawal"
 
+msgid "reports.table.category"
+msgstr "Category"
+
 msgid "reports.table.country"
 msgstr "Bansa"
+
+msgid "reports.table.family"
+msgstr "Family"
 
 msgid "reports.table.fires"
 msgstr "Mga trigger"
@@ -6817,8 +7423,14 @@ msgstr "Mga trigger"
 msgid "reports.table.ip"
 msgstr "IP"
 
+msgid "reports.table.last_seen"
+msgstr "Last seen"
+
 msgid "reports.table.rule"
 msgstr "Patakaran"
+
+msgid "reports.table.top_reason"
+msgstr "Top reason"
 
 msgid "reports.table.top_rule"
 msgstr "Nangungunang patakaran"
@@ -7024,6 +7636,24 @@ msgstr "TXT/CSV"
 msgid "resource_groups.import_size"
 msgstr "Ang pag-import ng TXT/CSV ay limitado sa 256 KiB."
 
+msgid "resource_groups.invalid_values_asn"
+msgstr "Not a valid ASN value, not added: %(values)s"
+
+msgid "resource_groups.invalid_values_country"
+msgstr "Not a valid country value, not added: %(values)s"
+
+msgid "resource_groups.invalid_values_ip"
+msgstr "Not a valid IP value, not added: %(values)s"
+
+msgid "resource_groups.invalid_values_rdns"
+msgstr "Not a valid reverse DNS value, not added: %(values)s"
+
+msgid "resource_groups.invalid_values_uri"
+msgstr "Not a valid URI value, not added: %(values)s"
+
+msgid "resource_groups.invalid_values_user_agent"
+msgstr "Not a valid user agent value, not added: %(values)s"
+
 msgid "resource_groups.kind"
 msgstr "Uri"
 
@@ -7177,8 +7807,14 @@ msgstr "Nakopya"
 msgid "resource_groups.values_title"
 msgstr "Mga halaga ng %(name)s"
 
+msgid "resource_groups.view_details"
+msgstr "View details"
+
 msgid "resource_groups.view_values_of"
 msgstr "Tingnan ang mga halaga ng %(name)s"
+
+msgid "resources.delete_attached_tip"
+msgstr "Attached to a service: detach it from every service before deleting it."
 
 msgid "scope.all_services"
 msgstr "Lahat ng Serbisyo"
@@ -7375,6 +8011,261 @@ msgstr "I-block"
 msgid "security_mode.detect"
 msgstr "I-detect"
 
+msgid "service.config.attach.col.expires"
+msgstr "Expires"
+
+msgid "service.config.attach.col.from"
+msgstr "From"
+
+msgid "service.config.attach.col.rules"
+msgstr "Rules"
+
+msgid "service.config.attach.col.servers"
+msgstr "Servers"
+
+msgid "service.config.attach.col.source"
+msgstr "Source"
+
+msgid "service.config.attach.col.to"
+msgstr "To"
+
+msgid "service.config.attach.empty.certificate"
+msgstr "No certificate from the inventory is attached to this service."
+
+msgid "service.config.attach.empty.redirect"
+msgstr "No path of this service redirects elsewhere."
+
+msgid "service.config.attach.empty.upstream"
+msgstr "Requests are served from the local files of the service."
+
+msgid "service.config.attach.empty.workflow"
+msgstr "No workflow evaluates the requests of this service."
+
+msgid "service.config.attach.intro"
+msgstr "Changes here apply to %(service)s right away; each resource is edited on its own page."
+
+msgid "service.config.attach.sub.certificate"
+msgstr "The certificate served for this service"
+
+msgid "service.config.attach.sub.redirect"
+msgstr "Several redirects"
+
+msgid "service.config.attach.sub.upstream"
+msgstr "One per path"
+
+msgid "service.config.attach.sub.workflow"
+msgstr "Several, in evaluation order"
+
+msgid "service.config.confirm_draft"
+msgstr "Move %(service)s to draft? A draft receives no traffic until it is put online again."
+
+msgid "service.config.confirm_online"
+msgstr "Put %(service)s online? It starts answering requests once the configuration is applied."
+
+msgid "service.config.mode_desc_compose"
+msgstr "Turn plugins on or off for this service."
+
+msgid "service.config.mode_desc_raw"
+msgstr "One KEY=value per line, applied to this service."
+
+msgid "service.config.mode_help"
+msgstr "A redirect-only service does nothing but redirect: no reverse proxy, no file serving, no custom NGINX snippet, no template and no attached upstream or workflow. The declaration is explicit and is never inferred from the redirect settings."
+
+msgid "service.config.mode_why"
+msgstr "Why it cannot be declared now (%(count)s)"
+
+msgid "service.config.move_to_draft"
+msgstr "Move to draft"
+
+msgid "service.config.order.add"
+msgstr "Add to the order"
+
+msgid "service.config.order.added"
+msgstr "Added to the default list"
+
+msgid "service.config.order.custom"
+msgstr "Custom"
+
+msgid "service.config.order.declared"
+msgstr "Default position"
+
+msgid "service.config.order.default"
+msgstr "Default"
+
+msgid "service.config.order.down"
+msgstr "Run later"
+
+msgid "service.config.order.end_sub"
+msgstr "The next phase runs, or the response goes to the client."
+
+msgid "service.config.order.end_title"
+msgstr "Phase done"
+
+msgid "service.config.order.legend_order"
+msgstr "Top to bottom, for every request of this phase"
+
+msgid "service.config.order.legend_rest"
+msgstr "Plugins not in the setting run after, in their default order"
+
+msgid "service.config.order.legend_skipped"
+msgstr "Skipped: not running on this service"
+
+msgid "service.config.order.locked"
+msgstr "This order is set by another method than the web UI, so it is shown read-only here."
+
+msgid "service.config.order.moved"
+msgstr "Default position %(position)s, moved here"
+
+msgid "service.config.order.on_save"
+msgstr "is updated on save"
+
+msgid "service.config.order.phase.access"
+msgstr "Access"
+
+msgid "service.config.order.phase.headers"
+msgstr "Header"
+
+msgid "service.config.order.phase.log"
+msgstr "Log"
+
+msgid "service.config.order.phase.log_stream"
+msgstr "Log (stream)"
+
+msgid "service.config.order.phase.preread"
+msgstr "Preread"
+
+msgid "service.config.order.phase.set"
+msgstr "Set"
+
+msgid "service.config.order.phase.ssl_certificate"
+msgstr "SSL certificate"
+
+msgid "service.config.order.phase_label"
+msgstr "Phase"
+
+msgid "service.config.order.phase_sub.access"
+msgstr "Decides whether the request is allowed."
+
+msgid "service.config.order.phase_sub.headers"
+msgstr "Edits the response headers before they are sent."
+
+msgid "service.config.order.phase_sub.log"
+msgstr "Runs after the response is sent: counters, bans, reports."
+
+msgid "service.config.order.phase_sub.log_stream"
+msgstr "Runs after the connection ends: counters, bans, reports."
+
+msgid "service.config.order.phase_sub.preread"
+msgstr "Decides whether the connection is allowed, before it is proxied."
+
+msgid "service.config.order.phase_sub.set"
+msgstr "Runs first on every request, before any access decision."
+
+msgid "service.config.order.phase_sub.ssl_certificate"
+msgstr "Picks the certificate during the TLS handshake. The first plugin that has one serves it."
+
+msgid "service.config.order.remove"
+msgstr "Remove from the order"
+
+msgid "service.config.order.runs_after"
+msgstr "Runs after the listed plugins"
+
+msgid "service.config.order.setting"
+msgstr "Setting"
+
+msgid "service.config.order.skipped"
+msgstr "Skipped"
+
+msgid "service.config.order.skipped_tip"
+msgstr "Not running on this service, so this phase skips it."
+
+msgid "service.config.order.start_title"
+msgstr "Every request to this service"
+
+msgid "service.config.order.sub"
+msgstr "Top to bottom. Listed plugins run first, then the others in their default order."
+
+msgid "service.config.order.unavailable"
+msgstr "The execution order could not be read for this service."
+
+msgid "service.config.order.unordered"
+msgstr "Not in the setting: these run after, in their default order"
+
+msgid "service.config.order.up"
+msgstr "Run earlier"
+
+msgid "service.config.order.use_default"
+msgstr "Use default order"
+
+msgid "service.config.put_online"
+msgstr "Put online"
+
+msgid "service.config.tab.attachments"
+msgstr "Attachments"
+
+msgid "service.config.tab.order"
+msgstr "Execution order"
+
+msgid "service.config.tab.plugins"
+msgstr "Plugins"
+
+msgid "service.config.tab.template"
+msgstr "Template"
+
+msgid "service.config.tabs_label"
+msgstr "Service configuration"
+
+msgid "service.config.template.add_layer"
+msgstr "Add a layer"
+
+msgid "service.config.template.empty_locked"
+msgstr "This service uses the plugin defaults and its own values."
+
+msgid "service.config.template.empty_text"
+msgstr "Add a layer to start from a template."
+
+msgid "service.config.template.empty_title"
+msgstr "No template layer"
+
+msgid "service.config.template.end_sub"
+msgstr "Settings set on the service win over every layer."
+
+msgid "service.config.template.end_title"
+msgstr "This service’s own values"
+
+msgid "service.config.template.legend_order"
+msgstr "Top to bottom: each layer is applied after the one above"
+
+msgid "service.config.template.legend_override"
+msgstr "Overridden: a later layer sets some of the same settings"
+
+msgid "service.config.template.new"
+msgstr "New"
+
+msgid "service.config.template.overridden"
+msgstr "Overridden"
+
+msgid "service.config.template.settings_count"
+msgstr "%(count)s settings"
+
+msgid "service.config.template.start_sub"
+msgstr "Global settings and plugin defaults, before any layer."
+
+msgid "service.config.template.start_title"
+msgstr "Plugin defaults"
+
+msgid "service.config.template.sub"
+msgstr "Applied on Save, in order: a later layer overrides an earlier one."
+
+msgid "service.config.template.title"
+msgstr "Template layers"
+
+msgid "service.config.template.wins"
+msgstr "Wins"
+
+msgid "service.config.unsaved"
+msgstr "Unsaved"
+
 msgid "service.default_server.certificate.action"
 msgstr "I-edit ang override ng certificate"
 
@@ -7393,8 +8284,29 @@ msgstr "Default na Server"
 msgid "service.default_server.single_site"
 msgstr "Nagiging configurable ang default server kapag naka-set sa yes ang MULTISITE; sa single-site mode, pinapanatili nito ang built-in nitong behavior at sinasagot ang mga request na hindi tugma sa anumang naka-configure na service."
 
-msgid "service.mode.help"
-msgstr "Ang serbisyong redirect lamang ay nagre-redirect lang: walang reverse proxy, walang paghahain ng file, walang pasadyang NGINX snippet, walang template, at walang nakakabit na upstream o workflow. Sa lahat ng iba pa ay nananatili itong ganap na serbisyo. Tahasan ang deklarasyon at hindi kailanman hinuhulaan mula sa mga setting ng redirect. Titigil itong mabilang sa iyong kuota ng mga serbisyong PRO sa oras na umandar ang pagsingil para sa redirect lamang."
+msgid "service.mode.reason.attachment_other"
+msgstr "An attached resource of type “%(kind)s” is not allowed on a redirect-only service."
+
+msgid "service.mode.reason.attachment_upstream"
+msgstr "An attached upstream is not allowed on a redirect-only service."
+
+msgid "service.mode.reason.attachment_workflow"
+msgstr "An attached workflow is not allowed on a redirect-only service."
+
+msgid "service.mode.reason.custom_configs"
+msgstr "Custom configurations attached: %(count)s."
+
+msgid "service.mode.reason.default_not_allowed"
+msgstr "%(setting)s defaults to %(value)s, which a redirect-only service cannot use."
+
+msgid "service.mode.reason.no_target"
+msgstr "No redirect target is set (REDIRECT_TO)."
+
+msgid "service.mode.reason.not_allowed"
+msgstr "%(setting)s cannot be set on a redirect-only service."
+
+msgid "service.mode.reason.only_value"
+msgstr "%(setting)s is set to %(value)s; a redirect-only service needs %(allowed)s."
 
 msgid "service.mode.redirect_only"
 msgstr "Redirect lamang"
@@ -7600,6 +8512,9 @@ msgstr "Hindi maiitakda ang SERVER_TYPE sa reserved na serbisyong %(default_serv
 msgid "services.flash.do_not_have_permission_change_service"
 msgstr "Wala kang pahintulot na baguhin ang mode ng serbisyo"
 
+msgid "services.flash.export_redacted_cannot_be_imported"
+msgstr "The export contains redacted settings and cannot be imported."
+
 msgid "services.flash.failed_delete_drafted_autoconf_service"
 msgstr "Nabigong tanggalin ang drafted autoconf service na %(service_id)s: %(message)s"
 
@@ -7653,6 +8568,9 @@ msgstr "Walang napiling serbisyo."
 
 msgid "services.flash.plugin_does_not_apply_default_server"
 msgstr "Hindi applicable ang plugin na ito sa default server"
+
+msgid "services.flash.raw_repeated_settings"
+msgstr "Nothing was saved: these settings are set more than once with different values: %(settings)s. Keep one line for each."
 
 msgid "services.flash.refusing_extract_archive_uncompressed_size_exceeds"
 msgstr "Tinatanggihan ang pag-extract ng archive: lumampas sa safety limit ang uncompressed size."
@@ -7743,6 +8661,54 @@ msgstr "Ang na-upload na archive ay dapat maglaman ng services_export.env at/o c
 
 msgid "services.flash.uploaded_file_not_valid_zip_archive"
 msgstr "Hindi valid na zip archive ang na-upload na file."
+
+msgid "services.new.core_templates"
+msgstr "BunkerWeb templates"
+
+msgid "services.new.customize"
+msgstr "Customize the template now"
+
+msgid "services.new.customize_desc"
+msgstr "Opens the service configuration right after creation, to adjust its settings before it goes online."
+
+msgid "services.new.draft_note"
+msgstr "The service is created as a draft: it receives no traffic until you put it online."
+
+msgid "services.new.error_empty"
+msgstr "Enter the domain the service answers to."
+
+msgid "services.new.error_invalid"
+msgstr "%(name)s is not a valid server name, for example app.example.com."
+
+msgid "services.new.error_taken"
+msgstr "%(name)s is already a service. Pick another name."
+
+msgid "services.new.installed_templates"
+msgstr "Installed templates"
+
+msgid "services.new.lead"
+msgstr "Name the service and pick the template it starts from."
+
+msgid "services.new.name_hint"
+msgstr "One or more domains, separated by spaces. The first one names the service."
+
+msgid "services.new.template_desc.api"
+msgstr "Basic settings when using BunkerWeb's API."
+
+msgid "services.new.template_desc.high"
+msgstr "Advanced security level with focus on robust security measures and comprehensive protection."
+
+msgid "services.new.template_desc.low"
+msgstr "Basic security level that provides essential settings for web application protection."
+
+msgid "services.new.template_desc.medium"
+msgstr "Balanced security level that offers a mix of security features and performance optimizations."
+
+msgid "services.new.template_desc.none"
+msgstr "Default values and global settings only."
+
+msgid "services.new.title"
+msgstr "New service"
 
 msgid "services.online"
 msgstr "Online"
@@ -8170,11 +9136,20 @@ msgstr "%(count)s setting"
 msgid "settings_page.count_filtered"
 msgstr "%(shown)s sa %(total)s na setting"
 
+msgid "settings_page.count_one"
+msgstr "%(count)s setting"
+
 msgid "settings_page.groups_link"
 msgstr "Pamahalaan ang mga grupo ng mapagkukunan"
 
 msgid "settings_page.groups_link_hint"
 msgstr "Mga listahan ng IP, network at bansa na magagamit muli at maaaring sanggunian ng mga setting ng plugin na ito."
+
+msgid "settings_page.mode_desc_compose"
+msgstr "Turn plugins on or off for all services."
+
+msgid "settings_page.mode_desc_raw"
+msgstr "One KEY=value per line, applied to all services."
 
 msgid "settings_page.no_match"
 msgstr "Walang setting na tumutugma sa iyong paghahanap."
@@ -8248,6 +9223,9 @@ msgstr "Na-load mula sa %(name)s · mga character: %(count)s"
 msgid "setup.file.read_error"
 msgstr "Error sa pagbasa ng file"
 
+msgid "setup.flash.admin_email_invalid"
+msgstr "The admin email is not a valid email address."
+
 msgid "setup.flash.admin_email_too_long_must_less"
 msgstr "Sobrang haba ng admin email. Dapat itong wala pang 256 na karakter."
 
@@ -8280,6 +9258,9 @@ msgstr "Hindi maaaring walang laman ang hostname."
 
 msgid "setup.flash.hostname_not_valid"
 msgstr "Hindi wasto ang hostname."
+
+msgid "setup.flash.license_key_invalid"
+msgstr "The PRO license key is not valid."
 
 msgid "setup.flash.missing_either_one_following_parameters"
 msgstr "Kulang ang isa sa mga sumusunod na parameter: %(value)s."
@@ -8359,6 +9340,9 @@ msgstr "Ia-activate ang lisensya kapag natapos mo ang setup."
 msgid "setup.step3.label.pro_benefits"
 msgstr "Mga Benepisyo ng PRO"
 
+msgid "setup.step3.no_license_yet"
+msgstr "Don't have a license yet?"
+
 msgid "setup.step3.pro_benefit_1_description"
 msgstr "I-unlock ang lahat ng advanced na feature kabilang ang pinahusay na seguridad, pagganap, at mga tool sa pamamahala."
 
@@ -8422,6 +9406,9 @@ msgstr "Account"
 msgid "shell.contrast.toggle"
 msgstr "Mataas na contrast"
 
+msgid "shell.contrast.tooltip"
+msgstr "High contrast (accessibility)"
+
 msgid "shell.density.toggle"
 msgstr "Siksik na ayos"
 
@@ -8452,8 +9439,14 @@ msgstr "Markahang nabasa na lahat"
 msgid "shell.notifications.mark_read"
 msgstr "Markahang nabasa na"
 
+msgid "shell.notifications.no_match"
+msgstr "No notification matches. Try another word or type."
+
 msgid "shell.notifications.none_unread"
 msgstr "Walang hindi pa nababasang abiso."
+
+msgid "shell.notifications.search"
+msgstr "Search notifications"
 
 msgid "shell.notifications.tab_all"
 msgstr "Lahat"
@@ -8464,11 +9457,29 @@ msgstr "Hindi pa nababasa"
 msgid "shell.notifications.title"
 msgstr "Mga Abiso"
 
+msgid "shell.notifications.type_all"
+msgstr "All types"
+
+msgid "shell.notifications.type_label"
+msgstr "Notification type"
+
 msgid "shell.notifications.unread_count"
 msgstr "Hindi pa nababasa: %(count)s"
 
 msgid "shell.notifications.unread_prefix"
 msgstr "Hindi pa nababasa:"
+
+msgid "shell.read_only.badge"
+msgstr "Read-only"
+
+msgid "shell.read_only.database"
+msgstr "The database is read-only: changes cannot be saved."
+
+msgid "shell.read_only.title"
+msgstr "Read-only access"
+
+msgid "shell.read_only.user"
+msgstr "Your account can browse everything, but it cannot save changes."
 
 msgid "shell.search.kind_page"
 msgstr "Pahina"
@@ -8512,6 +9523,18 @@ msgstr "Tema"
 msgid "shell.top_navigation"
 msgstr "Bar sa itaas"
 
+msgid "states.empty.chart"
+msgstr "The chart fills in once traffic is recorded."
+
+msgid "states.empty.items"
+msgstr "Items appear here as soon as BunkerWeb records them."
+
+msgid "states.nothing_recorded"
+msgstr "Nothing recorded yet"
+
+msgid "states.unknown_aria"
+msgstr "Unknown, no data yet"
+
 msgid "status.active"
 msgstr "Aktibo"
 
@@ -8531,7 +9554,7 @@ msgid "status.deferred"
 msgstr "Naantala"
 
 msgid "status.deferred_tooltip"
-msgstr "Naantala — hinihintay ang isang instance na mag-start: %(reason)s"
+msgstr "Naantala ang paghahatid: %(reason)s"
 
 msgid "status.done"
 msgstr "Tapos na"
@@ -8683,6 +9706,9 @@ msgstr "Ang Metrics plugin ay hindi aktibo; kaya naman, walang available na impo
 msgid "status.plugin_page.status.not_available"
 msgstr "Ang pahina ng plugin ay hindi pa available sa panahon ng beta phase."
 
+msgid "status.redirecting"
+msgstr "Redirecting…"
+
 msgid "status.reverse_proxy_configured"
 msgstr "Naka-configure na ang isang reverse proxy para sa web interface. Mangyaring magpatuloy sa susunod na hakbang."
 
@@ -8728,8 +9754,20 @@ msgstr "Mga export para sa kahilingan sa suporta. Kailangan ang pahintulot sa pa
 msgid "support.attach_title"
 msgstr "Diagnostics na ilalakip"
 
+msgid "support.button.open_docs"
+msgstr "Open docs"
+
 msgid "support.card.community.title"
 msgstr "Komunidad"
+
+msgid "support.card.contact.form"
+msgstr "Contact form"
+
+msgid "support.card.contact.help"
+msgstr "Questions about a PRO license, an order or a deployment: write to the Bunkerity team."
+
+msgid "support.card.contact.title"
+msgstr "Contact the team"
 
 msgid "support.card.docs.title"
 msgstr "Dokumentasyon"
@@ -8980,6 +10018,12 @@ msgstr "I-filter"
 msgid "table_system.filters"
 msgstr "Mga filter"
 
+msgid "table_system.first_page"
+msgstr "First page"
+
+msgid "table_system.last_page"
+msgstr "Last page"
+
 msgid "table_system.leave"
 msgstr "Umalis nang hindi nagse-save"
 
@@ -8989,8 +10033,23 @@ msgstr "Mawawala ang iyong mga hindi nai-save na pagbabago."
 msgid "table_system.leave_title"
 msgstr "Umalis nang hindi nagse-save?"
 
+msgid "table_system.more_actions"
+msgstr "More actions"
+
 msgid "table_system.multiple_actions"
 msgstr "Maramihang aksiyon para sa mga napiling aytem"
+
+msgid "table_system.next_page"
+msgstr "Next page"
+
+msgid "table_system.per_page"
+msgstr "_MENU_ per page"
+
+msgid "table_system.previous_page"
+msgstr "Previous page"
+
+msgid "table_system.range_info"
+msgstr "%(range)s of %(total)s"
 
 msgid "table_system.show_all"
 msgstr "Ipakita lahat"
@@ -9066,6 +10125,12 @@ msgstr "May nangyaring mali. Mangyaring subukan muli."
 
 msgid "template.editor.error_missing_endpoint"
 msgstr "Hindi matukoy ang submission endpoint."
+
+msgid "template.editor.error_session_invalidated"
+msgstr "Nag-expire o na-invalidate ang iyong session. Mag-log in muli bago mag-save."
+
+msgid "template.editor.error_waf_blocked"
+msgstr "Hinarang ng web application firewall (ModSecurity) ang request na ito: HTTP 403 sa %(endpoint)s nang %(time)s. Hanapin ang rule id sa entry ng error log ng BunkerWeb para sa request na iyon."
 
 msgid "template.editor.heading_create"
 msgstr "Lumikha ng template"
@@ -9150,6 +10215,12 @@ msgstr "%(uploaded)s ng %(total)s na config ang na-upload. Nawawala pa rin: %(mi
 
 msgid "template.editor.missing_configs_upload_success"
 msgstr "Mga config file na matagumpay na na-upload: %(count)s"
+
+msgid "template.editor.mode_desc"
+msgstr "Compose edits the template field by field; Raw edits its JSON."
+
+msgid "template.editor.mode_label"
+msgstr "Edit mode"
 
 msgid "template.editor.multiselect_placeholder"
 msgstr "Pumili ng mga opsyon"
@@ -9244,6 +10315,9 @@ msgstr "Mag-drop ng template JSON file (.json lamang) upang palitan ang kasaluku
 msgid "template.editor.raw_editor_help"
 msgstr "I-edit ang kumpletong kahulugan ng template bilang JSON. Ang pagbabalik sa Easy mode ay nagva-validate at nagre-reload ng visual editor."
 
+msgid "template.editor.raw_editor_help_compose"
+msgstr "Edit the complete template definition as JSON. Switching back to Compose validates the JSON and reloads it there."
+
 msgid "template.editor.raw_editor_import_success"
 msgstr "Matagumpay na na-import ang template JSON."
 
@@ -9336,6 +10410,9 @@ msgstr "Basahin lamang"
 
 msgid "template.editor.readonly_user"
 msgstr "Mayroon kang read-only na mga pahintulot. Makipag-ugnayan sa isang administrator upang humiling ng write access."
+
+msgid "template.editor.review_help"
+msgstr "Check what the template holds, then save it."
 
 msgid "template.editor.select_config_placeholder"
 msgstr "Pumili ng config"
@@ -9493,6 +10570,18 @@ msgstr "Hindi available"
 msgid "template.editor.summary_metadata_updated"
 msgstr "Huling update"
 
+msgid "template.editor.tab_general"
+msgstr "General"
+
+msgid "template.editor.tab_has_errors"
+msgstr "Has problems"
+
+msgid "template.editor.tab_review"
+msgstr "Review"
+
+msgid "template.editor.tabs_label"
+msgstr "Template content"
+
 msgid "template.editor.validation_config_name_required"
 msgstr "Kailangan ng pangalan ng config kapag may tinukoy na config."
 
@@ -9634,6 +10723,9 @@ msgstr "Na-import ang template na %(template)s."
 msgid "templates.flash.no_templates_selected_deletion"
 msgstr "Walang napiling template na tatanggalin."
 
+msgid "templates.flash.redacted_cannot_be_saved"
+msgstr "A template holding redacted settings cannot be saved. Reload it with write access and try again."
+
 msgid "templates.flash.replaced"
 msgstr "Napalitan ang template na %(template)s."
 
@@ -9730,6 +10822,9 @@ msgstr "Maghanap ng mga template..."
 msgid "templates.subtitle"
 msgstr "Mga reusable na template ng configuration para sa iyong mga serbisyo — i-bundle ang mga setting, hakbang, at custom na configuration, pagkatapos ay lumikha, kopyahin, o tanggalin ang mga ito."
 
+msgid "templates.tab_installed"
+msgstr "Installed"
+
 msgid "templates.tag.config"
 msgstr "Pasadyang configuration: %(name)s"
 
@@ -9742,6 +10837,12 @@ msgstr "Plugin: %(name)s"
 msgid "templates.title"
 msgstr "Mga template ng serbisyo"
 
+msgid "templates.type.custom"
+msgstr "Custom"
+
+msgid "templates.type.plugin"
+msgstr "Plugin"
+
 msgid "theme.dark"
 msgstr "Madilim"
 
@@ -9753,6 +10854,9 @@ msgstr "Sistema"
 
 msgid "threatmap.attacks_24h"
 msgstr "Na-block, nakaraang 24 na oras"
+
+msgid "threatmap.attacks_blocked"
+msgstr "Attacks blocked"
 
 msgid "threatmap.attacks_today"
 msgstr "Mga pag-atake ngayong araw"
@@ -9790,6 +10894,9 @@ msgstr "Naka-off ang pag-iimbak ng mga ulat"
 msgid "threatmap.empty_help"
 msgstr "Maaaring walang request na hinarang sa nakaraang 24 na oras, o hindi pa nakukuha ang mga ulat."
 
+msgid "threatmap.empty_list"
+msgstr "Nothing blocked in the last 24 hours"
+
 msgid "threatmap.empty_title"
 msgstr "Walang hinarang sa panahong ito"
 
@@ -9808,6 +10915,18 @@ msgstr "Umaabot ang mga ulat sa database mga isang beses kada minuto, kaya nahuh
 msgid "threatmap.fullscreen"
 msgstr "Buong screen"
 
+msgid "threatmap.last_24h"
+msgstr "Last 24 hours"
+
+msgid "threatmap.live"
+msgstr "Live"
+
+msgid "threatmap.live_paused"
+msgstr "Live feed paused"
+
+msgid "threatmap.live_resumed"
+msgstr "Live feed resumed"
+
 msgid "threatmap.map_sub"
 msgstr "Ipinapakita ng mga arko ang bansang pinagmulan, hindi ang eksaktong lokasyon"
 
@@ -9822,6 +10941,18 @@ msgstr "walang lokasyon"
 
 msgid "threatmap.open_live"
 msgstr "Live na view"
+
+msgid "threatmap.pause_live"
+msgstr "Pause live"
+
+msgid "threatmap.paused"
+msgstr "Paused"
+
+msgid "threatmap.reason_caption"
+msgstr "%(share)s of blocked requests"
+
+msgid "threatmap.resume_live"
+msgstr "Resume live"
 
 msgid "threatmap.rolling_window"
 msgstr "Gumagalaw na saklaw ng oras, nire-refresh kada humigit-kumulang 30 segundo"
@@ -9838,11 +10969,17 @@ msgstr "Tumigil na sa pag-update ang mga bilang na ito. Hindi tumutugon ang metr
 msgid "threatmap.subtitle"
 msgstr "Kung saan nanggaling ang trapikong hinarang ng iyong mga instance sa nakaraang 24 na oras."
 
+msgid "threatmap.target_caption"
+msgstr "%(count)s attacks blocked"
+
 msgid "threatmap.ticker_caption"
 msgstr "Mga pinakahuling na-block na kahilingan"
 
 msgid "threatmap.ticker_title"
 msgstr "Mga live na kaganapan"
+
+msgid "threatmap.top_country"
+msgstr "Top: %(name)s"
 
 msgid "threatmap.top_origins"
 msgstr "Pangunahing pinagmulan"
@@ -9862,8 +10999,20 @@ msgstr "Pangunahing target"
 msgid "threatmap.updated"
 msgstr "Na-update"
 
+msgid "threatmap.updated_just_now"
+msgstr "Updated just now"
+
+msgid "threatmap.updated_minutes"
+msgstr "Updated %(count)s min ago"
+
+msgid "threatmap.updated_seconds"
+msgstr "Updated %(count)s s ago"
+
 msgid "timings.all_phases"
 msgstr "Lahat ng yugto"
+
+msgid "timings.all_plugins"
+msgstr "All plugins"
 
 msgid "timings.calls"
 msgstr "Mga tawag"
@@ -9883,6 +11032,12 @@ msgstr "Naka-off ang pagsukat ng oras ng plugin"
 msgid "timings.export_csv"
 msgstr "I-export sa CSV"
 
+msgid "timings.filters"
+msgstr "Filters"
+
+msgid "timings.filters_reset"
+msgstr "Reset"
+
 msgid "timings.flash.error_fetching_plugin_timings"
 msgstr "Error habang kinukuha ang mga plugin timing: %(message)s"
 
@@ -9898,6 +11053,12 @@ msgstr "Karaniwan"
 msgid "timings.mean_request"
 msgstr "Karaniwang request"
 
+msgid "timings.min_calls"
+msgstr "Minimum calls"
+
+msgid "timings.min_mean"
+msgstr "Minimum mean (µs)"
+
 msgid "timings.no_match"
 msgstr "Walang oras na tumutugma sa mga filter na ito"
 
@@ -9909,6 +11070,9 @@ msgstr "Hindi tumatakbo nang isang beses bawat kahilingan ang yugtong ito, kaya 
 
 msgid "timings.partial"
 msgstr "Hindi sumagot ang ilang instance. Ang mga bilang sa ibaba ay para sa mga sumagot."
+
+msgid "timings.per_request_us"
+msgstr "Microseconds per request"
 
 msgid "timings.phase"
 msgstr "Yugto"
@@ -9936,6 +11100,12 @@ msgstr "Bahagi"
 
 msgid "timings.share_help"
 msgstr "Ang bahagi ay kabuuang oras ng plugin kumpara sa kabuuang oras ng request. Ang mga yugtong hindi tumatakbo nang isang beses bawat request — pagsisimula ng worker, background timer at internal API — ay walang bahagi at nagpapakita ng gitling."
+
+msgid "timings.slowest"
+msgstr "Slowest plugins"
+
+msgid "timings.slowest_sub"
+msgstr "Mean time added to one request"
 
 msgid "timings.subtitle"
 msgstr "Tagal ng bawat plugin sa bawat yugto ng request, binabasa nang live mula sa lahat ng instance at pinagsasama."
@@ -10068,6 +11238,9 @@ msgstr "Burahin ang %(name)s"
 
 msgid "tooltip.button.delete_workflow"
 msgstr "Burahin ang %(name)s"
+
+msgid "tooltip.button.edit_ban"
+msgstr "Edit reason or expiration"
 
 msgid "tooltip.button.edit_redirect"
 msgstr "I-edit ang %(name)s"
@@ -10311,6 +11484,9 @@ msgstr "I-clone ang Serbisyo na %(name)s"
 
 msgid "tooltip.link.clone_template"
 msgstr "I-clone ang Template na %(template)s"
+
+msgid "tooltip.link.configure_service"
+msgstr "Configure service %(service)s"
 
 msgid "tooltip.link.download_file"
 msgstr "I-download ang %(filename)s"
@@ -10702,6 +11878,9 @@ msgstr "Mode ng seguridad ng serbisyo (I-block o I-detect)"
 msgid "tooltip.table.services.select_all"
 msgstr "Piliin ang lahat ng Serbisyo"
 
+msgid "tooltip.table.services.status"
+msgstr "Status of the Service (Online or Draft)"
+
 msgid "tooltip.table.services.template"
 msgstr "Ang template na ginagamit ng Serbisyo"
 
@@ -10807,6 +11986,9 @@ msgstr "Pagkaantala sa segundo sa pagitan ng mga ulit ng ZeroSSL API."
 msgid "totp.cant_access"
 msgstr "Hindi makakuha ng access sa iyong authenticator?"
 
+msgid "totp.code_aria"
+msgstr "6-digit authentication code"
+
 msgid "totp.flash.database_read_only_recovery_code_used"
 msgstr "Read-only ang database, mananatiling valid ang recovery code na ginamit mo."
 
@@ -10836,6 +12018,9 @@ msgstr "Ilagay ang code mula sa iyong app ng authenticator."
 
 msgid "totp.subtitle_security_key"
 msgstr "Kumpirmahin na ikaw nga gamit ang iyong security key."
+
+msgid "totp.success.security_key"
+msgstr "Security key verified"
 
 msgid "totp.title"
 msgstr "Dalawang-Hakbang"
@@ -11146,6 +12331,9 @@ msgstr "Ang field na ito"
 msgid "validation.dns_challenge_field_required"
 msgstr "Kinakailangan ang field na ito kapag gumagamit ng DNS challenge."
 
+msgid "validation.email_invalid"
+msgstr "Enter a valid email address."
+
 msgid "validation.invalid_date"
 msgstr "Hindi valid na petsa"
 
@@ -11176,11 +12364,20 @@ msgstr "Kailangan ang %(field)s."
 msgid "validation.server_name_check_failed"
 msgstr "Nabigo ang pagsusuri sa pangalan ng server"
 
+msgid "validation.server_name_check_unavailable"
+msgstr "The server name could not be checked from here."
+
 msgid "validation.server_name_choose_different"
 msgstr "Pumili ng ibang pangalan ng server."
 
 msgid "validation.server_name_invalid"
 msgstr "Hindi wasto ang pangalan ng server."
+
+msgid "validation.server_name_named_not_unique"
+msgstr "Server name \"%(name)s\" is not unique."
+
+msgid "validation.server_name_not_checked"
+msgstr "Server name not checked"
 
 msgid "validation.server_name_not_unique"
 msgstr "Hindi natatangi ang pangalan ng server."
@@ -11197,6 +12394,9 @@ msgstr "Kailangan ng serbisyo para sa isang ban na tukoy sa serbisyo."
 msgid "validation.zerossl_email_or_api_key_required"
 msgstr "Nangangailangan ang ZeroSSL ng email o ZeroSSL API key."
 
+msgid "web_cache.all_states"
+msgstr "All states"
+
 msgid "web_cache.available"
 msgstr "Magagamit"
 
@@ -11208,9 +12408,6 @@ msgstr "Estado"
 
 msgid "web_cache.cached_files"
 msgstr "Mga naka-cache na file"
-
-msgid "web_cache.compact"
-msgstr "Siksik"
 
 msgid "web_cache.counters_window"
 msgstr "Mula nang i-restart ang bawat instance"
@@ -11271,6 +12468,18 @@ msgstr "Rate ng pag-hit"
 
 msgid "web_cache.instance"
 msgstr "Instansya"
+
+msgid "web_cache.instances"
+msgstr "Instances"
+
+msgid "web_cache.instances_none"
+msgstr "No instance matches the search or the filter."
+
+msgid "web_cache.instances_search"
+msgstr "Search instance, host or path"
+
+msgid "web_cache.instances_sub"
+msgstr "%(reporting)s of %(total)s reporting"
 
 msgid "web_cache.invalidate"
 msgstr "Pawalang-bisa"
@@ -11463,6 +12672,9 @@ msgstr "Uri ng kondisyon"
 
 msgid "workflows.aria.crowdsecField"
 msgstr "Fact ng CrowdSec"
+
+msgid "workflows.aria.deleteRule"
+msgstr "Delete rule %(n)s"
 
 msgid "workflows.aria.denyStatus"
 msgstr "Katayuan ng pagtanggi"
@@ -11911,6 +13123,9 @@ msgstr "Ang mga panuntunan ay sinusuri sa pagkakasunod-sunod at ang unang na tum
 msgid "workflows.port.active_rules"
 msgstr "%(count)s aktibo"
 
+msgid "workflows.port.attach_open"
+msgstr "Not attached: attach %(name)s to services"
+
 msgid "workflows.port.attachment"
 msgstr "Pagkakabit"
 
@@ -11961,6 +13176,12 @@ msgstr "Mga detalye ng daloy ng trabaho"
 
 msgid "workflows.port.select_workflows"
 msgstr "Pumili ng mga daloy ng trabaho"
+
+#. plural pair; 2 form(s) for fil_PH, singular in slot 0
+msgid "workflows.port.service_chip"
+msgid_plural "workflows.port.service_chip_plural"
+msgstr[0] "%(count)s service"
+msgstr[1] "%(count)s services"
 
 msgid "workflows.port.services_count"
 msgstr "Mga serbisyo: %(count)s"
@@ -12394,9 +13615,6 @@ msgstr "Anumang aksiyon"
 msgid "workflows.toolbar.any_state"
 msgstr "Anumang estado"
 
-msgid "workflows.toolbar.back_to_top"
-msgstr "Bumalik sa itaas"
-
 msgid "workflows.toolbar.collapse_all"
 msgstr "Paliitin lahat"
 
@@ -12427,8 +13645,17 @@ msgstr "Estado"
 msgid "workflows.toolbar.filters"
 msgstr "Mga filter"
 
+msgid "workflows.toolbar.first_rule"
+msgstr "Go to the first rule"
+
 msgid "workflows.toolbar.full_height"
 msgstr "Buong taas"
+
+msgid "workflows.toolbar.jump"
+msgstr "Jump in the rule list"
+
+msgid "workflows.toolbar.last_rule"
+msgstr "Go to the last rule"
 
 msgid "workflows.toolbar.limit_height"
 msgstr "Limitahan ang taas"

@@ -364,14 +364,53 @@ msgstr "Une décision couvre toute une plage : la supprimer débloque chaque IP 
 msgid "bans.crowdsec.warning.unavailable"
 msgstr "Indisponible, le résultat sera partiel : %(list)s"
 
+msgid "bans.edit.current"
+msgstr "Actuellement :"
+
+msgid "bans.edit.expiration"
+msgstr "Expiration"
+
+msgid "bans.edit.keep_current"
+msgstr "Conserver le réglage actuel"
+
+msgid "bans.edit.lead_prefix"
+msgstr "Bannissement pour"
+
+msgid "bans.edit.lead_suffix"
+msgstr "Les modifications s’appliquent à toutes les instances."
+
+msgid "bans.edit.reason_help"
+msgstr "Affiché dans la liste des bannissements et dans les rapports."
+
+msgid "bans.edit.submit"
+msgstr "Enregistrer"
+
+msgid "bans.edit.title"
+msgstr "Modifier le bannissement"
+
+msgid "bans.empty.countries_text"
+msgstr "Les bannissements dont l’adresse IP est localisée sont comptabilisés par pays."
+
+msgid "bans.empty.reasons_text"
+msgstr "Chaque bannissement est comptabilisé sous la règle ou le plugin qui l’a déclenché."
+
+msgid "bans.empty.title"
+msgstr "Aucun bannissement actif"
+
 msgid "bans.flash.ban_failed"
 msgstr "Échec du bannissement de %(ip)s : %(error)s"
+
+msgid "bans.flash.ban_not_found"
+msgstr "Aucun bannissement actif pour %(ip)s."
 
 msgid "bans.flash.ban_success"
 msgstr "%(ip)s banni avec succès."
 
 msgid "bans.flash.custom_end_date_in_past"
 msgstr "La date de fin de bannissement personnalisée pour %(ip)s doit être future"
+
+msgid "bans.flash.edit_lease_refused"
+msgstr "Le bannissement de %(ip)s est géré par CrowdSec et ne peut pas être modifié."
 
 msgid "bans.flash.invalid_ban_selection_mode"
 msgstr "Mode de sélection des bannissements invalide."
@@ -490,8 +529,35 @@ msgstr "Tout effacer"
 msgid "bans.page.import"
 msgstr "Importer"
 
+msgid "bans.permanent_warning"
+msgstr "Un bannissement permanent n’expire jamais et doit être levé manuellement."
+
+msgid "bans.stats.card.by_country"
+msgstr "Bannissements par pays"
+
+msgid "bans.stats.card.by_country_subtitle"
+msgstr "Origine des bannissements actifs"
+
 msgid "bans.stats.card.by_reason"
 msgstr "Bannissements par motif"
+
+msgid "bans.stats.card.by_reason_subtitle"
+msgstr "Part des bannissements actifs"
+
+msgid "bans.stats.card.time_left"
+msgstr "Temps restant"
+
+msgid "bans.stats.card.time_left_subtitle"
+msgstr "Bannissements actifs par durée restante"
+
+msgid "bans.stats.center.active"
+msgstr "bannissements actifs"
+
+msgid "bans.stats.center.countries"
+msgstr "pays"
+
+msgid "bans.stats.head.bans"
+msgstr "Bannissements"
 
 msgid "bans.stats.reasons.head_reason"
 msgstr "Motif"
@@ -508,17 +574,71 @@ msgstr "IP + CIDR"
 msgid "bans.stats.tile.countries"
 msgstr "Pays"
 
+msgid "bans.stats.tile.countries_caption"
+msgstr "En tête : %(list)s"
+
 msgid "bans.stats.tile.expiring"
 msgstr "Expiration ≤ 1 h"
 
 msgid "bans.stats.tile.expiring_caption"
 msgstr "Rotation automatique"
 
+msgid "bans.stats.tile.global"
+msgstr "Portée globale"
+
+msgid "bans.stats.tile.global_caption"
+msgstr "%(count)s sur un seul service"
+
+msgid "bans.stats.tile.manual"
+msgstr "Manuels"
+
+msgid "bans.stats.tile.manual_caption"
+msgstr "Ajoutés par un administrateur"
+
 msgid "bans.stats.tile.permanent"
 msgstr "Bannissements permanents"
 
+msgid "bans.stats.tile.permanent_caption"
+msgstr "N’expirent pas automatiquement"
+
+msgid "bans.stats.tile.single_ips"
+msgstr "Adresses IP individuelles"
+
+msgid "bans.stats.tile.single_ips_caption"
+msgstr "IPv4 %(v4)s · IPv6 %(v6)s"
+
+msgid "bans.stats.tile.top_reason"
+msgstr "Motif principal"
+
+msgid "bans.stats.tile.top_reason_caption"
+msgstr "%(reason)s · %(count)s sur %(total)s"
+
+msgid "bans.stats.time_left.gt_7d"
+msgstr "> 7 j"
+
+msgid "bans.stats.time_left.le_1h"
+msgstr "≤ 1 h"
+
+msgid "bans.stats.time_left.le_24h"
+msgstr "1 – 24 h"
+
+msgid "bans.stats.time_left.le_7d"
+msgstr "1 – 7 j"
+
+msgid "bans.stats.time_left.permanent"
+msgstr "Permanent"
+
+msgid "bans.stats.time_left.soon"
+msgstr "prennent fin dans l’heure"
+
 msgid "bans.subtitle"
 msgstr "Adresses IP bloquées sur vos instances BunkerWeb — ajoutez, supprimez ou ajustez les durées de blocage."
+
+msgid "bans.tab.active"
+msgstr "Bannissements actifs"
+
+msgid "bans.tab.trends"
+msgstr "Tendances"
 
 msgid "breadcrumb.about"
 msgstr "À propos"
@@ -691,6 +811,12 @@ msgstr "Copier les données brutes"
 msgid "button.copy_visible"
 msgstr "Copier les éléments visibles"
 
+msgid "button.create"
+msgstr "Créer"
+
+msgid "button.create_and_customize"
+msgstr "Créer et personnaliser"
+
 msgid "button.create_config"
 msgstr "Créer une configuration personnalisée"
 
@@ -799,6 +925,9 @@ msgstr "AFFICHER"
 msgid "button.need_help"
 msgstr "Besoin d’aide ?"
 
+msgid "button.new_service"
+msgstr "Nouveau service"
+
 msgid "button.news"
 msgstr "Actualités"
 
@@ -904,6 +1033,9 @@ msgstr "Montrez-moi"
 msgid "button.sign_in_with_passkey"
 msgstr "Se connecter avec une clé d'accès"
 
+msgid "button.signing_in"
+msgstr "Connexion en cours…"
+
 msgid "button.stop"
 msgstr "Arrêter"
 
@@ -919,6 +1051,9 @@ msgstr "Débannir"
 msgid "button.unban_all_filtered"
 msgstr "Lever tous les bannissements correspondants"
 
+msgid "button.undo"
+msgstr "Annuler"
+
 msgid "button.update_duration"
 msgstr "Modifier la durée du bannissement"
 
@@ -927,6 +1062,9 @@ msgstr "Modifier la durée de tous les bannissements correspondants"
 
 msgid "button.update_key"
 msgstr "Mettre à jour la clé"
+
+msgid "button.update_password"
+msgstr "Modifier le mot de passe"
 
 msgid "button.upload_photo"
 msgstr "Importer une nouvelle photo"
@@ -939,6 +1077,9 @@ msgstr "Utiliser le modèle"
 
 msgid "button.verify"
 msgstr "Vérifier"
+
+msgid "button.verifying"
+msgstr "Vérification en cours…"
 
 msgid "button.view"
 msgstr "Afficher"
@@ -954,6 +1095,27 @@ msgstr "Révoquer les autres sessions"
 
 msgid "button.wrap"
 msgstr "Retour à la ligne"
+
+msgid "cache.age.fresh"
+msgstr "récents (< 24 h)"
+
+msgid "cache.age.gt_7d"
+msgstr "> 7 j"
+
+msgid "cache.age.lt_1h"
+msgstr "< 1 h"
+
+msgid "cache.age.lt_24h"
+msgstr "1 – 24 h"
+
+msgid "cache.age.lt_7d"
+msgstr "1 – 7 j"
+
+msgid "cache.card.age"
+msgstr "Âge des fichiers"
+
+msgid "cache.card.age_sub"
+msgstr "Temps depuis la dernière actualisation"
 
 msgid "cache.flash.api_unavailable"
 msgstr "API indisponible : %(message)s"
@@ -1234,6 +1396,27 @@ msgstr "La validité doit être comprise entre 1 et 825 jours"
 msgid "certificates.flash.validity_whole_number"
 msgstr "La validité doit être un nombre entier de jours"
 
+msgid "certificates.horizon.d14"
+msgstr "≤ 14 jours"
+
+msgid "certificates.horizon.d30"
+msgstr "15 – 30 jours"
+
+msgid "certificates.horizon.d60"
+msgstr "31 – 60 jours"
+
+msgid "certificates.horizon.due"
+msgstr "Expirés ou arrivant à échéance sous 30 jours"
+
+msgid "certificates.horizon.later"
+msgstr "> 60 jours"
+
+msgid "certificates.horizon.subtitle"
+msgstr "Certificats par durée de validité restante"
+
+msgid "certificates.horizon.title"
+msgstr "Échéances"
+
 msgid "certificates.issuer"
 msgstr "Émetteur"
 
@@ -1249,6 +1432,12 @@ msgstr "Déposez la clé privée correspondante ici"
 msgid "certificates.key_limit"
 msgstr "Maximum 1 Mio ; chiffrée au repos et jamais téléchargeable"
 
+msgid "certificates.key_types.subtitle"
+msgstr "Algorithme et taille"
+
+msgid "certificates.key_types.title"
+msgstr "Types de clés"
+
 msgid "certificates.last_error"
 msgstr "Dernière erreur"
 
@@ -1257,6 +1446,9 @@ msgstr "Marquer comme l'affectation principale pour ce service"
 
 msgid "certificates.managed"
 msgstr "Certificats gérés"
+
+msgid "certificates.new_certificate"
+msgstr "Nouveau certificat"
 
 msgid "certificates.new_selfsigned"
 msgstr "Nouveau certificat auto-signé"
@@ -1402,8 +1594,62 @@ msgstr "Valide à partir du"
 msgid "certificates.valid_to"
 msgstr "Valide jusqu'au"
 
+msgid "charts.details"
+msgstr "Détails"
+
+msgid "charts.legend.item"
+msgstr "Élément"
+
+msgid "charts.legend.value"
+msgstr "Valeur"
+
+msgid "charts.modal.count"
+msgstr "%(count)s éléments"
+
+msgid "charts.modal.no_match"
+msgstr "Aucune ligne correspondante"
+
+msgid "charts.modal.search"
+msgstr "Rechercher…"
+
+msgid "charts.others"
+msgstr "autres"
+
+msgid "charts.pager.next"
+msgstr "Page suivante"
+
+msgid "charts.pager.previous"
+msgstr "Page précédente"
+
+msgid "charts.pager.range"
+msgstr "%(from)s–%(to)s sur %(total)s"
+
+msgid "charts.rank.rows_shown"
+msgstr "Lignes affichées"
+
+msgid "charts.rank.top_n"
+msgstr "Top %(n)s"
+
+msgid "charts.toolbar.export_csv"
+msgstr "Télécharger en CSV"
+
+msgid "charts.toolbar.export_png"
+msgstr "Télécharger en PNG"
+
+msgid "charts.toolbar.export_svg"
+msgstr "Télécharger en SVG"
+
+msgid "charts.toolbar.menu"
+msgstr "Menu du graphique"
+
 msgid "compose.always_on"
 msgstr "Toujours actif"
+
+msgid "compose.col.origin"
+msgstr "Origine"
+
+msgid "compose.col.value"
+msgstr "Valeur"
 
 msgid "compose.count"
 msgstr "%(on)s sur · %(total)s disponible · %(locked)s verrouillé"
@@ -1413,6 +1659,9 @@ msgstr "%(count)s configuré"
 
 msgid "compose.filter.all"
 msgstr "Tous"
+
+msgid "compose.filter.all_types"
+msgstr "Tous les types"
 
 msgid "compose.filter.changed"
 msgstr "Modifié"
@@ -1452,6 +1701,33 @@ msgstr "Définir une valeur…"
 
 msgid "compose.show_more"
 msgstr "Afficher plus de %(count)s"
+
+msgid "compose.tile.disabled_cap"
+msgstr "Inactifs pour ce service"
+
+msgid "compose.tile.disabled_cap_global"
+msgstr "Peuvent rester actifs par service"
+
+msgid "compose.tile.disabled_global"
+msgstr "Désactivés globalement"
+
+msgid "compose.tile.enabled_cap"
+msgstr "Y compris les plugins toujours actifs"
+
+msgid "compose.tile.enabled_global"
+msgstr "Activés globalement"
+
+msgid "compose.tile.overridden"
+msgstr "Modifiés"
+
+msgid "compose.tile.overridden_cap"
+msgstr "Différents de la valeur par défaut du plugin"
+
+msgid "compose.tile.plugins_cap"
+msgstr "Avec un paramètre applicable ici"
+
+msgid "compose.tile.services_cap"
+msgstr "Configurés sur cette instance"
 
 msgid "compose.unavailable"
 msgstr "La liste des plugins ne peut pas être chargée, donc cette page ne peut pas être modifiée en toute sécurité. Rechargez-la une fois que l’API répond."
@@ -1548,6 +1824,15 @@ msgstr "Type de configuration"
 
 msgid "configs.console.view"
 msgstr "Voir la configuration"
+
+msgid "configs.empty.import"
+msgstr "Importer"
+
+msgid "configs.empty.text"
+msgstr "Les configurations personnalisées ajoutent des directives NGINX ou ModSecurity à tous les services ou à un seul."
+
+msgid "configs.empty.title"
+msgstr "Aucune configuration personnalisée"
 
 msgid "configs.flash.all_selected_custom_configs_could_not"
 msgstr "Toutes les configurations personnalisées sélectionnées sont introuvables, ne sont pas des configurations personnalisées UI/API ou sont déjà converties."
@@ -2987,7 +3272,7 @@ msgid "dashboard.chart.blocking_status.time"
 msgstr "Heure"
 
 msgid "dashboard.chart.blocking_status.title"
-msgstr "Évolution des blocages"
+msgstr "Historique des blocages"
 
 msgid "dashboard.chart.legend.count"
 msgstr "Nombre"
@@ -3001,8 +3286,38 @@ msgstr "Part"
 msgid "dashboard.chart.request_status.blocked"
 msgstr "Requêtes bloquées"
 
+msgid "dashboard.chart.request_status.class_2xx"
+msgstr "%(code)s Succès"
+
+msgid "dashboard.chart.request_status.class_3xx"
+msgstr "%(code)s Redirection"
+
+msgid "dashboard.chart.request_status.class_4xx"
+msgstr "%(code)s Erreur client"
+
+msgid "dashboard.chart.request_status.class_5xx"
+msgstr "%(code)s Erreur serveur"
+
+msgid "dashboard.chart.request_status.class_other"
+msgstr "HTTP %(code)s"
+
+msgid "dashboard.chart.request_status.http_200"
+msgstr "200 OK"
+
+msgid "dashboard.chart.request_status.http_301"
+msgstr "301 Déplacé"
+
+msgid "dashboard.chart.request_status.http_302"
+msgstr "302 Redirection"
+
 msgid "dashboard.chart.request_status.http_304"
 msgstr "304 Non modifié"
+
+msgid "dashboard.chart.request_status.http_401"
+msgstr "401 Non autorisé"
+
+msgid "dashboard.chart.request_status.http_403"
+msgstr "403 Bloqué"
 
 msgid "dashboard.chart.request_status.http_404"
 msgstr "404 Introuvable"
@@ -3017,7 +3332,7 @@ msgid "dashboard.chart.timeseries.series"
 msgstr "Bloquées"
 
 msgid "dashboard.chart.timeseries.title"
-msgstr "Requêtes bloquées au fil du temps (plage sélectionnée)"
+msgstr "Requêtes bloquées (période sélectionnée)"
 
 msgid "dashboard.chart.tooltip.blocked_one"
 msgstr "%(count)s bloquée"
@@ -3065,7 +3380,7 @@ msgid "dashboard.mini.scheduled"
 msgstr "planifié"
 
 msgid "dashboard.panel.blocking_sub"
-msgstr "Bloquées et autorisées"
+msgstr "7 derniers jours, par heure. Indépendant du sélecteur de plage."
 
 msgid "dashboard.panel.map_sub"
 msgstr "Survolez pour afficher les détails"
@@ -3088,8 +3403,14 @@ msgstr "bloquée sur %(total)s au total"
 msgid "dashboard.status.free_plan"
 msgstr "Plan gratuit"
 
+msgid "dashboard.status.open_source_edition"
+msgstr "Édition open source"
+
 msgid "dashboard.status.renews"
 msgstr "Renouvellement"
+
+msgid "dashboard.status.see_pro_plans"
+msgstr "Voir les offres PRO"
 
 msgid "dashboard.status.services_licensed"
 msgstr "%(count)s services sous licence"
@@ -3652,6 +3973,9 @@ msgstr "Erreur serveur"
 msgid "error.ban_update_failed"
 msgstr "Échec de la mise à jour de la durée du bannissement. Veuillez réessayer."
 
+msgid "error.config_task_lost"
+msgstr "Votre dernière modification n’a pas été enregistrée, car la tâche chargée de l’appliquer a été interrompue. Vérifiez la page et réessayez."
+
 msgid "error.passkey_registration_failed"
 msgstr "Impossible d’enregistrer cette clé d’accès. Veuillez réessayer."
 
@@ -3686,7 +4010,7 @@ msgid "flash.check_jobs_for_details"
 msgstr "Consultez la page Tâches pour plus de détails."
 
 msgid "flash.configuration_pending_instance"
-msgstr "Configuration pas encore appliquée — en attente qu'une instance démarre."
+msgstr "Configuration pas encore appliquée — la livraison est différée et sera retentée automatiquement."
 
 msgid "flash.cors_or_ajax_request_required"
 msgstr "Requête CORS ou AJAX requise"
@@ -3768,6 +4092,9 @@ msgstr "Confidentialité"
 
 msgid "footer.support"
 msgstr "Assistance"
+
+msgid "form.aria.show_password"
+msgstr "Afficher le mot de passe"
 
 msgid "form.checkbox.include_attached_configs"
 msgstr "Inclure les configurations personnalisées associées"
@@ -4204,6 +4531,12 @@ msgstr "Taille du datastore interne."
 msgid "general.settings.DATASTORE_MEMORY_SIZE.label"
 msgstr "Taille mémoire du datastore"
 
+msgid "general.settings.DNS_FAILURE_CACHE_TIME.help"
+msgstr "Durée en secondes (1 à 3600) pendant laquelle un échec de requête DNS (timeout, SERVFAIL, REFUSED) est mémorisé avant d'être renvoyé. Un échec mémorisé n'est jamais traité comme un enregistrement absent."
+
+msgid "general.settings.DNS_FAILURE_CACHE_TIME.label"
+msgstr "Durée de mémorisation des échecs DNS"
+
 msgid "general.settings.DNS_RESOLVERS.help"
 msgstr "Adresses DNS des résolveurs à utiliser."
 
@@ -4618,6 +4951,36 @@ msgstr "Paramètre instances manquant sur /instances/stop."
 msgid "instances.flash.no_instance_selected"
 msgstr "Aucune instance sélectionnée."
 
+msgid "instances.fleet.last_seen.subtitle"
+msgstr "Temps écoulé depuis le dernier signal de chaque instance"
+
+msgid "instances.fleet.last_seen.title"
+msgstr "Dernier signal"
+
+msgid "instances.fleet.last_seen.within"
+msgstr "sur %(total)s en 30 s ou moins"
+
+msgid "instances.fleet.seen.gt1h"
+msgstr "> 1 h"
+
+msgid "instances.fleet.seen.lt1h"
+msgstr "5 min – 1 h"
+
+msgid "instances.fleet.seen.lt30"
+msgstr "< 30 s"
+
+msgid "instances.fleet.seen.lt5m"
+msgstr "30 s – 5 min"
+
+msgid "instances.fleet.seen.never"
+msgstr "Jamais"
+
+msgid "instances.fleet.types.subtitle"
+msgstr "Mode de déploiement de chaque instance"
+
+msgid "instances.fleet.types.title"
+msgstr "Types d’intégration"
+
 msgid "instances.loading"
 msgstr "En cours de chargement"
 
@@ -4660,6 +5023,24 @@ msgstr "Date de début"
 msgid "job.history.success"
 msgstr "Succès"
 
+msgid "jobs.card.failures"
+msgstr "Échecs"
+
+msgid "jobs.card.failures_details"
+msgstr "Exécutions en échec"
+
+msgid "jobs.card.failures_sub"
+msgstr "Échecs par jour · 7 derniers jours"
+
+msgid "jobs.card.runs"
+msgstr "Exécutions"
+
+msgid "jobs.card.runs_center"
+msgstr "réussite"
+
+msgid "jobs.card.runs_sub"
+msgstr "Par résultat · exécutions enregistrées"
+
 msgid "jobs.card.sub"
 msgstr "Exécutées par le planificateur à leur propre intervalle, ou à la demande"
 
@@ -4684,11 +5065,20 @@ msgstr "Paramètre jobs manquant sur /jobs/run."
 msgid "jobs.flash.no_jobs_selected"
 msgstr "Aucune tâche sélectionnée."
 
+msgid "jobs.run_confirm.text"
+msgstr "Le planificateur exécute ces tâches en arrière-plan :"
+
+msgid "jobs.run_confirm.title"
+msgstr "Exécuter maintenant"
+
 msgid "jobs.subtitle"
 msgstr "Tâches planifiées et ponctuelles exécutées par le planificateur BunkerWeb — suivez leur statut et exécutez-les à la demande."
 
 msgid "jobs.tile.async"
 msgstr "Asynchrone"
+
+msgid "jobs.tile.failed_caption"
+msgstr "Voir l’historique des exécutions"
 
 msgid "jobs.tile.failed_last_run"
 msgstr "Échec de la dernière exécution"
@@ -4696,8 +5086,17 @@ msgstr "Échec de la dernière exécution"
 msgid "jobs.tile.reload_required"
 msgstr "Recharge nécessaire"
 
+msgid "jobs.tile.success"
+msgstr "Exécutions réussies"
+
+msgid "jobs.tile.success_caption"
+msgstr "%(pct)s %% des %(runs)s exécutions enregistrées"
+
 msgid "jobs.tile.total"
 msgstr "Nombre total de tâches"
+
+msgid "jobs.tile.total_caption"
+msgstr "Sur %(count)s plugins"
 
 msgid "legend.locked_settings_annotation"
 msgstr "Verrouillé (%(method)s)"
@@ -4834,6 +5233,9 @@ msgstr "Exécution des plugins de la tâche sélectionnée : %(jobs)s"
 msgid "loading.jobs.run_other"
 msgstr "Exécution des plugins des tâches sélectionnées : %(jobs)s"
 
+msgid "loading.login.signed_in"
+msgstr "Vous êtes connecté. Redirection en cours…"
+
 msgid "loading.plugins.delete_one"
 msgstr "Suppression du plugin : %(plugins)s"
 
@@ -4906,11 +5308,11 @@ msgstr "Enregistrement des paramètres %(plugin)s du service %(service)s"
 msgid "loading.services.save_template"
 msgstr "Enregistrement des paramètres du modèle du service %(service)s"
 
-msgid "loading.totp.security_key"
-msgstr "Validation de la clé de sécurité."
+msgid "loading.totp.security_key_verified"
+msgstr "Clé de sécurité vérifiée. Redirection en cours…"
 
-msgid "loading.totp.token"
-msgstr "Validation du jeton TOTP."
+msgid "loading.totp.verified"
+msgstr "Code vérifié. Redirection en cours…"
 
 msgid "login.flash.couldn_t_log_please_try_again"
 msgstr "Impossible de vous connecter, veuillez réessayer"
@@ -4939,6 +5341,9 @@ msgstr "ou utilisez votre mot de passe"
 msgid "login.subtitle"
 msgstr "Connectez-vous à votre compte BunkerWeb"
 
+msgid "login.success.passkey"
+msgstr "Connexion avec une clé d’accès réussie"
+
 msgid "login.title"
 msgstr "Se connecter"
 
@@ -4959,6 +5364,9 @@ msgstr "Développer"
 
 msgid "logs.filter_levels"
 msgstr "Niveaux"
+
+msgid "logs.flash.admin_only"
+msgstr "The logs are restricted to administrators"
 
 msgid "logs.flash.invalid_file_path"
 msgstr "Chemin de fichier invalide"
@@ -5011,6 +5419,9 @@ msgstr "Lignes"
 msgid "logs.live_title"
 msgstr "Journaux en direct"
 
+msgid "logs.live_trimmed_notice"
+msgstr "%(count)s lignes anciennes écartées. Affichage des %(limit)s dernières lignes. Sélectionnez un fichier pour consulter ou télécharger les journaux plus anciens."
+
 msgid "logs.main_logs"
 msgstr "Journaux principaux"
 
@@ -5050,6 +5461,9 @@ msgstr "Agrandir"
 msgid "logs.trimmed_notice"
 msgstr "--- %(count)s anciennes lignes de log ont été supprimées pour les performances ---"
 
+msgid "main.flash.change_still_applying"
+msgstr "La modification est enregistrée et BunkerWeb est encore en train de l'appliquer. En cas d'échec, l'erreur s'affiche sur la prochaine page que vous ouvrirez."
+
 msgid "main.flash.database_connection_read_only_mode_no"
 msgstr "La connexion à la base de données est en mode lecture seule : aucune modification possible."
 
@@ -5058,6 +5472,12 @@ msgstr "Les dernières modifications n'ont pas pu être appliquées car elles cr
 
 msgid "main.flash.failover_message"
 msgstr "Message de basculement :"
+
+msgid "main.flash.failover_reload_deferred"
+msgstr "NGINX n'a pas pu démarrer le dernier rechargement sur une instance : les dernières modifications ne sont pas encore appliquées. BunkerWeb réessaie automatiquement ; la raison figure ci-dessous."
+
+msgid "main.flash.failover_reload_unconfirmed"
+msgstr "NGINX n'a pas confirmé le dernier rechargement à temps. L'instance est peut-être très sollicitée : BunkerWeb vérifie à nouveau automatiquement. Si ce message persiste, consultez les journaux de BunkerWeb pour plus d'informations."
 
 msgid "main.flash.forced_status_reloaded"
 msgstr "Statut forcé à être rechargé"
@@ -5662,6 +6082,66 @@ msgstr "GRATUIT"
 msgid "plan.pro"
 msgstr "PRO"
 
+msgid "plugin.page.column.ban_scope"
+msgstr "Portée du bannissement"
+
+msgid "plugin.page.column.ban_time"
+msgstr "Durée du bannissement"
+
+msgid "plugin.page.column.code"
+msgstr "Code"
+
+msgid "plugin.page.column.count"
+msgstr "Nombre"
+
+msgid "plugin.page.column.count_time"
+msgstr "Période de comptage"
+
+msgid "plugin.page.column.country"
+msgstr "Pays"
+
+msgid "plugin.page.column.date"
+msgstr "Date"
+
+msgid "plugin.page.column.id"
+msgstr "ID"
+
+msgid "plugin.page.column.ip"
+msgstr "IP"
+
+msgid "plugin.page.column.method"
+msgstr "Méthode"
+
+msgid "plugin.page.column.port"
+msgstr "Port"
+
+msgid "plugin.page.column.reason"
+msgstr "Motif"
+
+msgid "plugin.page.column.security_mode"
+msgstr "Mode de sécurité"
+
+msgid "plugin.page.column.server_name"
+msgstr "Nom du serveur"
+
+msgid "plugin.page.column.status"
+msgstr "Statut"
+
+msgid "plugin.page.column.success"
+msgstr "Succès"
+
+msgid "plugin.page.column.threshold"
+msgstr "Seuil"
+
+msgid "plugin.page.column.uri"
+msgstr "URI"
+
+msgid "plugin.page.column.url"
+msgstr "URL"
+
+msgid "plugin.page.column.username"
+msgstr "Nom d'utilisateur"
+
 msgid "plugin.page.empty.deactivated_heading"
 msgstr "Ce plugin n'est utilisé nulle part"
 
@@ -5679,6 +6159,15 @@ msgstr "Aucune page à afficher"
 
 msgid "plugin.page.empty.restricted_title"
 msgstr "Administrateurs uniquement"
+
+msgid "plugin.page.empty.top_countries"
+msgstr "Les pays apparaissent ici dès que des requêtes en provenance de ces pays sont bloquées."
+
+msgid "plugin.page.empty.top_ips"
+msgstr "Les adresses apparaissent ici dès que des requêtes en provenance de ces adresses sont bloquées."
+
+msgid "plugin.page.empty.top_urls"
+msgstr "Les chemins apparaissent ici dès que des requêtes vers ces chemins sont bloquées."
 
 msgid "plugin.page.status.deactivated"
 msgstr "Le plugin est désactivé ; par conséquent, aucune information n'est disponible."
@@ -6016,6 +6505,9 @@ msgstr "Plugin communautaire"
 msgid "plugins.tier.core"
 msgstr "Plugin CORE"
 
+msgid "plugins.tier.external"
+msgstr "Plugin externe"
+
 msgid "plugins.tier.pro"
 msgstr "Plugin PRO"
 
@@ -6226,6 +6718,9 @@ msgstr "Le mot de passe actuel est incorrect."
 msgid "profile.flash.email_too_long_must_less_than"
 msgstr "L'e-mail est trop long. Il doit comporter moins de 256 caractères."
 
+msgid "profile.flash.email_updated"
+msgstr "Votre adresse e-mail a été enregistrée."
+
 msgid "profile.flash.missing_current_password_parameter_profile_edit"
 msgstr "Paramètre current password manquant sur /profile/edit."
 
@@ -6298,9 +6793,6 @@ msgstr "Les codes de récupération ont été actualisés avec succès. Les anci
 msgid "profile.flash.theme_invalid"
 msgstr "Le thème est invalide."
 
-msgid "profile.flash.totp_token_invalid"
-msgstr "Le jeton TOTP est invalide."
-
 msgid "profile.flash.two_factor_authentication_already_enabled"
 msgstr "L'authentification à deux facteurs est déjà activée."
 
@@ -6349,6 +6841,21 @@ msgstr "jamais utilisée"
 msgid "profile.passkey.unsupported"
 msgstr "Ce navigateur ne prend pas en charge les clés d'accès."
 
+msgid "profile.password.strength_line_fair"
+msgstr "Robustesse : Moyenne"
+
+msgid "profile.password.strength_line_good"
+msgstr "Robustesse : Bonne"
+
+msgid "profile.password.strength_line_strong"
+msgstr "Robustesse : Forte"
+
+msgid "profile.password.strength_line_too_short"
+msgstr "Robustesse : Trop court"
+
+msgid "profile.password.strength_line_weak"
+msgstr "Robustesse : Faible"
+
 msgid "profile.session.browser"
 msgstr "Navigateur"
 
@@ -6388,6 +6895,9 @@ msgstr "Gérez votre compte, sa sécurité et les sessions actives."
 msgid "profile.tab.profile"
 msgstr "Profil"
 
+msgid "profile.tab.section"
+msgstr "Section"
+
 msgid "profile.tab.security"
 msgstr "Sécurité"
 
@@ -6398,22 +6908,34 @@ msgid "profile.title"
 msgstr "Votre profil"
 
 msgid "range_picker.1h"
-msgstr "Dernière heure"
+msgstr "1 h"
 
 msgid "range_picker.24h"
-msgstr "Dernières 24 h"
+msgstr "24 h"
 
 msgid "range_picker.30d"
-msgstr "Derniers 30 jours"
+msgstr "30 j"
 
 msgid "range_picker.7d"
-msgstr "Dernière semaine"
+msgstr "7 j"
 
 msgid "range_picker.aria_label"
 msgstr "Période de temps"
 
 msgid "range_picker.custom"
 msgstr "Personnalisé"
+
+msgid "raw.invalid_lines.more"
+msgstr "… et %(count)s autres"
+
+msgid "raw.invalid_lines.not_pair"
+msgstr "Ligne %(line)s : format CLE=valeur attendu"
+
+msgid "raw.invalid_lines.title"
+msgstr "Rien n’a été enregistré. Corrigez d’abord les lignes suivantes :"
+
+msgid "raw.invalid_lines.unknown_setting"
+msgstr "Ligne %(line)s : le paramètre %(key)s est inconnu"
 
 msgid "raw_drafts.cannot_be_draft"
 msgstr "Le paramètre %(setting)s ne peut pas être mis en brouillon."
@@ -6463,14 +6985,23 @@ msgstr "Correspondance précédente"
 msgid "raw_page.tile_modified"
 msgstr "Modifiés"
 
+msgid "raw_page.tile_modified_cap"
+msgstr "Différents de la valeur par défaut"
+
 msgid "raw_page.tile_plugins"
 msgstr "Plugins"
+
+msgid "raw_page.tile_plugins_cap"
+msgstr "Avec au moins un paramètre"
 
 msgid "raw_page.tile_problems"
 msgstr "Problèmes"
 
 msgid "raw_page.tile_settings"
 msgstr "Paramètres"
+
+msgid "raw_page.tile_settings_cap"
+msgstr "Disponibles dans cet éditeur"
 
 msgid "raw_page.tiles_label"
 msgstr "Résumé de la configuration brute"
@@ -6552,6 +7083,9 @@ msgstr "Le chemin source n'est pas valide : il ne peut pas contenir d'espaces, d
 
 msgid "redirects.err.invalid_to_url"
 msgstr "La cible doit être une URL complète http:// ou https://."
+
+msgid "redirects.filter_attached"
+msgstr "Associée à un service"
 
 msgid "redirects.flash.at_least_one_service_required"
 msgstr "Au moins un service est requis"
@@ -6718,11 +7252,23 @@ msgstr "Requêtes suspectes"
 msgid "reports.bad_behavior_url"
 msgstr "URL"
 
+msgid "reports.card.attack_families.sub"
+msgstr "Part des déclenchements des principales règles"
+
 msgid "reports.card.attack_families.title"
 msgstr "Familles d'attaques"
 
 msgid "reports.card.recent.title"
 msgstr "Incidents les plus récents"
+
+msgid "reports.card.rules_share.sub"
+msgstr "Répartition des déclenchements de règles ModSecurity"
+
+msgid "reports.card.rules_share.title"
+msgstr "Répartition par règle"
+
+msgid "reports.card.top_asn.sub"
+msgstr "Part des requêtes bloquées"
 
 msgid "reports.card.top_asn.title"
 msgstr "ASNs des principaux attaquants"
@@ -6733,11 +7279,14 @@ msgstr "Attaquants principaux"
 msgid "reports.card.top_rules.title"
 msgstr "Règles ModSecurity les plus fréquemment déclenchées"
 
+msgid "reports.chart.incidents.sub"
+msgstr "Requêtes bloquées par heure"
+
 msgid "reports.chart.timeseries.series"
 msgstr "Bloqué"
 
 msgid "reports.chart.timeseries.title"
-msgstr "Requêtes bloquées au fil du temps"
+msgstr "Évolution des incidents"
 
 msgid "reports.crowdsec.source_appsec"
 msgstr "Inspection AppSec"
@@ -6750,6 +7299,57 @@ msgstr "Décision de l’API locale"
 
 msgid "reports.crowdsec.technical_details"
 msgstr "Détails techniques"
+
+msgid "reports.empty.asns"
+msgstr "Aucun ASN à l’origine de blocages sur cette période"
+
+msgid "reports.empty.chart"
+msgstr "Aucun blocage sur cette période"
+
+msgid "reports.empty.families"
+msgstr "Aucune famille d’attaques connue sur cette période"
+
+msgid "reports.empty.incidents"
+msgstr "Aucun incident sur cette période"
+
+msgid "reports.empty.rules"
+msgstr "Aucune règle déclenchée sur cette période"
+
+msgid "reports.family.anomaly"
+msgstr "Score d'anomalie"
+
+msgid "reports.family.generic"
+msgstr "Attaque applicative générique"
+
+msgid "reports.family.java"
+msgstr "Attaque Java"
+
+msgid "reports.family.leakage"
+msgstr "Fuite de données"
+
+msgid "reports.family.lfi"
+msgstr "Traversée de répertoires / LFI"
+
+msgid "reports.family.method"
+msgstr "Application des méthodes"
+
+msgid "reports.family.php"
+msgstr "Injection PHP"
+
+msgid "reports.family.protocol"
+msgstr "Violation du protocole HTTP"
+
+msgid "reports.family.rfi"
+msgstr "Inclusion de fichier distant"
+
+msgid "reports.family.scanner"
+msgstr "Détection de scanner"
+
+msgid "reports.family.session"
+msgstr "Fixation de session"
+
+msgid "reports.family.xss"
+msgstr "Cross-site scripting (XSS)"
 
 msgid "reports.live.off"
 msgstr "Actualisation automatique en pause."
@@ -6808,8 +7408,14 @@ msgstr "ASN"
 msgid "reports.table.blocks"
 msgstr "Blocs"
 
+msgid "reports.table.category"
+msgstr "Catégorie"
+
 msgid "reports.table.country"
 msgstr "Pays"
+
+msgid "reports.table.family"
+msgstr "Famille"
 
 msgid "reports.table.fires"
 msgstr "Déclenchements"
@@ -6817,8 +7423,14 @@ msgstr "Déclenchements"
 msgid "reports.table.ip"
 msgstr "IP"
 
+msgid "reports.table.last_seen"
+msgstr "Dernière observation"
+
 msgid "reports.table.rule"
 msgstr "Règle"
+
+msgid "reports.table.top_reason"
+msgstr "Motif principal"
 
 msgid "reports.table.top_rule"
 msgstr "Règle la plus fréquente"
@@ -7024,6 +7636,24 @@ msgstr "TXT/CSV"
 msgid "resource_groups.import_size"
 msgstr "Les importations TXT/CSV sont limitées à 256 Kio."
 
+msgid "resource_groups.invalid_values_asn"
+msgstr "Valeur ASN invalide. Éléments ignorés : %(values)s"
+
+msgid "resource_groups.invalid_values_country"
+msgstr "Valeur de pays invalide. Éléments ignorés : %(values)s"
+
+msgid "resource_groups.invalid_values_ip"
+msgstr "Valeur IP invalide. Éléments ignorés : %(values)s"
+
+msgid "resource_groups.invalid_values_rdns"
+msgstr "Valeur de DNS inverse invalide. Éléments ignorés : %(values)s"
+
+msgid "resource_groups.invalid_values_uri"
+msgstr "Valeur URI invalide. Éléments ignorés : %(values)s"
+
+msgid "resource_groups.invalid_values_user_agent"
+msgstr "Valeur d’agent utilisateur invalide. Éléments ignorés : %(values)s"
+
 msgid "resource_groups.kind"
 msgstr "Type"
 
@@ -7177,8 +7807,14 @@ msgstr "Copié"
 msgid "resource_groups.values_title"
 msgstr "Valeurs de %(name)s"
 
+msgid "resource_groups.view_details"
+msgstr "Voir les détails"
+
 msgid "resource_groups.view_values_of"
 msgstr "Voir les valeurs de %(name)s"
+
+msgid "resources.delete_attached_tip"
+msgstr "Associé à un service. Dissociez cet élément de tous les services avant de le supprimer."
 
 msgid "scope.all_services"
 msgstr "Tous les Services"
@@ -7375,6 +8011,261 @@ msgstr "Bloquer"
 msgid "security_mode.detect"
 msgstr "Détecter"
 
+msgid "service.config.attach.col.expires"
+msgstr "Expiration"
+
+msgid "service.config.attach.col.from"
+msgstr "De"
+
+msgid "service.config.attach.col.rules"
+msgstr "Règles"
+
+msgid "service.config.attach.col.servers"
+msgstr "Serveurs"
+
+msgid "service.config.attach.col.source"
+msgstr "Source"
+
+msgid "service.config.attach.col.to"
+msgstr "Vers"
+
+msgid "service.config.attach.empty.certificate"
+msgstr "Aucun certificat de l’inventaire n’est associé à ce service."
+
+msgid "service.config.attach.empty.redirect"
+msgstr "Aucun chemin de ce service ne redirige ailleurs."
+
+msgid "service.config.attach.empty.upstream"
+msgstr "Les requêtes sont servies à partir des fichiers locaux du service."
+
+msgid "service.config.attach.empty.workflow"
+msgstr "Aucun workflow n’évalue les requêtes de ce service."
+
+msgid "service.config.attach.intro"
+msgstr "Les modifications s’appliquent immédiatement à %(service)s. Chaque ressource se modifie sur sa propre page."
+
+msgid "service.config.attach.sub.certificate"
+msgstr "Certificat présenté par ce service"
+
+msgid "service.config.attach.sub.redirect"
+msgstr "Plusieurs redirections"
+
+msgid "service.config.attach.sub.upstream"
+msgstr "Un par chemin"
+
+msgid "service.config.attach.sub.workflow"
+msgstr "Plusieurs, dans l’ordre d’évaluation"
+
+msgid "service.config.confirm_draft"
+msgstr "Passer %(service)s en brouillon ? Un brouillon ne reçoit aucun trafic avant sa remise en ligne."
+
+msgid "service.config.confirm_online"
+msgstr "Mettre %(service)s en ligne ? Le service répondra aux requêtes dès que la configuration sera appliquée."
+
+msgid "service.config.mode_desc_compose"
+msgstr "Activez ou désactivez les plugins de ce service."
+
+msgid "service.config.mode_desc_raw"
+msgstr "Une paire CLÉ=valeur par ligne, appliquée à ce service."
+
+msgid "service.config.mode_help"
+msgstr "Un service de redirection seule effectue uniquement des redirections. Il n’utilise ni proxy inverse, ni distribution de fichiers, ni directives NGINX personnalisées, ni modèle, ni upstream ou workflow associé. Ce mode doit être déclaré explicitement. Les paramètres de redirection ne l’activent jamais à eux seuls."
+
+msgid "service.config.mode_why"
+msgstr "Pourquoi la déclaration est impossible pour le moment (%(count)s)"
+
+msgid "service.config.move_to_draft"
+msgstr "Passer en brouillon"
+
+msgid "service.config.order.add"
+msgstr "Ajouter à l’ordre d’exécution"
+
+msgid "service.config.order.added"
+msgstr "Ajouté à la liste par défaut"
+
+msgid "service.config.order.custom"
+msgstr "Personnalisé"
+
+msgid "service.config.order.declared"
+msgstr "Position par défaut"
+
+msgid "service.config.order.default"
+msgstr "Par défaut"
+
+msgid "service.config.order.down"
+msgstr "Exécuter plus tard"
+
+msgid "service.config.order.end_sub"
+msgstr "La phase suivante s’exécute, ou la réponse est envoyée au client."
+
+msgid "service.config.order.end_title"
+msgstr "Fin de la phase"
+
+msgid "service.config.order.legend_order"
+msgstr "De haut en bas, pour chaque requête de cette phase"
+
+msgid "service.config.order.legend_rest"
+msgstr "Les plugins absents du paramètre s’exécutent ensuite dans leur ordre par défaut"
+
+msgid "service.config.order.legend_skipped"
+msgstr "Ignorés : inactifs sur ce service"
+
+msgid "service.config.order.locked"
+msgstr "Cet ordre est défini en dehors de l’interface web. Vous pouvez le consulter ici en lecture seule."
+
+msgid "service.config.order.moved"
+msgstr "Déplacé ici depuis la position %(position)s par défaut"
+
+msgid "service.config.order.on_save"
+msgstr "est mis à jour à l’enregistrement"
+
+msgid "service.config.order.phase.access"
+msgstr "Accès"
+
+msgid "service.config.order.phase.headers"
+msgstr "En-têtes"
+
+msgid "service.config.order.phase.log"
+msgstr "Journalisation"
+
+msgid "service.config.order.phase.log_stream"
+msgstr "Journalisation (stream)"
+
+msgid "service.config.order.phase.preread"
+msgstr "Prélecture"
+
+msgid "service.config.order.phase.set"
+msgstr "Initialisation"
+
+msgid "service.config.order.phase.ssl_certificate"
+msgstr "Certificat SSL"
+
+msgid "service.config.order.phase_label"
+msgstr "Phase"
+
+msgid "service.config.order.phase_sub.access"
+msgstr "Détermine si la requête est autorisée."
+
+msgid "service.config.order.phase_sub.headers"
+msgstr "Modifie les en-têtes de la réponse avant leur envoi."
+
+msgid "service.config.order.phase_sub.log"
+msgstr "S’exécute après l’envoi de la réponse pour les compteurs, bannissements et rapports."
+
+msgid "service.config.order.phase_sub.log_stream"
+msgstr "S’exécute après la fermeture de la connexion pour les compteurs, bannissements et rapports."
+
+msgid "service.config.order.phase_sub.preread"
+msgstr "Détermine si la connexion est autorisée, avant son transfert par le proxy."
+
+msgid "service.config.order.phase_sub.set"
+msgstr "S’exécute en premier sur chaque requête, avant toute décision d’accès."
+
+msgid "service.config.order.phase_sub.ssl_certificate"
+msgstr "Choisit le certificat lors de la négociation TLS. Le premier plugin qui en dispose le présente."
+
+msgid "service.config.order.remove"
+msgstr "Retirer de l’ordre d’exécution"
+
+msgid "service.config.order.runs_after"
+msgstr "S’exécute après les plugins listés"
+
+msgid "service.config.order.setting"
+msgstr "Paramètre"
+
+msgid "service.config.order.skipped"
+msgstr "Ignoré"
+
+msgid "service.config.order.skipped_tip"
+msgstr "Ce plugin est inactif sur ce service et ne s’exécute pas pendant cette phase."
+
+msgid "service.config.order.start_title"
+msgstr "Chaque requête vers ce service"
+
+msgid "service.config.order.sub"
+msgstr "De haut en bas. Les plugins listés s’exécutent en premier, puis les autres dans leur ordre par défaut."
+
+msgid "service.config.order.unavailable"
+msgstr "Impossible de lire l’ordre d’exécution de ce service."
+
+msgid "service.config.order.unordered"
+msgstr "Absents du paramètre : s’exécutent ensuite dans leur ordre par défaut"
+
+msgid "service.config.order.up"
+msgstr "Exécuter plus tôt"
+
+msgid "service.config.order.use_default"
+msgstr "Utiliser l’ordre par défaut"
+
+msgid "service.config.put_online"
+msgstr "Mettre en ligne"
+
+msgid "service.config.tab.attachments"
+msgstr "Ressources associées"
+
+msgid "service.config.tab.order"
+msgstr "Ordre d’exécution"
+
+msgid "service.config.tab.plugins"
+msgstr "Plugins"
+
+msgid "service.config.tab.template"
+msgstr "Modèle"
+
+msgid "service.config.tabs_label"
+msgstr "Configuration du service"
+
+msgid "service.config.template.add_layer"
+msgstr "Ajouter une couche"
+
+msgid "service.config.template.empty_locked"
+msgstr "Ce service utilise les valeurs par défaut des plugins et ses propres valeurs."
+
+msgid "service.config.template.empty_text"
+msgstr "Ajoutez une couche pour partir d’un modèle."
+
+msgid "service.config.template.empty_title"
+msgstr "Aucune couche de modèle"
+
+msgid "service.config.template.end_sub"
+msgstr "Les paramètres définis sur le service priment sur toutes les couches."
+
+msgid "service.config.template.end_title"
+msgstr "Valeurs propres à ce service"
+
+msgid "service.config.template.legend_order"
+msgstr "De haut en bas : chaque couche s’applique après celle du dessus"
+
+msgid "service.config.template.legend_override"
+msgstr "Remplacé : une couche suivante définit certains des mêmes paramètres"
+
+msgid "service.config.template.new"
+msgstr "Nouveau"
+
+msgid "service.config.template.overridden"
+msgstr "Remplacé"
+
+msgid "service.config.template.settings_count"
+msgstr "%(count)s paramètres"
+
+msgid "service.config.template.start_sub"
+msgstr "Paramètres globaux et valeurs par défaut des plugins, avant toute couche."
+
+msgid "service.config.template.start_title"
+msgstr "Valeurs par défaut des plugins"
+
+msgid "service.config.template.sub"
+msgstr "Appliquées dans l’ordre à l’enregistrement. Chaque couche peut remplacer les valeurs des précédentes."
+
+msgid "service.config.template.title"
+msgstr "Couches de modèles"
+
+msgid "service.config.template.wins"
+msgstr "Prioritaire"
+
+msgid "service.config.unsaved"
+msgstr "Modifications non enregistrées"
+
 msgid "service.default_server.certificate.action"
 msgstr "Modifier le certificat de remplacement"
 
@@ -7393,8 +8284,29 @@ msgstr "Serveur par défaut"
 msgid "service.default_server.single_site"
 msgstr "Le serveur par défaut devient configurable quand MULTISITE est réglé sur yes ; en mode mono-site, il conserve son comportement intégré et répond aux requêtes qui ne correspondent à aucun service configuré."
 
-msgid "service.mode.help"
-msgstr "Un service en redirection seule ne fait que rediriger : pas de reverse proxy, pas de service de fichiers, pas de snippet NGINX personnalisé, pas de template, aucun upstream ni workflow attaché. Partout ailleurs il reste un service à part entière. La déclaration est explicite et n'est jamais déduite des paramètres de redirection. Il cessera de compter dans votre quota de services PRO dès que la facturation « redirection seule » sera active."
+msgid "service.mode.reason.attachment_other"
+msgstr "Un service de redirection seule ne peut pas être associé à une ressource de type %(kind)s."
+
+msgid "service.mode.reason.attachment_upstream"
+msgstr "Un service de redirection seule ne peut pas être associé à un upstream."
+
+msgid "service.mode.reason.attachment_workflow"
+msgstr "Un service de redirection seule ne peut pas être associé à un flux de travail."
+
+msgid "service.mode.reason.custom_configs"
+msgstr "Configurations personnalisées associées : %(count)s."
+
+msgid "service.mode.reason.default_not_allowed"
+msgstr "Le paramètre %(setting)s vaut %(value)s par défaut. Un service de redirection seule ne peut pas utiliser cette valeur."
+
+msgid "service.mode.reason.no_target"
+msgstr "Aucune destination de redirection n’a été définie (REDIRECT_TO)."
+
+msgid "service.mode.reason.not_allowed"
+msgstr "Le paramètre %(setting)s ne peut pas être défini sur un service de redirection seule."
+
+msgid "service.mode.reason.only_value"
+msgstr "Le paramètre %(setting)s vaut %(value)s. Un service de redirection seule requiert %(allowed)s."
 
 msgid "service.mode.redirect_only"
 msgstr "Redirection seule"
@@ -7600,6 +8512,9 @@ msgstr "SERVER_TYPE ne peut pas être défini sur le service réservé %(default
 msgid "services.flash.do_not_have_permission_change_service"
 msgstr "Vous n'avez pas la permission de changer le mode d'un service"
 
+msgid "services.flash.export_redacted_cannot_be_imported"
+msgstr "The export contains redacted settings and cannot be imported."
+
 msgid "services.flash.failed_delete_drafted_autoconf_service"
 msgstr "Échec de la suppression du service autoconf en brouillon %(service_id)s : %(message)s"
 
@@ -7653,6 +8568,9 @@ msgstr "Aucun service sélectionné."
 
 msgid "services.flash.plugin_does_not_apply_default_server"
 msgstr "Ce plugin ne s'applique pas au serveur par défaut"
+
+msgid "services.flash.raw_repeated_settings"
+msgstr "Rien n’a été enregistré. Ces paramètres sont définis plusieurs fois avec des valeurs différentes : %(settings)s. Gardez une ligne par paramètre."
 
 msgid "services.flash.refusing_extract_archive_uncompressed_size_exceeds"
 msgstr "Refus d'extraire l'archive : la taille décompressée dépasse la limite de sécurité."
@@ -7743,6 +8661,54 @@ msgstr "L'archive téléversée doit contenir services_export.env et/ou configs_
 
 msgid "services.flash.uploaded_file_not_valid_zip_archive"
 msgstr "Le fichier téléversé n'est pas une archive zip valide."
+
+msgid "services.new.core_templates"
+msgstr "Modèles BunkerWeb"
+
+msgid "services.new.customize"
+msgstr "Personnaliser le modèle maintenant"
+
+msgid "services.new.customize_desc"
+msgstr "Ouvre la configuration du service dès sa création pour ajuster ses paramètres avant sa mise en ligne."
+
+msgid "services.new.draft_note"
+msgstr "Le service est créé en brouillon. Il ne reçoit aucun trafic avant sa mise en ligne."
+
+msgid "services.new.error_empty"
+msgstr "Saisissez le domaine auquel le service répond."
+
+msgid "services.new.error_invalid"
+msgstr "« %(name)s » n’est pas un nom de serveur valide. Exemple : app.example.com."
+
+msgid "services.new.error_taken"
+msgstr "Le service %(name)s existe déjà. Choisissez un autre nom."
+
+msgid "services.new.installed_templates"
+msgstr "Modèles installés"
+
+msgid "services.new.lead"
+msgstr "Nommez le service et choisissez son modèle de départ."
+
+msgid "services.new.name_hint"
+msgstr "Un ou plusieurs domaines, séparés par des espaces. Le premier donne son nom au service."
+
+msgid "services.new.template_desc.api"
+msgstr "Paramètres de base pour utiliser l’API de BunkerWeb."
+
+msgid "services.new.template_desc.high"
+msgstr "Niveau de sécurité avancé avec des mesures renforcées pour une protection complète."
+
+msgid "services.new.template_desc.low"
+msgstr "Niveau de sécurité de base avec les paramètres essentiels à la protection des applications web."
+
+msgid "services.new.template_desc.medium"
+msgstr "Niveau de sécurité équilibré, combinant protection et optimisations des performances."
+
+msgid "services.new.template_desc.none"
+msgstr "Valeurs par défaut et paramètres globaux uniquement."
+
+msgid "services.new.title"
+msgstr "Nouveau service"
 
 msgid "services.online"
 msgstr "En ligne"
@@ -8170,11 +9136,20 @@ msgstr "%(count)s paramètres"
 msgid "settings_page.count_filtered"
 msgstr "%(shown)s paramètres sur %(total)s"
 
+msgid "settings_page.count_one"
+msgstr "%(count)s paramètre"
+
 msgid "settings_page.groups_link"
 msgstr "Gérer les groupes de ressources"
 
 msgid "settings_page.groups_link_hint"
 msgstr "Listes réutilisables d'IP, de réseaux et de pays auxquelles les paramètres de ce plugin peuvent faire référence."
+
+msgid "settings_page.mode_desc_compose"
+msgstr "Activez ou désactivez les plugins pour tous les services."
+
+msgid "settings_page.mode_desc_raw"
+msgstr "Un couple CLÉ=valeur par ligne, appliqué à tous les services."
 
 msgid "settings_page.no_match"
 msgstr "Aucun paramètre ne correspond à votre recherche."
@@ -8248,6 +9223,9 @@ msgstr "Chargé depuis %(name)s · caractères : %(count)s"
 msgid "setup.file.read_error"
 msgstr "Erreur de lecture du fichier"
 
+msgid "setup.flash.admin_email_invalid"
+msgstr "L’adresse e-mail de l’administrateur est invalide."
+
 msgid "setup.flash.admin_email_too_long_must_less"
 msgstr "L'e-mail de l'administrateur est trop long. Il doit comporter moins de 256 caractères."
 
@@ -8280,6 +9258,9 @@ msgstr "Le nom d'hôte ne peut pas être vide."
 
 msgid "setup.flash.hostname_not_valid"
 msgstr "Le nom d'hôte n'est pas valide."
+
+msgid "setup.flash.license_key_invalid"
+msgstr "La clé de licence PRO est invalide."
 
 msgid "setup.flash.missing_either_one_following_parameters"
 msgstr "L'un des paramètres suivants est manquant : %(value)s."
@@ -8359,6 +9340,9 @@ msgstr "La licence est activée lorsque vous terminez la configuration."
 msgid "setup.step3.label.pro_benefits"
 msgstr "Avantages PRO"
 
+msgid "setup.step3.no_license_yet"
+msgstr "Vous n’avez pas encore de licence ?"
+
 msgid "setup.step3.pro_benefit_1_description"
 msgstr "Débloquez toutes les fonctionnalités avancées, y compris des outils de sécurité, de performance et de gestion améliorés."
 
@@ -8422,6 +9406,9 @@ msgstr "Compte"
 msgid "shell.contrast.toggle"
 msgstr "Contraste élevé"
 
+msgid "shell.contrast.tooltip"
+msgstr "Contraste élevé (accessibilité)"
+
 msgid "shell.density.toggle"
 msgstr "Affichage compact"
 
@@ -8452,8 +9439,14 @@ msgstr "Tout marquer comme lu"
 msgid "shell.notifications.mark_read"
 msgstr "Marquer comme lu"
 
+msgid "shell.notifications.no_match"
+msgstr "Aucune notification ne correspond. Essayez un autre mot ou un autre type."
+
 msgid "shell.notifications.none_unread"
 msgstr "Aucune notification non lue."
+
+msgid "shell.notifications.search"
+msgstr "Rechercher dans les notifications"
 
 msgid "shell.notifications.tab_all"
 msgstr "Toutes"
@@ -8464,11 +9457,29 @@ msgstr "Non lues"
 msgid "shell.notifications.title"
 msgstr "Notifications"
 
+msgid "shell.notifications.type_all"
+msgstr "Tous les types"
+
+msgid "shell.notifications.type_label"
+msgstr "Type de notification"
+
 msgid "shell.notifications.unread_count"
 msgstr "Non lues : %(count)s"
 
 msgid "shell.notifications.unread_prefix"
 msgstr "Non lue :"
+
+msgid "shell.read_only.badge"
+msgstr "Lecture seule"
+
+msgid "shell.read_only.database"
+msgstr "La base de données est en lecture seule : les modifications ne peuvent pas être enregistrées."
+
+msgid "shell.read_only.title"
+msgstr "Accès en lecture seule"
+
+msgid "shell.read_only.user"
+msgstr "Votre compte peut tout consulter, mais ne peut pas enregistrer de modifications."
 
 msgid "shell.search.kind_page"
 msgstr "Page"
@@ -8512,6 +9523,18 @@ msgstr "Thème"
 msgid "shell.top_navigation"
 msgstr "Barre supérieure"
 
+msgid "states.empty.chart"
+msgstr "Le graphique s'affichera dès que du trafic sera enregistré."
+
+msgid "states.empty.items"
+msgstr "Les éléments apparaîtront ici dès que BunkerWeb les enregistrera."
+
+msgid "states.nothing_recorded"
+msgstr "Rien d'enregistré pour le moment"
+
+msgid "states.unknown_aria"
+msgstr "Inconnu, aucune donnée pour le moment"
+
 msgid "status.active"
 msgstr "Actif"
 
@@ -8531,7 +9554,7 @@ msgid "status.deferred"
 msgstr "Différé"
 
 msgid "status.deferred_tooltip"
-msgstr "Différé — en attente qu'une instance démarre : %(reason)s"
+msgstr "Livraison différée : %(reason)s"
 
 msgid "status.done"
 msgstr "Terminé"
@@ -8683,6 +9706,9 @@ msgstr "Le plugin de métriques n'est pas activé ; par conséquent, aucune info
 msgid "status.plugin_page.status.not_available"
 msgstr "La page du plugin n'est pas encore disponible pendant la phase bêta."
 
+msgid "status.redirecting"
+msgstr "Redirection en cours…"
+
 msgid "status.reverse_proxy_configured"
 msgstr "Un proxy inverse est déjà configuré pour l'interface Web. Passez à l'étape suivante."
 
@@ -8728,8 +9754,20 @@ msgstr "Exports pour une demande d'assistance. Ils nécessitent le droit d'écri
 msgid "support.attach_title"
 msgstr "Diagnostics à joindre"
 
+msgid "support.button.open_docs"
+msgstr "Ouvrir la documentation"
+
 msgid "support.card.community.title"
 msgstr "Communauté"
+
+msgid "support.card.contact.form"
+msgstr "Formulaire de contact"
+
+msgid "support.card.contact.help"
+msgstr "Pour toute question sur une licence PRO, une commande ou un déploiement, écrivez à l’équipe Bunkerity."
+
+msgid "support.card.contact.title"
+msgstr "Contacter l’équipe"
 
 msgid "support.card.docs.title"
 msgstr "Documentation"
@@ -8980,6 +10018,12 @@ msgstr "Filtrer"
 msgid "table_system.filters"
 msgstr "Filtres"
 
+msgid "table_system.first_page"
+msgstr "Première page"
+
+msgid "table_system.last_page"
+msgstr "Dernière page"
+
 msgid "table_system.leave"
 msgstr "Quitter sans enregistrer"
 
@@ -8989,8 +10033,23 @@ msgstr "Vos modifications non enregistrées seront perdues."
 msgid "table_system.leave_title"
 msgstr "Quitter sans enregistrer ?"
 
+msgid "table_system.more_actions"
+msgstr "Plus d'actions"
+
 msgid "table_system.multiple_actions"
 msgstr "Actions multiples sur les éléments sélectionnés"
+
+msgid "table_system.next_page"
+msgstr "Page suivante"
+
+msgid "table_system.per_page"
+msgstr "_MENU_ par page"
+
+msgid "table_system.previous_page"
+msgstr "Page précédente"
+
+msgid "table_system.range_info"
+msgstr "%(range)s sur %(total)s"
 
 msgid "table_system.show_all"
 msgstr "Tout afficher"
@@ -9066,6 +10125,12 @@ msgstr "Une erreur s'est produite. Veuillez réessayer."
 
 msgid "template.editor.error_missing_endpoint"
 msgstr "Impossible de déterminer le point de terminaison de la soumission."
+
+msgid "template.editor.error_session_invalidated"
+msgstr "Votre session a expiré ou a été invalidée. Reconnectez-vous avant d'enregistrer."
+
+msgid "template.editor.error_waf_blocked"
+msgstr "Le pare-feu applicatif web (ModSecurity) a bloqué cette requête : HTTP 403 sur %(endpoint)s à %(time)s. Retrouvez l'identifiant de la règle dans l'entrée du journal d'erreurs BunkerWeb correspondant à cette requête."
 
 msgid "template.editor.heading_create"
 msgstr "Créer un modèle"
@@ -9150,6 +10215,12 @@ msgstr "Configurations téléversées : %(uploaded)s/%(total)s. Manquantes : %
 
 msgid "template.editor.missing_configs_upload_success"
 msgstr "Fichiers de configuration téléversés avec succès : %(count)s"
+
+msgid "template.editor.mode_desc"
+msgstr "Le mode Composition modifie chaque champ du modèle. Le mode Brut modifie son JSON."
+
+msgid "template.editor.mode_label"
+msgstr "Mode d’édition"
 
 msgid "template.editor.multiselect_placeholder"
 msgstr "Sélectionnez des options"
@@ -9244,6 +10315,9 @@ msgstr "Déposez un fichier JSON de modèle (.json uniquement) pour remplacer le
 msgid "template.editor.raw_editor_help"
 msgstr "Modifiez la définition complète du modèle en tant que JSON. Revenir au mode Facile valide et recharge l'éditeur visuel."
 
+msgid "template.editor.raw_editor_help_compose"
+msgstr "Modifiez la définition complète du modèle en JSON. Le retour au mode Composition valide le JSON et y recharge le modèle."
+
 msgid "template.editor.raw_editor_import_success"
 msgstr "JSON du modèle importé avec succès."
 
@@ -9336,6 +10410,9 @@ msgstr "Lecture seule"
 
 msgid "template.editor.readonly_user"
 msgstr "Vous disposez d'autorisations en lecture seule. Contactez un administrateur pour demander un accès en écriture."
+
+msgid "template.editor.review_help"
+msgstr "Vérifiez le contenu du modèle, puis enregistrez-le."
 
 msgid "template.editor.select_config_placeholder"
 msgstr "Sélectionnez une configuration"
@@ -9493,6 +10570,18 @@ msgstr "Non disponible"
 msgid "template.editor.summary_metadata_updated"
 msgstr "Dernière mise à jour"
 
+msgid "template.editor.tab_general"
+msgstr "Général"
+
+msgid "template.editor.tab_has_errors"
+msgstr "Contient des erreurs"
+
+msgid "template.editor.tab_review"
+msgstr "Vérification"
+
+msgid "template.editor.tabs_label"
+msgstr "Contenu du modèle"
+
 msgid "template.editor.validation_config_name_required"
 msgstr "Le nom de la configuration est requis lorsqu'une configuration est définie."
 
@@ -9634,6 +10723,9 @@ msgstr "Modèle %(template)s importé."
 msgid "templates.flash.no_templates_selected_deletion"
 msgstr "Aucun modèle sélectionné pour la suppression."
 
+msgid "templates.flash.redacted_cannot_be_saved"
+msgstr "A template holding redacted settings cannot be saved. Reload it with write access and try again."
+
 msgid "templates.flash.replaced"
 msgstr "Modèle %(template)s remplacé."
 
@@ -9730,6 +10822,9 @@ msgstr "Rechercher des modèles..."
 msgid "templates.subtitle"
 msgstr "Modèles de configuration réutilisables pour vos services : regrouper les paramètres, les étapes et les configurations personnalisées, puis les créer, les cloner ou les supprimer."
 
+msgid "templates.tab_installed"
+msgstr "Installés"
+
 msgid "templates.tag.config"
 msgstr "Configuration personnalisée : %(name)s"
 
@@ -9742,6 +10837,12 @@ msgstr "Extension : %(name)s"
 msgid "templates.title"
 msgstr "Modèles de service"
 
+msgid "templates.type.custom"
+msgstr "Personnalisé"
+
+msgid "templates.type.plugin"
+msgstr "Plugin"
+
 msgid "theme.dark"
 msgstr "Sombre"
 
@@ -9753,6 +10854,9 @@ msgstr "System"
 
 msgid "threatmap.attacks_24h"
 msgstr "Blocages des dernières 24 heures"
+
+msgid "threatmap.attacks_blocked"
+msgstr "Attaques bloquées"
 
 msgid "threatmap.attacks_today"
 msgstr "Attaques aujourd'hui"
@@ -9790,6 +10894,9 @@ msgstr "La persistance des rapports est désactivée"
 msgid "threatmap.empty_help"
 msgstr "Soit aucune requête n'a été bloquée depuis 24 heures, soit les rapports n'ont pas encore été collectés."
 
+msgid "threatmap.empty_list"
+msgstr "Aucun blocage ces dernières 24 heures"
+
 msgid "threatmap.empty_title"
 msgstr "Rien de bloqué sur cette période"
 
@@ -9808,6 +10915,18 @@ msgstr "Les rapports arrivent en base environ une fois par minute : la carte a d
 msgid "threatmap.fullscreen"
 msgstr "Plein écran"
 
+msgid "threatmap.last_24h"
+msgstr "Dernières 24 heures"
+
+msgid "threatmap.live"
+msgstr "En direct"
+
+msgid "threatmap.live_paused"
+msgstr "Direct mis en pause"
+
+msgid "threatmap.live_resumed"
+msgstr "Direct repris"
+
 msgid "threatmap.map_sub"
 msgstr "Les arcs illustrent le pays d'origine, pas une position précise"
 
@@ -9822,6 +10941,18 @@ msgstr "non localisé"
 
 msgid "threatmap.open_live"
 msgstr "Vue en direct"
+
+msgid "threatmap.pause_live"
+msgstr "Mettre le direct en pause"
+
+msgid "threatmap.paused"
+msgstr "En pause"
+
+msgid "threatmap.reason_caption"
+msgstr "%(share)s des requêtes bloquées"
+
+msgid "threatmap.resume_live"
+msgstr "Reprendre le direct"
 
 msgid "threatmap.rolling_window"
 msgstr "Fenêtre glissante, actualisée environ toutes les 30 s"
@@ -9838,11 +10969,17 @@ msgstr "Ces chiffres ne se mettent plus à jour. Le service de métriques ne ré
 msgid "threatmap.subtitle"
 msgstr "D'où venait le trafic bloqué par vos instances ces dernières 24 heures."
 
+msgid "threatmap.target_caption"
+msgstr "%(count)s attaques bloquées"
+
 msgid "threatmap.ticker_caption"
 msgstr "Dernières requêtes bloquées"
 
 msgid "threatmap.ticker_title"
 msgstr "Événements en direct"
+
+msgid "threatmap.top_country"
+msgstr "En tête : %(name)s"
 
 msgid "threatmap.top_origins"
 msgstr "Principales origines"
@@ -9862,8 +10999,20 @@ msgstr "Principales cibles"
 msgid "threatmap.updated"
 msgstr "Mis à jour"
 
+msgid "threatmap.updated_just_now"
+msgstr "Mis à jour à l’instant"
+
+msgid "threatmap.updated_minutes"
+msgstr "Mis à jour il y a %(count)s min"
+
+msgid "threatmap.updated_seconds"
+msgstr "Mis à jour il y a %(count)s s"
+
 msgid "timings.all_phases"
 msgstr "Toutes les phases"
+
+msgid "timings.all_plugins"
+msgstr "Tous les plugins"
 
 msgid "timings.calls"
 msgstr "Appels"
@@ -9883,6 +11032,12 @@ msgstr "Les temps des plugins sont désactivés"
 msgid "timings.export_csv"
 msgstr "Exporter en CSV"
 
+msgid "timings.filters"
+msgstr "Filtres"
+
+msgid "timings.filters_reset"
+msgstr "Réinitialiser"
+
 msgid "timings.flash.error_fetching_plugin_timings"
 msgstr "Erreur lors de la récupération des temps d'exécution des plugins : %(message)s"
 
@@ -9898,6 +11053,12 @@ msgstr "Moyenne"
 msgid "timings.mean_request"
 msgstr "Requête moyenne"
 
+msgid "timings.min_calls"
+msgstr "Nombre minimal d’appels"
+
+msgid "timings.min_mean"
+msgstr "Moyenne minimale (µs)"
+
 msgid "timings.no_match"
 msgstr "Aucun temps d’exécution ne correspond à ces filtres"
 
@@ -9909,6 +11070,9 @@ msgstr "Cette phase ne s'exécute pas une fois par requête ; aucune part n'est 
 
 msgid "timings.partial"
 msgstr "Certaines instances n’ont pas répondu. Les chiffres ci-dessous couvrent celles qui ont répondu."
+
+msgid "timings.per_request_us"
+msgstr "Microsecondes par requête"
 
 msgid "timings.phase"
 msgstr "Phase"
@@ -9936,6 +11100,12 @@ msgstr "Part"
 
 msgid "timings.share_help"
 msgstr "La part correspond au temps total du plugin par rapport au temps total de la requête. Les phases qui ne s’exécutent pas une fois par requête — démarrage du worker, minuteur d’arrière-plan et API interne — n’ont pas de part et affichent un tiret."
+
+msgid "timings.slowest"
+msgstr "Plugins les plus lents"
+
+msgid "timings.slowest_sub"
+msgstr "Temps moyen ajouté à une requête"
 
 msgid "timings.subtitle"
 msgstr "Durée de chaque plugin à chaque phase de la requête, lue en direct sur toutes les instances puis fusionnée."
@@ -10068,6 +11238,9 @@ msgstr "Supprimer %(name)s"
 
 msgid "tooltip.button.delete_workflow"
 msgstr "Supprimer %(name)s"
+
+msgid "tooltip.button.edit_ban"
+msgstr "Modifier le motif ou l’expiration"
 
 msgid "tooltip.button.edit_redirect"
 msgstr "Modifier %(name)s"
@@ -10311,6 +11484,9 @@ msgstr "Cloner le service %(name)s"
 
 msgid "tooltip.link.clone_template"
 msgstr "Cloner le modèle %(template)s"
+
+msgid "tooltip.link.configure_service"
+msgstr "Configurer le service %(service)s"
 
 msgid "tooltip.link.download_file"
 msgstr "Télécharger %(filename)s"
@@ -10702,6 +11878,9 @@ msgstr "Mode de sécurité du service (bloquer ou détecter)"
 msgid "tooltip.table.services.select_all"
 msgstr "Sélectionner tous les services"
 
+msgid "tooltip.table.services.status"
+msgstr "État du service (en ligne ou en brouillon)"
+
 msgid "tooltip.table.services.template"
 msgstr "Modèle utilisé par le service"
 
@@ -10807,6 +11986,9 @@ msgstr "Délai en secondes entre les nouvelles tentatives d'appel à l'API ZeroS
 msgid "totp.cant_access"
 msgstr "Vous ne pouvez pas accéder à votre authentificateur ?"
 
+msgid "totp.code_aria"
+msgstr "Code d’authentification à 6 chiffres"
+
 msgid "totp.flash.database_read_only_recovery_code_used"
 msgstr "La base de données est en lecture seule, le code de récupération que vous avez utilisé reste valide."
 
@@ -10836,6 +12018,9 @@ msgstr "Entrez le code de votre application d'authentification."
 
 msgid "totp.subtitle_security_key"
 msgstr "Confirmez votre identité avec votre clé de sécurité."
+
+msgid "totp.success.security_key"
+msgstr "Clé de sécurité vérifiée"
 
 msgid "totp.title"
 msgstr "Authentification à deux facteurs"
@@ -11146,6 +12331,9 @@ msgstr "Ce champ"
 msgid "validation.dns_challenge_field_required"
 msgstr "Ce champ est obligatoire avec le défi DNS."
 
+msgid "validation.email_invalid"
+msgstr "Saisissez une adresse e-mail valide."
+
 msgid "validation.invalid_date"
 msgstr "Date invalide"
 
@@ -11176,11 +12364,20 @@ msgstr "%(field)s est requis."
 msgid "validation.server_name_check_failed"
 msgstr "Échec de la vérification du nom de serveur"
 
+msgid "validation.server_name_check_unavailable"
+msgstr "Impossible de vérifier le nom du serveur depuis cette page."
+
 msgid "validation.server_name_choose_different"
 msgstr "Choisissez un autre nom de serveur."
 
 msgid "validation.server_name_invalid"
 msgstr "Nom de serveur invalide."
+
+msgid "validation.server_name_named_not_unique"
+msgstr "Le nom de serveur « %(name)s » est déjà utilisé."
+
+msgid "validation.server_name_not_checked"
+msgstr "Nom du serveur non vérifié"
 
 msgid "validation.server_name_not_unique"
 msgstr "Le nom de serveur n’est pas unique."
@@ -11197,6 +12394,9 @@ msgstr "Un service doit être sélectionné pour un bannissement spécifique au 
 msgid "validation.zerossl_email_or_api_key_required"
 msgstr "ZeroSSL nécessite une adresse e-mail ou une clé API ZeroSSL."
 
+msgid "web_cache.all_states"
+msgstr "Tous les états"
+
 msgid "web_cache.available"
 msgstr "Disponibles"
 
@@ -11208,9 +12408,6 @@ msgstr "État"
 
 msgid "web_cache.cached_files"
 msgstr "Fichiers mis en cache"
-
-msgid "web_cache.compact"
-msgstr "Compact"
 
 msgid "web_cache.counters_window"
 msgstr "Depuis le redémarrage de chaque instance"
@@ -11271,6 +12468,18 @@ msgstr "Taux de réussite"
 
 msgid "web_cache.instance"
 msgstr "Instance"
+
+msgid "web_cache.instances"
+msgstr "Instances"
+
+msgid "web_cache.instances_none"
+msgstr "Aucune instance ne correspond à la recherche ou au filtre."
+
+msgid "web_cache.instances_search"
+msgstr "Rechercher une instance, un hôte ou un chemin"
+
+msgid "web_cache.instances_sub"
+msgstr "%(reporting)s sur %(total)s transmettent des données"
 
 msgid "web_cache.invalidate"
 msgstr "Invalider"
@@ -11463,6 +12672,9 @@ msgstr "Type de condition"
 
 msgid "workflows.aria.crowdsecField"
 msgstr "Fait CrowdSec"
+
+msgid "workflows.aria.deleteRule"
+msgstr "Supprimer la règle %(n)s"
 
 msgid "workflows.aria.denyStatus"
 msgstr "Code de refus"
@@ -11911,6 +13123,9 @@ msgstr "Les règles sont évaluées dans l'ordre et la première qui correspond 
 msgid "workflows.port.active_rules"
 msgstr "%(count)s actives"
 
+msgid "workflows.port.attach_open"
+msgstr "Non associé : associer %(name)s à des services"
+
 msgid "workflows.port.attachment"
 msgstr "Association"
 
@@ -11961,6 +13176,12 @@ msgstr "Détails du flux de travail"
 
 msgid "workflows.port.select_workflows"
 msgstr "Sélectionner des flux de travail"
+
+#. plural pair; 2 form(s) for fr, singular in slot 0
+msgid "workflows.port.service_chip"
+msgid_plural "workflows.port.service_chip_plural"
+msgstr[0] "%(count)s service"
+msgstr[1] "%(count)s services"
 
 msgid "workflows.port.services_count"
 msgstr "Services : %(count)s"
@@ -12394,9 +13615,6 @@ msgstr "Toutes les actions"
 msgid "workflows.toolbar.any_state"
 msgstr "Tous les états"
 
-msgid "workflows.toolbar.back_to_top"
-msgstr "Retour en haut"
-
 msgid "workflows.toolbar.collapse_all"
 msgstr "Tout réduire"
 
@@ -12427,8 +13645,17 @@ msgstr "État"
 msgid "workflows.toolbar.filters"
 msgstr "Filtres"
 
+msgid "workflows.toolbar.first_rule"
+msgstr "Aller à la première règle"
+
 msgid "workflows.toolbar.full_height"
 msgstr "Pleine hauteur"
+
+msgid "workflows.toolbar.jump"
+msgstr "Naviguer dans la liste des règles"
+
+msgid "workflows.toolbar.last_rule"
+msgstr "Aller à la dernière règle"
 
 msgid "workflows.toolbar.limit_height"
 msgstr "Limiter la hauteur"

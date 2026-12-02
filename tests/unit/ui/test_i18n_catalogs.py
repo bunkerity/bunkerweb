@@ -170,6 +170,8 @@ def test_the_json_to_gettext_count_delta_is_only_plural_folding():
         ("upstreams.members_copy", "upstreams.members_copy_plural"),
         ("upstreams.servers_count", "upstreams.servers_count_plural"),
         ("upstreams.services_count", "upstreams.services_count_plural"),
+        # The workflows chip reads `_("..._plural" if n != 1 else "...", count=n)` like the pairs above.
+        ("workflows.port.service_chip", "workflows.port.service_chip_plural"),
     }
     # A deliberate tripwire, not a fact about gettext: the number only moves when someone adds or
     # removes keys, and it forces them to look at what they added. Was 2433, then 2471 (the 32
@@ -223,7 +225,23 @@ def test_the_json_to_gettext_count_delta_is_only_plural_folding():
     # 4,155 adds the shared bad-behavior stored-event and unavailable-evidence keys.
     # 4,160 adds the 5 `apply_all_services` keys (button, tooltip, modal title, body and count) of the global override confirmation.
     # 4,161 adds `pro.free_trial_hint` for the trial checkout payment method.
-    assert len(_catalog("en")) == len(english) - len(pairs) == 4161
+    # Wave 28 UI adds 353 keys across both catalog passes, retires six and folds the workflow service count pair.
+    # 4,513 (FIX-I18N-WORDS) retires `profile.password.strength` and its five level words for five whole
+    # `strength_line_*` sentences (-1), swaps `service.mode.reason.attachment` for three per-type
+    # sentences (+2) and `resource_groups.invalid_values` for six per-kind sentences (+5).
+    # 4,556 (L-CAT-3) adds 43 keys: the 12 `reports.family.*` Attack-patterns names and
+    # `main.flash.change_still_applying` (dry-run fix lanes), the 10 Home request-status legend
+    # words (`dashboard.chart.request_status.http_*`, `class_*`) and the 20 `plugin.page.column.*`
+    # plugin-page column headings.
+    # 4,557 adds `main.flash.failover_reload_unconfirmed`, the banner for a reload whose new workers were slow to confirm
+    # (FIX-RELOAD-CONFIRM; English placeholder in every locale but fr).
+    # 4,561 adds the 4 `charts.toolbar.*` keys that name the ApexCharts export menu on Reports (FIX-DRY2-UI;
+    # English placeholder in every locale but fr).
+    # 4,562 adds `main.flash.failover_reload_deferred`, the banner for a reload an instance never attempted
+    # (FIX-RELOAD-CONFIRM-4; English placeholder in every locale but fr).
+    # 4,564 adds the 2 `general.settings.DNS_FAILURE_CACHE_TIME.*` keys for the DNS failure memory (P-LUA-RDNS; real
+    # translations in fr, de, es, zh and tw, English placeholder elsewhere).
+    assert len(_catalog("en")) == len(english) - len(pairs) == 4569
 
 
 @pytest.mark.parametrize("code", CODES)
