@@ -26,7 +26,7 @@ from app.raw_drafts import (
 from app.routes.services import plugin_picker_options, postable_scope, postable_shelf_scope, resolve_plugin, resolve_save_mode, shelf_plugin_scope
 from app.utils import LOGGER, flash, get_activation_map, get_blacklisted_settings, is_readonly_request, plugin_settings_body, plugin_settings_body_script
 
-from app.routes.utils import extract_file_setting_names, handle_error, wait_applying, submit_config_task
+from app.routes.utils import flash_from_task, extract_file_setting_names, handle_error, mask_secrets, wait_applying, submit_config_task
 
 global_settings = Blueprint("global_settings", __name__)
 
@@ -92,7 +92,7 @@ def update_global_config(
     if draft_settings is None:
         discarded_draft_edits = freeze_draft_edits(variables, drafted, config)
     elif error := locked_draft_change(draft_settings, draft_config):
-        DATA["TO_FLASH"].append({"content": error, "type": "error"})
+        flash_from_task(DATA, {"content": error, "type": "error"})
         DATA.update({"RELOADING": False, "CONFIG_CHANGED": False})
         return
     draft_state_changed = any(draft_state_changes(desired, draft_config.get(key)) for key, desired in (draft_settings or {}).items())
@@ -148,7 +148,7 @@ def update_global_config(
         content = translated("global_settings.flash.not_edited_no_values_changed") or "The global settings were not edited because no values were changed."
         if discarded_draft_edits:
             content += f" {draft_edits_discarded()}"
-        DATA["TO_FLASH"].append({"content": content, "type": "warning"})
+        flash_from_task(DATA, {"content": content, "type": "warning"})
         DATA.update({"RELOADING": False, "CONFIG_CHANGED": False})
         return
 
@@ -157,12 +157,13 @@ def update_global_config(
     # refused." plus "The Scheduler will attempt to apply the changes." for a save that stored
     # nothing (QA-UI M15). `check_variables` has already said which value was refused and why.
     if refused_count and not changed_variables and no_removed_settings and not has_file_name_changes:
-        DATA["TO_FLASH"].append(
+        flash_from_task(
+            DATA,
             {
                 "content": translated("global_settings.flash.global_settings_not_saved_every_changed")
                 or "The global settings were not saved: every changed value was refused.",
                 "type": "error",
-            }
+            },
         )
         DATA.update({"RELOADING": False, "CONFIG_CHANGED": False})
         return
@@ -182,40 +183,43 @@ def update_global_config(
 
     # Only a NEW key is checked: an emptied field removes the key, there is nothing to check (L21).
     if variables.get("PRO_LICENSE_KEY") and variables["PRO_LICENSE_KEY"] != config.get("PRO_LICENSE_KEY", {}).get("value"):
-        DATA["TO_FLASH"].append(
+        flash_from_task(
+            DATA,
             {
                 "content": translated("global_settings.flash.checking_license_key_upgrade") or "Checking license key to upgrade.",
                 "type": "success",
                 "save": False,
-            }
+            },
         )
 
     operation, error = BW_CONFIG.edit_global_conf(variables, check_changes=True, file_name_map=file_setting_names, draft_settings=draft_settings)
 
     if error:
         if operation:
-            DATA["TO_FLASH"].append({"content": operation, "type": "error"})
+            flash_from_task(DATA, {"content": operation, "type": "error"})
     else:
         if refused_count:
-            DATA["TO_FLASH"].append(
+            flash_from_task(
+                DATA,
                 {
                     "content": translated("global_settings.flash.saved_but_values_refused", refused_count=refused_count)
                     or f"Global settings saved, but {refused_count} values were refused.",
                     "type": "warning",
-                }
+                },
             )
         else:
-            DATA["TO_FLASH"].append(
-                {"content": translated("global_settings.flash.saved_successfully") or "Global settings successfully saved.", "type": "success"}
+            flash_from_task(
+                DATA, {"content": translated("global_settings.flash.saved_successfully") or "Global settings successfully saved.", "type": "success"}
             )
         if discarded_draft_edits:
-            DATA["TO_FLASH"].append({"content": draft_edits_discarded(), "type": "warning"})
-        DATA["TO_FLASH"].append(
+            flash_from_task(DATA, {"content": draft_edits_discarded(), "type": "warning"})
+        flash_from_task(
+            DATA,
             {
                 "content": translated("flash.scheduler_will_attempt_apply_changes") or "The Scheduler will attempt to apply the changes.",
                 "type": "success",
                 "save": False,
-            }
+            },
         )
 
     DATA["RELOADING"] = False
@@ -319,7 +323,8 @@ def global_settings_page():
     if request.args.get("as_json", "false").lower() == "true":
         # Read by template-settings-page.js to copy global values into a template: a secret is left
         # out, not masked, so a placeholder can never be copied into a template and saved there.
-        return {key: value for key, value in global_config.items() if not is_secret_setting(key, secrets)}
+        # A reader gets the other credentials (free-form keys, URL userinfo, credential headers) masked: see mask_secrets.
+        return mask_secrets({key: value for key, value in global_config.items() if not is_secret_setting(key, secrets)})
 
     # Compose is this page's default pane since S3.4's chrome slice. The SAVE default stays
     # `advanced` on purpose -- see resolve_save_mode.

@@ -8,15 +8,17 @@ Render harness mirrors ``test_templates_gallery.py``'s standalone-Jinja-env patt
 """
 
 import re
+from types import SimpleNamespace
 from pathlib import Path
 
 from conftest import english  # what a converted template renders for a key
 from jinja2 import ChoiceLoader, DictLoader, Environment, FileSystemLoader
+from markupsafe import Markup
 
 TEMPLATES = Path(__file__).resolve().parents[3] / "src" / "ui" / "app" / "templates"
 
 
-def _render_dashboard_page(template, **context):
+def _render_dashboard_page(template, _markup_gettext=False, **context):
     env = Environment(
         loader=ChoiceLoader(
             [
@@ -30,6 +32,10 @@ def _render_dashboard_page(template, **context):
         csrf_token=lambda: "test-token",
         url_for=lambda endpoint, **_kwargs: f"/{endpoint}",
     )
+    if _markup_gettext:
+        # The app's `_` (i18n.py `newstyle_gettext`) returns Markup under autoescape; the conftest harness returns str.
+        plain = env.globals["_"]
+        env.globals["_"] = lambda key, **variables: Markup(plain(key, **variables))
     return env.get_template(template).render(**context)
 
 
@@ -79,6 +85,7 @@ def test_support_page_head_moves_cta_to_navy_primary_and_drops_link_card():
         services=["svc-a"],
         is_pro_version=False,
         pro_status="inactive",
+        user_admin=True,  # the logs card is for administrators, and the columns below are laid out around it
     )
 
     assert f'<h1 class="bw-page-head-title mb-0">{english("support.title")}</h1>' in html
@@ -145,3 +152,35 @@ def test_the_github_link_states_the_star_count_in_its_accessible_name():
 
     # The widget it replaces is gone from every page, and with it the browser's call to GitHub.
     assert "github-button" not in page_with_count
+
+
+def test_about_card_headers_render_their_button_and_link_not_the_source():
+    """Wave 28 D-01: `_()` returns Markup, so `'<a ...>' ~ _("key")` escaped the plain literals and the
+    card macro's `| safe` then printed the tag as text. Both header controls must reach the page as elements."""
+    release = SimpleNamespace(version="1.7.0", display_date="2026-11-01", entries=[SimpleNamespace(html="Entry")])
+    html = _render_dashboard_page(
+        "about.html",
+        _markup_gettext=True,
+        bw_version="1.7.0",
+        releases=[release],
+        environment={
+            "ui_host": {"integration": "docker", "python": "3.12", "platform": "linux"},
+            "control_plane": {"version": "1.7.0", "database": "sqlite"},
+            "instances": None,
+        },
+    )
+
+    assert "&lt;a " not in html and "&lt;button" not in html and "&lt;/span&gt;" not in html
+    assert re.search(r'<a class="btn btn-sm btn-outline-primary" href="/whats_new\.whats_new_page">', html)
+    assert re.search(r'<button type="button" class="btn btn-sm btn-outline-secondary" id="about-copy-diagnostics">', html)
+
+
+def test_no_template_builds_a_card_header_by_concatenating_markup_literals():
+    """`'<tag>' ~ _("key")` escapes the literal (the app's `_()` is Markup); build the header in a `{% set %}` block."""
+    offenders = [
+        f"{path.relative_to(TEMPLATES)}:{number}"
+        for path in TEMPLATES.rglob("*.html")
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1)
+        if re.search(r"header_right=\s*['\"]<", line) and "~ _(" in line
+    ]
+    assert not offenders, offenders

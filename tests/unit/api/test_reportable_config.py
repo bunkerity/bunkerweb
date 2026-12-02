@@ -21,6 +21,7 @@ import pytest
 import schemas  # type: ignore
 
 from fixtures.api_utils import load_api_utils
+from fixtures.api_utils_pure import add_pure_helpers
 
 ROOT = Path(__file__).resolve().parents[3]
 
@@ -61,6 +62,7 @@ def _load(package: str, router: str) -> ModuleType:
     }
     names["fastapi"].APIRouter = _Router
     names["fastapi"].Depends = lambda dependency: dependency
+    names["fastapi"].Request = object  # only an annotation here: no test calls a route that reads it
     names["fastapi"].Query = lambda default=..., **_kwargs: default
     names["fastapi.responses"].JSONResponse = _Response
     names[package].__path__ = []
@@ -70,6 +72,12 @@ def _load(package: str, router: str) -> ModuleType:
     names[f"{package}.utils"].get_db = Mock()
     names[f"{package}.utils"].LOGGER = Mock()
     names[f"{package}.utils"].reportable_config = reportable_config
+    add_pure_helpers(names[f"{package}.utils"])
+    # The routers import `.lock_refusal`, which reads the database layer: a stub, since nothing here exercises a refusal.
+    lock_refusal = ModuleType(f"{package}.routers.lock_refusal")
+    lock_refusal.LOCK_REFUSAL_STATUS = 409
+    lock_refusal.is_lock_refusal = lambda _message: False
+    names[f"{package}.routers.lock_refusal"] = lock_refusal
     http01_spec = importlib.util.spec_from_file_location(f"{package}.http01", ROOT / "src" / "api" / "app" / "http01.py")
     http01 = importlib.util.module_from_spec(http01_spec)
     http01_spec.loader.exec_module(http01)
@@ -144,6 +152,16 @@ class TestReportableConfig:
         assert reportable_config(conf, methods=False) == {"IS_DRAFT": "yes"}
 
 
+REQUEST = object()  # the routes only hand it to `caller_may_write`, which the fixtures below answer
+
+
+@pytest.fixture(autouse=True)
+def _caller_may_write(monkeypatch):
+    """These tests are about WHICH values a read reports; masking for a caller who cannot write has its own file."""
+    monkeypatch.setattr(GLOBAL_SETTINGS, "caller_may_write", lambda *_args, **_kwargs: True)
+    monkeypatch.setattr(SERVICES, "caller_may_write", lambda *_args, **_kwargs: True)
+
+
 @pytest.fixture
 def service_db(monkeypatch):
     db = Mock()
@@ -165,13 +183,13 @@ def global_db(monkeypatch):
 
 class TestGetServiceEndpoint:
     def test_it_reports_the_template_supplied_value(self, service_db):
-        response = SERVICES.get_service(SERVICE, full=False, methods=False)
+        response = SERVICES.get_service(REQUEST, SERVICE, full=False, methods=False)
 
         assert response.status_code == 200
         assert response.content["config"] == {"USE_ANTIBOT": "captcha", "USE_REVERSE_PROXY": "yes"}
 
     def test_it_reads_the_resolved_config_not_the_stored_rows(self, service_db):
-        SERVICES.get_service(SERVICE, full=False, methods=False)
+        SERVICES.get_service(REQUEST, SERVICE, full=False, methods=False)
 
         service_db.get_non_default_settings.assert_not_called()
         # `methods=True` is not the caller's flag: the reduction needs the metadata to decide, and
@@ -180,19 +198,19 @@ class TestGetServiceEndpoint:
         assert service_db.get_config.call_args.kwargs["service"] == SERVICE
 
     def test_full_still_returns_everything(self, service_db):
-        response = SERVICES.get_service(SERVICE, full=True, methods=False)
+        response = SERVICES.get_service(REQUEST, SERVICE, full=True, methods=False)
 
         assert set(response.content["config"]) == {"USE_ANTIBOT", "USE_REVERSE_PROXY", "USE_GZIP"}
 
 
 class TestReadGlobalSettingsEndpoint:
     def test_it_reports_the_template_supplied_value(self, global_db):
-        response = GLOBAL_SETTINGS.read_global_settings(full=False, methods=False)
+        response = GLOBAL_SETTINGS.read_global_settings(REQUEST, full=False, methods=False)
 
         assert response.content["settings"] == {"USE_ANTIBOT": "captcha", "USE_REVERSE_PROXY": "yes"}
 
     def test_it_reads_the_resolved_config_not_the_stored_rows(self, global_db):
-        GLOBAL_SETTINGS.read_global_settings(full=False, methods=False, filtered_settings=["USE_ANTIBOT"])
+        GLOBAL_SETTINGS.read_global_settings(REQUEST, full=False, methods=False, filtered_settings=["USE_ANTIBOT"])
 
         global_db.get_non_default_settings.assert_not_called()
         assert global_db.get_config.call_args.kwargs["methods"] is True
@@ -323,23 +341,23 @@ class TestSettingDraftsAreOptIn:
 
     @pytest.mark.parametrize("full", (True, False))
     def test_the_global_read_is_effective_by_default(self, global_db, full):
-        GLOBAL_SETTINGS.read_global_settings(full=full, methods=True)
+        GLOBAL_SETTINGS.read_global_settings(REQUEST, full=full, methods=True)
 
         assert global_db.get_config.call_args.kwargs["with_setting_drafts"] is False
 
     @pytest.mark.parametrize("full", (True, False))
     def test_the_global_read_forwards_the_flag(self, global_db, full):
-        GLOBAL_SETTINGS.read_global_settings(full=full, methods=True, with_setting_drafts=True)
+        GLOBAL_SETTINGS.read_global_settings(REQUEST, full=full, methods=True, with_setting_drafts=True)
 
         assert global_db.get_config.call_args.kwargs["with_setting_drafts"] is True
 
     @pytest.mark.parametrize("full", (True, False))
     def test_the_service_read_forwards_the_flag(self, service_db, full):
-        SERVICES.get_service(SERVICE, full=full, methods=True, with_setting_drafts=True)
+        SERVICES.get_service(REQUEST, SERVICE, full=full, methods=True, with_setting_drafts=True)
 
         assert service_db.get_config.call_args.kwargs["with_setting_drafts"] is True
 
     def test_the_service_read_is_effective_by_default(self, service_db):
-        SERVICES.get_service(SERVICE, full=True, methods=True)
+        SERVICES.get_service(REQUEST, SERVICE, full=True, methods=True)
 
         assert service_db.get_config.call_args.kwargs["with_setting_drafts"] is False

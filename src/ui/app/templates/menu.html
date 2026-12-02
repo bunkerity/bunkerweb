@@ -83,7 +83,7 @@
             <li class="menu-header small text-uppercase">
                 <span class="menu-header-text">{{ _("navigation." ~ group.header) }}</span>
             </li>
-            {% for endpoint, item in group['items'].items() %}
+            {% for endpoint, item in group['items'].items() if endpoint != 'logs' or current_user.admin %}
                 {% if endpoint == "insights" %}
                     {% if insights %}
                         {% set open_insights = insights_active %}

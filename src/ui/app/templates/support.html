@@ -15,10 +15,15 @@
     {% call page_head(title="Support", title_i18n="support.title",
                       breadcrumb=[("System", "navigation.system", none),
                                   ("Support", "navigation.support", none)]) %}
-        {{ badge(text="PRO", i18n_key="plan.pro", variant="bw-green", pill=true, icon="bx-crown") }}
+        <a href="https://docs.bunkerweb.io/latest/?utm_campaign=self&utm_source=ui"
+           class="btn btn-light btn-sm"
+           target="_blank"
+           rel="noopener">
+            <i class="bx bx-book bx-xs me-1" aria-hidden="true"></i>
+            <span>{{ _("support.button.open_docs") }}</span>
+        </a>
         <a href="{% if is_pro_version %}https://panel.bunkerweb.io/submitticket.php?utm_campaign=self&utm_source=ui{% else %}https://panel.bunkerweb.io/store/support?utm_campaign=self&utm_source=ui{% endif %}"
            role="button"
-           aria-pressed="true"
            class="btn btn-primary btn-sm don-jose"
            target="_blank"
            rel="noopener">
@@ -31,15 +36,15 @@
         </a>
     {% endcall %}
     <!-- Content -->
-    {# Where to ask, then what to attach: documentation and community first, the
+    {# Where to ask, then what to attach: documentation, community and the team first, the
        permission-gated exports below. Links only; nothing here counts members or promises a reply time. #}
-    <div class="row g-3 mb-4">
-        <div class="col-12 col-md-6">
+    <div class="row g-3 mb-4 bw-support-cards">
+        <div class="col-12 col-md-6 col-xxl-4">
             {% call card(classes="h-100", icon="bx-book-open", title="Documentation", title_key="support.card.docs.title") %}
-                <ul class="list-unstyled mb-0 d-flex flex-column gap-2">
+                <ul class="list-unstyled mb-0 d-flex flex-column gap-3">
                     {% for label_key, path in (("support.docs.quickstart", "quickstart-guide/"), ("support.docs.web_ui", "web-ui/"), ("support.docs.troubleshooting", "troubleshooting/"), ("support.docs.upgrading", "upgrading/")) %}
                         <li>
-                            <a class="fw-semibold d-inline-flex align-items-center gap-1"
+                            <a class="bw-support-link d-inline-flex align-items-center gap-1"
                                href="https://docs.bunkerweb.io/latest/{{ path }}?utm_campaign=self&utm_source=ui"
                                target="_blank"
                                rel="noopener">
@@ -50,56 +55,63 @@
                 </ul>
             {% endcall %}
         </div>
-        <div class="col-12 col-md-6">
+        <div class="col-12 col-md-6 col-xxl-4">
             {% call card(classes="h-100", icon="bx-chat", title="Community", title_key="support.card.community.title") %}
-                <ul class="list-unstyled mb-0 d-flex flex-column gap-2">
-                    <li>
-                        <a class="fw-semibold d-inline-flex align-items-center gap-2"
-                           href="https://discord.bunkerity.com/?utm_campaign=self&utm_source=ui"
-                           target="_blank"
-                           rel="noopener"><i class="bx bxl-discord-alt" aria-hidden="true"></i><span>{{ _("support.community.discord") }}</span></a>
-                        <small class="d-block text-muted">{{ _("support.community.discord_help") }}</small>
-                    </li>
-                    <li>
-                        <a class="fw-semibold d-inline-flex align-items-center gap-2"
-                           href="https://github.com/bunkerity/bunkerweb/issues"
-                           target="_blank"
-                           rel="noreferrer"><i class="bx bxl-github" aria-hidden="true"></i><span>{{ _("support.community.github") }}</span></a>
-                        <small class="d-block text-muted">{{ _("support.community.github_help") }}</small>
-                    </li>
-                    <li>
-                        <a class="fw-semibold d-inline-flex align-items-center gap-2"
-                           href="https://www.reddit.com/r/BunkerWeb/"
-                           target="_blank"
-                           rel="noreferrer"><i class="bx bxl-reddit" aria-hidden="true"></i><span>{{ _("support.community.reddit") }}</span></a>
-                        <small class="d-block text-muted">{{ _("support.community.reddit_help") }}</small>
-                    </li>
+                <ul class="list-unstyled mb-0 d-flex flex-column gap-3">
+                    {% for href, rel, icon, label_key, help_key in (("https://discord.bunkerity.com/?utm_campaign=self&utm_source=ui", "noopener", "bxl-discord-alt bw-support-discord", "support.community.discord", "support.community.discord_help"), ("https://github.com/bunkerity/bunkerweb/issues", "noreferrer", "bxl-github", "support.community.github", "support.community.github_help"), ("https://www.reddit.com/r/BunkerWeb/", "noreferrer", "bxl-reddit bw-support-reddit", "support.community.reddit", "support.community.reddit_help")) %}
+                        <li class="d-flex align-items-center gap-3">
+                            <i class="bx {{ icon }} bw-support-channel-icon" aria-hidden="true"></i>
+                            <div>
+                                <a class="bw-support-link" href="{{ href }}" target="_blank" rel="{{ rel }}">{{ _(label_key) }}</a>
+                                <small class="d-block text-muted">{{ _(help_key) }}</small>
+                            </div>
+                        </li>
+                    {% endfor %}
                 </ul>
+            {% endcall %}
+        </div>
+        <div class="col-12 col-xxl-4">
+            {% call card(classes="h-100", icon="bx-crown bw-support-crown", title="Contact the team", title_key="support.card.contact.title", header_right=badge(text="PRO", i18n_key="plan.pro", variant="bw-green", pill=true, icon="bx-crown")) %}
+                <p class="text-muted small">{{ _("support.card.contact.help") }}</p>
+                <div class="d-flex flex-wrap gap-2">
+                    <a class="btn btn-light btn-sm" href="mailto:contact@bunkerity.com">
+                        <i class="bx bx-envelope me-1" aria-hidden="true"></i><span>contact@bunkerity.com</span>
+                    </a>
+                    <a class="btn btn-light btn-sm"
+                       href="https://panel.bunkerweb.io/contact.php?utm_campaign=self&utm_source=ui"
+                       target="_blank"
+                       rel="noopener">
+                        <i class="bx bx-message-detail me-1" aria-hidden="true"></i><span>{{ _("support.card.contact.form") }}</span>
+                    </a>
+                </div>
             {% endcall %}
         </div>
     </div>
     <h2 class="h5 mb-3">{{ _("support.attach_title") }}</h2>
     <p class="text-muted small">{{ _("support.attach_help") }}</p>
     <div class="row g-3">
-        <div class="col-6 col-xl-4">
-            {% call card(classes="p-4 h-100", icon="bxs-file-txt", title="Download Logs", title_key="support.card.download_logs.title") %}
-                <div class="d-flex flex-column align-items-center justify-content-center text-center gap-2 h-100">
-                    <div{% if is_readonly %} data-bs-toggle="tooltip" data-bs-placement="top" data-bs-original-title="{{ _(download_tooltip_key) }}"{% endif %}>
-                        <a href="{{ support_url }}/logs"
-                           role="button"
-                           aria-pressed="true"
-                           aria-disabled="{{ 'true' if is_readonly else 'false' }}"
-                           class="btn btn-outline-secondary{% if is_readonly %} disabled{% endif %}"
-                           target="_blank"
-                           rel="noopener">
-                            <span class="bx bx-download me-0 me-md-2" aria-hidden="true"></span>
-                            <span class="d-none d-md-inline">{{ _("button.download") }}</span>
-                        </a>
+        {% if user_admin %}
+            {# Owner only (the route checks current_user.admin): retained log files can hold credentials the anonymizer misses. #}
+            <div class="col-6 col-xl-4">
+                {% call card(classes="p-4 h-100", icon="bxs-file-txt", title="Download Logs", title_key="support.card.download_logs.title") %}
+                    <div class="d-flex flex-column align-items-center justify-content-center text-center gap-2 h-100">
+                        <div{% if is_readonly %} data-bs-toggle="tooltip" data-bs-placement="top" data-bs-original-title="{{ _(download_tooltip_key) }}"{% endif %}>
+                            <a href="{{ support_url }}/logs"
+                               role="button"
+                               aria-pressed="true"
+                               aria-disabled="{{ 'true' if is_readonly else 'false' }}"
+                               class="btn btn-outline-secondary{% if is_readonly %} disabled{% endif %}"
+                               target="_blank"
+                               rel="noopener">
+                                <span class="bx bx-download me-0 me-md-2" aria-hidden="true"></span>
+                                <span class="d-none d-md-inline">{{ _("button.download") }}</span>
+                            </a>
+                        </div>
+                        <small class="text-muted">{{ _("support.card.download_logs.help") }}</small>
                     </div>
-                    <small class="text-muted">{{ _("support.card.download_logs.help") }}</small>
-                </div>
-            {% endcall %}
-        </div>
+                {% endcall %}
+            </div>
+        {% endif %}
         <div class="col-6 col-xl-8">
             {% call card(classes="p-4 h-100", icon="bxs-file-json", title="Extract Configuration", title_key="support.card.extract_config.title") %}
                 {% set service_items = [] %}

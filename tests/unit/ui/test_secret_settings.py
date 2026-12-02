@@ -22,7 +22,7 @@ import re
 import sys
 from copy import deepcopy
 from pathlib import Path
-from types import ModuleType
+from types import ModuleType, SimpleNamespace
 from unittest.mock import Mock, patch
 
 import pytest
@@ -30,6 +30,7 @@ from flask import Flask
 
 from app.models.config import Config  # type: ignore  (src/ui on path via the ui conftest)
 from app.models.secret_settings import SECRET_PLACEHOLDER, redact_secrets, restore_secrets, secret_setting_names  # type: ignore
+from ui_data_fakes import MemoryUIData as _FakeData
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 ROUTES = REPO_ROOT / "src" / "ui" / "app" / "routes"
@@ -94,11 +95,6 @@ def test_the_setting_macro_says_a_secret_is_stored():
 # --------------------------------------------------------------------------------------
 # Global settings: render and save
 # --------------------------------------------------------------------------------------
-
-
-class _FakeData(dict):
-    def load_from_file(self):
-        return None
 
 
 class _SyncExecutor:
@@ -229,7 +225,9 @@ def test_the_global_pages_render_no_secret(global_app, path):
 def test_the_json_view_carries_no_secret(global_app):
     """template-settings-page.js copies these values into a template's inputs: a secret is left out
     entirely, so no placeholder can land in a template either."""
-    body = global_app.test_client().get("/global-settings?as_json=true").get_json()
+    # As a writer: a reader's copy is masked on top of this (test_reader_secret_masking.py)
+    with patch("flask_login.utils._get_user", return_value=SimpleNamespace(is_authenticated=True, list_permissions={"read", "write"})):
+        body = global_app.test_client().get("/global-settings?as_json=true").get_json()
     assert "API_TOKEN" not in body and "PRO_LICENSE_KEY" not in body
     assert body["LOG_LEVEL"]["value"] == "notice"
 

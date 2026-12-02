@@ -4,7 +4,7 @@ from os import environ, getenv
 
 # from secrets import choice
 # from string import ascii_letters, digits
-from re import escape, match
+from re import compile as re_compile, escape, match
 from time import sleep
 from urllib.parse import urlsplit
 
@@ -29,7 +29,7 @@ from app.utils import (
     _sanitize_internal_next,
 )
 
-from app.routes.utils import REVERSE_PROXY_PATH, handle_error
+from app.routes.utils import REVERSE_PROXY_PATH, can_view_secrets, handle_error
 
 setup = Blueprint("setup", __name__)
 
@@ -40,6 +40,13 @@ setup = Blueprint("setup", __name__)
 SETUP_NOTICES = {
     "session_expired": "login.notice_session_expired",
 }
+
+# The key travels as `Authorization: Bearer <key>` to the license server, so it must be an RFC 6750
+# token: no spaces, quotes or punctuation beyond these. `\/` and `\-` keep the class valid both for
+# Python and for the browser, which compiles `pattern=` with the `v` flag.
+LICENSE_KEY_PATTERN = r"^[A-Za-z0-9._~+\/\-]+=*$"
+# Deliberately loose, the browser's `type="email"` does the real check: one @, no spaces.
+ADMIN_EMAIL_RX = re_compile(r"^[^@\s]+@[^@\s]+$")
 
 
 def _default_server_name(host_header: str) -> str:
@@ -137,6 +144,11 @@ def setup_page():
     if not admin_user and current_user.is_authenticated:
         return redirect(url_for("home.home_page"))
 
+    # The wizard pre-fills the stored credentials (license key, certificate key, DNS and ZeroSSL secrets): only a user who can save them gets it
+    # (a POST from such a session is refused below with the usual permission message)
+    if request.method == "GET" and current_user.is_authenticated and not can_view_secrets():
+        return redirect(url_for("home.home_page"))
+
     if request.method == "POST":
         if API_CLIENT.readonly:
             return handle_error(translated("flash.database_read_only_mode") or "Database is in read-only mode", "setup")
@@ -190,9 +202,12 @@ def setup_page():
                 "setup",
             )
 
-        if not pro_license_key and request.form.get("pro_license_key", ""):
+        new_license_key = request.form.get("pro_license_key", "").strip()
+        if not pro_license_key and new_license_key:
+            if not match(LICENSE_KEY_PATTERN, new_license_key):
+                return handle_error(translated("setup.flash.license_key_invalid") or "The PRO license key is not valid.", "setup")
             global_config = BW_CONFIG.get_config(global_only=True)
-            BW_CONFIG.edit_global_conf(global_config | {"PRO_LICENSE_KEY": request.form["pro_license_key"]}, check_changes=False)
+            BW_CONFIG.edit_global_conf(global_config | {"PRO_LICENSE_KEY": new_license_key}, check_changes=False)
 
         if not admin_user:
             if len(request.form["admin_username"]) > 256:
@@ -204,6 +219,8 @@ def setup_page():
                 return handle_error(
                     translated("setup.flash.admin_email_too_long_must_less") or "The admin email is too long. It must be less than 256 characters.", "setup"
                 )
+            elif request.form["admin_email"] and not ADMIN_EMAIL_RX.match(request.form["admin_email"]):
+                return handle_error(translated("setup.flash.admin_email_invalid") or "The admin email is not a valid email address.", "setup")
             elif request.form["admin_password"] != request.form["admin_password_check"]:
                 return handle_error(translated("setup.flash.passwords_do_not_match") or "The passwords do not match.", "setup")
             elif not USER_PASSWORD_RX.match(request.form["admin_password"]):
@@ -363,7 +380,7 @@ def setup_page():
                 global_config = BW_CONFIG.get_config(global_only=True)
                 BW_CONFIG.edit_global_conf(global_config | {"MULTISITE": "yes"}, check_changes=False)
 
-            LOGGER.debug(f"Creating new service with base_config: {base_config} and config: {config}")
+            LOGGER.debug(f"Creating new service with base_config: {base_config} and config keys: {list(config)}")
 
             operation, error = BW_CONFIG.new_service(base_config, override_method="wizard", check_changes=False)
             if error:
@@ -404,6 +421,7 @@ def setup_page():
     return render_template(
         "setup.html",
         notice=notice,
+        setup_license_key_pattern=LICENSE_KEY_PATTERN,
         plugins_settings=BW_CONFIG.get_plugins_settings(),
         server_name=server_name,
         ui_user=admin_user,

@@ -11,6 +11,7 @@ completion and can be consumed synchronously.
 import importlib.util
 import json
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from flask import Flask
@@ -33,6 +34,8 @@ def env(logs_module, tmp_path, monkeypatch):
     monkeypatch.setattr(logs_module, "LOGS_PATH", tmp_path)
     monkeypatch.setattr(logs_module, "STREAM_MAX_SECONDS", -1)
     monkeypatch.setattr(logs_module, "_active_streams", 0)
+    # The log routes are administrator-only (test_reader_log_access.py): these tests drive them as one
+    monkeypatch.setattr(logs_module, "current_user", SimpleNamespace(admin=True), raising=False)
     (tmp_path / "access.log").write_text("[2024-01-01 00:00:01 +0000] GET / 200\n", encoding="utf-8")
     (tmp_path / "error.log").write_text("[2024-01-01 00:00:02 +0000] [error] boom\n", encoding="utf-8")
     app = Flask(__name__)

@@ -6,7 +6,7 @@ from typing import Optional, List
 from API import API  # type: ignore
 from ApiCaller import ApiCaller  # type: ignore
 from common_utils import parse_host  # type: ignore
-from reload_outcome import record_reload_responses  # type: ignore
+from reload_outcome import not_attempted_reasons, record_reload_responses  # type: ignore
 
 from ..auth.guard import guard
 from ..deps import get_instances_api_caller, get_api_for_hostname
@@ -37,6 +37,18 @@ RELOAD_TIMEOUT = (5, 30)
 ROTATE_TIMEOUT = (5, 10)
 
 
+def _reload_answer(ok: bool, responses) -> JSONResponse:
+    """The answer to a management reload: still a 502 when it failed, now with the reason of a deferred reload.
+
+    An instance that never attempted its reload (no `timeout` command, preflight out of budget) says why in its own
+    answer; without it the caller only sees a generic failure and has no way to know a retry is pending.
+    """
+    content = {"status": "success" if ok else "error"}
+    if not ok and (reasons := not_attempted_reasons(responses)):
+        content["msg"] = reasons
+    return JSONResponse(status_code=200 if ok else 502, content=content)
+
+
 # ---------- Instance actions broadcasted to all instances ----------
 @router.get("/ping", dependencies=[Depends(guard)])
 def ping(api_caller=Depends(get_instances_api_caller)) -> JSONResponse:
@@ -56,7 +68,7 @@ def reload_config(test: bool = True, api_caller=Depends(get_instances_api_caller
     # The answers feed the UI's failover banner: a refusal raises it, an accepted reload clears it.
     ok, responses = api_caller.send_to_apis("POST", f"/reload?test={test_arg}", timeout=RELOAD_TIMEOUT, response=True)
     record_reload_responses(get_db(), responses, fleet=True, logger=LOGGER)
-    return JSONResponse(status_code=200 if ok else 502, content={"status": "success" if ok else "error"})
+    return _reload_answer(ok, responses)
 
 
 @router.post("/stop", dependencies=[Depends(guard)])
@@ -276,7 +288,7 @@ def health_one(hostname: str, api=Depends(get_api_for_hostname)) -> JSONResponse
     """Report a specific BunkerWeb instance's own state.
 
     Where /ping only answers "reachable", this forwards what the instance says about itself:
-    "ok", "loading", "reloading" or "needs_config". The scheduler needs the difference — an instance that
+    "ok", "loading", "reloading", "needs_config" or "unreadable" (the instance cannot read its own datastore). The scheduler needs the difference — an instance that
     restarted comes back reachable while still stuck in its loading state, where every
     timer-driven plugin is disabled, and no ping can tell that apart from a healthy one.
 
@@ -306,7 +318,7 @@ def reload_one(hostname: str, test: bool = True, api=Depends(get_api_for_hostnam
     ok, responses = ApiCaller([api]).send_to_apis("POST", f"/reload?test={test_arg}", timeout=RELOAD_TIMEOUT, response=True)
     # Not a fleet reload: only this host's entry may move, another host's refusal stands.
     record_reload_responses(get_db(), responses, fleet=False, logger=LOGGER)
-    return JSONResponse(status_code=200 if ok else 502, content={"status": "success" if ok else "error"})
+    return _reload_answer(ok, responses)
 
 
 @router.post("/{hostname}/stop", dependencies=[Depends(guard)])
@@ -492,6 +504,11 @@ def update_instance(hostname: str, req: InstanceUpdateRequest) -> JSONResponse:
             _ = _validate_port(req.port)
         except ValueError as ve:
             return JSONResponse(status_code=422, content={"status": "error", "message": f"Invalid port: {ve}"})
+    if req.https_port is not None:
+        try:
+            _ = _validate_port(req.https_port)
+        except ValueError as ve:
+            return JSONResponse(status_code=422, content={"status": "error", "message": f"Invalid https_port: {ve}"})
 
     err = db.update_instance_fields(
         hostname,

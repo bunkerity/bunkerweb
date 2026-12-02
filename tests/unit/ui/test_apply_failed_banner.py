@@ -16,6 +16,7 @@ import pytest
 
 from jobs import JOB_DEFERRAL_PREFIX  # type: ignore — src/common/utils on sys.path, see tests/unit/conftest.py
 from markupsafe import Markup
+from reload_outcome import failover_is_deferred, failover_is_unconfirmed  # type: ignore — src/common/utils on sys.path, see tests/unit/conftest.py
 
 MAIN = Path(__file__).resolve().parents[3] / "src" / "ui" / "main.py"
 
@@ -62,7 +63,13 @@ def _status_banner_branch():
         decorator_list=[],
     )
     # module-level names of main.py the branch uses; the failover banner links to the Logs page
-    namespace = {"Markup": Markup, "suppress": suppress, "_list_log_files": lambda: {"main": [], "letsencrypt": []}}
+    namespace = {
+        "Markup": Markup,
+        "suppress": suppress,
+        "_list_log_files": lambda: {"main": [], "letsencrypt": []},
+        "failover_is_deferred": failover_is_deferred,
+        "failover_is_unconfirmed": failover_is_unconfirmed,
+    }
     exec(compile(ast.fix_missing_locations(ast.Module(body=[function], type_ignores=[])), str(MAIN), "exec"), namespace)
     return namespace["run_status_banner"]
 
@@ -89,7 +96,7 @@ def test_apply_failed_banner_truth_table(changes_ongoing, last_run, expected):
         {"failover": False},
         {"CONFIG_CHANGED": False},
         SimpleNamespace(path="/home"),
-        SimpleNamespace(is_authenticated=True),
+        SimpleNamespace(is_authenticated=True, admin=True),
         flashes,
         flashes,
         lambda endpoint: "/jobs" if endpoint in {"jobs", "jobs.jobs_page"} else f"/{endpoint}",
@@ -133,7 +140,7 @@ def test_deferred_run_flashes_a_distinct_warning(last_run, expect_deferred_flash
         {"failover": False},
         {"CONFIG_CHANGED": False},
         SimpleNamespace(path="/home"),
-        SimpleNamespace(is_authenticated=True),
+        SimpleNamespace(is_authenticated=True, admin=True),
         flashes,
         flashes,
         lambda endpoint: "/jobs" if endpoint in {"jobs", "jobs.jobs_page"} else f"/{endpoint}",
@@ -172,7 +179,7 @@ def test_a_background_request_raises_no_state_banner(is_cors):
         {"failover": True, "failover_message": "nginx: [emerg] unknown directive"},
         {"CONFIG_CHANGED": False},
         SimpleNamespace(path="/instances"),
-        SimpleNamespace(is_authenticated=True),
+        SimpleNamespace(is_authenticated=True, admin=True),
         flashes,
         flashes,
         lambda endpoint: f"/{endpoint}",

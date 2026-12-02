@@ -24,9 +24,11 @@ from unittest.mock import patch
 import pytest
 
 from fixtures.seed import make_core_plugin, make_general_settings
+from fixtures.api_utils_pure import add_pure_helpers
 
 ROOT = Path(__file__).resolve().parents[3]
 PACKAGE_FORMAT = "bunkerweb-template/1"
+REQUEST = object()  # the export route only hands it to `caller_may_write`, which the `api` fixture answers
 
 
 def _load_router():
@@ -41,6 +43,7 @@ def _load_router():
         names[package].__path__ = []
     names["bw_tpl_io.auth.guard"].guard = lambda: None
     names["bw_tpl_io.utils"].get_db = lambda: None
+    add_pure_helpers(names["bw_tpl_io.utils"])
     with patch.dict(sys.modules, names):
         path = ROOT / "src" / "api" / "app" / "routers" / "templates.py"
         spec = importlib.util.spec_from_file_location("bw_tpl_io.routers.templates", path)
@@ -61,6 +64,7 @@ def api(db, monkeypatch):
     db.init_tables([make_general_settings(), make_core_plugin("tplplug")])
     db.initialize_db("1.7.0", "Docker")
     monkeypatch.setattr(ROUTER, "get_db", lambda: db)
+    monkeypatch.setattr(ROUTER, "caller_may_write", lambda *_args, **_kwargs: True)  # the secret-masking tests cover the reader
     return db
 
 
@@ -121,7 +125,7 @@ def test_both_routes_are_registered_and_guarded():
 
 def test_export_answers_the_package_as_an_attachment(api):
     assert ROUTER.import_template(_package()).status_code == 201
-    response = ROUTER.export_template("web")
+    response = ROUTER.export_template("web", REQUEST)
     assert response.status_code == 200
     assert response.headers["content-disposition"] == 'attachment; filename="web.bwtemplate.json"'
     assert _body(response) == {
@@ -135,7 +139,7 @@ def test_export_answers_the_package_as_an_attachment(api):
 
 
 def test_export_of_an_unknown_template_is_a_404(api):
-    response = ROUTER.export_template("nope")
+    response = ROUTER.export_template("nope", REQUEST)
     assert response.status_code == 404
     assert _body(response)["message"] == "Template not found"
 
@@ -143,7 +147,7 @@ def test_export_of_an_unknown_template_is_a_404(api):
 def test_a_plugin_owned_template_exports_too(api):
     """Export is a read: it is how an operator copies a core template before editing the copy."""
     _create_plugin_owned(api)
-    body = _body(ROUTER.export_template("owned"))
+    body = _body(ROUTER.export_template("owned", REQUEST))
     assert body["id"] == "owned" and body["settings"] == {"TPLPLUG_MS": "plugin"}
     assert "plugin_id" not in body and "method" not in body
 
@@ -151,7 +155,7 @@ def test_a_plugin_owned_template_exports_too(api):
 def test_export_then_import_round_trips(api):
     assert ROUTER.import_template(_package()).status_code == 201
     before = _snapshot(api, "web")
-    exported = _body(ROUTER.export_template("web"))
+    exported = _body(ROUTER.export_template("web", REQUEST))
     assert api.delete_template("web") == ""
     assert ROUTER.import_template(exported).status_code == 201
     assert _snapshot(api, "web") == before

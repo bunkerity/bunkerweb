@@ -20,6 +20,7 @@ from unittest.mock import Mock, patch
 import pytest
 
 from fixtures.api_utils import load_api_utils
+from fixtures.api_utils_pure import add_pure_helpers
 import schemas  # type: ignore
 
 from default_server import DEFAULT_SERVER_ID  # type: ignore
@@ -61,6 +62,7 @@ def _load_router():
     }
     names["fastapi"].APIRouter = _Router
     names["fastapi"].Depends = lambda dependency: dependency
+    names["fastapi"].Request = object  # only an annotation here: the router tests call the handlers without one
     names["fastapi"].Query = lambda default=..., **_kwargs: default
     names["fastapi.responses"].JSONResponse = _Response
     names["bw_services"].__path__ = []
@@ -72,6 +74,7 @@ def _load_router():
     # The REAL helper, not a Mock: it is pure, and the read endpoints' output is now its
     # output (dev fold-in row 45). See `fixtures/api_utils.py`.
     names["bw_services.utils"].reportable_config = load_api_utils().reportable_config
+    add_pure_helpers(names["bw_services.utils"])
     http01_spec = importlib.util.spec_from_file_location("bw_services.http01", ROOT / "src" / "api" / "app" / "http01.py")
     http01 = importlib.util.module_from_spec(http01_spec)
     http01_spec.loader.exec_module(http01)

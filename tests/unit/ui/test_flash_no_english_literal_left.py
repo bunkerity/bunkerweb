@@ -30,8 +30,8 @@ TARGET_FILES = sorted((ROOT / "src/ui/app/routes").glob("*.py")) + [ROOT / "src/
 # the expression, not the line number, so reformatting or an edit above a site does not stale the
 # table; a repeated expression in one file is listed once per occurrence (compared as a multiset).
 REVIEWED_PASSTHROUGH_SITES = [
-    # certificates.py: `_refuse`'s own relay + the `str(exc)` from an already-translated raise.
-    ("src/ui/app/routes/certificates.py", "message"),
+    # certificates.py: the `str(exc)` from an already-translated raise (`_refuse` no longer flashes:
+    # the reopened modal shows the refusal).
     ("src/ui/app/routes/certificates.py", "str(exc)"),
     # global_settings.py: `operation`/`content` already resolved before being appended.
     ("src/ui/app/routes/global_settings.py", "content"),
@@ -45,11 +45,13 @@ REVIEWED_PASSTHROUGH_SITES = [
     # jobs.py: `e.message` from ApiClientError/ApiUnavailableError -- the API's own error body.
     ("src/ui/app/routes/jobs.py", "e.message"),
     # login.py: already-translated message re-raised as `str(exc)`.
-    ("src/ui/app/routes/login.py", 'Markup(\'{} <a href="#" class="alert-link" data-dismiss-notic'),
+    ("src/ui/app/routes/login.py", 'Markup(\'{}<br /><a href="#" class="alert-link" data-dismiss-'),
     # The login throttle's messages are resolved by translated() in app/login_throttle.py (lock, unavailable) and
     # app/routes/profile.py's `_current_password_error` (wrong password) before they reach these sites.
     ("src/ui/app/routes/login.py", "error"),
-    ("src/ui/app/routes/totp.py", "refused.message"),
+    # totp.py: `_refuse(message)` flashes through handle_error what its callers already resolved
+    # with translated() (token invalid, recovery-code error) or the throttle's own refusal.
+    ("src/ui/app/routes/totp.py", "message"),
     ("src/ui/app/routes/profile.py", "password_error[0]"),
     ("src/ui/app/routes/profile.py", "password_error[0]"),
     ("src/ui/app/routes/profile.py", "password_error[0]"),
@@ -115,20 +117,20 @@ REVIEWED_PASSTHROUGH_SITES = [
     # `errors` list (each entry translated at its own `.append(...)` site).
     ("src/ui/app/routes/templates.py", "permission['message']"),
     ("src/ui/app/routes/templates.py", "' '.join(errors)"),
-    # submit_config_task resolves the error in the request locale before the callback.
-    ("src/ui/app/routes/utils.py", "error_message"),
     # utils.py: `verify_data_in_form`/`handle_error`'s own internal calls -- the shared helpers
     # forward whatever their caller already resolved (every caller's own literal is converted at
     # its call site, not here).
     ("src/ui/app/routes/utils.py", "err_message"),
     ("src/ui/app/routes/utils.py", "err_message"),
+    # submit_config_task resolves this translated fallback before scheduling the task.
+    ("src/ui/app/routes/utils.py", "error_message"),
     # main.py: `Markup(...).format(...)` built from already-translated pieces (the MFA reminder,
     # the push-configs banners, the failover messages), and the `TO_FLASH` flush loop (`content`
     # was resolved by whichever route queued it).
     ("src/ui/main.py", 'Markup(\'{}\\n<div class="mt-2 pt-2 border-top border-white">\\'),
     ("src/ui/main.py", "Markup(\"{} <a class='alert-link' href='{}'>{}</a>\").format(m"),
     ("src/ui/main.py", "Markup(\"{} <a class='alert-link' href='{}'>{}</a>\").format(m"),
-    ("src/ui/main.py", "Markup(\"<p class='p-0 m-0 fst-italic'>{} <a href='{}' class='alert-link'>{}</a></p>\").forma"),
+    ("src/ui/main.py", "Markup(\"<p class='p-0 m-0 fst-italic'>{}{}</p>\").format(banner, logs_link)"),
     ("src/ui/main.py", "Markup(\"<div class='d-flex flex-column'>\\n                  "),
     ("src/ui/main.py", "content"),
     # letsencrypt/ui/hooks.py: `Markup(text)` where `text` was resolved through `translated()`
@@ -190,10 +192,16 @@ def _find_sites(path):
                 msgnode = node.args[0] if node.args else next((kw.value for kw in node.keywords if kw.arg == "message"), None)
             elif isinstance(node.func, ast.Name) and node.func.id == "handle_error":
                 msgnode = node.args[0] if node.args else None
-            elif isinstance(node.func, ast.Attribute) and node.func.attr == "append" and isinstance(node.func.value, ast.Subscript):
-                sub = node.func.value
-                if isinstance(sub.slice, ast.Constant) and sub.slice.value == "TO_FLASH" and node.args and isinstance(node.args[0], ast.Dict):
-                    d = node.args[0]
+            else:
+                d = None
+                if isinstance(node.func, ast.Attribute) and node.func.attr == "append" and isinstance(node.func.value, ast.Subscript):
+                    sub = node.func.value
+                    if isinstance(sub.slice, ast.Constant) and sub.slice.value == "TO_FLASH" and node.args and isinstance(node.args[0], ast.Dict):
+                        d = node.args[0]
+                # The shared task helper persists the complete entry passed as its second argument.
+                elif isinstance(node.func, ast.Name) and node.func.id == "flash_from_task" and len(node.args) >= 2 and isinstance(node.args[1], ast.Dict):
+                    d = node.args[1]
+                if d is not None:
                     for key, value in zip(d.keys, d.values):
                         if isinstance(key, ast.Constant) and key.value == "content":
                             msgnode = value

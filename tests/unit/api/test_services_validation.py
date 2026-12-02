@@ -20,6 +20,7 @@ from unittest.mock import Mock, patch
 import pytest
 
 from fixtures.api_utils import load_api_utils
+from fixtures.api_utils_pure import add_pure_helpers
 import schemas  # type: ignore
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -60,6 +61,7 @@ def _load_router():
     }
     names["fastapi"].APIRouter = _Router
     names["fastapi"].Depends = lambda dependency: dependency
+    names["fastapi"].Request = object  # only an annotation here: the router tests call the handlers without one
     names["fastapi"].Query = lambda default=..., **_kwargs: default
     names["fastapi.responses"].JSONResponse = _Response
     names["bw_services"].__path__ = []
@@ -71,6 +73,7 @@ def _load_router():
     # The REAL helper, not a Mock: it is pure, and the read endpoints' output is now its
     # output (dev fold-in row 45). See `fixtures/api_utils.py`.
     names["bw_services.utils"].reportable_config = load_api_utils().reportable_config
+    add_pure_helpers(names["bw_services.utils"])
     # `http01.py` is loaded for real, not stubbed: it holds the shared refusal core both routers
     # now import, and a stub of it would make every assertion below assert the stub.
     http01_spec = importlib.util.spec_from_file_location("bw_services.http01", ROOT / "src" / "api" / "app" / "http01.py")
@@ -387,6 +390,7 @@ class TestHttp01IsRefusedForAServiceOnItsOwnPort:
         fake_db.save_config.return_value = set()
         fake_db.unknown_template_layers.return_value = []
         fake_db.get_non_default_settings.return_value = self._config()
+        fake_db.get_config.return_value = {}
         with patch.object(ROUTER, "get_db", lambda: fake_db):
             response = ROUTER.update_service(SERVICE, schemas.ServiceUpdateRequest(variables={"HTTP_PORT": "9080", "LETS_ENCRYPT_CHALLENGE": "dns"}))
 
@@ -533,4 +537,30 @@ class TestHttp01IsRefusedForAServiceOnItsOwnPort:
         response = ROUTER.update_service(SERVICE, schemas.ServiceUpdateRequest(variables={"HTTP_PORT": "9080"}))
 
         assert response.status_code == 400
-        db.get_config.assert_not_called()
+        # Only the read of the service's stored values (the unchanged-value check): the fleet-default fallback must not fire.
+        db.get_config.assert_called_once_with(methods=False, with_drafts=True, service=SERVICE)
+
+
+# --- only what changes is judged ---------------------------------------------------
+
+
+def test_patch_does_not_judge_a_stored_value_sent_back_unchanged(db):
+    """A value stored under an older, looser rule, written back as read, must not lock the client out."""
+    db.get_config.return_value = {"HTTP_PORT": "8080", "USE_ANTIBOT": "maybe"}
+    db.is_valid_setting.side_effect = _rejecting("USE_ANTIBOT")
+
+    response = ROUTER.update_service(SERVICE, schemas.ServiceUpdateRequest(variables={"USE_ANTIBOT": "maybe", "USE_REVERSE_PROXY": "yes"}))
+
+    assert response.status_code == 200, response.content
+    db.save_config.assert_called_once()
+
+
+def test_patch_still_judges_a_changed_value(db):
+    db.get_config.return_value = {"HTTP_PORT": "8080", "USE_ANTIBOT": "maybe"}
+    db.is_valid_setting.side_effect = _rejecting("USE_ANTIBOT")
+
+    response = ROUTER.update_service(SERVICE, schemas.ServiceUpdateRequest(variables={"USE_ANTIBOT": "perhaps"}))
+
+    assert response.status_code == 400
+    assert "USE_ANTIBOT" in response.content["message"]
+    db.save_config.assert_not_called()

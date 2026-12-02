@@ -1,8 +1,9 @@
 from contextlib import suppress
+from functools import wraps
 from operator import itemgetter
-from typing import Any, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import JSONResponse
 
 from default_server import (  # type: ignore
@@ -27,7 +28,18 @@ from service_classification import (  # type: ignore
 
 from ..auth.guard import guard
 from ..http01 import http01_refusals_for
-from ..utils import get_db, reportable_config, LOGGER  # DEV-2b4: reportable_config
+from ..utils import (  # DEV-2b4: reportable_config
+    LOGGER,
+    SECRET_PLACEHOLDER,
+    caller_may_write,
+    get_db,
+    is_unchanged,
+    masked_setting_keys,
+    redact_secret_settings,
+    reportable_config,
+    secret_setting_ids,
+)
+from .lock_refusal import LOCK_REFUSAL_STATUS, is_lock_refusal
 from ..schemas import ServiceCreateRequest, ServiceUpdateRequest
 
 router = APIRouter(prefix="/services", tags=["services"])
@@ -35,6 +47,43 @@ router = APIRouter(prefix="/services", tags=["services"])
 # One sentence, said the same way on every refusal, because it is the only place an operator finds
 # out WHY the id is refused (PO ruling 7).
 RESERVED_SERVICE_MESSAGE = f"{DEFAULT_SERVER_RESERVED_MESSAGE} Edit its certificate, TLS, headers and error pages with " f"PATCH /services/{DEFAULT_SERVER_ID}."
+
+
+def _refuse_masked_variables(handler: Callable[..., JSONResponse]) -> Callable[..., JSONResponse]:
+    """Refuse, before anything is read or written, a variable that is the mask a read returned for a secret."""
+
+    @wraps(handler)
+    def wrapper(*args, **kwargs) -> JSONResponse:
+        req = kwargs["req"] if "req" in kwargs else args[-1]
+        masked = masked_setting_keys({key: "" if value is None else str(value) for key, value in (req.variables or {}).items()}, get_db())
+        if masked:
+            message = f"The value {SECRET_PLACEHOLDER} is the placeholder for a hidden secret or credential, not a value: {', '.join(masked)}"
+            return JSONResponse(status_code=400, content={"status": "error", "message": message})
+        return handler(*args, **kwargs)
+
+    return wrapper
+
+
+def _hide_secrets(db, conf: Dict[str, Any], service_writer: bool) -> Dict[str, Any]:
+    """Mask the secrets of a `get_config(methods=True)` service read for a caller who may not write both the service and the global config.
+
+    - A caller who may not write the service sees no secret.
+    - A service writer keeps the secrets stored on its own service (a row of that service) and loses the ones the
+      service only inherits (a global value, a template value, a plugin default): they are global data it cannot
+      read through `/global_settings`. The `default` of an own entry is the global value of that setting, so it is
+      masked too.
+    """
+    secrets = secret_setting_ids(db)
+    if not service_writer:
+        return redact_secret_settings(conf, secrets)
+
+    hidden = {}
+    for key, data in conf.items():
+        if isinstance(data, dict) and data.get("global") is False and data.get("method", "default") != "default":
+            hidden[key] = {**data, "default": redact_secret_settings({key: {"default": data.get("default", "")}}, secrets)[key]["default"]}
+        else:
+            hidden[key] = redact_secret_settings({key: data}, secrets)[key]
+    return hidden
 
 
 def _reserved_refusal() -> JSONResponse:
@@ -204,8 +253,13 @@ def list_services(with_drafts: bool = True) -> JSONResponse:
 
 
 @router.get("/{service}", dependencies=[Depends(guard)])
-def get_service(service: str, full: bool = False, methods: bool = True, with_drafts: bool = True, with_setting_drafts: bool = False) -> JSONResponse:
+def get_service(
+    request: Request, service: str, full: bool = False, methods: bool = True, with_drafts: bool = True, with_setting_drafts: bool = False
+) -> JSONResponse:
     """Get configuration for a specific service.
+
+    Secret settings are masked unless the caller may update this service and the global config. A caller who may only
+    update this service keeps the secrets set on it and loses the inherited ones.
 
     Args:
         service: Service identifier
@@ -220,6 +274,16 @@ def get_service(service: str, full: bool = False, methods: bool = True, with_dra
     exists = any(s.get("id") == service for s in db.get_services(with_drafts=True))
     if not exists:
         return JSONResponse(status_code=404, content={"status": "error", "message": f"Service {service} not found"})
+
+    service_writer = caller_may_write(request, "services", "service_update", service)
+    if not (service_writer and caller_may_write(request, "global_config", "global_config_update")):
+        conf = db.get_config(methods=True, with_drafts=with_drafts, service=service, with_setting_drafts=with_setting_drafts)
+        if not full:
+            conf = reportable_config(conf, methods=True, service=service)
+        conf = _hide_secrets(db, conf, service_writer)
+        if not methods:
+            conf = {key: data["value"] if isinstance(data, dict) else data for key, data in conf.items()}
+        return JSONResponse(status_code=200, content={"status": "success", "service": service, "config": conf})
 
     if full:
         conf = db.get_config(methods=methods, with_drafts=with_drafts, service=service, with_setting_drafts=with_setting_drafts)
@@ -244,12 +308,12 @@ def _persist_config(config: Dict[str, Any]) -> JSONResponse:
     ret = get_db().save_config(config, "api", changed=True)
 
     if isinstance(ret, str):
-        code = 400 if ("read-only" in ret or "already exists" in ret or "doesn't exist" in ret) else 500
+        code = LOCK_REFUSAL_STATUS if is_lock_refusal(ret) else 400 if ("read-only" in ret or "already exists" in ret or "doesn't exist" in ret) else 500
         return JSONResponse(status_code=code, content={"status": "error", "message": ret})
     return JSONResponse(status_code=200, content={"status": "success", "changed_plugins": sorted(list(ret))})
 
 
-def _invalid_variables(variables: Optional[Dict[str, Any]], *, skip: tuple = ()) -> List[str]:
+def _invalid_variables(variables: Optional[Dict[str, Any]], *, skip: tuple = (), current: Optional[Dict[str, Any]] = None) -> List[str]:
     """Return "KEY: reason" for every variable the setting's own schema forbids.
 
     save_config runs no regex check of its own: an unknown key is dropped inside it, and a
@@ -266,12 +330,14 @@ def _invalid_variables(variables: Optional[Dict[str, Any]], *, skip: tuple = ())
     very context check this exists to perform.
 
     Only the keys in THIS payload, never the merged snapshot: a pre-existing invalid row
-    must not block an unrelated future save (same rule as global_settings.py).
+    must not block an unrelated future save (same rule as global_settings.py). For the same
+    reason a key that already holds the posted value in ``current`` (the stored config the
+    service sees) is not judged: a client that writes back what it read must not be refused.
     """
     db = get_db()
     invalid = []
     for key, value in (variables or {}).items():
-        if key in skip:
+        if key in skip or is_unchanged(current, key, value):
             continue
         # value=None means "check the name only" and would skip value validation entirely.
         ok, err = db.is_valid_setting(key, value="" if value is None else value, multisite=True)
@@ -374,6 +440,7 @@ def _is_reserved(service: str) -> bool:
 
 
 @router.post("", dependencies=[Depends(guard)])
+@_refuse_masked_variables
 def create_service(req: ServiceCreateRequest) -> JSONResponse:
     """Create a new service with the specified configuration.
 
@@ -399,7 +466,7 @@ def create_service(req: ServiceCreateRequest) -> JSONResponse:
 
     # SERVER_NAME is not skipped here: unlike the update handler, this one honours
     # variables["SERVER_NAME"] below, so it is a real write and must be gated.
-    invalid = _invalid_variables(req.variables)
+    invalid = _invalid_variables(req.variables, current=get_db().get_config(global_only=True, methods=False))
     if invalid:
         return JSONResponse(status_code=400, content={"status": "error", "message": "Invalid settings: " + "; ".join(invalid)})
 
@@ -432,6 +499,7 @@ def create_service(req: ServiceCreateRequest) -> JSONResponse:
 
 
 @router.patch("/{service}", dependencies=[Depends(guard)])
+@_refuse_masked_variables
 def update_service(service: str, req: ServiceUpdateRequest) -> JSONResponse:
     """Update an existing service's configuration.
 
@@ -446,7 +514,7 @@ def update_service(service: str, req: ServiceUpdateRequest) -> JSONResponse:
 
     # SERVER_NAME is skipped to match the handler: it ignores direct edits to that key below,
     # so rejecting on a value that is never written would be a 400 for nothing.
-    invalid = _invalid_variables(req.variables, skip=("SERVER_NAME",))
+    invalid = _invalid_variables(req.variables, skip=("SERVER_NAME",), current=get_db().get_config(methods=False, with_drafts=True, service=service))
     if invalid:
         return JSONResponse(status_code=400, content={"status": "error", "message": "Invalid settings: " + "; ".join(invalid)})
 
@@ -552,7 +620,7 @@ def delete_service(service: str) -> JSONResponse:
     if svc is not None and svc.get("method") == "autoconf" and svc.get("is_draft"):
         err = get_db().delete_services([service])
         if err:
-            code = 400 if "read-only" in err else 500
+            code = LOCK_REFUSAL_STATUS if is_lock_refusal(err) else 400 if "read-only" in err else 500
             return JSONResponse(status_code=code, content={"status": "error", "message": err})
         return JSONResponse(status_code=200, content={"status": "success", "changed_plugins": []})
 

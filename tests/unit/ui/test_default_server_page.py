@@ -18,6 +18,7 @@ import pytest
 from flask import Flask
 from jinja2 import Environment, FileSystemLoader
 
+from app.raw_drafts import env_setting_line
 from app.utils import can_delete_service, get_filtered_settings, get_multiples
 from default_server import DEFAULT_SERVER_ID, DEFAULT_SERVER_PLUGINS  # type: ignore
 
@@ -259,6 +260,7 @@ class TestTheOtherTwoWritePaths:
         ]
         flashed = []
         monkeypatch.setattr(_services, "API_CLIENT", api)
+
         monkeypatch.setattr(_services, "DATA", _FakeData(TO_FLASH=flashed))
         monkeypatch.setattr(_services, "wait_applying", lambda: None)
         bw_config = Mock()
@@ -430,6 +432,7 @@ def _render_raw(plugins, allowed_plugins=None):
         get_filtered_settings=get_filtered_settings,
         is_editable_method=lambda method, allow_default=False: True,
         get_multiples=get_multiples,
+        env_setting_line=env_setting_line,  # main.py registers it as a Jinja global
         csrf_token=lambda: "x",
         request=SimpleNamespace(is_secure=True),
         _=lambda key, **kwargs: key,

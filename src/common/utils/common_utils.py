@@ -26,10 +26,88 @@ from math import ceil, isfinite
 import logging
 
 PLUGIN_TAR_COMPRESS_LEVEL: int = 3
+
+# Stored in ``bw_plugins.checksum`` (with ``data`` NULL) of a plugin whose removal was decided and postponed because a template it
+# ships is still named by a USE_TEMPLATE. NULL checksums come from other paths (a pro licence loss, a plugin registered without an
+# archive), and every real checksum is a hex digest: this text is the one value only the postponing path writes.
+PLUGIN_REMOVAL_PENDING_CHECKSUM: str = "removal-pending"
+
+
+def is_reserved_plugin_checksum(checksum: Any) -> bool:
+    """Whether a caller-supplied ``checksum`` is the reserved removal marker, however it is cased or padded (only the postponing path may write it)."""
+    return isinstance(checksum, str) and checksum.strip().casefold() == PLUGIN_REMOVAL_PENDING_CHECKSUM
+
+
 # Underscores are accepted because Docker/internal DNS commonly uses them in container names.
 _HOSTNAME_LABEL_RX = re_compile(r"^(?!-)[A-Za-z0-9_-]{1,63}(?<!-)$")
 _DURATION_RX = re_compile(r"^([0-9]+(?:\.[0-9]+)?)(ms|[smhdwMy])?$")
 _DURATION_UNITS_MS = {"ms": 1, "s": 1000, "m": 60000, "h": 3600000, "d": 86400000, "w": 604800000, "M": 2592000000, "y": 31536000000}
+
+# Plugins feature-detect the job-cache restriction with `try: from common_utils import SENSITIVE_JOB_CACHE_SUPPORTED`.
+# Published only while both the API and the UI enforce it.
+SENSITIVE_JOB_CACHE_SUPPORTED: bool = True
+_SENSITIVE_LETSENCRYPT_JOB_CACHE_RX = re_compile(r"(?!public_suffix_list\.dat\Z)(?s:.*)")
+# Entries that hold keys or credentials under names that cannot be renamed (readers and restore paths depend on them),
+# keyed by (plugin id, job name). Core plugins, plus PRO plugins whose released versions predate the `.secret` naming.
+# Plugin-scoped on purpose: `key.pem` is public material for other plugins.
+_SENSITIVE_CORE_JOB_CACHE_RX = {
+    ("customcert", "custom-cert"): re_compile(r"key\.pem|default-server-key\.pem"),
+    ("selfsigned", "self-signed"): re_compile(r"key\.pem"),
+    ("certificates", "deploy-certificates"): re_compile(r"key\.pem"),
+    # Retired jobs, kept while an upgraded install may still hold their rows (`push-configs` purges them on its next run).
+    ("misc", "default-server-cert"): re_compile(r"default-server-cert\.key"),
+    ("jobs", "api-server-cert"): re_compile(r"api-server-cert\.key"),
+    # Everything certbot-new stores but the public suffix list: the DNS credentials file, the provider sidecar files
+    # (their names come from the provider, so they cannot be listed) and the archive of the whole certbot state.
+    # certbot-new.py caches all of it under the job name `certbot-renew` (its Job is built from `__file__.replace("new",
+    # "renew")`), so both names share one pattern and cannot drift apart.
+    ("letsencrypt", "certbot-new"): _SENSITIVE_LETSENCRYPT_JOB_CACHE_RX,
+    ("letsencrypt", "certbot-renew"): _SENSITIVE_LETSENCRYPT_JOB_CACHE_RX,
+    # PRO acme: both jobs cache /var/cache/bunkerweb/acme/etc (account keys, private keys, DNS credentials) under the job
+    # name `acme-renew` (acme-new.py builds its Job from `__file__.replace("new", "renew")`); `acme-new` covers drift.
+    ("acme", "acme-renew"): re_compile(r"folder:/var/cache/bunkerweb/acme/etc\.tgz"),
+    ("acme", "acme-new"): re_compile(r"folder:/var/cache/bunkerweb/acme/etc\.tgz"),
+    # PRO prometheus_exporter: certificate chain plus private key of the exporter's TLS endpoint.
+    ("prometheus_exporter", "prometheus-exporter-cert"): re_compile(r"pair\.pem"),
+    ("crowdsec", "crowdsec-conf"): re_compile(r"crowdsec\.conf"),
+    # Archive of config, custom configs and the whole job cache (every key above included). Every name of the job, not only
+    # today's `folder:/var/tmp/bunkerweb/failover.tgz`, so a changed FAILOVER_PATH cannot reopen it.
+    ("jobs", "failover-backup"): re_compile(r"(?s:.*)"),
+    # Upstream mTLS client keys (HTTP and gRPC), stored under the bare name (the service is a separate column). The CA,
+    # certificate and CRL are public.
+    ("reverseproxy", "trusted-cert"): re_compile(r"client-key\.pem|grpc-client\.key"),
+}
+
+
+def is_sensitive_job_cache_file(file_name: str, plugin_id: str = "", job_name: str = "") -> bool:
+    """Tell whether a stored job-cache name holds secret material that only administrators may read.
+
+    ``file_name`` is the stored name, already normalised by the caller (never a raw URL token). The convention is the
+    final slash-separated component, minus at most one trailing ``.tgz``, being exactly ``secret`` or ending with
+    ``.secret``; it is case-sensitive. The core mapping applies when ``plugin_id`` and ``job_name`` identify one of its
+    entries. Its keys are compared case-insensitively because a database collation may match them that way.
+    """
+    if not isinstance(file_name, str):
+        return False
+    base = file_name.rsplit("/", 1)[-1].removesuffix(".tgz")
+    if base == "secret" or base.endswith(".secret"):
+        return True
+    pattern = _SENSITIVE_CORE_JOB_CACHE_RX.get((plugin_id.lower(), job_name.lower()))
+    return bool(pattern and pattern.fullmatch(file_name.lower()))
+
+
+def has_embedded_newline(value: str, setting_type: Optional[str]) -> bool:
+    """Tell whether a setting value carries a newline that would split it into several settings.
+
+    variables.env is line-oriented ("KEY=VALUE\\n" per setting), so a value with its own newline
+    defines a second setting when the file is read back. Settings of type "file" hold PEM data and
+    are exempt, and trailing newlines stay valid because a Kubernetes ConfigMap block scalar always
+    leaves one.
+    """
+    if setting_type == "file":
+        return False
+    stripped = value.rstrip("\r\n")
+    return "\n" in stripped or "\r" in stripped
 
 
 def parse_duration(value: Any, default_unit: str = "s") -> Union[int, float]:

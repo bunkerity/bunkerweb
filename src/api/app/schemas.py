@@ -127,11 +127,11 @@ def _normalize_tls_fingerprint(value: Optional[str]) -> Optional[str]:
 
 class InstanceCreateRequest(BaseModel):
     hostname: str
-    name: Optional[str] = Field(None, description="Friendly name for the instance")
+    name: Optional[str] = Field(None, max_length=256, description="Friendly name for the instance")
     port: Optional[int] = Field(None, description="API HTTP port; defaults from settings if omitted")
     listen_https: Optional[bool] = Field(None, description="If true, instance API listens over HTTPS")
     https_port: Optional[int] = Field(None, description="API HTTPS port; defaults from settings if omitted")
-    server_name: Optional[str] = Field(None, description="API server_name/Host header; defaults if omitted")
+    server_name: Optional[str] = Field(None, max_length=256, description="API server_name/Host header; defaults if omitted")
     method: Optional[str] = Field("ui", description='Source method tag (defaults to "ui")')
     credential: Optional[str] = Field(None, description="Per-instance control-plane API token (write-only; stored encrypted, never returned)")
     tls_mode: Optional[str] = Field(None, description='Per-instance TLS trust for control-plane dials: "off" (default) or "pinned"')
@@ -185,11 +185,11 @@ class InstanceEnrollRedeemRequest(BaseModel):
 
 
 class InstanceUpdateRequest(BaseModel):
-    name: Optional[str] = Field(None, description="Friendly name for the instance")
+    name: Optional[str] = Field(None, max_length=256, description="Friendly name for the instance")
     port: Optional[int] = Field(None, description="API HTTP port")
     listen_https: Optional[bool] = Field(None, description="If true, instance API listens over HTTPS")
     https_port: Optional[int] = Field(None, description="API HTTPS port")
-    server_name: Optional[str] = Field(None, description="API server_name/Host header")
+    server_name: Optional[str] = Field(None, max_length=256, description="API server_name/Host header")
     method: Optional[str] = Field(None, description="Source method tag")
     credential: Optional[str] = Field(None, description="Per-instance control-plane API token (write-only); empty string clears it")
     tls_mode: Optional[str] = Field(None, description='Per-instance TLS trust: "off" or "pinned"')
@@ -699,7 +699,10 @@ class ValidateSettingRequest(BaseModel):
     extra_services: Optional[List[str]] = Field(None, description="Additional service names for context")
 
 
-_ALLOWED_BULK_METHODS = {"autoconf", "scheduler", "manual", "ui", "wizard"}
+# `api` is allowed because the UI saves a service under the method that owns it (`routes/services.py`,
+# `override_method`): editing one created through the API sends `api`. `Database._methods_are_compatible`
+# already treats ui/api/wizard as one family, and the caller is authenticated on this API either way.
+_ALLOWED_BULK_METHODS = {"autoconf", "scheduler", "manual", "ui", "api", "wizard"}
 # Narrower still for the *instances* bulk reconcile, which is a DELETE-by-method followed by a
 # re-INSERT from the payload: a call carrying a method whose rows can be enrolled deletes every
 # enrolled row the payload omits, credential included. `"manual"` joined `"ui"` here on 2026-09-02,
@@ -708,7 +711,7 @@ _ALLOWED_BULK_METHODS = {"autoconf", "scheduler", "manual", "ui", "wizard"}
 # the whole roster again from the environment, which an API caller has no way to reproduce.
 # Nothing in-tree passes either -- autoconf sends "autoconf" and `save_config.py` calls
 # `db.update_instances()` directly, not this route -- so this closes a door, not a workflow.
-_ALLOWED_INSTANCE_BULK_METHODS = _ALLOWED_BULK_METHODS - {"ui", "manual"}
+_ALLOWED_INSTANCE_BULK_METHODS = _ALLOWED_BULK_METHODS - {"ui", "api", "manual"}
 
 
 def _validate_instance_bulk_method(v: str) -> str:
@@ -718,7 +721,7 @@ def _validate_instance_bulk_method(v: str) -> str:
 
 
 def _validate_bulk_method(v: str) -> str:
-    """Only allow known bulk methods — prevents overwriting UI/API-managed records."""
+    """Only allow known bulk methods — a free `method` field must not name an owner this API does not know."""
     if v not in _ALLOWED_BULK_METHODS:
         raise ValueError(f"Method '{v}' is not allowed for bulk operations. Allowed: {', '.join(sorted(_ALLOWED_BULK_METHODS))}")
     return v
@@ -765,6 +768,10 @@ class BulkSaveCustomConfigsRequest(BaseModel):
     disable_cleanup: bool = Field(
         False,
         description="Whether to cleanup or convert to draft any existing configs not in the list",
+    )
+    services: Optional[List[str]] = Field(
+        None,
+        description="Replace only the custom configs of these services (the payload may carry a whole-fleet snapshot); omit to replace every config of the method",
     )
 
     @field_validator("method")

@@ -1,6 +1,6 @@
 from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter, Body, Depends
+from fastapi import APIRouter, Body, Depends, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
@@ -8,7 +8,8 @@ from db_methods.templates import TEMPLATE_ID_RULE, TEMPLATE_ID_RX  # type: ignor
 from template_package import PACKAGE_FORMAT, parse_package  # type: ignore
 
 from ..auth.guard import guard
-from ..utils import get_db
+from ..utils import SECRET_PLACEHOLDER, caller_may_write, get_db, masked_setting_keys, redact_secret_settings, secret_setting_ids
+from .lock_refusal import LOCK_REFUSAL_STATUS, is_lock_refusal
 
 router = APIRouter(prefix="/templates", tags=["templates"])
 
@@ -21,6 +22,8 @@ def _error_status(message: str) -> int:
     commit produces. Listing the refusals instead -- the old hint list -- answered 500 for every
     message nobody had listed yet ("A template must contain at least one step", QA-UI H14).
     """
+    if is_lock_refusal(message):
+        return LOCK_REFUSAL_STATUS
     if message.startswith("An error occurred while"):
         return 500
     if message == "Template not found":
@@ -29,6 +32,33 @@ def _error_status(message: str) -> int:
     if " is managed by " in message:
         return 409
     return 400
+
+
+# The templates routes have no special case in `auth/biscuit.py:_resolve_resource_and_perm`: the generic
+# `<resource>_<verb>` fallback names them `templates` / `templates_read` (GET) and `templates_update` (PATCH). A template
+# can hold a password or a private key as a setting default, so a read returns the mask to a caller without the update
+# permission on that template (the rule of `GET /global_settings`, same helpers); an admin keeps the real values.
+def _may_update(request: Request, template_id: str) -> bool:
+    return caller_may_write(request, "templates", "templates_update", template_id)
+
+
+def _mask_settings_map(db, settings: Dict[str, Any]) -> Dict[str, Any]:
+    return redact_secret_settings(settings, secret_setting_ids(db))
+
+
+def _mask_setting_rows(db, rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """The `settings` list of `get_template_details` (`key`, `default`, ...) with each default redacted."""
+    masked = _mask_settings_map(db, {row["key"]: row["default"] for row in rows})
+    return [row | {"default": masked[row["key"]]} for row in rows]
+
+
+def _masked_refusal(settings: Optional[Dict[str, Any]]) -> Optional[JSONResponse]:
+    """A 400 when a write stores, as a secret setting's value, the mask a read returned (it would overwrite the credential)."""
+    masked = masked_setting_keys({key: "" if value is None else str(value) for key, value in (settings or {}).items()}, get_db())
+    if not masked:
+        return None
+    message = f"The value {SECRET_PLACEHOLDER} is the placeholder for a hidden secret or credential, not a value: {', '.join(masked)}"
+    return JSONResponse(status_code=400, content={"status": "error", "message": message})
 
 
 # ── Schemas ─────────────────────────────────────────────────────────
@@ -56,12 +86,15 @@ class TemplateUpdateRequest(BaseModel):
 
 
 @router.get("", dependencies=[Depends(guard)])
-def list_templates() -> JSONResponse:
+def list_templates(request: Request) -> JSONResponse:
     """List all templates with their settings, configs, and steps."""
-    templates = get_db().get_templates()
+    db = get_db()
+    templates = db.get_templates()
 
     # Serialize datetime fields
-    for _tid, tdata in templates.items():
+    for tid, tdata in templates.items():
+        if not _may_update(request, tid):
+            tdata["settings"] = _mask_settings_map(db, tdata["settings"])
         if hasattr(tdata.get("creation_date"), "isoformat"):
             tdata["creation_date"] = tdata["creation_date"].isoformat()
         if hasattr(tdata.get("last_update"), "isoformat"):
@@ -71,14 +104,17 @@ def list_templates() -> JSONResponse:
 
 
 @router.get("/{template_id}", dependencies=[Depends(guard)])
-def get_template(template_id: str) -> JSONResponse:
+def get_template(template_id: str, request: Request) -> JSONResponse:
     """Get template details including settings, steps, and configs."""
-    details = get_db().get_template_details(template_id)
+    db = get_db()
+    details = db.get_template_details(template_id)
     if not details:
         return JSONResponse(
             status_code=404,
             content={"status": "error", "message": "Template not found"},
         )
+    if not _may_update(request, template_id):
+        details["settings"] = _mask_setting_rows(db, details["settings"])
 
     # Serialize datetime fields
     if hasattr(details.get("creation_date"), "isoformat"):
@@ -90,16 +126,20 @@ def get_template(template_id: str) -> JSONResponse:
 
 
 @router.get("/{template_id}/export", dependencies=[Depends(guard)])
-def export_template(template_id: str) -> JSONResponse:
+def export_template(template_id: str, request: Request) -> JSONResponse:
     """A template as a ``bunkerweb-template/1`` package, the body ``POST /templates/import`` takes.
 
     Any template exports, plugin-owned ones included: copying a core template is how it gets
     edited. Ownership (``plugin_id``, ``method``) is not part of the package -- an import is
     always the UI's.
     """
-    details = get_db().get_template_details(template_id)
+    db = get_db()
+    details = db.get_template_details(template_id)
     if not details:
         return JSONResponse(status_code=404, content={"status": "error", "message": "Template not found"})
+    # A reader's package carries the mask, and importing it back is refused (`_masked_refusal`).
+    if not _may_update(request, template_id):
+        details["settings"] = _mask_setting_rows(db, details["settings"])
 
     package = {
         "format": PACKAGE_FORMAT,
@@ -130,6 +170,8 @@ def import_template(package: Any = Body(...), replace: bool = False) -> JSONResp
     data, problem = parse_package(package)
     if problem or data is None:
         return JSONResponse(status_code=400, content={"status": "error", "message": problem})
+    if refusal := _masked_refusal(data["settings"]):
+        return refusal
 
     db = get_db()
     template_id = data["id"]
@@ -158,6 +200,8 @@ def create_template(req: TemplateCreateRequest) -> JSONResponse:
     # Same rule as the DB method, checked before it is reached: the id ends up in USE_TEMPLATE.
     if not TEMPLATE_ID_RX.fullmatch(req.id.strip()):
         return JSONResponse(status_code=400, content={"status": "error", "message": TEMPLATE_ID_RULE})
+    if refusal := _masked_refusal(req.settings):
+        return refusal
     ret = get_db().create_template(
         req.id,
         plugin_id=req.plugin_id,
@@ -175,6 +219,8 @@ def create_template(req: TemplateCreateRequest) -> JSONResponse:
 @router.patch("/{template_id}", dependencies=[Depends(guard)])
 def update_template(template_id: str, req: TemplateUpdateRequest) -> JSONResponse:
     """Update an existing template."""
+    if refusal := _masked_refusal(req.settings):
+        return refusal
     ret = get_db().update_template(
         template_id,
         plugin_id=req.plugin_id,

@@ -8,6 +8,19 @@ from app.utils import get_blacklisted_settings, is_editable_method
 
 RAW_DRAFT_SETTINGS = "RAW_DRAFT_SETTINGS"
 RAW_PRESENT_SETTINGS = "RAW_PRESENT_SETTINGS"
+REDACTED_ENV_PREFIX = "# BUNKERWEB_REDACTED "
+
+
+class MaskedSetting(str):
+    """Display text with redaction provenance until the response is serialized."""
+
+
+def env_setting_line(name: str, value: str) -> str:
+    """One `NAME=value` line of a RAW or export view; a masked value becomes a comment, so a copy of it can never be saved back as the secret."""
+    line = f"{name}={value}"
+    if isinstance(value, MaskedSetting):
+        return "\n".join(REDACTED_ENV_PREFIX + part for part in line.splitlines())
+    return line
 
 
 def _msg(key: str, english: str, **variables: Any) -> str:

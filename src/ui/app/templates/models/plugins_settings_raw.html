@@ -43,12 +43,12 @@
                 {% set disabled_settings.items = disabled_settings.items + [setting ~ "::" ~ setting_method] %}
             {% endif %}
             {% if setting_config.get("is_draft") and draft_settings.keys.append(setting) %}{% endif %}
-            {% if entire_config.append(setting + "=" + setting_value) %}{% endif %}
+            {% if entire_config.append(env_setting_line(setting, setting_value)) %}{% endif %}
             {% if known_keys.keys.append(setting) %}{% endif %}
             {% if setting_data.get("type") == "file" and known_keys.multiline.append(setting) %}{% endif %}
             {% if setting_value != setting_default or setting_config.get("is_draft") %}
-                {% if config_lines.append(setting + "=" + setting_value) %}{% endif %}
-                {% if default_settings.append(setting + "=" + setting_default) %}{% endif %}
+                {% if config_lines.append(env_setting_line(setting, setting_value)) %}{% endif %}
+                {% if default_settings.append(env_setting_line(setting, setting_default)) %}{% endif %}
             {% endif %}
         {% endfor %}
     {% endif %}
@@ -66,13 +66,13 @@
                         {% set disabled_settings.items = disabled_settings.items + [setting ~ "::" ~ setting_method] %}
                     {% endif %}
                     {% if setting_config.get("is_draft") and draft_settings.keys.append(setting) %}{% endif %}
-                    {% if entire_config.append(setting + "=" + setting_value) %}{% endif %}
+                    {% if entire_config.append(env_setting_line(setting, setting_value)) %}{% endif %}
                     {% if known_keys.keys.append(setting) %}{% endif %}
                     {% if setting_data.get("setting_no_suffix") %}{% if known_keys.bases.append(setting_data["setting_no_suffix"]) %}{% endif %}{% endif %}
                     {% if setting_data.get("type") == "file" %}{% if known_keys.multiline.append(setting) %}{% endif %}{% if setting_data.get("setting_no_suffix") %}{% if known_keys.multiline_bases.append(setting_data["setting_no_suffix"]) %}{% endif %}{% endif %}{% endif %}
                     {% if setting_value != setting_default or setting_config.get("is_draft") %}
-                        {% if config_lines.append(setting + "=" + setting_value) %}{% endif %}
-                        {% if default_settings.append(setting + "=" + setting_default) %}{% endif %}
+                        {% if config_lines.append(env_setting_line(setting, setting_value)) %}{% endif %}
+                        {% if default_settings.append(env_setting_line(setting, setting_default)) %}{% endif %}
                     {% endif %}
                 {% endfor %}
             {% endfor %}
@@ -108,19 +108,22 @@
 {# four tiles over the ACE editor. Settings and Plugins are fixed by what the page declares;
    Modified and Problems are recomputed from the editor text (settings-raw.js `setupRawTiles`). Display only: nothing here posts. #}
 <div class="bw-raw-tiles mt-3 mt-lg-4" role="group" aria-label="{{ _("raw_page.tiles_label") }}">
-    <div class="bw-raw-tile">
+    <div class="bw-raw-tile is-navy">
         <span class="bw-raw-tile-label">{{ _("raw_page.tile_settings") }}</span>
         <span class="bw-raw-tile-value" id="raw-tile-settings">{{ raw_settings_total }}</span>
+        <span class="bw-raw-tile-cap">{{ _("raw_page.tile_settings_cap") }}</span>
     </div>
-    <div class="bw-raw-tile">
+    <div class="bw-raw-tile is-blue">
         <span class="bw-raw-tile-label">{{ _("raw_page.tile_plugins") }}</span>
         <span class="bw-raw-tile-value" id="raw-tile-plugins">{{ raw_tiles.plugins }}</span>
+        <span class="bw-raw-tile-cap">{{ _("raw_page.tile_plugins_cap") }}</span>
     </div>
-    <div class="bw-raw-tile">
+    <div class="bw-raw-tile is-orange">
         <span class="bw-raw-tile-label">{{ _("raw_page.tile_modified") }}</span>
         <span class="bw-raw-tile-value" id="raw-tile-modified">{{ config_lines | length - (1 if (current_endpoint != "global-config" and current_endpoint != "global-settings") else 0) }}</span>
+        <span class="bw-raw-tile-cap">{{ _("raw_page.tile_modified_cap") }}</span>
     </div>
-    <div class="bw-raw-tile" id="raw-tile-problems-wrap">
+    <div class="bw-raw-tile is-green" id="raw-tile-problems-wrap">
         <span class="bw-raw-tile-label">{{ _("raw_page.tile_problems") }}</span>
         <span class="bw-raw-tile-value" id="raw-tile-problems" aria-live="polite">0</span>
     </div>
@@ -174,6 +177,16 @@
                         class="btn btn-sm btn-outline-light raw-config-action-btn copy-settings{% if not request.is_secure %} disabled{% endif %}">
                     <i class="bx bx-copy-alt bx-xs"></i>
                     <span class="d-none d-md-inline">&nbsp;<span>{{ _("button.copy") }}</span></span>
+                </button>
+            </div>
+            {# Puts the editor back to the text it was loaded with (settings-raw.js); posts nothing. #}
+            <div class="raw-config-toolbar__action">
+                <button type="button"
+                        class="btn btn-sm btn-outline-light raw-config-action-btn"
+                        id="raw-config-reset"
+                        disabled>
+                    <i class="bx bx-reset bx-xs" aria-hidden="true"></i>
+                    <span class="d-none d-md-inline">&nbsp;<span>{{ _("button.reset") }}</span></span>
                 </button>
             </div>
             <div class="raw-config-toolbar__action"

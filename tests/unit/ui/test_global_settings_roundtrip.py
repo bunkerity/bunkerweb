@@ -71,11 +71,14 @@ def saved(db, monkeypatch):
     router = module.GLOBAL_SETTINGS
     monkeypatch.setattr(router, "get_db", lambda: db)
     monkeypatch.setattr(router, "JSONResponse", JSONResponse)
+    # The UI reads with the global API_TOKEN, an admin: the router's real read path runs, with the Biscuit check answering "may write"
+    # (as the API suite does), so no secret is masked in the snapshot.
+    monkeypatch.setattr(router, "caller_may_write", lambda *_args, **_kwargs: True)
 
     class Client:
         def get_global_settings(self, **kwargs):
             kwargs.setdefault("filtered_settings", None)
-            return json.loads(router.read_global_settings(**kwargs).body)["settings"]
+            return json.loads(router.read_global_settings(object(), **kwargs).body)["settings"]
 
         def save_config(self, conf, method, **kwargs):
             result = db.save_config(conf, method, **kwargs)
@@ -111,7 +114,7 @@ def _compose_save(config, edits=None):
 
 
 def _snapshot(router):
-    return router.read_global_settings(methods=True, with_drafts=True, global_only=False, filtered_settings=None).body
+    return router.read_global_settings(object(), methods=True, with_drafts=True, global_only=False, filtered_settings=None).body
 
 
 def test_compose_noop_preserves_global_and_service_settings_byte_for_byte(saved):

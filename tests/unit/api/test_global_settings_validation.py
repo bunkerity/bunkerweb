@@ -9,12 +9,13 @@ Follows the module-loader + stubbed-``sys.modules`` pattern established by
 import importlib.util
 import sys
 from pathlib import Path
-from types import ModuleType
+from types import ModuleType, SimpleNamespace
 from unittest.mock import Mock, patch
 
 import pytest
 
 from fixtures.api_utils import load_api_utils
+from fixtures.api_utils_pure import add_pure_helpers
 import schemas  # type: ignore
 from Database import Database  # type: ignore
 
@@ -52,6 +53,7 @@ def _load_router():
     }
     names["fastapi"].APIRouter = _Router
     names["fastapi"].Depends = lambda dependency: dependency
+    names["fastapi"].Request = SimpleNamespace
     names["fastapi"].Query = lambda default=..., **_kwargs: default
     names["fastapi.responses"].JSONResponse = _Response
     names["bw_global_settings"].__path__ = []
@@ -63,6 +65,7 @@ def _load_router():
     # The REAL helper, not a Mock: it is pure, and the read endpoints' output is now its
     # output (dev fold-in row 45). See `fixtures/api_utils.py`.
     names["bw_global_settings.utils"].reportable_config = load_api_utils().reportable_config
+    add_pure_helpers(names["bw_global_settings.utils"])
     # `http01.py` is loaded for real, not stubbed: it holds the shared refusal core both routers
     # now import, and a stub of it would make every assertion below assert the stub.
     http01_spec = importlib.util.spec_from_file_location("bw_global_settings.http01", ROOT / "src" / "api" / "app" / "http01.py")
@@ -78,6 +81,30 @@ def _load_router():
 
 
 ROUTER = _load_router()
+
+
+def _request(*, admin=None, subject=None, credential=None):
+    """What ``auth/guard.py`` leaves on ``request.state`` for each credential type."""
+    state = SimpleNamespace()
+    if admin is not None:
+        state.auth_admin = admin
+    if subject is not None:
+        state.auth_subject = subject
+    if credential is not None:
+        state.auth_credential = credential
+    return SimpleNamespace(state=state)
+
+
+# `API_TOKEN` bearer: what autoconf, the UI and the wizard authenticate with. The guard records the credential type.
+SHARED_BEARER = _request(admin=True, subject="api-token", credential="bearer")
+# HTTP Basic admin: subject is the username.
+BASIC_ADMIN = _request(admin=True, subject="alice", credential="basic")
+# A Basic admin whose username is the bearer's subject label: Basic copies the username into `auth_subject`.
+BASIC_NAMED_API_TOKEN = _request(admin=True, subject="api-token", credential="basic")
+# Biscuit: biscuit.py never sets `auth_admin`, and sets `auth_subject` on /crowdsec paths only.
+BISCUIT = _request(credential="biscuit")
+BISCUIT_NAMED_API_TOKEN = _request(subject="api-token", credential="biscuit")
+BISCUIT_FLAGGED_ADMIN_BY_MISTAKE = _request(admin="yes", subject="api-token", credential="biscuit")
 
 
 @pytest.fixture
@@ -457,7 +484,7 @@ class TestTheConfigPutIsGatedTheSameWay:
         return config
 
     def _put(self, config, method="ui"):
-        return ROUTER.save_config(schemas.SaveConfigRequest(config=config, method=method))
+        return ROUTER.save_config(schemas.SaveConfigRequest(config=config, method=method), SHARED_BEARER)
 
     def test_a_config_that_strands_a_service(self, writable_db):
         response = self._put(self._config())
@@ -541,7 +568,7 @@ class TestTheAutoconfCallerIsWarnedNotRefused(TestTheConfigPutIsGatedTheSameWay)
         return fake
 
     def _put(self, config, method="autoconf"):
-        return ROUTER.save_config(schemas.SaveConfigRequest(config=config, method=method))
+        return ROUTER.save_config(schemas.SaveConfigRequest(config=config, method=method), SHARED_BEARER)
 
     def test_a_config_that_strands_a_service(self, writable_db, logger):
         """Same payload as the parent, opposite outcome: saved, and loudly."""
@@ -599,7 +626,7 @@ class TestSettingDraftsTravelThroughThePut:
     no map -- autoconf, every older client -- saves exactly as before."""
 
     def _put(self, **kwargs):
-        return ROUTER.save_config(schemas.SaveConfigRequest(config={"MULTISITE": "no", "USE_GZIP": "yes"}, method="ui", **kwargs))
+        return ROUTER.save_config(schemas.SaveConfigRequest(config={"MULTISITE": "no", "USE_GZIP": "yes"}, method="ui", **kwargs), SHARED_BEARER)
 
     def test_the_draft_map_reaches_save_config(self, writable_db):
         response = self._put(draft_settings={"USE_GZIP": True, "USE_CORS": None, "USE_BROTLI": False})
@@ -616,3 +643,190 @@ class TestSettingDraftsTravelThroughThePut:
     def test_a_state_that_is_not_a_boolean_or_null_is_refused(self, state):
         with pytest.raises(ValueError):
             schemas.SaveConfigRequest(config={}, method="ui", draft_settings={"USE_GZIP": state})
+
+
+class TestThePutRefusesAnUnknownTemplateWhateverMethodTheBodyNames:
+    """``method`` is a field of the request body, so a check keyed on it is a check the caller
+    chooses. ``Database.save_config`` refuses an unknown template only for ``ui``/``api``; the route
+    refuses it for every method except ``autoconf`` (which reads the environment, where a template
+    an external plugin ships is named before the plugin is installed)."""
+
+    # every value `schemas.SaveConfigRequest` lets a body carry, minus the exempt one
+    REFUSED = ("ui", "api", "wizard", "manual", "scheduler")
+
+    @pytest.fixture(autouse=True)
+    def _template_catalog(self, writable_db):
+        # `ghost` does not exist; everything else does.
+        writable_db.unknown_template_layers.side_effect = lambda value: [(i, layer) for i, layer in enumerate(value.split(), start=1) if layer == "ghost"]
+        return writable_db
+
+    def _put(self, config, method):
+        return ROUTER.save_config(schemas.SaveConfigRequest(config=config, method=method), SHARED_BEARER)
+
+    @pytest.mark.parametrize("method", REFUSED)
+    def test_the_reviewers_probe_is_refused_and_stores_nothing(self, writable_db, method):
+        response = self._put({"USE_TEMPLATE": "low ghost"}, method)
+
+        assert response.status_code == 400, response.content
+        assert 'USE_TEMPLATE: unknown template "ghost" at position 2' in response.content["message"]
+        writable_db.save_config.assert_not_called()
+
+    @pytest.mark.parametrize("method", REFUSED)
+    def test_a_service_level_unknown_template_is_refused_too(self, writable_db, method):
+        response = self._put({"SERVER_NAME": "a.example.com", "a.example.com_USE_TEMPLATE": "ghost"}, method)
+
+        assert response.status_code == 400, response.content
+        assert "a.example.com_USE_TEMPLATE" in response.content["message"]
+        writable_db.save_config.assert_not_called()
+
+    @pytest.mark.parametrize("method", ("download", "bogus"))
+    def test_a_method_the_schema_does_not_allow_never_reaches_the_route(self, method):
+        with pytest.raises(ValueError):
+            schemas.SaveConfigRequest(config={"USE_TEMPLATE": "ghost"}, method=method)
+
+    @pytest.mark.parametrize("method", REFUSED)
+    def test_a_known_template_is_saved(self, writable_db, method):
+        response = self._put({"USE_TEMPLATE": "low high"}, method)
+
+        assert response.status_code == 200, response.content
+        writable_db.save_config.assert_called_once()
+
+    def test_autoconf_stays_exempt(self, writable_db):
+        """The shared bearer is what autoconf authenticates with. Other credentials: ``TestTheAutoconfExceptionsBelongToTheSharedBearer``."""
+        response = self._put({"USE_TEMPLATE": "ghost"}, "autoconf")
+
+        assert response.status_code == 200, response.content
+        writable_db.save_config.assert_called_once()
+
+    @pytest.mark.parametrize("method", REFUSED)
+    def test_a_stored_unknown_template_does_not_refuse_a_round_trip(self, writable_db, method):
+        """The payload is the whole desired state: an unchanged value is not this save's doing."""
+        writable_db.get_non_default_settings.return_value = {"USE_TEMPLATE": "ghost"}
+
+        response = self._put({"USE_TEMPLATE": "ghost", "USE_GZIP": "yes"}, method)
+
+        assert response.status_code == 200, response.content
+        writable_db.save_config.assert_called_once()
+
+    def test_a_payload_without_a_template_key_pays_no_read(self, writable_db):
+        response = self._put({"USE_GZIP": "yes"}, "manual")
+
+        assert response.status_code == 200
+        writable_db.get_non_default_settings.assert_not_called()
+        writable_db.unknown_template_layers.assert_not_called()
+
+
+class TestTheAutoconfExceptionsBelongToTheSharedBearer:
+    """``method`` is a body field. The two autoconf exceptions (http-01 stranding, unknown template)
+    exist because autoconf authenticates with the shared ``API_TOKEN`` bearer and must not be refused
+    on a first boot. A delegated credential (Biscuit) is narrower than that token by design, so it
+    gets both checks whatever ``method`` it names; so does a Basic admin (the code can tell it from
+    the bearer by ``auth_subject``)."""
+
+    DELEGATED = {
+        "basic-admin": BASIC_ADMIN,
+        "basic-admin-named-api-token": BASIC_NAMED_API_TOKEN,
+        "biscuit": BISCUIT,
+        "biscuit-subject-api-token": BISCUIT_NAMED_API_TOKEN,
+        "biscuit-truthy-admin": BISCUIT_FLAGGED_ADMIN_BY_MISTAKE,
+    }
+    MOVED = "moved.example.com"
+
+    @pytest.fixture(autouse=True)
+    def _catalog(self, writable_db):
+        writable_db.unknown_template_layers.side_effect = lambda value: [(i, layer) for i, layer in enumerate(value.split(), start=1) if layer == "ghost"]
+        return writable_db
+
+    @pytest.fixture(autouse=True)
+    def logger(self, monkeypatch):
+        fake = Mock()
+        monkeypatch.setattr(ROUTER, "LOGGER", fake)
+        return fake
+
+    def _put(self, request, config, method="autoconf"):
+        return ROUTER.save_config(schemas.SaveConfigRequest(config=config, method=method), request)
+
+    def _stranding(self):
+        return {"SERVER_NAME": self.MOVED, "MULTISITE": "yes", "HTTP_PORT": "8080", f"{self.MOVED}_HTTP_PORT": "9080", "AUTO_LETS_ENCRYPT": "yes"}
+
+    @pytest.mark.parametrize("who", DELEGATED)
+    def test_a_delegated_caller_naming_autoconf_gets_the_template_refusal(self, writable_db, who):
+        response = self._put(self.DELEGATED[who], {"USE_TEMPLATE": "low ghost"})
+
+        assert response.status_code == 400, response.content
+        assert 'USE_TEMPLATE: unknown template "ghost" at position 2' in response.content["message"]
+        writable_db.save_config.assert_not_called()
+
+    @pytest.mark.parametrize("who", DELEGATED)
+    def test_a_delegated_caller_naming_autoconf_gets_the_http01_refusal(self, writable_db, logger, who):
+        response = self._put(self.DELEGATED[who], self._stranding())
+
+        assert response.status_code == 400, response.content
+        assert self.MOVED in response.content["message"] and "9080" in response.content["message"]
+        writable_db.save_config.assert_not_called()
+        logger.error.assert_not_called()
+
+    def test_the_shared_bearer_naming_autoconf_still_saves_both(self, writable_db, logger):
+        template = self._put(SHARED_BEARER, {"USE_TEMPLATE": "ghost"})
+        stranding = self._put(SHARED_BEARER, self._stranding())
+
+        assert template.status_code == 200, template.content
+        assert stranding.status_code == 200, stranding.content
+        assert writable_db.save_config.call_count == 2
+        assert self.MOVED in " ".join(str(call) for call in logger.error.call_args_list)
+
+    @pytest.mark.parametrize("who", ("shared-bearer", "basic-admin", "biscuit"))
+    @pytest.mark.parametrize("method", ("ui", "wizard", "manual", "scheduler"))
+    def test_every_other_method_is_checked_for_every_caller(self, writable_db, who, method):
+        request = {"shared-bearer": SHARED_BEARER, **self.DELEGATED}[who]
+
+        assert self._put(request, {"USE_TEMPLATE": "ghost"}, method).status_code == 400
+        assert self._put(request, self._stranding(), method).status_code == 400
+        writable_db.save_config.assert_not_called()
+
+    @pytest.mark.parametrize("who", DELEGATED)
+    def test_a_delegated_caller_with_a_clean_autoconf_payload_is_saved(self, writable_db, who):
+        response = self._put(self.DELEGATED[who], {"USE_TEMPLATE": "low"})
+
+        assert response.status_code == 200, response.content
+        writable_db.save_config.assert_called_once()
+
+
+class TestTheSaveRepeatsTheTemplateCheckUnderItsLock:
+    """The route's pre-save read is outside the write transaction. Whenever the route's own template
+    check applies it passes ``refuse_unknown_templates=True``, so ``Database.save_config`` repeats the
+    check under the location lock. Needs the keyword to exist on the real method (lane FIX-LOCK-3)."""
+
+    def _put(self, request, method, config=None):
+        return ROUTER.save_config(schemas.SaveConfigRequest(config=config or {"USE_GZIP": "yes"}, method=method), request)
+
+    @pytest.mark.parametrize("method", ("ui", "wizard", "manual", "scheduler"))
+    def test_the_keyword_is_true_for_every_checked_method(self, writable_db, method):
+        self._put(SHARED_BEARER, method)
+
+        assert writable_db.save_config.call_args.kwargs["refuse_unknown_templates"] is True
+
+    @pytest.mark.parametrize("request_", (BASIC_ADMIN, BISCUIT))
+    def test_the_keyword_is_true_for_a_delegated_autoconf_caller(self, writable_db, request_):
+        self._put(request_, "autoconf")
+
+        assert writable_db.save_config.call_args.kwargs["refuse_unknown_templates"] is True
+
+    def test_the_keyword_is_left_unset_for_the_shared_bearer_naming_autoconf(self, writable_db):
+        self._put(SHARED_BEARER, "autoconf")
+
+        assert "refuse_unknown_templates" not in writable_db.save_config.call_args.kwargs
+
+    def test_the_databases_refusal_under_the_lock_is_the_same_400(self, writable_db):
+        message = 'Invalid setting USE_TEMPLATE: unknown template "ghost" at position 1'
+        writable_db.save_config.return_value = message
+
+        response = self._put(SHARED_BEARER, "manual", {"USE_TEMPLATE": "low"})
+
+        assert response.status_code == 400, response.content
+        assert response.content["message"] == message
+
+    def test_any_other_database_error_stays_a_500(self, writable_db):
+        writable_db.save_config.return_value = "boom"
+
+        assert self._put(SHARED_BEARER, "manual").status_code == 500

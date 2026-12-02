@@ -3,13 +3,13 @@ from io import BytesIO
 from json import dumps
 from os import environ, getpid, sep
 from pathlib import Path
-from zipfile import ZipFile
+from zipfile import ZIP_DEFLATED, ZipFile
 from flask import Blueprint, current_app, render_template, request, send_file
 from flask_login import current_user, login_required
 
 from common_utils import get_integration  # type: ignore
 from logger import getLogger  # type: ignore
-from support_common import mask_config, service_domains as config_service_domains  # type: ignore
+from support_common import FILE_TAIL_CAP, mask_config, read_log_tail, service_domains as config_service_domains  # type: ignore
 
 from app.dependencies import API_CLIENT, BW_CONFIG
 from app.api_client import ApiClientError, ApiUnavailableError
@@ -22,9 +22,21 @@ support = Blueprint("support", __name__)
 # The diagnostics bundle carries the recent records of this worker
 install_ring_handler(getLogger("UI"))
 
+LOGS_EXPORT_CAP = 10 * 1024 * 1024
+LOGS_MIN_FILE_CAP = 256 * 1024
+
+
+def _drop_continuation_lines(text: str) -> str:
+    """A cut log can start inside a multi-line value whose key was cut off: drop its indented lines, the redaction would not see them as secret."""
+    lines = text.splitlines(keepends=True)
+    start = 0
+    while start < len(lines) and lines[start][:1] in (" ", "\t"):
+        start += 1
+    return "".join(lines[start:])
+
 
 def _may_download() -> bool:
-    """The bundles hold every setting and every log line: same `write` gate as the pages that edit them."""
+    """The configuration export holds every setting (masked): same `write` gate as the pages that edit them."""
     return "write" in current_user.list_permissions
 
 
@@ -52,8 +64,9 @@ def support_page():
 @support.route("/support/logs")
 @login_required
 def support_logs():
-    if not _may_download():
-        return render_error_page(403, translated("flash.do_not_have_write_permission") or "You do not have the write permission")
+    # The anonymizer cannot recognise every credential in retained log files: the owner flag, like /logs, not `write`
+    if not current_user.admin:
+        return render_error_page(403, translated("logs.flash.admin_only") or "The logs are restricted to administrators")
 
     logs_path = Path(sep, "var", "log", "bunkerweb")
 
@@ -62,17 +75,28 @@ def support_logs():
         return "No log files found", 404
 
     anonymizer = Anonymizer(service_domains())
+    files = sorted(file for file in logs_path.glob("*.log") if file.is_file())
+    # Redaction costs about a second per megabyte and runs inside the request: an even share of the cap per file keeps
+    # one click well under the worker timeout, whatever the size of the logs. The newest lines are the ones that matter.
+    file_cap = min(FILE_TAIL_CAP, max(LOGS_EXPORT_CAP // max(len(files), 1), LOGS_MIN_FILE_CAP))
 
     # Create zip buffer
     zip_buffer = BytesIO()
-    with ZipFile(zip_buffer, "w") as zip_file:
-        for file in logs_path.glob("*.log"):
-            if file.is_file():
-                # Redacted as one text: a secret value can span lines (YAML block scalar, bracketed structure)
-                zip_file.writestr(file.name, anonymizer.redact(file.read_bytes().decode("utf-8", errors="replace")))
+    with ZipFile(zip_buffer, "w", ZIP_DEFLATED) as zip_file:
+        for file in files:
+            text, size = read_log_tail(str(file), file_cap)
+            if size > file_cap:
+                text = _drop_continuation_lines(text)
+            # Redacted as one text: a secret value can span lines (YAML block scalar, bracketed structure)
+            text = anonymizer.redact(text)
+            if size > file_cap:
+                text = f"# {file.name}: last {len(text.encode('utf-8'))} bytes of {size}, the start of the file was left out\n{text}"
+            zip_file.writestr(file.name, text)
 
     zip_buffer.seek(0)
-    return send_file(zip_buffer, mimetype="application/zip", as_attachment=True, download_name="logs.zip")
+    response = send_file(zip_buffer, mimetype="application/zip", as_attachment=True, download_name="logs.zip")
+    response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 @support.route("/support/config")

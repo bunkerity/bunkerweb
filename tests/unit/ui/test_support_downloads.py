@@ -6,6 +6,8 @@ the `write` permission (the same `list_permissions` gate every write route uses,
 the configuration export carries no secret value even for a user who may download it: the bundle
 is meant to be attached to a support request.
 
+`/support/logs` is administrator-only since P-UI-READER (like `/logs`): its refusal is pinned in `test_reader_log_access.py`.
+
 Same loader idiom as `test_instances_write_permission.py`.
 """
 
@@ -71,14 +73,14 @@ def _as(client, permissions):
     return patch.object(client.application.module, "current_user", SimpleNamespace(list_permissions=set(permissions)), create=True)
 
 
-@pytest.mark.parametrize("path", ["/support/config", "/support/config?service=www.example.com", "/support/logs"])
+@pytest.mark.parametrize("path", ["/support/config", "/support/config?service=www.example.com"])
 def test_reader_cannot_download(client, path):
     with _as(client, ["read"]):
         response = client.get(path)
     assert response.status_code == 403
 
 
-@pytest.mark.parametrize("path", ["/support/config", "/support/logs"])
+@pytest.mark.parametrize("path", ["/support/config"])
 def test_reader_refusal_uses_the_designed_error_page_not_a_bare_body(client, path):
     """A reader hitting these two routes directly (no disabled-button client-side gate in the
     way) used to get a bare ``"You do not have the write permission", 403`` text response instead
@@ -94,7 +96,7 @@ def test_reader_refusal_uses_the_designed_error_page_not_a_bare_body(client, pat
     assert response.get_data(as_text=True) == "rendered-unauthorized-page"
 
 
-@pytest.mark.parametrize("path", ["/support/config", "/support/logs"])
+@pytest.mark.parametrize("path", ["/support/config"])
 def test_the_refusal_detail_is_translated(client, path):
     """QA-UI-6 LOW: the 403 detail stayed English on a French page."""
     from app.i18n import init_i18n  # type: ignore

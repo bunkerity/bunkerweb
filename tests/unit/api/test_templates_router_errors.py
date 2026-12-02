@@ -16,6 +16,8 @@ from unittest.mock import Mock, patch
 
 import pytest
 
+from fixtures.api_utils_pure import add_pure_helpers
+
 ROOT = Path(__file__).resolve().parents[3]
 
 
@@ -33,9 +35,10 @@ class _Router:
 
 
 class _Response:
-    def __init__(self, *, status_code, content):
+    def __init__(self, *, status_code, content, headers=None):
         self.status_code = status_code
         self.content = content
+        self.headers = headers
 
 
 def _load_router():
@@ -51,11 +54,13 @@ def _load_router():
     names["fastapi"].APIRouter = _Router
     names["fastapi"].Depends = lambda dependency: dependency
     names["fastapi"].Body = lambda default=..., **_kwargs: default
+    names["fastapi"].Request = object
     names["fastapi.responses"].JSONResponse = _Response
     for package in ("bw_templates", "bw_templates.routers", "bw_templates.auth"):
         names[package].__path__ = []
     names["bw_templates.auth.guard"].guard = object()
     names["bw_templates.utils"].get_db = Mock()
+    add_pure_helpers(names["bw_templates.utils"])
     with patch.dict(sys.modules, names):
         path = ROOT / "src" / "api" / "app" / "routers" / "templates.py"
         spec = importlib.util.spec_from_file_location("bw_templates.routers.templates", path)

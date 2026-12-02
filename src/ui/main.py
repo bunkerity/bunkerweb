@@ -24,7 +24,7 @@ for deps_path in [join(sep, "usr", "share", "bunkerweb", *paths) for paths in ((
 
 from app.models.plugin_activation import is_plugin_active_for_service
 from app.models.safe_session_cache import SafeFileSystemCache
-from flask import Blueprint, Flask, Response, g, jsonify, make_response, redirect, render_template, request, session, url_for
+from flask import Blueprint, Flask, Response, before_render_template, g, jsonify, make_response, redirect, render_template, request, session, url_for
 from flask_compress import Compress
 from flask_login import current_user, LoginManager, login_required, logout_user
 from markupsafe import Markup
@@ -37,6 +37,7 @@ from werkzeug.routing.exceptions import BuildError
 from common_utils import getenv_bool, is_newer_version_available  # type: ignore
 from redis_keys import is_cluster  # type: ignore
 from jobs import JOB_DEFERRAL_PREFIX  # type: ignore
+from reload_outcome import failover_is_deferred, failover_is_unconfirmed  # type: ignore
 from resource_group_resolver import kind_for_key as resource_kind_for_setting  # type: ignore
 
 from app.models.biscuit import BiscuitMiddleware, _internal_error_response, render_error_page
@@ -122,13 +123,17 @@ from app.routes.support import support
 from app.routes.templates import templates as templates_bp
 from app.routes.upstreams import upstreams
 from app.routes.workflows import workflows
+from app.raw_drafts import REDACTED_ENV_PREFIX, env_setting_line
 from app.routes.utils import (
     active_config_tasks,
     bind_session_cookie_per_request,
     cap_anonymous_session_lifetime,
     chain_session_fallback,
     get_redis_client as get_ui_redis_client,
+    mask_render_context,
+    reloading_state,
     session_storage_due,
+    user_access_due,
 )
 
 BLUEPRINTS = (
@@ -1027,6 +1032,8 @@ with app.app_context():
     app.jinja_env.globals.update(
         get_multiples=get_multiples,
         get_filtered_settings=get_filtered_settings,
+        env_setting_line=env_setting_line,
+        redacted_env_prefix=REDACTED_ENV_PREFIX,
         get_blacklisted_settings=get_blacklisted_settings,
         get_plugins_settings=BW_CONFIG.get_plugins_settings,
         human_readable_number=human_readable_number,
@@ -1046,6 +1053,12 @@ with app.app_context():
     DATA.load_from_file()
     DATA.update({"FORCE_RELOAD_PLUGIN": False, "IS_RELOADING_PLUGINS": False})
     refresh_app_context()
+
+
+@before_render_template.connect_via(app)
+def mask_secrets_for_readers(_app, template, context, **extra):
+    # The one place that keeps the stored value of a secret setting out of every page a user without `write` receives
+    mask_render_context(context)
 
 
 @app.context_processor
@@ -1451,15 +1464,17 @@ def before_request():
         response.headers["Retry-After"] = 30  # Clients should retry after 30 seconds # type: ignore
         return response
 
-    metadata = None
+    metadata = {}
     g.script_nonce = token_urlsafe(32)
+    # Keep this poll on the task marker result even if the task finishes before the view runs.
+    g.config_task_active = request.endpoint == "check_reloading" and active_config_tasks() > 0
 
     if not is_static_path(request.path):
-        try:
-            metadata = API_CLIENT.get_metadata()
-        except Exception:
-            LOGGER.warning("Failed to fetch metadata from API.")
-            metadata = {}
+        if not g.config_task_active:
+            try:
+                metadata = API_CLIENT.get_metadata()
+            except Exception:
+                LOGGER.warning("Failed to fetch metadata from API.")
 
         # Plugin reload trigger
         if not DATA.get("RELOADING", False) and metadata.get("reload_ui_plugins", False):
@@ -1575,7 +1590,7 @@ def before_request():
         theme_mode=theme_value,
         dismissed_notices={},
         hidden_home_cards=[],
-        # `metadata` is already fetched above for every non-static path, login included.
+        # Login uses the API version too, to invalidate the catalog script on upgrades.
         # Without this, `inject_variables`'s `i18n_catalog_version` read a `bw_version` this
         # branch never set and fell back to "", shipping the login catalog script as
         # `?v=.<fingerprint>` -- a real BunkerWeb upgrade that left the plugin catalogue
@@ -1632,19 +1647,44 @@ def before_request():
                 # Wins over "changes ongoing": push-configs keeps retrying (and the *_changed flags stay set) while a
                 # refused config is in place, and NGINX's own text is what the operator needs.
                 # Preselect error.log only when the Logs page lists it, otherwise the link would 404
-                logs_args = {}
-                with suppress(OSError):
-                    if "error.log" in _list_log_files()["main"]:
-                        logs_args["file"] = "error.log"
-                flash(
-                    Markup("<p class='p-0 m-0 fst-italic'>{} <a href='{}' class='alert-link'>{}</a></p>").format(
+                # The Logs page is administrator-only, so the link is too.
+                logs_link = Markup("")
+                if current_user.admin:
+                    logs_args = {}
+                    with suppress(OSError):
+                        if "error.log" in _list_log_files()["main"]:
+                            logs_args["file"] = "error.log"
+                    logs_link = Markup(" <a href='{}' class='alert-link'>{}</a>").format(
+                        url_for("logs.logs_page", **logs_args), translated("navigation.logs") or "Logs"
+                    )
+                # Every instance only timed out confirming its reload: nginx took the configuration and its new workers were
+                # slow, so blaming the configuration (and claiming a fallback) would send the operator after a fault that is
+                # not there. Any real refusal in the state keeps the configuration-error wording.
+                # A host that never attempted its reload (no `timeout` command, preflight out of time) is a warning too: the
+                # reload is deferred, nothing was refused, and the stored line below says why.
+                deferred = failover_is_deferred(str(metadata.get("failover_message") or ""))
+                unconfirmed = deferred or failover_is_unconfirmed(str(metadata.get("failover_message") or ""))
+                if deferred:
+                    banner = (
+                        translated("main.flash.failover_reload_deferred")
+                        or "NGINX could not start the last reload on an instance, so the last changes are not applied yet. BunkerWeb tries "
+                        "again automatically; the reason is below."
+                    )
+                elif unconfirmed:
+                    banner = (
+                        translated("main.flash.failover_reload_unconfirmed")
+                        or "NGINX did not confirm the last reload in time. The instance may be under heavy load: BunkerWeb checks again "
+                        "automatically. If this message stays, check BunkerWeb's logs for more information."
+                    )
+                else:
+                    banner = (
                         translated("main.flash.failover_configuration_error")
                         or "The last changes could not be applied because it creates a configuration error on NGINX, please check "
-                        "BunkerWeb's logs for more information. The configuration fell back to the last working one.",
-                        url_for("logs.logs_page", **logs_args),
-                        translated("navigation.logs") or "Logs",
-                    ),
-                    "error",
+                        "BunkerWeb's logs for more information. The configuration fell back to the last working one."
+                    )
+                flash(
+                    Markup("<p class='p-0 m-0 fst-italic'>{}{}</p>").format(banner, logs_link),
+                    "warning" if unconfirmed else "error",
                     save=False,
                 )
                 # The failover message is NGINX's own error output, which quotes user-supplied
@@ -1656,7 +1696,7 @@ def before_request():
                         "                        <p class='p-0 m-0 fst-italic'>{}</p>\n"
                         "                    </div>"
                     ).format(translated("main.flash.failover_message") or "Failover Message:", metadata.get("failover_message", "")),
-                    "error",
+                    "warning" if unconfirmed else "error",
                     save=False,
                 )
             elif changes_ongoing and last_push_configs_failed:
@@ -1666,7 +1706,10 @@ def before_request():
             elif changes_ongoing and last_push_configs_deferred:
                 # Success=True with a deferred: -prefixed error (src/common/utils/jobs.py) -- the config is pending, not
                 # broken, so this is a distinct "warning" flash rather than the "error" one above (PO ruling 2026-09-02).
-                message = translated("flash.configuration_pending_instance") or "Configuration not applied yet — waiting for an instance to come up."
+                message = (
+                    translated("flash.configuration_pending_instance")
+                    or "Configuration not applied yet — delivery is deferred and will be retried automatically."
+                )
                 details = translated("flash.check_jobs_for_details") or "Check the Jobs page for details."
                 flash(Markup("{} <a class='alert-link' href='{}'>{}</a>").format(message, url_for("jobs.jobs_page"), details), "warning", save=False)
             elif not changes_ongoing and not nginx_failover and DATA.get("CONFIG_CHANGED", False):
@@ -1678,13 +1721,12 @@ def before_request():
 
         if not is_cors and current_user.is_authenticated:
             seen = set()
-            for f in DATA.get("TO_FLASH", []):
+            for f in DATA.drain_flashes():
                 content = f["content"]
                 if content in seen:
                     continue
                 seen.add(content)
                 flash(content, f["type"], save=f.get("save", True))
-            DATA["TO_FLASH"] = []
 
             # Live, every-request overlap check — the metadata flag is only refreshed daily by the scheduler.
             # UI is API-only (DB is a None shim), so count services through BW_CONFIG (API-backed).
@@ -1919,7 +1961,7 @@ def set_security_headers(response):
     # The directive *inventory* tracks the PERMISSIONS_POLICY default in
     # src/common/core/headers/plugin.json; only those four values differ from it, on purpose.
     response.headers["Permissions-Policy"] = (
-        "accelerometer=(), ambient-light-sensor=(), aria-notify=(), attribution-reporting=(), autoplay=(), bluetooth=(), browsing-topics=(), camera=(), captured-surface-control=(), ch-device-memory=(), ch-downlink=(), ch-dpr=(), ch-ect=(), ch-prefers-color-scheme=(), ch-prefers-reduced-motion=(), ch-prefers-reduced-transparency=(), ch-rtt=(), ch-save-data=(), ch-ua-arch=(), ch-ua-bitness=(), ch-ua-form-factors=(), ch-ua-full-version-list=(), ch-ua-full-version=(), ch-ua-high-entropy-values=(), ch-ua-mobile=(), ch-ua-model=(), ch-ua-platform-version=(), ch-ua-platform=(), ch-ua-wow64=(), ch-ua=(), ch-viewport-height=(), ch-viewport-width=(), ch-width=(), compute-pressure=(), cross-origin-isolated=(), deferred-fetch-minimal=(), deferred-fetch=(), device-attributes=(), digital-credentials-create=(), digital-credentials-get=(), display-capture=(), encrypted-media=(), execution-while-not-rendered=(), execution-while-out-of-viewport=(), focus-without-user-activation=(), fullscreen=(self), gamepad=(), geolocation=(), gyroscope=(), haptics=(), hid=(), identity-credentials-get=(), idle-detection=(), interest-cohort=(), keyboard-map=(), language-detector=(), language-model=(), local-fonts=(), local-network-access=(), local-network=(), loopback-network=(), magnetometer=(), manual-text=(), media-playback-while-not-visible=(), microphone=(), midi=(), on-device-speech-recognition=(), otp-credentials=(), payment=(), picture-in-picture=(), private-state-token-issuance=(), private-state-token-redemption=(), proofreader=(), publickey-credentials-create=(self), publickey-credentials-get=(self), publickey-credentials-remote-client-data-json=(), rewriter=(), screen-wake-lock=(self), serial=(), speaker-selection=(), storage-access=(), summarizer=(), tools=(), translator=(), unbounded-element=(), unload=(), usb=(), vertical-scroll=(), web-app-installation=(), web-share=(), webnn=(), window-management=(), writer=(), xr-spatial-tracking=()"
+        "accelerometer=(), ambient-light-sensor=(), aria-notify=(), attribution-reporting=(), autoplay=(), bluetooth=(), camera=(), captured-surface-control=(), ch-device-memory=(), ch-downlink=(), ch-dpr=(), ch-ect=(), ch-prefers-color-scheme=(), ch-prefers-reduced-motion=(), ch-prefers-reduced-transparency=(), ch-rtt=(), ch-save-data=(), ch-ua-arch=(), ch-ua-bitness=(), ch-ua-form-factors=(), ch-ua-full-version-list=(), ch-ua-full-version=(), ch-ua-high-entropy-values=(), ch-ua-mobile=(), ch-ua-model=(), ch-ua-platform-version=(), ch-ua-platform=(), ch-ua-wow64=(), ch-ua=(), ch-viewport-height=(), ch-viewport-width=(), ch-width=(), compute-pressure=(), cross-origin-isolated=(), deferred-fetch-minimal=(), deferred-fetch=(), device-attributes=(), digital-credentials-create=(), digital-credentials-get=(), display-capture=(), encrypted-media=(), execution-while-not-rendered=(), execution-while-out-of-viewport=(), focus-without-user-activation=(), fullscreen=(self), gamepad=(), geolocation=(), gyroscope=(), haptics=(), hid=(), identity-credentials-get=(), idle-detection=(), interest-cohort=(), keyboard-map=(), language-detector=(), language-model=(), local-fonts=(), local-network-access=(), local-network=(), loopback-network=(), magnetometer=(), manual-text=(), media-playback-while-not-visible=(), microphone=(), midi=(), on-device-speech-recognition=(), otp-credentials=(), payment=(), picture-in-picture=(), private-state-token-issuance=(), private-state-token-redemption=(), proofreader=(), publickey-credentials-create=(self), publickey-credentials-get=(self), publickey-credentials-remote-client-data-json=(), rewriter=(), screen-wake-lock=(self), semantic-embedder=(), serial=(), speaker-selection=(), storage-access=(), summarizer=(), tools=(), translator=(), unbounded-element=(), unload=(), usb=(), vertical-scroll=(), web-app-installation=(), web-share=(), webnn=(), window-management=(), writer=(), xr-spatial-tracking=()"
     )
 
     # Out of search indexes. robots.txt stops a crawler fetching the page; it does not stop the URL
@@ -1980,7 +2022,7 @@ def teardown_request(teardown):
     perf.finish()
 
     with suppress(AssertionError, RuntimeError):
-        if not is_static_path(request.path) and current_user.is_authenticated and "session_id" in session:
+        if not is_static_path(request.path) and current_user.is_authenticated and "session_id" in session and user_access_due(session["session_id"]):
             # The real user object, not the `current_user` proxy: the executor thread has no request
             # context, where the proxy resolves to None and mark_user_access returned silently (M17).
             _user_access_executor.submit(mark_user_access, current_user._get_current_object(), session["session_id"])
@@ -2085,35 +2127,7 @@ if getenv("ENABLE_HEALTHCHECK", "no").lower() == "yes":
 @app.route("/check_reloading", methods=["GET"])
 @login_required
 def check_reloading():
-    DATA.load_from_file()
-    current_time = time()
-    tasks_active = active_config_tasks() > 0
-
-    try:
-        db_metadata = API_CLIENT.get_metadata()
-    except Exception:
-        db_metadata = {}
-
-    if (
-        not any(
-            v
-            for k, v in db_metadata.items()
-            if k in ("custom_configs_changed", "external_plugins_changed", "pro_plugins_changed", "plugins_config_changed", "instances_changed")
-        )
-        and DATA.get("LAST_RELOAD", 0) + 2 < current_time
-        and not tasks_active
-    ):
-        DATA["RELOADING"] = False
-    elif tasks_active and not DATA.get("RELOADING", False):
-        DATA["RELOADING"] = True
-
-    if not tasks_active and (not DATA.get("RELOADING", False) or DATA.get("LAST_RELOAD", 0) + 60 < current_time):
-        if DATA.get("RELOADING", False):
-            LOGGER.warning("Reloading took too long, forcing the state to be reloaded")
-            flash(translated("main.flash.forced_status_reloaded") or "Forced the status to be reloaded", "error", save=False)
-            DATA["RELOADING"] = False
-
-    return jsonify({"reloading": DATA.get("RELOADING", False)})
+    return jsonify({"reloading": g.config_task_active or reloading_state()})
 
 
 @app.route("/set_theme", methods=["POST"])

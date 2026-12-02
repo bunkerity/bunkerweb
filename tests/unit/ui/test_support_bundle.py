@@ -266,7 +266,7 @@ def test_logs_download_uses_the_stronger_anonymizer(client, tmp_path):
     app = Flask(__name__)
     app.add_url_rule("/support/logs", view_func=module.support_logs.__wrapped__)
     real_path = module.Path
-    with patch.object(module, "Path", lambda *parts: logs if parts[:1] == ("/",) else real_path(*parts)), _as(client, admin=False):
+    with patch.object(module, "Path", lambda *parts: logs if parts[:1] == ("/",) else real_path(*parts)), _as(client, admin=True):
         response = app.test_client().get("/support/logs")
     with ZipFile(BytesIO(response.get_data())) as bundle:
         body = bundle.read("ui.log").decode()
@@ -405,7 +405,7 @@ def test_logs_download_redacts_a_block_scalar_secret(client, tmp_path, name):
     app = Flask(__name__)
     app.add_url_rule("/support/logs", view_func=module.support_logs.__wrapped__)
     real_path = module.Path
-    with patch.object(module, "Path", lambda *parts: logs if parts[:1] == ("/",) else real_path(*parts)), _as(client, admin=False):
+    with patch.object(module, "Path", lambda *parts: logs if parts[:1] == ("/",) else real_path(*parts)), _as(client, admin=True):
         response = app.test_client().get("/support/logs")
     assert response.status_code == 200
     with ZipFile(BytesIO(response.get_data())) as bundle:

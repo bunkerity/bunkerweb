@@ -8,7 +8,7 @@ import threading
 import time
 
 from flask import Blueprint, Response, render_template, request, send_file
-from flask_login import login_required
+from flask_login import current_user, login_required
 from werkzeug.utils import secure_filename
 
 from app.i18n import translated
@@ -81,9 +81,22 @@ def _resolve_log_path(current_file, files):
     return LOGS_PATH.joinpath(current_file)
 
 
+def _admin_only():
+    """Retained log files can hold credentials written by older versions: only the owner flag reads them, a `write` role does not."""
+    if current_user.admin:
+        return None
+    # Imported here: the biscuit module boots the dependency singletons, which the rest of this module does not need
+    from app.models.biscuit import render_error_page
+
+    return render_error_page(403, translated("logs.flash.admin_only") or "The logs are restricted to administrators")
+
+
 @logs.route("/logs", methods=["GET"])
 @login_required
 def logs_page():
+    if refusal := _admin_only():
+        return refusal
+
     files = _list_log_files()
     all_files = files["main"] + files["letsencrypt"]
 
@@ -148,6 +161,9 @@ def logs_page():
 @logs.route("/logs/download", methods=["GET"])
 @login_required
 def download_log():
+    if refusal := _admin_only():
+        return refusal
+
     files = _list_log_files()
     current_file = secure_filename(request.args.get("file", ""))
 
@@ -155,13 +171,14 @@ def download_log():
     if file_path is None or not file_path.is_file():
         return Response(translated("logs.flash.no_such_file") or "No such file", 404)
 
-    return send_file(
+    response = send_file(
         file_path,
         mimetype="text/plain",
         as_attachment=True,
         download_name=current_file.removeprefix("letsencrypt_"),
-        max_age=0,
     )
+    response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 def _read_tail(file_path, size):
@@ -183,6 +200,9 @@ def _read_tail(file_path, size):
 @logs.route("/logs/stream", methods=["GET"])
 @login_required
 def stream_logs():
+    if refusal := _admin_only():
+        return refusal
+
     # Same allowlist gate as /logs and /logs/download — the requested file must
     # be one of the listed *.log files (not just anything under the log dir).
     files = _list_log_files()
@@ -223,8 +243,8 @@ def stream_logs():
             with suppress(OSError):
                 last_size = file_path.stat().st_size
 
-            # Resume from the client's offset if still valid, else send a bounded tail.
-            if resume_from is not None and resume_from <= last_size:
+            # Resume from the client's offset if still valid and within the tail cap, else send a bounded tail.
+            if resume_from is not None and resume_from <= last_size and last_size - resume_from <= REFRESH_TAIL_BYTES:
                 with file_path.open(encoding="utf-8", errors="replace") as f:
                     f.seek(resume_from)
                     new_content = f.read()
@@ -289,7 +309,7 @@ def stream_logs():
         generate(),
         mimetype="text/event-stream",
         headers={
-            "Cache-Control": "no-cache",
+            "Cache-Control": "no-store",
             "Connection": "keep-alive",
             # Disable proxy buffering so events flush in real time behind nginx
             # (BunkerWeb's reverse proxy defaults to proxy_buffering on).
@@ -314,6 +334,9 @@ def stream_multi():
     detection). Reconnect re-sends a bounded tail per source (no multi-offset
     Last-Event-ID in v1); the client re-backfills on ``onopen``.
     """
+    if refusal := _admin_only():
+        return refusal
+
     files = _list_log_files()
 
     # Parse + validate the requested sources, preserving order and de-duping.
@@ -422,7 +445,7 @@ def stream_multi():
         generate(),
         mimetype="text/event-stream",
         headers={
-            "Cache-Control": "no-cache",
+            "Cache-Control": "no-store",
             "Connection": "keep-alive",
             "X-Accel-Buffering": "no",
         },

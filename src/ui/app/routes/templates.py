@@ -34,7 +34,7 @@ from app.models.plugin_catalog import (
     update_token,
     verify_digest,
 )
-from app.routes.utils import cors_required
+from app.routes.utils import cors_required, has_redacted_value, mask_template
 from app.utils import LOGGER, flash
 
 templates = Blueprint("templates", __name__)
@@ -440,6 +440,11 @@ def _load_template_from_request() -> Dict[str, Any]:
         return {"error": f"Invalid JSON payload: {exc}"}
     if not isinstance(data, dict):
         return {"error": "Template payload must be a JSON object"}
+    if has_redacted_value(data.get("settings")):
+        return {
+            "error": translated("templates.flash.redacted_cannot_be_saved")
+            or "A template holding redacted settings cannot be saved. Reload it with write access and try again."
+        }
     return {"data": data}
 
 
@@ -617,7 +622,7 @@ def templates_detail(template_id: str):
     details = API_CLIENT.get_template(template_id)
     if not details:
         return jsonify({"status": "error", "message": "Template not found"}), 404
-    return jsonify({"status": "success", "template": _convert_template_details({**details, "id": template_id})})
+    return jsonify({"status": "success", "template": mask_template(_convert_template_details({**details, "id": template_id}))})
 
 
 @templates.route("/templates/<template_id>/export", methods=["GET"])
@@ -636,6 +641,8 @@ def templates_export(template_id: str):
             "error",
         )
         return redirect(url_for("templates.templates_page"))
+    # A reader's package carries no credential, see mask_template: the import refuses a package that still holds a masked value
+    package = mask_template(package)
     filename = template_id if TEMPLATE_ID_RX.match(template_id) else "template"
     return Response(
         dumps(package, indent=2, ensure_ascii=False),
@@ -679,6 +686,11 @@ def templates_import():
         )
     data, problem = parse_package(blob) if blob.lstrip()[:1] == b"{" else template_from_archive(blob)
     status = 400
+    if data is not None and has_redacted_value(data.get("settings")):
+        problem = (
+            translated("templates.flash.redacted_cannot_be_saved")
+            or "A template holding redacted settings cannot be saved. Reload it with write access and try again."
+        )
     if problem:
         return (
             jsonify({"status": "error", "message": translated("templates.import.refused", reason=problem) or f"The template was not imported: {problem}"}),

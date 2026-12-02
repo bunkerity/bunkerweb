@@ -8,7 +8,16 @@ from regex import compile as re_compile
 
 from app.models.api_database import APIDatabase
 from logger import getLogger  # type: ignore
-from ports import port_list_setting  # type: ignore
+from ports import parse_port, port_list_setting  # type: ignore
+from secret_settings import (  # type: ignore  # noqa: F401
+    EXTRA_SECRET_SETTINGS as EXTRA_SECRET_SETTINGS,
+    NON_TEXT_TYPES,
+    is_secret_definition as is_secret_definition,
+    carries_mask,
+    is_secret_setting,
+    mask_setting_values,
+    secret_ids_from_catalog,
+)
 from password_utils import (  # type: ignore  # noqa: F401
     BCRYPT_HASH_RX as BCRYPT_HASH_RX,
     MAX_PASSWORD_BYTES as MAX_PASSWORD_BYTES,
@@ -24,6 +33,7 @@ from password_utils import (  # type: ignore  # noqa: F401
 )
 
 from Database import Database  # type: ignore
+from model import Settings  # type: ignore
 
 TMP_DIR = Path(sep, "var", "tmp", "bunkerweb")
 LIB_DIR = Path(sep, "var", "lib", "bunkerweb")
@@ -130,6 +140,79 @@ def _bare_key(key: str, service: Optional[str], services: Tuple[str, ...]) -> Op
         if key.startswith(prefix):
             return key[len(prefix) :]  # noqa: E203
     return None
+
+
+SECRET_PLACEHOLDER = "********"
+
+
+def secret_setting_ids(db: Database) -> frozenset:  # type: ignore[valid-type]
+    """Ids of the secret settings (core and external plugins). The rule is shared with the Web UI reader mask: `secret_settings.py`."""
+    with db._db_session() as session:
+        rows = session.query(Settings.id, Settings.type).filter(Settings.type.notin_(NON_TEXT_TYPES)).all()
+    return secret_ids_from_catalog((row.id, row.type) for row in rows)
+
+
+def redact_secret_settings(conf: Dict[str, Any], secret_ids: frozenset) -> Dict[str, Any]:
+    """Copy of a `get_config`/`reportable_config` result with the secrets masked.
+
+    Handles both shapes: a bare value, or the `methods=True` dict. In that dict `value` and `default` can both hold
+    a secret (a template's value, the global value under a service row), so both are masked; the other fields
+    (`method`, `global`, `template`, `file_name`, `is_draft`) hold none. A secret setting is masked whether or not
+    it holds a value, so the answer does not tell which secrets are configured. Any other setting loses the
+    credentials it holds (credential headers of a header list, URL userinfo, secret query parameters), as in the Web UI.
+    """
+    redacted = {}
+    for key, data in conf.items():
+        if is_secret_setting(key, secret_ids):
+            redacted[key] = (
+                {**data, **{field: SECRET_PLACEHOLDER for field in ("value", "default") if field in data}} if isinstance(data, dict) else SECRET_PLACEHOLDER
+            )
+        else:
+            redacted.update(mask_setting_values({key: data}, secret_ids, SECRET_PLACEHOLDER))
+    return redacted
+
+
+def masked_setting_keys(settings: Dict[str, str], db: Database) -> list:  # type: ignore[valid-type]
+    """Keys of a write whose value is what `redact_secret_settings` produces: storing it would replace a credential by its mask."""
+    if not any(SECRET_PLACEHOLDER in value for value in settings.values()):
+        return []
+    secrets = secret_setting_ids(db)
+    return sorted(key for key, value in settings.items() if carries_mask(key, value, secrets, SECRET_PLACEHOLDER))
+
+
+# Settings the scheduler copies into the instance rows (`bw_instances.port`, `https_port`): their regex (`^\d+$`) lets
+# `70000` through, and a row holding it makes `API.from_instance` raise. The range lives here, not in settings.json.
+API_PORT_SETTINGS = frozenset(("API_HTTP_PORT", "API_HTTPS_PORT"))
+
+
+def is_unchanged(current: Optional[Dict[str, Any]], key: str, value: Any) -> bool:
+    """True when `key` already holds `value` in `current` (`get_config(methods=False)`).
+
+    A write is judged on what it changes, as the UI does: a stored value that fails today's rule and is sent back as
+    read must not lock a client out of the write.
+    """
+    return current is not None and key in current and str(current[key]) == ("" if value is None else str(value))
+
+
+def api_port_refusal(key: str, value: Any) -> Optional[str]:
+    """The reason `value` is refused for an API port setting (`API_PORT_SETTINGS`), else None."""
+    if key not in API_PORT_SETTINGS:
+        return None
+    port = parse_port(value)  # accepts 0 ("any port" for a listener), which no instance can be dialled on
+    return None if port is not None and port >= 1 else "not a port number between 1 and 65535"
+
+
+def caller_may_write(request: Any, resource_type: str, permission: str, resource_id: str = "*") -> bool:
+    """True for an admin, or a caller holding `permission` on `resource_id` (every resource by default). Fails closed."""
+    from fastapi import HTTPException
+
+    from .auth.biscuit import authorize_resource
+
+    try:
+        authorize_resource(request, resource_type, permission, resource_id)
+    except HTTPException:
+        return False
+    return True
 
 
 # `\Z`, not `$`: `$` also matches before a trailing newline, so `"plugin\n"` would pass and

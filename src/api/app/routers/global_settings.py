@@ -1,14 +1,26 @@
 from typing import Any, Dict, List, Mapping, Optional, Tuple
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import JSONResponse
 
 from ports import HTTP_PORT_SETTING  # type: ignore
 
 from ..auth.guard import guard
 from ..http01 import http01_refusals_for
-from ..utils import LOGGER, get_db, reportable_config
+from ..utils import (
+    LOGGER,
+    SECRET_PLACEHOLDER,
+    api_port_refusal,
+    caller_may_write,
+    get_db,
+    is_unchanged,
+    masked_setting_keys,
+    redact_secret_settings,
+    reportable_config,
+    secret_setting_ids,
+)
 from ..schemas import GlobalSettingsUpdate, ValidateSettingRequest, SaveConfigRequest
+from .lock_refusal import LOCK_REFUSAL_STATUS, is_lock_refusal
 
 config_router = APIRouter(prefix="/global_config", tags=["global_settings"])
 
@@ -55,9 +67,37 @@ def _http01_refusal_message(db, config: Mapping[str, Any], server_names) -> Opti
 router = APIRouter(prefix="/global_settings", tags=["global_settings"])
 
 
+def _is_shared_bearer(request: Request) -> bool:
+    """Whether the guard authenticated this request with the shared admin bearer (``API_TOKEN``).
+
+    The test is the credential type ``guard`` records (``auth_credential``: ``bearer``, ``basic`` or
+    ``biscuit``), never the subject: Basic auth copies the caller's username into ``auth_subject``, so a
+    Basic admin named ``api-token`` would carry the bearer's own label. A Biscuit is never ``bearer``.
+    """
+    state = request.state
+    return getattr(state, "auth_admin", False) is True and getattr(state, "auth_credential", None) == "bearer"
+
+
+def _is_template_key(key: str) -> bool:
+    return key == "USE_TEMPLATE" or key.endswith("_USE_TEMPLATE")
+
+
+def _unknown_template_error(db, key: str, value: str) -> Optional[str]:
+    """ "KEY: unknown template ..." when ``value`` names a template that does not exist, else None.
+
+    USE_TEMPLATE's regex cannot express "these ids exist", so an unknown layer is caught referentially
+    or not at all. Same wording as ``routers/services.py:_invalid_variables``.
+    """
+    unknown = db.unknown_template_layers(value)
+    if not unknown:
+        return None
+    return f"{key}: " + ", ".join(f'unknown template "{layer}" at position {position}' for position, layer in unknown)
+
+
 @config_router.get("", dependencies=[Depends(guard)])
 @router.get("", dependencies=[Depends(guard)])
 def read_global_settings(
+    request: Request,
     full: bool = False,
     methods: bool = False,
     with_drafts: bool = False,
@@ -66,6 +106,8 @@ def read_global_settings(
     with_setting_drafts: bool = False,
 ) -> JSONResponse:
     """Read the current global settings.
+
+    Secret settings are masked unless the caller may also update the global config.
 
     Args:
         full: Include all settings, even those with default values
@@ -104,7 +146,18 @@ def read_global_settings(
             key = f"{service}_SERVER_NAME"
             if key in resolved:
                 conf[key] = resolved[key] if methods else resolved[key]["value"]
+    if not caller_may_write(request, "global_config", "global_config_update"):
+        conf = redact_secret_settings(conf, secret_setting_ids(db))
     return JSONResponse(status_code=200, content={"status": "success", "settings": conf})
+
+
+def _masked_value_refusal(settings: Mapping[str, Any]) -> Optional[JSONResponse]:
+    """The 400 for a write that sends back the mask a read returned for a secret: storing it would replace the credential by its mask."""
+    masked = masked_setting_keys({key: "" if value is None else str(value) for key, value in settings.items()}, get_db())
+    if not masked:
+        return None
+    message = f"The value {SECRET_PLACEHOLDER} is the placeholder for a hidden secret or credential, not a value: {', '.join(masked)}"
+    return JSONResponse(status_code=400, content={"status": "error", "message": message})
 
 
 def _current_api_global_overrides() -> Tuple[Dict[str, str], Dict[str, Dict[str, str]]]:
@@ -159,7 +212,7 @@ def validate_setting(req: ValidateSettingRequest) -> JSONResponse:
 
 
 @router.put("/config", dependencies=[Depends(guard)])
-def save_config(req: SaveConfigRequest) -> JSONResponse:
+def save_config(req: SaveConfigRequest, request: Request) -> JSONResponse:
     """Save a complete config environment dict.
 
     Used by Autoconf to persist its merged configuration.
@@ -167,8 +220,15 @@ def save_config(req: SaveConfigRequest) -> JSONResponse:
 
     A configuration that would strand a service's http-01 challenge is refused with a 400 for an
     interactive caller and logged-then-saved for ``method="autoconf"`` -- see the branch below.
+    That exception is granted to the shared admin bearer (what autoconf authenticates with) only:
+    ``method`` is a body field, so a Basic admin or a delegated Biscuit naming ``autoconf`` is
+    checked like every other caller.
     """
     db = get_db()
+    autoconf_exemption = req.method == "autoconf" and _is_shared_bearer(request)
+    # Autoconf reads the environment, never this API, so it cannot be echoing a mask back.
+    if not autoconf_exemption and (refusal := _masked_value_refusal(req.config)):
+        return refusal
 
     # Semantic gate, deliberately beyond this endpoint's payload-shape contract. The payload IS
     # the complete desired state here (`Database.save_config` deletes any in-scope key it omits),
@@ -195,20 +255,59 @@ def save_config(req: SaveConfigRequest) -> JSONResponse:
             # Nothing is rewritten to make it valid. Silently moving a port or switching a
             # challenge would be a reconciler deciding what the operator meant.
             #
+            # The exemption is for the shared admin bearer, the credential autoconf actually uses. A
+            # delegated credential (a Biscuit token scoped to global configuration) is narrower than
+            # that token by design and must not inherit an admin-only compatibility exception just by
+            # writing `"method": "autoconf"` in its body.
+            #
             # Every other method reaching here is a human editing one thing -- the UI config editor
             # (`ui`), `manual`, `wizard` -- where the 400 is the whole point: they see it and fix
             # their input. `scheduler` is allowed by the schema but never arrives: the scheduler
             # shells out to `gen/save_config.py` (main.py:196, :645, :726) and has no client method
             # for this endpoint. If that is ever wired up, it belongs on the autoconf side of this
             # branch for exactly the same reason.
-            if req.method == "autoconf":
+            if autoconf_exemption:
                 LOGGER.error(f"Saving an autoconf configuration that strands an http-01 challenge: {refusal}")
             else:
                 return JSONResponse(status_code=400, content={"status": "error", "message": refusal})
 
-    ret = db.save_config(req.config, req.method, changed=req.changed, disable_cleanup=req.disable_cleanup, draft_settings=req.draft_settings)
+    # Refuse an unknown template by ROUTE, not by the method the body names: `method` is a field the
+    # caller controls, and `Database.save_config` only refuses for "ui"/"api", so naming "manual" or
+    # "wizard" stored a template that does not exist. The one exemption is autoconf, which reads the
+    # environment, where a template an external plugin ships is named before the plugin is installed
+    # (refusing would fail the first-boot save). It is granted to the shared admin bearer only: see
+    # `_is_shared_bearer`.
+    #
+    # Only the values this save CHANGES, like the check in `config_save.py`: the payload is the whole
+    # desired state, and a stored unknown template (from the environment) must not refuse an
+    # unrelated save that round-trips it.
+    if not autoconf_exemption and any(_is_template_key(key) for key in req.config):
+        stored = db.get_non_default_settings(methods=False, with_drafts=True)
+        invalid = []
+        for key, value in req.config.items():
+            if not _is_template_key(key):
+                continue
+            previous = stored.get(key)
+            if previous is not None and value == str(previous):
+                continue
+            if error := _unknown_template_error(db, key, value):
+                invalid.append(error)
+        if invalid:
+            return JSONResponse(status_code=400, content={"status": "error", "message": "Invalid settings: " + "; ".join(invalid)})
+
+    # The check above reads outside the write transaction, so a template deleted after it would still
+    # be stored. Wherever the route checks, ask the save to repeat the check under its lock.
+    # `refuse_unknown_templates` is a `Database.save_config` keyword (lane FIX-LOCK-3): left unset it
+    # keeps the old rule (refuse for ui/api), which is what the autoconf exemption needs.
+    extra = {} if autoconf_exemption else {"refuse_unknown_templates": True}
+    ret = db.save_config(req.config, req.method, changed=req.changed, disable_cleanup=req.disable_cleanup, draft_settings=req.draft_settings, **extra)
     if isinstance(ret, str):
-        code = 400 if "read-only" in ret.lower() or "resource group" in ret.lower() else 500
+        # The database's own refusal of an unknown template (raised under the lock) is the same 400 as the pre-save check.
+        code = (
+            LOCK_REFUSAL_STATUS
+            if is_lock_refusal(ret)
+            else 400 if any(hint in ret.lower() for hint in ("read-only", "resource group", "unknown template")) else 500
+        )
         return JSONResponse(status_code=code, content={"status": "error", "message": ret})
     # ret is a set of changed plugin IDs
     return JSONResponse(
@@ -230,29 +329,39 @@ def update_global_settings(payload: GlobalSettingsUpdate) -> JSONResponse:
     for k, v in payload.root.items():
         to_set[str(k)] = "" if v is None else str(v)
 
+    # What a read-only client saw must never be stored back as a credential.
+    if refusal := _masked_value_refusal(to_set):
+        return refusal
+
     db = get_db()
 
     # Validate only the keys in THIS payload, never the merged base dict: a pre-existing
     # invalid row written before this check existed must not block an unrelated future save.
     invalid = []
+    # Only what changes is judged, as in the UI: a stored value that fails today's rule and is sent back as read is not refused.
+    current = db.get_config(global_only=True, methods=False)
     for key, value in to_set.items():
+        if is_unchanged(current, key, value):
+            continue
         ok, err = db.is_valid_setting(key, value=value)
         if not ok:
             invalid.append(f"{key}: {err}")
             continue
+        # The regex of the API ports lets `70000` through, and an instance row holding it makes `API.from_instance` raise.
+        if reason := api_port_refusal(key, value):
+            invalid.append(f"{key}: {reason}")
+            continue
         # See routers/services.py:_invalid_variables -- USE_TEMPLATE's regex cannot express
         # "these ids exist", so an unknown layer is caught referentially or not at all.
-        if key == "USE_TEMPLATE":
-            unknown = db.unknown_template_layers(value)
-            if unknown:
-                invalid.append(f"{key}: " + ", ".join(f'unknown template "{layer}" at position {position}' for position, layer in unknown))
+        if key == "USE_TEMPLATE" and (error := _unknown_template_error(db, key, value)):
+            invalid.append(error)
     if invalid:
         return JSONResponse(
             status_code=400,
             content={"status": "error", "message": "Invalid settings: " + "; ".join(invalid)},
         )
 
-    base, rows = _current_api_global_overrides()
+    _, rows = _current_api_global_overrides()
 
     # save_config only overwrites a row whose method 'api' is allowed to take over
     # (Database._methods_are_compatible). Every other owner -- scheduler (env-var origin, the
@@ -320,22 +429,27 @@ def update_global_settings(payload: GlobalSettingsUpdate) -> JSONResponse:
         if refusal:
             return JSONResponse(status_code=400, content={"status": "error", "message": refusal})
 
-    base.update(to_set)
-    ret = db.save_config(base, "api", changed=True, skip_service_management=True)
+    # `partial`: only the keys of this payload are written. The base used to be the rows the API owns, so
+    # `save_config` read every global row the Web UI or the setup wizard had saved as removed and deleted it.
+    ret = db.save_config(to_set, "api", changed=True, skip_service_management=True, partial=True)
     if isinstance(ret, str):
         code = (
-            400
-            if ret
-            and any(
-                hint in ret.lower()
-                for hint in (
-                    "read-only",
-                    "already exists",
-                    "doesn't exist",
-                    "resource group",
+            LOCK_REFUSAL_STATUS
+            if is_lock_refusal(ret)
+            else (
+                400
+                if ret
+                and any(
+                    hint in ret.lower()
+                    for hint in (
+                        "read-only",
+                        "already exists",
+                        "doesn't exist",
+                        "resource group",
+                    )
                 )
+                else (200 if ret == "" else 500)
             )
-            else (200 if ret == "" else 500)
         )
         status = "success" if code == 200 else "error"
         return JSONResponse(

@@ -220,7 +220,10 @@ def test_a_read_only_database_is_refused(ctx):
 def test_export_serves_the_api_package_as_an_attachment(ctx):
     ctx.client.export_template.return_value = PACKAGE
     view = ctx.module.templates_export
-    with ctx.app.test_request_context("/templates/web/export"):
+    # A writer receives the package as the API built it (a reader's copy is masked: test_reader_secret_masking.py)
+    with ctx.app.test_request_context("/templates/web/export"), patch(
+        "flask_login.utils._get_user", return_value=SimpleNamespace(is_authenticated=True, list_permissions={"read", "write"})
+    ):
         response = view.__wrapped__("web")
     assert response.status_code == 200
     assert response.headers["Content-Disposition"] == 'attachment; filename="web.bwtemplate.json"'
