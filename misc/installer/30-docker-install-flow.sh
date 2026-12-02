@@ -330,6 +330,8 @@ docker_install_flow() {
 
     if [ "$UPGRADE_SCENARIO" = "yes" ]; then
         print_step "🐳 Upgrading the BunkerWeb Docker stack in $DOCKER_PROJECT_DIR"
+    elif [ "$DOCKER_RECONFIGURATION" = "yes" ] && [ "$DOCKER_SYSLOG_CHANGED" != "yes" ]; then
+        print_step "🐳 Applying the new TOTP_ENCRYPTION_KEYS in $DOCKER_PROJECT_DIR"
     elif [ "$DOCKER_RECONFIGURATION" = "yes" ]; then
         print_step "🐳 Reconfiguring local Web UI log collection in $DOCKER_PROJECT_DIR"
     else
@@ -444,31 +446,41 @@ docker_install_flow() {
     fi
 }
 
-# Generate a URL-safe random secret of N characters (default 32).
+# Generate a URL-safe random secret of N characters (default 32), all in [A-Za-z0-9].
+# tr drops the "+", "/" and "=" of openssl's base64, so that output can fall short of N; a short
+# result goes on to the next source instead of being returned (the web UI drops a
+# TOTP_ENCRYPTION_KEYS entry that is not exactly 43 characters long). When neither openssl nor
+# /dev/urandom supplies N characters it fails with nothing on stdout: never derive a secret from
+# the clock. Callers: VAR=$(generate_secret N) || secret_generation_failed
 generate_secret() {
     local length="${1:-32}"
     local out=""
 
     if command -v openssl >/dev/null 2>&1; then
-        out=$(openssl rand -base64 48 2>/dev/null | tr -dc 'A-Za-z0-9' | head -c "$length")
+        out=$(openssl rand -base64 $((length * 2)) 2>/dev/null | tr -dc 'A-Za-z0-9' | head -c "$length")
     fi
 
-    if [ -z "$out" ] && [ -r /dev/urandom ]; then
+    if [ "${#out}" -lt "$length" ] && [ -r /dev/urandom ]; then
         out=$(LC_ALL=C tr -dc 'A-Za-z0-9' < /dev/urandom | head -c "$length")
     fi
 
-    if [ -z "$out" ]; then
-        # Last-resort: no /dev/urandom, no openssl.
-        out=$(date +%s%N | sha256sum 2>/dev/null | head -c "$length")
-    fi
+    [ "${#out}" -ge "$length" ] || return 1
 
     printf '%s' "$out"
+}
+
+# Stop the run when generate_secret failed. An exit inside $(...) would only leave the subshell,
+# so each caller checks the status and calls this.
+secret_generation_failed() {
+    print_error "Cannot generate a random secret: neither openssl nor /dev/urandom returned enough data."
+    print_error "Install openssl or make /dev/urandom readable, then re-run."
+    exit 1
 }
 
 # Generates a UI admin password matching the UI regex (≥8, lower/upper/digit/special): 18 + Aa1!.
 generate_ui_admin_password() {
     local base
-    base=$(generate_secret 18)
+    base=$(generate_secret 18) || return 1
     printf '%sAa1!' "$base"
 }
 

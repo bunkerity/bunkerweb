@@ -541,7 +541,7 @@ install_redis() {
         # Non-interactive fallback only — the interactive prompt sets
         # REDIS_REQUIREPASS_LOCAL itself (and its own REDIS_PASSWORD_GENERATED).
         if [ "$bind_addr" != "127.0.0.1" ] && [ -z "$REDIS_REQUIREPASS_LOCAL" ] && [ "$REDIS_AUTOPASS" = "yes" ]; then
-            REDIS_REQUIREPASS_LOCAL=$(generate_secret 32)
+            REDIS_REQUIREPASS_LOCAL=$(generate_secret 32) || secret_generation_failed
             REDIS_PASSWORD_GENERATED="$REDIS_REQUIREPASS_LOCAL"
         fi
 

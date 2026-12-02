@@ -588,7 +588,7 @@ Leave the password empty to auto-generate a strong random one
                         done
                         # Empty after the loop → auto-generate now (works for loopback too).
                         if [ -z "$REDIS_REQUIREPASS_LOCAL" ]; then
-                            REDIS_REQUIREPASS_LOCAL=$(generate_secret 32)
+                            REDIS_REQUIREPASS_LOCAL=$(generate_secret 32) || secret_generation_failed
                             REDIS_PASSWORD_GENERATED="$REDIS_REQUIREPASS_LOCAL"
                         fi
                     else

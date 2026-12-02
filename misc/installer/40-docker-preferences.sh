@@ -68,7 +68,7 @@ _docker_ask_admin() {
                     "Web UI admin password (leave empty to auto-generate):") \
                     || UI_ADMIN_PASSWORD_INPUT=""
                 if [ -z "$UI_ADMIN_PASSWORD_INPUT" ]; then
-                    UI_ADMIN_PASSWORD_INPUT=$(generate_ui_admin_password)
+                    UI_ADMIN_PASSWORD_INPUT=$(generate_ui_admin_password) || secret_generation_failed
                     break
                 fi
                 if validate_ui_admin_password "$UI_ADMIN_PASSWORD_INPUT" \
@@ -79,7 +79,7 @@ _docker_ask_admin() {
                 UI_ADMIN_PASSWORD_INPUT=""
             done
         else
-            UI_ADMIN_PASSWORD_INPUT=$(generate_ui_admin_password)
+            UI_ADMIN_PASSWORD_INPUT=$(generate_ui_admin_password) || secret_generation_failed
         fi
     fi
 }
@@ -88,7 +88,7 @@ _docker_ask_admin() {
 _docker_ask_db_password() {
     [ -n "$DOCKER_DB_PASSWORD_GENERATED" ] && return 0
     if [ "$INTERACTIVE_MODE" != "yes" ]; then
-        DOCKER_DB_PASSWORD_GENERATED=$(generate_secret 32)
+        DOCKER_DB_PASSWORD_GENERATED=$(generate_secret 32) || secret_generation_failed
         return 0
     fi
     while true; do
@@ -96,7 +96,7 @@ _docker_ask_db_password() {
             "MariaDB password for the 'bunkerweb' user (leave empty to auto-generate):") \
             || DOCKER_DB_PASSWORD_GENERATED=""
         if [ -z "$DOCKER_DB_PASSWORD_GENERATED" ]; then
-            DOCKER_DB_PASSWORD_GENERATED=$(generate_secret 32)
+            DOCKER_DB_PASSWORD_GENERATED=$(generate_secret 32) || secret_generation_failed
             break
         fi
         if validate_db_password "$DOCKER_DB_PASSWORD_GENERATED" \
@@ -213,7 +213,7 @@ _docker_ask_api_creds() {
                     "FastAPI admin password (leave empty to auto-generate):") \
                     || API_PASSWORD_INPUT=""
                 if [ -z "$API_PASSWORD_INPUT" ]; then
-                    API_PASSWORD_INPUT=$(generate_ui_admin_password)
+                    API_PASSWORD_INPUT=$(generate_ui_admin_password) || secret_generation_failed
                     break
                 fi
                 if validate_ui_admin_password "$API_PASSWORD_INPUT" \
@@ -224,9 +224,67 @@ _docker_ask_api_creds() {
                 API_PASSWORD_INPUT=""
             done
         else
-            API_PASSWORD_INPUT=$(generate_ui_admin_password)
+            API_PASSWORD_INPUT=$(generate_ui_admin_password) || secret_generation_failed
         fi
     fi
+}
+
+# Returns 1 only when the web UI certainly drops every key of $1 (src/ui/utils/gunicorn.conf.py, TOTP
+# steps 2 and 3); in any doubt it returns 0 and the value is kept, because replacing a working key breaks
+# existing two-factor enrolments. The UI strips the value, then parses it as JSON: a dict or list yields
+# keys only from string values, anything else that parses (number, true, false, null, NaN, Infinity) yields
+# none; a value that is not valid JSON is split with str.split() (Unicode whitespace). Keys of any other
+# length than 43 are dropped. Decision, in order:
+#   - exactly a JSON number                          -> certain reject (a 43-digit key is an int)
+#   - a byte outside printable ASCII and whitespace  -> uncertain, keep (Python splits on U+00A0, U+0085,
+#                                                       \x1c-\x1f ... and bash does not)
+#   - starts with [ or { after trimming              -> uncertain, keep (JSON or not, we do not parse it)
+#   - else split on ASCII whitespace: no token of exactly 43 characters -> certain reject, else keep
+# _docker_env_last_assignments refuses a quote in a .env value, so a loaded value is never a JSON string.
+# A value that parses as JSON and is not a number or a dict/list is shorter than 43 characters, so the
+# length rule rejects it as the UI does. No python3 or jq: a shell test is enough.
+_docker_totp_keys_usable() {
+    local LC_ALL=C _v="$1" _k
+    local -a _keys
+    _v="${_v#"${_v%%[![:space:]]*}"}"
+    _v="${_v%"${_v##*[![:space:]]}"}"
+    [[ "$_v" =~ ^-?(0|[1-9][0-9]*)(\.[0-9]+)?([eE][+-]?[0-9]+)?$ ]] && return 1
+    [[ "$_v" =~ [^[:print:][:space:]] ]] && return 0
+    case "$_v" in
+        '['*|'{'*) return 0 ;;
+    esac
+    IFS=$' \t\n\v\f\r' read -r -d '' -a _keys <<< "$_v" || true
+    for _k in "${_keys[@]}"; do
+        [ "${#_k}" -eq 43 ] && return 0
+    done
+    return 1
+}
+
+# 0 when this install type writes TOTP_ENCRYPTION_KEYS and the value loaded from an existing .env is
+# one the web UI would drop (an empty value is not repaired: the UI keeps its own keys then).
+_docker_totp_key_needs_repair() {
+    case "$INSTALL_TYPE" in full|manager|ui) ;; *) return 1 ;; esac
+    [ -n "$DOCKER_TOTP_KEY_GENERATED" ] && ! _docker_totp_keys_usable "$DOCKER_TOTP_KEY_GENERATED"
+}
+
+# Fill DOCKER_TOTP_KEY_GENERATED (full/manager/ui) with a 43-character key. A value loaded from
+# an existing .env that the web UI would drop is replaced: the UI would generate random keys
+# at every start and two-factor would break whenever bw-ui is recreated. A drawn key must be 43
+# characters of [A-Za-z0-9] and must not read as a JSON number (digits, or digits with an exponent):
+# otherwise it is drawn again.
+_docker_ensure_totp_key() {
+    local _i
+    if [ -n "$DOCKER_TOTP_KEY_GENERATED" ] && ! _docker_totp_keys_usable "$DOCKER_TOTP_KEY_GENERATED"; then
+        print_warning "The TOTP_ENCRYPTION_KEYS of the existing .env was not usable by the web UI (it needs keys of exactly 43 characters), so a new one was written. Users with two-factor enabled log in once with a recovery code and enrol again."
+        DOCKER_TOTP_KEY_GENERATED=""
+    fi
+    for _i in 1 2 3 4 5; do
+        [ -z "$DOCKER_TOTP_KEY_GENERATED" ] || break
+        DOCKER_TOTP_KEY_GENERATED=$(generate_secret 43) || secret_generation_failed
+        [[ "$DOCKER_TOTP_KEY_GENERATED" =~ ^[A-Za-z0-9]{43}$ && ! "$DOCKER_TOTP_KEY_GENERATED" =~ ^[0-9]+([eE][0-9]+)?$ ]] || DOCKER_TOTP_KEY_GENERATED=""
+    done
+    [ -n "$DOCKER_TOTP_KEY_GENERATED" ] || secret_generation_failed
+    return 0
 }
 
 # Pre-load secrets from an existing .env so a re-run keeps the values tied to
@@ -658,6 +716,16 @@ _docker_resolve_upgrade_scenario() {
             print_status "BunkerWeb ${_from} is already running in $DOCKER_PROJECT_DIR; applying the requested local log collection change."
             return 0
         fi
+        if _docker_totp_key_needs_repair; then
+            # Same version, but the key of the .env is one the web UI drops. Write the new key and
+            # recreate through the reconfiguration path: `up -d --pull never` recreates the
+            # services whose environment changed (bw-ui) and no image is pulled.
+            _docker_ensure_totp_key
+            DOCKER_PULL="no"
+            DOCKER_RECONFIGURATION="yes"
+            print_status "BunkerWeb ${_from} is already running in $DOCKER_PROJECT_DIR; applying the new TOTP_ENCRYPTION_KEYS."
+            return 0
+        fi
         print_status "BunkerWeb ${_from} is already running in $DOCKER_PROJECT_DIR."
         _docker_compose ps
         exit 0
@@ -790,14 +858,14 @@ ask_docker_preferences() {
     # _docker_load_existing_env is kept, so a re-run does not rotate it).
     case "$INSTALL_TYPE" in
         full|manager|ui)
-            [ -z "$DOCKER_TOTP_KEY_GENERATED" ] && DOCKER_TOTP_KEY_GENERATED=$(generate_secret 64)
-            [ -z "$DOCKER_FLASK_SECRET_GENERATED" ] && DOCKER_FLASK_SECRET_GENERATED=$(generate_secret 48)
+            _docker_ensure_totp_key
+            [ -z "$DOCKER_FLASK_SECRET_GENERATED" ] && { DOCKER_FLASK_SECRET_GENERATED=$(generate_secret 48) || secret_generation_failed; }
             ;;
     esac
     # API_TOKEN: full generates its own (single host); manager/worker/scheduler
     # already have the operator-provided shared token; ui/api do not use one.
     if [ "$INSTALL_TYPE" = "full" ] && [ -z "$DOCKER_API_TOKEN_GENERATED" ]; then
-        DOCKER_API_TOKEN_GENERATED=$(generate_secret 48)
+        DOCKER_API_TOKEN_GENERATED=$(generate_secret 48) || secret_generation_failed
     fi
 }
 

@@ -102,7 +102,13 @@ main() {
     # install, and saying so avoids the operator thinking they are about to
     # replace a running stack from scratch.
     local _confirm_title _confirm_q _confirm_yes _confirm_cancelled
-    if [ "$DOCKER_RECONFIGURATION" = "yes" ] && [ "$DOCKER_MODE" = "yes" ]; then
+    if [ "$DOCKER_RECONFIGURATION" = "yes" ] && [ "$DOCKER_MODE" = "yes" ] && [ "$DOCKER_SYSLOG_CHANGED" != "yes" ]; then
+        _confirm_title="Replace TOTP Key"
+        _confirm_q="Replace the unusable TOTP_ENCRYPTION_KEYS and recreate the Web UI in ${DOCKER_PROJECT_DIR}?"
+        _confirm_yes="Replace"
+        _confirm_cancelled="Reconfiguration cancelled"
+        print_status "Replacing the TOTP_ENCRYPTION_KEYS in $DOCKER_PROJECT_DIR"
+    elif [ "$DOCKER_RECONFIGURATION" = "yes" ] && [ "$DOCKER_MODE" = "yes" ]; then
         _confirm_title="Reconfigure Log Collection"
         _confirm_q="Change local Web UI log collection in ${DOCKER_PROJECT_DIR}?"
         _confirm_yes="Reconfigure"

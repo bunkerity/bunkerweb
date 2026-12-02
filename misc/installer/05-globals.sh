@@ -328,7 +328,7 @@ DOCKER_FASTAPI_PORT=""             # api FastAPI service (container 8888) — de
 # tag, pull, recreate) instead of being generated from scratch.
 # ---------------------------------------------------------------------------
 DOCKER_STACK_DETECTED="no"         # "yes" when DOCKER_PROJECT_DIR holds a stack this script generated
-DOCKER_RECONFIGURATION="no"        # "yes" for same-version syslog-only changes
+DOCKER_RECONFIGURATION="no"        # "yes" for same-version syslog-only or TOTP key repair changes
 DOCKER_PROJECT_NAME=""             # COMPOSE_PROJECT_NAME pinned from an existing .env — NEVER recomputed
 DOCKER_INSTALLED_TAG=""            # BW_TAG currently recorded in the existing .env
 DOCKER_INSTALLED_VERSION=""        # version actually reported by the running containers

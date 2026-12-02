@@ -8,13 +8,13 @@ create_ui_admin_user() {
     fi
 
     if [ -z "$UI_ADMIN_PASSWORD_INPUT" ]; then
-        UI_ADMIN_PASSWORD_INPUT=$(generate_ui_admin_password)
+        UI_ADMIN_PASSWORD_INPUT=$(generate_ui_admin_password) || secret_generation_failed
         UI_ADMIN_PASSWORD_GENERATED="$UI_ADMIN_PASSWORD_INPUT"
     fi
 
     if ! validate_ui_admin_password "$UI_ADMIN_PASSWORD_INPUT"; then
         print_warning "Provided admin password does not meet the BunkerWeb rules; auto-generating one instead."
-        UI_ADMIN_PASSWORD_INPUT=$(generate_ui_admin_password)
+        UI_ADMIN_PASSWORD_INPUT=$(generate_ui_admin_password) || secret_generation_failed
         UI_ADMIN_PASSWORD_GENERATED="$UI_ADMIN_PASSWORD_INPUT"
     fi
 

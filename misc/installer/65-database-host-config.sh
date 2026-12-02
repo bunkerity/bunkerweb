@@ -247,7 +247,7 @@ EOF
     done
 
     if [ -z "$DB_PASSWORD_INPUT" ]; then
-        DB_PASSWORD_INPUT=$(generate_secret 32)
+        DB_PASSWORD_INPUT=$(generate_secret 32) || secret_generation_failed
         DB_PASSWORD_GENERATED="$DB_PASSWORD_INPUT"
     fi
 
@@ -323,7 +323,7 @@ install_postgresql() {
     done
 
     if [ -z "$DB_PASSWORD_INPUT" ]; then
-        DB_PASSWORD_INPUT=$(generate_secret 32)
+        DB_PASSWORD_INPUT=$(generate_secret 32) || secret_generation_failed
         DB_PASSWORD_GENERATED="$DB_PASSWORD_INPUT"
     fi
 
