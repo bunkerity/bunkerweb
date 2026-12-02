@@ -99,6 +99,10 @@ show_docker_final_info() {
                 echo "  🛡️  Put this API behind a BunkerWeb instance before exposing it publicly."
                 ;;
         esac
+        case "$INSTALL_TYPE" in
+            worker|scheduler) ;;
+            *) print_server_ip_note ;;
+        esac
         echo
         echo "  ⚙️  Manage the stack (run from $DOCKER_PROJECT_DIR):"
         echo "       docker compose ps           # status"

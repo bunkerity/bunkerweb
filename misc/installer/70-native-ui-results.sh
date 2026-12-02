@@ -192,7 +192,7 @@ show_final_info() {
     echo "  - Logs: /var/log/bunkerweb/"
     echo
 
-    # Honour --server-ip; otherwise auto-detect (prompts only on multiple global IPv4s).
+    # Honour --server-ip; otherwise auto-detect (never prompts).
     resolve_display_server_ip
     local _server_ip="${RESOLVED_SERVER_IP:-your-server-ip}"
     local _ui_scheme="http" _ui_host="$_server_ip"
@@ -331,6 +331,10 @@ show_final_info() {
                 fi
             fi
             ;;
+    esac
+    case "$INSTALL_TYPE" in
+        "worker"|"scheduler") ;;
+        *) print_server_ip_note ;;
     esac
     echo
 

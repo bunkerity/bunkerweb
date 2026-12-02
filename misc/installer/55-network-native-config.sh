@@ -46,12 +46,20 @@ is_loopback_or_link_local_ipv4() {
     return 1
 }
 
+# Split "$1" on whitespace into the array named "$2". Unlike `for w in $x`, never glob-expands.
+_split_words() {
+    local -n __words="$2"
+    local IFS=$' \t\n'
+    read -rd '' -a __words <<< "$1" || true
+}
+
 # First IPv4 from a whitespace-separated list.
 extract_first_ipv4() {
-    local input="$1"
     local token
+    local -a tokens
 
-    for token in $input; do
+    _split_words "$1" tokens
+    for token in "${tokens[@]}"; do
         if [[ $token =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]]; then
             echo "$token"
             return 0
@@ -112,16 +120,21 @@ get_primary_ipv4() {
     local addr_output=""
     local prev=""
     local token=""
+    local -a tokens
     local line=""
     local candidate=""
+    local iface=""
+    local have_ip=no
+    command -v ip >/dev/null 2>&1 && have_ip=yes
 
     # Ask the kernel for the source addr it'd use to reach TEST-NET-1 (RFC 5737, 192.0.2.0/24, reserved).
     # Pure routing lookup — no packet sent. Honours policy routing/VRFs.
-    if command -v ip >/dev/null 2>&1; then
+    if [ "$have_ip" = yes ]; then
         route_output=$(ip -4 route get 192.0.2.1 2>/dev/null || true)
         if [ -n "$route_output" ]; then
             prev=""
-            for token in $route_output; do
+            _split_words "$route_output" tokens
+            for token in "${tokens[@]}"; do
                 if [ "$prev" = "src" ]; then
                     candidate="$token"
                     if _looks_like_ipv4 "$candidate" && ! is_loopback_or_link_local_ipv4 "$candidate"; then
@@ -134,14 +147,15 @@ get_primary_ipv4() {
         fi
     fi
 
-    if command -v ip >/dev/null 2>&1; then
+    if [ "$have_ip" = yes ]; then
         route_output=$(ip -4 route show default 2>/dev/null || true)
         if [ -z "$route_output" ]; then
             route_output=$(ip route show default 2>/dev/null || true)
         fi
         if [ -n "$route_output" ]; then
             prev=""
-            for token in $route_output; do
+            _split_words "$route_output" tokens
+            for token in "${tokens[@]}"; do
                 if [ "$prev" = "src" ]; then
                     candidate="$token"
                     if is_private_ipv4 "$candidate"; then
@@ -154,10 +168,12 @@ get_primary_ipv4() {
         fi
     fi
 
-    if [ -z "$primary_ip" ] && command -v hostname >/dev/null 2>&1; then
+    # `hostname -I` carries no interface names, so it cannot skip bridges: only without `ip`.
+    if [ -z "$primary_ip" ] && [ "$have_ip" = no ] && command -v hostname >/dev/null 2>&1; then
         host_output=$(hostname -I 2>/dev/null || true)
         if [ -n "$host_output" ]; then
-            for token in $host_output; do
+            _split_words "$host_output" tokens
+            for token in "${tokens[@]}"; do
                 if _looks_like_ipv4 "$token" && is_private_ipv4 "$token"; then
                     primary_ip="$token"
                     break
@@ -166,15 +182,16 @@ get_primary_ipv4() {
         fi
     fi
 
-    if [ -z "$primary_ip" ] && command -v ip >/dev/null 2>&1; then
+    if [ -z "$primary_ip" ] && [ "$have_ip" = yes ]; then
         addr_output=$(ip -4 addr show scope global 2>/dev/null || true)
         if [ -n "$addr_output" ]; then
             while IFS= read -r line; do
                 case "$line" in
                     *inet\ *)
+                        iface=${line##* }
                         line=${line#*inet }
                         candidate=${line%%/*}
-                        if _looks_like_ipv4 "$candidate" && is_private_ipv4 "$candidate"; then
+                        if _looks_like_ipv4 "$candidate" && is_private_ipv4 "$candidate" && ! is_virtual_interface "$iface"; then
                             primary_ip="$candidate"
                             break
                         fi
@@ -185,14 +202,15 @@ get_primary_ipv4() {
     fi
 
     # Fallback: no RFC1918 — accept any non-loopback/non-link-local (cloud public-only VMs).
-    if [ -z "$primary_ip" ] && command -v ip >/dev/null 2>&1; then
+    if [ -z "$primary_ip" ] && [ "$have_ip" = yes ]; then
         prev=""
         route_output=$(ip -4 route show default 2>/dev/null || true)
         if [ -z "$route_output" ]; then
             route_output=$(ip route show default 2>/dev/null || true)
         fi
         if [ -n "$route_output" ]; then
-            for token in $route_output; do
+            _split_words "$route_output" tokens
+            for token in "${tokens[@]}"; do
                 if [ "$prev" = "src" ]; then
                     candidate="$token"
                     if _looks_like_ipv4 "$candidate" && ! is_loopback_or_link_local_ipv4 "$candidate"; then
@@ -210,9 +228,10 @@ get_primary_ipv4() {
                 while IFS= read -r line; do
                     case "$line" in
                         *inet\ *)
+                            iface=${line##* }
                             line=${line#*inet }
                             candidate=${line%%/*}
-                            if _looks_like_ipv4 "$candidate" && ! is_loopback_or_link_local_ipv4 "$candidate"; then
+                            if _looks_like_ipv4 "$candidate" && ! is_loopback_or_link_local_ipv4 "$candidate" && ! is_virtual_interface "$iface"; then
                                 primary_ip="$candidate"
                                 break
                             fi
@@ -223,10 +242,11 @@ get_primary_ipv4() {
         fi
     fi
 
-    if [ -z "$primary_ip" ] && command -v hostname >/dev/null 2>&1; then
+    if [ -z "$primary_ip" ] && [ "$have_ip" = no ] && command -v hostname >/dev/null 2>&1; then
         host_output=$(hostname -I 2>/dev/null || true)
         if [ -n "$host_output" ]; then
-            for token in $host_output; do
+            _split_words "$host_output" tokens
+            for token in "${tokens[@]}"; do
                 if _looks_like_ipv4 "$token" && ! is_loopback_or_link_local_ipv4 "$token"; then
                     primary_ip="$token"
                     break
@@ -238,58 +258,38 @@ get_primary_ipv4() {
     echo "$primary_ip"
 }
 
-# Enumerate global-scope IPv4s with iface names ("<ip> <iface>" per line, kernel primary first).
-enumerate_global_ipv4_candidates() {
-    local addr_output line ip iface kernel_choice=""
-
-    if command -v ip >/dev/null 2>&1; then
-        addr_output=$(ip -4 addr show scope global 2>/dev/null || true)
-    fi
-    if [ -z "$addr_output" ]; then
-        return 0
-    fi
-
-    kernel_choice=$(get_primary_ipv4)
-
-    if [ -n "$kernel_choice" ]; then
-        while IFS= read -r line; do
-            case "$line" in
-                *inet\ *)
-                    ip=${line#*inet }
-                    ip=${ip%%/*}
-                    iface=${line##* }
-                    if [ "$ip" = "$kernel_choice" ]; then
-                        printf '%s %s\n' "$ip" "$iface"
-                        break
-                    fi
-                    ;;
-            esac
-        done <<< "$addr_output"
-    fi
-
-    while IFS= read -r line; do
-        case "$line" in
-            *inet\ *)
-                ip=${line#*inet }
-                ip=${ip%%/*}
-                iface=${line##* }
-                if _looks_like_ipv4 "$ip" \
-                   && ! is_loopback_or_link_local_ipv4 "$ip" \
-                   && [ "$ip" != "$kernel_choice" ]; then
-                    printf '%s %s\n' "$ip" "$iface"
-                fi
-                ;;
-        esac
-    done <<< "$addr_output"
+# Container and virtual bridge interfaces: no client reaches the host through them, so get_primary_ipv4's
+# fallbacks skip them.
+is_virtual_interface() {
+    case "$1" in
+        docker*|br-*|veth*|virbr*|cni*|flannel*|cali*|vxlan*|podman*|lxdbr*|incusbr*|lxc*|kube-ipvs*|kube-bridge*|cilium_*|tunl*|weave*|nodelocaldns*|vmnet*|vboxnet*) return 0 ;;
+    esac
+    return 1
 }
 
-# Decide IP for post-install "Next steps" URLs. Precedence:
-#   1. --server-ip / $SERVER_IP_INPUT
-#   2. Single global IPv4 → use silently
-#   3. None → empty (placeholder)
-#   4. Multiple + non-interactive → kernel primary
-#   5. Multiple + interactive → menu with kernel primary preselected
-# Output in $RESOLVED_SERVER_IP (global; menu prompts stay on stdout, not $(...) captured).
+# Static note under the summary URLs: which address they use and what to do when it is the wrong one.
+# Fresh first install only. Silent with --server-ip, after an upgrade, on a Docker reconfiguration and on the
+# native "already installed, show status" screen (INSTALLED_VERSION is set only by check_existing_installation,
+# which neither a fresh nor a resumed install reaches with a VERSION file). Call after resolve_display_server_ip.
+print_server_ip_note() {
+    [ -z "${SERVER_IP_INPUT:-}" ] || return 0
+    [ "${UPGRADE_SCENARIO:-no}" != "yes" ] || return 0
+    [ "${DOCKER_RECONFIGURATION:-no}" != "yes" ] || return 0
+    [ -z "${INSTALLED_VERSION:-}" ] || return 0
+    echo
+    if [ -n "${RESOLVED_SERVER_IP:-}" ]; then
+        echo "  ℹ️  These URLs use ${RESOLVED_SERVER_IP}. If clients reach this server through another address (NAT, several interfaces),"
+        echo "     use that one, or rerun the installer with --server-ip <address>."
+    else
+        echo "  ℹ️  Replace your-server-ip with the address clients use to reach this server,"
+        echo "     or rerun the installer with --server-ip <address>."
+    fi
+}
+
+# Decide IP for post-install "Next steps" URLs. Never prompts. Precedence:
+#   1. --server-ip / $SERVER_IP_INPUT (IPv4, else FQDN)
+#   2. Kernel primary IPv4 (empty → callers print a placeholder)
+# Output in $RESOLVED_SERVER_IP.
 resolve_display_server_ip() {
     RESOLVED_SERVER_IP=""
 
@@ -299,66 +299,19 @@ resolve_display_server_ip() {
         RESOLVED_SERVER_IP="$provided"
         return 0
     fi
-    # Non-IPv4 input (e.g. FQDN) — accept verbatim after trim + length sanity.
+    # Non-IPv4 input (e.g. FQDN) — accept after trim when it looks like a host name.
     if [ -n "$raw_input" ]; then
         local _trimmed="${raw_input#"${raw_input%%[![:space:]]*}"}"
         _trimmed="${_trimmed%"${_trimmed##*[![:space:]]}"}"
-        if [ -n "$_trimmed" ] && [ "${#_trimmed}" -le 253 ]; then
+        if [[ $_trimmed =~ ^[A-Za-z0-9.-]{1,253}$ ]]; then
             RESOLVED_SERVER_IP="$_trimmed"
             return 0
         fi
-        print_warning "--server-ip / SERVER_IP_INPUT '$raw_input' is empty after trimming or too long (>253 chars); using auto-detection."
+        # The value stays out of the message: print_warning runs `echo -e`, which would act on escapes in it.
+        print_warning "--server-ip / SERVER_IP_INPUT is not a valid IPv4 address or host name (1-253 characters of A-Z a-z 0-9 . -); using auto-detection."
     fi
 
-    local kernel_choice
-    kernel_choice=$(get_primary_ipv4)
-
-    local candidates=() count=0 line
-    while IFS= read -r line; do
-        [ -z "$line" ] && continue
-        candidates+=("$line")
-        count=$((count + 1))
-    done < <(enumerate_global_ipv4_candidates)
-
-    if [ "$count" -le 1 ] || [ "$INTERACTIVE_MODE" != "yes" ]; then
-        RESOLVED_SERVER_IP="$kernel_choice"
-        return 0
-    fi
-
-    tui_section "🌐 Server IP for the post-install URLs"
-
-    # Build tui_menu args: one tag per IP (tag IS the answer), plus "__manual__" fallback.
-    local menu_args=() ip iface default_tag=""
-    local i=0
-    for line in "${candidates[@]}"; do
-        ip=${line%% *}
-        iface=${line##* }
-        [ "$i" -eq 0 ] && default_tag="$ip"
-        if [ "$i" -eq 0 ]; then
-            menu_args+=("$ip" "$ip on $iface (default)")
-        else
-            menu_args+=("$ip" "$ip on $iface")
-        fi
-        i=$((i + 1))
-    done
-    menu_args+=("__manual__" "Enter manually")
-
-    local picked manual_ip=""
-    picked=$(tui_menu "Server IP" \
-        "Multiple IPv4 addresses detected. Select the one clients will use to reach this server:" \
-        "$default_tag" "${menu_args[@]}") || picked="$default_tag"
-
-    if [ "$picked" = "__manual__" ]; then
-        # ESC out → fall back to kernel choice rather than die.
-        if prompt_for_local_ipv4 manual_ip; then
-            RESOLVED_SERVER_IP="$manual_ip"
-        else
-            print_warning "Manual IP entry cancelled; using detected $default_tag."
-            RESOLVED_SERVER_IP="$default_tag"
-        fi
-    else
-        RESOLVED_SERVER_IP="$picked"
-    fi
+    RESOLVED_SERVER_IP=$(get_primary_ipv4)
     return 0
 }
 
