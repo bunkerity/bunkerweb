@@ -119,7 +119,7 @@ usage() {
     echo "  --instances \"IP1 IP2\"    Space-separated list of BunkerWeb instances"
     echo "                           (optional for --manager and --scheduler-only)"
     echo "  --manager-ip IPs         Manager/Scheduler IPs to whitelist (required for --worker in non-interactive mode, overrides auto-detect for --manager)"
-    echo "  --server-ip IP|FQDN      Host advertised in post-install URLs (IPv4 or hostname; overrides auto-detection; can also be set via SERVER_IP_INPUT)"
+    echo "  --server-ip IP|FQDN      Override the detected host in post-install URLs with an IPv4 address or host name (1-253 chars of A-Z a-z 0-9 . -)"
     echo "  --dns-resolvers \"IP1 IP2\"  Custom DNS resolver IPs (for --full, --manager, --worker)"
     echo "  --api-https              Enable HTTPS for the internal Lua API (port 5000, scheduler↔worker;"
     echo "                           default: HTTP only). Unrelated to the FastAPI service (--api)."

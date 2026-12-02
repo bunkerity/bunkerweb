@@ -287,7 +287,7 @@ print_server_ip_note() {
 }
 
 # Decide IP for post-install "Next steps" URLs. Never prompts. Precedence:
-#   1. --server-ip / $SERVER_IP_INPUT (IPv4, else FQDN)
+#   1. --server-ip (IPv4 address or host name)
 #   2. Kernel primary IPv4 (empty → callers print a placeholder)
 # Output in $RESOLVED_SERVER_IP.
 resolve_display_server_ip() {
@@ -308,7 +308,7 @@ resolve_display_server_ip() {
             return 0
         fi
         # The value stays out of the message: print_warning runs `echo -e`, which would act on escapes in it.
-        print_warning "--server-ip / SERVER_IP_INPUT is not a valid IPv4 address or host name (1-253 characters of A-Z a-z 0-9 . -); using auto-detection."
+        print_warning "--server-ip is not a valid IPv4 address or host name (1-253 characters of A-Z a-z 0-9 . -); using auto-detection."
     fi
 
     RESOLVED_SERVER_IP=$(get_primary_ipv4)
