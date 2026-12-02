@@ -30,6 +30,7 @@ import redis  # type: ignore
 
 from API import API  # type: ignore
 from ApiCaller import ApiCaller  # type: ignore
+from env_file import ENV_FORMAT_MARKER, format_env_line  # type: ignore
 from Database import Database  # type: ignore
 from custom_configs_drift import (  # type: ignore
     DRIFT_SETTING,
@@ -254,6 +255,47 @@ def _drift_policy_value(db: Database) -> str:
     return ""
 
 
+def _remove_tree_except(root: Path, keep: set) -> None:
+    """Delete ``root`` and what is below it, except the files in ``keep`` and the folders that hold one. A link is unlinked, never followed.
+
+    A path that is already gone is not an error. Any other failure (a file that cannot be unlinked, a folder that cannot be listed) is
+    raised: a withdrawn configuration still on disk is still loaded by NGINX, so the caller refuses the round.
+    """
+    try:
+        if root.is_symlink() or not root.is_dir():
+            if root not in keep:
+                root.unlink()
+            return
+        for entry in list(root.iterdir()):
+            _remove_tree_except(entry, keep)
+    except FileNotFoundError:
+        return
+    with suppress(OSError):  # not empty: it holds a kept file
+        root.rmdir()
+
+
+def _refuse_path_collisions(desired: dict) -> None:
+    """Refuse the round when a wanted file would sit below another wanted file (``{path: config}``).
+
+    A global configuration ``old`` is ``http/old.conf`` and the configuration ``policy`` of a service named ``old.conf`` is
+    ``http/old.conf/policy.conf``: one path is the other's parent, and writing one destroys the other. Nothing was written or removed yet.
+    """
+    for path, config in desired.items():
+        for parent in path.parents:
+            if parent in desired:
+                other = desired[parent]
+                _refuse(
+                    "Not pushing: two custom configurations collide on disk, "
+                    f"{_describe_config(other)} is the file {parent} and {_describe_config(config)} would have to live inside it. "
+                    "Nothing was written, sent or removed; rename one of them"
+                )
+
+
+def _describe_config(config: dict) -> str:
+    service = config.get("service_id")
+    return f"{config.get('type')!r} configuration {config.get('name')!r}" + (f" of service {service!r}" if service else "")
+
+
 def _materialize_custom_configs(db: Database) -> bool:
     LOGGER.info("Materializing custom configs from DB ...")
     CUSTOM_CONFIGS_PATH.mkdir(parents=True, exist_ok=True)
@@ -283,31 +325,48 @@ def _materialize_custom_configs(db: Database) -> bool:
         log_refusal(LOGGER, CUSTOM_CONFIGS_PATH, drifts)
         return False
 
-    for sub_dir in CUSTOM_CONFIGS_PATH.iterdir():
-        if sub_dir.is_dir():
-            for entry in sub_dir.glob("*"):
-                if entry.is_dir():
-                    rmtree(entry, ignore_errors=True)
-                else:
-                    with suppress(OSError):
-                        entry.unlink()
-
-    if not configs:
-        write_projection(CUSTOM_CONFIGS_PATH)
-        return True
-
+    # Write first, remove after: a file of the folder is replaced atomically or left as it was, and nothing is removed
+    # until every replacement is in place. On Linux and all-in-one this folder is also the scheduler's source folder
+    # (the next scan reads it as the whole truth), so a manual file removed here and not rewritten costs its row.
+    # An empty manual config is still a file (it came from an empty `.conf`), where an empty scheduler config is not.
     desired_perms = S_IRUSR | S_IWUSR | S_IRGRP  # 0o640
+    wanted = {}
     for cc in configs:
-        if cc.get("is_draft") or not cc.get("data"):
+        if cc.get("is_draft") or not (cc.get("data") or cc.get("method") == "manual"):
             continue
+        wanted[custom_config_path(CUSTOM_CONFIGS_PATH, cc)] = cc
+    _refuse_path_collisions(wanted)
+    desired = set(wanted)
+    for tmp_path, cc in wanted.items():
         try:
-            tmp_path = custom_config_path(CUSTOM_CONFIGS_PATH, cc)
             tmp_path.parent.mkdir(parents=True, exist_ok=True)
-            _write_atomic(tmp_path, cc["data"])
+            if tmp_path.is_dir() and not tmp_path.is_symlink():
+                # A folder where a file goes. The collision check above guarantees nothing wanted is inside it, and what is left is
+                # what the cleanup below would remove anyway, so it goes now to make room for the file.
+                _remove_tree_except(tmp_path, desired)
+            _write_atomic(tmp_path, cc["data"] or b"")
             if tmp_path.stat().st_mode & 0o777 != desired_perms:
                 tmp_path.chmod(desired_perms)
-        except BaseException as e:
+        except Exception as e:
             LOGGER.error(f"Failed to materialize custom config {cc.get('name')!r}: {e}")
+            # A refusal like the other ones of this run: nothing was sent, nothing was removed, and the next dispatch tries again.
+            _refuse(
+                "Not pushing: a custom configuration could not be written, and publishing a folder that is not complete would "
+                f"drop the operator's files. Nothing was sent or removed; the next dispatch pushes again ({instance_state.row_cause(e)})"
+            )
+
+    try:
+        for sub_dir in CUSTOM_CONFIGS_PATH.iterdir():
+            if sub_dir.is_dir() and not sub_dir.is_symlink():
+                for entry in list(sub_dir.glob("*")):
+                    _remove_tree_except(entry, desired)
+    except Exception as e:
+        LOGGER.error(f"Failed to remove a withdrawn custom configuration: {e}")
+        # Before the projection is recorded and before anything is sent: a file that stays is still loaded by NGINX.
+        _refuse(
+            "Not pushing: a withdrawn custom configuration could not be removed from the folder, and publishing it would keep it loaded. "
+            f"Nothing was sent; the next dispatch pushes again ({instance_state.row_cause(e)})"
+        )
 
     # After the write, never before: the manifest must describe what is actually on disk.
     write_projection(CUSTOM_CONFIGS_PATH)
@@ -569,11 +628,25 @@ def _push_one_kind(api_caller: ApiCaller, src: Path, endpoint: str, capture_to: 
     # A co-located instance (all-in-one, Linux) swaps THIS host's /var/cache/bunkerweb, so a job's
     # `cache_file` landing between the tar and the swap is deleted: see `jobs.cache_publication_lock`. The capture is taken
     # and sent under the SAME hold of that lock: what was captured is what the instance receives and what it swapped in.
+    # Whatever the database says is a whole set, made whole BEFORE the cache is copied, in this same hold: a process killed inside `Job.cache_files` or `Job.del_caches`
+    # leaves part of a set on disk and the kernel released its lock, so no earlier step can be relied on (a job start is not enough, this push starts no job).
     try:
         with cache_publication_lock(LOGGER):
+            if db is not None:
+                from jobs import repair_interrupted_sets  # type: ignore  # noqa: PLC0415
+
+                repair_interrupted_sets(db, LOGGER)
             source = _captured_source(src, capture_to)
-            return bool(api_caller.send_files(source.as_posix(), endpoint, timeout=INSTANCE_PUSH_TIMEOUT, **instance_state.archive_kwargs(source)))
-    except CachePublicationLockError:
+            return bool(
+                api_caller.send_files(
+                    source.as_posix(),
+                    endpoint,
+                    timeout=INSTANCE_PUSH_TIMEOUT,
+                    skip=instance_state.is_internal_cache_name,
+                    **instance_state.archive_kwargs(source),
+                )
+            )
+    except CachePublicationLockError:  # also a set that could not be made whole (`CacheRepairError`): nothing is copied, nothing is sent
         return False
 
 
@@ -598,15 +671,19 @@ def _captured_source(src: Path, capture_to: Path | None):
 def _config_with_api_token(data: bytes, token: str) -> bytes:
     if "\n" in token or "\r" in token:
         raise ValueError("instance API credential contains a newline")
+    # A file the generator wrote (`format_env_lines`) is read with `bw-b64:` values decoded, so the token goes through the same writer; any other file is never decoded.
+    marked = data.split(b"\n", 1)[0].removesuffix(b"\r") == ENV_FORMAT_MARKER.encode()
+    line = (format_env_line("API_TOKEN", token) if marked else f"API_TOKEN={token}").encode()
     lines = data.splitlines(keepends=True)
-    for index, line in enumerate(lines):
-        if line.startswith(b"API_TOKEN="):
-            ending = b"\r\n" if line.endswith(b"\r\n") else b"\n" if line.endswith(b"\n") else b""
-            lines[index] = f"API_TOKEN={token}".encode() + (ending or b"\n")
+    for index, existing in enumerate(lines):
+        if existing.startswith(b"API_TOKEN="):
+            # The Lua readers split on "\n" only and keep a "\r", so the token line of a marked file always ends in "\n".
+            ending = b"\r\n" if existing.endswith(b"\r\n") and not marked else b"\n"
+            lines[index] = line + ending
             return b"".join(lines)
     if data and not data.endswith((b"\n", b"\r")):
         data += b"\n"
-    return data + f"API_TOKEN={token}\n".encode()
+    return data + line + b"\n"
 
 
 def _prepare_failed(hostname, exc) -> None:
@@ -1003,9 +1080,12 @@ def _new_capture() -> Path:
 
 
 def _capture_kind(live: Path, destination: Path) -> None:
-    """Copy one live directory into the capture, the directory created owner-only before its first file lands in it."""
+    """Copy one live directory into the capture, the directory created owner-only before its first file lands in it.
+
+    The cache is copied without the internal temporaries of its writers (`instance_state.is_internal_cache_name`): a copy that held one would send it and keep it.
+    """
     destination.mkdir(mode=0o700, parents=True)
-    copytree(live, destination, symlinks=True, dirs_exist_ok=True)
+    copytree(live, destination, symlinks=True, dirs_exist_ok=True, ignore=instance_state.cache_copy_ignore if destination.name == "cache" else None)
 
 
 # The token of the publication this run is (set by the main block before anything is sent): the owner of the pending records `_begin_publications` wrote, and the only run that may put those
