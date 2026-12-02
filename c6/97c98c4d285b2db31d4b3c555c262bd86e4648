@@ -1,0 +1,19 @@
+docs/json2md.py
+  s_f9b8bdd6b798ee::t_daaa4e99dc12c1 48-54
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "c697c98c4d285b2db31d4b3c555c262bd86e4648",
+  "prompts": {},
+  "sessions": {
+    "s_f9b8bdd6b798ee": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f4b3a9c1-e473-4bf3-8ae1-8ca23c1baf47",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
