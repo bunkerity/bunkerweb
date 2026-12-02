@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 from datetime import datetime
 from json import JSONDecodeError, loads
+from operator import itemgetter
 from pathlib import Path
 from traceback import format_exc
 from typing import List, Tuple
+from unicodedata import combining, normalize
 
 from model import Base, Bw_cli_commands, Global_values, Jobs, Jobs_cache, Jobs_runs, Multiselects, Plugin_pages, Plugins, ResourceGroup_entries, ResourceGroups, Selects, Services_settings, Settings, Template_custom_configs, Template_settings, Template_steps, Templates  # type: ignore
 
@@ -11,10 +13,12 @@ from common_utils import bytes_hash, create_plugin_tar_gz, resolve_plugin_icon  
 from resource_validation import validate_resource_value  # type: ignore
 
 from sqlalchemy import delete, select, update
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import OperationalError, SQLAlchemyError
+from sqlalchemy.orm.exc import StaleDataError
 
 from .blobs import blob_matches, blob_store, blob_sweep
 from .common import DatabaseMixinBase, bulk_add_in_fk_order, canonicalize_setting_value
+from .plugins_update import safe_error_reason
 
 # Each entry must change the setting id (and therefore its unique name): both
 # rows coexist during apply, so a same-id destination would fail init_tables
@@ -33,6 +37,14 @@ RENAMED_SETTINGS = {
     ("grpc", "GRPC_SSL_KEY"): "GRPC_SSL_CLIENT_KEY",
     ("grpc", "GRPC_SSL_KEY_DATA"): "GRPC_SSL_CLIENT_KEY_DATA",
 }
+
+
+def _collation_key(value: str) -> str:
+    """Over-approximate what a database collation can treat as equal, for ``bw_settings.id``, ``bw_settings.name`` and ``bw_jobs.name``.
+
+    MariaDB and MySQL defaults ignore case and accents and, with PAD SPACE, trailing spaces. Strings with the same key
+    count as the same row, so none of them is kept next to the other."""
+    return "".join(c for c in normalize("NFKD", value) if not combining(c)).casefold().rstrip()
 
 
 class DatabaseInitTablesMixin(DatabaseMixinBase):
@@ -67,12 +79,16 @@ class DatabaseInitTablesMixin(DatabaseMixinBase):
             # Build desired data from default_plugins
             desired = self._it_build_desired_plugins(default_plugins, old["plugins"])
             desired.update(self._it_build_desired_templates(default_plugins, desired["saved_settings"]))
+            self._it_canonicalize_template_defaults(desired)
             desired.update(self._it_build_desired_resource_groups(default_plugins))
 
             # Data-loss guard: hide disabled plugins that are absent from the FS-derived desired
             # set (and every child row they own) from the diff, so they are neither updated nor
             # deleted — frozen exactly as stored until the plugin is re-enabled.
             self._it_freeze_disabled_plugins(old, desired)
+
+            # Data-loss guard: a plugin that is not "manual" and is missing from the desired set is not proof that it was removed.
+            self._it_keep_absent_plugin_state(old, desired)
 
             # Compute differences between old and desired data
             self._it_diff_plugins(old, desired, to_put, to_update, to_delete)
@@ -114,9 +130,8 @@ class DatabaseInitTablesMixin(DatabaseMixinBase):
 
         # ? Check if all templates settings are valid
         with self._db_session() as session:
-            self._it_validate_template_settings(session)
-
             try:
+                self._it_validate_template_settings(session)
                 session.commit()
             except BaseException as e:
                 return False, str(e)
@@ -338,6 +353,8 @@ class DatabaseInitTablesMixin(DatabaseMixinBase):
         desired_multiselects = set()
         desired_jobs = {}
         desired_plugin_pages = {}
+        # Plugins whose ui/ exists but could not be archived: the diff keeps their stored page instead of deleting it.
+        unreadable_pages = set()
         desired_cli_commands = {}
 
         saved_settings = set()
@@ -483,7 +500,12 @@ class DatabaseInitTablesMixin(DatabaseMixinBase):
                             "checksum": checksum,
                         }
                     except (FileNotFoundError, OSError) as e:
-                        self.logger.warning(f"Some files in {path_ui} could not be archived: {e}")
+                        unreadable_pages.add(base_plugin["id"])
+                        # Class and errno only: the exception text can carry more than a path.
+                        reason = f"{safe_error_reason(e)} (errno={getattr(e, 'errno', None)})"
+                        self.logger.error(
+                            f'The ui page of plugin "{base_plugin["id"]}" ({path_ui}) could not be archived: {reason}; a stored page is kept, a new plugin is written without its page'
+                        )
 
         return {
             "plugins": desired_plugins,
@@ -492,6 +514,7 @@ class DatabaseInitTablesMixin(DatabaseMixinBase):
             "multiselects": desired_multiselects,
             "jobs": desired_jobs,
             "plugin_pages": desired_plugin_pages,
+            "plugin_pages_unreadable": unreadable_pages,
             "cli_commands": desired_cli_commands,
             "saved_settings": saved_settings,
         }
@@ -654,6 +677,38 @@ class DatabaseInitTablesMixin(DatabaseMixinBase):
             "template_configs": desired_template_configs,
         }
 
+    def _it_canonicalize_template_defaults(self, desired: dict) -> None:
+        """Put the desired template-setting defaults in the form the validation scan stores.
+
+        The scan (``_it_scan_template_settings``) rewrites every stored default through
+        ``canonicalize_setting_value`` (``1G`` -> ``1g``, ``YES`` -> ``yes``). The diff compares the
+        file's raw value with that stored form, so a non-canonical default was rewritten and then
+        re-canonicalized on every run. Canonicalizing the desired side with the same function, from the
+        same setting facts (type, separator, case folding, options), makes the two agree.
+        """
+        settings = {setting_id: value for (_, setting_id), value in desired["settings"].items()}
+        options = {"select": {}, "multiselect": {}}
+        for setting_id, option, _ in sorted(desired["selects"], key=itemgetter(2)):
+            options["select"].setdefault(setting_id, []).append(option or "")
+        for setting_id, _, _, option, _ in sorted(desired["multiselects"], key=itemgetter(4)):
+            options["multiselect"].setdefault(setting_id, []).append(option or "")
+
+        for key, default in list(desired["template_settings"].items()):
+            setting = settings.get(key[1])
+            if setting is None or not isinstance(default, str):
+                continue
+            setting_type = setting.get("type")
+            canonical = canonicalize_setting_value(
+                setting_type,
+                default,
+                setting.get("separator", " "),
+                options["select" if setting_type == "select" else "multiselect"].get(key[1], []),
+                setting.get("case_insensitive", False),
+            )
+            # An unparsable size/duration has no canonical form (None): keep the raw value so the scan rejects it as before.
+            if canonical is not None:
+                desired["template_settings"][key] = canonical
+
     def _it_build_desired_resource_groups(self, default_plugins: List[dict]) -> dict:
         """Build desired core resource groups + entries from on-disk ``<plugin>/resource-groups/*.json``.
 
@@ -774,6 +829,51 @@ class DatabaseInitTablesMixin(DatabaseMixinBase):
         old["template_configs"] = {k: v for k, v in old["template_configs"].items() if k[0] not in frozen_template_ids}
         old["resource_group_entries"] = {k: v for k, v in old["resource_group_entries"].items() if k[0] not in frozen_group_ids}
 
+    def _it_keep_absent_plugin_state(self, old: dict, desired: dict) -> None:
+        """Hide what a plugin absent from the desired set owns beside its files from the diff, in place.
+
+        ``desired`` is built from the plugin directories as they are right now. A plugin the database holds with a method other
+        than ``manual`` (a PRO or external plugin the scheduler, the UI, the API or autoconf installed) has its files restored
+        from the database, so on a fresh scheduler pod, after a restore or during a slow download they are not on disk yet and the
+        plugin is absent here without anyone having removed it. Deleting its settings would cascade to every global and service
+        value an operator set, and nothing writes those values back. A real removal never reaches this diff: an operator uninstalling
+        the plugin goes through ``delete_plugin`` and the synchronisation of ``update_external_plugins``, which delete the row
+        themselves; and a ``manual`` plugin is mounted by hand, so its files missing is the removal.
+
+        What stays: the settings (with their selects and multiselects, so the values hanging off them) and the jobs (with their cache
+        and run history: the cache is state the plugin's files cannot rebuild, the ACME plugin keeps its certificates there).
+        Setting ids, setting names and job names are unique across plugins, so a row an incoming one claims, compared the way a
+        MariaDB or MySQL collation would (``_collation_key``), is not kept: the incoming row replaces it, as before.
+
+        Dropping the rows from ``old`` makes the diff blind to them, as ``_it_freeze_disabled_plugins`` does. Pages, CLI commands,
+        templates and resource groups are not kept: ``update_external_plugins`` rebuilds them from the archive once the files are back.
+        """
+        kept_plugins = {pid for pid, row in old["plugins"].items() if pid not in desired["plugins"] and row.method != "manual"}
+        if not kept_plugins:
+            return
+
+        incoming_setting_ids = {_collation_key(key[1]) for key in desired["settings"]}
+        incoming_setting_names = {_collation_key(setting["name"]) for setting in desired["settings"].values()}
+        incoming_job_names = {_collation_key(key[1]) for key in desired["jobs"]}
+
+        kept_settings = {
+            key
+            for key, row in old["settings"].items()
+            if key[0] in kept_plugins and _collation_key(key[1]) not in incoming_setting_ids and _collation_key(row.name) not in incoming_setting_names
+        }
+        kept_setting_ids = {key[1] for key in kept_settings}
+        kept_jobs = {key for key in old["jobs"] if key[0] in kept_plugins and _collation_key(key[1]) not in incoming_job_names}
+        if not kept_settings and not kept_jobs:
+            return
+
+        self.logger.info(
+            f"Plugin(s) {sorted(kept_plugins)} are not on disk but stay in the database: keeping {len(kept_settings)} setting(s) and {len(kept_jobs)} job(s) with their values"
+        )
+        old["settings"] = {k: v for k, v in old["settings"].items() if k not in kept_settings}
+        old["selects"] = {k: v for k, v in old["selects"].items() if k[0] not in kept_setting_ids}
+        old["multiselects"] = {k: v for k, v in old["multiselects"].items() if k[0] not in kept_setting_ids}
+        old["jobs"] = {k: v for k, v in old["jobs"].items() if k not in kept_jobs}
+
     def _it_diff_plugins(self, old: dict, desired: dict, to_put: list, to_update: list, to_delete: list) -> None:
         """Compute differences for PLUGINS."""
         old_plugins = old["plugins"]
@@ -836,41 +936,32 @@ class DatabaseInitTablesMixin(DatabaseMixinBase):
 
     def _it_diff_selects_multiselects(self, old: dict, desired: dict, to_put: list, to_update: list, to_delete: list) -> None:
         """Compute differences for SELECTS and MULTISELECTS."""
-        old_selects = old["selects"]
-        desired_selects = desired["selects"]
-        desired_multiselects = desired["multiselects"]
+        # Keys are (setting_id, value, order) for selects and (setting_id, option_id, label, value, order)
+        # for multiselects. A setting whose option set differs from the stored one is replaced as a whole
+        # (delete by setting_id, re-insert); a setting whose options match is left alone, so an unchanged
+        # installation issues no write here and ids stay stable across reloads.
+        for model_type, model, old_keys, desired_keys in (
+            ("select", Selects, set(old["selects"]), desired["selects"]),
+            ("multiselect", Multiselects, set(old["multiselects"]), desired["multiselects"]),
+        ):
+            old_by_setting = {}
+            for key in old_keys:
+                old_by_setting.setdefault(key[0], set()).add(key)
+            desired_by_setting = {}
+            for key in desired_keys:
+                desired_by_setting.setdefault(key[0], set()).add(key)
 
-        old_select_keys = set(old_selects.keys())
-        # desired_selects is a set of (setting_id, value, order)
-        # We must correlate with known settings. If setting_id belongs to a plugin_id?
-        # Original code just handled removing selects not present. We'll trust that logic:
-
-        # First delete all selects for setting_ids that are being updated
-        settings_being_updated = set()
-        settings_being_updated.update({sel[0] for sel in desired_selects})
-
-        for setting_id in settings_being_updated:
-            to_delete.append({"type": "select", "filter": {"setting_id": setting_id}})
-
-        # Now insert all new selects
-        for sel in desired_selects:
-            to_put.append(Selects(setting_id=sel[0], value=self._empty_if_none(sel[1]), order=sel[2]))
-
-        # Handle multiselects similar to selects
-        settings_being_updated_multiselects = set()
-        settings_being_updated_multiselects.update({msel[0] for msel in desired_multiselects})
-
-        for setting_id in settings_being_updated_multiselects:
-            to_delete.append({"type": "multiselect", "filter": {"setting_id": setting_id}})
-
-        # Now insert all new multiselects
-        for msel in desired_multiselects:
-            to_put.append(Multiselects(setting_id=msel[0], option_id=msel[1], label=msel[2], value=self._empty_if_none(msel[3]), order=msel[4]))
-
-        # Delete old selects not needed (for settings not in our updated list)
-        for sel in old_select_keys - desired_selects:
-            if sel[0] not in settings_being_updated:  # Only delete if not already handled above
-                to_delete.append({"type": "select", "filter": {"setting_id": sel[0], "value": self._empty_if_none(sel[1]), "order": sel[2]}})
+            for setting_id in old_by_setting.keys() | desired_by_setting.keys():
+                new_keys = desired_by_setting.get(setting_id, set())
+                if old_by_setting.get(setting_id, set()) == new_keys:
+                    continue
+                if setting_id in old_by_setting:
+                    to_delete.append({"type": model_type, "filter": {"setting_id": setting_id}})
+                for key in new_keys:
+                    if model_type == "select":
+                        to_put.append(model(setting_id=key[0], value=self._empty_if_none(key[1]), order=key[2]))
+                    else:
+                        to_put.append(model(setting_id=key[0], option_id=key[1], label=key[2], value=self._empty_if_none(key[3]), order=key[4]))
 
     def _it_diff_jobs(self, old: dict, desired: dict, to_put: list, to_update: list, to_delete: list) -> None:
         """Compute differences for JOBS."""
@@ -918,7 +1009,8 @@ class DatabaseInitTablesMixin(DatabaseMixinBase):
             if old_pp.checksum != new_pp["checksum"]:
                 to_update.append({"type": "plugin_page", "filter": {"plugin_id": pid}, "data": {"data": new_pp["data"], "checksum": new_pp["checksum"]}})
 
-        for pid in old_page_ids - new_page_ids:
+        # A page that could not be read is not a removed page: keep the stored one.
+        for pid in old_page_ids - new_page_ids - desired.get("plugin_pages_unreadable", set()):
             to_delete.append({"type": "plugin_page", "filter": {"plugin_id": pid}})
 
     def _it_diff_cli_commands(self, old: dict, desired: dict, to_put: list, to_update: list, to_delete: list) -> None:
@@ -1250,10 +1342,68 @@ class DatabaseInitTablesMixin(DatabaseMixinBase):
             elif t == "template":
                 session.execute(update(Templates).filter_by(**update_op["filter"]).values(update_op["data"]))
 
-    def _it_validate_template_settings(self, session) -> None:
-        """Delete invalid template settings and canonicalize valid defaults."""
-        invalid_ids = []
-        for template_setting in session.scalars(select(Template_settings).order_by(Template_settings.id)):
+    def _it_validate_template_settings(self, session, *, restart: bool = True) -> None:
+        """Delete invalid template settings and canonicalize valid defaults.
+
+        ``update_template`` replaces a template's rows (delete + insert) at any time, and a database
+        may hand a replacement the old row's id. The scan therefore writes a row only if it still is
+        the row it read (``_it_guarded_template_setting_write``); when one is not, ``StaleDataError``
+        is raised and the scan restarts once from a fresh read. A second failure reaches the
+        caller's error path.
+
+        The restart rolls the whole transaction back, which is only the caller's to do when the transaction is its own
+        (``init_tables``). A caller that stages other changes in the session (the plugin synchronisation, which also holds
+        the location lock in it) passes ``restart=False`` and runs its own work again: a savepoint would not help, the
+        stale snapshot would still be the one the restart read.
+        """
+        try:
+            self._it_scan_template_settings(session)
+            session.flush()
+        except StaleDataError:
+            if not restart:
+                raise
+            session.rollback()
+            self._it_scan_template_settings(session)
+            session.flush()
+
+    @staticmethod
+    def _it_same_template_setting_row(row: Template_settings) -> list:
+        """WHERE clauses matching ``row`` as the scan read it: its id, its logical key and its value.
+
+        The id alone is not an identity: a replaced row can get the same id back. Matching the value
+        read too makes the statement a no-op on a replacement that differs.
+        """
+        return [
+            Template_settings.id == row.id,
+            Template_settings.template_id == row.template_id,
+            Template_settings.setting_id == row.setting_id,
+            Template_settings.step_id == row.step_id,
+            Template_settings.order == row.order,
+            Template_settings.suffix.is_(None) if row.suffix is None else Template_settings.suffix == row.suffix,
+            Template_settings.default.is_(None) if row.default is None else Template_settings.default == row.default,
+        ]
+
+    def _it_guarded_template_setting_write(self, session, row: Template_settings, statement) -> None:
+        """Run ``statement`` (an UPDATE or DELETE of ``row``) and fail unless it hit exactly that row."""
+        try:
+            result = session.execute(statement.where(*self._it_same_template_setting_row(row)).execution_options(synchronize_session=False))
+        except OperationalError as e:
+            # MariaDB with innodb_snapshot_isolation (on by default since 11.6) refuses a write to a row
+            # another transaction changed after this snapshot (error 1020) instead of matching 0 rows.
+            # Same meaning as the rowcount check below, so the retry in _it_validate_template_settings applies.
+            if not e.orig or e.orig.args[:1] != (1020,):
+                raise
+            raise StaleDataError(f'Template "{row.template_id}"\'s Setting "{row.setting_id}" changed after the scan read it (error 1020)') from e
+        if result.rowcount != 1:
+            raise StaleDataError(
+                f'Template "{row.template_id}"\'s Setting "{row.setting_id}" changed after the scan read it ({result.rowcount} row(s) matched, expected 1)'
+            )
+
+    def _it_scan_template_settings(self, session) -> None:
+        # Read and judge every row first, write afterwards: the writes are the only part holding the
+        # write lock, so they stay one short batch at the end, as before.
+        writes = []
+        for template_setting in session.scalars(select(Template_settings).order_by(Template_settings.id)).all():
             setting_key = f"{template_setting.setting_id}_{template_setting.suffix}" if template_setting.suffix else template_setting.setting_id
             setting = session.get(Settings, template_setting.setting_id)
             success, err = self.is_valid_setting(
@@ -1267,17 +1417,19 @@ class DatabaseInitTablesMixin(DatabaseMixinBase):
                 self.logger.warning(
                     f'Template "{template_setting.template_id}"\'s Setting "{template_setting.setting_id}" isn\'t a valid template setting ({err}), deleting it'
                 )
-                invalid_ids.append(template_setting.id)
+                writes.append((template_setting, delete(Template_settings)))
                 continue
 
             options = [option.value or "" for option in (setting.selects if setting.type == "select" else setting.multiselects)]
-            template_setting.default = canonicalize_setting_value(
+            canonical = canonicalize_setting_value(
                 setting.type,
                 template_setting.default,
                 setting.separator,
                 options,
                 setting.case_insensitive,
             )
+            if canonical != template_setting.default:
+                writes.append((template_setting, update(Template_settings).values(default=canonical)))
 
-        if invalid_ids:
-            session.execute(delete(Template_settings).where(Template_settings.id.in_(invalid_ids)))
+        for template_setting, statement in writes:
+            self._it_guarded_template_setting_write(session, template_setting, statement)

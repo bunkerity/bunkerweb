@@ -4,6 +4,7 @@ import sys
 from pathlib import Path
 
 from instance_state import row_kind  # type: ignore # (/usr/share/bunkerweb/utils is on PYTHONPATH in every worker target)
+from Database import close_created_databases  # type: ignore # (/usr/share/bunkerweb/db is on PYTHONPATH in every worker target)
 
 ALLOWED_ROOTS = (
     Path("/usr/share/bunkerweb/core"),
@@ -55,7 +56,10 @@ class JobExecutor:
                 return self._fail(f"Cannot create module spec for {resolved}", "Job module could not be loaded")
 
             module = importlib.util.module_from_spec(spec)
-            spec.loader.exec_module(module)
+            # The job's own Database objects are closed here, not left to the GC (see close_created_databases). The scope never
+            # replaces what leaves the job: a `sys.exit` code and an exception reach the caller as the job raised them.
+            with close_created_databases():
+                spec.loader.exec_module(module)
             return 0
         except Exception as exc:
             return self._fail(f"Job '{name}' failed: {exc}", f"Job '{name}' failed: {row_kind(exc)}")

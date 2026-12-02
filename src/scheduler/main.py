@@ -8,7 +8,7 @@ from copy import deepcopy
 from datetime import datetime
 from gc import collect
 from io import BytesIO
-from os import _exit, environ, getenv, getpid, sep
+from os import _exit, environ, getenv, getpid, sep, walk
 from os.path import join
 from pathlib import Path
 from shutil import rmtree
@@ -20,7 +20,7 @@ from tarfile import open as tar_open
 from threading import Event, Lock
 from time import sleep
 from traceback import format_exc
-from typing import Any, Dict, List, Literal, Optional, Set, Union
+from typing import Any, Dict, List, Literal, Mapping, Optional, Set, Tuple, Union
 
 BUNKERWEB_PATH = Path(sep, "usr", "share", "bunkerweb")
 
@@ -38,6 +38,7 @@ from common_utils import (  # type: ignore
     dict_to_frozenset,
     handle_docker_secrets,
     parse_duration_int,
+    PLUGIN_REMOVAL_PENDING_CHECKSUM,
     plugin_tar_exclude,
     release_db_lock,
 )
@@ -50,7 +51,7 @@ from custom_configs_drift import (  # type: ignore
     read_projection,
     write_projection,
 )
-from env_file import parse_env_file  # type: ignore
+from env_file import format_env_lines, parse_env_file  # type: ignore
 from logger import getLogger  # type: ignore
 from jobs import _write_atomic  # type: ignore
 from manual_plugins import read_manual_plugin  # type: ignore
@@ -156,12 +157,29 @@ LOADING_SLOW_RETRY_EVERY = 20
 # than the 300s re-arm it is meant to improve on.
 PENDING_REDISPATCH_PASSES = 0
 PENDING_REDISPATCH_SLOW_RETRY_EVERY = 20
+# A push-configs this process dispatched for the pending flags is "in flight" for this long, unless a run
+# of the job has ended since. A push takes 14 to 54 s on a loaded host, so 120 s covers a slow one, and it
+# bounds how long a push that was really lost (worker killed, message dropped) waits for the healthcheck
+# net: at most this grace plus one HEALTHCHECK_INTERVAL, against APPLY_RETRY_INTERVAL's 300 s.
+PUSH_INFLIGHT_GRACE = 120
+# (when, push_fingerprint of the pending flags it acted on or None) of the last push-configs this process
+# dispatched successfully (main loop, first start or healthcheck). healthcheck_job runs inline in the polling
+# loop (`schedule.run_pending()`), the same thread, so a plain global needs no lock.
+LAST_PUSH_DISPATCH: Optional[Tuple[datetime, Optional[str]]] = None
+# The polling loop's change baseline (assigned at module level in the main block, below). None outside the
+# scheduler process, which disables the "the polling loop has not read this yet" guard in push_already_owed.
+old_changes: Optional[dict] = None
 # What the change flags and watermarks looked like when a `failover` -> `up` recovery last re-pushed.
 # push-configs marks the fleet `failover` when a reload is refused and the previous configuration cannot
 # be restored, and the healthcheck flips it back to `up` on its next pass: without this, an unchanged
 # broken configuration was re-pushed (and refused again) on every pass. Held in memory on purpose -- a
 # scheduler restart earns one more attempt, which is what a restart should do.
 FAILED_PUSH_FINGERPRINT = None
+# When that hold started, and how long it lasts. push-configs remembers a failing change on the job broker for 30 minutes
+# (FULL_PUSH_RETRY_TTL), and this hold must not outlive that memory: a fixed environment (the instance healthy again,
+# the broker key expired) has to get the change pushed once more, and the hold then restarts from that dispatch.
+FAILED_PUSH_AT: Optional[datetime] = None
+FAILED_PUSH_HOLD = 1800
 
 # Shared executor to reuse worker threads across scheduler tasks
 SCHEDULER_TASKS_EXECUTOR = ThreadPoolExecutor(max_workers=4, thread_name_prefix="bw-scheduler-tasks")
@@ -209,6 +227,40 @@ def build_cmd_env() -> Dict[str, str]:
             cmd_env[key] = value
 
     return cmd_env
+
+
+def build_save_variables(snapshot: Dict[str, str], current_environ: Mapping[str, str], plugins: List[Dict[str, Any]]) -> Dict[str, str]:
+    """Input of the config saver that follows the restoration of the plugin files.
+
+    The snapshot (`get_config()` after the first save) keeps the stored values of the plugins whose files were not restored yet
+    (Database.save_config), so for their settings it is stale: a variable removed since would be written back, and the environment
+    is the only source of a new one (`PROPLUG_MULTI_2`) whose key the snapshot does not hold. Those settings therefore come from
+    the environment alone; anything else keeps the snapshot merge, which filters out the environment variables that are no setting.
+
+    A key is such a setting only when it names it the way the Configurator (`__find_var`, `__var_is_prefixed`) and `Database.save_config`
+    read a key: the setting id, optionally behind a service name (an entry of `SERVER_NAME`) and, for a `multiple` setting, a `_<n>` suffix.
+    A key whose readings are all restored settings is matched whichever one the save picks. A key that can also be read as a core
+    setting, or as no setting, is not matched: the snapshot merge then applies, as before.
+    """
+    # id -> is it `multiple`, for every plugin: a key that also names a core setting must not be taken for a restored one
+    multiple_by_id = {setting_id: bool(setting.get("multiple")) for plugin in plugins for setting_id, setting in plugin.get("settings", {}).items()}
+    restored_ids = {setting_id for plugin in plugins if plugin.get("method") != "manual" for setting_id in plugin.get("settings", {})}
+    service_ids = set(snapshot.get("SERVER_NAME", "").split()) | set(current_environ.get("SERVER_NAME", "").split())
+
+    def of_plugin(key: str) -> bool:
+        readings = set()
+        # the key as is (global), then behind every service name it starts with (a service name may hold underscores)
+        for rest in [key] + [key[at + 1 :] for at, char in enumerate(key) if char == "_" and key[:at] in service_ids]:  # noqa: E203
+            if rest in multiple_by_id:
+                readings.add(rest)
+            base, _, suffix = rest.rpartition("_")
+            if suffix.isdigit() and multiple_by_id.get(base):
+                readings.add(base)
+        return bool(readings) and readings <= restored_ids
+
+    merged = {key: value for key, value in snapshot.items() if not of_plugin(key)}
+    merged.update({key: value for key, value in current_environ.items() if key in snapshot or of_plugin(key)})
+    return {key: value for key, value in merged.items() if "CUSTOM_CONF" not in key}
 
 
 def changes_from_metadata(db_metadata: dict) -> dict:
@@ -376,6 +428,23 @@ def _drift_policy_value() -> str:
     return ""
 
 
+def _remove_tree_except(root: Path, keep: Set[Path]) -> None:
+    """Delete ``root`` and what is below it, except the files in ``keep`` and the folders that hold one.
+
+    A symlink is unlinked, never followed.
+    """
+    if root.is_symlink() or not root.is_dir():
+        if root not in keep:
+            with suppress(OSError):
+                root.unlink()
+        return
+    with suppress(OSError):
+        for entry in list(root.iterdir()):
+            _remove_tree_except(entry, keep)
+    with suppress(OSError):  # not empty: it holds a kept file
+        root.rmdir()
+
+
 def generate_custom_configs(configs: Optional[List[Dict[str, Any]]] = None, *, original_path: Union[Path, str] = CUSTOM_CONFIGS_PATH):
     if not isinstance(original_path, Path):
         original_path = Path(original_path)
@@ -399,15 +468,21 @@ def generate_custom_configs(configs: Optional[List[Dict[str, Any]]] = None, *, o
         log_refusal(LOGGER, original_path, drifts)
         return
 
+    # A manual source file is the operator's copy until its replacement is safely written: the next scan
+    # reads the folder as the whole truth, so a file removed here and not rewritten (a full disk, an
+    # unwritable folder) would cost its row at that scan. Only the atomic write below may replace it.
+    preserved = {custom_config_path(original_path, config) for config in configs if config.get("method") == "manual" and not config.get("is_draft")}
+
     # Remove old custom configs files
     LOGGER.info("Removing old custom configs files ...")
     if original_path.is_dir():
         for file in original_path.glob("*/*"):
             if file.is_symlink() or file.is_file():
-                with suppress(OSError):
-                    file.unlink()
+                if file not in preserved:
+                    with suppress(OSError):
+                        file.unlink()
             elif file.is_dir():
-                rmtree(file, ignore_errors=True)
+                _remove_tree_except(file, preserved)
 
     if configs:
         LOGGER.info("Generating new custom configs ...")
@@ -416,10 +491,12 @@ def generate_custom_configs(configs: Optional[List[Dict[str, Any]]] = None, *, o
             try:
                 if custom_config.get("is_draft"):
                     continue
-                if custom_config["data"]:
+                # An empty manual config is still a file: it came from an empty `.conf`, and without it the
+                # next scan no longer finds the row.
+                if custom_config["data"] or custom_config.get("method") == "manual":
                     tmp_path = custom_config_path(original_path, custom_config)
                     tmp_path.parent.mkdir(parents=True, exist_ok=True)
-                    _write_atomic(tmp_path, custom_config["data"])
+                    _write_atomic(tmp_path, custom_config["data"] or b"")
                     desired_perms = S_IRUSR | S_IWUSR | S_IRGRP  # 0o640
                     if tmp_path.stat().st_mode & 0o777 != desired_perms:
                         tmp_path.chmod(desired_perms)
@@ -710,14 +787,78 @@ def apply_rearm_due(changes: dict, last_dispatch, now) -> bool:
     """Whether the APPLY_RETRY_INTERVAL re-arm should forget the baseline and dispatch again.
 
     Never for the configuration a failover already rejected (FAILED_PUSH_FINGERPRINT): that one stays
-    pending with every instance up, and re-arming it would re-push it every interval.
+    pending with every instance up, and re-arming it would re-push it every interval. The hold lasts
+    FAILED_PUSH_HOLD, after which it is pushed once more (see failed_push_holds).
     """
     return (
         has_pending_changes(changes)
         and last_dispatch is not None
         and (now - last_dispatch).total_seconds() >= APPLY_RETRY_INTERVAL
-        and push_fingerprint(changes) != FAILED_PUSH_FINGERPRINT
+        and not failed_push_holds(push_fingerprint(changes), now)
     )
+
+
+def failed_push_holds(fingerprint: str, now: Optional[datetime] = None) -> bool:
+    """Whether this fingerprint is the rejected configuration and its hold (FAILED_PUSH_HOLD) has not run out.
+
+    Pure apart from stamping a hold that was set without a start. A dispatch of the held change restarts the hold
+    (`note_push_dispatch`), so an expired hold lets exactly one more push through.
+    """
+    global FAILED_PUSH_AT
+    if FAILED_PUSH_FINGERPRINT is None or fingerprint != FAILED_PUSH_FINGERPRINT:
+        return False
+    now = now or datetime.now().astimezone()
+    if FAILED_PUSH_AT is None:
+        FAILED_PUSH_AT = now
+    return (now - FAILED_PUSH_AT).total_seconds() < FAILED_PUSH_HOLD
+
+
+def note_push_dispatch(changes: Optional[dict] = None) -> None:
+    """Remember that push-configs was just dispatched for these pending flags (None: unknown)."""
+    global LAST_PUSH_DISPATCH, FAILED_PUSH_AT
+    now = datetime.now().astimezone()
+    fingerprint = push_fingerprint(changes) if changes else None
+    LAST_PUSH_DISPATCH = (now, fingerprint)
+    if fingerprint is not None and fingerprint == FAILED_PUSH_FINGERPRINT:
+        FAILED_PUSH_AT = now
+
+
+def pending_changes_or_none() -> Optional[dict]:
+    """The current change flags, or None when the metadata cannot be read."""
+    try:
+        metadata = API_CLIENT.get_metadata()
+        return None if isinstance(metadata, str) else changes_from_metadata(metadata)
+    except BaseException as e:
+        HEALTHCHECK_LOGGER.debug(f"Could not read the change flags: {e}")
+        return None
+
+
+def push_already_owed(changes: dict) -> bool:
+    """Whether a push-configs for these pending flags is already on its way, so the healthcheck must not add another.
+
+    The healthcheck runs at the top of a polling tick, before the loop reads the metadata, so a save that just
+    landed is seen by the healthcheck first. Two cases:
+      - the loop's baseline differs from the flags: it has not read them yet and dispatches in this same tick;
+      - this process dispatched a push for these very flags less than PUSH_INFLIGHT_GRACE ago and no run of the
+        job has ended since: it is queued or running (the heavy queue runs one job at a time, so a second
+        dispatch would only render, push and reload everything again after the first, and the UI waits for both).
+    A run that ended with the flags still raised (deferred, unconfirmed reload, failed render) is not in flight:
+    that is the lost push the re-dispatch exists for. An unreadable run record falls back to the grace alone.
+    """
+    if old_changes is not None and old_changes != changes:
+        return True
+    if LAST_PUSH_DISPATCH is None:
+        return False
+    dispatched, fingerprint = LAST_PUSH_DISPATCH
+    if fingerprint != push_fingerprint(changes) or (datetime.now().astimezone() - dispatched).total_seconds() >= PUSH_INFLIGHT_GRACE:
+        return False
+    try:
+        last_run = API_CLIENT.get_last_job_run("push-configs")
+        if last_run and datetime.fromisoformat(last_run["end_date"]) >= dispatched:
+            return False
+    except BaseException as e:
+        HEALTHCHECK_LOGGER.debug(f"Could not read the last push-configs run: {e}")
+    return True
 
 
 def failover_retry_is_pointless() -> bool:
@@ -726,7 +867,7 @@ def failover_retry_is_pointless() -> bool:
     Records the fingerprint when it is not, so the first recovery is still retried once. Any error
     reading the metadata means "retry": the old behaviour.
     """
-    global FAILED_PUSH_FINGERPRINT
+    global FAILED_PUSH_FINGERPRINT, FAILED_PUSH_AT
     try:
         metadata = API_CLIENT.get_metadata()
         if isinstance(metadata, str):
@@ -735,14 +876,16 @@ def failover_retry_is_pointless() -> bool:
     except BaseException as e:
         HEALTHCHECK_LOGGER.error(f"Exception while fingerprinting the pending configuration: {e}")
         return False
-    if fingerprint == FAILED_PUSH_FINGERPRINT:
+    if failed_push_holds(fingerprint):
         return True
+    # A new fingerprint, or the hold ran out: this push is the one retry, and the hold starts again from it.
     FAILED_PUSH_FINGERPRINT = fingerprint
+    FAILED_PUSH_AT = datetime.now().astimezone()
     return False
 
 
 def healthcheck_job():
-    global PENDING_REDISPATCH_PASSES, FAILED_PUSH_FINGERPRINT
+    global PENDING_REDISPATCH_PASSES, FAILED_PUSH_FINGERPRINT, FAILED_PUSH_AT, LAST_PUSH_DISPATCH
 
     if HEALTHCHECK_EVENT.is_set():
         HEALTHCHECK_LOGGER.warning("Healthcheck job is already running, skipping execution ...")
@@ -878,7 +1021,14 @@ def healthcheck_job():
                 if changes is not None and not has_pending_changes(changes):
                     PENDING_REDISPATCH_PASSES = 0
                     FAILED_PUSH_FINGERPRINT = None  # applied: the next failure gets its one retry again
-                elif changes is not None and push_fingerprint(changes) != FAILED_PUSH_FINGERPRINT:
+                    FAILED_PUSH_AT = None
+                    LAST_PUSH_DISPATCH = None  # applied: nothing is in flight for flags that are clear
+                elif (
+                    changes is not None
+                    and not failed_push_holds(push_fingerprint(changes))
+                    # Only the first pass: the every-20th retry is already ten minutes apart and deliberate
+                    and not (PENDING_REDISPATCH_PASSES == 0 and push_already_owed(changes))
+                ):
                     # A fingerprint equal to the failover-recovery one is the rejected configuration the instance now
                     # stays `up` with: re-pushing it here (every 20th pass included) would loop as the failover did.
                     PENDING_REDISPATCH_PASSES += 1
@@ -898,7 +1048,9 @@ def healthcheck_job():
 
         if recovered and SCHEDULER is not None:
             try:
-                if not SCHEDULER.run_single("push-configs"):
+                if SCHEDULER.run_single("push-configs"):
+                    note_push_dispatch(pending_changes_or_none())
+                else:
                     HEALTHCHECK_LOGGER.error("Failed to dispatch push-configs after instance recovery")
             except BaseException as e:
                 HEALTHCHECK_LOGGER.error(f"Exception dispatching push-configs after recovery: {e}")
@@ -968,8 +1120,7 @@ if __name__ == "__main__":
             if args.variables:
                 env_file_path = deepcopy(tmp_variables_path)
             else:
-                env_content = "\n".join(f"{key}={value}" for key, value in environ.items() if "CUSTOM_CONF" not in key)
-                env_file_path.write_text(env_content + "\n", encoding="utf-8")
+                env_file_path.write_text(format_env_lines({key: value for key, value in environ.items() if "CUSTOM_CONF" not in key}), encoding="utf-8")
 
             cmd_env = build_cmd_env()
 
@@ -1036,10 +1187,13 @@ if __name__ == "__main__":
             if args.variables:
                 env_file_path = deepcopy(tmp_variables_path)
             else:
-                env_content = "\n".join(
-                    f"{key}={value}" for key, value in (env | {k: v for k, v in environ.items() if k in env}).items() if "CUSTOM_CONF" not in key
-                )
-                env_file_path.write_text(env_content + "\n", encoding="utf-8")
+                try:
+                    plugins = API_CLIENT.get_plugins()
+                except Exception as e:
+                    # Without the plugin list the old merge applies: the snapshot stays the base of the input.
+                    LOGGER.warning(f"Couldn't list the plugins to build the config saver input, using the stored configuration only: {e}")
+                    plugins = []
+                env_file_path.write_text(format_env_lines(build_save_variables(env, environ, plugins)), encoding="utf-8")
 
             cmd_env = build_cmd_env()
 
@@ -1069,30 +1223,52 @@ if __name__ == "__main__":
             custom_configs = []
             db_configs = API_CLIENT.get_custom_configs()
             changes = False
-            for file in list(CUSTOM_CONFIGS_PATH.rglob("*.conf")):
-                if len(file.parts) > len(CUSTOM_CONFIGS_PATH.parts) + 3:
-                    LOGGER.warning(f"Custom config file {file} is not in the correct path, skipping ...")
-                    continue
 
-                content = file.read_text(encoding="utf-8")
-                service_id = file.parent.name if file.parent.name not in CUSTOM_CONFIGS_DIRS else None
-                config_type = file.parent.parent.name if service_id else file.parent.name
+            def scan_error(error: OSError) -> None:
+                raise error
 
-                saving = True
-                in_db = False
-                from_template = False
-                for db_conf in db_configs:
-                    if db_conf["service_id"] == service_id and db_conf["name"] == file.stem:
-                        in_db = True
-                        if db_conf["template"]:
-                            from_template = True
+            # The save below replaces EVERY manual row with what this scan found, so a scan that saw less than is on
+            # disk deletes rows. `Path.rglob` swallows an unreadable subfolder, hence `walk` with an error hook, and an
+            # unreadable file stops the scan too: nothing is saved, nothing is regenerated, rows and files stay as they are.
+            try:
+                CUSTOM_CONFIGS_PATH.mkdir(parents=True, exist_ok=True)
+                for root, _, names in walk(CUSTOM_CONFIGS_PATH, onerror=scan_error):
+                    for name in sorted(names):
+                        if not name.endswith(".conf"):
+                            continue
+                        file = Path(root, name)
+                        if len(file.parts) > len(CUSTOM_CONFIGS_PATH.parts) + 3:
+                            LOGGER.warning(f"Custom config file {file} is not in the correct path, skipping ...")
+                            continue
 
-                if from_template or (not in_db and content.startswith("# CREATED BY ENV")):
-                    saving = False
-                    changes = not from_template
+                        content = file.read_text(encoding="utf-8")
+                        service_id = file.parent.name if file.parent.name not in CUSTOM_CONFIGS_DIRS else None
+                        config_type = file.parent.parent.name if service_id else file.parent.name
 
-                if saving:
-                    custom_configs.append({"value": content, "exploded": (service_id, config_type, file.stem), "is_draft": False})
+                        saving = True
+                        in_db = False
+                        from_template = False
+                        for db_conf in db_configs:
+                            # The type is part of the identity: a config of another type that shares the service and the
+                            # name is not this file. The API spells the type with underscores, the folder with hyphens.
+                            if (
+                                db_conf["service_id"] == service_id
+                                and db_conf["name"] == file.stem
+                                and db_conf["type"].replace("-", "_") == config_type.replace("-", "_")
+                            ):
+                                in_db = True
+                                if db_conf["template"]:
+                                    from_template = True
+
+                        if from_template or (not in_db and content.startswith("# CREATED BY ENV")):
+                            saving = False
+                            changes = not from_template
+
+                        if saving:
+                            custom_configs.append({"value": content, "exploded": (service_id, config_type, file.stem), "is_draft": False})
+            except (OSError, UnicodeError) as e:
+                LOGGER.warning(f"Couldn't completely scan the manual custom configs, keeping the database rows and the source files unchanged: {e}")
+                return None
 
             changes = changes or {hash(dict_to_frozenset(d)) for d in custom_configs} != {hash(dict_to_frozenset(d)) for d in db_configs}
 
@@ -1201,19 +1377,27 @@ if __name__ == "__main__":
                     | ({"jobs": jobs} if jobs else {})
                 )
 
+            # A manual plugin whose removal an earlier synchronisation postponed (its template was still named by a USE_TEMPLATE) has
+            # no archive, the removal marker as its checksum, and no directory: the sync below finishes the removal once nothing
+            # names the template, whether or not another plugin changed. One that is back on disk goes through the normal update (it
+            # is in the list). A NULL checksum is not the marker: a plugin registered without one, or cleared by a pro licence loss.
+            pending_removals = {plugin["id"] for plugin in db_plugins if plugin["method"] == "manual" and plugin["checksum"] == PLUGIN_REMOVAL_PENDING_CHECKSUM}
+            pending_removals -= preserve_ids | {plugin["id"] for plugin in external_plugins}
+
             changes = False
             if tmp_external_plugins:
                 changes = {hash(dict_to_frozenset(d)) for d in tmp_external_plugins} != {hash(dict_to_frozenset(d)) for d in db_plugins}
 
-                if changes:
-                    try:
-                        err = API_CLIENT.update_external_plugins(external_plugins, _type=_type, delete_missing=True, preserve_ids=preserve_ids)
-                        if err:
-                            LOGGER.error(f"Couldn't save some manually added {_type} plugins to database: {err}")
-                    except BaseException as e:
-                        LOGGER.error(f"Error while saving {_type} plugins to database: {e}")
-                else:
+                if not changes and not pending_removals:
                     return False
+
+            if changes or pending_removals:
+                try:
+                    err = API_CLIENT.update_external_plugins(external_plugins, _type=_type, delete_missing=True, preserve_ids=preserve_ids)
+                    if err:
+                        LOGGER.error(f"Couldn't save some manually added {_type} plugins to database: {err}")
+                except BaseException as e:
+                    LOGGER.error(f"Error while saving {_type} plugins to database: {e}")
 
             generate_external_plugins(plugin_path)
             plugins_after = {file.parent.name for file in plugin_path.glob("*/plugin.json")}
@@ -1294,6 +1478,7 @@ if __name__ == "__main__":
 
         while True:
             task_futures.clear()
+            push_dispatched = False
 
             # Before any dispatch, deliberately: push-configs reads the statuses this writes.
             # See refresh_instance_statuses.
@@ -1320,6 +1505,8 @@ if __name__ == "__main__":
                 ):
                     LOGGER.error("At least one job in run_once() failed")
                 else:
+                    # an unfiltered once-batch includes push-configs (see the run_single comment below)
+                    push_dispatched = not changed_plugins
                     if not FIRST_START or SCHEDULER.confirm_worker_liveness():
                         LOGGER.info("All jobs in run_once() were successful")
                     if API_CLIENT.readonly:
@@ -1334,7 +1521,9 @@ if __name__ == "__main__":
                 # filters run_once to the `changed_plugins` set, which never
                 # includes the "jobs" core plugin where push-configs lives.
                 LOGGER.info("Configuration change detected — dispatching push-configs ...")
-                if not SCHEDULER.run_single("push-configs"):
+                if SCHEDULER.run_single("push-configs"):
+                    push_dispatched = True
+                else:
                     LOGGER.error("Failed to dispatch push-configs job")
 
             # `success` is the ping result, not a reload result: an unreachable instance is not an
@@ -1393,6 +1582,10 @@ if __name__ == "__main__":
                         old_changes = changes_from_metadata(dispatched_metadata)
                 except BaseException as e:
                     LOGGER.error(f"Error while reading the change baseline after the first dispatch: {e}")
+
+            if push_dispatched:
+                # After the baseline is adopted: it is the very flags this pass dispatched for (see push_already_owed)
+                note_push_dispatch(old_changes)
 
             FIRST_START = False
             NEED_RELOAD = False

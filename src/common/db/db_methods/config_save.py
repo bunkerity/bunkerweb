@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from contextlib import suppress
 from copy import deepcopy
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime
+from itertools import chain
+from functools import wraps
 from typing import Any, Dict, List, Optional, Set, Tuple, Union
 
 from model import (  # type: ignore
@@ -20,11 +21,12 @@ from model import (  # type: ignore
     Services_settings,
     Settings,
     Template_settings,
+    Templates,
 )
 
 from common_utils import merge_template_settings, split_templates  # type: ignore
 
-from location_claims import LOCATION_TRIGGERS, inline_family_conflict, inline_location_conflict  # type: ignore
+from location_claims import LOCATION_TRIGGERS, inline_family_conflict  # type: ignore
 from default_server import DEFAULT_SERVER_ID, is_reserved_default_server  # type: ignore
 from redirect_resolver import config_servers, scan_prefixes  # type: ignore
 from resource_group_resolver import is_rule_key, kind_for_key, validate_resource_group_refs  # type: ignore
@@ -33,8 +35,28 @@ from ports import list_moved, port_list_setting  # type: ignore
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.exc import IntegrityError, OperationalError, ProgrammingError
 
-from .common import EDITABLE_METHODS, DatabaseMixinBase, canonicalize_setting_value, delete_service_rows
-from .locations import server_type_attachment_conflict
+from .common import (
+    EDITABLE_METHODS,
+    DatabaseMixinBase,
+    canonicalize_setting_value,
+    delete_service_rows,
+    lock_refused,
+    lock_services,
+    refuses_on_lock_loss,
+    retry_on_snapshot_restart,
+    savepoint_scope,
+    tolerate_old_schema,
+    transaction_lost,
+)
+from .services import SERVICE_LOCK_ERROR
+from .locations import (
+    TransactionLocationConfig,
+    location_settings_changed,
+    location_write_session,
+    missing_table,
+    saved_location_conflict,
+    server_type_attachment_conflict,
+)
 
 
 @dataclass
@@ -71,6 +93,54 @@ class _SaveConfigContext:
     # True drafts the row, False activates it, None deletes a drafted row. Empty for every other
     # caller, which then never sees a drafted row at all -- see _draft_intent.
     draft_settings: Dict[str, Optional[bool]] = field(default_factory=dict)
+    # ``Services`` rows this save holds a row lock on (see ``_sc_lock_services``).
+    locked_services: Set[str] = field(default_factory=set)
+    # Set once the one statement that locks the services of the save has run: a row the save needs after that is a divergence
+    # from the dry run, never locked late (see ``_UncoveredServiceLock``).
+    services_lock_closed: bool = False
+    # Set by the rename, draft and hard-delete steps; the flag row is written once, after the last Services row is locked.
+    custom_configs_changed: bool = False
+    # The fleet's members of each port list, ``{group: {key: value}}``, read once per pass by ``_sc_collect_multisite_data``
+    # instead of once per service and group (see ``_moved_port_groups``). ``None`` until that has run.
+    fleet_port_lists: Optional[Dict[str, Dict[str, Any]]] = None
+    # Setting ids of plugins that stay in the database (method other than "manual") but whose keys this scheduler payload does not
+    # carry: their files are not restored yet, so the Configurator dropped their variables as unknown. Empty for every other caller.
+    unrestored_setting_ids: Set[str] = field(default_factory=set)
+    # A partial save: the keys the caller posted. ``config`` then also holds the stored global rows, as context for decisions
+    # (the active template, the anchored slots of a multiple setting); only a posted key is ever written. ``None`` otherwise.
+    posted_keys: Optional[frozenset] = None
+
+
+# Attempts of one save, the first included, when its write pass needs a ``Services`` row the one-statement lock did not cover.
+_SERVICE_LOCK_ATTEMPTS = 3
+
+
+class _UncoveredServiceLock(Exception):
+    """The write pass needs a ``Services`` row the lock taken before the first write did not cover.
+
+    The dry run that names the rows to lock reads the state stored when it ran, and a plugin template default (or a row another
+    writer committed) can change before the write pass. Locking the row then would take it after the first write and out of
+    id order, the order ``create_certificate`` and the other writers invert. The save rolls back and starts again instead.
+    """
+
+    def __init__(self, services: Set[str]):
+        super().__init__(f"Services row(s) {sorted(services)} not covered by the lock taken before the first write")
+        self.services = services
+
+
+def _retry_on_uncovered_service_lock(save: Any) -> Any:
+    """Run a save again from its dry run, twice at most, when its write pass met a service row the first lock missed; then refuse."""
+
+    @wraps(save)
+    def wrapper(self, *args, **kwargs):
+        for attempt in range(1, _SERVICE_LOCK_ATTEMPTS + 1):
+            try:
+                return save(self, *args, **kwargs)
+            except _UncoveredServiceLock as exc:
+                self.logger.warning(f"Config save attempt {attempt}/{_SERVICE_LOCK_ATTEMPTS} rolled back: {exc}")
+        return SERVICE_LOCK_ERROR
+
+    return wrapper
 
 
 # Keys that shape the roster or the database itself; a draft of one would mean nothing. Same set
@@ -302,6 +372,21 @@ def _compute_template_slots(ctx: "_SaveConfigContext", template_ids: List[str]) 
     return slots
 
 
+def _fleet_port_lists(ctx: _SaveConfigContext) -> Dict[str, Dict[str, Any]]:
+    """Every ``db_config`` / ``config`` key that is a member of a port list, grouped by list (incoming wins per key).
+
+    One walk over both dicts. ``_moved_port_groups`` used to repeat that walk for every group of every service, which made a
+    save quadratic in the number of services (a 50-service save spent a seventh of its time there).
+    """
+    fleets: Dict[str, Dict[str, Any]] = {}
+    for source in (ctx.db_config, ctx.config):
+        for key, value in source.items():
+            group = port_list_setting(key)
+            if group is not None:
+                fleets.setdefault(group, {})[key] = value
+    return fleets
+
+
 def _moved_port_groups(ctx: _SaveConfigContext, service_config: Dict[str, Any]) -> Set[str]:
     """The port lists this service is actually MOVING, out of what it posted.
 
@@ -355,11 +440,12 @@ def _moved_port_groups(ctx: _SaveConfigContext, service_config: Dict[str, Any]) 
     ``Config.__get_full_env`` emits no globals.
     """
     moved: Set[str] = set()
+    fleets = ctx.fleet_port_lists if ctx.fleet_port_lists is not None else _fleet_port_lists(ctx)
     for group in {port_list_setting(key) for key in service_config} - {None}:
         setting = ctx.settings_dict.get(group)
         if setting is None:
             continue
-        fleet = {key: value for source in (ctx.db_config, ctx.config) for key, value in source.items() if port_list_setting(key) == group}
+        fleet = dict(fleets.get(group, {}))
         # The base is the one member that can be absent from both sources and still be the fleet's:
         # `save_config` writes no row for a value equal to the declared default.
         fleet.setdefault(group, setting["default"])
@@ -389,6 +475,9 @@ def _slot_flags(setting: dict, suffix: int, value: str, template_setting_default
 class DatabaseConfigSaveMixin(DatabaseMixinBase):
     """Whole-configuration persistence (save_config)."""
 
+    @refuses_on_lock_loss
+    @retry_on_snapshot_restart
+    @_retry_on_uncovered_service_lock
     def save_config(
         self,
         config: Dict[str, Any],
@@ -401,10 +490,26 @@ class DatabaseConfigSaveMixin(DatabaseMixinBase):
         explicit_keys: Optional[Set[str]] = None,
         draft_settings: Optional[Dict[str, Optional[bool]]] = None,
         retry_on_conflict: bool = True,
+        refuse_unknown_templates: Optional[bool] = None,
+        partial: bool = False,
     ) -> Union[str, Set[str]]:
         """Save the config in the database.
 
         Args:
+            partial: ``config`` holds only the keys the caller changes, not the whole configuration. The stored
+                     non-draft global rows are layered under it as read-only context, read inside the save's own
+                     transaction (every save holds the location write lock, so the context cannot move under it), so
+                     each key is decided with its template and multiple-setting slot context. Only the keys in
+                     ``config`` are written: a global row missing from it is kept, not deleted, and an empty ``config``
+                     saves nothing. For global-only callers: pair it with ``skip_service_management``.
+            refuse_unknown_templates: Whether a changed ``USE_TEMPLATE`` naming a template that does
+                                      not exist is refused, under the location lock, so a concurrent
+                                      ``delete_template`` cannot leave a dangling reference. ``None``
+                                      keeps the default rule: refused for the web UI and the API
+                                      (``ui``, ``api``), accepted for the others (the scheduler and
+                                      autoconf read the environment, where a template an external
+                                      plugin ships is named before the plugin is installed). ``True``
+                                      refuses for any method, ``False`` never refuses.
             explicit_keys: Raw environment/variables keys explicitly declared by the
                            caller (e.g. Configurator.explicit_keys), service-prefixed
                            and suffixed forms included. Only consulted when
@@ -442,17 +547,6 @@ class DatabaseConfigSaveMixin(DatabaseMixinBase):
         changed_services = False
         service_template_change = False
 
-        db_config = {}
-        if method == "autoconf":
-            db_config = self.get_non_default_settings(with_drafts=True)
-
-        # Read here, not from inside the session below: `get_non_default_settings` opens a
-        # session of its own and `_db_session` is not reentrant -- its `finally` calls
-        # `session.remove()`, which closes the session the save is holding and discards
-        # whatever is pending in it. Nothing is pending at that point today, which is the only
-        # reason this has not bitten yet.
-        stored_values = db_config or self.get_non_default_settings(with_drafts=True)
-
         normalized_file_names = {k: ("" if v is None else v.strip()) for k, v in (file_names or {}).items()}
 
         # A value that opens a PEM block and never closes it is a multi-line setting that lost
@@ -477,18 +571,21 @@ class DatabaseConfigSaveMixin(DatabaseMixinBase):
         retry_config = config
         config = config.copy()
 
-        ctx = _SaveConfigContext(
-            config=config,
-            db_config=db_config,
-            method=method,
-            normalized_file_names=normalized_file_names,
-            explicit_keys=frozenset(explicit_keys or ()),
-            draft_settings={k: v for k, v in (draft_settings or {}).items() if isinstance(k, str) and (v is None or isinstance(v, bool))},
-        )
+        with location_write_session(self) as (session, lock_error):
+            if lock_error:
+                return lock_error
 
-        with self._db_session() as session:
-            if self.readonly:
-                return "The database is read-only, the changes will not be saved"
+            # Cleanup can expose an inherited location even when the payload has no location keys.
+            # Read stored settings on this session, once the lock is held.
+            stored_values = TransactionLocationConfig(self, session).get_non_default_settings(with_drafts=True)
+            ctx = _SaveConfigContext(
+                config=config,
+                db_config=stored_values if method == "autoconf" else {},
+                method=method,
+                normalized_file_names=normalized_file_names,
+                explicit_keys=frozenset(explicit_keys or ()),
+                draft_settings={k: v for k, v in (draft_settings or {}).items() if isinstance(k, str) and (v is None or isinstance(v, bool))},
+            )
 
             self.logger.debug(f"Saving config for method {method}")
 
@@ -496,8 +593,11 @@ class DatabaseConfigSaveMixin(DatabaseMixinBase):
             if method not in ("ui", "api") and not skip_service_management:
                 self._warn_shared_server_names(config)
 
-            service_ids = set(str(config.get("SERVER_NAME", "")).split())
-            service_ids.update(session.scalars(select(Services.id)).all())
+            stored_services = session.execute(select(Services.id, Services.method, Services.is_draft)).all()
+            stored_service_ids = {service.id for service in stored_services}
+            service_ids = set(str(config.get("SERVER_NAME", "")).split()) | stored_service_ids
+            # Services this save may write, found while it validates: the ones whose values change, below.
+            touched_services: Set[str] = set()
             # Only values this save actually changes. Callers hand us the MERGED config (autoconf
             # and the scheduler always do), so validating all of it would let one pre-existing
             # illegal row — and the DB is known to hold some — refuse every future save, forever.
@@ -505,6 +605,8 @@ class DatabaseConfigSaveMixin(DatabaseMixinBase):
             # global_settings.py): never validate the merged snapshot. Comparing against what is
             # actually stored still closes the PUT /global_settings/config bypass, and costs one
             # config read instead of one validation round trip per key.
+            known_templates: Optional[Set[str]] = None
+            refuse_templates = method in ("ui", "api") if refuse_unknown_templates is None else refuse_unknown_templates
             for key, value in config.items():
                 if key == "DATABASE_URI":
                     continue
@@ -512,7 +614,9 @@ class DatabaseConfigSaveMixin(DatabaseMixinBase):
                 previous = stored_values.get(key)
                 if previous is not None and normalized == str(previous):
                     continue
-                is_service_setting = any(key.startswith(f"{service_id}_") for service_id in service_ids)
+                touching = {service_id for service_id in stored_service_ids if key.startswith(f"{service_id}_")}
+                touched_services |= touching
+                is_service_setting = bool(touching) or any(key.startswith(f"{service_id}_") for service_id in service_ids)
                 success, error = self.is_valid_setting(
                     key,
                     value=normalized,
@@ -522,6 +626,34 @@ class DatabaseConfigSaveMixin(DatabaseMixinBase):
                 )
                 if not success:
                     return f"Invalid setting {key}: {error}"
+
+                # USE_TEMPLATE's regex is `^.*$` (the ids are user-created), so only a lookup can tell a
+                # typo from a template. Read on this session, under the lock, so a `delete_template`
+                # cannot land between this check and the commit. Same wording as the API routers.
+                # By default only a person's edit (UI, API) is refused: the scheduler and autoconf read the
+                # environment, where a template an external plugin ships is named before the plugin
+                # is installed. Refusing there would fail the first-boot save; the Configurator only
+                # warns, and generation drops the unknown layer until the plugin lands. A caller that
+                # checked the reference before the save (``PUT /global_settings/config``) asks for the
+                # refusal under the lock for its own method with ``refuse_unknown_templates=True``.
+                if refuse_templates and (key == "USE_TEMPLATE" or key.endswith("_USE_TEMPLATE")):
+                    if known_templates is None:
+                        known_templates = set(session.scalars(select(Templates.id)))
+                    if unknown := [(position, layer) for position, layer in enumerate(split_templates(normalized), start=1) if layer not in known_templates]:
+                        return f"Invalid setting {key}: " + ", ".join(f'unknown template "{layer}" at position {position}' for position, layer in unknown)
+
+            if partial:
+                if not (config or ctx.draft_settings):
+                    return changed_plugins
+                # Layered after the validation above, which judged the posted keys only. From here ``config`` is
+                # context for decisions; every write goes through ``ctx.posted_keys``.
+                ctx.posted_keys = frozenset(config)
+                stored_rows = {
+                    (f"{row.setting_id}_{row.suffix}" if row.suffix else row.setting_id): row.value
+                    for row in session.execute(select(Global_values.setting_id, Global_values.suffix, Global_values.value).filter_by(is_draft=False))
+                    if row.value is not None
+                }
+                config.update({key: value for key, value in stored_rows.items() if key not in ctx.posted_keys})
 
             # As early as the save's own validation allows, and BEFORE every validator that reads
             # the database keyed by service id: a rename is applied as an UPDATE of
@@ -534,9 +666,28 @@ class DatabaseConfigSaveMixin(DatabaseMixinBase):
             # already serves, validated clean and then had the attachment carried onto it.
             # Nothing is committed until the end of the block, so every `return` below -- a
             # validator's error string, a data-loss guard's refusal -- rolls this back with the
-            # rest of the save. The two degraded paths that call `session.rollback()` and carry on
-            # (an unreadable `bw_resources` / `bw_redirects`) also discard it, and the save then
-            # falls back to the pre-1.7 delete+insert for that pass.
+            # rest of the save. The compatibility fallback for missing resource tables uses a
+            # savepoint so the rename and the location lock survive until the outer transaction ends.
+            #
+            # The Services rows this save may write are locked here, once, in id order, before the first
+            # write of any kind (the rename below is the first): attach, the workflow save and the service
+            # delete all take a service and then the rows hanging off it, so a save that wrote a flag row
+            # or an attachment first and the service last inverted them. Everything it may write: the
+            # services whose values change, and the ones that dropped out of SERVER_NAME (rename, draft
+            # or hard delete) and the ones the settings pass and the draft reconciliation will write, found by running
+            # those passes on the stored state first (``_sc_predict_service_writes``). The top-ups below only fire
+            # if that prediction missed a row; they are a safety net, not part of the order.
+            if not skip_service_management:
+                named = set(str(config.get("SERVER_NAME", "")).split())
+                removable = {
+                    service.id for service in stored_services if service.id not in named and not _is_reserved(service) and _may_remove(method, service.method)
+                }
+                touched_services |= removable
+                # The rest is only known by running the passes that write the rows: read, before the first write.
+                touched_services |= self._sc_predict_service_writes(session, ctx, stored_services, removable)
+            self._sc_lock_services(session, ctx, touched_services)
+            ctx.services_lock_closed = True
+
             if self._sc_apply_service_rename(session, ctx, skip_service_management):
                 changed_services = True
 
@@ -545,9 +696,14 @@ class DatabaseConfigSaveMixin(DatabaseMixinBase):
 
             if any(isinstance(value, str) and "@" in value and (kind_for_key(key) or is_rule_key(key)) for key, value in config.items()):
                 try:
-                    group_index = self._get_resource_group_index(session)
+                    with savepoint_scope(session):
+                        group_index = self._get_resource_group_index(session)
                 except (ProgrammingError, OperationalError) as exc:
-                    session.rollback()
+                    # A refused lock goes to the refusal boundary (and the 1020 retry), not out as raw driver text.
+                    if lock_refused(exc) or transaction_lost(exc):
+                        raise
+                    if not missing_table(exc):
+                        return str(exc)
                     self.logger.warning(f"Could not load resource groups while validating config: {exc}")
                     group_index = {}
 
@@ -574,30 +730,29 @@ class DatabaseConfigSaveMixin(DatabaseMixinBase):
             # from the scheduler env colliding with the ingress path the controller saves later —
             # is invisible to it. Catching that needs the stored config, not this dict.
             if any(isinstance(key, str) and any(trigger in key for trigger in LOCATION_TRIGGERS) for key in config):
-                try:
-                    service_redirects = self._service_redirects(session)
-                    service_upstreams = self._service_upstreams(session)
-                except (ProgrammingError, OperationalError) as exc:
-                    session.rollback()
-                    self.logger.warning(f"Could not load attached resources while validating config: {exc}")
-                    service_redirects, service_upstreams = {}, {}
-
                 multisite = str(config.get("MULTISITE", "no")) == "yes"
                 for server in config_servers(config):
                     prefixes = scan_prefixes(server, multisite)
-                    paths = [rule["from_path"] for rule in service_redirects.get(server, [])]
-                    # A stream pool has no location, so it cannot collide with one.
-                    paths += [pool["match_path"] or "/" for pool in service_upstreams.get(server, []) if pool.get("protocol") != "stream"]
-                    if error := inline_location_conflict(config, server, prefixes, paths):
-                        self.logger.warning(error)
-                        return error
                     if error := inline_family_conflict(config, server, prefixes):
                         self.logger.warning(error)
                         return error
 
             drafted_service_ids = self._sc_compute_drafted_service_ids(session, ctx, skip_service_management, disable_cleanup)
 
-            refused, global_settings_to_delete, ret_changed_services = self._sc_cleanup_global_settings(session, ctx, changed_plugins)
+            # A scheduler that starts before the files of a plugin it keeps in the database are restored (a stateless pod) saves a
+            # config without that plugin's keys: the Configurator drops its variables as unknown and default-fills nothing for it.
+            # That is not the operator removing them, so the values the scheduler stored for those settings stay. Once the files
+            # are back the keys are known again and a removed variable is pruned as usual.
+            if method == "scheduler":
+                ctx.unrestored_setting_ids = {
+                    row.id for row in session.execute(select(Settings.id).join(Plugins, Settings.plugin_id == Plugins.id).filter(Plugins.method != "manual"))
+                } - set(config)
+
+            if partial:
+                # A partial save names what it changes: absence from the payload is never a removal.
+                refused, global_settings_to_delete, ret_changed_services = False, [], False
+            else:
+                refused, global_settings_to_delete, ret_changed_services = self._sc_cleanup_global_settings(session, ctx, changed_plugins)
             if ret_changed_services:
                 changed_services = True
             if refused:
@@ -726,11 +881,26 @@ class DatabaseConfigSaveMixin(DatabaseMixinBase):
 
             self._sc_delete_absent_drafts(session, ctx, to_delete, changed_plugins)
 
+            # A no-op unless the state moved since `_sc_predict_service_writes` ran (a plugin template default, a row another
+            # writer committed): the updates below write `Services.last_update` after the flag rows, so a service the first lock
+            # did not cover would be locked now, out of id order. `_sc_lock_services` rolls back instead and the save runs again.
+            self._sc_lock_services(session, ctx, {item["filter"]["id"] for item in to_update if item["model"] is Services} & stored_service_ids)
+
+            # The flag row the rename, draft and delete steps raise: written here, after every Services row is held.
+            if ctx.custom_configs_changed:
+                session.execute(
+                    update(Metadata)
+                    .filter_by(id=1)
+                    .values({Metadata.custom_configs_changed: True, Metadata.last_custom_configs_change: datetime.now().astimezone()})
+                )
+
             if changed_services:
                 changed_plugins = set(plugin.id for plugin in session.execute(select(Plugins.id)).all())
 
             if changed:
-                with suppress(ProgrammingError, OperationalError):
+                # Only a missing table or column (an older schema) is tolerated, inside a savepoint; any other error, a refused
+                # lock included, goes out: swallowed, PostgreSQL leaves the transaction aborted for the statements that follow.
+                with tolerate_old_schema(session):
                     metadata = session.get(Metadata, 1)
                     if metadata is not None:
                         if not metadata.first_config_saved:
@@ -778,6 +948,24 @@ class DatabaseConfigSaveMixin(DatabaseMixinBase):
                 for service_setting in service_settings_to_delete:
                     session.delete(service_setting)
 
+                # A save can expose an inherited claim by removing an override it never sent.
+                location_candidates = {
+                    (row.setting_id, row.suffix)
+                    for row in chain(to_put, global_settings_to_delete, service_settings_to_delete)
+                    if isinstance(row, (Global_values, Services_settings))
+                }
+                location_candidates.update(
+                    (item["filter"]["setting_id"], item["filter"]["suffix"])
+                    for item in chain(to_update, to_delete)
+                    if item["model"] in (Global_values, Services_settings)
+                )
+                if changed_services or location_settings_changed(session, location_candidates):
+                    session.flush()
+                    if error := saved_location_conflict(self, session):
+                        session.rollback()
+                        self.logger.warning(error)
+                        return error
+
                 session.commit()
             except IntegrityError as e:
                 session.rollback()
@@ -785,6 +973,8 @@ class DatabaseConfigSaveMixin(DatabaseMixinBase):
                     return str(e)
                 conflict = str(e)
             except BaseException as e:
+                if lock_refused(e):
+                    raise
                 session.rollback()
                 return str(e)
 
@@ -807,6 +997,8 @@ class DatabaseConfigSaveMixin(DatabaseMixinBase):
                 explicit_keys=explicit_keys,
                 draft_settings=draft_settings,
                 retry_on_conflict=False,
+                refuse_unknown_templates=refuse_unknown_templates,
+                partial=partial,
             )
 
         # Second seeding trigger for the reserved `default-server` row. The API lifespan is the
@@ -829,6 +1021,72 @@ class DatabaseConfigSaveMixin(DatabaseMixinBase):
             self.logger.warning(f"Unable to seed the reserved default-server service: {error}")
 
         return changed_plugins
+
+    @staticmethod
+    def _sc_lock_services(session, ctx: _SaveConfigContext, service_ids) -> None:
+        """Lock the stored services of ``service_ids`` this save does not hold yet: one statement, id order, none when nothing is new.
+
+        Only the call that closes the set before the first write may lock: a row the save needs afterwards raises
+        ``_UncoveredServiceLock`` (the transaction is rolled back first) and the save runs again from its dry run.
+        """
+        if new := set(service_ids) - ctx.locked_services:
+            if ctx.services_lock_closed:
+                session.rollback()
+                raise _UncoveredServiceLock(new)
+            lock_services(session, new)
+            ctx.locked_services |= new
+
+    def _sc_predict_service_writes(self, session, ctx: _SaveConfigContext, stored_services, removable: Set[str]) -> Set[str]:
+        """Stored services whose row a save will write besides the ones it removes: the full set, before the first write.
+
+        A save writes ``Services`` rows in two places the validation cannot see: the draft reconciliation (a draft that stops
+        being one, a service that becomes one) and the settings pass (``Services.last_update`` of every service that gains or
+        changes a setting row, which depends on defaults, templates and rows the service never had). Both only read the stored
+        state and the incoming config, so this runs them on a scratch context before anything is written, and
+        the caller locks the result together with everything else in one statement. The rename is the one write that moves
+        state (a service called ``new`` appears); it only touches rows already in ``removable``, and a service that has no
+        stored row yet is not in the result.
+        """
+        services = ctx.config.get("SERVER_NAME", [])
+        if isinstance(services, str):
+            services = services.strip().split()
+        services = [service for service in services if service]
+        config = ctx.config.copy()
+        config.pop("DATABASE_URI", None)
+        if not config:
+            return set()
+
+        stored_ids = {service.id for service in stored_services}
+        db_ids: Dict[str, dict] = {service.id: {"method": service.method, "is_draft": service.is_draft} for service in stored_services}
+        drafts = {service for service in services if config.pop(f"{service}_IS_DRAFT", "no") == "yes"}
+        if any(is_reserved_default_server({"id": service.id, "method": service.method}) for service in stored_services):
+            drafts.discard(DEFAULT_SERVER_ID)
+        db_drafts = {service.id for service in stored_services if service.is_draft}
+
+        def editable(method: str) -> bool:
+            return method == ctx.method or (method in EDITABLE_METHODS and ctx.method in EDITABLE_METHODS)
+
+        # Same two rules as `_sc_reconcile_services`: drafts that stop being drafts, services that become drafts.
+        predicted = {
+            service.id
+            for service in stored_services
+            if service.is_draft and editable(service.method) and service.id not in drafts and service.id not in removable
+        }
+        for draft in drafts:
+            if draft not in db_drafts:
+                if draft not in db_ids:
+                    db_ids[draft] = {"method": ctx.method, "is_draft": True}
+                elif editable(db_ids[draft]["method"]):
+                    predicted.add(draft)
+
+        if config.get("MULTISITE", "no") == "yes":
+            scratch = replace(ctx, config=config, drafts=drafts, template=config.get("USE_TEMPLATE", ""), fleet_port_lists=None)
+            self._sc_collect_multisite_data(session, scratch)
+            service_configs, _ = self._sc_split_multisite_config(scratch, services, db_ids)
+            for service_name, service_config in service_configs.items():
+                _, to_update, *_ = self._sc_process_service(scratch, service_name, service_config, db_ids)
+                predicted.update(item["filter"]["id"] for item in to_update if item["model"] is Services)
+        return predicted & stored_ids
 
     def _sc_apply_service_rename(self, session, ctx: _SaveConfigContext, skip_service_management: bool) -> Optional[Tuple[str, str]]:
         """save_config phase: a one-in / one-out SERVER_NAME change is a RENAME, not a delete
@@ -920,7 +1178,7 @@ class DatabaseConfigSaveMixin(DatabaseMixinBase):
         # rows and these statements match nothing.
         for model in (Services_settings, Custom_configs, Jobs_cache, ResourceAttachments):
             session.execute(update(model).filter_by(service_id=old).values({model.service_id: new}).execution_options(synchronize_session=False))
-        session.execute(update(Metadata).filter_by(id=1).values({Metadata.custom_configs_changed: True, Metadata.last_custom_configs_change: current_time}))
+        ctx.custom_configs_changed = True
         self.logger.info(f"Service {old} renamed to {new}; its settings, custom configs, job caches and attached resources follow the new name")
         return old, new
 
@@ -983,6 +1241,9 @@ class DatabaseConfigSaveMixin(DatabaseMixinBase):
             # deletion for it; a key the draft map addresses is handled by the settings pass.
             # Neither counts toward the wipe guard below.
             if db_global_config.is_draft or key in ctx.draft_settings:
+                continue
+            # The plugin's files are not restored yet: its value is not the operator's removal (see ``unrestored_setting_ids``).
+            if db_global_config.setting_id in ctx.unrestored_setting_ids:
                 continue
             global_method_total += 1
 
@@ -1073,6 +1334,8 @@ class DatabaseConfigSaveMixin(DatabaseMixinBase):
 
             # Same guard as the global cleanup: a composition save never deletes a setting draft.
             if db_service_config.is_draft or key in ctx.draft_settings:
+                continue
+            if db_service_config.setting_id in ctx.unrestored_setting_ids:
                 continue
             service_method_total[db_service_config.service_id] += 1
 
@@ -1265,6 +1528,8 @@ class DatabaseConfigSaveMixin(DatabaseMixinBase):
                 ]
 
             if missing_ids:
+                # Already held (they dropped out of SERVER_NAME, which `save_config` locks on); a no-op unless that changes.
+                self._sc_lock_services(session, ctx, missing_ids)
                 # When AUTOCONF_DISABLE_CLEANUP is on, convert removed autoconf services to draft
                 # instead of hard-deleting them so that settings / custom configs / job caches
                 # survive and the service can be republished by bringing the orchestration object
@@ -1292,16 +1557,7 @@ class DatabaseConfigSaveMixin(DatabaseMixinBase):
                         .values({Custom_configs.is_draft: True})
                         .execution_options(synchronize_session=False)
                     )
-                    session.execute(
-                        update(Metadata)
-                        .filter_by(id=1)
-                        .values(
-                            {
-                                Metadata.custom_configs_changed: True,
-                                Metadata.last_custom_configs_change: datetime.now().astimezone(),
-                            }
-                        )
-                    )
+                    ctx.custom_configs_changed = True
                     changed_services = True
                     if any(ctx.config.get(f"{sid}_USE_TEMPLATE", "") for sid in draftable_ids):
                         service_template_change = True
@@ -1320,17 +1576,8 @@ class DatabaseConfigSaveMixin(DatabaseMixinBase):
                             f"{doomed_configs} custom config(s) attached to them"
                         )
                     self.logger.debug(f"Removing {len(hard_delete_ids)} services that are no longer in the list")
-                    delete_service_rows(session, hard_delete_ids)
-                    session.execute(
-                        update(Metadata)
-                        .filter_by(id=1)
-                        .values(
-                            {
-                                Metadata.custom_configs_changed: True,
-                                Metadata.last_custom_configs_change: datetime.now().astimezone(),
-                            }
-                        )
-                    )
+                    delete_service_rows(session, hard_delete_ids, locked=True)
+                    ctx.custom_configs_changed = True
                     changed_services = True
                     if any(ctx.config.get(f"{sid}_USE_TEMPLATE", "") for sid in hard_delete_ids):
                         service_template_change = True
@@ -1356,13 +1603,16 @@ class DatabaseConfigSaveMixin(DatabaseMixinBase):
             missing_drafts = [
                 service.id
                 for service in db_services
-                if (service.method == ctx.method or (service.method in EDITABLE_METHODS and ctx.method in EDITABLE_METHODS))
+                if service.is_draft
+                and (service.method == ctx.method or (service.method in EDITABLE_METHODS and ctx.method in EDITABLE_METHODS))
                 and service.id not in drafts
                 and service.id not in missing_ids
             ]
 
             if missing_drafts:
                 self.logger.debug(f"Removing {len(missing_drafts)} drafts that are no longer in the list")
+                # Already held through `_sc_predict_service_writes`; a no-op unless that missed one (safety net).
+                self._sc_lock_services(session, ctx, missing_drafts)
                 # Update services to remove draft status
                 session.execute(
                     update(Services).filter(Services.id.in_(missing_drafts)).values({Services.is_draft: False}).execution_options(synchronize_session=False)
@@ -1531,6 +1781,7 @@ class DatabaseConfigSaveMixin(DatabaseMixinBase):
                 templates[template_row.template_id] = {}
             templates[template_row.template_id][(template_row.setting_id, template_row.suffix or 0)] = template_row.default
         ctx.templates = templates
+        ctx.fleet_port_lists = _fleet_port_lists(ctx)
 
     def _sc_process_service(
         self,
@@ -2041,6 +2292,8 @@ class DatabaseConfigSaveMixin(DatabaseMixinBase):
                 nm_anchored_slots.add((nm_multiple[anchor_base][1], anchor_suffix))
 
         for original_key, value in ctx.config.items():
+            if ctx.posted_keys is not None and original_key not in ctx.posted_keys:
+                continue  # stored context only, never written
             key = deepcopy(original_key)
             suffix = 0
             if self.SUFFIX_RX.search(key):

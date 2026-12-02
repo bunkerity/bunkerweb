@@ -9,7 +9,8 @@ from os.path import join as os_join
 from pathlib import Path
 from re import IGNORECASE, Match, compile as re_compile
 from sys import path as sys_path
-from typing import Any, Dict, NoReturn, Optional, Tuple
+from threading import local
+from typing import Any, Dict, List, NoReturn, Optional, Tuple
 from time import sleep
 from uuid import uuid4
 
@@ -32,6 +33,7 @@ from db_methods.common import (  # noqa: F401
     DEFAULT_POOL_SIZE,
     DEFAULT_POOL_TIMEOUT,
     LOCK,
+    lock_refused,
     retry_on_transient_db_errors,
     set_sqlite_pragma,
 )
@@ -156,6 +158,49 @@ def scrub_db_secret(text: str, db_string: str) -> str:
     return text
 
 
+_CREATED = local()
+
+
+class close_created_databases:
+    """Close every Database this thread builds inside the block when the block ends, however it ends.
+
+    The worker runs a job module in-process and drops it afterwards. Whatever the job built then lives in a reference cycle and is
+    only finalised by the cyclic GC, which has already cleared the weakrefs a TLS socket depends on, so the COM_QUIT written by
+    ``__del__`` fails and MariaDB logs "Aborted connection". A Database that was passed in, rather than built here, is never touched.
+
+    A class, not a ``@contextmanager``: that wrapper writes ``exc.__traceback__`` on the way out, which an exception that rejects
+    attribute writes (a frozen dataclass) turns into a different exception. ``__exit__`` here never reads, writes or replaces the
+    exception leaving the block, so the job's own error and exit code reach the caller unchanged.
+    """
+
+    def __enter__(self) -> "close_created_databases":
+        if not hasattr(_CREATED, "stack"):
+            _CREATED.stack = []  # one list per active scope on this thread, outermost first
+        self._created: List["Database"] = []
+        _CREATED.stack.append(self._created)
+        return self
+
+    def __exit__(self, exc_type, exc, tb) -> bool:
+        # Drop this scope's own list (by identity), whatever order scopes end in.
+        _CREATED.stack[:] = [scope for scope in _CREATED.stack if scope is not self._created]
+        _close_all(self._created)
+        return False
+
+
+def _close_all(databases: List["Database"]) -> None:
+    """Close and forget every Database in the list, ignoring errors."""
+    while databases:
+        with suppress(Exception):
+            databases.pop().close()
+
+
+def _exit_closing_created() -> NoReturn:
+    """``_exit`` skips the ``__exit__`` of every close_created_databases() scope, so close what this thread built in all of them, innermost first."""
+    for scope in reversed(getattr(_CREATED, "stack", [])):
+        _close_all(scope)
+    _exit(1)
+
+
 class DatabaseInitError(Exception):
     """Raised instead of exiting the process by Database(exit_on_error=False)"""
 
@@ -215,6 +260,9 @@ class Database(
     ) -> None:
         """Initialize the database. A failure exits the process, or raises DatabaseInitError without retrying a connection error when exit_on_error is False."""
         self.logger = logger
+        # close() tolerates a half-built instance, so register before anything below can exit.
+        if getattr(_CREATED, "stack", None):
+            _CREATED.stack[-1].append(self)
         self.readonly = False
         self.last_connection_retry = None
         # single underscore on purpose: name-mangled (__) attributes break once the
@@ -262,7 +310,7 @@ class Database(
             self.logger.error(message)
             if not exit_on_error:
                 raise DatabaseInitError(message)
-            _exit(1)
+            _exit_closing_created()
 
         def validate_and_update_db_string(db_string: str) -> Tuple[str, Optional[Match]]:
             """Validate and update database connection string."""
@@ -649,6 +697,9 @@ class Database(
     def _create_engine(self, uri: str, **kwargs) -> Engine:
         """Create an engine from the shared kwargs, with driver timeout defaults a caller's own connect_args override"""
         options = self._engine_kwargs | kwargs
+        # Set after the merge so no caller (retry_connection included) can turn it off: a failed write is returned as text and logged,
+        # and SQLAlchemy would render the bound values (a token, a certificate key) into it.
+        options["hide_parameters"] = True
         connect_args = self._driver_connect_args(uri)
         if connect_args:
             options["connect_args"] = connect_args | options.get("connect_args", {})
@@ -690,7 +741,7 @@ class Database(
             assert self.sql_engine is not None
         except AssertionError:
             self.logger.error("The database engine is not initialized")
-            _exit(1)
+            _exit_closing_created()
 
         session = None
         try:
@@ -701,7 +752,8 @@ class Database(
                 with suppress(Exception):
                     session.rollback()
 
-            if any(error in str(e) for error in self.READONLY_ERROR):
+            # A refused lock is classified first: its message or rendered parameters can contain a read-only marker ("Access denied" in a bound value), and flipping the shared instance to read-only blocks every write.
+            if not lock_refused(e) and any(error in str(e) for error in self.READONLY_ERROR):
                 self.logger.warning("The database is read-only, retrying in read-only mode ...")
                 with LOCK:
                     try:
@@ -714,7 +766,8 @@ class Database(
                                 self.retry_connection(fallback=True, pool_timeout=1)
                             self.retry_connection(fallback=True, log=False)
                     self.readonly = True
-            elif isinstance(e, (ConnectionRefusedError, OperationalError)) and self.database_uri_readonly:
+            # A refused lock is contention, not a lost connection: falling back would block every other write on the replica.
+            elif isinstance(e, (ConnectionRefusedError, OperationalError)) and self.database_uri_readonly and not lock_refused(e):
                 self.logger.warning("Can't connect to the database, falling back to read-only one ...")
                 with LOCK:
                     with suppress(OperationalError, DatabaseError):

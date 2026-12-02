@@ -1,0 +1,427 @@
+"""The save that follows the plugin restoration reflects the operator's current environment (BW-2535).
+
+A stateless scheduler saves once before the files of its UI/PRO plugins are restored, keeps their stored
+values (Database.save_config), snapshots the database with `get_config()`, restores the files and saves again
+through `run_config_saver`. That second save used `snapshot | {k: v for k, v in environ.items() if k in snapshot}`:
+a variable the operator removed meanwhile was read back from the snapshot and stored again, and a new one
+(`PROPLUG_MULTI_2`) was dropped because its exact key was not in the snapshot.
+
+The closure cannot be imported, so the tests run its input builder (`build_save_variables`) and then the real
+`Configurator` and `Database` exactly as `gen/save_config.py` does.
+"""
+
+import importlib.util
+import json
+import logging
+import sys
+from pathlib import Path
+from unittest.mock import patch
+
+import pytest
+
+_ROOT = Path(__file__).resolve().parents[3] / "src" / "common"
+if str(_ROOT / "gen") not in sys.path:
+    sys.path.append(str(_ROOT / "gen"))  # appended, never inserted: src/common/gen/main.py must not shadow another suite's main
+
+from Configurator import Configurator  # type: ignore  # noqa: E402
+from fixtures.engines import build_sqlite_uri, reset_schema  # noqa: E402
+from fixtures.seed import session  # noqa: E402
+from model import Global_values, Plugins, Services_settings  # noqa: E402
+from test_healthcheck_loading import _MAIN_PATH, _sandboxed_mkdir  # noqa: E402
+
+pytestmark = pytest.mark.multiengine
+
+
+@pytest.fixture(scope="module")
+def sched_main(tmp_path_factory):
+    """The scheduler's ``main`` module, loaded under a private name (``src/common/gen`` ships a ``main.py`` too)."""
+    sandbox = tmp_path_factory.mktemp("restore-pass-sandbox")
+    spec = importlib.util.spec_from_file_location("bw_scheduler_main_restore_pass", _MAIN_PATH)
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    sys.modules["bw_scheduler_main_restore_pass"] = module
+    with patch.object(Path, "mkdir", _sandboxed_mkdir(sandbox, [])):
+        spec.loader.exec_module(module)
+    yield module
+    sys.modules.pop("bw_scheduler_main_restore_pass", None)
+
+
+_LOGGER = logging.getLogger("restore-pass")
+
+_SETTING = {"default": "def", "help": "h", "regex": "^.*$", "type": "text", "label": "L"}
+_MANIFEST = {
+    "id": "proplug",
+    "name": "Proplug",
+    "description": "A plugin restored from the database",
+    "version": "1.0",
+    "stream": "no",
+    "settings": {
+        "PROPLUG_GLOBAL": {**_SETTING, "context": "global", "id": "proplug-global"},
+        "PROPLUG_MS": {**_SETTING, "context": "multisite", "id": "proplug-ms"},
+        "PROPLUG_OTHER": {**_SETTING, "context": "global", "id": "proplug-other"},
+        "PROPLUG_MULTI": {**_SETTING, "context": "global", "id": "proplug-multi", "multiple": "multi"},
+    },
+}
+_POD = {"PATH": "/usr/bin", "HOSTNAME": "pod-1", "MULTISITE": "yes", "SERVER_NAME": "app1.example.com"}
+_FIRST_POD = _POD | {
+    "PROPLUG_GLOBAL": "g-old",
+    "app1.example.com_PROPLUG_MS": "ms-old",
+    "PROPLUG_OTHER": "other-old",
+    "PROPLUG_MULTI": "m0",
+    "PROPLUG_MULTI_1": "m1",
+}
+
+
+@pytest.fixture
+def plugin_dirs(tmp_path):
+    external, pro = tmp_path / "plugins", tmp_path / "pro-plugins"
+    external.mkdir()
+    pro.mkdir()
+    return external, pro
+
+
+def _set_plugin_files(external, present):
+    folder = external / "proplug"
+    if present:
+        folder.mkdir(exist_ok=True)
+        (folder / "plugin.json").write_text(json.dumps(_MANIFEST))
+    elif folder.exists():
+        for child in folder.iterdir():
+            child.unlink()
+        folder.rmdir()
+
+
+def _save(db, plugin_dirs, variables, *, first_run):
+    """`gen/save_config.py` on an initialized database."""
+    external, pro = plugin_dirs
+    config = Configurator(str(_ROOT / "settings.json"), str(_ROOT / "core"), str(external), str(pro), dict(variables), _LOGGER)
+    _, err = db.init_tables([config.get_settings(), config.get_plugins("core"), config.get_plugins("external"), config.get_plugins("pro")])
+    assert not err, err
+    saved = db.save_config(config.get_config(db, first_run=first_run), "scheduler", changed=False, explicit_keys=config.explicit_keys)
+    assert not isinstance(saved, str), saved
+
+
+def _restart(db, plugin_dirs, pod_env, build_save_variables):
+    """A new stateless pod: nothing restored, first save, snapshot, files restored, the scheduler's second save."""
+    _set_plugin_files(plugin_dirs[0], present=False)
+    _save(db, plugin_dirs, pod_env, first_run=True)
+    snapshot = db.get_config()
+    _set_plugin_files(plugin_dirs[0], present=True)
+    _save(db, plugin_dirs, build_save_variables(snapshot, pod_env, db.get_plugins()), first_run=False)
+
+
+@pytest.fixture
+def control_db(tmp_path, quiet_logger, _clean_env):
+    """A second, independently seeded SQLite database: what a normal save does, with no restore pass behind it."""
+    from Database import Database  # type: ignore
+
+    folder = tmp_path / "control"
+    folder.mkdir()
+    uri = build_sqlite_uri(folder)
+    reset_schema(uri)
+    database = Database(quiet_logger, sqlalchemy_string=uri, log=False)
+    try:
+        yield database
+    finally:
+        database.close()
+
+
+@pytest.fixture
+def installed(db, plugin_dirs):
+    """The plugin was uploaded through the UI (method "ui") and the first pod stored the operator's values."""
+    _set_plugin_files(plugin_dirs[0], present=True)
+    _save(db, plugin_dirs, _FIRST_POD, first_run=False)
+    with session(db) as s:
+        s.query(Plugins).filter_by(id="proplug").update({Plugins.method: "ui", Plugins.type: "ui"})
+    return db
+
+
+def _globals(db, setting_id):
+    with session(db) as s:
+        rows = s.query(Global_values).filter_by(setting_id=setting_id).all()
+        return sorted((r.suffix, r.value, r.method) for r in rows)
+
+
+def _services(db, setting_id):
+    with session(db) as s:
+        return sorted((r.service_id, r.value, r.method) for r in s.query(Services_settings).filter_by(setting_id=setting_id))
+
+
+def test_unchanged_environment_is_stored_after_the_restore_pass(installed, plugin_dirs, sched_main):
+    _restart(installed, plugin_dirs, _FIRST_POD, sched_main.build_save_variables)
+
+    assert _globals(installed, "PROPLUG_GLOBAL") == [(0, "g-old", "scheduler")]
+    assert _services(installed, "PROPLUG_MS") == [("app1.example.com", "ms-old", "scheduler")]
+    assert _globals(installed, "PROPLUG_MULTI") == [(0, "m0", "scheduler"), (1, "m1", "scheduler")]
+
+
+def test_variables_removed_while_the_files_were_absent_are_pruned(installed, plugin_dirs, sched_main):
+    removed = {k: v for k, v in _FIRST_POD.items() if k not in ("PROPLUG_GLOBAL", "app1.example.com_PROPLUG_MS")}
+
+    _restart(installed, plugin_dirs, removed, sched_main.build_save_variables)
+
+    assert _globals(installed, "PROPLUG_GLOBAL") == []
+    assert _services(installed, "PROPLUG_MS") == []
+    assert _globals(installed, "PROPLUG_OTHER") == [(0, "other-old", "scheduler")]  # still set: kept
+
+
+def test_new_variables_are_stored_including_suffixed_and_service_ones(installed, plugin_dirs, sched_main):
+    added = _FIRST_POD | {"PROPLUG_MULTI_2": "m2", "PROPLUG_GLOBAL": "g-new"}
+
+    _restart(installed, plugin_dirs, added, sched_main.build_save_variables)
+
+    assert _globals(installed, "PROPLUG_MULTI") == [(0, "m0", "scheduler"), (1, "m1", "scheduler"), (2, "m2", "scheduler")]
+    assert _globals(installed, "PROPLUG_GLOBAL") == [(0, "g-new", "scheduler")]
+
+
+def test_a_service_variable_added_while_the_files_were_absent_is_stored(installed, plugin_dirs, sched_main):
+    without = {k: v for k, v in _FIRST_POD.items() if k != "app1.example.com_PROPLUG_MS"}
+    _restart(installed, plugin_dirs, without, sched_main.build_save_variables)
+    assert _services(installed, "PROPLUG_MS") == []
+
+    _restart(installed, plugin_dirs, _FIRST_POD | {"app1.example.com_PROPLUG_MS": "ms-new"}, sched_main.build_save_variables)
+
+    assert _services(installed, "PROPLUG_MS") == [("app1.example.com", "ms-new", "scheduler")]
+
+
+def test_values_owned_by_other_methods_are_not_touched(installed, plugin_dirs, sched_main):
+    with session(installed) as s:
+        s.query(Global_values).filter_by(setting_id="PROPLUG_OTHER").update({Global_values.method: "ui", Global_values.value: "from-the-ui"})
+    without = {k: v for k, v in _FIRST_POD.items() if k != "PROPLUG_OTHER"}
+
+    _restart(installed, plugin_dirs, without, sched_main.build_save_variables)
+
+    assert _globals(installed, "PROPLUG_OTHER") == [(0, "from-the-ui", "ui")]
+
+
+def _manifest_plugin(plugin_id, method, **settings):
+    """A plugin as `Database.get_plugins()` returns it: `settings` maps a setting id to its definition (`multiple` only when set)."""
+    return {
+        "id": plugin_id,
+        "method": method,
+        "settings": {setting_id: ({"multiple": multiple} if multiple else {}) for setting_id, multiple in settings.items()},
+    }
+
+
+# A core plugin (method "manual", never restored) and a UI/PRO one whose files the first save did not find. `PROXY_CACHE_VALID` (core)
+# ends with `CACHE_VALID` (PRO): both names exist in real manifests.
+_PLUGINS = [
+    _manifest_plugin("core", "manual", PROXY_CACHE_VALID=None, SERVER_NAME=None, MULTISITE=None, REVERSE_PROXY_HOST="reverse-proxy"),
+    _manifest_plugin("pro", "ui", CACHE_VALID=None, PRO_PLAIN=None, PRO_MULTI="pro-multi", PRO_X="pro-x", PRO_X_1=None),
+]
+_SERVICE = {"MULTISITE": "yes", "SERVER_NAME": "app.example"}
+
+
+def test_environment_only_keys_and_custom_confs_stay_out_of_the_save_input(sched_main):
+    snapshot = {"MULTISITE": "yes", "PRO_PLAIN": "stale"}
+    environ = {"PATH": "/usr/bin", "MULTISITE": "no", "PRO_MULTI_2": "m2", "CUSTOM_CONF_HTTP_x": "y"}
+
+    built = sched_main.build_save_variables(snapshot, environ, _PLUGINS)
+
+    assert built == {"MULTISITE": "no", "PRO_MULTI_2": "m2"}
+
+
+def test_a_core_setting_ending_with_a_restored_setting_id_stays_in_the_snapshot(sched_main):
+    """PRO `CACHE_VALID` must not swallow core `PROXY_CACHE_VALID`: global, and prefixed by a service the configuration has."""
+    snapshot = _SERVICE | {"PROXY_CACHE_VALID": "10m", "app.example_PROXY_CACHE_VALID": "1h"}
+
+    built = sched_main.build_save_variables(snapshot, dict(_SERVICE), _PLUGINS)
+
+    assert built == snapshot
+
+
+def test_a_numeric_suffix_on_a_setting_that_is_not_multiple_is_not_matched(sched_main):
+    snapshot = {"CACHE_VALID_1": "stale"}
+
+    assert sched_main.build_save_variables(snapshot, {}, _PLUGINS) == snapshot  # not the plugin's: the snapshot value stays
+    assert sched_main.build_save_variables({}, {"CACHE_VALID_1": "from-env"}, _PLUGINS) == {}  # and the environment alone does not add it
+
+
+def test_a_multiple_setting_with_a_suffix_is_matched_global_and_service_prefixed(sched_main):
+    snapshot = _SERVICE | {"PRO_MULTI": "stale", "PRO_MULTI_1": "stale", "app.example_PRO_MULTI_1": "stale", "PROXY_CACHE_VALID": "1h"}
+    environ = _SERVICE | {"PRO_MULTI_2": "m2", "app.example_PRO_MULTI_2": "m2", "app.example_PRO_PLAIN": "p"}
+
+    built = sched_main.build_save_variables(snapshot, environ, _PLUGINS)
+
+    assert built == _SERVICE | {"PRO_MULTI_2": "m2", "app.example_PRO_MULTI_2": "m2", "app.example_PRO_PLAIN": "p", "PROXY_CACHE_VALID": "1h"}
+
+
+def test_a_key_with_an_unknown_service_prefix_is_not_matched(sched_main):
+    snapshot = _SERVICE | {"other_PRO_PLAIN": "stale", "other_PRO_MULTI_1": "stale"}
+    environ = _SERVICE | {"other_PRO_PLAIN": "from-env", "ghost_PRO_PLAIN": "x"}
+
+    built = sched_main.build_save_variables(snapshot, environ, _PLUGINS)
+
+    # the snapshot keys stay (old merge: the environment overrides a key the snapshot holds), `ghost_` is in neither
+    assert built == _SERVICE | {"other_PRO_PLAIN": "from-env", "other_PRO_MULTI_1": "stale"}
+
+
+def test_a_known_service_prefix_is_matched_even_with_underscores_in_the_server_name(sched_main):
+    snapshot = {"MULTISITE": "yes", "SERVER_NAME": "my_app my", "my_app_PRO_PLAIN": "stale", "my_PRO_PLAIN": "stale"}
+    environ = {"MULTISITE": "yes", "SERVER_NAME": "my_app my"}
+
+    assert sched_main.build_save_variables(snapshot, environ, _PLUGINS) == {"MULTISITE": "yes", "SERVER_NAME": "my_app my"}
+
+
+def test_a_service_prefix_from_the_environment_alone_is_recognized(sched_main):
+    """The snapshot's `SERVER_NAME` is not the only list: a service the environment names is one the Configurator knows."""
+    built = sched_main.build_save_variables({"MULTISITE": "yes"}, _SERVICE | {"app.example_PRO_PLAIN": "p"}, _PLUGINS)
+
+    assert built == {"MULTISITE": "yes", "app.example_PRO_PLAIN": "p"}  # `SERVER_NAME` is no restored setting and not in the snapshot: out
+
+
+def test_an_ambiguous_key_is_not_the_restored_plugins(sched_main):
+    """A key read as a core and a restored setting keeps the old merge (a service named like a setting prefix); one read as restored settings only is theirs."""
+    # service `PROXY` + PRO `CACHE_VALID` reads `PROXY_CACHE_VALID` as the service's setting; the core setting reads it the other way
+    snapshot = {"MULTISITE": "yes", "SERVER_NAME": "PROXY", "PROXY_CACHE_VALID": "1h"}
+    assert sched_main.build_save_variables(snapshot, {"MULTISITE": "yes", "SERVER_NAME": "PROXY"}, _PLUGINS) == snapshot
+
+    # `PRO_X_1` is a setting of its own and also member 1 of multiple `PRO_X`
+    # both readings are restored settings: the key is the restored plugins' whatever the reading, so only the environment can set it
+    assert sched_main.build_save_variables({"PRO_X_1": "stale"}, {}, _PLUGINS) == {}
+    assert sched_main.build_save_variables({"PRO_X_1": "stale"}, {"PRO_X_1": "from-env"}, _PLUGINS) == {"PRO_X_1": "from-env"}
+    # `PRO_X_2` has one reading only
+    assert sched_main.build_save_variables({"PRO_X_2": "stale"}, {}, _PLUGINS) == {}
+
+
+@pytest.fixture
+def two_readings_manifest(monkeypatch):
+    """`PROPLUG_MULTI_1` is a setting of its own and also member 1 of multiple `PROPLUG_MULTI`: both readings belong to the restored plugin."""
+    monkeypatch.setitem(_MANIFEST["settings"], "PROPLUG_MULTI_1", {**_SETTING, "context": "global", "id": "proplug-multi-1"})
+
+
+def test_a_key_with_two_restored_readings_ends_as_after_a_normal_save(two_readings_manifest, installed, plugin_dirs, control_db, sched_main):
+    """Removing the variable resets the stored values to the declared default on a normal save, not the value the snapshot kept."""
+    pod = {k: v for k, v in _FIRST_POD.items() if k != "PROPLUG_MULTI_1"}
+
+    def outcome(database):
+        return (_globals(database, "PROPLUG_MULTI"), _globals(database, "PROPLUG_MULTI_1"))
+
+    # control: an independently seeded database, same starting state, the plugin files present throughout, a normal save from the environment
+    _set_plugin_files(plugin_dirs[0], present=True)
+    _save(control_db, plugin_dirs, _FIRST_POD, first_run=False)
+    with session(control_db) as s:
+        s.query(Plugins).filter_by(id="proplug").update({Plugins.method: "ui", Plugins.type: "ui"})
+    _save(control_db, plugin_dirs, pod, first_run=False)
+
+    _restart(installed, plugin_dirs, pod, sched_main.build_save_variables)
+
+    assert outcome(control_db) == outcome(installed)
+    assert "m1" not in [value for rows in outcome(installed) for _, value, _ in rows]
+
+
+def test_a_ui_value_for_a_setting_the_environment_also_sets_ends_as_after_a_normal_save(installed, plugin_dirs, control_db, sched_main):
+    """The environment sets `PROPLUG_OTHER`, the UI owns a different value: a normal save lets the environment's value win (owner `scheduler`)."""
+    pod = _FIRST_POD | {"PROPLUG_OTHER": "from-env"}
+
+    def seed(database):
+        with session(database) as s:
+            s.query(Global_values).filter_by(setting_id="PROPLUG_OTHER").update({Global_values.method: "ui", Global_values.value: "from-the-ui"})
+
+    def outcome(database):
+        return (_globals(database, "PROPLUG_OTHER"), _globals(database, "PROPLUG_GLOBAL"), _services(database, "PROPLUG_MS"))
+
+    # control: an independently seeded database, same starting state, the plugin files present throughout, a normal save from the environment
+    _set_plugin_files(plugin_dirs[0], present=True)
+    _save(control_db, plugin_dirs, _FIRST_POD, first_run=False)
+    with session(control_db) as s:
+        s.query(Plugins).filter_by(id="proplug").update({Plugins.method: "ui", Plugins.type: "ui"})
+    seed(control_db)
+    _save(control_db, plugin_dirs, pod, first_run=False)
+
+    seed(installed)
+    _restart(installed, plugin_dirs, pod, sched_main.build_save_variables)
+
+    expected = ([(0, "from-env", "scheduler")], [(0, "g-old", "scheduler")], [("app1.example.com", "ms-old", "scheduler")])
+    assert outcome(control_db) == expected  # what a normal save does on the current code
+    assert outcome(installed) == expected
+
+
+# Services created by the autoconf controller (Kubernetes): the scheduler's own environment names no service.
+_K8S_POD = {"PATH": "/usr/bin", "HOSTNAME": "pod-1", "MULTISITE": "yes", "SERVER_NAME": "", "PROPLUG_GLOBAL": "g-old", "PROPLUG_MS": "g-ms"}
+_AUTOCONF_SERVICES = {
+    "SERVER_NAME": "app1 app2 app3",
+    "MULTISITE": "yes",
+    "app1_SERVER_NAME": "app1",  # the controller sends every service's own SERVER_NAME
+    "app2_SERVER_NAME": "app2",
+    "app3_SERVER_NAME": "app3",
+    "app1_PROPLUG_MS": "g-ms",  # an annotation equal to the global
+    "app3_PROPLUG_MS": "svc3",
+}
+
+
+def _install_with_autoconf_services(db, plugin_dirs, pod):
+    """The plugin was uploaded through the UI, the scheduler stored its environment, then the controller created three services."""
+    _set_plugin_files(plugin_dirs[0], present=True)
+    _save(db, plugin_dirs, pod, first_run=False)
+    with session(db) as s:
+        s.query(Plugins).filter_by(id="proplug").update({Plugins.method: "ui", Plugins.type: "ui"})
+    saved = db.save_config(_AUTOCONF_SERVICES, "autoconf", changed=False)
+    assert not isinstance(saved, str), saved
+    return db
+
+
+@pytest.fixture
+def autoconf_installed(db, plugin_dirs):
+    return _install_with_autoconf_services(db, plugin_dirs, _K8S_POD)
+
+
+def _effective(db, setting_id):
+    config = db.get_config()
+    return {service: config[f"{service}_{setting_id}"] for service in ("app1", "app2", "app3")}
+
+
+def test_services_without_their_own_value_still_inherit_the_global_after_the_restore_pass(autoconf_installed, plugin_dirs, sched_main):
+    before = _services(autoconf_installed, "PROPLUG_MS")
+    assert before == [("app1", "g-ms", "autoconf"), ("app3", "svc3", "autoconf")] or before == [("app3", "svc3", "autoconf")]
+    assert _effective(autoconf_installed, "PROPLUG_MS") == {"app1": "g-ms", "app2": "g-ms", "app3": "svc3"}
+
+    _restart(autoconf_installed, plugin_dirs, _K8S_POD, sched_main.build_save_variables)
+
+    assert _services(autoconf_installed, "PROPLUG_MS") == before  # no `scheduler` row, no method change
+    assert _effective(autoconf_installed, "PROPLUG_MS") == {"app1": "g-ms", "app2": "g-ms", "app3": "svc3"}
+
+
+def test_service_rows_owned_by_autoconf_ui_and_api_keep_value_and_method_after_the_restore_pass(autoconf_installed, plugin_dirs, sched_main):
+    saved = autoconf_installed.save_config({**_AUTOCONF_SERVICES, "app2_PROPLUG_MS": "svc2"}, "autoconf", changed=False)
+    assert not isinstance(saved, str), saved
+    with session(autoconf_installed) as s:
+        s.query(Services_settings).filter_by(service_id="app3", setting_id="PROPLUG_MS").update({Services_settings.method: "ui"})
+        s.query(Services_settings).filter_by(service_id="app2", setting_id="PROPLUG_MS").update({Services_settings.method: "api"})
+    before = _services(autoconf_installed, "PROPLUG_MS")
+    assert ("app2", "svc2", "api") in before and ("app3", "svc3", "ui") in before
+
+    _restart(autoconf_installed, plugin_dirs, _K8S_POD, sched_main.build_save_variables)
+
+    assert _services(autoconf_installed, "PROPLUG_MS") == before
+
+
+def test_the_restore_pass_ends_as_a_normal_save_for_autoconf_services(autoconf_installed, plugin_dirs, control_db, sched_main):
+    def outcome(database):
+        return (_services(database, "PROPLUG_MS"), _globals(database, "PROPLUG_MS"), _globals(database, "PROPLUG_GLOBAL"))
+
+    # control: an independently seeded database, same starting state, the plugin files present throughout, a normal save from the environment
+    _install_with_autoconf_services(control_db, plugin_dirs, _K8S_POD)
+    _save(control_db, plugin_dirs, _K8S_POD, first_run=False)
+
+    _restart(autoconf_installed, plugin_dirs, _K8S_POD, sched_main.build_save_variables)
+
+    expected = ([("app3", "svc3", "autoconf")], [(0, "g-ms", "scheduler")], [(0, "g-old", "scheduler")])
+    assert outcome(control_db) == expected  # what a normal save does on the current code
+    assert outcome(autoconf_installed) == expected
+
+
+@pytest.mark.parametrize("stored_global", [None, "g-ms"], ids=["global-added-while-the-files-were-absent", "global-changed-while-the-files-were-absent"])
+def test_a_global_set_while_the_files_were_absent_is_inherited_by_the_services_without_a_row(db, plugin_dirs, sched_main, stored_global):
+    first_pod = {k: v for k, v in _K8S_POD.items() if k != "PROPLUG_MS"} | ({"PROPLUG_MS": stored_global} if stored_global else {})
+    _install_with_autoconf_services(db, plugin_dirs, first_pod)
+    rows_before = _services(db, "PROPLUG_MS")
+    assert all(method == "autoconf" for _, _, method in rows_before)
+
+    _restart(db, plugin_dirs, _K8S_POD | {"PROPLUG_MS": "g-new"}, sched_main.build_save_variables)
+
+    assert _services(db, "PROPLUG_MS") == rows_before  # no `scheduler` row holding the old or default value, no method change
+    assert _globals(db, "PROPLUG_MS") == [(0, "g-new", "scheduler")]
+    own = {service: value for service, value, _ in rows_before}
+    assert _effective(db, "PROPLUG_MS") == {service: own.get(service, "g-new") for service in ("app1", "app2", "app3")}
+    assert "app2" not in own and "app3" in own
