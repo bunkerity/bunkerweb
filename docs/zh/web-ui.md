@@ -189,7 +189,7 @@ UI 需要可访问的 scheduler /（BunkerWeb）API / redis / 数据库。
     python3 -c "from passlib import totp; print(totp.generate_secret())"
     ```
 
-    恢复码在 UI 中仅显示一次；若丢失加密密钥，将清除已存的 TOTP 秘钥。
+    恢复码在 UI 中仅显示一次；若丢失加密密钥，已存的 TOTP 秘钥将无法读取（恢复访问的方法见下方警告）。
 - 会话：默认空闲时长 12 小时（`SESSION_LIFETIME_HOURS`），每次请求刷新。`SESSION_ABSOLUTE_HOURS`（默认 `168` = 7 天）设定绝对上限——无论是否活跃，超过即强制登出。可选的会话 ID 轮换（`SESSION_ROLLING_HOURS`，默认 `0` = 关闭）按该间隔重新生成会话 ID。会话绑定 IP 与 User-Agent；`CHECK_PRIVATE_IP=no` 仅对私网放宽 IP 检查。`ALWAYS_REMEMBER=yes` 始终启用持久 Cookie。
 - 会话存储：当 `USE_REDIS=yes` 时会话存放在 Redis 中，否则存放在 `/var/lib/bunkerweb` 下的本地缓存中。Redis 停止响应，或因达到 `maxmemory` 而拒绝写入，都不再导致 Web UI 不可用：受影响的会话会转入该本地缓存；该缓存先于 Redis 读取，因此从未写入 Redis 的修改或删除不会被 Redis 仍持有的旧副本遮蔽，并会在 Redis 恢复响应后回写到 Redis。停机期间的登出或会话 ID 轮换也不会被恢复过程撤销，即使 Redis 停机时无法读取该会话本身。每次吊销都会同时写入两个存储，因此在两种情况下都持续生效。逐出不在覆盖范围内，因为 Redis 会报告成功，只是不再持有该键，所以请按你要保留的键来设置 `maxmemory`。当 Redis 拒绝一次更新时，该会话转入本地存储，并立即删除 Redis 中仍持有的副本，使该修改不会被旧版本遮蔽，也使 2FA 这类多步流程不会停留在此前状态上循环。该本地缓存按主机隔离，这在运行多个 Web UI 副本时很重要：其他副本在该副本把已转入其本地缓存的会话回写到 Redis 之前将看不到该会话，Redis 不可用期间发出的吊销仅由发出它的副本执行，而已经从自身本地缓存提供某个会话的副本，在另一个副本通过 Redis 删除该会话后，仍可能继续提供它长达 `SESSION_LIFETIME_HOURS`。`UI_USE_REDIS=no` 只让 Web UI 停用 Redis，而全局的 `USE_REDIS` 还会停止在各实例之间共享封禁与报告。
 - Redis TLS：UI 像 WAF 一样读取全局设置 `REDIS_SSL` 和 `REDIS_SSL_VERIFY`，用于它所有的 Redis TLS 连接。`REDIS_SSL_VERIFY` 默认为 `no`。若要验证位于私有 CA 之后的 Redis 或 Sentinel，请设置 `REDIS_SSL_VERIFY=yes`，并让 UI 信任签发该证书的 CA。
@@ -197,11 +197,11 @@ UI 需要可访问的 scheduler /（BunkerWeb）API / redis / 数据库。
 - 若多级代理附加 `X-Forwarded-*`，请设置 `PROXY_NUMBERS`。
 
 !!! warning "重建容器后 2FA 消失"
-    TOTP 秘钥以加密形式存放在数据库，而解密它们的密钥存放在**磁盘上**，不在数据库里。每次启动时 UI 按顺序取第一个可用来源：`/var/lib/bunkerweb/.totp_encryption_keys.json`，然后是 `TOTP_ENCRYPTION_KEYS`（别名 `TOTP_SECRETS`）。若两者都不可用，它会生成一组全新的随机密钥：已存储的秘钥再也无法解密，管理员的绑定会从数据库中删除，所有用户都必须重新绑定。
+    TOTP 秘钥以加密形式存放在数据库，而解密它们的密钥存放在**磁盘上**，不在数据库里。每次启动时 UI 按顺序取第一个可用来源：`/var/lib/bunkerweb/.totp_encryption_keys.json`，然后是 `TOTP_ENCRYPTION_KEYS`（别名 `TOTP_SECRETS`）。若两者都未设置，它会生成一组全新的随机密钥：已存储的秘钥再也无法解密，管理员的绑定会从数据库中删除，所有用户都必须重新绑定。
 
     重启容器不会有问题。真正丢失密钥的是丢失容器文件系统：先 `docker compose down` 再 `up`、修改镜像或环境变量后重建、`docker rm`，或新建 Pod。在 `bw-ui` 容器上挂载持久卷到 `/data` 即可，本页所有示例都这么做：密钥在首次启动时生成并保存在 `/data/lib`，因此 `TOTP_ENCRYPTION_KEYS` 是可选的。
 
-    仅当该卷无法持久化，或你想自行控制轮换时，才需要设置该变量。此时注意长度：像 `changeme` 这样的占位值**不是**有效密钥——密钥为 43 个字符，与 `passlib` 的 `generate_secret()` 生成的一致。无效值会被丢弃并替换为随机密钥；与未设置该变量不同，它还会阻止管理员绑定被重置，2FA 将一直不可用，直到[手动清除](troubleshooting.md#web-ui)。可以用 JSON 映射做轮换：把旧密钥与新密钥一起保留，已有绑定仍然有效。
+    仅当该卷无法持久化，或你想自行控制轮换时，才需要设置该变量。此时注意长度：像 `changeme` 这样的占位值**不是**有效密钥——密钥为 43 个字符，与 `passlib` 的 `generate_secret()` 生成的一致。无效值会被丢弃并替换为随机密钥；与未设置该变量不同，它不会删除管理员绑定，但已存储的秘钥仍无法读取，TOTP 验证码会被拒绝，直到原来的密钥恢复。若还有原密钥，请恢复它们。否则，用恢复码登录。在个人资料中，用当前密码刷新恢复码（不需要验证码），再用密码和一个新恢复码关闭双因素认证，然后重新绑定。只有在既无法恢复密钥、也无法登录时，才需要[手动重置](troubleshooting.md#web-ui)。可以用 JSON 映射做轮换：把旧密钥与新密钥一起保留，已有绑定仍然有效。
 
 !!! tip "预哈希管理员密码"
     `ADMIN_PASSWORD` 接受 **bcrypt 哈希**（`$2a$`/`$2b$`/`$2y$`）并按原样存储，明文不再留在环境文件或密钥中。跳过强度策略（源密码由你负责）；成本因子低于 `10` 会被拒绝，`10`–`11` 会记录警告（推荐 `12`+）。仅限环境创建和 `OVERRIDE_ADMIN_CREDS`；向导和个人资料页面仍需明文。
