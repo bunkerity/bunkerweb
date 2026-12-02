@@ -1,4 +1,4 @@
-FROM redhat/ubi10-init:10.2@sha256:8a43d7a3358300d8d0e0ed3e5bc4d599bd6ffbfab883bab3c72db556665a9fa5
+FROM redhat/ubi10-init:10.2@sha256:3f8a04bd77974b4594dcd50abf8ea9d2e707ade2852d21c011356ff22cff51bf
 
 ENV NGINX_VERSION=1.30.6
 
