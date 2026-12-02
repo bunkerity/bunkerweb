@@ -2,7 +2,8 @@
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import suppress
 from datetime import datetime, timedelta
-from heapq import heappush, heapreplace
+from heapq import heappush, heapreplace, nlargest
+from itertools import chain
 from json import dumps as json_dumps, loads
 from math import isfinite
 from operator import itemgetter
@@ -53,6 +54,22 @@ def decode_search_panes(search_panes: str) -> dict[str, list[str]]:
     return pane_filters
 
 
+def _loads_lenient(raw):
+    """``json.loads`` that survives invalid UTF-8 in stored bytes.
+
+    ModSecurity matched data keeps its raw bytes after CRS transformations (latin-1
+    accents, for example), so a stored report can hold bytes that strict decoding rejects.
+    Those bytes become U+FFFD; anything still not JSON raises ``ValueError`` as before.
+    ``loads`` goes first so BOM, UTF-16 and UTF-32 payloads keep the detection it does on bytes.
+    """
+    try:
+        return loads(raw)
+    except UnicodeDecodeError:
+        if not isinstance(raw, (bytes, bytearray)):
+            raise
+        return loads(bytes(raw).decode("utf-8", "replace"))
+
+
 def _copy_home_aggregates(agg: dict) -> dict:
     """Structured shallow copy of a home-aggregates dict.
 
@@ -73,6 +90,29 @@ def _copy_home_aggregates(agg: dict) -> dict:
 # Sentinel distinguishing "no redis_client argument passed" (fetch one) from an
 # explicit ``None`` (Redis disabled/unreachable — use the fallback, don't refetch).
 _REDIS_UNSET = object()
+
+
+class UnusableInstanceAPI:
+    """Stands in for the client of an instance row whose port nothing can be reached on (1.6.18 stored `5000x` and `70000`).
+
+    An `ApiCaller` with no client reports success, so the row gets a client that fails every request with the reason:
+    ping, stop and the bans answer "Can't ..." instead of "done".
+    """
+
+    def __init__(self, hostname: str, port: Any, https_port: Any) -> None:
+        self.endpoint = f"{hostname}/"
+        self.reason = f"the port stored for this instance is not usable (port: {port!r}, https port: {https_port!r}), correct it in the instance settings"
+
+    def request(self, method: str, url: str, **kwargs: Any) -> Tuple[bool, str, None, None]:
+        return False, self.reason, None, None
+
+
+def _api_caller(instance: dict) -> Tuple[ApiCaller, bool]:
+    """The `ApiCaller` of an instance row, and whether the row is usable. An unusable row is logged and answers every request with a failure."""
+    api = API.try_from_instance(instance, logger=LOGGER)
+    if api is None:
+        return ApiCaller([UnusableInstanceAPI(instance["hostname"], instance.get("port"), instance.get("https_port"))]), False  # type: ignore[list-item]
+    return ApiCaller([api]), True
 
 
 class Instance:
@@ -131,15 +171,16 @@ class Instance:
         if not instance:
             return None
 
+        api_caller, usable = _api_caller(instance)
         return Instance(
             instance["hostname"],
             instance["server_name"],
             instance["method"],
-            instance["status"],
+            instance["status"] if usable else "down",
             instance["type"],
             instance["creation_date"],
             instance["last_seen"],
-            ApiCaller([API.from_instance(instance)]),
+            api_caller,
             instance.get("enrollment_state", "none"),
             instance.get("tls_mode", "off"),
             instance.get("credential_updated_at"),
@@ -394,7 +435,7 @@ class InstancesUtils:
         crash the page or land the report in a window it does not belong to.
         """
         try:
-            report = loads(raw)
+            report = _loads_lenient(raw)
             if not isinstance(report, dict):
                 return None
             report_id = report.get("id")
@@ -413,6 +454,10 @@ class InstancesUtils:
         for field in pane_fields:
             max_values = max(0, self._REPORT_PANE_MAX_VALUES)
             top_heap: list[tuple[int, str]] = []
+            # Only labels that distinct raw keys can share are summed in a dict. Valid UTF-8 decodes
+            # one-to-one, so the two merging steps are the replacement character (invalid bytes, or a
+            # literal U+FFFD) and the empty key mapped to "N/A". Ordinary labels stay in the bounded heap.
+            collidable: dict[str, int] = {}
 
             try:
                 for raw_value, raw_count in self._iter_redis_hash(redis_client, facet_key(is_cluster(redis_client), field)):
@@ -428,6 +473,9 @@ class InstancesUtils:
                     if max_values == 0:
                         continue
 
+                    if value == "N/A" or "\ufffd" in value:
+                        collidable[value] = collidable.get(value, 0) + count
+                        continue
                     item = (count, value)
                     if len(top_heap) < max_values:
                         heappush(top_heap, item)
@@ -437,7 +485,8 @@ class InstancesUtils:
                 continue
 
             if max_values > 0:
-                pane_counts[field] = {value: {"total": count, "count": count} for count, value in sorted(top_heap, key=lambda item: (-item[0], item[1]))}
+                top = nlargest(max_values, chain(top_heap, ((count, value) for value, count in collidable.items())))
+                pane_counts[field] = {value: {"total": count, "count": count} for count, value in sorted(top, key=lambda item: (-item[0], item[1]))}
 
         return pane_counts if has_values else None
 
@@ -452,7 +501,7 @@ class InstancesUtils:
         seen_ids: set = set()
         scan_start_idx, scan_total = self._get_redis_scan_window(redis_client, max_requests)
 
-        for report in self._iter_redis_requests(redis_client, chunk_size=2000, start_index=scan_start_idx, total=scan_total):
+        for report in self._iter_redis_requests(redis_client, chunk_size=256, pipeline_batch=1, start_index=scan_start_idx, total=scan_total):
             report_id = report.get("id")
             if report_id is not None:
                 if report_id in seen_ids:
@@ -519,7 +568,7 @@ class InstancesUtils:
 
             for report_raw in raw_chunk:
                 try:
-                    report = loads(report_raw)
+                    report = _loads_lenient(report_raw)
                 except Exception:
                     continue
                 if not isinstance(report, dict):
@@ -544,24 +593,30 @@ class InstancesUtils:
 
     def get_instances(self, status: Optional[Literal["loading", "up", "down", "failover"]] = None) -> List[Instance]:
         instances_data = self.__api_client.get_instances()
-        return [
-            Instance(
-                instance["hostname"],
-                instance["name"],
-                instance["method"],
-                instance["status"],
-                instance["type"],
-                self._parse_dt(instance["creation_date"]),
-                self._parse_dt(instance["last_seen"]),
-                ApiCaller([API.from_instance(instance)]),
-                instance.get("enrollment_state", "none"),
-                instance.get("tls_mode", "off"),
-                instance.get("credential_updated_at"),
-                self.__api_client,
+        instances = []
+        for instance in instances_data:
+            # A row with an unusable port is listed as down, so the page that corrects it still renders.
+            api_caller, usable = _api_caller(instance)
+            instance_status = instance["status"] if usable else "down"
+            if status and instance_status != status:
+                continue
+            instances.append(
+                Instance(
+                    instance["hostname"],
+                    instance["name"],
+                    instance["method"],
+                    instance_status,
+                    instance["type"],
+                    self._parse_dt(instance["creation_date"]),
+                    self._parse_dt(instance["last_seen"]),
+                    api_caller,
+                    instance.get("enrollment_state", "none"),
+                    instance.get("tls_mode", "off"),
+                    instance.get("credential_updated_at"),
+                    self.__api_client,
+                )
             )
-            for instance in instances_data
-            if not status or instance["status"] == status
-        ]
+        return instances
 
     def reload_instances(self, *, instances: Optional[List[Instance]] = None) -> Union[list[str], str]:
         return [
@@ -732,7 +787,7 @@ class InstancesUtils:
         if redis_client:
             try:
                 payload = redis_client.get(f"{requests_key(is_cluster(redis_client))}:ban_evidence:{ban_id}")
-                result = resolved(loads(payload)) if payload else None
+                result = resolved(_loads_lenient(payload)) if payload else None
                 if result is not None:
                     return result
             except Exception as err:
@@ -874,7 +929,7 @@ class InstancesUtils:
                 is_desc = order_dir == "desc"
 
                 scan_start_idx, scan_total = self._get_redis_scan_window(redis_client, max_redis_requests)
-                for report in self._iter_redis_requests(redis_client, chunk_size=2000, start_index=scan_start_idx, total=scan_total):
+                for report in self._iter_redis_requests(redis_client, chunk_size=256, pipeline_batch=1, start_index=scan_start_idx, total=scan_total):
                     report_id = report.get("id")
                     if report_id is not None:
                         if report_id in seen_ids:
@@ -1333,7 +1388,14 @@ class InstancesUtils:
         for field in pane_fields:
             pane_counts[field] = {}
 
+        # The same report can come back from two workers or two instances: count it once, like the query does.
+        seen_ids: set = set()
         for report in all_reports:
+            report_id = report.get("id")
+            if report_id is not None:
+                if report_id in seen_ids:
+                    continue
+                seen_ids.add(report_id)
             for field in pane_fields:
                 value = str(report.get(field, "N/A"))
                 if value not in pane_counts[field]:

@@ -65,25 +65,66 @@ def test_the_credential_comes_from_the_declared_token(declaration):
     assert "credential" in token, f'env["API_TOKEN"] is fed from {token}, not from the declared credential'
 
 
-def test_every_key_the_reconcile_reads_is_actually_declared(declaration):
-    """The drift this exists for: `update_instances()` reads `instance["env"].get(key, default)`,
-    so a renamed or forgotten key is not an error -- the instance just comes back on the default
-    port with no credential and nothing says so."""
-    reconcile = next(
-        node for node in ast.walk(ast.parse(DB_INSTANCES.read_text(encoding="utf-8"))) if isinstance(node, ast.FunctionDef) and node.name == "update_instances"
-    )
-    read = {
-        node.args[0].value
-        for node in ast.walk(reconcile)
-        if isinstance(node, ast.Call)
+def _is_env_source(node):
+    """`x["env"]` or `x.get("env")`: the instance's environment mapping, however it is spelled."""
+    if isinstance(node, ast.Subscript):
+        return isinstance(node.slice, ast.Constant) and node.slice.value == "env"
+    return (
+        isinstance(node, ast.Call)
         and isinstance(node.func, ast.Attribute)
         and node.func.attr == "get"
-        and isinstance(node.func.value, ast.Subscript)
-        and isinstance(node.func.value.slice, ast.Constant)
-        and node.func.value.slice.value == "env"
-        and node.args
+        and bool(node.args)
         and isinstance(node.args[0], ast.Constant)
-    }
+        and node.args[0].value == "env"
+    )
+
+
+def _env_reads(function, methods, seeds=(), seen=frozenset()):
+    """Every constant key `function` reads from an instance's env.
+
+    Follows the mapping through a local alias (`env = instance["env"]`), through `(env or {})`,
+    and into a method of the same class it is passed to (`self._helper(..., instance.get("env"))`),
+    so a reshaped reconcile that reads the keys through a helper is still seen."""
+    aliases = set(seeds)
+
+    def is_env(node):
+        if isinstance(node, ast.BoolOp):
+            return any(is_env(value) for value in node.values)
+        return _is_env_source(node) or (isinstance(node, ast.Name) and node.id in aliases)
+
+    nodes = list(ast.walk(function))
+    # Aliases first, in source order: `ast.walk` is breadth-first, so a read can come before its binding.
+    for node in sorted((n for n in nodes if isinstance(n, ast.Assign)), key=lambda n: n.lineno):
+        if is_env(node.value):
+            aliases.update(target.id for target in node.targets if isinstance(target, ast.Name))
+
+    keys = set()
+    for node in nodes:
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "get" and is_env(node.func.value):
+            if node.args and isinstance(node.args[0], ast.Constant):
+                keys.add(node.args[0].value)
+        elif isinstance(node, ast.Subscript) and is_env(node.value) and isinstance(node.slice, ast.Constant):
+            keys.add(node.slice.value)
+        elif isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr in methods and node.func.attr not in seen:
+            target = methods[node.func.attr]
+            params = [arg.arg for arg in target.args.args if arg.arg != "self"]
+            passed = [params[i] for i, arg in enumerate(node.args) if i < len(params) and is_env(arg)]
+            passed += [kw.arg for kw in node.keywords if kw.arg and is_env(kw.value)]
+            if passed:
+                keys |= _env_reads(target, methods, passed, seen | {node.func.attr})
+    return keys
+
+
+def test_every_key_the_reconcile_reads_is_actually_declared(declaration):
+    """The drift this exists for: `update_instances()` reads the instance's env with
+    `.get(key, default)`, directly or through a helper it hands the mapping to, so a renamed or
+    forgotten key is not an error -- the instance just comes back on the default port with no
+    credential and nothing says so."""
+    tree = ast.parse(DB_INSTANCES.read_text(encoding="utf-8"))
+    methods = {node.name: node for node in ast.walk(tree) if isinstance(node, ast.FunctionDef)}
+    read = _env_reads(methods["update_instances"], methods)
 
     assert read, "update_instances() no longer reads instance['env'], this test is now blind"
+    # The walker must have followed the mapping into the credential helper, not only the port reads.
+    assert {"API_HTTP_PORT", "API_HTTPS_PORT", "API_TOKEN"} <= read, f"the walker lost sight of part of the reads: {sorted(read)}"
     assert read <= _keys(_env(declaration)), f"save_config.py never declares {sorted(read - _keys(_env(declaration)))}"

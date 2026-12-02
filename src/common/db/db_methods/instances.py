@@ -5,30 +5,39 @@ from hashlib import sha512
 from hmac import compare_digest
 from os import getenv
 from secrets import token_urlsafe
+from threading import Lock
+from time import sleep
 from typing import Any, Dict, List, Optional, Tuple
 
 from model import Instances, Metadata  # type: ignore
 
 from certificate_utils import decrypt_private_key, encrypt_private_key  # type: ignore
 from common_utils import is_valid_host  # type: ignore
+from ports import parse_port  # type: ignore
 
 from cryptography.exceptions import InvalidTag
 
 from sqlalchemy import delete, func, select, update
-from sqlalchemy.exc import OperationalError, ProgrammingError
 
-from .common import DatabaseMixinBase
+from .common import DatabaseMixinBase, LockRefused, lock_refused, log_lock_refusal, refuses_on_lock_loss, retry_on_snapshot_restart, tolerate_old_schema
 
 # Secure enrollment (Tier B). Fixed module constants rather than settings: an operator knob on a
 # credential-issuing TTL is a way to weaken it by accident, and nobody has asked for one.
 ENROLLMENT_TTL_DEFAULT = 900  # 15 min, the GitLab CVE-2022-0735 lesson: a join token is short-lived
 ENROLLMENT_TTL_MAX = 3600
-# Best-effort, not a hard cap: the failure write is server-side (`enroll_failures + 1`) but is
-# deliberately allowed to fail without failing the redemption, so a lost commit under contention
-# just does not count. The real bound on guessing is the rate limit on POST /instances/enroll plus
-# the TTL -- roughly 150 attempts against a 256-bit code, which is not a threat. This exists to end
-# a code that is visibly being guessed, not to be a counter you can rely on.
+# The attempt limit: the failure write is one server-side `enroll_failures + 1` and the burn is decided in the same transaction on the
+# value that increment produced, under the row lock it took, so parallel wrong guesses cannot all stop short of the threshold. A write
+# that cannot be recorded after every retry is counted in this process (`_UNRECORDED_ENROLLMENT_FAILURES`) and counts against the same
+# limit, so a guesser cannot out-run it by keeping the row contended. The API rate limit on POST /instances/enroll and the TTL bound the
+# rest. The cost of the in-process count: another API worker does not see it, so the real bound there is the limit per worker.
 ENROLLMENT_MAX_FAILURES = 5
+# A failed attempt is recorded in a fresh transaction up to this many times, a few milliseconds apart, before it is logged as lost.
+_ENROLLMENT_FAILURE_ATTEMPTS = 3
+_ENROLLMENT_FAILURE_DELAY = 0.05
+# Guesses against a code that no write recorded, per (hostname, digest of that code): a re-issued code has another digest and starts clean.
+_UNRECORDED_ENROLLMENT_FAILURES: Dict[Tuple[str, str], int] = {}
+_UNRECORDED_ENROLLMENT_LOCK = Lock()
+_UNRECORDED_ENROLLMENT_MAX_KEYS = 1024
 # Methods whose rows the control plane owns, and the only ones enrollment applies to. `manual`
 # joined them on the PO ruling of 2026-09-02: an instance declared through BUNKERWEB_INSTANCES /
 # BUNKERWEB_INSTANCE_* -- the Docker and Linux default -- must be enrollable. That is only safe
@@ -97,6 +106,28 @@ def derive_enrollment_state(enroll_code_state: str, credential_set: bool, creden
     return "enrolled" if credential_set else "none"
 
 
+# `bw_instances.name` and `server_name` are String(256) columns.
+INSTANCE_TEXT_MAX_LENGTH = 256
+
+
+def _is_instance_port(value: Any) -> bool:
+    """Whether ``value`` can be dialled: ``parse_port`` also reads 0 (a listener's "any port"), which no instance answers on."""
+    port = parse_port(value)
+    return port is not None and port >= 1
+
+
+def _invalid_instance_text(hostname: str, **columns: Optional[str]) -> Optional[str]:
+    """The refusal for an instance column that is not a text of at most ``INSTANCE_TEXT_MAX_LENGTH`` characters, else ``None``.
+
+    A longer value is refused by MariaDB and PostgreSQL only at the commit, with a driver error, and stored truncated by
+    none: say so before the write. ``None`` is not judged (an update that leaves the column alone).
+    """
+    for column, value in columns.items():
+        if value is not None and not (isinstance(value, str) and len(value) <= INSTANCE_TEXT_MAX_LENGTH):
+            return f"Invalid instance {column} for {hostname}: expected a text of at most {INSTANCE_TEXT_MAX_LENGTH} characters"
+    return None
+
+
 class DatabaseInstancesMixin(DatabaseMixinBase):
     """BunkerWeb instance registry management."""
 
@@ -118,6 +149,14 @@ class DatabaseInstancesMixin(DatabaseMixinBase):
         """Add instance."""
         if not is_valid_host(hostname):
             return f"Invalid instance hostname: {hostname}"
+
+        # A row holding `70000` makes `API.from_instance` raise on every instance round of the scheduler.
+        if not _is_instance_port(port):
+            return f"Invalid instance port for {hostname}: expected a number between 1 and 65535"
+        if not _is_instance_port(https_port):
+            return f"Invalid instance https port for {hostname}: expected a number between 1 and 65535"
+        if error := _invalid_instance_text(hostname, name=name or "manual instance", server_name=server_name):
+            return error
 
         # Resolve the keyring before the session: reading the metadata-backed keyring opens
         # one of its own and `_db_session` is not reentrant (see _decrypt_instance_credential).
@@ -164,7 +203,7 @@ class DatabaseInstancesMixin(DatabaseMixinBase):
             )
 
             if changed:
-                with suppress(ProgrammingError, OperationalError):
+                with tolerate_old_schema(session):
                     metadata = session.get(Metadata, 1)
                     if metadata is not None:
                         metadata.instances_changed = True
@@ -192,7 +231,7 @@ class DatabaseInstancesMixin(DatabaseMixinBase):
                 session.delete(db_instance)
 
             if changed:
-                with suppress(ProgrammingError, OperationalError):
+                with tolerate_old_schema(session):
                     metadata = session.get(Metadata, 1)
                     if metadata is not None:
                         metadata.instances_changed = True
@@ -219,7 +258,7 @@ class DatabaseInstancesMixin(DatabaseMixinBase):
             session.delete(db_instance)
 
             if changed:
-                with suppress(ProgrammingError, OperationalError):
+                with tolerate_old_schema(session):
                     metadata = session.get(Metadata, 1)
                     if metadata is not None:
                         metadata.instances_changed = True
@@ -265,6 +304,24 @@ class DatabaseInstancesMixin(DatabaseMixinBase):
             # that commits while the rebuild runs (a redemption, a rotation), and writing it back
             # would recreate exactly the lockout this is here to prevent. It also stops
             # `creation_date` churning on every config save for a row that never went away.
+            # What each row holds before the loop: a value that cannot be stored keeps the last one that worked.
+            previous = {
+                row.hostname: {"name": row.name, "port": row.port, "https_port": row.https_port, "server_name": row.server_name}
+                for row in session.execute(select(Instances.hostname, Instances.name, Instances.port, Instances.https_port, Instances.server_name))
+            }
+
+            def usable(hostname: str, column: str, label: str, value: Any, default: Any, is_valid) -> Any:
+                """`value` when the column can hold it, else the row's previous value, else `default`, and an error log either way."""
+                if is_valid(value):
+                    return value
+                kept = previous.get(hostname, {}).get(column)
+                fallback = kept if is_valid(kept) else default
+                self.logger.error(f"Instance {hostname}: {label} {str(value)[:64]!r} is not usable, keeping {fallback!r} ...")
+                return fallback
+
+            def is_text(value: Any) -> bool:
+                return isinstance(value, str) and len(value) <= INSTANCE_TEXT_MAX_LENGTH
+
             declared = {instance["hostname"] for instance in instances if instance.get("hostname")}
             deletion = delete(Instances).where(Instances.method == method)
             if declared:
@@ -303,12 +360,19 @@ class DatabaseInstancesMixin(DatabaseMixinBase):
                     # revocation is lifted or the row deleted (report-L-A §6b).
                     self.logger.warning(f"Instance {instance['hostname']} carries a control-plane enrollment; the {method} reconcile will not take it over")
                     continue
+                hostname = instance["hostname"]
+                env = instance["env"]
+                name = usable(hostname, "name", "name", instance.get("name", "manual instance"), "manual instance", is_text)
+                port = parse_port(usable(hostname, "port", "API_HTTP_PORT", env.get("API_HTTP_PORT", 5000), 5000, _is_instance_port))
+                https_port = parse_port(usable(hostname, "https_port", "API_HTTPS_PORT", env.get("API_HTTPS_PORT", 5443), 5443, _is_instance_port))
+                server_name = usable(hostname, "server_name", "API_SERVER_NAME", env.get("API_SERVER_NAME", "bwapi"), "bwapi", is_text)
+
                 if db_instance is not None:
-                    db_instance.name = instance.get("name", "manual instance")
-                    db_instance.port = instance["env"].get("API_HTTP_PORT", 5000)
-                    db_instance.listen_https = instance["env"].get("API_LISTEN_HTTPS", "no") == "yes"
-                    db_instance.https_port = instance["env"].get("API_HTTPS_PORT", 5443)
-                    db_instance.server_name = instance["env"].get("API_SERVER_NAME", "bwapi")
+                    db_instance.name = name
+                    db_instance.port = port
+                    db_instance.listen_https = env.get("API_LISTEN_HTTPS", "no") == "yes"
+                    db_instance.https_port = https_port
+                    db_instance.server_name = server_name
                     db_instance.type = instance.get("type", "static")
                     db_instance.status = instance.get("status", "up" if instance.get("health", True) else "down")
                     db_instance.method = instance.get("method", method)
@@ -350,11 +414,11 @@ class DatabaseInstancesMixin(DatabaseMixinBase):
                 to_put.append(
                     Instances(
                         hostname=instance["hostname"],
-                        name=instance.get("name", "manual instance"),
-                        port=instance["env"].get("API_HTTP_PORT", 5000),
-                        listen_https=instance["env"].get("API_LISTEN_HTTPS", "no") == "yes",
-                        https_port=instance["env"].get("API_HTTPS_PORT", 5443),
-                        server_name=instance["env"].get("API_SERVER_NAME", "bwapi"),
+                        name=name,
+                        port=port,
+                        listen_https=env.get("API_LISTEN_HTTPS", "no") == "yes",
+                        https_port=https_port,
+                        server_name=server_name,
                         type=instance.get("type", "static"),
                         status=instance.get("status", "up" if instance.get("health", True) else "down"),
                         method=instance.get("method", method),
@@ -370,7 +434,7 @@ class DatabaseInstancesMixin(DatabaseMixinBase):
                 )
 
             if changed:
-                with suppress(ProgrammingError, OperationalError):
+                with tolerate_old_schema(session):
                     metadata = session.get(Metadata, 1)
                     if metadata is not None:
                         metadata.instances_changed = True
@@ -422,6 +486,14 @@ class DatabaseInstancesMixin(DatabaseMixinBase):
         changed: Optional[bool] = True,
     ) -> str:
         """Update instance metadata fields (name, port, server_name, method, tls_mode, tls_fingerprint)."""
+        if error := _invalid_instance_text(hostname, name=name, server_name=server_name):
+            return error
+        for label, value in (("port", port), ("https port", https_port)):
+            if value is not None and not _is_instance_port(value):
+                return f"Invalid instance {label} for {hostname}: expected a number between 1 and 65535"
+        port = None if port is None else parse_port(port)
+        https_port = None if https_port is None else parse_port(https_port)
+
         with self._db_session() as session:
             if self.readonly:
                 return "The database is read-only, the changes will not be saved"
@@ -455,7 +527,7 @@ class DatabaseInstancesMixin(DatabaseMixinBase):
                         return f"Instance {hostname} does not exist, will not be updated."
 
                 if changed:
-                    with suppress(ProgrammingError, OperationalError):
+                    with tolerate_old_schema(session):
                         session.execute(
                             update(Metadata).filter_by(id=1).values({"instances_changed": True, "last_instances_change": datetime.now().astimezone()})
                         )
@@ -616,7 +688,7 @@ class DatabaseInstancesMixin(DatabaseMixinBase):
                     return f"Instance {hostname} does not exist, will not be updated."
 
                 if changed:
-                    with suppress(ProgrammingError, OperationalError):
+                    with tolerate_old_schema(session):
                         session.execute(
                             update(Metadata).filter_by(id=1).values({"instances_changed": True, "last_instances_change": datetime.now().astimezone()})
                         )
@@ -640,7 +712,7 @@ class DatabaseInstancesMixin(DatabaseMixinBase):
 
     def _touch_instances_changed(self, session) -> None:
         """Mark the instance registry dirty so the scheduler re-reads it."""
-        with suppress(ProgrammingError, OperationalError):
+        with tolerate_old_schema(session):
             session.execute(update(Metadata).filter_by(id=1).values({"instances_changed": True, "last_instances_change": datetime.now().astimezone()}))
 
     def issue_enrollment_code(self, hostname: str, ttl_seconds: Optional[int] = None) -> Tuple[Optional[str], str]:
@@ -686,6 +758,8 @@ class DatabaseInstancesMixin(DatabaseMixinBase):
 
         return code, ""
 
+    @refuses_on_lock_loss(result=lambda _message: (None, ENROLLMENT_REJECTED))
+    @retry_on_snapshot_restart
     def redeem_enrollment_code(self, hostname: str, code: str) -> Tuple[Optional[str], str]:
         """Redeem a join code and mint that instance's credential; returns (credential, error).
 
@@ -694,6 +768,10 @@ class DatabaseInstancesMixin(DatabaseMixinBase):
         instance enumerator. The digest is consumed in the same UPDATE that stores the credential,
         and that UPDATE is conditioned on the digest still being the one we read -- two concurrent
         redemptions of one code therefore leave exactly one winner.
+
+        MariaDB 11.6+ answers 1020 (snapshot restart) to that UPDATE when a wrong guess committed on the row after it was read. The
+        code is still valid then, so the whole redemption runs again from its read in a fresh transaction
+        (``retry_on_snapshot_restart``); a third 1020, or any other refused lock, ends in the same opaque rejection as before.
         """
         keyring = self._keyring_values()
         now = datetime.now().astimezone()
@@ -716,6 +794,13 @@ class DatabaseInstancesMixin(DatabaseMixinBase):
 
             expired = instance.enroll_token_expires_at is None or instance.enroll_token_expires_at.astimezone() <= now
             stored_hash = instance.enroll_token_hash
+            unrecorded = _UNRECORDED_ENROLLMENT_FAILURES.get((hostname, stored_hash), 0)
+
+            if unrecorded and (instance.enroll_failures or 0) + unrecorded >= ENROLLMENT_MAX_FAILURES:
+                # The limit was reached on guesses no write recorded: the code is spent, whatever is sent. Same answer as a wrong code.
+                with suppress(Exception):
+                    self._burn_enrollment_code(session, hostname, stored_hash)
+                return None, ENROLLMENT_REJECTED
 
             if not expired and compare_digest(stored_hash, provided_hash):
                 credential = token_urlsafe(48)
@@ -754,33 +839,69 @@ class DatabaseInstancesMixin(DatabaseMixinBase):
                     self._touch_instances_changed(session)
                     session.commit()
                 except BaseException as e:
+                    with suppress(Exception):
+                        session.rollback()
+                    if lock_refused(e):
+                        log_lock_refusal(self.logger, ENROLLMENT_REJECTED, e, writer="redeem_enrollment_code")
+                        raise LockRefused(ENROLLMENT_REJECTED) from e
                     self.logger.error(f"An error occurred while redeeming the enrollment code of instance {hostname}: {e}")
                     return None, ENROLLMENT_REJECTED
+                with _UNRECORDED_ENROLLMENT_LOCK:
+                    _UNRECORDED_ENROLLMENT_FAILURES.pop((hostname, stored_hash), None)
                 return credential, ""
 
-            failures = (instance.enroll_failures or 0) + 1
-            # Server-side increment: N parallel wrong guesses all read the same value, so a Python
-            # `+ 1` lets them all write the same number and the cap never arrives.
-            values: Dict[str, Any] = {"enroll_failures": Instances.enroll_failures + 1}
-            if expired or failures >= ENROLLMENT_MAX_FAILURES:
-                # Burn the code rather than lock a timer: recovery is one re-issue by an admin.
-                # This only ends the CODE. It cannot touch the credential or the revocation any
-                # more -- those live in their own columns -- which is what the old single-column
-                # state made possible: burning a code on an enrolled row stamped "none" over a row
-                # still holding a live credential.
-                values |= {
-                    "enroll_token_hash": None,
-                    "enroll_token_expires_at": None,
-                    "enroll_code_state": "none",
-                }
-            with suppress(BaseException):
-                session.execute(
-                    update(Instances).where(Instances.hostname == hostname, Instances.enroll_token_hash == stored_hash).values(values),
-                    execution_options={"synchronize_session": False},
-                )
-                session.commit()
+            # The increment and the burn decision are both made in the database, in one transaction: the first UPDATE takes the row lock
+            # and moves the counter, the second burns the code when the counter it now reads has reached the limit. Parallel wrong
+            # guesses queue on that lock, so exactly the one that crosses the limit burns. A Python `+ 1` on a value read earlier, or a
+            # burn decided on it, lets them all stop one short.
+            expired_values: Dict[str, Any] = {"enroll_token_hash": None, "enroll_token_expires_at": None, "enroll_code_state": "none"}
+            # The attempt is refused whatever happens below (wrong code or expired), so a failure that cannot be recorded never lets one
+            # through. What it must not do is vanish: each retry is a fresh transaction (the failed one is rolled back first), and a
+            # failure no retry could write is counted in this process against the same limit.
+            for attempt in range(1, _ENROLLMENT_FAILURE_ATTEMPTS + 1):
+                try:
+                    values: Dict[str, Any] = {"enroll_failures": Instances.enroll_failures + 1}
+                    if expired:
+                        # Burn the code rather than lock a timer: recovery is one re-issue by an admin. This only ends the CODE. It
+                        # cannot touch the credential or the revocation: those live in their own columns.
+                        values |= expired_values
+                    session.execute(
+                        update(Instances).where(Instances.hostname == hostname, Instances.enroll_token_hash == stored_hash).values(values),
+                        execution_options={"synchronize_session": False},
+                    )
+                    if not expired:
+                        self._burn_enrollment_code(session, hostname, stored_hash, at_limit=True, flush_only=True)
+                    session.commit()
+                    break
+                except Exception as e:
+                    with suppress(Exception):
+                        session.rollback()
+                    if attempt == _ENROLLMENT_FAILURE_ATTEMPTS:
+                        with _UNRECORDED_ENROLLMENT_LOCK:
+                            key = (hostname, stored_hash)
+                            if key not in _UNRECORDED_ENROLLMENT_FAILURES and len(_UNRECORDED_ENROLLMENT_FAILURES) >= _UNRECORDED_ENROLLMENT_MAX_KEYS:
+                                _UNRECORDED_ENROLLMENT_FAILURES.pop(next(iter(_UNRECORDED_ENROLLMENT_FAILURES)))
+                            _UNRECORDED_ENROLLMENT_FAILURES[key] = _UNRECORDED_ENROLLMENT_FAILURES.get(key, 0) + 1
+                        self.logger.error(f"Could not record a failed enrollment attempt of instance {hostname} after {attempt} tries: {type(e).__name__}")
+                    else:
+                        sleep(_ENROLLMENT_FAILURE_DELAY * attempt)
 
         return None, ENROLLMENT_REJECTED
+
+    def _burn_enrollment_code(self, session: Any, hostname: str, stored_hash: str, *, at_limit: bool = False, flush_only: bool = False) -> None:
+        """End a join code: with ``at_limit`` only when the counter, read by the statement itself, has reached the limit.
+
+        ``flush_only`` leaves the commit to the caller, so the increment and this burn are one transaction.
+        """
+        conditions = [Instances.hostname == hostname, Instances.enroll_token_hash == stored_hash]
+        if at_limit:
+            conditions.append(Instances.enroll_failures >= ENROLLMENT_MAX_FAILURES)
+        session.execute(
+            update(Instances).where(*conditions).values(enroll_token_hash=None, enroll_token_expires_at=None, enroll_code_state="none"),
+            execution_options={"synchronize_session": False},
+        )
+        if not flush_only:
+            session.commit()
 
     def revoke_instance_enrollment(self, hostname: str) -> str:
         """Clear an instance's credential and mark it revoked.
