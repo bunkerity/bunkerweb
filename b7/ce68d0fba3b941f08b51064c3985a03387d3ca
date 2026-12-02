@@ -1,0 +1,85 @@
+tests/unit/letsencrypt/test_credential_cleanup.py
+  s_e6f9966915b472::t_05443657c95b6f 1-9,11-33,47-50,66,68-123,127-204,206-233,241,246,248,254,267,276,286,291,299
+  s_13a4c845deed81::t_3fede00a43fbb7 51-65,67,247,290,297,306,310,394-425
+  s_5d63d934615df6::t_0d3d8a397c7478 10,34-42,124,240,242,255-256,266,268,275,277,285,287,295-296,304-305,308,311-393
+  s_e6f9966915b472::t_0d29d2f1f2273c 205
+  s_13a4c845deed81::t_1ddfafcff7ea53 43-46,125-126,234-239,243-245,249-253,257-265,269-274,278-284,288-289,292-294,298,300-303,307,309
+src/common/core/letsencrypt/jobs/certbot-new.py
+  s_bbea094700f3ca::t_ab3f381ee24a73 677,706,736,748-749,764,772,784,818-821,1124-1125,1128-1130,1431-1433
+  s_e6f9966915b472::t_44b61937da0c34 1529-1530
+  s_793c6977881d08::t_6dbcee72f5483e 11,89-93,98-99,109,111-123,131,1473-1476,1484
+  s_13a4c845deed81::t_17ed0a578acdc1 1477-1478,1482-1483,1485-1498
+  s_e6f9966915b472::t_50eecc8090c6ab 1468-1471
+  s_5d63d934615df6::t_cd39097acd70c5 94-97,100-108,110
+  s_5d63d934615df6::t_6cd15262e4295f 8
+  s_5d63d934615df6::t_f4b6a68db18556 124-130
+  s_419568efc82149::t_61fc73bb31ce25 12,14,76-80,990,992
+  s_419568efc82149::t_1c7f53fb2824a5 1556-1557
+  s_5d63d934615df6::t_1be8616229ee15 1479-1481
+  s_13a4c845deed81::t_7a999f6873a53a 132-133,1434,1464-1467,1472,1499
+tests/unit/letsencrypt/test_wildcard_rejection_status.py
+  s_bbea094700f3ca::t_4e1f108bac5fbb 58-68
+  s_bbea094700f3ca::t_290980abfd8ceb 1-19,21-40,42-43,45-46,50-57,69-72,75-165,167-194
+  s_bbea094700f3ca::t_96b6a05870fe47 73-74,166
+  s_bbea094700f3ca::t_d17c86d3faa5bb 20,41,44,47-49
+tests/unit/letsencrypt/test_wildcard_explicit_scopes.py
+  s_bbea094700f3ca::t_3f30e8d5060abd 22,56
+tests/unit/letsencrypt/test_wildcard_group_coverage.py
+  s_bbea094700f3ca::t_5cc11137bbd7b9 25,52
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "b7ce68d0fba3b941f08b51064c3985a03387d3ca",
+  "prompts": {},
+  "sessions": {
+    "s_13a4c845deed81": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "be90e1ea-3eb1-4d71-aa35-1215a4196f95",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_419568efc82149": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "23475f4b-db51-45c9-9d1e-d848d78f2481",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_5d63d934615df6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "154799ad-326f-4f03-902b-fa65e5264847",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_793c6977881d08": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a1d99c28-3360-4215-81f4-c8087edd7b1d",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_bbea094700f3ca": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bdc8834c-7a76-495c-ba4b-1d42679ad29d",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_e6f9966915b472": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3440884b-d0a5-4abd-8629-3087c913a105",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
