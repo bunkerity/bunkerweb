@@ -1,0 +1,27 @@
+tests/ui_handlers/setup.py
+  s_ea13fdbc095303::t_eab44ae97e105b 7-9,12
+  s_ea13fdbc095303::t_60de825408b908 23-46
+  s_ea13fdbc095303::t_aa5648e46c922c 359
+.github/workflows/integration-tests.yml
+  s_ea13fdbc095303::t_4876010fa01de7 418
+.github/plumber/README.md
+  s_ea13fdbc095303::t_ea34b3eae4773b 58-77
+.github/workflows/container-build.yml
+  s_ea13fdbc095303::t_38706327d1bc1b 159-187,191,193-204,218,220-231
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "52388d41b664121db369fdceb497ef8c80e77903",
+  "prompts": {},
+  "sessions": {
+    "s_ea13fdbc095303": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "eab8ea7d-7b90-47fd-a024-fd04bdf30e70",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

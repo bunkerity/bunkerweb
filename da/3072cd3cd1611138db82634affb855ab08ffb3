@@ -1,0 +1,27 @@
+tests/unit/letsencrypt/test_certbot_new_cache_write_status.py
+  s_419568efc82149::t_8f74fb30f7e773 1-67
+src/common/core/misc/jobs/download-plugins.py
+  s_419568efc82149::t_d5d959ee290902 406-409
+tests/unit/jobs/test_download_plugins_urls.py
+  s_419568efc82149::t_0071ffe9b3b5b3 337-356
+tests/unit/letsencrypt/test_certbot_new_hooks.py
+  s_419568efc82149::t_9e64e7ec906010 1-62
+tests/unit/letsencrypt/test_port_job_regressions.py
+  s_419568efc82149::t_2cd1b2ed1568da 28
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "da3072cd3cd1611138db82634affb855ab08ffb3",
+  "prompts": {},
+  "sessions": {
+    "s_419568efc82149": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "23475f4b-db51-45c9-9d1e-d848d78f2481",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

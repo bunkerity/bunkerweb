@@ -1,0 +1,105 @@
+src/autoconf/controllers/KubernetesController.py
+  s_93f7f392b56072::t_92226bcc41c72c 240-241
+  s_d71f2e2b616444::t_0465ac581b2e03 29-31,661-684,687,697-701,708-710,713-714,716-719,721-729,749
+  s_d71f2e2b616444::t_5745c59e8c0899 387-393,396
+  s_d71f2e2b616444::t_ba4cf3254c6457 835,842,847-849,985-989,991,1006-1007
+  s_d71f2e2b616444::t_e9303a969922ec 1031,1037,1040-1043
+src/autoconf/controllers/Controller.py
+  s_d71f2e2b616444::t_c35e11273f3b1c 247-249
+  s_73f0e15337d23c::t_54aa7c3eb3f33a 228,233-235,244
+  s_d71f2e2b616444::t_ad7a7cd46ee159 67-68
+  s_d71f2e2b616444::t_5745c59e8c0899 150,154-156
+tests/unit/autoconf/test_kubernetes_expired_watch.py
+  s_9193ae654dd2ce::t_026f2274cce913 37
+  s_d71f2e2b616444::t_8b75df10c2e510 1-36,38-213
+tests/unit/autoconf/test_gateway_list_failures.py
+  s_d71f2e2b616444::t_bee6dba4244b71 1-136
+tests/unit/autoconf/test_kubernetes_instance_health.py
+  s_d71f2e2b616444::t_9eb9fce69947d8 43
+tests/unit/autoconf/test_kubernetes_apply_retry.py
+  s_d71f2e2b616444::t_4c73d3c8242415 1-174
+tests/unit/autoconf/test_integration_database_uris.py
+  s_d71f2e2b616444::t_3cb0ca33102f8a 1-37
+tests/unit/autoconf/test_config_persist_retry.py
+  s_d71f2e2b616444::t_c35e11273f3b1c 29-31
+  s_d71f2e2b616444::t_9a999d0adfdc16 1-28,32-99,101,105-108,110-115,118-198
+  s_d71f2e2b616444::t_36e450407f63d4 100,102-104,109,116-117
+src/autoconf/Config.py
+  s_d71f2e2b616444::t_e953b118afecd1 210-211,342-343,353-354,367,369-370,375,380,391-393,396-397,399,401-402,405,407-408,413-420,424,429-430,439-442,444,446-448,450-451,454-455
+  s_eebe7f99242ff5::t_3c9eed1bb2edd2 18-28
+  s_93f7f392b56072::t_92226bcc41c72c 16-17,29-64,85-92,116,123-127,129,142,164-165,224-225,229,236,240,356
+  s_d71f2e2b616444::t_32844c0fdf483b 3,212
+tests/unit/autoconf/_port_helpers.py
+  s_f695d9a1d85c7e::t_bb76c7504772ec 6,73-75
+misc/integrations/k8s.postgres.ui.yml
+  s_d71f2e2b616444::t_530f805d9850a8 388
+tests/unit/autoconf/test_ipv6_pod_dns.py
+  s_d71f2e2b616444::t_9eb9fce69947d8 16,22
+tests/unit/autoconf/test_kubernetes_pod_without_ip.py
+  s_d71f2e2b616444::t_bc3dc4d495b1a2 4,12,48
+  s_d71f2e2b616444::t_3cebf346091d23 1-3,5-11,13-47,49-88
+tests/unit/autoconf/test_swarm_failed_listing_keeps_ids.py
+  s_d71f2e2b616444::t_009fbeed3c674b 1-41
+src/autoconf/AGENTS.md
+  s_d71f2e2b616444::t_e7e16d2a24719f 60,73
+src/autoconf/controllers/GatewayController.py
+  s_d71f2e2b616444::t_cf0e501fb4dd0f 359-360,364,411-413,417
+src/autoconf/controllers/SwarmController.py
+  s_d71f2e2b616444::t_3c942043c38ee7 116,119-121,123,129-130,132
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "52581d33ae2b7728d8265994cde8677a11052383",
+  "prompts": {},
+  "sessions": {
+    "s_73f0e15337d23c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "df8b6438-29d5-4ccd-9e66-ef51e1c6f68e",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_9193ae654dd2ce": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f34773c8-cff8-436f-96e7-c70095e41763",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_93f7f392b56072": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1ea6a-a371-7ed2-b575-c9fb7e7d1fb5",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_d71f2e2b616444": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a302ad7a-6048-492b-a313-367339266df8",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_eebe7f99242ff5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "343fb9e2-0abe-4d41-9f3e-2a59f6860d27",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_f695d9a1d85c7e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b8e914b6-b74b-4c17-b8b4-98d21c4ffa91",
+        "model": "claude-mythos-5-2"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
