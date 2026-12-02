@@ -92,7 +92,9 @@ def job(monkeypatch):
     fake = Mock()
     fake.cache_hash.return_value = None
     fake.cache_file.return_value = (True, "")
+    fake.cache_files.return_value = (True, "")
     fake.del_cache.return_value = (True, "")
+    fake.del_caches.return_value = (True, "", [])
     monkeypatch.setattr(CUSTOM_CERT, "JOB", fake)
     return fake
 
@@ -172,8 +174,9 @@ def test_configured_hostnames_takes_the_resolved_roster_not_the_environment():
 
 def test_not_configured_is_a_no_op(job, env):
     assert CUSTOM_CERT.process_default_server({"www.example.com"}) == 0
-    job.cache_file.assert_not_called()
+    job.cache_files.assert_not_called()
     job.del_cache.assert_not_called()
+    job.del_caches.assert_not_called()
 
 
 def test_clearing_the_setting_drops_the_cache(job, env):
@@ -181,7 +184,9 @@ def test_clearing_the_setting_drops_the_cache(job, env):
     # come back rather than the last override sticking forever.
     job.cache_hash.return_value = "deadbeef"
     assert CUSTOM_CERT.process_default_server({"www.example.com"}) == 1
-    assert {call.args[0] for call in job.del_cache.call_args_list} == {"default-server-cert.pem", "default-server-key.pem"}
+    job.del_caches.assert_called_once()
+    assert set(job.del_caches.call_args.args[0]) == {"default-server-cert.pem", "default-server-key.pem"}
+    job.del_cache.assert_not_called()
 
 
 def test_valid_material_is_cached(job, env):
@@ -190,13 +195,36 @@ def test_valid_material_is_cached(job, env):
 
     assert CUSTOM_CERT.process_default_server({"www.example.com"}) == 1
 
-    cached = {call.args[0]: call.args[1] for call in job.cache_file.call_args_list}
+    # One call for the pair: a certificate stored next to the previous key is a pair nginx cannot load.
+    job.cache_file.assert_not_called()
+    assert job.cache_files.call_count == 1
+    (cached,) = job.cache_files.call_args.args
     assert cached == {"default-server-cert.pem": cert, "default-server-key.pem": key}
     # PO ruling 3, and the reason this file exists: the static fallback of every service block is
     # never a cache name here.
     assert all("/var/lib/bunkerweb" not in name for name in cached)
-    for call in job.cache_file.call_args_list:
-        assert call.kwargs["service_id"] == ""  # global entry: bw_jobs_cache.service_id is NULL
+    assert job.cache_files.call_args.kwargs["service_id"] == ""  # global entry: bw_jobs_cache.service_id is NULL
+
+
+def test_a_half_stale_cache_rewrites_the_whole_pair(job, env):
+    """Certificate current, key stale: the pair is stored again as one set, never one half alone."""
+    cert, key = make_pair("unknown.test")
+    set_override(env, cert, key)
+    job.cache_hash.side_effect = lambda name, **kw: CUSTOM_CERT.bytes_hash(cert) if "cert" in name else "stale"
+    with patch.object(CUSTOM_CERT.Path, "is_file", return_value=True):
+        assert CUSTOM_CERT.process_default_server({"www.example.com"}) == 1
+    job.cache_file.assert_not_called()
+    assert job.cache_files.call_args.args[0] == {"default-server-cert.pem": cert, "default-server-key.pem": key}
+
+
+def test_a_refused_pair_write_keeps_what_was_served(job, env):
+    cert, key = make_pair("unknown.test")
+    set_override(env, cert, key)
+    job.cache_files.return_value = (False, "disk full")
+
+    assert CUSTOM_CERT.process_default_server({"www.example.com"}) == 2
+    job.del_cache.assert_not_called()
+    job.del_caches.assert_not_called()
 
 
 def test_unchanged_material_reports_no_change(job, env):
@@ -206,7 +234,7 @@ def test_unchanged_material_reports_no_change(job, env):
     job.cache_hash.side_effect = lambda name, **kw: CUSTOM_CERT.bytes_hash(cert if "cert" in name else key)
     with patch.object(CUSTOM_CERT.Path, "is_file", return_value=True):
         assert CUSTOM_CERT.process_default_server({"www.example.com"}) == 0
-    job.cache_file.assert_not_called()
+    job.cache_files.assert_not_called()
 
 
 def test_invalid_material_is_refused_without_withdrawing(job, env):
@@ -214,8 +242,9 @@ def test_invalid_material_is_refused_without_withdrawing(job, env):
     env.setenv("DEFAULT_SERVER_SSL_KEY_DATA", "not a key either")
 
     assert CUSTOM_CERT.process_default_server({"www.example.com"}) == 2
-    job.cache_file.assert_not_called()
-    job.del_cache.assert_not_called()  # what was served stays served (PO ruling 4)
+    job.cache_files.assert_not_called()
+    job.del_cache.assert_not_called()
+    job.del_caches.assert_not_called()  # what was served stays served (PO ruling 4)
 
 
 def test_mismatched_pair_is_refused(job, env):
@@ -224,7 +253,7 @@ def test_mismatched_pair_is_refused(job, env):
     set_override(env, cert, other_key)
 
     assert CUSTOM_CERT.process_default_server({"www.example.com"}) == 2
-    job.cache_file.assert_not_called()
+    job.cache_files.assert_not_called()
 
 
 def test_half_configured_is_refused(job, env):
@@ -232,7 +261,7 @@ def test_half_configured_is_refused(job, env):
     env.setenv("DEFAULT_SERVER_SSL_CERT_DATA", cert.decode())
 
     assert CUSTOM_CERT.process_default_server({"www.example.com"}) == 2
-    job.cache_file.assert_not_called()
+    job.cache_files.assert_not_called()
 
 
 def test_expired_material_is_served_with_a_warning(job, env):
@@ -242,7 +271,7 @@ def test_expired_material_is_served_with_a_warning(job, env):
     set_override(env, cert, key)
 
     assert CUSTOM_CERT.process_default_server({"www.example.com"}) == 1
-    assert job.cache_file.call_count == 2
+    assert job.cache_files.call_count == 1
 
 
 # --------------------------------------------------------------------------- the coalescence refusal
@@ -269,8 +298,9 @@ def test_a_certificate_covering_a_service_is_refused(job, env, common_name, sans
     set_override(env, cert, key)
 
     assert CUSTOM_CERT.process_default_server(configured) == 2
-    job.cache_file.assert_not_called()
+    job.cache_files.assert_not_called()
     job.del_cache.assert_not_called()
+    job.del_caches.assert_not_called()
 
 
 def test_a_certificate_that_becomes_covering_is_withdrawn(job, env):
@@ -283,10 +313,27 @@ def test_a_certificate_that_becomes_covering_is_withdrawn(job, env):
     set_override(env, cert, key)
     # The cache holds exactly this material: it was accepted before the service existed.
     job.cache_hash.side_effect = lambda name, **kw: CUSTOM_CERT.bytes_hash(cert if "cert" in name else key)
+    job.del_caches.return_value = (True, "", ["default-server-cert.pem", "default-server-key.pem"])
 
     assert CUSTOM_CERT.process_default_server({"www.example.com"}) == 1
-    assert {call.args[0] for call in job.del_cache.call_args_list} == {"default-server-cert.pem", "default-server-key.pem"}
-    job.cache_file.assert_not_called()
+    job.del_caches.assert_called_once()
+    assert set(job.del_caches.call_args.args[0]) == {"default-server-cert.pem", "default-server-key.pem"}
+    # compared and deleted under one lock: the withdrawal itself holds the refused certificate's checksum
+    assert job.del_caches.call_args.kwargs["expected"] == {"default-server-cert.pem": CUSTOM_CERT.bytes_hash(cert)}
+    job.del_cache.assert_not_called()
+    job.cache_files.assert_not_called()
+
+
+def test_a_pair_replaced_before_the_withdrawal_takes_its_lock_is_left_alone(job, env):
+    """The look at the cache and the deletion were two steps: a concurrent writer could replace the refused pair with a valid one in between and the withdrawal
+    removed the replacement. The withdrawal now says, inside its own lock, that nothing it was asked to remove was still there."""
+    cert, key = make_pair("unknown.test", ("*.example.com",))
+    set_override(env, cert, key)
+    job.cache_hash.side_effect = lambda name, **kw: CUSTOM_CERT.bytes_hash(cert if "cert" in name else key)  # what the look found
+    job.del_caches.return_value = (True, "", [])  # what the lock found: the pair is no longer the refused one
+
+    assert CUSTOM_CERT.process_default_server({"www.example.com"}) == 2, "refused, nothing withdrawn: the cache is left exactly as it was"
+    job.cache_files.assert_not_called()
 
 
 def test_a_different_cached_certificate_is_not_withdrawn(job, env):
@@ -298,7 +345,8 @@ def test_a_different_cached_certificate_is_not_withdrawn(job, env):
 
     assert CUSTOM_CERT.process_default_server({"www.example.com"}) == 2
     job.del_cache.assert_not_called()
-    job.cache_file.assert_not_called()
+    job.del_caches.assert_not_called()
+    job.cache_files.assert_not_called()
 
 
 def test_a_neighbouring_name_is_not_refused(job, env):
@@ -328,5 +376,23 @@ def test_the_service_id_seam_is_a_parameter(job, env):
     set_override(env, cert, key)
 
     assert CUSTOM_CERT.process_default_server({"www.example.com"}, service_id="default-server") == 1
-    for call in job.cache_file.call_args_list:
-        assert call.kwargs["service_id"] == "default-server"
+    job.cache_file.assert_not_called()
+    assert job.cache_files.call_args.kwargs["service_id"] == "default-server"
+
+
+def test_a_refused_removal_of_a_cleared_override_is_a_failure(job, env):
+    """The rows still hold the override and its key, so the removal did not happen: exit "changed" would ship nothing and acknowledge it."""
+    job.cache_hash.return_value = "deadbeef"
+    job.del_caches.return_value = (False, "An error occurred while saving job caches", [])
+
+    assert CUSTOM_CERT.process_default_server({"www.example.com"}) == 2
+
+
+def test_a_refused_withdrawal_of_a_covering_certificate_is_a_failure(job, env):
+    cert, key = make_pair("unknown.test", ("*.example.com",))
+    set_override(env, cert, key)
+    job.cache_hash.side_effect = lambda name, **kw: CUSTOM_CERT.bytes_hash(cert if "cert" in name else key)
+    job.del_caches.return_value = (False, "An error occurred while saving job caches", [])
+
+    assert CUSTOM_CERT.process_default_server({"www.example.com"}) == 2
+    job.cache_files.assert_not_called()

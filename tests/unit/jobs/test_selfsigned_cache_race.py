@@ -25,21 +25,15 @@ def test_generated_files_are_cached_even_if_the_cache_tree_is_swapped(tmp_path):
             self.results = []
             self.calls = []
 
-        def cache_file(self, name, content, *, service_id="", overwrite_file=True):
-            try:
-                payload = content if isinstance(content, bytes) else Path(content).read_bytes()
-            except FileNotFoundError as exc:
-                self.results.append((name, False))
-                return False, str(exc)
-
-            self.calls.append((name, payload, isinstance(content, bytes)))
-            self.results.append((name, True))
-            cache_path = self.cache_root / service_id / name
-            if overwrite_file or not cache_path.is_file():
+        def cache_files(self, files, *, service_id=""):
+            for name, content in files.items():
+                self.calls.append((name, content, isinstance(content, bytes)))
+                self.results.append((name, True))
+                cache_path = self.cache_root / service_id / name
                 cache_path.parent.mkdir(parents=True, exist_ok=True)
-                cache_path.write_bytes(payload)
-            if len(self.calls) == 1:
-                shutil.rmtree(cache_root, ignore_errors=True)
+                cache_path.write_bytes(content)
+                if len(self.calls) == 1:
+                    shutil.rmtree(cache_root, ignore_errors=True)
             return True, "success"
 
     def fake_run(command, **_kwargs):
@@ -92,13 +86,12 @@ def test_regenerated_files_replace_existing_cache_files(tmp_path):
         def __init__(self):
             self.calls = []
 
-        def cache_file(self, name, content, *, service_id="", overwrite_file=True):
-            payload = content if isinstance(content, bytes) else Path(content).read_bytes()
-            self.calls.append((name, payload, overwrite_file))
-            cache_path = cache_root / service_id / name
-            if overwrite_file or not cache_path.is_file():
+        def cache_files(self, files, *, service_id=""):
+            for name, content in files.items():
+                self.calls.append((name, content, True))
+                cache_path = cache_root / service_id / name
                 cache_path.parent.mkdir(parents=True, exist_ok=True)
-                cache_path.write_bytes(payload)
+                cache_path.write_bytes(content)
             return True, "success"
 
     def fake_run(command, **_kwargs):

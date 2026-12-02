@@ -48,7 +48,7 @@ def test_the_cn_is_the_first_name_that_fits_64_characters():
 def _generate(tmp_path, subj, server_names, *, cached=None):
     stored = {}
     job = Mock()
-    job.cache_file.side_effect = lambda name, content, service_id=None: stored.__setitem__(name, content) or (True, None)
+    job.cache_files.side_effect = lambda files, service_id=None: stored.update(files) or (True, None)
     job.get_cache.side_effect = lambda name, service_id=None: (cached or stored).get(name)
     with patch.object(SELF_SIGNED, "JOB", job), patch.object(SELF_SIGNED, "sep", str(tmp_path)):
         ret, status = SELF_SIGNED.generate_cert(server_names[0], "365", subj, tmp_path / "selfsigned", server_names)

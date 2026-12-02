@@ -42,7 +42,7 @@ from os import (
 )
 from os.path import lexists
 from pathlib import Path
-from re import compile as re_compile, escape as re_escape
+from re import DOTALL, compile as re_compile, escape as re_escape
 from shutil import copy2 as shutil_copy2, copystat as shutil_copystat, rmtree
 from stat import S_IMODE, S_ISDIR, S_ISFIFO, S_ISLNK, S_ISREG
 from tarfile import FIFOTYPE, REGTYPE, SYMTYPE, TarFile, TarInfo
@@ -348,22 +348,64 @@ def _open_below(name: str, flags: int, directory: int) -> int | None:
         raise
 
 
-def _scan_directory(descriptor: int, prefix: str, refuse, carry_fifo: bool) -> list:
+# What this code itself leaves beside a cache file, and nothing else: a staged write (`.<name>.<8 characters>.bw-tmp`, from `NamedTemporaryFile(prefix=".<name>.",
+# suffix=".bw-tmp")` in `jobs._stage_file` and `cache_restore.write_atomic`) and the backup an older build moved a withdrawn file to (`.<name>.pending-delete`).
+# A plugin file called `report.pending-delete` or `x.bw-tmp` has no leading dot and no random part: it is a cache file and is published.
+_STAGED_CACHE_NAME = re_compile(r"\.(?P<target>.+)\.[a-z0-9_]{8}\.bw-tmp", DOTALL)
+# What `Job.cache_files` stages (`.<name>.set.<8 characters>.bw-tmp`): written only under the cache publication lock, so one met while holding that lock is the
+# orphan of a process that died inside a set.
+_STAGED_SET_NAME = re_compile(r"\.(?P<target>.+)\.set\.[a-z0-9_]{8}\.bw-tmp", DOTALL)
+_BACKUP_CACHE_NAME = re_compile(r"\.(?P<target>.+)\.pending-delete", DOTALL)
+
+
+def is_internal_cache_name(name: str) -> bool:
+    """Whether `name` (a base name) is a temporary of this code's own writers, which must never be copied out of the cache for an instance."""
+    return _STAGED_CACHE_NAME.fullmatch(name) is not None or _BACKUP_CACHE_NAME.fullmatch(name) is not None
+
+
+def staged_target(name: str) -> str | None:
+    """The file a write staged under `name` was for (None when `name` is no staged write of this code)."""
+    match = _STAGED_CACHE_NAME.fullmatch(name)
+    return match["target"] if match else None
+
+
+def staged_set_target(name: str) -> str | None:
+    """The file `Job.cache_files` staged `name` for (None when `name` is not one of its temporaries)."""
+    match = _STAGED_SET_NAME.fullmatch(name)
+    return match["target"] if match else None
+
+
+def backup_target(name: str) -> str | None:
+    """The file an older build moved aside as `name` when it withdrew it (None when `name` is not such a backup)."""
+    match = _BACKUP_CACHE_NAME.fullmatch(name)
+    return match["target"] if match else None
+
+
+def cache_copy_ignore(_directory, names) -> list[str]:
+    """`shutil.copytree(ignore=...)` for a copy of the cache: leaves out the internal temporaries. A directory is never one (a name of the convention that is a
+    directory is a plugin's directory and is copied)."""
+    return [name for name in names if is_internal_cache_name(name) and not Path(_directory, name).is_dir()]
+
+
+def _scan_directory(descriptor: int, prefix: str, refuse, carry_fifo: bool, skip=None) -> list:
     """What the walk may archive below the open directory, as `(name, type, detail)` in the order `TarFile.add` lists it: `dir` (detail: its own list), `link`
     (its target), `file`, `fifo`. Each entry is looked at with `lstat` relative to its parent descriptor and a directory is opened with `O_NOFOLLOW`; nothing else
     is opened. A socket, a device, a FIFO where none may be, and a name that is no longer what it was listed as are refused with `refuse(relative)`.
+    A regular file `skip(name)` is true for is left out, silently: it is neither archived nor copied nor counted.
     """
     entries = []
     for name in sorted(os.listdir(descriptor)):
         relative = prefix + name
         status = os.stat(name, dir_fd=descriptor, follow_symlinks=False)
+        if skip is not None and S_ISREG(status.st_mode) and skip(name):
+            continue
         if S_ISDIR(status.st_mode):
             below = _open_below(name, O_RDONLY | O_DIRECTORY, descriptor)
             if below is None:
                 refuse(relative)
                 continue
             try:
-                entries.append((name, "dir", _scan_directory(below, relative + "/", refuse, carry_fifo)))
+                entries.append((name, "dir", _scan_directory(below, relative + "/", refuse, carry_fifo, skip)))
             finally:
                 os_close(below)
         elif S_ISLNK(status.st_mode):
@@ -651,6 +693,11 @@ class PinnedDirectory(os.PathLike):
         self.overrides = overrides or {}
 
     @property
+    def _skip(self):
+        """What the cache kind leaves out of an archive and of a copy: the internal temporaries, also those a recovery state captured by an earlier build holds."""
+        return is_internal_cache_name if self.kind == "cache" else None
+
+    @property
     def fd(self) -> int:
         if self._tree.closed:
             raise ValueError(f"the recovery state {self.path} is closed")
@@ -720,7 +767,7 @@ class PinnedDirectory(os.PathLike):
                 self._tree.refused.append(entry)
 
         configuration = self.kind == "nginx"
-        entries = _scan_directory(self.fd, "", refuse, carry_fifo=not configuration)
+        entries = _scan_directory(self.fd, "", refuse, carry_fifo=not configuration, skip=self._skip)
         dropped = _refused_links(entries)
         for relative in dropped:
             refuse(relative)
@@ -763,7 +810,7 @@ class PinnedDirectory(os.PathLike):
         are not the ones that were sent, raises `CaptureChanged` and nothing is kept. A directory that was never archived is copied as it is.
         """
         met = []
-        entries = _scan_directory(self.fd, "", met.append, carry_fifo=self.kind != "nginx")
+        entries = _scan_directory(self.fd, "", met.append, carry_fifo=self.kind != "nginx", skip=self._skip)
         met += _refused_links(entries)
         if met:
             members = tuple(f"{self.kind}/{name}" if self.kind else name for name in met[:5])

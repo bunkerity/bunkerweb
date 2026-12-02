@@ -94,7 +94,6 @@ def process_ssl_data(data: str, file_path: Optional[str], data_type: Literal["ce
 
 def check_cert(cert_file: Union[Path, bytes], key_file: Union[Path, bytes], first_server: str) -> Tuple[bool, Union[str, BaseException]]:
     try:
-        ret = False
         if not cert_file or not key_file:
             return False, "Both variables CUSTOM_SSL_CERT and CUSTOM_SSL_KEY have to be set to use custom certificates"
 
@@ -128,27 +127,19 @@ def check_cert(cert_file: Union[Path, bytes], key_file: Union[Path, bytes], firs
         if cert_state != "valid":
             LOGGER.warning(f"{first_server}: custom certificate is {cert_state.replace('_', ' ')} (valid from {parsed['valid_from']} to {parsed['valid_to']})")
 
-        cert_hash = bytes_hash(cert_file)
-        old_hash = JOB.cache_hash("cert.pem", service_id=first_server)
-        cert_path = Path(sep, "var", "cache", "bunkerweb", "customcert", first_server, "cert.pem")
-        if old_hash != cert_hash or not cert_path.is_file():
-            ret = True
-            cached, err = JOB.cache_file("cert.pem", cert_file, service_id=first_server, checksum=cert_hash, delete_file=False)
-            if not cached:
-                LOGGER.error(f"Error while caching custom-cert cert.pem file : {err}")
-                return False, err
+        cache_dir = Path(sep, "var", "cache", "bunkerweb", "customcert", first_server)
+        pair = {"cert.pem": cert_file, "key.pem": key_file}
+        if all(JOB.cache_hash(name, service_id=first_server) == bytes_hash(content) and cache_dir.joinpath(name).is_file() for name, content in pair.items()):
+            return False, ""
 
-        key_hash = bytes_hash(key_file)
-        old_hash = JOB.cache_hash("key.pem", service_id=first_server)
-        key_path = Path(sep, "var", "cache", "bunkerweb", "customcert", first_server, "key.pem")
-        if old_hash != key_hash or not key_path.is_file():
-            ret = True
-            cached, err = JOB.cache_file("key.pem", key_file, service_id=first_server, checksum=key_hash, delete_file=False)
-            if not cached:
-                LOGGER.error(f"Error while caching custom-key key.pem file : {err}")
-                return False, err
+        # The certificate and its key are cached as one unit: a certificate stored next to the previous key (a failed second write, a killed worker) is a pair
+        # nginx cannot load, and the cache would deliver it. Either both are stored or the previous pair stays.
+        cached, err = JOB.cache_files(pair, service_id=first_server)
+        if not cached:
+            LOGGER.error(f"Error while caching custom-cert pair : {err}")
+            return False, err
 
-        return ret, ""
+        return True, ""
     except BaseException as e:
         return False, e
 
@@ -244,8 +235,14 @@ def process_default_server(configured_hostnames: Set[str], service_id: str = "")
         # Not configured, or just cleared: drop the cache so the internal certificate comes back.
         if not JOB.cache_hash(DEFAULT_SERVER_CERT_CACHE, service_id=service_id) and not JOB.cache_hash(DEFAULT_SERVER_KEY_CACHE, service_id=service_id):
             return 0
-        JOB.del_cache(DEFAULT_SERVER_CERT_CACHE, service_id=service_id)
-        JOB.del_cache(DEFAULT_SERVER_KEY_CACHE, service_id=service_id)
+        # One set in one transaction: a removal the database refused leaves the override and its key stored, and exit 1 would ship nothing yet look done.
+        withdrawn, err, removed = JOB.del_caches((DEFAULT_SERVER_CERT_CACHE, DEFAULT_SERVER_KEY_CACHE), service_id=service_id)
+        if not withdrawn:
+            LOGGER.error(
+                f"The default server certificate override could not be removed : {err}. It keeps being served, the removal is retried on the next run."
+            )
+            # Files that left the cache although the outcome is unknown: 3 fails the run AND publishes, so the push settles the cache against the rows.
+            return 3 if removed else 2
         # Same rule as the "applied" message below : where no default server block is rendered, the
         # internal leaf is not what comes back -- the configured service's own block answers, with
         # its own certificate. Saying otherwise names a control the operator does not have.
@@ -310,9 +307,22 @@ def process_default_server(configured_hostnames: Set[str], service_id: str = "")
         # actually reaches the instances (exit 1 is the only thing that ships the cache).
         # A DIFFERENT, previously vetted certificate in the cache is left alone -- that is the case
         # PO ruling 2 is written about.
-        if JOB.cache_hash(DEFAULT_SERVER_CERT_CACHE, service_id=service_id) == bytes_hash(cert_pem):
-            JOB.del_cache(DEFAULT_SERVER_CERT_CACHE, service_id=service_id)
-            JOB.del_cache(DEFAULT_SERVER_KEY_CACHE, service_id=service_id)
+        refused_hash = bytes_hash(cert_pem)
+        if JOB.cache_hash(DEFAULT_SERVER_CERT_CACHE, service_id=service_id) == refused_hash:
+            # The look above and the deletion are one step: the withdrawal compares under its own lock, so a pair another writer replaced in between survives.
+            withdrawn, err, removed = JOB.del_caches(
+                (DEFAULT_SERVER_CERT_CACHE, DEFAULT_SERVER_KEY_CACHE), service_id=service_id, expected={DEFAULT_SERVER_CERT_CACHE: refused_hash}
+            )
+            if not withdrawn:
+                # Still cached, so still pushed: the failure bit keeps the retry, and the next run finds the same material and withdraws it again.
+                LOGGER.error(
+                    f"The default server certificate that covers a configured service could not be withdrawn : {err}. The withdrawal is retried on the next run."
+                )
+                # `removed` is not empty when the files left the cache and the database did not say whether the rows went: publishing settles the cache against them.
+                return 3 if removed else 2
+            if not removed:
+                # What is cached is no longer the refused material (a writer replaced it): nothing was withdrawn, the replacement stays.
+                return 2
             LOGGER.error(
                 f"The default server certificate that was being served has been WITHDRAWN because a configured service now uses {covered}. "
                 "The default server falls back to the internal self-signed certificate until a certificate covering no configured "
@@ -327,24 +337,18 @@ def process_default_server(configured_hostnames: Set[str], service_id: str = "")
     if cert_state != "valid":
         LOGGER.warning(f"The default server certificate is {cert_state.replace('_', ' ')} (valid from {parsed['valid_from']} to {parsed['valid_to']}).")
 
-    changed = False
-    for cache_name, content in ((DEFAULT_SERVER_CERT_CACHE, cert_pem), (DEFAULT_SERVER_KEY_CACHE, key_pem)):
-        checksum = bytes_hash(content)
-        cache_path = Path(sep, "var", "cache", "bunkerweb", "customcert", service_id, cache_name)
-        if JOB.cache_hash(cache_name, service_id=service_id) == checksum and cache_path.is_file():
-            continue
-        cached, err = JOB.cache_file(cache_name, content, service_id=service_id, checksum=checksum, delete_file=False)
-        if not cached:
-            LOGGER.error(
-                f"The default server certificate could not be cached ({cache_name}) : {err}. "
-                "The default server keeps serving the certificate it was already serving."
-            )
-            return 2
-        changed = True
-
-    if not changed:
+    pair = {DEFAULT_SERVER_CERT_CACHE: cert_pem, DEFAULT_SERVER_KEY_CACHE: key_pem}
+    cache_dir = Path(sep, "var", "cache", "bunkerweb", "customcert", service_id)
+    if all(JOB.cache_hash(name, service_id=service_id) == bytes_hash(content) and cache_dir.joinpath(name).is_file() for name, content in pair.items()):
         LOGGER.info("No change in the default server certificate.")
         return 0
+
+    # Stored as one unit, the whole pair whenever either half differs (which also repairs a half-stale cache): a certificate cached next to the previous key
+    # is a pair nginx cannot load, and the cache would deliver it.
+    cached, err = JOB.cache_files(pair, service_id=service_id)
+    if not cached:
+        LOGGER.error(f"The default server certificate could not be cached : {err}. The default server keeps serving the certificate it was already serving.")
+        return 2
 
     subject = parsed["common_name"] or ", ".join(sorted(certificate_names)) or "the supplied material"
     if not servable:
@@ -439,18 +443,18 @@ try:
                     "Variables (CUSTOM_SSL_CERT or CUSTOM_SSL_CERT_DATA) and (CUSTOM_SSL_KEY or CUSTOM_SSL_KEY_DATA) "
                     f"have to be set and valid to use custom certificates for {first_server}"
                 )
-                status = 2
+                status |= 2
                 continue
 
             LOGGER.info(f"Checking certificate for {first_server} ...")
             need_reload, err = check_cert(cert_file, key_file, first_server)
             if isinstance(err, BaseException):
                 LOGGER.error(f"Exception while checking {first_server}'s certificate, skipping ... \n{err}")
-                status = 2
+                status |= 2
                 continue
             elif err:
                 LOGGER.warning(f"Error while checking {first_server}'s certificate : {err}")
-                status = 2
+                status |= 2
                 continue
             # Mirror the material into the central inventory so the certificate is visible and
             # manageable from the certificates page, which this provider has no UI of its own for.
@@ -471,31 +475,36 @@ try:
 
             if need_reload:
                 LOGGER.info(f"Detected change in {first_server}'s certificate")
-                status = 1
+                status |= 1
                 continue
 
             LOGGER.info(f"No change in {first_server}'s certificate")
 
     for first_server in skipped_servers:
-        JOB.del_cache("cert.pem", service_id=first_server)
-        JOB.del_cache("key.pem", service_id=first_server)
+        # Only a pair that was stored and is now gone is a change: the instances keep serving it until the cache is pushed. One already absent changes nothing.
+        # The withdrawal itself says what it found stored (decided inside the lock: a pair another run wrote in between is not mistaken for absent).
+        withdrawn, err, stored = JOB.del_caches(("cert.pem", "key.pem"), service_id=first_server)
+        if not withdrawn:
+            LOGGER.error(f"Could not remove the stored custom certificate of {first_server} : {err}")
+            status |= 2
+        # On a failure `stored` holds the files that left the cache although the outcome is unknown: both bits, so the run fails and the push settles it.
+        if stored:
+            status |= 1
 
     # Services this provider no longer covers must lose their attachment, otherwise the
     # inventory would keep serving a certificate whose setting has just been turned off.
     if sync_err := JOB.db.sync_managed_attachments("customcert", managed_servers):
         LOGGER.error(f"Could not sync the custom certificate attachments : {sync_err}")
 
-    # Never overwrite a status the service loop already set. Exit 1 is the ONLY thing that ships
-    # the cache to the instances and asks for a reload (src/worker/tasks.py), so promoting a 2 over
-    # a 1 would silently drop a delivery -- either a service certificate that genuinely changed, or
-    # this branch's own withdrawal. The refusal is already loud in the log and, on its own, still
-    # reaches the exit code through this line.
-    if status == 0:
-        status = default_server_status
+    # The two bits add up, whichever side set which: 1 = something changed, 2 = something failed, 3 = both. Exit 1 is what ships the cache to the instances
+    # and asks for a reload, 3 ships it too and records the run as failed (src/worker/tasks.py, CHANGED_CODES), while a plain 2 publishes nothing. Replacing
+    # one by the other dropped a delivery (a changed default-server certificate next to a failed service) or hid a failure (a refused default-server override
+    # next to a changed service certificate).
+    status |= default_server_status
 except SystemExit as e:
     status = e.code
 except BaseException as e:
-    status = 2
+    status |= 2
     LOGGER.debug(format_exc())
     LOGGER.error(f"Exception while running custom-cert.py :\n{e}")
 

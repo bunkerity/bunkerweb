@@ -250,14 +250,12 @@ def generate_cert(first_server: str, days: str, subj: str, self_signed_path: Pat
             LOGGER.error(f"Self-signed certificate generation failed for {first_server}")
             return False, 2
 
-        # Cache bytes so a cache-tree swap cannot remove either source between calls.
-        cached, err = JOB.cache_file("cert.pem", cert_path.read_bytes(), service_id=first_server)
+        # Cache bytes so a cache-tree swap cannot remove either source between calls. The pair is cached as one unit (the rows in one transaction, the files
+        # replaced back to back): when it fails the previous pair is what stays, never the new certificate with the previous key.
+        cached, err = JOB.cache_files({"cert.pem": cert_path.read_bytes(), "key.pem": key_path.read_bytes()}, service_id=first_server)
         if not cached:
-            LOGGER.error(f"Error while caching self-signed cert.pem file for {first_server} : {err}")
-
-        cached, err = JOB.cache_file("key.pem", key_path.read_bytes(), service_id=first_server)
-        if not cached:
-            LOGGER.error(f"Error while caching self-signed {first_server}.key file : {err}")
+            LOGGER.error(f"Error while caching the self-signed certificate and key for {first_server} : {err}")
+            return False, 2
 
     LOGGER.info(f"Successfully generated self-signed certificate for {first_server}")
     return True, 1
@@ -294,20 +292,29 @@ try:
 
             LOGGER.info(f"Service {first_server} is using self-signed SSL certificates, checking ...")
 
-            ret, ret_status = generate_cert(
-                first_server,
-                getenv(f"{first_server}_SELF_SIGNED_SSL_EXPIRY", "365") if multisite else getenv("SELF_SIGNED_SSL_EXPIRY", "365"),
-                getenv(f"{first_server}_SELF_SIGNED_SSL_SUBJ", "/CN=www.example.com/") if multisite else getenv("SELF_SIGNED_SSL_SUBJ", "/CN=www.example.com/"),
-                self_signed_path,
-                getenv(f"{first_server}_SERVER_NAME", first_server).split() if multisite else all_servers,
-            )
-            if not ret:
-                skipped_servers.append(first_server)
-            else:
+            try:
+                ret, ret_status = generate_cert(
+                    first_server,
+                    getenv(f"{first_server}_SELF_SIGNED_SSL_EXPIRY", "365") if multisite else getenv("SELF_SIGNED_SSL_EXPIRY", "365"),
+                    (
+                        getenv(f"{first_server}_SELF_SIGNED_SSL_SUBJ", "/CN=www.example.com/")
+                        if multisite
+                        else getenv("SELF_SIGNED_SSL_SUBJ", "/CN=www.example.com/")
+                    ),
+                    self_signed_path,
+                    getenv(f"{first_server}_SERVER_NAME", first_server).split() if multisite else all_servers,
+                )
+            except Exception as e:
+                # One service raising must not end the run for the ones after it, nor hide the changes already made.
+                LOGGER.debug(format_exc())
+                LOGGER.error(f"Error while checking the self-signed certificate and key for {first_server}: {e}")
+                ret, ret_status = False, 2
+            # A failed generation keeps the previous pair in the cache, so the service stays managed: only a service that is switched off is dropped.
+            managed_servers.append(first_server)
+            if ret:
                 # Mirror the material into the central inventory so the certificate is visible
                 # and manageable from the certificates page, which this provider has no UI of
                 # its own for.
-                managed_servers.append(first_server)
                 certificate = JOB.get_cache("cert.pem", service_id=first_server)
                 private_key = JOB.get_cache("key.pem", service_id=first_server)
                 if certificate and private_key:
@@ -325,11 +332,19 @@ try:
                         LOGGER.error(f"Could not add {first_server}'s certificate to the inventory : {import_err}")
                 else:
                     LOGGER.error(f"Could not read {first_server}'s generated certificate back from the cache, skipping its inventory entry")
-            status = ret_status
+            # 1 = something changed, 2 = something failed: both stay on the run, the last service must not decide it.
+            status |= ret_status
 
     for first_server in skipped_servers:
-        JOB.del_cache("cert.pem", service_id=first_server)
-        JOB.del_cache("key.pem", service_id=first_server)
+        # Only a pair that was stored and is now gone is a change: the instances keep serving it until the cache is pushed. One already absent changes nothing.
+        # The withdrawal itself says what it found stored (decided inside the lock: a pair another run wrote in between is not mistaken for absent).
+        withdrawn, err, stored = JOB.del_caches(("cert.pem", "key.pem"), service_id=first_server)
+        if not withdrawn:
+            LOGGER.error(f"Could not remove the stored self-signed certificate of {first_server} : {err}")
+            status |= 2
+        # On a failure `stored` holds the files that left the cache although the outcome is unknown: both bits, so the run fails and the push settles it.
+        if stored:
+            status |= 1
 
     # Services this provider no longer covers must lose their attachment, otherwise the
     # inventory would keep serving a certificate whose setting has just been turned off.
@@ -338,7 +353,7 @@ try:
 except SystemExit as e:
     status = e.code
 except BaseException as e:
-    status = 2
+    status |= 2
     LOGGER.debug(format_exc())
     LOGGER.error(f"Exception while running self-signed.py :\n{e}")
 

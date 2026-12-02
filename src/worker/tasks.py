@@ -192,6 +192,8 @@ def _delivery_attempt(task_id: str, broker_url: str, logger) -> int:
 from job_queues import queue_for  # type: ignore # noqa: E402
 from instance_state import (  # type: ignore # noqa: E402
     COPY_NOT_USABLE,
+    cache_copy_ignore,
+    is_internal_cache_name,
     NOTICE_PREFIX,
     OLDER_COPY_UNMARKED,
     REFUSAL_MAX_LENGTH,
@@ -247,6 +249,7 @@ from jobs import (  # type: ignore # noqa: E402
     MAX_JOB_REQUEUES,
     RELOAD_ACK_PENDING_KEY as ACK_PENDING_KEY,
     cache_publication_lock,
+    repair_interrupted_sets,
     drain_deferral_reason,
     drain_pending_acks,
     drain_requeue_request,
@@ -683,7 +686,8 @@ def _copy_cache_for_recovery(capture: Optional[Capture], logger):
     try:
         cache = capture.path.joinpath("cache")
         cache.mkdir(mode=0o700)
-        copytree(CACHE_DIR, cache, symlinks=True, dirs_exist_ok=True)
+        # Without the internal temporaries of the cache writers: this copy is sent and then kept as the recovery copy of every instance.
+        copytree(CACHE_DIR, cache, symlinks=True, dirs_exist_ok=True, ignore=cache_copy_ignore)
         pinned = capture.pinned("cache", kind="cache")
         if pinned is None:
             raise OSError(f"{cache} is no longer a directory of its capture (a link, or gone)")
@@ -1475,6 +1479,9 @@ def _request_reload_debounced(apis, broker_url: str, logger) -> None:
                     attempted = sent = False
                     try:
                         with cache_publication_lock(logger):
+                            # Before anything is copied or sent, in this same hold: a process killed inside a set (`Job.cache_files`, `Job.del_caches`) left part of it
+                            # on disk and the kernel released its lock. A failure raises: the round is owed, nothing is sent.
+                            repair_interrupted_sets(get_worker_db(), logger)
                             cache = _copy_cache_for_recovery(captured, logger)
                             # Sizing (a database query) first: it is slow and the lease may change hands meanwhile.
                             push_timeout = folder_push_timeout(30, _push_service_count(logger))
@@ -1490,6 +1497,7 @@ def _request_reload_debounced(apis, broker_url: str, logger) -> None:
                                         "/cache",
                                         timeout=push_timeout,
                                         before_send=lease.verify,
+                                        skip=is_internal_cache_name,
                                         **archive_kwargs(cache),
                                     )
                                 )

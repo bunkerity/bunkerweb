@@ -23,6 +23,7 @@ def test_rejected_replacement_keeps_served_material(tmp_path, monkeypatch, reaso
     job = Mock()
     job.cache_hash.return_value = None
     job.del_cache.side_effect = lambda name, **kwargs: (cache.pop(name, None) is not None, "")
+    job.del_caches.side_effect = lambda names, **kwargs: (True, "", [name for name in names if cache.pop(name, None) is not None])
 
     def sync(source, services):
         attached.intersection_update(services)

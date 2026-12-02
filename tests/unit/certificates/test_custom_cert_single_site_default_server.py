@@ -63,7 +63,9 @@ def run_job(monkeypatch, *, cached: bool = False, **environment):
     job_mock = Mock()
     job_mock.cache_hash.return_value = b"cached" if cached else None
     job_mock.cache_file.return_value = (True, "")
+    job_mock.cache_files.return_value = (True, "")
     job_mock.del_cache.return_value = (True, "")
+    job_mock.del_caches.return_value = (True, "", [])
     job_mock.db.import_certificate.return_value = ("", None)
 
     jobs_module = ModuleType("jobs")
@@ -129,7 +131,7 @@ class TestTheSingleSiteRosterKeepsTheName:
             CUSTOM_SSL_KEY_DATA=key_pem.decode(),
         )
         assert job_mock.db.import_certificate.call_args.kwargs["name"] == "app.example.com"
-        assert {call.kwargs.get("service_id") for call in job_mock.cache_file.call_args_list} == {"app.example.com"}
+        assert {call.kwargs.get("service_id") for call in job_mock.cache_files.call_args_list} == {"app.example.com"}
 
     def test_an_ordinary_single_site_name_is_unaffected(self, monkeypatch):
         """The control: the branch was always reached for any other name, and still is."""
@@ -203,10 +205,10 @@ class TestTheOverrideTellsTheOperatorWhenItCannotBeServed:
         # The false claim is gone, not merely duplicated.
         assert "are now served the certificate" not in logged(job_mock, "info")
         # Still cached, still shipped: exit 1 is the only code that sends the cache to the instances.
-        assert {call.args[0] for call in job_mock.cache_file.call_args_list} == {
-            "default-server-cert.pem",
-            "default-server-key.pem",
-        }
+        job_mock.cache_file.assert_not_called()
+        assert [set(call.args[0]) for call in job_mock.cache_files.call_args_list if call.kwargs.get("service_id") == ""] == [
+            {"default-server-cert.pem", "default-server-key.pem"}
+        ]
         assert code == 1
 
     def test_multisite_reports_the_override_as_applied(self, monkeypatch):

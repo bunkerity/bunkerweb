@@ -84,7 +84,7 @@ def test_no_push_in_flight_still_pushes_and_reloads():
     with _with_redis(client):
         TASKS._request_reload_debounced(apis, BROKER, LOGGER)
 
-    apis.send_files.assert_called_once_with("/var/cache/bunkerweb", "/cache", timeout=(5, 30), before_send=ANY)
+    apis.send_files.assert_called_once_with("/var/cache/bunkerweb", "/cache", timeout=(5, 30), before_send=ANY, skip=ANY)
     apis.send_to_apis.assert_called_once_with("POST", "/reload?test=yes", timeout=(5, 30), response=True)
 
 

@@ -35,6 +35,7 @@ def run_job(monkeypatch, **environment):
     job_mock.cache_hash.return_value = None
     job_mock.cache_file.return_value = (True, "")
     job_mock.del_cache.return_value = (True, "")
+    job_mock.del_caches.return_value = (True, "", [])
     job_mock.db.import_certificate.return_value = ("", None)
 
     jobs_module = ModuleType("jobs")

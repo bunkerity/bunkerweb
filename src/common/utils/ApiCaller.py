@@ -30,6 +30,15 @@ BUSY_ATTEMPTS = 3
 BUSY_RETRY_DELAY = 2
 
 
+def _without(skip: Callable[[str], bool]):
+    """`tarfile` filter: drop the regular files whose base name `skip` says are not to be published."""
+
+    def keep(info):
+        return None if info.isreg() and skip(info.name.rsplit("/", 1)[-1]) else info
+
+    return keep
+
+
 def _accepts_write_timeout(api) -> bool:
     """Whether this API client's request() takes a write_timeout, checked rather than assumed.
 
@@ -142,6 +151,7 @@ class ApiCaller:
         write_timeout: Optional[int] = None,
         before_send: Optional[Callable[[], None]] = None,
         archive: Optional[Callable[[TarFile], None]] = None,
+        skip: Optional[Callable[[str], bool]] = None,
     ) -> Union[bool, Tuple[bool, Optional[Dict[str, Any]]]]:
         """Upload a directory as one archive.
 
@@ -160,6 +170,9 @@ class ApiCaller:
         archive, when given, adds the content to the open archive itself and `path` is then only a label: it is never resolved. A caller that checked a
         directory and must send exactly what it checked (the worker restoring a recovery state) opens it once and passes the walk of that open directory here,
         because a path resolved now may name something else than it did at the check. Without it the archive is `path` resolved, as it always was.
+
+        skip, when given, is called with the base name of every regular file of a resolved `path` and leaves out the ones it is true for. Only the push of the job
+        cache passes it (`instance_state.is_internal_cache_name`): the other uploads, plugins included, are sent exactly as they are. An `archive` walks for itself.
         """
         if write_timeout is None:
             write_timeout = timeout[1] if isinstance(timeout, (tuple, list)) else timeout
@@ -170,7 +183,7 @@ class ApiCaller:
                     archive(tf)
                 else:
                     # top-level path may itself be a symlink (resolve it); nested symlinks must stay symlinks (no dereference)
-                    tf.add(realpath(path), arcname=".")
+                    tf.add(realpath(path), arcname=".", **({"filter": _without(skip)} if skip is not None else {}))
             tgz.seek(0, 0)
             if before_send is not None:
                 before_send()

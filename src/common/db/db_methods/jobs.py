@@ -2,7 +2,7 @@
 from contextlib import suppress
 from datetime import datetime
 from sys import argv
-from typing import Any, Dict, List, Optional, Union
+from typing import Any, Dict, List, Optional, Sequence, Union
 
 from sqlalchemy import bindparam, case, delete, func, or_, select, update
 
@@ -257,6 +257,54 @@ class DatabaseJobsMixin(DatabaseMixinBase):
                 with suppress(Exception):
                     session.rollback()
                 return str(e)
+
+        return ""
+
+    def upsert_job_caches(self, entries: List[Dict[str, Any]], *, deletions: Sequence[Dict[str, Any]] = ()) -> str:
+        """Save and delete cache rows in one transaction, or roll back the whole set.
+
+        An entry carries `job_name`, `service_id`, `file_name`, `data` and `checksum`, a deletion the first three. Ported from dev: a certificate and its
+        key are stored by one call, so no reader and no killed process sees the new one next to the old other."""
+        if not entries and not deletions:
+            return ""
+        if self.readonly:
+            return "The database is read-only, the changes will not be saved"
+
+        # A malformed caller is not a database outage: refuse it by name, before any write.
+        for entry in entries:
+            if missing := {"job_name", "service_id", "file_name", "data", "checksum"}.difference(entry):
+                return f"Malformed job cache entry, missing {', '.join(sorted(missing))}"
+        for entry in deletions:
+            if missing := {"job_name", "service_id", "file_name"}.difference(entry):
+                return f"Malformed job cache deletion, missing {', '.join(sorted(missing))}"
+
+        with self._db_session() as session:
+            try:
+                for entry in entries:
+                    key = {"job_name": entry["job_name"], "service_id": entry["service_id"] or None, "file_name": entry["file_name"]}
+                    cache = session.scalars(select(Jobs_cache).filter_by(**key).limit(1)).first()
+                    if not cache:
+                        # Flushed empty first: a chunked blob is keyed by the row id, which only exists now.
+                        cache = Jobs_cache(**key, data=b"", checksum=entry["checksum"])
+                        session.add(cache)
+                        session.flush()
+                        cache.data = blob_store(session, f"bw_jobs_cache:{cache.id}", entry["data"])
+                    elif entry["checksum"] is None or cache.checksum != entry["checksum"]:
+                        cache.data = blob_store(session, f"bw_jobs_cache:{cache.id}", entry["data"])
+                        cache.checksum = entry["checksum"]
+                    # Unchanged data still refreshes the expiry window.
+                    cache.last_update = datetime.now().astimezone()
+                for entry in deletions:
+                    key = {"job_name": entry["job_name"], "service_id": entry["service_id"] or None, "file_name": entry["file_name"]}
+                    session.execute(delete(Jobs_cache).filter_by(**key), execution_options={"synchronize_session": False})
+                blob_sweep(session)
+                session.commit()
+            except BaseException as e:
+                # Roll back, or the scoped session carries a failed transaction into the next caller. The driver's message can hold the payload.
+                with suppress(Exception):
+                    session.rollback()
+                self.logger.error(f"Failed to save job caches ({type(e).__name__})")
+                return "An error occurred while saving job caches"
 
         return ""
 

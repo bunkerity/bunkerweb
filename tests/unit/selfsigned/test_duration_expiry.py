@@ -18,7 +18,7 @@ def _days_passed_to_openssl(tmp_path, expiry):
         return SimpleNamespace(returncode=0)
 
     job = Mock()
-    job.cache_file.return_value = (True, None)
+    job.cache_files.return_value = (True, None)
     job.get_cache.return_value = None
     with patch.object(SELF_SIGNED, "JOB", job), patch.object(SELF_SIGNED, "sep", str(tmp_path)), patch.object(SELF_SIGNED, "run", fake_run), patch.object(
         SELF_SIGNED, "LOGGER", Mock()

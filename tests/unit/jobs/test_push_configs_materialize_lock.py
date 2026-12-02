@@ -73,6 +73,7 @@ def _lift(tmp_path, **overrides):
         "S_IRGRP": S_IRGRP,
         "_write_atomic": jobs._write_atomic,
         "CachePublicationLockError": jobs.CachePublicationLockError,
+        "db": None,
         "cache_publication_lock": jobs.cache_publication_lock,
         "le_cache_write_lock": letsencrypt_consistency.le_cache_write_lock,
         "instance_state": instance_state,
@@ -241,3 +242,72 @@ def test_the_cache_is_captured_and_sent_under_the_lock(tmp_path, cache_root, new
     assert done == [True], "the push never finished"
     assert sent == [("/cache", b"CERT")], "what is sent is the capture"
     assert capture.joinpath("certificates", "cert.pem").read_bytes() == b"CERT"
+
+
+class _RowsDb:
+    """Rows of one service, as `Database` answers the two calls the repair makes."""
+
+    def __init__(self, files):
+        self.files = files
+
+    def get_jobs_cache_files(self, **kwargs):
+        return [
+            {"plugin_id": "certificates", "job_name": "deploy-certificates", "service_id": "svc.example", "file_name": name, "checksum": "x"}
+            for name in self.files
+        ]
+
+    def get_job_cache_file(self, job_name, file_name, *, service_id="", plugin_id="", with_info=False, with_data=True):
+        return self.files.get(file_name)
+
+
+def _send_and_read(namespace, cache_root, capture):
+    """Run `_push_one_kind` for /cache with a caller that records the archive the real `send_files` builds from what it was handed."""
+    from io import BytesIO as _BytesIO
+    import tarfile as _tarfile
+
+    from ApiCaller import ApiCaller as RealApiCaller
+
+    sent = {}
+
+    class Caller(RealApiCaller):
+        def send_to_apis(self, method, url, files=None, data=None, timeout=(5, 10), response=False, write_timeout=None):
+            with _tarfile.open(fileobj=_BytesIO(files["archive.tar.gz"].read()), mode="r:gz") as archive:
+                sent.update({m.name[2:]: archive.extractfile(m).read() for m in archive.getmembers() if m.isfile() and not m.name.startswith("./.bw-")})
+            return True, {}
+
+    caller = Caller()
+    caller.apis = [Mock()]
+    assert namespace["_push_one_kind"](caller, cache_root, "/cache", capture_to=capture) is True
+    return sent
+
+
+def test_the_full_push_settles_an_interrupted_set_before_it_captures_the_cache(tmp_path, cache_root):
+    """A process killed inside a withdrawal left `cert.pem` without `key.pem`; this push starts no job, so it is the push that repairs, in its own hold of the lock."""
+    namespace = _lift(tmp_path)
+    namespace["CACHE_PATH"] = cache_root
+    namespace["db"] = _RowsDb({"cert.pem": b"CERT", "key.pem": b"KEY"})
+    service = cache_root / "certificates" / "svc.example"
+    service.mkdir(parents=True)
+    (service / "cert.pem").write_bytes(b"CERT")  # key.pem was already taken out when the process died
+    (service / ".key.pem.set.abcdefgh.bw-tmp").write_bytes(b"orphan")
+    (service / ".cert.pem.pending-delete").write_bytes(b"older build")
+
+    sent = _send_and_read(namespace, cache_root, tmp_path / "capture" / "cache")
+
+    assert sent == {"certificates/svc.example/cert.pem": b"CERT", "certificates/svc.example/key.pem": b"KEY"}, "a whole set, and no internal file"
+
+
+def test_the_full_push_does_not_copy_the_cache_when_the_set_cannot_be_settled(tmp_path, cache_root):
+    namespace = _lift(tmp_path)
+    namespace["CACHE_PATH"] = cache_root
+    db = Mock()
+    db.get_jobs_cache_files.side_effect = RuntimeError("connection lost")
+    namespace["db"] = db
+    capture = tmp_path / "capture" / "cache"
+    caller = Mock()
+    caller.apis = [Mock()]
+
+    assert namespace["_push_one_kind"](caller, cache_root, "/cache", capture_to=capture) is False
+
+    caller.send_files.assert_not_called()
+    assert not capture.exists(), "nothing was copied"

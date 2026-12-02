@@ -59,7 +59,7 @@ CUSTOM_CERT = _load_job_definitions()
 def job(monkeypatch):
     """A JOB whose cache calls succeed, so a rejection can only come from the validation."""
     monkeypatch.setattr(CUSTOM_CERT.JOB, "cache_hash", Mock(return_value=None), raising=False)
-    monkeypatch.setattr(CUSTOM_CERT.JOB, "cache_file", Mock(return_value=(True, "")), raising=False)
+    monkeypatch.setattr(CUSTOM_CERT.JOB, "cache_files", Mock(return_value=(True, "")), raising=False)
     CUSTOM_CERT.LOGGER.reset_mock()
     return CUSTOM_CERT.JOB
 
@@ -107,7 +107,7 @@ def test_a_key_that_does_not_match_the_certificate_is_refused(job):
 
     assert accepted is False, "a mismatched pair was accepted and would be pushed to the fleet"
     assert "match" in str(reason).lower(), reason
-    job.cache_file.assert_not_called()
+    job.cache_files.assert_not_called()
 
 
 def test_an_encrypted_private_key_is_refused_and_says_so(job):
@@ -117,7 +117,7 @@ def test_an_encrypted_private_key_is_refused_and_says_so(job):
 
     assert accepted is False
     assert "encrypted" in str(reason).lower(), reason
-    job.cache_file.assert_not_called()
+    job.cache_files.assert_not_called()
 
 
 def test_a_malformed_private_key_is_refused(job):
@@ -126,7 +126,7 @@ def test_a_malformed_private_key_is_refused(job):
 
     assert accepted is False
     assert str(reason), "a refusal with no reason tells the operator nothing"
-    job.cache_file.assert_not_called()
+    job.cache_files.assert_not_called()
 
 
 # ---------------------------------------------------------------------------------------------
@@ -141,7 +141,8 @@ def test_a_valid_pair_is_accepted_and_cached(job):
 
     assert accepted is True, reason
     assert reason == ""
-    assert job.cache_file.call_count == 2, "cert.pem and key.pem should both be cached"
+    job.cache_files.assert_called_once()
+    assert set(job.cache_files.call_args.args[0]) == {"cert.pem", "key.pem"}, "cert.pem and key.pem are cached as one pair"
 
 
 def test_an_rsa_pair_is_accepted_too(job):
@@ -155,7 +156,7 @@ def test_an_rsa_pair_is_accepted_too(job):
 def test_a_malformed_certificate_is_still_refused(job):
     """Non-regression: this is the one case the old openssl subprocess did catch."""
     assert _rejects(CUSTOM_CERT.check_cert(b"-----BEGIN CERTIFICATE-----\nnope\n-----END CERTIFICATE-----\n", _key_pem(_key()), "x"))
-    job.cache_file.assert_not_called()
+    job.cache_files.assert_not_called()
 
 
 def test_a_missing_half_is_refused_before_anything_is_parsed(job):
