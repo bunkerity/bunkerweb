@@ -6,6 +6,10 @@
 
 Upgrade every Web UI replica together: replay protection for two-factor codes is now stored in the shared database and only covers replicas running this version. During the migration, an already displayed authentication code may be rejected for up to 33 seconds; use a newer code after that interval. Keep the existing TOTP encryption keys available to every UI replica, as described in [Web UI troubleshooting](troubleshooting.md#web-ui). The replay counter does not replace those keys. While the database is read-only, codes are accepted without replay protection until it becomes writable again.
 
+### User field of the default access log
+
+The default `LOG_FORMAT` now prints `$bw_log_user` where it printed `$remote_user`. The line keeps the same fields, but the value changes: a name set by a login plugin (authentication basic, PRO login plugins) now appears, and a name sent in an `Authorization: Basic` header that holds anything but letters, digits and `. @ + _ % -`, or is longer than 256 characters, prints `-` instead of the raw text. A custom `LOG_FORMAT` is not changed. Names of PRO logins now reach your access logs, syslog and SIEM pipelines. See [Access and Error Logs](advanced.md#access-and-error-logs).
+
 ### Changes that can break an upgrade to 1.6.19
 
 Check these before upgrading from 1.6.18 or earlier:

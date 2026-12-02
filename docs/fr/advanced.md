@@ -2945,7 +2945,7 @@ Lors de l'utilisation de `syslog`, vous devriez également configurer :
 - `LOG_SYSLOG_ADDRESS` : L'adresse du serveur syslog (par exemple, `udp://bw-syslog:514` ou `/dev/log`).
 - `LOG_SYSLOG_TAG` : Une étiquette unique pour le service (par exemple, `bw-scheduler`) pour distinguer ses entrées.
 
-### Journaux d'accès et d'erreur
+### Journaux d'accès et d'erreur {#access-and-error-logs}
 
 Ce sont des journaux NGINX standard, configurés via **le service `bunkerweb` uniquement**. Ils prennent en charge plusieurs destinations en suffixant le nom du paramètre (par exemple, `ACCESS_LOG`, `ACCESS_LOG_1` et le `LOG_FORMAT` correspondant, `LOG_FORMAT_1` ou `ERROR_LOG`, `ERROR_LOG_1` et leur `LOG_LEVEL` respectif, `LOG_LEVEL_1`).
 
@@ -2955,12 +2955,20 @@ Ce sont des journaux NGINX standard, configurés via **le service `bunkerweb` un
 
 Ces paramètres acceptent des valeurs NGINX standard, y compris des chemins de fichiers, `stderr`, `syslog:server=...` (voir la [documentation NGINX syslog](https://nginx.org/en/docs/syslog.html)), ou des tampons de mémoire partagée. Ils prennent en charge plusieurs destinations via des suffixes numérotés (voir la [convention des paramètres multiples](features.md#multiple-settings)). Les autres services (Scheduler, UI, Autoconf, etc.) reposent uniquement sur `LOG_TYPES`/`LOG_FILE_PATH`/`LOG_SYSLOG_*`.
 
+**Champ utilisateur du journal d'accès par défaut :** le cinquième champ du `LOG_FORMAT` par défaut (`$bw_log_user`, à la place qu'occupait `$remote_user`) indique qui a fait la requête. Dans cet ordre, c'est :
+
+1. le nom qu'un plugin de connexion a défini après une connexion réussie : le plugin d'authentification basique et les plugins de connexion PRO comme LDAP, OpenID Connect ou SAML ;
+2. si aucun plugin n'en a défini, le nom envoyé dans l'en-tête `Authorization: Basic`, **même si le mot de passe était faux ou si le service n'a aucune authentification** ;
+3. `-` quand il n'y a pas de nom, quand le nom contient autre chose que des lettres, des chiffres et `. @ + _ % -`, ou quand il dépasse 256 caractères.
+
+La ligne garde le même nombre de champs, donc les analyseurs de journaux comme la collection CrowdSec `bunkerity/bunkerweb` continuent de fonctionner. Le champ ne prouve pas qu'une requête était authentifiée : une connexion Basic échouée affiche le nom qui a été essayé. Le nom est une donnée personnelle. Il arrive désormais dans les journaux d'accès, les destinations syslog et les pipelines SIEM pour chaque connexion PRO : appliquez-y vos règles habituelles de conservation et de confidentialité. Un `LOG_FORMAT` personnalisé est rendu tel que vous l'avez écrit : utilisez `$bw_log_user` pour y afficher la même valeur (dans un fichier Docker Compose, écrivez `$$bw_log_user`). Le `$remote_user` de NGINX reste le texte brut envoyé par le client.
+
 **Exemple avec plusieurs journaux d'accès/erreur (bunkerweb uniquement, suffixes numérotés) :**
 
 ```conf
 ACCESS_LOG=/var/log/bunkerweb/access.log
 ACCESS_LOG_1=syslog:server=unix:/dev/log,tag=bunkerweb
-LOG_FORMAT=$host $remote_addr - $request_id $remote_user [$time_local] "$request" $status $body_bytes_sent "$http_referer" "$http_user_agent"
+LOG_FORMAT=$host $remote_addr - $request_id $bw_log_user [$time_local] "$request" $status $body_bytes_sent "$http_referer" "$http_user_agent"
 LOG_FORMAT_1=$remote_addr - $remote_user [$time_local] "$request" $status $body_bytes_sent
 ERROR_LOG=/var/log/bunkerweb/error.log
 ERROR_LOG_1=syslog:server=unix:/dev/log,tag=bunkerweb

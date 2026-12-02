@@ -6,6 +6,10 @@
 
 Actualice todas las réplicas de la interfaz web a la vez: la protección contra la reutilización de los códigos de dos factores ahora se guarda en la base de datos compartida y solo cubre las réplicas que ejecutan esta versión. Durante la migración, un código de autenticación ya mostrado puede rechazarse durante un máximo de 33 segundos; use un código más reciente después de ese intervalo. Mantenga las claves de cifrado TOTP existentes disponibles para cada réplica de la interfaz, como se describe en [Solución de problemas de la interfaz web](troubleshooting.md#web-ui). El contador de reutilización no sustituye a esas claves. Mientras la base de datos esté en modo de solo lectura, los códigos se aceptan sin protección contra la reutilización hasta que vuelva a admitir escrituras.
 
+### Campo de usuario del registro de acceso predeterminado
+
+El `LOG_FORMAT` predeterminado ahora imprime `$bw_log_user` donde antes imprimía `$remote_user`. La línea mantiene los mismos campos, pero el valor cambia: aparece el nombre establecido por un plugin de inicio de sesión (autenticación básica, plugins de inicio de sesión PRO), y un nombre enviado en la cabecera `Authorization: Basic` que contenga algo que no sean letras, dígitos y `. @ + _ % -`, o que tenga más de 256 caracteres, se imprime como `-` en lugar del texto sin procesar. Un `LOG_FORMAT` personalizado no cambia. Los nombres de los inicios de sesión PRO llegan ahora a sus registros de acceso, a syslog y a los flujos SIEM. Consulte [Registros de acceso y de errores](advanced.md#access-and-error-logs).
+
 ### Cambios que pueden afectar a la actualización a 1.6.19
 
 Revisa estos puntos antes de actualizar desde 1.6.18 o una versión anterior:

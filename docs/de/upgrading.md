@@ -6,6 +6,10 @@
 
 Aktualisieren Sie alle Web-UI-Replikate gemeinsam: Der Wiederholungsschutz für Zwei-Faktor-Codes wird jetzt in der gemeinsamen Datenbank gespeichert und gilt nur für Replikate, die diese Version ausführen. Während der Migration kann ein bereits angezeigter Authentifizierungscode bis zu 33 Sekunden lang abgelehnt werden; verwenden Sie danach einen neueren Code. Halten Sie die vorhandenen TOTP-Verschlüsselungsschlüssel für jedes UI-Replikat verfügbar, wie unter [Fehlerbehebung der Web-UI](troubleshooting.md#web-ui) beschrieben. Der Wiederholungszähler ersetzt diese Schlüssel nicht. Solange die Datenbank schreibgeschützt ist, werden Codes ohne Wiederholungsschutz akzeptiert, bis sie wieder beschreibbar ist.
 
+### Benutzerfeld des Standard-Access-Logs
+
+Das Standard-`LOG_FORMAT` gibt jetzt `$bw_log_user` aus, wo bisher `$remote_user` stand. Die Zeile behält dieselben Felder, aber der Wert ändert sich: Ein von einem Login-Plugin gesetzter Name (Basic-Authentifizierung, PRO-Login-Plugins) erscheint jetzt, und ein im Header `Authorization: Basic` gesendeter Name, der etwas anderes als Buchstaben, Ziffern und `. @ + _ % -` enthält oder länger als 256 Zeichen ist, wird als `-` statt als Rohtext ausgegeben. Ein eigenes `LOG_FORMAT` bleibt unverändert. Namen von PRO-Logins landen jetzt in Ihren Access-Logs, in Syslog und in SIEM-Pipelines. Siehe [Access- und Error-Logs](advanced.md#access-and-error-logs).
+
 ### Änderungen mit möglichen Auswirkungen beim Upgrade auf 1.6.19
 
 Prüfen Sie vor einem Upgrade von 1.6.18 oder älter folgende Punkte:

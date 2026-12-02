@@ -6,6 +6,10 @@
 
 Mettez à niveau toutes les répliques de l'interface web en même temps : la protection anti-rejeu des codes à deux facteurs est désormais stockée dans la base de données partagée et ne couvre que les répliques qui exécutent cette version. Pendant la migration, un code d'authentification déjà affiché peut être refusé pendant 33 secondes au plus ; utilisez un code plus récent après ce délai. Conservez les clés de chiffrement TOTP existantes à disposition de chaque réplique de l'interface, comme décrit dans [Dépannage de l'interface web](troubleshooting.md#web-ui). Le compteur anti-rejeu ne remplace pas ces clés. Tant que la base de données est en lecture seule, les codes sont acceptés sans protection anti-rejeu jusqu'à ce qu'elle redevienne accessible en écriture.
 
+### Champ utilisateur du journal d'accès par défaut
+
+Le `LOG_FORMAT` par défaut affiche désormais `$bw_log_user` là où il affichait `$remote_user`. La ligne garde les mêmes champs, mais la valeur change : le nom défini par un plugin de connexion (authentification basique, plugins de connexion PRO) apparaît maintenant, et un nom envoyé dans l'en-tête `Authorization: Basic` qui contient autre chose que des lettres, des chiffres et `. @ + _ % -`, ou qui dépasse 256 caractères, s'affiche `-` au lieu du texte brut. Un `LOG_FORMAT` personnalisé n'est pas modifié. Les noms des connexions PRO arrivent désormais dans vos journaux d'accès, syslog et pipelines SIEM. Voir [Journaux d'accès et d'erreur](advanced.md#access-and-error-logs).
+
 ### Changements pouvant bloquer une mise à niveau vers 1.6.19
 
 Vérifiez ces points avant de mettre à niveau depuis 1.6.18 ou une version antérieure :

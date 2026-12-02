@@ -2946,7 +2946,7 @@ Wenn Sie `syslog` verwenden, sollten Sie zusätzlich konfigurieren:
 - `LOG_SYSLOG_ADDRESS`: Adresse des Syslog-Servers (z. B. `udp://bw-syslog:514` oder `/dev/log`).
 - `LOG_SYSLOG_TAG`: Ein eindeutiger Tag für den Dienst (z. B. `bw-scheduler`), damit Einträge unterschieden werden können.
 
-### Zugriffs- und Fehlerprotokolle
+### Zugriffs- und Fehlerprotokolle {#access-and-error-logs}
 
 Dies sind Standard-NGINX-Protokolle, die ausschließlich über den `bunkerweb`-Dienst konfiguriert werden. Sie unterstützen mehrere Ziele, indem Sie die Einstellung mit nummerierten Suffixen versehen (z. B. `ACCESS_LOG`, `ACCESS_LOG_1` und die passenden `LOG_FORMAT`, `LOG_FORMAT_1` bzw. `ERROR_LOG`, `ERROR_LOG_1` und die entsprechenden `LOG_LEVEL`, `LOG_LEVEL_1`).
 
@@ -2956,12 +2956,20 @@ Dies sind Standard-NGINX-Protokolle, die ausschließlich über den `bunkerweb`-D
 
 Diese Einstellungen akzeptieren die üblichen NGINX-Werte (Dateipfade, `stderr`, `syslog:server=...`, Shared-Memory-Puffer). Sie unterstützen mehrere Ziele über nummerierte Suffixe (siehe [Multiple-Settings-Konvention](features.md#multiple-settings)). Andere Dienste (Scheduler, UI, Autoconf usw.) nutzen ausschließlich `LOG_TYPES`/`LOG_FILE_PATH`/`LOG_SYSLOG_*`.
 
+**Benutzerfeld des Standard-Access-Logs:** Das fünfte Feld des Standard-`LOG_FORMAT` (`$bw_log_user`, an der Stelle, an der früher `$remote_user` stand) zeigt, wer die Anfrage gestellt hat. In dieser Reihenfolge ist es:
+
+1. der Name, den ein Login-Plugin nach einer erfolgreichen Anmeldung gesetzt hat: das Plugin für die Basic-Authentifizierung und die PRO-Login-Plugins wie LDAP, OpenID Connect oder SAML;
+2. wenn kein Plugin einen Namen gesetzt hat, der im Header `Authorization: Basic` gesendete Name, **auch wenn das Passwort falsch war oder der Dienst keine Authentifizierung hat**;
+3. `-`, wenn es keinen Namen gibt, wenn der Name etwas anderes als Buchstaben, Ziffern und `. @ + _ % -` enthält oder wenn er länger als 256 Zeichen ist.
+
+Die Zeile behält dieselbe Anzahl an Feldern, daher funktionieren Log-Parser wie die CrowdSec-Collection `bunkerity/bunkerweb` weiter. Das Feld ist kein Beweis dafür, dass eine Anfrage authentifiziert wurde: Bei einer fehlgeschlagenen Basic-Anmeldung steht dort der versuchte Name. Der Name ist ein personenbezogenes Datum. Er landet jetzt bei jedem PRO-Login in Access-Logs, Syslog-Zielen und SIEM-Pipelines. Wenden Sie dafür Ihre üblichen Aufbewahrungs- und Datenschutzregeln an. Ein eigenes `LOG_FORMAT` wird so gerendert, wie Sie es geschrieben haben: Verwenden Sie darin `$bw_log_user`, um denselben Wert auszugeben (in einer Docker-Compose-Datei `$$bw_log_user` schreiben). Das `$remote_user` von NGINX bleibt der vom Client gesendete Rohtext.
+
 **Beispiel mit mehreren Access-/Error-Logs (nur `bunkerweb`, nummerierte Suffixe):**
 
 ```conf
 ACCESS_LOG=/var/log/bunkerweb/access.log
 ACCESS_LOG_1=syslog:server=unix:/dev/log,tag=bunkerweb
-LOG_FORMAT=$host $remote_addr - $request_id $remote_user [$time_local] "$request" $status $body_bytes_sent "$http_referer" "$http_user_agent"
+LOG_FORMAT=$host $remote_addr - $request_id $bw_log_user [$time_local] "$request" $status $body_bytes_sent "$http_referer" "$http_user_agent"
 LOG_FORMAT_1=$remote_addr - $remote_user [$time_local] "$request" $status $body_bytes_sent
 ERROR_LOG=/var/log/bunkerweb/error.log
 ERROR_LOG_1=syslog:server=unix:/dev/log,tag=bunkerweb

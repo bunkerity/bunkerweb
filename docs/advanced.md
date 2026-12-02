@@ -2945,7 +2945,7 @@ When using `syslog`, you should also configure:
 - `LOG_SYSLOG_ADDRESS`: The address of the syslog server (e.g., `udp://bw-syslog:514` or `/dev/log`).
 - `LOG_SYSLOG_TAG`: A unique tag for the service (e.g., `bw-scheduler`) to distinguish its entries.
 
-### Access and Error Logs
+### Access and Error Logs {#access-and-error-logs}
 
 These are standard NGINX logs, configured via **the `bunkerweb` service only**. They support multiple destinations by suffixing the setting name (e.g., `ACCESS_LOG`, `ACCESS_LOG_1` and matching `LOG_FORMAT`, `LOG_FORMAT_1` or `ERROR_LOG`, `ERROR_LOG_1` and their respective `LOG_LEVEL`, `LOG_LEVEL_1`).
 
@@ -2955,12 +2955,20 @@ These are standard NGINX logs, configured via **the `bunkerweb` service only**. 
 
 These settings accept standard NGINX values, including file paths, `stderr`, `syslog:server=...` (see [NGINX syslog documentation](https://nginx.org/en/docs/syslog.html)), or shared memory buffers. They support multiple destinations via numbered suffixes (see the [multiple settings convention](features.md#multiple-settings)). Other services (Scheduler, UI, Autoconf, etc.) rely solely on `LOG_TYPES`/`LOG_FILE_PATH`/`LOG_SYSLOG_*`.
 
+**User field of the default access log:** the fifth field of the default `LOG_FORMAT` (`$bw_log_user`, in the place `$remote_user` used to take) shows who made the request. In this order, it is:
+
+1. the name a login plugin set after a successful login: the authentication basic plugin, and the PRO login plugins such as LDAP, OpenID Connect or SAML;
+2. when no plugin set one, the name sent in the `Authorization: Basic` header, **even if the password was wrong or the service has no authentication**;
+3. `-` when there is no name, when the name holds anything but letters, digits and `. @ + _ % -`, or when it is longer than 256 characters.
+
+The line keeps the same number of fields, so log parsers such as the CrowdSec `bunkerity/bunkerweb` collection keep working. The field is not proof that a request was authenticated: a failed Basic login shows the name that was tried. The name is personal data. It now reaches access logs, syslog destinations and SIEM pipelines for every PRO login, so apply your usual retention and privacy rules to them. A custom `LOG_FORMAT` is rendered as you wrote it: use `$bw_log_user` in it to print the same value (in a Docker Compose file, write `$$bw_log_user`). NGINX's own `$remote_user` stays the raw text sent by the client.
+
 **Example with multiple access/error logs (bunkerweb only, numbered suffixes):**
 
 ```conf
 ACCESS_LOG=/var/log/bunkerweb/access.log
 ACCESS_LOG_1=syslog:server=unix:/dev/log,tag=bunkerweb
-LOG_FORMAT=$host $remote_addr - $request_id $remote_user [$time_local] "$request" $status $body_bytes_sent "$http_referer" "$http_user_agent"
+LOG_FORMAT=$host $remote_addr - $request_id $bw_log_user [$time_local] "$request" $status $body_bytes_sent "$http_referer" "$http_user_agent"
 LOG_FORMAT_1=$remote_addr - $remote_user [$time_local] "$request" $status $body_bytes_sent
 ERROR_LOG=/var/log/bunkerweb/error.log
 ERROR_LOG_1=syslog:server=unix:/dev/log,tag=bunkerweb

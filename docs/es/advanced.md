@@ -2946,7 +2946,7 @@ Al usar `syslog`, también debes configurar:
 - `LOG_SYSLOG_ADDRESS`: La dirección del servidor syslog (por ejemplo, `udp://bw-syslog:514` o `/dev/log`).
 - `LOG_SYSLOG_TAG`: Una etiqueta única para el servicio (por ejemplo, `bw-scheduler`) para distinguir sus entradas.
 
-### Registros de acceso y error
+### Registros de acceso y error {#access-and-error-logs}
 
 Estos son registros estándar de NGINX, configurados únicamente mediante el **servicio `bunkerweb`**. Soportan múltiples destinos añadiendo sufijos numerados a la configuración (por ejemplo, `ACCESS_LOG`, `ACCESS_LOG_1` junto con `LOG_FORMAT`, `LOG_FORMAT_1`, o `ERROR_LOG`, `ERROR_LOG_1` con sus respectivos `LOG_LEVEL`, `LOG_LEVEL_1`).
 
@@ -2956,12 +2956,20 @@ Estos son registros estándar de NGINX, configurados únicamente mediante el **s
 
 Estas configuraciones aceptan valores estándar de NGINX, incluyendo rutas de archivo, `stderr`, `syslog:server=...` (ver [documentación de syslog en NGINX](https://nginx.org/en/docs/syslog.html)), o buffers en memoria compartida. Soportan múltiples destinos mediante sufijos numerados (consulta la [convención de múltiples ajustes](features.md#multiple-settings)). Los demás servicios (Scheduler, UI, Autoconf, etc.) dependen únicamente de `LOG_TYPES`/`LOG_FILE_PATH`/`LOG_SYSLOG_*`.
 
+**Campo de usuario del registro de acceso predeterminado:** el quinto campo del `LOG_FORMAT` predeterminado (`$bw_log_user`, en el lugar que ocupaba `$remote_user`) muestra quién hizo la petición. En este orden, es:
+
+1. el nombre que un plugin de inicio de sesión estableció tras un inicio de sesión correcto: el plugin de autenticación básica y los plugins de inicio de sesión PRO, como LDAP, OpenID Connect o SAML;
+2. si ningún plugin estableció un nombre, el nombre enviado en la cabecera `Authorization: Basic`, **incluso si la contraseña era incorrecta o el servicio no tiene autenticación**;
+3. `-` cuando no hay nombre, cuando el nombre contiene algo que no sean letras, dígitos y `. @ + _ % -`, o cuando tiene más de 256 caracteres.
+
+La línea mantiene el mismo número de campos, por lo que los analizadores de registros, como la colección `bunkerity/bunkerweb` de CrowdSec, siguen funcionando. El campo no demuestra que una petición estuviera autenticada: un inicio de sesión Basic fallido muestra el nombre que se intentó. El nombre es un dato personal. Ahora llega a los registros de acceso, a los destinos syslog y a los flujos SIEM por cada inicio de sesión PRO, así que aplique sus reglas habituales de retención y privacidad. Un `LOG_FORMAT` personalizado se genera tal como lo escribió: use `$bw_log_user` en él para imprimir el mismo valor (en un archivo de Docker Compose, escriba `$$bw_log_user`). El `$remote_user` de NGINX sigue siendo el texto sin procesar enviado por el cliente.
+
 **Ejemplo con múltiples registros de acceso/errores (solo bunkerweb, sufijos numerados):**
 
 ```conf
 ACCESS_LOG=/var/log/bunkerweb/access.log
 ACCESS_LOG_1=syslog:server=unix:/dev/log,tag=bunkerweb
-LOG_FORMAT=$host $remote_addr - $request_id $remote_user [$time_local] "$request" $status $body_bytes_sent "$http_referer" "$http_user_agent"
+LOG_FORMAT=$host $remote_addr - $request_id $bw_log_user [$time_local] "$request" $status $body_bytes_sent "$http_referer" "$http_user_agent"
 LOG_FORMAT_1=$remote_addr - $remote_user [$time_local] "$request" $status $body_bytes_sent
 ERROR_LOG=/var/log/bunkerweb/error.log
 ERROR_LOG_1=syslog:server=unix:/dev/log,tag=bunkerweb

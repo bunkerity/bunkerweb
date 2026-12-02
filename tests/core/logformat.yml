@@ -1,0 +1,61 @@
+# The user slot of the default access log. It prints $bw_log_user: the name a plugin set after a login
+# (`$auth_user`, kept by core in `$bw_auth_user` across internal redirects), else the client's Basic name
+# when it fits [A-Za-z0-9.@+_%-]{1,256}, else `-`. Never $remote_user, which is the client's text.
+#
+# `$auth_user` is written by a stand-in plugin (tests/core/logformat/plugin/authuser) shaped like a released
+# PRO login plugin: a server-level set of the variable, and a write in the access phase. Two access logs run on
+# every request, `check.py` reads both: ACCESS_LOG_1 prints the request id and the raw variables, ACCESS_LOG_2
+# has no format of its own and inherits the default one, the line under test.
+integrations:
+  - "Docker"
+
+actions:
+  install_stand_in_plugin:
+    type: script
+    script:
+      - "python3"
+      - "tests/core/logformat/check.py"
+      - "install-plugin"
+    result: "LOGFORMAT_INSTALL-PLUGIN_OK"
+    timeout: 120
+  user_slot_table:
+    type: script
+    script:
+      - "python3"
+      - "tests/core/logformat/check.py"
+      - "logformat"
+    result: "LOGFORMAT_LOGFORMAT_OK"
+    timeout: 300
+  nginx_accepts_the_declarations:
+    type: script
+    script:
+      - "python3"
+      - "tests/core/logformat/check.py"
+      - "nginx-t"
+    result: "LOGFORMAT_NGINX-T_OK"
+    timeout: 120
+
+config:
+  MULTISITE: "yes"
+  SERVER_NAME: "proxy.example.com static.example.com late.example.com plain.example.com"
+  USE_REVERSE_PROXY: "yes"
+  REVERSE_PROXY_HOST: "http://custom-api:8000"
+  REVERSE_PROXY_URL: "/"
+  USE_BAD_BEHAVIOR: "no"
+  USE_LIMIT_REQ: "no"
+  USE_LIMIT_CONN: "no"
+  # The harness turns the blacklist off for every spec (tests/utils/config.yml); the two denial cases need it.
+  USE_BLACKLIST: "yes"
+  BLACKLIST_USER_AGENT: "BadBot"
+  ACCESS_LOG_1: "/var/log/bunkerweb/logformat_raw.log"
+  LOG_FORMAT_1: "$$host $$remote_addr $$request_id au=[$$auth_user] bau=[$$bw_auth_user] ru=[$$remote_user] ua=[$$http_user_agent]"
+  ACCESS_LOG_2: "/var/log/bunkerweb/logformat_default.log"
+  proxy.example.com_USE_AUTHUSER: "yes"
+  proxy.example.com_PLUGINS_ORDER_ACCESS: "authuser ssl mtls whitelist letsencrypt blacklist greylist country dnsbl bunkernet crowdsec reversescan limit authbasic misc cors securitytxt robotstxt antibot"
+  late.example.com_USE_AUTHUSER: "yes"
+  static.example.com_USE_REVERSE_PROXY: "no"
+  static.example.com_SERVE_FILES: "yes"
+  static.example.com_USE_AUTHUSER: "yes"
+  static.example.com_PLUGINS_ORDER_ACCESS: "authuser ssl mtls whitelist letsencrypt blacklist greylist country dnsbl bunkernet crowdsec reversescan limit authbasic misc cors securitytxt robotstxt antibot"
+  static.example.com_CUSTOM_CONF_SERVER_HTTP_static: "location /fb/ { try_files $$uri /fallback.html; } location /named { try_files /does-not-exist @named_loc; } location @named_loc { return 200 'named location'; }"
+  plain.example.com_USE_AUTHUSER: "no"

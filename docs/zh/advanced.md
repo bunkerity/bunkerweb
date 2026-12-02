@@ -2944,7 +2944,7 @@ BunkerWeb 提供灵活的日志配置，允许您同时将日志发送到多个�
 - `LOG_SYSLOG_ADDRESS`：syslog 服务器地址（例如 `udp://bw-syslog:514` 或 `/dev/log`）。
 - `LOG_SYSLOG_TAG`：用于区分服务条目的唯一标签（例如 `bw-scheduler`）。
 
-### 访问与错误日志
+### 访问与错误日志 {#access-and-error-logs}
 
 这些是标准的 NGINX 日志，仅通过 **`bunkerweb` 服务** 配置。它们支持通过在设置名称后添加编号后缀来配置多个目标（例如 `ACCESS_LOG`、`ACCESS_LOG_1` 与匹配的 `LOG_FORMAT` / `LOG_FORMAT_1`，或 `ERROR_LOG`、`ERROR_LOG_1` 与对应的 `LOG_LEVEL` / `LOG_LEVEL_1`）。
 
@@ -2954,12 +2954,20 @@ BunkerWeb 提供灵活的日志配置，允许您同时将日志发送到多个�
 
 这些设置接受标准的 NGINX 值，包括文件路径、`stderr`、`syslog:server=...`（参见 [NGINX syslog 文档](https://nginx.org/en/docs/syslog.html)）或共享内存缓冲。它们支持通过编号后缀配置多个目标（参见 [多设置约定](features.md#multiple-settings)）。其他服务（Scheduler、UI、Autoconf 等）仅依赖 `LOG_TYPES` / `LOG_FILE_PATH` / `LOG_SYSLOG_*`。
 
+**默认访问日志的用户字段：** 默认 `LOG_FORMAT` 的第五个字段（`$bw_log_user`，位于原来 `$remote_user` 的位置）显示发出请求的用户。按以下顺序取值：
+
+1. 登录插件在登录成功后设置的名称：基本认证插件，以及 LDAP、OpenID Connect 或 SAML 等 PRO 登录插件；
+2. 没有插件设置名称时，为 `Authorization: Basic` 请求头中发送的名称，**即使密码错误或该服务没有认证**；
+3. 没有名称、名称包含字母、数字和 `. @ + _ % -` 以外的字符，或长度超过 256 个字符时，为 `-`。
+
+日志行的字段数量保持不变，因此 CrowdSec 的 `bunkerity/bunkerweb` 集合等日志解析器可继续使用。该字段不能证明请求已通过认证：基本认证登录失败时，显示的是被尝试的名称。该名称属于个人数据。现在每次 PRO 登录的名称都会进入访问日志、syslog 目标和 SIEM 管道，请对它们应用常规的保留和隐私规则。自定义的 `LOG_FORMAT` 会按您的写法渲染：在其中使用 `$bw_log_user` 即可输出相同的值（在 Docker Compose 文件中写作 `$$bw_log_user`）。NGINX 自带的 `$remote_user` 仍然是客户端发送的原始文本。
+
 **仅针对 bunkerweb（编号后缀示例，配置多个访问/错误日志）：**
 
 ```conf
 ACCESS_LOG=/var/log/bunkerweb/access.log
 ACCESS_LOG_1=syslog:server=unix:/dev/log,tag=bunkerweb
-LOG_FORMAT=$host $remote_addr - $request_id $remote_user [$time_local] "$request" $status $body_bytes_sent "$http_referer" "$http_user_agent"
+LOG_FORMAT=$host $remote_addr - $request_id $bw_log_user [$time_local] "$request" $status $body_bytes_sent "$http_referer" "$http_user_agent"
 LOG_FORMAT_1=$remote_addr - $remote_user [$time_local] "$request" $status $body_bytes_sent
 ERROR_LOG=/var/log/bunkerweb/error.log
 ERROR_LOG_1=syslog:server=unix:/dev/log,tag=bunkerweb
