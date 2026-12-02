@@ -417,6 +417,23 @@ def register_plugin_blueprints(app, blueprint_registry):
     app.jinja_env.loader = app.create_global_jinja_loader()
 
 
+def extra_page_menu_entries():
+    """Sidebar entries that plugin blueprints declare for their page.
+
+    A blueprint whose name differs from its plugin id sets `menu_entry = {"plugin": <plugin id>, "label": <text>, "i18n": <key>}`
+    (`i18n` optional). The sidebar then shows `label` with the plugin's icon, like the breadcrumb of that page.
+    """
+    entries = {}
+    for page in app.config["EXTRA_PAGES"]:
+        entry = getattr(app.blueprints.get(page), "menu_entry", None)
+        if not isinstance(entry, dict):
+            continue
+        plugin, label = entry.get("plugin"), entry.get("label")
+        if isinstance(plugin, str) and plugin and isinstance(label, str) and label and isinstance(entry.get("i18n", ""), str):
+            entries[page] = entry
+    return entries
+
+
 def deny_plugin_requests(module_name):
     """When a plugin's hooks fail to load, deny every request instead of serving without them: they may be an authorization check."""
 
@@ -1480,6 +1497,7 @@ def before_request():
             supported_languages=SUPPORTED_LANGUAGES,
             columns_preferences_defaults=COLUMNS_PREFERENCES_DEFAULTS,
             extra_pages=app.config["EXTRA_PAGES"],
+            extra_page_menu=extra_page_menu_entries(),
             extra_scripts=DATA.get("EXTRA_SCRIPTS", []),
             extra_styles=DATA.get("EXTRA_STYLES", []),
             # Clear here on purpose: masked at render time (mask_secrets_for_readers), from the user a late authentication hook may have signed in
