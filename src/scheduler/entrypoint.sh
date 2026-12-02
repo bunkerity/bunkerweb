@@ -14,9 +14,13 @@ function trap_exit() {
 		log "ENTRYPOINT" "ℹ️ " "Stopping job scheduler ..."
 		# shellcheck disable=SC2317
 		kill -s TERM "$(cat /var/run/bunkerweb/scheduler.pid)"
+	# The child may not have written its PID file yet: signal it directly.
+	elif [ -n "${pid:-}" ] ; then
+		# shellcheck disable=SC2317
+		kill -s TERM "$pid" 2> /dev/null
 	fi
 }
-trap "trap_exit" TERM INT QUIT
+trap 'wait_interrupted=yes; stop_requested=yes; trap_exit' TERM INT QUIT
 
 if [ -f /var/run/bunkerweb/scheduler.pid ] ; then
 	rm -f /var/run/bunkerweb/scheduler.pid
@@ -131,9 +135,10 @@ if [ "$current_version" != "$installed_version" ]; then
 			exit 1
 		fi
 	else
-		python3 -c "
+		# The version reaches Python through the environment and the SQL through a bound parameter, never through the source text.
+		if ! BW_INSTALLED_VERSION="$installed_version" python3 -c "
 import sqlalchemy as sa
-from os import getenv
+from os import environ
 
 from Database import Database
 from logger import getLogger
@@ -141,9 +146,13 @@ from logger import getLogger
 LOGGER = getLogger('SCHEDULER')
 
 db = Database(LOGGER)
-with db.sql_engine.connect() as conn:
-		conn.execute(sa.text('UPDATE bw_metadata SET version = \"${installed_version}\" WHERE id = 1'))
-"
+with db.sql_engine.begin() as conn:
+	conn.execute(sa.text('UPDATE bw_metadata SET version = :version WHERE id = 1'), {'version': environ['BW_INSTALLED_VERSION']})
+"; then
+			log "ENTRYPOINT" "❌" "Failed to update the database version to $installed_version"
+			exit 1
+		fi
+		log "ENTRYPOINT" "⚠️" "WARNING: the database was created by a development or testing build and was marked as version $installed_version without running a migration; this path is not a supported upgrade"
 	fi
 fi
 
@@ -158,15 +167,29 @@ log "ENTRYPOINT" "ℹ️" "Pre-initializing database (breaks API/scheduler deadl
 
 # execute jobs
 log "ENTRYPOINT" "ℹ️ " "Executing scheduler ..."
+# A stop received before the child exists: do not start it.
+if [ "${stop_requested:-no}" = yes ] ; then
+	log "ENTRYPOINT" "ℹ️ " "Stopped before scheduler started"
+	exit 143
+fi
 /usr/share/bunkerweb/scheduler/main.py &
 pid="$!"
+# A stop received while the child was being started.
+if [ "${stop_requested:-no}" = yes ] ; then
+	kill -s TERM "$pid" 2> /dev/null
+fi
 
-wait "$pid"
-exit_code=$?
+# A stop trap interrupts wait before the child has finished shutting down.
+while :; do
+	wait_interrupted=no
+	wait "$pid"
+	exit_code=$?
+	[ "$wait_interrupted" = yes ] || break
+done
 
 if [ -f /var/tmp/bunkerweb/scheduler.healthy ] ; then
 	rm -f /var/tmp/bunkerweb/scheduler.healthy
 fi
 
 log "ENTRYPOINT" "ℹ️ " "Scheduler stopped"
-exit $exit_code
+exit "$exit_code"
