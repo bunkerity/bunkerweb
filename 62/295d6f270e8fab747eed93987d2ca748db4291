@@ -1,0 +1,39 @@
+src/all-in-one/Dockerfile
+  s_8f5e7dca4beec2::t_91b4786171187f 1,192
+src/api/Dockerfile
+  s_8f5e7dca4beec2::t_8de4eadf8ffaa2 1,44
+src/autoconf/Dockerfile
+  s_8f5e7dca4beec2::t_93f7d0c70da30a 1,33
+src/bw/Dockerfile
+  s_8f5e7dca4beec2::t_d90c088962f68a 1,100
+src/scheduler/Dockerfile
+  s_ba54c5f3c9f181::t_46569fe88964bb 1,43,109
+src/ui/Dockerfile
+  s_ba54c5f3c9f181::t_1aa0cfc3edde79 1,95
+src/worker/Dockerfile
+  s_ba54c5f3c9f181::t_38c804a3d8eb2a 1,57
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "62295d6f270e8fab747eed93987d2ca748db4291",
+  "prompts": {},
+  "sessions": {
+    "s_8f5e7dca4beec2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "08b26ccc-3cf2-4b33-b359-a2ac11133663",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_ba54c5f3c9f181": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "db43b94c-43f4-4208-89b0-d4a25dec62ae",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
