@@ -210,7 +210,14 @@ function antibot:initialize(ctx)
 	-- Decode lists only once
 	if get_phase() ~= "init" and self.use_antibot ~= "no" then
 		self.lists = {}
-		for _, list in ipairs({ "IGNORE_URI", "IGNORE_IP", "IGNORE_RDNS", "IGNORE_ASN", "IGNORE_USER_AGENT" }) do
+		for _, list in ipairs({
+			"IGNORE_URI",
+			"INCLUDE_URI",
+			"IGNORE_IP",
+			"IGNORE_RDNS",
+			"IGNORE_ASN",
+			"IGNORE_USER_AGENT",
+		}) do
 			self.lists[list] = {}
 			local list_var = self.variables["ANTIBOT_" .. list]
 			if list_var then
@@ -485,14 +492,17 @@ function antibot:access()
 			for k, _ in pairs(checks) do
 				-- Skip URI ignore checks if current path is the challenge URI
 				if not already_cached[k] and not (k == "URI" and self.ctx.bw.uri == self.variables["ANTIBOT_URI"]) then
-					local ok, ignored = self:is_ignored(k)
+					local ok, ignored, incomplete = self:is_ignored(k)
 					if ok == nil then
 						self.logger:log(ERR, "error while checking if " .. k .. " is ignored : " .. ignored)
 					else
-						-- luacheck: ignore 421
-						local ok, err = self:add_to_cache(self:kind_to_ele(k), ignored)
-						if not ok then
-							self.logger:log(ERR, "error while adding element to cache : " .. err)
+						-- A verdict taken without the complete rDNS check (resolver error) is not cached: the next request retries it
+						if ignored ~= "ko" or not incomplete then
+							-- luacheck: ignore 421
+							local ok, err = self:add_to_cache(self:kind_to_ele(k), ignored)
+							if not ok then
+								self.logger:log(ERR, "error while adding element to cache : " .. err)
+							end
 						end
 						if ignored ~= "ko" then
 							return self:ret(true, k .. " is ignored (info : " .. ignored .. ")")
@@ -506,7 +516,8 @@ function antibot:access()
 	-- Get session data
 	local session, err = get_session(self.ctx)
 	if not session then
-		return self:ret(false, "can't get session : " .. err)
+		-- Without a status the dispatcher would let the request through unchallenged.
+		return self:ret(false, "can't get session : " .. err, HTTP_INTERNAL_SERVER_ERROR)
 	end
 	self.session = session
 	self.session_data = session:get("antibot") or {}
@@ -863,7 +874,7 @@ function antibot:check_challenge()
 			return false, "missing or invalid challenge arg", nil
 		end
 		if self.session_data.captcha ~= args["captcha"] then
-			return false, "wrong value, expected " .. self.session_data.captcha, nil
+			return false, "wrong value", nil
 		end
 		self.session_data.resolved = true
 		self.session_data.time_valid = now()
@@ -1349,6 +1360,7 @@ function antibot:is_ignored_ip()
 	end
 
 	-- Check if rDNS is needed
+	local rdns_failed = false
 	local check_rdns = self.lists["IGNORE_RDNS"] and #self.lists["IGNORE_RDNS"] > 0
 	if self.variables["ANTIBOT_RDNS_GLOBAL"] == "yes" and not self.ctx.bw.ip_is_global then
 		check_rdns = false
@@ -1356,10 +1368,10 @@ function antibot:is_ignored_ip()
 	if check_rdns then
 		-- Get rDNS
 		-- luacheck: ignore 421
-		local rdns_list, err = get_rdns(self.ctx.bw.remote_addr, self.ctx, true)
+		local rdns_list, err, remembered = get_rdns(self.ctx.bw.remote_addr, self.ctx, true)
 		if rdns_list then
 			-- Check if rDNS is in ignore list (forward-confirmed before ignoring)
-			local rdns_suffix = rdns_forward_confirmed(
+			local rdns_suffix, _, forward_failed = rdns_forward_confirmed(
 				rdns_list,
 				self.lists["IGNORE_RDNS"],
 				self.ctx,
@@ -1369,8 +1381,12 @@ function antibot:is_ignored_ip()
 			if rdns_suffix then
 				return true, "rDNS " .. rdns_suffix
 			end
+			-- A failed forward lookup leaves the rDNS check incomplete, like a failed rDNS lookup
+			rdns_failed = forward_failed
 		else
-			self.logger:log(ERR, "error while getting rdns : " .. err)
+			rdns_failed = true
+			-- A failure remembered from an earlier request is not logged as an error again
+			self.logger:log(remembered and INFO or ERR, "error while getting rdns : " .. err)
 		end
 	end
 
@@ -1388,8 +1404,8 @@ function antibot:is_ignored_ip()
 		end
 	end
 
-	-- Not ignored
-	return false, "ko"
+	-- Not ignored (third value: the rDNS check could not run)
+	return false, "ko", rdns_failed
 end
 
 function antibot:is_ignored_uri()
@@ -1406,6 +1422,23 @@ function antibot:is_ignored_uri()
 		if uri_query and regex_match(uri_query, ignore_uri, nil, "ANTIBOT_IGNORE_URI") then
 			return true, "URI " .. ignore_uri
 		end
+	end
+	local include_uris = self.lists["INCLUDE_URI"]
+	if include_uris and #include_uris > 0 then
+		for _, include_uri in ipairs(include_uris) do
+			local matched, err = regex_match(uri, include_uri, nil, "ANTIBOT_INCLUDE_URI")
+			-- Fail closed on regex errors; the shared helper logs and throttles bad patterns.
+			if matched or err then
+				return false, "ko"
+			end
+			if uri_query then
+				matched, err = regex_match(uri_query, include_uri, nil, "ANTIBOT_INCLUDE_URI")
+				if matched or err then
+					return false, "ko"
+				end
+			end
+		end
+		return true, "URI not included in ANTIBOT_INCLUDE_URI"
 	end
 	-- URI is not ignored
 	return false, "ko"
