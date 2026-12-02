@@ -501,25 +501,27 @@ Le Manager est le cerveau du cluster. Il exécute le Scheduler, la base de donn�
 
     2. **Sélectionnez Manager** au menu du type d'installation (utilisez ↑/↓ puis Entrée), puis suivez les invites :
 
-        | Invite                       | Action                                                                                                                     |
-        | :--------------------------- | :------------------------------------------------------------------------------------------------------------------------- |
-        | **Instances BunkerWeb**      | Saisissez les IP de vos nœuds worker séparées par des espaces (ex : `192.168.10.11 192.168.10.12`).                        |
-        | **Whitelist IP**             | Acceptez l'IP détectée ou saisissez un sous-réseau (ex : `192.168.10.0/24`) pour autoriser l'accès à l'API.                |
-        | **Résolveurs DNS**           | Présélection : **DNS4EU**, **Cloudflare**. En option : **Quad9**, **Google**, **Custom**. Valeur : `DNS_RESOLVERS`.        |
-        | **HTTPS pour l'API interne** | **Recommandé :** choisissez **Oui** pour générer automatiquement des certificats et sécuriser les échanges manager-worker. |
-        | **Service Web UI**           | Choisissez **Oui** pour activer l'interface Web (fortement recommandé).                                                    |
-        | **Service API**              | Choisissez **Non** sauf besoin d'API REST publique pour des outils externes.                                               |
+        | Invite                       | Action                                                                                                                                                                                          |
+        | :--------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+        | **Instances BunkerWeb**      | Saisissez éventuellement les IP de vos nœuds worker séparées par des espaces (ex : `192.168.10.11 192.168.10.12`), ou laissez vide et ajoutez les workers plus tard.                            |
+        | **Whitelist IP**             | Acceptez l'IP détectée, ou saisissez une seule adresse IPv4 locale (ex : `192.168.10.5`), pour autoriser l'accès à l'API interne.                                                               |
+        | **Résolveurs DNS**           | Choisissez les fournisseurs dans la liste : **DNS4EU** et **Cloudflare** sont présélectionnés, **Quad9**, **Google** et **Custom** sont facultatifs. Enregistré dans `DNS_RESOLVERS`.           |
+        | **HTTPS pour l'API interne** | **Recommandé :** choisissez **Oui** pour générer automatiquement des certificats et sécuriser les échanges manager-worker.                                                                      |
+        | **Service Web UI**           | Choisissez **Oui** pour activer l'interface Web (fortement recommandé).                                                                                                                         |
+        | **Utilisateur admin Web UI** | Créez un utilisateur administrateur initial lorsque l'assistant est désactivé. Le mode Manager désactive l'assistant, c'est donc recommandé sauf si vous configurez les identifiants autrement. |
+        | **HTTPS Web UI**             | Générez éventuellement un certificat auto-signé pour l'écouteur de l'UI du Manager.                                                                                                             |
+        | **Service API**              | Choisissez **Non** sauf besoin d'API REST publique pour des outils externes.                                                                                                                    |
 
         !!! note "Interface des invites"
             L'installateur utilise la TUI [gum](https://github.com/charmbracelet/gum). Au premier lancement interactif, il télécharge le binaire `gum` officiel depuis la release GitHub (SHA256 épinglé), l'exécute depuis un répertoire temporaire et supprime ce répertoire à la fin — aucun paquet système n'est installé. Utilisez les flèches + Entrée pour répondre aux invites. Passez `--no-tui` si vous préférez les invites en texte brut.
 
     #### Sécuriser et exposer l'UI
 
-    Si vous avez activé l'interface Web, vous devez la sécuriser. Elle peut être hébergée sur le Manager ou une machine dédiée.
+    Si vous avez activé l'interface Web, ne la rendez accessible qu'aux administrateurs. L'installateur peut créer l'utilisateur administrateur initial et affiche à la fin de l'exécution tout mot de passe généré. L'UI du Manager écoute par défaut sur `127.0.0.1:7000` ; exposez-la via un reverse proxy ou un tunnel SSH, ou modifiez `LISTEN_ADDR` volontairement.
 
     === "Hébergée sur le Manager"
 
-        1. Éditez `/etc/bunkerweb/ui.env` pour définir des identifiants forts :
+        1. Si vous avez ignoré la création de l'administrateur pendant l'installation, éditez `/etc/bunkerweb/ui.env` pour définir des identifiants forts. Ne définissez `LISTEN_ADDR=0.0.0.0` que si vous exposez volontairement l'UI directement :
 
         ```ini
         # OVERRIDE_ADMIN_CREDS=no
@@ -533,8 +535,8 @@ Le Manager est le cerveau du cluster. Il exécute le Scheduler, la base de donn�
         # ENABLE_HEALTHCHECK=no
         ```
 
-        !!! warning "Changer les identifiants par défaut"
-            Remplacez `admin` et `changeme` par des identifiants forts avant de démarrer le service UI en production.
+        !!! warning "Utilisez de vrais identifiants"
+            Remplacez le nom d'utilisateur et le mot de passe d'exemple avant de démarrer le service UI en production.
 
         2. Redémarrez l'UI :
 
@@ -1043,17 +1045,17 @@ Pour activer systemd-resolved comme résolveur DNS dans BunkerWeb, définissez l
     === "Debian/Ubuntu"
 
         ```bash
-        # Install dnsmasq
+        # Installer dnsmasq
         sudo apt-get update && sudo apt-get install dnsmasq
 
-        # Configure dnsmasq to listen only on localhost
+        # Configurer dnsmasq pour qu'il écoute uniquement sur localhost
         echo "listen-address=127.0.0.1" | sudo tee -a /etc/dnsmasq.conf
         echo "bind-interfaces" | sudo tee -a /etc/dnsmasq.conf
 
-        # Add custom DNS entries if needed
+        # Ajouter des entrées DNS personnalisées si nécessaire
         echo "address=/custom.example.com/192.168.1.10" | sudo tee -a /etc/dnsmasq.conf
 
-        # Restart dnsmasq
+        # Redémarrer dnsmasq
         sudo systemctl restart dnsmasq
         sudo systemctl enable dnsmasq
         ```
@@ -1061,17 +1063,17 @@ Pour activer systemd-resolved comme résolveur DNS dans BunkerWeb, définissez l
     === "RHEL/Fedora"
 
         ```bash
-        # Install dnsmasq
+        # Installer dnsmasq
         sudo dnf install dnsmasq
 
-        # Configure dnsmasq to listen only on localhost
+        # Configurer dnsmasq pour qu'il écoute uniquement sur localhost
         echo "listen-address=127.0.0.1" | sudo tee -a /etc/dnsmasq.conf
         echo "bind-interfaces" | sudo tee -a /etc/dnsmasq.conf
 
-        # Add custom DNS entries if needed
+        # Ajouter des entrées DNS personnalisées si nécessaire
         echo "address=/custom.example.com/192.168.1.10" | sudo tee -a /etc/dnsmasq.conf
 
-        # Restart dnsmasq
+        # Redémarrer dnsmasq
         sudo systemctl restart dnsmasq
         sudo systemctl enable dnsmasq
         ```
@@ -1105,11 +1107,11 @@ Pour activer systemd-resolved comme résolveur DNS dans BunkerWeb, définissez l
     Lorsque vous utilisez l'image All-in-one, exécutez dnsmasq dans un conteneur séparé et configurez BunkerWeb pour l'utiliser :
 
     ```bash
-    # Create a custom network for DNS communication
+    # Créer un réseau dédié à la communication DNS
     docker network create bw-dns
 
-    # Run dnsmasq container using dockurr/dnsmasq with DNS4EU and Cloudflare DNS
-    # DNS4EU is the EU public resolver (unfiltered service); Cloudflare is the second upstream
+    # Lancer le conteneur dnsmasq avec dockurr/dnsmasq, en utilisant DNS4EU et Cloudflare comme DNS
+    # DNS4EU est le résolveur public européen (service non filtré) ; Cloudflare est le second résolveur amont
     docker run -d \
         --name dnsmasq \
         --network bw-dns \
@@ -1121,7 +1123,7 @@ Pour activer systemd-resolved comme résolveur DNS dans BunkerWeb, définissez l
         --restart=always \
         dockurr/dnsmasq
 
-    # Run BunkerWeb All-in-one with dnsmasq DNS resolver
+    # Lancer BunkerWeb All-in-one avec dnsmasq comme résolveur DNS
     docker run -d \
         --name bunkerweb-aio \
         --network bw-dns \
@@ -1143,9 +1145,9 @@ Pour activer systemd-resolved comme résolveur DNS dans BunkerWeb, définissez l
         image: dockurr/dnsmasq
         container_name: dnsmasq
         environment:
-          # Using DNS4EU and Cloudflare as upstream resolvers
-          # Primary: 86.54.11.100 (DNS4EU, EU public resolver, unfiltered)
-          # Secondary: 1.1.1.1 (Cloudflare)
+          # Utilisation de DNS4EU et Cloudflare comme résolveurs amont
+          # Principal : 86.54.11.100 (DNS4EU, résolveur public européen, non filtré)
+          # Secondaire : 1.1.1.1 (Cloudflare)
           DNS1: "86.54.11.100"
           DNS2: "1.1.1.1"
         ports:
@@ -1179,7 +1181,7 @@ Pour activer systemd-resolved comme résolveur DNS dans BunkerWeb, définissez l
           - bw-dns
 
     networks:
-      # ...existing networks...
+      # ...réseaux existants...
       bw-dns:
         name: bw-dns
     ```
@@ -2993,17 +2995,17 @@ Avec la valeur par défaut `BCFH` de `MODSECURITY_SEC_AUDIT_LOG_PARTS`, la parti
     **Exemple** : Conserver les fichiers locaux (pour l'interface Web) et les reproduire également vers le syslog système.
 
     ```conf
-      # Logs de service (à définir dans /etc/bunkerweb/variables.env ou les fichiers d'environnement spécifiques aux services)
-      LOG_TYPES="file syslog"
-      LOG_SYSLOG_ADDRESS=/dev/log
-      SCHEDULER_LOG_FILE_PATH=/var/log/bunkerweb/scheduler.log
-      UI_LOG_FILE_PATH=/var/log/bunkerweb/ui.log
-      # ...
-      # LOG_SYSLOG_TAG est défini automatiquement par service (remplacez-le par service si nécessaire)
+    # Logs de service (à définir dans /etc/bunkerweb/variables.env ou les fichiers d'environnement spécifiques aux services)
+    LOG_TYPES="file syslog"
+    LOG_SYSLOG_ADDRESS=/dev/log
+    SCHEDULER_LOG_FILE_PATH=/var/log/bunkerweb/scheduler.log
+    UI_LOG_FILE_PATH=/var/log/bunkerweb/ui.log
+    # ...
+    # LOG_SYSLOG_TAG est défini automatiquement par service (remplacez-le par service si nécessaire)
 
-      # Logs NGINX (service bunkerweb uniquement ; à définir dans /etc/bunkerweb/variables.env)
-      ACCESS_LOG_1=syslog:server=unix:/dev/log,tag=bunkerweb_access
-      ERROR_LOG_1=syslog:server=unix:/dev/log,tag=bunkerweb
+    # Logs NGINX (service bunkerweb uniquement ; à définir dans /etc/bunkerweb/variables.env)
+    ACCESS_LOG_1=syslog:server=unix:/dev/log,tag=bunkerweb_access
+    ERROR_LOG_1=syslog:server=unix:/dev/log,tag=bunkerweb
     ```
 
 === "Docker / Autoconf / Swarm"
@@ -3015,8 +3017,8 @@ Avec la valeur par défaut `BCFH` de `MODSECURITY_SEC_AUDIT_LOG_PARTS`, la parti
     **Exemple (Adapté du guide de démarrage rapide)** : Conserver `docker logs` (stderr) ET envoyer vers un conteneur syslog central (nécessaire pour l'interface Web et CrowdSec).
 
     ```yaml
-    x-bw-env:
-      &bw-env # On utilise une ancre pour éviter de répéter les mêmes paramètres pour les deux services
+    x-bw-env: &bw-env
+      # On utilise une ancre pour éviter de répéter les mêmes paramètres pour les deux services
       API_WHITELIST_IP: "127.0.0.0/8 10.20.30.0/24" # Assurez-vous de définir la plage IP correcte pour que le Scheduler puisse envoyer la configuration à l'instance
       # Optionnel : définissez un token API et répliquez-le dans les deux conteneurs
       API_TOKEN: ""
@@ -3129,10 +3131,10 @@ Avec la valeur par défaut `BCFH` de `MODSECURITY_SEC_AUDIT_LOG_PARTS`, la parti
     networks:
       bw-universe:
         name: bw-universe
-      ipam:
-        driver: default
-        config:
-          - subnet: 10.20.30.0/24 # Assurez-vous de définir la plage IP correcte pour que le Scheduler puisse envoyer la configuration à l'instance
+        ipam:
+          driver: default
+          config:
+            - subnet: 10.20.30.0/24 # Assurez-vous de définir la plage IP correcte pour que le Scheduler puisse envoyer la configuration à l'instance
       bw-services:
         name: bw-services
       bw-db:
@@ -3223,7 +3225,9 @@ log {
 
 ### Envoyer les journaux vers Splunk {#send-logs-to-splunk}
 
-BunkerWeb n'a besoin d'aucun plugin Splunk. Un Splunk Universal Forwarder lit les fichiers journaux, et trois réglages font écrire à BunkerWeb des formats que Splunk sait interpréter : un second journal d'accès au format `key=value`, le journal d'erreurs existant et un journal d'audit ModSecurity en JSON.
+BunkerWeb n'a besoin d'aucun plugin Splunk : rien n'est installé sur BunkerWeb. Côté Splunk, utilisez le [BunkerWeb Add-on for Splunk](https://splunkbase.splunk.com/app/10342) officiel (`TA-bunkerweb`, [source sur GitHub](https://github.com/bunkerity/bunkerweb-splunk-addon)). Il définit les sourcetypes `bunkerweb:access`, `bunkerweb:error` et `bunkerweb:modsec_audit`, avec horodatage, découpage des lignes, extraction de champs à la recherche et mappages CIM pour les modèles de données Web et Intrusion Detection.
+
+Un Splunk Universal Forwarder lit les fichiers journaux, et trois réglages font écrire à BunkerWeb des formats que l'add-on sait interpréter : un second journal d'accès au format `key=value`, le journal d'erreurs existant et un journal d'audit ModSecurity en JSON.
 
 **1. Ajouter un journal d'accès pour Splunk.** Chaque `ACCESS_LOG_N` est associé au `LOG_FORMAT_N` de même suffixe : `access.log` garde donc son format par défaut (l'interface web le lit) et le nouveau fichier reçoit le sien. Ajoutez ceci à `/etc/bunkerweb/variables.env`, avec un autre suffixe si `_1` est déjà pris :
 
@@ -3263,7 +3267,11 @@ sudo tail -n 1 /var/log/bunkerweb/access-splunk.log
 sudo tail -n 1 /var/log/bunkerweb/modsec_audit.log | jq .transaction.unique_id
 ```
 
-**6. Configurer le forwarder.** Les fichiers journaux de BunkerWeb appartiennent à `nginx:nginx` et les paquets en restreignent l'accès à cet utilisateur et à ce groupe : ajoutez donc l'utilisateur qui exécute le forwarder au groupe `nginx`. Surveillez ensuite les trois fichiers dans `inputs.conf`, avec un sourcetype pour chacun :
+**6. Installer l'add-on dans Splunk.** Installez le [BunkerWeb Add-on for Splunk](https://splunkbase.splunk.com/app/10342) sur le search head, ainsi que sur les indexeurs (ou le heavy forwarder qui interprète les données). L'Universal Forwarder n'a besoin d'aucun `props.conf`, et l'add-on n'a besoin d'aucune configuration. Il définit `KV_MODE = json` pour `bunkerweb:modsec_audit` et porte `TRUNCATE` à `100000` pour ce sourcetype et pour `bunkerweb:error` : vous n'avez donc aucun `props.conf` à écrire. Les entrées d'audit sont longues : une seule sonde XSS a écrit 7,3 Ko, et une requête avec plusieurs charges d'attaque en a écrit 20, alors que le `TRUNCATE` par défaut coupe les événements à 10 000 octets.
+
+L'add-on extrait le journal d'accès avec un seul motif qui attend l'ordre des champs de `LOG_FORMAT_1` ci-dessus. Gardez ce format tel quel.
+
+**7. Configurer le forwarder.** Les fichiers journaux de BunkerWeb appartiennent à `nginx:nginx` et les paquets en restreignent l'accès à cet utilisateur et à ce groupe : ajoutez donc l'utilisateur qui exécute le forwarder au groupe `nginx`. Surveillez ensuite les trois fichiers dans `inputs.conf`, avec un sourcetype pour chacun :
 
 ```conf
 [monitor:///var/log/bunkerweb/access-splunk.log]
@@ -3276,33 +3284,27 @@ sourcetype = bunkerweb:error
 sourcetype = bunkerweb:modsec_audit
 ```
 
-Dans `props.conf`, faites interpréter les entrées d'audit comme du JSON sur le search head, et augmentez `TRUNCATE` sur les indexeurs (ou le heavy forwarder). Les entrées sont longues : une seule sonde XSS a écrit 7,3 Ko, et une requête avec plusieurs charges d'attaque en a écrit 20, alors que le `TRUNCATE` par défaut coupe les événements à 10 000 octets.
-
-```conf
-[bunkerweb:modsec_audit]
-KV_MODE = json
-TRUNCATE = 100000
-```
-
 `access-splunk.log` correspond au motif `/var/log/bunkerweb/*.log` de la politique décrite dans [Rétention des fichiers journaux](#log-file-retention) : `logrotate` le prend donc en charge comme les autres fichiers.
 
 **Champs du journal d'accès**
 
-| Champ          | Contenu                                                                                                                                                             |
-| :------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `time`         | `$time_iso8601`                                                                                                                                                     |
-| `host`         | `$host`                                                                                                                                                             |
-| `client`       | `$remote_addr`                                                                                                                                                      |
-| `request_id`   | `$request_id`, la même valeur que le quatrième champ de la ligne par défaut de `access.log`                                                                         |
-| `method`       | `$request_method`                                                                                                                                                   |
-| `uri`          | `$request_uri`, avec la chaîne de requête                                                                                                                           |
-| `status`       | `$status`                                                                                                                                                           |
-| `bytes`        | `$body_bytes_sent`                                                                                                                                                  |
-| `ua`           | `$http_user_agent`                                                                                                                                                  |
-| `reason`       | L'identifiant du plugin lorsqu'un plugin a refusé la requête (`blacklist`, `limit`, ...). Vide sinon, **y compris lorsque ModSecurity l'a refusée**                 |
+L'add-on conserve l'hôte virtuel dans `site` et `dest` côté Splunk, car `host` est le nom de la machine qui a envoyé l'événement. Il associe aussi `client` à `src`.
+
+| Champ          | Contenu                                                                                                                                                                                       |
+| :------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `time`         | `$time_iso8601`                                                                                                                                                                               |
+| `host`         | `$host`                                                                                                                                                                                       |
+| `client`       | `$remote_addr`                                                                                                                                                                                |
+| `request_id`   | `$request_id`, la même valeur que le quatrième champ de la ligne par défaut de `access.log`                                                                                                   |
+| `method`       | `$request_method`                                                                                                                                                                             |
+| `uri`          | `$request_uri`, avec la chaîne de requête                                                                                                                                                     |
+| `status`       | `$status`                                                                                                                                                                                     |
+| `bytes`        | `$body_bytes_sent`                                                                                                                                                                            |
+| `ua`           | `$http_user_agent`                                                                                                                                                                            |
+| `reason`       | L'identifiant du plugin lorsqu'un plugin a refusé la requête (`blacklist`, `limit`, ...). Vide sinon, **y compris lorsque ModSecurity l'a refusée**                                           |
 | `modsec_rules` | Identifiants de règles exposés par l’intégration CRS de BunkerWeb, séparés et précédés d’un espace (ils peuvent se répéter). `-` si non renseignés ; liste non exhaustive des correspondances |
-| `modsec_score` | Le score d’anomalie exposé par l’intégration CRS de BunkerWeb, `-` si non renseigné |
-| `modsec_id` | L’identifiant exposé par l’intégration CRS de BunkerWeb, `-` si non renseigné. Lorsqu’il est présent, il correspond à `transaction.unique_id` de l’entrée d’audit associée |
+| `modsec_score` | Le score d’anomalie exposé par l’intégration CRS de BunkerWeb, `-` si non renseigné                                                                                                           |
+| `modsec_id`    | L’identifiant exposé par l’intégration CRS de BunkerWeb, `-` si non renseigné. Lorsqu’il est présent, il correspond à `transaction.unique_id` de l’entrée d’audit associée                    |
 
 Trois requêtes telles qu'elles apparaissent dans `access-splunk.log` : une autorisée, une refusée par le plugin `blacklist` et une refusée par ModSecurity (`ua` abrégé).
 
@@ -4850,6 +4852,10 @@ Les modèles utilisent la syntaxe de modèle Lua avec les délimiteurs suivants 
 - **Test des modèles** : Vous pouvez tester vos modèles localement en les rendant avec un moteur de modèle Lua avant de les déployer sur BunkerWeb.
 
 ## Maintenance <img src='../../assets/img/pro-icon.svg' alt='crown pro icon' height='24px' width='24px' style="transform : translateY(3px);"> (PRO) {#maintenance-pro}
+
+<p align="center">
+  <iframe style="display: block;" width="560" height="315" data-src="https://www.youtube-nocookie.com/embed/CdBKM77po_c" title="Maintenance" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+</p>
 
 La Maintenance remplace les réponses des emplacements de proxy inverse standard par une page de maintenance lorsque l'application est indisponible. Elle est activée au niveau de chaque service, renvoie `503 Service Unavailable` et n'atteint jamais l'upstream. Le paramètre multisite est défini par défaut sur `no`.
 

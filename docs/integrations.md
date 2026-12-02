@@ -350,7 +350,7 @@ services:
       - "traefik.http.routers.service1.entrypoints=websecure"
       - "traefik.http.routers.service1.tls.certresolver=myresolver"
       - "traefik.http.services.service1.loadbalancer.server.port=8080"
-      - "traefik.http.routers.service1.middlewares=security-headers,compress"
+      - "traefik.http.routers.service1.middlewares=security-headers@file,compress@file"
 
   api-service:
     image: your-api:latest
@@ -360,7 +360,7 @@ services:
       - "traefik.http.routers.api.entrypoints=websecure"
       - "traefik.http.routers.api.tls.certresolver=myresolver"
       - "traefik.http.services.api.loadbalancer.server.port=3000"
-      - "traefik.http.routers.api.middlewares=security-headers,rate-limit,compress"
+      - "traefik.http.routers.api.middlewares=security-headers@file,rate-limit@file,compress@file"
 ```
 
 **Dynamic configuration (dynamic.yml):**
@@ -2111,15 +2111,15 @@ When run without any options, the script enters an interactive mode that guides 
 
     - Downloads the official `gum_${VERSION}_${ARCH}.tar.gz` from the [GitHub release](https://github.com/charmbracelet/gum/releases) over HTTPS (TLS 1.2+, refuses HTTP redirects, connect-timeout 10 s / total-timeout 30 s).
     - Verifies the tarball against a **SHA256 pinned in this script** (the local trust anchor — both the script's own checksum and the gum binary must match).
-    - If `cosign` is installed: also verifies the upstream `checksums.txt` against Charm's GitHub-Actions OIDC identity (`https://github.com/charmbracelet/gum/...`) as defense-in-depth, and cross-checks that the pinned hash is the value Charm published for this exact tarball.
+    - If `cosign` is installed: also verifies the upstream `checksums.txt` with its sigstore bundle (`checksums.txt.sigstore.json`) against the identity of Charm's GitHub-Actions release workflow (`https://github.com/charmbracelet/meta/.github/workflows/goreleaser.yml@refs/heads/main`, issued for the `charmbracelet/gum` repository) as defense-in-depth, and cross-checks that the pinned hash is the value Charm published for this exact tarball.
     - Extracts the binary into an exec-capable tempdir (`/var/tmp/bw-gum.XXXXXX` by default; `/tmp`, `$XDG_RUNTIME_DIR`, or `$HOME/.cache` when `/var/tmp` is mounted `noexec`).
     - Adds the tempdir to `PATH` for the rest of the run and removes it on script exit (via an `EXIT` trap, even on `set -e` failures or signals).
 
     **What stays on disk after the installer exits:** nothing. No `/etc/apt/sources.list.d/charm.list`, no GPG key in `apt`/`rpm`, no `gum` binary in `/usr/bin`/`/usr/local/bin`, no package-db entry. The installer never registers a third-party apt or dnf source.
 
-    If gum cannot be downloaded — air-gapped host, network failure, SHA256 mismatch — the installer uses any `whiptail` already present on the system (commonly preinstalled on Debian/Ubuntu cloud images via the `newt` package). If neither gum nor whiptail is available, it falls back to **plain text prompts**.
+    If gum cannot be used (air-gapped host, network failure, SHA256 mismatch, a failed cosign check such as a cosign 2.2.x too old to read the sigstore bundle, or a terminal that does not answer control-sequence queries), the installer uses any `whiptail` already present on the system (commonly preinstalled on Debian/Ubuntu cloud images via the `newt` package). If neither gum nor whiptail is available, it falls back to **plain text prompts**.
 
-Pass `--no-tui` (or set `BW_INSTALL_TUI=no`) to skip every TUI tier, or `--tui` to abort if no TUI tier can render. **Air-gapped installs**: pass `--no-tui` together with `--yes` and the relevant `--*` flags / `*_INPUT` env vars; no network call is made for the TUI layer.
+Pass `--no-tui` (or set `BW_INSTALL_TUI=no`) to skip every TUI tier, or `--tui` to abort if no TUI tier can render. **Air-gapped installs**: pass `--no-tui` together with `--yes` and the relevant `--*` flags (secrets can come from the `BW_DB_PASSWORD`, `BW_UI_ADMIN_PASSWORD`, `BW_REDIS_PASSWORD`, `BW_API_TOKEN` and `BW_DATABASE_URI` environment variables, see "Secrets via environment" below); no network call is made for the TUI layer.
 
 If the installer is piped (`curl … | bash`) or stdin is otherwise not a TTY, it exits with a clear error rather than falling through every default — use `--yes` together with the appropriate `--*` flags for non-interactive installs in that case.
 
@@ -2132,18 +2132,21 @@ You will be asked to make the following choices:
     *   **Scheduler Only**: Installs only the Scheduler component.
     *   **Web UI Only**: Installs only the Web UI component.
     *   **API Only**: Installs only the API service for programmatic access.
-2.  **Setup Wizard**: Choose whether to enable the web-based configuration wizard when the selected mode includes the Web UI and supports the wizard. Manager mode always disables the wizard.
-3.  **CrowdSec Integration**: Opt-in to install the CrowdSec security engine for advanced, real-time threat protection. The interactive prompt is shown for Full Stack installations only; CLI flags can also enable CrowdSec for Manager installations.
-4.  **CrowdSec AppSec**: If you choose to install CrowdSec, you can also enable the Application Security (AppSec) component, which adds WAF capabilities.
-5.  **Redis/Valkey Integration**: Enable Redis/Valkey to share session data, metrics, and security data across nodes for seamless clustering and load balancing. You can install locally or point to an existing server. Available for Full Stack and Manager installations only.
-6.  **Database**: For Full Stack and Manager installations, choose SQLite, a local MariaDB/PostgreSQL install, or an existing external database.
-7.  **Web UI Admin User**: For UI-bearing installations, choose whether to pre-create the first admin user. The installer defaults to creating one when the wizard is disabled.
-8.  **DNS Resolvers**: For Full Stack, Manager, and Worker installations, pick the DNS providers from a checklist: **DNS4EU** and **Cloudflare** are preselected, **Quad9**, **Google** and **Custom** (your own resolver IPs) are optional. The result is written to `DNS_RESOLVERS`.
-9.  **Internal API HTTPS**: For Full Stack, Manager, and Worker installations, choose whether to enable HTTPS for internal API communication between the scheduler/manager and BunkerWeb/worker instances (default: HTTP only).
-10. **API Service**: For Full Stack and Manager installations, choose whether to enable the optional external API service. It is disabled by default on Linux installations.
-
-!!! info "Manager and Scheduler installations"
-    If you choose the **Manager** or **Scheduler Only** installation type, you will also be prompted for the IP addresses or hostnames of your BunkerWeb worker instances. This list is optional during install; if you leave it empty, the installer warns and you can add workers later.
+2.  **Worker Instances**: For Manager and Scheduler Only installations, enter the IP addresses or hostnames of your BunkerWeb workers. This list is optional during install; if you leave it empty, the installer warns and you can add workers later.
+3.  **Manager API Access**: For a Manager, accept the detected local IPv4 address to whitelist for internal API access, or enter a single local IPv4 address (a subnet is not accepted). For a Worker, enter the IP address(es) of the manager/scheduler that controls it.
+4.  **DNS Resolvers**: For Full Stack, Manager, and Worker installations, pick the DNS providers from a checklist: **DNS4EU** and **Cloudflare** are preselected, **Quad9**, **Google** and **Custom** (your own resolver IPs) are optional. The result is written to `DNS_RESOLVERS`.
+5.  **Internal API HTTPS**: For Full Stack, Manager, and Worker installations, choose whether to enable HTTPS for internal API communication between the scheduler/manager and BunkerWeb/worker instances (default: HTTP only).
+6.  **Web UI Exposure**: For Full Stack installations, choose between placing the Web UI behind BunkerWeb on ports 80/443 (default) or exposing it directly on its own IP address and port (default `7000`). A direct exposure disables the setup wizard, offers to create an admin user during the install (the default answer is yes), asks for the listen address and port, and offers self-signed HTTPS (enabled by default).
+7.  **Setup Wizard**: Choose whether to enable the web-based configuration wizard when the selected mode includes the Web UI and supports the wizard. Manager mode always disables the wizard, and so does a direct Web UI exposure.
+8.  **Manager Web UI**: For Manager installations, choose whether to start the Web UI service after the installation.
+9.  **Web UI Admin User**: For UI-bearing installations, choose whether to pre-create the first admin user. The installer defaults to creating one when the wizard is disabled.
+10. **Manager Web UI HTTPS**: For Manager installations that start the Web UI, choose whether to enable HTTPS on the local Web UI listener with a self-signed certificate.
+11. **CrowdSec Integration**: Opt-in to install the CrowdSec security engine for advanced, real-time threat protection. The interactive prompt is shown for Full Stack installations only; CLI flags can also enable CrowdSec for Manager installations.
+12. **API Service**: For Full Stack and Manager installations, choose whether to enable the optional external API service. It is disabled by default on Linux installations.
+13. **API Listen Address and Port**: When the API service runs (Full Stack with the API enabled, or API Only), choose the IPv4 address and TCP port it binds to (default `127.0.0.1:8888`).
+14. **CrowdSec AppSec**: If you choose to install CrowdSec, you can also enable the Application Security (AppSec) component, which adds WAF capabilities.
+15. **Redis/Valkey Integration**: Enable Redis/Valkey to share session data, metrics, and security data across nodes for seamless clustering and load balancing. You can install locally (choosing Redis or Valkey, the bind address for a Manager, a password and a memory cap) or point to an existing server. Available for Full Stack and Manager installations only.
+16. **Database**: For Full Stack and Manager installations, choose SQLite, a local MariaDB/PostgreSQL install, or an existing external database.
 
 #### Local Web UI logs with Docker Compose
 
@@ -2164,24 +2167,25 @@ For non-interactive or automated setups, the script can be controlled with comma
 
 **General Options:**
 
-| Option                  | Description                                                                                            |
-| ----------------------- | ------------------------------------------------------------------------------------------------------ |
-| `-v, --version VERSION` | Specifies the BunkerWeb version to install (e.g., `1.6.18`).                                       |
-| `-w, --enable-wizard`   | Enables the setup wizard.                                                                              |
-| `-n, --no-wizard`       | Disables the setup wizard.                                                                             |
-| `-y, --yes`             | Runs in non-interactive mode using default answers for all prompts.                                    |
-| `--tui`                 | Require a TUI (downloaded gum or existing whiptail) and abort if no TUI tier can render.               |
-| `--no-tui`              | Disable all TUI tiers and use the legacy plain-text prompts. Equivalent to `BW_INSTALL_TUI=no`.        |
-| `-f, --force`           | Forces the installation to proceed even on an unsupported OS version.                                  |
-| `--force-type-change`   | Allow `--<type>` to differ from the detected install type on upgrade (intentional HA migrations only). |
-| `-q, --quiet`           | Silent installation (suppress output; implies `--yes`).                                                |
-| `--api`, `--enable-api` | Enables the API (FastAPI) systemd service (disabled by default).                                       |
-| `--no-api`              | Explicitly disables the API service.                                                                   |
-| `--server-ip IP`        | IP printed in post-install URLs. Overrides auto-detection and can also be set with `SERVER_IP_INPUT`.  |
-| `--epel`                | Install `epel-release` on RHEL-family distributions if it is missing.                                  |
-| `--no-epel`             | Do not install `epel-release` on RHEL-family distributions.                                            |
-| `-h, --help`            | Displays the help message with all available options.                                                  |
-| `--dry-run`             | Show what would be installed without doing it.                                                         |
+| Option                  | Description                                                                                                                                                                              |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `-v, --version VERSION` | Specifies the BunkerWeb version to install (e.g., `1.6.19~rc2`).                                                                                                                         |
+| `-w, --enable-wizard`   | Enables the setup wizard.                                                                                                                                                                |
+| `-n, --no-wizard`       | Disables the setup wizard.                                                                                                                                                               |
+| `-y, --yes`             | Runs in non-interactive mode using default answers for all prompts.                                                                                                                      |
+| `--tui`                 | Require a TUI (downloaded gum or existing whiptail) and abort if no TUI tier can render.                                                                                                 |
+| `--no-tui`              | Disable all TUI tiers and use the legacy plain-text prompts. Equivalent to `BW_INSTALL_TUI=no`.                                                                                          |
+| `-f, --force`           | Forces the installation to proceed even on an unsupported OS version.                                                                                                                    |
+| `--force-type-change`   | Allow `--<type>` to differ from the detected install type on upgrade (intentional HA migrations only).                                                                                   |
+| `-q, --quiet`           | Silent installation (suppress output; implies `--yes`).                                                                                                                                  |
+| `--api`, `--enable-api` | Enables the API (FastAPI) systemd service (disabled by default).                                                                                                                         |
+| `--no-api`              | Explicitly disables the API service.                                                                                                                                                     |
+| `--server-ip IP\|FQDN`  | Host printed in the post-install URLs: an IPv4 address or a host name (1-253 characters of `A-Z a-z 0-9 . -`). Anything else is ignored with a warning and the address is auto-detected. |
+| `--epel`                | Install `epel-release` on RHEL-family distributions if it is missing.                                                                                                                    |
+| `--no-epel`             | Do not install `epel-release` on RHEL-family distributions.                                                                                                                              |
+| `--restart-install`     | Discard any saved state from an interrupted run and start fresh.                                                                                                                         |
+| `-h, --help`            | Displays the help message with all available options.                                                                                                                                    |
+| `--dry-run`             | Show what would be installed without doing it.                                                                                                                                           |
 
 **Installation Types:**
 
@@ -2207,27 +2211,27 @@ For non-interactive or automated setups, the script can be controlled with comma
 
 **Advanced Options:**
 
-| Option                            | Description                                                                                                    |
-| --------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `--instances "IP1 IP2"`           | Space-separated list of BunkerWeb instances (optional for manager/scheduler modes; you can add workers later). |
-| `--manager-ip IPs`                | Manager/Scheduler IPs to whitelist (required for worker in non-interactive mode).                              |
-| `--dns-resolvers "IP1 IP2"`       | Custom DNS resolver IPs (for full, manager, or worker installations).                                          |
-| `--api-https`                     | Enable HTTPS for internal API communication (default: HTTP only).                                              |
-| `--backup-dir PATH`               | Directory to store automatic backup before upgrade.                                                            |
-| `--no-auto-backup`                | Skip automatic backup (you MUST have done it manually).                                                        |
-| `--redis-host HOST`               | Redis host for an existing Redis/Valkey server.                                                                |
-| `--redis-port PORT`               | Redis port for an existing Redis/Valkey server.                                                                |
-| `--redis-database DB`             | Redis database number.                                                                                         |
-| `--redis-username USER`           | Redis username (Redis 6+).                                                                                     |
-| `--redis-password PASS`           | Redis password.                                                                                                |
-| `--redis-bind IP`                 | Redis/Valkey bind address for a local Manager install (default prompt: `0.0.0.0`).                             |
-| `--redis-no-password`             | Skip the auto-generated `requirepass` when binding Redis/Valkey beyond loopback.                               |
-| `--redis-maxmemory MB`            | Memory cap in MB; `0` or `unlimited` keeps the distribution default.                                           |
-| `--redis-maxmemory-policy POLICY` | Eviction policy for local Redis/Valkey (default: `volatile-lru`).                                              |
-| `--redis-ssl`                     | Enable SSL/TLS for Redis connection.                                                                           |
-| `--redis-no-ssl`                  | Disable SSL/TLS for Redis connection.                                                                          |
-| `--redis-ssl-verify`              | Verify Redis SSL certificate.                                                                                  |
-| `--redis-no-ssl-verify`           | Do not verify Redis SSL certificate.                                                                           |
+| Option                            | Description                                                                                                                 |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `--instances "IP1 IP2"`           | Space-separated list of BunkerWeb instances (optional for manager/scheduler modes; you can add workers later).              |
+| `--manager-ip IPs`                | Manager/Scheduler IPs to whitelist (required for worker in non-interactive mode). A manager uses only the first IPv4 given. |
+| `--dns-resolvers "IP1 IP2"`       | Custom DNS resolver IPs (for full, manager, or worker installations).                                                       |
+| `--api-https`                     | Enable HTTPS for internal API communication (default: HTTP only).                                                           |
+| `--backup-dir PATH`               | Directory to store automatic backup before upgrade.                                                                         |
+| `--no-auto-backup`                | Skip automatic backup (you MUST have done it manually).                                                                     |
+| `--redis-host HOST`               | Redis host for an existing Redis/Valkey server.                                                                             |
+| `--redis-port PORT`               | Redis port for an existing Redis/Valkey server.                                                                             |
+| `--redis-database DB`             | Redis database number.                                                                                                      |
+| `--redis-username USER`           | Redis username (Redis 6+).                                                                                                  |
+| `--redis-password PASS`           | Redis password.                                                                                                             |
+| `--redis-bind IP`                 | Redis/Valkey bind address for a local Manager install (default prompt: `0.0.0.0`).                                          |
+| `--redis-no-password`             | Skip the auto-generated `requirepass` when binding Redis/Valkey beyond loopback.                                            |
+| `--redis-maxmemory MB`            | Memory cap in MB; `0` or `unlimited` keeps the distribution default.                                                        |
+| `--redis-maxmemory-policy POLICY` | Eviction policy for local Redis/Valkey (default: `volatile-lru`).                                                           |
+| `--redis-ssl`                     | Enable SSL/TLS for Redis connection.                                                                                        |
+| `--redis-no-ssl`                  | Disable SSL/TLS for Redis connection.                                                                                       |
+| `--redis-ssl-verify`              | Verify Redis SSL certificate.                                                                                               |
+| `--redis-no-ssl-verify`           | Do not verify Redis SSL certificate.                                                                                        |
 
 **Database Options (`--full` / `--manager` only):**
 
@@ -2250,13 +2254,62 @@ For non-interactive or automated setups, the script can be controlled with comma
 
 When no UI admin flag is provided, the interactive installer offers a Web UI admin-user prompt for UI-bearing install types. The default answer flips based on wizard state: **Yes** when the wizard is disabled (manager mode always; other modes when `--no-wizard` is passed) because otherwise the UI has no initial login. **No** when the wizard is enabled because the wizard collects the admin user on first boot. Operators can still opt in to pre-create the admin even with the wizard enabled, which skips the wizard's admin step.
 
-| Option                     | Description                                                                                                                                                                |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--ui-admin-user NAME`     | Pre-create the first Web UI admin user with this name (skips the setup wizard for the admin step).                                                                         |
-| `--ui-admin-password PASS` | Password for the admin user. Implies admin creation; the username defaults to `admin` if omitted. Auto-generated when omitted. Rules: 8+ chars, lower/upper/digit/special. |
-| `--no-ui-admin`            | Skip the admin-user creation prompt entirely. If the wizard is disabled, the UI remains without an initial login until credentials are configured another way.             |
-| `--ui-https-selfsigned`    | (`--manager` only) Generate a self-signed cert and enable HTTPS on the Web UI listener.                                                                                    |
-| `--no-ui-https-selfsigned` | (`--manager` only) Disable manager UI self-signed HTTPS.                                                                                                                   |
+| Option                     | Description                                                                                                                                                                         |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--ui-admin-user NAME`     | Pre-create the first Web UI admin user with this name (skips the setup wizard for the admin step).                                                                                  |
+| `--ui-admin-password PASS` | Password for the admin user. Implies admin creation; the username defaults to `admin` if omitted. Auto-generated when omitted. Rules: 8+ chars, lower/upper/digit/special.          |
+| `--no-ui-admin`            | Skip the admin-user creation prompt entirely. If the wizard is disabled, the UI remains without an initial login until credentials are configured another way.                      |
+| `--ui-https-selfsigned`    | (`--manager`, or `--full` with `--ui-direct`) Generate a self-signed cert and enable HTTPS on the Web UI listener. Enabled by default for `--full --ui-direct` in interactive mode. |
+| `--no-ui-https-selfsigned` | (`--manager`, or `--full` with `--ui-direct`) Disable self-signed HTTPS on the Web UI listener.                                                                                     |
+
+**Web UI and API Listeners:**
+
+| Option                | Description                                                                                                                                       |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--ui-direct`         | (`--full` only) Expose the Web UI directly on its own port instead of behind BunkerWeb. Disables the wizard. `--no-ui-reverse-proxy` is an alias. |
+| `--ui-reverse-proxy`  | (`--full` only) Keep the Web UI behind BunkerWeb (default).                                                                                       |
+| `--ui-listen-ip IP`   | (`--full` with `--ui-direct`) IPv4 address the Web UI binds to (default: the primary IP).                                                         |
+| `--ui-listen-port N`  | (`--full` with `--ui-direct`) TCP port of the Web UI (default: `7000`).                                                                           |
+| `--api-listen-ip IP`  | (`--full` or `--api-only`) IPv4 address the API service binds to (default: `127.0.0.1`; set a reachable IP to expose it).                         |
+| `--api-listen-port N` | (`--full` or `--api-only`) TCP port of the API service (default: `8888`).                                                                         |
+
+**Docker Options (with `--docker`):**
+
+Combine `--docker` with an install type, for example `--docker --manager`. Re-running the script in a directory that already holds a stack it generated upgrades that stack in place.
+
+| Option                    | Description                                                                                                  |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `--docker`                | Deploy a Docker Compose stack instead of installing host packages.                                           |
+| `--autoconf`              | Add the autoconf integration (`--full` only).                                                                |
+| `--no-autoconf`           | Do not add the autoconf integration (default).                                                               |
+| `--image-tag TAG`         | Docker image tag (default: derived from `--version`).                                                        |
+| `--compose-dir PATH`      | Directory for `docker-compose.yml` and `.env` (default: current directory).                                  |
+| `--syslog`, `--no-syslog` | (`--full` only) Collect or skip the local Web UI logs, see above.                                            |
+| `--overwrite-compose`     | Back up and overwrite existing Compose files without prompting.                                              |
+| `--install-docker`        | Install Docker with the official convenience script if it is missing.                                        |
+| `--no-pull`               | Skip `docker compose pull` before starting the stack.                                                        |
+| `--docker-wait-timeout N` | Seconds to wait for the stack to become ready (default: `600`).                                              |
+| `--http-port N`           | Host HTTP port (default: `80`).                                                                              |
+| `--https-port N`          | Host HTTPS/QUIC port (default: `443`).                                                                       |
+| `--api-port N`            | Host port of the internal worker API (default: `5000`).                                                      |
+| `--ui-port N`             | Host Web UI port (default: `7000`).                                                                          |
+| `--fastapi-port N`        | Host port of the API service (default: `8888`).                                                              |
+| `--api-token TOKEN`       | Shared API token, the same on every host. Required for non-interactive manager, worker and scheduler stacks. |
+| `--database-uri URI`      | External `DATABASE_URI`. Required for non-interactive scheduler, Web UI and API stacks.                      |
+
+The port flags let you run several stacks on one host.
+
+**Secrets via environment:**
+
+Instead of passing a secret on the command line, where `ps` and `set -x` traces can show it, export it before running the script. The matching flag wins when both are given.
+
+| Variable               | Same as               |
+| ---------------------- | --------------------- |
+| `BW_DB_PASSWORD`       | `--db-password`       |
+| `BW_UI_ADMIN_PASSWORD` | `--ui-admin-password` |
+| `BW_REDIS_PASSWORD`    | `--redis-password`    |
+| `BW_API_TOKEN`         | `--api-token`         |
+| `BW_DATABASE_URI`      | `--database-uri`      |
 
 !!! warning "External database notes"
 
@@ -2433,14 +2486,14 @@ Once installation is complete, the script provides mode-specific next steps to h
 
 **Installation Modes Overview:**
 
-| Mode           | Components                 | Ports                                                                              | Configuration Files                                                                                                         |
-| -------------- | -------------------------- | ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Full Stack     | BunkerWeb + Scheduler + UI | HTTP/HTTPS (80/443), UI (7000), Internal API (5000), Optional: External API (8888) | `/etc/bunkerweb/variables.env`, `/etc/bunkerweb/scheduler.env`, `/etc/bunkerweb/ui.env`, Optional: `/etc/bunkerweb/api.env` |
-| Manager        | Scheduler + UI             | UI (7000), Internal API (5000), Optional: External API (8888)                      | `/etc/bunkerweb/scheduler.env`, `/etc/bunkerweb/ui.env`, `/etc/bunkerweb/variables.env`, Optional: `/etc/bunkerweb/api.env` |
-| Worker         | BunkerWeb only             | HTTP/HTTPS (80/443)                                                                | `/etc/bunkerweb/variables.env`                                                                                              |
-| Scheduler Only | Scheduler                  | Internal API (5000)                                                                | `/etc/bunkerweb/scheduler.env`, `/etc/bunkerweb/variables.env`                                                              |
-| UI Only        | Web UI                     | UI (7000)                                                                          | `/etc/bunkerweb/ui.env`                                                                                                     |
-| API Only       | External API               | API (8888)                                                                         | `/etc/bunkerweb/api.env`                                                                                                    |
+| Mode           | Components                 | Ports                                                                                                                     | Configuration Files                                                                                                         |
+| -------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Full Stack     | BunkerWeb + Scheduler + UI | HTTP/HTTPS (80/443), UI (7000, behind BunkerWeb unless `--ui-direct`), Internal API (5000), Optional: External API (8888) | `/etc/bunkerweb/variables.env`, `/etc/bunkerweb/scheduler.env`, `/etc/bunkerweb/ui.env`, Optional: `/etc/bunkerweb/api.env` |
+| Manager        | Scheduler + UI             | UI (7000, local only by default), Optional: External API (8888); reaches the workers' Internal API on port 5000           | `/etc/bunkerweb/variables.env`, `/etc/bunkerweb/scheduler.env`, `/etc/bunkerweb/ui.env`, Optional: `/etc/bunkerweb/api.env` |
+| Worker         | BunkerWeb only             | HTTP/HTTPS (80/443), Internal API (5000, restricted to the manager IPs)                                                   | `/etc/bunkerweb/variables.env`                                                                                              |
+| Scheduler Only | Scheduler                  | None; reaches the workers' Internal API on port 5000                                                                      | `/etc/bunkerweb/variables.env`, `/etc/bunkerweb/scheduler.env`                                                              |
+| UI Only        | Web UI                     | UI (7000)                                                                                                                 | `/etc/bunkerweb/variables.env`, `/etc/bunkerweb/ui.env`                                                                     |
+| API Only       | External API               | API (8888, local only by default)                                                                                         | `/etc/bunkerweb/variables.env`, `/etc/bunkerweb/api.env`                                                                    |
 
 **With setup wizard enabled (Full Stack only):**
 
@@ -3178,6 +3231,7 @@ The `bw-autoconf` controller watches your orchestrator and writes changes to the
 | `KUBERNETES_SSL_CA_CERT`                | Path to a custom CA bundle for the Kubernetes API                                                                                                                                                | File path                                          | unset                             |
 | `USE_KUBERNETES_FQDN`                   | Use `<pod>.<ns>.pod.<domain>` instead of Pod IP as instance hostname                                                                                                                             | `yes` or `no`                                      | `yes`                             |
 | `KUBERNETES_INGRESS_CLASS`              | Only process ingresses with this class                                                                                                                                                           | String                                             | unset (all classes)               |
+| `KUBERNETES_GATEWAY_MODE`               | Use the Gateway API controller instead of Ingresses                                                                                                                                              | `yes` or `no`                                      | `no`                              |
 | `KUBERNETES_GATEWAY_CLASS`              | Only process Gateways with this class                                                                                                                                                            | String                                             | unset (all classes)               |
 | `KUBERNETES_SKIP_FOREIGN_CLASSES`       | When `yes` and no class filter is set, skip Ingresses and Gateways whose IngressClass or GatewayClass belongs to another controller. Needs get/list/watch on `ingressclasses` / `gatewayclasses` | `yes` or `no`                                      | `no`                              |
 | `KUBERNETES_INGRESS_CONTROLLER`         | Controller id that marks an IngressClass as BunkerWeb's (`spec.controller`)                                                                                                                      | String                                             | `bunkerweb.io/ingress-controller` |
@@ -3568,7 +3622,7 @@ controller:
               - containerPort: 80
           # Sidecar BunkerWeb
           - name: bunkerweb
-            image: bunkerity/bunkerweb:latest
+            image: bunkerity/bunkerweb:1.6.19-rc2
             ports:
               - containerPort: 8080
                 name: entrypoint
@@ -3733,7 +3787,7 @@ spec:
 
         # BunkerWeb Sidecar
         - name: bunkerweb
-          image: bunkerity/bunkerweb:1.6.5
+          image: bunkerity/bunkerweb:1.6.19-rc2
           ports:
             - containerPort: 8080  # Exposed HTTP port
             - containerPort: 5000  # Internal API (mandatory)
@@ -4622,7 +4676,7 @@ REST API with rate limiting, CORS, HTTPS redirection, and timeout configuration.
 
         # Additional security (BunkerWeb bonus)
         bunkerweb.io/USE_MODSECURITY: "yes"
-        bunkerweb.io/USE_BAD_BEHAVIOUR: "yes"
+        bunkerweb.io/USE_BAD_BEHAVIOR: "yes"
     spec:
       ingressClassName: bunkerweb
       tls:
@@ -4654,7 +4708,7 @@ REST API with rate limiting, CORS, HTTPS redirection, and timeout configuration.
 | Timeouts       | `proxy-*-timeout: "60"`               | `REVERSE_PROXY_*_TIMEOUT: "60s"`                                                  |
 | Body Size      | `proxy-body-size: "20m"`              | `MAX_CLIENT_SIZE: "20m"`                                                          |
 | Custom Headers | `proxy-set-headers: "custom-headers"` | `CUSTOM_HEADER: "Header-Name: value"` (multiple annotations for multiple headers) |
-| Security       | N/A                                   | `USE_MODSECURITY: "yes"` + `USE_BAD_BEHAVIOUR: "yes"`                             |
+| Security       | N/A                                   | `USE_MODSECURITY: "yes"` + `USE_BAD_BEHAVIOR: "yes"`                              |
 
 ---
 
@@ -4770,7 +4824,7 @@ Application with custom NGINX rules via `configuration-snippet`: complex rewrite
         bunkerweb.io/WHITELIST_IP: "10.0.0.0/8 172.16.0.0/12"
 
         # User-Agent blocking (native BunkerWeb)
-        bunkerweb.io/USE_BAD_BEHAVIOUR: "yes"
+        bunkerweb.io/USE_BAD_BEHAVIOR: "yes"
         bunkerweb.io/BLACKLIST_USER_AGENT: "bot crawler spider" # Or PCRE regex
 
         # Cache (native BunkerWeb)
@@ -4830,7 +4884,7 @@ Application with custom NGINX rules via `configuration-snippet`: complex rewrite
 
         bunkerweb.io/WHITELIST_IP: "10.0.0.0/8 172.16.0.0/12"
 
-        bunkerweb.io/USE_BAD_BEHAVIOUR: "yes"
+        bunkerweb.io/USE_BAD_BEHAVIOR: "yes"
 
         bunkerweb.io/BLACKLIST_USER_AGENT: "bot crawler spider" # Or PCRE regex
     spec:

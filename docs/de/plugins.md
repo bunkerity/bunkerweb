@@ -193,9 +193,9 @@ Der erste Schritt besteht darin, das Plugin zu installieren, indem Sie seine Dat
     spec:
       accessModes:
         - ReadWriteOnce
-    resources:
-      requests:
-        storage: 5Gi
+      resources:
+        requests:
+          storage: 5Gi
     ```
 
     Sie können nun den Volume-Mount und einen Init-Container hinzufügen, um das Volume automatisch bereitzustellen:
@@ -272,6 +272,7 @@ plugin /
          blueprints / <blueprint_file(s)>
               templates / <blueprint_template(s)>
     jobs / my-job.py
+    bwcli / my-command.py
     templates / my-template.json
           my-template / configs / conf_type / conf_name.conf
     plugin.lua
@@ -290,6 +291,8 @@ plugin /
   Dieser Ordner wird verwendet, um bestehende Flask-Blueprints zu überschreiben oder neue zu erstellen. Darin können Sie Blueprint-Dateien und einen optionalen **templates**-Unterordner für Blueprint-spezifische Vorlagen einschließen.
 
 - **jobs py-Datei** : Benutzerdefinierte Python-Dateien, die als Jobs vom Scheduler ausgeführt werden.
+
+- **bwcli-Ordner** : Python-Dateien (oder ausführbare Dateien), die die `bwcli`-CLI um benutzerdefinierte Befehle erweitern.
 
 - **my-template.json** : Fügen Sie [benutzerdefinierte Vorlagen](concepts.md#templates) hinzu, um die Standardwerte von Einstellungen zu überschreiben und benutzerdefinierte Konfigurationen einfach anzuwenden.
 
@@ -497,7 +500,7 @@ Geben Sie `"drop"` zurück, um den Handshake abzubrechen, `"detect"`, um nur zu 
 
 #### Bibliotheken
 
-Alle Direktiven aus dem [NGINX LUA-Modul](https://github.com/openresty/lua-nginx-module) und dem [NGINX Stream LUA-Modul](https://github.com/openresty/stream-lua-nginx-module) sind verfügbar. Darüber hinaus können Sie die in BunkerWeb enthaltenen LUA-Bibliotheken verwenden: siehe [dieses Skript](https://github.com/bunkerity/bunkerweb/blob/v1.6.19-rc2/src/deps/clone.sh) für die vollständige Liste.
+Alle Direktiven aus dem [NGINX LUA-Modul](https://github.com/openresty/lua-nginx-module) und dem [NGINX Stream LUA-Modul](https://github.com/openresty/stream-lua-nginx-module) sind verfügbar. Darüber hinaus können Sie die in BunkerWeb enthaltenen LUA-Bibliotheken verwenden: siehe das [Abhängigkeitsverzeichnis](https://github.com/bunkerity/bunkerweb/blob/v1.6.19-rc2/src/deps/deps.json) für die vollständige Liste.
 
 Wenn Sie zusätzliche Bibliotheken benötigen, können Sie diese in den Stammordner des Plugins legen und darauf zugreifen, indem Sie ihnen Ihre Plugin-ID voranstellen. Hier ist ein Beispiel für eine Datei namens **mylibrary.lua**:
 
@@ -596,7 +599,7 @@ Das Lesen eines sensiblen Eintrags ist dann eingeschränkt:
 - **API**: `GET /cache/{service}/{plugin}/{job}/{file}` liefert `403`, sofern sich der Aufrufer nicht per HTTP Basic als API-Administrator oder mit dem `API_TOKEN` authentifiziert hat. Ein Biscuit-Token wird auch dann abgelehnt, wenn er für einen Administrator ausgestellt wurde. `GET /cache?with_data=true` lässt `data` und `printable` solcher Einträge weg und behält die Metadaten (Name, Prüfsumme, letzte Aktualisierung). `DELETE` bleibt unverändert.
 - **Web-UI**: Anzeigen und Herunterladen liefern `403`, sofern der Benutzer kein Super-Administrator ist (das Flag `admin`, nicht eine zugewiesene Rolle). Die Cache-Seite listet den Eintrag weiterhin auf.
 
-Die Einschränkung gilt für das Lesen über API und Web-UI. Sie verschlüsselt die gespeicherten Bytes nicht, verbirgt weder Namen noch Prüfsumme und ändert nichts daran, wie der Scheduler die Datei wiederherstellt. Bereits vorhandene Einträge namens `secret` oder `*.secret` sowie einige Core-Einträge, die private Schlüssel oder Zugangsdaten unter festen Namen enthalten (darunter die mTLS-Client-Schlüssel für Upstreams und das Failover-Backup-Archiv, das den gesamten Job-Cache bündelt), sind ab 1.6.18 eingeschränkt, ohne Umbenennung.
+Die Einschränkung gilt für das Lesen über API und Web-UI. Sie verschlüsselt die gespeicherten Bytes nicht, verbirgt weder Namen noch Prüfsumme und ändert nichts daran, wie der Scheduler die Datei wiederherstellt. Bereits vorhandene Einträge namens `secret` oder `*.secret` sowie einige Core-Einträge, die private Schlüssel oder Zugangsdaten unter festen Namen enthalten (darunter die mTLS-Client-Schlüssel für Upstreams und das Failover-Backup-Archiv, das den gesamten Job-Cache bündelt), sind ab 1.6.18 eingeschränkt, ohne Umbenennung. Ab 1.6.19 sind auch die Let's-Encrypt-DNS-Zugangsdaten und das Zertifikatsarchiv, das PRO-ACME-Archiv und das PRO-Prometheus-Exporter-Schlüsselpaar eingeschränkt.
 
 Wer sich auf die Einschränkung verlassen will, erkennt sie zur Laufzeit, denn ein älterer Core liefert jeden Eintrag an jeden API-Aufrufer mit einem `cache_read`-Biscuit aus:
 
@@ -862,6 +865,8 @@ def my_blueprint_page():
 ```
 
 In diesem Beispiel wird ein Blueprint namens `my_blueprint` erstellt und eine Route `/my_blueprint` darin definiert.
+
+Ein Blueprint, dessen Name sich von der Plugin-ID unterscheidet, kann `menu_entry = {"plugin": "<plugin id>", "label": "<text>", "i18n": "<key>"}` am Blueprint-Objekt setzen (`i18n` ist optional: Es ist der Übersetzungsschlüssel des Labels). Die Seitenleiste zeigt dann das Label mit dem Icon des Plugins an.
 
 #### Überschreiben eines bestehenden Blueprints
 

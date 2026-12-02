@@ -501,25 +501,27 @@ Manager 是集群的大脑，运行 Scheduler、数据库以及可选的 Web 界
 
     2. 在安装类型菜单中**选择 Manager**（使用 ↑/↓ 然后按回车），并按提示操作：
 
-        | 提示                    | 操作                                                                      |
-        | :---------------------- | :------------------------------------------------------------------------ |
-        | **BunkerWeb 实例**      | 输入 Worker 节点 IP，空格分隔（例如 `192.168.10.11 192.168.10.12`）。     |
-        | **Whitelist IP**        | 接受检测到的 IP，或输入网段（例如 `192.168.10.0/24`）以允许访问内部 API。 |
-        | **DNS 解析器**          | 默认选中 **DNS4EU**、**Cloudflare**，可选 **Quad9**、**Google**、**Custom**，写入 `DNS_RESOLVERS`。 |
-        | **内部 API 启用 HTTPS** | **推荐：** 选择 **是** 自动生成证书，保护 Manager-Worker 通信。           |
-        | **Web UI 服务**         | 选择 **是** 启用界面（强烈推荐）。                                        |
-        | **API 服务**            | 除非需要公共 REST API，否则选择 **否**。                                  |
+        | 提示                    | 操作                                                                                                                          |
+        | :---------------------- | :---------------------------------------------------------------------------------------------------------------------------- |
+        | **BunkerWeb 实例**      | 可选：输入 Worker 节点 IP，空格分隔（例如 `192.168.10.11 192.168.10.12`），或留空并稍后添加工作节点。                         |
+        | **Whitelist IP**        | 接受检测到的 IP，或输入单个本地 IPv4 地址（例如 `192.168.10.5`），以允许访问内部 API。                                        |
+        | **DNS 解析器**          | 在列表中选择提供商：**DNS4EU** 和 **Cloudflare** 默认选中，**Quad9**、**Google** 和 **Custom** 可选。保存到 `DNS_RESOLVERS`。 |
+        | **内部 API 启用 HTTPS** | **推荐：** 选择 **是** 自动生成证书，保护 Manager-Worker 通信。                                                               |
+        | **Web UI 服务**         | 选择 **是** 启用界面（强烈推荐）。                                                                                            |
+        | **Web UI 管理员用户**   | 在向导被禁用时创建初始管理员用户。Manager 模式会禁用向导，因此建议创建，除非您通过其他方式配置凭据。                          |
+        | **Web UI HTTPS**        | 可选：为 Manager UI 监听器生成自签名证书。                                                                                    |
+        | **API 服务**            | 除非需要公共 REST API，否则选择 **否**。                                                                                      |
 
         !!! note "提示交互界面"
             安装器使用 [gum](https://github.com/charmbracelet/gum) TUI。首次交互运行时，会从 GitHub 发布页下载官方 `gum` 二进制（SHA256 已固定），从临时目录运行，并在脚本退出时删除该临时目录 —— 不会安装任何系统包。使用方向键 + 回车作答。若希望使用纯文本提示，请传入 `--no-tui`。
 
     #### 保护并暴露 UI
 
-    如果启用了 Web UI，需要妥善保护。可以部署在 Manager 上或单独的机器上。
+    如果启用了 Web UI，请仅允许管理员访问。安装器可以创建初始管理员用户，并在运行结束时打印生成的密码。Manager UI 默认监听 `127.0.0.1:7000`；请通过反向代理或 SSH 隧道暴露它，或有意修改 `LISTEN_ADDR`。
 
     === "部署在 Manager 上"
 
-        1. 编辑 `/etc/bunkerweb/ui.env`，设置强密码：
+        1. 如果安装期间跳过了管理员创建，请编辑 `/etc/bunkerweb/ui.env` 设置强凭据。仅在有意直接暴露 UI 时才设置 `LISTEN_ADDR=0.0.0.0`：
 
         ```ini
         # OVERRIDE_ADMIN_CREDS=no
@@ -533,8 +535,8 @@ Manager 是集群的大脑，运行 Scheduler、数据库以及可选的 Web 界
         # ENABLE_HEALTHCHECK=no
         ```
 
-        !!! warning "修改默认凭据"
-            在生产环境启动 UI 前，将 `admin` 和 `changeme` 替换为强凭据。
+        !!! warning "使用真实凭据"
+            在生产环境启动 UI 服务前，请替换示例用户名和密码。
 
         2. 重启 UI：
 
@@ -2992,17 +2994,17 @@ LOG_LEVEL_1=error
     **示例**：保留本地文件（供 Web UI 使用），同时镜像到系统 syslog。
 
     ```conf
-      # 服务日志（在 /etc/bunkerweb/variables.env 或 特定服务的环境变量文件中设置）
-      LOG_TYPES="file syslog"
-      LOG_SYSLOG_ADDRESS=/dev/log
-      SCHEDULER_LOG_FILE_PATH=/var/log/bunkerweb/scheduler.log
-      UI_LOG_FILE_PATH=/var/log/bunkerweb/ui.log
-      # ...
-      # LOG_SYSLOG_TAG 将为每个服务自动设置（如需覆盖，可在每个服务中单独设置）
+    # 服务日志（在 /etc/bunkerweb/variables.env 或 特定服务的环境变量文件中设置）
+    LOG_TYPES="file syslog"
+    LOG_SYSLOG_ADDRESS=/dev/log
+    SCHEDULER_LOG_FILE_PATH=/var/log/bunkerweb/scheduler.log
+    UI_LOG_FILE_PATH=/var/log/bunkerweb/ui.log
+    # ...
+    # LOG_SYSLOG_TAG 将为每个服务自动设置（如需覆盖，可在每个服务中单独设置）
 
-      # NGINX 日志（仅 bunkerweb 服务；在 /etc/bunkerweb/variables.env 中设置）
-      ACCESS_LOG_1=syslog:server=unix:/dev/log,tag=bunkerweb_access
-      ERROR_LOG_1=syslog:server=unix:/dev/log,tag=bunkerweb
+    # NGINX 日志（仅 bunkerweb 服务；在 /etc/bunkerweb/variables.env 中设置）
+    ACCESS_LOG_1=syslog:server=unix:/dev/log,tag=bunkerweb_access
+    ERROR_LOG_1=syslog:server=unix:/dev/log,tag=bunkerweb
     ```
 
 === "Docker / Autoconf / Swarm"
@@ -3127,10 +3129,10 @@ LOG_LEVEL_1=error
     networks:
       bw-universe:
         name: bw-universe
-      ipam:
-        driver: default
-        config:
-          - subnet: 10.20.30.0/24 # 确保设置正确的 IP 范围，以便调度程序可以将配置发送到实例
+        ipam:
+          driver: default
+          config:
+            - subnet: 10.20.30.0/24 # 确保设置正确的 IP 范围，以便调度程序可以将配置发送到实例
       bw-services:
         name: bw-services
       bw-db:
@@ -3221,7 +3223,9 @@ log {
 
 ### 将日志发送到 Splunk {#send-logs-to-splunk}
 
-BunkerWeb 不需要任何 Splunk 插件。Splunk Universal Forwarder 读取日志文件，三项设置让 BunkerWeb 以 Splunk 能够解析的格式写入日志：一个 `key=value` 格式的第二访问日志、现有的错误日志，以及 JSON 格式的 ModSecurity 审计日志。
+BunkerWeb 不需要任何 Splunk 插件：BunkerWeb 上不安装任何东西。Splunk 一侧使用官方的 [BunkerWeb Add-on for Splunk](https://splunkbase.splunk.com/app/10342)（`TA-bunkerweb`，[GitHub 源码](https://github.com/bunkerity/bunkerweb-splunk-addon)）。它定义了 `bunkerweb:access`、`bunkerweb:error` 和 `bunkerweb:modsec_audit` 三个 sourcetype，并提供时间戳、断行、搜索时字段提取，以及面向 Web 和 Intrusion Detection 数据模型的 CIM 映射。
+
+Splunk Universal Forwarder 读取日志文件，三项设置让 BunkerWeb 以该 add-on 能够解析的格式写入日志：一个 `key=value` 格式的第二访问日志、现有的错误日志，以及 JSON 格式的 ModSecurity 审计日志。
 
 **1. 添加供 Splunk 使用的访问日志。** 每个 `ACCESS_LOG_N` 与后缀相同的 `LOG_FORMAT_N` 配对，因此 `access.log` 保持默认格式（Web 界面会读取它），新文件使用自己的格式。将以下内容添加到 `/etc/bunkerweb/variables.env`；如果 `_1` 已被占用，请改用其他后缀：
 
@@ -3261,7 +3265,11 @@ sudo tail -n 1 /var/log/bunkerweb/access-splunk.log
 sudo tail -n 1 /var/log/bunkerweb/modsec_audit.log | jq .transaction.unique_id
 ```
 
-**6. 配置 forwarder。** BunkerWeb 的日志文件属于 `nginx:nginx`，软件包将访问权限限制为该用户和该组，因此请把运行 forwarder 的用户加入 `nginx` 组。然后在 `inputs.conf` 中监控这三个文件，每个文件使用一个 sourcetype：
+**6. 在 Splunk 中安装 add-on。** 在搜索头上安装 [BunkerWeb Add-on for Splunk](https://splunkbase.splunk.com/app/10342)，同时也在索引器（或负责解析数据的重型 forwarder）上安装。Universal Forwarder 不需要 `props.conf`，该 add-on 也无需配置。它为 `bunkerweb:modsec_audit` 设置 `KV_MODE = json`，并把该 sourcetype 和 `bunkerweb:error` 的 `TRUNCATE` 提高到 `100000`，因此您无需自己编写 `props.conf`。审计记录很长：一次 XSS 探测写入了 7.3 KB，一个包含多种攻击载荷的请求写入了 20 KB，而默认的 `TRUNCATE` 会在 10,000 字节处截断事件。
+
+该 add-on 用一个模式提取访问日志，该模式要求字段顺序与上面的 `LOG_FORMAT_1` 一致。请保持该格式不变。
+
+**7. 配置 forwarder。** BunkerWeb 的日志文件属于 `nginx:nginx`，软件包将访问权限限制为该用户和该组，因此请把运行 forwarder 的用户加入 `nginx` 组。然后在 `inputs.conf` 中监控这三个文件，每个文件使用一个 sourcetype：
 
 ```conf
 [monitor:///var/log/bunkerweb/access-splunk.log]
@@ -3274,33 +3282,27 @@ sourcetype = bunkerweb:error
 sourcetype = bunkerweb:modsec_audit
 ```
 
-在 `props.conf` 中，让搜索头把审计记录按 JSON 解析，并在索引器（或重型 forwarder）上调高 `TRUNCATE`。记录很长：一次 XSS 探测写入了 7.3 KB，一个包含多种攻击载荷的请求写入了 20 KB，而默认的 `TRUNCATE` 会在 10,000 字节处截断事件。
-
-```conf
-[bunkerweb:modsec_audit]
-KV_MODE = json
-TRUNCATE = 100000
-```
-
 `access-splunk.log` 符合[日志文件保留策略](#log-file-retention)中的 `/var/log/bunkerweb/*.log` 模式，因此 `logrotate` 会像处理其他文件一样处理它。
 
 **访问日志字段**
 
-| 字段           | 内容                                                                                              |
-| :------------- | :------------------------------------------------------------------------------------------------ |
-| `time`         | `$time_iso8601`                                                                                   |
-| `host`         | `$host`                                                                                           |
-| `client`       | `$remote_addr`                                                                                    |
-| `request_id`   | `$request_id`，与默认 `access.log` 行的第四个字段相同                                             |
-| `method`       | `$request_method`                                                                                 |
-| `uri`          | `$request_uri`，包含查询字符串                                                                    |
-| `status`       | `$status`                                                                                         |
-| `bytes`        | `$body_bytes_sent`                                                                                |
-| `ua`           | `$http_user_agent`                                                                                |
-| `reason`       | 插件拒绝请求时为插件 ID（`blacklist`、`limit` 等）。其他情况为空，**包括 ModSecurity 拒绝的请求** |
+该 add-on 在 Splunk 中把虚拟主机保存在 `site` 和 `dest` 中，因为 `host` 是发送事件的机器的名称。它还把 `client` 映射到 `src`。
+
+| 字段           | 内容                                                                                                            |
+| :------------- | :-------------------------------------------------------------------------------------------------------------- |
+| `time`         | `$time_iso8601`                                                                                                 |
+| `host`         | `$host`                                                                                                         |
+| `client`       | `$remote_addr`                                                                                                  |
+| `request_id`   | `$request_id`，与默认 `access.log` 行的第四个字段相同                                                           |
+| `method`       | `$request_method`                                                                                               |
+| `uri`          | `$request_uri`，包含查询字符串                                                                                  |
+| `status`       | `$status`                                                                                                       |
+| `bytes`        | `$body_bytes_sent`                                                                                              |
+| `ua`           | `$http_user_agent`                                                                                              |
+| `reason`       | 插件拒绝请求时为插件 ID（`blacklist`、`limit` 等）。其他情况为空，**包括 ModSecurity 拒绝的请求**               |
 | `modsec_rules` | BunkerWeb 的 CRS 集成提供的规则 ID，以空格分隔并以空格开头（ID 可重复）。未设置时为 `-`；并非所有命中的完整记录 |
-| `modsec_score` | BunkerWeb 的 CRS 集成提供的异常分数，未设置时为 `-` |
-| `modsec_id` | BunkerWeb 的 CRS 集成提供的 ID，未设置时为 `-`。设置后等于对应审计记录的 `transaction.unique_id` |
+| `modsec_score` | BunkerWeb 的 CRS 集成提供的异常分数，未设置时为 `-`                                                             |
+| `modsec_id`    | BunkerWeb 的 CRS 集成提供的 ID，未设置时为 `-`。设置后等于对应审计记录的 `transaction.unique_id`                |
 
 三个请求在 `access-splunk.log` 中的样子：一个被放行，一个被 `blacklist` 插件拒绝，一个被 ModSecurity 拒绝（`ua` 已缩短）。
 
@@ -4848,6 +4850,10 @@ BunkerWeb 模板使用 [lua-resty-template](https://github.com/bungle/lua-resty-
 - **测试模板**：您可以在部署到 BunkerWeb 之前使用 Lua 模板引擎在本地渲染测试您的模板。
 
 ## 维护 <img src='../../assets/img/pro-icon.svg' alt='crown pro icon' height='24px' width='24px' style="transform : translateY(3px);"> (PRO) {#maintenance-pro}
+
+<p align="center">
+  <iframe style="display: block;" width="560" height="315" data-src="https://www.youtube-nocookie.com/embed/CdBKM77po_c" title="维护" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+</p>
 
 当应用程序不可用时，维护功能会将标准反向代理位置的响应替换为维护页面。它按服务选择启用，返回 `503 Service Unavailable`，并且永远不会到达上游。多站点设置的默认值为 `no`。
 

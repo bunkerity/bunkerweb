@@ -6,6 +6,16 @@
 
 Mettez à niveau toutes les répliques de l'interface web en même temps : la protection anti-rejeu des codes à deux facteurs est désormais stockée dans la base de données partagée et ne couvre que les répliques qui exécutent cette version. Pendant la migration, un code d'authentification déjà affiché peut être refusé pendant 33 secondes au plus ; utilisez un code plus récent après ce délai. Conservez les clés de chiffrement TOTP existantes à disposition de chaque réplique de l'interface, comme décrit dans [Dépannage de l'interface web](troubleshooting.md#web-ui). Le compteur anti-rejeu ne remplace pas ces clés. Tant que la base de données est en lecture seule, les codes sont acceptés sans protection anti-rejeu jusqu'à ce qu'elle redevienne accessible en écriture.
 
+### Changements pouvant bloquer une mise à niveau vers 1.6.19
+
+Vérifiez ces points avant de mettre à niveau depuis 1.6.18 ou une version antérieure :
+
+- **Clés Biscuit de l'API :** `BISCUIT_PRIVATE_KEY` et `BISCUIT_PUBLIC_KEY` remplacent désormais les fichiers de clés stockés. Si les valeurs que vous définissez diffèrent des fichiers, les jetons émis avant la mise à niveau cessent de fonctionner. Voir [Authentification et autorisation](api.md#authentification-et-autorisation).
+- **Fichier d'amorçage des ACL de l'API :** une entrée définie à `false` révoque désormais la permission et `"admin": false` retire le drapeau admin. Les valeurs qui ne sont pas des booléens JSON sont ignorées avec un avertissement, alors que 1.6.18 lisait `"admin": "false"` comme vrai : vérifiez votre fichier et les droits stockés. Voir [Permissions et ACL](api.md#permissions-et-acl).
+- **mTLS et HTTP en clair :** les requêtes que mTLS doit protéger sont désormais redirigées vers HTTPS au lieu d'être servies. Définissez `MTLS_HTTP_POLICY=allow` pour retrouver l'ancien comportement. Voir [Mutual TLS](features.md#mutual-tls).
+- **mTLS et liste blanche :** un client en liste blanche a désormais besoin d'un certificat client lorsque mTLS en exige un. Définissez `PLUGINS_ORDER_ACCESS=ssl whitelist mtls` pour retrouver l'ancien ordre. L'ordre n'affecte que le contrôle de chemin dans Lua ; il ne lève pas le certificat client que NGINX exige sur tout le serveur. Voir [Mutual TLS](features.md#mutual-tls).
+- **Interface Web et TLS Redis :** l'interface Web respecte désormais `REDIS_SSL_VERIFY` (par défaut `no`) pour toutes ses connexions Redis TLS. Pour continuer à vérifier le certificat, définissez `REDIS_SSL_VERIFY=yes` avant la mise à niveau et assurez-vous que l'interface Web fait confiance à l'autorité de certification émettrice. Voir [Redis](features.md#redis).
+
 ### Procédure
 
 === "Docker"
@@ -256,35 +266,39 @@ Mettez à niveau toutes les répliques de l'interface web en même temps : la pr
                 * Détecte le système d'exploitation / la version et confirme la matrice de support.
                 * Lit la version BunkerWeb actuellement installée à partir de `/usr/share/bunkerweb/VERSION`.
             2. Décision du scénario de mise à niveau
-                * Si la version demandée est égale à celle installée, elle abandonne (sauf si vous la réexécutez explicitement pour l'état).
-                * Si les versions diffèrent, il signale une mise à niveau.
-            3. (Facultatif) Sauvegarde automatique de pré-mise à niveau
+                * Si la version demandée est égale à celle installée, il se termine sans rien modifier (les exécutions interactives proposent d'afficher l'état).
+                * Si la version demandée est plus ancienne que celle installée, il refuse, avant de toucher à un paquet, à un verrou ou à un service, car la base de données n'est pas restaurée. Pour revenir en arrière, restaurez une sauvegarde comme décrit dans la section Rollback ci-dessous.
+                * Si la version demandée est plus récente, il signale une mise à niveau.
+            3. Vérification des paquets
+                * Lit les versions de BunkerWeb et de NGINX requises par le paquet cible.
+                * Enregistre puis supprime le `apt-mark hold` / `dnf versionlock` sur `bunkerweb` et `nginx` afin que les versions ciblées puissent être installées.
+                * Exécute une vérification en téléchargement seul des deux paquets, de sorte qu'un paquet manquant ou introuvable arrête la mise à niveau avant que quoi que ce soit ne soit arrêté.
+            4. (Facultatif) Sauvegarde automatique de pré-mise à niveau
                 * Si `bwcli` le planificateur est disponible et que la sauvegarde automatique est activée, il crée une sauvegarde via le plugin de sauvegarde intégré.
                 * Destination : soit le répertoire que vous avez fourni, `--backup-dir` soit un chemin généré tel que `/var/tmp/bunkerweb-backup-YYYYmmdd-HHMMSS`.
                 * Vous pouvez désactiver cela avec `--no-auto-backup` (la sauvegarde manuelle devient alors de votre responsabilité).
-            4. Repos du service
-                * Arrête `bunkerweb`, `bunkerweb-ui`et `bunkerweb-scheduler` pour assurer une mise à niveau cohérente (correspond aux recommandations de la procédure manuelle).
-            5. Suppression des verrous de colis
-                * Supprime temporairement `apt-mark hold` / `dnf versionlock` active `bunkerweb` et `nginx` permet ainsi d'installer la version ciblée.
+                * Si la commande de sauvegarde échoue, le script s'arrête avant de remplacer les paquets. En mode interactif, vous pouvez continuer sans sauvegarde. Si `bwcli` est introuvable ou si le répertoire de sauvegarde ne peut pas être créé, il affiche un avertissement, ignore la sauvegarde et poursuit la mise à niveau.
+            5. Repos du service
+                * Arrête `bunkerweb`, `bunkerweb-api`, `bunkerweb-ui` et `bunkerweb-scheduler` (ceux qui sont en cours d'exécution) pour assurer une mise à niveau cohérente (correspond aux recommandations de la procédure manuelle).
             6. Exécution de la mise à niveau
-                * Installe uniquement la nouvelle version du package BunkerWeb (NGINX n'est pas réinstallé en mode de mise à niveau à moins qu'il ne soit manquant - cela évite de toucher à un NGINX correctement épinglé).
+                * Installe le nouveau paquet BunkerWeb et la version de NGINX qu'il requiert, même si NGINX était mis en attente ou verrouillé par version.
                 * Réapplique les blocages/verrous de version pour geler les versions mises à niveau.
+                * Redémarre les services qui tournaient avant la mise à niveau.
             7. Finalisation et état d'avancement
                 * Affiche l'état de systemd pour les services principaux et les étapes suivantes.
-                * Laisse votre configuration et votre base de données intactes : seuls le code de l'application et les fichiers gérés sont mis à jour.
+                * Remplace le code de l'application et les fichiers gérés. Vos fichiers de configuration sont conservés, et le scheduler migre le schéma de la base de données vers la nouvelle version à son démarrage.
 
             Comportements clés / notes :
 
-            * Le script ne modifie PAS le `/etc/bunkerweb/variables.env` contenu de votre base de données.
-            * Si la sauvegarde automatique a échoué (ou a été désactivée), vous pouvez toujours effectuer une restauration manuelle à l'aide de la section Restauration ci-dessous.
-            * Le mode de mise à niveau évite intentionnellement de réinstaller ou de rétrograder NGINX en dehors de la version épinglée prise en charge déjà présente.
+            * Le script ne modifie pas votre `/etc/bunkerweb/variables.env`, mais le scheduler exécute la migration de la base de données (`alembic upgrade head`) à son démarrage sur la nouvelle version, et le schéma n'est jamais restauré.
+            * Un retour en arrière exige une sauvegarde de pré-mise à niveau vérifiée. Si la sauvegarde automatique a été ignorée, a échoué ou était désactivée, faites et vérifiez une sauvegarde manuelle avant la mise à niveau, puis restaurez-la avec la section Restauration ci-dessous.
+            * Si l'installation du paquet échoue, le script redémarre les services qu'il a arrêtés et rétablit vos blocages ou verrous de version d'origine lorsqu'il peut vérifier l'état des paquets. Sinon, il les laisse tels quels et affiche les commandes de récupération.
             * Les journaux de dépannage restent dans `/var/log/bunkerweb/`.
 
         * **Comportement selon le mode** :
 
-            - Le programme d'installation réutilise la même logique de sélection de mode pendant une mise à jour : le mode manager garde l'assistant désactivé, attache l'API à `0.0.0.0` et exige une IP à placer sur liste blanche (à fournir avec `--manager-ip` pour les exécutions non interactives), tandis que le mode worker impose toujours la liste d'IP du manager.
-            - Les mises à jour Manager peuvent décider de démarrer ou non le service Web UI, et le récapitulatif mentionne explicitement l'état du service API afin de pouvoir le contrôler via `--api` / `--no-api`.
-            - Les options CrowdSec restent réservées aux mises à jour full stack et le script continue de valider le système d'exploitation et l'architecture CPU avant de toucher aux paquets, les combinaisons non prises en charge nécessitant toujours `--force`.
+            - La mise à niveau conserve votre type d'installation. Elle lit le marqueur `/usr/share/bunkerweb/INSTALL_TYPE` et, sur les hôtes plus anciens qui n'en ont pas, déduit le type à partir des unités systemd. Pour choisir explicitement le type, utilisez `--full`, `--manager`, `--worker`, `--scheduler-only`, `--ui-only` ou `--api-only`. Si vous choisissez un type différent de celui détecté, ajoutez `--force-type-change`.
+            - Le script vérifie les arguments avant de détecter la mise à niveau. Par exemple, si vous indiquez `--worker` en mode non interactif, vous devez aussi fournir `--manager-ip`. Lors de la mise à niveau, le script saute les étapes de configuration d'une nouvelle installation et redémarre les services qui étaient actifs auparavant.
 
             Résumé du retour en arrière :
 

@@ -501,14 +501,16 @@ El Manager es el cerebro del clúster. Ejecuta el Scheduler, la base de datos y,
 
     2. **Selecciona Manager** en el menú de tipo de instalación (usa ↑/↓ y luego Enter), y sigue las indicaciones:
 
-        | Pregunta                      | Acción                                                                                                  |
-        | :---------------------------- | :------------------------------------------------------------------------------------------------------ |
-        | **Instancias BunkerWeb**      | Introduce las IP de tus nodos worker separadas por espacios (ej.: `192.168.10.11 192.168.10.12`).       |
-        | **Whitelist IP**              | Acepta la IP detectada o introduce un subnet (ej.: `192.168.10.0/24`) para permitir el acceso a la API. |
-        | **Resolutores DNS**           | Marcados: **DNS4EU**, **Cloudflare**. Opcionales: **Quad9**, **Google**, **Custom**. Se guarda en `DNS_RESOLVERS`. |
-        | **HTTPS para la API interna** | **Recomendado:** elige **Sí** para generar certificados y asegurar la comunicación manager-worker.      |
-        | **Servicio Web UI**           | Elige **Sí** para activar la interfaz web (muy recomendado).                                            |
-        | **Servicio API**              | Elige **No** salvo que necesites la API REST pública para herramientas externas.                        |
+        | Pregunta                             | Acción                                                                                                                                                                                            |
+        | :----------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+        | **Instancias BunkerWeb**             | Introduce las IP de tus nodos worker separadas por espacios (ej.: `192.168.10.11 192.168.10.12`). También puedes dejar la lista vacía y añadir los trabajadores después.                          |
+        | **Whitelist IP**                     | Acepta la IP detectada o indica una única IPv4 local (por ejemplo, `192.168.10.5`) para permitir el acceso a la API interna.                                                                      |
+        | **Resolutores DNS**                  | Marcados: **DNS4EU**, **Cloudflare**. Opcionales: **Quad9**, **Google**, **Custom**. Se guarda en `DNS_RESOLVERS`.                                                                                |
+        | **HTTPS para la API interna**        | **Recomendado:** elige **Sí** para generar certificados y asegurar la comunicación manager-worker.                                                                                                |
+        | **Servicio Web UI**                  | Elige **Sí** para activar la interfaz web (muy recomendado).                                                                                                                                      |
+        | **Administrador de la interfaz web** | Crea el primer administrador si el asistente está desactivado. En el gestor siempre está desactivado, por lo que se recomienda crear la cuenta si no configuras las credenciales por otra vía.    |
+        | **HTTPS para la interfaz web**       | Si lo deseas, genera un certificado autofirmado para la interfaz web del gestor.                                                                                                                  |
+        | **Servicio API**                     | Elige **No** salvo que necesites la API REST pública para herramientas externas.                                                                                                                  |
 
         !!! note "Interfaz de indicaciones"
             El instalador usa la TUI [gum](https://github.com/charmbracelet/gum). En la primera ejecución interactiva descarga el binario `gum` oficial desde la release de GitHub (SHA256 fijado), lo ejecuta desde un directorio temporal y elimina ese directorio al salir — no se instala ningún paquete del sistema. Usa las flechas + Enter para responder. Pasa `--no-tui` si prefieres indicaciones de texto plano.
@@ -584,24 +586,24 @@ El Manager es el cerebro del clúster. Ejecuta el Scheduler, la base de datos y,
     ```yaml title="docker-compose.yml"
     x-ui-env: &bw-ui-env
       # Anclamos las variables de entorno para evitar duplicaciones
-      DATABASE_URI: \"mariadb+pymysql://bunkerweb:changeme@bw-db:3306/db\" # Usa una contraseña más fuerte
+      DATABASE_URI: "mariadb+pymysql://bunkerweb:changeme@bw-db:3306/db" # Usa una contraseña más fuerte
 
     services:
       bw-scheduler:
         image: bunkerity/bunkerweb-scheduler:1.6.19-rc2
         environment:
           <<: *bw-ui-env
-          BUNKERWEB_INSTANCES: \"192.168.1.11 192.168.1.12\" # Sustituye por las IP de tus workers
-          API_WHITELIST_IP: \"127.0.0.0/8 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16\" # Permitir redes locales
-          # API_LISTEN_HTTPS: \"yes\" # Recomendado para asegurar la API interna
-          # API_TOKEN: \"my_secure_token\" # Opcional: token adicional
-          SERVER_NAME: \"\"
-          MULTISITE: \"yes\"
-          USE_REDIS: \"yes\"
-          REDIS_HOST: \"redis\"
+          BUNKERWEB_INSTANCES: "192.168.1.11 192.168.1.12" # Sustituye por las IP de tus workers
+          API_WHITELIST_IP: "127.0.0.0/8 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16" # Permitir redes locales
+          # API_LISTEN_HTTPS: "yes" # Recomendado para asegurar la API interna
+          # API_TOKEN: "my_secure_token" # Opcional: token adicional
+          SERVER_NAME: ""
+          MULTISITE: "yes"
+          USE_REDIS: "yes"
+          REDIS_HOST: "redis"
         volumes:
           - bw-storage:/data # Persistencia del caché y backups
-        restart: \"unless-stopped\"
+        restart: "unless-stopped"
         networks:
           - bw-db
           - bw-redis
@@ -609,15 +611,15 @@ El Manager es el cerebro del clúster. Ejecuta el Scheduler, la base de datos y,
       bw-ui:
         image: bunkerity/bunkerweb-ui:1.6.19-rc2
         ports:
-          - \"7000:7000\" # Exponer el puerto de la UI
+          - "7000:7000" # Exponer el puerto de la UI
         environment:
           <<: *bw-ui-env
-          ADMIN_USERNAME: \"changeme\"
-          ADMIN_PASSWORD: \"changeme\" # Usa una contraseña más fuerte
-          # TOTP_ENCRYPTION_KEYS: \"changeme\" # Opcional: se genera en el volumen bw-ui-data si no se define; una clave tiene 43 caracteres
+          ADMIN_USERNAME: "changeme"
+          ADMIN_PASSWORD: "changeme" # Usa una contraseña más fuerte
+          # TOTP_ENCRYPTION_KEYS: "changeme" # Opcional: se genera en el volumen bw-ui-data si no se define; una clave tiene 43 caracteres
         volumes:
           - bw-ui-data:/data # Se usa para conservar los secretos de la interfaz web (secreto Flask, claves de cifrado TOTP, claves Biscuit)
-        restart: \"unless-stopped\"
+        restart: "unless-stopped"
         networks:
           - bw-db
           - bw-redis
@@ -627,13 +629,13 @@ El Manager es el cerebro del clúster. Ejecuta el Scheduler, la base de datos y,
         # Establecemos el tamaño máximo de paquete para evitar problemas con consultas grandes
         command: --max-allowed-packet=67108864
         environment:
-          MYSQL_RANDOM_ROOT_PASSWORD: \"yes\"
-          MYSQL_DATABASE: \"db\"
-          MYSQL_USER: \"bunkerweb\"
-          MYSQL_PASSWORD: \"changeme\" # Usa una contraseña más fuerte
+          MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+          MYSQL_DATABASE: "db"
+          MYSQL_USER: "bunkerweb"
+          MYSQL_PASSWORD: "changeme" # Usa una contraseña más fuerte
         volumes:
           - bw-data:/var/lib/mysql
-        restart: \"unless-stopped\"
+        restart: "unless-stopped"
         networks:
           - bw-db
 
@@ -647,7 +649,7 @@ El Manager es el cerebro del clúster. Ejecuta el Scheduler, la base de datos y,
           --appendonly yes
         volumes:
           - redis-data:/data
-        restart: \"unless-stopped\"
+        restart: "unless-stopped"
         networks:
           - bw-redis
 
@@ -695,15 +697,15 @@ Los workers son los nodos que procesan el tráfico entrante.
       bunkerweb:
         image: bunkerity/bunkerweb:1.6.19-rc2
         ports:
-          - \"80:8080/tcp\"
-          - \"443:8443/tcp\"
-          - \"443:8443/udp\" # Compatibilidad QUIC / HTTP3
-          - \"5000:5000/tcp\" # Puerto de la API interna
+          - "80:8080/tcp"
+          - "443:8443/tcp"
+          - "443:8443/udp" # Compatibilidad QUIC / HTTP3
+          - "5000:5000/tcp" # Puerto de la API interna
         environment:
-          API_WHITELIST_IP: \"127.0.0.0/8 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16\"
-          # API_LISTEN_HTTPS: \"yes\" # Recomendado para asegurar la API interna (debe coincidir con el Manager)
-          # API_TOKEN: \"my_secure_token\" # Opcional: token adicional (debe coincidir con el Manager)
-        restart: \"unless-stopped\"
+          API_WHITELIST_IP: "127.0.0.0/8 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16"
+          # API_LISTEN_HTTPS: "yes" # Recomendado para asegurar la API interna (debe coincidir con el Manager)
+          # API_TOKEN: "my_secure_token" # Opcional: token adicional (debe coincidir con el Manager)
+        restart: "unless-stopped"
     ```
 
     Inicia el worker:
@@ -3016,8 +3018,7 @@ Con el valor por defecto `BCFH` de `MODSECURITY_SEC_AUDIT_LOG_PARTS`, la parte `
     **Ejemplo (adaptado de la guía de inicio rápido)**: Mantener `docker logs` (stderr) Y enviar también a un contenedor syslog central (necesario para la interfaz web y CrowdSec).
 
     ```yaml
-    x-bw-env:
-      &bw-env # Usamos un ancla para evitar repetir la misma configuración para ambos servicios
+    x-bw-env: &bw-env # Usamos un ancla para evitar repetir la misma configuración para ambos servicios
       API_WHITELIST_IP: "127.0.0.0/8 10.20.30.0/24" # Asegúrate de establecer el rango de IP correcto para que el Scheduler pueda enviar la configuración a la instancia
       # Opcional: establece un token de API y refléjalo en ambos contenedores
       API_TOKEN: ""
@@ -3130,10 +3131,10 @@ Con el valor por defecto `BCFH` de `MODSECURITY_SEC_AUDIT_LOG_PARTS`, la parte `
     networks:
       bw-universe:
         name: bw-universe
-      ipam:
-        driver: default
-        config:
-          - subnet: 10.20.30.0/24 # Asegúrate de establecer el rango de IP correcto para que el Scheduler pueda enviar la configuración a la instancia
+        ipam:
+          driver: default
+          config:
+            - subnet: 10.20.30.0/24 # Asegúrate de establecer el rango de IP correcto para que el Scheduler pueda enviar la configuración a la instancia
       bw-services:
         name: bw-services
       bw-db:
@@ -3224,7 +3225,9 @@ log {
 
 ### Enviar registros a Splunk {#send-logs-to-splunk}
 
-BunkerWeb no necesita ningún plugin de Splunk. Un Splunk Universal Forwarder lee los archivos de registro, y tres ajustes hacen que BunkerWeb los escriba en formatos que Splunk sabe interpretar: un segundo registro de acceso en formato `key=value`, el registro de errores existente y un registro de auditoría de ModSecurity en JSON.
+BunkerWeb no necesita ningún plugin de Splunk: no se instala nada en BunkerWeb. El lado de Splunk usa el [BunkerWeb Add-on for Splunk](https://splunkbase.splunk.com/app/10342) oficial (`TA-bunkerweb`, [código fuente en GitHub](https://github.com/bunkerity/bunkerweb-splunk-addon)). Define los sourcetypes `bunkerweb:access`, `bunkerweb:error` y `bunkerweb:modsec_audit`, con marcas de tiempo, separación de líneas, extracción de campos en tiempo de búsqueda y asignaciones CIM para los modelos de datos Web e Intrusion Detection.
+
+Un Splunk Universal Forwarder lee los archivos de registro, y tres ajustes hacen que BunkerWeb los escriba en formatos que el add-on sabe interpretar: un segundo registro de acceso en formato `key=value`, el registro de errores existente y un registro de auditoría de ModSecurity en JSON.
 
 **1. Añadir un registro de acceso para Splunk.** Cada `ACCESS_LOG_N` va asociado al `LOG_FORMAT_N` con el mismo sufijo, de modo que `access.log` conserva su formato por defecto (la interfaz web lo lee) y el nuevo archivo tiene el suyo. Añada lo siguiente a `/etc/bunkerweb/variables.env`, y use otro sufijo si `_1` ya está en uso:
 
@@ -3264,7 +3267,11 @@ sudo tail -n 1 /var/log/bunkerweb/access-splunk.log
 sudo tail -n 1 /var/log/bunkerweb/modsec_audit.log | jq .transaction.unique_id
 ```
 
-**6. Configurar el forwarder.** Los archivos de registro de BunkerWeb pertenecen a `nginx:nginx` y los paquetes restringen el acceso a ese usuario y a ese grupo, así que añada al grupo `nginx` el usuario que ejecuta el forwarder. Después supervise los tres archivos en `inputs.conf`, con un sourcetype para cada uno:
+**6. Instalar el add-on en Splunk.** Instale el [BunkerWeb Add-on for Splunk](https://splunkbase.splunk.com/app/10342) en el search head y en los indexadores (o en el heavy forwarder que interpreta los datos). El Universal Forwarder no necesita `props.conf`, y el add-on no necesita configuración. Establece `KV_MODE = json` para `bunkerweb:modsec_audit` y sube `TRUNCATE` a `100000` para ese sourcetype y para `bunkerweb:error`, así que no tiene que escribir ningún `props.conf`. Las entradas de auditoría son largas: una sola prueba de XSS escribió 7,3 KB y una petición con varios payloads de ataque escribió 20 KB, mientras que el `TRUNCATE` por defecto corta los eventos a los 10.000 bytes.
+
+El add-on extrae el registro de acceso con un único patrón que espera el orden de campos de `LOG_FORMAT_1` anterior. Mantenga ese formato tal como se muestra.
+
+**7. Configurar el forwarder.** Los archivos de registro de BunkerWeb pertenecen a `nginx:nginx` y los paquetes restringen el acceso a ese usuario y a ese grupo, así que añada al grupo `nginx` el usuario que ejecuta el forwarder. Después supervise los tres archivos en `inputs.conf`, con un sourcetype para cada uno:
 
 ```conf
 [monitor:///var/log/bunkerweb/access-splunk.log]
@@ -3277,33 +3284,27 @@ sourcetype = bunkerweb:error
 sourcetype = bunkerweb:modsec_audit
 ```
 
-En `props.conf`, haga que las entradas de auditoría se interpreten como JSON en el search head y aumente `TRUNCATE` en los indexadores (o en el heavy forwarder). Las entradas son largas: una sola prueba de XSS escribió 7,3 KB y una petición con varios payloads de ataque escribió 20 KB, mientras que el `TRUNCATE` por defecto corta los eventos a los 10.000 bytes.
-
-```conf
-[bunkerweb:modsec_audit]
-KV_MODE = json
-TRUNCATE = 100000
-```
-
 `access-splunk.log` coincide con el patrón `/var/log/bunkerweb/*.log` de la política de [Retención de los archivos de registro](#log-file-retention), por lo que `logrotate` lo cubre igual que a los demás archivos.
 
 **Campos del registro de acceso**
 
-| Campo          | Contenido                                                                                                                                                        |
-| :------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `time`         | `$time_iso8601`                                                                                                                                                  |
-| `host`         | `$host`                                                                                                                                                          |
-| `client`       | `$remote_addr`                                                                                                                                                   |
-| `request_id`   | `$request_id`, el mismo valor que el cuarto campo de la línea por defecto de `access.log`                                                                        |
-| `method`       | `$request_method`                                                                                                                                                |
-| `uri`          | `$request_uri`, con la cadena de consulta                                                                                                                        |
-| `status`       | `$status`                                                                                                                                                        |
-| `bytes`        | `$body_bytes_sent`                                                                                                                                               |
-| `ua`           | `$http_user_agent`                                                                                                                                               |
-| `reason`       | El id del plugin cuando un plugin denegó la petición (`blacklist`, `limit`, ...). Vacío en los demás casos, **incluso cuando la denegó ModSecurity**             |
+El add-on conserva el host virtual en `site` y `dest` en Splunk, porque `host` es el nombre de la máquina que envió el evento. También asigna `client` a `src`.
+
+| Campo          | Contenido                                                                                                                                                                                               |
+| :------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `time`         | `$time_iso8601`                                                                                                                                                                                         |
+| `host`         | `$host`                                                                                                                                                                                                 |
+| `client`       | `$remote_addr`                                                                                                                                                                                          |
+| `request_id`   | `$request_id`, el mismo valor que el cuarto campo de la línea por defecto de `access.log`                                                                                                               |
+| `method`       | `$request_method`                                                                                                                                                                                       |
+| `uri`          | `$request_uri`, con la cadena de consulta                                                                                                                                                               |
+| `status`       | `$status`                                                                                                                                                                                               |
+| `bytes`        | `$body_bytes_sent`                                                                                                                                                                                      |
+| `ua`           | `$http_user_agent`                                                                                                                                                                                      |
+| `reason`       | El id del plugin cuando un plugin denegó la petición (`blacklist`, `limit`, ...). Vacío en los demás casos, **incluso cuando la denegó ModSecurity**                                                    |
 | `modsec_rules` | Ids de reglas expuestos por la integración CRS de BunkerWeb, separados por espacios y con un espacio inicial (pueden repetirse). `-` si no están definidos; no es un registro completo de coincidencias |
-| `modsec_score` | La puntuación de anomalía expuesta por la integración CRS de BunkerWeb, `-` si no está definida |
-| `modsec_id` | El id expuesto por la integración CRS de BunkerWeb, `-` si no está definido. Si está definido, equivale a `transaction.unique_id` de la entrada de auditoría correspondiente |
+| `modsec_score` | La puntuación de anomalía expuesta por la integración CRS de BunkerWeb, `-` si no está definida                                                                                                         |
+| `modsec_id`    | El id expuesto por la integración CRS de BunkerWeb, `-` si no está definido. Si está definido, equivale a `transaction.unique_id` de la entrada de auditoría correspondiente                            |
 
 Tres peticiones tal como aparecen en `access-splunk.log`: una permitida, una denegada por el plugin `blacklist` y una denegada por ModSecurity (`ua` abreviado).
 
@@ -4851,6 +4852,10 @@ Las plantillas usan sintaxis de plantilla Lua con los siguientes delimitadores:
 - **Probando plantillas**: Puede probar sus plantillas localmente renderizándolas con un motor de plantillas Lua antes de desplegarlas en BunkerWeb.
 
 ## Mantenimiento <img src='../../assets/img/pro-icon.svg' alt='crown pro icon' height='24px' width='24px' style="transform : translateY(3px);"> (PRO) {#maintenance-pro}
+
+<p align="center">
+  <iframe style="display: block;" width="560" height="315" data-src="https://www.youtube-nocookie.com/embed/CdBKM77po_c" title="Mantenimiento" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+</p>
 
 Mantenimiento reemplaza las respuestas de las ubicaciones estándar de proxy inverso por una página de mantenimiento mientras la aplicación no está disponible. Se activa de forma opcional por servicio, devuelve `503 Service Unavailable` y nunca llega al upstream. La configuración multisite tiene `no` como valor predeterminado.
 

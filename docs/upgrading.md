@@ -6,6 +6,16 @@
 
 Upgrade every Web UI replica together: replay protection for two-factor codes is now stored in the shared database and only covers replicas running this version. During the migration, an already displayed authentication code may be rejected for up to 33 seconds; use a newer code after that interval. Keep the existing TOTP encryption keys available to every UI replica, as described in [Web UI troubleshooting](troubleshooting.md#web-ui). The replay counter does not replace those keys. While the database is read-only, codes are accepted without replay protection until it becomes writable again.
 
+### Changes that can break an upgrade to 1.6.19
+
+Check these before upgrading from 1.6.18 or earlier:
+
+- **API Biscuit keys:** `BISCUIT_PRIVATE_KEY` and `BISCUIT_PUBLIC_KEY` now replace the stored key files. If the values you set differ from the files, tokens issued before the upgrade stop working. See [Authentication and authorization](api.md#authentication-and-authorization).
+- **API ACL bootstrap file:** an entry set to `false` now revokes the permission and `"admin": false` removes the admin flag. Values that are not JSON booleans are ignored with a warning, whereas 1.6.18 read `"admin": "false"` as true: check your file and the stored rights. See [Permissions and ACL](api.md#permissions-and-acl).
+- **mTLS and plain HTTP:** requests that mTLS should protect are now redirected to HTTPS instead of being served. Set `MTLS_HTTP_POLICY=allow` to restore the old behavior. See [Mutual TLS](features.md#mutual-tls).
+- **mTLS and the whitelist:** a whitelisted client now needs a client certificate where mTLS requires one. Set `PLUGINS_ORDER_ACCESS=ssl whitelist mtls` to restore the old order. Reordering affects the Lua path check only; it cannot waive the client certificate that NGINX requires server-wide. See [Mutual TLS](features.md#mutual-tls).
+- **Web UI and Redis TLS:** the Web UI now honors `REDIS_SSL_VERIFY` (default `no`) for all its Redis TLS connections. To keep verifying the certificate, set `REDIS_SSL_VERIFY=yes` before upgrading and make sure the Web UI trusts the issuing CA. See [Redis](features.md#redis).
+
 ### Procedure
 
 === "Docker"
@@ -255,35 +265,39 @@ Upgrade every Web UI replica together: replay protection for two-factor codes is
                 * Detects OS / version and confirms support matrix.
                 * Reads currently installed BunkerWeb version from `/usr/share/bunkerweb/VERSION`.
             2. Upgrade scenario decision
-                * If the requested version equals the installed one it aborts (unless you explicitly re-run for status).
-                * If versions differ it flags an upgrade.
-            3. (Optional) Automatic pre‑upgrade backup
+                * If the requested version equals the installed one it exits without changing anything (interactive runs offer to show the status).
+                * If the requested version is older than the installed one it refuses, before touching any package, lock or service, because the database is not rolled back. To go back, restore a backup as described in the Rollback section below.
+                * If the requested version is newer it flags an upgrade.
+            3. Package check
+                * Reads the BunkerWeb and NGINX versions the target package requires.
+                * Saves, then removes, the `apt-mark hold` / `dnf versionlock` on `bunkerweb` and `nginx` so the targeted versions can be installed.
+                * Runs a download-only check of both packages, so a missing or unresolvable package stops the upgrade before anything is stopped.
+            4. (Optional) Automatic pre‑upgrade backup
                 * If `bwcli` and the scheduler are available and auto‑backup is enabled, it creates a backup via the built‑in backup plugin.
                 * Destination: either the directory you supplied with `--backup-dir` or a generated path like `/var/tmp/bunkerweb-backup-YYYYmmdd-HHMMSS`.
                 * You can disable this with `--no-auto-backup` (manual backup then becomes your responsibility).
-            4. Service quiescing
-                * Stops `bunkerweb`, `bunkerweb-ui`, and `bunkerweb-scheduler` to ensure a consistent upgrade (matches the manual procedure recommendations).
-            5. Package locks removal
-                * Temporarily removes `apt-mark hold` / `dnf versionlock` on `bunkerweb` and `nginx` so the targeted version can be installed.
+                * If the backup command fails, the script stops before replacing packages. An interactive run can choose to continue without a backup. If `bwcli` is not found or the backup directory cannot be created, it prints a warning, skips the backup and carries on with the upgrade.
+            5. Service quiescing
+                * Stops `bunkerweb`, `bunkerweb-api`, `bunkerweb-ui`, and `bunkerweb-scheduler` (those that are running) to ensure a consistent upgrade (matches the manual procedure recommendations).
             6. Upgrade execution
-                * Installs only the new BunkerWeb package version (NGINX is not reinstalled in upgrade mode unless missing—this avoids touching a correctly pinned NGINX).
+                * Installs the new BunkerWeb package and the NGINX version it requires, even when NGINX was held or version-locked.
                 * Re‑applies holds/versionlocks to freeze the upgraded versions.
+                * Restarts the services that were running before the upgrade.
             7. Finalization & status
                 * Displays systemd status for core services and next steps.
-                * Leaves your configuration and database intact—only the application code and managed files are updated.
+                * Replaces the application code and managed files. Your configuration files stay in place, and the scheduler migrates the database schema to the new version when it starts.
 
             Key behaviors / notes:
 
-            * The script does NOT modify your `/etc/bunkerweb/variables.env` or database content.
-            * If automatic backup failed (or was disabled) you can still do a manual restore using the Rollback section below.
-            * Upgrade mode intentionally avoids reinstalling or downgrading NGINX outside the supported pinned version already present.
+            * The script does not edit your `/etc/bunkerweb/variables.env`, but the scheduler runs the database migration (`alembic upgrade head`) when it starts on the new version, and the schema is never rolled back.
+            * Rolling back needs a verified pre-upgrade backup. If the automatic backup was skipped, failed or disabled, take and check a manual backup before you upgrade, then restore from it with the Rollback section below.
+            * If the package install fails, the script restarts the services it stopped and restores your original holds or versionlocks when it can verify the package state. Otherwise it leaves them as they are and prints the recovery commands.
             * Logs for troubleshooting remain in `/var/log/bunkerweb/`.
 
         * **Mode-aware behavior**:
 
-            - The installer reuses the same installation-type logic during upgrades: manager mode keeps the setup wizard disabled, binds the internal API listener to `0.0.0.0`, and requires a whitelist IP (pass `--manager-ip` for unattended runs), while worker mode still enforces the manager IP list.
-            - Manager upgrades can opt to start or skip the Web UI service, and the summary explicitly reports the API service state so you can decide whether to enable it via `--api` / `--no-api`.
-            - CrowdSec is prompted interactively for Full Stack upgrades. The CLI flags remain valid for Full Stack and Manager upgrades, and the script continues to reject CrowdSec for Worker, Scheduler-only, UI-only, and API-only modes.
+            - The upgrade keeps your install type. It reads the marker `/usr/share/bunkerweb/INSTALL_TYPE` and, on older hosts without it, infers the type from the systemd units. To select a type explicitly, use `--full`, `--manager`, `--worker`, `--scheduler-only`, `--ui-only` or `--api-only`. Selecting a different type requires `--force-type-change`.
+            - The installer validates arguments before detecting an upgrade. For example, an explicit `--worker` requires `--manager-ip` in non-interactive mode. The upgrade then skips fresh-install configuration and restarts the services that were active beforehand.
 
             Rollback summary:
 

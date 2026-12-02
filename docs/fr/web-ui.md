@@ -34,10 +34,6 @@ L’UI attend que le scheduler/l’API BunkerWeb/le redis/la base soient accessi
 
     Utilisez les images publiées et le layout du [guide de démarrage rapide](quickstart-guide.md#__tabbed_1_3) pour monter la stack, puis terminez la configuration dans le navigateur.
 
-    ```bash
-    docker compose -f https://raw.githubusercontent.com/bunkerity/bunkerweb/v1.6.16-rc1/misc/integrations/docker-compose.yml up -d
-    ```
-
     Ouvrez le nom d’hôte du scheduler (par ex. `https://www.example.com/changeme`) et lancez l’assistant `/setup` pour configurer l’UI, le scheduler et l’instance.
 
 === "Avancé (variables pré-semées)"
@@ -46,8 +42,9 @@ L’UI attend que le scheduler/l’API BunkerWeb/le redis/la base soient accessi
 
     ```yaml
     x-service-env: &service-env
-      DATABASE_URI: "mariadb+pymysql://bunkerweb:changeme@bw-db:3306/db"
-      LOG_TYPES: "stderr syslog"
+      # On ancre les variables d'environnement pour éviter les doublons
+      DATABASE_URI: "mariadb+pymysql://bunkerweb:changeme@bw-db:3306/db" # Pensez à définir un mot de passe plus robuste pour la base de données
+      LOG_TYPES: "stderr syslog" # Journaux de service des composants de support
       LOG_SYSLOG_ADDRESS: "udp://bw-syslog:514"
 
     services:
@@ -56,80 +53,105 @@ L’UI attend que le scheduler/l’API BunkerWeb/le redis/la base soient accessi
         ports:
           - "80:8080/tcp"
           - "443:8443/tcp"
-          - "443:8443/udp"
+          - "443:8443/udp" # QUIC
         environment:
           API_WHITELIST_IP: "127.0.0.0/24 10.20.30.0/24"
+          # Jeton d'API optionnel pour sécuriser l'accès à l'API
+          API_TOKEN: "" # Vérifiez qu'il correspond à celui défini dans le scheduler
         restart: "unless-stopped"
-        networks: [bw-universe, bw-services]
+        networks:
+          - bw-universe
+          - bw-services
 
       bw-scheduler:
         image: bunkerity/bunkerweb-scheduler:1.6.19-rc2
         environment:
           <<: *service-env
-          BUNKERWEB_INSTANCES: "bunkerweb"
+          BUNKERWEB_INSTANCES: "bunkerweb" # Pensez à définir le bon nom d'instance
           SERVER_NAME: "www.example.com"
           MULTISITE: "yes"
           API_WHITELIST_IP: "127.0.0.0/24 10.20.30.0/24"
+          # Jeton d'API optionnel pour sécuriser l'accès à l'API
+          API_TOKEN: "" # Vérifiez qu'il correspond à celui défini dans le service bunkerweb
           ACCESS_LOG_1: "syslog:server=bw-syslog:514,tag=bunkerweb_access"
           ERROR_LOG_1: "syslog:server=bw-syslog:514,tag=bunkerweb"
           DISABLE_DEFAULT_SERVER: "yes"
           www.example.com_USE_TEMPLATE: "ui"
           www.example.com_USE_REVERSE_PROXY: "yes"
-          www.example.com_REVERSE_PROXY_URL: "/changeme"
+          www.example.com_REVERSE_PROXY_URL: "/changeme" # Remplacez-la par une URI difficile à deviner
           www.example.com_REVERSE_PROXY_HOST: "http://bw-ui:7000"
         volumes:
-          - bw-storage:/data
+          - bw-storage:/data # Sert à conserver le cache et d'autres données comme les sauvegardes
         restart: "unless-stopped"
-        networks: [bw-universe, bw-db]
+        networks:
+          - bw-universe
+          - bw-db
 
       bw-ui:
         image: bunkerity/bunkerweb-ui:1.6.19-rc2
         environment:
           <<: *service-env
           ADMIN_USERNAME: "admin"
-          ADMIN_PASSWORD: "Str0ng&P@ss!"
+          ADMIN_PASSWORD: "Str0ng&P@ss!" # Pensez à définir un mot de passe plus robuste pour l'utilisateur admin
           # TOTP_ENCRYPTION_KEYS: "changeme" # Optionnel : générée dans le volume bw-ui-data si absente ; une clé fait 43 caractères
           UI_FORWARDED_ALLOW_IPS: "10.20.30.0/24"
         volumes:
-          - bw-logs:/var/log/bunkerweb
+          - bw-logs:/var/log/bunkerweb # Volume utilisé pour stocker les journaux
           - bw-ui-data:/data # Sert à conserver les secrets de l'interface web (secret Flask, clés de chiffrement TOTP, clés Biscuit)
         restart: "unless-stopped"
-        networks: [bw-universe, bw-db]
+        networks:
+          - bw-universe
+          - bw-db
 
       bw-db:
         image: mariadb:11
+        # On fixe la taille maximale des paquets pour éviter les problèmes avec les requêtes volumineuses
         command: --max-allowed-packet=67108864
         environment:
           MYSQL_RANDOM_ROOT_PASSWORD: "yes"
           MYSQL_DATABASE: "db"
           MYSQL_USER: "bunkerweb"
-          MYSQL_PASSWORD: "changeme"
+          MYSQL_PASSWORD: "changeme" # Pensez à définir un mot de passe plus robuste pour la base de données
         volumes:
           - bw-data:/var/lib/mysql
         restart: "unless-stopped"
-        networks: [bw-db]
+        networks:
+          - bw-db
 
       bw-syslog:
         image: balabit/syslog-ng:4.10.2
+        cap_add:
+          - NET_BIND_SERVICE  # Lier les ports bas
+          - NET_BROADCAST  # Envoyer des broadcasts
+          - NET_RAW  # Utiliser des sockets bruts
+          - DAC_READ_SEARCH  # Lire des fichiers en contournant les permissions
+          - DAC_OVERRIDE  # Outrepasser les permissions des fichiers
+          - CHOWN  # Changer le propriétaire
+          - SYSLOG  # Écrire dans les journaux système
         volumes:
-          - bw-logs:/var/log/bunkerweb
-          - ./syslog-ng.conf:/etc/syslog-ng/syslog-ng.conf
+          - bw-logs:/var/log/bunkerweb # Volume utilisé pour stocker les journaux
+          - ./syslog-ng.conf:/etc/syslog-ng/syslog-ng.conf # Fichier de configuration de syslog-ng
         restart: "unless-stopped"
-        networks: [bw-universe]
+        networks:
+          - bw-universe
 
     volumes:
       bw-data:
       bw-storage:
       bw-logs:
-      bw-lib:
       bw-ui-data:
 
     networks:
       bw-universe:
+        name: bw-universe
         ipam:
-          config: [{ subnet: 10.20.30.0/24 }]
+          driver: default
+          config:
+            - subnet: 10.20.30.0/24
       bw-services:
+        name: bw-services
       bw-db:
+        name: bw-db
     ```
 
 === "Docker autoconf"
@@ -159,8 +181,8 @@ L’UI attend que le scheduler/l’API BunkerWeb/le redis/la base soient accessi
 
 - Compte admin : créé via l’assistant ou via `ADMIN_USERNAME` / `ADMIN_PASSWORD`. Mot de passe requis : minuscule, majuscule, chiffre, caractère spécial. `OVERRIDE_ADMIN_CREDS=yes` force le réensemencement même si un compte existe.
 - Limite de longueur du mot de passe : bcrypt n'utilise que les **72 premiers octets** d'un secret ; les mots de passe sont donc limités à 72 octets partout où ils sont définis (assistant de configuration, page de profil, `ADMIN_PASSWORD` / `API_PASSWORD`). Une valeur plus longue est rejetée avec une erreur ou un journal explicite au lieu d'être tronquée silencieusement. Notez que les caractères non ASCII (accents, emoji) consomment plusieurs octets chacun ; une phrase secrète de "72 caractères" composée de tels caractères peut donc dépasser la limite. Les valeurs bcrypt pré-hachées sont exemptées (le hash encode déjà cette limite).
-- Rôles : `admin`, `writer` et `reader` sont créés automatiquement ; les comptes sont stockés en base. L'interface open source n'autorise que sur la lecture et l'écriture, donc `admin` et `writer` ont les mêmes capacités et `reader` est le seul rôle restreint. Une séparation plus fine, notamment pour limiter qui peut gérer les utilisateurs et les réglages de sécurité, arrive avec le plugin PRO `user_manager`, documenté dans les [utilisations avancées](advanced.md#user-manager-pro).
-- Secrets : `FLASK_SECRET` est enregistré dans `/var/lib/bunkerweb/.flask_secret` ; les clés Biscuit sont à côté et peuvent être fournies via `BISCUIT_PUBLIC_KEY` / `BISCUIT_PRIVATE_KEY`.
+- Rôles : `admin`, `writer` et `reader` sont créés automatiquement ; les comptes sont stockés en base. L'interface open source n'autorise que sur la lecture et l'écriture, donc `admin` et `writer` ont les mêmes capacités et `reader` est le seul rôle restreint. Un `reader` voit `[REDACTED]` à la place des valeurs des réglages secrets sur les pages de réglages et dans l’export du service. Une séparation plus fine, notamment pour limiter qui peut gérer les utilisateurs et les réglages de sécurité, arrive avec le plugin PRO `user_manager`, documenté dans les [utilisations avancées](advanced.md#user-manager-pro).
+- Secrets : `FLASK_SECRET` est enregistré dans `/var/lib/bunkerweb/.flask_secret` ; les clés Biscuit sont à côté. Contrairement à l’API, où la paire `BISCUIT_*` de l’environnement remplace les fichiers de clés, l’UI utilise d’abord ses fichiers de clés et ne lit `BISCUIT_PUBLIC_KEY` / `BISCUIT_PRIVATE_KEY` que si aucune paire de fichiers valide n’existe.
 - 2FA : les secrets TOTP sont stockés en base, chiffrés avec des clés conservées dans `/var/lib/bunkerweb/.totp_encryption_keys.json`. L’UI les génère au premier démarrage : rien n’est requis tant que ce fichier est persisté. Définissez `TOTP_ENCRYPTION_KEYS` (clés séparées par des espaces ou map JSON) pour fournir les vôtres ; chaque clé doit alors faire exactement **43 caractères**, toute autre valeur est écartée avec un avertissement `Invalid TOTP secret for key` et remplacée par une clé aléatoire. Générer une clé :
 
     ```bash
@@ -170,6 +192,7 @@ L’UI attend que le scheduler/l’API BunkerWeb/le redis/la base soient accessi
     Les codes de récupération sont affichés une seule fois dans l’UI ; perdre les clés de chiffrement supprime les secrets TOTP stockés.
 - Sessions : durée d’inactivité par défaut 12 h (`SESSION_LIFETIME_HOURS`), rafraîchie à chaque requête. Un plafond absolu est imposé par `SESSION_ABSOLUTE_HOURS` (par défaut `168` = 7 jours) — au-delà, les utilisateurs sont déconnectés quelle que soit leur activité. Rotation optionnelle de l’identifiant de session (`SESSION_ROLLING_HOURS`, par défaut `0` = désactivée) régénère le SID à cet intervalle. Sessions liées à l’IP et au User-Agent ; `CHECK_PRIVATE_IP=no` relâche le contrôle d’IP pour les plages privées uniquement. `ALWAYS_REMEMBER=yes` force les cookies persistants.
 - Stockage des sessions : les sessions vivent dans Redis quand `USE_REDIS=yes`, sinon dans un cache local sous `/var/lib/bunkerweb`. Un Redis qui cesse de répondre, ou qui refuse les écritures parce qu'il a atteint `maxmemory`, ne casse plus l'interface : les sessions concernées basculent sur ce cache local, lu avant Redis afin qu'une modification ou une suppression jamais parvenue à Redis ne soit pas masquée par l'ancienne copie que Redis détient encore, et sont réconciliées vers Redis dès qu'il répond de nouveau. Une déconnexion ou une rotation de l'identifiant de session pendant l'indisponibilité n'est pas non plus annulée par la reprise, même si la session elle-même n'a pas pu être lue pendant que Redis était indisponible. Chaque révocation est enregistrée dans les deux stockages afin de s'appliquer dans les deux cas. Une éviction n'est pas couverte, Redis signalant un succès et cessant simplement de détenir la clé, donc dimensionnez `maxmemory` pour les clés que vous conservez. Quand Redis refuse une mise à jour, la session concernée passe au stockage local et la copie que Redis détenait encore est supprimée immédiatement, afin que la modification ne soit pas masquée par l'ancienne version et qu'un parcours en plusieurs étapes comme la 2FA ne boucle pas sur son état antérieur. Ce cache local est propre à chaque hôte, ce qui compte si vous exécutez plusieurs réplicas de l'interface : les autres réplicas cessent de voir une session passée dans le cache local d'un réplica tant que ce réplica ne l'a pas réconciliée vers Redis, une révocation émise pendant une indisponibilité de Redis n'est appliquée que par le réplica qui l'a émise, et un réplica qui sert déjà une session depuis son propre cache local peut continuer à le faire jusqu'à `SESSION_LIFETIME_HOURS` après qu'un autre réplica a supprimé cette session via Redis. `UI_USE_REDIS=no` retire l'interface de Redis à elle seule, contrairement au `USE_REDIS` global qui cesse aussi de partager les bannissements et les rapports entre instances.
+- TLS Redis : l’UI lit les réglages globaux `REDIS_SSL` et `REDIS_SSL_VERIFY`, comme le WAF, pour toutes ses connexions TLS vers Redis. `REDIS_SSL_VERIFY` vaut `no` par défaut. Pour vérifier un Redis ou un Sentinel derrière une CA privée, définissez `REDIS_SSL_VERIFY=yes` et faites en sorte que l’UI fasse confiance à la CA émettrice.
 - Limitation des connexions : les échecs de connexion (mot de passe, code TOTP ou code de récupération incorrect) sont comptés par IP cliente et par nom d'utilisateur dans la base de données, donc chaque worker et chaque réplique de l'UI partage le compte. `LOGIN_MAX_ATTEMPTS` échecs (défaut `5`) en `LOGIN_WINDOW_MINUTES` minutes (défaut `15`) verrouillent cette IP, ou ce nom d'utilisateur, jusqu'à `LOGIN_LOCKOUT_MINUTES` minutes (défaut `15`) après son dernier échec. Une tentative verrouillée reçoit un `429` avec le message générique d'identifiants invalides et le délai d'attente, sans vérifier le mot de passe. Une connexion complète efface le compte de ce nom d'utilisateur. Les noms inconnus sont comptés aussi : un verrouillage ne révèle donc jamais si un compte existe, mais n'importe qui peut verrouiller un nom connu en échouant dessus. L'IP cliente est celle déduite de `X-Forwarded-*` via `PROXY_NUMBERS` : si les utilisateurs accèdent à l'UI directement, sans proxy devant, réglez `PROXY_NUMBERS=0`, sinon un client peut falsifier son IP et seule la limite par nom d'utilisateur tient. `LOGIN_THROTTLE=no` désactive la limitation. Sur une base en lecture seule, les échecs ne peuvent pas être enregistrés : aucun nouveau verrouillage n'apparaît.
 - Pensez à régler `PROXY_NUMBERS` si plusieurs proxies ajoutent des `X-Forwarded-*`.
 
@@ -226,24 +249,24 @@ L'éditeur RAW d'un service ou des paramètres globaux peut conserver un paramè
 
 ### Auth, sessions et cookies
 
-| Paramètre                                   | Description                                                                                                              | Valeurs acceptées         | Défaut                    |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------- | ------------------------- |
-| `ADMIN_USERNAME`, `ADMIN_PASSWORD`          | Initialiser le compte admin (politique de mot de passe ; `ADMIN_PASSWORD` accepte aussi un hash bcrypt, stocké tel quel) | Chaînes / hash bcrypt     | non définis               |
-| `OVERRIDE_ADMIN_CREDS`                      | Forcer la mise à jour des identifiants admin depuis l’env                                                                | `yes` ou `no`             | `no`                      |
-| `FLASK_SECRET`                              | Secret de signature de session (persisté dans `/var/lib/bunkerweb/.flask_secret`)                                        | Chaîne hex/base64/opacité | généré automatiquement    |
-| `TOTP_ENCRYPTION_KEYS` (`TOTP_SECRETS`)     | Clés de chiffrement TOTP (espaces ou map JSON)                                                                           | Chaînes / JSON            | générées si absent        |
-| `BISCUIT_PUBLIC_KEY`, `BISCUIT_PRIVATE_KEY` | Clés Biscuit (hex) pour générer des tokens UI                                                                            | Chaînes hex               | auto-générées et stockées |
-| `SESSION_LIFETIME_HOURS`                    | Durée d’inactivité de session (TTL glissante, rafraîchie à chaque requête)                                               | Nombre (heures)           | `12`                      |
-| `SESSION_ABSOLUTE_HOURS`                    | Plafond absolu de session indépendant de l’activité                                                                      | Nombre (heures)           | `168`                     |
-| `SESSION_ROLLING_HOURS`                     | Intervalle de rotation du SID (`0` désactive la rotation)                                                                | Nombre (heures)           | `0`                       |
-| `ALWAYS_REMEMBER`                           | Toujours activer le cookie “remember me”                                                                                 | `yes` ou `no`             | `no`                      |
-| `CHECK_PRIVATE_IP`                          | Lier la session à l’IP (relâchement sur plages privées si `no`)                                                          | `yes` ou `no`             | `yes`                     |
-| `PROXY_NUMBERS`                             | Nombre de sauts proxy à faire confiance pour `X-Forwarded-*`                                                             | Entier                    | `1`                       |
-| `LOGIN_THROTTLE` | Compter les échecs de connexion et verrouiller une IP ou un nom d'utilisateur qui échoue trop | `yes` ou `no` | `yes` |
-| `LOGIN_MAX_ATTEMPTS` | Échecs dans la fenêtre qui verrouillent une IP ou un nom d'utilisateur | Entier | `5` |
-| `LOGIN_WINDOW_MINUTES` | Fenêtre dans laquelle les échecs sont comptés | Entier (minutes) | `15` |
-| `LOGIN_LOCKOUT_MINUTES` | Durée du verrouillage, comptée depuis le dernier échec | Entier (minutes) | `15` |
-| `UI_USE_REDIS`                              | Retire l'interface web de Redis sans toucher au `USE_REDIS` global                                                       | `yes` ou `no`             | `yes`                     |
+| Paramètre                                   | Description                                                                                                              | Valeurs acceptées                                               | Défaut                    |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------- | ------------------------- |
+| `ADMIN_USERNAME`, `ADMIN_PASSWORD`          | Initialiser le compte admin (politique de mot de passe ; `ADMIN_PASSWORD` accepte aussi un hash bcrypt, stocké tel quel) | Chaînes / hash bcrypt                                           | non définis               |
+| `OVERRIDE_ADMIN_CREDS`                      | Forcer la mise à jour des identifiants admin depuis l’env                                                                | `yes` ou `no`                                                   | `no`                      |
+| `FLASK_SECRET`                              | Secret de signature de session (persisté dans `/var/lib/bunkerweb/.flask_secret`)                                        | Chaîne hex/base64/opacité                                       | généré automatiquement    |
+| `TOTP_ENCRYPTION_KEYS` (`TOTP_SECRETS`)     | Clés de chiffrement TOTP (espaces ou map JSON)                                                                           | Chaînes / JSON                                                  | générées si absent        |
+| `BISCUIT_PUBLIC_KEY`, `BISCUIT_PRIVATE_KEY` | Paire de clés Biscuit facultative pour les tokens UI ; lue seulement si aucun fichier de clés valide n’existe            | Les chaînes `ed25519-private/…` et `ed25519/…` d’une même paire | auto-générées et stockées |
+| `SESSION_LIFETIME_HOURS`                    | Durée d’inactivité de session (TTL glissante, rafraîchie à chaque requête)                                               | Nombre (heures)                                                 | `12`                      |
+| `SESSION_ABSOLUTE_HOURS`                    | Plafond absolu de session indépendant de l’activité                                                                      | Nombre (heures)                                                 | `168`                     |
+| `SESSION_ROLLING_HOURS`                     | Intervalle de rotation du SID (`0` désactive la rotation)                                                                | Nombre (heures)                                                 | `0`                       |
+| `ALWAYS_REMEMBER`                           | Toujours activer le cookie “remember me”                                                                                 | `yes` ou `no`                                                   | `no`                      |
+| `CHECK_PRIVATE_IP`                          | Lier la session à l’IP (relâchement sur plages privées si `no`)                                                          | `yes` ou `no`                                                   | `yes`                     |
+| `PROXY_NUMBERS`                             | Nombre de sauts proxy à faire confiance pour `X-Forwarded-*`                                                             | Entier                                                          | `1`                       |
+| `LOGIN_THROTTLE`                            | Compter les échecs de connexion et verrouiller une IP ou un nom d'utilisateur qui échoue trop                            | `yes` ou `no`                                                   | `yes`                     |
+| `LOGIN_MAX_ATTEMPTS`                        | Échecs dans la fenêtre qui verrouillent une IP ou un nom d'utilisateur                                                   | Entier                                                          | `5`                       |
+| `LOGIN_WINDOW_MINUTES`                      | Fenêtre dans laquelle les échecs sont comptés                                                                            | Entier (minutes)                                                | `15`                      |
+| `LOGIN_LOCKOUT_MINUTES`                     | Durée du verrouillage, comptée depuis le dernier échec                                                                   | Entier (minutes)                                                | `15`                      |
+| `UI_USE_REDIS`                              | Retire l'interface web de Redis sans toucher au `USE_REDIS` global                                                       | `yes` ou `no`                                                   | `yes`                     |
 
 ### Journalisation
 
@@ -281,15 +304,45 @@ Exemple `syslog-ng.conf` pour écrire des journaux par programme :
 
 ```conf
 @version: 4.10
-source s_net { udp(ip("0.0.0.0")); };
-template t_imp { template("$MSG\n"); template_escape(no); };
-destination d_dyna_file {
-  file("/var/log/bunkerweb/${PROGRAM}.log"
-       template(t_imp) owner("101") group("101")
-       dir_owner("root") dir_group("101")
-       perm(0440) dir_perm(0770) create_dirs(yes));
+
+# Source pour recevoir les journaux des conteneurs Docker
+source s_net {
+  udp(
+    ip("0.0.0.0")
+  );
 };
-log { source(s_net); destination(d_dyna_file); };
+
+# Modèle pour formater les messages de journal
+template t_imp {
+  template("$MSG\n");
+  template_escape(no);
+};
+
+# Destination pour écrire les journaux dans des fichiers nommés dynamiquement
+destination d_dyna_file {
+  file(
+    "/var/log/bunkerweb/${PROGRAM}.log"
+    template(t_imp)
+    owner("101")
+    group("101")
+    dir_owner("root")
+    dir_group("101")
+    perm(0440)
+    dir_perm(0770)
+    create_dirs(yes)
+    logrotate(
+      enable(yes),
+      size(100MB),
+      rotations(7)
+    )
+  );
+};
+
+# Chemin de journalisation vers les fichiers nommés dynamiquement
+log {
+  source(s_net);
+  destination(d_dyna_file);
+};
 ```
 
 ## Capacités

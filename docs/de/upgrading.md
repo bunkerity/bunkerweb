@@ -6,6 +6,16 @@
 
 Aktualisieren Sie alle Web-UI-Replikate gemeinsam: Der Wiederholungsschutz für Zwei-Faktor-Codes wird jetzt in der gemeinsamen Datenbank gespeichert und gilt nur für Replikate, die diese Version ausführen. Während der Migration kann ein bereits angezeigter Authentifizierungscode bis zu 33 Sekunden lang abgelehnt werden; verwenden Sie danach einen neueren Code. Halten Sie die vorhandenen TOTP-Verschlüsselungsschlüssel für jedes UI-Replikat verfügbar, wie unter [Fehlerbehebung der Web-UI](troubleshooting.md#web-ui) beschrieben. Der Wiederholungszähler ersetzt diese Schlüssel nicht. Solange die Datenbank schreibgeschützt ist, werden Codes ohne Wiederholungsschutz akzeptiert, bis sie wieder beschreibbar ist.
 
+### Änderungen mit möglichen Auswirkungen beim Upgrade auf 1.6.19
+
+Prüfen Sie vor einem Upgrade von 1.6.18 oder älter folgende Punkte:
+
+- **Biscuit-Schlüssel der API:** `BISCUIT_PRIVATE_KEY` und `BISCUIT_PUBLIC_KEY` ersetzen die gespeicherten Schlüsseldateien. Weichen die gesetzten Werte von den Dateien ab, werden vor dem Upgrade ausgestellte Token ungültig. Siehe [Authentifizierung und Autorisierung](api.md#authentifizierung-und-autorisierung).
+- **ACL-Startdatei der API:** Ein Eintrag mit `false` entzieht die Berechtigung. `"admin": false` entfernt den Administratorstatus. Werte, die keine JSON-Booleschen Werte sind, werden mit einer Warnung ignoriert. In 1.6.18 galt `"admin": "false"` als wahr. Prüfen Sie die Datei und die gespeicherten Rechte. Siehe [Berechtigungen und ACL](api.md#berechtigungen-und-acl).
+- **mTLS und HTTP:** Anfragen, die mTLS schützen soll, werden auf HTTPS umgeleitet. Mit `MTLS_HTTP_POLICY=allow` stellen Sie das frühere Verhalten wieder her. Siehe [Mutual TLS](features.md#mutual-tls).
+- **mTLS und Whitelist:** Auch Clients auf der Whitelist brauchen ein Clientzertifikat, wenn mTLS eines verlangt. Mit `PLUGINS_ORDER_ACCESS=ssl whitelist mtls` stellen Sie die frühere Reihenfolge wieder her. Die Reihenfolge betrifft nur die Pfadprüfung in Lua; sie hebt das von NGINX serverweit verlangte Clientzertifikat nicht auf. Siehe [Mutual TLS](features.md#mutual-tls).
+- **Web-UI und Redis mit TLS:** Die Web-UI berücksichtigt `REDIS_SSL_VERIFY` (Standard: `no`) jetzt für alle TLS-Verbindungen zu Redis. Soll die Zertifikatsprüfung aktiv bleiben, setzen Sie vor dem Upgrade `REDIS_SSL_VERIFY=yes` und stellen Sie sicher, dass die Web-UI der ausstellenden Zertifizierungsstelle vertraut. Siehe [Redis](features.md#redis).
+
 ### Vorgehensweise
 
 === "Docker"
@@ -233,6 +243,10 @@ Aktualisieren Sie alle Web-UI-Replikate gemeinsam: Der Wiederholungsschutz für 
 
             # Verify the checksum
             sha256sum -c install-bunkerweb.sh.sha256
+
+            # Nach erfolgreicher Prüfung das Skript ausführen
+            chmod +x install-bunkerweb.sh
+            sudo ./install-bunkerweb.sh
             ```
 
             !!! danger "Sicherheitshinweis"
@@ -252,36 +266,40 @@ Aktualisieren Sie alle Web-UI-Replikate gemeinsam: Der Wiederholungsschutz für 
             1. Erkennung & Validierung
                 * Erkennt Betriebssystem / Version und bestätigt die Unterstützungsmatrix.
                 * Liest die aktuell installierte BunkerWeb-Version aus `/usr/share/bunkerweb/VERSION`.
-            2. Entscheidung über das Upgrade-Szenario
-                * Wenn die angeforderte Version der installierten entspricht, wird abgebrochen (es sei denn, Sie führen explizit erneut für den Status aus).
-                * Wenn sich die Versionen unterscheiden, wird ein Upgrade markiert.
-            3. (Optional) Automatisches Pre-Upgrade-Backup
+            2. Entscheidung über das Upgrade
+                * Ist die Zielversion bereits installiert, endet das Skript ohne Änderungen. Im interaktiven Modus können Sie den Status anzeigen.
+                * Eine ältere Zielversion wird abgelehnt, bevor Pakete, Sperren oder Dienste geändert werden, da die Datenbank nicht zurückgesetzt wird. Stellen Sie für eine Rückkehr eine Sicherung wie im Abschnitt Rollback beschrieben wieder her.
+                * Bei einer neueren Zielversion beginnt das Upgrade.
+            3. Paketprüfung
+                * Ermittelt die benötigten Versionen von BunkerWeb und NGINX für das Zielpaket.
+                * Sichert die Sperren von `apt-mark hold` bzw. `dnf versionlock` für `bunkerweb` und `nginx` und entfernt sie für die Installation der Zielversionen.
+                * Prüft durch einen reinen Download beider Pakete deren Verfügbarkeit. Fehlt ein Paket oder lässt es sich nicht auflösen, bricht das Upgrade ab, bevor Dienste gestoppt werden.
+            4. (Optional) Automatisches Pre-Upgrade-Backup
                 * Wenn `bwcli` und der Scheduler verfügbar sind und die automatische Sicherung aktiviert ist, wird eine Sicherung über das integrierte Backup-Plugin erstellt.
                 * Ziel: entweder das von Ihnen mit `--backup-dir` angegebene Verzeichnis oder ein generierter Pfad wie `/var/tmp/bunkerweb-backup-YYYYmmdd-HHMMSS`.
                 * Sie können dies mit `--no-auto-backup` deaktivieren (die manuelle Sicherung liegt dann in Ihrer Verantwortung).
-            4. Dienste stilllegen
-                * Stoppt `bunkerweb`, `bunkerweb-ui` und `bunkerweb-scheduler`, um ein konsistentes Upgrade zu gewährleisten (entspricht den Empfehlungen für das manuelle Verfahren).
-            5. Entfernen von Paketsperren
-                * Entfernt vorübergehend `apt-mark hold` / `dnf versionlock` für `bunkerweb` und `nginx`, damit die Zielversion installiert werden kann.
-            6. Upgrade-Ausführung
-                * Installiert nur die neue BunkerWeb-Paketversion (NGINX wird im Upgrade-Modus nicht neu installiert, es sei denn, es fehlt – dies vermeidet das Berühren eines korrekt fixierten NGINX).
-                * Wendet Holds/Versionlocks erneut an, um die aktualisierten Versionen einzufrieren.
+                * Schlägt der Sicherungsbefehl fehl, bricht das Skript ab, bevor es Pakete ersetzt. Bei einem interaktiven Lauf können Sie wählen, ohne Sicherung fortzufahren. Wird `bwcli` nicht gefunden oder lässt sich das Sicherungsverzeichnis nicht anlegen, gibt das Skript eine Warnung aus, überspringt die Sicherung und setzt das Upgrade fort.
+            5. Dienste anhalten
+                * Stoppt für das Upgrade die laufenden Dienste `bunkerweb`, `bunkerweb-api`, `bunkerweb-ui` und `bunkerweb-scheduler`, wie beim manuellen Verfahren.
+            6. Upgrade ausführen
+                * Installiert das neue BunkerWeb-Paket und die benötigte NGINX-Version, auch wenn NGINX zuvor gesperrt war.
+                * Setzt die Paketsperren erneut, um die aktualisierten Versionen zu fixieren.
+                * Startet die vor dem Upgrade laufenden Dienste erneut.
             7. Abschluss & Status
                 * Zeigt den systemd-Status für Kerndienste und die nächsten Schritte an.
-                * Ihre Konfiguration und Datenbank bleiben unberührt – nur der Anwendungscode und die verwalteten Dateien werden aktualisiert.
+                * Der Anwendungscode und die verwalteten Dateien werden ersetzt. Ihre Konfigurationsdateien bleiben erhalten, und der Scheduler migriert das Datenbankschema auf die neue Version, sobald er startet.
 
             Wichtige Verhaltensweisen / Hinweise:
 
-            * Das Skript ändert NICHT Ihre `/etc/bunkerweb/variables.env` oder den Datenbankinhalt.
-            * Wenn die automatische Sicherung fehlgeschlagen ist (oder deaktiviert war), können Sie immer noch eine manuelle Wiederherstellung mit dem Rollback-Abschnitt unten durchführen.
-            * Der Upgrade-Modus vermeidet absichtlich die Neuinstallation oder das Downgrade von NGINX außerhalb der unterstützten fixierten Version, die bereits vorhanden ist.
+            * Das Skript ändert Ihre `/etc/bunkerweb/variables.env` nicht, aber der Scheduler führt beim Start mit der neuen Version die Datenbankmigration aus (`alembic upgrade head`), und das Schema wird nie zurückgesetzt.
+            * Ein Rollback setzt eine geprüfte Sicherung vor dem Upgrade voraus. Wurde die automatische Sicherung übersprungen, ist sie fehlgeschlagen oder war sie deaktiviert, erstellen und prüfen Sie vor dem Upgrade eine manuelle Sicherung und stellen Sie sie mit dem Rollback-Abschnitt unten wieder her.
+            * Schlägt die Paketinstallation fehl, startet das Skript die zuvor gestoppten Dienste neu und stellt die ursprünglichen Paketsperren wieder her, sofern es den Paketzustand prüfen kann. Andernfalls belässt es den Zustand und gibt die Befehle zur Wiederherstellung aus.
             * Protokolle zur Fehlerbehebung bleiben in `/var/log/bunkerweb/`.
 
         * **Verhaltensweisen je nach Installationsmodus**:
 
-            - Das Skript verwendet beim Upgrade dieselbe Logik zur Auswahl des Installationstyps: Im Manager-Modus bleibt der Setup-Assistent deaktiviert, die API wird an `0.0.0.0` gebunden und eine freizuschaltende IP ist weiterhin erforderlich (für unbeaufsichtigte Abläufe per `--manager-ip` angeben), während der Worker-Modus die Manager-IP-Liste strikt erzwingt.
-            - Manager-Upgrades können festlegen, ob der Web-UI-Dienst gestartet wird, und die Zusammenfassung weist aus, ob der API-Dienst aktiviert wird, sodass Sie ihn gezielt mit `--api` / `--no-api` steuern können.
-            - CrowdSec-Optionen bleiben ausschließlich Full-Stack-Upgrades vorbehalten, und das Skript prüft weiterhin Betriebssystem und CPU-Architektur, bevor Pakete verändert werden; nicht unterstützte Kombinationen erfordern nach wie vor `--force`.
+            - Das Upgrade behält Ihren Installationstyp bei. Es liest die Markierung `/usr/share/bunkerweb/INSTALL_TYPE` und leitet den Typ auf älteren Hosts ohne diese Datei aus den systemd-Units ab. Mit `--full`, `--manager`, `--worker`, `--scheduler-only`, `--ui-only` oder `--api-only` wählen Sie den Typ ausdrücklich aus. Weicht er vom erkannten Typ ab, ist `--force-type-change` erforderlich.
+            - Der Installer prüft die Argumente, bevor er ein Upgrade erkennt. Wenn Sie im nicht interaktiven Modus `--worker` angeben, ist beispielsweise `--manager-ip` erforderlich. Beim Upgrade überspringt der Installer die Konfiguration für Neuinstallationen und startet die zuvor aktiven Dienste wieder.
 
             Zusammenfassung des Rollbacks:
 

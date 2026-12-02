@@ -95,9 +95,9 @@ La première étape consiste à installer le plugin en plaçant ses fichiers dan
     services:
     ...
       bw-scheduler:
-      image: bunkerity/bunkerweb-scheduler:1.6.19-rc2
-      volumes:
-        - ./bw-data:/data
+        image: bunkerity/bunkerweb-scheduler:1.6.19-rc2
+        volumes:
+          - ./bw-data:/data
     ...
     ```
 
@@ -273,6 +273,7 @@ plugin /
          blueprints / <blueprint_file(s)>
               templates / <blueprint_template(s)>
     jobs / my-job.py
+    bwcli / my-command.py
     templates / my-template.json
           my-template / configs / conf_type / conf_name.conf
     plugin.lua
@@ -291,6 +292,8 @@ plugin /
   Ce dossier est utilisé pour remplacer les blueprints Flask existants ou en créer de nouveaux. À l'intérieur, vous pouvez inclure des fichiers de blueprint et un **** sous-dossier de modèles facultatif pour les modèles spécifiques aux blueprints.
 
 - **jobs py file** : Fichiers Python personnalisés exécutés en tant que jobs par le planificateur.
+
+- **dossier bwcli** : Fichiers Python (ou exécutables) qui étendent la CLI `bwcli` avec des commandes personnalisées.
 
 - **my-template.json** : Ajoutez [des modèles personnalisés](concepts.md#templates) pour remplacer les valeurs par défaut des paramètres et appliquer facilement des configurations personnalisées.
 
@@ -498,7 +501,7 @@ Retournez `"drop"` pour interrompre le handshake, `"detect"` pour seulement jour
 
 #### Bibliothèques
 
-Toutes les directives du [module LUA NGINX](https://github.com/openresty/lua-nginx-module) sont disponibles et  le [module LUA de flux NGINX](https://github.com/openresty/stream-lua-nginx-module). En plus de cela, vous pouvez utiliser les bibliothèques LUA incluses dans BunkerWeb : voir [ce script](https://github.com/bunkerity/bunkerweb/blobsrc/deps/clone.sh) pour la liste complète.
+Toutes les directives du [module LUA NGINX](https://github.com/openresty/lua-nginx-module) sont disponibles et  le [module LUA de flux NGINX](https://github.com/openresty/stream-lua-nginx-module). En plus de cela, vous pouvez utiliser les bibliothèques LUA incluses dans BunkerWeb : voir le [manifeste des dépendances](https://github.com/bunkerity/bunkerweb/blob/v1.6.19-rc2/src/deps/deps.json) pour la liste complète.
 
 Si vous avez besoin de bibliothèques supplémentaires, vous pouvez les mettre dans le dossier racine du plugin et y accéder en les préfixant avec votre ID de plugin. Voici un exemple de fichier nommé **mylibrary.lua** :
 
@@ -597,7 +600,7 @@ La lecture d’une entrée sensible est alors restreinte :
 - **API** : `GET /cache/{service}/{plugin}/{job}/{file}` renvoie `403` sauf si l’appelant s’est authentifié en HTTP Basic comme administrateur de l’API ou avec l’`API_TOKEN`. Un jeton Biscuit est refusé même s’il a été émis pour un administrateur. `GET /cache?with_data=true` omet `data` et `printable` pour ces entrées et garde les métadonnées (nom, checksum, dernière mise à jour). `DELETE` est inchangé.
 - **Interface web** : l’affichage et le téléchargement renvoient `403` sauf pour un super administrateur (l’indicateur `admin`, pas un rôle attribué). La page du cache continue de lister l’entrée.
 
-La restriction porte sur la lecture par l’API et par l’interface web. Elle ne chiffre pas les octets stockés, ne masque ni le nom ni le checksum, et ne change pas la façon dont le scheduler restaure le fichier. Les entrées déjà nommées `secret` ou `*.secret`, et quelques entrées du cœur qui contiennent des clés privées ou des identifiants sous des noms fixes (dont les clés clientes mTLS vers l’upstream et l’archive de sauvegarde de failover, qui regroupe tout le cache des jobs), sont restreintes à partir de 1.6.18, sans renommage.
+La restriction porte sur la lecture par l’API et par l’interface web. Elle ne chiffre pas les octets stockés, ne masque ni le nom ni le checksum, et ne change pas la façon dont le scheduler restaure le fichier. Les entrées déjà nommées `secret` ou `*.secret`, et quelques entrées du cœur qui contiennent des clés privées ou des identifiants sous des noms fixes (dont les clés clientes mTLS vers l’upstream et l’archive de sauvegarde de failover, qui regroupe tout le cache des jobs), sont restreintes à partir de 1.6.18, sans renommage. À partir de 1.6.19, les identifiants DNS et l’archive de certificats de Let's Encrypt, l’archive ACME de PRO et la paire de clés de l’exportateur Prometheus de PRO sont aussi restreints.
 
 Pour s’appuyer sur la restriction, détectez-la à l’exécution, car un cœur plus ancien sert toute entrée à tout appelant de l’API muni d’un Biscuit `cache_read` :
 
@@ -865,6 +868,8 @@ def my_blueprint_page():
 
 
 Dans cet exemple, un blueprint nommé `my_blueprint` est créé et un itinéraire `/my_blueprint` est défini à l'intérieur de celui-ci.
+
+Un blueprint dont le nom diffère de l’id de son plugin peut définir `menu_entry = {"plugin": "<plugin id>", "label": "<text>", "i18n": "<key>"}` sur l’objet blueprint (`i18n` est facultatif : c’est la clé de traduction du libellé). La barre latérale affiche alors le libellé avec l’icône du plugin.
 
 #### Remplacement d'un blueprint existant
 

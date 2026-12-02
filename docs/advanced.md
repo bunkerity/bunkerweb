@@ -504,7 +504,7 @@ The Manager is the brain of the cluster. It runs the Scheduler, Database, and op
         | Prompt                     | Action                                                                                                                                                           |
         | :------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------- |
         | **BunkerWeb instances**    | Optionally enter space-separated IPs of your worker nodes (e.g., `192.168.10.11 192.168.10.12`), or leave empty and add workers later.                           |
-        | **Whitelist IP**           | Accept the detected IP or enter a subnet (e.g., `192.168.10.0/24`) to allow internal API access.                                                                 |
+        | **Whitelist IP**           | Accept the detected IP, or enter a single local IPv4 address (e.g., `192.168.10.5`), to allow internal API access.                                               |
         | **DNS resolvers**          | Pick providers in the checklist: **DNS4EU** and **Cloudflare** are preselected, **Quad9**, **Google** and **Custom** are optional. Saved to `DNS_RESOLVERS`.    |
         | **HTTPS for internal API** | **Recommended:** choose **Yes** to auto-generate certificates for secure manager-worker communication.                                                           |
         | **Web UI service**         | Choose **Yes** to enable the web interface (highly recommended).                                                                                                 |
@@ -3290,21 +3290,21 @@ sourcetype = bunkerweb:modsec_audit
 
 The add-on keeps the virtual host in `site` and `dest` in Splunk, because `host` is the name of the machine that sent the event. It also maps `client` to `src`.
 
-| Field          | Content                                                                                                                                |
-| :------------- | :------------------------------------------------------------------------------------------------------------------------------------- |
-| `time`         | `$time_iso8601`                                                                                                                        |
-| `host`         | `$host`                                                                                                                                |
-| `client`       | `$remote_addr`                                                                                                                         |
-| `request_id`   | `$request_id`, the same value as the fourth field of the default `access.log` line                                                     |
-| `method`       | `$request_method`                                                                                                                      |
-| `uri`          | `$request_uri`, with the query string                                                                                                  |
-| `status`       | `$status`                                                                                                                              |
-| `bytes`        | `$body_bytes_sent`                                                                                                                     |
-| `ua`           | `$http_user_agent`                                                                                                                     |
-| `reason`       | The plugin id when a plugin denied the request (`blacklist`, `limit`, ...). Empty otherwise, **including when ModSecurity denied it**  |
+| Field          | Content                                                                                                                                                      |
+| :------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `time`         | `$time_iso8601`                                                                                                                                              |
+| `host`         | `$host`                                                                                                                                                      |
+| `client`       | `$remote_addr`                                                                                                                                               |
+| `request_id`   | `$request_id`, the same value as the fourth field of the default `access.log` line                                                                           |
+| `method`       | `$request_method`                                                                                                                                            |
+| `uri`          | `$request_uri`, with the query string                                                                                                                        |
+| `status`       | `$status`                                                                                                                                                    |
+| `bytes`        | `$body_bytes_sent`                                                                                                                                           |
+| `ua`           | `$http_user_agent`                                                                                                                                           |
+| `reason`       | The plugin id when a plugin denied the request (`blacklist`, `limit`, ...). Empty otherwise, **including when ModSecurity denied it**                        |
 | `modsec_rules` | Rule ids exposed by BunkerWeb’s CRS integration, space-separated with a leading space (ids can repeat). `-` when unset; not a complete record of every match |
-| `modsec_score` | The anomaly score exposed by BunkerWeb’s CRS integration, `-` when unset |
-| `modsec_id` | The id exposed by BunkerWeb’s CRS integration, `-` when unset. When set, it equals `transaction.unique_id` of the matching audit entry |
+| `modsec_score` | The anomaly score exposed by BunkerWeb’s CRS integration, `-` when unset                                                                                     |
+| `modsec_id`    | The id exposed by BunkerWeb’s CRS integration, `-` when unset. When set, it equals `transaction.unique_id` of the matching audit entry                       |
 
 Three requests, as they appear in `access-splunk.log`: an allowed one, one denied by the `blacklist` plugin, and one denied by ModSecurity (`ua` shortened).
 
@@ -4852,6 +4852,10 @@ Templates use Lua template syntax with the following delimiters:
 - **Testing templates**: You can test your templates locally by rendering them with a Lua template engine before deploying to BunkerWeb.
 
 ## Maintenance <img src='../assets/img/pro-icon.svg' alt='crown pro icon' height='24px' width='24px' style="transform : translateY(3px);"> (PRO) {#maintenance-pro}
+
+<p align="center">
+    <iframe style="display: block;" width="560" height="315" data-src="https://www.youtube-nocookie.com/embed/CdBKM77po_c" title="Maintenance" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+</p>
 
 Maintenance replaces responses from standard reverse-proxy locations with a maintenance page while the application is unavailable. It is opt-in per service, returns `503 Service Unavailable`, and never reaches the upstream. The multisite setting defaults to `no`.
 

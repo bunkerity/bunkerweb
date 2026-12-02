@@ -240,6 +240,9 @@ Choisissez la saveur adaptée à votre environnement.
     }
     ```
 
+!!! warning "L’exemple ci-dessus accorde une portée équivalente à celle d’un administrateur"
+    `config_update` est une permission capable d’exécuter du code (voir la note de danger ci-dessus) : cet utilisateur `ci` est donc aussi puissant qu’un administrateur pour écrire la configuration. N’émettez un tel jeton que pour une automatisation en laquelle vous avez entièrement confiance. Pour une intégration en lecture seule, retirez `config_update` et gardez uniquement les portées `*_read`.
+
 ## Limitation de débit
 
 Activée par défaut avec deux chaînes : `API_RATE_LIMIT` (global, défaut `100r/m`) et `API_RATE_LIMIT_AUTH` (défaut `10r/m` ou `off`). Formats acceptés : notation style NGINX (`3r/s`, `40r/m`, `200r/h`) ou formes verbeuses (`100/minute`, `200 per 30 minutes`). Configurez via :
@@ -305,15 +308,15 @@ Désactivez docs ou schéma en mettant leurs URLs à `off|disabled|none|false|0`
 
 #### Auth, ACL, Biscuit
 
-| Setting                                     | Description                                   | Valeurs acceptées                                           | Défaut                   |
-| ------------------------------------------- | --------------------------------------------- | ----------------------------------------------------------- | ------------------------ |
-| `API_USERNAME`, `API_PASSWORD`              | Utilisateur admin initial                     | Chaînes ; mot de passe fort requis hors debug               | unset                    |
-| `OVERRIDE_API_CREDS`                        | Réappliquer les creds admin au démarrage      | `yes/no/on/off/true/false/0/1`                              | `no`                     |
-| `API_TOKEN`                                 | Bearer d’override admin                       | Chaîne opaque                                               | unset                    |
-| `API_ACL_BOOTSTRAP_FILE`                    | Chemin JSON pour utilisateurs/permissions     | Chemin ou `/var/lib/bunkerweb/api_acl_bootstrap.json` monté | unset                    |
-| `BISCUIT_PRIVATE_KEY`, `BISCUIT_PUBLIC_KEY` | Clés Biscuit (hex) si pas de fichiers         | Chaînes hex                                                 | auto-générées/persistées |
-| `API_BISCUIT_TTL_SECONDS`                   | Durée de vie du token ; `0/off` désactive     | Secondes entières ou `off/disabled`                         | `3600`                   |
-| `CHECK_PRIVATE_IP`                          | Lier le Biscuit à l’IP cliente (hors privées) | `yes/no/on/off/true/false/0/1`                              | `yes`                    |
+| Setting                                     | Description                                                                     | Valeurs acceptées                                               | Défaut                   |
+| ------------------------------------------- | ------------------------------------------------------------------------------- | --------------------------------------------------------------- | ------------------------ |
+| `API_USERNAME`, `API_PASSWORD`              | Utilisateur admin initial                                                       | Chaînes ; mot de passe fort requis hors debug                   | unset                    |
+| `OVERRIDE_API_CREDS`                        | Réappliquer les creds admin au démarrage                                        | `yes/no/on/off/true/false/0/1`                                  | `no`                     |
+| `API_TOKEN`                                 | Bearer d’override admin                                                         | Chaîne opaque                                                   | unset                    |
+| `API_ACL_BOOTSTRAP_FILE`                    | Chemin JSON pour utilisateurs/permissions                                       | Chemin ou `/var/lib/bunkerweb/api_acl_bootstrap.json` monté     | unset                    |
+| `BISCUIT_PRIVATE_KEY`, `BISCUIT_PUBLIC_KEY` | Paire de clés Biscuit ; remplace les fichiers de clés si les deux sont définies | Les chaînes `ed25519-private/…` et `ed25519/…` d’une même paire | auto-générées/persistées |
+| `API_BISCUIT_TTL_SECONDS`                   | Durée de vie du token ; `0/off` désactive                                       | Secondes entières ou `off/disabled`                             | `3600`                   |
+| `CHECK_PRIVATE_IP`                          | Lier le Biscuit à l’IP cliente (hors privées)                                   | `yes/no/on/off/true/false/0/1`                                  | `yes`                    |
 
 #### Liste blanche
 
@@ -386,6 +389,7 @@ Désactivez docs ou schéma en mettant leurs URLs à `off|disabled|none|false|0`
   - `POST /instances` : enregistrer une instance (hostname/port/server_name/method).
   - `GET/PATCH/DELETE /instances/{hostname}` : inspecter, mettre à jour les champs mutables ou supprimer les instances gérées par l’API.
   - `DELETE /instances` : suppression en masse des instances gérées par l’API ; celles hors API sont ignorées.
+  - Limites : `name` et `server_name` sont limités à 256 caractères, et un `port` ou `https_port` hors de 1 à 65535 est refusé, les deux avec `422` sur `POST /instances` et `PATCH /instances/{hostname}`.
   - Santé/actions : `GET /instances/ping`, `GET /instances/{hostname}/ping`, `POST /instances/reload?test=yes|no`, `POST /instances/{hostname}/reload`, `POST /instances/stop`, `POST /instances/{hostname}/stop`.
 - **Global settings**
   - `GET /global_settings` : par défaut uniquement les non-defaults ; ajoutez `full=true` pour tous les réglages, `methods=true` pour la provenance. Les réglages secrets (mots de passe, clés privées, jetons, identifiants dans les URL) sont masqués en `********` pour un appelant qui n'a pas le droit de les écrire.
@@ -394,10 +398,10 @@ Désactivez docs ou schéma en mettant leurs URLs à `off|disabled|none|false|0`
   - `GET /services` : lister les services (brouillons inclus par défaut).
   - `GET /services/{service}` : récupérer les non-defaults ou la config complète (`full=true`) ; `methods=true` inclut la provenance. Les réglages secrets sont masqués en `********` pour un appelant qui n'a pas le droit de les écrire, comme pour `GET /global_settings`.
   - `POST /services` : créer un service (draft ou online), définir des variables et mettre à jour `SERVER_NAME` de façon atomique.
-  - `PATCH /services/{service}` : renommer, mettre à jour les variables, basculer le draft.
+  - `PATCH /services/{service}` : renommer, mettre à jour les variables, basculer le draft. Un renommage déplace dans la même opération les configurations personnalisées, les paramètres par service et le cache des jobs vers le nouveau nom. Les permissions d'API limitées à l'ancien nom ne sont pas déplacées, et un service défini en dehors de l'API (environnement, autoconf, assistant) ne peut pas être renommé ici.
   - `DELETE /services/{service}` : supprimer le service et les clés dérivées de config.
   - `POST /services/{service}/convert?convert_to=online|draft` : bascule rapide draft/online.
-  - Valeurs des paramètres : `PATCH /global_settings` et `POST /services` répondent `400`, et `PATCH /services/{service}` répond `422`, lorsqu’une valeur ne correspond pas à son paramètre. La réponse nomme la clé, pas la valeur. Seules les valeurs modifiées sont vérifiées : une valeur stockée renvoyée telle quelle n’est pas refusée.
+  - Valeurs des paramètres : `PATCH /global_settings` et `POST /services` répondent `400`, et `PATCH /services/{service}` répond `422`, lorsqu’une valeur ne correspond pas à son paramètre. La réponse nomme la clé, pas la valeur. Seules les valeurs modifiées sont vérifiées : une valeur stockée renvoyée telle quelle n’est pas refusée. `API_HTTP_PORT` et `API_HTTPS_PORT` doivent être un port de 1 à 65535. Une écriture qui envoie `********` pour un réglage dont la valeur est masquée en lecture est refusée avec `400` sur les trois routes : envoyez la vraie valeur ou omettez la clé.
 - **Custom configs**
   - `GET /configs` : lister les snippets (service par défaut `global`) ; `with_data=true` intègre le contenu imprimable.
   - `POST /configs`, `POST /configs/upload` : créer des snippets via JSON ou upload de fichier.
@@ -417,7 +421,7 @@ Désactivez docs ou schéma en mettant leurs URLs à `off|disabled|none|false|0`
   - `GET /cache` : lister les fichiers de cache avec filtres (`service`, `plugin`, `job_name`) ; `with_data=true` intègre le contenu imprimable.
   - `GET /cache/{service}/{plugin}/{job}/{file}` : récupérer/télécharger un fichier de cache spécifique (`download=true`).
   - `DELETE /cache` ou `DELETE /cache/{service}/{plugin}/{job}/{file}` : supprimer des fichiers de cache. Le scheduler n’est notifié que pour un plugin dont une ligne a réellement été supprimée ; un `plugin` qui ne possède pas le job est refusé et rien n’est supprimé.
-  - Entrées sensibles (nom stocké `secret` ou se terminant par `.secret`, plus quelques entrées du cœur contenant des clés privées ou des identifiants, les clés clientes mTLS vers l’upstream et l’archive de sauvegarde de failover) : `GET /cache/{service}/{plugin}/{job}/{file}` renvoie `403` et `GET /cache?with_data=true` omet `data` et `printable` (les métadonnées restent), sauf si l’appelant utilise HTTP Basic comme administrateur de l’API ou l’`API_TOKEN`. Un jeton Biscuit est refusé même s’il a été émis pour un administrateur. Le `403` est aussi renvoyé pour un nom sensible qui n’existe pas. `DELETE` est inchangé et exige toujours `cache_delete`. Voir [Entrées sensibles du cache des jobs](plugins.md#entrees-sensibles-du-cache-des-jobs).
+  - Entrées sensibles (nom stocké `secret` ou se terminant par `.secret`, plus quelques entrées du cœur contenant des clés privées ou des identifiants, comme les clés clientes mTLS vers l’upstream, l’archive de sauvegarde de failover, les identifiants DNS et l’archive de certificats de Let's Encrypt, l’archive ACME de PRO et la paire de clés de l’exportateur Prometheus de PRO) : `GET /cache/{service}/{plugin}/{job}/{file}` renvoie `403` et `GET /cache?with_data=true` omet `data` et `printable` (les métadonnées restent), sauf si l’appelant utilise HTTP Basic comme administrateur de l’API ou l’`API_TOKEN`. Un jeton Biscuit est refusé même s’il a été émis pour un administrateur. Le `403` est aussi renvoyé pour un nom sensible qui n’existe pas. `DELETE` est inchangé et exige toujours `cache_delete`. Voir [Entrées sensibles du cache des jobs](plugins.md#entrees-sensibles-du-cache-des-jobs).
 - **Jobs**
   - `GET /jobs` : lister jobs, plannings et résumés de cache.
   - `POST /jobs/run` : marquer des plugins comme modifiés pour déclencher les jobs associés.

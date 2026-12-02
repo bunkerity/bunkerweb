@@ -350,7 +350,7 @@ services:
       - "traefik.http.routers.service1.entrypoints=websecure"
       - "traefik.http.routers.service1.tls.certresolver=myresolver"
       - "traefik.http.services.service1.loadbalancer.server.port=8080"
-      - "traefik.http.routers.service1.middlewares=security-headers"
+      - "traefik.http.routers.service1.middlewares=security-headers@file,compress@file"
 
   api-service:
     image: your-api:latest
@@ -360,7 +360,7 @@ services:
       - "traefik.http.routers.api.entrypoints=websecure"
       - "traefik.http.routers.api.tls.certresolver=myresolver"
       - "traefik.http.services.api.loadbalancer.server.port=3000"
-      - "traefik.http.routers.api.middlewares=security-headers,rate-limit"
+      - "traefik.http.routers.api.middlewares=security-headers@file,rate-limit@file,compress@file"
 ```
 
 **动态配置 (dynamic.yml)：**
@@ -385,6 +385,9 @@ http:
         burst: 100
         average: 50
 
+    compress:
+      compress: {}
+
   routers:
     service1:
       rule: "Host(`example.com`)"
@@ -393,6 +396,7 @@ http:
         certResolver: "myresolver"
       middlewares:
         - "security-headers"
+        - "compress"
 
     api:
       rule: "Host(`api.example.com`)"
@@ -402,6 +406,7 @@ http:
       middlewares:
         - "security-headers"
         - "rate-limit"
+        - "compress"
 
   services:
     service1:
@@ -420,6 +425,8 @@ http:
           path: "/api/health"
           interval: "30s"
 ```
+
+如果您在 `dynamic.yml` 中定义中间件，通常只需更新该文件即可，因为 Traefik 会自动重新加载文件提供程序的更改。如果您通过 Docker 标签定义中间件，则必须重新创建受影响的容器，Docker 才会把更新后的标签提供给 Traefik。
 
 </details>
 
@@ -1279,12 +1286,28 @@ docker run -d \
 - 7000/tcp 用于在没有 BunkerWeb 前置的情况下的 Web UI 访问（不建议在生产环境中使用）
 - 当 `SERVICE_API=yes` 时，8888/tcp 用于 API（内部使用；建议通过 BunkerWeb 作为反向代理暴露，而不是直接发布）
 
+All-In-One 镜像内置了多个服务，可以使用环境变量进行控制：
+
+- `SERVICE_UI=yes`（默认）- 启用 Web UI 服务
+- `SERVICE_SCHEDULER=yes`（默认）- 启用调度器服务
+- `SERVICE_API=no`（默认）- 禁用 API 服务（FastAPI 控制平面）
+- `AUTOCONF_MODE=no`（默认）- 启用 autoconf 服务
+- `USE_REDIS=yes`（默认）- 启用内置的 [Redis](#redis-integration) 实例
+- `USE_CROWDSEC=no`（默认）- 默认禁用 [CrowdSec](#crowdsec-integration) 集成
+- `HIDE_SERVICE_LOGS=`（可选）- 以逗号分隔的服务列表，用于在容器日志中静默这些服务。可接受的值：`api`、`autoconf`、`bunkerweb`、`crowdsec`、`redis`、`scheduler`、`ui`、`nginx.access`、`nginx.error`、`modsec`。
+- **日志记录**：All-in-one 镜像会将每个服务的 stdout 和 stderr 输出到容器输出。请使用 `docker logs bunkerweb-aio`（或您偏好的容器日志驱动）查看并轮转日志：该镜像不会为其 Python 服务写入磁盘日志文件。
+
 需要一个命名卷（或绑定挂载）来持久化容器内 `/data` 目录下的 SQLite 数据库、缓存和备份：
 
 ```yaml
 services:
   bunkerweb-aio:
     image: bunkerity/bunkerweb-all-in-one:1.6.19-rc2
+    container_name: bunkerweb-aio
+    ports:
+      - "80:8080/tcp"
+      - "443:8443/tcp"
+      - "443:8443/udp"
     volumes:
       - bw-storage:/data
 ...
@@ -1331,17 +1354,6 @@ volumes:
     sudo chgrp -R 100100 bw-data && \
     sudo chmod -R 770 bw-data
     ```
-
-一体化镜像内置了几个服务，可以通过环境变量来控制：
-
-- `SERVICE_UI=yes` (默认) - 启用 Web UI 服务
-- `SERVICE_SCHEDULER=yes` (默认) - 启用调度器服务
-- `SERVICE_API=no` (默认) - 启用 API 服务 (FastAPI 控制平面)
-- `AUTOCONF_MODE=no` (默认) - 启用自动配置服务
-- `USE_REDIS=yes` (默认) - 启用内置的 [Redis](#redis-integration) 实例
-- `USE_CROWDSEC=no` (默认) - [CrowdSec](#crowdsec-integration) 集成默认禁用
-- `HIDE_SERVICE_LOGS=`（可选）- 以逗号分隔的服务列表，用于在容器日志中静音这些服务。支持的值：`api`、`autoconf`、`bunkerweb`、`crowdsec`、`redis`、`scheduler`、`ui`、`nginx.access`、`nginx.error`、`modsec`。
-- **日志**：一体化镜像会将每个服务的 stdout 和 stderr 输出到容器日志。请使用 `docker logs bunkerweb-aio`（或您偏好的容器日志驱动）来查看和轮转日志；该镜像不会为其 Python 服务写入磁盘日志文件。
 
 ### API 集成
 
@@ -1688,6 +1700,9 @@ services:
 
 !!! info "完整列表"
     有关环境变量的完整列表，请参阅文档的[设置部分](features.md)。
+
+!!! tip "跳过带标签的容器"
+    当某个容器应被 autoconf 忽略时，请在控制器上设置 `DOCKER_IGNORE_LABELS`。提供以空格或逗号分隔的标签键列表（例如 `bunkerweb.SERVER_NAME`）或仅提供后缀（`SERVER_NAME`）。任何带有匹配标签的容器或自定义配置来源在发现过程中都会被跳过，并且在转换设置时会忽略该标签。
 
 !!! info "KEEP_CONFIG_ON_RESTART"
     与上述设置不同，`KEEP_CONFIG_ON_RESTART` 由 `bunkerweb` 容器自身的入口点直接从其进程环境中读取，而不是从调度器或数据库读取，因此必须在 `bunkerweb` 容器本身上设置。设置为 `yes` 可在容器重启时保留之前生成的配置，而不是渲染加载配置。如果保留的配置无法启动，实例会回退到加载配置，直到调度器推送最新配置。被中断的配置安装（容器被终止、内存不足）不会被保留：下次启动时会改为渲染加载配置。默认值为 `no`。
@@ -2096,35 +2111,42 @@ sudo --preserve-env=HTTP_PROXY,HTTPS_PROXY,NO_PROXY,http_proxy,https_proxy,no_pr
 
     - 通过 HTTPS（TLS 1.2+，拒绝 HTTP 重定向，连接超时 10 秒 / 总超时 30 秒）从 [GitHub 发布页](https://github.com/charmbracelet/gum/releases) 下载官方 `gum_${VERSION}_${ARCH}.tar.gz`。
     - 使用**脚本中固定的 SHA256**（本地信任锚 —— 脚本本身的校验和与 gum 二进制必须同时匹配）校验该归档。
-    - 若已安装 `cosign`：还会针对 Charm 的 GitHub-Actions OIDC 身份（`https://github.com/charmbracelet/gum/...`）校验上游 `checksums.txt` 作为纵深防御，并交叉确认所固定的哈希与 Charm 为此归档发布的值一致。
+    - 若已安装 `cosign`：还会使用 sigstore 包（`checksums.txt.sigstore.json`），针对 Charm 的 GitHub-Actions 发布工作流身份（`https://github.com/charmbracelet/meta/.github/workflows/goreleaser.yml@refs/heads/main`，为 `charmbracelet/gum` 仓库签发）校验上游 `checksums.txt` 作为纵深防御，并交叉确认所固定的哈希与 Charm 为此确切归档发布的值一致。
     - 将二进制解压到可执行的临时目录（默认 `/var/tmp/bw-gum.XXXXXX`；当 `/var/tmp` 被挂载为 `noexec` 时则使用 `/tmp`、`$XDG_RUNTIME_DIR` 或 `$HOME/.cache`）。
     - 在脚本运行期间将该临时目录加入 `PATH`，并在脚本退出时通过 `EXIT` trap 删除（在 `set -e` 失败或信号中断时同样有效）。
 
     **安装器退出后磁盘上保留的内容：** 没有。无 `/etc/apt/sources.list.d/charm.list`、`apt`/`rpm` 中没有 GPG 密钥、`/usr/bin`/`/usr/local/bin` 中没有 `gum` 二进制、没有包数据库记录。安装器从不注册任何第三方 apt 或 dnf 源。
 
-    若无法下载 gum —— 离线主机、网络故障、SHA256 不匹配 —— 安装器会使用系统中已经存在的 `whiptail`（在 Debian/Ubuntu 云镜像上通常通过 `newt` 包预装）。若 gum 与 whiptail 均不可用，则回退到**纯文本提示**。
+    若无法使用 gum（离线主机、网络故障、SHA256 不匹配、cosign 校验失败（例如 cosign 2.2.x 版本过旧而无法读取 sigstore 包），或终端不响应控制序列查询），安装器会使用系统中已经存在的 `whiptail`（在 Debian/Ubuntu 云镜像上通常通过 `newt` 包预装）。若 gum 与 whiptail 均不可用，则回退到**纯文本提示**。
 
-使用 `--no-tui`（或设置 `BW_INSTALL_TUI=no`）跳过所有 TUI 层级；使用 `--tui` 在无可用 TUI 时中止。**离线（air-gapped）安装**：组合 `--no-tui` 与 `--yes` 以及相应的 `--*` 标志 / `*_INPUT` 环境变量；TUI 层不会发起任何网络调用。
+使用 `--no-tui`（或设置 `BW_INSTALL_TUI=no`）跳过所有 TUI 层级；使用 `--tui` 在无可用 TUI 时中止。**离线（air-gapped）安装**：组合 `--no-tui` 与 `--yes` 以及相应的 `--*` 标志（密钥可来自 `BW_DB_PASSWORD`、`BW_UI_ADMIN_PASSWORD`、`BW_REDIS_PASSWORD`、`BW_API_TOKEN` 和 `BW_DATABASE_URI` 环境变量，参见下文“通过环境变量传递密钥”）；TUI 层不会发起任何网络调用。
+
+如果安装器通过管道运行（`curl … | bash`）或 stdin 不是 TTY，它会以清晰的错误退出，而不会静默接受每个默认值；此时请使用 `--yes` 配合相应的 `--*` 标志进行非交互式安装。
 
 您将被要求做出以下选择：
 
 1.  **安装类型**：选择您想要安装的组件。
     *   **完整堆栈（默认）**：一个一体化的安装，包括 BunkerWeb、调度器和 Web UI。
-    *   **管理器**：安装调度器和 Web UI，用于管理一个或多个远程 BunkerWeb 工作节点。
+    *   **管理器**：安装调度器和 Web UI，用于管理一个或多个远程 BunkerWeb 工作节点。可选择包含 API 服务。
     *   **工作节点**：仅安装 BunkerWeb 实例，可由远程管理器管理。
     *   **仅调度器**：仅安装调度器组件。
     *   **仅 Web UI**：仅安装 Web UI 组件。
     *   **仅 API**：仅安装 API 服务以便进行编程访问。
-2.  **设置向导**：选择是否启用基于 Web 的配置向导。强烈建议初次使用的用户选择此项。
-3.  **CrowdSec 集成**：选择安装 CrowdSec 安全引擎，以获得先进的实时威胁防护。仅适用于完整堆栈安装。
-4.  **CrowdSec AppSec**：如果您选择安装 CrowdSec，您还可以启用应用程序安全 (AppSec) 组件，它增加了 WAF 功能。
-5.  **Redis/Valkey**：启用 Redis/Valkey 以在节点之间共享会话、指标和安全数据（用于集群与负载均衡）。可本地安装或使用已有服务器。仅适用于完整堆栈和管理器安装。
-6.  **DNS 解析器**：对于完整堆栈、管理器和工作节点安装，您可以在列表中选择 DNS 提供商：**DNS4EU** 和 **Cloudflare** 默认选中，**Quad9**、**Google** 和 **Custom**（自定义解析器 IP）可选。结果写入 `DNS_RESOLVERS`。
-7.  **内部 API HTTPS**：对于完整堆栈、管理器和工作节点安装，选择是否为调度器/管理器与 BunkerWeb/工作节点实例之间的内部 API 通信启用 HTTPS（默认：仅 HTTP）。
-8.  **API 服务**：对于完整堆栈和管理器安装，选择是否启用可选的外部 API 服务。在 Linux 安装中，它默认是禁用的。
-
-!!! info "管理器和调度器安装"
-    如果您选择**管理器**或**仅调度器**安装类型，系统还会提示您提供您的 BunkerWeb 工作节点实例的 IP 地址或主机名。
+2.  **工作节点实例**：对于管理器和仅调度器安装，输入您的 BunkerWeb 工作节点的 IP 地址或主机名。安装时此列表是可选的；如果留空，安装器会给出警告，您可以稍后再添加工作节点。
+3.  **管理器 API 访问**：对于管理器，接受检测到的本地 IPv4 地址作为内部 API 访问的白名单，或输入单个本地 IPv4 地址（不接受子网）。对于工作节点，输入控制它的管理器/调度器的 IP 地址。
+4.  **DNS 解析器**：对于完整堆栈、管理器和工作节点安装，您可以在列表中选择 DNS 提供商：**DNS4EU** 和 **Cloudflare** 默认选中，**Quad9**、**Google** 和 **Custom**（自定义解析器 IP）可选。结果写入 `DNS_RESOLVERS`。
+5.  **内部 API HTTPS**：对于完整堆栈、管理器和工作节点安装，选择是否为调度器/管理器与 BunkerWeb/工作节点实例之间的内部 API 通信启用 HTTPS（默认：仅 HTTP）。
+6.  **Web UI 暴露方式**：对于完整堆栈安装，选择将 Web UI 置于 BunkerWeb 之后并使用 80/443 端口（默认），或直接在其自己的 IP 地址和端口（默认 `7000`）上暴露。直接暴露会禁用设置向导，在安装期间提供创建管理员用户的选项（默认回答为是），询问监听地址和端口，并提供自签名 HTTPS（默认启用）。
+7.  **设置向导**：当所选模式包含 Web UI 并支持向导时，选择是否启用基于 Web 的配置向导。管理器模式始终禁用向导，Web UI 直接暴露时同样如此。
+8.  **管理器 Web UI**：对于管理器安装，选择安装后是否启动 Web UI 服务。
+9.  **Web UI 管理员用户**：对于包含 UI 的安装，选择是否预先创建第一个管理员用户。当向导被禁用时，安装器默认创建。
+10. **管理器 Web UI HTTPS**：对于启动 Web UI 的管理器安装，选择是否使用自签名证书在本地 Web UI 监听器上启用 HTTPS。
+11. **CrowdSec 集成**：选择安装 CrowdSec 安全引擎，以获得先进的实时威胁防护。交互式提示仅对完整堆栈安装显示；也可以通过 CLI 标志为管理器安装启用 CrowdSec。
+12. **API 服务**：对于完整堆栈和管理器安装，选择是否启用可选的外部 API 服务。在 Linux 安装中，它默认是禁用的。
+13. **API 监听地址和端口**：当 API 服务运行时（启用 API 的完整堆栈，或仅 API），选择它绑定的 IPv4 地址和 TCP 端口（默认 `127.0.0.1:8888`）。
+14. **CrowdSec AppSec**：如果您选择安装 CrowdSec，您还可以启用应用程序安全 (AppSec) 组件，它增加了 WAF 功能。
+15. **Redis/Valkey 集成**：启用 Redis/Valkey 以在节点之间共享会话、指标和安全数据，实现无缝集群与负载均衡。您可以本地安装（选择 Redis 或 Valkey、管理器的绑定地址、密码和内存上限），或指向现有服务器。仅适用于完整堆栈和管理器安装。
+16. **数据库**：对于完整堆栈和管理器安装，选择 SQLite、本地安装 MariaDB/PostgreSQL，或使用现有的外部数据库。
 
 #### 使用 Docker Compose 收集 Web UI 本地日志
 
@@ -2145,20 +2167,25 @@ sudo ./install-bunkerweb.sh --docker --full --yes --no-syslog
 
 **通用选项：**
 
-| 选项                    | 描述                                                            |
-| ----------------------- | --------------------------------------------------------------- |
-| `-v, --version VERSION` | 指定要安装的 BunkerWeb 版本（例如 `1.6.18`）。              |
-| `-w, --enable-wizard`   | 启用设置向导。                                                  |
-| `-n, --no-wizard`       | 禁用设置向导。                                                  |
-| `-y, --yes`             | 以非交互模式运行，对所有提示使用默认答案。                      |
-| `--tui`                 | 强制使用 TUI（gum 或 whiptail）。若两者都无法安装则中止。       |
-| `--no-tui`              | 禁用所有 TUI 层级并使用纯文本提示。等同于 `BW_INSTALL_TUI=no`。 |
-| `-f, --force`           | 即使在不受支持的操作系统版本上，也强制继续安装。                |
-| `-q, --quiet`           | 静默安装（抑制输出）。                                          |
-| `--api`, `--enable-api` | 启用 API (FastAPI) systemd 服务（默认禁用）。                   |
-| `--no-api`              | 明确禁用 API 服务。                                             |
-| `-h, --help`            | 显示包含所有可用选项的帮助信息。                                |
-| `--dry-run`             | 显示将要安装的内容，但不实际执行。                              |
+| 选项                    | 描述                                                                                                                                      |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `-v, --version VERSION` | 指定要安装的 BunkerWeb 版本（例如 `1.6.19~rc2`）。                                                                                        |
+| `-w, --enable-wizard`   | 启用设置向导。                                                                                                                            |
+| `-n, --no-wizard`       | 禁用设置向导。                                                                                                                            |
+| `-y, --yes`             | 以非交互模式运行，对所有提示使用默认答案。                                                                                                |
+| `--tui`                 | 要求使用 TUI（下载的 gum 或已有的 whiptail），若没有可用的 TUI 则中止。                                                                   |
+| `--no-tui`              | 禁用所有 TUI 层级并使用旧式纯文本提示。等同于 `BW_INSTALL_TUI=no`。                                                                       |
+| `-f, --force`           | 即使在不受支持的操作系统版本上，也强制继续安装。                                                                                          |
+| `--force-type-change`   | 升级时允许 `--<type>` 与检测到的安装类型不同（仅用于有意的 HA 迁移）。                                                                    |
+| `-q, --quiet`           | 静默安装（抑制输出；隐含 `--yes`）。                                                                                                      |
+| `--api`, `--enable-api` | 启用 API (FastAPI) systemd 服务（默认禁用）。                                                                                             |
+| `--no-api`              | 明确禁用 API 服务。                                                                                                                       |
+| `--server-ip IP\|FQDN`  | 安装后 URL 中显示的主机：IPv4 地址或主机名（1-253 个字符，由 `A-Z a-z 0-9 . -` 组成）。其他任何值都会被忽略并给出警告，同时自动检测地址。 |
+| `--epel`                | 在 RHEL 系列发行版上，如果缺少则安装 `epel-release`。                                                                                     |
+| `--no-epel`             | 在 RHEL 系列发行版上不安装 `epel-release`。                                                                                               |
+| `--restart-install`     | 丢弃中断运行遗留的已保存状态并重新开始。                                                                                                  |
+| `-h, --help`            | 显示包含所有可用选项的帮助信息。                                                                                                          |
+| `--dry-run`             | 显示将要安装的内容，但不实际执行。                                                                                                        |
 
 **安装类型：**
 
@@ -2173,33 +2200,123 @@ sudo ./install-bunkerweb.sh --docker --full --yes --no-syslog
 
 **安全集成：**
 
-| 选项                | 描述                                               |
-| ------------------- | -------------------------------------------------- |
-| `--crowdsec`        | 安装并配置 CrowdSec 安全引擎。                     |
-| `--no-crowdsec`     | 跳过 CrowdSec 安装。                               |
-| `--crowdsec-appsec` | 安装带有 AppSec 组件的 CrowdSec（包括 WAF 功能）。 |
-| `--redis`           | 本地安装并配置 Redis。                             |
-| `--no-redis`        | 跳过 Redis 集成。                                  |
+| 选项                    | 描述                                               |
+| ----------------------- | -------------------------------------------------- |
+| `--crowdsec`            | 安装并配置 CrowdSec 安全引擎。                     |
+| `--no-crowdsec`         | 跳过 CrowdSec 安装。                               |
+| `--crowdsec-appsec`     | 安装带有 AppSec 组件的 CrowdSec（包括 WAF 功能）。 |
+| `--redis`               | 本地安装并配置 Redis。                             |
+| `--no-redis`            | 跳过 Redis 集成。                                  |
+| `--redis-flavor FLAVOR` | 本地安装的类型：`redis`（默认）或 `valkey`。       |
 
 **高级选项：**
 
-| 选项                        | 描述                                                             |
-| --------------------------- | ---------------------------------------------------------------- |
-| `--instances "IP1 IP2"` | 管理器/调度器模式下可选；可在安装后添加工作节点。 |
-| `--manager-ip IPs`          | 管理器/调度器 IP 白名单（在非交互模式下的工作节点中为必需）。    |
-| `--dns-resolvers "IP1 IP2"` | 自定义 DNS 解析器 IP（用于完整、管理器或工作节点安装）。         |
-| `--api-https`               | 为内部 API 通信启用 HTTPS（默认：仅 HTTP）。                     |
-| `--backup-dir PATH`         | 升级前存储自动备份的目录。                                       |
-| `--no-auto-backup`          | 跳过自动备份（您必须手动完成）。                                 |
-| `--redis-host HOST`         | 现有 Redis/Valkey 服务器的主机。                                 |
-| `--redis-port PORT`         | 现有 Redis/Valkey 服务器的端口。                                 |
-| `--redis-database DB`       | Redis 数据库编号。                                               |
-| `--redis-username USER`     | Redis 用户名（Redis 6+）。                                       |
-| `--redis-password PASS`     | Redis 密码。                                                     |
-| `--redis-ssl`               | 为 Redis 连接启用 SSL/TLS。                                      |
-| `--redis-no-ssl`            | 禁用 Redis 连接的 SSL/TLS。                                      |
-| `--redis-ssl-verify`        | 验证 Redis SSL 证书。                                            |
-| `--redis-no-ssl-verify`     | 不验证 Redis SSL 证书。                                          |
+| 选项                              | 描述                                                                                         |
+| --------------------------------- | -------------------------------------------------------------------------------------------- |
+| `--instances "IP1 IP2"`           | 以空格分隔的 BunkerWeb 实例列表（管理器/调度器模式下可选；可在安装后添加工作节点）。         |
+| `--manager-ip IPs`                | 管理器/调度器 IP 白名单（在非交互模式下的工作节点中为必需）。管理器只使用给出的第一个 IPv4。 |
+| `--dns-resolvers "IP1 IP2"`       | 自定义 DNS 解析器 IP（用于完整、管理器或工作节点安装）。                                     |
+| `--api-https`                     | 为内部 API 通信启用 HTTPS（默认：仅 HTTP）。                                                 |
+| `--backup-dir PATH`               | 升级前存储自动备份的目录。                                                                   |
+| `--no-auto-backup`                | 跳过自动备份（您必须手动完成）。                                                             |
+| `--redis-host HOST`               | 现有 Redis/Valkey 服务器的主机。                                                             |
+| `--redis-port PORT`               | 现有 Redis/Valkey 服务器的端口。                                                             |
+| `--redis-database DB`             | Redis 数据库编号。                                                                           |
+| `--redis-username USER`           | Redis 用户名（Redis 6+）。                                                                   |
+| `--redis-password PASS`           | Redis 密码。                                                                                 |
+| `--redis-bind IP`                 | 本地管理器安装的 Redis/Valkey 绑定地址（提示默认值：`0.0.0.0`）。                            |
+| `--redis-no-password`             | 当 Redis/Valkey 绑定到回环地址之外时，跳过自动生成的 `requirepass`。                         |
+| `--redis-maxmemory MB`            | 内存上限（MB）；`0` 或 `unlimited` 保持发行版默认值。                                        |
+| `--redis-maxmemory-policy POLICY` | 本地 Redis/Valkey 的淘汰策略（默认：`volatile-lru`）。                                       |
+| `--redis-ssl`                     | 为 Redis 连接启用 SSL/TLS。                                                                  |
+| `--redis-no-ssl`                  | 禁用 Redis 连接的 SSL/TLS。                                                                  |
+| `--redis-ssl-verify`              | 验证 Redis SSL 证书。                                                                        |
+| `--redis-no-ssl-verify`           | 不验证 Redis SSL 证书。                                                                      |
+
+**数据库选项（仅限 `--full` / `--manager`）：**
+
+| 选项                 | 描述                                                                                                      |
+| -------------------- | --------------------------------------------------------------------------------------------------------- |
+| `--database ENGINE`  | 策略：`mariadb` 或 `postgresql`（在本地自动安装）、`external`（使用现有的远程数据库）、`none`（SQLite）。 |
+| `--db-engine ENGINE` | 外部数据库引擎：`mariadb`、`mysql` 或 `postgresql`。单独设置时隐含 `--database external`。                |
+| `--db-host HOST`     | 外部数据库主机（FQDN 或 IP）。                                                                            |
+| `--db-port PORT`     | 外部数据库 TCP 端口（默认：`mariadb`/`mysql` 为 3306，`postgresql` 为 5432）。                            |
+| `--db-name NAME`     | 数据库名称（默认：`bw_db`）。                                                                             |
+| `--db-user USER`     | 数据库用户（默认：`bunkerweb`）。                                                                         |
+| `--db-password PASS` | 数据库密码：`--database external` 必需。规则：至少 8 个字符，不含引号、反斜杠或反引号。                   |
+| `--db-ssl`           | 外部数据库连接使用 SSL/TLS。                                                                              |
+| `--db-no-ssl`        | 外部数据库连接不使用 SSL/TLS。                                                                            |
+| `--db-ssl-verify`    | 验证外部数据库服务器证书。                                                                                |
+| `--db-no-ssl-verify` | 使用 SSL 但跳过证书验证。                                                                                 |
+| `--db-skip-probe`    | 不从此主机探测外部数据库的连通性。适用于本地未安装该引擎客户端，或数据库仅能从调度器所在网段访问的情况。  |
+
+**Web UI 管理员用户（仅限 `--full` / `--manager` / `--ui-only`）：**
+
+未提供任何 UI 管理员标志时，交互式安装器会为包含 UI 的安装类型提供 Web UI 管理员用户提示。默认答案取决于向导状态：向导被禁用时为**是**（管理器模式始终如此；其他模式在传入 `--no-wizard` 时如此），否则 UI 没有初始登录凭据；向导启用时为**否**，因为向导会在首次启动时收集管理员用户。即使启用了向导，操作员仍可选择预先创建管理员，这会跳过向导的管理员步骤。
+
+| 选项                       | 描述                                                                                                                                      |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `--ui-admin-user NAME`     | 使用此名称预先创建第一个 Web UI 管理员用户（跳过设置向导的管理员步骤）。                                                                  |
+| `--ui-admin-password PASS` | 管理员用户的密码。隐含创建管理员；省略时用户名默认为 `admin`。省略时自动生成。规则：至少 8 个字符，包含小写字母/大写字母/数字/特殊字符。  |
+| `--no-ui-admin`            | 完全跳过管理员用户创建提示。如果向导被禁用，则在通过其他方式配置凭据之前，UI 没有初始登录凭据。                                           |
+| `--ui-https-selfsigned`    | （`--manager`，或带 `--ui-direct` 的 `--full`）生成自签名证书并在 Web UI 监听器上启用 HTTPS。交互模式下对 `--full --ui-direct` 默认启用。 |
+| `--no-ui-https-selfsigned` | （`--manager`，或带 `--ui-direct` 的 `--full`）在 Web UI 监听器上禁用自签名 HTTPS。                                                       |
+
+**Web UI 与 API 监听器：**
+
+| 选项                  | 描述                                                                                                                         |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `--ui-direct`         | （仅限 `--full`）将 Web UI 直接暴露在其自己的端口上，而不是置于 BunkerWeb 之后。禁用向导。`--no-ui-reverse-proxy` 是其别名。 |
+| `--ui-reverse-proxy`  | （仅限 `--full`）保持 Web UI 位于 BunkerWeb 之后（默认）。                                                                   |
+| `--ui-listen-ip IP`   | （带 `--ui-direct` 的 `--full`）Web UI 绑定的 IPv4 地址（默认：主 IP）。                                                     |
+| `--ui-listen-port N`  | （带 `--ui-direct` 的 `--full`）Web UI 的 TCP 端口（默认：`7000`）。                                                         |
+| `--api-listen-ip IP`  | （`--full` 或 `--api-only`）API 服务绑定的 IPv4 地址（默认：`127.0.0.1`；设置为可访问的 IP 以对外暴露）。                    |
+| `--api-listen-port N` | （`--full` 或 `--api-only`）API 服务的 TCP 端口（默认：`8888`）。                                                            |
+
+**Docker 选项（配合 `--docker`）：**
+
+将 `--docker` 与安装类型组合使用，例如 `--docker --manager`。在已包含由该脚本生成的堆栈的目录中重新运行脚本，会就地升级该堆栈。
+
+| 选项                      | 描述                                                                      |
+| ------------------------- | ------------------------------------------------------------------------- |
+| `--docker`                | 部署 Docker Compose 堆栈，而不是在主机上安装软件包。                      |
+| `--autoconf`              | 添加 autoconf 集成（仅限 `--full`）。                                     |
+| `--no-autoconf`           | 不添加 autoconf 集成（默认）。                                            |
+| `--image-tag TAG`         | Docker 镜像标签（默认：由 `--version` 推导）。                            |
+| `--compose-dir PATH`      | `docker-compose.yml` 和 `.env` 所在的目录（默认：当前目录）。             |
+| `--syslog`, `--no-syslog` | （仅限 `--full`）收集或跳过 Web UI 本地日志，见上文。                     |
+| `--overwrite-compose`     | 备份并覆盖现有的 Compose 文件，不再询问。                                 |
+| `--install-docker`        | 如果缺少 Docker，则使用官方便捷脚本安装。                                 |
+| `--no-pull`               | 启动堆栈前跳过 `docker compose pull`。                                    |
+| `--docker-wait-timeout N` | 等待堆栈就绪的秒数（默认：`600`）。                                       |
+| `--http-port N`           | 主机 HTTP 端口（默认：`80`）。                                            |
+| `--https-port N`          | 主机 HTTPS/QUIC 端口（默认：`443`）。                                     |
+| `--api-port N`            | 内部工作节点 API 的主机端口（默认：`5000`）。                             |
+| `--ui-port N`             | 主机 Web UI 端口（默认：`7000`）。                                        |
+| `--fastapi-port N`        | API 服务的主机端口（默认：`8888`）。                                      |
+| `--api-token TOKEN`       | 共享 API 令牌，所有主机上相同。非交互式管理器、工作节点和调度器堆栈必需。 |
+| `--database-uri URI`      | 外部 `DATABASE_URI`。非交互式调度器、Web UI 和 API 堆栈必需。             |
+
+端口标志可让您在同一主机上运行多个堆栈。
+
+**通过环境变量传递密钥：**
+
+不要在命令行上传递密钥（`ps` 和 `set -x` 跟踪可能会显示它），请在运行脚本前将其导出。同时提供时，对应的标志优先。
+
+| 变量                   | 等同于                |
+| ---------------------- | --------------------- |
+| `BW_DB_PASSWORD`       | `--db-password`       |
+| `BW_UI_ADMIN_PASSWORD` | `--ui-admin-password` |
+| `BW_REDIS_PASSWORD`    | `--redis-password`    |
+| `BW_API_TOKEN`         | `--api-token`         |
+| `BW_DATABASE_URI`      | `--database-uri`      |
+
+!!! warning "外部数据库说明"
+
+    - 非交互模式下，`--database external` 需要 `--db-engine`、`--db-host` 和 `--db-password`。`--db-name` 和 `--db-user` 有默认值。
+    - 在生产环境中，请始终将 `--db-ssl` 与 `--db-ssl-verify` 搭配使用。`--db-no-ssl-verify` 会接受未经验证的证书，使通道暴露于主动中间人攻击之下。
+    - 构建 DSN 后，安装器会探测一次连通性。如果本地未安装该引擎客户端（`mariadb` / `mysql` / `psql`），它会发出警告并跳过探测。如果探测运行但失败，交互模式会询问是否仍写入 DSN；非交互模式会中止，除非设置了 `--db-skip-probe`。
+    - 在运行命令之前，请将下面示例中的 `YourStrongDbPassword` / `YourStrongUiPassw0rd!` 替换为来自密钥管理器的值。
 
 **用法示例：**
 
@@ -2210,13 +2327,13 @@ sudo ./install-bunkerweb.sh
 # 使用默认设置进行非交互式安装（完整堆栈，启用向导）
 sudo ./install-bunkerweb.sh --yes
 
-# 安装一个不带设置向导的工作节点
+# 以交互方式安装一个不带设置向导的工作节点
 sudo ./install-bunkerweb.sh --worker --no-wizard
 
 # 安装一个特定版本
 sudo ./install-bunkerweb.sh --version 1.6.19~rc2
 
-# 带有远程工作实例的管理器设置（需要 instances）
+# 带有远程工作实例的管理器设置（安装时可选）
 sudo ./install-bunkerweb.sh --manager --instances "192.168.1.10 192.168.1.11"
 
 # 具有内部 HTTPS API 通信的管理器
@@ -2228,8 +2345,29 @@ sudo ./install-bunkerweb.sh --worker --dns-resolvers "1.1.1.1 1.0.0.1" --api-htt
 # 带有 CrowdSec 和 AppSec 的完整安装
 sudo ./install-bunkerweb.sh --crowdsec-appsec
 
+# 通过 CLI 启用 CrowdSec 的管理器安装
+sudo ./install-bunkerweb.sh --manager --crowdsec
+
 # 使用现有 Redis 服务器的完整安装
 sudo ./install-bunkerweb.sh --redis-host redis.example.com --redis-password "your-strong-password"
+
+# 针对现有外部 MariaDB 的完整安装
+sudo ./install-bunkerweb.sh --yes --no-wizard \
+    --database external --db-engine mariadb \
+    --db-host mariadb.example.com --db-port 3306 \
+    --db-name bw_db --db-user bunkerweb --db-password 'YourStrongDbPassword' \
+    --db-ssl --db-ssl-verify \
+    --ui-admin-user admin --ui-admin-password 'YourStrongUiPassw0rd!'
+
+# 针对现有外部 PostgreSQL 的完整安装
+sudo ./install-bunkerweb.sh --yes --no-wizard \
+    --database external --db-engine postgresql \
+    --db-host pg.example.com --db-port 5432 \
+    --db-name bw_db --db-user bunkerweb --db-password 'YourStrongDbPassword' \
+    --ui-admin-user admin --ui-admin-password 'YourStrongUiPassw0rd!'
+
+# 在完整安装时预先创建管理员用户（结束时会打印随机密码）
+sudo ./install-bunkerweb.sh --no-wizard --ui-admin-user admin
 
 # 静默非交互式安装
 sudo ./install-bunkerweb.sh --quiet --yes
@@ -2240,20 +2378,29 @@ sudo ./install-bunkerweb.sh --dry-run
 # 在简易安装期间启用 API（非交互式）
 sudo ./install-bunkerweb.sh --yes --api
 
-# 错误：CrowdSec 不能用于工作节点安装
+# 错误：CrowdSec 不能用于工作节点、仅调度器、仅 UI 或仅 API 安装
 # sudo ./install-bunkerweb.sh --worker --crowdsec  # 这将失败
 
-# --instances 列表是可选的：未配置工作节点时，管理器会给出警告。
-# sudo ./install-bunkerweb.sh --manager --yes
+# 错误：API 服务不适用于工作节点安装
+# sudo ./install-bunkerweb.sh --worker --api  # 这将失败
+
+# 管理器非交互式安装且没有初始工作节点（安装器会给出警告；稍后再添加工作节点）
+sudo ./install-bunkerweb.sh --manager --yes
+
+# 安装仅 API 模式
+sudo ./install-bunkerweb.sh --api-only
+
+# 启用 API 服务的管理器
+sudo ./install-bunkerweb.sh --manager --instances "192.168.1.10 192.168.1.11" --api
 ```
 
 !!! warning "关于选项兼容性的重要说明"
 
     **CrowdSec 限制：**
 
-    - CrowdSec 选项（`--crowdsec`、`--crowdsec-appsec`）兼容 `--full`（默认）和 `--manager`。
-    - CrowdSec 交互式提示仅在完整堆栈模式显示；管理器模式请使用 CLI 选项。
-    - 不兼容 `--worker`、`--scheduler-only`、`--ui-only` 或 `--api-only`。
+    - CrowdSec 选项（`--crowdsec`、`--crowdsec-appsec`）兼容 `--full`（默认）和 `--manager` 安装类型
+    - CrowdSec 交互式提示仅在完整堆栈模式显示；管理器模式请使用 CLI 选项
+    - 它们不能与 `--worker`、`--scheduler-only`、`--ui-only` 或 `--api-only` 安装一起使用
 
     **Redis 限制：**
 
@@ -2267,13 +2414,15 @@ sudo ./install-bunkerweb.sh --yes --api
     - 使用 `--api-only` 进行专用的 API 服务安装
 
     **Instances 要求：**
+
     - `--instances` 选项仅对 `--manager` 和 `--scheduler-only` 安装类型有效
-    - 安装时实例列表是可选的；如果为空，安装程序会给出警告，可稍后添加工作节点。
+    - 安装时该列表是可选的；如果为空，安装器会给出警告，您可以稍后再添加工作节点
     - 格式：`--instances "192.168.1.10 192.168.1.11 192.168.1.12"`
 
     **交互式与非交互式：**
+
     - 交互模式（默认）将提示输入缺失的必需值
-    - 非交互模式（`--yes`）要求通过命令行提供所有必要的选项
+    - 非交互模式（`--yes`）仍然要求提供无法安全地使用默认值的项，例如工作节点安装的 `--manager-ip`，以及外部数据库所需的最少字段（`--db-engine`、`--db-host` 和 `--db-password`）
 
 #### CrowdSec 与脚本的集成 {#crowdsec-integration-with-the-script}
 
@@ -2333,9 +2482,20 @@ sudo ./install-bunkerweb.sh --yes --api
 
 #### 安装后
 
-根据您在安装过程中的选择：
+安装完成后，脚本会提供针对所选模式的后续步骤，帮助您开始使用 BunkerWeb 部署。
 
-**启用设置向导：**
+**安装模式概览：**
+
+| 模式     | 组件                    | 端口                                                                                                                   | 配置文件                                                                                                                |
+| -------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| 完整堆栈 | BunkerWeb + 调度器 + UI | HTTP/HTTPS (80/443)，UI (7000，位于 BunkerWeb 之后，使用 `--ui-direct` 时除外)，内部 API (5000)，可选：外部 API (8888) | `/etc/bunkerweb/variables.env`、`/etc/bunkerweb/scheduler.env`、`/etc/bunkerweb/ui.env`，可选：`/etc/bunkerweb/api.env` |
+| 管理器   | 调度器 + UI             | UI (7000，默认仅限本地)，可选：外部 API (8888)；通过 5000 端口访问工作节点的内部 API                                   | `/etc/bunkerweb/variables.env`、`/etc/bunkerweb/scheduler.env`、`/etc/bunkerweb/ui.env`，可选：`/etc/bunkerweb/api.env` |
+| 工作节点 | 仅 BunkerWeb            | HTTP/HTTPS (80/443)，内部 API (5000，仅限管理器 IP)                                                                    | `/etc/bunkerweb/variables.env`                                                                                          |
+| 仅调度器 | 调度器                  | 无；通过 5000 端口访问工作节点的内部 API                                                                               | `/etc/bunkerweb/variables.env`、`/etc/bunkerweb/scheduler.env`                                                          |
+| 仅 UI    | Web UI                  | UI (7000)                                                                                                              | `/etc/bunkerweb/variables.env`、`/etc/bunkerweb/ui.env`                                                                 |
+| 仅 API   | 外部 API                | API (8888，默认仅限本地)                                                                                               | `/etc/bunkerweb/variables.env`、`/etc/bunkerweb/api.env`                                                                |
+
+**启用设置向导（仅限完整堆栈）：**
 
 1.  在以下地址访问设置向导：`https://your-server-ip/setup`
 2.  按照引导配置来设置您的第一个受保护的服务
@@ -2343,9 +2503,17 @@ sudo ./install-bunkerweb.sh --yes --api
 
 **未启用设置向导：**
 
-1.  编辑 `/etc/bunkerweb/variables.env` 来手动配置 BunkerWeb
-2.  添加您的服务器设置和受保护的服务
-3.  重新加载调度器，它会重新生成配置并重新加载 BunkerWeb：`sudo systemctl reload bunkerweb-scheduler`。修改 `DATABASE_URI` 或调度器选项（如 `HEALTHCHECK_INTERVAL`、`RELOAD_MIN_TIMEOUT` 或调度器日志设置）后，请改为重启（`sudo systemctl restart bunkerweb bunkerweb-scheduler`），因为调度器仅在启动时读取这些设置。
+根据您的安装类型：
+
+- **完整堆栈**：编辑 `/etc/bunkerweb/variables.env` 配置 BunkerWeb 设置，然后重新加载调度器，它会重新生成配置并重新加载 BunkerWeb：`sudo systemctl reload bunkerweb-scheduler`。修改 `DATABASE_URI` 或调度器选项（如 `HEALTHCHECK_INTERVAL`、`RELOAD_MIN_TIMEOUT` 或调度器日志设置）后，请改为重启（`sudo systemctl restart bunkerweb bunkerweb-scheduler`），因为调度器仅在启动时读取这些设置。
+- **管理器**：如果安装期间没有配置数据库，请为调度器和 Web UI 配置共享的数据库连接（`DATABASE_URI`）。Web UI 默认监听 `127.0.0.1:7000`；请通过反向代理、SSH 隧道或修改 `LISTEN_ADDR` 有意地对外暴露它。
+- **工作节点**：编辑 `/etc/bunkerweb/variables.env` 配置 BunkerWeb 设置，然后重启：`sudo systemctl restart bunkerweb`
+- **仅调度器**：在 `/etc/bunkerweb/scheduler.env` 中配置 `DATABASE_URI`，然后重启：`sudo systemctl restart bunkerweb-scheduler`
+- **仅 UI**：在 `/etc/bunkerweb/ui.env` 中配置 `DATABASE_URI`，然后重启：`sudo systemctl restart bunkerweb-ui`
+- **仅 API**：在 `/etc/bunkerweb/api.env` 中配置 `DATABASE_URI`，然后重启：`sudo systemctl restart bunkerweb-api`
+
+!!! info "数据库配置"
+    独立的管理器、调度器、UI 和 API 部署需要使用 `DATABASE_URI` 设置的共享数据库。当简易安装脚本为完整堆栈或管理器模式安装或配置数据库时，会将 `DATABASE_URI` 写入 `/etc/bunkerweb/variables.env`；否则请在服务环境文件中手动设置。格式为：`mariadb+pymysql://user:password@host:port/database`（或 `postgresql://`、`mysql+pymysql://`、`sqlite:////path/to/db.sqlite`）。
 
 ### 使用软件包管理器安装 {#installation-using-package-manager}
 
@@ -3289,17 +3457,17 @@ flowchart TB
   %% ---------- 底部：负载均衡器 ----------
   LB["负载均衡器"]:::lb
 
+  %% ---------- 连线（可见，语义） ----------
   %% 调度器通过 API 控制 BunkerWeb 实例
-  %% The Scheduler controls the BunkerWeb instances (API)
   SCHED -->|API 5000| BW1
   SCHED -->|API 5000| BW2
+
   %% 负载均衡器将流量发送到 BunkerWeb
-  %% The load balancer sends traffic to BunkerWeb
   LB -->|HTTP/HTTPS| BW1
   LB -->|HTTP/HTTPS| BW2
+
   %% ---------- 布局辅助（隐藏） ----------
-  %% 将负载均衡器放置在整个 Pod 组之下
-  %% Place the load balancer under the entire PODS group
+  %% 将负载均衡器放置在整个 PODS 组之下
   PODS --> LB
   linkStyle 6 stroke-width:0px,stroke:transparent;
 ```
@@ -3441,7 +3609,7 @@ controller:
               - containerPort: 80
           # Sidecar BunkerWeb
           - name: bunkerweb
-            image: bunkerity/bunkerweb:latest
+            image: bunkerity/bunkerweb:1.6.19-rc2
             ports:
               - containerPort: 8080
                 name: entrypoint
@@ -3606,7 +3774,7 @@ spec:
 
         # BunkerWeb Sidecar
         - name: bunkerweb
-          image: bunkerity/bunkerweb:1.6.5
+          image: bunkerity/bunkerweb:1.6.19-rc2
           ports:
             - containerPort: 8080  # Exposed HTTP port
             - containerPort: 5000  # Internal API (mandatory)
@@ -4957,6 +5125,9 @@ networks:
 
 !!! info "Swarm 强制设置"
     请注意，在使用 Swarm 集成时，`SWARM_MODE: "yes"` 环境变量是强制性的。
+
+!!! tip "跳过带标签的服务"
+    需要让 autoconf 排除某个 Swarm 服务？请在控制器上设置 `SWARM_IGNORE_LABELS`。提供以空格或逗号分隔的标签键列表（例如 `bunkerweb.SERVER_NAME`）或后缀（`SERVER_NAME`），任何带有这些标签的服务在发现过程中都会被忽略。
 
 ### Swarm 服务
 

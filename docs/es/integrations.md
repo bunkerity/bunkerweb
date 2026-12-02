@@ -350,7 +350,7 @@ services:
       - "traefik.http.routers.service1.entrypoints=websecure"
       - "traefik.http.routers.service1.tls.certresolver=myresolver"
       - "traefik.http.services.service1.loadbalancer.server.port=8080"
-      - "traefik.http.routers.service1.middlewares=security-headers"
+      - "traefik.http.routers.service1.middlewares=security-headers@file,compress@file"
 
   api-service:
     image: your-api:latest
@@ -360,7 +360,7 @@ services:
       - "traefik.http.routers.api.entrypoints=websecure"
       - "traefik.http.routers.api.tls.certresolver=myresolver"
       - "traefik.http.services.api.loadbalancer.server.port=3000"
-      - "traefik.http.routers.api.middlewares=security-headers,rate-limit"
+      - "traefik.http.routers.api.middlewares=security-headers@file,rate-limit@file,compress@file"
 ```
 
 **Configuración dinámica (dynamic.yml):**
@@ -385,6 +385,9 @@ http:
         burst: 100
         average: 50
 
+    compress:
+      compress: {}
+
   routers:
     service1:
       rule: "Host(`ejemplo.com`)"
@@ -393,6 +396,7 @@ http:
         certResolver: "myresolver"
       middlewares:
         - "security-headers"
+        - "compress"
 
     api:
       rule: "Host(`api.ejemplo.com`)"
@@ -402,6 +406,7 @@ http:
       middlewares:
         - "security-headers"
         - "rate-limit"
+        - "compress"
 
   services:
     service1:
@@ -420,6 +425,8 @@ http:
           path: "/api/health"
           interval: "30s"
 ```
+
+Si defines el middleware en `dynamic.yml`, generalmente basta con actualizar el archivo. Traefik recarga automáticamente los cambios del proveedor de archivos. Si defines el middleware mediante etiquetas de Docker, debes volver a crear el contenedor afectado para que Traefik reciba las etiquetas actualizadas.
 
 </details>
 
@@ -1285,6 +1292,11 @@ Se requiere un volumen nombrado (o un bind mount) para persistir la base de dato
 services:
   bunkerweb-aio:
     image: bunkerity/bunkerweb-all-in-one:1.6.19-rc2
+    container_name: bunkerweb-aio
+    ports:
+      - "80:8080/tcp"
+      - "443:8443/tcp"
+      - "443:8443/udp"
     volumes:
       - bw-storage:/data
 ...
@@ -2081,8 +2093,8 @@ La descarga de imágenes Docker también requiere un proxy configurado para el d
 El script de instalación fácil es una herramienta poderosa diseñada para simplificar la configuración de BunkerWeb en un sistema Linux nuevo. Automatiza los siguientes pasos clave:
 
 1.  **Análisis del sistema**: Detecta tu sistema operativo y lo verifica contra la lista de distribuciones compatibles.
-2.  **Personalización de la instalación**: En modo interactivo, te pide que elijas un tipo de instalación (Todo en uno, Gestor, Trabajador, etc.) y decidas si habilitar el asistente de configuración basado en la web.
-3.  **Integraciones opcionales**: Ofrece instalar y configurar automáticamente el [Motor de Seguridad CrowdSec](#crowdsec-integration-with-the-script) y Redis/Valkey para caché y sesiones compartidas.
+2.  **Personalización de la instalación**: En modo interactivo, te pide que elijas un tipo de instalación (Pila completa, Gestor, Trabajador, etc.) y decidas si habilitar el asistente web cuando el modo elegido lo admite.
+3.  **Integraciones opcionales**: Ofrece instalar y configurar automáticamente el [Motor de Seguridad CrowdSec](#crowdsec-integration-with-the-script) y Redis/Valkey si son compatibles con el tipo de instalación.
 4.  **Gestión de dependencias**: Instala la versión correcta de NGINX requerida por BunkerWeb desde fuentes oficiales y bloquea la versión para evitar actualizaciones no deseadas.
 5.  **Instalación de BunkerWeb**: Añade el repositorio de paquetes de BunkerWeb, instala los paquetes necesarios y bloquea la versión.
 6.  **Configuración del servicio**: Configura y habilita los servicios `systemd` correspondientes a tu tipo de instalación elegido.
@@ -2090,42 +2102,49 @@ El script de instalación fácil es una herramienta poderosa diseñada para simp
 
 #### Instalación interactiva
 
-Cuando se ejecuta sin ninguna opción, el script entra en un modo interactivo que te guía a través del proceso de configuración. El flujo interactivo usa una TUI en línea mediante [gum](https://github.com/charmbracelet/gum) — menús con flechas y cursor `❯`, campos de contraseña enmascarados.
+Cuando se ejecuta sin ninguna opción, el script entra en un modo interactivo que te guía a través del proceso de configuración. La interfaz de terminal de [gum](https://github.com/charmbracelet/gum) (Charmbracelet, MIT, binario estático de unos 5 MB) ofrece menús con teclas de flecha y cursor `❯`, y oculta las contraseñas al escribirlas.
 
 !!! info "gum se obtiene de forma efímera en la primera ejecución interactiva"
     El instalador descarga gum la primera vez que se necesita una indicación interactiva y lo ejecuta desde un directorio temporal durante el script — **no se instala nada a nivel del sistema**:
 
     - Descarga el `gum_${VERSION}_${ARCH}.tar.gz` oficial desde la [release de GitHub](https://github.com/charmbracelet/gum/releases) por HTTPS (TLS 1.2+, rechaza redirecciones HTTP, timeout de conexión 10 s / total 30 s).
     - Verifica el tarball contra un **SHA256 fijado en este script** (ancla de confianza local — tanto la suma del propio script como la del binario gum deben coincidir).
-    - Si `cosign` está instalado: también verifica el `checksums.txt` ascendente contra la identidad OIDC de GitHub-Actions de Charm (`https://github.com/charmbracelet/gum/...`) como defensa en profundidad, y cruza-verifica que el hash fijado coincide con el valor que Charm publicó para este tarball exacto.
+    - Si está instalado `cosign`, el instalador también verifica la firma de `checksums.txt` con su paquete Sigstore (`checksums.txt.sigstore.json`). Comprueba la identidad del flujo de publicación de Charm (`https://github.com/charmbracelet/meta/.github/workflows/goreleaser.yml@refs/heads/main`, emitida para `charmbracelet/gum`) y que el hash fijado coincida con el que Charm publicó para ese archivo.
     - Extrae el binario en un directorio temporal con permiso de ejecución (`/var/tmp/bw-gum.XXXXXX` por defecto; `/tmp`, `$XDG_RUNTIME_DIR` o `$HOME/.cache` cuando `/var/tmp` está montado `noexec`).
     - Añade el directorio temporal al `PATH` para el resto de la ejecución y lo elimina al salir del script (a través de un trap `EXIT`, incluso ante fallos con `set -e` o señales).
 
     **Lo que queda en disco al salir el instalador:** nada. Sin `/etc/apt/sources.list.d/charm.list`, sin clave GPG en `apt`/`rpm`, sin binario `gum` en `/usr/bin`/`/usr/local/bin`, sin entrada en la base de paquetes. El instalador nunca registra una fuente apt o dnf de terceros.
 
-    Si gum no se puede descargar — anfitrión aislado, fallo de red, SHA256 incorrecto — el instalador usa un `whiptail` ya presente en el sistema (comúnmente preinstalado en imágenes cloud Debian/Ubuntu vía el paquete `newt`). Si no hay ni gum ni whiptail disponibles, recurre a **indicaciones de texto plano**.
+    Si gum no está disponible (equipo aislado, fallo de red, SHA256 incorrecto, fallo de cosign, por ejemplo si cosign 2.2.x no puede leer el paquete Sigstore, o un terminal que no responde a consultas mediante secuencias de control), el instalador usa `whiptail` si está instalado. Las imágenes de Debian/Ubuntu para la nube suelen incluirlo mediante el paquete `newt`. Sin gum ni whiptail, se usan **indicaciones de texto**.
 
-Pasa `--no-tui` (o establece `BW_INSTALL_TUI=no`) para saltar todos los niveles de TUI, o `--tui` para abortar si ningún nivel de TUI puede renderizar. **Instalaciones aisladas (air-gapped)**: combina `--no-tui` con `--yes` y los flags `--*` / variables `*_INPUT` apropiados; no se hace ninguna llamada de red para la capa de TUI.
+Usa `--no-tui` o `BW_INSTALL_TUI=no` para omitir todas las interfaces de terminal, o `--tui` para cancelar si ninguna funciona. **Instalaciones sin conexión:** combina `--no-tui`, `--yes` y las opciones `--*` correspondientes. Puedes proporcionar los secretos mediante las variables de entorno `BW_DB_PASSWORD`, `BW_UI_ADMIN_PASSWORD`, `BW_REDIS_PASSWORD`, `BW_API_TOKEN` y `BW_DATABASE_URI` (véase más abajo). La interfaz de terminal no necesita acceder a la red.
+
+Si el instalador recibe la entrada por una tubería (`curl … | bash`) o la entrada estándar no es un TTY, se detiene con un mensaje de error. Para instalaciones desatendidas, usa `--yes` con las opciones `--*` correspondientes.
 
 Se te pedirá que tomes las siguientes decisiones:
 
 1.  **Tipo de instalación**: Selecciona los componentes que quieres instalar.
     *   **Pila completa (predeterminado)**: Una instalación todo en uno que incluye BunkerWeb, el Programador y la Interfaz de Usuario Web.
-    *   **Gestor**: Instala el Programador y la Interfaz de Usuario Web, destinado a gestionar uno o más trabajadores remotos de BunkerWeb.
+    *   **Gestor**: Instala el Programador y la Interfaz de Usuario Web, destinado a gestionar uno o más trabajadores remotos de BunkerWeb. Puedes incluir el servicio API.
     *   **Trabajador**: Instala solo la instancia de BunkerWeb, que puede ser gestionada por un Gestor remoto.
     *   **Solo Programador**: Instala solo el componente del Programador.
     *   **Solo Interfaz de Usuario Web**: Instala solo el componente de la Interfaz de Usuario Web.
     *   **Solo API**: Instala solo el servicio API para acceso programático.
-2.  **Asistente de configuración**: Elige si habilitar el asistente de configuración basado en la web. Esto es muy recomendable para los usuarios primerizos.
-3.  **Integración con CrowdSec**: Opta por instalar el motor de seguridad CrowdSec para una protección avanzada contra amenazas en tiempo real. Disponible solo para instalaciones de Pila completa.
-4.  **CrowdSec AppSec**: Si eliges instalar CrowdSec, también puedes habilitar el componente de Seguridad de Aplicaciones (AppSec), que añade capacidades de WAF.
-5.  **Redis/Valkey**: Activa Redis/Valkey para compartir sesiones, métricas y datos de seguridad entre nodos (clustering y balanceo). Instalación local o servidor existente. Disponible solo para Pila completa y Gestor.
-6.  **Resolvers DNS**: Para instalaciones de Pila completa, Gestor y Trabajador, elija los proveedores DNS en una lista: **DNS4EU** y **Cloudflare** vienen marcados, **Quad9**, **Google** y **Custom** (sus propias IPs de resolvers) son opcionales. El resultado se escribe en `DNS_RESOLVERS`.
-7.  **API interna HTTPS**: Para instalaciones de Pila completa, Gestor y Trabajador, elija si habilitar HTTPS para la comunicación API interna entre el programador/gestor y las instancias BunkerWeb/trabajador (predeterminado: solo HTTP).
-8.  **Servicio de API**: Para instalaciones de Pila completa y Gestor, elige si habilitar el servicio API externo opcional. Está deshabilitado por defecto en las instalaciones de Linux.
-
-!!! info "Instalaciones de Gestor y Programador"
-    Si eliges el tipo de instalación **Gestor** o **Solo Programador**, también se te pedirá que proporciones las direcciones IP o los nombres de host de tus instancias de trabajador de BunkerWeb.
+2.  **Instancias de trabajadores**: En los modos Gestor y Solo Programador, indica las IP o los nombres de los trabajadores. Si dejas la lista vacía, el instalador muestra un aviso. Puedes añadir trabajadores más adelante.
+3.  **Acceso del gestor a la API**: En el gestor, acepta la IPv4 local detectada o indica una única IPv4 local para autorizar el acceso a la API interna. No se admiten subredes. En un trabajador, indica las IP de los gestores o programadores que lo controlan.
+4.  **Resolución DNS**: En Pila completa, Gestor y Trabajador, **DNS4EU** y **Cloudflare** están preseleccionados. Puedes elegir también **Quad9**, **Google** y **Custom** (las IP de tus propios servidores DNS). La selección se guarda en `DNS_RESOLVERS`.
+5.  **HTTPS para la API interna**: En Pila completa, Gestor y Trabajador puedes habilitar HTTPS para la comunicación entre el programador o gestor y los trabajadores de BunkerWeb. Por defecto se usa HTTP.
+6.  **Acceso a la interfaz web**: En Pila completa, la interfaz se publica detrás de BunkerWeb en los puertos 80/443 por defecto. También puedes publicarla directamente en su propia IP y puerto (por defecto, `7000`). El acceso directo desactiva el asistente. El instalador ofrece crear un administrador (respuesta predeterminada: sí), solicita la dirección y el puerto, y ofrece HTTPS con un certificado autofirmado (activado por defecto).
+7.  **Asistente de configuración**: Elige si deseas habilitarlo cuando el modo incluya la interfaz web y admita el asistente. El modo Gestor y el acceso directo a la interfaz lo desactivan.
+8.  **Interfaz web del gestor**: Elige si el gestor debe iniciar la interfaz web después de la instalación.
+9.  **Administrador de la interfaz web**: En instalaciones con interfaz web puedes crear el primer administrador por adelantado. Si el asistente está desactivado, se crea por defecto.
+10. **HTTPS en la interfaz del gestor**: Si inicias la interfaz web del gestor, puedes habilitar HTTPS en su dirección de escucha local con un certificado autofirmado.
+11. **CrowdSec**: Puedes instalar el motor de CrowdSec para protegerte frente a amenazas en tiempo real. La pregunta solo aparece en Pila completa. En el gestor se habilita mediante opciones de línea de comandos.
+12. **Servicio API**: En Pila completa y Gestor puedes habilitar la API externa. En Linux está desactivada por defecto.
+13. **Dirección y puerto de la API**: En Pila completa con la API habilitada y en Solo API, elige la dirección IPv4 y el puerto TCP del servicio (por defecto, `127.0.0.1:8888`).
+14. **CrowdSec AppSec**: Si instalas CrowdSec, puedes añadir el componente AppSec, que incorpora funciones de WAF.
+15. **Redis/Valkey**: En Pila completa y Gestor puedes compartir sesiones, métricas y datos de seguridad para el funcionamiento en clúster y el reparto de carga. Elige un servidor existente o instala Redis o Valkey localmente. Para la instalación local, elige contraseña y límite de memoria y, en el gestor, la dirección de escucha.
+16. **Base de datos**: En Pila completa y Gestor, elige SQLite, una instalación local de MariaDB o PostgreSQL, o una base de datos externa existente.
 
 #### Registros locales de la interfaz web con Docker Compose
 
@@ -2146,25 +2165,30 @@ Para configuraciones no interactivas o automatizadas, el script se puede control
 
 **Opciones generales:**
 
-| Opción                  | Descripción                                                                                             |
-| :---------------------- | :------------------------------------------------------------------------------------------------------ |
-| `-v, --version VERSION` | Especifica la versión de BunkerWeb a instalar (p. ej., `1.6.18`).                                   |
-| `-w, --enable-wizard`   | Habilita el asistente de configuración.                                                                 |
-| `-n, --no-wizard`       | Deshabilita el asistente de configuración.                                                              |
-| `-y, --yes`             | Se ejecuta en modo no interactivo usando las respuestas predeterminadas para todas las preguntas.       |
-| `--tui`                 | Fuerza una TUI (gum o whiptail). Aborta si ninguna puede instalarse.                                    |
-| `--no-tui`              | Deshabilita todos los niveles de TUI y usa indicaciones de texto plano. Equivale a `BW_INSTALL_TUI=no`. |
-| `-f, --force`           | Fuerza a que la instalación continúe incluso en una versión de SO no compatible.                        |
-| `-q, --quiet`           | Instalación silenciosa (suprime la salida).                                                             |
-| `--api`, `--enable-api` | Habilita el servicio systemd de la API (FastAPI) (deshabilitado por defecto).                           |
-| `--no-api`              | Deshabilita explícitamente el servicio de la API.                                                       |
-| `-h, --help`            | Muestra el mensaje de ayuda con todas las opciones disponibles.                                         |
-| `--dry-run`             | Muestra lo que se instalaría sin hacerlo.                                                               |
+| Opción                  | Descripción                                                                                                                                                                                                      |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `-v, --version VERSION` | Especifica la versión de BunkerWeb a instalar (p. ej., `1.6.19~rc2`).                                                                                                                                            |
+| `-w, --enable-wizard`   | Habilita el asistente de configuración.                                                                                                                                                                          |
+| `-n, --no-wizard`       | Deshabilita el asistente de configuración.                                                                                                                                                                       |
+| `-y, --yes`             | Se ejecuta en modo no interactivo usando las respuestas predeterminadas para todas las preguntas.                                                                                                                |
+| `--tui`                 | Exige una TUI (gum descargado o whiptail instalado). Cancela si ninguna puede mostrarse.                                                                                                                         |
+| `--no-tui`              | Deshabilita todos los niveles de TUI y usa indicaciones de texto plano. Equivale a `BW_INSTALL_TUI=no`.                                                                                                          |
+| `-f, --force`           | Fuerza a que la instalación continúe incluso en una versión de SO no compatible.                                                                                                                                 |
+| `--force-type-change`   | Permite que `--<type>` difiera del tipo detectado al actualizar. Solo para migraciones de alta disponibilidad planificadas.                                                                                      |
+| `-q, --quiet`           | Suprime la salida e implica `--yes`.                                                                                                                                                                             |
+| `--api`, `--enable-api` | Habilita el servicio systemd de la API (FastAPI) (deshabilitado por defecto).                                                                                                                                    |
+| `--no-api`              | Deshabilita explícitamente el servicio de la API.                                                                                                                                                                |
+| `--server-ip IP\|FQDN`  | Host de las URL que se muestran tras instalar: una IPv4 o un nombre de host de 1 a 253 caracteres de `A-Z a-z 0-9 . -`. Si el valor no es válido, se muestra un aviso y se detecta la dirección automáticamente. |
+| `--epel`                | Instala `epel-release` si falta en distribuciones basadas en RHEL.                                                                                                                                               |
+| `--no-epel`             | Omite la instalación de `epel-release` en distribuciones basadas en RHEL.                                                                                                                                        |
+| `--restart-install`     | Descarta el estado guardado de una ejecución interrumpida y vuelve a empezar.                                                                                                                                    |
+| `-h, --help`            | Muestra el mensaje de ayuda con todas las opciones disponibles.                                                                                                                                                  |
+| `--dry-run`             | Muestra lo que se instalaría sin hacerlo.                                                                                                                                                                        |
 
 **Tipos de instalación:**
 
 | Opción             | Descripción                                                                           |
-| :----------------- | :------------------------------------------------------------------------------------ |
+| ------------------ | ------------------------------------------------------------------------------------- |
 | `--full`           | Instalación de pila completa (BunkerWeb, Programador, UI). Este es el predeterminado. |
 | `--manager`        | Instala el Programador y la UI para gestionar trabajadores remotos.                   |
 | `--worker`         | Instala solo la instancia de BunkerWeb.                                               |
@@ -2174,78 +2198,198 @@ Para configuraciones no interactivas o automatizadas, el script se puede control
 
 **Integraciones de seguridad:**
 
-| Opción              | Descripción                                                             |
-| :------------------ | :---------------------------------------------------------------------- |
-| `--crowdsec`        | Instala y configura el motor de seguridad CrowdSec.                     |
-| `--no-crowdsec`     | Omite la instalación de CrowdSec.                                       |
-| `--crowdsec-appsec` | Instala CrowdSec con el componente AppSec (incluye capacidades de WAF). |
-| `--redis`           | Instala y configura Redis localmente.                                   |
-| `--no-redis`        | Omite la integración de Redis.                                          |
+| Opción                  | Descripción                                                             |
+| ----------------------- | ----------------------------------------------------------------------- |
+| `--crowdsec`            | Instala y configura el motor de seguridad CrowdSec.                     |
+| `--no-crowdsec`         | Omite la instalación de CrowdSec.                                       |
+| `--crowdsec-appsec`     | Instala CrowdSec con el componente AppSec (incluye capacidades de WAF). |
+| `--redis`               | Instala y configura Redis localmente.                                   |
+| `--no-redis`            | Omite la integración de Redis.                                          |
+| `--redis-flavor FLAVOR` | Motor local: `redis` (por defecto) o `valkey`.                          |
 
 **Opciones avanzadas:**
 
-| Opción                      | Descripción                                                                                           |
-| :-------------------------- | :---------------------------------------------------------------------------------------------------- |
-| `--instances "IP1 IP2"` | Opcional para los modos manager/scheduler; se pueden añadir workers más tarde. |
-| `--manager-ip IPs`          | IPs del manager/scheduler para la lista blanca (requerido para worker en modo no interactivo).        |
-| `--dns-resolvers "IP1 IP2"` | IPs de resolvers DNS personalizados (para instalaciones full, manager o worker).                      |
-| `--api-https`               | Habilitar HTTPS para la comunicación API interna (predeterminado: solo HTTP).                         |
-| `--backup-dir PATH`         | Directorio para almacenar la copia de seguridad automática antes de la actualización.                 |
-| `--no-auto-backup`          | Omitir copia de seguridad automática (DEBE haberla hecho manualmente).                                |
-| `--redis-host HOST`         | Host Redis para un servidor Redis/Valkey existente.                                                   |
-| `--redis-port PORT`         | Puerto Redis para un servidor Redis/Valkey existente.                                                 |
-| `--redis-database DB`       | Número de base de datos Redis.                                                                        |
-| `--redis-username USER`     | Usuario Redis (Redis 6+).                                                                             |
-| `--redis-password PASS`     | Contraseña Redis.                                                                                     |
-| `--redis-ssl`               | Habilitar SSL/TLS para la conexión Redis.                                                             |
-| `--redis-no-ssl`            | Deshabilitar SSL/TLS para la conexión Redis.                                                          |
-| `--redis-ssl-verify`        | Verificar el certificado SSL de Redis.                                                                |
-| `--redis-no-ssl-verify`     | No verificar el certificado SSL de Redis.                                                             |
+| Opción                            | Descripción                                                                                                                                 |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--instances "IP1 IP2"`           | Lista de instancias de BunkerWeb separadas por espacios. Opcional para el gestor y el programador. Puedes añadir trabajadores más adelante. |
+| `--manager-ip IPs`                | IP permitidas de gestores o programadores (obligatorias para el trabajador en modo desatendido). El gestor solo usa la primera IPv4.        |
+| `--dns-resolvers "IP1 IP2"`       | IPs de resolvers DNS personalizados (para instalaciones full, manager o worker).                                                            |
+| `--api-https`                     | Habilitar HTTPS para la comunicación API interna (predeterminado: solo HTTP).                                                               |
+| `--backup-dir PATH`               | Directorio para almacenar la copia de seguridad automática antes de la actualización.                                                       |
+| `--no-auto-backup`                | Omitir copia de seguridad automática (DEBE haberla hecho manualmente).                                                                      |
+| `--redis-host HOST`               | Host Redis para un servidor Redis/Valkey existente.                                                                                         |
+| `--redis-port PORT`               | Puerto Redis para un servidor Redis/Valkey existente.                                                                                       |
+| `--redis-database DB`             | Número de base de datos Redis.                                                                                                              |
+| `--redis-username USER`           | Usuario Redis (Redis 6+).                                                                                                                   |
+| `--redis-password PASS`           | Contraseña Redis.                                                                                                                           |
+| `--redis-bind IP`                 | Dirección de escucha de Redis/Valkey local en el gestor (valor sugerido: `0.0.0.0`).                                                        |
+| `--redis-no-password`             | Omite el `requirepass` automático cuando Redis/Valkey escucha fuera de la interfaz de bucle local.                                          |
+| `--redis-maxmemory MB`            | Límite de memoria en MB. `0` o `unlimited` conserva el valor de la distribución.                                                            |
+| `--redis-maxmemory-policy POLICY` | Política de expulsión para Redis/Valkey local (por defecto: `volatile-lru`).                                                                |
+| `--redis-ssl`                     | Habilitar SSL/TLS para la conexión Redis.                                                                                                   |
+| `--redis-no-ssl`                  | Deshabilitar SSL/TLS para la conexión Redis.                                                                                                |
+| `--redis-ssl-verify`              | Verificar el certificado SSL de Redis.                                                                                                      |
+| `--redis-no-ssl-verify`           | No verificar el certificado SSL de Redis.                                                                                                   |
 
-**Ejemplo de uso:**
+**Opciones de base de datos (solo `--full` / `--manager`):**
+
+| Opción               | Descripción                                                                                                                                                      |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--database ENGINE`  | Estrategia: instalar `mariadb` o `postgresql` localmente, usar una base de datos remota existente con `external` o usar SQLite con `none`.                       |
+| `--db-engine ENGINE` | Motor externo: `mariadb`, `mysql` o `postgresql`. Por sí sola, esta opción implica `--database external`.                                                        |
+| `--db-host HOST`     | Host de la base de datos externa (FQDN o IP).                                                                                                                    |
+| `--db-port PORT`     | Puerto TCP externo (por defecto: 3306 para `mariadb`/`mysql`, 5432 para `postgresql`).                                                                           |
+| `--db-name NAME`     | Nombre de la base de datos (por defecto: `bw_db`).                                                                                                               |
+| `--db-user USER`     | Usuario de la base de datos (por defecto: `bunkerweb`).                                                                                                          |
+| `--db-password PASS` | Contraseña obligatoria para `--database external`. Al menos 8 caracteres, sin comillas, barras invertidas ni acentos graves.                                     |
+| `--db-ssl`           | Usa SSL/TLS para conectar con la base de datos externa.                                                                                                          |
+| `--db-no-ssl`        | Desactiva SSL/TLS para la conexión con la base de datos externa.                                                                                                 |
+| `--db-ssl-verify`    | Verifica el certificado del servidor de base de datos externo.                                                                                                   |
+| `--db-no-ssl-verify` | Usa SSL sin verificar el certificado.                                                                                                                            |
+| `--db-skip-probe`    | Omite la prueba de conexión desde este host. Útil si falta el cliente local o solo se puede acceder a la base de datos desde el segmento de red del programador. |
+
+**Administrador de la interfaz web (solo `--full` / `--manager` / `--ui-only`):**
+
+Sin opciones de administrador, el instalador interactivo pregunta si debe crear la primera cuenta en los modos con interfaz web. Si el asistente está desactivado (siempre en el gestor, o con `--no-wizard` en otros modos), el valor predeterminado es **Sí**, porque de otro modo no habría una cuenta inicial. Con el asistente activado, el valor es **No**: el asistente crea la cuenta al arrancar por primera vez. Si eliges crearla por adelantado, el asistente omite ese paso.
+
+| Opción                     | Descripción                                                                                                                                                                                                   |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--ui-admin-user NAME`     | Crea el primer administrador de la interfaz web con este nombre y omite ese paso del asistente.                                                                                                               |
+| `--ui-admin-password PASS` | Contraseña del administrador. Activa la creación de la cuenta (nombre por defecto: `admin`). Si se omite, se genera una contraseña. Mínimo 8 caracteres con minúscula, mayúscula, dígito y carácter especial. |
+| `--no-ui-admin`            | Omite la pregunta de creación del administrador. Si el asistente está desactivado, no se podrá iniciar sesión hasta configurar las credenciales por otra vía.                                                 |
+| `--ui-https-selfsigned`    | Con `--manager` o `--full` más `--ui-direct`, genera un certificado autofirmado y habilita HTTPS en la interfaz web. Activado por defecto con `--full --ui-direct` en modo interactivo.                       |
+| `--no-ui-https-selfsigned` | Con `--manager` o `--full` más `--ui-direct`, desactiva HTTPS con certificado autofirmado en la interfaz web.                                                                                                 |
+
+**Direcciones y puertos de la interfaz web y la API:**
+
+| Opción                | Descripción                                                                                                                      |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `--ui-direct`         | Solo `--full`: expone la interfaz web directamente en su propio puerto y desactiva el asistente. Alias: `--no-ui-reverse-proxy`. |
+| `--ui-reverse-proxy`  | Solo `--full`: mantiene la interfaz web detrás de BunkerWeb (por defecto).                                                       |
+| `--ui-listen-ip IP`   | Con `--full` y `--ui-direct`: IPv4 de escucha de la interfaz web (por defecto: IP principal).                                    |
+| `--ui-listen-port N`  | Con `--full` y `--ui-direct`: puerto TCP de la interfaz web (por defecto: `7000`).                                               |
+| `--api-listen-ip IP`  | Con `--full` o `--api-only`: IPv4 de escucha de la API (por defecto: `127.0.0.1`). Indica una IP accesible para exponerla.       |
+| `--api-listen-port N` | Con `--full` o `--api-only`: puerto TCP de la API (por defecto: `8888`).                                                         |
+
+**Opciones de Docker (con `--docker`):**
+
+Combina `--docker` con un tipo de instalación, por ejemplo `--docker --manager`. Al ejecutar de nuevo el script en el directorio de una pila que generó, actualiza esa pila sin moverla.
+
+| Opción                    | Descripción                                                                                                                     |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `--docker`                | Despliega una pila de Docker Compose en lugar de instalar paquetes en el host.                                                  |
+| `--autoconf`              | Añade la integración autoconf (solo `--full`).                                                                                  |
+| `--no-autoconf`           | Omite la integración autoconf (por defecto).                                                                                    |
+| `--image-tag TAG`         | Etiqueta de la imagen Docker (por defecto se deriva de `--version`).                                                            |
+| `--compose-dir PATH`      | Directorio para `docker-compose.yml` y `.env` (por defecto: directorio actual).                                                 |
+| `--syslog`, `--no-syslog` | Solo `--full`: recopila u omite los registros locales para la interfaz web (véase más arriba).                                  |
+| `--overwrite-compose`     | Guarda una copia de los archivos Compose existentes y los sobrescribe sin preguntar.                                            |
+| `--install-docker`        | Instala Docker con el script oficial si no está disponible.                                                                     |
+| `--no-pull`               | Omite `docker compose pull` antes de iniciar la pila.                                                                           |
+| `--docker-wait-timeout N` | Segundos de espera hasta que la pila esté lista (por defecto: `600`).                                                           |
+| `--http-port N`           | Puerto HTTP del host (por defecto: `80`).                                                                                       |
+| `--https-port N`          | Puerto HTTPS/QUIC del host (por defecto: `443`).                                                                                |
+| `--api-port N`            | Puerto del host para la API interna del trabajador (por defecto: `5000`).                                                       |
+| `--ui-port N`             | Puerto del host para la interfaz web (por defecto: `7000`).                                                                     |
+| `--fastapi-port N`        | Puerto del host para el servicio API (por defecto: `8888`).                                                                     |
+| `--api-token TOKEN`       | Token de API compartido e idéntico en todos los hosts. Obligatorio para pilas desatendidas de gestor, trabajador y programador. |
+| `--database-uri URI`      | `DATABASE_URI` externa. Obligatoria para pilas desatendidas de programador, interfaz web y API.                                 |
+
+Las opciones de puerto permiten ejecutar varias pilas en un mismo host.
+
+**Secretos mediante variables de entorno:**
+
+Exporta los secretos antes de ejecutar el script para evitar que aparezcan en la línea de comandos que muestra `ps` o en las trazas de `set -x`. Si proporcionas ambos valores, la opción de línea de comandos tiene prioridad.
+
+| Variable               | Equivale a            |
+| ---------------------- | --------------------- |
+| `BW_DB_PASSWORD`       | `--db-password`       |
+| `BW_UI_ADMIN_PASSWORD` | `--ui-admin-password` |
+| `BW_REDIS_PASSWORD`    | `--redis-password`    |
+| `BW_API_TOKEN`         | `--api-token`         |
+| `BW_DATABASE_URI`      | `--database-uri`      |
+
+!!! warning "Bases de datos externas"
+
+    - Con `--database external`, el modo desatendido requiere `--db-engine`, `--db-host` y `--db-password`. Hay valores predeterminados para `--db-name` y `--db-user`.
+    - En producción, combina siempre `--db-ssl` con `--db-ssl-verify`. Con `--db-no-ssl-verify` se aceptan certificados sin autenticar y la conexión queda expuesta a ataques activos de intermediario.
+    - El instalador comprueba la conexión tras construir el DSN. Si falta el cliente local (`mariadb`, `mysql` o `psql`), avisa y omite la prueba. Si la prueba falla, en modo interactivo pregunta si debe guardar el DSN de todos modos. En modo desatendido cancela, salvo que se indique `--db-skip-probe`.
+    - Antes de ejecutar los ejemplos, sustituye `YourStrongDbPassword` y `YourStrongUiPassw0rd!` por valores de un gestor de secretos.
+
+**Ejemplos de uso:**
 
 ```bash
-# Ejecutar en modo interactivo (recomendado para la mayoría de los usuarios)
+# Instalación interactiva (recomendada para la mayoría de los usuarios)
 sudo ./install-bunkerweb.sh
 
-# Instalación no interactiva con valores predeterminados (pila completa, asistente habilitado)
+# Instalación desatendida con valores predeterminados (pila completa con asistente)
 sudo ./install-bunkerweb.sh --yes
 
-# Instalar un nodo Trabajador sin el asistente de configuración
+# Instalar un trabajador de forma interactiva sin asistente
 sudo ./install-bunkerweb.sh --worker --no-wizard
 
-# Instalar una versión específica
+# Instalar una versión concreta
 sudo ./install-bunkerweb.sh --version 1.6.19~rc2
 
-# Configuración del Gestor con instancias de trabajador remotas (se requieren instancias)
+# Gestor con trabajadores remotos (opcionales al instalar)
 sudo ./install-bunkerweb.sh --manager --instances "192.168.1.10 192.168.1.11"
 
-# Gestor con comunicación API interna HTTPS
+# Gestor con HTTPS para la API interna
 sudo ./install-bunkerweb.sh --manager --instances "192.168.1.10 192.168.1.11" --api-https
 
-# Trabajador con resolvers DNS personalizados y API interna HTTPS
+# Trabajador con servidores DNS propios y HTTPS para la API interna
 sudo ./install-bunkerweb.sh --worker --dns-resolvers "1.1.1.1 1.0.0.1" --api-https
 
-# Instalación completa con CrowdSec y AppSec
+# Pila completa con CrowdSec y AppSec
 sudo ./install-bunkerweb.sh --crowdsec-appsec
 
-# Instalación completa con un servidor Redis existente
+# Activar CrowdSec en el gestor desde la línea de comandos
+sudo ./install-bunkerweb.sh --manager --crowdsec
+
+# Pila completa con un servidor Redis existente
 sudo ./install-bunkerweb.sh --redis-host redis.example.com --redis-password "your-strong-password"
 
-# Instalación silenciosa no interactiva
+# Pila completa con MariaDB externa
+sudo ./install-bunkerweb.sh --yes --no-wizard \
+    --database external --db-engine mariadb \
+    --db-host mariadb.example.com --db-port 3306 \
+    --db-name bw_db --db-user bunkerweb --db-password 'YourStrongDbPassword' \
+    --db-ssl --db-ssl-verify \
+    --ui-admin-user admin --ui-admin-password 'YourStrongUiPassw0rd!'
+
+# Pila completa con PostgreSQL externo
+sudo ./install-bunkerweb.sh --yes --no-wizard \
+    --database external --db-engine postgresql \
+    --db-host pg.example.com --db-port 5432 \
+    --db-name bw_db --db-user bunkerweb --db-password 'YourStrongDbPassword' \
+    --ui-admin-user admin --ui-admin-password 'YourStrongUiPassw0rd!'
+
+# Crear el administrador por adelantado (la contraseña aleatoria se muestra al final)
+sudo ./install-bunkerweb.sh --no-wizard --ui-admin-user admin
+
+# Instalación desatendida silenciosa
 sudo ./install-bunkerweb.sh --quiet --yes
 
-# Vista previa de la instalación sin ejecutarla
+# Simular la instalación sin aplicar cambios
 sudo ./install-bunkerweb.sh --dry-run
 
-# Habilitar la API durante la instalación fácil (no interactiva)
+# Activar la API en una instalación desatendida
 sudo ./install-bunkerweb.sh --yes --api
 
-# Error: CrowdSec no se puede usar con instalaciones de trabajador
-# sudo ./install-bunkerweb.sh --worker --crowdsec  # Esto fallará
+# Error: CrowdSec no está disponible en Trabajador, Solo Programador, Solo Interfaz Web ni Solo API
+# sudo ./install-bunkerweb.sh --worker --crowdsec  # Este comando fallará
 
-# La lista --instances es opcional: el manager avisa si no hay workers configurados.
-# sudo ./install-bunkerweb.sh --manager --yes
+# Error: el servicio API no está disponible en el trabajador
+# sudo ./install-bunkerweb.sh --worker --api  # Este comando fallará
+
+# Instalar el gestor sin trabajadores en modo desatendido (se avisa y se pueden añadir después)
+sudo ./install-bunkerweb.sh --manager --yes
+
+# Instalar solo la API
+sudo ./install-bunkerweb.sh --api-only
+
+# Gestor con el servicio API activado
+sudo ./install-bunkerweb.sh --manager --instances "192.168.1.10 192.168.1.11" --api
 ```
 
 !!! warning "Notas importantes sobre la compatibilidad de las opciones"
@@ -2268,17 +2412,19 @@ sudo ./install-bunkerweb.sh --yes --api
     - Usa `--api-only` para una instalación dedicada del servicio API
 
     **Requisitos de las instancias:**
+
     - La opción `--instances` solo es válida con los tipos de instalación `--manager` y `--scheduler-only`
     - La lista es opcional durante la instalación; si está vacía, el instalador avisa y los workers se pueden añadir después.
     - Formato: `--instances "192.168.1.10 192.168.1.11 192.168.1.12"`
 
     **Interactivo vs No interactivo:**
+
     - El modo interactivo (predeterminado) pedirá los valores requeridos que falten
-    - El modo no interactivo (`--yes`) requiere que todas las opciones necesarias se proporcionen a través de la línea de comandos
+    - El modo desatendido (`--yes`) exige valores sin un valor predeterminado seguro: `--manager-ip` para trabajadores y `--db-engine`, `--db-host` y `--db-password` para bases de datos externas.
 
 #### Integración de CrowdSec con el script {#crowdsec-integration-with-the-script}
 
-Si optas por instalar CrowdSec durante la configuración interactiva, el script automatiza completamente su integración con BunkerWeb:
+Si eliges instalar CrowdSec durante la configuración interactiva o mediante las opciones de línea de comandos, el script automatiza completamente su integración con BunkerWeb:
 
 - Añade el repositorio oficial de CrowdSec e instala el agente.
 - Crea un nuevo archivo de adquisición para que CrowdSec analice los registros de BunkerWeb (`access.log`, `error.log` y `modsec_audit.log`).
@@ -2334,19 +2480,38 @@ Esto proporciona una integración perfecta y lista para usar para una potente pr
 
 #### Después de la instalación
 
-Dependiendo de tus elecciones durante la instalación:
+Al terminar, el instalador indica los pasos que corresponden al modo elegido.
 
-**Con el asistente de configuración habilitado:**
+**Resumen de los modos de instalación:**
 
-1.  Accede al asistente de configuración en: `https://tu-ip-de-servidor/setup`
+| Modo              | Componentes                            | Puertos                                                                                                                                 | Archivos de configuración                                                                                                   |
+| ----------------- | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Pila completa     | BunkerWeb + Programador + interfaz web | HTTP/HTTPS (80/443), interfaz web (7000, detrás de BunkerWeb salvo con `--ui-direct`), API interna (5000), API externa opcional (8888)  | `/etc/bunkerweb/variables.env`, `/etc/bunkerweb/scheduler.env`, `/etc/bunkerweb/ui.env`, Opcional: `/etc/bunkerweb/api.env` |
+| Gestor            | Programador + interfaz web             | Interfaz web (7000, por defecto solo local), API externa opcional (8888). Accede a la API interna de los trabajadores en el puerto 5000 | `/etc/bunkerweb/variables.env`, `/etc/bunkerweb/scheduler.env`, `/etc/bunkerweb/ui.env`, Opcional: `/etc/bunkerweb/api.env` |
+| Trabajador        | Solo BunkerWeb                         | HTTP/HTTPS (80/443), API interna (5000, restringida a las IP de los gestores)                                                           | `/etc/bunkerweb/variables.env`                                                                                              |
+| Solo Programador  | Programador                            | Ninguno. Accede a la API interna de los trabajadores en el puerto 5000                                                                  | `/etc/bunkerweb/variables.env`, `/etc/bunkerweb/scheduler.env`                                                              |
+| Solo interfaz web | Interfaz web                           | Interfaz web (7000)                                                                                                                     | `/etc/bunkerweb/variables.env`, `/etc/bunkerweb/ui.env`                                                                     |
+| Solo API          | API externa                            | API (8888, por defecto solo local)                                                                                                      | `/etc/bunkerweb/variables.env`, `/etc/bunkerweb/api.env`                                                                    |
+
+**Con el asistente activado (solo Pila completa):**
+
+1.  Accede al asistente de configuración en: `https://your-server-ip/setup`
 2.  Sigue la configuración guiada para configurar tu primer servicio protegido
 3.  Configura los certificados SSL/TLS y otras configuraciones de seguridad
 
-**Sin el asistente de configuración:**
+**Sin el asistente:**
 
-1.  Edita `/etc/bunkerweb/variables.env` para configurar BunkerWeb manualmente
-2.  Añade la configuración de tu servidor y los servicios protegidos
-3.  Recarga el programador, que regenera la configuración y recarga BunkerWeb: `sudo systemctl reload bunkerweb-scheduler`. Reinícialo en su lugar (`sudo systemctl restart bunkerweb bunkerweb-scheduler`) después de cambiar `DATABASE_URI` o una opción del programador como `HEALTHCHECK_INTERVAL`, `RELOAD_MIN_TIMEOUT` o los ajustes de registro del programador, porque el programador solo las lee al iniciarse.
+Según el modo de instalación:
+
+- **Pila completa**: Edita los ajustes de BunkerWeb en `/etc/bunkerweb/variables.env` y recarga el programador con `sudo systemctl reload bunkerweb-scheduler`. El programador regenera la configuración y recarga BunkerWeb. Tras cambiar `DATABASE_URI` u opciones del programador como `HEALTHCHECK_INTERVAL`, `RELOAD_MIN_TIMEOUT` o sus ajustes de registro, reinicia con `sudo systemctl restart bunkerweb bunkerweb-scheduler`, porque el programador solo los lee al arrancar.
+- **Gestor**: Si no configuraste una base de datos al instalar, configura la conexión compartida (`DATABASE_URI`) para el programador y la interfaz web. La interfaz escucha en `127.0.0.1:7000` por defecto. Para exponerla, configura un proxy inverso, un túnel SSH o cambia `LISTEN_ADDR`.
+- **Trabajador**: Edita los ajustes de BunkerWeb en `/etc/bunkerweb/variables.env` y reinicia el servicio con `sudo systemctl restart bunkerweb`.
+- **Solo Programador**: Configura `DATABASE_URI` en `/etc/bunkerweb/scheduler.env` y reinicia con `sudo systemctl restart bunkerweb-scheduler`.
+- **Solo interfaz web**: Configura `DATABASE_URI` en `/etc/bunkerweb/ui.env` y reinicia con `sudo systemctl restart bunkerweb-ui`.
+- **Solo API**: Configura `DATABASE_URI` en `/etc/bunkerweb/api.env` y reinicia con `sudo systemctl restart bunkerweb-api`.
+
+!!! info "Configuración de la base de datos"
+    Las instalaciones independientes de gestor, programador, interfaz web y API necesitan una base de datos compartida mediante `DATABASE_URI`. Si el instalador instala o conecta una base de datos en Pila completa o Gestor, escribe `DATABASE_URI` en `/etc/bunkerweb/variables.env`. En los demás casos, define el valor en los archivos de entorno de los servicios. Formato: `mariadb+pymysql://user:password@host:port/database` (o `postgresql://`, `mysql+pymysql://`, `sqlite:////path/to/db.sqlite`).
 
 ### Instalación mediante el gestor de paquetes
 
@@ -3293,17 +3458,15 @@ flowchart TB
   %% ---------- Balanceador de carga (inferior) ----------
   LB["Balanceador de carga"]:::lb
 
-  %% El programador controla las instancias de BunkerWeb (API)---
-  %% The Scheduler controls the BunkerWeb instances (API)
+  %% ---------- Conexiones ----------
+  %% El programador controla las instancias de BunkerWeb (API)
   SCHED -->|API 5000| BW1
   SCHED -->|API 5000| BW2
   %% El balanceador de carga envía tráfico a BunkerWeb
-  %% The load balancer sends traffic to BunkerWeb
   LB -->|HTTP/HTTPS| BW1
   LB -->|HTTP/HTTPS| BW2
   %% ---------- Auxiliar de diseño (oculto) ----------
   %% Coloca el balanceador de carga debajo del grupo PODS
-  %% Place the load balancer under the entire PODS group
   PODS --> LB
   linkStyle 6 stroke-width:0px,stroke:transparent;
 ```
@@ -3445,7 +3608,7 @@ controller:
               - containerPort: 80
           # Sidecar BunkerWeb
           - name: bunkerweb
-            image: bunkerity/bunkerweb:latest
+            image: bunkerity/bunkerweb:1.6.19-rc2
             ports:
               - containerPort: 8080
                 name: entrypoint
@@ -3610,7 +3773,7 @@ spec:
 
         # BunkerWeb Sidecar
         - name: bunkerweb
-          image: bunkerity/bunkerweb:1.6.5
+          image: bunkerity/bunkerweb:1.6.19-rc2
           ports:
             - containerPort: 8080  # Exposed HTTP port
             - containerPort: 5000  # Internal API (mandatory)

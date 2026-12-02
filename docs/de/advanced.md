@@ -501,14 +501,16 @@ Der Manager ist das Gehirn des Clusters. Er führt den Scheduler, die Datenbank 
 
     2. **Manager** im Installationstyp-Menü auswählen (mit ↑/↓ navigieren, dann Enter), und den Anweisungen folgen:
 
-        | Eingabe                   | Aktion                                                                                                               |
-        | :------------------------ | :------------------------------------------------------------------------------------------------------------------- |
-        | **BunkerWeb-Instanzen**   | Geben Sie die IPs Ihrer Worker-Knoten mit Leerzeichen getrennt an (z. B. `192.168.10.11 192.168.10.12`).             |
-        | **Whitelist IP**          | Übernehmen Sie die erkannte IP oder geben Sie ein Subnetz ein (z. B. `192.168.10.0/24`), um API-Zugriff zu erlauben. |
-        | **DNS-Resolver**          | Anbieter: **DNS4EU**, **Cloudflare** vorgewählt; **Quad9**, **Google**, **Custom** optional. Wert: `DNS_RESOLVERS`.  |
-        | **HTTPS für interne API** | **Empfohlen:** wählen Sie **Ja**, um Zertifikate zu erzeugen und die Manager-Worker-Kommunikation zu sichern.        |
-        | **Web-UI-Dienst**         | Wählen Sie **Ja**, um die Weboberfläche zu aktivieren (stark empfohlen).                                             |
-        | **API-Dienst**            | Wählen Sie **Nein**, sofern Sie die öffentliche REST-API nicht benötigen.                                            |
+        | Eingabe                      | Aktion                                                                                                                                                                                                  |
+        | :--------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+        | **BunkerWeb-Instanzen**      | Geben Sie die IPs Ihrer Worker-Knoten mit Leerzeichen getrennt an (z. B. `192.168.10.11 192.168.10.12`). Alternativ lassen Sie die Liste leer und fügen die Worker später hinzu.                        |
+        | **Whitelist IP**             | Übernehmen Sie die erkannte IP-Adresse oder geben Sie für den internen API-Zugriff eine einzelne lokale IPv4-Adresse ein (z. B. `192.168.10.5`).                                                        |
+        | **DNS-Resolver**             | Anbieter: **DNS4EU**, **Cloudflare** vorgewählt; **Quad9**, **Google**, **Custom** optional. Wert: `DNS_RESOLVERS`.                                                                                     |
+        | **HTTPS für interne API**    | **Empfohlen:** wählen Sie **Ja**, um Zertifikate zu erzeugen und die Manager-Worker-Kommunikation zu sichern.                                                                                           |
+        | **Web-UI-Dienst**            | Wählen Sie **Ja**, um die Weboberfläche zu aktivieren (stark empfohlen).                                                                                                                                |
+        | **Administrator der Web-UI** | Legen Sie bei deaktiviertem Assistenten den ersten Administrator an. Dies wird im Manager-Modus empfohlen, da der Assistent dort deaktiviert ist, sofern Sie Zugangsdaten nicht anderweitig einrichten. |
+        | **HTTPS für die Web-UI**     | Erzeugen Sie optional ein selbstsigniertes Zertifikat für den UI-Listener des Managers.                                                                                                                 |
+        | **API-Dienst**               | Wählen Sie **Nein**, sofern Sie die öffentliche REST-API nicht benötigen.                                                                                                                               |
 
         !!! note "Eingabeaufforderungs-Oberfläche"
             Der Installer verwendet die [gum](https://github.com/charmbracelet/gum)-TUI. Beim ersten interaktiven Lauf lädt er das offizielle `gum`-Binary aus der GitHub-Release herunter (SHA256-gepinnt), führt es aus einem Temp-Verzeichnis aus und entfernt das Temp-Verzeichnis beim Beenden — es wird kein Systempaket installiert. Verwenden Sie Pfeiltasten + Enter zur Beantwortung. Übergeben Sie `--no-tui`, wenn Sie Klartext-Eingaben bevorzugen.
@@ -3016,8 +3018,7 @@ Mit dem Standardwert `BCFH` von `MODSECURITY_SEC_AUDIT_LOG_PARTS` legt Teil `C` 
     **Beispiel (Adaptation aus dem Quickstart-Guide)**: Behalten Sie `docker logs` (stderr) BEI und senden Sie zusätzlich an einen zentralen Syslog-Container (benötigt für Web UI und CrowdSec).
 
     ```yaml
-    x-bw-env:
-      &bw-env # Wir verwenden einen Anker, um die Wiederholung derselben Einstellungen für beide Dienste zu vermeiden
+    x-bw-env: &bw-env # Wir verwenden einen Anker, um die Wiederholung derselben Einstellungen für beide Dienste zu vermeiden
       API_WHITELIST_IP: "127.0.0.0/8 10.20.30.0/24" # Stellen Sie sicher, dass Sie den richtigen IP-Bereich setzen, damit der Scheduler die Konfiguration an die Instanz senden kann
       # Optional: einen API-Token setzen und ihn in beiden Containern spiegeln
       API_TOKEN: ""
@@ -3130,10 +3131,10 @@ Mit dem Standardwert `BCFH` von `MODSECURITY_SEC_AUDIT_LOG_PARTS` legt Teil `C` 
     networks:
       bw-universe:
         name: bw-universe
-      ipam:
-        driver: default
-        config:
-          - subnet: 10.20.30.0/24 # Stellen Sie sicher, dass Sie den richtigen IP-Bereich setzen, damit der Scheduler die Konfiguration an die Instanz senden kann
+        ipam:
+          driver: default
+          config:
+            - subnet: 10.20.30.0/24 # Stellen Sie sicher, dass Sie den richtigen IP-Bereich setzen, damit der Scheduler die Konfiguration an die Instanz senden kann
       bw-services:
         name: bw-services
       bw-db:
@@ -3224,7 +3225,9 @@ log {
 
 ### Protokolle an Splunk senden {#send-logs-to-splunk}
 
-BunkerWeb benötigt kein Splunk-Plugin. Ein Splunk Universal Forwarder liest die Protokolldateien, und drei Einstellungen sorgen dafür, dass BunkerWeb sie in Formaten schreibt, die Splunk auswerten kann: ein zweites Zugriffsprotokoll im Format `key=value`, das vorhandene Fehlerprotokoll und ein ModSecurity-Audit-Log im JSON-Format.
+BunkerWeb benötigt kein Splunk-Plugin: Auf BunkerWeb wird nichts installiert. Auf der Splunk-Seite kommt das offizielle [BunkerWeb Add-on for Splunk](https://splunkbase.splunk.com/app/10342) (`TA-bunkerweb`, [Quellcode auf GitHub](https://github.com/bunkerity/bunkerweb-splunk-addon)) zum Einsatz. Es definiert die Sourcetypes `bunkerweb:access`, `bunkerweb:error` und `bunkerweb:modsec_audit`, mit Zeitstempeln, Zeilenumbruch, Feldextraktion zur Suchzeit und CIM-Zuordnungen für die Datenmodelle Web und Intrusion Detection.
+
+Ein Splunk Universal Forwarder liest die Protokolldateien, und drei Einstellungen sorgen dafür, dass BunkerWeb sie in Formaten schreibt, die das Add-on auswertet: ein zweites Zugriffsprotokoll im Format `key=value`, das vorhandene Fehlerprotokoll und ein ModSecurity-Audit-Log im JSON-Format.
 
 **1. Ein Zugriffsprotokoll für Splunk hinzufügen.** Jedes `ACCESS_LOG_N` gehört zu dem `LOG_FORMAT_N` mit demselben Suffix. So behält `access.log` sein Standardformat (die Weboberfläche liest es), und die neue Datei erhält ein eigenes Format. Fügen Sie Folgendes zu `/etc/bunkerweb/variables.env` hinzu, und verwenden Sie ein anderes Suffix, falls `_1` bereits belegt ist:
 
@@ -3264,7 +3267,11 @@ sudo tail -n 1 /var/log/bunkerweb/access-splunk.log
 sudo tail -n 1 /var/log/bunkerweb/modsec_audit.log | jq .transaction.unique_id
 ```
 
-**6. Den Forwarder konfigurieren.** Die BunkerWeb-Protokolldateien gehören `nginx:nginx`, und die Pakete beschränken den Zugriff auf diesen Benutzer und diese Gruppe. Nehmen Sie daher den Benutzer, der den Forwarder ausführt, in die Gruppe `nginx` auf. Überwachen Sie dann die drei Dateien in `inputs.conf`, jeweils mit einem eigenen Sourcetype:
+**6. Das Add-on in Splunk installieren.** Installieren Sie das [BunkerWeb Add-on for Splunk](https://splunkbase.splunk.com/app/10342) auf dem Search Head sowie auf den Indexern (oder dem Heavy Forwarder, der die Daten auswertet). Der Universal Forwarder benötigt keine `props.conf`, und das Add-on braucht keine Konfiguration. Es setzt `KV_MODE = json` für `bunkerweb:modsec_audit` und erhöht `TRUNCATE` dafür und für `bunkerweb:error` auf `100000`, sodass Sie selbst keine `props.conf` schreiben müssen. Audit-Einträge sind lang: Eine einzelne XSS-Probe schrieb 7,3 KB, und eine Anfrage mit mehreren Angriffs-Payloads schrieb 20 KB, während das Standard-`TRUNCATE` Ereignisse bei 10.000 Bytes abschneidet.
+
+Das Add-on extrahiert das Zugriffsprotokoll mit einem einzigen Muster, das die Feldreihenfolge von `LOG_FORMAT_1` oben erwartet. Behalten Sie dieses Format wie gezeigt bei.
+
+**7. Den Forwarder konfigurieren.** Die BunkerWeb-Protokolldateien gehören `nginx:nginx`, und die Pakete beschränken den Zugriff auf diesen Benutzer und diese Gruppe. Nehmen Sie daher den Benutzer, der den Forwarder ausführt, in die Gruppe `nginx` auf. Überwachen Sie dann die drei Dateien in `inputs.conf`, jeweils mit einem eigenen Sourcetype:
 
 ```conf
 [monitor:///var/log/bunkerweb/access-splunk.log]
@@ -3277,33 +3284,27 @@ sourcetype = bunkerweb:error
 sourcetype = bunkerweb:modsec_audit
 ```
 
-Lassen Sie in `props.conf` die Audit-Einträge auf dem Search Head als JSON auswerten, und erhöhen Sie `TRUNCATE` auf den Indexern (oder dem Heavy Forwarder). Die Einträge sind lang: Eine einzelne XSS-Probe schrieb 7,3 KB, und eine Anfrage mit mehreren Angriffs-Payloads schrieb 20 KB, während das Standard-`TRUNCATE` Ereignisse bei 10.000 Bytes abschneidet.
-
-```conf
-[bunkerweb:modsec_audit]
-KV_MODE = json
-TRUNCATE = 100000
-```
-
 `access-splunk.log` passt auf das Muster `/var/log/bunkerweb/*.log` der Richtlinie unter [Aufbewahrung der Protokolldateien](#log-file-retention), sodass `logrotate` die Datei wie die anderen behandelt.
 
 **Felder des Zugriffsprotokolls**
 
-| Feld           | Inhalt                                                                                                                                                              |
-| :------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `time`         | `$time_iso8601`                                                                                                                                                     |
-| `host`         | `$host`                                                                                                                                                             |
-| `client`       | `$remote_addr`                                                                                                                                                      |
-| `request_id`   | `$request_id`, derselbe Wert wie das vierte Feld der Standardzeile in `access.log`                                                                                  |
-| `method`       | `$request_method`                                                                                                                                                   |
-| `uri`          | `$request_uri`, mit Query-String                                                                                                                                    |
-| `status`       | `$status`                                                                                                                                                           |
-| `bytes`        | `$body_bytes_sent`                                                                                                                                                  |
-| `ua`           | `$http_user_agent`                                                                                                                                                  |
-| `reason`       | Die Plugin-ID, wenn ein Plugin die Anfrage abgelehnt hat (`blacklist`, `limit`, ...). Sonst leer, **auch wenn ModSecurity sie abgelehnt hat**                       |
+Das Add-on legt den virtuellen Host in Splunk unter `site` und `dest` ab, weil `host` der Name des Rechners ist, der das Ereignis gesendet hat. Außerdem ordnet es `client` auf `src` zu.
+
+| Feld           | Inhalt                                                                                                                                                                                                                |
+| :------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `time`         | `$time_iso8601`                                                                                                                                                                                                       |
+| `host`         | `$host`                                                                                                                                                                                                               |
+| `client`       | `$remote_addr`                                                                                                                                                                                                        |
+| `request_id`   | `$request_id`, derselbe Wert wie das vierte Feld der Standardzeile in `access.log`                                                                                                                                    |
+| `method`       | `$request_method`                                                                                                                                                                                                     |
+| `uri`          | `$request_uri`, mit Query-String                                                                                                                                                                                      |
+| `status`       | `$status`                                                                                                                                                                                                             |
+| `bytes`        | `$body_bytes_sent`                                                                                                                                                                                                    |
+| `ua`           | `$http_user_agent`                                                                                                                                                                                                    |
+| `reason`       | Die Plugin-ID, wenn ein Plugin die Anfrage abgelehnt hat (`blacklist`, `limit`, ...). Sonst leer, **auch wenn ModSecurity sie abgelehnt hat**                                                                         |
 | `modsec_rules` | Von der CRS-Integration von BunkerWeb bereitgestellte Regel-IDs, durch Leerzeichen getrennt, mit führendem Leerzeichen (IDs können sich wiederholen). `-`, wenn nicht gesetzt; keine vollständige Liste aller Treffer |
-| `modsec_score` | Der von der CRS-Integration von BunkerWeb bereitgestellte Anomaliewert, sonst `-` |
-| `modsec_id` | Die von der CRS-Integration von BunkerWeb bereitgestellte ID, sonst `-`. Wenn gesetzt, entspricht sie `transaction.unique_id` des passenden Audit-Eintrags |
+| `modsec_score` | Der von der CRS-Integration von BunkerWeb bereitgestellte Anomaliewert, sonst `-`                                                                                                                                     |
+| `modsec_id`    | Die von der CRS-Integration von BunkerWeb bereitgestellte ID, sonst `-`. Wenn gesetzt, entspricht sie `transaction.unique_id` des passenden Audit-Eintrags                                                            |
 
 Drei Anfragen, wie sie in `access-splunk.log` erscheinen: eine erlaubte, eine vom Plugin `blacklist` abgelehnte und eine von ModSecurity abgelehnte (`ua` gekürzt).
 
@@ -4851,6 +4852,10 @@ Vorlagen verwenden Lua-Vorlagensyntax mit den folgenden Trennzeichen:
 - **Vorlagen testen**: Sie können Ihre Vorlagen lokal mit einer Lua-Template-Engine rendern, bevor Sie sie in BunkerWeb bereitstellen.
 
 ## Maintenance <img src='../../assets/img/pro-icon.svg' alt='crown pro icon' height='24px' width='24px' style="transform : translateY(3px);"> (PRO) {#maintenance-pro}
+
+<p align="center">
+  <iframe style="display: block;" width="560" height="315" data-src="https://www.youtube-nocookie.com/embed/CdBKM77po_c" title="Maintenance" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+</p>
 
 Maintenance ersetzt Antworten aus den von der Standard-Reverse-Proxy-Konfiguration erzeugten Locations durch eine Maintenance-Seite, während die Anwendung nicht verfügbar ist. Sie wird pro Service aktiviert, liefert `503 Service Unavailable` zurück und erreicht den Upstream nie. Die Multisite-Einstellung hat standardmäßig den Wert `no`.
 

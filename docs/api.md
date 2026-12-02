@@ -308,15 +308,15 @@ Disable docs or schema by setting their URLs to `off|disabled|none|false|0`. Set
 
 #### Auth, ACL, Biscuit
 
-| Setting                                     | Description                                | Accepted values                                                  | Default                  |
-| ------------------------------------------- | ------------------------------------------ | ---------------------------------------------------------------- | ------------------------ |
-| `API_USERNAME`, `API_PASSWORD`              | Bootstrap admin user                       | Strings; strong password required in non-debug                   | unset                    |
-| `OVERRIDE_API_CREDS`                        | Re-apply admin creds on startup            | `yes/no/on/off/true/false/0/1`                                   | `no`                     |
-| `API_TOKEN`                                 | Admin override Bearer token                | Opaque string                                                    | unset                    |
-| `API_ACL_BOOTSTRAP_FILE`                    | Path to JSON for users/permissions         | File path or mounted `/var/lib/bunkerweb/api_acl_bootstrap.json` | unset                    |
-| `BISCUIT_PRIVATE_KEY`, `BISCUIT_PUBLIC_KEY` | Biscuit keys (hex) if not using files      | Hex strings                                                      | auto-generated/persisted |
-| `API_BISCUIT_TTL_SECONDS`                   | Token lifetime; `0/off` disables expiry    | Integer seconds or `off/disabled`                                | `3600`                   |
-| `CHECK_PRIVATE_IP`                          | Bind Biscuit to client IP (except private) | `yes/no/on/off/true/false/0/1`                                   | `yes`                    |
+| Setting                                     | Description                                                | Accepted values                                                  | Default                  |
+| ------------------------------------------- | ---------------------------------------------------------- | ---------------------------------------------------------------- | ------------------------ |
+| `API_USERNAME`, `API_PASSWORD`              | Bootstrap admin user                                       | Strings; strong password required in non-debug                   | unset                    |
+| `OVERRIDE_API_CREDS`                        | Re-apply admin creds on startup                            | `yes/no/on/off/true/false/0/1`                                   | `no`                     |
+| `API_TOKEN`                                 | Admin override Bearer token                                | Opaque string                                                    | unset                    |
+| `API_ACL_BOOTSTRAP_FILE`                    | Path to JSON for users/permissions                         | File path or mounted `/var/lib/bunkerweb/api_acl_bootstrap.json` | unset                    |
+| `BISCUIT_PRIVATE_KEY`, `BISCUIT_PUBLIC_KEY` | Biscuit key pair; replaces the key files when both are set | The `ed25519-private/…` and `ed25519/…` strings of one key pair  | auto-generated/persisted |
+| `API_BISCUIT_TTL_SECONDS`                   | Token lifetime; `0/off` disables expiry                    | Integer seconds or `off/disabled`                                | `3600`                   |
+| `CHECK_PRIVATE_IP`                          | Bind Biscuit to client IP (except private)                 | `yes/no/on/off/true/false/0/1`                                   | `yes`                    |
 
 #### Allowlist
 
@@ -389,6 +389,7 @@ Disable docs or schema by setting their URLs to `off|disabled|none|false|0`. Set
   - `POST /instances`: register an instance (hostname/port/server_name/method).
   - `GET/PATCH/DELETE /instances/{hostname}`: inspect, update mutable fields, or delete API-managed instances.
   - `DELETE /instances`: bulk delete API-managed instances; non-API entries are skipped.
+  - Limits: `name` and `server_name` are limited to 256 characters, and a `port` or `https_port` outside 1 to 65535 is refused, both with `422` on `POST /instances` and `PATCH /instances/{hostname}`.
   - Health/actions: `GET /instances/ping`, `GET /instances/{hostname}/ping`, `POST /instances/reload?test=yes|no`, `POST /instances/{hostname}/reload`, `POST /instances/stop`, `POST /instances/{hostname}/stop`.
 - **Global settings**
   - `GET /global_settings`: non-defaults by default; add `full=true` for all settings, `methods=true` to include provenance. Secret settings (passwords, private keys, tokens, credentials inside URLs) are masked as `********` for a caller who may not write them.
@@ -400,7 +401,7 @@ Disable docs or schema by setting their URLs to `off|disabled|none|false|0`. Set
   - `PATCH /services/{service}`: rename, update variables, toggle draft. A rename moves the service's custom configs, per-service settings and job cache to the new name in the same operation. API permissions scoped to the old name are not moved, and a service defined outside the API (environment, autoconf, wizard) cannot be renamed here.
   - `DELETE /services/{service}`: remove service and derived config keys.
   - `POST /services/{service}/convert?convert_to=online|draft`: switch draft/online quickly.
-  - Setting values: `PATCH /global_settings` and `POST /services` answer `400`, and `PATCH /services/{service}` answers `422`, when a value does not match its setting. The answer names the key, not the value. Only values that change are checked, so a stored value sent back unchanged is not refused.
+  - Setting values: `PATCH /global_settings` and `POST /services` answer `400`, and `PATCH /services/{service}` answers `422`, when a value does not match its setting. The answer names the key, not the value. Only values that change are checked, so a stored value sent back unchanged is not refused. `API_HTTP_PORT` and `API_HTTPS_PORT` must be a port from 1 to 65535. A write that sends `********` for a setting whose value is masked on read is refused with `400` on all three routes: send the real value, or leave the key out.
 - **Custom configs**
   - `GET /configs`: list snippets (default service `global`); `with_data=true` embeds printable content.
   - `POST /configs`, `POST /configs/upload`: create snippets via JSON or file upload.
@@ -420,7 +421,7 @@ Disable docs or schema by setting their URLs to `off|disabled|none|false|0`. Set
   - `GET /cache`: list cache files with filters (`service`, `plugin`, `job_name`); `with_data=true` embeds printable content.
   - `GET /cache/{service}/{plugin}/{job}/{file}`: fetch/download a specific cache file (`download=true`).
   - `DELETE /cache` or `DELETE /cache/{service}/{plugin}/{job}/{file}`: delete cache files. The scheduler is notified only for a plugin whose row was really deleted; a `plugin` that does not own the job is refused and nothing is deleted.
-  - Sensitive entries (stored name `secret` or ending in `.secret`, plus some core entries holding private keys or credentials, such as the upstream mTLS client keys and the failover backup archive): `GET /cache/{service}/{plugin}/{job}/{file}` returns `403` and `GET /cache?with_data=true` omits `data` and `printable` (the metadata stays), unless the caller used HTTP Basic as an API administrator or the `API_TOKEN`. A Biscuit token is refused even when issued to an administrator. The `403` is also returned for a sensitive name that does not exist. `DELETE` is unchanged and still needs `cache_delete`. See [Sensitive job-cache entries](plugins.md#sensitive-job-cache-entries).
+  - Sensitive entries (stored name `secret` or ending in `.secret`, plus some core entries holding private keys or credentials, such as the upstream mTLS client keys, the failover backup archive, the Let's Encrypt DNS credentials and certificate archive, the PRO ACME archive and the PRO Prometheus exporter key pair): `GET /cache/{service}/{plugin}/{job}/{file}` returns `403` and `GET /cache?with_data=true` omits `data` and `printable` (the metadata stays), unless the caller used HTTP Basic as an API administrator or the `API_TOKEN`. A Biscuit token is refused even when issued to an administrator. The `403` is also returned for a sensitive name that does not exist. `DELETE` is unchanged and still needs `cache_delete`. See [Sensitive job-cache entries](plugins.md#sensitive-job-cache-entries).
 - **Jobs**
   - `GET /jobs`: list jobs, schedules, and cache summaries.
   - `POST /jobs/run`: mark plugins as changed to trigger associated jobs.
