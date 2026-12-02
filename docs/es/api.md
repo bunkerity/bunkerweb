@@ -160,7 +160,7 @@ Elige el sabor que encaje con tu entorno.
     - Archivos de config: `/etc/bunkerweb/api.env` (se crea con defaults comentados al primer arranque) y `/etc/bunkerweb/api.yml`
     - Fuentes de entorno: `api.env`, `variables.env`, `/run/secrets/<VAR>` y luego exportadas al proceso Gunicorn
 
-    Edita `/etc/bunkerweb/api.env` para definir `API_USERNAME`/`API_PASSWORD`, allowlist, TLS, límites de tasa o `API_ROOT_PATH`, luego `systemctl reload bunkerweb-api`.
+    Edita `/etc/bunkerweb/api.env` para definir `API_USERNAME`/`API_PASSWORD`, allowlist, TLS, límites de tasa o `API_ROOT_PATH`, luego `systemctl restart bunkerweb-api`.
 
 ## Autenticación y autorización
 
@@ -169,6 +169,7 @@ Elige el sabor que encaje con tu entorno.
 - Si el Bearer coincide con `API_TOKEN`, el acceso es total/admin. Si no, el guard de Biscuit aplica ACL.
 - El payload de Biscuit incluye usuario, tiempo, IP cliente, host, versión, un rol amplio `role("api_user", ["read", "write"])` y `admin(true)` o permisos finos `api_perm(resource_type, resource_id|*, permission)`.
 - TTL es `API_BISCUIT_TTL_SECONDS` (0/off desactiva expiración). Las llaves viven en `/var/lib/bunkerweb/.api_biscuit_private_key` y `.api_biscuit_public_key` salvo que se pasen con `BISCUIT_PRIVATE_KEY`/`BISCUIT_PUBLIC_KEY`.
+- Para rotar las llaves, define `BISCUIT_PRIVATE_KEY` y `BISCUIT_PUBLIC_KEY` (las cadenas `ed25519-private/…` y `ed25519/…` de un mismo par de llaves) y reinicia la API: reemplazan los archivos de llaves y todo token firmado con la llave anterior se rechaza entonces con `401`. Si defines solo una de ellas, o dos llaves que no coinciden, el arranque se detiene con un error en el log. Si no defines ninguna, se siguen usando los archivos de llaves existentes.
 - Los endpoints de auth solo están expuestos cuando existe al menos un usuario de API en la base.
 
 !!! tip "Auth rápido"
@@ -193,6 +194,12 @@ Elige el sabor que encaje con tu entorno.
 - `resource_id` suele ser el segundo componente del path (ej. `/services/{id}`); "*" da acceso global.
 - Cambiar dónde reside un recurso exige también permiso sobre el destino. `PATCH /configs/{service}/{type}/{name}` (y `.../upload`) con un `service` distinto exige `config_update` sobre el servicio de destino además del de origen, y un cuerpo sin `service` mantiene la configuración en su servicio actual. Asociar o desasociar una redirección, un pool de upstream, un certificado o un workflow, e indicar servicios de destino al crear uno (`service_ids`, `services`), exige `service_update` sobre cada servicio de destino, además del permiso sobre el propio recurso. Quien no lo tiene recibe `403`.
 - Inicializa usuarios no admin y permisos con `API_ACL_BOOTSTRAP_FILE` o un `/var/lib/bunkerweb/api_acl_bootstrap.json` montado. Cada usuario admite una `password` en texto plano o un `password_hash`/`password_bcrypt` pre-hasheado (ver el consejo a continuación).
+- El archivo enumera permisos que añadir, junto a los concedidos mediante la API; no es el estado deseado completo. En cada arranque se concede un permiso puesto en `true` y se revoca uno puesto en `false` (`"config_update": false`, o `"granted": false` en la forma de lista). Solo un `true` JSON concede y solo un `false` JSON revoca: cualquier otro valor (`0`, `null`, `"false"`, `"no"`, `1`, `"true"`) se ignora con una advertencia en los logs de la API. Un permiso que el archivo no menciona se deja como está.
+- Un `false` quita solo el permiso que nombra: un permiso global (`"*"`) sigue cubriendo cualquier id de recurso, y un permiso acotado a un id sigue funcionando tras revocar el global. Revoca ambos para quitar todo el acceso.
+- `"admin": false` en un admin existente le quita el indicador de admin; si falta la clave `admin` no cambia nada, y `"admin": true` nunca asciende a un usuario existente. La degradación mediante el archivo es irreversible. Para traspasar el rol de admin, indica el usuario a degradar antes del nuevo admin: el archivo crea al nuevo usuario como admin solo mientras no exista ningún admin, y si no, como no admin, y la instalación se queda sin admin.
+
+!!! warning "Los permisos revocados y las degradaciones solo afectan a tokens nuevos"
+    Un token emitido antes de una revocación o de una degradación conserva sus permisos (o `admin(true)`) hasta que expira (`API_BISCUIT_TTL_SECONDS`) o se rotan las llaves Biscuit.
 
 !!! danger "Estos permisos de escritura equivalen a acceso de administrador"
     Las configuraciones personalizadas, variables de servicio (como `REVERSE_PROXY_URL`), plugins
@@ -440,7 +447,7 @@ Cuando está definido, una solicitud cuya cabecera `Host` no esté en la lista r
   - `POST /auth`: emite tokens Biscuit; acepta Basic, formulario, JSON o Bearer de override cuando `API_TOKEN` coincide.
 - **Instances**
   - `GET /instances`: lista instancias con metadata de creación/último seen.
-  - `POST /instances`: registra una instancia (hostname/port/server_name/method).
+  - `POST /instances`: registra una instancia (hostname/port/server_name/method). El nombre y el server_name admiten como máximo 256 caracteres y los puertos van de 1 a 65535; cualquier otro valor se rechaza antes de escribir.
   - `GET/PATCH/DELETE /instances/{hostname}`: inspeccionar, actualizar campos mutables o borrar instancias gestionadas por la API.
   - `DELETE /instances`: borrar en masa instancias gestionadas por la API; las ajenas se omiten.
   - `PUT /instances/bulk`: reconcilia instancias en bloque por `method` (autoconf). Rechaza `method="ui"` y `method="manual"`, que eliminarían y recrearían las filas registradas y borrarían sus credenciales.
@@ -450,14 +457,14 @@ Cuando está definido, una solicitud cuya cabecera `Host` no esté en la lista r
   - `GET /instances/{hostname}/health` transmite el estado de la instancia: `ok`, `loading` o `reloading`. `ping` solo responde si es accesible. Tras reiniciarse, una instancia permanece en `loading` hasta recibir una configuración; sus plugins temporizados están desactivados en ese estado. El Scheduler usa esta información para decidir si debe reenviar la configuración. Ambas rutas requieren `instances_read`.
   - Un reload contra una instancia ocupada se reintenta en lugar de reportarse como fallido, así que la latencia en el peor caso de `POST /instances/{hostname}/reload` (y del `POST /instances/reload` para toda la flota) es de ~54s, no los ~35s que sugeriría un lock de duración fija — un llamador con un timeout más corto puede ver uno reportado como fallido cuando solo es lento.
 - **Global settings**
-  - `GET /global_settings`: por defecto solo no-defaults; añade `full=true` para todos los ajustes, `methods=true` para incluir procedencia.
-  - `PATCH /global_settings`: upsert de globals propiedad de la API; las claves de solo lectura se rechazan. Un ajuste propiedad de otra fuente (`scheduler`, es decir, una variable de entorno, además de `autoconf`, `manual` o `wizard`) no puede transferirse a la API: se rechaza toda la carga con `409`, indicando cada clave y su propietario. Reenviar el valor que ya tiene una clave ajena no crea un conflicto.
+  - `GET /global_settings`: por defecto solo no-defaults; añade `full=true` para todos los ajustes, `methods=true` para incluir procedencia. Los ajustes secretos (contraseñas, claves privadas, tokens, credenciales dentro de URL) se enmascaran como `********` para quien no puede modificarlos.
+  - `PATCH /global_settings`: upsert de globals propiedad de la API; las claves de solo lectura se rechazan. Un ajuste propiedad de otra fuente (`scheduler`, es decir, una variable de entorno, además de `autoconf`, `manual` o `wizard`) no puede transferirse a la API: se rechaza toda la carga con `409`, indicando cada clave y su propietario. Reenviar el valor que ya tiene una clave ajena no crea un conflicto. Solo se escriben las claves enviadas, así que se conservan los valores guardados desde la UI web o el asistente. Un valor que incumple la regla de su ajuste se rechaza con `400` nombrando la clave, pero solo si cambia: un valor guardado reenviado tal como se leyó no se rechaza. `API_HTTP_PORT` y `API_HTTPS_PORT` deben estar entre 1 y 65535. La máscara `********` reenviada para un ajuste secreto se rechaza con `400`, de modo que el secreto guardado nunca se sobrescribe.
   - `GET /global_config`, `PATCH /global_config`: alias de `GET`/`PATCH /global_settings` por compatibilidad.
   - `POST /global_settings/validate`: valida un nombre de ajuste y, opcionalmente, un valor con `is_valid_setting`, sin guardar nada.
   - `PUT /global_settings/config`: sustituye el entorno completo de configuración (autoconf y el editor de configuración de la interfaz). El payload ES todo el estado deseado: se elimina cada clave dentro de su ámbito que no aparezca. Rechaza con `400` una configuración que deje sin ruta el desafío http-01 de un servicio, salvo con `method="autoconf"`, donde registra el conflicto y guarda igualmente para no dejar sin configurar al resto de la flota.
 - **Services**
   - `GET /services`: lista servicios (incluye borradores por defecto).
-  - `GET /services/{service}`: obtiene no-defaults o config completa (`full=true`); `methods=true` incluye procedencia.
+  - `GET /services/{service}`: obtiene no-defaults o config completa (`full=true`); `methods=true` incluye procedencia. Los ajustes secretos se enmascaran como `********` para quien no puede modificarlos, igual que en `GET /global_settings`.
   - `POST /services`: crea un servicio (draft u online), define variables y actualiza `SERVER_NAME` de forma atómica.
   - `PATCH /services/{service}`: renombrar, actualizar variables, alternar draft.
   - `DELETE /services/{service}`: eliminar servicio y claves derivadas de config.
@@ -495,6 +502,7 @@ Cuando está definido, una solicitud cuya cabecera `Host` no esté en la lista r
   - `GET /cache`: lista archivos de caché con filtros (`service`, `plugin`, `job_name`); `with_data=true` incrusta contenido imprimible.
   - `GET /cache/{service}/{plugin}/{job}/{file}`: obtiene/descarga un archivo de caché específico (`download=true`).
   - `DELETE /cache` o `DELETE /cache/{service}/{plugin}/{job}/{file}`: borra archivos de caché y notifica al scheduler.
+  - Entradas sensibles (nombre almacenado `secret` o terminado en `.secret`, más entradas del core con claves privadas o credenciales: claves privadas de certificados, credenciales de proveedores DNS y el archivo de Let's Encrypt, las claves de cliente mTLS hacia el upstream, la configuración de CrowdSec y el archivo de copia de seguridad de failover): `GET /cache/{service}/{plugin}/{job}/{file}` devuelve `403` y `GET /cache?with_data=true` omite `data` y `printable` (los metadatos se mantienen), salvo que quien llama use HTTP Basic como administrador de la API o el `API_TOKEN`. Un token Biscuit se rechaza incluso si se emitió para un administrador. El `403` también se devuelve para un nombre sensible que no existe. La interfaz web aplica la misma regla a su página de caché: ver y descargar devuelven `403` salvo que el usuario sea superadministrador. `DELETE` no cambia y sigue necesitando `cache_delete`. Consulta [Entradas sensibles de la caché de jobs](plugins.md#sensitive-job-cache-entries).
 - **Jobs**
   - `GET /jobs`: lista jobs, horarios y resúmenes de caché.
   - `GET /jobs/{name}/last-run`: última ejecución persistida de un job.

@@ -160,7 +160,7 @@ BunkerWeb API 是用于管理实例、服务、封禁、插件、任务和自定
     - 配置文件：`/etc/bunkerweb/api.env`（首次启动生成带注释默认值）和 `/etc/bunkerweb/api.yml`
     - 环境来源：`api.env`、`variables.env`、`/run/secrets/<VAR>`，随后导出到 Gunicorn 进程
 
-    编辑 `/etc/bunkerweb/api.env` 设置 `API_USERNAME`/`API_PASSWORD`、白名单、TLS、速率限制或 `API_ROOT_PATH`，然后 `systemctl reload bunkerweb-api`。
+    编辑 `/etc/bunkerweb/api.env` 设置 `API_USERNAME`/`API_PASSWORD`、白名单、TLS、速率限制或 `API_ROOT_PATH`，然后 `systemctl restart bunkerweb-api`。
 
 ## 认证与授权
 
@@ -169,6 +169,7 @@ BunkerWeb API 是用于管理实例、服务、封禁、插件、任务和自定
 - Bearer 与 `API_TOKEN` 匹配则拥有完全/管理员访问，否则 Biscuit guard 执行 ACL。
 - Biscuit 负载包含用户、时间、客户端 IP、主机、版本、粗粒度 `role("api_user", ["read", "write"])`，以及 `admin(true)` 或精细 `api_perm(resource_type, resource_id|*, permission)`。
 - TTL 为 `API_BISCUIT_TTL_SECONDS`（0/off 关闭过期）。密钥存放在 `/var/lib/bunkerweb/.api_biscuit_private_key` 与 `.api_biscuit_public_key`，除非通过 `BISCUIT_PRIVATE_KEY`/`BISCUIT_PUBLIC_KEY` 提供。
+- 轮换密钥：同时设置 `BISCUIT_PRIVATE_KEY` 和 `BISCUIT_PUBLIC_KEY`（同一密钥对的 `ed25519-private/…` 与 `ed25519/…` 字符串）并重启 API：它们会替换密钥文件，之后用旧密钥签发的所有 token 都会被拒绝并返回 `401`。只设置其中一个，或两个密钥不匹配，启动会终止并在日志中报错。两者都未设置时，继续使用现有的密钥文件。
 - 只有当数据库里至少存在一个 API 用户时，Auth 端点才会暴露。
 
 !!! tip "Auth 快速开始"
@@ -193,6 +194,12 @@ BunkerWeb API 是用于管理实例、服务、封禁、插件、任务和自定
 - `resource_id` 通常是第二个路径段（如 `/services/{id}`）；"*" 表示全局访问。
 - 更改资源所在位置时，还需要拥有目标位置的权限。带有不同 `service` 的 `PATCH /configs/{service}/{type}/{name}`（以及 `.../upload`）除了源服务外，还需要目标服务上的 `config_update`；请求体不带 `service` 时，配置保留在当前服务中。附加或分离重定向、上游池、证书或工作流，以及在创建它们时指定目标服务（`service_ids`、`services`），除了资源本身的权限外，还需要每个目标服务上的 `service_update`。没有该权限的调用方会收到 `403`。
 - 通过 `API_ACL_BOOTSTRAP_FILE` 或挂载的 `/var/lib/bunkerweb/api_acl_bootstrap.json` 启动非管理员用户和权限。每个用户可使用明文 `password` 或预先哈希的 `password_hash`/`password_bcrypt`（参见下面的提示）。
+- 该文件列出要添加的授权，与通过 API 授予的授权并存；它不是完整的期望状态。每次启动时，设为 `true` 的权限会被授予，设为 `false` 的权限（`"config_update": false`，列表形式为 `"granted": false`）会被撤销。只有 JSON 的 `true` 才授予，只有 JSON 的 `false` 才撤销：任何其他值（`0`、`null`、`"false"`、`"no"`、`1`、`"true"`）都会被忽略，并在 API 日志中给出警告。文件未提及的权限保持不变。
+- `false` 只移除它所指明的授权：全局授权（`"*"`）仍然覆盖每个资源 ID，限定到某个 ID 的授权在全局授权被撤销后仍然有效。要移除全部访问，请两者都撤销。
+- 对已有管理员设置 `"admin": false` 会移除其管理员标志；缺少 `admin` 键不会改变任何内容，`"admin": true` 也绝不会提升已有用户。通过文件降级是单向的。要移交管理员角色，请把要降级的用户列在新管理员之前：文件仅在不存在管理员时才把新用户创建为管理员，否则创建为非管理员，安装将因此没有管理员。
+
+!!! warning "撤销的权限和降级只对新 token 生效"
+    撤销或降级之前签发的 token 会保留其权限（或 `admin(true)`），直到过期（`API_BISCUIT_TTL_SECONDS`）或 Biscuit 密钥被轮换。
 
 !!! danger "这些写权限等同于管理员权限"
     授予以下任一权限都等同于授予完整的管理员访问权限。它们写入的内容 — 自定义配置、服务变量（例如 `REVERSE_PROXY_URL`）、上传的插件和全局设置 — 会**原样**写入在 BunkerWeb 工作进程和调度器上运行的原始 NGINX / OpenResty Lua 配置。因此，持有其中任一权限的令牌可以以 BunkerWeb 进程用户身份执行任意代码。实例写权限因另一原因等同于管理员权限：每次调用已注册实例时都会携带管理员覆盖令牌 `API_TOKEN`，调度器还会将生成的配置和缓存（包括 TLS 私钥）推送到数据库中的每个实例，因此注册单个端点即可收集全部内容：
@@ -419,7 +426,7 @@ TLS 信任也按实例存储：
   - `POST /auth`: 签发 Biscuit token；接受 Basic、表单、JSON，或当 `API_TOKEN` 匹配时的 Bearer override。
 - **Instances**
   - `GET /instances`: 列出实例及创建/最近_seen 元数据。
-  - `POST /instances`: 注册实例（hostname/port/server_name/method）。
+  - `POST /instances`: 注册实例（hostname/port/server_name/method）。 名称和 server_name 最长 256 个字符，端口范围为 1–65535；其他值会在写入前被拒绝。
   - `GET/PATCH/DELETE /instances/{hostname}`: 查看、更新可变字段或删除 API 管理的实例。
   - `DELETE /instances`: 批量删除 API 管理的实例；非 API 条目会被跳过。
   - 健康/操作：`GET /instances/ping`, `GET /instances/{hostname}/ping`, `GET /instances/{hostname}/health`, `POST /instances/reload?test=yes|no`, `POST /instances/{hostname}/reload`, `POST /instances/stop`, `POST /instances/{hostname}/stop`。
@@ -429,14 +436,14 @@ TLS 信任也按实例存储：
   - 注册：`POST /instances/{hostname}/enroll`（需要 `instances_enroll`）签发只显示一次、有时限的注册代码，可用 `ttl_seconds` 覆盖时限。`POST /instances/enroll` 接受 `{hostname, code}`，由启动中的实例兑换凭据；这是本路由器唯一没有 `Depends(guard)` 的路由，由代码的一次性使用、TTL、哈希、共享限流和 IP 白名单保护。之后实例只接受自己的凭据。`POST /instances/{hostname}/rotate` 和 `POST /instances/{hostname}/revoke` 需要 `instances_rotate`；轮换分两阶段进行，实例不可达时返回 `502`，撤销后所有连接均被拒绝。
   - `PATCH /instances/{hostname}/status`：直接设置 `up`/`down`/`failover`（调度器健康检查循环使用）。
 - **Global settings**
-  - `GET /global_settings`: 默认只返回非默认值；加 `full=true` 查看全部，加 `methods=true` 包含来源。
-  - `PATCH /global_settings`: upsert API 拥有的全局设置；只读键被拒绝。由其他来源拥有的设置（`scheduler`，即环境变量，以及 `autoconf`、`manual` 或 `wizard`）不能转交给 API：整个负载会以 `409` 拒绝，并列出每个键及其所有者。重复发送外部所有者键当前已有的值不会产生冲突。
+  - `GET /global_settings`: 默认只返回非默认值；加 `full=true` 查看全部，加 `methods=true` 包含来源。 对无权修改的调用方，机密设置（密码、私钥、令牌、URL 中的凭据）会被掩码为 `********`。
+  - `PATCH /global_settings`: upsert API 拥有的全局设置；只读键被拒绝。由其他来源拥有的设置（`scheduler`，即环境变量，以及 `autoconf`、`manual` 或 `wizard`）不能转交给 API：整个负载会以 `409` 拒绝，并列出每个键及其所有者。重复发送外部所有者键当前已有的值不会产生冲突。 只写入负载中的键，因此从 Web UI 或安装向导保存的值会保留。值违反其设置规则时返回 `400` 并指出键名，但仅当该值发生变化时才检查：原样回写已存储的值不会被拒绝。`API_HTTP_PORT` 和 `API_HTTPS_PORT` 必须为 1–65535。为机密设置回传掩码 `********` 会以 `400` 拒绝，已存储的机密不会被覆盖。
   - `GET /global_config`、`PATCH /global_config`：`GET`/`PATCH /global_settings` 的兼容别名。
   - `POST /global_settings/validate`：用 `is_valid_setting` 验证设置名及可选候选值，不持久化任何内容。
   - `PUT /global_settings/config`：一次替换完整配置环境（autoconf 和 UI 配置编辑器使用）。载荷代表完整期望状态，范围内未包含的键会被删除。会导致服务 http-01 验证不可达的配置返回 `400`；`method="autoconf"` 例外，记录冲突后仍保存，避免阻塞其余集群配置。
 - **Services**
   - `GET /services`: 列出服务（默认包含草稿）。
-  - `GET /services/{service}`: 获取非默认或完整配置（`full=true`）；`methods=true` 包含来源。
+  - `GET /services/{service}`: 获取非默认或完整配置（`full=true`）；`methods=true` 包含来源。 对无权修改的调用方，机密设置会被掩码为 `********`，与 `GET /global_settings` 相同。
   - `POST /services`: 创建服务（draft 或 online），设置变量，并原子更新 `SERVER_NAME` 清单。
   - `PATCH /services/{service}`: 重命名、更新变量、切换 draft。
   - `DELETE /services/{service}`: 删除服务及派生的配置键。
@@ -474,6 +481,7 @@ TLS 信任也按实例存储：
   - `GET /cache`: 按筛选 (`service`, `plugin`, `job_name`) 列出缓存文件；`with_data=true` 内嵌可打印内容。
   - `GET /cache/{service}/{plugin}/{job}/{file}`: 获取/下载特定缓存文件（`download=true`）。
   - `DELETE /cache` 或 `DELETE /cache/{service}/{plugin}/{job}/{file}`: 删除缓存文件并通知调度器。
+  - 敏感条目（存储名称为 `secret` 或以 `.secret` 结尾，另有保存私钥或凭据的核心条目：证书私钥、DNS 提供商凭据和 Let's Encrypt 归档、上游 mTLS 客户端密钥、CrowdSec 配置以及故障转移备份归档）：除非调用方使用 HTTP Basic 的 API 管理员身份或 `API_TOKEN`，否则 `GET /cache/{service}/{plugin}/{job}/{file}` 返回 `403`，`GET /cache?with_data=true` 省略 `data` 和 `printable`（元数据保留）。即使 Biscuit 令牌是为管理员签发的，也会被拒绝。对于不存在的敏感名称同样返回 `403`。Web UI 对其缓存页面应用相同规则：除非用户是超级管理员，否则查看和下载返回 `403`。`DELETE` 不变，仍需要 `cache_delete`。参见[敏感的作业缓存条目](plugins.md#sensitive-job-cache-entries)。
 - **Jobs**
   - `GET /jobs`: 列出作业、计划和缓存摘要。
   - `POST /jobs/run`: 将插件标记为已变更以触发关联作业。

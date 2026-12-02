@@ -160,7 +160,7 @@ Choisissez la saveur adaptée à votre environnement.
     - Fichiers de config : `/etc/bunkerweb/api.env` (créé au premier démarrage avec des defaults commentés) et `/etc/bunkerweb/api.yml`
     - Sources d’environnement : `api.env`, `variables.env`, `/run/secrets/<VAR>`, puis exportées dans le processus Gunicorn
 
-    Modifiez `/etc/bunkerweb/api.env` pour définir `API_USERNAME`/`API_PASSWORD`, la liste blanche, TLS, les limites ou `API_ROOT_PATH`, puis `systemctl reload bunkerweb-api`.
+    Modifiez `/etc/bunkerweb/api.env` pour définir `API_USERNAME`/`API_PASSWORD`, la liste blanche, TLS, les limites ou `API_ROOT_PATH`, puis `systemctl restart bunkerweb-api`.
 
 ## Authentification et autorisation
 
@@ -169,6 +169,7 @@ Choisissez la saveur adaptée à votre environnement.
 - Si le Bearer correspond à `API_TOKEN`, l’accès est total/admin. Sinon, la garde Biscuit applique les ACL.
 - Le payload Biscuit inclut utilisateur, heure, IP cliente, host, version, un rôle large `role("api_user", ["read", "write"])` et soit `admin(true)`, soit des permissions fines `api_perm(resource_type, resource_id|*, permission)`.
 - TTL : `API_BISCUIT_TTL_SECONDS` (0/off désactive l’expiration). Les clés sont sous `/var/lib/bunkerweb/.api_biscuit_private_key` et `.api_biscuit_public_key`, sauf si fournies via `BISCUIT_PRIVATE_KEY`/`BISCUIT_PUBLIC_KEY`.
+- Pour effectuer la rotation des clés, définissez `BISCUIT_PRIVATE_KEY` et `BISCUIT_PUBLIC_KEY` (les chaînes `ed25519-private/…` et `ed25519/…` d’une même paire de clés) et redémarrez l’API : elles remplacent les fichiers de clés, et tout jeton signé avec l’ancienne clé est alors refusé avec `401`. Définir une seule des deux, ou deux clés qui ne correspondent pas, arrête le démarrage avec une erreur dans le journal. Sans aucune des deux, les fichiers de clés existants restent utilisés.
 - Les endpoints d’auth ne sont exposés que lorsqu’au moins un utilisateur API existe en base.
 
 !!! tip "Démarrage auth"
@@ -193,6 +194,12 @@ Choisissez la saveur adaptée à votre environnement.
 - `resource_id` est généralement le deuxième composant de chemin (ex. `/services/{id}`) ; "*" donne un accès global.
 - Changer l'emplacement d'une ressource exige aussi une permission sur la destination. `PATCH /configs/{service}/{type}/{name}` (et `.../upload`) avec un `service` différent exige `config_update` sur le service de destination en plus du service source, et un corps sans `service` laisse la configuration dans son service actuel. Rattacher ou détacher une redirection, un pool d'upstream, un certificat ou un workflow, et nommer des services cibles lors de la création de l'un d'eux (`service_ids`, `services`), exige `service_update` sur chaque service cible, en plus de la permission sur la ressource elle-même. Un appelant qui ne l'a pas reçoit `403`.
 - Bootstrap des utilisateurs non admin et des permissions via `API_ACL_BOOTSTRAP_FILE` ou un `/var/lib/bunkerweb/api_acl_bootstrap.json` monté. Chaque utilisateur prend un `password` en clair ou un `password_hash`/`password_bcrypt` pré-haché (voir l'astuce ci-dessous).
+- Le fichier liste des droits à ajouter, en plus de ceux accordés via l’API ; ce n’est pas l’état complet souhaité. À chaque démarrage, une permission à `true` est accordée et une permission à `false` (`"config_update": false`, ou `"granted": false` dans la forme liste) est révoquée. Seul un `true` JSON accorde et seul un `false` JSON révoque : toute autre valeur (`0`, `null`, `"false"`, `"no"`, `1`, `"true"`) est ignorée, avec un avertissement dans les logs de l’API. Une permission que le fichier ne mentionne pas reste telle quelle.
+- Un `false` ne retire que le droit qu’il nomme : un droit global (`"*"`) couvre toujours tous les identifiants de ressource, et un droit limité à un identifiant continue de fonctionner après la révocation du droit global. Révoquez les deux pour retirer tout accès.
+- `"admin": false` sur un admin existant retire son indicateur admin ; l’absence de la clé `admin` ne change rien, et `"admin": true` ne promeut jamais un utilisateur existant. La rétrogradation via le fichier est à sens unique. Pour transmettre le rôle d’admin, listez l’utilisateur à rétrograder avant le nouvel admin : le fichier ne crée le nouvel utilisateur comme admin que tant qu’aucun admin n’existe, sinon comme non-admin, et l’installation reste sans admin.
+
+!!! warning "Les permissions révoquées et les rétrogradations ne valent que pour les nouveaux jetons"
+    Un jeton émis avant une révocation ou une rétrogradation conserve ses permissions (ou `admin(true)`) jusqu’à son expiration (`API_BISCUIT_TTL_SECONDS`) ou jusqu’à la rotation des clés Biscuit.
 
 !!! danger "Ces permissions d’écriture sont équivalentes à celles d’un administrateur"
     Accorder l’une des permissions suivantes revient à accorder un accès administratif complet. Le contenu qu’elles écrivent — configurations personnalisées, variables de service (par ex. `REVERSE_PROXY_URL`), plug-ins téléversés et paramètres globaux — est intégré **tel quel** dans une configuration brute NGINX / OpenResty Lua exécutée sur les workers et le scheduler BunkerWeb. Un token qui en détient une peut donc exécuter n’importe quel code avec l’utilisateur du processus BunkerWeb. Les portées d’écriture des instances sont équivalentes à des droits d’administrateur pour une autre raison : chaque appel à une instance enregistrée porte la surcharge administrateur `API_TOKEN`, et le scheduler pousse la configuration générée ainsi que le cache (y compris les clés privées TLS) vers chaque instance de la base de données ; l’enregistrement d’un seul endpoint permet donc de tout collecter :
@@ -419,7 +426,7 @@ Quand ce paramètre est défini, une requête dont l’en-tête `Host` n’est p
   - `POST /auth` : émettre des Biscuit ; accepte Basic, formulaire, JSON ou Bearer override si `API_TOKEN` correspond.
 - **Instances**
   - `GET /instances` : lister les instances avec metadata de création/dernière vue.
-  - `POST /instances` : enregistrer une instance (hostname/port/server_name/method).
+  - `POST /instances` : enregistrer une instance (hostname/port/server_name/method). Le nom et le server_name comptent au plus 256 caractères, les ports vont de 1 à 65535 ; toute autre valeur est refusée avant l’écriture.
   - `GET/PATCH/DELETE /instances/{hostname}` : inspecter, mettre à jour les champs mutables ou supprimer les instances gérées par l’API.
   - `DELETE /instances` : suppression en masse des instances gérées par l’API ; celles hors API sont ignorées.
   - Santé/actions : `GET /instances/ping`, `GET /instances/{hostname}/ping`, `GET /instances/{hostname}/health`, `POST /instances/reload?test=yes|no`, `POST /instances/{hostname}/reload`, `POST /instances/stop`, `POST /instances/{hostname}/stop`.
@@ -429,14 +436,14 @@ Quand ce paramètre est défini, une requête dont l’en-tête `Host` n’est p
   - Enrôlement : `POST /instances/{hostname}/enroll` (`instances_enroll`) émet un code à usage unique affiché une seule fois, avec `ttl_seconds` facultatif. `POST /instances/enroll`, corps `{hostname, code}`, est l'unique route de ce routeur sans `Depends(guard)` ; l'instance échange elle-même le code au démarrage. Usage unique, expiration, hachage, limiteur de débit et liste blanche IP protègent cet échange. L'instance refuse ensuite l'`API_TOKEN` global. `POST /instances/{hostname}/rotate` et `POST /instances/{hostname}/revoke` (`instances_rotate`) font pivoter ou révoquent l'identifiant. La rotation comporte deux phases et renvoie `502` si l'instance est injoignable ; toute connexion ultérieure refuse une instance révoquée.
   - `PATCH /instances/{hostname}/status` : définir directement l'état `up`/`down`/`failover`, utilisé par les contrôles de santé du scheduler.
 - **Global settings**
-  - `GET /global_settings` : par défaut uniquement les non-defaults ; ajoutez `full=true` pour tous les réglages, `methods=true` pour la provenance.
-  - `PATCH /global_settings` : upsert des globals détenus par l’API ; les clés read-only sont rejetées. Un réglage détenu par une autre source (`scheduler`, c’est-à-dire une variable d’environnement, ainsi que `autoconf`, `manual` ou `wizard`) ne peut pas être repris : la requête entière est rejetée avec `409` et indique chaque clé et son propriétaire. Renvoyer la valeur déjà détenue par une clé externe ne crée pas de conflit.
+  - `GET /global_settings` : par défaut uniquement les non-defaults ; ajoutez `full=true` pour tous les réglages, `methods=true` pour la provenance. Les réglages secrets (mots de passe, clés privées, jetons, identifiants dans une URL) sont masqués en `********` pour un appelant qui ne peut pas les modifier.
+  - `PATCH /global_settings` : upsert des globals détenus par l’API ; les clés read-only sont rejetées. Un réglage détenu par une autre source (`scheduler`, c’est-à-dire une variable d’environnement, ainsi que `autoconf`, `manual` ou `wizard`) ne peut pas être repris : la requête entière est rejetée avec `409` et indique chaque clé et son propriétaire. Renvoyer la valeur déjà détenue par une clé externe ne crée pas de conflit. Seules les clés envoyées sont écrites : les valeurs enregistrées depuis l’UI web ou l’assistant sont conservées. Une valeur qui enfreint la règle de son réglage est refusée avec `400` en nommant la clé, mais seulement si elle change : une valeur enregistrée renvoyée telle que lue n’est pas refusée. `API_HTTP_PORT` et `API_HTTPS_PORT` doivent valoir 1–65535. Le masque `********` renvoyé pour un réglage secret est refusé avec `400` : le secret enregistré n’est jamais écrasé.
   - `GET /global_config`, `PATCH /global_config` : alias rétrocompatibles de `GET`/`PATCH /global_settings`.
   - `POST /global_settings/validate` : valider un nom de paramètre et éventuellement sa valeur avec `is_valid_setting`, sans rien enregistrer.
   - `PUT /global_settings/config` : remplacer l'environnement de configuration complet (autoconf et éditeur de configuration UI). Le corps représente tout l'état souhaité : toute clé omise dans le périmètre est supprimée. Une configuration empêchant le défi http-01 d'un service est refusée (`400`), sauf avec `method="autoconf"` : le conflit est alors journalisé et la configuration enregistrée pour ne pas bloquer le reste de la flotte.
 - **Services**
   - `GET /services` : lister les services (brouillons inclus par défaut).
-  - `GET /services/{service}` : récupérer les non-defaults ou la config complète (`full=true`) ; `methods=true` inclut la provenance.
+  - `GET /services/{service}` : récupérer les non-defaults ou la config complète (`full=true`) ; `methods=true` inclut la provenance. Les réglages secrets sont masqués en `********` pour un appelant qui ne peut pas les modifier, comme pour `GET /global_settings`.
   - `POST /services` : créer un service (draft ou online), définir des variables et mettre à jour `SERVER_NAME` de façon atomique.
   - `PATCH /services/{service}` : renommer, mettre à jour les variables, basculer le draft.
   - `DELETE /services/{service}` : supprimer le service et les clés dérivées de config.
@@ -474,6 +481,7 @@ Quand ce paramètre est défini, une requête dont l’en-tête `Host` n’est p
   - `GET /cache` : lister les fichiers de cache avec filtres (`service`, `plugin`, `job_name`) ; `with_data=true` intègre le contenu imprimable.
   - `GET /cache/{service}/{plugin}/{job}/{file}` : récupérer/télécharger un fichier de cache spécifique (`download=true`).
   - `DELETE /cache` ou `DELETE /cache/{service}/{plugin}/{job}/{file}` : supprimer des fichiers de cache et notifier le scheduler.
+  - Entrées sensibles (nom stocké `secret` ou se terminant par `.secret`, plus des entrées du cœur contenant des clés privées ou des identifiants : clés privées de certificats, identifiants des fournisseurs DNS et archive Let's Encrypt, clés clientes mTLS vers l’upstream, configuration CrowdSec et archive de sauvegarde de failover) : `GET /cache/{service}/{plugin}/{job}/{file}` renvoie `403` et `GET /cache?with_data=true` omet `data` et `printable` (les métadonnées restent), sauf si l’appelant utilise HTTP Basic comme administrateur de l’API ou l’`API_TOKEN`. Un jeton Biscuit est refusé même s’il a été émis pour un administrateur. Le `403` est aussi renvoyé pour un nom sensible qui n’existe pas. L’interface web applique la même règle à sa page de cache : l’affichage et le téléchargement renvoient `403` sauf pour un super administrateur. `DELETE` est inchangé et exige toujours `cache_delete`. Voir [Entrées sensibles du cache des jobs](plugins.md#sensitive-job-cache-entries).
 - **Jobs**
   - `GET /jobs` : lister jobs, plannings et résumés de cache.
   - `POST /jobs/run` : marquer des plugins comme modifiés pour déclencher les jobs associés.

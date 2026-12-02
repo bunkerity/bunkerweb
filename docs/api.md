@@ -160,7 +160,7 @@ Choose the flavor that matches your environment.
     - Config files: `/etc/bunkerweb/api.env` (auto-created with commented defaults on first start) and `/etc/bunkerweb/api.yml`
     - Environment sources: `api.env`, `variables.env`, `/run/secrets/<VAR>`, then exported to the Gunicorn process
 
-    Edit `/etc/bunkerweb/api.env` to set `API_USERNAME`/`API_PASSWORD`, allowlist, TLS, rate limits, or `API_ROOT_PATH`, then `systemctl reload bunkerweb-api`.
+    Edit `/etc/bunkerweb/api.env` to set `API_USERNAME`/`API_PASSWORD`, allowlist, TLS, rate limits, or `API_ROOT_PATH`, then `systemctl restart bunkerweb-api`.
 
 ## Authentication and authorization
 
@@ -169,6 +169,7 @@ Choose the flavor that matches your environment.
 - If the Bearer token matches `API_TOKEN`, access is full/admin. Otherwise the Biscuit guard enforces ACL.
 - Biscuit payload includes user, time, client IP, host, version, a coarse `role("api_user", ["read", "write"])`, and either `admin(true)` or fine-grained `api_perm(resource_type, resource_id|*, permission)`.
 - TTL is `API_BISCUIT_TTL_SECONDS` (0/off disables expiry). Keys live at `/var/lib/bunkerweb/.api_biscuit_private_key` and `.api_biscuit_public_key` unless provided via `BISCUIT_PRIVATE_KEY`/`BISCUIT_PUBLIC_KEY`.
+- To rotate the keys, set both `BISCUIT_PRIVATE_KEY` and `BISCUIT_PUBLIC_KEY` (the `ed25519-private/…` and `ed25519/…` strings of one key pair) and restart the API: they replace the key files, and every token signed with the previous key is then refused with `401`. Setting only one of them, or two keys that do not match, stops the start with an error in the log. With neither set, the existing key files keep being used.
 - Auth endpoints are exposed only when at least one API user exists in the database.
 
 !!! tip "Auth quickstart"
@@ -193,6 +194,12 @@ Choose the flavor that matches your environment.
 - `resource_id` is usually the second path component (e.g. `/services/{id}`); `"*"` grants global access.
 - Changing where a resource lives needs permission on the destination too. `PATCH /configs/{service}/{type}/{name}` (and `.../upload`) with a different `service` needs `config_update` on the destination service as well as on the source, and a body without `service` keeps the config in its current service. Attaching or detaching a redirect, an upstream pool, a certificate or a workflow, and naming target services when creating one (`service_ids`, `services`), needs `service_update` on every target service in addition to the permission on the resource itself. A caller without it gets `403`.
 - Bootstrap non-admin users and grants with `API_ACL_BOOTSTRAP_FILE` or a mounted `/var/lib/bunkerweb/api_acl_bootstrap.json`. Each user takes a plaintext `password` or a pre-hashed `password_hash`/`password_bcrypt` (see tip below).
+- The file lists grants to add, next to grants made through the API; it is not the full desired state. At each start a permission set to `true` is granted and a permission set to `false` (`"config_update": false`, or `"granted": false` in the list form) is revoked. Only a JSON `true` grants and only a JSON `false` revokes: any other value (`0`, `null`, `"false"`, `"no"`, `1`, `"true"`) is ignored with a warning in the API logs. A permission the file does not mention is left as it is.
+- A `false` removes only the grant it names: a global grant (`"*"`) still covers every resource id, and a scoped grant still works after the global one is revoked. Revoke both to remove all access.
+- `"admin": false` on an existing admin removes its admin flag; an absent `admin` key changes nothing, and `"admin": true` never promotes an existing user. Demotion through the file is one-way. To hand the admin role over, list the user to demote before the new admin: the file creates the new user as an admin only while no admin exists, otherwise as a non-admin, and the install is left with no admin.
+
+!!! warning "Revoked permissions and demotions apply to new tokens only"
+    A token issued before a revocation or a demotion keeps its permissions (or `admin(true)`) until it expires (`API_BISCUIT_TTL_SECONDS`) or the Biscuit keys are rotated.
 
 !!! danger "These write permissions are admin-equivalent"
     Granting any of the following is equivalent to granting full administrative access. The content they write — custom configs, service variables (e.g. `REVERSE_PROXY_URL`), uploaded plugins, and global settings — is rendered **verbatim** into raw NGINX / OpenResty Lua configuration that runs on the BunkerWeb workers and scheduler. A token holding one of them can therefore execute arbitrary code as the BunkerWeb process user. The instance write scopes are admin-equivalent for a different reason: every call to a registered instance carries the `API_TOKEN` admin override, and the scheduler pushes the generated configuration and the cache (TLS private keys included) to every instance in the database, so registering a single endpoint collects all of it:
@@ -417,7 +424,7 @@ When set, a request whose `Host` header is not in the list is answered `400 Inva
   - `POST /auth`: issue Biscuit tokens; accepts Basic, form, JSON, or Bearer override when `API_TOKEN` matches.
 - **Instances**
   - `GET /instances`: list instances with creation/last-seen metadata.
-  - `POST /instances`: register an instance (hostname/port/server_name/method).
+  - `POST /instances`: register an instance (hostname/port/server_name/method). Names and server names take at most 256 characters, ports 1–65535; anything else is refused before the write.
   - `GET/PATCH/DELETE /instances/{hostname}`: inspect, update mutable fields, or delete API-managed instances.
   - `DELETE /instances`: bulk delete API-managed instances; non-API entries are skipped.
   - `PUT /instances/bulk`: bulk-reconcile instances by `method` (used by autoconf). Refuses `method="ui"` or `method="manual"` — either would delete-and-recreate every enrolled row of that kind, wiping its minted credential.
@@ -427,14 +434,14 @@ When set, a request whose `Host` header is not in the list is answered `400 Inva
   - `GET /instances/{hostname}/health` forwards what the instance says about itself — `ok`, `loading` or `reloading` — where `ping` only answers "reachable". An instance that restarted stays in `loading` until it receives a configuration, and in that state its timer-driven plugins are disabled, so the scheduler uses this to decide whether to re-push. Both routes need the `instances_read` permission.
   - A reload against a busy instance is retried rather than reported failed, so the worst-case latency of `POST /instances/{hostname}/reload` (and the fleet-wide `POST /instances/reload`) is ~54s, not the ~35s a fixed-lock read would suggest — a caller with a shorter timeout may see one reported as failed while it is only slow.
 - **Global settings**
-  - `GET /global_settings`: non-defaults by default; add `full=true` for all settings, `methods=true` to include provenance.
-  - `PATCH /global_settings`: upsert API-owned globals; read-only keys are rejected. A setting owned by another source (`scheduler`, i.e. an environment variable, plus `autoconf`, `manual`, `wizard`) cannot be taken over: the whole payload is rejected with `409` naming each key and its owner, and nothing is written. Re-sending a value a foreign-owned key already holds is not a conflict.
+  - `GET /global_settings`: non-defaults by default; add `full=true` for all settings, `methods=true` to include provenance. Secret settings (passwords, private keys, tokens, credentials inside URLs) are masked as `********` for a caller who may not update them.
+  - `PATCH /global_settings`: upsert API-owned globals; read-only keys are rejected. A setting owned by another source (`scheduler`, i.e. an environment variable, plus `autoconf`, `manual`, `wizard`) cannot be taken over: the whole payload is rejected with `409` naming each key and its owner, and nothing is written. Re-sending a value a foreign-owned key already holds is not a conflict. Only the posted keys are written, so values saved from the Web UI or the setup wizard are kept. A value that fails its setting rule is refused with `400` naming the key, but only when it changes: a stored value sent back as read is not refused. `API_HTTP_PORT` and `API_HTTPS_PORT` must be 1–65535. The mask `********` sent back for a secret setting is refused with `400`, so a read-then-write client cannot overwrite the stored secret.
   - `GET /global_config`, `PATCH /global_config`: aliases of `GET`/`PATCH /global_settings`, kept for backward compatibility.
   - `POST /global_settings/validate`: validate a setting name and, optionally, a candidate value against `is_valid_setting`, without persisting anything.
   - `PUT /global_settings/config`: replace the complete config environment in one call (used by autoconf to persist its merged configuration; the UI's config editor uses it too). Unlike `PATCH`, the payload IS the whole desired state — any in-scope key it omits is deleted. Refuses (`400`) a configuration that would strand a service's http-01 challenge, except for `method="autoconf"`, where the conflict is logged and saved anyway rather than leaving the rest of the fleet unconfigured.
 - **Services**
   - `GET /services`: list services (include drafts by default).
-  - `GET /services/{service}`: fetch non-defaults or full config (`full=true`); `methods=true` includes provenance.
+  - `GET /services/{service}`: fetch non-defaults or full config (`full=true`); `methods=true` includes provenance. Secret settings are masked as `********` for a caller who may not update them, as in `GET /global_settings`.
   - `POST /services`: create a service (draft or online), set variables, and update `SERVER_NAME` roster atomically.
   - `PATCH /services/{service}`: rename, update variables, toggle draft.
   - `DELETE /services/{service}`: remove service and derived config keys.
@@ -472,6 +479,7 @@ When set, a request whose `Host` header is not in the list is answered `400 Inva
   - `GET /cache`: list cache files with filters (`service`, `plugin`, `job_name`); `with_data=true` embeds printable content.
   - `GET /cache/{service}/{plugin}/{job}/{file}`: fetch/download a specific cache file (`download=true`).
   - `DELETE /cache` or `DELETE /cache/{service}/{plugin}/{job}/{file}`: delete cache files and notify scheduler.
+  - Sensitive entries (stored name `secret` or ending in `.secret`, plus core entries holding private keys or credentials: certificate private keys, DNS-provider credentials and the Let's Encrypt archive, the upstream mTLS client keys, the CrowdSec configuration and the failover backup archive): `GET /cache/{service}/{plugin}/{job}/{file}` returns `403` and `GET /cache?with_data=true` omits `data` and `printable` (the metadata stays), unless the caller used HTTP Basic as an API administrator or the `API_TOKEN`. A Biscuit token is refused even when issued to an administrator. The `403` is also returned for a sensitive name that does not exist. The Web UI applies the same rule to its cache page: viewing and downloading return `403` unless the user is a super administrator. `DELETE` is unchanged and still needs `cache_delete`. See [Sensitive job-cache entries](plugins.md#sensitive-job-cache-entries).
 - **Jobs**
   - `GET /jobs`: list jobs, schedules, and cache summaries.
   - `GET /jobs/{name}/last-run`: the newest persisted run for one job.
