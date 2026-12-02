@@ -5,6 +5,8 @@ import __future__
 from pathlib import Path
 from unittest.mock import Mock
 
+from env_file import ENV_FORMAT_MARKER, format_env_line
+
 ROOT = Path(__file__).resolve().parents[3]
 JOB = ROOT / "src/common/core/jobs/jobs/push-configs.py"
 
@@ -20,6 +22,8 @@ def functions():
         LOGGER=Mock(),
         DEVNULL=-3,
         STDOUT=-2,
+        ENV_FORMAT_MARKER=ENV_FORMAT_MARKER,
+        format_env_line=format_env_line,
     )
     exec(compile(tree, str(JOB), "exec", flags=__future__.annotations.compiler_flag), namespace)
     return namespace

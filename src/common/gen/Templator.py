@@ -27,6 +27,7 @@ if deps_path not in sys_path:
 from common_utils import effective_cpu_count  # type: ignore
 from logger import getLogger  # type: ignore
 from common_utils import get_integration  # type: ignore
+from env_file import format_env_lines  # type: ignore
 from default_server import (  # type: ignore
     DEFAULT_SERVER_ID,
     DEFAULT_SERVER_STREAM_TLS_SETTINGS,
@@ -824,6 +825,39 @@ class Templator:
             dropped.extend(f"{server}_{key}" for key in inherited_port_keys(inherited, self._server_specific_config.get(server, {})))
         return dropped
 
+    def _forged_variable_keys(self) -> List[str]:
+        """Keys whose value would declare another setting once `variables.env` is read back.
+
+        The file is line-oriented (`KEY=VALUE` per line), so a value carrying a line break defines whatever
+        `NAME=...` its next line spells, whatever the plugin regex of the setting said. The Configurator refuses
+        such values on the environment path, but the scheduler path renders straight from the database and never
+        goes through it. Templator knows no setting types, and a `file` setting legitimately holds a multi-line PEM
+        block whose lines are inert, so the test is on the effect: a continuation line is refused only when the
+        name before its first `=` is a setting this render knows, with or without a service prefix or a numeric
+        suffix. A trailing line break (a Kubernetes block scalar leaves one) is not a continuation.
+        """
+        known = set(self._full_config)
+
+        def is_known(name: str) -> bool:
+            candidates = {name}
+            head, _, tail = name.rpartition("_")
+            if head and tail.isdigit():
+                candidates.add(head)
+            for candidate in candidates:
+                if candidate in known or any(candidate[i + 1 :] in known for i, char in enumerate(candidate) if char == "_"):
+                    return True
+            return False
+
+        forged = []
+        for key, value in self._full_config.items():
+            if not isinstance(value, str):
+                continue
+            # splitlines() breaks on every separator a reader may honour (\r, \x0b, \x1c, \x85, \u2028 ...), not only \n.
+            continuation = value.rstrip("\r\n").splitlines()[1:]
+            if any("=" in line and is_known(line.partition("=")[0]) for line in continuation):
+                forged.append(key)
+        return forged
+
     def _write_config(self) -> None:
         """Write the configuration to a variables.env file.
 
@@ -847,11 +881,16 @@ class Templator:
         """
         real_path = self._output / "variables.env"
         tmp_path = real_path.with_name(".variables.env.tmp")
+        forged = self._forged_variable_keys()
+        if forged:
+            # Names only: the values may be secrets. Aborting keeps the previous configuration live on every instance.
+            raise ValueError(f"Refusing to write {real_path}: the value of {', '.join(sorted(forged))} carries a line break that would declare another setting")
         try:
             real_path.parent.mkdir(parents=True, exist_ok=True)
             inherited_ports = frozenset(self._inherited_port_keys())
-            config_lines = [f"{k}={v}\n" for k, v in self._full_config.items() if k not in inherited_ports]
-            tmp_path.write_text("".join(config_lines))
+            # A value holding a line break is written as one `bw-b64:` line (src/common/utils/env_file.py), so it can neither
+            # split into a second record nor come back different from the Lua and the Python readers.
+            tmp_path.write_text(format_env_lines({k: v for k, v in self._full_config.items() if k not in inherited_ports}))
             tmp_path.replace(real_path)
         except IOError as e:
             with suppress(OSError):
@@ -1046,13 +1085,28 @@ class Templator:
             full_config = self._get_server_config(server, self._global_only_full_config, self._server_specific_full_config.get(server, {}))
             default_config = self._get_server_config(server, self._global_only_default_config, self._server_specific_default_config.get(server, {}))
 
+        if full_config.get("SERVER_TYPE", "http") == "http" and full_config.get("USE_REVERSE_PROXY") == full_config.get("USE_PROXY_CACHE") == "yes":
+            for key, host in full_config.items():
+                if not key.startswith("REVERSE_PROXY_HOST") or host == "":
+                    continue
+                suffix = key[18:]
+                if suffix and not suffix.startswith("_"):
+                    continue
+                setting = f"REVERSE_PROXY_BUFFERING{suffix}"
+                if full_config.get(setting, "yes") == "no":
+                    logger.warning(
+                        f"Service {server}: {setting}=no with USE_PROXY_CACHE=yes; new responses are not cached while response buffering is off "
+                        "unless the upstream enables response buffering."
+                    )
+
         server_custom_undefined = create_custom_undefined_class(default_config)
 
         template_vars = self._base_template_vars.copy()
         template_vars["all"] = full_config
         template_vars.update(config)
-        # Set AFTER update(config) on purpose: this is a derived variable, never a setting, and a
-        # configuration key must not be able to shadow it.
+        # Set AFTER update(config) on purpose: these are derived variables, never settings, and a
+        # configuration key must not be able to shadow them.
+        template_vars["global_config"] = self._global_only_full_config
         template_vars["STREAM_REUSEPORT_PORTS"] = self._stream_reuseport_ports.get(server, frozenset())
 
         for template in templates:

@@ -175,7 +175,9 @@ def build_env_style_key_rx(*, with_service_prefix: bool, types: Tuple[str, ...] 
     config.
     """
     alternation = "|".join(sorted((t.upper() for t in types), key=len, reverse=True))
-    prefix = r"(?P<service>[0-9a-z\.-]*)_?" if with_service_prefix else ""
+    # A colon belongs only to a bare lowercase IPv6 service name, the same shape `env_file.KEY_RX` reads (dev 07904aeb7). Both branches are bounded and cannot overlap
+    # on a ":" (the first has none), so a long hostile name is still matched in linear time.
+    prefix = r"(?P<service>(?:[0-9a-z\.-]+|(?:[0-9a-f]{0,4}:){2,7}[0-9a-f]{0,4})?)_?" if with_service_prefix else ""
     return re_compile(rf"^{prefix}CUSTOM_CONF_(?P<type>{alternation})_(?P<name>.+)\Z")
 
 

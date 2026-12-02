@@ -16,6 +16,8 @@ import sys
 from pathlib import Path as RealPath
 from unittest.mock import Mock
 
+from io import StringIO
+
 import pytest
 
 _ROOT = RealPath(__file__).resolve().parents[3]
@@ -49,6 +51,9 @@ def _fake_variables_path_factory():
         def exists(self):
             # No `/usr/share/bunkerweb/db`: only the no-database branch is under test here.
             return False
+
+        def open(self, *args, **kwargs):
+            return StringIO(content)
 
         def read_text(self, encoding=None):
             return content
