@@ -22,7 +22,7 @@ runner. Same approach as ``tests/unit/common/test_regex_match_memoize.py``.
 
 import re
 from pathlib import Path
-from typing import Dict, List, Set  # noqa: F401  (the extracted signatures annotate with these)
+from typing import Dict, List, Optional, Set  # noqa: F401  (the extracted signatures annotate with these)
 
 import pytest
 
@@ -49,7 +49,7 @@ def _load():
         assert found, f"{what} not found in certbot-new.py -- renamed or restructured?"
         chunks.append(found.group(0))
     logger = _Logger()
-    namespace = {"defaultdict": __import__("collections").defaultdict, "LOGGER": logger, "Dict": Dict, "List": List, "Set": Set}
+    namespace = {"defaultdict": __import__("collections").defaultdict, "LOGGER": logger, "Dict": Dict, "List": List, "Optional": Optional, "Set": Set}
     exec("\n".join(chunks), namespace)  # noqa: S102  -- the code under test, read from the repo
     return namespace["extract_wildcard_groups"], logger
 

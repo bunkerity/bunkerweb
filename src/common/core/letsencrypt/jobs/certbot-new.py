@@ -5,12 +5,13 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timedelta
 from ipaddress import ip_address
 from json import dumps, loads
-from os import getenv, sep
+from os import getenv, scandir, sep
 from os.path import join
 from pathlib import Path
-from re import MULTILINE, search
+from re import MULTILINE, finditer, search
+from shlex import quote
 from subprocess import DEVNULL, PIPE, STDOUT, Popen, run
-from sys import exit as sys_exit, path as sys_path
+from sys import executable as sys_executable, exit as sys_exit, path as sys_path
 from time import sleep
 from threading import Event, Lock, Thread
 from traceback import format_exc
@@ -72,12 +73,62 @@ MONITOR_STOP = Event()
 MONITOR_THREAD: Optional[Thread] = None
 
 
+def hook_command(script: str) -> str:
+    # certbot runs a hook through a shell, so the shebang would pick the system python3 (3.9 on RHEL 9), which cannot import the bundled deps
+    return f"{quote(sys_executable)} {quote(JOBS_PATH.joinpath(script).as_posix())}"
+
+
 def _monitor_certbot_progress() -> None:
     while not MONITOR_STOP.wait(10):
         with RUNNING_LOCK:
             running = RUNNING_CERTBOT
         if running > 0:
             LOGGER.info("⏳ Still generating certificate(s)...")
+
+
+def retained_credential_files(data_path: Path, cache_path: Path) -> Optional[Set[str]]:
+    """Names of the files in `cache_path` that a lineage still in `data_path/renewal` needs to renew.
+
+    A renewal conf points at its credentials file (`dns_multi_credentials`), and that file names the provider's sidecars (the google service-account JSON) by their
+    path in `cache_path`. This is the truth about what a surviving certificate renews with: it does not depend on whether this run issued anything, so a failed
+    renewal or SAN expansion (previous certificate still served) keeps its files. Returns None when anything it must read cannot be read (the `renewal` directory, a
+    conf, a credentials file, the cache directory): an unreadable source hides what it references, so the caller must not delete anything on that basis. The
+    directories are listed with `scandir`, not `glob`: `glob` swallows the `PermissionError` of an unreadable directory and answers "empty". Only a `renewal`
+    directory that does not exist (a fresh install, no lineage yet) is an empty answer.
+    """
+    kept: Set[str] = set()
+    try:
+        with scandir(data_path.joinpath("renewal")) as entries:
+            confs = sorted(entry.name for entry in entries if entry.name.endswith(".conf"))
+    except FileNotFoundError:
+        return kept
+    except OSError:
+        return None
+    sidecars: Optional[Set[str]] = None
+    for conf_name in confs:
+        try:
+            content = data_path.joinpath("renewal", conf_name).read_text()
+        except (OSError, UnicodeDecodeError):
+            return None
+        for match in finditer(r"^dns_\w+_credentials\s*=\s*(\S+)$", content, MULTILINE):
+            credentials = Path(match.group(1))
+            if credentials.parent != cache_path:
+                continue
+            kept.add(credentials.name)
+            try:
+                body = credentials.read_text()
+            except FileNotFoundError:
+                continue
+            except (OSError, UnicodeDecodeError):
+                return None
+            if sidecars is None:
+                try:
+                    with scandir(cache_path) as entries:
+                        sidecars = {entry.name for entry in entries if entry.name.endswith(".json")}
+                except OSError:
+                    return None
+            kept.update(name for name in sidecars if cache_path.joinpath(name).as_posix() in body)
+    return kept
 
 
 def start_progress_monitor() -> None:
@@ -623,7 +674,7 @@ def build_service_config(service: str) -> Tuple[List[str], Dict[str, Union[str, 
     }
 
 
-def extract_wildcard_groups(domains: List[str], service: str) -> Dict[str, List[str]]:
+def extract_wildcard_groups(domains: List[str], service: str, rejected: Optional[Set[str]] = None) -> Dict[str, List[str]]:
     cleaned_labels: List[Tuple[List[str], bool]] = []
 
     for domain in domains:
@@ -652,7 +703,7 @@ def extract_wildcard_groups(domains: List[str], service: str) -> Dict[str, List[
         grouped[key].append(labels)
 
     for labels_list in grouped.values():
-        for base in _determine_wildcard_bases(labels_list, service):
+        for base in _determine_wildcard_bases(labels_list, service, rejected):
             base = base.strip(".")
             if not base:
                 continue
@@ -682,7 +733,7 @@ def certificate_fingerprint(config: Dict[str, Union[str, bool, int, Dict[str, st
     )
 
 
-def build_service_entries(service: str) -> Dict[str, Dict[str, Union[str, bool, int, Dict[str, str]]]]:
+def build_service_entries(service: str, rejected: Optional[Set[str]] = None) -> Dict[str, Dict[str, Union[str, bool, int, Dict[str, str]]]]:
     server_names, base_config = build_service_config(service)
     if not server_names:
         return {}
@@ -694,7 +745,8 @@ def build_service_entries(service: str) -> Dict[str, Dict[str, Union[str, bool, 
 
     entries: Dict[str, Dict[str, Union[str, bool, int, Dict[str, str]]]] = {}
     if base_config["wildcard"]:
-        wildcard_groups = extract_wildcard_groups(list(unique_names), service)
+        # A refused group is a failure of the run only for a service that asked for a certificate.
+        wildcard_groups = extract_wildcard_groups(list(unique_names), service, rejected if base_config["activated"] else None)
         if not wildcard_groups and base_config["activated"]:
             LOGGER.warning(f"[Service: {service}] No valid wildcard groups found, skipping generation.")
         for base, names in wildcard_groups.items():
@@ -709,7 +761,7 @@ def build_service_entries(service: str) -> Dict[str, Dict[str, Union[str, bool, 
     return entries
 
 
-def load_services(server_names: str) -> Dict[str, Dict[str, Union[str, bool, int, Dict[str, str]]]]:
+def load_services(server_names: str, rejected: Optional[Set[str]] = None) -> Dict[str, Dict[str, Union[str, bool, int, Dict[str, str]]]]:
     """Return the certificate lineages to handle, keyed by lineage name, for the SERVER_NAME setting."""
     services: Dict[str, Dict[str, Union[str, bool, int, Dict[str, str]]]] = {}
     # Single-site: the other SERVER_NAME entries are aliases of the first, which names the lineage.
@@ -717,7 +769,7 @@ def load_services(server_names: str) -> Dict[str, Dict[str, Union[str, bool, int
         if not service.strip():
             continue
 
-        for cert_name, config in build_service_entries(service).items():
+        for cert_name, config in build_service_entries(service, rejected).items():
             if cert_name in services:
                 if certificate_fingerprint(services[cert_name]) == certificate_fingerprint(config):
                     merged = normalize_server_names(services[cert_name]["server_names"]) | normalize_server_names(config["server_names"])
@@ -729,7 +781,7 @@ def load_services(server_names: str) -> Dict[str, Dict[str, Union[str, bool, int
     return services
 
 
-def _determine_wildcard_bases(labels_list: List[List[str]], service: str) -> Set[str]:
+def _determine_wildcard_bases(labels_list: List[List[str]], service: str, rejected: Optional[Set[str]] = None) -> Set[str]:
     if not labels_list:
         return set()
 
@@ -763,10 +815,10 @@ def _determine_wildcard_bases(labels_list: List[List[str]], service: str) -> Set
                 "(a wildcard matches a single label); skipping this group, nothing is issued for any of those "
                 "names until they are split into separate services."
             )
-            # dev 0af49ac8b threads a `rejected_services` set from here into its
-            # `misconfigured_services` report. 1.7 has no `misconfigured` flag and no
-            # `list_misconfigured` reporter (see the note in build_base_config), so the refusal
-            # signals through this error plus the empty group, exactly like the unissuable case.
+            # Dev threads a `rejected_services` set from here into its `misconfigured_services` report. 1.7 has no `misconfigured`
+            # flag, so the refused group goes to the caller's `rejected` set, which the main flow folds into the failure bit.
+            if rejected is not None:
+                rejected.add(f"*.{base}")
             return set()
         return {base}
 
@@ -935,9 +987,9 @@ def certbot_new(
                 "--manual",
                 "--preferred-challenges=http",
                 "--manual-auth-hook",
-                JOBS_PATH.joinpath("certbot-auth.py").as_posix(),
+                hook_command("certbot-auth.py"),
                 "--manual-cleanup-hook",
-                JOBS_PATH.joinpath("certbot-cleanup.py").as_posix(),
+                hook_command("certbot-cleanup.py"),
             ]
         )
 
@@ -1069,9 +1121,13 @@ try:
         LOGGER.warning("No services found, exiting...")
         sys_exit(0)
 
-    services = load_services(server_names)
+    rejected_groups: Set[str] = set()
+    services = load_services(server_names, rejected_groups)
 
     if not any(service["activated"] for service in services.values()):
+        if rejected_groups:
+            # Nothing is left to issue, but a refused wildcard group is a failed run, not a run with nothing to do.
+            sys_exit(2)
         LOGGER.info("No services uses Let's Encrypt, skipping generation of new certificates...")
         sys_exit(0)
 
@@ -1372,6 +1428,10 @@ try:
         if failed_any:
             status = 3 if issued_any else 2
 
+    if rejected_groups:
+        # The refusal was logged where it was decided. Adding the bit keeps an issued certificate published (1 | 2 = 3).
+        status |= 2
+
     # A purge during the loop above strands every renewal conf naming that account, and the persist
     # at the end refuses an inconsistent tree, so leaving the repair to the next run would never let
     # the purge reach the DB row: the dead account would come back with every restore.
@@ -1380,20 +1440,6 @@ try:
         sanitized_lineages = sorted(set(sanitized_lineages) | set(sanitize_and_persist(JOB, DATA_PATH, LOGGER)))
 
     if CACHE_PATH.is_dir():
-        # * Clean up unused credential files
-        used_credential_files = set()
-        for config in services.values():
-            if config.get("exists") and config.get("challenge") == "dns" and config.get("provider"):
-                used_credential_files.add(
-                    f"credentials_{bytes_hash(config['provider'].get_formatted_credentials(), algorithm='sha256')[:12]}.{config['provider'].get_file_type()}"
-                )
-
-        for ext in ("*.ini", "*.env", "*.json"):
-            for file in CACHE_PATH.glob(ext):
-                if file.name not in used_credential_files:
-                    JOB.del_cache(file.name)
-                    LOGGER.debug(f"Removed unused credential file: {file.name}")
-
         # * Clearing all no longer needed certificates
         if not listing_ok:
             LOGGER.warning("Skipping the cleanup of old certificates: the certificate listing failed, so nothing can be declared unused.")
@@ -1414,6 +1460,42 @@ try:
                             LOGGER.error(f"Failed to delete certificate for {service} and nothing was purged; manual cleanup may be required.")
                     else:
                         LOGGER.info(f"Certificate for {service} deleted successfully.")
+
+        # * Clean up unused credential files
+        used_credential_files = set()
+        for config in services.values():
+            if config.get("exists") and config.get("challenge") == "dns" and config.get("provider"):
+                provider = config["provider"]
+                used_credential_files.add(f"credentials_{bytes_hash(provider.get_formatted_credentials(), algorithm='sha256')[:12]}.{provider.get_file_type()}")
+                # The sidecars (the google service-account JSON) are read by the next renewal through the path in the credentials file: the *.json sweep below must not take them.
+                used_credential_files.update(provider.sidecars)
+
+        # What a lineage that survives this run renews with, whether or not this run issued it: a failed renewal or expansion leaves the previous certificate
+        # served and its renewal conf pointing at the credentials. Read after the lineage clearing above, so a deleted lineage keeps nothing.
+        retained_credential_names = retained_credential_files(DATA_PATH, CACHE_PATH)
+        if retained_credential_names is None:
+            # The retained set is unknown, so nothing can be declared unused: no listing for deletion at all. Building a keep-set from a first listing and sweeping a second one
+            # would delete a credential another process wrote between the two.
+            LOGGER.warning(
+                "Skipping the cleanup of unused credential files: the renewal directory, a renewal configuration or a credentials file could not be read, so nothing can be declared unused."
+            )
+        else:
+            used_credential_files |= retained_credential_names
+
+            for ext in ("*.ini", "*.env", "*.json"):
+                for file in CACHE_PATH.glob(ext):
+                    if file.name not in used_credential_files:
+                        # Database first: the file only goes once its row is gone, so a refused row cannot leave a file that the next disk scan no longer sees
+                        # while a later restore from the database brings it back.
+                        deleted, _error = JOB.del_cache(file.name, db_first=True)
+                        if deleted:
+                            LOGGER.debug(f"Removed unused credential file: {file.name}")
+                        else:
+                            LOGGER.error(
+                                f"Could not remove the unused credential file {file.name}: the database refused the deletion, it is retried on the next run."
+                            )
+                            LOGGER.debug(f"Refused deletion of {file.name}: {_error}")
+                            status |= 2
 
         # * Persist ZeroSSL API key hash tracking (for change-triggered renewals)
         updated_zerossl_api_key_hashes = {key: value for key, value in zerossl_api_key_hashes.items() if key in services}
@@ -1444,7 +1526,8 @@ try:
         # the certs from both disk and DB.
         if not JOB.restore_ok:
             LOGGER.error("Skipping db cache update: initial cache restore failed, refusing to overwrite good DB state with current disk state.")
-            status = 2
+            # A failure, yet a certificate issued above stays reported as a change: 1 | 2 = 3, as for a refused cache write below.
+            status |= 2
         elif not sanitized_lineages and (not DATA_PATH.is_dir() or not any(DATA_PATH.glob("live/*/fullchain.pem"))):
             # Skip the "no live certs" persist only when nothing was sanitized; if a broken lineage
             # was quarantined we must still write the cleaned tree back so it can't be restored again.
@@ -1470,6 +1553,8 @@ try:
                     cached, err = JOB.cache_dir(DATA_PATH)
                 if not cached:
                     LOGGER.error(f"Error while saving data to db cache : {err}")
+                    # A refused write is a failed run, yet a certificate issued above is on disk: 1 | 2 = 3 still publishes it, 2 alone would strand it.
+                    status |= 2
                 else:
                     LOGGER.info("Successfully saved data to db cache")
                     try:

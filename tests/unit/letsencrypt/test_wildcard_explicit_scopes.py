@@ -19,7 +19,7 @@ import re
 import shutil
 import subprocess
 from pathlib import Path
-from typing import Dict, List, Set, Tuple  # noqa: F401  (the extracted signatures annotate with these)
+from typing import Dict, List, Optional, Set, Tuple  # noqa: F401  (the extracted signatures annotate with these)
 
 import pytest
 
@@ -53,7 +53,7 @@ def _job_grouping():
         assert found, f"{what} not found in certbot-new.py -- renamed or restructured?"
         chunks.append(found.group(0))
     logger = _Logger()
-    namespace = {"defaultdict": defaultdict, "LOGGER": logger, "Dict": Dict, "List": List, "Set": Set, "Tuple": Tuple}
+    namespace = {"defaultdict": defaultdict, "LOGGER": logger, "Dict": Dict, "List": List, "Optional": Optional, "Set": Set, "Tuple": Tuple}
     exec("\n".join(chunks), namespace)  # noqa: S102  -- the code under test, read from the repo
     return namespace["extract_wildcard_groups"], logger
 
