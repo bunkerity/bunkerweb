@@ -356,11 +356,12 @@ class GatewayController(KubernetesController):
                         break
                     self._logger.error(f"Error while probing {plural} in Gateway API {version}: {e.status} - {e.reason}")
                     self._logger.debug(format_exc())
-                    break
+                    # A transient failure must not read as "CRD absent": that would disable the resource until the next restart.
+                    raise
                 except Exception as e:
                     self._logger.error(f"Unexpected error while probing {plural} in Gateway API {version}: {e}")
                     self._logger.debug(format_exc())
-                    break
+                    raise
 
         return resource_versions
 
@@ -407,9 +408,13 @@ class GatewayController(KubernetesController):
         except ApiException as e:
             self._logger.error(f"API error listing {plural}: {e.status} - {e.reason}")
             self._logger.debug(format_exc())
+            # Only a vanished resource is an empty list: any other failure aborts discovery so the saved routing survives.
+            if e.status != 404:
+                raise
         except Exception as e:
             self._logger.error(f"Unexpected error listing {plural}: {e}")
             self._logger.debug(format_exc())
+            raise
         return []
 
     def _get_gateways(self) -> Dict[Tuple[str, str], Dict[str, Any]]:

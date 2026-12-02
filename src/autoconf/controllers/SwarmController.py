@@ -113,19 +113,23 @@ class SwarmController(Controller):
         """
         Fetch Swarm services labeled as 'bunkerweb.INSTANCE'.
         """
-        # Reset before the pass, not after: `_to_instances` appends one id per service and the
+        # Reset before `_to_instances` runs, not after: it appends one id per service and the
         # base class calls it once per service per pass. Without this the list grew without bound
         # for the lifetime of the process, and a *deleted* service kept satisfying the event
-        # filter in `__process_event` because its id was still in there.
+        # filter in `__process_event` because its id was still in there. Only after a successful
+        # listing: a failed one keeps the known ids, so a later removal event is not dropped.
+        services = self._get_controller_swarm_services(label_key="bunkerweb.INSTANCE")
         self.__swarm_instances = []
-        return self._get_controller_swarm_services(label_key="bunkerweb.INSTANCE")
+        return services
 
     def _get_controller_services(self) -> List[Service]:
         """
         Fetch Swarm services labeled as 'bunkerweb.SERVER_NAME'.
         """
+        services = self._get_controller_swarm_services(label_key="bunkerweb.SERVER_NAME")
+        # Cleared only after a successful listing: a failed one keeps the known ids, so a later removal event is not dropped.
         self.__swarm_services = []
-        return self._get_controller_swarm_services(label_key="bunkerweb.SERVER_NAME")
+        return services
 
     def _to_instances(self, controller_instance) -> List[dict]:
         # R6 -- a BunkerWeb instance service MUST be `mode: global`. The hostname registered for

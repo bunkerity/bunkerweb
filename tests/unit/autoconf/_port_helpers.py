@@ -3,6 +3,7 @@
 import importlib.util
 import sys
 from pathlib import Path
+from threading import Lock
 from types import ModuleType, SimpleNamespace as NS
 from unittest.mock import Mock, patch
 
@@ -69,4 +70,7 @@ def bare_controller(cls=K8S.KubernetesController):
     controller._domain_name = "cluster.local"
     controller._use_fqdn = True
     controller._get_controller_services = lambda: []
+    controller._internal_lock = Lock()
+    controller._pending_apply = False
+    controller._apply_retry_at = None
     return controller

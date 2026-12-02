@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 
+from copy import deepcopy
 from datetime import datetime
 from os import getenv
 from time import sleep
@@ -12,6 +13,55 @@ from logger import getLogger  # type: ignore
 
 
 class Config:
+    # Shared with Kubernetes conflict logs; sensitive values stay hidden at every log level.
+    _SENSITIVE_KEY_SUBSTRINGS = (
+        "PASSWORD",
+        "SECRET",
+        "TOKEN",
+        "API_KEY",
+        "PRIVATE_KEY",
+        "_KEY_DATA",
+        "CREDENTIAL",
+        "LICENSE",
+        "DATABASE_URI",
+        "AUTH_BASIC",
+        "HEADER_VALUE",
+    )
+
+    @classmethod
+    def _is_sensitive_key(cls, key: Any) -> bool:
+        return any(marker in str(key).upper() for marker in cls._SENSITIVE_KEY_SUBSTRINGS)
+
+    @classmethod
+    def _redact_secrets(cls, value: Any, key: Any = "") -> Any:
+        if cls._is_sensitive_key(key):
+            return "<redacted>"
+        if isinstance(value, dict):
+            return {k: cls._redact_secrets(v, k) for k, v in value.items()}
+        if isinstance(value, (list, tuple)):
+            return [cls._redact_secrets(v, key) for v in value]
+        return value
+
+    @staticmethod
+    def _log_configs(configs: Dict[str, Dict[str, bytes]]) -> dict:
+        # Custom config bodies can contain arbitrary secrets: only log file names.
+        return {kind: sorted(files) for kind, files in configs.items()}
+
+    @staticmethod
+    def _instance_targets(instances: List[Dict[str, Any]]) -> list:
+        # Match API/DB push targets, including 1.7's per-instance credential reconciliation.
+        return sorted(
+            (
+                instance.get("hostname", ""),
+                str(instance.get("env", {}).get("API_HTTP_PORT", 5000)),
+                instance.get("env", {}).get("API_LISTEN_HTTPS", "no") == "yes",
+                str(instance.get("env", {}).get("API_HTTPS_PORT", 5443)),
+                instance.get("env", {}).get("API_SERVER_NAME", "bwapi"),
+                instance.get("env", {}).get("API_TOKEN") or "",
+            )
+            for instance in instances
+        )
+
     def __init__(self, ctrl_type: Union[Literal["docker"], Literal["swarm"], Literal["kubernetes"]], *, api_client):
         self._type = ctrl_type
         self.__logger = getLogger("CONFIG")
@@ -32,8 +82,14 @@ class Config:
         self.__configs = {config_type: {} for config_type in self._supported_config_types}
         self.__config = {}
         self.__extra_config = {}
+        # Outcome of the writes of an apply that could not finish: the change signal the scheduler still has to receive,
+        # and the apply intent (first/force) that must not be lost. `_pending_changes()` is already the scheduler-flag helper.
+        self._unsignaled_changes: set = set()
+        self._unsignaled_plugins: set = set()
+        self._pending_first = False
+        self._pending_force = False
 
-        # Signature (set of valid setting ids) as of the last successful apply. Used to detect when
+        # Signature (set of valid setting ids) as of the last persisted config. Used to detect when
         # the available settings change out-of-band (e.g. a PRO license became valid and its
         # settings landed in the DB, an external plugin was added, or PRO expired) so labels that
         # were previously dropped as invalid can be re-evaluated. None until the first apply.
@@ -57,16 +113,20 @@ class Config:
             self._settings.update(plugin.get("settings", {}))
 
     def settings_changed(self) -> bool:
-        """Whether the set of valid setting ids differs from the last successful apply.
+        """Whether the set of valid setting ids differs from the last persisted config.
 
         Returns False until the first apply has recorded a baseline (signature is None), so the
         recheck worker never fires before initial_apply has run.
         """
         return self._applied_settings_signature is not None and frozenset(self._settings) != self._applied_settings_signature
 
-    def __get_full_env(self) -> dict:
+    def has_pending_work(self) -> bool:
+        """Whether a change signal or a retained apply intent still needs a retry."""
+        return bool(self._unsignaled_changes or self._unsignaled_plugins or self._pending_first or self._pending_force)
+
+    def __get_full_env(self, services: List[Dict[str, str]]) -> dict:
         config = {"SERVER_NAME": "", "MULTISITE": "yes"}
-        for service in self.__services:
+        for service in services:
             server_name = service["SERVER_NAME"].split(" ")[0]
             if not server_name:
                 continue
@@ -79,7 +139,7 @@ class Config:
                 continue
             api_services.append(server_name)
 
-        for service in self.__services:
+        for service in services:
             server_name = service["SERVER_NAME"].split(" ")[0]
             if not server_name:
                 continue
@@ -101,7 +161,8 @@ class Config:
                             is_global = True
                             self.__logger.warning(f"Variable {variable} is a global value and will be applied globally")
                     if not success:
-                        self.__logger.warning(f"Variable {variable}: {value} is not a valid autoconf setting ({err}), ignoring it")
+                        reason = "<redacted>" if self._is_sensitive_key(variable) else err
+                        self.__logger.warning(f"Variable {variable} is not a valid autoconf setting ({reason}), ignoring it")
                         continue
 
                 # Canonicalize the value to its stored form (boolean aliases -> yes/no,
@@ -146,6 +207,9 @@ class Config:
         configs = configs or {}
         extra_config = extra_config or {}
 
+        if self.has_pending_work():
+            return True
+
         # Every comparison here is the SAME one apply() makes on the same value a few lines down,
         # and that is the whole requirement: a difference update_needed can see but apply() cannot
         # act on never converges. apply() is what stores the new value, so when it declines to
@@ -157,23 +221,23 @@ class Config:
         # labels dict that the daemon happened to serialise in another order (see
         # DockerController._to_services, which iterates `controller_service.labels.items()`), read
         # as a change while apply()'s `!=` compared them by value and found them equal.
-        if self.__instances != instances:
-            self.__logger.debug(f"Instances changed: {self.__instances} -> {instances}")
+        if self._instance_targets(self.__instances) != self._instance_targets(instances):
+            self.__logger.debug(f"Instances changed: {self._redact_secrets(self.__instances)} -> {self._redact_secrets(instances)}")
             return True
 
         if self.__services != services:
-            self.__logger.debug(f"Services changed: {self.__services} -> {services}")
+            self.__logger.debug(f"Services changed: {self._redact_secrets(self.__services)} -> {self._redact_secrets(services)}")
             return True
 
         # Same story for the custom configs, and this is the one the Autoconf CI arm actually
         # tripped over: the identical set of configs, enumerated in another order, read as a change
         # on every poll and the controller re-applied on every poll.
         if self.__configs != configs:
-            self.__logger.debug(f"Configs changed: {self.__configs} -> {configs}")
+            self.__logger.debug(f"Configs changed: {self._log_configs(self.__configs)} -> {self._log_configs(configs)}")
             return True
 
         if set(map(str, self.__extra_config.items())) != set(map(str, extra_config.items())):
-            self.__logger.debug(f"Extra config changed: {self.__extra_config} -> {extra_config}")
+            self.__logger.debug(f"Extra config changed: {self._redact_secrets(self.__extra_config)} -> {self._redact_secrets(extra_config)}")
             return True
 
         return False
@@ -275,6 +339,8 @@ class Config:
         force: bool = False,
     ) -> bool:
         success = True
+        first = self._pending_first = first or self._pending_first
+        force = self._pending_force = force or self._pending_force
 
         if not self._check_api_available():
             return False
@@ -284,38 +350,34 @@ class Config:
         configs = configs or {}
         extra_config = extra_config or {}
 
+        # A baseline advances only once the write it stands for succeeded: moving it first made update_needed() report
+        # "nothing changed" after a failed save, so the change was never written again (#4107).
         changes = []
-        if instances != self.__instances or first:
-            self.__instances = instances
+        if first or self._instance_targets(instances) != self._instance_targets(self.__instances):
             changes.append("instances")
         if services != self.__services or first:
-            self.__services = services
             changes.append("services")
         if configs != self.__configs or first:
-            self.__configs = configs
             changes.append("custom_configs")
         if extra_config != self.__extra_config or first:
             changes.append("extra_config")
         # force=True re-validates labels even when instances/services are unchanged: this is how a
         # now-valid PRO label (or any label that became valid after the settings set changed) gets
         # picked up, since __get_full_env() re-checks every label against the current DB settings.
+        new_env = self.__config
         if "instances" in changes or "services" in changes or "extra_config" in changes or force:
-            old_env = self.__config.copy()
-            new_env = self.__get_full_env() | extra_config
-            if old_env != new_env or first:
-                self.__config = new_env
+            new_env = self.__get_full_env(services) | extra_config
+            if self.__config != new_env or first:
                 changes.append("config")
-            if "extra_config" in changes:
-                self.__extra_config = extra_config.copy()
 
         custom_configs = []
         if "custom_configs" in changes:
-            for config_type in self.__configs:
+            for config_type in configs:
                 if config_type not in self._supported_config_types:
                     self.__logger.warning(f"Unsupported custom config type: {config_type}")
                     continue
 
-                for file, data in self.__configs[config_type].items():
+                for file, data in configs[config_type].items():
                     site = None
                     name = file
                     if "/" in file:
@@ -326,31 +388,46 @@ class Config:
                     config_value = data.decode("utf-8") if isinstance(data, bytes) else data
                     custom_configs.append({"value": config_value, "exploded": [site, config_type, name.replace(".conf", "")]})
 
+        # Writes can commit before a later write or the notification fails: keep their signal until it is acknowledged.
+        self._unsignaled_changes.update(changes)
+
         # update instances via API
         if "instances" in changes:
-            self.__logger.debug(f"Updating instances via API: {self.__instances}")
-            err = self._api.update_instances(self.__instances, "autoconf", changed=False)
+            self.__logger.debug(f"Updating instances via API: {self._redact_secrets(instances)}")
+            err = self._api.update_instances(instances, "autoconf", changed=False)
             if err:
+                success = False
                 self.__logger.error(f"Failed to update instances: {err}")
+            else:
+                self.__instances = deepcopy(instances)
 
         # save config via API
-        changed_plugins = []
+        config_saved = "config" not in changes
         if "config" in changes:
-            self.__logger.debug(f"Saving config via API: {self.__config}")
-            err = self._api.save_config(self.__config, "autoconf", changed=False, disable_cleanup=self._disable_cleanup)
+            self.__logger.debug(f"Saving config via API: {self._redact_secrets(new_env)}")
+            err = self._api.save_config(new_env, "autoconf", changed=False, disable_cleanup=self._disable_cleanup)
             if isinstance(err, str):
                 success = False
                 self.__logger.error(f"Can't save config via API: {err}, config may not work as expected")
             else:
-                changed_plugins = err
+                self._unsignaled_plugins.update(err or ())
+                config_saved = True
+
+        if config_saved:
+            # These inputs share one settings write; the other writers and the signal have their own outcome.
+            self.__services, self.__extra_config, self.__config = deepcopy((services, extra_config, new_env))
+            # Baseline for the recheck worker: it only re-fires when the valid settings set changes again.
+            self._applied_settings_signature = frozenset(self._settings)
 
         # save custom configs via API
         if "custom_configs" in changes:
-            self.__logger.debug(f"Saving custom configs via API: {custom_configs}")
+            self.__logger.debug(f"Saving custom configs via API: {[config['exploded'] for config in custom_configs]}")
             err = self._api.save_custom_configs(custom_configs, "autoconf", changed=False, disable_cleanup=self._disable_cleanup)
             if err:
                 success = False
                 self.__logger.error(f"Can't save autoconf custom configs via API: {err}, custom configs may not work as expected")
+            else:
+                self.__configs = deepcopy(configs)
 
         # signal changes via API -- only when there is something to signal. An EMPTY list is not
         # "no changes" by the time it reaches the database: Database.checked_changes() starts with
@@ -359,17 +436,23 @@ class Config:
         # flags, which makes the scheduler re-dispatch its whole job batch -- turning "nothing
         # happened" into the most expensive possible outcome. The `or [...]` default is right for
         # its other callers, so the guard belongs here, at the one call site that can produce [].
-        if changes:
-            ret = self._api.checked_changes(changes, plugins_changes=changed_plugins, value=True)
+        if self._unsignaled_changes:
+            ret = self._api.checked_changes(
+                changes + sorted(self._unsignaled_changes.difference(changes)), plugins_changes=self._unsignaled_plugins.copy(), value=True
+            )
             if ret:
+                success = False
                 self.__logger.error(f"An error occurred when setting the changes to checked via API : {ret}")
+            else:
+                self._unsignaled_changes.clear()
+                self._unsignaled_plugins.clear()
 
-            self.__logger.info("Successfully saved new configuration 🚀")
+            if success:
+                self.__logger.info("Successfully saved new configuration 🚀")
 
         if success:
-            # Record the settings baseline so the recheck worker only re-fires when the valid
-            # settings set actually changes again (not after every normal apply).
-            self._applied_settings_signature = frozenset(self._settings)
+            self._pending_first = False
+            self._pending_force = False
 
         return success
 

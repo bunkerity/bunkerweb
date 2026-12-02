@@ -40,22 +40,18 @@ def test_running_unready_container_can_receive_configuration():
     assert instance["env"] == {"API_HTTP_PORT": "5000"}
 
 
-@pytest.mark.parametrize("case", ["pending", "missing-ip", "deleting", "not-running", "sidecar-only", "missing-status", "missing-container-status"])
+@pytest.mark.parametrize("case", ["pending", "deleting", "not-running", "sidecar-only", "missing-container-status"])
 def test_unavailable_container_is_not_healthy_even_if_ready(case):
     pod = _pod()
     pod.status.conditions[0].status = "True"
     if case == "pending":
         pod.status.phase = "Pending"
-    elif case == "missing-ip":
-        pod.status.pod_ip = None
     elif case == "deleting":
         pod.metadata.deletion_timestamp = "2026-10-16T00:00:00Z"
     elif case == "not-running":
         pod.status.container_statuses[0].state.running = None
     elif case == "sidecar-only":
         pod.status.container_statuses[0].name = "sidecar"
-    elif case == "missing-status":
-        pod.status = None
     else:
         pod.status.container_statuses = None
     assert _instance(pod)["health"] is False

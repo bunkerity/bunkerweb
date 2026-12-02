@@ -57,7 +57,7 @@ All controllers share a debounced loop (2-second window):
 4. Sleep until the window passes with no new event.
 5. Re-discover instances, services and configs from the platform.
 6. If `update_needed()` reports changes, `apply()`.
-7. `apply()` calls `save_config()`, `save_custom_configs()`, `update_instances()`, then `checked_changes()` to signal the Scheduler.
+7. `apply()` calls `update_instances()`, `save_config()`, `save_custom_configs()`, then `checked_changes()` to signal the Scheduler. Each baseline (`__instances`, `__services` plus `__config`, `__configs`) advances only after its own write succeeded, so a failed write is compared as changed and written again. An unacknowledged signal and a `first`/`force` intent stay pending (`has_pending_work()`) until a later apply delivers them. Kubernetes retries a failed or raised reconciliation after 10 seconds through the pending-backend worker, and the settings recheck worker applies pending work.
 
 Docker and Swarm share one debounce/batch/apply loop, `Controller._run_event_loop`. They used to carry near-identical copies, so a fix to one bypassed the other — **do not re-inline it**.
 
@@ -70,7 +70,7 @@ Docker and Swarm share one debounce/batch/apply loop, `Controller._run_event_loo
 
 ### Kubernetes
 
-- **KubernetesController** (base): watches Pods, ConfigMaps, Services and Secrets; `get_configs()` returns both extra settings (from `settings`-type ConfigMaps) and custom configs; detects the LoadBalancer IP for status patching. Watches request a 45-second server timeout, retain resource versions across reconnects and reset them on `410 Gone`. Calls use 10-second connect and 60-second read timeouts plus TCP keepalives.
+- **KubernetesController** (base): watches Pods, ConfigMaps, Services and Secrets; `get_configs()` returns both extra settings (from `settings`-type ConfigMaps) and custom configs; detects the LoadBalancer IP for status patching. Watches request a 45-second server timeout and bookmarks, and retain resource versions across reconnects. On `410 Gone` a watch resumes from the version of a one-item list, requests one resync and backs off on repeated expiry. A pod without an IP is not registered as an instance, and `get_instances()` does not fall back to stored rows while one waits for its IP. Calls use 10-second connect and 60-second read timeouts plus TCP keepalives.
 - **IngressController**: translates Ingress rules into `REVERSE_PROXY_HOST_N`/`REVERSE_PROXY_URL_N`, handles TLS secrets, supports `KUBERNETES_INGRESS_CLASS` filtering.
 - **GatewayController**: Gateway API with HTTPRoute, GRPCRoute, TLSRoute, TCPRoute and UDPRoute. Auto-detects the available CRD versions, resolves listeners for hostname/port/protocol/TLS and caches gateways per cycle. A separate worker publishes GatewayClass/Gateway conditions, listeners, route parents and LoadBalancer addresses outside the apply lock. Status requires class ownership even when routing accepts other classes; namespace and annotation filters still apply. It needs `get/list/watch` on `gatewayclasses` and `patch` on Gateway API status subresources. Status-only watch echoes do not trigger configuration writes.
 

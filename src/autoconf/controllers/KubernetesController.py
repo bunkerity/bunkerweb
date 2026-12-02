@@ -2,7 +2,6 @@
 
 from contextlib import suppress
 from ipaddress import ip_address
-from logging import DEBUG
 from os import getenv, sep
 from pathlib import Path
 from re import match as re_match, split as re_split, sub as re_sub
@@ -26,6 +25,9 @@ HEALTHY_PATH = Path(sep, "var", "tmp", "bunkerweb", "autoconf.healthy")
 
 # Reconnect before common 60-second infrastructure idle cutoffs; keep the read timeout longer.
 WATCH_TIMEOUT_SECONDS = 45
+
+# Longest pause, in seconds, between two watch restarts when the API server keeps answering 410 (version expired).
+EXPIRED_WATCH_MAX_BACKOFF = 30
 
 # Bound calls made under the shared lock, including connections dropped without a reset.
 API_REQUEST_TIMEOUT = (10, 60)
@@ -234,30 +236,9 @@ class KubernetesController(Controller):
     # cross-namespace check at the top of the merge loop short-circuits first.
     _CONFLICT_LOG_SKIP_KEYS = frozenset({"SERVER_NAME", "NAMESPACE"})
 
-    # Substrings that mark an annotation value as sensitive. Conflict logs that
-    # would otherwise echo the old/new value verbatim substitute "<redacted>"
-    # for any key matching one of these substrings, so secrets do not leak into
-    # scheduler logs that may be shipped to centralized log sinks. Operators
-    # who need the raw values for debugging can drop the controller logger to
-    # DEBUG (the most verbose level the project ships) — the redaction is
-    # bypassed in that mode.
-    _SENSITIVE_KEY_SUBSTRINGS = ("PASSWORD", "SECRET", "TOKEN", "API_KEY", "PRIVATE_KEY", "AUTH_BASIC")
-
     def _format_conflict_value(self, key: str, value) -> str:
-        """Return ``repr(value)`` unless ``key`` looks sensitive.
-
-        When the controller logger is enabled for ``DEBUG`` the original value
-        is always shown — operators on debug/trace verbosity have explicitly
-        opted into verbose output, so silent redaction would defeat the purpose
-        of turning the level up in the first place.
-        """
-        if self._logger.isEnabledFor(DEBUG):
-            return repr(value)
-        upper_key = key.upper()
-        for marker in self._SENSITIVE_KEY_SUBSTRINGS:
-            if marker in upper_key:
-                return "'<redacted>'"
-        return repr(value)
+        """Use the shared secret-name policy even at DEBUG verbosity."""
+        return "'<redacted>'" if self._is_sensitive_key(key) else repr(value)
 
     def _merge_services_by_server_name(self, services: list) -> list:
         """Merge services that share the same primary SERVER_NAME.
@@ -403,13 +384,16 @@ class KubernetesController(Controller):
         pod_ip = status.pod_ip if status else None
         pod_name = controller_instance.metadata.name
         namespace = controller_instance.metadata.namespace
+        if not pod_ip:
+            # A pod name never resolves: the pod is registered once its IP is known, and get_instances() must not
+            # fall back to stored rows meanwhile.
+            self._instances_pending = True
+            self._logger.debug(f"Skipping pod {namespace}/{pod_name} because it has no IP")
+            return []
+
         instance = {
             "name": pod_name,
-            "hostname": (
-                f"{(pod_ip.replace('.', '-').replace(':', '-') if pod_ip else pod_name)}.{namespace}.pod.{self._domain_name}"
-                if self._use_fqdn
-                else (pod_ip or pod_name)
-            ),
+            "hostname": f"{pod_ip.replace('.', '-').replace(':', '-')}.{namespace}.pod.{self._domain_name}" if self._use_fqdn else pod_ip,
             "health": False,
             "type": "pod",
             "env": {},
@@ -431,7 +415,6 @@ class KubernetesController(Controller):
             instance["health"] = bool(
                 status
                 and status.phase == "Running"
-                and pod_ip
                 and not controller_instance.metadata.deletion_timestamp
                 and any(c.name == pod.name and c.state and c.state.running is not None for c in status.container_statuses or [])
             )
@@ -675,8 +658,33 @@ class KubernetesController(Controller):
             path.write_text("ok")
             self._logger.info(f"Kubernetes watch {watch_type} is streaming again, autoconf marked healthy")
 
+    def _current_resource_version(self, what) -> Optional[str]:
+        """The API server's current resourceVersion for this kind, from a one-item list.
+
+        A watch resumed from it skips the replay of every existing object that a watch without a
+        resourceVersion starts with. None when it cannot be read: the caller then falls back to that replay."""
+        try:
+            listing = what(limit=1, _request_timeout=API_REQUEST_TIMEOUT)
+            # Typed lists expose .metadata.resource_version, the Gateway API wrappers return a plain dict.
+            if isinstance(listing, dict):
+                return (listing.get("metadata") or {}).get("resourceVersion") or None
+            return getattr(getattr(listing, "metadata", None), "resource_version", None) or None
+        except Exception as e:
+            self._logger.debug(f"Could not read the current resourceVersion: {e}")
+            return None
+
+    def _request_resync(self) -> None:
+        """Ask for one reconciliation from the live state, through the worker tick that retries deferred applies.
+
+        Used after an expired watch: events between the expired version and the new one are gone for good,
+        and the reconciliation reads every object again, so it covers them."""
+        with self._internal_lock:
+            self._pending_apply = True
+            self._apply_retry_at = time()
+
     def _get_stream_with_retries(self, watch_type, what, retries=5):
         attempt = 0
+        expired = 0  # consecutive expired watches, drives the backoff
         ignored = False
         stream = watch.Watch()
         while attempt < retries:
@@ -686,18 +694,39 @@ class KubernetesController(Controller):
                     self._logger.info(f"Starting Kubernetes watch for {watch_type}, attempt {attempt + 1}/{retries}")
                 ignored = False
                 for event in stream.stream(
-                    what, resource_version=stream.resource_version, timeout_seconds=WATCH_TIMEOUT_SECONDS, _request_timeout=API_REQUEST_TIMEOUT
+                    what,
+                    resource_version=stream.resource_version,
+                    timeout_seconds=WATCH_TIMEOUT_SECONDS,
+                    allow_watch_bookmarks=True,
+                    _request_timeout=API_REQUEST_TIMEOUT,
                 ):
                     # Custom-object wrappers lack the return-type metadata Watch uses to track versions.
                     raw_object = event.get("raw_object") if isinstance(event, dict) else None
                     metadata = raw_object.get("metadata") if isinstance(raw_object, dict) else None
                     if isinstance(metadata, dict) and metadata.get("resourceVersion"):
                         stream.resource_version = metadata["resourceVersion"]
+                    # A bookmark only moves the resourceVersion forward: it is not a change of any object.
+                    if isinstance(event, dict) and event.get("type") == "BOOKMARK":
+                        continue
                     yield event
             except ApiException as e:
+                # 410 arrives as an ERROR event inside the stream ("Expired: too old resource version")
+                # or as the HTTP status of the watch request itself: both mean the version is gone.
                 if e.status == 410:
+                    if time() - started >= WATCH_TIMEOUT_SECONDS // 2:
+                        expired = 0
+                    expired += 1
+                    stream.resource_version = self._current_resource_version(what)
                     self._logger.debug(f"{e.reason} while watching {watch_type}, resetting watch stream")
-                    stream.resource_version = None
+                    # Even when the version could not be read: the replay that follows reports only what still
+                    # exists, so an object deleted during the gap would stay deployed without this reconciliation.
+                    self._request_resync()
+                    if expired == 1:
+                        self._logger.info(f"Kubernetes watch for {watch_type} expired, resuming from resourceVersion {stream.resource_version}")
+                    else:
+                        delay = min(2 ** (expired - 2), EXPIRED_WATCH_MAX_BACKOFF)
+                        self._logger.warning(f"Kubernetes watch for {watch_type} expired {expired} times in a row, retrying in {delay} seconds...")
+                        sleep(delay)
                     ignored = True
                     attempt += 1
                     continue
@@ -717,6 +746,7 @@ class KubernetesController(Controller):
                 if time() - started >= WATCH_TIMEOUT_SECONDS // 2:
                     self._mark_healthy(watch_type)
                     attempt = 0
+                    expired = 0
                     continue
             attempt += 1
             self._logger.warning(f"Retrying {watch_type} in 5 seconds...")
@@ -802,16 +832,21 @@ class KubernetesController(Controller):
                                 try:
                                     ret = self.apply_config()
                                     if not ret:
+                                        self._retry_apply_later()
                                         self._logger.error("Error while deploying new configuration ...")
                                     else:
                                         self._logger.info("Successfully deployed new configuration")
 
                                         self._set_autoconf_loaded()
                                 except BaseException as e:
+                                    self._retry_apply_later()
                                     self._logger.debug(format_exc())
                                     self._logger.error(f"Exception while deploying new configuration :\n{e}")
                                 applied = True
                     except BaseException:
+                        if not applied:
+                            # Discovery or the comparison failed: no watch event will report it again.
+                            self._retry_apply_later()
                         self._logger.error(f"Exception while processing Kubernetes event ({watch_type}) :\n{format_exc()}")
                     finally:
                         if applied and not listening_logged:
@@ -947,8 +982,13 @@ class KubernetesController(Controller):
                 self._logger.error(f"Error in pending backends worker: {e}")
             sleep(0.5)
 
+    def _retry_apply_later(self) -> None:
+        """Keep a failed reconciliation pending: the retry worker runs it in 10 s without another watch event."""
+        self._pending_apply = True
+        self._apply_retry_at = time() + 10
+
     def _retry_deferred_apply(self) -> None:
-        """Retry a busy-scheduler deferral even when no watch receives another event."""
+        """Retry an apply deferred by a busy scheduler or a failed reconciliation, even when no watch receives another event."""
         retry_at = self._apply_retry_at
         if retry_at is None or time() < retry_at:
             return
@@ -963,8 +1003,8 @@ class KubernetesController(Controller):
         dropped rule and no fresh watch event arrives, we would wait forever —
         so we run an apply directly here under the internal lock.
         """
-        try:
-            with self._internal_lock:
+        with self._internal_lock:
+            try:
                 if not self._pending_apply:
                     return
                 self._pending_apply = False
@@ -988,16 +1028,19 @@ class KubernetesController(Controller):
                 try:
                     ret = self.apply_config()
                     if not ret:
+                        self._retry_apply_later()
                         self._logger.error("Backend retry worker: error while deploying new configuration")
                     else:
                         self._logger.info("Backend retry worker: successfully deployed recovered configuration")
                         self._set_autoconf_loaded()
                 except BaseException as e:
+                    self._retry_apply_later()
                     self._logger.debug(format_exc())
                     self._logger.error(f"Backend retry worker: exception while deploying new configuration: {e}")
-        except BaseException as e:
-            self._logger.debug(format_exc())
-            self._logger.error(f"Backend retry worker: unexpected error: {e}")
+            except BaseException as e:
+                self._retry_apply_later()
+                self._logger.debug(format_exc())
+                self._logger.error(f"Backend retry worker: unexpected error: {e}")
 
     def _get_loadbalancer_ip(self, name: str, namespace: str) -> Optional[List[str]]:
         try:
