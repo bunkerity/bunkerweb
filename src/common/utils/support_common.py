@@ -26,11 +26,16 @@ LIBRARIES = ("flask", "werkzeug", "flask-login", "flask-session", "flask-wtf", "
 
 REDACTED = "[REDACTED]"
 _KEYWORDS = r"(?:token|key|secret|password|passwd|session|csrf|cookie|authorization)"
-_KEY = rf"[\w.\-]*{_KEYWORDS}[\w.\-]*"
+# A whole run of name characters that holds a keyword. The lookahead is atomic: the run is read once and a failed head after it does not retry
+# every keyword position inside it (`token` * n cost quadratic time as `[\w.\-]*keyword[\w.\-]*`).
+_KEY = rf"(?=[\w.\-]*{_KEYWORDS})[\w.\-]+"
 # The userinfo is read like SQLAlchemy reads a database URI: a username without any of `:/?#@`, then `:` and a password that may hold `/`, `?` and `#`
 # up to the first "@". Later "@" of the host segment are redacted too, so an "@" inside the password leaks nothing.
 # The username goes too: it is often the credential itself (https://<token>@host).
-_URI_USERINFO = re_compile(r"(?P<scheme>[A-Za-z][A-Za-z0-9+.\-]*://)[^\s:/?#@]*(?::[^\s@]*)?@(?:[^\s/?#@]*@)*")
+# Anchored at the start of the scheme run (lookbehind): a long run of scheme characters is read once, not from every position. Matches run on text
+# cut after its last "@" (_redact_uri_userinfo), where every match ends.
+_URI_USERINFO = re_compile(r"(?<![A-Za-z0-9+.\-])(?P<scheme>[A-Za-z0-9+.\-]+://)[^\s:/?#@]*(?::[^\s@]*)?@(?:[^\s/?#@]*@)*")
+_NON_SPACE = re_compile(r"\S+")
 _AUTH_QUOTED = r"\"(?:\\.|[^\"\\\r\n])*\"|'[^'\r\n]*'"
 _AUTH_ITEM = rf"(?:{_AUTH_QUOTED}|[^\s&,\"'])+"
 _AUTH_NAME = rf"(?:{_AUTH_QUOTED}|[^\s&,\"'=])+"
@@ -45,18 +50,20 @@ _AUTH_HEADER = re_compile(
 _BEARER = re_compile(r"\b(?P<scheme>bearer)[ \t]+[A-Za-z0-9._~+/=\-]{4,}", IGNORECASE)
 _BASIC = re_compile(r"\b(?P<scheme>basic)[ \t]+(?=[A-Za-z0-9+/]*[0-9+/=])[A-Za-z0-9+/]{8,}={0,2}", IGNORECASE)
 _COOKIE = re_compile(r"(?P<head>\b(?:set-)?cookie\b[ \t]*[:=][ \t]*)[^\r\n]+", IGNORECASE)
+# The request or response body of a JSON audit record, for a line that does not parse (cut, corrupt): the escaped body cannot be scanned
+_JSON_BODY = re_compile(r"(?P<head>\"body\"[ \t]*:[ \t]*)\"(?:\\.|[^\"\\])*(?:\"|$)", IGNORECASE)
+_JSON_DEPTH = 4
 _JSON_PAIR = re_compile(rf"(?P<head>[\"'](?:{_KEY})[\"'][ \t]*:\s*)(?:\"(?:\\.|[^\"\\])*\"|'(?:\\.|[^'\\])*'|[^\s,}}\]]+)", IGNORECASE)
 _KEY_VALUE = re_compile(
     rf"(?<![\w.\-])(?P<head>{_KEY}[ \t]*[=:][ \t]*)(?!\[REDACTED)(?:\"[^\"\n]*\"|'[^'\n]*'|[^\s&;,\"')\]}}]+)",
     IGNORECASE,
 )
+# A whole run of name characters that holds a percent-encoded octet, read once like _KEY (a start after every "%" cost quadratic time)
+_OCTET = re_compile(r"[0-9A-Fa-f]{2}")
+_ENCODED_RUN = r"(?=[\w.\-+%]*%[0-9A-Fa-f]{2})[\w.\-+%]+"
 # The key may be quoted (`{"pass%77ord": "..."}`): the quote closing it belongs to the head
-_ENCODED_KEY_VALUE = re_compile(
-    rf"(?<![\w.\-])(?P<key>[\w.\-+]*%[0-9A-Fa-f]{{2}}[\w.\-+%]*)(?P<head>[\"']?[ \t]*[=:][ \t]*)(?!\[REDACTED)(?:{_AUTH_QUOTED}|[^\s&;,\"')\]}}]+)"
-)
-_STRUCTURED_HEAD = re_compile(
-    rf"(?<![\w.\-])(?P<head>[\"']?(?:{_KEY}|(?P<encoded>[\w.\-+]*%[0-9A-Fa-f]{{2}}[\w.\-+%]*))[\"']?[ \t]*[:=]\s*)(?=[\[{{(])", IGNORECASE
-)
+_ENCODED_KEY_VALUE = re_compile(rf"(?<![\w.\-+%])(?P<key>{_ENCODED_RUN})(?P<head>[\"']?[ \t]*[=:][ \t]*)(?!\[REDACTED)(?:{_AUTH_QUOTED}|[^\s&;,\"')\]}}]+)")
+_STRUCTURED_HEAD = re_compile(rf"(?<![\w.\-])(?P<head>[\"']?(?:{_KEY}|(?<![\w.\-+%])(?P<encoded>{_ENCODED_RUN}))[\"']?[ \t]*[:=]\s*)(?=[\[{{(])", IGNORECASE)
 # A secret key that ends its line: the value is every following more indented line, or a list at the key's own indent
 _BLOCK_HEAD = re_compile(rf"(?<![\w.\-])[\"']?{_KEY}[\"']?[ \t]*[:=][ \t\r]*$", IGNORECASE)
 # A secret key whose value is a YAML block scalar (`|`, `>-`, `|2+`, optional comment): the value is the indented lines below the marker
@@ -76,6 +83,19 @@ def _is_secret_key(key: str) -> bool:
     return search(_KEYWORDS, key, IGNORECASE) is not None
 
 
+def _encoded_key(run: str) -> str:
+    """The key an _ENCODED_RUN holds: it starts at the run's start or right after a "%" that opens no octet, and its first "%" opens one.
+
+    The run is matched whole (one scan); this walks its "%" once, so a key is judged as it was when a match was tried from each of those starts.
+    """
+    start = 0
+    while (percent := run.find("%", start)) >= 0:
+        if _OCTET.match(run, percent + 1):
+            return run[start:]
+        start = percent + 1
+    return run
+
+
 def _one_line(head: str) -> str:
     """The key and separator on one line, so a value that began on the next line no longer leaves the key ending its line."""
     return head.rstrip() + " " if "\n" in head else head
@@ -86,10 +106,60 @@ def _json_pair_sub(m) -> str:
 
 
 def _decoded_key_sub(m) -> str:
-    if not _is_secret_key(m.group("key")):
+    if not _is_secret_key(_encoded_key(m.group("key"))):
         return m.group(0)
     head = m.group("head")
     return f"{m.group('key')}{head}" + (f'"{REDACTED}"' if head[:1] in ('"', "'") else REDACTED)
+
+
+def _scrub_json(value: Any, depth: int = 0) -> Any:
+    """Decoded copy of a JSON value: the value of every secret key redacted, and every string holding a JSON document (an audit log body) decoded and
+    scrubbed in turn. A string that looks like JSON and does not parse, or nests too deep, is dropped, since its escaped keys cannot be scanned."""
+    if isinstance(value, dict):
+        return {key: REDACTED if isinstance(key, str) and _is_secret_key(key) else _scrub_json(item, depth) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_scrub_json(item, depth) for item in value]
+    if isinstance(value, str) and value.lstrip()[:1] in ("{", "["):
+        if depth >= _JSON_DEPTH:
+            return REDACTED
+        try:
+            return dumps(_scrub_json(loads(value), depth + 1), ensure_ascii=False, separators=(",", ":"))
+        except (ValueError, RecursionError):
+            return REDACTED
+    return value
+
+
+def _redact_json_lines(text: str) -> str:
+    """Scrub each line that is a JSON object (the JSON ModSecurity audit log keeps the request body as an escaped string) on its decoded form."""
+    if "{" not in text:
+        return text
+    lines = text.split("\n")
+    for index, line in enumerate(lines):
+        if not line.lstrip().startswith("{"):
+            continue
+        try:
+            record = loads(line)
+        except (ValueError, RecursionError):
+            lines[index] = _JSON_BODY.sub(rf'\g<head>"{REDACTED}"', line)
+            continue
+        if isinstance(record, dict):
+            lines[index] = dumps(_scrub_json(record), ensure_ascii=False, separators=(",", ":"))
+    return "\n".join(lines)
+
+
+def _redact_uri_userinfo(text: str, placeholder: str = REDACTED) -> str:
+    """Redact the userinfo of every URL. Each whitespace-free run is read up to its last "@": a match always ends there, and a URL after the last
+    "@" can never match, so a hostile line of `http://` repeats is not rescanned from each of them."""
+
+    def userinfo(m) -> str:
+        return f"{m['scheme']}{placeholder}@"
+
+    def run(m) -> str:
+        token = m.group(0)
+        cut = token.rfind("@") + 1
+        return _URI_USERINFO.sub(userinfo, token[:cut]) + token[cut:] if cut else token
+
+    return _NON_SPACE.sub(run, text)
 
 
 def _structure_end(text: str, start: int) -> int:
@@ -122,7 +192,7 @@ def _redact_structured(text: str) -> str:
     pos = 0
     search_from = 0
     while (m := _STRUCTURED_HEAD.search(text, search_from)) is not None:
-        if m.group("encoded") and not _is_secret_key(m.group("encoded")):
+        if m.group("encoded") and not _is_secret_key(_encoded_key(m.group("encoded"))):
             search_from = m.end("head")
             continue
         head = m.group("head")
@@ -202,9 +272,11 @@ class Anonymizer:
         self._anonymize = anonymize
 
     def redact(self, text: str) -> str:
+        # First: a JSON audit line is judged on its decoded form, before another pass edits its escaped body
+        text = _redact_json_lines(text)
         text = _PEM_KEY.sub(REDACTED, text)
         text = _PEM_TAIL.sub(REDACTED, text)
-        text = _URI_USERINFO.sub(rf"\g<scheme>{REDACTED}@", text)
+        text = _redact_uri_userinfo(text)
         # Before the header and cookie passes, which would turn the block scalar marker into the whole value
         text = _redact_blocks(text, _BLOCK_SCALAR_HEAD)
         text = _redact_structured(text)
@@ -468,6 +540,8 @@ HEADER_SETTING = re_compile(r"(?:^|_)HEADERS?(?:_CLIENT)?$")
 SECRET_HEADER = re_compile(r"auth|token|secret|key|passw|cookie|session|credential|csrf|jwt|signature", IGNORECASE)
 # The settings' own regex allows any whitespace (newlines included) between the name and the value, CUSTOM_HEADER a colon
 HEADER_ITEM = re_compile(r"(?P<head>\s*(?P<name>[\w\-]+)(?:\s*:\s*|\s+))(?=\S)", DOTALL)
+# The name excludes `?`, so each `?` or `&` only scans to the next delimiter
+_URL_QUERY_PARAM = re_compile(r"(?P<head>[?&](?P<name>[^=&?#\s]+)=)[^&#\s]*")
 
 
 def setting_names(key: str, names) -> set:
@@ -495,16 +569,27 @@ def mask_uri(uri: str) -> str:
     return f"{uri[: parsed.start('password')]}{REDACTED}{uri[end - 1 :]}"  # noqa: E203
 
 
+def mask_url_secrets(text: str, userinfo: bool = True, placeholder: str = REDACTED) -> str:
+    """Redact the userinfo and the secret query parameters (password, token, secret, key, ...) of every URL in a setting value.
+
+    userinfo=False keeps the userinfo, for a database URI that mask_uri has already masked down to its password.
+    `placeholder` is what stands in for a redacted part (the API masks with its own).
+    """
+    if userinfo:
+        text = _redact_uri_userinfo(text, placeholder)
+    return _URL_QUERY_PARAM.sub(lambda m: f"{m['head']}{placeholder}" if _is_secret_key(m["name"]) else m[0], text)
+
+
 def is_secret_header(name: str) -> bool:
     return SECRET_HEADER.search(name) is not None and not name.lower().startswith("access-control-")
 
 
-def mask_header_values(text: str) -> str:
+def mask_header_values(text: str, placeholder: str = REDACTED) -> str:
     """Redact the value of every credential header of a `Name Value;Name: Value` list, other items stay as they are."""
     items = []
     for item in text.split(";"):
         header = HEADER_ITEM.match(item)
-        items.append(f"{header['head']}{REDACTED}" if header and is_secret_header(header["name"]) else item)
+        items.append(f"{header['head']}{placeholder}" if header and is_secret_header(header["name"]) else item)
     return ";".join(items)
 
 
@@ -512,7 +597,7 @@ def mask_config(config: Mapping[str, Any], settings: Mapping[str, Any]) -> dict:
     """Copy of a config export with the value and the default of every credential setting redacted, and the password part of the database URIs.
 
     Credential settings are the `password` typed ones, the free-form ones named like a secret (SECRET_SETTING), and the credential headers
-    inside header list settings (HEADER_SETTING). `settings` maps every known setting name to its definition (type, context, ...).
+    inside header list settings (HEADER_SETTING). The userinfo and the secret query parameters of any URL in another value are masked too. `settings` maps every known setting name to its definition (type, context, ...).
     Entries are `{"value": ..., "default": ...}` dicts or plain values.
     """
     masked = {}
@@ -527,13 +612,14 @@ def mask_config(config: Mapping[str, Any], settings: Mapping[str, Any]) -> dict:
         def mask(content: Any) -> Any:
             if not content or not isinstance(content, str):
                 return content
-            if is_uri and not is_secret:
-                return mask_uri(content)
             if is_secret:
                 return REDACTED
-            if is_header:
-                return mask_header_values(content)
-            return content
+            if is_uri:
+                content = mask_uri(content)
+            elif is_header:
+                content = mask_header_values(content)
+            # Any other setting can carry a URL with credentials (EXTERNAL_PLUGIN_URLS, REVERSE_PROXY_HOST, ...)
+            return mask_url_secrets(content, userinfo=not is_uri)
 
         if isinstance(data, Mapping):
             masked[key] = {**data, **{field: mask(data[field]) for field in ("value", "default") if field in data}}

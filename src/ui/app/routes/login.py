@@ -15,7 +15,7 @@ from app.i18n import translated
 from app.lang_config import DEFAULT_LANGUAGE, SUPPORTED_LANGUAGE_CODES, babel_locale
 from app.routes.preferences import dismissed_notices
 from app.routes.utils import cors_required
-from app.utils import BISCUIT_PRIVATE_KEY_FILE, LOGGER, LOGIN_NOTICES, MAX_PASSWORD_BYTES, flash, gen_password_hash, _sanitize_internal_next
+from app.utils import BISCUIT_PRIVATE_KEY_FILE, LOGGER, LOGIN_NOTICES, MAX_PASSWORD_BYTES, flash, gen_password_hash, loggable_username, _sanitize_internal_next
 from app.models.biscuit import BiscuitTokenFactory, PrivateKey
 from app.models.models import UiUsers
 from app.models.webauthn import WebauthnCeremonyError, WebauthnDisabledError, webauthn as WEBAUTHN
@@ -148,7 +148,7 @@ def login_page():
     refused = None
     error = ""
     if request.method == "POST" and "username" in request.form and "password" in request.form:
-        LOGGER.warning(f"Login attempt from {request.remote_addr} with username \"{request.form['username']}\"")
+        LOGGER.warning(f"Login attempt from {request.remote_addr} with username {loggable_username(request.form['username'])}")
 
         # Checked before the user is looked up or the password is hashed, and answered the same whether or not
         # the username exists: a lock is kept for an unknown username as much as for a known one.
@@ -226,12 +226,21 @@ def login_page():
                             f'Please enable two-factor authentication to secure your account <a href="{profile_url}">here</a>'
                         )
                     # The catalog string carries its own link; the catalogs ship with the UI, so it is
-                    # trusted markup (flash() escapes anything that is not `Markup`).
+                    # trusted markup (flash() escapes anything that is not `Markup`). The dismiss link
+                    # goes on its own line: after the message's own "here" link the two read as one.
                     flash(
-                        Markup('{} <a href="#" class="alert-link" data-dismiss-notice="mfa">{}</a>').format(Markup(mfa_message), dismiss_label),
+                        Markup('{}<br /><a href="#" class="alert-link" data-dismiss-notice="mfa">{}</a>').format(Markup(mfa_message), dismiss_label),
                         "warning",
                     )
 
+            # Only when no second factor is owed: otherwise the next stop is the TOTP prompt, not
+            # the loading page, and "signed in" would be premature.
+            # Same locale reasoning as the MFA reminder above.
+            if not user_data.get("totp_secret") and not user_data.get("webauthn_credentials_count"):
+                language = ui_user.language if ui_user.language in SUPPORTED_LANGUAGE_CODES else DEFAULT_LANGUAGE
+                with force_locale(babel_locale(language)):
+                    signed_in = translated("loading.login.signed_in") or "Signed in. Redirecting..."
+                return redirect(url_for("loading", next=_safe_next(), message=signed_in))
             return redirect(url_for("loading", next=_safe_next()))
         else:
             invalid = translated("login.flash.invalid_username_password") or "Invalid username or password"
