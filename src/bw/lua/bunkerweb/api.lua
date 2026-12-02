@@ -457,6 +457,13 @@ local function write_instance_credential(credential)
 	return nil
 end
 
+-- The bearer token the request carries, or nil.
+local function presented_token()
+	local headers = ngx_req.get_headers(tonumber((get_variable("MAX_HEADERS", false))) or 100)
+	local auth = headers["authorization"] or headers["Authorization"]
+	return auth and auth:match("^[Bb]earer%s+(.+)$") or nil
+end
+
 function api:is_allowed_token()
 	-- A credential file that exists but cannot be read is NOT "never enrolled": falling back to
 	-- API_TOKEN there would hand the shared key back to the one instance that had it taken away.
@@ -471,9 +478,7 @@ function api:is_allowed_token()
 	if not expected or expected == "" then
 		return true, "ok"
 	end
-	local headers = ngx_req.get_headers(tonumber((get_variable("MAX_HEADERS", false))) or 100)
-	local auth = headers["authorization"] or headers["Authorization"]
-	local provided = auth and auth:match("^[Bb]earer%s+(.+)$") or nil
+	local provided = presented_token()
 	if not provided then
 		return false, "missing API token"
 	end
@@ -507,9 +512,37 @@ local function control_plane_variables_from_disk()
 	-- setting would scan a variables.env carrying every service's PEM blocks four times over.
 	-- Last occurrence wins and the pattern is character-for-character init-lua.conf:121-126, so a
 	-- value recovered here is the value that init_by_lua would have stored.
+	local first_line = true
+	local decode_values = false
 	for line in file:lines() do
+		if first_line then
+			first_line = false
+			-- Only a file the writers generated (src/common/utils/env_file.py ENV_FORMAT_MARKER) holds bw-b64:<base64>
+			-- values; any other file keeps such text as written. Like Python, one "\r" is dropped.
+			decode_values = line:gsub("\r$", "") == "#bw-env-format:2"
+		end
+		-- file:lines() ends a line at "\n" only. Python drops one "\r" per record of a marked file, so do the same here.
+		if decode_values then
+			line = line:gsub("\r$", "")
+		end
 		local key, raw = line:match("^([^=]+)=(.*)$")
 		if key == "API_WHITELIST_IP" or key == "API_TOKEN" then
+			local encoded = decode_values and raw:match("^bw%-b64:(.*)$")
+			if encoded then
+				local decoded = ngx.decode_base64(encoded)
+				if decoded then
+					raw = decoded
+				else
+					logger:log(
+						ERR,
+						"the value of "
+							.. key
+							.. " in "
+							.. VARIABLES_PATH
+							.. " is not valid base64, keeping it as written"
+					)
+				end
+			end
 			found[key] = raw
 		end
 	end
@@ -613,8 +646,12 @@ api.global.GET["^/health$"] = function(self)
 	-- Loading state must have priority (startup-like behavior)
 	local data, err = get_variable("IS_LOADING", false)
 	if not data then
+		-- "loading" is a claim that the instance serves nothing yet, and the scheduler acts on it (it pushes the
+		-- configuration again). The control plane does NOT use it to decide whether to push without a recovery copy: the
+		-- worker decides that from its own disk alone and never asks the instance. An unreadable datastore proves nothing
+		-- of the kind, so it gets its own answer: still 200, the instance is reachable, and the scheduler leaves it alone.
 		logger:log(ERR, "can't get IS_LOADING variable : " .. err)
-		return self:response(HTTP_OK, "success", "loading")
+		return self:response(HTTP_OK, "success", "unreadable")
 	end
 	if data == "yes" then
 		return self:response(HTTP_OK, "success", "loading")
@@ -866,6 +903,21 @@ api.global.POST["^/stop$"] = function(self)
 	return self:response(HTTP_OK, "success", "stop successful")
 end
 
+-- Whether this push is the scheduler on this host sending back its own copy of the destination. The rule lives in
+-- pushswap.is_local_self_push; the inputs are read here. The caller wraps this in pcall: a verdict that cannot be
+-- read is a refusal.
+local function is_local_self_push(ctx)
+	if ctx.bw.uri ~= "/custom_configs" then
+		return false
+	end
+	return pushswap.is_local_self_push(
+		ctx.bw.uri,
+		utils.get_integration(ctx),
+		file_exists(pushswap.SCHEDULER_MARKER),
+		ngx.var.realip_remote_addr
+	)
+end
+
 api.global.POST["^/confs$"] = function(self)
 	-- The upload runs BEFORE the swap lock is taken, so the archive name is the one thing here
 	-- that concurrency reaches. Built from the URI alone it is shared by every push to that URI,
@@ -990,7 +1042,11 @@ api.global.POST["^/confs$"] = function(self)
 	-- pcall so an error inside the swap still reaches `fail()`, which releases the key: with a
 	-- 15-minute TTL, leaking it would answer 503 to every push and reload on this instance for the
 	-- rest of that window.
-	local ran, swapped, swap_err, rollback_incomplete = pcall(pushswap.swap, destination, staging)
+	-- Only the local scheduler's own push of unchanged custom configs may leave an entry in place; any doubt or error
+	-- reading the verdict swaps every entry as before.
+	local read_verdict, local_push = pcall(is_local_self_push, self.ctx)
+	local ran, swapped, swap_err, rollback_incomplete =
+		pcall(pushswap.swap, destination, staging, { skip_unchanged = read_verdict and local_push == true })
 	if not ran then
 		return fail("the swap raised: " .. tostring(swapped))
 	end
