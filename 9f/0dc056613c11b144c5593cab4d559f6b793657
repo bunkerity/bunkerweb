@@ -1,0 +1,80 @@
+src/common/core/antibot/antibot.lua
+  s_b31fd7abc40eff::t_9b9fb93150ef9c 1433,1439
+  s_d0f3a70e115d16::t_143d89c1050ee8 877
+  s_9b72a24114dc24::t_d85f1636242556 213-220
+  s_ef15a38deacb42::t_ea19f0f1b31ea7 495,499-505,1363,1371,1374,1384-1385,1387-1389,1407-1408
+  s_b31fd7abc40eff::t_8f085138e26136 1430-1432
+  s_b31fd7abc40eff::t_68185227590ede 1434-1438
+  s_b31fd7abc40eff::t_a4ed953ee2ed61 1440-1442
+tests/unit/common/test_lua_small_port34_crowdsec_body.py
+  s_d0f3a70e115d16::t_1be3e9c995e8a8 50-52
+  s_d0f3a70e115d16::t_b36646486d08a1 10-14,46-49
+  s_d0f3a70e115d16::t_92af2cb7c0bd5a 1-9,15-24,28-32,34-38,40-44,53
+  s_d0f3a70e115d16::t_82cf73f7d5f135 25-27,33,39,45
+tests/unit/common/test_lua_small_port34_rules_rdns_unknown.py
+  s_d0f3a70e115d16::t_1be3e9c995e8a8 64,72,80,86,93,98,105,115
+  s_d0f3a70e115d16::t_5ef4730b1087e6 1-63,65-71,73-79,81-85,87-92,94-97,99-104,106-114,116
+tests/unit/common/test_lua_small_port34_antibot_answer.py
+  s_d0f3a70e115d16::t_20a1a054cab737 1-21,25-36,38-54
+  s_d0f3a70e115d16::t_1be3e9c995e8a8 22-24,37
+src/common/confs/server-http/log-lua.conf
+  s_42203c506c992f::t_812bef83d9a098 9,24,27,36,57,64,79,83,87,104,106,108,112,114,116,121
+  s_d0f3a70e115d16::t_720e4111dffe22 101-103
+tests/unit/common/test_lua_small_port34_dispatch_verdict.py
+  s_d0f3a70e115d16::t_cdc5ac53be90f1 1-27,29-146
+  s_d0f3a70e115d16::t_82cf73f7d5f135 28
+src/common/core/crowdsec/lib/bouncer.lua
+  s_d0f3a70e115d16::t_52f44f5d3a7a57 1054
+  s_d0f3a70e115d16::t_ec1d82a4981220 1055-1056
+src/common/confs/server-http/access-lua.conf
+  s_d0f3a70e115d16::t_8bd2cb36bbabb2 181-184
+  s_42203c506c992f::t_812bef83d9a098 9,49,55,65,74,112,135,144,159,201,205,210,218
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "9f0dc056613c11b144c5593cab4d559f6b793657",
+  "prompts": {},
+  "sessions": {
+    "s_42203c506c992f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9bd6a7b9-6078-48f2-a009-42667e2f318e",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_9b72a24114dc24": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cc5a1ca8-e952-421b-979b-0d94c0aab861",
+        "model": "claude-mythos-5-2"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_b31fd7abc40eff": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1ea54-9f5b-7871-97af-c17b5a71711b",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_d0f3a70e115d16": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1569cf84-cfb1-4bdc-a21b-4361d607ef9d",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_ef15a38deacb42": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8c14aa24-7e24-4cab-b04d-e0c58294a0a0",
+        "model": "unknown"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
