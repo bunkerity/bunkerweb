@@ -1,6 +1,6 @@
 El complemento de Base de Datos proporciona una integración robusta de base de datos para BunkerWeb al habilitar el almacenamiento y la gestión centralizados de datos de configuración, registros y otra información esencial.
 
-Este componente principal admite múltiples motores de base de datos, incluidos SQLite, PostgreSQL, MySQL/MariaDB y Oracle, lo que le permite elegir la solución de base de datos que mejor se adapte a su entorno y requisitos.
+Use SQLite, PostgreSQL, MariaDB o MySQL. BunkerWeb no admite Oracle para la conexión principal ni para la de solo lectura.
 
 **Cómo funciona:**
 
@@ -14,7 +14,7 @@ Este componente principal admite múltiples motores de base de datos, incluidos 
 
 Siga estos pasos para configurar y utilizar la función de Base de Datos:
 
-1.  **Elija un motor de base de datos:** Seleccione entre SQLite (predeterminado), PostgreSQL, MySQL/MariaDB u Oracle según sus requisitos.
+1.  **Elija un motor de base de datos:** Seleccione entre SQLite (predeterminado), PostgreSQL, MariaDB o MySQL según sus requisitos.
 2.  **Configure el URI de la base de datos:** Establezca el `DATABASE_URI` para conectarse a su base de datos principal utilizando el formato SQLAlchemy.
 3.  **Base de datos de solo lectura opcional:** Para configuraciones de alta disponibilidad, configure un `DATABASE_URI_READONLY` como respaldo o para operaciones de lectura.
 
@@ -43,7 +43,6 @@ Siga estos pasos para configurar y utilizar la función de Base de Datos:
     - **SQLite** (predeterminado): Ideal para implementaciones de un solo nodo o entornos de prueba debido a su simplicidad y naturaleza basada en archivos.
     - **PostgreSQL**: Recomendado para entornos de producción con múltiples instancias de BunkerWeb debido a su robustez y soporte de concurrencia.
     - **MySQL/MariaDB**: Una buena alternativa a PostgreSQL con capacidades similares de nivel de producción.
-    - **Oracle**: Adecuado para entornos empresariales donde Oracle ya es la plataforma de base de datos estándar.
 
 !!! info "Formato de URI de SQLAlchemy"
     El URI de la base de datos sigue el formato de SQLAlchemy:
@@ -51,7 +50,6 @@ Siga estos pasos para configurar y utilizar la función de Base de Datos:
     -   SQLite: `sqlite:////ruta/a/database.sqlite3`
     -   PostgreSQL: `postgresql://usuario:contraseña@hostname:puerto/basededatos`
     -   MySQL/MariaDB: `mysql://usuario:contraseña@hostname:puerto/basededatos` o `mariadb://usuario:contraseña@hostname:puerto/basededatos`
-    -   Oracle: `oracle://usuario:contraseña@hostname:puerto/basededatos`
 
 !!! warning "Mantenimiento de la Base de Datos"
     El complemento ejecuta automáticamente trabajos de mantenimiento diarios:

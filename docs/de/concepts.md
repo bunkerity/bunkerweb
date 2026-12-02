@@ -163,15 +163,17 @@ Durch Angabe des entsprechenden Datenbank-URI in der Konfiguration können Sie B
 
 ### Datenbank-Kompatibilitätsmatrix
 
-| Integration      | PostgreSQL         | MariaDB              | MySQL                | SQLite        |
-| :--------------- | :----------------- | :------------------- | :------------------- | :------------ |
-| **Docker**       | ✅ `v18` und früher | ✅ `v12` und früher   | ✅ `v9` und früher    | ✅ Unterstützt |
-| **Kubernetes**   | ✅ `v18` und früher | ✅ `v12` und früher   | ✅ `v9` und früher    | ✅ Unterstützt |
-| **Autoconf**     | ✅ `v18` und früher | ✅ `v12` und früher   | ✅ `v9` und früher    | ✅ Unterstützt |
+| Integration      | PostgreSQL           | MariaDB              | MySQL                | SQLite        |
+| :--------------- | :------------------- | :------------------- | :------------------- | :------------ |
+| **Docker**       | ✅ `v18` und früher   | ✅ `v13` und früher   | ✅ `v26` und früher   | ✅ Unterstützt |
+| **Kubernetes**   | ✅ `v18` und früher   | ✅ `v13` und früher   | ✅ `v26` und früher   | ✅ Unterstützt |
+| **Autoconf**     | ✅ `v18` und früher   | ✅ `v13` und früher   | ✅ `v26` und früher   | ✅ Unterstützt |
 | **Linux-Pakete** | Siehe Hinweise unten | Siehe Hinweise unten | Siehe Hinweise unten | ✅ Unterstützt |
 
 !!! info "Hinweise"
     - **PostgreSQL**: Alpine-basierte Images, einschließlich des all-in-one-Images, enthalten jetzt den `v18`-Client; daher werden `v18` und frühere Versionen standardmäßig unterstützt.
+    - **MariaDB**: Die Alpine-basierten Images enthalten den MariaDB-Client `v11.8`. Damit lassen sich auch MariaDB-Server der Version `v13` sichern und wiederherstellen.
+    - **MySQL**: Die Alpine-basierten Images verwenden den MariaDB-Client auch für MySQL. Die integrierte Sicherung und Wiederherstellung unterstützt MySQL `v9` (einschließlich `9.7` LTS) und die neuen, nach Jahr nummerierten Innovation-Releases `26.x`.
     - **Linux**: Die Unterstützung hängt von den Paketen Ihrer Distribution ab. Bei Bedarf können Sie Datenbank-Clients manuell aus den Hersteller-Repositorys installieren (dies ist bei RHEL normalerweise erforderlich). Ist die Hauptversion des PostgreSQL-Servers neuer als die des Linux-Clients `pg_dump`, schlagen Sicherungen mit `server version mismatch` fehl; installieren Sie einen passenden Client aus dem [PGDG-Repository](integrations.md#debian-ubuntu-postgresql-backups).
     - **SQLite**: Wird mit den Paketen ausgeliefert und ist sofort einsatzbereit.
 
@@ -222,7 +224,7 @@ Das Intervall für die Zustandsprüfung wird durch die Umgebungsvariable `HEALTH
 
 BunkerWeb nutzt die Leistungsfähigkeit von Vorlagen, um den Konfigurationsprozess zu vereinfachen und die Flexibilität zu erhöhen. Vorlagen bieten einen strukturierten und standardisierten Ansatz zur Definition von Einstellungen und benutzerdefinierten Konfigurationen, der Konsistenz und Benutzerfreundlichkeit gewährleistet.
 
--   **Vordefinierte Vorlagen**: Die Community-Version bietet drei vordefinierte Vorlagen, die gängige benutzerdefinierte Konfigurationen und Einstellungen zusammenfassen. Diese Vorlagen dienen als Ausgangspunkt für die Konfiguration von BunkerWeb und ermöglichen eine schnelle Einrichtung und Bereitstellung. Die vordefinierten Vorlagen sind die folgenden:
+-   **Vordefinierte Vorlagen**: BunkerWeb enthält zwei dienstspezifische Vorlagen, `api` für die BunkerWeb-API und `ui` für die Weboberfläche, sowie drei allgemeine Sicherheitsprofile:
     -   **low**: Eine grundlegende Vorlage, die wesentliche Einstellungen für den Schutz von Webanwendungen bietet.
     -   **medium**: Eine ausgewogene Vorlage, die eine Mischung aus Sicherheitsfunktionen und Leistungsoptimierungen bietet.
     -   **high**: Eine erweiterte Vorlage, die sich auf robuste Sicherheitsmaßnahmen und umfassenden Schutz konzentriert.
@@ -273,8 +275,8 @@ Beispiel für eine benutzerdefinierte Vorlagendatei:
     "name": "Vorlagenname",
 	// optional
     "settings": {
-        "EINSTELLUNG_1": "Wert",
-        "EINSTELLUNG_2": "Wert"
+        "SETTING_1": "Wert",
+        "SETTING_2": "Wert"
     },
 	// optional
     "configs": [
@@ -288,7 +290,7 @@ Beispiel für eine benutzerdefinierte Vorlagendatei:
             "title": "Titel 1",
             "subtitle": "Untertitel 1",
             "settings": [
-                "EINSTELLUNG_1"
+                "SETTING_1"
             ],
             "configs": [
                 "modsec-crs/custom_rules.conf"
@@ -298,7 +300,7 @@ Beispiel für eine benutzerdefinierte Vorlagendatei:
             "title": "Titel 2",
             "subtitle": "Untertitel 2",
             "settings": [
-                "EINSTELLUNG_2"
+                "SETTING_2"
             ],
             "configs": [
                 "modsec/false_positives.conf"

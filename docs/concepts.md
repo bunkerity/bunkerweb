@@ -224,7 +224,7 @@ The health check interval is set by the `HEALTHCHECK_INTERVAL` environment varia
 
 BunkerWeb leverages the power of templates to simplify the configuration process and enhance flexibility. Templates provide a structured and standardized approach to defining settings and custom configurations, ensuring consistency and ease of use.
 
-- **Predefined templates**: The community version offers three predefined templates that encapsulate common custom configurations and settings. These templates serve as a starting point for configuring BunkerWeb, enabling quick setup and deployment. The predefined templates are the following:
+- **Predefined templates**: BunkerWeb ships two service-specific templates, `api` for the BunkerWeb API and `ui` for the web UI, alongside three general security presets:
     - **low**: A basic template that provides essential settings for web application protection.
     - **medium**: A balanced template that offers a mix of security features and performance optimizations.
     - **high**: An advanced template that focuses on robust security measures and comprehensive protection.

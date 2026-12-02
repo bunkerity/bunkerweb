@@ -38,7 +38,7 @@ Siga estos pasos para configurar y usar las características Pro:
     Las características Pro específicas disponibles pueden evolucionar con el tiempo a medida que se agregan nuevas capacidades. El complemento Pro se encarga automáticamente de la instalación y configuración de todas las características disponibles.
 
 !!! warning "Requisitos de Red"
-    El complemento Pro requiere acceso a Internet de salida para conectarse a la API de BunkerWeb para la verificación de la licencia y para descargar los complementos premium. Asegúrese de que su firewall permita conexiones a `api.bunkerweb.io` en el puerto 443 (HTTPS).
+    El complemento Pro requiere acceso a Internet de salida para conectarse a la API de BunkerWeb para la verificación de la licencia y para descargar los complementos premium. Asegúrese de que su firewall permita conexiones a `api.bunkerweb.io` en el puerto 443 (HTTPS). Para los complementos de vista previa, el planificador también necesita acceso HTTPS a `assets.bunkerity.com` para descargar el archivo de la versión correspondiente.
 
 ### Preguntas Frecuentes
 

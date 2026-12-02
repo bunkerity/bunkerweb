@@ -369,6 +369,8 @@ CrowdSec 是一种现代的开源安全引擎，它基于行为分析和社区�
 | `USE_CROWDSEC`                 | `no`                   | multisite | 否   | **启用 CrowdSec：** 设置为 `yes` 以启用 CrowdSec 拦截器。                                                                                                                                                                                                                                |
 | `CROWDSEC_API`                 | `http://crowdsec:8080` | multisite | 否   | **CrowdSec API URL：** CrowdSec 本地 API 服务的地址。                                                                                                                                                                                                                                    |
 | `CROWDSEC_API_KEY`             |                        | multisite | 否   | **CrowdSec API 密钥：** 用于向 CrowdSec API 进行身份验证的 API 密钥，使用 `cscli bouncers add` 获取。                                                                                                                                                                                    |
+| `CROWDSEC_MANAGEMENT_LOGIN`    |                        | multisite | 否   | 用于调查告警和移除决策的 CrowdSec 专用机器账户名。                                                                                                                                                                                                                                       |
+| `CROWDSEC_MANAGEMENT_PASSWORD` |                        | multisite | 否   | 该机器账户的密码。将这两个凭据字段留空即可使用 bouncer 的只读访问权限。                                                                                                                                                                                                                  |
 | `CROWDSEC_MODE`                | `live`                 | multisite | 否   | **操作模式：** `live`（为每个请求查询 API）或 `stream`（定期缓存所有决策）。                                                                                                                                                                                                             |
 | `CROWDSEC_ENABLE_INTERNAL`     | `no`                   | multisite | 否   | **内部流量：** 设置为 `yes` 以根据 CrowdSec 决策检查内部流量。                                                                                                                                                                                                                           |
 | `CROWDSEC_REQUEST_TIMEOUT`     | `1s`                   | multisite | 否   | **请求超时：** 在实时模式下向 CrowdSec 本地 API 发出 HTTP 请求的超时时间（以毫秒为单位）。 支持时间后缀（ms、s、m、h、d、w、M、y）；无后缀的数字单位为毫秒。                                                                                                                             |
@@ -476,6 +478,7 @@ CrowdSec 是一种现代的开源安全引擎，它基于行为分析和社区�
 
 ### 第&nbsp;3&nbsp;步 – 验证集成
 
-- 在调度器日志中查找 `CrowdSec configuration successfully generated` 和 `CrowdSec bouncer denied request` 条目，以确认插件处于活动状态。
+- 在调度器日志中查找 `CrowdSec configuration successfully generated`，在 BunkerWeb 实例日志中查找 `CrowdSec bouncer denied request`。
+- 启动时，实例日志会显示已初始化的 bouncer 数量及其覆盖的服务数量。配置相同的服务共用一个 bouncer。
 - 在 CrowdSec 端监控 `cscli metrics show` 或 CrowdSec Console，确保 BunkerWeb 的决策按预期显示。
 - 在 BunkerWeb UI 中打开 CrowdSec 插件页面查看集成状态。

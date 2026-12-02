@@ -1,6 +1,6 @@
 The Database plugin provides a robust database integration for BunkerWeb by enabling centralized storage and management of configuration data, logs, and other essential information.
 
-This core component supports multiple database engines, including SQLite, PostgreSQL, MySQL/MariaDB, and Oracle, allowing you to choose the database solution that best fits your environment and requirements.
+Use SQLite, PostgreSQL, MariaDB or MySQL. BunkerWeb does not support Oracle for either the primary or the read-only connection.
 
 **How it works:**
 
@@ -14,7 +14,7 @@ This core component supports multiple database engines, including SQLite, Postgr
 
 Follow these steps to configure and use the Database feature:
 
-1. **Choose a database engine:** Select from SQLite (default), PostgreSQL, MySQL/MariaDB, or Oracle based on your requirements.
+1. **Choose a database engine:** Select from SQLite (default), PostgreSQL, MariaDB or MySQL based on your requirements.
 2. **Configure the database URI:** Set the `DATABASE_URI` to connect to your primary database using the SQLAlchemy format.
 3. **Optional read-only database:** For high-availability setups, configure a `DATABASE_URI_READONLY` as a fallback or for read operations.
 
@@ -43,7 +43,6 @@ Follow these steps to configure and use the Database feature:
     - **SQLite** (default): Ideal for single-node deployments or testing environments due to its simplicity and file-based nature.
     - **PostgreSQL**: Recommended for production environments with multiple BunkerWeb instances due to its robustness and concurrency support.
     - **MySQL/MariaDB**: A good alternative to PostgreSQL with similar production-grade capabilities.
-    - **Oracle**: Suitable for enterprise environments where Oracle is already the standard database platform.
 
 !!! info "SQLAlchemy URI Format"
     The database URI follows the SQLAlchemy format:
@@ -51,7 +50,6 @@ Follow these steps to configure and use the Database feature:
     - SQLite: `sqlite:////path/to/database.sqlite3`
     - PostgreSQL: `postgresql://username:password@hostname:port/database`
     - MySQL/MariaDB: `mysql://username:password@hostname:port/database` or `mariadb://username:password@hostname:port/database`
-    - Oracle: `oracle://username:password@hostname:port/database`
 
 !!! warning "Database Maintenance"
     The plugin automatically runs daily maintenance jobs:

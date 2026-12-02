@@ -4,8 +4,8 @@ The DNSBL (Domain Name System Blacklist) plugin provides protection against know
 
 1. When a client connects to your website, BunkerWeb queries the DNSBL servers you have chosen using the DNS protocol.
 2. The check is performed by sending a reverse DNS query to each DNSBL server with the client's IP address.
-3. If any DNSBL server confirms that the client's IP address is listed as malicious, BunkerWeb will automatically ban the client, preventing potential threats from reaching your application.
-4. Results are cached to improve performance for repeat visitors from the same IP address.
+3. In blocking mode, a DNSBL match denies the request. A cached match can also deny later requests from the same IP. Bad Behavior can ban the IP separately if its configured conditions are met.
+4. Results are cached to improve performance for repeat visitors from the same IP address. If one provider reports no listing and another lookup fails, the clean result is cached for the shorter of 60 seconds and `DNS_FAILURE_CACHE_TIME`. A remembered failure does not extend that result. If no provider answers, no clean result is cached.
 5. Lookups are performed efficiently using asynchronous queries to minimize impact on page load times.
 
 ### How to Use

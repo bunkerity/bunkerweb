@@ -163,15 +163,17 @@ Al especificar el URI de la base de datos apropiado en la configuración, puedes
 
 ### Matriz de compatibilidad de bases de datos
 
-| Integración        | PostgreSQL            | MariaDB                  | MySQL                    | SQLite       |
-| :----------------- | :-------------------- | :----------------------- | :----------------------- | :----------- |
-| **Docker**         | ✅ `v18` y anteriores | ✅ `v12` y anteriores     | ✅ `v9` y anteriores      | ✅ Compatible |
-| **Kubernetes**     | ✅ `v18` y anteriores | ✅ `v12` y anteriores     | ✅ `v9` y anteriores      | ✅ Compatible |
-| **Autoconf**       | ✅ `v18` y anteriores | ✅ `v12` y anteriores     | ✅ `v9` y anteriores      | ✅ Compatible |
+| Integración        | PostgreSQL               | MariaDB                  | MySQL                    | SQLite       |
+| :----------------- | :----------------------- | :----------------------- | :----------------------- | :----------- |
+| **Docker**         | ✅ `v18` y anteriores     | ✅ `v13` y anteriores     | ✅ `v26` y anteriores     | ✅ Compatible |
+| **Kubernetes**     | ✅ `v18` y anteriores     | ✅ `v13` y anteriores     | ✅ `v26` y anteriores     | ✅ Compatible |
+| **Autoconf**       | ✅ `v18` y anteriores     | ✅ `v13` y anteriores     | ✅ `v26` y anteriores     | ✅ Compatible |
 | **Paquetes Linux** | Ver notas a continuación | Ver notas a continuación | Ver notas a continuación | ✅ Compatible |
 
 !!! info "Notas"
     - **PostgreSQL**: Las imágenes basadas en Alpine, incluida all-in-one, incluyen ahora el cliente `v18`, por lo que `v18` y versiones anteriores son compatibles de forma predeterminada.
+    - **MariaDB**: Las imágenes basadas en Alpine incluyen el cliente de MariaDB `v11.8`, que permite realizar y restaurar copias de seguridad de servidores MariaDB `v13`.
+    - **MySQL**: Las imágenes basadas en Alpine también usan el cliente de MariaDB para MySQL. Las funciones integradas de copia de seguridad y restauración admiten MySQL `v9` (incluida la versión LTS `9.7`) y las nuevas versiones Innovation `26.x`, numeradas por año.
     - **Linux**: La compatibilidad depende de los paquetes de tu distribución. Si es necesario, puedes instalar los clientes de la base de datos manualmente desde los repositorios del proveedor (esto suele ser necesario en RHEL). Si la versión principal del servidor PostgreSQL es más reciente que la del cliente Linux `pg_dump`, las copias fallan con `server version mismatch`; instala un cliente correspondiente desde el [repositorio PGDG](integrations.md#debian-ubuntu-postgresql-backups).
     - **SQLite**: Se entrega con los paquetes y está listo para usar.
 
@@ -222,7 +224,7 @@ El intervalo de comprobación de estado se establece mediante la variable de ent
 
 BunkerWeb aprovecha el poder de las plantillas para simplificar el proceso de configuración y mejorar la flexibilidad. Las plantillas proporcionan un enfoque estructurado y estandarizado para definir configuraciones y configuraciones personalizadas, garantizando la coherencia y la facilidad de uso.
 
-- **Plantillas predefinidas**: La versión comunitaria ofrece tres plantillas predefinidas que encapsulan configuraciones personalizadas y configuraciones comunes. Estas plantillas sirven como punto de partida para configurar BunkerWeb, permitiendo una configuración y despliegue rápidos. Las plantillas predefinidas son las siguientes:
+- **Plantillas predefinidas**: BunkerWeb incluye dos plantillas específicas de servicio, `api` para la API de BunkerWeb y `ui` para la interfaz web, además de tres perfiles generales de seguridad:
     - **low**: Una plantilla básica que proporciona configuraciones esenciales para la protección de aplicaciones web.
     - **medium**: Una plantilla equilibrada que ofrece una mezcla de características de seguridad y optimizaciones de rendimiento.
     - **high**: Una plantilla avanzada que se centra en medidas de seguridad robustas y protección integral.

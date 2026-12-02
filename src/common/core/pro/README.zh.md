@@ -38,7 +38,7 @@ Pro 插件为 BunkerWeb 的企业部署捆绑了高级功能和增强功能。�
     随着新功能的增加，可用的具体 Pro 功能可能会随时间演变。Pro 插件会自动处理所有可用功能的安装和配置。
 
 !!! warning "网络要求"
-    Pro 插件需要出站互联网访问权限，以连接到 BunkerWeb API 进行许可证验证和下载高级插件。请确保您的防火墙允许连接到 `api.bunkerweb.io` 的 443 端口 (HTTPS)。
+    Pro 插件需要出站互联网访问权限，以连接到 BunkerWeb API 进行许可证验证和下载高级插件。请确保您的防火墙允许连接到 `api.bunkerweb.io` 的 443 端口 (HTTPS)。使用预览版插件时，调度器还需通过 HTTPS 访问 `assets.bunkerity.com`，以下载对应版本的预览归档文件。
 
 ### 常见问题解答
 
