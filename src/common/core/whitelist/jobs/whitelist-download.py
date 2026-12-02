@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 
 from contextlib import suppress
-from datetime import datetime, timedelta
+from datetime import datetime
 from ipaddress import ip_address, ip_network
 from os import getenv, sep
 from os.path import join, normpath
@@ -19,7 +19,7 @@ for deps_path in [join(sep, "usr", "share", "bunkerweb", *paths) for paths in ((
 from requests import get
 from requests.exceptions import ConnectionError
 
-from common_utils import bytes_hash, iter_list_entries, split_list_url  # type: ignore
+from common_utils import bytes_hash, iter_list_entries, parse_duration, split_list_url  # type: ignore
 from logger import getLogger  # type: ignore
 from jobs import Job  # type: ignore
 
@@ -57,8 +57,28 @@ def check_line(kind: str, line: bytes) -> Tuple[bool, bytes]:
     return False, b""
 
 
+UA_WRAP = b"(?:\\b)"
+
+
+def read_cached_entries(kind: str, data: bytes) -> set:
+    """Entries of a cache file that are still valid for this kind. User agents are cached already wrapped, so they are checked, not wrapped twice."""
+    entries = set()
+    for line in data.split(b"\n")[1:]:  # the first line names the URL
+        line = line.strip()
+        if not line:
+            continue
+        if kind == "USER_AGENT":
+            ok = len(line) > 2 * len(UA_WRAP) and line.startswith(UA_WRAP) and line.endswith(UA_WRAP)
+        else:
+            ok, line = check_line(kind, line)
+        if ok:
+            entries.add(line)
+    return entries
+
+
 LOGGER = getLogger("WHITELIST")
 status = 0
+material_changed = False
 
 KINDS = ("IP", "RDNS", "ASN", "USER_AGENT", "URI")
 
@@ -126,7 +146,9 @@ try:
 
     urls = set()
     failed_urls = set()
-    processed_urls = set()  # Track which URLs have been processed globally
+    processed_urls = set()  # Track which (url, kind) pairs have been processed globally
+    # (url, kind) pairs whose downloaded content has no valid entry for that kind: that says nothing about the same URL under another kind
+    rejected_urls = set()
     # Initialize aggregation per kind with service tracking
     aggregated_recap = {
         kind: {
@@ -142,6 +164,16 @@ try:
 
     # Loop on services and kinds
     for service, kinds in services_whitelist_urls.items():
+        # url -> (body, content type) downloaded for this service: a URL shared by several kinds is requested once, each kind parses it for itself
+        fetched = {}
+        interval_value = getenv("WHITELIST_URLS_REFRESH_INTERVAL", "1h")
+        if getenv("MULTISITE", "no") == "yes":
+            interval_value = getenv(f"{service}_WHITELIST_URLS_REFRESH_INTERVAL", interval_value)
+        try:
+            refresh_interval = parse_duration(interval_value, "s")
+        except ValueError:
+            LOGGER.warning(f"Invalid WHITELIST_URLS_REFRESH_INTERVAL for {service}: {interval_value}, using 1h")
+            refresh_interval = 3600
         for kind, urls_list in kinds.items():
             if not urls_list:
                 if JOB.job_path.joinpath(service, f"{kind}.list").is_file():
@@ -150,6 +182,7 @@ try:
                     if deleted:
                         # Same reason as above: the removal only reaches the instances if
                         # this run asks for a push.
+                        material_changed = True
                         status = 1 if status != 2 else 2
                     if not deleted:
                         LOGGER.warning(f"Couldn't delete {service} {kind}.list from cache : {err}")
@@ -162,44 +195,44 @@ try:
             unique_entries = set()
             content = b""
             for url in urls_list:
-                url_file = f"{bytes_hash(url, algorithm='sha1')}.list"
+                cache_key = (url, kind)
+                url_file = f"{bytes_hash(f'{kind} {url}', algorithm='sha1')}.list"  # parsed entries depend on the kind
+                # shortcut: older jobs kept one file per URL whatever the kind (and a retired preset its own URL); each is read only while the kind
+                # has no data of its own, then cleaned. Drop this once every install has run the job once on a release that writes per-kind files.
+                fallback_files = {url: f"{bytes_hash(url, algorithm='sha1')}.list"}
                 cached_url = JOB.get_cache(url_file, with_info=True, with_data=True)
+                use_cached_url = False
+                url_has_data = False
                 try:
                     # Only count URLs that haven't been processed globally
-                    if url not in processed_urls:
+                    if cache_key not in processed_urls:
                         aggregated_recap[kind]["total_urls"] += 1
 
                     # If the URL has recently been downloaded, use cache
-                    if url in failed_urls:
-                        if url not in processed_urls:
+                    if url in failed_urls or cache_key in rejected_urls:
+                        if cache_key not in processed_urls:
                             aggregated_recap[kind]["failed_count"] += 1
                     elif (
                         isinstance(cached_url, dict)
+                        and refresh_interval > 0
                         and cached_url.get("last_update")
-                        and cached_url["last_update"] > (datetime.now().astimezone() - timedelta(hours=1)).timestamp()
+                        and cached_url["last_update"] > datetime.now().astimezone().timestamp() - refresh_interval
                     ):
-                        LOGGER.debug(f"URL {url} has already been downloaded less than 1 hour ago, skipping download...")
-                        if url not in processed_urls:
+                        LOGGER.debug(f"URL {url} has already been downloaded less than {refresh_interval} seconds ago, skipping download...")
+                        if cache_key not in processed_urls:
                             aggregated_recap[kind]["skipped_urls"] += 1
-                        # Process cached data and add to unique_entries
-                        cached_data = cached_url.get("data", b"")
-                        if cached_data:
-                            # Skip first line (URL comment) and process entries
-                            for line in cached_data.split(b"\n")[1:]:
-                                line = line.strip()
-                                if line:
-                                    # User agents are already wrapped by the download validator.
-                                    ok, data = (True, line) if kind == "USER_AGENT" else check_line(kind, line)
-                                    if ok:
-                                        unique_entries.add(data)
+                        use_cached_url = True
                     else:
                         failed = False
                         LOGGER.info(f"Downloading whitelist data from {url} ...")
                         download_url, url_filter = split_list_url(url)
                         content_type = ""
-                        if download_url.startswith("file://"):
+                        if url in fetched:
+                            body, content_type = fetched[url]
+                        elif download_url.startswith("file://"):
                             try:
                                 body = Path(normpath(download_url[7:])).read_bytes()
+                                fetched[url] = (body, content_type)
                             except OSError as e:
                                 status = 2
                                 LOGGER.debug(format_exc())
@@ -232,11 +265,9 @@ try:
                             else:
                                 body = resp.content
                                 content_type = resp.headers.get("Content-Type", "")
+                                fetched[url] = (body, content_type)
 
                         if not failed:
-                            if url not in processed_urls:
-                                aggregated_recap[kind]["downloaded_urls"] += 1
-
                             url_content = b""
                             count_lines = 0
                             for line in iter_list_entries(
@@ -254,22 +285,55 @@ try:
                                     count_lines += 1
                             if not count_lines:
                                 LOGGER.warning(f"No valid {kind} entry found in {url} (Content-Type: {content_type or 'unknown'})")
-                            if url not in processed_urls:
+                                status = 2
+                                rejected_urls.add(cache_key)
+                                if url_file not in urls:
+                                    aggregated_recap[kind]["failed_count"] += 1
+                                continue
+                            url_has_data = True
+                            if cache_key not in processed_urls:
+                                aggregated_recap[kind]["downloaded_urls"] += 1
                                 aggregated_recap[kind]["total_lines"] += count_lines
 
                             cached, err = JOB.cache_file(url_file, b"# Downloaded from " + url.encode("utf-8") + b"\n" + url_content)
                             if not cached:
                                 LOGGER.error(f"Error while caching url content for {url}: {err}")
+                                # not persisted: keep the older files so the next run can still fall back to them
+                                urls.update(fallback_files.values())
                 except BaseException as e:
                     status = 2
                     LOGGER.debug(format_exc())
                     LOGGER.error(f"Exception while getting {service} whitelist from {url} :\n{e}")
                     failed_urls.add(url)
-                    if url not in processed_urls:
+                    if cache_key not in processed_urls:
                         aggregated_recap[kind]["failed_count"] += 1
                 finally:
+                    try:
+                        if (use_cached_url or url in failed_urls or cache_key in rejected_urls) and isinstance(cached_url, dict):
+                            cached_entries = read_cached_entries(kind, cached_url.get("data", b""))
+                            if cached_entries:
+                                unique_entries |= cached_entries
+                                url_has_data = True
+
+                        if not url_has_data:
+                            for fallback_url, fallback_file in fallback_files.items():
+                                fallback_cache = JOB.get_cache(fallback_file, with_info=True, with_data=True)
+                                fallback_entries = read_cached_entries(kind, fallback_cache.get("data", b"")) if isinstance(fallback_cache, dict) else set()
+                                if fallback_entries:
+                                    LOGGER.warning(f"{url} has no valid {kind} data yet, {service} keeps using the cached content of {fallback_url}")
+                                    unique_entries |= fallback_entries
+                                    urls.add(fallback_file)  # never cleaned while it is the only data
+                                    url_has_data = True
+                                    break
+                    except BaseException as e:
+                        status = 2
+                        LOGGER.debug(format_exc())
+                        LOGGER.error(f"Exception while getting {service} whitelist from cached {url} :\n{e}")
+                        if url not in failed_urls and cache_key not in processed_urls:
+                            aggregated_recap[kind]["failed_count"] += 1
+                        failed_urls.add(url)
                     # Mark URL as processed to avoid double counting
-                    processed_urls.add(url)
+                    processed_urls.add(cache_key)
                     urls.add(url_file)
 
             # Build final content from unique entries, sorted for consistency
@@ -296,6 +360,7 @@ try:
                 status = 2
                 continue
 
+            material_changed = True
             status = 1 if status != 2 else 2
 
     # Log a detailed recap per kind across services, only if there is at least one service using the kind
@@ -327,4 +392,5 @@ except BaseException as e:
     LOGGER.debug(format_exc())
     LOGGER.error(f"Exception while running whitelist-download.py :\n{e}")
 
-sys_exit(status)
+# Publish changed aggregates even when another feed failed.
+sys_exit(3 if status == 2 and material_changed else status)

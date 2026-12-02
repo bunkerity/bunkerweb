@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 
 from contextlib import suppress
-from datetime import datetime, timedelta
+from datetime import datetime
 from ipaddress import ip_address, ip_network
 from os import getenv, sep
 from os.path import join, normpath
@@ -19,7 +19,7 @@ for deps_path in [join(sep, "usr", "share", "bunkerweb", *paths) for paths in ((
 from requests import get
 from requests.exceptions import ConnectionError
 
-from common_utils import bytes_hash, iter_list_entries, split_list_url  # type: ignore
+from common_utils import bytes_hash, iter_list_entries, parse_duration, split_list_url  # type: ignore
 from logger import getLogger  # type: ignore
 from jobs import Job  # type: ignore
 
@@ -57,8 +57,28 @@ def check_line(kind: str, line: bytes) -> Tuple[bool, bytes]:
     return False, b""
 
 
+UA_WRAP = b"(?:\\b)"
+
+
+def read_cached_entries(kind: str, data: bytes) -> set:
+    """Entries of a cache file that are still valid for this kind. User agents are cached already wrapped, so they are checked, not wrapped twice."""
+    entries = set()
+    for line in data.split(b"\n")[1:]:  # the first line names the URL
+        line = line.strip()
+        if not line:
+            continue
+        if kind in ("USER_AGENT", "IGNORE_USER_AGENT"):
+            ok = len(line) > 2 * len(UA_WRAP) and line.startswith(UA_WRAP) and line.endswith(UA_WRAP)
+        else:
+            ok, line = check_line(kind, line)
+        if ok:
+            entries.add(line)
+    return entries
+
+
 LOGGER = getLogger("BLACKLIST")
 status = 0
+material_changed = False
 
 KINDS = ("IP", "RDNS", "ASN", "USER_AGENT", "URI", "IGNORE_IP", "IGNORE_RDNS", "IGNORE_ASN", "IGNORE_USER_AGENT", "IGNORE_URI")
 
@@ -66,8 +86,32 @@ COMMUNITY_LISTS = {
     "ip:danmeuk-tor-exit": "https://www.dan.me.uk/torlist/?exit",
     "ua:mitchellkrogza-bad-user-agents": "https://raw.githubusercontent.com/mitchellkrogza/nginx-ultimate-bad-bot-blocker/master/_generator_lists/bad-user-agents.list",
     "ip:laurent-minne-data-shield-aggressive": "https://raw.githubusercontent.com/duggytuxy/Data-Shield_IPv4_Blocklist/refs/heads/main/prod_data-shield_ipv4_blocklist.txt",
-    "ip:laurent-minne-data-shield-critical": "https://raw.githubusercontent.com/duggytuxy/Data-Shield_IPv4_Blocklist/refs/heads/main/prod_critical_data-shield_ipv4_blocklist.txt",
 }
+
+# Retired preset ids that stored values may still hold: they resolve to their replacement.
+# Data-Shield moved its Critical profile to the paid Data-Shield Pro: the public critical URL answers 404 and the Pro feed needs
+# authentication, which this job cannot send. The free Community Standard list is the closest public list.
+DEPRECATED_COMMUNITY_LISTS = {"ip:laurent-minne-data-shield-critical": "ip:laurent-minne-data-shield-aggressive"}
+# Their old URLs are never downloaded again, but the last good cache of one stays in use until its replacement has data of its own.
+RETIRED_COMMUNITY_URLS = {
+    "ip:laurent-minne-data-shield-critical": "https://raw.githubusercontent.com/duggytuxy/Data-Shield_IPv4_Blocklist/refs/heads/main/prod_critical_data-shield_ipv4_blocklist.txt"
+}
+notified_deprecated_lists = set()
+retired_fallbacks = {}  # {service: {kind: {replacement url: retired url}}}
+
+
+def resolve_community_id(community_id: str) -> str:
+    replacement = DEPRECATED_COMMUNITY_LISTS.get(community_id)
+    if replacement is None:
+        return community_id
+    if community_id not in notified_deprecated_lists:
+        notified_deprecated_lists.add(community_id)
+        LOGGER.warning(
+            f"Community blacklist {community_id} is deprecated: Critical is now part of the paid Data-Shield Pro (https://data-shield.eu), "
+            f"this preset now downloads the free Community Standard list ({replacement})"
+        )
+    return replacement
+
 
 try:
     # Check if at least a server has Blacklist activated
@@ -101,6 +145,8 @@ try:
                     if not community_id:
                         continue
 
+                    retired_id = community_id
+                    community_id = resolve_community_id(community_id)
                     if community_id in COMMUNITY_LISTS:
                         url = COMMUNITY_LISTS[community_id]
                         # Determine kind from prefix
@@ -118,6 +164,8 @@ try:
                         else:
                             kind = "IP"  # Default fallback
                         services_blacklist_urls[first_server][kind].add(url)
+                        if retired_id in RETIRED_COMMUNITY_URLS:
+                            retired_fallbacks.setdefault(first_server, {}).setdefault(kind, {})[url] = RETIRED_COMMUNITY_URLS[retired_id]
                     else:
                         LOGGER.warning(f"Community blacklist {community_id} not found in predefined lists")
     # Singlesite case
@@ -134,6 +182,8 @@ try:
         # Add community blacklist URLs for singlesite
         community_lists = getenv("BLACKLIST_COMMUNITY_LISTS", "ip:danmeuk-tor-exit ua:mitchellkrogza-bad-user-agents").strip()
         for community_id in community_lists.split():
+            retired_id = community_id
+            community_id = resolve_community_id(community_id)
             if community_id in COMMUNITY_LISTS:
                 url = COMMUNITY_LISTS[community_id]
                 # Determine kind from prefix
@@ -151,6 +201,8 @@ try:
                 else:
                     kind = "IP"  # Default fallback
                 services_blacklist_urls[services[0]][kind].add(url)
+                if retired_id in RETIRED_COMMUNITY_URLS:
+                    retired_fallbacks.setdefault(services[0], {}).setdefault(kind, {})[url] = RETIRED_COMMUNITY_URLS[retired_id]
             else:
                 LOGGER.warning(f"Community blacklist {community_id} not found in predefined lists")
 
@@ -182,7 +234,9 @@ try:
 
     urls = set()
     failed_urls = set()
-    processed_urls = set()  # Track which URLs have been processed globally
+    processed_urls = set()  # Track which (url, kind) pairs have been processed globally
+    # (url, kind) pairs whose downloaded content has no valid entry for that kind: that says nothing about the same URL under another kind
+    rejected_urls = set()
     # Initialize aggregation per kind with service tracking
     aggregated_recap = {
         kind: {
@@ -198,6 +252,16 @@ try:
 
     # Loop on services and kinds
     for service, kinds in services_blacklist_urls.items():
+        # url -> (body, content type) downloaded for this service: a URL shared by several kinds is requested once, each kind parses it for itself
+        fetched = {}
+        interval_value = getenv("BLACKLIST_URLS_REFRESH_INTERVAL", "1h")
+        if getenv("MULTISITE", "no") == "yes":
+            interval_value = getenv(f"{service}_BLACKLIST_URLS_REFRESH_INTERVAL", interval_value)
+        try:
+            refresh_interval = parse_duration(interval_value, "s")
+        except ValueError:
+            LOGGER.warning(f"Invalid BLACKLIST_URLS_REFRESH_INTERVAL for {service}: {interval_value}, using 1h")
+            refresh_interval = 3600
         for kind, urls_list in kinds.items():
             if not urls_list:
                 if JOB.job_path.joinpath(service, f"{kind}.list").is_file():
@@ -206,6 +270,7 @@ try:
                     if deleted:
                         # Same reason as above: the removal only reaches the instances if
                         # this run asks for a push.
+                        material_changed = True
                         status = 1 if status != 2 else 2
                     if not deleted:
                         LOGGER.warning(f"Couldn't delete {service} {kind}.list from cache : {err}")
@@ -218,44 +283,45 @@ try:
             unique_entries = set()
             content = b""
             for url in urls_list:
-                url_file = f"{bytes_hash(url, algorithm='sha1')}.list"
+                cache_key = (url, kind)
+                url_file = f"{bytes_hash(f'{kind} {url}', algorithm='sha1')}.list"  # parsed entries depend on the kind
+                # shortcut: older jobs kept one file per URL whatever the kind (and a retired preset its own URL); each is read only while the kind
+                # has no data of its own, then cleaned. Drop this once every install has run the job once on a release that writes per-kind files.
+                retired_url = retired_fallbacks.get(service, {}).get(kind, {}).get(url)
+                fallback_files = {fallback_url: f"{bytes_hash(fallback_url, algorithm='sha1')}.list" for fallback_url in (url, retired_url) if fallback_url}
                 cached_url = JOB.get_cache(url_file, with_info=True, with_data=True)
+                use_cached_url = False
+                url_has_data = False
                 try:
                     # Only count URLs that haven't been processed globally
-                    if url not in processed_urls:
+                    if cache_key not in processed_urls:
                         aggregated_recap[kind]["total_urls"] += 1
 
                     # If the URL has recently been downloaded, use cache
-                    if url in failed_urls:
-                        if url not in processed_urls:
+                    if url in failed_urls or cache_key in rejected_urls:
+                        if cache_key not in processed_urls:
                             aggregated_recap[kind]["failed_count"] += 1
                     elif (
                         isinstance(cached_url, dict)
+                        and refresh_interval > 0
                         and cached_url.get("last_update")
-                        and cached_url["last_update"] > (datetime.now().astimezone() - timedelta(hours=1)).timestamp()
+                        and cached_url["last_update"] > datetime.now().astimezone().timestamp() - refresh_interval
                     ):
-                        LOGGER.debug(f"URL {url} has already been downloaded less than 1 hour ago, skipping download...")
-                        if url not in processed_urls:
+                        LOGGER.debug(f"URL {url} has already been downloaded less than {refresh_interval} seconds ago, skipping download...")
+                        if cache_key not in processed_urls:
                             aggregated_recap[kind]["skipped_urls"] += 1
-                        # Process cached data and add to unique_entries
-                        cached_data = cached_url.get("data", b"")
-                        if cached_data:
-                            # Skip first line (URL comment) and process entries
-                            for line in cached_data.split(b"\n")[1:]:
-                                line = line.strip()
-                                if line:
-                                    # User agents are already wrapped by the download validator.
-                                    ok, data = (True, line) if kind in ("USER_AGENT", "IGNORE_USER_AGENT") else check_line(kind, line)
-                                    if ok:
-                                        unique_entries.add(data)
+                        use_cached_url = True
                     else:
                         failed = False
                         LOGGER.info(f"Downloading blacklist data from {url} ...")
                         download_url, url_filter = split_list_url(url)
                         content_type = ""
-                        if download_url.startswith("file://"):
+                        if url in fetched:
+                            body, content_type = fetched[url]
+                        elif download_url.startswith("file://"):
                             try:
                                 body = Path(normpath(download_url[7:])).read_bytes()
+                                fetched[url] = (body, content_type)
                             except OSError as e:
                                 status = 2
                                 LOGGER.debug(format_exc())
@@ -288,11 +354,9 @@ try:
                             else:
                                 body = resp.content
                                 content_type = resp.headers.get("Content-Type", "")
+                                fetched[url] = (body, content_type)
 
                         if not failed:
-                            if url not in processed_urls:
-                                aggregated_recap[kind]["downloaded_urls"] += 1
-
                             url_content = b""
                             count_lines = 0
                             for line in iter_list_entries(
@@ -310,22 +374,55 @@ try:
                                     count_lines += 1
                             if not count_lines:
                                 LOGGER.warning(f"No valid {kind} entry found in {url} (Content-Type: {content_type or 'unknown'})")
-                            if url not in processed_urls:
+                                status = 2
+                                rejected_urls.add(cache_key)
+                                if url_file not in urls:
+                                    aggregated_recap[kind]["failed_count"] += 1
+                                continue
+                            url_has_data = True
+                            if cache_key not in processed_urls:
+                                aggregated_recap[kind]["downloaded_urls"] += 1
                                 aggregated_recap[kind]["total_lines"] += count_lines
 
                             cached, err = JOB.cache_file(url_file, b"# Downloaded from " + url.encode("utf-8") + b"\n" + url_content)
                             if not cached:
                                 LOGGER.error(f"Error while caching url content for {url}: {err}")
+                                # not persisted: keep the older files so the next run can still fall back to them
+                                urls.update(fallback_files.values())
                 except BaseException as e:
                     status = 2
                     LOGGER.debug(format_exc())
                     LOGGER.error(f"Exception while getting {service} blacklist from {url} :\n{e}")
                     failed_urls.add(url)
-                    if url not in processed_urls:
+                    if cache_key not in processed_urls:
                         aggregated_recap[kind]["failed_count"] += 1
                 finally:
+                    try:
+                        if (use_cached_url or url in failed_urls or cache_key in rejected_urls) and isinstance(cached_url, dict):
+                            cached_entries = read_cached_entries(kind, cached_url.get("data", b""))
+                            if cached_entries:
+                                unique_entries |= cached_entries
+                                url_has_data = True
+
+                        if not url_has_data:
+                            for fallback_url, fallback_file in fallback_files.items():
+                                fallback_cache = JOB.get_cache(fallback_file, with_info=True, with_data=True)
+                                fallback_entries = read_cached_entries(kind, fallback_cache.get("data", b"")) if isinstance(fallback_cache, dict) else set()
+                                if fallback_entries:
+                                    LOGGER.warning(f"{url} has no valid {kind} data yet, {service} keeps using the cached content of {fallback_url}")
+                                    unique_entries |= fallback_entries
+                                    urls.add(fallback_file)  # never cleaned while it is the only data
+                                    url_has_data = True
+                                    break
+                    except BaseException as e:
+                        status = 2
+                        LOGGER.debug(format_exc())
+                        LOGGER.error(f"Exception while getting {service} blacklist from cached {url} :\n{e}")
+                        if url not in failed_urls and cache_key not in processed_urls:
+                            aggregated_recap[kind]["failed_count"] += 1
+                        failed_urls.add(url)
                     # Mark URL as processed to avoid double counting
-                    processed_urls.add(url)
+                    processed_urls.add(cache_key)
                     urls.add(url_file)
 
             # Build final content from unique entries, sorted for consistency
@@ -352,6 +449,7 @@ try:
                 status = 2
                 continue
 
+            material_changed = True
             status = 1 if status != 2 else 2
 
     # Log a detailed recap per kind across services, only if there is at least one service using the kind
@@ -383,4 +481,5 @@ except BaseException as e:
     LOGGER.debug(format_exc())
     LOGGER.error(f"Exception while running blacklist-download.py :\n{e}")
 
-sys_exit(status)
+# Publish changed aggregates even when another feed failed.
+sys_exit(3 if status == 2 and material_changed else status)

@@ -10,12 +10,17 @@ URL = "https://feeds.example/list"
 URL_FILE = f"{bytes_hash(URL, algorithm='sha1')}.list"
 
 
+def url_file(plugin, kind):
+    """Cache name of the parsed URL: the list jobs keep one file per kind, the feed jobs one per URL."""
+    return f"{bytes_hash(f'{kind} {URL}', algorithm='sha1')}.list" if plugin in ("blacklist", "greylist", "whitelist") else URL_FILE
+
+
 class NamedCache(Cache):
-    def del_cache(self, name, service_id=""):
+    def del_cache(self, name, service_id="", db_first=False):
         # Job.del_cache passes this name to the DB, which stores relative names.
         if not isinstance(name, str) or "/" in name:
             return False, "expected relative cache name"
-        return super().del_cache(name, service_id=service_id)
+        return super().del_cache(name, service_id=service_id, db_first=db_first)
 
 
 def run_feed(plugin, kind, cache, monkeypatch, url=URL):
@@ -28,8 +33,8 @@ def run_feed(plugin, kind, cache, monkeypatch, url=URL):
 @pytest.mark.parametrize("plugin", PLUGINS)
 def test_cached_invalid_ip_is_rejected(plugin, tmp_path, monkeypatch):
     cache = NamedCache(tmp_path / "cache")
-    cache.cache_file(URL_FILE, b"# feed\nnot-an-ip\n192.0.2.1\n2001:db8::/32\n")
     kind = "IGNORE_IP" if plugin == "dnsbl" else "IP"
+    cache.cache_file(url_file(plugin, kind), b"# feed\nnot-an-ip\n192.0.2.1\n2001:db8::/32\n")
     assert run_feed(plugin, kind, cache, monkeypatch) == 1
     name = "combined.list" if plugin == "realip" else f"{kind}.list"
     assert cache.data["" if plugin == "realip" else "lists.example", name] == b"192.0.2.1\n2001:db8::/32\n"
@@ -45,7 +50,7 @@ def test_cached_kind_validation_and_user_agent_idempotence(plugin, kind, tmp_pat
         "USER_AGENT": (b"(?:\\b)Example Bot(?:\\b)\n", b"(?:\\b)Example Bot(?:\\b)\n"),
     }[kind]
     cache = NamedCache(tmp_path / "cache")
-    cache.cache_file(URL_FILE, b"# feed\n" + raw)
+    cache.cache_file(url_file(plugin, kind), b"# feed\n" + raw)
     assert run_feed(plugin, kind, cache, monkeypatch) == 1
     assert cache.data["lists.example", f"{kind}.list"] == expected
     assert run_feed(plugin, kind, cache, monkeypatch) == 0
@@ -55,8 +60,9 @@ def test_cached_kind_validation_and_user_agent_idempotence(plugin, kind, tmp_pat
 def test_removed_url_cache_row_is_deleted(plugin, tmp_path, monkeypatch):
     cache = NamedCache(tmp_path / "cache")
     cache.cache_file("removed.list", b"# old feed\n198.51.100.1\n")
-    cache.cache_file(URL_FILE, b"# feed\n192.0.2.1\n")
-    assert run_feed(plugin, "IGNORE_IP" if plugin == "dnsbl" else "IP", cache, monkeypatch) == 1
+    kind = "IGNORE_IP" if plugin == "dnsbl" else "IP"
+    cache.cache_file(url_file(plugin, kind), b"# feed\n192.0.2.1\n")
+    assert run_feed(plugin, kind, cache, monkeypatch) == 1
     assert ("", "removed.list") not in cache.data
 
 
