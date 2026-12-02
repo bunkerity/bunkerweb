@@ -154,6 +154,13 @@ $(document).ready(() => {
           "Server name check failed",
         );
         return checkFailed;
+      } else if (response.status !== 200) {
+        // No verdict, not a refusal: /setup/check only exists behind BunkerWeb, so a wizard
+        // opened straight on the UI port gets a 404 here.
+        return t(
+          "validation.server_name_check_unavailable",
+          "The server name could not be checked from here.",
+        );
       }
       return false;
     } catch (error) {
@@ -189,13 +196,24 @@ $(document).ready(() => {
 
     const $input = $("#SERVER_NAME");
     const isValid = result && typeof result !== "string";
+    const unchecked = typeof result === "string";
 
-    // Toggle valid/invalid classes
-    $input.toggleClass("is-invalid", !isValid);
+    // Toggle valid/invalid classes: a check that could not run proves nothing about the name
+    $input.toggleClass("is-invalid", !isValid && !unchecked);
 
     const feedbackToast = $("#feedback-toast").clone(); // Clone the feedback toast
     feedbackToast.attr("id", `feedback-toast-${toastNum++}`); // Corrected to set the ID for the toast
-    if (!isValid) {
+    if (unchecked) {
+      setFeedback($input, "");
+      feedbackToast.addClass("border-warning");
+      feedbackToast.find(".toast-header").addClass("text-warning");
+      feedbackToast
+        .find("span")
+        .text(
+          t("validation.server_name_not_checked", "Server name not checked"),
+        );
+      feedbackToast.find("div.toast-body").text(result);
+    } else if (!isValid) {
       setFeedback(
         $input,
         t("validation.server_name_not_unique", "Server name is not unique."),
@@ -377,19 +395,31 @@ $(document).ready(() => {
       const value = $input.val();
       const isRequired = $input.prop("required");
       const pattern = $input.attr("pattern");
+      // The visible (translated) label, never the setting key or the input name.
       const fieldName =
         $input.data("field-name") ||
-        $input.attr("name") ||
+        $(`#label-${$input.attr("id")} > span`)
+          .first()
+          .text()
+          .trim() ||
         t("validation.default_field_name", "This field");
 
       let errorMessage = "";
       let isValid = true;
 
-      // Custom error messages
+      // Custom error messages; setFeedback() writes them with .text(), so no HTML escaping here.
       const requiredMessage =
-        $input.data("required-message") || `${fieldName} is required.`;
+        $input.data("required-message") ||
+        t("validation.required", "{{field}} is required.", {
+          field: fieldName,
+          interpolation: { escapeValue: false },
+        });
       const patternMessage =
-        $input.data("pattern-message") || `Please enter a valid ${fieldName}.`;
+        $input.data("pattern-message") ||
+        t("validation.pattern", "Please enter a valid value for {{field}}.", {
+          field: fieldName,
+          interpolation: { escapeValue: false },
+        });
 
       // Check if the field is required and not empty
       if (isRequired && value === "") {
@@ -555,7 +585,16 @@ $(document).ready(() => {
 
         const $subscribeNewsletter = $("#setup-subscribe-newsletter");
         const $email = $("#email");
-        if (
+        // Optional, but a value that is there must be an address: it becomes the admin's
+        // email and the default Let's Encrypt contact on the next step.
+        if ($email.val() && !$email.get(0).checkValidity()) {
+          $email.addClass("is-invalid");
+          setFeedback(
+            $email,
+            t("validation.email_invalid", "Enter a valid email address."),
+          );
+          isStepValid = false;
+        } else if (
           $subscribeNewsletter.prop("checked") &&
           (!$email.val() || !$email.get(0).checkValidity())
         ) {
@@ -569,6 +608,8 @@ $(document).ready(() => {
           );
           isStepValid = false;
         }
+        if (!isStepValid)
+          $currentStepContainer.find(".is-invalid").first().trigger("focus");
       } else if (!uiReverseProxy && currentStep === 2) {
         const autoLetsEncrypt = $("#AUTO_LETS_ENCRYPT").prop("checked");
         const letsEncryptServer = $("#LETS_ENCRYPT_SERVER").val();
@@ -642,7 +683,13 @@ $(document).ready(() => {
               $customSslKey.addClass("is-invalid");
               setFeedback($customSslKey, errorMsg);
             }
-            revealField($customSslCert);
+            // Open the folded pane that holds the first refused field, then focus it
+            // Open the folded pane that holds the first refused field, then focus it
+            const $firstInvalid = $currentStepContainer
+              .find(".is-invalid")
+              .first();
+            revealField($firstInvalid);
+            $firstInvalid.trigger("focus");
             return;
           }
         }
@@ -658,11 +705,21 @@ $(document).ready(() => {
         $checkUrl.attr("href", `https://${serverName}/setup/check`);
         isStepValid = false;
 
+        // Built as text nodes: `result` can be a browser error message and the name is user input.
+        const confirmText = t(
+          "modal.body.confirm_next_step",
+          "Are you sure you want to proceed to the next step?",
+        );
         if (typeof result === "string") {
-          $("#modal-confirm-dns-title").text(t("flash.error", "Error"));
-          $("#dns-check-result").html(
-            `Are you sure you want to proceed to the next step?<br/>Error: ${result}`,
+          $("#modal-confirm-dns-title").text(
+            t("validation.server_name_not_checked", "Server name not checked"),
           );
+          $("#dns-check-result")
+            .removeClass("alert-danger")
+            .addClass("alert-warning")
+            .empty()
+            .append(document.createTextNode(confirmText), "<br/>")
+            .append(document.createTextNode(result));
           modal.modal("show");
         } else if (!result) {
           $("#modal-confirm-dns-title").text(
@@ -671,9 +728,23 @@ $(document).ready(() => {
               "Server Name Is Not Unique",
             ),
           );
-          $("#dns-check-result").html(
-            `Are you sure you want to proceed to the next step?<br/>Server name "${serverName}" is not unique.`,
-          );
+          $("#dns-check-result")
+            .removeClass("alert-warning")
+            .addClass("alert-danger")
+            .empty()
+            .append(document.createTextNode(confirmText), "<br/>")
+            .append(
+              document.createTextNode(
+                t(
+                  "validation.server_name_named_not_unique",
+                  'Server name "{{name}}" is not unique.',
+                  {
+                    name: decodeURIComponent(serverName),
+                    interpolation: { escapeValue: false },
+                  },
+                ),
+              ),
+            );
           modal.modal("show");
         } else {
           isStepValid = true;
@@ -906,7 +977,9 @@ $(document).ready(() => {
       var redirect = window.location.href.replace("setup", "login");
     }
 
-    const setupFailed = () => {
+    // `reload` is false for a refusal: the server answered, so the form still holds what the user
+    // typed and a reload would empty it. It stays for a request that got no answer at all.
+    const setupFailed = (reload = true) => {
       $("#loadingModal").modal("hide");
       setTimeout(() => {
         const feedbackToast = $("#feedback-toast").clone(); // Clone the feedback toast
@@ -925,9 +998,11 @@ $(document).ready(() => {
         feedbackToast.appendTo("#feedback-toast-container"); // Ensure the toast is appended to the container
         feedbackToast.toast("show");
       }, 400);
-      setTimeout(() => {
-        location.reload();
-      }, 2500);
+      if (reload) {
+        setTimeout(() => {
+          location.reload();
+        }, 2500);
+      }
     };
 
     // Submit the form
@@ -950,9 +1025,9 @@ $(document).ready(() => {
           }, 1000);
           return;
         }
-        setupFailed();
+        setupFailed(false);
       })
-      .catch((err) => {
+      .catch(() => {
         setupFailed();
       });
   });
@@ -1244,8 +1319,15 @@ $(document).ready(() => {
     }
   });
 
-  // Before Unload Event to Warn Users About Unsaved Changes
+  // Before Unload Event to Warn Users About Unsaved Changes, once the user has typed or
+  // toggled something in the wizard. Only real user events count: the init code below
+  // fires `change` itself, and the topbar (language, theme) is outside `.sw-wizard`.
+  let wizardDirty = false;
+  $(document).on("input change", ".sw-wizard", function (e) {
+    if (e.originalEvent && e.originalEvent.isTrusted) wizardDirty = true;
+  });
   $window.on("beforeunload", function (e) {
+    if (!wizardDirty) return undefined;
     const message =
       "Are you sure you want to leave? Changes you made may not be saved.";
     e.returnValue = message; // Standard for most browsers

@@ -127,13 +127,18 @@ $(document).ready(function () {
       // Hostname item
       const $hostnameItem = $(`<li class="list-group-item" style="flex: 1 0;">
           <div class="ms-2 me-auto">
-            <div class="fw-bold">${instance}</div>
+            <div class="fw-bold"></div>
           </div>
         </li>`);
+      // A hostname is user-controlled: insert it as text, never as markup.
+      $hostnameItem.find(".fw-bold").text(instance);
       $row.append($hostnameItem);
 
       // Clone the status element and append it
-      const statusClone = $("#status-" + instance.replaceAll(".", "_")).clone(); // Ensure ID is valid
+      // getElementById: the hostname is not a valid selector. The template keeps the dots in the id.
+      const statusClone = $(
+        document.getElementById("status-" + instance),
+      ).clone();
       const $statusListItem = $(
         `<li class="list-group-item" style="flex: 1 0;"></li>`,
       );
@@ -336,7 +341,12 @@ $(document).ready(function () {
       .nodes()
       .to$()
       .each(function () {
-        instances.push($(this).find("td:eq(2)").text().trim()); // Assuming hostname is in 3rd column (index 2)
+        // The hostname cell also holds the enrollment and TLS badges: read the row's data-instance instead
+        const hostname = $(this)
+          .find("[data-instance]")
+          .first()
+          .attr("data-instance");
+        if (hostname) instances.push(hostname);
       });
     return instances;
   };

@@ -1,3 +1,37 @@
+// The New service dialog's server-name check, kept free of the DOM so it can be tested on its own.
+// `names` arrive lower-cased; each one must match the SERVER_NAME setting's own pattern. A name
+// another service already uses is refused from `taken` (every name the page was rendered with) and,
+// for one created since, by the route. Returns the message to show, or "" when the names are fine.
+window.bwServiceNameProblem = function (names, t, taken) {
+  const pattern =
+    /^(?:\b[^\s+\/:A-Z]{1,255}\b|(?:[0-9a-f]{0,4}:){2,7}[0-9a-f]{0,4})$/;
+  if (!names.length) {
+    return t(
+      "services.new.error_empty",
+      "Enter the domain the service answers to.",
+    );
+  }
+  const invalid = names.find(
+    (name) => name.includes("..") || !pattern.test(name),
+  );
+  if (invalid) {
+    return t(
+      "services.new.error_invalid",
+      "{{name}} is not a valid server name, for example app.example.com.",
+      { name: invalid },
+    );
+  }
+  const clash = taken && names.find((name) => taken.has(name));
+  if (clash) {
+    return t(
+      "services.new.error_taken",
+      "{{name}} is already a service. Pick another name.",
+      { name: clash },
+    );
+  }
+  return "";
+};
+
 $(document).ready(function () {
   // Ensure i18next is loaded before using it
   const t =
@@ -52,7 +86,12 @@ $(document).ready(function () {
       .replace(/&/g, "&amp;")
       .replace(/"/g, "&quot;")
       .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;");
+      .replace(/>/g, "&gt;")
+      .replace(/'/g, "&#39;");
+
+  // The JSON of a `data-i18n-options='...'` attribute: stringified so a quote or a backslash in a
+  // name stays valid JSON, then escaped as attribute text (the attribute is single-quoted).
+  const i18nOptions = (options) => escapeAttr(JSON.stringify(options));
 
   // The name of a service is also an element id (`#type-<name>`, `#method-<name>`), and a dot is
   // not valid in one. Same substitution the template did. A colon (an IPv6 service name) would
@@ -70,7 +109,7 @@ $(document).ready(function () {
        data-bs-original-title="${escapeAttr(t(key, isReadOnly ? "View Service {{service}}" : "Edit Service {{service}}", { service: id }))}"><i class="bx bx-${icon} bx-xs"></i>&nbsp;${
          row && row.reserved
            ? escapeAttr(t("service.default_server.name", "Default server"))
-           : `<span class="svc-code">${safeId}</span>`
+           : `<span class="svc-code rounded-pill border-0">${safeId}</span>`
        }</a>`;
     // Advisory badge: this service carries nothing the redirect-only allowlist forbids, so
     // declaring it `redirect_only` WILL take it off the PRO billable count once that billing is
@@ -88,12 +127,15 @@ $(document).ready(function () {
     if (!(row && row.reserved)) return link + candidate;
     // `text-wrap` + max-width: the table is `nowrap`, and Responsive measures this sentence on ONE line
     // (933px) as the Name column's minimum, which folded every data column away (Q8 F-2).
-    return `${link}<small class="text-muted d-block text-wrap" style="max-width: 24rem" data-i18n="service.default_server.explainer">${escapeAttr(
+    // One line with an ellipsis, the whole sentence in its title: wrapped, it made this row seven
+    // lines tall.
+    const explainer = escapeAttr(
       t(
         "service.default_server.explainer",
         "Answers requests that match no configured service: unknown hostnames, raw IP access. Configure its certificate, TLS, headers and error pages here.",
       ),
-    )}</small>`;
+    );
+    return `${link}<small class="text-muted d-block text-truncate" style="max-width: min(16rem, 35vw)" title="${explainer}" data-i18n="service.default_server.explainer">${explainer}</small>`;
   }
 
   function renderType(type, name) {
@@ -129,22 +171,21 @@ $(document).ready(function () {
     if (!id) return "";
     const safeId = escapeAttr(id);
     const isDraft = row.type === "draft";
-    const safeMethod = escapeAttr(row.method || "");
     const canDelete = row.deletable === true;
     const method = row.method || "";
-    const editIcon = isReadOnly ? "show" : "edit";
+    const editIcon = isReadOnly ? "show" : "cog";
 
     // Same precedence as the template it replaced: a readonly *user* outranks a readonly
     // database, which outranks a method that forbids deletion.
     let deleteKey = "tooltip.button.delete_service";
-    let deleteOptions = `{"name": "${safeId}"}`;
+    let deleteOptions = i18nOptions({ name: id });
     if (userReadOnly) {
       deleteKey = "tooltip.disabled_readonly";
     } else if (isReadOnly) {
       deleteKey = "tooltip.disabled_db_readonly";
     } else if (!canDelete) {
       deleteKey = "tooltip.disabled_by_method";
-      deleteOptions = `{"method": "${safeMethod}"}`;
+      deleteOptions = i18nOptions({ method });
     }
 
     // The reserved default server gets ONE action, the one that means something for it. Access
@@ -166,7 +207,7 @@ $(document).ready(function () {
                 data-bs-toggle="tooltip" data-bs-placement="bottom"
                 data-bs-original-title="${t("tooltip.link.export_service", "Export service {{service}} configuration", { service: id })}"
                 data-i18n="tooltip.link.export_service"
-                data-i18n-options='{"service": "${safeId}"}'><i class="bx bx-export" aria-hidden="true"></i></button>
+                data-i18n-options='${i18nOptions({ service: id })}'><i class="bx bx-export" aria-hidden="true"></i></button>
       </div>`;
     }
 
@@ -191,7 +232,7 @@ $(document).ready(function () {
           <a role="button" class="icon-btn${isDraft ? " disabled" : ""}" href="https://${safeId}${linkPort}"
              data-bs-toggle="tooltip" data-bs-placement="bottom"
              data-bs-original-title="${t("tooltip.link.access_service", "Access service {{name}}", { name: id })}"
-             data-i18n="tooltip.link.access_service" data-i18n-options='{"name": "${safeId}"}'
+             data-i18n="tooltip.link.access_service" data-i18n-options='${i18nOptions({ name: id })}'
              target="_blank" rel="noreferrer"><i class="bx bx-link-external"></i></a>
         </div>
         <a role="button" class="icon-btn" href="${servicesUrl}/${encodeURIComponent(id)}"
@@ -199,14 +240,14 @@ $(document).ready(function () {
            data-bs-original-title="${t(
              isReadOnly
                ? "tooltip.link.view_service"
-               : "tooltip.link.edit_service",
+               : "tooltip.link.configure_service",
              isReadOnly
                ? "View service {{service}}"
-               : "Edit service {{service}}",
+               : "Configure service {{service}}",
              { service: id },
            )}"
-           data-i18n="${isReadOnly ? "tooltip.link.view_service" : "tooltip.link.edit_service"}"
-           data-i18n-options='{"service": "${safeId}"}'><i class="bx bx-${editIcon}"></i></a>
+           data-i18n="${isReadOnly ? "tooltip.link.view_service" : "tooltip.link.configure_service"}"
+           data-i18n-options='${i18nOptions({ service: id })}'><i class="bx bx-${editIcon}"></i></a>
         <div${
           isReadOnly
             ? ` data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-original-title="${t(
@@ -219,7 +260,7 @@ $(document).ready(function () {
              href="${servicesUrl}/new?clone=${encodeURIComponent(id)}"
              data-bs-toggle="tooltip" data-bs-placement="bottom"
              data-bs-original-title="${t("tooltip.link.clone_service", "Clone service {{name}}", { name: id })}"
-             data-i18n="tooltip.link.clone_service" data-i18n-options='{"name": "${safeId}"}'><i class="bx bx-copy-alt"></i></a>
+             data-i18n="tooltip.link.clone_service" data-i18n-options='${i18nOptions({ name: id })}'><i class="bx bx-copy-alt"></i></a>
         </div>
         <div${
           isReadOnly
@@ -238,13 +279,13 @@ $(document).ready(function () {
                     { name: id },
                   )}"
                   data-i18n="tooltip.button.convert_service_to_${convertTo}"
-                  data-i18n-options='{"name": "${safeId}"}'><i class="bx bx-transfer"></i></button>
+                  data-i18n-options='${i18nOptions({ name: id })}'><i class="bx bx-transfer"></i></button>
         </div>
         <button type="button" class="icon-btn info export-service" data-service-id="${safeId}"
                 data-bs-toggle="tooltip" data-bs-placement="bottom"
                 data-bs-original-title="${t("tooltip.link.export_service", "Export service {{service}} configuration", { service: id })}"
                 data-i18n="tooltip.link.export_service"
-                data-i18n-options='{"service": "${safeId}"}'><i class="bx bx-export" aria-hidden="true"></i></button>
+                data-i18n-options='${i18nOptions({ service: id })}'><i class="bx bx-export" aria-hidden="true"></i></button>
         <div data-bs-toggle="tooltip" data-bs-placement="bottom"
              data-bs-original-title="${t(deleteKey, "Delete service {{name}}", { name: id, method: method })}"
              data-i18n="${deleteKey}" data-i18n-options='${deleteOptions}'>
@@ -259,7 +300,7 @@ $(document).ready(function () {
   // "csv" reproduces the old services.join(",") hidden value verbatim.
   const serviceColumns = [
     { key: "name", i18n: "table.header.name", label: "Name", bold: true },
-    { key: "type", i18n: "table.header.type", label: "Type", safe: true },
+    { key: "type", i18n: "table.header.status", label: "Status", safe: true },
   ];
 
   // A `serverSide` table only holds the rows it is showing, so DataTables drops a selection the
@@ -270,14 +311,15 @@ $(document).ready(function () {
 
   const typeOf = (service) =>
     selectedServices.get(service) ||
-    $(`#type-${idFor(service)}`).data("value") ||
+    $(document.getElementById(`type-${idFor(service)}`)).data("value") ||
     "online";
 
   // The confirm list's "Type" column. An on-screen row's badge is cloned so it keeps any
   // search-highlight styling; anything off-page is rendered from the remembered type.
   const serviceRows = (services) =>
     services.map((service) => {
-      const badge = $(`#type-${idFor(service)}`)
+      // getElementById: a service name is not a valid selector
+      const badge = $(document.getElementById(`type-${idFor(service)}`))
         .clone()
         .removeClass("highlight");
       return {
@@ -555,8 +597,152 @@ $(document).ready(function () {
       });
   });
 
-  // "Create service" moved to the page-head band as a real link (#services-create-btn,
-  // href="{{ url_for('services.services_service_page', service='new') }}") -- no JS needed.
+  // "New service" (#services-create-btn) opens #modal-new-service through Bootstrap's data API.
+  // The dialog asks for a server name and a starting template, and posts to the full form's own
+  // route (`/services/new`) as a draft. That route answers with the loading page, whose `next` is
+  // the new service's configuration: kept when "Customize" is ticked, pointed back at this list
+  // otherwise.
+  const $newForm = $("#services-new-form");
+  if ($newForm.length) {
+    const $newName = $("#services-new-name");
+    const $newErr = $("#services-new-name-err");
+    const $newTpl = $("#services-new-template");
+    const $newCustom = $("#services-new-customize");
+    const $newSubmit = $("#services-new-submit");
+    let nameTouched = false;
+
+    const newNames = () =>
+      String($newName.val() || "")
+        .trim()
+        .toLowerCase()
+        .split(/\s+/)
+        .filter(Boolean);
+
+    let takenNames = new Set();
+    try {
+      takenNames = new Set(
+        JSON.parse($("#services-taken-names").text() || "[]").map((name) =>
+          String(name).toLowerCase(),
+        ),
+      );
+    } catch (e) {
+      // The route still refuses a taken name; the dialog just cannot say so before the round trip.
+    }
+
+    const newNameProblem = () =>
+      window.bwServiceNameProblem(newNames(), t, takenNames);
+
+    const checkNewName = () => {
+      const problem = newNameProblem();
+      const shown = nameTouched && $newName.val().trim() ? problem : "";
+      $newErr.text(shown);
+      $newName
+        .toggleClass("is-invalid", Boolean(shown))
+        .attr("aria-invalid", shown ? "true" : "false");
+      $newSubmit.prop("disabled", Boolean(problem));
+      return problem;
+    };
+
+    const syncNewSubmitLabel = () => {
+      const custom = $newCustom.is(":checked");
+      $newSubmit
+        .find("i.bx")
+        .toggleClass("bx-plus", !custom)
+        .toggleClass("bx-slider-alt", custom);
+      $newSubmit
+        .find("span")
+        .last()
+        .text(
+          custom
+            ? t("button.create_and_customize", "Create and customize")
+            : t("button.create", "Create"),
+        );
+    };
+
+    const syncNewTemplate = () => {
+      $("#services-new-template-hint").text(
+        $newTpl.find("option:selected").attr("data-desc") || "",
+      );
+      // No template, nothing to customize.
+      const none = !$newTpl.val();
+      $newCustom.prop("disabled", none);
+      if (none) $newCustom.prop("checked", false);
+      $("#services-new-customize-card").toggleClass("opacity-50", none);
+      syncNewSubmitLabel();
+    };
+
+    $newName.on("input", function () {
+      if ($newName.val().trim().length > 3) nameTouched = true;
+      checkNewName();
+    });
+    $newName.on("blur", function () {
+      nameTouched = true;
+      checkNewName();
+    });
+    $newTpl.on("change", syncNewTemplate);
+    $newCustom.on("change", syncNewSubmitLabel);
+
+    $("#modal-new-service")
+      .on("show.bs.modal", function () {
+        $newForm[0].reset();
+        nameTouched = false;
+        syncNewTemplate();
+        checkNewName();
+      })
+      .on("shown.bs.modal", function () {
+        $newName.trigger("focus");
+      });
+
+    $newForm.on("submit", function (event) {
+      event.preventDefault();
+      nameTouched = true;
+      if (checkNewName()) {
+        $newName.trigger("focus");
+        return;
+      }
+      const form = this;
+      $newName.val(newNames().join(" "));
+      const custom = $newCustom.is(":checked");
+      $newSubmit.prop("disabled", true);
+      fetch(form.action, {
+        method: "POST",
+        body: new FormData(form),
+        credentials: "same-origin",
+        headers: { "X-Requested-With": "XMLHttpRequest" },
+      })
+        .then(async (response) => {
+          if (response.status === 409) {
+            // The route refused the name (created since this page was drawn): say so here, name kept.
+            const body = await response.json().catch(() => ({}));
+            const message =
+              body.message ||
+              t(
+                "services.new.error_taken",
+                "{{name}} is already a service. Pick another name.",
+                { name: newNames().join(" ") },
+              );
+            takenNames = new Set([...takenNames, ...newNames()]);
+            $newErr.text(message);
+            $newName.addClass("is-invalid").attr("aria-invalid", "true");
+            $newSubmit.prop("disabled", false);
+            $newName.trigger("focus");
+            return;
+          }
+          if (!response.ok) {
+            HTMLFormElement.prototype.submit.call(form);
+            return;
+          }
+          // A refusal lands on the list with its flash, which has no `next` to rewrite.
+          const landed = new URL(response.url, window.location.href);
+          if (!custom && landed.searchParams.has("next")) {
+            landed.searchParams.set("next", servicesUrl);
+          }
+          window.location.assign(landed.toString());
+        })
+        .catch(() => HTMLFormElement.prototype.submit.call(form));
+    });
+  }
+
   // "Import services" moved to the page-head band (#services-import-btn); the action
   // itself is unchanged and reused as-is.
   $("#services-import-btn").on("click", function () {
@@ -769,7 +955,7 @@ $(document).ready(function () {
         {
           searchPanes: {
             show: true,
-            header: t("searchpane.type", "Type"),
+            header: t("searchpane.status", "Status"),
             combiner: "or",
             orderable: false,
           },

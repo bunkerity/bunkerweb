@@ -5,6 +5,77 @@ $(document).ready(function () {
       ? i18next.t
       : (key, fallback) => fallback || key; // Fallback
 
+  // File age card: closed set of buckets, so one stacked bar and a legend. Ages use the browser clock.
+  (() => {
+    const $host = $("#cache-age");
+    if (!$host.length) return;
+    let dates = [];
+    try {
+      dates = JSON.parse($("#cache-age-data").text() || "[]");
+    } catch (e) {
+      dates = [];
+    }
+    const now = Date.now();
+    const hour = 3600 * 1000;
+    const buckets = [
+      ["ok", t("cache.age.lt_1h", "< 1 h"), (a) => a < hour],
+      ["info", t("cache.age.lt_24h", "1 – 24 h"), (a) => a < 24 * hour],
+      ["warn", t("cache.age.lt_7d", "1 – 7 d"), (a) => a < 7 * 24 * hour],
+      ["bad", t("cache.age.gt_7d", "> 7 d"), () => true],
+    ].map(([color, label, test]) => ({ color, label, test, count: 0 }));
+    dates.forEach((value) => {
+      const time = new Date(value).getTime();
+      if (isNaN(time)) return;
+      const age = Math.max(0, now - time);
+      buckets.find((b) => b.test(age)).count += 1;
+    });
+    const total = buckets.reduce((sum, b) => sum + b.count, 0);
+    if (!total) {
+      $host.append(
+        $("<p>").addClass("text-muted mb-0").text($host.data("empty-title")),
+      );
+      return;
+    }
+    const fresh = Math.round(
+      ((buckets[0].count + buckets[1].count) / total) * 100,
+    );
+    $host.append(
+      $("<div>")
+        .addClass("ops-stack-head")
+        .append(
+          $("<span>").addClass("don-jose").text(`${fresh}%`),
+          $("<span>").text(t("cache.age.fresh", "fresh (< 24 h)")),
+        ),
+    );
+    const $bar = $("<div>")
+      .addClass("ops-stack")
+      .attr("role", "img")
+      .attr(
+        "aria-label",
+        buckets.map((b) => `${b.label}: ${b.count}`).join(", "),
+      );
+    const $legend = $("<ul>").addClass("ops-legend");
+    buckets.forEach((b) => {
+      if (b.count)
+        $bar.append(
+          $("<span>")
+            .addClass(`ops-stack-seg ops-${b.color}`)
+            .css("flex", `${b.count} 1 0`)
+            .attr("title", `${b.label}: ${b.count}`),
+        );
+      $legend.append(
+        $("<li>").append(
+          $("<span>")
+            .addClass(`ops-dot ops-${b.color}`)
+            .attr("aria-hidden", "true"),
+          $("<span>").text(b.label),
+          $("<b>").text(b.count),
+        ),
+      );
+    });
+    $host.append($bar, $legend);
+  })();
+
   const cacheNumber = parseInt($("#cache_number").val());
   const services = $("#services").val().trim().split(" ");
   const cacheServiceSelection = $("#cache_service_selection").val().trim();
@@ -174,54 +245,43 @@ $(document).ready(function () {
     layout.bottomEnd.paging = true;
   }
 
+  // Read a cache file from its row data: unlike the cells, it does not move when a column is hidden.
+  const cacheFileFromRowData = (rowData) => {
+    const $serviceCell = $("<div>").html(rowData[5]);
+    const $serviceLink = $serviceCell.find("a");
+    const $serviceSpan = $serviceCell.find("span");
+    let service;
+    if ($serviceLink.length > 0) {
+      service = $serviceLink.text().trim();
+    } else if (
+      $serviceSpan.length &&
+      $serviceSpan.attr("data-i18n") === "scope.global"
+    ) {
+      service = "global"; // Normalize translated global to actual value
+    } else {
+      service = $serviceCell.text().trim();
+    }
+
+    return {
+      fileName: $("<div>").html(rowData[2]).find("a").text().trim(),
+      jobName: $("<div>").html(rowData[3]).text().trim(),
+      plugin: $("<div>").html(rowData[4]).text().trim(),
+      service,
+      fileNameHtml: rowData[2],
+      jobNameHtml: rowData[3],
+      pluginHtml: rowData[4],
+      serviceHtml: rowData[5],
+    };
+  };
+
   const getSelectedCacheFiles = () => {
     const cacheFiles = [];
     if (!$.fn.dataTable.isDataTable("#cache")) return cacheFiles;
     $("#cache")
       .DataTable()
       .rows({ selected: true })
-      .nodes()
-      .to$()
-      .each(function () {
-        const $row = $(this);
-        const fileNameHtml = $row.find("td:eq(2)").html();
-        const jobNameHtml = $row.find("td:eq(3)").html();
-        const pluginHtml = $row.find("td:eq(4)").html();
-        const serviceHtml = $row.find("td:eq(5)").html();
-
-        // Also get text content for backend submission
-        const fileName = $row.find("td:eq(2)").find("a").text().trim();
-        const jobName = $row.find("td:eq(3)").text().trim();
-        const plugin = $row.find("td:eq(4)").text().trim();
-        let service;
-        const $serviceCell = $row.find("td:eq(5)");
-        const $serviceLink = $serviceCell.find("a");
-        if ($serviceLink.length > 0) {
-          service = $serviceLink.text().trim();
-        } else {
-          const $serviceSpan = $serviceCell.find("span");
-          if (
-            $serviceSpan.length &&
-            $serviceSpan.attr("data-i18n") === "scope.global"
-          ) {
-            service = "global"; // Normalize translated global to actual value
-          } else {
-            service = $serviceSpan.length
-              ? $serviceSpan.text().trim()
-              : $serviceCell.text().trim();
-          }
-        }
-
-        cacheFiles.push({
-          fileName,
-          jobName,
-          plugin,
-          service,
-          fileNameHtml,
-          jobNameHtml,
-          pluginHtml,
-          serviceHtml,
-        });
+      .every(function () {
+        cacheFiles.push(cacheFileFromRowData(this.data()));
       });
     return cacheFiles;
   };
@@ -456,17 +516,16 @@ $(document).ready(function () {
     },
   });
 
-  $(`#DataTables_Table_0 span[title='${cacheJobNameSelection}']`).trigger(
-    "click",
-  );
+  // The selections come from the query string: compare them with each option's title, never
+  // splice them into a selector, where a quote or a bracket throws and stops this script.
+  const selectPaneOption = (tableIndex, value) =>
+    $(`#DataTables_Table_${tableIndex} span[title]`)
+      .filter((_, option) => option.getAttribute("title") === value)
+      .trigger("click");
 
-  $(`#DataTables_Table_1 span[title='${cachePluginSelection}']`).trigger(
-    "click",
-  );
-
-  $(`#DataTables_Table_2 span[title='${cacheServiceSelection}']`).trigger(
-    "click",
-  );
+  selectPaneOption(0, cacheJobNameSelection);
+  selectPaneOption(1, cachePluginSelection);
+  selectPaneOption(2, cacheServiceSelection);
 
   if (cacheJobNameSelection || cachePluginSelection || cacheServiceSelection) {
     cache_table.searchPanes.container().show();
@@ -499,45 +558,14 @@ $(document).ready(function () {
       return;
     }
 
+    // A row folded by the Responsive plugin shows its hidden cells in a `child` row below it.
     const $row = $(this).closest("tr");
-    const fileNameHtml = $row.find("td:eq(2)").html();
-    const jobNameHtml = $row.find("td:eq(3)").html();
-    const pluginHtml = $row.find("td:eq(4)").html();
-    const serviceHtml = $row.find("td:eq(5)").html();
-
-    // Also get text content for backend submission
-    const fileName = $row.find("td:eq(2)").find("a").text().trim();
-    const jobName = $row.find("td:eq(3)").text().trim();
-    const plugin = $row.find("td:eq(4)").text().trim();
-    let service;
-    const $serviceCell = $row.find("td:eq(5)");
-    const $serviceLink = $serviceCell.find("a");
-    if ($serviceLink.length > 0) {
-      service = $serviceLink.text().trim();
-    } else {
-      const $serviceSpan = $serviceCell.find("span");
-      if (
-        $serviceSpan.length &&
-        $serviceSpan.attr("data-i18n") === "scope.global"
-      ) {
-        service = "global"; // Normalize translated global to actual value
-      } else {
-        service = $serviceSpan.length
-          ? $serviceSpan.text().trim()
-          : $serviceCell.text().trim();
-      }
-    }
-
-    const cacheFile = {
-      fileName,
-      jobName,
-      plugin,
-      service,
-      fileNameHtml,
-      jobNameHtml,
-      pluginHtml,
-      serviceHtml,
-    };
+    const cacheFile = cacheFileFromRowData(
+      $("#cache")
+        .DataTable()
+        .row($row.hasClass("child") ? $row.prev() : $row)
+        .data(),
+    );
     setupDeletionModal([cacheFile]);
   });
 });

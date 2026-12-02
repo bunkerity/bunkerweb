@@ -3815,6 +3815,7 @@ const submitForm = async (event) => {
   clearFeedback();
 
   const { isValid, errors, payload } = collectActivePayload({ validate: true });
+  revealEditorErrors();
   if (!isValid) {
     showFeedback("danger", errors);
     return;
@@ -3851,13 +3852,45 @@ const submitForm = async (event) => {
     const result = await response.json().catch(() => ({}));
 
     if (!response.ok || result.status !== "success") {
-      const message =
-        result.message ||
-        translate(
-          "template.editor.error_generic",
-          "Something went wrong. Please try again.",
+      // A 403 that is an HTML page, not the editor's JSON, was written by something in front of the
+      // route: ModSecurity, or the logout that follows a session invalidation.
+      const htmlForbidden =
+        response.status === 403 &&
+        !result.status &&
+        (response.headers.get("content-type") || "").includes("text/html");
+      let message = result.message;
+      // Session invalidation keeps the logout response's Location header on the 403.
+      if (
+        htmlForbidden &&
+        response.headers.get("location")?.endsWith("/login")
+      ) {
+        message = translate(
+          "template.editor.error_session_invalidated",
+          "Your session expired or was invalidated. Please log in again before saving.",
         );
-      showFeedback("danger", message);
+      } else if (htmlForbidden) {
+        message = translate(
+          "template.editor.error_waf_blocked",
+          "The web application firewall (ModSecurity) blocked this request: HTTP 403 on {{endpoint}} at {{time}}. Find the rule id in the BunkerWeb error log entry for that request.",
+          {
+            // showFeedback writes markup: keep the path free of anything that opens a tag
+            endpoint: new URL(endpoint, window.location.href).pathname.replace(
+              /[<>&"']/g,
+              "",
+            ),
+            time: new Date().toISOString(),
+            interpolation: { escapeValue: false },
+          },
+        );
+      }
+      showFeedback(
+        "danger",
+        message ||
+          translate(
+            "template.editor.error_generic",
+            "Something went wrong. Please try again.",
+          ),
+      );
       setSaving(false);
       return;
     }
@@ -5125,6 +5158,85 @@ const formatSummaryDates = () => {
     });
 };
 
+/* Compose content tabs: General · Settings · Configs · Steps · Review. Every pane stays in the
+   form, so a save posts all of them whichever tab is open; only their visibility changes. */
+const editorTabs = () =>
+  Array.from(document.querySelectorAll("#navs-modes-easy [data-tpe-tab]"));
+
+const selectEditorTab = (key, { focus = false } = {}) => {
+  const tabs = editorTabs();
+  const tab = tabs.find((item) => item.dataset.tpeTab === key);
+  if (!tab) return;
+  tabs.forEach((item) => {
+    const on = item === tab;
+    item.classList.toggle("active", on);
+    item.setAttribute("aria-selected", String(on));
+    item.tabIndex = on ? 0 : -1;
+    const pane = document.getElementById(item.getAttribute("aria-controls"));
+    if (pane) pane.hidden = !on;
+  });
+  const pane = document.getElementById(tab.getAttribute("aria-controls"));
+  // An ACE editor laid out while its pane was hidden has no size until it is told to measure.
+  pane?.querySelectorAll(".ace_editor").forEach((element) => {
+    element.env?.editor?.resize(true);
+  });
+  if (key === "review") {
+    const id = (dom.templateIdInput?.value || "").trim();
+    const name = (document.getElementById("template-name")?.value || "").trim();
+    const idOut = document.getElementById("tpe-review-id");
+    const nameOut = document.getElementById("tpe-review-name");
+    if (idOut) idOut.textContent = id || "—";
+    if (nameOut) nameOut.textContent = name;
+  }
+  if (focus) tab.focus();
+};
+
+// After a refused save: mark the tabs whose pane holds an invalid field, and open the first one.
+const revealEditorErrors = () => {
+  let first = null;
+  editorTabs().forEach((tab) => {
+    const pane = document.getElementById(tab.getAttribute("aria-controls"));
+    const bad = Boolean(pane?.querySelector(".is-invalid"));
+    tab.classList.toggle("has-err", bad);
+    if (bad && !first) first = tab.dataset.tpeTab;
+  });
+  if (first) selectEditorTab(first);
+};
+
+const initEditorTabs = () => {
+  const tabs = editorTabs();
+  if (!tabs.length) return;
+  tabs.forEach((tab) => {
+    tab.addEventListener("click", () => selectEditorTab(tab.dataset.tpeTab));
+    tab.addEventListener("keydown", (event) => {
+      if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+      event.preventDefault();
+      const step = event.key === "ArrowRight" ? 1 : -1;
+      const index = (tabs.indexOf(tab) + step + tabs.length) % tabs.length;
+      selectEditorTab(tabs[index].dataset.tpeTab, { focus: true });
+    });
+  });
+  document.querySelectorAll("[data-tpe-goto]").forEach((button) => {
+    button.addEventListener("click", () =>
+      selectEditorTab(button.dataset.tpeGoto, { focus: true }),
+    );
+  });
+  // The tab counts mirror the Review counts, which updateSummary() keeps current.
+  document.querySelectorAll("[data-tpe-count]").forEach((badge) => {
+    const source = document.getElementById(badge.dataset.tpeCount);
+    if (!source) return;
+    const sync = () => {
+      badge.textContent = source.textContent.trim();
+    };
+    sync();
+    new MutationObserver(sync).observe(source, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+    });
+  });
+};
+
 const initTemplateEditor = () => {
   if (!dom.form) return;
   setupThemeSync();
@@ -5134,6 +5246,7 @@ const initTemplateEditor = () => {
   initEventListeners();
   initializeViewMode();
   formatSummaryDates();
+  initEditorTabs();
 };
 
 initTemplateEditor();

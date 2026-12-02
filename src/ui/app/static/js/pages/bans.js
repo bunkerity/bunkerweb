@@ -242,27 +242,29 @@ $(document).ready(function () {
           ? t("scope.global", "Global")
           : t("scope.service_specific", "Service-specific");
       const serviceText =
-        ban.service && ban.ban_scope === "service" ? ` (${ban.service})` : "";
+        ban.ban_scope === "service"
+          ? ` (${ban.service || t("status.default_server", "default server")})`
+          : "";
 
       const $row = $(`
         <ul class="list-group list-group-horizontal w-100">
           <li class="list-group-item" style="flex: 1 0;">
             <div class="ms-2 me-auto">
-              <div class="fw-bold">${ban.ip}</div>
+              <div class="fw-bold ban-ip-label"></div>
             </div>
           </li>
           <li class="list-group-item" style="flex: 1 0;">
-            <div class="ms-2 me-auto">
-              ${scopeText}${serviceText}
-            </div>
+            <div class="ms-2 me-auto ban-scope-label"></div>
           </li>
           <li class="list-group-item" style="flex: 1 0;">
-            <div class="ms-2 me-auto">
-              ${ban.time_remaining}
-            </div>
+            <div class="ms-2 me-auto ban-time-label"></div>
           </li>
         </ul>
       `);
+      // The service name is user-controlled: insert every value as text, never as markup.
+      $row.find(".ban-ip-label").text(ban.ip);
+      $row.find(".ban-scope-label").text(`${scopeText}${serviceText}`);
+      $row.find(".ban-time-label").text(ban.time_remaining);
       $modalBody.append($row);
     });
 
@@ -342,27 +344,29 @@ $(document).ready(function () {
           ? t("scope.global", "Global")
           : t("scope.service_specific", "Service-specific");
       const serviceText =
-        ban.service && ban.ban_scope === "service" ? ` (${ban.service})` : "";
+        ban.ban_scope === "service"
+          ? ` (${ban.service || t("status.default_server", "default server")})`
+          : "";
 
       const $row = $(`
         <ul class="list-group list-group-horizontal w-100">
           <li class="list-group-item" style="flex: 1 0;">
             <div class="ms-2 me-auto">
-              <div class="fw-bold">${ban.ip}</div>
+              <div class="fw-bold ban-ip-label"></div>
             </div>
           </li>
           <li class="list-group-item" style="flex: 1 0;">
-            <div class="ms-2 me-auto">
-              ${scopeText}${serviceText}
-            </div>
+            <div class="ms-2 me-auto ban-scope-label"></div>
           </li>
           <li class="list-group-item" style="flex: 1 0;">
-            <div class="ms-2 me-auto">
-              ${ban.time_remaining}
-            </div>
+            <div class="ms-2 me-auto ban-time-label"></div>
           </li>
         </ul>
       `);
+      // The service name is user-controlled: insert every value as text, never as markup.
+      $row.find(".ban-ip-label").text(ban.ip);
+      $row.find(".ban-scope-label").text(`${scopeText}${serviceText}`);
+      $row.find(".ban-time-label").text(ban.time_remaining);
       $modalBody.append($row);
     });
 
@@ -845,49 +849,46 @@ $(document).ready(function () {
     actionLock = false;
   };
 
+  // The server escapes these fields with markupsafe, which only writes these five entities.
+  const decodeEntities = (value) => {
+    const entities = {
+      "&amp;": "&",
+      "&lt;": "<",
+      "&gt;": ">",
+      "&#34;": '"',
+      "&#39;": "'",
+    };
+    return String(value ?? "").replace(
+      /&(?:amp|lt|gt|#34|#39);/g,
+      (e) => entities[e],
+    );
+  };
+
+  // Read a ban from its row data: unlike the cells, it does not move when a column is hidden.
+  const banFromRowData = (rowData) => {
+    const isService = rowData.scope === "service";
+    const service = decodeEntities(rowData.service).trim();
+    return {
+      ip: decodeEntities(rowData.ip).trim(),
+      time_remaining:
+        rowData.permanent === true
+          ? t("scope.permanent", "Permanent")
+          : window.BWBansTimeLeft.text(rowData),
+      ban_scope: isService ? "service" : "global",
+      // The default server is no service name: nothing is sent, which the routes read as such
+      service: !isService || service === "_" || service === "" ? null : service,
+      kind: rowData.kind || "ban",
+    };
+  };
+
   const getSelectedBans = () => {
     const bans = [];
     if (!$.fn.dataTable.isDataTable("#bans")) return bans;
     $("#bans")
       .DataTable()
       .rows({ selected: true })
-      .nodes()
-      .to$()
-      .each(function () {
-        const $row = $(this);
-        const ip = $row.find("td:eq(3)").text().trim();
-        const time_remaining = $row.find("td:eq(9)").text().trim();
-        const scopeHtml = $row.find("td:eq(6)").html();
-        const serviceHtml = $row.find("td:eq(7)").html();
-
-        // Extract scope text, handling potential badge structure
-        const scopeText = $(scopeHtml).find("span[data-i18n]").length
-          ? $(scopeHtml).find("span[data-i18n]").text().trim()
-          : $(scopeHtml).text().trim();
-
-        // Extract service text, handling potential links or static text
-        const serviceText = $(serviceHtml).find("strong").length
-          ? $(serviceHtml).find("strong").text().trim()
-          : $(serviceHtml).find("span[data-i18n]").length
-            ? $(serviceHtml).find("span[data-i18n]").text().trim()
-            : $(serviceHtml).text().trim();
-
-        const ban_scope =
-          scopeText === t("scope.global", "Global") ? "global" : "service";
-        const service =
-          serviceText === t("scope.all_services", "All services")
-            ? null
-            : serviceText;
-
-        const rowData = $("#bans").DataTable().row(this).data();
-
-        bans.push({
-          ip: ip,
-          time_remaining: time_remaining,
-          ban_scope: ban_scope,
-          service: service,
-          kind: (rowData && rowData.kind) || "ban",
-        });
+      .every(function () {
+        bans.push(banFromRowData(this.data() || {}));
       });
     return bans;
   };
@@ -1268,10 +1269,7 @@ $(document).ready(function () {
                   : service;
               return `<span class="svc-code">${esc(serviceLabel)}</span>`;
             } else {
-              return `<span class="svc-scope" data-i18n="scope.all_services">${t(
-                "scope.all_services",
-                "All services",
-              )}</span>`;
+              return `<span class="svc-scope">${t("scope.global", "Global")}</span>`;
             }
           },
         },
@@ -1316,7 +1314,8 @@ $(document).ready(function () {
             if (!isNaN(date.getTime())) {
               return date.toLocaleString();
             }
-            return data;
+            // The remaining time, worded in the page's language (the server text is English)
+            return window.BWBansTimeLeft.text(row);
           },
         },
         {
@@ -1332,15 +1331,31 @@ $(document).ready(function () {
                 : t("tooltip.button.unban_ip", "Unban {{ip}}", {
                     ip: row.ip,
                   });
-              const updateTooltip = isReadOnly
+              const editTooltip = isReadOnly
                 ? t(
                     "tooltip.readonly_mode",
                     "This action is not allowed in read-only mode.",
                   )
-                : t(
-                    "tooltip.button.update_ban_duration",
-                    "Update ban duration",
-                  );
+                : t("tooltip.button.edit_ban", "Edit reason or expiration");
+              // A CrowdSec lease is renewed from its decision: editing it would turn it into a manual ban
+              const editButton =
+                row.kind === "crowdsec_lease"
+                  ? ""
+                  : `<button type="button"
+                          class="icon-btn edit-ban-single${readOnlyClass}"
+                          data-ip="${row.ip}"
+                          data-scope="${row.scope}"
+                          data-service="${row.service}"
+                          data-permanent="${row.permanent}"
+                          data-time-left="${window.BWBansTimeLeft.text(row)}"
+                          data-reason="${row.reason}"
+                          aria-label="${esc(editTooltip)}"
+                          aria-haspopup="dialog"
+                          data-bs-toggle="tooltip"
+                          data-bs-placement="bottom"
+                          data-bs-original-title="${esc(editTooltip)}">
+                    <i class="bx bx-edit-alt" aria-hidden="true"></i>
+                  </button>`;
               const investigateUrl = `${crowdsecUrl}?ip=${encodeURIComponent(
                 String(row.ip || ""),
               )}`;
@@ -1364,32 +1379,20 @@ $(document).ready(function () {
               return `
                 <div class="row-actions">
                   ${investigateLink}
+                  ${editButton}
                   <button type="button"
                           class="icon-btn danger unban-single${readOnlyClass}"
                           data-ip="${row.ip}"
                           data-scope="${row.scope}"
                           data-service="${row.service}"
                           data-permanent="${row.permanent}"
-                          data-time-left="${row.time_left}"
+                          data-time-left="${window.BWBansTimeLeft.text(row)}"
                           data-kind="${row.kind}"
                           aria-label="${esc(unbanTooltip)}"
                           data-bs-toggle="tooltip"
                           data-bs-placement="bottom"
                           data-bs-original-title="${esc(unbanTooltip)}">
-                    <i class="bx bxs-buoy" aria-hidden="true"></i>
-                  </button>
-                  <button type="button"
-                          class="icon-btn update-duration-single${readOnlyClass}"
-                          data-ip="${row.ip}"
-                          data-scope="${row.scope}"
-                          data-service="${row.service}"
-                          data-permanent="${row.permanent}"
-                          data-time-left="${row.time_left}"
-                          aria-label="${esc(updateTooltip)}"
-                          data-bs-toggle="tooltip"
-                          data-bs-placement="bottom"
-                          data-bs-original-title="${esc(updateTooltip)}">
-                    <i class="bx bx-timer" aria-hidden="true"></i>
+                    <i class="bx bx-trash" aria-hidden="true"></i>
                   </button>
                 </div>
               `;
@@ -1434,28 +1437,41 @@ $(document).ready(function () {
           $(".dataTables_processing").hide();
         },
       },
+      // responsivePriority: when the row is too wide, the end date and the scope (the Service
+      // column already says "Global") fold into the child row first; the IP, its time left and
+      // the row actions stay visible at laptop width.
       columns: [
         {
           data: null,
           defaultContent: "",
           orderable: false,
           className: "dtr-control",
+          responsivePriority: 1,
         },
-        { data: null, defaultContent: "", orderable: false },
+        {
+          data: null,
+          defaultContent: "",
+          orderable: false,
+          responsivePriority: 1,
+        },
         {
           data: "date",
           title: "<span data-i18n='table.header.date'>Date</span>",
+          responsivePriority: 7,
         },
         {
           data: "ip",
           title: "<span data-i18n='table.header.ip_address'>IP Address</span>",
+          responsivePriority: 1,
         },
         {
           data: "country",
           title: "<span data-i18n='table.header.country'>Country</span>",
+          responsivePriority: 6,
         },
         {
           data: "reason",
+          responsivePriority: 4,
           title: "<span data-i18n='table.header.reason'>Reason</span>",
           // Same sentence as the Reports table when the ban carries a security verdict in
           // `reason_data`; the plain reason token otherwise. Only `display` is replaced, so
@@ -1480,23 +1496,28 @@ $(document).ready(function () {
         {
           data: "scope",
           title: "<span data-i18n='table.header.scope'>Scope</span>",
+          responsivePriority: 9,
         },
         {
           data: "service",
           title: "<span data-i18n='table.header.service'>Service</span>",
+          responsivePriority: 3,
         },
         {
           data: "end_date",
           title: "<span data-i18n='table.header.end_date'>End Date</span>",
+          responsivePriority: 8,
         },
         {
           data: "time_left",
           title: "<span data-i18n='table.header.time_left'>Time Left</span>",
+          responsivePriority: 2,
         },
         {
           data: "actions",
           title: "<span data-i18n='table.header.actions'>Actions</span>",
           orderable: false,
+          responsivePriority: 1,
         },
       ],
       initComplete: function (settings, json) {
@@ -1651,6 +1672,7 @@ $(document).ready(function () {
 
     const isPermanent = lastBan.find(".permanent-ban-checkbox").is(":checked");
     banClone.find(".permanent-ban-checkbox").prop("checked", isPermanent);
+    banClone.find(".permanent-ban-warning").toggleClass("d-none", !isPermanent);
 
     let defaultDate;
     if (!isPermanent) {
@@ -1742,6 +1764,7 @@ $(document).ready(function () {
     firstBan.find(".ban-scope-select").val("global").trigger("change");
     // Reset permanent checkbox
     firstBan.find(".permanent-ban-checkbox").prop("checked", false);
+    firstBan.find(".permanent-ban-warning").addClass("d-none");
     // Re-enable datetime field
     firstBan.find("[type='flatpickr-datetime']").prop("disabled", false);
   });
@@ -2305,31 +2328,103 @@ $(document).ready(function () {
     actionLock = false;
   });
 
-  $(document).on("click", ".update-duration-single", function () {
-    if (isReadOnly) {
-      alert(
-        t(
-          "alert.readonly_mode",
-          "This action is not allowed in read-only mode.",
-        ),
-      );
-      return;
-    }
-    if (actionLock) return;
-    actionLock = true;
+  // ── Edit one ban: reason and expiration ──────────────────────────────
+  // There is no PATCH: /bans/update_duration re-bans the same identity with the new reason and
+  // expiry ("keep" reuses the time the ban has left).
+  const $editModal = $("#modal-edit-ban");
+  const editState = { reason: "" };
 
-    const ip = $(this).attr("data-ip");
-    const scope = $(this).data("scope");
-    const service = $(this).attr("data-service");
+  const syncEditModal = () => {
+    const duration = $("#edit-ban-duration").val();
+    const reason = String($("#edit-ban-reason").val() || "").trim();
+    $("#edit-ban-custom").toggleClass("d-none", duration !== "custom");
+    $("#edit-ban-permanent-warning").toggleClass(
+      "d-none",
+      duration !== "permanent",
+    );
+    $("#edit-ban-submit").prop(
+      "disabled",
+      !reason || (reason === editState.reason && duration === "keep"),
+    );
+  };
 
-    const ban = {
-      ip: ip,
+  $(document).on("click", ".edit-ban-single", function () {
+    if (isReadOnly || !$editModal.length) return;
+    const $btn = $(this);
+    const service = $btn.attr("data-service");
+    const scope = $btn.data("scope");
+    editState.ban = {
+      ip: $btn.attr("data-ip"),
       ban_scope: scope,
       service: service === "_" ? null : service,
-      time_remaining: rowTimeLeft($(this)),
     };
+    editState.reason = String($btn.attr("data-reason") || "").trim();
+    $("#edit-ban-ip").text(editState.ban.ip);
+    $("#edit-ban-where").text(
+      scope === "service" && editState.ban.service
+        ? editState.ban.service
+        : t("scope.global", "Global"),
+    );
+    $("#edit-ban-current").text(rowTimeLeft($btn));
+    $("#edit-ban-reason").val(editState.reason);
+    $("#edit-ban-duration").val("keep");
+    const $custom = $("#edit-ban-custom-date");
+    if (!$custom[0]._flatpickr) {
+      $custom.flatpickr({
+        ...window.bwFlatpickr.options(),
+        enableTime: true,
+        dateFormat: "Y-m-d\\TH:i:S",
+        altInput: true,
+        altFormat: "F j, Y h:i K",
+        time_24hr: true,
+        defaultDate: defaultDatetime,
+        minDate: minDatetime,
+        plugins: [new minMaxTimePlugin({ table: minMaxTable })],
+      });
+    }
+    syncEditModal();
+    bootstrap.Modal.getOrCreateInstance($editModal[0]).show();
+  });
 
-    setupUpdateDurationModal([ban]);
-    actionLock = false;
+  $editModal.on("input change", "input, select", syncEditModal);
+  $editModal.on("shown.bs.modal", () => $("#edit-ban-reason").trigger("focus"));
+
+  $(document).on("submit", "#modal-edit-ban form", function (e) {
+    const duration = $("#edit-ban-duration").val();
+    const reason = String($("#edit-ban-reason").val() || "").trim();
+    if (!editState.ban || !reason) {
+      e.preventDefault();
+      return;
+    }
+    const update = { ...editState.ban, duration, reason };
+    if (duration === "custom") {
+      const picked = $("#edit-ban-custom-date").val();
+      const endDate = picked ? `${picked}${getTimeZoneOffset()}` : "";
+      const customExp = endDate
+        ? Math.floor(new Date(endDate).getTime() / 1000 - Date.now() / 1000)
+        : 0;
+      if (customExp <= 0) {
+        e.preventDefault();
+        $("#edit-ban-custom-date").addClass("is-invalid");
+        return;
+      }
+      update.end_date = endDate;
+      update.custom_exp = customExp;
+    }
+    $("#edit-ban-updates").val(JSON.stringify([update]));
+  });
+
+  // A permanent ban never expires: say so wherever one is chosen
+  $(document).on("change", ".permanent-ban-checkbox", function () {
+    $(this)
+      .closest(".ban-item")
+      .find(".permanent-ban-warning")
+      .toggleClass("d-none", !this.checked);
+  });
+  $(document).on("change", "#duration-select", function () {
+    $("#update-duration-permanent-warning").toggleClass(
+      "d-none",
+      $(this).val() !== "permanent",
+    );
   });
 });

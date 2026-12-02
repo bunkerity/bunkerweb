@@ -741,7 +741,11 @@ $(document).ready(() => {
     // Find the associated input/select/checkbox/multivalue
     const $settingField = $(this).closest("div").find(".plugin-setting");
     const settingType = $settingField.attr("type");
-    const isGlobal = $(this).attr("data-bs-original-title").includes("global");
+    // The tooltip is the server's translation of one of two keys, so compare it with the page's own
+    // translation of the global one: the word "global" is not in every language's sentence.
+    const isGlobal =
+      $(this).attr("data-bs-original-title") ===
+      t("tooltip.button.reset_global", "Reset to global value");
 
     // Get default or global value depending on the button tooltip
     const valueToSet = isGlobal
