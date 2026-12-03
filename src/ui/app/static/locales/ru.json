@@ -1798,7 +1798,7 @@
       "edit_service": "Редактировать сервис {{service}}",
       "edit_template": "Редактировать Шаблон {{template}}",
       "export_config": "Экспортировать пользовательскую конфигурацию {{name}}",
-      "export_service": "Экспортировать конфигурацию сервиса {{name}}",
+      "export_service": "Экспортировать конфигурацию сервиса {{service}}",
       "view_config": "Просмотреть кастомную конфигурацию {{name}}",
       "view_file": "Просмотреть {{filename}}",
       "view_service": "Просмотреть сервис {{service}}",
