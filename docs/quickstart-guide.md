@@ -18,7 +18,7 @@ This quickstart guide will help you to quickly install BunkerWeb and secure a we
 
 Protecting existing web applications already accessible with the HTTP(S) protocol is the main goal of BunkerWeb: it will act as a classical [reverse proxy](https://en.wikipedia.org/wiki/Reverse_proxy) with extra security features.
 
-See the [examples folder](https://github.com/bunkerity/bunkerweb/tree/v1.6.19-rc2/examples) of the repository to get real-world examples.
+See the [examples folder](https://github.com/bunkerity/bunkerweb/tree/v1.6.19/examples) of the repository to get real-world examples.
 
 ## Using an AI agent
 
@@ -49,7 +49,7 @@ Help me configure BunkerWeb <version> with <integration> to protect my applicati
       -p 80:8080/tcp \
       -p 443:8443/tcp \
       -p 443:8443/udp \
-      bunkerity/bunkerweb-all-in-one:1.6.19-rc2
+      bunkerity/bunkerweb-all-in-one:1.6.19
     ```
 
     By default, the container exposes:
@@ -67,8 +67,8 @@ Help me configure BunkerWeb <version> with <integration> to protect my applicati
 
     ```bash
     # Download the script and its checksum
-    curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.19-rc2/install-bunkerweb.sh
-    curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.19-rc2/install-bunkerweb.sh.sha256
+    curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.19/install-bunkerweb.sh
+    curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.19/install-bunkerweb.sh.sha256
 
     # Verify the checksum
     sha256sum -c install-bunkerweb.sh.sha256
@@ -86,7 +86,7 @@ Help me configure BunkerWeb <version> with <integration> to protect my applicati
     - Detects your Linux distribution and CPU architecture up front and warns if you are outside the supported matrix before making any change.
     - Interactive prompts use an inline TUI via [gum](https://github.com/charmbracelet/gum) — arrow-key menus with a `❯` cursor, masked password fields. On first interactive run the installer downloads the official `gum` binary from the [GitHub release](https://github.com/charmbracelet/gum/releases) (SHA256-pinned, with optional cosign signature verification when cosign is installed), runs it from a tempdir, and removes the tempdir on exit — **no system package is installed, no apt/dnf source is added, no binary is left behind**. If gum cannot be obtained, the installer uses any pre-installed `whiptail` for boxed dialogs; if neither is available it falls back to plain text prompts.
     - TUI behavior is controlled by two flags: `--no-tui` (or `BW_INSTALL_TUI=no`) skips every TUI tier and uses plain text prompts; `--tui` requires a working TUI and aborts if gum cannot be fetched and no existing whiptail is available.
-    - When the installer is piped (`curl … | bash`) or stdin is not a TTY, it exits with a clear error instead of falling through every default. Use `--yes` together with the appropriate `--*` flags / `*_INPUT` env vars for non-interactive installs.
+    - When the installer is piped (`curl … | bash`) or stdin is not a TTY, it exits with a clear error instead of falling through every default. Use `--yes` together with the appropriate `--*` flags for non-interactive installs. Secrets can come from the `BW_DB_PASSWORD`, `BW_UI_ADMIN_PASSWORD`, `BW_REDIS_PASSWORD`, `BW_API_TOKEN` and `BW_DATABASE_URI` environment variables instead of the command line.
     - The interactive flow lets you pick the installation profile (Full Stack, Manager, Worker, etc.); Manager mode binds the internal API listener to `0.0.0.0`, disables the setup wizard, and asks for the whitelist IP (pass it with `--manager-ip` for non-interactive runs), while Worker mode requires the Manager IPs for its whitelist.
     - Manager installations can still decide whether the Web UI service should start even though the wizard remains disabled.
     - The summary now shows whether the FastAPI service will run so you can intentionally enable or disable it with `--api` / `--no-api`.
@@ -109,7 +109,7 @@ Help me configure BunkerWeb <version> with <integration> to protect my applicati
     services:
       bunkerweb:
         # This is the name that will be used to identify the instance in the Scheduler
-        image: bunkerity/bunkerweb:1.6.19-rc2
+        image: bunkerity/bunkerweb:1.6.19
         ports:
           - "80:8080/tcp"
           - "443:8443/tcp"
@@ -122,7 +122,7 @@ Help me configure BunkerWeb <version> with <integration> to protect my applicati
           - bw-services
 
       bw-scheduler:
-        image: bunkerity/bunkerweb-scheduler:1.6.19-rc2
+        image: bunkerity/bunkerweb-scheduler:1.6.19
         environment:
           <<: *bw-env
           BUNKERWEB_INSTANCES: "bunkerweb" # Make sure to set the correct instance name
@@ -139,7 +139,7 @@ Help me configure BunkerWeb <version> with <integration> to protect my applicati
           - bw-db
 
       bw-ui:
-        image: bunkerity/bunkerweb-ui:1.6.19-rc2
+        image: bunkerity/bunkerweb-ui:1.6.19
         environment:
           <<: *bw-env
         volumes:
@@ -209,7 +209,7 @@ Help me configure BunkerWeb <version> with <integration> to protect my applicati
 
     services:
       bunkerweb:
-        image: bunkerity/bunkerweb:1.6.19-rc2
+        image: bunkerity/bunkerweb:1.6.19
         ports:
           - "80:8080/tcp"
           - "443:8443/tcp"
@@ -225,7 +225,7 @@ Help me configure BunkerWeb <version> with <integration> to protect my applicati
           - bw-services
 
       bw-scheduler:
-        image: bunkerity/bunkerweb-scheduler:1.6.19-rc2
+        image: bunkerity/bunkerweb-scheduler:1.6.19
         environment:
           <<: *bw-ui-env
           BUNKERWEB_INSTANCES: ""
@@ -243,7 +243,7 @@ Help me configure BunkerWeb <version> with <integration> to protect my applicati
           - bw-db
 
       bw-autoconf:
-        image: bunkerity/bunkerweb-autoconf:1.6.19-rc2
+        image: bunkerity/bunkerweb-autoconf:1.6.19
         depends_on:
           - bw-docker
         environment:
@@ -266,7 +266,7 @@ Help me configure BunkerWeb <version> with <integration> to protect my applicati
           - bw-docker
 
       bw-ui:
-        image: bunkerity/bunkerweb-ui:1.6.19-rc2
+        image: bunkerity/bunkerweb-ui:1.6.19
         environment:
           <<: *bw-ui-env
           # TOTP_ENCRYPTION_KEYS: "changeme" # Optional: generated in the bw-ui-data volume when unset; a key must be 43 characters
@@ -364,7 +364,7 @@ Help me configure BunkerWeb <version> with <integration> to protect my applicati
 
     services:
       bunkerweb:
-        image: bunkerity/bunkerweb:1.6.19-rc2
+        image: bunkerity/bunkerweb:1.6.19
         ports:
           - published: 80
             target: 8080
@@ -394,7 +394,7 @@ Help me configure BunkerWeb <version> with <integration> to protect my applicati
             - "bunkerweb.INSTANCE=yes"
 
       bw-scheduler:
-        image: bunkerity/bunkerweb-scheduler:1.6.19-rc2
+        image: bunkerity/bunkerweb-scheduler:1.6.19
         environment:
           <<: *bw-ui-env
           BUNKERWEB_INSTANCES: ""
@@ -412,7 +412,7 @@ Help me configure BunkerWeb <version> with <integration> to protect my applicati
           - bw-db
 
       bw-autoconf:
-        image: bunkerity/bunkerweb-autoconf:1.6.19-rc2
+        image: bunkerity/bunkerweb-autoconf:1.6.19
         environment:
           <<: *bw-ui-env
           DOCKER_HOST: "tcp://bw-docker:2375"
@@ -441,7 +441,7 @@ Help me configure BunkerWeb <version> with <integration> to protect my applicati
               - "node.role == manager"
 
       bw-ui:
-        image: bunkerity/bunkerweb-ui:1.6.19-rc2
+        image: bunkerity/bunkerweb-ui:1.6.19
         environment:
           <<: *bw-ui-env
           # TOTP_ENCRYPTION_KEYS: "changeme" # Optional: generated in the bw-ui-data volume when unset; a key must be 43 characters
@@ -668,7 +668,7 @@ You can now log in with the administrator account you created during the setup w
       -e "www.example.com_REVERSE_PROXY_HOST=http://myapp:8080" \
       -e "www.example.com_REVERSE_PROXY_URL=/" \
       # --- Include any other existing environment variables for UI, Redis, CrowdSec, etc. ---
-      bunkerity/bunkerweb-all-in-one:1.6.19-rc2
+      bunkerity/bunkerweb-all-in-one:1.6.19
     ```
 
     Your application container (`myapp`) and the `bunkerweb-aio` container must be on the same Docker network for BunkerWeb to reach it using the hostname `myapp`.
@@ -690,7 +690,7 @@ You can now log in with the administrator account you created during the setup w
       -p 443:8443/tcp \
       -p 443:8443/udp \
     #   ... (all other relevant environment variables as shown in the main example above) ...
-      bunkerity/bunkerweb-all-in-one:1.6.19-rc2
+      bunkerity/bunkerweb-all-in-one:1.6.19
     ```
 
     Make sure to replace `myapp` with the actual name or IP of your application container and `http://myapp:8080` with its correct address and port.

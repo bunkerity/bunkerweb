@@ -32,7 +32,9 @@ try:
 
     LOGGER.info(f"Sending challenge to {len(instances)} instances")
     for instance in instances:
-        api = API.from_instance(instance)
+        api = API.try_from_instance(instance, logger=LOGGER)
+        if api is None:
+            continue  # an instance row with an unusable port, logged: the others still get served
         sent, err, http_status, resp = api.request("POST", "/lets-encrypt/challenge", data={"token": token, "validation": validation})
         if not sent:
             status = 1

@@ -186,6 +186,12 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
           echo "Releasing \`$VERSION\` on the \`$CHANNEL\` channel, from signed tag \`$TAG\`." >> "$GITHUB_STEP_SUMMARY"
+      # The release installer is joined from the misc/installer/ parts at publish time;
+      # fail here rather than in push-gh at the end.
+      - name: Build the installer to catch a broken part early
+        run: |
+          sh misc/installer/build.sh
+          bash -n misc/installer/dist/install-bunkerweb.sh
 
   plumber:
     needs: [prepare]

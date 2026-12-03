@@ -1,10 +1,20 @@
 from typing import Dict
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
 
 from ..auth.guard import guard
-from ..utils import get_db, reportable_config
+from ..utils import (
+    SECRET_PLACEHOLDER,
+    caller_may_write,
+    get_db,
+    invalid_setting_values,
+    invalid_values_response,
+    masked_setting_keys,
+    redact_secret_settings,
+    reportable_config,
+    secret_setting_ids,
+)
 from ..schemas import GlobalSettingsUpdate
 
 config_router = APIRouter(prefix="/global_config", tags=["global_settings"])
@@ -13,8 +23,10 @@ router = APIRouter(prefix="/global_settings", tags=["global_settings"])
 
 @config_router.get("", dependencies=[Depends(guard)])
 @router.get("", dependencies=[Depends(guard)])
-def read_global_settings(full: bool = False, methods: bool = False) -> JSONResponse:
+def read_global_settings(request: Request, full: bool = False, methods: bool = False) -> JSONResponse:
     """Read the current global settings.
+
+    Secret settings are masked unless the caller may also update the global config.
 
     Args:
         full: Include all settings, even those with default values
@@ -25,6 +37,8 @@ def read_global_settings(full: bool = False, methods: bool = False) -> JSONRespo
         conf = db.get_config(global_only=True, methods=methods)
     else:
         conf = reportable_config(db.get_config(global_only=True, methods=True), methods=methods)
+    if not caller_may_write(request, "global_config", "global_config_update"):
+        conf = redact_secret_settings(conf, secret_setting_ids(db))
     return JSONResponse(status_code=200, content={"status": "success", "settings": conf})
 
 
@@ -40,6 +54,24 @@ def update_global_settings(payload: GlobalSettingsUpdate) -> JSONResponse:
     to_set: Dict[str, str] = {}
     for k, v in payload.root.items():
         to_set[str(k)] = "" if v is None else str(v)
+
+    # What a read-only client saw must never be stored back as a credential.
+    masked = masked_setting_keys(to_set, get_db())
+    if masked:
+        return JSONResponse(
+            status_code=400,
+            content={
+                "status": "error",
+                "message": f"The value {SECRET_PLACEHOLDER} is the placeholder for a hidden secret or credential, not a value: {', '.join(masked)}",
+            },
+        )
+
+    # `save_config` checks no value: what the UI would refuse must not be stored here either.
+    # Like the UI, only what changes is checked: a stored value that fails its regex and is sent back unchanged is not refused.
+    db = get_db()
+    invalid = invalid_setting_values(db, to_set, current=db.get_config(global_only=True, methods=False))
+    if invalid:
+        return invalid_values_response(invalid)
 
     ret = get_db().save_config(to_set, "api", changed=True, skip_service_management=True, partial=True)
     if isinstance(ret, str):

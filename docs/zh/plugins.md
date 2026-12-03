@@ -95,7 +95,7 @@ BunkerWeb 附带一个插件系统，可以轻松添加新功能。安装插件�
     services:
     ...
       bw-scheduler:
-        image: bunkerity/bunkerweb-scheduler:1.6.19-rc2
+        image: bunkerity/bunkerweb-scheduler:1.6.19
         volumes:
           - ./bw-data:/data
     ...
@@ -131,7 +131,7 @@ BunkerWeb 附带一个插件系统，可以轻松添加新功能。安装插件�
     services:
     ...
       bw-scheduler:
-        image: bunkerity/bunkerweb-scheduler:1.6.19-rc2
+        image: bunkerity/bunkerweb-scheduler:1.6.19
         volumes:
           - ./bw-data:/data
     ...
@@ -174,7 +174,7 @@ BunkerWeb 附带一个插件系统，可以轻松添加新功能。安装插件�
     services:
     ...
       bw-scheduler:
-        image: bunkerity/bunkerweb-scheduler:1.6.19-rc2
+        image: bunkerity/bunkerweb-scheduler:1.6.19
         volumes:
           - /shared/bw-plugins:/data/plugins
     ...
@@ -194,9 +194,9 @@ BunkerWeb 附带一个插件系统，可以轻松添加新功能。安装插件�
     spec:
       accessModes:
         - ReadWriteOnce
-    resources:
-      requests:
-        storage: 5Gi
+      resources:
+        requests:
+          storage: 5Gi
     ```
 
     您现在可以添加卷挂载和一个 init 容器来自动配置该卷：
@@ -221,7 +221,7 @@ BunkerWeb 附带一个插件系统，可以轻松添加新功能。安装插件�
           serviceAccountName: sa-bunkerweb
           containers:
             - name: bunkerweb-scheduler
-              image: bunkerity/bunkerweb-scheduler:1.6.19-rc2
+              image: bunkerity/bunkerweb-scheduler:1.6.19
               imagePullPolicy: Always
               env:
                 - name: KUBERNETES_MODE
@@ -261,7 +261,7 @@ BunkerWeb 附带一个插件系统，可以轻松添加新功能。安装插件�
 
 !!! tip "现有插件"
 
-    如果文档不够，您可以查看[官方插件](https://github.com/bunkerity/bunkerweb-plugins)和[核心插件](https://github.com/bunkerity/bunkerweb/tree/v1.6.19-rc2/src/common/core)的现有源代码（已包含在 BunkerWeb 中，但从技术上讲它们是插件）。
+    如果文档不够，您可以查看[官方插件](https://github.com/bunkerity/bunkerweb-plugins)和[核心插件](https://github.com/bunkerity/bunkerweb/tree/v1.6.19/src/common/core)的现有源代码（已包含在 BunkerWeb 中，但从技术上讲它们是插件）。
 
 插件结构如下所示：
 ```
@@ -273,6 +273,7 @@ plugin /
          blueprints / <blueprint_file(s)>
               templates / <blueprint_template(s)>
     jobs / my-job.py
+    bwcli / my-command.py
     templates / my-template.json
           my-template / configs / conf_type / conf_name.conf
     plugin.lua
@@ -291,6 +292,8 @@ plugin /
   此文件夹用于覆盖现有的 Flask 蓝图或创建新的蓝图。在内部，您可以包含蓝图文件和一个可选的 **templates** 子文件夹，用于蓝图特定的模板。
 
 - **jobs py 文件**：由调度器作为作业执行的自定义 Python 文件。
+
+- **bwcli 文件夹**：通过自定义命令扩展 `bwcli` CLI 的 Python（或可执行）文件。
 
 - **my-template.json**：添加[自定义模板](concepts.md#templates)以覆盖设置的默认值并轻松应用自定义配置。
 
@@ -498,7 +501,7 @@ end
 
 #### 库
 
-[NGINX LUA 模块](https://github.com/openresty/lua-nginx-module)和 [NGINX stream LUA 模块](https://github.com/openresty/stream-lua-nginx-module)的所有指令都可用。此外，您可以使用 BunkerWeb 中包含的 LUA 库：有关完整列表，请参见[此脚本](https://github.com/bunkerity/bunkerweb/blobsrc/deps/clone.sh)。
+[NGINX LUA 模块](https://github.com/openresty/lua-nginx-module)和 [NGINX stream LUA 模块](https://github.com/openresty/stream-lua-nginx-module)的所有指令都可用。此外，您可以使用 BunkerWeb 中包含的 LUA 库：有关完整列表，请参见[依赖清单](https://github.com/bunkerity/bunkerweb/blob/v1.6.19/src/deps/deps.json)。
 
 如果您需要其他库，可以将它们放在插件的根文件夹中，并通过在它们前面加上您的插件 ID 来访问它们。这是一个名为 **mylibrary.lua** 的示例文件：
 
@@ -579,7 +582,7 @@ end
 
 !!! tip "更多示例"
 
-    如果您想查看可用函数的完整列表，可以查看仓库的 [lua 目录](https://github.com/bunkerity/bunkerweb/tree/v1.6.19-rc2/src/bw/lua/bunkerweb)中存在的文件。
+    如果您想查看可用函数的完整列表，可以查看仓库的 [lua 目录](https://github.com/bunkerity/bunkerweb/tree/v1.6.19/src/bw/lua/bunkerweb)中存在的文件。
 
 ### 作业
 
@@ -597,7 +600,7 @@ BunkerWeb 使用内部作业调度器来执行定期任务，例如使用 certbo
 - **API**：`GET /cache/{service}/{plugin}/{job}/{file}` 返回 `403`，除非调用方以 HTTP Basic 身份作为 API 管理员认证，或使用 `API_TOKEN`。即使 Biscuit 令牌是为管理员签发的，也会被拒绝。`GET /cache?with_data=true` 对这些条目省略 `data` 和 `printable`，保留元数据（名称、校验和、最后更新时间）。`DELETE` 不变。
 - **Web UI**：查看和下载返回 `403`，除非用户是超级管理员（`admin` 标志，而非分配的角色）。缓存页面仍会列出该条目。
 
-此限制只针对通过 API 和 Web UI 的读取。它不会加密已存储的字节，不会隐藏名称或校验和，也不会改变调度器恢复文件的方式。已命名为 `secret` 或 `*.secret` 的条目，以及少数以固定名称保存私钥或凭据的核心条目（包括上游 mTLS 客户端密钥和汇总整个作业缓存的故障转移备份归档），从 1.6.18 起受到限制，无需重命名。
+此限制只针对通过 API 和 Web UI 的读取。它不会加密已存储的字节，不会隐藏名称或校验和，也不会改变调度器恢复文件的方式。已命名为 `secret` 或 `*.secret` 的条目，以及少数以固定名称保存私钥或凭据的核心条目（包括上游 mTLS 客户端密钥和汇总整个作业缓存的故障转移备份归档），从 1.6.18 起受到限制，无需重命名。从 1.6.19 起，Let's Encrypt 的 DNS 凭据和证书归档、PRO ACME 归档以及 PRO Prometheus exporter 的密钥对也受到限制。
 
 若要依赖该限制，请在运行时检测它，因为较旧的核心会向任何持有 `cache_read` Biscuit 的 API 调用方提供所有条目：
 
@@ -630,7 +633,8 @@ except ImportError:
 例如，您可以在模板中像这样获取请求参数：
 
 ```html
-<p>请求参数 : {{ request.args.get() }}.</p>```
+<p>请求参数 : {{ request.args.get() }}.</p>
+```
 
 #### Actions.py
 
@@ -864,6 +868,8 @@ def my_blueprint_page():
 
 
 在此示例中，创建了一个名为 `my_blueprint` 的蓝图，并在其中定义了一个路由 `/my_blueprint`。
+
+名称与其插件 id 不同的蓝图可以在蓝图对象上设置 `menu_entry = {"plugin": "<plugin id>", "label": "<text>", "i18n": "<key>"}`（`i18n` 可选：它是标签的翻译键）。侧边栏随后会显示该标签以及插件的图标。
 
 #### 覆盖现有蓝图
 

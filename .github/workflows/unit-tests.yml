@@ -11,7 +11,7 @@ on:
     paths:
       - "pyproject.toml"
       - "src/**"
-      - "misc/install-bunkerweb.sh"
+      - "misc/installer/**"
       - "tests/unit/**"
       - ".luacov"
       - ".github/scripts/**"
@@ -20,7 +20,7 @@ on:
     paths:
       - "pyproject.toml"
       - "src/**"
-      - "misc/install-bunkerweb.sh"
+      - "misc/installer/**"
       - "tests/unit/**"
       - ".luacov"
       - ".github/scripts/**"
@@ -68,6 +68,9 @@ jobs:
       - name: Run release-tooling tests
         # PyYAML is hash-pinned in the unit-test requirements installed above.
         run: PYTHONPATH=.github/scripts python -m unittest test_release_artifacts test_release_claim
+      # Shellcheck v0.11.0 over the joined installer (the parts are not valid scripts on their own).
+      - name: Lint the joined installer
+        run: sh misc/installer/lint.sh
       # The Lua-layer tests shell out to the interpreter and skip without it, so install it
       # rather than let them silently pass by not running.
       - name: Install the Lua interpreter

@@ -261,7 +261,7 @@ if {
             # Create default configuration for new installations
             if [ ! -f /etc/bunkerweb/variables.env ] || grep -q "IS_LOADING=yes" /etc/bunkerweb/variables.env; then
                 cat > /etc/bunkerweb/variables.env << EOF
-DNS_RESOLVERS=9.9.9.9 149.112.112.112 8.8.8.8 8.8.4.4
+DNS_RESOLVERS=86.54.11.100 86.54.11.200 1.1.1.1 1.0.0.1
 HTTP_PORT=80
 HTTPS_PORT=443
 API_LISTEN_IP=127.0.0.1

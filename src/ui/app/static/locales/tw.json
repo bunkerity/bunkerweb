@@ -1798,7 +1798,7 @@
       "edit_service": "編輯服務 {{service}}",
       "edit_template": "編輯範本 {{template}}",
       "export_config": "匯出自訂設定 {{name}}",
-      "export_service": "匯出服務 {{name}} 設定",
+      "export_service": "匯出服務 {{service}} 設定",
       "view_config": "檢視自訂設定 {{name}}",
       "view_file": "檢視 {{filename}}",
       "view_service": "檢視服務 {{service}}",

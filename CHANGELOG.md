@@ -1,5 +1,32 @@
 # Changelog
 
+## v1.6.19 - 2026/12/03
+
+- [SECURITY] `core`: Let's Encrypt DNS credentials, the PRO ACME archive and the PRO exporter key pair in the job cache are admin-only in the UI and the API.
+- [SECURITY] `api`: `GET /global_settings` and `GET /services/{service}` mask secret settings for callers who cannot update them, and writes refuse `********`.
+- [SECURITY] `api`: an ACL bootstrap entry set to `false` now revokes the permission, and `"admin": false` removes the admin flag.
+- [SECURITY] `api`: ACL bootstrap values that are not JSON booleans are ignored with a warning. 1.6.18 read `"admin": "false"` as true: check your file and the stored rights.
+- [SECURITY] `api`: `BISCUIT_PRIVATE_KEY` and `BISCUIT_PUBLIC_KEY` now replace the stored key files. If yours differ from the files, issued tokens stop working after the upgrade.
+- [SECURITY] `docker`: update the Alpine `openssl` packages to 3.5.10-r0, fixing CVE-2026-124709 and CVE-2026-107493.
+- [SECURITY] `docker`: update Alpine `busybox` to 1.37.0-r32 and `libxml2` to 2.13.9-r5, fixing CVE-2026-140044 and thirteen libxml2 CVEs.
+- [FEATURE] `ui`: a plugin page can set `menu_entry` on its blueprint to show its own name and its plugin's icon in the sidebar.
+- [FEATURE] `installer`: pick the DNS resolvers from a checklist. New Linux installs default to DNS4EU and Cloudflare; existing installs keep their `DNS_RESOLVERS`.
+- [FEATURE] `installer`: a Docker install can use MariaDB (default), MySQL, PostgreSQL or an external database. Existing stacks keep MariaDB.
+- [FEATURE] `core`: the default access log format prints the authenticated user (set by a plugin, else the Basic Auth name). A name outside `[A-Za-z0-9.@+_%-]` prints `-`.
+- [BUGFIX] `api`: setting values that fail their setting's check and API ports outside 1 to 65535 are refused; an unchanged stored value is not rechecked.
+- [BUGFIX] `api`: an instance name or server name over 256 characters is refused (422) instead of failing in the database or being stored on SQLite.
+- [BUGFIX] `scheduler`: an instance with an unusable API port is marked down and skipped instead of stopping the scheduler, the web UI and the jobs.
+- [BUGFIX] `scheduler`: the version of a development or testing database is now committed, and the container scheduler stops when the update fails.
+- [BUGFIX] `core`: `DATASTORE_LRU_SIZE` now defaults to `10k` (was `1k`); installs with thousands of host names should still raise it.
+- [BUGFIX] `core`: `DNS_RESOLVERS` accepts a resolver that contains an earlier one, such as `10.0.0.1 10.0.0.10`, and refuses every real repeat.
+- [BUGFIX] `core`: `API_WHITELIST_IP` no longer refuses IPv6 lists such as `::1 abc::1` as duplicates.
+- [BUGFIX] `installer`: no more server IP question at the end of an install or upgrade; a first install notes which address the URLs use.
+- [BUGFIX] `installer`: a resumed install lists options passed again with another value; an unattended rerun stops instead of silently using the saved ones.
+- [BUGFIX] `installer`: a Docker install writes a `TOTP_ENCRYPTION_KEYS` value the web UI accepts, and a re-run repairs an unusable one.
+- [BUGFIX] `ui`: recovery codes still log in after the TOTP keys changed, and an invalid `TOTP_ENCRYPTION_KEYS` is reported at startup.
+- [BUGFIX] `all-in-one`: CrowdSec starts again when `CROWDSEC_APPSEC_URL` is empty or external; the packaged AppSec acquisition loads only for the local one.
+- [BUGFIX] `ui`: the service export tooltips show the service name in every language, and service import is translated into Brazilian Portuguese. Thanks to @jepharaujo for the fixes.
+
 ## v1.6.19~rc2 - 2026/11/30
 
 - [SECURITY] `ui`: users without the `write` permission see `[REDACTED]` instead of secret setting values on the settings pages and in the service export. Only super-admins can view, stream, or download logs, including the Support Logs ZIP.

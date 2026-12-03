@@ -73,7 +73,7 @@ def test_bootstrap_defaults_preserve_previous_output(tmp_path, variant, empty):
         additions = "USE_IPV6=no\nAPI_LISTEN_IP=0.0.0.0\nDNS_RESOLVERS=127.0.0.11\n"
         expected = PREVIOUS_DEFAULT_OUTPUT.replace("SERVER_NAME=\n", "SERVER_NAME=\n" + additions, 1)
     else:
-        expected = PREVIOUS_DEFAULT_OUTPUT.replace("MODSECURITY_CRS_VERSION=4\n", "USE_IPV6=no\nDNS_RESOLVERS=9.9.9.9 149.112.112.112 8.8.8.8 8.8.4.4\n")
+        expected = PREVIOUS_DEFAULT_OUTPUT.replace("MODSECURITY_CRS_VERSION=4\n", "USE_IPV6=no\nDNS_RESOLVERS=86.54.11.100 86.54.11.200 1.1.1.1 1.0.0.1\n")
         expected = expected.replace("API_SERVER_NAME=", "API_LISTEN_IP=127.0.0.1\nAPI_SERVER_NAME=", 1)
         expected = expected.replace("HTTP_PORT=8080\n", "HTTP_PORT=80\n").replace("HTTPS_PORT=8443\n", "HTTPS_PORT=443\n")
     assert output == expected

@@ -97,7 +97,7 @@
     "help": "DNS addresses of resolvers to use.",
     "id": "dns-resolvers",
     "label": "DNS resolvers",
-    "regex": "^(?! )(?:( *[^ ]+)(?![^ ])(?!.*\\1))*$",
+    "regex": "^(?! )(?:( *)([^ ]+)(?![^ ])(?!.* \\2(?![^ ])))*$",
     "type": "multivalue"
   },
   "DNS_FAILURE_CACHE_TIME": {
@@ -174,7 +174,7 @@
   },
   "DATASTORE_LRU_SIZE": {
     "context": "global",
-    "default": "1k",
+    "default": "10k",
     "help": "Slot count for the shared per-worker datastore LRU (used by internalstore and plugin worker-local caches). Accepts a plain integer or `k`/`m` shorthand (e.g., `1k`, `10k`, `1m`).",
     "id": "datastore-lru-size",
     "label": "Datastore LRU size",
@@ -304,7 +304,7 @@
     "help": "List of IP/network allowed to contact BunkerWeb internal API. (format: ip/netmask or ipv6/netmask, separated by space)",
     "id": "api-whitelist-ip",
     "label": "API whitelist IP",
-    "regex": "^(?:(?=(((\\b25[0-5]|\\b2[0-4]\\d|\\b[01]?\\d\\d?)(\\.(25[0-5]|2[0-4]\\d|[01]?\\d\\d?)){3})(\\/([1-2][0-9]?|3[0-2]?|[04-9]))?|(([0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,7}:|([0-9a-fA-F]{1,4}:){1,6}:[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,5}(:[0-9a-fA-F]{1,4}){1,2}|([0-9a-fA-F]{1,4}:){1,4}(:[0-9a-fA-F]{1,4}){1,3}|([0-9a-fA-F]{1,4}:){1,3}(:[0-9a-fA-F]{1,4}){1,4}|([0-9a-fA-F]{1,4}:){1,2}(:[0-9a-fA-F]{1,4}){1,5}|[0-9a-fA-F]{1,4}:((:[0-9a-fA-F]{1,4}){1,6})|:((:[0-9a-fA-F]{1,4}){1,7}|:)|::(ffff(:0{1,4})?:)?((25[0-5]|(2[0-4]|1?\\d)?\\d)\\.){3}(25[0-5]|(2[0-4]|1?\\d)?\\d)|([0-9a-fA-F]{1,4}:){1,4}:((25[0-5]|(2[0-4]|1?\\d)?\\d)\\.){3}(25[0-5]|(2[0-4]|1?\\d)?\\d)|(([0-9a-fA-F]{1,4}:){6}|::([0-9a-fA-F]{1,4}:){0,5}|(?!(?:[0-9a-fA-F]*:){7})([0-9a-fA-F]{1,4}:){1,5}:([0-9a-fA-F]{1,4}:){0,4})((25[0-5]|(2[0-4]|1?[0-9])?[0-9])\\.){3}(25[0-5]|(2[0-4]|1?[0-9])?[0-9]))(\\/(12[0-8]|1[01][0-9]|[0-9][0-9]?))?)(?: |$))[^ \\n]+(?!.*\\D\\1([^\\d\\/]|$))(?: +|$))*$",
+    "regex": "^(?:(?=(((\\b25[0-5]|\\b2[0-4]\\d|\\b[01]?\\d\\d?)(\\.(25[0-5]|2[0-4]\\d|[01]?\\d\\d?)){3})(\\/([1-2][0-9]?|3[0-2]?|[04-9]))?|(([0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,7}:|([0-9a-fA-F]{1,4}:){1,6}:[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,5}(:[0-9a-fA-F]{1,4}){1,2}|([0-9a-fA-F]{1,4}:){1,4}(:[0-9a-fA-F]{1,4}){1,3}|([0-9a-fA-F]{1,4}:){1,3}(:[0-9a-fA-F]{1,4}){1,4}|([0-9a-fA-F]{1,4}:){1,2}(:[0-9a-fA-F]{1,4}){1,5}|[0-9a-fA-F]{1,4}:((:[0-9a-fA-F]{1,4}){1,6})|:((:[0-9a-fA-F]{1,4}){1,7}|:)|::(ffff(:0{1,4})?:)?((25[0-5]|(2[0-4]|1?\\d)?\\d)\\.){3}(25[0-5]|(2[0-4]|1?\\d)?\\d)|([0-9a-fA-F]{1,4}:){1,4}:((25[0-5]|(2[0-4]|1?\\d)?\\d)\\.){3}(25[0-5]|(2[0-4]|1?\\d)?\\d)|(([0-9a-fA-F]{1,4}:){6}|::([0-9a-fA-F]{1,4}:){0,5}|(?!(?:[0-9a-fA-F]*:){7})([0-9a-fA-F]{1,4}:){1,5}:([0-9a-fA-F]{1,4}:){0,4})((25[0-5]|(2[0-4]|1?[0-9])?[0-9])\\.){3}(25[0-5]|(2[0-4]|1?[0-9])?[0-9]))(\\/(12[0-8]|1[01][0-9]|[0-9][0-9]?))?)(?: |$))[^ \\n]+(?!.* \\1(?![^ ]))(?: +|$))*$",
     "type": "multivalue"
   },
   "AUTOCONF_MODE": {
@@ -503,7 +503,7 @@
   },
   "LOG_FORMAT": {
     "context": "global",
-    "default": "$host $remote_addr - $request_id $remote_user [$time_local] \"$request\" $status $body_bytes_sent \"$http_referer\" \"$http_user_agent\"",
+    "default": "$host $remote_addr - $request_id $bw_log_user [$time_local] \"$request\" $status $body_bytes_sent \"$http_referer\" \"$http_user_agent\"",
     "help": "The format to use for access logs.",
     "id": "log-format",
     "label": "Access log format",

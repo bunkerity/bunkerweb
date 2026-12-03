@@ -110,7 +110,7 @@ function start() {
             echo "# remove IS_LOADING=yes when your config is ready"
             echo "IS_LOADING=yes"
             echo "SERVER_NAME="
-            echo "DNS_RESOLVERS=9.9.9.9 149.112.112.112 8.8.8.8 8.8.4.4" # Quad9, Google
+            echo "DNS_RESOLVERS=86.54.11.100 86.54.11.200 1.1.1.1 1.0.0.1" # DNS4EU, Cloudflare
             echo "HTTP_PORT=80"
             echo "HTTPS_PORT=443"
             echo "API_LISTEN_IP=127.0.0.1"
@@ -148,7 +148,7 @@ function start() {
     # Default values
     declare -A defaults=(
         [USE_IPV6]="no"
-        [DNS_RESOLVERS]="9.9.9.9 149.112.112.112 8.8.8.8 8.8.4.4" # Quad9, Google
+        [DNS_RESOLVERS]="86.54.11.100 86.54.11.200 1.1.1.1 1.0.0.1" # DNS4EU, Cloudflare
         [API_LISTEN_HTTP]="yes"
         [API_LISTEN_HTTPS]="no"
         [API_HTTP_PORT]="5000"

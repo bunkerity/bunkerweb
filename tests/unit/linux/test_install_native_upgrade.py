@@ -3,9 +3,9 @@
 from tomllib import loads as load_toml
 
 import pytest
-from _t7_helpers import bash, retarget, source
+from _t7_helpers import bash, installer_text, retarget
 
-TEXT = source("misc/install-bunkerweb.sh")
+TEXT = installer_text()
 HARNESS = r"""
 source "$1" --yes --no-tui --version "$2"
 TEST_DISTRO_ID=$3 TEST_DISTRO_VERSION=$4 TEST_DISTRO_CODENAME=$5

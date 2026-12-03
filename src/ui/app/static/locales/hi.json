@@ -1798,7 +1798,7 @@
       "edit_service": "सेवा {{service}} संपादित करें",
       "edit_template": "टेम्पलेट {{template}} संपादित करें",
       "export_config": "कस्टम कॉन्फ़िगरेशन {{name}} निर्यात करें",
-      "export_service": "सेवा {{name}} कॉन्फ़िगरेशन निर्यात करें",
+      "export_service": "सेवा {{service}} कॉन्फ़िगरेशन निर्यात करें",
       "view_config": "कस्टम कॉन्फ़िगरेशन {{name}} देखें",
       "view_file": "देखें {{filename}}",
       "view_service": "सेवा {{service}} देखें",

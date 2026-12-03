@@ -2,11 +2,11 @@
 
 import os
 import subprocess
-from pathlib import Path
 
 import pytest
+from _t7_helpers import installer_path
 
-SCRIPT = Path(__file__).resolve().parents[3] / "misc" / "install-bunkerweb.sh"
+SCRIPT = installer_path()
 RC_LINE = "1.6.18"
 
 

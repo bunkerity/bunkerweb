@@ -1798,7 +1798,7 @@
       "edit_service": "سروس {{service}} میں ترمیم کریں",
       "edit_template": "ٹیمپلیٹ {{template}} میں ترمیم کریں",
       "export_config": "کسٹم کنفیگریشن {{name}} برآمد کریں",
-      "export_service": "سروس {{name}} کنفیگریشن برآمد کریں",
+      "export_service": "سروس {{service}} کنفیگریشن برآمد کریں",
       "view_config": "کسٹم کنفیگریشن {{name}} دیکھیں",
       "view_file": "{{filename}} دیکھیں",
       "view_service": "سروس {{service}} دیکھیں",

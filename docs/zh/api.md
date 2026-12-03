@@ -42,7 +42,7 @@ BunkerWeb API 是用于管理实例、服务、封禁、插件、任务和自定
     services:
       bunkerweb:
         # 调度器识别实例的名称
-        image: bunkerity/bunkerweb:1.6.19-rc2
+        image: bunkerity/bunkerweb:1.6.19
         ports:
           - "80:8080/tcp"
           - "443:8443/tcp"
@@ -55,7 +55,7 @@ BunkerWeb API 是用于管理实例、服务、封禁、插件、任务和自定
           - bw-services
 
       bw-scheduler:
-        image: bunkerity/bunkerweb-scheduler:1.6.19-rc2
+        image: bunkerity/bunkerweb-scheduler:1.6.19
         environment:
           <<: *bw-env
           BUNKERWEB_INSTANCES: "bunkerweb" # 确保填写正确的实例名
@@ -77,7 +77,7 @@ BunkerWeb API 是用于管理实例、服务、封禁、插件、任务和自定
           - bw-db
 
       bw-api:
-        image: bunkerity/bunkerweb-api:1.6.19-rc2
+        image: bunkerity/bunkerweb-api:1.6.19
         environment:
           <<: *bw-env
           API_USERNAME: "admin"
@@ -144,7 +144,7 @@ BunkerWeb API 是用于管理实例、服务、封禁、插件、任务和自定
       -e SERVICE_API=yes \
       -e API_WHITELIST_IPS="127.0.0.0/8" \
       -p 80:8080/tcp -p 443:8443/tcp -p 443:8443/udp \
-      bunkerity/bunkerweb-all-in-one:1.6.19-rc2
+      bunkerity/bunkerweb-all-in-one:1.6.19
     ```
 
 === "Linux"
@@ -160,13 +160,14 @@ BunkerWeb API 是用于管理实例、服务、封禁、插件、任务和自定
 
     编辑 `/etc/bunkerweb/api.env` 设置 `API_USERNAME`/`API_PASSWORD`、白名单、TLS、速率限制或 `API_ROOT_PATH`，然后 `systemctl restart bunkerweb-api`。
 
-## 认证与授权
+## 认证与授权 {#authentication-and-authorization}
 
 - `/auth` 签发 Biscuit token。凭据可来自 Basic auth、表单字段、JSON body，或 Bearer 头等于 `API_TOKEN`（管理员 override）。
 - 管理员也可直接用 HTTP Basic 调用受保护路由（无需 Biscuit）。
 - Bearer 与 `API_TOKEN` 匹配则拥有完全/管理员访问，否则 Biscuit guard 执行 ACL。
 - Biscuit 负载包含用户、时间、客户端 IP、主机、版本、粗粒度 `role("api_user", ["read", "write"])`，以及 `admin(true)` 或精细 `api_perm(resource_type, resource_id|*, permission)`。
 - TTL 为 `API_BISCUIT_TTL_SECONDS`（0/off 关闭过期）。密钥存放在 `/var/lib/bunkerweb/.api_biscuit_private_key` 与 `.api_biscuit_public_key`，除非通过 `BISCUIT_PRIVATE_KEY`/`BISCUIT_PUBLIC_KEY` 提供。
+- 轮换密钥：同时设置 `BISCUIT_PRIVATE_KEY` 和 `BISCUIT_PUBLIC_KEY`（同一密钥对的 `ed25519-private/…` 与 `ed25519/…` 字符串）并重启 API：它们会替换密钥文件，之后用旧密钥签发的所有 token 都会被拒绝并返回 `401`。只设置其中一个，或两个密钥不匹配，启动会终止并在日志中报错。两者都未设置时，继续使用现有的密钥文件。
 - 只有当数据库里至少存在一个 API 用户时，Auth 端点才会暴露。
 
 !!! tip "Auth 快速开始"
@@ -174,7 +175,7 @@ BunkerWeb API 是用于管理实例、服务、封禁、插件、任务和自定
     2. 以 Basic 调用 `POST /auth`；从响应中读取 `.token`。
     3. 后续调用使用 `Authorization: Bearer <token>`。
 
-## 权限与 ACL
+## 权限与 ACL {#permissions-and-acl}
 
 - 粗粒度角色：GET/HEAD/OPTIONS 需要 `read`；写操作需要 `write`。
 - 当路由声明权限时启用精细 ACL；`admin(true)` 可跳过检查。
@@ -190,6 +191,12 @@ BunkerWeb API 是用于管理实例、服务、封禁、插件、任务和自定
   - `jobs`: `job_read`, `job_run`
 - `resource_id` 通常是第二个路径段（如 `/services/{id}`）；"*" 表示全局访问。
 - 通过 `API_ACL_BOOTSTRAP_FILE` 或挂载的 `/var/lib/bunkerweb/api_acl_bootstrap.json` 启动非管理员用户和权限。每个用户可使用明文 `password` 或预先哈希的 `password_hash`/`password_bcrypt`（参见下面的提示）。
+- 该文件列出要添加的授权，与通过 API 授予的授权并存；它不是完整的期望状态。每次启动时，设为 `true` 的权限会被授予，设为 `false` 的权限（`"config_update": false`，列表形式为 `"granted": false`）会被撤销。只有 JSON 的 `true` 才授予，只有 JSON 的 `false` 才撤销：任何其他值（`0`、`null`、`"false"`、`"no"`、`1`、`"true"`）都会被忽略，并在 API 日志中给出警告。文件未提及的权限保持不变。
+- `false` 只移除它所指明的授权：全局授权（`"*"`）仍然覆盖每个资源 ID，限定到某个 ID 的授权在全局授权被撤销后仍然有效。要移除全部访问，请两者都撤销。
+- 对已有管理员设置 `"admin": false` 会移除其管理员标志；缺少 `admin` 键不会改变任何内容，`"admin": true` 也绝不会提升已有用户。通过文件降级是单向的。要移交管理员角色，请把要降级的用户列在新管理员之前：文件仅在不存在管理员时才把新用户创建为管理员，否则创建为非管理员，安装将因此没有管理员。
+
+!!! warning "撤销的权限和降级只对新 token 生效"
+    撤销或降级之前签发的 token 会保留其权限（或 `admin(true)`），直到过期（`API_BISCUIT_TTL_SECONDS`）或 Biscuit 密钥被轮换。
 
 !!! danger "这些写入权限等同于管理员权限"
     授予以下任一权限就等同于授予完整的管理员权限。写入的内容——自定义配置、服务变量（例如 `REVERSE_PROXY_URL`）、上传的插件和全局设置——会**原样**渲染为原始 NGINX / OpenResty Lua 配置，并在 BunkerWeb worker 和 scheduler 上运行。因此，持有其中任一权限的令牌都可用 BunkerWeb 进程用户的身份执行任意代码。实例写入范围因另一原因而等同于管理员权限：每次调用已注册实例都会携带 `API_TOKEN` 管理员覆盖，而 scheduler 会将生成的配置和缓存（包括 TLS 私钥）推送到数据库中的每个实例，因此注册一个 endpoint 就能收集所有这些内容：
@@ -232,6 +239,9 @@ BunkerWeb API 是用于管理实例、服务、封禁、插件、任务和自定
       }
     }
     ```
+
+!!! warning "上面的示例授予了等同于管理员的范围"
+    `config_update` 是可执行代码的权限（参见上面的危险提示），因此这个 `ci` 用户在写入配置方面与管理员一样强大。只应把这样的令牌签发给你完全信任的自动化。对于只读集成，去掉 `config_update`，只保留 `*_read` 范围。
 
 ## 速率限制
 
@@ -298,15 +308,15 @@ BunkerWeb API 是用于管理实例、服务、封禁、插件、任务和自定
 
 #### Auth、ACL、Biscuit
 
-| Setting                                     | 描述                                   | 接受的值                                                     | 默认值           |
-| ------------------------------------------- | -------------------------------------- | ------------------------------------------------------------ | ---------------- |
-| `API_USERNAME`, `API_PASSWORD`              | 引导管理员用户                         | 字符串；非调试环境需强密码                                   | unset            |
-| `OVERRIDE_API_CREDS`                        | 启动时重新应用管理员凭据               | `yes/no/on/off/true/false/0/1`                               | `no`             |
-| `API_TOKEN`                                 | 管理员 override Bearer token           | 不透明字符串                                                 | unset            |
-| `API_ACL_BOOTSTRAP_FILE`                    | 用户/权限的 JSON 路径                  | 文件路径或挂载的 `/var/lib/bunkerweb/api_acl_bootstrap.json` | unset            |
-| `BISCUIT_PRIVATE_KEY`, `BISCUIT_PUBLIC_KEY` | Biscuit 密钥（hex），若不使用文件      | 十六进制字符串                                               | 自动生成并持久化 |
-| `API_BISCUIT_TTL_SECONDS`                   | Token 生命周期；`0/off` 禁用过期       | 整型秒数或 `off/disabled`                                    | `3600`           |
-| `CHECK_PRIVATE_IP`                          | 将 Biscuit 绑定到客户端 IP（私网除外） | `yes/no/on/off/true/false/0/1`                               | `yes`            |
+| Setting                                     | 描述                                     | 接受的值                                                     | 默认值           |
+| ------------------------------------------- | ---------------------------------------- | ------------------------------------------------------------ | ---------------- |
+| `API_USERNAME`, `API_PASSWORD`              | 引导管理员用户                           | 字符串；非调试环境需强密码                                   | unset            |
+| `OVERRIDE_API_CREDS`                        | 启动时重新应用管理员凭据                 | `yes/no/on/off/true/false/0/1`                               | `no`             |
+| `API_TOKEN`                                 | 管理员 override Bearer token             | 不透明字符串                                                 | unset            |
+| `API_ACL_BOOTSTRAP_FILE`                    | 用户/权限的 JSON 路径                    | 文件路径或挂载的 `/var/lib/bunkerweb/api_acl_bootstrap.json` | unset            |
+| `BISCUIT_PRIVATE_KEY`, `BISCUIT_PUBLIC_KEY` | Biscuit 密钥对；两者都设置时替换密钥文件 | 同一密钥对的 `ed25519-private/…` 与 `ed25519/…` 字符串       | 自动生成并持久化 |
+| `API_BISCUIT_TTL_SECONDS`                   | Token 生命周期；`0/off` 禁用过期         | 整型秒数或 `off/disabled`                                    | `3600`           |
+| `CHECK_PRIVATE_IP`                          | 将 Biscuit 绑定到客户端 IP（私网除外）   | `yes/no/on/off/true/false/0/1`                               | `yes`            |
 
 #### 白名单
 
@@ -379,17 +389,19 @@ BunkerWeb API 是用于管理实例、服务、封禁、插件、任务和自定
   - `POST /instances`: 注册实例（hostname/port/server_name/method）。
   - `GET/PATCH/DELETE /instances/{hostname}`: 查看、更新可变字段或删除 API 管理的实例。
   - `DELETE /instances`: 批量删除 API 管理的实例；非 API 条目会被跳过。
+  - 限制：`name` 和 `server_name` 最多 256 个字符，`port` 或 `https_port` 超出 1 到 65535 会被拒绝，两者在 `POST /instances` 和 `PATCH /instances/{hostname}` 上都返回 `422`。
   - 健康/操作：`GET /instances/ping`, `GET /instances/{hostname}/ping`, `POST /instances/reload?test=yes|no`, `POST /instances/{hostname}/reload`, `POST /instances/stop`, `POST /instances/{hostname}/stop`。
 - **Global settings**
-  - `GET /global_settings`: 默认只返回非默认值；加 `full=true` 查看全部，加 `methods=true` 包含来源。
+  - `GET /global_settings`: 默认只返回非默认值；加 `full=true` 查看全部，加 `methods=true` 包含来源。对无权写入的调用方，机密设置（密码、私钥、令牌、URL 中的凭据）以 `********` 掩码返回。
   - `PATCH /global_settings`: upsert API 拥有的全局设置；只读键被拒绝。
 - **Services**
   - `GET /services`: 列出服务（默认包含草稿）。
-  - `GET /services/{service}`: 获取非默认或完整配置（`full=true`）；`methods=true` 包含来源。
+  - `GET /services/{service}`: 获取非默认或完整配置（`full=true`）；`methods=true` 包含来源。对无权写入的调用方，机密设置以 `********` 掩码返回，与 `GET /global_settings` 相同。
   - `POST /services`: 创建服务（draft 或 online），设置变量，并原子更新 `SERVER_NAME` 清单。
-  - `PATCH /services/{service}`: 重命名、更新变量、切换 draft。
+  - `PATCH /services/{service}`: 重命名、更新变量、切换 draft。重命名会在同一操作中将该服务的自定义配置、按服务设置和作业缓存移动到新名称。限定在旧名称上的 API 权限不会被移动，并且在 API 之外定义的服务（环境变量、autoconf、向导）无法在此处重命名。
   - `DELETE /services/{service}`: 删除服务及派生的配置键。
   - `POST /services/{service}/convert?convert_to=online|draft`: 快速切换 draft/online。
+  - 设置值：当值与其设置不匹配时，`PATCH /global_settings` 和 `POST /services` 返回 `400`，`PATCH /services/{service}` 返回 `422`。响应指明键名，不包含值。只检查发生变化的值，原样回传的已存储值不会被拒绝。`API_HTTP_PORT` 和 `API_HTTPS_PORT` 必须是 1 到 65535 的端口。对读取时被掩码的设置发送 `********` 的写入，在这三个路由上都会被拒绝并返回 `400`：请发送真实值，或省略该键。
 - **Custom configs**
   - `GET /configs`: 列出片段（默认服务 `global`）；`with_data=true` 内嵌可打印内容。
   - `POST /configs`, `POST /configs/upload`: 通过 JSON 或文件上传创建片段。
@@ -409,7 +421,7 @@ BunkerWeb API 是用于管理实例、服务、封禁、插件、任务和自定
   - `GET /cache`: 按筛选 (`service`, `plugin`, `job_name`) 列出缓存文件；`with_data=true` 内嵌可打印内容。
   - `GET /cache/{service}/{plugin}/{job}/{file}`: 获取/下载特定缓存文件（`download=true`）。
   - `DELETE /cache` 或 `DELETE /cache/{service}/{plugin}/{job}/{file}`: 删除缓存文件。只有某个插件的行真正被删除时才会通知调度器；`plugin` 不拥有该 job 时会被拒绝且不删除任何内容。
-  - 敏感条目（存储名称为 `secret` 或以 `.secret` 结尾，另有一些保存私钥或凭据的核心条目以及上游 mTLS 客户端密钥和故障转移备份归档）：除非调用方使用 HTTP Basic 的 API 管理员身份或 `API_TOKEN`，否则 `GET /cache/{service}/{plugin}/{job}/{file}` 返回 `403`，`GET /cache?with_data=true` 省略 `data` 和 `printable`（元数据保留）。即使 Biscuit 令牌是为管理员签发的，也会被拒绝。对于不存在的敏感名称同样返回 `403`。`DELETE` 不变，仍需要 `cache_delete`。参见[敏感的作业缓存条目](plugins.md#sensitive-job-cache-entries)。
+  - 敏感条目（存储名称为 `secret` 或以 `.secret` 结尾，另有一些保存私钥或凭据的核心条目，例如上游 mTLS 客户端密钥、故障转移备份归档、Let's Encrypt 的 DNS 凭据和证书归档、PRO ACME 归档以及 PRO Prometheus exporter 的密钥对）：除非调用方使用 HTTP Basic 的 API 管理员身份或 `API_TOKEN`，否则 `GET /cache/{service}/{plugin}/{job}/{file}` 返回 `403`，`GET /cache?with_data=true` 省略 `data` 和 `printable`（元数据保留）。即使 Biscuit 令牌是为管理员签发的，也会被拒绝。对于不存在的敏感名称同样返回 `403`。`DELETE` 不变，仍需要 `cache_delete`。参见[敏感的作业缓存条目](plugins.md#sensitive-job-cache-entries)。
 - **Jobs**
   - `GET /jobs`: 列出作业、计划和缓存摘要。
   - `POST /jobs/run`: 将插件标记为已变更以触发关联作业。

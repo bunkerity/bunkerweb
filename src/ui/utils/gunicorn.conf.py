@@ -283,6 +283,12 @@ def on_starting(server):
                 LOGGER.warning(f"Invalid TOTP secret for key: {key}. Secret will be excluded.")
                 totp_encryption_keys.pop(key)
 
+        env_keys_rejected = bool(totp_encryption_keys_env) and not totp_encryption_keys
+        if env_keys_rejected:
+            LOGGER.error(
+                f"TOTP_ENCRYPTION_KEYS (or TOTP_SECRETS) is set but none of its keys is exactly {VALID_TOTP_ENCRYPTION_KEY_LENGTH} characters long, so it is ignored and random keys are used. Existing two-factor enrolments are kept but cannot be verified until the original keys are restored; a recovery code still logs in."
+            )
+
         # * Step 4: Generate new secrets if none are valid
         if not totp_encryption_keys:
             LOGGER.warning("No valid TOTP encryption key(s) found. Generating new secure secrets...")
@@ -304,7 +310,7 @@ def on_starting(server):
             if not totp_encryption_keys_env:
                 LOGGER.warning("The TOTP_ENCRYPTION_KEYS (or TOTP_SECRETS) environment variable has changed or is being set for the first time.")
                 invalid_totp_encryption_keys = True
-            else:
+            elif not env_keys_rejected:
                 LOGGER.info("We won't reset the TOTP encryption key(s), as the TOTP_ENCRYPTION_KEYS (or TOTP_SECRETS) environment variable is set.")
 
             if TOTP_SECRETS_FILE.is_file():

@@ -46,6 +46,9 @@ jobs:
         env:
           MANIFEST_SHA256: ${{ inputs.MANIFEST_SHA256 }}
         run: python3 .github/scripts/release_artifacts.py verify
+      # The release asset is joined from the parts under misc/installer/ into the gitignored dist/.
+      - name: Build install script
+        run: sh misc/installer/build.sh
       # Pin the install script default to the testing channel before checksum/upload,
       # so a script downloaded from the Testing release defaults to the testing version
       # instead of the hardcoded stable one. Must run BEFORE the checksum step.
@@ -54,14 +57,14 @@ jobs:
         run: |
           # Fail loudly if the declaration is missing or duplicated, so a future
           # refactor cannot let sed silently rewrite the wrong/extra line.
-          count=$(grep -cE '^DEFAULT_BUNKERWEB_VERSION="' misc/install-bunkerweb.sh)
+          count=$(grep -cE '^DEFAULT_BUNKERWEB_VERSION="' misc/installer/dist/install-bunkerweb.sh)
           [ "$count" = "1" ] || { echo "expected exactly 1 DEFAULT_BUNKERWEB_VERSION line, found $count"; exit 1; }
-          sed -i -E 's/^DEFAULT_BUNKERWEB_VERSION=".*"/DEFAULT_BUNKERWEB_VERSION="testing"/' misc/install-bunkerweb.sh
-          grep -q '^DEFAULT_BUNKERWEB_VERSION="testing"$' misc/install-bunkerweb.sh
+          sed -i -E 's/^DEFAULT_BUNKERWEB_VERSION=".*"/DEFAULT_BUNKERWEB_VERSION="testing"/' misc/installer/dist/install-bunkerweb.sh
+          grep -q '^DEFAULT_BUNKERWEB_VERSION="testing"$' misc/installer/dist/install-bunkerweb.sh
       # Generate checksum for install script
       - name: Generate checksum for install script
         run: |
-          cd misc
+          cd misc/installer/dist
           sha256sum install-bunkerweb.sh > install-bunkerweb.sh.sha256
       # Get PDF doc
       - name: Get documentation
@@ -198,6 +201,7 @@ jobs:
           prerelease: ${{ inputs.PRERELEASE }}
           name: Testing
           tag_name: ${{ steps.sanitize.outputs.version }}
+          fail_on_unmatched_files: true
           files: |
-            misc/install-bunkerweb.sh
-            misc/install-bunkerweb.sh.sha256
+            misc/installer/dist/install-bunkerweb.sh
+            misc/installer/dist/install-bunkerweb.sh.sha256

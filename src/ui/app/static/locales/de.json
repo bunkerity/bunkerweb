@@ -1798,7 +1798,7 @@
       "edit_service": "Dienst {{service}} bearbeiten",
       "edit_template": "Vorlage {{template}} bearbeiten",
       "export_config": "Benutzerdefinierte Konfiguration {{name}} exportieren",
-      "export_service": "Dienstkonfiguration {{name}} exportieren",
+      "export_service": "Dienstkonfiguration {{service}} exportieren",
       "view_config": "Benutzerdefinierte Konfiguration {{name}} anzeigen",
       "view_file": "{{filename}} anzeigen",
       "view_service": "Dienst {{service}} anzeigen",

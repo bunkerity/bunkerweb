@@ -1798,7 +1798,7 @@
       "edit_service": "تحرير الخدمة {{service}}",
       "edit_template": "تحرير القالب {{template}}",
       "export_config": "تصدير التكوين المخصص {{name}}",
-      "export_service": "تصدير تكوين الخدمة {{name}}",
+      "export_service": "تصدير تكوين الخدمة {{service}}",
       "view_config": "عرض التكوين المخصص {{name}}",
       "view_file": "عرض {{filename}}",
       "view_service": "عرض الخدمة {{service}}",

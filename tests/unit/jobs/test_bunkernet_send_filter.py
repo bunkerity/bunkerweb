@@ -103,7 +103,7 @@ def run(monkeypatch, tmp_path, *, cached=(), queued=(), env=FILTER_ON):
 
     caller = SimpleNamespace(send_to_apis=lambda *_a, **_k: (True, {"bw": {"status": "success", "msg": copy.deepcopy(list(queued))}}))
     monkeypatch.setitem(sys.modules, "bunkernet", SimpleNamespace(send_reports=send_reports))
-    monkeypatch.setitem(sys.modules, "API", SimpleNamespace(API=SimpleNamespace(from_instance=Mock())))
+    monkeypatch.setitem(sys.modules, "API", SimpleNamespace(API=SimpleNamespace(from_instance=Mock(), try_from_instance=Mock())))
     monkeypatch.setitem(sys.modules, "ApiCaller", SimpleNamespace(ApiCaller=lambda _apis: caller))
     _, status = load_job(monkeypatch, tmp_path, JOB, env=env, cache=cache)
     return batches, status, cache
@@ -155,7 +155,7 @@ def test_unsent_reports_are_cached_filtered(monkeypatch, tmp_path):
     cache.db.get_instances.return_value = []
     caller = SimpleNamespace(send_to_apis=lambda *_a, **_k: (True, {"bw": {"status": "success", "msg": [copy.deepcopy(OLD)]}}))
     monkeypatch.setitem(sys.modules, "bunkernet", SimpleNamespace(send_reports=Mock(side_effect=AssertionError("below the batch size"))))
-    monkeypatch.setitem(sys.modules, "API", SimpleNamespace(API=SimpleNamespace(from_instance=Mock())))
+    monkeypatch.setitem(sys.modules, "API", SimpleNamespace(API=SimpleNamespace(from_instance=Mock(), try_from_instance=Mock())))
     monkeypatch.setitem(sys.modules, "ApiCaller", SimpleNamespace(ApiCaller=lambda _apis: caller))
     load_job(monkeypatch, tmp_path, JOB, env=FILTER_ON, cache=cache)
     cached = json.loads(cache.data["", "reports.json"])["reports"][0]
@@ -175,7 +175,7 @@ def test_default_caches_unsent_reports_unfiltered(monkeypatch, tmp_path):
     cache.db.get_instances.return_value = []
     caller = SimpleNamespace(send_to_apis=lambda *_a, **_k: (True, {"bw": {"status": "success", "msg": [copy.deepcopy(OLD)]}}))
     monkeypatch.setitem(sys.modules, "bunkernet", SimpleNamespace(send_reports=Mock(side_effect=AssertionError("below the batch size"))))
-    monkeypatch.setitem(sys.modules, "API", SimpleNamespace(API=SimpleNamespace(from_instance=Mock())))
+    monkeypatch.setitem(sys.modules, "API", SimpleNamespace(API=SimpleNamespace(from_instance=Mock(), try_from_instance=Mock())))
     monkeypatch.setitem(sys.modules, "ApiCaller", SimpleNamespace(ApiCaller=lambda _apis: caller))
     load_job(monkeypatch, tmp_path, JOB, cache=cache)
     assert json.loads(cache.data["", "reports.json"])["reports"] == [OLD_SCRUBBED]

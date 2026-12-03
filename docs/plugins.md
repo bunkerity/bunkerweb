@@ -95,7 +95,7 @@ The first step is to install the plugin by placing its files inside the correspo
     services:
     ...
       bw-scheduler:
-        image: bunkerity/bunkerweb-scheduler:1.6.19-rc2
+        image: bunkerity/bunkerweb-scheduler:1.6.19
         volumes:
           - ./bw-data:/data
     ...
@@ -131,7 +131,7 @@ The first step is to install the plugin by placing its files inside the correspo
     services:
     ...
       bw-scheduler:
-        image: bunkerity/bunkerweb-scheduler:1.6.19-rc2
+        image: bunkerity/bunkerweb-scheduler:1.6.19
         volumes:
           - ./bw-data:/data
     ...
@@ -174,7 +174,7 @@ The first step is to install the plugin by placing its files inside the correspo
     services:
     ...
       bw-scheduler:
-        image: bunkerity/bunkerweb-scheduler:1.6.19-rc2
+        image: bunkerity/bunkerweb-scheduler:1.6.19
         volumes:
           - /shared/bw-plugins:/data/plugins
     ...
@@ -194,9 +194,9 @@ The first step is to install the plugin by placing its files inside the correspo
     spec:
       accessModes:
         - ReadWriteOnce
-    resources:
-      requests:
-        storage: 5Gi
+      resources:
+        requests:
+          storage: 5Gi
     ```
 
     You can now add the volume mount and an init container to automatically provision the volume :
@@ -221,7 +221,7 @@ The first step is to install the plugin by placing its files inside the correspo
           serviceAccountName: sa-bunkerweb
           containers:
             - name: bunkerweb-scheduler
-              image: bunkerity/bunkerweb-scheduler:1.6.19-rc2
+              image: bunkerity/bunkerweb-scheduler:1.6.19
               imagePullPolicy: Always
               env:
                 - name: KUBERNETES_MODE
@@ -261,7 +261,7 @@ The first step is to install the plugin by placing its files inside the correspo
 
 !!! tip "Existing plugins"
 
-    If the documentation is not enough, you can have a look at the existing source code of [official plugins](https://github.com/bunkerity/bunkerweb-plugins) and the [core plugins](https://github.com/bunkerity/bunkerweb/tree/v1.6.19-rc2/src/common/core) (already included in BunkerWeb but they are plugins, technically speaking).
+    If the documentation is not enough, you can have a look at the existing source code of [official plugins](https://github.com/bunkerity/bunkerweb-plugins) and the [core plugins](https://github.com/bunkerity/bunkerweb/tree/v1.6.19/src/common/core) (already included in BunkerWeb but they are plugins, technically speaking).
 
 What a plugin structure looks like:
 ```
@@ -501,7 +501,7 @@ Return `"drop"` to abort the handshake, `"detect"` to only log that it would be 
 
 #### Libraries
 
-All directives from [NGINX LUA module](https://github.com/openresty/lua-nginx-module) and are available and [NGINX stream LUA module](https://github.com/openresty/stream-lua-nginx-module). On top of that, you can use the LUA libraries included within BunkerWeb : see [this script](https://github.com/bunkerity/bunkerweb/blobsrc/deps/clone.sh) for the complete list.
+All directives from [NGINX LUA module](https://github.com/openresty/lua-nginx-module) and are available and [NGINX stream LUA module](https://github.com/openresty/stream-lua-nginx-module). On top of that, you can use the LUA libraries included within BunkerWeb : see the [dependency manifest](https://github.com/bunkerity/bunkerweb/blob/v1.6.19/src/deps/deps.json) for the complete list.
 
 If you need additional libraries, you can put them in the root folder of the plugin and access them by prefixing them with your plugin ID. Here is an example file named **mylibrary.lua** :
 
@@ -582,7 +582,7 @@ end
 
 !!! tip "More examples"
 
-    If you want to see the full list of available functions, you can have a look at the files present in the [lua directory](https://github.com/bunkerity/bunkerweb/tree/v1.6.19-rc2/src/bw/lua/bunkerweb) of the repository.
+    If you want to see the full list of available functions, you can have a look at the files present in the [lua directory](https://github.com/bunkerity/bunkerweb/tree/v1.6.19/src/bw/lua/bunkerweb) of the repository.
 
 ### Jobs
 
@@ -600,7 +600,7 @@ Reading a sensitive entry is then restricted:
 - **API**: `GET /cache/{service}/{plugin}/{job}/{file}` returns `403` unless the caller authenticated with HTTP Basic as an API administrator or with the `API_TOKEN`. A Biscuit token is refused even when it was issued to an administrator. `GET /cache?with_data=true` omits `data` and `printable` for such entries and keeps the metadata (name, checksum, last update). `DELETE` is unchanged.
 - **Web UI**: viewing and downloading return `403` unless the user is a super administrator (the `admin` flag, not an assigned role). The cache page still lists the entry.
 
-The restriction applies to reading through the API and the web UI. It does not encrypt the stored bytes, does not hide the name or the checksum, and does not change how the scheduler restores the file. Entries already named `secret` or `*.secret`, and a few core entries that hold private keys or credentials under fixed names (including the upstream mTLS client keys and the failover backup archive, which bundles the whole job cache), are restricted from 1.6.18 on, without any rename.
+The restriction applies to reading through the API and the web UI. It does not encrypt the stored bytes, does not hide the name or the checksum, and does not change how the scheduler restores the file. Entries already named `secret` or `*.secret`, and a few core entries that hold private keys or credentials under fixed names (including the upstream mTLS client keys and the failover backup archive, which bundles the whole job cache), are restricted from 1.6.18 on, without any rename. From 1.6.19 on, the Let's Encrypt DNS credentials and certificate archive, the PRO ACME archive and the PRO Prometheus exporter key pair are restricted too.
 
 To rely on the restriction, detect it, because an older core serves every entry to any API caller holding a `cache_read` Biscuit:
 
@@ -868,6 +868,8 @@ def my_blueprint_page():
 
 
 In this example, a blueprint named `my_blueprint` is created, and a route `/my_blueprint` is defined within it.
+
+A blueprint whose name differs from its plugin id can set `menu_entry = {"plugin": "<plugin id>", "label": "<text>", "i18n": "<key>"}` on the blueprint object (`i18n` is optional: it is the translation key of the label). The sidebar then shows the label with the plugin's icon.
 
 #### Overriding an Existing Blueprint
 

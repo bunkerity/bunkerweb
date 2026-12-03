@@ -95,7 +95,7 @@ El primer paso es instalar el plugin colocando sus archivos dentro de la carpeta
     services:
     ...
       bw-scheduler:
-        image: bunkerity/bunkerweb-scheduler:1.6.19-rc2
+        image: bunkerity/bunkerweb-scheduler:1.6.19
         volumes:
           - ./bw-data:/data
     ...
@@ -131,7 +131,7 @@ El primer paso es instalar el plugin colocando sus archivos dentro de la carpeta
     services:
     ...
       bw-scheduler:
-        image: bunkerity/bunkerweb-scheduler:1.6.19-rc2
+        image: bunkerity/bunkerweb-scheduler:1.6.19
         volumes:
           - ./bw-data:/data
     ...
@@ -174,7 +174,7 @@ El primer paso es instalar el plugin colocando sus archivos dentro de la carpeta
     services:
     ...
       bw-scheduler:
-        image: bunkerity/bunkerweb-scheduler:1.6.19-rc2
+        image: bunkerity/bunkerweb-scheduler:1.6.19
         volumes:
           - /shared/bw-plugins:/data/plugins
     ...
@@ -194,9 +194,9 @@ El primer paso es instalar el plugin colocando sus archivos dentro de la carpeta
     spec:
       accessModes:
         - ReadWriteOnce
-    resources:
-      requests:
-        storage: 5Gi
+      resources:
+        requests:
+          storage: 5Gi
     ```
 
     Ahora puedes añadir el montaje del volumen y un contenedor de inicialización para aprovisionar automáticamente el volumen:
@@ -221,7 +221,7 @@ El primer paso es instalar el plugin colocando sus archivos dentro de la carpeta
           serviceAccountName: sa-bunkerweb
           containers:
             - name: bunkerweb-scheduler
-              image: bunkerity/bunkerweb-scheduler:1.6.19-rc2
+              image: bunkerity/bunkerweb-scheduler:1.6.19
               imagePullPolicy: Always
               env:
                 - name: KUBERNETES_MODE
@@ -261,7 +261,7 @@ El primer paso es instalar el plugin colocando sus archivos dentro de la carpeta
 
 !!! tip "Plugins existentes"
 
-    Si la documentación no es suficiente, puedes echar un vistazo al código fuente existente de los [plugins oficiales](https://github.com/bunkerity/bunkerweb-plugins) y los [plugins del núcleo](https://github.com/bunkerity/bunkerweb/tree/v1.6.19-rc2/src/common/core) (ya incluidos en BunkerWeb, pero técnicamente son plugins).
+    Si la documentación no es suficiente, puedes echar un vistazo al código fuente existente de los [plugins oficiales](https://github.com/bunkerity/bunkerweb-plugins) y los [plugins del núcleo](https://github.com/bunkerity/bunkerweb/tree/v1.6.19/src/common/core) (ya incluidos en BunkerWeb, pero técnicamente son plugins).
 
 Así es como se ve la estructura de un plugin:
 ```
@@ -273,6 +273,7 @@ plugin /
          blueprints / <archivo(s)_blueprint>
               templates / <plantilla(s)_blueprint>
     jobs / mi-trabajo.py
+    bwcli / mi-comando.py
     templates / mi-plantilla.json
           mi-plantilla / configs / tipo_conf / nombre_conf.conf
     plugin.lua
@@ -291,6 +292,8 @@ plugin /
   Esta carpeta se utiliza para sobrescribir los blueprints de Flask existentes o crear nuevos. Dentro, puedes incluir archivos de blueprint y una subcarpeta opcional **templates** para las plantillas específicas del blueprint.
 
 - **archivo py de trabajos**: Archivos Python personalizados ejecutados como trabajos por el programador.
+
+- **carpeta bwcli**: Archivos Python (o ejecutables) que amplían la CLI `bwcli` con comandos personalizados.
 
 - **mi-plantilla.json**: Añade [plantillas personalizadas](concepts.md#templates) para sobrescribir los valores predeterminados de las configuraciones y aplicar configuraciones personalizadas fácilmente.
 
@@ -498,7 +501,7 @@ Devuelva `"drop"` para abortar el handshake, `"detect"` para solo registrar que 
 
 #### Librerías
 
-Todas las directivas del [módulo LUA de NGINX](https://github.com/openresty/lua-nginx-module) y del [módulo LUA de stream de NGINX](https://github.com/openresty/stream-lua-nginx-module) están disponibles. Además de eso, puedes usar las librerías LUA incluidas en BunkerWeb: consulta [este script](https://github.com/bunkerity/bunkerweb/blobsrc/deps/clone.sh) para la lista completa.
+Todas las directivas del [módulo LUA de NGINX](https://github.com/openresty/lua-nginx-module) y del [módulo LUA de stream de NGINX](https://github.com/openresty/stream-lua-nginx-module) están disponibles. Además de eso, puedes usar las librerías LUA incluidas en BunkerWeb: consulta el [manifiesto de dependencias](https://github.com/bunkerity/bunkerweb/blob/v1.6.19/src/deps/deps.json) para la lista completa.
 
 Si necesitas librerías adicionales, puedes ponerlas en la carpeta raíz del plugin y acceder a ellas prefijándolas con el ID de tu plugin. Aquí hay un ejemplo de archivo llamado **mialibreria.lua**:
 
@@ -579,7 +582,7 @@ end
 
 !!! tip "Más ejemplos"
 
-    Si quieres ver la lista completa de funciones disponibles, puedes echar un vistazo a los archivos presentes en el [directorio lua](https://github.com/bunkerity/bunkerweb/tree/v1.6.19-rc2/src/bw/lua/bunkerweb) del repositorio.
+    Si quieres ver la lista completa de funciones disponibles, puedes echar un vistazo a los archivos presentes en el [directorio lua](https://github.com/bunkerity/bunkerweb/tree/v1.6.19/src/bw/lua/bunkerweb) del repositorio.
 
 ### Trabajos
 
@@ -597,7 +600,7 @@ La lectura de una entrada sensible queda entonces restringida:
 - **API**: `GET /cache/{service}/{plugin}/{job}/{file}` devuelve `403` salvo que quien llama se haya autenticado con HTTP Basic como administrador de la API o con el `API_TOKEN`. Un token Biscuit se rechaza incluso si se emitió para un administrador. `GET /cache?with_data=true` omite `data` y `printable` de esas entradas y conserva los metadatos (nombre, checksum, última actualización). `DELETE` no cambia.
 - **Interfaz web**: ver y descargar devuelven `403` salvo que el usuario sea superadministrador (el indicador `admin`, no un rol asignado). La página de caché sigue listando la entrada.
 
-La restricción se aplica a la lectura a través de la API y de la interfaz web. No cifra los bytes almacenados, no oculta el nombre ni el checksum y no cambia cómo el scheduler restaura el archivo. Las entradas que ya se llaman `secret` o `*.secret`, y algunas entradas del core que guardan claves privadas o credenciales con nombres fijos (incluidas las claves de cliente mTLS hacia el upstream y el archivo de copia de seguridad de failover, que agrupa toda la caché de los jobs), quedan restringidas desde 1.6.18 sin renombrar nada.
+La restricción se aplica a la lectura a través de la API y de la interfaz web. No cifra los bytes almacenados, no oculta el nombre ni el checksum y no cambia cómo el scheduler restaura el archivo. Las entradas que ya se llaman `secret` o `*.secret`, y algunas entradas del core que guardan claves privadas o credenciales con nombres fijos (incluidas las claves de cliente mTLS hacia el upstream y el archivo de copia de seguridad de failover, que agrupa toda la caché de los jobs), quedan restringidas desde 1.6.18 sin renombrar nada. Desde 1.6.19 también se restringen las credenciales DNS y el archivo de certificados de Let's Encrypt, el archivo ACME de PRO y el par de claves del exportador Prometheus de PRO.
 
 Para apoyarse en la restricción, deténtala en tiempo de ejecución, porque un core anterior sirve cualquier entrada a cualquier llamada de la API con un Biscuit `cache_read`:
 
@@ -674,7 +677,8 @@ def miplugin(**kwargs)
 BunkerWeb te enviará este tipo de respuesta:
 
 ```python
-return jsonify({"message": "ok", "data": <datos_id_plugin>}), 200```
+return jsonify({"message": "ok", "data": <datos_id_plugin>}), 200
+```
 
 **A qué puedes acceder desde action.py**
 
@@ -737,12 +741,14 @@ from flask import request
 
 def pre_render(**kwargs) :
 	config = kwargs['app'].config["CONFIG"].get_config(methods=False)
-  return config```
+  return config
+```
 
 **plantilla**
 ```html
 <!-- metadatos + configuración -->
-<div>{{ pre_render }}</div>```
+<div>{{ pre_render }}</div>
+```
 
 ### Hooks.py
 
@@ -862,6 +868,8 @@ def mi_pagina_blueprint():
 
 
 En este ejemplo, se crea un blueprint llamado `mi_blueprint` y se define una ruta `/mi_blueprint` dentro de él.
+
+Un blueprint cuyo nombre difiere del id de su plugin puede definir `menu_entry = {"plugin": "<plugin id>", "label": "<text>", "i18n": "<key>"}` en el objeto blueprint (`i18n` es opcional: es la clave de traducción de la etiqueta). La barra lateral muestra entonces la etiqueta con el icono del plugin.
 
 #### Sobrescribir un Blueprint existente
 
