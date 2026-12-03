@@ -1,0 +1,24 @@
+tests/unit/gen/test_setting_regexes.py
+  s_eed0cb32b3d1cc::t_5c073a4e766e9b 302-305
+  s_eed0cb32b3d1cc::t_ff2450ee132512 178-180
+src/common/settings.json
+  s_eed0cb32b3d1cc::t_32d5e88e9973a8 100
+tests/unit/gen/test_dns_resolvers_regex.py
+  s_eed0cb32b3d1cc::t_f13d951290d39d 1-49
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "bcd299e20d31c55fb4aae669b9066a24fe6e2ab1",
+  "prompts": {},
+  "sessions": {
+    "s_eed0cb32b3d1cc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0b0ac0cf-8721-42e5-a586-764647bf0521",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

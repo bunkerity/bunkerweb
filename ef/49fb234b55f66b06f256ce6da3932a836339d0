@@ -1,0 +1,32 @@
+misc/installer/05-globals.sh
+  s_e41b2f3156aae7::t_808521fabfb01d 397
+  s_907015e57794a1::t_c4294ccdc45f98 403-404
+  s_907015e57794a1::t_9e185caf7865e8 394-396,398,400
+misc/installer/15-tui-config-helpers.sh
+  s_e41b2f3156aae7::t_3db26f5a46454e 107
+  s_907015e57794a1::t_daba8cdc72f66c 102,104-105
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "ef49fb234b55f66b06f256ce6da3932a836339d0",
+  "prompts": {},
+  "sessions": {
+    "s_907015e57794a1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e75a9d04-cb8c-45b1-aa7d-31867236f87c",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_e41b2f3156aae7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ee4791b1-af83-4f8e-9649-a3c96888690f",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

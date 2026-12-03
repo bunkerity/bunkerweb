@@ -1,0 +1,52 @@
+src/autoconf/Dockerfile
+  s_631e712792a140::t_71c545978cba2d 62-63
+  s_06086006f9fca4::t_4a75923fa354b2 61,64-65
+  s_631e712792a140::t_5b50034ff2be18 66
+src/worker/Dockerfile
+  s_631e712792a140::t_71c545978cba2d 91
+  s_06086006f9fca4::t_4a75923fa354b2 89-90
+.github/workflows/push-docker.yml
+  s_06086006f9fca4::t_4a75923fa354b2 105-107,116-117
+src/bw/Dockerfile
+  s_631e712792a140::t_f44b16a77387fc 137
+  s_06086006f9fca4::t_4a75923fa354b2 135-136
+src/ui/Dockerfile
+  s_631e712792a140::t_71c545978cba2d 132
+  s_06086006f9fca4::t_4a75923fa354b2 130-131
+src/all-in-one/Dockerfile
+  s_631e712792a140::t_6bf9cab649494d 244
+  s_06086006f9fca4::t_4a75923fa354b2 242-243
+.github/workflows/container-build.yml
+  s_06086006f9fca4::t_4a75923fa354b2 121-123,132-133,150-151
+src/api/Dockerfile
+  s_06086006f9fca4::t_4a75923fa354b2 78-79
+  s_631e712792a140::t_71c545978cba2d 80
+src/scheduler/Dockerfile
+  s_631e712792a140::t_5b50034ff2be18 81,156
+  s_06086006f9fca4::t_4a75923fa354b2 76,79-80,151,154-155
+  s_631e712792a140::t_71c545978cba2d 77-78,152-153
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "e4a4ab9a7fa3287e95d3d527e06581d4e44722e4",
+  "prompts": {},
+  "sessions": {
+    "s_06086006f9fca4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1ea36-e7da-7df0-9964-86b85ae4e6a8",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_631e712792a140": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "58ea8615-9a54-4f99-9e8b-6977b920829a",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

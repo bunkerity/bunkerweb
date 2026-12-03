@@ -1,0 +1,63 @@
+src/linux/Dockerfile-ubuntu-jammy
+  s_3c9bbda93ef994::t_9a02648cf862d5 167-168
+  s_ba54c5f3c9f181::t_59c70c3cf73883 1,147
+src/linux/Dockerfile-debian-trixie
+  s_3c9bbda93ef994::t_9a02648cf862d5 164-165
+  s_8f5e7dca4beec2::t_e9f0a1d03e2efb 1,143
+src/linux/Dockerfile-fedora-43
+  s_3c9bbda93ef994::t_9a02648cf862d5 156-157
+  s_8f5e7dca4beec2::t_d09c1a0751baf8 1,135
+src/linux/Dockerfile-ubuntu
+  s_3c9bbda93ef994::t_9a02648cf862d5 163-164
+  s_ba54c5f3c9f181::t_b1b6c7337f8f43 1,142
+src/linux/Dockerfile-debian-bookworm
+  s_3c9bbda93ef994::t_9a02648cf862d5 169-170
+  s_8f5e7dca4beec2::t_b28a4c74f423e3 1,148
+src/linux/Dockerfile-rhel-8
+  s_3c9bbda93ef994::t_9a02648cf862d5 166-167
+  s_8f5e7dca4beec2::t_bd8ed06f8bc44d 1,144
+src/linux/Dockerfile-fedora-44
+  s_3c9bbda93ef994::t_9a02648cf862d5 156-157
+  s_8f5e7dca4beec2::t_a2d992d74f959e 1,135
+src/linux/Dockerfile-rhel-10
+  s_3c9bbda93ef994::t_9a02648cf862d5 170-171
+  s_8f5e7dca4beec2::t_c0051cf9aee3c0 1,147
+src/linux/Dockerfile-rhel-9
+  s_3c9bbda93ef994::t_9a02648cf862d5 169-170
+  s_ba54c5f3c9f181::t_de95c3a22bd582 1,145
+src/linux/Dockerfile-ubuntu-noble
+  s_3c9bbda93ef994::t_9a02648cf862d5 168-169
+  s_ba54c5f3c9f181::t_91c7f5d226ec46 1,147
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "1efe3e818448fc9920fc7a259656d3fd6cd4262e",
+  "prompts": {},
+  "sessions": {
+    "s_3c9bbda93ef994": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1c29cba3-0682-4ad5-8f3e-3a06b6123a87",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_8f5e7dca4beec2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "08b26ccc-3cf2-4b33-b359-a2ac11133663",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_ba54c5f3c9f181": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "db43b94c-43f4-4208-89b0-d4a25dec62ae",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

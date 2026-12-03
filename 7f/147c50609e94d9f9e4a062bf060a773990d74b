@@ -1,0 +1,31 @@
+src/ui/Dockerfile
+  s_774f11df17d77f::t_7de8cc86207667 89
+src/scheduler/Dockerfile
+  s_774f11df17d77f::t_7de8cc86207667 60
+src/autoconf/Dockerfile
+  s_774f11df17d77f::t_7de8cc86207667 47
+src/all-in-one/Dockerfile
+  s_774f11df17d77f::t_7de8cc86207667 179
+src/api/Dockerfile
+  s_774f11df17d77f::t_7de8cc86207667 48
+src/bw/Dockerfile
+  s_774f11df17d77f::t_7de8cc86207667 83
+CHANGELOG.md
+  s_774f11df17d77f::t_efac2500a323ec 10
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "7f147c50609e94d9f9e4a062bf060a773990d74b",
+  "prompts": {},
+  "sessions": {
+    "s_774f11df17d77f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "83f7026f-4180-4e16-a523-c2d8106cd2e4",
+        "model": "claude-mythos-5-2"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

@@ -1,0 +1,19 @@
+.github/workflows/unit-tests.yml
+  s_df335dfe8aaf71::t_9a7ffc691080ca 14,23,71-73
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "800ad8d7e56a7c194941f8341a7a73c12e4a88d7",
+  "prompts": {},
+  "sessions": {
+    "s_df335dfe8aaf71": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ee88c97e-b71c-4ab9-85ad-ee697897fd9a",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

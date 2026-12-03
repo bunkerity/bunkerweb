@@ -1,0 +1,124 @@
+src/common/core/dnsbl/dnsbl.lua
+  s_2a9e2bd8c9741c::t_6b5b15e1c7ec10 339
+  s_2a9e2bd8c9741c::t_9f85c9d8d384ac 334-338,340
+  s_8ccd0329c51974::t_6fd4369caa1d54 30,32,175,179-180,263,276,287-288,290,331-333
+src/common/core/greylist/greylist.lua
+  s_23ccb70cb3ab94::t_039dca29888929 273,276,281-282,285-286
+docs/es/features.md
+  s_23ccb70cb3ab94::t_c835338927a57c 118-128,132
+  s_23ccb70cb3ab94::t_342f15f572aab7 133
+src/common/confs/stream.conf
+  s_23ccb70cb3ab94::t_59bc77ed2d3429 38
+tests/unit/common/test_dns_failure_memory_lua.py
+  s_23ccb70cb3ab94::t_31f77d82bd7fec 1-100,103-146,148-171,173-184,186-206,208-228,230-251,253-264,266-275,277-282,284-287,289-301,303-313
+  s_23ccb70cb3ab94::t_2e496d8b277a8f 101-102,147,172,185,207,229,252,265,276,283,288,302,322-326
+  s_23ccb70cb3ab94::t_0d2b7a34c8946d 314-321,327-331
+src/common/README.de.md
+  s_23ccb70cb3ab94::t_c835338927a57c 110-120,124
+  s_23ccb70cb3ab94::t_ef8cf60c06e6d4 125
+src/common/settings.json
+  s_23ccb70cb3ab94::t_5eb70f99d26869 103-111
+docs/de/features.md
+  s_23ccb70cb3ab94::t_c835338927a57c 118-128,132
+  s_23ccb70cb3ab94::t_b9527bd92795c8 133
+docs/zh/features.md
+  s_23ccb70cb3ab94::t_c835338927a57c 120-130,134
+  s_23ccb70cb3ab94::t_e4cb9b1e642e83 135
+src/common/README.md
+  s_23ccb70cb3ab94::t_c835338927a57c 110-120,124
+  s_23ccb70cb3ab94::t_f86db633c9b9ed 125
+tests/unit/common/test_dnsbl_behaviour_lua.py
+  s_2a9e2bd8c9741c::t_ae51eda24ddc55 307,310
+  s_2a9e2bd8c9741c::t_3f3918537d63a5 86,303-306,308-309,311-320
+  s_23ccb70cb3ab94::t_03d07f5464b9d7 32-33,43,72-73,230,241,256,259
+  s_23ccb70cb3ab94::t_d310e321e0907a 214,225-227,229,232,238-240,245-246,249,258,262-263,265-270,272-276,278-302,450-464
+  s_23ccb70cb3ab94::t_2e496d8b277a8f 215,218,271,277
+  s_23ccb70cb3ab94::t_09cdd7047b542d 24-31,34-42,44-71,74-85,87-94
+  s_2a9e2bd8c9741c::t_8b1e58fadd6ff2 465
+src/common/core/blacklist/blacklist.lua
+  s_23ccb70cb3ab94::t_039dca29888929 254-255,356,359,365,367,371-372,379-380
+tests/unit/common/test_utils_net_bans_coverage_lua.py
+  s_23ccb70cb3ab94::t_305b3fccd59e04 15-37,94,104,196-198,203-204,210-212,245-264,266-289,291-294,296-298,303,305-330
+  s_23ccb70cb3ab94::t_2e496d8b277a8f 265,299-302
+  s_23ccb70cb3ab94::t_09cdd7047b542d 304
+  s_23ccb70cb3ab94::t_3a41f0b4fb93a4 290,295
+  s_23ccb70cb3ab94::t_84b209a0bdee22 331-332
+src/common/README.zh.md
+  s_23ccb70cb3ab94::t_c835338927a57c 112-122,126
+  s_23ccb70cb3ab94::t_029bb9660e1c97 127
+docs/fr/features.md
+  s_23ccb70cb3ab94::t_c835338927a57c 118-128,132
+  s_23ccb70cb3ab94::t_f99def5d701338 133
+src/common/confs/http.conf
+  s_23ccb70cb3ab94::t_2dd3339370905f 69
+docs/features.md
+  s_23ccb70cb3ab94::t_c835338927a57c 118-128,132
+  s_23ccb70cb3ab94::t_9863d2ce7ac59e 133
+tests/unit/common/_lua_state_helpers.py
+  s_2a9e2bd8c9741c::t_ff033c80bfbd2c 340
+tests/unit/common/test_bw_utils_get_ips_lua.py
+  s_2a9e2bd8c9741c::t_1cfa1ebcdad696 109-110,114-116
+  s_2a9e2bd8c9741c::t_8e0a783ecd448e 130,134-140
+  s_23ccb70cb3ab94::t_214385b1083299 12-22,31-41,63-65,67,69-71,74,143-163
+src/bw/lua/bunkerweb/utils.lua
+  s_2a9e2bd8c9741c::t_a2fe753a1b8eb2 1052-1053
+  s_23ccb70cb3ab94::t_c19bb32a0f792c 870-877,879-905,907,910,920-921,932-936,940,950,958,960-962,968-970,988-990,1015-1024,1028,1038,1051,1062,1070,1090-1091,1096,1108,1113-1114,1129-1130,1137,1142,1155-1158,1162-1163,1168
+  s_2a9e2bd8c9741c::t_ec1ff34a92a621 1109-1112
+  s_23ccb70cb3ab94::t_330af21c01683b 48-52
+  s_2a9e2bd8c9741c::t_69604e6bd1a1aa 1083-1088,1093-1095
+  s_2a9e2bd8c9741c::t_b34a504d8efc24 878
+  s_2a9e2bd8c9741c::t_a2a2b44e9d43a1 1071-1072
+  s_2a9e2bd8c9741c::t_0fdf2862c55c68 1120
+  s_2a9e2bd8c9741c::t_19700c48e8d712 906,908-909,911-919
+src/common/README.es.md
+  s_23ccb70cb3ab94::t_c835338927a57c 110-120,124
+  s_23ccb70cb3ab94::t_6f17693fd598c2 125
+src/common/README.fr.md
+  s_23ccb70cb3ab94::t_c835338927a57c 110-120,124
+  s_23ccb70cb3ab94::t_a3b0cc5e5723b0 125
+src/common/core/whitelist/whitelist.lua
+  s_23ccb70cb3ab94::t_039dca29888929 382,385,390-391,394-395
+tests/unit/lua/test_resume_rdns.py
+  s_23ccb70cb3ab94::t_2e496d8b277a8f 309
+  s_23ccb70cb3ab94::t_86c875ba664362 208,214,216,218-223,225-227,230,232,237-245,247-254,258,260-261,264-266,268-274,280,289-308,310-316,320-446,449,452-460,464-469,507-525
+  s_23ccb70cb3ab94::t_f3553885dd2694 30,34-35,49-74,84,91,118-120,125-126
+  s_2a9e2bd8c9741c::t_a8f8d79aea5295 461-463,470-506
+  s_2a9e2bd8c9741c::t_8e60c8db45255c 246,263,317-319,447-448,450-451
+src/common/core/antibot/antibot.lua
+  s_23ccb70cb3ab94::t_039dca29888929 1534,1537,1547-1548,1551-1552
+CHANGELOG.md
+  s_23ccb70cb3ab94::t_226e14b74e1dfc 20
+  s_23ccb70cb3ab94::t_7622ed86bbb995 21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "0443a565201d34662ac750f92ab4993f50018593",
+  "prompts": {},
+  "sessions": {
+    "s_23ccb70cb3ab94": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3d59a6a2-0bbd-4582-a922-88eadc31cc3f",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_2a9e2bd8c9741c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aa8a8a04-cf88-4cc6-9791-946003fac4db",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_8ccd0329c51974": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fe83c1f7-281a-4947-83ab-fb3d0220dc69",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

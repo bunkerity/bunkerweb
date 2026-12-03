@@ -1,0 +1,46 @@
+src/deps/src/libinjection/src/libinjection_sqli.c
+  s_edf0de63d603b9::t_e17b435f921c5c 32
+src/deps/src/libinjection/data/xss-updates-2025.txt
+  s_edf0de63d603b9::t_e17b435f921c5c 478-490
+src/deps/deps.json
+  s_edf0de63d603b9::t_a3e8ddedbe8732 34,36
+src/deps/src/libinjection/CHANGELOG.md
+  s_edf0de63d603b9::t_e17b435f921c5c 3-16
+CHANGELOG.md
+  s_edf0de63d603b9::t_3f3c3473f6e2bc 11
+src/deps/src/libinjection/SECURITY.md
+  s_edf0de63d603b9::t_e17b435f921c5c 1-63
+src/deps/src/libinjection/src/libinjection_xss.c
+  s_edf0de63d603b9::t_e17b435f921c5c 7,52-70,79-82,116,119-130,931-932,959-960,964-967
+src/deps/src/libinjection/src/sqlparse_map.py
+  s_edf0de63d603b9::t_e17b435f921c5c 39-46
+src/deps/src/libinjection/src/test_error_handling.c
+  s_edf0de63d603b9::t_e17b435f921c5c 168-239,308
+  s_edf0de63d603b9::t_fdad866c62d0b9 167
+src/deps/src/libinjection/src/Makefile.am
+  s_edf0de63d603b9::t_e17b435f921c5c 50-55
+src/deps/src/libinjection/.release-please-manifest.json
+  s_edf0de63d603b9::t_e17b435f921c5c 2
+src/deps/src/libinjection/version.txt
+  s_edf0de63d603b9::t_e17b435f921c5c 1
+src/deps/src/libinjection/src/libinjection_sqli_data.h
+  s_edf0de63d603b9::t_0e272aa6a3ea13 9616,9625,9644,9646-9648,9650-9651
+src/deps/src/libinjection/src/sqlparse_data.json
+  s_edf0de63d603b9::t_1d4648a3e27253 9582,9591,9610,9612-9614,9616-9617
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "88b7dfd1fd969d8c57fbb3365598c0e4aa17703a",
+  "prompts": {},
+  "sessions": {
+    "s_edf0de63d603b9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "269a3361-9030-4b8f-bc2f-8a32c92e36cf",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

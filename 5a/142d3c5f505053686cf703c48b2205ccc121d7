@@ -1,0 +1,67 @@
+misc/installer/05-globals.sh
+  s_3c316f6a5e14af::t_b0ad84b9604f79 331
+misc/installer/60-packages-integrations.sh
+  s_3c316f6a5e14af::t_faa119a4f0ef25 544
+misc/installer/85-main.sh
+  s_3c316f6a5e14af::t_b0ad84b9604f79 105-111
+misc/installer/45-install-preferences.sh
+  s_3c316f6a5e14af::t_faa119a4f0ef25 591
+misc/installer/40-docker-preferences.sh
+  s_6ac09587fbdb9e::t_bd696a6b7f43a9 246,248,257-260,268-271,277-280
+  s_3c316f6a5e14af::t_faa119a4f0ef25 71,82,91,99,216,227,862,868
+  s_73b4cdfc26c72e::t_1c538807a3f277 232-245,247,251-252,254,256,272-274,284
+  s_6ac09587fbdb9e::t_fe1539a0cd166a 275,287-289
+  s_6ac09587fbdb9e::t_00c6f30cb3536c 861
+  s_3c316f6a5e14af::t_f0f34a86dac7ac 249-250,253,255,261-267,276,281-283,285-286,719-726
+  s_73b4cdfc26c72e::t_7370d8212b58fa 727-728
+tests/unit/linux/test_install_docker_totp_key.py
+  s_6ac09587fbdb9e::t_2b725e71283fde 1-39,41-65,67-89,92-121,125-136,164-179
+  s_3c316f6a5e14af::t_1d4399f7b56ed0 290-291
+  s_6ac09587fbdb9e::t_2cebae8eaa11bc 66
+  s_3c316f6a5e14af::t_6ad1e65e4aa33a 338,345
+  s_6ac09587fbdb9e::t_0596619ca8b20f 180-185
+  s_6ac09587fbdb9e::t_2e9246bac8a622 40,90-91
+  s_73b4cdfc26c72e::t_959d4d5134bee2 122-124,137-163,231-232,392-398
+  s_3c316f6a5e14af::t_21af2e9269c94e 186-230,233-289,292-337,339-344,346-391
+misc/installer/70-native-ui-results.sh
+  s_3c316f6a5e14af::t_faa119a4f0ef25 11,17
+misc/installer/65-database-host-config.sh
+  s_3c316f6a5e14af::t_faa119a4f0ef25 250,326
+misc/installer/30-docker-install-flow.sh
+  s_3c316f6a5e14af::t_b0ad84b9604f79 333-334
+  s_6ac09587fbdb9e::t_ff1f77a678d6ad 449-451,460,463
+  s_73b4cdfc26c72e::t_1c538807a3f277 473,476
+  s_3c316f6a5e14af::t_faa119a4f0ef25 452-454,467,472,474-475,477-479,483
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "5a142d3c5f505053686cf703c48b2205ccc121d7",
+  "prompts": {},
+  "sessions": {
+    "s_3c316f6a5e14af": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "64737e28-ad1f-47c6-be3e-89cc851a01ac",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_6ac09587fbdb9e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0f57e798-f866-45cd-9cae-9f61606a8f98",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_73b4cdfc26c72e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0b9f3bdb-7d24-4537-bffd-43a1607f7bef",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

@@ -1,0 +1,20 @@
+tests/unit/common/test_request_work_counts_luajit.py
+  s_88150ef6524bf9::t_8e233be590c358 248
+  s_88150ef6524bf9::t_26af0a01adf7d5 240-243
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "54b34ae76d51895da3aa56f5b5c9299f1ccdf570",
+  "prompts": {},
+  "sessions": {
+    "s_88150ef6524bf9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a1abcded-5d75-4754-b7e3-952bb21b871d",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
