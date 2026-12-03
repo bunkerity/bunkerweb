@@ -1,0 +1,35 @@
+src/autoconf/controllers/KubernetesController.py
+  s_2a9e2bd8c9741c::t_e7c45a4c837ddb 714-716
+  s_987fd8db9bf8b0::t_38b522344dd4dc 28-30
+  s_987fd8db9bf8b0::t_fec96205988fdb 654-677,680,690-694,701-703,706-712,717-722
+  s_987fd8db9bf8b0::t_814d6fb9e4a066 742
+tests/unit/autoconf/test_kubernetes_controller_core.py
+  s_987fd8db9bf8b0::t_6e7148907404b1 625
+  s_987fd8db9bf8b0::t_092ac9a22957e3 575-624,626-649,651-653,655,657-690,713-758
+  s_987fd8db9bf8b0::t_7fdc2410054a2a 650,654,656
+  s_2a9e2bd8c9741c::t_32af0c04abeb4a 691-712
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "8f734f1cb6ada6139c5962ab733f165b8a5bdec3",
+  "prompts": {},
+  "sessions": {
+    "s_2a9e2bd8c9741c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aa8a8a04-cf88-4cc6-9791-946003fac4db",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_987fd8db9bf8b0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8bb55909-d2ca-4751-8ca9-dd0883a3a366",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

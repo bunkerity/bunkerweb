@@ -1,0 +1,65 @@
+.github/workflows/integration-tests.yml
+  s_9539e0db8333a1::t_3b3536eb68c7a1 353
+docs/advanced.md
+  s_9539e0db8333a1::t_88467eb6fc0f2c 508,1113-1114,1118-1119,1148-1152,2619
+docs/zh/advanced.md
+  s_9539e0db8333a1::t_3b3536eb68c7a1 508,1111-1112,1116-1117,1146-1150,2616
+docs/de/integrations.md
+  s_9539e0db8333a1::t_3b3536eb68c7a1 2122,2587,2696
+tests/misc/conf/dnsmasq.conf
+  s_9539e0db8333a1::t_6e930714f42dd2 15-17
+examples/authelia/variables.env
+  s_9539e0db8333a1::t_3b3536eb68c7a1 3
+examples/joomla/variables.env
+  s_9539e0db8333a1::t_3b3536eb68c7a1 3
+examples/nextcloud/variables.env
+  s_9539e0db8333a1::t_3b3536eb68c7a1 3
+docs/es/integrations.md
+  s_9539e0db8333a1::t_3b3536eb68c7a1 2123,2588,2697
+docs/fr/integrations.md
+  s_9539e0db8333a1::t_3b3536eb68c7a1 2590,2699
+docs/de/advanced.md
+  s_9539e0db8333a1::t_3b3536eb68c7a1 508,1111-1112,1116-1117,1146-1150,2618
+examples/behind-reverse-proxy/variables.env
+  s_9539e0db8333a1::t_3b3536eb68c7a1 1
+examples/moodle/variables.env
+  s_9539e0db8333a1::t_3b3536eb68c7a1 3
+docs/es/advanced.md
+  s_9539e0db8333a1::t_3b3536eb68c7a1 508,1111-1112,1116-1117,1146-1150,2618
+docs/integrations.md
+  s_9539e0db8333a1::t_88467eb6fc0f2c 2141,2702,2811
+examples/drupal/variables.env
+  s_9539e0db8333a1::t_3b3536eb68c7a1 3
+examples/php-multisite/variables.env
+  s_9539e0db8333a1::t_3b3536eb68c7a1 3
+examples/php-singlesite/variables.env
+  s_9539e0db8333a1::t_3b3536eb68c7a1 3
+examples/wordpress/variables.env
+  s_9539e0db8333a1::t_3b3536eb68c7a1 3
+examples/cors/variables.env
+  s_9539e0db8333a1::t_3b3536eb68c7a1 3
+examples/php-cookie-flags/variables.env
+  s_9539e0db8333a1::t_3b3536eb68c7a1 3
+docs/zh/integrations.md
+  s_9539e0db8333a1::t_3b3536eb68c7a1 2122,2587,2696
+docs/fr/advanced.md
+  s_9539e0db8333a1::t_3b3536eb68c7a1 508,1111-1112,1116-1117,1146-1150,2617
+examples/proxy-protocol/variables.env
+  s_9539e0db8333a1::t_3b3536eb68c7a1 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "40a15dfab3fd43f94d94deed8a2b11741940658b",
+  "prompts": {},
+  "sessions": {
+    "s_9539e0db8333a1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1c91995a-6aa1-4b72-a4fb-e3cb201fc2f1",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

@@ -1,0 +1,49 @@
+docs/Dockerfile
+  s_8f5e7dca4beec2::t_aa151aa930b014 1
+misc/migration/Dockerfile
+  s_8f5e7dca4beec2::t_a22701a616c190 1
+tests/linux/Dockerfile-debian-bookworm
+  s_ba54c5f3c9f181::t_e7151732c951ca 1
+tests/linux/Dockerfile-debian-trixie
+  s_ba54c5f3c9f181::t_a32e9ee3ef37cb 1
+tests/linux/Dockerfile-fedora-43
+  s_ba54c5f3c9f181::t_d98b69970acc0e 1
+tests/linux/Dockerfile-fedora-44
+  s_ba54c5f3c9f181::t_b9dff24d480a32 1
+tests/linux/Dockerfile-rhel-10
+  s_ba54c5f3c9f181::t_aaaacc57b6458c 1
+tests/linux/Dockerfile-rhel-8
+  s_ba54c5f3c9f181::t_d31fd920d4bebb 1
+tests/linux/Dockerfile-rhel-9
+  s_ba54c5f3c9f181::t_cf2be44c067610 1
+tests/linux/Dockerfile-ubuntu
+  s_ba54c5f3c9f181::t_6c0b10e1923c1d 1
+tests/linux/Dockerfile-ubuntu-jammy
+  s_ba54c5f3c9f181::t_8a12ac8493b3f3 1
+tests/linux/Dockerfile-ubuntu-noble
+  s_ba54c5f3c9f181::t_43a8fda916c65a 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "94a4f5ef78eb05aac7d2328f6aee6b915c2c89c5",
+  "prompts": {},
+  "sessions": {
+    "s_8f5e7dca4beec2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "08b26ccc-3cf2-4b33-b359-a2ac11133663",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_ba54c5f3c9f181": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "db43b94c-43f4-4208-89b0-d4a25dec62ae",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

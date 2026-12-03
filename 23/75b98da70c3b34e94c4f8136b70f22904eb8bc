@@ -1,0 +1,21 @@
+src/common/settings.json
+  s_fc146a4776904c::t_6d651f120834a6 307
+tests/unit/gen/test_setting_regexes.py
+  s_fc146a4776904c::t_2faa6e6e0f4ef3 139-140,300-304,548-550
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "2375b98da70c3b34e94c4f8136b70f22904eb8bc",
+  "prompts": {},
+  "sessions": {
+    "s_fc146a4776904c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0bfdec6e-3283-4c06-9db5-bda3a3c85426",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

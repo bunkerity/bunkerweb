@@ -1,0 +1,21 @@
+CHANGELOG.md
+  s_774f11df17d77f::t_d4c59f8578505c 3-4
+  s_774f11df17d77f::t_068ad00dbd58fb 16
+  s_774f11df17d77f::t_ed74ef052d7d7b 5-15
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "dd4be742112f2b7c9139b9d4aef99bbe68946edf",
+  "prompts": {},
+  "sessions": {
+    "s_774f11df17d77f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "83f7026f-4180-4e16-a523-c2d8106cd2e4",
+        "model": "unknown"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

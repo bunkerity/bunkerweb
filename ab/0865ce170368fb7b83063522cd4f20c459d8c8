@@ -1,0 +1,58 @@
+tests/unit/linux/test_installer_build.py
+  s_01ed93fa52a98c::t_c2a3e3b770e0fb 111-112,115-116,119-131
+  s_507ed765535d42::t_4eb5a208ab1115 113-114,117-118
+  s_57b35cf85801cb::t_527d4953edf743 7,11,24,147-158,161-164,166-179
+  s_507ed765535d42::t_eebdfea08ac045 181-225
+  s_628f31d68c565d::t_17e3d4049f748b 75-90,92-101,103-109
+  s_57b35cf85801cb::t_b08d57229db840 159-160,165
+  s_57b35cf85801cb::t_6d720b767b0b4d 23,25-26,74,91,102,110,132-146,180
+  s_df335dfe8aaf71::t_4c610cdb4c95c0 1-6,8-10,12-22,27-73
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "ab0865ce170368fb7b83063522cd4f20c459d8c8",
+  "prompts": {},
+  "sessions": {
+    "s_01ed93fa52a98c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "acc5e5ff-a918-43a3-a401-20ed92b083c4",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_507ed765535d42": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2d7d76c6-f597-4c17-98ea-69f680339899",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_57b35cf85801cb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b9c5388f-ce5f-48fd-9e05-851f7c28b9c0",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_628f31d68c565d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "568c5517-9cd1-4b6f-a98b-d783bd3921a5",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_df335dfe8aaf71": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ee88c97e-b71c-4ab9-85ad-ee697897fd9a",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

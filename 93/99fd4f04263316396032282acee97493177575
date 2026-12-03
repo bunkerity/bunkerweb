@@ -1,0 +1,25 @@
+.github/workflows/release.yml
+  s_df335dfe8aaf71::t_03f55262046d41 189-194
+.github/scripts/release_claim.py
+  s_df335dfe8aaf71::t_9a7ffc691080ca 127-128
+.github/workflows/push-github.yml
+  s_df335dfe8aaf71::t_9e07881c4545f4 204,206-207
+  s_df335dfe8aaf71::t_9a7ffc691080ca 50-51
+  s_df335dfe8aaf71::t_353d29567692a5 49,60,62-63,67
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "9399fd4f04263316396032282acee97493177575",
+  "prompts": {},
+  "sessions": {
+    "s_df335dfe8aaf71": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ee88c97e-b71c-4ab9-85ad-ee697897fd9a",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

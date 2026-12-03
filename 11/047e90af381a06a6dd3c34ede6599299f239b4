@@ -1,0 +1,22 @@
+tests/unit/test_ui_modsec_crs_hosts.py
+  s_2e5f05a2a78490::t_531be633cd39dd 40,65,78
+  s_2e5f05a2a78490::t_f67a3b06c569fd 41-52
+  s_2e5f05a2a78490::t_0c0fe18a34e349 79-80
+  s_2e5f05a2a78490::t_6a362086c03538 34-36
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "11047e90af381a06a6dd3c34ede6599299f239b4",
+  "prompts": {},
+  "sessions": {
+    "s_2e5f05a2a78490": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a008b063-7f2e-4b8b-ae11-1bc270944a6d",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

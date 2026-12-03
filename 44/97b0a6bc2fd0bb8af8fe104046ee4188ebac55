@@ -1,0 +1,410 @@
+src/common/utils/instance_state.py
+  s_4db04fc5965cb9::t_8e23507a1229b0 13-16
+  s_feb0d56c4766fc::t_5a2cf0e9341590 305-308,313-316,338-357,371,544-549,575
+  s_abf4e5cdd9033c::t_33c6c0f93e14c9 142
+  s_4db04fc5965cb9::t_84c1e66e9295cd 502-504
+  s_df97cc35efe972::t_435c356f58e339 241-243
+  s_abf4e5cdd9033c::t_81ddd79b9e3fa7 377-379,382,385
+  s_f36d5b8fa3176f::t_ea3cd31fac87c8 40-43
+  s_4db04fc5965cb9::t_b68e4fd5999bb4 569
+  s_1648a311799a9f::t_ba2d7aa8438184 1-12,17-18,20,23,25-26,29,31-33,36,253-283,286-292,294,297-299,358-367,370,372,488-501,507-515,517-522,525-531,534-543,551-567,570-574,576-577,582,586-589
+  s_abf4e5cdd9033c::t_dce101645d1dac 408
+  s_abf4e5cdd9033c::t_01684bbd5819b8 450
+  s_f36d5b8fa3176f::t_690f9cef964fe5 466-474
+  s_823e0c57012950::t_856266d3581aba 505-506
+  s_4db04fc5965cb9::t_828fd619efe9d5 202-203
+  s_df97cc35efe972::t_368ded655e23ad 380-381,383-384,386,388
+  s_df97cc35efe972::t_b4ee8d74c8ef07 34-35
+  s_df97cc35efe972::t_f40cda9c3ccc72 293,295-296,300-304,309-312,317-337
+  s_df97cc35efe972::t_2bfa3cd1075309 550
+  s_abf4e5cdd9033c::t_c55d5bff7b3d05 55-84
+  s_823e0c57012950::t_4303f8c29b2076 568
+  s_4db04fc5965cb9::t_4ea14511a68e77 368-369,373-376,387,389-401,404-406,409-440,442-444,452-454,457-460,462-465,475-487
+  s_df97cc35efe972::t_78c2e07531aa7c 103-118
+  s_abf4e5cdd9033c::t_197ad29b9bb3be 284-285
+  s_df97cc35efe972::t_8019fce48291e9 578-581
+  s_4db04fc5965cb9::t_985c2590a79041 523-524
+  s_4db04fc5965cb9::t_348563b6c9e436 461
+  s_fb196118878723::t_0018c1d6fbb693 223-228
+  s_823e0c57012950::t_ac2bbbb220adab 532
+  s_4db04fc5965cb9::t_fa91a18d067c21 22,28,30,37-39,44-54,125-141,174-201,204-222,229-240,244-252
+  s_4db04fc5965cb9::t_717eb973ff6cdf 19
+  s_abf4e5cdd9033c::t_38c2936810857e 167
+  s_fb196118878723::t_34036eefc543eb 21,24,27,85-102,119-124,402-403,407,455-456,516,583-585
+  s_4db04fc5965cb9::t_ff9f819eeecbaf 533
+  s_f36d5b8fa3176f::t_741838a873d0db 143-166,168-173
+  s_f36d5b8fa3176f::t_068023f5477491 441,445-449,451
+tests/unit/worker/test_publication_order.py
+  s_f36d5b8fa3176f::t_1251a491151bdc 1-20,32-207,209-214
+  s_f36d5b8fa3176f::t_96a81ee58ccc6e 24-31
+  s_abf4e5cdd9033c::t_92969dce894a0f 208
+  s_f36d5b8fa3176f::t_a0aa05b49ef8e7 21-23
+tests/unit/worker/test_round_state_opened_for_send.py
+  s_feb0d56c4766fc::t_5666980ef384fb 1-84,89-113,115-122,124-134
+  s_feb0d56c4766fc::t_b91ee44db8167d 85-88
+  s_feb0d56c4766fc::t_12d7ffd90a4c18 114,123
+tests/unit/push_configs/test_state_root_symlink.py
+  s_abf4e5cdd9033c::t_892254c0767a48 1-5,10-18,20-23,25,30-76,84-86,108-109,123-124,126-129,131-132,134-164,166-179,181-182,203-220,222-336
+  s_fb196118878723::t_b320526ab58a43 120-122,125
+  s_abf4e5cdd9033c::t_897ae951439554 221
+  s_d614e8c7e79dff::t_fec2323567db64 337-369,371-387
+  s_d614e8c7e79dff::t_c903d330700bf4 201-202
+  s_d614e8c7e79dff::t_5fbfb8f0198f2e 26-29
+  s_d614e8c7e79dff::t_a34140bc551343 87-99,101-102,107,111-119,133
+  s_fb196118878723::t_e8581f4051a68b 100,103-106,110
+  s_d614e8c7e79dff::t_3c06f9b0e033a9 180,183-200
+  s_fb196118878723::t_48f143f0b82232 786-803
+  s_abf4e5cdd9033c::t_d89de49e76b4de 81-83
+  s_d614e8c7e79dff::t_99b6424a5b8ee7 6-9
+  s_fb196118878723::t_9491eb2f16bfad 623,636-637,641-647
+  s_fb196118878723::t_716af023e420fd 804-823
+  s_d614e8c7e79dff::t_3348109db1f0f9 165
+  s_d614e8c7e79dff::t_be2d8b37a9acfa 77-80
+  s_d614e8c7e79dff::t_699f8384ef3854 19
+  s_fb196118878723::t_b8ca5f51990b39 601-603
+  s_abf4e5cdd9033c::t_b680abf248113e 130
+  s_fb196118878723::t_b156b33510dbcc 388-600,604-622,624-635,638-640,648-785
+  s_fb196118878723::t_718ea8500f743f 24
+  s_d614e8c7e79dff::t_c5e2296ca70cf0 370
+src/common/utils/cache_restore.py
+  s_abf4e5cdd9033c::t_7e06632c4bf747 24
+  s_b34e9a4f30b559::t_4299d8ffbd1875 81
+  s_b34e9a4f30b559::t_d8624975bb4b30 31-35
+tests/unit/worker/test_round_state_link_writes.py
+  s_fb196118878723::t_d9b8d2270a1187 60
+  s_fb196118878723::t_a2b3fd61d0ff81 1-59,61-65
+tests/unit/worker/test_round_state_root_symlink.py
+  s_abf4e5cdd9033c::t_7253b3bc418d00 1-99
+tests/unit/worker/test_round_state_read_validation.py
+  s_df97cc35efe972::t_0ee828ff07c3d8 131
+  s_df97cc35efe972::t_ada2d6f60dd44a 1-130,132-147
+src/common/core/jobs/jobs/push-configs.py
+  s_d614e8c7e79dff::t_ab4cd512ba4221 404
+  s_7ba23935dde4f6::t_295c2dc69c8bd0 702
+  s_823e0c57012950::t_bf094e8c3dd0f1 1101
+  s_fb196118878723::t_34036eefc543eb 380-383,385-390,401,827-829,860-861
+  s_4db04fc5965cb9::t_66da545a6118b9 1117-1128,1130-1144
+  s_efa69afd4764fe::t_fb7d557f02be93 678-679
+  s_7ba23935dde4f6::t_67774cb07ba201 673-677,1164,1206-1218,1306-1311,1318-1319,1324,1385-1387
+  s_feb0d56c4766fc::t_88b24e9bc69efa 987-991,994-997,1000-1001
+  s_4db04fc5965cb9::t_5b6ff79953b685 1322
+  s_f36d5b8fa3176f::t_3b170efad29219 9
+  s_d614e8c7e79dff::t_ca46f57bf13044 400,403,406-409
+  s_81005b8628f81d::t_d3732edddbd619 760,762-765
+  s_efa69afd4764fe::t_857a533eff85d9 1351-1354
+  s_e4dbb3fa080dcb::t_1ad4b1c2425c8f 61-66,397-398,402,554-555,560,564-565,616-648,777,780-783,785-787,789-792,794-795,807-810,816,820-823,837-838,840-842,844-849,866,870-877,879,883,888-889,891-916,923-924,953,966-970,977-983,986,998-999,1005-1006,1009,1011,1015-1022,1024-1046,1049-1051,1054,1066,1068-1071,1073-1082
+  s_e4dbb3fa080dcb::t_2fe4c605ec5553 1163,1226-1227,1231,1289,1329,1331,1363,1370,1388,1390,1393-1394,1412-1414
+  s_f36d5b8fa3176f::t_1d301b1c025b4e 1170-1171
+  s_efa69afd4764fe::t_8825e4e220f66a 709
+  s_efa69afd4764fe::t_e69b880f44f21b 43
+  s_81005b8628f81d::t_eb020dde998365 1350,1355-1356
+  s_cd32e88184b75d::t_c7ab2a3dfd9f8b 1360-1362,1371-1372
+  s_823e0c57012950::t_9e65831485e806 1326-1328
+  s_823e0c57012950::t_972e4f43c0511c 1271-1273
+  s_4db04fc5965cb9::t_3c11bff6b35c76 698-699
+  s_e4dbb3fa080dcb::t_27ea389dd6561b 1364-1366
+  s_4db04fc5965cb9::t_db4ee5af881274 1374
+  s_f36d5b8fa3176f::t_5bc9f88d6a5796 1256-1261,1265-1270
+  s_cd32e88184b75d::t_5fa767567cab55 1012-1014,1047-1048,1055-1058,1061-1065,1083
+  s_d614e8c7e79dff::t_ac27fcffed443b 1219-1225
+  s_d614e8c7e79dff::t_63e4ffda04a216 1263-1264
+  s_823e0c57012950::t_1e86b4d46ff6c0 1059-1060
+  s_4db04fc5965cb9::t_ee81051a65d30b 918-922,925-952
+  s_4db04fc5965cb9::t_386a7d9ddada6d 1166
+  s_4db04fc5965cb9::t_a6fc50064c579c 811-815,824-826,830-834
+  s_efa69afd4764fe::t_c33c39ef94d360 1312-1317
+  s_e4dbb3fa080dcb::t_471b6141d6c4fa 378,1367-1369
+  s_823e0c57012950::t_99eaa879f20175 1093-1094
+  s_4db04fc5965cb9::t_8e1935815abc01 45
+  s_f36d5b8fa3176f::t_d480875122dc2f 1411
+  s_d614e8c7e79dff::t_fca332f5dcbb60 796-805
+  s_823e0c57012950::t_3e1b196aa8fd9c 917
+  s_4db04fc5965cb9::t_4bbf8383b980a7 992-993
+  s_dabe0b29a3155d::t_a726f2db167790 1330,1373,1376-1381
+  s_4db04fc5965cb9::t_daf6bffb277ab7 1389
+  s_823e0c57012950::t_6c0b7e29aadd2b 984
+  s_4db04fc5965cb9::t_6fd2ef8c6e26ca 1290-1293,1299
+  s_4db04fc5965cb9::t_d5697a81f5c49c 1405-1408
+  s_dabe0b29a3155d::t_9426dfeecf16eb 69-70,377,806,817-819,835-836,839,843,886-887,954-955
+  s_e02cfb5349881f::t_74edaaf6a616ae 671,680-681,775-776
+  s_823e0c57012950::t_b88907f84fefd9 985
+  s_7ba23935dde4f6::t_f64e7e605710b2 10,100-102,104-105,114-126,320-323,682-685,687-688,703-708,713,724-726,734-747,749-759,761,766-774
+  s_7ba23935dde4f6::t_8628309b1e088f 103,106-113,727-732
+  s_efa69afd4764fe::t_c386b77159d585 672
+  s_4db04fc5965cb9::t_a5509a54a5e71d 850-859,862-863
+  s_823e0c57012950::t_b40cf04ffe85c7 956-965,971-976
+  s_e4dbb3fa080dcb::t_660c18a43b157d 562,568,573-578
+  s_df97cc35efe972::t_49f8f76c48239e 1002-1004,1007-1008
+  s_823e0c57012950::t_8d45e67ca6f7ae 1023
+  s_4db04fc5965cb9::t_cfa3ff3f66d46c 1165,1167-1169
+  s_cd32e88184b75d::t_c7bc5b1cb326bd 1325
+  s_f36d5b8fa3176f::t_86b77ad0027e0a 399
+  s_4db04fc5965cb9::t_2d662b3e9d4341 96-99
+  s_f10a8d974bed42::t_1185bc3f90ede9 1357-1359,1375
+  s_e4dbb3fa080dcb::t_56e6666aa6848b 1010
+  s_823e0c57012950::t_e98e6d264f203f 1072
+  s_4db04fc5965cb9::t_0b2a448fb511a4 710-712,714-723
+  s_1648a311799a9f::t_e22896081221ef 1086-1092,1095-1100,1102-1116,1296-1298,1300-1302
+  s_abf4e5cdd9033c::t_8e6b0cab48bb28 1262
+  s_efa69afd4764fe::t_d7a2ac45cdddc0 700-701
+  s_1648a311799a9f::t_f0bbc53ab14eb5 44,67-68,71,686,778-779,784,788,793,867,878,880,884-885,890
+  s_81005b8628f81d::t_5f320baf17efdc 689-697
+  s_feb0d56c4766fc::t_08d4d201a6666b 579-580,881-882,1084-1085
+tests/unit/push_configs/test_state_read_validation.py
+  s_df97cc35efe972::t_3cc0ae19ed4402 76-83
+  s_df97cc35efe972::t_6efe21115c08de 443-491
+  s_df97cc35efe972::t_00a8b315ef2608 377-379
+  s_df97cc35efe972::t_f5fc56af877489 1-75,84-90,93-376,380-442
+  s_df97cc35efe972::t_98ad7105ea2765 91-92
+tests/unit/worker/test_round_state_behind_image_symlink.py
+  s_b34e9a4f30b559::t_b9b5e0e7103486 10-11,25-27,31,33,41,45-46,48,54,58
+  s_b34e9a4f30b559::t_24317f0a0e7954 1-9,12-24,28-30,32,34-40,42-44,47,49-53,55-57,59
+tests/unit/push_configs/test_cache_push_publication_lock.py
+  s_e4dbb3fa080dcb::t_2abaa85c2d01d7 63
+  s_feb0d56c4766fc::t_ae0a96e2bec1b8 4
+  s_e4dbb3fa080dcb::t_8a6f7e82eea8aa 48,51-62,64-65,67,69,76,79-80,86-87,89
+  s_df97cc35efe972::t_78cc76246da896 81
+  s_feb0d56c4766fc::t_12d7ffd90a4c18 82
+tests/unit/push_configs/test_state_behind_image_symlink.py
+  s_b34e9a4f30b559::t_24317f0a0e7954 38,227
+  s_b34e9a4f30b559::t_088d313f145329 14,17-18
+  s_b34e9a4f30b559::t_864b3e40fff2dd 143-161
+  s_b34e9a4f30b559::t_b52ee4b2ea960b 1-13,15-16,19-37,39,46-142,162-226,234-240
+  s_b34e9a4f30b559::t_c6e9f9c27b0f1c 40-45,228-233
+src/worker/tasks.py
+  s_e19de2e4a9a88b::t_bb63ddf4a4c7f7 1,9
+  s_e19de2e4a9a88b::t_5b3ce3ede514bc 827-854,856-865,867-870,872-873,876-886,891,897-901
+  s_df97cc35efe972::t_49f8f76c48239e 926-928
+  s_4db04fc5965cb9::t_108a7ec595e120 745
+  s_f36d5b8fa3176f::t_93330a29e04971 902
+  s_6b7204e99052cb::t_48beb8d2f2260a 957
+  s_e19de2e4a9a88b::t_57124eab7cc9f4 888-890
+  s_6b7204e99052cb::t_9da429d45f6981 946-947
+  s_4db04fc5965cb9::t_4c73f57f8952f7 1177-1178,1184
+  s_abf4e5cdd9033c::t_693aabe26caf82 193
+  s_f36d5b8fa3176f::t_beebd393157fd4 4,1111,1113,1149,1175,1209-1215,1219,1238
+  s_f36d5b8fa3176f::t_4e2b863e84af8d 714
+  s_f36d5b8fa3176f::t_4a24a071ca6262 631-638,644-657,659-679,699,701-713
+  s_f36d5b8fa3176f::t_6ae59d4439b509 700,785,787,789-790,812-817,824,887,892-896,903-905,912,916-917,933
+  s_f36d5b8fa3176f::t_747788dbcd38f9 7
+  s_4db04fc5965cb9::t_aa6ee40c3e4744 189-192,194-196,198-199,201,203-207
+  s_e19de2e4a9a88b::t_1da00a16ad9002 680-698
+  s_4db04fc5965cb9::t_386edd5fc42316 723
+  s_e19de2e4a9a88b::t_c486e98b52ccf5 728-735
+  s_4db04fc5965cb9::t_a7aab47258325f 738
+  s_e19de2e4a9a88b::t_253e19b78dcf29 761-762
+  s_e19de2e4a9a88b::t_cd346cd75bae97 804-811
+  s_feb0d56c4766fc::t_88b24e9bc69efa 921-922
+  s_1648a311799a9f::t_8736168671262f 219-220,1102-1106,1112,1153,1174
+  s_e19de2e4a9a88b::t_28e9cd6c4fa5bd 750-752
+  s_6b7204e99052cb::t_fdb2db2340ad5b 953-954
+  s_e19de2e4a9a88b::t_eb11270876c432 786,788
+  s_1648a311799a9f::t_e3cd1785ffa66c 6,74-77,569-572,574-580,583,590-591,610-611,613-618,744,748-749,763,767
+  s_e19de2e4a9a88b::t_b0dec2dc54f95e 621-630
+  s_feb0d56c4766fc::t_232a15a741c507 200
+  s_e19de2e4a9a88b::t_cb1485b9e14cd9 969-986,989-1004
+  s_e19de2e4a9a88b::t_1a4dd91c98e184 1021-1022
+  s_e19de2e4a9a88b::t_c21bf79299ffbe 906
+  s_f36d5b8fa3176f::t_3ddc2e31f5fbf5 286-289,291,296-308
+  s_e2b70a135f21d9::t_0fe3c1cf8f1f3b 573
+  s_abf4e5cdd9033c::t_129e25a7c0593f 1114-1116
+  s_6b7204e99052cb::t_c18834375d7d4f 1130-1131,1133-1140,1142-1145
+  s_e19de2e4a9a88b::t_9e9b7a5e2eead0 1150,1157-1162
+  s_f36d5b8fa3176f::t_1996e302536999 8,202
+  s_df97cc35efe972::t_9bb2d546c6e56f 197
+  s_f36d5b8fa3176f::t_0bb3c8006c02b5 955
+  s_e19de2e4a9a88b::t_45f815935bbd4d 1170
+  s_4db04fc5965cb9::t_622e7b81d6d680 581-582,584-589,592-609,612,619-620,715-722,724-726,736,739-741,743,746-747,753-760,764-766,768-784,791-803,907-911,913-915,918-920,923-925,929-930,935-938,959-966
+  s_e19de2e4a9a88b::t_3a4504eb713b68 931
+  s_6b7204e99052cb::t_4d5e63a08d8114 939-945,948-952,956,958
+  s_e19de2e4a9a88b::t_e31c8413b744e1 855
+  s_4db04fc5965cb9::t_5a7143900641b5 932,934,1179-1183
+  s_e19de2e4a9a88b::t_2b423c1fa63f5c 818-823
+  s_e19de2e4a9a88b::t_5641b361fad30c 987-988
+  s_e19de2e4a9a88b::t_109fbee10755b7 639-643
+  s_f36d5b8fa3176f::t_5256d3f1ccbc6c 1059-1060,1107-1110,1117-1124,1126-1129,1132,1141,1146-1148,1151-1152,1154-1156,1163-1169,1171-1173
+  s_e19de2e4a9a88b::t_68a9a199710bb4 866,871,874-875
+  s_4db04fc5965cb9::t_30f9dd9225eef7 1125
+  s_4db04fc5965cb9::t_356b678099990f 727
+  s_feb0d56c4766fc::t_2066f40f70057f 658,737,742,825-826,967-968,1239
+tests/unit/push_configs/test_state_opened_for_send.py
+  s_feb0d56c4766fc::t_f73c68aad64258 1-19,21,23-63,65-92,94-155,157-162,164-174,176-229,231-241
+  s_feb0d56c4766fc::t_99628b906a61c2 20,22,93,156,163,175,230
+  s_feb0d56c4766fc::t_155fd853cdfac5 64,242
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "4497b0a6bc2fd0bb8af8fe104046ee4188ebac55",
+  "prompts": {},
+  "sessions": {
+    "s_1648a311799a9f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1e439ad7-0290-4ca7-945f-94e2b623490c",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_4db04fc5965cb9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c12c8151-0fa5-4942-bf1a-3d03966384cd",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_6b7204e99052cb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3ae7ce35-c208-438b-bc8a-bc5d680a72bb",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_7ba23935dde4f6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5c3bf654-9952-411d-8e9b-891f5cccdd0a",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_81005b8628f81d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "76b89c40-5880-4cf0-b2b9-185801161ebc",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_823e0c57012950": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "97651e3a-80f0-4426-8078-5e16bb77ff66",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_abf4e5cdd9033c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "35a06593-ba1e-4614-85c2-078250c8961d",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_b34e9a4f30b559": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9f62af8c-1dab-491a-bf84-ca6d7793c452",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_cd32e88184b75d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cf56c140-c186-4cf2-9115-b30bf84d3ee8",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_d614e8c7e79dff": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ea8f0db3-ea6a-4693-a1be-09833d1db915",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_dabe0b29a3155d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9d7d79b0-dafb-4feb-bcb7-3a1a18e4359e",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_df97cc35efe972": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "67338776-2d4d-460e-9d3a-966e43575a75",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_e02cfb5349881f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "eeb786b7-694a-4567-bc49-832d47c152f7",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_e19de2e4a9a88b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5ad10c1b-a38d-4a06-a7dd-7eb6b78b7a74",
+        "model": "unknown"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_e2b70a135f21d9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d008a1aa-b432-4905-9e8c-9ca2b240464c",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_e4dbb3fa080dcb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3e3137d3-8cae-46c6-9036-34cd6c968f5f",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_efa69afd4764fe": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a32aa98b-6176-4b25-9128-39261c02dbb8",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_f10a8d974bed42": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c46fed9c-e18a-42e6-ae09-cd011fd9a6bf",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_f36d5b8fa3176f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "058ae742-42e6-43ce-b3e9-dfec62e671e2",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_fb196118878723": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6fd19265-8f31-4fcb-b1df-59c637448c6f",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_feb0d56c4766fc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "daadf7d8-3c90-426a-b815-df6e29e97b83",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

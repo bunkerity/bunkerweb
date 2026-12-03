@@ -1,0 +1,34 @@
+tests/unit/ui/routes/test_redis_ssl_verify_default.py
+  s_b3544989358999::t_2fec4337044278 19
+  s_b3544989358999::t_15fed0c7c8a040 1-18,20-43
+CHANGELOG.md
+  s_72f24d01484937::t_b104773c85a8f0 13
+tests/unit/ui/routes/test_routes_helpers.py
+  s_b3544989358999::t_f4ebe30aa025b2 234,239
+src/ui/app/routes/utils.py
+  s_b3544989358999::t_7f814c4d11c724 386-389
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "e62bb8df79544543916ac2fbbbaa23bd00198f7e",
+  "prompts": {},
+  "sessions": {
+    "s_72f24d01484937": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "97d07734-80ed-4d01-9cab-f093bb20184c",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_b3544989358999": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6bf7d0bb-181b-4760-a507-9ba6b1999463",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

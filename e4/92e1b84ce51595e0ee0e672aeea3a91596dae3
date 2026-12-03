@@ -1,0 +1,56 @@
+src/api/app/routers/auth.py
+  s_e2beea103d99a6::t_8cd4ed640a802e 75,78,80-81,86-88
+  s_e2beea103d99a6::t_f98071456538d2 8
+  s_e2beea103d99a6::t_147378430f2691 17
+src/api/app/auth/guard.py
+  s_e2beea103d99a6::t_e7f6039d5d2fa2 82-83
+  s_e2beea103d99a6::t_79954aaf8a589a 77
+  s_e2beea103d99a6::t_68b52bde184edd 63
+  s_e2beea103d99a6::t_b34be5ea1baba5 13-14
+  s_e2beea103d99a6::t_32c5ddf4178bd3 32,39
+  s_e2beea103d99a6::t_1fe27b7c1419f9 22
+  s_e2beea103d99a6::t_740932c719830d 4
+  s_384c6921c3ed85::t_f1b1b698f67a67 91-92,103,109,123
+  s_9b3bcda3b2c078::t_e27f4b23419bf2 15
+tests/unit/api_app/test_api_auth_port34_basic_cost.py
+  s_e2beea103d99a6::t_a86ca799be296c 1-126
+src/api/app/auth/biscuit.py
+  s_e2beea103d99a6::t_88fb46c2c6345e 607-608,615
+tests/unit/api_app/test_api_auth_port34_docs_exemption.py
+  s_e2beea103d99a6::t_fe56ee70f4bbfa 75,83
+  s_e2beea103d99a6::t_1f1ff8b5658d2f 1-74,76,79-82,84-86
+  s_e2beea103d99a6::t_efe2aaac9476a4 78
+  s_e2beea103d99a6::t_91dd11b5dafcd6 77
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "e492e1b84ce51595e0ee0e672aeea3a91596dae3",
+  "prompts": {},
+  "sessions": {
+    "s_384c6921c3ed85": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fb506fc8-8a62-4b59-afe9-c0fd53bad023",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_9b3bcda3b2c078": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0b16575b-43c6-434e-a0fc-001b35e39906",
+        "model": "unknown"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_e2beea103d99a6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5af7d834-4660-439c-b0ec-137ed5527c18",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

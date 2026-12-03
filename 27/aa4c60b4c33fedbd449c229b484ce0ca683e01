@@ -1,0 +1,201 @@
+tests/core/server-name-ip-literal/check.py
+  s_c87aeabb09fc04::t_e9dee2a422e403 31
+tests/unit/common/test_denial_reason_ports_lua.py
+  s_c87aeabb09fc04::t_e9dee2a422e403 34,107
+tests/unit/modsecurity/test_crs3_exclusion_ids.py
+  s_66b1fb1a0c9275::t_d5fe964727bc26 1-68
+misc/dev/docker-compose.autoconf.misc.yml
+  s_f695d9a1d85c7e::t_4b6531dbb3e5eb 94
+src/common/core/ui/confs/modsec-crs/ui.conf
+  s_9193ae654dd2ce::t_71fa4782d056d5 70-71,97,102-103
+  s_7a8ef8a33c5b78::t_7902b08af17966 9-69,72-93,98-101
+  s_7a8ef8a33c5b78::t_989e1c27c54b28 2-4,7,94-96
+src/common/core/metrics/metrics.lua
+  s_b73a31215993f1::t_2e69670b65183f 1619-1673,1675,1693,1712-1715,1721,1729,1753-1756,1814-1828,1871-1873,1909,1915
+  s_c87aeabb09fc04::t_e9dee2a422e403 1307
+tests/core/modsecurity_global_crs_large_host_lists.yml
+  s_7a8ef8a33c5b78::t_b6c7218d659adc 1-729
+tests/unit/gen/test_ui_modsec_crs_exclusions.py
+  s_7a8ef8a33c5b78::t_59ebb503c9a428 66
+  s_7a8ef8a33c5b78::t_fdcd17d40a2a47 93-113
+tests/unit/gen/test_antibot_challenge_location.py
+  s_7a8ef8a33c5b78::t_59ebb503c9a428 43
+  s_93f7f392b56072::t_eaea508374c8e6 21,24,74-104
+tests/unit/gen/fixtures/core_host_modsec_crs/ui-small.modsec-crs
+  s_7a8ef8a33c5b78::t_b6c7218d659adc 5-65,374-378
+  s_7a8ef8a33c5b78::t_4b4ee26ea2458c 1-4,66-373
+tests/unit/gen/test_modsec_whitelist_kill_switch.py
+  s_7a8ef8a33c5b78::t_5c62d173e54661 1-121
+src/common/core/ui/confs/http/ui.modsec-crs
+  s_9193ae654dd2ce::t_71fa4782d056d5 203-204
+  s_7a8ef8a33c5b78::t_7902b08af17966 16,42-85,88-89,92-93,96-97,100-101,105,107,110-111,114-115,118-119,122-123,126-127,130-131,134-135,137-202,205-239
+  s_7a8ef8a33c5b78::t_97740fbacd719b 1-15,17-18,37-41,243-244
+tests/unit/gen/test_core_host_modsec_crs_size.py
+  s_960bdbed3b3120::t_b6c8e3a9d3a14e 322-325
+  s_419568efc82149::t_55be9da68620d7 18
+  s_7a8ef8a33c5b78::t_b6c7218d659adc 1-17,19-271,280-321,343-700
+  s_7a8ef8a33c5b78::t_2aeaeb3a79e317 273-279,326-342
+  s_7a8ef8a33c5b78::t_da7fc2b91a5b2b 272
+misc/dev/docker-compose.api.misc.yml
+  s_f695d9a1d85c7e::t_3bbc4111f49a37 69
+src/common/core/modsecurity/files/coreruleset-v3/rules/REQUEST-903.9006-XENFORO-EXCLUSION-RULES.conf
+  s_66b1fb1a0c9275::t_cdd3ffd9d83a93 218,505
+src/common/core/modsecurity/misc/patch.sh
+  s_66b1fb1a0c9275::t_7823729e08ddd5 48-58
+tests/unit/ui/test_config_editor_xss_exclusion.py
+  s_7a8ef8a33c5b78::t_59ebb503c9a428 8,11,13,37,43,48-51,55
+  s_7a8ef8a33c5b78::t_801f3089f958d2 70-74
+tests/unit/gen/fixtures/core_host_modsec_crs/antibot-small.modsec-crs
+  s_7a8ef8a33c5b78::t_b6c7218d659adc 1-2
+misc/dev/docker-compose.autoconf.ui.misc.yml
+  s_f695d9a1d85c7e::t_b45184bf9dcd1a 97
+src/common/core/antibot/confs/modsec-crs/antibot.conf
+  s_7a8ef8a33c5b78::t_461c90ec4078d8 2
+  s_7a8ef8a33c5b78::t_a338cd7262d182 3
+  s_7a8ef8a33c5b78::t_01c326d415ae48 1
+tests/unit/gen/test_ui_modsec_settings_scope.py
+  s_7a8ef8a33c5b78::t_963036e3e603bf 152,175,179-181,224,228-232,269-270,307,311-319,336
+  s_7a8ef8a33c5b78::t_3c5dd795079728 1-151,153-174,176-178,182-223,225-227,233-268,271-306,308-310,320-335,337-473
+tests/unit/common/test_modsecurity_body_reason_lua.py
+  s_c87aeabb09fc04::t_e9dee2a422e403 1,9,96,105-107,144
+tests/core/modsecurity_global_crs_large_host_lists/check-rendered.sh
+  s_7a8ef8a33c5b78::t_b6c7218d659adc 1-63
+src/common/core/modsecurity/files/coreruleset-v3/rules/REQUEST-903.9003-NEXTCLOUD-EXCLUSION-RULES.conf
+  s_66b1fb1a0c9275::t_cdd3ffd9d83a93 306,332
+tests/unit/gen/fixtures/core_host_modsec_crs/ip-host-small.modsec-crs
+  s_7a8ef8a33c5b78::t_b6c7218d659adc 1-4
+src/common/core/antibot/confs/http/antibot.modsec-crs
+  s_7a8ef8a33c5b78::t_461c90ec4078d8 34
+  s_419568efc82149::t_ffc48b429b84ed 1-18,33,35-39,50-68
+src/common/core/modsecurity/confs/modsec-crs/http3.conf
+  s_7a8ef8a33c5b78::t_461c90ec4078d8 1
+tests/unit/gen/fixtures/core_host_modsec_crs/antibot-single-site-small.modsec-crs
+  s_7a8ef8a33c5b78::t_b6c7218d659adc 1-2
+misc/dev/docker-compose.ui.misc.yml
+  s_f695d9a1d85c7e::t_a2a061b304e6a7 67
+tests/unit/gen/fixtures/core_host_modsec_crs/ip-host-single-site-small.modsec-crs
+  s_7a8ef8a33c5b78::t_b6c7218d659adc 1-4
+misc/dev/docker-compose.misc.yml
+  s_f695d9a1d85c7e::t_bb155b76e7bafc 62
+tests/unit/gen/test_modsec_rule_id_ledger.py
+  s_7a8ef8a33c5b78::t_2aeaeb3a79e317 158-160,173-180
+  s_960bdbed3b3120::t_5717ad1b537fdf 15,17,131-157,161-171
+  s_7a8ef8a33c5b78::t_513b8a192ca1fd 124-126
+  s_7a8ef8a33c5b78::t_471dd75fc41223 1-14,16,18-123,127-130,172,181-214,229
+  s_f695d9a1d85c7e::t_58f3a78de4fe33 215-228,230-247
+src/common/core/modsecurity/files/coreruleset-v3/rules/REQUEST-903.9002-WORDPRESS-EXCLUSION-RULES.conf
+  s_66b1fb1a0c9275::t_cdd3ffd9d83a93 133-134,152-153
+src/common/core/modsecurity/confs/http/modsecurity-rules-global-crs.conf.modsec
+  s_7a8ef8a33c5b78::t_34e7f6e9c1d7ee 170-174,215-216
+  s_7a8ef8a33c5b78::t_a338cd7262d182 17,21,24,34,49,57
+  s_076da75efb39d3::t_6bfbd38f42ae47 69-71
+  s_7a8ef8a33c5b78::t_68f0b94891df98 217
+tests/ui/modsecurity-false-positives.yml
+  s_7a8ef8a33c5b78::t_2aeaeb3a79e317 123-188,192-257,261-319,323-354,358-380,384-399,403-600,604-620,630-658,665-682
+  s_f695d9a1d85c7e::t_c48bd51fd20b60 1-122,189-191,258-260,320-322,355-357,381-383,400-402,601-603,621-629,659-664,683-690
+tests/unit/gen/test_server_name_ip_literals.py
+  s_7a8ef8a33c5b78::t_59ebb503c9a428 160,198
+src/common/core/modsecurity/confs/server-http/modsecurity-rules.conf.modsec
+  s_7a8ef8a33c5b78::t_a338cd7262d182 19,23,70,72,77,81,85,88,91,96,111,119
+  s_076da75efb39d3::t_be73fe89b7fe4d 131-133,281
+  s_7a8ef8a33c5b78::t_34e7f6e9c1d7ee 213-217,278-280
+  s_7a8ef8a33c5b78::t_ba8677ff70a414 282
+tests/unit/db/test_autoconf_globals.py
+  s_c87aeabb09fc04::t_e9dee2a422e403 7
+src/common/core/modsecurity/confs/http/ip-host.modsec-crs
+  s_419568efc82149::t_4ccdb4fe45a9a3 1-18,43-51,54-64
+src/common/core/modsecurity/confs/modsec-crs/ip-host.conf
+  s_f695d9a1d85c7e::t_b91ae4ec79f612 15
+src/common/core/modsecurity/confs/server-http/modsecurity-rules-global-crs.conf.modsec
+  s_f695d9a1d85c7e::t_41975fc56684a8 58,60,65,69,73,76,79
+src/common/core/templates/templates/api/configs/modsec-crs/api.conf
+  s_f695d9a1d85c7e::t_455b3a2e8a0151 1-5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "27aa4c60b4c33fedbd449c229b484ce0ca683e01",
+  "prompts": {},
+  "sessions": {
+    "s_076da75efb39d3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "78943652-54fe-458e-b4d9-a47e5acb86fc",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_419568efc82149": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "23475f4b-db51-45c9-9d1e-d848d78f2481",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_66b1fb1a0c9275": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "daf6c61a-6d68-4e51-aa8b-18cdabc17327",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_7a8ef8a33c5b78": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "08967985-cda4-474e-8518-16482b3de62d",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_9193ae654dd2ce": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f34773c8-cff8-436f-96e7-c70095e41763",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_93f7f392b56072": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1ea6a-a371-7ed2-b575-c9fb7e7d1fb5",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_960bdbed3b3120": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "94895a99-a0f4-43d0-87a6-00c19a27bae5",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_b73a31215993f1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1eaaf-492b-7bb3-8993-7fa354a8a1b5",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_c87aeabb09fc04": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "32d0eb76-0b22-4b70-a8ac-9f712d935803",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_f695d9a1d85c7e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b8e914b6-b74b-4c17-b8b4-98d21c4ffa91",
+        "model": "claude-mythos-5-2"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

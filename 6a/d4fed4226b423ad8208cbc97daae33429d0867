@@ -1,0 +1,231 @@
+src/common/core/metrics/README.de.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 94
+src/common/core/crowdsec/README.fr.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 372-373,481-482
+src/common/core/bunkernet/README.fr.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 23,25
+src/common/core/headers/README.fr.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 46
+docs/zh/concepts.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 227
+  s_844e3ec09afe14::t_603847d9ae6f01 166-171,175-176
+src/common/core/headers/README.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 46
+src/common/core/backup/README.fr.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 5
+src/common/core/headers/README.es.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 46
+src/common/core/customcert/README.zh.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 8,22
+src/common/core/mtls/README.es.md
+  s_82931679cc608e::t_9b5236336fc75e 42,59-73,83,92,98,117,121,171-177
+src/common/core/clientcache/README.es.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 28
+src/common/core/clientcache/README.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 28
+src/common/core/db/README.fr.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 3,17
+src/common/core/db/README.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 3,17
+src/common/core/customcert/README.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 8,22
+src/common/core/crowdsec/README.es.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 368-369,477-478
+src/common/core/letsencrypt/README.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 85
+src/common/core/mtls/README.fr.md
+  s_82931679cc608e::t_9b5236336fc75e 42,59-73,83,92,98,117,121,171-177
+src/common/core/dnsbl/README.fr.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 7-8
+src/common/core/badbehavior/README.fr.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 9,38
+src/common/core/selfsigned/README.es.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 6
+src/common/core/letsencrypt/README.es.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 85
+src/common/core/dnsbl/README.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 7-8
+src/common/core/badbehavior/README.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 9,40,42
+src/common/core/selfsigned/README.fr.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 6
+src/common/core/metrics/README.zh.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 94
+src/common/core/metrics/README.es.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 94
+src/common/core/badbehavior/README.es.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 9,40,42
+src/common/core/db/README.de.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 3,17
+docs/fr/concepts.md
+  s_844e3ec09afe14::t_603847d9ae6f01 152,155,160,166-170,175-176
+  s_9ab69029908fc7::t_1bdb41b1392cf8 227
+src/common/core/metrics/README.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 94
+src/common/core/misc/README.de.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 159
+src/common/core/realip/README.de.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 10
+docs/es/features.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 7,48,52-67,95-102,174-176,178-182,186-192,200-205,397-399,401-402,408-420,434-436,499-502,627-633,916,1035,1062-1071,1166-1170,1199-1204,1240-1245,1463,1465,1470-1472,1474,1641,1710-1720,1722,1741-1742,2289-2290,2303-2308,2310-2311,2398-2399,2436,2450,2535,2549,2555-2572,2604-2605,2621-2622,2624,2838-2841,2966-2971,3291-3301,3632,3642,3648,3650,3705,4013-4014,4118-4124,4126-4127,4291-4292,4296,4315-4318,4341-4342,4344-4346,4366,4540-4557,4756-4759,4825,4842-4856,4866,4881,4900,4904,4954-4960,5176,5231,5509-5516,5518-5526,6108-6111,6419,6441-6444,6446,6518-6521,6523-6527,6823-6826,6831-6834,6842-6846,6851-6854,6859-6862,6867-6870
+  s_82931679cc608e::t_9b5236336fc75e 4875
+src/common/core/clientcache/README.zh.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 28
+src/common/core/realip/README.fr.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 10
+docs/de/features.md
+  s_9ab69029908fc7::t_12648b8772fc05 1624
+  s_9ab69029908fc7::t_1bdb41b1392cf8 5-6,48,52-67,95-102,174-176,178-182,186-192,201-206,398-401,403,409-421,435-437,504-507,632-638,907,1026,1053-1062,1157-1161,1190-1195,1231-1236,1446,1448,1453-1455,1457,1693-1701,1703-1705,1724-1725,2264-2265,2278-2283,2285-2286,2373-2374,2411,2423,2500,2514,2520-2537,2569-2570,2586-2587,2589,2795-2798,2923-2927,3238-3248,3579,3589,3595,3597,3652,3961-3962,4066-4072,4074-4075,4239-4240,4244,4289-4290,4292-4294,4314,4488-4505,4704-4707,4773,4790-4804,4814,4829,4848,4852,4902-4908,5124,5179,5453-5470,5859-5862,6049-6052,6360,6380-6383,6385,6451-6454,6456-6460,6598-6604,6606,6746-6749,6754-6757,6765-6769,6774-6777,6782-6785,6790-6793
+  s_82931679cc608e::t_9b5236336fc75e 4823
+src/common/core/dnsbl/README.de.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 7-8
+src/common/core/bunkernet/README.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 24,26
+src/common/core/selfsigned/README.de.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 6
+docs/concepts.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 227
+src/common/core/misc/README.fr.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 159
+src/common/core/pro/README.zh.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 41
+src/common/core/misc/README.zh.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 159
+src/common/core/realip/README.es.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 10
+src/common/core/dnsbl/README.zh.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 7-8
+src/common/core/selfsigned/README.zh.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 6
+src/common/core/headers/README.de.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 46
+src/common/core/misc/README.es.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 159
+src/common/core/misc/README.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 159
+src/common/core/backup/README.de.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 5
+src/common/core/crowdsec/README.de.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 370-371,479-480
+src/common/core/mtls/README.de.md
+  s_82931679cc608e::t_9b5236336fc75e 42,59-73,83,92,98,117,121,171-177
+src/common/core/badbehavior/README.zh.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 9,40,42
+src/common/core/crowdsec/README.zh.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 372-373,481-482
+src/common/core/pro/README.es.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 41
+src/common/core/backup/README.es.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 5
+src/common/core/clientcache/README.de.md
+  s_9ab69029908fc7::t_12648b8772fc05 28
+src/common/core/customcert/README.de.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 8,20
+src/common/core/customcert/README.es.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 8,22
+src/common/core/db/README.es.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 3,17
+src/common/core/backup/README.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 5
+src/common/core/realip/README.zh.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 10
+src/common/core/pro/README.fr.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 39
+src/common/core/letsencrypt/README.de.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 85
+src/common/core/clientcache/README.fr.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 26
+src/common/core/bunkernet/README.es.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 24,26
+src/common/core/headers/README.zh.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 46
+src/common/core/metrics/README.fr.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 94
+docs/de/concepts.md
+  s_60153079a6edcf::t_5b4d587e393f8a 166-170,175-176,278-279,293,303
+  s_9ab69029908fc7::t_1bdb41b1392cf8 227
+src/common/core/pro/README.de.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 41
+src/common/core/customcert/README.fr.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 8,20
+src/common/core/mtls/README.zh.md
+  s_82931679cc608e::t_9b5236336fc75e 42,59-73,83,92,98,117,121,171-177
+src/common/core/pro/README.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 41
+src/common/core/letsencrypt/README.zh.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 85
+src/common/core/letsencrypt/README.fr.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 85
+docs/zh/features.md
+  s_82931679cc608e::t_9b5236336fc75e 4885
+  s_9ab69029908fc7::t_1bdb41b1392cf8 7,50,54-69,97-104,176-178,180-184,188-194,202-207,399-402,404,410-422,436-438,505-508,633-639,922,1041,1068-1077,1172-1176,1205-1210,1246-1251,1271-1276,1469,1471,1476-1478,1480,1647,1716-1724,1726-1728,1747-1748,1844-1850,2299-2300,2313-2318,2320-2321,2408-2409,2446,2460,2545,2559,2565-2582,2614-2615,2631-2632,2634,2638-2643,2848-2851,2906-2909,2976-2978,2980,3301-3311,3638-3657,3659-3662,3715,3724,3874-3880,4023-4024,4128-4137,4301-4302,4306,4325-4327,4351-4352,4354-4356,4376,4550-4567,4766-4769,4835,4852-4866,4876,4891,4910,4914,4964-4970,5186,5241,5519-5536,5931,6116-6119,6427,6449-6452,6454,6526-6535,6675-6681,6683,6831-6834,6839-6842,6850-6854,6859-6862,6867-6870,6875-6878,6886-6889
+src/common/core/bunkernet/README.de.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 24,26
+src/common/core/crowdsec/README.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 374-375,483-484
+src/common/core/dnsbl/README.es.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 7-8
+docs/fr/features.md
+  s_82931679cc608e::t_9b5236336fc75e 4774
+  s_9ab69029908fc7::t_1bdb41b1392cf8 7,48,52-67,95-102,174-176,178-182,186-192,200-205,397-402,408-420,434-436,503-505,631-637,898,916-921,1017,1042-1051,1138-1142,1171-1176,1212-1217,1426,1428,1433-1435,1437,1600,1602,1663-1670,1672-1675,1694-1695,2226-2227,2240-2245,2247-2248,2335-2336,2373,2385,2462,2476,2482-2499,2531-2532,2548-2549,2551,2757-2760,2765-2767,2776-2778,2780,2788-2790,2796-2797,2799,2804-2806,2886-2891,3201-3211,3532,3542,3548,3550,3605,3913-3914,4018-4027,4191-4192,4196,4215-4218,4241-4242,4244-4246,4266,4440-4457,4655-4658,4724,4741-4755,4765,4780,4799,4803,4853-4859,5063,5118,5373-5390,5965-5968,6256,6276-6279,6281,6347-6350,6352-6356,6494-6500,6502,6642-6645,6650-6653,6661-6665,6670-6673,6678-6681,6686-6689
+src/common/core/realip/README.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 10
+src/common/core/badbehavior/README.de.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 9,40,42
+src/common/core/backup/README.zh.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 5
+docs/features.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 7,48,52-67,95-102,175,186-192,200-205,397-399,401-402,408-420,434-436,503-506,631-637,920,1039,1066-1075,1170-1174,1203-1208,1244-1249,1467,1469,1474-1476,1478,1645,1714-1722,1724-1726,1745-1746,2301-2302,2315-2320,2322-2323,2410-2411,2448,2462,2548,2562,2568-2585,2617-2618,2634-2635,2637,2851-2854,2980-2984,3305-3315,3646,3656,3662,3664,3720,4028-4029,4133-4142,4306-4307,4311,4330-4333,4356-4357,4359-4361,4381,4555-4572,4771-4774,4840,4857-4871,4881,4896,4915,4919,4969-4975,5191,5246,5524-5541,5930-5933,6120-6123,6431,6453-6456,6458,6530-6533,6535-6539,6679-6685,6687,6835-6838,6843-6846,6854-6858,6863-6866,6871-6874,6879-6882,7032-7037
+  s_82931679cc608e::t_9b5236336fc75e 4890
+src/common/core/bunkernet/README.zh.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 24,26
+src/common/core/db/README.zh.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 3,17
+docs/es/concepts.md
+  s_60153079a6edcf::t_5b4d587e393f8a 166-170,175-176
+  s_9ab69029908fc7::t_1bdb41b1392cf8 227
+src/common/core/mtls/README.md
+  s_82931679cc608e::t_9b5236336fc75e 42,59-73,83,92,98,117,121,171-177
+src/common/core/selfsigned/README.md
+  s_9ab69029908fc7::t_1bdb41b1392cf8 6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "6ad4fed4226b423ad8208cbc97daae33429d0867",
+  "prompts": {},
+  "sessions": {
+    "s_60153079a6edcf": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235e5-920b-7133-80b1-9d74db9468fa",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_82931679cc608e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "03fe5dc0-51a7-4f38-b493-75fb0e345e6f",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_844e3ec09afe14": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "59abd356-2c1b-4b3d-8f72-b094c68e5978",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_9ab69029908fc7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a235d9-0f24-7e71-b7d6-6bb83f3fc6ef",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
