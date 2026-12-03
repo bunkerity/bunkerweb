@@ -1180,6 +1180,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#configuration-management-ansible-puppet" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Configuration management (Ansible, Puppet)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#linux-transparent-huge-pages" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2246,7 +2257,7 @@ nslookup<span class="w"> </span>example.com
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"traefik.http.routers.service1.entrypoints=websecure"</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"traefik.http.routers.service1.tls.certresolver=myresolver"</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"traefik.http.services.service1.loadbalancer.server.port=8080"</span>
-<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"traefik.http.routers.service1.middlewares=security-headers,compress"</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"traefik.http.routers.service1.middlewares=security-headers@file,compress@file"</span>
 
 <span class="w">  </span><span class="nt">api-service</span><span class="p">:</span>
 <span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">your-api:latest</span>
@@ -2256,7 +2267,7 @@ nslookup<span class="w"> </span>example.com
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"traefik.http.routers.api.entrypoints=websecure"</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"traefik.http.routers.api.tls.certresolver=myresolver"</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"traefik.http.services.api.loadbalancer.server.port=3000"</span>
-<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"traefik.http.routers.api.middlewares=security-headers,rate-limit,compress"</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"traefik.http.routers.api.middlewares=security-headers@file,rate-limit@file,compress@file"</span>
 </code></pre></div>
 
 **Dynamic configuration (dynamic.yml):**
@@ -3099,7 +3110,7 @@ openssl<span class="w"> </span>s_client<span class="w"> </span>-connect<span cla
 <span class="w">  </span>-p<span class="w"> </span><span class="m">80</span>:8080/tcp<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>-p<span class="w"> </span><span class="m">443</span>:8443/tcp<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>-p<span class="w"> </span><span class="m">443</span>:8443/udp<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>bunkerity/bunkerweb-all-in-one:1.6.18
+<span class="w">  </span>bunkerity/bunkerweb-all-in-one:1.6.19
 </code></pre></div>
 <p>By default, the container exposes:</p>
 <ul>
@@ -3123,7 +3134,7 @@ openssl<span class="w"> </span>s_client<span class="w"> </span>-connect<span cla
 <p>A named volume (or bind mount) is required to persist the SQLite database, cache, and backups stored under <code>/data</code> inside the container:</p>
 <div class="highlight"><pre><span></span><code><span class="nt">services</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">bunkerweb-aio</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-all-in-one:1.6.18</span>
+<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-all-in-one:1.6.19</span>
 <span class="w">    </span><span class="nt">container_name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerweb-aio</span>
 <span class="w">    </span><span class="nt">ports</span><span class="p">:</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"80:8080/tcp"</span>
@@ -3177,12 +3188,12 @@ sudo<span class="w"> </span>chmod<span class="w"> </span>-R<span class="w"> </sp
 <span class="w">  </span>-e<span class="w"> </span><span class="nv">API_PASSWORD</span><span class="o">=</span>StrongP@ssw0rd<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>-p<span class="w"> </span><span class="m">80</span>:8080/tcp<span class="w"> </span>-p<span class="w"> </span><span class="m">443</span>:8443/tcp<span class="w"> </span>-p<span class="w"> </span><span class="m">443</span>:8443/udp<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>-p<span class="w"> </span><span class="m">8888</span>:8888/tcp<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>bunkerity/bunkerweb-all-in-one:1.6.18
+<span class="w">  </span>bunkerity/bunkerweb-all-in-one:1.6.19
 </code></pre></div>
 <p>Recommended (behind BunkerWeb) — do not publish <code>8888</code>; reverse‑proxy it instead:</p>
 <div class="highlight"><pre><span></span><code><span class="nt">services</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">bunkerweb-aio</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-all-in-one:1.6.18</span>
+<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-all-in-one:1.6.19</span>
 <span class="w">    </span><span class="nt">container_name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerweb-aio</span>
 <span class="w">    </span><span class="nt">ports</span><span class="p">:</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"80:8080/tcp"</span>
@@ -3260,7 +3271,7 @@ sudo<span class="w"> </span>chmod<span class="w"> </span>-R<span class="w"> </sp
 <span class="w">  </span>-p<span class="w"> </span><span class="m">80</span>:8080/tcp<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>-p<span class="w"> </span><span class="m">443</span>:8443/tcp<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>-p<span class="w"> </span><span class="m">443</span>:8443/udp<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>bunkerity/bunkerweb-all-in-one:1.6.18
+<span class="w">  </span>bunkerity/bunkerweb-all-in-one:1.6.19
 </code></pre></div>
 <ul>
 <li>The <strong>embedded CrowdSec agent starts only</strong> when the container has the unprefixed environment variable <code>USE_CROWDSEC=yes</code> and a local <code>CROWDSEC_API</code>. Enabling CrowdSec for a single service (<code>www.example.com_USE_CROWDSEC=yes</code>) does not start it.</li>
@@ -3340,7 +3351,7 @@ cscli<span class="w"> </span>install<span class="w"> </span>parser<span class="w
 <span class="w">  </span>-p<span class="w"> </span><span class="m">80</span>:8080/tcp<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>-p<span class="w"> </span><span class="m">443</span>:8443/tcp<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>-p<span class="w"> </span><span class="m">443</span>:8443/udp<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>bunkerity/bunkerweb-all-in-one:1.6.18
+<span class="w">  </span>bunkerity/bunkerweb-all-in-one:1.6.19
 </code></pre></div>
 <div class="admonition info">
 <p class="admonition-title">How it works internally</p>
@@ -3357,7 +3368,7 @@ cscli<span class="w"> </span>install<span class="w"> </span>parser<span class="w
 <span class="w">  </span>-p<span class="w"> </span><span class="m">80</span>:8080/tcp<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>-p<span class="w"> </span><span class="m">443</span>:8443/tcp<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>-p<span class="w"> </span><span class="m">443</span>:8443/udp<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>bunkerity/bunkerweb-all-in-one:1.6.18
+<span class="w">  </span>bunkerity/bunkerweb-all-in-one:1.6.19
 </code></pre></div>
 <p>Notes:
 - The list is applied after required items are installed/updated; only the parsers you list are removed.
@@ -3373,7 +3384,7 @@ cscli<span class="w"> </span>install<span class="w"> </span>parser<span class="w
 <span class="w">  </span>-p<span class="w"> </span><span class="m">80</span>:8080/tcp<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>-p<span class="w"> </span><span class="m">443</span>:8443/tcp<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>-p<span class="w"> </span><span class="m">443</span>:8443/udp<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>bunkerity/bunkerweb-all-in-one:1.6.18
+<span class="w">  </span>bunkerity/bunkerweb-all-in-one:1.6.19
 </code></pre></div>
 <p>This is the same variable name used by the official CrowdSec images, so an existing configuration carries over.</p>
 <p>Notes:
@@ -3398,7 +3409,7 @@ cscli<span class="w"> </span>install<span class="w"> </span>parser<span class="w
 <span class="w">  </span>-p<span class="w"> </span><span class="m">80</span>:8080/tcp<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>-p<span class="w"> </span><span class="m">443</span>:8443/tcp<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>-p<span class="w"> </span><span class="m">443</span>:8443/udp<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>bunkerity/bunkerweb-all-in-one:1.6.18
+<span class="w">  </span>bunkerity/bunkerweb-all-in-one:1.6.19
 </code></pre></div>
 <ul>
 <li><strong>Local registration</strong> is skipped when <code>CROWDSEC_API</code> is not <code>127.0.0.1</code> or <code>localhost</code>.</li>
@@ -3427,10 +3438,10 @@ cscli<span class="w"> </span>install<span class="w"> </span>parser<span class="w
 </ul>
 <p>By accessing these prebuilt images from Docker Hub, you can quickly pull and run BunkerWeb within your Docker environment, eliminating the need for extensive configuration or setup processes. This streamlined approach allows you to focus on leveraging the capabilities of BunkerWeb without unnecessary complexities.</p>
 <p>Whether you're conducting tests, developing applications, or deploying BunkerWeb in production, the Docker containerization option provides flexibility and ease of use. Embracing this method empowers you to take full advantage of BunkerWeb's features while leveraging the benefits of Docker technology.</p>
-<div class="highlight"><pre><span></span><code>docker<span class="w"> </span>pull<span class="w"> </span>bunkerity/bunkerweb:1.6.18
+<div class="highlight"><pre><span></span><code>docker<span class="w"> </span>pull<span class="w"> </span>bunkerity/bunkerweb:1.6.19
 </code></pre></div>
 <p>Docker images are also available on <a href="https://github.com/orgs/bunkerity/packages?repo_name=bunkerweb">GitHub packages</a> and can be downloaded using the <code>ghcr.io</code> repository address:</p>
-<div class="highlight"><pre><span></span><code>docker<span class="w"> </span>pull<span class="w"> </span>ghcr.io/bunkerity/bunkerweb:1.6.18
+<div class="highlight"><pre><span></span><code>docker<span class="w"> </span>pull<span class="w"> </span>ghcr.io/bunkerity/bunkerweb:1.6.19
 </code></pre></div>
 <p>Key concepts for Docker integration include:</p>
 <ul>
@@ -3440,7 +3451,7 @@ cscli<span class="w"> </span>install<span class="w"> </span>parser<span class="w
 </ul>
 <div class="admonition info">
 <p class="admonition-title">Database backend</p>
-<p>Please note that our instructions assume you are using SQLite as the default database backend, as configured by the <code>DATABASE_URI</code> setting. However, other database backends are also supported. See the docker-compose files in the <a href="https://github.com/bunkerity/bunkerweb/tree/v1.6.18/misc/integrations">misc/integrations folder</a> of the repository for more information.</p>
+<p>Please note that our instructions assume you are using SQLite as the default database backend, as configured by the <code>DATABASE_URI</code> setting. However, other database backends are also supported. See the docker-compose files in the <a href="https://github.com/bunkerity/bunkerweb/tree/v1.6.19/misc/integrations">misc/integrations folder</a> of the repository for more information.</p>
 </div>
 <h3 id="docker-image-tags">Docker image tags<a class="headerlink" href="#docker-image-tags" title="Permanent link">&para;</a></h3>
 <p>Every image is published under the same tags on Docker Hub (<code>bunkerity/</code>), GHCR (<code>ghcr.io/bunkerity/</code>) and the GitLab registry (<code>registry.gitlab.com/bunkerity/bunkerweb/</code>). <code>X.Y</code> stands for a minor version such as <code>1.6</code>, <code>X.Y.Z</code> for a full version such as <code>1.6.18</code>.</p>
@@ -3501,7 +3512,7 @@ cscli<span class="w"> </span>install<span class="w"> </span>parser<span class="w
 <div class="highlight"><pre><span></span><code><span class="nn">...</span>
 <span class="nt">services</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">bw-scheduler</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-scheduler:1.6.18</span>
+<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-scheduler:1.6.19</span>
 <span class="w">    </span><span class="nt">environment</span><span class="p">:</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">MY_SETTING=value</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ANOTHER_SETTING=another value</span>
@@ -3540,7 +3551,7 @@ cscli<span class="w"> </span>install<span class="w"> </span>parser<span class="w
 <p>This ensures sensitive settings are kept out of the environment and logs.</p>
 <h3 id="scheduler">Scheduler<a class="headerlink" href="#scheduler" title="Permanent link">&para;</a></h3>
 <p>The <a href="../concepts/#scheduler">scheduler</a> runs in its own container, which is also available on Docker Hub:</p>
-<div class="highlight"><pre><span></span><code>docker<span class="w"> </span>pull<span class="w"> </span>bunkerity/bunkerweb-scheduler:1.6.18
+<div class="highlight"><pre><span></span><code>docker<span class="w"> </span>pull<span class="w"> </span>bunkerity/bunkerweb-scheduler:1.6.19
 </code></pre></div>
 <div class="admonition info">
 <p class="admonition-title">BunkerWeb settings</p>
@@ -3557,7 +3568,7 @@ cscli<span class="w"> </span>install<span class="w"> </span>parser<span class="w
 
 <span class="nt">services</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">bunkerweb</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb:1.6.18</span>
+<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb:1.6.19</span>
 <span class="w">    </span><span class="nt">environment</span><span class="p">:</span>
 <span class="w">      </span><span class="c1"># This will set the API settings for the BunkerWeb container</span>
 <span class="w">      </span><span class="nt">&lt;&lt;</span><span class="p">:</span><span class="w"> </span><span class="nv">*bw-api-env</span>
@@ -3566,7 +3577,7 @@ cscli<span class="w"> </span>install<span class="w"> </span>parser<span class="w
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bw-universe</span>
 
 <span class="w">  </span><span class="nt">bw-scheduler</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-scheduler:1.6.18</span>
+<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-scheduler:1.6.19</span>
 <span class="w">    </span><span class="nt">environment</span><span class="p">:</span>
 <span class="w">      </span><span class="c1"># This will set the API settings for the Scheduler container</span>
 <span class="w">      </span><span class="nt">&lt;&lt;</span><span class="p">:</span><span class="w"> </span><span class="nv">*bw-api-env</span>
@@ -3582,7 +3593,7 @@ cscli<span class="w"> </span>install<span class="w"> </span>parser<span class="w
 <div class="highlight"><pre><span></span><code><span class="nn">...</span>
 <span class="nt">services</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">bw-scheduler</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-scheduler:1.6.18</span>
+<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-scheduler:1.6.19</span>
 <span class="w">    </span><span class="nt">volumes</span><span class="p">:</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bw-storage:/data</span>
 <span class="nn">...</span>
@@ -3860,7 +3871,7 @@ sudo<span class="w"> </span>chmod<span class="w"> </span>-R<span class="w"> </sp
 
 <span class="nt">services</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">bunkerweb</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb:1.6.18</span>
+<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb:1.6.19</span>
 <span class="w">    </span><span class="nt">ports</span><span class="p">:</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"80:8080/tcp"</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"443:8443/tcp"</span>
@@ -3873,7 +3884,7 @@ sudo<span class="w"> </span>chmod<span class="w"> </span>-R<span class="w"> </sp
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bw-universe</span>
 <span class="nn">...</span>
 <span class="w">  </span><span class="nt">bw-scheduler</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-scheduler:1.6.18</span>
+<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-scheduler:1.6.19</span>
 <span class="w">    </span><span class="nt">environment</span><span class="p">:</span>
 <span class="w">      </span><span class="nt">&lt;&lt;</span><span class="p">:</span><span class="w"> </span><span class="nv">*bw-api-env</span>
 <span class="w">      </span><span class="nt">BUNKERWEB_INSTANCES</span><span class="p">:</span><span class="w"> </span><span class="s">"bunkerweb"</span><span class="w"> </span><span class="c1"># This setting is mandatory to specify the BunkerWeb instance</span>
@@ -3903,7 +3914,7 @@ sudo<span class="w"> </span>chmod<span class="w"> </span>-R<span class="w"> </sp
 
 <span class="nt">services</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">bunkerweb</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb:1.6.18</span>
+<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb:1.6.19</span>
 <span class="w">    </span><span class="nt">ports</span><span class="p">:</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"80:8080/tcp"</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"443:8443/tcp"</span>
@@ -3916,7 +3927,7 @@ sudo<span class="w"> </span>chmod<span class="w"> </span>-R<span class="w"> </sp
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bw-services</span>
 
 <span class="w">  </span><span class="nt">bw-scheduler</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-scheduler:1.6.18</span>
+<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-scheduler:1.6.19</span>
 <span class="w">    </span><span class="nt">depends_on</span><span class="p">:</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerweb</span>
 <span class="w">    </span><span class="nt">environment</span><span class="p">:</span>
@@ -3972,8 +3983,8 @@ docker<span class="w"> </span>build<span class="w"> </span>-t<span class="w"> </
 <h4 id="quick-start">Quick start<a class="headerlink" href="#quick-start" title="Permanent link">&para;</a></h4>
 <p>To get started, download the installation script and its checksum, then verify the script's integrity before running it.</p>
 <div class="highlight"><pre><span></span><code><span class="c1"># Download the script and its checksum</span>
-curl<span class="w"> </span>-fsSL<span class="w"> </span>-O<span class="w"> </span>https://github.com/bunkerity/bunkerweb/releases/download/v1.6.18/install-bunkerweb.sh
-curl<span class="w"> </span>-fsSL<span class="w"> </span>-O<span class="w"> </span>https://github.com/bunkerity/bunkerweb/releases/download/v1.6.18/install-bunkerweb.sh.sha256
+curl<span class="w"> </span>-fsSL<span class="w"> </span>-O<span class="w"> </span>https://github.com/bunkerity/bunkerweb/releases/download/v1.6.19/install-bunkerweb.sh
+curl<span class="w"> </span>-fsSL<span class="w"> </span>-O<span class="w"> </span>https://github.com/bunkerity/bunkerweb/releases/download/v1.6.19/install-bunkerweb.sh.sha256
 
 <span class="c1"># Verify the checksum</span>
 sha256sum<span class="w"> </span>-c<span class="w"> </span>install-bunkerweb.sh.sha256
@@ -4015,14 +4026,14 @@ sudo<span class="w"> </span>--preserve-env<span class="o">=</span>HTTP_PROXY,HTT
 <ul>
 <li>Downloads the official <code>gum_${VERSION}_${ARCH}.tar.gz</code> from the <a href="https://github.com/charmbracelet/gum/releases">GitHub release</a> over HTTPS (TLS 1.2+, refuses HTTP redirects, connect-timeout 10 s / total-timeout 30 s).</li>
 <li>Verifies the tarball against a <strong>SHA256 pinned in this script</strong> (the local trust anchor — both the script's own checksum and the gum binary must match).</li>
-<li>If <code>cosign</code> is installed: also verifies the upstream <code>checksums.txt</code> against Charm's GitHub-Actions OIDC identity (<code>https://github.com/charmbracelet/gum/...</code>) as defense-in-depth, and cross-checks that the pinned hash is the value Charm published for this exact tarball.</li>
+<li>If <code>cosign</code> is installed: also verifies the upstream <code>checksums.txt</code> with its sigstore bundle (<code>checksums.txt.sigstore.json</code>) against the identity of Charm's GitHub-Actions release workflow (<code>https://github.com/charmbracelet/meta/.github/workflows/goreleaser.yml@refs/heads/main</code>, issued for the <code>charmbracelet/gum</code> repository) as defense-in-depth, and cross-checks that the pinned hash is the value Charm published for this exact tarball.</li>
 <li>Extracts the binary into an exec-capable tempdir (<code>/var/tmp/bw-gum.XXXXXX</code> by default; <code>/tmp</code>, <code>$XDG_RUNTIME_DIR</code>, or <code>$HOME/.cache</code> when <code>/var/tmp</code> is mounted <code>noexec</code>).</li>
 <li>Adds the tempdir to <code>PATH</code> for the rest of the run and removes it on script exit (via an <code>EXIT</code> trap, even on <code>set -e</code> failures or signals).</li>
 </ul>
 <p><strong>What stays on disk after the installer exits:</strong> nothing. No <code>/etc/apt/sources.list.d/charm.list</code>, no GPG key in <code>apt</code>/<code>rpm</code>, no <code>gum</code> binary in <code>/usr/bin</code>/<code>/usr/local/bin</code>, no package-db entry. The installer never registers a third-party apt or dnf source.</p>
-<p>If gum cannot be downloaded — air-gapped host, network failure, SHA256 mismatch — the installer uses any <code>whiptail</code> already present on the system (commonly preinstalled on Debian/Ubuntu cloud images via the <code>newt</code> package). If neither gum nor whiptail is available, it falls back to <strong>plain text prompts</strong>.</p>
+<p>If gum cannot be used (air-gapped host, network failure, SHA256 mismatch, a failed cosign check such as a cosign 2.2.x too old to read the sigstore bundle, or a terminal that does not answer control-sequence queries), the installer uses any <code>whiptail</code> already present on the system (commonly preinstalled on Debian/Ubuntu cloud images via the <code>newt</code> package). If neither gum nor whiptail is available, it falls back to <strong>plain text prompts</strong>.</p>
 </div>
-<p>Pass <code>--no-tui</code> (or set <code>BW_INSTALL_TUI=no</code>) to skip every TUI tier, or <code>--tui</code> to abort if no TUI tier can render. <strong>Air-gapped installs</strong>: pass <code>--no-tui</code> together with <code>--yes</code> and the relevant <code>--*</code> flags / <code>*_INPUT</code> env vars; no network call is made for the TUI layer.</p>
+<p>Pass <code>--no-tui</code> (or set <code>BW_INSTALL_TUI=no</code>) to skip every TUI tier, or <code>--tui</code> to abort if no TUI tier can render. <strong>Air-gapped installs</strong>: pass <code>--no-tui</code> together with <code>--yes</code> and the relevant <code>--*</code> flags (secrets can come from the <code>BW_DB_PASSWORD</code>, <code>BW_UI_ADMIN_PASSWORD</code>, <code>BW_REDIS_PASSWORD</code>, <code>BW_API_TOKEN</code> and <code>BW_DATABASE_URI</code> environment variables, see "Secrets via environment" below); no network call is made for the TUI layer.</p>
 <p>If the installer is piped (<code>curl … | bash</code>) or stdin is otherwise not a TTY, it exits with a clear error rather than falling through every default — use <code>--yes</code> together with the appropriate <code>--*</code> flags for non-interactive installs in that case.</p>
 <p>You will be asked to make the following choices:</p>
 <ol>
@@ -4035,20 +4046,22 @@ sudo<span class="w"> </span>--preserve-env<span class="o">=</span>HTTP_PROXY,HTT
 <li><strong>API Only</strong>: Installs only the API service for programmatic access.</li>
 </ul>
 </li>
-<li><strong>Setup Wizard</strong>: Choose whether to enable the web-based configuration wizard when the selected mode includes the Web UI and supports the wizard. Manager mode always disables the wizard.</li>
-<li><strong>CrowdSec Integration</strong>: Opt-in to install the CrowdSec security engine for advanced, real-time threat protection. The interactive prompt is shown for Full Stack installations only; CLI flags can also enable CrowdSec for Manager installations.</li>
-<li><strong>CrowdSec AppSec</strong>: If you choose to install CrowdSec, you can also enable the Application Security (AppSec) component, which adds WAF capabilities.</li>
-<li><strong>Redis/Valkey Integration</strong>: Enable Redis/Valkey to share session data, metrics, and security data across nodes for seamless clustering and load balancing. You can install locally or point to an existing server. Available for Full Stack and Manager installations only.</li>
-<li><strong>Database</strong>: For Full Stack and Manager installations, choose SQLite, a local MariaDB/PostgreSQL install, or an existing external database.</li>
-<li><strong>Web UI Admin User</strong>: For UI-bearing installations, choose whether to pre-create the first admin user. The installer defaults to creating one when the wizard is disabled.</li>
-<li><strong>DNS Resolvers</strong>: For Full Stack, Manager, and Worker installations, you can optionally specify custom DNS resolver IPs.</li>
+<li><strong>Worker Instances</strong>: For Manager and Scheduler Only installations, enter the IP addresses or hostnames of your BunkerWeb workers. This list is optional during install; if you leave it empty, the installer warns and you can add workers later.</li>
+<li><strong>Manager API Access</strong>: For a Manager, accept the detected local IPv4 address to whitelist for internal API access, or enter a single local IPv4 address (a subnet is not accepted). For a Worker, enter the IP address(es) of the manager/scheduler that controls it.</li>
+<li><strong>DNS Resolvers</strong>: For Full Stack, Manager, and Worker installations, pick the DNS providers from a checklist: <strong>DNS4EU</strong> and <strong>Cloudflare</strong> are preselected, <strong>Quad9</strong>, <strong>Google</strong> and <strong>Custom</strong> (your own resolver IPs) are optional. The result is written to <code>DNS_RESOLVERS</code>.</li>
 <li><strong>Internal API HTTPS</strong>: For Full Stack, Manager, and Worker installations, choose whether to enable HTTPS for internal API communication between the scheduler/manager and BunkerWeb/worker instances (default: HTTP only).</li>
+<li><strong>Web UI Exposure</strong>: For Full Stack installations, choose between placing the Web UI behind BunkerWeb on ports 80/443 (default) or exposing it directly on its own IP address and port (default <code>7000</code>). A direct exposure disables the setup wizard, offers to create an admin user during the install (the default answer is yes), asks for the listen address and port, and offers self-signed HTTPS (enabled by default).</li>
+<li><strong>Setup Wizard</strong>: Choose whether to enable the web-based configuration wizard when the selected mode includes the Web UI and supports the wizard. Manager mode always disables the wizard, and so does a direct Web UI exposure.</li>
+<li><strong>Manager Web UI</strong>: For Manager installations, choose whether to start the Web UI service after the installation.</li>
+<li><strong>Web UI Admin User</strong>: For UI-bearing installations, choose whether to pre-create the first admin user. The installer defaults to creating one when the wizard is disabled.</li>
+<li><strong>Manager Web UI HTTPS</strong>: For Manager installations that start the Web UI, choose whether to enable HTTPS on the local Web UI listener with a self-signed certificate.</li>
+<li><strong>CrowdSec Integration</strong>: Opt-in to install the CrowdSec security engine for advanced, real-time threat protection. The interactive prompt is shown for Full Stack installations only; CLI flags can also enable CrowdSec for Manager installations.</li>
 <li><strong>API Service</strong>: For Full Stack and Manager installations, choose whether to enable the optional external API service. It is disabled by default on Linux installations.</li>
+<li><strong>API Listen Address and Port</strong>: When the API service runs (Full Stack with the API enabled, or API Only), choose the IPv4 address and TCP port it binds to (default <code>127.0.0.1:8888</code>).</li>
+<li><strong>CrowdSec AppSec</strong>: If you choose to install CrowdSec, you can also enable the Application Security (AppSec) component, which adds WAF capabilities.</li>
+<li><strong>Redis/Valkey Integration</strong>: Enable Redis/Valkey to share session data, metrics, and security data across nodes for seamless clustering and load balancing. You can install locally (choosing Redis or Valkey, the bind address for a Manager, a password and a memory cap) or point to an existing server. Available for Full Stack and Manager installations only.</li>
+<li><strong>Database</strong>: For Full Stack and Manager installations, choose a local MariaDB or PostgreSQL install, an existing external database, or <code>none</code> (SQLite) on Linux. With Docker the choice is MariaDB, MySQL, PostgreSQL or an existing external database.</li>
 </ol>
-<div class="admonition info">
-<p class="admonition-title">Manager and Scheduler installations</p>
-<p>If you choose the <strong>Manager</strong> or <strong>Scheduler Only</strong> installation type, you will also be prompted for the IP addresses or hostnames of your BunkerWeb worker instances. This list is optional during install; if you leave it empty, the installer warns and you can add workers later.</p>
-</div>
 <h4 id="local-web-ui-logs-with-docker-compose">Local Web UI logs with Docker Compose<a class="headerlink" href="#local-web-ui-logs-with-docker-compose" title="Permanent link">&para;</a></h4>
 <p>For <strong>Full Docker</strong> installations (standard or <code>--autoconf</code>), the installer can collect logs locally for the Web UI. Fresh interactive installs default to <strong>Yes</strong>; for unattended installs, choose explicitly with <code>--syslog</code> or <code>--no-syslog</code>:</p>
 <div class="highlight"><pre><span></span><code>sudo<span class="w"> </span>./install-bunkerweb.sh<span class="w"> </span>--docker<span class="w"> </span>--full<span class="w"> </span>--yes<span class="w"> </span>--syslog
@@ -4056,6 +4069,45 @@ sudo<span class="w"> </span>./install-bunkerweb.sh<span class="w"> </span>--dock
 </code></pre></div>
 <p>When enabled, the generated stack adds a <code>bw-syslog</code> collector on the internal <code>bw-universe</code> network, without publishing its syslog port to the host. Logs are stored in the persistent <code>bw-logs</code> volume and mounted into <code>bw-ui</code>; <code>syslog-ng.conf</code> is generated beside <code>docker-compose.yml</code>. BunkerWeb components continue logging to standard error as well, so <code>docker compose logs</code> remains available. The generated configuration uses fixed filenames and bounded rotation (approximately 100 MB per file with 7 rotations).</p>
 <p>The choice is stored as <code>BW_INSTALL_SYSLOG=yes|no</code> in <code>.env</code> and preserved across upgrades and reruns unless explicitly overridden. Disabling removes only the installer-managed collector after the updated stack is ready; the <code>bw-logs</code> history and configuration file are retained. Operator-edited Compose and syslog-ng files are preserved rather than silently replaced.</p>
+<h4 id="database-with-docker-compose">Database with Docker Compose<a class="headerlink" href="#database-with-docker-compose" title="Permanent link">&para;</a></h4>
+<p>For <strong>Full Docker</strong> installations (<code>--docker --full</code>, with or without <code>--autoconf</code>, and <code>--docker --manager</code>), choose the database with <code>--database</code>. The interactive installer asks the same question and preselects <code>mariadb</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Value</th>
+<th>Database</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>mariadb</code> (default)</td>
+<td>MariaDB in a bundled <code>bw-db</code> container.</td>
+</tr>
+<tr>
+<td><code>mysql</code></td>
+<td>MySQL in a bundled <code>bw-db</code> container.</td>
+</tr>
+<tr>
+<td><code>postgresql</code></td>
+<td>PostgreSQL in a bundled <code>bw-db</code> container.</td>
+</tr>
+<tr>
+<td><code>external</code></td>
+<td>No database container. BunkerWeb connects to a server you already run, see the example below.</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code><span class="c1"># Bundled PostgreSQL container</span>
+sudo<span class="w"> </span>./install-bunkerweb.sh<span class="w"> </span>--docker<span class="w"> </span>--yes<span class="w"> </span>--database<span class="w"> </span>postgresql
+
+<span class="c1"># Existing external server</span>
+sudo<span class="w"> </span>./install-bunkerweb.sh<span class="w"> </span>--docker<span class="w"> </span>--yes<span class="w"> </span>--database<span class="w"> </span>external<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--db-engine<span class="w"> </span>mariadb<span class="w"> </span>--db-host<span class="w"> </span>db.example.com<span class="w"> </span>--db-password<span class="w"> </span><span class="s1">'YourStrongDbPassword'</span>
+</code></pre></div>
+<p>With a bundled engine, <code>--db-password</code> sets the password of the <code>bunkerweb</code> user (8+ characters from letters, digits and <code>. _ ~ -</code>); a random one is generated when you omit it. The <code>--db-*</code> connection options and <code>--database-uri</code> only apply to <code>--database external</code>. <code>--database-uri</code> on its own also selects <code>external</code>. The installer never probes the external server from the host, so <code>--db-skip-probe</code> has no effect.</p>
+<p><code>--database none</code> (SQLite) is refused with <code>--docker</code>: the scheduler, the Web UI and autoconf run in separate containers and need one database server they all reach.</p>
+<p>Re-running the script on an existing stack keeps its database engine, and a stack created before this choice existed is read as MariaDB. Asking for another engine stops the script before it changes anything, because the data is not migrated. A re-run that gives another <code>--database-uri</code>, or a complete <code>--db-engine</code>, <code>--db-host</code> and <code>--db-password</code>, replaces the stored <code>DATABASE_URI</code> and recreates the services that use it, without pulling an image. A partial set of connection options is refused.</p>
+<p>A fresh install of a bundled database is refused when a volume named <code>&lt;project&gt;_bw-data</code> already exists, where <code>&lt;project&gt;</code> is the Compose project name taken from the lowercased name of the compose directory: an earlier stack of that name left it behind, and the new database would mount its data. Install from a directory with another name, or, once the old data is no longer needed, remove the volume yourself with <code>docker volume rm &lt;project&gt;_bw-data</code>. The check also applies when the directory holds a <code>.env</code> that this script did not write. The script gives every Compose call the project name of the stack (the <code>COMPOSE_PROJECT_NAME</code> of its <code>.env</code>, else the directory name), so a <code>COMPOSE_PROJECT_NAME</code> exported in your shell is ignored and reported, unless it names the project the existing stack runs under: the script then stops without changing anything, and you record that name in the <code>COMPOSE_PROJECT_NAME=</code> line of the <code>.env</code>. Every variable the <code>.env</code> defines also wins over the same variable exported in your shell: unset them before you run <code>docker compose</code> by hand in that directory.</p>
 <h4 id="command-line-options">Command-Line Options<a class="headerlink" href="#command-line-options" title="Permanent link">&para;</a></h4>
 <p>For non-interactive or automated setups, the script can be controlled with command-line flags:</p>
 <p><strong>General Options:</strong></p>
@@ -4069,7 +4121,7 @@ sudo<span class="w"> </span>./install-bunkerweb.sh<span class="w"> </span>--dock
 <tbody>
 <tr>
 <td><code>-v, --version VERSION</code></td>
-<td>Specifies the BunkerWeb version to install (e.g., <code>1.6.18</code>).</td>
+<td>Specifies the BunkerWeb version to install (e.g., <code>1.6.19</code>).</td>
 </tr>
 <tr>
 <td><code>-w, --enable-wizard</code></td>
@@ -4112,8 +4164,8 @@ sudo<span class="w"> </span>./install-bunkerweb.sh<span class="w"> </span>--dock
 <td>Explicitly disables the API service.</td>
 </tr>
 <tr>
-<td><code>--server-ip IP</code></td>
-<td>IP printed in post-install URLs. Overrides auto-detection and can also be set with <code>SERVER_IP_INPUT</code>.</td>
+<td><code>--server-ip IP\|FQDN</code></td>
+<td>Host printed in the post-install URLs: an IPv4 address or a host name (1-253 characters of <code>A-Z a-z 0-9 . -</code>). Anything else is ignored with a warning and the address is auto-detected.</td>
 </tr>
 <tr>
 <td><code>--epel</code></td>
@@ -4122,6 +4174,10 @@ sudo<span class="w"> </span>./install-bunkerweb.sh<span class="w"> </span>--dock
 <tr>
 <td><code>--no-epel</code></td>
 <td>Do not install <code>epel-release</code> on RHEL-family distributions.</td>
+</tr>
+<tr>
+<td><code>--restart-install</code></td>
+<td>Discard any saved state from an interrupted run and start fresh.</td>
 </tr>
 <tr>
 <td><code>-h, --help</code></td>
@@ -4133,6 +4189,7 @@ sudo<span class="w"> </span>./install-bunkerweb.sh<span class="w"> </span>--dock
 </tr>
 </tbody>
 </table>
+<p>When a saved state from an interrupted fresh installation exists, the script resumes from it and keeps the saved settings. Options you pass again with a different value are listed first: an interactive run shows them before the Resume / Start over / Cancel menu (Resume keeps the saved values, Start over uses the new ones), and an unattended run (<code>--yes</code>, <code>--quiet</code>) stops with exit code 1 before anything is installed and keeps the saved state. Rerun without those options to resume with the saved values, or add <code>--restart-install</code> to start over with the new ones. Passwords, keys and tokens are hidden in this list: only the option name is shown (the installer still prints the credentials it generated in its final summary). To resume with the saved settings when a <code>BW_*</code> password variable (<code>BW_DB_PASSWORD</code>, <code>BW_UI_ADMIN_PASSWORD</code>, <code>BW_REDIS_PASSWORD</code>) conflicts, unset it before rerunning.</p>
 <p><strong>Installation Types:</strong></p>
 <table>
 <thead>
@@ -4218,7 +4275,7 @@ sudo<span class="w"> </span>./install-bunkerweb.sh<span class="w"> </span>--dock
 </tr>
 <tr>
 <td><code>--manager-ip IPs</code></td>
-<td>Manager/Scheduler IPs to whitelist (required for worker in non-interactive mode).</td>
+<td>Manager/Scheduler IPs to whitelist (required for worker in non-interactive mode). A manager uses only the first IPv4 given.</td>
 </tr>
 <tr>
 <td><code>--dns-resolvers "IP1 IP2"</code></td>
@@ -4291,6 +4348,7 @@ sudo<span class="w"> </span>./install-bunkerweb.sh<span class="w"> </span>--dock
 </tbody>
 </table>
 <p><strong>Database Options (<code>--full</code> / <code>--manager</code> only):</strong></p>
+<p>This table describes host installs. With <code>--docker</code>, see <a href="#database-with-docker-compose">Database with Docker Compose</a>.</p>
 <table>
 <thead>
 <tr>
@@ -4373,11 +4431,167 @@ sudo<span class="w"> </span>./install-bunkerweb.sh<span class="w"> </span>--dock
 </tr>
 <tr>
 <td><code>--ui-https-selfsigned</code></td>
-<td>(<code>--manager</code> only) Generate a self-signed cert and enable HTTPS on the Web UI listener.</td>
+<td>(<code>--manager</code>, or <code>--full</code> with <code>--ui-direct</code>) Generate a self-signed cert and enable HTTPS on the Web UI listener. Enabled by default for <code>--full --ui-direct</code> in interactive mode.</td>
 </tr>
 <tr>
 <td><code>--no-ui-https-selfsigned</code></td>
-<td>(<code>--manager</code> only) Disable manager UI self-signed HTTPS.</td>
+<td>(<code>--manager</code>, or <code>--full</code> with <code>--ui-direct</code>) Disable self-signed HTTPS on the Web UI listener.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Web UI and API Listeners:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--ui-direct</code></td>
+<td>(<code>--full</code> only) Expose the Web UI directly on its own port instead of behind BunkerWeb. Disables the wizard. <code>--no-ui-reverse-proxy</code> is an alias.</td>
+</tr>
+<tr>
+<td><code>--ui-reverse-proxy</code></td>
+<td>(<code>--full</code> only) Keep the Web UI behind BunkerWeb (default).</td>
+</tr>
+<tr>
+<td><code>--ui-listen-ip IP</code></td>
+<td>(<code>--full</code> with <code>--ui-direct</code>) IPv4 address the Web UI binds to (default: the primary IP).</td>
+</tr>
+<tr>
+<td><code>--ui-listen-port N</code></td>
+<td>(<code>--full</code> with <code>--ui-direct</code>) TCP port of the Web UI (default: <code>7000</code>).</td>
+</tr>
+<tr>
+<td><code>--api-listen-ip IP</code></td>
+<td>(<code>--full</code> or <code>--api-only</code>) IPv4 address the API service binds to (default: <code>127.0.0.1</code>; set a reachable IP to expose it).</td>
+</tr>
+<tr>
+<td><code>--api-listen-port N</code></td>
+<td>(<code>--full</code> or <code>--api-only</code>) TCP port of the API service (default: <code>8888</code>).</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Docker Options (with <code>--docker</code>):</strong></p>
+<p>Combine <code>--docker</code> with an install type, for example <code>--docker --manager</code>. Re-running the script in a directory that already holds a stack it generated upgrades that stack in place.</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--docker</code></td>
+<td>Deploy a Docker Compose stack instead of installing host packages.</td>
+</tr>
+<tr>
+<td><code>--autoconf</code></td>
+<td>Add the autoconf integration (<code>--full</code> only).</td>
+</tr>
+<tr>
+<td><code>--no-autoconf</code></td>
+<td>Do not add the autoconf integration (default).</td>
+</tr>
+<tr>
+<td><code>--image-tag TAG</code></td>
+<td>Docker image tag (default: derived from <code>--version</code>).</td>
+</tr>
+<tr>
+<td><code>--compose-dir PATH</code></td>
+<td>Directory for <code>docker-compose.yml</code> and <code>.env</code> (default: current directory).</td>
+</tr>
+<tr>
+<td><code>--syslog</code>, <code>--no-syslog</code></td>
+<td>(<code>--full</code> only) Collect or skip the local Web UI logs, see above.</td>
+</tr>
+<tr>
+<td><code>--overwrite-compose</code></td>
+<td>Back up and overwrite existing Compose files without prompting.</td>
+</tr>
+<tr>
+<td><code>--install-docker</code></td>
+<td>Install Docker with the official convenience script if it is missing.</td>
+</tr>
+<tr>
+<td><code>--no-pull</code></td>
+<td>Skip <code>docker compose pull</code> before starting the stack.</td>
+</tr>
+<tr>
+<td><code>--docker-wait-timeout N</code></td>
+<td>Seconds to wait for the stack to become ready (default: <code>600</code>).</td>
+</tr>
+<tr>
+<td><code>--http-port N</code></td>
+<td>Host HTTP port (default: <code>80</code>).</td>
+</tr>
+<tr>
+<td><code>--https-port N</code></td>
+<td>Host HTTPS/QUIC port (default: <code>443</code>).</td>
+</tr>
+<tr>
+<td><code>--api-port N</code></td>
+<td>Host port of the internal worker API (default: <code>5000</code>).</td>
+</tr>
+<tr>
+<td><code>--ui-port N</code></td>
+<td>Host Web UI port (default: <code>7000</code>).</td>
+</tr>
+<tr>
+<td><code>--fastapi-port N</code></td>
+<td>Host port of the API service (default: <code>8888</code>).</td>
+</tr>
+<tr>
+<td><code>--api-token TOKEN</code></td>
+<td>Shared API token, the same on every host. Required for non-interactive manager, worker and scheduler stacks.</td>
+</tr>
+<tr>
+<td><code>--database ENGINE</code></td>
+<td>(<code>--full</code> and <code>--manager</code>) <code>mariadb</code> (default), <code>mysql</code>, <code>postgresql</code> or <code>external</code>, see above. <code>none</code> is refused.</td>
+</tr>
+<tr>
+<td><code>--database-uri URI</code></td>
+<td>External <code>DATABASE_URI</code>. Required for non-interactive scheduler, Web UI and API stacks. With <code>--full</code> or <code>--manager</code>, it implies <code>--database external</code>.</td>
+</tr>
+<tr>
+<td><code>--db-*</code></td>
+<td>(<code>--full</code> and <code>--manager</code>) Connection options of <code>--database external</code>, see the Database Options table. With a bundled engine only <code>--db-password</code> applies.</td>
+</tr>
+</tbody>
+</table>
+<p>The port flags let you run several stacks on one host.</p>
+<p><strong>Secrets via environment:</strong></p>
+<p>Instead of passing a secret on the command line, where <code>ps</code> and <code>set -x</code> traces can show it, export it before running the script. The matching flag wins when both are given.</p>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Same as</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>BW_DB_PASSWORD</code></td>
+<td><code>--db-password</code></td>
+</tr>
+<tr>
+<td><code>BW_UI_ADMIN_PASSWORD</code></td>
+<td><code>--ui-admin-password</code></td>
+</tr>
+<tr>
+<td><code>BW_REDIS_PASSWORD</code></td>
+<td><code>--redis-password</code></td>
+</tr>
+<tr>
+<td><code>BW_API_TOKEN</code></td>
+<td><code>--api-token</code></td>
+</tr>
+<tr>
+<td><code>BW_DATABASE_URI</code></td>
+<td><code>--database-uri</code></td>
 </tr>
 </tbody>
 </table>
@@ -4401,7 +4615,7 @@ sudo<span class="w"> </span>./install-bunkerweb.sh<span class="w"> </span>--yes
 sudo<span class="w"> </span>./install-bunkerweb.sh<span class="w"> </span>--worker<span class="w"> </span>--no-wizard
 
 <span class="c1"># Install a specific version</span>
-sudo<span class="w"> </span>./install-bunkerweb.sh<span class="w"> </span>--version<span class="w"> </span><span class="m">1</span>.6.18
+sudo<span class="w"> </span>./install-bunkerweb.sh<span class="w"> </span>--version<span class="w"> </span><span class="m">1</span>.6.19
 
 <span class="c1"># Manager setup with remote worker instances (optional at install time)</span>
 sudo<span class="w"> </span>./install-bunkerweb.sh<span class="w"> </span>--manager<span class="w"> </span>--instances<span class="w"> </span><span class="s2">"192.168.1.10 192.168.1.11"</span>
@@ -4558,38 +4772,38 @@ pg_dump<span class="w"> </span>--version
 <tr>
 <td>Full Stack</td>
 <td>BunkerWeb + Scheduler + UI</td>
-<td>HTTP/HTTPS (80/443), UI (7000), Internal API (5000), Optional: External API (8888)</td>
+<td>HTTP/HTTPS (80/443), UI (7000, behind BunkerWeb unless <code>--ui-direct</code>), Internal API (5000), Optional: External API (8888)</td>
 <td><code>/etc/bunkerweb/variables.env</code>, <code>/etc/bunkerweb/scheduler.env</code>, <code>/etc/bunkerweb/ui.env</code>, Optional: <code>/etc/bunkerweb/api.env</code></td>
 </tr>
 <tr>
 <td>Manager</td>
 <td>Scheduler + UI</td>
-<td>UI (7000), Internal API (5000), Optional: External API (8888)</td>
-<td><code>/etc/bunkerweb/scheduler.env</code>, <code>/etc/bunkerweb/ui.env</code>, <code>/etc/bunkerweb/variables.env</code>, Optional: <code>/etc/bunkerweb/api.env</code></td>
+<td>UI (7000, local only by default), Optional: External API (8888); reaches the workers' Internal API on port 5000</td>
+<td><code>/etc/bunkerweb/variables.env</code>, <code>/etc/bunkerweb/scheduler.env</code>, <code>/etc/bunkerweb/ui.env</code>, Optional: <code>/etc/bunkerweb/api.env</code></td>
 </tr>
 <tr>
 <td>Worker</td>
 <td>BunkerWeb only</td>
-<td>HTTP/HTTPS (80/443)</td>
+<td>HTTP/HTTPS (80/443), Internal API (5000, restricted to the manager IPs)</td>
 <td><code>/etc/bunkerweb/variables.env</code></td>
 </tr>
 <tr>
 <td>Scheduler Only</td>
 <td>Scheduler</td>
-<td>Internal API (5000)</td>
-<td><code>/etc/bunkerweb/scheduler.env</code>, <code>/etc/bunkerweb/variables.env</code></td>
+<td>None; reaches the workers' Internal API on port 5000</td>
+<td><code>/etc/bunkerweb/variables.env</code>, <code>/etc/bunkerweb/scheduler.env</code></td>
 </tr>
 <tr>
 <td>UI Only</td>
 <td>Web UI</td>
 <td>UI (7000)</td>
-<td><code>/etc/bunkerweb/ui.env</code></td>
+<td><code>/etc/bunkerweb/variables.env</code>, <code>/etc/bunkerweb/ui.env</code></td>
 </tr>
 <tr>
 <td>API Only</td>
 <td>External API</td>
-<td>API (8888)</td>
-<td><code>/etc/bunkerweb/api.env</code></td>
+<td>API (8888, local only by default)</td>
+<td><code>/etc/bunkerweb/variables.env</code>, <code>/etc/bunkerweb/api.env</code></td>
 </tr>
 </tbody>
 </table>
@@ -4602,7 +4816,7 @@ pg_dump<span class="w"> </span>--version
 <p><strong>Without setup wizard:</strong></p>
 <p>Depending on your installation type:</p>
 <ul>
-<li><strong>Full Stack</strong>: Edit <code>/etc/bunkerweb/variables.env</code> for BunkerWeb settings, then restart: <code>sudo systemctl restart bunkerweb bunkerweb-scheduler</code></li>
+<li><strong>Full Stack</strong>: Edit <code>/etc/bunkerweb/variables.env</code> for BunkerWeb settings, then reload the scheduler, which regenerates the configuration and reloads BunkerWeb: <code>sudo systemctl reload bunkerweb-scheduler</code>. Restart instead (<code>sudo systemctl restart bunkerweb bunkerweb-scheduler</code>) after changing <code>DATABASE_URI</code> or a scheduler option such as <code>HEALTHCHECK_INTERVAL</code>, <code>RELOAD_MIN_TIMEOUT</code> or the scheduler log settings, because the scheduler reads those only at startup.</li>
 <li><strong>Manager</strong>: If you did not configure a database during install, configure the shared database connection (<code>DATABASE_URI</code>) for the Scheduler and Web UI. The Web UI listens on <code>127.0.0.1:7000</code> by default; expose it intentionally through a reverse proxy, SSH tunnel, or by changing <code>LISTEN_ADDR</code>.</li>
 <li><strong>Worker</strong>: Edit <code>/etc/bunkerweb/variables.env</code> for BunkerWeb settings, then restart: <code>sudo systemctl restart bunkerweb</code></li>
 <li><strong>Scheduler Only</strong>: Configure <code>DATABASE_URI</code> in <code>/etc/bunkerweb/scheduler.env</code>, then restart: <code>sudo systemctl restart bunkerweb-scheduler</code></li>
@@ -4614,7 +4828,7 @@ pg_dump<span class="w"> </span>--version
 <p>Standalone Manager, Scheduler, UI, and API deployments need a shared database using the <code>DATABASE_URI</code> setting. When the easy install script installs or wires a database for Full Stack or Manager mode, it writes <code>DATABASE_URI</code> to <code>/etc/bunkerweb/variables.env</code>; otherwise set it manually in the service environment files. The format is: <code>mariadb+pymysql://user:password@host:port/database</code> (or <code>postgresql://</code>, <code>mysql+pymysql://</code>, <code>sqlite:////path/to/db.sqlite</code>).</p>
 </div>
 <h3 id="installation-using-package-manager">Installation using package manager<a class="headerlink" href="#installation-using-package-manager" title="Permanent link">&para;</a></h3>
-<p>On Debian, Ubuntu and RHEL, install <strong>NGINX 1.30.7 before installing BunkerWeb</strong>. Use the prebuilt packages from the <a href="https://nginx.org/en/linux_packages.html">official NGINX repository</a>. Compiling NGINX from source or using packages from different repositories will not work with the official prebuilt packages of BunkerWeb. However, you have the option to build BunkerWeb from source.</p>
+<p>On Debian, Ubuntu and RHEL, install <strong>NGINX 1.30.8 before installing BunkerWeb</strong>. Use the prebuilt packages from the <a href="https://nginx.org/en/linux_packages.html">official NGINX repository</a>. Compiling NGINX from source or using packages from different repositories will not work with the official prebuilt packages of BunkerWeb. However, you have the option to build BunkerWeb from source.</p>
 <div class="tabbed-set tabbed-alternate" data-tabs="1:4"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><input id="__tabbed_1_3" name="__tabbed_1" type="radio" /><input id="__tabbed_1_4" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Debian Bookworm/Trixie</label><label for="__tabbed_1_2">Ubuntu</label><label for="__tabbed_1_3">Fedora</label><label for="__tabbed_1_4">RedHat</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
@@ -4626,9 +4840,9 @@ curl<span class="w"> </span>https://nginx.org/keys/nginx_signing.key<span class=
 <span class="s2">http://nginx.org/packages/debian `lsb_release -cs` nginx"</span><span class="w"> </span><span class="se">\</span>
 <span class="p">|</span><span class="w"> </span>sudo<span class="w"> </span>tee<span class="w"> </span>/etc/apt/sources.list.d/nginx.list
 </code></pre></div>
-<p>You should now be able to install NGINX 1.30.7:</p>
+<p>You should now be able to install NGINX 1.30.8:</p>
 <div class="highlight"><pre><span></span><code>sudo<span class="w"> </span>apt<span class="w"> </span>update<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="se">\</span>
-sudo<span class="w"> </span>apt<span class="w"> </span>install<span class="w"> </span>-y<span class="w"> </span>--allow-downgrades<span class="w"> </span><span class="nv">nginx</span><span class="o">=</span><span class="m">1</span>.30.7-1~<span class="k">$(</span>lsb_release<span class="w"> </span>-cs<span class="k">)</span>
+sudo<span class="w"> </span>apt<span class="w"> </span>install<span class="w"> </span>-y<span class="w"> </span>--allow-downgrades<span class="w"> </span><span class="nv">nginx</span><span class="o">=</span><span class="m">1</span>.30.8-1~<span class="k">$(</span>lsb_release<span class="w"> </span>-cs<span class="k">)</span>
 </code></pre></div>
 <div class="admonition example">
 <p class="admonition-title">Disable the setup wizard</p>
@@ -4636,10 +4850,10 @@ sudo<span class="w"> </span>apt<span class="w"> </span>install<span class="w"> <
 <div class="highlight"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">UI_WIZARD</span><span class="o">=</span>no
 </code></pre></div>
 </div>
-<p>And finally install BunkerWeb 1.6.18:</p>
+<p>And finally install BunkerWeb 1.6.19:</p>
 <div class="highlight"><pre><span></span><code>curl<span class="w"> </span>-s<span class="w"> </span>https://repo.bunkerweb.io/install/script.deb.sh<span class="w"> </span><span class="p">|</span><span class="w"> </span>sudo<span class="w"> </span>bash<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="se">\</span>
 sudo<span class="w"> </span>apt<span class="w"> </span>update<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="se">\</span>
-sudo<span class="w"> </span>-E<span class="w"> </span>apt<span class="w"> </span>install<span class="w"> </span>-y<span class="w"> </span>--allow-downgrades<span class="w"> </span><span class="nv">bunkerweb</span><span class="o">=</span><span class="m">1</span>.6.18
+sudo<span class="w"> </span>-E<span class="w"> </span>apt<span class="w"> </span>install<span class="w"> </span>-y<span class="w"> </span>--allow-downgrades<span class="w"> </span><span class="nv">bunkerweb</span><span class="o">=</span><span class="m">1</span>.6.19
 </code></pre></div>
 <p>To prevent upgrading NGINX and/or BunkerWeb packages when executing <code>apt upgrade</code>, you can use the following command:</p>
 <div class="highlight"><pre><span></span><code>sudo<span class="w"> </span>apt-mark<span class="w"> </span>hold<span class="w"> </span>nginx<span class="w"> </span>bunkerweb
@@ -4654,9 +4868,9 @@ curl<span class="w"> </span>https://nginx.org/keys/nginx_signing.key<span class=
 <span class="s2">http://nginx.org/packages/ubuntu `lsb_release -cs` nginx"</span><span class="w"> </span><span class="se">\</span>
 <span class="p">|</span><span class="w"> </span>sudo<span class="w"> </span>tee<span class="w"> </span>/etc/apt/sources.list.d/nginx.list
 </code></pre></div>
-<p>You should now be able to install NGINX 1.30.7:</p>
+<p>You should now be able to install NGINX 1.30.8:</p>
 <div class="highlight"><pre><span></span><code>sudo<span class="w"> </span>apt<span class="w"> </span>update<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="se">\</span>
-sudo<span class="w"> </span>apt<span class="w"> </span>install<span class="w"> </span>-y<span class="w"> </span>--allow-downgrades<span class="w"> </span><span class="nv">nginx</span><span class="o">=</span><span class="m">1</span>.30.7-1~<span class="k">$(</span>lsb_release<span class="w"> </span>-cs<span class="k">)</span>
+sudo<span class="w"> </span>apt<span class="w"> </span>install<span class="w"> </span>-y<span class="w"> </span>--allow-downgrades<span class="w"> </span><span class="nv">nginx</span><span class="o">=</span><span class="m">1</span>.30.8-1~<span class="k">$(</span>lsb_release<span class="w"> </span>-cs<span class="k">)</span>
 </code></pre></div>
 <div class="admonition example">
 <p class="admonition-title">Disable the setup wizard</p>
@@ -4664,10 +4878,10 @@ sudo<span class="w"> </span>apt<span class="w"> </span>install<span class="w"> <
 <div class="highlight"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">UI_WIZARD</span><span class="o">=</span>no
 </code></pre></div>
 </div>
-<p>And finally install BunkerWeb 1.6.18:</p>
+<p>And finally install BunkerWeb 1.6.19:</p>
 <div class="highlight"><pre><span></span><code>curl<span class="w"> </span>-s<span class="w"> </span>https://repo.bunkerweb.io/install/script.deb.sh<span class="w"> </span><span class="p">|</span><span class="w"> </span>sudo<span class="w"> </span>bash<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="se">\</span>
 sudo<span class="w"> </span>apt<span class="w"> </span>update<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="se">\</span>
-sudo<span class="w"> </span>-E<span class="w"> </span>apt<span class="w"> </span>install<span class="w"> </span>-y<span class="w"> </span>--allow-downgrades<span class="w"> </span><span class="nv">bunkerweb</span><span class="o">=</span><span class="m">1</span>.6.18
+sudo<span class="w"> </span>-E<span class="w"> </span>apt<span class="w"> </span>install<span class="w"> </span>-y<span class="w"> </span>--allow-downgrades<span class="w"> </span><span class="nv">bunkerweb</span><span class="o">=</span><span class="m">1</span>.6.19
 </code></pre></div>
 <p>To prevent upgrading NGINX and/or BunkerWeb packages when executing <code>apt upgrade</code>, you can use the following command:</p>
 <div class="highlight"><pre><span></span><code>sudo<span class="w"> </span>apt-mark<span class="w"> </span>hold<span class="w"> </span>nginx<span class="w"> </span>bunkerweb
@@ -4680,8 +4894,11 @@ sudo<span class="w"> </span>-E<span class="w"> </span>apt<span class="w"> </span
 <div class="highlight"><pre><span></span><code>sudo<span class="w"> </span>dnf<span class="w"> </span>config-manager<span class="w"> </span>setopt<span class="w"> </span>updates-testing.enabled<span class="o">=</span><span class="m">1</span>
 </code></pre></div>
 </div>
-<p>BunkerWeb packages for Fedora 43, 44 and 45 require NGINX 1.30.6 from Fedora's repositories until Fedora ships 1.30.7.</p>
-<div class="highlight"><pre><span></span><code>sudo<span class="w"> </span>dnf<span class="w"> </span>install<span class="w"> </span>-y<span class="w"> </span>--allowerasing<span class="w"> </span>nginx-1.30.6
+<p>Fedora does not ship NGINX 1.30.8 yet. BunkerWeb packages for Fedora 44 and 45 require NGINX 1.30.7 from Fedora's repositories, and Fedora 43 requires NGINX 1.30.6.</p>
+<div class="highlight"><pre><span></span><code><span class="c1"># Fedora 44 and 45</span>
+sudo<span class="w"> </span>dnf<span class="w"> </span>install<span class="w"> </span>-y<span class="w"> </span>--allowerasing<span class="w"> </span>nginx-1.30.7
+<span class="c1"># Fedora 43</span>
+sudo<span class="w"> </span>dnf<span class="w"> </span>install<span class="w"> </span>-y<span class="w"> </span>--allowerasing<span class="w"> </span>nginx-1.30.6
 </code></pre></div>
 <div class="admonition example">
 <p class="admonition-title">Disable the setup wizard</p>
@@ -4689,10 +4906,10 @@ sudo<span class="w"> </span>-E<span class="w"> </span>apt<span class="w"> </span
 <div class="highlight"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">UI_WIZARD</span><span class="o">=</span>no
 </code></pre></div>
 </div>
-<p>And finally install BunkerWeb 1.6.18:</p>
+<p>And finally install BunkerWeb 1.6.19:</p>
 <div class="highlight"><pre><span></span><code>curl<span class="w"> </span>-s<span class="w"> </span>https://repo.bunkerweb.io/install/script.rpm.sh<span class="w"> </span><span class="p">|</span><span class="w"> </span>sudo<span class="w"> </span>bash<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="se">\</span>
 sudo<span class="w"> </span>dnf<span class="w"> </span>makecache<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="se">\</span>
-sudo<span class="w"> </span>-E<span class="w"> </span>dnf<span class="w"> </span>install<span class="w"> </span>-y<span class="w"> </span>--allowerasing<span class="w"> </span>bunkerweb-1.6.18
+sudo<span class="w"> </span>-E<span class="w"> </span>dnf<span class="w"> </span>install<span class="w"> </span>-y<span class="w"> </span>--allowerasing<span class="w"> </span>bunkerweb-1.6.19
 </code></pre></div>
 <p>To prevent upgrading NGINX and/or BunkerWeb packages when executing <code>dnf upgrade</code>, you can use the following command:</p>
 <div class="highlight"><pre><span></span><code>sudo<span class="w"> </span>dnf<span class="w"> </span>versionlock<span class="w"> </span>add<span class="w"> </span>nginx<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="se">\</span>
@@ -4717,22 +4934,27 @@ enabled=0
 gpgkey=https://nginx.org/keys/nginx_signing.key
 module_hotfixes=true
 </code></pre></div>
-<p>You should now be able to install NGINX 1.30.7:</p>
-<div class="highlight"><pre><span></span><code>sudo<span class="w"> </span>dnf<span class="w"> </span>install<span class="w"> </span>--allowerasing<span class="w"> </span>nginx-1.30.7
+<p>You should now be able to install NGINX 1.30.8:</p>
+<div class="highlight"><pre><span></span><code>sudo<span class="w"> </span>dnf<span class="w"> </span>install<span class="w"> </span>--allowerasing<span class="w"> </span>nginx-1.30.8
 </code></pre></div>
+<p>The <code>bunkerweb</code> package depends on <code>ssdeep-libs</code>, which is only available from the EPEL repository, so enable it first:</p>
+<div class="highlight"><pre><span></span><code>sudo<span class="w"> </span>dnf<span class="w"> </span>install<span class="w"> </span>-y<span class="w"> </span>epel-release
+</code></pre></div>
+<p>On Red Hat Enterprise Linux itself, <code>epel-release</code> is not in the default repositories: install the EPEL release package as described in the <a href="https://docs.fedoraproject.org/en-US/epel/getting-started/">EPEL documentation</a>.</p>
 <div class="admonition example">
 <p class="admonition-title">Disable the setup wizard</p>
 <p>If you don't want to use the setup wizard of the web UI when BunkerWeb is installed, export the following variable:</p>
 <div class="highlight"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">UI_WIZARD</span><span class="o">=</span>no
 </code></pre></div>
 </div>
-<p>And finally install BunkerWeb 1.6.18:</p>
+<p>And finally install BunkerWeb 1.6.19:</p>
 <div class="highlight"><pre><span></span><code>curl<span class="w"> </span>-s<span class="w"> </span>https://repo.bunkerweb.io/install/script.rpm.sh<span class="w"> </span><span class="p">|</span><span class="w"> </span>sudo<span class="w"> </span>bash<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="se">\</span>
-sudo<span class="w"> </span>dnf<span class="w"> </span>check-update<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="se">\</span>
-sudo<span class="w"> </span>-E<span class="w"> </span>dnf<span class="w"> </span>install<span class="w"> </span>-y<span class="w"> </span>--allowerasing<span class="w"> </span>bunkerweb-1.6.18
+sudo<span class="w"> </span>dnf<span class="w"> </span>makecache<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="se">\</span>
+sudo<span class="w"> </span>-E<span class="w"> </span>dnf<span class="w"> </span>install<span class="w"> </span>-y<span class="w"> </span>--allowerasing<span class="w"> </span>bunkerweb-1.6.19
 </code></pre></div>
-<p>To prevent upgrading NGINX and/or BunkerWeb packages when executing <code>dnf upgrade</code>, you can use the following command:</p>
-<div class="highlight"><pre><span></span><code>sudo<span class="w"> </span>dnf<span class="w"> </span>versionlock<span class="w"> </span>add<span class="w"> </span>nginx<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="se">\</span>
+<p>To prevent upgrading NGINX and/or BunkerWeb packages when executing <code>dnf upgrade</code>, you can use the following command, which first installs the <code>versionlock</code> plugin of <code>dnf</code>:</p>
+<div class="highlight"><pre><span></span><code>sudo<span class="w"> </span>dnf<span class="w"> </span>install<span class="w"> </span>-y<span class="w"> </span>python3-dnf-plugin-versionlock<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="se">\</span>
+sudo<span class="w"> </span>dnf<span class="w"> </span>versionlock<span class="w"> </span>add<span class="w"> </span>nginx<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="se">\</span>
 sudo<span class="w"> </span>dnf<span class="w"> </span>versionlock<span class="w"> </span>add<span class="w"> </span>bunkerweb
 </code></pre></div>
 </div>
@@ -4745,7 +4967,7 @@ MY_SETTING_2=value2
 ...
 </code></pre></div>
 <p>When installed, BunkerWeb comes with three services <code>bunkerweb</code>, <code>bunkerweb-scheduler</code> and <code>bunkerweb-ui</code> that you can manage using <code>systemctl</code>.</p>
-<p>If you manually edit the BunkerWeb configuration using <code>/etc/bunkerweb/variables.env</code> a restart of the <code>bunkerweb-scheduler</code> service will be enough to generate and reload the configuration without any downtime. But depending on the case (such as changing listening ports) you might need to restart the <code>bunkerweb</code> service.</p>
+<p>If you manually edit the BunkerWeb configuration using <code>/etc/bunkerweb/variables.env</code> a reload of the <code>bunkerweb-scheduler</code> service (<code>sudo systemctl reload bunkerweb-scheduler</code>) will be enough to generate and reload the configuration without any downtime; a restart also works. But depending on the case (such as changing listening ports) you might need to restart the <code>bunkerweb</code> service.</p>
 <p>The <code>bunkerweb</code> service's entrypoint also reads the following variable directly, outside the normal settings flow:</p>
 <table>
 <thead>
@@ -4765,6 +4987,242 @@ MY_SETTING_2=value2
 </tr>
 </tbody>
 </table>
+<h3 id="configuration-management-ansible-puppet">Configuration management (Ansible, Puppet)<a class="headerlink" href="#configuration-management-ansible-puppet" title="Permanent link">&para;</a></h3>
+<p>There is no official Ansible role or Puppet module for BunkerWeb, and the former <code>bunkerity/bunkerweb-ansible</code> role is archived and no longer maintained. The examples below were tested with ansible-core 2.16 and 2.14 and OpenVox (Puppet) 8 on Ubuntu 24.04 and Rocky Linux 9, with the default SQLite database. Treat them as a starting point and adapt them to your environment.</p>
+<p>They assume the NGINX and BunkerWeb package repositories are already set up as in <a href="#installation-using-package-manager">Installation using package manager</a>, with EPEL on the RHEL family. Ansible's <code>apt</code> module also needs <code>python3-apt</code> on Debian and Ubuntu targets.</p>
+<p>Whatever tool you use, the automation must:</p>
+<ul>
+<li><strong>Install NGINX and BunkerWeb in one transaction.</strong> The <code>bunkerweb</code> package requires an exact NGINX version, so two separate installs fail on an upgrade while the packages are held.</li>
+<li><strong>Hold both packages, and hold them again after each upgrade.</strong> apt drops the hold on a held package that it upgrades. On the RHEL family, the examples own every lock entry of exactly <code>nginx</code> and <code>bunkerweb</code>, whatever its form (for example <code>nginx-1.*</code> or <code>nginx-[12].*</code>), rewrite them to the installed versions on every run, and leave locks on other packages alone. The examples edit the list file the plugin is configured to use (<code>locklist</code> in <code>/etc/dnf/plugins/versionlock.conf</code>). Apply the hold after the install step on every run.</li>
+<li><strong>Set <code>UI_WIZARD=no</code> in the environment of the install</strong>, to skip the setup wizard.</li>
+<li><strong>Write <code>/etc/bunkerweb/variables.env</code> after the package</strong>, as the whole file, owned by <code>root:nginx</code> with mode <code>0660</code>. The package's install script resets the ownership of <code>/etc/bunkerweb</code> and creates a placeholder file, which yours replaces.</li>
+<li><strong>Apply changes by restarting only <code>bunkerweb-scheduler</code>, as the examples do.</strong> The scheduler reads <code>variables.env</code> when it starts, so this applies the settings the scheduler handles, including those it reads only at startup such as <code>DATABASE_URI</code>, which a reload does not. NGINX keeps serving during the restart and the scheduler reloads it. The exceptions described in <a href="#configuration-and-service">Configuration and service</a>, changing listening ports and <code>KEEP_CONFIG_ON_RESTART</code>, still need a restart of <code>bunkerweb</code>, which the examples do not do. A restart right after a fresh install can take about 40 seconds (the log shows <code>Timeout while waiting scheduler to stop</code>), which is expected.</li>
+</ul>
+<p>After a successful restart, the examples record the SHA-256 of the applied file in <code>/var/lib/bunkerweb-cm/variables.env.sha256</code> (the examples create <code>/var/lib/bunkerweb-cm</code> as <code>root:root 0700</code> and enforce that on every run) and restart whenever <code>variables.env</code> no longer matches it or the file is missing, so a run that stopped half way is finished by the next run. Deleting that file forces one restart on the next run. The restart also happens when that file is not a regular file owned by root. The examples never restart <code>bunkerweb</code>, so a change of listening ports still needs that restart by hand. On a clean rerun, Ansible reports <code>changed=0</code> and Puppet exits 0 (with <code>--detailed-exitcodes</code>, 2 means it changed something).</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="2:2"><input checked="checked" id="__tabbed_2_1" name="__tabbed_2" type="radio" /><input id="__tabbed_2_2" name="__tabbed_2" type="radio" /><div class="tabbed-labels"><label for="__tabbed_2_1">Ansible</label><label for="__tabbed_2_2">Puppet</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><span class="c1"># BunkerWeb Linux packages: install, hold, configure. Run: ansible-playbook bunkerweb.yml</span>
+<span class="c1"># Assumes the nginx.org and BunkerWeb repositories (and epel-release on RHEL family) are already set up.</span>
+<span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">hosts</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">all</span>
+<span class="w">  </span><span class="nt">become</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">  </span><span class="nt">vars</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">nginx_version</span><span class="p">:</span><span class="w"> </span><span class="s">"1.30.8"</span>
+<span class="w">    </span><span class="nt">bunkerweb_version</span><span class="p">:</span><span class="w"> </span><span class="s">"1.6.19"</span>
+<span class="w">    </span><span class="nt">bunkerweb_settings</span><span class="p">:</span><span class="w"> </span><span class="c1"># the whole /etc/bunkerweb/variables.env</span>
+<span class="w">      </span><span class="nt">MULTISITE</span><span class="p">:</span><span class="w"> </span><span class="s">"yes"</span>
+<span class="w">      </span><span class="nt">SERVER_NAME</span><span class="p">:</span><span class="w"> </span><span class="s">""</span>
+<span class="w">      </span><span class="nt">HTTP_PORT</span><span class="p">:</span><span class="w"> </span><span class="s">"80"</span>
+<span class="w">      </span><span class="nt">HTTPS_PORT</span><span class="p">:</span><span class="w"> </span><span class="s">"443"</span>
+<span class="w">      </span><span class="nt">API_LISTEN_IP</span><span class="p">:</span><span class="w"> </span><span class="s">"127.0.0.1"</span>
+<span class="w">      </span><span class="nt">DNS_RESOLVERS</span><span class="p">:</span><span class="w"> </span><span class="s">"86.54.11.100</span><span class="nv"> </span><span class="s">86.54.11.200</span><span class="nv"> </span><span class="s">1.1.1.1</span><span class="nv"> </span><span class="s">1.0.0.1"</span>
+<span class="w">  </span><span class="nt">tasks</span><span class="p">:</span>
+<span class="w">    </span><span class="c1"># BunkerWeb depends on an exact nginx version: install both in ONE transaction, even when they are held.</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Install nginx and BunkerWeb (Debian family)</span>
+<span class="w">      </span><span class="nt">ansible.builtin.apt</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"nginx={{</span><span class="nv"> </span><span class="s">nginx_version</span><span class="nv"> </span><span class="s">}}-1~{{</span><span class="nv"> </span><span class="s">ansible_facts['distribution_release']</span><span class="nv"> </span><span class="s">}}"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"bunkerweb={{</span><span class="nv"> </span><span class="s">bunkerweb_version</span><span class="nv"> </span><span class="s">}}"</span><span class="p p-Indicator">]</span>
+<span class="w">        </span><span class="nt">allow_downgrade</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">        </span><span class="nt">allow_change_held_packages</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">      </span><span class="nt">environment</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> UI_WIZARD</span><span class="p">:</span><span class="w"> </span><span class="s">"no"</span><span class="w"> </span><span class="p p-Indicator">}</span><span class="w"> </span><span class="c1"># skips the setup wizard</span>
+<span class="w">      </span><span class="nt">when</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ansible_facts['os_family'] == 'Debian'</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Hold both packages (Debian family)</span>
+<span class="w">      </span><span class="nt">ansible.builtin.dpkg_selections</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> name</span><span class="p">:</span><span class="w"> </span><span class="s">"{{</span><span class="nv"> </span><span class="s">item</span><span class="nv"> </span><span class="s">}}"</span><span class="p p-Indicator">,</span><span class="nt"> selection</span><span class="p">:</span><span class="w"> </span><span class="nv">hold</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">      </span><span class="nt">loop</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">nginx</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">bunkerweb</span><span class="p p-Indicator">]</span>
+<span class="w">      </span><span class="nt">when</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ansible_facts['os_family'] == 'Debian'</span>
+
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Install nginx and BunkerWeb (RHEL family)</span>
+<span class="w">      </span><span class="nt">ansible.builtin.dnf</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">python3-dnf-plugin-versionlock</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"nginx-{{</span><span class="nv"> </span><span class="s">nginx_version</span><span class="nv"> </span><span class="s">}}"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"bunkerweb-{{</span><span class="nv"> </span><span class="s">bunkerweb_version</span><span class="nv"> </span><span class="s">}}"</span><span class="p p-Indicator">]</span>
+<span class="w">        </span><span class="nt">allowerasing</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">        </span><span class="nt">allow_downgrade</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">        </span><span class="nt">disable_plugin</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">versionlock</span><span class="p p-Indicator">]</span><span class="w"> </span><span class="c1"># an existing lock would block the version change</span>
+<span class="w">      </span><span class="nt">environment</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> UI_WIZARD</span><span class="p">:</span><span class="w"> </span><span class="s">"no"</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">      </span><span class="nt">when</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ansible_facts['os_family'] == 'RedHat'</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Lock exactly nginx and BunkerWeb at the installed versions (RHEL family)</span>
+<span class="w">      </span><span class="nt">ansible.builtin.shell</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">|</span>
+<span class="w">        </span><span class="no">set -e</span>
+<span class="w">        </span><span class="no"># The versionlock list: the "locklist" setting of the [main] section, read as an INI parser reads it (a missing one fails the run).</span>
+<span class="w">        </span><span class="no">lockfile=$(python3 -c 'import configparser as c,sys;p=c.ConfigParser(strict=False,interpolation=None,delimiters="=");p.read_file(open(sys.argv[1]));print(p.get("main","locklist"))' /etc/dnf/plugins/versionlock.conf)</span>
+<span class="w">        </span><span class="no">[ "${lockfile#/}" != "$lockfile" ] || { echo "versionlock: locklist must be an absolute path, got: $lockfile" &gt;&amp;2; exit 1; }</span>
+<span class="w">        </span><span class="no">lockfile=$(readlink -f "$lockfile") # edit the real file, never a symlink to it</span>
+<span class="w">        </span><span class="no">[ -f "$lockfile" ] || { echo "versionlock: $lockfile is not a regular file" &gt;&amp;2; exit 1; }</span>
+<span class="w">        </span><span class="no">for pass in 1 2; do</span>
+<span class="w">          </span><span class="no">installed=$(rpm -q --qf '%{NAME}-%{EPOCHNUM}:%{VERSION}-%{RELEASE}.*\n' nginx bunkerweb)</span>
+<span class="w">          </span><span class="no">list=$(dnf versionlock list)</span>
+<span class="w">          </span><span class="no"># these two packages in any form, not nginx-module-*; grep status 1 is "no match", anything else fails the run</span>
+<span class="w">          </span><span class="no">locked=$(printf '%s\n' "$list" | grep -E '^!?(nginx|bunkerweb)([^-A-Za-z0-9_]|-[^A-Za-z]|$)' || [ $? = 1 ])</span>
+<span class="w">          </span><span class="no">[ "$(printf '%s\n' "$locked" | sort)" = "$(printf '%s\n' "$installed" | sort)" ] &amp;&amp; exit 0</span>
+<span class="w">          </span><span class="no">[ $pass = 2 ] &amp;&amp; { echo "versionlock entries left: $locked" &gt;&amp;2; exit 1; }</span>
+<span class="w">          </span><span class="no"># Build the complete new list in a copy (same directory, owner, mode and SELinux context), then publish it with one</span>
+<span class="w">          </span><span class="no"># rename: a read error leaves the list untouched, and the packages are never unlocked. The old entries are removed by</span>
+<span class="w">          </span><span class="no"># exact text: "dnf versionlock delete" reads nginx* as a glob and drops nginx-module-* locks too.</span>
+<span class="w">          </span><span class="no">tmp=$(mktemp "$lockfile.XXXXXX"); trap 'rm -f "$tmp"' EXIT</span>
+<span class="w">          </span><span class="no">cp -a "$lockfile" "$tmp"</span>
+<span class="w">          </span><span class="no">printf '%s\n' "$locked" | grep -vxFf - "$lockfile" &gt;"$tmp" || [ $? = 1 ]</span>
+<span class="w">          </span><span class="no">printf '%s\n' "$installed" &gt;&gt;"$tmp"</span>
+<span class="w">          </span><span class="no">mv "$tmp" "$lockfile"</span>
+<span class="w">          </span><span class="no">echo "locks replaced"</span>
+<span class="w">        </span><span class="no">done</span>
+<span class="w">      </span><span class="nt">register</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">lock</span>
+<span class="w">      </span><span class="nt">changed_when</span><span class="p">:</span><span class="w"> </span><span class="s">"'locks</span><span class="nv"> </span><span class="s">replaced'</span><span class="nv"> </span><span class="s">in</span><span class="nv"> </span><span class="s">lock.stdout"</span>
+<span class="w">      </span><span class="nt">when</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ansible_facts['os_family'] == 'RedHat'</span>
+
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Write variables.env, after the package (its install script resets ownership)</span>
+<span class="w">      </span><span class="nt">ansible.builtin.copy</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">dest</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/etc/bunkerweb/variables.env</span>
+<span class="w">        </span><span class="nt">content</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">|</span>
+<span class="w">          </span><span class="no">{% for key, value in bunkerweb_settings.items() %}</span>
+<span class="w">          </span><span class="no">{{ key }}={{ value }}</span>
+<span class="w">          </span><span class="no">{% endfor %}</span>
+<span class="w">        </span><span class="nt">owner</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">root</span>
+<span class="w">        </span><span class="nt">group</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">nginx</span>
+<span class="w">        </span><span class="nt">mode</span><span class="p">:</span><span class="w"> </span><span class="s">"0660"</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Enable and start BunkerWeb</span>
+<span class="w">      </span><span class="nt">ansible.builtin.service</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> name</span><span class="p">:</span><span class="w"> </span><span class="s">"{{</span><span class="nv"> </span><span class="s">item</span><span class="nv"> </span><span class="s">}}"</span><span class="p p-Indicator">,</span><span class="nt"> state</span><span class="p">:</span><span class="w"> </span><span class="nv">started</span><span class="p p-Indicator">,</span><span class="nt"> enabled</span><span class="p">:</span><span class="w"> </span><span class="nv">true</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">      </span><span class="nt">loop</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">bunkerweb</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">bunkerweb-scheduler</span><span class="p p-Indicator">]</span>
+<span class="w">    </span><span class="c1"># Record what was applied, not what was written: restart the scheduler when the SHA-256 of variables.env differs</span>
+<span class="w">    </span><span class="c1"># from the one stored after the last successful restart, so a run that stopped half way is finished by the next one.</span>
+<span class="w">    </span><span class="c1"># The marker lives in a directory of its own: the package gives /var/lib/bunkerweb to nginx, and root must not write there.</span>
+<span class="w">    </span><span class="c1"># A restart, not a reload: the scheduler reads variables.env when it starts, and a reload sent while it is</span>
+<span class="w">    </span><span class="c1"># still starting is ignored. This does not restart bunkerweb (the scheduler reloads it): a change of listening</span>
+<span class="w">    </span><span class="c1"># ports still needs "systemctl restart bunkerweb".</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Create the marker directory, root only</span>
+<span class="w">      </span><span class="nt">ansible.builtin.file</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> path</span><span class="p">:</span><span class="w"> </span><span class="nv">/var/lib/bunkerweb-cm</span><span class="p p-Indicator">,</span><span class="nt"> state</span><span class="p">:</span><span class="w"> </span><span class="nv">directory</span><span class="p p-Indicator">,</span><span class="nt"> owner</span><span class="p">:</span><span class="w"> </span><span class="nv">root</span><span class="p p-Indicator">,</span><span class="nt"> group</span><span class="p">:</span><span class="w"> </span><span class="nv">root</span><span class="p p-Indicator">,</span><span class="nt"> mode</span><span class="p">:</span><span class="w"> </span><span class="s">"0700"</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Apply the settings</span>
+<span class="w">      </span><span class="nt">ansible.builtin.shell</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">|</span>
+<span class="w">        </span><span class="no">set -e</span>
+<span class="w">        </span><span class="no">dir=/var/lib/bunkerweb-cm</span>
+<span class="w">        </span><span class="no">applied=$dir/variables.env.sha256</span>
+<span class="w">        </span><span class="no">now=$(sha256sum /etc/bunkerweb/variables.env)</span>
+<span class="w">        </span><span class="no"># Trust the marker only as a regular file owned by root, never a symlink or a file planted before the directory was secured.</span>
+<span class="w">        </span><span class="no">[ -f $applied ] &amp;&amp; [ ! -L $applied ] &amp;&amp; [ "$(stat -c %u $applied)" = 0 ] &amp;&amp; [ "$now" = "$(cat $applied)" ] &amp;&amp; exit 0</span>
+<span class="w">        </span><span class="no">systemctl restart bunkerweb-scheduler</span>
+<span class="w">        </span><span class="no">tmp=$(mktemp $dir/.sha256.XXXXXX)</span>
+<span class="w">        </span><span class="no">echo "$now" &gt;$tmp</span>
+<span class="w">        </span><span class="no">mv -fT $tmp $applied # a rename replaces a symlink instead of writing through it</span>
+<span class="w">        </span><span class="no">echo restarted</span>
+<span class="w">      </span><span class="nt">register</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">apply</span>
+<span class="w">      </span><span class="nt">changed_when</span><span class="p">:</span><span class="w"> </span><span class="s">"'restarted'</span><span class="nv"> </span><span class="s">in</span><span class="nv"> </span><span class="s">apply.stdout"</span>
+</code></pre></div>
+<p>Save it as <code>bunkerweb.yml</code> and run:</p>
+<div class="highlight"><pre><span></span><code>ansible-playbook<span class="w"> </span>-i<span class="w"> </span>&lt;inventory&gt;<span class="w"> </span>bunkerweb.yml
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><span class="c"># BunkerWeb Linux packages: install, hold, configure. Run: puppet apply bunkerweb.pp</span>
+<span class="c"># Assumes the nginx.org and BunkerWeb repositories (and epel-release on RHEL family) are already set up.</span>
+<span class="nv">$nginx_version</span><span class="w">     </span><span class="o">=</span><span class="w"> </span><span class="s">'1.30.8'</span>
+<span class="nv">$bunkerweb_version</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">'1.6.19'</span>
+<span class="nv">$settings</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="c"># the whole /etc/bunkerweb/variables.env</span>
+<span class="w">  </span><span class="s">'MULTISITE'</span><span class="w">     </span><span class="o">=&gt;</span><span class="w"> </span><span class="s">'yes'</span><span class="p">,</span>
+<span class="w">  </span><span class="s">'SERVER_NAME'</span><span class="w">   </span><span class="o">=&gt;</span><span class="w"> </span><span class="s">''</span><span class="p">,</span>
+<span class="w">  </span><span class="s">'HTTP_PORT'</span><span class="w">     </span><span class="o">=&gt;</span><span class="w"> </span><span class="s">'80'</span><span class="p">,</span>
+<span class="w">  </span><span class="s">'HTTPS_PORT'</span><span class="w">    </span><span class="o">=&gt;</span><span class="w"> </span><span class="s">'443'</span><span class="p">,</span>
+<span class="w">  </span><span class="s">'API_LISTEN_IP'</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="s">'127.0.0.1'</span><span class="p">,</span>
+<span class="w">  </span><span class="s">'DNS_RESOLVERS'</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="s">'86.54.11.100 86.54.11.200 1.1.1.1 1.0.0.1'</span><span class="p">,</span>
+<span class="p">}</span>
+
+<span class="k">Exec</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="na">provider</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="na">shell</span><span class="p">,</span><span class="w"> </span><span class="na">path</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="p">[</span><span class="s">'/usr/bin'</span><span class="p">,</span><span class="w"> </span><span class="s">'/bin'</span><span class="p">,</span><span class="w"> </span><span class="s">'/usr/sbin'</span><span class="p">]</span><span class="w"> </span><span class="p">}</span>
+
+<span class="c"># BunkerWeb depends on an exact nginx version: install both in ONE transaction, even when they are held.</span>
+<span class="c"># That needs an exec: a package resource cannot pass UI_WIZARD=no (skips the setup wizard) or change held packages.</span>
+<span class="k">if</span><span class="w"> </span><span class="nv">$facts['os']</span><span class="p">[</span><span class="s">'family'</span><span class="p">]</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="s">'Debian'</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nv">$nginx_pkg</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"nginx=${nginx_version}-1~${facts['os']['distro']['codename']}"</span>
+<span class="w">  </span><span class="nv">$install</span><span class="w">   </span><span class="o">=</span><span class="w"> </span><span class="s">"apt-get install -y --allow-downgrades --allow-change-held-packages ${nginx_pkg} bunkerweb=${bunkerweb_version}"</span>
+<span class="w">  </span><span class="nv">$installed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"test \"</span><span class="nv">$(dpkg-query</span><span class="w"> </span><span class="o">-</span><span class="na">W</span><span class="w"> </span><span class="o">-</span><span class="na">f</span><span class="o">=</span><span class="s">'\${Version} '</span><span class="w"> </span><span class="na">bunkerweb</span><span class="w"> </span><span class="na">nginx</span><span class="p">)</span><span class="err">\</span><span class="s">" = \"</span><span class="nv">${bunkerweb_version}</span><span class="w"> </span><span class="nv">${nginx_version}-1~${facts['os']['distro']</span><span class="p">[</span><span class="s">'codename'</span><span class="p">]}</span><span class="w"> </span><span class="err">\</span><span class="s">""</span>
+<span class="w">  </span><span class="nv">$hold</span><span class="w">      </span><span class="o">=</span><span class="w"> </span><span class="s">'apt-mark hold nginx bunkerweb'</span>
+<span class="w">  </span><span class="nv">$held</span><span class="w">      </span><span class="o">=</span><span class="w"> </span><span class="s">'apt-mark showhold | grep -qx nginx &amp;&amp; apt-mark showhold | grep -qx bunkerweb'</span>
+<span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nv">$install</span><span class="w">   </span><span class="o">=</span><span class="w"> </span><span class="s">"dnf install -y --allowerasing --disableplugin=versionlock python3-dnf-plugin-versionlock nginx-${nginx_version} bunkerweb-${bunkerweb_version}"</span>
+<span class="w">  </span><span class="nv">$installed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"rpm -q python3-dnf-plugin-versionlock nginx-${nginx_version} bunkerweb-${bunkerweb_version}"</span>
+<span class="w">  </span><span class="c"># The lock entries of exactly nginx and bunkerweb, in any form, must equal the installed versions. CHECK=1 only checks.</span>
+<span class="w">  </span><span class="nv">$lock</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="err">@</span><span class="p">(</span><span class="na">LOCK</span><span class="p">)</span>
+<span class="w">    </span><span class="na">set</span><span class="w"> </span><span class="o">-</span><span class="na">e</span>
+<span class="w">    </span><span class="c"># The versionlock list: the "locklist" setting of the [main] section, read as an INI parser reads it (a missing one fails the run).</span>
+<span class="w">    </span><span class="na">lockfile</span><span class="o">=</span><span class="nv">$(python3</span><span class="w"> </span><span class="o">-</span><span class="na">c</span><span class="w"> </span><span class="s">'import configparser as c,sys;p=c.ConfigParser(strict=False,interpolation=None,delimiters="=");p.read_file(open(sys.argv[1]));print(p.get("main","locklist"))'</span><span class="w"> </span><span class="o">/</span><span class="na">etc</span><span class="o">/</span><span class="na">dnf</span><span class="o">/</span><span class="na">plugins</span><span class="o">/</span><span class="na">versionlock</span><span class="err">.</span><span class="na">conf</span><span class="p">)</span>
+<span class="w">    </span><span class="p">[</span><span class="w"> </span><span class="s">"${lockfile#/}"</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="s">"$lockfile"</span><span class="w"> </span><span class="p">]</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="na">echo</span><span class="w"> </span><span class="s">"versionlock: locklist must be an absolute path, got: $lockfile"</span><span class="w"> </span><span class="o">&gt;</span><span class="err">&amp;</span><span class="mi">2</span><span class="p">;</span><span class="w"> </span><span class="na">exit</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="na">lockfile</span><span class="o">=</span><span class="nv">$(readlink</span><span class="w"> </span><span class="o">-</span><span class="na">f</span><span class="w"> </span><span class="s">"$lockfile"</span><span class="p">)</span><span class="w"> </span><span class="c"># edit the real file, never a symlink to it</span>
+<span class="w">    </span><span class="p">[</span><span class="w"> </span><span class="o">-</span><span class="na">f</span><span class="w"> </span><span class="s">"$lockfile"</span><span class="w"> </span><span class="p">]</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="na">echo</span><span class="w"> </span><span class="s">"versionlock: $lockfile is not a regular file"</span><span class="w"> </span><span class="o">&gt;</span><span class="err">&amp;</span><span class="mi">2</span><span class="p">;</span><span class="w"> </span><span class="na">exit</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="na">for</span><span class="w"> </span><span class="na">pass</span><span class="w"> </span><span class="na">in</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span><span class="w"> </span><span class="na">do</span>
+<span class="w">      </span><span class="k">installed</span><span class="o">=</span><span class="nv">$(rpm</span><span class="w"> </span><span class="o">-</span><span class="na">q</span><span class="w"> </span><span class="o">--</span><span class="na">qf</span><span class="w"> </span><span class="s">'%{NAME}-%{EPOCHNUM}:%{VERSION}-%{RELEASE}.*\n'</span><span class="w"> </span><span class="na">nginx</span><span class="w"> </span><span class="na">bunkerweb</span><span class="p">)</span>
+<span class="w">      </span><span class="na">list</span><span class="o">=</span><span class="nv">$(dnf</span><span class="w"> </span><span class="na">versionlock</span><span class="w"> </span><span class="na">list</span><span class="p">)</span>
+<span class="w">      </span><span class="c"># these two packages in any form, not nginx-module-*; grep status 1 is "no match", anything else fails the run</span>
+<span class="w">      </span><span class="na">locked</span><span class="o">=</span><span class="nv">$(printf</span><span class="w"> </span><span class="s">'%s\n'</span><span class="w"> </span><span class="s">"$list"</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="na">grep</span><span class="w"> </span><span class="o">-</span><span class="na">E</span><span class="w"> </span><span class="s">'^!?(nginx|bunkerweb)([^-A-Za-z0-9_]|-[^A-Za-z]|$)'</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="p">[</span><span class="w"> </span><span class="nv">$?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="p">])</span>
+<span class="w">      </span><span class="p">[</span><span class="w"> </span><span class="s">"$(printf '%s\n' "</span><span class="nv">$locked"</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="na">sort</span><span class="p">)</span><span class="s">" = "</span><span class="nv">$(printf</span><span class="w"> </span><span class="s">'%s\n'</span><span class="w"> </span><span class="s">"$installed"</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="na">sort</span><span class="p">)</span><span class="s">" ] &amp;&amp; exit 0</span>
+<span class="s">      [ -n "</span><span class="nv">$CHECK"</span><span class="w"> </span><span class="p">]</span><span class="w"> </span><span class="err">&amp;&amp;</span><span class="w"> </span><span class="na">exit</span><span class="w"> </span><span class="mi">1</span>
+<span class="w">      </span><span class="p">[</span><span class="w"> </span><span class="nv">$pass</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="p">]</span><span class="w"> </span><span class="err">&amp;&amp;</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="na">echo</span><span class="w"> </span><span class="s">"versionlock entries left: $locked"</span><span class="w"> </span><span class="o">&gt;</span><span class="err">&amp;</span><span class="mi">2</span><span class="p">;</span><span class="w"> </span><span class="na">exit</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="w">      </span><span class="c"># Build the complete new list in a copy (same directory, owner, mode and SELinux context), then publish it with one</span>
+<span class="w">      </span><span class="c"># rename: a read error leaves the list untouched, and the packages are never unlocked. The old entries are removed by</span>
+<span class="w">      </span><span class="c"># exact text: "dnf versionlock delete" reads nginx* as a glob and drops nginx-module-* locks too.</span>
+<span class="w">      </span><span class="na">tmp</span><span class="o">=</span><span class="nv">$(mktemp</span><span class="w"> </span><span class="s">"$lockfile.XXXXXX"</span><span class="p">);</span><span class="w"> </span><span class="na">trap</span><span class="w"> </span><span class="s">'rm -f "$tmp"'</span><span class="w"> </span><span class="na">EXIT</span>
+<span class="w">      </span><span class="na">cp</span><span class="w"> </span><span class="o">-</span><span class="na">a</span><span class="w"> </span><span class="s">"$lockfile"</span><span class="w"> </span><span class="s">"$tmp"</span>
+<span class="w">      </span><span class="na">printf</span><span class="w"> </span><span class="s">'%s\n'</span><span class="w"> </span><span class="s">"$locked"</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="na">grep</span><span class="w"> </span><span class="o">-</span><span class="na">vxFf</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="s">"$lockfile"</span><span class="w"> </span><span class="o">&gt;</span><span class="s">"$tmp"</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="p">[</span><span class="w"> </span><span class="nv">$?</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="p">]</span>
+<span class="w">      </span><span class="na">printf</span><span class="w"> </span><span class="s">'%s\n'</span><span class="w"> </span><span class="s">"$installed"</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="s">"$tmp"</span>
+<span class="w">      </span><span class="na">mv</span><span class="w"> </span><span class="s">"$tmp"</span><span class="w"> </span><span class="s">"$lockfile"</span>
+<span class="w">      </span><span class="na">echo</span><span class="w"> </span><span class="s">"locks replaced"</span>
+<span class="w">    </span><span class="na">done</span>
+<span class="w">    </span><span class="o">|-</span><span class="w"> </span><span class="na">LOCK</span>
+<span class="w">  </span><span class="nv">$hold</span><span class="w">      </span><span class="o">=</span><span class="w"> </span><span class="nv">$lock</span>
+<span class="w">  </span><span class="nv">$held</span><span class="w">      </span><span class="o">=</span><span class="w"> </span><span class="s">"CHECK=1\n${lock}"</span>
+<span class="p">}</span>
+
+<span class="k">exec</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">'install'</span><span class="p">:</span>
+<span class="w">  </span><span class="na">command</span><span class="w">     </span><span class="o">=&gt;</span><span class="w"> </span><span class="nv">$install,</span>
+<span class="w">  </span><span class="na">unless</span><span class="w">      </span><span class="o">=&gt;</span><span class="w"> </span><span class="nv">$installed,</span>
+<span class="w">  </span><span class="na">environment</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="p">[</span><span class="s">'UI_WIZARD=no'</span><span class="p">,</span><span class="w"> </span><span class="s">'DEBIAN_FRONTEND=noninteractive'</span><span class="p">],</span>
+<span class="w">  </span><span class="na">timeout</span><span class="w">     </span><span class="o">=&gt;</span><span class="w"> </span><span class="mi">900</span><span class="p">,</span>
+<span class="p">}</span>
+<span class="k">exec</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">'hold'</span><span class="p">:</span>
+<span class="w">  </span><span class="na">command</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="nv">$hold,</span>
+<span class="w">  </span><span class="na">unless</span><span class="w">  </span><span class="o">=&gt;</span><span class="w"> </span><span class="nv">$held,</span>
+<span class="w">  </span><span class="na">require</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="k">Exec</span><span class="p">[</span><span class="s">'install'</span><span class="p">],</span>
+<span class="p">}</span>
+<span class="c"># After the package: its install script resets ownership under /etc/bunkerweb.</span>
+<span class="k">file</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">'/etc/bunkerweb/variables.env'</span><span class="p">:</span>
+<span class="w">  </span><span class="na">owner</span><span class="w">   </span><span class="o">=&gt;</span><span class="w"> </span><span class="s">'root'</span><span class="p">,</span>
+<span class="w">  </span><span class="na">group</span><span class="w">   </span><span class="o">=&gt;</span><span class="w"> </span><span class="s">'nginx'</span><span class="p">,</span>
+<span class="w">  </span><span class="na">mode</span><span class="w">    </span><span class="o">=&gt;</span><span class="w"> </span><span class="s">'0660'</span><span class="p">,</span>
+<span class="w">  </span><span class="na">content</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="na">join</span><span class="p">(</span><span class="nv">$settings.map</span><span class="w"> </span><span class="o">|</span><span class="nv">$key,</span><span class="w"> </span><span class="nv">$value|</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">"${key}=${value}\n"</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="s">''</span><span class="p">),</span>
+<span class="w">  </span><span class="na">require</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="k">Exec</span><span class="p">[</span><span class="s">'hold'</span><span class="p">],</span>
+<span class="p">}</span>
+<span class="k">service</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">'bunkerweb'</span><span class="p">:</span>
+<span class="w">  </span><span class="na">ensure</span><span class="w">  </span><span class="o">=&gt;</span><span class="w"> </span><span class="k">running</span><span class="p">,</span>
+<span class="w">  </span><span class="na">enable</span><span class="w">  </span><span class="o">=&gt;</span><span class="w"> </span><span class="k">true</span><span class="p">,</span>
+<span class="w">  </span><span class="na">require</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="k">Exec</span><span class="p">[</span><span class="s">'install'</span><span class="p">],</span>
+<span class="p">}</span>
+<span class="k">service</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">'bunkerweb-scheduler'</span><span class="p">:</span>
+<span class="w">  </span><span class="na">ensure</span><span class="w">  </span><span class="o">=&gt;</span><span class="w"> </span><span class="k">running</span><span class="p">,</span>
+<span class="w">  </span><span class="na">enable</span><span class="w">  </span><span class="o">=&gt;</span><span class="w"> </span><span class="k">true</span><span class="p">,</span>
+<span class="w">  </span><span class="na">require</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="k">Exec</span><span class="p">[</span><span class="s">'install'</span><span class="p">],</span>
+<span class="p">}</span>
+<span class="c"># Record what was applied, not what was written: restart the scheduler when the SHA-256 of variables.env differs from</span>
+<span class="c"># the one stored after the last successful restart, so a run that stopped half way is finished by the next one.</span>
+<span class="c"># The marker lives in a directory of its own: the package gives /var/lib/bunkerweb to nginx, and root must not write there.</span>
+<span class="c"># A restart, not a reload: the scheduler reads variables.env when it starts, and a reload sent while it is still</span>
+<span class="c"># starting is ignored. This does not restart bunkerweb (the scheduler reloads it): a change of listening ports</span>
+<span class="c"># still needs "systemctl restart bunkerweb".</span>
+<span class="k">file</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">'/var/lib/bunkerweb-cm'</span><span class="p">:</span>
+<span class="w">  </span><span class="na">ensure</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="k">directory</span><span class="p">,</span>
+<span class="w">  </span><span class="na">owner</span><span class="w">  </span><span class="o">=&gt;</span><span class="w"> </span><span class="s">'root'</span><span class="p">,</span>
+<span class="w">  </span><span class="na">group</span><span class="w">  </span><span class="o">=&gt;</span><span class="w"> </span><span class="s">'root'</span><span class="p">,</span>
+<span class="w">  </span><span class="na">mode</span><span class="w">   </span><span class="o">=&gt;</span><span class="w"> </span><span class="s">'0700'</span><span class="p">,</span>
+<span class="p">}</span>
+<span class="k">exec</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">'apply settings'</span><span class="p">:</span>
+<span class="w">  </span><span class="c"># Trust the marker only as a regular file owned by root, never a symlink or a file planted before the directory was</span>
+<span class="w">  </span><span class="c"># secured. The marker is replaced by a rename, which replaces a symlink instead of writing through it.</span>
+<span class="w">  </span><span class="na">command</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="s">'now=$(sha256sum /etc/bunkerweb/variables.env) &amp;&amp; systemctl restart bunkerweb-scheduler &amp;&amp; tmp=$(mktemp /var/lib/bunkerweb-cm/.sha256.XXXXXX) &amp;&amp; echo "$now" &gt;$tmp &amp;&amp; mv -fT $tmp /var/lib/bunkerweb-cm/variables.env.sha256'</span><span class="p">,</span>
+<span class="w">  </span><span class="na">unless</span><span class="w">  </span><span class="o">=&gt;</span><span class="w"> </span><span class="s">'f=/var/lib/bunkerweb-cm/variables.env.sha256; now=$(sha256sum /etc/bunkerweb/variables.env) &amp;&amp; test -f $f &amp;&amp; test ! -L $f &amp;&amp; test "$(stat -c %u $f)" = 0 &amp;&amp; test "$now" = "$(cat $f)"'</span><span class="p">,</span>
+<span class="w">  </span><span class="na">require</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="p">[</span><span class="k">File</span><span class="p">[</span><span class="s">'/etc/bunkerweb/variables.env'</span><span class="p">,</span><span class="w"> </span><span class="s">'/var/lib/bunkerweb-cm'</span><span class="p">],</span><span class="w"> </span><span class="k">Service</span><span class="p">[</span><span class="s">'bunkerweb-scheduler'</span><span class="p">]],</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>Save it as <code>bunkerweb.pp</code> and run:</p>
+<div class="highlight"><pre><span></span><code>sudo<span class="w"> </span>puppet<span class="w"> </span>apply<span class="w"> </span>bunkerweb.pp
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>To upgrade, change the two version variables (<code>nginx_version</code> and <code>bunkerweb_version</code> in Ansible, <code>$nginx_version</code> and <code>$bunkerweb_version</code> in Puppet) and run the automation again. It upgrades both packages in one transaction and puts the holds back.</p>
+<p>The examples are not tested on Fedora, which uses DNF 5 and handles version locks differently.</p>
 <h3 id="linux-transparent-huge-pages">Transparent huge pages<a class="headerlink" href="#linux-transparent-huge-pages" title="Permanent link">&para;</a></h3>
 <p>With transparent huge pages (THP) set to <code>always</code>, which is the default on some distributions, the kernel can turn memory that the NGINX workers share with the master into private 2 MB pages. After a reload, the new workers can then start with hundreds of MB more private memory (one report measured about 800 MB more per reload on Debian 12), and the scheduler can keep memory that its jobs no longer use, because a 2 MB page stays allocated as long as anything in it is in use. The setting belongs to the host kernel and is shared with every container on the host, so the same applies to Docker hosts.</p>
 <p>Set it to <code>madvise</code>, so that only programs that ask for huge pages get them. Check the current value (the active one is in brackets):</p>
@@ -4824,7 +5282,7 @@ MY_SETTING_2=value2
 </div>
 <div class="admonition info">
 <p class="admonition-title">Database backend</p>
-<p>Please be aware that our instructions assume you are using MariaDB as the default database backend, as configured by the <code>DATABASE_URI</code> setting. However, we understand that you may prefer to utilize alternative backends for your Docker integration. If that is the case, rest assured that other database backends are still possible. See docker-compose files in the <a href="https://github.com/bunkerity/bunkerweb/tree/v1.6.18/misc/integrations">misc/integrations folder</a> of the repository for more information.</p>
+<p>Please be aware that our instructions assume you are using MariaDB as the default database backend, as configured by the <code>DATABASE_URI</code> setting. However, we understand that you may prefer to utilize alternative backends for your Docker integration. If that is the case, rest assured that other database backends are still possible. See docker-compose files in the <a href="https://github.com/bunkerity/bunkerweb/tree/v1.6.19/misc/integrations">misc/integrations folder</a> of the repository for more information.</p>
 </div>
 <p>To enable automated configuration updates, include an additional container called <code>bw-autoconf</code> in the stack. This container hosts the autoconf service, which manages dynamic configuration changes for BunkerWeb.</p>
 <p>To support this functionality, use a dedicated "real" database backend (e.g., MariaDB, MySQL, or PostgreSQL) for synchronized configuration storage. By integrating <code>bw-autoconf</code> and a suitable database backend, you establish the infrastructure for seamless automated configuration management in BunkerWeb.</p>
@@ -4835,7 +5293,7 @@ MY_SETTING_2=value2
 
 <span class="nt">services</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">bunkerweb</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb:1.6.18</span>
+<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb:1.6.19</span>
 <span class="w">    </span><span class="nt">ports</span><span class="p">:</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"80:8080/tcp"</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"443:8443/tcp"</span>
@@ -4850,7 +5308,7 @@ MY_SETTING_2=value2
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bw-services</span>
 
 <span class="w">  </span><span class="nt">bw-scheduler</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-scheduler:1.6.18</span>
+<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-scheduler:1.6.19</span>
 <span class="w">    </span><span class="nt">environment</span><span class="p">:</span>
 <span class="w">      </span><span class="nt">&lt;&lt;</span><span class="p">:</span><span class="w"> </span><span class="nv">*bw-env</span>
 <span class="w">      </span><span class="nt">BUNKERWEB_INSTANCES</span><span class="p">:</span><span class="w"> </span><span class="s">""</span><span class="w"> </span><span class="c1"># We don't need to specify the BunkerWeb instance here as they are automatically detected by the autoconf service</span>
@@ -4865,7 +5323,7 @@ MY_SETTING_2=value2
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bw-db</span>
 
 <span class="w">  </span><span class="nt">bw-autoconf</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-autoconf:1.6.18</span>
+<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-autoconf:1.6.19</span>
 <span class="w">    </span><span class="nt">depends_on</span><span class="p">:</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerweb</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bw-docker</span>
@@ -5154,6 +5612,12 @@ MY_SETTING_2=value2
 <td>unset (all classes)</td>
 </tr>
 <tr>
+<td><code>KUBERNETES_GATEWAY_MODE</code></td>
+<td>Use the Gateway API controller instead of Ingresses</td>
+<td><code>yes</code> or <code>no</code></td>
+<td><code>no</code></td>
+</tr>
+<tr>
 <td><code>KUBERNETES_GATEWAY_CLASS</code></td>
 <td>Only process Gateways with this class</td>
 <td>String</td>
@@ -5242,7 +5706,7 @@ MY_SETTING_2=value2
 </ul>
 <div class="highlight"><pre><span></span><code><span class="nt">services</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">bw-autoconf</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-autoconf:1.6.18</span>
+<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-autoconf:1.6.19</span>
 <span class="w">    </span><span class="nt">environment</span><span class="p">:</span>
 <span class="w">      </span><span class="nt">AUTOCONF_MODE</span><span class="p">:</span><span class="w"> </span><span class="s">"yes"</span>
 <span class="w">      </span><span class="nt">AUTOCONF_DISABLE_CLEANUP</span><span class="p">:</span><span class="w"> </span><span class="s">"yes"</span><span class="w"> </span><span class="c1"># keep removed services as drafts</span>
@@ -5271,13 +5735,13 @@ MY_SETTING_2=value2
 <div class="highlight"><pre><span></span><code><span class="nn">...</span>
 <span class="nt">services</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">bunkerweb</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb:1.6.18</span>
+<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb:1.6.19</span>
 <span class="w">    </span><span class="nt">labels</span><span class="p">:</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"bunkerweb.INSTANCE=yes"</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"bunkerweb.NAMESPACE=my-namespace"</span><span class="w"> </span><span class="c1"># Set the namespace for the BunkerWeb instance so the autoconf service can detect it</span>
 <span class="w">  </span><span class="l l-Scalar l-Scalar-Plain">...</span>
 <span class="w">  </span><span class="nt">bw-autoconf</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-autoconf:1.6.18</span>
+<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-autoconf:1.6.19</span>
 <span class="w">    </span><span class="nt">environment</span><span class="p">:</span>
 <span class="w">      </span><span class="l l-Scalar l-Scalar-Plain">...</span>
 <span class="w">      </span><span class="l l-Scalar l-Scalar-Plain">NAMESPACES</span><span class="p p-Indicator">:</span><span class="w"> </span><span class="s">"my-namespace</span><span class="nv"> </span><span class="s">my-other-namespace"</span><span class="w"> </span><span class="c1"># Only listen to these namespaces</span>
@@ -5350,7 +5814,7 @@ Setting these only on <code>bunkerweb.extraEnvs</code> has no effect.</p>
 as configured by the <code>DATABASE_URI</code> setting.
 However, we understand that you may prefer to utilize alternative backends for your Docker integration.
 If that is the case, rest assured that other database backends are still possible.
-See docker-compose files in the <a href="https://github.com/bunkerity/bunkerweb/tree/v1.6.18/misc/integrations">misc/integrations folder</a>
+See docker-compose files in the <a href="https://github.com/bunkerity/bunkerweb/tree/v1.6.19/misc/integrations">misc/integrations folder</a>
 of the repository for more information.</p>
 <p>Clustered database backends setup are out-of-the-scope of this documentation.</p>
 </div>
@@ -5445,7 +5909,7 @@ It is recommended to utilize <a href="https://kubernetes.io/docs/reference/acces
 <p>Enable the controller in <code>values.yaml</code>:
 <div class="highlight"><pre><span></span><code><span class="nt">controller</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
-<span class="w">  </span><span class="nt">tag</span><span class="p">:</span><span class="w"> </span><span class="s">"1.6.18"</span>
+<span class="w">  </span><span class="nt">tag</span><span class="p">:</span><span class="w"> </span><span class="s">"1.6.19"</span>
 </code></pre></div></p>
 </li>
 <li>
@@ -5542,7 +6006,7 @@ It is recommended to utilize <a href="https://kubernetes.io/docs/reference/acces
 <span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">containerPort</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">80</span>
 <span class="w">        </span><span class="c1"># Sidecar BunkerWeb</span>
 <span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerweb</span>
-<span class="w">          </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb:latest</span>
+<span class="w">          </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb:1.6.19</span>
 <span class="w">          </span><span class="nt">ports</span><span class="p">:</span>
 <span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">containerPort</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">8080</span>
 <span class="w">              </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">entrypoint</span>
@@ -5597,7 +6061,7 @@ It is recommended to utilize <a href="https://kubernetes.io/docs/reference/acces
 <h6 id="option-b-manual-configuration-with-bunkerweb_instances">Option B: Manual Configuration with <code>BUNKERWEB_INSTANCES</code><a class="headerlink" href="#option-b-manual-configuration-with-bunkerweb_instances" title="Permanent link">&para;</a></h6>
 <p>In your BunkerWeb chart <code>values.yaml</code>, configure the <code>BUNKERWEB_INSTANCES</code> environment variable with the URLs of all your headless services:</p>
 <div class="highlight"><pre><span></span><code><span class="nt">scheduler</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">tag</span><span class="p">:</span><span class="w"> </span><span class="s">"1.6.18"</span>
+<span class="w">  </span><span class="nt">tag</span><span class="p">:</span><span class="w"> </span><span class="s">"1.6.19"</span>
 <span class="w">  </span><span class="nt">extraEnvs</span><span class="p">:</span>
 <span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">BUNKERWEB_INSTANCES</span>
 <span class="w">      </span><span class="nt">value</span><span class="p">:</span><span class="w"> </span><span class="s">"http://app1-bunkerweb-workers.namespace.svc.cluster.local:5000</span><span class="nv"> </span><span class="s">http://app2-bunkerweb-workers.namespace.svc.cluster.local:5000"</span>
@@ -5635,7 +6099,7 @@ It is recommended to utilize <a href="https://kubernetes.io/docs/reference/acces
 
 <span class="w">        </span><span class="c1"># BunkerWeb Sidecar</span>
 <span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerweb</span>
-<span class="w">          </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb:1.6.18</span>
+<span class="w">          </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb:1.6.19</span>
 <span class="w">          </span><span class="nt">ports</span><span class="p">:</span>
 <span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">containerPort</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">8080</span><span class="w">  </span><span class="c1"># Exposed HTTP port</span>
 <span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">containerPort</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">5000</span><span class="w">  </span><span class="c1"># Internal API (mandatory)</span>
@@ -5687,7 +6151,7 @@ It is recommended to utilize <a href="https://kubernetes.io/docs/reference/acces
 
 <span class="w">        </span><span class="c1"># BunkerWeb Sidecar</span>
 <span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerweb</span>
-<span class="w">          </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb:1.6.5</span>
+<span class="w">          </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb:1.6.19</span>
 <span class="w">          </span><span class="nt">ports</span><span class="p">:</span>
 <span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">containerPort</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">8080</span><span class="w">  </span><span class="c1"># Exposed HTTP port</span>
 <span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">containerPort</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">5000</span><span class="w">  </span><span class="c1"># Internal API (mandatory)</span>
@@ -5943,7 +6407,7 @@ It is recommended to utilize <a href="https://kubernetes.io/docs/reference/acces
 ✅ <strong>Use Kubernetes secrets</strong> for sensitive configurations
 ✅ <strong>Check logs</strong> of scheduler and sidecars regularly</p>
 <h4 id="full-yaml-files">Full YAML files<a class="headerlink" href="#full-yaml-files" title="Permanent link">&para;</a></h4>
-<p>Instead of using the helm chart, you can also use the YAML boilerplates inside the <a href="https://github.com/bunkerity/bunkerweb/tree/v1.6.18/misc/integrations">misc/integrations folder</a> of the GitHub repository. Please note that we highly recommend to use the helm chart instead.</p>
+<p>Instead of using the helm chart, you can also use the YAML boilerplates inside the <a href="https://github.com/bunkerity/bunkerweb/tree/v1.6.19/misc/integrations">misc/integrations folder</a> of the GitHub repository. Please note that we highly recommend to use the helm chart instead.</p>
 <div class="admonition warning">
 <p class="admonition-title">DNS_RESOLVERS must name the cluster DNS Service</p>
 <p>Give <code>DNS_RESOLVERS</code> the cluster DNS Service, whose ClusterIP is stable for the life of the Service, and never a pod IP. nginx resolves that value once, when it parses its configuration, and reuses the address it got until the next reload, so anything pod-scoped keeps working only until those pods move: a rolling CoreDNS restart then leaves every lookup timing out. On a stock cluster the Service is <code>kube-dns.kube-system.svc.cluster.local</code>, including when CoreDNS is the implementation behind it.</p>
@@ -6084,7 +6548,7 @@ You can still scope gateway annotations to a specific server name using <code>bu
 <span class="w">      </span><span class="nt">serviceAccountName</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">sa-bunkerweb</span>
 <span class="w">      </span><span class="nt">containers</span><span class="p">:</span>
 <span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerweb-controller</span>
-<span class="w">          </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-autoconf:1.6.18</span>
+<span class="w">          </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-autoconf:1.6.19</span>
 <span class="w">          </span><span class="nt">imagePullPolicy</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Always</span>
 <span class="w">          </span><span class="nt">env</span><span class="p">:</span>
 <span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">NAMESPACES</span>
@@ -6224,11 +6688,11 @@ helm<span class="w"> </span>repo<span class="w"> </span>update
 
 <span class="c1"># BunkerWeb settings</span>
 <span class="nt">bunkerweb</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">tag</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.6.18</span>
+<span class="w">  </span><span class="nt">tag</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.6.19</span>
 
 <span class="c1"># Scheduler settings</span>
 <span class="nt">scheduler</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">tag</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.6.18</span>
+<span class="w">  </span><span class="nt">tag</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.6.19</span>
 <span class="w">  </span><span class="nt">extraEnvs</span><span class="p">:</span>
 <span class="w">    </span><span class="c1"># Enable real IP module to get real IP of clients</span>
 <span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">USE_REAL_IP</span>
@@ -6236,11 +6700,11 @@ helm<span class="w"> </span>repo<span class="w"> </span>update
 
 <span class="c1"># Controller settings</span>
 <span class="nt">controller</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">tag</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.6.18</span>
+<span class="w">  </span><span class="nt">tag</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.6.19</span>
 
 <span class="c1"># UI settings</span>
 <span class="nt">ui</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">tag</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.6.18</span>
+<span class="w">  </span><span class="nt">tag</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.6.19</span>
 </code></pre></div>
 <p>Install BunkerWeb with custom values:</p>
 <div class="highlight"><pre><span></span><code>helm<span class="w"> </span>install<span class="w"> </span>--namespace<span class="w"> </span>bunkerweb<span class="w"> </span>--create-namespace<span class="w"> </span>-f<span class="w"> </span>values.yaml<span class="w"> </span>bunkerweb<span class="w"> </span>bunkerweb/bunkerweb
@@ -6355,7 +6819,7 @@ kubectl<span class="w"> </span>delete<span class="w"> </span>ingress<span class=
 <h4 id="example-1-standard-ingress">Example 1: Standard Ingress<a class="headerlink" href="#example-1-standard-ingress" title="Permanent link">&para;</a></h4>
 <h5 id="scenarios">Scenarios<a class="headerlink" href="#scenarios" title="Permanent link">&para;</a></h5>
 <p>A simple web application with automatic HTTPS via cert-manager.</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="2:2"><input checked="checked" id="__tabbed_2_1" name="__tabbed_2" type="radio" /><input id="__tabbed_2_2" name="__tabbed_2" type="radio" /><div class="tabbed-labels"><label for="__tabbed_2_1">NGINX Ingress</label><label for="__tabbed_2_2">BunkerWeb Ingress</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="3:2"><input checked="checked" id="__tabbed_3_1" name="__tabbed_3" type="radio" /><input id="__tabbed_3_2" name="__tabbed_3" type="radio" /><div class="tabbed-labels"><label for="__tabbed_3_1">NGINX Ingress</label><label for="__tabbed_3_2">BunkerWeb Ingress</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="highlight"><span class="filename">nginx-ingress.yaml</span><pre><span></span><code><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">networking.k8s.io/v1</span>
@@ -6449,7 +6913,7 @@ kubectl<span class="w"> </span>delete<span class="w"> </span>ingress<span class=
 <h4 id="example-2-ingress-with-annotations">Example 2: Ingress with Annotations<a class="headerlink" href="#example-2-ingress-with-annotations" title="Permanent link">&para;</a></h4>
 <h5 id="scenarios_1">Scenarios<a class="headerlink" href="#scenarios_1" title="Permanent link">&para;</a></h5>
 <p>REST API with rate limiting, CORS, HTTPS redirection, and timeout configuration.</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="3:2"><input checked="checked" id="__tabbed_3_1" name="__tabbed_3" type="radio" /><input id="__tabbed_3_2" name="__tabbed_3" type="radio" /><div class="tabbed-labels"><label for="__tabbed_3_1">NGINX Ingress</label><label for="__tabbed_3_2">BunkerWeb Ingress</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="4:2"><input checked="checked" id="__tabbed_4_1" name="__tabbed_4" type="radio" /><input id="__tabbed_4_2" name="__tabbed_4" type="radio" /><div class="tabbed-labels"><label for="__tabbed_4_1">NGINX Ingress</label><label for="__tabbed_4_2">BunkerWeb Ingress</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="highlight"><span class="filename">nginx-ingress.yaml</span><pre><span></span><code><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">networking.k8s.io/v1</span>
@@ -6539,7 +7003,7 @@ kubectl<span class="w"> </span>delete<span class="w"> </span>ingress<span class=
 
 <span class="w">    </span><span class="c1"># Additional security (BunkerWeb bonus)</span>
 <span class="w">    </span><span class="nt">bunkerweb.io/USE_MODSECURITY</span><span class="p">:</span><span class="w"> </span><span class="s">"yes"</span>
-<span class="w">    </span><span class="nt">bunkerweb.io/USE_BAD_BEHAVIOUR</span><span class="p">:</span><span class="w"> </span><span class="s">"yes"</span>
+<span class="w">    </span><span class="nt">bunkerweb.io/USE_BAD_BEHAVIOR</span><span class="p">:</span><span class="w"> </span><span class="s">"yes"</span>
 <span class="nt">spec</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">ingressClassName</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerweb</span>
 <span class="w">  </span><span class="nt">tls</span><span class="p">:</span>
@@ -6614,7 +7078,7 @@ kubectl<span class="w"> </span>delete<span class="w"> </span>ingress<span class=
 <tr>
 <td>Security</td>
 <td>N/A</td>
-<td><code>USE_MODSECURITY: "yes"</code> + <code>USE_BAD_BEHAVIOUR: "yes"</code></td>
+<td><code>USE_MODSECURITY: "yes"</code> + <code>USE_BAD_BEHAVIOR: "yes"</code></td>
 </tr>
 </tbody>
 </table>
@@ -6622,7 +7086,7 @@ kubectl<span class="w"> </span>delete<span class="w"> </span>ingress<span class=
 <h4 id="example-3-ingress-with-custom-nginx-configuration">Example 3: Ingress with Custom NGINX Configuration<a class="headerlink" href="#example-3-ingress-with-custom-nginx-configuration" title="Permanent link">&para;</a></h4>
 <h5 id="scenarios_2">Scenarios<a class="headerlink" href="#scenarios_2" title="Permanent link">&para;</a></h5>
 <p>Application with custom NGINX rules via <code>configuration-snippet</code>: complex rewrite rules, authentication, special headers.</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="4:3"><input checked="checked" id="__tabbed_4_1" name="__tabbed_4" type="radio" /><input id="__tabbed_4_2" name="__tabbed_4" type="radio" /><input id="__tabbed_4_3" name="__tabbed_4" type="radio" /><div class="tabbed-labels"><label for="__tabbed_4_1">NGINX Ingress</label><label for="__tabbed_4_2">BunkerWeb Ingress</label><label for="__tabbed_4_3">BunkerWeb Ingress with ConfigMap</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="5:3"><input checked="checked" id="__tabbed_5_1" name="__tabbed_5" type="radio" /><input id="__tabbed_5_2" name="__tabbed_5" type="radio" /><input id="__tabbed_5_3" name="__tabbed_5" type="radio" /><div class="tabbed-labels"><label for="__tabbed_5_1">NGINX Ingress</label><label for="__tabbed_5_2">BunkerWeb Ingress</label><label for="__tabbed_5_3">BunkerWeb Ingress with ConfigMap</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="highlight"><span class="filename">nginx-ingress.yaml</span><pre><span></span><code><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">networking.k8s.io/v1</span>
@@ -6725,7 +7189,7 @@ kubectl<span class="w"> </span>delete<span class="w"> </span>ingress<span class=
 <span class="w">    </span><span class="nt">bunkerweb.io/WHITELIST_IP</span><span class="p">:</span><span class="w"> </span><span class="s">"10.0.0.0/8</span><span class="nv"> </span><span class="s">172.16.0.0/12"</span>
 
 <span class="w">    </span><span class="c1"># User-Agent blocking (native BunkerWeb)</span>
-<span class="w">    </span><span class="nt">bunkerweb.io/USE_BAD_BEHAVIOUR</span><span class="p">:</span><span class="w"> </span><span class="s">"yes"</span>
+<span class="w">    </span><span class="nt">bunkerweb.io/USE_BAD_BEHAVIOR</span><span class="p">:</span><span class="w"> </span><span class="s">"yes"</span>
 <span class="w">    </span><span class="nt">bunkerweb.io/BLACKLIST_USER_AGENT</span><span class="p">:</span><span class="w"> </span><span class="s">"bot</span><span class="nv"> </span><span class="s">crawler</span><span class="nv"> </span><span class="s">spider"</span><span class="w"> </span><span class="c1"># Or PCRE regex</span>
 
 <span class="w">    </span><span class="c1"># Cache (native BunkerWeb)</span>
@@ -6781,7 +7245,7 @@ kubectl<span class="w"> </span>delete<span class="w"> </span>ingress<span class=
 
 <span class="w">    </span><span class="nt">bunkerweb.io/WHITELIST_IP</span><span class="p">:</span><span class="w"> </span><span class="s">"10.0.0.0/8</span><span class="nv"> </span><span class="s">172.16.0.0/12"</span>
 
-<span class="w">    </span><span class="nt">bunkerweb.io/USE_BAD_BEHAVIOUR</span><span class="p">:</span><span class="w"> </span><span class="s">"yes"</span>
+<span class="w">    </span><span class="nt">bunkerweb.io/USE_BAD_BEHAVIOR</span><span class="p">:</span><span class="w"> </span><span class="s">"yes"</span>
 
 <span class="w">    </span><span class="nt">bunkerweb.io/BLACKLIST_USER_AGENT</span><span class="p">:</span><span class="w"> </span><span class="s">"bot</span><span class="nv"> </span><span class="s">crawler</span><span class="nv"> </span><span class="s">spider"</span><span class="w"> </span><span class="c1"># Or PCRE regex</span>
 <span class="nt">spec</span><span class="p">:</span>
@@ -6909,7 +7373,7 @@ kubectl<span class="w"> </span>delete<span class="w"> </span>ingress<span class=
 <p>As for the database volume, the documentation does not specify a specific approach. Choosing either a shared folder or a specific driver for the database volume is dependent on your unique use-case and is left as an exercise for the reader.</p>
 <div class="admonition info">
 <p class="admonition-title">Database backend</p>
-<p>Please be aware that our instructions assume you are using MariaDB as the default database backend, as configured by the <code>DATABASE_URI</code> setting. However, we understand that you may prefer to utilize alternative backends for your Docker integration. If that is the case, rest assured that other database backends are still possible. See docker-compose files in the <a href="https://github.com/bunkerity/bunkerweb/tree/v1.6.18/misc/integrations">misc/integrations folder</a> of the repository for more information.</p>
+<p>Please be aware that our instructions assume you are using MariaDB as the default database backend, as configured by the <code>DATABASE_URI</code> setting. However, we understand that you may prefer to utilize alternative backends for your Docker integration. If that is the case, rest assured that other database backends are still possible. See docker-compose files in the <a href="https://github.com/bunkerity/bunkerweb/tree/v1.6.19/misc/integrations">misc/integrations folder</a> of the repository for more information.</p>
 <p>Clustered database backends setup are out-of-the-scope of this documentation.</p>
 </div>
 <p>Here is the stack boilerplate that you can deploy using <code>docker stack deploy</code>:</p>
@@ -6920,7 +7384,7 @@ kubectl<span class="w"> </span>delete<span class="w"> </span>ingress<span class=
 
 <span class="nt">services</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">bunkerweb</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb:1.6.18</span>
+<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb:1.6.19</span>
 <span class="w">    </span><span class="nt">ports</span><span class="p">:</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">published</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">80</span>
 <span class="w">        </span><span class="nt">target</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">8080</span>
@@ -6949,7 +7413,7 @@ kubectl<span class="w"> </span>delete<span class="w"> </span>ingress<span class=
 <span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"bunkerweb.INSTANCE=yes"</span><span class="w"> </span><span class="c1"># Mandatory label for the autoconf service to identify the BunkerWeb instance</span>
 
 <span class="w">  </span><span class="nt">bw-scheduler</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-scheduler:1.6.18</span>
+<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-scheduler:1.6.19</span>
 <span class="w">    </span><span class="nt">environment</span><span class="p">:</span>
 <span class="w">      </span><span class="nt">&lt;&lt;</span><span class="p">:</span><span class="w"> </span><span class="nv">*bw-env</span>
 <span class="w">      </span><span class="nt">BUNKERWEB_INSTANCES</span><span class="p">:</span><span class="w"> </span><span class="s">""</span><span class="w"> </span><span class="c1"># We don't need to specify the BunkerWeb instance here as they are automatically detected by the autoconf service</span>
@@ -6970,7 +7434,7 @@ kubectl<span class="w"> </span>delete<span class="w"> </span>ingress<span class=
 <span class="w">          </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"node.role</span><span class="nv"> </span><span class="s">==</span><span class="nv"> </span><span class="s">worker"</span>
 
 <span class="w">  </span><span class="nt">bw-autoconf</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-autoconf:1.6.18</span>
+<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-autoconf:1.6.19</span>
 <span class="w">    </span><span class="nt">environment</span><span class="p">:</span>
 <span class="w">      </span><span class="nt">SWARM_MODE</span><span class="p">:</span><span class="w"> </span><span class="s">"yes"</span>
 <span class="w">      </span><span class="nt">DATABASE_URI</span><span class="p">:</span><span class="w"> </span><span class="s">"mariadb+pymysql://bunkerweb:changeme@bw-db:3306/db"</span><span class="w"> </span><span class="c1"># Remember to set a stronger password for the database</span>
@@ -7113,7 +7577,7 @@ kubectl<span class="w"> </span>delete<span class="w"> </span>ingress<span class=
 <div class="highlight"><pre><span></span><code><span class="nn">...</span>
 <span class="nt">services</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">bunkerweb</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb:1.6.18</span>
+<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb:1.6.19</span>
 <span class="w">    </span><span class="l l-Scalar l-Scalar-Plain">...</span>
 <span class="w">    </span><span class="nt">deploy</span><span class="p">:</span>
 <span class="w">      </span><span class="nt">mode</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">global</span>
@@ -7125,7 +7589,7 @@ kubectl<span class="w"> </span>delete<span class="w"> </span>ingress<span class=
 <span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"bunkerweb.NAMESPACE=my-namespace"</span><span class="w"> </span><span class="c1"># Set the namespace for the BunkerWeb instance</span>
 <span class="w">  </span><span class="l l-Scalar l-Scalar-Plain">...</span>
 <span class="w">  </span><span class="nt">bw-autoconf</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-autoconf:1.6.18</span>
+<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-autoconf:1.6.19</span>
 <span class="w">    </span><span class="nt">environment</span><span class="p">:</span>
 <span class="w">      </span><span class="nt">NAMESPACES</span><span class="p">:</span><span class="w"> </span><span class="s">"my-namespace</span><span class="nv"> </span><span class="s">my-other-namespace"</span><span class="w"> </span><span class="c1"># Only listen to these namespaces</span>
 <span class="w">      </span><span class="l l-Scalar l-Scalar-Plain">...</span>
@@ -7356,7 +7820,7 @@ kubectl<span class="w"> </span>delete<span class="w"> </span>ingress<span class=
 <li>Azure ARM Template</li>
 <li>Azure portal via the Marketplace</li>
 </ul>
-<div class="tabbed-set tabbed-alternate" data-tabs="5:3"><input checked="checked" id="__tabbed_5_1" name="__tabbed_5" type="radio" /><input id="__tabbed_5_2" name="__tabbed_5" type="radio" /><input id="__tabbed_5_3" name="__tabbed_5" type="radio" /><div class="tabbed-labels"><label for="__tabbed_5_1">Cloud Shell</label><label for="__tabbed_5_2">ARM Template</label><label for="__tabbed_5_3">Marketplace</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="6:3"><input checked="checked" id="__tabbed_6_1" name="__tabbed_6" type="radio" /><input id="__tabbed_6_2" name="__tabbed_6" type="radio" /><input id="__tabbed_6_3" name="__tabbed_6" type="radio" /><div class="tabbed-labels"><label for="__tabbed_6_1">Cloud Shell</label><label for="__tabbed_6_2">ARM Template</label><label for="__tabbed_6_3">Marketplace</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <p>Create a resource group. Replace value <code>RG_NAME</code></p>
@@ -7510,13 +7974,13 @@ It reduces build time by skipping asset minification, but it does not produce pr
 <li><code>rhel-9</code></li>
 <li><code>rhel-10</code></li>
 </ul>
-<div class="tabbed-set tabbed-alternate" data-tabs="6:2"><input checked="checked" id="__tabbed_6_1" name="__tabbed_6" type="radio" /><input id="__tabbed_6_2" name="__tabbed_6" type="radio" /><div class="tabbed-labels"><label for="__tabbed_6_1">Quick local method (recommended)</label><label for="__tabbed_6_2">Scripted method (<code>package.sh</code>)</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="7:2"><input checked="checked" id="__tabbed_7_1" name="__tabbed_7" type="radio" /><input id="__tabbed_7_2" name="__tabbed_7" type="radio" /><div class="tabbed-labels"><label for="__tabbed_7_1">Quick local method (recommended)</label><label for="__tabbed_7_2">Scripted method (<code>package.sh</code>)</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <p>This is the simplest community workflow for local package builds.
 In <code>-v &lt;host-dir&gt;:/data</code>, you can choose any host directory you want.
 Generated package files are exported by the container into that same host directory.</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="7:2"><input checked="checked" id="__tabbed_7_1" name="__tabbed_7" type="radio" /><input id="__tabbed_7_2" name="__tabbed_7" type="radio" /><div class="tabbed-labels"><label for="__tabbed_7_1">Build a <code>.deb</code> (Ubuntu example)</label><label for="__tabbed_7_2">Build an <code>.rpm</code> (Fedora example)</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="8:2"><input checked="checked" id="__tabbed_8_1" name="__tabbed_8" type="radio" /><input id="__tabbed_8_2" name="__tabbed_8" type="radio" /><div class="tabbed-labels"><label for="__tabbed_8_1">Build a <code>.deb</code> (Ubuntu example)</label><label for="__tabbed_8_2">Build an <code>.rpm</code> (Fedora example)</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="highlight"><pre><span></span><code>docker<span class="w"> </span>build<span class="w"> </span><span class="se">\</span>

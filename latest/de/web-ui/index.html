@@ -1346,8 +1346,6 @@
 <div class="tabbed-content">
 <div class="tabbed-block">
 <p>Verwenden Sie die veröffentlichten Images und das Layout aus dem <a href="../quickstart-guide/#__tabbed_1_3">Quickstart-Guide</a>. Stack starten, dann den Wizard im Browser abschließen.</p>
-<div class="highlight"><pre><span></span><code>docker<span class="w"> </span>compose<span class="w"> </span>-f<span class="w"> </span>https://raw.githubusercontent.com/bunkerity/bunkerweb/v1.6.16-rc1/misc/integrations/docker-compose.yml<span class="w"> </span>up<span class="w"> </span>-d
-</code></pre></div>
 <p>Öffnen Sie den Scheduler-Host (z. B. <code>https://www.example.com/changeme</code>) und führen Sie den <code>/setup</code>-Wizard aus, um UI, Scheduler und Instanz zu konfigurieren.</p>
 </div>
 <div class="tabbed-block">
@@ -1359,24 +1357,28 @@
 
 <span class="nt">services</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">bunkerweb</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb:1.6.18</span>
+<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb:1.6.19</span>
 <span class="w">    </span><span class="nt">ports</span><span class="p">:</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"80:8080/tcp"</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"443:8443/tcp"</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"443:8443/udp"</span>
 <span class="w">    </span><span class="nt">environment</span><span class="p">:</span>
 <span class="w">      </span><span class="nt">API_WHITELIST_IP</span><span class="p">:</span><span class="w"> </span><span class="s">"127.0.0.0/24</span><span class="nv"> </span><span class="s">10.20.30.0/24"</span>
+<span class="w">      </span><span class="nt">API_TOKEN</span><span class="p">:</span><span class="w"> </span><span class="s">""</span><span class="w"> </span><span class="c1"># Optional, muss bei BunkerWeb und Scheduler übereinstimmen</span>
 <span class="w">    </span><span class="nt">restart</span><span class="p">:</span><span class="w"> </span><span class="s">"unless-stopped"</span>
-<span class="w">    </span><span class="nt">networks</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">bw-universe</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">bw-services</span><span class="p p-Indicator">]</span>
+<span class="w">    </span><span class="nt">networks</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bw-universe</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bw-services</span>
 
 <span class="w">  </span><span class="nt">bw-scheduler</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-scheduler:1.6.18</span>
+<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-scheduler:1.6.19</span>
 <span class="w">    </span><span class="nt">environment</span><span class="p">:</span>
 <span class="w">      </span><span class="nt">&lt;&lt;</span><span class="p">:</span><span class="w"> </span><span class="nv">*service-env</span>
 <span class="w">      </span><span class="nt">BUNKERWEB_INSTANCES</span><span class="p">:</span><span class="w"> </span><span class="s">"bunkerweb"</span>
 <span class="w">      </span><span class="nt">SERVER_NAME</span><span class="p">:</span><span class="w"> </span><span class="s">"www.example.com"</span>
 <span class="w">      </span><span class="nt">MULTISITE</span><span class="p">:</span><span class="w"> </span><span class="s">"yes"</span>
 <span class="w">      </span><span class="nt">API_WHITELIST_IP</span><span class="p">:</span><span class="w"> </span><span class="s">"127.0.0.0/24</span><span class="nv"> </span><span class="s">10.20.30.0/24"</span>
+<span class="w">      </span><span class="nt">API_TOKEN</span><span class="p">:</span><span class="w"> </span><span class="s">""</span><span class="w"> </span><span class="c1"># Optional, muss bei BunkerWeb und Scheduler übereinstimmen</span>
 <span class="w">      </span><span class="nt">ACCESS_LOG_1</span><span class="p">:</span><span class="w"> </span><span class="s">"syslog:server=bw-syslog:514,tag=bunkerweb_access"</span>
 <span class="w">      </span><span class="nt">ERROR_LOG_1</span><span class="p">:</span><span class="w"> </span><span class="s">"syslog:server=bw-syslog:514,tag=bunkerweb"</span>
 <span class="w">      </span><span class="nt">DISABLE_DEFAULT_SERVER</span><span class="p">:</span><span class="w"> </span><span class="s">"yes"</span>
@@ -1387,10 +1389,12 @@
 <span class="w">    </span><span class="nt">volumes</span><span class="p">:</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bw-storage:/data</span>
 <span class="w">    </span><span class="nt">restart</span><span class="p">:</span><span class="w"> </span><span class="s">"unless-stopped"</span>
-<span class="w">    </span><span class="nt">networks</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">bw-universe</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">bw-db</span><span class="p p-Indicator">]</span>
+<span class="w">    </span><span class="nt">networks</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bw-universe</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bw-db</span>
 
 <span class="w">  </span><span class="nt">bw-ui</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-ui:1.6.18</span>
+<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-ui:1.6.19</span>
 <span class="w">    </span><span class="nt">environment</span><span class="p">:</span>
 <span class="w">      </span><span class="nt">&lt;&lt;</span><span class="p">:</span><span class="w"> </span><span class="nv">*service-env</span>
 <span class="w">      </span><span class="nt">ADMIN_USERNAME</span><span class="p">:</span><span class="w"> </span><span class="s">"admin"</span>
@@ -1401,7 +1405,9 @@
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bw-logs:/var/log/bunkerweb</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bw-ui-data:/data</span><span class="w"> </span><span class="c1"># Dient dazu, die Geheimnisse der Weboberfläche zu erhalten (Flask-Secret, TOTP-Verschlüsselungsschlüssel, Biscuit-Schlüssel)</span>
 <span class="w">    </span><span class="nt">restart</span><span class="p">:</span><span class="w"> </span><span class="s">"unless-stopped"</span>
-<span class="w">    </span><span class="nt">networks</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">bw-universe</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">bw-db</span><span class="p p-Indicator">]</span>
+<span class="w">    </span><span class="nt">networks</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bw-universe</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bw-db</span>
 
 <span class="w">  </span><span class="nt">bw-db</span><span class="p">:</span>
 <span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">mariadb:11</span>
@@ -1414,29 +1420,43 @@
 <span class="w">    </span><span class="nt">volumes</span><span class="p">:</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bw-data:/var/lib/mysql</span>
 <span class="w">    </span><span class="nt">restart</span><span class="p">:</span><span class="w"> </span><span class="s">"unless-stopped"</span>
-<span class="w">    </span><span class="nt">networks</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">bw-db</span><span class="p p-Indicator">]</span>
+<span class="w">    </span><span class="nt">networks</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bw-db</span>
 
 <span class="w">  </span><span class="nt">bw-syslog</span><span class="p">:</span>
 <span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">balabit/syslog-ng:4.10.2</span>
+<span class="w">    </span><span class="nt">cap_add</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">NET_BIND_SERVICE</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">NET_BROADCAST</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">NET_RAW</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DAC_READ_SEARCH</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">DAC_OVERRIDE</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">CHOWN</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">SYSLOG</span>
 <span class="w">    </span><span class="nt">volumes</span><span class="p">:</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bw-logs:/var/log/bunkerweb</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">./syslog-ng.conf:/etc/syslog-ng/syslog-ng.conf</span>
 <span class="w">    </span><span class="nt">restart</span><span class="p">:</span><span class="w"> </span><span class="s">"unless-stopped"</span>
-<span class="w">    </span><span class="nt">networks</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">bw-universe</span><span class="p p-Indicator">]</span>
+<span class="w">    </span><span class="nt">networks</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bw-universe</span>
 
 <span class="nt">volumes</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">bw-data</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">bw-storage</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">bw-logs</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">bw-lib</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">bw-ui-data</span><span class="p">:</span>
 
 <span class="nt">networks</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">bw-universe</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bw-universe</span>
 <span class="w">    </span><span class="nt">ipam</span><span class="p">:</span>
-<span class="w">      </span><span class="nt">config</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[{</span><span class="nt"> subnet</span><span class="p">:</span><span class="w"> </span><span class="nv">10.20.30.0/24</span><span class="w"> </span><span class="p p-Indicator">}]</span>
+<span class="w">      </span><span class="nt">driver</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">default</span>
+<span class="w">      </span><span class="nt">config</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">subnet</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">10.20.30.0/24</span>
 <span class="w">  </span><span class="nt">bw-services</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bw-services</span>
 <span class="w">  </span><span class="nt">bw-db</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bw-db</span>
 </code></pre></div>
 </div>
 <div class="tabbed-block">
@@ -1463,24 +1483,25 @@ sudo<span class="w"> </span>systemctl<span class="w"> </span>restart<span class=
 <ul>
 <li>Admin-Konto: per Wizard oder über <code>ADMIN_USERNAME</code> / <code>ADMIN_PASSWORD</code>. Passwort muss Klein-, Großbuchstaben, Zahl und Sonderzeichen enthalten. <code>OVERRIDE_ADMIN_CREDS=yes</code> erzwingt Neu-Initialisierung auch bei bestehendem Konto.</li>
 <li>Passwortlängenbegrenzung: bcrypt verwendet nur die ersten <strong>72 Bytes</strong> eines Secrets; Passwörter sind daher überall, wo sie gesetzt werden (Setup-Assistent, Profilseite, <code>ADMIN_PASSWORD</code> / <code>API_PASSWORD</code>), auf 72 Bytes begrenzt. Ein längerer Wert wird mit einer erklärenden Fehlermeldung oder einem Logeintrag abgelehnt, statt stillschweigend abgeschnitten zu werden. Beachten Sie, dass Nicht-ASCII-Zeichen (Akzente, Emoji) jeweils mehrere Bytes belegen; eine aus solchen Zeichen bestehende "72-Zeichen"-Passphrase kann daher die Grenze überschreiten. Vorgehashte bcrypt-Werte sind ausgenommen (der Hash kodiert die Grenze bereits).</li>
-<li>Rollen: <code>admin</code>, <code>writer</code> und <code>reader</code> werden automatisch angelegt; Konten liegen in der Datenbank. Die Open-Source-Oberfläche autorisiert nur über Lesen und Schreiben, daher haben <code>admin</code> und <code>writer</code> dieselben Rechte und <code>reader</code> ist die einzige eingeschränkte Rolle. Eine feinere Trennung, etwa wer Benutzer und Sicherheitseinstellungen verwalten darf, kommt mit dem PRO-Plugin <code>user_manager</code>, dokumentiert unter <a href="../advanced/#user-manager-pro">erweiterte Nutzung</a>.</li>
-<li>Secrets: <code>FLASK_SECRET</code> liegt in <code>/var/lib/bunkerweb/.flask_secret</code>; Biscuit-Keys daneben, optional per <code>BISCUIT_PUBLIC_KEY</code> / <code>BISCUIT_PRIVATE_KEY</code>.</li>
+<li>Rollen: <code>admin</code>, <code>writer</code> und <code>reader</code> werden automatisch angelegt; Konten liegen in der Datenbank. Die Open-Source-Oberfläche autorisiert nur über Lesen und Schreiben, daher haben <code>admin</code> und <code>writer</code> dieselben Rechte und <code>reader</code> ist die einzige eingeschränkte Rolle. Ein <code>reader</code> sieht auf den Einstellungsseiten und im Service-Export <code>[REDACTED]</code> statt geheimer Einstellungswerte. Eine feinere Trennung, etwa wer Benutzer und Sicherheitseinstellungen verwalten darf, kommt mit dem PRO-Plugin <code>user_manager</code>, dokumentiert unter <a href="../advanced/#user-manager-pro">erweiterte Nutzung</a>.</li>
+<li>Secrets: <code>FLASK_SECRET</code> liegt in <code>/var/lib/bunkerweb/.flask_secret</code>; Biscuit-Keys daneben. Anders als bei der API, wo das <code>BISCUIT_*</code>-Paar aus der Umgebung die Schlüsseldateien ersetzt, verwendet die UI zuerst ihre Schlüsseldateien und liest <code>BISCUIT_PUBLIC_KEY</code> / <code>BISCUIT_PRIVATE_KEY</code> nur, wenn kein gültiges Dateipaar existiert.</li>
 <li>
 <p>2FA: TOTP-Secrets liegen in der Datenbank, verschlüsselt mit Schlüsseln aus <code>/var/lib/bunkerweb/.totp_encryption_keys.json</code>. Die UI erzeugt sie beim ersten Start, solange diese Datei persistiert wird ist also nichts zu tun. Mit <code>TOTP_ENCRYPTION_KEYS</code> (leerzeichengetrennt oder JSON-Map) geben Sie eigene Schlüssel vor; jeder muss dann genau <strong>43 Zeichen</strong> haben, alles andere wird mit der Warnung <code>Invalid TOTP secret for key</code> verworfen und durch einen Zufallsschlüssel ersetzt. Schlüssel generieren:</p>
 <div class="highlight"><pre><span></span><code>python3<span class="w"> </span>-c<span class="w"> </span><span class="s2">"from passlib import totp; print(totp.generate_secret())"</span>
 </code></pre></div>
-<p>Recovery-Codes werden einmalig angezeigt; gehen die Verschlüsselungs-Keys verloren, werden gespeicherte TOTP-Secrets verworfen.
+<p>Recovery-Codes werden einmalig angezeigt; gehen die Verschlüsselungs-Keys verloren, sind gespeicherte TOTP-Secrets nicht mehr lesbar (den Weg zurück zeigt die Warnung unten).
 - Sessions: Standard-Leerlauf-Lebensdauer 12 h (<code>SESSION_LIFETIME_HOURS</code>), bei jeder Anfrage erneuert. Ein hartes Absolutlimit gilt über <code>SESSION_ABSOLUTE_HOURS</code> (Standard <code>168</code> = 7 Tage) — danach werden Nutzer unabhängig von Aktivität ausgeloggt. Optionale Session-ID-Rotation (<code>SESSION_ROLLING_HOURS</code>, Standard <code>0</code> = deaktiviert) erzeugt in diesem Intervall eine neue Session-ID. Sessions an IP und User-Agent gebunden; <code>CHECK_PRIVATE_IP=no</code> lockert die IP-Prüfung nur für private Netze. <code>ALWAYS_REMEMBER=yes</code> erzwingt persistente Cookies.
 - Sitzungsspeicher: Sitzungen liegen in Redis, wenn <code>USE_REDIS=yes</code> gesetzt ist, sonst in einem lokalen Cache unter <code>/var/lib/bunkerweb</code>. Ein Redis, das nicht mehr antwortet oder Schreibvorgänge ablehnt, weil es <code>maxmemory</code> erreicht hat, legt die Oberfläche nicht mehr lahm: die betroffenen Sitzungen weichen auf diesen lokalen Cache aus, der vor Redis gelesen wird, damit eine Änderung oder Löschung, die Redis nie erreicht hat, nicht von der älteren Kopie verdeckt wird, die Redis noch hält, und sie werden zurück nach Redis geschrieben, sobald es wieder antwortet. Auch eine Abmeldung oder eine Rotation der Sitzungs-ID während eines Ausfalls wird durch die Wiederherstellung nicht rückgängig gemacht, selbst wenn die Sitzung während des Redis-Ausfalls nicht gelesen werden konnte. Jeder Widerruf wird in beiden Speichern vermerkt, damit er in jedem Fall greift. Eine Verdrängung ist nicht abgedeckt, da Redis Erfolg meldet und den Schlüssel einfach nicht mehr hält; dimensionieren Sie <code>maxmemory</code> daher für die Schlüssel, die Sie behalten. Lehnt Redis eine Aktualisierung ab, wandert diese Sitzung in den lokalen Speicher und die noch in Redis liegende Kopie wird sofort entfernt, damit die Änderung nicht von der älteren Fassung verdeckt wird und ein mehrstufiger Ablauf wie 2FA nicht auf seinem vorherigen Stand hängen bleibt. Dieser lokale Cache gilt pro Host, was bei mehreren Instanzen der Oberfläche zählt: die übrigen Instanzen sehen eine in den lokalen Cache einer Instanz gewanderte Sitzung erst wieder, wenn diese Instanz sie nach Redis zurückgeschrieben hat, ein während eines Redis-Ausfalls ausgesprochener Widerruf wird nur von der Instanz durchgesetzt, die ihn ausgesprochen hat, und eine Instanz, die eine Sitzung bereits aus ihrem lokalen Cache bedient, kann das bis zu <code>SESSION_LIFETIME_HOURS</code> lang weiter tun, nachdem eine andere Instanz diese Sitzung über Redis gelöscht hat. <code>UI_USE_REDIS=no</code> nimmt allein die Oberfläche von Redis, anders als das globale <code>USE_REDIS</code>, das auch das Teilen von Sperren und Berichten zwischen Instanzen beendet.
+- Redis-TLS: Die UI liest die globalen Einstellungen <code>REDIS_SSL</code> und <code>REDIS_SSL_VERIFY</code> wie die WAF für alle ihre Redis-TLS-Verbindungen. <code>REDIS_SSL_VERIFY</code> steht standardmäßig auf <code>no</code>. Um ein Redis oder Sentinel hinter einer privaten CA zu verifizieren, setzen Sie <code>REDIS_SSL_VERIFY=yes</code> und sorgen Sie dafür, dass die UI der ausstellenden CA vertraut.
 - Login-Drosselung: Fehlgeschlagene Anmeldungen (falsches Passwort, TOTP-Code oder Wiederherstellungscode) werden pro Client-IP und pro Benutzername in der Datenbank gezählt, sodass jeder Worker und jedes UI-Replikat denselben Zähler nutzt. <code>LOGIN_MAX_ATTEMPTS</code> Fehlversuche (Standard <code>5</code>) innerhalb von <code>LOGIN_WINDOW_MINUTES</code> Minuten (Standard <code>15</code>) sperren diese IP oder diesen Benutzernamen bis <code>LOGIN_LOCKOUT_MINUTES</code> Minuten (Standard <code>15</code>) nach dem letzten Fehlversuch. Ein gesperrter Versuch erhält ein <code>429</code> mit der allgemeinen Meldung für ungültige Zugangsdaten samt Wartezeit, das Passwort wird nicht geprüft. Eine vollständige Anmeldung setzt den Zähler dieses Benutzernamens zurück. Unbekannte Benutzernamen werden mitgezählt, eine Sperre verrät also nie, ob ein Konto existiert; umgekehrt kann jeder einen bekannten Benutzernamen sperren, indem er sich damit falsch anmeldet. Die Client-IP ist die über <code>PROXY_NUMBERS</code> aus <code>X-Forwarded-*</code> ermittelte: Greifen Benutzer direkt ohne vorgeschalteten Proxy auf die UI zu, setzen Sie <code>PROXY_NUMBERS=0</code>, sonst kann ein Client seine IP fälschen und nur die Grenze pro Benutzername greift. <code>LOGIN_THROTTLE=no</code> schaltet die Drosselung ab. Bei einer schreibgeschützten Datenbank können Fehlversuche nicht gespeichert werden, daher entsteht keine neue Sperre.
 - <code>PROXY_NUMBERS</code> setzen, wenn mehrere Proxies <code>X-Forwarded-*</code> anhängen.</p>
 </li>
 </ul>
 <div class="admonition warning">
 <p class="admonition-title">2FA ist nach dem Neuerstellen des Containers weg</p>
-<p>TOTP-Secrets liegen verschlüsselt in der Datenbank, die Schlüssel zum Entschlüsseln liegen dagegen <strong>auf der Platte</strong>, nicht in der Datenbank. Bei jedem Start nimmt die UI die erste verfügbare Quelle: <code>/var/lib/bunkerweb/.totp_encryption_keys.json</code>, danach <code>TOTP_ENCRYPTION_KEYS</code> (Alias <code>TOTP_SECRETS</code>). Ist keine davon brauchbar, erzeugt sie einen neuen Zufallssatz: die gespeicherten Secrets sind nicht mehr entschlüsselbar, die Admin-Registrierung wird aus der Datenbank entfernt, und jeder Benutzer muss sich erneut registrieren.</p>
+<p>TOTP-Secrets liegen verschlüsselt in der Datenbank, die Schlüssel zum Entschlüsseln liegen dagegen <strong>auf der Platte</strong>, nicht in der Datenbank. Bei jedem Start nimmt die UI die erste verfügbare Quelle: <code>/var/lib/bunkerweb/.totp_encryption_keys.json</code>, danach <code>TOTP_ENCRYPTION_KEYS</code> (Alias <code>TOTP_SECRETS</code>). Ist keine davon gesetzt, erzeugt sie einen neuen Zufallssatz: die gespeicherten Secrets sind nicht mehr entschlüsselbar, die Admin-Registrierung wird aus der Datenbank entfernt, und jeder Benutzer muss sich erneut registrieren.</p>
 <p>Ein Container-Neustart ist unkritisch. Verloren gehen die Schlüssel erst mit dem Dateisystem des Containers: <code>docker compose down</code> und dann <code>up</code>, ein Neuerstellen nach Image- oder Env-Änderung, <code>docker rm</code> oder ein neuer Pod. Ein persistentes Volume auf <code>/data</code> im Container <code>bw-ui</code> genügt, und alle Beispiele auf dieser Seite tun das: die Schlüssel werden beim ersten Start erzeugt und in <code>/data/lib</code> aufbewahrt, womit <code>TOTP_ENCRYPTION_KEYS</code> optional bleibt.</p>
-<p>Setzen Sie die Variable nur selbst, wenn sich dieses Volume nicht persistieren lässt oder Sie die Rotation steuern wollen. Dann auf die Länge achten: ein Platzhalter wie <code>changeme</code> ist <strong>kein</strong> gültiger Schlüssel — Schlüssel haben 43 Zeichen, wie sie <code>generate_secret()</code> aus <code>passlib</code> erzeugt. Ein ungültiger Wert wird verworfen und durch einen Zufallsschlüssel ersetzt und verhindert zusätzlich, anders als eine nicht gesetzte Variable, das Zurücksetzen der Admin-Registrierung; 2FA bleibt dann unbrauchbar, bis es <a href="../troubleshooting/#web-ui">manuell entfernt</a> wird. Rotation ist über eine JSON-Map möglich: alte Schlüssel neben dem neuen behalten, dann bleiben bestehende Registrierungen gültig.</p>
+<p>Setzen Sie die Variable nur selbst, wenn sich dieses Volume nicht persistieren lässt oder Sie die Rotation steuern wollen. Dann auf die Länge achten: ein Platzhalter wie <code>changeme</code> ist <strong>kein</strong> gültiger Schlüssel — Schlüssel haben 43 Zeichen, wie sie <code>generate_secret()</code> aus <code>passlib</code> erzeugt. Ein ungültiger Wert wird verworfen und durch einen Zufallsschlüssel ersetzt; anders als eine nicht gesetzte Variable entfernt er die Admin-Registrierung nicht, aber die gespeicherten Secrets bleiben unlesbar und TOTP-Codes werden abgelehnt, bis die ursprünglichen Schlüssel wieder da sind. Stellen Sie sie wieder her, wenn Sie sie noch haben. Andernfalls melden Sie sich mit einem Recovery-Code an. Erneuern Sie im Profil die Recovery-Codes mit Ihrem aktuellen Passwort (es wird kein Code verlangt), schalten Sie die Zwei-Faktor-Authentifizierung mit dem Passwort und einem neuen Code aus und registrieren Sie sich erneut. Ein <a href="../troubleshooting/#web-ui">manuelles Zurücksetzen</a> ist nur nötig, wenn Sie weder die Schlüssel wiederherstellen noch sich anmelden können. Rotation ist über eine JSON-Map möglich: alte Schlüssel neben dem neuen behalten, dann bleiben bestehende Registrierungen gültig.</p>
 </div>
 <div class="admonition tip">
 <p class="admonition-title">Vorgehashtes Admin-Passwort</p>
@@ -1620,8 +1641,8 @@ sudo<span class="w"> </span>systemctl<span class="w"> </span>restart<span class=
 </tr>
 <tr>
 <td><code>BISCUIT_PUBLIC_KEY</code>, <code>BISCUIT_PRIVATE_KEY</code></td>
-<td>Biscuit-Keys (hex) für UI-Tokens</td>
-<td>Hex-Strings</td>
+<td>Optionales Biscuit-Schlüsselpaar für UI-Tokens; wird nur gelesen, wenn keine gültigen Schlüsseldateien existieren</td>
+<td>Die Strings <code>ed25519-private/…</code> und <code>ed25519/…</code> eines Schlüsselpaars</td>
 <td>auto-generiert &amp; gespeichert</td>
 </tr>
 <tr>
@@ -1816,22 +1837,48 @@ sudo<span class="w"> </span>systemctl<span class="w"> </span>restart<span class=
 </ul>
 <p>Beispiel <code>syslog-ng.conf</code> für programmbezogene Logs:</p>
 <div class="highlight"><pre><span></span><code>@version: 4.10
-source s_net { udp(ip("0.0.0.0")); };
-template t_imp { template("$MSG\n"); template_escape(no); };
-destination d_dyna_file {
-  file("/var/log/bunkerweb/${PROGRAM}.log"
-       template(t_imp) owner("101") group("101")
-       dir_owner("root") dir_group("101")
-       perm(0440) dir_perm(0770) create_dirs(yes));
+
+source s_net {
+  udp(
+    ip("0.0.0.0")
+  );
 };
-log { source(s_net); destination(d_dyna_file); };
+
+template t_imp {
+  template("$MSG\n");
+  template_escape(no);
+};
+
+destination d_dyna_file {
+  file(
+    "/var/log/bunkerweb/${PROGRAM}.log"
+    template(t_imp)
+    owner("101")
+    group("101")
+    dir_owner("root")
+    dir_group("101")
+    perm(0440)
+    dir_perm(0770)
+    create_dirs(yes)
+    logrotate(
+      enable(yes),
+      size(100MB),
+      rotations(7)
+    )
+  );
+};
+
+log {
+  source(s_net);
+  destination(d_dyna_file);
+};
 </code></pre></div>
 <h2 id="fahigkeiten">Fähigkeiten<a class="headerlink" href="#fahigkeiten" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Dashboard für Requests, Bans, Cache und Jobs; Instanzen neu starten/reloaden.</li>
 <li>Dienste und globale Einstellungen anlegen/ändern/löschen mit Validierung gegen Plugin-Schemata.</li>
 <li>Eigene Konfigurationen (NGINX/ModSecurity) und Plugins (extern oder PRO) hochladen und verwalten.</li>
-<li>Logs einsehen, Reports durchsuchen, Cache-Artefakte inspizieren.</li>
+<li>Reports durchsuchen und Cache-Artefakte inspizieren. Ab 1.6.19 können nur Superadministratoren Logs einsehen, live verfolgen oder herunterladen.</li>
 <li>UI-User, Rollen, Sessions und TOTP samt Recovery-Codes verwalten.</li>
 <li>Upgrade auf BunkerWeb PRO und Lizenzstatus in der dedizierten Seite einsehen.</li>
 </ul>

@@ -1287,7 +1287,7 @@ app3.example.com_USE_BAD_BEHAVIOR=no
 </figure>
 <div class="admonition info">
 <p class="admonition-title">Weiterführende Informationen</p>
-<p>Konkrete Beispiele für den Multisite-Modus finden Sie in den <a href="../advanced/">fortgeschrittenen Nutzungen</a> der Dokumentation und im <a href="https://github.com/bunkerity/bunkerweb/tree/v1.6.18/examples">Beispiele</a>-Verzeichnis des Repositorys.</p>
+<p>Konkrete Beispiele für den Multisite-Modus finden Sie in den <a href="../advanced/">fortgeschrittenen Nutzungen</a> der Dokumentation und im <a href="https://github.com/bunkerity/bunkerweb/tree/v1.6.19/examples">Beispiele</a>-Verzeichnis des Repositorys.</p>
 </div>
 <h2 id="custom-configurations">Benutzerdefinierte Konfigurationen<a class="headerlink" href="#custom-configurations" title="Permanent link">&para;</a></h2>
 <p>Um einzigartige Herausforderungen zu bewältigen und spezifische Anwendungsfälle zu bedienen, bietet BunkerWeb die Flexibilität von benutzerdefinierten Konfigurationen. Während die bereitgestellten Einstellungen und <a href="../plugins/">externen Plugins</a> eine breite Palette von Szenarien abdecken, kann es Situationen geben, die zusätzliche Anpassungen erfordern.</p>
@@ -1302,7 +1302,7 @@ app3.example.com_USE_BAD_BEHAVIOR=no
 </figure>
 <div class="admonition info">
 <p class="admonition-title">Weiterführende Informationen</p>
-<p>Konkrete Beispiele für benutzerdefinierte Konfigurationen finden Sie in den <a href="../advanced/#custom-configurations">fortgeschrittenen Nutzungen</a> der Dokumentation und im <a href="https://github.com/bunkerity/bunkerweb/tree/v1.6.18/examples">Beispiele</a>-Verzeichnis des Repositorys.</p>
+<p>Konkrete Beispiele für benutzerdefinierte Konfigurationen finden Sie in den <a href="../advanced/#custom-configurations">fortgeschrittenen Nutzungen</a> der Dokumentation und im <a href="https://github.com/bunkerity/bunkerweb/tree/v1.6.19/examples">Beispiele</a>-Verzeichnis des Repositorys.</p>
 </div>
 <h2 id="datenbank">Datenbank<a class="headerlink" href="#datenbank" title="Permanent link">&para;</a></h2>
 <p>BunkerWeb speichert seine aktuelle Konfiguration sicher in einer Backend-Datenbank, die wesentliche Daten für einen reibungslosen Betrieb enthält. Die folgenden Informationen werden in der Datenbank gespeichert:</p>
@@ -1356,22 +1356,22 @@ app3.example.com_USE_BAD_BEHAVIOR=no
 <tr>
 <td style="text-align: left;"><strong>Docker</strong></td>
 <td style="text-align: left;">✅ <code>v18</code> und früher</td>
-<td style="text-align: left;">✅ <code>v12</code> und früher</td>
-<td style="text-align: left;">✅ <code>v9</code> und früher</td>
+<td style="text-align: left;">✅ <code>v13</code> und früher</td>
+<td style="text-align: left;">✅ <code>v26</code> und früher</td>
 <td style="text-align: left;">✅ Unterstützt</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong>Kubernetes</strong></td>
 <td style="text-align: left;">✅ <code>v18</code> und früher</td>
-<td style="text-align: left;">✅ <code>v12</code> und früher</td>
-<td style="text-align: left;">✅ <code>v9</code> und früher</td>
+<td style="text-align: left;">✅ <code>v13</code> und früher</td>
+<td style="text-align: left;">✅ <code>v26</code> und früher</td>
 <td style="text-align: left;">✅ Unterstützt</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong>Autoconf</strong></td>
 <td style="text-align: left;">✅ <code>v18</code> und früher</td>
-<td style="text-align: left;">✅ <code>v12</code> und früher</td>
-<td style="text-align: left;">✅ <code>v9</code> und früher</td>
+<td style="text-align: left;">✅ <code>v13</code> und früher</td>
+<td style="text-align: left;">✅ <code>v26</code> und früher</td>
 <td style="text-align: left;">✅ Unterstützt</td>
 </tr>
 <tr>
@@ -1387,6 +1387,8 @@ app3.example.com_USE_BAD_BEHAVIOR=no
 <p class="admonition-title">Hinweise</p>
 <ul>
 <li><strong>PostgreSQL</strong>: Alpine-basierte Images, einschließlich des all-in-one-Images, enthalten jetzt den <code>v18</code>-Client; daher werden <code>v18</code> und frühere Versionen standardmäßig unterstützt.</li>
+<li><strong>MariaDB</strong>: Die Alpine-basierten Images enthalten den MariaDB-Client <code>v11.8</code>. Damit lassen sich auch MariaDB-Server der Version <code>v13</code> sichern und wiederherstellen.</li>
+<li><strong>MySQL</strong>: Die Alpine-basierten Images verwenden den MariaDB-Client auch für MySQL. Die integrierte Sicherung und Wiederherstellung unterstützt MySQL <code>v9</code> (einschließlich <code>9.7</code> LTS) und die neuen, nach Jahr nummerierten Innovation-Releases <code>26.x</code>.</li>
 <li><strong>Linux</strong>: Die Unterstützung hängt von den Paketen Ihrer Distribution ab. Bei Bedarf können Sie Datenbank-Clients manuell aus den Hersteller-Repositorys installieren (dies ist bei RHEL normalerweise erforderlich). Ist die Hauptversion des PostgreSQL-Servers neuer als die des Linux-Clients <code>pg_dump</code>, schlagen Sicherungen mit <code>server version mismatch</code> fehl; installieren Sie einen passenden Client aus dem <a href="../integrations/#debian-ubuntu-postgresql-backups">PGDG-Repository</a>.</li>
 <li><strong>SQLite</strong>: Wird mit den Paketen ausgeliefert und ist sofort einsatzbereit.</li>
 </ul>
@@ -1435,7 +1437,7 @@ app3.example.com_USE_BAD_BEHAVIOR=no
 <p>BunkerWeb nutzt die Leistungsfähigkeit von Vorlagen, um den Konfigurationsprozess zu vereinfachen und die Flexibilität zu erhöhen. Vorlagen bieten einen strukturierten und standardisierten Ansatz zur Definition von Einstellungen und benutzerdefinierten Konfigurationen, der Konsistenz und Benutzerfreundlichkeit gewährleistet.</p>
 <ul>
 <li>
-<p><strong>Vordefinierte Vorlagen</strong>: Die Community-Version bietet drei vordefinierte Vorlagen, die gängige benutzerdefinierte Konfigurationen und Einstellungen zusammenfassen. Diese Vorlagen dienen als Ausgangspunkt für die Konfiguration von BunkerWeb und ermöglichen eine schnelle Einrichtung und Bereitstellung. Die vordefinierten Vorlagen sind die folgenden:</p>
+<p><strong>Vordefinierte Vorlagen</strong>: BunkerWeb enthält zwei dienstspezifische Vorlagen, <code>api</code> für die BunkerWeb-API und <code>ui</code> für die Weboberfläche, sowie drei allgemeine Sicherheitsprofile:</p>
 <ul>
 <li><strong>low</strong>: Eine grundlegende Vorlage, die wesentliche Einstellungen für den Schutz von Webanwendungen bietet.</li>
 <li><strong>medium</strong>: Eine ausgewogene Vorlage, die eine Mischung aus Sicherheitsfunktionen und Leistungsoptimierungen bietet.</li>
@@ -1493,8 +1495,8 @@ app3.example.com_USE_BAD_BEHAVIOR=no
 <span class="w">    </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Vorlagenname"</span><span class="p">,</span>
 <span class="w">    </span><span class="c1">// optional</span>
 <span class="w">    </span><span class="nt">"settings"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
-<span class="w">        </span><span class="nt">"EINSTELLUNG_1"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Wert"</span><span class="p">,</span>
-<span class="w">        </span><span class="nt">"EINSTELLUNG_2"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Wert"</span>
+<span class="w">        </span><span class="nt">"SETTING_1"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Wert"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"SETTING_2"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Wert"</span>
 <span class="w">    </span><span class="p">},</span>
 <span class="w">    </span><span class="c1">// optional</span>
 <span class="w">    </span><span class="nt">"configs"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
@@ -1508,7 +1510,7 @@ app3.example.com_USE_BAD_BEHAVIOR=no
 <span class="w">            </span><span class="nt">"title"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Titel 1"</span><span class="p">,</span>
 <span class="w">            </span><span class="nt">"subtitle"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Untertitel 1"</span><span class="p">,</span>
 <span class="w">            </span><span class="nt">"settings"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
-<span class="w">                </span><span class="s2">"EINSTELLUNG_1"</span>
+<span class="w">                </span><span class="s2">"SETTING_1"</span>
 <span class="w">            </span><span class="p">],</span>
 <span class="w">            </span><span class="nt">"configs"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
 <span class="w">                </span><span class="s2">"modsec-crs/custom_rules.conf"</span>
@@ -1518,7 +1520,7 @@ app3.example.com_USE_BAD_BEHAVIOR=no
 <span class="w">            </span><span class="nt">"title"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Titel 2"</span><span class="p">,</span>
 <span class="w">            </span><span class="nt">"subtitle"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Untertitel 2"</span><span class="p">,</span>
 <span class="w">            </span><span class="nt">"settings"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
-<span class="w">                </span><span class="s2">"EINSTELLUNG_2"</span>
+<span class="w">                </span><span class="s2">"SETTING_2"</span>
 <span class="w">            </span><span class="p">],</span>
 <span class="w">            </span><span class="nt">"configs"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
 <span class="w">                </span><span class="s2">"modsec/false_positives.conf"</span>

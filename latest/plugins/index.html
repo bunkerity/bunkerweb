@@ -1407,7 +1407,7 @@ chmod<span class="w"> </span>-R<span class="w"> </span><span class="m">770</span
 <div class="highlight"><pre><span></span><code><span class="nt">services</span><span class="p">:</span>
 <span class="nn">...</span>
 <span class="w">  </span><span class="nt">bw-scheduler</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-scheduler:1.6.18</span>
+<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-scheduler:1.6.19</span>
 <span class="w">    </span><span class="nt">volumes</span><span class="p">:</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">./bw-data:/data</span>
 <span class="nn">...</span>
@@ -1429,7 +1429,7 @@ cp<span class="w"> </span>-rp<span class="w"> </span>./bunkerweb-plugins/*<span 
 <div class="highlight"><pre><span></span><code><span class="nt">services</span><span class="p">:</span>
 <span class="nn">...</span>
 <span class="w">  </span><span class="nt">bw-scheduler</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-scheduler:1.6.18</span>
+<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-scheduler:1.6.19</span>
 <span class="w">    </span><span class="nt">volumes</span><span class="p">:</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">./bw-data:/data</span>
 <span class="nn">...</span>
@@ -1460,7 +1460,7 @@ cp<span class="w"> </span>-rp<span class="w"> </span>./bunkerweb-plugins/*<span 
 <div class="highlight"><pre><span></span><code><span class="nt">services</span><span class="p">:</span>
 <span class="nn">...</span>
 <span class="w">  </span><span class="nt">bw-scheduler</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-scheduler:1.6.18</span>
+<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-scheduler:1.6.19</span>
 <span class="w">    </span><span class="nt">volumes</span><span class="p">:</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/shared/bw-plugins:/data/plugins</span>
 <span class="nn">...</span>
@@ -1476,9 +1476,9 @@ cp<span class="w"> </span>-rp<span class="w"> </span>./bunkerweb-plugins/*<span 
 <span class="nt">spec</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">accessModes</span><span class="p">:</span>
 <span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ReadWriteOnce</span>
-<span class="nt">resources</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">requests</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">storage</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">5Gi</span>
+<span class="w">  </span><span class="nt">resources</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">requests</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">storage</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">5Gi</span>
 </code></pre></div>
 <p>You can now add the volume mount and an init container to automatically provision the volume :</p>
 <div class="highlight"><pre><span></span><code><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">apps/v1</span>
@@ -1500,7 +1500,7 @@ cp<span class="w"> </span>-rp<span class="w"> </span>./bunkerweb-plugins/*<span 
 <span class="w">      </span><span class="nt">serviceAccountName</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">sa-bunkerweb</span>
 <span class="w">      </span><span class="nt">containers</span><span class="p">:</span>
 <span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerweb-scheduler</span>
-<span class="w">          </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-scheduler:1.6.18</span>
+<span class="w">          </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-scheduler:1.6.19</span>
 <span class="w">          </span><span class="nt">imagePullPolicy</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Always</span>
 <span class="w">          </span><span class="nt">env</span><span class="p">:</span>
 <span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">KUBERNETES_MODE</span>
@@ -1537,7 +1537,7 @@ chown<span class="w"> </span>-R<span class="w"> </span>nginx:nginx<span class="w
 <h3 id="structure">Structure<a class="headerlink" href="#structure" title="Permanent link">&para;</a></h3>
 <div class="admonition tip">
 <p class="admonition-title">Existing plugins</p>
-<p>If the documentation is not enough, you can have a look at the existing source code of <a href="https://github.com/bunkerity/bunkerweb-plugins">official plugins</a> and the <a href="https://github.com/bunkerity/bunkerweb/tree/v1.6.18/src/common/core">core plugins</a> (already included in BunkerWeb but they are plugins, technically speaking).</p>
+<p>If the documentation is not enough, you can have a look at the existing source code of <a href="https://github.com/bunkerity/bunkerweb-plugins">official plugins</a> and the <a href="https://github.com/bunkerity/bunkerweb/tree/v1.6.19/src/common/core">core plugins</a> (already included in BunkerWeb but they are plugins, technically speaking).</p>
 </div>
 <p>What a plugin structure looks like:
 <div class="highlight"><pre><span></span><code>plugin /
@@ -1924,7 +1924,7 @@ chown<span class="w"> </span>-R<span class="w"> </span>nginx:nginx<span class="w
 </code></pre></div>
 <p>Return <code>"drop"</code> to abort the handshake, <code>"detect"</code> to only log that it would be dropped, or nothing to let it through. An error or any other value lets the handshake through. The function runs for every handshake, exactly once, and <strong>must not yield</strong>: no Redis, no cosocket, no <code>ngx.var</code>, no <code>resty.lock</code>, no sleep. Shared dictionary calls and <code>ngx.timer.at(0, ...)</code> are fine. The order of the plugins that export it follows <code>PLUGINS_ORDER_SSL_CLIENT_HELLO</code>. A plugin that exports <code>client_hello</code> is not called through its <code>ssl_client_hello_default</code> method on the default server. Plugins can detect support with <code>pcall(require, "bunkerweb.banlease")</code> and <code>banlease.CLIENT_HELLO_PLUGIN_HOOK == 1</code>.</p>
 <h4 id="libraries">Libraries<a class="headerlink" href="#libraries" title="Permanent link">&para;</a></h4>
-<p>All directives from <a href="https://github.com/openresty/lua-nginx-module">NGINX LUA module</a> and are available and <a href="https://github.com/openresty/stream-lua-nginx-module">NGINX stream LUA module</a>. On top of that, you can use the LUA libraries included within BunkerWeb : see <a href="https://github.com/bunkerity/bunkerweb/blobsrc/deps/clone.sh">this script</a> for the complete list.</p>
+<p>All directives from <a href="https://github.com/openresty/lua-nginx-module">NGINX LUA module</a> and are available and <a href="https://github.com/openresty/stream-lua-nginx-module">NGINX stream LUA module</a>. On top of that, you can use the LUA libraries included within BunkerWeb : see the <a href="https://github.com/bunkerity/bunkerweb/blob/v1.6.19/src/deps/deps.json">dependency manifest</a> for the complete list.</p>
 <p>If you need additional libraries, you can put them in the root folder of the plugin and access them by prefixing them with your plugin ID. Here is an example file named <strong>mylibrary.lua</strong> :</p>
 <div class="highlight"><pre><span></span><code><span class="kd">local</span><span class="w"> </span><span class="nv">_M</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{}</span>
 
@@ -1985,7 +1985,7 @@ chown<span class="w"> </span>-R<span class="w"> </span>nginx:nginx<span class="w
 </code></pre></div>
 <div class="admonition tip">
 <p class="admonition-title">More examples</p>
-<p>If you want to see the full list of available functions, you can have a look at the files present in the <a href="https://github.com/bunkerity/bunkerweb/tree/v1.6.18/src/bw/lua/bunkerweb">lua directory</a> of the repository.</p>
+<p>If you want to see the full list of available functions, you can have a look at the files present in the <a href="https://github.com/bunkerity/bunkerweb/tree/v1.6.19/src/bw/lua/bunkerweb">lua directory</a> of the repository.</p>
 </div>
 <h3 id="jobs">Jobs<a class="headerlink" href="#jobs" title="Permanent link">&para;</a></h3>
 <p>BunkerWeb uses an internal job scheduler for periodic tasks like renewing certificates with certbot, downloading blacklists, downloading MMDB files, ... You can add tasks of your choice by putting them inside a subfolder named <strong>jobs</strong> and listing them in the <strong>plugin.json</strong> metadata file. Don't forget to add the execution permissions for everyone to avoid any problems when a user is cloning and installing your plugin.</p>
@@ -2000,7 +2000,7 @@ chown<span class="w"> </span>-R<span class="w"> </span>nginx:nginx<span class="w
 <li><strong>API</strong>: <code>GET /cache/{service}/{plugin}/{job}/{file}</code> returns <code>403</code> unless the caller authenticated with HTTP Basic as an API administrator or with the <code>API_TOKEN</code>. A Biscuit token is refused even when it was issued to an administrator. <code>GET /cache?with_data=true</code> omits <code>data</code> and <code>printable</code> for such entries and keeps the metadata (name, checksum, last update). <code>DELETE</code> is unchanged.</li>
 <li><strong>Web UI</strong>: viewing and downloading return <code>403</code> unless the user is a super administrator (the <code>admin</code> flag, not an assigned role). The cache page still lists the entry.</li>
 </ul>
-<p>The restriction applies to reading through the API and the web UI. It does not encrypt the stored bytes, does not hide the name or the checksum, and does not change how the scheduler restores the file. Entries already named <code>secret</code> or <code>*.secret</code>, and a few core entries that hold private keys or credentials under fixed names (including the upstream mTLS client keys and the failover backup archive, which bundles the whole job cache), are restricted from 1.6.18 on, without any rename.</p>
+<p>The restriction applies to reading through the API and the web UI. It does not encrypt the stored bytes, does not hide the name or the checksum, and does not change how the scheduler restores the file. Entries already named <code>secret</code> or <code>*.secret</code>, and a few core entries that hold private keys or credentials under fixed names (including the upstream mTLS client keys and the failover backup archive, which bundles the whole job cache), are restricted from 1.6.18 on, without any rename. From 1.6.19 on, the Let's Encrypt DNS credentials and certificate archive, the PRO ACME archive and the PRO Prometheus exporter key pair are restricted too.</p>
 <p>To rely on the restriction, detect it, because an older core serves every entry to any API caller holding a <code>cache_read</code> Biscuit:</p>
 <div class="highlight"><pre><span></span><code><span class="k">try</span><span class="p">:</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">common_utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">SENSITIVE_JOB_CACHE_SUPPORTED</span>  <span class="c1"># type: ignore</span>
@@ -2212,6 +2212,7 @@ chown<span class="w"> </span>-R<span class="w"> </span>nginx:nginx<span class="w
     <span class="k">return</span> <span class="n">render_template</span><span class="p">(</span><span class="s1">'my_blueprint.html'</span><span class="p">)</span>
 </code></pre></div>
 <p>In this example, a blueprint named <code>my_blueprint</code> is created, and a route <code>/my_blueprint</code> is defined within it.</p>
+<p>A blueprint whose name differs from its plugin id can set <code>menu_entry = {"plugin": "&lt;plugin id&gt;", "label": "&lt;text&gt;", "i18n": "&lt;key&gt;"}</code> on the blueprint object (<code>i18n</code> is optional: it is the translation key of the label). The sidebar then shows the label with the plugin's icon.</p>
 <h4 id="overriding-an-existing-blueprint">Overriding an Existing Blueprint<a class="headerlink" href="#overriding-an-existing-blueprint" title="Permanent link">&para;</a></h4>
 <p>Blueprints can also override existing ones to modify or extend functionality. To do this, ensure that the new blueprint has the same name as the one you're overriding and register it after the original.</p>
 <p><strong>Example: Overriding an Existing Blueprint</strong></p>

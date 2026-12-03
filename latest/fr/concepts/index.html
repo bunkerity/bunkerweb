@@ -1287,7 +1287,7 @@ app3.example.com_USE_BAD_BEHAVIOR=no
 </figure>
 <div class="admonition info">
 <p class="admonition-title">Aller plus loin</p>
-<p>Vous trouverez des exemples concrets du mode multisite dans la section <a href="../advanced/">Utilisations avancées</a> de la documentation et dans le répertoire <a href="https://github.com/bunkerity/bunkerweb/tree/v1.6.18/examples">examples</a> du dépôt.</p>
+<p>Vous trouverez des exemples concrets du mode multisite dans la section <a href="../advanced/">Utilisations avancées</a> de la documentation et dans le répertoire <a href="https://github.com/bunkerity/bunkerweb/tree/v1.6.19/examples">examples</a> du dépôt.</p>
 </div>
 <h2 id="custom-configurations">Configurations personnalisées<a class="headerlink" href="#custom-configurations" title="Permanent link">&para;</a></h2>
 <p>Pour relever des défis uniques et répondre à des cas d'utilisation spécifiques, BunkerWeb offre la flexibilité de configurations personnalisées. Bien que les paramètres fournis et les <a href="../plugins/">plug-ins externes</a> couvrent un large éventail de scénarios, il peut y avoir des situations qui nécessitent une personnalisation supplémentaire.</p>
@@ -1302,7 +1302,7 @@ app3.example.com_USE_BAD_BEHAVIOR=no
 </figure>
 <div class="admonition info">
 <p class="admonition-title">Aller plus loin</p>
-<p>Vous trouverez des exemples concrets de configurations personnalisées dans la section <a href="../advanced/#custom-configurations">Utilisations avancées</a> de la documentation et dans le répertoire <a href="https://github.com/bunkerity/bunkerweb/tree/v1.6.18/examples">examples</a> du dépôt.</p>
+<p>Vous trouverez des exemples concrets de configurations personnalisées dans la section <a href="../advanced/#custom-configurations">Utilisations avancées</a> de la documentation et dans le répertoire <a href="https://github.com/bunkerity/bunkerweb/tree/v1.6.19/examples">examples</a> du dépôt.</p>
 </div>
 <h2 id="base-de-donnees">Base de données<a class="headerlink" href="#base-de-donnees" title="Permanent link">&para;</a></h2>
 <p>BunkerWeb stocke en toute sécurité sa configuration actuelle dans une base de données backend, qui contient des données essentielles pour un fonctionnement sans faille. Les informations suivantes sont stockées dans la base de données:</p>
@@ -1329,16 +1329,16 @@ app3.example.com_USE_BAD_BEHAVIOR=no
 <p>Si vous utilisez l'interface Web pour l'administration quotidienne, nous recommandons de migrer vers un moteur de base de données externe (PostgreSQL ou MySQL/MariaDB) plutôt que de rester sur SQLite. Les moteurs externes gèrent mieux les requêtes simultanées et la croissance à long terme, en particulier dans les environnements multi-utilisateurs.</p>
 </div>
 <p>La configuration de la base de données est simple à l'aide du <code>DATABASE_URI</code> paramètre, qui suit les formats spécifiés pour chaque base de données prise en charge:</p>
-<div class="admonition avertissement">
-<p class="admonition-title">Avertissement</p>
+<div class="admonition warning">
+<p class="admonition-title">Warning</p>
 <p>Lors de l'utilisation de l'intégration Docker, vous devez définir la <code>DATABASE_URI</code> variable d'environnement dans tous les conteneurs BunkerWeb (à l'exception du conteneur BunkerWeb lui-même), afin de vous assurer que tous les composants peuvent accéder correctement à la base de données. Ceci est crucial pour maintenir l'intégrité et la fonctionnalité du système.</p>
-<p>In all cases, ensure that <code>DATABASE_URI</code> is set before starting BunkerWeb, as it is required for proper operation.</p>
+<p>Dans tous les cas, assurez-vous que <code>DATABASE_URI</code> est défini avant de démarrer BunkerWeb, car il est nécessaire à son bon fonctionnement.</p>
 </div>
 <ul>
 <li><strong>SQLite</strong>: <code>sqlite:///var/lib/bunkerweb/db.sqlite3</code></li>
 <li><strong>MariaDB</strong>: <code>mariadb+pymysql://bunkerweb:changeme@bw-db:3306/db</code></li>
 <li><strong>MySQL</strong>: <code>mysql+pymysql://bunkerweb:changeme@bw-db:3306/db</code></li>
-<li><strong>PostgreSQL :</strong> <code>postgresql://bunkerweb:changeme@bw-db:5432/db</code></li>
+<li><strong>PostgreSQL</strong>: <code>postgresql://bunkerweb:changeme@bw-db:5432/db</code></li>
 </ul>
 <p>En spécifiant l'URI de base de données appropriée dans la configuration, vous pouvez intégrer de manière transparente BunkerWeb à votre backend de base de données préféré, garantissant ainsi un stockage efficace et fiable de vos données de configuration.</p>
 <h3 id="matrice-de-compatibilite-des-bases-de-donnees">Matrice de compatibilité des bases de données<a class="headerlink" href="#matrice-de-compatibilite-des-bases-de-donnees" title="Permanent link">&para;</a></h3>
@@ -1356,22 +1356,22 @@ app3.example.com_USE_BAD_BEHAVIOR=no
 <tr>
 <td style="text-align: left;"><strong>Docker</strong></td>
 <td style="text-align: left;">✅ <code>v18</code> et antérieures</td>
-<td style="text-align: left;">✅ <code>v12</code> et antérieures</td>
-<td style="text-align: left;">✅ <code>v9</code> et antérieures</td>
+<td style="text-align: left;">✅ <code>v13</code> et antérieures</td>
+<td style="text-align: left;">✅ <code>v26</code> et antérieures</td>
 <td style="text-align: left;">✅ Pris en charge</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong>Kubernetes</strong></td>
 <td style="text-align: left;">✅ <code>v18</code> et antérieures</td>
-<td style="text-align: left;">✅ <code>v12</code> et antérieures</td>
-<td style="text-align: left;">✅ <code>v9</code> et antérieures</td>
+<td style="text-align: left;">✅ <code>v13</code> et antérieures</td>
+<td style="text-align: left;">✅ <code>v26</code> et antérieures</td>
 <td style="text-align: left;">✅ Pris en charge</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong>Autoconf</strong></td>
 <td style="text-align: left;">✅ <code>v18</code> et antérieures</td>
-<td style="text-align: left;">✅ <code>v12</code> et antérieures</td>
-<td style="text-align: left;">✅ <code>v9</code> et antérieures</td>
+<td style="text-align: left;">✅ <code>v13</code> et antérieures</td>
+<td style="text-align: left;">✅ <code>v26</code> et antérieures</td>
 <td style="text-align: left;">✅ Pris en charge</td>
 </tr>
 <tr>
@@ -1387,6 +1387,8 @@ app3.example.com_USE_BAD_BEHAVIOR=no
 <p class="admonition-title">Remarques</p>
 <ul>
 <li><strong>PostgreSQL</strong> : les images basées sur Alpine, y compris all-in-one, incluent désormais le client <code>v18</code> ; <code>v18</code> et les versions antérieures sont donc pris en charge par défaut.</li>
+<li><strong>MariaDB</strong> : les images basées sur Alpine incluent le client <code>v11.8</code>, qui fonctionne avec les serveurs MariaDB <code>v13</code>, y compris pour la sauvegarde et la restauration intégrées.</li>
+<li><strong>MySQL</strong> : les images basées sur Alpine utilisent le client MariaDB pour les sauvegardes, qui fonctionne avec MySQL <code>v9</code> (<code>9.7</code> LTS) et <code>26.x</code> (les nouvelles versions Innovation basées sur l'année), y compris pour la sauvegarde et la restauration intégrées.</li>
 <li><strong>Linux</strong> : La prise en charge dépend des paquets de votre distribution. Si nécessaire, vous pouvez installer les clients de base de données manuellement à partir des dépôts des fournisseurs (cela est généralement nécessaire pour RHEL). Si la version majeure du serveur PostgreSQL est plus récente que celle du client Linux <code>pg_dump</code>, les sauvegardes échouent avec <code>server version mismatch</code> ; installez un client correspondant depuis le <a href="../integrations/#debian-ubuntu-postgresql-backups">dépôt PGDG</a>.</li>
 <li><strong>SQLite</strong> : Est livré avec les paquets et est prêt à l'emploi.</li>
 </ul>
@@ -1435,7 +1437,7 @@ app3.example.com_USE_BAD_BEHAVIOR=no
 <p>BunkerWeb exploite la puissance des modèles pour simplifier le processus de configuration et améliorer la flexibilité. Les modèles offrent une approche structurée et standardisée de la définition des paramètres et des configurations personnalisées, garantissant ainsi la cohérence et la facilité d'utilisation.</p>
 <ul>
 <li>
-<p><strong>Modèles prédéfinis</strong>: la version communautaire propose trois modèles prédéfinis qui encapsulent les configurations et paramètres personnalisés courants. Ces modèles servent de point de départ pour la configuration de BunkerWeb, permettant une configuration et un déploiement rapides. Les modèles prédéfinis sont les suivants:</p>
+<p><strong>Modèles prédéfinis</strong>: BunkerWeb fournit deux modèles propres à un service, <code>api</code> pour l’API BunkerWeb et <code>ui</code> pour l’interface web, ainsi que trois profils de sécurité généraux :</p>
 <ul>
 <li><strong>low</strong>: modèle de base qui fournit des paramètres essentiels pour la protection des applications Web.</li>
 <li><strong>medium</strong>: un modèle équilibré qui offre un mélange de fonctionnalités de sécurité et d'optimisations de performances.</li>

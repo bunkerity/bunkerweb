@@ -972,6 +972,28 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#user-field-of-the-default-access-log" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        User field of the default access log
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#changes-that-can-break-an-upgrade-to-1619" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Changes that can break an upgrade to 1.6.19
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#procedure" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1238,6 +1260,17 @@
 <h2 id="upgrade-from-16x">Upgrade from 1.6.X<a class="headerlink" href="#upgrade-from-16x" title="Permanent link">&para;</a></h2>
 <h3 id="two-factor-authentication-replay-protection">Two-factor authentication replay protection<a class="headerlink" href="#two-factor-authentication-replay-protection" title="Permanent link">&para;</a></h3>
 <p>Upgrade every Web UI replica together: replay protection for two-factor codes is now stored in the shared database and only covers replicas running this version. During the migration, an already displayed authentication code may be rejected for up to 33 seconds; use a newer code after that interval. Keep the existing TOTP encryption keys available to every UI replica, as described in <a href="../troubleshooting/#web-ui">Web UI troubleshooting</a>. The replay counter does not replace those keys. While the database is read-only, codes are accepted without replay protection until it becomes writable again.</p>
+<h3 id="user-field-of-the-default-access-log">User field of the default access log<a class="headerlink" href="#user-field-of-the-default-access-log" title="Permanent link">&para;</a></h3>
+<p>The default <code>LOG_FORMAT</code> now prints <code>$bw_log_user</code> where it printed <code>$remote_user</code>. The line keeps the same fields, but the value changes: a name set by a login plugin (authentication basic, PRO login plugins) now appears, and a name sent in an <code>Authorization: Basic</code> header that holds anything but letters, digits and <code>. @ + _ % -</code>, or is longer than 256 characters, prints <code>-</code> instead of the raw text. A custom <code>LOG_FORMAT</code> is not changed. Names of PRO logins now reach your access logs, syslog and SIEM pipelines. See <a href="../advanced/#access-and-error-logs">Access and Error Logs</a>.</p>
+<h3 id="changes-that-can-break-an-upgrade-to-1619">Changes that can break an upgrade to 1.6.19<a class="headerlink" href="#changes-that-can-break-an-upgrade-to-1619" title="Permanent link">&para;</a></h3>
+<p>Check these before upgrading from 1.6.18 or earlier:</p>
+<ul>
+<li><strong>API Biscuit keys:</strong> <code>BISCUIT_PRIVATE_KEY</code> and <code>BISCUIT_PUBLIC_KEY</code> now replace the stored key files. If the values you set differ from the files, tokens issued before the upgrade stop working. See <a href="../api/#authentication-and-authorization">Authentication and authorization</a>.</li>
+<li><strong>API ACL bootstrap file:</strong> an entry set to <code>false</code> now revokes the permission and <code>"admin": false</code> removes the admin flag. Values that are not JSON booleans are ignored with a warning, whereas 1.6.18 read <code>"admin": "false"</code> as true: check your file and the stored rights. See <a href="../api/#permissions-and-acl">Permissions and ACL</a>.</li>
+<li><strong>mTLS and plain HTTP:</strong> requests that mTLS should protect are now redirected to HTTPS instead of being served. Set <code>MTLS_HTTP_POLICY=allow</code> to restore the old behavior. See <a href="../features/#mutual-tls">Mutual TLS</a>.</li>
+<li><strong>mTLS and the whitelist:</strong> a whitelisted client now needs a client certificate where mTLS requires one. Set <code>PLUGINS_ORDER_ACCESS=ssl whitelist mtls</code> to restore the old order. Reordering affects the Lua path check only; it cannot waive the client certificate that NGINX requires server-wide. See <a href="../features/#mutual-tls">Mutual TLS</a>.</li>
+<li><strong>Web UI and Redis TLS:</strong> the Web UI now honors <code>REDIS_SSL_VERIFY</code> (default <code>no</code>) for all its Redis TLS connections. To keep verifying the certificate, set <code>REDIS_SSL_VERIFY=yes</code> before upgrading and make sure the Web UI trusts the issuing CA. See <a href="../features/#redis">Redis</a>.</li>
+</ul>
 <h3 id="procedure">Procedure<a class="headerlink" href="#procedure" title="Permanent link">&para;</a></h3>
 <div class="tabbed-set tabbed-alternate" data-tabs="1:3"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><input id="__tabbed_1_3" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Docker</label><label for="__tabbed_1_2">All-in-one</label><label for="__tabbed_1_3">Linux</label></div>
 <div class="tabbed-content">
@@ -1249,8 +1282,8 @@
 generated. Run it from the directory holding your <code>docker-compose.yml</code>
 and <code>.env</code> (or point it there with <code>--compose-dir</code>):</p>
 <div class="highlight"><pre><span></span><code><span class="c1"># Download the script and its checksum</span>
-curl<span class="w"> </span>-fsSL<span class="w"> </span>-O<span class="w"> </span>https://github.com/bunkerity/bunkerweb/releases/download/v1.6.18/install-bunkerweb.sh
-curl<span class="w"> </span>-fsSL<span class="w"> </span>-O<span class="w"> </span>https://github.com/bunkerity/bunkerweb/releases/download/v1.6.18/install-bunkerweb.sh.sha256
+curl<span class="w"> </span>-fsSL<span class="w"> </span>-O<span class="w"> </span>https://github.com/bunkerity/bunkerweb/releases/download/v1.6.19/install-bunkerweb.sh
+curl<span class="w"> </span>-fsSL<span class="w"> </span>-O<span class="w"> </span>https://github.com/bunkerity/bunkerweb/releases/download/v1.6.19/install-bunkerweb.sh.sha256
 
 <span class="c1"># Verify the checksum</span>
 sha256sum<span class="w"> </span>-c<span class="w"> </span>install-bunkerweb.sh.sha256
@@ -1279,6 +1312,7 @@ by the script — use the <strong>Manual</strong> tab for those.</p>
 <li>Detection<ul>
 <li>Reads the install type (full, manager, worker, scheduler, ui, api) back from <code>.env</code>, so you never have to restate your topology.</li>
 <li>Recovers the secrets, host ports, worker list and Compose project name from <code>.env</code>, so an upgrade cannot rotate the database password, invalidate stored 2FA secrets, or move your published ports; when a key is repeated the last assignment wins. Optional <code>export</code> prefixes are accepted, and explicit command-line values still take precedence. Quoting, interpolation, escaping, and other unsupported dotenv syntax are rejected before the file is rewritten; use the manual upgrade path for those files.</li>
+<li>Keeps the database engine the stack was installed with (a stack created before the <code>--database</code> choice existed is read as MariaDB). Asking for another engine with <code>--database</code> stops the script before it changes anything, because the data is not migrated.</li>
 <li>Reads the version actually running from the container rather than trusting the image tag, so a floating tag (<a href="../integrations/#docker-image-tags">all tags</a>: <code>latest</code>, <code>testing</code>, <code>1.6</code>, the newest 1.6.x release, which stays on 1.6 when 1.7 ships, or <code>1.6-edge</code>, the newest 1.6.x release candidate or release) and an interrupted previous upgrade are both detected correctly.</li>
 </ul>
 </li>
@@ -1385,16 +1419,16 @@ by the script — use the <strong>Manual</strong> tab for those.</p>
 <li><strong>Update the Docker Compose file</strong>: Update the Docker Compose file to use the new version of the BunkerWeb image.
     <div class="highlight"><pre><span></span><code><span class="nt">services</span><span class="p">:</span>
 <span class="w">    </span><span class="nt">bunkerweb</span><span class="p">:</span>
-<span class="w">        </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb:1.6.18</span>
+<span class="w">        </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb:1.6.19</span>
 <span class="w">        </span><span class="l l-Scalar l-Scalar-Plain">...</span>
 <span class="w">    </span><span class="nt">bw-scheduler</span><span class="p">:</span>
-<span class="w">        </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-scheduler:1.6.18</span>
+<span class="w">        </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-scheduler:1.6.19</span>
 <span class="w">        </span><span class="l l-Scalar l-Scalar-Plain">...</span>
 <span class="w">    </span><span class="nt">bw-autoconf</span><span class="p">:</span>
-<span class="w">        </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-autoconf:1.6.18</span>
+<span class="w">        </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-autoconf:1.6.19</span>
 <span class="w">        </span><span class="l l-Scalar l-Scalar-Plain">...</span>
 <span class="w">    </span><span class="nt">bw-ui</span><span class="p">:</span>
-<span class="w">        </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-ui:1.6.18</span>
+<span class="w">        </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-ui:1.6.19</span>
 <span class="w">        </span><span class="l l-Scalar l-Scalar-Plain">...</span>
 </code></pre></div></li>
 </ol>
@@ -1462,7 +1496,7 @@ docker<span class="w"> </span>rm<span class="w"> </span>bunkerweb-aio
 </li>
 <li>
 <p><strong>Pull the new image</strong>:
-    <div class="highlight"><pre><span></span><code>docker<span class="w"> </span>pull<span class="w"> </span>bunkerity/bunkerweb-all-in-one:1.6.18
+    <div class="highlight"><pre><span></span><code>docker<span class="w"> </span>pull<span class="w"> </span>bunkerity/bunkerweb-all-in-one:1.6.19
 </code></pre></div></p>
 </li>
 <li>
@@ -1473,7 +1507,7 @@ docker<span class="w"> </span>rm<span class="w"> </span>bunkerweb-aio
 -p<span class="w"> </span><span class="m">80</span>:8080/tcp<span class="w"> </span><span class="se">\</span>
 -p<span class="w"> </span><span class="m">443</span>:8443/tcp<span class="w"> </span><span class="se">\</span>
 -p<span class="w"> </span><span class="m">443</span>:8443/udp<span class="w"> </span><span class="se">\</span>
-bunkerity/bunkerweb-all-in-one:1.6.18
+bunkerity/bunkerweb-all-in-one:1.6.19
 </code></pre></div></p>
 </li>
 </ol>
@@ -1484,7 +1518,7 @@ bunkerity/bunkerweb-all-in-one:1.6.18
 <p><strong>Update the Docker Compose file</strong>: Update the Docker Compose file to use the new version of the All-In-One image.
     <div class="highlight"><pre><span></span><code><span class="nt">services</span><span class="p">:</span>
 <span class="w">    </span><span class="nt">bunkerweb-aio</span><span class="p">:</span>
-<span class="w">        </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-all-in-one:1.6.18</span>
+<span class="w">        </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-all-in-one:1.6.19</span>
 <span class="w">        </span><span class="l l-Scalar l-Scalar-Plain">...</span>
 </code></pre></div></p>
 </li>
@@ -1529,8 +1563,8 @@ docker<span class="w"> </span>compose<span class="w"> </span>up<span class="w"> 
 <p><strong>Quick start</strong>:</p>
 <p>To get started, download the installation script and its checksum, then verify the script's integrity before running it.</p>
 <div class="highlight"><pre><span></span><code><span class="c1"># Download the script and its checksum</span>
-curl<span class="w"> </span>-fsSL<span class="w"> </span>-O<span class="w"> </span>https://github.com/bunkerity/bunkerweb/releases/download/v1.6.18/install-bunkerweb.sh
-curl<span class="w"> </span>-fsSL<span class="w"> </span>-O<span class="w"> </span>https://github.com/bunkerity/bunkerweb/releases/download/v1.6.18/install-bunkerweb.sh.sha256
+curl<span class="w"> </span>-fsSL<span class="w"> </span>-O<span class="w"> </span>https://github.com/bunkerity/bunkerweb/releases/download/v1.6.19/install-bunkerweb.sh
+curl<span class="w"> </span>-fsSL<span class="w"> </span>-O<span class="w"> </span>https://github.com/bunkerity/bunkerweb/releases/download/v1.6.19/install-bunkerweb.sh.sha256
 
 <span class="c1"># Verify the checksum</span>
 sha256sum<span class="w"> </span>-c<span class="w"> </span>install-bunkerweb.sh.sha256
@@ -1562,49 +1596,53 @@ sudo<span class="w"> </span>./install-bunkerweb.sh
 </ul>
 </li>
 <li>Upgrade scenario decision<ul>
-<li>If the requested version equals the installed one it aborts (unless you explicitly re-run for status).</li>
-<li>If versions differ it flags an upgrade.</li>
+<li>If the requested version equals the installed one it exits without changing anything (interactive runs offer to show the status).</li>
+<li>If the requested version is older than the installed one it refuses, before touching any package, lock or service, because the database is not rolled back. To go back, restore a backup as described in the Rollback section below.</li>
+<li>If the requested version is newer it flags an upgrade.</li>
+</ul>
+</li>
+<li>Package check<ul>
+<li>Reads the BunkerWeb and NGINX versions the target package requires.</li>
+<li>Saves, then removes, the <code>apt-mark hold</code> / <code>dnf versionlock</code> on <code>bunkerweb</code> and <code>nginx</code> so the targeted versions can be installed.</li>
+<li>Runs a download-only check of both packages, so a missing or unresolvable package stops the upgrade before anything is stopped.</li>
 </ul>
 </li>
 <li>(Optional) Automatic pre‑upgrade backup<ul>
 <li>If <code>bwcli</code> and the scheduler are available and auto‑backup is enabled, it creates a backup via the built‑in backup plugin.</li>
 <li>Destination: either the directory you supplied with <code>--backup-dir</code> or a generated path like <code>/var/tmp/bunkerweb-backup-YYYYmmdd-HHMMSS</code>.</li>
 <li>You can disable this with <code>--no-auto-backup</code> (manual backup then becomes your responsibility).</li>
+<li>If the backup command fails, the script stops before replacing packages. An interactive run can choose to continue without a backup. If <code>bwcli</code> is not found or the backup directory cannot be created, it prints a warning, skips the backup and carries on with the upgrade.</li>
 </ul>
 </li>
 <li>Service quiescing<ul>
-<li>Stops <code>bunkerweb</code>, <code>bunkerweb-ui</code>, and <code>bunkerweb-scheduler</code> to ensure a consistent upgrade (matches the manual procedure recommendations).</li>
-</ul>
-</li>
-<li>Package locks removal<ul>
-<li>Temporarily removes <code>apt-mark hold</code> / <code>dnf versionlock</code> on <code>bunkerweb</code> and <code>nginx</code> so the targeted version can be installed.</li>
+<li>Stops <code>bunkerweb</code>, <code>bunkerweb-api</code>, <code>bunkerweb-ui</code>, and <code>bunkerweb-scheduler</code> (those that are running) to ensure a consistent upgrade (matches the manual procedure recommendations).</li>
 </ul>
 </li>
 <li>Upgrade execution<ul>
-<li>Installs only the new BunkerWeb package version (NGINX is not reinstalled in upgrade mode unless missing—this avoids touching a correctly pinned NGINX).</li>
+<li>Installs the new BunkerWeb package and the NGINX version it requires, even when NGINX was held or version-locked.</li>
 <li>Re‑applies holds/versionlocks to freeze the upgraded versions.</li>
+<li>Restarts the services that were running before the upgrade.</li>
 </ul>
 </li>
 <li>Finalization &amp; status<ul>
 <li>Displays systemd status for core services and next steps.</li>
-<li>Leaves your configuration and database intact—only the application code and managed files are updated.</li>
+<li>Replaces the application code and managed files. Your configuration files stay in place, and the scheduler migrates the database schema to the new version when it starts.</li>
 </ul>
 </li>
 </ol>
 <p>Key behaviors / notes:</p>
 <ul>
-<li>The script does NOT modify your <code>/etc/bunkerweb/variables.env</code> or database content.</li>
-<li>If automatic backup failed (or was disabled) you can still do a manual restore using the Rollback section below.</li>
-<li>Upgrade mode intentionally avoids reinstalling or downgrading NGINX outside the supported pinned version already present.</li>
+<li>The script does not edit your <code>/etc/bunkerweb/variables.env</code>, but the scheduler runs the database migration (<code>alembic upgrade head</code>) when it starts on the new version, and the schema is never rolled back.</li>
+<li>Rolling back needs a verified pre-upgrade backup. If the automatic backup was skipped, failed or disabled, take and check a manual backup before you upgrade, then restore from it with the Rollback section below.</li>
+<li>If the package install fails, the script restarts the services it stopped and restores your original holds or versionlocks when it can verify the package state. Otherwise it leaves them as they are and prints the recovery commands.</li>
 <li>Logs for troubleshooting remain in <code>/var/log/bunkerweb/</code>.</li>
 </ul>
 </li>
 <li>
 <p><strong>Mode-aware behavior</strong>:</p>
 <ul>
-<li>The installer reuses the same installation-type logic during upgrades: manager mode keeps the setup wizard disabled, binds the internal API listener to <code>0.0.0.0</code>, and requires a whitelist IP (pass <code>--manager-ip</code> for unattended runs), while worker mode still enforces the manager IP list.</li>
-<li>Manager upgrades can opt to start or skip the Web UI service, and the summary explicitly reports the API service state so you can decide whether to enable it via <code>--api</code> / <code>--no-api</code>.</li>
-<li>CrowdSec is prompted interactively for Full Stack upgrades. The CLI flags remain valid for Full Stack and Manager upgrades, and the script continues to reject CrowdSec for Worker, Scheduler-only, UI-only, and API-only modes.</li>
+<li>The upgrade keeps your install type. It reads the marker <code>/usr/share/bunkerweb/INSTALL_TYPE</code> and, on older hosts without it, infers the type from the systemd units. To select a type explicitly, use <code>--full</code>, <code>--manager</code>, <code>--worker</code>, <code>--scheduler-only</code>, <code>--ui-only</code> or <code>--api-only</code>. Selecting a different type requires <code>--force-type-change</code>.</li>
+<li>The installer validates arguments before detecting an upgrade. For example, an explicit <code>--worker</code> requires <code>--manager-ip</code> in non-interactive mode. The upgrade then skips fresh-install configuration and restarts the services that were active beforehand.</li>
 </ul>
 <p>Rollback summary:</p>
 <ul>
@@ -1661,20 +1699,20 @@ sudo<span class="w"> </span>./install-bunkerweb.sh
 </tbody>
 </table>
 <p>Examples:</p>
-<div class="highlight"><pre><span></span><code><span class="c1"># Upgrade to 1.6.18 interactively (will prompt for backup)</span>
-sudo<span class="w"> </span>./install-bunkerweb.sh<span class="w"> </span>--version<span class="w"> </span><span class="m">1</span>.6.18
+<div class="highlight"><pre><span></span><code><span class="c1"># Upgrade to 1.6.19 interactively (will prompt for backup)</span>
+sudo<span class="w"> </span>./install-bunkerweb.sh<span class="w"> </span>--version<span class="w"> </span><span class="m">1</span>.6.19
 
 <span class="c1"># Non-interactive upgrade with automatic backup to custom directory</span>
-sudo<span class="w"> </span>./install-bunkerweb.sh<span class="w"> </span>-v<span class="w"> </span><span class="m">1</span>.6.18<span class="w"> </span>--backup-dir<span class="w"> </span>/var/backups/bw-2025-01<span class="w"> </span>-y
+sudo<span class="w"> </span>./install-bunkerweb.sh<span class="w"> </span>-v<span class="w"> </span><span class="m">1</span>.6.19<span class="w"> </span>--backup-dir<span class="w"> </span>/var/backups/bw-2025-01<span class="w"> </span>-y
 
 <span class="c1"># Silent unattended upgrade (logs suppressed) – relies on default auto-backup</span>
-sudo<span class="w"> </span>./install-bunkerweb.sh<span class="w"> </span>-v<span class="w"> </span><span class="m">1</span>.6.18<span class="w"> </span>-y<span class="w"> </span>-q
+sudo<span class="w"> </span>./install-bunkerweb.sh<span class="w"> </span>-v<span class="w"> </span><span class="m">1</span>.6.19<span class="w"> </span>-y<span class="w"> </span>-q
 
 <span class="c1"># Perform a dry run (plan) without applying changes</span>
-sudo<span class="w"> </span>./install-bunkerweb.sh<span class="w"> </span>-v<span class="w"> </span><span class="m">1</span>.6.18<span class="w"> </span>--dry-run
+sudo<span class="w"> </span>./install-bunkerweb.sh<span class="w"> </span>-v<span class="w"> </span><span class="m">1</span>.6.19<span class="w"> </span>--dry-run
 
 <span class="c1"># Upgrade skipping automatic backup (NOT recommended)</span>
-sudo<span class="w"> </span>./install-bunkerweb.sh<span class="w"> </span>-v<span class="w"> </span><span class="m">1</span>.6.18<span class="w"> </span>--no-auto-backup<span class="w"> </span>-y
+sudo<span class="w"> </span>./install-bunkerweb.sh<span class="w"> </span>-v<span class="w"> </span><span class="m">1</span>.6.19<span class="w"> </span>--no-auto-backup<span class="w"> </span>-y
 </code></pre></div>
 <div class="admonition warning">
 <p class="admonition-title">Skipping backups</p>
@@ -1759,7 +1797,7 @@ sudo<span class="w"> </span>systemctl<span class="w"> </span>stop<span class="w"
 </code></pre></div>
 <p>Then, you can update the BunkerWeb package :</p>
 <div class="highlight"><pre><span></span><code>sudo<span class="w"> </span>apt<span class="w"> </span>update<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="se">\</span>
-sudo<span class="w"> </span>apt<span class="w"> </span>install<span class="w"> </span>-y<span class="w"> </span>--allow-downgrades<span class="w"> </span><span class="nv">bunkerweb</span><span class="o">=</span><span class="m">1</span>.6.18
+sudo<span class="w"> </span>apt<span class="w"> </span>install<span class="w"> </span>-y<span class="w"> </span>--allow-downgrades<span class="w"> </span><span class="nv">bunkerweb</span><span class="o">=</span><span class="m">1</span>.6.19
 </code></pre></div>
 <p>To prevent the BunkerWeb package from upgrading when executing <code>apt upgrade</code>, you can use the following command :</p>
 <div class="highlight"><pre><span></span><code>sudo<span class="w"> </span>apt-mark<span class="w"> </span>hold<span class="w"> </span>bunkerweb<span class="w"> </span>nginx
@@ -1774,7 +1812,7 @@ sudo<span class="w"> </span>dnf<span class="w"> </span>versionlock<span class="w
 </code></pre></div>
 <p>Then, you can update the BunkerWeb package :</p>
 <div class="highlight"><pre><span></span><code>sudo<span class="w"> </span>dnf<span class="w"> </span>makecache<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="se">\</span>
-sudo<span class="w"> </span>dnf<span class="w"> </span>install<span class="w"> </span>-y<span class="w"> </span>--allowerasing<span class="w"> </span>bunkerweb-1.6.18
+sudo<span class="w"> </span>dnf<span class="w"> </span>install<span class="w"> </span>-y<span class="w"> </span>--allowerasing<span class="w"> </span>bunkerweb-1.6.19
 </code></pre></div>
 <p>To prevent the BunkerWeb package from upgrading when executing <code>dnf upgrade</code>, you can use the following command :</p>
 <div class="highlight"><pre><span></span><code>sudo<span class="w"> </span>dnf<span class="w"> </span>versionlock<span class="w"> </span>add<span class="w"> </span>bunkerweb<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="se">\</span>
@@ -2271,16 +2309,16 @@ sudo<span class="w"> </span>chmod<span class="w"> </span><span class="m">770</sp
 <p><strong>Update the Docker Compose file</strong>: Update the Docker Compose file to use the new version of the BunkerWeb image.
     <div class="highlight"><pre><span></span><code><span class="nt">services</span><span class="p">:</span>
 <span class="w">    </span><span class="nt">bunkerweb</span><span class="p">:</span>
-<span class="w">        </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb:1.6.18</span>
+<span class="w">        </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb:1.6.19</span>
 <span class="w">        </span><span class="l l-Scalar l-Scalar-Plain">...</span>
 <span class="w">    </span><span class="nt">bw-scheduler</span><span class="p">:</span>
-<span class="w">        </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-scheduler:1.6.18</span>
+<span class="w">        </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-scheduler:1.6.19</span>
 <span class="w">        </span><span class="l l-Scalar l-Scalar-Plain">...</span>
 <span class="w">    </span><span class="nt">bw-autoconf</span><span class="p">:</span>
-<span class="w">        </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-autoconf:1.6.18</span>
+<span class="w">        </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-autoconf:1.6.19</span>
 <span class="w">        </span><span class="l l-Scalar l-Scalar-Plain">...</span>
 <span class="w">    </span><span class="nt">bw-ui</span><span class="p">:</span>
-<span class="w">        </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-ui:1.6.18</span>
+<span class="w">        </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-ui:1.6.19</span>
 <span class="w">        </span><span class="l l-Scalar l-Scalar-Plain">...</span>
 </code></pre></div></p>
 </li>
@@ -2312,7 +2350,7 @@ sudo<span class="w"> </span>systemctl<span class="w"> </span>stop<span class="w"
 </code></pre></div>
 <p>Then, you can update the BunkerWeb package :</p>
 <div class="highlight"><pre><span></span><code>sudo<span class="w"> </span>apt<span class="w"> </span>update<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="se">\</span>
-sudo<span class="w"> </span>apt<span class="w"> </span>install<span class="w"> </span>-y<span class="w"> </span>--allow-downgrades<span class="w"> </span><span class="nv">bunkerweb</span><span class="o">=</span><span class="m">1</span>.6.18
+sudo<span class="w"> </span>apt<span class="w"> </span>install<span class="w"> </span>-y<span class="w"> </span>--allow-downgrades<span class="w"> </span><span class="nv">bunkerweb</span><span class="o">=</span><span class="m">1</span>.6.19
 </code></pre></div>
 <p>To prevent the BunkerWeb package from upgrading when executing <code>apt upgrade</code>, you can use the following command :</p>
 <div class="highlight"><pre><span></span><code>sudo<span class="w"> </span>apt-mark<span class="w"> </span>hold<span class="w"> </span>bunkerweb<span class="w"> </span>nginx
@@ -2327,7 +2365,7 @@ sudo<span class="w"> </span>dnf<span class="w"> </span>versionlock<span class="w
 </code></pre></div>
 <p>Then, you can update the BunkerWeb package :</p>
 <div class="highlight"><pre><span></span><code>sudo<span class="w"> </span>dnf<span class="w"> </span>makecache<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="se">\</span>
-sudo<span class="w"> </span>dnf<span class="w"> </span>install<span class="w"> </span>-y<span class="w"> </span>--allowerasing<span class="w"> </span>bunkerweb-1.6.18
+sudo<span class="w"> </span>dnf<span class="w"> </span>install<span class="w"> </span>-y<span class="w"> </span>--allowerasing<span class="w"> </span>bunkerweb-1.6.19
 </code></pre></div>
 <p>To prevent the BunkerWeb package from upgrading when executing <code>dnf upgrade</code>, you can use the following command :</p>
 <div class="highlight"><pre><span></span><code>sudo<span class="w"> </span>dnf<span class="w"> </span>versionlock<span class="w"> </span>add<span class="w"> </span>bunkerweb<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="se">\</span>
@@ -2567,7 +2605,7 @@ sudo<span class="w"> </span>chmod<span class="w"> </span><span class="m">770</sp
 <p>Earlier releases only have a signed tag. The commands below need the <a href="https://cli.github.com/">GitHub CLI</a> 2.68 or later, signed in with <code>gh auth login</code>.</p>
 </div>
 <p>The commands share two variables. Set them to the release you want to verify:</p>
-<div class="highlight"><pre><span></span><code><span class="nv">VERSION</span><span class="o">=</span><span class="m">1</span>.6.18
+<div class="highlight"><pre><span></span><code><span class="nv">VERSION</span><span class="o">=</span><span class="m">1</span>.6.19
 <span class="nv">TAG</span><span class="o">=</span><span class="s2">"v</span><span class="si">${</span><span class="nv">VERSION</span><span class="p">//</span><span class="se">\~</span><span class="p">/-</span><span class="si">}</span><span class="s2">"</span>
 </code></pre></div>
 <h3 id="tag-signature">Tag signature<a class="headerlink" href="#tag-signature" title="Permanent link">&para;</a></h3>

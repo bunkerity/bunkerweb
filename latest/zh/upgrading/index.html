@@ -975,6 +975,28 @@
   <a href="#_3" class="md-nav__link">
     <span class="md-ellipsis">
       
+        默认访问日志的用户字段
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1619" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        可能导致升级到 1.6.19 失败的变更
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
         步骤
       
     </span>
@@ -1011,7 +1033,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#_4" class="md-nav__link">
+  <a href="#_5" class="md-nav__link">
     <span class="md-ellipsis">
       
         有什么变化？
@@ -1022,7 +1044,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#_8" class="md-nav__link">
+  <a href="#_9" class="md-nav__link">
     <span class="md-ellipsis">
       
         步骤
@@ -1033,7 +1055,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#_9" class="md-nav__link">
+  <a href="#_10" class="md-nav__link">
     <span class="md-ellipsis">
       
         回滚
@@ -1049,7 +1071,7 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#_10" class="md-nav__link">
+  <a href="#_11" class="md-nav__link">
     <span class="md-ellipsis">
       
         验证发行版
@@ -1061,7 +1083,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#_11" class="md-nav__link">
+  <a href="#_12" class="md-nav__link">
     <span class="md-ellipsis">
       
         标签签名
@@ -1072,7 +1094,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#_12" class="md-nav__link">
+  <a href="#_13" class="md-nav__link">
     <span class="md-ellipsis">
       
         容器镜像
@@ -1238,7 +1260,18 @@
 <h2 id="16x">从 1.6.X 升级<a class="headerlink" href="#16x" title="Permanent link">&para;</a></h2>
 <h3 id="_2">双因素认证防重放保护<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h3>
 <p>请同时升级所有 Web UI 副本：双因素验证码的防重放保护现在保存在共享数据库中，且仅覆盖运行此版本的副本。迁移期间，已显示的验证码可能在最多 33 秒内被拒绝；此后请使用新的验证码。请按照 <a href="../troubleshooting/#web-ui">Web UI 故障排除</a> 中的说明，让每个 UI 副本都能访问现有的 TOTP 加密密钥。防重放计数器不会替代这些密钥。当数据库处于只读状态时，验证码在数据库恢复可写之前会在没有防重放保护的情况下被接受。</p>
-<h3 id="_3">步骤<a class="headerlink" href="#_3" title="Permanent link">&para;</a></h3>
+<h3 id="_3">默认访问日志的用户字段<a class="headerlink" href="#_3" title="Permanent link">&para;</a></h3>
+<p>默认 <code>LOG_FORMAT</code> 现在在原来输出 <code>$remote_user</code> 的位置输出 <code>$bw_log_user</code>。日志行的字段保持不变，但取值会变化：登录插件（基本认证、PRO 登录插件）设置的名称现在会出现；<code>Authorization: Basic</code> 请求头中发送的名称如果包含字母、数字和 <code>. @ + _ % -</code> 以外的字符，或长度超过 256 个字符，则输出 <code>-</code>，而不再是原始文本。自定义的 <code>LOG_FORMAT</code> 不受影响。PRO 登录的名称现在会进入您的访问日志、syslog 和 SIEM 管道。参见<a href="../advanced/#access-and-error-logs">访问日志和错误日志</a>。</p>
+<h3 id="1619">可能导致升级到 1.6.19 失败的变更<a class="headerlink" href="#1619" title="Permanent link">&para;</a></h3>
+<p>从 1.6.18 或更早版本升级之前，请先检查以下几点：</p>
+<ul>
+<li><strong>API Biscuit 密钥：</strong> <code>BISCUIT_PRIVATE_KEY</code> 和 <code>BISCUIT_PUBLIC_KEY</code> 现在会替换已存储的密钥文件。如果您设置的值与文件不同，升级前签发的令牌将失效。请参阅<a href="../api/#authentication-and-authorization">认证与授权</a>。</li>
+<li><strong>API ACL 引导文件：</strong> 值为 <code>false</code> 的条目现在会撤销该权限，<code>"admin": false</code> 会移除管理员标志。不是 JSON 布尔值的值会被忽略并给出警告，而 1.6.18 会把 <code>"admin": "false"</code> 读作 true：请检查您的文件和已存储的权限。请参阅<a href="../api/#permissions-and-acl">权限与 ACL</a>。</li>
+<li><strong>mTLS 与纯 HTTP：</strong> mTLS 应当保护的请求现在会被重定向到 HTTPS，而不是直接提供服务。设置 <code>MTLS_HTTP_POLICY=allow</code> 可恢复旧行为。请参阅 <a href="../features/#mutual-tls">Mutual TLS</a>。</li>
+<li><strong>mTLS 与白名单：</strong> 在 mTLS 要求客户端证书的情况下，白名单客户端现在也需要客户端证书。设置 <code>PLUGINS_ORDER_ACCESS=ssl whitelist mtls</code> 可恢复旧的顺序。此顺序只影响 Lua 的路径检查，不能免除 NGINX 在整个服务器范围内要求的客户端证书。请参阅 <a href="../features/#mutual-tls">Mutual TLS</a>。</li>
+<li><strong>Web UI 与 Redis TLS：</strong> Web UI 现在对其所有 Redis TLS 连接遵循 <code>REDIS_SSL_VERIFY</code>（默认 <code>no</code>）。若要继续验证证书，请在升级前设置 <code>REDIS_SSL_VERIFY=yes</code>，并确保 Web UI 信任签发该证书的 CA。请参阅 <a href="../features/#redis">Redis</a>。</li>
+</ul>
+<h3 id="_4">步骤<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h3>
 <div class="tabbed-set tabbed-alternate" data-tabs="1:3"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><input id="__tabbed_1_3" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Docker</label><label for="__tabbed_1_2">All-in-one</label><label for="__tabbed_1_3">Linux</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
@@ -1249,8 +1282,8 @@
 <code>docker-compose.yml</code> 和 <code>.env</code> 的目录中运行它（或使用 <code>--compose-dir</code>
 指定该目录）：</p>
 <div class="highlight"><pre><span></span><code><span class="c1"># 下载脚本及其校验和</span>
-curl<span class="w"> </span>-fsSL<span class="w"> </span>-O<span class="w"> </span>https://github.com/bunkerity/bunkerweb/releases/download/v1.6.18/install-bunkerweb.sh
-curl<span class="w"> </span>-fsSL<span class="w"> </span>-O<span class="w"> </span>https://github.com/bunkerity/bunkerweb/releases/download/v1.6.18/install-bunkerweb.sh.sha256
+curl<span class="w"> </span>-fsSL<span class="w"> </span>-O<span class="w"> </span>https://github.com/bunkerity/bunkerweb/releases/download/v1.6.19/install-bunkerweb.sh
+curl<span class="w"> </span>-fsSL<span class="w"> </span>-O<span class="w"> </span>https://github.com/bunkerity/bunkerweb/releases/download/v1.6.19/install-bunkerweb.sh.sha256
 
 <span class="c1"># 验证校验和</span>
 sha256sum<span class="w"> </span>-c<span class="w"> </span>install-bunkerweb.sh.sha256
@@ -1279,6 +1312,7 @@ sudo<span class="w"> </span>./install-bunkerweb.sh<span class="w"> </span>--dock
 <li>检测<ul>
 <li>从 <code>.env</code> 中读回安装类型（full、manager、worker、scheduler、ui、api），因此您无需重新声明拓扑结构。</li>
 <li>从 <code>.env</code> 中恢复密钥、主机端口、worker 列表和 Compose 项目名称，因此升级不会轮换数据库密码、使已保存的 2FA 密钥失效，也不会改动您已发布的端口。同一键重复出现时以最后一次赋值为准；可选的 <code>export</code> 前缀会被接受，而命令行中显式给出的值仍然优先。引号、变量插值、转义以及其他不受支持的 dotenv 语法会在重写文件之前被拒绝；对于这类文件请使用手动升级方式。</li>
+<li>保留堆栈安装时使用的数据库引擎（在 <code>--database</code> 选项出现之前创建的堆栈按 MariaDB 处理）。用 <code>--database</code> 请求其他引擎时，脚本会在更改任何内容之前停止，因为数据不会迁移。</li>
 <li>从容器中读取实际运行的版本，而不是信任镜像标签，因此浮动标签（<a href="../integrations/#docker-image-tags">全部标签</a>：<code>latest</code>、<code>testing</code>、<code>1.6</code>，即最新的 1.6.x 版本，1.7 发布后仍保持在 1.6，或 <code>1.6-edge</code>，即最新的 1.6.x 候选版本或正式版本）和上一次中断的升级都能被正确识别。</li>
 </ul>
 </li>
@@ -1385,16 +1419,16 @@ sudo<span class="w"> </span>./install-bunkerweb.sh<span class="w"> </span>--dock
 <li><strong>更新 Docker Compose 文件</strong>：更新 Docker Compose 文件以使用新版本的 BunkerWeb 镜像。
     <div class="highlight"><pre><span></span><code><span class="nt">services</span><span class="p">:</span>
 <span class="w">    </span><span class="nt">bunkerweb</span><span class="p">:</span>
-<span class="w">        </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb:1.6.18</span>
+<span class="w">        </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb:1.6.19</span>
 <span class="w">        </span><span class="l l-Scalar l-Scalar-Plain">...</span>
 <span class="w">    </span><span class="nt">bw-scheduler</span><span class="p">:</span>
-<span class="w">        </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-scheduler:1.6.18</span>
+<span class="w">        </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-scheduler:1.6.19</span>
 <span class="w">        </span><span class="l l-Scalar l-Scalar-Plain">...</span>
 <span class="w">    </span><span class="nt">bw-autoconf</span><span class="p">:</span>
-<span class="w">        </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-autoconf:1.6.18</span>
+<span class="w">        </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-autoconf:1.6.19</span>
 <span class="w">        </span><span class="l l-Scalar l-Scalar-Plain">...</span>
 <span class="w">    </span><span class="nt">bw-ui</span><span class="p">:</span>
-<span class="w">        </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-ui:1.6.18</span>
+<span class="w">        </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-ui:1.6.19</span>
 <span class="w">        </span><span class="l l-Scalar l-Scalar-Plain">...</span>
 </code></pre></div></li>
 </ol>
@@ -1462,7 +1496,7 @@ docker<span class="w"> </span>rm<span class="w"> </span>bunkerweb-aio
 </li>
 <li>
 <p><strong>拉取新镜像</strong>：
-    <div class="highlight"><pre><span></span><code>docker<span class="w"> </span>pull<span class="w"> </span>bunkerity/bunkerweb-all-in-one:1.6.18
+    <div class="highlight"><pre><span></span><code>docker<span class="w"> </span>pull<span class="w"> </span>bunkerity/bunkerweb-all-in-one:1.6.19
 </code></pre></div></p>
 </li>
 <li>
@@ -1473,7 +1507,7 @@ docker<span class="w"> </span>rm<span class="w"> </span>bunkerweb-aio
 -p<span class="w"> </span><span class="m">80</span>:8080/tcp<span class="w"> </span><span class="se">\</span>
 -p<span class="w"> </span><span class="m">443</span>:8443/tcp<span class="w"> </span><span class="se">\</span>
 -p<span class="w"> </span><span class="m">443</span>:8443/udp<span class="w"> </span><span class="se">\</span>
-bunkerity/bunkerweb-all-in-one:1.6.18
+bunkerity/bunkerweb-all-in-one:1.6.19
 </code></pre></div></p>
 </li>
 </ol>
@@ -1484,7 +1518,7 @@ bunkerity/bunkerweb-all-in-one:1.6.18
 <p><strong>更新 Docker Compose 文件</strong>：更新 Docker Compose 文件以使用新版 All-In-One 镜像。
     <div class="highlight"><pre><span></span><code><span class="nt">services</span><span class="p">:</span>
 <span class="w">    </span><span class="nt">bunkerweb-aio</span><span class="p">:</span>
-<span class="w">        </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-all-in-one:1.6.18</span>
+<span class="w">        </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-all-in-one:1.6.19</span>
 <span class="w">        </span><span class="l l-Scalar l-Scalar-Plain">...</span>
 </code></pre></div></p>
 </li>
@@ -1529,8 +1563,8 @@ docker<span class="w"> </span>compose<span class="w"> </span>up<span class="w"> 
 <p><strong>快速开始</strong>：</p>
 <p>要开始使用，请下载安装脚本及其校验和，然后在运行前验证脚本的完整性。</p>
 <div class="highlight"><pre><span></span><code><span class="c1"># Download the script and its checksum</span>
-curl<span class="w"> </span>-fsSL<span class="w"> </span>-O<span class="w"> </span>https://github.com/bunkerity/bunkerweb/releases/download/v1.6.18/install-bunkerweb.sh
-curl<span class="w"> </span>-fsSL<span class="w"> </span>-O<span class="w"> </span>https://github.com/bunkerity/bunkerweb/releases/download/v1.6.18/install-bunkerweb.sh.sha256
+curl<span class="w"> </span>-fsSL<span class="w"> </span>-O<span class="w"> </span>https://github.com/bunkerity/bunkerweb/releases/download/v1.6.19/install-bunkerweb.sh
+curl<span class="w"> </span>-fsSL<span class="w"> </span>-O<span class="w"> </span>https://github.com/bunkerity/bunkerweb/releases/download/v1.6.19/install-bunkerweb.sh.sha256
 
 <span class="c1"># Verify the checksum</span>
 sha256sum<span class="w"> </span>-c<span class="w"> </span>install-bunkerweb.sh.sha256
@@ -1562,49 +1596,53 @@ sudo<span class="w"> </span>./install-bunkerweb.sh
 </ul>
 </li>
 <li>升级场景决策<ul>
-<li>如果请求的版本与已安装的版本相同，则中止（除非您明确重新运行以获取状态）。</li>
-<li>如果版本不同，则标记为升级。</li>
+<li>如果请求的版本与已安装的版本相同，则退出且不做任何更改（交互式运行会提供显示状态的选项）。</li>
+<li>如果请求的版本比已安装的版本更旧，则在触及任何软件包、锁定或服务之前拒绝，因为数据库不会回滚。要回退，请按照下面回滚部分所述恢复备份。</li>
+<li>如果请求的版本更新，则标记为升级。</li>
+</ul>
+</li>
+<li>软件包检查<ul>
+<li>读取目标软件包所需的 BunkerWeb 和 NGINX 版本。</li>
+<li>保存并移除 <code>bunkerweb</code> 和 <code>nginx</code> 上的 <code>apt-mark hold</code> / <code>dnf versionlock</code>，以便可以安装目标版本。</li>
+<li>对两个软件包执行仅下载检查，因此缺失或无法解析的软件包会在停止任何服务之前中止升级。</li>
 </ul>
 </li>
 <li>（可选）自动升级前备份<ul>
 <li>如果 <code>bwcli</code> 和调度器可用且启用了自动备份，它会通过内置的备份插件创建一个备份。</li>
 <li>目的地：您使用 <code>--backup-dir</code> 提供的目录或生成的路径，如 <code>/var/tmp/bunkerweb-backup-YYYYmmdd-HHMMSS</code>。</li>
 <li>您可以使用 <code>--no-auto-backup</code> 禁用此功能（然后手动备份就成了您的责任）。</li>
+<li>如果备份命令失败，脚本会在替换软件包之前停止。交互式运行可以选择在没有备份的情况下继续。如果找不到 <code>bwcli</code> 或无法创建备份目录，则会打印警告、跳过备份并继续升级。</li>
 </ul>
 </li>
 <li>服务静默<ul>
-<li>停止 <code>bunkerweb</code>、<code>bunkerweb-ui</code> 和 <code>bunkerweb-scheduler</code> 以确保一致的升级（与手动过程建议相符）。</li>
-</ul>
-</li>
-<li>移除软件包锁定<ul>
-<li>临时移除 <code>bunkerweb</code> 和 <code>nginx</code> 上的 <code>apt-mark hold</code> / <code>dnf versionlock</code>，以便可以安装目标版本。</li>
+<li>停止 <code>bunkerweb</code>、<code>bunkerweb-api</code>、<code>bunkerweb-ui</code> 和 <code>bunkerweb-scheduler</code>（正在运行的那些）以确保一致的升级（与手动过程建议相符）。</li>
 </ul>
 </li>
 <li>执行升级<ul>
-<li>仅安装新的 BunkerWeb 软件包版本（在升级模式下，除非 NGINX 缺失，否则不会重新安装——这避免了触及正确固定的 NGINX）。</li>
+<li>安装新的 BunkerWeb 软件包以及它所需的 NGINX 版本，即使 NGINX 已被锁定或版本锁定。</li>
 <li>重新应用锁定/版本锁定以冻结升级后的版本。</li>
+<li>重启升级前正在运行的服务。</li>
 </ul>
 </li>
 <li>完成与状态<ul>
 <li>显示核心服务的 systemd 状态和后续步骤。</li>
-<li>保留您的配置和数据库不变——只更新应用程序代码和受管理的文件。</li>
+<li>替换应用程序代码和受管理的文件。您的配置文件保持不变，调度器在启动时会将数据库架构迁移到新版本。</li>
 </ul>
 </li>
 </ol>
 <p>关键行为/说明：</p>
 <ul>
-<li>该脚本不会修改您的 <code>/etc/bunkerweb/variables.env</code> 或数据库内容。</li>
-<li>如果自动备份失败（或被禁用），您仍然可以使用下面的回滚部分进行手动恢复。</li>
-<li>升级模式有意避免在已存在的受支持固定版本之外重新安装或降级 NGINX。</li>
+<li>该脚本不会编辑您的 <code>/etc/bunkerweb/variables.env</code>，但调度器在以新版本启动时会运行数据库迁移（<code>alembic upgrade head</code>），并且数据库架构永远不会回滚。</li>
+<li>回滚需要经过验证的升级前备份。如果自动备份被跳过、失败或被禁用，请在升级前创建并检查手动备份，然后使用下面的回滚部分从中恢复。</li>
+<li>如果软件包安装失败，脚本会重启它停止的服务，并在能够验证软件包状态时恢复您原有的锁定或版本锁定。否则保持原样，并打印恢复命令。</li>
 <li>用于故障排除的日志保留在 <code>/var/log/bunkerweb/</code> 中。</li>
 </ul>
 </li>
 <li>
 <p><strong>基于模式的行为</strong>：</p>
 <ul>
-<li>升级期间将重复使用相同的安装类型逻辑：manager 模式保持设置向导禁用、将 API 绑定到 <code>0.0.0.0</code> 并仍然需要白名单 IP（无人值守运行时请通过 <code>--manager-ip</code> 传入），而 worker 模式继续强制要求提供 manager IP 列表。</li>
-<li>Manager 升级可以选择启动或跳过 Web UI 服务，汇总信息会明确显示 API 服务的状态，以便通过 <code>--api</code> / <code>--no-api</code> 控制它。</li>
-<li>CrowdSec 选项仍仅适用于全栈升级，脚本会在修改软件包之前持续验证操作系统和 CPU 架构，对不受支持的组合仍需使用 <code>--force</code>。</li>
+<li>升级会保留您的安装类型。它读取标记文件 <code>/usr/share/bunkerweb/INSTALL_TYPE</code>，在没有该文件的旧主机上则根据 systemd 单元推断类型。要显式选择安装类型，请使用<code>--full</code>、<code>--manager</code>、<code>--worker</code>、<code>--scheduler-only</code>、<code>--ui-only</code> 或 <code>--api-only</code>。如果选择的类型与检测到的类型不同，还必须传入 <code>--force-type-change</code>。</li>
+<li>安装程序先验证参数，再检测是否需要升级。例如，在非交互模式下显式指定 <code>--worker</code> 时，必须同时传入 <code>--manager-ip</code>。升级时会跳过全新安装的配置步骤，并重新启动升级前处于活动状态的服务。</li>
 </ul>
 <p>回滚摘要：</p>
 <ul>
@@ -1661,20 +1699,20 @@ sudo<span class="w"> </span>./install-bunkerweb.sh
 </tbody>
 </table>
 <p>示例：</p>
-<div class="highlight"><pre><span></span><code><span class="c1"># 交互式升级到 1.6.18（会提示备份）</span>
-sudo<span class="w"> </span>./install-bunkerweb.sh<span class="w"> </span>--version<span class="w"> </span><span class="m">1</span>.6.18
+<div class="highlight"><pre><span></span><code><span class="c1"># 交互式升级到 1.6.19（会提示备份）</span>
+sudo<span class="w"> </span>./install-bunkerweb.sh<span class="w"> </span>--version<span class="w"> </span><span class="m">1</span>.6.19
 
 <span class="c1"># 使用自动备份到自定义目录的非交互式升级</span>
-sudo<span class="w"> </span>./install-bunkerweb.sh<span class="w"> </span>-v<span class="w"> </span><span class="m">1</span>.6.18<span class="w"> </span>--backup-dir<span class="w"> </span>/var/backups/bw-2025-01<span class="w"> </span>-y
+sudo<span class="w"> </span>./install-bunkerweb.sh<span class="w"> </span>-v<span class="w"> </span><span class="m">1</span>.6.19<span class="w"> </span>--backup-dir<span class="w"> </span>/var/backups/bw-2025-01<span class="w"> </span>-y
 
 <span class="c1"># 静默无人值守升级（抑制日志）– 依赖默认的自动备份</span>
-sudo<span class="w"> </span>./install-bunkerweb.sh<span class="w"> </span>-v<span class="w"> </span><span class="m">1</span>.6.18<span class="w"> </span>-y<span class="w"> </span>-q
+sudo<span class="w"> </span>./install-bunkerweb.sh<span class="w"> </span>-v<span class="w"> </span><span class="m">1</span>.6.19<span class="w"> </span>-y<span class="w"> </span>-q
 
 <span class="c1"># 执行一次空运行（计划）而不应用更改</span>
-sudo<span class="w"> </span>./install-bunkerweb.sh<span class="w"> </span>-v<span class="w"> </span><span class="m">1</span>.6.18<span class="w"> </span>--dry-run
+sudo<span class="w"> </span>./install-bunkerweb.sh<span class="w"> </span>-v<span class="w"> </span><span class="m">1</span>.6.19<span class="w"> </span>--dry-run
 
 <span class="c1"># 跳过自动备份进行升级（不推荐）</span>
-sudo<span class="w"> </span>./install-bunkerweb.sh<span class="w"> </span>-v<span class="w"> </span><span class="m">1</span>.6.18<span class="w"> </span>--no-auto-backup<span class="w"> </span>-y
+sudo<span class="w"> </span>./install-bunkerweb.sh<span class="w"> </span>-v<span class="w"> </span><span class="m">1</span>.6.19<span class="w"> </span>--no-auto-backup<span class="w"> </span>-y
 </code></pre></div>
 <div class="admonition warning">
 <p class="admonition-title">跳过备份</p>
@@ -1759,7 +1797,7 @@ sudo<span class="w"> </span>systemctl<span class="w"> </span>stop<span class="w"
 </code></pre></div>
 <p>然后，您可以更新 BunkerWeb 软件包：</p>
 <div class="highlight"><pre><span></span><code>sudo<span class="w"> </span>apt<span class="w"> </span>update<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="se">\</span>
-sudo<span class="w"> </span>apt<span class="w"> </span>install<span class="w"> </span>-y<span class="w"> </span>--allow-downgrades<span class="w"> </span><span class="nv">bunkerweb</span><span class="o">=</span><span class="m">1</span>.6.18
+sudo<span class="w"> </span>apt<span class="w"> </span>install<span class="w"> </span>-y<span class="w"> </span>--allow-downgrades<span class="w"> </span><span class="nv">bunkerweb</span><span class="o">=</span><span class="m">1</span>.6.19
 </code></pre></div>
 <p>为了防止在执行 <code>apt upgrade</code> 时升级 BunkerWeb 软件包，您可以使用以下命令：</p>
 <div class="highlight"><pre><span></span><code>sudo<span class="w"> </span>apt-mark<span class="w"> </span>hold<span class="w"> </span>bunkerweb<span class="w"> </span>nginx
@@ -1774,7 +1812,7 @@ sudo<span class="w"> </span>dnf<span class="w"> </span>versionlock<span class="w
 </code></pre></div>
 <p>然后，您可以更新 BunkerWeb 软件包：</p>
 <div class="highlight"><pre><span></span><code>sudo<span class="w"> </span>dnf<span class="w"> </span>makecache<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="se">\</span>
-sudo<span class="w"> </span>dnf<span class="w"> </span>install<span class="w"> </span>-y<span class="w"> </span>--allowerasing<span class="w"> </span>bunkerweb-1.6.18
+sudo<span class="w"> </span>dnf<span class="w"> </span>install<span class="w"> </span>-y<span class="w"> </span>--allowerasing<span class="w"> </span>bunkerweb-1.6.19
 </code></pre></div>
 <p>为了防止在执行 <code>dnf upgrade</code> 时升级 BunkerWeb 软件包，您可以使用以下命令：</p>
 <div class="highlight"><pre><span></span><code>sudo<span class="w"> </span>dnf<span class="w"> </span>versionlock<span class="w"> </span>add<span class="w"> </span>bunkerweb<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="se">\</span>
@@ -2081,8 +2119,8 @@ sudo<span class="w"> </span>chmod<span class="w"> </span><span class="m">770</sp
 </div>
 </div>
 <h2 id="15x">从 1.5.X 升级<a class="headerlink" href="#15x" title="Permanent link">&para;</a></h2>
-<h3 id="_4">有什么变化？<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h3>
-<h4 id="_5">调度器<a class="headerlink" href="#_5" title="Permanent link">&para;</a></h4>
+<h3 id="_5">有什么变化？<a class="headerlink" href="#_5" title="Permanent link">&para;</a></h3>
+<h4 id="_6">调度器<a class="headerlink" href="#_6" title="Permanent link">&para;</a></h4>
 <p>与 1.5.X 版本不同，调度器服务<strong>不再使用<em>docker 套接字代理</em>来获取 BunkerWeb 的实例</strong>。相反，它使用了新的 <code>BUNKERWEB_INSTANCES</code> 环境变量。</p>
 <div class="admonition info">
 <p class="admonition-title">关于 <code>BUNKERWEB_INSTANCES</code> 环境变量</p>
@@ -2107,13 +2145,13 @@ sudo<span class="w"> </span>chmod<span class="w"> </span><span class="m">770</sp
 <p class="admonition-title">BunkerWeb 的容器设置</p>
 <p>您在 BunkerWeb 容器上声明的每个与 API 相关的设置<strong>都必须在调度器容器上镜像</strong>，以便它能继续工作，因为配置将被调度器生成的配置覆盖。</p>
 </div>
-<h4 id="_6">默认值和新设置<a class="headerlink" href="#_6" title="Permanent link">&para;</a></h4>
+<h4 id="_7">默认值和新设置<a class="headerlink" href="#_7" title="Permanent link">&para;</a></h4>
 <p>我们尽力不更改默认值，但我们添加了许多其他设置。强烈建议阅读文档的<a href="../advanced/#security-tuning">安全调整</a>和<a href="../features/">设置</a>部分。</p>
 <div class="admonition warning">
 <p class="admonition-title"><code>MODSECURITY_CRS_PLUGIN_URLS</code> 已重命名为 <code>MODSECURITY_CRS_PLUGINS</code></p>
 <p>如果您设置了 <code>MODSECURITY_CRS_PLUGIN_URLS</code>，并在 1.6.18 之前于 PostgreSQL、MariaDB 或 MySQL 上升级到 1.6，则已存储的值会丢失。请检查 <code>MODSECURITY_CRS_PLUGINS</code>，如果为空，请重新设置。从 1.6.18 起，升级时会保留这些值。</p>
 </div>
-<h4 id="_7">模板<a class="headerlink" href="#_7" title="Permanent link">&para;</a></h4>
+<h4 id="_8">模板<a class="headerlink" href="#_8" title="Permanent link">&para;</a></h4>
 <p>我们添加了一个名为<strong>模板</strong>的新功能。模板提供了一种结构化和标准化的方法来定义设置和自定义配置，有关更多信息，请查看<a href="../concepts/#templates">概念/模板</a>部分。</p>
 <h4 id="autoconf">Autoconf 命名空间<a class="headerlink" href="#autoconf" title="Permanent link">&para;</a></h4>
 <p>我们向自动配置集成添加了<strong>命名空间</strong>功能。命名空间允许您对实例进行分组，并仅对它们应用设置。根据您的集成，查看以下部分以获取更多信息：</p>
@@ -2122,7 +2160,7 @@ sudo<span class="w"> </span>chmod<span class="w"> </span><span class="m">770</sp
 <li><a href="../integrations/#namespaces_1">Kubernetes/namespaces</a></li>
 <li><a href="../integrations/#namespaces_2">Swarm/namespaces</a></li>
 </ul>
-<h3 id="_8">步骤<a class="headerlink" href="#_8" title="Permanent link">&para;</a></h3>
+<h3 id="_9">步骤<a class="headerlink" href="#_9" title="Permanent link">&para;</a></h3>
 <ol>
 <li>
 <p><strong>备份数据库</strong>：</p>
@@ -2271,16 +2309,16 @@ sudo<span class="w"> </span>chmod<span class="w"> </span><span class="m">770</sp
 <p><strong>更新 Docker Compose 文件</strong>：更新 Docker Compose 文件以使用新版本的 BunkerWeb 镜像。
     <div class="highlight"><pre><span></span><code><span class="nt">services</span><span class="p">:</span>
 <span class="w">    </span><span class="nt">bunkerweb</span><span class="p">:</span>
-<span class="w">        </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb:1.6.18</span>
+<span class="w">        </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb:1.6.19</span>
 <span class="w">        </span><span class="l l-Scalar l-Scalar-Plain">...</span>
 <span class="w">    </span><span class="nt">bw-scheduler</span><span class="p">:</span>
-<span class="w">        </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-scheduler:1.6.18</span>
+<span class="w">        </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-scheduler:1.6.19</span>
 <span class="w">        </span><span class="l l-Scalar l-Scalar-Plain">...</span>
 <span class="w">    </span><span class="nt">bw-autoconf</span><span class="p">:</span>
-<span class="w">        </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-autoconf:1.6.18</span>
+<span class="w">        </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-autoconf:1.6.19</span>
 <span class="w">        </span><span class="l l-Scalar l-Scalar-Plain">...</span>
 <span class="w">    </span><span class="nt">bw-ui</span><span class="p">:</span>
-<span class="w">        </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-ui:1.6.18</span>
+<span class="w">        </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-ui:1.6.19</span>
 <span class="w">        </span><span class="l l-Scalar l-Scalar-Plain">...</span>
 </code></pre></div></p>
 </li>
@@ -2312,7 +2350,7 @@ sudo<span class="w"> </span>systemctl<span class="w"> </span>stop<span class="w"
 </code></pre></div>
 <p>然后，您可以更新 BunkerWeb 软件包：</p>
 <div class="highlight"><pre><span></span><code>sudo<span class="w"> </span>apt<span class="w"> </span>update<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="se">\</span>
-sudo<span class="w"> </span>apt<span class="w"> </span>install<span class="w"> </span>-y<span class="w"> </span>--allow-downgrades<span class="w"> </span><span class="nv">bunkerweb</span><span class="o">=</span><span class="m">1</span>.6.18
+sudo<span class="w"> </span>apt<span class="w"> </span>install<span class="w"> </span>-y<span class="w"> </span>--allow-downgrades<span class="w"> </span><span class="nv">bunkerweb</span><span class="o">=</span><span class="m">1</span>.6.19
 </code></pre></div>
 <p>为了防止在执行 <code>apt upgrade</code> 时升级 BunkerWeb 软件包，您可以使用以下命令：</p>
 <div class="highlight"><pre><span></span><code>sudo<span class="w"> </span>apt-mark<span class="w"> </span>hold<span class="w"> </span>bunkerweb<span class="w"> </span>nginx
@@ -2327,7 +2365,7 @@ sudo<span class="w"> </span>dnf<span class="w"> </span>versionlock<span class="w
 </code></pre></div>
 <p>然后，您可以更新 BunkerWeb 软件包：</p>
 <div class="highlight"><pre><span></span><code>sudo<span class="w"> </span>dnf<span class="w"> </span>makecache<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="se">\</span>
-sudo<span class="w"> </span>dnf<span class="w"> </span>install<span class="w"> </span>-y<span class="w"> </span>--allowerasing<span class="w"> </span>bunkerweb-1.6.18
+sudo<span class="w"> </span>dnf<span class="w"> </span>install<span class="w"> </span>-y<span class="w"> </span>--allowerasing<span class="w"> </span>bunkerweb-1.6.19
 </code></pre></div>
 <p>为了防止在执行 <code>dnf upgrade</code> 时升级 BunkerWeb 软件包，您可以使用以下命令：</p>
 <div class="highlight"><pre><span></span><code>sudo<span class="w"> </span>dnf<span class="w"> </span>versionlock<span class="w"> </span>add<span class="w"> </span>bunkerweb<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="se">\</span>
@@ -2374,7 +2412,7 @@ sudo<span class="w"> </span>systemctl<span class="w"> </span>start<span class="w
 <p><strong>验证数据库</strong>：通过检查新数据库容器中的数据和配置来验证数据库升级是否成功。</p>
 </li>
 </ol>
-<h3 id="_9">回滚<a class="headerlink" href="#_9" title="Permanent link">&para;</a></h3>
+<h3 id="_10">回滚<a class="headerlink" href="#_10" title="Permanent link">&para;</a></h3>
 <div class="admonition failure">
 <p class="admonition-title">如果出现问题</p>
 <p>如果您在升级过程中遇到任何问题，您可以通过恢复在<a href="#__tabbed_1_1">步骤 1</a>中创建的备份来回滚到数据库的先前版本。</p>
@@ -2554,7 +2592,7 @@ sudo<span class="w"> </span>chmod<span class="w"> </span><span class="m">770</sp
 </div>
 </div>
 </div>
-<h2 id="_10">验证发行版<a class="headerlink" href="#_10" title="Permanent link">&para;</a></h2>
+<h2 id="_11">验证发行版<a class="headerlink" href="#_11" title="Permanent link">&para;</a></h2>
 <p>在安装或升级之前，请先检查所下载的内容。发行版在三个层面上签名：</p>
 <ul>
 <li>Git 标签由发布负责人的 GPG 密钥签名，GitHub 无法验证的标签，发布工作流会拒绝构建；</li>
@@ -2567,10 +2605,10 @@ sudo<span class="w"> </span>chmod<span class="w"> </span><span class="m">770</sp
 <p>更早的版本只有已签名的标签。以下命令需要 <a href="https://cli.github.com/">GitHub CLI</a> 2.68 或更高版本，并已通过 <code>gh auth login</code> 登录。</p>
 </div>
 <p>这些命令共用两个变量。请将它们设置为要验证的版本：</p>
-<div class="highlight"><pre><span></span><code><span class="nv">VERSION</span><span class="o">=</span><span class="m">1</span>.6.18
+<div class="highlight"><pre><span></span><code><span class="nv">VERSION</span><span class="o">=</span><span class="m">1</span>.6.19
 <span class="nv">TAG</span><span class="o">=</span><span class="s2">"v</span><span class="si">${</span><span class="nv">VERSION</span><span class="p">//</span><span class="se">\~</span><span class="p">/-</span><span class="si">}</span><span class="s2">"</span>
 </code></pre></div>
-<h3 id="_11">标签签名<a class="headerlink" href="#_11" title="Permanent link">&para;</a></h3>
+<h3 id="_12">标签签名<a class="headerlink" href="#_12" title="Permanent link">&para;</a></h3>
 <p>发布负责人的公钥发布在他们的 GitHub 账户上。GPG 提示该密钥未经认证属于正常现象：请改为将其输出的指纹与下面的两个指纹进行比对。</p>
 <div class="highlight"><pre><span></span><code>curl<span class="w"> </span>-fsSL<span class="w"> </span>https://github.com/TheophileDiot.gpg<span class="w"> </span><span class="p">|</span><span class="w"> </span>gpg<span class="w"> </span>--import
 curl<span class="w"> </span>-fsSL<span class="w"> </span>https://github.com/fl0ppy-d1sk.gpg<span class="w"> </span><span class="p">|</span><span class="w"> </span>gpg<span class="w"> </span>--import
@@ -2580,7 +2618,7 @@ git<span class="w"> </span>fetch<span class="w"> </span>--depth<span class="w"> 
 git<span class="w"> </span>verify-tag<span class="w"> </span><span class="s2">"</span><span class="nv">$TAG</span><span class="s2">"</span>
 </code></pre></div>
 <p>输出必须包含 <code>Good signature</code>，以及创建该标签的发布负责人的主密钥指纹：Théophile Diot 为 <code>4821 439D 531B 030E 5DCC  F1F7 7C44 E4D7 7426 28F8</code>，Florian Pitance 为 <code>BBB2 5DF4 31F9 C568 D56C  748D D34B 4FF9 11F7 40D1</code>。</p>
-<h3 id="_12">容器镜像<a class="headerlink" href="#_12" title="Permanent link">&para;</a></h3>
+<h3 id="_13">容器镜像<a class="headerlink" href="#_13" title="Permanent link">&para;</a></h3>
 <p>证明与镜像索引的摘要（digest）绑定，因此在 Docker Hub、GitHub Container Registry 和 GitLab 镜像站上完全一致。先输出您所拉取镜像的摘要，再进行验证：</p>
 <div class="highlight"><pre><span></span><code>docker<span class="w"> </span>buildx<span class="w"> </span>imagetools<span class="w"> </span>inspect<span class="w"> </span><span class="s2">"bunkerity/bunkerweb:</span><span class="si">${</span><span class="nv">TAG</span><span class="p">#v</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span>--format<span class="w"> </span><span class="s1">'{{json .Manifest.Digest}}'</span>
 

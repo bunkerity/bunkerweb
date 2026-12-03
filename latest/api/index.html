@@ -1253,7 +1253,7 @@
 <span class="nt">services</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">bunkerweb</span><span class="p">:</span>
 <span class="w">    </span><span class="c1"># This is the name that will be used to identify the instance in the Scheduler</span>
-<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb:1.6.18</span>
+<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb:1.6.19</span>
 <span class="w">    </span><span class="nt">ports</span><span class="p">:</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"80:8080/tcp"</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"443:8443/tcp"</span>
@@ -1266,7 +1266,7 @@
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bw-services</span>
 
 <span class="w">  </span><span class="nt">bw-scheduler</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-scheduler:1.6.18</span>
+<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-scheduler:1.6.19</span>
 <span class="w">    </span><span class="nt">environment</span><span class="p">:</span>
 <span class="w">      </span><span class="nt">&lt;&lt;</span><span class="p">:</span><span class="w"> </span><span class="nv">*bw-env</span>
 <span class="w">      </span><span class="nt">BUNKERWEB_INSTANCES</span><span class="p">:</span><span class="w"> </span><span class="s">"bunkerweb"</span><span class="w"> </span><span class="c1"># Make sure to set the correct instance name</span>
@@ -1288,7 +1288,7 @@
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bw-db</span>
 
 <span class="w">  </span><span class="nt">bw-api</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-api:1.6.18</span>
+<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-api:1.6.19</span>
 <span class="w">    </span><span class="nt">environment</span><span class="p">:</span>
 <span class="w">      </span><span class="nt">&lt;&lt;</span><span class="p">:</span><span class="w"> </span><span class="nv">*bw-env</span>
 <span class="w">      </span><span class="nt">API_USERNAME</span><span class="p">:</span><span class="w"> </span><span class="s">"admin"</span>
@@ -1353,7 +1353,7 @@
 <span class="w">  </span>-e<span class="w"> </span><span class="nv">SERVICE_API</span><span class="o">=</span>yes<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>-e<span class="w"> </span><span class="nv">API_WHITELIST_IPS</span><span class="o">=</span><span class="s2">"127.0.0.0/8"</span><span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>-p<span class="w"> </span><span class="m">80</span>:8080/tcp<span class="w"> </span>-p<span class="w"> </span><span class="m">443</span>:8443/tcp<span class="w"> </span>-p<span class="w"> </span><span class="m">443</span>:8443/udp<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>bunkerity/bunkerweb-all-in-one:1.6.18
+<span class="w">  </span>bunkerity/bunkerweb-all-in-one:1.6.19
 </code></pre></div>
 </div>
 <div class="tabbed-block">
@@ -1377,6 +1377,7 @@
 <li>If the Bearer token matches <code>API_TOKEN</code>, access is full/admin. Otherwise the Biscuit guard enforces ACL.</li>
 <li>Biscuit payload includes user, time, client IP, host, version, a coarse <code>role("api_user", ["read", "write"])</code>, and either <code>admin(true)</code> or fine-grained <code>api_perm(resource_type, resource_id|*, permission)</code>.</li>
 <li>TTL is <code>API_BISCUIT_TTL_SECONDS</code> (0/off disables expiry). Keys live at <code>/var/lib/bunkerweb/.api_biscuit_private_key</code> and <code>.api_biscuit_public_key</code> unless provided via <code>BISCUIT_PRIVATE_KEY</code>/<code>BISCUIT_PUBLIC_KEY</code>.</li>
+<li>To rotate the keys, set both <code>BISCUIT_PRIVATE_KEY</code> and <code>BISCUIT_PUBLIC_KEY</code> (the <code>ed25519-private/…</code> and <code>ed25519/…</code> strings of one key pair) and restart the API: they replace the key files, and every token signed with the previous key is then refused with <code>401</code>. Setting only one of them, or two keys that do not match, stops the start with an error in the log. With neither set, the existing key files keep being used.</li>
 <li>Auth endpoints are exposed only when at least one API user exists in the database.</li>
 </ul>
 <div class="admonition tip">
@@ -1403,7 +1404,14 @@
 <li><code>jobs</code>: <code>job_read</code>, <code>job_run</code></li>
 <li><code>resource_id</code> is usually the second path component (e.g. <code>/services/{id}</code>); <code>"*"</code> grants global access.</li>
 <li>Bootstrap non-admin users and grants with <code>API_ACL_BOOTSTRAP_FILE</code> or a mounted <code>/var/lib/bunkerweb/api_acl_bootstrap.json</code>. Each user takes a plaintext <code>password</code> or a pre-hashed <code>password_hash</code>/<code>password_bcrypt</code> (see tip below).</li>
+<li>The file lists grants to add, next to grants made through the API; it is not the full desired state. At each start a permission set to <code>true</code> is granted and a permission set to <code>false</code> (<code>"config_update": false</code>, or <code>"granted": false</code> in the list form) is revoked. Only a JSON <code>true</code> grants and only a JSON <code>false</code> revokes: any other value (<code>0</code>, <code>null</code>, <code>"false"</code>, <code>"no"</code>, <code>1</code>, <code>"true"</code>) is ignored with a warning in the API logs. A permission the file does not mention is left as it is.</li>
+<li>A <code>false</code> removes only the grant it names: a global grant (<code>"*"</code>) still covers every resource id, and a scoped grant still works after the global one is revoked. Revoke both to remove all access.</li>
+<li><code>"admin": false</code> on an existing admin removes its admin flag; an absent <code>admin</code> key changes nothing, and <code>"admin": true</code> never promotes an existing user. Demotion through the file is one-way. To hand the admin role over, list the user to demote before the new admin: the file creates the new user as an admin only while no admin exists, otherwise as a non-admin, and the install is left with no admin.</li>
 </ul>
+<div class="admonition warning">
+<p class="admonition-title">Revoked permissions and demotions apply to new tokens only</p>
+<p>A token issued before a revocation or a demotion keeps its permissions (or <code>admin(true)</code>) until it expires (<code>API_BISCUIT_TTL_SECONDS</code>) or the Biscuit keys are rotated.</p>
+</div>
 <div class="admonition danger">
 <p class="admonition-title">These write permissions are admin-equivalent</p>
 <p>Granting any of the following is equivalent to granting full administrative access. The content they write — custom configs, service variables (e.g. <code>REVERSE_PROXY_URL</code>), uploaded plugins, and global settings — is rendered <strong>verbatim</strong> into raw NGINX / OpenResty Lua configuration that runs on the BunkerWeb workers and scheduler. A token holding one of them can therefore execute arbitrary code as the BunkerWeb process user. The instance write scopes are admin-equivalent for a different reason: every call to a registered instance carries the <code>API_TOKEN</code> admin override, and the scheduler pushes the generated configuration and the cache (TLS private keys included) to every instance in the database, so registering a single endpoint collects all of it:</p>
@@ -1583,8 +1591,8 @@
 </tr>
 <tr>
 <td><code>BISCUIT_PRIVATE_KEY</code>, <code>BISCUIT_PUBLIC_KEY</code></td>
-<td>Biscuit keys (hex) if not using files</td>
-<td>Hex strings</td>
+<td>Biscuit key pair; replaces the key files when both are set</td>
+<td>The <code>ed25519-private/…</code> and <code>ed25519/…</code> strings of one key pair</td>
 <td>auto-generated/persisted</td>
 </tr>
 <tr>
@@ -1873,17 +1881,19 @@
 <li><code>POST /instances</code>: register an instance (hostname/port/server_name/method).</li>
 <li><code>GET/PATCH/DELETE /instances/{hostname}</code>: inspect, update mutable fields, or delete API-managed instances.</li>
 <li><code>DELETE /instances</code>: bulk delete API-managed instances; non-API entries are skipped.</li>
+<li>Limits: <code>name</code> and <code>server_name</code> are limited to 256 characters, and a <code>port</code> or <code>https_port</code> outside 1 to 65535 is refused, both with <code>422</code> on <code>POST /instances</code> and <code>PATCH /instances/{hostname}</code>.</li>
 <li>Health/actions: <code>GET /instances/ping</code>, <code>GET /instances/{hostname}/ping</code>, <code>POST /instances/reload?test=yes|no</code>, <code>POST /instances/{hostname}/reload</code>, <code>POST /instances/stop</code>, <code>POST /instances/{hostname}/stop</code>.</li>
 <li><strong>Global settings</strong></li>
-<li><code>GET /global_settings</code>: non-defaults by default; add <code>full=true</code> for all settings, <code>methods=true</code> to include provenance.</li>
+<li><code>GET /global_settings</code>: non-defaults by default; add <code>full=true</code> for all settings, <code>methods=true</code> to include provenance. Secret settings (passwords, private keys, tokens, credentials inside URLs) are masked as <code>********</code> for a caller who may not write them.</li>
 <li><code>PATCH /global_settings</code>: upsert API-owned globals; read-only keys are rejected.</li>
 <li><strong>Services</strong></li>
 <li><code>GET /services</code>: list services (include drafts by default).</li>
-<li><code>GET /services/{service}</code>: fetch non-defaults or full config (<code>full=true</code>); <code>methods=true</code> includes provenance.</li>
+<li><code>GET /services/{service}</code>: fetch non-defaults or full config (<code>full=true</code>); <code>methods=true</code> includes provenance. Secret settings are masked as <code>********</code> for a caller who may not write them, as in <code>GET /global_settings</code>.</li>
 <li><code>POST /services</code>: create a service (draft or online), set variables, and update <code>SERVER_NAME</code> roster atomically.</li>
 <li><code>PATCH /services/{service}</code>: rename, update variables, toggle draft. A rename moves the service's custom configs, per-service settings and job cache to the new name in the same operation. API permissions scoped to the old name are not moved, and a service defined outside the API (environment, autoconf, wizard) cannot be renamed here.</li>
 <li><code>DELETE /services/{service}</code>: remove service and derived config keys.</li>
 <li><code>POST /services/{service}/convert?convert_to=online|draft</code>: switch draft/online quickly.</li>
+<li>Setting values: <code>PATCH /global_settings</code> and <code>POST /services</code> answer <code>400</code>, and <code>PATCH /services/{service}</code> answers <code>422</code>, when a value does not match its setting. The answer names the key, not the value. Only values that change are checked, so a stored value sent back unchanged is not refused. <code>API_HTTP_PORT</code> and <code>API_HTTPS_PORT</code> must be a port from 1 to 65535. A write that sends <code>********</code> for a setting whose value is masked on read is refused with <code>400</code> on all three routes: send the real value, or leave the key out.</li>
 <li><strong>Custom configs</strong></li>
 <li><code>GET /configs</code>: list snippets (default service <code>global</code>); <code>with_data=true</code> embeds printable content.</li>
 <li><code>POST /configs</code>, <code>POST /configs/upload</code>: create snippets via JSON or file upload.</li>
@@ -1903,7 +1913,7 @@
 <li><code>GET /cache</code>: list cache files with filters (<code>service</code>, <code>plugin</code>, <code>job_name</code>); <code>with_data=true</code> embeds printable content.</li>
 <li><code>GET /cache/{service}/{plugin}/{job}/{file}</code>: fetch/download a specific cache file (<code>download=true</code>).</li>
 <li><code>DELETE /cache</code> or <code>DELETE /cache/{service}/{plugin}/{job}/{file}</code>: delete cache files. The scheduler is notified only for a plugin whose row was really deleted; a <code>plugin</code> that does not own the job is refused and nothing is deleted.</li>
-<li>Sensitive entries (stored name <code>secret</code> or ending in <code>.secret</code>, plus some core entries holding private keys or credentials, such as the upstream mTLS client keys and the failover backup archive): <code>GET /cache/{service}/{plugin}/{job}/{file}</code> returns <code>403</code> and <code>GET /cache?with_data=true</code> omits <code>data</code> and <code>printable</code> (the metadata stays), unless the caller used HTTP Basic as an API administrator or the <code>API_TOKEN</code>. A Biscuit token is refused even when issued to an administrator. The <code>403</code> is also returned for a sensitive name that does not exist. <code>DELETE</code> is unchanged and still needs <code>cache_delete</code>. See <a href="../plugins/#sensitive-job-cache-entries">Sensitive job-cache entries</a>.</li>
+<li>Sensitive entries (stored name <code>secret</code> or ending in <code>.secret</code>, plus some core entries holding private keys or credentials, such as the upstream mTLS client keys, the failover backup archive, the Let's Encrypt DNS credentials and certificate archive, the PRO ACME archive and the PRO Prometheus exporter key pair): <code>GET /cache/{service}/{plugin}/{job}/{file}</code> returns <code>403</code> and <code>GET /cache?with_data=true</code> omits <code>data</code> and <code>printable</code> (the metadata stays), unless the caller used HTTP Basic as an API administrator or the <code>API_TOKEN</code>. A Biscuit token is refused even when issued to an administrator. The <code>403</code> is also returned for a sensitive name that does not exist. <code>DELETE</code> is unchanged and still needs <code>cache_delete</code>. See <a href="../plugins/#sensitive-job-cache-entries">Sensitive job-cache entries</a>.</li>
 <li><strong>Jobs</strong></li>
 <li><code>GET /jobs</code>: list jobs, schedules, and cache summaries.</li>
 <li><code>POST /jobs/run</code>: mark plugins as changed to trigger associated jobs.</li>

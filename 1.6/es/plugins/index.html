@@ -1163,6 +1163,28 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#hookspy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Hooks.py
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#blueprints" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Blueprints
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1385,7 +1407,7 @@ sudo<span class="w"> </span>chmod<span class="w"> </span>-R<span class="w"> </sp
 <div class="highlight"><pre><span></span><code><span class="nt">services</span><span class="p">:</span>
 <span class="nn">...</span>
 <span class="w">  </span><span class="nt">bw-scheduler</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-scheduler:1.6.18</span>
+<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-scheduler:1.6.19</span>
 <span class="w">    </span><span class="nt">volumes</span><span class="p">:</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">./bw-data:/data</span>
 <span class="nn">...</span>
@@ -1407,7 +1429,7 @@ cp<span class="w"> </span>-rp<span class="w"> </span>./bunkerweb-plugins/*<span 
 <div class="highlight"><pre><span></span><code><span class="nt">services</span><span class="p">:</span>
 <span class="nn">...</span>
 <span class="w">  </span><span class="nt">bw-scheduler</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-scheduler:1.6.18</span>
+<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-scheduler:1.6.19</span>
 <span class="w">    </span><span class="nt">volumes</span><span class="p">:</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">./bw-data:/data</span>
 <span class="nn">...</span>
@@ -1438,7 +1460,7 @@ cp<span class="w"> </span>-rp<span class="w"> </span>./bunkerweb-plugins/*<span 
 <div class="highlight"><pre><span></span><code><span class="nt">services</span><span class="p">:</span>
 <span class="nn">...</span>
 <span class="w">  </span><span class="nt">bw-scheduler</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-scheduler:1.6.18</span>
+<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-scheduler:1.6.19</span>
 <span class="w">    </span><span class="nt">volumes</span><span class="p">:</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/shared/bw-plugins:/data/plugins</span>
 <span class="nn">...</span>
@@ -1454,9 +1476,9 @@ cp<span class="w"> </span>-rp<span class="w"> </span>./bunkerweb-plugins/*<span 
 <span class="nt">spec</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">accessModes</span><span class="p">:</span>
 <span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ReadWriteOnce</span>
-<span class="nt">resources</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">requests</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">storage</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">5Gi</span>
+<span class="w">  </span><span class="nt">resources</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">requests</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">storage</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">5Gi</span>
 </code></pre></div>
 <p>Ahora puedes añadir el montaje del volumen y un contenedor de inicialización para aprovisionar automáticamente el volumen:</p>
 <div class="highlight"><pre><span></span><code><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">apps/v1</span>
@@ -1478,7 +1500,7 @@ cp<span class="w"> </span>-rp<span class="w"> </span>./bunkerweb-plugins/*<span 
 <span class="w">      </span><span class="nt">serviceAccountName</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">sa-bunkerweb</span>
 <span class="w">      </span><span class="nt">containers</span><span class="p">:</span>
 <span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerweb-scheduler</span>
-<span class="w">          </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-scheduler:1.6.18</span>
+<span class="w">          </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-scheduler:1.6.19</span>
 <span class="w">          </span><span class="nt">imagePullPolicy</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Always</span>
 <span class="w">          </span><span class="nt">env</span><span class="p">:</span>
 <span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">KUBERNETES_MODE</span>
@@ -1515,7 +1537,7 @@ chown<span class="w"> </span>-R<span class="w"> </span>nginx:nginx<span class="w
 <h3 id="estructura">Estructura<a class="headerlink" href="#estructura" title="Permanent link">&para;</a></h3>
 <div class="admonition tip">
 <p class="admonition-title">Plugins existentes</p>
-<p>Si la documentación no es suficiente, puedes echar un vistazo al código fuente existente de los <a href="https://github.com/bunkerity/bunkerweb-plugins">plugins oficiales</a> y los <a href="https://github.com/bunkerity/bunkerweb/tree/v1.6.18/src/common/core">plugins del núcleo</a> (ya incluidos en BunkerWeb, pero técnicamente son plugins).</p>
+<p>Si la documentación no es suficiente, puedes echar un vistazo al código fuente existente de los <a href="https://github.com/bunkerity/bunkerweb-plugins">plugins oficiales</a> y los <a href="https://github.com/bunkerity/bunkerweb/tree/v1.6.19/src/common/core">plugins del núcleo</a> (ya incluidos en BunkerWeb, pero técnicamente son plugins).</p>
 </div>
 <p>Así es como se ve la estructura de un plugin:
 <div class="highlight"><pre><span></span><code>plugin /
@@ -1526,6 +1548,7 @@ chown<span class="w"> </span>-R<span class="w"> </span>nginx:nginx<span class="w
          blueprints / &lt;archivo(s)_blueprint&gt;
               templates / &lt;plantilla(s)_blueprint&gt;
     jobs / mi-trabajo.py
+    bwcli / mi-comando.py
     templates / mi-plantilla.json
           mi-plantilla / configs / tipo_conf / nombre_conf.conf
     plugin.lua
@@ -1550,6 +1573,9 @@ chown<span class="w"> </span>-R<span class="w"> </span>nginx:nginx<span class="w
 </li>
 <li>
 <p><strong>archivo py de trabajos</strong>: Archivos Python personalizados ejecutados como trabajos por el programador.</p>
+</li>
+<li>
+<p><strong>carpeta bwcli</strong>: Archivos Python (o ejecutables) que amplían la CLI <code>bwcli</code> con comandos personalizados.</p>
 </li>
 <li>
 <p><strong>mi-plantilla.json</strong>: Añade <a href="../concepts/#templates">plantillas personalizadas</a> para sobrescribir los valores predeterminados de las configuraciones y aplicar configuraciones personalizadas fácilmente.</p>
@@ -1898,7 +1924,7 @@ chown<span class="w"> </span>-R<span class="w"> </span>nginx:nginx<span class="w
 </code></pre></div>
 <p>Devuelva <code>"drop"</code> para abortar el handshake, <code>"detect"</code> para solo registrar que se descartaría, o nada para dejarlo pasar. Un error o cualquier otro valor deja pasar el handshake. La función se ejecuta exactamente una vez por handshake y <strong>no debe ceder (yield)</strong>: sin Redis, sin cosocket, sin <code>ngx.var</code>, sin <code>resty.lock</code>, sin sleep. Las llamadas a diccionarios compartidos y <code>ngx.timer.at(0, ...)</code> están permitidas. El orden de los plugins que la exportan sigue <code>PLUGINS_ORDER_SSL_CLIENT_HELLO</code>. Un plugin que exporta <code>client_hello</code> no se invoca a través de su método <code>ssl_client_hello_default</code> en el servidor predeterminado. Los plugins pueden detectar la compatibilidad con <code>pcall(require, "bunkerweb.banlease")</code> y <code>banlease.CLIENT_HELLO_PLUGIN_HOOK == 1</code>.</p>
 <h4 id="librerias">Librerías<a class="headerlink" href="#librerias" title="Permanent link">&para;</a></h4>
-<p>Todas las directivas del <a href="https://github.com/openresty/lua-nginx-module">módulo LUA de NGINX</a> y del <a href="https://github.com/openresty/stream-lua-nginx-module">módulo LUA de stream de NGINX</a> están disponibles. Además de eso, puedes usar las librerías LUA incluidas en BunkerWeb: consulta <a href="https://github.com/bunkerity/bunkerweb/blobsrc/deps/clone.sh">este script</a> para la lista completa.</p>
+<p>Todas las directivas del <a href="https://github.com/openresty/lua-nginx-module">módulo LUA de NGINX</a> y del <a href="https://github.com/openresty/stream-lua-nginx-module">módulo LUA de stream de NGINX</a> están disponibles. Además de eso, puedes usar las librerías LUA incluidas en BunkerWeb: consulta el <a href="https://github.com/bunkerity/bunkerweb/blob/v1.6.19/src/deps/deps.json">manifiesto de dependencias</a> para la lista completa.</p>
 <p>Si necesitas librerías adicionales, puedes ponerlas en la carpeta raíz del plugin y acceder a ellas prefijándolas con el ID de tu plugin. Aquí hay un ejemplo de archivo llamado <strong>mialibreria.lua</strong>:</p>
 <div class="highlight"><pre><span></span><code><span class="kd">local</span><span class="w"> </span><span class="nv">_M</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{}</span>
 
@@ -1959,7 +1985,7 @@ chown<span class="w"> </span>-R<span class="w"> </span>nginx:nginx<span class="w
 </code></pre></div>
 <div class="admonition tip">
 <p class="admonition-title">Más ejemplos</p>
-<p>Si quieres ver la lista completa de funciones disponibles, puedes echar un vistazo a los archivos presentes en el <a href="https://github.com/bunkerity/bunkerweb/tree/v1.6.18/src/bw/lua/bunkerweb">directorio lua</a> del repositorio.</p>
+<p>Si quieres ver la lista completa de funciones disponibles, puedes echar un vistazo a los archivos presentes en el <a href="https://github.com/bunkerity/bunkerweb/tree/v1.6.19/src/bw/lua/bunkerweb">directorio lua</a> del repositorio.</p>
 </div>
 <h3 id="trabajos">Trabajos<a class="headerlink" href="#trabajos" title="Permanent link">&para;</a></h3>
 <p>BunkerWeb utiliza un programador de trabajos interno para tareas periódicas como renovar certificados con certbot, descargar listas negras, descargar archivos MMDB, ... Puedes añadir tareas de tu elección colocándolas dentro de una subcarpeta llamada <strong>jobs</strong> y listándolas en el archivo de metadatos <strong>plugin.json</strong>. No olvides añadir los permisos de ejecución para todos para evitar cualquier problema cuando un usuario clone e instale tu plugin.</p>
@@ -1974,7 +2000,7 @@ chown<span class="w"> </span>-R<span class="w"> </span>nginx:nginx<span class="w
 <li><strong>API</strong>: <code>GET /cache/{service}/{plugin}/{job}/{file}</code> devuelve <code>403</code> salvo que quien llama se haya autenticado con HTTP Basic como administrador de la API o con el <code>API_TOKEN</code>. Un token Biscuit se rechaza incluso si se emitió para un administrador. <code>GET /cache?with_data=true</code> omite <code>data</code> y <code>printable</code> de esas entradas y conserva los metadatos (nombre, checksum, última actualización). <code>DELETE</code> no cambia.</li>
 <li><strong>Interfaz web</strong>: ver y descargar devuelven <code>403</code> salvo que el usuario sea superadministrador (el indicador <code>admin</code>, no un rol asignado). La página de caché sigue listando la entrada.</li>
 </ul>
-<p>La restricción se aplica a la lectura a través de la API y de la interfaz web. No cifra los bytes almacenados, no oculta el nombre ni el checksum y no cambia cómo el scheduler restaura el archivo. Las entradas que ya se llaman <code>secret</code> o <code>*.secret</code>, y algunas entradas del core que guardan claves privadas o credenciales con nombres fijos (incluidas las claves de cliente mTLS hacia el upstream y el archivo de copia de seguridad de failover, que agrupa toda la caché de los jobs), quedan restringidas desde 1.6.18 sin renombrar nada.</p>
+<p>La restricción se aplica a la lectura a través de la API y de la interfaz web. No cifra los bytes almacenados, no oculta el nombre ni el checksum y no cambia cómo el scheduler restaura el archivo. Las entradas que ya se llaman <code>secret</code> o <code>*.secret</code>, y algunas entradas del core que guardan claves privadas o credenciales con nombres fijos (incluidas las claves de cliente mTLS hacia el upstream y el archivo de copia de seguridad de failover, que agrupa toda la caché de los jobs), quedan restringidas desde 1.6.18 sin renombrar nada. Desde 1.6.19 también se restringen las credenciales DNS y el archivo de certificados de Let's Encrypt, el archivo ACME de PRO y el par de claves del exportador Prometheus de PRO.</p>
 <p>Para apoyarse en la restricción, deténtala en tiempo de ejecución, porque un core anterior sirve cualquier entrada a cualquier llamada de la API con un Biscuit <code>cache_read</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="k">try</span><span class="p">:</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">common_utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">SENSITIVE_JOB_CACHE_SUPPORTED</span>  <span class="c1"># type: ignore</span>
@@ -2025,14 +2051,11 @@ chown<span class="w"> </span>-R<span class="w"> </span>nginx:nginx<span class="w
   <span class="k">return</span> <span class="o">&lt;</span><span class="n">datos_id_plugin</span><span class="o">&gt;</span>
 </code></pre></div>
 <p>BunkerWeb te enviará este tipo de respuesta:</p>
-<div class="highlight"><pre><span></span><code><span class="k">return</span> <span class="n">jsonify</span><span class="p">({</span><span class="s2">"message"</span><span class="p">:</span> <span class="s2">"ok"</span><span class="p">,</span> <span class="s2">"data"</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">datos_id_plugin</span><span class="o">&gt;</span><span class="p">}),</span> <span class="mi">200</span><span class="err">```</span>
-
-<span class="o">**</span><span class="n">A</span> <span class="n">qué</span> <span class="n">puedes</span> <span class="n">acceder</span> <span class="n">desde</span> <span class="n">action</span><span class="o">.</span><span class="n">py</span><span class="o">**</span>
-
-<span class="n">Aquí</span> <span class="n">están</span> <span class="n">los</span> <span class="n">argumentos</span> <span class="n">que</span> <span class="n">se</span> <span class="n">pasan</span> <span class="n">y</span> <span class="n">a</span> <span class="n">los</span> <span class="n">que</span> <span class="n">se</span> <span class="n">accede</span> <span class="n">en</span> <span class="n">las</span> <span class="n">funciones</span> <span class="n">de</span> <span class="n">action</span><span class="o">.</span><span class="n">py</span><span class="p">:</span>
-
-<span class="err">```</span><span class="n">python</span>
-<span class="n">funcion</span><span class="p">(</span><span class="n">app</span><span class="o">=</span><span class="n">app</span><span class="p">,</span> <span class="n">args</span><span class="o">=</span><span class="n">request</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">to_dict</span><span class="p">()</span> <span class="ow">or</span> <span class="n">request</span><span class="o">.</span><span class="n">json</span> <span class="ow">or</span> <span class="kc">None</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><span class="k">return</span> <span class="n">jsonify</span><span class="p">({</span><span class="s2">"message"</span><span class="p">:</span> <span class="s2">"ok"</span><span class="p">,</span> <span class="s2">"data"</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">datos_id_plugin</span><span class="o">&gt;</span><span class="p">}),</span> <span class="mi">200</span>
+</code></pre></div>
+<p><strong>A qué puedes acceder desde action.py</strong></p>
+<p>Aquí están los argumentos que se pasan y a los que se accede en las funciones de action.py:</p>
+<div class="highlight"><pre><span></span><code><span class="n">funcion</span><span class="p">(</span><span class="n">app</span><span class="o">=</span><span class="n">app</span><span class="p">,</span> <span class="n">args</span><span class="o">=</span><span class="n">request</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">to_dict</span><span class="p">()</span> <span class="ow">or</span> <span class="n">request</span><span class="o">.</span><span class="n">json</span> <span class="ow">or</span> <span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
 <div class="admonition info">
 <p class="admonition-title">Librerías de Python disponibles</p>
@@ -2085,118 +2108,99 @@ chown<span class="w"> </span>-R<span class="w"> </span>nginx:nginx<span class="w
 
 <span class="k">def</span><span class="w"> </span><span class="nf">pre_render</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span> <span class="p">:</span>
     <span class="n">config</span> <span class="o">=</span> <span class="n">kwargs</span><span class="p">[</span><span class="s1">'app'</span><span class="p">]</span><span class="o">.</span><span class="n">config</span><span class="p">[</span><span class="s2">"CONFIG"</span><span class="p">]</span><span class="o">.</span><span class="n">get_config</span><span class="p">(</span><span class="n">methods</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
-  <span class="k">return</span> <span class="n">config</span><span class="err">```</span>
+  <span class="k">return</span> <span class="n">config</span>
+</code></pre></div></p>
+<p><strong>plantilla</strong>
+<div class="highlight"><pre><span></span><code><span class="cm">&lt;!-- metadatos + configuración --&gt;</span>
+<span class="p">&lt;</span><span class="nt">div</span><span class="p">&gt;</span>{{ pre_render }}<span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+</code></pre></div></p>
+<h3 id="hookspy">Hooks.py<a class="headerlink" href="#hookspy" title="Permanent link">&para;</a></h3>
+<p>Esta documentación describe los ganchos de ciclo de vida utilizados para gestionar diferentes etapas de una solicitud dentro de la aplicación. Cada gancho está asociado a una fase específica.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="2:4"><input checked="checked" id="__tabbed_2_1" name="__tabbed_2" type="radio" /><input id="__tabbed_2_2" name="__tabbed_2" type="radio" /><input id="__tabbed_2_3" name="__tabbed_2" type="radio" /><input id="__tabbed_2_4" name="__tabbed_2" type="radio" /><div class="tabbed-labels"><label for="__tabbed_2_1">before_request</label><label for="__tabbed_2_2">after_request</label><label for="__tabbed_2_3">teardown_request</label><label for="__tabbed_2_4">context_processor</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<p>Estos ganchos se ejecutan <strong>antes</strong> de procesar una solicitud entrante. Se utilizan normalmente para tareas de preprocesamiento como autenticación, validación o registro.</p>
+<p>Si el gancho devuelve un objeto de respuesta, Flask omitirá el manejo de la solicitud y devolverá la respuesta directamente. Esto puede ser útil para cortocircuitar el pipeline de procesamiento de la solicitud.</p>
+<p>Si un gancho lanza una excepción, o los ganchos de un plugin no se pueden cargar, la interfaz web responde 500 en todas las páginas, incluida la página de plugins, mientras que los archivos estáticos se siguen sirviendo. Para recuperarse, corrija o elimine los archivos del plugin en disco y reinicie la interfaz (o envíe HUP al proceso maestro de gunicorn), o elimine el plugin de la base de datos.</p>
+<p><strong>Ejemplo:</strong></p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">flask</span><span class="w"> </span><span class="kn">import</span> <span class="n">request</span><span class="p">,</span> <span class="n">Response</span>
 
-<span class="o">**</span><span class="n">plantilla</span><span class="o">**</span>
-<span class="err">```</span><span class="n">html</span>
-<span class="o">&lt;</span><span class="err">!</span><span class="o">--</span> <span class="n">metadatos</span> <span class="o">+</span> <span class="n">configuración</span> <span class="o">--&gt;</span>
-<span class="o">&lt;</span><span class="n">div</span><span class="o">&gt;</span><span class="p">{{</span> <span class="n">pre_render</span> <span class="p">}}</span><span class="o">&lt;/</span><span class="n">div</span><span class="o">&gt;</span><span class="err">```</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">before_request</span><span class="p">():</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"Antes de la solicitud: validando la solicitud..."</span><span class="p">,</span> <span class="n">flush</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="c1"># Realizar autenticación, validación o registro aquí</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">is_valid_request</span><span class="p">(</span><span class="n">request</span><span class="p">):</span> <span class="c1"># Estamos en el contexto de la aplicación</span>
+        <span class="k">return</span> <span class="n">Response</span><span class="p">(</span><span class="s2">"¡Solicitud inválida!"</span><span class="p">,</span> <span class="n">status</span><span class="o">=</span><span class="mi">400</span><span class="p">)</span>
 
-<span class="c1">### Hooks.py</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">is_valid_request</span><span class="p">(</span><span class="n">request</span><span class="p">):</span>
+    <span class="c1"># Lógica de validación ficticia</span>
+    <span class="k">return</span> <span class="s2">"user"</span> <span class="ow">in</span> <span class="n">request</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<p>Estos ganchos se ejecutan <strong>después</strong> de que la solicitud ha sido procesada. Son ideales para tareas de postprocesamiento como limpieza, registro adicional o modificación de la respuesta antes de que se envíe de vuelta.</p>
+<p>Reciben el objeto de respuesta como argumento y pueden modificarlo antes de devolverlo. El primer gancho after_request que devuelva una respuesta se utilizará como la respuesta final.</p>
+<p><strong>Ejemplo:</strong></p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">flask</span><span class="w"> </span><span class="kn">import</span> <span class="n">request</span>
 
-<span class="n">Esta</span> <span class="n">documentación</span> <span class="n">describe</span> <span class="n">los</span> <span class="n">ganchos</span> <span class="n">de</span> <span class="n">ciclo</span> <span class="n">de</span> <span class="n">vida</span> <span class="n">utilizados</span> <span class="n">para</span> <span class="n">gestionar</span> <span class="n">diferentes</span> <span class="n">etapas</span> <span class="n">de</span> <span class="n">una</span> <span class="n">solicitud</span> <span class="n">dentro</span> <span class="n">de</span> <span class="n">la</span> <span class="n">aplicación</span><span class="o">.</span> <span class="n">Cada</span> <span class="n">gancho</span> <span class="n">está</span> <span class="n">asociado</span> <span class="n">a</span> <span class="n">una</span> <span class="n">fase</span> <span class="n">específica</span><span class="o">.</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">after_request</span><span class="p">(</span><span class="n">response</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"Después de la solicitud: registrando la respuesta..."</span><span class="p">,</span> <span class="n">flush</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="c1"># Realizar registro, limpieza o modificaciones de la respuesta aquí</span>
+    <span class="n">log_response</span><span class="p">(</span><span class="n">response</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">response</span>
 
-<span class="o">===</span> <span class="s2">"before_request"</span>
-    <span class="n">Estos</span> <span class="n">ganchos</span> <span class="n">se</span> <span class="n">ejecutan</span> <span class="o">**</span><span class="n">antes</span><span class="o">**</span> <span class="n">de</span> <span class="n">procesar</span> <span class="n">una</span> <span class="n">solicitud</span> <span class="n">entrante</span><span class="o">.</span> <span class="n">Se</span> <span class="n">utilizan</span> <span class="n">normalmente</span> <span class="n">para</span> <span class="n">tareas</span> <span class="n">de</span> <span class="n">preprocesamiento</span> <span class="n">como</span> <span class="n">autenticación</span><span class="p">,</span> <span class="n">validación</span> <span class="n">o</span> <span class="n">registro</span><span class="o">.</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">log_response</span><span class="p">(</span><span class="n">response</span><span class="p">):</span>
+    <span class="c1"># Lógica de registro ficticia</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"Respuesta registrada:"</span><span class="p">,</span> <span class="n">response</span><span class="p">,</span> <span class="n">flush</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<p>Estos ganchos se invocan cuando el contexto de la solicitud se está desmontando. Estos ganchos se utilizan para liberar recursos o manejar errores que ocurrieron durante el ciclo de vida de la solicitud.</p>
+<p><strong>Ejemplo:</strong></p>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">teardown_request</span><span class="p">(</span><span class="n">error</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"Desmontaje de la solicitud: limpiando recursos..."</span><span class="p">,</span> <span class="n">flush</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="c1"># Realizar limpieza, liberar recursos o manejar errores aquí</span>
+    <span class="k">if</span> <span class="n">error</span><span class="p">:</span>
+        <span class="n">handle_error</span><span class="p">(</span><span class="n">error</span><span class="p">)</span>
+    <span class="n">cleanup_resources</span><span class="p">()</span>
 
-    <span class="n">Si</span> <span class="n">el</span> <span class="n">gancho</span> <span class="n">devuelve</span> <span class="n">un</span> <span class="n">objeto</span> <span class="n">de</span> <span class="n">respuesta</span><span class="p">,</span> <span class="n">Flask</span> <span class="n">omitirá</span> <span class="n">el</span> <span class="n">manejo</span> <span class="n">de</span> <span class="n">la</span> <span class="n">solicitud</span> <span class="n">y</span> <span class="n">devolverá</span> <span class="n">la</span> <span class="n">respuesta</span> <span class="n">directamente</span><span class="o">.</span> <span class="n">Esto</span> <span class="n">puede</span> <span class="n">ser</span> <span class="n">útil</span> <span class="n">para</span> <span class="n">cortocircuitar</span> <span class="n">el</span> <span class="n">pipeline</span> <span class="n">de</span> <span class="n">procesamiento</span> <span class="n">de</span> <span class="n">la</span> <span class="n">solicitud</span><span class="o">.</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">handle_error</span><span class="p">(</span><span class="n">error</span><span class="p">):</span>
+    <span class="c1"># Lógica de manejo de errores ficticia</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"Error encontrado:"</span><span class="p">,</span> <span class="n">error</span><span class="p">,</span> <span class="n">flush</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 
-    <span class="n">Si</span> <span class="n">un</span> <span class="n">gancho</span> <span class="n">lanza</span> <span class="n">una</span> <span class="n">excepción</span><span class="p">,</span> <span class="n">o</span> <span class="n">los</span> <span class="n">ganchos</span> <span class="n">de</span> <span class="n">un</span> <span class="n">plugin</span> <span class="n">no</span> <span class="n">se</span> <span class="n">pueden</span> <span class="n">cargar</span><span class="p">,</span> <span class="n">la</span> <span class="n">interfaz</span> <span class="n">web</span> <span class="n">responde</span> <span class="mi">500</span> <span class="n">en</span> <span class="n">todas</span> <span class="n">las</span> <span class="n">páginas</span><span class="p">,</span> <span class="n">incluida</span> <span class="n">la</span> <span class="n">página</span> <span class="n">de</span> <span class="n">plugins</span><span class="p">,</span> <span class="n">mientras</span> <span class="n">que</span> <span class="n">los</span> <span class="n">archivos</span> <span class="n">estáticos</span> <span class="n">se</span> <span class="n">siguen</span> <span class="n">sirviendo</span><span class="o">.</span> <span class="n">Para</span> <span class="n">recuperarse</span><span class="p">,</span> <span class="n">corrija</span> <span class="n">o</span> <span class="n">elimine</span> <span class="n">los</span> <span class="n">archivos</span> <span class="k">del</span> <span class="n">plugin</span> <span class="n">en</span> <span class="n">disco</span> <span class="n">y</span> <span class="n">reinicie</span> <span class="n">la</span> <span class="n">interfaz</span> <span class="p">(</span><span class="n">o</span> <span class="n">envíe</span> <span class="n">HUP</span> <span class="n">al</span> <span class="n">proceso</span> <span class="n">maestro</span> <span class="n">de</span> <span class="n">gunicorn</span><span class="p">),</span> <span class="n">o</span> <span class="n">elimine</span> <span class="n">el</span> <span class="n">plugin</span> <span class="n">de</span> <span class="n">la</span> <span class="n">base</span> <span class="n">de</span> <span class="n">datos</span><span class="o">.</span>
-
-    <span class="o">**</span><span class="n">Ejemplo</span><span class="p">:</span><span class="o">**</span>
-
-    <span class="err">```</span><span class="n">python</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">flask</span><span class="w"> </span><span class="kn">import</span> <span class="n">request</span><span class="p">,</span> <span class="n">Response</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">before_request</span><span class="p">():</span>
-        <span class="nb">print</span><span class="p">(</span><span class="s2">"Antes de la solicitud: validando la solicitud..."</span><span class="p">,</span> <span class="n">flush</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-        <span class="c1"># Realizar autenticación, validación o registro aquí</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="n">is_valid_request</span><span class="p">(</span><span class="n">request</span><span class="p">):</span> <span class="c1"># Estamos en el contexto de la aplicación</span>
-            <span class="k">return</span> <span class="n">Response</span><span class="p">(</span><span class="s2">"¡Solicitud inválida!"</span><span class="p">,</span> <span class="n">status</span><span class="o">=</span><span class="mi">400</span><span class="p">)</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">is_valid_request</span><span class="p">(</span><span class="n">request</span><span class="p">):</span>
-        <span class="c1"># Lógica de validación ficticia</span>
-        <span class="k">return</span> <span class="s2">"user"</span> <span class="ow">in</span> <span class="n">request</span>
-    <span class="err">```</span>
-<span class="o">===</span> <span class="s2">"after_request"</span>
-    <span class="n">Estos</span> <span class="n">ganchos</span> <span class="n">se</span> <span class="n">ejecutan</span> <span class="o">**</span><span class="n">después</span><span class="o">**</span> <span class="n">de</span> <span class="n">que</span> <span class="n">la</span> <span class="n">solicitud</span> <span class="n">ha</span> <span class="n">sido</span> <span class="n">procesada</span><span class="o">.</span> <span class="n">Son</span> <span class="n">ideales</span> <span class="n">para</span> <span class="n">tareas</span> <span class="n">de</span> <span class="n">postprocesamiento</span> <span class="n">como</span> <span class="n">limpieza</span><span class="p">,</span> <span class="n">registro</span> <span class="n">adicional</span> <span class="n">o</span> <span class="n">modificación</span> <span class="n">de</span> <span class="n">la</span> <span class="n">respuesta</span> <span class="n">antes</span> <span class="n">de</span> <span class="n">que</span> <span class="n">se</span> <span class="n">envíe</span> <span class="n">de</span> <span class="n">vuelta</span><span class="o">.</span>
-
-    <span class="n">Reciben</span> <span class="n">el</span> <span class="n">objeto</span> <span class="n">de</span> <span class="n">respuesta</span> <span class="n">como</span> <span class="n">argumento</span> <span class="n">y</span> <span class="n">pueden</span> <span class="n">modificarlo</span> <span class="n">antes</span> <span class="n">de</span> <span class="n">devolverlo</span><span class="o">.</span> <span class="n">El</span> <span class="n">primer</span> <span class="n">gancho</span> <span class="n">after_request</span> <span class="n">que</span> <span class="n">devuelva</span> <span class="n">una</span> <span class="n">respuesta</span> <span class="n">se</span> <span class="n">utilizará</span> <span class="n">como</span> <span class="n">la</span> <span class="n">respuesta</span> <span class="n">final</span><span class="o">.</span>
-
-    <span class="o">**</span><span class="n">Ejemplo</span><span class="p">:</span><span class="o">**</span>
-
-    <span class="err">```</span><span class="n">python</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">flask</span><span class="w"> </span><span class="kn">import</span> <span class="n">request</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">after_request</span><span class="p">(</span><span class="n">response</span><span class="p">):</span>
-        <span class="nb">print</span><span class="p">(</span><span class="s2">"Después de la solicitud: registrando la respuesta..."</span><span class="p">,</span> <span class="n">flush</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-        <span class="c1"># Realizar registro, limpieza o modificaciones de la respuesta aquí</span>
-        <span class="n">log_response</span><span class="p">(</span><span class="n">response</span><span class="p">)</span>
-        <span class="k">return</span> <span class="n">response</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">log_response</span><span class="p">(</span><span class="n">response</span><span class="p">):</span>
-        <span class="c1"># Lógica de registro ficticia</span>
-        <span class="nb">print</span><span class="p">(</span><span class="s2">"Respuesta registrada:"</span><span class="p">,</span> <span class="n">response</span><span class="p">,</span> <span class="n">flush</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-    <span class="err">```</span>
-<span class="o">===</span> <span class="s2">"teardown_request"</span>
-    <span class="n">Estos</span> <span class="n">ganchos</span> <span class="n">se</span> <span class="n">invocan</span> <span class="n">cuando</span> <span class="n">el</span> <span class="n">contexto</span> <span class="n">de</span> <span class="n">la</span> <span class="n">solicitud</span> <span class="n">se</span> <span class="n">está</span> <span class="n">desmontando</span><span class="o">.</span> <span class="n">Estos</span> <span class="n">ganchos</span> <span class="n">se</span> <span class="n">utilizan</span> <span class="n">para</span> <span class="n">liberar</span> <span class="n">recursos</span> <span class="n">o</span> <span class="n">manejar</span> <span class="n">errores</span> <span class="n">que</span> <span class="n">ocurrieron</span> <span class="n">durante</span> <span class="n">el</span> <span class="n">ciclo</span> <span class="n">de</span> <span class="n">vida</span> <span class="n">de</span> <span class="n">la</span> <span class="n">solicitud</span><span class="o">.</span>
-
-    <span class="o">**</span><span class="n">Ejemplo</span><span class="p">:</span><span class="o">**</span>
-
-    <span class="err">```</span><span class="n">python</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">teardown_request</span><span class="p">(</span><span class="n">error</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
-        <span class="nb">print</span><span class="p">(</span><span class="s2">"Desmontaje de la solicitud: limpiando recursos..."</span><span class="p">,</span> <span class="n">flush</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-        <span class="c1"># Realizar limpieza, liberar recursos o manejar errores aquí</span>
-        <span class="k">if</span> <span class="n">error</span><span class="p">:</span>
-            <span class="n">handle_error</span><span class="p">(</span><span class="n">error</span><span class="p">)</span>
-        <span class="n">cleanup_resources</span><span class="p">()</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">handle_error</span><span class="p">(</span><span class="n">error</span><span class="p">):</span>
-        <span class="c1"># Lógica de manejo de errores ficticia</span>
-        <span class="nb">print</span><span class="p">(</span><span class="s2">"Error encontrado:"</span><span class="p">,</span> <span class="n">error</span><span class="p">,</span> <span class="n">flush</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">cleanup_resources</span><span class="p">():</span>
-        <span class="c1"># Lógica de limpieza de recursos ficticia</span>
-        <span class="nb">print</span><span class="p">(</span><span class="s2">"Los recursos han sido limpiados."</span><span class="p">,</span> <span class="n">flush</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-    <span class="err">```</span>
-<span class="o">===</span> <span class="s2">"context_processor"</span>
-    <span class="n">Estos</span> <span class="n">ganchos</span> <span class="n">se</span> <span class="n">utilizan</span> <span class="n">para</span> <span class="n">inyectar</span> <span class="n">contexto</span> <span class="n">adicional</span> <span class="n">en</span> <span class="n">las</span> <span class="n">plantillas</span> <span class="n">o</span> <span class="n">vistas</span><span class="o">.</span> <span class="n">Enriquecen</span> <span class="n">el</span> <span class="n">contexto</span> <span class="n">de</span> <span class="n">tiempo</span> <span class="n">de</span> <span class="n">ejecución</span> <span class="n">pasando</span> <span class="n">datos</span> <span class="n">comunes</span> <span class="p">(</span><span class="n">como</span> <span class="n">información</span> <span class="k">del</span> <span class="n">usuario</span> <span class="n">o</span> <span class="n">configuraciones</span><span class="p">)</span> <span class="n">a</span> <span class="n">las</span> <span class="n">plantillas</span><span class="o">.</span>
-
-    <span class="n">Si</span> <span class="n">un</span> <span class="n">procesador</span> <span class="n">de</span> <span class="n">contexto</span> <span class="n">devuelve</span> <span class="n">un</span> <span class="n">diccionario</span><span class="p">,</span> <span class="n">las</span> <span class="n">claves</span> <span class="n">y</span> <span class="n">los</span> <span class="n">valores</span> <span class="n">se</span> <span class="n">añadirán</span> <span class="n">al</span> <span class="n">contexto</span> <span class="n">para</span> <span class="n">todas</span> <span class="n">las</span> <span class="n">plantillas</span><span class="o">.</span> <span class="n">Esto</span> <span class="n">te</span> <span class="n">permite</span> <span class="n">compartir</span> <span class="n">datos</span> <span class="n">entre</span> <span class="n">múltiples</span> <span class="n">vistas</span> <span class="n">o</span> <span class="n">plantillas</span><span class="o">.</span>
-
-    <span class="o">**</span><span class="n">Ejemplo</span><span class="p">:</span><span class="o">**</span>
-
-    <span class="err">```</span><span class="n">python</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">context_processor</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-        <span class="nb">print</span><span class="p">(</span><span class="s2">"Procesador de contexto: inyectando datos de contexto..."</span><span class="p">,</span> <span class="n">flush</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-        <span class="c1"># Devolver un diccionario que contenga datos de contexto para las plantillas/vistas</span>
-        <span class="k">return</span> <span class="p">{</span>
-            <span class="s2">"current_user"</span><span class="p">:</span> <span class="s2">"John Doe"</span><span class="p">,</span>
-            <span class="s2">"app_version"</span><span class="p">:</span> <span class="s2">"1.0.0"</span><span class="p">,</span>
-            <span class="s2">"feature_flags"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"new_ui"</span><span class="p">:</span> <span class="kc">True</span><span class="p">}</span>
-        <span class="p">}</span>
-    <span class="err">```</span>
-
-<span class="n">Este</span> <span class="n">diseño</span> <span class="n">de</span> <span class="n">ganchos</span> <span class="n">de</span> <span class="n">ciclo</span> <span class="n">de</span> <span class="n">vida</span> <span class="n">proporciona</span> <span class="n">un</span> <span class="n">enfoque</span> <span class="n">modular</span> <span class="n">y</span> <span class="n">sistemático</span> <span class="n">para</span> <span class="n">gestionar</span> <span class="n">diversos</span> <span class="n">aspectos</span> <span class="k">del</span> <span class="n">ciclo</span> <span class="n">de</span> <span class="n">vida</span> <span class="n">de</span> <span class="n">una</span> <span class="n">solicitud</span><span class="p">:</span>
-
-<span class="o">-</span> <span class="o">**</span><span class="n">Modularidad</span><span class="p">:</span><span class="o">**</span> <span class="n">Cada</span> <span class="n">gancho</span> <span class="n">es</span> <span class="n">responsable</span> <span class="n">de</span> <span class="n">una</span> <span class="n">fase</span> <span class="n">distinta</span><span class="p">,</span> <span class="n">asegurando</span> <span class="n">que</span> <span class="n">las</span> <span class="n">responsabilidades</span> <span class="n">estén</span> <span class="n">separadas</span><span class="o">.</span>
-<span class="o">-</span> <span class="o">**</span><span class="n">Mantenibilidad</span><span class="p">:</span><span class="o">**</span> <span class="n">Los</span> <span class="n">desarrolladores</span> <span class="n">pueden</span> <span class="n">añadir</span><span class="p">,</span> <span class="n">modificar</span> <span class="n">o</span> <span class="n">eliminar</span> <span class="n">fácilmente</span> <span class="n">implementaciones</span> <span class="n">de</span> <span class="n">ganchos</span> <span class="n">sin</span> <span class="n">afectar</span> <span class="n">otras</span> <span class="n">partes</span> <span class="k">del</span> <span class="n">ciclo</span> <span class="n">de</span> <span class="n">vida</span> <span class="n">de</span> <span class="n">la</span> <span class="n">solicitud</span><span class="o">.</span>
-<span class="o">-</span> <span class="o">**</span><span class="n">Extensibilidad</span><span class="p">:</span><span class="o">**</span> <span class="n">El</span> <span class="n">marco</span> <span class="n">es</span> <span class="n">flexible</span><span class="p">,</span> <span class="n">lo</span> <span class="n">que</span> <span class="n">permite</span> <span class="n">añadir</span> <span class="n">ganchos</span> <span class="n">adicionales</span> <span class="n">o</span> <span class="n">mejoras</span> <span class="n">a</span> <span class="n">medida</span> <span class="n">que</span> <span class="n">evolucionan</span> <span class="n">los</span> <span class="n">requisitos</span> <span class="n">de</span> <span class="n">la</span> <span class="n">aplicación</span><span class="o">.</span>
-
-<span class="n">Al</span> <span class="n">definir</span> <span class="n">claramente</span> <span class="n">las</span> <span class="n">responsabilidades</span> <span class="n">de</span> <span class="n">cada</span> <span class="n">gancho</span> <span class="n">y</span> <span class="n">sus</span> <span class="n">prefijos</span> <span class="n">de</span> <span class="n">registro</span> <span class="n">asociados</span><span class="p">,</span> <span class="n">el</span> <span class="n">sistema</span> <span class="n">asegura</span> <span class="n">que</span> <span class="n">cada</span> <span class="n">etapa</span> <span class="k">del</span> <span class="n">procesamiento</span> <span class="n">de</span> <span class="n">la</span> <span class="n">solicitud</span> <span class="n">sea</span> <span class="n">transparente</span> <span class="n">y</span> <span class="n">manejable</span><span class="o">.</span>
-
-<span class="c1">### Blueprints</span>
-
-<span class="n">En</span> <span class="n">Flask</span><span class="p">,</span> <span class="n">los</span> <span class="o">**</span><span class="n">blueprints</span><span class="o">**</span> <span class="n">sirven</span> <span class="n">como</span> <span class="n">una</span> <span class="n">forma</span> <span class="n">modular</span> <span class="n">de</span> <span class="n">organizar</span> <span class="n">componentes</span> <span class="n">relacionados</span> <span class="err">—</span><span class="n">como</span> <span class="n">vistas</span><span class="p">,</span> <span class="n">plantillas</span> <span class="n">y</span> <span class="n">archivos</span> <span class="n">estáticos</span><span class="err">—</span> <span class="n">dentro</span> <span class="n">de</span> <span class="n">tu</span> <span class="n">aplicación</span><span class="o">.</span> <span class="n">Te</span> <span class="n">permiten</span> <span class="n">agrupar</span> <span class="n">la</span> <span class="n">funcionalidad</span> <span class="n">de</span> <span class="n">manera</span> <span class="n">lógica</span> <span class="n">y</span> <span class="n">se</span> <span class="n">pueden</span> <span class="n">usar</span> <span class="n">para</span> <span class="n">crear</span> <span class="n">nuevas</span> <span class="n">secciones</span> <span class="n">de</span> <span class="n">tu</span> <span class="n">aplicación</span> <span class="n">o</span> <span class="n">sobrescribir</span> <span class="n">las</span> <span class="n">existentes</span><span class="o">.</span>
-
-<span class="c1">#### Crear un Blueprint</span>
-
-<span class="n">Para</span> <span class="n">definir</span> <span class="n">un</span> <span class="n">blueprint</span><span class="p">,</span> <span class="n">creas</span> <span class="n">una</span> <span class="n">instancia</span> <span class="n">de</span> <span class="n">la</span> <span class="n">clase</span> <span class="err">`</span><span class="n">Blueprint</span><span class="err">`</span><span class="p">,</span> <span class="n">especificando</span> <span class="n">su</span> <span class="n">nombre</span> <span class="n">y</span> <span class="n">la</span> <span class="n">ruta</span> <span class="n">de</span> <span class="n">importación</span><span class="o">.</span> <span class="n">Luego</span><span class="p">,</span> <span class="n">defines</span> <span class="n">las</span> <span class="n">rutas</span> <span class="n">y</span> <span class="n">vistas</span> <span class="n">asociadas</span> <span class="n">a</span> <span class="n">este</span> <span class="n">blueprint</span><span class="o">.</span>
-
-<span class="o">**</span><span class="n">Ejemplo</span><span class="p">:</span> <span class="n">Definir</span> <span class="n">un</span> <span class="n">nuevo</span> <span class="n">Blueprint</span><span class="o">**</span>
-
-<span class="err">```</span><span class="n">python</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">os.path</span><span class="w"> </span><span class="kn">import</span> <span class="n">dirname</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">cleanup_resources</span><span class="p">():</span>
+    <span class="c1"># Lógica de limpieza de recursos ficticia</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"Los recursos han sido limpiados."</span><span class="p">,</span> <span class="n">flush</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<p>Estos ganchos se utilizan para inyectar contexto adicional en las plantillas o vistas. Enriquecen el contexto de tiempo de ejecución pasando datos comunes (como información del usuario o configuraciones) a las plantillas.</p>
+<p>Si un procesador de contexto devuelve un diccionario, las claves y los valores se añadirán al contexto para todas las plantillas. Esto te permite compartir datos entre múltiples vistas o plantillas.</p>
+<p><strong>Ejemplo:</strong></p>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">context_processor</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"Procesador de contexto: inyectando datos de contexto..."</span><span class="p">,</span> <span class="n">flush</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="c1"># Devolver un diccionario que contenga datos de contexto para las plantillas/vistas</span>
+    <span class="k">return</span> <span class="p">{</span>
+        <span class="s2">"current_user"</span><span class="p">:</span> <span class="s2">"John Doe"</span><span class="p">,</span>
+        <span class="s2">"app_version"</span><span class="p">:</span> <span class="s2">"1.0.0"</span><span class="p">,</span>
+        <span class="s2">"feature_flags"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"new_ui"</span><span class="p">:</span> <span class="kc">True</span><span class="p">}</span>
+    <span class="p">}</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>Este diseño de ganchos de ciclo de vida proporciona un enfoque modular y sistemático para gestionar diversos aspectos del ciclo de vida de una solicitud:</p>
+<ul>
+<li><strong>Modularidad:</strong> Cada gancho es responsable de una fase distinta, asegurando que las responsabilidades estén separadas.</li>
+<li><strong>Mantenibilidad:</strong> Los desarrolladores pueden añadir, modificar o eliminar fácilmente implementaciones de ganchos sin afectar otras partes del ciclo de vida de la solicitud.</li>
+<li><strong>Extensibilidad:</strong> El marco es flexible, lo que permite añadir ganchos adicionales o mejoras a medida que evolucionan los requisitos de la aplicación.</li>
+</ul>
+<p>Al definir claramente las responsabilidades de cada gancho y sus prefijos de registro asociados, el sistema asegura que cada etapa del procesamiento de la solicitud sea transparente y manejable.</p>
+<h3 id="blueprints">Blueprints<a class="headerlink" href="#blueprints" title="Permanent link">&para;</a></h3>
+<p>En Flask, los <strong>blueprints</strong> sirven como una forma modular de organizar componentes relacionados —como vistas, plantillas y archivos estáticos— dentro de tu aplicación. Te permiten agrupar la funcionalidad de manera lógica y se pueden usar para crear nuevas secciones de tu aplicación o sobrescribir las existentes.</p>
+<h4 id="crear-un-blueprint">Crear un Blueprint<a class="headerlink" href="#crear-un-blueprint" title="Permanent link">&para;</a></h4>
+<p>Para definir un blueprint, creas una instancia de la clase <code>Blueprint</code>, especificando su nombre y la ruta de importación. Luego, defines las rutas y vistas asociadas a este blueprint.</p>
+<p><strong>Ejemplo: Definir un nuevo Blueprint</strong></p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">os.path</span><span class="w"> </span><span class="kn">import</span> <span class="n">dirname</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">flask</span><span class="w"> </span><span class="kn">import</span> <span class="n">Blueprint</span><span class="p">,</span> <span class="n">render_template</span>
 
 <span class="c1"># Definir el blueprint</span>
@@ -2206,8 +2210,9 @@ chown<span class="w"> </span>-R<span class="w"> </span>nginx:nginx<span class="w
 <span class="nd">@mi_blueprint</span><span class="o">.</span><span class="n">route</span><span class="p">(</span><span class="s1">'/mi_blueprint'</span><span class="p">)</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">mi_pagina_blueprint</span><span class="p">():</span>
     <span class="k">return</span> <span class="n">render_template</span><span class="p">(</span><span class="s1">'mi_blueprint.html'</span><span class="p">)</span>
-</code></pre></div></p>
+</code></pre></div>
 <p>En este ejemplo, se crea un blueprint llamado <code>mi_blueprint</code> y se define una ruta <code>/mi_blueprint</code> dentro de él.</p>
+<p>Un blueprint cuyo nombre difiere del id de su plugin puede definir <code>menu_entry = {"plugin": "&lt;plugin id&gt;", "label": "&lt;text&gt;", "i18n": "&lt;key&gt;"}</code> en el objeto blueprint (<code>i18n</code> es opcional: es la clave de traducción de la etiqueta). La barra lateral muestra entonces la etiqueta con el icono del plugin.</p>
 <h4 id="sobrescribir-un-blueprint-existente">Sobrescribir un Blueprint existente<a class="headerlink" href="#sobrescribir-un-blueprint-existente" title="Permanent link">&para;</a></h4>
 <p>Los blueprints también pueden sobrescribir los existentes para modificar o ampliar la funcionalidad. Para hacer esto, asegúrate de que el nuevo blueprint tenga el mismo nombre que el que estás sobrescribiendo y regístralo después del original.</p>
 <p><strong>Ejemplo: Sobrescribir un Blueprint existente</strong></p>

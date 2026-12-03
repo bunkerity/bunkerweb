@@ -2582,6 +2582,28 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#ce-que-protege-chaque-mode" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ce que protège chaque mode
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#requetes-http-en-clair" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Requêtes HTTP en clair
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#parametres-de-configuration_10" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3742,10 +3764,114 @@
 <h3 id="plugin-order">Ordre d'exécution des plugins<a class="headerlink" href="#plugin-order" title="Permanent link">&para;</a></h3>
 <p>Vous pouvez définir l’ordre d’exécution via des listes séparées par des espaces :</p>
 <ul>
-<li>Phases globales : <code>PLUGINS_ORDER_INIT</code>, <code>PLUGINS_ORDER_INIT_WORKER</code>, <code>PLUGINS_ORDER_SSL_CLIENT_HELLO</code>, <code>PLUGINS_ORDER_TIMER</code>.</li>
+<li>Phases globales : <code>PLUGINS_ORDER_INIT</code>, <code>PLUGINS_ORDER_INIT_WORKER</code>, <code>PLUGINS_ORDER_INIT_WORKERS</code>, <code>PLUGINS_ORDER_SSL_CLIENT_HELLO</code>, <code>PLUGINS_ORDER_TIMER</code>.</li>
 <li>Phases par site : <code>PLUGINS_ORDER_SET</code>, <code>PLUGINS_ORDER_ACCESS</code>, <code>PLUGINS_ORDER_SSL_CERTIFICATE</code>, <code>PLUGINS_ORDER_HEADER</code>, <code>PLUGINS_ORDER_LOG</code>, <code>PLUGINS_ORDER_PREREAD</code>, <code>PLUGINS_ORDER_LOG_STREAM</code>, <code>PLUGINS_ORDER_LOG_DEFAULT</code>.</li>
 <li>Sémantique : les plugins listés s’exécutent en premier pour la phase ; les autres s’exécutent ensuite dans leur séquence normale. Séparez les IDs uniquement par des espaces.</li>
 </ul>
+<table>
+<thead>
+<tr>
+<th>Paramètre</th>
+<th>Valeur par défaut</th>
+<th>Contexte</th>
+<th>Multiple</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>PLUGINS_ORDER_INIT</code></td>
+<td><code>sessions whitelist blacklist greylist bunkernet limit authbasic securitytxt robotstxt crowdsec dnsbl headers customcert letsencrypt selfsigned</code></td>
+<td>global</td>
+<td>Non</td>
+<td>Plugins exécutés en premier pendant la phase <code>init</code>, dans l’ordre indiqué.</td>
+</tr>
+<tr>
+<td><code>PLUGINS_ORDER_INIT_WORKER</code></td>
+<td><code>redis bunkernet dnsbl</code></td>
+<td>global</td>
+<td>Non</td>
+<td>Plugins exécutés en premier pendant la phase <code>init_worker</code>, dans l’ordre indiqué.</td>
+</tr>
+<tr>
+<td><code>PLUGINS_ORDER_SET</code></td>
+<td><code>sessions whitelist letsencrypt customcert selfsigned ui</code></td>
+<td>multisite</td>
+<td>Non</td>
+<td>Plugins exécutés en premier pendant la phase <code>set</code>, dans l’ordre indiqué.</td>
+</tr>
+<tr>
+<td><code>PLUGINS_ORDER_ACCESS</code></td>
+<td><code>ssl mtls whitelist letsencrypt blacklist greylist country dnsbl bunkernet crowdsec reversescan limit authbasic misc cors securitytxt robotstxt antibot</code></td>
+<td>multisite</td>
+<td>Non</td>
+<td>Plugins exécutés en premier pendant la phase <code>access</code>, dans l’ordre indiqué.</td>
+</tr>
+<tr>
+<td><code>PLUGINS_ORDER_SSL_CLIENT_HELLO</code></td>
+<td></td>
+<td>global</td>
+<td>Non</td>
+<td>Plugins exécutés en premier pendant la phase <code>ssl_client_hello</code>, dans l’ordre indiqué.</td>
+</tr>
+<tr>
+<td><code>PLUGINS_ORDER_SSL_CERTIFICATE</code></td>
+<td><code>customcert letsencrypt selfsigned</code></td>
+<td>multisite</td>
+<td>Non</td>
+<td>Plugins exécutés en premier pendant la phase <code>ssl_certificate</code>, dans l’ordre indiqué.</td>
+</tr>
+<tr>
+<td><code>PLUGINS_ORDER_HEADER</code></td>
+<td><code>headers cors antibot misc</code></td>
+<td>multisite</td>
+<td>Non</td>
+<td>Plugins exécutés en premier pendant la phase <code>header</code>, dans l’ordre indiqué.</td>
+</tr>
+<tr>
+<td><code>PLUGINS_ORDER_LOG</code></td>
+<td><code>badbehavior bunkernet errors metrics</code></td>
+<td>multisite</td>
+<td>Non</td>
+<td>Plugins exécutés en premier pendant la phase <code>log</code>, dans l’ordre indiqué.</td>
+</tr>
+<tr>
+<td><code>PLUGINS_ORDER_PREREAD</code></td>
+<td><code>whitelist blacklist greylist country dnsbl reversescan</code></td>
+<td>multisite</td>
+<td>Non</td>
+<td>Plugins exécutés en premier pendant la phase <code>preread</code>, dans l’ordre indiqué.</td>
+</tr>
+<tr>
+<td><code>PLUGINS_ORDER_LOG_STREAM</code></td>
+<td><code>badbehavior bunkernet</code></td>
+<td>multisite</td>
+<td>Non</td>
+<td>Plugins exécutés en premier pendant la phase <code>log_stream</code>, dans l’ordre indiqué.</td>
+</tr>
+<tr>
+<td><code>PLUGINS_ORDER_LOG_DEFAULT</code></td>
+<td><code>badbehavior bunkernet misc metrics</code></td>
+<td>multisite</td>
+<td>Non</td>
+<td>Plugins exécutés en premier pendant la phase <code>log_default</code>, dans l’ordre indiqué.</td>
+</tr>
+<tr>
+<td><code>PLUGINS_ORDER_TIMER</code></td>
+<td><code>metrics badbehavior sessions</code></td>
+<td>global</td>
+<td>Non</td>
+<td>Plugins exécutés en premier pendant la phase <code>timer</code>, dans l’ordre indiqué.</td>
+</tr>
+<tr>
+<td><code>PLUGINS_ORDER_INIT_WORKERS</code></td>
+<td></td>
+<td>global</td>
+<td>Non</td>
+<td>Plugins exécutés en premier pendant la phase <code>init_workers</code>, dans l’ordre indiqué.</td>
+</tr>
+</tbody>
+</table>
 <h3 id="security-modes">Modes de sécurité<a class="headerlink" href="#security-modes" title="Permanent link">&para;</a></h3>
 <p>Le paramètre <code>SECURITY_MODE</code> détermine la façon dont BunkerWeb gère les menaces détectées. Ce mécanisme flexible vous permet de choisir entre la surveillance et le blocage actif des activités suspectes, selon vos besoins :</p>
 <ul>
@@ -3955,6 +4081,13 @@ curl<span class="w"> </span>-H<span class="w"> </span><span class="s2">"Host: bw
 <td><strong>Résolveurs DNS :</strong> Adresses des résolveurs à utiliser.</td>
 </tr>
 <tr>
+<td><code>DNS_FAILURE_CACHE_TIME</code></td>
+<td><code>60</code></td>
+<td>global</td>
+<td>Non</td>
+<td><strong>Durée de mémorisation des échecs DNS :</strong> Secondes pendant lesquelles un échec de résolution DNS est mémorisé avant d’être renvoyé (1 à 3600).</td>
+</tr>
+<tr>
 <td><code>CLIENT_BODY_TIMEOUT</code></td>
 <td><code>10s</code></td>
 <td>multisite</td>
@@ -3985,6 +4118,7 @@ curl<span class="w"> </span>-H<span class="w"> </span><span class="s2">"Host: bw
 </tbody>
 </table>
 <p>Réglez <code>CLIENT_HEADER_TIMEOUT</code> et <code>CLIENT_BODY_TIMEOUT</code> par service pour les flux gRPC longue durée (par exemple, <code>netbird.example.com_CLIENT_HEADER_TIMEOUT=1d</code>). Gardez une valeur globale courte pour <code>CLIENT_HEADER_TIMEOUT</code> : elle limite aussi les négociations TLS sur le serveur par défaut et la durée pendant laquelle une négociation incomplète peut maintenir un ancien worker actif après un rechargement. Les directives <code>client_header_timeout</code> ou <code>client_body_timeout</code> existantes dans les configurations personnalisées <code>server-http</code> continuent de fonctionner lorsque le service hérite de la valeur globale. Supprimez la directive personnalisée correspondante lorsque vous réglez un timeout différent par service pour éviter les directives en double.</p>
+<p>Un échec de résolution DNS (délai dépassé, SERVFAIL, REFUSED) est mémorisé pendant <code>DNS_FAILURE_CACHE_TIME</code> secondes : une panne du résolveur n’envoie plus de requêtes DNS inversées ni DNSBL à chaque requête. Un échec mémorisé n’est jamais traité comme un enregistrement absent.</p>
 </div>
 <div class="tabbed-block">
 <table>
@@ -4096,18 +4230,25 @@ curl<span class="w"> </span>-H<span class="w"> </span><span class="s2">"Host: bw
 <td><code>48k</code></td>
 <td>global</td>
 <td>Non</td>
-<td><strong>Mémoire workerlock :</strong> Taille de lua_shared_dict pour l’initialisation des workers.</td>
+<td><strong>Mémoire workerlock :</strong> Taille de lua_shared_dict pour l’initialisation des workers (par exemple <code>8192</code>, <code>48k</code>, <code>16m</code>).</td>
+</tr>
+<tr>
+<td><code>INTERNALSTORE_MEMORY_SIZE</code></td>
+<td><code>64m</code></td>
+<td>global</td>
+<td>Non</td>
+<td>Mémoire réservée au stockage interne.</td>
 </tr>
 <tr>
 <td><code>DATASTORE_MEMORY_SIZE</code></td>
 <td><code>64m</code></td>
 <td>global</td>
 <td>Non</td>
-<td><strong>Mémoire datastore :</strong> Taille du datastore interne.</td>
+<td><strong>Mémoire datastore :</strong> Taille du datastore interne (par exemple <code>8192</code>, <code>64k</code>, <code>64m</code>).</td>
 </tr>
 <tr>
 <td><code>DATASTORE_LRU_SIZE</code></td>
-<td><code>1k</code></td>
+<td><code>10k</code></td>
 <td>global</td>
 <td>Non</td>
 <td><strong>Taille du LRU datastore :</strong> Nombre d'emplacements pour le LRU du datastore partagé par worker. Accepte un entier ou les suffixes <code>k</code>/<code>m</code> (par exemple <code>1k</code>, <code>10k</code>, <code>1m</code>).</td>
@@ -4117,35 +4258,35 @@ curl<span class="w"> </span>-H<span class="w"> </span><span class="s2">"Host: bw
 <td><code>64m</code></td>
 <td>global</td>
 <td>Non</td>
-<td><strong>Mémoire cachestore :</strong> Taille du cache interne.</td>
+<td><strong>Mémoire cachestore :</strong> Taille du cache interne (par exemple <code>8192</code>, <code>64k</code>, <code>64m</code>).</td>
 </tr>
 <tr>
 <td><code>CACHESTORE_IPC_MEMORY_SIZE</code></td>
 <td><code>16m</code></td>
 <td>global</td>
 <td>Non</td>
-<td><strong>Mémoire cachestore IPC :</strong> Taille du cache interne (IPC).</td>
+<td><strong>Mémoire cachestore IPC :</strong> Taille du cache interne (IPC) (par exemple <code>8192</code>, <code>16k</code>, <code>16m</code>).</td>
 </tr>
 <tr>
 <td><code>CACHESTORE_MISS_MEMORY_SIZE</code></td>
 <td><code>16m</code></td>
 <td>global</td>
 <td>Non</td>
-<td><strong>Mémoire cachestore miss :</strong> Taille du cache interne (miss).</td>
+<td><strong>Mémoire cachestore miss :</strong> Taille du cache interne (miss) (par exemple <code>8192</code>, <code>16k</code>, <code>16m</code>).</td>
 </tr>
 <tr>
 <td><code>CACHESTORE_LOCKS_MEMORY_SIZE</code></td>
 <td><code>16m</code></td>
 <td>global</td>
 <td>Non</td>
-<td><strong>Mémoire cachestore locks :</strong> Taille du cache interne (locks).</td>
+<td><strong>Mémoire cachestore locks :</strong> Taille du cache interne (locks) (par exemple <code>8192</code>, <code>16k</code>, <code>16m</code>).</td>
 </tr>
 <tr>
 <td><code>SESSIONS_REVOCATION_MEMORY_SIZE</code></td>
 <td><code>16m</code></td>
 <td>global</td>
 <td>Non</td>
-<td><strong>Mémoire de révocation des sessions :</strong> Taille du stockage des identifiants de session cookie révoqués.</td>
+<td><strong>Mémoire de révocation des sessions :</strong> Taille du stockage des identifiants de session cookie révoqués (par exemple <code>8192</code>, <code>16k</code>, <code>16m</code>).</td>
 </tr>
 </tbody>
 </table>
@@ -4164,9 +4305,9 @@ curl<span class="w"> </span>-H<span class="w"> </span><span class="s2">"Host: bw
 <tbody>
 <tr>
 <td><code>LOG_FORMAT</code></td>
-<td><code>$host $remote_addr - $request_id $remote_user [$time_local] \"$request\" $status $body_bytes_sent \"$http_referer\" \"$http_user_agent\"</code></td>
+<td><code>$host $remote_addr - $request_id $bw_log_user [$time_local] "$request" $status $body_bytes_sent "$http_referer" "$http_user_agent"</code></td>
 <td>global</td>
-<td>Non</td>
+<td>Oui</td>
 <td><strong>Format des logs :</strong> Format utilisé pour les logs d’accès.</td>
 </tr>
 <tr>
@@ -4933,6 +5074,10 @@ curl<span class="w"> </span>-H<span class="w"> </span><span class="s2">"Host: bw
 <p>Exemples :</p>
 <ul>
 <li>
+<p><code>ANTIBOT_INCLUDE_URI=^/search(/|$) ^/login(/|$)</code>
+  Déclenche le défi uniquement pour <code>/search</code>, <code>/login</code> et leurs sous-chemins ; une liste vide couvre toutes les URI. Les motifs ne sont pas ancrés : <code>^/search</code> seul correspond aussi à <code>/searchengine</code>.</p>
+</li>
+<li>
 <p><code>ANTIBOT_IGNORE_URI: "^/api/ ^/webhook/ ^/assets/"</code>
   Exclut toutes les URI commençant par <code>/api/</code>, <code>/webhook/</code> ou <code>/assets/</code>.</p>
 </li>
@@ -4972,7 +5117,7 @@ curl<span class="w"> </span>-H<span class="w"> </span><span class="s2">"Host: bw
 </li>
 </ul>
 <h3 id="mecanismes-de-defi">Mécanismes de défi<a class="headerlink" href="#mecanismes-de-defi" title="Permanent link">&para;</a></h3>
-<div class="tabbed-set tabbed-alternate" data-tabs="3:8"><input checked="checked" id="__tabbed_3_1" name="__tabbed_3" type="radio" /><input id="__tabbed_3_2" name="__tabbed_3" type="radio" /><input id="__tabbed_3_3" name="__tabbed_3" type="radio" /><input id="__tabbed_3_4" name="__tabbed_3" type="radio" /><input id="__tabbed_3_5" name="__tabbed_3" type="radio" /><input id="__tabbed_3_6" name="__tabbed_3" type="radio" /><input id="__tabbed_3_7" name="__tabbed_3" type="radio" /><input id="__tabbed_3_8" name="__tabbed_3" type="radio" /><div class="tabbed-labels"><label for="__tabbed_3_1">Cookie</label><label for="__tabbed_3_2">JavaScript</label><label for="__tabbed_3_3">Captcha</label><label for="__tabbed_3_4">reCAPTCHA</label><label for="__tabbed_3_5">hCaptcha</label><label for="__tabbed_3_6">Turnstile</label><label for="__tabbed_3_7">mCaptcha</label><label for="__tabbed_3_8">Cap.js</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="3:9"><input checked="checked" id="__tabbed_3_1" name="__tabbed_3" type="radio" /><input id="__tabbed_3_2" name="__tabbed_3" type="radio" /><input id="__tabbed_3_3" name="__tabbed_3" type="radio" /><input id="__tabbed_3_4" name="__tabbed_3" type="radio" /><input id="__tabbed_3_5" name="__tabbed_3" type="radio" /><input id="__tabbed_3_6" name="__tabbed_3" type="radio" /><input id="__tabbed_3_7" name="__tabbed_3" type="radio" /><input id="__tabbed_3_8" name="__tabbed_3" type="radio" /><input id="__tabbed_3_9" name="__tabbed_3" type="radio" /><div class="tabbed-labels"><label for="__tabbed_3_1">Cookie</label><label for="__tabbed_3_2">JavaScript</label><label for="__tabbed_3_3">Captcha</label><label for="__tabbed_3_4">reCAPTCHA</label><label for="__tabbed_3_5">hCaptcha</label><label for="__tabbed_3_6">Turnstile</label><label for="__tabbed_3_7">mCaptcha</label><label for="__tabbed_3_8">Cap.js</label><label for="__tabbed_3_9">ALTCHA</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <p>Le défi Cookie est un mécanisme léger qui repose sur l’installation d’un cookie dans le navigateur de l’utilisateur. Lorsqu’un utilisateur accède au site, le serveur envoie un cookie au client. Lors des requêtes suivantes, le serveur vérifie la présence de ce cookie pour confirmer que l’utilisateur est légitime. Cette méthode est simple et efficace pour une protection de base contre les bots sans nécessiter d’interaction supplémentaire de l’utilisateur.</p>
@@ -5379,6 +5524,80 @@ Pour la nouvelle version, créez une clé reCAPTCHA dans votre projet Google Clo
 </div>
 <p>Reportez‑vous aux <a href="#parametres-communs">Paramètres communs</a> pour les options supplémentaires.</p>
 </div>
+<div class="tabbed-block">
+<p>ALTCHA ajoute un défi par preuve de travail. Hébergez le widget et le point d’accès aux défis sur une origine HTTPS sous votre contrôle, par exemple <code>https://altcha.example.com</code>, et exploitez votre propre vérificateur. Servez le fichier <code>dist/altcha.js</code> du <a href="https://www.npmjs.com/package/altcha/v/2.2.4">paquet npm officiel <code>altcha@2.2.4</code></a> tel quel, sous forme de module JavaScript, sur <code>/assets/altcha.min.js</code>. Le cadre vérifie son intégrité. Fournissez des défis SHA v1 standard via <code>GET /v1/challenge?apiKey=&lt;sitekey&gt;</code> et omettez les réglages <code>X-Altcha-Config</code>. Autorisez l’origine HTTPS du site protégé dans la politique CORS du module et du point d’accès aux défis. Excluez les défis et leurs pages des caches partagés du proxy inverse ou du CDN.</p>
+<p>Utilisez un nom d’hôte DNS pour l’origine HTTPS accessible au navigateur et pour tout vérificateur HTTPS. Laissez <code>ANTIBOT_ALTCHA_BACKEND_URL</code> vide pour utiliser le frontend pour la vérification. Un vérificateur HTTP privé peut utiliser une adresse IP.</p>
+<table>
+<thead>
+<tr>
+<th>Paramètre</th>
+<th>Valeur par défaut</th>
+<th>Contexte</th>
+<th>Multiple</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>USE_ANTIBOT</code></td>
+<td><code>no</code></td>
+<td>multisite</td>
+<td>non</td>
+<td>Sélectionnez <code>altcha</code> pour activer ce défi.</td>
+</tr>
+<tr>
+<td><code>ANTIBOT_ALTCHA_FRONTEND_URL</code></td>
+<td></td>
+<td>multisite</td>
+<td>non</td>
+<td>Origine HTTPS du widget et du point d’accès aux défis.</td>
+</tr>
+<tr>
+<td><code>ANTIBOT_ALTCHA_BACKEND_URL</code></td>
+<td></td>
+<td>multisite</td>
+<td>non</td>
+<td>Origine interne du vérificateur. Vide, utilise l’origine publique.</td>
+</tr>
+<tr>
+<td><code>ANTIBOT_ALTCHA_SITEKEY</code></td>
+<td></td>
+<td>multisite</td>
+<td>non</td>
+<td>Clé de site publique envoyée au point d’accès aux défis.</td>
+</tr>
+<tr>
+<td><code>ANTIBOT_ALTCHA_SECRET</code></td>
+<td></td>
+<td>multisite</td>
+<td>non</td>
+<td>Secret serveur obligatoire pour la requête de vérification.</td>
+</tr>
+</tbody>
+</table>
+<p>Les deux URL sont des origines composées d’un schéma, d’un hôte et éventuellement d’un port. Réservez l’accès au vérificateur à BunkerWeb, même si le vérificateur partage l’origine publique. Le widget s’exécute dans un cadre isolé sur le site protégé.</p>
+<p>Le formulaire envoie <code>altcha</code> et <code>next</code> à BunkerWeb. BunkerWeb envoie <code>POST /v1/verify/signature</code> avec les champs JSON <code>"payload"</code> (la valeur du champ <code>altcha</code>) et <code>"secret"</code>. Seule une réponse HTTP 200 contenant un objet JSON avec <code>"verified": true</code> et une chaîne <code>"apiKey"</code> identique à la clé du site configurée est acceptée. Le vérificateur doit valider la preuve et son association au site, contrôler son expiration et la consommer de manière atomique une seule fois, toutes répliques confondues.</p>
+<p>Le widget et le SDK ALTCHA libres et gratuits s’utilisent avec un vérificateur fourni par l’exploitant et conforme à ce contrat v1. Sentinel est un produit payant distinct, à héberger soi-même. Vérifiez la conformité de la version exacte de Sentinel avant le déploiement. <a href="https://altcha.org/docs/open-source-vs-paid/">Licences et comparaison des produits ALTCHA</a></p>
+<p><strong>Helm avec un Ingress Kubernetes</strong></p>
+<p>Pour un service <code>app.example.com</code> déjà découvert par BunkerWeb, configurez d’abord le secret. Dans l’espace de noms du scheduler, créez un Secret nommé <code>altcha-app</code> avec la clé <code>secret</code>. Référencez-le dans ces valeurs Helm. Le préfixe <code>app.example.com_</code> limite le paramètre à ce service.</p>
+<div class="highlight"><pre><span></span><code><span class="nt">scheduler</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">extraEnvs</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">app.example.com_ANTIBOT_ALTCHA_SECRET</span>
+<span class="w">      </span><span class="nt">valueFrom</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">secretKeyRef</span><span class="p">:</span>
+<span class="w">          </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">altcha-app</span>
+<span class="w">          </span><span class="nt">key</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">secret</span>
+</code></pre></div>
+<p>Ajoutez ces annotations à l’Ingress existant. Attribuez à chaque service sa propre clé de site et le secret correspondant. Définissez ici les origines et la clé du site, et conservez le secret dans la référence ci-dessus.</p>
+<div class="highlight"><pre><span></span><code><span class="nt">metadata</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">annotations</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">bunkerweb.io/USE_ANTIBOT</span><span class="p">:</span><span class="w"> </span><span class="s">"altcha"</span>
+<span class="w">    </span><span class="nt">bunkerweb.io/ANTIBOT_ALTCHA_FRONTEND_URL</span><span class="p">:</span><span class="w"> </span><span class="s">"https://altcha.example.com"</span>
+<span class="w">    </span><span class="nt">bunkerweb.io/ANTIBOT_ALTCHA_BACKEND_URL</span><span class="p">:</span><span class="w"> </span><span class="s">"https://altcha-verifier.example.com"</span>
+<span class="w">    </span><span class="nt">bunkerweb.io/ANTIBOT_ALTCHA_SITEKEY</span><span class="p">:</span><span class="w"> </span><span class="s">"app-site-key"</span>
+</code></pre></div>
+<p>Pour revenir en arrière, rétablissez l’ancienne valeur de <code>USE_ANTIBOT</code> et ses paramètres dans l’Ingress. Attendez que BunkerWeb applique les changements, puis vérifiez un défi avec le fournisseur précédent. Supprimez ensuite les paramètres ALTCHA inutilisés et la référence au Secret.</p>
+</div>
 </div>
 </div>
 <h3 id="exemples-de-configuration_1">Exemples de configuration<a class="headerlink" href="#exemples-de-configuration_1" title="Permanent link">&para;</a></h3>
@@ -5599,7 +5818,7 @@ Pour la nouvelle version, créez une clé reCAPTCHA dans votre projet Google Clo
 <p>Le plugin Backup fournit une solution de sauvegarde automatisée pour protéger vos données BunkerWeb. Cette fonctionnalité assure la sécurité et la disponibilité de votre base de données importante en créant des sauvegardes régulières selon la planification choisie. Les sauvegardes sont stockées dans un emplacement dédié et peuvent être gérées facilement par des processus automatisés comme par des commandes manuelles.</p>
 <p><strong>Comment ça marche :</strong></p>
 <ol>
-<li>Votre base de données est sauvegardée automatiquement selon la planification définie (quotidienne, hebdomadaire ou mensuelle).</li>
+<li>La tâche quotidienne vérifie le temps écoulé depuis la dernière sauvegarde. Avec <code>weekly</code>, le délai est de 7 jours, et avec <code>monthly</code>, de 28 jours. La sauvegarde automatique est ignorée au premier démarrage du planificateur. Pour créer immédiatement une archive, exécutez <code>bwcli plugin backup save</code>.</li>
 <li>Les sauvegardes sont stockées dans un répertoire précis de votre système.</li>
 <li>Les anciennes sauvegardes sont automatiquement supprimées selon vos paramètres de rétention.</li>
 <li>Vous pouvez créer des sauvegardes, lister les sauvegardes existantes ou restaurer une sauvegarde manuellement à tout moment.</li>
@@ -5804,7 +6023,7 @@ bwcli<span class="w"> </span>plugin<span class="w"> </span>backup<span class="w"
 <ol>
 <li>Le plugin surveille les réponses HTTP.</li>
 <li>À chaque code « mauvais » (400, 401, 403, 404, …), le compteur de l’IP augmente.</li>
-<li>Au‑delà du seuil et dans la fenêtre configurée, l’IP est bannie.</li>
+<li>En mode blocage, la réponse qui atteint le seuil déclenche le bannissement. Avec <code>BAD_BEHAVIOR_THRESHOLD=10</code>, c’est la dixième réponse comptabilisée pour une même IP pendant la période de comptage.</li>
 <li>Le bannissement peut être au niveau service (site) ou global (tous les sites).</li>
 <li>Les bans expirent après la durée configurée (ou sont permanents avec <code>0</code>).</li>
 </ol>
@@ -5861,7 +6080,7 @@ bwcli<span class="w"> </span>plugin<span class="w"> </span>backup<span class="w"
 <td><code>10</code></td>
 <td>multisite</td>
 <td>non</td>
-<td>Seuil de réponses « mauvaises » avant bannissement.</td>
+<td>Nombre de réponses comptabilisées pour une même IP pendant la période de comptage qui déclenche le bannissement.</td>
 </tr>
 <tr>
 <td><code>BAD_BEHAVIOR_COUNT_TIME</code></td>
@@ -6541,9 +6760,9 @@ TrustedMonitor/\d+\.\d+
 <p>Suivez ces étapes pour configurer et utiliser la fonctionnalité BunkerNet :</p>
 <ol>
 <li><strong>Activer la fonctionnalité :</strong> La fonctionnalité BunkerNet est activée par défaut. Si nécessaire, vous pouvez la contrôler avec le paramètre <code>USE_BUNKERNET</code>.</li>
-<li><strong>Enregistrement initial :</strong> Au premier démarrage, votre instance s'enregistre automatiquement auprès de l'API BunkerNet et reçoit un identifiant unique.</li>
+<li><strong>Enregistrement initial :</strong> Au premier démarrage, BunkerWeb demande un identifiant d’instance. En cas d’échec, il réessaie après 1, 2, 4, 8 et 16 heures, puis toutes les 24 heures. Avec HTTP 429 ou 403, la tâche peut se terminer avec succès alors que l’enregistrement reste en attente. Le planificateur conserve l’échéance dans le cache de la tâche BunkerNet (<code>register.retry</code>) et journalise le délai restant aux exécutions suivantes.</li>
 <li><strong>Mises à jour automatiques :</strong> Votre instance télécharge automatiquement la dernière base de menaces selon une planification régulière.</li>
-<li><strong>Signalement automatique :</strong> Lorsque votre instance bloque une adresse IP malveillante, elle contribue automatiquement ces données à la communauté.</li>
+<li><strong>Signalement automatique :</strong> La tâche horaire envoie les signalements par lots de 100, du plus ancien au plus récent. Si la file existe depuis plus de 24 heures, un lot plus petit peut partir. Une erreur de transport ou une réponse HTTP 403 ou 429 reporte l’envoi du lot. Le planificateur conserve au plus les 10 000 signalements en attente les plus récents.</li>
 <li><strong>Surveiller la protection :</strong> Consultez l'<a href="../web-ui/">interface web</a> pour voir les statistiques des menaces bloquées grâce aux renseignements BunkerNet.</li>
 </ol>
 <h3 id="parametres-de-configuration_3">Paramètres de configuration<a class="headerlink" href="#parametres-de-configuration_3" title="Permanent link">&para;</a></h3>
@@ -6847,7 +7066,7 @@ TrustedMonitor/\d+\.\d+
 <td><code>yes</code></td>
 <td>multisite</td>
 <td>non</td>
-<td>Envoi d’un ETag pour les ressources statiques.</td>
+<td>Active les ETag générés par NGINX pour les fichiers statiques locaux si <code>SERVE_FILES=yes</code> et <code>USE_REVERSE_PROXY=no</code>. L’application en amont contrôle les ETag qu’elle envoie.</td>
 </tr>
 </tbody>
 </table>
@@ -6949,7 +7168,7 @@ TrustedMonitor/\d+\.\d+
 <td><code>no</code></td>
 <td>multisite</td>
 <td>non</td>
-<td>Autoriser les identifiants (cookies, auth HTTP).</td>
+<td>Autoriser les identifiants (cookies, auth HTTP). L'en-tête est envoyé sur les réponses pre-flight et réelles, uniquement pour une origine autorisée, jamais avec <code>CORS_ALLOW_ORIGIN</code> à <code>*</code>.</td>
 </tr>
 <tr>
 <td><code>CORS_EXPOSE_HEADERS</code></td>
@@ -7013,6 +7232,7 @@ TrustedMonitor/\d+\.\d+
 <li><strong><code>^https://(www\.example1\.com|www\.example2\.com)$</code></strong> : autorise les requêtes depuis <code>https://www.example1.com</code> ou <code>https://www.example2.com</code>.</li>
 <li><strong><code>^https?://www\.example\.com$</code></strong> : autorise les requêtes depuis <code>http://www.example.com</code> et <code>https://www.example.com</code>.</li>
 </ul>
+<p>En mode regex, ancrez le motif avec <code>^</code> et <code>$</code> pour correspondre à l’origine entière ; la réponse reprend l’en-tête <code>Origin</code> de la requête dans <code>Access-Control-Allow-Origin</code> uniquement s’il correspond ; une origine qui ne correspond pas ne reçoit pas l’en-tête <code>Access-Control-Allow-Origin</code>.</p>
 <div class="tabbed-set tabbed-alternate" data-tabs="13:5"><input checked="checked" id="__tabbed_13_1" name="__tabbed_13" type="radio" /><input id="__tabbed_13_2" name="__tabbed_13" type="radio" /><input id="__tabbed_13_3" name="__tabbed_13" type="radio" /><input id="__tabbed_13_4" name="__tabbed_13" type="radio" /><input id="__tabbed_13_5" name="__tabbed_13" type="radio" /><div class="tabbed-labels"><label for="__tabbed_13_1">Configuration basique</label><label for="__tabbed_13_2">API publique</label><label for="__tabbed_13_3">Plusieurs domaines de confiance</label><label for="__tabbed_13_4">Wildcard sous‑domaine</label><label for="__tabbed_13_5">Multiples motifs de domaine</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
@@ -7341,7 +7561,7 @@ log {
 <span class="nt">services</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">bunkerweb</span><span class="p">:</span>
 <span class="w">    </span><span class="c1"># C'est le nom qui sera utilisé pour identifier l'instance dans le planificateur</span>
-<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb:1.6.18</span>
+<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb:1.6.19</span>
 <span class="w">    </span><span class="nt">ports</span><span class="p">:</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"80:8080/tcp"</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"443:8443/tcp"</span>
@@ -7358,7 +7578,7 @@ log {
 <span class="w">        </span><span class="nt">syslog-address</span><span class="p">:</span><span class="w"> </span><span class="s">"udp://10.20.30.254:514"</span><span class="w"> </span><span class="c1"># L'adresse IP du service syslog</span>
 
 <span class="w">  </span><span class="nt">bw-scheduler</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-scheduler:1.6.18</span>
+<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-scheduler:1.6.19</span>
 <span class="w">    </span><span class="nt">environment</span><span class="p">:</span>
 <span class="w">      </span><span class="nt">&lt;&lt;</span><span class="p">:</span><span class="w"> </span><span class="nv">*bw-env</span>
 <span class="w">      </span><span class="nt">BUNKERWEB_INSTANCES</span><span class="p">:</span><span class="w"> </span><span class="s">"bunkerweb"</span><span class="w"> </span><span class="c1"># Assurez-vous de définir le nom correct de l'instance</span>
@@ -7532,6 +7752,20 @@ CROWDSEC_APPSEC_URL=http://127.0.0.1:7422
 <td>multisite</td>
 <td>no</td>
 <td><strong>Clé API CrowdSec :</strong> La clé API pour s'authentifier auprès de l'API CrowdSec, obtenue avec <code>cscli bouncers add</code>.</td>
+</tr>
+<tr>
+<td><code>CROWDSEC_MANAGEMENT_LOGIN</code></td>
+<td></td>
+<td>multisite</td>
+<td>no</td>
+<td>Identifiant d’une machine CrowdSec dédiée à l’examen des alertes et à la suppression des décisions.</td>
+</tr>
+<tr>
+<td><code>CROWDSEC_MANAGEMENT_PASSWORD</code></td>
+<td></td>
+<td>multisite</td>
+<td>no</td>
+<td>Mot de passe de cette machine. Laissez les deux champs vides pour un accès en lecture seule avec le bouncer.</td>
 </tr>
 <tr>
 <td><code>CROWDSEC_MODE</code></td>
@@ -7740,7 +7974,8 @@ CROWDSEC_APPSEC_URL=http://127.0.0.1:7422
 </div>
 <h3 id="etape-3-valider-lintegration">Étape&nbsp;3 – Valider l’intégration<a class="headerlink" href="#etape-3-valider-lintegration" title="Permanent link">&para;</a></h3>
 <ul>
-<li>Dans les journaux du planificateur, recherchez les entrées <code>CrowdSec configuration successfully generated</code> et <code>CrowdSec bouncer denied request</code> afin de vérifier que le plugin est actif.</li>
+<li>Recherchez <code>CrowdSec configuration successfully generated</code> dans le journal du planificateur et <code>CrowdSec bouncer denied request</code> dans celui de l’instance BunkerWeb.</li>
+<li>Au démarrage, le journal de l’instance indique le nombre de bouncers initialisés et de services couverts. Les services de configuration identique partagent un bouncer.</li>
 <li>Côté CrowdSec, surveillez <code>cscli metrics show</code> ou la console CrowdSec pour vous assurer que les décisions BunkerWeb apparaissent comme prévu.</li>
 <li>Dans l’interface BunkerWeb, ouvrez la page du plugin CrowdSec pour voir l’état de l’intégration.</li>
 </ul>
@@ -7839,7 +8074,7 @@ CROWDSEC_APPSEC_URL=http://127.0.0.1:7422
 <li>Vous fournissez le certificat et la clé privée (chemins de fichiers ou données en base64/PEM).</li>
 <li>BunkerWeb valide le format et l’utilisabilité des fichiers.</li>
 <li>Lors d’une connexion sécurisée, BunkerWeb sert votre certificat personnalisé.</li>
-<li>La validité est surveillée et des alertes sont émises avant expiration.</li>
+<li>BunkerWeb signale les certificats qui approchent de leur expiration. Un certificat expiré peut encore être présenté pour les hôtes configurés explicitement.</li>
 <li>Vous gardez le contrôle total sur le cycle de vie des certificats.</li>
 </ol>
 <div class="admonition info">
@@ -7852,7 +8087,7 @@ CROWDSEC_APPSEC_URL=http://127.0.0.1:7422
 <li>Méthode : fichiers vs données, priorité via <code>CUSTOM_SSL_CERT_PRIORITY</code>.</li>
 <li>Fichiers : fournissez les chemins du certificat et de la clé privée.</li>
 <li>Données : fournissez les chaînes base64 ou PEM en clair.</li>
-<li>Laisser BunkerWeb faire le reste : une fois configuré, vos certificats personnalisés sont utilisés automatiquement pour les connexions HTTPS.</li>
+<li>Le repli SNI nécessite un certificat générique en cours de validité et sa clé correspondante. Le caractère générique couvre un seul label DNS. Les noms d’hôtes des services dont le SSL personnalisé est désactivé sont exclus.</li>
 </ol>
 <div class="admonition tip">
 <p class="admonition-title">Mode stream</p>
@@ -7970,7 +8205,7 @@ CROWDSEC_APPSEC_URL=http://127.0.0.1:7422
 <h2 id="database">Database<a class="headerlink" href="#database" title="Permanent link">&para;</a></h2>
 <p>Prise en charge STREAM <img alt="✅" class="twemoji" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@16.0.1/assets/svg/2705.svg" title=":white_check_mark:" /></p>
 <p>Le plugin Base de données fournit une intégration robuste pour BunkerWeb en permettant le stockage centralisé et la gestion des données de configuration, des journaux et d'autres informations essentielles.</p>
-<p>Ce composant cœur prend en charge plusieurs moteurs : SQLite, PostgreSQL, MySQL/MariaDB et Oracle, afin de choisir la solution la mieux adaptée à votre environnement et à vos besoins.</p>
+<p>Utilisez SQLite, PostgreSQL, MariaDB ou MySQL. BunkerWeb ne prend en charge Oracle ni pour la connexion principale ni pour celle en lecture seule.</p>
 <p>Comment ça marche :</p>
 <ol>
 <li>BunkerWeb se connecte à la base configurée via une URI au format SQLAlchemy.</li>
@@ -7982,7 +8217,7 @@ CROWDSEC_APPSEC_URL=http://127.0.0.1:7422
 <h3 id="comment-lutiliser_11">Comment l'utiliser<a class="headerlink" href="#comment-lutiliser_11" title="Permanent link">&para;</a></h3>
 <p>Étapes pour configurer la base de données :</p>
 <ol>
-<li>Choisir un moteur : SQLite (par défaut), PostgreSQL, MySQL/MariaDB ou Oracle.</li>
+<li>Choisir un moteur : SQLite (par défaut), PostgreSQL, MariaDB ou MySQL.</li>
 <li>Configurer l'URI : renseignez <code>DATABASE_URI</code> (format SQLAlchemy) pour la base principale.</li>
 <li>Optionnel : <code>DATABASE_URI_READONLY</code> pour les opérations en lecture seule ou en secours.</li>
 </ol>
@@ -8118,7 +8353,6 @@ CROWDSEC_APPSEC_URL=http://127.0.0.1:7422
 <li><strong>SQLite</strong> (défaut) : simple et fichier unique, idéal mono‑nœud/tests.</li>
 <li><strong>PostgreSQL</strong> : recommandé en production multi‑instances (robustesse, concurrence).</li>
 <li><strong>MySQL/MariaDB</strong> : alternative solide aux capacités proches de PostgreSQL.</li>
-<li><strong>Oracle</strong> : adapté aux environnements d'entreprise standardisés sur Oracle.</li>
 </ul>
 </div>
 <div class="admonition info">
@@ -8128,7 +8362,6 @@ CROWDSEC_APPSEC_URL=http://127.0.0.1:7422
 <li>SQLite : <code>sqlite:////chemin/vers/database.sqlite3</code></li>
 <li>PostgreSQL : <code>postgresql://user:password@hôte:port/base</code></li>
 <li>MySQL/MariaDB : <code>mysql://user:password@hôte:port/base</code> ou <code>mariadb://user:password@hôte:port/base</code></li>
-<li>Oracle : <code>oracle://user:password@hôte:port/base</code></li>
 </ul>
 </div>
 <div class="admonition warning">
@@ -8147,8 +8380,8 @@ CROWDSEC_APPSEC_URL=http://127.0.0.1:7422
 <ol>
 <li>Lorsqu’un client se connecte à votre site, BunkerWeb interroge les serveurs DNSBL que vous avez choisis via le protocole DNS.</li>
 <li>La vérification s’effectue en envoyant une requête DNS inversée à chaque serveur DNSBL avec l’IP du client.</li>
-<li>Si un serveur DNSBL confirme que l’IP du client est listée comme malveillante, BunkerWeb bannit automatiquement ce client, empêchant les menaces potentielles d’atteindre votre application.</li>
-<li>Les résultats sont mis en cache pour améliorer les performances pour les visites répétées depuis la même IP.</li>
+<li>En mode blocage, une correspondance DNSBL entraîne le refus de la requête. Une correspondance en cache peut aussi entraîner le refus de requêtes ultérieures de la même IP. Bad Behavior peut bannir cette IP séparément si ses conditions sont réunies.</li>
+<li>Les résultats sont mis en cache pour améliorer les performances pour les visites répétées depuis la même IP. Si un fournisseur ne trouve pas l’IP dans sa liste et qu’une autre requête échoue, le résultat négatif est conservé pendant la plus courte des deux durées, 60 secondes ou <code>DNS_FAILURE_CACHE_TIME</code>. Un échec déjà mémorisé ne prolonge pas ce délai. Si aucun fournisseur ne répond, aucun résultat négatif n’est mis en cache.</li>
 <li>Les recherches sont asynchrones pour minimiser l’impact sur le temps de chargement.</li>
 </ol>
 <h3 id="comment-lutiliser_12">Comment l’utiliser<a class="headerlink" href="#comment-lutiliser_12" title="Permanent link">&para;</a></h3>
@@ -9386,7 +9619,7 @@ TrustedMonitor/\d+\.\d+
 </tr>
 <tr>
 <td><code>PERMISSIONS_POLICY</code></td>
-<td><code>accelerometer=(), ambient-light-sensor=(), attribution-reporting=(), autoplay=(), bluetooth=(), ...</code></td>
+<td><code>accelerometer=(), ambient-light-sensor=(), aria-notify=(), attribution-reporting=(), autoplay=(), bluetooth=(), camera=(), captured-surface-control=(), ch-device-memory=(), ch-downlink=(), ch-dpr=(), ch-ect=(), ch-prefers-color-scheme=(), ch-prefers-reduced-motion=(), ch-prefers-reduced-transparency=(), ch-rtt=(), ch-save-data=(), ch-ua-arch=(), ch-ua-bitness=(), ch-ua-form-factors=(), ch-ua-full-version-list=(), ch-ua-full-version=(), ch-ua-high-entropy-values=(), ch-ua-mobile=(), ch-ua-model=(), ch-ua-platform-version=(), ch-ua-platform=(), ch-ua-wow64=(), ch-ua=(), ch-viewport-height=(), ch-viewport-width=(), ch-width=(), compute-pressure=(), cross-origin-isolated=(), deferred-fetch-minimal=(), deferred-fetch=(), device-attributes=(), digital-credentials-create=(), digital-credentials-get=(), display-capture=(), encrypted-media=(), execution-while-not-rendered=(), execution-while-out-of-viewport=(), focus-without-user-activation=(), fullscreen=(), gamepad=(), geolocation=(), gyroscope=(), haptics=(), hid=(), identity-credentials-get=(), idle-detection=(), interest-cohort=(), keyboard-map=(), language-detector=(), language-model=(), local-fonts=(), local-network-access=(), local-network=(), loopback-network=(), magnetometer=(), manual-text=(), media-playback-while-not-visible=(), microphone=(), midi=(), on-device-speech-recognition=(), otp-credentials=(), payment=(), picture-in-picture=(), private-state-token-issuance=(), private-state-token-redemption=(), proofreader=(), publickey-credentials-create=(), publickey-credentials-get=(), publickey-credentials-remote-client-data-json=(), rewriter=(), screen-wake-lock=(), semantic-embedder=(), serial=(), speaker-selection=(), storage-access=(), summarizer=(), tools=(), translator=(), unbounded-element=(), unload=(), usb=(), vertical-scroll=(), web-app-installation=(), web-share=(), webnn=(), window-management=(), writer=(), xr-spatial-tracking=()</code></td>
 <td>multisite</td>
 <td>non</td>
 <td><strong>Politique de permissions :</strong> Restreint l'accès aux fonctionnalités du navigateur, réduisant les vecteurs d'attaque potentiels.</td>
@@ -10056,7 +10289,7 @@ TrustedMonitor/\d+\.\d+
 </tr>
 <tr>
 <td><code>EMAIL_LETS_ENCRYPT</code></td>
-<td><code>-</code></td>
+<td></td>
 <td>multisite</td>
 <td>no</td>
 <td><strong>E-mail de contact :</strong> Adresse e-mail utilisée pour les rappels Let's Encrypt. Ne laissez ce champ vide que si vous acceptez de ne recevoir aucun avertissement ni e-mail de récupération (Certbot s'enregistre avec <code>--register-unsafely-without-email</code>).</td>
@@ -10964,6 +11197,8 @@ TrustedMonitor/\d+\.\d+
 </tbody>
 </table>
 <h2 id="maintenance-pro">Maintenance <img src='../../assets/img/pro-icon.svg' alt='crown pro icon' height='24px' width='24px' style='transform : translateY(3px);' loading="lazy" decoding="async"> (PRO)<a class="headerlink" href="#maintenance-pro" title="Permanent link">&para;</a></h2>
+<p align='center'><iframe style='display: block;' width='560' height='315' data-src='https://www.youtube-nocookie.com/embed/CdBKM77po_c' title='Maintenance' frameborder='0' allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture' allowfullscreen></iframe></p>
+
 <p>Pour un guide plus détaillé, consultez la documentation des <a href="../advanced/#maintenance-pro">utilisations avancées</a>.</p>
 <p>Prise en charge STREAM <img alt="❌" class="twemoji" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@16.0.1/assets/svg/274c.svg" title=":x:" /></p>
 <p>Serve a maintenance page instead of forwarding requests to the application.</p>
@@ -11095,6 +11330,13 @@ TrustedMonitor/\d+\.\d+
 <td>global</td>
 <td>non</td>
 <td><strong>Taille mémoire :</strong> taille du stockage interne des métriques (par exemple <code>8192</code>, <code>16m</code>, <code>32m</code>).</td>
+</tr>
+<tr>
+<td><code>METRICS_MEMORY_MAX_RETRIES</code></td>
+<td><code>5</code></td>
+<td>global</td>
+<td>non</td>
+<td>Nombre maximal de nouvelles tentatives pour les opérations en mémoire sur les métriques.</td>
 </tr>
 <tr>
 <td><code>METRICS_MAX_BLOCKED_REQUESTS</code></td>
@@ -11375,7 +11617,7 @@ TrustedMonitor/\d+\.\d+
 </table>
 <div class="admonition abstract">
 <p class="admonition-title">CORS et requêtes pre-flight</p>
-<p>Si votre application prend en charge le <a href="#cors">Cross-Origin Resource Sharing (CORS)</a>, vous devriez inclure la méthode <code>OPTIONS</code> dans <code>ALLOWED_METHODS</code> pour gérer les requêtes pre-flight. Cela garantit le bon fonctionnement pour les navigateurs effectuant des requêtes inter-origines.</p>
+<p>Lorsque <code>USE_CORS</code> vaut <code>yes</code>, les requêtes pre-flight CORS (une requête <code>OPTIONS</code> portant les en-têtes <code>Origin</code> et <code>Access-Control-Request-Method</code>) atteignent le plugin <a href="#cors">CORS</a> même si <code>OPTIONS</code> n'est pas dans <code>ALLOWED_METHODS</code>. Toute autre requête <code>OPTIONS</code> nécessite toujours <code>OPTIONS</code> dans cette liste.</p>
 </div>
 <div class="admonition danger">
 <p class="admonition-title">Considérations de sécurité</p>
@@ -11519,10 +11761,10 @@ TrustedMonitor/\d+\.\d+
 </tr>
 <tr>
 <td><code>ROOT_FOLDER</code></td>
-<td><code>/var/www/html/{server_name}</code></td>
+<td></td>
 <td>multisite</td>
 <td>no</td>
-<td><strong>Dossier racine :</strong> Le répertoire depuis lequel servir les fichiers statiques. Vide signifie utiliser l'emplacement par défaut.</td>
+<td>Répertoire des fichiers statiques. Si ce champ est vide, BunkerWeb utilise <code>/var/www/html/</code> en mode monosite et <code>/var/www/html/&lt;first-server-name&gt;</code> en mode multisite, avec le premier nom de <code>SERVER_NAME</code>.</td>
 </tr>
 </tbody>
 </table>
@@ -12104,33 +12346,53 @@ SecRule REQUEST_FILENAME "^/wp-json/yoast" "id:3,phase:1,pass,t:none,nolog,ctl:r
 <p>Prise en charge STREAM <img alt="⚠" class="twemoji" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@16.0.1/assets/svg/26a0.svg" title=":warning:" /></p>
 <p>Le plugin Mutual TLS (mTLS) protège vos applications sensibles en exigeant que les clients présentent des certificats délivrés par des autorités que vous maîtrisez. Une fois activé, BunkerWeb authentifie les appelants avant que leurs requêtes n’atteignent vos services, ce qui sécurise vos outils internes et intégrations partenaires.</p>
 <p>BunkerWeb évalue chaque poignée de main TLS en fonction du bundle d’AC et de la politique que vous définissez. Les clients qui ne répondent pas aux règles sont bloqués, tandis que les connexions conformes peuvent transmettre les détails du certificat aux applications amont pour une autorisation affinée.</p>
-<p><strong>Fonctionnement :</strong></p>
+<p><strong>Fonctionnement :</strong></p>
 <ol>
 <li>Le plugin surveille les échanges HTTPS du site sélectionné.</li>
 <li>Pendant l’échange TLS, BunkerWeb inspecte le certificat client et vérifie sa chaîne par rapport à votre magasin de confiance.</li>
-<li>Le mode de vérification détermine si les clients non authentifiés sont rejetés, acceptés avec tolérance ou autorisés pour des diagnostics.</li>
+<li>Le mode de vérification détermine si les clients non authentifiés sont rejetés, laissés passer ou autorisés pour des diagnostics. Voir « Ce que protège chaque mode » ci-dessous.</li>
 <li>(Optionnel) BunkerWeb expose le résultat via les en-têtes <code>X-SSL-Client-*</code> afin que vos applications puissent appliquer leur propre logique d’accès.</li>
 </ol>
 <div class="admonition success">
 <p class="admonition-title">Avantages clés</p>
 <ol>
-<li><strong>Contrôle renforcé :</strong> limitez l’accès aux machines et utilisateurs authentifiés.</li>
-<li><strong>Politiques souples :</strong> combinez modes stricts et optionnels pour accompagner vos workflows.</li>
-<li><strong>Visibilité applicative :</strong> transférez empreintes et identités de certificats pour l’audit.</li>
-<li><strong>Défense en profondeur :</strong> associez mTLS aux autres plugins BunkerWeb pour multiplier les protections.</li>
+<li><strong>Contrôle renforcé :</strong> limitez l’accès aux machines et utilisateurs authentifiés.</li>
+<li><strong>Politiques souples :</strong> combinez modes stricts et optionnels pour accompagner vos workflows.</li>
+<li><strong>Visibilité applicative :</strong> transférez empreintes et identités de certificats pour l’audit.</li>
+<li><strong>Défense en profondeur :</strong> associez mTLS aux autres plugins BunkerWeb pour multiplier les protections.</li>
 </ol>
 </div>
 <h3 id="mise-en-uvre">Mise en œuvre<a class="headerlink" href="#mise-en-uvre" title="Permanent link">&para;</a></h3>
-<p>Suivez ces étapes pour déployer le mutual TLS sereinement :</p>
+<p>Suivez ces étapes pour déployer le mutual TLS sereinement :</p>
 <ol>
-<li><strong>Activer la fonctionnalité :</strong> positionnez <code>USE_MTLS</code> à <code>yes</code> sur les sites qui nécessitent l’authentification par certificat.</li>
+<li><strong>Activer la fonctionnalité :</strong> positionnez <code>USE_MTLS</code> à <code>yes</code> sur les sites qui nécessitent l’authentification par certificat.</li>
 <li><strong>Fournir le bundle d’AC :</strong> renseignez <code>MTLS_CA_CERTIFICATE</code> avec le chemin d’un fichier PEM lisible par le Scheduler, ou fournissez le bundle directement sous forme de données base64/PEM via <code>MTLS_CA_CERTIFICATE_DATA</code>. Le Scheduler valide, met en cache et distribue le bundle à chaque instance, sans montage nécessaire par instance.</li>
-<li><strong>Choisir le mode de vérification :</strong> sélectionnez <code>on</code> pour rendre les certificats obligatoires, <code>optional</code> pour offrir un repli ou <code>optional_no_ca</code> pour un diagnostic temporaire.</li>
-<li><strong>Ajuster la profondeur de chaîne :</strong> adaptez <code>MTLS_VERIFY_DEPTH</code> si votre organisation utilise plusieurs intermédiaires.</li>
-<li><strong>Transmettre le résultat (optionnel) :</strong> laissez <code>MTLS_FORWARD_CLIENT_HEADERS</code> à <code>yes</code> si vos services amont doivent inspecter le certificat présenté.</li>
+<li><strong>Choisir le mode de vérification :</strong> sélectionnez <code>on</code> pour rendre les certificats obligatoires, <code>optional</code> pour laisser passer les clients sans certificat (et n’en exiger un que sur les chemins listés dans <code>MTLS_URL</code>) ou <code>optional_no_ca</code> pour un diagnostic temporaire.</li>
+<li><strong>Ajuster la profondeur de chaîne :</strong> adaptez <code>MTLS_VERIFY_DEPTH</code> si votre organisation utilise plusieurs intermédiaires.</li>
+<li><strong>Transmettre le résultat (optionnel) :</strong> laissez <code>MTLS_FORWARD_CLIENT_HEADERS</code> à <code>yes</code> si vos services amont doivent inspecter le certificat présenté.</li>
 <li><strong>Maintenir la révocation :</strong> si vous publiez une CRL, renseignez <code>MTLS_CRL</code> (ou <code>MTLS_CRL_DATA</code>) pour que BunkerWeb refuse les certificats révoqués.</li>
+<li><strong>Choisir ce que devient le HTTP en clair :</strong> <code>MTLS_HTTP_POLICY</code> (<code>redirect</code> par défaut) décide du sort des requêtes HTTP en clair que mTLS aurait dû protéger.</li>
+<li><strong>Décider si les échecs de certificat comptent pour les bannissements (optionnel) :</strong> <code>MTLS_COUNT_BAD_BEHAVIOR</code> (<code>no</code> par défaut) permet à Bad Behavior de les compter.</li>
 </ol>
 <p>Le Scheduler valide l’intégralité du nouveau bundle d’AC ainsi que chaque CRL avant de remplacer un fichier du cache. Une CRL est refusée si elle ne peut pas être analysée, ou si son émetteur figure dans le bundle et que la signature ne se vérifie pas ; une CRL signée par une AC absente du bundle est publiée avec un avertissement, car NGINX reconstruit la chaîne à partir des intermédiaires présentés par le client. Des données illisibles, invalides ou incompatibles conservent la paire AC/CRL précédente et déclenchent une erreur dans les logs. Renouvelez l’AC et sa CRL ensemble et corrigez rapidement les sources invalides, notamment avant l’expiration d’une CRL. Vider à la fois <code>MTLS_CRL</code> et <code>MTLS_CRL_DATA</code> supprime volontairement le contrôle de révocation. Supprimer la configuration de l’AC, désactiver mTLS ou supprimer le service retire les fichiers correspondants du cache ; tant que <code>USE_MTLS</code> reste à <code>yes</code> avec un mode autre que <code>optional_no_ca</code>, <code>ssl_verify_client</code> s’applique alors contre une AC de remplacement intégrée : chaque client reçoit un 400 en mode <code>on</code>, et chaque client présentant un certificat reçoit un 400 en mode <code>optional</code>, jusqu’à ce qu’une AC soit de nouveau configurée. Toute suppression effective demande un rechargement.</p>
+<p>Le job <code>client-cert</code> s’exécute toutes les heures : un bundle d’AC ou un fichier de CRL que vous remplacez sur le disque est donc pris en compte dans l’heure. Il journalise une erreur pour une CRL expirée (tous les clients de l’AC qui l’a signée sont refusés tant qu’aucune CRL à jour n’est publiée) et pour un certificat d’AC expiré. Il journalise un avertissement pour une CRL qui expire dans les 7 jours, pour un certificat d’AC qui expire dans les 30 jours, pour un certificat du bundle qui n’est pas une AC et, dès qu’au moins une CRL est configurée, pour chaque AC du bundle sans CRL. L’avertissement de CRL manquante nomme chaque AC sans CRL : toute AC qui émet un certificat de la chaîne, l’AC racine comprise, doit avoir sa CRL dans l’ensemble, sinon les clients dont la chaîne contient un certificat qu’elle a émis sont refusés. Dans chacun de ces cas, le job publie quand même le matériel : NGINX refuse de toute façon les clients concernés, et conserver un matériel plus ancien ne ferait pas mieux.</p>
+<h3 id="ce-que-protege-chaque-mode">Ce que protège chaque mode<a class="headerlink" href="#ce-que-protege-chaque-mode" title="Permanent link">&para;</a></h3>
+<p>« Atteint votre backend » signifie que la requête est transmise au service une fois que les autres plugins BunkerWeb l’ont eux aussi acceptée.</p>
+<ul>
+<li><strong><code>on</code> :</strong> chaque requête HTTPS exige un certificat qui se valide par rapport au bundle d’AC. Une requête sans certificat, ou avec un certificat invalide, reçoit un <code>400</code> de NGINX et n’atteint jamais votre backend. Le HTTP en clair suit <code>MTLS_HTTP_POLICY</code>, sur tous les chemins.</li>
+<li><strong><code>optional</code> sans <code>MTLS_URL</code> :</strong> n’impose rien par lui-même. Un client sans certificat atteint votre backend, en HTTPS comme en HTTP en clair. Un client qui présente un certificat invalide reste refusé (<code>400</code>) en HTTPS. Utilisez-le lorsque votre application lit les en-têtes <code>X-SSL-Client-*</code> transmis et décide elle-même.</li>
+<li><strong><code>optional</code> avec <code>MTLS_URL</code> :</strong> Si le client ne présente pas de certificat sur un chemin HTTPS correspondant, BunkerWeb refuse la requête, renvoie <code>403</code> par défaut ou ferme la connexion si <code>DENY_HTTP_STATUS=444</code>. En HTTP en clair, ces chemins suivent <code>MTLS_HTTP_POLICY</code>. Les autres chemins HTTP en clair passent le contrôle mTLS. Sur les autres chemins HTTPS, mTLS accepte les clients sans certificat ou avec un certificat valide. NGINX refuse les certificats invalides (<code>400</code>).</li>
+<li><strong><code>optional_no_ca</code> :</strong> pour le diagnostic, pas pour la protection. NGINX demande un certificat et tolère les erreurs de chaîne de confiance (certificat auto-signé, émetteur inconnu, chaîne non approuvée) : un client qu’aucune AC ne garantit termine donc quand même la négociation TLS. Toute autre erreur de vérification refuse toujours le client avec un <code>400</code> en HTTPS, par exemple un certificat expiré ou révoqué. Sans <code>MTLS_URL</code>, il n’impose rien. Avec <code>MTLS_URL</code>, les chemins correspondants exigent toujours un certificat qui se valide par rapport à un bundle d’AC ; sans bundle d’AC configuré, rien ne peut être validé et ces chemins refusent donc tous les clients.</li>
+</ul>
+<p>Avec <code>SECURITY_MODE=detect</code>, les refus et redirections que BunkerWeb émet lui-même (règle par chemin, politique du HTTP en clair, règle <code>MTLS_URL</code> invalide) sont seulement journalisés et non appliqués, et la requête passe au plugin suivant. Le contrôle au niveau du handshake de <code>on</code> et <code>optional</code> est effectué par NGINX et n’est pas affecté par le mode de sécurité.</p>
+<h3 id="requetes-http-en-clair">Requêtes HTTP en clair<a class="headerlink" href="#requetes-http-en-clair" title="Permanent link">&para;</a></h3>
+<p>Un certificat client ne circule qu’à l’intérieur de TLS : le contrôle du handshake ne peut donc pas protéger le HTTP en clair. Pour un service avec <code>USE_MTLS</code> à <code>yes</code>, <code>MTLS_HTTP_POLICY</code> décide du sort d’une requête HTTP en clair que mTLS aurait dû protéger : tous les chemins lorsque <code>MTLS_VERIFY_CLIENT</code> vaut <code>on</code>, les chemins de <code>MTLS_URL</code> sinon. Avec <code>optional</code> ou <code>optional_no_ca</code> sans <code>MTLS_URL</code>, mTLS ne protège rien en HTTPS, donc rien non plus en HTTP.</p>
+<ul>
+<li><code>redirect</code> (par défaut) : le client reçoit un <code>301</code> vers la même URL en HTTPS. Une requête sans en-tête <code>Host</code> exploitable est refusée à la place. Elle conserve le port de l’en-tête <code>Host</code>, comme la redirection du plugin SSL : lorsque les ports HTTP et HTTPS diffèrent et ne forment pas la paire standard 80/443, le client est redirigé en HTTPS vers le numéro du port HTTP. Utilisez alors <code>MTLS_HTTP_POLICY=deny</code>, ou redirigez en amont de BunkerWeb.</li>
+<li><code>deny</code> : la requête est refusée avec le statut de refus (<code>DENY_HTTP_STATUS</code>, <code>403</code> par défaut).</li>
+<li><code>allow</code> : le HTTP en clair est servi comme avant lorsque <code>MTLS_VERIFY_CLIENT</code> vaut <code>on</code>. Les chemins de <code>MTLS_URL</code> restent refusés.</li>
+</ul>
+<p>Une redirection vers HTTPS déjà émise par le plugin SSL (<code>REDIRECT_HTTP_TO_HTTPS</code>, ou <code>AUTO_REDIRECT_HTTP_TO_HTTPS</code> lorsqu’il détecte HTTPS) passe en premier : la politique ne voit donc que les requêtes HTTP en clair que cette redirection laisse passer. Les défis ACME HTTP-01 restent accessibles : un <code>GET</code> ou <code>HEAD</code> HTTP en clair sur <code>/.well-known/acme-challenge/&lt;token&gt;</code> n’est pas touché lorsqu’un solveur en est propriétaire, c’est-à-dire le solveur local Let’s Encrypt avec le jeton présent, ou <code>LETS_ENCRYPT_PASSTHROUGH</code> ou <code>ACME_PASSTHROUGH</code> à <code>yes</code>. Tout autre chemin sous <code>/.well-known/acme-challenge/</code> suit la politique. Réglez <code>LISTEN_HTTP</code> sur <code>no</code> pour le service afin de fermer complètement le port HTTP en clair.</p>
 <h3 id="parametres-de-configuration_10">Paramètres de configuration<a class="headerlink" href="#parametres-de-configuration_10" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -12176,14 +12438,28 @@ SecRule REQUEST_FILENAME "^/wp-json/yoast" "id:3,phase:1,pass,t:none,nolog,ctl:r
 <td><code>on</code></td>
 <td>multisite</td>
 <td>non</td>
-<td><strong>Mode de vérification :</strong> choisissez si les certificats sont requis (<code>on</code>), optionnels (<code>optional</code>) ou acceptés sans validation d’AC (<code>optional_no_ca</code>).</td>
+<td><strong>Mode de vérification :</strong> <code>on</code> exige un certificat valide sur chaque requête HTTPS. <code>optional</code> demande un certificat, refuse un certificat invalide et n’impose rien de plus tant que <code>MTLS_URL</code> n’est pas défini. <code>optional_no_ca</code> demande un certificat sans le valider par rapport à une AC (diagnostic uniquement). Voir « Ce que protège chaque mode ».</td>
 </tr>
 <tr>
 <td><code>MTLS_URL</code></td>
 <td></td>
 <td>multisite</td>
 <td>oui</td>
-<td><strong>URL mTLS :</strong> expression régulière comparée à l’URI de la requête pour exiger un certificat client valide uniquement sur les chemins correspondants (HTTP uniquement). Nécessite <code>MTLS_VERIFY_CLIENT</code> réglé sur <code>optional</code> ou <code>optional_no_ca</code>. Laissez vide pour appliquer le mTLS à tout le site.</td>
+<td><strong>URL mTLS :</strong> Expression régulière appliquée à l’URI normalisée de la requête. Les chemins HTTPS correspondants exigent un certificat client valide. Les requêtes HTTP correspondantes suivent <code>MTLS_HTTP_POLICY</code>. Utilisez <code>optional</code> pour protéger certains chemins. Sensible à la casse, ancrez-la sur un répertoire. Laissez vide pour n’avoir aucune règle par chemin : avec <code>optional</code> ou <code>optional_no_ca</code>, rien n’est imposé, et exiger un certificat sur tout le site demande <code>MTLS_VERIFY_CLIENT</code> réglé sur <code>on</code>.</td>
+</tr>
+<tr>
+<td><code>MTLS_HTTP_POLICY</code></td>
+<td><code>redirect</code></td>
+<td>multisite</td>
+<td>non</td>
+<td><strong>Politique HTTP :</strong> que faire d’une requête HTTP en clair que mTLS aurait dû protéger : la rediriger vers HTTPS (<code>redirect</code>), la refuser (<code>deny</code>) ou l’autoriser (<code>allow</code>, mode pour tout le site uniquement, les chemins de <code>MTLS_URL</code> restent refusés).</td>
+</tr>
+<tr>
+<td><code>MTLS_COUNT_BAD_BEHAVIOR</code></td>
+<td><code>no</code></td>
+<td>multisite</td>
+<td>non</td>
+<td><strong>Compter les échecs mTLS dans Bad Behavior :</strong> laisse Bad Behavior compter le <code>400</code> que NGINX renvoie pour un certificat client absent ou invalide, ainsi que les refus émis par mTLS lui-même. Avec <code>no</code>, un client sans certificat valide n’est pas banni pour cela seul.</td>
 </tr>
 <tr>
 <td><code>MTLS_VERIFY_DEPTH</code></td>
@@ -12211,7 +12487,7 @@ SecRule REQUEST_FILENAME "^/wp-json/yoast" "id:3,phase:1,pass,t:none,nolog,ctl:r
 <td></td>
 <td>multisite</td>
 <td>non</td>
-<td><strong>Chemin de la CRL client :</strong> chemin optionnel vers une liste de révocation de certificats encodée en PEM, lisible par le Scheduler. Appliqué uniquement si le bundle d’AC est chargé avec succès. NGINX exige que le fichier de CRL contienne une CRL pour chaque AC de la chaîne de vérification.</td>
+<td><strong>Chemin de la CRL client :</strong> chemin optionnel vers une liste de révocation de certificats encodée en PEM, lisible par le Scheduler. Appliqué uniquement si le bundle d’AC est chargé avec succès. NGINX exige une CRL de chaque AC qui émet un certificat de la chaîne, l’AC racine comprise. Une CRL expirée fait refuser les clients de son AC.</td>
 </tr>
 <tr>
 <td><code>MTLS_CRL_DATA</code></td>
@@ -12222,9 +12498,19 @@ SecRule REQUEST_FILENAME "^/wp-json/yoast" "id:3,phase:1,pass,t:none,nolog,ctl:r
 </tr>
 </tbody>
 </table>
+<div class="admonition info">
+<p class="admonition-title">Une nouvelle CRL ou un changement de CA client supprime les sessions TLS en cache</p>
+<p>Un changement de CRL ou du bundle de CA client supprime une fois toutes les sessions TLS en cache de l’instance, car le cache de sessions porte le nom d’un hash des bundles de CA et des CRL publiés. Un certificat révoqué ne peut pas reprendre une session antérieure, et les autres clients effectuent un handshake complet.</p>
+</div>
 <div class="admonition tip">
-<p class="admonition-title">Ancrez un motif de chemin pour couvrir tout ce qui est en dessous</p>
-<p>Écrivez <code>^/admin(/|$)</code> plutôt que <code>^/admin$</code>. Un motif ancré sur un seul chemin exact ne correspond ni à <code>/admin/</code>, ni à <code>/admin%2f</code>, ni à <code>/admin;foo</code>, alors que votre application peut toujours y servir la même ressource. La correspondance se fait sur le chemin décodé et normalisé, donc <code>/a/../admin</code> et <code>//admin</code> sont déjà couverts.</p>
+<p class="admonition-title">Écrivez les règles <code>MTLS_URL</code> avec soin</p>
+<ul>
+<li>La correspondance est sensible à la casse : <code>^/admin</code> ne correspond pas à <code>/Admin</code>. Commencez le motif par <code>(?i)</code> pour ignorer la casse.</li>
+<li>La regex s’applique à l’URI telle que NGINX la normalise (décodée, segments de points résolus, barres obliques répétées fusionnées), sans la chaîne de requête ; <code>/a/../admin</code> et <code>//admin</code> sont donc déjà couverts.</li>
+<li>Ancrez sur un répertoire, pas sur un nom de fichier. Écrivez <code>^/admin(/|$)</code> plutôt que <code>^/admin$</code>, qui ne correspond pas à <code>/admin/</code>. Une règle ancrée sur un nom de fichier comme <code>^/admin/index\.html$</code> ne couvre pas non plus <code>/admin/</code> : NGINX le sert depuis ce fichier par une redirection interne.</li>
+<li>Les paramètres de chemin comme <code>/admin;x=1</code> et toute autre normalisation que votre backend applique en plus de celle de NGINX (par exemple <code>..;/</code> ou les barres obliques inverses) sont à couvrir vous-même dans la regex. BunkerWeb compare l’URI que voit NGINX.</li>
+<li>Une regex invalide échoue en mode fermé : toute requête qu’aucune règle précédente n’a retenue est refusée (<code>403</code> par défaut, connexion fermée si <code>DENY_HTTP_STATUS=444</code>) tant que vous ne la corrigez pas. BunkerWeb journalise une erreur qui nomme le service et le motif au démarrage et après chaque rechargement.</li>
+</ul>
 </div>
 <div class="admonition tip">
 <p class="admonition-title">Configurez une fois, distribué partout</p>
@@ -12233,6 +12519,22 @@ SecRule REQUEST_FILENAME "^/wp-json/yoast" "id:3,phase:1,pass,t:none,nolog,ctl:r
 <div class="admonition warning">
 <p class="admonition-title">Bundle d’AC obligatoire en mode strict</p>
 <p>Lorsque <code>MTLS_VERIFY_CLIENT</code> vaut <code>on</code> ou <code>optional</code>, le Scheduler doit pouvoir valider et mettre en cache un bundle d’AC client. Tant qu’aucun bundle n’a été validé et distribué, chaque instance bascule sur une AC de remplacement à laquelle aucun client ne peut se rattacher. Avec <code>on</code>, tout client est donc rejeté, là où le service tournait auparavant sans aucune vérification client. Avec <code>optional</code>, un client qui ne présente pas de certificat passe quand même, puisque c’est le sens de ce mode ; l’application pour ces requêtes vient de <code>MTLS_URL</code> lorsqu’il est défini, et rien ne les contrôle lorsqu’il est laissé vide. Un client qui présente un certificat est rejeté, car rien ne permet de le valider. Réservez <code>optional_no_ca</code> au diagnostic, car ce mode affaiblit l’authentification. Après un redémarrage du Scheduler avec un <code>/var/cache/bunkerweb</code> non persistant, cet état persiste jusqu’à ce que la première exécution du job se termine et redistribue le bundle d’AC ; utilisez donc un volume de cache persistant lorsqu’une politique d’application stricte est requise.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">mTLS s’exécute avant la liste blanche</p>
+<p>mTLS est évalué juste après le plugin SSL et avant la liste blanche. Un client qui correspond à <code>WHITELIST_IP</code>, <code>WHITELIST_URI</code>, <code>WHITELIST_USER_AGENT</code> (ou à une entrée par défaut de <code>WHITELIST_RDNS</code> ou <code>WHITELIST_ASN</code>) a toujours besoin d’un certificat là où mTLS en exige un. Avant la 1.6.19, la liste blanche contournait le contrôle de <code>MTLS_URL</code>. Pour rétablir cette précédence, réglez <code>PLUGINS_ORDER_ACCESS</code> sur <code>ssl whitelist mtls</code>. Si vous définissez vous-même <code>PLUGINS_ORDER_ACCESS</code>, globalement ou par service, votre valeur est conservée : si elle nomme <code>whitelist</code> mais pas <code>mtls</code>, mTLS s’exécute toujours après la liste blanche dans ce cas, et si elle ne nomme ni l’un ni l’autre, les plugins qu’elle omet suivent l’ordre par défaut, où mTLS s’exécute avant la liste blanche. Placez <code>mtls</code> juste après <code>ssl</code> dans cette valeur.</p>
+</div>
+<div class="admonition info">
+<p class="admonition-title">Bad Behavior ne compte pas les échecs de certificat par défaut</p>
+<p>Avec <code>MTLS_COUNT_BAD_BEHAVIOR</code> à <code>no</code>, le plugin Bad Behavior ne compte ni le <code>400</code> que NGINX renvoie lorsque le certificat client est absent ou invalide, ni les refus émis par mTLS lui-même (règle par chemin, politique du HTTP en clair, regex <code>MTLS_URL</code> invalide) : un client sans certificat valide n’est donc pas banni pour cela seul. Tout autre <code>400</code> sur le même service compte toujours. Réglez-le sur <code>yes</code> pour les compter de nouveau. La réponse à un certificat absent ou invalide est désormais la page d’erreur <code>400</code> de BunkerWeb lorsque le plugin Errors gère le <code>400</code> (cas par défaut, sauf si <code>ERRORS</code> définit une page personnalisée pour <code>400</code>) ; sinon elle reste la page standard de NGINX.</p>
+</div>
+<div class="admonition info">
+<p class="admonition-title">Services stream</p>
+<p>Seul <code>on</code> exige un certificat de chaque client stream. Les deux modes optionnels vérifient les certificats présentés. <code>optional_no_ca</code> tolère certaines erreurs dans la chaîne de confiance. <code>optional</code> et <code>optional_no_ca</code> laissent passer un client sans certificat, et <code>MTLS_URL</code> et <code>MTLS_HTTP_POLICY</code> ne concernent que HTTP.</p>
+</div>
+<div class="admonition info">
+<p class="admonition-title">Les en-têtes <code>X-SSL-Client-*</code> n’atteignent que les upstreams reverse proxy et gRPC</p>
+<p>BunkerWeb transmet les résultats de vérification aux services configurés avec les plugins reverse proxy ou gRPC. PHP/FastCGI et les locations personnalisées ne les reçoivent pas : transmettez vous-même les variables NGINX <code>$ssl_client_*</code> dans votre configuration.</p>
 </div>
 <div class="admonition info">
 <p class="admonition-title">Certificat approuvé vs. vérification</p>
@@ -12247,18 +12549,18 @@ SecRule REQUEST_FILENAME "^/wp-json/yoast" "id:3,phase:1,pass,t:none,nolog,ctl:r
 <p>puis transmettez-la avec <code>REVERSE_PROXY_HEADERS: "X-SSL-Client-Verify $trusted_ssl_verify"</code>. <code>REVERSE_PROXY_HEADERS</code> seul ne suffit pas : <code>$http_x_ssl_client_verify</code> est déjà vide au moment où <code>proxy_set_header</code> l’évalue, alors que <code>set</code> s’exécute en phase server-rewrite, avant la suppression.</p>
 </div>
 <div class="admonition warning">
-<p class="admonition-title">Le mTLS par chemin nécessite le mode optionnel</p>
-<p>La directive <code>ssl_verify_client</code> de NGINX n’est valable qu’au niveau <code>server</code> — elle ne peut pas être placée dans un bloc <code>location</code>. Pour exiger un certificat sur certains chemins seulement, réglez <code>MTLS_VERIFY_CLIENT</code> sur <code>optional</code> afin que le handshake aboutisse pour tous les chemins, puis listez les chemins protégés dans <code>MTLS_URL_n</code>. BunkerWeb applique alors l’exigence de certificat par requête, en Lua, sur les URL correspondantes. Utilisez <code>optional</code> pour une vraie protection : <code>optional_no_ca</code> ignore la validation de la chaîne d’AC, donc une URL correspondante accepterait n’importe quel certificat présenté et n’offre aucune protection réelle. Si vous laissez <code>MTLS_VERIFY_CLIENT</code> à <code>on</code> tout en renseignant <code>MTLS_URL_n</code>, NGINX rejette les clients sans certificat dès le handshake, avant que la logique par chemin ne s’applique : l’exigence reste alors valable pour tout le site (BunkerWeb émet alors un avertissement au démarrage). Si une valeur <code>MTLS_URL_n</code> n’est pas une regex valide, BunkerWeb échoue en mode fermé — les requêtes sont refusées (<code>403</code>) et le motif fautif est journalisé — plutôt que de laisser passer le chemin silencieusement ; corrigez le motif pour rétablir le service.</p>
+<p class="admonition-title">Configurer le mTLS par chemin</p>
+<p>La directive <code>ssl_verify_client</code> de NGINX n’est valable qu’au niveau <code>server</code> : elle ne peut pas être placée dans un bloc <code>location</code>. Pour exiger un certificat sur certains chemins seulement, réglez <code>MTLS_VERIFY_CLIENT</code> sur <code>optional</code> afin que le handshake aboutisse pour tous les chemins, puis listez les chemins protégés dans <code>MTLS_URL_n</code>. BunkerWeb applique alors l’exigence de certificat par requête, en Lua, sur les URL correspondantes. Utilisez <code>optional</code> pour une vraie protection : <code>optional_no_ca</code> ignore la validation de l’AC au handshake, et le contrôle par chemin exige toujours un certificat qui se valide par rapport à un bundle d’AC ; sans bundle d’AC configuré, les chemins correspondants refusent tous les clients. Si vous laissez <code>MTLS_VERIFY_CLIENT</code> à <code>on</code> tout en renseignant <code>MTLS_URL_n</code>, NGINX rejette les clients sans certificat dès le handshake, avant que la logique par chemin ne s’applique : l’exigence reste alors valable pour tout le site (BunkerWeb émet alors un avertissement au démarrage).</p>
 </div>
 <div class="admonition info">
 <p class="admonition-title">Invites de certificat des navigateurs en mode optionnel</p>
-<p>Le handshake TLS a lieu avant que NGINX ne connaisse l’URL demandée : en mode <code>optional</code>, NGINX envoie donc toujours un <code>CertificateRequest</code> à chaque connexion. L’exigence devient bien par chemin, mais pas l’invitation au niveau du handshake — les navigateurs peuvent encore proposer un certificat sur les chemins non protégés (comportement variable selon le navigateur). Sur ces chemins, BunkerWeb autorise la requête, qu’un certificat soit présenté ou non.</p>
+<p>Le handshake TLS a lieu avant que NGINX ne connaisse l’URL demandée : en mode <code>optional</code>, NGINX envoie donc toujours un <code>CertificateRequest</code> à chaque connexion. L’exigence devient bien par chemin, mais pas l’invitation au niveau du handshake : les navigateurs peuvent encore proposer un certificat sur les chemins non protégés (comportement variable selon le navigateur). Sur les autres chemins HTTPS, mTLS accepte les clients sans certificat ou avec un certificat valide. NGINX refuse les certificats invalides.</p>
 </div>
 <h3 id="exemples-de-configuration_14">Exemples de configuration<a class="headerlink" href="#exemples-de-configuration_14" title="Permanent link">&para;</a></h3>
 <div class="tabbed-set tabbed-alternate" data-tabs="34:4"><input checked="checked" id="__tabbed_34_1" name="__tabbed_34" type="radio" /><input id="__tabbed_34_2" name="__tabbed_34" type="radio" /><input id="__tabbed_34_3" name="__tabbed_34" type="radio" /><input id="__tabbed_34_4" name="__tabbed_34" type="radio" /><div class="tabbed-labels"><label for="__tabbed_34_1">Contrôle d’accès strict</label><label for="__tabbed_34_2">Authentification client optionnelle</label><label for="__tabbed_34_3">Diagnostic sans AC</label><label for="__tabbed_34_4">mTLS par chemin (par ex. <code>/login</code> uniquement)</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
-<p>Exigez des certificats clients valides émis par votre AC privée et transmettez les informations de vérification au backend :</p>
+<p>Exigez des certificats clients valides émis par votre AC privée et transmettez les informations de vérification au backend :</p>
 <div class="highlight"><pre><span></span><code><span class="nt">USE_MTLS</span><span class="p">:</span><span class="w"> </span><span class="s">"yes"</span>
 <span class="nt">MTLS_CA_CERTIFICATE</span><span class="p">:</span><span class="w"> </span><span class="s">"/etc/bunkerweb/mtls/engineering-ca.pem"</span>
 <span class="nt">MTLS_VERIFY_CLIENT</span><span class="p">:</span><span class="w"> </span><span class="s">"on"</span>
@@ -12267,7 +12569,7 @@ SecRule REQUEST_FILENAME "^/wp-json/yoast" "id:3,phase:1,pass,t:none,nolog,ctl:r
 </code></pre></div>
 </div>
 <div class="tabbed-block">
-<p>Autorisez les utilisateurs anonymes mais transmettez les détails du certificat lorsqu’un client en présente un :</p>
+<p>Autorisez les utilisateurs anonymes mais transmettez les détails du certificat lorsqu’un client en présente un. Cela n’impose rien par soi-même : votre application décide à partir des en-têtes transmis :</p>
 <div class="highlight"><pre><span></span><code><span class="nt">USE_MTLS</span><span class="p">:</span><span class="w"> </span><span class="s">"yes"</span>
 <span class="nt">MTLS_CA_CERTIFICATE</span><span class="p">:</span><span class="w"> </span><span class="s">"/etc/bunkerweb/mtls/partner-ca.pem"</span>
 <span class="nt">MTLS_VERIFY_CLIENT</span><span class="p">:</span><span class="w"> </span><span class="s">"optional"</span>
@@ -12275,7 +12577,7 @@ SecRule REQUEST_FILENAME "^/wp-json/yoast" "id:3,phase:1,pass,t:none,nolog,ctl:r
 </code></pre></div>
 </div>
 <div class="tabbed-block">
-<p>Autorisez les connexions à aboutir même si un certificat ne peut pas être rattaché à un bundle d’AC de confiance. Utile uniquement pour le dépannage :</p>
+<p>Autorisez les connexions à aboutir même si un certificat ne peut pas être rattaché à un bundle d’AC de confiance. Utile uniquement pour le dépannage :</p>
 <div class="highlight"><pre><span></span><code><span class="nt">USE_MTLS</span><span class="p">:</span><span class="w"> </span><span class="s">"yes"</span>
 <span class="nt">MTLS_VERIFY_CLIENT</span><span class="p">:</span><span class="w"> </span><span class="s">"optional_no_ca"</span>
 <span class="nt">MTLS_FORWARD_CLIENT_HEADERS</span><span class="p">:</span><span class="w"> </span><span class="s">"no"</span>
@@ -12286,8 +12588,8 @@ SecRule REQUEST_FILENAME "^/wp-json/yoast" "id:3,phase:1,pass,t:none,nolog,ctl:r
 <div class="highlight"><pre><span></span><code><span class="nt">USE_MTLS</span><span class="p">:</span><span class="w"> </span><span class="s">"yes"</span>
 <span class="nt">MTLS_CA_CERTIFICATE</span><span class="p">:</span><span class="w"> </span><span class="s">"/etc/bunkerweb/mtls/partner-ca.pem"</span>
 <span class="nt">MTLS_VERIFY_CLIENT</span><span class="p">:</span><span class="w"> </span><span class="s">"optional"</span>
-<span class="nt">MTLS_URL_1</span><span class="p">:</span><span class="w"> </span><span class="s">"^/login"</span>
-<span class="nt">MTLS_URL_2</span><span class="p">:</span><span class="w"> </span><span class="s">"^/admin"</span>
+<span class="nt">MTLS_URL_1</span><span class="p">:</span><span class="w"> </span><span class="s">"^/login(/|$)"</span>
+<span class="nt">MTLS_URL_2</span><span class="p">:</span><span class="w"> </span><span class="s">"^/admin(/|$)"</span>
 <span class="nt">MTLS_FORWARD_CLIENT_HEADERS</span><span class="p">:</span><span class="w"> </span><span class="s">"yes"</span>
 </code></pre></div>
 <table>
@@ -12307,7 +12609,7 @@ SecRule REQUEST_FILENAME "^/wp-json/yoast" "id:3,phase:1,pass,t:none,nolog,ctl:r
 <tr>
 <td><code>GET /login</code></td>
 <td>aucun</td>
-<td>Refusé (<code>403</code>)</td>
+<td>Refusé (<code>403</code> par défaut, connexion fermée si <code>DENY_HTTP_STATUS=444</code>)</td>
 </tr>
 <tr>
 <td><code>GET /login</code></td>
@@ -12315,9 +12617,14 @@ SecRule REQUEST_FILENAME "^/wp-json/yoast" "id:3,phase:1,pass,t:none,nolog,ctl:r
 <td>Autorisé, <code>X-SSL-Client-*</code> transmis</td>
 </tr>
 <tr>
-<td><code>GET /login</code></td>
+<td>n’importe quel chemin</td>
 <td>invalide / expiré</td>
-<td>Refusé (<code>403</code>)</td>
+<td>Refusé par NGINX (<code>400</code>)</td>
+</tr>
+<tr>
+<td><code>GET /login</code> (HTTP)</td>
+<td>aucun</td>
+<td>Redirigé vers HTTPS (<code>MTLS_HTTP_POLICY</code> vaut <code>redirect</code>)</td>
 </tr>
 </tbody>
 </table>
@@ -12930,7 +13237,7 @@ SecRule REQUEST_FILENAME "^/wp-json/yoast" "id:3,phase:1,pass,t:none,nolog,ctl:r
 </div>
 <div class="admonition warning">
 <p class="admonition-title">Accès réseau</p>
-<p>Le plugin Pro requiert un accès Internet sortant pour contacter l’API BunkerWeb (vérification de licence) et télécharger les plugins premium. Autorisez les connexions HTTPS vers <code>api.bunkerweb.io:443</code>.</p>
+<p>Le plugin Pro requiert un accès Internet sortant pour contacter l’API BunkerWeb (vérification de licence) et télécharger les plugins premium. Autorisez les connexions HTTPS vers <code>api.bunkerweb.io:443</code>. Pour les plugins en préversion, le planificateur doit aussi pouvoir joindre <code>assets.bunkerity.com</code> en HTTPS pour télécharger l’archive de la version concernée.</p>
 </div>
 <h3 id="faq">FAQ<a class="headerlink" href="#faq" title="Permanent link">&para;</a></h3>
 <p>Q : Que se passe‑t‑il si ma licence Pro expire ?</p>
@@ -13047,7 +13354,7 @@ SecRule REQUEST_FILENAME "^/wp-json/yoast" "id:3,phase:1,pass,t:none,nolog,ctl:r
 <li>L’IP client est extraite de l’en‑tête <code>REAL_IP_HEADER</code> et utilisée pour l’évaluation sécurité et la journalisation.</li>
 <li>En chaînes d’IPs, une recherche récursive peut déterminer l’IP d’origine.</li>
 <li>Le support du <a href="https://netnut.io/what-is-proxy-protocol-and-how-does-it-work/">PROXY protocol</a> peut être activé pour recevoir l’IP client directement depuis des proxys compatibles (ex. <a href="https://www.haproxy.org/">HAProxy</a>).</li>
-<li>Les listes d’IP de proxys de confiance peuvent être téléchargées automatiquement via des URLs.</li>
+<li>Le planificateur vérifie chaque heure les URL des proxys de confiance. Si un téléchargement échoue ou ne contient aucune adresse valide, les dernières adresses en cache pour cette URL restent approuvées. Pour retirer cette confiance, modifiez ou supprimez la source configurée.</li>
 </ol>
 <h3 id="comment-lutiliser_22">Comment l’utiliser<a class="headerlink" href="#comment-lutiliser_22" title="Permanent link">&para;</a></h3>
 <ol>
@@ -15254,7 +15561,7 @@ REVERSE_PROXY_CUSTOM_HOST=backend.example.com
 <p>Comment ça marche :</p>
 <ol>
 <li>Une fois activé, BunkerWeb génère un certificat auto‑signé pour vos domaines configurés.</li>
-<li>Le certificat inclut tous les noms de serveurs définis, assurant une validation correcte.</li>
+<li>BunkerWeb présente le même certificat pour tous les noms du service. Son sujet provient de <code>SELF_SIGNED_SSL_SUBJ</code>. Les alias ne figurent pas parmi les noms DNS alternatifs du sujet (SAN). Si les clients vérifient plusieurs noms, fournissez un certificat dont les SAN les couvrent.</li>
 <li>Les certificats sont stockés de façon sécurisée et chiffrent tout le trafic HTTPS.</li>
 <li>Le renouvellement est automatique avant expiration.</li>
 </ol>

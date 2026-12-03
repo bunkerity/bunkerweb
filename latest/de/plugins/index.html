@@ -1407,7 +1407,7 @@ chmod<span class="w"> </span>-R<span class="w"> </span><span class="m">770</span
 <div class="highlight"><pre><span></span><code><span class="nt">services</span><span class="p">:</span>
 <span class="nn">...</span>
 <span class="w">  </span><span class="nt">bw-scheduler</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-scheduler:1.6.18</span>
+<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-scheduler:1.6.19</span>
 <span class="w">    </span><span class="nt">volumes</span><span class="p">:</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">./bw-data:/data</span>
 <span class="nn">...</span>
@@ -1429,7 +1429,7 @@ cp<span class="w"> </span>-rp<span class="w"> </span>./bunkerweb-plugins/*<span 
 <div class="highlight"><pre><span></span><code><span class="nt">services</span><span class="p">:</span>
 <span class="nn">...</span>
 <span class="w">  </span><span class="nt">bw-scheduler</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-scheduler:1.6.18</span>
+<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-scheduler:1.6.19</span>
 <span class="w">    </span><span class="nt">volumes</span><span class="p">:</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">./bw-data:/data</span>
 <span class="nn">...</span>
@@ -1460,7 +1460,7 @@ cp<span class="w"> </span>-rp<span class="w"> </span>./bunkerweb-plugins/*<span 
 <div class="highlight"><pre><span></span><code><span class="nt">services</span><span class="p">:</span>
 <span class="nn">...</span>
 <span class="w">  </span><span class="nt">bw-scheduler</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-scheduler:1.6.18</span>
+<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-scheduler:1.6.19</span>
 <span class="w">    </span><span class="nt">volumes</span><span class="p">:</span>
 <span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/shared/bw-plugins:/data/plugins</span>
 <span class="nn">...</span>
@@ -1476,9 +1476,9 @@ cp<span class="w"> </span>-rp<span class="w"> </span>./bunkerweb-plugins/*<span 
 <span class="nt">spec</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">accessModes</span><span class="p">:</span>
 <span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ReadWriteOnce</span>
-<span class="nt">resources</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">requests</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">storage</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">5Gi</span>
+<span class="w">  </span><span class="nt">resources</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">requests</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">storage</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">5Gi</span>
 </code></pre></div>
 <p>Sie können nun den Volume-Mount und einen Init-Container hinzufügen, um das Volume automatisch bereitzustellen:</p>
 <div class="highlight"><pre><span></span><code><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">apps/v1</span>
@@ -1500,7 +1500,7 @@ cp<span class="w"> </span>-rp<span class="w"> </span>./bunkerweb-plugins/*<span 
 <span class="w">      </span><span class="nt">serviceAccountName</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">sa-bunkerweb</span>
 <span class="w">      </span><span class="nt">containers</span><span class="p">:</span>
 <span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerweb-scheduler</span>
-<span class="w">          </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-scheduler:1.6.18</span>
+<span class="w">          </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">bunkerity/bunkerweb-scheduler:1.6.19</span>
 <span class="w">          </span><span class="nt">imagePullPolicy</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Always</span>
 <span class="w">          </span><span class="nt">env</span><span class="p">:</span>
 <span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">KUBERNETES_MODE</span>
@@ -1537,7 +1537,7 @@ chown<span class="w"> </span>-R<span class="w"> </span>nginx:nginx<span class="w
 <h3 id="struktur">Struktur<a class="headerlink" href="#struktur" title="Permanent link">&para;</a></h3>
 <div class="admonition tip">
 <p class="admonition-title">Bestehende Plugins</p>
-<p>Wenn die Dokumentation nicht ausreicht, können Sie sich den bestehenden Quellcode der <a href="https://github.com/bunkerity/bunkerweb-plugins">offiziellen Plugins</a> und der <a href="https://github.com/bunkerity/bunkerweb/tree/v1.6.18/src/common/core">Kern-Plugins</a> ansehen (bereits in BunkerWeb enthalten, aber technisch gesehen sind es Plugins).</p>
+<p>Wenn die Dokumentation nicht ausreicht, können Sie sich den bestehenden Quellcode der <a href="https://github.com/bunkerity/bunkerweb-plugins">offiziellen Plugins</a> und der <a href="https://github.com/bunkerity/bunkerweb/tree/v1.6.19/src/common/core">Kern-Plugins</a> ansehen (bereits in BunkerWeb enthalten, aber technisch gesehen sind es Plugins).</p>
 </div>
 <p>Wie eine Plugin-Struktur aussieht:
 <div class="highlight"><pre><span></span><code>plugin /
@@ -1548,6 +1548,7 @@ chown<span class="w"> </span>-R<span class="w"> </span>nginx:nginx<span class="w
          blueprints / &lt;blueprint_file(s)&gt;
               templates / &lt;blueprint_template(s)&gt;
     jobs / my-job.py
+    bwcli / my-command.py
     templates / my-template.json
           my-template / configs / conf_type / conf_name.conf
     plugin.lua
@@ -1572,6 +1573,9 @@ chown<span class="w"> </span>-R<span class="w"> </span>nginx:nginx<span class="w
 </li>
 <li>
 <p><strong>jobs py-Datei</strong> : Benutzerdefinierte Python-Dateien, die als Jobs vom Scheduler ausgeführt werden.</p>
+</li>
+<li>
+<p><strong>bwcli-Ordner</strong> : Python-Dateien (oder ausführbare Dateien), die die <code>bwcli</code>-CLI um benutzerdefinierte Befehle erweitern.</p>
 </li>
 <li>
 <p><strong>my-template.json</strong> : Fügen Sie <a href="../concepts/#templates">benutzerdefinierte Vorlagen</a> hinzu, um die Standardwerte von Einstellungen zu überschreiben und benutzerdefinierte Konfigurationen einfach anzuwenden.</p>
@@ -1920,7 +1924,7 @@ chown<span class="w"> </span>-R<span class="w"> </span>nginx:nginx<span class="w
 </code></pre></div>
 <p>Geben Sie <code>"drop"</code> zurück, um den Handshake abzubrechen, <code>"detect"</code>, um nur zu protokollieren, dass er verworfen würde, oder nichts, um ihn durchzulassen. Ein Fehler oder jeder andere Wert lässt den Handshake durch. Die Funktion läuft für jeden Handshake genau einmal und <strong>darf nicht yielden</strong>: kein Redis, kein Cosocket, kein <code>ngx.var</code>, kein <code>resty.lock</code>, kein Sleep. Aufrufe von Shared Dictionaries und <code>ngx.timer.at(0, ...)</code> sind erlaubt. Die Reihenfolge der Plugins, die sie exportieren, folgt <code>PLUGINS_ORDER_SSL_CLIENT_HELLO</code>. Ein Plugin, das <code>client_hello</code> exportiert, wird auf dem Standardserver nicht über seine Methode <code>ssl_client_hello_default</code> aufgerufen. Plugins können die Unterstützung mit <code>pcall(require, "bunkerweb.banlease")</code> und <code>banlease.CLIENT_HELLO_PLUGIN_HOOK == 1</code> erkennen.</p>
 <h4 id="bibliotheken">Bibliotheken<a class="headerlink" href="#bibliotheken" title="Permanent link">&para;</a></h4>
-<p>Alle Direktiven aus dem <a href="https://github.com/openresty/lua-nginx-module">NGINX LUA-Modul</a> und dem <a href="https://github.com/openresty/stream-lua-nginx-module">NGINX Stream LUA-Modul</a> sind verfügbar. Darüber hinaus können Sie die in BunkerWeb enthaltenen LUA-Bibliotheken verwenden: siehe <a href="https://github.com/bunkerity/bunkerweb/blob/v1.6.18/src/deps/clone.sh">dieses Skript</a> für die vollständige Liste.</p>
+<p>Alle Direktiven aus dem <a href="https://github.com/openresty/lua-nginx-module">NGINX LUA-Modul</a> und dem <a href="https://github.com/openresty/stream-lua-nginx-module">NGINX Stream LUA-Modul</a> sind verfügbar. Darüber hinaus können Sie die in BunkerWeb enthaltenen LUA-Bibliotheken verwenden: siehe das <a href="https://github.com/bunkerity/bunkerweb/blob/v1.6.19/src/deps/deps.json">Abhängigkeitsverzeichnis</a> für die vollständige Liste.</p>
 <p>Wenn Sie zusätzliche Bibliotheken benötigen, können Sie diese in den Stammordner des Plugins legen und darauf zugreifen, indem Sie ihnen Ihre Plugin-ID voranstellen. Hier ist ein Beispiel für eine Datei namens <strong>mylibrary.lua</strong>:</p>
 <div class="highlight"><pre><span></span><code><span class="kd">local</span><span class="w"> </span><span class="nv">_M</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{}</span>
 
@@ -1981,7 +1985,7 @@ chown<span class="w"> </span>-R<span class="w"> </span>nginx:nginx<span class="w
 </code></pre></div>
 <div class="admonition tip">
 <p class="admonition-title">Weitere Beispiele</p>
-<p>Wenn Sie die vollständige Liste der verfügbaren Funktionen sehen möchten, können Sie sich die Dateien im <a href="https://github.com/bunkerity/bunkerweb/tree/v1.6.18/src/bw/lua/bunkerweb">lua-Verzeichnis</a> des Repositorys ansehen.</p>
+<p>Wenn Sie die vollständige Liste der verfügbaren Funktionen sehen möchten, können Sie sich die Dateien im <a href="https://github.com/bunkerity/bunkerweb/tree/v1.6.19/src/bw/lua/bunkerweb">lua-Verzeichnis</a> des Repositorys ansehen.</p>
 </div>
 <h3 id="jobs">Jobs<a class="headerlink" href="#jobs" title="Permanent link">&para;</a></h3>
 <p>BunkerWeb verwendet einen internen Job-Scheduler für periodische Aufgaben wie die Erneuerung von Zertifikaten mit Certbot, das Herunterladen von Blacklists, das Herunterladen von MMDB-Dateien usw. Sie können Aufgaben Ihrer Wahl hinzufügen, indem Sie sie in einen Unterordner namens <strong>jobs</strong> legen und sie in der Metadatendatei <strong>plugin.json</strong> auflisten. Vergessen Sie nicht, die Ausführungsberechtigungen für alle hinzuzufügen, um Probleme zu vermeiden, wenn ein Benutzer Ihr Plugin klont und installiert.</p>
@@ -1996,7 +2000,7 @@ chown<span class="w"> </span>-R<span class="w"> </span>nginx:nginx<span class="w
 <li><strong>API</strong>: <code>GET /cache/{service}/{plugin}/{job}/{file}</code> liefert <code>403</code>, sofern sich der Aufrufer nicht per HTTP Basic als API-Administrator oder mit dem <code>API_TOKEN</code> authentifiziert hat. Ein Biscuit-Token wird auch dann abgelehnt, wenn er für einen Administrator ausgestellt wurde. <code>GET /cache?with_data=true</code> lässt <code>data</code> und <code>printable</code> solcher Einträge weg und behält die Metadaten (Name, Prüfsumme, letzte Aktualisierung). <code>DELETE</code> bleibt unverändert.</li>
 <li><strong>Web-UI</strong>: Anzeigen und Herunterladen liefern <code>403</code>, sofern der Benutzer kein Super-Administrator ist (das Flag <code>admin</code>, nicht eine zugewiesene Rolle). Die Cache-Seite listet den Eintrag weiterhin auf.</li>
 </ul>
-<p>Die Einschränkung gilt für das Lesen über API und Web-UI. Sie verschlüsselt die gespeicherten Bytes nicht, verbirgt weder Namen noch Prüfsumme und ändert nichts daran, wie der Scheduler die Datei wiederherstellt. Bereits vorhandene Einträge namens <code>secret</code> oder <code>*.secret</code> sowie einige Core-Einträge, die private Schlüssel oder Zugangsdaten unter festen Namen enthalten (darunter die mTLS-Client-Schlüssel für Upstreams und das Failover-Backup-Archiv, das den gesamten Job-Cache bündelt), sind ab 1.6.18 eingeschränkt, ohne Umbenennung.</p>
+<p>Die Einschränkung gilt für das Lesen über API und Web-UI. Sie verschlüsselt die gespeicherten Bytes nicht, verbirgt weder Namen noch Prüfsumme und ändert nichts daran, wie der Scheduler die Datei wiederherstellt. Bereits vorhandene Einträge namens <code>secret</code> oder <code>*.secret</code> sowie einige Core-Einträge, die private Schlüssel oder Zugangsdaten unter festen Namen enthalten (darunter die mTLS-Client-Schlüssel für Upstreams und das Failover-Backup-Archiv, das den gesamten Job-Cache bündelt), sind ab 1.6.18 eingeschränkt, ohne Umbenennung. Ab 1.6.19 sind auch die Let's-Encrypt-DNS-Zugangsdaten und das Zertifikatsarchiv, das PRO-ACME-Archiv und das PRO-Prometheus-Exporter-Schlüsselpaar eingeschränkt.</p>
 <p>Wer sich auf die Einschränkung verlassen will, erkennt sie zur Laufzeit, denn ein älterer Core liefert jeden Eintrag an jeden API-Aufrufer mit einem <code>cache_read</code>-Biscuit aus:</p>
 <div class="highlight"><pre><span></span><code><span class="k">try</span><span class="p">:</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">common_utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">SENSITIVE_JOB_CACHE_SUPPORTED</span>  <span class="c1"># type: ignore</span>
@@ -2208,6 +2212,7 @@ chown<span class="w"> </span>-R<span class="w"> </span>nginx:nginx<span class="w
     <span class="k">return</span> <span class="n">render_template</span><span class="p">(</span><span class="s1">'my_blueprint.html'</span><span class="p">)</span>
 </code></pre></div>
 <p>In diesem Beispiel wird ein Blueprint namens <code>my_blueprint</code> erstellt und eine Route <code>/my_blueprint</code> darin definiert.</p>
+<p>Ein Blueprint, dessen Name sich von der Plugin-ID unterscheidet, kann <code>menu_entry = {"plugin": "&lt;plugin id&gt;", "label": "&lt;text&gt;", "i18n": "&lt;key&gt;"}</code> am Blueprint-Objekt setzen (<code>i18n</code> ist optional: Es ist der Übersetzungsschlüssel des Labels). Die Seitenleiste zeigt dann das Label mit dem Icon des Plugins an.</p>
 <h4 id="uberschreiben-eines-bestehenden-blueprints">Überschreiben eines bestehenden Blueprints<a class="headerlink" href="#uberschreiben-eines-bestehenden-blueprints" title="Permanent link">&para;</a></h4>
 <p>Blueprints können auch bestehende überschreiben, um Funktionalität zu ändern oder zu erweitern. Stellen Sie dazu sicher, dass der neue Blueprint denselben Namen hat wie der, den Sie überschreiben, und registrieren Sie ihn nach dem Original.</p>
 <p><strong>Beispiel: Überschreiben eines bestehenden Blueprints</strong></p>

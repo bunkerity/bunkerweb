@@ -1287,7 +1287,7 @@ app3.example.com_USE_BAD_BEHAVIOR=no
 </figure>
 <div class="admonition info">
 <p class="admonition-title">更进一步</p>
-<p>您将在文档的<a href="../advanced/">高级用法</a>和仓库的 <a href="https://github.com/bunkerity/bunkerweb/tree/v1.6.18/examples">examples</a> 目录中找到多站点模式的具体示例。</p>
+<p>您将在文档的<a href="../advanced/">高级用法</a>和仓库的 <a href="https://github.com/bunkerity/bunkerweb/tree/v1.6.19/examples">examples</a> 目录中找到多站点模式的具体示例。</p>
 </div>
 <h2 id="custom-configurations">自定义配置<a class="headerlink" href="#custom-configurations" title="Permanent link">&para;</a></h2>
 <p>为了应对独特的挑战并满足特定的用例，BunkerWeb 提供了自定义配置的灵活性。虽然提供的设置和<a href="../plugins/">外部插件</a>涵盖了广泛的场景，但可能存在需要额外定制的情况。</p>
@@ -1302,7 +1302,7 @@ app3.example.com_USE_BAD_BEHAVIOR=no
 </figure>
 <div class="admonition info">
 <p class="admonition-title">更进一步</p>
-<p>您将在文档的<a href="../advanced/#custom-configurations">高级用法</a>和仓库的 <a href="https://github.com/bunkerity/bunkerweb/tree/v1.6.18/examples">examples</a> 目录中找到自定义配置的具体示例。</p>
+<p>您将在文档的<a href="../advanced/#custom-configurations">高级用法</a>和仓库的 <a href="https://github.com/bunkerity/bunkerweb/tree/v1.6.19/examples">examples</a> 目录中找到自定义配置的具体示例。</p>
 </div>
 <h2 id="_5">数据库<a class="headerlink" href="#_5" title="Permanent link">&para;</a></h2>
 <p>BunkerWeb 将其当前配置安全地存储在后端数据库中，该数据库包含平稳运行所需的基本数据。数据库中存储了以下信息：</p>
@@ -1356,22 +1356,22 @@ app3.example.com_USE_BAD_BEHAVIOR=no
 <tr>
 <td style="text-align: left;"><strong>Docker</strong></td>
 <td style="text-align: left;">✅ <code>v18</code> 及更早版本</td>
-<td style="text-align: left;">✅ <code>v12</code> 及更早版本</td>
-<td style="text-align: left;">✅ <code>v9</code> 及更早版本</td>
+<td style="text-align: left;">✅ <code>v13</code> 及更早版本</td>
+<td style="text-align: left;">✅ <code>v26</code> 及更早版本</td>
 <td style="text-align: left;">✅ 支持</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong>Kubernetes</strong></td>
 <td style="text-align: left;">✅ <code>v18</code> 及更早版本</td>
-<td style="text-align: left;">✅ <code>v12</code> 及更早版本</td>
-<td style="text-align: left;">✅ <code>v9</code> 及更早版本</td>
+<td style="text-align: left;">✅ <code>v13</code> 及更早版本</td>
+<td style="text-align: left;">✅ <code>v26</code> 及更早版本</td>
 <td style="text-align: left;">✅ 支持</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong>Autoconf</strong></td>
 <td style="text-align: left;">✅ <code>v18</code> 及更早版本</td>
-<td style="text-align: left;">✅ <code>v12</code> 及更早版本</td>
-<td style="text-align: left;">✅ <code>v9</code> 及更早版本</td>
+<td style="text-align: left;">✅ <code>v13</code> 及更早版本</td>
+<td style="text-align: left;">✅ <code>v26</code> 及更早版本</td>
 <td style="text-align: left;">✅ 支持</td>
 </tr>
 <tr>
@@ -1387,6 +1387,8 @@ app3.example.com_USE_BAD_BEHAVIOR=no
 <p class="admonition-title">说明</p>
 <ul>
 <li><strong>PostgreSQL</strong>: 基于 Alpine 的镜像（包括 all-in-one）现已包含 <code>v18</code> 客户端，因此默认支持 <code>v18</code> 及更早版本。</li>
+<li><strong>MariaDB</strong>: 基于 Alpine 的镜像附带 <code>v11.8</code> 客户端，可与 MariaDB <code>v13</code> 服务器配合使用，包括内置的备份和恢复。</li>
+<li><strong>MySQL</strong>: 基于 Alpine 的镜像使用 MariaDB 客户端进行备份，可与 MySQL <code>v9</code>（<code>9.7</code> LTS）和 <code>26.x</code>（新的按年份命名的 Innovation 版本）配合使用，包括内置的备份和恢复。</li>
 <li><strong>Linux</strong>: 支持情况取决于您的发行版软件包。如果需要，您可以从供应商仓库手动安装数据库客户端（RHEL 通常需要这样做）。 如果 PostgreSQL 服务器的主版本比 Linux <code>pg_dump</code> 客户端更新，备份会因 <code>server version mismatch</code> 而失败；请从 <a href="../integrations/#debian-ubuntu-postgresql-backups">PGDG 仓库</a>安装匹配的客户端。</li>
 <li><strong>SQLite</strong>: 随软件包一起提供，可立即使用。</li>
 </ul>
@@ -1435,7 +1437,7 @@ app3.example.com_USE_BAD_BEHAVIOR=no
 <p>BunkerWeb 利用模板的强大功能来简化配置过程并增强灵活性。模板提供了一种结构化和标准化的方法来定义设置和自定义配置，确保了一致性和易用性。</p>
 <ul>
 <li>
-<p><strong>预定义模板</strong>：社区版提供了三个预定义模板，其中封装了常见的自定义配置和设置。这些模板可作为配置 BunkerWeb 的起点，实现快速设置和部署。预定义的模板如下：</p>
+<p><strong>预定义模板</strong>：BunkerWeb 内置两个专用模板，<code>api</code> 用于 BunkerWeb API，<code>ui</code> 用于 Web 界面，另有以下三个通用安全预设：</p>
 <ul>
 <li><strong>low</strong>：一个基本模板，提供 Web 应用程序保护的基本设置。</li>
 <li><strong>medium</strong>：一个平衡的模板，提供安全功能和性能优化的组合。</li>

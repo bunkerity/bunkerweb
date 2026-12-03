@@ -25,6 +25,14 @@
     }
   },
   {
+    "version": "1.6.19",
+    "title": "1.6.19",
+    "aliases": [
+      "1.6",
+      "latest"
+    ]
+  },
+  {
     "version": "1.6.18~rc5",
     "title": "1.6.18~rc5",
     "aliases": [],
@@ -67,10 +75,7 @@
   {
     "version": "1.6.18",
     "title": "1.6.18",
-    "aliases": [
-      "1.6",
-      "latest"
-    ]
+    "aliases": []
   },
   {
     "version": "1.6.17~rc2",
