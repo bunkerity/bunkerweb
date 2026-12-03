@@ -721,7 +721,7 @@ In case you forgot your UI credentials or are experiencing 2FA issues, you can c
     - Open the Web UI and go to the Support page.
     - Choose the scope: export the global settings or select a specific Service.
     - Click to download the configuration archive for the chosen scope.
-    - From 1.6.19~rc2, only super-admins can download the logs archive. The export masks IP addresses and domains.
+    - From 1.6.19, only super-admins can download the logs archive. The export masks IP addresses and domains.
 
 === "Export a support bundle with bwcli"
 

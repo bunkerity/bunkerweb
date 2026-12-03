@@ -32,8 +32,8 @@ Vérifiez ces points avant de mettre à niveau depuis 1.6.18 ou une version ant�
 
         ```bash
         # Téléchargez le script et sa somme de contrôle
-        curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.19-rc2/install-bunkerweb.sh
-        curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.19-rc2/install-bunkerweb.sh.sha256
+        curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.19/install-bunkerweb.sh
+        curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.19/install-bunkerweb.sh.sha256
 
         # Vérifiez la somme de contrôle
         sha256sum -c install-bunkerweb.sh.sha256
@@ -118,16 +118,16 @@ Vérifiez ces points avant de mettre à niveau depuis 1.6.18 ou une version ant�
                     ```yaml
                     services:
                         bunkerweb:
-                            image: bunkerity/bunkerweb:1.6.19-rc2
+                            image: bunkerity/bunkerweb:1.6.19
                             ...
                         bw-scheduler:
-                            image: bunkerity/bunkerweb-scheduler:1.6.19-rc2
+                            image: bunkerity/bunkerweb-scheduler:1.6.19
                             ...
                         bw-autoconf:
-                            image: bunkerity/bunkerweb-autoconf:1.6.19-rc2
+                            image: bunkerity/bunkerweb-autoconf:1.6.19
                             ...
                         bw-ui:
-                            image: bunkerity/bunkerweb-ui:1.6.19-rc2
+                            image: bunkerity/bunkerweb-ui:1.6.19
                             ...
                     ```
 
@@ -183,7 +183,7 @@ Vérifiez ces points avant de mettre à niveau depuis 1.6.18 ou une version ant�
 
             4. **Téléchargez la nouvelle image** :
                 ```bash
-                docker pull bunkerity/bunkerweb-all-in-one:1.6.19-rc2
+                docker pull bunkerity/bunkerweb-all-in-one:1.6.19
                 ```
 
             5. **Recréez le conteneur** avec les mêmes options, en réutilisant le même volume `/data`, les mêmes ports et les mêmes variables d'environnement qu'avant :
@@ -194,7 +194,7 @@ Vérifiez ces points avant de mettre à niveau depuis 1.6.18 ou une version ant�
                 -p 80:8080/tcp \
                 -p 443:8443/tcp \
                 -p 443:8443/udp \
-                bunkerity/bunkerweb-all-in-one:1.6.19-rc2
+                bunkerity/bunkerweb-all-in-one:1.6.19
                 ```
 
         === "Docker Compose"
@@ -203,7 +203,7 @@ Vérifiez ces points avant de mettre à niveau depuis 1.6.18 ou une version ant�
                 ```yaml
                 services:
                     bunkerweb-aio:
-                        image: bunkerity/bunkerweb-all-in-one:1.6.19-rc2
+                        image: bunkerity/bunkerweb-all-in-one:1.6.19
                         ...
                 ```
 
@@ -242,8 +242,8 @@ Vérifiez ces points avant de mettre à niveau depuis 1.6.18 ou une version ant�
 
             ```bash
             # Download the script and its checksum
-            curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.19-rc2/install-bunkerweb.sh
-            curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.19-rc2/install-bunkerweb.sh.sha256
+            curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.19/install-bunkerweb.sh
+            curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.19/install-bunkerweb.sh.sha256
 
             # Verify the checksum
             sha256sum -c install-bunkerweb.sh.sha256
@@ -328,20 +328,20 @@ Vérifiez ces points avant de mettre à niveau depuis 1.6.18 ou une version ant�
             Exemples:
 
             ```bash
-            # Upgrade to 1.6.19~rc2 interactively (will prompt for backup)
-            sudo ./install-bunkerweb.sh --version 1.6.19~rc2
+            # Upgrade to 1.6.19 interactively (will prompt for backup)
+            sudo ./install-bunkerweb.sh --version 1.6.19
 
             # Non-interactive upgrade with automatic backup to custom directory
-            sudo ./install-bunkerweb.sh -v 1.6.19~rc2 --backup-dir /var/backups/bw-2025-01 -y
+            sudo ./install-bunkerweb.sh -v 1.6.19 --backup-dir /var/backups/bw-2025-01 -y
 
             # Silent unattended upgrade (logs suppressed) – relies on default auto-backup
-            sudo ./install-bunkerweb.sh -v 1.6.19~rc2 -y -q
+            sudo ./install-bunkerweb.sh -v 1.6.19 -y -q
 
             # Perform a dry run (plan) without applying changes
-            sudo ./install-bunkerweb.sh -v 1.6.19~rc2 --dry-run
+            sudo ./install-bunkerweb.sh -v 1.6.19 --dry-run
 
             # Upgrade skipping automatic backup (NOT recommended)
-            sudo ./install-bunkerweb.sh -v 1.6.19~rc2 --no-auto-backup -y
+            sudo ./install-bunkerweb.sh -v 1.6.19 --no-auto-backup -y
             ```
 
             !!! warning "Sauter les sauvegardes"
@@ -421,7 +421,7 @@ Vérifiez ces points avant de mettre à niveau depuis 1.6.18 ou une version ant�
 
                         ```shell
                         sudo apt update && \
-                        sudo apt install -y --allow-downgrades bunkerweb=1.6.19~rc2
+                        sudo apt install -y --allow-downgrades bunkerweb=1.6.19
                         ```
 
                         Pour empêcher le paquet BunkerWeb d'être mis à niveau lors de l'exécution de `apt upgrade`, vous pouvez utiliser la commande suivante :
@@ -447,7 +447,7 @@ Vérifiez ces points avant de mettre à niveau depuis 1.6.18 ou une version ant�
 
                         ```shell
                         sudo dnf makecache && \
-                        sudo dnf install -y --allowerasing bunkerweb-1.6.19~rc2
+                        sudo dnf install -y --allowerasing bunkerweb-1.6.19
                         ```
 
                         Pour empêcher le paquet BunkerWeb d'être mis à niveau lors de l'exécution de `dnf upgrade`, vous pouvez utiliser la commande suivante :
@@ -923,16 +923,16 @@ Nous avons ajouté une fonctionnalité d**'espace de noms** aux intégrations au
                 ```yaml
                 services:
                     bunkerweb:
-                        image: bunkerity/bunkerweb:1.6.19-rc2
+                        image: bunkerity/bunkerweb:1.6.19
                         ...
                     bw-scheduler:
-                        image: bunkerity/bunkerweb-scheduler:1.6.19-rc2
+                        image: bunkerity/bunkerweb-scheduler:1.6.19
                         ...
                     bw-autoconf:
-                        image: bunkerity/bunkerweb-autoconf:1.6.19-rc2
+                        image: bunkerity/bunkerweb-autoconf:1.6.19
                         ...
                     bw-ui:
-                        image: bunkerity/bunkerweb-ui:1.6.19-rc2
+                        image: bunkerity/bunkerweb-ui:1.6.19
                         ...
                 ```
 
@@ -967,7 +967,7 @@ Nous avons ajouté une fonctionnalité d**'espace de noms** aux intégrations au
 
                     ```shell
                     sudo apt update && \
-                    sudo apt install -y --allow-downgrades bunkerweb=1.6.19~rc2
+                    sudo apt install -y --allow-downgrades bunkerweb=1.6.19
                     ```
 
                     Pour empêcher le paquet BunkerWeb d'être mis à niveau lors de l'exécution de `apt upgrade`, vous pouvez utiliser la commande suivante :
@@ -993,7 +993,7 @@ Nous avons ajouté une fonctionnalité d**'espace de noms** aux intégrations au
 
                     ```shell
                     sudo dnf makecache && \
-                    sudo dnf install -y --allowerasing bunkerweb-1.6.19~rc2
+                    sudo dnf install -y --allowerasing bunkerweb-1.6.19
                     ```
 
                     Pour empêcher le paquet BunkerWeb d'être mis à niveau lors de l'exécution de `dnf upgrade`, vous pouvez utiliser la commande suivante :
@@ -1226,7 +1226,7 @@ Les attestations sont sans clé : elles reposent sur [Sigstore](https://www.sigs
 Les commandes partagent deux variables. Définissez-les pour la version à vérifier :
 
 ```bash
-VERSION=1.6.19~rc2
+VERSION=1.6.19
 TAG="v${VERSION//\~/-}"
 ```
 

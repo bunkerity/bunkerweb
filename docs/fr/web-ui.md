@@ -49,7 +49,7 @@ L’UI attend que le scheduler/l’API BunkerWeb/le redis/la base soient accessi
 
     services:
       bunkerweb:
-        image: bunkerity/bunkerweb:1.6.19-rc2
+        image: bunkerity/bunkerweb:1.6.19
         ports:
           - "80:8080/tcp"
           - "443:8443/tcp"
@@ -64,7 +64,7 @@ L’UI attend que le scheduler/l’API BunkerWeb/le redis/la base soient accessi
           - bw-services
 
       bw-scheduler:
-        image: bunkerity/bunkerweb-scheduler:1.6.19-rc2
+        image: bunkerity/bunkerweb-scheduler:1.6.19
         environment:
           <<: *service-env
           BUNKERWEB_INSTANCES: "bunkerweb" # Pensez à définir le bon nom d'instance
@@ -88,7 +88,7 @@ L’UI attend que le scheduler/l’API BunkerWeb/le redis/la base soient accessi
           - bw-db
 
       bw-ui:
-        image: bunkerity/bunkerweb-ui:1.6.19-rc2
+        image: bunkerity/bunkerweb-ui:1.6.19
         environment:
           <<: *service-env
           ADMIN_USERNAME: "admin"
@@ -350,7 +350,7 @@ log {
 - Tableau de bord pour requêtes, bannissements, cache et tâches ; redémarrage/rechargement d’instances.
 - Création/mise à jour/suppression de services et paramètres globaux avec validation sur les schémas de plugins.
 - Téléversement et gestion de configs personnalisées (NGINX/ModSecurity) et de plugins (externes ou PRO).
-- Rechercher des rapports et inspecter les artefacts du cache. À partir de la version 1.6.19~rc2, seuls les super-administrateurs peuvent consulter, suivre en direct ou télécharger les journaux.
+- Rechercher des rapports et inspecter les artefacts du cache. À partir de la version 1.6.19, seuls les super-administrateurs peuvent consulter, suivre en direct ou télécharger les journaux.
 - Gestion des utilisateurs UI, rôles, sessions et TOTP avec codes de récupération.
 - Mise à niveau vers BunkerWeb PRO et visualisation du statut de licence via la page dédiée.
 

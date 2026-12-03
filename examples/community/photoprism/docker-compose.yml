@@ -1,10 +1,10 @@
-#bunkerweb 1.6.19-rc2 docker compose file with changes for photoprism app
+#bunkerweb 1.6.19 docker compose file with changes for photoprism app
 #Configured for custom ssl cert, autoconf, and BunkerWeb UI
 #photoprism specific lines indicated.
 
 services:
   bunkerweb:
-    image: bunkerity/bunkerweb:1.6.19-rc2
+    image: bunkerity/bunkerweb:1.6.19
     ports:
       - 80:8080
       - 443:8443
@@ -17,7 +17,7 @@ services:
       - bw-services
 
   bw-autoconf:
-    image: bunkerity/bunkerweb-autoconf:1.6.19-rc2
+    image: bunkerity/bunkerweb-autoconf:1.6.19
     depends_on:
       - bunkerweb
       - bw-docker
@@ -30,7 +30,7 @@ services:
       - bw-docker
 
   bw-scheduler:
-    image: bunkerity/bunkerweb-scheduler:1.6.19-rc2
+    image: bunkerity/bunkerweb-scheduler:1.6.19
     depends_on:
       - bunkerweb
       - bw-docker
@@ -83,7 +83,7 @@ services:
       - bw-docker
 
   UiHost:
-    image: bunkerity/bunkerweb-ui:1.6.19-rc2
+    image: bunkerity/bunkerweb-ui:1.6.19
     networks:
       bw-docker:
       bw-universe:
