@@ -1,5 +1,7 @@
 # Changelog
 
+## v1.6.20 - ????/??/??
+
 ## v1.6.19 - 2026/12/03
 
 - [SECURITY] `core`: Let's Encrypt DNS credentials, the PRO ACME archive and the PRO exporter key pair in the job cache are admin-only in the UI and the API.
