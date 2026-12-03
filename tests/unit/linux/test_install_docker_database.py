@@ -184,6 +184,13 @@ def uri_anchor(data):
 
 # --------------------------------------------------------------------------- the default stays byte for byte
 
+
+def default_image_tag():
+    """The image tag the installer derives from DEFAULT_BUNKERWEB_VERSION (derive_docker_image_tag: `~` becomes `-`)."""
+    version = re.search(r'^DEFAULT_BUNKERWEB_VERSION="([^"]+)"', (PARTS / "05-globals.sh").read_text(encoding="utf-8"), re.MULTILINE).group(1)
+    return version.replace("~", "-")
+
+
 GOLDEN_CASES = {
     "standard": (["--full"], {}),
     "autoconf": (["--full", "--autoconf"], {}),
@@ -202,7 +209,10 @@ def test_a_default_install_renders_the_same_bytes_as_before_the_choice_existed(s
     compose, env, result = render(script, directory, *args, *(["--database", "mariadb"] if explicit else []))
     assert result.returncode == 0, result.stdout + result.stderr
     assert compose == (GOLDEN / f"{name}.docker-compose.yml").read_text(encoding="utf-8")
-    assert env == (GOLDEN / f"{name}.env").read_text(encoding="utf-8")
+    # The golden files hold a placeholder so a release bump does not rewrite them; the tag is asserted on its own.
+    tag = re.search(r"^BW_TAG=(.*)$", env, re.MULTILINE).group(1)
+    assert tag == default_image_tag()
+    assert env.replace(f"BW_TAG={tag}", "BW_TAG=<version>", 1) == (GOLDEN / f"{name}.env").read_text(encoding="utf-8")
 
 
 # --------------------------------------------------------------------------- every engine x stack
