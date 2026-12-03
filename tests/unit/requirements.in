@@ -16,7 +16,7 @@ brotli==1.2.1
 # Flask-Session interface, its cachelib fallback store and the msgspec serializer. Pinned to
 # src/ui/requirements.txt.
 cachelib==0.17.0
-cryptography==50.0.2
+cryptography==50.0.0
 defusedcsv==3.0.0
 # tests/unit/backup/test_downgrade_hold.py imports src/api/app/routers/system.py, which pulls
 # fastapi — pinned to the same version as src/api/requirements.in so the router under test
