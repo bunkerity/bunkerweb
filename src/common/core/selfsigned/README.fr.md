@@ -3,7 +3,7 @@ Le plugin Certificat auto‑signé génère et gère automatiquement des certifi
 Comment ça marche :
 
 1. Une fois activé, BunkerWeb génère un certificat auto‑signé pour vos domaines configurés.
-2. Le certificat inclut tous les noms de serveurs définis, assurant une validation correcte.
+2. BunkerWeb présente le même certificat pour tous les noms du service. Son sujet provient de `SELF_SIGNED_SSL_SUBJ`. Les alias ne figurent pas parmi les noms DNS alternatifs du sujet (SAN). Si les clients vérifient plusieurs noms, fournissez un certificat dont les SAN les couvrent.
 3. Les certificats sont stockés de façon sécurisée et chiffrent tout le trafic HTTPS.
 4. Le renouvellement est automatique avant expiration.
 

@@ -168,7 +168,7 @@ Por defecto, BunkerWeb consulta a CrowdSec en cada solicitud. Establezca `CROWDS
     services:
       bunkerweb:
         # Este es el nombre que se utilizará para identificar la instancia en el Planificador
-        image: bunkerity/bunkerweb:1.6.18
+        image: bunkerity/bunkerweb:1.6.19
         ports:
           - "80:8080/tcp"
           - "443:8443/tcp"
@@ -185,7 +185,7 @@ Por defecto, BunkerWeb consulta a CrowdSec en cada solicitud. Establezca `CROWDS
             syslog-address: "udp://10.20.30.254:514" # La dirección IP del servicio syslog
 
       bw-scheduler:
-        image: bunkerity/bunkerweb-scheduler:1.6.18
+        image: bunkerity/bunkerweb-scheduler:1.6.19
         environment:
           <<: *bw-env
           BUNKERWEB_INSTANCES: "bunkerweb" # Asegúrese de establecer el nombre de instancia correcto
@@ -365,6 +365,8 @@ Los ajustes de conexión son `multisite`: un valor sin prefijo se aplica a todos
 | `USE_CROWDSEC`                 | `no`                   | multisite | no       | **Habilitar CrowdSec:** Establezca en `yes` para habilitar el bouncer de CrowdSec.                                                                                                                                                                                                                                                                                                                                        |
 | `CROWDSEC_API`                 | `http://crowdsec:8080` | multisite | no       | **URL de la API de CrowdSec:** La dirección del servicio de la API Local de CrowdSec.                                                                                                                                                                                                                                                                                                                                     |
 | `CROWDSEC_API_KEY`             |                        | multisite | no       | **Clave de API de CrowdSec:** La clave de API para autenticarse con la API de CrowdSec, obtenida usando `cscli bouncers add`.                                                                                                                                                                                                                                                                                             |
+| `CROWDSEC_MANAGEMENT_LOGIN`    |                        | multisite | no       | Nombre de usuario de la máquina dedicada de CrowdSec para investigar alertas y eliminar decisiones.                                                                                                                                                                                                                                                                                                                       |
+| `CROWDSEC_MANAGEMENT_PASSWORD` |                        | multisite | no       | Contraseña de esa máquina. Deje ambos campos vacíos para que el bouncer tenga acceso de solo lectura.                                                                                                                                                                                                                                                                                                                     |
 | `CROWDSEC_MODE`                | `live`                 | multisite | no       | **Modo de Operación:** `live` (consultar la API para cada solicitud) o `stream` (almacenar en caché periódicamente todas las decisiones).                                                                                                                                                                                                                                                                                 |
 | `CROWDSEC_ENABLE_INTERNAL`     | `no`                   | multisite | no       | **Tráfico Interno:** Establezca en `yes` para verificar el tráfico interno contra las decisiones de CrowdSec.                                                                                                                                                                                                                                                                                                             |
 | `CROWDSEC_REQUEST_TIMEOUT`     | `1s`                   | multisite | no       | **Tiempo de Espera de la Solicitud:** Tiempo de espera en milisegundos para las solicitudes HTTP a la API Local de CrowdSec en modo `live`. Acepta un sufijo de tiempo (ms, s, m, h, d, w, M, y); un número sin sufijo se interpreta en milisegundos.                                                                                                                                                                     |
@@ -472,6 +474,7 @@ Un servicio con `USE_CROWDSEC` en `yes` y ambas URL vacías no verifica nada, y 
 
 ### Paso&nbsp;3 – Validar la integración
 
-- En los registros del scheduler, busque las entradas `CrowdSec configuration successfully generated` y `CrowdSec bouncer denied request` para verificar que el complemento esté activo.
+- Busque `CrowdSec configuration successfully generated` en el registro del planificador y `CrowdSec bouncer denied request` en el de la instancia de BunkerWeb.
+- Al arrancar, el registro de la instancia indica cuántos bouncers se han inicializado y a cuántos servicios atienden. Los servicios con la misma configuración comparten un bouncer.
 - En el lado de CrowdSec, supervise `cscli metrics show` o la CrowdSec Console para asegurarse de que las decisiones de BunkerWeb aparezcan como se espera.
 - En la interfaz de BunkerWeb, abra la página del complemento CrowdSec para ver el estado de la integración.

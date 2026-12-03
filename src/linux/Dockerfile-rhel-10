@@ -1,8 +1,8 @@
-FROM redhat/ubi10:10.2@sha256:0e8ccad7d35f5fd756f4f2202f018b8d3c3e8bb9af8e627d874239381a00ab41 AS builder
+FROM redhat/ubi10:10.2@sha256:65201965dbdf33aecf3796ba454684be29083708fadb6335507b86a56d2df06c AS builder
 
 ENV OS=rhel
 ENV OS_VERSION=10
-ENV NGINX_VERSION=1.30.7
+ENV NGINX_VERSION=1.30.8
 
 # Copy rocky repo
 COPY src/linux/rocky-10.repo /etc/yum.repos.d/rocky.repo
@@ -148,7 +148,7 @@ RUN if [ "$SKIP_MINIFY" != "yes" ] && [ "$SKIP_MINIFY_HTML" != "yes" ]; then \
     echo "Skipping HTML minification"; \
     fi
 
-FROM redhat/ubi10:10.2@sha256:0e8ccad7d35f5fd756f4f2202f018b8d3c3e8bb9af8e627d874239381a00ab41
+FROM redhat/ubi10:10.2@sha256:65201965dbdf33aecf3796ba454684be29083708fadb6335507b86a56d2df06c
 
 # Install fpm
 RUN dnf install -y wget redhat-rpm-config rpm-build yum-utils gcc make && \

@@ -6,6 +6,20 @@
 
 Upgrade every Web UI replica together: replay protection for two-factor codes is now stored in the shared database and only covers replicas running this version. During the migration, an already displayed authentication code may be rejected for up to 33 seconds; use a newer code after that interval. Keep the existing TOTP encryption keys available to every UI replica, as described in [Web UI troubleshooting](troubleshooting.md#web-ui). The replay counter does not replace those keys. While the database is read-only, codes are accepted without replay protection until it becomes writable again.
 
+### User field of the default access log
+
+The default `LOG_FORMAT` now prints `$bw_log_user` where it printed `$remote_user`. The line keeps the same fields, but the value changes: a name set by a login plugin (authentication basic, PRO login plugins) now appears, and a name sent in an `Authorization: Basic` header that holds anything but letters, digits and `. @ + _ % -`, or is longer than 256 characters, prints `-` instead of the raw text. A custom `LOG_FORMAT` is not changed. Names of PRO logins now reach your access logs, syslog and SIEM pipelines. See [Access and Error Logs](advanced.md#access-and-error-logs).
+
+### Changes that can break an upgrade to 1.6.19
+
+Check these before upgrading from 1.6.18 or earlier:
+
+- **API Biscuit keys:** `BISCUIT_PRIVATE_KEY` and `BISCUIT_PUBLIC_KEY` now replace the stored key files. If the values you set differ from the files, tokens issued before the upgrade stop working. See [Authentication and authorization](api.md#authentication-and-authorization).
+- **API ACL bootstrap file:** an entry set to `false` now revokes the permission and `"admin": false` removes the admin flag. Values that are not JSON booleans are ignored with a warning, whereas 1.6.18 read `"admin": "false"` as true: check your file and the stored rights. See [Permissions and ACL](api.md#permissions-and-acl).
+- **mTLS and plain HTTP:** requests that mTLS should protect are now redirected to HTTPS instead of being served. Set `MTLS_HTTP_POLICY=allow` to restore the old behavior. See [Mutual TLS](features.md#mutual-tls).
+- **mTLS and the whitelist:** a whitelisted client now needs a client certificate where mTLS requires one. Set `PLUGINS_ORDER_ACCESS=ssl whitelist mtls` to restore the old order. Reordering affects the Lua path check only; it cannot waive the client certificate that NGINX requires server-wide. See [Mutual TLS](features.md#mutual-tls).
+- **Web UI and Redis TLS:** the Web UI now honors `REDIS_SSL_VERIFY` (default `no`) for all its Redis TLS connections. To keep verifying the certificate, set `REDIS_SSL_VERIFY=yes` before upgrading and make sure the Web UI trusts the issuing CA. See [Redis](features.md#redis).
+
 ### Procedure
 
 === "Docker"
@@ -18,8 +32,8 @@ Upgrade every Web UI replica together: replay protection for two-factor codes is
 
         ```bash
         # Download the script and its checksum
-        curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.18/install-bunkerweb.sh
-        curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.18/install-bunkerweb.sh.sha256
+        curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.19/install-bunkerweb.sh
+        curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.19/install-bunkerweb.sh.sha256
 
         # Verify the checksum
         sha256sum -c install-bunkerweb.sh.sha256
@@ -47,6 +61,7 @@ Upgrade every Web UI replica together: replay protection for two-factor codes is
             1. Detection
                 * Reads the install type (full, manager, worker, scheduler, ui, api) back from `.env`, so you never have to restate your topology.
                 * Recovers the secrets, host ports, worker list and Compose project name from `.env`, so an upgrade cannot rotate the database password, invalidate stored 2FA secrets, or move your published ports; when a key is repeated the last assignment wins. Optional `export` prefixes are accepted, and explicit command-line values still take precedence. Quoting, interpolation, escaping, and other unsupported dotenv syntax are rejected before the file is rewritten; use the manual upgrade path for those files.
+                * Keeps the database engine the stack was installed with (a stack created before the `--database` choice existed is read as MariaDB). Asking for another engine with `--database` stops the script before it changes anything, because the data is not migrated.
                 * Reads the version actually running from the container rather than trusting the image tag, so a floating tag ([all tags](integrations.md#docker-image-tags): `latest`, `testing`, `1.6`, the newest 1.6.x release, which stays on 1.6 when 1.7 ships, or `1.6-edge`, the newest 1.6.x release candidate or release) and an interrupted previous upgrade are both detected correctly.
             2. Upgrade decision
                 * Same version already running: prints the stack status and exits.
@@ -102,16 +117,16 @@ Upgrade every Web UI replica together: replay protection for two-factor codes is
                     ```yaml
                     services:
                         bunkerweb:
-                            image: bunkerity/bunkerweb:1.6.18
+                            image: bunkerity/bunkerweb:1.6.19
                             ...
                         bw-scheduler:
-                            image: bunkerity/bunkerweb-scheduler:1.6.18
+                            image: bunkerity/bunkerweb-scheduler:1.6.19
                             ...
                         bw-autoconf:
-                            image: bunkerity/bunkerweb-autoconf:1.6.18
+                            image: bunkerity/bunkerweb-autoconf:1.6.19
                             ...
                         bw-ui:
-                            image: bunkerity/bunkerweb-ui:1.6.18
+                            image: bunkerity/bunkerweb-ui:1.6.19
                             ...
                     ```
 
@@ -167,7 +182,7 @@ Upgrade every Web UI replica together: replay protection for two-factor codes is
 
             4. **Pull the new image**:
                 ```bash
-                docker pull bunkerity/bunkerweb-all-in-one:1.6.18
+                docker pull bunkerity/bunkerweb-all-in-one:1.6.19
                 ```
 
             5. **Re-create the container** with the same options, reusing the same `/data` volume, ports and environment variables as before:
@@ -178,7 +193,7 @@ Upgrade every Web UI replica together: replay protection for two-factor codes is
                 -p 80:8080/tcp \
                 -p 443:8443/tcp \
                 -p 443:8443/udp \
-                bunkerity/bunkerweb-all-in-one:1.6.18
+                bunkerity/bunkerweb-all-in-one:1.6.19
                 ```
 
         === "Docker Compose"
@@ -187,7 +202,7 @@ Upgrade every Web UI replica together: replay protection for two-factor codes is
                 ```yaml
                 services:
                     bunkerweb-aio:
-                        image: bunkerity/bunkerweb-all-in-one:1.6.18
+                        image: bunkerity/bunkerweb-all-in-one:1.6.19
                         ...
                 ```
 
@@ -226,8 +241,8 @@ Upgrade every Web UI replica together: replay protection for two-factor codes is
 
             ```bash
             # Download the script and its checksum
-            curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.18/install-bunkerweb.sh
-            curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.18/install-bunkerweb.sh.sha256
+            curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.19/install-bunkerweb.sh
+            curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.19/install-bunkerweb.sh.sha256
 
             # Verify the checksum
             sha256sum -c install-bunkerweb.sh.sha256
@@ -255,35 +270,39 @@ Upgrade every Web UI replica together: replay protection for two-factor codes is
                 * Detects OS / version and confirms support matrix.
                 * Reads currently installed BunkerWeb version from `/usr/share/bunkerweb/VERSION`.
             2. Upgrade scenario decision
-                * If the requested version equals the installed one it aborts (unless you explicitly re-run for status).
-                * If versions differ it flags an upgrade.
-            3. (Optional) Automatic pre‑upgrade backup
+                * If the requested version equals the installed one it exits without changing anything (interactive runs offer to show the status).
+                * If the requested version is older than the installed one it refuses, before touching any package, lock or service, because the database is not rolled back. To go back, restore a backup as described in the Rollback section below.
+                * If the requested version is newer it flags an upgrade.
+            3. Package check
+                * Reads the BunkerWeb and NGINX versions the target package requires.
+                * Saves, then removes, the `apt-mark hold` / `dnf versionlock` on `bunkerweb` and `nginx` so the targeted versions can be installed.
+                * Runs a download-only check of both packages, so a missing or unresolvable package stops the upgrade before anything is stopped.
+            4. (Optional) Automatic pre‑upgrade backup
                 * If `bwcli` and the scheduler are available and auto‑backup is enabled, it creates a backup via the built‑in backup plugin.
                 * Destination: either the directory you supplied with `--backup-dir` or a generated path like `/var/tmp/bunkerweb-backup-YYYYmmdd-HHMMSS`.
                 * You can disable this with `--no-auto-backup` (manual backup then becomes your responsibility).
-            4. Service quiescing
-                * Stops `bunkerweb`, `bunkerweb-ui`, and `bunkerweb-scheduler` to ensure a consistent upgrade (matches the manual procedure recommendations).
-            5. Package locks removal
-                * Temporarily removes `apt-mark hold` / `dnf versionlock` on `bunkerweb` and `nginx` so the targeted version can be installed.
+                * If the backup command fails, the script stops before replacing packages. An interactive run can choose to continue without a backup. If `bwcli` is not found or the backup directory cannot be created, it prints a warning, skips the backup and carries on with the upgrade.
+            5. Service quiescing
+                * Stops `bunkerweb`, `bunkerweb-api`, `bunkerweb-ui`, and `bunkerweb-scheduler` (those that are running) to ensure a consistent upgrade (matches the manual procedure recommendations).
             6. Upgrade execution
-                * Installs only the new BunkerWeb package version (NGINX is not reinstalled in upgrade mode unless missing—this avoids touching a correctly pinned NGINX).
+                * Installs the new BunkerWeb package and the NGINX version it requires, even when NGINX was held or version-locked.
                 * Re‑applies holds/versionlocks to freeze the upgraded versions.
+                * Restarts the services that were running before the upgrade.
             7. Finalization & status
                 * Displays systemd status for core services and next steps.
-                * Leaves your configuration and database intact—only the application code and managed files are updated.
+                * Replaces the application code and managed files. Your configuration files stay in place, and the scheduler migrates the database schema to the new version when it starts.
 
             Key behaviors / notes:
 
-            * The script does NOT modify your `/etc/bunkerweb/variables.env` or database content.
-            * If automatic backup failed (or was disabled) you can still do a manual restore using the Rollback section below.
-            * Upgrade mode intentionally avoids reinstalling or downgrading NGINX outside the supported pinned version already present.
+            * The script does not edit your `/etc/bunkerweb/variables.env`, but the scheduler runs the database migration (`alembic upgrade head`) when it starts on the new version, and the schema is never rolled back.
+            * Rolling back needs a verified pre-upgrade backup. If the automatic backup was skipped, failed or disabled, take and check a manual backup before you upgrade, then restore from it with the Rollback section below.
+            * If the package install fails, the script restarts the services it stopped and restores your original holds or versionlocks when it can verify the package state. Otherwise it leaves them as they are and prints the recovery commands.
             * Logs for troubleshooting remain in `/var/log/bunkerweb/`.
 
         * **Mode-aware behavior**:
 
-            - The installer reuses the same installation-type logic during upgrades: manager mode keeps the setup wizard disabled, binds the internal API listener to `0.0.0.0`, and requires a whitelist IP (pass `--manager-ip` for unattended runs), while worker mode still enforces the manager IP list.
-            - Manager upgrades can opt to start or skip the Web UI service, and the summary explicitly reports the API service state so you can decide whether to enable it via `--api` / `--no-api`.
-            - CrowdSec is prompted interactively for Full Stack upgrades. The CLI flags remain valid for Full Stack and Manager upgrades, and the script continues to reject CrowdSec for Worker, Scheduler-only, UI-only, and API-only modes.
+            - The upgrade keeps your install type. It reads the marker `/usr/share/bunkerweb/INSTALL_TYPE` and, on older hosts without it, infers the type from the systemd units. To select a type explicitly, use `--full`, `--manager`, `--worker`, `--scheduler-only`, `--ui-only` or `--api-only`. Selecting a different type requires `--force-type-change`.
+            - The installer validates arguments before detecting an upgrade. For example, an explicit `--worker` requires `--manager-ip` in non-interactive mode. The upgrade then skips fresh-install configuration and restarts the services that were active beforehand.
 
             Rollback summary:
 
@@ -308,20 +327,20 @@ Upgrade every Web UI replica together: replay protection for two-factor codes is
             Examples:
 
             ```bash
-            # Upgrade to 1.6.18 interactively (will prompt for backup)
-            sudo ./install-bunkerweb.sh --version 1.6.18
+            # Upgrade to 1.6.19 interactively (will prompt for backup)
+            sudo ./install-bunkerweb.sh --version 1.6.19
 
             # Non-interactive upgrade with automatic backup to custom directory
-            sudo ./install-bunkerweb.sh -v 1.6.18 --backup-dir /var/backups/bw-2025-01 -y
+            sudo ./install-bunkerweb.sh -v 1.6.19 --backup-dir /var/backups/bw-2025-01 -y
 
             # Silent unattended upgrade (logs suppressed) – relies on default auto-backup
-            sudo ./install-bunkerweb.sh -v 1.6.18 -y -q
+            sudo ./install-bunkerweb.sh -v 1.6.19 -y -q
 
             # Perform a dry run (plan) without applying changes
-            sudo ./install-bunkerweb.sh -v 1.6.18 --dry-run
+            sudo ./install-bunkerweb.sh -v 1.6.19 --dry-run
 
             # Upgrade skipping automatic backup (NOT recommended)
-            sudo ./install-bunkerweb.sh -v 1.6.18 --no-auto-backup -y
+            sudo ./install-bunkerweb.sh -v 1.6.19 --no-auto-backup -y
             ```
 
             !!! warning "Skipping backups"
@@ -401,7 +420,7 @@ Upgrade every Web UI replica together: replay protection for two-factor codes is
 
                         ```shell
                         sudo apt update && \
-                        sudo apt install -y --allow-downgrades bunkerweb=1.6.18
+                        sudo apt install -y --allow-downgrades bunkerweb=1.6.19
                         ```
 
                         To prevent the BunkerWeb package from upgrading when executing `apt upgrade`, you can use the following command :
@@ -427,7 +446,7 @@ Upgrade every Web UI replica together: replay protection for two-factor codes is
 
                         ```shell
                         sudo dnf makecache && \
-                        sudo dnf install -y --allowerasing bunkerweb-1.6.18
+                        sudo dnf install -y --allowerasing bunkerweb-1.6.19
                         ```
 
                         To prevent the BunkerWeb package from upgrading when executing `dnf upgrade`, you can use the following command :
@@ -904,16 +923,16 @@ We added a **namespace** feature to the autoconf integrations. Namespaces allow 
                 ```yaml
                 services:
                     bunkerweb:
-                        image: bunkerity/bunkerweb:1.6.18
+                        image: bunkerity/bunkerweb:1.6.19
                         ...
                     bw-scheduler:
-                        image: bunkerity/bunkerweb-scheduler:1.6.18
+                        image: bunkerity/bunkerweb-scheduler:1.6.19
                         ...
                     bw-autoconf:
-                        image: bunkerity/bunkerweb-autoconf:1.6.18
+                        image: bunkerity/bunkerweb-autoconf:1.6.19
                         ...
                     bw-ui:
-                        image: bunkerity/bunkerweb-ui:1.6.18
+                        image: bunkerity/bunkerweb-ui:1.6.19
                         ...
                 ```
 
@@ -948,7 +967,7 @@ We added a **namespace** feature to the autoconf integrations. Namespaces allow 
 
                     ```shell
                     sudo apt update && \
-                    sudo apt install -y --allow-downgrades bunkerweb=1.6.18
+                    sudo apt install -y --allow-downgrades bunkerweb=1.6.19
                     ```
 
                     To prevent the BunkerWeb package from upgrading when executing `apt upgrade`, you can use the following command :
@@ -974,7 +993,7 @@ We added a **namespace** feature to the autoconf integrations. Namespaces allow 
 
                     ```shell
                     sudo dnf makecache && \
-                    sudo dnf install -y --allowerasing bunkerweb-1.6.18
+                    sudo dnf install -y --allowerasing bunkerweb-1.6.19
                     ```
 
                     To prevent the BunkerWeb package from upgrading when executing `dnf upgrade`, you can use the following command :
@@ -1207,7 +1226,7 @@ Attestations are keyless: they use [Sigstore](https://www.sigstore.dev/) and the
 The commands share two variables. Set them to the release you want to verify:
 
 ```bash
-VERSION=1.6.18
+VERSION=1.6.19
 TAG="v${VERSION//\~/-}"
 ```
 

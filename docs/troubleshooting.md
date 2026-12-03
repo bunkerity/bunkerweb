@@ -462,7 +462,7 @@ you can force a “change marker” update:
 In case you forgot your UI credentials or are experiencing 2FA issues, you can connect to the database to regain access.
 
 !!! warning "2FA stopped working after recreating the container"
-    The keys that decrypt the TOTP secrets are stored in the UI container at `/var/lib/bunkerweb/.totp_encryption_keys.json`, which is `/data/lib` inside the image. Recreating the `bw-ui` container without a persistent volume on `/data` generates a new set of keys, so the secrets kept in the database can no longer be decrypted: the admin enrollment is dropped and the other accounts have to be reset with the SQL below. Mount a volume on `/data` (see the [Web UI documentation](web-ui.md)) so the keys survive, or provide your own `TOTP_ENCRYPTION_KEYS`.
+    The keys that decrypt the TOTP secrets are stored in the UI container at `/var/lib/bunkerweb/.totp_encryption_keys.json`, which is `/data/lib` inside the image. Recreating the `bw-ui` container without a persistent volume on `/data` loses that file, and what follows depends on `TOTP_ENCRYPTION_KEYS`. Unset: new random keys are generated, the stored secrets can no longer be decrypted and the admin enrollment is removed. Set to the original keys: nothing is lost. Set but without any key of exactly 43 characters: random keys are used, the enrollments are kept and cannot be verified until the original keys are back. If you do not restore them, an account that still has a recovery code can log in with it, refresh its recovery codes in the profile (current password only), turn two-factor off with the password and one fresh code, and enroll again. Use the SQL below only when you can neither restore the keys nor reach an authenticated profile. Mount a volume on `/data` (see the [Web UI documentation](web-ui.md)) so the keys survive, or provide your own `TOTP_ENCRYPTION_KEYS`.
 
 ### Access database
 
@@ -721,7 +721,7 @@ In case you forgot your UI credentials or are experiencing 2FA issues, you can c
     - Open the Web UI and go to the Support page.
     - Choose the scope: export the global settings or select a specific Service.
     - Click to download the configuration archive for the chosen scope.
-    - Optionally download logs: the exported logs are automatically anonymized (all IP addresses and domains are masked).
+    - From 1.6.19, only super-admins can download the logs archive. The export masks IP addresses and domains.
 
 === "Export a support bundle with bwcli"
 

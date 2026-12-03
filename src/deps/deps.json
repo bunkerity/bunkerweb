@@ -31,9 +31,9 @@
     },
     {
       "id": "libinjection",
-      "name": "libinjection v4.0.1",
+      "name": "libinjection v4.0.3",
       "url": "https://github.com/libinjection/libinjection.git",
-      "commit": "bd6fb4e97b433762436d9920c82a16c2b5d44c43",
+      "commit": "40946c5c6a0800a6d6c77d829635e66a6353a934",
       "post_install": "rm -r src/deps/src/libinjection/tests"
     },
     {
@@ -257,10 +257,17 @@
     },
     {
       "id": "nginx",
+      "name": "Nginx v1.30.8",
+      "url": "https://github.com/nginx/nginx.git",
+      "commit": "07c14df1341e261a400b37970eca8cfa275854c0",
+      "post_install": "rm -r src/deps/src/nginx/docs"
+    },
+    {
+      "id": "nginx-1.30.7",
       "name": "Nginx v1.30.7",
       "url": "https://github.com/nginx/nginx.git",
       "commit": "2df4366ef5e380dd7d30f2ff5261ef6bc47252c8",
-      "post_install": "rm -r src/deps/src/nginx/docs"
+      "post_install": "rm -r src/deps/src/nginx-1.30.7/docs"
     },
     {
       "id": "nginx-1.30.6",

@@ -483,6 +483,27 @@ URI_SETTINGS = ("DATABASE_URI", "DATABASE_URI_READONLY")
 # `*_CACHE_KEY` a cache key template, so they stay readable. Flags, selects and numbers (OPENIDC_ACCESS_TOKEN_EXPIRES_IN, ...) never hold one.
 SECRET_SETTING = re_compile(r"TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIAL_ITEM$|(?<!CACHE)(?<!_SSL)_KEY$|_KEY_DATA$")
 NON_TEXT_TYPES = ("check", "select", "multiselect", "number")
+# The credential settings that are neither typed `password` nor named like a secret, kept in this one place (a plugin author types the setting `password`
+# instead, which is what the web UI also renders as a hidden input). Typing them `password` here would change how the UI renders their input.
+SECRET_SETTING_NAMES = frozenset(
+    {
+        # Name of the request header of a header rule: "Any client can send this header: treat it as a shared secret" (the *_HEADER_VALUE half is `password`)
+        "ANTIBOT_IGNORE_HEADER_NAME",
+        "BLACKLIST_HEADER_NAME",
+        "BLACKLIST_IGNORE_HEADER_NAME",
+        "COUNTRY_IGNORE_HEADER_NAME",
+        "DNSBL_IGNORE_HEADER_NAME",
+        "GREYLIST_HEADER_NAME",
+        "WHITELIST_HEADER_NAME",
+        # Webhook URLs: the credential is a path segment (Slack, Discord, Teams, ...), which the query-parameter and userinfo redaction never sees
+        "ACME_ALERT_WEBHOOK_URLS",  # PRO
+        "ALERTING_WEBHOOK_URLS",  # PRO
+        "REPORTING_WEBHOOK_URLS",  # PRO
+        "WEBHOOK_URL",  # bunkerweb-plugins/webhook
+    }
+)
+# Public algorithm names in a free-form setting whose name mentions a token.
+PUBLIC_SETTING_NAMES = frozenset({"UI_SSO_OIDC_ID_TOKEN_ALGS"})
 # Settings whose value is `Name Value` header lines separated by `;` (REVERSE_PROXY_HEADERS, GRPC_HEADERS, CUSTOM_HEADER, ...)
 HEADER_SETTING = re_compile(r"(?:^|_)HEADERS?(?:_CLIENT)?$")
 # A header carries a credential when its name says so: Authorization, Proxy-Authorization, Cookie, X-Api-Key, X-Auth-Token, ...
@@ -509,7 +530,7 @@ def setting_names(key: str, names) -> set:
     return found
 
 
-def mask_uri(uri: str) -> str:
+def mask_uri(uri: str, *, redacted: str = REDACTED) -> str:
     """Redact the password of a SQLAlchemy URL, keeping every other character as is."""
     parsed = URL_USERINFO.match(uri)
     if not parsed or not parsed["password"]:
@@ -518,37 +539,44 @@ def mask_uri(uri: str) -> str:
     authority_end = min((i for i in (uri.find("/", parsed.end()), uri.find("?", parsed.end())) if i >= 0), default=len(uri))
     end = max(parsed.end(), uri.rfind("@", parsed.end() - 1, authority_end) + 1)
     prefix, suffix = uri[: parsed.start("password")], uri[end - 1 :]  # noqa: E203
-    return f"{prefix}{REDACTED}{suffix}"
+    return f"{prefix}{redacted}{suffix}"
 
 
-def _query_param_sub(m) -> str:
-    return f"{m['head']}{REDACTED}" if _is_secret_key(m["name"]) else m[0]
-
-
-def mask_url_secrets(text: str, userinfo: bool = True) -> str:
+def mask_url_secrets(text: str, userinfo: bool = True, *, redacted: str = REDACTED) -> str:
     """Redact the userinfo and the secret query parameters (password, token, secret, key, ...) of every URL in a setting value.
 
     userinfo=False keeps the userinfo, for a database URI that mask_uri has already masked down to its password.
     """
     if userinfo:
-        text = _URI_USERINFO.sub(rf"\g<scheme>{REDACTED}@", text)
-    return _URL_QUERY_PARAM.sub(_query_param_sub, text)
+        text = _URI_USERINFO.sub(lambda m: f"{m['scheme']}{redacted}@", text)
+    return _URL_QUERY_PARAM.sub(lambda m: f"{m['head']}{redacted}" if _is_secret_key(m["name"]) else m[0], text)
 
 
 def is_secret_header(name: str) -> bool:
     return SECRET_HEADER.search(name) is not None and not name.lower().startswith("access-control-")
 
 
-def mask_header_values(text: str) -> str:
+def mask_header_values(text: str, *, redacted: str = REDACTED) -> str:
     """Redact the value of every credential header of a `Name Value;Name: Value` list, other items stay as they are."""
     items = []
     for item in text.split(";"):
         header = HEADER_ITEM.match(item)
-        items.append(f"{header['head']}{REDACTED}" if header and is_secret_header(header["name"]) else item)
+        items.append(f"{header['head']}{redacted}" if header and is_secret_header(header["name"]) else item)
     return ";".join(items)
 
 
-def mask_config(config: dict, settings: Mapping[str, Any]) -> dict:
+def is_secret_setting(key: str, settings: Mapping[str, Any]) -> bool:
+    """Whether a config key (``[service_]SETTING[_N]``) holds a credential: the `password` typed settings, SECRET_SETTING_NAMES and the free-form ones named
+    like a secret. The one decision point, shared by the support export and the web UI."""
+    return any(
+        settings[name].get("type") == "password"
+        or name in SECRET_SETTING_NAMES
+        or (name not in PUBLIC_SETTING_NAMES and settings[name].get("type") not in NON_TEXT_TYPES and SECRET_SETTING.search(name))
+        for name in setting_names(key, settings)
+    )
+
+
+def mask_config(config: dict, settings: Mapping[str, Any], *, redacted: str = REDACTED) -> dict:
     """Redact the value and the default of every credential setting and the password part of the database URIs.
 
     Credential settings are the `password` typed ones, the free-form ones named like a secret (SECRET_SETTING), and the credential headers
@@ -559,9 +587,7 @@ def mask_config(config: dict, settings: Mapping[str, Any]) -> dict:
             continue
 
         names = setting_names(key, settings)
-        is_secret = any(
-            settings[name].get("type") == "password" or (settings[name].get("type") not in NON_TEXT_TYPES and SECRET_SETTING.search(name)) for name in names
-        )
+        is_secret = is_secret_setting(key, settings)
         is_uri = any(name in URI_SETTINGS for name in names)
         is_header = any(HEADER_SETTING.search(name) for name in names)
         for field in ("value", "default"):
@@ -569,14 +595,14 @@ def mask_config(config: dict, settings: Mapping[str, Any]) -> dict:
             if not content or not isinstance(content, str):
                 continue
             if is_secret:
-                data[field] = REDACTED
+                data[field] = redacted
                 continue
             if is_uri:
-                content = mask_uri(content)
+                content = mask_uri(content, redacted=redacted)
             elif is_header:
-                content = mask_header_values(content)
+                content = mask_header_values(content, redacted=redacted)
             # Any other setting can carry a URL with credentials (EXTERNAL_PLUGIN_URLS, REVERSE_PROXY_HOST, ...)
-            data[field] = mask_url_secrets(content, userinfo=not is_uri)
+            data[field] = mask_url_secrets(content, userinfo=not is_uri, redacted=redacted)
     return config
 
 

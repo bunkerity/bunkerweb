@@ -115,6 +115,30 @@ def test_download_serves_a_listed_file_as_plain_text(h, logs):
     assert le.get_data() == b"le\n" and "filename=letsencrypt.log" in le.headers["Content-Disposition"]
 
 
+@pytest.mark.parametrize("route", ["/logs", "/logs/download", "/logs/stream", "/support/logs"])
+@pytest.mark.parametrize("permissions", [("read",), ("read", "write")], ids=["reader", "writer"])
+def test_retained_log_output_requires_super_admin(h, logs, monkeypatch, route, permissions):
+    _write(logs, "scheduler.log", "synthetic retained log line\n")
+    monkeypatch.setattr(h.routes.support, "Path", lambda *parts: logs.root)
+    h.config.get_config.return_value = {"SERVER_NAME": "fixture.test"}
+    client = h.client("viewer", admin=False, permissions=permissions)
+
+    with client.get(route, query_string={"file": "scheduler.log"}, buffered=False) as response:
+        assert response.status_code == 403
+    assert h.renders == []
+
+
+@pytest.mark.parametrize("route", ["/logs/download", "/logs/stream", "/support/logs"])
+def test_super_admin_log_responses_are_not_cacheable(h, logs, monkeypatch, route):
+    _write(logs, "scheduler.log", "ordinary diagnostic line\n")
+    monkeypatch.setattr(h.routes.support, "Path", lambda *parts: logs.root)
+    h.config.get_config.return_value = {"SERVER_NAME": "fixture.test"}
+
+    with h.client(admin=True, permissions=("read",)).get(route, query_string={"file": "scheduler.log"}, buffered=False) as response:
+        assert response.status_code == 200
+        assert response.cache_control.no_store and not response.cache_control.public
+
+
 @pytest.mark.parametrize("file", ["nope.log", "../x", "", "letsencrypt_"])
 def test_download_refuses_unlisted_files(h, logs, file):
     _write(logs, "ui.log", "x")

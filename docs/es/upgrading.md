@@ -6,6 +6,20 @@
 
 Actualice todas las réplicas de la interfaz web a la vez: la protección contra la reutilización de los códigos de dos factores ahora se guarda en la base de datos compartida y solo cubre las réplicas que ejecutan esta versión. Durante la migración, un código de autenticación ya mostrado puede rechazarse durante un máximo de 33 segundos; use un código más reciente después de ese intervalo. Mantenga las claves de cifrado TOTP existentes disponibles para cada réplica de la interfaz, como se describe en [Solución de problemas de la interfaz web](troubleshooting.md#web-ui). El contador de reutilización no sustituye a esas claves. Mientras la base de datos esté en modo de solo lectura, los códigos se aceptan sin protección contra la reutilización hasta que vuelva a admitir escrituras.
 
+### Campo de usuario del registro de acceso predeterminado
+
+El `LOG_FORMAT` predeterminado ahora imprime `$bw_log_user` donde antes imprimía `$remote_user`. La línea mantiene los mismos campos, pero el valor cambia: aparece el nombre establecido por un plugin de inicio de sesión (autenticación básica, plugins de inicio de sesión PRO), y un nombre enviado en la cabecera `Authorization: Basic` que contenga algo que no sean letras, dígitos y `. @ + _ % -`, o que tenga más de 256 caracteres, se imprime como `-` en lugar del texto sin procesar. Un `LOG_FORMAT` personalizado no cambia. Los nombres de los inicios de sesión PRO llegan ahora a sus registros de acceso, a syslog y a los flujos SIEM. Consulte [Registros de acceso y de errores](advanced.md#access-and-error-logs).
+
+### Cambios que pueden afectar a la actualización a 1.6.19
+
+Revisa estos puntos antes de actualizar desde 1.6.18 o una versión anterior:
+
+- **Claves Biscuit de la API:** `BISCUIT_PRIVATE_KEY` y `BISCUIT_PUBLIC_KEY` sustituyen los archivos de claves guardados. Si los valores configurados difieren de los archivos, dejarán de funcionar los tokens emitidos antes de actualizar. Véase [Autenticación y autorización](api.md#autenticacion-y-autorizacion).
+- **Archivo inicial de ACL de la API:** una entrada con `false` revoca el permiso y `"admin": false` retira el privilegio de administrador. Los valores que no sean booleanos JSON se ignoran con un aviso. La versión 1.6.18 interpretaba `"admin": "false"` como verdadero. Revisa el archivo y los permisos guardados. Véase [Permisos y ACL](api.md#permisos-y-acl).
+- **mTLS y HTTP:** las solicitudes que debe proteger mTLS ahora se redirigen a HTTPS. Para recuperar el comportamiento anterior, configura `MTLS_HTTP_POLICY=allow`. Véase [Mutual TLS](features.md#mutual-tls).
+- **mTLS y lista blanca:** los clientes de la lista blanca también necesitan certificado de cliente donde lo exija mTLS. Para recuperar el orden anterior, configura `PLUGINS_ORDER_ACCESS=ssl whitelist mtls`. El orden solo afecta a la comprobación de rutas en Lua; no elimina el certificado de cliente que NGINX exige en todo el servidor. Véase [Mutual TLS](features.md#mutual-tls).
+- **Interfaz web y TLS de Redis:** la interfaz web ahora aplica `REDIS_SSL_VERIFY` (por defecto, `no`) a todas sus conexiones TLS con Redis. Para mantener la verificación de certificados, configura `REDIS_SSL_VERIFY=yes` antes de actualizar y comprueba que la interfaz confíe en la autoridad certificadora emisora. Véase [Redis](features.md#redis).
+
 ### Procedimiento
 
 === "Docker"
@@ -18,8 +32,8 @@ Actualice todas las réplicas de la interfaz web a la vez: la protección contra
 
         ```bash
         # Descarga el script y su suma de verificación
-        curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.18/install-bunkerweb.sh
-        curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.18/install-bunkerweb.sh.sha256
+        curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.19/install-bunkerweb.sh
+        curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.19/install-bunkerweb.sh.sha256
 
         # Verifica la suma de verificación
         sha256sum -c install-bunkerweb.sh.sha256
@@ -48,6 +62,7 @@ Actualice todas las réplicas de la interfaz web a la vez: la protección contra
             1. Detección
                 * Lee el tipo de instalación (full, manager, worker, scheduler, ui, api) desde el `.env`, así que nunca tienes que volver a indicar tu topología.
                 * Recupera los secretos, los puertos del host, la lista de workers y el nombre de proyecto de Compose desde el `.env`, de modo que una actualización no puede rotar la contraseña de la base de datos, invalidar los secretos 2FA almacenados ni mover tus puertos publicados. Cuando una clave se repite se usa la última asignación; se acepta un prefijo `export` opcional y los valores explícitos de la línea de comandos siguen teniendo prioridad. Las comillas, la interpolación, los escapes y cualquier otra sintaxis dotenv no admitida se rechazan antes de reescribir el archivo; usa la vía de actualización manual para esos archivos.
+                * Conserva el motor de base de datos con el que se instaló la pila (una pila creada antes de la elección de `--database` se considera MariaDB). Pedir otro motor con `--database` detiene el script antes de cambiar nada, porque los datos no se migran.
                 * Lee la versión que realmente se está ejecutando desde el contenedor en lugar de fiarse de la etiqueta de imagen, así se detectan correctamente tanto una etiqueta móvil ([todas las etiquetas](integrations.md#docker-image-tags): `latest`, `testing`, `1.6`, la última versión 1.6.x, que se mantiene en 1.6 cuando sale la 1.7, o `1.6-edge`, la última versión candidata o versión final 1.6.x) como una actualización anterior interrumpida.
             2. Decisión de actualización
                 * Ya se ejecuta la misma versión: muestra el estado del stack y termina.
@@ -103,16 +118,16 @@ Actualice todas las réplicas de la interfaz web a la vez: la protección contra
                     ```yaml
                     services:
                         bunkerweb:
-                            image: bunkerity/bunkerweb:1.6.18
+                            image: bunkerity/bunkerweb:1.6.19
                             ...
                         bw-scheduler:
-                            image: bunkerity/bunkerweb-scheduler:1.6.18
+                            image: bunkerity/bunkerweb-scheduler:1.6.19
                             ...
                         bw-autoconf:
-                            image: bunkerity/bunkerweb-autoconf:1.6.18
+                            image: bunkerity/bunkerweb-autoconf:1.6.19
                             ...
                         bw-ui:
-                            image: bunkerity/bunkerweb-ui:1.6.18
+                            image: bunkerity/bunkerweb-ui:1.6.19
                             ...
                     ```
 
@@ -168,7 +183,7 @@ Actualice todas las réplicas de la interfaz web a la vez: la protección contra
 
             4. **Descarga la nueva imagen**:
                 ```bash
-                docker pull bunkerity/bunkerweb-all-in-one:1.6.18
+                docker pull bunkerity/bunkerweb-all-in-one:1.6.19
                 ```
 
             5. **Vuelve a crear el contenedor** con las mismas opciones, reutilizando el mismo volumen `/data`, puertos y variables de entorno que antes:
@@ -179,7 +194,7 @@ Actualice todas las réplicas de la interfaz web a la vez: la protección contra
                 -p 80:8080/tcp \
                 -p 443:8443/tcp \
                 -p 443:8443/udp \
-                bunkerity/bunkerweb-all-in-one:1.6.18
+                bunkerity/bunkerweb-all-in-one:1.6.19
                 ```
 
         === "Docker Compose"
@@ -188,7 +203,7 @@ Actualice todas las réplicas de la interfaz web a la vez: la protección contra
                 ```yaml
                 services:
                     bunkerweb-aio:
-                        image: bunkerity/bunkerweb-all-in-one:1.6.18
+                        image: bunkerity/bunkerweb-all-in-one:1.6.19
                         ...
                 ```
 
@@ -227,8 +242,8 @@ Actualice todas las réplicas de la interfaz web a la vez: la protección contra
 
             ```bash
             # Download the script and its checksum
-            curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.18/install-bunkerweb.sh
-            curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.18/install-bunkerweb.sh.sha256
+            curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.19/install-bunkerweb.sh
+            curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.19/install-bunkerweb.sh.sha256
 
             # Verify the checksum
             sha256sum -c install-bunkerweb.sh.sha256
@@ -255,36 +270,40 @@ Actualice todas las réplicas de la interfaz web a la vez: la protección contra
             1. Detección y validación
                 * Detecta el SO/versión y confirma la matriz de soporte.
                 * Lee la versión de BunkerWeb actualmente instalada desde `/usr/share/bunkerweb/VERSION`.
-            2. Decisión del escenario de actualización
-                * Si la versión solicitada es igual a la instalada, se aborta (a menos que lo vuelvas a ejecutar explícitamente para ver el estado).
-                * Si las versiones difieren, marca una actualización.
-            3. (Opcional) Copia de seguridad automática previa a la actualización
+            2. Decisión de actualización
+                * Si la versión solicitada ya está instalada, el script termina sin cambios. En modo interactivo ofrece mostrar el estado.
+                * Si la versión solicitada es anterior, la rechaza antes de modificar paquetes, bloqueos o servicios, porque la base de datos no se revierte. Para volver a una versión anterior, restaure una copia según la sección de reversión.
+                * Si la versión solicitada es posterior, inicia la actualización.
+            3. Comprobación de paquetes
+                * Determina las versiones de BunkerWeb y NGINX que requiere el paquete de destino.
+                * Guarda y retira los bloqueos de `apt-mark hold` o `dnf versionlock` para `bunkerweb` y `nginx` para instalar las versiones requeridas.
+                * Comprueba ambos paquetes mediante una operación de solo descarga. Si algún paquete no está disponible o no se puede resolver, cancela antes de detener los servicios.
+            4. (Opcional) Copia de seguridad automática previa a la actualización
                 * Si `bwcli` y el programador están disponibles y la copia de seguridad automática está habilitada, crea una copia de seguridad a través del plugin de copia de seguridad incorporado.
                 * Destino: ya sea el directorio que proporcionaste con `--backup-dir` o una ruta generada como `/var/tmp/bunkerweb-backup-YYYYmmdd-HHMMSS`.
                 * Puedes deshabilitar esto con `--no-auto-backup` (la copia de seguridad manual entonces se convierte en tu responsabilidad).
-            4. Detención de servicios
-                * Detiene `bunkerweb`, `bunkerweb-ui` y `bunkerweb-scheduler` para garantizar una actualización consistente (coincide con las recomendaciones del procedimiento manual).
-            5. Eliminación de bloqueos de paquetes
-                * Elimina temporalmente `apt-mark hold` / `dnf versionlock` en `bunkerweb` y `nginx` para que se pueda instalar la versión de destino.
-            6. Ejecución de la actualización
-                * Instala solo la nueva versión del paquete de BunkerWeb (NGINX no se reinstala en modo de actualización a menos que falte, esto evita tocar un NGINX correctamente anclado).
-                * Vuelve a aplicar los bloqueos/versionlocks para congelar las versiones actualizadas.
+                * Si el comando de copia de seguridad falla, el script se detiene antes de reemplazar los paquetes. En modo interactivo puedes continuar sin copia. Si no se encuentra `bwcli` o no se puede crear el directorio de copia de seguridad, muestra una advertencia, omite la copia y continúa con la actualización.
+            5. Parada de servicios
+                * Detiene los servicios activos entre `bunkerweb`, `bunkerweb-api`, `bunkerweb-ui` y `bunkerweb-scheduler` para una actualización coherente, como en el procedimiento manual.
+            6. Instalación
+                * Instala el nuevo paquete de BunkerWeb y la versión de NGINX que requiere, incluso si NGINX estaba bloqueado.
+                * Vuelve a bloquear los paquetes en las versiones actualizadas.
+                * Reinicia los servicios que se ejecutaban antes de la actualización.
             7. Finalización y estado
                 * Muestra el estado de systemd para los servicios principales y los próximos pasos.
-                * Deja tu configuración y base de datos intactas: solo se actualiza el código de la aplicación y los archivos gestionados.
+                * Sustituye el código de la aplicación y los archivos gestionados. Tus archivos de configuración se conservan y el programador migra el esquema de la base de datos a la nueva versión cuando arranca.
 
             Comportamientos clave / notas:
 
-            * El script NO modifica tu `/etc/bunkerweb/variables.env` ni el contenido de la base de datos.
-            * Si la copia de seguridad automática falló (o se deshabilitó), aún puedes hacer una restauración manual usando la sección de Reversión a continuación.
-            * El modo de actualización evita intencionadamente reinstalar o degradar NGINX fuera de la versión anclada compatible ya presente.
+            * El script no edita tu `/etc/bunkerweb/variables.env`, pero el programador ejecuta la migración de la base de datos (`alembic upgrade head`) cuando arranca con la nueva versión, y el esquema nunca se revierte.
+            * La reversión requiere una copia de seguridad verificada previa a la actualización. Si la copia automática se omitió, falló o estaba deshabilitada, haz y comprueba una copia manual antes de actualizar, y restaura desde ella con la sección de Reversión a continuación.
+            * Si falla la instalación de paquetes, el script reinicia los servicios que detuvo y restaura los bloqueos originales cuando puede verificar el estado de los paquetes. En caso contrario, conserva el estado e indica los comandos de recuperación.
             * Los registros para la solución de problemas permanecen en `/var/log/bunkerweb/`.
 
         * **Comportamiento según el modo**:
 
-            - El instalador reutiliza la misma lógica de selección durante la actualización: el modo manager mantiene el asistente deshabilitado, vincula la API a `0.0.0.0` y sigue exigiendo una IP para la lista blanca (proporciónala con `--manager-ip` en ejecuciones no interactivas), mientras que el modo worker continúa obligando a indicar las IP del manager.
-            - Las actualizaciones del manager pueden decidir si se inicia el servicio Web UI, y el resumen indica explícitamente el estado del servicio API para que puedas controlarlo con `--api` / `--no-api`.
-            - Las opciones de CrowdSec siguen limitadas a las actualizaciones full stack, y el script continúa validando el sistema operativo y la arquitectura de CPU antes de modificar paquetes; las combinaciones no soportadas siguen requiriendo `--force`.
+            - La actualización conserva el tipo de instalación. Lee la marca `/usr/share/bunkerweb/INSTALL_TYPE` y, en hosts antiguos que no la tienen, deduce el tipo a partir de las unidades de systemd. Para seleccionar el tipo, usa `--full`, `--manager`, `--worker`, `--scheduler-only`, `--ui-only` o `--api-only`. Si eliges un tipo distinto del detectado, debes añadir `--force-type-change`.
+            - El instalador valida los argumentos antes de detectar la actualización. Por ejemplo, si indicas `--worker` en modo no interactivo, debes pasar también `--manager-ip`. Durante la actualización se omite la configuración de una instalación nueva y se reinician los servicios que estaban activos.
 
             Resumen de la reversión:
 
@@ -309,20 +328,20 @@ Actualice todas las réplicas de la interfaz web a la vez: la protección contra
             Ejemplos:
 
             ```bash
-            # Actualizar a 1.6.18 interactivamente (pedirá confirmación para la copia de seguridad)
-            sudo ./install-bunkerweb.sh --version 1.6.18
+            # Actualizar a 1.6.19 interactivamente (pedirá confirmación para la copia de seguridad)
+            sudo ./install-bunkerweb.sh --version 1.6.19
 
             # Actualización no interactiva con copia de seguridad automática a un directorio personalizado
-            sudo ./install-bunkerweb.sh -v 1.6.18 --backup-dir /var/backups/bw-2025-01 -y
+            sudo ./install-bunkerweb.sh -v 1.6.19 --backup-dir /var/backups/bw-2025-01 -y
 
             # Actualización desatendida silenciosa (salida suprimida) – depende de la copia de seguridad automática predeterminada
-            sudo ./install-bunkerweb.sh -v 1.6.18 -y -q
+            sudo ./install-bunkerweb.sh -v 1.6.19 -y -q
 
             # Realizar una ejecución de prueba (plan) sin aplicar cambios
-            sudo ./install-bunkerweb.sh -v 1.6.18 --dry-run
+            sudo ./install-bunkerweb.sh -v 1.6.19 --dry-run
 
             # Actualizar omitiendo la copia de seguridad automática (NO recomendado)
-            sudo ./install-bunkerweb.sh -v 1.6.18 --no-auto-backup -y
+            sudo ./install-bunkerweb.sh -v 1.6.19 --no-auto-backup -y
             ```
 
             !!! warning "Omitir copias de seguridad"
@@ -402,7 +421,7 @@ Actualice todas las réplicas de la interfaz web a la vez: la protección contra
 
                         ```shell
                         sudo apt update && \
-                        sudo apt install -y --allow-downgrades bunkerweb=1.6.18
+                        sudo apt install -y --allow-downgrades bunkerweb=1.6.19
                         ```
 
                         Para evitar que el paquete de BunkerWeb se actualice al ejecutar `apt upgrade`, puedes usar el siguiente comando:
@@ -428,7 +447,7 @@ Actualice todas las réplicas de la interfaz web a la vez: la protección contra
 
                         ```shell
                         sudo dnf makecache && \
-                        sudo dnf install -y --allowerasing bunkerweb-1.6.18
+                        sudo dnf install -y --allowerasing bunkerweb-1.6.19
                         ```
 
                         Para evitar que el paquete de BunkerWeb se actualice al ejecutar `dnf upgrade`, puedes usar el siguiente comando:
@@ -904,16 +923,16 @@ Hemos añadido una característica de **espacio de nombres** a las integraciones
                 ```yaml
                 services:
                     bunkerweb:
-                        image: bunkerity/bunkerweb:1.6.18
+                        image: bunkerity/bunkerweb:1.6.19
                         ...
                     bw-scheduler:
-                        image: bunkerity/bunkerweb-scheduler:1.6.18
+                        image: bunkerity/bunkerweb-scheduler:1.6.19
                         ...
                     bw-autoconf:
-                        image: bunkerity/bunkerweb-autoconf:1.6.18
+                        image: bunkerity/bunkerweb-autoconf:1.6.19
                         ...
                     bw-ui:
-                        image: bunkerity/bunkerweb-ui:1.6.18
+                        image: bunkerity/bunkerweb-ui:1.6.19
                         ...
                 ```
 
@@ -948,7 +967,7 @@ Hemos añadido una característica de **espacio de nombres** a las integraciones
 
                     ```shell
                     sudo apt update && \
-                    sudo apt install -y --allow-downgrades bunkerweb=1.6.18
+                    sudo apt install -y --allow-downgrades bunkerweb=1.6.19
                     ```
 
                     Para evitar que el paquete de BunkerWeb se actualice al ejecutar `apt upgrade`, puedes usar el siguiente comando:
@@ -974,7 +993,7 @@ Hemos añadido una característica de **espacio de nombres** a las integraciones
 
                     ```shell
                     sudo dnf makecache && \
-                    sudo dnf install -y --allowerasing bunkerweb-1.6.18
+                    sudo dnf install -y --allowerasing bunkerweb-1.6.19
                     ```
 
                     Para evitar que el paquete de BunkerWeb se actualice al ejecutar `dnf upgrade`, puedes usar el siguiente comando:
@@ -1207,7 +1226,7 @@ Las atestaciones no usan claves: se basan en [Sigstore](https://www.sigstore.dev
 Los comandos comparten dos variables. Defínalas con la versión que desea verificar:
 
 ```bash
-VERSION=1.6.18
+VERSION=1.6.19
 TAG="v${VERSION//\~/-}"
 ```
 

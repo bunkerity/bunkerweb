@@ -7,6 +7,20 @@ from app.utils import get_blacklisted_settings
 
 RAW_DRAFT_SETTINGS = "RAW_DRAFT_SETTINGS"
 RAW_PRESENT_SETTINGS = "RAW_PRESENT_SETTINGS"
+REDACTED_FORM_FIELD = "__BW_REDACTED"
+REDACTED_ENV_PREFIX = "# BUNKERWEB_REDACTED "
+
+
+class MaskedSetting(str):
+    """Display text with redaction provenance until the response is serialized."""
+
+
+def env_setting_line(name: str, value: str) -> str:
+    line = f"{name}={value}"
+    if isinstance(value, MaskedSetting):
+        return "\n".join(REDACTED_ENV_PREFIX + part for part in line.splitlines())
+    return line
+
 
 # These values describe the service/global shape and are never setting drafts.
 STRUCTURAL_SETTINGS = frozenset(

@@ -172,7 +172,7 @@ Standardmäßig fragt BunkerWeb bei jeder Anfrage CrowdSec ab. Setzen Sie `CROWD
     services:
       bunkerweb:
         # Dies ist der Name, der zur Identifizierung der Instanz im Scheduler verwendet wird
-        image: bunkerity/bunkerweb:1.6.18
+        image: bunkerity/bunkerweb:1.6.19
         ports:
           - "80:8080/tcp"
           - "443:8443/tcp"
@@ -189,7 +189,7 @@ Standardmäßig fragt BunkerWeb bei jeder Anfrage CrowdSec ab. Setzen Sie `CROWD
             syslog-address: "udp://10.20.30.254:514" # Die IP-Adresse des syslog-Dienstes
 
       bw-scheduler:
-        image: bunkerity/bunkerweb-scheduler:1.6.18
+        image: bunkerity/bunkerweb-scheduler:1.6.19
         environment:
           <<: *bw-env
           BUNKERWEB_INSTANCES: "bunkerweb" # Stellen Sie sicher, dass Sie den richtigen Instanznamen festlegen
@@ -367,6 +367,8 @@ Verbindungseinstellungen sind `multisite`: Ein Wert ohne Präfix gilt für alle 
 | `USE_CROWDSEC`                 | `no`                   | multisite | no       | **CrowdSec aktivieren:** Auf `yes` setzen, um den CrowdSec-Bouncer zu aktivieren.                                                                                                                                                                                                                                                                                                                                       |
 | `CROWDSEC_API`                 | `http://crowdsec:8080` | multisite | no       | **CrowdSec API URL:** Die Adresse des lokalen CrowdSec API-Dienstes.                                                                                                                                                                                                                                                                                                                                                    |
 | `CROWDSEC_API_KEY`             |                        | multisite | no       | **CrowdSec API-Schlüssel:** Der API-Schlüssel zur Authentifizierung bei der CrowdSec-API, erhalten mit `cscli bouncers add`.                                                                                                                                                                                                                                                                                            |
+| `CROWDSEC_MANAGEMENT_LOGIN`    |                        | multisite | no       | Anmeldename einer dedizierten CrowdSec-Maschine zum Prüfen von Alarmen und Entfernen von Entscheidungen.                                                                                                                                                                                                                                                                                                                |
+| `CROWDSEC_MANAGEMENT_PASSWORD` |                        | multisite | no       | Passwort dieser Maschine. Lassen Sie beide Felder leer, wenn der Bouncer nur Lesezugriff benötigt.                                                                                                                                                                                                                                                                                                                      |
 | `CROWDSEC_MODE`                | `live`                 | multisite | no       | **Betriebsmodus:** Entweder `live` (fragt die API für jede Anfrage ab) oder `stream` (cacht alle Entscheidungen periodisch).                                                                                                                                                                                                                                                                                            |
 | `CROWDSEC_ENABLE_INTERNAL`     | `no`                   | multisite | no       | **Interner Traffic:** Auf `yes` setzen, um den internen Traffic anhand der CrowdSec-Entscheidungen zu überprüfen.                                                                                                                                                                                                                                                                                                       |
 | `CROWDSEC_REQUEST_TIMEOUT`     | `1s`                   | multisite | no       | **Anfrage-Timeout:** Timeout in Millisekunden für HTTP-Anfragen an die lokale CrowdSec-API im Live-Modus. Akzeptiert ein Zeitsuffix (ms, s, m, h, d, w, M, y); eine Zahl ohne Suffix gilt in Millisekunden.                                                                                                                                                                                                             |
@@ -474,6 +476,7 @@ Ein Dienst, bei dem `USE_CROWDSEC` auf `yes` gesetzt ist und beide URLs leer sin
 
 ### Schritt&nbsp;3 – Integration validieren
 
-- Suchen Sie in den Scheduler-Protokollen nach den Einträgen `CrowdSec configuration successfully generated` und `CrowdSec bouncer denied request`, um zu überprüfen, dass das Plugin aktiv ist.
+- Suchen Sie im Scheduler-Protokoll nach `CrowdSec configuration successfully generated` und im Protokoll der BunkerWeb-Instanz nach `CrowdSec bouncer denied request`.
+- Im Instanzprotokoll steht beim Start, wie viele Bouncer für wie viele Dienste initialisiert wurden. Dienste mit identischer Konfiguration verwenden denselben Bouncer.
 - Überwachen Sie auf CrowdSec-Seite `cscli metrics show` oder die CrowdSec-Konsole, um sicherzugehen, dass BunkerWeb-Entscheidungen wie erwartet erscheinen.
 - Öffnen Sie in der BunkerWeb-Oberfläche die CrowdSec-Plugin-Seite, um den Status der Integration zu sehen.

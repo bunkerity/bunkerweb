@@ -17,6 +17,8 @@ import app.routers.global_settings as global_settings
 def database():
     db = Mock()
     db.save_config.return_value = ""
+    db.is_valid_setting.return_value = (True, "")
+    db.get_config.return_value = {}
     return db
 
 

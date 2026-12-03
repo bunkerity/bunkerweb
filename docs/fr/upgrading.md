@@ -6,6 +6,20 @@
 
 Mettez à niveau toutes les répliques de l'interface web en même temps : la protection anti-rejeu des codes à deux facteurs est désormais stockée dans la base de données partagée et ne couvre que les répliques qui exécutent cette version. Pendant la migration, un code d'authentification déjà affiché peut être refusé pendant 33 secondes au plus ; utilisez un code plus récent après ce délai. Conservez les clés de chiffrement TOTP existantes à disposition de chaque réplique de l'interface, comme décrit dans [Dépannage de l'interface web](troubleshooting.md#web-ui). Le compteur anti-rejeu ne remplace pas ces clés. Tant que la base de données est en lecture seule, les codes sont acceptés sans protection anti-rejeu jusqu'à ce qu'elle redevienne accessible en écriture.
 
+### Champ utilisateur du journal d'accès par défaut
+
+Le `LOG_FORMAT` par défaut affiche désormais `$bw_log_user` là où il affichait `$remote_user`. La ligne garde les mêmes champs, mais la valeur change : le nom défini par un plugin de connexion (authentification basique, plugins de connexion PRO) apparaît maintenant, et un nom envoyé dans l'en-tête `Authorization: Basic` qui contient autre chose que des lettres, des chiffres et `. @ + _ % -`, ou qui dépasse 256 caractères, s'affiche `-` au lieu du texte brut. Un `LOG_FORMAT` personnalisé n'est pas modifié. Les noms des connexions PRO arrivent désormais dans vos journaux d'accès, syslog et pipelines SIEM. Voir [Journaux d'accès et d'erreur](advanced.md#access-and-error-logs).
+
+### Changements pouvant bloquer une mise à niveau vers 1.6.19
+
+Vérifiez ces points avant de mettre à niveau depuis 1.6.18 ou une version antérieure :
+
+- **Clés Biscuit de l'API :** `BISCUIT_PRIVATE_KEY` et `BISCUIT_PUBLIC_KEY` remplacent désormais les fichiers de clés stockés. Si les valeurs que vous définissez diffèrent des fichiers, les jetons émis avant la mise à niveau cessent de fonctionner. Voir [Authentification et autorisation](api.md#authentification-et-autorisation).
+- **Fichier d'amorçage des ACL de l'API :** une entrée définie à `false` révoque désormais la permission et `"admin": false` retire le drapeau admin. Les valeurs qui ne sont pas des booléens JSON sont ignorées avec un avertissement, alors que 1.6.18 lisait `"admin": "false"` comme vrai : vérifiez votre fichier et les droits stockés. Voir [Permissions et ACL](api.md#permissions-et-acl).
+- **mTLS et HTTP en clair :** les requêtes que mTLS doit protéger sont désormais redirigées vers HTTPS au lieu d'être servies. Définissez `MTLS_HTTP_POLICY=allow` pour retrouver l'ancien comportement. Voir [Mutual TLS](features.md#mutual-tls).
+- **mTLS et liste blanche :** un client en liste blanche a désormais besoin d'un certificat client lorsque mTLS en exige un. Définissez `PLUGINS_ORDER_ACCESS=ssl whitelist mtls` pour retrouver l'ancien ordre. L'ordre n'affecte que le contrôle de chemin dans Lua ; il ne lève pas le certificat client que NGINX exige sur tout le serveur. Voir [Mutual TLS](features.md#mutual-tls).
+- **Interface Web et TLS Redis :** l'interface Web respecte désormais `REDIS_SSL_VERIFY` (par défaut `no`) pour toutes ses connexions Redis TLS. Pour continuer à vérifier le certificat, définissez `REDIS_SSL_VERIFY=yes` avant la mise à niveau et assurez-vous que l'interface Web fait confiance à l'autorité de certification émettrice. Voir [Redis](features.md#redis).
+
 ### Procédure
 
 === "Docker"
@@ -18,8 +32,8 @@ Mettez à niveau toutes les répliques de l'interface web en même temps : la pr
 
         ```bash
         # Téléchargez le script et sa somme de contrôle
-        curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.18/install-bunkerweb.sh
-        curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.18/install-bunkerweb.sh.sha256
+        curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.19/install-bunkerweb.sh
+        curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.19/install-bunkerweb.sh.sha256
 
         # Vérifiez la somme de contrôle
         sha256sum -c install-bunkerweb.sh.sha256
@@ -48,6 +62,7 @@ Mettez à niveau toutes les répliques de l'interface web en même temps : la pr
             1. Détection
                 * Relit le type d'installation (full, manager, worker, scheduler, ui, api) depuis le `.env`, vous n'avez donc jamais à redéclarer votre topologie.
                 * Récupère les secrets, les ports de l'hôte, la liste des workers et le nom de projet Compose depuis le `.env` : une mise à niveau ne peut donc ni changer le mot de passe de la base, ni invalider les secrets 2FA enregistrés, ni déplacer vos ports publiés. Lorsqu'une clé est répétée, la dernière affectation l'emporte ; un préfixe `export` facultatif est accepté et les valeurs explicites de la ligne de commande restent prioritaires. Les guillemets, l'interpolation, les échappements et toute autre syntaxe dotenv non prise en charge sont rejetés avant la réécriture du fichier ; utilisez la procédure manuelle pour ces fichiers.
+                * Conserve le moteur de base de données avec lequel la stack a été installée (une stack créée avant l'existence du choix `--database` est considérée comme MariaDB). Demander un autre moteur avec `--database` arrête le script avant toute modification, car les données ne sont pas migrées.
                 * Lit la version réellement en cours d'exécution depuis le conteneur plutôt que de se fier au tag de l'image : un tag flottant ([tous les tags](integrations.md#docker-image-tags) : `latest`, `testing`, `1.6`, la dernière version 1.6.x, qui reste sur 1.6 à la sortie de la 1.7, ou `1.6-edge`, la dernière version candidate ou finale 1.6.x) comme une mise à niveau précédente interrompue sont ainsi correctement détectés.
             2. Décision de mise à niveau
                 * Même version déjà en cours : l'état de la pile est affiché et le script s'arrête.
@@ -103,16 +118,16 @@ Mettez à niveau toutes les répliques de l'interface web en même temps : la pr
                     ```yaml
                     services:
                         bunkerweb:
-                            image: bunkerity/bunkerweb:1.6.18
+                            image: bunkerity/bunkerweb:1.6.19
                             ...
                         bw-scheduler:
-                            image: bunkerity/bunkerweb-scheduler:1.6.18
+                            image: bunkerity/bunkerweb-scheduler:1.6.19
                             ...
                         bw-autoconf:
-                            image: bunkerity/bunkerweb-autoconf:1.6.18
+                            image: bunkerity/bunkerweb-autoconf:1.6.19
                             ...
                         bw-ui:
-                            image: bunkerity/bunkerweb-ui:1.6.18
+                            image: bunkerity/bunkerweb-ui:1.6.19
                             ...
                     ```
 
@@ -168,7 +183,7 @@ Mettez à niveau toutes les répliques de l'interface web en même temps : la pr
 
             4. **Téléchargez la nouvelle image** :
                 ```bash
-                docker pull bunkerity/bunkerweb-all-in-one:1.6.18
+                docker pull bunkerity/bunkerweb-all-in-one:1.6.19
                 ```
 
             5. **Recréez le conteneur** avec les mêmes options, en réutilisant le même volume `/data`, les mêmes ports et les mêmes variables d'environnement qu'avant :
@@ -179,7 +194,7 @@ Mettez à niveau toutes les répliques de l'interface web en même temps : la pr
                 -p 80:8080/tcp \
                 -p 443:8443/tcp \
                 -p 443:8443/udp \
-                bunkerity/bunkerweb-all-in-one:1.6.18
+                bunkerity/bunkerweb-all-in-one:1.6.19
                 ```
 
         === "Docker Compose"
@@ -188,7 +203,7 @@ Mettez à niveau toutes les répliques de l'interface web en même temps : la pr
                 ```yaml
                 services:
                     bunkerweb-aio:
-                        image: bunkerity/bunkerweb-all-in-one:1.6.18
+                        image: bunkerity/bunkerweb-all-in-one:1.6.19
                         ...
                 ```
 
@@ -227,8 +242,8 @@ Mettez à niveau toutes les répliques de l'interface web en même temps : la pr
 
             ```bash
             # Download the script and its checksum
-            curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.18/install-bunkerweb.sh
-            curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.18/install-bunkerweb.sh.sha256
+            curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.19/install-bunkerweb.sh
+            curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.19/install-bunkerweb.sh.sha256
 
             # Verify the checksum
             sha256sum -c install-bunkerweb.sh.sha256
@@ -256,35 +271,39 @@ Mettez à niveau toutes les répliques de l'interface web en même temps : la pr
                 * Détecte le système d'exploitation / la version et confirme la matrice de support.
                 * Lit la version BunkerWeb actuellement installée à partir de `/usr/share/bunkerweb/VERSION`.
             2. Décision du scénario de mise à niveau
-                * Si la version demandée est égale à celle installée, elle abandonne (sauf si vous la réexécutez explicitement pour l'état).
-                * Si les versions diffèrent, il signale une mise à niveau.
-            3. (Facultatif) Sauvegarde automatique de pré-mise à niveau
+                * Si la version demandée est égale à celle installée, il se termine sans rien modifier (les exécutions interactives proposent d'afficher l'état).
+                * Si la version demandée est plus ancienne que celle installée, il refuse, avant de toucher à un paquet, à un verrou ou à un service, car la base de données n'est pas restaurée. Pour revenir en arrière, restaurez une sauvegarde comme décrit dans la section Rollback ci-dessous.
+                * Si la version demandée est plus récente, il signale une mise à niveau.
+            3. Vérification des paquets
+                * Lit les versions de BunkerWeb et de NGINX requises par le paquet cible.
+                * Enregistre puis supprime le `apt-mark hold` / `dnf versionlock` sur `bunkerweb` et `nginx` afin que les versions ciblées puissent être installées.
+                * Exécute une vérification en téléchargement seul des deux paquets, de sorte qu'un paquet manquant ou introuvable arrête la mise à niveau avant que quoi que ce soit ne soit arrêté.
+            4. (Facultatif) Sauvegarde automatique de pré-mise à niveau
                 * Si `bwcli` le planificateur est disponible et que la sauvegarde automatique est activée, il crée une sauvegarde via le plugin de sauvegarde intégré.
                 * Destination : soit le répertoire que vous avez fourni, `--backup-dir` soit un chemin généré tel que `/var/tmp/bunkerweb-backup-YYYYmmdd-HHMMSS`.
                 * Vous pouvez désactiver cela avec `--no-auto-backup` (la sauvegarde manuelle devient alors de votre responsabilité).
-            4. Repos du service
-                * Arrête `bunkerweb`, `bunkerweb-ui`et `bunkerweb-scheduler` pour assurer une mise à niveau cohérente (correspond aux recommandations de la procédure manuelle).
-            5. Suppression des verrous de colis
-                * Supprime temporairement `apt-mark hold` / `dnf versionlock` active `bunkerweb` et `nginx` permet ainsi d'installer la version ciblée.
+                * Si la commande de sauvegarde échoue, le script s'arrête avant de remplacer les paquets. En mode interactif, vous pouvez continuer sans sauvegarde. Si `bwcli` est introuvable ou si le répertoire de sauvegarde ne peut pas être créé, il affiche un avertissement, ignore la sauvegarde et poursuit la mise à niveau.
+            5. Repos du service
+                * Arrête `bunkerweb`, `bunkerweb-api`, `bunkerweb-ui` et `bunkerweb-scheduler` (ceux qui sont en cours d'exécution) pour assurer une mise à niveau cohérente (correspond aux recommandations de la procédure manuelle).
             6. Exécution de la mise à niveau
-                * Installe uniquement la nouvelle version du package BunkerWeb (NGINX n'est pas réinstallé en mode de mise à niveau à moins qu'il ne soit manquant - cela évite de toucher à un NGINX correctement épinglé).
+                * Installe le nouveau paquet BunkerWeb et la version de NGINX qu'il requiert, même si NGINX était mis en attente ou verrouillé par version.
                 * Réapplique les blocages/verrous de version pour geler les versions mises à niveau.
+                * Redémarre les services qui tournaient avant la mise à niveau.
             7. Finalisation et état d'avancement
                 * Affiche l'état de systemd pour les services principaux et les étapes suivantes.
-                * Laisse votre configuration et votre base de données intactes : seuls le code de l'application et les fichiers gérés sont mis à jour.
+                * Remplace le code de l'application et les fichiers gérés. Vos fichiers de configuration sont conservés, et le scheduler migre le schéma de la base de données vers la nouvelle version à son démarrage.
 
             Comportements clés / notes :
 
-            * Le script ne modifie PAS le `/etc/bunkerweb/variables.env` contenu de votre base de données.
-            * Si la sauvegarde automatique a échoué (ou a été désactivée), vous pouvez toujours effectuer une restauration manuelle à l'aide de la section Restauration ci-dessous.
-            * Le mode de mise à niveau évite intentionnellement de réinstaller ou de rétrograder NGINX en dehors de la version épinglée prise en charge déjà présente.
+            * Le script ne modifie pas votre `/etc/bunkerweb/variables.env`, mais le scheduler exécute la migration de la base de données (`alembic upgrade head`) à son démarrage sur la nouvelle version, et le schéma n'est jamais restauré.
+            * Un retour en arrière exige une sauvegarde de pré-mise à niveau vérifiée. Si la sauvegarde automatique a été ignorée, a échoué ou était désactivée, faites et vérifiez une sauvegarde manuelle avant la mise à niveau, puis restaurez-la avec la section Restauration ci-dessous.
+            * Si l'installation du paquet échoue, le script redémarre les services qu'il a arrêtés et rétablit vos blocages ou verrous de version d'origine lorsqu'il peut vérifier l'état des paquets. Sinon, il les laisse tels quels et affiche les commandes de récupération.
             * Les journaux de dépannage restent dans `/var/log/bunkerweb/`.
 
         * **Comportement selon le mode** :
 
-            - Le programme d'installation réutilise la même logique de sélection de mode pendant une mise à jour : le mode manager garde l'assistant désactivé, attache l'API à `0.0.0.0` et exige une IP à placer sur liste blanche (à fournir avec `--manager-ip` pour les exécutions non interactives), tandis que le mode worker impose toujours la liste d'IP du manager.
-            - Les mises à jour Manager peuvent décider de démarrer ou non le service Web UI, et le récapitulatif mentionne explicitement l'état du service API afin de pouvoir le contrôler via `--api` / `--no-api`.
-            - Les options CrowdSec restent réservées aux mises à jour full stack et le script continue de valider le système d'exploitation et l'architecture CPU avant de toucher aux paquets, les combinaisons non prises en charge nécessitant toujours `--force`.
+            - La mise à niveau conserve votre type d'installation. Elle lit le marqueur `/usr/share/bunkerweb/INSTALL_TYPE` et, sur les hôtes plus anciens qui n'en ont pas, déduit le type à partir des unités systemd. Pour choisir explicitement le type, utilisez `--full`, `--manager`, `--worker`, `--scheduler-only`, `--ui-only` ou `--api-only`. Si vous choisissez un type différent de celui détecté, ajoutez `--force-type-change`.
+            - Le script vérifie les arguments avant de détecter la mise à niveau. Par exemple, si vous indiquez `--worker` en mode non interactif, vous devez aussi fournir `--manager-ip`. Lors de la mise à niveau, le script saute les étapes de configuration d'une nouvelle installation et redémarre les services qui étaient actifs auparavant.
 
             Résumé du retour en arrière :
 
@@ -309,20 +328,20 @@ Mettez à niveau toutes les répliques de l'interface web en même temps : la pr
             Exemples:
 
             ```bash
-            # Upgrade to 1.6.18 interactively (will prompt for backup)
-            sudo ./install-bunkerweb.sh --version 1.6.18
+            # Upgrade to 1.6.19 interactively (will prompt for backup)
+            sudo ./install-bunkerweb.sh --version 1.6.19
 
             # Non-interactive upgrade with automatic backup to custom directory
-            sudo ./install-bunkerweb.sh -v 1.6.18 --backup-dir /var/backups/bw-2025-01 -y
+            sudo ./install-bunkerweb.sh -v 1.6.19 --backup-dir /var/backups/bw-2025-01 -y
 
             # Silent unattended upgrade (logs suppressed) – relies on default auto-backup
-            sudo ./install-bunkerweb.sh -v 1.6.18 -y -q
+            sudo ./install-bunkerweb.sh -v 1.6.19 -y -q
 
             # Perform a dry run (plan) without applying changes
-            sudo ./install-bunkerweb.sh -v 1.6.18 --dry-run
+            sudo ./install-bunkerweb.sh -v 1.6.19 --dry-run
 
             # Upgrade skipping automatic backup (NOT recommended)
-            sudo ./install-bunkerweb.sh -v 1.6.18 --no-auto-backup -y
+            sudo ./install-bunkerweb.sh -v 1.6.19 --no-auto-backup -y
             ```
 
             !!! warning "Sauter les sauvegardes"
@@ -402,7 +421,7 @@ Mettez à niveau toutes les répliques de l'interface web en même temps : la pr
 
                         ```shell
                         sudo apt update && \
-                        sudo apt install -y --allow-downgrades bunkerweb=1.6.18
+                        sudo apt install -y --allow-downgrades bunkerweb=1.6.19
                         ```
 
                         Pour empêcher le paquet BunkerWeb d'être mis à niveau lors de l'exécution de `apt upgrade`, vous pouvez utiliser la commande suivante :
@@ -428,7 +447,7 @@ Mettez à niveau toutes les répliques de l'interface web en même temps : la pr
 
                         ```shell
                         sudo dnf makecache && \
-                        sudo dnf install -y --allowerasing bunkerweb-1.6.18
+                        sudo dnf install -y --allowerasing bunkerweb-1.6.19
                         ```
 
                         Pour empêcher le paquet BunkerWeb d'être mis à niveau lors de l'exécution de `dnf upgrade`, vous pouvez utiliser la commande suivante :
@@ -904,16 +923,16 @@ Nous avons ajouté une fonctionnalité d**'espace de noms** aux intégrations au
                 ```yaml
                 services:
                     bunkerweb:
-                        image: bunkerity/bunkerweb:1.6.18
+                        image: bunkerity/bunkerweb:1.6.19
                         ...
                     bw-scheduler:
-                        image: bunkerity/bunkerweb-scheduler:1.6.18
+                        image: bunkerity/bunkerweb-scheduler:1.6.19
                         ...
                     bw-autoconf:
-                        image: bunkerity/bunkerweb-autoconf:1.6.18
+                        image: bunkerity/bunkerweb-autoconf:1.6.19
                         ...
                     bw-ui:
-                        image: bunkerity/bunkerweb-ui:1.6.18
+                        image: bunkerity/bunkerweb-ui:1.6.19
                         ...
                 ```
 
@@ -948,7 +967,7 @@ Nous avons ajouté une fonctionnalité d**'espace de noms** aux intégrations au
 
                     ```shell
                     sudo apt update && \
-                    sudo apt install -y --allow-downgrades bunkerweb=1.6.18
+                    sudo apt install -y --allow-downgrades bunkerweb=1.6.19
                     ```
 
                     Pour empêcher le paquet BunkerWeb d'être mis à niveau lors de l'exécution de `apt upgrade`, vous pouvez utiliser la commande suivante :
@@ -974,7 +993,7 @@ Nous avons ajouté une fonctionnalité d**'espace de noms** aux intégrations au
 
                     ```shell
                     sudo dnf makecache && \
-                    sudo dnf install -y --allowerasing bunkerweb-1.6.18
+                    sudo dnf install -y --allowerasing bunkerweb-1.6.19
                     ```
 
                     Pour empêcher le paquet BunkerWeb d'être mis à niveau lors de l'exécution de `dnf upgrade`, vous pouvez utiliser la commande suivante :
@@ -1207,7 +1226,7 @@ Les attestations sont sans clé : elles reposent sur [Sigstore](https://www.sigs
 Les commandes partagent deux variables. Définissez-les pour la version à vérifier :
 
 ```bash
-VERSION=1.6.18
+VERSION=1.6.19
 TAG="v${VERSION//\~/-}"
 ```
 

@@ -6,6 +6,20 @@
 
 请同时升级所有 Web UI 副本：双因素验证码的防重放保护现在保存在共享数据库中，且仅覆盖运行此版本的副本。迁移期间，已显示的验证码可能在最多 33 秒内被拒绝；此后请使用新的验证码。请按照 [Web UI 故障排除](troubleshooting.md#web-ui) 中的说明，让每个 UI 副本都能访问现有的 TOTP 加密密钥。防重放计数器不会替代这些密钥。当数据库处于只读状态时，验证码在数据库恢复可写之前会在没有防重放保护的情况下被接受。
 
+### 默认访问日志的用户字段
+
+默认 `LOG_FORMAT` 现在在原来输出 `$remote_user` 的位置输出 `$bw_log_user`。日志行的字段保持不变，但取值会变化：登录插件（基本认证、PRO 登录插件）设置的名称现在会出现；`Authorization: Basic` 请求头中发送的名称如果包含字母、数字和 `. @ + _ % -` 以外的字符，或长度超过 256 个字符，则输出 `-`，而不再是原始文本。自定义的 `LOG_FORMAT` 不受影响。PRO 登录的名称现在会进入您的访问日志、syslog 和 SIEM 管道。参见[访问日志和错误日志](advanced.md#access-and-error-logs)。
+
+### 可能导致升级到 1.6.19 失败的变更
+
+从 1.6.18 或更早版本升级之前，请先检查以下几点：
+
+- **API Biscuit 密钥：** `BISCUIT_PRIVATE_KEY` 和 `BISCUIT_PUBLIC_KEY` 现在会替换已存储的密钥文件。如果您设置的值与文件不同，升级前签发的令牌将失效。请参阅[认证与授权](api.md#authentication-and-authorization)。
+- **API ACL 引导文件：** 值为 `false` 的条目现在会撤销该权限，`"admin": false` 会移除管理员标志。不是 JSON 布尔值的值会被忽略并给出警告，而 1.6.18 会把 `"admin": "false"` 读作 true：请检查您的文件和已存储的权限。请参阅[权限与 ACL](api.md#permissions-and-acl)。
+- **mTLS 与纯 HTTP：** mTLS 应当保护的请求现在会被重定向到 HTTPS，而不是直接提供服务。设置 `MTLS_HTTP_POLICY=allow` 可恢复旧行为。请参阅 [Mutual TLS](features.md#mutual-tls)。
+- **mTLS 与白名单：** 在 mTLS 要求客户端证书的情况下，白名单客户端现在也需要客户端证书。设置 `PLUGINS_ORDER_ACCESS=ssl whitelist mtls` 可恢复旧的顺序。此顺序只影响 Lua 的路径检查，不能免除 NGINX 在整个服务器范围内要求的客户端证书。请参阅 [Mutual TLS](features.md#mutual-tls)。
+- **Web UI 与 Redis TLS：** Web UI 现在对其所有 Redis TLS 连接遵循 `REDIS_SSL_VERIFY`（默认 `no`）。若要继续验证证书，请在升级前设置 `REDIS_SSL_VERIFY=yes`，并确保 Web UI 信任签发该证书的 CA。请参阅 [Redis](features.md#redis)。
+
 ### 步骤
 
 === "Docker"
@@ -18,8 +32,8 @@
 
         ```bash
         # 下载脚本及其校验和
-        curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.18/install-bunkerweb.sh
-        curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.18/install-bunkerweb.sh.sha256
+        curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.19/install-bunkerweb.sh
+        curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.19/install-bunkerweb.sh.sha256
 
         # 验证校验和
         sha256sum -c install-bunkerweb.sh.sha256
@@ -47,6 +61,7 @@
             1. 检测
                 * 从 `.env` 中读回安装类型（full、manager、worker、scheduler、ui、api），因此您无需重新声明拓扑结构。
                 * 从 `.env` 中恢复密钥、主机端口、worker 列表和 Compose 项目名称，因此升级不会轮换数据库密码、使已保存的 2FA 密钥失效，也不会改动您已发布的端口。同一键重复出现时以最后一次赋值为准；可选的 `export` 前缀会被接受，而命令行中显式给出的值仍然优先。引号、变量插值、转义以及其他不受支持的 dotenv 语法会在重写文件之前被拒绝；对于这类文件请使用手动升级方式。
+                * 保留堆栈安装时使用的数据库引擎（在 `--database` 选项出现之前创建的堆栈按 MariaDB 处理）。用 `--database` 请求其他引擎时，脚本会在更改任何内容之前停止，因为数据不会迁移。
                 * 从容器中读取实际运行的版本，而不是信任镜像标签，因此浮动标签（[全部标签](integrations.md#docker-image-tags)：`latest`、`testing`、`1.6`，即最新的 1.6.x 版本，1.7 发布后仍保持在 1.6，或 `1.6-edge`，即最新的 1.6.x 候选版本或正式版本）和上一次中断的升级都能被正确识别。
             2. 升级决策
                 * 已在运行相同版本：打印堆栈状态并退出。
@@ -102,16 +117,16 @@
                     ```yaml
                     services:
                         bunkerweb:
-                            image: bunkerity/bunkerweb:1.6.18
+                            image: bunkerity/bunkerweb:1.6.19
                             ...
                         bw-scheduler:
-                            image: bunkerity/bunkerweb-scheduler:1.6.18
+                            image: bunkerity/bunkerweb-scheduler:1.6.19
                             ...
                         bw-autoconf:
-                            image: bunkerity/bunkerweb-autoconf:1.6.18
+                            image: bunkerity/bunkerweb-autoconf:1.6.19
                             ...
                         bw-ui:
-                            image: bunkerity/bunkerweb-ui:1.6.18
+                            image: bunkerity/bunkerweb-ui:1.6.19
                             ...
                     ```
 
@@ -167,7 +182,7 @@
 
             4.  **拉取新镜像**：
                 ```bash
-                docker pull bunkerity/bunkerweb-all-in-one:1.6.18
+                docker pull bunkerity/bunkerweb-all-in-one:1.6.19
                 ```
 
             5.  **用相同选项重新创建容器**，复用与之前相同的 `/data` 卷、端口和环境变量：
@@ -178,7 +193,7 @@
                 -p 80:8080/tcp \
                 -p 443:8443/tcp \
                 -p 443:8443/udp \
-                bunkerity/bunkerweb-all-in-one:1.6.18
+                bunkerity/bunkerweb-all-in-one:1.6.19
                 ```
 
         === "Docker Compose"
@@ -187,7 +202,7 @@
                 ```yaml
                 services:
                     bunkerweb-aio:
-                        image: bunkerity/bunkerweb-all-in-one:1.6.18
+                        image: bunkerity/bunkerweb-all-in-one:1.6.19
                         ...
                 ```
 
@@ -226,8 +241,8 @@
 
             ```bash
             # Download the script and its checksum
-            curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.18/install-bunkerweb.sh
-            curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.18/install-bunkerweb.sh.sha256
+            curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.19/install-bunkerweb.sh
+            curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.19/install-bunkerweb.sh.sha256
 
             # Verify the checksum
             sha256sum -c install-bunkerweb.sh.sha256
@@ -255,35 +270,39 @@
                 *   检测操作系统/版本并确认支持矩阵。
                 *   从 `/usr/share/bunkerweb/VERSION` 读取当前安装的 BunkerWeb 版本。
             2.  升级场景决策
-                *   如果请求的版本与已安装的版本相同，则中止（除非您明确重新运行以获取状态）。
-                *   如果版本不同，则标记为升级。
-            3.  （可选）自动升级前备份
+                *   如果请求的版本与已安装的版本相同，则退出且不做任何更改（交互式运行会提供显示状态的选项）。
+                *   如果请求的版本比已安装的版本更旧，则在触及任何软件包、锁定或服务之前拒绝，因为数据库不会回滚。要回退，请按照下面回滚部分所述恢复备份。
+                *   如果请求的版本更新，则标记为升级。
+            3.  软件包检查
+                *   读取目标软件包所需的 BunkerWeb 和 NGINX 版本。
+                *   保存并移除 `bunkerweb` 和 `nginx` 上的 `apt-mark hold` / `dnf versionlock`，以便可以安装目标版本。
+                *   对两个软件包执行仅下载检查，因此缺失或无法解析的软件包会在停止任何服务之前中止升级。
+            4.  （可选）自动升级前备份
                 *   如果 `bwcli` 和调度器可用且启用了自动备份，它会通过内置的备份插件创建一个备份。
                 *   目的地：您使用 `--backup-dir` 提供的目录或生成的路径，如 `/var/tmp/bunkerweb-backup-YYYYmmdd-HHMMSS`。
                 *   您可以使用 `--no-auto-backup` 禁用此功能（然后手动备份就成了您的责任）。
-            4.  服务静默
-                *   停止 `bunkerweb`、`bunkerweb-ui` 和 `bunkerweb-scheduler` 以确保一致的升级（与手动过程建议相符）。
-            5.  移除软件包锁定
-                *   临时移除 `bunkerweb` 和 `nginx` 上的 `apt-mark hold` / `dnf versionlock`，以便可以安装目标版本。
+                *   如果备份命令失败，脚本会在替换软件包之前停止。交互式运行可以选择在没有备份的情况下继续。如果找不到 `bwcli` 或无法创建备份目录，则会打印警告、跳过备份并继续升级。
+            5.  服务静默
+                *   停止 `bunkerweb`、`bunkerweb-api`、`bunkerweb-ui` 和 `bunkerweb-scheduler`（正在运行的那些）以确保一致的升级（与手动过程建议相符）。
             6.  执行升级
-                *   仅安装新的 BunkerWeb 软件包版本（在升级模式下，除非 NGINX 缺失，否则不会重新安装——这避免了触及正确固定的 NGINX）。
+                *   安装新的 BunkerWeb 软件包以及它所需的 NGINX 版本，即使 NGINX 已被锁定或版本锁定。
                 *   重新应用锁定/版本锁定以冻结升级后的版本。
+                *   重启升级前正在运行的服务。
             7.  完成与状态
                 *   显示核心服务的 systemd 状态和后续步骤。
-                *   保留您的配置和数据库不变——只更新应用程序代码和受管理的文件。
+                *   替换应用程序代码和受管理的文件。您的配置文件保持不变，调度器在启动时会将数据库架构迁移到新版本。
 
             关键行为/说明：
 
-            *   该脚本不会修改您的 `/etc/bunkerweb/variables.env` 或数据库内容。
-            *   如果自动备份失败（或被禁用），您仍然可以使用下面的回滚部分进行手动恢复。
-            *   升级模式有意避免在已存在的受支持固定版本之外重新安装或降级 NGINX。
+            *   该脚本不会编辑您的 `/etc/bunkerweb/variables.env`，但调度器在以新版本启动时会运行数据库迁移（`alembic upgrade head`），并且数据库架构永远不会回滚。
+            *   回滚需要经过验证的升级前备份。如果自动备份被跳过、失败或被禁用，请在升级前创建并检查手动备份，然后使用下面的回滚部分从中恢复。
+            *   如果软件包安装失败，脚本会重启它停止的服务，并在能够验证软件包状态时恢复您原有的锁定或版本锁定。否则保持原样，并打印恢复命令。
             *   用于故障排除的日志保留在 `/var/log/bunkerweb/` 中。
 
         *   **基于模式的行为**：
 
-            - 升级期间将重复使用相同的安装类型逻辑：manager 模式保持设置向导禁用、将 API 绑定到 `0.0.0.0` 并仍然需要白名单 IP（无人值守运行时请通过 `--manager-ip` 传入），而 worker 模式继续强制要求提供 manager IP 列表。
-            - Manager 升级可以选择启动或跳过 Web UI 服务，汇总信息会明确显示 API 服务的状态，以便通过 `--api` / `--no-api` 控制它。
-            - CrowdSec 选项仍仅适用于全栈升级，脚本会在修改软件包之前持续验证操作系统和 CPU 架构，对不受支持的组合仍需使用 `--force`。
+            - 升级会保留您的安装类型。它读取标记文件 `/usr/share/bunkerweb/INSTALL_TYPE`，在没有该文件的旧主机上则根据 systemd 单元推断类型。要显式选择安装类型，请使用`--full`、`--manager`、`--worker`、`--scheduler-only`、`--ui-only` 或 `--api-only`。如果选择的类型与检测到的类型不同，还必须传入 `--force-type-change`。
+            - 安装程序先验证参数，再检测是否需要升级。例如，在非交互模式下显式指定 `--worker` 时，必须同时传入 `--manager-ip`。升级时会跳过全新安装的配置步骤，并重新启动升级前处于活动状态的服务。
 
             回滚摘要：
 
@@ -308,20 +327,20 @@
             示例：
 
             ```bash
-            # 交互式升级到 1.6.18（会提示备份）
-            sudo ./install-bunkerweb.sh --version 1.6.18
+            # 交互式升级到 1.6.19（会提示备份）
+            sudo ./install-bunkerweb.sh --version 1.6.19
 
             # 使用自动备份到自定义目录的非交互式升级
-            sudo ./install-bunkerweb.sh -v 1.6.18 --backup-dir /var/backups/bw-2025-01 -y
+            sudo ./install-bunkerweb.sh -v 1.6.19 --backup-dir /var/backups/bw-2025-01 -y
 
             # 静默无人值守升级（抑制日志）– 依赖默认的自动备份
-            sudo ./install-bunkerweb.sh -v 1.6.18 -y -q
+            sudo ./install-bunkerweb.sh -v 1.6.19 -y -q
 
             # 执行一次空运行（计划）而不应用更改
-            sudo ./install-bunkerweb.sh -v 1.6.18 --dry-run
+            sudo ./install-bunkerweb.sh -v 1.6.19 --dry-run
 
             # 跳过自动备份进行升级（不推荐）
-            sudo ./install-bunkerweb.sh -v 1.6.18 --no-auto-backup -y
+            sudo ./install-bunkerweb.sh -v 1.6.19 --no-auto-backup -y
             ```
 
             !!! warning "跳过备份"
@@ -401,7 +420,7 @@
 
                         ```shell
                         sudo apt update && \
-                        sudo apt install -y --allow-downgrades bunkerweb=1.6.18
+                        sudo apt install -y --allow-downgrades bunkerweb=1.6.19
                         ```
 
                         为了防止在执行 `apt upgrade` 时升级 BunkerWeb 软件包，您可以使用以下命令：
@@ -427,7 +446,7 @@
 
                         ```shell
                         sudo dnf makecache && \
-                        sudo dnf install -y --allowerasing bunkerweb-1.6.18
+                        sudo dnf install -y --allowerasing bunkerweb-1.6.19
                         ```
 
                         为了防止在执行 `dnf upgrade` 时升级 BunkerWeb 软件包，您可以使用以下命令：
@@ -903,16 +922,16 @@
                 ```yaml
                 services:
                     bunkerweb:
-                        image: bunkerity/bunkerweb:1.6.18
+                        image: bunkerity/bunkerweb:1.6.19
                         ...
                     bw-scheduler:
-                        image: bunkerity/bunkerweb-scheduler:1.6.18
+                        image: bunkerity/bunkerweb-scheduler:1.6.19
                         ...
                     bw-autoconf:
-                        image: bunkerity/bunkerweb-autoconf:1.6.18
+                        image: bunkerity/bunkerweb-autoconf:1.6.19
                         ...
                     bw-ui:
-                        image: bunkerity/bunkerweb-ui:1.6.18
+                        image: bunkerity/bunkerweb-ui:1.6.19
                         ...
                 ```
 
@@ -947,7 +966,7 @@
 
                     ```shell
                     sudo apt update && \
-                    sudo apt install -y --allow-downgrades bunkerweb=1.6.18
+                    sudo apt install -y --allow-downgrades bunkerweb=1.6.19
                     ```
 
                     为了防止在执行 `apt upgrade` 时升级 BunkerWeb 软件包，您可以使用以下命令：
@@ -973,7 +992,7 @@
 
                     ```shell
                     sudo dnf makecache && \
-                    sudo dnf install -y --allowerasing bunkerweb-1.6.18
+                    sudo dnf install -y --allowerasing bunkerweb-1.6.19
                     ```
 
                     为了防止在执行 `dnf upgrade` 时升级 BunkerWeb 软件包，您可以使用以下命令：
@@ -1206,7 +1225,7 @@
 这些命令共用两个变量。请将它们设置为要验证的版本：
 
 ```bash
-VERSION=1.6.18
+VERSION=1.6.19
 TAG="v${VERSION//\~/-}"
 ```
 

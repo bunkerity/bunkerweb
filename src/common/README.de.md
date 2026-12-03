@@ -36,9 +36,25 @@ Dieses Muster ermöglicht es Ihnen, mehrere Konfigurationen für Funktionen wie 
 
 Sie können die Reihenfolge mit durch Leerzeichen getrennten Listen steuern:
 
-- Globale Phasen: `PLUGINS_ORDER_INIT`, `PLUGINS_ORDER_INIT_WORKER`, `PLUGINS_ORDER_SSL_CLIENT_HELLO`, `PLUGINS_ORDER_TIMER`.
+- Globale Phasen: `PLUGINS_ORDER_INIT`, `PLUGINS_ORDER_INIT_WORKER`, `PLUGINS_ORDER_INIT_WORKERS`, `PLUGINS_ORDER_SSL_CLIENT_HELLO`, `PLUGINS_ORDER_TIMER`.
 - Seitenspezifische Phasen: `PLUGINS_ORDER_SET`, `PLUGINS_ORDER_ACCESS`, `PLUGINS_ORDER_SSL_CERTIFICATE`, `PLUGINS_ORDER_HEADER`, `PLUGINS_ORDER_LOG`, `PLUGINS_ORDER_PREREAD`, `PLUGINS_ORDER_LOG_STREAM`, `PLUGINS_ORDER_LOG_DEFAULT`.
 - Semantik: aufgelistete Plugins laufen zuerst in der Phase; alle übrigen laufen danach in ihrer normalen Reihenfolge. IDs nur mit Leerzeichen trennen.
+
+| Einstellung                      | Standard                                                                                                                                                 | Kontext   | Mehrfach | Beschreibung                                                                                          |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | -------- | ----------------------------------------------------------------------------------------------------- |
+| `PLUGINS_ORDER_INIT`             | `sessions whitelist blacklist greylist bunkernet limit authbasic securitytxt robotstxt crowdsec dnsbl headers customcert letsencrypt selfsigned`         | global    | Nein     | Plugins, die in der Phase `init` zuerst in der angegebenen Reihenfolge ausgeführt werden.             |
+| `PLUGINS_ORDER_INIT_WORKER`      | `redis bunkernet dnsbl`                                                                                                                                  | global    | Nein     | Plugins, die in der Phase `init_worker` zuerst in der angegebenen Reihenfolge ausgeführt werden.      |
+| `PLUGINS_ORDER_SET`              | `sessions whitelist letsencrypt customcert selfsigned ui`                                                                                                | multisite | Nein     | Plugins, die in der Phase `set` zuerst in der angegebenen Reihenfolge ausgeführt werden.              |
+| `PLUGINS_ORDER_ACCESS`           | `ssl mtls whitelist letsencrypt blacklist greylist country dnsbl bunkernet crowdsec reversescan limit authbasic misc cors securitytxt robotstxt antibot` | multisite | Nein     | Plugins, die in der Phase `access` zuerst in der angegebenen Reihenfolge ausgeführt werden.           |
+| `PLUGINS_ORDER_SSL_CLIENT_HELLO` |                                                                                                                                                          | global    | Nein     | Plugins, die in der Phase `ssl_client_hello` zuerst in der angegebenen Reihenfolge ausgeführt werden. |
+| `PLUGINS_ORDER_SSL_CERTIFICATE`  | `customcert letsencrypt selfsigned`                                                                                                                      | multisite | Nein     | Plugins, die in der Phase `ssl_certificate` zuerst in der angegebenen Reihenfolge ausgeführt werden.  |
+| `PLUGINS_ORDER_HEADER`           | `headers cors antibot misc`                                                                                                                              | multisite | Nein     | Plugins, die in der Phase `header` zuerst in der angegebenen Reihenfolge ausgeführt werden.           |
+| `PLUGINS_ORDER_LOG`              | `badbehavior bunkernet errors metrics`                                                                                                                   | multisite | Nein     | Plugins, die in der Phase `log` zuerst in der angegebenen Reihenfolge ausgeführt werden.              |
+| `PLUGINS_ORDER_PREREAD`          | `whitelist blacklist greylist country dnsbl reversescan`                                                                                                 | multisite | Nein     | Plugins, die in der Phase `preread` zuerst in der angegebenen Reihenfolge ausgeführt werden.          |
+| `PLUGINS_ORDER_LOG_STREAM`       | `badbehavior bunkernet`                                                                                                                                  | multisite | Nein     | Plugins, die in der Phase `log_stream` zuerst in der angegebenen Reihenfolge ausgeführt werden.       |
+| `PLUGINS_ORDER_LOG_DEFAULT`      | `badbehavior bunkernet misc metrics`                                                                                                                     | multisite | Nein     | Plugins, die in der Phase `log_default` zuerst in der angegebenen Reihenfolge ausgeführt werden.      |
+| `PLUGINS_ORDER_TIMER`            | `metrics badbehavior sessions`                                                                                                                           | global    | Nein     | Plugins, die in der Phase `timer` zuerst in der angegebenen Reihenfolge ausgeführt werden.            |
+| `PLUGINS_ORDER_INIT_WORKERS`     |                                                                                                                                                          | global    | Nein     | Plugins, die in der Phase `init_workers` zuerst in der angegebenen Reihenfolge ausgeführt werden.     |
 
 ### Sicherheitsmodi {#security-modes}
 
@@ -107,18 +123,21 @@ Der Wert ist eine durch Leerzeichen getrennte Liste von Gründen aus `crowdsec`,
 
 === "Netzwerk- & Port-Einstellungen"
 
-    | Einstellung             | Standard     | Kontext   | Mehrfach | Beschreibung                                                                                   |
-    | ----------------------- | ------------ | --------- | -------- | ---------------------------------------------------------------------------------------------- |
-    | `HTTP_PORT`             | `8080`       | global    | Ja       | **HTTP-Port:** Portnummer für HTTP-Verkehr. Leer lassen, um HTTP-Listening zu deaktivieren.    |
-    | `HTTPS_PORT`            | `8443`       | global    | Ja       | **HTTPS-Port:** Portnummer für HTTPS-Verkehr. Leer lassen, um HTTPS-Listening zu deaktivieren. |
-    | `USE_IPV6`              | `no`         | global    | Nein     | **IPv6-Unterstützung:** IPv6-Konnektivität aktivieren.                                         |
-    | `DNS_RESOLVERS`         | `127.0.0.11` | global    | Nein     | **DNS-Resolver:** DNS-Adressen der zu verwendenden Resolver.                                   |
-    | `CLIENT_BODY_TIMEOUT`   | `10s`        | multisite | Nein     | **Client-Body-Timeout:** Timeout zum Lesen des Request-Bodys vom Client.                       |
-    | `CLIENT_HEADER_TIMEOUT` | `10s`        | multisite | Nein     | **Client-Header-Timeout:** Timeout zum Lesen der Request-Header vom Client.                    |
-    | `KEEPALIVE_TIMEOUT`     | `15s`        | global    | Nein     | **Keepalive-Timeout:** Timeout für Keepalive-Clientverbindungen.                               |
-    | `SEND_TIMEOUT`          | `10s`        | global    | Nein     | **Sende-Timeout:** Timeout für das Übertragen einer Antwort an den Client.                     |
+    | Einstellung              | Standard     | Kontext   | Mehrfach | Beschreibung                                                                                                                                  |
+    | ------------------------ | ------------ | --------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+    | `HTTP_PORT`              | `8080`       | global    | Ja       | **HTTP-Port:** Portnummer für HTTP-Verkehr. Leer lassen, um HTTP-Listening zu deaktivieren.                                                   |
+    | `HTTPS_PORT`             | `8443`       | global    | Ja       | **HTTPS-Port:** Portnummer für HTTPS-Verkehr. Leer lassen, um HTTPS-Listening zu deaktivieren.                                                |
+    | `USE_IPV6`               | `no`         | global    | Nein     | **IPv6-Unterstützung:** IPv6-Konnektivität aktivieren.                                                                                        |
+    | `DNS_RESOLVERS`          | `127.0.0.11` | global    | Nein     | **DNS-Resolver:** DNS-Adressen der zu verwendenden Resolver.                                                                                  |
+    | `DNS_FAILURE_CACHE_TIME` | `60`         | global    | Nein     | **Cache-Dauer für DNS-Fehler:** Sekunden, für die eine fehlgeschlagene DNS-Abfrage gemerkt wird, bevor sie erneut gesendet wird (1 bis 3600). |
+    | `CLIENT_BODY_TIMEOUT`    | `10s`        | multisite | Nein     | **Client-Body-Timeout:** Timeout zum Lesen des Request-Bodys vom Client.                                                                      |
+    | `CLIENT_HEADER_TIMEOUT`  | `10s`        | multisite | Nein     | **Client-Header-Timeout:** Timeout zum Lesen der Request-Header vom Client.                                                                   |
+    | `KEEPALIVE_TIMEOUT`      | `15s`        | global    | Nein     | **Keepalive-Timeout:** Timeout für Keepalive-Clientverbindungen.                                                                              |
+    | `SEND_TIMEOUT`           | `10s`        | global    | Nein     | **Sende-Timeout:** Timeout für das Übertragen einer Antwort an den Client.                                                                    |
 
     Setzen Sie `CLIENT_HEADER_TIMEOUT` und `CLIENT_BODY_TIMEOUT` pro Dienst für lang laufende gRPC-Streams (zum Beispiel `netbird.example.com_CLIENT_HEADER_TIMEOUT=1d`). Halten Sie den globalen Wert von `CLIENT_HEADER_TIMEOUT` kurz: Er begrenzt auch TLS-Handshakes auf dem Standardserver und wie lange unvollständige Handshakes alte Worker nach einem Reload am Leben halten können. Vorhandene Direktiven `client_header_timeout` oder `client_body_timeout` in benutzerdefinierten `server-http`-Konfigurationen funktionieren weiterhin, wenn der Dienst den globalen Wert erbt. Entfernen Sie die passende benutzerdefinierte Direktive, wenn Sie einen abweichenden Timeout pro Dienst setzen, um doppelte Direktiven zu vermeiden.
+
+    Eine fehlgeschlagene DNS-Abfrage (Timeout, SERVFAIL, REFUSED) wird `DNS_FAILURE_CACHE_TIME` Sekunden lang gemerkt, sodass ein Ausfall des Resolvers nicht mehr bei jeder Anfrage Reverse-DNS- und DNSBL-Abfragen auslöst. Ein gemerkter Fehler wird nie wie ein fehlender Eintrag behandelt.
 
 === "Stream-Server-Einstellungen"
 
@@ -141,26 +160,27 @@ Der Wert ist eine durch Leerzeichen getrennte Liste von Gründen aus `crowdsec`,
 
 === "Speichereinstellungen"
 
-    | Einstellung                    | Standard | Kontext | Mehrfach | Beschreibung                                                                         |
-    | ------------------------------ | -------- | ------- | -------- | ------------------------------------------------------------------------------------ |
-    | `WORKERLOCK_MEMORY_SIZE`       | `48k`    | global  | Nein     | **Workerlock-Speichergröße:** Größe des lua_shared_dict für Initialisierungs-Worker. |
-    | `DATASTORE_MEMORY_SIZE`        | `64m`    | global  | Nein     | **Datastore-Speichergröße:** Größe des internen Datastores.                          |
-    | `DATASTORE_LRU_SIZE`           | `1k`     | global  | Nein     | **Datastore-LRU-Größe:** Anzahl der Slots im geteilten per-Worker-Datastore-LRU. Akzeptiert eine Ganzzahl oder `k`/`m`-Kurzform (z. B. `1k`, `10k`, `1m`). |
-    | `CACHESTORE_MEMORY_SIZE`       | `64m`    | global  | Nein     | **Cachestore-Speichergröße:** Größe des internen Cachestores.                        |
-    | `CACHESTORE_IPC_MEMORY_SIZE`   | `16m`    | global  | Nein     | **Cachestore-IPC-Speichergröße:** Größe des internen Cachestores (ipc).              |
-    | `CACHESTORE_MISS_MEMORY_SIZE`  | `16m`    | global  | Nein     | **Cachestore-Miss-Speichergröße:** Größe des internen Cachestores (miss).            |
-    | `CACHESTORE_LOCKS_MEMORY_SIZE` | `16m`    | global  | Nein     | **Cachestore-Locks-Speichergröße:** Größe des internen Cachestores (locks).          |
-    | `SESSIONS_REVOCATION_MEMORY_SIZE` | `16m` | global  | Nein     | **Sitzungswiderruf-Speichergröße:** Größe des Speichers für widerrufene Cookie-Sitzungskennungen. |
+    | Einstellung                       | Standard | Kontext | Mehrfach | Beschreibung                                                                                                                                               |
+    | --------------------------------- | -------- | ------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+    | `WORKERLOCK_MEMORY_SIZE`          | `48k`    | global  | Nein     | **Workerlock-Speichergröße:** Größe des lua_shared_dict für Initialisierungs-Worker (z. B. `8192`, `48k`, `16m`).                                          |
+    | `INTERNALSTORE_MEMORY_SIZE`       | `64m`    | global  | Nein     | Für den internen Speicher reservierter Arbeitsspeicher.                                                                                                    |
+    | `DATASTORE_MEMORY_SIZE`           | `64m`    | global  | Nein     | **Datastore-Speichergröße:** Größe des internen Datastores (z. B. `8192`, `64k`, `64m`).                                                                   |
+    | `DATASTORE_LRU_SIZE`              | `10k`    | global  | Nein     | **Datastore-LRU-Größe:** Anzahl der Slots im geteilten per-Worker-Datastore-LRU. Akzeptiert eine Ganzzahl oder `k`/`m`-Kurzform (z. B. `1k`, `10k`, `1m`). |
+    | `CACHESTORE_MEMORY_SIZE`          | `64m`    | global  | Nein     | **Cachestore-Speichergröße:** Größe des internen Cachestores (z. B. `8192`, `64k`, `64m`).                                                                 |
+    | `CACHESTORE_IPC_MEMORY_SIZE`      | `16m`    | global  | Nein     | **Cachestore-IPC-Speichergröße:** Größe des internen Cachestores (ipc) (z. B. `8192`, `16k`, `16m`).                                                       |
+    | `CACHESTORE_MISS_MEMORY_SIZE`     | `16m`    | global  | Nein     | **Cachestore-Miss-Speichergröße:** Größe des internen Cachestores (miss) (z. B. `8192`, `16k`, `16m`).                                                     |
+    | `CACHESTORE_LOCKS_MEMORY_SIZE`    | `16m`    | global  | Nein     | **Cachestore-Locks-Speichergröße:** Größe des internen Cachestores (locks) (z. B. `8192`, `16k`, `16m`).                                                   |
+    | `SESSIONS_REVOCATION_MEMORY_SIZE` | `16m`    | global  | Nein     | **Sitzungswiderruf-Speichergröße:** Größe des Speichers für widerrufene Cookie-Sitzungskennungen (z. B. `8192`, `16k`, `16m`).                             |
 
 === "Protokollierungseinstellungen"
 
-    | Einstellung        | Standard                                                                                                                                   | Kontext | Mehrfach | Beschreibung                                                                                                                                                              |
-    | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ | ------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-    | `LOG_FORMAT`       | `$host $remote_addr - $request_id $remote_user [$time_local] \"$request\" $status $body_bytes_sent \"$http_referer\" \"$http_user_agent\"` | global  | Nein     | **Protokollformat:** Das Format, das für Zugriffsprotokolle verwendet werden soll.                                                                                        |
-    | `ACCESS_LOG`       | `/var/log/bunkerweb/access.log`                                                                                                            | global  | Ja       | **Pfad Zugriff-Log:** Datei, `syslog:server=Adresse[:Port][,Parameter=Wert]` oder Shared-Memory `memory:Name:Größe`; setze `off`, um die Protokollierung zu deaktivieren. |
-    | `ERROR_LOG`        | `/var/log/bunkerweb/error.log`                                                                                                             | global  | Ja       | **Pfad Fehler-Log:** Datei, `stderr`, `syslog:server=Adresse[:Port][,Parameter=Wert]` oder `memory:Größe`.                                                                |
-    | `LOG_LEVEL`        | `notice`                                                                                                                                   | global  | Ja       | **Protokollstufe:** Ausführlichkeitsstufe für Fehlerprotokolle. Optionen: `debug`, `info`, `notice`, `warn`, `error`, `crit`, `alert`, `emerg`.                           |
-    | `TIMERS_LOG_LEVEL` | `debug`                                                                                                                                    | global  | Nein     | **Timer-Protokollstufe:** Protokollstufe für Timer. Optionen: `debug`, `info`, `notice`, `warn`, `err`, `crit`, `alert`, `emerg`.                                         |
+    | Einstellung        | Standard                                                                                                                             | Kontext | Mehrfach | Beschreibung                                                                                                                                                              |
+    | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------ | ------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+    | `LOG_FORMAT`       | `$host $remote_addr - $request_id $bw_log_user [$time_local] "$request" $status $body_bytes_sent "$http_referer" "$http_user_agent"` | global  | Ja       | **Protokollformat:** Das Format, das für Zugriffsprotokolle verwendet werden soll.                                                                                        |
+    | `ACCESS_LOG`       | `/var/log/bunkerweb/access.log`                                                                                                      | global  | Ja       | **Pfad Zugriff-Log:** Datei, `syslog:server=Adresse[:Port][,Parameter=Wert]` oder Shared-Memory `memory:Name:Größe`; setze `off`, um die Protokollierung zu deaktivieren. |
+    | `ERROR_LOG`        | `/var/log/bunkerweb/error.log`                                                                                                       | global  | Ja       | **Pfad Fehler-Log:** Datei, `stderr`, `syslog:server=Adresse[:Port][,Parameter=Wert]` oder `memory:Größe`.                                                                |
+    | `LOG_LEVEL`        | `notice`                                                                                                                             | global  | Ja       | **Protokollstufe:** Ausführlichkeitsstufe für Fehlerprotokolle. Optionen: `debug`, `info`, `notice`, `warn`, `error`, `crit`, `alert`, `emerg`.                           |
+    | `TIMERS_LOG_LEVEL` | `debug`                                                                                                                              | global  | Nein     | **Timer-Protokollstufe:** Protokollstufe für Timer. Optionen: `debug`, `info`, `notice`, `warn`, `err`, `crit`, `alert`, `emerg`.                                         |
 
     !!! tip "Bewährte Praktiken bei der Protokollierung"
 

@@ -89,7 +89,7 @@ class PublicationChecks(unittest.TestCase):
                     "instances": [{}],
                     "services": ["service"] * count,
                     "reload_min_timeout": minimum,
-                    "API": SimpleNamespace(from_instance=lambda instance: api),
+                    "API": SimpleNamespace(from_instance=lambda instance: api, try_from_instance=lambda instance, **kwargs: api),
                     "ApiCaller": lambda apis: caller,
                     "files": {},
                     "LOGGER": logging.getLogger("check"),

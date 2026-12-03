@@ -25,7 +25,7 @@ def _run_hook(name, monkeypatch, request_result):
     for mod_name, attr, value in (
         ("Database", "Database", MagicMock(return_value=MagicMock(get_instances=MagicMock(return_value=[{"hostname": "bw"}])))),
         ("logger", "getLogger", MagicMock(return_value=logger)),
-        ("API", "API", MagicMock(from_instance=MagicMock(return_value=api))),
+        ("API", "API", MagicMock(from_instance=MagicMock(return_value=api), try_from_instance=MagicMock(return_value=api))),
     ):
         stub = ModuleType(mod_name)
         setattr(stub, attr, value)

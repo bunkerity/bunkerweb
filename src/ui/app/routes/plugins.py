@@ -24,7 +24,7 @@ from common_utils import bytes_hash, create_plugin_tar_gz, safe_tar_extractall, 
 from app.dependencies import CORE_PLUGINS_PATH, BW_CONFIG, BW_INSTANCES_UTILS, CONFIG_TASKS_EXECUTOR, DATA, DB, EXTERNAL_PLUGINS_PATH, PRO_PLUGINS_PATH
 from app.utils import ALWAYS_USED_PLUGINS, LOGGER, PLUGIN_NAME_RX, PLUGINS_SPECIFICS, TMP_DIR
 
-from app.routes.utils import PLUGIN_KEYS, error_message, handle_error, verify_data_in_form, wait_applying
+from app.routes.utils import PLUGIN_KEYS, error_message, handle_error, mask_render_context, verify_data_in_form, wait_applying
 
 plugins = Blueprint("plugins", __name__)
 
@@ -634,7 +634,8 @@ def custom_plugin_page(plugin: str):
 
             try:
                 # Merge globals and ENV with ENV taking precedence
-                template_vars = {**current_app.jinja_env.globals, **getattr(g, "_env", {})}
+                template_vars = {**current_app.jinja_env.globals, **getattr(g, "_env", {}), "pre_render": pre_render}
+                mask_render_context(template_vars)
 
                 # deepcode ignore Ssti: We trust the plugin template
                 plugin_page = (
@@ -643,7 +644,7 @@ def custom_plugin_page(plugin: str):
                         autoescape=select_autoescape(["html"]),
                     )
                     .from_string(page_content)
-                    .render(pre_render=pre_render, **template_vars)
+                    .render(**template_vars)
                 )
             except BaseException:
                 LOGGER.exception("An error occurred while rendering the plugin page")

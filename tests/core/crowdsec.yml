@@ -183,6 +183,35 @@ actions:
     delay: 15
     retries: 1
 
+  # The default access line through the bunkerity/bunkerweb parser (BW-2886). Self-contained: each case sends its
+  # own request, reads its own line from the file CrowdSec acquires (bunkerweb.log, where the harness's syslog driver
+  # writes the default access line) and passes it to `cscli explain`; the assertion is on the parsed source_ip, remote_user and http_status, not on s01-parse alone.
+  user_slot_parsed_fields:
+    type: script
+    integrations:
+      - Docker
+    script:
+      - "python3"
+      - "tests/core/logformat/crowdsec.py"
+      - "explain"
+    result: "LOGFORMAT_CROWDSEC_EXPLAIN_OK"
+    timeout: 180
+    restart_stack: false
+  # A Basic name with a space must not keep the line away from the parser: 30 requests to missing paths from one
+  # address end in a decision for that address, as they do with a name that fits.
+  user_slot_hostile_name_burst:
+    type: script
+    integrations:
+      - Docker
+    script:
+      - "python3"
+      - "tests/core/logformat/crowdsec.py"
+      - "burst"
+      - "hostile"
+      - "decision"
+    result: "LOGFORMAT_CROWDSEC_BURST_OK"
+    timeout: 240
+
 config:
   USE_MODSECURITY: "no"
   USE_BAD_BEHAVIOR: "no"

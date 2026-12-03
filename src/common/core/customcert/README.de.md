@@ -5,7 +5,7 @@ So funktioniert's:
 1.  Sie stellen das Zertifikat und den privaten Schlüssel bereit (Dateipfade oder Daten in base64/PEM).
 2.  BunkerWeb validiert das Format und die Verwendbarkeit der Dateien.
 3.  Bei einer sicheren Verbindung stellt BunkerWeb Ihr benutzerdefiniertes Zertifikat bereit.
-4.  Die Gültigkeit wird überwacht und Warnungen werden vor dem Ablauf ausgegeben.
+4.  BunkerWeb warnt vor dem Ablauf eines Zertifikats. Für ausdrücklich konfigurierte Hosts kann es auch nach Ablauf ausgeliefert werden.
 5.  Sie behalten die volle Kontrolle über den Lebenszyklus der Zertifikate.
 
 !!! info "Automatische Überwachung"
@@ -17,7 +17,7 @@ So funktioniert's:
 2.  Methode: Dateien vs. Daten, Priorität über `CUSTOM_SSL_CERT_PRIORITY`.
 3.  Dateien: Geben Sie die Pfade zum Zertifikat und zum privaten Schlüssel an.
 4.  Daten: Geben Sie die base64- oder Klartext-PEM-Strings an.
-5.  BunkerWeb den Rest erledigen lassen: Nach der Konfiguration werden Ihre benutzerdefinierten Zertifikate automatisch für HTTPS-Verbindungen verwendet.
+5.  Für den SNI-Fallback ist ein aktuell gültiges Wildcard-Zertifikat mit passendem Schlüssel erforderlich. Der Platzhalter deckt genau ein DNS-Label ab. Hostnamen von Diensten mit deaktiviertem benutzerdefiniertem SSL sind ausgeschlossen.
 
 !!! tip "Stream-Modus"
     Im Stream-Modus konfigurieren Sie `LISTEN_STREAM_PORT_SSL` für den SSL/TLS-Port.

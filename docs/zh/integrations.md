@@ -350,7 +350,7 @@ services:
       - "traefik.http.routers.service1.entrypoints=websecure"
       - "traefik.http.routers.service1.tls.certresolver=myresolver"
       - "traefik.http.services.service1.loadbalancer.server.port=8080"
-      - "traefik.http.routers.service1.middlewares=security-headers"
+      - "traefik.http.routers.service1.middlewares=security-headers@file,compress@file"
 
   api-service:
     image: your-api:latest
@@ -360,7 +360,7 @@ services:
       - "traefik.http.routers.api.entrypoints=websecure"
       - "traefik.http.routers.api.tls.certresolver=myresolver"
       - "traefik.http.services.api.loadbalancer.server.port=3000"
-      - "traefik.http.routers.api.middlewares=security-headers,rate-limit"
+      - "traefik.http.routers.api.middlewares=security-headers@file,rate-limit@file,compress@file"
 ```
 
 **动态配置 (dynamic.yml)：**
@@ -385,6 +385,9 @@ http:
         burst: 100
         average: 50
 
+    compress:
+      compress: {}
+
   routers:
     service1:
       rule: "Host(`example.com`)"
@@ -393,6 +396,7 @@ http:
         certResolver: "myresolver"
       middlewares:
         - "security-headers"
+        - "compress"
 
     api:
       rule: "Host(`api.example.com`)"
@@ -402,6 +406,7 @@ http:
       middlewares:
         - "security-headers"
         - "rate-limit"
+        - "compress"
 
   services:
     service1:
@@ -420,6 +425,8 @@ http:
           path: "/api/health"
           interval: "30s"
 ```
+
+如果您在 `dynamic.yml` 中定义中间件，通常只需更新该文件即可，因为 Traefik 会自动重新加载文件提供程序的更改。如果您通过 Docker 标签定义中间件，则必须重新创建受影响的容器，Docker 才会把更新后的标签提供给 Traefik。
 
 </details>
 
@@ -1268,7 +1275,7 @@ docker run -d \
   -p 80:8080/tcp \
   -p 443:8443/tcp \
   -p 443:8443/udp \
-  bunkerity/bunkerweb-all-in-one:1.6.18
+  bunkerity/bunkerweb-all-in-one:1.6.19
 ```
 
 默认情况下，容器暴露：
@@ -1279,12 +1286,28 @@ docker run -d \
 - 7000/tcp 用于在没有 BunkerWeb 前置的情况下的 Web UI 访问（不建议在生产环境中使用）
 - 当 `SERVICE_API=yes` 时，8888/tcp 用于 API（内部使用；建议通过 BunkerWeb 作为反向代理暴露，而不是直接发布）
 
+All-In-One 镜像内置了多个服务，可以使用环境变量进行控制：
+
+- `SERVICE_UI=yes`（默认）- 启用 Web UI 服务
+- `SERVICE_SCHEDULER=yes`（默认）- 启用调度器服务
+- `SERVICE_API=no`（默认）- 禁用 API 服务（FastAPI 控制平面）
+- `AUTOCONF_MODE=no`（默认）- 启用 autoconf 服务
+- `USE_REDIS=yes`（默认）- 启用内置的 [Redis](#redis-integration) 实例
+- `USE_CROWDSEC=no`（默认）- 默认禁用 [CrowdSec](#crowdsec-integration) 集成
+- `HIDE_SERVICE_LOGS=`（可选）- 以逗号分隔的服务列表，用于在容器日志中静默这些服务。可接受的值：`api`、`autoconf`、`bunkerweb`、`crowdsec`、`redis`、`scheduler`、`ui`、`nginx.access`、`nginx.error`、`modsec`。
+- **日志记录**：All-in-one 镜像会将每个服务的 stdout 和 stderr 输出到容器输出。请使用 `docker logs bunkerweb-aio`（或您偏好的容器日志驱动）查看并轮转日志：该镜像不会为其 Python 服务写入磁盘日志文件。
+
 需要一个命名卷（或绑定挂载）来持久化容器内 `/data` 目录下的 SQLite 数据库、缓存和备份：
 
 ```yaml
 services:
   bunkerweb-aio:
-    image: bunkerity/bunkerweb-all-in-one:1.6.18
+    image: bunkerity/bunkerweb-all-in-one:1.6.19
+    container_name: bunkerweb-aio
+    ports:
+      - "80:8080/tcp"
+      - "443:8443/tcp"
+      - "443:8443/udp"
     volumes:
       - bw-storage:/data
 ...
@@ -1332,17 +1355,6 @@ volumes:
     sudo chmod -R 770 bw-data
     ```
 
-一体化镜像内置了几个服务，可以通过环境变量来控制：
-
-- `SERVICE_UI=yes` (默认) - 启用 Web UI 服务
-- `SERVICE_SCHEDULER=yes` (默认) - 启用调度器服务
-- `SERVICE_API=no` (默认) - 启用 API 服务 (FastAPI 控制平面)
-- `AUTOCONF_MODE=no` (默认) - 启用自动配置服务
-- `USE_REDIS=yes` (默认) - 启用内置的 [Redis](#redis-integration) 实例
-- `USE_CROWDSEC=no` (默认) - [CrowdSec](#crowdsec-integration) 集成默认禁用
-- `HIDE_SERVICE_LOGS=`（可选）- 以逗号分隔的服务列表，用于在容器日志中静音这些服务。支持的值：`api`、`autoconf`、`bunkerweb`、`crowdsec`、`redis`、`scheduler`、`ui`、`nginx.access`、`nginx.error`、`modsec`。
-- **日志**：一体化镜像会将每个服务的 stdout 和 stderr 输出到容器日志。请使用 `docker logs bunkerweb-aio`（或您偏好的容器日志驱动）来查看和轮转日志；该镜像不会为其 Python 服务写入磁盘日志文件。
-
 ### API 集成
 
 一体化镜像内嵌了 BunkerWeb API。它默认是禁用的，可以通过设置 `SERVICE_API=yes` 来启用。
@@ -1362,7 +1374,7 @@ docker run -d \
   -e API_PASSWORD=StrongP@ssw0rd \
   -p 80:8080/tcp -p 443:8443/tcp -p 443:8443/udp \
   -p 8888:8888/tcp \
-  bunkerity/bunkerweb-all-in-one:1.6.18
+  bunkerity/bunkerweb-all-in-one:1.6.19
 ```
 
 推荐（在 BunkerWeb 之后）— 不要发布 `8888`；而是反向代理它：
@@ -1370,7 +1382,7 @@ docker run -d \
 ```yaml
 services:
   bunkerweb-aio:
-    image: bunkerity/bunkerweb-all-in-one:1.6.18
+    image: bunkerity/bunkerweb-all-in-one:1.6.19
     container_name: bunkerweb-aio
     ports:
       - "80:8080/tcp"
@@ -1457,7 +1469,7 @@ docker run -d \
   -p 80:8080/tcp \
   -p 443:8443/tcp \
   -p 443:8443/udp \
-  bunkerity/bunkerweb-all-in-one:1.6.18
+  bunkerity/bunkerweb-all-in-one:1.6.19
 ```
 
 * **内置的 CrowdSec 代理仅在**容器设置了无前缀的环境变量 `USE_CROWDSEC=yes` 且 `CROWDSEC_API` 指向本地时才会启动。仅为单个服务启用 CrowdSec（`www.example.com_USE_CROWDSEC=yes`）不会启动它。
@@ -1517,7 +1529,7 @@ docker run -d \
   -p 80:8080/tcp \
   -p 443:8443/tcp \
   -p 443:8443/udp \
-  bunkerity/bunkerweb-all-in-one:1.6.18
+  bunkerity/bunkerweb-all-in-one:1.6.19
 ```
 
 !!! info "内部工作原理"
@@ -1539,7 +1551,7 @@ docker run -d \
   -p 80:8080/tcp \
   -p 443:8443/tcp \
   -p 443:8443/udp \
-  bunkerity/bunkerweb-all-in-one:1.6.18
+  bunkerity/bunkerweb-all-in-one:1.6.19
 ```
 
 注意：
@@ -1561,7 +1573,7 @@ docker run -d \
   -p 80:8080/tcp \
   -p 443:8443/tcp \
   -p 443:8443/udp \
-  bunkerity/bunkerweb-all-in-one:1.6.18
+  bunkerity/bunkerweb-all-in-one:1.6.19
 ```
 
 这与 CrowdSec 官方镜像使用的变量名相同，现有配置可以直接沿用。
@@ -1600,7 +1612,7 @@ docker run -d \
   -p 80:8080/tcp \
   -p 443:8443/tcp \
   -p 443:8443/udp \
-  bunkerity/bunkerweb-all-in-one:1.6.18
+  bunkerity/bunkerweb-all-in-one:1.6.19
 ```
 
 *   当 `CROWDSEC_API` 不是 `127.0.0.1` 或 `localhost` 时，将跳过**本地注册**。
@@ -1634,13 +1646,13 @@ docker run -d \
 无论您是进行测试、开发应用程序还是在生产中部署 BunkerWeb，Docker 容器化选项都提供了灵活性和易用性。采用这种方法使您能够充分利用 BunkerWeb 的功能，同时利用 Docker 技术的优势。
 
 ```shell
-docker pull bunkerity/bunkerweb:1.6.18
+docker pull bunkerity/bunkerweb:1.6.19
 ```
 
 Docker 镜像也可在 [GitHub packages](https://github.com/orgs/bunkerity/packages?repo_name=bunkerweb) 上找到，可以使用 `ghcr.io` 仓库地址下载：
 
 ```shell
-docker pull ghcr.io/bunkerity/bunkerweb:1.6.18
+docker pull ghcr.io/bunkerity/bunkerweb:1.6.19
 ```
 
 Docker 集成的关键概念包括：
@@ -1650,7 +1662,7 @@ Docker 集成的关键概念包括：
 - **网络**：Docker 网络在 BunkerWeb 的集成中扮演着至关重要的角色。这些网络有两个主要目的：向客户端公开端口以及连接到上游 Web 服务。通过公开端口，BunkerWeb 可以接受来自客户端的传入请求，允许他们访问受保护的 Web 服务。此外，通过连接到上游 Web 服务，BunkerWeb 可以高效地路由和管理流量，提供增强的安全性和性能。
 
 !!! info "数据库后端"
-    请注意，我们的说明假设您正在使用 SQLite 作为默认的数据库后端，这是由 `DATABASE_URI` 设置配置的。但是，也支持其他数据库后端。有关更多信息，请参阅仓库的 [misc/integrations 文件夹](https://github.com/bunkerity/bunkerweb/tree/v1.6.18/misc/integrations)中的 docker-compose 文件。
+    请注意，我们的说明假设您正在使用 SQLite 作为默认的数据库后端，这是由 `DATABASE_URI` 设置配置的。但是，也支持其他数据库后端。有关更多信息，请参阅仓库的 [misc/integrations 文件夹](https://github.com/bunkerity/bunkerweb/tree/v1.6.19/misc/integrations)中的 docker-compose 文件。
 
 ### Docker 镜像标签 {#docker-image-tags}
 
@@ -1677,7 +1689,7 @@ Docker 集成的关键概念包括：
 ...
 services:
   bw-scheduler:
-    image: bunkerity/bunkerweb-scheduler:1.6.18
+    image: bunkerity/bunkerweb-scheduler:1.6.19
     environment:
       - MY_SETTING=value
       - ANOTHER_SETTING=another value
@@ -1688,6 +1700,9 @@ services:
 
 !!! info "完整列表"
     有关环境变量的完整列表，请参阅文档的[设置部分](features.md)。
+
+!!! tip "跳过带标签的容器"
+    当某个容器应被 autoconf 忽略时，请在控制器上设置 `DOCKER_IGNORE_LABELS`。提供以空格或逗号分隔的标签键列表（例如 `bunkerweb.SERVER_NAME`）或仅提供后缀（`SERVER_NAME`）。任何带有匹配标签的容器或自定义配置来源在发现过程中都会被跳过，并且在转换设置时会忽略该标签。
 
 !!! info "KEEP_CONFIG_ON_RESTART"
     与上述设置不同，`KEEP_CONFIG_ON_RESTART` 由 `bunkerweb` 容器自身的入口点直接从其进程环境中读取，而不是从调度器或数据库读取，因此必须在 `bunkerweb` 容器本身上设置。设置为 `yes` 可在容器重启时保留之前生成的配置，而不是渲染加载配置。如果保留的配置无法启动，实例会回退到加载配置，直到调度器推送最新配置。被中断的配置安装（容器被终止、内存不足）不会被保留：下次启动时会改为渲染加载配置。默认值为 `no`。
@@ -1721,7 +1736,7 @@ secrets:
 [调度器](concepts.md#scheduler) 在其自己的容器中运行，该容器也可在 Docker Hub 上找到：
 
 ```shell
-docker pull bunkerity/bunkerweb-scheduler:1.6.18
+docker pull bunkerity/bunkerweb-scheduler:1.6.19
 ```
 
 !!! info "BunkerWeb 设置"
@@ -1742,7 +1757,7 @@ docker pull bunkerity/bunkerweb-scheduler:1.6.18
 
     services:
       bunkerweb:
-        image: bunkerity/bunkerweb:1.6.18
+        image: bunkerity/bunkerweb:1.6.19
         environment:
           # 这将为 BunkerWeb 容器设置 API
           <<: *bw-api-env
@@ -1751,7 +1766,7 @@ docker pull bunkerity/bunkerweb-scheduler:1.6.18
           - bw-universe
 
       bw-scheduler:
-        image: bunkerity/bunkerweb-scheduler:1.6.18
+        image: bunkerity/bunkerweb-scheduler:1.6.19
         environment:
           # 这将为调度器容器设置 API
           <<: *bw-api-env
@@ -1769,7 +1784,7 @@ docker pull bunkerity/bunkerweb-scheduler:1.6.18
 ...
 services:
   bw-scheduler:
-    image: bunkerity/bunkerweb-scheduler:1.6.18
+    image: bunkerity/bunkerweb-scheduler:1.6.19
     volumes:
       - bw-storage:/data
 ...
@@ -1917,7 +1932,7 @@ x-bw-api-env: &bw-api-env
 
 services:
   bunkerweb:
-    image: bunkerity/bunkerweb:1.6.18
+    image: bunkerity/bunkerweb:1.6.19
     ports:
       - "80:8080/tcp"
       - "443:8443/tcp"
@@ -1930,7 +1945,7 @@ services:
       - bw-universe
 ...
   bw-scheduler:
-    image: bunkerity/bunkerweb-scheduler:1.6.18
+    image: bunkerity/bunkerweb-scheduler:1.6.19
     environment:
       <<: *bw-api-env
       BUNKERWEB_INSTANCES: "bunkerweb" # 这个设置是强制性的，用来指定 BunkerWeb 实例
@@ -1963,7 +1978,7 @@ x-bw-api-env: &bw-api-env
 
 services:
   bunkerweb:
-    image: bunkerity/bunkerweb:1.6.18
+    image: bunkerity/bunkerweb:1.6.19
     ports:
       - "80:8080/tcp"
       - "443:8443/tcp"
@@ -1976,7 +1991,7 @@ services:
       - bw-services
 
   bw-scheduler:
-    image: bunkerity/bunkerweb-scheduler:1.6.18
+    image: bunkerity/bunkerweb-scheduler:1.6.19
     depends_on:
       - bunkerweb
     environment:
@@ -2043,8 +2058,8 @@ docker build -t bw-ui -f src/ui/Dockerfile .
 
 ```bash
 # 下载脚本及其校验和
-curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.18/install-bunkerweb.sh
-curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.18/install-bunkerweb.sh.sha256
+curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.19/install-bunkerweb.sh
+curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.19/install-bunkerweb.sh.sha256
 
 # 验证校验和
 sha256sum -c install-bunkerweb.sh.sha256
@@ -2096,35 +2111,42 @@ sudo --preserve-env=HTTP_PROXY,HTTPS_PROXY,NO_PROXY,http_proxy,https_proxy,no_pr
 
     - 通过 HTTPS（TLS 1.2+，拒绝 HTTP 重定向，连接超时 10 秒 / 总超时 30 秒）从 [GitHub 发布页](https://github.com/charmbracelet/gum/releases) 下载官方 `gum_${VERSION}_${ARCH}.tar.gz`。
     - 使用**脚本中固定的 SHA256**（本地信任锚 —— 脚本本身的校验和与 gum 二进制必须同时匹配）校验该归档。
-    - 若已安装 `cosign`：还会针对 Charm 的 GitHub-Actions OIDC 身份（`https://github.com/charmbracelet/gum/...`）校验上游 `checksums.txt` 作为纵深防御，并交叉确认所固定的哈希与 Charm 为此归档发布的值一致。
+    - 若已安装 `cosign`：还会使用 sigstore 包（`checksums.txt.sigstore.json`），针对 Charm 的 GitHub-Actions 发布工作流身份（`https://github.com/charmbracelet/meta/.github/workflows/goreleaser.yml@refs/heads/main`，为 `charmbracelet/gum` 仓库签发）校验上游 `checksums.txt` 作为纵深防御，并交叉确认所固定的哈希与 Charm 为此确切归档发布的值一致。
     - 将二进制解压到可执行的临时目录（默认 `/var/tmp/bw-gum.XXXXXX`；当 `/var/tmp` 被挂载为 `noexec` 时则使用 `/tmp`、`$XDG_RUNTIME_DIR` 或 `$HOME/.cache`）。
     - 在脚本运行期间将该临时目录加入 `PATH`，并在脚本退出时通过 `EXIT` trap 删除（在 `set -e` 失败或信号中断时同样有效）。
 
     **安装器退出后磁盘上保留的内容：** 没有。无 `/etc/apt/sources.list.d/charm.list`、`apt`/`rpm` 中没有 GPG 密钥、`/usr/bin`/`/usr/local/bin` 中没有 `gum` 二进制、没有包数据库记录。安装器从不注册任何第三方 apt 或 dnf 源。
 
-    若无法下载 gum —— 离线主机、网络故障、SHA256 不匹配 —— 安装器会使用系统中已经存在的 `whiptail`（在 Debian/Ubuntu 云镜像上通常通过 `newt` 包预装）。若 gum 与 whiptail 均不可用，则回退到**纯文本提示**。
+    若无法使用 gum（离线主机、网络故障、SHA256 不匹配、cosign 校验失败（例如 cosign 2.2.x 版本过旧而无法读取 sigstore 包），或终端不响应控制序列查询），安装器会使用系统中已经存在的 `whiptail`（在 Debian/Ubuntu 云镜像上通常通过 `newt` 包预装）。若 gum 与 whiptail 均不可用，则回退到**纯文本提示**。
 
-使用 `--no-tui`（或设置 `BW_INSTALL_TUI=no`）跳过所有 TUI 层级；使用 `--tui` 在无可用 TUI 时中止。**离线（air-gapped）安装**：组合 `--no-tui` 与 `--yes` 以及相应的 `--*` 标志 / `*_INPUT` 环境变量；TUI 层不会发起任何网络调用。
+使用 `--no-tui`（或设置 `BW_INSTALL_TUI=no`）跳过所有 TUI 层级；使用 `--tui` 在无可用 TUI 时中止。**离线（air-gapped）安装**：组合 `--no-tui` 与 `--yes` 以及相应的 `--*` 标志（密钥可来自 `BW_DB_PASSWORD`、`BW_UI_ADMIN_PASSWORD`、`BW_REDIS_PASSWORD`、`BW_API_TOKEN` 和 `BW_DATABASE_URI` 环境变量，参见下文“通过环境变量传递密钥”）；TUI 层不会发起任何网络调用。
+
+如果安装器通过管道运行（`curl … | bash`）或 stdin 不是 TTY，它会以清晰的错误退出，而不会静默接受每个默认值；此时请使用 `--yes` 配合相应的 `--*` 标志进行非交互式安装。
 
 您将被要求做出以下选择：
 
 1.  **安装类型**：选择您想要安装的组件。
     *   **完整堆栈（默认）**：一个一体化的安装，包括 BunkerWeb、调度器和 Web UI。
-    *   **管理器**：安装调度器和 Web UI，用于管理一个或多个远程 BunkerWeb 工作节点。
+    *   **管理器**：安装调度器和 Web UI，用于管理一个或多个远程 BunkerWeb 工作节点。可选择包含 API 服务。
     *   **工作节点**：仅安装 BunkerWeb 实例，可由远程管理器管理。
     *   **仅调度器**：仅安装调度器组件。
     *   **仅 Web UI**：仅安装 Web UI 组件。
     *   **仅 API**：仅安装 API 服务以便进行编程访问。
-2.  **设置向导**：选择是否启用基于 Web 的配置向导。强烈建议初次使用的用户选择此项。
-3.  **CrowdSec 集成**：选择安装 CrowdSec 安全引擎，以获得先进的实时威胁防护。仅适用于完整堆栈安装。
-4.  **CrowdSec AppSec**：如果您选择安装 CrowdSec，您还可以启用应用程序安全 (AppSec) 组件，它增加了 WAF 功能。
-5.  **Redis/Valkey**：启用 Redis/Valkey 以在节点之间共享会话、指标和安全数据（用于集群与负载均衡）。可本地安装或使用已有服务器。仅适用于完整堆栈和管理器安装。
-6.  **DNS 解析器**：对于完整堆栈、管理器和工作节点安装，您可以选择指定自定义 DNS 解析器 IP。
-7.  **内部 API HTTPS**：对于完整堆栈、管理器和工作节点安装，选择是否为调度器/管理器与 BunkerWeb/工作节点实例之间的内部 API 通信启用 HTTPS（默认：仅 HTTP）。
-8.  **API 服务**：对于完整堆栈和管理器安装，选择是否启用可选的外部 API 服务。在 Linux 安装中，它默认是禁用的。
-
-!!! info "管理器和调度器安装"
-    如果您选择**管理器**或**仅调度器**安装类型，系统还会提示您提供您的 BunkerWeb 工作节点实例的 IP 地址或主机名。
+2.  **工作节点实例**：对于管理器和仅调度器安装，输入您的 BunkerWeb 工作节点的 IP 地址或主机名。安装时此列表是可选的；如果留空，安装器会给出警告，您可以稍后再添加工作节点。
+3.  **管理器 API 访问**：对于管理器，接受检测到的本地 IPv4 地址作为内部 API 访问的白名单，或输入单个本地 IPv4 地址（不接受子网）。对于工作节点，输入控制它的管理器/调度器的 IP 地址。
+4.  **DNS 解析器**：对于完整堆栈、管理器和工作节点安装，您可以在列表中选择 DNS 提供商：**DNS4EU** 和 **Cloudflare** 默认选中，**Quad9**、**Google** 和 **Custom**（自定义解析器 IP）可选。结果写入 `DNS_RESOLVERS`。
+5.  **内部 API HTTPS**：对于完整堆栈、管理器和工作节点安装，选择是否为调度器/管理器与 BunkerWeb/工作节点实例之间的内部 API 通信启用 HTTPS（默认：仅 HTTP）。
+6.  **Web UI 暴露方式**：对于完整堆栈安装，选择将 Web UI 置于 BunkerWeb 之后并使用 80/443 端口（默认），或直接在其自己的 IP 地址和端口（默认 `7000`）上暴露。直接暴露会禁用设置向导，在安装期间提供创建管理员用户的选项（默认回答为是），询问监听地址和端口，并提供自签名 HTTPS（默认启用）。
+7.  **设置向导**：当所选模式包含 Web UI 并支持向导时，选择是否启用基于 Web 的配置向导。管理器模式始终禁用向导，Web UI 直接暴露时同样如此。
+8.  **管理器 Web UI**：对于管理器安装，选择安装后是否启动 Web UI 服务。
+9.  **Web UI 管理员用户**：对于包含 UI 的安装，选择是否预先创建第一个管理员用户。当向导被禁用时，安装器默认创建。
+10. **管理器 Web UI HTTPS**：对于启动 Web UI 的管理器安装，选择是否使用自签名证书在本地 Web UI 监听器上启用 HTTPS。
+11. **CrowdSec 集成**：选择安装 CrowdSec 安全引擎，以获得先进的实时威胁防护。交互式提示仅对完整堆栈安装显示；也可以通过 CLI 标志为管理器安装启用 CrowdSec。
+12. **API 服务**：对于完整堆栈和管理器安装，选择是否启用可选的外部 API 服务。在 Linux 安装中，它默认是禁用的。
+13. **API 监听地址和端口**：当 API 服务运行时（启用 API 的完整堆栈，或仅 API），选择它绑定的 IPv4 地址和 TCP 端口（默认 `127.0.0.1:8888`）。
+14. **CrowdSec AppSec**：如果您选择安装 CrowdSec，您还可以启用应用程序安全 (AppSec) 组件，它增加了 WAF 功能。
+15. **Redis/Valkey 集成**：启用 Redis/Valkey 以在节点之间共享会话、指标和安全数据，实现无缝集群与负载均衡。您可以本地安装（选择 Redis 或 Valkey、管理器的绑定地址、密码和内存上限），或指向现有服务器。仅适用于完整堆栈和管理器安装。
+16. **数据库**：对于完整堆栈和管理器安装，选择本地安装 MariaDB 或 PostgreSQL、使用现有的外部数据库，或在 Linux 上选择 `none`（SQLite）。使用 Docker 时可选 MariaDB、MySQL、PostgreSQL 或现有的外部数据库。
 
 #### 使用 Docker Compose 收集 Web UI 本地日志
 
@@ -2139,26 +2161,61 @@ sudo ./install-bunkerweb.sh --docker --full --yes --no-syslog
 
 该选择以 `BW_INSTALL_SYSLOG=yes|no` 保存到 `.env` 中，并在升级和重新运行时保留，除非显式覆盖。禁用时，只有安装程序管理的收集器会在更新后的堆栈就绪后被删除；`bw-logs` 历史记录和配置文件会保留。操作员编辑过的 Compose 和 syslog-ng 文件不会被静默替换。
 
+#### 使用 Docker Compose 选择数据库 {#database-with-docker-compose}
+
+对于**完整 Docker 安装**（`--docker --full`，带或不带 `--autoconf`，以及 `--docker --manager`），请用 `--database` 选择数据库。交互式安装程序会提出同样的问题，并预选 `mariadb`。
+
+| 值                  | 数据库                                                         |
+| ------------------- | -------------------------------------------------------------- |
+| `mariadb`（默认）   | 内置 `bw-db` 容器中的 MariaDB。                                |
+| `mysql`             | 内置 `bw-db` 容器中的 MySQL。                                  |
+| `postgresql`        | 内置 `bw-db` 容器中的 PostgreSQL。                             |
+| `external`          | 不创建数据库容器。BunkerWeb 连接到您已有的服务器，见下面的示例。 |
+
+```bash
+# 内置 PostgreSQL 容器
+sudo ./install-bunkerweb.sh --docker --yes --database postgresql
+
+# 现有外部服务器
+sudo ./install-bunkerweb.sh --docker --yes --database external \
+    --db-engine mariadb --db-host db.example.com --db-password 'YourStrongDbPassword'
+```
+
+使用内置引擎时，`--db-password` 设置 `bunkerweb` 用户的密码（至少 8 个字符，仅限字母、数字和 `. _ ~ -`）；省略时会生成随机密码。`--db-*` 连接选项和 `--database-uri` 只适用于 `--database external`。单独使用 `--database-uri` 也会选择 `external`。安装程序从不在主机上探测外部服务器，因此 `--db-skip-probe` 没有效果。
+
+`--docker` 下拒绝 `--database none`（SQLite）：调度器、Web UI 和 autoconf 在各自独立的容器中运行，需要一个它们都能访问的数据库服务器。
+
+在现有堆栈上重新运行脚本会保留其数据库引擎，在此选项出现之前创建的堆栈按 MariaDB 处理。请求其他引擎时，脚本会在更改任何内容之前停止，因为数据不会迁移。重新运行时若给出另一个 `--database-uri`，或完整的 `--db-engine`、`--db-host` 和 `--db-password`，会替换已保存的 `DATABASE_URI`，并重新创建使用它的服务，不会拉取镜像。只给出部分连接选项会被拒绝。
+
+当名为 `<project>_bw-data` 的卷已存在时，使用内置数据库的全新安装会被拒绝，其中 `<project>` 是由 Compose 目录名（小写）得出的 Compose 项目名：同名的旧堆栈留下了该卷，新数据库会挂载其中的数据。请从名称不同的目录安装，或在不再需要旧数据时自行执行 `docker volume rm <project>_bw-data` 删除该卷。当目录中有一个并非由本脚本写入的 `.env` 时，该检查同样适用。脚本会在每次 Compose 调用中传入该堆栈的项目名（其 `.env` 中的 `COMPOSE_PROJECT_NAME`，否则为目录名），因此您在 shell 中导出的 `COMPOSE_PROJECT_NAME` 会被忽略并给出提示，除非它指向现有堆栈所属的项目：此时脚本会在不做任何更改的情况下停止，您需将该名称写入 `.env` 中的 `COMPOSE_PROJECT_NAME=` 行。`.env` 中定义的每个变量也优先于您在 shell 中导出的同名变量。在该目录中手动运行 `docker compose` 之前，请先对它们执行 `unset`。
+
 #### 命令行选项
 
 对于非交互式或自动化设置，可以使用命令行标志来控制脚本：
 
 **通用选项：**
 
-| 选项                    | 描述                                                            |
-| ----------------------- | --------------------------------------------------------------- |
-| `-v, --version VERSION` | 指定要安装的 BunkerWeb 版本（例如 `1.6.18`）。              |
-| `-w, --enable-wizard`   | 启用设置向导。                                                  |
-| `-n, --no-wizard`       | 禁用设置向导。                                                  |
-| `-y, --yes`             | 以非交互模式运行，对所有提示使用默认答案。                      |
-| `--tui`                 | 强制使用 TUI（gum 或 whiptail）。若两者都无法安装则中止。       |
-| `--no-tui`              | 禁用所有 TUI 层级并使用纯文本提示。等同于 `BW_INSTALL_TUI=no`。 |
-| `-f, --force`           | 即使在不受支持的操作系统版本上，也强制继续安装。                |
-| `-q, --quiet`           | 静默安装（抑制输出）。                                          |
-| `--api`, `--enable-api` | 启用 API (FastAPI) systemd 服务（默认禁用）。                   |
-| `--no-api`              | 明确禁用 API 服务。                                             |
-| `-h, --help`            | 显示包含所有可用选项的帮助信息。                                |
-| `--dry-run`             | 显示将要安装的内容，但不实际执行。                              |
+| 选项                    | 描述                                                                                                                                      |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `-v, --version VERSION` | 指定要安装的 BunkerWeb 版本（例如 `1.6.19`）。                                                                                        |
+| `-w, --enable-wizard`   | 启用设置向导。                                                                                                                            |
+| `-n, --no-wizard`       | 禁用设置向导。                                                                                                                            |
+| `-y, --yes`             | 以非交互模式运行，对所有提示使用默认答案。                                                                                                |
+| `--tui`                 | 要求使用 TUI（下载的 gum 或已有的 whiptail），若没有可用的 TUI 则中止。                                                                   |
+| `--no-tui`              | 禁用所有 TUI 层级并使用旧式纯文本提示。等同于 `BW_INSTALL_TUI=no`。                                                                       |
+| `-f, --force`           | 即使在不受支持的操作系统版本上，也强制继续安装。                                                                                          |
+| `--force-type-change`   | 升级时允许 `--<type>` 与检测到的安装类型不同（仅用于有意的 HA 迁移）。                                                                    |
+| `-q, --quiet`           | 静默安装（抑制输出；隐含 `--yes`）。                                                                                                      |
+| `--api`, `--enable-api` | 启用 API (FastAPI) systemd 服务（默认禁用）。                                                                                             |
+| `--no-api`              | 明确禁用 API 服务。                                                                                                                       |
+| `--server-ip IP\|FQDN`  | 安装后 URL 中显示的主机：IPv4 地址或主机名（1-253 个字符，由 `A-Z a-z 0-9 . -` 组成）。其他任何值都会被忽略并给出警告，同时自动检测地址。 |
+| `--epel`                | 在 RHEL 系列发行版上，如果缺少则安装 `epel-release`。                                                                                     |
+| `--no-epel`             | 在 RHEL 系列发行版上不安装 `epel-release`。                                                                                               |
+| `--restart-install`     | 丢弃中断运行遗留的已保存状态并重新开始。                                                                                                  |
+| `-h, --help`            | 显示包含所有可用选项的帮助信息。                                                                                                          |
+| `--dry-run`             | 显示将要安装的内容，但不实际执行。                                                                                                        |
+
+如果存在中断的全新安装遗留的已保存状态，脚本会从该状态继续，并保留已保存的设置。再次传入且取值不同的选项会先被列出：交互式运行会在 Resume / Start over / Cancel 菜单之前显示它们（Resume 保留已保存的值，Start over 使用新的值）；无人值守运行（`--yes`、`--quiet`）会在安装任何内容之前以退出码 1 停止，并保留已保存的状态。不带这些选项重新运行即可使用已保存的值继续，或添加 `--restart-install` 以使用新的值从头开始。密码、密钥和令牌在此列表中会被隐藏，只显示选项名称（安装程序仍会在最后的摘要中打印它生成的凭据）。如果某个 `BW_*` 密码变量（`BW_DB_PASSWORD`、`BW_UI_ADMIN_PASSWORD`、`BW_REDIS_PASSWORD`）与已保存的值冲突，而您想使用已保存的设置继续，请在重新运行前用 `unset` 取消该变量。
 
 **安装类型：**
 
@@ -2173,33 +2230,127 @@ sudo ./install-bunkerweb.sh --docker --full --yes --no-syslog
 
 **安全集成：**
 
-| 选项                | 描述                                               |
-| ------------------- | -------------------------------------------------- |
-| `--crowdsec`        | 安装并配置 CrowdSec 安全引擎。                     |
-| `--no-crowdsec`     | 跳过 CrowdSec 安装。                               |
-| `--crowdsec-appsec` | 安装带有 AppSec 组件的 CrowdSec（包括 WAF 功能）。 |
-| `--redis`           | 本地安装并配置 Redis。                             |
-| `--no-redis`        | 跳过 Redis 集成。                                  |
+| 选项                    | 描述                                               |
+| ----------------------- | -------------------------------------------------- |
+| `--crowdsec`            | 安装并配置 CrowdSec 安全引擎。                     |
+| `--no-crowdsec`         | 跳过 CrowdSec 安装。                               |
+| `--crowdsec-appsec`     | 安装带有 AppSec 组件的 CrowdSec（包括 WAF 功能）。 |
+| `--redis`               | 本地安装并配置 Redis。                             |
+| `--no-redis`            | 跳过 Redis 集成。                                  |
+| `--redis-flavor FLAVOR` | 本地安装的类型：`redis`（默认）或 `valkey`。       |
 
 **高级选项：**
 
-| 选项                        | 描述                                                             |
-| --------------------------- | ---------------------------------------------------------------- |
-| `--instances "IP1 IP2"` | 管理器/调度器模式下可选；可在安装后添加工作节点。 |
-| `--manager-ip IPs`          | 管理器/调度器 IP 白名单（在非交互模式下的工作节点中为必需）。    |
-| `--dns-resolvers "IP1 IP2"` | 自定义 DNS 解析器 IP（用于完整、管理器或工作节点安装）。         |
-| `--api-https`               | 为内部 API 通信启用 HTTPS（默认：仅 HTTP）。                     |
-| `--backup-dir PATH`         | 升级前存储自动备份的目录。                                       |
-| `--no-auto-backup`          | 跳过自动备份（您必须手动完成）。                                 |
-| `--redis-host HOST`         | 现有 Redis/Valkey 服务器的主机。                                 |
-| `--redis-port PORT`         | 现有 Redis/Valkey 服务器的端口。                                 |
-| `--redis-database DB`       | Redis 数据库编号。                                               |
-| `--redis-username USER`     | Redis 用户名（Redis 6+）。                                       |
-| `--redis-password PASS`     | Redis 密码。                                                     |
-| `--redis-ssl`               | 为 Redis 连接启用 SSL/TLS。                                      |
-| `--redis-no-ssl`            | 禁用 Redis 连接的 SSL/TLS。                                      |
-| `--redis-ssl-verify`        | 验证 Redis SSL 证书。                                            |
-| `--redis-no-ssl-verify`     | 不验证 Redis SSL 证书。                                          |
+| 选项                              | 描述                                                                                         |
+| --------------------------------- | -------------------------------------------------------------------------------------------- |
+| `--instances "IP1 IP2"`           | 以空格分隔的 BunkerWeb 实例列表（管理器/调度器模式下可选；可在安装后添加工作节点）。         |
+| `--manager-ip IPs`                | 管理器/调度器 IP 白名单（在非交互模式下的工作节点中为必需）。管理器只使用给出的第一个 IPv4。 |
+| `--dns-resolvers "IP1 IP2"`       | 自定义 DNS 解析器 IP（用于完整、管理器或工作节点安装）。                                     |
+| `--api-https`                     | 为内部 API 通信启用 HTTPS（默认：仅 HTTP）。                                                 |
+| `--backup-dir PATH`               | 升级前存储自动备份的目录。                                                                   |
+| `--no-auto-backup`                | 跳过自动备份（您必须手动完成）。                                                             |
+| `--redis-host HOST`               | 现有 Redis/Valkey 服务器的主机。                                                             |
+| `--redis-port PORT`               | 现有 Redis/Valkey 服务器的端口。                                                             |
+| `--redis-database DB`             | Redis 数据库编号。                                                                           |
+| `--redis-username USER`           | Redis 用户名（Redis 6+）。                                                                   |
+| `--redis-password PASS`           | Redis 密码。                                                                                 |
+| `--redis-bind IP`                 | 本地管理器安装的 Redis/Valkey 绑定地址（提示默认值：`0.0.0.0`）。                            |
+| `--redis-no-password`             | 当 Redis/Valkey 绑定到回环地址之外时，跳过自动生成的 `requirepass`。                         |
+| `--redis-maxmemory MB`            | 内存上限（MB）；`0` 或 `unlimited` 保持发行版默认值。                                        |
+| `--redis-maxmemory-policy POLICY` | 本地 Redis/Valkey 的淘汰策略（默认：`volatile-lru`）。                                       |
+| `--redis-ssl`                     | 为 Redis 连接启用 SSL/TLS。                                                                  |
+| `--redis-no-ssl`                  | 禁用 Redis 连接的 SSL/TLS。                                                                  |
+| `--redis-ssl-verify`              | 验证 Redis SSL 证书。                                                                        |
+| `--redis-no-ssl-verify`           | 不验证 Redis SSL 证书。                                                                      |
+
+**数据库选项（仅限 `--full` / `--manager`）：**
+
+此表适用于主机安装。使用 `--docker` 时，请参阅[使用 Docker Compose 选择数据库](#database-with-docker-compose)。
+
+| 选项                 | 描述                                                                                                      |
+| -------------------- | --------------------------------------------------------------------------------------------------------- |
+| `--database ENGINE`  | 策略：`mariadb` 或 `postgresql`（在本地自动安装）、`external`（使用现有的远程数据库）、`none`（SQLite）。 |
+| `--db-engine ENGINE` | 外部数据库引擎：`mariadb`、`mysql` 或 `postgresql`。单独设置时隐含 `--database external`。                |
+| `--db-host HOST`     | 外部数据库主机（FQDN 或 IP）。                                                                            |
+| `--db-port PORT`     | 外部数据库 TCP 端口（默认：`mariadb`/`mysql` 为 3306，`postgresql` 为 5432）。                            |
+| `--db-name NAME`     | 数据库名称（默认：`bw_db`）。                                                                             |
+| `--db-user USER`     | 数据库用户（默认：`bunkerweb`）。                                                                         |
+| `--db-password PASS` | 数据库密码：`--database external` 必需。规则：至少 8 个字符，不含引号、反斜杠或反引号。                   |
+| `--db-ssl`           | 外部数据库连接使用 SSL/TLS。                                                                              |
+| `--db-no-ssl`        | 外部数据库连接不使用 SSL/TLS。                                                                            |
+| `--db-ssl-verify`    | 验证外部数据库服务器证书。                                                                                |
+| `--db-no-ssl-verify` | 使用 SSL 但跳过证书验证。                                                                                 |
+| `--db-skip-probe`    | 不从此主机探测外部数据库的连通性。适用于本地未安装该引擎客户端，或数据库仅能从调度器所在网段访问的情况。  |
+
+**Web UI 管理员用户（仅限 `--full` / `--manager` / `--ui-only`）：**
+
+未提供任何 UI 管理员标志时，交互式安装器会为包含 UI 的安装类型提供 Web UI 管理员用户提示。默认答案取决于向导状态：向导被禁用时为**是**（管理器模式始终如此；其他模式在传入 `--no-wizard` 时如此），否则 UI 没有初始登录凭据；向导启用时为**否**，因为向导会在首次启动时收集管理员用户。即使启用了向导，操作员仍可选择预先创建管理员，这会跳过向导的管理员步骤。
+
+| 选项                       | 描述                                                                                                                                      |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `--ui-admin-user NAME`     | 使用此名称预先创建第一个 Web UI 管理员用户（跳过设置向导的管理员步骤）。                                                                  |
+| `--ui-admin-password PASS` | 管理员用户的密码。隐含创建管理员；省略时用户名默认为 `admin`。省略时自动生成。规则：至少 8 个字符，包含小写字母/大写字母/数字/特殊字符。  |
+| `--no-ui-admin`            | 完全跳过管理员用户创建提示。如果向导被禁用，则在通过其他方式配置凭据之前，UI 没有初始登录凭据。                                           |
+| `--ui-https-selfsigned`    | （`--manager`，或带 `--ui-direct` 的 `--full`）生成自签名证书并在 Web UI 监听器上启用 HTTPS。交互模式下对 `--full --ui-direct` 默认启用。 |
+| `--no-ui-https-selfsigned` | （`--manager`，或带 `--ui-direct` 的 `--full`）在 Web UI 监听器上禁用自签名 HTTPS。                                                       |
+
+**Web UI 与 API 监听器：**
+
+| 选项                  | 描述                                                                                                                         |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `--ui-direct`         | （仅限 `--full`）将 Web UI 直接暴露在其自己的端口上，而不是置于 BunkerWeb 之后。禁用向导。`--no-ui-reverse-proxy` 是其别名。 |
+| `--ui-reverse-proxy`  | （仅限 `--full`）保持 Web UI 位于 BunkerWeb 之后（默认）。                                                                   |
+| `--ui-listen-ip IP`   | （带 `--ui-direct` 的 `--full`）Web UI 绑定的 IPv4 地址（默认：主 IP）。                                                     |
+| `--ui-listen-port N`  | （带 `--ui-direct` 的 `--full`）Web UI 的 TCP 端口（默认：`7000`）。                                                         |
+| `--api-listen-ip IP`  | （`--full` 或 `--api-only`）API 服务绑定的 IPv4 地址（默认：`127.0.0.1`；设置为可访问的 IP 以对外暴露）。                    |
+| `--api-listen-port N` | （`--full` 或 `--api-only`）API 服务的 TCP 端口（默认：`8888`）。                                                            |
+
+**Docker 选项（配合 `--docker`）：**
+
+将 `--docker` 与安装类型组合使用，例如 `--docker --manager`。在已包含由该脚本生成的堆栈的目录中重新运行脚本，会就地升级该堆栈。
+
+| 选项                      | 描述                                                                      |
+| ------------------------- | ------------------------------------------------------------------------- |
+| `--docker`                | 部署 Docker Compose 堆栈，而不是在主机上安装软件包。                      |
+| `--autoconf`              | 添加 autoconf 集成（仅限 `--full`）。                                     |
+| `--no-autoconf`           | 不添加 autoconf 集成（默认）。                                            |
+| `--image-tag TAG`         | Docker 镜像标签（默认：由 `--version` 推导）。                            |
+| `--compose-dir PATH`      | `docker-compose.yml` 和 `.env` 所在的目录（默认：当前目录）。             |
+| `--syslog`, `--no-syslog` | （仅限 `--full`）收集或跳过 Web UI 本地日志，见上文。                     |
+| `--overwrite-compose`     | 备份并覆盖现有的 Compose 文件，不再询问。                                 |
+| `--install-docker`        | 如果缺少 Docker，则使用官方便捷脚本安装。                                 |
+| `--no-pull`               | 启动堆栈前跳过 `docker compose pull`。                                    |
+| `--docker-wait-timeout N` | 等待堆栈就绪的秒数（默认：`600`）。                                       |
+| `--http-port N`           | 主机 HTTP 端口（默认：`80`）。                                            |
+| `--https-port N`          | 主机 HTTPS/QUIC 端口（默认：`443`）。                                     |
+| `--api-port N`            | 内部工作节点 API 的主机端口（默认：`5000`）。                             |
+| `--ui-port N`             | 主机 Web UI 端口（默认：`7000`）。                                        |
+| `--fastapi-port N`        | API 服务的主机端口（默认：`8888`）。                                      |
+| `--api-token TOKEN`       | 共享 API 令牌，所有主机上相同。非交互式管理器、工作节点和调度器堆栈必需。 |
+| `--database ENGINE`       | （`--full` 和 `--manager`）`mariadb`（默认）、`mysql`、`postgresql` 或 `external`，见上文。`none` 会被拒绝。 |
+| `--database-uri URI`      | 外部 `DATABASE_URI`。非交互式调度器、Web UI 和 API 堆栈必需。与 `--full` 或 `--manager` 一起使用时，等同于 `--database external`。 |
+| `--db-*`                  | （`--full` 和 `--manager`）`--database external` 的连接选项，见数据库选项表。使用内置引擎时，只有 `--db-password` 适用。 |
+
+端口标志可让您在同一主机上运行多个堆栈。
+
+**通过环境变量传递密钥：**
+
+不要在命令行上传递密钥（`ps` 和 `set -x` 跟踪可能会显示它），请在运行脚本前将其导出。同时提供时，对应的标志优先。
+
+| 变量                   | 等同于                |
+| ---------------------- | --------------------- |
+| `BW_DB_PASSWORD`       | `--db-password`       |
+| `BW_UI_ADMIN_PASSWORD` | `--ui-admin-password` |
+| `BW_REDIS_PASSWORD`    | `--redis-password`    |
+| `BW_API_TOKEN`         | `--api-token`         |
+| `BW_DATABASE_URI`      | `--database-uri`      |
+
+!!! warning "外部数据库说明"
+
+    - 非交互模式下，`--database external` 需要 `--db-engine`、`--db-host` 和 `--db-password`。`--db-name` 和 `--db-user` 有默认值。
+    - 在生产环境中，请始终将 `--db-ssl` 与 `--db-ssl-verify` 搭配使用。`--db-no-ssl-verify` 会接受未经验证的证书，使通道暴露于主动中间人攻击之下。
+    - 构建 DSN 后，安装器会探测一次连通性。如果本地未安装该引擎客户端（`mariadb` / `mysql` / `psql`），它会发出警告并跳过探测。如果探测运行但失败，交互模式会询问是否仍写入 DSN；非交互模式会中止，除非设置了 `--db-skip-probe`。
+    - 在运行命令之前，请将下面示例中的 `YourStrongDbPassword` / `YourStrongUiPassw0rd!` 替换为来自密钥管理器的值。
 
 **用法示例：**
 
@@ -2210,13 +2361,13 @@ sudo ./install-bunkerweb.sh
 # 使用默认设置进行非交互式安装（完整堆栈，启用向导）
 sudo ./install-bunkerweb.sh --yes
 
-# 安装一个不带设置向导的工作节点
+# 以交互方式安装一个不带设置向导的工作节点
 sudo ./install-bunkerweb.sh --worker --no-wizard
 
 # 安装一个特定版本
-sudo ./install-bunkerweb.sh --version 1.6.18
+sudo ./install-bunkerweb.sh --version 1.6.19
 
-# 带有远程工作实例的管理器设置（需要 instances）
+# 带有远程工作实例的管理器设置（安装时可选）
 sudo ./install-bunkerweb.sh --manager --instances "192.168.1.10 192.168.1.11"
 
 # 具有内部 HTTPS API 通信的管理器
@@ -2228,8 +2379,29 @@ sudo ./install-bunkerweb.sh --worker --dns-resolvers "1.1.1.1 1.0.0.1" --api-htt
 # 带有 CrowdSec 和 AppSec 的完整安装
 sudo ./install-bunkerweb.sh --crowdsec-appsec
 
+# 通过 CLI 启用 CrowdSec 的管理器安装
+sudo ./install-bunkerweb.sh --manager --crowdsec
+
 # 使用现有 Redis 服务器的完整安装
 sudo ./install-bunkerweb.sh --redis-host redis.example.com --redis-password "your-strong-password"
+
+# 针对现有外部 MariaDB 的完整安装
+sudo ./install-bunkerweb.sh --yes --no-wizard \
+    --database external --db-engine mariadb \
+    --db-host mariadb.example.com --db-port 3306 \
+    --db-name bw_db --db-user bunkerweb --db-password 'YourStrongDbPassword' \
+    --db-ssl --db-ssl-verify \
+    --ui-admin-user admin --ui-admin-password 'YourStrongUiPassw0rd!'
+
+# 针对现有外部 PostgreSQL 的完整安装
+sudo ./install-bunkerweb.sh --yes --no-wizard \
+    --database external --db-engine postgresql \
+    --db-host pg.example.com --db-port 5432 \
+    --db-name bw_db --db-user bunkerweb --db-password 'YourStrongDbPassword' \
+    --ui-admin-user admin --ui-admin-password 'YourStrongUiPassw0rd!'
+
+# 在完整安装时预先创建管理员用户（结束时会打印随机密码）
+sudo ./install-bunkerweb.sh --no-wizard --ui-admin-user admin
 
 # 静默非交互式安装
 sudo ./install-bunkerweb.sh --quiet --yes
@@ -2240,20 +2412,29 @@ sudo ./install-bunkerweb.sh --dry-run
 # 在简易安装期间启用 API（非交互式）
 sudo ./install-bunkerweb.sh --yes --api
 
-# 错误：CrowdSec 不能用于工作节点安装
+# 错误：CrowdSec 不能用于工作节点、仅调度器、仅 UI 或仅 API 安装
 # sudo ./install-bunkerweb.sh --worker --crowdsec  # 这将失败
 
-# --instances 列表是可选的：未配置工作节点时，管理器会给出警告。
-# sudo ./install-bunkerweb.sh --manager --yes
+# 错误：API 服务不适用于工作节点安装
+# sudo ./install-bunkerweb.sh --worker --api  # 这将失败
+
+# 管理器非交互式安装且没有初始工作节点（安装器会给出警告；稍后再添加工作节点）
+sudo ./install-bunkerweb.sh --manager --yes
+
+# 安装仅 API 模式
+sudo ./install-bunkerweb.sh --api-only
+
+# 启用 API 服务的管理器
+sudo ./install-bunkerweb.sh --manager --instances "192.168.1.10 192.168.1.11" --api
 ```
 
 !!! warning "关于选项兼容性的重要说明"
 
     **CrowdSec 限制：**
 
-    - CrowdSec 选项（`--crowdsec`、`--crowdsec-appsec`）兼容 `--full`（默认）和 `--manager`。
-    - CrowdSec 交互式提示仅在完整堆栈模式显示；管理器模式请使用 CLI 选项。
-    - 不兼容 `--worker`、`--scheduler-only`、`--ui-only` 或 `--api-only`。
+    - CrowdSec 选项（`--crowdsec`、`--crowdsec-appsec`）兼容 `--full`（默认）和 `--manager` 安装类型
+    - CrowdSec 交互式提示仅在完整堆栈模式显示；管理器模式请使用 CLI 选项
+    - 它们不能与 `--worker`、`--scheduler-only`、`--ui-only` 或 `--api-only` 安装一起使用
 
     **Redis 限制：**
 
@@ -2267,13 +2448,15 @@ sudo ./install-bunkerweb.sh --yes --api
     - 使用 `--api-only` 进行专用的 API 服务安装
 
     **Instances 要求：**
+
     - `--instances` 选项仅对 `--manager` 和 `--scheduler-only` 安装类型有效
-    - 安装时实例列表是可选的；如果为空，安装程序会给出警告，可稍后添加工作节点。
+    - 安装时该列表是可选的；如果为空，安装器会给出警告，您可以稍后再添加工作节点
     - 格式：`--instances "192.168.1.10 192.168.1.11 192.168.1.12"`
 
     **交互式与非交互式：**
+
     - 交互模式（默认）将提示输入缺失的必需值
-    - 非交互模式（`--yes`）要求通过命令行提供所有必要的选项
+    - 非交互模式（`--yes`）仍然要求提供无法安全地使用默认值的项，例如工作节点安装的 `--manager-ip`，以及外部数据库所需的最少字段（`--db-engine`、`--db-host` 和 `--db-password`）
 
 #### CrowdSec 与脚本的集成 {#crowdsec-integration-with-the-script}
 
@@ -2333,9 +2516,20 @@ sudo ./install-bunkerweb.sh --yes --api
 
 #### 安装后
 
-根据您在安装过程中的选择：
+安装完成后，脚本会提供针对所选模式的后续步骤，帮助您开始使用 BunkerWeb 部署。
 
-**启用设置向导：**
+**安装模式概览：**
+
+| 模式     | 组件                    | 端口                                                                                                                   | 配置文件                                                                                                                |
+| -------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| 完整堆栈 | BunkerWeb + 调度器 + UI | HTTP/HTTPS (80/443)，UI (7000，位于 BunkerWeb 之后，使用 `--ui-direct` 时除外)，内部 API (5000)，可选：外部 API (8888) | `/etc/bunkerweb/variables.env`、`/etc/bunkerweb/scheduler.env`、`/etc/bunkerweb/ui.env`，可选：`/etc/bunkerweb/api.env` |
+| 管理器   | 调度器 + UI             | UI (7000，默认仅限本地)，可选：外部 API (8888)；通过 5000 端口访问工作节点的内部 API                                   | `/etc/bunkerweb/variables.env`、`/etc/bunkerweb/scheduler.env`、`/etc/bunkerweb/ui.env`，可选：`/etc/bunkerweb/api.env` |
+| 工作节点 | 仅 BunkerWeb            | HTTP/HTTPS (80/443)，内部 API (5000，仅限管理器 IP)                                                                    | `/etc/bunkerweb/variables.env`                                                                                          |
+| 仅调度器 | 调度器                  | 无；通过 5000 端口访问工作节点的内部 API                                                                               | `/etc/bunkerweb/variables.env`、`/etc/bunkerweb/scheduler.env`                                                          |
+| 仅 UI    | Web UI                  | UI (7000)                                                                                                              | `/etc/bunkerweb/variables.env`、`/etc/bunkerweb/ui.env`                                                                 |
+| 仅 API   | 外部 API                | API (8888，默认仅限本地)                                                                                               | `/etc/bunkerweb/variables.env`、`/etc/bunkerweb/api.env`                                                                |
+
+**启用设置向导（仅限完整堆栈）：**
 
 1.  在以下地址访问设置向导：`https://your-server-ip/setup`
 2.  按照引导配置来设置您的第一个受保护的服务
@@ -2343,13 +2537,21 @@ sudo ./install-bunkerweb.sh --yes --api
 
 **未启用设置向导：**
 
-1.  编辑 `/etc/bunkerweb/variables.env` 来手动配置 BunkerWeb
-2.  添加您的服务器设置和受保护的服务
-3.  重启调度器：`sudo systemctl restart bunkerweb-scheduler`
+根据您的安装类型：
 
-### 使用软件包管理器安装
+- **完整堆栈**：编辑 `/etc/bunkerweb/variables.env` 配置 BunkerWeb 设置，然后重新加载调度器，它会重新生成配置并重新加载 BunkerWeb：`sudo systemctl reload bunkerweb-scheduler`。修改 `DATABASE_URI` 或调度器选项（如 `HEALTHCHECK_INTERVAL`、`RELOAD_MIN_TIMEOUT` 或调度器日志设置）后，请改为重启（`sudo systemctl restart bunkerweb bunkerweb-scheduler`），因为调度器仅在启动时读取这些设置。
+- **管理器**：如果安装期间没有配置数据库，请为调度器和 Web UI 配置共享的数据库连接（`DATABASE_URI`）。Web UI 默认监听 `127.0.0.1:7000`；请通过反向代理、SSH 隧道或修改 `LISTEN_ADDR` 有意地对外暴露它。
+- **工作节点**：编辑 `/etc/bunkerweb/variables.env` 配置 BunkerWeb 设置，然后重启：`sudo systemctl restart bunkerweb`
+- **仅调度器**：在 `/etc/bunkerweb/scheduler.env` 中配置 `DATABASE_URI`，然后重启：`sudo systemctl restart bunkerweb-scheduler`
+- **仅 UI**：在 `/etc/bunkerweb/ui.env` 中配置 `DATABASE_URI`，然后重启：`sudo systemctl restart bunkerweb-ui`
+- **仅 API**：在 `/etc/bunkerweb/api.env` 中配置 `DATABASE_URI`，然后重启：`sudo systemctl restart bunkerweb-api`
 
-在 Debian、Ubuntu 和 RHEL 上，请**先安装 NGINX 1.30.7，再安装 BunkerWeb**。请使用[官方 NGINX 仓库](https://nginx.org/en/linux_packages.html)的预构建包。从源代码编译 NGINX 或使用来自不同仓库的包将无法与 BunkerWeb 的官方预构建包一起工作。但是，您可以选择从源代码构建 BunkerWeb。
+!!! info "数据库配置"
+    独立的管理器、调度器、UI 和 API 部署需要使用 `DATABASE_URI` 设置的共享数据库。当简易安装脚本为完整堆栈或管理器模式安装或配置数据库时，会将 `DATABASE_URI` 写入 `/etc/bunkerweb/variables.env`；否则请在服务环境文件中手动设置。格式为：`mariadb+pymysql://user:password@host:port/database`（或 `postgresql://`、`mysql+pymysql://`、`sqlite:////path/to/db.sqlite`）。
+
+### 使用软件包管理器安装 {#installation-using-package-manager}
+
+在 Debian、Ubuntu 和 RHEL 上，请**先安装 NGINX 1.30.8，再安装 BunkerWeb**。请使用[官方 NGINX 仓库](https://nginx.org/en/linux_packages.html)的预构建包。从源代码编译 NGINX 或使用来自不同仓库的包将无法与 BunkerWeb 的官方预构建包一起工作。但是，您可以选择从源代码构建 BunkerWeb。
 
 === "Debian Bookworm/Trixie"
 
@@ -2364,11 +2566,11 @@ sudo ./install-bunkerweb.sh --yes --api
     | sudo tee /etc/apt/sources.list.d/nginx.list
     ```
 
-    您现在应该能够安装 NGINX 1.30.7：
+    您现在应该能够安装 NGINX 1.30.8：
 
     ```shell
     sudo apt update && \
-    sudo apt install -y --allow-downgrades nginx=1.30.7-1~$(lsb_release -cs)
+    sudo apt install -y --allow-downgrades nginx=1.30.8-1~$(lsb_release -cs)
     ```
 
     !!! example "禁用设置向导"
@@ -2378,12 +2580,12 @@ sudo ./install-bunkerweb.sh --yes --api
         export UI_WIZARD=no
         ```
 
-    最后安装 BunkerWeb 1.6.18：
+    最后安装 BunkerWeb 1.6.19：
 
     ```shell
     curl -s https://repo.bunkerweb.io/install/script.deb.sh | sudo bash && \
     sudo apt update && \
-    sudo -E apt install -y --allow-downgrades bunkerweb=1.6.18
+    sudo -E apt install -y --allow-downgrades bunkerweb=1.6.19
     ```
 
     要防止在执行 `apt upgrade` 时升级 NGINX 和/或 BunkerWeb 包，您可以使用以下命令：
@@ -2405,11 +2607,11 @@ sudo ./install-bunkerweb.sh --yes --api
     | sudo tee /etc/apt/sources.list.d/nginx.list
     ```
 
-    您现在应该能够安装 NGINX 1.30.7：
+    您现在应该能够安装 NGINX 1.30.8：
 
     ```shell
     sudo apt update && \
-    sudo apt install -y --allow-downgrades nginx=1.30.7-1~$(lsb_release -cs)
+    sudo apt install -y --allow-downgrades nginx=1.30.8-1~$(lsb_release -cs)
     ```
 
     !!! example "禁用设置向导"
@@ -2419,12 +2621,12 @@ sudo ./install-bunkerweb.sh --yes --api
         export UI_WIZARD=no
         ```
 
-    最后安装 BunkerWeb 1.6.18：
+    最后安装 BunkerWeb 1.6.19：
 
     ```shell
     curl -s https://repo.bunkerweb.io/install/script.deb.sh | sudo bash && \
     sudo apt update && \
-    sudo -E apt install -y --allow-downgrades bunkerweb=1.6.18
+    sudo -E apt install -y --allow-downgrades bunkerweb=1.6.19
     ```
 
     要防止在执行 `apt upgrade` 时升级 NGINX 和/或 BunkerWeb 包，您可以使用以下命令：
@@ -2442,9 +2644,12 @@ sudo ./install-bunkerweb.sh --yes --api
         sudo dnf config-manager setopt updates-testing.enabled=1
         ```
 
-    在 Fedora 发布 NGINX 1.30.7 之前，Fedora 43、44 和 45 的 BunkerWeb 软件包需要使用 Fedora 仓库中的 NGINX 1.30.6。
+    Fedora 尚未提供 NGINX 1.30.8。Fedora 44 和 45 的 BunkerWeb 软件包需要使用 Fedora 仓库中的 NGINX 1.30.7，Fedora 43 则需要使用 NGINX 1.30.6。
 
     ```shell
+    # Fedora 44 和 45
+    sudo dnf install -y --allowerasing nginx-1.30.7
+    # Fedora 43
     sudo dnf install -y --allowerasing nginx-1.30.6
     ```
 
@@ -2455,12 +2660,12 @@ sudo ./install-bunkerweb.sh --yes --api
         export UI_WIZARD=no
         ```
 
-    最后安装 BunkerWeb 1.6.18：
+    最后安装 BunkerWeb 1.6.19：
 
     ```shell
     curl -s https://repo.bunkerweb.io/install/script.rpm.sh | sudo bash && \
 	sudo dnf makecache && \
-	sudo -E dnf install -y --allowerasing bunkerweb-1.6.18
+	sudo -E dnf install -y --allowerasing bunkerweb-1.6.19
     ```
 
     要防止在执行 `dnf upgrade` 时升级 NGINX 和/或 BunkerWeb 包，您可以使用以下命令：
@@ -2492,11 +2697,19 @@ sudo ./install-bunkerweb.sh --yes --api
     module_hotfixes=true
     ```
 
-    您现在应该能够安装 NGINX 1.30.7：
+    您现在应该能够安装 NGINX 1.30.8：
 
     ```shell
-    sudo dnf install --allowerasing nginx-1.30.7
+    sudo dnf install --allowerasing nginx-1.30.8
     ```
+
+    `bunkerweb` 软件包依赖 `ssdeep-libs`，该软件包仅在 EPEL 仓库中提供，因此请先启用它：
+
+    ```shell
+    sudo dnf install -y epel-release
+    ```
+
+    在 Red Hat Enterprise Linux 本身上，默认仓库中没有 `epel-release`：请按照 [EPEL 文档](https://docs.fedoraproject.org/en-US/epel/getting-started/)中的说明安装 EPEL 发布包。
 
     !!! example "禁用设置向导"
         如果您不希望在安装 BunkerWeb 时使用 Web UI 的设置向导，请导出以下变量：
@@ -2505,22 +2718,23 @@ sudo ./install-bunkerweb.sh --yes --api
         export UI_WIZARD=no
         ```
 
-    最后安装 BunkerWeb 1.6.18：
+    最后安装 BunkerWeb 1.6.19：
 
     ```shell
     curl -s https://repo.bunkerweb.io/install/script.rpm.sh | sudo bash && \
-    sudo dnf check-update && \
-    sudo -E dnf install -y --allowerasing bunkerweb-1.6.18
+    sudo dnf makecache && \
+    sudo -E dnf install -y --allowerasing bunkerweb-1.6.19
     ```
 
-    要防止在执行 `dnf upgrade` 时升级 NGINX 和/或 BunkerWeb 包，您可以使用以下命令：
+    要防止在执行 `dnf upgrade` 时升级 NGINX 和/或 BunkerWeb 包，您可以使用以下命令，它会先安装 `dnf` 的 `versionlock` 插件：
 
     ```shell
+    sudo dnf install -y python3-dnf-plugin-versionlock && \
     sudo dnf versionlock add nginx && \
     sudo dnf versionlock add bunkerweb
     ```
 
-### 配置和服务
+### 配置和服务 {#configuration-and-service}
 
 BunkerWeb 的手动配置是通过编辑 `/etc/bunkerweb/variables.env` 文件来完成的：
 
@@ -2532,13 +2746,261 @@ MY_SETTING_2=value2
 
 安装后，BunkerWeb 带有三个服务 `bunkerweb`、`bunkerweb-scheduler` 和 `bunkerweb-ui`，您可以使用 `systemctl` 来管理它们。
 
-如果您手动编辑了 BunkerWeb 的配置（使用 `/etc/bunkerweb/variables.env`），重启 `bunkerweb-scheduler` 服务就足以生成并重新加载配置，而不会有任何停机时间。但在某些情况下（例如更改监听端口），您可能需要重启 `bunkerweb` 服务。
+如果您手动编辑了 BunkerWeb 的配置（使用 `/etc/bunkerweb/variables.env`），重新加载 `bunkerweb-scheduler` 服务（`sudo systemctl reload bunkerweb-scheduler`）就足以生成并重新加载配置，而不会有任何停机时间；重启也可以。但在某些情况下（例如更改监听端口），您可能需要重启 `bunkerweb` 服务。
 
 `bunkerweb` 服务的入口点还会在正常设置流程之外，直接读取以下变量：
 
 | 设置                     | 描述                                                                                                                                    | 可选值        | 默认值 |
 | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- | ------------- | ------ |
 | `KEEP_CONFIG_ON_RESTART` | 重启 `bunkerweb` 服务时保留之前生成的配置，而不是重新渲染加载配置。如果保留的配置无法启动，实例会回退到加载配置，直到调度器推送最新配置。从环境变量或 `/etc/bunkerweb/variables.env` 读取，绝不从数据库读取。 | `yes` 或 `no` | `no`   |
+
+### 配置管理 (Ansible, Puppet)
+
+BunkerWeb 没有官方的 Ansible 角色或 Puppet 模块，原先的 `bunkerity/bunkerweb-ansible` 角色已归档，不再维护。下面的示例已在 Ubuntu 24.04 和 Rocky Linux 9 上使用 ansible-core 2.16 与 2.14 以及 OpenVox (Puppet) 8 测试过，测试使用默认的 SQLite 数据库。请将它们作为起点，并根据您的环境进行调整。
+
+示例假设 NGINX 和 BunkerWeb 的软件包仓库已按[使用软件包管理器安装](#installation-using-package-manager)中的步骤配置好，RHEL 系列还需要 EPEL。在 Debian 和 Ubuntu 目标主机上，Ansible 的 `apt` 模块还需要 `python3-apt`。
+
+无论使用哪种工具，自动化都必须：
+
+- **在同一个事务中安装 NGINX 和 BunkerWeb。** `bunkerweb` 软件包要求精确匹配的 NGINX 版本，因此在软件包被锁定时，分两次单独安装会在升级时失败。
+- **锁定这两个软件包，并在每次升级后重新锁定。** apt 在升级被锁定的软件包时会取消其锁定。在 RHEL 系列上，示例管理名称恰好为 `nginx` 和 `bunkerweb` 的每一条锁定条目，无论其形式如何（例如 `nginx-1.*` 或 `nginx-[12].*`），每次运行都会将它们改写为已安装的版本，其他软件包的锁定保持不变。因此每次运行都要在安装步骤之后设置锁定。示例编辑插件配置所使用的列表文件（`/etc/dnf/plugins/versionlock.conf` 中的 `locklist`）。
+- **在安装环境中设置 `UI_WIZARD=no`**，以跳过设置向导。
+- **在软件包之后写入 `/etc/bunkerweb/variables.env`**，作为完整文件，所有者为 `root:nginx`，权限为 `0660`。软件包的安装脚本会重置 `/etc/bunkerweb` 的所有者并创建一个占位文件，您的文件会将其替换。
+- **只通过重启 `bunkerweb-scheduler` 应用更改，示例就是这样做的。** 调度器在启动时读取 `variables.env`，因此这会应用调度器处理的设置，包括它仅在启动时读取的设置（例如 `DATABASE_URI`），而重载不会应用这些设置。重启期间 NGINX 继续提供服务，由调度器重新加载它。[配置和服务](#configuration-and-service)中说明的例外情况，即更改监听端口和 `KEEP_CONFIG_ON_RESTART`，仍然需要重启 `bunkerweb`，示例不会这样做。全新安装后立即重启可能需要约 40 秒（日志会显示 `Timeout while waiting scheduler to stop`），这是正常现象。
+
+重启成功后，示例会把已应用文件的 SHA-256 记录在 `/var/lib/bunkerweb-cm/variables.env.sha256` 中（示例会将 `/var/lib/bunkerweb-cm` 创建为 `root:root 0700`，并在每次运行时强制保持），并在 `variables.env` 与其不再一致或该文件缺失时重启，因此中途中断的运行会由下一次运行完成。删除该文件会强制下一次运行重启一次。如果该文件不是 root 所有的常规文件，也会重启。示例从不重启 `bunkerweb`，因此更改监听端口仍需手动执行该重启。在没有更改的重新运行中，Ansible 报告 `changed=0`，Puppet 以 0 退出（使用 `--detailed-exitcodes` 时，2 表示它做了更改）。
+
+=== "Ansible"
+
+    ```yaml
+    # BunkerWeb Linux packages: install, hold, configure. Run: ansible-playbook bunkerweb.yml
+    # Assumes the nginx.org and BunkerWeb repositories (and epel-release on RHEL family) are already set up.
+    - hosts: all
+      become: true
+      vars:
+        nginx_version: "1.30.8"
+        bunkerweb_version: "1.6.19"
+        bunkerweb_settings: # the whole /etc/bunkerweb/variables.env
+          MULTISITE: "yes"
+          SERVER_NAME: ""
+          HTTP_PORT: "80"
+          HTTPS_PORT: "443"
+          API_LISTEN_IP: "127.0.0.1"
+          DNS_RESOLVERS: "86.54.11.100 86.54.11.200 1.1.1.1 1.0.0.1"
+      tasks:
+        # BunkerWeb depends on an exact nginx version: install both in ONE transaction, even when they are held.
+        - name: Install nginx and BunkerWeb (Debian family)
+          ansible.builtin.apt:
+            name: ["nginx={{ nginx_version }}-1~{{ ansible_facts['distribution_release'] }}", "bunkerweb={{ bunkerweb_version }}"]
+            allow_downgrade: true
+            allow_change_held_packages: true
+          environment: { UI_WIZARD: "no" } # skips the setup wizard
+          when: ansible_facts['os_family'] == 'Debian'
+        - name: Hold both packages (Debian family)
+          ansible.builtin.dpkg_selections: { name: "{{ item }}", selection: hold }
+          loop: [nginx, bunkerweb]
+          when: ansible_facts['os_family'] == 'Debian'
+
+        - name: Install nginx and BunkerWeb (RHEL family)
+          ansible.builtin.dnf:
+            name: [python3-dnf-plugin-versionlock, "nginx-{{ nginx_version }}", "bunkerweb-{{ bunkerweb_version }}"]
+            allowerasing: true
+            allow_downgrade: true
+            disable_plugin: [versionlock] # an existing lock would block the version change
+          environment: { UI_WIZARD: "no" }
+          when: ansible_facts['os_family'] == 'RedHat'
+        - name: Lock exactly nginx and BunkerWeb at the installed versions (RHEL family)
+          ansible.builtin.shell: |
+            set -e
+            # The versionlock list: the "locklist" setting of the [main] section, read as an INI parser reads it (a missing one fails the run).
+            lockfile=$(python3 -c 'import configparser as c,sys;p=c.ConfigParser(strict=False,interpolation=None,delimiters="=");p.read_file(open(sys.argv[1]));print(p.get("main","locklist"))' /etc/dnf/plugins/versionlock.conf)
+            [ "${lockfile#/}" != "$lockfile" ] || { echo "versionlock: locklist must be an absolute path, got: $lockfile" >&2; exit 1; }
+            lockfile=$(readlink -f "$lockfile") # edit the real file, never a symlink to it
+            [ -f "$lockfile" ] || { echo "versionlock: $lockfile is not a regular file" >&2; exit 1; }
+            for pass in 1 2; do
+              installed=$(rpm -q --qf '%{NAME}-%{EPOCHNUM}:%{VERSION}-%{RELEASE}.*\n' nginx bunkerweb)
+              list=$(dnf versionlock list)
+              # these two packages in any form, not nginx-module-*; grep status 1 is "no match", anything else fails the run
+              locked=$(printf '%s\n' "$list" | grep -E '^!?(nginx|bunkerweb)([^-A-Za-z0-9_]|-[^A-Za-z]|$)' || [ $? = 1 ])
+              [ "$(printf '%s\n' "$locked" | sort)" = "$(printf '%s\n' "$installed" | sort)" ] && exit 0
+              [ $pass = 2 ] && { echo "versionlock entries left: $locked" >&2; exit 1; }
+              # Build the complete new list in a copy (same directory, owner, mode and SELinux context), then publish it with one
+              # rename: a read error leaves the list untouched, and the packages are never unlocked. The old entries are removed by
+              # exact text: "dnf versionlock delete" reads nginx* as a glob and drops nginx-module-* locks too.
+              tmp=$(mktemp "$lockfile.XXXXXX"); trap 'rm -f "$tmp"' EXIT
+              cp -a "$lockfile" "$tmp"
+              printf '%s\n' "$locked" | grep -vxFf - "$lockfile" >"$tmp" || [ $? = 1 ]
+              printf '%s\n' "$installed" >>"$tmp"
+              mv "$tmp" "$lockfile"
+              echo "locks replaced"
+            done
+          register: lock
+          changed_when: "'locks replaced' in lock.stdout"
+          when: ansible_facts['os_family'] == 'RedHat'
+
+        - name: Write variables.env, after the package (its install script resets ownership)
+          ansible.builtin.copy:
+            dest: /etc/bunkerweb/variables.env
+            content: |
+              {% for key, value in bunkerweb_settings.items() %}
+              {{ key }}={{ value }}
+              {% endfor %}
+            owner: root
+            group: nginx
+            mode: "0660"
+        - name: Enable and start BunkerWeb
+          ansible.builtin.service: { name: "{{ item }}", state: started, enabled: true }
+          loop: [bunkerweb, bunkerweb-scheduler]
+        # Record what was applied, not what was written: restart the scheduler when the SHA-256 of variables.env differs
+        # from the one stored after the last successful restart, so a run that stopped half way is finished by the next one.
+        # The marker lives in a directory of its own: the package gives /var/lib/bunkerweb to nginx, and root must not write there.
+        # A restart, not a reload: the scheduler reads variables.env when it starts, and a reload sent while it is
+        # still starting is ignored. This does not restart bunkerweb (the scheduler reloads it): a change of listening
+        # ports still needs "systemctl restart bunkerweb".
+        - name: Create the marker directory, root only
+          ansible.builtin.file: { path: /var/lib/bunkerweb-cm, state: directory, owner: root, group: root, mode: "0700" }
+        - name: Apply the settings
+          ansible.builtin.shell: |
+            set -e
+            dir=/var/lib/bunkerweb-cm
+            applied=$dir/variables.env.sha256
+            now=$(sha256sum /etc/bunkerweb/variables.env)
+            # Trust the marker only as a regular file owned by root, never a symlink or a file planted before the directory was secured.
+            [ -f $applied ] && [ ! -L $applied ] && [ "$(stat -c %u $applied)" = 0 ] && [ "$now" = "$(cat $applied)" ] && exit 0
+            systemctl restart bunkerweb-scheduler
+            tmp=$(mktemp $dir/.sha256.XXXXXX)
+            echo "$now" >$tmp
+            mv -fT $tmp $applied # a rename replaces a symlink instead of writing through it
+            echo restarted
+          register: apply
+          changed_when: "'restarted' in apply.stdout"
+    ```
+
+    将其保存为 `bunkerweb.yml` 并运行：
+
+    ```shell
+    ansible-playbook -i <inventory> bunkerweb.yml
+    ```
+
+=== "Puppet"
+
+    ```puppet
+    # BunkerWeb Linux packages: install, hold, configure. Run: puppet apply bunkerweb.pp
+    # Assumes the nginx.org and BunkerWeb repositories (and epel-release on RHEL family) are already set up.
+    $nginx_version     = '1.30.8'
+    $bunkerweb_version = '1.6.19'
+    $settings = { # the whole /etc/bunkerweb/variables.env
+      'MULTISITE'     => 'yes',
+      'SERVER_NAME'   => '',
+      'HTTP_PORT'     => '80',
+      'HTTPS_PORT'    => '443',
+      'API_LISTEN_IP' => '127.0.0.1',
+      'DNS_RESOLVERS' => '86.54.11.100 86.54.11.200 1.1.1.1 1.0.0.1',
+    }
+
+    Exec { provider => shell, path => ['/usr/bin', '/bin', '/usr/sbin'] }
+
+    # BunkerWeb depends on an exact nginx version: install both in ONE transaction, even when they are held.
+    # That needs an exec: a package resource cannot pass UI_WIZARD=no (skips the setup wizard) or change held packages.
+    if $facts['os']['family'] == 'Debian' {
+      $nginx_pkg = "nginx=${nginx_version}-1~${facts['os']['distro']['codename']}"
+      $install   = "apt-get install -y --allow-downgrades --allow-change-held-packages ${nginx_pkg} bunkerweb=${bunkerweb_version}"
+      $installed = "test \"$(dpkg-query -W -f='\${Version} ' bunkerweb nginx)\" = \"${bunkerweb_version} ${nginx_version}-1~${facts['os']['distro']['codename']} \""
+      $hold      = 'apt-mark hold nginx bunkerweb'
+      $held      = 'apt-mark showhold | grep -qx nginx && apt-mark showhold | grep -qx bunkerweb'
+    } else {
+      $install   = "dnf install -y --allowerasing --disableplugin=versionlock python3-dnf-plugin-versionlock nginx-${nginx_version} bunkerweb-${bunkerweb_version}"
+      $installed = "rpm -q python3-dnf-plugin-versionlock nginx-${nginx_version} bunkerweb-${bunkerweb_version}"
+      # The lock entries of exactly nginx and bunkerweb, in any form, must equal the installed versions. CHECK=1 only checks.
+      $lock = @(LOCK)
+        set -e
+        # The versionlock list: the "locklist" setting of the [main] section, read as an INI parser reads it (a missing one fails the run).
+        lockfile=$(python3 -c 'import configparser as c,sys;p=c.ConfigParser(strict=False,interpolation=None,delimiters="=");p.read_file(open(sys.argv[1]));print(p.get("main","locklist"))' /etc/dnf/plugins/versionlock.conf)
+        [ "${lockfile#/}" != "$lockfile" ] || { echo "versionlock: locklist must be an absolute path, got: $lockfile" >&2; exit 1; }
+        lockfile=$(readlink -f "$lockfile") # edit the real file, never a symlink to it
+        [ -f "$lockfile" ] || { echo "versionlock: $lockfile is not a regular file" >&2; exit 1; }
+        for pass in 1 2; do
+          installed=$(rpm -q --qf '%{NAME}-%{EPOCHNUM}:%{VERSION}-%{RELEASE}.*\n' nginx bunkerweb)
+          list=$(dnf versionlock list)
+          # these two packages in any form, not nginx-module-*; grep status 1 is "no match", anything else fails the run
+          locked=$(printf '%s\n' "$list" | grep -E '^!?(nginx|bunkerweb)([^-A-Za-z0-9_]|-[^A-Za-z]|$)' || [ $? = 1 ])
+          [ "$(printf '%s\n' "$locked" | sort)" = "$(printf '%s\n' "$installed" | sort)" ] && exit 0
+          [ -n "$CHECK" ] && exit 1
+          [ $pass = 2 ] && { echo "versionlock entries left: $locked" >&2; exit 1; }
+          # Build the complete new list in a copy (same directory, owner, mode and SELinux context), then publish it with one
+          # rename: a read error leaves the list untouched, and the packages are never unlocked. The old entries are removed by
+          # exact text: "dnf versionlock delete" reads nginx* as a glob and drops nginx-module-* locks too.
+          tmp=$(mktemp "$lockfile.XXXXXX"); trap 'rm -f "$tmp"' EXIT
+          cp -a "$lockfile" "$tmp"
+          printf '%s\n' "$locked" | grep -vxFf - "$lockfile" >"$tmp" || [ $? = 1 ]
+          printf '%s\n' "$installed" >>"$tmp"
+          mv "$tmp" "$lockfile"
+          echo "locks replaced"
+        done
+        |- LOCK
+      $hold      = $lock
+      $held      = "CHECK=1\n${lock}"
+    }
+
+    exec { 'install':
+      command     => $install,
+      unless      => $installed,
+      environment => ['UI_WIZARD=no', 'DEBIAN_FRONTEND=noninteractive'],
+      timeout     => 900,
+    }
+    exec { 'hold':
+      command => $hold,
+      unless  => $held,
+      require => Exec['install'],
+    }
+    # After the package: its install script resets ownership under /etc/bunkerweb.
+    file { '/etc/bunkerweb/variables.env':
+      owner   => 'root',
+      group   => 'nginx',
+      mode    => '0660',
+      content => join($settings.map |$key, $value| { "${key}=${value}\n" }, ''),
+      require => Exec['hold'],
+    }
+    service { 'bunkerweb':
+      ensure  => running,
+      enable  => true,
+      require => Exec['install'],
+    }
+    service { 'bunkerweb-scheduler':
+      ensure  => running,
+      enable  => true,
+      require => Exec['install'],
+    }
+    # Record what was applied, not what was written: restart the scheduler when the SHA-256 of variables.env differs from
+    # the one stored after the last successful restart, so a run that stopped half way is finished by the next one.
+    # The marker lives in a directory of its own: the package gives /var/lib/bunkerweb to nginx, and root must not write there.
+    # A restart, not a reload: the scheduler reads variables.env when it starts, and a reload sent while it is still
+    # starting is ignored. This does not restart bunkerweb (the scheduler reloads it): a change of listening ports
+    # still needs "systemctl restart bunkerweb".
+    file { '/var/lib/bunkerweb-cm':
+      ensure => directory,
+      owner  => 'root',
+      group  => 'root',
+      mode   => '0700',
+    }
+    exec { 'apply settings':
+      # Trust the marker only as a regular file owned by root, never a symlink or a file planted before the directory was
+      # secured. The marker is replaced by a rename, which replaces a symlink instead of writing through it.
+      command => 'now=$(sha256sum /etc/bunkerweb/variables.env) && systemctl restart bunkerweb-scheduler && tmp=$(mktemp /var/lib/bunkerweb-cm/.sha256.XXXXXX) && echo "$now" >$tmp && mv -fT $tmp /var/lib/bunkerweb-cm/variables.env.sha256',
+      unless  => 'f=/var/lib/bunkerweb-cm/variables.env.sha256; now=$(sha256sum /etc/bunkerweb/variables.env) && test -f $f && test ! -L $f && test "$(stat -c %u $f)" = 0 && test "$now" = "$(cat $f)"',
+      require => [File['/etc/bunkerweb/variables.env', '/var/lib/bunkerweb-cm'], Service['bunkerweb-scheduler']],
+    }
+    ```
+
+    将其保存为 `bunkerweb.pp` 并运行：
+
+    ```shell
+    sudo puppet apply bunkerweb.pp
+    ```
+
+升级时，修改两个版本变量（Ansible 中为 `nginx_version` 和 `bunkerweb_version`，Puppet 中为 `$nginx_version` 和 `$bunkerweb_version`），然后再次运行自动化。它会在同一个事务中升级这两个软件包，并重新设置锁定。
+
+这些示例未在 Fedora 上测试过，Fedora 使用 DNF 5，处理版本锁定的方式不同。
 
 ### 透明大页 {#linux-transparent-huge-pages}
 
@@ -2633,7 +3095,7 @@ export SERVICE_UI=yes
     Docker 自动配置集成意味着使用**多站点模式**。有关更多信息，请参阅文档的[多站点部分](concepts.md#multisite-mode)。
 
 !!! info "数据库后端"
-    请注意，我们的说明假设您正在使用 MariaDB 作为默认的数据库后端，这是由 `DATABASE_URI` 设置配置的。但是，我们理解您可能更喜欢为您的 Docker 集成使用其他后端。如果是这样，请放心，其他数据库后端仍然是可行的。有关更多信息，请参阅仓库的 [misc/integrations 文件夹](https://github.com/bunkerity/bunkerweb/tree/v1.6.18/misc/integrations)中的 docker-compose 文件。
+    请注意，我们的说明假设您正在使用 MariaDB 作为默认的数据库后端，这是由 `DATABASE_URI` 设置配置的。但是，我们理解您可能更喜欢为您的 Docker 集成使用其他后端。如果是这样，请放心，其他数据库后端仍然是可行的。有关更多信息，请参阅仓库的 [misc/integrations 文件夹](https://github.com/bunkerity/bunkerweb/tree/v1.6.19/misc/integrations)中的 docker-compose 文件。
 
 要启用自动配置更新，请在堆栈中包含一个名为 `bw-autoconf` 的额外容器。此容器承载自动配置服务，该服务管理 BunkerWeb 的动态配置更改。
 
@@ -2647,7 +3109,7 @@ x-bw-env: &bw-env
 
 services:
   bunkerweb:
-    image: bunkerity/bunkerweb:1.6.18
+    image: bunkerity/bunkerweb:1.6.19
     ports:
       - "80:8080/tcp"
       - "443:8443/tcp"
@@ -2662,7 +3124,7 @@ services:
       - bw-services
 
   bw-scheduler:
-    image: bunkerity/bunkerweb-scheduler:1.6.18
+    image: bunkerity/bunkerweb-scheduler:1.6.19
     environment:
       <<: *bw-env
       BUNKERWEB_INSTANCES: "" # 我们不需要在这里指定 BunkerWeb 实例，因为它们由自动配置服务自动检测
@@ -2677,7 +3139,7 @@ services:
       - bw-db
 
   bw-autoconf:
-    image: bunkerity/bunkerweb-autoconf:1.6.18
+    image: bunkerity/bunkerweb-autoconf:1.6.19
     depends_on:
       - bunkerweb
       - bw-docker
@@ -2849,7 +3311,7 @@ networks:
 ```yaml
 services:
   bw-autoconf:
-    image: bunkerity/bunkerweb-autoconf:1.6.18
+    image: bunkerity/bunkerweb-autoconf:1.6.19
     environment:
       AUTOCONF_MODE: "yes"
       AUTOCONF_DISABLE_CLEANUP: "yes" # 将被移除的服务保留为草稿
@@ -2885,13 +3347,13 @@ networks:
     ...
     services:
       bunkerweb:
-        image: bunkerity/bunkerweb:1.6.18
+        image: bunkerity/bunkerweb:1.6.19
         labels:
           - "bunkerweb.INSTANCE=yes"
           - "bunkerweb.NAMESPACE=my-namespace" # 为 BunkerWeb 实例设置命名空间，以便自动配置服务可以检测到它
       ...
       bw-autoconf:
-        image: bunkerity/bunkerweb-autoconf:1.6.18
+        image: bunkerity/bunkerweb-autoconf:1.6.19
         environment:
           ...
           NAMESPACES: "my-namespace my-other-namespace" # 只监听这些命名空间
@@ -2960,7 +3422,7 @@ autoconf 服务充当一个 [Ingress 控制器](https://kubernetes.io/docs/conce
     ```
 
 !!! info "数据库后端"
-    请注意，我们的说明假设您正在使用 MariaDB 作为默认的数据库后端，这是由 `DATABASE_URI` 设置配置的。但是，我们理解您可能更喜欢为您的 Docker 集成使用其他后端。如果是这样，请放心，其他数据库后端仍然是可行的。有关更多信息，请参阅仓库的 [misc/integrations 文件夹](https://github.com/bunkerity/bunkerweb/tree/v1.6.18/misc/integrations)中的 docker-compose 文件。
+    请注意，我们的说明假设您正在使用 MariaDB 作为默认的数据库后端，这是由 `DATABASE_URI` 设置配置的。但是，我们理解您可能更喜欢为您的 Docker 集成使用其他后端。如果是这样，请放心，其他数据库后端仍然是可行的。有关更多信息，请参阅仓库的 [misc/integrations 文件夹](https://github.com/bunkerity/bunkerweb/tree/v1.6.19/misc/integrations)中的 docker-compose 文件。
 
     集群数据库后端的设置超出了本文档的范围。
 
@@ -3029,17 +3491,17 @@ flowchart TB
   %% ---------- 底部：负载均衡器 ----------
   LB["负载均衡器"]:::lb
 
+  %% ---------- 连线（可见，语义） ----------
   %% 调度器通过 API 控制 BunkerWeb 实例
-  %% The Scheduler controls the BunkerWeb instances (API)
   SCHED -->|API 5000| BW1
   SCHED -->|API 5000| BW2
+
   %% 负载均衡器将流量发送到 BunkerWeb
-  %% The load balancer sends traffic to BunkerWeb
   LB -->|HTTP/HTTPS| BW1
   LB -->|HTTP/HTTPS| BW2
+
   %% ---------- 布局辅助（隐藏） ----------
-  %% 将负载均衡器放置在整个 Pod 组之下
-  %% Place the load balancer under the entire PODS group
+  %% 将负载均衡器放置在整个 PODS 组之下
   PODS --> LB
   linkStyle 6 stroke-width:0px,stroke:transparent;
 ```
@@ -3075,7 +3537,7 @@ The **BunkerWeb controller** automatically discovers pods with BunkerWeb sidecar
 ```yaml
 controller:
   enabled: true
-  tag: "1.6.18"
+  tag: "1.6.19"
 ```
 
 2. For each sidecar, add:
@@ -3181,7 +3643,7 @@ controller:
               - containerPort: 80
           # Sidecar BunkerWeb
           - name: bunkerweb
-            image: bunkerity/bunkerweb:latest
+            image: bunkerity/bunkerweb:1.6.19
             ports:
               - containerPort: 8080
                 name: entrypoint
@@ -3245,7 +3707,7 @@ In your BunkerWeb chart `values.yaml`, configure the `BUNKERWEB_INSTANCES` envir
 
 ```yaml
 scheduler:
-  tag: "1.6.18"
+  tag: "1.6.19"
   extraEnvs:
     - name: BUNKERWEB_INSTANCES
       value: "http://app1-bunkerweb-workers.namespace.svc.cluster.local:5000 http://app2-bunkerweb-workers.namespace.svc.cluster.local:5000"
@@ -3289,7 +3751,7 @@ spec:
 
         # BunkerWeb Sidecar
         - name: bunkerweb
-          image: bunkerity/bunkerweb:1.6.18
+          image: bunkerity/bunkerweb:1.6.19
           ports:
             - containerPort: 8080  # Exposed HTTP port
             - containerPort: 5000  # Internal API (mandatory)
@@ -3346,7 +3808,7 @@ spec:
 
         # BunkerWeb Sidecar
         - name: bunkerweb
-          image: bunkerity/bunkerweb:1.6.5
+          image: bunkerity/bunkerweb:1.6.19
           ports:
             - containerPort: 8080  # Exposed HTTP port
             - containerPort: 5000  # Internal API (mandatory)
@@ -3571,7 +4033,7 @@ To add a new application protected by BunkerWeb:
 
 #### 完整的 YAML 文件
 
-除了使用 helm chart，您还可以使用 GitHub 仓库中 [misc/integrations 文件夹](https://github.com/bunkerity/bunkerweb/tree/v1.6.18/misc/integrations)内的 YAML 样板文件。请注意，我们强烈建议您改用 helm chart。
+除了使用 helm chart，您还可以使用 GitHub 仓库中 [misc/integrations 文件夹](https://github.com/bunkerity/bunkerweb/tree/v1.6.19/misc/integrations)内的 YAML 样板文件。请注意，我们强烈建议您改用 helm chart。
 
 !!! warning "DNS_RESOLVERS 必须填写集群的 DNS Service"
 
@@ -3723,7 +4185,7 @@ metadata:
           serviceAccountName: sa-bunkerweb
           containers:
             - name: bunkerweb-controller
-              image: bunkerity/bunkerweb-autoconf:1.6.18
+              image: bunkerity/bunkerweb-autoconf:1.6.19
               imagePullPolicy: Always
               env:
                 - name: NAMESPACES
@@ -3904,11 +4366,11 @@ service:
 
 # BunkerWeb 设置
 bunkerweb:
-  tag: 1.6.18
+  tag: 1.6.19
 
 # 调度器设置
 scheduler:
-  tag: 1.6.18
+  tag: 1.6.19
   extraEnvs:
     # 启用 real IP 模块以获取客户端的真实 IP
     - name: USE_REAL_IP
@@ -3916,11 +4378,11 @@ scheduler:
 
 # 控制器设置
 controller:
-  tag: 1.6.18
+  tag: 1.6.19
 
 # UI 设置
 ui:
-  tag: 1.6.18
+  tag: 1.6.19
 ```
 
 使用自定义值安装 BunkerWeb：
@@ -4542,7 +5004,7 @@ kubectl delete ingress <old-ingress> -n <namespace>
 至于数据库卷，文档并未指定具体的方法。为数据库卷选择共享文件夹或特定驱动程序取决于您的独特用例，留给读者自行决定。
 
 !!! info "数据库后端"
-    请注意，我们的说明假设您正在使用 MariaDB 作为默认的数据库后端，这是由 `DATABASE_URI` 设置配置的。但是，我们理解您可能更喜欢为您的 Docker 集成使用其他后端。如果是这样，请放心，其他数据库后端仍然是可行的。有关更多信息，请参阅仓库的 [misc/integrations 文件夹](https://github.com/bunkerity/bunkerweb/tree/v1.6.18/misc/integrations)中的 docker-compose 文件。
+    请注意，我们的说明假设您正在使用 MariaDB 作为默认的数据库后端，这是由 `DATABASE_URI` 设置配置的。但是，我们理解您可能更喜欢为您的 Docker 集成使用其他后端。如果是这样，请放心，其他数据库后端仍然是可行的。有关更多信息，请参阅仓库的 [misc/integrations 文件夹](https://github.com/bunkerity/bunkerweb/tree/v1.6.19/misc/integrations)中的 docker-compose 文件。
 
     集群数据库后端的设置超出了本文档的范围。
 
@@ -4556,7 +5018,7 @@ x-bw-env: &bw-env
 
 services:
   bunkerweb:
-    image: bunkerity/bunkerweb:1.6.18
+    image: bunkerity/bunkerweb:1.6.19
     ports:
       - published: 80
         target: 8080
@@ -4585,7 +5047,7 @@ services:
         - "bunkerweb.INSTANCE=yes" # autoconf 服务识别 BunkerWeb 实例的强制性标签
 
   bw-scheduler:
-    image: bunkerity/bunkerweb-scheduler:1.6.18
+    image: bunkerity/bunkerweb-scheduler:1.6.19
     environment:
       <<: *bw-env
       BUNKERWEB_INSTANCES: "" # 我们不需要在这里指定 BunkerWeb 实例，因为它们由 autoconf 服务自动检测
@@ -4606,7 +5068,7 @@ services:
           - "node.role == worker"
 
   bw-autoconf:
-    image: bunkerity/bunkerweb-autoconf:1.6.18
+    image: bunkerity/bunkerweb-autoconf:1.6.19
     environment:
       SWARM_MODE: "yes"
       DATABASE_URI: "mariadb+pymysql://bunkerweb:changeme@bw-db:3306/db" # 记得为数据库设置一个更强的密码
@@ -4698,6 +5160,9 @@ networks:
 !!! info "Swarm 强制设置"
     请注意，在使用 Swarm 集成时，`SWARM_MODE: "yes"` 环境变量是强制性的。
 
+!!! tip "跳过带标签的服务"
+    需要让 autoconf 排除某个 Swarm 服务？请在控制器上设置 `SWARM_IGNORE_LABELS`。提供以空格或逗号分隔的标签键列表（例如 `bunkerweb.SERVER_NAME`）或后缀（`SERVER_NAME`），任何带有这些标签的服务在发现过程中都会被忽略。
+
 ### Swarm 服务
 
 一旦 BunkerWeb Swarm 堆栈设置并运行（有关更多信息，请参阅 autoconf 和 scheduler 日志），您将能够在该集群中部署 Web 应用程序，并使用标签来动态配置 BunkerWeb：
@@ -4755,7 +5220,7 @@ networks:
     ...
     services:
       bunkerweb:
-        image: bunkerity/bunkerweb:1.6.18
+        image: bunkerity/bunkerweb:1.6.19
         ...
         deploy:
           mode: global
@@ -4767,7 +5232,7 @@ networks:
             - "bunkerweb.NAMESPACE=my-namespace" # 为 BunkerWeb 实例设置命名空间
       ...
       bw-autoconf:
-        image: bunkerity/bunkerweb-autoconf:1.6.18
+        image: bunkerity/bunkerweb-autoconf:1.6.19
         environment:
           NAMESPACES: "my-namespace my-other-namespace" # 只监听这些命名空间
           ...

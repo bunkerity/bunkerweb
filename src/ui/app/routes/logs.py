@@ -7,8 +7,8 @@ import json
 import threading
 import time
 
-from flask import Blueprint, Response, render_template, request, send_file
-from flask_login import login_required
+from flask import Blueprint, Response, abort, render_template, request, send_file
+from flask_login import current_user, login_required
 from werkzeug.utils import secure_filename
 
 logs = Blueprint("logs", __name__)
@@ -109,6 +109,10 @@ def _resolve_log_path(current_file, files):
 @logs.route("/logs", methods=["GET"])
 @login_required
 def logs_page():
+    # Retained files can contain credentials from older versions.
+    if not current_user.admin:
+        abort(403)
+
     files = _list_log_files()
     all_files = files["main"] + files["letsencrypt"]
 
@@ -170,6 +174,9 @@ def logs_page():
 @logs.route("/logs/download", methods=["GET"])
 @login_required
 def download_log():
+    if not current_user.admin:
+        abort(403)
+
     files = _list_log_files()
     current_file = secure_filename(request.args.get("file", ""))
 
@@ -177,13 +184,14 @@ def download_log():
     if file_path is None or not file_path.is_file():
         return Response("No such file", 404)
 
-    return send_file(
+    response = send_file(
         file_path,
         mimetype="text/plain",
         as_attachment=True,
         download_name=current_file.removeprefix("letsencrypt_"),
-        max_age=0,
     )
+    response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 def _read_tail(file_path, size):
@@ -205,6 +213,9 @@ def _read_tail(file_path, size):
 @logs.route("/logs/stream", methods=["GET"])
 @login_required
 def stream_logs():
+    if not current_user.admin:
+        abort(403)
+
     # Same allowlist gate as /logs and /logs/download — the requested file must
     # be one of the listed *.log files (not just anything under the log dir).
     files = _list_log_files()
@@ -311,7 +322,7 @@ def stream_logs():
         generate(),
         mimetype="text/event-stream",
         headers={
-            "Cache-Control": "no-cache",
+            "Cache-Control": "no-store",
             "Connection": "keep-alive",
             # Disable proxy buffering so events flush in real time behind nginx
             # (BunkerWeb's reverse proxy defaults to proxy_buffering on).

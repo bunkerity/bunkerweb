@@ -4,8 +4,8 @@ Das DNSBL (Domain Name System Blacklist) Plugin bietet Schutz vor bekannten bös
 
 1.  Wenn ein Client eine Verbindung zu Ihrer Website herstellt, fragt BunkerWeb die von Ihnen ausgewählten DNSBL-Server über das DNS-Protokoll ab.
 2.  Die Überprüfung erfolgt durch Senden einer umgekehrten DNS-Anfrage mit der IP-Adresse des Clients an jeden DNSBL-Server.
-3.  Wenn ein DNSBL-Server bestätigt, dass die IP-Adresse des Clients als bösartig aufgeführt ist, wird BunkerWeb den Client automatisch sperren und so verhindern, dass potenzielle Bedrohungen Ihre Anwendung erreichen.
-4.  Die Ergebnisse werden zwischengespeichert, um die Leistung bei wiederholten Besuchen von derselben IP-Adresse zu verbessern.
+3.  Im Blockiermodus weist BunkerWeb die Anfrage bei einem DNSBL-Treffer ab. Ein zwischengespeicherter Treffer kann auch spätere Anfragen von derselben IP-Adresse blockieren. Bad Behavior kann die IP-Adresse separat sperren, wenn seine Bedingungen erfüllt sind.
+4.  Die Ergebnisse werden zwischengespeichert, um die Leistung bei wiederholten Besuchen von derselben IP-Adresse zu verbessern. Meldet ein Anbieter keinen Treffer und schlägt eine andere Abfrage fehl, gilt das negative Ergebnis höchstens 60 Sekunden, bei kürzerer `DNS_FAILURE_CACHE_TIME` nur so lange wie dort angegeben. Ein gespeicherter Fehler verlängert diese Frist nicht. Antwortet kein Anbieter, wird kein negatives Ergebnis gespeichert.
 5.  Die Abfragen werden effizient mit asynchronen Abfragen durchgeführt, um die Auswirkungen auf die Ladezeiten der Seite zu minimieren.
 
 ### Wie man es benutzt

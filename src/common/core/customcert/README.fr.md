@@ -5,7 +5,7 @@ Comment ça marche :
 1. Vous fournissez le certificat et la clé privée (chemins de fichiers ou données en base64/PEM).
 2. BunkerWeb valide le format et l’utilisabilité des fichiers.
 3. Lors d’une connexion sécurisée, BunkerWeb sert votre certificat personnalisé.
-4. La validité est surveillée et des alertes sont émises avant expiration.
+4. BunkerWeb signale les certificats qui approchent de leur expiration. Un certificat expiré peut encore être présenté pour les hôtes configurés explicitement.
 5. Vous gardez le contrôle total sur le cycle de vie des certificats.
 
 !!! info "Surveillance automatique"
@@ -17,7 +17,7 @@ Comment ça marche :
 2. Méthode : fichiers vs données, priorité via `CUSTOM_SSL_CERT_PRIORITY`.
 3. Fichiers : fournissez les chemins du certificat et de la clé privée.
 4. Données : fournissez les chaînes base64 ou PEM en clair.
-5. Laisser BunkerWeb faire le reste : une fois configuré, vos certificats personnalisés sont utilisés automatiquement pour les connexions HTTPS.
+5. Le repli SNI nécessite un certificat générique en cours de validité et sa clé correspondante. Le caractère générique couvre un seul label DNS. Les noms d’hôtes des services dont le SSL personnalisé est désactivé sont exclus.
 
 !!! tip "Mode stream"
     En mode stream, configurez `LISTEN_STREAM_PORT_SSL` pour le port SSL/TLS.

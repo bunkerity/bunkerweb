@@ -350,7 +350,7 @@ services:
       - "traefik.http.routers.service1.entrypoints=websecure"
       - "traefik.http.routers.service1.tls.certresolver=myresolver"
       - "traefik.http.services.service1.loadbalancer.server.port=8080"
-      - "traefik.http.routers.service1.middlewares=security-headers"
+      - "traefik.http.routers.service1.middlewares=security-headers@file,compress@file"
 
   api-service:
     image: your-api:latest
@@ -360,7 +360,7 @@ services:
       - "traefik.http.routers.api.entrypoints=websecure"
       - "traefik.http.routers.api.tls.certresolver=myresolver"
       - "traefik.http.services.api.loadbalancer.server.port=3000"
-      - "traefik.http.routers.api.middlewares=security-headers,rate-limit"
+      - "traefik.http.routers.api.middlewares=security-headers@file,rate-limit@file,compress@file"
 ```
 
 **Dynamische Konfiguration (dynamic.yml):**
@@ -385,6 +385,9 @@ http:
         burst: 100
         average: 50
 
+    compress:
+      compress: {}
+
   routers:
     service1:
       rule: "Host(`beispiel.de`)"
@@ -393,6 +396,7 @@ http:
         certResolver: "myresolver"
       middlewares:
         - "security-headers"
+        - "compress"
 
     api:
       rule: "Host(`api.beispiel.de`)"
@@ -402,6 +406,7 @@ http:
       middlewares:
         - "security-headers"
         - "rate-limit"
+        - "compress"
 
   services:
     service1:
@@ -420,6 +425,8 @@ http:
           path: "/api/health"
           interval: "30s"
 ```
+
+Wenn Sie die Middleware in `dynamic.yml` definieren, genügt es in der Regel, die Datei zu aktualisieren. Traefik lädt Änderungen des Dateianbieters automatisch. Wenn Sie die Middleware über Docker-Labels definieren, müssen Sie den betroffenen Container neu erstellen, damit Traefik die geänderten Labels erhält.
 
 </details>
 
@@ -1268,7 +1275,7 @@ docker run -d \
   -p 80:8080/tcp \
   -p 443:8443/tcp \
   -p 443:8443/udp \
-  bunkerity/bunkerweb-all-in-one:1.6.18
+  bunkerity/bunkerweb-all-in-one:1.6.19
 ```
 
 Standardmäßig stellt der Container Folgendes bereit:
@@ -1284,7 +1291,12 @@ Ein benanntes Volume (oder Bind-Mount) ist erforderlich, um die unter `/data` ge
 ```yaml
 services:
   bunkerweb-aio:
-    image: bunkerity/bunkerweb-all-in-one:1.6.18
+    image: bunkerity/bunkerweb-all-in-one:1.6.19
+    container_name: bunkerweb-aio
+    ports:
+      - "80:8080/tcp"
+      - "443:8443/tcp"
+      - "443:8443/udp"
     volumes:
       - bw-storage:/data
 ...
@@ -1362,7 +1374,7 @@ docker run -d \
   -e API_PASSWORD=StrongP@ssw0rd \
   -p 80:8080/tcp -p 443:8443/tcp -p 443:8443/udp \
   -p 8888:8888/tcp \
-  bunkerity/bunkerweb-all-in-one:1.6.18
+  bunkerity/bunkerweb-all-in-one:1.6.19
 ```
 
 Empfohlen (hinter BunkerWeb) — veröffentlichen Sie `8888` nicht; verwenden Sie stattdessen einen Reverse-Proxy:
@@ -1370,7 +1382,7 @@ Empfohlen (hinter BunkerWeb) — veröffentlichen Sie `8888` nicht; verwenden Si
 ```yaml
 services:
   bunkerweb-aio:
-    image: bunkerity/bunkerweb-all-in-one:1.6.18
+    image: bunkerity/bunkerweb-all-in-one:1.6.19
     container_name: bunkerweb-aio
     ports:
       - "80:8080/tcp"
@@ -1457,7 +1469,8 @@ docker run -d \
   -p 80:8080/tcp \
   -p 443:8443/tcp \
   -p 443:8443/udp \
-  bunkerity/bunkerweb-all-in-one:1.6.18```
+  bunkerity/bunkerweb-all-in-one:1.6.19
+```
 
 * Der **eingebettete CrowdSec-Agent startet nur**, wenn der Container die Umgebungsvariable `USE_CROWDSEC=yes` ohne Präfix und eine lokale `CROWDSEC_API` hat. CrowdSec nur für einen einzelnen Dienst zu aktivieren (`www.example.com_USE_CROWDSEC=yes`) startet ihn nicht.
 * Wenn `USE_CROWDSEC=yes`, wird das Einstiegsskript:
@@ -1516,7 +1529,7 @@ docker run -d \
   -p 80:8080/tcp \
   -p 443:8443/tcp \
   -p 443:8443/udp \
-  bunkerity/bunkerweb-all-in-one:1.6.18
+  bunkerity/bunkerweb-all-in-one:1.6.19
 ```
 
 !!! info "Wie es intern funktioniert"
@@ -1538,7 +1551,7 @@ docker run -d \
   -p 80:8080/tcp \
   -p 443:8443/tcp \
   -p 443:8443/udp \
-  bunkerity/bunkerweb-all-in-one:1.6.18
+  bunkerity/bunkerweb-all-in-one:1.6.19
 ```
 
 Hinweise:
@@ -1560,7 +1573,7 @@ docker run -d \
   -p 80:8080/tcp \
   -p 443:8443/tcp \
   -p 443:8443/udp \
-  bunkerity/bunkerweb-all-in-one:1.6.18
+  bunkerity/bunkerweb-all-in-one:1.6.19
 ```
 
 Es ist derselbe Variablenname wie in den offiziellen CrowdSec-Images, eine bestehende Konfiguration lässt sich also übernehmen.
@@ -1599,7 +1612,7 @@ docker run -d \
   -p 80:8080/tcp \
   -p 443:8443/tcp \
   -p 443:8443/udp \
-  bunkerity/bunkerweb-all-in-one:1.6.18
+  bunkerity/bunkerweb-all-in-one:1.6.19
 ```
 
 * Die **lokale Registrierung** wird übersprungen, wenn `CROWDSEC_API` nicht `127.0.0.1` oder `localhost` ist.
@@ -1631,13 +1644,13 @@ Um Ihre Docker-Bereitstellung zu erleichtern, stellen wir auf [Docker Hub](https
 Durch den Zugriff auf diese vorgefertigten Images von Docker Hub können Sie BunkerWeb schnell in Ihrer Docker-Umgebung ziehen und ausführen, wodurch umfangreiche Konfigurations- oder Einrichtungsprozesse entfallen. Dieser optimierte Ansatz ermöglicht es Ihnen, sich auf die Nutzung der Funktionen von BunkerWeb zu konzentrieren, ohne unnötige Komplexität.
 
 ```shell
-docker pull bunkerity/bunkerweb:1.6.18
+docker pull bunkerity/bunkerweb:1.6.19
 ```
 
 Docker-Images sind auch auf [GitHub-Paketen](https://github.com/orgs/bunkerity/packages?repo_name=bunkerweb) verfügbar und können über die Repository-Adresse `ghcr.io` heruntergeladen werden:
 
 ```shell
-docker pull ghcr.io/bunkerity/bunkerweb:1.6.18
+docker pull ghcr.io/bunkerity/bunkerweb:1.6.19
 ```
 
 Schlüsselkonzepte für die Docker-Integration sind:
@@ -1647,7 +1660,7 @@ Schlüsselkonzepte für die Docker-Integration sind:
 - **Netzwerke**: Docker-Netzwerke spielen eine wichtige Rolle bei der Integration von BunkerWeb. Diese Netzwerke dienen zwei Hauptzwecken: dem Bereitstellen von Ports für Clients und dem Verbinden mit Upstream-Webdiensten. Durch das Bereitstellen von Ports kann BunkerWeb eingehende Anfragen von Clients annehmen und ihnen den Zugriff auf die geschützten Webdienste ermöglichen. Darüber hinaus kann BunkerWeb durch die Verbindung mit Upstream-Webdiensten den Datenverkehr effizient weiterleiten und verwalten und so eine verbesserte Sicherheit und Leistung bieten.
 
 !!! info "Datenbank-Backend"
-    Bitte beachten Sie, dass unsere Anweisungen davon ausgehen, dass Sie SQLite als Standard-Datenbank-Backend verwenden, wie durch die Einstellung `DATABASE_URI` konfiguriert. Es werden jedoch auch andere Datenbank-Backends unterstützt. Weitere Informationen finden Sie in den docker-compose-Dateien im Ordner [misc/integrations](https://github.com/bunkerity/bunkerweb/tree/v1.6.18/misc/integrations) des Repositorys.
+    Bitte beachten Sie, dass unsere Anweisungen davon ausgehen, dass Sie SQLite als Standard-Datenbank-Backend verwenden, wie durch die Einstellung `DATABASE_URI` konfiguriert. Es werden jedoch auch andere Datenbank-Backends unterstützt. Weitere Informationen finden Sie in den docker-compose-Dateien im Ordner [misc/integrations](https://github.com/bunkerity/bunkerweb/tree/v1.6.19/misc/integrations) des Repositorys.
 
 ### Docker-Image-Tags {#docker-image-tags}
 
@@ -1674,7 +1687,7 @@ Einstellungen werden dem Scheduler über Docker-Umgebungsvariablen übergeben:
 ...
 services:
   bw-scheduler:
-    image: bunkerity/bunkerweb-scheduler:1.6.18
+    image: bunkerity/bunkerweb-scheduler:1.6.19
     environment:
       - MY_SETTING=value
       - ANOTHER_SETTING=another value
@@ -1721,7 +1734,7 @@ Dadurch wird sichergestellt, dass sensible Einstellungen aus der Umgebung und de
 Der [Scheduler](concepts.md#scheduler) läuft in seinem eigenen Container, der auch auf Docker Hub verfügbar ist:
 
 ```shell
-docker pull bunkerity/bunkerweb-scheduler:1.6.18
+docker pull bunkerity/bunkerweb-scheduler:1.6.19
 ```
 
 !!! info "BunkerWeb-Einstellungen"
@@ -1742,7 +1755,7 @@ docker pull bunkerity/bunkerweb-scheduler:1.6.18
 
     services:
       bunkerweb:
-        image: bunkerity/bunkerweb:1.6.18
+        image: bunkerity/bunkerweb:1.6.19
         environment:
           # Dies setzt die API-Einstellungen für den BunkerWeb-Container
           <<: *bw-api-env
@@ -1751,7 +1764,7 @@ docker pull bunkerity/bunkerweb-scheduler:1.6.18
           - bw-universe
 
       bw-scheduler:
-        image: bunkerity/bunkerweb-scheduler:1.6.18
+        image: bunkerity/bunkerweb-scheduler:1.6.19
         environment:
           # Dies setzt die API-Einstellungen für den Scheduler-Container
           <<: *bw-api-env
@@ -1769,7 +1782,7 @@ Ein Volume wird benötigt, um die vom Scheduler verwendete SQLite-Datenbank und 
 ...
 services:
   bw-scheduler:
-    image: bunkerity/bunkerweb-scheduler:1.6.18
+    image: bunkerity/bunkerweb-scheduler:1.6.19
     volumes:
       - bw-storage:/data
 ...
@@ -1917,7 +1930,7 @@ x-bw-api-env: &bw-api-env
 
 services:
   bunkerweb:
-    image: bunkerity/bunkerweb:1.6.18
+    image: bunkerity/bunkerweb:1.6.19
     ports:
       - "80:8080/tcp"
       - "443:8443/tcp"
@@ -1930,7 +1943,7 @@ services:
       - bw-universe
 ...
   bw-scheduler:
-    image: bunkerity/bunkerweb-scheduler:1.6.18
+    image: bunkerity/bunkerweb-scheduler:1.6.19
     environment:
       <<: *bw-api-env
       BUNKERWEB_INSTANCES: "bunkerweb" # Diese Einstellung ist obligatorisch, um die BunkerWeb-Instanz anzugeben
@@ -1963,7 +1976,7 @@ x-bw-api-env: &bw-api-env
 
 services:
   bunkerweb:
-    image: bunkerity/bunkerweb:1.6.18
+    image: bunkerity/bunkerweb:1.6.19
     ports:
       - "80:8080/tcp"
       - "443:8443/tcp"
@@ -1976,7 +1989,7 @@ services:
       - bw-services
 
   bw-scheduler:
-    image: bunkerity/bunkerweb-scheduler:1.6.18
+    image: bunkerity/bunkerweb-scheduler:1.6.19
     depends_on:
       - bunkerweb
     environment:
@@ -2043,8 +2056,8 @@ Um zu beginnen, laden Sie das Installationsskript und seine Prüfsumme herunter 
 
 ```bash
 # Skript und Prüfsumme herunterladen
-curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.18/install-bunkerweb.sh
-curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.18/install-bunkerweb.sh.sha256
+curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.19/install-bunkerweb.sh
+curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.19/install-bunkerweb.sh.sha256
 
 # Prüfsumme überprüfen
 sha256sum -c install-bunkerweb.sh.sha256
@@ -2080,8 +2093,8 @@ Für Docker-Image-Pulls muss außerdem ein Proxy für den Docker-Daemon konfigur
 Das einfache Installationsskript ist ein leistungsstarkes Werkzeug, das entwickelt wurde, um die Einrichtung von BunkerWeb auf einem frischen Linux-System zu optimieren. Es automatisiert die folgenden wichtigen Schritte:
 
 1.  **Systemanalyse**: Erkennt Ihr Betriebssystem und überprüft es anhand der Liste der unterstützten Distributionen.
-2.  **Anpassung der Installation**: Im interaktiven Modus werden Sie aufgefordert, einen Installationstyp (All-In-One, Manager, Worker usw.) auszuwählen und zu entscheiden, ob der webbasierte Einrichtungsassistent aktiviert werden soll.
-3.  **Optionale Integrationen**: Bietet an, die [CrowdSec Security Engine](#crowdsec-integration-with-the-script) sowie Redis/Valkey für gemeinsam genutzten Cache/Sitzungsdaten automatisch zu installieren und zu konfigurieren.
+2.  **Anpassung der Installation**: Im interaktiven Modus werden Sie aufgefordert, einen Installationstyp (Full Stack, Manager, Worker usw.) auszuwählen und zu entscheiden, ob der webbasierte Einrichtungsassistent aktiviert werden soll, sofern der gewählte Modus ihn unterstützt.
+3.  **Optionale Integrationen**: Bietet an, die [CrowdSec Security Engine](#crowdsec-integration-with-the-script) und Redis/Valkey automatisch zu installieren und zu konfigurieren, wenn sie mit dem gewählten Installationstyp kompatibel sind.
 4.  **Abhängigkeitsmanagement**: Installiert die korrekte Version von NGINX, die von BunkerWeb benötigt wird, aus offiziellen Quellen und sperrt die Version, um unbeabsichtigte Upgrades zu verhindern.
 5.  **BunkerWeb-Installation**: Fügt das BunkerWeb-Paket-Repository hinzu, installiert die erforderlichen Pakete und sperrt die Version.
 6.  **Dienstkonfiguration**: Richtet die `systemd`-Dienste entsprechend dem von Ihnen gewählten Installationstyp ein und aktiviert sie.
@@ -2089,42 +2102,49 @@ Das einfache Installationsskript ist ein leistungsstarkes Werkzeug, das entwicke
 
 #### Interaktive Installation
 
-Wenn das Skript ohne Optionen ausgeführt wird, wechselt es in einen interaktiven Modus, der Sie durch den Einrichtungsprozess führt. Der interaktive Ablauf verwendet eine Inline-TUI via [gum](https://github.com/charmbracelet/gum) — Pfeiltastenmenüs mit `❯`-Cursor und maskierte Passwortfelder.
+Wenn das Skript ohne Optionen ausgeführt wird, wechselt es in einen interaktiven Modus, der Sie durch den Einrichtungsprozess führt. Die Terminaloberfläche von [gum](https://github.com/charmbracelet/gum) (Charmbracelet, MIT, statische Binärdatei von etwa 5 MB) bietet Menüs mit Pfeiltasten und `❯`-Cursor sowie verdeckte Passworteingabe.
 
-!!! info "gum wird beim ersten interaktiven Lauf ephemer abgerufen"
+!!! info "Der Installer lädt gum beim ersten interaktiven Start vorübergehend herunter"
     Der Installer lädt gum beim ersten Bedarf einer interaktiven Eingabeaufforderung herunter und führt es für die Dauer des Skripts aus einem Temp-Verzeichnis aus — **es wird nichts systemweit installiert**:
 
     - Lädt das offizielle `gum_${VERSION}_${ARCH}.tar.gz` aus der [GitHub-Release](https://github.com/charmbracelet/gum/releases) per HTTPS (TLS 1.2+, lehnt HTTP-Weiterleitungen ab, Verbindungs-Timeout 10 s / Gesamt-Timeout 30 s).
     - Verifiziert das Archiv gegen einen **in diesem Skript gepinnten SHA256** (lokaler Vertrauensanker — sowohl die Skript-Checksumme als auch das gum-Binary müssen passen).
-    - Wenn `cosign` installiert ist: verifiziert zusätzlich die Upstream-`checksums.txt` gegen die GitHub-Actions-OIDC-Identität von Charm (`https://github.com/charmbracelet/gum/...`) als Defense-in-Depth und gleicht ab, dass der gepinnte Hash dem von Charm für genau dieses Archiv veröffentlichten Wert entspricht.
+    - Ist `cosign` installiert, prüft der Installer zusätzlich die Signatur der von Charm veröffentlichten `checksums.txt` mit dem Sigstore-Bundle (`checksums.txt.sigstore.json`). Er prüft die Identität des Release-Workflows von Charm (`https://github.com/charmbracelet/meta/.github/workflows/goreleaser.yml@refs/heads/main`, ausgestellt für `charmbracelet/gum`) und vergleicht den hinterlegten Hash mit dem von Charm für dieses Archiv veröffentlichten Wert.
     - Entpackt das Binary in ein ausführungsfähiges Temp-Verzeichnis (`/var/tmp/bw-gum.XXXXXX` standardmäßig; `/tmp`, `$XDG_RUNTIME_DIR` oder `$HOME/.cache`, wenn `/var/tmp` als `noexec` gemountet ist).
     - Fügt das Temp-Verzeichnis dem `PATH` für die Dauer des Skripts hinzu und entfernt es beim Beenden (über einen `EXIT`-Trap, auch bei `set -e`-Fehlern oder Signalen).
 
     **Was nach dem Beenden des Installers auf der Festplatte bleibt:** nichts. Kein `/etc/apt/sources.list.d/charm.list`, kein GPG-Schlüssel in `apt`/`rpm`, kein `gum`-Binary in `/usr/bin`/`/usr/local/bin`, kein Paket-DB-Eintrag. Der Installer registriert nie eine Drittanbieter-apt- oder dnf-Quelle.
 
-    Kann gum nicht heruntergeladen werden — isolierter Host, Netzwerkfehler, SHA256-Abweichung — verwendet der Installer ein bereits auf dem System vorhandenes `whiptail` (auf Debian/Ubuntu-Cloud-Images häufig via `newt`-Paket vorinstalliert). Ist weder gum noch whiptail verfügbar, fällt er auf **Klartext-Eingaben** zurück.
+    Ist gum nicht verfügbar (isolierter Host, Netzwerkfehler, abweichender SHA256-Wert, fehlgeschlagene cosign-Prüfung, etwa bei cosign 2.2.x ohne Unterstützung für das Sigstore-Bundle, oder ein Terminal, das nicht auf Steuersequenzabfragen antwortet), nutzt der Installer ein vorhandenes `whiptail`. Auf Debian-/Ubuntu-Cloud-Images ist es häufig über das Paket `newt` vorinstalliert. Ohne gum und whiptail verwendet der Installer **Texteingaben**.
 
-Übergeben Sie `--no-tui` (oder setzen Sie `BW_INSTALL_TUI=no`), um alle TUI-Ebenen zu überspringen, oder `--tui`, um abzubrechen, wenn keine TUI gerendert werden kann. **Air-gapped-Installationen**: kombinieren Sie `--no-tui` mit `--yes` und den passenden `--*`-Flags / `*_INPUT`-Umgebungsvariablen; für die TUI-Schicht wird kein Netzwerkaufruf ausgeführt.
+Mit `--no-tui` oder `BW_INSTALL_TUI=no` überspringen Sie alle TUI-Stufen. Mit `--tui` bricht der Installer ab, falls keine TUI funktioniert. **Installation ohne Internetzugang:** Kombinieren Sie `--no-tui`, `--yes` und die passenden `--*`-Optionen. Zugangsdaten können aus den Umgebungsvariablen `BW_DB_PASSWORD`, `BW_UI_ADMIN_PASSWORD`, `BW_REDIS_PASSWORD`, `BW_API_TOKEN` und `BW_DATABASE_URI` stammen (siehe unten). Für die TUI erfolgt kein Netzwerkzugriff.
+
+Wird der Installer über eine Pipe gestartet (`curl … | bash`) oder ist die Standardeingabe kein TTY, bricht er mit einer Fehlermeldung ab. Verwenden Sie für die unbeaufsichtigte Installation `--yes` mit den passenden `--*`-Optionen.
 
 Sie werden gebeten, die folgenden Entscheidungen zu treffen:
 
 1.  **Installationstyp**: Wählen Sie die Komponenten aus, die Sie installieren möchten.
     *   **Full Stack (Standard)**: Eine All-in-One-Installation mit BunkerWeb, dem Scheduler und der Web-UI.
-    *   **Manager**: Installiert den Scheduler und die Web-UI, um einen oder mehrere entfernte BunkerWeb-Worker zu verwalten.
+    *   **Manager**: Installiert den Scheduler und die Web-UI, um einen oder mehrere entfernte BunkerWeb-Worker zu verwalten. Der API-Dienst ist optional.
     *   **Worker**: Installiert nur die BunkerWeb-Instanz, die von einem entfernten Manager verwaltet werden kann.
     *   **Nur Scheduler**: Installiert nur die Scheduler-Komponente.
     *   **Nur Web-UI**: Installiert nur die Web-UI-Komponente.
     *   **Nur API**: Installiert nur den API-Dienst für programmgesteuerten Zugriff.
-2.  **Einrichtungsassistent**: Wählen Sie, ob der webbasierte Konfigurationsassistent aktiviert werden soll. Dies wird für Erstanwender dringend empfohlen.
-3.  **CrowdSec-Integration**: Entscheiden Sie sich für die Installation der CrowdSec-Sicherheits-Engine für erweiterten Echtzeit-Bedrohungsschutz. Nur für Full Stack-Installationen verfügbar.
-4.  **CrowdSec AppSec**: Wenn Sie sich für die Installation von CrowdSec entscheiden, können Sie auch die Application Security (AppSec)-Komponente aktivieren, die WAF-Funktionen hinzufügt.
-5.  **Redis/Valkey-Integration**: Aktiviert Redis/Valkey, um Sitzungsdaten, Metriken und Sicherheitsdaten über mehrere Knoten zu teilen – für Clustering und Load-Balancing. Lokal installieren oder bestehenden Server verwenden. Nur für Full Stack und Manager verfügbar.
-6.  **DNS-Resolver**: Für Full Stack-, Manager- und Worker-Installationen können Sie optional benutzerdefinierte DNS-Resolver-IPs angeben.
-7.  **Interne API HTTPS**: Für Full Stack-, Manager- und Worker-Installationen können Sie HTTPS für die interne API-Kommunikation zwischen Scheduler/Manager und BunkerWeb/Worker-Instanzen aktivieren (Standard: nur HTTP).
-8.  **API-Dienst**: Für Full Stack- und Manager-Installationen können Sie den optionalen externen API-Dienst aktivieren. Er ist bei Linux-Installationen standardmäßig deaktiviert.
-
-!!! info "Manager- und Scheduler-Installationen"
-    Wenn Sie den Installationstyp **Manager** oder **Nur Scheduler** wählen, werden Sie auch aufgefordert, die IP-Adressen oder Hostnamen Ihrer BunkerWeb-Worker-Instanzen anzugeben.
+2.  **Worker-Instanzen**: Geben Sie bei Manager oder Nur Scheduler die IP-Adressen oder Hostnamen der Worker an. Ohne Einträge warnt der Installer. Sie können Worker später hinzufügen.
+3.  **API-Zugriff des Managers**: Übernehmen Sie beim Manager die erkannte lokale IPv4-Adresse für den internen API-Zugriff oder geben Sie eine einzelne lokale IPv4-Adresse ein. Subnetze sind unzulässig. Geben Sie beim Worker die IP-Adressen der zuständigen Manager oder Scheduler an.
+4.  **DNS-Resolver**: Bei Full Stack, Manager und Worker sind **DNS4EU** und **Cloudflare** vorgewählt. **Quad9**, **Google** und **Custom** (eigene Resolver-IP-Adressen) stehen ebenfalls zur Auswahl. Die Auswahl wird in `DNS_RESOLVERS` gespeichert.
+5.  **HTTPS für die interne API**: Bei Full Stack, Manager und Worker können Sie HTTPS zwischen Scheduler bzw. Manager und den BunkerWeb-Workern aktivieren. Standardmäßig wird HTTP verwendet.
+6.  **Zugriff auf die Web-UI**: Bei Full Stack läuft die Web-UI standardmäßig hinter BunkerWeb auf Port 80/443. Alternativ ist sie direkt über eine eigene IP-Adresse und einen Port (Standard: `7000`) erreichbar. Bei direktem Zugriff entfällt der Assistent. Der Installer bietet an, einen Administrator zu erstellen (Standardantwort: Ja), fragt Adresse und Port ab und bietet HTTPS mit selbstsigniertem Zertifikat an (standardmäßig aktiviert).
+7.  **Einrichtungsassistent**: Aktivieren Sie den webbasierten Assistenten, wenn der gewählte Modus die Web-UI und den Assistenten unterstützt. Im Manager-Modus und bei direktem UI-Zugriff ist er deaktiviert.
+8.  **Web-UI des Managers**: Wählen Sie, ob der Manager die Web-UI nach der Installation starten soll.
+9.  **Administrator der Web-UI**: Bei Installationen mit Web-UI können Sie den ersten Administrator vorab erstellen. Bei deaktiviertem Assistenten ist dies die Vorgabe.
+10. **HTTPS für die Manager-Web-UI**: Wenn der Manager die Web-UI startet, können Sie für deren lokalen Listener HTTPS mit einem selbstsignierten Zertifikat aktivieren.
+11. **CrowdSec**: Installieren Sie optional die CrowdSec-Engine zum Schutz vor Bedrohungen in Echtzeit. Die Abfrage erscheint nur bei Full Stack. Beim Manager lässt sich CrowdSec per Befehlszeile aktivieren.
+12. **API-Dienst**: Bei Full Stack und Manager können Sie die externe API aktivieren. Unter Linux ist sie standardmäßig deaktiviert.
+13. **Adresse und Port der API**: Bei Full Stack mit aktivierter API und bei Nur API wählen Sie die IPv4-Adresse und den TCP-Port des API-Dienstes (Standard: `127.0.0.1:8888`).
+14. **CrowdSec AppSec**: Bei Installation von CrowdSec können Sie die AppSec-Komponente mit WAF-Funktionen hinzufügen.
+15. **Redis/Valkey**: Bei Full Stack und Manager können Sie Sitzungen, Metriken und Sicherheitsdaten für Clusterbetrieb und Lastverteilung gemeinsam nutzen. Wählen Sie einen vorhandenen Server oder installieren Sie Redis oder Valkey lokal. Bei lokaler Installation wählen Sie Passwort und Speichergrenze sowie beim Manager die Bind-Adresse.
+16. **Datenbank**: Wählen Sie bei Full Stack oder Manager eine lokale MariaDB- oder PostgreSQL-Installation, eine vorhandene externe Datenbank oder unter Linux `none` (SQLite). Mit Docker stehen MariaDB, MySQL, PostgreSQL oder eine vorhandene externe Datenbank zur Wahl.
 
 #### Lokale Web-UI-Protokolle mit Docker Compose
 
@@ -2139,26 +2159,61 @@ Wenn aktiviert, ergänzt der erzeugte Stack einen `bw-syslog`-Collector im inter
 
 Die Auswahl wird als `BW_INSTALL_SYSLOG=yes|no` in `.env` gespeichert und bei Upgrades und erneuten Ausführungen beibehalten, sofern sie nicht ausdrücklich überschrieben wird. Beim Deaktivieren wird nur der vom Installer verwaltete Collector entfernt, nachdem der aktualisierte Stack bereit ist; der Verlauf in `bw-logs` und die Konfigurationsdatei bleiben erhalten. Vom Betreiber bearbeitete Compose- und syslog-ng-Dateien werden nicht stillschweigend ersetzt.
 
+#### Datenbank mit Docker Compose {#database-with-docker-compose}
+
+Bei **vollständigen Docker-Installationen** (`--docker --full`, mit oder ohne `--autoconf`, und `--docker --manager`) wählen Sie die Datenbank mit `--database`. Der interaktive Installer stellt dieselbe Frage und wählt `mariadb` vor.
+
+| Wert                  | Datenbank                                                                                                         |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `mariadb` (Standard)  | MariaDB in einem mitgelieferten `bw-db`-Container.                                                                |
+| `mysql`               | MySQL in einem mitgelieferten `bw-db`-Container.                                                                  |
+| `postgresql`          | PostgreSQL in einem mitgelieferten `bw-db`-Container.                                                             |
+| `external`            | Kein Datenbank-Container. BunkerWeb verbindet sich mit einem Server, den Sie bereits betreiben, siehe das Beispiel unten. |
+
+```bash
+# Mitgelieferter PostgreSQL-Container
+sudo ./install-bunkerweb.sh --docker --yes --database postgresql
+
+# Vorhandener externer Server
+sudo ./install-bunkerweb.sh --docker --yes --database external \
+    --db-engine mariadb --db-host db.example.com --db-password 'YourStrongDbPassword'
+```
+
+Bei einer mitgelieferten Engine legt `--db-password` das Passwort des Benutzers `bunkerweb` fest (mindestens 8 Zeichen aus Buchstaben, Ziffern und `. _ ~ -`); ohne Angabe wird ein zufälliges Passwort erzeugt. Die Verbindungsoptionen `--db-*` und `--database-uri` gelten nur für `--database external`. `--database-uri` allein wählt ebenfalls `external`. Der Installer prüft den externen Server nie vom Host aus, daher hat `--db-skip-probe` keine Wirkung.
+
+`--database none` (SQLite) wird mit `--docker` abgelehnt: Scheduler, Web-UI und Autoconf laufen in getrennten Containern und brauchen einen gemeinsamen Datenbankserver, den alle erreichen.
+
+Wird das Skript erneut auf einem vorhandenen Stack ausgeführt, behält es dessen Datenbank-Engine; ein Stack, der vor dieser Auswahl erstellt wurde, gilt als MariaDB. Die Anforderung einer anderen Engine beendet das Skript, bevor es etwas ändert, weil die Daten nicht migriert werden. Ein erneuter Lauf mit einem anderen `--database-uri` oder mit vollständigem `--db-engine`, `--db-host` und `--db-password` ersetzt die gespeicherte `DATABASE_URI` und erstellt die Dienste, die sie verwenden, neu, ohne ein Image zu laden. Ein unvollständiger Satz von Verbindungsoptionen wird abgelehnt.
+
+Eine Neuinstallation mit gebündelter Datenbank wird abgelehnt, wenn bereits ein Volume namens `<project>_bw-data` existiert. `<project>` ist der Compose-Projektname, abgeleitet vom kleingeschriebenen Namen des Compose-Verzeichnisses: Ein früherer Stack dieses Namens hat es hinterlassen, und die neue Datenbank würde dessen Daten einbinden. Installieren Sie aus einem Verzeichnis mit anderem Namen oder entfernen Sie das Volume selbst mit `docker volume rm <project>_bw-data`, sobald die alten Daten nicht mehr gebraucht werden. Die Prüfung gilt auch, wenn das Verzeichnis eine `.env` enthält, die dieses Skript nicht geschrieben hat. Das Skript übergibt jedem Compose-Aufruf den Projektnamen des Stacks (das `COMPOSE_PROJECT_NAME` seiner `.env`, sonst den Verzeichnisnamen); ein in Ihrer Shell exportiertes `COMPOSE_PROJECT_NAME` wird daher ignoriert und gemeldet, außer es nennt das Projekt, unter dem der vorhandene Stack läuft: Das Skript bricht dann ab, ohne etwas zu ändern, und Sie tragen diesen Namen in die Zeile `COMPOSE_PROJECT_NAME=` der `.env` ein. Jede Variable, die die `.env` definiert, gewinnt außerdem gegen dieselbe in Ihrer Shell exportierte Variable. Entfernen Sie sie mit `unset`, bevor Sie in diesem Verzeichnis `docker compose` von Hand ausführen.
+
 #### Befehlszeilenoptionen
 
 Für nicht-interaktive oder automatisierte Setups kann das Skript mit Befehlszeilen-Flags gesteuert werden:
 
 **Allgemeine Optionen:**
 
-| Option                  | Beschreibung                                                                                 |
-| ----------------------- | -------------------------------------------------------------------------------------------- |
-| `-v, --version VERSION` | Gibt die zu installierende BunkerWeb-Version an (z. B. `1.6.18`).                        |
-| `-w, --enable-wizard`   | Aktiviert den Einrichtungsassistenten.                                                       |
-| `-n, --no-wizard`       | Deaktiviert den Einrichtungsassistenten.                                                     |
-| `-y, --yes`             | Führt im nicht-interaktiven Modus mit Standardantworten für alle Eingabeaufforderungen aus.  |
-| `--tui`                 | Erzwingt eine TUI (gum oder whiptail). Bricht ab, wenn keine installiert werden kann.        |
-| `--no-tui`              | Deaktiviert alle TUI-Ebenen und verwendet Klartext-Eingaben. Entspricht `BW_INSTALL_TUI=no`. |
-| `-f, --force`           | Erzwingt die Installation, auch auf einer nicht unterstützten Betriebssystemversion.         |
-| `-q, --quiet`           | Stille Installation (unterdrückt die Ausgabe).                                               |
-| `--api`, `--enable-api` | Aktiviert den API (FastAPI) systemd-Dienst (standardmäßig deaktiviert).                      |
-| `--no-api`              | Deaktiviert den API-Dienst explizit.                                                         |
-| `-h, --help`            | Zeigt die Hilfenachricht mit allen verfügbaren Optionen an.                                  |
-| `--dry-run`             | Zeigt an, was installiert würde, ohne es zu tun.                                             |
+| Option                  | Beschreibung                                                                                                                                                                                     |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `-v, --version VERSION` | Gibt die zu installierende BunkerWeb-Version an (z. B. `1.6.19`).                                                                                                                            |
+| `-w, --enable-wizard`   | Aktiviert den Einrichtungsassistenten.                                                                                                                                                           |
+| `-n, --no-wizard`       | Deaktiviert den Einrichtungsassistenten.                                                                                                                                                         |
+| `-y, --yes`             | Führt im nicht-interaktiven Modus mit Standardantworten für alle Eingabeaufforderungen aus.                                                                                                      |
+| `--tui`                 | Erzwingt eine TUI (heruntergeladenes gum oder vorhandenes whiptail). Bricht ab, wenn keine TUI angezeigt werden kann.                                                                            |
+| `--no-tui`              | Deaktiviert alle TUI-Ebenen und verwendet Klartext-Eingaben. Entspricht `BW_INSTALL_TUI=no`.                                                                                                     |
+| `-f, --force`           | Erzwingt die Installation, auch auf einer nicht unterstützten Betriebssystemversion.                                                                                                             |
+| `--force-type-change`   | Erlaubt bei einem Upgrade einen anderen Installationstyp (`--<type>`) als den erkannten. Nur für geplante HA-Migrationen.                                                                        |
+| `-q, --quiet`           | Unterdrückt die Ausgabe und impliziert `--yes`.                                                                                                                                                  |
+| `--api`, `--enable-api` | Aktiviert den API (FastAPI) systemd-Dienst (standardmäßig deaktiviert).                                                                                                                          |
+| `--no-api`              | Deaktiviert den API-Dienst explizit.                                                                                                                                                             |
+| `--server-ip IP\|FQDN`  | Host für die URLs nach der Installation: IPv4-Adresse oder Hostname (1 bis 253 Zeichen aus `A-Z a-z 0-9 . -`). Bei ungültiger Eingabe warnt der Installer und ermittelt die Adresse automatisch. |
+| `--epel`                | Installiert auf RHEL-basierten Distributionen bei Bedarf `epel-release`.                                                                                                                         |
+| `--no-epel`             | Überspringt die Installation von `epel-release` auf RHEL-basierten Distributionen.                                                                                                               |
+| `--restart-install`     | Verwirft den gespeicherten Zustand eines unterbrochenen Laufs und beginnt von vorn.                                                                                                              |
+| `-h, --help`            | Zeigt die Hilfenachricht mit allen verfügbaren Optionen an.                                                                                                                                      |
+| `--dry-run`             | Zeigt an, was installiert würde, ohne es zu tun.                                                                                                                                                 |
+
+Existiert ein gespeicherter Zustand einer unterbrochenen Neuinstallation, setzt das Skript damit fort und behält die gespeicherten Einstellungen bei. Optionen, die Sie erneut mit einem anderen Wert übergeben, werden zuerst aufgelistet: Ein interaktiver Lauf zeigt sie vor dem Menü Resume / Start over / Cancel (Resume behält die gespeicherten Werte, Start over verwendet die neuen), ein unbeaufsichtigter Lauf (`--yes`, `--quiet`) bricht mit Exit-Code 1 ab, bevor etwas installiert wird, und behält den gespeicherten Zustand. Führen Sie das Skript ohne diese Optionen erneut aus, um mit den gespeicherten Werten fortzusetzen, oder fügen Sie `--restart-install` hinzu, um mit den neuen Werten von vorn zu beginnen. Passwörter, Schlüssel und Tokens sind in dieser Liste verborgen: angezeigt wird nur der Optionsname (die generierten Zugangsdaten gibt das Installationsskript weiterhin in der abschließenden Zusammenfassung aus). Wenn eine `BW_*`-Passwortvariable (`BW_DB_PASSWORD`, `BW_UI_ADMIN_PASSWORD`, `BW_REDIS_PASSWORD`) einen Konflikt auslöst und Sie mit den gespeicherten Einstellungen fortsetzen möchten, entfernen Sie die Variable (`unset`), bevor Sie das Skript erneut ausführen.
 
 **Installationstypen:**
 
@@ -2173,78 +2228,202 @@ Für nicht-interaktive oder automatisierte Setups kann das Skript mit Befehlszei
 
 **Sicherheitsintegrationen:**
 
-| Option              | Beschreibung                                                                    |
-| ------------------- | ------------------------------------------------------------------------------- |
-| `--crowdsec`        | Installiert und konfiguriert die CrowdSec-Sicherheits-Engine.                   |
-| `--no-crowdsec`     | Überspringt die CrowdSec-Installation.                                          |
-| `--crowdsec-appsec` | Installiert CrowdSec mit der AppSec-Komponente (einschließlich WAF-Funktionen). |
-| `--redis`           | Installiert und konfiguriert Redis lokal.                                       |
-| `--no-redis`        | Überspringt die Redis-Integration.                                              |
+| Option                  | Beschreibung                                                                    |
+| ----------------------- | ------------------------------------------------------------------------------- |
+| `--crowdsec`            | Installiert und konfiguriert die CrowdSec-Sicherheits-Engine.                   |
+| `--no-crowdsec`         | Überspringt die CrowdSec-Installation.                                          |
+| `--crowdsec-appsec`     | Installiert CrowdSec mit der AppSec-Komponente (einschließlich WAF-Funktionen). |
+| `--redis`               | Installiert und konfiguriert Redis lokal.                                       |
+| `--no-redis`            | Überspringt die Redis-Integration.                                              |
+| `--redis-flavor FLAVOR` | Lokale Installation: `redis` (Standard) oder `valkey`.                          |
 
 **Erweiterte Optionen:**
 
-| Option                      | Beschreibung                                                                                          |
-| --------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `--instances "IP1 IP2"` | Optional für Manager-/Scheduler-Modi; Worker können später hinzugefügt werden. |
-| `--manager-ip IPs`          | Manager-/Scheduler-IPs zur Whitelist (erforderlich für Worker im nicht-interaktiven Modus).           |
-| `--dns-resolvers "IP1 IP2"` | Benutzerdefinierte DNS-Resolver-IPs (für Full-, Manager- oder Worker-Installationen).                 |
-| `--api-https`               | HTTPS für interne API-Kommunikation aktivieren (Standard: nur HTTP).                                  |
-| `--backup-dir PATH`         | Verzeichnis zum Speichern der automatischen Sicherung vor dem Upgrade.                                |
-| `--no-auto-backup`          | Automatische Sicherung überspringen (Sie MÜSSEN es manuell getan haben).                              |
-| `--redis-host HOST`         | Redis-Host für einen bestehenden Redis/Valkey-Server.                                                 |
-| `--redis-port PORT`         | Redis-Port für einen bestehenden Redis/Valkey-Server.                                                 |
-| `--redis-database DB`       | Redis-Datenbanknummer.                                                                                |
-| `--redis-username USER`     | Redis-Benutzername (Redis 6+).                                                                        |
-| `--redis-password PASS`     | Redis-Passwort.                                                                                       |
-| `--redis-ssl`               | SSL/TLS für die Redis-Verbindung aktivieren.                                                          |
-| `--redis-no-ssl`            | SSL/TLS für die Redis-Verbindung deaktivieren.                                                        |
-| `--redis-ssl-verify`        | Redis-SSL-Zertifikat prüfen.                                                                          |
-| `--redis-no-ssl-verify`     | Redis-SSL-Zertifikat nicht prüfen.                                                                    |
+| Option                            | Beschreibung                                                                                                                                        |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--instances "IP1 IP2"`           | Durch Leerzeichen getrennte BunkerWeb-Instanzen. Bei Manager und Scheduler optional, Worker können später hinzugefügt werden.                       |
+| `--manager-ip IPs`                | Zugelassene IP-Adressen der Manager/Scheduler (beim Worker im unbeaufsichtigten Modus erforderlich). Beim Manager zählt nur die erste IPv4-Adresse. |
+| `--dns-resolvers "IP1 IP2"`       | Benutzerdefinierte DNS-Resolver-IPs (für Full-, Manager- oder Worker-Installationen).                                                               |
+| `--api-https`                     | HTTPS für interne API-Kommunikation aktivieren (Standard: nur HTTP).                                                                                |
+| `--backup-dir PATH`               | Verzeichnis zum Speichern der automatischen Sicherung vor dem Upgrade.                                                                              |
+| `--no-auto-backup`                | Automatische Sicherung überspringen (Sie MÜSSEN es manuell getan haben).                                                                            |
+| `--redis-host HOST`               | Redis-Host für einen bestehenden Redis/Valkey-Server.                                                                                               |
+| `--redis-port PORT`               | Redis-Port für einen bestehenden Redis/Valkey-Server.                                                                                               |
+| `--redis-database DB`             | Redis-Datenbanknummer.                                                                                                                              |
+| `--redis-username USER`           | Redis-Benutzername (Redis 6+).                                                                                                                      |
+| `--redis-password PASS`           | Redis-Passwort.                                                                                                                                     |
+| `--redis-bind IP`                 | Bind-Adresse für lokales Redis/Valkey beim Manager (Vorgabe bei der Abfrage: `0.0.0.0`).                                                            |
+| `--redis-no-password`             | Erzeugt kein `requirepass`, wenn Redis/Valkey außerhalb der Loopback-Schnittstelle lauscht.                                                         |
+| `--redis-maxmemory MB`            | Speichergrenze in MB. `0` oder `unlimited` behält die Vorgabe der Distribution bei.                                                                 |
+| `--redis-maxmemory-policy POLICY` | Verdrängungsstrategie für lokales Redis/Valkey (Standard: `volatile-lru`).                                                                          |
+| `--redis-ssl`                     | SSL/TLS für die Redis-Verbindung aktivieren.                                                                                                        |
+| `--redis-no-ssl`                  | SSL/TLS für die Redis-Verbindung deaktivieren.                                                                                                      |
+| `--redis-ssl-verify`              | Redis-SSL-Zertifikat prüfen.                                                                                                                        |
+| `--redis-no-ssl-verify`           | Redis-SSL-Zertifikat nicht prüfen.                                                                                                                  |
 
-**Beispielverwendung:**
+**Datenbankoptionen (nur `--full` / `--manager`):**
+
+Diese Tabelle beschreibt Installationen auf dem Host. Mit `--docker` siehe [Datenbank mit Docker Compose](#database-with-docker-compose).
+
+| Option               | Beschreibung                                                                                                                                                    |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--database ENGINE`  | Datenbankwahl: `mariadb` oder `postgresql` lokal installieren, mit `external` eine vorhandene entfernte Datenbank nutzen oder mit `none` SQLite verwenden.      |
+| `--db-engine ENGINE` | Externe Datenbank: `mariadb`, `mysql` oder `postgresql`. Allein angegeben impliziert diese Option `--database external`.                                        |
+| `--db-host HOST`     | Host der externen Datenbank (FQDN oder IP-Adresse).                                                                                                             |
+| `--db-port PORT`     | TCP-Port der externen Datenbank (Standard: 3306 für `mariadb`/`mysql`, 5432 für `postgresql`).                                                                  |
+| `--db-name NAME`     | Datenbankname (Standard: `bw_db`).                                                                                                                              |
+| `--db-user USER`     | Datenbankbenutzer (Standard: `bunkerweb`).                                                                                                                      |
+| `--db-password PASS` | Datenbankpasswort, für `--database external` erforderlich. Mindestens 8 Zeichen, keine Anführungszeichen, Backslashes oder Backticks.                           |
+| `--db-ssl`           | Verwendet SSL/TLS für die externe Datenbankverbindung.                                                                                                          |
+| `--db-no-ssl`        | Verwendet kein SSL/TLS für die externe Datenbankverbindung.                                                                                                     |
+| `--db-ssl-verify`    | Prüft das Zertifikat des externen Datenbankservers.                                                                                                             |
+| `--db-no-ssl-verify` | Nutzt SSL ohne Zertifikatsprüfung.                                                                                                                              |
+| `--db-skip-probe`    | Überspringt den Verbindungstest von diesem Host. Sinnvoll, wenn der Datenbankclient lokal fehlt oder nur das Netzsegment des Schedulers die Datenbank erreicht. |
+
+**Administrator der Web-UI (nur `--full` / `--manager` / `--ui-only`):**
+
+Ohne Administratoroption fragt der interaktive Installer bei Installationen mit Web-UI, ob er das erste Administratorkonto anlegen soll. Bei deaktiviertem Assistenten (immer im Manager-Modus, sonst mit `--no-wizard`) ist **Ja** voreingestellt, da sonst der erste Zugang fehlt. Bei aktiviertem Assistenten ist **Nein** voreingestellt, da der Assistent das Konto beim ersten Start anlegt. Wählen Sie trotzdem Ja, überspringt der Assistent diesen Schritt.
+
+| Option                     | Beschreibung                                                                                                                                                                                             |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--ui-admin-user NAME`     | Legt den ersten Administrator der Web-UI unter diesem Namen an. Der entsprechende Schritt im Assistenten entfällt.                                                                                       |
+| `--ui-admin-password PASS` | Passwort des Administrators. Aktiviert die Kontoerstellung (Standardname: `admin`). Ohne Angabe wird ein Passwort erzeugt. Mindestens 8 Zeichen mit Klein- und Großbuchstaben, Ziffer und Sonderzeichen. |
+| `--no-ui-admin`            | Überspringt die Abfrage zur Administratorerstellung. Bei deaktiviertem Assistenten ist keine Anmeldung möglich, bis Sie anderweitig Zugangsdaten einrichten.                                             |
+| `--ui-https-selfsigned`    | Bei `--manager` oder `--full` mit `--ui-direct`: Erzeugt ein selbstsigniertes Zertifikat und aktiviert HTTPS für die Web-UI. Interaktiv bei `--full --ui-direct` standardmäßig aktiv.                    |
+| `--no-ui-https-selfsigned` | Bei `--manager` oder `--full` mit `--ui-direct`: Deaktiviert HTTPS mit selbstsigniertem Zertifikat für die Web-UI.                                                                                       |
+
+**Listener für Web-UI und API:**
+
+| Option                | Beschreibung                                                                                                                                     |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `--ui-direct`         | Nur `--full`: Stellt die Web-UI direkt auf einem eigenen Port bereit und deaktiviert den Assistenten. Alias: `--no-ui-reverse-proxy`.            |
+| `--ui-reverse-proxy`  | Nur `--full`: Belässt die Web-UI hinter BunkerWeb (Standard).                                                                                    |
+| `--ui-listen-ip IP`   | Bei `--full` mit `--ui-direct`: IPv4-Adresse der Web-UI (Standard: primäre IP-Adresse).                                                          |
+| `--ui-listen-port N`  | Bei `--full` mit `--ui-direct`: TCP-Port der Web-UI (Standard: `7000`).                                                                          |
+| `--api-listen-ip IP`  | Bei `--full` oder `--api-only`: IPv4-Adresse des API-Dienstes (Standard: `127.0.0.1`). Für externen Zugriff eine erreichbare IP-Adresse angeben. |
+| `--api-listen-port N` | Bei `--full` oder `--api-only`: TCP-Port des API-Dienstes (Standard: `8888`).                                                                    |
+
+**Docker-Optionen (mit `--docker`):**
+
+Kombinieren Sie `--docker` mit einem Installationstyp, etwa `--docker --manager`. Führen Sie das Skript im Verzeichnis eines von ihm erzeugten Stacks erneut aus, um diesen vor Ort zu aktualisieren.
+
+| Option                    | Beschreibung                                                                                                                |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `--docker`                | Stellt einen Docker-Compose-Stack bereit, statt Pakete auf dem Host zu installieren.                                        |
+| `--autoconf`              | Fügt die Autoconf-Integration hinzu (nur `--full`).                                                                         |
+| `--no-autoconf`           | Überspringt die Autoconf-Integration (Standard).                                                                            |
+| `--image-tag TAG`         | Docker-Image-Tag (standardmäßig aus `--version` abgeleitet).                                                                |
+| `--compose-dir PATH`      | Verzeichnis für `docker-compose.yml` und `.env` (Standard: aktuelles Verzeichnis).                                          |
+| `--syslog`, `--no-syslog` | Nur `--full`: Lokale Protokolle für die Web-UI sammeln oder die Erfassung überspringen (siehe oben).                        |
+| `--overwrite-compose`     | Sichert und überschreibt vorhandene Compose-Dateien ohne Rückfrage.                                                         |
+| `--install-docker`        | Installiert Docker bei Bedarf mit dem offiziellen Installationsskript.                                                      |
+| `--no-pull`               | Überspringt `docker compose pull` vor dem Start des Stacks.                                                                 |
+| `--docker-wait-timeout N` | Wartezeit in Sekunden, bis der Stack bereit ist (Standard: `600`).                                                          |
+| `--http-port N`           | HTTP-Port auf dem Host (Standard: `80`).                                                                                    |
+| `--https-port N`          | HTTPS-/QUIC-Port auf dem Host (Standard: `443`).                                                                            |
+| `--api-port N`            | Host-Port der internen Worker-API (Standard: `5000`).                                                                       |
+| `--ui-port N`             | Host-Port der Web-UI (Standard: `7000`).                                                                                    |
+| `--fastapi-port N`        | Host-Port des API-Dienstes (Standard: `8888`).                                                                              |
+| `--api-token TOKEN`       | Gemeinsames API-Token, auf allen Hosts identisch. Für unbeaufsichtigte Manager-, Worker- und Scheduler-Stacks erforderlich. |
+| `--database ENGINE`       | (`--full` und `--manager`) `mariadb` (Standard), `mysql`, `postgresql` oder `external`, siehe oben. `none` wird abgelehnt. |
+| `--database-uri URI`      | Externe `DATABASE_URI`. Für unbeaufsichtigte Scheduler-, Web-UI- und API-Stacks erforderlich. Mit `--full` oder `--manager` bedeutet sie `--database external`. |
+| `--db-*`                  | (`--full` und `--manager`) Verbindungsoptionen von `--database external`, siehe die Tabelle der Datenbankoptionen. Bei einer mitgelieferten Engine gilt nur `--db-password`. |
+
+Mit den Portoptionen können mehrere Stacks auf einem Host laufen.
+
+**Zugangsdaten über Umgebungsvariablen:**
+
+Exportieren Sie Zugangsdaten vor dem Start, damit sie weder in der Befehlszeile von `ps` noch in Protokollen von `set -x` erscheinen. Wenn beides angegeben ist, hat die Befehlszeilenoption Vorrang.
+
+| Variable               | Entspricht            |
+| ---------------------- | --------------------- |
+| `BW_DB_PASSWORD`       | `--db-password`       |
+| `BW_UI_ADMIN_PASSWORD` | `--ui-admin-password` |
+| `BW_REDIS_PASSWORD`    | `--redis-password`    |
+| `BW_API_TOKEN`         | `--api-token`         |
+| `BW_DATABASE_URI`      | `--database-uri`      |
+
+!!! warning "Hinweise zu externen Datenbanken"
+
+    - Bei `--database external` sind im unbeaufsichtigten Modus `--db-engine`, `--db-host` und `--db-password` erforderlich. Für `--db-name` und `--db-user` gibt es Standardwerte.
+    - Kombinieren Sie im Produktivbetrieb `--db-ssl` immer mit `--db-ssl-verify`. Mit `--db-no-ssl-verify` werden nicht authentifizierte Zertifikate akzeptiert, sodass aktive Man-in-the-Middle-Angriffe möglich sind.
+    - Nach Erstellung des DSN prüft der Installer die Verbindung. Fehlt der lokale Client (`mariadb`, `mysql` oder `psql`), warnt er und überspringt die Prüfung. Schlägt die Prüfung fehl, fragt er interaktiv, ob der DSN trotzdem geschrieben werden soll. Im unbeaufsichtigten Modus bricht er ohne `--db-skip-probe` ab.
+    - Ersetzen Sie vor dem Ausführen der Beispiele `YourStrongDbPassword` und `YourStrongUiPassw0rd!` durch Werte aus einem Passwortmanager.
+
+**Anwendungsbeispiele:**
 
 ```bash
-# Im interaktiven Modus ausführen (für die meisten Benutzer empfohlen)
+# Interaktive Installation (für die meisten Benutzer empfohlen)
 sudo ./install-bunkerweb.sh
 
-# Nicht-interaktive Installation mit Standardeinstellungen (vollständiger Stack, Assistent aktiviert)
+# Unbeaufsichtigte Standardinstallation (Full Stack mit Assistent)
 sudo ./install-bunkerweb.sh --yes
 
-# Einen Worker-Knoten ohne Einrichtungsassistent installieren
+# Worker interaktiv ohne Assistenten installieren
 sudo ./install-bunkerweb.sh --worker --no-wizard
 
-# Eine bestimmte Version installieren
-sudo ./install-bunkerweb.sh --version 1.6.18
+# Bestimmte Version installieren
+sudo ./install-bunkerweb.sh --version 1.6.19
 
-# Manager-Setup mit entfernten Worker-Instanzen (Instanzen erforderlich)
+# Manager mit entfernten Workern (bei der Installation optional)
 sudo ./install-bunkerweb.sh --manager --instances "192.168.1.10 192.168.1.11"
 
-# Manager mit interner HTTPS-API-Kommunikation
+# Manager mit HTTPS für die interne API
 sudo ./install-bunkerweb.sh --manager --instances "192.168.1.10 192.168.1.11" --api-https
 
-# Worker mit benutzerdefinierten DNS-Resolvern und interner HTTPS-API
+# Worker mit eigenen DNS-Resolvern und HTTPS für die interne API
 sudo ./install-bunkerweb.sh --worker --dns-resolvers "1.1.1.1 1.0.0.1" --api-https
 
-# Vollständige Installation mit CrowdSec und AppSec
+# Full Stack mit CrowdSec und AppSec
 sudo ./install-bunkerweb.sh --crowdsec-appsec
 
-# Vollständige Installation mit bestehendem Redis-Server
+# CrowdSec beim Manager über die Befehlszeile aktivieren
+sudo ./install-bunkerweb.sh --manager --crowdsec
+
+# Full Stack mit vorhandenem Redis-Server
 sudo ./install-bunkerweb.sh --redis-host redis.example.com --redis-password "your-strong-password"
 
-# Stille nicht-interaktive Installation
+# Full Stack mit externer MariaDB
+sudo ./install-bunkerweb.sh --yes --no-wizard \
+    --database external --db-engine mariadb \
+    --db-host mariadb.example.com --db-port 3306 \
+    --db-name bw_db --db-user bunkerweb --db-password 'YourStrongDbPassword' \
+    --db-ssl --db-ssl-verify \
+    --ui-admin-user admin --ui-admin-password 'YourStrongUiPassw0rd!'
+
+# Full Stack mit externem PostgreSQL
+sudo ./install-bunkerweb.sh --yes --no-wizard \
+    --database external --db-engine postgresql \
+    --db-host pg.example.com --db-port 5432 \
+    --db-name bw_db --db-user bunkerweb --db-password 'YourStrongDbPassword' \
+    --ui-admin-user admin --ui-admin-password 'YourStrongUiPassw0rd!'
+
+# Administrator bei Full Stack vorab anlegen (Zufallspasswort wird am Ende angezeigt)
+sudo ./install-bunkerweb.sh --no-wizard --ui-admin-user admin
+
+# Stille unbeaufsichtigte Installation
 sudo ./install-bunkerweb.sh --quiet --yes
 
-# Installationsvorschau ohne Ausführung
+# Installation ohne Änderungen simulieren
 sudo ./install-bunkerweb.sh --dry-run
 
-# API während der einfachen Installation aktivieren (nicht-interaktiv)
+# API bei unbeaufsichtigter Installation aktivieren
 sudo ./install-bunkerweb.sh --yes --api
 
-# Fehler: CrowdSec kann nicht mit Worker-Installationen verwendet werden
-# sudo ./install-bunkerweb.sh --worker --crowdsec  # Dies schlägt fehl
+# Fehler: CrowdSec ist bei Worker, Nur Scheduler, Nur Web-UI und Nur API nicht verfügbar
+# sudo ./install-bunkerweb.sh --worker --crowdsec  # Dieser Aufruf schlägt fehl
 
-# Die Liste --instances ist optional: Ohne Worker gibt der Manager eine Warnung aus.
-# sudo ./install-bunkerweb.sh --manager --yes
+# Fehler: Der API-Dienst ist bei einem Worker nicht verfügbar
+# sudo ./install-bunkerweb.sh --worker --api  # Dieser Aufruf schlägt fehl
+
+# Manager unbeaufsichtigt ohne Worker installieren (Warnung, Worker später hinzufügen)
+sudo ./install-bunkerweb.sh --manager --yes
+
+# Nur API installieren
+sudo ./install-bunkerweb.sh --api-only
+
+# Manager mit aktiviertem API-Dienst
+sudo ./install-bunkerweb.sh --manager --instances "192.168.1.10 192.168.1.11" --api
 ```
 
 !!! warning "Wichtige Hinweise zur Optionskompatibilität"
@@ -2267,17 +2446,19 @@ sudo ./install-bunkerweb.sh --yes --api
     - Verwenden Sie `--api-only` für eine dedizierte API-Dienst-Installation
 
     **Anforderungen für Instanzen:**
+
     - Die Option `--instances` ist nur mit den Installationstypen `--manager` und `--scheduler-only` gültig
     - Die Liste ist bei der Installation optional; ohne Einträge warnt der Installer und Worker können später hinzugefügt werden.
     - Format: `--instances "192.168.1.10 192.168.1.11 192.168.1.12"`
 
     **Interaktiv vs. Nicht-interaktiv:**
+
     - Der interaktive Modus (Standard) fordert zur Eingabe fehlender erforderlicher Werte auf
-    - Der nicht-interaktive Modus (`--yes`) erfordert, dass alle erforderlichen Optionen über die Befehlszeile bereitgestellt werden
+    - Der unbeaufsichtigte Modus (`--yes`) benötigt Werte ohne sicheren Standard: `--manager-ip` für Worker sowie `--db-engine`, `--db-host` und `--db-password` für externe Datenbanken.
 
 #### CrowdSec-Integration mit dem Skript {#crowdsec-integration-with-the-script}
 
-Wenn Sie sich für die Installation von CrowdSec während der interaktiven Einrichtung entscheiden, automatisiert das Skript die Integration mit BunkerWeb vollständig:
+Wenn Sie CrowdSec bei der interaktiven Einrichtung oder per Befehlszeilenoption auswählen, automatisiert das Skript die Integration mit BunkerWeb vollständig:
 
 - Es fügt das offizielle CrowdSec-Repository hinzu und installiert den Agenten.
 - Es erstellt eine neue Erfassungsdatei, damit CrowdSec die Protokolle von BunkerWeb (`access.log`, `error.log` und `modsec_audit.log`) parsen kann.
@@ -2333,23 +2514,42 @@ Dies bietet eine nahtlose, sofort einsatzbereite Integration für einen leistung
 
 #### Nach der Installation
 
-Abhängig von Ihren Entscheidungen während der Installation:
+Nach Abschluss zeigt der Installer die nächsten Schritte für den gewählten Modus an.
 
-**Mit aktiviertem Einrichtungsassistenten:**
+**Übersicht der Installationsmodi:**
 
-1. Greifen Sie auf den Einrichtungsassistenten unter `https://ihre-server-ip/setup` zu
+| Modus         | Komponenten                | Ports                                                                                                                | Konfigurationsdateien                                                                                                       |
+| ------------- | -------------------------- | -------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Full Stack    | BunkerWeb + Scheduler + UI | HTTP/HTTPS (80/443), UI (7000, ohne `--ui-direct` hinter BunkerWeb), interne API (5000), optional externe API (8888) | `/etc/bunkerweb/variables.env`, `/etc/bunkerweb/scheduler.env`, `/etc/bunkerweb/ui.env`, Optional: `/etc/bunkerweb/api.env` |
+| Manager       | Scheduler + UI             | UI (7000, standardmäßig nur lokal), optional externe API (8888). Erreicht die interne Worker-API auf Port 5000       | `/etc/bunkerweb/variables.env`, `/etc/bunkerweb/scheduler.env`, `/etc/bunkerweb/ui.env`, Optional: `/etc/bunkerweb/api.env` |
+| Worker        | Nur BunkerWeb              | HTTP/HTTPS (80/443), interne API (5000, nur für Manager-IP-Adressen)                                                 | `/etc/bunkerweb/variables.env`                                                                                              |
+| Nur Scheduler | Scheduler                  | Keine. Erreicht die interne Worker-API auf Port 5000                                                                 | `/etc/bunkerweb/variables.env`, `/etc/bunkerweb/scheduler.env`                                                              |
+| Nur Web-UI    | Web-UI                     | UI (7000)                                                                                                            | `/etc/bunkerweb/variables.env`, `/etc/bunkerweb/ui.env`                                                                     |
+| Nur API       | Externe API                | API (8888, standardmäßig nur lokal)                                                                                  | `/etc/bunkerweb/variables.env`, `/etc/bunkerweb/api.env`                                                                    |
+
+**Mit aktiviertem Einrichtungsassistenten (nur Full Stack):**
+
+1. Greifen Sie auf den Einrichtungsassistenten unter `https://your-server-ip/setup` zu
 2. Befolgen Sie die geführte Konfiguration, um Ihren ersten geschützten Dienst einzurichten
 3. Konfigurieren Sie SSL/TLS-Zertifikate und andere Sicherheitseinstellungen
 
-**Ohne Einrichtungsassistent:**
+**Ohne Einrichtungsassistenten:**
 
-1. Bearbeiten Sie `/etc/bunkerweb/variables.env`, um BunkerWeb manuell zu konfigurieren
-2. Fügen Sie Ihre Servereinstellungen und geschützten Dienste hinzu
-3. Starten Sie den Scheduler neu: `sudo systemctl restart bunkerweb-scheduler`
+Je nach Installationsmodus:
+
+- **Full Stack**: Bearbeiten Sie die BunkerWeb-Einstellungen in `/etc/bunkerweb/variables.env`. Laden Sie dann den Scheduler mit `sudo systemctl reload bunkerweb-scheduler` neu. Er erzeugt die Konfiguration und lädt BunkerWeb neu. Nach Änderungen an `DATABASE_URI` oder Scheduler-Optionen wie `HEALTHCHECK_INTERVAL`, `RELOAD_MIN_TIMEOUT` oder den Scheduler-Protokolleinstellungen ist ein Neustart mit `sudo systemctl restart bunkerweb bunkerweb-scheduler` erforderlich, da der Scheduler sie nur beim Start liest.
+- **Manager**: Falls bei der Installation keine Datenbank eingerichtet wurde, konfigurieren Sie die gemeinsame Verbindung (`DATABASE_URI`) für Scheduler und Web-UI. Die Web-UI lauscht standardmäßig auf `127.0.0.1:7000`. Richten Sie externen Zugriff gezielt über einen Reverse Proxy, einen SSH-Tunnel oder durch Ändern von `LISTEN_ADDR` ein.
+- **Worker**: Bearbeiten Sie die BunkerWeb-Einstellungen in `/etc/bunkerweb/variables.env` und starten Sie den Dienst neu: `sudo systemctl restart bunkerweb`.
+- **Nur Scheduler**: Konfigurieren Sie `DATABASE_URI` in `/etc/bunkerweb/scheduler.env` und starten Sie den Dienst neu: `sudo systemctl restart bunkerweb-scheduler`.
+- **Nur Web-UI**: Konfigurieren Sie `DATABASE_URI` in `/etc/bunkerweb/ui.env` und starten Sie den Dienst neu: `sudo systemctl restart bunkerweb-ui`.
+- **Nur API**: Konfigurieren Sie `DATABASE_URI` in `/etc/bunkerweb/api.env` und starten Sie den Dienst neu: `sudo systemctl restart bunkerweb-api`.
+
+!!! info "Datenbankkonfiguration"
+    Separate Manager-, Scheduler-, UI- und API-Installationen benötigen eine gemeinsame Datenbank über `DATABASE_URI`. Richtet der Installer für Full Stack oder Manager eine Datenbank ein oder bindet er sie an, schreibt er `DATABASE_URI` nach `/etc/bunkerweb/variables.env`. Andernfalls setzen Sie den Wert in den Umgebungsdateien der Dienste. Format: `mariadb+pymysql://user:password@host:port/database` (oder `postgresql://`, `mysql+pymysql://`, `sqlite:////path/to/db.sqlite`).
 
 ### Installation mit dem Paketmanager
 
-Installieren Sie unter Debian, Ubuntu und RHEL **NGINX 1.30.7 vor BunkerWeb**. Verwenden Sie die vorgefertigten Pakete aus dem [offiziellen NGINX-Repository](https://nginx.org/en/linux_packages.html). Das Kompilieren von NGINX aus dem Quellcode oder die Verwendung von Paketen aus verschiedenen Repositories funktioniert nicht mit den offiziellen vorgefertigten Paketen von BunkerWeb. Sie haben jedoch die Möglichkeit, BunkerWeb aus dem Quellcode zu erstellen.
+Installieren Sie unter Debian, Ubuntu und RHEL **NGINX 1.30.8 vor BunkerWeb**. Verwenden Sie die vorgefertigten Pakete aus dem [offiziellen NGINX-Repository](https://nginx.org/en/linux_packages.html). Das Kompilieren von NGINX aus dem Quellcode oder die Verwendung von Paketen aus verschiedenen Repositories funktioniert nicht mit den offiziellen vorgefertigten Paketen von BunkerWeb. Sie haben jedoch die Möglichkeit, BunkerWeb aus dem Quellcode zu erstellen.
 
 === "Debian Bookworm/Trixie"
 
@@ -2364,11 +2564,11 @@ Installieren Sie unter Debian, Ubuntu und RHEL **NGINX 1.30.7 vor BunkerWeb**. V
     | sudo tee /etc/apt/sources.list.d/nginx.list
     ```
 
-    Sie sollten jetzt NGINX 1.30.7 installieren können:
+    Sie sollten jetzt NGINX 1.30.8 installieren können:
 
     ```shell
     sudo apt update && \
-    sudo apt install -y --allow-downgrades nginx=1.30.7-1~$(lsb_release -cs)
+    sudo apt install -y --allow-downgrades nginx=1.30.8-1~$(lsb_release -cs)
     ```
 
     !!! example "Einrichtungsassistenten deaktivieren"
@@ -2378,12 +2578,12 @@ Installieren Sie unter Debian, Ubuntu und RHEL **NGINX 1.30.7 vor BunkerWeb**. V
         export UI_WIZARD=no
         ```
 
-    Und installieren Sie schließlich BunkerWeb 1.6.18:
+    Und installieren Sie schließlich BunkerWeb 1.6.19:
 
     ```shell
     curl -s https://repo.bunkerweb.io/install/script.deb.sh | sudo bash && \
     sudo apt update && \
-    sudo -E apt install -y --allow-downgrades bunkerweb=1.6.18
+    sudo -E apt install -y --allow-downgrades bunkerweb=1.6.19
     ```
 
     Um ein Upgrade der NGINX- und/oder BunkerWeb-Pakete bei der Ausführung von `apt upgrade` zu verhindern, können Sie den folgenden Befehl verwenden:
@@ -2405,11 +2605,11 @@ Installieren Sie unter Debian, Ubuntu und RHEL **NGINX 1.30.7 vor BunkerWeb**. V
     | sudo tee /etc/apt/sources.list.d/nginx.list
     ```
 
-    Sie sollten jetzt NGINX 1.30.7 installieren können:
+    Sie sollten jetzt NGINX 1.30.8 installieren können:
 
     ```shell
     sudo apt update && \
-    sudo apt install -y --allow-downgrades nginx=1.30.7-1~$(lsb_release -cs)
+    sudo apt install -y --allow-downgrades nginx=1.30.8-1~$(lsb_release -cs)
     ```
 
     !!! example "Einrichtungsassistenten deaktivieren"
@@ -2419,12 +2619,12 @@ Installieren Sie unter Debian, Ubuntu und RHEL **NGINX 1.30.7 vor BunkerWeb**. V
         export UI_WIZARD=no
         ```
 
-    Und installieren Sie schließlich BunkerWeb 1.6.18:
+    Und installieren Sie schließlich BunkerWeb 1.6.19:
 
     ```shell
     curl -s https://repo.bunkerweb.io/install/script.deb.sh | sudo bash && \
     sudo apt update && \
-    sudo -E apt install -y --allow-downgrades bunkerweb=1.6.18
+    sudo -E apt install -y --allow-downgrades bunkerweb=1.6.19
     ```
 
     Um ein Upgrade der NGINX- und/oder BunkerWeb-Pakete bei der Ausführung von `apt upgrade` zu verhindern, können Sie den folgenden Befehl verwenden:
@@ -2442,9 +2642,12 @@ Installieren Sie unter Debian, Ubuntu und RHEL **NGINX 1.30.7 vor BunkerWeb**. V
         sudo dnf config-manager setopt updates-testing.enabled=1
         ```
 
-    Die BunkerWeb-Pakete für Fedora 43, 44 und 45 benötigen NGINX 1.30.6 aus den Fedora-Repositories, bis Fedora 1.30.7 bereitstellt.
+    Fedora stellt NGINX 1.30.8 noch nicht bereit. Die BunkerWeb-Pakete für Fedora 44 und 45 benötigen NGINX 1.30.7 aus den Fedora-Repositories, und Fedora 43 benötigt NGINX 1.30.6.
 
     ```shell
+    # Fedora 44 und 45
+    sudo dnf install -y --allowerasing nginx-1.30.7
+    # Fedora 43
     sudo dnf install -y --allowerasing nginx-1.30.6
     ```
 
@@ -2455,12 +2658,12 @@ Installieren Sie unter Debian, Ubuntu und RHEL **NGINX 1.30.7 vor BunkerWeb**. V
         export UI_WIZARD=no
         ```
 
-    Und installieren Sie schließlich BunkerWeb 1.6.18:
+    Und installieren Sie schließlich BunkerWeb 1.6.19:
 
     ```shell
     curl -s https://repo.bunkerweb.io/install/script.rpm.sh | sudo bash && \
 	sudo dnf makecache && \
-	sudo -E dnf install -y --allowerasing bunkerweb-1.6.18
+	sudo -E dnf install -y --allowerasing bunkerweb-1.6.19
     ```
 
     Um ein Upgrade der NGINX- und/oder BunkerWeb-Pakete bei der Ausführung von `dnf upgrade` zu verhindern, können Sie den folgenden Befehl verwenden:
@@ -2492,11 +2695,19 @@ Installieren Sie unter Debian, Ubuntu und RHEL **NGINX 1.30.7 vor BunkerWeb**. V
     module_hotfixes=true
     ```
 
-    Sie sollten jetzt NGINX 1.30.7 installieren können:
+    Sie sollten jetzt NGINX 1.30.8 installieren können:
 
     ```shell
-    sudo dnf install --allowerasing nginx-1.30.7
+    sudo dnf install --allowerasing nginx-1.30.8
     ```
+
+    Das Paket `bunkerweb` benötigt `ssdeep-libs`, das nur im EPEL-Repository verfügbar ist. Aktivieren Sie es daher zuerst:
+
+    ```shell
+    sudo dnf install -y epel-release
+    ```
+
+    Unter Red Hat Enterprise Linux selbst ist `epel-release` nicht in den Standard-Repositories enthalten: Installieren Sie das EPEL-Release-Paket wie in der [EPEL-Dokumentation](https://docs.fedoraproject.org/en-US/epel/getting-started/) beschrieben.
 
     !!! example "Einrichtungsassistenten deaktivieren"
         Wenn Sie den Einrichtungsassistenten der Web-UI bei der Installation von BunkerWeb nicht verwenden möchten, exportieren Sie die folgende Variable:
@@ -2505,17 +2716,18 @@ Installieren Sie unter Debian, Ubuntu und RHEL **NGINX 1.30.7 vor BunkerWeb**. V
         export UI_WIZARD=no
         ```
 
-    Und installieren Sie schließlich BunkerWeb 1.6.18:
+    Und installieren Sie schließlich BunkerWeb 1.6.19:
 
     ```shell
     curl -s https://repo.bunkerweb.io/install/script.rpm.sh | sudo bash && \
-    sudo dnf check-update && \
-    sudo -E dnf install -y --allowerasing bunkerweb-1.6.18
+    sudo dnf makecache && \
+    sudo -E dnf install -y --allowerasing bunkerweb-1.6.19
     ```
 
-    Um ein Upgrade der NGINX- und/oder BunkerWeb-Pakete bei der Ausführung von `dnf upgrade` zu verhindern, können Sie den folgenden Befehl verwenden:
+    Um ein Upgrade der NGINX- und/oder BunkerWeb-Pakete bei der Ausführung von `dnf upgrade` zu verhindern, können Sie den folgenden Befehl verwenden, der zuerst das `versionlock`-Plugin von `dnf` installiert:
 
     ```shell
+    sudo dnf install -y python3-dnf-plugin-versionlock && \
     sudo dnf versionlock add nginx && \
     sudo dnf versionlock add bunkerweb
     ```
@@ -2525,19 +2737,268 @@ Installieren Sie unter Debian, Ubuntu und RHEL **NGINX 1.30.7 vor BunkerWeb**. V
 Die manuelle Konfiguration von BunkerWeb erfolgt durch Bearbeiten der Datei `/etc/bunkerweb/variables.env`:
 
 ```conf
-MEINE_EINSTELLUNG_1=wert1
-MEINE_EINSTELLUNG_2=wert2
-...```
+MY_SETTING_1=value1
+MY_SETTING_2=value2
+...
+```
 
 Bei der Installation wird BunkerWeb mit drei Diensten `bunkerweb`, `bunkerweb-scheduler` und `bunkerweb-ui` geliefert, die Sie mit `systemctl` verwalten können.
 
-Wenn Sie die BunkerWeb-Konfiguration manuell über `/etc/bunkerweb/variables.env` bearbeiten, reicht ein Neustart des `bunkerweb-scheduler`-Dienstes aus, um die Konfiguration ohne Ausfallzeit zu generieren und neu zu laden. In bestimmten Fällen (z. B. bei Änderung der lauschenden Ports) müssen Sie jedoch möglicherweise den `bunkerweb`-Dienst neu starten.
+Wenn Sie die BunkerWeb-Konfiguration manuell über `/etc/bunkerweb/variables.env` bearbeiten, reicht ein Reload des `bunkerweb-scheduler`-Dienstes (`sudo systemctl reload bunkerweb-scheduler`) aus, um die Konfiguration ohne Ausfallzeit zu generieren und neu zu laden; ein Neustart funktioniert ebenfalls. In bestimmten Fällen (z. B. bei Änderung der lauschenden Ports) müssen Sie jedoch möglicherweise den `bunkerweb`-Dienst neu starten.
 
 Der Entrypoint des `bunkerweb`-Dienstes liest außerdem direkt die folgende Variable, außerhalb des normalen Einstellungsflusses:
 
 | Einstellung              | Beschreibung                                                                                                                                                                                                              | Zulässige Werte | Standard |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- | -------- |
 | `KEEP_CONFIG_ON_RESTART` | Behält beim Neustart des `bunkerweb`-Dienstes die zuvor generierte Konfiguration anstatt die Lade-Konfiguration zu rendern. Startet die beibehaltene Konfiguration nicht, greift die Instanz auf die Lade-Konfiguration zurück, bis der Scheduler die neueste Konfiguration überträgt. Wird aus der Umgebung oder `/etc/bunkerweb/variables.env` gelesen, niemals aus der Datenbank. | `yes` oder `no` | `no`     |
+
+### Konfigurationsmanagement (Ansible, Puppet)
+
+Es gibt weder eine offizielle Ansible-Rolle noch ein offizielles Puppet-Modul für BunkerWeb, und die frühere Rolle `bunkerity/bunkerweb-ansible` ist archiviert und wird nicht mehr gepflegt. Die folgenden Beispiele wurden mit ansible-core 2.16 und 2.14 sowie OpenVox (Puppet) 8 unter Ubuntu 24.04 und Rocky Linux 9 mit der standardmäßigen SQLite-Datenbank getestet. Verstehen Sie sie als Ausgangspunkt, den Sie an Ihre Umgebung anpassen.
+
+Sie setzen voraus, dass die Paket-Repositories von NGINX und BunkerWeb bereits wie unter [Installation mit dem Paketmanager](#installation-mit-dem-paketmanager) eingerichtet sind, auf der RHEL-Familie samt EPEL. Das Ansible-Modul `apt` benötigt außerdem `python3-apt` auf Debian- und Ubuntu-Zielsystemen.
+
+Unabhängig vom Werkzeug muss die Automatisierung:
+
+- **NGINX und BunkerWeb in einer einzigen Transaktion installieren.** Das Paket `bunkerweb` verlangt eine exakte NGINX-Version, daher schlagen zwei getrennte Installationen bei einem Upgrade fehl, solange die Pakete gesperrt sind.
+- **Beide Pakete sperren und nach jedem Upgrade erneut sperren.** apt hebt die Sperre eines gesperrten Pakets auf, das es aktualisiert. Auf der RHEL-Familie verwalten die Beispiele jeden Sperreintrag mit genau dem Namen `nginx` oder `bunkerweb`, in jeder Form (zum Beispiel `nginx-1.*` oder `nginx-[12].*`), schreiben ihn bei jedem Lauf auf die installierten Versionen um und lassen Sperren auf andere Pakete unberührt. Die Beispiele bearbeiten die Listendatei, die das Plugin verwendet (`locklist` in `/etc/dnf/plugins/versionlock.conf`). Setzen Sie die Sperre bei jedem Lauf nach dem Installationsschritt.
+- **`UI_WIZARD=no` in der Umgebung der Installation setzen**, um den Einrichtungsassistenten zu überspringen.
+- **`/etc/bunkerweb/variables.env` nach dem Paket schreiben**, als vollständige Datei, mit Besitzer `root:nginx` und Modus `0660`. Das Installationsskript des Pakets setzt den Besitzer von `/etc/bunkerweb` zurück und legt eine Platzhalterdatei an, die Ihre Datei ersetzt.
+- **Änderungen nur durch einen Neustart von `bunkerweb-scheduler` anwenden, wie es die Beispiele tun.** Der Scheduler liest `variables.env` beim Start, daher übernimmt dies die Einstellungen, die der Scheduler verarbeitet, auch solche, die er nur beim Start liest, etwa `DATABASE_URI`, was ein Reload nicht leistet. NGINX liefert während des Neustarts weiter aus, und der Scheduler lädt es neu. Die unter [Konfiguration und Dienst](#konfiguration-und-dienst) beschriebenen Ausnahmen, die Änderung der Listen-Ports und `KEEP_CONFIG_ON_RESTART`, erfordern weiterhin einen Neustart von `bunkerweb`, den die Beispiele nicht ausführen. Ein Neustart direkt nach einer Neuinstallation kann etwa 40 Sekunden dauern (das Protokoll zeigt `Timeout while waiting scheduler to stop`); das ist zu erwarten.
+
+Nach einem erfolgreichen Neustart speichern die Beispiele den SHA-256 der angewendeten Datei in `/var/lib/bunkerweb-cm/variables.env.sha256` (die Beispiele legen `/var/lib/bunkerweb-cm` als `root:root 0700` an und erzwingen das bei jedem Lauf) und starten neu, sobald `variables.env` nicht mehr dazu passt oder die Datei fehlt; ein Lauf, der auf halbem Weg abgebrochen wurde, wird so vom nächsten Lauf abgeschlossen. Wenn Sie diese Datei löschen, erzwingt das beim nächsten Lauf einen Neustart. Der Neustart erfolgt auch, wenn diese Datei keine reguläre Datei ist, die root gehört. Die Beispiele starten `bunkerweb` nie neu, eine Änderung der Listen-Ports erfordert diesen Neustart daher weiterhin von Hand. Bei einem erneuten Lauf ohne Änderungen meldet Ansible `changed=0` und Puppet beendet sich mit 0 (mit `--detailed-exitcodes` bedeutet 2, dass es etwas geändert hat).
+
+=== "Ansible"
+
+    ```yaml
+    # BunkerWeb Linux packages: install, hold, configure. Run: ansible-playbook bunkerweb.yml
+    # Assumes the nginx.org and BunkerWeb repositories (and epel-release on RHEL family) are already set up.
+    - hosts: all
+      become: true
+      vars:
+        nginx_version: "1.30.8"
+        bunkerweb_version: "1.6.19"
+        bunkerweb_settings: # the whole /etc/bunkerweb/variables.env
+          MULTISITE: "yes"
+          SERVER_NAME: ""
+          HTTP_PORT: "80"
+          HTTPS_PORT: "443"
+          API_LISTEN_IP: "127.0.0.1"
+          DNS_RESOLVERS: "86.54.11.100 86.54.11.200 1.1.1.1 1.0.0.1"
+      tasks:
+        # BunkerWeb depends on an exact nginx version: install both in ONE transaction, even when they are held.
+        - name: Install nginx and BunkerWeb (Debian family)
+          ansible.builtin.apt:
+            name: ["nginx={{ nginx_version }}-1~{{ ansible_facts['distribution_release'] }}", "bunkerweb={{ bunkerweb_version }}"]
+            allow_downgrade: true
+            allow_change_held_packages: true
+          environment: { UI_WIZARD: "no" } # skips the setup wizard
+          when: ansible_facts['os_family'] == 'Debian'
+        - name: Hold both packages (Debian family)
+          ansible.builtin.dpkg_selections: { name: "{{ item }}", selection: hold }
+          loop: [nginx, bunkerweb]
+          when: ansible_facts['os_family'] == 'Debian'
+
+        - name: Install nginx and BunkerWeb (RHEL family)
+          ansible.builtin.dnf:
+            name: [python3-dnf-plugin-versionlock, "nginx-{{ nginx_version }}", "bunkerweb-{{ bunkerweb_version }}"]
+            allowerasing: true
+            allow_downgrade: true
+            disable_plugin: [versionlock] # an existing lock would block the version change
+          environment: { UI_WIZARD: "no" }
+          when: ansible_facts['os_family'] == 'RedHat'
+        - name: Lock exactly nginx and BunkerWeb at the installed versions (RHEL family)
+          ansible.builtin.shell: |
+            set -e
+            # The versionlock list: the "locklist" setting of the [main] section, read as an INI parser reads it (a missing one fails the run).
+            lockfile=$(python3 -c 'import configparser as c,sys;p=c.ConfigParser(strict=False,interpolation=None,delimiters="=");p.read_file(open(sys.argv[1]));print(p.get("main","locklist"))' /etc/dnf/plugins/versionlock.conf)
+            [ "${lockfile#/}" != "$lockfile" ] || { echo "versionlock: locklist must be an absolute path, got: $lockfile" >&2; exit 1; }
+            lockfile=$(readlink -f "$lockfile") # edit the real file, never a symlink to it
+            [ -f "$lockfile" ] || { echo "versionlock: $lockfile is not a regular file" >&2; exit 1; }
+            for pass in 1 2; do
+              installed=$(rpm -q --qf '%{NAME}-%{EPOCHNUM}:%{VERSION}-%{RELEASE}.*\n' nginx bunkerweb)
+              list=$(dnf versionlock list)
+              # these two packages in any form, not nginx-module-*; grep status 1 is "no match", anything else fails the run
+              locked=$(printf '%s\n' "$list" | grep -E '^!?(nginx|bunkerweb)([^-A-Za-z0-9_]|-[^A-Za-z]|$)' || [ $? = 1 ])
+              [ "$(printf '%s\n' "$locked" | sort)" = "$(printf '%s\n' "$installed" | sort)" ] && exit 0
+              [ $pass = 2 ] && { echo "versionlock entries left: $locked" >&2; exit 1; }
+              # Build the complete new list in a copy (same directory, owner, mode and SELinux context), then publish it with one
+              # rename: a read error leaves the list untouched, and the packages are never unlocked. The old entries are removed by
+              # exact text: "dnf versionlock delete" reads nginx* as a glob and drops nginx-module-* locks too.
+              tmp=$(mktemp "$lockfile.XXXXXX"); trap 'rm -f "$tmp"' EXIT
+              cp -a "$lockfile" "$tmp"
+              printf '%s\n' "$locked" | grep -vxFf - "$lockfile" >"$tmp" || [ $? = 1 ]
+              printf '%s\n' "$installed" >>"$tmp"
+              mv "$tmp" "$lockfile"
+              echo "locks replaced"
+            done
+          register: lock
+          changed_when: "'locks replaced' in lock.stdout"
+          when: ansible_facts['os_family'] == 'RedHat'
+
+        - name: Write variables.env, after the package (its install script resets ownership)
+          ansible.builtin.copy:
+            dest: /etc/bunkerweb/variables.env
+            content: |
+              {% for key, value in bunkerweb_settings.items() %}
+              {{ key }}={{ value }}
+              {% endfor %}
+            owner: root
+            group: nginx
+            mode: "0660"
+        - name: Enable and start BunkerWeb
+          ansible.builtin.service: { name: "{{ item }}", state: started, enabled: true }
+          loop: [bunkerweb, bunkerweb-scheduler]
+        # Record what was applied, not what was written: restart the scheduler when the SHA-256 of variables.env differs
+        # from the one stored after the last successful restart, so a run that stopped half way is finished by the next one.
+        # The marker lives in a directory of its own: the package gives /var/lib/bunkerweb to nginx, and root must not write there.
+        # A restart, not a reload: the scheduler reads variables.env when it starts, and a reload sent while it is
+        # still starting is ignored. This does not restart bunkerweb (the scheduler reloads it): a change of listening
+        # ports still needs "systemctl restart bunkerweb".
+        - name: Create the marker directory, root only
+          ansible.builtin.file: { path: /var/lib/bunkerweb-cm, state: directory, owner: root, group: root, mode: "0700" }
+        - name: Apply the settings
+          ansible.builtin.shell: |
+            set -e
+            dir=/var/lib/bunkerweb-cm
+            applied=$dir/variables.env.sha256
+            now=$(sha256sum /etc/bunkerweb/variables.env)
+            # Trust the marker only as a regular file owned by root, never a symlink or a file planted before the directory was secured.
+            [ -f $applied ] && [ ! -L $applied ] && [ "$(stat -c %u $applied)" = 0 ] && [ "$now" = "$(cat $applied)" ] && exit 0
+            systemctl restart bunkerweb-scheduler
+            tmp=$(mktemp $dir/.sha256.XXXXXX)
+            echo "$now" >$tmp
+            mv -fT $tmp $applied # a rename replaces a symlink instead of writing through it
+            echo restarted
+          register: apply
+          changed_when: "'restarted' in apply.stdout"
+    ```
+
+    Speichern Sie es als `bunkerweb.yml` und führen Sie es aus:
+
+    ```shell
+    ansible-playbook -i <inventory> bunkerweb.yml
+    ```
+
+=== "Puppet"
+
+    ```puppet
+    # BunkerWeb Linux packages: install, hold, configure. Run: puppet apply bunkerweb.pp
+    # Assumes the nginx.org and BunkerWeb repositories (and epel-release on RHEL family) are already set up.
+    $nginx_version     = '1.30.8'
+    $bunkerweb_version = '1.6.19'
+    $settings = { # the whole /etc/bunkerweb/variables.env
+      'MULTISITE'     => 'yes',
+      'SERVER_NAME'   => '',
+      'HTTP_PORT'     => '80',
+      'HTTPS_PORT'    => '443',
+      'API_LISTEN_IP' => '127.0.0.1',
+      'DNS_RESOLVERS' => '86.54.11.100 86.54.11.200 1.1.1.1 1.0.0.1',
+    }
+
+    Exec { provider => shell, path => ['/usr/bin', '/bin', '/usr/sbin'] }
+
+    # BunkerWeb depends on an exact nginx version: install both in ONE transaction, even when they are held.
+    # That needs an exec: a package resource cannot pass UI_WIZARD=no (skips the setup wizard) or change held packages.
+    if $facts['os']['family'] == 'Debian' {
+      $nginx_pkg = "nginx=${nginx_version}-1~${facts['os']['distro']['codename']}"
+      $install   = "apt-get install -y --allow-downgrades --allow-change-held-packages ${nginx_pkg} bunkerweb=${bunkerweb_version}"
+      $installed = "test \"$(dpkg-query -W -f='\${Version} ' bunkerweb nginx)\" = \"${bunkerweb_version} ${nginx_version}-1~${facts['os']['distro']['codename']} \""
+      $hold      = 'apt-mark hold nginx bunkerweb'
+      $held      = 'apt-mark showhold | grep -qx nginx && apt-mark showhold | grep -qx bunkerweb'
+    } else {
+      $install   = "dnf install -y --allowerasing --disableplugin=versionlock python3-dnf-plugin-versionlock nginx-${nginx_version} bunkerweb-${bunkerweb_version}"
+      $installed = "rpm -q python3-dnf-plugin-versionlock nginx-${nginx_version} bunkerweb-${bunkerweb_version}"
+      # The lock entries of exactly nginx and bunkerweb, in any form, must equal the installed versions. CHECK=1 only checks.
+      $lock = @(LOCK)
+        set -e
+        # The versionlock list: the "locklist" setting of the [main] section, read as an INI parser reads it (a missing one fails the run).
+        lockfile=$(python3 -c 'import configparser as c,sys;p=c.ConfigParser(strict=False,interpolation=None,delimiters="=");p.read_file(open(sys.argv[1]));print(p.get("main","locklist"))' /etc/dnf/plugins/versionlock.conf)
+        [ "${lockfile#/}" != "$lockfile" ] || { echo "versionlock: locklist must be an absolute path, got: $lockfile" >&2; exit 1; }
+        lockfile=$(readlink -f "$lockfile") # edit the real file, never a symlink to it
+        [ -f "$lockfile" ] || { echo "versionlock: $lockfile is not a regular file" >&2; exit 1; }
+        for pass in 1 2; do
+          installed=$(rpm -q --qf '%{NAME}-%{EPOCHNUM}:%{VERSION}-%{RELEASE}.*\n' nginx bunkerweb)
+          list=$(dnf versionlock list)
+          # these two packages in any form, not nginx-module-*; grep status 1 is "no match", anything else fails the run
+          locked=$(printf '%s\n' "$list" | grep -E '^!?(nginx|bunkerweb)([^-A-Za-z0-9_]|-[^A-Za-z]|$)' || [ $? = 1 ])
+          [ "$(printf '%s\n' "$locked" | sort)" = "$(printf '%s\n' "$installed" | sort)" ] && exit 0
+          [ -n "$CHECK" ] && exit 1
+          [ $pass = 2 ] && { echo "versionlock entries left: $locked" >&2; exit 1; }
+          # Build the complete new list in a copy (same directory, owner, mode and SELinux context), then publish it with one
+          # rename: a read error leaves the list untouched, and the packages are never unlocked. The old entries are removed by
+          # exact text: "dnf versionlock delete" reads nginx* as a glob and drops nginx-module-* locks too.
+          tmp=$(mktemp "$lockfile.XXXXXX"); trap 'rm -f "$tmp"' EXIT
+          cp -a "$lockfile" "$tmp"
+          printf '%s\n' "$locked" | grep -vxFf - "$lockfile" >"$tmp" || [ $? = 1 ]
+          printf '%s\n' "$installed" >>"$tmp"
+          mv "$tmp" "$lockfile"
+          echo "locks replaced"
+        done
+        |- LOCK
+      $hold      = $lock
+      $held      = "CHECK=1\n${lock}"
+    }
+
+    exec { 'install':
+      command     => $install,
+      unless      => $installed,
+      environment => ['UI_WIZARD=no', 'DEBIAN_FRONTEND=noninteractive'],
+      timeout     => 900,
+    }
+    exec { 'hold':
+      command => $hold,
+      unless  => $held,
+      require => Exec['install'],
+    }
+    # After the package: its install script resets ownership under /etc/bunkerweb.
+    file { '/etc/bunkerweb/variables.env':
+      owner   => 'root',
+      group   => 'nginx',
+      mode    => '0660',
+      content => join($settings.map |$key, $value| { "${key}=${value}\n" }, ''),
+      require => Exec['hold'],
+    }
+    service { 'bunkerweb':
+      ensure  => running,
+      enable  => true,
+      require => Exec['install'],
+    }
+    service { 'bunkerweb-scheduler':
+      ensure  => running,
+      enable  => true,
+      require => Exec['install'],
+    }
+    # Record what was applied, not what was written: restart the scheduler when the SHA-256 of variables.env differs from
+    # the one stored after the last successful restart, so a run that stopped half way is finished by the next one.
+    # The marker lives in a directory of its own: the package gives /var/lib/bunkerweb to nginx, and root must not write there.
+    # A restart, not a reload: the scheduler reads variables.env when it starts, and a reload sent while it is still
+    # starting is ignored. This does not restart bunkerweb (the scheduler reloads it): a change of listening ports
+    # still needs "systemctl restart bunkerweb".
+    file { '/var/lib/bunkerweb-cm':
+      ensure => directory,
+      owner  => 'root',
+      group  => 'root',
+      mode   => '0700',
+    }
+    exec { 'apply settings':
+      # Trust the marker only as a regular file owned by root, never a symlink or a file planted before the directory was
+      # secured. The marker is replaced by a rename, which replaces a symlink instead of writing through it.
+      command => 'now=$(sha256sum /etc/bunkerweb/variables.env) && systemctl restart bunkerweb-scheduler && tmp=$(mktemp /var/lib/bunkerweb-cm/.sha256.XXXXXX) && echo "$now" >$tmp && mv -fT $tmp /var/lib/bunkerweb-cm/variables.env.sha256',
+      unless  => 'f=/var/lib/bunkerweb-cm/variables.env.sha256; now=$(sha256sum /etc/bunkerweb/variables.env) && test -f $f && test ! -L $f && test "$(stat -c %u $f)" = 0 && test "$now" = "$(cat $f)"',
+      require => [File['/etc/bunkerweb/variables.env', '/var/lib/bunkerweb-cm'], Service['bunkerweb-scheduler']],
+    }
+    ```
+
+    Speichern Sie es als `bunkerweb.pp` und führen Sie es aus:
+
+    ```shell
+    sudo puppet apply bunkerweb.pp
+    ```
+
+Für ein Upgrade ändern Sie die beiden Versionsvariablen (`nginx_version` und `bunkerweb_version` in Ansible, `$nginx_version` und `$bunkerweb_version` in Puppet) und führen die Automatisierung erneut aus. Sie aktualisiert beide Pakete in einer Transaktion und setzt die Sperren wieder.
+
+Die Beispiele sind auf Fedora nicht getestet; Fedora verwendet DNF 5 und handhabt Versionssperren anders.
 
 ### Transparente Huge Pages {#linux-transparent-huge-pages}
 
@@ -2632,7 +3093,7 @@ Durch die Übernahme dieses Ansatzes können Sie eine Echtzeit-Rekonfiguration v
     Die Docker Autoconf-Integration impliziert die Verwendung des **Multisite-Modus**. Weitere Informationen finden Sie im [Multisite-Abschnitt](concepts.md#multisite-mode) der Dokumentation.
 
 !!! info "Datenbank-Backend"
-    Bitte beachten Sie, dass unsere Anweisungen davon ausgehen, dass Sie MariaDB als Standard-Datenbank-Backend verwenden, wie durch die Einstellung `DATABASE_URI` konfiguriert. Wir verstehen jedoch, dass Sie möglicherweise alternative Backends für Ihre Docker-Integration bevorzugen. In diesem Fall können Sie sicher sein, dass auch andere Datenbank-Backends möglich sind. Weitere Informationen finden Sie in den docker-compose-Dateien im Ordner [misc/integrations](https://github.com/bunkerity/bunkerweb/tree/v1.6.18/misc/integrations) des Repositorys.
+    Bitte beachten Sie, dass unsere Anweisungen davon ausgehen, dass Sie MariaDB als Standard-Datenbank-Backend verwenden, wie durch die Einstellung `DATABASE_URI` konfiguriert. Wir verstehen jedoch, dass Sie möglicherweise alternative Backends für Ihre Docker-Integration bevorzugen. In diesem Fall können Sie sicher sein, dass auch andere Datenbank-Backends möglich sind. Weitere Informationen finden Sie in den docker-compose-Dateien im Ordner [misc/integrations](https://github.com/bunkerity/bunkerweb/tree/v1.6.19/misc/integrations) des Repositorys.
 
 Um automatisierte Konfigurationsupdates zu ermöglichen, fügen Sie einen zusätzlichen Container namens `bw-autoconf` zum Stack hinzu. Dieser Container hostet den Autoconf-Dienst, der dynamische Konfigurationsänderungen für BunkerWeb verwaltet.
 
@@ -2646,7 +3107,7 @@ x-bw-env: &bw-env
 
 services:
   bunkerweb:
-    image: bunkerity/bunkerweb:1.6.18
+    image: bunkerity/bunkerweb:1.6.19
     ports:
       - "80:8080/tcp"
       - "443:8443/tcp"
@@ -2661,7 +3122,7 @@ services:
       - bw-services
 
   bw-scheduler:
-    image: bunkerity/bunkerweb-scheduler:1.6.18
+    image: bunkerity/bunkerweb-scheduler:1.6.19
     environment:
       <<: *bw-env
       BUNKERWEB_INSTANCES: "" # Wir müssen die BunkerWeb-Instanz hier nicht angeben, da sie automatisch vom Autoconf-Dienst erkannt werden
@@ -2676,7 +3137,7 @@ services:
       - bw-db
 
   bw-autoconf:
-    image: bunkerity/bunkerweb-autoconf:1.6.18
+    image: bunkerity/bunkerweb-autoconf:1.6.19
     depends_on:
       - bunkerweb
       - bw-docker
@@ -2848,7 +3309,7 @@ Wenn `AUTOCONF_DISABLE_CLEANUP=yes` am `bw-autoconf`-Container gesetzt ist:
 ```yaml
 services:
   bw-autoconf:
-    image: bunkerity/bunkerweb-autoconf:1.6.18
+    image: bunkerity/bunkerweb-autoconf:1.6.19
     environment:
       AUTOCONF_MODE: "yes"
       AUTOCONF_DISABLE_CLEANUP: "yes" # entfernte Dienste als Entwürfe beibehalten
@@ -2884,13 +3345,13 @@ networks:
     ...
     services:
       bunkerweb:
-        image: bunkerity/bunkerweb:1.6.18
+        image: bunkerity/bunkerweb:1.6.19
         labels:
           - "bunkerweb.INSTANCE=yes"
           - "bunkerweb.NAMESPACE=my-namespace" # Setzen Sie den Namespace für die BunkerWeb-Instanz, damit der Autoconf-Dienst sie erkennen kann
       ...
       bw-autoconf:
-        image: bunkerity/bunkerweb-autoconf:1.6.18
+        image: bunkerity/bunkerweb-autoconf:1.6.19
         environment:
           ...
           NAMESPACES: "my-namespace my-other-namespace" # Lauschen Sie nur auf diese Namespaces
@@ -2963,7 +3424,7 @@ Angesichts des Vorhandenseins mehrerer BunkerWeb-Instanzen ist es erforderlich, 
     ```
 
 !!! info "Datenbank-Backend"
-    Bitte beachten Sie, dass unsere Anweisungen davon ausgehen, dass Sie MariaDB als Standard-Datenbank-Backend verwenden, wie durch die Einstellung `DATABASE_URI` konfiguriert. Wir verstehen jedoch, dass Sie möglicherweise alternative Backends für Ihre Docker-Integration bevorzugen. In diesem Fall können Sie sicher sein, dass auch andere Datenbank-Backends möglich sind. Weitere Informationen finden Sie in den docker-compose-Dateien im Ordner [misc/integrations](https://github.com/bunkerity/bunkerweb/tree/v1.6.18/misc/integrations) des Repositorys.
+    Bitte beachten Sie, dass unsere Anweisungen davon ausgehen, dass Sie MariaDB als Standard-Datenbank-Backend verwenden, wie durch die Einstellung `DATABASE_URI` konfiguriert. Wir verstehen jedoch, dass Sie möglicherweise alternative Backends für Ihre Docker-Integration bevorzugen. In diesem Fall können Sie sicher sein, dass auch andere Datenbank-Backends möglich sind. Weitere Informationen finden Sie in den docker-compose-Dateien im Ordner [misc/integrations](https://github.com/bunkerity/bunkerweb/tree/v1.6.19/misc/integrations) des Repositorys.
 
     Die Einrichtung von geclusterten Datenbank-Backends liegt außerhalb des Geltungsbereichs dieser Dokumentation.
 
@@ -3078,7 +3539,7 @@ The **BunkerWeb controller** automatically discovers pods with BunkerWeb sidecar
 ```yaml
 controller:
   enabled: true
-  tag: "1.6.18"
+  tag: "1.6.19"
 ```
 
 2. For each sidecar, add:
@@ -3184,7 +3645,7 @@ controller:
               - containerPort: 80
           # Sidecar BunkerWeb
           - name: bunkerweb
-            image: bunkerity/bunkerweb:latest
+            image: bunkerity/bunkerweb:1.6.19
             ports:
               - containerPort: 8080
                 name: entrypoint
@@ -3248,7 +3709,7 @@ In your BunkerWeb chart `values.yaml`, configure the `BUNKERWEB_INSTANCES` envir
 
 ```yaml
 scheduler:
-  tag: "1.6.18"
+  tag: "1.6.19"
   extraEnvs:
     - name: BUNKERWEB_INSTANCES
       value: "http://app1-bunkerweb-workers.namespace.svc.cluster.local:5000 http://app2-bunkerweb-workers.namespace.svc.cluster.local:5000"
@@ -3292,7 +3753,7 @@ spec:
 
         # BunkerWeb Sidecar
         - name: bunkerweb
-          image: bunkerity/bunkerweb:1.6.18
+          image: bunkerity/bunkerweb:1.6.19
           ports:
             - containerPort: 8080  # Exposed HTTP port
             - containerPort: 5000  # Internal API (mandatory)
@@ -3349,7 +3810,7 @@ spec:
 
         # BunkerWeb Sidecar
         - name: bunkerweb
-          image: bunkerity/bunkerweb:1.6.5
+          image: bunkerity/bunkerweb:1.6.19
           ports:
             - containerPort: 8080  # Exposed HTTP port
             - containerPort: 5000  # Internal API (mandatory)
@@ -3574,7 +4035,7 @@ To add a new application protected by BunkerWeb:
 
 #### Vollständige YAML-Dateien
 
-Anstatt das Helm-Chart zu verwenden, können Sie auch die YAML-Vorlagen im Ordner [misc/integrations](https://github.com/bunkerity/bunkerweb/tree/v1.6.18/misc/integrations) des GitHub-Repositorys verwenden. Bitte beachten Sie, dass wir dringend empfehlen, stattdessen das Helm-Chart zu verwenden.
+Anstatt das Helm-Chart zu verwenden, können Sie auch die YAML-Vorlagen im Ordner [misc/integrations](https://github.com/bunkerity/bunkerweb/tree/v1.6.19/misc/integrations) des GitHub-Repositorys verwenden. Bitte beachten Sie, dass wir dringend empfehlen, stattdessen das Helm-Chart zu verwenden.
 
 !!! warning "DNS_RESOLVERS muss den DNS-Service des Clusters benennen"
 
@@ -3726,7 +4187,7 @@ metadata:
           serviceAccountName: sa-bunkerweb
           containers:
             - name: bunkerweb-controller
-              image: bunkerity/bunkerweb-autoconf:1.6.18
+              image: bunkerity/bunkerweb-autoconf:1.6.19
               imagePullPolicy: Always
               env:
                 - name: NAMESPACES
@@ -3907,11 +4368,11 @@ service:
 
 # BunkerWeb-Einstellungen
 bunkerweb:
-  tag: 1.6.18
+  tag: 1.6.19
 
 # Scheduler-Einstellungen
 scheduler:
-  tag: 1.6.18
+  tag: 1.6.19
   extraEnvs:
     # Aktivieren Sie das Real-IP-Modul, um die echte IP der Clients zu erhalten
     - name: USE_REAL_IP
@@ -3919,11 +4380,11 @@ scheduler:
 
 # Controller-Einstellungen
 controller:
-  tag: 1.6.18
+  tag: 1.6.19
 
 # UI-Einstellungen
 ui:
-  tag: 1.6.18
+  tag: 1.6.19
 ```
 
 Installieren Sie BunkerWeb mit benutzerdefinierten Werten:
@@ -4545,7 +5006,7 @@ Da mehrere Instanzen von BunkerWeb ausgeführt werden, muss ein gemeinsamer Date
 Was das Datenbank-Volume betrifft, so gibt die Dokumentation keinen spezifischen Ansatz vor. Die Wahl eines freigegebenen Ordners oder eines bestimmten Treibers für das Datenbank-Volume hängt von Ihrem einzigartigen Anwendungsfall ab und bleibt dem Leser als Übung überlassen.
 
 !!! info "Datenbank-Backend"
-    Bitte beachten Sie, dass unsere Anweisungen davon ausgehen, dass Sie MariaDB als Standard-Datenbank-Backend verwenden, wie durch die Einstellung `DATABASE_URI` konfiguriert. Wir verstehen jedoch, dass Sie möglicherweise alternative Backends für Ihre Docker-Integration bevorzugen. In diesem Fall können Sie sicher sein, dass auch andere Datenbank-Backends möglich sind. Weitere Informationen finden Sie in den docker-compose-Dateien im Ordner [misc/integrations](https://github.com/bunkerity/bunkerweb/tree/v1.6.18/misc/integrations) des Repositorys.
+    Bitte beachten Sie, dass unsere Anweisungen davon ausgehen, dass Sie MariaDB als Standard-Datenbank-Backend verwenden, wie durch die Einstellung `DATABASE_URI` konfiguriert. Wir verstehen jedoch, dass Sie möglicherweise alternative Backends für Ihre Docker-Integration bevorzugen. In diesem Fall können Sie sicher sein, dass auch andere Datenbank-Backends möglich sind. Weitere Informationen finden Sie in den docker-compose-Dateien im Ordner [misc/integrations](https://github.com/bunkerity/bunkerweb/tree/v1.6.19/misc/integrations) des Repositorys.
 
     Die Einrichtung von geclusterten Datenbank-Backends liegt außerhalb des Geltungsbereichs dieser Dokumentation.
 
@@ -4559,7 +5020,7 @@ x-bw-env: &bw-env
 
 services:
   bunkerweb:
-    image: bunkerity/bunkerweb:1.6.18
+    image: bunkerity/bunkerweb:1.6.19
     ports:
       - published: 80
         target: 8080
@@ -4588,7 +5049,7 @@ services:
         - "bunkerweb.INSTANCE=yes" # Obligatorisches Label für den Autoconf-Dienst, um die BunkerWeb-Instanz zu identifizieren
 
   bw-scheduler:
-    image: bunkerity/bunkerweb-scheduler:1.6.18
+    image: bunkerity/bunkerweb-scheduler:1.6.19
     environment:
       <<: *bw-env
       BUNKERWEB_INSTANCES: "" # Wir müssen die BunkerWeb-Instanz hier nicht angeben, da sie automatisch vom Autoconf-Dienst erkannt werden
@@ -4609,7 +5070,7 @@ services:
           - "node.role == worker"
 
   bw-autoconf:
-    image: bunkerity/bunkerweb-autoconf:1.6.18
+    image: bunkerity/bunkerweb-autoconf:1.6.19
     environment:
       SWARM_MODE: "yes"
       DATABASE_URI: "mariadb+pymysql://bunkerweb:changeme@bw-db:3306/db" # Denken Sie daran, ein stärkeres Passwort für die Datenbank festzulegen
@@ -4761,7 +5222,7 @@ networks:
     ...
     services:
       bunkerweb:
-        image: bunkerity/bunkerweb:1.6.18
+        image: bunkerity/bunkerweb:1.6.19
         ...
         deploy:
           mode: global
@@ -4773,7 +5234,7 @@ networks:
             - "bunkerweb.NAMESPACE=my-namespace" # Setzen Sie den Namespace für die BunkerWeb-Instanz
       ...
       bw-autoconf:
-        image: bunkerity/bunkerweb-autoconf:1.6.18
+        image: bunkerity/bunkerweb-autoconf:1.6.19
         environment:
           NAMESPACES: "my-namespace my-other-namespace" # Lauschen Sie nur auf diese Namespaces
           ...

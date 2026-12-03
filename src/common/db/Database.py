@@ -19,6 +19,7 @@ from threading import RLock, local
 from traceback import format_exc
 from typing import Any, Callable, Dict, List, Literal, NoReturn, Optional, Sequence, Set, Tuple, TypeVar, Union
 from time import sleep
+from unicodedata import combining, normalize
 from uuid import uuid4
 from warnings import filterwarnings
 
@@ -170,6 +171,14 @@ def _exit_closing_created() -> NoReturn:
     for scope in reversed(getattr(_CREATED, "stack", [])):
         _close_all(scope)
     _exit(1)
+
+
+def _collation_key(value: str) -> str:
+    """Over-approximate what a database collation can treat as equal, for ``bw_settings.id`` and ``bw_settings.name``.
+
+    MariaDB and MySQL defaults ignore case and accents and, with PAD SPACE, trailing spaces. Strings with the same key
+    count as the same setting, so none of them is kept next to the other."""
+    return "".join(c for c in normalize("NFKD", value) if not combining(c)).casefold().rstrip()
 
 
 # Methods that mean "a human edited this through a first-class interface". They overwrite
@@ -972,7 +981,7 @@ class Database:
                 metadata = session.query(Metadata).with_entities(Metadata.version).filter_by(id=1).first()
                 if metadata:
                     return metadata.version
-                return "1.6.18"
+                return "1.6.19"
             except BaseException as e:
                 return f"Error: {e}"
 
@@ -1006,7 +1015,7 @@ class Database:
             "last_instances_change": None,
             "reload_ui_plugins": False,
             "integration": "unknown",
-            "version": "1.6.18",
+            "version": "1.6.19",
             "database_version": "Unknown",  # ? Extracted from the database
             "default": True,  # ? Extra field to know if the returned data is the default one
         }
@@ -1535,6 +1544,19 @@ class Database:
             # SETTINGS
             old_setting_keys = set(old_settings.keys())
             new_setting_keys = set(desired_settings.keys())
+            # A plugin that stays in the database without being listed here (a PRO plugin whose files are not on disk yet, as
+            # on a fresh scheduler pod) keeps its settings: deleting them cascades to every global and service value,
+            # autoconf's included, and nothing writes those values back. Setting ids and names are unique across plugins, so
+            # a kept row whose id or name an incoming setting claims is not kept: the incoming setting replaces it.
+            kept_plugin_ids = {pid for pid in old_plugin_ids - new_plugin_ids if old_plugins[pid].method != "manual"}
+            incoming_ids = {_collation_key(sk[1]) for sk in new_setting_keys}
+            incoming_names = {_collation_key(value["name"]) for value in desired_settings.values()}
+            kept_setting_keys = {
+                sk
+                for sk in old_setting_keys - new_setting_keys
+                if sk[0] in kept_plugin_ids and _collation_key(sk[1]) not in incoming_ids and _collation_key(old_settings[sk].name) not in incoming_names
+            }
+
             for sk in new_setting_keys - old_setting_keys:
                 to_put.append(Settings(**desired_settings[sk]))
 
@@ -1547,7 +1569,10 @@ class Database:
                     to_update.append({"type": "setting", "filter": {"plugin_id": sk[0], "id": sk[1]}, "data": new_s})
 
             # Settings to delete
+            kept_setting_ids = {sk[1] for sk in kept_setting_keys}
             for sk in old_setting_keys - new_setting_keys:
+                if sk in kept_setting_keys:
+                    continue
                 to_delete.append({"type": "setting", "filter": {"plugin_id": sk[0], "id": sk[1]}})
                 if sk[1] == "MODSECURITY_CRS_PLUGIN_URLS":
                     self.logger.warning("MODSECURITY_CRS_PLUGIN_URLS setting has been renamed to MODSECURITY_CRS_PLUGINS, migrating data")
@@ -1596,7 +1621,7 @@ class Database:
 
             # Delete old selects not needed (for settings not in our updated list)
             for sel in old_select_keys - desired_selects:
-                if sel[0] not in settings_being_updated:  # Only delete if not already handled above
+                if sel[0] not in settings_being_updated and sel[0] not in kept_setting_ids:  # Only delete if not already handled above
                     to_delete.append({"type": "select", "filter": {"setting_id": sel[0], "value": self._empty_if_none(sel[1]), "order": sel[2]}})
 
             # JOBS
@@ -1614,7 +1639,13 @@ class Database:
                 if changed:
                     to_update.append({"type": "job", "filter": {"plugin_id": jk[0], "name": jk[1]}, "data": new_j})
 
+            # A kept plugin's jobs stay with their cache and run history: the cache is state the plugin's files cannot rebuild
+            # (the ACME plugin keeps its certificates there). Job names are unique across plugins, so a job whose name an
+            # incoming job claims is not kept, as for settings.
+            incoming_job_names = {_collation_key(jk[1]) for jk in new_job_keys}
             for jk in old_job_keys - new_job_keys:
+                if jk[0] in kept_plugin_ids and _collation_key(jk[1]) not in incoming_job_names:
+                    continue
                 to_delete.extend(
                     (
                         {"type": "job_cache", "filter": {"job_name": jk[1]}},
@@ -2309,12 +2340,24 @@ class Database:
                 existing_autoconf_services = session.query(Services.id).filter_by(method="autoconf").all()
                 drafted_service_ids = {row.id for row in existing_autoconf_services if row.id not in incoming_service_ids}
 
+            # A scheduler that starts before the files of a plugin it keeps in the database are restored (a stateless pod) saves a
+            # config without that plugin's keys: the Configurator drops its variables as unknown and default-fills nothing for it.
+            # That is not the operator removing them, so the values the scheduler stored for those settings stay. Once the files
+            # are back the keys are known again and a removed variable is pruned as usual.
+            unrestored_setting_ids: Set[str] = set()
+            if method == "scheduler":
+                unrestored_setting_ids = {
+                    setting.id for setting in session.query(Settings.id).join(Plugins, Settings.plugin_id == Plugins.id).filter(Plugins.method != "manual")
+                } - set(config)
+
             self.logger.debug(f"Cleaning up {method} old global settings")
             # Collect global settings to delete
             global_settings_to_delete = []
             global_method_total = 0
             cleanup_methods = EDITABLE_METHODS if method in EDITABLE_METHODS else {method}
             for db_global_config in [] if partial else session.query(Global_values).filter(Global_values.method.in_(cleanup_methods)).all():
+                if db_global_config.setting_id in unrestored_setting_ids:
+                    continue
                 key = db_global_config.setting_id
                 if db_global_config.suffix:
                     key = f"{key}_{db_global_config.suffix}"
@@ -2373,7 +2416,7 @@ class Database:
             ):
                 # Preserve settings of services about to be drafted by the autoconf disable_cleanup path
                 # so they can be re-published when the orchestration object returns.
-                if db_service_config.service_id in drafted_service_ids:
+                if db_service_config.service_id in drafted_service_ids or db_service_config.setting_id in unrestored_setting_ids:
                     continue
                 key = f"{db_service_config.service_id}_{db_service_config.setting_id}"
                 if db_service_config.suffix:
@@ -6051,6 +6094,26 @@ class Database:
 
             return cache_files
 
+    @staticmethod
+    def parse_port(value: Any) -> Optional[int]:
+        """The port a setting value or a column holds, or None when it is not an integer from 1 to 65535.
+
+        Same reading as `API.build_endpoint`, which the scheduler runs on every instance row: whatever this
+        accepts builds a client, whatever it refuses makes `API.from_instance` raise.
+        """
+        if isinstance(value, (bool, float)):
+            return None
+        try:
+            port = int(value)
+        except (TypeError, ValueError):
+            return None
+        return port if 1 <= port <= 65535 else None
+
+    @staticmethod
+    def is_text(value: Any) -> bool:
+        """Whether an instance's `name` or `server_name` fits its String(256) column."""
+        return isinstance(value, str) and len(value) <= 256
+
     def add_instance(
         self,
         hostname: str,
@@ -6066,6 +6129,17 @@ class Database:
         """Add instance."""
         if not is_valid_host(hostname):
             return f"Invalid instance hostname: {hostname}"
+
+        http_port, tls_port = self.parse_port(port), self.parse_port(https_port)
+        if http_port is None:
+            return f"Invalid instance port for {hostname}: expected a number between 1 and 65535"
+        if tls_port is None:
+            return f"Invalid instance https port for {hostname}: expected a number between 1 and 65535"
+        port, https_port = http_port, tls_port
+
+        for column, value in (("name", name or "manual instance"), ("server_name", server_name)):
+            if not self.is_text(value):
+                return f"Invalid instance {column} for {hostname}: expected a text of at most 256 characters"
 
         with self._db_session() as session:
             if self.readonly:
@@ -6181,6 +6255,24 @@ class Database:
                     )
                     return ""
 
+            # What each row holds before the delete: a value that cannot be stored keeps the last one that worked.
+            previous = {
+                row.hostname: {"name": row.name, "port": row.port, "https_port": row.https_port, "server_name": row.server_name}
+                for row in session.query(Instances.hostname, Instances.name, Instances.port, Instances.https_port, Instances.server_name)
+            }
+
+            def usable(hostname: str, column: str, label: str, value: Any, default: Any, is_valid: Callable[[Any], bool]) -> Any:
+                """`value` when the column can hold it, else the row's previous value, else `default`, and an error log either way."""
+                if is_valid(value):
+                    return value
+                kept = previous.get(hostname, {}).get(column)
+                fallback = kept if is_valid(kept) else default
+                self.logger.error(f"Instance {hostname}: {label} {str(value)[:64]!r} is not usable, keeping {fallback!r} ...")
+                return fallback
+
+            def is_port(value: Any) -> bool:
+                return self.parse_port(value) is not None
+
             session.query(Instances).filter(Instances.method == method).delete()
 
             for instance in instances:
@@ -6188,14 +6280,20 @@ class Database:
                     continue
 
                 current_time = datetime.now().astimezone()
+                hostname = instance["hostname"]
+                env = instance["env"]
+                name = usable(hostname, "name", "name", instance.get("name", "manual instance"), "manual instance", self.is_text)
+                port = self.parse_port(usable(hostname, "port", "API_HTTP_PORT", env.get("API_HTTP_PORT", 5000), 5000, is_port))
+                https_port = self.parse_port(usable(hostname, "https_port", "API_HTTPS_PORT", env.get("API_HTTPS_PORT", 5443), 5443, is_port))
+                server_name = usable(hostname, "server_name", "API_SERVER_NAME", env.get("API_SERVER_NAME", "bwapi"), "bwapi", self.is_text)
 
-                db_instance = session.query(Instances).filter_by(hostname=instance["hostname"]).first()
+                db_instance = session.query(Instances).filter_by(hostname=hostname).first()
                 if db_instance is not None:
-                    db_instance.name = instance.get("name", "manual instance")
-                    db_instance.port = instance["env"].get("API_HTTP_PORT", 5000)
-                    db_instance.listen_https = instance["env"].get("API_LISTEN_HTTPS", "no") == "yes"
-                    db_instance.https_port = instance["env"].get("API_HTTPS_PORT", 5443)
-                    db_instance.server_name = instance["env"].get("API_SERVER_NAME", "bwapi")
+                    db_instance.name = name
+                    db_instance.port = port
+                    db_instance.listen_https = env.get("API_LISTEN_HTTPS", "no") == "yes"
+                    db_instance.https_port = https_port
+                    db_instance.server_name = server_name
                     db_instance.type = instance.get("type", "static")
                     db_instance.status = instance.get("status", "up" if instance.get("health", True) else "down")
                     db_instance.method = instance.get("method", method)
@@ -6205,12 +6303,12 @@ class Database:
 
                 to_put.append(
                     Instances(
-                        hostname=instance["hostname"],
-                        name=instance.get("name", "manual instance"),
-                        port=instance["env"].get("API_HTTP_PORT", 5000),
-                        listen_https=instance["env"].get("API_LISTEN_HTTPS", "no") == "yes",
-                        https_port=instance["env"].get("API_HTTPS_PORT", 5443),
-                        server_name=instance["env"].get("API_SERVER_NAME", "bwapi"),
+                        hostname=hostname,
+                        name=name,
+                        port=port,
+                        listen_https=env.get("API_LISTEN_HTTPS", "no") == "yes",
+                        https_port=https_port,
+                        server_name=server_name,
                         type=instance.get("type", "static"),
                         status="up" if instance.get("health", True) else "down",
                         method=instance.get("method", method),
@@ -6270,6 +6368,16 @@ class Database:
         changed: Optional[bool] = True,
     ) -> str:
         """Update instance metadata fields (name, port, server_name, method)."""
+        for label, value in (("port", port), ("https port", https_port)):
+            if value is not None and self.parse_port(value) is None:
+                return f"Invalid instance {label} for {hostname}: expected a number between 1 and 65535"
+        port = None if port is None else self.parse_port(port)
+        https_port = None if https_port is None else self.parse_port(https_port)
+
+        for column, value in (("name", name), ("server_name", server_name)):
+            if value is not None and not self.is_text(value):
+                return f"Invalid instance {column} for {hostname}: expected a text of at most 256 characters"
+
         with self._db_session() as session:
             if self.readonly:
                 return "The database is read-only, the changes will not be saved"

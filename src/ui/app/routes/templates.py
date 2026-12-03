@@ -7,7 +7,7 @@ from flask_login import current_user, login_required
 
 from app.dependencies import BW_CONFIG, DB
 from app.routes.configs import CONFIG_TYPES
-from app.routes.utils import cors_required
+from app.routes.utils import cors_required, mask_template
 from app.utils import LOGGER, flash
 
 templates = Blueprint("templates", __name__)
@@ -238,6 +238,8 @@ def _load_template_from_request() -> Dict[str, Any]:
         return {"error": f"Invalid JSON payload: {exc}"}
     if not isinstance(data, dict):
         return {"error": "Template payload must be a JSON object"}
+    if data.get("redacted") is True:
+        return {"error": "Redacted templates cannot be saved. Reload the template with write access and try again."}
     return {"data": data}
 
 
@@ -389,7 +391,7 @@ def templates_detail(template_id: str):
     details = DB.get_template_details(template_id)
     if not details:
         return jsonify({"status": "error", "message": "Template not found"}), 404
-    return jsonify({"status": "success", "template": _convert_template_details({**details, "id": template_id})})
+    return jsonify({"status": "success", "template": mask_template(_convert_template_details({**details, "id": template_id}))})
 
 
 @templates.route("/templates/create", methods=["POST"])

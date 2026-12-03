@@ -3,7 +3,7 @@ Das Plugin "Selbstsigniertes Zertifikat" generiert und verwaltet automatisch SSL
 So funktioniert's:
 
 1.  Nach der Aktivierung generiert BunkerWeb ein selbstsigniertes Zertifikat für Ihre konfigurierten Domains.
-2.  Das Zertifikat enthält alle definierten Servernamen, um eine korrekte Validierung zu gewährleisten.
+2.  BunkerWeb liefert für alle Namen eines Dienstes dasselbe Zertifikat aus. Der Subject-Eintrag stammt aus `SELF_SIGNED_SSL_SUBJ`. Aliase werden nicht als alternative DNS-Namen (SANs) eingetragen. Prüfen Clients mehrere Namen, verwenden Sie ein Zertifikat, dessen SANs diese Namen abdecken.
 3.  Die Zertifikate werden sicher gespeichert und verschlüsseln den gesamten HTTPS-Verkehr.
 4.  Die Verlängerung erfolgt automatisch vor dem Ablaufdatum.
 

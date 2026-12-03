@@ -1,12 +1,13 @@
 from datetime import datetime
 from hashlib import sha256
 from json import JSONDecodeError, dump, loads
-from os import environ, getenv, sep
+from os import environ, fdopen, fsync, getenv, replace, sep
 from os.path import join
 from pathlib import Path
 from secrets import token_hex
 from stat import S_IRUSR, S_IWUSR
 from sys import exit, path as sys_path
+from tempfile import mkstemp
 from time import sleep
 from traceback import format_exc
 
@@ -152,6 +153,28 @@ if API_SSL_ENABLED and API_SSL_CERTFILE and API_SSL_KEYFILE:
         ca_certs = API_SSL_CA_CERTS
 
 
+def _read_text_or_none(path: Path):
+    try:
+        return path.read_text(encoding="utf-8").strip()
+    except OSError:
+        return None
+
+
+def _write_secret_file(path: Path, content: str) -> None:
+    """Replace ``path`` with ``content`` (mode 600) in one step: a concurrent reader sees the old or the new file, never a partial one."""
+    # mkstemp: random name, exclusive create, mode 600. It needs write access to the directory, not only to the file.
+    fd, tmp_name = mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
+    tmp_path = Path(tmp_name)
+    try:
+        with fdopen(fd, "w", encoding="utf-8") as file:
+            file.write(content)
+            file.flush()
+            fsync(file.fileno())
+        replace(tmp_path, path)
+    finally:
+        tmp_path.unlink(missing_ok=True)
+
+
 def on_starting(server):
     TMP_DIR.mkdir(parents=True, exist_ok=True)
     TMP_UI_DIR.mkdir(parents=True, exist_ok=True)
@@ -181,8 +204,30 @@ def on_starting(server):
         keys_loaded = False
         keys_generated = False
 
-        # * Step 1: Load Biscuit keys from files and validate
-        if BISCUIT_PUBLIC_KEY_FILE.is_file() and BISCUIT_PRIVATE_KEY_FILE.is_file():
+        # * Step 1: Keys supplied through the environment (or Docker secrets) are authoritative: they replace any key files
+        # left by an earlier start, which is what makes a rotation after a compromise effective. A bad or half-supplied
+        # pair stops the start instead of falling back to the old files.
+        pub_hex_env = getenv("BISCUIT_PUBLIC_KEY", "").strip()
+        priv_hex_env = getenv("BISCUIT_PRIVATE_KEY", "").strip()
+        if pub_hex_env or priv_hex_env:
+            if not (pub_hex_env and priv_hex_env):
+                raise ValueError(
+                    "BISCUIT_PUBLIC_KEY and BISCUIT_PRIVATE_KEY must be set together; set both to rotate the keys, or neither to keep the current ones."
+                )
+            try:
+                derived_public_key = KeyPair.from_private_key(PrivateKey(priv_hex_env)).public_key
+                keys_match = derived_public_key.to_bytes() == PublicKey(pub_hex_env).to_bytes()
+            except Exception:
+                raise ValueError("BISCUIT_PUBLIC_KEY or BISCUIT_PRIVATE_KEY is not a valid Biscuit key; not falling back to the key files.") from None
+            if not keys_match:
+                raise ValueError("BISCUIT_PUBLIC_KEY does not match BISCUIT_PRIVATE_KEY; not falling back to the key files.")
+            biscuit_public_key_hex = pub_hex_env
+            biscuit_private_key_hex = priv_hex_env
+            keys_loaded = True
+            LOGGER.info("Valid Biscuit keys successfully loaded from environment variables.")
+
+        # * Step 2: Otherwise load Biscuit keys from files and validate
+        elif BISCUIT_PUBLIC_KEY_FILE.is_file() and BISCUIT_PRIVATE_KEY_FILE.is_file():
             try:
                 pub_hex = BISCUIT_PUBLIC_KEY_FILE.read_text().strip()
                 priv_hex = BISCUIT_PRIVATE_KEY_FILE.read_text().strip()
@@ -200,24 +245,6 @@ def on_starting(server):
                 LOGGER.error(f"Failed to load or validate Biscuit keys from files: {e}. Falling back.")
                 biscuit_public_key_hex = None  # Ensure reset if loading failed
                 biscuit_private_key_hex = None
-
-        # * Step 2: Check environment variables if no valid files loaded
-        if not keys_loaded:
-            pub_hex_env = getenv("BISCUIT_PUBLIC_KEY", "").strip()
-            priv_hex_env = getenv("BISCUIT_PRIVATE_KEY", "").strip()
-            if pub_hex_env and priv_hex_env:
-                try:
-                    # Validate by attempting to load
-                    PublicKey(pub_hex_env)
-                    PrivateKey(priv_hex_env)
-                    biscuit_public_key_hex = pub_hex_env
-                    biscuit_private_key_hex = priv_hex_env
-                    keys_loaded = True
-                    LOGGER.info("Valid Biscuit keys successfully loaded from environment variables.")
-                except Exception as e:
-                    LOGGER.error(f"Failed to validate Biscuit keys from environment variables: {e}. Falling back.")
-                    biscuit_public_key_hex = None  # Ensure reset if env validation failed
-                    biscuit_private_key_hex = None
 
         # * Step 3: Generate new keys if none found or loaded/validated successfully
         if not keys_loaded:
@@ -245,29 +272,22 @@ def on_starting(server):
         public_key_changed = previous_public_key_hash is None or current_public_key_hash != previous_public_key_hash
         private_key_changed = previous_private_key_hash is None or current_private_key_hash != previous_private_key_hash
 
-        if public_key_changed or private_key_changed or keys_generated:
+        # The files are the source the workers and the token route read: they must hold the keys in use even when a hash file says "unchanged"
+        files_stale = (
+            _read_text_or_none(BISCUIT_PUBLIC_KEY_FILE) != biscuit_public_key_hex or _read_text_or_none(BISCUIT_PRIVATE_KEY_FILE) != biscuit_private_key_hex
+        )
+
+        if public_key_changed or private_key_changed or keys_generated or files_stale:
             if keys_generated:
                 LOGGER.warning("Saving newly generated Biscuit keys.")
             else:
                 LOGGER.warning("The Biscuit keys have changed or are being set for the first time.")
 
-            # Update public key file and hash
-            with BISCUIT_PUBLIC_KEY_FILE.open("w", encoding="utf-8") as file:
-                file.write(biscuit_public_key_hex)
-            set_secure_permissions(BISCUIT_PUBLIC_KEY_FILE)
-
-            with BISCUIT_PUBLIC_KEY_HASH_FILE.open("w", encoding="utf-8") as file:
-                file.write(current_public_key_hash)
-            set_secure_permissions(BISCUIT_PUBLIC_KEY_HASH_FILE)
-
-            # Update private key file and hash
-            with BISCUIT_PRIVATE_KEY_FILE.open("w", encoding="utf-8") as file:
-                file.write(biscuit_private_key_hex)
-            set_secure_permissions(BISCUIT_PRIVATE_KEY_FILE)
-
-            with BISCUIT_PRIVATE_KEY_HASH_FILE.open("w", encoding="utf-8") as file:
-                file.write(current_private_key_hash)
-            set_secure_permissions(BISCUIT_PRIVATE_KEY_HASH_FILE)
+            # Each file is replaced atomically (mode 600); the hash files follow once both key files are in place
+            _write_secret_file(BISCUIT_PUBLIC_KEY_FILE, biscuit_public_key_hex)
+            _write_secret_file(BISCUIT_PRIVATE_KEY_FILE, biscuit_private_key_hex)
+            _write_secret_file(BISCUIT_PUBLIC_KEY_HASH_FILE, current_public_key_hash)
+            _write_secret_file(BISCUIT_PRIVATE_KEY_HASH_FILE, current_private_key_hash)
         else:
             LOGGER.info("The Biscuit keys have not changed since the last restart.")
 
@@ -440,6 +460,12 @@ def on_starting(server):
                 else:
                     iterable = []
 
+                def _get_admin():
+                    try:
+                        return DB.get_api_user()
+                    except Exception:
+                        return None
+
                 # Helper: check if user exists and admin flag
                 def _get_user(username: str):
                     try:
@@ -448,10 +474,46 @@ def on_starting(server):
                     except Exception:
                         return None
 
+                # A permission the file states as false is revoked (the row is kept with granted=false, and none is created
+                # for a grant that never existed). A permission the file does not mention is left as it is.
+                # The global scope is stored as NULL (dict form), "*" or "" (list form, as written; the token route reads all three as
+                # "*"), so a revocation on it covers every spelling. No row means no change and no log.
+                def _scopes(resource_id):
+                    return (None, "*", "") if resource_id in (None, "*", "") else (resource_id,)
+
+                def _revoke(username: str, permission: str, resource_type: str, resource_id):
+                    for scope_id in _scopes(resource_id):
+                        err = DB.revoke_api_permission(username, permission, resource_type=resource_type, resource_id=scope_id)
+                        if err:
+                            LOGGER.error(f"Couldn't revoke {username}:{permission} on {resource_type}/{scope_id or '*'}: {err}")
+
+                def _holds(username: str, permission: str, resource_type: str, resource_id) -> bool | None:
+                    """Whether the grant is stored, or None when the stored state could not be read."""
+                    try:
+                        rows = DB.get_api_permissions(username, resource_type=resource_type)  # granted rows only
+                    except Exception:
+                        return None
+                    return any(row.permission == permission and row.resource_id in _scopes(resource_id) for row in rows or [])
+
+                # Only a JSON true grants and only a JSON false revokes. Any other value ("false", 0, null, ...) is ignored,
+                # so a typo can neither grant nor leave an operator believing a permission was revoked. Under 1.6.18 such a
+                # value granted, so the warning says what is stored now.
+                def _ignore_value(username: str, permission: str, scope: str, value, state: str):
+                    LOGGER.warning(
+                        f"Ignoring {username}:{permission} on {scope}: expected true or false, got {value!r}. {state} Use JSON true or false to change it."
+                    )
+
+                def _permission_state(username: str, permission: str, resource_type: str, resource_id) -> str:
+                    held = _holds(username, permission, resource_type, resource_id)
+                    if held is None:
+                        return f"The stored permissions of {username} could not be read."
+                    return f"{username} currently holds this permission." if held else f"{username} does not hold this permission."
+
                 for uname, udata in iterable:
                     if not uname:
                         continue
-                    admin_flag = bool(udata.get("admin", False)) if isinstance(udata, dict) else False
+                    # Only a JSON true makes a new user an admin (`"admin": "false"` is a non-empty string, truthy for `bool`).
+                    admin_flag = isinstance(udata, dict) and udata.get("admin") is True
                     pwd_hash = None
                     if isinstance(udata, dict):
                         # Accept either plaintext password or bcrypt hash
@@ -490,8 +552,28 @@ def on_starting(server):
                             err = DB.update_api_user(uname, pwd_hash, method="manual")
                             if err:
                                 LOGGER.error(f"Couldn't update API user {uname}: {err}")
+
+                        # An explicit "admin": false demotes an existing admin; an absent key, or true, changes nothing.
+                        # Tokens issued before the demotion carry admin(true) until they expire.
+                        if isinstance(udata, dict) and "admin" in udata:
+                            if udata["admin"] is False:
+                                err = DB.demote_api_user(uname)
+                                if err:
+                                    LOGGER.error(f"Couldn't remove the admin flag of API user {uname}: {err}")
+                                elif not _get_admin():
+                                    LOGGER.warning(
+                                        f'No admin API user remains after "admin": false for {uname}. "admin": true in the bootstrap file does not promote an '
+                                        "existing user: list the user to demote before the new admin, or use API_TOKEN."
+                                    )
+                            elif udata["admin"] is not True:
+                                is_admin = bool(existing.get("admin") if isinstance(existing, dict) else getattr(existing, "admin", False))
+                                _ignore_value(
+                                    uname, "admin", "user", udata["admin"], f"{uname} is currently an admin." if is_admin else f"{uname} is not an admin."
+                                )
                     else:
                         # No user -> create
+                        if isinstance(udata, dict) and "admin" in udata and udata["admin"] is not True and udata["admin"] is not False:
+                            _ignore_value(uname, "admin", "user", udata["admin"], f"{uname} is not an admin (a new user is created without the admin flag).")
                         if pwd_hash is None:
                             # Generate a secure random password when not provided
                             rand_pwd = token_hex(24)
@@ -528,12 +610,18 @@ def on_starting(server):
                                             for pname, granted in perm_map.items():
                                                 if not isinstance(pname, str):
                                                     continue
-                                                if bool(granted):
+                                                if granted is True:
                                                     # grant_api_permission() logs a warning when an admin-equivalent
                                                     # (code-execution-capable) write scope is granted to a non-admin user.
                                                     err = DB.grant_api_permission(uname, pname, resource_type=rtype, resource_id=rid_norm, granted=True)
                                                     if err:
                                                         LOGGER.warning(f"Couldn't grant {uname}:{pname} on {rtype}/{rid_norm or '*'}: {err}")
+                                                elif granted is False:
+                                                    _revoke(uname, pname, rtype, rid_norm)
+                                                else:
+                                                    _ignore_value(
+                                                        uname, pname, f"{rtype}/{rid_norm or '*'}", granted, _permission_state(uname, pname, rtype, rid_norm)
+                                                    )
                                 else:
                                     LOGGER.warning(f"Invalid permissions format for user {uname} at resource_type={rtype}")
                         elif isinstance(perms, list):
@@ -543,11 +631,17 @@ def on_starting(server):
                                 pname = p.get("permission")
                                 rtype = p.get("resource_type")
                                 rid = p.get("resource_id")
-                                granted = bool(p.get("granted", True))
-                                if isinstance(pname, str) and isinstance(rtype, str) and granted:
+                                granted = p.get("granted", True)
+                                if not (isinstance(pname, str) and isinstance(rtype, str)):
+                                    continue
+                                if granted is True:
                                     err = DB.grant_api_permission(uname, pname, resource_type=rtype, resource_id=rid, granted=True)
                                     if err:
                                         LOGGER.warning(f"Couldn't grant {uname}:{pname} on {rtype}/{rid or '*'}: {err}")
+                                elif granted is False:
+                                    _revoke(uname, pname, rtype, rid)
+                                else:
+                                    _ignore_value(uname, pname, f"{rtype}/{rid or '*'}", granted, _permission_state(uname, pname, rtype, rid))
                     except Exception as e:
                         LOGGER.error(f"Failed to apply permissions for {uname}: {e}")
     except JSONDecodeError as e:

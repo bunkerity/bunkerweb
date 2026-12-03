@@ -428,6 +428,9 @@ function authbasic:access()
 	local uri = self.ctx.bw.uri or ""
 
 	if ok then
+		-- The name the server checked, through the variable PRO login plugins write; core copies it
+		-- at the end of the access phase. $remote_user is the client's text and is never written.
+		ngx.var.auth_user = result
 		self:set_metric("counters", "passed_authbasic", 1)
 		self:set_metric("counters", "passed_user_" .. result, 1)
 		self:set_metric("tables", "authentications", {

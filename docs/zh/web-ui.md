@@ -34,10 +34,6 @@ UI 需要可访问的 scheduler /（BunkerWeb）API / redis / 数据库。
 
     使用已发布镜像与[快速入门](quickstart-guide.md#__tabbed_1_3)的布局启动栈，然后在浏览器完成向导。
 
-    ```bash
-    docker compose -f https://raw.githubusercontent.com/bunkerity/bunkerweb/v1.6.16-rc1/misc/integrations/docker-compose.yml up -d
-    ```
-
     访问 scheduler 主机名（如 `https://www.example.com/changeme`），运行 `/setup` 向导以配置 UI、scheduler 与实例。
 
 === "高级（预设环境变量）"
@@ -46,90 +42,116 @@ UI 需要可访问的 scheduler /（BunkerWeb）API / redis / 数据库。
 
     ```yaml
     x-service-env: &service-env
-      DATABASE_URI: "mariadb+pymysql://bunkerweb:changeme@bw-db:3306/db"
-      LOG_TYPES: "stderr syslog"
+      # 使用锚点复用环境变量，避免重复
+      DATABASE_URI: "mariadb+pymysql://bunkerweb:changeme@bw-db:3306/db" # 请为数据库设置更强的密码
+      LOG_TYPES: "stderr syslog" # 配套组件的服务日志
       LOG_SYSLOG_ADDRESS: "udp://bw-syslog:514"
 
     services:
       bunkerweb:
-        image: bunkerity/bunkerweb:1.6.18
+        image: bunkerity/bunkerweb:1.6.19
         ports:
           - "80:8080/tcp"
           - "443:8443/tcp"
-          - "443:8443/udp"
+          - "443:8443/udp" # QUIC
         environment:
           API_WHITELIST_IP: "127.0.0.0/24 10.20.30.0/24"
+          # 保护 API 访问时可选的 API 令牌
+          API_TOKEN: "" # 请确保与 scheduler 中设置的一致
         restart: "unless-stopped"
-        networks: [bw-universe, bw-services]
+        networks:
+          - bw-universe
+          - bw-services
 
       bw-scheduler:
-        image: bunkerity/bunkerweb-scheduler:1.6.18
+        image: bunkerity/bunkerweb-scheduler:1.6.19
         environment:
           <<: *service-env
-          BUNKERWEB_INSTANCES: "bunkerweb"
+          BUNKERWEB_INSTANCES: "bunkerweb" # 请确保设置正确的实例名称
           SERVER_NAME: "www.example.com"
           MULTISITE: "yes"
           API_WHITELIST_IP: "127.0.0.0/24 10.20.30.0/24"
+          # 保护 API 访问时可选的 API 令牌
+          API_TOKEN: "" # 请确保与 bunkerweb 服务中设置的一致
           ACCESS_LOG_1: "syslog:server=bw-syslog:514,tag=bunkerweb_access"
           ERROR_LOG_1: "syslog:server=bw-syslog:514,tag=bunkerweb"
           DISABLE_DEFAULT_SERVER: "yes"
           www.example.com_USE_TEMPLATE: "ui"
           www.example.com_USE_REVERSE_PROXY: "yes"
-          www.example.com_REVERSE_PROXY_URL: "/changeme"
+          www.example.com_REVERSE_PROXY_URL: "/changeme" # 改成难以猜测的 URI
           www.example.com_REVERSE_PROXY_HOST: "http://bw-ui:7000"
         volumes:
-          - bw-storage:/data
+          - bw-storage:/data # 用于持久化缓存以及备份等其他数据
         restart: "unless-stopped"
-        networks: [bw-universe, bw-db]
+        networks:
+          - bw-universe
+          - bw-db
 
       bw-ui:
-        image: bunkerity/bunkerweb-ui:1.6.18
+        image: bunkerity/bunkerweb-ui:1.6.19
         environment:
           <<: *service-env
           ADMIN_USERNAME: "admin"
-          ADMIN_PASSWORD: "Str0ng&P@ss!"
+          ADMIN_PASSWORD: "Str0ng&P@ss!" # 请为管理员用户设置更强的密码
           # TOTP_ENCRYPTION_KEYS: "changeme" # 可选：未设置时会在 bw-ui-data 卷中生成；密钥长度为 43 个字符
           UI_FORWARDED_ALLOW_IPS: "10.20.30.0/24"
         volumes:
-          - bw-logs:/var/log/bunkerweb
+          - bw-logs:/var/log/bunkerweb # 用于存储日志的卷
           - bw-ui-data:/data # 用于持久化 Web UI 的密钥（Flask secret、TOTP 加密密钥、Biscuit 密钥）
         restart: "unless-stopped"
-        networks: [bw-universe, bw-db]
+        networks:
+          - bw-universe
+          - bw-db
 
       bw-db:
         image: mariadb:11
+        # 设置最大允许数据包大小，避免大查询出现问题
         command: --max-allowed-packet=67108864
         environment:
           MYSQL_RANDOM_ROOT_PASSWORD: "yes"
           MYSQL_DATABASE: "db"
           MYSQL_USER: "bunkerweb"
-          MYSQL_PASSWORD: "changeme"
+          MYSQL_PASSWORD: "changeme" # 请为数据库设置更强的密码
         volumes:
           - bw-data:/var/lib/mysql
         restart: "unless-stopped"
-        networks: [bw-db]
+        networks:
+          - bw-db
 
       bw-syslog:
         image: balabit/syslog-ng:4.10.2
+        cap_add:
+          - NET_BIND_SERVICE  # 绑定低位端口
+          - NET_BROADCAST  # 发送广播
+          - NET_RAW  # 使用原始套接字
+          - DAC_READ_SEARCH  # 绕过权限读取文件
+          - DAC_OVERRIDE  # 覆盖文件权限
+          - CHOWN  # 更改所有者
+          - SYSLOG  # 写入系统日志
         volumes:
-          - bw-logs:/var/log/bunkerweb
-          - ./syslog-ng.conf:/etc/syslog-ng/syslog-ng.conf
+          - bw-logs:/var/log/bunkerweb # 用于存储日志的卷
+          - ./syslog-ng.conf:/etc/syslog-ng/syslog-ng.conf # syslog-ng 配置文件
         restart: "unless-stopped"
-        networks: [bw-universe]
+        networks:
+          - bw-universe
 
     volumes:
       bw-data:
       bw-storage:
       bw-logs:
-      bw-lib:
       bw-ui-data:
 
     networks:
       bw-universe:
+        name: bw-universe
         ipam:
-          config: [{ subnet: 10.20.30.0/24 }]
+          driver: default
+          config:
+            - subnet: 10.20.30.0/24
       bw-services:
+        name: bw-services
       bw-db:
+        name: bw-db
     ```
 
 === "Docker autoconf"
@@ -159,26 +181,27 @@ UI 需要可访问的 scheduler /（BunkerWeb）API / redis / 数据库。
 
 - 管理员账户：通过向导或 `ADMIN_USERNAME` / `ADMIN_PASSWORD` 创建。密码必须包含大小写字母、数字和特殊字符。`OVERRIDE_ADMIN_CREDS=yes` 会在已有账户时强制重置。
 - 密码长度限制：bcrypt 只使用秘密的前 **72 字节**，因此所有设置密码的位置（设置向导、个人资料页面、`ADMIN_PASSWORD` / `API_PASSWORD`）都会将密码限制为 72 字节。更长的值会被拒绝，并给出明确的错误或日志，而不是静默截断。请注意，非 ASCII 字符（重音字符、emoji）每个都会占用多个字节；由这些字符组成的“72 字符”口令可能超过该限制。预哈希的 bcrypt 值不受影响（哈希本身已经编码了该限制）。
-- 角色：`admin`、`writer`、`reader` 会自动创建；账户存储在数据库。开源界面只按读和写授权，因此 `admin` 与 `writer` 拥有相同能力，`reader` 是唯一受限的角色。更细粒度的区分，包括限制谁可以管理用户和安全设置，需要 PRO 插件 `user_manager`，详见[高级用法](advanced.md#user-manager-pro)文档。
-- 秘密：`FLASK_SECRET` 存于 `/var/lib/bunkerweb/.flask_secret`；Biscuit 密钥位于同目录，可用 `BISCUIT_PUBLIC_KEY` / `BISCUIT_PRIVATE_KEY` 提供。
+- 角色：`admin`、`writer`、`reader` 会自动创建；账户存储在数据库。开源界面只按读和写授权，因此 `admin` 与 `writer` 拥有相同能力，`reader` 是唯一受限的角色。`reader` 在设置页面和服务导出中看到的是 `[REDACTED]`，而不是机密设置的值。更细粒度的区分，包括限制谁可以管理用户和安全设置，需要 PRO 插件 `user_manager`，详见[高级用法](advanced.md#user-manager-pro)文档。
+- 秘密：`FLASK_SECRET` 存于 `/var/lib/bunkerweb/.flask_secret`；Biscuit 密钥位于同目录。与 API 不同（API 中环境变量提供的 `BISCUIT_*` 密钥对会替换密钥文件），UI 优先使用自己的密钥文件，只有在不存在有效的文件密钥对时才读取 `BISCUIT_PUBLIC_KEY` / `BISCUIT_PRIVATE_KEY`。
 - 2FA：TOTP 秘钥加密后存放在数据库，解密用的密钥保存在 `/var/lib/bunkerweb/.totp_encryption_keys.json`。UI 会在首次启动时生成它们，只要该文件被持久化就无需额外配置。若要提供自己的密钥，可设置 `TOTP_ENCRYPTION_KEYS`（空格分隔或 JSON 映射）；此时每个密钥必须正好 **43 个字符**，其他长度会被丢弃并记录 `Invalid TOTP secret for key` 警告，然后用随机密钥替代。生成密钥：
 
     ```bash
     python3 -c "from passlib import totp; print(totp.generate_secret())"
     ```
 
-    恢复码在 UI 中仅显示一次；若丢失加密密钥，将清除已存的 TOTP 秘钥。
+    恢复码在 UI 中仅显示一次；若丢失加密密钥，已存的 TOTP 秘钥将无法读取（恢复访问的方法见下方警告）。
 - 会话：默认空闲时长 12 小时（`SESSION_LIFETIME_HOURS`），每次请求刷新。`SESSION_ABSOLUTE_HOURS`（默认 `168` = 7 天）设定绝对上限——无论是否活跃，超过即强制登出。可选的会话 ID 轮换（`SESSION_ROLLING_HOURS`，默认 `0` = 关闭）按该间隔重新生成会话 ID。会话绑定 IP 与 User-Agent；`CHECK_PRIVATE_IP=no` 仅对私网放宽 IP 检查。`ALWAYS_REMEMBER=yes` 始终启用持久 Cookie。
 - 会话存储：当 `USE_REDIS=yes` 时会话存放在 Redis 中，否则存放在 `/var/lib/bunkerweb` 下的本地缓存中。Redis 停止响应，或因达到 `maxmemory` 而拒绝写入，都不再导致 Web UI 不可用：受影响的会话会转入该本地缓存；该缓存先于 Redis 读取，因此从未写入 Redis 的修改或删除不会被 Redis 仍持有的旧副本遮蔽，并会在 Redis 恢复响应后回写到 Redis。停机期间的登出或会话 ID 轮换也不会被恢复过程撤销，即使 Redis 停机时无法读取该会话本身。每次吊销都会同时写入两个存储，因此在两种情况下都持续生效。逐出不在覆盖范围内，因为 Redis 会报告成功，只是不再持有该键，所以请按你要保留的键来设置 `maxmemory`。当 Redis 拒绝一次更新时，该会话转入本地存储，并立即删除 Redis 中仍持有的副本，使该修改不会被旧版本遮蔽，也使 2FA 这类多步流程不会停留在此前状态上循环。该本地缓存按主机隔离，这在运行多个 Web UI 副本时很重要：其他副本在该副本把已转入其本地缓存的会话回写到 Redis 之前将看不到该会话，Redis 不可用期间发出的吊销仅由发出它的副本执行，而已经从自身本地缓存提供某个会话的副本，在另一个副本通过 Redis 删除该会话后，仍可能继续提供它长达 `SESSION_LIFETIME_HOURS`。`UI_USE_REDIS=no` 只让 Web UI 停用 Redis，而全局的 `USE_REDIS` 还会停止在各实例之间共享封禁与报告。
+- Redis TLS：UI 像 WAF 一样读取全局设置 `REDIS_SSL` 和 `REDIS_SSL_VERIFY`，用于它所有的 Redis TLS 连接。`REDIS_SSL_VERIFY` 默认为 `no`。若要验证位于私有 CA 之后的 Redis 或 Sentinel，请设置 `REDIS_SSL_VERIFY=yes`，并让 UI 信任签发该证书的 CA。
 - 登录限流：失败的登录（密码、TOTP 验证码或恢复码错误）按客户端 IP 和用户名在数据库中计数，因此所有 worker 和 UI 副本共享同一个计数。在 `LOGIN_WINDOW_MINUTES` 分钟（默认 `15`）内失败 `LOGIN_MAX_ATTEMPTS` 次（默认 `5`），该 IP 或该用户名会被锁定，直到最后一次失败后的 `LOGIN_LOCKOUT_MINUTES` 分钟（默认 `15`）。被锁定的尝试会收到 `429`，附带通用的凭据无效提示和等待时间，且不会校验密码。完整登录成功后会清除该用户名的计数。不存在的用户名也会计数，因此锁定不会泄露账户是否存在；代价是任何人都可以通过对已知用户名反复失败来锁定它。客户端 IP 是通过 `PROXY_NUMBERS` 从 `X-Forwarded-*` 解析出的 IP：如果用户直接访问 UI、前面没有代理，请设置 `PROXY_NUMBERS=0`，否则客户端可以伪造自己的 IP，只有按用户名的限制仍然有效。`LOGIN_THROTTLE=no` 可关闭限流。数据库为只读时无法记录失败，因此不会产生新的锁定。
 - 若多级代理附加 `X-Forwarded-*`，请设置 `PROXY_NUMBERS`。
 
 !!! warning "重建容器后 2FA 消失"
-    TOTP 秘钥以加密形式存放在数据库，而解密它们的密钥存放在**磁盘上**，不在数据库里。每次启动时 UI 按顺序取第一个可用来源：`/var/lib/bunkerweb/.totp_encryption_keys.json`，然后是 `TOTP_ENCRYPTION_KEYS`（别名 `TOTP_SECRETS`）。若两者都不可用，它会生成一组全新的随机密钥：已存储的秘钥再也无法解密，管理员的绑定会从数据库中删除，所有用户都必须重新绑定。
+    TOTP 秘钥以加密形式存放在数据库，而解密它们的密钥存放在**磁盘上**，不在数据库里。每次启动时 UI 按顺序取第一个可用来源：`/var/lib/bunkerweb/.totp_encryption_keys.json`，然后是 `TOTP_ENCRYPTION_KEYS`（别名 `TOTP_SECRETS`）。若两者都未设置，它会生成一组全新的随机密钥：已存储的秘钥再也无法解密，管理员的绑定会从数据库中删除，所有用户都必须重新绑定。
 
     重启容器不会有问题。真正丢失密钥的是丢失容器文件系统：先 `docker compose down` 再 `up`、修改镜像或环境变量后重建、`docker rm`，或新建 Pod。在 `bw-ui` 容器上挂载持久卷到 `/data` 即可，本页所有示例都这么做：密钥在首次启动时生成并保存在 `/data/lib`，因此 `TOTP_ENCRYPTION_KEYS` 是可选的。
 
-    仅当该卷无法持久化，或你想自行控制轮换时，才需要设置该变量。此时注意长度：像 `changeme` 这样的占位值**不是**有效密钥——密钥为 43 个字符，与 `passlib` 的 `generate_secret()` 生成的一致。无效值会被丢弃并替换为随机密钥；与未设置该变量不同，它还会阻止管理员绑定被重置，2FA 将一直不可用，直到[手动清除](troubleshooting.md#web-ui)。可以用 JSON 映射做轮换：把旧密钥与新密钥一起保留，已有绑定仍然有效。
+    仅当该卷无法持久化，或你想自行控制轮换时，才需要设置该变量。此时注意长度：像 `changeme` 这样的占位值**不是**有效密钥——密钥为 43 个字符，与 `passlib` 的 `generate_secret()` 生成的一致。无效值会被丢弃并替换为随机密钥；与未设置该变量不同，它不会删除管理员绑定，但已存储的秘钥仍无法读取，TOTP 验证码会被拒绝，直到原来的密钥恢复。若还有原密钥，请恢复它们。否则，用恢复码登录。在个人资料中，用当前密码刷新恢复码（不需要验证码），再用密码和一个新恢复码关闭双因素认证，然后重新绑定。只有在既无法恢复密钥、也无法登录时，才需要[手动重置](troubleshooting.md#web-ui)。可以用 JSON 映射做轮换：把旧密钥与新密钥一起保留，已有绑定仍然有效。
 
 !!! tip "预哈希管理员密码"
     `ADMIN_PASSWORD` 接受 **bcrypt 哈希**（`$2a$`/`$2b$`/`$2y$`）并按原样存储，明文不再留在环境文件或密钥中。跳过强度策略（源密码由你负责）；成本因子低于 `10` 会被拒绝，`10`–`11` 会记录警告（推荐 `12`+）。仅限环境创建和 `OVERRIDE_ADMIN_CREDS`；向导和个人资料页面仍需明文。
@@ -226,24 +249,24 @@ UI 需要可访问的 scheduler /（BunkerWeb）API / redis / 数据库。
 
 ### 认证、会话与 Cookie
 
-| 设置                                        | 描述                                                                              | 可接受值                     | 默认值         |
-| ------------------------------------------- | --------------------------------------------------------------------------------- | ---------------------------- | -------------- |
-| `ADMIN_USERNAME`, `ADMIN_PASSWORD`          | 初始化管理员账户（执行密码策略；`ADMIN_PASSWORD` 也接受 bcrypt 哈希，按原样存储） | 字符串 / bcrypt 哈希         | 未设           |
-| `OVERRIDE_ADMIN_CREDS`                      | 强制用环境变量更新管理员凭据                                                      | `yes` 或 `no`                | `no`           |
-| `FLASK_SECRET`                              | 会话签名密钥（存于 `/var/lib/bunkerweb/.flask_secret`）                           | 十六进制/Base64/不透明字符串 | 自动生成       |
-| `TOTP_ENCRYPTION_KEYS` (`TOTP_SECRETS`)     | TOTP 秘钥加密键（空格或 JSON）                                                    | 字符串 / JSON                | 缺失时自动生成 |
-| `BISCUIT_PUBLIC_KEY`, `BISCUIT_PRIVATE_KEY` | Biscuit 密钥（hex），用于 UI token                                                | Hex 字符串                   | 自动生成并存储 |
-| `SESSION_LIFETIME_HOURS`                    | 会话空闲时长（滑动 TTL，每次请求刷新）                                            | 数值（小时）                 | `12`           |
-| `SESSION_ABSOLUTE_HOURS`                    | 与活动无关的绝对会话上限                                                          | 数值（小时）                 | `168`          |
-| `SESSION_ROLLING_HOURS`                     | 会话 ID 轮换间隔（`0` 关闭轮换）                                                  | 数值（小时）                 | `0`            |
-| `ALWAYS_REMEMBER`                           | 总是启用 “remember me”                                                            | `yes` 或 `no`                | `no`           |
-| `CHECK_PRIVATE_IP`                          | 绑定会话到 IP（`no` 时放宽私网变更）                                              | `yes` 或 `no`                | `yes`          |
-| `PROXY_NUMBERS`                             | 信任的 `X-Forwarded-*` 代理层数                                                   | 整数                         | `1`            |
-| `LOGIN_THROTTLE` | 统计失败的登录，并锁定失败过多的 IP 或用户名 | `yes` 或 `no` | `yes` |
-| `LOGIN_MAX_ATTEMPTS` | 窗口内触发锁定 IP 或用户名的失败次数 | 整数 | `5` |
-| `LOGIN_WINDOW_MINUTES` | 统计失败次数的时间窗口 | 整数（分钟） | `15` |
-| `LOGIN_LOCKOUT_MINUTES` | 锁定时长，从最后一次失败起算 | 整数（分钟） | `15` |
-| `UI_USE_REDIS`                              | 仅让 Web UI 停用 Redis，不改动全局 `USE_REDIS`                                     | `yes` 或 `no`                | `yes`          |
+| 设置                                        | 描述                                                                              | 可接受值                                               | 默认值         |
+| ------------------------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------ | -------------- |
+| `ADMIN_USERNAME`, `ADMIN_PASSWORD`          | 初始化管理员账户（执行密码策略；`ADMIN_PASSWORD` 也接受 bcrypt 哈希，按原样存储） | 字符串 / bcrypt 哈希                                   | 未设           |
+| `OVERRIDE_ADMIN_CREDS`                      | 强制用环境变量更新管理员凭据                                                      | `yes` 或 `no`                                          | `no`           |
+| `FLASK_SECRET`                              | 会话签名密钥（存于 `/var/lib/bunkerweb/.flask_secret`）                           | 十六进制/Base64/不透明字符串                           | 自动生成       |
+| `TOTP_ENCRYPTION_KEYS` (`TOTP_SECRETS`)     | TOTP 秘钥加密键（空格或 JSON）                                                    | 字符串 / JSON                                          | 缺失时自动生成 |
+| `BISCUIT_PUBLIC_KEY`, `BISCUIT_PRIVATE_KEY` | 可选的 Biscuit 密钥对，用于 UI token；仅在没有有效密钥文件时读取                  | 同一密钥对的 `ed25519-private/…` 与 `ed25519/…` 字符串 | 自动生成并存储 |
+| `SESSION_LIFETIME_HOURS`                    | 会话空闲时长（滑动 TTL，每次请求刷新）                                            | 数值（小时）                                           | `12`           |
+| `SESSION_ABSOLUTE_HOURS`                    | 与活动无关的绝对会话上限                                                          | 数值（小时）                                           | `168`          |
+| `SESSION_ROLLING_HOURS`                     | 会话 ID 轮换间隔（`0` 关闭轮换）                                                  | 数值（小时）                                           | `0`            |
+| `ALWAYS_REMEMBER`                           | 总是启用 “remember me”                                                            | `yes` 或 `no`                                          | `no`           |
+| `CHECK_PRIVATE_IP`                          | 绑定会话到 IP（`no` 时放宽私网变更）                                              | `yes` 或 `no`                                          | `yes`          |
+| `PROXY_NUMBERS`                             | 信任的 `X-Forwarded-*` 代理层数                                                   | 整数                                                   | `1`            |
+| `LOGIN_THROTTLE`                            | 统计失败的登录，并锁定失败过多的 IP 或用户名                                      | `yes` 或 `no`                                          | `yes`          |
+| `LOGIN_MAX_ATTEMPTS`                        | 窗口内触发锁定 IP 或用户名的失败次数                                              | 整数                                                   | `5`            |
+| `LOGIN_WINDOW_MINUTES`                      | 统计失败次数的时间窗口                                                            | 整数（分钟）                                           | `15`           |
+| `LOGIN_LOCKOUT_MINUTES`                     | 锁定时长，从最后一次失败起算                                                      | 整数（分钟）                                           | `15`           |
+| `UI_USE_REDIS`                              | 仅让 Web UI 停用 Redis，不改动全局 `USE_REDIS`                                    | `yes` 或 `no`                                          | `yes`          |
 
 ### 日志
 
@@ -281,15 +304,45 @@ UI 从 `/var/log/bunkerweb` 读取 NGINX/服务日志。通过 syslog 守护或�
 
 ```conf
 @version: 4.10
-source s_net { udp(ip("0.0.0.0")); };
-template t_imp { template("$MSG\n"); template_escape(no); };
-destination d_dyna_file {
-  file("/var/log/bunkerweb/${PROGRAM}.log"
-       template(t_imp) owner("101") group("101")
-       dir_owner("root") dir_group("101")
-       perm(0440) dir_perm(0770) create_dirs(yes));
+
+# 用于接收 Docker 容器日志的源配置
+source s_net {
+  udp(
+    ip("0.0.0.0")
+  );
 };
-log { source(s_net); destination(d_dyna_file); };
+
+# 用于格式化日志消息的模板
+template t_imp {
+  template("$MSG\n");
+  template_escape(no);
+};
+
+# 将日志写入动态命名文件的目标配置
+destination d_dyna_file {
+  file(
+    "/var/log/bunkerweb/${PROGRAM}.log"
+    template(t_imp)
+    owner("101")
+    group("101")
+    dir_owner("root")
+    dir_group("101")
+    perm(0440)
+    dir_perm(0770)
+    create_dirs(yes)
+    logrotate(
+      enable(yes),
+      size(100MB),
+      rotations(7)
+    )
+  );
+};
+
+# 将日志导向动态命名文件的日志路径
+log {
+  source(s_net);
+  destination(d_dyna_file);
+};
 ```
 
 ## 功能
@@ -297,7 +350,7 @@ log { source(s_net); destination(d_dyna_file); };
 - 请求、封禁、缓存和任务的仪表板；重启/重载实例。
 - 创建/更新/删除服务和全局设置，并按插件模式校验。
 - 上传和管理自定义配置（NGINX/ModSecurity）与插件（外部或 PRO）。
-- 查看日志、搜索报表、检查缓存制品。
+- 搜索报表、检查缓存制品。从 1.6.19 起，仅超级管理员可以查看、实时跟踪或下载日志。
 - 管理 UI 用户、角色、会话及 TOTP（含恢复码）。
 - 升级到 BunkerWeb PRO 并在专页查看许可证状态。
 
