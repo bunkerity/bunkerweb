@@ -61,6 +61,7 @@ Check these before upgrading from 1.6.18 or earlier:
             1. Detection
                 * Reads the install type (full, manager, worker, scheduler, ui, api) back from `.env`, so you never have to restate your topology.
                 * Recovers the secrets, host ports, worker list and Compose project name from `.env`, so an upgrade cannot rotate the database password, invalidate stored 2FA secrets, or move your published ports; when a key is repeated the last assignment wins. Optional `export` prefixes are accepted, and explicit command-line values still take precedence. Quoting, interpolation, escaping, and other unsupported dotenv syntax are rejected before the file is rewritten; use the manual upgrade path for those files.
+                * Keeps the database engine the stack was installed with (a stack created before the `--database` choice existed is read as MariaDB). Asking for another engine with `--database` stops the script before it changes anything, because the data is not migrated.
                 * Reads the version actually running from the container rather than trusting the image tag, so a floating tag ([all tags](integrations.md#docker-image-tags): `latest`, `testing`, `1.6`, the newest 1.6.x release, which stays on 1.6 when 1.7 ships, or `1.6-edge`, the newest 1.6.x release candidate or release) and an interrupted previous upgrade are both detected correctly.
             2. Upgrade decision
                 * Same version already running: prints the stack status and exits.

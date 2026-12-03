@@ -75,11 +75,11 @@ _build_configuration_summary() {
 
         _section "Topology"
         case "$INSTALL_TYPE" in
-            full)      _field "Services" "bunkerweb, bw-scheduler, bw-ui, bw-db, redis$([ "$DOCKER_SYSLOG" = "yes" ] && echo ", bw-syslog")"
+            full)      _field "Services" "bunkerweb, bw-scheduler, bw-ui$([ "$(_docker_db_engine)" = "external" ] || echo ", bw-db"), redis$([ "$DOCKER_SYSLOG" = "yes" ] && echo ", bw-syslog")"
                        [ "$DOCKER_AUTOCONF" = "yes" ] && _field "" "+ bw-autoconf, bw-docker"
-                       _field "Database" "MariaDB (bundled bw-db)" ;;
-            manager)   _field "Services" "bw-scheduler, bw-ui, bw-db, redis"
-                       _field "Database" "MariaDB (bundled bw-db)"
+                       _field "Database" "$(_docker_db_summary)" ;;
+            manager)   _field "Services" "bw-scheduler, bw-ui$([ "$(_docker_db_engine)" = "external" ] || echo ", bw-db"), redis"
+                       _field "Database" "$(_docker_db_summary)"
                        _field "Worker instances" "${BUNKERWEB_INSTANCES_INPUT:-<none yet>}" ;;
             worker)    _field "Services" "bunkerweb (ports 80/443/5000)"
                        _field "Manager IP(s)" "${MANAGER_IP_INPUT}" ;;

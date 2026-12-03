@@ -53,6 +53,123 @@ _ask_dns_resolvers() {
     done
 }
 
+# Interactive input for an existing external database: engine, host, port, name, user,
+# password, TLS. Sets the DB_*_INPUT variables (the ones a flag already set are not asked again).
+_ask_external_database() {
+    tui_section "🌐 External Database"
+    if [ -z "$DB_EXTERNAL_ENGINE" ]; then
+        DB_EXTERNAL_ENGINE=$(tui_menu "External Database — Engine" \
+"Pick the engine that matches your existing server.
+BunkerWeb supports MariaDB, MySQL and PostgreSQL." \
+            "mariadb" \
+            "mariadb"    "MariaDB (mariadb+pymysql)" \
+            "mysql"      "MySQL (mysql+pymysql)" \
+            "postgresql" "PostgreSQL (postgresql+psycopg)") \
+            || DB_EXTERNAL_ENGINE="mariadb"
+    fi
+
+    local _db_answer
+    while true; do
+        _db_answer=$(tui_input "External Database — Host" \
+            "Database host (FQDN or IP):" "${DB_HOST_INPUT:-127.0.0.1}") || _db_answer=""
+        _db_answer=${_db_answer:-${DB_HOST_INPUT:-127.0.0.1}}
+        if validate_db_host "$_db_answer"; then
+            DB_HOST_INPUT="$_db_answer"
+            break
+        fi
+        tui_msgbox "External Database — Host" \
+            "Invalid hostname. Allowed: letters, digits, dot, hyphen, colon (IPv6), square brackets."
+    done
+
+    local _default_port
+    _default_port=$(default_db_port "$DB_EXTERNAL_ENGINE")
+    _db_answer=$(tui_input "External Database — Port" \
+        "Database port:" "${DB_PORT_INPUT:-$_default_port}") || _db_answer=""
+    DB_PORT_INPUT=${_db_answer:-${DB_PORT_INPUT:-$_default_port}}
+    if ! [[ "$DB_PORT_INPUT" =~ ^[1-9][0-9]{0,4}$ ]] || [ "$DB_PORT_INPUT" -gt 65535 ]; then
+        print_warning "Invalid port '${DB_PORT_INPUT}', falling back to default ${_default_port}."
+        DB_PORT_INPUT="$_default_port"
+    fi
+
+    while true; do
+        _db_answer=$(tui_input "External Database — Name" \
+            "Database name (must already exist):" "$DB_NAME_INPUT") || _db_answer=""
+        _db_answer=${_db_answer:-$DB_NAME_INPUT}
+        if validate_db_identifier "$_db_answer"; then
+            DB_NAME_INPUT="$_db_answer"
+            break
+        fi
+        tui_msgbox "External Database — Name" \
+            "Invalid identifier. Letters/digits/underscore only (starts with letter or _, max 63 chars)."
+    done
+
+    while true; do
+        _db_answer=$(tui_input "External Database — User" \
+            "Database user (must have privileges on the database above):" "$DB_USER_INPUT") || _db_answer=""
+        _db_answer=${_db_answer:-$DB_USER_INPUT}
+        if validate_db_identifier "$_db_answer"; then
+            DB_USER_INPUT="$_db_answer"
+            break
+        fi
+        tui_msgbox "External Database — User" \
+            "Invalid identifier. Letters/digits/underscore only (starts with letter or _, max 63 chars)."
+    done
+
+    if [ -z "$DB_PASSWORD_INPUT" ]; then
+        local _db_pw_confirm _db_pw_rc
+        _tui_explain "Password for the database user above.
+
+Rules:
+  • 8+ characters
+  • no quotes (' or \")
+  • no backslash (\\)
+  • no backtick (\`)"
+        while true; do
+            DB_PASSWORD_INPUT=$(tui_password "External Database — Password" \
+                "🔑 Enter the database password:")
+            _db_pw_rc=$?
+            if [ "$_db_pw_rc" -ne 0 ]; then
+                DB_PASSWORD_INPUT=""
+                tui_msgbox "External Database — Password" \
+                    "A password is required for an external database."
+                continue
+            fi
+            if ! validate_db_password "$DB_PASSWORD_INPUT"; then
+                tui_msgbox "External Database — Password" \
+                    "Password does not meet the rules. Try again."
+                DB_PASSWORD_INPUT=""
+                continue
+            fi
+            _db_pw_confirm=$(tui_password "External Database — Password (confirm)" \
+                "Re-type the password:") || _db_pw_confirm=""
+            if [ "$DB_PASSWORD_INPUT" != "$_db_pw_confirm" ]; then
+                tui_msgbox "External Database — Password" \
+                    "Passwords don't match. Try again."
+                DB_PASSWORD_INPUT=""
+                continue
+            fi
+            break
+        done
+    fi
+
+    if [ -z "$DB_SSL_INPUT" ]; then
+        if tui_yesno "External Database — SSL" \
+            "Use SSL/TLS for the database connection?" "no"; then
+            DB_SSL_INPUT="yes"
+        else
+            DB_SSL_INPUT="no"
+        fi
+    fi
+    if [ "$DB_SSL_INPUT" = "yes" ] && [ -z "$DB_SSL_VERIFY_INPUT" ]; then
+        if tui_yesno "External Database — SSL Verify" \
+            "Verify the database server certificate?" "yes"; then
+            DB_SSL_VERIFY_INPUT="yes"
+        else
+            DB_SSL_VERIFY_INPUT="no"
+        fi
+    fi
+}
+
 ask_user_preferences() {
     # Docker mode — same step sequence as the Linux path: installation type,
     # per-type configuration, then the shared configuration recap. The stack is
@@ -772,118 +889,7 @@ the end of install)."
                     done
                 fi
             elif [ "$DB_INSTALL" = "external" ]; then
-                tui_section "🌐 External Database"
-                if [ -z "$DB_EXTERNAL_ENGINE" ]; then
-                    DB_EXTERNAL_ENGINE=$(tui_menu "External Database — Engine" \
-"Pick the engine that matches your existing server.
-BunkerWeb supports MariaDB, MySQL and PostgreSQL." \
-                        "mariadb" \
-                        "mariadb"    "MariaDB (mariadb+pymysql)" \
-                        "mysql"      "MySQL (mysql+pymysql)" \
-                        "postgresql" "PostgreSQL (postgresql+psycopg)") \
-                        || DB_EXTERNAL_ENGINE="mariadb"
-                fi
-
-                local _db_answer
-                while true; do
-                    _db_answer=$(tui_input "External Database — Host" \
-                        "Database host (FQDN or IP):" "${DB_HOST_INPUT:-127.0.0.1}") || _db_answer=""
-                    _db_answer=${_db_answer:-${DB_HOST_INPUT:-127.0.0.1}}
-                    if validate_db_host "$_db_answer"; then
-                        DB_HOST_INPUT="$_db_answer"
-                        break
-                    fi
-                    tui_msgbox "External Database — Host" \
-                        "Invalid hostname. Allowed: letters, digits, dot, hyphen, colon (IPv6), square brackets."
-                done
-
-                local _default_port
-                _default_port=$(default_db_port "$DB_EXTERNAL_ENGINE")
-                _db_answer=$(tui_input "External Database — Port" \
-                    "Database port:" "${DB_PORT_INPUT:-$_default_port}") || _db_answer=""
-                DB_PORT_INPUT=${_db_answer:-${DB_PORT_INPUT:-$_default_port}}
-                if ! [[ "$DB_PORT_INPUT" =~ ^[1-9][0-9]{0,4}$ ]] || [ "$DB_PORT_INPUT" -gt 65535 ]; then
-                    print_warning "Invalid port '${DB_PORT_INPUT}', falling back to default ${_default_port}."
-                    DB_PORT_INPUT="$_default_port"
-                fi
-
-                while true; do
-                    _db_answer=$(tui_input "External Database — Name" \
-                        "Database name (must already exist):" "$DB_NAME_INPUT") || _db_answer=""
-                    _db_answer=${_db_answer:-$DB_NAME_INPUT}
-                    if validate_db_identifier "$_db_answer"; then
-                        DB_NAME_INPUT="$_db_answer"
-                        break
-                    fi
-                    tui_msgbox "External Database — Name" \
-                        "Invalid identifier. Letters/digits/underscore only (starts with letter or _, max 63 chars)."
-                done
-
-                while true; do
-                    _db_answer=$(tui_input "External Database — User" \
-                        "Database user (must have privileges on the database above):" "$DB_USER_INPUT") || _db_answer=""
-                    _db_answer=${_db_answer:-$DB_USER_INPUT}
-                    if validate_db_identifier "$_db_answer"; then
-                        DB_USER_INPUT="$_db_answer"
-                        break
-                    fi
-                    tui_msgbox "External Database — User" \
-                        "Invalid identifier. Letters/digits/underscore only (starts with letter or _, max 63 chars)."
-                done
-
-                if [ -z "$DB_PASSWORD_INPUT" ]; then
-                    local _db_pw_confirm _db_pw_rc
-                    _tui_explain "Password for the database user above.
-
-Rules:
-  • 8+ characters
-  • no quotes (' or \")
-  • no backslash (\\)
-  • no backtick (\`)"
-                    while true; do
-                        DB_PASSWORD_INPUT=$(tui_password "External Database — Password" \
-                            "🔑 Enter the database password:")
-                        _db_pw_rc=$?
-                        if [ "$_db_pw_rc" -ne 0 ]; then
-                            DB_PASSWORD_INPUT=""
-                            tui_msgbox "External Database — Password" \
-                                "A password is required for an external database."
-                            continue
-                        fi
-                        if ! validate_db_password "$DB_PASSWORD_INPUT"; then
-                            tui_msgbox "External Database — Password" \
-                                "Password does not meet the rules. Try again."
-                            DB_PASSWORD_INPUT=""
-                            continue
-                        fi
-                        _db_pw_confirm=$(tui_password "External Database — Password (confirm)" \
-                            "Re-type the password:") || _db_pw_confirm=""
-                        if [ "$DB_PASSWORD_INPUT" != "$_db_pw_confirm" ]; then
-                            tui_msgbox "External Database — Password" \
-                                "Passwords don't match. Try again."
-                            DB_PASSWORD_INPUT=""
-                            continue
-                        fi
-                        break
-                    done
-                fi
-
-                if [ -z "$DB_SSL_INPUT" ]; then
-                    if tui_yesno "External Database — SSL" \
-                        "Use SSL/TLS for the database connection?" "no"; then
-                        DB_SSL_INPUT="yes"
-                    else
-                        DB_SSL_INPUT="no"
-                    fi
-                fi
-                if [ "$DB_SSL_INPUT" = "yes" ] && [ -z "$DB_SSL_VERIFY_INPUT" ]; then
-                    if tui_yesno "External Database — SSL Verify" \
-                        "Verify the database server certificate?" "yes"; then
-                        DB_SSL_VERIFY_INPUT="yes"
-                    else
-                        DB_SSL_VERIFY_INPUT="no"
-                    fi
-                fi
+                _ask_external_database
             fi
         else
             DB_INSTALL="none"

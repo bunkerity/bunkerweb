@@ -2145,7 +2145,7 @@ Il vous sera demandé de faire les choix suivants :
 13. **Adresse et port d'écoute de l'API** : lorsque le service API est lancé (Full Stack avec l'API activée, ou API Only), choisissez l'adresse IPv4 et le port TCP sur lesquels il écoute (par défaut `127.0.0.1:8888`).
 14. **CrowdSec AppSec**: si vous choisissez d'installer CrowdSec, vous pouvez également activer le composant Application Security (AppSec), qui ajoute des fonctionnalités WAF.
 15. **Intégration Redis/Valkey**: active Redis/Valkey pour partager les sessions, métriques et données de sécurité entre nœuds (clustering et équilibrage de charge). Vous pouvez l'installer localement (en choisissant Redis ou Valkey, l'adresse d'écoute pour un Manager, un mot de passe et une limite de mémoire) ou pointer vers un serveur existant. Disponible pour Full Stack et Manager uniquement.
-16. **Base de données** : pour les installations Full Stack et Manager, choisissez SQLite, une installation locale de MariaDB/PostgreSQL ou une base de données externe existante.
+16. **Base de données** : pour les installations Full Stack et Manager, choisissez une installation locale de MariaDB ou PostgreSQL, une base de données externe existante, ou `none` (SQLite) sous Linux. Avec Docker, le choix est MariaDB, MySQL, PostgreSQL ou une base de données externe existante.
 
 #### Journaux locaux de l'interface Web avec Docker Compose
 
@@ -2159,6 +2159,34 @@ sudo ./install-bunkerweb.sh --docker --full --yes --no-syslog
 Lorsque cette option est activée, la stack générée ajoute un collecteur `bw-syslog` sur le réseau interne `bw-universe`, sans publier son port syslog sur l'hôte. Les journaux sont stockés dans le volume persistant `bw-logs` et montés dans `bw-ui` ; `syslog-ng.conf` est généré à côté de `docker-compose.yml`. Les composants BunkerWeb continuent également à écrire sur la sortie d'erreur standard, donc `docker compose logs` reste disponible. La configuration générée utilise des noms de fichiers fixes et une rotation limitée (environ 100 Mo par fichier avec 7 rotations).
 
 Le choix est enregistré sous la forme `BW_INSTALL_SYSLOG=yes|no` dans `.env` et conservé lors des mises à niveau et des nouvelles exécutions, sauf remplacement explicite. La désactivation supprime uniquement le collecteur géré par l'installateur après que la stack mise à jour est prête ; l'historique `bw-logs` et le fichier de configuration sont conservés. Les fichiers Compose et syslog-ng modifiés par l'opérateur ne sont pas remplacés silencieusement.
+
+#### Base de données avec Docker Compose {#database-with-docker-compose}
+
+Pour les installations **Docker complètes** (`--docker --full`, avec ou sans `--autoconf`, et `--docker --manager`), choisissez la base de données avec `--database`. L'installateur interactif pose la même question et présélectionne `mariadb`.
+
+| Valeur                | Base de données                                                                                                  |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `mariadb` (par défaut) | MariaDB dans un conteneur `bw-db` fourni.                                                                       |
+| `mysql`               | MySQL dans un conteneur `bw-db` fourni.                                                                          |
+| `postgresql`          | PostgreSQL dans un conteneur `bw-db` fourni.                                                                     |
+| `external`            | Aucun conteneur de base de données. BunkerWeb se connecte à un serveur que vous exploitez déjà, voir l'exemple ci-dessous. |
+
+```bash
+# Conteneur PostgreSQL fourni
+sudo ./install-bunkerweb.sh --docker --yes --database postgresql
+
+# Serveur externe existant
+sudo ./install-bunkerweb.sh --docker --yes --database external \
+    --db-engine mariadb --db-host db.example.com --db-password 'YourStrongDbPassword'
+```
+
+Avec un moteur fourni, `--db-password` définit le mot de passe de l'utilisateur `bunkerweb` (8 caractères ou plus parmi lettres, chiffres et `. _ ~ -`) ; un mot de passe aléatoire est généré si vous l'omettez. Les options de connexion `--db-*` et `--database-uri` ne s'appliquent qu'à `--database external`. `--database-uri` seul sélectionne aussi `external`. L'installateur ne teste jamais le serveur externe depuis l'hôte, donc `--db-skip-probe` n'a aucun effet.
+
+`--database none` (SQLite) est refusé avec `--docker` : le scheduler, l'interface Web et autoconf s'exécutent dans des conteneurs séparés et ont besoin d'un seul serveur de base de données que tous atteignent.
+
+Relancer le script sur une stack existante conserve son moteur de base de données, et une stack créée avant ce choix est considérée comme MariaDB. Demander un autre moteur arrête le script avant toute modification, car les données ne sont pas migrées. Une réexécution qui fournit un autre `--database-uri`, ou un jeu complet `--db-engine`, `--db-host` et `--db-password`, remplace le `DATABASE_URI` enregistré et recrée les services qui l'utilisent, sans télécharger d'image. Un jeu partiel d'options de connexion est refusé.
+
+Une nouvelle installation d'une base de données intégrée est refusée lorsqu'un volume nommé `<project>_bw-data` existe déjà, où `<project>` est le nom de projet Compose tiré du nom du répertoire Compose en minuscules : une pile précédente de ce nom l'a laissé, et la nouvelle base monterait ses données. Installez depuis un répertoire de nom différent ou, lorsque les anciennes données ne servent plus, supprimez vous-même le volume avec `docker volume rm <project>_bw-data`. Le contrôle s'applique aussi lorsque le répertoire contient un `.env` que ce script n'a pas écrit. Le script donne à chaque appel Compose le nom de projet de la pile (le `COMPOSE_PROJECT_NAME` de son `.env`, sinon le nom du répertoire) : un `COMPOSE_PROJECT_NAME` exporté dans votre shell est donc ignoré et signalé, sauf s'il désigne le projet sous lequel tourne la pile existante : le script s'arrête alors sans rien modifier, et vous inscrivez ce nom dans la ligne `COMPOSE_PROJECT_NAME=` du `.env`. Toute variable que le `.env` définit l'emporte aussi sur la même variable exportée dans votre shell. Supprimez-les avec `unset` avant de lancer `docker compose` à la main dans ce répertoire.
 
 #### Options de ligne de commande
 
@@ -2236,6 +2264,8 @@ Lorsqu'un état enregistré d'une installation neuve interrompue existe, le scri
 
 **Options de base de données (`--full` / `--manager` uniquement) :**
 
+Ce tableau décrit les installations sur l'hôte. Avec `--docker`, voir [Base de données avec Docker Compose](#database-with-docker-compose).
+
 | Option               | Description                                                                                                                                                                                                    |
 | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `--database ENGINE`  | Stratégie : `mariadb` ou `postgresql` (installation locale automatique), `external` (utiliser une base distante existante), `none` (SQLite).                                                                   |
@@ -2296,7 +2326,9 @@ Combinez `--docker` avec un type d'installation, par exemple `--docker --manager
 | `--ui-port N`             | Port de l'hôte pour l'interface Web (par défaut : `7000`).                                                                 |
 | `--fastapi-port N`        | Port de l'hôte pour le service API (par défaut : `8888`).                                                                  |
 | `--api-token TOKEN`       | Jeton d'API partagé, identique sur chaque hôte. Obligatoire pour les stacks manager, worker et scheduler non interactives. |
-| `--database-uri URI`      | `DATABASE_URI` externe. Obligatoire pour les stacks scheduler, interface Web et API non interactives.                      |
+| `--database ENGINE`       | (`--full` et `--manager`) `mariadb` (par défaut), `mysql`, `postgresql` ou `external`, voir ci-dessus. `none` est refusé. |
+| `--database-uri URI`      | `DATABASE_URI` externe. Obligatoire pour les stacks scheduler, interface Web et API non interactives. Avec `--full` ou `--manager`, équivaut à `--database external`. |
+| `--db-*`                  | (`--full` et `--manager`) Options de connexion de `--database external`, voir le tableau des options de base de données. Avec un moteur fourni, seul `--db-password` s'applique. |
 
 Les options de port permettent d'exécuter plusieurs stacks sur un même hôte.
 

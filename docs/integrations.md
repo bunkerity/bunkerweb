@@ -2146,7 +2146,7 @@ You will be asked to make the following choices:
 13. **API Listen Address and Port**: When the API service runs (Full Stack with the API enabled, or API Only), choose the IPv4 address and TCP port it binds to (default `127.0.0.1:8888`).
 14. **CrowdSec AppSec**: If you choose to install CrowdSec, you can also enable the Application Security (AppSec) component, which adds WAF capabilities.
 15. **Redis/Valkey Integration**: Enable Redis/Valkey to share session data, metrics, and security data across nodes for seamless clustering and load balancing. You can install locally (choosing Redis or Valkey, the bind address for a Manager, a password and a memory cap) or point to an existing server. Available for Full Stack and Manager installations only.
-16. **Database**: For Full Stack and Manager installations, choose SQLite, a local MariaDB/PostgreSQL install, or an existing external database.
+16. **Database**: For Full Stack and Manager installations, choose a local MariaDB or PostgreSQL install, an existing external database, or `none` (SQLite) on Linux. With Docker the choice is MariaDB, MySQL, PostgreSQL or an existing external database.
 
 #### Local Web UI logs with Docker Compose
 
@@ -2160,6 +2160,34 @@ sudo ./install-bunkerweb.sh --docker --full --yes --no-syslog
 When enabled, the generated stack adds a `bw-syslog` collector on the internal `bw-universe` network, without publishing its syslog port to the host. Logs are stored in the persistent `bw-logs` volume and mounted into `bw-ui`; `syslog-ng.conf` is generated beside `docker-compose.yml`. BunkerWeb components continue logging to standard error as well, so `docker compose logs` remains available. The generated configuration uses fixed filenames and bounded rotation (approximately 100 MB per file with 7 rotations).
 
 The choice is stored as `BW_INSTALL_SYSLOG=yes|no` in `.env` and preserved across upgrades and reruns unless explicitly overridden. Disabling removes only the installer-managed collector after the updated stack is ready; the `bw-logs` history and configuration file are retained. Operator-edited Compose and syslog-ng files are preserved rather than silently replaced.
+
+#### Database with Docker Compose
+
+For **Full Docker** installations (`--docker --full`, with or without `--autoconf`, and `--docker --manager`), choose the database with `--database`. The interactive installer asks the same question and preselects `mariadb`.
+
+| Value                | Database                                                                                              |
+| -------------------- | ----------------------------------------------------------------------------------------------------- |
+| `mariadb` (default)  | MariaDB in a bundled `bw-db` container.                                                               |
+| `mysql`              | MySQL in a bundled `bw-db` container.                                                                 |
+| `postgresql`         | PostgreSQL in a bundled `bw-db` container.                                                            |
+| `external`           | No database container. BunkerWeb connects to a server you already run, see the example below.         |
+
+```bash
+# Bundled PostgreSQL container
+sudo ./install-bunkerweb.sh --docker --yes --database postgresql
+
+# Existing external server
+sudo ./install-bunkerweb.sh --docker --yes --database external \
+    --db-engine mariadb --db-host db.example.com --db-password 'YourStrongDbPassword'
+```
+
+With a bundled engine, `--db-password` sets the password of the `bunkerweb` user (8+ characters from letters, digits and `. _ ~ -`); a random one is generated when you omit it. The `--db-*` connection options and `--database-uri` only apply to `--database external`. `--database-uri` on its own also selects `external`. The installer never probes the external server from the host, so `--db-skip-probe` has no effect.
+
+`--database none` (SQLite) is refused with `--docker`: the scheduler, the Web UI and autoconf run in separate containers and need one database server they all reach.
+
+Re-running the script on an existing stack keeps its database engine, and a stack created before this choice existed is read as MariaDB. Asking for another engine stops the script before it changes anything, because the data is not migrated. A re-run that gives another `--database-uri`, or a complete `--db-engine`, `--db-host` and `--db-password`, replaces the stored `DATABASE_URI` and recreates the services that use it, without pulling an image. A partial set of connection options is refused.
+
+A fresh install of a bundled database is refused when a volume named `<project>_bw-data` already exists, where `<project>` is the Compose project name taken from the lowercased name of the compose directory: an earlier stack of that name left it behind, and the new database would mount its data. Install from a directory with another name, or, once the old data is no longer needed, remove the volume yourself with `docker volume rm <project>_bw-data`. The check also applies when the directory holds a `.env` that this script did not write. The script gives every Compose call the project name of the stack (the `COMPOSE_PROJECT_NAME` of its `.env`, else the directory name), so a `COMPOSE_PROJECT_NAME` exported in your shell is ignored and reported, unless it names the project the existing stack runs under: the script then stops without changing anything, and you record that name in the `COMPOSE_PROJECT_NAME=` line of the `.env`. Every variable the `.env` defines also wins over the same variable exported in your shell: unset them before you run `docker compose` by hand in that directory.
 
 #### Command-Line Options
 
@@ -2237,6 +2265,8 @@ When a saved state from an interrupted fresh installation exists, the script res
 
 **Database Options (`--full` / `--manager` only):**
 
+This table describes host installs. With `--docker`, see [Database with Docker Compose](#database-with-docker-compose).
+
 | Option               | Description                                                                                                                                                                          |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `--database ENGINE`  | Strategy: `mariadb` or `postgresql` (auto-install locally), `external` (use an existing remote DB), `none` (SQLite).                                                                 |
@@ -2297,7 +2327,9 @@ Combine `--docker` with an install type, for example `--docker --manager`. Re-ru
 | `--ui-port N`             | Host Web UI port (default: `7000`).                                                                          |
 | `--fastapi-port N`        | Host port of the API service (default: `8888`).                                                              |
 | `--api-token TOKEN`       | Shared API token, the same on every host. Required for non-interactive manager, worker and scheduler stacks. |
-| `--database-uri URI`      | External `DATABASE_URI`. Required for non-interactive scheduler, Web UI and API stacks.                      |
+| `--database ENGINE`       | (`--full` and `--manager`) `mariadb` (default), `mysql`, `postgresql` or `external`, see above. `none` is refused. |
+| `--database-uri URI`      | External `DATABASE_URI`. Required for non-interactive scheduler, Web UI and API stacks. With `--full` or `--manager`, it implies `--database external`. |
+| `--db-*`                  | (`--full` and `--manager`) Connection options of `--database external`, see the Database Options table. With a bundled engine only `--db-password` applies. |
 
 The port flags let you run several stacks on one host.
 

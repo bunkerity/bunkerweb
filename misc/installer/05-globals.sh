@@ -302,11 +302,16 @@ DOCKER_NEED_INSTALL="no"           # "yes" when check_docker_prereqs deferred a 
 DOCKER_PULL="yes"                  # --no-pull sets this to "no"
 DOCKER_PULL_EXPLICIT="no"          # --no-pull was explicitly requested
 DOCKER_WAIT_TIMEOUT=600            # seconds to wait for the stack to become healthy and stable
-DOCKER_DB_PASSWORD_GENERATED=""    # MariaDB bunkerweb-user password (operator-set or generated)
+DOCKER_DB_PASSWORD_GENERATED=""    # bunkerweb-user password of the bundled database (operator-set or generated)
+DOCKER_DB_ENGINE=""                # full/manager database: mariadb (default) | mysql | postgresql | external
+DOCKER_DB_ENGINE_INSTALLED=""      # BW_DB_ENGINE of an existing stack; "" = none recorded = mariadb
 DOCKER_TOTP_KEY_GENERATED=""       # TOTP_ENCRYPTION_KEYS value
 DOCKER_API_TOKEN_GENERATED=""      # API_TOKEN value (generated for full/ui/api, prompted for manager/worker/scheduler)
 DOCKER_FLASK_SECRET_GENERATED=""   # UI FLASK_SECRET value
-DOCKER_DATABASE_URI=""             # external DATABASE_URI for scheduler/ui/api docker types
+DOCKER_DATABASE_URI=""             # external DATABASE_URI (scheduler/ui/api types; full/manager with --database external)
+DOCKER_DATABASE_URI_EXPLICIT="no"  # "yes" when --database-uri / BW_DATABASE_URI was given on this run
+DOCKER_DATABASE_URI_STORED=""      # DATABASE_URI of the existing .env, kept even when this run gives another one
+DOCKER_DB_REPLACED="no"            # "yes" when a same-version re-run replaces the stored DATABASE_URI
 API_USERNAME_INPUT=""              # FastAPI admin username (api docker type)
 API_PASSWORD_INPUT=""              # FastAPI admin password (api docker type)
 # Host ports published by the generated stack. Override (--http-port etc.) so
@@ -328,8 +333,9 @@ DOCKER_FASTAPI_PORT=""             # api FastAPI service (container 8888) — de
 # tag, pull, recreate) instead of being generated from scratch.
 # ---------------------------------------------------------------------------
 DOCKER_STACK_DETECTED="no"         # "yes" when DOCKER_PROJECT_DIR holds a stack this script generated
-DOCKER_RECONFIGURATION="no"        # "yes" for same-version syslog-only or TOTP key repair changes
+DOCKER_RECONFIGURATION="no"        # "yes" for same-version syslog-only, TOTP key repair or database connection changes
 DOCKER_PROJECT_NAME=""             # COMPOSE_PROJECT_NAME pinned from an existing .env — NEVER recomputed
+_DOCKER_LOOKUP_ERROR=""            # why the last ownership lookup (containers, volume) of the exported project name failed
 DOCKER_INSTALLED_TAG=""            # BW_TAG currently recorded in the existing .env
 DOCKER_INSTALLED_VERSION=""        # version actually reported by the running containers
 DOCKER_COMPOSE_RENDER_MODE=""      # "rerender" | "preserve" — decided by _docker_check_existing

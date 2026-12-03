@@ -84,29 +84,287 @@ _docker_ask_admin() {
     fi
 }
 
-# MariaDB 'bunkerweb' user password — full/manager (bundled bw-db).
+# The bundled database password goes into DATABASE_URI, so on top of the DB and .env
+# rules it may hold URI-unreserved characters only (@ : / ? # % ... would break the URI).
+validate_docker_db_password() {
+    validate_db_password "$1" && validate_docker_env_value "$1" && [[ "$1" =~ ^[A-Za-z0-9._~-]+$ ]]
+}
+
+# 'bunkerweb' user password of the bundled database (MariaDB, MySQL or PostgreSQL) —
+# full/manager. A re-run keeps the stored one: the data volume already holds it.
 _docker_ask_db_password() {
-    [ -n "$DOCKER_DB_PASSWORD_GENERATED" ] && return 0
+    local _label
+    _label=$(_docker_db_label)
+    if [ -n "$DOCKER_DB_PASSWORD_GENERATED" ]; then
+        if [ -n "$DB_PASSWORD_INPUT" ] && [ "$DB_PASSWORD_INPUT" != "$DOCKER_DB_PASSWORD_GENERATED" ]; then
+            print_warning "Ignoring --db-password: the existing ${_label} data volume already holds the password stored in $DOCKER_ENV_FILE."
+        fi
+        return 0
+    fi
+    if [ -n "$DB_PASSWORD_INPUT" ]; then
+        if ! validate_docker_db_password "$DB_PASSWORD_INPUT"; then
+            print_error "The ${_label} password must be 8+ characters from letters, digits and . _ ~ - only (it is embedded in DATABASE_URI)."
+            exit 1
+        fi
+        DOCKER_DB_PASSWORD_GENERATED="$DB_PASSWORD_INPUT"
+        return 0
+    fi
     if [ "$INTERACTIVE_MODE" != "yes" ]; then
         DOCKER_DB_PASSWORD_GENERATED=$(generate_secret 32) || secret_generation_failed
         return 0
     fi
     while true; do
         DOCKER_DB_PASSWORD_GENERATED=$(tui_password "Database Password" \
-            "MariaDB password for the 'bunkerweb' user (leave empty to auto-generate):") \
+            "${_label} password for the 'bunkerweb' user (leave empty to auto-generate):") \
             || DOCKER_DB_PASSWORD_GENERATED=""
         if [ -z "$DOCKER_DB_PASSWORD_GENERATED" ]; then
             DOCKER_DB_PASSWORD_GENERATED=$(generate_secret 32) || secret_generation_failed
             break
         fi
-        if validate_db_password "$DOCKER_DB_PASSWORD_GENERATED" \
-            && validate_docker_env_value "$DOCKER_DB_PASSWORD_GENERATED"; then
+        if validate_docker_db_password "$DOCKER_DB_PASSWORD_GENERATED"; then
             break
         fi
-        tui_msgbox "Invalid Password" "Need 8+ chars and no quotes, backslash, backtick or '\$'."
+        tui_msgbox "Invalid Password" "Need 8+ chars from letters, digits and . _ ~ - only (the password is embedded in DATABASE_URI)."
         DOCKER_DB_PASSWORD_GENERATED=""
     done
 }
+
+# True when this run gave the --db-* option that sets $1 (its default value does not count).
+_docker_db_flag_was_given() {
+    local _i
+    for _i in "${!_BW_EXPLICIT_VARS[@]}"; do
+        [ "${_BW_EXPLICIT_VARS[$_i]}" = "$1" ] && return 0
+    done
+    return 1
+}
+
+# Every option that describes a connection to an existing server (--db-skip-probe, which
+# does nothing in Docker, is not one).
+_DOCKER_DB_OPTION_VARS=(DB_EXTERNAL_ENGINE DB_HOST_INPUT DB_PORT_INPUT DB_SSL_INPUT DB_SSL_VERIFY_INPUT DB_NAME_INPUT DB_USER_INPUT DB_PASSWORD_INPUT)
+
+# The options, as the operator gave them (a flag or a BW_* variable), that set one of the
+# variables in $@, each once and separated by commas.
+_docker_db_options_given() {
+    local _i _v _names=""
+    for _i in "${!_BW_EXPLICIT_VARS[@]}"; do
+        for _v in "$@"; do
+            [ "${_BW_EXPLICIT_VARS[$_i]}" = "$_v" ] || continue
+            case ", $_names, " in *", ${_BW_EXPLICIT_FLAGS[$_i]}, "*) ;; *) _names="${_names:+$_names, }${_BW_EXPLICIT_FLAGS[$_i]}" ;; esac
+        done
+    done
+    printf '%s' "$_names"
+}
+
+# Options that describe an existing server: they mean nothing to a bundled container.
+_docker_db_connection_flags_given() {
+    [ -n "$DB_EXTERNAL_ENGINE$DB_HOST_INPUT$DB_PORT_INPUT$DB_SSL_INPUT$DB_SSL_VERIFY_INPUT" ]
+}
+
+# Database choice of a full/manager stack: the engine, then its password (bundled) or its
+# connection (external). An existing stack already settled the engine (_docker_guard_db_engine).
+_docker_ask_database() {
+    if [ -z "$DOCKER_DB_ENGINE" ]; then
+        _docker_pick_db_engine
+    fi
+    if [ "$DOCKER_DB_ENGINE" = "external" ]; then
+        _docker_ask_external_database
+        return 0
+    fi
+    _docker_check_bundled_options
+    _docker_ask_db_password
+}
+
+# A bundled container is wired automatically: refuse what would be silently dropped.
+_docker_check_bundled_options() {
+    if _docker_db_connection_flags_given || [ "$DOCKER_DATABASE_URI_EXPLICIT" = "yes" ] \
+        || _docker_db_flag_was_given DB_NAME_INPUT || _docker_db_flag_was_given DB_USER_INPUT; then
+        print_error "--database-uri and the --db-engine/--db-host/--db-port/--db-name/--db-user/--db-ssl* options describe an existing server."
+        print_error "They only apply with --database external; the bundled $(_docker_db_label) container is created with database 'db' and user 'bunkerweb'."
+        exit 1
+    fi
+}
+
+# The database options that cannot be honoured, refused before the first prompt and before a re-run
+# at the installed version exits "already running" (which would drop them without a word).
+_docker_check_db_options() {
+    _docker_validate_db_options
+    case "$INSTALL_TYPE" in full|manager) ;; *) return 0 ;; esac
+    case "${DOCKER_DB_ENGINE:-$(_docker_requested_db_engine)}" in
+        external)
+            _docker_check_external_options
+            # Unattended, connection options that replace a stored URI are complete or refused here: no prompt completes them.
+            if [ "$INTERACTIVE_MODE" != "yes" ] && _docker_db_replacement_given; then _docker_require_external_connection; fi
+            ;;
+        mariadb|mysql|postgresql) _docker_check_bundled_options ;;
+    esac
+}
+
+# 0 when this run gives connection options (not only name/user/password) to a stack that already stores a DATABASE_URI.
+_docker_db_replacement_given() {
+    [ -n "$DOCKER_DATABASE_URI" ] && [ "$DOCKER_DATABASE_URI_EXPLICIT" != "yes" ] && _docker_db_connection_flags_given
+}
+
+# 0 when this run gives a DATABASE_URI other than the stored one: a different --database-uri, or complete --db-* options
+# that build a different one. Giving the stored connection again is no change. The option checks have already run.
+_docker_db_replacement_requested() {
+    [ -n "${DOCKER_DATABASE_URI_STORED:-}" ] || return 1
+    case "$INSTALL_TYPE" in
+        full|manager) [ "$(_docker_db_engine)" = "external" ] || return 1 ;;
+        scheduler|ui|api) ;;
+        *) return 1 ;;
+    esac
+    if [ "$DOCKER_DATABASE_URI_EXPLICIT" = "yes" ]; then
+        [ "$DOCKER_DATABASE_URI" != "$DOCKER_DATABASE_URI_STORED" ]
+        return
+    fi
+    _docker_db_connection_flags_given || return 1
+    [ "$(build_external_db_dsn 2>/dev/null)" != "$DOCKER_DATABASE_URI_STORED" ]
+}
+
+# The options an external connection cannot be built without (the others have defaults).
+_docker_require_external_connection() {
+    local _missing=()
+    [ -z "$DB_EXTERNAL_ENGINE" ] && _missing+=(--db-engine)
+    [ -z "$DB_HOST_INPUT" ] && _missing+=(--db-host)
+    [ -z "$DB_PASSWORD_INPUT" ] && _missing+=(--db-password)
+    [ "${#_missing[@]}" -gt 0 ] || return 0
+    if [ "$INTERACTIVE_MODE" = "yes" ]; then
+        print_error "A re-run at the installed version asks nothing more, so replacing the stored DATABASE_URI requires --database-uri, or: ${_missing[*]}"
+    else
+        print_error "--database external in non-interactive mode requires --database-uri, or: ${_missing[*]}"
+    fi
+    exit 1
+}
+
+# Engine of a fresh full/manager stack: --database (or --database-uri, which means external),
+# else MariaDB; the interactive prompt offers all four with MariaDB preselected.
+_docker_pick_db_engine() {
+    local _req
+    _req=$(_docker_requested_db_engine)
+    case "$_req" in
+        mariadb|mysql|postgresql|external) DOCKER_DB_ENGINE="$_req"; return 0 ;;
+        none) _docker_refuse_sqlite ;;
+        "") ;;
+        *) print_error "Unknown database engine '$_req'."; exit 1 ;;
+    esac
+    DOCKER_DB_ENGINE="mariadb"
+    [ "$INTERACTIVE_MODE" = "yes" ] || return 0
+    tui_section "🗄️  Database"
+    DOCKER_DB_ENGINE=$(tui_menu "Database" \
+"BunkerWeb stores configuration, services and jobs in a database.
+The scheduler, the Web UI and autoconf run in separate containers, so a
+database server is required (SQLite is not available with Docker).
+Pick \"external\" to plug BunkerWeb into a server you already operate." \
+        "mariadb" \
+        "mariadb"    "MariaDB (bundled container, default)" \
+        "mysql"      "MySQL (bundled container)" \
+        "postgresql" "PostgreSQL (bundled container)" \
+        "external"   "Connect to an existing external database") \
+        || DOCKER_DB_ENGINE="mariadb"
+}
+
+# Options that cannot go with the URI this run keeps: an explicit --database-uri already holds the host, port,
+# database, user, password and SSL settings, and a stored one is only replaced as a whole.
+_docker_check_external_options() {
+    local _given
+    if [ "$DOCKER_DATABASE_URI_EXPLICIT" = "yes" ]; then
+        _given=$(_docker_db_options_given "${_DOCKER_DB_OPTION_VARS[@]}")
+        if [ -n "$_given" ]; then
+            print_error "--database-uri cannot be combined with ${_given}: the URI already carries the host, port, database name, user, password and SSL settings. Give either the URI or those options, not both."
+            exit 1
+        fi
+    elif [ -n "$DOCKER_DATABASE_URI" ] && ! _docker_db_connection_flags_given; then
+        _given=$(_docker_db_options_given DB_NAME_INPUT DB_USER_INPUT DB_PASSWORD_INPUT)
+        if [ -n "$_given" ]; then
+            print_error "${_given} cannot change the stored DATABASE_URI of $DOCKER_ENV_FILE on its own, it would be ignored."
+            print_error "Give a whole --database-uri, or --db-engine --db-host --db-password (and any of --db-port/--db-name/--db-user/--db-ssl*) to build a new one."
+            exit 1
+        fi
+    fi
+}
+
+# External database of a full/manager stack: --database-uri as given, or a DATABASE_URI built
+# from the --db-* options (prompted for interactively) by the same code as the Linux install.
+# The host is not probed from here: the containers may reach the server by a name or a network
+# this host does not see, so the scheduler reports a wrong connection when it boots.
+_docker_ask_external_database() {
+    local _stored="$DOCKER_DATABASE_URI"
+    _docker_check_external_options
+    [ "$DOCKER_DATABASE_URI_EXPLICIT" = "yes" ] && return 0
+    # A re-run keeps the stored URI unless the connection options replace it as a whole.
+    if [ -n "$_stored" ] && ! _docker_db_connection_flags_given; then
+        return 0
+    fi
+    if [ "$INTERACTIVE_MODE" = "yes" ]; then
+        _ask_external_database
+    else
+        _docker_require_external_connection
+    fi
+    [ -z "$_stored" ] || print_warning "The --db-* options build a new DATABASE_URI that replaces the stored DATABASE_URI of $DOCKER_ENV_FILE."
+    DOCKER_DATABASE_URI=$(build_external_db_dsn) || {
+        print_error "Could not build the external DATABASE_URI."
+        exit 1
+    }
+    case "$DB_HOST_INPUT" in
+        127.*|localhost|\[::1\])
+            print_warning "Database host '${DB_HOST_INPUT}' is the container itself from inside the stack; use an address the containers can reach."
+            ;;
+    esac
+}
+
+# A re-run keeps the engine the stack was installed with: its data lives in that engine and the
+# installer never migrates it. A stack from before the choice recorded nothing, so it is MariaDB.
+_docker_guard_db_engine() {
+    _docker_refuse_sqlite
+    case "$INSTALL_TYPE" in full|manager) ;; *) return 0 ;; esac
+    local _installed="" _requested
+    case "$_BW_RECORDED_TYPE" in
+        full|manager) _installed="${DOCKER_DB_ENGINE_INSTALLED:-mariadb}" ;;
+        scheduler|ui|api)
+            # --force-type-change from a headless type: its shared database is the stored URI.
+            if [ -n "$DOCKER_DATABASE_URI" ] && [ "$DOCKER_DATABASE_URI_EXPLICIT" != "yes" ]; then _installed="external"; fi
+            ;;
+    esac
+    [ -n "$_installed" ] || return 0
+    _requested=$(_docker_requested_db_engine)
+    if [ -n "$_requested" ] && [ "$_requested" != "$_installed" ]; then
+        print_error "Database engine mismatch: the stack in $DOCKER_PROJECT_DIR uses $(_docker_db_label "$_installed"), but you asked for $(_docker_db_label "$_requested")."
+        print_error "The installer never migrates data: the new database would start empty and the existing one would be left behind."
+        print_error "To switch by hand, leave this stack and its volumes untouched until the new one works:"
+        print_error "  1. Back up, from this directory: docker compose exec -T bw-scheduler bwcli plugin backup save (a dump for $(_docker_db_label "$_installed") only, it cannot be restored on another engine)."
+        print_error "  2. Install the new engine from a directory whose Compose project name is different from $(_docker_project_name) (--compose-dir /opt/bunkerweb-new --database ${_requested}). The project name is the directory name in lowercase, any other character than a-z, 0-9, _ and - replaced by '-', so /one/BunkerWeb-New and /two/bunkerweb-new are one project and share bw-data. The installer refuses a project whose database volume already exists. Never move .env and docker-compose.yml aside to reinstall here."
+        print_error "  3. Both stacks publish the same ports: give the new one other --http-port/--https-port/--ui-port, or run docker compose stop here first (docker compose down keeps its named volumes too)."
+        print_error "  4. Move the data yourself: recreate your services, settings and custom configs in the Web UI or API of the new stack."
+        print_error "  5. Once the new stack works, remove this one with docker compose down -v. The -v deletes its volumes for good."
+        print_error "Nothing was changed. Drop the database options to keep $(_docker_db_label "$_installed")."
+        exit 1
+    fi
+    DOCKER_DB_ENGINE="$_installed"
+}
+
+# --database / --db-* on the types that own no bundled database. Scheduler, UI and API connect
+# to an existing server through --database-uri; a worker has no database at all.
+_docker_validate_db_options() {
+    local _given
+    # Before any question: a SQLite URI (flag, BW_DATABASE_URI or the stored .env) is refused for every type.
+    _docker_refuse_sqlite
+    _given=$(_docker_db_options_given "${_DOCKER_DB_OPTION_VARS[@]}")
+    case "$INSTALL_TYPE" in
+        worker)
+            if [ -n "$DB_INSTALL" ] || [ -n "$_given" ]; then
+                print_error "--database and the --db-* options do not apply to a Docker worker: it owns no database.${_given:+ Remove: ${_given}.}"
+                exit 1
+            fi
+            ;;
+        scheduler|ui|api)
+            if { [ -n "$DB_INSTALL" ] && [ "$DB_INSTALL" != "external" ]; } || [ -n "$_given" ]; then
+                print_error "A Docker ${INSTALL_TYPE} connects to an existing database: give it with --database-uri (--database and --db-* do not apply).${_given:+ Remove: ${_given}.}"
+                exit 1
+            fi
+            ;;
+    esac
+}
+
 
 # Shared API token — manager/worker/scheduler. MUST be identical on every host,
 # so it is operator-provided (never auto-generated for these types).
@@ -288,7 +546,7 @@ _docker_ensure_totp_key() {
 }
 
 # Pre-load secrets from an existing .env so a re-run keeps the values tied to
-# persistent state (the MariaDB password baked into the bw-data volume, the
+# persistent state (the database password baked into the bw-data volume, the
 # TOTP key that decrypts stored 2FA secrets, the Flask session secret, ...)
 # instead of rotating them. Only fills globals that are still empty — an
 # explicit CLI flag always wins.
@@ -299,14 +557,22 @@ _docker_load_existing_env() {
     # type is known before the menu) and ask_docker_preferences calls it again.
     [ "$_DOCKER_ENV_LOADED" = "yes" ] && return 0
     _DOCKER_ENV_LOADED="yes"
-    local _loaded="no" _pair _k _v _assignments
+    local _loaded="no" _pair _k _v _assignments _pw_mariadb="" _pw_mysql="" _pw_postgresql="" _pw=""
     _assignments=$(_docker_env_last_assignments "$DOCKER_ENV_FILE") || exit 1
     while IFS= read -r _pair || [ -n "$_pair" ]; do
         case "$_pair" in ''|'#'*) continue ;; esac
         _k=${_pair%%=*}
         _v=${_pair#*=}
         case "$_k" in
-            MARIADB_PASSWORD)     [ -z "$DOCKER_DB_PASSWORD_GENERATED" ]  && { DOCKER_DB_PASSWORD_GENERATED="$_v";  _loaded="yes"; } ;;
+            # Kept apart until the whole file is read: the recorded engine, wherever BW_DB_ENGINE sits, picks one.
+            MARIADB_PASSWORD)     _pw_mariadb="$_v" ;;
+            MYSQL_PASSWORD)       _pw_mysql="$_v" ;;
+            POSTGRES_PASSWORD)    _pw_postgresql="$_v" ;;
+            # Absent on a stack generated before the engine choice: that stack is MariaDB.
+            BW_DB_ENGINE)         case "$_v" in
+                                      mysql|postgresql|external) DOCKER_DB_ENGINE_INSTALLED="$_v" ;;
+                                      *) print_error "Unsupported BW_DB_ENGINE '${_v}' in $DOCKER_ENV_FILE (expected mysql, postgresql or external)."; exit 1 ;;
+                                  esac ;;
             TOTP_ENCRYPTION_KEYS) [ -z "$DOCKER_TOTP_KEY_GENERATED" ]     && { DOCKER_TOTP_KEY_GENERATED="$_v";     _loaded="yes"; } ;;
             FLASK_SECRET)         [ -z "$DOCKER_FLASK_SECRET_GENERATED" ] && { DOCKER_FLASK_SECRET_GENERATED="$_v"; _loaded="yes"; } ;;
             API_TOKEN)            [ -z "$DOCKER_API_TOKEN_GENERATED" ]    && { DOCKER_API_TOKEN_GENERATED="$_v";    _loaded="yes"; } ;;
@@ -314,7 +580,8 @@ _docker_load_existing_env() {
             ADMIN_PASSWORD)       [ -z "$UI_ADMIN_PASSWORD_INPUT" ]       && { UI_ADMIN_PASSWORD_INPUT="$_v";       _loaded="yes"; } ;;
             API_USERNAME)         [ -z "$API_USERNAME_INPUT" ]           && { API_USERNAME_INPUT="$_v";            _loaded="yes"; } ;;
             API_PASSWORD)         [ -z "$API_PASSWORD_INPUT" ]           && { API_PASSWORD_INPUT="$_v";            _loaded="yes"; } ;;
-            DATABASE_URI)         [ -z "$DOCKER_DATABASE_URI" ]          && { DOCKER_DATABASE_URI="$_v";           _loaded="yes"; } ;;
+            DATABASE_URI)         DOCKER_DATABASE_URI_STORED="$_v"
+                                  [ -z "$DOCKER_DATABASE_URI" ]          && { DOCKER_DATABASE_URI="$_v";           _loaded="yes"; } ;;
             # Host ports — reused so an upgrade never silently moves a stack
             # back to the default ports. Only possible because these globals now
             # start empty; see the declaration block.
@@ -335,6 +602,18 @@ _docker_load_existing_env() {
             _BW_SYSLOG_SHA256)    _BW_RECORDED_SYSLOG_SHA256="$_v" ;;
         esac
     done <<< "$_assignments"
+
+    # The database password of the recorded engine (a stack from before the choice is MariaDB). A variable of
+    # another engine, left by an operator or an earlier switch, never replaces it; the re-run carries it over.
+    case "${DOCKER_DB_ENGINE_INSTALLED:-mariadb}" in
+        mariadb)    _pw="$_pw_mariadb" ;;
+        mysql)      _pw="$_pw_mysql" ;;
+        postgresql) _pw="$_pw_postgresql" ;;
+    esac
+    if [ -n "$_pw" ] && [ -z "$DOCKER_DB_PASSWORD_GENERATED" ]; then
+        DOCKER_DB_PASSWORD_GENERATED="$_pw"
+        _loaded="yes"
+    fi
 
     # MANAGER_IP_INPUT is never stored verbatim — only the composed worker
     # whitelist is (render_docker_env writes "127.0.0.0/8 ${MANAGER_IP_INPUT}").
@@ -498,6 +777,10 @@ Proceed with topology change?" "no"; then
 
     _docker_load_existing_env
     _docker_default_ports
+    _docker_guard_db_engine
+    # Before the first Compose call (the version probe of the upgrade decision is one): an exported project name
+    # must not send this run to another project than the one the stack runs under.
+    _docker_refuse_stack_of_another_project
     return 0
 }
 
@@ -710,10 +993,26 @@ _docker_resolve_upgrade_scenario() {
     esac
 
     if [ "$_from_tag" = "$_to" ] && ! _docker_tag_is_floating "$DOCKER_IMAGE_TAG"; then
+        # Connection options that cannot replace the stored DATABASE_URI as they stand never end in "already running"
+        # (an interactive run gets here before any prompt could complete them).
+        if _docker_db_replacement_given; then _docker_require_external_connection; fi
+        if _docker_db_replacement_requested; then DOCKER_DB_REPLACED="yes"; fi
         if [ "$DOCKER_SYSLOG_CHANGED" = "yes" ]; then
             DOCKER_PULL="no"
             DOCKER_RECONFIGURATION="yes"
             print_status "BunkerWeb ${_from} is already running in $DOCKER_PROJECT_DIR; applying the requested local log collection change."
+            return 0
+        fi
+        if [ "$DOCKER_DB_REPLACED" = "yes" ]; then
+            # Same version, another database connection: the same path as the TOTP key repair. The new URI is written
+            # to .env (--db-* options build it later, in _docker_ask_external_database, with its own warning) and
+            # `up -d --pull never` recreates the services whose environment changed; no image is pulled.
+            if [ "$DOCKER_DATABASE_URI_EXPLICIT" = "yes" ]; then
+                print_warning "The --database-uri replaces the stored DATABASE_URI of $DOCKER_ENV_FILE."
+            fi
+            DOCKER_PULL="no"
+            DOCKER_RECONFIGURATION="yes"
+            print_status "BunkerWeb ${_from} is already running in $DOCKER_PROJECT_DIR; applying the new database connection."
             return 0
         fi
         if _docker_totp_key_needs_repair; then
@@ -771,6 +1070,9 @@ ask_docker_preferences() {
         *) print_error "Unsupported install type for Docker mode: '$INSTALL_TYPE'."; exit 1 ;;
     esac
 
+    # Refuse a database option that cannot be honoured now: the same-version exit below would drop it.
+    _docker_check_db_options
+
     _docker_ask_image_tag
     _docker_resolve_syslog
 
@@ -805,12 +1107,12 @@ ask_docker_preferences() {
     case "$INSTALL_TYPE" in
         full)
             _docker_ask_admin
-            _docker_ask_db_password
+            _docker_ask_database
             ;;
         manager)
             _docker_ask_instances
             _docker_ask_admin
-            _docker_ask_db_password
+            _docker_ask_database
             _docker_ask_shared_token
             ;;
         worker)
@@ -831,6 +1133,9 @@ ask_docker_preferences() {
             _docker_ask_database_uri
             ;;
     esac
+
+    # A URI typed at a prompt was not seen by the check above.
+    _docker_refuse_sqlite
 
     # Validate flag-provided values that may have skipped the interactive guards.
     if ! validate_docker_image_tag "$DOCKER_IMAGE_TAG"; then

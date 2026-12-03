@@ -1,9 +1,20 @@
+# Names (one per line) the .env defines that are also exported in this shell: by hand, Compose takes those exported
+# values over the .env. Names only, never a value. COMPOSE_PROJECT_NAME has its own warning.
+_docker_exported_env_names() {
+    local _n
+    [ -f "$DOCKER_ENV_FILE" ] || return 0
+    while IFS= read -r _n; do
+        [ "$_n" != "COMPOSE_PROJECT_NAME" ] || continue
+        case "$(declare -p "$_n" 2>/dev/null)" in "declare -"*x*" $_n="*) printf '%s\n' "$_n" ;; esac
+    done < <(_docker_env_names "$DOCKER_ENV_FILE")
+}
+
 # Post-install summary — per-type entry point, management hints. Secrets are
 # NEVER printed; the operator is pointed at the 0600 .env file that holds them.
 show_docker_final_info() {
     resolve_display_server_ip
     local ip="${RESOLVED_SERVER_IP:-your-server-ip}"
-    local env_file="$DOCKER_ENV_FILE"
+    local env_file="$DOCKER_ENV_FILE" _shadowed
     # HTTPS URL port suffix — omitted when the port is the scheme default (443).
     local _https_sfx=""
     [ "$DOCKER_HTTPS_PORT" != "443" ] && _https_sfx=":${DOCKER_HTTPS_PORT}"
@@ -105,15 +116,36 @@ show_docker_final_info() {
         esac
         echo
         echo "  ⚙️  Manage the stack (run from $DOCKER_PROJECT_DIR):"
+        if [ -n "${COMPOSE_PROJECT_NAME:-}" ] && [ "$COMPOSE_PROJECT_NAME" != "$(_docker_project_name)" ]; then
+            echo "     COMPOSE_PROJECT_NAME=$(_bw_visible "$COMPOSE_PROJECT_NAME") is exported here and beats the .env: run"
+            echo "     'unset COMPOSE_PROJECT_NAME' first, or the commands below act on another project."
+        fi
+        _shadowed=$(_docker_exported_env_names | tr '\n' ' ')
+        if [ -n "$_shadowed" ]; then
+            echo "     ${_shadowed% } exported here beat the values of the .env: run"
+            echo "     'unset ${_shadowed% }' first, or the commands below use your exported values."
+        fi
         echo "       docker compose ps           # status"
         echo "       docker compose logs -f      # follow logs"
         echo "       docker compose down         # stop"
         case "$INSTALL_TYPE" in
             full|manager)
                 echo
-                echo "  🗄️  The MariaDB root password is randomized at first boot; it is not"
-                echo "     needed for BunkerWeb. Retrieve it once with:"
-                echo "       docker compose logs bw-db | grep -i 'GENERATED ROOT PASSWORD'"
+                case "$(_docker_db_engine)" in
+                    postgresql)
+                        echo "  🗄️  PostgreSQL runs in the bw-db container; the 'bunkerweb' user password is"
+                        echo "     POSTGRES_PASSWORD in $env_file."
+                        ;;
+                    external)
+                        echo "  🗄️  Database: an existing server, see DATABASE_URI in $env_file."
+                        echo "     No database container was created; the stack's data lives on that server."
+                        ;;
+                    *)
+                        echo "  🗄️  The $(_docker_db_label) root password is randomized at first boot; it is not"
+                        echo "     needed for BunkerWeb. Retrieve it once with:"
+                        echo "       docker compose logs bw-db | grep -i 'GENERATED ROOT PASSWORD'"
+                        ;;
+                esac
                 ;;
         esac
         echo "========================================="
@@ -319,6 +351,151 @@ _docker_verify_running_version() {
     return 0
 }
 
+# Compose names a project the way the installer's own name is spelled: lower case, and only [a-z0-9_-] kept.
+_docker_normalize_project_name() {
+    printf '%s' "$1" | tr '[:upper:]' '[:lower:]' | tr -cd 'a-z0-9_-'
+}
+
+# 0 when Compose project $1 has a container (running or not) started from this stack's directory, 1 when it has none,
+# 2 when the lookup failed (the reason is left in _DOCKER_LOOKUP_ERROR). The directory label keeps a same-named
+# project of another directory from counting. Container ids are the only lines a successful answer holds.
+_docker_project_has_containers() {
+    local _ids _rc=0
+    _ids=$(docker ps -a -q --filter "label=com.docker.compose.project=$1" --filter "label=com.docker.compose.project.working_dir=$DOCKER_PROJECT_DIR" 2>&1) || _rc=$?
+    if [ "$_rc" -ne 0 ]; then
+        _DOCKER_LOOKUP_ERROR="docker ps exited ${_rc}${_ids:+ ($(_bw_visible "$_ids"))}"
+        return 2
+    fi
+    grep -Eq '^[0-9a-f]+$' <<< "$_ids"
+}
+
+# Same contract for the volume <project>_bw-data: the name filter matches substrings, so lines are compared whole.
+_docker_project_has_data_volume() {
+    local _found _rc=0
+    _found=$(docker volume ls -q --filter "name=${1}_bw-data" 2>&1) || _rc=$?
+    if [ "$_rc" -ne 0 ]; then
+        _DOCKER_LOOKUP_ERROR="docker volume ls exited ${_rc}${_found:+ ($(_bw_visible "$_found"))}"
+        return 2
+    fi
+    grep -Fxq -- "${1}_bw-data" <<< "$_found"
+}
+
+# An exported COMPOSE_PROJECT_NAME beat the .env for every Compose call of the older installer, so a stack started
+# under it belongs to that project. This installer names the project from the .env (else the directory) and passes it
+# with -p: left alone, a re-run would start a second stack on an empty database volume next to the real one. Before
+# any Compose call, when such a variable differs from the installer's name and a stack of the installer is there,
+# settle who owns it, and stop without changing anything unless it is the installer's name or nobody.
+# Ownership is read off Docker: containers of a project started from this very directory (a stopped one counts).
+# Neither project has one (a stack taken down with `docker compose down`): a bundled database volume of the exported
+# project without one of the installer's name decides. A failed lookup stops the run: it is never "no conflict".
+#   exported has containers | installer name has containers | outcome
+#   yes                     | no                             | stop: the exported name owns the stack
+#   yes                     | yes                            | stop: both do, the operator decides
+#   no                      | yes                            | go on (the installer's name owns it), notice later
+#   no                      | no                             | bundled database and only the exported volume: stop; else go on
+_docker_refuse_stack_of_another_project() {
+    [ "$DOCKER_STACK_DETECTED" = "yes" ] && [ -n "${COMPOSE_PROJECT_NAME:-}" ] || return 0
+    local _mine _theirs _t=1 _m=1 _tv=1 _mv=1 _env="$DOCKER_ENV_FILE" _evidence
+    _mine=$(_docker_project_name)
+    _theirs=$(_docker_normalize_project_name "$COMPOSE_PROJECT_NAME")
+    [ -n "$_theirs" ] && [ "$_theirs" != "$_mine" ] || return 0
+    # No docker binary: the lookups below cannot run, and the flow may install Docker and go on against existing volumes.
+    if ! command -v docker >/dev/null 2>&1; then
+        print_error "COMPOSE_PROJECT_NAME=$(_bw_visible "$COMPOSE_PROJECT_NAME") is exported and differs from the installer's project ${_mine}, and the stack in $DOCKER_PROJECT_DIR is already installed: which of the two projects owns it cannot be checked without Docker, so the run stops. Nothing was changed."
+        print_error "Install Docker and run the installer again with COMPOSE_PROJECT_NAME still exported, so the ownership can be checked."
+        exit 1
+    fi
+    _t=0; _docker_project_has_containers "$_theirs" || _t=$?
+    _m=0; _docker_project_has_containers "$_mine" || _m=$?
+    if [ "$_t" -eq 1 ] && [ "$_m" -eq 1 ]; then
+        case "$_BW_RECORDED_TYPE" in
+            full|manager)
+                if [ "${DOCKER_DB_ENGINE_INSTALLED:-mariadb}" != "external" ]; then
+                    _tv=0; _docker_project_has_data_volume "$_theirs" || _tv=$?
+                    _mv=0; _docker_project_has_data_volume "$_mine" || _mv=$?
+                fi
+                ;;
+        esac
+    fi
+    if [ "$_t" -eq 2 ] || [ "$_m" -eq 2 ] || [ "$_tv" -eq 2 ] || [ "$_mv" -eq 2 ]; then
+        print_error "COMPOSE_PROJECT_NAME=$(_bw_visible "$COMPOSE_PROJECT_NAME") is exported and differs from the installer's project ${_mine}, but the stack in $DOCKER_PROJECT_DIR could not be checked: ${_DOCKER_LOOKUP_ERROR}."
+        print_error "Which of the two projects runs the stack is unknown, so the run stops instead of guessing. Nothing was changed."
+        print_error "Fix the Docker access problem and run the installer again."
+        exit 1
+    fi
+    if [ "$_t" -eq 0 ] && [ "$_m" -eq 0 ]; then
+        print_error "COMPOSE_PROJECT_NAME=$(_bw_visible "$COMPOSE_PROJECT_NAME") is exported in your environment, and both Compose projects ${_theirs} and ${_mine} have containers started from $DOCKER_PROJECT_DIR."
+        print_error "The installer cannot tell which one is the stack, so the run stops. Nothing was changed."
+        print_error "Stop the one you do not want ('docker compose -p <name> down' keeps its volumes), then: if ${_mine} is the stack, run 'unset COMPOSE_PROJECT_NAME'; if ${_theirs} is, set the line COMPOSE_PROJECT_NAME=${_theirs} in ${_env}. Run the installer again."
+        exit 1
+    fi
+    if [ "$_t" -eq 0 ]; then
+        _evidence="it has containers started from this directory"
+    elif [ "$_m" -ne 0 ] && [ "$_tv" -eq 0 ] && [ "$_mv" -ne 0 ]; then
+        # A volume name does not prove the project belongs to this directory: say what exists, and why the run stops.
+        print_error "COMPOSE_PROJECT_NAME=$(_bw_visible "$COMPOSE_PROJECT_NAME") is exported in your environment, no container runs in $DOCKER_PROJECT_DIR, ${_theirs}_bw-data exists and ${_mine}_bw-data does not."
+        print_error "The installer uses ${_mine} (the COMPOSE_PROJECT_NAME of ${_env}, else the directory name): the run stops because a second stack on an empty database volume is the likely result. Nothing was changed."
+        print_error "If ${_theirs}_bw-data holds this stack's data, set the line COMPOSE_PROJECT_NAME=${_theirs} in ${_env} (edit the existing line, or add it), then run the installer again."
+        print_error "If it does not, run 'unset COMPOSE_PROJECT_NAME' and run the installer again."
+        exit 1
+    elif [ "$_m" -ne 0 ] && [ "$_tv" -eq 0 ] && [ "$_mv" -eq 0 ]; then
+        print_error "COMPOSE_PROJECT_NAME=$(_bw_visible "$COMPOSE_PROJECT_NAME") is exported in your environment, no container runs in $DOCKER_PROJECT_DIR, and both volumes ${_theirs}_bw-data and ${_mine}_bw-data exist."
+        print_error "Which one holds this stack's data is unknown, so the run stops. Nothing was changed. First check which volume holds the data (for example with 'docker volume inspect' and by looking at what is in each)."
+        print_error "If ${_mine} is the stack, run 'unset COMPOSE_PROJECT_NAME'. If ${_theirs} is, set the line COMPOSE_PROJECT_NAME=${_theirs} in ${_env} (edit the existing line, or add it). Then run the installer again."
+        exit 1
+    else
+        return 0
+    fi
+    print_error "COMPOSE_PROJECT_NAME=$(_bw_visible "$COMPOSE_PROJECT_NAME") is exported in your environment, and the stack in $DOCKER_PROJECT_DIR belongs to that Compose project (${_evidence})."
+    print_error "The installer uses ${_mine} (the COMPOSE_PROJECT_NAME of ${_env}, else the directory name): a re-run would start a second stack on an empty database volume. Nothing was changed."
+    print_error "To keep the stack under its own project, set the line COMPOSE_PROJECT_NAME=${_theirs} in ${_env} (edit the existing line, or add it), then run the installer again."
+    print_error "Do not just unset the variable: the installer would then act on ${_mine}, which does not own this stack."
+    exit 1
+}
+
+# Compose lets an exported COMPOSE_PROJECT_NAME win over the .env file. _docker_compose passes -p, so the installer
+# names one project for every Compose call and for the volume check: the stack's own, from its .env or its directory.
+_docker_note_ignored_project_variable() {
+    [ -n "${COMPOSE_PROJECT_NAME:-}" ] || return 0
+    [ "$COMPOSE_PROJECT_NAME" != "$(_docker_project_name)" ] || return 0
+    print_warning "COMPOSE_PROJECT_NAME=$(_bw_visible "$COMPOSE_PROJECT_NAME") is exported in your environment and is ignored by this installer: the Compose project is $(_docker_project_name) (the COMPOSE_PROJECT_NAME of the .env, else the directory name)."
+    print_warning "Unset the variable before running docker compose by hand in $DOCKER_PROJECT_DIR, or Compose acts on another project."
+}
+
+# A fresh full/manager install with a bundled engine mounts <project>_bw-data. When an earlier stack of the same
+# Compose project name left that volume behind, the new database would start on its data: the generated password
+# does not match it on the same engine, and another engine meets a foreign data directory. Refuse, and never remove
+# the volume: the operator decides. Only a stack of this installer that owns a bundled database (DOCKER_STACK_DETECTED
+# with a recorded full or manager type) may reuse its own volume; any other .env, a foreign one included, does not.
+# The lookup is an exact-name listing: exit 0 and no match is the only "absent". A failed lookup stops the install,
+# since the volume cannot be ruled out. _docker_ensure_runtime ran before this: it exits unless a verified docker
+# exists and its daemon answered, so a missing binary cannot reach the lookup (and would fail it the same way).
+_docker_refuse_leftover_data_volume() {
+    case "$INSTALL_TYPE" in full|manager) ;; *) return 0 ;; esac
+    [ "$(_docker_db_engine)" = "external" ] && return 0
+    if [ "$DOCKER_STACK_DETECTED" = "yes" ]; then
+        case "$_BW_RECORDED_TYPE" in full|manager) return 0 ;; esac
+    fi
+    local _project _volume _found _rc=0
+    _project=$(_docker_project_name)
+    _volume="${_project}_bw-data"
+    # The name filter matches substrings, so the answer is compared line by line with the exact name.
+    _found=$(docker volume ls -q --filter "name=${_volume}" 2>&1) || _rc=$?
+    if [ "$_rc" -ne 0 ]; then
+        print_error "The database volume ${_volume} could not be checked: docker volume ls exited ${_rc}${_found:+ ($(_bw_visible "$_found"))}."
+        print_error "A volume left by an earlier stack of the same Compose project would be mounted by the new database and break it, so the install stops instead of guessing."
+        print_error "Fix the Docker access problem and run the installer again. Nothing was changed."
+        exit 1
+    fi
+    grep -Fxq -- "$_volume" <<< "$_found" || return 0
+    print_error "A database volume of an earlier stack with the same Compose project name exists: ${_volume} (project ${_project}, from the directory name of $DOCKER_PROJECT_DIR)."
+    print_error "The new stack would mount it: on the same engine the new database password does not match the stored data, on another engine the server meets a foreign data directory."
+    print_error "Either install from a directory whose name gives another Compose project name (--compose-dir), or, if the old data is no longer needed, remove the volume yourself and run the installer again:"
+    print_error "  docker volume rm ${_volume}"
+    print_error "Nothing was changed."
+    exit 1
+}
+
 # Orchestrator for INSTALL_TYPE=docker. Renders files, brings the stack up,
 # waits for readiness, prints the summary. Called from main(); exits the script.
 docker_install_flow() {
@@ -327,9 +504,14 @@ docker_install_flow() {
     # system mutation of the Docker path happens here, post-confirm, exactly like
     # the Linux phases run only after the same confirm screen.
     _docker_ensure_runtime
+    # Docker is installed and verified from here on; nothing is rendered, pulled or started yet.
+    _docker_note_ignored_project_variable
+    _docker_refuse_leftover_data_volume
 
     if [ "$UPGRADE_SCENARIO" = "yes" ]; then
         print_step "🐳 Upgrading the BunkerWeb Docker stack in $DOCKER_PROJECT_DIR"
+    elif [ "$DOCKER_RECONFIGURATION" = "yes" ] && [ "$DOCKER_DB_REPLACED" = "yes" ] && [ "$DOCKER_SYSLOG_CHANGED" != "yes" ]; then
+        print_step "🐳 Applying the new database connection in $DOCKER_PROJECT_DIR"
     elif [ "$DOCKER_RECONFIGURATION" = "yes" ] && [ "$DOCKER_SYSLOG_CHANGED" != "yes" ]; then
         print_step "🐳 Applying the new TOTP_ENCRYPTION_KEYS in $DOCKER_PROJECT_DIR"
     elif [ "$DOCKER_RECONFIGURATION" = "yes" ]; then

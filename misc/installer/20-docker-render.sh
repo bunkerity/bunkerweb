@@ -18,9 +18,41 @@ validate_docker_env_value() {
 
 # Thin wrapper so every compose call targets the same project. --project-directory
 # pins where the .env file is read from, ignoring any stray .env / override file
-# or COMPOSE_* env var in the operator's current working directory.
+# or COMPOSE_* env var in the operator's current working directory. -p pins the
+# project name: an exported COMPOSE_PROJECT_NAME would otherwise win over the .env
+# file, and Compose would act on another project than the one _docker_project_name
+# gives to the volume check, the .env and the labels the installer looks up.
+# Compose also takes a variable exported in the operator's shell over the same variable in the .env, so every
+# name the .env defines is removed from Compose's environment: what the installer wrote is what the services get.
+# COMPOSE_ENV_FILES would read another file instead of that .env and COMPOSE_DISABLE_ENV_FILE none at all,
+# COMPOSE_REMOVE_ORPHANS would remove containers the installer never asked to remove, COMPOSE_COMPATIBILITY would
+# rename them: none of them may steer these calls.
 _docker_compose() {
-    docker compose --project-directory "$DOCKER_PROJECT_DIR" -f "$DOCKER_COMPOSE_FILE" "$@"
+    local _name _drop=()
+    if [ -f "$DOCKER_ENV_FILE" ]; then
+        while IFS= read -r _name; do _drop+=(-u "$_name"); done < <(_docker_env_names "$DOCKER_ENV_FILE")
+    fi
+    env -u COMPOSE_ENV_FILES -u COMPOSE_DISABLE_ENV_FILE -u COMPOSE_REMOVE_ORPHANS -u COMPOSE_COMPATIBILITY ${_drop[@]+"${_drop[@]}"} \
+        docker compose -p "$(_docker_project_name)" --project-directory "$DOCKER_PROJECT_DIR" -f "$DOCKER_COMPOSE_FILE" "$@"
+}
+
+# The variable names a .env file defines, one per line: KEY=..., export KEY=..., blanks around the name. Names only,
+# so a value Compose would reject can never keep a name out of the list. The Docker client connection settings are
+# never listed, whatever the .env holds: the lookups of the installer (docker ps, volume ls) read them from the shell,
+# so Compose must read the same ones or it talks to another daemon than the one that was checked.
+_docker_env_names() {
+    awk '
+        {
+            line = $0
+            sub(/^[[:space:]]+/, "", line)
+            sub(/^export[[:space:]]+/, "", line)
+            if (match(line, /^[A-Za-z_][A-Za-z0-9_]*[[:space:]]*=/)) {
+                name = substr(line, 1, RLENGTH - 1)
+                sub(/[[:space:]]+$/, "", name)
+                if (name !~ /^DOCKER_(HOST|CONTEXT|CONFIG|TLS|TLS_VERIFY|CERT_PATH)$/) print name
+            }
+        }
+    ' "$1"
 }
 
 # Derive a Compose project name from the compose directory's basename, so each
@@ -43,6 +75,171 @@ _docker_project_name() {
     [ -z "$b" ] && b="bunkerweb"
     case "$b" in [a-z0-9]*) : ;; *) b="bw-${b}" ;; esac
     printf '%s' "$b"
+}
+
+# Database engine of a full/manager stack: mariadb (the default and what every
+# stack generated before the choice existed runs), mysql, postgresql, or
+# external (no database container, DATABASE_URI points at an existing server).
+_docker_db_engine() {
+    printf '%s' "${DOCKER_DB_ENGINE:-mariadb}"
+}
+
+# Display name of an engine for prompts and result messages.
+_docker_db_label() {
+    case "${1:-$(_docker_db_engine)}" in
+        mariadb)    printf 'MariaDB' ;;
+        mysql)      printf 'MySQL' ;;
+        postgresql) printf 'PostgreSQL' ;;
+        external)   printf 'an external database' ;;
+    esac
+}
+
+# One-line database description for the configuration recap (never a credential).
+_docker_db_summary() {
+    case "$(_docker_db_engine)" in
+        external) printf 'external (DATABASE_URI)' ;;
+        *)        printf '%s (bundled bw-db)' "$(_docker_db_label)" ;;
+    esac
+}
+
+# The engine the operator asked for on this run, or nothing: --database wins,
+# then an explicit --database-uri (which can only mean an external database).
+_docker_requested_db_engine() {
+    if [ -n "$DB_INSTALL" ]; then
+        printf '%s' "$DB_INSTALL"
+    elif [ "$DOCKER_DATABASE_URI_EXPLICIT" = "yes" ]; then
+        printf 'external'
+    fi
+}
+
+# True for a SQLAlchemy URI of the SQLite dialect: the scheme is case-insensitive and may carry
+# a driver (sqlite+pysqlite://, SQLite+aiosqlite://). Leading blanks do not hide it.
+_docker_uri_is_sqlite() {
+    local _u="${1#"${1%%[![:space:]]*}"}"
+    _u="${_u%%:*}"
+    _u="${_u,,}"
+    [ "${_u%%+*}" = "sqlite" ]
+}
+
+# Docker has no SQLite option: the scheduler, the Web UI and autoconf run in
+# separate containers and need one database server they all reach. That holds for
+# every Docker install type and for a SQLite DATABASE_URI as much as for --database
+# none: each container (or each host, for a scheduler/ui/api install) would open its
+# own local file. The URI itself is never printed, it may hold a password.
+_docker_refuse_sqlite() {
+    local _what=""
+    if [ "$DB_INSTALL" = "none" ]; then
+        _what="--database none (SQLite)"
+    elif _docker_uri_is_sqlite "$DOCKER_DATABASE_URI"; then
+        _what="A SQLite DATABASE_URI"
+    else
+        return 0
+    fi
+    print_error "${_what} is not available with --docker: the scheduler, the Web UI and autoconf run in separate containers and need a database server they all reach."
+    print_error "Use --database mariadb (default), mysql, postgresql or external, or a --database-uri of a MariaDB, MySQL or PostgreSQL server."
+    exit 1
+}
+
+# DATABASE_URI scheme and bundled-container wiring per engine. Image, tag and
+# environment follow misc/integrations/docker.{mysql,postgres}.yml; MariaDB is
+# the block inside each stack template below.
+_docker_db_service_block() {
+    case "$1" in
+        mysql)
+            cat <<'BLOCK'
+  bw-db:
+    image: mysql:9
+    command: --max-allowed-packet=67108864
+    environment:
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+      MYSQL_DATABASE: "db"
+      MYSQL_USER: "bunkerweb"
+      MYSQL_PASSWORD: "${MYSQL_PASSWORD}"
+    volumes:
+      - bw-data:/var/lib/mysql
+    restart: "unless-stopped"
+    networks:
+      - bw-db
+BLOCK
+            ;;
+        postgresql)
+            cat <<'BLOCK'
+  bw-db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: "bunkerweb"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}"
+      POSTGRES_DB: "db"
+    volumes:
+      - bw-data:/var/lib/postgresql
+    restart: "unless-stopped"
+    networks:
+      - bw-db
+BLOCK
+            ;;
+    esac
+}
+
+# shellcheck disable=SC2016  # ${VAR} is literal text for Compose to interpolate from .env.
+_docker_db_uri_line() {
+    case "$1" in
+        mysql)      printf '%s' 'mysql+pymysql://bunkerweb:${MYSQL_PASSWORD}@bw-db:3306/db' ;;
+        postgresql) printf '%s' 'postgresql://bunkerweb:${POSTGRES_PASSWORD}@bw-db:5432/db' ;;
+        external)   printf '%s' '${DATABASE_URI}' ;;
+    esac
+}
+
+# Rewrite the database parts of a rendered full/manager compose file for a
+# non-MariaDB engine. The three templates carry the MariaDB wiring, so the
+# default output is untouched; this runs after the syslog patch, which anchors
+# on the MariaDB service. External: no bw-db service, volume or network.
+_docker_apply_database_engine() {
+    local _engine _tmp
+    _engine=$(_docker_db_engine)
+    [ "$_engine" != "mariadb" ] || return 0
+    _tmp=$(mktemp "${DOCKER_COMPOSE_FILE}.XXXXXX") || return 1
+    BW_DB_BLOCK=$(_docker_db_service_block "$_engine") BW_DB_URI=$(_docker_db_uri_line "$_engine") BW_DB_EXTERNAL=$([ "$_engine" = external ] && echo yes || echo no) \
+        awk '
+        BEGIN { external = ENVIRON["BW_DB_EXTERNAL"] == "yes" }
+        /^[^ #]/ { section = $0 }
+        /^  DATABASE_URI: "mariadb\+pymysql:/ { print "  DATABASE_URI: \"" ENVIRON["BW_DB_URI"] "\""; next }
+        section ~ /^services:/ && /^  bw-db:$/ {
+            in_db = 1
+            if (!external) print ENVIRON["BW_DB_BLOCK"]
+            next
+        }
+        in_db {
+            if ($0 != "") next
+            in_db = 0
+            if (!external) print
+            next
+        }
+        external && /^      - bw-db$/ { next }
+        external && section ~ /^volumes:/ && /^  bw-data:$/ { next }
+        external && section ~ /^networks:/ && /^  bw-db:$/ { next }
+        { print }
+    ' "$DOCKER_COMPOSE_FILE" > "$_tmp" || { rm -f "$_tmp"; return 1; }
+    mv -f "$_tmp" "$DOCKER_COMPOSE_FILE"
+}
+
+# The database lines of the full/manager .env. MariaDB keeps MARIADB_PASSWORD and
+# no engine line, so a stack generated before the choice existed is unchanged.
+_docker_env_db_block() {
+    case "$(_docker_db_engine)" in
+        mysql)
+            printf 'BW_DB_ENGINE=mysql\n'
+            printf 'MYSQL_PASSWORD=%s\n' "$DOCKER_DB_PASSWORD_GENERATED"
+            ;;
+        postgresql)
+            printf 'BW_DB_ENGINE=postgresql\n'
+            printf 'POSTGRES_PASSWORD=%s\n' "$DOCKER_DB_PASSWORD_GENERATED"
+            ;;
+        external)
+            printf 'BW_DB_ENGINE=external\n'
+            printf 'DATABASE_URI=%s\n' "$DOCKER_DATABASE_URI"
+            ;;
+        *) printf 'MARIADB_PASSWORD=%s\n' "$DOCKER_DB_PASSWORD_GENERATED" ;;
+    esac
 }
 
 # The Web UI credential + secret block, shared by the full/manager/ui .env.
@@ -85,7 +282,7 @@ render_docker_env() {
         printf 'BW_TAG=%s\n' "$DOCKER_IMAGE_TAG"
         case "$INSTALL_TYPE" in
             full)
-                printf 'MARIADB_PASSWORD=%s\n' "$DOCKER_DB_PASSWORD_GENERATED"
+                _docker_env_db_block
                 printf 'API_TOKEN=%s\n' "$DOCKER_API_TOKEN_GENERATED"
                 printf 'API_WHITELIST_IP=%s\n' "$_docker_whitelist"
                 printf 'HTTP_PORT=%s\n' "$DOCKER_HTTP_PORT"
@@ -100,7 +297,7 @@ render_docker_env() {
                 _docker_env_admin_block
                 ;;
             manager)
-                printf 'MARIADB_PASSWORD=%s\n' "$DOCKER_DB_PASSWORD_GENERATED"
+                _docker_env_db_block
                 printf 'API_TOKEN=%s\n' "$DOCKER_API_TOKEN_GENERATED"
                 printf 'API_WHITELIST_IP=%s\n' "$_docker_whitelist"
                 printf 'BUNKERWEB_INSTANCES=%s\n' "$BUNKERWEB_INSTANCES_INPUT"
@@ -225,7 +422,8 @@ _docker_add_syslog_compose_fragments() {
     mv -f "$_tmp" "$DOCKER_COMPOSE_FILE"
 }
 
-# Standard stack — bunkerweb + scheduler + ui + mariadb + redis.
+# Standard stack — bunkerweb + scheduler + ui + database (MariaDB; see
+# _docker_apply_database_engine for the others) + redis.
 # Mirrors docs/quickstart-guide.md (Docker tab); image tags and secrets are
 # '${VAR}' placeholders resolved by Compose from the sibling .env file.
 render_docker_compose_standard() {
@@ -324,6 +522,7 @@ networks:
   bw-db:
 COMPOSE
     _docker_add_syslog_compose_fragments
+    _docker_apply_database_engine
 }
 
 # Autoconf stack — adds bw-autoconf + bw-docker (socket proxy) so containers
@@ -454,6 +653,7 @@ networks:
   bw-db:
 COMPOSE
     _docker_add_syslog_compose_fragments
+    _docker_apply_database_engine
 }
 
 # Fixed destinations keep an incoming PROGRAM/tag from becoming a filesystem
@@ -609,6 +809,7 @@ networks:
   bw-universe:
   bw-db:
 COMPOSE
+    _docker_apply_database_engine
 }
 
 # Worker stack — a lone BunkerWeb instance managed by a remote Scheduler.

@@ -59,7 +59,16 @@ usage() {
     echo "  --api-token TOKEN        Shared API token (required for non-interactive"
     echo "                           --docker manager/worker/scheduler — same on every host)"
     echo "  --database-uri URI       External DATABASE_URI (required for non-interactive"
-    echo "                           --docker scheduler/ui/api types)"
+    echo "                           --docker scheduler/ui/api types; on full/manager it means"
+    echo "                           --database external). Never SQLite, and never together with"
+    echo "                           --db-engine/--db-host/--db-port/--db-name/--db-user/--db-password."
+    echo "  Database of a Docker full/manager stack (see 'Database' below for the --db-* options):"
+    echo "  --database ENGINE        mariadb (default), mysql or postgresql: a bundled bw-db container;"
+    echo "                           external: no container, connect to an existing server through"
+    echo "                           --database-uri or --db-engine/--db-host/--db-password."
+    echo "                           none (SQLite) is not available with --docker, nor is a sqlite:// URI."
+    echo "                           A re-run keeps the installed engine; asking for another one"
+    echo "                           stops without changes."
     echo
     echo "Security integrations:"
     echo "  --crowdsec               Install and configure CrowdSec"
@@ -71,7 +80,8 @@ usage() {
     echo
     echo "Database (full + manager):"
     echo "  --database ENGINE        DB strategy: mariadb, postgresql (local install),"
-    echo "                           external (connect to an existing remote DB), or none (SQLite)"
+    echo "                           external (connect to an existing remote DB), or none (SQLite);"
+    echo "                           with --docker: mariadb, mysql, postgresql or external (see above)"
     echo "  --db-engine ENGINE       External-DB engine: mariadb, mysql, or postgresql"
     echo "  --db-host HOST           External DB host (FQDN or IP)"
     echo "  --db-port PORT           External DB TCP port (default per engine: 3306 / 5432)"
@@ -86,7 +96,7 @@ usage() {
     echo "  --db-skip-probe          Do not probe external DB connectivity from this host"
     echo "                           (operator asserts DSN is correct — useful when the engine"
     echo "                           client is not installed locally or the DB is only reachable"
-    echo "                           from the scheduler's network)"
+    echo "                           from the scheduler's network; --docker never probes)"
     echo
     echo "Web UI admin user (full + manager + ui-only):"
     echo "  --ui-admin-user NAME     Create the first Web UI admin user with this name"
@@ -165,6 +175,10 @@ usage() {
     echo "                           # Docker manager managing two remote workers"
     echo "  $0 --docker --worker --yes --api-token T --manager-ip 10.0.0.5"
     echo "                           # Docker worker managed by the manager at 10.0.0.5"
+    echo "  $0 --docker --yes --database postgresql"
+    echo "                           # Docker full stack on a bundled PostgreSQL container"
+    echo "  $0 --docker --yes --database external --db-engine mariadb --db-host db.example.com --db-password PASS"
+    echo "                           # Docker full stack on an existing MariaDB server"
     echo
 }
 
@@ -488,10 +502,11 @@ while [[ $# -gt 0 ]]; do
         --database)
             case "$2" in
                 mariadb|MariaDB)       DB_INSTALL="mariadb" ;;
+                mysql|MySQL)           DB_INSTALL="mysql" ;; # --docker only, refused for a Linux install below
                 postgresql|postgres|PostgreSQL) DB_INSTALL="postgresql" ;;
                 external|existing|remote) DB_INSTALL="external" ;;
                 none|skip|sqlite|SQLite) DB_INSTALL="none" ;;
-                *) print_error "--database must be one of: mariadb, postgresql, external, none"; exit 1 ;;
+                *) print_error "--database must be one of: mariadb, mysql (--docker only), postgresql, external, none (not with --docker)"; exit 1 ;;
             esac
             _bw_explicit "$1" DB_INSTALL
             shift 2
@@ -822,6 +837,7 @@ if [[ "$REDIS_PASSWORD_INPUT" == *$'\n'* || "$REDIS_PASSWORD_INPUT" == *$'\r'* ]
 fi
 DOCKER_API_TOKEN_GENERATED="${DOCKER_API_TOKEN_GENERATED:-${BW_API_TOKEN:-}}"
 DOCKER_DATABASE_URI="${DOCKER_DATABASE_URI:-${BW_DATABASE_URI:-}}"
+[ -z "$DOCKER_DATABASE_URI" ] || DOCKER_DATABASE_URI_EXPLICIT="yes"
 if [ "$_bw_xtrace_was_on" = yes ]; then set -x; fi
 unset _bw_xtrace_was_on
 
@@ -936,6 +952,13 @@ if [ -n "$REDIS_BIND_INPUT" ] && [ "$INSTALL_TYPE" != "manager" ] && [ -n "$INST
     exit 1
 fi
 
+# A local MySQL server is a Docker-only choice; on Linux MySQL is reached as an external database.
+if [ "$DB_INSTALL" = "mysql" ]; then
+    print_error "--database mysql installs a MySQL container and only works with --docker."
+    print_error "On Linux use --database external --db-engine mysql, or --database mariadb / postgresql for a local server."
+    exit 1
+fi
+
 # --database family — only allowed for full/manager
 if [ -n "$DB_INSTALL" ] && [[ "$INSTALL_TYPE" != "full" && "$INSTALL_TYPE" != "manager" && -n "$INSTALL_TYPE" ]]; then
     print_error "The --database / --db-* options only apply to --full or --manager installations"
@@ -1008,6 +1031,10 @@ fi
 
 fi  # end DOCKER_MODE != yes — Linux-package post-argv guards
 
+if [ "$DOCKER_MODE" = "yes" ]; then
+    _docker_refuse_sqlite
+fi
+
 if [ "$DOCKER_MODE" = "yes" ] && [ "$DOCKER_SYSLOG" = "yes" ] \
     && [ -n "$INSTALL_TYPE" ] && [ "$INSTALL_TYPE" != "full" ]; then
     print_error "--syslog only applies to Full Docker installations (standard or autoconf)."
@@ -1024,6 +1051,11 @@ if [ "$DRY_RUN" = "yes" ]; then
     if [ "$DOCKER_MODE" = "yes" ]; then
         # NOTE: top-level block — no 'local'; _dt is a throwaway global (we exit 0).
         _dt="${INSTALL_TYPE:-full}"
+        _dd="$(_docker_requested_db_engine)"; _dd="${_dd:-mariadb}"
+        case "$_dd" in
+            external) _dd_text="external (existing server, DATABASE_URI)" ;;
+            *)        _dd_text="$(_docker_db_label "$_dd") (bundled bw-db container)" ;;
+        esac
         echo "Deployment platform: docker (compose stack)"
         echo "Installation type: ${_dt}"
         [ "$_dt" = "full" ] && echo "Autoconf integration: ${DOCKER_AUTOCONF:-no}"
@@ -1035,12 +1067,12 @@ if [ "$DRY_RUN" = "yes" ]; then
         echo "Image tag: $(derive_docker_image_tag "${DOCKER_IMAGE_TAG:-$BUNKERWEB_VERSION}")"
         echo "Compose directory: ${DOCKER_PROJECT_DIR:-$(pwd -P)}"
         case "$_dt" in
-            full)      echo "Services: bunkerweb, bw-scheduler, bw-ui, bw-db, redis$([ "${DOCKER_SYSLOG:-}" = "yes" ] && echo ", bw-syslog")"
+            full)      echo "Services: bunkerweb, bw-scheduler, bw-ui$([ "$_dd" = external ] || echo ", bw-db"), redis$([ "${DOCKER_SYSLOG:-}" = "yes" ] && echo ", bw-syslog")"
                        [ "${DOCKER_AUTOCONF:-no}" = "yes" ] && echo "         + bw-autoconf, bw-docker"
-                       echo "Database: MariaDB (bundled bw-db container)"
+                       echo "Database: $_dd_text"
                        echo "Host ports: ${DOCKER_HTTP_PORT} (HTTP), ${DOCKER_HTTPS_PORT} (HTTPS/QUIC)" ;;
-            manager)   echo "Services: bw-scheduler, bw-ui, bw-db, redis"
-                       echo "Database: MariaDB (bundled bw-db container)"
+            manager)   echo "Services: bw-scheduler, bw-ui$([ "$_dd" = external ] || echo ", bw-db"), redis"
+                       echo "Database: $_dd_text"
                        echo "Host ports: ${DOCKER_UI_PORT} (Web UI)"
                        echo "Requires: remote worker IPs, shared API token" ;;
             worker)    echo "Services: bunkerweb"

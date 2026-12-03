@@ -277,6 +277,9 @@ def _rerun(loaded: str, install_type: str = "full", syslog_changed: str = "no"):
         {_maybe(text, "_docker_totp_key_needs_repair")}
         {function(text, "_docker_ensure_totp_key")}
         {function(text, "_docker_resolve_upgrade_scenario")}
+        {_maybe(text, "_docker_db_replacement_given")}
+        {_maybe(text, "_docker_db_replacement_requested")}
+        DOCKER_DATABASE_URI='' DOCKER_DATABASE_URI_EXPLICIT=no DOCKER_DATABASE_URI_STORED='' DOCKER_DB_REPLACED=no
         INSTALL_TYPE='{install_type}'
         DOCKER_TOTP_KEY_GENERATED='{loaded}'
         DOCKER_IMAGE_TAG=1.6.19 DOCKER_INSTALLED_TAG=1.6.19 DOCKER_PROJECT_DIR=/p
@@ -360,12 +363,14 @@ def _flow(step: str, extra: str = ""):
         {function(text, "generate_ui_admin_password")}
         {_maybe(text, "_docker_totp_keys_usable")}
         {function(text, "_docker_ensure_totp_key")}
+        {function(text, "_docker_db_engine")}
+        {function(text, "_docker_db_label")}
         {function(text, "_docker_ask_db_password")}
         {function(text, "_docker_ask_admin")}
         {function(text, "_docker_ask_api_creds")}
         INTERACTIVE_MODE=no INSTALL_TYPE=full
         UI_ADMIN_USERNAME_INPUT=admin UI_ADMIN_PASSWORD_INPUT='' API_USERNAME_INPUT=admin API_PASSWORD_INPUT=''
-        DOCKER_DB_PASSWORD_GENERATED='' DOCKER_TOTP_KEY_GENERATED='' DOCKER_ENV_FILE="$(mktemp -d)/.env"
+        DB_PASSWORD_INPUT='' DOCKER_DB_PASSWORD_GENERATED='' DOCKER_TOTP_KEY_GENERATED='' DOCKER_ENV_FILE="$(mktemp -d)/.env"
         {extra}
         {step}
         echo WRITTEN > "$DOCKER_ENV_FILE"

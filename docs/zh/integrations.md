@@ -2146,7 +2146,7 @@ sudo --preserve-env=HTTP_PROXY,HTTPS_PROXY,NO_PROXY,http_proxy,https_proxy,no_pr
 13. **API 监听地址和端口**：当 API 服务运行时（启用 API 的完整堆栈，或仅 API），选择它绑定的 IPv4 地址和 TCP 端口（默认 `127.0.0.1:8888`）。
 14. **CrowdSec AppSec**：如果您选择安装 CrowdSec，您还可以启用应用程序安全 (AppSec) 组件，它增加了 WAF 功能。
 15. **Redis/Valkey 集成**：启用 Redis/Valkey 以在节点之间共享会话、指标和安全数据，实现无缝集群与负载均衡。您可以本地安装（选择 Redis 或 Valkey、管理器的绑定地址、密码和内存上限），或指向现有服务器。仅适用于完整堆栈和管理器安装。
-16. **数据库**：对于完整堆栈和管理器安装，选择 SQLite、本地安装 MariaDB/PostgreSQL，或使用现有的外部数据库。
+16. **数据库**：对于完整堆栈和管理器安装，选择本地安装 MariaDB 或 PostgreSQL、使用现有的外部数据库，或在 Linux 上选择 `none`（SQLite）。使用 Docker 时可选 MariaDB、MySQL、PostgreSQL 或现有的外部数据库。
 
 #### 使用 Docker Compose 收集 Web UI 本地日志
 
@@ -2160,6 +2160,34 @@ sudo ./install-bunkerweb.sh --docker --full --yes --no-syslog
 启用后，生成的堆栈会在内部 `bw-universe` 网络上添加 `bw-syslog` 收集器，不会将其 syslog 端口发布到主机。日志保存在持久化 `bw-logs` 卷中并挂载到 `bw-ui`；`syslog-ng.conf` 会生成在 `docker-compose.yml` 旁边。BunkerWeb 组件仍会同时向标准错误输出日志，因此 `docker compose logs` 仍然可用。生成的配置使用固定文件名和有限轮转（每个文件约 100 MB，保留 7 次轮转）。
 
 该选择以 `BW_INSTALL_SYSLOG=yes|no` 保存到 `.env` 中，并在升级和重新运行时保留，除非显式覆盖。禁用时，只有安装程序管理的收集器会在更新后的堆栈就绪后被删除；`bw-logs` 历史记录和配置文件会保留。操作员编辑过的 Compose 和 syslog-ng 文件不会被静默替换。
+
+#### 使用 Docker Compose 选择数据库 {#database-with-docker-compose}
+
+对于**完整 Docker 安装**（`--docker --full`，带或不带 `--autoconf`，以及 `--docker --manager`），请用 `--database` 选择数据库。交互式安装程序会提出同样的问题，并预选 `mariadb`。
+
+| 值                  | 数据库                                                         |
+| ------------------- | -------------------------------------------------------------- |
+| `mariadb`（默认）   | 内置 `bw-db` 容器中的 MariaDB。                                |
+| `mysql`             | 内置 `bw-db` 容器中的 MySQL。                                  |
+| `postgresql`        | 内置 `bw-db` 容器中的 PostgreSQL。                             |
+| `external`          | 不创建数据库容器。BunkerWeb 连接到您已有的服务器，见下面的示例。 |
+
+```bash
+# 内置 PostgreSQL 容器
+sudo ./install-bunkerweb.sh --docker --yes --database postgresql
+
+# 现有外部服务器
+sudo ./install-bunkerweb.sh --docker --yes --database external \
+    --db-engine mariadb --db-host db.example.com --db-password 'YourStrongDbPassword'
+```
+
+使用内置引擎时，`--db-password` 设置 `bunkerweb` 用户的密码（至少 8 个字符，仅限字母、数字和 `. _ ~ -`）；省略时会生成随机密码。`--db-*` 连接选项和 `--database-uri` 只适用于 `--database external`。单独使用 `--database-uri` 也会选择 `external`。安装程序从不在主机上探测外部服务器，因此 `--db-skip-probe` 没有效果。
+
+`--docker` 下拒绝 `--database none`（SQLite）：调度器、Web UI 和 autoconf 在各自独立的容器中运行，需要一个它们都能访问的数据库服务器。
+
+在现有堆栈上重新运行脚本会保留其数据库引擎，在此选项出现之前创建的堆栈按 MariaDB 处理。请求其他引擎时，脚本会在更改任何内容之前停止，因为数据不会迁移。重新运行时若给出另一个 `--database-uri`，或完整的 `--db-engine`、`--db-host` 和 `--db-password`，会替换已保存的 `DATABASE_URI`，并重新创建使用它的服务，不会拉取镜像。只给出部分连接选项会被拒绝。
+
+当名为 `<project>_bw-data` 的卷已存在时，使用内置数据库的全新安装会被拒绝，其中 `<project>` 是由 Compose 目录名（小写）得出的 Compose 项目名：同名的旧堆栈留下了该卷，新数据库会挂载其中的数据。请从名称不同的目录安装，或在不再需要旧数据时自行执行 `docker volume rm <project>_bw-data` 删除该卷。当目录中有一个并非由本脚本写入的 `.env` 时，该检查同样适用。脚本会在每次 Compose 调用中传入该堆栈的项目名（其 `.env` 中的 `COMPOSE_PROJECT_NAME`，否则为目录名），因此您在 shell 中导出的 `COMPOSE_PROJECT_NAME` 会被忽略并给出提示，除非它指向现有堆栈所属的项目：此时脚本会在不做任何更改的情况下停止，您需将该名称写入 `.env` 中的 `COMPOSE_PROJECT_NAME=` 行。`.env` 中定义的每个变量也优先于您在 shell 中导出的同名变量。在该目录中手动运行 `docker compose` 之前，请先对它们执行 `unset`。
 
 #### 命令行选项
 
@@ -2237,6 +2265,8 @@ sudo ./install-bunkerweb.sh --docker --full --yes --no-syslog
 
 **数据库选项（仅限 `--full` / `--manager`）：**
 
+此表适用于主机安装。使用 `--docker` 时，请参阅[使用 Docker Compose 选择数据库](#database-with-docker-compose)。
+
 | 选项                 | 描述                                                                                                      |
 | -------------------- | --------------------------------------------------------------------------------------------------------- |
 | `--database ENGINE`  | 策略：`mariadb` 或 `postgresql`（在本地自动安装）、`external`（使用现有的远程数据库）、`none`（SQLite）。 |
@@ -2297,7 +2327,9 @@ sudo ./install-bunkerweb.sh --docker --full --yes --no-syslog
 | `--ui-port N`             | 主机 Web UI 端口（默认：`7000`）。                                        |
 | `--fastapi-port N`        | API 服务的主机端口（默认：`8888`）。                                      |
 | `--api-token TOKEN`       | 共享 API 令牌，所有主机上相同。非交互式管理器、工作节点和调度器堆栈必需。 |
-| `--database-uri URI`      | 外部 `DATABASE_URI`。非交互式调度器、Web UI 和 API 堆栈必需。             |
+| `--database ENGINE`       | （`--full` 和 `--manager`）`mariadb`（默认）、`mysql`、`postgresql` 或 `external`，见上文。`none` 会被拒绝。 |
+| `--database-uri URI`      | 外部 `DATABASE_URI`。非交互式调度器、Web UI 和 API 堆栈必需。与 `--full` 或 `--manager` 一起使用时，等同于 `--database external`。 |
+| `--db-*`                  | （`--full` 和 `--manager`）`--database external` 的连接选项，见数据库选项表。使用内置引擎时，只有 `--db-password` 适用。 |
 
 端口标志可让您在同一主机上运行多个堆栈。
 
