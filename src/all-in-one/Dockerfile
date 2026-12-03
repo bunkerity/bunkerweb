@@ -175,11 +175,12 @@ RUN apk add --no-cache bash coreutils curl geoip grep libgcc libgd libmagic libp
 
 # Fix CVEs
 RUN apk add --no-cache "libexpat>=2.11.0-r0" # CVE-2026-124317, CVE-2026-128241, CVE-2026-134703
+RUN apk add --no-cache "busybox>=1.37.0-r32" "busybox-binsh>=1.37.0-r32" "ssl_client>=1.37.0-r32" # CVE-2026-140044
 RUN apk add --no-cache "zlib>=1.4-r0" # CVE-2026-4738
 RUN apk add --no-cache "libcrypto3>=3.5.10-r0" "libssl3>=3.5.10-r0" "openssl>=3.5.10-r0" # CVE-2026-124709, CVE-2026-107493
 RUN apk add --no-cache "libpq>=18.7-r0" "postgresql18-client>=18.7-r0" # CVE-2026-6467 and 51 more PostgreSQL 18.6 CVEs
 RUN apk add --no-cache "mariadb-client>=11.8.10-r0" "mariadb-common>=11.8.10-r0" # CVE-2026-101608, CVE-2026-101614, CVE-2026-101615, CVE-2026-101617, CVE-2026-101618, CVE-2026-101619, CVE-2026-101679, CVE-2026-101725, CVE-2026-101747, CVE-2026-101775, CVE-2026-101794, CVE-2026-101796, CVE-2026-101802
-RUN apk add --no-cache "libxml2>=2.13.9-r3" # CVE-2026-86144
+RUN apk add --no-cache "libxml2>=2.13.9-r5" # CVE-2026-86144, CVE-2026-11979, CVE-2026-86137, CVE-2026-86138, CVE-2026-86139, CVE-2026-86140, CVE-2026-86141, CVE-2026-86142, CVE-2026-86143, CVE-2026-0989, CVE-2026-0990, CVE-2026-0992, CVE-2026-1757
 RUN apk add --no-cache "py3-pip>=26.1.2-r1" "py3-pip-pyc>=26.1.2-r1" # CVE-2026-133949
 
 COPY src/deps/requirements.txt /tmp/requirements-deps.txt
