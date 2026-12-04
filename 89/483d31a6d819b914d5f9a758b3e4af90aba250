@@ -1,0 +1,28 @@
+tests/unit/common/test_issue_2584_bunkernet_stream_log_regression.py
+  s_2e7e273b89e502::t_01fc6f6d10967d 36-39
+tests/unit/common/test_bunkernet_coverage_lua.py
+  s_2e7e273b89e502::t_f6c76082417667 83-106
+  s_2e7e273b89e502::t_c8c44ee1999d10 65-67
+  s_2e7e273b89e502::t_bdb6084b551937 107-108
+tests/unit/common/test_bunkernet_report_headers.py
+  s_2e7e273b89e502::t_c8c44ee1999d10 63-64
+src/common/core/bunkernet/bunkernet.lua
+  s_2e7e273b89e502::t_c8c44ee1999d10 294-312,316-318,320-321,372-375,558,566
+  s_2e7e273b89e502::t_be13e4b4c16c72 313-315,319
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "89483d31a6d819b914d5f9a758b3e4af90aba250",
+  "prompts": {},
+  "sessions": {
+    "s_2e7e273b89e502": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23d5e-5664-71b2-9fc7-2741c50e0fb2",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
