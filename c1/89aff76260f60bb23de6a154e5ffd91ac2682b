@@ -1,0 +1,23 @@
+tests/unit/ui/test_template_id_escaping.py
+  s_bd2beca3f07ac3::t_cffec6da50d7af 35-50
+src/ui/app/static/js/pages/cache.js
+  s_bd2beca3f07ac3::t_cffec6da50d7af 132-133
+src/ui/app/static/js/pages/configs.js
+  s_bd2beca3f07ac3::t_cffec6da50d7af 47-48,56
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "c189aff76260f60bb23de6a154e5ffd91ac2682b",
+  "prompts": {},
+  "sessions": {
+    "s_bd2beca3f07ac3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8ee5e1ec-8a8b-4ef8-8c30-91a802f19195",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
