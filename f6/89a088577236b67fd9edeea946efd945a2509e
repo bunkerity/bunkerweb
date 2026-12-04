@@ -1,0 +1,22 @@
+src/common/core/metrics/metrics.lua
+  s_bd2beca3f07ac3::t_81080621991628 114-126,1081,1090
+  s_bd2beca3f07ac3::t_ee18ddfb227188 127
+tests/unit/common/test_metrics_phases_coverage_lua.py
+  s_bd2beca3f07ac3::t_333cf517727681 239-255
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "f689a088577236b67fd9edeea946efd945a2509e",
+  "prompts": {},
+  "sessions": {
+    "s_bd2beca3f07ac3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8ee5e1ec-8a8b-4ef8-8c30-91a802f19195",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
