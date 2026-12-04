@@ -13,6 +13,7 @@ The default `LOG_FORMAT` now prints `$bw_log_user` where it printed `$remote_use
 ### Changes that can break an upgrade to 1.6.20
 
 - Every API request carrying HTTP Basic credentials counts toward both the route limit and `API_RATE_LIMIT_AUTH` (default `10r/m`), which each client shares across all routes. For scripts that use Basic auth on every call, raise `API_RATE_LIMIT_AUTH` or call `POST /auth` once and use the returned [Biscuit token](api.md#authentication-and-authorization) as a Bearer token on subsequent calls.
+- At startup, the Web UI now replaces its key files with the `BISCUIT_PUBLIC_KEY` and `BISCUIT_PRIVATE_KEY` pair supplied through environment variables or Docker secrets, as the API does. The UI cannot start if only one key is set, either key is malformed, or the keys do not match. Leave both unset to keep using existing valid key files.
 
 ### Changes that can break an upgrade to 1.6.19
 

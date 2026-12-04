@@ -13,6 +13,7 @@
 ### 可能导致升级到 1.6.20 失败的变更
 
 - 每个携带 HTTP Basic 凭据的 API 请求都计入路由限额，同时也计入 `API_RATE_LIMIT_AUTH`（默认值为 `10r/m`）。后者按客户端计数，同一客户端对所有路由的请求共用一个限额。如果脚本每次调用都使用 Basic 认证，请提高 `API_RATE_LIMIT_AUTH`，或先调用一次 `POST /auth`，再将返回的 [Biscuit 令牌](api.md#authentication-and-authorization) 用作后续请求的 Bearer 令牌。
+- 与 API 一样，Web UI 现在会在启动时用环境变量或 Docker secrets 提供的 `BISCUIT_PUBLIC_KEY` 和 `BISCUIT_PRIVATE_KEY` 密钥对替换已有的密钥文件。如果只设置了一个密钥、任一密钥格式错误，或公钥与私钥不匹配，Web UI 将无法启动。要继续使用现有的有效密钥文件，请勿设置这两个变量。
 
 ### 可能导致升级到 1.6.19 失败的变更
 

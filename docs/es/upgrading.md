@@ -13,6 +13,7 @@ El `LOG_FORMAT` predeterminado ahora imprime `$bw_log_user` donde antes imprimí
 ### Cambios que pueden afectar a la actualización a 1.6.20
 
 - Cada solicitud a la API que incluya credenciales HTTP Basic cuenta tanto para el límite de la ruta como para `API_RATE_LIMIT_AUTH` (por defecto, `10r/m`). Este segundo límite se aplica a cada cliente en el conjunto de las rutas. Si tus scripts usan autenticación Basic en cada llamada, aumenta `API_RATE_LIMIT_AUTH` o llama una vez a `POST /auth` y usa el [token Biscuit](api.md#autenticacion-y-autorizacion) recibido como token Bearer en las llamadas siguientes.
+- Al iniciarse, la interfaz web sustituye sus archivos de claves por el par `BISCUIT_PUBLIC_KEY` y `BISCUIT_PRIVATE_KEY` proporcionado mediante variables de entorno o secretos de Docker, al igual que la API. La interfaz no arranca si solo se configura una clave, si alguna tiene un formato incorrecto o si las claves no forman un par. Deja ambas variables sin definir para seguir usando los archivos de claves válidos existentes.
 
 ### Cambios que pueden afectar a la actualización a 1.6.19
 
