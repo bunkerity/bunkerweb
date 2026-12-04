@@ -44,7 +44,8 @@ $(document).ready(function () {
   services.forEach((service) => {
     if (service) {
       servicesSearchPanesOptions.push({
-        label: service,
+        // SearchPanes renders the label as HTML: escape what is user-supplied
+        label: $("<div>").text(service).html(),
         value: (rowData) => $(rowData[5]).text().trim() === service,
       });
     }
@@ -52,7 +53,7 @@ $(document).ready(function () {
   templates.forEach((template) => {
     if (template) {
       templatesSearchPanesOptions.push({
-        label: template,
+        label: $("<div>").text(template).html(),
         value: (rowData) => $(rowData[7]).text().trim() === template,
       });
     }
