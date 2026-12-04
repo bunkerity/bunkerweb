@@ -2204,10 +2204,12 @@ class Database:
         rename: Optional[Tuple[str, str]] = None,
         custom_config_changes: Optional[List[Dict[str, Any]]] = None,
         config_token: Optional[str] = None,
+        delete_autoconf_drafts: Optional[Set[str]] = None,
     ) -> Union[str, Set[str]]:
         """Save the config in the database.
 
         Args:
+            delete_autoconf_drafts: Explicit draft autoconf services to remove alongside a guarded UI service deletion.
             config_token: The ``get_config_token()`` read before the snapshot ``config`` was built from. When given,
                           the save takes the write lock first and returns ``STALE_CONFIG_MESSAGE`` without writing
                           anything if the ui/api-owned rows changed since: a snapshot older than the stored
@@ -2264,6 +2266,8 @@ class Database:
         # on purpose: this carries every setting of every service, and only its own keys are ever
         # removed, never a value mutated in place.
         retry_config = config
+        if delete_autoconf_drafts and (method != "ui" or config_token is None or partial or skip_service_management or "SERVER_NAME" not in config):
+            return "Deleting drafted autoconf services requires a guarded UI service save"
         config = config.copy()
         draft_settings = {key: value for key, value in (draft_settings or {}).items() if isinstance(key, str) and (isinstance(value, bool) or value is None)}
         to_put = []
@@ -2451,6 +2455,8 @@ class Database:
                 # a success-shaped result when a rename was requested.
                 if rename:
                     return f"Configuration save aborted, service {rename[0]} was not renamed"
+                if delete_autoconf_drafts:
+                    return "Configuration save aborted, no services were deleted"
                 return changed_plugins
 
             self.logger.debug(f"Saving config for method {method}")
@@ -2633,6 +2639,12 @@ class Database:
 
                     services = [service for service in services if service]  # Clean up empty strings
 
+                    if delete_autoconf_drafts:
+                        # Autoconf rows are outside the UI snapshot token. Lock their current state through deletion.
+                        drafts = session.query(Services.id).filter(Services.id.in_(delete_autoconf_drafts)).filter_by(method="autoconf", is_draft=True)
+                        if {row.id for row in drafts.with_for_update()} != delete_autoconf_drafts or not delete_autoconf_drafts.isdisjoint(services):
+                            return STALE_CONFIG_MESSAGE
+
                     # Only meaningful for the autoconf method.
                     disable_cleanup = disable_cleanup and method == "autoconf"
 
@@ -2674,6 +2686,8 @@ class Database:
                                 for service in db_services
                                 if (service.method == method or (service.method in ("ui", "api") and method in ("ui", "api"))) and service.id not in services
                             ]
+                            if delete_autoconf_drafts:
+                                missing_ids.extend(delete_autoconf_drafts)
 
                         if missing_ids:
                             # When AUTOCONF_DISABLE_CLEANUP is on, convert removed autoconf services to draft
@@ -3595,6 +3609,7 @@ class Database:
                 rename=rename,
                 custom_config_changes=custom_config_changes,
                 config_token=config_token,
+                delete_autoconf_drafts=delete_autoconf_drafts,
             )
 
         return changed_plugins

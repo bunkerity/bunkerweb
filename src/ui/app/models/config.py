@@ -81,8 +81,12 @@ class Config:
         draft_settings: Optional[Dict[str, Optional[bool]]] = None,
         rename: Optional[Tuple[str, str]] = None,
         custom_config_changes: Optional[List[Dict[str, Any]]] = None,
+        config_token: Optional[str] = None,
+        delete_autoconf_drafts: Optional[Set[str]] = None,
     ) -> Union[str, Set[str]]:
         """Generates the nginx configuration file from the given configuration
+
+        `config_token` is the `get_config_token()` read before the caller's snapshot: the save is refused when another change landed since.
 
         Parameters
         ----------
@@ -129,6 +133,10 @@ class Config:
             save_kwargs["rename"] = rename
         if custom_config_changes is not None:
             save_kwargs["custom_config_changes"] = custom_config_changes
+        if config_token is not None:
+            save_kwargs["config_token"] = config_token
+        if delete_autoconf_drafts:
+            save_kwargs["delete_autoconf_drafts"] = delete_autoconf_drafts
         return self.__db.save_config(conf, override_method, **save_kwargs)
 
     def get_plugins_settings(self) -> dict:
@@ -294,6 +302,7 @@ class Config:
         check_changes: bool = True,
         file_name_map: Optional[dict[str, str]] = None,
         draft_settings: Optional[Dict[str, Optional[bool]]] = None,
+        config_token: Optional[str] = None,
     ) -> Tuple[str, int]:
         """Creates a new service from the given variables
 
@@ -312,6 +321,8 @@ class Config:
         Exception
             raise this if the service already exists
         """
+        if config_token is None:
+            config_token = self.__db.get_config_token()
         services = self.get_services(methods=False, with_drafts=True)
         conflict = server_name_conflict(services, variables["SERVER_NAME"])
         if conflict:
@@ -328,6 +339,7 @@ class Config:
             override_method=override_method,
             file_name_map=file_name_map,
             draft_settings=draft_settings,
+            config_token=config_token,
         )
         if isinstance(ret, str):
             return ret, 1
@@ -344,6 +356,7 @@ class Config:
         file_name_map: Optional[dict[str, str]] = None,
         draft_settings: Optional[Dict[str, Optional[bool]]] = None,
         custom_config_changes: Optional[List[Dict[str, Any]]] = None,
+        config_token: Optional[str] = None,
     ) -> Tuple[str, int]:
         """Edits a service
 
@@ -359,6 +372,8 @@ class Config:
         str
             the confirmation message
         """
+        if config_token is None:
+            config_token = self.__db.get_config_token()
         services = self.get_services(methods=False, with_drafts=True)
         changed_server_name = old_server_name != variables["SERVER_NAME"]
         server_name_splitted = variables["SERVER_NAME"].split()
@@ -391,6 +406,7 @@ class Config:
             draft_settings=draft_settings,
             rename=rename,
             custom_config_changes=custom_config_changes,
+            config_token=config_token,
         )
         if isinstance(ret, str):
             return ret, 1
@@ -417,6 +433,7 @@ class Config:
         str
             the confirmation message
         """
+        token = self.__db.get_config_token()
         ret = self.gen_conf(
             variables,
             self.get_services(methods=False, with_drafts=True),
@@ -424,6 +441,7 @@ class Config:
             override_method=override_method,
             file_name_map=file_name_map,
             draft_settings=draft_settings,
+            config_token=token,
         )
         if isinstance(ret, str):
             return ret, 1
@@ -448,6 +466,7 @@ class Config:
             raises this if the service_name given isn't found
         """
         service_name = service_name.split(" ")[0]
+        token = self.__db.get_config_token()
         full_env = self.get_config(global_only=True, methods=False)
         services = self.get_services(methods=False, with_drafts=True)
         new_services = []
@@ -474,7 +493,7 @@ class Config:
                     if k in service:
                         service.pop(k)
 
-        ret = self.gen_conf(new_env, new_services, check_changes=check_changes, override_method=override_method)
+        ret = self.gen_conf(new_env, new_services, check_changes=check_changes, override_method=override_method, config_token=token)
         if isinstance(ret, str):
             return ret, 1
         return f"Configuration for {service_name} has been deleted.", 0

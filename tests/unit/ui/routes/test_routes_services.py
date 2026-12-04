@@ -27,7 +27,6 @@ def services(h):
     h.db.get_custom_configs.return_value = [{"service_id": "ui.example.com"}, {"service_id": None}, {"service_id": "ui.example.com"}]
     h.db.get_templates.return_value = {}
     h.db.save_config.return_value = None
-    h.db.delete_services.return_value = ""
     h.db.get_config.return_value = {}
     h.config.get_config.return_value = {"SERVER_NAME": "ui.example.com draft.example.com"}
     h.config.gen_conf.return_value = None
@@ -108,10 +107,11 @@ def test_delete_removes_ui_services_and_explains_why_others_stay(h, services):
     assert ("Deleted service: ui.example.com", "success") in queued
 
 
-def test_deleting_a_drafted_autoconf_service_goes_straight_to_the_database(h, services):
+def test_deleting_a_drafted_autoconf_service_uses_the_guarded_save(h, services):
     h.client().post("/services/delete", data={"services": "autodraft.example.com"})
 
-    h.db.delete_services.assert_called_once_with(["autodraft.example.com"])
+    h.db.delete_services.assert_not_called()
+    assert h.config.gen_conf.call_args.kwargs["delete_autoconf_drafts"] == {"autodraft.example.com"}
     assert h.config.gen_conf.call_args.kwargs["check_changes"] is False, "only drafts are going away, nothing needs applying"
 
 
@@ -122,12 +122,12 @@ def test_deleting_an_online_service_asks_the_scheduler_to_apply(h, services):
 
 
 def test_delete_stops_when_the_autoconf_draft_removal_fails(h, services):
-    h.db.delete_services.return_value = "locked"
+    h.config.gen_conf.return_value = "locked"
 
     h.client().post("/services/delete", data={"services": "autodraft.example.com"})
 
-    h.config.gen_conf.assert_not_called()
-    assert ("Failed to delete drafted autoconf services: locked", "error") in _queued(h)
+    h.db.delete_services.assert_not_called()
+    assert ("locked", "error") in _queued(h)
 
 
 def test_delete_with_nothing_deletable(h, services):

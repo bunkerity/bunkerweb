@@ -135,6 +135,7 @@ def services_convert():
     def convert_services(services: List[str], convert_to: str):
         wait_applying()
 
+        token = DB.get_config_token()
         db_services = DB.get_services(with_drafts=True)
         services_to_convert = set()
         non_editable_services = set()
@@ -167,7 +168,7 @@ def services_convert():
         for service in services_to_convert:
             db_config[f"{service}_IS_DRAFT"] = "yes" if convert_to == "draft" else "no"
 
-        ret = DB.save_config(db_config, "ui", changed=True)
+        ret = DB.save_config(db_config, "ui", changed=True, config_token=token)
         if isinstance(ret, str):
             DATA["TO_FLASH"].append({"content": ret, "type": "error"})
             DATA.update({"RELOADING": False, "CONFIG_CHANGED": False})
@@ -205,12 +206,11 @@ def services_delete():
     def delete_services(services: List[str]):
         wait_applying()
 
+        token = DB.get_config_token()
         db_config = BW_CONFIG.get_config(methods=False, with_drafts=True)
         db_services = DB.get_services(with_drafts=True)
         all_drafts = True
         services_to_delete = set()
-        # Drafted autoconf services are deleted directly against the DB — save_config(method="ui")
-        # would otherwise ignore them (method mismatch) and leave the rows untouched.
         autoconf_drafts_to_delete = set()
         non_deletable_services = set()
 
@@ -239,13 +239,6 @@ def services_delete():
             DATA.update({"RELOADING": False, "CONFIG_CHANGED": False})
             return
 
-        if autoconf_drafts_to_delete:
-            err = DB.delete_services(list(autoconf_drafts_to_delete))
-            if err:
-                DATA["TO_FLASH"].append({"content": f"Failed to delete drafted autoconf services: {err}", "type": "error"})
-                DATA.update({"RELOADING": False, "CONFIG_CHANGED": False})
-                return
-
         db_config["SERVER_NAME"] = " ".join([service["id"] for service in db_services if service["id"] not in services_to_delete])
         new_env = db_config.copy()
 
@@ -254,7 +247,7 @@ def services_delete():
                 if setting.startswith(f"{service}_"):
                     del new_env[setting]
 
-        ret = BW_CONFIG.gen_conf(new_env, [], check_changes=not all_drafts)
+        ret = BW_CONFIG.gen_conf(new_env, [], check_changes=not all_drafts, config_token=token, delete_autoconf_drafts=autoconf_drafts_to_delete)
         if isinstance(ret, str):
             DATA["TO_FLASH"].append({"content": ret, "type": "error"})
             DATA.update({"RELOADING": False, "CONFIG_CHANGED": False})
@@ -311,6 +304,12 @@ def services_validate_certificate():
 @services.route("/services/<string:service>", methods=["GET", "POST"])
 @login_required
 def services_service_page(service: str):
+    if request.method == "POST":
+        if DB.readonly:
+            return handle_error("Database is in read-only mode", "services")
+        if REDACTED_FORM_FIELD in request.form:
+            return handle_error("Redacted settings cannot be saved. Reload the page with write access and try again.", "services", True)
+        token = DB.get_config_token()
     services = BW_CONFIG.get_config(global_only=True, methods=False, with_drafts=True, filtered_settings=("SERVER_NAME",))["SERVER_NAME"].split()
     service_exists = service in services
 
@@ -318,11 +317,6 @@ def services_service_page(service: str):
         return redirect(url_for("services.services_page"))
 
     if request.method == "POST":
-        if DB.readonly:
-            return handle_error("Database is in read-only mode", "services")
-        if REDACTED_FORM_FIELD in request.form:
-            return handle_error("Redacted settings cannot be saved. Reload the page with write access and try again.", "services", True)
-
         DATA.load_from_file()
 
         # Check variables
@@ -780,6 +774,7 @@ def services_service_page(service: str):
                     override_method=override_method,
                     file_name_map=file_setting_names,
                     draft_settings=save_draft_settings,
+                    config_token=token,
                 )
             else:
                 operation, error = BW_CONFIG.edit_service(
@@ -791,6 +786,7 @@ def services_service_page(service: str):
                     file_name_map=file_setting_names,
                     draft_settings=save_draft_settings,
                     custom_config_changes=custom_config_changes if renamed_service else None,
+                    config_token=token,
                 )
 
             if error:
