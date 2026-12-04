@@ -1,0 +1,22 @@
+src/common/core/antibot/antibot.lua
+  s_2e7e273b89e502::t_edb3633c7f4366 53,1451,1460
+tests/unit/common/test_antibot_request_coverage_lua.py
+  s_2e7e273b89e502::t_f6c76082417667 180-185,187-188
+  s_2e7e273b89e502::t_bb62a2a1d34f5b 186
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "432fcd99550b99d6d960697140a0cbb6d1915794",
+  "prompts": {},
+  "sessions": {
+    "s_2e7e273b89e502": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23d5e-5664-71b2-9fc7-2741c50e0fb2",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
