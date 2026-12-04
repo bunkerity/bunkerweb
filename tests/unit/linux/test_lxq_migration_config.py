@@ -63,6 +63,7 @@ def test_wrapper_migrates_using_a_private_config_and_preserves_packaged_ini(tmp_
             get_python_bin() {{ echo python_command; }}
             get_bunkerweb_pythonpath() {{ echo '{ROOT}/src/common/db:{ROOT}/src/common/utils'; }}
             export_env_file() {{ :; }}
+            source '{ROOT}/src/linux/scripts/safe-fs.sh'
             create_private_tmpdir() {{ mktemp -d '{tmp_path}/private.XXXXXX'; }}
             run_as_nginx() {{ "$@"; }}
             env() {{

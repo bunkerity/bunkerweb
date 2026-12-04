@@ -17,6 +17,10 @@ function do_and_check_cmd() {
 
 set -o pipefail
 
+# Root-side helpers for the paths nginx owns (symlink-safe create, copy and directory handling)
+# shellcheck disable=SC1091
+source /usr/share/bunkerweb/scripts/safe-fs.sh || exit 1
+
 # Decompress deps directory with pigz for fastest decompression
 echo "Decompressing deps directory with pigz..."
 cd /usr/share/bunkerweb || exit 1
@@ -46,19 +50,27 @@ fi
 # Give all the permissions to the nginx user
 echo "Setting ownership for all necessary directories to nginx user and group..."
 do_and_check_cmd chown -R root:nginx /usr/share/bunkerweb
-do_and_check_cmd chown -R nginx:nginx /var/cache/bunkerweb /var/lib/bunkerweb /etc/bunkerweb /var/tmp/bunkerweb /var/run/bunkerweb /var/log/bunkerweb
-
-# Repair locks created as 0600 by older root-run bwcli commands without replacing the inode.
-if [ -f /var/lib/bunkerweb/db.lock ]; then
-    do_and_check_cmd chmod 0644 /var/lib/bunkerweb/db.lock
+# A path that is a symbolic link is skipped: a recursive chown on a link changes the link itself, and the wrappers accept
+# a link (an administrator moving the data elsewhere) only while it belongs to root. The target is the administrator's
+# layout: it is not re-owned here (1.6.19 did not either), the wrappers only check that nginx owns it.
+mapfile -t nginx_chown_paths < <(bw_not_links /var/cache/bunkerweb /var/lib/bunkerweb /etc/bunkerweb /var/tmp/bunkerweb /var/run/bunkerweb /var/log/bunkerweb)
+if (( ${#nginx_chown_paths[@]} )); then
+    do_and_check_cmd chown -R nginx:nginx "${nginx_chown_paths[@]}"
 fi
 
-do_and_check_cmd chmod 755 /var/log/bunkerweb
+# The modes below are set as nginx (bw_nginx_chmod): chown -R above made nginx the owner of everything it names, and
+# nginx can swap any of these entries for a link between a check and a chmod. A chmod run with nginx's own credentials
+# can only reach files nginx could already chmod, so the swap gains it nothing, with no check left to race.
+
+# Repair locks created as 0600 by older root-run bwcli commands without replacing the inode.
+[ ! -f /var/lib/bunkerweb/db.lock ] || bw_nginx_chmod 0644 /var/lib/bunkerweb/db.lock
+
+bw_nginx_chmod 755 /var/log/bunkerweb
 # Tighten active logs and archives in place, preserving narrower administrator modes.
-do_and_check_cmd find /var/log/bunkerweb -type f -exec chmod u-x,g-wx,o-rwx {} +
-do_and_check_cmd chmod 770 /var/cache/bunkerweb/ /var/tmp/bunkerweb/ /var/run/bunkerweb/
+bw_as_nginx find /var/log/bunkerweb -type f -exec chmod u-x,g-wx,o-rwx {} + || bw_fs_warn "could not tighten every log mode"
+bw_nginx_chmod 770 /var/cache/bunkerweb /var/tmp/bunkerweb /var/run/bunkerweb
 # Ensure temp dir enforces group inheritance and no access for others
-do_and_check_cmd chmod 2770 /var/tmp/bunkerweb/
+bw_nginx_chmod 2770 /var/tmp/bunkerweb
 do_and_check_cmd chmod 550 -R /usr/share/bunkerweb/
 find . \( -path './api' -o -path './scheduler' -o -path './ui' -o -path './cli' -o -path './lua' -o -path './core' -o -path './db' -o -path './gen' -o -path './utils' -o -path './helpers' -o -path './scripts' -o -path './deps' \) -prune -o -type f -print0 | xargs -0 -r -P "$(nproc)" -n 1024 chmod 440 || exit 1
 find api/ scheduler/ ui/ cli/ lua/ core/ db/ gen/ utils/ helpers/ scripts/ deps/ -type f ! -path 'deps/python/bin/*' ! -name '*.lua' ! -name '*.py' ! -name '*.pyc' ! -name '*.sh' ! -name '*.so' -print0 | xargs -0 -r -P "$(nproc)" -n 1024 chmod 440 || exit 1
@@ -260,7 +272,9 @@ if {
 
             # Create default configuration for new installations
             if [ ! -f /etc/bunkerweb/variables.env ] || grep -q "IS_LOADING=yes" /etc/bunkerweb/variables.env; then
-                cat > /etc/bunkerweb/variables.env << EOF
+                # /etc/bunkerweb is nginx's: the file is built in a root-only directory and renamed into place
+                # (root:nginx 660), so a link planted there is replaced, never written through.
+                do_and_check_cmd bw_write_file /etc/bunkerweb/variables.env 660 root:nginx << EOF
 DNS_RESOLVERS=86.54.11.100 86.54.11.200 1.1.1.1 1.0.0.1
 HTTP_PORT=80
 HTTPS_PORT=443
@@ -272,13 +286,7 @@ EOF
             fi
 
             # Create empty UI environment file if it doesn't exist
-            if [ ! -f /etc/bunkerweb/ui.env ]; then
-                touch /etc/bunkerweb/ui.env
-            fi
-
-            # Set proper permissions
-            do_and_check_cmd chown root:nginx /etc/bunkerweb/ui.env /etc/bunkerweb/variables.env
-            do_and_check_cmd chmod 660 /etc/bunkerweb/ui.env /etc/bunkerweb/variables.env
+            do_and_check_cmd bw_create_file /etc/bunkerweb/ui.env 660 root:nginx < /dev/null
 
             echo "🚀 Enabling and starting the BunkerWeb UI service..."
             do_and_check_cmd systemctl enable --now bunkerweb-ui

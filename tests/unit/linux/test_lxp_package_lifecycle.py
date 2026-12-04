@@ -37,10 +37,17 @@ class Host:
         for path in ("api", "scheduler", "ui", "cli", "lua", "core", "db/alembic", "gen", "utils", "helpers", "scripts", "deps/python/bin"):
             (root / "usr/share/bunkerweb" / path).mkdir(parents=True, exist_ok=True)
         (root / "usr/share/bunkerweb/VERSION").write_text("1.6.18~rc3\n")
+        # postinstall.sh sources it from the installed tree, which the package unpacks before the script runs.
+        if (SCRIPTS / "safe-fs.sh").exists():
+            shutil.copy(SCRIPTS / "safe-fs.sh", root / "usr/share/bunkerweb/scripts/safe-fs.sh")
         (root / "usr/share/bunkerweb/db/alembic/env.py").write_text("# trusted package code\n")
         (root / "etc/os-release").write_text(f"ID={distro}\n")
         self.stub("id", "echo 0")
-        self.stub("chown", 'echo "chown $*" >> "$CALLS"')
+        self.stub("chown", 'echo "chown $*" >> "$CALLS"\n[ "$1" != -R ] || shift\n[ "$#" -ge 2 ]')
+        # setpriv runs its command as the test user and marks it, so a chmod can be told apart: "nginx" ran under setpriv,
+        # "root" did not.
+        self.stub("setpriv", 'while [ "$1" != -- ]; do shift; done\nshift\nBW_TEST_AS_NGINX=nginx exec "$@"')
+        self.stub("chmod", f'echo "${{BW_TEST_AS_NGINX:-root}} $*" >> "$ROOT/chmods"\nexec {shutil.which("chmod")} "$@"')
         self.stub("install", f'exec {shutil.which("install")} -m 0600 "${{@: -2:1}}" "${{@: -1}}"')
         self.stub(
             "systemctl",
@@ -93,6 +100,10 @@ exit $?""",
 
     def calls_text(self):
         return self.calls.read_text() if self.calls.exists() else ""
+
+    def chmods(self):
+        path = self.root / "chmods"
+        return path.read_text().splitlines() if path.exists() else []
 
 
 def rows(path):
@@ -374,3 +385,144 @@ def test_postinstall_retry_after_service_failure_never_replays_snapshot(host):
         connection.execute("INSERT INTO settings VALUES ('new service write')")
     host.ok("postinstall.sh", "configure", "1.6.18~rc3")
     assert rows(live) == [("committed in WAL",), ("new service write",)]
+
+
+# --- Symlink hardening: root-side maintainer scripts never follow a link planted by nginx or a local user ---
+
+
+def _victim(host, name="victim", mode=0o644, content="root only\n"):
+    path = host.root / name
+    path.write_text(content)
+    path.chmod(mode)
+    return path
+
+
+NGINX_PATHS = ("/var/lib/bunkerweb/db.lock", "/var/log/bunkerweb", "/var/cache/bunkerweb", "/var/tmp/bunkerweb", "/var/run/bunkerweb")
+
+
+def _nginx_chmods(host):
+    return [line for line in host.chmods() if any(f"{host.root}{path}" in line for path in NGINX_PATHS)]
+
+
+@pytest.mark.parametrize("lock", ["link", "file"])
+def test_postinstall_sets_modes_inside_nginx_directories_as_nginx(host, lock):
+    """root never chmods a path nginx can swap for a link: the mode change runs with nginx's own credentials."""
+    path = host.root / "var/lib/bunkerweb/db.lock"
+    victim = _victim(host, "victim", 0o600)
+    if lock == "link":
+        path.symlink_to(victim)
+    else:
+        path.write_text("")
+        path.chmod(0o600)
+    (host.root / "var/log/bunkerweb/access.log").write_text("x\n")
+    (host.root / "var/log/bunkerweb/access.log").chmod(0o666)
+
+    host.ok("postinstall.sh", "configure", "1.6.18~rc3")
+
+    lines = _nginx_chmods(host)
+    assert lines, "anti-vacuity: the postinstall changed no mode in the nginx directories"
+    assert not [line for line in lines if line.startswith("root ")], f"root chmod'ed through a path nginx controls: {lines}"
+    for expected in ("755", "770", "2770"):
+        assert any(f" {expected} " in line for line in lines), f"mode {expected} was not set: {lines}"
+    assert any("u-x,g-wx,o-rwx" in line for line in host.chmods()), "the log files are no longer tightened"
+    assert (host.root / "var/log/bunkerweb/access.log").stat().st_mode & 0o777 == 0o640
+    if lock == "file":
+        assert path.stat().st_mode & 0o777 == 0o644, "anti-vacuity: a real lock is still repaired"
+
+
+@pytest.mark.parametrize("name", ["log/bunkerweb", "run/bunkerweb", "tmp/bunkerweb", "cache/bunkerweb"])
+def test_postinstall_chmods_a_replaced_runtime_directory_only_as_nginx(host, name):
+    victim = host.root / "victim-dir"
+    victim.mkdir()
+    link = host.root / "var" / name
+    for child in link.iterdir():
+        child.unlink()
+    link.rmdir()
+    link.symlink_to(victim)
+
+    host.ok("postinstall.sh", "configure", "1.6.18~rc3")
+
+    lines = [line for line in host.chmods() if str(link) in line]
+    assert lines, "anti-vacuity: the directory mode is no longer repaired"
+    assert all(line.startswith("nginx ") for line in lines), f"root chmod'ed through the link: {lines}"
+
+
+RUNTIME_DIRS = ("var/cache/bunkerweb", "var/lib/bunkerweb", "etc/bunkerweb", "var/tmp/bunkerweb", "var/run/bunkerweb", "var/log/bunkerweb")
+
+
+@pytest.mark.parametrize("name", RUNTIME_DIRS)
+def test_postinstall_leaves_a_runtime_link_and_its_target_alone(host, name):
+    """An administrator's link (root-owned) must come out of an upgrade still root-owned.
+
+    `chown -R nginx:nginx <link>` re-owns the link itself, and the wrappers trust a link only while root owns it: the
+    upgrade made a valid link refuse to start. The target is the administrator's layout and is not re-owned either."""
+    target = host.root / "admin-target"
+    target.mkdir()
+    link = host.root / name
+    shutil.rmtree(link)
+    link.symlink_to(target)
+
+    result = host.ok("postinstall.sh", "configure", "1.6.18~rc3")
+
+    owned = [line for line in host.calls_text().splitlines() if line.startswith("chown -R nginx:nginx ")]
+    assert not [line for line in owned if str(link) in line or str(target) in line], f"the link or its target was re-owned: {owned}"
+    assert link.is_symlink() and link.resolve() == target.resolve()
+    assert "is a symbolic link, leaving it" in result.stdout + result.stderr
+    for other in RUNTIME_DIRS:
+        if other != name:
+            assert any(f" {host.root}/{other}" in line for line in owned), f"anti-vacuity: {other} is no longer re-owned: {owned}"
+
+
+def test_postinstall_succeeds_when_all_runtime_paths_are_links(host):
+    protected = set()
+    for name in RUNTIME_DIRS:
+        link = host.root / name
+        target = link.with_name("admin-target")
+        link.rename(target)
+        link.symlink_to(target)
+        protected.update((str(link), str(target)))
+
+    host.ok("postinstall.sh", "configure", "1.6.18~rc3")
+
+    for line in host.calls_text().splitlines():
+        if line.startswith("chown "):
+            assert protected.isdisjoint(line.split()), line
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="needs a runner that does not own /usr/share")
+def test_a_link_to_a_path_nginx_does_not_own_only_warns(host):
+    """The unprivileged test user stands for nginx: it cannot chmod what it does not own, and the postinstall goes on."""
+    link = host.root / "var/log/bunkerweb"
+    for child in link.iterdir():
+        child.unlink()
+    link.rmdir()
+    link.symlink_to("/usr/share")
+    before = Path("/usr/share").stat().st_mode
+
+    result = host.ok("postinstall.sh", "configure", "1.6.18~rc3")
+
+    assert Path("/usr/share").stat().st_mode == before
+    assert "could not set mode" in result.stderr + result.stdout
+
+
+def test_a_fresh_install_does_not_create_or_chmod_through_planted_env_links(host):
+    created = host.root / "etc/created-as-root"
+    secret = _victim(host, "secret", 0o600, "ROOT_ONLY_SECRET\n")
+    (host.root / "etc/bunkerweb/ui.env").symlink_to(created)
+    (host.root / "etc/bunkerweb/variables.env").symlink_to(secret)
+
+    host.ok("postinstall.sh", "configure")
+
+    assert not created.exists(), "root created the file behind the dangling link"
+    assert secret.read_text() == "ROOT_ONLY_SECRET\n" and secret.stat().st_mode & 0o777 == 0o600, "root wrote or chmod'ed through the link"
+    ui_env = host.root / "etc/bunkerweb/ui.env"
+    assert ui_env.is_file() and not ui_env.is_symlink() and ui_env.stat().st_mode & 0o777 == 0o660
+
+
+def test_a_fresh_install_still_writes_the_default_variables_env(host):
+    host.ok("postinstall.sh", "configure")
+
+    config = host.root / "etc/bunkerweb/variables.env"
+    assert config.is_file() and "UI_HOST=http://127.0.0.1:7000" in config.read_text()
+    assert config.stat().st_mode & 0o777 == 0o660
+    assert (host.root / "etc/bunkerweb/ui.env").is_file()
