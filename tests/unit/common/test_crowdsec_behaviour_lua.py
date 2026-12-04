@@ -78,6 +78,7 @@ package.preload["crowdsec.lib.bouncer"] = function()
         local handle = io.open(file, "r")
         b.api = handle and handle:read("*a"):match("API_URL=(%S+)") or ""
         if handle then handle:close() end
+        if file == THROW_FILE then error("scope init failed") end
         if INIT_ERR[file] then return false, INIT_ERR[file] end
         return true
     end
@@ -337,6 +338,13 @@ class TestInit:
         out = self.init(tmp_path, confs=confs, multisite="yes", setup=setup)
         assert out["msg"] == "1 bouncer(s) initialized for 1 service(s), decision cache partitioned across 2 local API(s), skipping service(s) b.example.com"
         assert any(level == "ERR" and "error while initializing bouncer for service b.example.com : bad api key" in msg for level, msg in out["logs"])
+
+    def test_an_initialization_exception_is_confined_to_its_service(self, tmp_path):
+        confs = {"a.example.com": conf("http://lapi-a:8080"), "b.example.com": conf("http://lapi-b:8080")}
+        out = self.init(tmp_path, confs=confs, multisite="yes", setup=f'THROW_FILE="{CACHE}a.example.com/crowdsec.conf"')
+        assert out["ret"] is True
+        assert "1 bouncer(s) initialized for 1 service(s)" in out["msg"]
+        assert "skipping service(s) a.example.com" in out["msg"]
 
     def test_a_bouncer_module_that_cannot_be_loaded_is_an_error(self, tmp_path):
         out = self.init(tmp_path, setup='BOUNCER_LOAD_ERR = "syntax error"')

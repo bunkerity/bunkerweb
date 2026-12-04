@@ -230,18 +230,22 @@ function crowdsec:init()
 				insert(failed, entry.scope)
 				self.logger:log(ERR, "can't create bouncer for service " .. entry.scope .. " : " .. bouncer_err)
 			else
-				local ok, init_err = bouncer.init(
+				local called, ok, init_err = pcall(
+					bouncer.init,
 					entry.file,
 					USER_AGENT,
 					prefixes[entry.api_url],
 					fingerprints[cache_partition.normalize(entry.api_url)],
 					aliases[cache_partition.normalize(entry.api_url)]
 				)
-				if not ok then
+				if not called or not ok then
 					insert(failed, entry.scope)
 					self.logger:log(
 						ERR,
-						"error while initializing bouncer for service " .. entry.scope .. " : " .. tostring(init_err)
+						"error while initializing bouncer for service "
+							.. entry.scope
+							.. " : "
+							.. tostring(called and init_err or ok)
 					)
 				else
 					by_conf[entry.content] = bouncer
