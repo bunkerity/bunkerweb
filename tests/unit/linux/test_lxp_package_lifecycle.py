@@ -637,3 +637,59 @@ def test_a_fresh_install_still_writes_the_default_variables_env(host):
     assert config.is_file() and "UI_HOST=http://127.0.0.1:7000" in config.read_text()
     assert config.stat().st_mode & 0o777 == 0o660
     assert (host.root / "etc/bunkerweb/ui.env").is_file()
+
+
+def test_a_planted_upgrade_marker_does_not_turn_a_fresh_install_into_an_upgrade(host):
+    (host.root / "var/tmp/bunkerweb_upgrade").touch()
+
+    host.ok("postinstall.sh", "configure")
+
+    assert (host.root / "enabled-bunkerweb-scheduler").exists(), "a fresh install must enable the scheduler whatever sits in /var/tmp"
+    assert not (host.root / "var/tmp/bunkerweb_upgrade").exists(), "the stale marker should be cleaned"
+
+
+def test_postinstall_never_creates_the_file_behind_a_planted_upgrade_marker(host):
+    target = host.root / "etc/created-as-root"
+    (host.root / "var/tmp/bunkerweb_upgrade").symlink_to(target)
+
+    host.ok("postinstall.sh", "configure", "1.6.18~rc3")
+
+    assert not target.exists(), "root created the file behind the marker link"
+    assert not (host.root / "var/tmp/bunkerweb_upgrade").is_symlink(), "the planted link should be removed"
+
+
+def test_a_marker_planted_in_var_tmp_cannot_force_the_scheduler_on_at_upgrade(host):
+    (host.root / "var/tmp/bunkerweb_enable_scheduler").touch()
+    host.ok("beforeInstall.sh", "upgrade", "1.6.18~rc3")
+
+    host.ok("postinstall.sh", "configure", "1.6.18~rc3")
+
+    assert not (host.root / "enabled-bunkerweb-scheduler").exists()
+    assert not (host.root / "active-bunkerweb-scheduler").exists()
+    assert not (host.root / "var/tmp/bunkerweb_enable_scheduler").exists(), "the stale marker should be cleaned"
+
+
+def test_an_upgrade_from_1512_or_older_still_enables_the_scheduler_through_the_root_only_transaction(host):
+    host.stub("dpkg", '[ "$1" = --compare-versions ] && exit 0\nexit 1')
+    (host.root / "usr/share/bunkerweb/VERSION").write_text("1.5.11\n")
+
+    host.ok("beforeInstall.sh", "upgrade", "1.5.11")
+
+    assert not (host.root / "var/tmp/bunkerweb_enable_scheduler").exists(), "the flag must not be written where any user can plant it"
+    transaction = host.root / "var/backups/bunkerweb/transaction"
+    assert (transaction / "enable_scheduler").exists()
+    assert transaction.stat().st_mode & 0o777 == 0o700
+
+    host.ok("postinstall.sh", "configure", "1.5.11")
+
+    assert (host.root / "enabled-bunkerweb-scheduler").exists() and (host.root / "active-bunkerweb-scheduler").exists()
+    assert "systemctl enable --now bunkerweb-scheduler\n" in host.calls_text()
+
+
+def test_a_current_upgrade_does_not_enable_a_scheduler_that_was_not_running(host):
+    """Anti-vacuity: the legacy flag is the only way an upgrade turns the scheduler on."""
+    host.stub("dpkg", "exit 1")
+    host.ok("beforeInstall.sh", "upgrade", "1.6.18~rc3")
+    host.ok("postinstall.sh", "configure", "1.6.18~rc3")
+
+    assert not (host.root / "enabled-bunkerweb-scheduler").exists()

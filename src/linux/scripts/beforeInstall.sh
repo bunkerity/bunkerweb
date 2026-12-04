@@ -21,14 +21,6 @@ if [ -d /etc/nginx ]; then
     do_and_check_cmd cp -R /etc/nginx "$output_path"
 fi
 
-# If version is older that 1.5.12 included then create another file
-if [ -f /usr/share/bunkerweb/VERSION ]; then
-    version=$(cat /usr/share/bunkerweb/VERSION)
-    if command -v dpkg >/dev/null 2>&1 && dpkg --compare-versions "$version" le "1.5.12"; then
-        do_and_check_cmd touch /var/tmp/bunkerweb_enable_scheduler
-    fi
-fi
-
 # fpm embeds this script in preinst/%pre, before old postrm/%postun can run.
 case "${1:-}" in
     upgrade) upgrade=yes ;;
@@ -50,6 +42,14 @@ if [ "${1:-}" = install ] && [ -n "${2:-}" ]; then
 fi
 
 if [ "$upgrade" = yes ]; then
+    # An upgrade from 1.5.12 or older must enable the scheduler. The flag lives in the root-only transaction, never in
+    # /var/tmp where any local user could plant it.
+    if [ -f /usr/share/bunkerweb/VERSION ]; then
+        version=$(cat /usr/share/bunkerweb/VERSION)
+        if command -v dpkg >/dev/null 2>&1 && dpkg --compare-versions "$version" le "1.5.12"; then
+            do_and_check_cmd touch "$stage/enable_scheduler"
+        fi
+    fi
     # Record all states before stopping any unit; stop wrappers may stop sibling units.
     if command -v systemctl >/dev/null 2>&1; then
         for service in bunkerweb bunkerweb-scheduler bunkerweb-ui bunkerweb-api; do

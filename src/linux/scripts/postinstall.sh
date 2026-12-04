@@ -87,14 +87,15 @@ if [ -f "$transaction/upgrade" ]; then
         yes|no) ;;
         *) echo "❌ Invalid upgrade transaction state" >&2; exit 1 ;;
     esac
-elif { [ "${1:-}" = configure ] && [ -n "${2:-}" ]; } || [ -f /var/tmp/bunkerweb_upgrade ]; then
+elif [ "${1:-}" = configure ] && [ -n "${2:-}" ]; then
     UPGRADE=yes
 fi
-if [ "$UPGRADE" = yes ]; then
-    do_and_check_cmd touch /var/tmp/bunkerweb_upgrade
-else
-    do_and_check_cmd rm -f /var/tmp/bunkerweb_upgrade
-fi
+# Older versions kept these two markers in the world-writable /var/tmp, where any local user could plant them (or a
+# link to a root-owned path): the state lives in shell variables and the root-only transaction now, and a leftover is
+# only removed (unlink never follows).
+do_and_check_cmd rm -f /var/tmp/bunkerweb_upgrade /var/tmp/bunkerweb_enable_scheduler
+# Whether services are restarted as after an upgrade (yes) or enabled as on a fresh install (no).
+UPGRADE_FLOW="$UPGRADE"
 
 function was_active() {
     systemctl is-active --quiet "$1" || { [ -f "$transaction/active" ] && grep -qxF "$1" "$transaction/active"; }
@@ -133,7 +134,7 @@ fi
 
 # Snapshot restoration and service enablement have different reinstall policies.
 if [ -f "$transaction/reinstall" ]; then
-    do_and_check_cmd rm -f /var/tmp/bunkerweb_upgrade
+    UPGRADE_FLOW=no
 fi
 
 # Create /var/www/html if needed
@@ -159,7 +160,7 @@ do_and_check_cmd systemctl disable --now nginx
 # upgrade-time detector keep inferring. This is the single gate behind Part A (marker)
 # and the enabled-but-stopped leg of Part C (self-heal).
 FRESH_INSTALL="no"
-[ ! -f /var/tmp/bunkerweb_upgrade ] && FRESH_INSTALL="yes"
+[ "$UPGRADE_FLOW" != yes ] && FRESH_INSTALL="yes"
 RESOLVED_INSTALL_TYPE=""
 EXPLICIT_TOPOLOGY="no"
 if [ "${WORKER_MODE:-no}" = "yes" ] && [ "${MANAGER_MODE:-no}" != "yes" ]; then
@@ -190,7 +191,7 @@ if {
     { [ -z "$MANAGER_MODE" ] || [ "${MANAGER_MODE:-yes}" = "no" ] && [ "${WORKER_MODE:-no}" != "no" ]; }
 } && [ "$SERVICE_BUNKERWEB" != "no" ]; then
     # Upgrade scenario
-    if [ -f /var/tmp/bunkerweb_upgrade ]; then
+    if [ "$UPGRADE_FLOW" = yes ]; then
         if was_active bunkerweb; then
             echo "📋 Reloading the BunkerWeb service after upgrade..."
             do_and_check_cmd systemctl restart bunkerweb
@@ -222,14 +223,14 @@ if {
     { [ "${MANAGER_MODE:-yes}" != "no" ] && [ "${WORKER_MODE:-no}" = "no" ]; }
 } && [ "$SERVICE_SCHEDULER" != "no" ]; then
     # Fresh installation or explicit scheduler enablement
-    if [[ -f /var/tmp/bunkerweb_enable_scheduler || ! -f /var/tmp/bunkerweb_upgrade ]]; then
+    if [[ -f "$transaction/enable_scheduler" || "$UPGRADE_FLOW" != yes ]]; then
         echo "🚀 Enabling and starting the BunkerWeb Scheduler service..."
         do_and_check_cmd systemctl enable --now bunkerweb-scheduler
 
         # Clean up scheduler enablement flag if it exists
-        if [ -f /var/tmp/bunkerweb_enable_scheduler ]; then
+        if [ -f "$transaction/enable_scheduler" ]; then
             echo "ℹ️ Removing scheduler enablement flag..."
-            do_and_check_cmd rm -f /var/tmp/bunkerweb_enable_scheduler
+            do_and_check_cmd rm -f "$transaction/enable_scheduler"
         fi
     # Upgrade scenario
     else
@@ -262,7 +263,7 @@ if {
     { [ "${MANAGER_MODE:-yes}" != "no" ] && [ "${WORKER_MODE:-no}" = "no" ]; }
 } && [ "$SERVICE_UI" != "no" ]; then
     # Fresh installation or explicit UI enablement
-    if [ ! -f /var/tmp/bunkerweb_upgrade ]; then
+    if [ "$UPGRADE_FLOW" != yes ]; then
         if [ "${UI_WIZARD:-yes}" != "no" ]; then
             echo "🧙 Setting up BunkerWeb UI with wizard..."
 
@@ -321,7 +322,7 @@ echo "Configuring BunkerWeb API service..."
 # Enable API only when explicitly requested (via env or flag)
 if [ "${SERVICE_API:-no}" = "yes" ] || { [ "$UPGRADE" = yes ] && [ "$TOPOLOGY_DECLARED" = no ] && [ -z "${SERVICE_API+x}" ]; }; then
     # Fresh installation or explicit API enablement
-    if [ ! -f /var/tmp/bunkerweb_upgrade ]; then
+    if [ "$UPGRADE_FLOW" != yes ]; then
         echo "🚀 Enabling and starting the BunkerWeb API service..."
         do_and_check_cmd systemctl enable --now bunkerweb-api
     else
@@ -381,7 +382,6 @@ if [ -d "$transaction" ]; then
 fi
 
 if [ "$UPGRADE" = yes ]; then
-    do_and_check_cmd rm -f /var/tmp/bunkerweb_upgrade
     echo "BunkerWeb has been successfully upgraded! 🎉"
 else
     echo "BunkerWeb has been successfully installed! 🎉"
