@@ -50,7 +50,7 @@ if subsystem == "http" then
 end
 
 local antibot = class("antibot", plugin)
-local CACHE_PREFIX = "plugin_antibot_"
+local CACHE_PREFIX = "plugin_antibot:"
 local ALTCHA_FORM_MAX = 16 * 1024
 local ALTCHA_PROOF_MAX = 8 * 1024
 local ALTCHA_RESPONSE_MAX = 32 * 1024
@@ -1448,7 +1448,7 @@ function antibot:kind_to_ele(kind)
 end
 
 function antibot:is_in_cache(ele)
-	local cache_key = CACHE_PREFIX .. self.ctx.bw.server_name .. ele
+	local cache_key = CACHE_PREFIX .. self.ctx.bw.server_name .. "/" .. ele
 	local ok, data = self.cachestore_local:get(cache_key)
 	if not ok then
 		return false, data
@@ -1457,7 +1457,7 @@ function antibot:is_in_cache(ele)
 end
 
 function antibot:add_to_cache(ele, value)
-	local cache_key = CACHE_PREFIX .. self.ctx.bw.server_name .. ele
+	local cache_key = CACHE_PREFIX .. self.ctx.bw.server_name .. "/" .. ele
 	local ok, err = self.cachestore_local:set(cache_key, value, 86400)
 	if not ok then
 		return false, err

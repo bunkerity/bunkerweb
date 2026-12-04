@@ -177,6 +177,15 @@ emit({{ result = a:access(), session = SESSION_DATA }})
     assert "session" not in out  # nothing stored: the request is refused, not challenged
 
 
+def test_ignore_verdict_cache_uses_its_service_namespace():
+    out = run(r"""
+local p = new_plugin(PLUGIN, { server_name = "app.example" })
+p:add_to_cache(p:kind_to_ele("IP"), "ip")
+emit(CACHE)
+""")
+    assert out == {"plugin_antibot:app.example/ip1.2.3.4": "ip"}
+
+
 def test_cache_keys_separate_queries_and_cached_ignores_bypass_session():
     out = run(r"""
 local a = new_plugin(PLUGIN, { uri = "/page", request_uri = "/page?x=1", http_user_agent = "agent" })
