@@ -429,6 +429,9 @@ BunkerWeb permet d’indiquer certains utilisateurs, IP ou requêtes qui doivent
 !!! tip "Partager l’état du défi entre sous-domaines"
     L’état antibot (y compris `turnstile`, `hcaptcha`, `recaptcha`, `mcaptcha`, `captcha`, `javascript` et `cookie`) est conservé dans le [cookie de session](#sessions) de BunkerWeb. Par défaut, ce cookie est limité à l’hôte exact qui l’a émis. Ainsi, un utilisateur qui résout le défi sur `a.example.com` devra le résoudre à nouveau sur `b.example.com`. Pour résoudre le défi une seule fois pour tous les sous-domaines frères d’un même domaine enregistrable, définissez [`SESSIONS_DOMAIN`](#sessions) sur le domaine parent (par exemple `example.com`) **pour chaque serveur concerné**. `SESSIONS_DOMAIN` est un paramètre multisite : configurez-le par serveur afin que des tenants non liés hébergés sur la même instance BunkerWeb ne reçoivent jamais un attribut `Domain` partagé entre tenants.
 
+!!! warning "Ancrer les motifs d’exclusion au début du chemin"
+    `ANTIBOT_IGNORE_URI` est évalué deux fois : sur le chemin normalisé, puis sur ce chemin suivi de `?` et de la query string envoyée par le client. Un motif non ancré au début, comme `\.css$` ou `/static/`, peut donc correspondre dans une query forgée (`/login?a=x.css`, `/login?next=/static/`) et contourner le défi. Commencez le motif par `^` et empêchez-le de dépasser le chemin avec `[^?]*` : `^/static/` ou `^[^?]*\.css$`.
+
 Exemples :
 
 - `ANTIBOT_INCLUDE_URI=^/search(/|$) ^/login(/|$)`
@@ -1786,6 +1789,9 @@ Comment ça marche :
 
 !!! warning "Une règle d’en-tête est un secret partagé"
     N’importe quel client peut envoyer un en-tête : une règle d’en-tête est donc un jeton porteur, pas un contrôle réseau. À servir uniquement en HTTPS, avec une regex ancrée par `^` et `$` (la recherche n’est pas ancrée par défaut, `abc` correspond aussi à `xabcx`), et une valeur à faire tourner. Si BunkerWeb est derrière un proxy, ce proxy doit écraser toute copie de l’en-tête envoyée par le client. Ces règles ne valent qu’en HTTP : un service stream ne transporte aucun en-tête de requête, rien n’y correspond donc.
+
+!!! warning "Ancrer les motifs d’exclusion au début du chemin"
+    `COUNTRY_IGNORE_URI` est évalué deux fois : sur le chemin normalisé, puis sur ce chemin suivi de `?` et de la query string envoyée par le client. Un motif non ancré au début, comme `\.css$` ou `/static/`, peut donc correspondre dans une query forgée (`/login?a=x.css`, `/login?next=/static/`) et contourner le contrôle de pays. Commencez le motif par `^` et empêchez-le de dépasser le chemin avec `[^?]*` : `^/static/` ou `^[^?]*\.css$`.
 
 ### Groupes de pays pris en charge
 
