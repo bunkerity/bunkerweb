@@ -75,9 +75,8 @@ do_and_check_cmd chmod 550 -R /usr/share/bunkerweb/
 find . \( -path './api' -o -path './scheduler' -o -path './ui' -o -path './cli' -o -path './lua' -o -path './core' -o -path './db' -o -path './gen' -o -path './utils' -o -path './helpers' -o -path './scripts' -o -path './deps' \) -prune -o -type f -print0 | xargs -0 -r -P "$(nproc)" -n 1024 chmod 440 || exit 1
 find api/ scheduler/ ui/ cli/ lua/ core/ db/ gen/ utils/ helpers/ scripts/ deps/ -type f ! -path 'deps/python/bin/*' ! -name '*.lua' ! -name '*.py' ! -name '*.pyc' ! -name '*.sh' ! -name '*.so' -print0 | xargs -0 -r -P "$(nproc)" -n 1024 chmod 440 || exit 1
 
-# Retro-tighten 0644 backups left by pre-fix versions.
-chmod 0600 /var/tmp/variables.env /var/tmp/ui.env /var/tmp/scheduler.env \
-           /var/tmp/api.env /var/tmp/api.yml /var/tmp/db.sqlite3 2>/dev/null || true
+# The 0644 backups pre-fix versions left in the world-writable /var/tmp are not chmod'ed in place, which would follow a
+# link planted under their name: the loop at the end moves them into the root-only backup directory first.
 
 # Restore only the snapshot published by this transaction's pre-install hook.
 transaction=/var/backups/bunkerweb/transaction
@@ -106,12 +105,9 @@ function migrate_file() {
     local new_path="$2"
 
     if [ -f "$old_path" ]; then
-        local replacement
-        replacement=$(mktemp "${new_path}.XXXXXX") || exit 1
-        do_and_check_cmd cp "$old_path" "$replacement"
-        do_and_check_cmd chown root:nginx "$replacement"
-        do_and_check_cmd chmod 660 "$replacement"
-        do_and_check_cmd mv -f "$replacement" "$new_path"
+        # Staged in a root-only directory next to the target's directory, then renamed over the target: nothing nginx
+        # can plant in its own directory is opened or chowned by root.
+        do_and_check_cmd bw_copy_file "$old_path" "$new_path" 660 root:nginx
         if [ "$new_path" = /var/lib/bunkerweb/db.sqlite3 ]; then
             do_and_check_cmd rm -f "${new_path}-wal" "${new_path}-shm" "${new_path}-journal"
         fi
@@ -362,13 +358,20 @@ do_and_check_cmd chmod 0700 "$backup_dir"
 completed=$(mktemp -d "$backup_dir/completed.XXXXXX") || exit 1
 for name in variables.env scheduler.env ui.env api.env api.yml db.sqlite3; do
     for legacy in "$backup_dir/$name" "/var/tmp/$name"; do
-        if [ -f "$legacy" ]; then
-            do_and_check_cmd chmod 0600 "$legacy"
+        if [ -f "$legacy" ] || [ -L "$legacy" ]; then
             # Keep current and /var/tmp snapshots distinct when both exist.
             if [ "$legacy" = "$backup_dir/$name" ]; then
-                do_and_check_cmd mv "$legacy" "$completed/$name"
+                kept="$completed/$name"
             else
-                do_and_check_cmd mv "$legacy" "$completed/legacy-$name"
+                kept="$completed/legacy-$name"
+            fi
+            # Move first, change the mode after: rename acts on the entry itself, so whatever replaced a /var/tmp file
+            # in the meantime is moved, never followed. The mode is then set inside the root-only directory.
+            do_and_check_cmd mv -T -- "$legacy" "$kept"
+            if [ -L "$kept" ] || [ ! -f "$kept" ]; then
+                do_and_check_cmd rm -rf -- "$kept"
+            else
+                do_and_check_cmd chmod 0600 "$kept"
             fi
         fi
     done

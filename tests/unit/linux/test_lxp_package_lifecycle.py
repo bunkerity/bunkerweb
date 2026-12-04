@@ -397,6 +397,87 @@ def _victim(host, name="victim", mode=0o644, content="root only\n"):
     return path
 
 
+def test_preinstall_does_not_snapshot_through_a_symlink(host):
+    secret = _victim(host, "secret", 0o600, "ROOT_ONLY_SECRET\n")
+    (host.root / "etc/bunkerweb/variables.env").write_text("CURRENT=yes\n")
+    (host.root / "etc/bunkerweb/ui.env").symlink_to(secret)
+    other = host.root / "other.sqlite3"
+    with sqlite3.connect(other) as db:
+        db.execute("CREATE TABLE settings (value TEXT)")
+        db.execute("INSERT INTO settings VALUES ('another database')")
+    (host.root / "var/lib/bunkerweb/db.sqlite3").symlink_to(other)
+
+    result = host.ok("beforeInstall.sh", "upgrade", "1.6.18~rc3")
+
+    transaction = host.root / "var/backups/bunkerweb/transaction"
+    assert (transaction / "variables.env").read_text() == "CURRENT=yes\n", "anti-vacuity: a regular file is still snapshotted"
+    assert (transaction / "variables.env").stat().st_mode & 0o777 == 0o600
+    assert not (transaction / "ui.env").exists(), "the file behind the link was copied into the snapshot"
+    assert not (transaction / "db.sqlite3").exists(), "the database behind the link was copied into the snapshot"
+    assert not any("ROOT_ONLY_SECRET" in p.read_text() for p in transaction.rglob("*") if p.is_file() and p.suffix != ".sqlite3")
+    assert "symbolic link" in result.stderr
+
+
+def test_a_linked_env_file_is_never_handed_to_nginx_by_the_restore(host):
+    secret = _victim(host, "secret", 0o600, "ROOT_ONLY_SECRET\n")
+    (host.root / "etc/bunkerweb/api.env").symlink_to(secret)
+    host.ok("beforeInstall.sh", "upgrade", "1.6.18~rc3")
+    host.ok("postinstall.sh", "configure", "1.6.18~rc3")
+
+    assert secret.read_text() == "ROOT_ONLY_SECRET\n" and secret.stat().st_mode & 0o777 == 0o600
+    assert (host.root / "etc/bunkerweb/api.env").is_symlink(), "the administrator's link must stay"
+    assert "ROOT_ONLY_SECRET" not in "".join(p.read_text() for p in (host.root / "var/backups/bunkerweb").rglob("*") if p.is_file())
+
+
+def test_preinstall_does_not_chmod_a_link_left_in_var_tmp(host):
+    victim = _victim(host, "victim", 0o644)
+    (host.root / "var/tmp/variables.env").symlink_to(victim)
+    (host.root / "var/tmp/ui.env").write_text("OLD=1\n")
+    (host.root / "var/tmp/ui.env").chmod(0o644)
+
+    host.ok("beforeInstall.sh", "upgrade", "1.6.18~rc3")
+
+    assert victim.stat().st_mode & 0o777 == 0o644, "root chmod'ed the file behind the link"
+    assert (host.root / "var/tmp/variables.env").is_symlink()
+    moved = list((host.root / "var/backups/bunkerweb").rglob("legacy-ui.env"))
+    assert len(moved) == 1 and moved[0].stat().st_mode & 0o777 == 0o600, "anti-vacuity: a regular legacy backup is still quarantined and tightened"
+
+
+def test_restore_stages_the_copy_outside_the_nginx_directory(host):
+    (host.root / "etc/bunkerweb/variables.env").write_text("CURRENT=yes\n")
+    (host.root / "var/lib/bunkerweb/db.sqlite3").write_bytes(b"")
+    with sqlite3.connect(host.root / "var/lib/bunkerweb/db.sqlite3") as db:
+        db.execute("CREATE TABLE settings (value TEXT)")
+    host.ok("beforeInstall.sh", "upgrade", "1.6.18~rc3")
+    real_cp = shutil.which("cp")
+    host.stub("cp", f'echo "${{@: -1}}" >> "$ROOT/cp-destinations"\nexec {real_cp} "$@"')
+    (host.root / "etc/bunkerweb/variables.env").write_text("PAYLOAD=yes\n")
+
+    host.ok("postinstall.sh", "configure", "1.6.18~rc3")
+
+    destinations = (host.root / "cp-destinations").read_text().splitlines()
+    assert destinations, "the restore no longer goes through cp"
+    for destination in destinations:
+        assert "/etc/bunkerweb/" not in destination and "/var/lib/bunkerweb/" not in destination, f"root opened a path nginx controls: {destination}"
+    assert (host.root / "etc/bunkerweb/variables.env").read_text() == "CURRENT=yes\n"
+    assert "chown root:nginx" in host.calls_text()
+    assert not list((host.root / "etc").glob(".bw-stage.*")) and not list((host.root / "var/lib").glob(".bw-stage.*"))
+
+
+def test_restore_replaces_a_link_planted_at_the_target(host):
+    (host.root / "etc/bunkerweb/variables.env").write_text("CURRENT=yes\n")
+    host.ok("beforeInstall.sh", "upgrade", "1.6.18~rc3")
+    victim = _victim(host, "victim", 0o600)
+    config = host.root / "etc/bunkerweb/variables.env"
+    config.unlink()
+    config.symlink_to(victim)
+
+    host.ok("postinstall.sh", "configure", "1.6.18~rc3")
+
+    assert victim.read_text() == "root only\n" and victim.stat().st_mode & 0o777 == 0o600
+    assert config.is_file() and not config.is_symlink() and config.read_text() == "CURRENT=yes\n"
+
+
 NGINX_PATHS = ("/var/lib/bunkerweb/db.lock", "/var/log/bunkerweb", "/var/cache/bunkerweb", "/var/tmp/bunkerweb", "/var/run/bunkerweb")
 
 
@@ -503,6 +584,36 @@ def test_a_link_to_a_path_nginx_does_not_own_only_warns(host):
 
     assert Path("/usr/share").stat().st_mode == before
     assert "could not set mode" in result.stderr + result.stdout
+
+
+def test_postinstall_never_chmods_a_legacy_backup_where_it_was_left(host):
+    """A /var/tmp backup is moved into the root-only backup directory first: a link planted under its name is never followed."""
+    victim = _victim(host, "victim", 0o644)
+    (host.root / "var/tmp/ui.env").symlink_to(victim)
+    (host.root / "var/tmp/variables.env").write_text("OLD=1\n")
+    (host.root / "var/tmp/variables.env").chmod(0o644)
+    (host.root / "var/tmp/api.env").symlink_to(host.root / "does-not-exist")
+
+    host.ok("postinstall.sh", "configure", "1.6.18~rc3")
+
+    assert victim.stat().st_mode & 0o777 == 0o644, "root chmod'ed the file behind the link"
+    assert not [line for line in host.chmods() if f"{host.root}/var/tmp/" in line and "bunkerweb" not in line], host.chmods()
+    for name in ("ui.env", "api.env"):
+        assert not (host.root / "var/tmp" / name).is_symlink(), "the planted link should be gone"
+    assert not list((host.root / "var/backups/bunkerweb").rglob("legacy-ui.env")), "a link must not be archived as a backup"
+    kept = list((host.root / "var/backups/bunkerweb").rglob("legacy-variables.env"))
+    assert (
+        len(kept) == 1 and kept[0].read_text() == "OLD=1\n" and kept[0].stat().st_mode & 0o777 == 0o600
+    ), "anti-vacuity: a real backup is still archived and tightened"
+
+
+def test_postinstall_never_chmods_a_directory_left_in_place_of_a_legacy_backup(host):
+    (host.root / "var/tmp/db.sqlite3").mkdir()
+    (host.root / "var/tmp/db.sqlite3/inner").write_text("x\n")
+
+    host.ok("postinstall.sh", "configure", "1.6.18~rc3")
+
+    assert not list((host.root / "var/backups/bunkerweb").rglob("legacy-db.sqlite3")), "a directory must not be archived as a backup"
 
 
 def test_a_fresh_install_does_not_create_or_chmod_through_planted_env_links(host):
