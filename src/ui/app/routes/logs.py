@@ -59,18 +59,26 @@ def _count_lines_cached(file_path: Path, stat_result) -> int:
     return total
 
 
+def _has_entries(path: Path) -> bool:
+    """True when `path` is a directory the UI user can list and that holds something: an unlistable one is skipped, not an error."""
+    try:
+        return path.is_dir() and bool(listdir(path))
+    except OSError:
+        return False
+
+
 def _list_log_files():
     """Return {'main': [...], 'letsencrypt': [...]} of the available *.log files."""
     letsencrypt_path = LOGS_PATH / "letsencrypt"
     files = {"main": [], "letsencrypt": []}
 
-    if LOGS_PATH.is_dir() and listdir(LOGS_PATH):
+    if _has_entries(LOGS_PATH):
         for file in LOGS_PATH.glob("*.log"):
             if file.is_file():
                 files["main"].append(file.name)
         files["main"].sort()
 
-    if letsencrypt_path.is_dir() and listdir(letsencrypt_path):
+    if _has_entries(letsencrypt_path):
         letsencrypt_files = [file.name for file in letsencrypt_path.glob("*.log*") if file.is_file()]
 
         # Sort letsencrypt files with proper numerical ordering (.log, .log.1, .log.2, ...)
