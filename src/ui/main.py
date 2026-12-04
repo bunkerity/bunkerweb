@@ -1436,7 +1436,7 @@ def before_request():
                 flash(
                     Markup("""<div class='d-flex flex-column'>
                         <h6 class='fw-bold mb-1'>Failover Message:</h6>
-                        <p class='p-0 m-0 fst-italic'>{}</p>
+                        <p class='p-0 m-0 fst-italic flash-failover-message'>{}</p>
                     </div>""").format(metadata["failover_message"]),
                     "error",
                     save=False,

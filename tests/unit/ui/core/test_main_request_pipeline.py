@@ -5,10 +5,14 @@ interface. ``/loading`` is the probe page: its rendered environment (``um.envs``
 """
 
 import json
+import re
 import time
 from datetime import datetime, timedelta
+from pathlib import Path
 
 import pytest
+
+OVERRIDES = Path(__file__).resolve().parents[4] / "src/ui/app/static/css/overrides"
 
 
 def flashed(client):
@@ -216,6 +220,18 @@ class TestAuthenticatedSession:
         assert any("could not be applied" in m for m in messages)
         assert any("nginx: bad directive" in m for m in messages)
         assert any("/logs?file=error.log" in m for m in messages) is admin
+
+    def test_a_multi_line_failover_message_keeps_its_line_breaks_and_stays_escaped(self, um):
+        um.db.get_metadata.return_value = um.metadata(
+            failover=True, failover_message="nginx: [emerg] bad <b>directive</b>\nnginx: configuration file test failed"
+        )
+        client, _ = authed_env(um)
+        message = next(m for m in flashed(client) if "Failover Message" in m)
+        assert "<p class='p-0 m-0 fst-italic flash-failover-message'>" in message, "the paragraph carries the class that keeps line breaks"
+        assert "&lt;b&gt;directive&lt;/b&gt;\nnginx: configuration file test failed" in message, "escaped, newline kept"
+        assert "<b>" not in message
+        rule = re.search(r"\.flash-failover-message\s*\{([^}]*)\}", "".join(part.read_text() for part in OVERRIDES.glob("*.css")))
+        assert rule and "white-space: pre-line" in rule.group(1), "a class: DOMPurify strips the style attribute from flash messages"
 
     def test_applied_changes_are_announced_once(self, um):
         um.data["CONFIG_CHANGED"] = True
