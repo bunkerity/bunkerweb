@@ -1,0 +1,31 @@
+tests/unit/ui/test_gunicorn_header_field_size.py
+  s_ff9d0ed699d504::t_21e5a8650d0150 1-20
+src/api/utils/gunicorn.conf.py
+  s_a8e5f89f3609a3::t_e224f8e1da5040 107
+src/ui/utils/tmp-gunicorn.conf.py
+  s_ff9d0ed699d504::t_109bfdf62fc6cb 54
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "24f1ba325d341fa060f05671e7ee902eb217be4b",
+  "prompts": {},
+  "sessions": {
+    "s_a8e5f89f3609a3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2401e-3cbe-7950-8d9f-c99e2ea4e423",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_ff9d0ed699d504": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2400a-f1cc-7c81-89b4-06710bfea67b",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

@@ -1,0 +1,22 @@
+tests/unit/ui/routes/test_routes_profile.py
+  s_bd2beca3f07ac3::t_76a2dea35c0e2e 45-85,87-90
+  s_bd2beca3f07ac3::t_6d08412eab983f 86
+src/ui/app/routes/profile.py
+  s_bd2beca3f07ac3::t_431133de3e0d3e 73-79
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "8e192b322198f965c9393723cdeccbea82fbe7e3",
+  "prompts": {},
+  "sessions": {
+    "s_bd2beca3f07ac3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8ee5e1ec-8a8b-4ef8-8c30-91a802f19195",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

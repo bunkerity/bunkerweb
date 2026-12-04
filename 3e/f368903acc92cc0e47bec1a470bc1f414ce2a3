@@ -1,0 +1,50 @@
+docs/es/web-ui.md
+  s_bd2beca3f07ac3::t_7469cf8a75cb70 181,254
+docs/de/upgrading.md
+  s_509edd30649545::t_f60524a5e6ef07 16
+docs/zh/web-ui.md
+  s_bd2beca3f07ac3::t_7469cf8a75cb70 185,258
+docs/de/web-ui.md
+  s_bd2beca3f07ac3::t_7469cf8a75cb70 181,254
+docs/web-ui.md
+  s_bd2beca3f07ac3::t_7469cf8a75cb70 184,257
+docs/fr/web-ui.md
+  s_bd2beca3f07ac3::t_7469cf8a75cb70 185,258
+docs/zh/upgrading.md
+  s_509edd30649545::t_f60524a5e6ef07 16
+tests/unit/ui/test_gunicorn_biscuit_key_rotation.py
+  s_bd2beca3f07ac3::t_5951ff2977f30e 1-47,51-318
+  s_bd2beca3f07ac3::t_110758278f5586 48-50
+src/ui/utils/gunicorn.conf.py
+  s_bd2beca3f07ac3::t_28e4f957212100 4,11,167-188,368-391,436-441,447-451
+docs/es/upgrading.md
+  s_509edd30649545::t_f60524a5e6ef07 16
+docs/fr/upgrading.md
+  s_509edd30649545::t_f60524a5e6ef07 16
+docs/upgrading.md
+  s_509edd30649545::t_f60524a5e6ef07 16
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "3ef368903acc92cc0e47bec1a470bc1f414ce2a3",
+  "prompts": {},
+  "sessions": {
+    "s_509edd30649545": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2405b-3cf0-7ac0-adf9-10818b7bfe99",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_bd2beca3f07ac3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8ee5e1ec-8a8b-4ef8-8c30-91a802f19195",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
