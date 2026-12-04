@@ -245,7 +245,7 @@ Choisissez la saveur adaptée à votre environnement.
 
 ## Limitation de débit
 
-Activée par défaut avec deux chaînes : `API_RATE_LIMIT` (global, défaut `100r/m`) et `API_RATE_LIMIT_AUTH` (défaut `10r/m` ou `off`). Formats acceptés : notation style NGINX (`3r/s`, `40r/m`, `200r/h`) ou formes verbeuses (`100/minute`, `200 per 30 minutes`). Configurez via :
+Activée par défaut avec deux chaînes : `API_RATE_LIMIT` (global, défaut `100r/m`) et `API_RATE_LIMIT_AUTH` (défaut `10r/m` ou `off`). Formats acceptés : notation style NGINX (`3r/s`, `40r/m`, `200r/h`) ou formes verbeuses (`100/minute`, `200 per 30 minutes`). Une requête portant des identifiants HTTP Basic est aussi comptée dans `API_RATE_LIMIT_AUTH`, sur n’importe quelle route, avec un seul budget par client. Configurez via :
 
 - `API_RATE_LIMIT`, `API_RATE_LIMIT_AUTH`
 - `API_RATE_LIMIT_ENABLED`, `API_RATE_LIMIT_HEADERS_ENABLED`
@@ -330,7 +330,7 @@ Désactivez docs ou schéma en mettant leurs URLs à `off|disabled|none|false|0`
 | Setting                          | Description                                  | Valeurs acceptées                                         | Défaut         |
 | -------------------------------- | -------------------------------------------- | --------------------------------------------------------- | -------------- |
 | `API_RATE_LIMIT`                 | Limite globale (chaîne style NGINX)          | `3r/s`, `100/minute`, `500 per 30 minutes`                | `100r/m`       |
-| `API_RATE_LIMIT_AUTH`            | Limite de `/auth` (ou `off`)                 | idem ou `off/disabled/none/false/0`                       | `10r/m`        |
+| `API_RATE_LIMIT_AUTH`            | Limite de `/auth` et des requêtes Basic (ou `off`)| idem ou `off/disabled/none/false/0`                       | `10r/m`        |
 | `API_RATE_LIMIT_ENABLED`         | Activer le limiteur                          | `yes/no/on/off/true/false/0/1`                            | `yes`          |
 | `API_RATE_LIMIT_HEADERS_ENABLED` | Injecter les headers de limite               | idem                                                      | `yes`          |
 | `API_RATE_LIMIT_RULES`           | Règles par chemin (CSV/JSON/YAML ou fichier) | Chaîne ou chemin                                          | unset          |

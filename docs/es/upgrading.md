@@ -10,6 +10,10 @@ Actualice todas las réplicas de la interfaz web a la vez: la protección contra
 
 El `LOG_FORMAT` predeterminado ahora imprime `$bw_log_user` donde antes imprimía `$remote_user`. La línea mantiene los mismos campos, pero el valor cambia: aparece el nombre establecido por un plugin de inicio de sesión (autenticación básica, plugins de inicio de sesión PRO), y un nombre enviado en la cabecera `Authorization: Basic` que contenga algo que no sean letras, dígitos y `. @ + _ % -`, o que tenga más de 256 caracteres, se imprime como `-` en lugar del texto sin procesar. Un `LOG_FORMAT` personalizado no cambia. Los nombres de los inicios de sesión PRO llegan ahora a sus registros de acceso, a syslog y a los flujos SIEM. Consulte [Registros de acceso y de errores](advanced.md#access-and-error-logs).
 
+### Cambios que pueden afectar a la actualización a 1.6.20
+
+- Cada solicitud a la API que incluya credenciales HTTP Basic cuenta tanto para el límite de la ruta como para `API_RATE_LIMIT_AUTH` (por defecto, `10r/m`). Este segundo límite se aplica a cada cliente en el conjunto de las rutas. Si tus scripts usan autenticación Basic en cada llamada, aumenta `API_RATE_LIMIT_AUTH` o llama una vez a `POST /auth` y usa el [token Biscuit](api.md#autenticacion-y-autorizacion) recibido como token Bearer en las llamadas siguientes.
+
 ### Cambios que pueden afectar a la actualización a 1.6.19
 
 Revisa estos puntos antes de actualizar desde 1.6.18 o una versión anterior:

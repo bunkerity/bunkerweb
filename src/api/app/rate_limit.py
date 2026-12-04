@@ -28,6 +28,7 @@ _exempt_networks: List[Union[IPv4Network, IPv6Network]] = []
 
 DEFAULT_RATE = (100, 60)  # 100 requests per minute
 DEFAULT_AUTH_RATE = (10, 60)
+_BASIC_SCOPE = "basic-credentials"
 
 
 class _Rule:
@@ -603,27 +604,29 @@ def _auth_default_limit(method: str, path: str) -> Optional[str]:
     return None
 
 
-_limit_checks: Dict[str, Any] = {}
+_limit_checks: Dict[Tuple[str, Optional[str]], Any] = {}
 
 
 def _reset_limit_cache() -> None:
     _limit_checks.clear()
 
 
-def _limit_check(limit_value: str):
-    """Decorated no-op carrying `limit_value`, built once per distinct limit string.
+def _limit_check(limit_value: str, scope: Optional[str] = None):
+    """Decorated no-op carrying `limit_value`, built once per distinct limit string and scope.
 
     slowapi keeps route limits per function name and appends on every decoration, so each limit
-    string needs its own name and a single decoration.
+    string needs its own name and a single decoration. A `scope` makes every request share one
+    bucket; without it the bucket is per request path.
     """
-    check = _limit_checks.get(limit_value)
+    check = _limit_checks.get((limit_value, scope))
     if check is None:
 
         async def _noop(request: Request, response: Response | None = None):
             return None
 
         _noop.__name__ = f"_limit_check_{len(_limit_checks)}"
-        check = _limit_checks[limit_value] = _limiter.limit(limit_value)(_noop)  # type: ignore[union-attr]
+        decorator = _limiter.shared_limit(limit_value, scope=scope) if scope else _limiter.limit(limit_value)  # type: ignore[union-attr]
+        check = _limit_checks[(limit_value, scope)] = decorator(_noop)
     return check
 
 
@@ -639,10 +642,16 @@ def limiter_dep_dynamic():
             match = _auth_default_limit(request.method, request.scope.get("path", "/"))
         if match is None:
             match = ";".join(_base_limits)
-        if not match:
-            return None
+        if match:
+            await _limit_check(match)(request, response=Response())  # type: ignore[arg-type]
 
-        await _limit_check(match)(request, response=Response())  # type: ignore[arg-type]
+        # Admin Basic credentials are checked on every guarded route, so each request that carries them is also charged
+        # against the auth limit, in one bucket per client for all routes: a password cannot be guessed at the base rate
+        # through a route other than POST /auth, nor by spreading the attempts over routes. An explicit rule does not lift it.
+        if _auth_limit and request.headers.get("authorization", "")[:6].lower() == "basic ":
+            # slowapi runs one check per request and then sets this flag; clear it so the second check runs too.
+            request.state._rate_limiting_complete = False
+            await _limit_check(_auth_limit, scope=_BASIC_SCOPE)(request, response=Response())  # type: ignore[arg-type]
         return None
 
     return Depends(_dep)

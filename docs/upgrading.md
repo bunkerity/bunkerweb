@@ -10,6 +10,10 @@ Upgrade every Web UI replica together: replay protection for two-factor codes is
 
 The default `LOG_FORMAT` now prints `$bw_log_user` where it printed `$remote_user`. The line keeps the same fields, but the value changes: a name set by a login plugin (authentication basic, PRO login plugins) now appears, and a name sent in an `Authorization: Basic` header that holds anything but letters, digits and `. @ + _ % -`, or is longer than 256 characters, prints `-` instead of the raw text. A custom `LOG_FORMAT` is not changed. Names of PRO logins now reach your access logs, syslog and SIEM pipelines. See [Access and Error Logs](advanced.md#access-and-error-logs).
 
+### Changes that can break an upgrade to 1.6.20
+
+- Every API request carrying HTTP Basic credentials counts toward both the route limit and `API_RATE_LIMIT_AUTH` (default `10r/m`), which each client shares across all routes. For scripts that use Basic auth on every call, raise `API_RATE_LIMIT_AUTH` or call `POST /auth` once and use the returned [Biscuit token](api.md#authentication-and-authorization) as a Bearer token on subsequent calls.
+
 ### Changes that can break an upgrade to 1.6.19
 
 Check these before upgrading from 1.6.18 or earlier:

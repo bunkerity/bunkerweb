@@ -245,7 +245,7 @@ BunkerWeb API 是用于管理实例、服务、封禁、插件、任务和自定
 
 ## 速率限制
 
-默认启用两个字符串：`API_RATE_LIMIT`（全局，默认 `100r/m`）和 `API_RATE_LIMIT_AUTH`（默认 `10r/m` 或 `off`）。支持 NGINX 风格（`3r/s`、`40r/m`、`200r/h`）或冗长格式（`100/minute`、`200 per 30 minutes`）。通过以下方式配置：
+默认启用两个字符串：`API_RATE_LIMIT`（全局，默认 `100r/m`）和 `API_RATE_LIMIT_AUTH`（默认 `10r/m` 或 `off`）。支持 NGINX 风格（`3r/s`、`40r/m`、`200r/h`）或冗长格式（`100/minute`、`200 per 30 minutes`）。携带 HTTP Basic 凭据的请求在任何路由上也会计入 `API_RATE_LIMIT_AUTH`，每个客户端共用一份额度。通过以下方式配置：
 
 - `API_RATE_LIMIT`, `API_RATE_LIMIT_AUTH`
 - `API_RATE_LIMIT_ENABLED`, `API_RATE_LIMIT_HEADERS_ENABLED`
@@ -330,7 +330,7 @@ BunkerWeb API 是用于管理实例、服务、封禁、插件、任务和自定
 | Setting                          | 描述                                 | 接受的值                                                  | 默认值         |
 | -------------------------------- | ------------------------------------ | --------------------------------------------------------- | -------------- |
 | `API_RATE_LIMIT`                 | 全局限制（NGINX 风格字符串）         | `3r/s`, `100/minute`, `500 per 30 minutes`                | `100r/m`       |
-| `API_RATE_LIMIT_AUTH`            | `/auth` 限制（或 `off`）             | 同上或 `off/disabled/none/false/0`                        | `10r/m`        |
+| `API_RATE_LIMIT_AUTH`            | `/auth` 限制及 Basic 认证请求（或 `off`） | 同上或 `off/disabled/none/false/0`                        | `10r/m`        |
 | `API_RATE_LIMIT_ENABLED`         | 启用限流                             | `yes/no/on/off/true/false/0/1`                            | `yes`          |
 | `API_RATE_LIMIT_HEADERS_ENABLED` | 注入限流头部                         | 同上                                                      | `yes`          |
 | `API_RATE_LIMIT_RULES`           | 路径规则（CSV/JSON/YAML 或文件路径） | 字符串或路径                                              | unset          |

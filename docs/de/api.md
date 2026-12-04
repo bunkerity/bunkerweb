@@ -245,7 +245,7 @@ Wählen Sie die Variante, die zu Ihrer Umgebung passt.
 
 ## Ratenbegrenzung
 
-Standardmäßig aktiv mit zwei Strings: `API_RATE_LIMIT` (global, Standard `100r/m`) und `API_RATE_LIMIT_AUTH` (Standard `10r/m` oder `off`). Raten akzeptieren NGINX-Notation (`3r/s`, `40r/m`, `200r/h`) oder ausgeschriebene Formen (`100/minute`, `200 per 30 minutes`). Konfigurieren über:
+Standardmäßig aktiv mit zwei Strings: `API_RATE_LIMIT` (global, Standard `100r/m`) und `API_RATE_LIMIT_AUTH` (Standard `10r/m` oder `off`). Raten akzeptieren NGINX-Notation (`3r/s`, `40r/m`, `200r/h`) oder ausgeschriebene Formen (`100/minute`, `200 per 30 minutes`). Eine Anfrage mit HTTP-Basic-Zugangsdaten wird auf jeder Route zusätzlich auf `API_RATE_LIMIT_AUTH` angerechnet, mit einem gemeinsamen Kontingent pro Client. Konfigurieren über:
 
 - `API_RATE_LIMIT`, `API_RATE_LIMIT_AUTH`
 - `API_RATE_LIMIT_ENABLED`, `API_RATE_LIMIT_HEADERS_ENABLED`
@@ -330,7 +330,7 @@ Docs oder Schema deaktivieren, indem die zugehörigen URLs auf `off|disabled|non
 | Setting                          | Beschreibung                                  | Akzeptierte Werte                                         | Standard       |
 | -------------------------------- | --------------------------------------------- | --------------------------------------------------------- | -------------- |
 | `API_RATE_LIMIT`                 | Globales Limit (NGINX-String)                 | `3r/s`, `100/minute`, `500 per 30 minutes`                | `100r/m`       |
-| `API_RATE_LIMIT_AUTH`            | `/auth`-Limit (oder `off`)                    | wie oben oder `off/disabled/none/false/0`                 | `10r/m`        |
+| `API_RATE_LIMIT_AUTH`            | `/auth`-Limit und Basic-Auth-Anfragen (oder `off`)| wie oben oder `off/disabled/none/false/0`                 | `10r/m`        |
 | `API_RATE_LIMIT_ENABLED`         | Limiter aktivieren                            | `yes/no/on/off/true/false/0/1`                            | `yes`          |
 | `API_RATE_LIMIT_HEADERS_ENABLED` | Rate-Limit-Header injizieren                  | wie oben                                                  | `yes`          |
 | `API_RATE_LIMIT_RULES`           | Pfadregeln (CSV/JSON/YAML oder Dateipfad)     | String oder Pfad                                          | unset          |

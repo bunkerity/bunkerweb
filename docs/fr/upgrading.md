@@ -10,6 +10,10 @@ Mettez à niveau toutes les répliques de l'interface web en même temps : la pr
 
 Le `LOG_FORMAT` par défaut affiche désormais `$bw_log_user` là où il affichait `$remote_user`. La ligne garde les mêmes champs, mais la valeur change : le nom défini par un plugin de connexion (authentification basique, plugins de connexion PRO) apparaît maintenant, et un nom envoyé dans l'en-tête `Authorization: Basic` qui contient autre chose que des lettres, des chiffres et `. @ + _ % -`, ou qui dépasse 256 caractères, s'affiche `-` au lieu du texte brut. Un `LOG_FORMAT` personnalisé n'est pas modifié. Les noms des connexions PRO arrivent désormais dans vos journaux d'accès, syslog et pipelines SIEM. Voir [Journaux d'accès et d'erreur](advanced.md#access-and-error-logs).
 
+### Changements pouvant bloquer une mise à niveau vers 1.6.20
+
+- Chaque requête API contenant des identifiants HTTP Basic compte à la fois pour la limite de la route et pour `API_RATE_LIMIT_AUTH` (par défaut `10r/m`). Cette seconde limite s’applique à chaque client, toutes routes confondues. Si vos scripts utilisent l’authentification Basic à chaque appel, augmentez `API_RATE_LIMIT_AUTH` ou appelez une fois `POST /auth`, puis utilisez le [jeton Biscuit](api.md#authentification-et-autorisation) reçu comme jeton Bearer pour les appels suivants.
+
 ### Changements pouvant bloquer une mise à niveau vers 1.6.19
 
 Vérifiez ces points avant de mettre à niveau depuis 1.6.18 ou une version antérieure :
