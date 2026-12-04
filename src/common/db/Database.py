@@ -189,6 +189,34 @@ def _collation_key(value: str) -> str:
 # by this set.
 EDITABLE_METHODS = frozenset({"ui", "api", "wizard"})
 
+# Returned (never raised) by save_config when the stored configuration is no longer the one the caller read: callers match "modified by another change".
+STALE_CONFIG_MESSAGE = "The configuration was modified by another change while this one was being prepared, nothing was saved. Reload it and try again"
+
+
+def _lock_refusal(error: BaseException) -> str:
+    """The retryable refusal a save returns when another writer holds a lock it needs (callers match "modified by another change")."""
+    return f"The configuration was being modified by another change, nothing was saved ({error.__class__.__name__}). Try again"
+
+
+def _refuse_lock_conflicts(save: Callable[..., T]) -> Callable[..., T]:
+    """Turn a deadlock or lock wait timeout raised anywhere inside a guarded ``save_config`` into the retryable refusal.
+
+    Guarded: a save with a ``config_token`` or ``partial=True``, both of which take the config write lock. Nothing is
+    written when the engine aborts the transaction, so the caller can simply retry. Every other error, and every error of
+    an unguarded save (scheduler, autoconf, bwcli), propagates untouched.
+    """
+
+    @wraps(save)
+    def wrapper(self: "Database", *args, **kwargs):
+        try:
+            return save(self, *args, **kwargs)
+        except DatabaseError as e:
+            if (kwargs.get("config_token") is None and not kwargs.get("partial")) or not self._is_lock_conflict(e):
+                raise
+            return _lock_refusal(e)
+
+    return wrapper
+
 
 def retry_on_transient_db_errors(func: Callable[..., T]) -> Callable[..., T]:
     @wraps(func)
@@ -871,7 +899,7 @@ class Database:
                                 self.retry_connection(fallback=True, pool_timeout=1)
                             self.retry_connection(fallback=True, log=False)
                     self.readonly = True
-            elif isinstance(e, (ConnectionRefusedError, OperationalError)) and self.database_uri_readonly:
+            elif isinstance(e, (ConnectionRefusedError, OperationalError)) and self.database_uri_readonly and not self._is_lock_conflict(e):
                 self.logger.warning("Can't connect to the database, falling back to read-only one ...")
                 with LOCK:
                     with suppress(OperationalError, DatabaseError):
@@ -2085,6 +2113,81 @@ class Database:
                 defaults[(ts.setting_id, ts.suffix or 0)] = ts.default
         return multiple, defaults
 
+    @staticmethod
+    def _config_token_of(session) -> str:
+        """Return a digest of every row a ui/api save may delete or rewrite: the services and the settings of the editable methods."""
+        digest = sha256()
+        for query in (
+            session.query(Services.id, Services.method, Services.is_draft).filter(Services.method.in_(EDITABLE_METHODS)).order_by(Services.id),
+            session.query(
+                Services_settings.service_id,
+                Services_settings.setting_id,
+                Services_settings.suffix,
+                Services_settings.value,
+                Services_settings.file_name,
+                Services_settings.method,
+                Services_settings.is_draft,
+            )
+            .filter(Services_settings.method.in_(EDITABLE_METHODS))
+            .order_by(Services_settings.service_id, Services_settings.setting_id, Services_settings.suffix),
+            session.query(
+                Global_values.setting_id,
+                Global_values.suffix,
+                Global_values.value,
+                Global_values.file_name,
+                Global_values.method,
+                Global_values.is_draft,
+            )
+            .filter(Global_values.method.in_(EDITABLE_METHODS))
+            .order_by(Global_values.setting_id, Global_values.suffix),
+        ):
+            for row in query:
+                digest.update(repr(tuple(row)).encode("utf-8", "surrogatepass"))
+            digest.update(b"\x00")
+        return digest.hexdigest()
+
+    def get_config_token(self) -> str:
+        """Return the version of the configuration a ui/api caller is about to read.
+
+        Read it BEFORE the snapshot the save is built from, and hand it to ``save_config(config_token=...)``: the
+        save is refused when the stored configuration no longer matches it. A change committed between the token
+        and the snapshot only makes the save refuse needlessly, never apply a stale one. The token covers the rows
+        owned by ui, api and wizard (what such a save can delete or rewrite); scheduler, autoconf and manual rows,
+        custom configs and the job cache do not move it.
+        """
+        with self._db_session() as session:
+            return self._config_token_of(session)
+
+    @staticmethod
+    def _is_lock_conflict(error: BaseException) -> bool:
+        """Tell a lock wait timeout or a deadlock (another writer holds the lock) from every other database error.
+
+        MariaDB/MySQL 1205 and 1213, PostgreSQL SQLSTATE 55P03 and 40P01, SQLite "database is locked". A read-only
+        primary or a lost connection is not one: those must reach ``_db_session`` to flip ``readonly`` and fall back.
+        Only the driver error is read: ``str(error)`` of SQLAlchemy also holds the bound SQL values.
+        """
+        orig = getattr(error, "orig", None)
+        args = getattr(orig, "args", None)
+        return (
+            (bool(args) and args[0] in (1205, 1213))
+            or (getattr(orig, "pgcode", None) or getattr(orig, "sqlstate", None)) in ("55P03", "40P01")
+            or (orig is not None and "database is locked" in str(orig))
+        )
+
+    def _lock_config_writes(self, session) -> bool:
+        """Serialise the token check and the write of every save that carries a token or is partial, across processes and hosts.
+
+        MariaDB, MySQL and PostgreSQL lock the metadata row until the transaction ends, and the locking read sees the
+        latest commit. SQLite has no row lock: a write that matches no row takes its database-wide write lock, as
+        ``_read_global_rows_locked`` does. Assumes the metadata row exists (else nothing is locked: return False) and
+        that this transaction read nothing before (every ``_db_session`` block starts a fresh one).
+        """
+        if self.sql_engine.dialect.name == "sqlite":
+            session.execute(db_update(Metadata).where(false()).values(id=Metadata.id))
+            return True
+        return session.query(Metadata.id).filter_by(id=1).with_for_update().first() is not None
+
+    @_refuse_lock_conflicts
     def save_config(
         self,
         config: Dict[str, Any],
@@ -2100,10 +2203,17 @@ class Database:
         retry_on_conflict: bool = True,
         rename: Optional[Tuple[str, str]] = None,
         custom_config_changes: Optional[List[Dict[str, Any]]] = None,
+        config_token: Optional[str] = None,
     ) -> Union[str, Set[str]]:
         """Save the config in the database.
 
         Args:
+            config_token: The ``get_config_token()`` read before the snapshot ``config`` was built from. When given,
+                          the save takes the write lock first and returns ``STALE_CONFIG_MESSAGE`` without writing
+                          anything if the ui/api-owned rows changed since: a snapshot older than the stored
+                          configuration would delete a service created in between, with its custom configs and
+                          job cache, and revert what another save changed. Callers that send a deliberate
+                          full replacement (scheduler, autoconf, bwcli, restores) pass none and are unaffected.
             skip_service_management: When True, the entire service-management block is
                                      skipped — service settings cleanup, the SERVER_NAME
                                      reconciliation that adds/draftifies/deletes Services
@@ -2121,6 +2231,9 @@ class Database:
                      ever written: global rows missing from it are kept, not deleted, and an
                      empty ``config`` saves nothing. Meant for global-only callers: pair it
                      with ``skip_service_management``.
+                     It takes the same write lock as a save with a ``config_token``, without
+                     comparing one, so it cannot interleave with such a save; a lock conflict
+                     at any point returns the retryable "modified by another change" message.
             explicit_keys: Raw environment/variables keys explicitly declared by the
                            caller (e.g. Configurator.explicit_keys), service-prefixed
                            and suffixed forms included. Only consulted when
@@ -2262,6 +2375,27 @@ class Database:
             if self.readonly:
                 return "The database is read-only, the changes will not be saved"
 
+            if config_token is not None or partial:
+                # Lock first, then compare: a save that committed while this one waited for the lock is seen. Nothing
+                # is read or written before this point, so refusing here leaves no partial effect behind. A partial
+                # save carries no token (it writes only the keys it posts) but takes the same lock, so a tokened save
+                # that already passed its compare cannot write its older snapshot back over the keys it patches.
+                try:
+                    locked = self._lock_config_writes(session)
+                    current_token = self._config_token_of(session) if config_token is not None and locked else None
+                except DatabaseError as e:
+                    if not self._is_lock_conflict(e):
+                        raise  # read-only primary, lost connection ...: `_db_session` handles them as for any failed write
+                    session.rollback()  # lock wait timeout or deadlock: another save holds the lock
+                    return _lock_refusal(e)
+                if config_token is not None:
+                    if not locked:
+                        session.rollback()
+                        return "The configuration was being modified by another change, nothing was saved (the metadata are not set yet). Try again"
+                    if current_token != config_token:
+                        session.rollback()
+                        return STALE_CONFIG_MESSAGE
+
             # Under a partial save ``config`` becomes the merged context (stored rows + posted keys):
             # it only feeds decisions (active template, anchored slots). Every write goes through
             # ``posted_keys``, so a stored row that was not posted is never read as a value to write.
@@ -2277,7 +2411,7 @@ class Database:
                     rename_error = self._rename_service_rows(session, *rename)
                 except BaseException as e:
                     session.rollback()
-                    return str(e)
+                    return _lock_refusal(e) if (config_token is not None or partial) and self._is_lock_conflict(e) else str(e)
                 if rename_error:
                     return rename_error
 
@@ -3429,11 +3563,14 @@ class Database:
             except (IntegrityError, _SlotLockConflict) as e:
                 session.rollback()
                 if not retry_on_conflict:
+                    cause = e.__cause__
+                    if (config_token is not None or partial) and isinstance(e, _SlotLockConflict) and cause is not None and self._is_lock_conflict(cause):
+                        return _lock_refusal(cause)
                     return str(e)
                 conflict = str(e)
             except BaseException as e:
                 session.rollback()
-                return str(e)
+                return _lock_refusal(e) if (config_token is not None or partial) and self._is_lock_conflict(e) else str(e)
 
         if conflict is not None:
             # Another writer inserted rows we had read as missing, between our read and our flush —
@@ -3457,6 +3594,7 @@ class Database:
                 retry_on_conflict=False,
                 rename=rename,
                 custom_config_changes=custom_config_changes,
+                config_token=config_token,
             )
 
         return changed_plugins

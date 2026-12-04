@@ -196,6 +196,38 @@ def test_a_posted_key_that_changes_or_removes_a_stored_row_flags_the_template_ch
     assert flags["plugins"] == {"proxy"}
 
 
+WINDOWS = ("before-the-lock", "after-the-context-read-lock-free", "after-the-context-read")
+
+
+@pytest.fixture(params=WINDOWS)
+def window(request, seeded, monkeypatch):
+    """Where, inside one partial save, a second connection commits.
+
+    A partial save takes the config write lock as its first statement. ``before-the-lock`` is the window that exists on
+    every engine. ``after-the-context-read`` is the one a writer that takes no such lock (the scheduler, an untokened
+    save) still has on PostgreSQL, MariaDB and MySQL, where the lock is a row lock; on SQLite the lock statement takes the
+    database-wide write lock, so no one commits there and the variant is skipped. ``-lock-free`` runs the same window with
+    the lock statement replaced by a no-op, which is what keeps it reachable (and the recheck under test) on SQLite.
+    """
+    if request.param == "after-the-context-read" and seeded.sql_engine.dialect.name == "sqlite":
+        pytest.skip("sqlite: the save holds the database-wide write lock from its first statement, nothing commits inside it")
+    if request.param.endswith("lock-free"):
+        monkeypatch.setattr(seeded, "_lock_config_writes", lambda session_: True)
+    return request.param
+
+
+def _commit_in_window(monkeypatch, db, window, change):
+    if window != "before-the-lock":
+        return _commit_after_layering(monkeypatch, change)
+    original_lock = db._lock_config_writes
+
+    def lock_after_the_change(session_):
+        change()
+        return original_lock(session_)
+
+    monkeypatch.setattr(db, "_lock_config_writes", lock_after_the_change)
+
+
 def _commit_after_layering(monkeypatch, change):
     """Run ``change`` on a second connection right after the stored rows were read as context."""
     original = Database._layer_over_stored_global_values
@@ -211,7 +243,7 @@ def _commit_after_layering(monkeypatch, change):
     monkeypatch.setattr(Database, "_layer_over_stored_global_values", staticmethod(layered))
 
 
-def test_a_stored_row_updated_after_the_context_read_keeps_its_new_value_and_owner(seeded, monkeypatch):
+def test_a_stored_row_updated_after_the_context_read_keeps_its_new_value_and_owner(seeded, monkeypatch, window):
     add_global_value(seeded, setting_id="OTHER", value="old", method="ui")
 
     def update():
@@ -219,7 +251,7 @@ def test_a_stored_row_updated_after_the_context_read_keeps_its_new_value_and_own
             row = s.scalars(select(Global_values).filter_by(setting_id="OTHER")).one()
             row.value, row.method = "new", "ui"
 
-    _commit_after_layering(monkeypatch, update)
+    _commit_in_window(monkeypatch, seeded, window, update)
 
     assert isinstance(_save(seeded, PARTIAL, {"USE_REVERSE_PROXY": "yes"}), set)
 
@@ -227,14 +259,14 @@ def test_a_stored_row_updated_after_the_context_read_keeps_its_new_value_and_own
     assert _rows(seeded)[("USE_REVERSE_PROXY", 0)] == ("yes", "api")
 
 
-def test_a_stored_row_deleted_after_the_context_read_stays_deleted(seeded, monkeypatch):
+def test_a_stored_row_deleted_after_the_context_read_stays_deleted(seeded, monkeypatch, window):
     add_global_value(seeded, setting_id="OTHER", value="old", method="ui")
 
     def delete():
         with session(seeded) as s:
             s.query(Global_values).filter_by(setting_id="OTHER").delete()
 
-    _commit_after_layering(monkeypatch, delete)
+    _commit_in_window(monkeypatch, seeded, window, delete)
 
     assert isinstance(_save(seeded, PARTIAL, {"USE_REVERSE_PROXY": "yes"}), set)
 
@@ -282,14 +314,14 @@ def test_two_serial_resets_of_one_slot_keep_one_member(seeded, serial):
     assert len({key for key in _rows(seeded) if key[0].startswith("REVERSE_PROXY")}) == 1
 
 
-def test_a_sibling_that_still_anchors_the_slot_after_the_context_read_lets_the_reset_delete_its_row(seeded, monkeypatch):
+def test_a_sibling_that_still_anchors_the_slot_after_the_context_read_lets_the_reset_delete_its_row(seeded, monkeypatch, window):
     _seed_slot(seeded)
 
     def move_sibling():
         with session(seeded) as s:
             s.scalars(select(Global_values).filter_by(setting_id="REVERSE_PROXY_HOST")).one().value = "http://moved"
 
-    _commit_after_layering(monkeypatch, move_sibling)
+    _commit_in_window(monkeypatch, seeded, window, move_sibling)
 
     assert isinstance(_save(seeded, PARTIAL, {"REVERSE_PROXY_URL_1": "/"}), set)
 
@@ -358,7 +390,11 @@ def _write_order(db, action):
         text = statement.lstrip().upper()
         if text.startswith("UPDATE BW_PLUGINS"):
             seen.append("plugins")
-        elif "BW_GLOBAL_VALUES" in text.split("WHERE")[0] and text.startswith(("UPDATE", "DELETE", "INSERT")) or "FOR UPDATE" in text:
+        elif (
+            "BW_GLOBAL_VALUES" in text.split("WHERE")[0]
+            and text.startswith(("UPDATE", "DELETE", "INSERT"))
+            or ("FOR UPDATE" in text and "BW_METADATA" not in text)
+        ):
             seen.append("globals")
 
     event.listen(db.sql_engine, "before_cursor_execute", record)
@@ -394,8 +430,9 @@ def test_a_sibling_skipped_as_a_draft_does_not_anchor_the_slot(seeded):
     assert rows["REVERSE_PROXY_HOST"] == ("http://h", True)
 
 
-def test_a_refused_reset_takes_no_write_lock(seeded):
-    """A reset the caller may not make changes nothing, so it must not hold the database-wide sqlite write lock."""
+def test_a_refused_reset_changes_nothing_but_still_holds_the_write_lock(seeded):
+    """A partial save takes the config write lock first (to serialise with tokened saves), so even a reset the caller may
+    not make holds the database-wide sqlite write lock until its commit. The refused reset still changes nothing."""
     if seeded.sql_engine.dialect.name != "sqlite":
         pytest.skip("write lock probed through a second sqlite connection")
     _seed_slot(seeded, owner="scheduler")
@@ -419,7 +456,7 @@ def test_a_refused_reset_takes_no_write_lock(seeded):
     finally:
         event.remove(seeded.sql_engine, "commit", probe)
 
-    assert errors == []
+    assert errors == ["database is locked"]
     assert _rows(seeded)[("REVERSE_PROXY_URL", 1)] == ("/app", "scheduler")
 
 
@@ -460,20 +497,31 @@ def test_a_lock_conflict_that_repeats_returns_the_error_and_keeps_every_row(seed
 
 @contextmanager
 def _commit_before_the_first_write(db, change):
-    """Run ``change`` on a second connection after the save decided (per-key loop) and before it writes or locks anything."""
+    """Run ``change`` on a second connection after the save decided (per-key loop) and before it writes or locks anything.
+
+    The config write lock the save takes first (a ``FOR UPDATE`` of ``bw_metadata``) is not that write: it is a row lock a
+    writer without the lock does not wait for on PostgreSQL, MariaDB and MySQL, so the window after the decisions is still there. On
+    SQLite the lock statement takes the database-wide write lock and nothing can commit after it: the lock is replaced by a
+    no-op there, which keeps the recheck under test.
+    """
     fired = []
 
     def hook(conn, cursor, statement, parameters, context, executemany):
         text = statement.lstrip().upper()
-        if not fired and (text.startswith(("UPDATE", "DELETE", "INSERT")) or "FOR UPDATE" in text):
+        if not fired and not ("FOR UPDATE" in text and "BW_METADATA" in text) and (text.startswith(("UPDATE", "DELETE", "INSERT")) or "FOR UPDATE" in text):
             fired.append(True)  # ``change`` runs statements of its own
             change()
 
+    lock_free = db.sql_engine.dialect.name == "sqlite"
+    if lock_free:
+        db._lock_config_writes = lambda session_: True
     event.listen(db.sql_engine, "before_cursor_execute", hook)
     try:
         yield
     finally:
         event.remove(db.sql_engine, "before_cursor_execute", hook)
+        if lock_free:
+            del db._lock_config_writes
     assert fired, "the save never reached a write"
 
 
