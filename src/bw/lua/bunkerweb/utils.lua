@@ -762,9 +762,9 @@ utils.is_ip_whitelisted = function(ip, server_name, opts)
 		local cache = require("bunkerweb.cachestore"):new(false)
 		local ok_cache, cached
 		if local_only then
-			ok_cache, cached = cache:get_local_nolock("plugin_whitelist_" .. name .. "ip" .. ip)
+			ok_cache, cached = cache:get_local_nolock("plugin_whitelist:" .. name .. "/ip/" .. ip)
 		else
-			ok_cache, cached = cache:get("plugin_whitelist_" .. name .. "ip" .. ip)
+			ok_cache, cached = cache:get("plugin_whitelist:" .. name .. "/ip/" .. ip)
 		end
 		if not ok_cache then
 			return nil, "can't check whitelist cache : " .. cached
