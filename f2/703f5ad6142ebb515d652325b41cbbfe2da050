@@ -1,0 +1,24 @@
+tests/unit/linux/test_lxp_package_lifecycle.py
+  s_b53784aa59d6f4::t_c9cdb6e1f76882 642-651,655,658
+  s_b53784aa59d6f4::t_8e781b66944cf5 640-641,652-654,656-657,659-695
+src/linux/scripts/postinstall.sh
+  s_b53784aa59d6f4::t_1d4b3c7154514d 90,93-98,137,163,194,226,231,233,266,325
+src/linux/scripts/beforeInstall.sh
+  s_b53784aa59d6f4::t_6bb0d55eeeece9 45-52
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "f2703f5ad6142ebb515d652325b41cbbfe2da050",
+  "prompts": {},
+  "sessions": {
+    "s_b53784aa59d6f4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4643de09-a824-4be4-84b9-7aa1c84294da",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
