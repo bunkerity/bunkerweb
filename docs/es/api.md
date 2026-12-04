@@ -393,11 +393,11 @@ Desactiva docs o esquema poniendo sus URLs en `off|disabled|none|false|0`. Defin
   - Salud/acciones: `GET /instances/ping`, `GET /instances/{hostname}/ping`, `POST /instances/reload?test=yes|no`, `POST /instances/{hostname}/reload`, `POST /instances/stop`, `POST /instances/{hostname}/stop`.
 - **Global settings**
   - `GET /global_settings`: por defecto solo no-defaults; añade `full=true` para todos los ajustes, `methods=true` para incluir procedencia. Los ajustes secretos (contraseñas, claves privadas, tokens, credenciales dentro de URL) se enmascaran como `********` para un llamante que no puede escribirlos.
-  - `PATCH /global_settings`: upsert de globals propiedad de la API; claves de solo lectura se rechazan.
+  - `PATCH /global_settings`: upsert de globals propiedad de la API; claves de solo lectura se rechazan. Si otro guardado mantiene el bloqueo de la configuración, la API responde con `409`. No se ha guardado ningún cambio y se puede reenviar la petición.
 - **Services**
   - `GET /services`: lista servicios (incluye borradores por defecto).
   - `GET /services/{service}`: obtiene no-defaults o config completa (`full=true`); `methods=true` incluye procedencia. Los ajustes secretos se enmascaran como `********` para un llamante que no puede escribirlos, igual que en `GET /global_settings`.
-  - `POST /services`: crea un servicio (draft u online), define variables y actualiza `SERVER_NAME` de forma atómica.
+  - `POST /services`: crea un servicio (draft u online), define variables y actualiza `SERVER_NAME` de forma atómica. Si la configuración cambia entre la lectura y el guardado, `POST`, `PATCH`, `DELETE` y `convert` en `/services` hacen hasta tres intentos de guardado antes de responder con `409`. En ese caso no se ha guardado ningún cambio y se puede reenviar la petición. Si MariaDB o MySQL están bajo carga, cada uno de los tres intentos puede tener que esperar a que se libere el bloqueo.
   - `PATCH /services/{service}`: renombrar, actualizar variables, alternar draft. Al renombrar un servicio, sus configuraciones personalizadas, ajustes específicos y caché de trabajos pasan al nuevo nombre en la misma operación. Los permisos de API limitados al nombre anterior no se transfieren. Aquí no se pueden renombrar servicios definidos fuera de la API (entorno, autoconf o asistente).
   - `DELETE /services/{service}`: eliminar servicio y claves derivadas de config.
   - `POST /services/{service}/convert?convert_to=online|draft`: cambiar rápido entre draft/online.

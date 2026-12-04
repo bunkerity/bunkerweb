@@ -393,11 +393,11 @@ Désactivez docs ou schéma en mettant leurs URLs à `off|disabled|none|false|0`
   - Santé/actions : `GET /instances/ping`, `GET /instances/{hostname}/ping`, `POST /instances/reload?test=yes|no`, `POST /instances/{hostname}/reload`, `POST /instances/stop`, `POST /instances/{hostname}/stop`.
 - **Global settings**
   - `GET /global_settings` : par défaut uniquement les non-defaults ; ajoutez `full=true` pour tous les réglages, `methods=true` pour la provenance. Les réglages secrets (mots de passe, clés privées, jetons, identifiants dans les URL) sont masqués en `********` pour un appelant qui n'a pas le droit de les écrire.
-  - `PATCH /global_settings` : upsert des globals détenus par l’API ; les clés read-only sont rejetées.
+  - `PATCH /global_settings` : upsert des globals détenus par l’API ; les clés read-only sont rejetées. Si une autre opération détient le verrou de configuration, l’API renvoie `409`. Aucun changement n’a été enregistré et la requête peut être renvoyée.
 - **Services**
   - `GET /services` : lister les services (brouillons inclus par défaut).
   - `GET /services/{service}` : récupérer les non-defaults ou la config complète (`full=true`) ; `methods=true` inclut la provenance. Les réglages secrets sont masqués en `********` pour un appelant qui n'a pas le droit de les écrire, comme pour `GET /global_settings`.
-  - `POST /services` : créer un service (draft ou online), définir des variables et mettre à jour `SERVER_NAME` de façon atomique.
+  - `POST /services` : créer un service (draft ou online), définir des variables et mettre à jour `SERVER_NAME` de façon atomique. Si la configuration change entre sa lecture et son enregistrement, `POST`, `PATCH`, `DELETE` et `convert` sur `/services` font jusqu’à trois tentatives d’enregistrement avant de renvoyer `409`. Dans ce cas, aucun changement n’a été enregistré et la requête peut être renvoyée. Si MariaDB ou MySQL est sous forte charge, chacune des trois tentatives peut attendre la libération du verrou.
   - `PATCH /services/{service}` : renommer, mettre à jour les variables, basculer le draft. Un renommage déplace dans la même opération les configurations personnalisées, les paramètres par service et le cache des jobs vers le nouveau nom. Les permissions d'API limitées à l'ancien nom ne sont pas déplacées, et un service défini en dehors de l'API (environnement, autoconf, assistant) ne peut pas être renommé ici.
   - `DELETE /services/{service}` : supprimer le service et les clés dérivées de config.
   - `POST /services/{service}/convert?convert_to=online|draft` : bascule rapide draft/online.

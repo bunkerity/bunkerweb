@@ -75,6 +75,8 @@ def update_global_settings(payload: GlobalSettingsUpdate) -> JSONResponse:
 
     ret = get_db().save_config(to_set, "api", changed=True, skip_service_management=True, partial=True)
     if isinstance(ret, str):
+        if "modified by another change" in ret:  # a save holds the config write lock: nothing was saved, the caller can send it again
+            return JSONResponse(status_code=409, content={"status": "error", "message": ret})
         code = 400 if ret and ("read-only" in ret or "already exists" in ret or "doesn't exist" in ret) else (200 if ret == "" else 500)
         status = "success" if code == 200 else "error"
         return JSONResponse(status_code=code, content={"status": status, "message": ret} if status == "error" else {"status": status})

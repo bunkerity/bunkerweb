@@ -11,8 +11,12 @@ Every interleaving here is driven in a fixed order against a real ``Database``, 
 overlaps two real transactions on two connections and is paced by events, not by sleeps.
 """
 
+import json
+import subprocess
+import sys
 import threading
 from contextlib import contextmanager
+from pathlib import Path
 
 import pytest
 from sqlalchemy import event, func, select
@@ -34,6 +38,7 @@ pytestmark = pytest.mark.multiengine
 
 STALE = "was modified by another change"
 RETRYABLE = "modified by another change"  # what the API matches to answer 409, in both refusals
+REPO = Path(__file__).resolve().parents[3]
 
 
 @pytest.fixture
@@ -796,3 +801,106 @@ class TestDeadlockWithACustomConfigSave:
                 "job_cache": 0,
             }
             assert _count(seeded, Services, id="base.test") == 1
+
+
+ROUTER_SCRIPT = r"""
+import json, logging, sys, types
+repo, uri, mode = sys.argv[1], sys.argv[2], sys.argv[3]
+for path in ("src/api", "src/common/db", "src/common/utils", "src/common/api", "src/common/gen"):
+    sys.path.insert(0, f"{repo}/{path}")
+guard = types.ModuleType("app.auth.guard")
+guard.guard = lambda: None
+sys.modules["app.auth.guard"] = guard
+from Database import Database
+import app.routers.services as router
+from app.schemas import ServiceCreateRequest, ServiceUpdateRequest
+
+logger = logging.getLogger("router")
+logger.addHandler(logging.NullHandler())
+db = Database(logger, sqlalchemy_string=uri, log=False)
+router.get_db = lambda: db
+
+
+def create_late(name):
+    token = db.get_config_token()
+    conf = db.get_non_default_settings(methods=False, with_drafts=True)
+    conf[f"{name}_IS_DRAFT"] = "no"
+    conf[f"{name}_SERVER_NAME"] = name
+    conf[f"{name}_ALPHA_MS"] = "late"
+    conf["SERVER_NAME"] = " ".join(sorted(set(conf["SERVER_NAME"].split()) | {name}))
+    ret = db.save_config(conf, "api", changed=True, config_token=token)
+    assert isinstance(ret, set), ret
+
+
+calls = {"n": 0}
+original = db.is_valid_setting
+
+
+def overlapping_validation(*args, **kwargs):
+    # the window of the finding: a PATCH validates its variables between its snapshot and its save
+    if mode == "always" or calls["n"] == 0:
+        calls["n"] += 1
+        create_late(f"late{calls['n']}.test")
+    return original(*args, **kwargs)
+
+
+if mode == "deadlock":
+    # the engine aborts the first write of the save as a deadlock victim, once: the retry of the router must apply the PATCH
+    from sqlalchemy import event
+    from sqlalchemy.exc import OperationalError
+
+    class Deadlock(Exception):
+        pass
+
+    failed = []
+
+    def deadlock_once(conn, cursor, statement, parameters, context, executemany):
+        if not failed and statement.upper().startswith(("UPDATE BW_SERVICES_SETTINGS", "INSERT INTO BW_SERVICES_SETTINGS")):
+            failed.append(statement)
+            raise OperationalError(statement, {}, Deadlock(1213, "Deadlock found when trying to get lock; try restarting transaction"))
+
+    event.listen(db.sql_engine, "before_cursor_execute", deadlock_once)
+else:
+    db.is_valid_setting = overlapping_validation
+resp = router.update_service("base.test", ServiceUpdateRequest(variables={"ALPHA_MS": "patched"}))
+services = sorted(db.get_non_default_settings(methods=False, with_drafts=True)["SERVER_NAME"].split())
+print(json.dumps({"status": resp.status_code, "body": json.loads(resp.body), "services": services, "attempts": calls["n"], "readonly": db.readonly, "deadlocks": len(failed) if mode == "deadlock" else 0}))
+"""
+
+
+class TestApiRouterOverlap:
+    """``PATCH /services/{service}`` overlapped by a create, through the real router function."""
+
+    def _patch_while_another_save_creates(self, seeded, mode):
+        _create(seeded, "base.test")
+        run = subprocess.run(
+            [sys.executable, "-I", "-c", ROUTER_SCRIPT, str(REPO), seeded.database_uri, mode],
+            capture_output=True,
+            text=True,
+            timeout=120,
+        )
+        assert run.returncode == 0, run.stderr
+        return json.loads(run.stdout.strip().splitlines()[-1])
+
+    def test_an_overlapped_patch_keeps_the_created_service_and_is_applied(self, seeded):
+        result = self._patch_while_another_save_creates(seeded, "once")
+        assert result["status"] == 200, result
+        assert "late1.test" in result["services"], result
+        assert _alpha_ms(seeded, "base.test") == "patched"
+        assert _rows_of(seeded, "late1.test")["service"] == 1
+
+    def test_a_patch_that_keeps_losing_the_race_answers_409_and_loses_nothing(self, seeded):
+        result = self._patch_while_another_save_creates(seeded, "always")
+        assert result["status"] == 409, result
+        assert STALE in result["body"]["message"]
+        assert result["attempts"] == 3
+        assert {"late1.test", "late2.test", "late3.test"} <= set(result["services"]), result
+        assert _alpha_ms(seeded, "base.test") == "keepalive"
+
+    def test_a_patch_hit_by_a_deadlock_is_retried_and_applied(self, seeded):
+        """The engine aborts the save after the lock: the caller of the router sees the retry succeed, not a 500."""
+        result = self._patch_while_another_save_creates(seeded, "deadlock")
+        assert result["status"] == 200, result
+        assert result["deadlocks"] == 1
+        assert result["readonly"] is False
+        assert _alpha_ms(seeded, "base.test") == "patched"

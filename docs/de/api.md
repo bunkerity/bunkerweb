@@ -393,11 +393,11 @@ Docs oder Schema deaktivieren, indem die zugehörigen URLs auf `off|disabled|non
   - Health/Aktionen: `GET /instances/ping`, `GET /instances/{hostname}/ping`, `POST /instances/reload?test=yes|no`, `POST /instances/{hostname}/reload`, `POST /instances/stop`, `POST /instances/{hostname}/stop`.
 - **Global settings**
   - `GET /global_settings`: standardmäßig nur Nicht-Defaults; `full=true` für alle Settings, `methods=true` für Herkunft. Geheime Settings (Passwörter, private Schlüssel, Tokens, Zugangsdaten in URLs) werden für einen Aufrufer ohne Schreibrecht darauf als `********` maskiert.
-  - `PATCH /global_settings`: API-eigene Globals upserten; read-only Keys werden abgelehnt.
+  - `PATCH /global_settings`: API-eigene Globals upserten; read-only Keys werden abgelehnt. Hält ein anderer Speichervorgang die Konfigurationssperre, antwortet die API mit `409`. Es wurde nichts gespeichert. Die Anfrage kann erneut gesendet werden.
 - **Services**
   - `GET /services`: Dienste auflisten (Drafts standardmäßig enthalten).
   - `GET /services/{service}`: Nicht-Defaults oder volle Config holen (`full=true`); `methods=true` fügt Herkunft hinzu. Geheime Settings werden für einen Aufrufer ohne Schreibrecht darauf als `********` maskiert, wie bei `GET /global_settings`.
-  - `POST /services`: Dienst anlegen (Draft oder online), Variablen setzen und `SERVER_NAME`-Roster atomar aktualisieren.
+  - `POST /services`: Dienst anlegen (Draft oder online), Variablen setzen und `SERVER_NAME`-Roster atomar aktualisieren. Wurde die Konfiguration zwischen Lesen und Speichern geändert, antworten `POST`, `PATCH`, `DELETE` und `convert` unter `/services` nach höchstens drei Speicherversuchen mit `409`. Es wurde nichts gespeichert. Die Anfrage kann erneut gesendet werden. Bei hoher Last auf MariaDB oder MySQL kann jeder der drei Versuche auf die Sperre warten.
   - `PATCH /services/{service}`: umbenennen, Variablen updaten, Draft toggeln. Bei einer Umbenennung werden benutzerdefinierte Konfigurationen, dienstspezifische Einstellungen und der Job-Cache im selben Vorgang auf den neuen Namen übertragen. API-Berechtigungen für den alten Namen werden nicht übertragen. Dienste aus anderen Quellen (Umgebung, Autoconf, Assistent) lassen sich hier nicht umbenennen.
   - `DELETE /services/{service}`: Dienst und abgeleitete Config-Keys entfernen.
   - `POST /services/{service}/convert?convert_to=online|draft`: Draft/Online schnell umschalten.
