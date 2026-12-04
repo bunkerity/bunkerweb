@@ -861,7 +861,7 @@ Comment ça marche :
 
     ```yaml
     USE_AUTH_BASIC: "yes"
-    AUTH_BASIC_LOCATION: "/admin/"
+    AUTH_BASIC_LOCATION: "/admin"
     AUTH_BASIC_USER: "admin"
     AUTH_BASIC_PASSWORD: "secure_password"
     AUTH_BASIC_TEXT: "Admin Access Only"
