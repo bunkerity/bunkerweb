@@ -1,0 +1,41 @@
+tests/unit/api_app/test_route_behavior_contracts.py
+  s_8fd77d0d4f4728::t_8b271634dd9674 418,446,468-470,484-486
+docs/de/api.md
+  s_8fd77d0d4f4728::t_6ee9c2ee969774 396,400
+src/api/app/routers/global_settings.py
+  s_8fd77d0d4f4728::t_fe57d5249bf522 78-79
+src/api/app/routers/services.py
+  s_8fd77d0d4f4728::t_fe57d5249bf522 3-4,25-44,47-50,143-149,152-153,159-160,184,191,228,233,242,315,319,326,340,344,352,360
+docs/api.md
+  s_8fd77d0d4f4728::t_fe57d5249bf522 396
+  s_8fd77d0d4f4728::t_6ee9c2ee969774 400
+docs/fr/api.md
+  s_8fd77d0d4f4728::t_6ee9c2ee969774 396,400
+tests/unit/test_api_service_rename.py
+  s_8fd77d0d4f4728::t_8b271634dd9674 340-367,372,383,387-388
+  s_8fd77d0d4f4728::t_fa3727c239d122 337-339
+docs/es/api.md
+  s_8fd77d0d4f4728::t_6ee9c2ee969774 396,400
+docs/zh/api.md
+  s_8fd77d0d4f4728::t_6ee9c2ee969774 396,400
+tests/unit/api_app/test_global_settings_partial_patch_regression.py
+  s_8fd77d0d4f4728::t_8b271634dd9674 36-47
+tests/unit/db/test_save_config_stale_snapshot.py
+  s_8fd77d0d4f4728::t_8b271634dd9674 14-16,19,41,804-906
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "b6c7a80dc7e22e99533d530bed13746b5bc0cb5e",
+  "prompts": {},
+  "sessions": {
+    "s_8fd77d0d4f4728": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23d5e-4ba1-7d02-8303-3ff3fbba9cef",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
