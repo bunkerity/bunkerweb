@@ -66,6 +66,7 @@
 
 ## v1.6.18 - 2026/11/20
 
+- [BUGFIX] `scheduler`: generated custom configs end with a newline to prevent ModSecurity parser errors without changing stored content during rescans.
 - [BUGFIX] `ui`: when a template save fails, the template editor says whether the WAF or an expired session stopped it.
 - [BUGFIX] `ui`: easy mode keeps a value set back to the global default when a template sets another one on a new service.
 - [BUGFIX] `ui`: emptying an easy mode field that cannot be empty saves the setting default instead of rejecting the whole save.

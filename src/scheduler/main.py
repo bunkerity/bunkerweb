@@ -590,6 +590,12 @@ def custom_config_path(root: Path, config: Dict[str, Any]) -> Path:
     return root.joinpath(config["type"].replace("_", "-"), config.get("service_id") or "", f"{Path(config['name']).stem}.conf")
 
 
+def custom_config_file_data(data: bytes) -> bytes:
+    """Return the on-disk projection without changing the stored configuration."""
+    # ModSecurity includes need a line terminator to avoid parser errors across files.
+    return data + b"\n" if data and not data.endswith(b"\n") else data
+
+
 def generate_custom_configs(configs: Optional[List[Dict[str, Any]]] = None, *, original_path: Union[Path, str] = CUSTOM_CONFIGS_PATH, send: bool = True):
     if not isinstance(original_path, Path):
         original_path = Path(original_path)
@@ -639,7 +645,7 @@ def generate_custom_configs(configs: Optional[List[Dict[str, Any]]] = None, *, o
                 if custom_config["data"] or custom_config.get("method") == "manual":
                     tmp_path = custom_config_path(original_path, custom_config)
                     tmp_path.parent.mkdir(parents=True, exist_ok=True)
-                    _write_atomic(tmp_path, custom_config["data"])
+                    _write_atomic(tmp_path, custom_config_file_data(custom_config["data"]))
                     desired_perms = S_IRUSR | S_IWUSR | S_IRGRP  # 0o640
                     if tmp_path.stat().st_mode & 0o777 != desired_perms:
                         tmp_path.chmod(desired_perms)
@@ -1343,6 +1349,15 @@ def check_configs_changes(*, generate: bool = True) -> Optional[bool]:
                         in_db = True
                         if db_conf["template"]:
                             from_template = True
+                        # A generated terminator is not a manual edit. Keep the original
+                        # bytes (and checksum), including existing CRLF line endings.
+                        stored_data = db_conf.get("data")
+                        if isinstance(stored_data, bytes):
+                            projected = custom_config_file_data(stored_data)
+                            # read_text uses universal newline handling.
+                            if content.encode("utf-8") == projected.replace(b"\r\n", b"\n").replace(b"\r", b"\n"):
+                                content = stored_data
+                        break
 
                 if from_template or (not in_db and content.startswith("# CREATED BY ENV")):
                     saving = False
