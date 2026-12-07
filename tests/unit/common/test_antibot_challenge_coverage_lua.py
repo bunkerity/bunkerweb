@@ -20,6 +20,7 @@ end
 POST_ARGS, POST_ERR = {}, nil
 ngx.req.get_post_args = function(limit) assert(limit == 8) return POST_ARGS, POST_ERR end
 local utils = package.loaded["bunkerweb.utils"]
+utils.get_session = function() return SESSION end
 utils.rand = function(len, letters, alphabet)
     RAND_ARGS = { len = len, letters = letters, alphabet = alphabet }
     return string.rep(letters and "A" or "r", len)
@@ -38,7 +39,9 @@ package.loaded["resty.sha256"] = { new = function()
     local input = ""
     return { update = function(_, v) input = input .. v end, final = function() return SHA256(input) end }
 end }
-package.loaded["resty.string"] = { to_hex = function(v) return v end }
+package.loaded["resty.string"] = {
+    to_hex = function(v) return (v:gsub(".", function(c) return string.format("%02x", c:byte()) end)) end,
+}
 HTTP_CALLS, CLOSED = {}, 0
 LIVE_THREADS = 0
 local function resume_thread(thread)
@@ -125,7 +128,6 @@ package.loaded["resty.http"] = { new = function()
         set_timeout = function(_, timeout) assert(timeout > 0 and timeout <= 5000) end,
     }
 end }
-package.loaded["resty.ipmatcher"] = {}
 local view = package.loaded["resty.template"]
 view.new = function() return { render_file = view.render } end
 """
@@ -167,6 +169,39 @@ end
 
 def run(body):
     return run_module(MODULE, SELF + body, preamble=PREAMBLE)
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_solve_round_trip_on_issuing_service(kind):
+    out = run(f"""
+VARIABLES = new({to_lua(kind)}).variables
+VARIABLES.ANTIBOT_TIME_RESOLVE, VARIABLES.ANTIBOT_TIME_VALID = "30", "60"
+local saved
+SESSION = {{
+    get = function() return saved and json.decode(saved) end,
+    set = function(_, _, value) saved = json.encode(value) end,
+}}
+ngx.var.http_sec_fetch_mode = "navigate"
+local function request(uri, method)
+    return new_plugin(PLUGIN, {{ uri = uri, request_uri = uri, request_method = method }})
+end
+local start = request("/article", "GET"):access()
+local widget = request("/challenge", "GET")
+local solve = widget:access()
+if VARIABLES.USE_ANTIBOT ~= "cookie" then
+    assert(widget.ctx.bw.antibot_display_content and widget:content().ret)
+    BODY = "altcha=test"
+    POST_ARGS = {{ challenge = "970", captcha = "AAAAAA", token = "test", mcaptcha__token = "test", altcha = "test" }}
+    HTTP_BODY = '{{"verified":true,"apiKey":"altcha-site","valid":true,"success":true,"score":1}}'
+    solve = request("/challenge", "POST"):access()
+end
+local final = request("/article", "GET")
+emit({{ start = start, solve = solve, result = final:access(), updated = final.ctx.bw.sessions_updated }})
+""")
+    assert out["start"]["redirect"] == "/challenge?next=%2Farticle"
+    assert out["solve"]["redirect"] == "/article"
+    assert out["result"] == {"ret": True, "msg": "client already resolved the challenge"}
+    assert not out.get("updated")
 
 
 @pytest.mark.parametrize("kind", KINDS)
