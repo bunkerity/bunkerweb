@@ -23,7 +23,7 @@ for deps_path in [join(sep, "usr", "share", "bunkerweb", *paths) for paths in ((
 from sqlalchemy import inspect
 from sqlalchemy.engine.url import make_url
 
-from common_utils import acquire_db_lock as _acquire_db_lock, bytes_hash, DatabaseLockBusy, release_db_lock, safe_zip_extractall  # type: ignore  # noqa: F401
+from common_utils import acquire_db_lock as _acquire_db_lock, bytes_hash, DatabaseLockBusy, release_db_lock  # type: ignore  # noqa: F401
 from Database import Database  # type: ignore
 from logger import getLogger  # type: ignore
 from model import Base  # type: ignore
@@ -297,7 +297,7 @@ def check_backup_engine(backup_file: Path, database: str) -> str:
     return ""
 
 
-def restore_database(backup_file: Path, db: Database = None) -> Database:
+def restore_database(backup_file: Path, db: Database = None, *, rollback_file: Path = None) -> Database:
     """Restore the database from a backup."""
     db = db or Database(LOGGER)
     database_url = make_url(db.database_uri)
@@ -308,34 +308,29 @@ def restore_database(backup_file: Path, db: Database = None) -> Database:
         LOGGER.error(f"Refusing to restore {backup_file}, {refusal}. The database was left untouched")
         sys_exit(1)
 
-    Base.metadata.drop_all(db.sql_engine)
-
     if database == "sqlite":
-        db_path = Path(database_url.database)
-
-        # Clear the database
-        proc = run(
-            ["sqlite3", db_path.as_posix(), ".read", "/dev/null"],
-            stdout=PIPE,
-            stderr=PIPE,
-            env={"PATH": getenv("PATH", ""), "PYTHONPATH": getenv("PYTHONPATH", "")},
-        )
-
         LOGGER.info("Restoring the SQLite database ...")
-
-        tmp_file = Path(sep, "var", "tmp", "bunkerweb", backup_file.with_suffix(".sql").name)
-        with ZipFile(backup_file, "r") as zipf:
-            # Uncapped: the database is already cleared, so refusing a large (legitimate) dump here
-            # would lose it. The file is a local backup, not a download or an upload.
-            safe_zip_extractall(zipf, tmp_file.parent, capped=False)
-
-        proc = run(
-            ["sqlite3", db_path.as_posix(), f".read {tmp_file.as_posix()}"],
-            stdout=PIPE,
-            stderr=PIPE,
-            env={"PATH": getenv("PATH", ""), "PYTHONPATH": getenv("PYTHONPATH", "")},
-        )
-        tmp_file.unlink(missing_ok=True)
+        with TemporaryDirectory() as tmp_dir, closing(sqlite_connect(database_url.database)) as live:
+            staged = Path(tmp_dir, "restore.sqlite3")
+            # SQLite cannot copy pages of a different size into a WAL database.
+            page_size = live.execute("PRAGMA page_size").fetchone()[0]
+            with ZipFile(backup_file) as archive:
+                sql_file = archive.extract(backup_file.with_suffix(".sql").name, tmp_dir)
+            with open(sql_file, "rb") as sql:
+                proc = run(
+                    ["sqlite3", "-bail", "-cmd", f"PRAGMA page_size={page_size}", str(staged)],
+                    stdin=sql,
+                    stdout=PIPE,
+                    stderr=PIPE,
+                    env={"PATH": getenv("PATH", ""), "PYTHONPATH": getenv("PYTHONPATH", "")},
+                )
+            if proc.returncode == 0:
+                with closing(sqlite_connect(staged)) as source:
+                    if not source.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' LIMIT 1").fetchone():
+                        LOGGER.error("Refusing to restore an empty SQLite dump")
+                        sys_exit(1)
+                    # Replace the live contents atomically while preserving existing connections.
+                    source.backup(live)
     else:
         url = make_url(db.database_uri)
         db_user = url.username or ""
@@ -356,14 +351,23 @@ def restore_database(backup_file: Path, db: Database = None) -> Database:
 
             cmd.extend(mysql_connection_args(db_query_args, mariadb_client, mysql8_client=mysql8_client))
 
-            with ZipFile(backup_file, "r") as zipf:
-                proc = run(
-                    cmd,
-                    stdout=PIPE,
-                    stderr=PIPE,
-                    env={"PATH": getenv("PATH", ""), "PYTHONPATH": getenv("PYTHONPATH", ""), "MYSQL_PWD": db_password},
-                    input=zipf.read(backup_file.with_suffix(".sql").name),
-                )
+            def import_dump(path: Path):
+                with ZipFile(path) as archive:
+                    return run(
+                        cmd,
+                        stdout=PIPE,
+                        stderr=PIPE,
+                        env={"PATH": getenv("PATH", ""), "PYTHONPATH": getenv("PYTHONPATH", ""), "MYSQL_PWD": db_password},
+                        input=archive.read(path.with_suffix(".sql").name),
+                    )
+
+            proc = import_dump(backup_file)
+            if proc.returncode and rollback_file:
+                # MySQL and MariaDB commit DDL even when a later statement fails.
+                LOGGER.warning(f"Import failed, restoring the pre-restore database from {rollback_file}")
+                recovery = import_dump(rollback_file)
+                if recovery.returncode:
+                    LOGGER.error(f"Recovery from {rollback_file} failed: {recovery.stderr.decode(errors='replace')}")
         elif database == "postgresql":
             LOGGER.info("Restoring the PostgreSQL database ...")
 
@@ -427,7 +431,7 @@ def restore_database(backup_file: Path, db: Database = None) -> Database:
             return db
 
     if proc.returncode != 0:
-        LOGGER.error(f"Failed to restore the database: {proc.stderr.decode()}")
+        LOGGER.error(f"Failed to restore the database: {proc.stderr.decode(errors='replace')}")
         sys_exit(1)
 
     err = db.checked_changes(plugins_changes="all", value=True)
