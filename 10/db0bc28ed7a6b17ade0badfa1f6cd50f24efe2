@@ -1,0 +1,21 @@
+src/ui/app/routes/login.py
+  s_14e6aad9efffed::t_12d5f2d4ada661 10,15-18,43-45
+tests/unit/ui/routes/test_routes_login_logout_totp.py
+  s_14e6aad9efffed::t_ea1c45eee80a44 108-130
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "10db0bc28ed7a6b17ade0badfa1f6cd50f24efe2",
+  "prompts": {},
+  "sessions": {
+    "s_14e6aad9efffed": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6114a214-494a-467f-82a6-17a031b9d4fe",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
