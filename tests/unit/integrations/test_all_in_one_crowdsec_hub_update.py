@@ -3,7 +3,9 @@
 By default `cscli hub update` and collection upgrades only run once on startup in
 `entrypoint.sh`. Setting `CROWDSEC_HUB_AUTO_UPDATE=yes` enables the supervised
 `crowdsec-hub-update` program, which periodically runs `cscli hub update` and
-`cscli hub upgrade` and restarts only `crowdsec` when installed hub items changed.
+`cscli hub upgrade`, reapplies `CROWDSEC_DISABLE_PARSERS`, and restarts only
+`crowdsec` when hub items or data files changed (retaining pending restarts across
+cycles until a restart succeeds).
 
 These tests exercise the shipped script, supervisor unit, entrypoint helper, and
 Configurator allowlist against temporary files and stubbed binaries.
@@ -11,10 +13,11 @@ Configurator allowlist against temporary files and stubbed binaries.
 
 from pathlib import Path
 from re import DOTALL, MULTILINE, search
+from select import select
 from shutil import which
 from signal import SIGTERM
 from subprocess import PIPE, STDOUT, CompletedProcess, Popen, run
-from time import monotonic, sleep
+from time import monotonic
 
 import pytest
 
@@ -44,9 +47,28 @@ def call_configure(enabled: str, ini_file: Path, interval: str = "86400") -> Com
     return run(["bash", "-c", script, "bash", enabled, str(ini_file), interval], stdout=PIPE, stderr=STDOUT, text=True)
 
 
-def run_updater_function(prelude: str, invocation: str) -> CompletedProcess:
+def run_updater_function(prelude: str, invocation: str, env: dict = None) -> CompletedProcess:
     script = f'source "{UPDATER}"\n{prelude}\n{invocation}\n'
-    return run(["bash", "-c", script], stdout=PIPE, stderr=STDOUT, text=True)
+    return run(["bash", "-c", script], env=env, stdout=PIPE, stderr=STDOUT, text=True)
+
+
+def wait_for_output_line(proc: Popen, needle: str, timeout: float = 5.0) -> str:
+    """Read lines from proc.stdout until `needle` appears or timeout expires."""
+    assert proc.stdout is not None
+    deadline = monotonic() + timeout
+    captured = []
+    while monotonic() < deadline:
+        remaining = max(0.0, deadline - monotonic())
+        ready, _, _ = select([proc.stdout], [], [], remaining)
+        if not ready:
+            break
+        line = proc.stdout.readline()
+        if not line:
+            break
+        captured.append(line)
+        if needle in line:
+            return "".join(captured)
+    raise AssertionError(f"Timed out after {timeout}s waiting for {needle!r}; got: {''.join(captured)!r}")
 
 
 def test_supervisor_unit_is_disabled_by_default_and_uses_log_wrapper():
@@ -124,9 +146,11 @@ def test_resolve_hub_update_interval(raw, expected):
 def test_run_hub_update_restarts_crowdsec_when_items_change(tmp_path):
     calls_log = tmp_path / "calls.log"
     state_file = tmp_path / "state"
+    pending_file = tmp_path / "restart.pending"
     state_file.write_text("before", encoding="utf-8")
 
     prelude = f"""
+export CROWDSEC_HUB_PENDING_RESTART_FILE="{pending_file}"
 cscli() {{
     printf 'cscli %s\\n' "$*" >> "{calls_log}"
     case "$1 $2" in
@@ -144,6 +168,7 @@ supervisorctl() {{
 """
     result = run_updater_function(prelude, "run_hub_update")
     assert result.returncode == 0, result.stdout
+    assert not pending_file.exists()
     assert calls_log.read_text(encoding="utf-8").splitlines() == [
         "cscli hub update",
         "cscli hub list -o raw",
@@ -155,8 +180,10 @@ supervisorctl() {{
 
 def test_run_hub_update_skips_restart_when_already_up_to_date(tmp_path):
     calls_log = tmp_path / "calls.log"
+    pending_file = tmp_path / "restart.pending"
 
     prelude = f"""
+export CROWDSEC_HUB_PENDING_RESTART_FILE="{pending_file}"
 cscli() {{
     printf 'cscli %s\\n' "$*" >> "{calls_log}"
     if [ "$1 $2" = "hub list" ]; then
@@ -169,6 +196,7 @@ supervisorctl() {{
 """
     result = run_updater_function(prelude, "run_hub_update")
     assert result.returncode == 0, result.stdout
+    assert not pending_file.exists()
     assert calls_log.read_text(encoding="utf-8").splitlines() == [
         "cscli hub update",
         "cscli hub list -o raw",
@@ -177,10 +205,222 @@ supervisorctl() {{
     ]
 
 
-def test_run_hub_update_does_not_restart_when_cscli_fails(tmp_path):
+def test_run_hub_update_restarts_on_data_file_reload_message(tmp_path):
     calls_log = tmp_path / "calls.log"
+    pending_file = tmp_path / "restart.pending"
 
     prelude = f"""
+export CROWDSEC_HUB_PENDING_RESTART_FILE="{pending_file}"
+cscli() {{
+    printf 'cscli %s\\n' "$*" >> "{calls_log}"
+    case "$1 $2" in
+        "hub list")
+            printf 'same-state\\n'
+            ;;
+        "hub upgrade")
+            printf "Run 'sudo systemctl reload crowdsec' for the new configuration to be effective.\\n"
+            ;;
+    esac
+}}
+supervisorctl() {{
+    printf 'supervisorctl %s\\n' "$*" >> "{calls_log}"
+}}
+"""
+    result = run_updater_function(prelude, "run_hub_update")
+    assert result.returncode == 0, result.stdout
+    assert not pending_file.exists()
+    assert calls_log.read_text(encoding="utf-8").splitlines() == [
+        "cscli hub update",
+        "cscli hub list -o raw",
+        "cscli hub upgrade",
+        "cscli hub list -o raw",
+        "supervisorctl restart crowdsec",
+    ]
+
+
+def test_run_hub_update_retains_pending_restart_across_cycles_after_restart_failure(tmp_path):
+    calls_log = tmp_path / "calls.log"
+    state_file = tmp_path / "state"
+    pending_file = tmp_path / "restart.pending"
+    restart_attempts = tmp_path / "restart_attempts"
+    state_file.write_text("v1", encoding="utf-8")
+    restart_attempts.write_text("0", encoding="utf-8")
+
+    prelude = f"""
+export CROWDSEC_HUB_PENDING_RESTART_FILE="{pending_file}"
+cscli() {{
+    printf 'cscli %s\\n' "$*" >> "{calls_log}"
+    case "$1 $2" in
+        "hub list")
+            cat "{state_file}"
+            ;;
+        "hub upgrade")
+            if [ "$(cat "{state_file}")" = "v1" ]; then
+                printf 'v2\\n' > "{state_file}"
+            fi
+            ;;
+    esac
+}}
+supervisorctl() {{
+    printf 'supervisorctl %s\\n' "$*" >> "{calls_log}"
+    n=$(( $(cat "{restart_attempts}") + 1 ))
+    printf '%s' "$n" > "{restart_attempts}"
+    if [ "$n" -eq 1 ]; then
+        return 1
+    fi
+    return 0
+}}
+"""
+    # Cycle 1: upgrade changes v1 -> v2, restart fails -> pending marker remains set.
+    c1 = run_updater_function(prelude, "run_hub_update")
+    assert c1.returncode != 0
+    assert pending_file.exists()
+
+    # Cycle 2: no-op upgrade (v2 == v2), pending restart is retried and succeeds -> marker cleared.
+    c2 = run_updater_function(prelude, "run_hub_update")
+    assert c2.returncode == 0, c2.stdout
+    assert not pending_file.exists()
+
+    # Cycle 3: no-op upgrade with no pending marker -> no restart.
+    c3 = run_updater_function(prelude, "run_hub_update")
+    assert c3.returncode == 0, c3.stdout
+    assert not pending_file.exists()
+
+    restarts = [line for line in calls_log.read_text(encoding="utf-8").splitlines() if line == "supervisorctl restart crowdsec"]
+    assert len(restarts) == 2
+
+
+def test_run_hub_update_retains_pending_restart_when_post_upgrade_list_fails(tmp_path):
+    calls_log = tmp_path / "calls.log"
+    list_calls = tmp_path / "list_calls"
+    pending_file = tmp_path / "restart.pending"
+    list_calls.write_text("0", encoding="utf-8")
+
+    prelude = f"""
+export CROWDSEC_HUB_PENDING_RESTART_FILE="{pending_file}"
+cscli() {{
+    printf 'cscli %s\\n' "$*" >> "{calls_log}"
+    if [ "$1 $2" = "hub list" ]; then
+        n=$(( $(cat "{list_calls}") + 1 ))
+        printf '%s' "$n" > "{list_calls}"
+        if [ "$n" -eq 2 ]; then
+            return 1
+        fi
+        printf 'same-state\\n'
+    fi
+}}
+supervisorctl() {{
+    printf 'supervisorctl %s\\n' "$*" >> "{calls_log}"
+}}
+"""
+    c1 = run_updater_function(prelude, "run_hub_update")
+    assert c1.returncode != 0
+    assert pending_file.exists()
+
+    c2 = run_updater_function(prelude, "run_hub_update")
+    assert c2.returncode == 0, c2.stdout
+    assert not pending_file.exists()
+    assert "supervisorctl restart crowdsec" in calls_log.read_text(encoding="utf-8").splitlines()
+
+
+def test_run_hub_update_reapplies_disabled_parsers_before_final_list_and_restart(tmp_path):
+    calls_log = tmp_path / "calls.log"
+    state_file = tmp_path / "state"
+    parsers_file = tmp_path / "parsers"
+    pending_file = tmp_path / "restart.pending"
+    state_file.write_text("crowdsecurity/linux,enabled,0.4,desc,collections\n", encoding="utf-8")
+    parsers_file.write_text("name,status,version,description\ncrowdsecurity/syslog-logs,enabled,1.0,desc\n", encoding="utf-8")
+
+    prelude = f"""
+export CROWDSEC_HUB_PENDING_RESTART_FILE="{pending_file}"
+export CROWDSEC_DISABLE_PARSERS="crowdsecurity/geoip-enrich crowdsecurity/not-installed"
+cscli() {{
+    printf 'cscli %s\\n' "$*" >> "{calls_log}"
+    case "$1 $2" in
+        "hub list")
+            cat "{state_file}"
+            ;;
+        "hub upgrade")
+            printf 'crowdsecurity/linux,enabled,0.5,desc,collections\\ncrowdsecurity/geoip-enrich,enabled,0.5,desc,parsers\\n' > "{state_file}"
+            printf 'name,status,version,description\\ncrowdsecurity/syslog-logs,enabled,1.0,desc\\ncrowdsecurity/geoip-enrich,enabled,0.5,desc\\n' > "{parsers_file}"
+            ;;
+        "parsers list")
+            cat "{parsers_file}"
+            ;;
+        "parsers remove")
+            grep -v "^$3," "{state_file}" > "{state_file}.tmp" && mv "{state_file}.tmp" "{state_file}"
+            grep -v "^$3," "{parsers_file}" > "{parsers_file}.tmp" && mv "{parsers_file}.tmp" "{parsers_file}"
+            ;;
+    esac
+}}
+supervisorctl() {{
+    printf 'supervisorctl %s\\n' "$*" >> "{calls_log}"
+}}
+"""
+    result = run_updater_function(prelude, "run_hub_update")
+    assert result.returncode == 0, result.stdout
+    calls = calls_log.read_text(encoding="utf-8").splitlines()
+    assert calls == [
+        "cscli hub update",
+        "cscli hub list -o raw",
+        "cscli hub upgrade",
+        "cscli parsers list -o raw",
+        "cscli parsers remove crowdsecurity/geoip-enrich --force",
+        "cscli hub list -o raw",
+        "supervisorctl restart crowdsec",
+    ]
+    assert "crowdsecurity/geoip-enrich" not in state_file.read_text(encoding="utf-8")
+
+
+def test_run_hub_update_retains_pending_restart_after_partial_upgrade_failure(tmp_path):
+    calls_log = tmp_path / "calls.log"
+    state_file = tmp_path / "state"
+    pending_file = tmp_path / "restart.pending"
+    upgrade_calls = tmp_path / "upgrade_calls"
+    state_file.write_text("v1", encoding="utf-8")
+    upgrade_calls.write_text("0", encoding="utf-8")
+
+    prelude = f"""
+export CROWDSEC_HUB_PENDING_RESTART_FILE="{pending_file}"
+cscli() {{
+    printf 'cscli %s\\n' "$*" >> "{calls_log}"
+    case "$1 $2" in
+        "hub list")
+            cat "{state_file}"
+            ;;
+        "hub upgrade")
+            n=$(( $(cat "{upgrade_calls}") + 1 ))
+            printf '%s' "$n" > "{upgrade_calls}"
+            if [ "$n" -eq 1 ]; then
+                printf 'v2\\n' > "{state_file}"
+                return 1
+            fi
+            ;;
+    esac
+}}
+supervisorctl() {{
+    printf 'supervisorctl %s\\n' "$*" >> "{calls_log}"
+}}
+"""
+    # Cycle 1: upgrade writes v2 on disk then fails on trailing step -> pending marker set, no restart yet.
+    c1 = run_updater_function(prelude, "run_hub_update")
+    assert c1.returncode != 0
+    assert pending_file.exists()
+    assert "supervisorctl restart crowdsec" not in calls_log.read_text(encoding="utf-8").splitlines()
+
+    # Cycle 2: no-op upgrade succeeds -> pending restart is executed and marker cleared.
+    c2 = run_updater_function(prelude, "run_hub_update")
+    assert c2.returncode == 0, c2.stdout
+    assert not pending_file.exists()
+    assert "supervisorctl restart crowdsec" in calls_log.read_text(encoding="utf-8").splitlines()
+
+
+def test_run_hub_update_does_not_restart_when_cscli_fails(tmp_path):
+    calls_log = tmp_path / "calls.log"
+    pending_file = tmp_path / "restart.pending"
+
+    prelude = f"""
+export CROWDSEC_HUB_PENDING_RESTART_FILE="{pending_file}"
 cscli() {{
     printf 'cscli %s\\n' "$*" >> "{calls_log}"
     if [ "$1 $2" = "hub update" ]; then
@@ -193,6 +433,7 @@ supervisorctl() {{
 """
     result = run_updater_function(prelude, "run_hub_update")
     assert result.returncode != 0
+    assert not pending_file.exists()
     assert calls_log.read_text(encoding="utf-8").splitlines() == ["cscli hub update"]
 
 
@@ -205,7 +446,7 @@ def test_main_exits_promptly_on_sigterm():
         text=True,
     )
     try:
-        sleep(0.3)
+        wait_for_output_line(proc, "Started periodic CrowdSec hub updater", timeout=5.0)
         started = monotonic()
         proc.send_signal(SIGTERM)
         out, _ = proc.communicate(timeout=5)
