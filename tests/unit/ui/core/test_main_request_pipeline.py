@@ -233,6 +233,40 @@ class TestAuthenticatedSession:
         rule = re.search(r"\.flash-failover-message\s*\{([^}]*)\}", "".join(part.read_text() for part in OVERRIDES.glob("*.css")))
         assert rule and "white-space: pre-line" in rule.group(1), "a class: DOMPurify strips the style attribute from flash messages"
 
+    def test_a_per_instance_failover_state_is_shown_one_block_per_instance_with_every_line(self, um):
+        text = "(scheduler) - The configuration could not be confirmed.\n  bw3:5000 - busy\nbw1 - config check failed: bad <script>x</script>\n  nginx: test failed\nbw2 - other"
+        um.db.get_metadata.return_value = um.metadata(failover=True, failover_message=text)
+        client, _ = authed_env(um)
+        message = next(m for m in flashed(client) if "Failover Message" in m)
+        assert message.count("<div class='mb-1'>") == 3, "one block per entry"
+        for line in (
+            "bw1 - config check failed: bad &lt;script&gt;x&lt;/script&gt;",
+            "nginx: test failed",
+            "(scheduler) - The configuration could not be confirmed.",
+            "bw3:5000 - busy",
+            "bw2 - other",
+        ):
+            assert f">{line}</span>" in message, line
+        assert "<script>" not in message, "escaped"
+        assert "  nginx" not in message, "the storage indent is not shown"
+
+    def test_an_earlier_unparseable_failover_text_is_shown_as_it_is(self, um):
+        text = "bw1 - nginx: [emerg] bad directive\nin /etc/nginx/a.conf:3 <i>x</i>"
+        um.db.get_metadata.return_value = um.metadata(failover=True, failover_message=text)
+        client, _ = authed_env(um)
+        message = next(m for m in flashed(client) if "Failover Message" in m)
+        assert (
+            "<p class='p-0 m-0 fst-italic flash-failover-message'>bw1 - nginx: [emerg] bad directive\nin /etc/nginx/a.conf:3 &lt;i&gt;x&lt;/i&gt;</p>"
+            in message
+        )
+        assert "<div class='mb-1'>" not in message
+
+    def test_an_earlier_entry_next_to_instance_entries_reads_naturally(self, um):
+        um.db.get_metadata.return_value = um.metadata(failover=True, failover_message="(earlier) - old text\n  more old text\nbw1 - new")
+        client, _ = authed_env(um)
+        message = next(m for m in flashed(client) if "Failover Message" in m)
+        assert ">(earlier) - old text</span>" in message and ">more old text</span>" in message and ">bw1 - new</span>" in message
+
     def test_applied_changes_are_announced_once(self, um):
         um.data["CONFIG_CHANGED"] = True
         client, _ = authed_env(um)

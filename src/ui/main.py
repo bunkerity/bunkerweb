@@ -46,6 +46,7 @@ from jinja2 import ChoiceLoader, FileSystemLoader
 from werkzeug.routing.exceptions import BuildError
 
 from common_utils import get_version, is_newer_version_available  # type: ignore
+from reload_outcome import parse_failover_message  # type: ignore
 
 from app.html_pattern import v_safe_pattern
 from app.models.biscuit import BiscuitMiddleware, _internal_error_response
@@ -1286,6 +1287,26 @@ def _host_allowed(host: str, allowed: list) -> bool:
     return False
 
 
+def _failover_message_html(text: str) -> Markup:
+    """The stored failover state as banner HTML: one block per instance, one element per line, everything escaped.
+
+    Text that is not in the per-host format (written by an older scheduler) is shown as it is.
+    """
+    entries = parse_failover_message(text)
+    if not entries:
+        return Markup("<p class='p-0 m-0 fst-italic flash-failover-message'>{}</p>").format(text)
+    blocks = []
+    for host, message in entries.items():
+        first, *rest = message.split("\n")
+        lines = [f"{host} - {first}", *rest]
+        blocks.append(
+            Markup("<div class='mb-1'>{}</div>").format(
+                Markup("").join(Markup("<span class='d-block fst-italic'>{}</span>").format(line) for line in lines if line.strip())
+            )
+        )
+    return Markup("<div class='flash-failover-message'>{}</div>").format(Markup("").join(blocks))
+
+
 @app.before_request
 def before_request():
     # Skip the per-request lifecycle (UIData lock, CSP nonce, get_metadata) for static assets;
@@ -1436,8 +1457,8 @@ def before_request():
                 flash(
                     Markup("""<div class='d-flex flex-column'>
                         <h6 class='fw-bold mb-1'>Failover Message:</h6>
-                        <p class='p-0 m-0 fst-italic flash-failover-message'>{}</p>
-                    </div>""").format(metadata["failover_message"]),
+                        {}
+                    </div>""").format(_failover_message_html(metadata["failover_message"] or "")),
                     "error",
                     save=False,
                 )
