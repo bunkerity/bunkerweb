@@ -167,6 +167,9 @@ class SwarmController(Controller):
                 self._logger.info(f"Skipping Swarm config {getattr(config, 'name', config.id)} because of ignored labels")
                 continue
 
+            if self._namespaces and not any(labels.get("bunkerweb.NAMESPACE", "") == namespace for namespace in self._namespaces):
+                continue
+
             config_type = labels["bunkerweb.CONFIG_TYPE"]
             config_name = config.name
             if config_type not in self._supported_config_types:

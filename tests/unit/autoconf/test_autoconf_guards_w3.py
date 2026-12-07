@@ -6,6 +6,7 @@ import pytest
 from _autoconf_helpers import attach_log
 from gateway_fakes import backend, gw, route, served
 from kubernetes.client.exceptions import ApiException
+from test_swarm_controller_labels import build as swarm_build, service as swarm_service, swarm_config, swarm_env  # noqa: F401
 
 
 def stream_gateway(protocol):
@@ -61,3 +62,30 @@ def test_an_api_error_while_building_services_is_not_read_as_a_missing_object(ga
 
     with pytest.raises(ApiException):
         ctrl.get_services()
+
+
+# --- R4: Swarm configs honour NAMESPACES ----------------------------------------------------------------
+
+
+def test_swarm_configs_of_other_namespaces_are_ignored(swarm_env, fake_db):  # noqa: F811
+    """QAR Q8"""
+    swarm_env.setenv("NAMESPACES", "prod")
+    cfgs = [
+        swarm_config("mine", {"bunkerweb.CONFIG_TYPE": "http", "bunkerweb.NAMESPACE": "prod"}, b"mine"),
+        swarm_config("other", {"bunkerweb.CONFIG_TYPE": "http", "bunkerweb.NAMESPACE": "dev"}, b"other"),
+        swarm_config("none", {"bunkerweb.CONFIG_TYPE": "http"}, b"none"),
+    ]
+    ctrl = swarm_build(configs=cfgs)
+
+    assert ctrl.get_configs()["http"] == {"mine": b"mine"}
+    assert ctrl._SwarmController__swarm_configs == ["id-mine"]
+
+
+def test_swarm_configs_are_all_read_without_a_namespace_scope(swarm_env, fake_db):  # noqa: F811
+    cfgs = [
+        swarm_config("mine", {"bunkerweb.CONFIG_TYPE": "http", "bunkerweb.NAMESPACE": "prod"}, b"mine"),
+        swarm_config("none", {"bunkerweb.CONFIG_TYPE": "http"}, b"none"),
+    ]
+    ctrl = swarm_build(configs=cfgs)
+
+    assert ctrl.get_configs()["http"] == {"mine": b"mine", "none": b"none"}
