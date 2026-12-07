@@ -9,6 +9,7 @@ from app import login_throttle
 from app.dependencies import DB
 from app.utils import BISCUIT_PRIVATE_KEY_FILE, LOGGER, check_password, flash, loggable_username, _sanitize_internal_next
 from app.models.biscuit import BiscuitTokenFactory, PrivateKey
+from app.models.session_cookie import REMEMBER_ME_KEY
 
 login = Blueprint("login", __name__)
 
@@ -69,9 +70,12 @@ def login_page():
                 if always_remember:
                     LOGGER.info("ALWAYS_REMEMBER is set to yes, so the sessions will always be remembered")
                 session.permanent = True
+            # Read by the session cookie (models/session_cookie.py): only a remembered login gets a cookie that outlives the browser.
+            # The server-side session is permanent either way, so its lifetime and Flask-Login session protection are unchanged.
+            session[REMEMBER_ME_KEY] = remember_me
 
             # No remember= on purpose: the Flask-Login remember cookie is disabled (see main.py).
-            # "Remember me" is session.permanent above, i.e. a persistent server-side session.
+            # "Remember me" is REMEMBER_ME_KEY above, i.e. a persistent browser cookie.
             if not login_user(ui_user):
                 flash("Couldn't log you in, please try again", "error", save=False)
                 return (render_template("login.html", error="Couldn't log you in, please try again"),)
