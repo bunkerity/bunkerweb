@@ -7,6 +7,7 @@ no daemon, no host mutation, no sudo. BW_TEST_INSTALLER_DIR points the suite at 
 
 import os
 import re
+import stat
 import subprocess
 from pathlib import Path
 
@@ -66,3 +67,73 @@ def test_a_value_compose_keeps_whole_is_accepted(text, value):
         [BASH, "-c", f'{fn(text, "validate_docker_env_value")}\nvalidate_docker_env_value "$1"', "_", value], capture_output=True, text=True, check=False
     )
     assert out.returncode == 0, repr(value)
+
+
+# --------------------------------------------------------------------------- S17: pre-upgrade backup directory
+
+
+def _backup_harness(text, root, backup_directory=""):
+    code = fn(text, "_docker_upgrade_backup")
+    prep = fn(text, "_docker_prepare_backup_dir") if "_docker_prepare_backup_dir() {" in text else ""
+    code = code.replace("/var/tmp", f"{root}/var/tmp")
+    prep = prep.replace("/var/tmp", f"{root}/var/tmp")
+    return f"""
+        set -u
+        print_status() {{ echo "STATUS $*"; }}; print_warning() {{ echo "WARN $*"; }}; print_error() {{ echo "ERROR $*"; }}; print_step() {{ echo "STEP $*"; }}
+        UPGRADE_SCENARIO=yes AUTO_BACKUP=yes INTERACTIVE_MODE=no BACKUP_DIRECTORY={backup_directory!r}
+        _skip_backup_for_type() {{ return 1; }}
+        date() {{ echo 20261207-120000; }}
+        chown() {{ :; }}
+        _docker_compose() {{ case "$*" in "ps --services"*) echo bw-scheduler ;; "ps -q"*) echo cid123 ;; esac; return 0; }}
+        docker() {{ [ "$1" = cp ] && {{ echo zip > "${{3%.}}x.zip"; return 0; }}; return 0; }}
+        {prep}
+        {code}
+        _docker_upgrade_backup
+        echo "BACKUP_DIRECTORY=$BACKUP_DIRECTORY"
+    """
+
+
+def test_the_default_backup_directory_is_unpredictable_and_private(text, tmp_path):
+    (tmp_path / "var" / "tmp").mkdir(parents=True)
+    # What a local attacker would plant: the predictable name of an earlier installer, pointing at a victim directory.
+    victim = tmp_path / "victim"
+    victim.mkdir(mode=0o755)
+    os.chmod(victim, 0o755)
+    (tmp_path / "var" / "tmp" / "bunkerweb-backup-20261207-120000").symlink_to(victim)
+
+    out = bash(_backup_harness(text, tmp_path))
+
+    assert stat.S_IMODE(victim.stat().st_mode) == 0o755, "the installer must never chmod the target of a planted link"
+    assert out.returncode == 0, out.stdout + out.stderr
+    match = re.search(r"^BACKUP_DIRECTORY=(.*)$", out.stdout, re.M)
+    assert match, out.stdout
+    chosen = Path(match.group(1))
+    assert chosen.name != "bunkerweb-backup-20261207-120000", "the name must not be predictable"
+    assert chosen.parent == tmp_path / "var" / "tmp" and chosen.is_dir() and not chosen.is_symlink()
+    assert stat.S_IMODE(chosen.stat().st_mode) == 0o700
+    assert (chosen / "x.zip").exists()
+
+
+def test_an_operator_backup_directory_that_is_a_link_is_refused(text, tmp_path):
+    (tmp_path / "var" / "tmp").mkdir(parents=True)
+    victim = tmp_path / "victim"
+    victim.mkdir()
+    os.chmod(victim, 0o755)
+    link = tmp_path / "chosen"
+    link.symlink_to(victim)
+
+    out = bash(_backup_harness(text, tmp_path, backup_directory=str(link)))
+
+    assert out.returncode == 1, out.stdout + out.stderr
+    assert "Unable to create backup directory" in out.stdout
+    assert stat.S_IMODE(victim.stat().st_mode) == 0o755
+
+
+def test_an_operator_backup_directory_is_created_private(text, tmp_path):
+    (tmp_path / "var" / "tmp").mkdir(parents=True)
+    wanted = tmp_path / "nested" / "backups"
+
+    out = bash(_backup_harness(text, tmp_path, backup_directory=str(wanted)))
+
+    assert out.returncode == 0, out.stdout + out.stderr
+    assert stat.S_IMODE(wanted.stat().st_mode) == 0o700

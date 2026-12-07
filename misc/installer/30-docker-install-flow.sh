@@ -249,6 +249,20 @@ _skip_backup_for_type() {
     esac
 }
 
+# The pre-upgrade backup directory: private (0700) and owned by this user, never one somebody else prepared.
+# Default: a fresh mktemp -d under /var/tmp, whose name cannot be guessed or pre-created. An operator-chosen path is
+# created if missing and must then be a real directory (no link: chmod would follow it) owned by this user.
+_docker_prepare_backup_dir() {
+    if [ -z "$BACKUP_DIRECTORY" ]; then
+        BACKUP_DIRECTORY=$(mktemp -d "/var/tmp/bunkerweb-backup-$(date +%Y%m%d-%H%M%S).XXXXXX" 2>/dev/null) || return 1
+        return 0
+    fi
+    mkdir -p -- "$BACKUP_DIRECTORY" 2>/dev/null || return 1
+    [ -d "$BACKUP_DIRECTORY" ] && [ ! -L "$BACKUP_DIRECTORY" ] || return 1
+    [ "$(stat -c %u -- "$BACKUP_DIRECTORY" 2>/dev/null)" = "$(id -u)" ] || return 1
+    chmod 700 -- "$BACKUP_DIRECTORY"
+}
+
 # Pre-upgrade database backup for a Docker stack — the counterpart of
 # perform_upgrade_backup() on the Linux side. Runs bwcli inside the scheduler
 # container and copies the archive out onto the host.
@@ -282,12 +296,10 @@ _docker_upgrade_backup() {
         exit 1
     fi
 
-    [ -z "$BACKUP_DIRECTORY" ] && BACKUP_DIRECTORY="/var/tmp/bunkerweb-backup-$(date +%Y%m%d-%H%M%S)"
-    mkdir -p "$BACKUP_DIRECTORY" 2>/dev/null || {
-        print_error "Unable to create backup directory $BACKUP_DIRECTORY."
+    _docker_prepare_backup_dir || {
+        print_error "Unable to create backup directory ${BACKUP_DIRECTORY:-under /var/tmp}: it must be a real directory owned by the user running the installer, not a link."
         exit 1
     }
-    chmod 700 "$BACKUP_DIRECTORY" 2>/dev/null || true
     print_step "💾 Creating pre-upgrade backup in $BACKUP_DIRECTORY"
 
     # -d is mandatory and BACKUP_DIRECTORY must NOT be exported into the
