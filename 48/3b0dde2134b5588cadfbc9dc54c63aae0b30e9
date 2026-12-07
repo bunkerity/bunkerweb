@@ -1,0 +1,46 @@
+tests/ui/instances.yml
+  s_b9eb3a1a3f9fe1::t_e88d58c0eb73a7 50-59
+tests/unit/ui/core/test_instances_last_reload_error.py
+  s_b9eb3a1a3f9fe1::t_81ff3cd9c56f04 1-131
+src/ui/app/static/locales/fr.json
+  s_b9eb3a1a3f9fe1::t_12daf39d1aab2e 1398,1495,1889
+src/ui/app/templates/instances.html
+  s_b9eb3a1a3f9fe1::t_1e95d8e48f03cc 99-102,147-152
+  s_c3ce6055ff4efe::t_40dcabefb05539 97-98
+tests/unit/ui/routes/test_routes_home_and_instances.py
+  s_b9eb3a1a3f9fe1::t_425d90191b1cf9 97-98
+src/ui/app/utils.py
+  s_b9eb3a1a3f9fe1::t_10bd5752d04efb 134
+src/ui/app/static/locales/en.json
+  s_b9eb3a1a3f9fe1::t_12daf39d1aab2e 1398,1495,1889
+src/ui/app/routes/instances.py
+  s_b9eb3a1a3f9fe1::t_1519a4032af7c5 26
+src/ui/app/models/instance.py
+  s_b9eb3a1a3f9fe1::t_1519a4032af7c5 21,146,151,158,163,173,631-644,646-647,664
+src/ui/app/static/js/pages/instances.js
+  s_b9eb3a1a3f9fe1::t_eec0e4f68466ce 472
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "483b0dde2134b5588cadfbc9dc54c63aae0b30e9",
+  "prompts": {},
+  "sessions": {
+    "s_b9eb3a1a3f9fe1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "81dfc5f8-af2c-4a04-bdcd-d3eae7e7d9bd",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_c3ce6055ff4efe": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2129fe03-d9be-47e5-bc2f-c79952f5c39b",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
