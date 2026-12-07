@@ -25,6 +25,18 @@ def server_name_conflict(services: list[dict], server_name: str, ignore: Optiona
     return None
 
 
+def service_prefix_conflict(services: list[dict], server_name: str) -> Optional[str]:
+    """Error message when the service ID (first server name) and an existing one overlap as `<id>_` setting prefixes (`app` / `app_api`)."""
+    name = next(iter(server_name.split()), "")
+    if not name:
+        return None
+    for service in services:
+        other = next(iter(service["SERVER_NAME"].split()), "")
+        if other and other != name and (name.startswith(f"{other}_") or other.startswith(f"{name}_")):
+            return f"Service IDs {name} and {other} share a settings prefix"
+    return None
+
+
 class Config:
     def __init__(self, db, data) -> None:
         self.__settings = json_loads(Path(sep, "usr", "share", "bunkerweb", "settings.json").read_text(encoding="utf-8"))
@@ -325,6 +337,9 @@ class Config:
             config_token = self.__db.get_config_token()
         services = self.get_services(methods=False, with_drafts=True)
         conflict = server_name_conflict(services, variables["SERVER_NAME"])
+        if conflict:
+            return conflict, 1
+        conflict = service_prefix_conflict(services, variables["SERVER_NAME"])
         if conflict:
             return conflict, 1
 

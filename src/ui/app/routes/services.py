@@ -355,6 +355,12 @@ def services_service_page(service: str):
             source_services = ()
             saved_draft_keys = ()
 
+        if service == "new":
+            name = _first_service_id(variables.get("SERVER_NAME"))
+            for other in services:
+                if name and (name.startswith(f"{other}_") or other.startswith(f"{name}_")):
+                    return handle_error(f"Service IDs {name} and {other} share a settings prefix", "services")
+
         is_draft = variables.pop("IS_DRAFT", "no") == "yes"
 
         draft_settings = None

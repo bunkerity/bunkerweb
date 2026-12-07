@@ -10,6 +10,7 @@ Everything runs against a real ``Database`` and the real ``Config.gen_conf``; th
 at the exact point between the route's snapshot and its save, no thread or timing involved.
 """
 
+import io
 from unittest.mock import Mock
 
 import pytest
@@ -197,3 +198,33 @@ def test_mixed_bulk_delete_is_atomic(real, monkeypatch, concurrent):
         assert real.h.data["CONFIG_CHANGED"] is False
     else:
         assert any(kind == "success" for _, kind in real.queued()), real.queued()
+
+
+@pytest.mark.parametrize("existing,requested", [("app", "app_api"), ("app_api", "app")])
+def test_create_refuses_overlapping_service_ids(real, existing, requested):
+    real.add_service(existing)
+    add_service_setting(real.db, service_id=existing, setting_id="ALPHA_MS", value="original", method="ui")
+    before = real.db.get_non_default_settings(methods=False, with_drafts=True)
+    client = real.h.client()
+
+    client.post("/services/new", data={"csrf_token": "t", "SERVER_NAME": requested, "ALPHA_MS": "new"})
+
+    assert any(kind == "error" and requested in text and existing in text and "prefix" in text for text, kind in real.h.flashes(client))
+    assert [row["id"] for row in real.db.get_services(with_drafts=True)] == [existing]
+    assert real.db.get_non_default_settings(methods=False, with_drafts=True) == before
+
+
+@pytest.mark.parametrize("existing,requested", [("app", "app_api"), ("app_api", "app")])
+def test_import_refuses_overlapping_service_ids(real, existing, requested):
+    real.add_service(existing)
+    before = real.db.get_non_default_settings(methods=False, with_drafts=True)
+
+    real.h.client().post(
+        "/services/import",
+        data={"services_file": (io.BytesIO(f"imp_SERVER_NAME={requested}\n".encode()), "services.env")},
+        content_type="multipart/form-data",
+    )
+
+    assert any(kind == "error" and requested in text and existing in text and "prefix" in text for text, kind in real.queued()), real.queued()
+    assert [row["id"] for row in real.db.get_services(with_drafts=True)] == [existing]
+    assert real.db.get_non_default_settings(methods=False, with_drafts=True) == before

@@ -198,6 +198,10 @@ def create_service(req: ServiceCreateRequest) -> JSONResponse:
     if name in existing:
         return JSONResponse(status_code=400, content={"status": "error", "message": f"Service {name} already exists"})
 
+    for other in existing:
+        if name.startswith(f"{other}_") or other.startswith(f"{name}_"):
+            return JSONResponse(status_code=400, content={"status": "error", "message": f"Service IDs {name} and {other} share a settings prefix"})
+
     # Draft flag
     conf[f"{name}_IS_DRAFT"] = "yes" if req.is_draft else "no"
 
