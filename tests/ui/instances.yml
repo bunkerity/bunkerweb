@@ -18,6 +18,13 @@ actions:
         next_page: "instances"
         username: "admin"
         password: "P@ssw0rd"
+
+      # The instances table is filled
+      assert_instances_rows:
+        type: access
+        page: "instances"
+        expect_rows: "instances"
+        sleep: 1.0
       create_instance:
         type: create
         item: "instance"
