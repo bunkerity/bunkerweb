@@ -89,3 +89,14 @@ def test_swarm_configs_are_all_read_without_a_namespace_scope(swarm_env, fake_db
     ctrl = swarm_build(configs=cfgs)
 
     assert ctrl.get_configs()["http"] == {"mine": b"mine", "none": b"none"}
+
+
+def test_a_swarm_task_without_a_node_is_skipped(swarm_env):  # noqa: F811
+    tasks = [
+        {"ID": "pending", "DesiredState": "running", "Status": {"State": "pending"}},
+        {"ID": "t", "NodeID": "n", "DesiredState": "running", "Status": {"State": "running"}},
+    ]
+    bw = swarm_service("bw", {"bunkerweb.INSTANCE": "yes"}, env=[], tasks=tasks, sid="bw1")
+    ctrl = swarm_build({"bunkerweb.INSTANCE": [bw]})
+
+    assert [i["name"] for i in ctrl.get_instances()] == ["t"]

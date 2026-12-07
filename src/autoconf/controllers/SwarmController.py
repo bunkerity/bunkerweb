@@ -131,6 +131,9 @@ class SwarmController(Controller):
         for task in controller_instance.tasks():
             if task["DesiredState"] != "running":
                 continue
+            if not task.get("NodeID"):
+                # still unassigned: no hostname to reach yet, the next reconcile picks it up
+                continue
             instances.append(
                 {
                     "name": task["ID"],
