@@ -1,0 +1,21 @@
+src/common/core/blacklist/ui/actions.py
+  s_5910e542caa41b::t_c1a0865c5c6ff3 43-49,56-58
+tests/unit/ui/core_plugins/test_small_plugin_dashboards.py
+  s_5910e542caa41b::t_bc71c5e7551a69 44-54
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "5e66014f49529321a22afadb9f19c9ffa3c562fd",
+  "prompts": {},
+  "sessions": {
+    "s_5910e542caa41b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "77bc2677-fe3e-4964-abce-8aaa05b59b93",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
