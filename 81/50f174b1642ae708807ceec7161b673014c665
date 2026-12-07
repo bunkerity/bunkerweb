@@ -1,0 +1,22 @@
+tests/unit/linux/test_install_rc1620_fixes.py
+  s_4afd91e2e62629::t_126b45878896d1 140-147,149-151,153-161,163-165,167-168
+  s_4afd91e2e62629::t_5cb1feff0647ff 148,152,162,166
+misc/installer/30-docker-install-flow.sh
+  s_4afd91e2e62629::t_2550dd87b5c69e 164-167
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "8150f174b1642ae708807ceec7161b673014c665",
+  "prompts": {},
+  "sessions": {
+    "s_4afd91e2e62629": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aafc3d93-1651-4903-ae51-8ed3e6c6dc53",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
