@@ -818,7 +818,8 @@
       "hostname_special_chars": "プロトコルとポートの指定に使えるのは `/` と `:` だけです。",
       "multivalue_separator": "値の区切り:",
       "permanent_ban": "オンにすると、手動で解除するまで遮断は期限切れになりません",
-      "photo_extensions": "JPG、GIF、PNG を利用できます。最大サイズ: 800KB。"
+      "photo_extensions": "JPG、GIF、PNG を利用できます。最大サイズ: 800KB。",
+      "service_template": "テンプレートは、このサービスのデフォルト値のセットです。サービスに設定した値はテンプレートより優先されます。"
     },
     "label": {
       "2fa_code": "2FA コード",
@@ -886,7 +887,9 @@
       "zerossl_api_retry": "ZeroSSL API の再試行回数",
       "zerossl_api_retry_delay": "ZeroSSL API の再試行間隔",
       "zerossl_api_connect_timeout": "ZeroSSL API の接続タイムアウト",
-      "zerossl_api_max_time": "ZeroSSL API の最大時間"
+      "zerossl_api_max_time": "ZeroSSL API の最大時間",
+      "service_template": "テンプレート",
+      "no_template": "テンプレートなし"
     },
     "placeholder": {
       "2fa_code": "コードを入力",
@@ -1025,11 +1028,16 @@
       "crowdsec_unban_management_missing": "次の接続に CrowdSec の管理用認証情報がありません: {{connections}}",
       "crowdsec_unban_unavailable": "次の CrowdSec 接続を確認できませんでした: {{connections}}",
       "update_duration_alert": "選択した遮断の新しい期間を選んでください:",
-      "update_filtered_duration_alert": "一致する遮断 {{count}} 件すべての新しい期間を選んでください:"
+      "update_filtered_duration_alert": "一致する遮断 {{count}} 件すべての新しい期間を選んでください:",
+      "template_change": "このサービスのテンプレートを「{{previous}}」から「{{next}}」に変更しますか？サービス自身が設定していない項目は「{{next}}」の値になります。",
+      "template_change_none": "このサービスからテンプレート「{{previous}}」を外しますか？サービス自身が設定していない項目はデフォルト値になります。",
+      "template_change_discard": "このテンプレートでページを再読み込みします。入力して保存していない値は失われます。",
+      "template_reload": "選択したテンプレートをこのモードで表示するため、ページを再読み込みします：{{next}}。"
     },
     "button": {
       "fetch_global_settings_confirm": "グローバル設定を適用",
-      "reset_template_confirm": "テンプレート設定をリセット"
+      "reset_template_confirm": "テンプレート設定をリセット",
+      "template_change_confirm": "テンプレートを変更"
     },
     "section": {
       "ban_details": "遮断の詳細",
@@ -1061,7 +1069,8 @@
       "recovery_codes": "リカバリーコード",
       "reset_template_config": "テンプレート設定をリセットしますか？",
       "server_name_not_unique": "サーバー名が重複しています",
-      "update_duration": "遮断期間を更新"
+      "update_duration": "遮断期間を更新",
+      "template_change": "テンプレートを変更しますか？"
     }
   },
   "mode": {
@@ -1443,7 +1452,8 @@
     "unique_server_name": "一意のサーバー名",
     "up": "稼働",
     "yes": "はい",
-    "not_applicable": "該当なし"
+    "not_applicable": "該当なし",
+    "template_required": "かんたんモードにはテンプレートが必要です。上のテンプレート選択で選ぶか、詳細モードまたはRawモードでこのサービスを編集してください。テンプレートを選ぶまで、かんたんモードからは何も保存されません。"
   },
   "step": {
     "next": "次へ",
@@ -1980,7 +1990,8 @@
     "zerossl_api_retry_delay": "ZeroSSL API の再試行間隔（秒）です。",
     "zerossl_api_connect_timeout": "ZeroSSL API 呼び出しの接続タイムアウト（秒）です。",
     "zerossl_api_max_time": "各 ZeroSSL API リクエストの合計最大時間（秒）です。",
-    "readonly_mode": "読み取り専用モードではこの操作はできません。"
+    "readonly_mode": "読み取り専用モードではこの操作はできません。",
+    "template_selector_locked": "このサービスのテンプレートは「{{method}}」で管理されているため、ここでは変更できません。"
   },
   "totp": {
     "prompt": "TOTP コードを入力してください。"

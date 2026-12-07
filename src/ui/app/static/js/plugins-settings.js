@@ -435,9 +435,31 @@ $(document).ready(() => {
     JSON.parse($("#raw-draft-settings").val() || "[]"),
   );
 
-  if (!currentTemplate) currentTemplate = usedTemplate;
+  // "No template" is an answer of the service page, not a missing value.
+  if (!currentTemplate && !$("#selected-template").length)
+    currentTemplate = usedTemplate;
   if (!currentMode) currentMode = "easy";
   if (!currentType) currentType = "all";
+
+  // The template is one choice for the whole page, shown by #template-selector
+  // and kept in step with the cards of Easy. Advanced and Raw are rendered by
+  // the server for `renderedTemplate`; when the choice moves away from it they
+  // are rendered again (page reload) before they are shown.
+  const isNewOrClonePage = window.location.pathname.endsWith("/new");
+  const isCreatePage =
+    isNewOrClonePage &&
+    !new URLSearchParams(window.location.search).get("clone");
+  const renderedTemplate = currentTemplate;
+  const $templateSelector = $("#template-selector");
+  // Values of the template the panes of a new service or a clone were rendered with.
+  let templateValues = {};
+  try {
+    templateValues = JSON.parse($("#template-values").val() || "{}");
+  } catch (err) {
+    templateValues = {};
+  }
+  // Set by a real edit of the form, to warn before a reload throws it away.
+  let formDirty = false;
 
   const $serviceMethodInput = $("#service-method");
   const $pluginTypeSelect = $("#plugin-type-select");
@@ -529,24 +551,26 @@ $(document).ready(() => {
       newUrl.hash = "";
     }
 
+    // The page init rewrites the URL it was loaded on: no history entry for that.
+    if (newUrl.toString() === window.location.href) return;
     history.pushState(params, document.title, newUrl.toString());
+  };
+
+  // The URL names the template only when the server would not pick it by itself:
+  // the stored one for a service, `low` on Easy for a new service, none otherwise.
+  const urlTemplateParam = (mode) => {
+    const routeDefault = !isCreatePage
+      ? usedTemplate
+      : mode === "easy"
+        ? "low"
+        : "";
+    return currentTemplate === routeDefault ? null : currentTemplate;
   };
 
   const updateTemplateUrl = (templateId, { clearType = false } = {}) => {
     const params = {};
     if (clearType) params.type = null;
-
-    const normalizedTemplate = normalizeTemplateId(templateId);
-    if (
-      currentMode === "easy" &&
-      normalizedTemplate &&
-      normalizedTemplate !== "low"
-    ) {
-      params.template = normalizedTemplate;
-    } else {
-      params.template = null;
-    }
-
+    params.template = urlTemplateParam(currentMode);
     updateUrlParams(params);
   };
 
@@ -555,6 +579,18 @@ $(document).ready(() => {
     if ($button.length) {
       $button.tab("show");
     }
+  };
+
+  const hasEasyPane = (templateId) =>
+    templateId !== "" && getTemplateContainer(templateId).length > 0;
+
+  // Selector and Easy notice follow `currentTemplate`, whoever changed it.
+  const syncTemplateSelector = () => {
+    $templateSelector.val(currentTemplate);
+    $("#easy-template-required").toggleClass(
+      "d-none",
+      hasEasyPane(currentTemplate),
+    );
   };
 
   const setCurrentTemplate = (templateId, { clearType = false } = {}) => {
@@ -568,7 +604,22 @@ $(document).ready(() => {
     if ($selectedTemplateField.length)
       $selectedTemplateField.val(currentTemplate);
 
+    syncTemplateSelector();
     updateTemplateUrl(currentTemplate, { clearType });
+  };
+
+  // "No template": Easy has no pane to show, so none of its cards stays selected.
+  const clearCurrentTemplate = () => {
+    currentTemplate = "";
+    $("#selected-template").val("");
+    $('#navs-modes-easy .tab-pane[id^="navs-templates-"]').removeClass(
+      "show active",
+    );
+    $("#templates-dropdown-menu button[data-template-id]")
+      .removeClass("active")
+      .attr("aria-selected", "false");
+    syncTemplateSelector();
+    updateTemplateUrl("", { clearType: true });
   };
 
   setCurrentTemplate(currentTemplate);
@@ -581,8 +632,7 @@ $(document).ready(() => {
     params.mode = currentMode;
     if (currentMode === "advanced" && currentType !== "all")
       params.type = currentType;
-    if (currentMode === "easy" && currentTemplate !== "low")
-      params.template = currentTemplate;
+    params.template = urlTemplateParam(currentMode);
 
     // If "easy" is selected, remove the "mode" parameter
     if (currentMode === "easy") {
@@ -595,7 +645,6 @@ $(document).ready(() => {
       }
 
       // If another mode is selected, update the "mode" parameter
-      params.template = null; // Remove the template parameter
       if (currentMode === "advanced" && currentPlugin !== "general") {
         // Update the URL hash to the current plugin (e.g., #plugin-name)
         window.location.hash = currentPlugin;
@@ -1173,6 +1222,14 @@ $(document).ready(() => {
       if (isEasy && isNewPlainService) {
         const templateValue = templateValueOf($input);
         if (templateValue !== undefined) original = templateValue;
+      } else if (
+        !isEasy &&
+        isNewOrClonePage &&
+        Object.hasOwn(templateValues, $input.attr("name"))
+      ) {
+        // Advanced shows the template's values, and a field left out of the post
+        // resolves to the template's value, as in Easy.
+        original = templateValues[$input.attr("name")];
       }
       if (original === undefined) return false;
       return String(currentValue) === String(original);
@@ -1273,7 +1330,9 @@ $(document).ready(() => {
     let redacted = redaction?.value === "yes";
 
     if (currentMode === "easy") {
-      appendHiddenInput(form, "USE_TEMPLATE", currentTemplate);
+      // A locked selector means the template is managed elsewhere and not editable.
+      if (!$templateSelector.prop("disabled"))
+        appendHiddenInput(form, "USE_TEMPLATE", currentTemplate);
 
       const templateContainer = getTemplateContainer(currentTemplate);
       addChildrenToForm(form, templateContainer, true);
@@ -1342,10 +1401,21 @@ $(document).ready(() => {
         seenRawKeys.add(key);
         return true;
       });
+      // An untouched value of the template is supplied by the template itself.
+      const isUntouchedTemplateValue = ({ key, value }) =>
+        isNewOrClonePage &&
+        !rawDraftSettings.has(key) &&
+        Object.hasOwn(templateValues, key) &&
+        templateValues[key] === value;
+      // The server rejects a present key that was not posted: list only the posted lines.
       appendHiddenInput(
         form,
         "RAW_PRESENT_SETTINGS",
-        JSON.stringify([...seenRawKeys]),
+        JSON.stringify(
+          rawEntries
+            .filter((entry) => !isUntouchedTemplateValue(entry))
+            .map((entry) => entry.key),
+        ),
       );
       appendHiddenInput(
         form,
@@ -1358,8 +1428,15 @@ $(document).ready(() => {
       );
       rawEntries.forEach(({ key, value }) => {
         if (!key) return;
-        if (key === "IS_DRAFT") {
+        if (
+          key === "IS_DRAFT" ||
+          (key === "USE_TEMPLATE" && $templateSelector.length)
+        ) {
           skippedKeys.add(key);
+          return;
+        }
+        if (isUntouchedTemplateValue({ key, value })) {
+          formKeys.add(key);
           return;
         }
         appendHiddenInput(form, key, value, String(value).indexOf("\n") !== -1);
@@ -1402,6 +1479,21 @@ $(document).ready(() => {
           formKeys.add(key);
         }
       });
+    }
+
+    // The selector owns the template in Advanced and Raw: it is posted whenever one
+    // is selected. No template posts nothing, and a stored template that is no
+    // longer posted is removed by the route. A template the service only inherits
+    // stays unposted while it is unchanged.
+    if (
+      currentMode !== "easy" &&
+      currentTemplate &&
+      !$templateSelector.prop("disabled") &&
+      (isNewOrClonePage ||
+        currentTemplate !== usedTemplate ||
+        $("#selected-template-method").val() !== "default")
+    ) {
+      appendHiddenInput(form, "USE_TEMPLATE", currentTemplate);
     }
 
     // Always post current draft state, including in raw mode.
@@ -1580,6 +1672,18 @@ $(document).ready(() => {
         e.stopPropagation(); // Stop event bubbling
         return false;
       }
+
+      // The cards are the selector: changing the template of an existing
+      // service asks first, like the selector does.
+      const nextTemplate = normalizeTemplateId($(this).data("template-id"));
+      if (!isNewOrClonePage && nextTemplate !== currentTemplate) {
+        e.preventDefault();
+        e.stopPropagation();
+        askTemplateChange(nextTemplate).then((confirmed) => {
+          if (confirmed) showTemplateTab(nextTemplate);
+        });
+        return false;
+      }
     },
   );
 
@@ -1622,6 +1726,7 @@ $(document).ready(() => {
       if (!handleTabChange($(e.target).data("bs-target"), { templateId })) {
         // If handleTabChange returns false, revert to the previous tab
         showTemplateTab(currentTemplate);
+        syncTemplateSelector();
         return;
       }
     },
@@ -1660,6 +1765,180 @@ $(document).ready(() => {
           return false;
         }
       }
+    },
+  );
+
+  // Advanced and Raw were rendered for another template than the one selected
+  // now: the server renders them again for it. Bootstrap handles the tab click
+  // in the capture phase, so the tab is already shown (and currentMode already
+  // the target) when the click handlers of the button run: the check has to
+  // run on show.bs.tab, which fires before the switch and can cancel it.
+  $('.mode-selection-menu button[data-bs-toggle="tab"]').on(
+    "show.bs.tab",
+    function (e) {
+      const targetMode = $(e.target)
+        .data("bs-target")
+        .substring(1)
+        .replace("navs-modes-", "");
+      if (
+        currentMode !== "easy" ||
+        targetMode === "easy" ||
+        currentTemplate === renderedTemplate
+      )
+        return;
+      e.preventDefault();
+      reloadForTemplate(currentTemplate, targetMode, e.target);
+    },
+  );
+
+  const templateLabel = (templateId) =>
+    templateId || t("form.label.no_template");
+
+  // Asks before the page leaves its template. Resolves to true once confirmed.
+  // `existing` is a service already saved: its template change moves live
+  // settings. `discard` adds that the page is loaded again and what was typed
+  // is lost.
+  const confirmTemplateChange = (previous, next, { existing, discard }) =>
+    new Promise((resolve) => {
+      const $modal = $("#modal-template-change").appendTo("body");
+      const $confirm = $("#confirm-template-change");
+      const key = !existing
+        ? "modal.body.template_reload"
+        : next
+          ? "modal.body.template_change"
+          : "modal.body.template_change_none";
+      const options = {
+        previous: templateLabel(previous),
+        next: templateLabel(next),
+      };
+      $("#template-change-description")
+        .text(t(key, options))
+        .attr("data-i18n", key)
+        .attr("data-i18n-options", JSON.stringify(options));
+      $("#template-change-discard").toggleClass("d-none", !discard);
+      let confirmed = false;
+      $confirm.one("click", () => {
+        confirmed = true;
+        $modal.modal("hide");
+      });
+      $modal.one("hidden.bs.modal", () => {
+        $confirm.off("click");
+        $templateSelector.trigger("focus");
+        resolve(confirmed);
+      });
+      $modal.modal("show");
+    });
+
+  // The panes of Advanced and Raw are rendered for one template by the server:
+  // showing another one reloads the page on that template and mode.
+  const reloadPage = (next, mode) => {
+    const url = new URL(window.location.href);
+    url.searchParams.set("template", next);
+    if (mode === "easy") url.searchParams.delete("mode");
+    else url.searchParams.set("mode", mode);
+    url.searchParams.delete("type");
+    url.hash = "";
+    window.location.assign(url.toString());
+  };
+
+  const reloadForTemplate = async (next, mode, trigger) => {
+    if (
+      formDirty &&
+      !(await confirmTemplateChange(renderedTemplate, next, {
+        existing: false,
+        discard: true,
+      }))
+    ) {
+      if (trigger) $(trigger).trigger("focus");
+      return;
+    }
+    reloadPage(next, mode);
+  };
+
+  // Existing service: changing the template changes live settings once saved.
+  const askTemplateChange = (next) =>
+    confirmTemplateChange(currentTemplate, next, {
+      existing: true,
+      discard: currentMode !== "easy" && formDirty,
+    });
+
+  const applyTemplateChoice = (next) => {
+    if (currentMode !== "easy") {
+      reloadPage(next, currentMode);
+    } else if (next && hasEasyPane(next)) {
+      showTemplateTab(next);
+    } else {
+      clearCurrentTemplate();
+    }
+  };
+
+  $templateSelector.on("change", async function () {
+    const next = normalizeTemplateId($(this).val());
+    const previous = currentTemplate;
+    if (next === previous) return;
+
+    // Same rule as the cards: leaving the step of the template in Easy needs it valid.
+    if (
+      currentMode === "easy" &&
+      hasEasyPane(previous) &&
+      !validateCurrentStepInputs(getStepContainer(previous, currentStep), {
+        skipRequiredNames: ["SERVER_NAME"],
+      })
+    ) {
+      $(this).val(previous);
+      return;
+    }
+
+    const reloads = currentMode !== "easy";
+    const mustAsk = !isNewOrClonePage || (reloads && formDirty);
+    if (
+      mustAsk &&
+      !(await confirmTemplateChange(previous, next, {
+        existing: !isNewOrClonePage,
+        discard: reloads && formDirty,
+      }))
+    ) {
+      $(this).val(previous);
+      return;
+    }
+    applyTemplateChoice(next);
+  });
+
+  // A reload throws away what was typed: only a real edit counts, not the values
+  // the page itself sets when a card is switched.
+  $(document).on(
+    "input change",
+    "#navs-modes-easy input, #navs-modes-easy select, #navs-modes-advanced input, #navs-modes-advanced select",
+    (e) => {
+      if (e.originalEvent) formDirty = true;
+    },
+  );
+
+  // A setting the template supplies carries its marker until the user edits it.
+  const currentFieldValue = ($input) =>
+    $input.attr("type") === "checkbox"
+      ? $input.is(":checked")
+        ? "yes"
+        : "no"
+      : $input.val();
+
+  $(document).on(
+    "input change",
+    "#navs-modes-advanced .plugin-setting",
+    function () {
+      const $input = $(this);
+      const $badge = $input.closest(".col-12").find(".template-origin-badge");
+      if (!$badge.length) return;
+      const name = $input.attr("name");
+      const baseline =
+        isNewOrClonePage && Object.hasOwn(templateValues, name)
+          ? templateValues[name]
+          : $input.attr("data-original");
+      $badge.toggleClass(
+        "d-none",
+        baseline === undefined ||
+          String(currentFieldValue($input)) !== String(baseline),
+      );
     },
   );
 
@@ -2191,6 +2470,14 @@ $(document).ready(() => {
       return;
     }
 
+    // Without a template Easy has nothing to show: nothing is posted from there
+    // until a template is picked, so Easy never adds one to a service.
+    if (currentMode === "easy" && !hasEasyPane(currentTemplate)) {
+      $("#easy-template-required").removeClass("d-none");
+      $templateSelector.trigger("focus");
+      return;
+    }
+
     await waitForPendingFileReads();
 
     // For easy mode, validate all steps before saving
@@ -2651,14 +2938,15 @@ $(document).ready(() => {
     });
   });
 
+  // A saved service without a template opens on Advanced: Easy has nothing to
+  // show for it. A new service opens on the mode of its URL, with `low` on Easy.
   if (
-    (usedTemplate === "" || usedTemplate === "ui") &&
-    currentMode === "easy"
+    currentMode === "easy" &&
+    !isCreatePage &&
+    !hasEasyPane(currentTemplate)
   ) {
     $('button[data-bs-target="#navs-modes-advanced"]').tab("show");
-  } else if (usedTemplate !== "low" && currentMode === "easy") {
-    showTemplateTab(usedTemplate);
-  } else {
+  } else if (hasEasyPane(currentTemplate)) {
     const $currentTemplateButton = getTemplateTabButton(currentTemplate);
     if (
       $currentTemplateButton.length &&
@@ -3051,6 +3339,8 @@ $(document).ready(() => {
         $rawConfigHidden.val(editor.getValue());
         editor.on("change", () => {
           $rawConfigHidden.val(editor.getValue());
+          // Typed in the editor (a command is running), not set by the page.
+          if (editor.curOp && editor.curOp.command?.name) formDirty = true;
         });
       }
 

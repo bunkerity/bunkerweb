@@ -818,7 +818,8 @@
       "hostname_special_chars": "协议/端口规范中只允许使用 `/` 和 `:`。",
       "multivalue_separator": "值的分隔符：",
       "permanent_ban": "如果选中，封禁将永久有效，直到手动移除为止。",
-      "photo_extensions": "允许的格式：JPG、GIF 或 PNG。最大大小：800KB。"
+      "photo_extensions": "允许的格式：JPG、GIF 或 PNG。最大大小：800KB。",
+      "service_template": "模板是此服务的一组默认值。服务上设置的值会覆盖模板。"
     },
     "label": {
       "2fa_code": "2FA 代码",
@@ -886,7 +887,9 @@
       "zerossl_api_retry": "ZeroSSL API 重试次数",
       "zerossl_api_retry_delay": "ZeroSSL API 重试延迟",
       "zerossl_api_connect_timeout": "ZeroSSL API 连接超时",
-      "zerossl_api_max_time": "ZeroSSL API 最大时长"
+      "zerossl_api_max_time": "ZeroSSL API 最大时长",
+      "service_template": "模板",
+      "no_template": "无模板"
     },
     "placeholder": {
       "2fa_code": "输入代码",
@@ -1025,11 +1028,16 @@
       "crowdsec_unban_error": "无法加载 {{ip}} 的 CrowdSec 决策",
       "crowdsec_unban_management_missing": "以下位置缺少 CrowdSec 管理凭据：{{connections}}",
       "crowdsec_unban_unavailable": "无法检查以下 CrowdSec 连接：{{connections}}",
-      "update_filtered_duration_alert": "请为全部 {{count}} 条匹配的封禁选择新的期限："
+      "update_filtered_duration_alert": "请为全部 {{count}} 条匹配的封禁选择新的期限：",
+      "template_change": "将此服务的模板从“{{previous}}”更改为“{{next}}”？服务自身未设置的项将采用“{{next}}”的值。",
+      "template_change_none": "从此服务中移除模板“{{previous}}”？服务自身未设置的项将采用默认值。",
+      "template_change_discard": "将针对此模板重新加载页面。已输入但未保存的值将丢失。",
+      "template_reload": "将重新加载页面，以在此模式下显示所选模板：{{next}}。"
     },
     "button": {
       "fetch_global_settings_confirm": "应用全局设置",
-      "reset_template_confirm": "重置模板配置"
+      "reset_template_confirm": "重置模板配置",
+      "template_change_confirm": "更改模板"
     },
     "section": {
       "ban_details": "封禁详情",
@@ -1061,7 +1069,8 @@
       "recovery_codes": "恢复代码",
       "reset_template_config": "重置模板配置？",
       "server_name_not_unique": "服务器名称不是唯一的",
-      "update_duration": "更新封禁期限"
+      "update_duration": "更新封禁期限",
+      "template_change": "更改模板？"
     }
   },
   "mode": {
@@ -1443,7 +1452,8 @@
     "unique_server_name": "唯一服务器名称",
     "up": "运行中",
     "yes": "是",
-    "not_applicable": "不适用"
+    "not_applicable": "不适用",
+    "template_required": "简易模式需要模板。请在上方的模板选择器中选择一个，或在高级或原始模式下编辑此服务。选择模板之前，简易模式不会保存任何内容。"
   },
   "step": {
     "next": "下一步",
@@ -1980,7 +1990,8 @@
     "zerossl_api_retry_delay": "ZeroSSL API 重试之间的延迟秒数。",
     "zerossl_api_connect_timeout": "ZeroSSL API 调用的连接超时秒数。",
     "zerossl_api_max_time": "每个 ZeroSSL API 请求的最大总时长（秒）。",
-    "readonly_mode": "此操作在只读模式下不允许。"
+    "readonly_mode": "此操作在只读模式下不允许。",
+    "template_selector_locked": "此服务的模板由“{{method}}”管理，无法在此处更改。"
   },
   "totp": {
     "prompt": "请输入您的 TOTP 代码。"

@@ -60,6 +60,39 @@ def _settings_catalog() -> dict:
     return settings if isinstance(settings, dict) else {}
 
 
+def _numbered_base(key: str, catalog: dict) -> str:
+    """The catalog name behind a numbered slot (``REVERSE_PROXY_URL_1`` gives ``REVERSE_PROXY_URL``), ``""`` when ``key`` is not one."""
+    base, _, suffix = key.rpartition("_")
+    return base if suffix.isdigit() and base in catalog else ""
+
+
+def _show_template_values(config: dict, template: str, template_values: dict, old_template: str, defaults: dict, *, fresh: bool) -> None:
+    """Show in ``config`` what the service has under ``template``: the template's values over the defaults and the global values.
+
+    A value the service sets itself (a non-default method that is not inherited from the global config) is never replaced.
+    ``fresh`` is a new service, whose config is the global one and owns nothing yet. The values of the template the
+    service had before and that ``template`` does not set go back to their default, or to the global value in ``defaults``;
+    a numbered slot that only that template supplied, with no global value of its own, is dropped.
+    """
+
+    def owned(entry: dict) -> bool:
+        return not fresh and entry.get("method", "default") != "default" and not entry.get("global")
+
+    for key, entry in list(config.items()):
+        if not isinstance(entry, dict) or owned(entry) or key == "USE_TEMPLATE":
+            continue
+        if key in template_values:
+            config[key] = entry | {"value": template_values[key], "method": "default", "global": False, "template": template}
+        elif old_template and entry.get("template") == old_template:
+            if key in defaults:
+                config[key] = {k: v for k, v in entry.items() if k != "template"} | {"value": defaults[key], "method": "default"}
+            elif _numbered_base(key, defaults):
+                del config[key]
+    for key, value in template_values.items():
+        if key not in config:
+            config[key] = {"value": value, "method": "default", "template": template}
+
+
 def parse_services_export(content: str) -> Tuple[Dict[str, Dict[str, str]], List[str]]:
     services_map: Dict[str, Dict[str, str]] = {}
     errors: List[str] = []
@@ -853,7 +886,6 @@ def services_service_page(service: str):
 
     mode = request.args.get("mode", "easy")
     search_type = request.args.get("type", "all")
-    template = request.args.get("template", "low")
     db_templates = DB.get_templates()
     used_dom_ids = set()
 
@@ -896,6 +928,38 @@ def services_service_page(service: str):
         db_config = DB.get_config(methods=True, with_drafts=True, service=service)
         raw_draft_config = DB.get_config(methods=True, with_drafts=True, with_setting_drafts=True, service=service)
 
+    # The template is one choice for the whole page, whatever the mode. An existing service (or the source of a clone)
+    # opens on its stored template, "" when it has none. A new service opens on `low` when it arrives on Easy and on no
+    # template when it is opened directly on Advanced or Raw. `?template=<id>` picks one, `?template=` picks none.
+    stored_template = db_config.get("USE_TEMPLATE", {}).get("value", "") if (service != "new" or clone) else ""
+    if "template" in request.args:
+        template = request.args["template"]
+        if template and (template not in db_templates or template == "ui") and template != stored_template:
+            template = stored_template if service != "new" else ""
+    elif service != "new" or clone:
+        template = stored_template
+    else:
+        template = "low" if mode == "easy" and "low" in db_templates else ""
+
+    # Advanced and Raw show what the service has once saved: the chosen template's values over the defaults and the
+    # global values. The values a service sets itself keep winning over the template.
+    template_values = {}
+    if template and template != "ui" and template in db_templates:
+        template_values = db_templates[template].get("settings", {})
+    if template != stored_template or service == "new":
+        # What the service has once the old template's rows are gone: the effective global value, else the plugin default.
+        defaults = {key: data.get("default", "") for key, data in _settings_catalog().items()}
+        if stored_template:
+            global_config = DB.get_config(global_only=True, methods=True)
+            defaults |= {
+                key: entry["value"]
+                for key, entry in global_config.items()
+                if (key in defaults or _numbered_base(key, defaults)) and isinstance(entry, dict) and "value" in entry
+            }
+        for view in (db_config, raw_draft_config):
+            if view is not None:
+                _show_template_values(view, template, template_values, stored_template, defaults, fresh=service == "new" and not clone)
+
     return render_template(
         "service_settings.html",
         config=db_config,
@@ -905,6 +969,8 @@ def services_service_page(service: str):
         mode=mode,
         type=search_type,
         current_template=template,
+        stored_template=stored_template,
+        template_values=template_values if service == "new" else {},
         raw_draft_config=raw_draft_config,
     )
 

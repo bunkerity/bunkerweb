@@ -818,7 +818,8 @@
       "hostname_special_chars": "Hanya `/` dan `:` yang diizinkan untuk spesifikasi protokol/port.",
       "multivalue_separator": "Nilai dipisahkan oleh:",
       "permanent_ban": "Jika dicentang, larangan tidak akan pernah kedaluwarsa sampai dihapus secara manual",
-      "photo_extensions": "JPG, GIF, atau PNG diizinkan. Ukuran maks: 800KB."
+      "photo_extensions": "JPG, GIF, atau PNG diizinkan. Ukuran maks: 800KB.",
+      "service_template": "Template adalah kumpulan nilai bawaan untuk layanan ini. Nilai yang diatur pada layanan menggantikan nilai template."
     },
     "label": {
       "2fa_code": "Kode 2FA",
@@ -886,7 +887,9 @@
       "zerossl_api_retry": "Percobaan Ulang API ZeroSSL",
       "zerossl_api_retry_delay": "Penundaan Percobaan Ulang API ZeroSSL",
       "zerossl_api_connect_timeout": "Batas Waktu Koneksi API ZeroSSL",
-      "zerossl_api_max_time": "Waktu Maks API ZeroSSL"
+      "zerossl_api_max_time": "Waktu Maks API ZeroSSL",
+      "service_template": "Template",
+      "no_template": "Tanpa template"
     },
     "placeholder": {
       "2fa_code": "Masukkan kode",
@@ -1025,11 +1028,16 @@
       "crowdsec_unban_error": "Tidak dapat memuat keputusan CrowdSec untuk {{ip}}",
       "crowdsec_unban_management_missing": "Kredensial manajemen CrowdSec tidak ada pada: {{connections}}",
       "crowdsec_unban_unavailable": "Tidak dapat memeriksa koneksi CrowdSec berikut: {{connections}}",
-      "update_filtered_duration_alert": "Pilih durasi baru untuk semua {{count}} larangan yang cocok:"
+      "update_filtered_duration_alert": "Pilih durasi baru untuk semua {{count}} larangan yang cocok:",
+      "template_change": "Ubah template layanan ini dari \"{{previous}}\" menjadi \"{{next}}\"? Pengaturan yang tidak ditetapkan sendiri oleh layanan akan memakai nilai dari \"{{next}}\".",
+      "template_change_none": "Hapus template \"{{previous}}\" dari layanan ini? Pengaturan yang tidak ditetapkan sendiri oleh layanan akan memakai nilai bawaannya.",
+      "template_change_discard": "Halaman dimuat ulang untuk template ini. Nilai yang diketik dan belum disimpan akan hilang.",
+      "template_reload": "Halaman dimuat ulang untuk menampilkan template yang dipilih di mode ini: {{next}}."
     },
     "button": {
       "fetch_global_settings_confirm": "Terapkan pengaturan global",
-      "reset_template_confirm": "Atur Ulang Konfigurasi Template"
+      "reset_template_confirm": "Atur Ulang Konfigurasi Template",
+      "template_change_confirm": "Ubah template"
     },
     "section": {
       "ban_details": "Detail Larangan",
@@ -1061,7 +1069,8 @@
       "recovery_codes": "Kode Pemulihan",
       "reset_template_config": "Atur Ulang Konfigurasi Template?",
       "server_name_not_unique": "Nama Server Tidak Unik",
-      "update_duration": "Perbarui Durasi Larangan"
+      "update_duration": "Perbarui Durasi Larangan",
+      "template_change": "Ubah template?"
     }
   },
   "mode": {
@@ -1443,7 +1452,8 @@
     "unique_server_name": "Nama Server Unik",
     "up": "Aktif",
     "yes": "Ya",
-    "not_applicable": "T/A"
+    "not_applicable": "T/A",
+    "template_required": "Mode Mudah memerlukan template. Pilih satu di pemilih template di atas, atau edit layanan ini di mode Lanjutan atau Mentah. Tidak ada yang disimpan dari mode Mudah sampai template dipilih."
   },
   "step": {
     "next": "Berikutnya",
@@ -1980,7 +1990,8 @@
     "zerossl_api_retry_delay": "Penundaan dalam detik antara percobaan ulang API ZeroSSL.",
     "zerossl_api_connect_timeout": "Batas waktu koneksi dalam detik untuk panggilan API ZeroSSL.",
     "zerossl_api_max_time": "Waktu total maksimum dalam detik untuk setiap permintaan API ZeroSSL.",
-    "readonly_mode": "Aksi ini tidak diizinkan dalam mode baca-saja."
+    "readonly_mode": "Aksi ini tidak diizinkan dalam mode baca-saja.",
+    "template_selector_locked": "Template layanan ini dikelola via {{method}} dan tidak dapat diubah di sini."
   },
   "totp": {
     "prompt": "Silakan masukkan kode TOTP Anda."

@@ -818,7 +818,8 @@
       "hostname_special_chars": "प्रोटोकॉल/पोर्ट विनिर्देश के लिए केवल `/` और `:` की अनुमति है।",
       "multivalue_separator": "मानों को इसके द्वारा अलग किया जाता है:",
       "permanent_ban": "यदि चयनित है, तो प्रतिबंध मैन्युअल रूप से हटाए जाने तक कभी समाप्त नहीं होगा",
-      "photo_extensions": "JPG, GIF, या PNG की अनुमति है। अधिकतम आकार: 800KB।"
+      "photo_extensions": "JPG, GIF, या PNG की अनुमति है। अधिकतम आकार: 800KB।",
+      "service_template": "टेम्पलेट इस सेवा के डिफ़ॉल्ट मानों का एक सेट है। सेवा पर सेट किया गया मान टेम्पलेट को ओवरराइड करता है।"
     },
     "label": {
       "2fa_code": "2FA कोड",
@@ -886,7 +887,9 @@
       "zerossl_api_retry": "ZeroSSL API पुनः प्रयास",
       "zerossl_api_retry_delay": "ZeroSSL API पुनः प्रयास विलंब",
       "zerossl_api_connect_timeout": "ZeroSSL API कनेक्शन टाइमआउट",
-      "zerossl_api_max_time": "ZeroSSL API अधिकतम समय"
+      "zerossl_api_max_time": "ZeroSSL API अधिकतम समय",
+      "service_template": "टेम्पलेट",
+      "no_template": "कोई टेम्पलेट नहीं"
     },
     "placeholder": {
       "2fa_code": "कोड दर्ज करें",
@@ -1025,11 +1028,16 @@
       "crowdsec_unban_error": "{{ip}} के लिए CrowdSec निर्णय लोड नहीं हो सके",
       "crowdsec_unban_management_missing": "इन पर CrowdSec प्रबंधन क्रेडेंशियल उपलब्ध नहीं हैं: {{connections}}",
       "crowdsec_unban_unavailable": "इन CrowdSec कनेक्शनों की जांच नहीं हो सकी: {{connections}}",
-      "update_filtered_duration_alert": "सभी {{count}} मिलान वाले प्रतिबंधों के लिए एक नई अवधि चुनें:"
+      "update_filtered_duration_alert": "सभी {{count}} मिलान वाले प्रतिबंधों के लिए एक नई अवधि चुनें:",
+      "template_change": "इस सेवा का टेम्पलेट \"{{previous}}\" से \"{{next}}\" में बदलें? जो सेटिंग्स सेवा खुद सेट नहीं करती, वे \"{{next}}\" के मान लेंगी।",
+      "template_change_none": "इस सेवा से टेम्पलेट \"{{previous}}\" हटाएँ? जो सेटिंग्स सेवा खुद सेट नहीं करती, वे अपने डिफ़ॉल्ट मान लेंगी।",
+      "template_change_discard": "इस टेम्पलेट के लिए पेज फिर से लोड होगा। आपके द्वारा टाइप किए गए और सहेजे न गए मान खो जाएँगे।",
+      "template_reload": "इस मोड में चुना गया टेम्पलेट दिखाने के लिए पेज फिर से लोड होगा: {{next}}।"
     },
     "button": {
       "fetch_global_settings_confirm": "ग्लोबल सेटिंग्स लागू करें",
-      "reset_template_confirm": "टेम्पलेट कॉन्फ़िगरेशन रीसेट करें"
+      "reset_template_confirm": "टेम्पलेट कॉन्फ़िगरेशन रीसेट करें",
+      "template_change_confirm": "टेम्पलेट बदलें"
     },
     "section": {
       "ban_details": "प्रतिबंध विवरण",
@@ -1061,7 +1069,8 @@
       "recovery_codes": "पुनर्प्राप्ति कोड",
       "reset_template_config": "टेम्पलेट कॉन्फ़िगरेशन रीसेट करें?",
       "server_name_not_unique": "सर्वर का नाम अद्वितीय नहीं है",
-      "update_duration": "प्रतिबंध अवधि अपडेट करें"
+      "update_duration": "प्रतिबंध अवधि अपडेट करें",
+      "template_change": "टेम्पलेट बदलें?"
     }
   },
   "mode": {
@@ -1443,7 +1452,8 @@
     "unique_server_name": "अद्वितीय सर्वर नाम",
     "up": "चालू",
     "yes": "हाँ",
-    "not_applicable": "लागू नहीं"
+    "not_applicable": "लागू नहीं",
+    "template_required": "ईज़ी मोड के लिए टेम्पलेट ज़रूरी है। ऊपर टेम्पलेट सिलेक्टर से एक चुनें, या इस सेवा को एडवांस्ड या रॉ मोड में संपादित करें। टेम्पलेट चुने जाने तक ईज़ी मोड से कुछ भी सहेजा नहीं जाता।"
   },
   "step": {
     "next": "अगला",
@@ -1980,7 +1990,8 @@
     "zerossl_api_retry_delay": "ZeroSSL API पुनः प्रयासों के बीच सेकंड में विलंब।",
     "zerossl_api_connect_timeout": "ZeroSSL API कॉल के लिए सेकंड में कनेक्शन टाइमआउट।",
     "zerossl_api_max_time": "प्रत्येक ZeroSSL API अनुरोध के लिए सेकंड में अधिकतम कुल समय।",
-    "readonly_mode": "यह क्रिया केवल रीड-ओनली मोड में अनुमत नहीं है।"
+    "readonly_mode": "यह क्रिया केवल रीड-ओनली मोड में अनुमत नहीं है।",
+    "template_selector_locked": "इस सेवा का टेम्पलेट \"{{method}}\" द्वारा प्रबंधित है और यहाँ बदला नहीं जा सकता।"
   },
   "totp": {
     "prompt": "कृपया अपना TOTP कोड दर्ज करें।"

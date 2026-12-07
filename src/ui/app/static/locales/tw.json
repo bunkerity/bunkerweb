@@ -818,7 +818,8 @@
       "hostname_special_chars": "協定/連接埠規範中只允許使用 `/` 和 `:`。",
       "multivalue_separator": "值以以下字元分隔：",
       "permanent_ban": "如果勾選，封鎖將永久有效，直到手動移除為止。",
-      "photo_extensions": "允許的格式：JPG、GIF 或 PNG。最大大小：800KB。"
+      "photo_extensions": "允許的格式：JPG、GIF 或 PNG。最大大小：800KB。",
+      "service_template": "範本是此服務的一組預設值。服務上設定的值會覆蓋範本。"
     },
     "label": {
       "2fa_code": "兩步驟驗證碼",
@@ -886,7 +887,9 @@
       "zerossl_api_retry": "ZeroSSL API 重試次數",
       "zerossl_api_retry_delay": "ZeroSSL API 重試延遲",
       "zerossl_api_connect_timeout": "ZeroSSL API 連線逾時",
-      "zerossl_api_max_time": "ZeroSSL API 最長時間"
+      "zerossl_api_max_time": "ZeroSSL API 最長時間",
+      "service_template": "範本",
+      "no_template": "無範本"
     },
     "placeholder": {
       "2fa_code": "輸入代碼",
@@ -1025,11 +1028,16 @@
       "crowdsec_unban_error": "無法載入 {{ip}} 的 CrowdSec 決策",
       "crowdsec_unban_management_missing": "以下位置缺少 CrowdSec 管理憑證：{{connections}}",
       "crowdsec_unban_unavailable": "無法檢查以下 CrowdSec 連線：{{connections}}",
-      "update_filtered_duration_alert": "請為全部 {{count}} 筆符合條件的封鎖選擇新的期限："
+      "update_filtered_duration_alert": "請為全部 {{count}} 筆符合條件的封鎖選擇新的期限：",
+      "template_change": "要將此服務的範本從「{{previous}}」變更為「{{next}}」嗎？服務本身未設定的項目會採用「{{next}}」的值。",
+      "template_change_none": "要從此服務移除範本「{{previous}}」嗎？服務本身未設定的項目會採用預設值。",
+      "template_change_discard": "將針對此範本重新載入頁面。已輸入但未儲存的值會遺失。",
+      "template_reload": "將重新載入頁面，以在此模式下顯示所選範本：{{next}}。"
     },
     "button": {
       "fetch_global_settings_confirm": "套用全域設定",
-      "reset_template_confirm": "重設範本設定"
+      "reset_template_confirm": "重設範本設定",
+      "template_change_confirm": "變更範本"
     },
     "section": {
       "ban_details": "封鎖詳情",
@@ -1061,7 +1069,8 @@
       "recovery_codes": "恢復碼",
       "reset_template_config": "重設範本設定？",
       "server_name_not_unique": "伺服器名稱不是唯一的",
-      "update_duration": "更新封鎖期限"
+      "update_duration": "更新封鎖期限",
+      "template_change": "要變更範本嗎？"
     }
   },
   "mode": {
@@ -1443,7 +1452,8 @@
     "unique_server_name": "唯一伺服器名稱",
     "up": "執行中",
     "yes": "是",
-    "not_applicable": "不適用"
+    "not_applicable": "不適用",
+    "template_required": "簡易模式需要範本。請在上方的範本選擇器中選擇一個，或在進階或原始模式下編輯此服務。選擇範本之前，簡易模式不會儲存任何內容。"
   },
   "step": {
     "next": "下一步",
@@ -1980,7 +1990,8 @@
     "zerossl_api_retry_delay": "ZeroSSL API 重試之間的延遲秒數。",
     "zerossl_api_connect_timeout": "ZeroSSL API 呼叫的連線逾時秒數。",
     "zerossl_api_max_time": "每個 ZeroSSL API 請求的最大總秒數。",
-    "readonly_mode": "此操作在唯讀模式下無法執行。"
+    "readonly_mode": "此操作在唯讀模式下無法執行。",
+    "template_selector_locked": "此服務的範本由「{{method}}」管理，無法在此變更。"
   },
   "totp": {
     "prompt": "請輸入您的 TOTP 代碼。"

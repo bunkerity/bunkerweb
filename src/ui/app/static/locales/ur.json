@@ -818,7 +818,8 @@
       "hostname_special_chars": "پروٹوکول/پورٹ تفصیلات کے لیے صرف `/` اور `:` کی اجازت ہے۔",
       "multivalue_separator": "اقدار اس سے جدا ہیں:",
       "permanent_ban": "اگر منتخب کیا گیا تو پابندی اس وقت تک ختم نہیں ہوگی جب تک اسے دستی طور پر ہٹایا نہ جائے۔",
-      "photo_extensions": "JPG, GIF, یا PNG کی اجازت ہے۔ زیادہ سے زیادہ سائز: 800KB۔"
+      "photo_extensions": "JPG, GIF, یا PNG کی اجازت ہے۔ زیادہ سے زیادہ سائز: 800KB۔",
+      "service_template": "ٹیمپلیٹ اس سروس کی ڈیفالٹ قدروں کا ایک مجموعہ ہے۔ سروس پر سیٹ کی گئی قدر ٹیمپلیٹ کو اوور رائیڈ کرتی ہے۔"
     },
     "label": {
       "2fa_code": "2FA کوڈ",
@@ -886,7 +887,9 @@
       "zerossl_api_retry": "ZeroSSL API دوبارہ کوششیں",
       "zerossl_api_retry_delay": "ZeroSSL API دوبارہ کوشش میں تاخیر",
       "zerossl_api_connect_timeout": "ZeroSSL API کنکشن ٹائم آؤٹ",
-      "zerossl_api_max_time": "ZeroSSL API زیادہ سے زیادہ وقت"
+      "zerossl_api_max_time": "ZeroSSL API زیادہ سے زیادہ وقت",
+      "service_template": "ٹیمپلیٹ",
+      "no_template": "کوئی ٹیمپلیٹ نہیں"
     },
     "placeholder": {
       "2fa_code": "کوڈ درج کریں",
@@ -1025,11 +1028,16 @@
       "crowdsec_unban_error": "{{ip}} کے لیے CrowdSec کے فیصلے لوڈ نہیں ہو سکے",
       "crowdsec_unban_management_missing": "ان پر CrowdSec کے انتظامی اسناد موجود نہیں ہیں: {{connections}}",
       "crowdsec_unban_unavailable": "ان CrowdSec کنکشنز کی جانچ نہیں ہو سکی: {{connections}}",
-      "update_filtered_duration_alert": "مماثل تمام {{count}} پابندیوں کے لیے نئی مدت منتخب کریں:"
+      "update_filtered_duration_alert": "مماثل تمام {{count}} پابندیوں کے لیے نئی مدت منتخب کریں:",
+      "template_change": "اس سروس کا ٹیمپلیٹ \"{{previous}}\" سے \"{{next}}\" میں تبدیل کریں؟ جو سیٹنگز سروس خود سیٹ نہیں کرتی وہ \"{{next}}\" کی قدریں لیں گی۔",
+      "template_change_none": "اس سروس سے ٹیمپلیٹ \"{{previous}}\" ہٹائیں؟ جو سیٹنگز سروس خود سیٹ نہیں کرتی وہ اپنی ڈیفالٹ قدریں لیں گی۔",
+      "template_change_discard": "اس ٹیمپلیٹ کے لیے صفحہ دوبارہ لوڈ ہوگا۔ آپ کی ٹائپ کی ہوئی اور محفوظ نہ کی گئی قدریں ضائع ہو جائیں گی۔",
+      "template_reload": "اس موڈ میں منتخب ٹیمپلیٹ دکھانے کے لیے صفحہ دوبارہ لوڈ ہوگا: {{next}}۔"
     },
     "button": {
       "fetch_global_settings_confirm": "گلوبل سیٹنگز لاگو کریں",
-      "reset_template_confirm": "ٹیمپلیٹ کنفیگریشن ری سیٹ کریں"
+      "reset_template_confirm": "ٹیمپلیٹ کنفیگریشن ری سیٹ کریں",
+      "template_change_confirm": "ٹیمپلیٹ تبدیل کریں"
     },
     "section": {
       "ban_details": "پابندی کی تفصیلات",
@@ -1061,7 +1069,8 @@
       "recovery_codes": "ریکوری کوڈز",
       "reset_template_config": "ٹیمپلیٹ کنفیگریشن ری سیٹ کریں؟",
       "server_name_not_unique": "سرور کا نام منفرد نہیں ہے",
-      "update_duration": "پابندی کی مدت اپ ڈیٹ کریں"
+      "update_duration": "پابندی کی مدت اپ ڈیٹ کریں",
+      "template_change": "ٹیمپلیٹ تبدیل کریں؟"
     }
   },
   "mode": {
@@ -1443,7 +1452,8 @@
     "unique_server_name": "منفرد سرور نام",
     "up": "فعال",
     "yes": "ہاں",
-    "not_applicable": "لاگو نہیں"
+    "not_applicable": "لاگو نہیں",
+    "template_required": "ایزی موڈ کے لیے ٹیمپلیٹ درکار ہے۔ اوپر ٹیمپلیٹ سلیکٹر سے ایک منتخب کریں، یا اس سروس کو ایڈوانسڈ یا را موڈ میں ایڈٹ کریں۔ ٹیمپلیٹ منتخب ہونے تک ایزی موڈ سے کچھ بھی محفوظ نہیں ہوتا۔"
   },
   "step": {
     "next": "اگلا",
@@ -1980,7 +1990,8 @@
     "zerossl_api_retry_delay": "ZeroSSL API کی دوبارہ کوششوں کے درمیان سیکنڈ میں تاخیر۔",
     "zerossl_api_connect_timeout": "ZeroSSL API کالز کے لیے سیکنڈ میں کنکشن ٹائم آؤٹ۔",
     "zerossl_api_max_time": "ہر ZeroSSL API درخواست کے لیے سیکنڈ میں زیادہ سے زیادہ کل وقت۔",
-    "readonly_mode": "صرف پڑھنے کے موڈ میں اس کارروائی کی اجازت نہیں۔"
+    "readonly_mode": "صرف پڑھنے کے موڈ میں اس کارروائی کی اجازت نہیں۔",
+    "template_selector_locked": "اس سروس کا ٹیمپلیٹ \"{{method}}\" کے ذریعے منظم ہے اور یہاں تبدیل نہیں کیا جا سکتا۔"
   },
   "totp": {
     "prompt": "براہ کرم اپنا TOTP کوڈ درج کریں۔"

@@ -373,11 +373,11 @@ def test_the_service_page_renders_the_configuration(h, services):
     h.db.get_templates.return_value = {"my tpl!": {}, "my-tpl": {}}
     h.db.get_config.return_value = {"SERVER_NAME": {"value": "ui.example.com"}}
 
-    h.client().get("/services/ui.example.com?mode=raw&type=core&template=high")
+    h.client().get("/services/ui.example.com?mode=raw&type=core&template=my-tpl")
 
     template, context = h.renders[-1]
     assert template == "service_settings.html"
-    assert (context["mode"], context["type"], context["current_template"], context["clone"]) == ("raw", "core", "high", None)
+    assert (context["mode"], context["type"], context["current_template"], context["clone"]) == ("raw", "core", "my-tpl", None)
     assert sorted(item["dom_id"] for item in context["templates"].values()) == ["my-tpl", "my-tpl-2"]
 
 

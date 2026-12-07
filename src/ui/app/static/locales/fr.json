@@ -818,7 +818,8 @@
       "hostname_special_chars": "Seuls `/` et `:` sont autorisés pour la spécification du protocole/port.",
       "multivalue_separator": "Les valeurs sont séparées par :",
       "permanent_ban": "Si coché, le bannissement ne prendra jamais fin jusqu'à suppression manuelle",
-      "photo_extensions": "JPG, GIF ou PNG autorisés. Taille max : 800 Ko."
+      "photo_extensions": "JPG, GIF ou PNG autorisés. Taille max : 800 Ko.",
+      "service_template": "Un modèle est un ensemble de valeurs par défaut pour ce service. Une valeur définie sur le service remplace celle du modèle."
     },
     "label": {
       "2fa_code": "Code 2FA",
@@ -886,7 +887,9 @@
       "zerossl_api_retry": "Nouvelles tentatives API ZeroSSL",
       "zerossl_api_retry_delay": "Délai de nouvelle tentative API ZeroSSL",
       "zerossl_api_connect_timeout": "Délai de connexion API ZeroSSL",
-      "zerossl_api_max_time": "Durée maximale API ZeroSSL"
+      "zerossl_api_max_time": "Durée maximale API ZeroSSL",
+      "service_template": "Modèle",
+      "no_template": "Pas de modèle"
     },
     "placeholder": {
       "2fa_code": "Entrez le code",
@@ -1025,11 +1028,16 @@
       "crowdsec_unban_error": "Impossible de charger les décisions CrowdSec pour {{ip}}",
       "crowdsec_unban_management_missing": "Les identifiants de gestion CrowdSec sont absents sur : {{connections}}",
       "crowdsec_unban_unavailable": "Impossible de vérifier ces connexions CrowdSec : {{connections}}",
-      "update_filtered_duration_alert": "Sélectionnez une nouvelle durée pour les {{count}} bannissements correspondants :"
+      "update_filtered_duration_alert": "Sélectionnez une nouvelle durée pour les {{count}} bannissements correspondants :",
+      "template_change": "Changer le modèle de ce service de \"{{previous}}\" à \"{{next}}\" ? Les paramètres que le service ne définit pas lui-même prendront les valeurs de \"{{next}}\".",
+      "template_change_none": "Retirer le modèle \"{{previous}}\" de ce service ? Les paramètres que le service ne définit pas lui-même prendront leurs valeurs par défaut.",
+      "template_change_discard": "La page est rechargée pour ce modèle. Les valeurs saisies et non enregistrées sont perdues.",
+      "template_reload": "La page est rechargée pour afficher le modèle sélectionné dans ce mode : {{next}}."
     },
     "button": {
       "fetch_global_settings_confirm": "Appliquer les paramètres globaux",
-      "reset_template_confirm": "Réinitialiser la Configuration du Modèle"
+      "reset_template_confirm": "Réinitialiser la Configuration du Modèle",
+      "template_change_confirm": "Changer le modèle"
     },
     "section": {
       "ban_details": "Détails du Bannissement",
@@ -1061,7 +1069,8 @@
       "recovery_codes": "Codes de Récupération",
       "reset_template_config": "Réinitialiser la Configuration du Modèle ?",
       "server_name_not_unique": "Le Nom du Serveur n'est pas Unique",
-      "update_duration": "Mettre à Jour la Durée du Bannissement"
+      "update_duration": "Mettre à Jour la Durée du Bannissement",
+      "template_change": "Changer le modèle ?"
     }
   },
   "mode": {
@@ -1443,7 +1452,8 @@
     "unique_server_name": "Nom de Serveur Unique",
     "up": "Actif",
     "yes": "Oui",
-    "not_applicable": "N/A"
+    "not_applicable": "N/A",
+    "template_required": "Le mode Facile nécessite un modèle. Choisissez-en un dans le sélecteur de modèle ci-dessus, ou modifiez ce service en mode Avancé ou Brut. Rien n'est enregistré depuis le mode Facile tant qu'un modèle n'est pas choisi."
   },
   "step": {
     "next": "Suivant",
@@ -1980,7 +1990,8 @@
     "zerossl_api_retry_delay": "Délai en secondes entre les tentatives API ZeroSSL.",
     "zerossl_api_connect_timeout": "Délai de connexion en secondes pour les appels API ZeroSSL.",
     "zerossl_api_max_time": "Durée totale maximale en secondes pour chaque requête API ZeroSSL.",
-    "readonly_mode": "Cette action n'est pas autorisée en mode lecture seule."
+    "readonly_mode": "Cette action n'est pas autorisée en mode lecture seule.",
+    "template_selector_locked": "Le modèle de ce service est géré via {{method}} et ne peut pas être modifié ici."
   },
   "totp": {
     "prompt": "Veuillez entrer votre code TOTP."

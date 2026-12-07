@@ -818,7 +818,8 @@
       "hostname_special_chars": "Protokol/port belirtimi için yalnızca `/` ve `:` karakterlerine izin verilir.",
       "multivalue_separator": "Değerlerin ayrıldığı karakter:",
       "permanent_ban": "Seçilirse, yasaklama manuel olarak kaldırılana kadar asla sona ermez",
-      "photo_extensions": "İzin verilen formatlar: JPG, GIF veya PNG. Maksimum boyut: 800KB."
+      "photo_extensions": "İzin verilen formatlar: JPG, GIF veya PNG. Maksimum boyut: 800KB.",
+      "service_template": "Şablon, bu servis için varsayılan değerler kümesidir. Serviste ayarlanan bir değer şablonun yerine geçer."
     },
     "label": {
       "2fa_code": "2FA Kodu",
@@ -886,7 +887,9 @@
       "zerossl_api_retry": "ZeroSSL API Yeniden Deneme Sayısı",
       "zerossl_api_retry_delay": "ZeroSSL API Yeniden Deneme Gecikmesi",
       "zerossl_api_connect_timeout": "ZeroSSL API Bağlantı Zaman Aşımı",
-      "zerossl_api_max_time": "ZeroSSL API Maksimum Süresi"
+      "zerossl_api_max_time": "ZeroSSL API Maksimum Süresi",
+      "service_template": "Şablon",
+      "no_template": "Şablon yok"
     },
     "placeholder": {
       "2fa_code": "Kod girin",
@@ -1025,11 +1028,16 @@
       "crowdsec_unban_management_missing": "Şu bağlantılarda CrowdSec yönetim kimlik bilgileri eksik: {{connections}}",
       "crowdsec_unban_unavailable": "Şu CrowdSec bağlantıları denetlenemedi: {{connections}}",
       "update_duration_alert": "Seçilen yasaklamalar için yeni bir süre seçin:",
-      "update_filtered_duration_alert": "Eşleşen {{count}} yasağın tümü için yeni bir süre seçin:"
+      "update_filtered_duration_alert": "Eşleşen {{count}} yasağın tümü için yeni bir süre seçin:",
+      "template_change": "Bu servisin şablonu \"{{previous}}\" yerine \"{{next}}\" olsun mu? Servisin kendisinin ayarlamadığı ayarlar \"{{next}}\" değerlerini alır.",
+      "template_change_none": "\"{{previous}}\" şablonu bu servisten kaldırılsın mı? Servisin kendisinin ayarlamadığı ayarlar varsayılan değerlerini alır.",
+      "template_change_discard": "Sayfa bu şablon için yeniden yüklenir. Yazılan ve kaydedilmeyen değerler kaybolur.",
+      "template_reload": "Sayfa, seçilen şablonu bu modda göstermek için yeniden yüklenir: {{next}}."
     },
     "button": {
       "fetch_global_settings_confirm": "Genel ayarları uygula",
-      "reset_template_confirm": "Şablon Yapılandırmasını Sıfırla"
+      "reset_template_confirm": "Şablon Yapılandırmasını Sıfırla",
+      "template_change_confirm": "Şablonu değiştir"
     },
     "section": {
       "ban_details": "Yasaklama Detayları",
@@ -1061,7 +1069,8 @@
       "recovery_codes": "Kurtarma Kodları",
       "reset_template_config": "Şablon Yapılandırması Sıfırlansın mı?",
       "server_name_not_unique": "Sunucu Adı Benzersiz Değil",
-      "update_duration": "Yasaklama Süresini Güncelle"
+      "update_duration": "Yasaklama Süresini Güncelle",
+      "template_change": "Şablon değiştirilsin mi?"
     }
   },
   "mode": {
@@ -1443,7 +1452,8 @@
     "unique_server_name": "Benzersiz Sunucu Adı",
     "up": "Çevrimiçi",
     "yes": "Evet",
-    "not_applicable": "N/A"
+    "not_applicable": "N/A",
+    "template_required": "Kolay mod bir şablon gerektirir. Yukarıdaki şablon seçicisinden birini seçin veya bu servisi Gelişmiş ya da Ham modda düzenleyin. Bir şablon seçilene kadar Kolay moddan hiçbir şey kaydedilmez."
   },
   "step": {
     "next": "İleri",
@@ -1980,7 +1990,8 @@
     "zerossl_api_retry_delay": "ZeroSSL API yeniden denemeleri arasındaki saniye cinsinden gecikme.",
     "zerossl_api_connect_timeout": "ZeroSSL API çağrıları için saniye cinsinden bağlantı zaman aşımı.",
     "zerossl_api_max_time": "Her bir ZeroSSL API isteği için saniye cinsinden maksimum toplam süre.",
-    "readonly_mode": "Bu işleme salt okunur modda izin verilmez."
+    "readonly_mode": "Bu işleme salt okunur modda izin verilmez.",
+    "template_selector_locked": "Bu servisin şablonu {{method}} ile yönetiliyor ve burada değiştirilemez."
   },
   "totp": {
     "prompt": "Lütfen TOTP kodunuzu girin."

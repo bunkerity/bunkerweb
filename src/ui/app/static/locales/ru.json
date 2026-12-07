@@ -818,7 +818,8 @@
       "hostname_special_chars": "Для указания протокола/порта допускаются только `/` и `:`.",
       "multivalue_separator": "Значения разделяются:",
       "permanent_ban": "Если отмечено, бан будет действовать бессрочно, пока не будет удалён вручную",
-      "photo_extensions": "Разрешены JPG, GIF или PNG. Максимальный размер: 800КБ."
+      "photo_extensions": "Разрешены JPG, GIF или PNG. Максимальный размер: 800КБ.",
+      "service_template": "Шаблон — это набор значений по умолчанию для этого сервиса. Значение, заданное в самом сервисе, переопределяет шаблон."
     },
     "label": {
       "2fa_code": "Код 2FA",
@@ -886,7 +887,9 @@
       "zerossl_api_retry": "Повторы API ZeroSSL",
       "zerossl_api_retry_delay": "Задержка повтора API ZeroSSL",
       "zerossl_api_connect_timeout": "Таймаут подключения API ZeroSSL",
-      "zerossl_api_max_time": "Максимальное время API ZeroSSL"
+      "zerossl_api_max_time": "Максимальное время API ZeroSSL",
+      "service_template": "Шаблон",
+      "no_template": "Без шаблона"
     },
     "placeholder": {
       "2fa_code": "Введите код",
@@ -1025,11 +1028,16 @@
       "crowdsec_unban_error": "Не удалось загрузить решения CrowdSec для {{ip}}",
       "crowdsec_unban_management_missing": "Учётные данные управления CrowdSec отсутствуют для: {{connections}}",
       "crowdsec_unban_unavailable": "Не удалось проверить эти подключения CrowdSec: {{connections}}",
-      "update_filtered_duration_alert": "Выберите новую продолжительность для всех {{count}} совпадающих банов:"
+      "update_filtered_duration_alert": "Выберите новую продолжительность для всех {{count}} совпадающих банов:",
+      "template_change": "Изменить шаблон этого сервиса с \"{{previous}}\" на \"{{next}}\"? Параметры, которые сервис не задаёт сам, получат значения из \"{{next}}\".",
+      "template_change_none": "Убрать шаблон \"{{previous}}\" у этого сервиса? Параметры, которые сервис не задаёт сам, получат значения по умолчанию.",
+      "template_change_discard": "Страница перезагружается для этого шаблона. Введённые и несохранённые значения будут потеряны.",
+      "template_reload": "Страница перезагружается, чтобы показать выбранный шаблон в этом режиме: {{next}}."
     },
     "button": {
       "fetch_global_settings_confirm": "Применить глобальные настройки",
-      "reset_template_confirm": "Сбросить конфигурацию шаблона"
+      "reset_template_confirm": "Сбросить конфигурацию шаблона",
+      "template_change_confirm": "Изменить шаблон"
     },
     "section": {
       "ban_details": "Детали бана",
@@ -1061,7 +1069,8 @@
       "recovery_codes": "Коды восстановления",
       "reset_template_config": "Сбросить конфигурацию шаблона?",
       "server_name_not_unique": "Имя сервера не уникально",
-      "update_duration": "Обновить срок бана"
+      "update_duration": "Обновить срок бана",
+      "template_change": "Изменить шаблон?"
     }
   },
   "mode": {
@@ -1443,7 +1452,8 @@
     "unique_server_name": "Уникальное имя сервера",
     "up": "В сети",
     "yes": "Да",
-    "not_applicable": "Н/Д"
+    "not_applicable": "Н/Д",
+    "template_required": "Для простого режима нужен шаблон. Выберите его в селекторе шаблона выше или измените этот сервис в расширенном или в текстовом режиме. Пока шаблон не выбран, из простого режима ничего не сохраняется."
   },
   "step": {
     "next": "Далее",
@@ -1980,7 +1990,8 @@
     "zerossl_api_retry_delay": "Задержка в секундах между повторами API ZeroSSL.",
     "zerossl_api_connect_timeout": "Таймаут подключения в секундах для вызовов API ZeroSSL.",
     "zerossl_api_max_time": "Максимальное общее время в секундах для каждого запроса API ZeroSSL.",
-    "readonly_mode": "Это действие запрещено в режиме только для чтения."
+    "readonly_mode": "Это действие запрещено в режиме только для чтения.",
+    "template_selector_locked": "Шаблон этого сервиса управляется методом {{method}} и не может быть изменён здесь."
   },
   "totp": {
     "prompt": "Пожалуйста, введите ваш TOTP-код."

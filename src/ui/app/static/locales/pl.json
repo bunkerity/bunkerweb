@@ -818,7 +818,8 @@
       "hostname_special_chars": "W specyfikacji protokołu/portu dozwolone są tylko znaki `/` i `:`.",
       "multivalue_separator": "Wartości są oddzielone znakiem:",
       "permanent_ban": "Jeśli opcja jest zaznaczona, blokada nigdy nie wygaśnie, dopóki nie zostanie ręcznie usunięta",
-      "photo_extensions": "Dopuszczalne formaty: JPG, GIF lub PNG. Maksymalny rozmiar: 800 KB."
+      "photo_extensions": "Dopuszczalne formaty: JPG, GIF lub PNG. Maksymalny rozmiar: 800 KB.",
+      "service_template": "Szablon to zestaw wartości domyślnych dla tej usługi. Wartość ustawiona w usłudze zastępuje wartość z szablonu."
     },
     "label": {
       "2fa_code": "Kod 2FA",
@@ -886,7 +887,9 @@
       "zerossl_api_retry": "Liczba ponowień API ZeroSSL",
       "zerossl_api_retry_delay": "Opóźnienie ponowień API ZeroSSL",
       "zerossl_api_connect_timeout": "Limit czasu połączenia API ZeroSSL",
-      "zerossl_api_max_time": "Maksymalny czas API ZeroSSL"
+      "zerossl_api_max_time": "Maksymalny czas API ZeroSSL",
+      "service_template": "Szablon",
+      "no_template": "Brak szablonu"
     },
     "placeholder": {
       "2fa_code": "Wprowadź kod",
@@ -1025,11 +1028,16 @@
       "crowdsec_unban_error": "Nie udało się wczytać decyzji CrowdSec dla {{ip}}",
       "crowdsec_unban_management_missing": "Brakuje danych uwierzytelniających zarządzania CrowdSec dla: {{connections}}",
       "crowdsec_unban_unavailable": "Nie udało się sprawdzić tych połączeń CrowdSec: {{connections}}",
-      "update_filtered_duration_alert": "Wybierz nowy czas trwania dla wszystkich {{count}} pasujących blokad:"
+      "update_filtered_duration_alert": "Wybierz nowy czas trwania dla wszystkich {{count}} pasujących blokad:",
+      "template_change": "Zmienić szablon tej usługi z „{{previous}}” na „{{next}}”? Ustawienia, których usługa nie ustawia sama, przyjmą wartości z „{{next}}”.",
+      "template_change_none": "Usunąć szablon „{{previous}}” z tej usługi? Ustawienia, których usługa nie ustawia sama, przyjmą wartości domyślne.",
+      "template_change_discard": "Strona zostanie załadowana ponownie dla tego szablonu. Wpisane i niezapisane wartości zostaną utracone.",
+      "template_reload": "Strona zostanie załadowana ponownie, aby pokazać wybrany szablon w tym trybie: {{next}}."
     },
     "button": {
       "fetch_global_settings_confirm": "Zastosuj ustawienia globalne",
-      "reset_template_confirm": "Resetuj konfigurację szablonu"
+      "reset_template_confirm": "Resetuj konfigurację szablonu",
+      "template_change_confirm": "Zmień szablon"
     },
     "section": {
       "ban_details": "Szczegóły blokady",
@@ -1061,7 +1069,8 @@
       "recovery_codes": "Kody odzyskiwania",
       "reset_template_config": "Resetować konfigurację szablonu?",
       "server_name_not_unique": "Nazwa serwera nie jest unikalna",
-      "update_duration": "Aktualizacja czasu trwania blokady"
+      "update_duration": "Aktualizacja czasu trwania blokady",
+      "template_change": "Zmienić szablon?"
     }
   },
   "mode": {
@@ -1443,7 +1452,8 @@
     "unique_server_name": "Unikalna nazwa serwera",
     "up": "Aktywny",
     "yes": "Tak",
-    "not_applicable": "b/d"
+    "not_applicable": "b/d",
+    "template_required": "Tryb łatwy wymaga szablonu. Wybierz go w selektorze szablonu powyżej albo edytuj tę usługę w trybie zaawansowanym lub surowym. Dopóki nie wybrano szablonu, nic nie jest zapisywane z trybu łatwego."
   },
   "step": {
     "next": "Dalej",
@@ -1980,7 +1990,8 @@
     "zerossl_api_retry_delay": "Opóźnienie w sekundach między ponowieniami API ZeroSSL.",
     "zerossl_api_connect_timeout": "Limit czasu połączenia w sekundach dla wywołań API ZeroSSL.",
     "zerossl_api_max_time": "Maksymalny łączny czas w sekundach dla każdego żądania API ZeroSSL.",
-    "readonly_mode": "Ta akcja nie jest dozwolona w trybie tylko do odczytu."
+    "readonly_mode": "Ta akcja nie jest dozwolona w trybie tylko do odczytu.",
+    "template_selector_locked": "Szablonem tej usługi zarządza metoda {{method}}, więc nie można go tutaj zmienić."
   },
   "totp": {
     "prompt": "Wprowadź swój kod TOTP."
