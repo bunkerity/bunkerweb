@@ -493,7 +493,15 @@ def detect_broken_lineages(data_path: Path) -> List[Dict[str, Any]]:
     return broken
 
 
-def purge_lineage(data_path: Path, conf_path: Path, quarantine_root: Optional[Path], logger=None) -> List[str]:
+class PurgeError(OSError):
+    """A strict `purge_lineage` could not act on a path; `acted` lists the paths it had handled."""
+
+    def __init__(self, message: str, acted: List[str]):
+        super().__init__(message)
+        self.acted = acted
+
+
+def purge_lineage(data_path: Path, conf_path: Path, quarantine_root: Optional[Path], logger=None, strict: bool = False) -> List[str]:
     """Remove or quarantine a renewal conf plus its live/ and archive/ dirs.
 
     Candidate lineage names are the conf stem AND any name its body points at (broken confs
@@ -504,7 +512,8 @@ def purge_lineage(data_path: Path, conf_path: Path, quarantine_root: Optional[Pa
 
     quarantine_root=None hard-deletes; otherwise each path is moved (preserving its relative
     layout) under quarantine_root/<UTC timestamp>-<stem>/. Returns the paths acted on; never
-    raises on an individual failure.
+    raises on an individual failure, unless `strict`: the first failure or refused path then raises
+    PurgeError (the paths already handled in `.acted`) and nothing further is touched.
     """
     acted: List[str] = []
 
@@ -534,6 +543,8 @@ def purge_lineage(data_path: Path, conf_path: Path, quarantine_root: Optional[Pa
         if not path_is_inside(path, data_path) or path.resolve() == data_path.resolve():
             if logger is not None:
                 logger.error(f"Refusing to purge {path}: it escapes or equals {data_path}")
+            if strict:
+                raise PurgeError(f"Refusing to purge {path}: it escapes or equals {data_path}", acted)
             return
         try:
             # stamp_dir is None exactly when quarantine_root is None; testing it here narrows the
@@ -555,6 +566,8 @@ def purge_lineage(data_path: Path, conf_path: Path, quarantine_root: Optional[Pa
         except OSError as e:
             if logger is not None:
                 logger.error(f"Failed to purge {path}: {e}")
+            if strict:
+                raise PurgeError(f"Failed to purge {path}: {e}", acted) from e
 
     _act(conf_path)
     for name in sorted(names):

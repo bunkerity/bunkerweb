@@ -9,6 +9,7 @@ import json
 import os
 import shlex
 from pathlib import Path
+from shutil import rmtree
 import subprocess
 import sys
 from types import SimpleNamespace
@@ -18,11 +19,34 @@ import pytest
 
 import certbot_concurrency
 import jobs
+import letsencrypt_consistency as consistency
 import letsencrypt_utils as utils
 import logger
 import requests
 
 JOBS = Path(__file__).resolve().parents[3] / "src/common/core/letsencrypt/jobs"
+
+
+def write_renewal_conf(config, name, body="old conf"):
+    """A renewal conf that references the four live files under `config`, as certbot writes it."""
+    live = Path(config) / "live" / name
+    path = Path(config) / "renewal" / f"{name}.conf"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    lines = [f"archive_dir = {Path(config) / 'archive' / name}"] + [f"{part} = {live / (part + '.pem')}" for part in ("cert", "privkey", "chain", "fullchain")]
+    path.write_text("\n".join(lines) + f"\n# {body}\n")
+    return path
+
+
+def write_lineage(config, name, bodies):
+    """archive/<name>/<part>1.pem files and the live/<name>/<part>.pem symlinks into them, as certbot lays them out."""
+    for part, body in bodies.items():
+        archived = Path(config) / "archive" / name / f"{part}1.pem"
+        archived.parent.mkdir(parents=True, exist_ok=True)
+        archived.write_bytes(body)
+        link = Path(config) / "live" / name / f"{part}.pem"
+        link.parent.mkdir(parents=True, exist_ok=True)
+        link.unlink(missing_ok=True)
+        link.symlink_to(f"../../archive/{name}/{part}1.pem")
 
 
 @pytest.fixture
@@ -86,12 +110,18 @@ def job_run(monkeypatch, tmp_path):
     monkeypatch.setattr(requests, "get", state.get)
 
     def popen(command, **kwargs):
+        if len(command) > 1 and command[1] == "delete":
+            # what `certbot delete` does to the config dir it is pointed at
+            name, config = command[command.index("--cert-name") + 1], Path(command[command.index("--config-dir") + 1])
+            for tree in ("live", "archive"):
+                rmtree(config / tree / name, ignore_errors=True)
+            (config / "renewal" / f"{name}.conf").unlink(missing_ok=True)
+            return SimpleNamespace(returncode=state.returncode)
         if state.rotate:
             name = command[command.index("--cert-name") + 1] if "--cert-name" in command else "app.example.com"
             config = Path(command[command.index("--config-dir") + 1])
-            fullchain = config / "live" / name / "fullchain.pem"
-            fullchain.parent.mkdir(parents=True, exist_ok=True)
-            fullchain.write_bytes(b"new certificate")
+            write_lineage(config, name, {"fullchain": b"new certificate", **{part: b"new " + part.encode() for part in ("cert", "chain", "privkey")}})
+            write_renewal_conf(config, name)
         return SimpleNamespace(returncode=state.returncode)
 
     state.popen = Mock(side_effect=popen)
@@ -362,6 +392,7 @@ def test_dns_credentials_on_restart_only_force_reissue_for_persisted_providers(j
     original = live_cert(job_run)
     renewal_conf(job_run, pref_challs="dns-01,", authenticator=f"dns-{provider}", **settings)
     job_run.listing.stdout = "Certificate Name: app.example.com\n  Domains: app.example.com\n"
+    job_run.rotate = force_renew  # a forced reissue publishes what certbot wrote
 
     module, status = job_run.load()
 
@@ -373,7 +404,7 @@ def test_dns_credentials_on_restart_only_force_reissue_for_persisted_providers(j
         job_run.popen.assert_not_called()
         assert original.read_bytes() == b"old certificate"
     else:
-        assert [call.args[0][1] for call in job_run.popen.call_args_list] == ["delete", "certonly"]
+        assert [call.args[0][1] for call in job_run.popen.call_args_list] == ["certonly"]
 
 
 def test_added_names_expand_without_deleting_current_lineage(job_run):
@@ -388,13 +419,277 @@ def test_added_names_expand_without_deleting_current_lineage(job_run):
     assert [call.args[0][1] for call in job_run.popen.call_args_list] == ["certonly"]
 
 
-def test_removed_names_delete_then_reissue(job_run):
-    live_cert(job_run)
+def removed_name_lineage(job_run):
+    live = live_cert(job_run)
+    archive = job_run.data / "archive/app.example.com/fullchain1.pem"
+    archive.parent.mkdir(parents=True)
+    archive.write_bytes(b"old archive")
     renewal_conf(job_run)
     job_run.listing.stdout = "Certificate Name: app.example.com\n  Domains: app.example.com old.example.com\n"
+    return live, archive
+
+
+def test_removed_names_reissue_in_scratch_and_replace_the_lineage_after_success(job_run):
+    live, archive = removed_name_lineage(job_run)
+    job_run.rotate = True
     _, status = job_run.load()
     assert status == 1
-    assert [call.args[0][1] for call in job_run.popen.call_args_list] == ["delete", "certonly"]
+    assert [call.args[0][1] for call in job_run.popen.call_args_list] == ["certonly"]
+    command = job_run.popen.call_args.args[0]
+    assert Path(command[command.index("--config-dir") + 1]) != job_run.data
+    assert live.read_bytes() == b"new certificate"
+    assert live.is_symlink()
+    assert archive.read_bytes() == b"new certificate"  # the old archived file was replaced, not kept
+    assert f"fullchain = {job_run.data}/live/app.example.com/fullchain.pem" in (job_run.data / "renewal/app.example.com.conf").read_text()
+    assert not list(job_run.cache.glob("certbot-*"))
+
+
+def forced_run(tmp_path):
+    """A live `svc` lineage under data/ and a finished scratch run holding its replacement."""
+    data = tmp_path / "data"
+    write_lineage(data, "svc", {"fullchain": b"old live", "privkey": b"old key", "cert": b"old cert", "chain": b"old chain"})
+    write_renewal_conf(data, "svc", "old conf")
+    paths, scratch = certbot_concurrency.prepare_certbot_paths("svc", True, tmp_path / "cache", data, str(tmp_path / "work"), str(tmp_path / "logs"))
+    write_lineage(paths.config_dir, "svc", {"fullchain": b"new fullchain", "privkey": b"new privkey", "cert": b"new cert", "chain": b"new chain"})
+    write_renewal_conf(paths.config_dir, "svc", "new conf")
+    return data, paths, scratch
+
+
+def finalize_forced(tmp_path, paths, scratch, data, log=None):
+    return certbot_concurrency.finalize_certbot_run(
+        paths, scratch, True, nullcontext(), data, str(tmp_path / "work"), str(tmp_path / "logs"), log or Mock(), replaced_lineage="svc"
+    )
+
+
+def assert_old_lineage_intact(data):
+    assert (data / "live/svc/fullchain.pem").read_bytes() == b"old live"
+    assert (data / "live/svc/privkey.pem").read_bytes() == b"old key"
+    assert (data / "archive/svc/fullchain1.pem").read_bytes() == b"old live"
+    assert "old conf" in (data / "renewal/svc.conf").read_text()
+
+
+def test_publication_error_after_a_forced_renewal_order_keeps_the_old_lineage_and_fails(job_run, monkeypatch):
+    live, archive = removed_name_lineage(job_run)
+    conf = job_run.data / "renewal/app.example.com.conf"
+    conf_body = conf.read_text()
+    job_run.rotate = True
+    real_copy = certbot_concurrency.copy2
+
+    def copy(src, dest, *args, **kwargs):
+        if Path(src).name == "fullchain1.pem":
+            raise OSError("disk full")
+        return real_copy(src, dest, *args, **kwargs)
+
+    monkeypatch.setattr(certbot_concurrency, "copy2", copy)
+    module, status = job_run.load()
+    assert status == 2
+    assert module.services["app.example.com"]["force_renew"]
+    assert not module.services["app.example.com"]["exists"]
+    assert live.read_bytes() == b"old certificate"
+    assert archive.read_bytes() == b"old archive"
+    assert conf.read_text() == conf_body
+    assert any("disk full" in call.args[0] for call in job_run.log.error.call_args_list)
+    assert not list(job_run.cache.glob("certbot-*"))
+
+
+def test_forced_renewal_publication_failure_rolls_back_partial_merge(tmp_path, monkeypatch):
+    data, paths, scratch = forced_run(tmp_path)
+    real_copy = certbot_concurrency.copy2
+
+    def copy(src, dest, *args, **kwargs):
+        if Path(src).name == "fullchain1.pem":
+            raise OSError("disk full")
+        return real_copy(src, dest, *args, **kwargs)
+
+    monkeypatch.setattr(certbot_concurrency, "copy2", copy)
+    assert finalize_forced(tmp_path, paths, scratch, data) is False
+    assert_old_lineage_intact(data)
+    assert (data / "live/svc/cert.pem").read_bytes() == b"old cert"
+    assert not scratch.exists()
+
+
+def test_failed_restore_keeps_the_old_lineage_in_the_scratch_dir(tmp_path, monkeypatch):
+    data, paths, scratch = forced_run(tmp_path)
+    real_copy = certbot_concurrency.copy2
+
+    def copy(src, dest, *args, **kwargs):
+        if Path(src).name == "fullchain1.pem":
+            raise OSError("disk full")
+        return real_copy(src, dest, *args, **kwargs)
+
+    monkeypatch.setattr(certbot_concurrency, "copy2", copy)
+    monkeypatch.setattr(certbot_concurrency, "move", Mock(side_effect=OSError("busy")))
+    assert finalize_forced(tmp_path, paths, scratch, data) is False
+    assert scratch.is_dir()
+    assert b"old live" in [path.read_bytes() for path in (scratch / "previous").rglob("fullchain.pem")]
+
+
+def test_forced_renewal_backup_failing_partway_moves_back_only_what_was_saved(tmp_path, monkeypatch):
+    data, paths, scratch = forced_run(tmp_path)
+    real_move = consistency.move
+
+    def move(src, dest, *args, **kwargs):
+        if src.endswith("archive/svc") and "previous" in dest:
+            raise OSError("no space left on device")
+        return real_move(src, dest, *args, **kwargs)
+
+    monkeypatch.setattr(consistency, "move", move)
+    log = Mock()
+    assert finalize_forced(tmp_path, paths, scratch, data, log) is False
+    assert_old_lineage_intact(data)
+    assert (data / "live/svc/cert.pem").read_bytes() == b"old cert"
+    assert (data / "live/svc/fullchain.pem").read_bytes() == b"old live"
+    assert any("no space left" in call.args[0] for call in log.error.call_args_list)
+    # nothing of the new lineage was published
+    assert b"new" not in b"".join(path.read_bytes() for path in (data / "live").rglob("*.pem"))
+    assert not scratch.exists()
+
+
+def test_forced_renewal_unreadable_scratch_directory_fails_instead_of_dropping_the_backup(tmp_path, monkeypatch):
+    data, paths, scratch = forced_run(tmp_path)
+    real_walk = certbot_concurrency.walk
+
+    def walk(top, topdown=True, onerror=None, followlinks=False):
+        for root, dirs, files in real_walk(top, topdown, onerror, followlinks):
+            if Path(root).name == "archive" and onerror:
+                onerror(PermissionError(13, "Permission denied", root))
+                continue
+            yield root, dirs, files
+
+    monkeypatch.setattr(certbot_concurrency, "walk", walk)
+    assert finalize_forced(tmp_path, paths, scratch, data) is False
+    assert_old_lineage_intact(data)
+    assert (data / "live/svc/cert.pem").read_bytes() == b"old cert"
+    assert not scratch.exists()
+
+
+def test_forced_renewal_failing_path_rewrite_publishes_nothing(tmp_path, monkeypatch):
+    data, paths, scratch = forced_run(tmp_path)
+    real_write = Path.write_text
+
+    def write_text(self, *args, **kwargs):
+        if self.parent.name == "renewal" and self.is_relative_to(paths.config_dir):
+            raise OSError("read-only file system")
+        return real_write(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "write_text", write_text)
+    log = Mock()
+    assert finalize_forced(tmp_path, paths, scratch, data, log) is False
+    assert_old_lineage_intact(data)
+    assert any("read-only" in call.args[0] for call in log.error.call_args_list)
+
+
+def test_forced_renewal_with_an_incomplete_installed_lineage_rolls_back(tmp_path):
+    data, paths, scratch = forced_run(tmp_path)
+    (paths.config_dir / "live/svc/chain.pem").unlink()
+    log = Mock()
+    assert finalize_forced(tmp_path, paths, scratch, data, log) is False
+    assert_old_lineage_intact(data)
+    assert (data / "live/svc/chain.pem").read_bytes() == b"old chain"
+    assert any("chain" in call.args[0] for call in log.error.call_args_list)
+    assert not scratch.exists()
+
+
+def test_forced_renewal_publishes_and_drops_the_backup_when_everything_works(tmp_path):
+    data, paths, scratch = forced_run(tmp_path)
+    assert finalize_forced(tmp_path, paths, scratch, data) is True
+    assert (data / "live/svc/fullchain.pem").read_bytes() == b"new fullchain"
+    assert (data / "live/svc/chain.pem").read_bytes() == b"new chain"
+    assert (data / "live/svc/fullchain.pem").is_symlink()
+    assert (data / "archive/svc/fullchain1.pem").read_bytes() == b"new fullchain"
+    assert f"fullchain = {data}/live/svc/fullchain.pem" in (data / "renewal/svc.conf").read_text()
+    assert not scratch.exists()
+
+
+def assert_published_nothing(data, scratch, log, expected):
+    assert_old_lineage_intact(data)
+    assert (data / "live/svc/cert.pem").read_bytes() == b"old cert"
+    assert all(path.is_symlink() for path in (data / "live/svc").iterdir())
+    assert b"new" not in b"".join(path.read_bytes() for path in (data / "archive").rglob("*.pem"))
+    assert any(expected in call.args[0] for call in log.error.call_args_list)
+    assert not scratch.exists()
+
+
+def test_strict_purge_refuses_a_lineage_dir_symlinked_outside_the_tree(tmp_path):
+    data, _, _ = forced_run(tmp_path)
+    external = tmp_path / "external"
+    (data / "archive/svc").rename(external)
+    (data / "archive/svc").symlink_to(external)
+    conf = data / "renewal/svc.conf"
+    with pytest.raises(consistency.PurgeError) as refused:
+        consistency.purge_lineage(data, conf, tmp_path / "backup", strict=True)
+    assert refused.value.acted == [conf.as_posix(), (data / "live/svc").as_posix()]
+    assert (external / "fullchain1.pem").read_bytes() == b"old live"
+    # the lenient mode other callers use keeps going and returns what it handled
+    assert consistency.purge_lineage(data, conf, tmp_path / "backup2") == []
+
+
+def test_forced_renewal_with_a_lineage_dir_symlinked_outside_the_tree_publishes_nothing(tmp_path):
+    data, paths, scratch = forced_run(tmp_path)
+    external = tmp_path / "external"
+    (data / "archive/svc").rename(external)
+    (data / "archive/svc").symlink_to(external)
+    before = {path.name: path.read_bytes() for path in external.iterdir()}
+    log = Mock()
+    assert finalize_forced(tmp_path, paths, scratch, data, log) is False
+    assert (data / "archive/svc").is_symlink()
+    assert {path.name: path.read_bytes() for path in external.iterdir()} == before
+    assert (data / "live/svc").is_dir() and not (data / "live/svc").is_symlink()
+    assert (data / "live/svc/fullchain.pem").read_bytes() == b"old live"
+    assert (data / "live/svc/privkey.pem").read_bytes() == b"old key"
+    assert "old conf" in (data / "renewal/svc.conf").read_text()
+    assert any("Refusing to purge" in call.args[0] for call in log.error.call_args_list)
+    assert not scratch.exists()
+
+
+def test_forced_renewal_with_a_regular_file_in_place_of_a_live_link_rolls_back(tmp_path):
+    data, paths, scratch = forced_run(tmp_path)
+    live = paths.config_dir / "live/svc/privkey.pem"
+    live.unlink()
+    live.write_bytes(b"new privkey")
+    log = Mock()
+    assert finalize_forced(tmp_path, paths, scratch, data, log) is False
+    assert_published_nothing(data, scratch, log, "privkey")
+
+
+@pytest.mark.parametrize("where", ["external", "other-lineage"])
+def test_forced_renewal_with_a_live_link_resolving_outside_the_installed_archive_rolls_back(tmp_path, where):
+    data, paths, scratch = forced_run(tmp_path)
+    target = (tmp_path / "outside" / "cert.pem") if where == "external" else (data / "archive/other/cert1.pem")
+    target.parent.mkdir(parents=True)
+    target.write_bytes(b"foreign certificate")
+    live = paths.config_dir / "live/svc/cert.pem"
+    live.unlink()
+    live.symlink_to(target)
+    log = Mock()
+    assert finalize_forced(tmp_path, paths, scratch, data, log) is False
+    assert_published_nothing(data, scratch, log, "cert")
+    assert target.read_bytes() == b"foreign certificate"
+
+
+@pytest.mark.parametrize("provider", ["http", "cloudflare"])
+def test_failed_forced_renewal_keeps_the_current_certificate_and_its_renewal_inputs(job_run, provider):
+    settings = {}
+    if provider == "cloudflare":
+        job_run.env.update(
+            LETS_ENCRYPT_CHALLENGE="dns", LETS_ENCRYPT_DNS_PROVIDER="cloudflare", LETS_ENCRYPT_DNS_CREDENTIAL_ITEM="dns_cloudflare_api_token new-token"
+        )
+        credentials = job_run.cache / "credentials_old.ini"
+        credentials.write_text("dns_cloudflare_api_token = old-token\n")
+        settings = {"pref_challs": "dns-01,", "authenticator": "dns-cloudflare", "dns_cloudflare_credentials": str(credentials)}
+    live, archive = removed_name_lineage(job_run)
+    conf = renewal_conf(job_run, **settings)
+    job_run.returncode = 1
+    module, status = job_run.load()
+    assert status == 2
+    assert module.services["app.example.com"]["force_renew"]
+    assert [call.args[0][1] for call in job_run.popen.call_args_list] == ["certonly"]
+    assert live.read_bytes() == b"old certificate"
+    assert archive.read_bytes() == b"old archive"
+    assert conf.is_file()
+    assert not list(job_run.cache.glob("certbot-*"))
+    if provider == "cloudflare":
+        assert "credentials_old.ini" not in [call.args[0] for call in job_run.job.del_cache.call_args_list]
 
 
 @pytest.mark.parametrize(
@@ -849,6 +1144,7 @@ def test_public_ip_issuance_uses_shortlived_http_profile_and_warns_about_sni(job
 @pytest.mark.parametrize("invalid_utf8", [False, True])
 def test_listing_without_readable_renewal_metadata_can_reissue(job_run, invalid_utf8):
     live_cert(job_run)
+    job_run.rotate = True
     if invalid_utf8:
         renewal_conf(job_run).write_bytes(b"\xff")
     job_run.listing.stdout = "Certificate Name: app.example.com\n  Domains: app.example.com\n"
