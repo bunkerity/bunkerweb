@@ -4868,6 +4868,7 @@ class Database:
         only_clear_metadata: bool = False,
         per_plugin_commit: bool = True,
         preserve_ids: Optional[Set[str]] = None,
+        staging_root: Optional[Path] = None,
     ) -> str:
         """Update external plugins from the database"""
         to_put = []
@@ -5055,6 +5056,16 @@ class Database:
                     .filter_by(id=plugin["id"])
                     .first()
                 )
+
+                if staging_root is not None:
+                    plugin_path = staging_root / plugin["id"]
+                else:
+                    plugin_path = Path(sep, "var", "tmp", "bunkerweb", "ui", plugin["id"])
+                    if not plugin_path.is_dir():
+                        installed_root = Path(sep, "etc", "bunkerweb")
+                        if _type != "external":
+                            installed_root = installed_root / "pro"
+                        plugin_path = installed_root / "plugins" / plugin["id"]
 
                 if db_plugin:
                     if plugin["method"] not in (db_plugin.method, "autoconf"):
@@ -5312,17 +5323,6 @@ class Database:
                                 session.query(Jobs_runs).filter(Jobs_runs.job_name == job["name"]).delete()
                                 session.query(Jobs_cache).filter(Jobs_cache.job_name == job["name"]).delete()
                                 session.query(Jobs).filter(Jobs.name == job["name"]).update(updates)
-
-                    plugin_path = Path(sep, "var", "tmp", "bunkerweb", "ui", plugin["id"])
-                    plugin_path = (
-                        plugin_path
-                        if plugin_path.is_dir()
-                        else (
-                            Path(sep, "etc", "bunkerweb", "plugins", plugin["id"])
-                            if _type == "external"
-                            else Path(sep, "etc", "bunkerweb", "pro", "plugins", plugin["id"])
-                        )
-                    )
 
                     path_ui = plugin_path.joinpath("ui")
 
@@ -5743,17 +5743,6 @@ class Database:
                     job["reload"] = job.get("reload", False)
                     job["run_async"] = job.pop("async", False)
                     local_to_put.append(Jobs(plugin_id=plugin["id"], **job))
-
-                plugin_path = Path(sep, "var", "tmp", "bunkerweb", "ui", plugin["id"])
-                plugin_path = (
-                    plugin_path
-                    if plugin_path.is_dir()
-                    else (
-                        Path(sep, "etc", "bunkerweb", "plugins", plugin["id"])
-                        if _type == "external"
-                        else Path(sep, "etc", "bunkerweb", "pro", "plugins", plugin["id"])
-                    )
-                )
 
                 if page:
                     path_ui = plugin_path.joinpath("ui")

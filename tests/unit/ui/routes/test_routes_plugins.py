@@ -81,14 +81,70 @@ def _tar_gz(files):
 # --------------------------------------------------------------------------------------
 # page, delete and the administrator gate
 # --------------------------------------------------------------------------------------
-def test_the_plugins_page_empties_the_upload_staging_folder(h, plug):
-    stale = h.paths["TMP_DIR"] / "ui" / "old.zip"
-    stale.write_text("x")
+def test_reading_plugin_pages_preserves_pending_uploads_and_other_requests(h, plug):
+    root = h.paths["TMP_DIR"] / "ui"
+    pending = root / "pending.zip"
+    in_use = root / "page" / "other-request" / "template.html"
+    cert = root / "letsencrypt" / "accounts" / "account.json"
+    for path in (pending, in_use, cert):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("pending")
+    client = h.client("viewer", admin=False)
 
-    h.client().get("/plugins")
-
-    assert not stale.exists() and (h.paths["TMP_DIR"] / "ui").is_dir()
+    assert client.get("/plugins").status_code == 200
     assert h.renders[-1][0] == "plugins.html"
+    assert client.get("/plugins/missing").status_code == 404
+    assert all(path.read_text() == "pending" for path in (pending, in_use, cert))
+
+
+def test_refresh_consumes_a_versioned_upload_and_packages_only_its_declared_id(h, plug):
+    name = "release-1.9.zip"
+    archive = _zip({"plugin.json": json.dumps(PLUGIN_JSON), "myplugin.lua": "return {}"})
+    assert _upload(h, name, archive).status_code == 201
+    h.config.get_plugins.return_value = {}
+    h.db.update_external_plugins.return_value = ""
+    _refresh(h)
+    item = h.db.update_external_plugins.call_args.args[0][0]
+    with tarfile.open(fileobj=BytesIO(item["data"])) as packed:
+        assert packed.extractfile("myplugin/myplugin.lua").read() == b"return {}"
+        assert {member.split("/")[0] for member in packed.getnames()} == {"myplugin"}
+    assert not list(h.paths["TMP_DIR"].rglob(name))
+
+
+def test_versioned_upload_persists_page_and_cli_after_the_refresh_request(h, plug, db, tmp_path, monkeypatch):
+    import Database as database_module
+    from fixtures.seed import seed_minimal
+
+    seed_minimal(db)
+    monkeypatch.setattr(database_module, "sep", str(tmp_path))
+    monkeypatch.setattr(plug, "TMP_DIR", tmp_path / "var/tmp/bunkerweb")
+    monkeypatch.setattr(plug, "DB", db)
+    h.config.get_plugins.return_value = {}
+    tasks = []
+    monkeypatch.setattr(plug.CONFIG_TASKS_EXECUTOR, "submit", tasks.append)
+    manifest = PLUGIN_JSON | {"bwcli": {"show": "show.py"}}
+    payload = _zip({"plugin.json": json.dumps(manifest), "ui/template.html": "my page", "bwcli/show.py": "pass"})
+    assert _upload(h, "release-1.9.zip", payload).status_code == 201
+    _refresh(h)
+    tasks.pop()()
+
+    (plugin,) = db.get_plugins(_type="ui")
+    assert plugin["bwcli"] == {"show": "show.py"}
+    with tarfile.open(fileobj=BytesIO(db.get_plugin_page("myplugin"))) as page:
+        assert page.extractfile("ui/template.html").read() == b"my page"
+
+
+def test_action_keeps_the_installed_core_plugin(h, plug):
+    ui = _install(h, "core")
+    assert h.client().post("/plugins/myplugin", json={}).status_code == 200
+    assert (ui / "actions.py").is_file()
+
+
+def test_page_without_template_releases_only_its_blob_directory(h, plug):
+    h.db.get_plugin_page.return_value = _tar_gz({"ui/actions.py": ACTIONS})
+    assert h.client().get("/plugins/myplugin").status_code == 200
+    assert list(h.paths["TMP_DIR"].iterdir()) == [h.paths["TMP_DIR"] / "ui"]
+    assert not list((h.paths["TMP_DIR"] / "ui").rglob("*"))
 
 
 @pytest.mark.parametrize(
@@ -135,7 +191,7 @@ def test_plugin_writes_are_refused_in_read_only_mode(h, plug, path):
         assert "Database is in read-only mode" in response.get_data(as_text=True)
     h.db.delete_plugin.assert_not_called()
     h.db.update_external_plugins.assert_not_called()
-    assert (h.paths["TMP_DIR"] / "ui" / "myplugin.zip").read_bytes() == archive
+    assert next(h.paths["TMP_DIR"].rglob("myplugin.zip")).read_bytes() == archive
 
 
 def test_delete_notifies_success_even_when_the_last_delete_fails(h, plug):
@@ -174,13 +230,25 @@ def test_upload_rejects_unknown_extensions(h, plug, name):
     assert list((h.paths["TMP_DIR"] / "ui").iterdir()) == []
 
 
+def test_one_admin_cannot_refresh_another_admins_pending_upload(h, plug):
+    archive = _zip({"plugin.json": json.dumps(PLUGIN_JSON)})
+    uploader = h.client("alice")
+    other = h.client("bob")
+    assert uploader.post("/plugins/upload", data={"file": (BytesIO(archive), "demo.zip")}).status_code == 201
+    h.config.get_plugins.return_value = {}
+    other.post("/plugins/refresh", data={"csrf_token": "t"})
+    h.db.update_external_plugins.assert_not_called()
+    uploader.post("/plugins/refresh", data={"csrf_token": "t"})
+    h.db.update_external_plugins.assert_called_once()
+
+
 def test_upload_stores_a_single_plugin_archive_for_the_refresh(h, plug):
     archive = _zip({"plugin.json": json.dumps(PLUGIN_JSON)})
 
     response = _upload(h, "myplugin.zip", archive)
 
     assert response.status_code == 201
-    assert (h.paths["TMP_DIR"] / "ui" / "myplugin.zip").read_bytes() == archive
+    assert next(h.paths["TMP_DIR"].rglob("myplugin.zip")).read_bytes() == archive
 
 
 def test_upload_splits_a_bundle_of_several_plugins(h, plug):
@@ -189,7 +257,7 @@ def test_upload_splits_a_bundle_of_several_plugins(h, plug):
     response = _upload(h, "bundle.zip", bundle)
 
     assert response.status_code == 201
-    staged = sorted(path.name for path in (h.paths["TMP_DIR"] / "ui").iterdir())
+    staged = sorted(path.name for path in h.paths["TMP_DIR"].rglob("*") if path.is_file())
     assert "one.tar.gz" in staged and "two.tar.gz" in staged and "bundle" not in staged
 
 
@@ -197,7 +265,7 @@ def test_upload_splits_a_tar_bundle_too(h, plug):
     bundle = _tar_gz({"bundle/one/plugin.json": "{}", "bundle/two/plugin.json": "{}"})
 
     assert _upload(h, "bundle.tar.gz", bundle).status_code == 201
-    assert {"one.tar.gz", "two.tar.gz"} <= {path.name for path in (h.paths["TMP_DIR"] / "ui").iterdir()}
+    assert {"one.tar.gz", "two.tar.gz"} <= {path.name for path in h.paths["TMP_DIR"].rglob("*") if path.is_file()}
 
 
 def test_upload_rejects_a_bundle_with_path_traversal(h, plug):
@@ -211,7 +279,11 @@ def test_upload_rejects_a_bundle_with_path_traversal(h, plug):
 # refresh
 # --------------------------------------------------------------------------------------
 def _stage(h, name, content):
-    (h.paths["TMP_DIR"] / "ui" / name).write_bytes(content)
+    with h.client() as client:
+        client.get("/plugins")
+        pending = h.routes.plugins._pending_upload_dir()
+    pending.mkdir(parents=True, exist_ok=True)
+    (pending / name).write_bytes(content)
 
 
 def _refresh(h):
@@ -236,7 +308,9 @@ def test_refresh_stores_a_valid_zip_plugin(h, plug):
     plugins = h.db.update_external_plugins.call_args.args[0]
     assert len(plugins) == 1 and plugins[0]["id"] == "myplugin" and plugins[0]["type"] == "ui" and plugins[0]["page"] is True
     assert len(plugins[0]["checksum"]) == 64 and plugins[0]["data"][:2] == b"\x1f\x8b"
-    assert h.db.update_external_plugins.call_args.kwargs == {"_type": "ui", "delete_missing": False}
+    options = h.db.update_external_plugins.call_args.kwargs
+    assert options["_type"] == "ui" and not options["delete_missing"]
+    assert not options["staging_root"].exists()
     assert {"content": "Plugins uploaded successfully", "type": "success"} in h.data["TO_FLASH"]
     assert "message=Reloading+plugins" in response.headers["Location"]
 
