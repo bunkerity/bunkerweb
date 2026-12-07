@@ -48,7 +48,7 @@ def call_configure(enabled: str, ini_file: Path, interval: str = "86400") -> Com
 
 
 def run_updater_function(prelude: str, invocation: str, env: dict = None) -> CompletedProcess:
-    script = f'source "{UPDATER}"\n{prelude}\n{invocation}\n'
+    script = f'export CROWDSEC_DATA_DIR="/nonexistent-crowdsec-data-dir"\nsource "{UPDATER}"\n{prelude}\n{invocation}\n'
     return run(["bash", "-c", script], env=env, stdout=PIPE, stderr=STDOUT, text=True)
 
 
@@ -205,12 +205,17 @@ supervisorctl() {{
     ]
 
 
-def test_run_hub_update_restarts_on_data_file_reload_message(tmp_path):
+def test_run_hub_update_restarts_on_data_file_change_without_reload_message(tmp_path):
     calls_log = tmp_path / "calls.log"
     pending_file = tmp_path / "restart.pending"
+    data_dir = tmp_path / "data"
+    data_dir.mkdir()
+    mmdb = data_dir / "GeoLite2-City.mmdb"
+    mmdb.write_bytes(b"mmdb-v1")
 
     prelude = f"""
 export CROWDSEC_HUB_PENDING_RESTART_FILE="{pending_file}"
+export CROWDSEC_DATA_DIR="{data_dir}"
 cscli() {{
     printf 'cscli %s\\n' "$*" >> "{calls_log}"
     case "$1 $2" in
@@ -218,7 +223,9 @@ cscli() {{
             printf 'same-state\\n'
             ;;
         "hub upgrade")
-            printf "Run 'sudo systemctl reload crowdsec' for the new configuration to be effective.\\n"
+            # Docker cscli does not emit a systemd reload message; only the data file changes.
+            printf 'Action plan:\\ncheck & update data files\\n'
+            printf 'mmdb-v2' > "{mmdb}"
             ;;
     esac
 }}
@@ -236,6 +243,42 @@ supervisorctl() {{
         "cscli hub list -o raw",
         "supervisorctl restart crowdsec",
     ]
+
+
+def test_run_hub_update_ignores_sqlite_db_changes_in_data_dir(tmp_path):
+    calls_log = tmp_path / "calls.log"
+    pending_file = tmp_path / "restart.pending"
+    data_dir = tmp_path / "data"
+    data_dir.mkdir()
+    (data_dir / "GeoLite2-City.mmdb").write_bytes(b"mmdb-v1")
+    db_file = data_dir / "crowdsec.db"
+    wal_file = data_dir / "crowdsec.db-wal"
+    db_file.write_bytes(b"db-1")
+    wal_file.write_bytes(b"wal-1")
+
+    prelude = f"""
+export CROWDSEC_HUB_PENDING_RESTART_FILE="{pending_file}"
+export CROWDSEC_DATA_DIR="{data_dir}"
+cscli() {{
+    printf 'cscli %s\\n' "$*" >> "{calls_log}"
+    case "$1 $2" in
+        "hub list")
+            printf 'same-state\\n'
+            ;;
+        "hub upgrade")
+            printf 'db-2' > "{db_file}"
+            printf 'wal-2' > "{wal_file}"
+            ;;
+    esac
+}}
+supervisorctl() {{
+    printf 'supervisorctl %s\\n' "$*" >> "{calls_log}"
+}}
+"""
+    result = run_updater_function(prelude, "run_hub_update")
+    assert result.returncode == 0, result.stdout
+    assert not pending_file.exists()
+    assert "supervisorctl restart crowdsec" not in calls_log.read_text(encoding="utf-8").splitlines()
 
 
 def test_run_hub_update_retains_pending_restart_across_cycles_after_restart_failure(tmp_path):
@@ -370,6 +413,75 @@ supervisorctl() {{
         "supervisorctl restart crowdsec",
     ]
     assert "crowdsecurity/geoip-enrich" not in state_file.read_text(encoding="utf-8")
+
+
+def test_pending_restart_fallback_reapplies_disabled_parsers_before_restarting(tmp_path):
+    calls_log = tmp_path / "calls.log"
+    state_file = tmp_path / "state"
+    parsers_file = tmp_path / "parsers"
+    pending_file = tmp_path / "restart.pending"
+    remove_attempts = tmp_path / "remove_attempts"
+    update_attempts = tmp_path / "update_attempts"
+    state_file.write_text("crowdsecurity/linux,enabled,0.4,desc,collections\n", encoding="utf-8")
+    parsers_file.write_text("name,status,version,description\n", encoding="utf-8")
+    remove_attempts.write_text("0", encoding="utf-8")
+    update_attempts.write_text("0", encoding="utf-8")
+
+    prelude = f"""
+export CROWDSEC_HUB_PENDING_RESTART_FILE="{pending_file}"
+export CROWDSEC_DATA_DIR="{tmp_path / 'empty-data'}"
+export CROWDSEC_DISABLE_PARSERS="crowdsecurity/geoip-enrich"
+cscli() {{
+    printf 'cscli %s\\n' "$*" >> "{calls_log}"
+    case "$1 $2" in
+        "hub update")
+            n=$(( $(cat "{update_attempts}") + 1 ))
+            printf '%s' "$n" > "{update_attempts}"
+            if [ "$n" -ge 2 ]; then
+                return 1
+            fi
+            ;;
+        "hub list")
+            cat "{state_file}"
+            ;;
+        "hub upgrade")
+            printf 'crowdsecurity/linux,enabled,0.5,desc,collections\\ncrowdsecurity/geoip-enrich,enabled,0.5,desc,parsers\\n' > "{state_file}"
+            printf 'name,status,version,description\\ncrowdsecurity/geoip-enrich,enabled,0.5,desc\\n' > "{parsers_file}"
+            ;;
+        "parsers list")
+            cat "{parsers_file}"
+            ;;
+        "parsers remove")
+            n=$(( $(cat "{remove_attempts}") + 1 ))
+            printf '%s' "$n" > "{remove_attempts}"
+            if [ "$n" -le 2 ]; then
+                return 1
+            fi
+            grep -v "^$3," "{parsers_file}" > "{parsers_file}.tmp" && mv "{parsers_file}.tmp" "{parsers_file}"
+            ;;
+    esac
+}}
+supervisorctl() {{
+    printf 'supervisorctl %s\\n' "$*" >> "{calls_log}"
+}}
+"""
+    # Cycle 1: upgrade re-enables excluded parser, removal fails -> pending marker set, no restart.
+    c1 = run_updater_function(prelude, "run_hub_update")
+    assert c1.returncode != 0
+    assert pending_file.exists()
+    assert "supervisorctl restart crowdsec" not in calls_log.read_text(encoding="utf-8").splitlines()
+
+    # Cycle 2: hub update fails, fallback tries parser removal which fails again -> still no restart.
+    c2 = run_updater_function(prelude, "run_hub_update")
+    assert c2.returncode != 0
+    assert pending_file.exists()
+    assert "supervisorctl restart crowdsec" not in calls_log.read_text(encoding="utf-8").splitlines()
+
+    # Cycle 3: hub update fails, fallback removes excluded parser -> restarts crowdsec and clears marker.
+    c3 = run_updater_function(prelude, "run_hub_update")
+    assert c3.returncode != 0
+    assert not pending_file.exists()
+    assert "supervisorctl restart crowdsec" in calls_log.read_text(encoding="utf-8").splitlines()
 
 
 def test_run_hub_update_retains_pending_restart_after_partial_upgrade_failure(tmp_path):
