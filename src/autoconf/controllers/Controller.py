@@ -164,8 +164,23 @@ class Controller(Config):
     def get_services(self):
         services = []
         for controller_service in self._get_controller_services():
-            services.extend(self._to_services(controller_service))
+            try:
+                services.extend(self._to_services(controller_service))
+            except (LookupError, ValueError, TypeError, AttributeError) as e:
+                # One malformed object must not fail every apply. Only data errors are skipped: an API or
+                # network error propagates, as skipping it would read as "object gone" and delete its service.
+                self._logger.error(f"Skipping {self._describe(controller_service)}, it can't be turned into a service ({type(e).__name__}: {e})")
         return services
+
+    @staticmethod
+    def _describe(controller_service) -> str:
+        if isinstance(controller_service, dict):
+            metadata = controller_service.get("metadata") or {}
+            return f"{controller_service.get('kind', 'object')} {metadata.get('namespace', '')}/{metadata.get('name', '')}"
+        metadata = getattr(controller_service, "metadata", None)
+        if metadata is not None:
+            return f"{getattr(metadata, 'namespace', '')}/{getattr(metadata, 'name', '')}"
+        return str(getattr(controller_service, "name", controller_service))
 
     @abstractmethod
     def get_configs(self):

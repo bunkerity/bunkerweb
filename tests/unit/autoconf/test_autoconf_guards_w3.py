@@ -5,6 +5,7 @@ import logging
 import pytest
 from _autoconf_helpers import attach_log
 from gateway_fakes import backend, gw, route, served
+from kubernetes.client.exceptions import ApiException
 
 
 def stream_gateway(protocol):
@@ -29,3 +30,34 @@ def test_a_blank_server_name_annotation_falls_back_to_the_route_default(gateway_
 
     assert svc["SERVER_NAME"] == f"dns.prod.{protocol.lower()}"
     assert log.has("bunkerweb.io/SERVER_NAME", logging.WARNING)
+
+
+def test_one_malformed_object_does_not_stop_the_other_services(gateway_build):
+    ctrl = gateway_build()
+    log = attach_log(ctrl)
+    bad, good = {"metadata": {"name": "bad", "namespace": "prod"}}, {"metadata": {"name": "good", "namespace": "prod"}}
+
+    def to_services(obj):
+        if obj is bad:
+            raise IndexError("list index out of range")
+        return [{"SERVER_NAME": "good.example.com"}]
+
+    ctrl._get_controller_services = lambda: [bad, good]
+    ctrl._to_services = to_services
+
+    assert ctrl.get_services() == [{"SERVER_NAME": "good.example.com"}]
+    assert log.has("bad", logging.ERROR)
+
+
+def test_an_api_error_while_building_services_is_not_read_as_a_missing_object(gateway_build):
+    """Skipping the object would make the next save delete its service: a transient API error must fail the apply instead."""
+    ctrl = gateway_build()
+
+    def to_services(obj):
+        raise ApiException(status=503)
+
+    ctrl._get_controller_services = lambda: [{"metadata": {"name": "a"}}]
+    ctrl._to_services = to_services
+
+    with pytest.raises(ApiException):
+        ctrl.get_services()
