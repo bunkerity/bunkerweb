@@ -47,6 +47,16 @@ actions:
           selector: '//td[@id="method-bunkerweb" and contains(text(), "autoconf")]'
         Kubernetes:
           selector: '//td[contains(@id, "method-") and  contains(@id, ".bunkerweb.pod") and contains(text(), "autoconf")]'
+      verify_last_reload_error_header:
+        type: find
+        selector: '//th//span[@data-i18n="table.header.last_reload_error"]'
+      verify_last_reload_error_empty:
+        type: find
+        selector: '//td[@id="last-reload-error-bunkerweb" and normalize-space(.)=""]'
+        Linux:
+          selector: '//td[@id="last-reload-error-127.0.0.1" and normalize-space(.)=""]'
+        Kubernetes:
+          selector: '//td[contains(@id, "last-reload-error-") and contains(@id, ".bunkerweb.pod") and normalize-space(.)=""]'
       check_security:
         type: find
         selector: '//button[@data-instance="bunkerweb" and contains(@class, "delete-instance disabled")]'
