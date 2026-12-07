@@ -1,0 +1,30 @@
+src/common/core/backup/bwcli/restore.py
+  s_1b2b80324e7568::t_93ac5be58b7f11 65
+tests/unit/test_backup_restore_engine_guard.py
+  s_1b2b80324e7568::t_cc0873df02505e 56,108-109,122,147
+tests/unit/backup/test_private_temp_files.py
+  s_1b2b80324e7568::t_93ac5be58b7f11 47
+tests/unit/backup/test_restore_outcomes.py
+  s_1b2b80324e7568::t_3b8a4828acc673 1-70
+  s_1b2b80324e7568::t_0753fa3e865bae 71-72,94-119
+  s_1b2b80324e7568::t_54b5fde5ad10f8 73-93
+src/common/core/backup/backup.py
+  s_1b2b80324e7568::t_93ac5be58b7f11 26,300,314,317-319,327,329-331,333,354-370,434
+  s_1b2b80324e7568::t_cd03f89f56e3fe 313,315-316,320-326,328,332
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "7b53f896ccfc380652ed9181474ccc37d26c2407",
+  "prompts": {},
+  "sessions": {
+    "s_1b2b80324e7568": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a240f6-ac01-7d91-a8bf-5c9781178844",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
