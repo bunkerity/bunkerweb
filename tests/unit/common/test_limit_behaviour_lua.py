@@ -105,6 +105,26 @@ emit("msg", r.msg) emit("status", r.status)
         assert out["msg"] == "limit request not enabled"
         assert out["status"] == "nil"
 
+    @pytest.mark.parametrize(("global_rate", "last_status", "last_scope"), [("100r/s", "nil", "nil"), ("1r/s", "429", "global")])
+    def test_use_limit_req_no_ignores_the_url_rules_even_with_the_global_cap_on(self, global_rate, last_status, last_scope):
+        """The service opts out of the per-URL rules (which come from the global defaults); the aggregate cap stays its own switch."""
+        out = run(
+            "limit",
+            f"""
+VARIABLES = {{ USE_LIMIT_REQ = "no", USE_LIMIT_REQ_GLOBAL = "yes" }}
+STORE["plugin_limit_rules"] = {{ global = {{ ["/"] = "1r/s" }} }}
+STORE["plugin_limit_global_rules"] = {{ global = "{global_rate}" }}
+for i = 1, 3 do
+    local r = PLUGIN:new(ctx()):access()
+    emit("status" .. i, r.status) emit("scope" .. i, r.data and r.data.scope) emit("msg" .. i, r.msg)
+end
+""",
+        )
+        assert out["status3"] == last_status
+        assert out["scope3"] == last_scope
+        if last_status == "nil":
+            assert out["msg3"] == "no rule for /"
+
     def test_a_datastore_failure_is_an_error_not_a_pass(self):
         out = requests('{ ["/"] = "1r/s" }', ["/"], pre='DS_ERR = "boom"')
         assert out["ret1"] == "false"

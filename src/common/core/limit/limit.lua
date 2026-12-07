@@ -110,16 +110,20 @@ function limit:initialize(ctx)
 			return
 		end
 		self.rules = {}
-		-- Extract global rules
-		if all_rules.global then
-			for k, v in pairs(all_rules.global) do
-				self.rules[k] = v
+		-- The per-URL rules only apply when the service enables them: the service can be needed for the
+		-- global rate alone, and the global defaults must not limit it then
+		if self.variables["USE_LIMIT_REQ"] == "yes" then
+			-- Extract global rules
+			if all_rules.global then
+				for k, v in pairs(all_rules.global) do
+					self.rules[k] = v
+				end
 			end
-		end
-		-- Extract and overwrite if needed server rules
-		if all_rules[self.ctx.bw.server_name] then
-			for k, v in pairs(all_rules[self.ctx.bw.server_name]) do
-				self.rules[k] = v
+			-- Extract and overwrite if needed server rules
+			if all_rules[self.ctx.bw.server_name] then
+				for k, v in pairs(all_rules[self.ctx.bw.server_name]) do
+					self.rules[k] = v
+				end
 			end
 		end
 		-- Get global (aggregate, per-service) rate, if any
