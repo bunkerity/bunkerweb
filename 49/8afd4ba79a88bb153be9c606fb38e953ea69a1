@@ -1,0 +1,46 @@
+tests/unit/letsencrypt/test_hook_interpreter_refresh.py
+  s_5d812db0eb4678::t_f65fece38d3795 53-61,63
+  s_5d812db0eb4678::t_e3fa832c853e07 50-52
+  s_ef1600778e2399::t_53564ee028df55 107-109
+  s_ef1600778e2399::t_9c6fc97b4e902e 1-49,62,64-106,110-112
+src/common/utils/letsencrypt_consistency.py
+  s_5d812db0eb4678::t_b5c5b4fca2cb99 329-330,352-355
+  s_ef1600778e2399::t_9c54077f142204 359,361
+  s_ef1600778e2399::t_9d038124aa3ac0 18,286-287,289-290,307-328,331-351,356-358,362-369
+  s_ef1600778e2399::t_714f4247830341 360
+  s_2041b1fd335ad7::t_09b623e95f9bc4 370-371
+src/common/core/letsencrypt/jobs/letsencrypt_utils.py
+  s_ef1600778e2399::t_3473234ddc99fd 27,700,741-742
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "498afd4ba79a88bb153be9c606fb38e953ea69a1",
+  "prompts": {},
+  "sessions": {
+    "s_2041b1fd335ad7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3bf2ddb5-c647-4d46-9a82-1a33dd34f277",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_5d812db0eb4678": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9dc0527d-ceff-4600-a286-06c88475f7d7",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_ef1600778e2399": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c3a0a3e0-f8ae-48ee-b101-8bd08890f128",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
