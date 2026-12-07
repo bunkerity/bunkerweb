@@ -12,6 +12,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+import yaml
 from _t7_helpers import BASH, ROOT
 
 PARTS = Path(os.environ.get("BW_TEST_INSTALLER_DIR") or ROOT / "misc" / "installer")
@@ -449,3 +450,14 @@ def test_mariadb_bootstrap_does_not_report_success_when_the_login_fails(text, tm
     out = bash(_mariadb_harness(text, bootstrap_rc=0, login_ok=False).replace('conf_file="$conf_dir/99-bunkerweb.cnf"', f'conf_file="{tmp_path}/99.cnf"'))
     assert "RC=1" in out.stdout, out.stdout
     assert "installed and bootstrapped" not in out.stdout
+
+
+# --------------------------------------------------------------------------- dev.yml
+
+
+def test_dev_workflow_serialises_its_runs():
+    data = yaml.safe_load((ROOT / ".github" / "workflows" / "dev.yml").read_text(encoding="utf-8"))
+    group = data.get("concurrency")
+    assert group, "overlapping dev runs would publish each other's images under :dev"
+    if isinstance(group, dict):
+        assert group.get("cancel-in-progress") is not True, "cancelling a run half-way through its pushes leaves mixed :dev images"
