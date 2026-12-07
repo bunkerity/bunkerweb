@@ -1,0 +1,41 @@
+src/deps/deps.json
+  s_2a55318c8ee523::t_90449f08b5de80 20,22,122,124-125
+src/deps/misc/mlcache-ipc-event-ttl.patch
+  s_2a55318c8ee523::t_ba6052232361c0 41-42
+src/deps/src/headers-more-nginx-module/src/ngx_http_headers_more_headers_in.c
+  s_0a9a46eb861ccb::t_98199168fc133e 802,807,864
+src/deps/src/lua-resty-mlcache/CHANGELOG.md
+  s_0a9a46eb861ccb::t_2c7e9ccfa82e59 3,20-65,339
+src/deps/src/lua-resty-mlcache/README.md
+  s_0a9a46eb861ccb::t_fa9a7a95228c8b 85,171,262-264,275,852-857,875-882,906,910-917,968-978,1041-1070,1072,1084-1140
+src/deps/src/lua-resty-mlcache/lib/resty/mlcache.lua
+  s_0a9a46eb861ccb::t_fc32ae5d11e3ac 58,160,167,170,178,332-340,905,1086,1265,1327,1375-1386,1388-1390,1393-1394,1398-1412,1433,1438-1442
+src/deps/src/lua-resty-mlcache/lib/resty/mlcache/ipc.lua
+  s_0a9a46eb861ccb::t_632d1718cfec08 123-130
+src/deps/src/lua-resty-mlcache/lua-resty-mlcache-2.8.0-1.rockspec
+  s_2a55318c8ee523::t_f6764175cbba34 2,5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "aee9ea6a18db44930f4c26c525efec18f59ba081",
+  "prompts": {},
+  "sessions": {
+    "s_0a9a46eb861ccb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8c613128-2c59-422d-804b-e45a0318bedc",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_2a55318c8ee523": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a240f6-9c0a-77a1-88bb-00f97efb7734",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
