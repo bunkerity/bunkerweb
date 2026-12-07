@@ -4,9 +4,9 @@
 #
 #    pip-compile --allow-unsafe --generate-hashes --strip-extras requirements.in
 #
-acme==5.9.0 \
-    --hash=sha256:a646011d6c7c843d89c91a901a2bf450752621f6431f19851bec1222c94446bd \
-    --hash=sha256:bbfd9cf42797b5378a05833c0fd917de9418b69e03cbdb39abb7e85e5532fe75
+acme==5.10.0 \
+    --hash=sha256:12f7de98431d39028e02daafe512a82a1496964cbebcfe6d9a115147c9ad1861 \
+    --hash=sha256:406c2ee832ad7903cba9d300fb53c5f2a66b4fe0793ee0eb8b1a19760db3f71a
     # via
     #   certbot
     #   certbot-dns-bunny
@@ -54,9 +54,9 @@ botocore==1.43.126 \
     # via
     #   boto3
     #   s3transfer
-certbot==5.9.0 \
-    --hash=sha256:b7adb889d4dc5ee81bc4b606de2576c564e701d6addef3b8685e90e2a4991299 \
-    --hash=sha256:bf7d096c8b7e595d8c8dd2c1374db2bd11f53ea33d1748aaea805e81007710d8
+certbot==5.10.0 \
+    --hash=sha256:522517720f39b5ddb5a2841bda87f27693a1f58e9fa90d6823c288822cc9a204 \
+    --hash=sha256:a49bb7773b343e32871964983adb95140b1ef771566c5f090f4b7e3f45900f65
     # via
     #   -r requirements.in
     #   certbot-dns-bunny
@@ -126,9 +126,9 @@ certbot-dns-domeneshop==0.2.9 \
     --hash=sha256:9e65048c3a58ee52cbbca5af85944ff736727c43677941aaee0a0ffb9da84f30 \
     --hash=sha256:a3bb383620017db55b2eb47c224364a4cbaf82c1a890d2545e86f267aef0b8f2
     # via -r requirements.in
-certbot-dns-duckdns==1.9.0 \
-    --hash=sha256:006b194b23b1f1e77eb8842abcc42c276410b669d55b0340e001d6ec87cd4b0b \
-    --hash=sha256:0fd37d2a5cb3a636f0812fb65f60034f5dcb98a55d84c752590ab15c4b44f307
+certbot-dns-duckdns==1.10.0 \
+    --hash=sha256:8e5fe08a59c0a30c353aab3d97f56cc1fc1c369d1d7639e3e76206b56c66c93c \
+    --hash=sha256:a5345d6027d790e3bd95477056b1f641d2dbc5e4d1754262b415a2dedd81fb65
     # via -r requirements.in
 certbot-dns-dynu==0.0.6.post2502111739272536 \
     --hash=sha256:3bca6343a5e962bdc666301228dcc73c6b3ebef9f2921d8afe1a56f1450d9229
