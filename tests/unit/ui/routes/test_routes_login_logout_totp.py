@@ -105,6 +105,29 @@ def test_a_failed_login_is_a_401_that_does_not_say_which_part_was_wrong(h, login
         assert "_user_id" not in sess
 
 
+def test_an_unknown_username_still_costs_one_bcrypt_check(h, login, monkeypatch):
+    """The unknown-user branch verifies against the same dummy hash as the API, so it is not faster than a wrong password."""
+    spy = MagicMock(return_value=False)
+    monkeypatch.setattr(login, "check_password", spy, raising=False)
+
+    response = h.client(None).post("/login", data={"username": "ghost", "password": "Correct-Horse1!"})
+
+    assert response.status_code == 401
+    spy.assert_called_once_with("Correct-Horse1!", login.DUMMY_PASSWORD_HASH)
+    assert login.DUMMY_PASSWORD_HASH.startswith(b"$2b$13$")
+
+
+def test_a_known_username_is_verified_once_against_its_own_hash(h, login, monkeypatch):
+    spy = MagicMock(return_value=False)
+    monkeypatch.setattr(login, "check_password", spy, raising=False)
+    h.login_user.check_password = MagicMock(return_value=False)
+
+    h.client(None).post("/login", data={"username": "alice", "password": "wrong"})
+
+    h.login_user.check_password.assert_called_once_with("wrong")
+    spy.assert_not_called()
+
+
 def test_a_post_without_credentials_just_shows_the_form(h, login):
     response = h.client(None).post("/login", data={"username": "alice"})
 

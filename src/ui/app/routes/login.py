@@ -7,10 +7,14 @@ from flask_login import current_user, login_user
 
 from app import login_throttle
 from app.dependencies import DB
-from app.utils import BISCUIT_PRIVATE_KEY_FILE, LOGGER, flash, loggable_username, _sanitize_internal_next
+from app.utils import BISCUIT_PRIVATE_KEY_FILE, LOGGER, check_password, flash, loggable_username, _sanitize_internal_next
 from app.models.biscuit import BiscuitTokenFactory, PrivateKey
 
 login = Blueprint("login", __name__)
+
+# Verified instead of a stored hash when the username is unknown, so a failed login costs one cost-13 bcrypt check
+# either way (same constant as the API, src/api/app/auth/guard.py).
+DUMMY_PASSWORD_HASH = b"$2b$13$tvTjiRNUOvSz/mQh0av.6epeYmbZgQa5sk3qnKChgsb3LwtfavBL."
 
 # Reasons the app can redirect here with, mapped to what the user is told.
 LOGIN_NOTICES = {
@@ -36,6 +40,9 @@ def login_page():
         # Checked before the password, and answered the same whether or not the username exists
         locked = login_throttle.locked_message(DB, request.form["username"], request.remote_addr)
         ui_user = None if locked else DB.get_ui_user(username=request.form["username"])
+        if not locked and not (ui_user and ui_user.username == request.form["username"]):
+            # Unknown user: spend the same bcrypt work as a wrong password so the answer time does not tell them apart
+            check_password(request.form["password"], DUMMY_PASSWORD_HASH)
         if ui_user and ui_user.username == request.form["username"] and ui_user.check_password(request.form["password"]):
             # Rotate the session id to prevent session fixation (CWE-384). flask_session's
             # regenerate() only rotates a *non-empty* session (it guards on `if session:`),
