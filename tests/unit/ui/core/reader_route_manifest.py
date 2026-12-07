@@ -34,7 +34,7 @@ ROUTE_CLASSES = {
     ("crowdsec.crowdsec_alert", "/crowdsec/alerts/<int:alert_id>", "GET"): ("read", ""),
     ("crowdsec.crowdsec_unban", "/crowdsec/unban", "POST"): ("write", ""),
     ("totp.totp_page", "/totp", "GET"): ("public", "Authentication, setup or public discovery/lifecycle endpoint"),
-    ("totp.totp_page", "/totp", "POST"): ("public", "Authentication, setup or public discovery/lifecycle endpoint"),
+    ("totp.totp_page", "/totp", "POST"): ("self_service", "Own profile, preferences or session only"),
     ("home.home_page", "/home", "GET"): ("read", ""),
     ("logout.logout_page", "/logout", "GET"): ("self_service", "Own profile, preferences or session only"),
     ("instances.instances_page", "/instances", "GET"): ("read", ""),
