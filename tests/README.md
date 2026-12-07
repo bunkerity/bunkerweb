@@ -361,7 +361,7 @@ Three more traps a `ui` spec hits sooner or later, all handled in `utils/ui.py` 
   not rendered at all. A visibility or `is_displayed()` check is **not** a substitute — both were
   green during the defect.
 
-### Browser console errors
+### Browser console errors and empty tables
 
 After every step `ui.py` drains the browser's console and fails the spec on any `error` entry
 (`console.error` or an uncaught exception) that `ui_handlers/console_allowlist.yml` does not allow.
@@ -384,6 +384,12 @@ Firefox has no `get_log("browser")`. The runner starts the session with WebDrive
 An injected `window.onerror` listener does not: it only exists once the page has loaded and is lost on the
 next navigation. A failed resource load or a certificate error is a network event, not a console entry, so
 it does not show up here.
+
+A page step (`access`, `access_page`) takes an optional `expect_rows`: a table id, or a list of ids
+(`expect_rows: "jobs"`). The step waits up to 20 s for each table to be displayed (no `d-none` on it or an ancestor) and hold at least one data row (the
+DataTables "No data available" placeholder is not a row) and fails when it does not. A table the server rendered with rows but that stays hidden fails. It is an assertion of
+its own, whatever `TESTS_UI_CONSOLE` says. Use it only on a page whose table is never empty on a fresh
+stack (`services`, `plugins`, `jobs`).
 
 ## Integrations
 

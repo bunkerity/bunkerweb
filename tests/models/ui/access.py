@@ -2,10 +2,10 @@ from typing import Literal, Optional
 
 from pydantic import model_validator
 
-from models.ui.step_base import StepBase
+from models.ui.step_base import PageStepBase
 
 
-class Access(StepBase):
+class Access(PageStepBase):
     type: Literal["access"] = "access"
     page: Optional[
         Literal[
