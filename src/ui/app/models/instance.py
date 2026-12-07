@@ -1154,7 +1154,14 @@ class InstancesUtils:
 
         if order_column == "date":
             return sorted(reports, key=lambda x: float(x.get("date", 0) or 0), reverse=reverse)
-        return sorted(reports, key=lambda x: x.get(order_column, ""), reverse=reverse)
+
+        def sort_key(report: dict):
+            # Numbers sort before text and anything else (the "data" dict, a missing field) sorts by its
+            # string form, so a mixed column never raises TypeError.
+            value = report.get(order_column, "")
+            return (0, value, "") if isinstance(value, (int, float)) else (1, 0, str(value))
+
+        return sorted(reports, key=sort_key, reverse=reverse)
 
     def _iter_redis_requests(self, redis_client, chunk_size: int = 2000, start_index: int = 0, pipeline_batch: int = 25, total: Optional[int] = None):
         """Lazily yield decoded request reports from the Redis "requests" list.

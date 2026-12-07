@@ -391,3 +391,15 @@ class TestHelpers:
         rows = [{"date": "3", "ip": "b"}, {"date": None, "ip": "c"}, {"date": 2.5, "ip": "a"}]
         assert [r["ip"] for r in utils._sort_reports(rows, "date", "desc")] == ["b", "a", "c"]
         assert [r["ip"] for r in utils._sort_reports(rows, "ip", "asc")] == ["a", "b", "c"]
+
+    def test_sort_reports_tolerates_dict_and_mixed_type_columns(self, utils):
+        rows = [
+            {"ip": "a", "data": {"x": 1}, "status": 403},
+            {"ip": "b", "data": {}, "status": 200},
+            {"ip": "c", "status": "N/A"},
+            {"ip": "d", "data": {"x": 0}},
+        ]
+        for column in ("data", "status", "missing"):
+            for direction in ("asc", "desc"):
+                assert len(utils._sort_reports(rows, column, direction)) == 4, (column, direction)
+        assert [r["ip"] for r in utils._sort_reports(rows[:2], "status", "asc")] == ["b", "a"]
