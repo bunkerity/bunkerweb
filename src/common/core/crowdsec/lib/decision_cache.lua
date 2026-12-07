@@ -128,6 +128,25 @@ function M.new(cache, metadata)
     end
     return remediation, evidence
   end
+  -- Timer only: drop previous-generation records and metadata from the inactive target slot
+  -- before writing a fresh startup snapshot, so rotated decision IDs cannot fill shared dicts.
+  function store.clear_slot(slot)
+    if slot ~= "A" and slot ~= "B" then return end
+    local decisions_prefix = "v2_decisions_" .. slot .. "|"
+    local evidence_prefix = "v2_evidence_" .. slot .. "|"
+    for _, key in ipairs(cache:get_keys(0)) do
+      if key:sub(1, #decisions_prefix) == decisions_prefix then
+        cache:delete(key)
+      end
+    end
+    if metadata then
+      for _, key in ipairs(metadata:get_keys(0)) do
+        if key:sub(1, #evidence_prefix) == evidence_prefix then
+          metadata:delete(key)
+        end
+      end
+    end
+  end
   local cleaned
   -- Timer only: reclaim obsolete numeric generations before allocating the first snapshot.
   function store.retire_legacy()
