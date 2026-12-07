@@ -1,0 +1,21 @@
+tests/unit/linux/test_install_rc1620_fixes.py
+  s_4afd91e2e62629::t_126b45878896d1 15,453-463
+.github/workflows/dev.yml
+  s_4afd91e2e62629::t_baa33e3c859488 10-12
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "4c3074e0ff1196e4aee48a7e5b1a672af8f1c8b1",
+  "prompts": {},
+  "sessions": {
+    "s_4afd91e2e62629": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aafc3d93-1651-4903-ae51-8ed3e6c6dc53",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
