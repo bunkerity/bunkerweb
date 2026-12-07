@@ -851,23 +851,41 @@ class Database:
         if fallback and not self.database_uri_readonly:
             raise ValueError("The fallback parameter is set to True but the read-only database URI is not set")
 
-        self.sql_engine.dispose(close=True)
-        self.sql_engine = self._create_engine(self.database_uri_readonly if fallback else self.database_uri, **kwargs)
+        engine = self._create_engine(self.database_uri_readonly if fallback else self.database_uri, **kwargs)
+        try:
+            with engine.connect() as conn:
+                if fallback or readonly:
+                    conn.execute(text("SELECT 1"))
+                else:
+                    table_name = uuid4().hex
+                    conn.execute(text(f"CREATE TABLE IF NOT EXISTS test_{table_name} (id INT PRIMARY KEY)"))
+                    conn.execute(text(f"DROP TABLE IF EXISTS test_{table_name}"))
+        except BaseException:
+            engine.dispose()
+            raise
 
+        # Keep the working reader available until the candidate connection passes its probe.
         with LOCK:
-            if self._session_factory is not None:
-                self._session_factory.remove()
-            self._session_factory = scoped_session(sessionmaker(bind=self.sql_engine, autoflush=True, expire_on_commit=False))
+            old_engine = self.sql_engine
+            self._session_factory = scoped_session(sessionmaker(bind=engine, autoflush=True, expire_on_commit=False))
+            self.sql_engine = engine
+            old_engine.dispose()
 
-        if fallback or readonly:
-            with self.sql_engine.connect() as conn:
-                conn.execute(text("SELECT 1"))
+    def recover_write_access(self) -> None:
+        """Retry the configured primary at most once per minute after a read-only transition."""
+        if not self.readonly or not self.database_uri or not LOCK.acquire(blocking=False):
             return
-
-        table_name = uuid4().hex
-        with self.sql_engine.connect() as conn:
-            conn.execute(text(f"CREATE TABLE IF NOT EXISTS test_{table_name} (id INT PRIMARY KEY)"))
-            conn.execute(text(f"DROP TABLE IF EXISTS test_{table_name}"))
+        try:
+            if not self.readonly or (self.last_connection_retry and datetime.now().astimezone() - self.last_connection_retry < timedelta(minutes=1)):
+                return
+            try:
+                self.retry_connection(log=False)
+            except (SQLAlchemyError, OSError):
+                return
+            self.readonly = False
+            self.logger.info("Database write access restored")
+        finally:
+            LOCK.release()
 
     @contextmanager
     def _db_session(self) -> Any:
