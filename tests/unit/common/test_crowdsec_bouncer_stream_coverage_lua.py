@@ -483,3 +483,131 @@ def test_disk_refresh_timer_waits_or_fails_closed(tmp_path, setup):
     else:
         assert out["allowed"] is False
         assert out["kind"] == "ban"
+
+
+def test_startup_pulls_clear_inactive_slot_metadata_and_stale_decisions(tmp_path):
+    """Hourly startup pulls with rotating IDs must not accumulate orphaned entries past two slots."""
+    out = run(
+        tmp_path,
+        """
+assert(boot())
+local orig_set = META.set
+function META:set(k, v, ttl)
+    if k:find('v2_evidence_', 1, true) and self.data[k] == nil then
+        local count = 0
+        for key in pairs(self.data) do
+            if key:find('v2_evidence_', 1, true) then count = count + 1 end
+        end
+        if count >= 2 then return nil, 'no memory' end
+    end
+    return orig_set(self, k, v, ttl)
+end
+META.safe_set = META.set
+
+local results = {}
+for i = 1, 5 do
+    if i > 1 then NOW = NOW + 3601 end
+    local ip = '192.0.2.' .. tostring(i)
+    stream({decision(100 * i + 1, ip, 'Ip', 'ban', '165h')})
+    poll()
+    local check = allowed(ip)
+    local ev_count, dec_count = 0, 0
+    for k in pairs(META.data) do
+        if k:find('p|v2_evidence_', 1, true) then ev_count = ev_count + 1 end
+    end
+    for k in pairs(CACHE.data) do
+        if k:find('p|v2_decisions_', 1, true) then dec_count = dec_count + 1 end
+    end
+    results[#results + 1] = {
+        allowed = check.allowed,
+        metadata_available = check.evidence and check.evidence.metadata_available,
+        id = check.evidence and check.evidence.decisions and check.evidence.decisions[1] and check.evidence.decisions[1].id,
+        ev_count = ev_count,
+        dec_count = dec_count,
+    }
+end
+emit(results)
+""",
+    )
+    assert len(out) == 5
+    for idx, row in enumerate(out, start=1):
+        assert row["allowed"] is False
+        assert row["metadata_available"] is True
+        assert row["id"] == 100 * idx + 1
+        assert row["ev_count"] <= 2
+        assert row["dec_count"] <= 2
+
+
+def test_clear_slot_preserves_active_slot_other_partitions_and_bootstrap_keys(tmp_path):
+    out = run(
+        tmp_path,
+        """
+assert(boot())
+-- Seed keys belonging to a sibling LAPI partition and to bootstrap cache.
+META:set('q|v2_evidence_B|ipv4_x|9', '{"id":9}', 600)
+META:set('q|v2_evidence_A|ipv4_x|10', '{"id":10}', 600)
+CACHE:set('q|v2_decisions_B|ipv4_x', '{}', 600)
+META:set('p|bootstrap_other|v2_evidence_B|ipv4_x|11', '{"id":11}', 600)
+CACHE:set('p|bootstrap_other|v2_decisions_B|ipv4_x', '{}', 600)
+
+-- Pull 1 succeeds into slot B.
+stream({decision(101, '192.0.2.1', 'Ip', 'ban', '165h')}); poll()
+-- Pull 2 targets inactive slot A and fails mid-write; active slot B must remain intact.
+NOW = NOW + 3601
+CACHE.fail_records = true
+stream({decision(202, '192.0.2.2', 'Ip', 'ban', '165h')}); poll()
+local during_failure = allowed('192.0.2.1')
+
+-- Pull 3 retries slot A and succeeds.
+CACHE.fail_records = false
+advance()
+stream({decision(202, '192.0.2.2', 'Ip', 'ban', '165h')}); poll()
+local after_recovery = allowed('192.0.2.2')
+
+emit({
+    during_failure = during_failure,
+    after_recovery = after_recovery,
+    sibling_b = META:get('q|v2_evidence_B|ipv4_x|9') ~= nil,
+    sibling_a = META:get('q|v2_evidence_A|ipv4_x|10') ~= nil,
+    sibling_dec = CACHE:get('q|v2_decisions_B|ipv4_x') ~= nil,
+    bootstrap_meta = META:get('p|bootstrap_other|v2_evidence_B|ipv4_x|11') ~= nil,
+    bootstrap_dec = CACHE:get('p|bootstrap_other|v2_decisions_B|ipv4_x') ~= nil,
+})
+""",
+    )
+    assert out["during_failure"]["allowed"] is False
+    assert out["during_failure"]["evidence"]["metadata_available"] is True
+    assert out["during_failure"]["evidence"]["decisions"][0]["id"] == 101
+    assert out["after_recovery"]["allowed"] is False
+    assert out["after_recovery"]["evidence"]["metadata_available"] is True
+    assert out["after_recovery"]["evidence"]["decisions"][0]["id"] == 202
+    assert out["sibling_b"] is True
+    assert out["sibling_a"] is True
+    assert out["sibling_dec"] is True
+    assert out["bootstrap_meta"] is True
+    assert out["bootstrap_dec"] is True
+
+
+def test_clear_slot_works_without_metadata_dict_and_ignores_invalid_slots(tmp_path):
+    out = run(
+        tmp_path,
+        """
+assert(boot())
+stream({decision(101, '192.0.2.1', 'Ip', 'ban', '165h')}); poll()
+NOW = NOW + 3601
+stream({decision(202, '192.0.2.2', 'Ip', 'ban', '165h')}); poll()
+local dc = require('crowdsec.lib.decision_cache')
+local store = dc.new(CACHE, nil)
+store.clear_slot('C')
+store.clear_slot('')
+store.clear_slot(nil)
+emit({
+    old_ip = allowed('192.0.2.1'),
+    new_ip = allowed('192.0.2.2'),
+})
+""",
+        setup="ngx.shared.crowdsec_metadata=nil",
+    )
+    assert out["old_ip"] == {"allowed": True}
+    assert out["new_ip"]["allowed"] is False
+    assert out["new_ip"]["kind"] == "ban"
