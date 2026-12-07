@@ -38,8 +38,8 @@
 -    local ok, err, forcible = self.dict:set(idx, marshalled_event)
 +    local ok, err, forcible = self.dict:set(idx, marshalled_event, EVENT_TTL)
      if not ok then
-         return nil, "failed to insert event in shm: " .. err
-     end
+         -- the index was consumed but never stored: raise the forcible flag
+         -- just like the success path does, so that workers spawned after
 @@ -166,6 +178,9 @@
              -- skip indexes that may have been evicted and resume current
              -- polling idx

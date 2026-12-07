@@ -17,9 +17,9 @@
     },
     {
       "id": "headers-more-nginx-module",
-      "name": "headers-more-nginx-module v0.41",
+      "name": "headers-more-nginx-module v0.42",
       "url": "https://github.com/openresty/headers-more-nginx-module.git",
-      "commit": "21066f7eed72e4de4f6ec47b93e8d5f36c38b84a",
+      "commit": "e30b10e0bb1cfb042d76ba3a865410ff95d65660",
       "post_install": "rm -r src/deps/src/headers-more-nginx-module/t"
     },
     {
@@ -119,10 +119,10 @@
     },
     {
       "id": "lua-resty-mlcache",
-      "name": "lua-resty-mlcache v2.7.0",
+      "name": "lua-resty-mlcache v2.8.0",
       "url": "https://github.com/thibaultcha/lua-resty-mlcache.git",
-      "commit": "b4d0aed5adf74b118238efdcd971224278ec7d26",
-      "post_install": "rm -r src/deps/src/lua-resty-mlcache/t && patch --forward src/deps/src/lua-resty-mlcache/lib/resty/mlcache/ipc.lua src/deps/misc/mlcache-ipc-skip-evicted.patch || rm src/deps/src/lua-resty-mlcache/lib/resty/mlcache/ipc.lua.orig src/deps/src/lua-resty-mlcache/lib/resty/mlcache/ipc.lua.rej && patch --forward src/deps/src/lua-resty-mlcache/lib/resty/mlcache/ipc.lua src/deps/misc/mlcache-ipc-event-ttl.patch || rm src/deps/src/lua-resty-mlcache/lib/resty/mlcache/ipc.lua.orig src/deps/src/lua-resty-mlcache/lib/resty/mlcache/ipc.lua.rej && patch --forward src/deps/src/lua-resty-mlcache/lib/resty/mlcache.lua src/deps/misc/mlcache-l1-flush-on-ipc-loss.patch || rm src/deps/src/lua-resty-mlcache/lib/resty/mlcache.lua.orig src/deps/src/lua-resty-mlcache/lib/resty/mlcache.lua.rej"
+      "commit": "3daa9c44de5745a408e18608af32cb0615493416",
+      "post_install": "rm -r src/deps/src/lua-resty-mlcache/t && patch -F0 --no-backup-if-mismatch src/deps/src/lua-resty-mlcache/lib/resty/mlcache/ipc.lua src/deps/misc/mlcache-ipc-event-ttl.patch && patch -F0 --no-backup-if-mismatch src/deps/src/lua-resty-mlcache/lib/resty/mlcache.lua src/deps/misc/mlcache-l1-flush-on-ipc-loss.patch"
     },
     {
       "id": "lua-resty-openssl",
