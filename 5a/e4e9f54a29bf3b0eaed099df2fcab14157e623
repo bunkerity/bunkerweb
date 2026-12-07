@@ -1,0 +1,32 @@
+tests/unit/linux/test_install_rc1620_fixes.py
+  s_4afd91e2e62629::t_3d30cac532b956 178
+  s_daa8615a568388::t_5212337fdce461 173
+  s_4afd91e2e62629::t_126b45878896d1 169-172,174,176-177,179-204
+  s_4afd91e2e62629::t_b33f7155b643d3 175
+misc/installer/65-database-host-config.sh
+  s_4afd91e2e62629::t_45b4330ec74c00 193-204,274,294-299
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "5ae4e9f54a29bf3b0eaed099df2fcab14157e623",
+  "prompts": {},
+  "sessions": {
+    "s_4afd91e2e62629": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aafc3d93-1651-4903-ae51-8ed3e6c6dc53",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_daa8615a568388": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "83479d3e-96f2-40b6-9848-fda26f539f56",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
