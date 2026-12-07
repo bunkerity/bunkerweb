@@ -1,5 +1,5 @@
 alembic==1.20.1
-cryptography==50.0.2
+cryptography==51.0.1
 # oracledb==3.0.0
 psycopg[c,pool]==3.3.9
 PyMySQL==1.2.4
