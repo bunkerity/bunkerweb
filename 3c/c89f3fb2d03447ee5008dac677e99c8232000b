@@ -1,0 +1,30 @@
+tests/unit/jobs/test_lists_port_download.py
+  s_ae3e87ac432af7::t_ec5d0af6a80344 118-130
+src/common/core/greylist/jobs/greylist-download.py
+  s_ae3e87ac432af7::t_b8970135a9c0a8 63-70,202,224,252,265,286,317,320,344,348-349
+src/common/core/robotstxt/jobs/robots-txt-darkvisitors.py
+  s_ae3e87ac432af7::t_b8970135a9c0a8 24-31,151,154,157,161,165,167,171-172
+src/common/core/whitelist/jobs/whitelist-download.py
+  s_ae3e87ac432af7::t_b8970135a9c0a8 63-70,202,224,252,265,286,317,320,344,348-349
+tests/unit/jobs/test_robots_rules_download.py
+  s_ae3e87ac432af7::t_ec5d0af6a80344 166-180,183-186
+  s_ae3e87ac432af7::t_172e5d54a153c6 181-182
+tests/unit/jobs/test_list_refresh_interval_jobs.py
+  s_ae3e87ac432af7::t_a52ea625ce058a 119-120
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "3cc89f3fb2d03447ee5008dac677e99c8232000b",
+  "prompts": {},
+  "sessions": {
+    "s_ae3e87ac432af7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6be01f08-f2a8-4694-9bef-3de548ab7837",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
