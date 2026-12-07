@@ -1,0 +1,21 @@
+tests/unit/common/test_country_behaviour_lua.py
+  s_ae3e87ac432af7::t_1227fcd58e206a 184-193
+src/common/core/country/country.lua
+  s_ae3e87ac432af7::t_ec576cc2890a54 293-303
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "8cb9269421fa71e245b253dbf775321ad352ab33",
+  "prompts": {},
+  "sessions": {
+    "s_ae3e87ac432af7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6be01f08-f2a8-4694-9bef-3de548ab7837",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
