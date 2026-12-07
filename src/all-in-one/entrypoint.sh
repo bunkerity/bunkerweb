@@ -270,6 +270,32 @@ function set_appsec_acquisition() {
 	fi
 }
 
+# True when periodic CrowdSec hub updates are explicitly opted into.
+function is_crowdsec_hub_auto_update_enabled() {
+	local value="${1,,}"
+	[[ "$value" == "yes" || "$value" == "true" ]]
+}
+
+# Toggle the supervised periodic CrowdSec hub updater unit. Keeps the unit disabled
+# by default and resets it across container restarts if the operator turns it back off.
+function configure_crowdsec_hub_updater() {
+	local enabled="$1"
+	local ini_file="${2:-/etc/supervisor.d/crowdsec-hub-update.ini}"
+	local interval="${3:-86400}"
+	[ -f "$ini_file" ] || return 0
+	if is_crowdsec_hub_auto_update_enabled "$enabled"; then
+		if [[ ! "$interval" =~ ^[1-9][0-9]*$ ]]; then
+			log "ENTRYPOINT" "⚠️" "[CROWDSEC] Invalid CROWDSEC_HUB_UPDATE_INTERVAL='${interval}', falling back to 86400s."
+			interval="86400"
+		fi
+		sed -i 's/^autostart=.*/autostart=true/; s/^autorestart=.*/autorestart=true/' "$ini_file"
+		log "ENTRYPOINT" "✅" "[CROWDSEC] Enabled periodic hub updates (interval: ${interval}s)"
+	else
+		sed -i 's/^autostart=.*/autostart=false/; s/^autorestart=.*/autorestart=false/' "$ini_file"
+		log "ENTRYPOINT" "ℹ️" "[CROWDSEC] Periodic hub updates are disabled"
+	fi
+}
+
 # Function to install or upgrade a CrowdSec parser
 function install_or_upgrade_parser() {
 	local parser_name="$1"
@@ -480,9 +506,11 @@ if [ "${USE_CROWDSEC}" = "yes" ] && [[ "${CROWDSEC_API:-http://127.0.0.1:8000}" 
 
 	export CROWDSEC_API="http://127.0.0.1:8000"
 	export CROWDSEC_API_KEY="${BOUNCER_KEY}"
+	configure_crowdsec_hub_updater "${CROWDSEC_HUB_AUTO_UPDATE:-no}" "/etc/supervisor.d/crowdsec-hub-update.ini" "${CROWDSEC_HUB_UPDATE_INTERVAL:-86400}"
 	log "ENTRYPOINT" "✅" "[CROWDSEC] Configuration completed successfully."
 else
 	sed -i 's/autostart=true/autostart=false/' /etc/supervisor.d/crowdsec.ini
+	configure_crowdsec_hub_updater "no" "/etc/supervisor.d/crowdsec-hub-update.ini"
 	log "ENTRYPOINT" "ℹ️" "CrowdSec service is disabled, autostart not enabled"
 fi
 
