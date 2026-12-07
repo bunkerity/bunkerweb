@@ -137,3 +137,32 @@ def test_an_operator_backup_directory_is_created_private(text, tmp_path):
 
     assert out.returncode == 0, out.stdout + out.stderr
     assert stat.S_IMODE(wanted.stat().st_mode) == 0o700
+
+
+# --------------------------------------------------------------------------- BW-2935 part 1: .env.bak
+
+
+def test_backing_up_the_env_file_says_it_keeps_the_old_secrets(text, tmp_path):
+    env = tmp_path / ".env"
+    env.write_text("DATABASE_URI=mariadb+pymysql://u:oldpass@bw-db:3306/db\n", encoding="utf-8")
+    out = bash(f"""
+        print_warning() {{ echo "WARN $*"; }}
+        {fn(text, "_docker_backup_file")}
+        _docker_backup_file "{env}"
+        """)
+    assert out.returncode == 0, out.stderr
+    assert "DATABASE_URI" in out.stdout and "remove" in out.stdout.lower()
+    (bak,) = [p for p in tmp_path.iterdir() if p.name.startswith(".env.bak.")]
+    assert stat.S_IMODE(bak.stat().st_mode) == 0o600
+
+
+def test_backing_up_the_compose_file_stays_quiet_about_secrets(text, tmp_path):
+    compose = tmp_path / "docker-compose.yml"
+    compose.write_text("services: {}\n", encoding="utf-8")
+    out = bash(f"""
+        print_warning() {{ echo "WARN $*"; }}
+        {fn(text, "_docker_backup_file")}
+        _docker_backup_file "{compose}"
+        """)
+    assert out.returncode == 0, out.stderr
+    assert "DATABASE_URI" not in out.stdout

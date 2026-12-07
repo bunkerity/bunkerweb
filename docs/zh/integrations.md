@@ -2189,7 +2189,7 @@ sudo ./install-bunkerweb.sh --docker --yes --database external \
 
 当名为 `<project>_bw-data` 的卷已存在时，使用内置数据库的全新安装会被拒绝，其中 `<project>` 是由 Compose 目录名（小写）得出的 Compose 项目名：同名的旧堆栈留下了该卷，新数据库会挂载其中的数据。请从名称不同的目录安装，或在不再需要旧数据时自行执行 `docker volume rm <project>_bw-data` 删除该卷。当目录中有一个并非由本脚本写入的 `.env` 时，该检查同样适用。脚本会在每次 Compose 调用中传入该堆栈的项目名（其 `.env` 中的 `COMPOSE_PROJECT_NAME`，否则为目录名），因此您在 shell 中导出的 `COMPOSE_PROJECT_NAME` 会被忽略并给出提示，除非它指向现有堆栈所属的项目：此时脚本会在不做任何更改的情况下停止，您需将该名称写入 `.env` 中的 `COMPOSE_PROJECT_NAME=` 行。`.env` 中定义的每个变量也优先于您在 shell 中导出的同名变量，但六个 Docker 客户端设置（`DOCKER_HOST`、`DOCKER_CONTEXT`、`DOCKER_CONFIG`、`DOCKER_TLS`、`DOCKER_TLS_VERIFY`、`DOCKER_CERT_PATH`）除外，脚本和 Compose 都从您的 shell 读取它们。在该目录中手动运行 `docker compose` 之前，请先对其余变量执行 `unset`。
 
-调度器会等待内置数据库：`bw-db` 带有健康检查，`bw-scheduler` 仅在其健康后才启动（`depends_on` 配合 `condition: service_healthy`），因此首次启动不再输出 `Can't connect to database ... retrying` 警告。由旧版本生成的堆栈会在下次运行时获得这两项，`bw-db` 会基于其数据卷重新创建，除非您修改过 `docker-compose.yml`（已修改的文件会原样保留）。
+调度器会等待内置数据库：`bw-db` 带有健康检查，`bw-scheduler` 仅在其健康后才启动（`depends_on` 配合 `condition: service_healthy`），因此首次启动不再输出 `Can't connect to database ... retrying` 警告。由旧版本生成的堆栈会在下次运行时获得这两项，`bw-db` 会基于其数据卷重新创建，除非您修改过 `docker-compose.yml`（已修改的文件会原样保留）。每次运行在重写 `.env` 和 `docker-compose.yml` 之前，都会将它们复制为 `.env.bak.<timestamp>` 和 `docker-compose.yml.bak.<timestamp>`（权限 `0600`）。`.env.bak.<timestamp>` 仍包含之前的 `DATABASE_URI` 和密码：新配置正常工作后，请使用 `shred -u` 将其删除。
 
 #### 命令行选项
 

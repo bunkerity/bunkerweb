@@ -161,6 +161,10 @@ _docker_backup_file() {
     cp -p "$f" "$bak" 2>/dev/null || cp "$f" "$bak"
     chmod 600 "$bak" 2>/dev/null || true
     print_warning "Backed up existing $(basename "$f") to $(basename "$bak")"
+    # The copy keeps what the file held before this run, passwords and DATABASE_URI included (mode 0600).
+    case "$(basename "$f")" in
+        .env) print_warning "$(basename "$bak") still holds the previous DATABASE_URI and passwords: remove it (shred -u) once the new configuration works." ;;
+    esac
 }
 
 # Guard against clobbering an existing stack in the target directory.
