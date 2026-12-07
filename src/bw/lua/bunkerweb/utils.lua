@@ -139,6 +139,40 @@ local BAN_LOCAL_CACHE_TTL = 30
 -- (`other_datastore` is nil there), and an unban only ever reaches the HTTP VM (bwcli, API, UI). With
 -- Redis it self-heals : the next hit overwrites the local counter with the Redis one.
 local BADBEHAVIOR_LOCAL_COUNTER_PREFIX = "plugin_badbehavior_count_"
+-- Redis keys (newline separated) an unban of one address and scope has not had acknowledged yet, see remove_ban
+local PENDING_UNBAN_PREFIX = "pending_unban_"
+local function split_lines(text)
+	local lines = {}
+	for line in (text or ""):gmatch("[^\n]+") do
+		lines[#lines + 1] = line
+	end
+	return lines
+end
+
+-- Pending Redis keys of failed unbans, one shared-dict entry per IP so a global unban finds the service ones without a
+-- scan. One line per key: "generation<TAB>scope<TAB>key", the scope being "global" or "service_<name>". Written under
+-- the per-IP lock only.
+local function parse_pending(text)
+	local records = {}
+	for _, line in ipairs(split_lines(text)) do
+		local gen, scope, key = line:match("^([^\t]*)\t([^\t]*)\t(.+)$")
+		if key then
+			records[#records + 1] = { gen = gen, scope = scope, key = key }
+		end
+	end
+	return records
+end
+
+local function store_pending(store, pending_key, records)
+	if #records == 0 then
+		return store:delete(pending_key)
+	end
+	local lines = {}
+	for i, record in ipairs(records) do
+		lines[i] = record.gen .. "\t" .. record.scope .. "\t" .. record.key
+	end
+	return store:set_with_retries(pending_key, table.concat(lines, "\n"))
+end
 
 local utils = {}
 
@@ -2060,6 +2094,36 @@ local function remove_ban(ip, service, ban_scope)
 		end
 	end
 
+	-- Redis keys this unban names. The pending records of its scope join them below, so a retry of the same unban
+	-- deletes what the failed one could not; a global unban also takes the records of every service scope. A
+	-- service-scoped unban never touches another scope's records: a ban renewed since that scope failed is not its to
+	-- delete. A retry of the same scope does delete a renewed ban: the request still means "remove this ban".
+	local use_redis, err = utils.get_variable("USE_REDIS", false)
+	local redis_keys = {}
+	local pending_key
+	local scope = (ban_scope == "service" and service) and ("service_" .. service) or "global"
+	if use_redis == "yes" then
+		local cluster = rediskeys.cluster_mode()
+		pending_key = PENDING_UNBAN_PREFIX .. ip
+		for _, key in ipairs(keys_to_delete) do
+			redis_keys[#redis_keys + 1] = rediskeys.ban(key, cluster)
+		end
+		-- Bad Behavior's Redis counters. A global unban names the services from the swept ban keys and
+		-- local counters: increase() always writes the local counter, so a service still under the
+		-- threshold, with no ban key, is named too.
+		if ban_scope == "service" and service then
+			redis_keys[#redis_keys + 1] = rediskeys.badbehavior(ip, service, cluster)
+		else
+			redis_keys[#redis_keys + 1] = rediskeys.badbehavior(ip, nil, cluster)
+			for _, name in ipairs(counter_services) do
+				redis_keys[#redis_keys + 1] = rediskeys.badbehavior(ip, name, cluster)
+			end
+		end
+	end
+
+	-- The pending entry is read and written under the per-IP lock. Every record this call adds or re-adds takes a
+	-- new generation, its first lock token (unique per call); the acknowledgement below removes a record only if the
+	-- generation it read is still the current one, so an unban that re-added the key meanwhile keeps its record.
 	local lock_token = acquire_ban_lock(ip, "write")
 	if not lock_token then
 		return false, BAN_LOCK_UNAVAILABLE
@@ -2070,35 +2134,98 @@ local function remove_ban(ip, service, ban_scope)
 			other_datastore:delete(key)
 		end
 	end
+	local read_gens = {}
+	if pending_key then
+		-- The local keys that named the Redis ones are gone: keep them until Redis acknowledges, as a retry could
+		-- not find them again. Shared by every worker, so the retry may land on another one.
+		local own = {}
+		for _, key in ipairs(redis_keys) do
+			own[key] = true
+		end
+		local records = {}
+		local to_delete = {}
+		local queued = {}
+		for _, record in ipairs(parse_pending(datastore:get(pending_key))) do
+			if record.scope ~= scope and scope ~= "global" then
+				-- another scope's record: kept as it is, retried by its own scope or a global unban
+				records[#records + 1] = record
+			else
+				if not queued[record.key] then
+					queued[record.key] = true
+					to_delete[#to_delete + 1] = record.key
+				end
+				if record.scope == scope and own[record.key] then
+					-- re-added by this call: same place, new generation
+					record.gen = lock_token
+					own[record.key] = nil
+				end
+				read_gens[record.scope .. "\t" .. record.key] = record.gen
+				records[#records + 1] = record
+			end
+		end
+		for _, key in ipairs(redis_keys) do
+			if own[key] then
+				own[key] = nil
+				read_gens[scope .. "\t" .. key] = lock_token
+				records[#records + 1] = { gen = lock_token, scope = scope, key = key }
+				if not queued[key] then
+					queued[key] = true
+					to_delete[#to_delete + 1] = key
+				end
+			end
+		end
+		redis_keys = to_delete
+		local ok_set, set_err = store_pending(datastore, pending_key, records)
+		if not ok_set then
+			logger:log(ERR, "can't keep the redis keys of the unban of " .. ip .. " for a retry: " .. tostring(set_err))
+		end
+	end
 	release_ban_lock(ip, lock_token)
 
-	-- Now delete from Redis (best-effort — local unbans already applied above)
-	local use_redis, err = utils.get_variable("USE_REDIS", false)
+	-- Now delete from Redis. The local unban is already applied, but a Redis failure is reported: the ban would
+	-- come back on every instance within seconds, and a "success" would stop the operator from retrying.
 	if not use_redis then
 		return nil, "can't get USE_REDIS variable : " .. err
 	end
-	if use_redis == "yes" then
+	if pending_key then
+		local acknowledged = {}
+		local redis_failure
 		local clusterstore = require "bunkerweb.clusterstore":new()
 		local ok, connect_err = clusterstore:connect()
 		if not ok then
-			logger:log(ERR, "can't connect to redis for unban: " .. connect_err)
+			redis_failure = "can't connect to redis for unban: " .. tostring(connect_err)
 		else
-			local cluster = rediskeys.cluster_mode()
-			for _, key in ipairs(keys_to_delete) do
-				clusterstore:call("del", rediskeys.ban(key, cluster))
-			end
-			-- Bad Behavior's Redis counters. A global unban names the services from the swept ban keys and
-			-- local counters: increase() always writes the local counter, so a service still under the
-			-- threshold, with no ban key, is named too.
-			if ban_scope == "service" and service then
-				clusterstore:call("del", rediskeys.badbehavior(ip, service, cluster))
-			else
-				clusterstore:call("del", rediskeys.badbehavior(ip, nil, cluster))
-				for _, name in ipairs(counter_services) do
-					clusterstore:call("del", rediskeys.badbehavior(ip, name, cluster))
+			for _, key in ipairs(redis_keys) do
+				local res, del_err = clusterstore:call("del", key)
+				if res then
+					acknowledged[key] = true
+				else
+					redis_failure = redis_failure or ("can't delete " .. key .. " from redis: " .. tostring(del_err))
 				end
 			end
 			clusterstore:close()
+		end
+
+		if next(acknowledged) then
+			-- Drop only the records Redis acknowledged at the generation this call read. A lock timeout leaves the
+			-- acknowledged records pending, which a later retry deletes again, harmlessly.
+			lock_token = acquire_ban_lock(ip, "write")
+			if lock_token then
+				local remaining = {}
+				for _, record in ipairs(parse_pending(datastore:get(pending_key))) do
+					if
+						not (acknowledged[record.key] and read_gens[record.scope .. "\t" .. record.key] == record.gen)
+					then
+						remaining[#remaining + 1] = record
+					end
+				end
+				store_pending(datastore, pending_key, remaining)
+				release_ban_lock(ip, lock_token)
+			end
+		end
+		if redis_failure then
+			logger:log(ERR, redis_failure)
+			return false, redis_failure
 		end
 	end
 
