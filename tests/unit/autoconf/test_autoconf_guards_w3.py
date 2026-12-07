@@ -4,11 +4,14 @@ import logging
 import re
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import MagicMock
 
 import pytest
 from _autoconf_helpers import attach_log
 from gateway_fakes import backend, gw, route, served
+from kubernetes import client as k
 from kubernetes.client.exceptions import ApiException
+from test_kubernetes_controller_core import K8s, cm, configmaps
 from test_swarm_controller_labels import build as swarm_build, service as swarm_service, swarm_config, swarm_env  # noqa: F401
 
 from Config import Config
@@ -169,6 +172,40 @@ def test_a_database_error_while_validating_the_first_server_name_aborts_the_appl
     assert fake_db.saved_configs[0]["ok.example.com_USE_ANTIBOT"] == "yes"
 
 
+# --- settings ConfigMap: keys that own the service list are refused ------------------------------------------
+
+
+@pytest.fixture
+def kctrl(k8s_env, fake_db):
+    fake_db.is_valid_setting = lambda *_a, **_k: (True, "")
+    c = K8s()
+    c._corev1 = MagicMock(name="corev1")
+    return c
+
+
+@pytest.mark.parametrize("key", ["SERVER_NAME", "MULTISITE", "IS_DRAFT"])
+def test_a_global_settings_configmap_cannot_set_the_service_structure(kctrl, key):
+    configmaps(kctrl, cm("s", {key: "x.example.com", "USE_ANTIBOT": "captcha"}, {"bunkerweb.io/CONFIG_TYPE": "settings"}))
+    log = attach_log(kctrl)
+
+    extra, _ = kctrl.get_configs()
+
+    assert extra == {"USE_ANTIBOT": "captcha"}
+    assert log.has(key, logging.WARNING)
+
+
+def test_a_site_settings_configmap_still_sets_the_alias_list_of_its_service(kctrl):
+    kctrl._services = [{"SERVER_NAME": "app.example.com"}]
+    configmaps(
+        kctrl,
+        cm("s", {"SERVER_NAME": "app.example.com www.example.com"}, {"bunkerweb.io/CONFIG_TYPE": "settings", "bunkerweb.io/CONFIG_SITE": "app.example.com"}),
+    )
+
+    extra, _ = kctrl.get_configs()
+
+    assert extra == {"app.example.com_SERVER_NAME": "app.example.com www.example.com"}
+
+
 def test_every_verdict_reason_of_is_valid_setting_is_known_to_config():
     # Config tells a verdict on the value from a database error by the reason's prefix: a new reason must be added there.
     source = (Path(__file__).parents[3] / "src" / "common" / "db" / "Database.py").read_text()
@@ -177,3 +214,6 @@ def test_every_verdict_reason_of_is_valid_setting_is_known_to_config():
     assert len(reasons) >= 6
     assert all(reason.startswith(Config._SETTING_VERDICTS) for reason in reasons)
     assert "return False, str(e)" in body  # the database error, deliberately not a verdict
+
+
+_ = k  # kubernetes client kept importable for the shared fixtures

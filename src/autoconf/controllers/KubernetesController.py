@@ -485,6 +485,10 @@ class KubernetesController(Controller):
             if config_type == "settings":
                 config_site = config_site.replace("/", "_")
                 for config_name, config_data in configmap.data.items():
+                    if not config_site and config_name in ("SERVER_NAME", "MULTISITE", "IS_DRAFT"):
+                        # these own the service list: the annotation path refuses them too
+                        self._logger.warning(f"Ignoring setting {config_name} for ConfigMap {configmap.metadata.name}: it can't be set globally from autoconf")
+                        continue
                     if config_site and not config_name.startswith(config_site):
                         config_name = f"{config_site}{config_name}"
 
