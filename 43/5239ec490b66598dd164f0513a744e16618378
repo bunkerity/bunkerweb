@@ -1,0 +1,40 @@
+mkdocs.yml
+  s_d6eb5e34ec0d46::t_2a3b95afefd8c2 7
+  s_0de14cac6728b4::t_2fc9700fb15671 11
+.github/workflows/push-doc.yml
+  s_9e5519676fc9f3::t_1ccc995bb1cd6e 58-71
+  s_d6eb5e34ec0d46::t_7b62fa6ad42205 56
+  s_9e5519676fc9f3::t_0933ca9fd6c471 49-55,57,72-76
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "435239ec490b66598dd164f0513a744e16618378",
+  "prompts": {},
+  "sessions": {
+    "s_0de14cac6728b4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a0de832e-3f81-43c6-8822-d22ce0c6093f",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_9e5519676fc9f3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d7d5656d-b22f-4192-ba1e-d928013078fc",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_d6eb5e34ec0d46": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6aa307fd-574f-48ed-b179-fa22e9cbbccf",
+        "model": "unknown"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
