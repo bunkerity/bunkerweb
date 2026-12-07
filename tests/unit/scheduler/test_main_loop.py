@@ -368,16 +368,18 @@ def test_without_any_instance_the_reload_is_skipped_but_the_run_counts_as_succes
         drive.run()
     assert reloads(drive) == []
     assert "No usable BunkerWeb instance found" in caplog.text and "skipping bunkerweb reload" in caplog.text
-    assert set_metadata_calls(drive)[0]["failover"] is False
+    # Nothing to say about any instance: the stored failover state is left alone (it was never raised here).
+    assert [c for c in drive.db.calls if c[0] == "record_reload_outcome"] == []
+    assert not drive.db.metadata.get("failover")
 
 
 def test_no_instance_cannot_clear_a_previous_rejection(drive):
     drive.db.instances = []
-    drive.db.metadata.update(failover=True, failover_message="bw2: config check failed: invalid directive")
+    drive.db.metadata.update(failover=True, failover_message="bw2 - config check failed: invalid directive")
     drive.run()
-    metadata = set_metadata_calls(drive)[0]
-    assert metadata["failover"] is True
-    assert "bw2: config check failed: invalid directive" in metadata["failover_message"]
+    assert [c for c in drive.db.calls if c[0] == "record_reload_outcome"] == []
+    assert drive.db.metadata["failover"] is True
+    assert drive.db.metadata["failover_message"] == "bw2 - config check failed: invalid directive"
 
 
 def test_failing_once_jobs_are_named_in_the_log(drive, caplog):
@@ -486,7 +488,7 @@ def test_partial_application_keeps_failover_until_every_instance_confirms(drive,
     drive.run()
     metadata = set_metadata_calls(drive)
     assert metadata[1]["failover"] is True
-    assert "bw2:5000 - config check failed: invalid directive" in metadata[1]["failover_message"]
+    assert metadata[1]["failover_message"] == "bw2 - config check failed: invalid directive"
     assert ("update_instance", "bw1", "up") in drive.db.calls
     assert ("update_instance", "bw2", "failover") in drive.db.calls
     assert metadata[2] == {"failover": False, "failover_message": ""}
@@ -521,7 +523,8 @@ def test_a_config_check_failure_puts_the_instance_in_failover_and_fails_over_to_
         drive.run()
     assert ("update_instance", "bw1", "failover") in drive.db.calls
     metadata = [m for m in set_metadata_calls(drive) if m["failover"]][0]
-    assert "bw1:5000 - nginx: [emerg] bad" in metadata["failover_message"]
+    # The whole answer, first line included, stored under the instance that gave it.
+    assert metadata["failover_message"] == "bw1 - config check failed: unknown directive\n  nginx: [emerg] bad"
     assert "failing over to last working configuration" in caplog.text
     assert any(c[1] == "/reload?test=yes" for c in drive.sched.send_to_apis_calls)
     assert drive.backups == 0
@@ -538,7 +541,7 @@ def test_all_instances_rejecting_keeps_the_existing_fallback(drive, caplog):
     assert metadata["failover"] is True
     for host in ("bw1", "bw2"):
         assert ("update_instance", host, "failover") in drive.db.calls
-        assert f"{host}:5000 - config check failed: invalid directive" in metadata["failover_message"]
+        assert f"{host} - config check failed: invalid directive" in metadata["failover_message"].splitlines()
     assert "failing over to last working configuration" in caplog.text
     assert len(reloads(drive)) == 3  # pre-push, main publication, existing fallback
     assert drive.backups == 0
@@ -593,12 +596,11 @@ def test_an_unconfirmed_reload_readiness_is_logged_as_a_warning(drive, caplog):
     assert set_metadata_calls(drive)[0]["failover"] is False
 
 
-def test_a_refused_failover_flag_write_does_not_stop_the_scheduler(drive, monkeypatch, caplog):
-    original = drive.db.set_metadata
-    monkeypatch.setattr(drive.db, "set_metadata", lambda data: (_ for _ in ()).throw(RuntimeError("db busy")) if "failover" in data else original(data))
+def test_a_refused_failover_flag_write_does_not_stop_the_scheduler(drive, caplog):
+    drive.db.record_reload_outcome_raises = RuntimeError("db busy")
     with caplog.at_level(logging.ERROR):
         drive.run()
-    assert "Error while setting failover to true in the database: db busy" in caplog.text
+    assert "Error while recording the reload outcome in the database: db busy" in caplog.text
 
 
 def test_an_instance_status_update_error_is_logged(drive, caplog):

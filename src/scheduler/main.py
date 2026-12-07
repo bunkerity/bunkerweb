@@ -63,6 +63,7 @@ from cache_restore import (  # type: ignore
 from API import API  # type: ignore
 
 from ApiCaller import ApiCaller, MIN_RELOAD_TIMEOUT, folder_push_timeout  # type: ignore
+from reload_outcome import SCHEDULER_HOST, cap_reload_message  # type: ignore
 from reload_utils import RELOAD_CONFIRM_MIN_WAIT, RELOAD_CONFIRM_MAX_WAIT, tick_deadline, wait_for_reload  # type: ignore
 
 APPLYING_CHANGES = Event()
@@ -2103,7 +2104,14 @@ def main() -> None:
                 publication["changed"] = True
 
             retry_delay = PENDING_RETRY_DELAY if pre_push_failed else None
-            failover_message = ""
+            # What this round tells about the instances, recorded below as the failover state (BW-2896):
+            # `reload_results` maps an instance hostname to its refusal (or None once it took the reload),
+            # `reload_notes` is the scheduler's own retry state (busy or silent instances, nothing listed),
+            # `reload_log` names every instance that did not take the reload, for the log line only.
+            reload_results: Dict[str, Optional[str]] = {}
+            reload_notes: List[str] = []
+            reload_log: List[str] = []
+            reload_round_ran = False
             try:
                 success = True
                 reachable = True
@@ -2113,6 +2121,7 @@ def main() -> None:
                     # configs already pushed against the previous configuration, and report it as applied.
                     success = False
                 elif SCHEDULER.apis or publication.get("recipients") or not republish_after_jobs:
+                    reload_round_ran = True
                     if not republish_after_jobs:
                         # Jobs changed nothing: retain each node's pre-push result without another reload.
                         reloaded = True
@@ -2145,22 +2154,25 @@ def main() -> None:
                         config_check_failed = msg.startswith("config check failed") or init_failed
                         generation_failed = generation_failed or init_failed or reload_busy or no_answer
 
+                        port_display = db_instance["https_port"] if db_instance.get("listen_https") else db_instance["port"]
                         if status == "success":
                             success = True
                             if db_instance["hostname"] in unconfirmed:
                                 generation_failed = True
-                                port_display = db_instance["https_port"] if db_instance.get("listen_https") else db_instance["port"]
-                                failover_message += (
-                                    f"{db_instance['hostname']}:{port_display} - the reload was signalled but not confirmed "
-                                    f"(the instance is still {unconfirmed[db_instance['hostname']]})\n"
-                                )
+                                message = f"the reload was signalled but not confirmed (the instance is still {unconfirmed[db_instance['hostname']]})"
+                                reload_results[db_instance["hostname"]] = message
+                                reload_log.append(f"{db_instance['hostname']}:{port_display} - {message}")
+                            else:
+                                reload_results[db_instance["hostname"]] = None
                         else:
-                            message = msg or "couldn't get message"
-                            if "\n" in message:
-                                message = message.split("\n", 1)[1]
-
-                            port_display = db_instance["https_port"] if db_instance.get("listen_https") else db_instance["port"]
-                            failover_message += f"{db_instance['hostname']}:{port_display} - {message}\n"
+                            message = cap_reload_message(msg or "couldn't get message")
+                            reload_log.append(f"{db_instance['hostname']}:{port_display} - {message}")
+                            if reload_busy or no_answer:
+                                # No verdict on the configuration: the instance keeps its previous entry and the
+                                # scheduler says why the generation is retried.
+                                reload_notes.append(f"{db_instance['hostname']}:{port_display} - {message}")
+                            else:
+                                reload_results[db_instance["hostname"]] = message
 
                         instance_status = "up" if status == "success" or reload_busy else ("failover" if config_check_failed else "down")
                         if db_instance["status"] == "failover" and (db_instance["hostname"] in unconfirmed or status != "success"):
@@ -2204,15 +2216,12 @@ def main() -> None:
                     LOGGER.warning(
                         "No usable BunkerWeb instance found (none registered, or every registered instance has an unusable port), skipping bunkerweb reload ..."
                     )
-                    previous_metadata = SCHEDULER.db.get_metadata()
-                    previous_failover = isinstance(previous_metadata, dict) and previous_metadata.get("failover", False)
-                    if previous_failover and not generation_failures:
-                        failover_message = previous_metadata.get("failover_message") or "the pending configuration has not been confirmed on any instance\n"
+                    # The stored failover state is a per-host map that persists as it is: nothing to carry over.
                     if generation_failures:
                         # A configuration that already failed to apply has reached nobody since: not applied, so not
                         # forgotten. The healthcheck puts a healthy instance back in the list without pushing.
                         generation_failed = True
-                        failover_message += "no BunkerWeb instance is listed, the pending configuration reached none\n"
+                        reload_notes.append("no BunkerWeb instance is listed, the pending configuration reached none")
             except BaseException as e:
                 LOGGER.error(f"Exception while reloading after running jobs once scheduling : {e}")
 
@@ -2220,17 +2229,32 @@ def main() -> None:
                 success = False
                 generation_failures += 1
                 retry_delay = generation_retry_delay(generation_failures)
-                failover_message = (
+                reload_notes.insert(
+                    0,
                     f"The configuration could not be confirmed on every instance. Retrying in {retry_delay}s "
-                    f"(failed attempt {generation_failures}), check the scheduler's logs for the cause.\n"
-                ) + failover_message
+                    f"(failed attempt {generation_failures}), check the scheduler's logs for the cause.",
+                )
             else:
                 generation_failures = 0
 
-            try:
-                SCHEDULER.db.set_metadata({"failover": not success or bool(failover_message), "failover_message": failover_message})
-            except BaseException as e:
-                LOGGER.error(f"Error while setting failover to true in the database: {e}")
+            # The scheduler's own entry: the retry state, or (a round ran and nothing is pending) cleared. A round that
+            # failed without a single line to show still raises the flag, as it always did.
+            if reload_notes:
+                reload_results[SCHEDULER_HOST] = "\n".join(reload_notes)
+            elif not success and not any(reload_results.values()):
+                reload_results[SCHEDULER_HOST] = "the pending configuration has not been confirmed on any instance"
+            elif reload_round_ran:
+                reload_results[SCHEDULER_HOST] = None
+
+            if reload_results:
+                try:
+                    ret = SCHEDULER.db.record_reload_outcome(reload_results, fleet=True)
+                    if ret and "read-only" in ret:
+                        LOGGER.debug(f"Not recording the failover state: {ret}")
+                    elif ret:
+                        LOGGER.error(f"Error while recording the reload outcome in the database: {ret}")
+                except BaseException as e:
+                    LOGGER.error(f"Error while recording the reload outcome in the database: {e}")
 
             try:
                 if generation_failed:
@@ -2278,7 +2302,7 @@ def main() -> None:
                 elif not reachable:
                     LOGGER.warning(
                         "Every BunkerWeb instance failed the reload, skipping failover: "
-                        + ("; ".join(failover_message.strip().splitlines()) or "no answer details")
+                        + ("; ".join(line for entry in reload_log for line in entry.splitlines()) or "no answer details")
                     )
                 elif reloaded:
                     LOGGER.info("Successfully reloaded bunkerweb")
