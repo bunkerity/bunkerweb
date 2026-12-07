@@ -1,0 +1,22 @@
+tests/unit/ui/test_config_editor_method_readonly.py
+  s_5910e542caa41b::t_b0f2fc738e0fc4 31-32
+  s_5910e542caa41b::t_9452c3c7ed7428 1-30,33-50
+src/ui/app/static/js/pages/config_edit.js
+  s_5910e542caa41b::t_fb8e8eac6bc8e4 62-63
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "2a594e02f18690ae7397c463b8a251996bc79f98",
+  "prompts": {},
+  "sessions": {
+    "s_5910e542caa41b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "77bc2677-fe3e-4964-abce-8aaa05b59b93",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
