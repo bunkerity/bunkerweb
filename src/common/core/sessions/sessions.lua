@@ -10,6 +10,7 @@ local sessions = class("sessions", plugin)
 
 local ngx = ngx
 local ERR = ngx.ERR
+local WARN = ngx.WARN
 local NOTICE = ngx.NOTICE
 local shared = ngx.shared
 local get_variable = utils.get_variable
@@ -17,6 +18,9 @@ local parse_duration = utils.parse_duration
 local session_init = session.init
 local tonumber = tonumber
 local encode = cjson.encode
+
+-- Shortest operator-chosen SESSIONS_SECRET that is not warned about
+local MIN_SECRET_LENGTH = 16
 
 -- Per worker session config
 local sessions_config = {}
@@ -99,6 +103,17 @@ function sessions:init()
 		rolling_timeout = parse_duration(self.variables["SESSIONS_ROLLING_TIMEOUT"], "s"),
 		absolute_timeout = parse_duration(self.variables["SESSIONS_ABSOLUTE_TIMEOUT"], "s"),
 	}
+	-- A secret is hashed once and never stretched: a short one can be guessed offline from a captured cookie
+	local secret = self.variables["SESSIONS_SECRET"]
+	-- Characters, not bytes: every UTF-8 continuation byte (0x80-0xBF) belongs to the character before it
+	if secret and secret ~= "random" and #(secret:gsub("[\128-\191]", "")) < MIN_SECRET_LENGTH then
+		self.logger:log(
+			WARN,
+			"SESSIONS_SECRET is shorter than "
+				.. MIN_SECRET_LENGTH
+				.. " characters, use a long random value or leave it to random"
+		)
+	end
 	-- Reuse the value stored by a previous configuration so the cookie name and secret survive reloads
 	local randoms = {}
 	for _, item in ipairs({ { "SESSIONS_SECRET", "secret" }, { "SESSIONS_NAME", "cookie_name" } }) do
