@@ -1176,4 +1176,4 @@ def test_mixed_feed_refresh_keeps_failed_urls_last_good_entries(runtime, plugin,
     with session(job.db) as s:
         row = s.query(Jobs_cache).filter_by(job_name=job.job_name, file_name=failed_file).one()
         assert row.last_update.replace(tzinfo=timezone.utc) == FIXED_DT
-    assert status == (3 if plugin == "blacklist" else 2)  # blacklist reports a changed list and a failure together
+    assert status == 3  # every list job reports a changed list and a failure together
