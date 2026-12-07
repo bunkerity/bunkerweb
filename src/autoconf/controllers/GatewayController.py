@@ -752,7 +752,11 @@ class GatewayController(KubernetesController):
 
         server_name_override = None
         if route_kind in ("tlsroute", "tcproute", "udproute") and "bunkerweb.io/SERVER_NAME" in annotations:
-            server_name_override = annotations.pop("bunkerweb.io/SERVER_NAME").strip().split()[0]
+            server_name_tokens = annotations.pop("bunkerweb.io/SERVER_NAME").split()
+            if server_name_tokens:
+                server_name_override = server_name_tokens[0]
+            else:
+                self._logger.warning(f"Ignoring the empty bunkerweb.io/SERVER_NAME annotation of {controller_service.get('kind')} {namespace}/{name}")
 
         services: List[Dict[str, Any]] = []
         rules = spec.get("rules") or []
