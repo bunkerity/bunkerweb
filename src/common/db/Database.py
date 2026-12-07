@@ -6417,8 +6417,10 @@ class Database:
 
             # What each row holds before the delete: a value that cannot be stored keeps the last one that worked.
             previous = {
-                row.hostname: {"name": row.name, "port": row.port, "https_port": row.https_port, "server_name": row.server_name}
-                for row in session.query(Instances.hostname, Instances.name, Instances.port, Instances.https_port, Instances.server_name)
+                row.hostname: row._mapping
+                for row in session.query(
+                    Instances.hostname, Instances.name, Instances.port, Instances.https_port, Instances.server_name, Instances.listen_https
+                )
             }
 
             def usable(hostname: str, column: str, label: str, value: Any, default: Any, is_valid: Callable[[Any], bool]) -> Any:
@@ -6444,14 +6446,19 @@ class Database:
                 env = instance["env"]
                 name = usable(hostname, "name", "name", instance.get("name", "manual instance"), "manual instance", self.is_text)
                 port = self.parse_port(usable(hostname, "port", "API_HTTP_PORT", env.get("API_HTTP_PORT", 5000), 5000, is_port))
-                https_port = self.parse_port(usable(hostname, "https_port", "API_HTTPS_PORT", env.get("API_HTTPS_PORT", 5443), 5443, is_port))
+                # The scheduler copies only global HTTP settings. Each row keeps its own TLS endpoint.
+                stored = previous.get(hostname, {}) if method == "scheduler" else {}
+                listen_https = env["API_LISTEN_HTTPS"] == "yes" if "API_LISTEN_HTTPS" in env else stored.get("listen_https", False)
+                https_port = self.parse_port(
+                    usable(hostname, "https_port", "API_HTTPS_PORT", env.get("API_HTTPS_PORT", stored.get("https_port", 5443)), 5443, is_port)
+                )
                 server_name = usable(hostname, "server_name", "API_SERVER_NAME", env.get("API_SERVER_NAME", "bwapi"), "bwapi", self.is_text)
 
                 db_instance = session.query(Instances).filter_by(hostname=hostname).first()
                 if db_instance is not None:
                     db_instance.name = name
                     db_instance.port = port
-                    db_instance.listen_https = env.get("API_LISTEN_HTTPS", "no") == "yes"
+                    db_instance.listen_https = listen_https
                     db_instance.https_port = https_port
                     db_instance.server_name = server_name
                     db_instance.type = instance.get("type", "static")
@@ -6466,7 +6473,7 @@ class Database:
                         hostname=hostname,
                         name=name,
                         port=port,
-                        listen_https=env.get("API_LISTEN_HTTPS", "no") == "yes",
+                        listen_https=listen_https,
                         https_port=https_port,
                         server_name=server_name,
                         type=instance.get("type", "static"),
