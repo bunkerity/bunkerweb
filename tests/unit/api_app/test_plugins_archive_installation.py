@@ -56,7 +56,7 @@ def plugin_client(monkeypatch, tmp_path):
     return router_client(monkeypatch, plugins, db), db, tmp_path
 
 
-@pytest.mark.parametrize("kind,root", [("zip", "bundle"), ("zip", ""), ("tar.gz", "bundle"), ("tar.xz", "")])
+@pytest.mark.parametrize("kind,root", [("zip", "bundle"), ("zip", ""), ("tar.gz", "bundle"), ("tar.gz", "./bundle"), ("tar.gz", "."), ("tar.xz", "")])
 def test_install_repackages_content_with_checksum_and_no_traversal(plugin_client, kind, root):
     client, db, tmp_path = plugin_client
     stale = tmp_path / "plugins/demo/old/nested"
