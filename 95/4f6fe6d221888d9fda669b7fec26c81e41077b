@@ -1,0 +1,21 @@
+src/common/core/letsencrypt/ui/blueprints/static/js/main.js
+  s_ef1600778e2399::t_eacade5c74b9d1 109-110
+tests/unit/letsencrypt/test_delete_modal_stale_target.py
+  s_ef1600778e2399::t_c476476bb998dc 1-61
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "954f6fe6d221888d9fda669b7fec26c81e41077b",
+  "prompts": {},
+  "sessions": {
+    "s_ef1600778e2399": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c3a0a3e0-f8ae-48ee-b101-8bd08890f128",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
