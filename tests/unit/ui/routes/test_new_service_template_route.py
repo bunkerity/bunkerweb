@@ -336,6 +336,38 @@ def test_saving_an_existing_service_with_a_posted_template_hands_it_to_edit_serv
 
 
 # --------------------------------------------------------------------------------------
+# changing the template of an existing service: the values of the old template and the bare defaults are not pinned
+# --------------------------------------------------------------------------------------
+@pytest.fixture
+def low_with_rows(stored_low):
+    """The effective config of a service on ``low``: its own rows, a template row and a bare default the new template sets."""
+    effective = {
+        "SERVER_NAME": {"value": "app.example.com", "method": "ui"},
+        "USE_TEMPLATE": {"value": "low", "method": "ui"},
+        "SECURITY_MODE": {"value": "detect", "method": "default", "template": "low"},
+        "USE_ANTIBOT": {"value": "no", "method": "default"},
+        "USE_GZIP": {"value": "no", "method": "ui"},
+    }
+    stored_low.db.get_config.side_effect = lambda **kw: (
+        {} if kw.get("with_setting_drafts") else effective if kw.get("service") else {"SERVER_NAME": {"value": "", "method": "default"}}
+    )
+    return stored_low
+
+
+@pytest.mark.parametrize("mode", ["easy", "advanced", "raw"])
+def test_changing_the_template_does_not_pin_values_the_service_does_not_own(low_with_rows, mode):
+    """BW-2924 D3/D4: ``medium`` sets ``USE_ANTIBOT``; a row at the bare default or from ``low`` must not override it."""
+    variables = _edit(low_with_rows, mode, USE_TEMPLATE="medium")
+    assert variables["USE_TEMPLATE"] == "medium"
+    assert "SECURITY_MODE" not in variables, "a value of the old template is not carried over"
+    assert "USE_ANTIBOT" not in variables, "a bare default does not override the new template"
+
+
+def test_changing_the_template_in_easy_keeps_the_values_the_service_sets_itself(low_with_rows):
+    assert _edit(low_with_rows, "easy", USE_TEMPLATE="medium")["USE_GZIP"] == "no"
+
+
+# --------------------------------------------------------------------------------------
 # the preview of a removed template equals the service reopened after the save, through the real database
 # --------------------------------------------------------------------------------------
 def test_the_preview_of_a_removed_template_equals_the_reopened_service(h, db):

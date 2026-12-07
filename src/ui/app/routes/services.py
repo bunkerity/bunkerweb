@@ -520,6 +520,10 @@ def services_service_page(service: str):
                         # posted the effective fallback filename. This matters
                         # when a clone/rename creates the replacement row.
                         file_setting_names[setting] = str(metadata.get("file_name", "") or "").strip()
+            # A template change must not pin what the old template or the defaults gave: the rows stored with the
+            # "default" method are derived values, the new template and the defaults supply them again.
+            template_unchanged = db_config.get("USE_TEMPLATE", {}).get("value", "") == variables.get("USE_TEMPLATE", "") if service != "new" else True
+
             db_custom_configs = {}
             all_custom_configs = DB.get_custom_configs(with_drafts=True, as_dict=True)
             removed_custom_configs: set[str] = set()
@@ -564,8 +568,9 @@ def services_service_page(service: str):
 
                 if service != "new":
                     for setting, value in db_config.items():
-                        if setting not in variables:
-                            variables[setting] = value["value"]
+                        if setting in variables or (value.get("method") == "default" and not template_unchanged):
+                            continue
+                        variables[setting] = value["value"]
 
                 for db_custom_config, data in db_custom_configs.copy().items():
                     if data["method"] == "default" and data["template"]:
@@ -605,16 +610,13 @@ def services_service_page(service: str):
             # Skip transient/form-managed keys plus the existing blacklist.
             restore_skip = get_blacklisted_settings() | {"SERVER_NAME", "OLD_SERVER_NAME", "USE_TEMPLATE", "USE_UI"}
             if service != "new" and mode != "easy":
-                old_template = db_config.get("USE_TEMPLATE", {}).get("value", "")
-                new_template = variables.get("USE_TEMPLATE", "")
-                template_unchanged = old_template == new_template
                 for setting, value in db_config.items():
                     if setting in variables or setting in restore_skip:
                         continue
                     setting_method = value.get("method")
                     if not is_editable_method(setting_method, allow_default=False):
-                        # Don't carry old-template defaults forward when switching templates.
-                        if setting_method == "default" and value.get("template") and not template_unchanged:
+                        # Don't carry old-template values or bare defaults forward when switching templates.
+                        if setting_method == "default" and not template_unchanged:
                             continue
                         variables[setting] = value["value"]
 
