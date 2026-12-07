@@ -1,0 +1,21 @@
+tests/unit/autoconf/test_autoconf_guards_w3.py
+  s_ae3e87ac432af7::t_442b0234f746a7 1-31
+src/autoconf/controllers/GatewayController.py
+  s_ae3e87ac432af7::t_cd21184976ca3e 755-759
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "d81281cfe17bee552394cf1a27bd8cbb04902be8",
+  "prompts": {},
+  "sessions": {
+    "s_ae3e87ac432af7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6be01f08-f2a8-4694-9bef-3de548ab7837",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
