@@ -1,0 +1,42 @@
+tests/unit/autoconf/test_config_persist_retry.py
+  s_ba7fd5ad2dd595::t_f7a2d6ed458be4 280
+tests/unit/autoconf/test_config_instance_targets.py
+  s_ae3e87ac432af7::t_0d8c22c81353cb 157-160
+src/autoconf/Config.py
+  s_ae3e87ac432af7::t_cd21184976ca3e 121-127,132-136
+  s_ba7fd5ad2dd595::t_e47942bff58e7d 128-131,309-314
+  s_ba7fd5ad2dd595::t_0e0d03d3789ea4 53-56,58-60
+tests/unit/autoconf/test_config_environment_and_readonly.py
+  s_ae3e87ac432af7::t_464a30e41e44e3 76-78,87,89,99
+  s_ba7fd5ad2dd595::t_f7a2d6ed458be4 88,108,130
+tests/unit/autoconf/test_autoconf_guards_w3.py
+  s_ba7fd5ad2dd595::t_d837332640c99c 172-179
+  s_ae3e87ac432af7::t_442b0234f746a7 4,6,14-16,20,113-141
+  s_ba7fd5ad2dd595::t_5a4b1c540acc77 142-171
+  s_ba7fd5ad2dd595::t_f7a2d6ed458be4 5
+  s_ae3e87ac432af7::t_0d8c22c81353cb 17-19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "21da4c1d30183fe099677b35c7346dcabef4e1f3",
+  "prompts": {},
+  "sessions": {
+    "s_ae3e87ac432af7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6be01f08-f2a8-4694-9bef-3de548ab7837",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_ba7fd5ad2dd595": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "031a5dd4-a29b-46b2-8b1a-b8fdf90bcd39",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
