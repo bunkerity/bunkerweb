@@ -693,6 +693,11 @@ def installed_plugin_matches_archive(plugin_content: BytesIO, plugin: Dict[str, 
         return False
 
 
+# Track managed directories across reloads. A missing row alone cannot distinguish
+# an uninstall from a manual plugin copied in since the last startup scan.
+_MANAGED_PLUGIN_DIRS: Dict[Path, Dict[str, Tuple[int, int]]] = {}
+
+
 def generate_external_plugins(original_path: Union[Path, str] = EXTERNAL_PLUGINS_PATH, *, send: bool = True):
     if not isinstance(original_path, Path):
         original_path = Path(original_path)
@@ -705,6 +710,7 @@ def generate_external_plugins(original_path: Union[Path, str] = EXTERNAL_PLUGINS
     # Remove old external/pro plugins files
     LOGGER.info(f"Removing old/changed {'pro ' if pro else ''}external plugins files ...")
     ignored_plugins = set()
+    previous_dirs = _MANAGED_PLUGIN_DIRS.get(original_path, {})
     if original_path.is_dir():
         for file in original_path.glob("*"):
             with suppress(StopIteration, IndexError, FileNotFoundError):
@@ -733,14 +739,22 @@ def generate_external_plugins(original_path: Union[Path, str] = EXTERNAL_PLUGINS
                         plugin_data = json_load(plugin_file)
                 plugin_id = plugin_data.get("id") if isinstance(plugin_data, dict) else None
                 stored_plugin = next((plugin for plugin in plugins if plugin["id"] in (file.name, plugin_id)), None)
-                if (stored_plugin is None or stored_plugin["method"] == "manual") and (
-                    not isinstance(plugin_data, dict) or not validate_manual_plugin(plugin_data, file, log_invalid=False)
-                ):
-                    ignored_plugins.add(file.name)
-                    if isinstance(plugin_data, dict) and isinstance(plugin_data.get("id"), str):
-                        ignored_plugins.add(plugin_data["id"])
-                    LOGGER.warning(f"Preserving invalid manual plugin {file.name} during generation")
-                    continue
+                if stored_plugin is None or stored_plugin["method"] == "manual":
+                    if not isinstance(plugin_data, dict) or not validate_manual_plugin(plugin_data, file, log_invalid=False):
+                        ignored_plugins.add(file.name)
+                        if isinstance(plugin_id, str):
+                            ignored_plugins.add(plugin_id)
+                        LOGGER.warning(f"Preserving invalid manual plugin {file.name} during generation")
+                        continue
+                    if stored_plugin is None and not pro:
+                        try:
+                            identity = file.stat()
+                        except FileNotFoundError:
+                            continue
+                        if previous_dirs.get(file.name) != (identity.st_dev, identity.st_ino):
+                            LOGGER.info(f"Preserving manual plugin {file.name} until the next startup scan")
+                            ignored_plugins.add(file.name)
+                            continue
 
             if file.is_symlink() or file.is_file():
                 with suppress(OSError):
@@ -780,6 +794,15 @@ def generate_external_plugins(original_path: Union[Path, str] = EXTERNAL_PLUGINS
             except BaseException as e:
                 LOGGER.debug(format_exc())
                 LOGGER.error(f"Error while generating {'pro ' if pro else ''}external plugins \"{plugin['name']}\": {e}")
+
+    if not pro:
+        managed_dirs = {}
+        for plugin in plugins:
+            if plugin["method"] != "manual":
+                with suppress(FileNotFoundError):
+                    identity = original_path.joinpath(plugin["id"]).stat()
+                    managed_dirs[plugin["id"]] = (identity.st_dev, identity.st_ino)
+        _MANAGED_PLUGIN_DIRS[original_path] = managed_dirs
 
     if send and SCHEDULER and SCHEDULER.apis:
         LOGGER.info(f"Sending {'pro ' if pro else ''}external plugins to BunkerWeb")
@@ -1843,7 +1866,7 @@ def main() -> None:
             if ignored_plugins:
                 LOGGER.debug(f"Preserving ignored {_type} plugin(s): {sorted(ignored_plugins)}")
 
-            changes = False
+            saved_changes = False
             if tmp_external_plugins:
                 changes = {hash(dict_to_frozenset(d)) for d in tmp_external_plugins} != {hash(dict_to_frozenset(d)) for d in db_plugins}
 
@@ -1852,6 +1875,7 @@ def main() -> None:
                         err = SCHEDULER.db.update_external_plugins(
                             external_plugins, _type=_type, delete_missing=True, preserve_ids=ignored_plugins | unchanged_ids
                         )
+                        saved_changes = not err
                         if err:
                             LOGGER.error(f"Couldn't save some manually added {_type} plugins to database: {err}")
                     except BaseException as e:
@@ -1862,7 +1886,7 @@ def main() -> None:
 
             generate_external_plugins(plugin_path)
             plugins_after = {file.parent.name for file in plugin_path.glob("*/plugin.json")}
-            return plugins_before != plugins_after
+            return saved_changes or plugins_before != plugins_after
 
         check_configs_changes()
         plugins_refreshed = []

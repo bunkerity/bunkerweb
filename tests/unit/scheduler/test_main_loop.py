@@ -255,6 +255,18 @@ def test_manual_plugins_found_at_startup_are_saved_and_trigger_a_config_saver_ru
     assert drive.sched.updated_jobs >= 1
 
 
+def test_failed_manual_plugin_ingestion_preserves_the_original_for_retry(drive, caplog):
+    plugin = drive.sandbox.EXTERNAL_PLUGINS_PATH / "mine"
+    plugin.mkdir()
+    manifest = '{"id": "mine", "name": "mine"}'
+    (plugin / "plugin.json").write_text(manifest)
+    drive.db.update_external_plugins_result = "database is read-only"
+    drive.run()
+    assert (plugin / "plugin.json").read_text() == manifest
+    assert "database is read-only" in caplog.text
+    assert len(drive.saver_calls) == 1
+
+
 def test_an_invalid_manual_plugin_json_is_ignored_and_preserved(drive, caplog):
     plugin = drive.sandbox.EXTERNAL_PLUGINS_PATH / "broken"
     plugin.mkdir()
