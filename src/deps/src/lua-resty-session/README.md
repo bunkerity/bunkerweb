@@ -178,8 +178,14 @@ http {
     * [Using LuaRocks](#using-luarocks)
 * [Configuration](#configuration)
     * [Session Configuration](#session-configuration)
+    * [Choosing the Storage](#choosing-the-storage)
     * [Cookie Storage Configuration](#cookie-storage-configuration)
     * [Session Revocation Configuration](#session-revocation-configuration)
+    * [Session Exchange Configuration](#session-exchange-configuration)
+    * [Session Revocation by Sid or Subject](#session-revocation-by-sid-or-subject)
+    * [Reused Sessions](#reused-sessions)
+    * [Running on Several Servers](#running-on-several-servers)
+    * [Session Storage Cache](#session-storage-cache)
     * [DSHM Storage Configuration](#dshm-storage-configuration)
     * [File Storage Configuration](#file-storage-configuration)
     * [Memcached Storage Configuration](#memcached-storage-configuration)
@@ -200,6 +206,7 @@ http {
         * [session.start](#sessionstart)
         * [session.logout](#sessionlogout)
         * [session.destroy](#sessiondestroy)
+        * [session.revoke](#sessionrevoke)
     * [Instance Methods](#instance-methods)
         * [session:open](#sessionopen-1)
         * [session:save](#sessionsave)
@@ -216,9 +223,18 @@ http {
         * [session:get_audience](#sessionget_audience)
         * [session:set_subject](#sessionset_subject)
         * [session:get_subject](#sessionget_subject)
+        * [session:set_sid](#sessionset_sid)
+        * [session:get_sid](#sessionget_sid)
+        * [session:set_issuer](#sessionset_issuer)
+        * [session:get_issuer](#sessionget_issuer)
         * [session:get_property](#sessionget_property)
         * [session:set_remember](#sessionset_remember)
         * [session:get_remember](#sessionget_remember)
+        * [session:is_existing](#sessionis_existing)
+        * [session:is_stale](#sessionis_stale)
+        * [session:is_reused](#sessionis_reused)
+        * [session:get_reused](#sessionget_reused)
+        * [session:is_closed](#sessionis_closed)
         * [session:clear_request_cookie](#sessionclear_request_cookie)
         * [session:set_headers](#sessionset_headers)
         * [session:set_request_headers](#sessionset_request_headers)
@@ -314,6 +330,9 @@ Here are the possible session configuration options:
 | `subject`                   |    `nil`     | Session subject, e.g. `"john.doe@example.com"`.                                                                                                                                                                                                                                                      |
 | `enforce_same_subject`      |   `false`    | When set to `true`, audiences need to share the same subject. The library removes non-subject matching audience data on save.                                                                                                                                                                        |
 | `stale_ttl`                 |     `10`     | When session is saved a new session is created, stale ttl specifies how long the old one can still be used, e.g. `10` (in seconds).                                                                                                                                                                  |
+| `exchange_once`             |   `false`    | When set to `true`, a session can be saved (exchanged for a new session id) only once: the first save wins, and the old session can only be read until `stale_ttl` passes. See [Session Exchange Configuration](#session-exchange-configuration).                                                    |
+| `revoke`                    |    `nil`     | Kinds of revocations that the sessions are checked against when they are opened, use `"sid"` and `"subject"`, e.g. `{ "sid" }`. See [Session Revocation by Sid or Subject](#session-revocation-by-sid-or-subject).                                                                                   |
+| `revoke_reuse`              |   `false`    | When set to `true`, a reused cookie session revokes the sessions that it was exchanged for (and its sids with `revoke` of `"sid"`). Also turns on `exchange_once`. See [Reused Sessions](#reused-sessions).                                                                                          |
 | `idling_timeout`            |    `900`     | Idling timeout specifies how long the session can be inactive until it is considered invalid, e.g. `900` (15 minutes) (in seconds), `0` disables the checks and touching.                                                                                                                            |
 | `rolling_timeout`           |    `3600`    | Rolling timeout specifies how long the session can be used until it needs to be renewed, e.g. `3600` (an hour) (in seconds), `0` disables the checks and rolling.                                                                                                                                    |
 | `absolute_timeout`          |   `86400`    | Absolute timeout limits how long the session can be renewed, until re-authentication is required, e.g. `86400` (a day) (in seconds), `0` disables the checks.                                                                                                                                        |
@@ -328,10 +347,13 @@ Here are the possible session configuration options:
 | `request_headers`           |    `nil`     | Set of headers to send to upstream, use `id`, `audience`, `subject`, `timeout`, `idling-timeout`, `rolling-timeout`, `absolute-timeout`. E.g. `{ "id", "timeout" }` will set `Session-Id` and `Session-Timeout` request headers when `set_headers` is called.                                        |
 | `response_headers`          |    `nil`     | Set of headers to send to downstream, use `id`, `audience`, `subject`, `timeout`, `idling-timeout`, `rolling-timeout`, `absolute-timeout`. E.g. `{ "id", "timeout" }` will set `Session-Id` and `Session-Timeout` response headers when `set_headers` is called.                                     |
 | `storage`                   |    `nil`     | Storage is responsible of storing session data, use `nil` or `"cookie"` (data is stored in cookie), `"dshm"`, `"file"`, `"memcached"`, `"mysql"`, `"postgres"`, `"redis"`, or `"shm"`, or give a name of custom module (`"custom-storage"`), or a `table` that implements session storage interface. |
+| `storage_cache_ttl`         |     `0`      | Worker-local cache TTL for the session data of server-side storage sessions (in seconds), `0` disables it. See [Session Storage Cache](#session-storage-cache).                                                                                                                                      |
+| `storage_cache_size`        |    `1024`    | Worker-local cache size for the session data of server-side storage sessions (set by the first configuration that enables the cache).                                                                                                                                                                |
 | `revocation`                |    `nil`     | Storage used for cookie session revocation records. Use `nil` or `false` to disable, a storage name such as `"shm"`, `"redis"`, `"mysql"`, or `"postgres"`, a custom storage module name, or a storage `table` with `set`/`get` methods.                                                                |
-| `revocation_fail_mode`          |   `"open"`   | Behavior when the revocation store is unreachable, use `"open"` (treat as not revoked) or `"closed"` (reject the session).                                                                                                                                                                           |
+| `revocation_fail_mode`          |   `"open"`   | Whether a session is trusted when the revocation store cannot be read, use `"open"` (treat as not revoked) or `"closed"` (reject the session). Writes return their errors in both modes.                                                                                                             |
 | `revocation_cache_ttl`          |     `5`      | Worker-local cache TTL for successful revocation lookups (`true`/`false`) (in seconds). Set to `0` to disable. This is the maximum stale window before a worker observes a revocation written elsewhere.                                                                                             |
 | `revocation_error_cache_ttl`    |     `5`      | Worker-local cache TTL for revocation store errors (in seconds). Set to `0` to disable. `"open"` caches not-revoked; `"closed"` caches the error.                                                                                                                                                  |
+| `revocation_cache_size`         |    `1024`    | Worker-local cache size for the revocation lookups, and for the revocation store errors (a cache of its own) (set by the first configuration that enables each cache).                                                                                                                             
 | `dshm`                      |    `nil`     | Configuration for dshm storage, e.g. `{ prefix = "sessions" }` (see below)                                                                                                                                                                                                                           |
 | `file`                      |    `nil`     | Configuration for file storage, e.g. `{ path = "/tmp", suffix = "session" }` (see below)                                                                                                                                                                                                             |
 | `memcached`                 |    `nil`     | Configuration for memcached storage, e.g. `{ prefix = "sessions" }` (see below)                                                                                                                                                                                                                      |
@@ -340,6 +362,47 @@ Here are the possible session configuration options:
 | `redis`                     |    `nil`     | Configuration for Redis / Redis Sentinel / Redis Cluster storages, e.g. `{ prefix = "sessions" }` (see below)                                                                                                                                                                                        |
 | `shm`                       |    `nil`     | Configuration for shared memory storage, e.g. `{ zone = "sessions" }`                                                                                                                                                                                                                                |
 | `["custom-storage"]`        |    `nil`     | custom storage (loaded with `require "custom-storage"`) configuration.                                                                                                                                                                                                                               |
+
+
+## Choosing the Storage
+
+The session data can be kept in the cookie (`storage = "cookie"`, the
+default), in the cookie with a revocation storage (`revocation`), or in a
+server-side storage (`storage`, e.g. `"redis"`):
+
+|                                         | Cookie                                  | Cookie + `revocation`                                                                                 | Server-side storage                                                                                                |
+|-----------------------------------------|-----------------------------------------|-------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------|
+| **Infrastructure**                      | none                                    | a storage for small records that expire                                                               | a storage for all the session data                                                                                 |
+| **I/O per request**                     | none                                    | 1 lookup on `open` (cached), and 1 per `revoke` kind                                                  | 1 read on `open` (can be cached), and 1 per `revoke` kind, 1 write per save                                        |
+| **Cookie size**                         | grows with the data (split into chunks) | grows with the data (split into chunks)                                                               | small, whatever the data                                                                                           |
+| **Large data (e.g. OIDC tokens)**       | poor                                    | poor                                                                                                  | good                                                                                                               |
+| **Logout ends copies of the cookie**    | no, they stay valid until they time out | yes, at once on the worker, elsewhere within `revocation_cache_ttl`                                   | yes, at once on the worker, elsewhere within `storage_cache_ttl` (off by default)                                  |
+| **Revocation by sid or subject**        | no                                      | yes                                                                                                   | yes                                                                                                                |
+| **`exchange_once`**                     | no                                      | yes                                                                                                   | yes                                                                                                                |
+| **Reuse detection**                     | no                                      | yes                                                                                                   | no: the old session is deleted after `stale_ttl`, so a reused cookie is missing                                    |
+| **Storage outage**                      | not affected                            | `revocation_fail_mode` decides whether the sessions are trusted (lookups still cached are used first) | the sessions do not open, except those in the storage cache (`storage_cache_ttl`), which can be read but not saved |
+| **Kept on the server**                  | nothing                                 | revocation and exchange records                                                                       | the encrypted session data                                                                                         |
+| **Records lost (e.g. evicted)**         | -                                       | a revoked cookie is valid again                                                                       | the session is gone (logged out)                                                                                   |
+| **`session.info`**                      | in the cookie, `info:save` is a `save`  | in the cookie, `info:save` is a `save`                                                                | in the storage, `info:save` sends no cookie                                                                        |
+| **Listing sessions (`store_metadata`)** | no                                      | no                                                                                                    | yes                                                                                                                |
+| **Best for**                            | small data, short timeouts              | data that fits in a cookie, when a logout has to end the session                                      | large data, `session.info` without new cookies, listing sessions                                                   |
+
+- With cookie sessions, a logout only clears the cookie of that browser, and
+  a copy of the cookie (e.g. from a log, or stolen) stays valid until its
+  idling, rolling, or absolute timeout passes. Keep the timeouts short, or use
+  a revocation storage.
+- A revocation storage must not drop records before they expire (see
+  [Running on Several Servers](#running-on-several-servers)), and
+  `revocation_fail_mode` decides whether the sessions are trusted (`"open"`)
+  or rejected (`"closed"`) when it cannot be read (see
+  [Session Revocation Configuration](#session-revocation-configuration)).
+- With server-side storage, the session is deleted on logout, so a revocation
+  storage is not used (`revocation` is ignored).
+
+See also [Session Exchange Configuration](#session-exchange-configuration),
+[Session Revocation by Sid or Subject](#session-revocation-by-sid-or-subject),
+[Reused Sessions](#reused-sessions), and
+[Session Storage Cache](#session-storage-cache).
 
 
 ## Cookie Storage Configuration
@@ -368,29 +431,47 @@ the hashed session identifier. On a cache miss, it checks the configured store.
 A successful lookup (`true`/`false`) is cached for `revocation_cache_ttl`
 seconds. Store unavailability is cached for `revocation_error_cache_ttl`
 seconds: `"open"` caches not-revoked, and `"closed"` caches the error, so a
-burst of requests does not retry the store on every lookup.
+burst of requests does not retry the store on every lookup. The errors are
+cached apart from the lookups, so that the errors of an outage do not evict the
+lookups that are still cached. Each cache holds `revocation_cache_size` entries.
 
-`session:destroy` (including a last-audience `session:logout`) runs the same
-cached lookup first. A cached `true` means the identifier is already revoked
-and no store write is made, and a cached error is returned without contacting
-the store. Otherwise the identifier is written to the selected storage with a
-TTL equal to the remaining session lifetime (rolling and absolute timeouts),
-and the local cache is updated immediately. When the write fails, the failure
+The caches are shared by the configurations of a worker, and their entries are
+keyed by the cookie name and the session identifier. Configurations that use
+different revocation storages should use different cookie names, so that the
+state of a session cached from one storage is not used with the other.
+
+A session revoked on another worker or server can still be read and touched
+until the cached lookup expires, but when a session that was opened with a
+cached lookup is saved, the store is checked first, so that the save cannot
+exchange a revoked session for a new one.
+
+`session:destroy` (including a last-audience `session:logout`) does not read
+the store before it revokes. A cached `true` means the identifier is already
+revoked and no store write is made. Otherwise the identifier is written to the
+selected storage with a TTL equal to the remaining session lifetime (rolling
+and absolute timeouts), and the local cache is updated immediately. When the write fails, the failure
 is cached for the same identifier under `revocation_error_cache_ttl`, so the
 next lookup sees it instead of the store. The revocation mark is a lightweight
 sentinel; no session payload is stored.
 
-Use `revocation_fail_mode` to control behavior when the storage is unavailable:
+Use `revocation_fail_mode` to control whether a session is trusted when the
+revocation storage cannot be read:
 
 - `"open"` (default): log a warning and treat the session as not revoked.
-  Destroy still clears the cookie even if the revocation write fails.
-- `"closed"`: reject the session open or destroy operation.
+- `"closed"`: reject the session (`session:open` fails).
+
+The fail mode only applies to reading the revocation storage. When a write
+fails, the result is the same in both modes: `session:destroy` (and
+`session:logout` of the last audience) still clears the cookies and closes the
+session, but returns `nil` and the error, as a copy of the cookie is not
+revoked.
 
 Revocation applies to `session:destroy` (and `session:logout` when it destroys
 the last audience). It does not revoke the previous session identifier on
 `session:save` (session rotation) or partial `session:logout` (multiple
 audiences). After rotation or partial logout, the previous cookie remains
-usable until its `stale_ttl` or timeout elapses.
+usable until its timeout elapses, unless `exchange_once` is enabled (see
+[Session Exchange Configuration](#session-exchange-configuration)).
 
 Examples:
 
@@ -430,6 +511,299 @@ require("resty.session").init({
 ```
 
 The same pattern works for `"dshm"`, `"file"`, `"memcached"`, and `"postgres"`.
+
+
+## Session Exchange Configuration
+
+Every `session:save` exchanges the session for a new one with a new session id.
+By default, the old session can still be used, and saved again, until it times
+out (server-side storage removes it after `stale_ttl`). Two requests that save
+the same session at the same time, or someone who replays an old cookie, can
+each get a new session of their own.
+
+With `exchange_once = true`, a session can be exchanged only once:
+
+- The first save of a session wins. A later save of the same session returns
+  `nil, "session is stale"` and sends no cookie (the response of the winning
+  request carries the new cookie).
+- The old session can still be read until `stale_ttl` passes, so that requests
+  that were sent with the old cookie at the same time keep working, but it
+  cannot be saved anymore. `session:refresh` and `session:touch` of such a
+  session return `true` without sending a cookie. `session:is_stale` tells
+  whether the session is known to be stale.
+- `session.info:save` of such a session returns `nil, "session is stale"`
+  (with server-side storage it checks the storage first, as saving the info of
+  the old session would keep it for its whole lifetime).
+- After `stale_ttl` the old session is rejected.
+- A session that was revoked (destroyed or logged out) by another request after
+  it was opened is not stale: `session:save`, `session:refresh`,
+  `session:touch`, and `session.info:save` return `nil, "session revoked"`.
+- `session:destroy` (and `session:logout` when it destroys the last audience)
+  also revokes the sessions that the destroyed session was exchanged for, so a
+  save that raced with a logout cannot keep the user logged in.
+- `session:logout` of one audience of a session that has several audiences
+  saves the session, so it can also return `nil, "session is stale"`. The
+  audience is then not logged out, but the response of the other request
+  carries the new cookie, and retrying the logout works.
+
+Each save writes one record for the old session id with an atomic add (only if
+it does not exist yet). The record stores the time from which the old session
+is revoked and the key of the session it was exchanged for:
+
+- Server-side storage sessions keep the record in the session storage, next to
+  the session data, under a key derived from the session key. It lives
+  `stale_ttl` plus a few seconds.
+- Cookie sessions keep the record in the revocation storage under the revocation
+  key of the session, so `revocation` must be configured. As a cookie cannot be
+  expired on the server, the record lives as long as the old cookie could still
+  be used: the remaining rolling and absolute timeouts, but at most
+  `idling_timeout` (the `remember_*` timeouts for the remember cookie), plus
+  `stale_ttl`. When the record cannot be written, the save fails (in both
+  revocation fail modes), as without the record the session could be exchanged
+  again.
+
+The revocation storage then holds the keys of live sessions too (the sessions
+that a session was exchanged for). With the default `hash_storage_key = false`
+these keys are base64url encoded session ids. Set `hash_storage_key = true` to
+store hashes of the session ids instead.
+
+All the built-in storages implement the atomic add. With a custom storage that
+does not (see [Custom Storage Interface](#custom-storage-interface)), enabling
+`exchange_once` raises an error.
+
+Things to be aware of:
+
+- A request that is sent with the old cookie, but arrives after `stale_ttl` has
+  passed (e.g. a slow upload, or a retry), is rejected. Applications that send
+  many requests at the same time (e.g. single-page applications) may want a
+  longer `stale_ttl`, such as `30` to `60` seconds. The old session can only be
+  read during that time.
+- `session:touch` (and so `session:refresh`) checks the storage before it sends
+  the session cookie again, so that it does not send the old cookie of a session
+  that another request has exchanged (or returns `"session revoked"` for a
+  session revoked elsewhere). This costs one storage lookup per touch, and
+  touches are limited by `touch_threshold`.
+- With cookie sessions, a worker may see an exchange (or a revocation) made by
+  another worker or server up to `revocation_cache_ttl` seconds late. The save
+  itself always checks the storage.
+- The record stores absolute times, so the clocks of the servers need to be
+  roughly in sync.
+- `exchange_once` does not protect against a stolen cookie. If someone saves a
+  stolen cookie first, the cookie of the user becomes stale. A logout with it
+  revokes the sessions that it was exchanged for only until `stale_ttl` passes,
+  as after that the old session cannot be opened anymore. The sessions of the
+  stolen cookie then stay valid until they time out, unless the application
+  reacts to the reuse of the old cookie (see [Reused Sessions](#reused-sessions)).
+
+```lua
+require("resty.session").init({
+  storage = "redis",
+  exchange_once = true,
+})
+
+-- or with cookie sessions
+require("resty.session").init({
+  storage = "cookie",
+  revocation = "redis",
+  exchange_once = true,
+})
+```
+
+
+## Reused Sessions
+
+With `exchange_once` and cookie sessions, an exchanged session that is used
+again after `stale_ttl` is rejected: `session:open` returns `nil` and
+`"session reused"`, and `session:is_reused` returns `true`. Either the browser
+did not get the new cookie (e.g. a lost response, or a client that was offline
+for longer than `stale_ttl`), or someone else has a copy of the cookie. The
+library cannot tell these apart.
+
+The session is then a new session, as after any session that does not open, so
+for example a new login replaces the reused cookie. `session:get_reused` gives
+the identity of the reused session (`aud`, `sub`, `sid`, and `iss`, the names of
+the claims, so it can be passed to `session.revoke`), so that the application can
+react to it:
+
+```lua
+local session = require("resty.session").open()
+local reused = session:get_reused()
+if reused then
+  ngx.log(ngx.WARN, "reused session of ", reused.sub)
+
+  -- e.g. end the login of the identity provider (with revoke = { "sid" }),
+  -- which ends every copy of the session
+  require("resty.session").revoke(reused)
+end
+```
+
+The library does not act on it by default. With `revoke_reuse = true` it
+revokes the sessions that the reused session was exchanged for, and with
+`revoke = { "sid" }` also the sids of its audiences. It turns on
+`exchange_once`.
+
+Things to be aware of:
+
+- Any response to a reuse can be triggered by anyone that has an old copy of the
+  cookie, e.g. from logs or a backup: revoking logs the user out, so it can be
+  used to log the user out until the old cookie times out. A lost response logs
+  the user out too.
+- Only cookie sessions report a reuse. The old sessions and the exchange records
+  of server-side storage sessions are removed soon after `stale_ttl`, so a reused
+  storage session is not found (`"unable to load session"`).
+- Before 4.5.0, a reused session was reported as `"session revoked"`.
+
+
+## Session Revocation by Sid or Subject
+
+A session can be revoked without its cookie, e.g. when an OpenID Connect
+provider sends a [back-channel logout](https://openid.net/specs/openid-connect-backchannel-1_0.html),
+or when a user is to be logged out everywhere. On login, store the values that
+identify the session on the session (for the current audience):
+
+```lua
+session:set_subject(id_token.sub)
+session:set_sid(id_token.sid)       -- the session id of the identity provider
+session:set_issuer(id_token.iss)    -- needed when revoking with an iss (e.g. a logout token)
+```
+
+Enable the kinds of revocations that are checked, and revoke with the values
+of the logout:
+
+```lua
+require("resty.session").init({
+  storage = "redis",
+  revoke = { "sid", "subject" },
+})
+
+-- e.g. on a back-channel logout (after validating the logout token)
+local ok, err = require("resty.session").revoke(logout_token)
+
+-- or e.g. to log a user out everywhere
+local ok, err = require("resty.session").revoke({ iss = issuer, sub = subject })
+```
+
+How it works:
+
+- `session.revoke` writes a mark with the current time. A session that has the
+  sid (or the subject) of the mark, and that was authenticated at or before
+  that time, is not opened anymore: `session:open` returns `nil` and
+  `"session revoked"`. The sessions authenticated later are not affected, so
+  the user can log in again.
+- A session is authenticated when an audience is saved with a subject or a sid
+  for the first time, or after `session:set_subject`, `session:set_sid`, or
+  `session:set_issuer` changes the value. Sessions saved before `revoke` was
+  enabled count as authenticated when they were created. The times are in
+  seconds, so a login in the same second as a revocation of the same subject
+  (or sid) is revoked too.
+- The time of a login that creates the session is the creation time of the
+  session, so it does not grow the cookie. A login to an existing session (a
+  new audience, or a new subject) stores its time (a few bytes).
+- The mark applies to every audience that has the sid (or the subject), and
+  only to them: the other audiences of the session stay logged in, and a new
+  login to the revoked audience keeps them.
+- The issuer is part of the mark: a mark with an issuer revokes only the
+  sessions of that issuer, and a mark without an issuer only the sessions
+  without one.
+- Server-side storage sessions keep the marks in the session storage. Cookie
+  sessions keep them in the revocation storage, so `revocation` must be
+  configured. The marks are stored under a hash of the issuer and the value, so
+  they do not reveal the subjects, and they fit the storages that limit the key
+  size (e.g. MySQL).
+- The mark is kept as long as the revoked sessions could live: the longer of
+  `absolute_timeout` and `remember_absolute_timeout`, plus `stale_ttl`. When
+  either absolute timeout is `0`, give the time with `ttl`. The time the marks
+  are kept is what decides how much they take in the storage: an application
+  that does not use remember cookies can give `ttl = absolute_timeout`.
+- A request checks only its own audience, so before the audiences of a session
+  are copied to a new remember cookie, the other audiences are checked too (one
+  lookup for each, when a remember cookie is created), and the revoked ones are
+  dropped.
+
+Costs and things to be aware of:
+
+- Each enabled kind costs one storage lookup when a session that has that value
+  is opened. Enable only the kinds that you use.
+- The lookups of cookie sessions are cached like revocation records
+  (`revocation_cache_ttl`, and the errors follow `revocation_fail_mode`), and
+  the lookups of storage sessions like the session data (`storage_cache_ttl`).
+  The worker that revokes sees the revocation right away, the other workers
+  and servers within the cache ttl.
+- The times of the marks come from the server that writes them, so the clocks
+  of the servers need to be in sync.
+- Older versions of this library do not check the marks, so during a rolling
+  upgrade the servers that are not upgraded yet still accept revoked sessions.
+
+To log out all the sessions of an audience, change the `audience` (the sessions
+of the old audience are not opened anymore), and to log out all the sessions,
+change the `secret` without keeping the old one in `secret_fallbacks`. Neither
+needs `revoke`.
+
+
+## Running on Several Servers
+
+With several servers (or a web farm), the storage of the sessions, of the
+revocation records, and of the exchange records (`exchange_once`) needs to be
+shared by all the servers:
+
+- Use a shared storage, such as Redis, Memcached, MySQL, Postgres, or DSHM. The
+  `shm` storage and the `file` storage (on a local disk) are local to a server,
+  so they only work when every client always reaches the same server. With them,
+  revocations and exchanges are not seen by the other servers, and two servers
+  can each exchange the same session.
+- For revocation and `exchange_once`, use a storage that does not drop records
+  before they expire. A missing revocation or exchange record of a cookie
+  session means that the cookie is valid. Memcached drops records when it runs
+  out of memory, and so does Redis with an `allkeys-*` eviction policy. Prefer
+  Redis with the `noeviction` policy (or a `volatile-*` policy with enough
+  memory), or MySQL or Postgres.
+- With Redis replication (e.g. Redis Sentinel), a write that was confirmed by the
+  primary can be lost when the primary fails before the write was replicated.
+- With MySQL or Postgres, connect to the primary. With replicas (or a proxy that
+  sends reads to replicas), a record that was just written may not be read yet.
+- Keep the clocks of the servers in sync (e.g. with NTP), as the timeouts and
+  the exchange records use absolute times.
+- The worker-local revocation cache delays the changes made by the other workers
+  and servers by at most `revocation_cache_ttl` seconds (`0` disables it), and so
+  does the session storage cache by at most `storage_cache_ttl` seconds.
+
+
+## Session Storage Cache
+
+With server-side storage, every request reads the session data from the
+storage, which is usually a network round trip. With `storage_cache_ttl`, each
+worker keeps the session data it has read or written in a cache (an LRU of
+`storage_cache_size` entries) for that many seconds, so most requests do not
+need the storage anymore. The cookie is still authenticated, and its timeouts
+are still checked, on every request.
+
+The data of a session does not change, as a save creates a new session with a
+new session id. The cache of the worker that saves, destroys, or saves the info
+of a session is updated right away, but the other workers and servers may use
+their cached data until `storage_cache_ttl` passes:
+
+- a session destroyed elsewhere can still be read and touched there
+- `session.info` saved elsewhere is seen there later
+- a session exchanged elsewhere can still be read there after `stale_ttl` has
+  passed
+
+Writes do not trust the cache: when a session that was read from the cache is
+saved, the storage is checked first, so that a session destroyed (or expired)
+elsewhere is not exchanged for a new session. This costs one storage read per
+save, and saves are rare compared to reads (by default a refreshed session is
+saved after 45 minutes). `session.info:save` replaces the session in the
+storage only if it still exists, so it does not bring back a destroyed session
+(with the built-in storages this needs no extra read).
+
+Use a `storage_cache_ttl` that is short compared to how quickly a logout needs
+to take effect everywhere, e.g. `5` seconds. The cache is disabled by default.
+
+```lua
+require("resty.session").init({
+  storage = "redis",
+  storage_cache_ttl = 5,
+})
+```
 
 
 ## DSHM Storage Configuration
@@ -894,6 +1268,31 @@ local ok, err, exists, destroyed = require "resty.session".destroy({
 })
 ```
 
+
+### session.revoke
+
+**syntax:** *ok, err = session.revoke(options, configuration)*
+
+Revokes the sessions of a sid or of a subject that were authenticated at or
+before now, without a session cookie. The `options` table has `sid` and/or
+`sub`, and optionally `iss` and `ttl` (in seconds). These are the names of the
+claims of an OpenID Connect logout token, so a logout token can be passed as it
+is, and so can the identity of a reused session (`session:get_reused`). The
+other claims, e.g. `aud`, are ignored: the revocation applies to every audience
+that has the sid or the subject. The library does not validate the token, so
+validate it first. When both `sid` and `sub` are given, the sessions of the sid
+are revoked, or with only `"subject"` revocations enabled, the sessions of the
+subject. When neither is given (e.g. a reused session without them), it returns
+`nil, "revoke requires a sid or a sub"`. A numeric `sub` is the same as its
+string form, as `session:set_subject` also takes numbers. The kind must be
+enabled with the `revoke` configuration. See
+[Session Revocation by Sid or Subject](#session-revocation-by-sid-or-subject).
+
+```lua
+-- after validating the logout token
+local ok, err = require "resty.session".revoke(logout_token)
+```
+
 See [configuration](#configuration) for possible configuration settings.
 
 
@@ -906,6 +1305,22 @@ See [configuration](#configuration) for possible configuration settings.
 This can be used to open a session. It returns `true` when
 session was opened and validated. Otherwise, it returns `nil` and
 an error message.
+
+Some of the error messages:
+
+- `"missing session cookie"`: the request has no session cookie.
+- `"session revoked"`: the session was destroyed or logged out (cookie sessions
+  with a revocation storage), or revoked with [`session.revoke`](#sessionrevoke).
+  A server-side storage session that was destroyed is not found
+  (`"unable to load session"`).
+- `"session reused"`: an exchanged session was used again after `stale_ttl`
+  (see [Reused Sessions](#reused-sessions)). Instead of comparing the message,
+  [`session:is_reused`](#sessionis_reused) tells the same, and
+  [`session:get_reused`](#sessionget_reused) gives the identity of the reused
+  session. With `revoke_reuse`, an error while revoking the sessions it was
+  exchanged for is only logged.
+- `"unable to check session revocation"` (followed by the error): the revocation
+  storage could not be read, and `revocation_fail_mode` is `"closed"`.
 
 ```lua
 local session = require "resty.session".new()
@@ -926,7 +1341,11 @@ end
 Saves the session data and issues a new session cookie with a new session id.
 When `remember` is enabled, it will also issue a new persistent cookie and
 possibly save the data in backend store. It returns `true` when session was saved.
-Otherwise, it returns `nil` and an error message.
+Otherwise, it returns `nil` and an error message. With `exchange_once` enabled,
+the error message is `"session is stale"` when another request has already
+saved (exchanged) the session (see [session:is_stale](#sessionis_stale)), and
+`"session revoked"` when another request has destroyed (or logged out) the
+session after it was opened.
 
 ```lua
 local session = require "resty.session".new()
@@ -943,9 +1362,14 @@ end
 **syntax:** *ok, err = session:touch()*
 
 Updates idling offset of the session by sending an updated session cookie.
-It only sends the client cookie and never calls any backend session store
-APIs. Normally the `session:refresh` is used to call this indirectly. In
-error case it returns `nil` and an error message, otherwise `true`.
+It only sends the client cookie and does not write to the storage (with
+`exchange_once`, it reads the exchange record of the session from the storage
+first). Normally the `session:refresh` is used to call this indirectly. In
+error case it returns `nil` and an error message, otherwise `true`. With
+`exchange_once` enabled, a session that another request has already saved
+(exchanged) is not touched, and `true` is returned, and a session that was
+revoked (destroyed or logged out) after it was opened returns `nil` and
+`"session revoked"`.
 
 ```lua
 local session, err, exists = require "resty.session".open()
@@ -964,7 +1388,9 @@ depending on whether the rolling timeout is getting closer, which means
 by default when 3/4 of rolling timeout is spent, that is 45 minutes with default
 rolling timeout of an hour. The touch has a threshold, by default one minute,
 so it may be skipped in some cases (you can call `session:touch()` to force it).
-In error case it returns `nil` and an error message, otherwise `true`.
+In error case it returns `nil` and an error message, otherwise `true`. With
+`exchange_once` enabled, a session that another request has already saved
+(exchanged) is not refreshed, and `true` is returned.
 
 ```lua
 local session, err, exists = require "resty.session".open()
@@ -997,7 +1423,9 @@ end
 **syntax:** *ok, err = session:destroy()*
 
 Destroy the session and clear the cookies. In error case it returns `nil`
-and an error message, otherwise `true`.
+and an error message, otherwise `true`. The cookies are cleared and the session
+closed also when the session cannot be revoked (or deleted from the storage),
+and then the error is returned.
 
 ```lua
 local session, err, exists = require "resty.session".open()
@@ -1130,6 +1558,67 @@ end
 ```
 
 
+### session:set_sid
+
+**syntax:** *session:set_sid(sid)*
+
+Set the session id given by an identity provider for the current audience,
+such as the `sid` claim of OpenID Connect or the `SessionIndex` of SAML (`nil`
+removes it). It is not the id of this session, which is the `id` property of
+[session:get_property](#sessionget_property).
+
+```lua
+local session = require "resty.session".new()
+session:set_sid(id_token.sid)
+```
+
+
+### session:get_sid
+
+**syntax:** *sid = session:get_sid()*
+
+Get the session id given by an identity provider for the current audience.
+
+```lua
+local session, err, exists = require "resty.session".open()
+if exists then
+  local sid = session:get_sid()
+end
+```
+
+
+### session:set_issuer
+
+**syntax:** *session:set_issuer(issuer)*
+
+Set the issuer that authenticated the subject of the current audience, such as
+the `iss` claim of OpenID Connect (`nil` removes it). Subjects and sids are
+unique only within their issuer. A revocation with an `iss` (e.g. a logout
+token passed to [`session.revoke`](#sessionrevoke)) only matches the sessions
+that have the same issuer, and a revocation without one only the sessions that
+have none, so set it when the sessions are revoked with an `iss`, or when they
+can be authenticated by more than one issuer.
+
+```lua
+local session = require "resty.session".new()
+session:set_issuer(id_token.iss)
+```
+
+
+### session:get_issuer
+
+**syntax:** *issuer = session:get_issuer()*
+
+Get the issuer of the current audience.
+
+```lua
+local session, err, exists = require "resty.session".open()
+if exists then
+  local issuer = session:get_issuer()
+end
+```
+
+
 ### session:get_property
 
 **syntax:** *value = session:get_property(name)*
@@ -1184,6 +1673,96 @@ Get state of persistent sessions.
 local session, err, exists = require "resty.session".open()
 if exists then
   local remember = session.get_remember()
+end
+```
+
+
+### session:is_existing
+
+**syntax:** *existing = session:is_existing()*
+
+Returns `true` when the request carried an existing session, that is when
+`session:open` succeeded (the same as the `exists` value returned by
+`session.open` and `session.start`), otherwise `false`. It keeps returning
+`true` after the session is saved, logged out, or destroyed, and stays `false`
+when a new session is saved.
+
+```lua
+local session = require "resty.session".start()
+if not session:is_existing() then
+  -- the user did not have a session before this request
+end
+```
+
+
+### session:is_stale
+
+**syntax:** *stale = session:is_stale()*
+
+Returns `true` when the session is known to be stale, that is when another
+request has already exchanged (saved) it with `exchange_once` enabled,
+otherwise `false`. A stale session can still be read, logged out, and
+destroyed, but `session:save` returns `nil, "session is stale"`, and
+`session:touch` and `session:refresh` return `true` without sending a cookie.
+
+With server-side storage, a session is only known to be stale after it is
+saved, touched, or refreshed, so `false` does not mean that no other request
+has exchanged it.
+
+```lua
+local session = require "resty.session".start()
+if session:is_stale() then
+  -- another request has the new session cookie
+end
+```
+
+
+### session:is_reused
+
+**syntax:** *reused = session:is_reused()*
+
+Returns `true` when `session:open` rejected the session as reused (an exchanged
+cookie session used again after `stale_ttl`), otherwise `false`. The session is
+then a new session. See [Reused Sessions](#reused-sessions).
+
+```lua
+local session = require "resty.session".open()
+if session:is_reused() then
+  ngx.log(ngx.WARN, "reused session of ", session:get_reused().sub)
+end
+```
+
+
+### session:get_reused
+
+**syntax:** *reused = session:get_reused()*
+
+Returns the identity of the reused session (`{ aud, sub, sid, iss }`, the names
+of the claims, so it can be passed to [`session.revoke`](#sessionrevoke)) when
+`session:is_reused` returns `true`, otherwise `nil`.
+
+```lua
+local session = require "resty.session".open()
+local reused = session:get_reused()
+if reused then
+  require "resty.session".revoke(reused)
+end
+```
+
+
+### session:is_closed
+
+**syntax:** *closed = session:is_closed()*
+
+Returns `true` when the session is closed (destroyed, logged out from its last
+audience, or closed), otherwise `false`. Most methods raise an error when they
+are called on a closed session.
+
+```lua
+local session = require "resty.session".open()
+session:logout()
+if not session:is_closed() then
+  -- logged out from one audience, the session has other audiences
 end
 ```
 
@@ -1311,6 +1890,17 @@ end
 **syntax:** *ok, err = session.info:save()*
 
 Save information. Only updates backend storage. Does not send a new cookie (except with cookie storage).
+
+The session is only replaced in the storage if it still exists, so saving the
+information of a session that was destroyed elsewhere (e.g. a logout on another
+server) returns `nil, "unable to load session"` instead of bringing the session
+back. This is atomic with all the built-in storages except `file` and `dshm`,
+which check that the session exists just before they write it.
+
+When another request has already saved (exchanged) the session, its old session
+is kept only for `stale_ttl`, but saving its information keeps it for its whole
+lifetime. With `exchange_once`, `session.info:save` checks this first (one
+storage read), and returns `nil, "session is stale"`.
 
 ```lua
 local session = require "resty.session".new()
@@ -1478,6 +2068,43 @@ end
 -- @treturn true|nil ok
 -- @treturn string error message
 function metatable:set(name, key, value, ttl, current_time, old_key, stale_ttl, metadata)
+  -- NYI
+end
+
+
+---
+-- Store session data only if the key does not exist (atomically). Only
+-- needed with `exchange_once`.
+--
+-- @function instance:add
+-- @tparam string name cookie name
+-- @tparam string key session key
+-- @tparam string value session value
+-- @tparam number ttl session ttl
+-- @tparam number current_time current time
+-- @treturn true|false|nil `true` when added, `false` when the key already exists
+-- @treturn string error message
+function metatable:add(name, key, value, ttl, current_time)
+  -- NYI
+end
+
+
+---
+-- Store session data only if the key exists (atomically when the storage
+-- supports it). Optional: used by `session.info:save`, so that it does not
+-- bring back a session that was destroyed (or that expired) elsewhere. Without
+-- it, `session.info:save` checks that the session exists before it sets it, when
+-- the session was read from the storage cache.
+--
+-- @function instance:replace
+-- @tparam string name cookie name
+-- @tparam string key session key
+-- @tparam string value session value
+-- @tparam number ttl session ttl
+-- @tparam number current_time current time
+-- @treturn true|false|nil `true` when replaced, `false` when the key does not exist
+-- @treturn string error message
+function metatable:replace(name, key, value, ttl, current_time)
   -- NYI
 end
 

@@ -1300,8 +1300,14 @@ utils.get_session = function(ctx)
 					session:clear_request_cookie()
 					local ok
 					ok, err = session:destroy()
+					-- The cookie is cleared and the session closed even when the revocation write fails
+					-- (lua-resty-session 4.5.0 returns that error, 4.3.0 swallowed it): carry on with a new session.
 					if not ok then
-						return nil, err
+						if err and err:find("unable to mark session revoked", 1, true) then
+							logger:log(WARN, "can't revoke the destroyed session : " .. err)
+						else
+							return nil, err
+						end
 					end
 					return utils.get_session(ctx)
 				end

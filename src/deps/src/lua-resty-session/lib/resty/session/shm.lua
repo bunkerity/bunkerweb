@@ -145,7 +145,8 @@ function metatable:set(name, key, value, ttl, current_time, old_key, stale_ttl, 
     return nil, err
   end
 
-  if old_name and (not old_ttl or old_ttl > stale_ttl) then
+  -- old_ttl is nil when the old session does not exist anymore
+  if old_name and old_ttl and old_ttl > stale_ttl then
     local ok, err = dict:expire(old_name, stale_ttl)
     if not ok then
       log(WARN, "[session] ", errmsg(err, "failed to touch old session"))
@@ -184,6 +185,56 @@ function metatable:set(name, key, value, ttl, current_time, old_key, stale_ttl, 
   end
 
   return true
+end
+
+
+---
+-- Store session data only if the key does not exist.
+--
+-- @function instance:add
+-- @tparam string name cookie name
+-- @tparam string key session key
+-- @tparam string value session value
+-- @tparam number ttl session ttl
+-- @tparam number current_time current time
+-- @treturn true|false|nil `true` when added, `false` when the key already exists
+-- @treturn string error message
+function metatable:add(name, key, value, ttl, current_time) -- luacheck: ignore
+  local ok, err = self.dict:add(get_name(self, name, key), value, ttl)
+  if ok then
+    return true
+  end
+
+  if err == "exists" then
+    return false
+  end
+
+  return nil, err
+end
+
+
+---
+-- Store session data only if the key exists.
+--
+-- @function instance:replace
+-- @tparam string name cookie name
+-- @tparam string key session key
+-- @tparam string value session value
+-- @tparam number ttl session ttl
+-- @tparam number current_time current time
+-- @treturn true|false|nil `true` when replaced, `false` when the key does not exist
+-- @treturn string error message
+function metatable:replace(name, key, value, ttl, current_time) -- luacheck: ignore
+  local ok, err = self.dict:replace(get_name(self, name, key), value, ttl)
+  if ok then
+    return true
+  end
+
+  if err == "not found" then
+    return false
+  end
+
+  return nil, err
 end
 
 

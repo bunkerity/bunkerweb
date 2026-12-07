@@ -11,6 +11,7 @@ local utils = require "resty.session.utils"
 local get_modification = file_utils.get_modification
 local meta_get_key = file_utils.meta_get_key
 local file_create = file_utils.file_create
+local file_add = file_utils.file_add
 local file_append = file_utils.file_append
 local file_delete = file_utils.file_delete
 local file_touch = file_utils.file_touch
@@ -112,6 +113,75 @@ end
 
 
 ---
+-- Store session data only if the key does not exist.
+--
+-- @function module.add
+-- @tparam string path the path where sessions are stored
+-- @tparam string prefix the prefix for session files
+-- @tparam string suffix the suffix for session files
+-- @tparam string name the cookie name
+-- @tparam string key session key
+-- @tparam string value session value
+-- @tparam number ttl session ttl
+-- @tparam number current_time current time
+-- @treturn true|false|nil `true` when added, `false` when the key already exists
+-- @treturn string error message
+local function add(path, prefix, suffix, name, key, value, ttl, current_time)
+  local file_path = get_path(path, prefix, suffix, name, key)
+  local exp = current_time + ttl
+
+  local ok, err = file_add(path, file_path, value, exp)
+  if ok == false then
+    local current_exp = get_modification(file_path)
+    if current_exp and current_exp < current_time then
+      -- the file has expired, but it is not cleaned up yet (two callers
+      -- that replace the same expired file at the same time can both add)
+      file_delete(file_path)
+      ok, err = file_add(path, file_path, value, exp)
+    end
+  end
+
+  cleanup(path, prefix, suffix, name, current_time)
+
+  return ok, err
+end
+
+
+---
+-- Store session data only if the key exists.
+--
+-- This is not atomic: a file deleted while it is replaced is written again.
+--
+-- @function module.replace
+-- @tparam string path the path where sessions are stored
+-- @tparam string prefix the prefix for session files
+-- @tparam string suffix the suffix for session files
+-- @tparam string name the cookie name
+-- @tparam string key session key
+-- @tparam string value session value
+-- @tparam number ttl session ttl
+-- @tparam number current_time current time
+-- @treturn true|false|nil `true` when replaced, `false` when the key does not exist
+-- @treturn string error message
+local function replace(path, prefix, suffix, name, key, value, ttl, current_time)
+  local file_path = get_path(path, prefix, suffix, name, key)
+  local exp = get_modification(file_path)
+  if not exp or exp < current_time then
+    return false
+  end
+
+  local ok, err = file_create(file_path, value)
+  if not ok then
+    return nil, err
+  end
+
+  file_touch(file_path, current_time + ttl)
+
+  return true
+end
+
+
+---
 -- Retrieve session data.
 --
 -- @function module.GET
@@ -195,6 +265,8 @@ end
 
 return {
   set = set,
+  add = add,
+  replace = replace,
   get = get,
   delete = delete,
   read_metadata = read_metadata,

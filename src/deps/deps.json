@@ -160,9 +160,9 @@
     },
     {
       "id": "lua-resty-session",
-      "name": "lua-resty-session v4.3.0",
+      "name": "lua-resty-session v4.5.0",
       "url": "https://github.com/bungle/lua-resty-session.git",
-      "commit": "7673f98c1ca67d079ba950f4abbe131ea9ee933b",
+      "commit": "560663f4e060b59baa2e920563a08610bf4765b2",
       "post_install": "rm -r src/deps/src/lua-resty-session/t"
     },
     {

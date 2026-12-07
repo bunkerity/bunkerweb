@@ -167,7 +167,7 @@ function sessions:init()
 		config.revocation_fail_mode = "open"
 		-- Read shared revocations directly so destroy() takes effect across workers immediately.
 		config.revocation_cache_ttl = 0
-		-- Upstream still reads the uninitialized LRU when only the error cache remains enabled.
+		-- Retry a failed shm lookup directly instead of caching the error on this worker.
 		config.revocation_error_cache_ttl = 0
 		config.shm = { zone = "sessions_revocation", prefix = "revoked_" }
 	else
