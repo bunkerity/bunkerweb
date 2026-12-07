@@ -1237,6 +1237,16 @@ def test_renewal_ordinary_output_does_not_retire_account(job_run, monkeypatch):
     purge.assert_not_called()
 
 
+@pytest.mark.parametrize("rotate, expected", [(False, 2), (True, 3)])
+def test_renewal_reports_a_failed_db_save_of_the_renewed_archive(job_run, rotate, expected):
+    live_cert(job_run)
+    job_run.rotate = rotate
+    job_run.job.cache_dir.return_value = (False, "disk full")
+    _, status = job_run.load("renew")
+    assert status == expected
+    assert any("disk full" in call.args[0] for call in job_run.log.error.call_args_list)
+
+
 def test_an_ipv6_server_name_is_skipped_with_its_own_message(job_run):
     job_run.env.update(AUTO_LETS_ENCRYPT="yes", SERVER_NAME="app.example.com 2001:db8::1 localhost")
     module, _ = job_run.load()
