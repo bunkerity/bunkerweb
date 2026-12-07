@@ -2094,3 +2094,21 @@ def test_the_by_hand_banner_never_tells_to_unset_a_client_setting(script, tmp_pa
     text = run(script, "final", "--docker", "--compose-dir", str(tmp_path), env=env).stdout
     assert "unset DATABASE_URI" in text
     assert not any(name in text for name in CLIENT_SETTINGS), text
+
+
+# --------------------------------------------------------------------------- values Compose would cut or trim (W3-INST)
+
+
+def test_an_admin_password_that_compose_would_cut_at_a_comment_is_refused(script, tmp_path):
+    """`ADMIN_PASSWORD=Admin #pass-1!` is read back by Compose as `Admin`."""
+    _, _, result = render(script, tmp_path, "--full", extra={"UI_ADMIN_PASSWORD_INPUT": "Admin #pass-1!"})
+    assert result.returncode == 1, result.stdout + result.stderr
+    assert "cannot carry safely" in result.stdout + result.stderr
+    assert not (tmp_path / ".env").exists()
+
+
+def test_a_host_list_with_edge_blanks_is_trimmed_not_refused(script, tmp_path):
+    """Compose trims an unquoted value anyway; only secrets and URIs are refused for edge blanks."""
+    _, env, result = render(script, tmp_path, "--manager", "--api-token", "shared-token", "--instances", " 10.0.0.11 10.0.0.12 ")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert env_map(env)["BUNKERWEB_INSTANCES"] == "10.0.0.11 10.0.0.12"

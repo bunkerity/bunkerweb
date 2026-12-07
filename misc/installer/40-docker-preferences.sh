@@ -75,7 +75,7 @@ _docker_ask_admin() {
                     && validate_docker_env_value "$UI_ADMIN_PASSWORD_INPUT"; then
                     break
                 fi
-                tui_msgbox "Invalid Password" "Need 8+ chars with a lowercase, uppercase, digit and special character — and no '\$', single quote or backslash."
+                tui_msgbox "Invalid Password" "Need 8+ chars with a lowercase, uppercase, digit and special character — and no '\$', quote, backslash, ' #' (a space then #) or leading/trailing space."
                 UI_ADMIN_PASSWORD_INPUT=""
             done
         else
@@ -478,7 +478,7 @@ _docker_ask_api_creds() {
                     && validate_docker_env_value "$API_PASSWORD_INPUT"; then
                     break
                 fi
-                tui_msgbox "Invalid Password" "Need 8+ chars with a lowercase, uppercase, digit and special character — and no '\$', single quote or backslash."
+                tui_msgbox "Invalid Password" "Need 8+ chars with a lowercase, uppercase, digit and special character — and no '\$', quote, backslash, ' #' (a space then #) or leading/trailing space."
                 API_PASSWORD_INPUT=""
             done
         else
@@ -1146,6 +1146,10 @@ ask_docker_preferences() {
         print_error "Invalid admin username '$UI_ADMIN_USERNAME_INPUT'."
         exit 1
     fi
+    # Compose trims an unquoted value anyway: do it here for the two host lists, where edge blanks are harmless,
+    # so that only the secrets and URIs are refused for them.
+    BUNKERWEB_INSTANCES_INPUT=$(printf '%s' "$BUNKERWEB_INSTANCES_INPUT" | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//')
+    MANAGER_IP_INPUT=$(printf '%s' "$MANAGER_IP_INPUT" | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//')
     # Every operator-supplied string that lands in the .env file must be safe.
     local _v
     for _v in "$UI_ADMIN_PASSWORD_INPUT" "$DOCKER_DB_PASSWORD_GENERATED" \
@@ -1153,7 +1157,7 @@ ask_docker_preferences() {
               "$API_USERNAME_INPUT" "$API_PASSWORD_INPUT" \
               "$BUNKERWEB_INSTANCES_INPUT" "$MANAGER_IP_INPUT"; do
         if [ -n "$_v" ] && ! validate_docker_env_value "$_v"; then
-            print_error "A supplied value contains a '\$', single quote or backslash, which the Docker .env file cannot carry safely."
+            print_error "A supplied value contains a '\$', a quote, a backslash, a carriage return or ' #' (a space then #), or starts or ends with a space, which the Docker .env file cannot carry safely."
             exit 1
         fi
     done

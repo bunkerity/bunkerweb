@@ -6,12 +6,16 @@
 # Reject values that cannot live safely in the docker-compose .env file:
 # a literal '$' would be taken as interpolation, a "'" breaks any quoting we
 # might add later, a trailing '\' is a line continuation in some .env parsers,
-# a newline splits the KEY=VALUE line. Returns 0 if safe.
+# a newline or carriage return splits the KEY=VALUE line, whitespace followed by '#'
+# starts a comment in an unquoted value (Compose cuts the value there), and leading or
+# trailing whitespace is trimmed by Compose. Returns 0 if safe.
 validate_docker_env_value() {
     local v="$1"
     case "$v" in
         *'$'*|*"'"*|*'"'*|*\\*) return 1 ;;
-        *$'\n'*)          return 1 ;;
+        *$'\n'*|*$'\r'*)          return 1 ;;
+        *[[:space:]]'#'*)         return 1 ;;
+        [[:space:]]*|*[[:space:]]) return 1 ;;
     esac
     return 0
 }
@@ -259,8 +263,9 @@ _docker_env_admin_block() {
 # Write the .env file consumed by docker-compose.yml interpolation. 0600 — it
 # holds the DB password / API token / admin password / UI secrets. The key set
 # is per-INSTALL_TYPE (worker has no DB; scheduler/ui/api use an external
-# DATABASE_URI; etc). Every value is guaranteed '$'-, "'"- and backslash-free
-# (generated alnum, or operator input filtered through validate_docker_env_value).
+# DATABASE_URI; etc). Every value is one Compose reads back unchanged: no '$', quote,
+# backslash, " #" or edge whitespace (generated alnum, or operator input filtered
+# through validate_docker_env_value).
 render_docker_env() {
     local tmp
     # API_WHITELIST_IP for the distributed types — broad private ranges, per
