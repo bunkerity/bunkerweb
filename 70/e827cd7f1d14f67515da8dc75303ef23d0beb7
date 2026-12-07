@@ -1,0 +1,33 @@
+misc/installer/30-docker-install-flow.sh
+  s_4afd91e2e62629::t_61bf6bba2557b3 299-300
+  s_4afd91e2e62629::t_6287ab28a2fc9a 252-263
+  s_dff577e3760e3e::t_de62d72ad25e94 264-265
+tests/unit/linux/test_install_rc1620_fixes.py
+  s_4afd91e2e62629::t_3d30cac532b956 106,108-110
+  s_4afd91e2e62629::t_126b45878896d1 10,70-87,89-105,107,111-113,115-139
+  s_4afd91e2e62629::t_6fbba3d5a32d97 88,114
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "70e827cd7f1d14f67515da8dc75303ef23d0beb7",
+  "prompts": {},
+  "sessions": {
+    "s_4afd91e2e62629": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aafc3d93-1651-4903-ae51-8ed3e6c6dc53",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_dff577e3760e3e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5ca0d64a-c607-4b22-8d59-037691d475bc",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
