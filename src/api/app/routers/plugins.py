@@ -1,3 +1,4 @@
+from base64 import b64encode
 from contextlib import suppress
 from io import BytesIO
 from json import JSONDecodeError, loads as json_loads
@@ -114,11 +115,15 @@ def list_plugins(type: str = "all", with_data: bool = False) -> JSONResponse:  #
 
     Args:
         type: Plugin type filter ("all", "external", "ui", "pro")
-        with_data: Include plugin data/content
+        with_data: Include the packaged archive as base64 when available
     """
     if type not in _RECOGNIZED_TYPES:
         return JSONResponse(status_code=422, content={"status": "error", "message": "Invalid type"})
     plugins = get_db().get_plugins(_type=type, with_data=with_data)
+    if with_data:
+        for plugin in plugins:
+            if isinstance(plugin.get("data"), bytes):
+                plugin["data"] = b64encode(plugin["data"]).decode("ascii")
     return JSONResponse(status_code=200, content={"status": "success", "plugins": plugins})
 
 

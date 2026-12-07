@@ -130,6 +130,18 @@ def test_upload_requires_ui_method(plugin_client):
     db.update_external_plugins.assert_not_called()
 
 
+def test_listing_packaged_plugin_data_returns_lossless_base64(plugin_client):
+    from base64 import b64decode
+
+    client, db, _ = plugin_client
+    db.get_plugins.return_value = [{"id": "demo", "data": bytes(range(256))}, {"id": "core", "data": None}]
+    response = client.get("/plugins?with_data=true", headers=ADMIN_HEADERS)
+    assert response.status_code == 200
+    uploaded, core = response.json()["plugins"]
+    assert b64decode(uploaded["data"], validate=True) == bytes(range(256))
+    assert core["data"] is None
+
+
 def test_listing_filter_and_delete_errors(plugin_client):
     client, db, _ = plugin_client
     db.get_plugins.return_value = [{"id": "demo"}]
