@@ -1585,6 +1585,31 @@ Notas:
 
 ---
 
+#### Actualizaciones periódicas del Hub
+
+Por defecto, `cscli hub update` y las actualizaciones de colecciones solo se ejecutan al iniciar el contenedor all-in-one. Para mantener actualizados los parches virtuales de AppSec, escenarios y parsers entre reinicios, active la opción con `CROWDSEC_HUB_AUTO_UPDATE=yes`:
+
+```bash
+docker run -d \
+  --name bunkerweb-aio \
+  -v bw-storage:/data \
+  -e USE_CROWDSEC=yes \
+  -e CROWDSEC_HUB_AUTO_UPDATE=yes \
+  -e CROWDSEC_HUB_UPDATE_INTERVAL=21600 \
+  -p 80:8080/tcp \
+  -p 443:8443/tcp \
+  -p 443:8443/udp \
+  bunkerity/bunkerweb-all-in-one:1.6.19
+```
+
+Notas:
+- `CROWDSEC_HUB_AUTO_UPDATE` tiene como valor predeterminado `no` (acepta `yes` o `true` para activarlo).
+- `CROWDSEC_HUB_UPDATE_INTERVAL` define el intervalo en segundos (por defecto: `86400`, es decir, 24 horas).
+- Ejecuta `cscli hub update` y `cscli hub upgrade` como `nginx`, vuelve a aplicar `CROWDSEC_DISABLE_PARSERS` y reinicia únicamente el proceso supervisado `crowdsec` cuando hay cambios en elementos o archivos de datos (NGINX no se reinicia).
+- Solo se aplica cuando CrowdSec se ejecuta dentro del contenedor (`USE_CROWDSEC=yes` con un `CROWDSEC_API` local).
+
+---
+
 #### Conmutador de AppSec
 
 Las características de [AppSec](https://docs.crowdsec.net/docs/appsec/intro/?utm_source=external-docs&utm_medium=cta&utm_campaign=bunker-web-docs) de CrowdSec —impulsadas por las colecciones `appsec-virtual-patching` y `appsec-generic-rules`— están **habilitadas por defecto**.

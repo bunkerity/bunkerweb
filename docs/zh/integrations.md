@@ -1585,6 +1585,31 @@ docker run -d \
 
 ---
 
+#### 定期 Hub 更新
+
+默认情况下，`cscli hub update` 和集合升级仅在 all-in-one 容器启动时运行。若要在容器重启之间保持 AppSec 虚拟补丁、场景和解析器为最新状态，可设置 `CROWDSEC_HUB_AUTO_UPDATE=yes` 启用定期更新：
+
+```bash
+docker run -d \
+  --name bunkerweb-aio \
+  -v bw-storage:/data \
+  -e USE_CROWDSEC=yes \
+  -e CROWDSEC_HUB_AUTO_UPDATE=yes \
+  -e CROWDSEC_HUB_UPDATE_INTERVAL=21600 \
+  -p 80:8080/tcp \
+  -p 443:8443/tcp \
+  -p 443:8443/udp \
+  bunkerity/bunkerweb-all-in-one:1.6.19
+```
+
+注意事项：
+- `CROWDSEC_HUB_AUTO_UPDATE` 默认为 `no`（设为 `yes` 或 `true` 启用）。
+- `CROWDSEC_HUB_UPDATE_INTERVAL` 指定更新间隔秒数（默认 `86400`，即 24 小时）。
+- 以 `nginx` 用户运行 `cscli hub update` 和 `cscli hub upgrade`，重新应用 `CROWDSEC_DISABLE_PARSERS`，并在 hub 条目或数据文件发生变化时仅重启受管理的 `crowdsec` 进程（不会重启 NGINX）。
+- 仅在 CrowdSec 运行于容器内时生效（`USE_CROWDSEC=yes` 且 `CROWDSEC_API` 指向本地）。
+
+---
+
 #### AppSec 开关
 
 CrowdSec [AppSec](https://docs.crowdsec.net/docs/appsec/intro/?utm_source=external-docs&utm_medium=cta&utm_campaign=bunker-web-docs) 功能——由 `appsec-virtual-patching` 和 `appsec-generic-rules` 集合提供支持——**默认启用**。

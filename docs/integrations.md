@@ -1605,7 +1605,7 @@ docker run -d \
 Notes:
 - `CROWDSEC_HUB_AUTO_UPDATE` defaults to `no` (accepts `yes` or `true` to enable).
 - `CROWDSEC_HUB_UPDATE_INTERVAL` sets the interval in seconds (default: `86400`, i.e., 24 hours).
-- Runs `cscli hub update` and `cscli hub upgrade` as `nginx` and restarts only the supervised `crowdsec` process when installed items actually changed (NGINX is not restarted).
+- Runs `cscli hub update` and `cscli hub upgrade` as `nginx`, reapplies `CROWDSEC_DISABLE_PARSERS`, and restarts only the supervised `crowdsec` process when installed items or data files changed (NGINX is not restarted).
 - Only applies when CrowdSec runs inside the container (`USE_CROWDSEC=yes` with a local `CROWDSEC_API`).
 
 ---
