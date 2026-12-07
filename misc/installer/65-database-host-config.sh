@@ -190,6 +190,18 @@ check_external_db() {
     return "$_rc"
 }
 
+# A real login over TCP with the credentials the bootstrap just created, the way the scheduler will connect.
+# check_external_db reads DB_EXTERNAL_ENGINE, DB_HOST_INPUT, DB_PORT_INPUT and DB_SSL_INPUT: scoped to this call.
+# Retries for a few seconds, a server that was just restarted or reloaded answers late. 0 also when the client is missing.
+_local_db_login_ok() {
+    local DB_EXTERNAL_ENGINE="$1" DB_HOST_INPUT="127.0.0.1" DB_PORT_INPUT="$2" DB_SSL_INPUT="no" _try
+    for _try in 1 2 3 4 5; do
+        check_external_db && return 0
+        sleep 1
+    done
+    return 1
+}
+
 # Local MariaDB + BunkerWeb-ready database/user.
 install_mariadb() {
     echo
@@ -259,7 +271,7 @@ EOF
     fi
 
     print_status "Bootstrapping MariaDB database and user"
-    "$mariadb_bin" -u root <<SQL
+    "$mariadb_bin" -u root <<SQL || { print_error "The MariaDB bootstrap (database, user, grants) failed."; return 1; }
 CREATE DATABASE IF NOT EXISTS \`${DB_NAME_INPUT}\` CHARACTER SET utf8mb4;
 CREATE USER IF NOT EXISTS '${DB_USER_INPUT}'@'127.0.0.1' IDENTIFIED BY '${DB_PASSWORD_INPUT}';
 ALTER USER '${DB_USER_INPUT}'@'127.0.0.1' IDENTIFIED BY '${DB_PASSWORD_INPUT}';
@@ -278,6 +290,12 @@ SQL
 
     # Pick up our snippet.
     run_cmd systemctl restart mariadb
+
+    # The SQL above exiting 0 is not the proof: log in with the new credentials, as the scheduler will.
+    if ! _local_db_login_ok mariadb 3306; then
+        print_error "MariaDB is installed, but the user ${DB_USER_INPUT} cannot log in to ${DB_NAME_INPUT} on 127.0.0.1:3306."
+        return 1
+    fi
 
     echo
     echo -e "${GREEN}MariaDB installed and bootstrapped${NC}"

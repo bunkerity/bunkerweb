@@ -166,3 +166,39 @@ def test_backing_up_the_compose_file_stays_quiet_about_secrets(text, tmp_path):
         """)
     assert out.returncode == 0, out.stderr
     assert "DATABASE_URI" not in out.stdout
+
+
+# --------------------------------------------------------------------------- BW-2791: local PostgreSQL / MariaDB bootstrap
+
+
+def _mariadb_harness(text, bootstrap_rc, login_ok=True):
+    code = _login_helper(text) + fn(text, "install_mariadb")
+    return f"""
+        set -u
+        BLUE="" GREEN="" RED="" YELLOW="" NC=""
+        print_status() {{ :; }}; print_warning() {{ echo "WARN $*"; }}; print_error() {{ echo "ERROR $*"; }}; print_step() {{ :; }}
+        run_cmd() {{ echo "CMD $*"; return 0; }}
+        sleep() {{ :; }}
+        DISTRO_ID=debian DB_USER_INPUT=bunkerweb DB_NAME_INPUT=db DB_PASSWORD_INPUT=Secret-pass-1 DB_PASSWORD_GENERATED=""
+        mkdir() {{ :; }}; chmod() {{ :; }}
+        cat() {{ command cat >/dev/null; }}
+        urlencode_dsn_part() {{ printf '%s' "$1"; }}
+        command() {{ [ "$1" = -v ] && {{ [ "$2" = mariadb ]; return; }}; builtin command "$@"; }}
+        mariadb() {{ command cat >/dev/null 2>&1; return {bootstrap_rc}; }}
+        check_external_db() {{ {'return 0' if login_ok else 'return 1'}; }}
+        {code}
+        install_mariadb
+        echo "RC=$?"
+    """
+
+
+def test_mariadb_bootstrap_does_not_report_success_when_the_sql_fails(text, tmp_path):
+    out = bash(_mariadb_harness(text, bootstrap_rc=1).replace('conf_file="$conf_dir/99-bunkerweb.cnf"', f'conf_file="{tmp_path}/99.cnf"'))
+    assert "RC=1" in out.stdout, out.stdout
+    assert "installed and bootstrapped" not in out.stdout
+
+
+def test_mariadb_bootstrap_does_not_report_success_when_the_login_fails(text, tmp_path):
+    out = bash(_mariadb_harness(text, bootstrap_rc=0, login_ok=False).replace('conf_file="$conf_dir/99-bunkerweb.cnf"', f'conf_file="{tmp_path}/99.cnf"'))
+    assert "RC=1" in out.stdout, out.stdout
+    assert "installed and bootstrapped" not in out.stdout
