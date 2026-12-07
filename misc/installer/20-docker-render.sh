@@ -161,6 +161,12 @@ _docker_db_service_block() {
       MYSQL_PASSWORD: "${MYSQL_PASSWORD}"
     volumes:
       - bw-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: "10s"
+      timeout: "5s"
+      retries: 12
+      start_period: "30s"
     restart: "unless-stopped"
     networks:
       - bw-db
@@ -176,6 +182,12 @@ BLOCK
       POSTGRES_DB: "db"
     volumes:
       - bw-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "bunkerweb", "-d", "db"]
+      interval: "10s"
+      timeout: "5s"
+      retries: 12
+      start_period: "30s"
     restart: "unless-stopped"
     networks:
       - bw-db
@@ -349,12 +361,6 @@ _docker_add_syslog_compose_fragments() {
     local _tmp
     _tmp=$(mktemp "${DOCKER_COMPOSE_FILE}.XXXXXX") || return 1
     awk '
-        /^    image: bunkerity\/bunkerweb-scheduler:/ {
-            print
-            print "    depends_on:"
-            print "      - bw-syslog"
-            next
-        }
         /^      MULTISITE: "yes"$/ {
             print
             print "      LOG_TYPES: \"stderr syslog\""
@@ -423,6 +429,22 @@ _docker_add_syslog_compose_fragments() {
             next
         }
         { print }
+    ' "$DOCKER_COMPOSE_FILE" > "$_tmp" || { rm -f "$_tmp"; return 1; }
+    mv -f "$_tmp" "$DOCKER_COMPOSE_FILE"
+}
+
+# bw-scheduler starts once the bundled database answers (and once the syslog collector runs, when the stack has one):
+# without it the scheduler logs "Can't connect to database ..., retrying in 5 seconds" warnings on every first boot.
+# An external database has nothing to wait for. $1 = syslog when this stack may carry the collector.
+_docker_wire_scheduler_dependencies() {
+    local _lines="" _tmp
+    [ "$(_docker_db_engine)" = "external" ] || _lines+=$'      bw-db:\n        condition: service_healthy\n'
+    [ "${1:-}" = "syslog" ] && [ "$DOCKER_SYSLOG" = "yes" ] && _lines+=$'      bw-syslog:\n        condition: service_started\n'
+    [ -n "$_lines" ] || return 0
+    _tmp=$(mktemp "${DOCKER_COMPOSE_FILE}.XXXXXX") || return 1
+    BW_DEPENDS="$_lines" awk '
+        { print }
+        /^    image: bunkerity\/bunkerweb-scheduler:/ { printf "    depends_on:\n%s", ENVIRON["BW_DEPENDS"] }
     ' "$DOCKER_COMPOSE_FILE" > "$_tmp" || { rm -f "$_tmp"; return 1; }
     mv -f "$_tmp" "$DOCKER_COMPOSE_FILE"
 }
@@ -496,6 +518,12 @@ services:
       MYSQL_PASSWORD: "${MARIADB_PASSWORD}"
     volumes:
       - bw-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mariadb-admin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: "10s"
+      timeout: "5s"
+      retries: 12
+      start_period: "30s"
     restart: "unless-stopped"
     networks:
       - bw-db
@@ -528,6 +556,7 @@ networks:
 COMPOSE
     _docker_add_syslog_compose_fragments
     _docker_apply_database_engine
+    _docker_wire_scheduler_dependencies syslog
 }
 
 # Autoconf stack — adds bw-autoconf + bw-docker (socket proxy) so containers
@@ -626,6 +655,12 @@ services:
       MYSQL_PASSWORD: "${MARIADB_PASSWORD}"
     volumes:
       - bw-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mariadb-admin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: "10s"
+      timeout: "5s"
+      retries: 12
+      start_period: "30s"
     restart: "unless-stopped"
     networks:
       - bw-db
@@ -659,6 +694,7 @@ networks:
 COMPOSE
     _docker_add_syslog_compose_fragments
     _docker_apply_database_engine
+    _docker_wire_scheduler_dependencies syslog
 }
 
 # Fixed destinations keep an incoming PROGRAM/tag from becoming a filesystem
@@ -785,6 +821,12 @@ services:
       MYSQL_PASSWORD: "${MARIADB_PASSWORD}"
     volumes:
       - bw-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mariadb-admin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: "10s"
+      timeout: "5s"
+      retries: 12
+      start_period: "30s"
     restart: "unless-stopped"
     networks:
       - bw-db
@@ -815,6 +857,7 @@ networks:
   bw-db:
 COMPOSE
     _docker_apply_database_engine
+    _docker_wire_scheduler_dependencies
 }
 
 # Worker stack — a lone BunkerWeb instance managed by a remote Scheduler.

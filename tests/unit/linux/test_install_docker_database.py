@@ -274,10 +274,17 @@ def test_each_engine_renders_a_consistent_stack(script, tmp_path, engine, stack)
         password_key = {"mariadb": "MYSQL_PASSWORD", "mysql": "MYSQL_PASSWORD", "postgresql": "POSTGRES_PASSWORD"}[engine]
         assert block["environment"][password_key] == "${" + password_var + "}"
 
-    # The services that start with the database wait for it the same way on every engine: the project wires no
-    # healthcheck or depends_on to it, and a different engine must not change that.
-    assert {n: s.get("depends_on") for n, s in services.items() if n != "bw-db"} == {n: s.get("depends_on") for n, s in ref["services"].items() if n != "bw-db"}
-    assert "healthcheck" not in services.get("bw-db", {})
+    # The scheduler starts once the bundled database answers, on every engine; an external server has nothing to wait for.
+    # Every other service is wired the way the default stack wires it (no depends_on).
+    assert services["bw-scheduler"].get("depends_on") == ({"bw-db": {"condition": "service_healthy"}} if engine != "external" else None)
+    others = {n: s.get("depends_on") for n, s in services.items() if n not in ("bw-db", "bw-scheduler")}
+    assert others == {n: s.get("depends_on") for n, s in ref["services"].items() if n not in ("bw-db", "bw-scheduler")}
+    if engine != "external":
+        # Auth-free TCP readiness: the image entrypoints run their init server without networking.
+        test = services["bw-db"]["healthcheck"]["test"]
+        assert test[0] == "CMD" and "-h" in test and test[test.index("-h") + 1] == "127.0.0.1", test
+        assert test[1] == {"mariadb": "mariadb-admin", "mysql": "mysqladmin", "postgresql": "pg_isready"}[engine]
+        assert services["bw-db"]["healthcheck"]["retries"] * 10 >= 120, "a slow first initialisation must not mark the database unhealthy"
 
 
 @pytest.mark.parametrize("engine", ["mysql", "postgresql", "external"])
@@ -287,7 +294,10 @@ def test_the_syslog_collector_survives_a_non_default_engine(script, tmp_path, en
     data = yaml.safe_load(compose)
     assert "bw-syslog" in data["services"] and "bw-logs" in data["volumes"]
     assert data["services"].get("bw-db", {}).get("image") == {"mysql": "mysql:9", "postgresql": "postgres:18-alpine", "external": None}[engine]
-    assert data["services"]["bw-scheduler"]["depends_on"] == ["bw-syslog"]
+    wanted = {"bw-syslog": {"condition": "service_started"}}
+    if engine != "external":
+        wanted["bw-db"] = {"condition": "service_healthy"}
+    assert data["services"]["bw-scheduler"]["depends_on"] == wanted
 
 
 @pytest.mark.skipif(not shutil.which("docker"), reason="docker compose is not installed")

@@ -23,7 +23,10 @@ services:
   bw-scheduler:
     image: bunkerity/bunkerweb-scheduler:${BW_TAG}
     depends_on:
-      - bw-syslog
+      bw-db:
+        condition: service_healthy
+      bw-syslog:
+        condition: service_started
     environment:
       <<: *bw-env
       BUNKERWEB_INSTANCES: "bunkerweb"
@@ -93,6 +96,12 @@ services:
       MYSQL_PASSWORD: "${MARIADB_PASSWORD}"
     volumes:
       - bw-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mariadb-admin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: "10s"
+      timeout: "5s"
+      retries: 12
+      start_period: "30s"
     restart: "unless-stopped"
     networks:
       - bw-db
