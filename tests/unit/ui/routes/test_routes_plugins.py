@@ -138,14 +138,14 @@ def test_plugin_writes_are_refused_in_read_only_mode(h, plug, path):
     assert (h.paths["TMP_DIR"] / "ui" / "myplugin.zip").read_bytes() == archive
 
 
-def test_delete_removes_each_plugin_and_flags_the_change_on_the_last_one(h, plug):
+def test_delete_notifies_success_even_when_the_last_delete_fails(h, plug):
     h.db.delete_plugin.side_effect = ["", "Plugin with id x does not exist", "locked"]
 
     response = h.client().post("/plugins/delete", data={"plugins": "one,two,three"})
 
     assert [(call.args, call.kwargs) for call in h.db.delete_plugin.call_args_list] == [
-        (("one", "ui"), {"changes": False}),
-        (("two", "ui"), {"changes": False}),
+        (("one", "ui"), {"changes": True}),
+        (("two", "ui"), {"changes": True}),
         (("three", "ui"), {"changes": True}),
     ]
     queued = [(item["content"], item["type"]) for item in h.data["TO_FLASH"]]

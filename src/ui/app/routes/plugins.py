@@ -64,7 +64,7 @@ def delete_plugin():
         wait_applying()
 
         for plugin in plugins:
-            err = DB.delete_plugin(plugin, "ui", changes=plugin == plugins[-1])
+            err = DB.delete_plugin(plugin, "ui", changes=True)
             if err:
                 if not err.startswith("Plugin with id"):
                     message = f"Couldn't delete plugin {plugin} in database: {err}"
