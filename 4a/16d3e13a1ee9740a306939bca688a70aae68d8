@@ -1,0 +1,38 @@
+tests/unit/requirements.in
+  s_2a55318c8ee523::t_41ba9d6940be53 39-40
+src/autoconf/requirements.in
+  s_2a55318c8ee523::t_41ba9d6940be53 2
+  s_c3ce6055ff4efe::t_6c6e7a30e7053a 4
+src/ui/requirements.in
+  s_2a55318c8ee523::t_41ba9d6940be53 13
+src/autoconf/requirements.txt
+  s_c3ce6055ff4efe::t_04343ad7b52a64 649-651,811-813
+src/ui/requirements.txt
+  s_c3ce6055ff4efe::t_f64f5f62d005bf 766-768,1019-1022
+tests/unit/requirements.txt
+  s_c3ce6055ff4efe::t_1f21b82422f7bf 1197-1199,1201-1203,1637-1639,1654-1657
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "4a16d3e13a1ee9740a306939bca688a70aae68d8",
+  "prompts": {},
+  "sessions": {
+    "s_2a55318c8ee523": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a240f6-9c0a-77a1-88bb-00f97efb7734",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_c3ce6055ff4efe": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2129fe03-d9be-47e5-bc2f-c79952f5c39b",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

@@ -1,0 +1,21 @@
+src/ui/requirements.in
+  s_2a55318c8ee523::t_41ba9d6940be53 5
+src/scheduler/requirements.in
+  s_2a55318c8ee523::t_41ba9d6940be53 1,24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "fb5225b31ff96c96e24db7907643dd61961e51dc",
+  "prompts": {},
+  "sessions": {
+    "s_2a55318c8ee523": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a240f6-9c0a-77a1-88bb-00f97efb7734",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
