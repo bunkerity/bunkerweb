@@ -797,11 +797,16 @@ def test_backup_fresh_cache_skips_dump_but_applies_rotation(runtime, monkeypatch
     monkeypatch.setattr(module, "run", Mock(side_effect=AssertionError("fresh backup must not dump")))
     directory = tmp_path / "backups"
     directory.mkdir()
-    for i in range(4):
-        (directory / f"backup-2000-01-0{i}.zip").write_bytes(b"old")
-    assert job.cache_file("backup.json", json.dumps({"date": datetime.now().astimezone().isoformat()}).encode())[0]
+    names = [f"backup-{engine}-2000-01-0{day}_00-00-00.zip" for day, engine in enumerate(("sqlite", "sqlite", "mysql", "mariadb"), start=1)]
+    for name in names:
+        (directory / name).write_bytes(b"old")
+    last_backup = datetime.now().astimezone().isoformat()
+    assert job.cache_file("backup.json", json.dumps({"date": last_backup, "files": sorted(names)}).encode())[0]
     assert run(env={"BACKUP_DIRECTORY": str(directory), "BACKUP_ROTATION": "2", "BACKUP_SCHEDULE": schedule})[1] == 0
-    assert [file.name for file in sorted(directory.iterdir())] == ["backup-2000-01-02.zip", "backup-2000-01-03.zip"]
+    assert {file.name for file in directory.iterdir()} == set(names[-2:])
+    # The inventory the backup UI lists drops the pruned archives; the last successful backup time stays.
+    cached = json.loads(_row(job, "backup.json")[0])
+    assert cached["files"] == sorted(names[-2:]) and cached["date"] == last_backup
     assert run(env={"BACKUP_DIRECTORY": str(directory), "BACKUP_ROTATION": "2", "BACKUP_SCHEDULE": schedule})[1] == 0
 
 
