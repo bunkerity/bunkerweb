@@ -290,7 +290,17 @@ function country:access()
 	-- Get the country of client
 	local country_data, err = get_country(self.ctx.bw.remote_addr)
 	if not country_data then
-		return self:ret(false, "can't get country of client IP " .. self.ctx.bw.remote_addr .. " : " .. err)
+		local msg = "can't get country of client IP " .. self.ctx.bw.remote_addr .. " : " .. tostring(err)
+		if self.variables["WHITELIST_COUNTRY"] == "" then
+			return self:ret(false, msg)
+		end
+		-- An allowlist admits only a listed country: an unreadable database or an unknown address must not lift
+		-- it. Not cached, the next request looks the address up again.
+		self:set_metric("counters", "failed_country", 1)
+		return self:ret(true, msg, get_deny_status(), nil, {
+			id = "country",
+			country = "unknown",
+		})
 	end
 
 	-- Process whitelist first

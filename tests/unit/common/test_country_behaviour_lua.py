@@ -181,6 +181,16 @@ class TestFailures:
         assert out["msg"] == f"can't get country of client IP {IP} : country lookup failed"
         assert out["cache"] == {}
 
+    @pytest.mark.parametrize("vars_", [{"WHITELIST_COUNTRY": "FR"}, {"WHITELIST_COUNTRY": "FR", "BLACKLIST_COUNTRY": "CN"}])
+    def test_a_failed_lookup_under_a_whitelist_denies_and_is_not_cached(self, vars_):
+        """An allowlist admits only a known listed country: an unreadable database or an unknown address must not lift it."""
+        out = access(vars_, setup="COUNTRY = nil; DENY_STATUS = 444")
+        assert (out["ret"], out["status"]) == (True, 444)
+        assert out["msg"].startswith(f"can't get country of client IP {IP} : country lookup failed")
+        assert out["data"] == {**DENIED, "country": "unknown"}
+        assert out["metrics"] == {"failed_country": 1}
+        assert out["cache"] == {}
+
     @pytest.mark.parametrize(
         ("vars_", "country", "fragment"),
         [
