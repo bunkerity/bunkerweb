@@ -1,4 +1,4 @@
-FROM redhat/ubi10:10.2@sha256:65201965dbdf33aecf3796ba454684be29083708fadb6335507b86a56d2df06c AS builder
+FROM redhat/ubi10:10.3@sha256:63cb75cb0df7775e722843be050ed2cbd8dd8871d15dfd759b8c5014a42f62f0 AS builder
 
 ENV OS=rhel
 ENV OS_VERSION=10
@@ -148,7 +148,7 @@ RUN if [ "$SKIP_MINIFY" != "yes" ] && [ "$SKIP_MINIFY_HTML" != "yes" ]; then \
     echo "Skipping HTML minification"; \
     fi
 
-FROM redhat/ubi10:10.2@sha256:65201965dbdf33aecf3796ba454684be29083708fadb6335507b86a56d2df06c
+FROM redhat/ubi10:10.3@sha256:63cb75cb0df7775e722843be050ed2cbd8dd8871d15dfd759b8c5014a42f62f0
 
 # Install fpm
 RUN dnf install -y wget redhat-rpm-config rpm-build yum-utils gcc make && \

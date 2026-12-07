@@ -6,6 +6,8 @@ from typing import Any
 
 from selenium.webdriver.support.ui import WebDriverWait
 
+from ui_handlers.page_checks import assert_expected_rows
+
 
 def handle(LOGGER: Logger, ctx, step_data: Any) -> None:
     driver = ctx.driver
@@ -26,3 +28,4 @@ def handle(LOGGER: Logger, ctx, step_data: Any) -> None:
             exit(1)
 
     LOGGER.info(f"🦊 Got redirected to the {step_data.page} page ✅")
+    assert_expected_rows(LOGGER, driver, step_data)

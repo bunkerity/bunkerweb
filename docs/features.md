@@ -429,6 +429,9 @@ BunkerWeb allows you to specify certain users, IPs, or requests that should bypa
 !!! tip "Sharing challenge state across subdomains"
     The antibot state (including `turnstile`, `hcaptcha`, `recaptcha`, `mcaptcha`, `captcha`, `javascript` and `cookie`) is persisted in the BunkerWeb [session cookie](#sessions). By default that cookie is scoped to the exact host that served it, so a user who solves the challenge on `a.example.com` will be challenged again on `b.example.com`. To solve the challenge once for every sibling subdomain of the same registrable domain, set [`SESSIONS_DOMAIN`](#sessions) to the parent domain (for example `example.com`) **for each relevant server**. `SESSIONS_DOMAIN` is a multisite setting — configure it per-server so unrelated tenants hosted on the same BunkerWeb instance never receive a cross-tenant `Domain` attribute.
 
+!!! warning "Anchor ignore patterns at the start of the path"
+    `ANTIBOT_IGNORE_URI` is matched twice: against the normalized path, then against that path joined with `?` and the query string the client sent. A pattern that is not anchored at the start, such as `\.css$` or `/static/`, can therefore match inside a crafted query (`/login?a=x.css`, `/login?next=/static/`) and bypass the challenge. Start the pattern with `^`, and keep it from reaching past the path with `[^?]*`: `^/static/` or `^[^?]*\.css$`.
+
 **Examples:**
 
 - `ANTIBOT_INCLUDE_URI=^/search(/|$) ^/login(/|$)`
@@ -881,7 +884,7 @@ Follow these steps to enable and configure Auth Basic authentication:
 
     ```yaml
     USE_AUTH_BASIC: "yes"
-    AUTH_BASIC_LOCATION: "/admin/"
+    AUTH_BASIC_LOCATION: "/admin"
     AUTH_BASIC_USER: "admin"
     AUTH_BASIC_PASSWORD: "secure_password"
     AUTH_BASIC_TEXT: "Admin Access Only"
@@ -1849,6 +1852,9 @@ Follow these steps to configure and use the Country feature:
 
 !!! warning "A header rule is a shared secret"
     Any client can send a header, so a header rule is a bearer token, not a network control. Serve it over HTTPS only, anchor the regex with `^` and `$` (the match is not anchored by default, so `abc` also matches `xabcx`), and rotate the value. When BunkerWeb sits behind a proxy, that proxy must overwrite any client-supplied copy of the header. These rules are HTTP only: a stream service carries no request headers, so nothing matches there.
+
+!!! warning "Anchor ignore patterns at the start of the path"
+    `COUNTRY_IGNORE_URI` is matched twice: against the normalized path, then against that path joined with `?` and the query string the client sent. A pattern that is not anchored at the start, such as `\.css$` or `/static/`, can therefore match inside a crafted query (`/login?a=x.css`, `/login?next=/static/`) and bypass the country check. Start the pattern with `^`, and keep it from reaching past the path with `[^?]*`: `^/static/` or `^[^?]*\.css$`.
 
 ### Supported Country Groups
 

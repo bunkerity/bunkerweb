@@ -245,7 +245,7 @@ Elige el sabor que encaje con tu entorno.
 
 ## Limitación de velocidad
 
-Activa por defecto con dos cadenas: `API_RATE_LIMIT` (global, por defecto `100r/m`) y `API_RATE_LIMIT_AUTH` (por defecto `10r/m` u `off`). Acepta notación estilo NGINX (`3r/s`, `40r/m`, `200r/h`) o formas verbosas (`100/minute`, `200 per 30 minutes`). Configura mediante:
+Activa por defecto con dos cadenas: `API_RATE_LIMIT` (global, por defecto `100r/m`) y `API_RATE_LIMIT_AUTH` (por defecto `10r/m` u `off`). Acepta notación estilo NGINX (`3r/s`, `40r/m`, `200r/h`) o formas verbosas (`100/minute`, `200 per 30 minutes`). Una petición con credenciales HTTP Basic también cuenta contra `API_RATE_LIMIT_AUTH` en cualquier ruta, con un único presupuesto por cliente. Configura mediante:
 
 - `API_RATE_LIMIT`, `API_RATE_LIMIT_AUTH`
 - `API_RATE_LIMIT_ENABLED`, `API_RATE_LIMIT_HEADERS_ENABLED`
@@ -330,7 +330,7 @@ Desactiva docs o esquema poniendo sus URLs en `off|disabled|none|false|0`. Defin
 | Setting                          | Descripción                                  | Valores aceptados                                         | Predeterminado |
 | -------------------------------- | -------------------------------------------- | --------------------------------------------------------- | -------------- |
 | `API_RATE_LIMIT`                 | Límite global (cadena estilo NGINX)          | `3r/s`, `100/minute`, `500 per 30 minutes`                | `100r/m`       |
-| `API_RATE_LIMIT_AUTH`            | Límite de `/auth` (o `off`)                  | igual que arriba o `off/disabled/none/false/0`            | `10r/m`        |
+| `API_RATE_LIMIT_AUTH`            | Límite de `/auth` y de peticiones Basic (o `off`)| igual que arriba o `off/disabled/none/false/0`            | `10r/m`        |
 | `API_RATE_LIMIT_ENABLED`         | Activar limitador                            | `yes/no/on/off/true/false/0/1`                            | `yes`          |
 | `API_RATE_LIMIT_HEADERS_ENABLED` | Inyectar headers de límite                   | igual que arriba                                          | `yes`          |
 | `API_RATE_LIMIT_RULES`           | Reglas por ruta (CSV/JSON/YAML o ruta)       | Cadena o ruta                                             | unset          |
@@ -393,11 +393,11 @@ Desactiva docs o esquema poniendo sus URLs en `off|disabled|none|false|0`. Defin
   - Salud/acciones: `GET /instances/ping`, `GET /instances/{hostname}/ping`, `POST /instances/reload?test=yes|no`, `POST /instances/{hostname}/reload`, `POST /instances/stop`, `POST /instances/{hostname}/stop`.
 - **Global settings**
   - `GET /global_settings`: por defecto solo no-defaults; añade `full=true` para todos los ajustes, `methods=true` para incluir procedencia. Los ajustes secretos (contraseñas, claves privadas, tokens, credenciales dentro de URL) se enmascaran como `********` para un llamante que no puede escribirlos.
-  - `PATCH /global_settings`: upsert de globals propiedad de la API; claves de solo lectura se rechazan.
+  - `PATCH /global_settings`: upsert de globals propiedad de la API; claves de solo lectura se rechazan. Si otro guardado mantiene el bloqueo de la configuración, la API responde con `409`. No se ha guardado ningún cambio y se puede reenviar la petición.
 - **Services**
   - `GET /services`: lista servicios (incluye borradores por defecto).
   - `GET /services/{service}`: obtiene no-defaults o config completa (`full=true`); `methods=true` incluye procedencia. Los ajustes secretos se enmascaran como `********` para un llamante que no puede escribirlos, igual que en `GET /global_settings`.
-  - `POST /services`: crea un servicio (draft u online), define variables y actualiza `SERVER_NAME` de forma atómica.
+  - `POST /services`: crea un servicio (draft u online), define variables y actualiza `SERVER_NAME` de forma atómica. Si la configuración cambia entre la lectura y el guardado, `POST`, `PATCH`, `DELETE` y `convert` en `/services` hacen hasta tres intentos de guardado antes de responder con `409`. En ese caso no se ha guardado ningún cambio y se puede reenviar la petición. Si MariaDB o MySQL están bajo carga, cada uno de los tres intentos puede tener que esperar a que se libere el bloqueo.
   - `PATCH /services/{service}`: renombrar, actualizar variables, alternar draft. Al renombrar un servicio, sus configuraciones personalizadas, ajustes específicos y caché de trabajos pasan al nuevo nombre en la misma operación. Los permisos de API limitados al nombre anterior no se transfieren. Aquí no se pueden renombrar servicios definidos fuera de la API (entorno, autoconf o asistente).
   - `DELETE /services/{service}`: eliminar servicio y claves derivadas de config.
   - `POST /services/{service}/convert?convert_to=online|draft`: cambiar rápido entre draft/online.

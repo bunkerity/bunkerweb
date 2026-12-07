@@ -110,6 +110,7 @@
     "delete_instance": "Instanzen löschen",
     "disable_totp": "TOTP deaktivieren",
     "download": "Herunterladen",
+    "enable_and_save": "Aktivieren und speichern",
     "enable_totp": "TOTP aktivieren",
     "entire_config": "Gesamte Konfiguration",
     "export": "Exportieren",
@@ -817,7 +818,8 @@
       "hostname_special_chars": "Nur `/` und `:` sind für die Protokoll-/Port-Spezifikation erlaubt.",
       "multivalue_separator": "Werte werden getrennt durch:",
       "permanent_ban": "Wenn aktiviert, läuft die Sperre nie ab und muss manuell entfernt werden.",
-      "photo_extensions": "Erlaubt sind JPG, GIF oder PNG. Max. Größe: 800 KB."
+      "photo_extensions": "Erlaubt sind JPG, GIF oder PNG. Max. Größe: 800 KB.",
+      "service_template": "Eine Vorlage ist ein Satz von Standardwerten für diesen Dienst. Ein am Dienst gesetzter Wert überschreibt die Vorlage."
     },
     "label": {
       "2fa_code": "2FA-Code",
@@ -885,7 +887,9 @@
       "zerossl_api_retry": "ZeroSSL-API-Wiederholungen",
       "zerossl_api_retry_delay": "ZeroSSL-API-Wiederholungsverzögerung",
       "zerossl_api_connect_timeout": "ZeroSSL-API-Verbindungs-Timeout",
-      "zerossl_api_max_time": "ZeroSSL-API-Maximalzeit"
+      "zerossl_api_max_time": "ZeroSSL-API-Maximalzeit",
+      "service_template": "Vorlage",
+      "no_template": "Keine Vorlage"
     },
     "placeholder": {
       "2fa_code": "Code eingeben",
@@ -994,6 +998,8 @@
       "delete_step_name_label": "Schritt",
       "delete_template_global_usage": "Verwendet von den globalen Einstellungen",
       "delete_template_services_list": "Verwendet von Diensten: {{services}}",
+      "enable_proxy_protocol": "Mit aktiviertem PROXY-Protokoll lehnt BunkerWeb jede Verbindung ab, die nicht mit einem PROXY-Protokoll-Header beginnt. Sendet kein Load Balancer oder Proxy vor BunkerWeb diesen Header, antworten alle Ihre Dienste nicht mehr, einschließlich dieser Weboberfläche, wenn sie über BunkerWeb erreicht wird.",
+      "enable_proxy_protocol_hint": "Aktivieren Sie es nur, wenn jeder Client BunkerWeb über einen solchen Load Balancer oder Proxy erreicht.",
       "fetch_global_settings_bold": "Dies ruft die globalen Einstellungen ab und wendet sie auf die aktuelle Vorlage an.",
       "fetch_global_settings_point_1": "Nur in dieser Vorlage vorhandene Einstellungen werden aktualisiert.",
       "fetch_global_settings_point_2": "Werte, die den Standardwerten entsprechen, werden ignoriert.",
@@ -1022,11 +1028,16 @@
       "crowdsec_unban_error": "Die CrowdSec-Entscheidungen für {{ip}} konnten nicht geladen werden",
       "crowdsec_unban_management_missing": "Die CrowdSec-Verwaltungszugangsdaten fehlen bei: {{connections}}",
       "crowdsec_unban_unavailable": "Diese CrowdSec-Verbindungen konnten nicht geprüft werden: {{connections}}",
-      "update_filtered_duration_alert": "Wählen Sie eine neue Dauer für alle {{count}} übereinstimmenden Sperren:"
+      "update_filtered_duration_alert": "Wählen Sie eine neue Dauer für alle {{count}} übereinstimmenden Sperren:",
+      "template_change": "Die Vorlage dieses Dienstes von \"{{previous}}\" auf \"{{next}}\" ändern? Einstellungen, die der Dienst nicht selbst setzt, übernehmen die Werte von \"{{next}}\".",
+      "template_change_none": "Die Vorlage \"{{previous}}\" von diesem Dienst entfernen? Einstellungen, die der Dienst nicht selbst setzt, übernehmen ihre Standardwerte.",
+      "template_change_discard": "Die Seite wird für diese Vorlage neu geladen. Eingegebene, nicht gespeicherte Werte gehen verloren.",
+      "template_reload": "Die Seite wird neu geladen, um die ausgewählte Vorlage in diesem Modus anzuzeigen: {{next}}."
     },
     "button": {
       "fetch_global_settings_confirm": "Globale Einstellungen anwenden",
-      "reset_template_confirm": "Vorlagenkonfiguration zurücksetzen"
+      "reset_template_confirm": "Vorlagenkonfiguration zurücksetzen",
+      "template_change_confirm": "Vorlage ändern"
     },
     "section": {
       "ban_details": "Sperrdetails",
@@ -1046,6 +1057,7 @@
       "delete_step": "Schritt löschen",
       "delete_template": "Vorlagen löschen",
       "edit_template": "Vorlage bearbeiten: {{name}}",
+      "enable_proxy_protocol": "PROXY-Protokoll aktivieren?",
       "fetch_global_settings": "Globale Einstellungen anwenden?",
       "export_services": "Dienste exportieren",
       "from_plugin": "von Plugin",
@@ -1057,7 +1069,8 @@
       "recovery_codes": "Wiederherstellungscodes",
       "reset_template_config": "Vorlagenkonfiguration zurücksetzen?",
       "server_name_not_unique": "Servername ist nicht eindeutig",
-      "update_duration": "Sperrdauer aktualisieren"
+      "update_duration": "Sperrdauer aktualisieren",
+      "template_change": "Vorlage ändern?"
     }
   },
   "mode": {
@@ -1439,7 +1452,8 @@
     "unique_server_name": "Eindeutiger Servername",
     "up": "Aktiv",
     "yes": "Ja",
-    "not_applicable": "N/A"
+    "not_applicable": "N/A",
+    "template_required": "Der einfache Modus benötigt eine Vorlage. Wählen Sie oben im Vorlagen-Auswahlfeld eine aus oder bearbeiten Sie diesen Dienst im erweiterten oder im Rohmodus. Aus dem einfachen Modus wird nichts gespeichert, solange keine Vorlage gewählt ist."
   },
   "step": {
     "next": "Weiter",
@@ -1976,7 +1990,8 @@
     "zerossl_api_retry_delay": "Verzögerung in Sekunden zwischen ZeroSSL-API-Wiederholungen.",
     "zerossl_api_connect_timeout": "Verbindungs-Timeout in Sekunden für ZeroSSL-API-Aufrufe.",
     "zerossl_api_max_time": "Maximale Gesamtzeit in Sekunden pro ZeroSSL-API-Anfrage.",
-    "readonly_mode": "Diese Aktion ist in Read-Only-Modus nicht erlaubt."
+    "readonly_mode": "Diese Aktion ist in Read-Only-Modus nicht erlaubt.",
+    "template_selector_locked": "Die Vorlage dieses Dienstes wird über {{method}} verwaltet und kann hier nicht geändert werden."
   },
   "totp": {
     "prompt": "Bitte geben Sie Ihren TOTP-Code ein."

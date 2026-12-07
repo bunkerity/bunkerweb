@@ -7,11 +7,13 @@ from pathlib import Path
 import pytest
 
 POSTINSTALL = Path(__file__).resolve().parents[3] / "src/linux/scripts/postinstall.sh"
+SAFE_FS = POSTINSTALL.with_name("safe-fs.sh")
 
 
 def _run_permissions(tmp_path):
     script = POSTINSTALL.read_text()
-    helper = script.split("# Decompress deps directory", 1)[0]
+    # The shipped script sources its helper from the installed tree; here it comes from the checkout.
+    helper = script.split("# Decompress deps directory", 1)[0].replace("/usr/share/bunkerweb/scripts/safe-fs.sh", str(SAFE_FS))
     permissions = script.split("# Give all the permissions", 1)[1].split("chmod 550 -R /usr/share/bunkerweb/", 1)[0]
     for path in (
         "/usr/share/bunkerweb",
@@ -23,10 +25,10 @@ def _run_permissions(tmp_path):
         "/var/log/bunkerweb",
     ):
         (tmp_path / path.lstrip("/")).mkdir(parents=True, exist_ok=True)
-    # No host nginx account needed; exercise the real chmod commands on scratch paths.
+    # No host nginx account needed: setpriv runs the command as the test user, and the real chmod commands hit scratch paths.
     harness = (
         helper
-        + "\nchown() { :; }\n"
+        + '\nchown() { :; }\nsetpriv() { while [ "$1" != -- ]; do shift; done; shift; "$@"; }\n'
         + permissions.replace("/var/", f"{tmp_path}/var/").replace("/etc/", f"{tmp_path}/etc/").replace("/usr/", f"{tmp_path}/usr/")
     )
     result = subprocess.run(["bash", "-c", harness], capture_output=True, text=True, timeout=10)

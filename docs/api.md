@@ -245,7 +245,7 @@ Choose the flavor that matches your environment.
 
 ## Rate limiting
 
-Enabled by default with two strings: `API_RATE_LIMIT` (global, default `100r/m`) and `API_RATE_LIMIT_AUTH` (default `10r/m` or `off`). Rates accept NGINX-style notation (`3r/s`, `40r/m`, `200r/h`) or verbose forms (`100/minute`, `200 per 30 minutes`). Configure via:
+Enabled by default with two strings: `API_RATE_LIMIT` (global, default `100r/m`) and `API_RATE_LIMIT_AUTH` (default `10r/m` or `off`). Rates accept NGINX-style notation (`3r/s`, `40r/m`, `200r/h`) or verbose forms (`100/minute`, `200 per 30 minutes`). A request carrying HTTP Basic credentials is also charged against `API_RATE_LIMIT_AUTH` on any route, in one budget per client. Configure via:
 
 - `API_RATE_LIMIT`, `API_RATE_LIMIT_AUTH`
 - `API_RATE_LIMIT_ENABLED`, `API_RATE_LIMIT_HEADERS_ENABLED`
@@ -330,7 +330,7 @@ Disable docs or schema by setting their URLs to `off|disabled|none|false|0`. Set
 | Setting                          | Description                                 | Accepted values                                           | Default        |
 | -------------------------------- | ------------------------------------------- | --------------------------------------------------------- | -------------- |
 | `API_RATE_LIMIT`                 | Global limit (NGINX-style string)           | `3r/s`, `100/minute`, `500 per 30 minutes`                | `100r/m`       |
-| `API_RATE_LIMIT_AUTH`            | `/auth` limit (or `off`)                    | same as above or `off/disabled/none/false/0`              | `10r/m`        |
+| `API_RATE_LIMIT_AUTH`            | `/auth` limit, and Basic-auth requests (or `off`)| same as above or `off/disabled/none/false/0`              | `10r/m`        |
 | `API_RATE_LIMIT_ENABLED`         | Enable limiter                              | `yes/no/on/off/true/false/0/1`                            | `yes`          |
 | `API_RATE_LIMIT_HEADERS_ENABLED` | Inject rate limit headers                   | same as above                                             | `yes`          |
 | `API_RATE_LIMIT_RULES`           | Per-path rules (CSV/JSON/YAML or file path) | String or path                                            | unset          |
@@ -393,11 +393,11 @@ Disable docs or schema by setting their URLs to `off|disabled|none|false|0`. Set
   - Health/actions: `GET /instances/ping`, `GET /instances/{hostname}/ping`, `POST /instances/reload?test=yes|no`, `POST /instances/{hostname}/reload`, `POST /instances/stop`, `POST /instances/{hostname}/stop`.
 - **Global settings**
   - `GET /global_settings`: non-defaults by default; add `full=true` for all settings, `methods=true` to include provenance. Secret settings (passwords, private keys, tokens, credentials inside URLs) are masked as `********` for a caller who may not write them.
-  - `PATCH /global_settings`: upsert API-owned globals; read-only keys are rejected.
+  - `PATCH /global_settings`: upsert API-owned globals; read-only keys are rejected. Answers `409` when another save holds the configuration lock; nothing was saved and the request is safe to send again.
 - **Services**
   - `GET /services`: list services (include drafts by default).
   - `GET /services/{service}`: fetch non-defaults or full config (`full=true`); `methods=true` includes provenance. Secret settings are masked as `********` for a caller who may not write them, as in `GET /global_settings`.
-  - `POST /services`: create a service (draft or online), set variables, and update `SERVER_NAME` roster atomically.
+  - `POST /services`: create a service (draft or online), set variables, and update `SERVER_NAME` roster atomically. `POST`, `PATCH`, `DELETE` and `convert` on `/services` answer `409` when the configuration changed between reading it and saving it (another change landed in between); nothing was saved and the request is safe to retry. The API makes up to three save attempts in total before it answers `409`, so on a busy MariaDB or MySQL the answer can take as long as three lock waits.
   - `PATCH /services/{service}`: rename, update variables, toggle draft. A rename moves the service's custom configs, per-service settings and job cache to the new name in the same operation. API permissions scoped to the old name are not moved, and a service defined outside the API (environment, autoconf, wizard) cannot be renamed here.
   - `DELETE /services/{service}`: remove service and derived config keys.
   - `POST /services/{service}/convert?convert_to=online|draft`: switch draft/online quickly.

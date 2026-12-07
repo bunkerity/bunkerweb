@@ -147,12 +147,9 @@ async def login(request: Request, credentials: HTTPBasicCredentials | None = Dep
 
     # API has no role logic; encode read/write under a fixed role name.
     role_name = "api_user"
-    if "read" in perms and "write" in perms:
-        builder.add_code('role({role}, ["read", "write"]);', {"role": role_name})
-    elif "read" in perms:
-        builder.add_code('role({role}, ["read"]);', {"role": role_name})
-    else:
+    if not perms:
         raise HTTPException(status_code=403, detail="No permissions assigned to user")
+    builder.add_fact(Fact("role({role}, {perms})", {"role": role_name, "perms": sorted(perms)}))
 
     # Embed fine-grained permissions as facts (DB-sourced values, bound as parameters)
     if is_admin:

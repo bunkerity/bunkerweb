@@ -30,8 +30,8 @@ def find(kind, predicate, what):
 def run_state_update(namespace):
     """Execute the real block that counts a failed generation, or resets the count on a good one."""
     node = find(ast.If, lambda n: "generation_failures += 1" in "\n".join(segment(b) for b in n.body), "the generation failure bookkeeping")
-    # cd6807b33 builds the message by prefixing the reload branch's failover_message, which is empty when nothing reloaded.
-    namespace.setdefault("failover_message", "")
+    # The block puts the retry header first among the scheduler's notes, which are empty when nothing reloaded.
+    namespace.setdefault("reload_notes", [])
     exec(compile(ast.Module([node], []), "state", "exec"), namespace)
     return namespace
 
@@ -56,7 +56,7 @@ class GenerationBackoffTest(unittest.TestCase):
         for expected in (30, 60, 120, 300, 300):
             state = self.fail(state)
             self.assertEqual(state["retry_delay"], expected)
-            self.assertIn(f"Retrying in {expected}s", state["failover_message"])
+            self.assertIn(f"Retrying in {expected}s", "\n".join(state["reload_notes"]))
 
     def test_a_good_generation_resets_the_backoff(self):
         state = {"generation_failures": 0}

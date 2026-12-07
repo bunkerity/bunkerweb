@@ -111,6 +111,20 @@ local table_remove = table.remove
 local unpack = unpack
 
 local REPORT_MAX_URL_SIZE = 512
+local REPORT_MAX_USER_AGENT_SIZE = 512
+
+-- Cut a client-controlled string to max_size bytes (marker included) without splitting a UTF-8 character.
+local function cap_text(value, max_size)
+	if type(value) ~= "string" or #value <= max_size then
+		return value
+	end
+	local cut = max_size - 3
+	while cut > 0 and value:byte(cut + 1) >= 0x80 and value:byte(cut + 1) < 0xC0 do
+		cut = cut - 1
+	end
+	return value:sub(1, cut) .. "..."
+end
+
 local REQUEST_FACET_FIELDS = { "ip", "country", "method", "url", "status", "reason", "server_name", "security_mode" }
 
 local function report_keys()
@@ -1064,15 +1078,7 @@ function metrics:log(bypass_checks)
 		if reason == "modsecurity-body" and ngx.var.request then
 			request_method = ngx.var.request:match("^(%S+)") or request_method
 		end
-		local url = self.ctx.bw.request_uri
-		if type(url) == "string" and #url > REPORT_MAX_URL_SIZE then
-			local cut = REPORT_MAX_URL_SIZE - 3
-			-- Keep valid UTF-8 intact when appending the truncation marker.
-			while cut > 0 and url:byte(cut + 1) >= 0x80 and url:byte(cut + 1) < 0xC0 do
-				cut = cut - 1
-			end
-			url = url:sub(1, cut) .. "..."
-		end
+		local url = cap_text(self.ctx.bw.request_uri, REPORT_MAX_URL_SIZE)
 		local request = {
 			id = self.ctx.bw.request_id,
 			date = self.ctx.bw.start_time or time(),
@@ -1081,7 +1087,7 @@ function metrics:log(bypass_checks)
 			method = request_method,
 			url = url,
 			status = ngx.status,
-			user_agent = self.ctx.bw.http_user_agent or "",
+			user_agent = cap_text(self.ctx.bw.http_user_agent, REPORT_MAX_USER_AGENT_SIZE) or "",
 			reason = reason,
 			server_name = self.ctx.bw.server_name,
 			data = data,

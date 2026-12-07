@@ -110,6 +110,7 @@
     "delete_instance": "ইনস্ট্যান্স মুছুন",
     "disable_totp": "TOTP নিষ্ক্রিয় করুন",
     "download": "ডাউনলোড করুন",
+    "enable_and_save": "সক্রিয় করুন ও সংরক্ষণ করুন",
     "enable_totp": "TOTP সক্ষম করুন",
     "entire_config": "সম্পূর্ণ কনফিগারেশন",
     "export": "রপ্তানি করুন",
@@ -817,7 +818,8 @@
       "hostname_special_chars": "প্রোটোকল/পোর্ট স্পেসিফিকেশনের জন্য শুধুমাত্র `/` এবং `:` অনুমোদিত।",
       "multivalue_separator": "মানগুলি দ্বারা পৃথক করা হয়েছে:",
       "permanent_ban": "যদি নির্বাচন করা হয়, নিষেধাজ্ঞাটি ম্যানুয়ালি অপসারণ না করা পর্যন্ত কখনোই মেয়াদোত্তীর্ণ হবে না।",
-      "photo_extensions": "অনুমোদিত JPG, GIF, বা PNG। সর্বোচ্চ আকার: 800KB।"
+      "photo_extensions": "অনুমোদিত JPG, GIF, বা PNG। সর্বোচ্চ আকার: 800KB।",
+      "service_template": "টেমপ্লেট হলো এই পরিষেবার ডিফল্ট মানের একটি সেট। পরিষেবায় সেট করা মান টেমপ্লেটকে ওভাররাইড করে।"
     },
     "label": {
       "2fa_code": "2FA কোড",
@@ -885,7 +887,9 @@
       "zerossl_api_retry": "ZeroSSL API পুনরায় চেষ্টা",
       "zerossl_api_retry_delay": "ZeroSSL API পুনরায় চেষ্টার বিলম্ব",
       "zerossl_api_connect_timeout": "ZeroSSL API সংযোগ টাইমআউট",
-      "zerossl_api_max_time": "ZeroSSL API সর্বোচ্চ সময়"
+      "zerossl_api_max_time": "ZeroSSL API সর্বোচ্চ সময়",
+      "service_template": "টেমপ্লেট",
+      "no_template": "কোনো টেমপ্লেট নেই"
     },
     "placeholder": {
       "2fa_code": "কোড লিখুন",
@@ -994,6 +998,8 @@
       "delete_step_name_label": "ধাপ",
       "delete_template_global_usage": "গ্লোবাল সেটিংস দ্বারা ব্যবহৃত",
       "delete_template_services_list": "এই পরিষেবাগুলি ব্যবহার করছে: {{services}}",
+      "enable_proxy_protocol": "PROXY প্রোটোকল সক্রিয় থাকলে BunkerWeb এমন প্রতিটি সংযোগ প্রত্যাখ্যান করে যা PROXY প্রোটোকল হেডার দিয়ে শুরু হয় না। BunkerWeb-এর সামনে কোনো লোড ব্যালান্সার বা প্রক্সি এই হেডার না পাঠালে আপনার সব সার্ভিস সাড়া দেওয়া বন্ধ করে দেবে, BunkerWeb-এর মাধ্যমে খোলা এই ওয়েব UI-সহ।",
+      "enable_proxy_protocol_hint": "শুধুমাত্র তখনই সক্রিয় করুন যখন প্রতিটি ক্লায়েন্ট এমন লোড ব্যালান্সার বা প্রক্সির মাধ্যমে BunkerWeb-এ পৌঁছায়।",
       "fetch_global_settings_bold": "এটি গ্লোবাল সেটিংস আনবে এবং বর্তমান টেমপ্লেটে প্রয়োগ করবে।",
       "fetch_global_settings_point_1": "শুধুমাত্র এই টেমপ্লেটে থাকা সেটিংস আপডেট হবে।",
       "fetch_global_settings_point_2": "ডিফল্টের সাথে একই মান উপেক্ষা করা হবে।",
@@ -1022,11 +1028,16 @@
       "crowdsec_unban_error": "{{ip}}-এর জন্য CrowdSec সিদ্ধান্ত লোড করা যায়নি",
       "crowdsec_unban_management_missing": "এগুলোতে CrowdSec ব্যবস্থাপনার ক্রেডেনশিয়াল নেই: {{connections}}",
       "crowdsec_unban_unavailable": "এই CrowdSec সংযোগগুলো যাচাই করা যায়নি: {{connections}}",
-      "update_filtered_duration_alert": "সব {{count}}টি মিলে যাওয়া নিষেধাজ্ঞার জন্য একটি নতুন সময়কাল নির্বাচন করুন:"
+      "update_filtered_duration_alert": "সব {{count}}টি মিলে যাওয়া নিষেধাজ্ঞার জন্য একটি নতুন সময়কাল নির্বাচন করুন:",
+      "template_change": "এই পরিষেবার টেমপ্লেট \"{{previous}}\" থেকে \"{{next}}\" এ পরিবর্তন করবেন? পরিষেবা নিজে যে সেটিংস সেট করেনি সেগুলো \"{{next}}\" এর মান নেবে।",
+      "template_change_none": "এই পরিষেবা থেকে \"{{previous}}\" টেমপ্লেট সরাবেন? পরিষেবা নিজে যে সেটিংস সেট করেনি সেগুলো ডিফল্ট মান নেবে।",
+      "template_change_discard": "এই টেমপ্লেটের জন্য পেজ আবার লোড হবে। আপনি যে মান লিখেছেন কিন্তু সংরক্ষণ করেননি তা হারিয়ে যাবে।",
+      "template_reload": "এই মোডে নির্বাচিত টেমপ্লেট দেখাতে পেজ আবার লোড হবে: {{next}}।"
     },
     "button": {
       "fetch_global_settings_confirm": "গ্লোবাল সেটিংস প্রয়োগ করুন",
-      "reset_template_confirm": "টেমপ্লেট কনফিগারেশন রিসেট করুন"
+      "reset_template_confirm": "টেমপ্লেট কনফিগারেশন রিসেট করুন",
+      "template_change_confirm": "টেমপ্লেট পরিবর্তন করুন"
     },
     "section": {
       "ban_details": "নিষেধাজ্ঞার বিবরণ",
@@ -1046,6 +1057,7 @@
       "delete_step": "ধাপ মুছুন",
       "delete_template": "টেমপ্লেটগুলি মুছুন",
       "edit_template": "টেমপ্লেট সম্পাদনা করুন: {{name}}",
+      "enable_proxy_protocol": "PROXY প্রোটোকল সক্রিয় করবেন?",
       "fetch_global_settings": "গ্লোবাল সেটিংস প্রয়োগ করবেন?",
       "export_services": "পরিষেবা রপ্তানি করুন",
       "from_plugin": "প্লাগইন থেকে",
@@ -1057,7 +1069,8 @@
       "recovery_codes": "পুনরুদ্ধার কোড",
       "reset_template_config": "টেমপ্লেট কনফিগারেশন রিসেট করবেন?",
       "server_name_not_unique": "সার্ভারের নাম অনন্য নয়",
-      "update_duration": "নিষেধাজ্ঞার সময়কাল আপডেট করুন"
+      "update_duration": "নিষেধাজ্ঞার সময়কাল আপডেট করুন",
+      "template_change": "টেমপ্লেট পরিবর্তন করবেন?"
     }
   },
   "mode": {
@@ -1439,7 +1452,8 @@
     "unique_server_name": "অনন্য সার্ভারের নাম",
     "up": "চালু",
     "yes": "হ্যাঁ",
-    "not_applicable": "প্রযোজ্য নয়"
+    "not_applicable": "প্রযোজ্য নয়",
+    "template_required": "ইজি মোডের জন্য একটি টেমপ্লেট দরকার। উপরের টেমপ্লেট সিলেক্টর থেকে একটি বেছে নিন, অথবা অ্যাডভান্সড বা র মোডে এই পরিষেবা সম্পাদনা করুন। টেমপ্লেট বেছে না নেওয়া পর্যন্ত ইজি মোড থেকে কিছুই সংরক্ষিত হয় না।"
   },
   "step": {
     "next": "পরবর্তী",
@@ -1976,7 +1990,8 @@
     "zerossl_api_retry_delay": "ZeroSSL API পুনরায় চেষ্টার মধ্যে সেকেন্ডে বিলম্ব।",
     "zerossl_api_connect_timeout": "ZeroSSL API কলের জন্য সেকেন্ডে সংযোগ টাইমআউট।",
     "zerossl_api_max_time": "প্রতি ZeroSSL API অনুরোধের জন্য সেকেন্ডে সর্বোচ্চ মোট সময়।",
-    "readonly_mode": "এই কাজটি শুধুমাত্র পঠন-ক্ষম মোডে অনুমোদিত নয়।"
+    "readonly_mode": "এই কাজটি শুধুমাত্র পঠন-ক্ষম মোডে অনুমোদিত নয়।",
+    "template_selector_locked": "এই পরিষেবার টেমপ্লেট \"{{method}}\" দ্বারা পরিচালিত হয় এবং এখানে পরিবর্তন করা যায় না।"
   },
   "totp": {
     "prompt": "অনুগ্রহ করে আপনার TOTP কোড লিখুন।"

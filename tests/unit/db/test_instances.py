@@ -71,6 +71,18 @@ class TestDeleteInstance:
 
 
 class TestUpdateInstances:
+    def test_global_http_port_change_keeps_each_instances_https_settings(self, db_init):
+        for name, owner, https_port, listen in (("tls", "manual", 9443, True), ("plain", "scheduler", 8443, False)):
+            assert db_init.add_instance(name, 5000, "bwapi", owner, listen_https=listen, https_port=https_port) == ""
+        rows = [row | {"env": {"API_HTTP_PORT": "5001", "API_SERVER_NAME": "bwapi"}} for row in db_init.get_instances()]
+
+        assert db_init.update_instances(rows, "scheduler") == ""
+
+        for name, expected in (("tls", (9443, True)), ("plain", (8443, False))):
+            row = db_init.get_instance(name)
+            assert row["port"] == 5001
+            assert (row["https_port"], row["listen_https"]) == expected
+
     def test_empty_autoconf_list_is_noop_data_loss_guard(self, db_init):
         db_init.add_instance("bw-auto", 5000, "bwapi", "autoconf")
         # An empty list for method 'autoconf' must NOT wipe existing autoconf instances.

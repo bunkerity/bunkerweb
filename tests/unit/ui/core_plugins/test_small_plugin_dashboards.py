@@ -41,6 +41,17 @@ def test_blacklist_and_misc_populate_each_counter(load_plugin):
     assert result["counter_failed_method"]["value"] == 22
 
 
+def test_blacklist_header_and_unknown_metric_keys_do_not_raise(load_plugin):
+    # The Lua side counts header-rule hits as counter_failed_header, and any other id it derives.
+    instances = Mock()
+    instances.get_metrics.return_value = {"counter_failed_header": 4, "counter_failed_uri": 2, "counter_failed_future": 9}
+    result = load_plugin("blacklist").pre_render(bw_instances_utils=instances)
+    assert "error" not in result
+    assert result["counter_failed_header"]["value"] == 4
+    assert result["counter_failed_uri"]["value"] == 2
+    assert "counter_failed_future" not in result
+
+
 @pytest.mark.parametrize("plugin", ["blacklist", "misc", "limit", "errors", "reversescan"])
 def test_metric_dashboard_failure_returns_error(load_plugin, plugin):
     instances = Mock()

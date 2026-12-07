@@ -60,7 +60,8 @@ package.loaded["bunkerweb.plugin"] = {
         self.datastore = {
             get = function() return nil, "not found" end,
             set_with_retries = function() return true end,
-            dict = { rpush = function(_, key, value) REPORTS[#REPORTS + 1] = { key = key, value = value } return 1 end },
+            dict = { safe_add = function() return true end, delete = function() end, llen = function() return #REPORTS end,
+                rpush = function(_, key, value) REPORTS[#REPORTS + 1] = { key = key, value = value } return 1 end },
         }
     end,
     ret = function(_, ok, msg) return { ret = ok, msg = msg } end,

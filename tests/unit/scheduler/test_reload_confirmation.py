@@ -80,9 +80,9 @@ def test_an_unconfirmed_reload_that_never_turns_ok_stays_pending_with_a_truthful
         drive.run()
     metadata = set_metadata_calls(drive)[0]
     assert metadata["failover"] is True
-    assert "bw1:5000 - the reload was signalled but not confirmed" in metadata["failover_message"]
+    assert "bw1 - the reload was signalled but not confirmed" in metadata["failover_message"]
     assert "still reloading" in metadata["failover_message"]
-    assert "Retrying in 30s (failed attempt 1)" in metadata["failover_message"]
+    assert "(scheduler) - The configuration could not be confirmed on every instance. Retrying in 30s (failed attempt 1)" in metadata["failover_message"]
     assert "Successfully reloaded bunkerweb" not in caplog.text
     assert "retrying the generation in 30s" in caplog.text
     assert [a.endpoint for a in drive.sched.apis] == ["http://bw1:5000/"]

@@ -1,5 +1,13 @@
 {% from 'macros/docs_link.html' import docs_url %}
 {% set plugins_settings = get_plugins_settings() %}
+{# Easy renders one pane per template: with no template selected there is nothing to show and nothing to save from here. #}
+{% set no_template_selected = not current_template or current_template == "ui" or current_template not in templates %}
+<div id="easy-template-required"
+     class="alert alert-warning{% if not no_template_selected %} d-none{% endif %}"
+     role="status">
+    <i class="bx bx-info-circle me-1" aria-hidden="true"></i>
+    <span data-i18n="status.template_required">Easy mode needs a template. Pick one in the Template selector above, or edit this service in Advanced or Raw mode. Nothing is saved from Easy until a template is picked.</span>
+</div>
 <div class="card p-1 mb-4 sticky-card">
     <div class="d-flex flex-wrap justify-content-around align-items-center">
         <div class="dropdown btn-group">
@@ -27,7 +35,7 @@
                 {% for template, template_data in templates.items() if template != "ui" %}
                     <li class="nav-item">
                         <button type="button"
-                                class="dropdown-item{% if loop.index == 1 %} active{% endif %}"
+                                class="dropdown-item{% if loop.index == 1 and not no_template_selected %} active{% endif %}"
                                 role="tab"
                                 data-bs-toggle="tab"
                                 id="navs-templates-{{ template_data['dom_id'] }}-tab"
@@ -35,7 +43,7 @@
                                 data-template-dom-id="{{ template_data['dom_id'] }}"
                                 data-bs-target="#navs-templates-{{ template_data['dom_id'] }}"
                                 aria-controls="navs-templates-{{ template_data['dom_id'] }}"
-                                {% if loop.index == 1 %}aria-selected="true"{% endif %}>
+                                {% if loop.index == 1 and not no_template_selected %}aria-selected="true"{% endif %}>
                             {{ template|capitalize }}
                         </button>
                     </li>
@@ -100,7 +108,7 @@
             {% set template_plugin = {'id': plugin_dom_id, 'type': 'ui', 'name': 'UI'} %}
         {% endif %}
         <div id="navs-templates-{{ template_data['dom_id'] }}"
-             class="tab-pane fade{% if loop.index == 1 %} show active{% endif %}"
+             class="tab-pane fade{% if loop.index == 1 and not no_template_selected %} show active{% endif %}"
              role="tabpanel"
              data-template-id="{{ template }}"
              data-template-dom-id="{{ template_data['dom_id'] }}"

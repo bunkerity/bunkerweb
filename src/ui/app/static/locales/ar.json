@@ -110,6 +110,7 @@
     "delete_instance": "حذف المثيلات",
     "disable_totp": "تعطيل TOTP",
     "download": "تنزيل",
+    "enable_and_save": "تفعيل وحفظ",
     "enable_totp": "تمكين TOTP",
     "entire_config": "التكوين الكامل",
     "export": "تصدير",
@@ -817,7 +818,8 @@
       "hostname_special_chars": "يُسمح فقط بـ `/` و `:` لتحديد البروتوكول/المنفذ.",
       "multivalue_separator": "القيم مفصولة بـ:",
       "permanent_ban": "إذا تم تحديده، لن تنتهي صلاحية الحظر أبدًا حتى تتم إزالته يدويًا.",
-      "photo_extensions": "مسموح بـ JPG، GIF، أو PNG. الحجم الأقصى: 800KB."
+      "photo_extensions": "مسموح بـ JPG، GIF، أو PNG. الحجم الأقصى: 800KB.",
+      "service_template": "القالب هو مجموعة من القيم الافتراضية لهذه الخدمة. القيمة المعيّنة على الخدمة تتجاوز قيمة القالب."
     },
     "label": {
       "2fa_code": "رمز 2FA",
@@ -885,7 +887,9 @@
       "zerossl_api_retry": "محاولات إعادة واجهة برمجة تطبيقات ZeroSSL",
       "zerossl_api_retry_delay": "مهلة إعادة المحاولة لواجهة برمجة تطبيقات ZeroSSL",
       "zerossl_api_connect_timeout": "مهلة الاتصال لواجهة برمجة تطبيقات ZeroSSL",
-      "zerossl_api_max_time": "الوقت الأقصى لواجهة برمجة تطبيقات ZeroSSL"
+      "zerossl_api_max_time": "الوقت الأقصى لواجهة برمجة تطبيقات ZeroSSL",
+      "service_template": "القالب",
+      "no_template": "بدون قالب"
     },
     "placeholder": {
       "2fa_code": "أدخل الرمز",
@@ -994,6 +998,8 @@
       "delete_step_name_label": "الخطوة",
       "delete_template_global_usage": "يُستخدم هذا القالب أيضًا كقالب عالمي. سيؤدي حذفه إلى إزالته من الاستخدام العالمي.",
       "delete_template_services_list": "الخدمات التي تستخدم هذا القالب:",
+      "enable_proxy_protocol": "عند تفعيل بروتوكول PROXY، يرفض BunkerWeb كل اتصال لا يبدأ بترويسة بروتوكول PROXY. إذا لم يرسل أي موازن أحمال أو وكيل أمام BunkerWeb هذه الترويسة، فستتوقف جميع خدماتك عن الاستجابة، بما في ذلك واجهة الويب هذه عند الوصول إليها عبر BunkerWeb.",
+      "enable_proxy_protocol_hint": "لا تفعّله إلا إذا كان كل عميل يصل إلى BunkerWeb عبر موازن أحمال أو وكيل من هذا النوع.",
       "fetch_global_settings_bold": "سيقوم ذلك بجلب الإعدادات العامة وتطبيقها على القالب الحالي.",
       "fetch_global_settings_point_1": "يتم تحديث الإعدادات الموجودة في هذا القالب فقط.",
       "fetch_global_settings_point_2": "يتم تجاهل القيم المطابقة للقيم الافتراضية.",
@@ -1022,11 +1028,16 @@
       "crowdsec_unban_error": "تعذر تحميل قرارات CrowdSec للعنوان {{ip}}",
       "crowdsec_unban_management_missing": "بيانات اعتماد إدارة CrowdSec مفقودة في: {{connections}}",
       "crowdsec_unban_unavailable": "تعذر فحص اتصالات CrowdSec التالية: {{connections}}",
-      "update_filtered_duration_alert": "حدد مدة جديدة لجميع الحظورات المطابقة البالغ عددها {{count}}:"
+      "update_filtered_duration_alert": "حدد مدة جديدة لجميع الحظورات المطابقة البالغ عددها {{count}}:",
+      "template_change": "هل تريد تغيير قالب هذه الخدمة من \"{{previous}}\" إلى \"{{next}}\"؟ ستأخذ الإعدادات التي لا تحددها الخدمة بنفسها قيم \"{{next}}\".",
+      "template_change_none": "هل تريد إزالة القالب \"{{previous}}\" من هذه الخدمة؟ ستأخذ الإعدادات التي لا تحددها الخدمة بنفسها قيمها الافتراضية.",
+      "template_change_discard": "ستتم إعادة تحميل الصفحة لهذا القالب. ستُفقد القيم التي كتبتها ولم تحفظها.",
+      "template_reload": "ستتم إعادة تحميل الصفحة لعرض القالب المحدد في هذا الوضع: {{next}}."
     },
     "button": {
       "fetch_global_settings_confirm": "تطبيق الإعدادات العامة",
-      "reset_template_confirm": "إعادة تعيين تكوين القالب"
+      "reset_template_confirm": "إعادة تعيين تكوين القالب",
+      "template_change_confirm": "تغيير القالب"
     },
     "section": {
       "ban_details": "تفاصيل الحظر",
@@ -1046,6 +1057,7 @@
       "delete_step": "حذف خطوة",
       "delete_template": "حذف القوالب",
       "edit_template": "تعديل القالب: {{name}}",
+      "enable_proxy_protocol": "هل تريد تفعيل بروتوكول PROXY؟",
       "fetch_global_settings": "تطبيق الإعدادات العامة؟",
       "export_services": "تصدير الخدمات",
       "from_plugin": "من الإضافة",
@@ -1057,7 +1069,8 @@
       "recovery_codes": "رموز الاسترداد",
       "reset_template_config": "إعادة تعيين تكوين القالب؟",
       "server_name_not_unique": "اسم الخادم ليس فريدًا",
-      "update_duration": "تحديث مدة الحظر"
+      "update_duration": "تحديث مدة الحظر",
+      "template_change": "تغيير القالب؟"
     }
   },
   "mode": {
@@ -1439,7 +1452,8 @@
     "unique_server_name": "اسم خادم فريد",
     "up": "قيد التشغيل",
     "yes": "نعم",
-    "not_applicable": "غير متاح"
+    "not_applicable": "غير متاح",
+    "template_required": "يحتاج الوضع السهل إلى قالب. اختر واحدًا من محدد القالب أعلاه، أو عدّل هذه الخدمة في الوضع المتقدم أو الخام. لا يتم حفظ أي شيء من الوضع السهل حتى يتم اختيار قالب."
   },
   "step": {
     "next": "التالي",
@@ -1976,7 +1990,8 @@
     "zerossl_api_retry_delay": "التأخير بالثواني بين محاولات إعادة واجهة برمجة تطبيقات ZeroSSL.",
     "zerossl_api_connect_timeout": "مهلة الاتصال بالثواني لطلبات واجهة برمجة تطبيقات ZeroSSL.",
     "zerossl_api_max_time": "الوقت الإجمالي الأقصى بالثواني لكل طلب واجهة برمجة تطبيقات ZeroSSL.",
-    "readonly_mode": "هذه العملية غير مسموح بها في وضع القراءة فقط."
+    "readonly_mode": "هذه العملية غير مسموح بها في وضع القراءة فقط.",
+    "template_selector_locked": "قالب هذه الخدمة تتم إدارته عبر {{method}} ولا يمكن تغييره هنا."
   },
   "totp": {
     "prompt": "يرجى إدخال رمز TOTP الخاص بك."

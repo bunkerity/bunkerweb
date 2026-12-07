@@ -10,6 +10,11 @@
 
 默认 `LOG_FORMAT` 现在在原来输出 `$remote_user` 的位置输出 `$bw_log_user`。日志行的字段保持不变，但取值会变化：登录插件（基本认证、PRO 登录插件）设置的名称现在会出现；`Authorization: Basic` 请求头中发送的名称如果包含字母、数字和 `. @ + _ % -` 以外的字符，或长度超过 256 个字符，则输出 `-`，而不再是原始文本。自定义的 `LOG_FORMAT` 不受影响。PRO 登录的名称现在会进入您的访问日志、syslog 和 SIEM 管道。参见[访问日志和错误日志](advanced.md#access-and-error-logs)。
 
+### 可能导致升级到 1.6.20 失败的变更
+
+- 每个携带 HTTP Basic 凭据的 API 请求都计入路由限额，同时也计入 `API_RATE_LIMIT_AUTH`（默认值为 `10r/m`）。后者按客户端计数，同一客户端对所有路由的请求共用一个限额。如果脚本每次调用都使用 Basic 认证，请提高 `API_RATE_LIMIT_AUTH`，或先调用一次 `POST /auth`，再将返回的 [Biscuit 令牌](api.md#authentication-and-authorization) 用作后续请求的 Bearer 令牌。
+- 与 API 一样，Web UI 现在会在启动时用环境变量或 Docker secrets 提供的 `BISCUIT_PUBLIC_KEY` 和 `BISCUIT_PRIVATE_KEY` 密钥对替换已有的密钥文件。如果只设置了一个密钥、任一密钥格式错误，或公钥与私钥不匹配，Web UI 将无法启动。要继续使用现有的有效密钥文件，请勿设置这两个变量。
+
 ### 可能导致升级到 1.6.19 失败的变更
 
 从 1.6.18 或更早版本升级之前，请先检查以下几点：

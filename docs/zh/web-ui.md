@@ -182,7 +182,7 @@ UI 需要可访问的 scheduler /（BunkerWeb）API / redis / 数据库。
 - 管理员账户：通过向导或 `ADMIN_USERNAME` / `ADMIN_PASSWORD` 创建。密码必须包含大小写字母、数字和特殊字符。`OVERRIDE_ADMIN_CREDS=yes` 会在已有账户时强制重置。
 - 密码长度限制：bcrypt 只使用秘密的前 **72 字节**，因此所有设置密码的位置（设置向导、个人资料页面、`ADMIN_PASSWORD` / `API_PASSWORD`）都会将密码限制为 72 字节。更长的值会被拒绝，并给出明确的错误或日志，而不是静默截断。请注意，非 ASCII 字符（重音字符、emoji）每个都会占用多个字节；由这些字符组成的“72 字符”口令可能超过该限制。预哈希的 bcrypt 值不受影响（哈希本身已经编码了该限制）。
 - 角色：`admin`、`writer`、`reader` 会自动创建；账户存储在数据库。开源界面只按读和写授权，因此 `admin` 与 `writer` 拥有相同能力，`reader` 是唯一受限的角色。`reader` 在设置页面和服务导出中看到的是 `[REDACTED]`，而不是机密设置的值。更细粒度的区分，包括限制谁可以管理用户和安全设置，需要 PRO 插件 `user_manager`，详见[高级用法](advanced.md#user-manager-pro)文档。
-- 秘密：`FLASK_SECRET` 存于 `/var/lib/bunkerweb/.flask_secret`；Biscuit 密钥位于同目录。与 API 不同（API 中环境变量提供的 `BISCUIT_*` 密钥对会替换密钥文件），UI 优先使用自己的密钥文件，只有在不存在有效的文件密钥对时才读取 `BISCUIT_PUBLIC_KEY` / `BISCUIT_PRIVATE_KEY`。
+- 秘密：`FLASK_SECRET` 存于 `/var/lib/bunkerweb/.flask_secret`；Biscuit 密钥位于同目录。与 API 相同，环境变量提供的 `BISCUIT_PUBLIC_KEY` / `BISCUIT_PRIVATE_KEY` 密钥对会替换密钥文件，同时设置两者即可轮换密钥。只设置其中一个，或两个密钥不匹配，启动会因错误而中止。两者都未设置时，继续使用现有密钥文件。
 - 2FA：TOTP 秘钥加密后存放在数据库，解密用的密钥保存在 `/var/lib/bunkerweb/.totp_encryption_keys.json`。UI 会在首次启动时生成它们，只要该文件被持久化就无需额外配置。若要提供自己的密钥，可设置 `TOTP_ENCRYPTION_KEYS`（空格分隔或 JSON 映射）；此时每个密钥必须正好 **43 个字符**，其他长度会被丢弃并记录 `Invalid TOTP secret for key` 警告，然后用随机密钥替代。生成密钥：
 
     ```bash
@@ -255,7 +255,7 @@ UI 需要可访问的 scheduler /（BunkerWeb）API / redis / 数据库。
 | `OVERRIDE_ADMIN_CREDS`                      | 强制用环境变量更新管理员凭据                                                      | `yes` 或 `no`                                          | `no`           |
 | `FLASK_SECRET`                              | 会话签名密钥（存于 `/var/lib/bunkerweb/.flask_secret`）                           | 十六进制/Base64/不透明字符串                           | 自动生成       |
 | `TOTP_ENCRYPTION_KEYS` (`TOTP_SECRETS`)     | TOTP 秘钥加密键（空格或 JSON）                                                    | 字符串 / JSON                                          | 缺失时自动生成 |
-| `BISCUIT_PUBLIC_KEY`, `BISCUIT_PRIVATE_KEY` | 可选的 Biscuit 密钥对，用于 UI token；仅在没有有效密钥文件时读取                  | 同一密钥对的 `ed25519-private/…` 与 `ed25519/…` 字符串 | 自动生成并存储 |
+| `BISCUIT_PUBLIC_KEY`, `BISCUIT_PRIVATE_KEY` | 可选的 Biscuit 密钥对，用于 UI token；两者都设置时会替换密钥文件                  | 同一密钥对的 `ed25519-private/…` 与 `ed25519/…` 字符串 | 自动生成并存储 |
 | `SESSION_LIFETIME_HOURS`                    | 会话空闲时长（滑动 TTL，每次请求刷新）                                            | 数值（小时）                                           | `12`           |
 | `SESSION_ABSOLUTE_HOURS`                    | 与活动无关的绝对会话上限                                                          | 数值（小时）                                           | `168`          |
 | `SESSION_ROLLING_HOURS`                     | 会话 ID 轮换间隔（`0` 关闭轮换）                                                  | 数值（小时）                                           | `0`            |
@@ -286,6 +286,7 @@ UI 需要可访问的 scheduler /（BunkerWeb）API / redis / 数据库。
 | `MAX_WORKERS`, `MAX_THREADS`    | Gunicorn worker/线程数                          | 整数                                    | `cpu_count()-1`（至少 1），`workers*2`                |
 | `MAX_REQUESTS`                  | Worker 回收前的请求数（Gunicorn，防止内存膨胀） | 整数                                    | `200`                                                 |
 | `UI_MAX_REQUESTS`               | 同上，仅用于 Web UI（优先于 `MAX_REQUESTS`）    | 整数                                    | `200`                                                 |
+| `UI_LIMIT_REQUEST_FIELD_SIZE` | 单个 HTTP 请求头字段的最大字节数（Gunicorn 解析器） | 整数 | `32768` |
 | `ENABLE_HEALTHCHECK`            | 暴露 `GET /healthcheck`                         | `yes` 或 `no`                           | `no`                                                  |
 | `FORWARDED_ALLOW_IPS`           | 代理允许列表的别名                              | IP/CIDR                                 | `127.0.0.0/8,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16` |
 | `PROXY_ALLOW_IPS`               | PROXY 允许列表的别名                            | IP/CIDR                                 | `FORWARDED_ALLOW_IPS`                                 |

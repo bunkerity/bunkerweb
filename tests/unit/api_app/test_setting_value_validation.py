@@ -309,3 +309,19 @@ class TestOnlyChangedValuesAreChecked:
         response = client.patch("/services/svc.example.com", json={"variables": {"MAX_CLIENT_SIZE": "banana"}}, headers=ADMIN_HEADERS)
 
         assert response.status_code == 422 and "MAX_CLIENT_SIZE" in response.json()["message"] and "banana" not in response.text
+
+
+@pytest.mark.parametrize("existing,requested", [("app", "app_api"), ("app_api", "app")])
+def test_create_refuses_overlapping_service_ids(client, real_db, existing, requested):
+    response = client.post("/services", json={"server_name": existing, "variables": {"MAX_CLIENT_SIZE": "34m"}}, headers=ADMIN_HEADERS)
+    assert response.status_code == 200, response.text
+    before = real_db.get_non_default_settings(methods=False, with_drafts=True)
+    services_before = real_db.get_services(with_drafts=True)
+    assert before[f"{existing}_MAX_CLIENT_SIZE"] == "34m"
+
+    response = client.post("/services", json={"server_name": requested, "variables": {"MAX_CLIENT_SIZE": "72m"}}, headers=ADMIN_HEADERS)
+
+    message = refused(response, requested)
+    assert existing in message and "prefix" in message
+    assert real_db.get_services(with_drafts=True) == services_before
+    assert real_db.get_non_default_settings(methods=False, with_drafts=True) == before

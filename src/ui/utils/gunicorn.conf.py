@@ -1,13 +1,14 @@
 from datetime import datetime
 from hashlib import sha256
 from json import JSONDecodeError, dump, dumps, loads
-from os import environ, getenv, sep
+from os import environ, fdopen, fsync, getenv, replace, sep
 from os.path import join
 from pathlib import Path
 from secrets import token_hex
 from stat import S_IRUSR, S_IWUSR
 from subprocess import call
 from sys import exit, path as sys_path
+from tempfile import mkstemp
 from time import sleep
 from traceback import format_exc
 
@@ -104,7 +105,7 @@ access_log_format = '%({x-forwarded-for}i)s %(l)s %(u)s %(t)s "%(r)s" %(s)s %(b)
 capture_output = CAPTURE_OUTPUT
 limit_request_line = 0
 limit_request_fields = 32768
-limit_request_field_size = 0
+limit_request_field_size = int(getenv("UI_LIMIT_REQUEST_FIELD_SIZE", "32768"))
 reuse_port = False
 daemon = False
 chdir = join(sep, "usr", "share", "bunkerweb", "ui")
@@ -161,6 +162,28 @@ def _get_use_redis_from_database(database, fallback_value, logger):
         return fallback_value
 
     return db_config.get("USE_REDIS", "no") == "yes"
+
+
+def _read_text_or_none(path: Path):
+    try:
+        return path.read_text(encoding="utf-8").strip()
+    except OSError:
+        return None
+
+
+def _write_secret_file(path: Path, content: str) -> None:
+    """Replace ``path`` with ``content`` (mode 600) in one step: a concurrent reader sees the old or the new file, never a partial one."""
+    # mkstemp: random name, exclusive create, mode 600. It needs write access to the directory, not only to the file.
+    fd, tmp_name = mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
+    tmp_path = Path(tmp_name)
+    try:
+        with fdopen(fd, "w", encoding="utf-8") as file:
+            file.write(content)
+            file.flush()
+            fsync(file.fileno())
+        replace(tmp_path, path)
+    finally:
+        tmp_path.unlink(missing_ok=True)
 
 
 def on_starting(server):
@@ -342,8 +365,30 @@ def on_starting(server):
         keys_loaded = False
         keys_generated = False
 
-        # * Step 1: Load Biscuit keys from files and validate
-        if BISCUIT_PUBLIC_KEY_FILE.is_file() and BISCUIT_PRIVATE_KEY_FILE.is_file():
+        # * Step 1: Keys supplied through the environment (or Docker secrets) are authoritative: they replace any key files
+        # left by an earlier start, which is what makes a rotation after a compromise effective. A bad or half-supplied
+        # pair stops the start instead of falling back to the old files.
+        pub_hex_env = getenv("BISCUIT_PUBLIC_KEY", "").strip()
+        priv_hex_env = getenv("BISCUIT_PRIVATE_KEY", "").strip()
+        if pub_hex_env or priv_hex_env:
+            if not (pub_hex_env and priv_hex_env):
+                raise ValueError(
+                    "BISCUIT_PUBLIC_KEY and BISCUIT_PRIVATE_KEY must be set together; set both to rotate the keys, or neither to keep the current ones."
+                )
+            try:
+                derived_public_key = KeyPair.from_private_key(PrivateKey(priv_hex_env)).public_key
+                keys_match = derived_public_key.to_bytes() == PublicKey(pub_hex_env).to_bytes()
+            except Exception:
+                raise ValueError("BISCUIT_PUBLIC_KEY or BISCUIT_PRIVATE_KEY is not a valid Biscuit key; not falling back to the key files.") from None
+            if not keys_match:
+                raise ValueError("BISCUIT_PUBLIC_KEY does not match BISCUIT_PRIVATE_KEY; not falling back to the key files.")
+            biscuit_public_key_hex = pub_hex_env
+            biscuit_private_key_hex = priv_hex_env
+            keys_loaded = True
+            LOGGER.info("Valid Biscuit keys successfully loaded from environment variables.")
+
+        # * Step 2: Otherwise load Biscuit keys from files and validate
+        elif BISCUIT_PUBLIC_KEY_FILE.is_file() and BISCUIT_PRIVATE_KEY_FILE.is_file():
             try:
                 pub_hex = BISCUIT_PUBLIC_KEY_FILE.read_text().strip()
                 priv_hex = BISCUIT_PRIVATE_KEY_FILE.read_text().strip()
@@ -361,24 +406,6 @@ def on_starting(server):
                 LOGGER.error(f"Failed to load or validate Biscuit keys from files: {e}. Falling back.")
                 biscuit_public_key_hex = None  # Ensure reset if loading failed
                 biscuit_private_key_hex = None
-
-        # * Step 2: Check environment variables if no valid files loaded
-        if not keys_loaded:
-            pub_hex_env = getenv("BISCUIT_PUBLIC_KEY", "").strip()
-            priv_hex_env = getenv("BISCUIT_PRIVATE_KEY", "").strip()
-            if pub_hex_env and priv_hex_env:
-                try:
-                    # Validate by attempting to load
-                    PublicKey(pub_hex_env)
-                    PrivateKey(priv_hex_env)
-                    biscuit_public_key_hex = pub_hex_env
-                    biscuit_private_key_hex = priv_hex_env
-                    keys_loaded = True
-                    LOGGER.info("Valid Biscuit keys successfully loaded from environment variables.")
-                except Exception as e:
-                    LOGGER.error(f"Failed to validate Biscuit keys from environment variables: {e}. Falling back.")
-                    biscuit_public_key_hex = None  # Ensure reset if env validation failed
-                    biscuit_private_key_hex = None
 
         # * Step 3: Generate new keys if none found or loaded/validated successfully
         if not keys_loaded:
@@ -406,29 +433,22 @@ def on_starting(server):
         public_key_changed = previous_public_key_hash is None or current_public_key_hash != previous_public_key_hash
         private_key_changed = previous_private_key_hash is None or current_private_key_hash != previous_private_key_hash
 
-        if public_key_changed or private_key_changed or keys_generated:
+        # The files are the source the workers and the token route read: they must hold the keys in use even when a hash file says "unchanged"
+        files_stale = (
+            _read_text_or_none(BISCUIT_PUBLIC_KEY_FILE) != biscuit_public_key_hex or _read_text_or_none(BISCUIT_PRIVATE_KEY_FILE) != biscuit_private_key_hex
+        )
+
+        if public_key_changed or private_key_changed or keys_generated or files_stale:
             if keys_generated:
                 LOGGER.warning("Saving newly generated Biscuit keys.")
             else:
                 LOGGER.warning("The Biscuit keys have changed or are being set for the first time.")
 
-            # Update public key file and hash
-            with BISCUIT_PUBLIC_KEY_FILE.open("w", encoding="utf-8") as file:
-                file.write(biscuit_public_key_hex)
-            set_secure_permissions(BISCUIT_PUBLIC_KEY_FILE)
-
-            with BISCUIT_PUBLIC_KEY_HASH_FILE.open("w", encoding="utf-8") as file:
-                file.write(current_public_key_hash)
-            set_secure_permissions(BISCUIT_PUBLIC_KEY_HASH_FILE)
-
-            # Update private key file and hash
-            with BISCUIT_PRIVATE_KEY_FILE.open("w", encoding="utf-8") as file:
-                file.write(biscuit_private_key_hex)
-            set_secure_permissions(BISCUIT_PRIVATE_KEY_FILE)
-
-            with BISCUIT_PRIVATE_KEY_HASH_FILE.open("w", encoding="utf-8") as file:
-                file.write(current_private_key_hash)
-            set_secure_permissions(BISCUIT_PRIVATE_KEY_HASH_FILE)
+            # Each file is replaced atomically (mode 600); the hash files follow once both key files are in place
+            _write_secret_file(BISCUIT_PUBLIC_KEY_FILE, biscuit_public_key_hex)
+            _write_secret_file(BISCUIT_PRIVATE_KEY_FILE, biscuit_private_key_hex)
+            _write_secret_file(BISCUIT_PUBLIC_KEY_HASH_FILE, current_public_key_hash)
+            _write_secret_file(BISCUIT_PRIVATE_KEY_HASH_FILE, current_private_key_hash)
         else:
             LOGGER.info("The Biscuit keys have not changed since the last restart.")
 

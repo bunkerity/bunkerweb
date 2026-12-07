@@ -50,7 +50,7 @@ if subsystem == "http" then
 end
 
 local antibot = class("antibot", plugin)
-local CACHE_PREFIX = "plugin_antibot_"
+local CACHE_PREFIX = "plugin_antibot:"
 local ALTCHA_FORM_MAX = 16 * 1024
 local ALTCHA_PROOF_MAX = 8 * 1024
 local ALTCHA_RESPONSE_MAX = 32 * 1024
@@ -162,6 +162,44 @@ end
 -- Older challenge pages hardcode a 16-bit target; solutions at that level but below the configured
 -- difficulty come from an outdated page.
 local LEGACY_POW_DIFFICULTY = 16
+
+local function javascript_difficulty(variables)
+	return tonumber(variables["ANTIBOT_JAVASCRIPT_DIFFICULTY"]) or LEGACY_POW_DIFFICULTY
+end
+
+local POLICY_SETTINGS = {
+	captcha = { "CAPTCHA_ALPHABET" },
+	recaptcha = {
+		"RECAPTCHA_SITEKEY",
+		"RECAPTCHA_SECRET",
+		"RECAPTCHA_CLASSIC",
+		"RECAPTCHA_SCORE",
+		"RECAPTCHA_PROJECT_ID",
+		"RECAPTCHA_API_KEY",
+		"RECAPTCHA_JA3",
+		"RECAPTCHA_JA4",
+	},
+	hcaptcha = { "HCAPTCHA_SITEKEY", "HCAPTCHA_SECRET" },
+	turnstile = { "TURNSTILE_SITEKEY", "TURNSTILE_SECRET" },
+	mcaptcha = { "MCAPTCHA_SITEKEY", "MCAPTCHA_SECRET", "MCAPTCHA_URL" },
+	capjs = { "CAPJS_SITEKEY", "CAPJS_SECRET", "CAPJS_FRONTEND_URL", "CAPJS_BACKEND_URL" },
+	altcha = { "ALTCHA_SITEKEY", "ALTCHA_SECRET", "ALTCHA_FRONTEND_URL", "ALTCHA_BACKEND_URL" },
+}
+
+local function challenge_policy(variables)
+	local settings = POLICY_SETTINGS[variables["USE_ANTIBOT"]]
+	if not settings then
+		return nil
+	end
+	-- Keep credentials and verifier addresses out of the session. Array order is stable across workers.
+	local values = {}
+	for i, setting in ipairs(settings) do
+		values[i] = variables["ANTIBOT_" .. setting] or ""
+	end
+	local hash = sha256:new()
+	hash:update(encode(values))
+	return to_hex(hash:final())
+end
 
 -- Leading zero bits of a binary digest (arithmetic only, no bit library needed).
 local function leading_zero_bits(digest)
@@ -771,19 +809,6 @@ end
 
 function antibot:check_session()
 	local session_type = self.session_data.type
-	if
-		(self.use_antibot == "altcha" or session_type == "altcha")
-		and (
-			session_type ~= self.use_antibot
-			or self.session_data.altcha_service ~= self.ctx.bw.server_name
-			or self.session_data.altcha_sitekey ~= self.variables["ANTIBOT_ALTCHA_SITEKEY"]
-		)
-	then
-		self.session_data = {}
-		self:set_session_data()
-		return "ALTCHA session scope changed"
-	end
-
 	-- Get values
 	local time_resolve = self.session_data.time_resolve
 	local time_valid = self.session_data.time_valid
@@ -792,6 +817,17 @@ function antibot:check_session()
 		self.session_data = {}
 		self:set_session_data()
 		return "not prepared"
+	end
+	if
+		self.session_data.service == nil
+		or self.session_data.service ~= self.ctx.bw.server_name
+		or session_type ~= self.use_antibot
+		or (session_type == "javascript" and self.session_data.difficulty ~= javascript_difficulty(self.variables))
+		or self.session_data.policy ~= challenge_policy(self.variables)
+	then
+		self.session_data = {}
+		self:set_session_data()
+		return "challenge scope changed"
 	end
 	-- Check if still valid
 	local time = now()
@@ -844,6 +880,8 @@ function antibot:prepare_challenge()
 			prepared = true,
 			time_resolve = now_time,
 			type = self.variables["USE_ANTIBOT"],
+			service = self.ctx.bw.server_name,
+			policy = challenge_policy(self.variables),
 			resolved = false,
 			original_uri = original_uri,
 		}
@@ -854,13 +892,9 @@ function antibot:prepare_challenge()
 			session_update.time_valid = now_time
 		elseif session_update.type == "javascript" then
 			session_update.random = rand(20)
-			session_update.difficulty = tonumber(self.variables["ANTIBOT_JAVASCRIPT_DIFFICULTY"])
-				or LEGACY_POW_DIFFICULTY
+			session_update.difficulty = javascript_difficulty(self.variables)
 		elseif session_update.type == "captcha" then
 			session_update.captcha = rand(6, true, self.variables["ANTIBOT_CAPTCHA_ALPHABET"])
-		elseif session_update.type == "altcha" then
-			session_update.altcha_service = self.ctx.bw.server_name
-			session_update.altcha_sitekey = self.variables["ANTIBOT_ALTCHA_SITEKEY"]
 		end
 
 		-- Update session data with all changes at once
@@ -1448,7 +1482,7 @@ function antibot:kind_to_ele(kind)
 end
 
 function antibot:is_in_cache(ele)
-	local cache_key = CACHE_PREFIX .. self.ctx.bw.server_name .. ele
+	local cache_key = CACHE_PREFIX .. self.ctx.bw.server_name .. "/" .. ele
 	local ok, data = self.cachestore_local:get(cache_key)
 	if not ok then
 		return false, data
@@ -1457,7 +1491,7 @@ function antibot:is_in_cache(ele)
 end
 
 function antibot:add_to_cache(ele, value)
-	local cache_key = CACHE_PREFIX .. self.ctx.bw.server_name .. ele
+	local cache_key = CACHE_PREFIX .. self.ctx.bw.server_name .. "/" .. ele
 	local ok, err = self.cachestore_local:set(cache_key, value, 86400)
 	if not ok then
 		return false, err

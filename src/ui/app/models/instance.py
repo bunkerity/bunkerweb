@@ -18,6 +18,7 @@ from urllib.parse import quote, unquote
 
 from API import API  # type: ignore
 from ApiCaller import ApiCaller, MIN_RELOAD_TIMEOUT  # type: ignore
+from reload_outcome import PSEUDO_HOSTS, normalize_host, parse_failover_message  # type: ignore
 from reload_utils import RELOAD_CONFIRM_HTTP_WAIT, wait_for_reload  # type: ignore
 
 from app.utils import LOGGER, RESERVED_SERVICE_NAMES
@@ -142,22 +143,24 @@ class Instance:
     hostname: str
     name: str
     method: Literal["ui", "scheduler", "autoconf", "manual"]
-    status: Literal["loading", "up", "down"]
+    status: Literal["loading", "up", "down", "failover"]
     type: Literal["static", "container", "pod"]
     creation_date: datetime
     last_seen: datetime
     apiCaller: ApiCaller
+    last_reload_error: Optional[str]
 
     def __init__(
         self,
         hostname: str,
         name: str,
         method: Literal["ui", "scheduler", "autoconf", "manual"],
-        status: Literal["loading", "up", "down"],
+        status: Literal["loading", "up", "down", "failover"],
         type: Literal["static", "container", "pod"],
         creation_date: datetime,
         last_seen: datetime,
         apiCaller: ApiCaller,
+        last_reload_error: Optional[str] = None,
     ) -> None:
         self.hostname = hostname
         self.name = name
@@ -167,6 +170,7 @@ class Instance:
         self.creation_date = creation_date
         self.last_seen = last_seen
         self.apiCaller = apiCaller or ApiCaller()
+        self.last_reload_error = last_reload_error
 
     @staticmethod
     def from_hostname(hostname: str, db) -> Optional["Instance"]:
@@ -624,8 +628,23 @@ class InstancesUtils:
             return capped_total, reports
         return None
 
-    def get_instances(self, status: Optional[Literal["loading", "up", "down"]] = None) -> List[Instance]:
+    def _last_reload_errors(self) -> dict[str, str]:
+        """The scheduler's last refusal of each instance, by normalized hostname (empty when none or unreadable)."""
+        try:
+            metadata = self.__db.get_metadata()
+            if not isinstance(metadata, dict) or not metadata.get("failover"):
+                return {}
+            entries = parse_failover_message(metadata.get("failover_message") or "")
+        except Exception as e:
+            LOGGER.debug(f"Couldn't read the last reload errors: {e}")
+            return {}
+        # `(earlier)` and `(scheduler)` are not instances: they only show in the banner.
+        return {host: message for host, message in (entries or {}).items() if host not in PSEUDO_HOSTS}
+
+    def get_instances(self, status: Optional[Literal["loading", "up", "down", "failover"]] = None, *, with_reload_errors: bool = False) -> List[Instance]:
         instances = []
+        # Opt-in: the reload, ban and ping paths also list instances and do not need the extra query.
+        reload_errors = self._last_reload_errors() if with_reload_errors else {}
         for instance in self.__db.get_instances():
             # A row with an unusable port is listed as down, so the page that corrects it still renders.
             api_caller, usable = _api_caller(instance)
@@ -642,6 +661,7 @@ class InstancesUtils:
                     instance["creation_date"],
                     instance["last_seen"],
                     api_caller,
+                    reload_errors.get(normalize_host(instance["hostname"])),
                 )
             )
         return instances
@@ -1134,7 +1154,14 @@ class InstancesUtils:
 
         if order_column == "date":
             return sorted(reports, key=lambda x: float(x.get("date", 0) or 0), reverse=reverse)
-        return sorted(reports, key=lambda x: x.get(order_column, ""), reverse=reverse)
+
+        def sort_key(report: dict):
+            # Numbers sort before text and anything else (the "data" dict, a missing field) sorts by its
+            # string form, so a mixed column never raises TypeError.
+            value = report.get(order_column, "")
+            return (0, value, "") if isinstance(value, (int, float)) else (1, 0, str(value))
+
+        return sorted(reports, key=sort_key, reverse=reverse)
 
     def _iter_redis_requests(self, redis_client, chunk_size: int = 2000, start_index: int = 0, pipeline_batch: int = 25, total: Optional[int] = None):
         """Lazily yield decoded request reports from the Redis "requests" list.

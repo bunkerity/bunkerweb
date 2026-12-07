@@ -3,6 +3,8 @@
 # Source the utils helper script
 # shellcheck disable=SC1091
 source /usr/share/bunkerweb/helpers/utils.sh
+# shellcheck disable=SC1091
+source /usr/share/bunkerweb/scripts/safe-fs.sh
 
 # Get the highest Python version available and export it
 PYTHON_BIN=$(get_python_bin)
@@ -46,9 +48,7 @@ function start() {
             echo ""
             echo "# in seconds (the minimum is calculated by the formula and whichever is greater: RELOAD_MIN_TIMEOUT or count(SERVERS) * 2))"
             echo "RELOAD_MIN_TIMEOUT=5"
-        } > /etc/bunkerweb/scheduler.env
-        chown root:nginx /etc/bunkerweb/scheduler.env
-        chmod 660 /etc/bunkerweb/scheduler.env
+        } | bw_create_file /etc/bunkerweb/scheduler.env 660 root:nginx
     fi
 
     # Create dummy variables.env
@@ -61,30 +61,14 @@ function start() {
             echo "HTTP_PORT=80"
             echo "HTTPS_PORT=443"
             echo "API_LISTEN_IP=127.0.0.1"
-        } > /etc/bunkerweb/variables.env
-        chown root:nginx /etc/bunkerweb/variables.env
-        chmod 660 /etc/bunkerweb/variables.env
+        } | bw_create_file /etc/bunkerweb/variables.env 660 root:nginx
         log "SYSTEMCTL" "ℹ️" "Created dummy variables.env file"
     fi
 
-    # Create PID folder
-    if [ ! -f /var/run/bunkerweb ] ; then
-        mkdir -p /var/run/bunkerweb
-        chown nginx:nginx /var/run/bunkerweb
-    fi
-
-    # Create TMP folder
-    if [ ! -f /var/tmp/bunkerweb ] ; then
-        mkdir -p /var/tmp/bunkerweb
-        chown nginx:nginx /var/tmp/bunkerweb
-        chmod 2770 /var/tmp/bunkerweb
-    fi
-
-    # Create LOG folder
-    if [ ! -f /var/log/bunkerweb ] ; then
-        mkdir -p /var/log/bunkerweb
-        chown nginx:nginx /var/log/bunkerweb
-    fi
+    # Create the PID, TMP and LOG folders a reboot wipes. Never re-owned through a link nginx may have planted.
+    bw_ensure_dir /var/run/bunkerweb || exit 1
+    bw_ensure_dir /var/tmp/bunkerweb 2770 || exit 1
+    bw_ensure_dir /var/log/bunkerweb || exit 1
 
     # Export variables from env files (scheduler overrides variables.env)
     export_env_file /etc/bunkerweb/variables.env

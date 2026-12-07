@@ -481,56 +481,86 @@ end
 
 local derive_hkdf_sha256 do
   local kdf
+  local hmac
+  local lrucache
   local hkdf_extract
-  local hkdf_expand
 
-  local EXTRACTED_KEYS = {}
+  -- HMAC instances for HKDF-Expand keyed by the ikm: an instance uses the key that is
+  -- extracted from that ikm, so an instance is never used with another key. The cache
+  -- is limited, as configurations with secrets of their own may come and go.
+  local EXPAND_HMACS
+  local EXPAND_HMACS_SIZE = 1024
 
   local HKDF_SHA256_EXTRACT_OPTS
-  local HKDF_SHA256_EXPAND_OPTS
 
-  local function derive_hkdf_sha256_real(ikm, nonce, usage, size)
-    local key, err, _ = EXTRACTED_KEYS[ikm]
-    if not key then
+  local function get_expand_hmac(ikm)
+    local mac = EXPAND_HMACS:get(ikm)
+    if mac then
+      return mac
+    end
+
+    local err
+    if not hkdf_extract then
+      hkdf_extract, err = kdf.new("HKDF")
       if not hkdf_extract then
-        hkdf_extract, err = kdf.new("HKDF")
-        if not hkdf_extract then
-          return nil, err
-        end
-      end
-
-      HKDF_SHA256_EXTRACT_OPTS.key = ikm
-      key, err = hkdf_extract:derive(32, HKDF_SHA256_EXTRACT_OPTS)
-      HKDF_SHA256_EXTRACT_OPTS.key = ""
-      if not key then
-        hkdf_extract = nil
-        return nil, err
-      end
-      EXTRACTED_KEYS[ikm] = key
-    end
-
-    if not hkdf_expand then
-      hkdf_expand, err = kdf.new("HKDF")
-      if not hkdf_expand then
         return nil, err
       end
     end
 
-    HKDF_SHA256_EXPAND_OPTS.key = key
-    HKDF_SHA256_EXPAND_OPTS.info = usage .. ":" .. nonce
-
-    key, err = hkdf_expand:derive(size or 44, HKDF_SHA256_EXPAND_OPTS)
-    if not key then
-      hkdf_expand = nil
+    HKDF_SHA256_EXTRACT_OPTS.key = ikm
+    local prk
+    prk, err = hkdf_extract:derive(32, HKDF_SHA256_EXTRACT_OPTS)
+    HKDF_SHA256_EXTRACT_OPTS.key = ""
+    if not prk then
+      hkdf_extract = nil
       return nil, err
     end
 
-    _, err = hkdf_expand:reset()
-    if err then
-      hkdf_expand = nil
+    mac, err = hmac.new(prk, "sha256")
+    if not mac then
+      return nil, err
     end
 
-    return key
+    EXPAND_HMACS:set(ikm, mac)
+
+    return mac
+  end
+
+  -- HKDF-Expand with SHA-256 (RFC 5869). It reuses an HMAC instance for the key
+  -- (reset after each use), which is much faster than the KDF of resty.openssl
+  -- that builds the OpenSSL parameters on every call.
+  local function derive_hkdf_sha256_real(ikm, nonce, usage, size)
+    local mac, err = get_expand_hmac(ikm)
+    if not mac then
+      return nil, err
+    end
+
+    size = size or 44
+
+    local info = usage .. ":" .. nonce
+    local okm = ""
+    local t = ""
+    local i = 1
+    while #okm < size do
+      t, err = mac:final(t .. info .. char(i))
+      if t then
+        local ok
+        ok, err = mac:reset()
+        if not ok then
+          t = nil
+        end
+      end
+
+      if not t then
+        EXPAND_HMACS:delete(ikm)
+        return nil, err
+      end
+
+      okm = okm .. t
+      i = i + 1
+    end
+
+    return sub(okm, 1, size)
   end
 
   ---
@@ -552,16 +582,12 @@ local derive_hkdf_sha256 do
   derive_hkdf_sha256 = function(ikm, nonce, usage, size)
     if not kdf then
       kdf = require("resty.openssl.kdf")
+      hmac = require("resty.openssl.hmac")
+      lrucache = require("resty.lrucache")
+      EXPAND_HMACS = assert(lrucache.new(EXPAND_HMACS_SIZE))
       HKDF_SHA256_EXTRACT_OPTS = {
         digest = "sha256",
         mode = kdf.HKDEF_MODE_EXTRACT_ONLY,
-        key = "",
-        salt = "",
-        info = "",
-      }
-      HKDF_SHA256_EXPAND_OPTS = {
-        digest = "sha256",
-        mode = kdf.HKDEF_MODE_EXPAND_ONLY,
         key = "",
         salt = "",
         info = "",

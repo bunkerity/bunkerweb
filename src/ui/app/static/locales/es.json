@@ -110,6 +110,7 @@
     "delete_instance": "Eliminar Instancias",
     "disable_totp": "Desactivar TOTP",
     "download": "Descargar",
+    "enable_and_save": "Activar y guardar",
     "enable_totp": "Activar TOTP",
     "entire_config": "Configuración Completa",
     "export": "Exportar",
@@ -817,7 +818,8 @@
       "hostname_special_chars": "Solo se permiten `/` y `:` para la especificación de protocolo/puerto.",
       "multivalue_separator": "Los valores están separados por:",
       "permanent_ban": "Si está marcado, el bloqueo nunca expirará hasta que se elimine manualmente",
-      "photo_extensions": "Permitido JPG, GIF o PNG. Tamaño máximo: 800KB."
+      "photo_extensions": "Permitido JPG, GIF o PNG. Tamaño máximo: 800KB.",
+      "service_template": "Una plantilla es un conjunto de valores predeterminados para este servicio. Un valor definido en el servicio reemplaza el de la plantilla."
     },
     "label": {
       "2fa_code": "Código 2FA",
@@ -885,7 +887,9 @@
       "zerossl_api_retry": "Reintentos de API de ZeroSSL",
       "zerossl_api_retry_delay": "Retraso de reintento de API de ZeroSSL",
       "zerossl_api_connect_timeout": "Tiempo de espera de conexión de API de ZeroSSL",
-      "zerossl_api_max_time": "Tiempo máximo de API de ZeroSSL"
+      "zerossl_api_max_time": "Tiempo máximo de API de ZeroSSL",
+      "service_template": "Plantilla",
+      "no_template": "Sin plantilla"
     },
     "placeholder": {
       "2fa_code": "Introduce el código",
@@ -994,6 +998,8 @@
       "delete_step_name_label": "Paso",
       "delete_template_global_usage": "Usada por los ajustes globales",
       "delete_template_services_list": "Usada por los servicios: {{services}}",
+      "enable_proxy_protocol": "Con el protocolo PROXY activado, BunkerWeb rechaza toda conexión que no empiece con una cabecera del protocolo PROXY. Si ningún balanceador de carga o proxy delante de BunkerWeb envía esa cabecera, todos sus servicios dejan de responder, incluida esta interfaz web cuando se accede a ella a través de BunkerWeb.",
+      "enable_proxy_protocol_hint": "Actívelo solo si todos los clientes llegan a BunkerWeb a través de ese balanceador de carga o proxy.",
       "fetch_global_settings_bold": "Esto obtendrá los ajustes globales y los aplicará a la plantilla actual.",
       "fetch_global_settings_point_1": "Solo se actualizan los ajustes presentes en esta plantilla.",
       "fetch_global_settings_point_2": "Se ignoran los valores idénticos a los predeterminados.",
@@ -1022,11 +1028,16 @@
       "crowdsec_unban_error": "No se pudieron cargar las decisiones de CrowdSec para {{ip}}",
       "crowdsec_unban_management_missing": "Faltan las credenciales de administración de CrowdSec en: {{connections}}",
       "crowdsec_unban_unavailable": "No se pudieron comprobar estas conexiones de CrowdSec: {{connections}}",
-      "update_filtered_duration_alert": "Selecciona una nueva duración para los {{count}} bloqueos coincidentes:"
+      "update_filtered_duration_alert": "Selecciona una nueva duración para los {{count}} bloqueos coincidentes:",
+      "template_change": "¿Cambiar la plantilla de este servicio de \"{{previous}}\" a \"{{next}}\"? Los ajustes que el servicio no define por sí mismo tomarán los valores de \"{{next}}\".",
+      "template_change_none": "¿Quitar la plantilla \"{{previous}}\" de este servicio? Los ajustes que el servicio no define por sí mismo tomarán sus valores predeterminados.",
+      "template_change_discard": "La página se recarga para esta plantilla. Los valores escritos y no guardados se pierden.",
+      "template_reload": "La página se recarga para mostrar la plantilla seleccionada en este modo: {{next}}."
     },
     "button": {
       "fetch_global_settings_confirm": "Aplicar ajustes globales",
-      "reset_template_confirm": "Restablecer Configuración de Plantilla"
+      "reset_template_confirm": "Restablecer Configuración de Plantilla",
+      "template_change_confirm": "Cambiar la plantilla"
     },
     "section": {
       "ban_details": "Detalles del Bloqueo",
@@ -1046,6 +1057,7 @@
       "delete_step": "Eliminar paso",
       "delete_template": "Eliminar plantillas",
       "edit_template": "Editar plantilla: {{name}}",
+      "enable_proxy_protocol": "¿Activar el protocolo PROXY?",
       "fetch_global_settings": "¿Aplicar ajustes globales?",
       "export_services": "Exportar servicios",
       "from_plugin": "del Plugin",
@@ -1057,7 +1069,8 @@
       "recovery_codes": "Códigos de Recuperación",
       "reset_template_config": "¿Restablecer Configuración de Plantilla?",
       "server_name_not_unique": "El Nombre del Servidor no es Único",
-      "update_duration": "Actualizar Duración del Bloqueo"
+      "update_duration": "Actualizar Duración del Bloqueo",
+      "template_change": "¿Cambiar la plantilla?"
     }
   },
   "mode": {
@@ -1439,7 +1452,8 @@
     "unique_server_name": "Nombre de Servidor Único",
     "up": "Activo",
     "yes": "Sí",
-    "not_applicable": "N/D"
+    "not_applicable": "N/D",
+    "template_required": "El modo fácil necesita una plantilla. Elige una en el selector de plantilla de arriba, o edita este servicio en modo avanzado o sin formato. No se guarda nada desde el modo fácil hasta que se elija una plantilla."
   },
   "step": {
     "next": "Siguiente",
@@ -1976,7 +1990,8 @@
     "zerossl_api_retry_delay": "Retraso en segundos entre reintentos de API de ZeroSSL.",
     "zerossl_api_connect_timeout": "Tiempo de espera de conexión en segundos para llamadas a la API de ZeroSSL.",
     "zerossl_api_max_time": "Tiempo total máximo en segundos para cada solicitud de API de ZeroSSL.",
-    "readonly_mode": "Esta acción no está permitida en modo de solo lectura."
+    "readonly_mode": "Esta acción no está permitida en modo de solo lectura.",
+    "template_selector_locked": "La plantilla de este servicio se gestiona mediante {{method}} y no se puede cambiar aquí."
   },
   "totp": {
     "prompt": "Por favor, introduce tu código TOTP."

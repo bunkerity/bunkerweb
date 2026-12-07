@@ -4,7 +4,10 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from _real_session import BACKENDS, cookie_sid, install_real_session_interface, stored_session
 from _ui_routes_helpers import FakeUser
+
+from app.models.session_cookie import DIRECT_COOKIE_NAME
 
 
 def _flashed(h, client):
@@ -103,6 +106,29 @@ def test_a_failed_login_is_a_401_that_does_not_say_which_part_was_wrong(h, login
     h.db.mark_ui_user_login.assert_not_called()
     with client.session_transaction() as sess:
         assert "_user_id" not in sess
+
+
+def test_an_unknown_username_still_costs_one_bcrypt_check(h, login, monkeypatch):
+    """The unknown-user branch verifies against the same dummy hash as the API, so it is not faster than a wrong password."""
+    spy = MagicMock(return_value=False)
+    monkeypatch.setattr(login, "check_password", spy, raising=False)
+
+    response = h.client(None).post("/login", data={"username": "ghost", "password": "Correct-Horse1!"})
+
+    assert response.status_code == 401
+    spy.assert_called_once_with("Correct-Horse1!", login.DUMMY_PASSWORD_HASH)
+    assert login.DUMMY_PASSWORD_HASH.startswith(b"$2b$13$")
+
+
+def test_a_known_username_is_verified_once_against_its_own_hash(h, login, monkeypatch):
+    spy = MagicMock(return_value=False)
+    monkeypatch.setattr(login, "check_password", spy, raising=False)
+    h.login_user.check_password = MagicMock(return_value=False)
+
+    h.client(None).post("/login", data={"username": "alice", "password": "wrong"})
+
+    h.login_user.check_password.assert_called_once_with("wrong")
+    spy.assert_not_called()
 
 
 def test_a_post_without_credentials_just_shows_the_form(h, login):
@@ -261,6 +287,61 @@ def test_a_valid_token_validates_the_session(h):
     assert "/loading?next=/services" in response.headers["Location"]
     with client.session_transaction() as sess:
         assert sess["totp_validated"] is True
+
+
+@pytest.fixture(params=BACKENDS)
+def real_sessions(request, h, monkeypatch):
+    """The session interface ``main.py`` builds (cachelib, Redis, Redis down with its local fallback) in place of the harness's cookie session."""
+    return install_real_session_interface(h.app, monkeypatch, request.param)
+
+
+def _half_authenticated(h, interface):
+    """A client holding a stored session that passed the password step and still owes the second factor."""
+    client = h.client("alice", totp_secret="S")
+    with client.session_transaction() as sess:
+        sess["totp_validated"] = False
+    sid = cookie_sid(client)
+    assert sid and stored_session(interface, sid)["totp_validated"] is False
+    return client, sid
+
+
+def test_the_session_id_is_rotated_and_the_old_one_revoked_once_totp_passes(h, real_sessions):
+    """Half-authenticated -> fully authenticated is a privilege change: the id minted at the password step must not survive it."""
+    h.totp.verify_totp.return_value = True
+    client, old_sid = _half_authenticated(h, real_sessions)
+
+    response = client.post("/totp", data={"totp_token": "123456"})
+
+    assert response.status_code == 302
+    new_sid = cookie_sid(client)
+    assert new_sid and new_sid != old_sid, "the browser still holds the id minted before the second factor"
+    assert [c for c in response.headers.getlist("Set-Cookie") if c.startswith(f"{DIRECT_COOKIE_NAME}={new_sid};")], "the response does not send the new id"
+    assert stored_session(real_sessions, old_sid) is None, "the old id still loads a session"
+    renewed = stored_session(real_sessions, new_sid)
+    assert renewed["totp_validated"] is True and renewed["_user_id"] == "alice"
+
+
+def test_the_old_session_id_is_no_longer_accepted_after_totp(h, real_sessions):
+    h.totp.verify_totp.return_value = True
+    client, old_sid = _half_authenticated(h, real_sessions)
+    client.post("/totp", data={"totp_token": "123456"})
+
+    replay = h.app.test_client()
+    replay.set_cookie(DIRECT_COOKIE_NAME, old_sid)
+    response = replay.get("/home")
+
+    assert response.status_code == 302 and "/login" in response.headers["Location"]
+
+
+def test_the_session_id_is_not_rotated_when_the_token_is_refused(h, real_sessions):
+    h.totp.verify_totp.return_value = False
+    h.totp.verify_recovery_code.return_value = None
+    client, old_sid = _half_authenticated(h, real_sessions)
+
+    client.post("/totp", data={"totp_token": "000000"})
+
+    assert cookie_sid(client) == old_sid
+    assert stored_session(real_sessions, old_sid)["totp_validated"] is False
 
 
 def test_an_invalid_token_is_refused_and_not_validated(h):

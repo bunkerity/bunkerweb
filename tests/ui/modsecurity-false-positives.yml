@@ -95,6 +95,7 @@ actions:
       services_page:
         type: access
         page: "services"
+        expect_rows: "services"
         sleep: 2.0
       services_search:
         type: send_keys
@@ -135,6 +136,7 @@ actions:
       plugins_page:
         type: access
         page: "plugins"
+        expect_rows: "plugins"
         sleep: 2.0
       plugins_search:
         type: send_keys
@@ -153,6 +155,7 @@ actions:
       jobs_page:
         type: access
         page: "jobs"
+        expect_rows: "jobs"
         sleep: 2.0
       jobs_search:
         type: send_keys

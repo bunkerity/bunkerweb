@@ -361,6 +361,36 @@ Three more traps a `ui` spec hits sooner or later, all handled in `utils/ui.py` 
   not rendered at all. A visibility or `is_displayed()` check is **not** a substitute — both were
   green during the defect.
 
+### Browser console errors and empty tables
+
+After every step `ui.py` drains the browser's console and fails the spec on any `error` entry
+(`console.error` or an uncaught exception) that `ui_handlers/console_allowlist.yml` does not allow.
+`TESTS_UI_CONSOLE` picks the behaviour:
+
+| Value  | Effect                                                                                       |
+| ------ | -------------------------------------------------------------------------------------------- |
+| `fail` | an error outside the allow-list fails the spec, with the step and the page URL in the message |
+| `log`  | the same errors are logged (`CONSOLE ERROR spec=… step=… page=…`), the spec is not failed     |
+| `off`  | no console capture at all                                                                     |
+
+The default is `log` (a typo in the value stops the run). To build or extend the allow-list, run the specs
+in `log` mode with `TESTS_UI_CONSOLE_REPORT=<file>` set: every error is appended there as one JSON line
+(spec, step, page, source, text, allowed). Each allow-list entry needs a `pattern` (a regex searched in the
+message), an optional `page` regex and a `reason`; a message that merely varies (a port, an id) wants a
+regex, not a copy of one run.
+
+Firefox has no `get_log("browser")`. The runner starts the session with WebDriver BiDi and subscribes to
+`log.entryAdded`, which sees errors raised while a page loads, across navigations and in every tab.
+An injected `window.onerror` listener does not: it only exists once the page has loaded and is lost on the
+next navigation. A failed resource load or a certificate error is a network event, not a console entry, so
+it does not show up here.
+
+A page step (`access`, `access_page`) takes an optional `expect_rows`: a table id, or a list of ids
+(`expect_rows: "jobs"`). The step waits up to 20 s for each table to be displayed (no `d-none` on it or an ancestor) and hold at least one data row (the
+DataTables "No data available" placeholder is not a row) and fails when it does not. A table the server rendered with rows but that stays hidden fails. It is an assertion of
+its own, whatever `TESTS_UI_CONSOLE` says. Use it only on a page whose table is never empty on a fresh
+stack (`services`, `plugins`, `jobs`).
+
 ## Integrations
 
 Docker, Linux, Autoconf, Kubernetes, All-in-one. `utils/integrations.yml` maps each

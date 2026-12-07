@@ -61,6 +61,9 @@ BunkerWeb le permite especificar ciertos usuarios, IP o solicitudes que deben om
 !!! tip "Compartir el estado del desafío entre subdominios"
     El estado de antibot (incluidos `turnstile`, `hcaptcha`, `recaptcha`, `mcaptcha`, `captcha`, `javascript` y `cookie`) se conserva en la [cookie de sesión](#sessions) de BunkerWeb. De forma predeterminada, esa cookie queda limitada al host exacto que la emitió, por lo que un usuario que resuelva el desafío en `a.example.com` tendrá que resolverlo de nuevo en `b.example.com`. Para resolver el desafío una sola vez para todos los subdominios hermanos del mismo dominio registrable, configure [`SESSIONS_DOMAIN`](#sessions) con el dominio padre (por ejemplo `example.com`) **en cada servidor relevante**. `SESSIONS_DOMAIN` es un ajuste multisite: configúrelo por servidor para que los tenants no relacionados alojados en la misma instancia de BunkerWeb nunca reciban un atributo `Domain` compartido entre tenants.
 
+!!! warning "Ancle los patrones de exclusión al inicio de la ruta"
+    `ANTIBOT_IGNORE_URI` se evalúa dos veces: contra la ruta normalizada y luego contra esa ruta unida a `?` y la query string enviada por el cliente. Un patrón sin ancla al inicio, como `\.css$` o `/static/`, puede coincidir dentro de una query manipulada (`/login?a=x.css`, `/login?next=/static/`) y eludir el desafío. Empiece el patrón con `^` e impida que pase del final de la ruta con `[^?]*`: `^/static/` o `^[^?]*\.css$`.
+
 **Ejemplos:**
 
 - `ANTIBOT_INCLUDE_URI=^/search(/|$) ^/login(/|$)`

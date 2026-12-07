@@ -60,6 +60,39 @@ def _settings_catalog() -> dict:
     return settings if isinstance(settings, dict) else {}
 
 
+def _numbered_base(key: str, catalog: dict) -> str:
+    """The catalog name behind a numbered slot (``REVERSE_PROXY_URL_1`` gives ``REVERSE_PROXY_URL``), ``""`` when ``key`` is not one."""
+    base, _, suffix = key.rpartition("_")
+    return base if suffix.isdigit() and base in catalog else ""
+
+
+def _show_template_values(config: dict, template: str, template_values: dict, old_template: str, defaults: dict, *, fresh: bool) -> None:
+    """Show in ``config`` what the service has under ``template``: the template's values over the defaults and the global values.
+
+    A value the service sets itself (a non-default method that is not inherited from the global config) is never replaced.
+    ``fresh`` is a new service, whose config is the global one and owns nothing yet. The values of the template the
+    service had before and that ``template`` does not set go back to their default, or to the global value in ``defaults``;
+    a numbered slot that only that template supplied, with no global value of its own, is dropped.
+    """
+
+    def owned(entry: dict) -> bool:
+        return not fresh and entry.get("method", "default") != "default" and not entry.get("global")
+
+    for key, entry in list(config.items()):
+        if not isinstance(entry, dict) or owned(entry) or key == "USE_TEMPLATE":
+            continue
+        if key in template_values:
+            config[key] = entry | {"value": template_values[key], "method": "default", "global": False, "template": template}
+        elif old_template and entry.get("template") == old_template:
+            if key in defaults:
+                config[key] = {k: v for k, v in entry.items() if k != "template"} | {"value": defaults[key], "method": "default"}
+            elif _numbered_base(key, defaults):
+                del config[key]
+    for key, value in template_values.items():
+        if key not in config:
+            config[key] = {"value": value, "method": "default", "template": template}
+
+
 def parse_services_export(content: str) -> Tuple[Dict[str, Dict[str, str]], List[str]]:
     services_map: Dict[str, Dict[str, str]] = {}
     errors: List[str] = []
@@ -135,6 +168,7 @@ def services_convert():
     def convert_services(services: List[str], convert_to: str):
         wait_applying()
 
+        token = DB.get_config_token()
         db_services = DB.get_services(with_drafts=True)
         services_to_convert = set()
         non_editable_services = set()
@@ -167,7 +201,7 @@ def services_convert():
         for service in services_to_convert:
             db_config[f"{service}_IS_DRAFT"] = "yes" if convert_to == "draft" else "no"
 
-        ret = DB.save_config(db_config, "ui", changed=True)
+        ret = DB.save_config(db_config, "ui", changed=True, config_token=token)
         if isinstance(ret, str):
             DATA["TO_FLASH"].append({"content": ret, "type": "error"})
             DATA.update({"RELOADING": False, "CONFIG_CHANGED": False})
@@ -205,12 +239,11 @@ def services_delete():
     def delete_services(services: List[str]):
         wait_applying()
 
+        token = DB.get_config_token()
         db_config = BW_CONFIG.get_config(methods=False, with_drafts=True)
         db_services = DB.get_services(with_drafts=True)
         all_drafts = True
         services_to_delete = set()
-        # Drafted autoconf services are deleted directly against the DB — save_config(method="ui")
-        # would otherwise ignore them (method mismatch) and leave the rows untouched.
         autoconf_drafts_to_delete = set()
         non_deletable_services = set()
 
@@ -239,13 +272,6 @@ def services_delete():
             DATA.update({"RELOADING": False, "CONFIG_CHANGED": False})
             return
 
-        if autoconf_drafts_to_delete:
-            err = DB.delete_services(list(autoconf_drafts_to_delete))
-            if err:
-                DATA["TO_FLASH"].append({"content": f"Failed to delete drafted autoconf services: {err}", "type": "error"})
-                DATA.update({"RELOADING": False, "CONFIG_CHANGED": False})
-                return
-
         db_config["SERVER_NAME"] = " ".join([service["id"] for service in db_services if service["id"] not in services_to_delete])
         new_env = db_config.copy()
 
@@ -254,7 +280,7 @@ def services_delete():
                 if setting.startswith(f"{service}_"):
                     del new_env[setting]
 
-        ret = BW_CONFIG.gen_conf(new_env, [], check_changes=not all_drafts)
+        ret = BW_CONFIG.gen_conf(new_env, [], check_changes=not all_drafts, config_token=token, delete_autoconf_drafts=autoconf_drafts_to_delete)
         if isinstance(ret, str):
             DATA["TO_FLASH"].append({"content": ret, "type": "error"})
             DATA.update({"RELOADING": False, "CONFIG_CHANGED": False})
@@ -311,6 +337,12 @@ def services_validate_certificate():
 @services.route("/services/<string:service>", methods=["GET", "POST"])
 @login_required
 def services_service_page(service: str):
+    if request.method == "POST":
+        if DB.readonly:
+            return handle_error("Database is in read-only mode", "services")
+        if REDACTED_FORM_FIELD in request.form:
+            return handle_error("Redacted settings cannot be saved. Reload the page with write access and try again.", "services", True)
+        token = DB.get_config_token()
     services = BW_CONFIG.get_config(global_only=True, methods=False, with_drafts=True, filtered_settings=("SERVER_NAME",))["SERVER_NAME"].split()
     service_exists = service in services
 
@@ -318,11 +350,6 @@ def services_service_page(service: str):
         return redirect(url_for("services.services_page"))
 
     if request.method == "POST":
-        if DB.readonly:
-            return handle_error("Database is in read-only mode", "services")
-        if REDACTED_FORM_FIELD in request.form:
-            return handle_error("Redacted settings cannot be saved. Reload the page with write access and try again.", "services", True)
-
         DATA.load_from_file()
 
         # Check variables
@@ -360,6 +387,12 @@ def services_service_page(service: str):
         else:
             source_services = ()
             saved_draft_keys = ()
+
+        if service == "new":
+            name = _first_service_id(variables.get("SERVER_NAME"))
+            for other in services:
+                if name and (name.startswith(f"{other}_") or other.startswith(f"{name}_")):
+                    return handle_error(f"Service IDs {name} and {other} share a settings prefix", "services")
 
         is_draft = variables.pop("IS_DRAFT", "no") == "yes"
 
@@ -487,6 +520,10 @@ def services_service_page(service: str):
                         # posted the effective fallback filename. This matters
                         # when a clone/rename creates the replacement row.
                         file_setting_names[setting] = str(metadata.get("file_name", "") or "").strip()
+            # A template change must not pin what the old template or the defaults gave: the rows stored with the
+            # "default" method are derived values, the new template and the defaults supply them again.
+            template_unchanged = db_config.get("USE_TEMPLATE", {}).get("value", "") == variables.get("USE_TEMPLATE", "") if service != "new" else True
+
             db_custom_configs = {}
             all_custom_configs = DB.get_custom_configs(with_drafts=True, as_dict=True)
             removed_custom_configs: set[str] = set()
@@ -531,8 +568,9 @@ def services_service_page(service: str):
 
                 if service != "new":
                     for setting, value in db_config.items():
-                        if setting not in variables:
-                            variables[setting] = value["value"]
+                        if setting in variables or (value.get("method") == "default" and not template_unchanged):
+                            continue
+                        variables[setting] = value["value"]
 
                 for db_custom_config, data in db_custom_configs.copy().items():
                     if data["method"] == "default" and data["template"]:
@@ -572,16 +610,13 @@ def services_service_page(service: str):
             # Skip transient/form-managed keys plus the existing blacklist.
             restore_skip = get_blacklisted_settings() | {"SERVER_NAME", "OLD_SERVER_NAME", "USE_TEMPLATE", "USE_UI"}
             if service != "new" and mode != "easy":
-                old_template = db_config.get("USE_TEMPLATE", {}).get("value", "")
-                new_template = variables.get("USE_TEMPLATE", "")
-                template_unchanged = old_template == new_template
                 for setting, value in db_config.items():
                     if setting in variables or setting in restore_skip:
                         continue
                     setting_method = value.get("method")
                     if not is_editable_method(setting_method, allow_default=False):
-                        # Don't carry old-template defaults forward when switching templates.
-                        if setting_method == "default" and value.get("template") and not template_unchanged:
+                        # Don't carry old-template values or bare defaults forward when switching templates.
+                        if setting_method == "default" and not template_unchanged:
                             continue
                         variables[setting] = value["value"]
 
@@ -780,6 +815,7 @@ def services_service_page(service: str):
                     override_method=override_method,
                     file_name_map=file_setting_names,
                     draft_settings=save_draft_settings,
+                    config_token=token,
                 )
             else:
                 operation, error = BW_CONFIG.edit_service(
@@ -791,6 +827,7 @@ def services_service_page(service: str):
                     file_name_map=file_setting_names,
                     draft_settings=save_draft_settings,
                     custom_config_changes=custom_config_changes if renamed_service else None,
+                    config_token=token,
                 )
 
             if error:
@@ -851,7 +888,6 @@ def services_service_page(service: str):
 
     mode = request.args.get("mode", "easy")
     search_type = request.args.get("type", "all")
-    template = request.args.get("template", "low")
     db_templates = DB.get_templates()
     used_dom_ids = set()
 
@@ -894,6 +930,38 @@ def services_service_page(service: str):
         db_config = DB.get_config(methods=True, with_drafts=True, service=service)
         raw_draft_config = DB.get_config(methods=True, with_drafts=True, with_setting_drafts=True, service=service)
 
+    # The template is one choice for the whole page, whatever the mode. An existing service (or the source of a clone)
+    # opens on its stored template, "" when it has none. A new service opens on `low` when it arrives on Easy and on no
+    # template when it is opened directly on Advanced or Raw. `?template=<id>` picks one, `?template=` picks none.
+    stored_template = db_config.get("USE_TEMPLATE", {}).get("value", "") if (service != "new" or clone) else ""
+    if "template" in request.args:
+        template = request.args["template"]
+        if template and (template not in db_templates or template == "ui") and template != stored_template:
+            template = stored_template if service != "new" else ""
+    elif service != "new" or clone:
+        template = stored_template
+    else:
+        template = "low" if mode == "easy" and "low" in db_templates else ""
+
+    # Advanced and Raw show what the service has once saved: the chosen template's values over the defaults and the
+    # global values. The values a service sets itself keep winning over the template.
+    template_values = {}
+    if template and template != "ui" and template in db_templates:
+        template_values = db_templates[template].get("settings", {})
+    if template != stored_template or service == "new":
+        # What the service has once the old template's rows are gone: the effective global value, else the plugin default.
+        defaults = {key: data.get("default", "") for key, data in _settings_catalog().items()}
+        if stored_template:
+            global_config = DB.get_config(global_only=True, methods=True)
+            defaults |= {
+                key: entry["value"]
+                for key, entry in global_config.items()
+                if (key in defaults or _numbered_base(key, defaults)) and isinstance(entry, dict) and "value" in entry
+            }
+        for view in (db_config, raw_draft_config):
+            if view is not None:
+                _show_template_values(view, template, template_values, stored_template, defaults, fresh=service == "new" and not clone)
+
     return render_template(
         "service_settings.html",
         config=db_config,
@@ -903,6 +971,8 @@ def services_service_page(service: str):
         mode=mode,
         type=search_type,
         current_template=template,
+        stored_template=stored_template,
+        template_values=template_values if service == "new" else {},
         raw_draft_config=raw_draft_config,
     )
 

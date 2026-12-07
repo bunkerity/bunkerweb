@@ -25,7 +25,8 @@
 {% for plugin_data in plugins.values() %}
     {% set filtered_settings = get_filtered_settings(plugin_data["settings"], (current_endpoint == "global-config" or current_endpoint == "global-settings")) %}
     {% if filtered_settings %}
-        {% for setting, setting_data in filtered_settings.items() if not setting_data.get('multiple', false) and setting not in blacklisted_settings %}
+        {# The template of a service is chosen with the selector above the modes, so its line is not part of the text. #}
+        {% for setting, setting_data in filtered_settings.items() if not setting_data.get('multiple', false) and setting not in blacklisted_settings and (setting != "USE_TEMPLATE" or current_endpoint == "global-config" or current_endpoint == "global-settings") %}
             {% set setting_config = config.get(setting, {}) %}
             {% set setting_default = setting_data.get("default", "") %}
             {% set setting_method = setting_config.get("method", "default") %}

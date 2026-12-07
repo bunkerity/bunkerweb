@@ -110,6 +110,7 @@
     "delete_instance": "Excluir Instâncias",
     "disable_totp": "Desativar TOTP",
     "download": "Download",
+    "enable_and_save": "Ativar e salvar",
     "enable_totp": "Ativar TOTP",
     "entire_config": "Configuração Completa",
     "export": "Exportar",
@@ -817,7 +818,8 @@
       "hostname_special_chars": "Apenas `/` e `:` são permitidos para especificação de protocolo/porta.",
       "multivalue_separator": "Os valores são separados por:",
       "permanent_ban": "Se marcado, o bloqueio nunca expirará até ser removido manualmente",
-      "photo_extensions": "Permitido JPG, GIF ou PNG. Tamanho máximo: 800KB."
+      "photo_extensions": "Permitido JPG, GIF ou PNG. Tamanho máximo: 800KB.",
+      "service_template": "Um modelo é um conjunto de valores padrão para este serviço. Um valor definido no serviço substitui o do modelo."
     },
     "label": {
       "2fa_code": "Código 2FA",
@@ -885,7 +887,9 @@
       "zerossl_api_retry": "Tentativas da API ZeroSSL",
       "zerossl_api_retry_delay": "Atraso de Tentativa da API ZeroSSL",
       "zerossl_api_connect_timeout": "Tempo Limite de Conexão da API ZeroSSL",
-      "zerossl_api_max_time": "Tempo Máximo da API ZeroSSL"
+      "zerossl_api_max_time": "Tempo Máximo da API ZeroSSL",
+      "service_template": "Modelo",
+      "no_template": "Sem modelo"
     },
     "placeholder": {
       "2fa_code": "Digite o código",
@@ -994,6 +998,8 @@
       "delete_step_name_label": "Passo",
       "delete_template_global_usage": "Usado pelas configurações globais",
       "delete_template_services_list": "Usado pelos serviços: {{services}}",
+      "enable_proxy_protocol": "Com o protocolo PROXY ativado, o BunkerWeb recusa todas as conexões que não começam com um cabeçalho do protocolo PROXY. Se nenhum balanceador de carga ou proxy na frente do BunkerWeb enviar esse cabeçalho, todos os seus serviços param de responder, inclusive esta interface web quando acessada pelo BunkerWeb.",
+      "enable_proxy_protocol_hint": "Ative somente se todos os clientes chegarem ao BunkerWeb por meio de um balanceador de carga ou proxy desse tipo.",
       "fetch_global_settings_bold": "Isso buscará as configurações globais e as aplicará ao template atual.",
       "fetch_global_settings_point_1": "Somente as configurações presentes neste template são atualizadas.",
       "fetch_global_settings_point_2": "Valores idênticos aos padrões são ignorados.",
@@ -1022,11 +1028,16 @@
       "crowdsec_unban_error": "Não foi possível carregar as decisões do CrowdSec para {{ip}}",
       "crowdsec_unban_management_missing": "As credenciais de gerenciamento do CrowdSec estão ausentes em: {{connections}}",
       "crowdsec_unban_unavailable": "Não foi possível verificar estas conexões do CrowdSec: {{connections}}",
-      "update_filtered_duration_alert": "Selecione uma nova duração para todos os {{count}} bloqueios correspondentes:"
+      "update_filtered_duration_alert": "Selecione uma nova duração para todos os {{count}} bloqueios correspondentes:",
+      "template_change": "Alterar o modelo deste serviço de \"{{previous}}\" para \"{{next}}\"? As configurações que o serviço não define por conta própria assumirão os valores de \"{{next}}\".",
+      "template_change_none": "Remover o modelo \"{{previous}}\" deste serviço? As configurações que o serviço não define por conta própria assumirão seus valores padrão.",
+      "template_change_discard": "A página é recarregada para este modelo. Os valores digitados e não salvos são perdidos.",
+      "template_reload": "A página é recarregada para mostrar o modelo selecionado neste modo: {{next}}."
     },
     "button": {
       "fetch_global_settings_confirm": "Aplicar configurações globais",
-      "reset_template_confirm": "Redefinir Configuração do Modelo"
+      "reset_template_confirm": "Redefinir Configuração do Modelo",
+      "template_change_confirm": "Alterar o modelo"
     },
     "section": {
       "ban_details": "Detalhes do Bloqueio",
@@ -1046,6 +1057,7 @@
       "delete_step": "Excluir passo",
       "delete_template": "Excluir modelos",
       "edit_template": "Editar modelo: {{name}}",
+      "enable_proxy_protocol": "Ativar o protocolo PROXY?",
       "fetch_global_settings": "Aplicar configurações globais?",
       "export_services": "Exportar serviços",
       "from_plugin": "do Plugin",
@@ -1057,7 +1069,8 @@
       "recovery_codes": "Códigos de Recuperação",
       "reset_template_config": "Redefinir Configuração do Modelo?",
       "server_name_not_unique": "Nome do Servidor não é Único",
-      "update_duration": "Atualizar Duração do Bloqueio"
+      "update_duration": "Atualizar Duração do Bloqueio",
+      "template_change": "Alterar o modelo?"
     }
   },
   "mode": {
@@ -1439,7 +1452,8 @@
     "unique_server_name": "Nome do Servidor Único",
     "up": "Ativo",
     "yes": "Sim",
-    "not_applicable": "N/D"
+    "not_applicable": "N/D",
+    "template_required": "O modo fácil precisa de um modelo. Escolha um no seletor de modelo acima ou edite este serviço no modo avançado ou bruto. Nada é salvo a partir do modo fácil até que um modelo seja escolhido."
   },
   "step": {
     "next": "Próximo",
@@ -1976,7 +1990,8 @@
     "zerossl_api_retry_delay": "Atraso em segundos entre tentativas da API ZeroSSL.",
     "zerossl_api_connect_timeout": "Tempo limite de conexão em segundos para chamadas da API ZeroSSL.",
     "zerossl_api_max_time": "Tempo total máximo em segundos para cada requisição da API ZeroSSL.",
-    "readonly_mode": "Esta ação não é permitida no modo de somente leitura."
+    "readonly_mode": "Esta ação não é permitida no modo de somente leitura.",
+    "template_selector_locked": "O modelo deste serviço é gerenciado via {{method}} e não pode ser alterado aqui."
   },
   "totp": {
     "prompt": "Por favor, insira seu código TOTP."

@@ -17,7 +17,7 @@ from re import DOTALL, IGNORECASE, Match, compile as re_compile, escape, error a
 from sys import argv, path as sys_path
 from threading import RLock, local
 from traceback import format_exc
-from typing import Any, Callable, Dict, List, Literal, NoReturn, Optional, Sequence, Set, Tuple, TypeVar, Union
+from typing import Any, Callable, Dict, List, Literal, Mapping, NoReturn, Optional, Sequence, Set, Tuple, TypeVar, Union
 from time import sleep
 from unicodedata import combining, normalize
 from uuid import uuid4
@@ -54,6 +54,7 @@ for deps_path in [os_join(sep, "usr", "share", "bunkerweb", *paths) for paths in
         sys_path.append(deps_path)
 
 from common_utils import bytes_hash, create_plugin_tar_gz, has_embedded_newline, is_valid_host, parse_duration  # type: ignore
+from reload_outcome import LEGACY_HOST, OMITTED_HOST, PSEUDO_HOSTS, normalize_host, parse_failover_message, render_failover_message  # type: ignore
 
 from pymysql import install_as_MySQLdb
 from sqlalchemy import (
@@ -188,6 +189,34 @@ def _collation_key(value: str) -> str:
 # special is that it cannot be deleted, which is enforced separately and deliberately not
 # by this set.
 EDITABLE_METHODS = frozenset({"ui", "api", "wizard"})
+
+# Returned (never raised) by save_config when the stored configuration is no longer the one the caller read: callers match "modified by another change".
+STALE_CONFIG_MESSAGE = "The configuration was modified by another change while this one was being prepared, nothing was saved. Reload it and try again"
+
+
+def _lock_refusal(error: BaseException) -> str:
+    """The retryable refusal a save returns when another writer holds a lock it needs (callers match "modified by another change")."""
+    return f"The configuration was being modified by another change, nothing was saved ({error.__class__.__name__}). Try again"
+
+
+def _refuse_lock_conflicts(save: Callable[..., T]) -> Callable[..., T]:
+    """Turn a deadlock or lock wait timeout raised anywhere inside a guarded ``save_config`` into the retryable refusal.
+
+    Guarded: a save with a ``config_token`` or ``partial=True``, both of which take the config write lock. Nothing is
+    written when the engine aborts the transaction, so the caller can simply retry. Every other error, and every error of
+    an unguarded save (scheduler, autoconf, bwcli), propagates untouched.
+    """
+
+    @wraps(save)
+    def wrapper(self: "Database", *args, **kwargs):
+        try:
+            return save(self, *args, **kwargs)
+        except DatabaseError as e:
+            if (kwargs.get("config_token") is None and not kwargs.get("partial")) or not self._is_lock_conflict(e):
+                raise
+            return _lock_refusal(e)
+
+    return wrapper
 
 
 def retry_on_transient_db_errors(func: Callable[..., T]) -> Callable[..., T]:
@@ -823,23 +852,41 @@ class Database:
         if fallback and not self.database_uri_readonly:
             raise ValueError("The fallback parameter is set to True but the read-only database URI is not set")
 
-        self.sql_engine.dispose(close=True)
-        self.sql_engine = self._create_engine(self.database_uri_readonly if fallback else self.database_uri, **kwargs)
+        engine = self._create_engine(self.database_uri_readonly if fallback else self.database_uri, **kwargs)
+        try:
+            with engine.connect() as conn:
+                if fallback or readonly:
+                    conn.execute(text("SELECT 1"))
+                else:
+                    table_name = uuid4().hex
+                    conn.execute(text(f"CREATE TABLE IF NOT EXISTS test_{table_name} (id INT PRIMARY KEY)"))
+                    conn.execute(text(f"DROP TABLE IF EXISTS test_{table_name}"))
+        except BaseException:
+            engine.dispose()
+            raise
 
+        # Keep the working reader available until the candidate connection passes its probe.
         with LOCK:
-            if self._session_factory is not None:
-                self._session_factory.remove()
-            self._session_factory = scoped_session(sessionmaker(bind=self.sql_engine, autoflush=True, expire_on_commit=False))
+            old_engine = self.sql_engine
+            self._session_factory = scoped_session(sessionmaker(bind=engine, autoflush=True, expire_on_commit=False))
+            self.sql_engine = engine
+            old_engine.dispose()
 
-        if fallback or readonly:
-            with self.sql_engine.connect() as conn:
-                conn.execute(text("SELECT 1"))
+    def recover_write_access(self) -> None:
+        """Retry the configured primary at most once per minute after a read-only transition."""
+        if not self.readonly or not self.database_uri or not LOCK.acquire(blocking=False):
             return
-
-        table_name = uuid4().hex
-        with self.sql_engine.connect() as conn:
-            conn.execute(text(f"CREATE TABLE IF NOT EXISTS test_{table_name} (id INT PRIMARY KEY)"))
-            conn.execute(text(f"DROP TABLE IF EXISTS test_{table_name}"))
+        try:
+            if not self.readonly or (self.last_connection_retry and datetime.now().astimezone() - self.last_connection_retry < timedelta(minutes=1)):
+                return
+            try:
+                self.retry_connection(log=False)
+            except (SQLAlchemyError, OSError):
+                return
+            self.readonly = False
+            self.logger.info("Database write access restored")
+        finally:
+            LOCK.release()
 
     @contextmanager
     def _db_session(self) -> Any:
@@ -871,7 +918,7 @@ class Database:
                                 self.retry_connection(fallback=True, pool_timeout=1)
                             self.retry_connection(fallback=True, log=False)
                     self.readonly = True
-            elif isinstance(e, (ConnectionRefusedError, OperationalError)) and self.database_uri_readonly:
+            elif isinstance(e, (ConnectionRefusedError, OperationalError)) and self.database_uri_readonly and not self._is_lock_conflict(e):
                 self.logger.warning("Can't connect to the database, falling back to read-only one ...")
                 with LOCK:
                     with suppress(OperationalError, DatabaseError):
@@ -1068,6 +1115,72 @@ class Database:
                     setattr(metadata, key, value)
                 session.commit()
             except BaseException as e:
+                return str(e)
+
+        return ""
+
+    def record_reload_outcome(self, results: Mapping[str, Optional[str]], *, fleet: bool = False) -> str:
+        """Fold what instances answered to a reload into the failover banner, atomically.
+
+        `results` maps each key to `None` (cleared) or its message. The banner is a per-host map kept in
+        `failover_message`: a `None` drops the entry, a message sets it, and a key that is not in `results`
+        (unreachable or busy host, no verdict) keeps whatever it had. Keys are instance hostnames, or the
+        scheduler pseudo-host `(scheduler)` for retry state that has no single owner.
+
+        One transaction, and its FIRST statement writes the metadata row: that takes the row lock on
+        PostgreSQL/MariaDB/MySQL and SQLite's write lock before anything is read (SQLite has no
+        FOR UPDATE, and a deferred transaction that reads first can only fail to upgrade). Two
+        reloads finishing together therefore serialise instead of each overwriting the other's
+        verdict from a stale read.
+
+        `fleet=True` says the reload went to the whole fleet. Only then does the method also forget
+        refusals of hosts that are no longer instances (nothing will ever report on them again), and
+        end a legacy entry -- text from before the per-host format that could not be split into
+        hosts -- once EVERY known instance accepted. A per-host success never removes it. Pseudo-host
+        entries are never pruned by a fleet round: only an explicit `None` ends the scheduler entry.
+        """
+        if not results:
+            return ""
+        results = {normalize_host(host): message for host, message in results.items()}
+
+        with self._db_session() as session:
+            if self.readonly:
+                return "The database is read-only, the changes will not be saved"
+
+            try:
+                session.execute(db_update(Metadata).where(Metadata.id == 1).values(failover=Metadata.failover))
+                row = session.execute(db_select(Metadata.failover, Metadata.failover_message).where(Metadata.id == 1).with_for_update()).first()
+                if row is None:
+                    return "The metadata are not set yet, try again"
+
+                # A message under a cleared flag is not a state (and the old overwrite never left one).
+                stored = (row[1] or "") if row[0] else ""
+                entries = parse_failover_message(stored)
+                if entries is None:
+                    entries = {LEGACY_HOST: stored}
+                # The count of instances left out is rebuilt by each render, never carried as an entry.
+                entries.pop(OMITTED_HOST, None)
+                before = dict(entries)
+
+                for host, message in results.items():
+                    if message is None:
+                        entries.pop(host, None)
+                    else:
+                        entries[host] = message
+
+                if fleet:
+                    known = {normalize_host(hostname) for hostname in session.scalars(db_select(Instances.hostname))}
+                    if known:
+                        for host in [host for host in entries if host not in PSEUDO_HOSTS and host not in known]:
+                            del entries[host]
+                        if known.issubset(host for host, message in results.items() if message is None):
+                            entries.pop(LEGACY_HOST, None)
+
+                # Re-rendering only when something moved keeps an untouched legacy text byte for byte.
+                rendered = stored if entries == before else render_failover_message(entries)
+                session.execute(db_update(Metadata).where(Metadata.id == 1).values(failover=bool(entries), failover_message=rendered))
+                session.commit()
+            except Exception as e:
                 return str(e)
 
         return ""
@@ -2085,6 +2198,81 @@ class Database:
                 defaults[(ts.setting_id, ts.suffix or 0)] = ts.default
         return multiple, defaults
 
+    @staticmethod
+    def _config_token_of(session) -> str:
+        """Return a digest of every row a ui/api save may delete or rewrite: the services and the settings of the editable methods."""
+        digest = sha256()
+        for query in (
+            session.query(Services.id, Services.method, Services.is_draft).filter(Services.method.in_(EDITABLE_METHODS)).order_by(Services.id),
+            session.query(
+                Services_settings.service_id,
+                Services_settings.setting_id,
+                Services_settings.suffix,
+                Services_settings.value,
+                Services_settings.file_name,
+                Services_settings.method,
+                Services_settings.is_draft,
+            )
+            .filter(Services_settings.method.in_(EDITABLE_METHODS))
+            .order_by(Services_settings.service_id, Services_settings.setting_id, Services_settings.suffix),
+            session.query(
+                Global_values.setting_id,
+                Global_values.suffix,
+                Global_values.value,
+                Global_values.file_name,
+                Global_values.method,
+                Global_values.is_draft,
+            )
+            .filter(Global_values.method.in_(EDITABLE_METHODS))
+            .order_by(Global_values.setting_id, Global_values.suffix),
+        ):
+            for row in query:
+                digest.update(repr(tuple(row)).encode("utf-8", "surrogatepass"))
+            digest.update(b"\x00")
+        return digest.hexdigest()
+
+    def get_config_token(self) -> str:
+        """Return the version of the configuration a ui/api caller is about to read.
+
+        Read it BEFORE the snapshot the save is built from, and hand it to ``save_config(config_token=...)``: the
+        save is refused when the stored configuration no longer matches it. A change committed between the token
+        and the snapshot only makes the save refuse needlessly, never apply a stale one. The token covers the rows
+        owned by ui, api and wizard (what such a save can delete or rewrite); scheduler, autoconf and manual rows,
+        custom configs and the job cache do not move it.
+        """
+        with self._db_session() as session:
+            return self._config_token_of(session)
+
+    @staticmethod
+    def _is_lock_conflict(error: BaseException) -> bool:
+        """Tell a lock wait timeout or a deadlock (another writer holds the lock) from every other database error.
+
+        MariaDB/MySQL 1205 and 1213, PostgreSQL SQLSTATE 55P03 and 40P01, SQLite "database is locked". A read-only
+        primary or a lost connection is not one: those must reach ``_db_session`` to flip ``readonly`` and fall back.
+        Only the driver error is read: ``str(error)`` of SQLAlchemy also holds the bound SQL values.
+        """
+        orig = getattr(error, "orig", None)
+        args = getattr(orig, "args", None)
+        return (
+            (bool(args) and args[0] in (1205, 1213))
+            or (getattr(orig, "pgcode", None) or getattr(orig, "sqlstate", None)) in ("55P03", "40P01")
+            or (orig is not None and "database is locked" in str(orig))
+        )
+
+    def _lock_config_writes(self, session) -> bool:
+        """Serialise the token check and the write of every save that carries a token or is partial, across processes and hosts.
+
+        MariaDB, MySQL and PostgreSQL lock the metadata row until the transaction ends, and the locking read sees the
+        latest commit. SQLite has no row lock: a write that matches no row takes its database-wide write lock, as
+        ``_read_global_rows_locked`` does. Assumes the metadata row exists (else nothing is locked: return False) and
+        that this transaction read nothing before (every ``_db_session`` block starts a fresh one).
+        """
+        if self.sql_engine.dialect.name == "sqlite":
+            session.execute(db_update(Metadata).where(false()).values(id=Metadata.id))
+            return True
+        return session.query(Metadata.id).filter_by(id=1).with_for_update().first() is not None
+
+    @_refuse_lock_conflicts
     def save_config(
         self,
         config: Dict[str, Any],
@@ -2100,10 +2288,19 @@ class Database:
         retry_on_conflict: bool = True,
         rename: Optional[Tuple[str, str]] = None,
         custom_config_changes: Optional[List[Dict[str, Any]]] = None,
+        config_token: Optional[str] = None,
+        delete_autoconf_drafts: Optional[Set[str]] = None,
     ) -> Union[str, Set[str]]:
         """Save the config in the database.
 
         Args:
+            delete_autoconf_drafts: Explicit draft autoconf services to remove alongside a guarded UI service deletion.
+            config_token: The ``get_config_token()`` read before the snapshot ``config`` was built from. When given,
+                          the save takes the write lock first and returns ``STALE_CONFIG_MESSAGE`` without writing
+                          anything if the ui/api-owned rows changed since: a snapshot older than the stored
+                          configuration would delete a service created in between, with its custom configs and
+                          job cache, and revert what another save changed. Callers that send a deliberate
+                          full replacement (scheduler, autoconf, bwcli, restores) pass none and are unaffected.
             skip_service_management: When True, the entire service-management block is
                                      skipped — service settings cleanup, the SERVER_NAME
                                      reconciliation that adds/draftifies/deletes Services
@@ -2121,6 +2318,9 @@ class Database:
                      ever written: global rows missing from it are kept, not deleted, and an
                      empty ``config`` saves nothing. Meant for global-only callers: pair it
                      with ``skip_service_management``.
+                     It takes the same write lock as a save with a ``config_token``, without
+                     comparing one, so it cannot interleave with such a save; a lock conflict
+                     at any point returns the retryable "modified by another change" message.
             explicit_keys: Raw environment/variables keys explicitly declared by the
                            caller (e.g. Configurator.explicit_keys), service-prefixed
                            and suffixed forms included. Only consulted when
@@ -2151,6 +2351,8 @@ class Database:
         # on purpose: this carries every setting of every service, and only its own keys are ever
         # removed, never a value mutated in place.
         retry_config = config
+        if delete_autoconf_drafts and (method != "ui" or config_token is None or partial or skip_service_management or "SERVER_NAME" not in config):
+            return "Deleting drafted autoconf services requires a guarded UI service save"
         config = config.copy()
         draft_settings = {key: value for key, value in (draft_settings or {}).items() if isinstance(key, str) and (isinstance(value, bool) or value is None)}
         to_put = []
@@ -2262,6 +2464,27 @@ class Database:
             if self.readonly:
                 return "The database is read-only, the changes will not be saved"
 
+            if config_token is not None or partial:
+                # Lock first, then compare: a save that committed while this one waited for the lock is seen. Nothing
+                # is read or written before this point, so refusing here leaves no partial effect behind. A partial
+                # save carries no token (it writes only the keys it posts) but takes the same lock, so a tokened save
+                # that already passed its compare cannot write its older snapshot back over the keys it patches.
+                try:
+                    locked = self._lock_config_writes(session)
+                    current_token = self._config_token_of(session) if config_token is not None and locked else None
+                except DatabaseError as e:
+                    if not self._is_lock_conflict(e):
+                        raise  # read-only primary, lost connection ...: `_db_session` handles them as for any failed write
+                    session.rollback()  # lock wait timeout or deadlock: another save holds the lock
+                    return _lock_refusal(e)
+                if config_token is not None:
+                    if not locked:
+                        session.rollback()
+                        return "The configuration was being modified by another change, nothing was saved (the metadata are not set yet). Try again"
+                    if current_token != config_token:
+                        session.rollback()
+                        return STALE_CONFIG_MESSAGE
+
             # Under a partial save ``config`` becomes the merged context (stored rows + posted keys):
             # it only feeds decisions (active template, anchored slots). Every write goes through
             # ``posted_keys``, so a stored row that was not posted is never read as a value to write.
@@ -2277,7 +2500,7 @@ class Database:
                     rename_error = self._rename_service_rows(session, *rename)
                 except BaseException as e:
                     session.rollback()
-                    return str(e)
+                    return _lock_refusal(e) if (config_token is not None or partial) and self._is_lock_conflict(e) else str(e)
                 if rename_error:
                     return rename_error
 
@@ -2317,6 +2540,8 @@ class Database:
                 # a success-shaped result when a rename was requested.
                 if rename:
                     return f"Configuration save aborted, service {rename[0]} was not renamed"
+                if delete_autoconf_drafts:
+                    return "Configuration save aborted, no services were deleted"
                 return changed_plugins
 
             self.logger.debug(f"Saving config for method {method}")
@@ -2499,6 +2724,12 @@ class Database:
 
                     services = [service for service in services if service]  # Clean up empty strings
 
+                    if delete_autoconf_drafts:
+                        # Autoconf rows are outside the UI snapshot token. Lock their current state through deletion.
+                        drafts = session.query(Services.id).filter(Services.id.in_(delete_autoconf_drafts)).filter_by(method="autoconf", is_draft=True)
+                        if {row.id for row in drafts.with_for_update()} != delete_autoconf_drafts or not delete_autoconf_drafts.isdisjoint(services):
+                            return STALE_CONFIG_MESSAGE
+
                     # Only meaningful for the autoconf method.
                     disable_cleanup = disable_cleanup and method == "autoconf"
 
@@ -2540,6 +2771,8 @@ class Database:
                                 for service in db_services
                                 if (service.method == method or (service.method in ("ui", "api") and method in ("ui", "api"))) and service.id not in services
                             ]
+                            if delete_autoconf_drafts:
+                                missing_ids.extend(delete_autoconf_drafts)
 
                         if missing_ids:
                             # When AUTOCONF_DISABLE_CLEANUP is on, convert removed autoconf services to draft
@@ -3429,11 +3662,14 @@ class Database:
             except (IntegrityError, _SlotLockConflict) as e:
                 session.rollback()
                 if not retry_on_conflict:
+                    cause = e.__cause__
+                    if (config_token is not None or partial) and isinstance(e, _SlotLockConflict) and cause is not None and self._is_lock_conflict(cause):
+                        return _lock_refusal(cause)
                     return str(e)
                 conflict = str(e)
             except BaseException as e:
                 session.rollback()
-                return str(e)
+                return _lock_refusal(e) if (config_token is not None or partial) and self._is_lock_conflict(e) else str(e)
 
         if conflict is not None:
             # Another writer inserted rows we had read as missing, between our read and our flush —
@@ -3457,6 +3693,8 @@ class Database:
                 retry_on_conflict=False,
                 rename=rename,
                 custom_config_changes=custom_config_changes,
+                config_token=config_token,
+                delete_autoconf_drafts=delete_autoconf_drafts,
             )
 
         return changed_plugins
@@ -4697,6 +4935,7 @@ class Database:
         only_clear_metadata: bool = False,
         per_plugin_commit: bool = True,
         preserve_ids: Optional[Set[str]] = None,
+        staging_root: Optional[Path] = None,
     ) -> str:
         """Update external plugins from the database"""
         to_put = []
@@ -4884,6 +5123,16 @@ class Database:
                     .filter_by(id=plugin["id"])
                     .first()
                 )
+
+                if staging_root is not None:
+                    plugin_path = staging_root / plugin["id"]
+                else:
+                    plugin_path = Path(sep, "var", "tmp", "bunkerweb", "ui", plugin["id"])
+                    if not plugin_path.is_dir():
+                        installed_root = Path(sep, "etc", "bunkerweb")
+                        if _type != "external":
+                            installed_root = installed_root / "pro"
+                        plugin_path = installed_root / "plugins" / plugin["id"]
 
                 if db_plugin:
                     if plugin["method"] not in (db_plugin.method, "autoconf"):
@@ -5141,17 +5390,6 @@ class Database:
                                 session.query(Jobs_runs).filter(Jobs_runs.job_name == job["name"]).delete()
                                 session.query(Jobs_cache).filter(Jobs_cache.job_name == job["name"]).delete()
                                 session.query(Jobs).filter(Jobs.name == job["name"]).update(updates)
-
-                    plugin_path = Path(sep, "var", "tmp", "bunkerweb", "ui", plugin["id"])
-                    plugin_path = (
-                        plugin_path
-                        if plugin_path.is_dir()
-                        else (
-                            Path(sep, "etc", "bunkerweb", "plugins", plugin["id"])
-                            if _type == "external"
-                            else Path(sep, "etc", "bunkerweb", "pro", "plugins", plugin["id"])
-                        )
-                    )
 
                     path_ui = plugin_path.joinpath("ui")
 
@@ -5572,17 +5810,6 @@ class Database:
                     job["reload"] = job.get("reload", False)
                     job["run_async"] = job.pop("async", False)
                     local_to_put.append(Jobs(plugin_id=plugin["id"], **job))
-
-                plugin_path = Path(sep, "var", "tmp", "bunkerweb", "ui", plugin["id"])
-                plugin_path = (
-                    plugin_path
-                    if plugin_path.is_dir()
-                    else (
-                        Path(sep, "etc", "bunkerweb", "plugins", plugin["id"])
-                        if _type == "external"
-                        else Path(sep, "etc", "bunkerweb", "pro", "plugins", plugin["id"])
-                    )
-                )
 
                 if page:
                     path_ui = plugin_path.joinpath("ui")
@@ -6257,8 +6484,10 @@ class Database:
 
             # What each row holds before the delete: a value that cannot be stored keeps the last one that worked.
             previous = {
-                row.hostname: {"name": row.name, "port": row.port, "https_port": row.https_port, "server_name": row.server_name}
-                for row in session.query(Instances.hostname, Instances.name, Instances.port, Instances.https_port, Instances.server_name)
+                row.hostname: row._mapping
+                for row in session.query(
+                    Instances.hostname, Instances.name, Instances.port, Instances.https_port, Instances.server_name, Instances.listen_https
+                )
             }
 
             def usable(hostname: str, column: str, label: str, value: Any, default: Any, is_valid: Callable[[Any], bool]) -> Any:
@@ -6284,14 +6513,19 @@ class Database:
                 env = instance["env"]
                 name = usable(hostname, "name", "name", instance.get("name", "manual instance"), "manual instance", self.is_text)
                 port = self.parse_port(usable(hostname, "port", "API_HTTP_PORT", env.get("API_HTTP_PORT", 5000), 5000, is_port))
-                https_port = self.parse_port(usable(hostname, "https_port", "API_HTTPS_PORT", env.get("API_HTTPS_PORT", 5443), 5443, is_port))
+                # The scheduler copies only global HTTP settings. Each row keeps its own TLS endpoint.
+                stored = previous.get(hostname, {}) if method == "scheduler" else {}
+                listen_https = env["API_LISTEN_HTTPS"] == "yes" if "API_LISTEN_HTTPS" in env else stored.get("listen_https", False)
+                https_port = self.parse_port(
+                    usable(hostname, "https_port", "API_HTTPS_PORT", env.get("API_HTTPS_PORT", stored.get("https_port", 5443)), 5443, is_port)
+                )
                 server_name = usable(hostname, "server_name", "API_SERVER_NAME", env.get("API_SERVER_NAME", "bwapi"), "bwapi", self.is_text)
 
                 db_instance = session.query(Instances).filter_by(hostname=hostname).first()
                 if db_instance is not None:
                     db_instance.name = name
                     db_instance.port = port
-                    db_instance.listen_https = env.get("API_LISTEN_HTTPS", "no") == "yes"
+                    db_instance.listen_https = listen_https
                     db_instance.https_port = https_port
                     db_instance.server_name = server_name
                     db_instance.type = instance.get("type", "static")
@@ -6306,7 +6540,7 @@ class Database:
                         hostname=hostname,
                         name=name,
                         port=port,
-                        listen_https=env.get("API_LISTEN_HTTPS", "no") == "yes",
+                        listen_https=listen_https,
                         https_port=https_port,
                         server_name=server_name,
                         type=instance.get("type", "static"),

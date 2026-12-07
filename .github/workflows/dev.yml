@@ -7,6 +7,9 @@ on:
     branches: [dev]
   workflow_dispatch:
 
+# One run at a time (a queued run waits, none is cancelled half-way): overlapping runs would test and push each other's images under :dev.
+concurrency: dev-tests
+
 jobs:
   plumber:
     uses: ./.github/workflows/plumber.yml

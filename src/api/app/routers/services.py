@@ -1,6 +1,7 @@
 from contextlib import suppress
 from functools import wraps
-from typing import Any, Callable, Dict, Optional
+from time import sleep
+from typing import Any, Callable, Dict, Optional, Tuple
 
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import JSONResponse
@@ -21,9 +22,32 @@ from ..schemas import ServiceCreateRequest, ServiceUpdateRequest
 
 router = APIRouter(prefix="/services", tags=["services"])
 
+STALE_RETRIES = 3
+
+
+def _retry_when_stale(handler: Callable[..., JSONResponse]) -> Callable[..., JSONResponse]:
+    """Run a handler again, from a fresh snapshot, while its save is refused because another change landed first.
+
+    The handler is rebuilt from scratch each time (snapshot, validation, save), so a retry never reuses stale data. After
+    `STALE_RETRIES` refusals the 409 reaches the caller, who can send the request again.
+    """
+
+    @wraps(handler)
+    def wrapper(*args, **kwargs) -> JSONResponse:
+        for attempt in range(1, STALE_RETRIES + 1):
+            response = handler(*args, **kwargs)
+            if response.status_code != 409 or attempt == STALE_RETRIES:
+                return response
+            sleep(0.05 * attempt)
+
+    return wrapper
+
 
 def _refuse_masked_variables(handler: Callable[..., JSONResponse]) -> Callable[..., JSONResponse]:
-    """Refuse, before anything is read or written, a variable that is the mask a read returned for a secret."""
+    """Refuse, before anything is read or written, a variable that is the mask a read returned for a secret.
+
+    It wraps `_retry_when_stale`, so the check runs once per request, not once per retry.
+    """
 
     @wraps(handler)
     def wrapper(*args, **kwargs) -> JSONResponse:
@@ -116,18 +140,24 @@ def get_service(request: Request, service: str, full: bool = False, methods: boo
     return JSONResponse(status_code=200, content={"status": "success", "service": service, "config": conf})
 
 
-def _full_config_snapshot() -> Dict[str, Any]:
-    """Return a full config snapshot (global + services) as flat dict of values only."""
-    return get_db().get_non_default_settings(methods=False, with_drafts=True)
+def _full_config_snapshot() -> Tuple[str, Dict[str, Any]]:
+    """Return the version token of the stored config and a full snapshot (global + services) as flat dict of values only.
+
+    The token is read first: a change that lands between the two only makes the save refuse, it never lets a stale one through.
+    """
+    db = get_db()
+    return db.get_config_token(), db.get_non_default_settings(methods=False, with_drafts=True)
 
 
-def _persist_config(config: Dict[str, Any], rename: Optional[tuple[str, str]] = None) -> JSONResponse:
-    kwargs = {"changed": True}
+def _persist_config(config: Dict[str, Any], token: str, rename: Optional[tuple[str, str]] = None) -> JSONResponse:
+    kwargs = {"changed": True, "config_token": token}
     if rename is not None:
         kwargs["rename"] = rename
     ret = get_db().save_config(config, "api", **kwargs)
 
     if isinstance(ret, str):
+        if "modified by another change" in ret:
+            return JSONResponse(status_code=409, content={"status": "error", "message": ret})
         code = 400 if ("read-only" in ret or "already exists" in ret or "doesn't exist" in ret) else 500
         return JSONResponse(status_code=code, content={"status": "error", "message": ret})
     return JSONResponse(status_code=200, content={"status": "success", "changed_plugins": sorted(list(ret))})
@@ -151,13 +181,14 @@ def _service_method(service: str) -> Optional[str]:
 
 @router.post("", dependencies=[Depends(guard)])
 @_refuse_masked_variables
+@_retry_when_stale
 def create_service(req: ServiceCreateRequest) -> JSONResponse:
     """Create a new service with the specified configuration.
 
     Args:
         req: Service creation request with server_name, variables, and draft status
     """
-    conf = _full_config_snapshot()
+    token, conf = _full_config_snapshot()
     name = req.server_name.split(" ")[0].strip()
     if not name:
         return JSONResponse(status_code=422, content={"status": "error", "message": "server_name is required"})
@@ -166,6 +197,10 @@ def create_service(req: ServiceCreateRequest) -> JSONResponse:
     existing = set((conf.get("SERVER_NAME", "") or "").split())
     if name in existing:
         return JSONResponse(status_code=400, content={"status": "error", "message": f"Service {name} already exists"})
+
+    for other in existing:
+        if name.startswith(f"{other}_") or other.startswith(f"{name}_"):
+            return JSONResponse(status_code=400, content={"status": "error", "message": f"Service IDs {name} and {other} share a settings prefix"})
 
     # Draft flag
     conf[f"{name}_IS_DRAFT"] = "yes" if req.is_draft else "no"
@@ -194,11 +229,12 @@ def create_service(req: ServiceCreateRequest) -> JSONResponse:
 
     conf["SERVER_NAME"] = " ".join(sorted(existing | {name}))
 
-    return _persist_config(conf)
+    return _persist_config(conf, token)
 
 
 @router.patch("/{service}", dependencies=[Depends(guard)])
 @_refuse_masked_variables
+@_retry_when_stale
 def update_service(service: str, req: ServiceUpdateRequest) -> JSONResponse:
     """Update an existing service's configuration.
 
@@ -207,7 +243,7 @@ def update_service(service: str, req: ServiceUpdateRequest) -> JSONResponse:
         req: Update request with new server_name, variables, and draft status
     """
     db = get_db()
-    conf = _full_config_snapshot()
+    token, conf = _full_config_snapshot()
     services_list = (conf.get("SERVER_NAME", "") or "").split()
     if service not in services_list:
         return JSONResponse(status_code=404, content={"status": "error", "message": f"Service {service} not found"})
@@ -280,17 +316,18 @@ def update_service(service: str, req: ServiceUpdateRequest) -> JSONResponse:
             continue
         conf[f"{target}_{k}"] = "" if v is None else v
 
-    return _persist_config(conf, rename=rename)
+    return _persist_config(conf, token, rename=rename)
 
 
 @router.delete("/{service}", dependencies=[Depends(guard)])
+@_retry_when_stale
 def delete_service(service: str) -> JSONResponse:
     """Delete a service and all its configuration.
 
     Args:
         service: Service identifier to delete
     """
-    conf = _full_config_snapshot()
+    token, conf = _full_config_snapshot()
     services_list = (conf.get("SERVER_NAME", "") or "").split()
     if service not in services_list:
         return JSONResponse(status_code=404, content={"status": "error", "message": f"Service {service} not found"})
@@ -304,10 +341,11 @@ def delete_service(service: str) -> JSONResponse:
         if key.startswith(f"{service}_"):
             conf.pop(key)
 
-    return _persist_config(conf)
+    return _persist_config(conf, token)
 
 
 @router.post("/{service}/convert", dependencies=[Depends(guard)])
+@_retry_when_stale
 def convert_service(service: str, convert_to: str = Query(..., pattern="^(online|draft)$")) -> JSONResponse:
     """Convert a service between online and draft status.
 
@@ -315,7 +353,7 @@ def convert_service(service: str, convert_to: str = Query(..., pattern="^(online
         service: Service identifier
         convert_to: Target status ("online" or "draft")
     """
-    conf = _full_config_snapshot()
+    token, conf = _full_config_snapshot()
     services_list = (conf.get("SERVER_NAME", "") or "").split()
     to_convert = [s for s in (service,) if s in services_list]
     if not to_convert:
@@ -323,4 +361,4 @@ def convert_service(service: str, convert_to: str = Query(..., pattern="^(online
     to_val = "no" if convert_to == "online" else "yes"
     for s in to_convert:
         conf[f"{s}_IS_DRAFT"] = to_val
-    return _persist_config(conf)
+    return _persist_config(conf, token)

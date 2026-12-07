@@ -3,6 +3,8 @@
 # Source the utils helper script
 # shellcheck disable=SC1091
 source /usr/share/bunkerweb/helpers/utils.sh
+# shellcheck disable=SC1091
+source /usr/share/bunkerweb/scripts/safe-fs.sh
 
 # Get the highest Python version available and export it
 PYTHON_BIN=$(get_python_bin)
@@ -53,9 +55,9 @@ EOF
 function write_tmp_env_file() {
     local tmp_env_path="$1"
     local tmp_env_content="$2"
-    printf "%s\n" "$tmp_env_content" > "$tmp_env_path"
-    chown root:nginx "$tmp_env_path"
-    chmod 660 "$tmp_env_path"
+    # /var/tmp/bunkerweb is nginx's and nginx can swap the directory itself: staged and renamed as nginx, so a swap
+    # cannot make root write into another directory. Only nginx reads the file (gen/main.py runs as nginx).
+    printf "%s\n" "$tmp_env_content" | bw_write_file_as_nginx "$tmp_env_path" 660
 }
 
 # Renders the loading configuration, which the scheduler replaces with its push. Used on a regular start
@@ -116,30 +118,14 @@ function start() {
             echo "API_LISTEN_IP=127.0.0.1"
             echo "API_TOKEN="
             echo "KEEP_CONFIG_ON_RESTART=no"
-        } > /etc/bunkerweb/variables.env
-        chown root:nginx /etc/bunkerweb/variables.env
-        chmod 660 /etc/bunkerweb/variables.env
+        } | bw_create_file /etc/bunkerweb/variables.env 660 root:nginx
         log "SYSTEMCTL" "ℹ️" "Created dummy variables.env file"
     fi
 
-    # Create PID folder
-    if [ ! -f /var/run/bunkerweb ] ; then
-        mkdir -p /var/run/bunkerweb
-        chown nginx:nginx /var/run/bunkerweb
-    fi
-
-    # Create TMP folder
-    if [ ! -f /var/tmp/bunkerweb ] ; then
-        mkdir -p /var/tmp/bunkerweb
-        chown nginx:nginx /var/tmp/bunkerweb
-        chmod 2770 /var/tmp/bunkerweb
-    fi
-
-    # Create LOG folder
-    if [ ! -f /var/log/bunkerweb ] ; then
-        mkdir -p /var/log/bunkerweb
-        chown nginx:nginx /var/log/bunkerweb
-    fi
+    # Create the PID, TMP and LOG folders a reboot wipes. Never re-owned through a link nginx may have planted.
+    bw_ensure_dir /var/run/bunkerweb || exit 1
+    bw_ensure_dir /var/tmp/bunkerweb 2770 || exit 1
+    bw_ensure_dir /var/log/bunkerweb || exit 1
 
     # Stop nginx if it's running
     stop
@@ -222,7 +208,10 @@ function start() {
         fi
     fi
 
-    write_tmp_env_file "$tmp_env_path" "$tmp_env_content"
+    write_tmp_env_file "$tmp_env_path" "$tmp_env_content" || {
+        log "SYSTEMCTL" "❌" "Error while writing $tmp_env_path"
+        exit 1
+    }
 
     # A marker left by the previous run stands for no reload: no nginx runs yet. The generator waits for
     # it, and refuses to install while it exists, so it has to go first. This also lets the health

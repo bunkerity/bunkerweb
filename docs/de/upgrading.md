@@ -10,6 +10,11 @@ Aktualisieren Sie alle Web-UI-Replikate gemeinsam: Der Wiederholungsschutz für 
 
 Das Standard-`LOG_FORMAT` gibt jetzt `$bw_log_user` aus, wo bisher `$remote_user` stand. Die Zeile behält dieselben Felder, aber der Wert ändert sich: Ein von einem Login-Plugin gesetzter Name (Basic-Authentifizierung, PRO-Login-Plugins) erscheint jetzt, und ein im Header `Authorization: Basic` gesendeter Name, der etwas anderes als Buchstaben, Ziffern und `. @ + _ % -` enthält oder länger als 256 Zeichen ist, wird als `-` statt als Rohtext ausgegeben. Ein eigenes `LOG_FORMAT` bleibt unverändert. Namen von PRO-Logins landen jetzt in Ihren Access-Logs, in Syslog und in SIEM-Pipelines. Siehe [Access- und Error-Logs](advanced.md#access-and-error-logs).
 
+### Änderungen mit möglichen Auswirkungen beim Upgrade auf 1.6.20
+
+- Jede API-Anfrage mit HTTP-Basic-Zugangsdaten zählt sowohl für das Limit der jeweiligen Route als auch für `API_RATE_LIMIT_AUTH` (Standardwert `10r/m`). Dieses zweite Limit gilt pro Client über alle Routen hinweg. Wenn Ihre Skripte bei jedem Aufruf Basic-Authentifizierung verwenden, erhöhen Sie `API_RATE_LIMIT_AUTH` oder rufen Sie einmal `POST /auth` auf und verwenden Sie das zurückgegebene [Biscuit-Token](api.md#authentifizierung-und-autorisierung) bei weiteren Aufrufen als Bearer-Token.
+- Wie die API ersetzt die Web-UI beim Start ihre Schlüsseldateien durch das über Umgebungsvariablen oder Docker-Secrets bereitgestellte Schlüsselpaar `BISCUIT_PUBLIC_KEY` und `BISCUIT_PRIVATE_KEY`. Die Web-UI startet nicht, wenn nur ein Schlüssel gesetzt ist, ein Schlüssel ein ungültiges Format hat oder die Schlüssel nicht zusammenpassen. Lassen Sie beide Variablen ungesetzt, um vorhandene gültige Schlüsseldateien weiterzuverwenden.
+
 ### Änderungen mit möglichen Auswirkungen beim Upgrade auf 1.6.19
 
 Prüfen Sie vor einem Upgrade von 1.6.18 oder älter folgende Punkte:

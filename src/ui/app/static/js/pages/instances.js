@@ -469,7 +469,7 @@ $(document).ready(function () {
   const instances_config = {
     tableSelector: "#instances",
     tableName: "instances",
-    columnVisibilityCondition: (column) => column > 2 && column < 9,
+    columnVisibilityCondition: (column) => column > 2 && column < 10,
     dataTableOptions: {
       columnDefs: [
         { orderable: false, className: "dtr-control", targets: 0 },

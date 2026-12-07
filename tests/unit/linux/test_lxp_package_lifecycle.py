@@ -37,10 +37,17 @@ class Host:
         for path in ("api", "scheduler", "ui", "cli", "lua", "core", "db/alembic", "gen", "utils", "helpers", "scripts", "deps/python/bin"):
             (root / "usr/share/bunkerweb" / path).mkdir(parents=True, exist_ok=True)
         (root / "usr/share/bunkerweb/VERSION").write_text("1.6.18~rc3\n")
+        # postinstall.sh sources it from the installed tree, which the package unpacks before the script runs.
+        if (SCRIPTS / "safe-fs.sh").exists():
+            shutil.copy(SCRIPTS / "safe-fs.sh", root / "usr/share/bunkerweb/scripts/safe-fs.sh")
         (root / "usr/share/bunkerweb/db/alembic/env.py").write_text("# trusted package code\n")
         (root / "etc/os-release").write_text(f"ID={distro}\n")
         self.stub("id", "echo 0")
-        self.stub("chown", 'echo "chown $*" >> "$CALLS"')
+        self.stub("chown", 'echo "chown $*" >> "$CALLS"\n[ "$1" != -R ] || shift\n[ "$#" -ge 2 ]')
+        # setpriv runs its command as the test user and marks it, so a chmod can be told apart: "nginx" ran under setpriv,
+        # "root" did not.
+        self.stub("setpriv", 'while [ "$1" != -- ]; do shift; done\nshift\nBW_TEST_AS_NGINX=nginx exec "$@"')
+        self.stub("chmod", f'echo "${{BW_TEST_AS_NGINX:-root}} $*" >> "$ROOT/chmods"\nexec {shutil.which("chmod")} "$@"')
         self.stub("install", f'exec {shutil.which("install")} -m 0600 "${{@: -2:1}}" "${{@: -1}}"')
         self.stub(
             "systemctl",
@@ -93,6 +100,10 @@ exit $?""",
 
     def calls_text(self):
         return self.calls.read_text() if self.calls.exists() else ""
+
+    def chmods(self):
+        path = self.root / "chmods"
+        return path.read_text().splitlines() if path.exists() else []
 
 
 def rows(path):
@@ -374,3 +385,311 @@ def test_postinstall_retry_after_service_failure_never_replays_snapshot(host):
         connection.execute("INSERT INTO settings VALUES ('new service write')")
     host.ok("postinstall.sh", "configure", "1.6.18~rc3")
     assert rows(live) == [("committed in WAL",), ("new service write",)]
+
+
+# --- Symlink hardening: root-side maintainer scripts never follow a link planted by nginx or a local user ---
+
+
+def _victim(host, name="victim", mode=0o644, content="root only\n"):
+    path = host.root / name
+    path.write_text(content)
+    path.chmod(mode)
+    return path
+
+
+def test_preinstall_does_not_snapshot_through_a_symlink(host):
+    secret = _victim(host, "secret", 0o600, "ROOT_ONLY_SECRET\n")
+    (host.root / "etc/bunkerweb/variables.env").write_text("CURRENT=yes\n")
+    (host.root / "etc/bunkerweb/ui.env").symlink_to(secret)
+    other = host.root / "other.sqlite3"
+    with sqlite3.connect(other) as db:
+        db.execute("CREATE TABLE settings (value TEXT)")
+        db.execute("INSERT INTO settings VALUES ('another database')")
+    (host.root / "var/lib/bunkerweb/db.sqlite3").symlink_to(other)
+
+    result = host.ok("beforeInstall.sh", "upgrade", "1.6.18~rc3")
+
+    transaction = host.root / "var/backups/bunkerweb/transaction"
+    assert (transaction / "variables.env").read_text() == "CURRENT=yes\n", "anti-vacuity: a regular file is still snapshotted"
+    assert (transaction / "variables.env").stat().st_mode & 0o777 == 0o600
+    assert not (transaction / "ui.env").exists(), "the file behind the link was copied into the snapshot"
+    assert not (transaction / "db.sqlite3").exists(), "the database behind the link was copied into the snapshot"
+    assert not any("ROOT_ONLY_SECRET" in p.read_text() for p in transaction.rglob("*") if p.is_file() and p.suffix != ".sqlite3")
+    assert "symbolic link" in result.stderr
+
+
+def test_a_linked_env_file_is_never_handed_to_nginx_by_the_restore(host):
+    secret = _victim(host, "secret", 0o600, "ROOT_ONLY_SECRET\n")
+    (host.root / "etc/bunkerweb/api.env").symlink_to(secret)
+    host.ok("beforeInstall.sh", "upgrade", "1.6.18~rc3")
+    host.ok("postinstall.sh", "configure", "1.6.18~rc3")
+
+    assert secret.read_text() == "ROOT_ONLY_SECRET\n" and secret.stat().st_mode & 0o777 == 0o600
+    assert (host.root / "etc/bunkerweb/api.env").is_symlink(), "the administrator's link must stay"
+    assert "ROOT_ONLY_SECRET" not in "".join(p.read_text() for p in (host.root / "var/backups/bunkerweb").rglob("*") if p.is_file())
+
+
+def test_preinstall_does_not_chmod_a_link_left_in_var_tmp(host):
+    victim = _victim(host, "victim", 0o644)
+    (host.root / "var/tmp/variables.env").symlink_to(victim)
+    (host.root / "var/tmp/ui.env").write_text("OLD=1\n")
+    (host.root / "var/tmp/ui.env").chmod(0o644)
+
+    host.ok("beforeInstall.sh", "upgrade", "1.6.18~rc3")
+
+    assert victim.stat().st_mode & 0o777 == 0o644, "root chmod'ed the file behind the link"
+    assert (host.root / "var/tmp/variables.env").is_symlink()
+    moved = list((host.root / "var/backups/bunkerweb").rglob("legacy-ui.env"))
+    assert len(moved) == 1 and moved[0].stat().st_mode & 0o777 == 0o600, "anti-vacuity: a regular legacy backup is still quarantined and tightened"
+
+
+def test_restore_stages_the_copy_outside_the_nginx_directory(host):
+    (host.root / "etc/bunkerweb/variables.env").write_text("CURRENT=yes\n")
+    (host.root / "var/lib/bunkerweb/db.sqlite3").write_bytes(b"")
+    with sqlite3.connect(host.root / "var/lib/bunkerweb/db.sqlite3") as db:
+        db.execute("CREATE TABLE settings (value TEXT)")
+    host.ok("beforeInstall.sh", "upgrade", "1.6.18~rc3")
+    real_cp = shutil.which("cp")
+    host.stub("cp", f'echo "${{@: -1}}" >> "$ROOT/cp-destinations"\nexec {real_cp} "$@"')
+    (host.root / "etc/bunkerweb/variables.env").write_text("PAYLOAD=yes\n")
+
+    host.ok("postinstall.sh", "configure", "1.6.18~rc3")
+
+    destinations = (host.root / "cp-destinations").read_text().splitlines()
+    assert destinations, "the restore no longer goes through cp"
+    for destination in destinations:
+        assert "/etc/bunkerweb/" not in destination and "/var/lib/bunkerweb/" not in destination, f"root opened a path nginx controls: {destination}"
+    assert (host.root / "etc/bunkerweb/variables.env").read_text() == "CURRENT=yes\n"
+    assert "chown root:nginx" in host.calls_text()
+    assert not list((host.root / "etc").glob(".bw-stage.*")) and not list((host.root / "var/lib").glob(".bw-stage.*"))
+
+
+def test_restore_replaces_a_link_planted_at_the_target(host):
+    (host.root / "etc/bunkerweb/variables.env").write_text("CURRENT=yes\n")
+    host.ok("beforeInstall.sh", "upgrade", "1.6.18~rc3")
+    victim = _victim(host, "victim", 0o600)
+    config = host.root / "etc/bunkerweb/variables.env"
+    config.unlink()
+    config.symlink_to(victim)
+
+    host.ok("postinstall.sh", "configure", "1.6.18~rc3")
+
+    assert victim.read_text() == "root only\n" and victim.stat().st_mode & 0o777 == 0o600
+    assert config.is_file() and not config.is_symlink() and config.read_text() == "CURRENT=yes\n"
+
+
+NGINX_PATHS = ("/var/lib/bunkerweb/db.lock", "/var/log/bunkerweb", "/var/cache/bunkerweb", "/var/tmp/bunkerweb", "/var/run/bunkerweb")
+
+
+def _nginx_chmods(host):
+    return [line for line in host.chmods() if any(f"{host.root}{path}" in line for path in NGINX_PATHS)]
+
+
+@pytest.mark.parametrize("lock", ["link", "file"])
+def test_postinstall_sets_modes_inside_nginx_directories_as_nginx(host, lock):
+    """root never chmods a path nginx can swap for a link: the mode change runs with nginx's own credentials."""
+    path = host.root / "var/lib/bunkerweb/db.lock"
+    victim = _victim(host, "victim", 0o600)
+    if lock == "link":
+        path.symlink_to(victim)
+    else:
+        path.write_text("")
+        path.chmod(0o600)
+    (host.root / "var/log/bunkerweb/access.log").write_text("x\n")
+    (host.root / "var/log/bunkerweb/access.log").chmod(0o666)
+
+    host.ok("postinstall.sh", "configure", "1.6.18~rc3")
+
+    lines = _nginx_chmods(host)
+    assert lines, "anti-vacuity: the postinstall changed no mode in the nginx directories"
+    assert not [line for line in lines if line.startswith("root ")], f"root chmod'ed through a path nginx controls: {lines}"
+    for expected in ("755", "770", "2770"):
+        assert any(f" {expected} " in line for line in lines), f"mode {expected} was not set: {lines}"
+    assert any("u-x,g-wx,o-rwx" in line for line in host.chmods()), "the log files are no longer tightened"
+    assert (host.root / "var/log/bunkerweb/access.log").stat().st_mode & 0o777 == 0o640
+    if lock == "file":
+        assert path.stat().st_mode & 0o777 == 0o644, "anti-vacuity: a real lock is still repaired"
+
+
+@pytest.mark.parametrize("name", ["log/bunkerweb", "run/bunkerweb", "tmp/bunkerweb", "cache/bunkerweb"])
+def test_postinstall_chmods_a_replaced_runtime_directory_only_as_nginx(host, name):
+    victim = host.root / "victim-dir"
+    victim.mkdir()
+    link = host.root / "var" / name
+    for child in link.iterdir():
+        child.unlink()
+    link.rmdir()
+    link.symlink_to(victim)
+
+    host.ok("postinstall.sh", "configure", "1.6.18~rc3")
+
+    lines = [line for line in host.chmods() if str(link) in line]
+    assert lines, "anti-vacuity: the directory mode is no longer repaired"
+    assert all(line.startswith("nginx ") for line in lines), f"root chmod'ed through the link: {lines}"
+
+
+RUNTIME_DIRS = ("var/cache/bunkerweb", "var/lib/bunkerweb", "etc/bunkerweb", "var/tmp/bunkerweb", "var/run/bunkerweb", "var/log/bunkerweb")
+
+
+@pytest.mark.parametrize("name", RUNTIME_DIRS)
+def test_postinstall_leaves_a_runtime_link_and_its_target_alone(host, name):
+    """An administrator's link (root-owned) must come out of an upgrade still root-owned.
+
+    `chown -R nginx:nginx <link>` re-owns the link itself, and the wrappers trust a link only while root owns it: the
+    upgrade made a valid link refuse to start. The target is the administrator's layout and is not re-owned either."""
+    target = host.root / "admin-target"
+    target.mkdir()
+    link = host.root / name
+    shutil.rmtree(link)
+    link.symlink_to(target)
+
+    result = host.ok("postinstall.sh", "configure", "1.6.18~rc3")
+
+    owned = [line for line in host.calls_text().splitlines() if line.startswith("chown -R nginx:nginx ")]
+    assert not [line for line in owned if str(link) in line or str(target) in line], f"the link or its target was re-owned: {owned}"
+    assert link.is_symlink() and link.resolve() == target.resolve()
+    assert "is a symbolic link, leaving it" in result.stdout + result.stderr
+    for other in RUNTIME_DIRS:
+        if other != name:
+            assert any(f" {host.root}/{other}" in line for line in owned), f"anti-vacuity: {other} is no longer re-owned: {owned}"
+
+
+def test_postinstall_succeeds_when_all_runtime_paths_are_links(host):
+    protected = set()
+    for name in RUNTIME_DIRS:
+        link = host.root / name
+        target = link.with_name("admin-target")
+        link.rename(target)
+        link.symlink_to(target)
+        protected.update((str(link), str(target)))
+
+    host.ok("postinstall.sh", "configure", "1.6.18~rc3")
+
+    for line in host.calls_text().splitlines():
+        if line.startswith("chown "):
+            assert protected.isdisjoint(line.split()), line
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="needs a runner that does not own /usr/share")
+def test_a_link_to_a_path_nginx_does_not_own_only_warns(host):
+    """The unprivileged test user stands for nginx: it cannot chmod what it does not own, and the postinstall goes on."""
+    link = host.root / "var/log/bunkerweb"
+    for child in link.iterdir():
+        child.unlink()
+    link.rmdir()
+    link.symlink_to("/usr/share")
+    before = Path("/usr/share").stat().st_mode
+
+    result = host.ok("postinstall.sh", "configure", "1.6.18~rc3")
+
+    assert Path("/usr/share").stat().st_mode == before
+    assert "could not set mode" in result.stderr + result.stdout
+
+
+def test_postinstall_never_chmods_a_legacy_backup_where_it_was_left(host):
+    """A /var/tmp backup is moved into the root-only backup directory first: a link planted under its name is never followed."""
+    victim = _victim(host, "victim", 0o644)
+    (host.root / "var/tmp/ui.env").symlink_to(victim)
+    (host.root / "var/tmp/variables.env").write_text("OLD=1\n")
+    (host.root / "var/tmp/variables.env").chmod(0o644)
+    (host.root / "var/tmp/api.env").symlink_to(host.root / "does-not-exist")
+
+    host.ok("postinstall.sh", "configure", "1.6.18~rc3")
+
+    assert victim.stat().st_mode & 0o777 == 0o644, "root chmod'ed the file behind the link"
+    assert not [line for line in host.chmods() if f"{host.root}/var/tmp/" in line and "bunkerweb" not in line], host.chmods()
+    for name in ("ui.env", "api.env"):
+        assert not (host.root / "var/tmp" / name).is_symlink(), "the planted link should be gone"
+    assert not list((host.root / "var/backups/bunkerweb").rglob("legacy-ui.env")), "a link must not be archived as a backup"
+    kept = list((host.root / "var/backups/bunkerweb").rglob("legacy-variables.env"))
+    assert (
+        len(kept) == 1 and kept[0].read_text() == "OLD=1\n" and kept[0].stat().st_mode & 0o777 == 0o600
+    ), "anti-vacuity: a real backup is still archived and tightened"
+
+
+def test_postinstall_never_chmods_a_directory_left_in_place_of_a_legacy_backup(host):
+    (host.root / "var/tmp/db.sqlite3").mkdir()
+    (host.root / "var/tmp/db.sqlite3/inner").write_text("x\n")
+
+    host.ok("postinstall.sh", "configure", "1.6.18~rc3")
+
+    assert not list((host.root / "var/backups/bunkerweb").rglob("legacy-db.sqlite3")), "a directory must not be archived as a backup"
+
+
+def test_a_fresh_install_does_not_create_or_chmod_through_planted_env_links(host):
+    created = host.root / "etc/created-as-root"
+    secret = _victim(host, "secret", 0o600, "ROOT_ONLY_SECRET\n")
+    (host.root / "etc/bunkerweb/ui.env").symlink_to(created)
+    (host.root / "etc/bunkerweb/variables.env").symlink_to(secret)
+
+    host.ok("postinstall.sh", "configure")
+
+    assert not created.exists(), "root created the file behind the dangling link"
+    assert secret.read_text() == "ROOT_ONLY_SECRET\n" and secret.stat().st_mode & 0o777 == 0o600, "root wrote or chmod'ed through the link"
+    ui_env = host.root / "etc/bunkerweb/ui.env"
+    assert ui_env.is_file() and not ui_env.is_symlink() and ui_env.stat().st_mode & 0o777 == 0o660
+
+
+def test_a_fresh_install_still_writes_the_default_variables_env(host):
+    host.ok("postinstall.sh", "configure")
+
+    config = host.root / "etc/bunkerweb/variables.env"
+    assert config.is_file() and "UI_HOST=http://127.0.0.1:7000" in config.read_text()
+    assert config.stat().st_mode & 0o777 == 0o660
+    assert (host.root / "etc/bunkerweb/ui.env").is_file()
+
+
+def test_a_planted_upgrade_marker_does_not_turn_a_fresh_install_into_an_upgrade(host):
+    (host.root / "var/tmp/bunkerweb_upgrade").touch()
+
+    host.ok("postinstall.sh", "configure")
+
+    assert (host.root / "enabled-bunkerweb-scheduler").exists(), "a fresh install must enable the scheduler whatever sits in /var/tmp"
+    assert not (host.root / "var/tmp/bunkerweb_upgrade").exists(), "the stale marker should be cleaned"
+
+
+def test_postinstall_never_creates_the_file_behind_a_planted_upgrade_marker(host):
+    target = host.root / "etc/created-as-root"
+    (host.root / "var/tmp/bunkerweb_upgrade").symlink_to(target)
+
+    host.ok("postinstall.sh", "configure", "1.6.18~rc3")
+
+    assert not target.exists(), "root created the file behind the marker link"
+    assert not (host.root / "var/tmp/bunkerweb_upgrade").is_symlink(), "the planted link should be removed"
+
+
+def test_a_marker_planted_in_var_tmp_cannot_force_the_scheduler_on_at_upgrade(host):
+    (host.root / "var/tmp/bunkerweb_enable_scheduler").touch()
+    host.ok("beforeInstall.sh", "upgrade", "1.6.18~rc3")
+
+    host.ok("postinstall.sh", "configure", "1.6.18~rc3")
+
+    assert not (host.root / "enabled-bunkerweb-scheduler").exists()
+    assert not (host.root / "active-bunkerweb-scheduler").exists()
+    assert not (host.root / "var/tmp/bunkerweb_enable_scheduler").exists(), "the stale marker should be cleaned"
+
+
+def test_an_upgrade_from_1512_or_older_still_enables_the_scheduler_through_the_root_only_transaction(host):
+    host.stub("dpkg", '[ "$1" = --compare-versions ] && exit 0\nexit 1')
+    (host.root / "usr/share/bunkerweb/VERSION").write_text("1.5.11\n")
+
+    host.ok("beforeInstall.sh", "upgrade", "1.5.11")
+
+    assert not (host.root / "var/tmp/bunkerweb_enable_scheduler").exists(), "the flag must not be written where any user can plant it"
+    transaction = host.root / "var/backups/bunkerweb/transaction"
+    assert (transaction / "enable_scheduler").exists()
+    assert transaction.stat().st_mode & 0o777 == 0o700
+
+    host.ok("postinstall.sh", "configure", "1.5.11")
+
+    assert (host.root / "enabled-bunkerweb-scheduler").exists() and (host.root / "active-bunkerweb-scheduler").exists()
+    assert "systemctl enable --now bunkerweb-scheduler\n" in host.calls_text()
+
+
+def test_a_current_upgrade_does_not_enable_a_scheduler_that_was_not_running(host):
+    """Anti-vacuity: the legacy flag is the only way an upgrade turns the scheduler on."""
+    host.stub("dpkg", "exit 1")
+    host.ok("beforeInstall.sh", "upgrade", "1.6.18~rc3")
+    host.ok("postinstall.sh", "configure", "1.6.18~rc3")
+
+    assert not (host.root / "enabled-bunkerweb-scheduler").exists()

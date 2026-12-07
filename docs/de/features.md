@@ -430,6 +430,9 @@ BunkerWeb ermöglicht es, bestimmte Benutzer, IPs oder Anfragen anzugeben, die d
 !!! tip "Challenge-Zustand über Subdomains hinweg teilen"
     Der Antibot-Zustand (einschließlich `turnstile`, `hcaptcha`, `recaptcha`, `mcaptcha`, `captcha`, `javascript` und `cookie`) wird im BunkerWeb-[Sitzungs-Cookie](#sessions) gespeichert. Standardmäßig ist dieses Cookie auf genau den Host beschränkt, der es gesetzt hat. Das bedeutet: Wenn ein Benutzer die Herausforderung auf `a.example.com` löst, muss er sie auf `b.example.com` erneut lösen. Damit die Herausforderung einmal für alle gleichrangigen Subdomains derselben registrierbaren Domain gelöst werden kann, setzen Sie [`SESSIONS_DOMAIN`](#sessions) **für jeden relevanten Server** auf die Parent-Domain (zum Beispiel `example.com`). `SESSIONS_DOMAIN` ist eine Multisite-Einstellung – konfigurieren Sie sie pro Server, damit nicht verwandte Mandanten auf derselben BunkerWeb-Instanz niemals ein mandantenübergreifendes `Domain`-Attribut erhalten.
 
+!!! warning "Ignorier-Muster am Pfadanfang verankern"
+    `ANTIBOT_IGNORE_URI` wird zweimal geprüft: gegen den normalisierten Pfad und dann gegen diesen Pfad, verbunden mit `?` und der vom Client gesendeten Query-String. Ein Muster ohne Anker am Anfang, etwa `\.css$` oder `/static/`, kann daher in einer manipulierten Query treffen (`/login?a=x.css`, `/login?next=/static/`) und die Challenge umgehen. Beginnen Sie das Muster mit `^` und verhindern Sie mit `[^?]*`, dass es über den Pfad hinausreicht: `^/static/` oder `^[^?]*\.css$`.
+
 Beispiele:
 
 - `ANTIBOT_INCLUDE_URI=^/search(/|$) ^/login(/|$)`
@@ -868,7 +871,7 @@ Führen Sie die folgenden Schritte aus, um die Auth Basic-Authentifizierung zu a
 
     ```yaml
     USE_AUTH_BASIC: "yes"
-    AUTH_BASIC_LOCATION: "/admin/"
+    AUTH_BASIC_LOCATION: "/admin"
     AUTH_BASIC_USER: "admin"
     AUTH_BASIC_PASSWORD: "secure_password"
     AUTH_BASIC_TEXT: "Admin Access Only"
@@ -1826,6 +1829,9 @@ So funktioniert's:
 
 !!! warning "Eine Header-Regel ist ein gemeinsames Geheimnis"
     Jeder Client kann einen Header senden, eine Header-Regel ist daher ein Bearer-Token und keine Netzwerkkontrolle. Nur über HTTPS ausliefern, die Regex mit `^` und `$` verankern (die Suche ist standardmäßig nicht verankert, `abc` passt also auch auf `xabcx`) und den Wert rotieren. Steht BunkerWeb hinter einem Proxy, muss dieser jede vom Client gesendete Kopie des Headers überschreiben. Diese Regeln gelten nur für HTTP: ein Stream-Dienst überträgt keine Request-Header, dort greift also nichts.
+
+!!! warning "Ignorier-Muster am Pfadanfang verankern"
+    `COUNTRY_IGNORE_URI` wird zweimal geprüft: gegen den normalisierten Pfad und dann gegen diesen Pfad, verbunden mit `?` und der vom Client gesendeten Query-String. Ein Muster ohne Anker am Anfang, etwa `\.css$` oder `/static/`, kann daher in einer manipulierten Query treffen (`/login?a=x.css`, `/login?next=/static/`) und die Länderprüfung umgehen. Beginnen Sie das Muster mit `^` und verhindern Sie mit `[^?]*`, dass es über den Pfad hinausreicht: `^/static/` oder `^[^?]*\.css$`.
 
 ### Unterstützte Ländergruppen
 

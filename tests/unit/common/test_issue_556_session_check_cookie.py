@@ -21,7 +21,7 @@ local function new_session(exists, metadata)
     function s:get(key) calls[#calls + 1] = "get" return key == "metadata" and metadata or nil end
     function s:set(key, value) calls[#calls + 1] = "set:" .. key end
     function s:clear_request_cookie() calls[#calls + 1] = "clear_request_cookie" end
-    function s:destroy() calls[#calls + 1] = "destroy" return true end
+    function s:destroy() calls[#calls + 1] = "destroy" return table.unpack(DESTROY_RESULT or { true }) end
     return s, nil, exists, false
 end
 QUEUE = {}
@@ -72,3 +72,41 @@ emit({ a = SESSION_STARTS[1] and SESSION_STARTS[1].cookie_domain or "none", b = 
 """))
     assert out["a"] == ".a.example"
     assert out["b"] == "none"
+
+
+def test_failed_revocation_write_on_destroy_is_a_warning_and_the_request_gets_a_fresh_session():
+    """lua-resty-session 4.5.0 returns the error of a failed revocation write from ``destroy`` (4.3.0 swallowed it in "open" mode).
+
+    The cookie is cleared and the session closed either way, so the request must carry on with a fresh session instead of
+    failing the antibot check with a 500.
+    """
+    out = run_script(utils_script(SESSION_STUBS + r"""
+VARIABLES = { global = { SESSIONS_CHECK_IP = "yes", SESSIONS_CHECK_USER_AGENT = "no", SESSIONS_DOMAIN = "" } }
+DESTROY_RESULT = { nil, "unable to mark session revoked: no memory" }
+push(true, { IP = "9.9.9.9", USER_AGENT = "" })
+push(false)
+local ctx = { bw = { remote_addr = "1.2.3.4", http_user_agent = "curl" } }
+local session, err = utils.get_session(ctx)
+local warned = false
+for _, line in ipairs(LOGS) do
+    if line:find("^WARN") and line:find("unable to mark session revoked", 1, true) then warned = true end
+end
+emit({ fresh = session and session.id, err = err, warned = warned, first = CALLS[1] })
+"""))
+    assert out.get("fresh") == 2
+    assert out.get("err") is None
+    assert out["warned"] is True
+    assert out["first"] == ["get", "clear_request_cookie", "destroy"]
+
+
+def test_other_destroy_errors_still_fail_the_session():
+    out = run_script(utils_script(SESSION_STUBS + r"""
+VARIABLES = { global = { SESSIONS_CHECK_IP = "yes", SESSIONS_CHECK_USER_AGENT = "no", SESSIONS_DOMAIN = "" } }
+DESTROY_RESULT = { nil, "unable to destroy session: redis down" }
+push(true, { IP = "9.9.9.9", USER_AGENT = "" })
+push(false)
+local session, err = utils.get_session({ bw = { remote_addr = "1.2.3.4", http_user_agent = "curl" } })
+emit({ session = session and session.id, err = err })
+"""))
+    assert out.get("session") is None
+    assert out.get("err") == "unable to destroy session: redis down"

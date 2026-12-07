@@ -190,6 +190,18 @@ check_external_db() {
     return "$_rc"
 }
 
+# A real login over TCP with the credentials the bootstrap just created, the way the scheduler will connect.
+# check_external_db reads DB_EXTERNAL_ENGINE, DB_HOST_INPUT, DB_PORT_INPUT and DB_SSL_INPUT: scoped to this call.
+# Retries for a few seconds, a server that was just restarted or reloaded answers late. 0 also when the client is missing.
+_local_db_login_ok() {
+    local DB_EXTERNAL_ENGINE="$1" DB_HOST_INPUT="127.0.0.1" DB_PORT_INPUT="$2" DB_SSL_INPUT="no" _try
+    for _try in 1 2 3 4 5; do
+        check_external_db && return 0
+        sleep 1
+    done
+    return 1
+}
+
 # Local MariaDB + BunkerWeb-ready database/user.
 install_mariadb() {
     echo
@@ -259,7 +271,7 @@ EOF
     fi
 
     print_status "Bootstrapping MariaDB database and user"
-    "$mariadb_bin" -u root <<SQL
+    "$mariadb_bin" -u root <<SQL || { print_error "The MariaDB bootstrap (database, user, grants) failed."; return 1; }
 CREATE DATABASE IF NOT EXISTS \`${DB_NAME_INPUT}\` CHARACTER SET utf8mb4;
 CREATE USER IF NOT EXISTS '${DB_USER_INPUT}'@'127.0.0.1' IDENTIFIED BY '${DB_PASSWORD_INPUT}';
 ALTER USER '${DB_USER_INPUT}'@'127.0.0.1' IDENTIFIED BY '${DB_PASSWORD_INPUT}';
@@ -279,10 +291,53 @@ SQL
     # Pick up our snippet.
     run_cmd systemctl restart mariadb
 
+    # The SQL above exiting 0 is not the proof: log in with the new credentials, as the scheduler will.
+    if ! _local_db_login_ok mariadb 3306; then
+        print_error "MariaDB is installed, but the user ${DB_USER_INPUT} cannot log in to ${DB_NAME_INPUT} on 127.0.0.1:3306."
+        return 1
+    fi
+
     echo
     echo -e "${GREEN}MariaDB installed and bootstrapped${NC}"
     echo -e "${BLUE}========================================${NC}"
     return 0
+}
+
+# Replace $2 with the content of $1 without ever exposing a truncated $2: the copy is written to a temp file in the same
+# directory (same filesystem, so the rename is atomic), given $2's owner, group, mode and, when SELinux is on, its exact
+# context, then renamed over it. Any failure, a context that cannot be copied included, leaves $2 untouched and removes the temp file.
+_atomic_replace_file() {
+    local src="$1" dest="$2" _new _selinux=0
+    if command -v selinuxenabled >/dev/null 2>&1; then
+        selinuxenabled && _selinux=1
+    elif command -v getenforce >/dev/null 2>&1 && [ "$(getenforce 2>/dev/null)" != "Disabled" ]; then
+        _selinux=1
+    fi
+    _new=$(mktemp "${dest}.bw-new.XXXXXX") || return 1
+    if cat "$src" > "$_new" \
+        && chown --reference="$dest" "$_new" \
+        && chmod --reference="$dest" "$_new"; then
+        if [ "$_selinux" = 1 ]; then
+            # No restorecon afterwards: it would swap a custom label for the policy default.
+            local _ctx_dest="" _ctx_new=""
+            if chcon --reference="$dest" "$_new" 2>/dev/null; then
+                _ctx_dest=$(stat -c %C "$dest" 2>/dev/null) || _ctx_dest=""
+                _ctx_new=$(stat -c %C "$_new" 2>/dev/null) || _ctx_new=""
+            fi
+            # Both reads must succeed and give a user:role:type[:level] label, else two failed reads would compare equal.
+            case "$_ctx_dest" in ?*:?*:?*) ;; *) _ctx_dest="" ;; esac
+            if [ -z "$_ctx_dest" ] || [ "$_ctx_dest" != "$_ctx_new" ]; then
+                rm -f "$_new"
+                print_error "SELinux is enabled and the context of $dest could not be read and copied to its replacement."
+                return 1
+            fi
+        fi
+        if mv -f "$_new" "$dest"; then
+            return 0
+        fi
+    fi
+    rm -f "$_new"
+    return 1
 }
 
 # Local PostgreSQL + BunkerWeb-ready database/user.
@@ -334,27 +389,50 @@ install_postgresql() {
     local user_exists db_exists
     user_exists=$(sudo -u postgres psql -tAc "SELECT 1 FROM pg_roles WHERE rolname='${DB_USER_INPUT}'" 2>/dev/null || true)
     if [ "$user_exists" != "1" ]; then
-        sudo -u postgres psql <<SQL
+        sudo -u postgres psql <<SQL || { print_error "Creating the PostgreSQL role ${DB_USER_INPUT} failed."; return 1; }
 CREATE ROLE "${DB_USER_INPUT}" LOGIN PASSWORD '${DB_PASSWORD_INPUT}';
 SQL
     else
-        sudo -u postgres psql <<SQL
+        sudo -u postgres psql <<SQL || { print_error "Updating the PostgreSQL role ${DB_USER_INPUT} failed."; return 1; }
 ALTER ROLE "${DB_USER_INPUT}" WITH LOGIN PASSWORD '${DB_PASSWORD_INPUT}';
 SQL
     fi
 
     db_exists=$(sudo -u postgres psql -tAc "SELECT 1 FROM pg_database WHERE datname='${DB_NAME_INPUT}'" 2>/dev/null || true)
     if [ "$db_exists" != "1" ]; then
-        sudo -u postgres psql -c "CREATE DATABASE \"${DB_NAME_INPUT}\" OWNER \"${DB_USER_INPUT}\";"
+        sudo -u postgres psql -c "CREATE DATABASE \"${DB_NAME_INPUT}\" OWNER \"${DB_USER_INPUT}\";" \
+            || { print_error "Creating the PostgreSQL database ${DB_NAME_INPUT} failed."; return 1; }
     fi
 
-    # Ensure pg_hba.conf allows md5 from 127.0.0.1/32 for our user.
-    local pg_hba
-    pg_hba=$(sudo -u postgres psql -tAc 'SHOW hba_file' 2>/dev/null || true)
-    if [ -n "$pg_hba" ] && [ -f "$pg_hba" ]; then
-        if ! grep -qE "^[^#]*${DB_USER_INPUT}[[:space:]]+127\\.0\\.0\\.1/32" "$pg_hba"; then
-            printf '\nhost    %s    %s    127.0.0.1/32    md5\n' "$DB_NAME_INPUT" "$DB_USER_INPUT" >> "$pg_hba"
-            run_cmd systemctl reload postgresql
+    # PostgreSQL applies the FIRST pg_hba.conf line that matches. The RHEL family ships
+    # `host all all 127.0.0.1/32 ident`, so a rule appended at the end never applies and the scheduler, the UI and the
+    # API cannot log in. When the real login fails, put our rule before the first host line instead.
+    if ! _local_db_login_ok postgresql 5432; then
+        local pg_hba _method _hba_tmp
+        pg_hba=$(sudo -u postgres psql -tAc 'SHOW hba_file' 2>/dev/null || true)
+        if [ -z "$pg_hba" ] || [ ! -f "$pg_hba" ]; then
+            print_error "PostgreSQL refuses ${DB_USER_INPUT} on 127.0.0.1 and its pg_hba.conf could not be located."
+            return 1
+        fi
+        # The role password was hashed with the current password_encryption: the rule must use the matching method.
+        _method=md5
+        [ "$(sudo -u postgres psql -tAc 'SHOW password_encryption' 2>/dev/null || true)" = "scram-sha-256" ] && _method=scram-sha-256
+        _hba_tmp=$(mktemp) || return 1
+        awk -v rule="$(printf 'host    %s    %s    127.0.0.1/32    %s' "$DB_NAME_INPUT" "$DB_USER_INPUT" "$_method")" '
+            !done && /^host/ { print rule; done = 1 }
+            { print }
+            END { if (!done) print rule }
+        ' "$pg_hba" > "$_hba_tmp" || { rm -f "$_hba_tmp"; return 1; }
+        if ! _atomic_replace_file "$_hba_tmp" "$pg_hba"; then
+            rm -f "$_hba_tmp"
+            print_error "Could not update ${pg_hba}; the file is unchanged."
+            return 1
+        fi
+        rm -f "$_hba_tmp"
+        run_cmd systemctl reload postgresql
+        if ! _local_db_login_ok postgresql 5432; then
+            print_error "PostgreSQL is installed, but the user ${DB_USER_INPUT} still cannot log in to ${DB_NAME_INPUT} on 127.0.0.1:5432 (see ${pg_hba})."
+            return 1
         fi
     fi
 

@@ -157,13 +157,15 @@ function csmod.init(configFile, userAgent, cachePrefix, cacheFingerprint, config
   runtime.conf["APPSEC_ENABLED"] = false
 
   if runtime.conf["APPSEC_URL"] ~= "" then
-    local u = url.parse(runtime.conf["APPSEC_URL"])
-    runtime.conf["APPSEC_ENABLED"] = true
-    runtime.conf["APPSEC_HOST"] = u.host
-    if u.port ~= nil then
-      runtime.conf["APPSEC_HOST"] = runtime.conf["APPSEC_HOST"] .. ":" .. u.port
+    local ok, u = pcall(url.parse, runtime.conf["APPSEC_URL"])
+    if ok and u and u.host and (u.scheme == "http" or u.scheme == "https") then
+      runtime.conf["APPSEC_ENABLED"] = true
+      runtime.conf["APPSEC_HOST"] = u.host .. (u.port and ":" .. u.port or "")
+      ngx.log(ngx.NOTICE, "APPSEC is enabled on '" .. runtime.conf["APPSEC_HOST"] .. "'")
+    else
+      ngx.log(ngx.ERR, "Invalid AppSec URL in ", configFile, ", disabling AppSec for this configuration")
+      runtime.conf["APPSEC_URL"] = ""
     end
-    ngx.log(ngx.NOTICE, "APPSEC is enabled on '" .. runtime.conf["APPSEC_HOST"] .. "'")
   end
 
 

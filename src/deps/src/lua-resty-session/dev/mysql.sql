@@ -1,0 +1,15 @@
+CREATE TABLE IF NOT EXISTS sessions (
+  sid  CHAR(43) PRIMARY KEY,
+  name VARCHAR(255),
+  data MEDIUMTEXT,
+  exp  DATETIME,
+  INDEX (exp)
+) CHARACTER SET ascii;
+
+CREATE TABLE IF NOT EXISTS sessions_meta (
+  aud VARCHAR(255),
+  sub VARCHAR(255),
+  sid CHAR(43),
+  PRIMARY KEY (aud, sub, sid),
+  CONSTRAINT FOREIGN KEY (sid) REFERENCES sessions(sid) ON DELETE CASCADE ON UPDATE CASCADE
+) CHARACTER SET ascii;

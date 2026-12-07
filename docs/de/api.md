@@ -245,7 +245,7 @@ Wählen Sie die Variante, die zu Ihrer Umgebung passt.
 
 ## Ratenbegrenzung
 
-Standardmäßig aktiv mit zwei Strings: `API_RATE_LIMIT` (global, Standard `100r/m`) und `API_RATE_LIMIT_AUTH` (Standard `10r/m` oder `off`). Raten akzeptieren NGINX-Notation (`3r/s`, `40r/m`, `200r/h`) oder ausgeschriebene Formen (`100/minute`, `200 per 30 minutes`). Konfigurieren über:
+Standardmäßig aktiv mit zwei Strings: `API_RATE_LIMIT` (global, Standard `100r/m`) und `API_RATE_LIMIT_AUTH` (Standard `10r/m` oder `off`). Raten akzeptieren NGINX-Notation (`3r/s`, `40r/m`, `200r/h`) oder ausgeschriebene Formen (`100/minute`, `200 per 30 minutes`). Eine Anfrage mit HTTP-Basic-Zugangsdaten wird auf jeder Route zusätzlich auf `API_RATE_LIMIT_AUTH` angerechnet, mit einem gemeinsamen Kontingent pro Client. Konfigurieren über:
 
 - `API_RATE_LIMIT`, `API_RATE_LIMIT_AUTH`
 - `API_RATE_LIMIT_ENABLED`, `API_RATE_LIMIT_HEADERS_ENABLED`
@@ -330,7 +330,7 @@ Docs oder Schema deaktivieren, indem die zugehörigen URLs auf `off|disabled|non
 | Setting                          | Beschreibung                                  | Akzeptierte Werte                                         | Standard       |
 | -------------------------------- | --------------------------------------------- | --------------------------------------------------------- | -------------- |
 | `API_RATE_LIMIT`                 | Globales Limit (NGINX-String)                 | `3r/s`, `100/minute`, `500 per 30 minutes`                | `100r/m`       |
-| `API_RATE_LIMIT_AUTH`            | `/auth`-Limit (oder `off`)                    | wie oben oder `off/disabled/none/false/0`                 | `10r/m`        |
+| `API_RATE_LIMIT_AUTH`            | `/auth`-Limit und Basic-Auth-Anfragen (oder `off`)| wie oben oder `off/disabled/none/false/0`                 | `10r/m`        |
 | `API_RATE_LIMIT_ENABLED`         | Limiter aktivieren                            | `yes/no/on/off/true/false/0/1`                            | `yes`          |
 | `API_RATE_LIMIT_HEADERS_ENABLED` | Rate-Limit-Header injizieren                  | wie oben                                                  | `yes`          |
 | `API_RATE_LIMIT_RULES`           | Pfadregeln (CSV/JSON/YAML oder Dateipfad)     | String oder Pfad                                          | unset          |
@@ -393,11 +393,11 @@ Docs oder Schema deaktivieren, indem die zugehörigen URLs auf `off|disabled|non
   - Health/Aktionen: `GET /instances/ping`, `GET /instances/{hostname}/ping`, `POST /instances/reload?test=yes|no`, `POST /instances/{hostname}/reload`, `POST /instances/stop`, `POST /instances/{hostname}/stop`.
 - **Global settings**
   - `GET /global_settings`: standardmäßig nur Nicht-Defaults; `full=true` für alle Settings, `methods=true` für Herkunft. Geheime Settings (Passwörter, private Schlüssel, Tokens, Zugangsdaten in URLs) werden für einen Aufrufer ohne Schreibrecht darauf als `********` maskiert.
-  - `PATCH /global_settings`: API-eigene Globals upserten; read-only Keys werden abgelehnt.
+  - `PATCH /global_settings`: API-eigene Globals upserten; read-only Keys werden abgelehnt. Hält ein anderer Speichervorgang die Konfigurationssperre, antwortet die API mit `409`. Es wurde nichts gespeichert. Die Anfrage kann erneut gesendet werden.
 - **Services**
   - `GET /services`: Dienste auflisten (Drafts standardmäßig enthalten).
   - `GET /services/{service}`: Nicht-Defaults oder volle Config holen (`full=true`); `methods=true` fügt Herkunft hinzu. Geheime Settings werden für einen Aufrufer ohne Schreibrecht darauf als `********` maskiert, wie bei `GET /global_settings`.
-  - `POST /services`: Dienst anlegen (Draft oder online), Variablen setzen und `SERVER_NAME`-Roster atomar aktualisieren.
+  - `POST /services`: Dienst anlegen (Draft oder online), Variablen setzen und `SERVER_NAME`-Roster atomar aktualisieren. Wurde die Konfiguration zwischen Lesen und Speichern geändert, antworten `POST`, `PATCH`, `DELETE` und `convert` unter `/services` nach höchstens drei Speicherversuchen mit `409`. Es wurde nichts gespeichert. Die Anfrage kann erneut gesendet werden. Bei hoher Last auf MariaDB oder MySQL kann jeder der drei Versuche auf die Sperre warten.
   - `PATCH /services/{service}`: umbenennen, Variablen updaten, Draft toggeln. Bei einer Umbenennung werden benutzerdefinierte Konfigurationen, dienstspezifische Einstellungen und der Job-Cache im selben Vorgang auf den neuen Namen übertragen. API-Berechtigungen für den alten Namen werden nicht übertragen. Dienste aus anderen Quellen (Umgebung, Autoconf, Assistent) lassen sich hier nicht umbenennen.
   - `DELETE /services/{service}`: Dienst und abgeleitete Config-Keys entfernen.
   - `POST /services/{service}/convert?convert_to=online|draft`: Draft/Online schnell umschalten.

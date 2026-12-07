@@ -291,6 +291,34 @@ function bunkernet:access()
 	return self:ret(true, "not in db")
 end
 
+-- One sender batch of at most 32 KiB per report uses at most 3.125 MiB of payload in the ban zone.
+local REPORT_LIMIT = 100
+local REPORT_BYTES = 32 * 1024
+local REPORT_QUEUE = "plugin_bunkernet_reports"
+local REPORT_LOCK = "plugin_bunkernet_report_lock"
+
+local function enqueue_report(dict, payload)
+	if #payload > REPORT_BYTES then
+		return false, "report too large"
+	end
+	-- Serialize admission across workers without waiting in log phase. Expiry covers worker exit.
+	local locked, err = dict:safe_add(REPORT_LOCK, true, 1)
+	if not locked then
+		if err == "exists" then
+			return false, "report queue busy"
+		end
+		return nil, err
+	end
+	local length, queue_err = dict:llen(REPORT_QUEUE)
+	if length and length >= REPORT_LIMIT then
+		length, queue_err = false, "report queue full"
+	elseif length then
+		length, queue_err = dict:rpush(REPORT_QUEUE, payload)
+	end
+	dict:delete(REPORT_LOCK)
+	return length, queue_err
+end
+
 function bunkernet:log(bypass_checks)
 	if not bypass_checks then
 		-- Check if needed
@@ -341,8 +369,10 @@ function bunkernet:log(bypass_checks)
 			["server_name"] = self.ctx.bw.server_name,
 			["date"] = os.date("!%Y-%m-%dT%H:%M:%SZ", ngx.time()),
 		}
-		ret, err = self.datastore.dict:rpush("plugin_bunkernet_reports", encode(report))
-		if not ret then
+		ret, err = enqueue_report(self.datastore.dict, encode(report))
+		if ret == false then
+			return self:ret(true, err)
+		elseif not ret then
 			return self:ret(false, "can't set IP report into datastore : " .. err)
 		end
 		-- Store in recent reports
@@ -525,7 +555,7 @@ function bunkernet:api()
 		)
 	elseif match(self.ctx.bw.uri, "^/bunkernet/reports$") then
 		-- Get reports list length
-		local len, _ = self.datastore:llen("plugin_bunkernet_reports")
+		local len, _ = self.datastore:llen(REPORT_QUEUE)
 		if len == nil then
 			return self:ret(true, {}, HTTP_OK)
 		end
@@ -533,7 +563,7 @@ function bunkernet:api()
 		local reports = {}
 		for _ = 1, len do
 			-- Pop the report and decode it
-			local report, report_err = self.datastore:lpop("plugin_bunkernet_reports")
+			local report, report_err = self.datastore:lpop(REPORT_QUEUE)
 			if not report then
 				self.logger:log(ERR, "can't lpop report : " .. report_err)
 			else

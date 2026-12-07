@@ -281,6 +281,13 @@ def test_excluded_location_does_not_bypass_sibling_prefix(tmp_path):
     assert out["a"]["2"] == "denied" and out["a"]["3"] is True
 
 
+def test_invalid_appsec_endpoint_keeps_local_api_checks(tmp_path):
+    out = run(tmp_path, "result({a=allow()})", conf={"APPSEC_URL": "http://bad_host:7422"})
+    assert len(out["requests"]) == 1
+    assert out["requests"][0]["uri"].startswith("http://lapi:8080/")
+    assert any(level == 4 and "AppSec" in message for level, message in out["logs"])
+
+
 def test_unconfigured_bouncer_and_no_api_metadata(tmp_path):
     out = run(tmp_path, "result({a=table.pack(b.allowIp('bad')),info=b.ConnectionInfo(),excluded=b.HasExcludedLocations(),closed=b.close()})", initialize=False)
     assert out["a"]["3"] == "Configuration is bad, cannot run properly"

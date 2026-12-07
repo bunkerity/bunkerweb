@@ -245,7 +245,7 @@ BunkerWeb API 是用于管理实例、服务、封禁、插件、任务和自定
 
 ## 速率限制
 
-默认启用两个字符串：`API_RATE_LIMIT`（全局，默认 `100r/m`）和 `API_RATE_LIMIT_AUTH`（默认 `10r/m` 或 `off`）。支持 NGINX 风格（`3r/s`、`40r/m`、`200r/h`）或冗长格式（`100/minute`、`200 per 30 minutes`）。通过以下方式配置：
+默认启用两个字符串：`API_RATE_LIMIT`（全局，默认 `100r/m`）和 `API_RATE_LIMIT_AUTH`（默认 `10r/m` 或 `off`）。支持 NGINX 风格（`3r/s`、`40r/m`、`200r/h`）或冗长格式（`100/minute`、`200 per 30 minutes`）。携带 HTTP Basic 凭据的请求在任何路由上也会计入 `API_RATE_LIMIT_AUTH`，每个客户端共用一份额度。通过以下方式配置：
 
 - `API_RATE_LIMIT`, `API_RATE_LIMIT_AUTH`
 - `API_RATE_LIMIT_ENABLED`, `API_RATE_LIMIT_HEADERS_ENABLED`
@@ -330,7 +330,7 @@ BunkerWeb API 是用于管理实例、服务、封禁、插件、任务和自定
 | Setting                          | 描述                                 | 接受的值                                                  | 默认值         |
 | -------------------------------- | ------------------------------------ | --------------------------------------------------------- | -------------- |
 | `API_RATE_LIMIT`                 | 全局限制（NGINX 风格字符串）         | `3r/s`, `100/minute`, `500 per 30 minutes`                | `100r/m`       |
-| `API_RATE_LIMIT_AUTH`            | `/auth` 限制（或 `off`）             | 同上或 `off/disabled/none/false/0`                        | `10r/m`        |
+| `API_RATE_LIMIT_AUTH`            | `/auth` 限制及 Basic 认证请求（或 `off`） | 同上或 `off/disabled/none/false/0`                        | `10r/m`        |
 | `API_RATE_LIMIT_ENABLED`         | 启用限流                             | `yes/no/on/off/true/false/0/1`                            | `yes`          |
 | `API_RATE_LIMIT_HEADERS_ENABLED` | 注入限流头部                         | 同上                                                      | `yes`          |
 | `API_RATE_LIMIT_RULES`           | 路径规则（CSV/JSON/YAML 或文件路径） | 字符串或路径                                              | unset          |
@@ -393,11 +393,11 @@ BunkerWeb API 是用于管理实例、服务、封禁、插件、任务和自定
   - 健康/操作：`GET /instances/ping`, `GET /instances/{hostname}/ping`, `POST /instances/reload?test=yes|no`, `POST /instances/{hostname}/reload`, `POST /instances/stop`, `POST /instances/{hostname}/stop`。
 - **Global settings**
   - `GET /global_settings`: 默认只返回非默认值；加 `full=true` 查看全部，加 `methods=true` 包含来源。对无权写入的调用方，机密设置（密码、私钥、令牌、URL 中的凭据）以 `********` 掩码返回。
-  - `PATCH /global_settings`: upsert API 拥有的全局设置；只读键被拒绝。
+  - `PATCH /global_settings`: upsert API 拥有的全局设置；只读键被拒绝。如果其他保存操作持有配置锁，API 会返回 `409`。本次更改均未保存，可以安全地重新发送请求。
 - **Services**
   - `GET /services`: 列出服务（默认包含草稿）。
   - `GET /services/{service}`: 获取非默认或完整配置（`full=true`）；`methods=true` 包含来源。对无权写入的调用方，机密设置以 `********` 掩码返回，与 `GET /global_settings` 相同。
-  - `POST /services`: 创建服务（draft 或 online），设置变量，并原子更新 `SERVER_NAME` 清单。
+  - `POST /services`: 创建服务（draft 或 online），设置变量，并原子更新 `SERVER_NAME` 清单。如果配置在读取和保存之间发生变化，`/services` 上的 `POST`、`PATCH`、`DELETE` 和 `convert` 最多尝试保存三次。如果仍有冲突，API 会返回 `409`。本次更改均未保存，可以安全地重试请求。MariaDB 或 MySQL 负载较高时，三次尝试都可能需要等待锁释放。
   - `PATCH /services/{service}`: 重命名、更新变量、切换 draft。重命名会在同一操作中将该服务的自定义配置、按服务设置和作业缓存移动到新名称。限定在旧名称上的 API 权限不会被移动，并且在 API 之外定义的服务（环境变量、autoconf、向导）无法在此处重命名。
   - `DELETE /services/{service}`: 删除服务及派生的配置键。
   - `POST /services/{service}/convert?convert_to=online|draft`: 快速切换 draft/online。

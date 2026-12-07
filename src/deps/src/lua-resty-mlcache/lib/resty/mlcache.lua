@@ -55,6 +55,7 @@ local ERR          = ngx.ERR
 
 local CACHE_MISS_SENTINEL_LRU = {}
 local LOCK_KEY_PREFIX = "lua-resty-mlcache:lock:"
+local NS_KEY_DELIM = "\0"
 local LRU_INSTANCES = setmetatable({}, { __mode = "v" })
 local SHM_SET_DEFAULT_TRIES = 3
 local BULK_DEFAULT_CONCURRENCY = 3
@@ -156,17 +157,17 @@ local function rebuild_lru(self)
 
         -- fallback for OpenResty < 1.13.6.2
         -- Invalidate the entire LRU by GC-ing it.
-        LRU_INSTANCES[self.name] = nil
+        LRU_INSTANCES[self.lru_id] = nil
         self.lru = nil
     end
 
     -- Several mlcache instances can have the same name and hence, the same
     -- lru instance. We need to GC such LRU instance when all mlcache instances
     -- using them are GC'ed. We do this with a weak table.
-    local lru = LRU_INSTANCES[self.name]
+    local lru = LRU_INSTANCES[self.lru_id]
     if not lru then
         lru = lrucache.new(self.lru_size)
-        LRU_INSTANCES[self.name] = lru
+        LRU_INSTANCES[self.lru_id] = lru
     end
 
     self.lru = lru
@@ -174,7 +175,7 @@ end
 
 
 local _M     = {
-    _VERSION = "2.7.0",
+    _VERSION = "2.8.0",
     _AUTHOR  = "Thibault Charbonnier",
     _LICENSE = "MIT",
     _URL     = "https://github.com/thibaultcha/lua-resty-mlcache",
@@ -327,6 +328,15 @@ function _M.new(name, shm, opts)
         shm_set_tries   = opts.shm_set_tries or SHM_SET_DEFAULT_TRIES,
         debug           = opts.debug,
     }
+
+    -- namespaced shm key prefix: the delimiter ensures that instances
+    -- named "ab" (key "c") cannot collide with instances named "a" (key
+    -- "bc"), and that namespaced keys cannot collide with user keys
+    self.ns_prefix = name .. NS_KEY_DELIM
+
+    -- LRU instances are shared per name+shm pair: instances of the same
+    -- name using different shms must not share their L1 cache
+    self.lru_id = name .. NS_KEY_DELIM .. shm
 
     if opts.ipc_shm or opts.ipc then
         self.events = {
@@ -892,7 +902,7 @@ function _M:get(key, opts, cb, ...)
     -- restrict this key to the current namespace, so we isolate this
     -- mlcache instance from potential other instances using the same
     -- shm
-    local namespaced_key = self.name .. key
+    local namespaced_key = self.ns_prefix .. key
 
     -- opts validation
 
@@ -1073,7 +1083,7 @@ function _M:get_bulk(bulk, opts)
 
             -- not in worker's LRU cache, need shm lookup
             -- we will prepare a task for each cache miss
-            local namespaced_key = self.name .. b_key
+            local namespaced_key = self.ns_prefix .. b_key
 
             local err, went_stale, is_stale
             data, err, went_stale, is_stale = get_shm_set_lru(self, b_key,
@@ -1252,7 +1262,7 @@ function _M:peek(key, stale)
     -- restrict this key to the current namespace, so we isolate this
     -- mlcache instance from potential other instances using the same
     -- shm
-    local namespaced_key = self.name .. key
+    local namespaced_key = self.ns_prefix .. key
 
     local v, err, went_stale = self.dict:get_stale(namespaced_key)
     if v == nil and err then
@@ -1314,7 +1324,7 @@ function _M:set(key, opts, value)
         -- shm
         local ttl, neg_ttl, _, l1_serializer, shm_set_tries = check_opts(self,
                                                                          opts)
-        local namespaced_key = self.name .. key
+        local namespaced_key = self.ns_prefix .. key
 
         if self.dict_miss then
             -- since we specified a separate shm for negative caches, we
@@ -1362,21 +1372,44 @@ function _M:delete(key)
         -- restrict this key to the current namespace, so we isolate this
         -- mlcache instance from potential other instances using the same
         -- shm
-        local namespaced_key = self.name .. key
+        local namespaced_key = self.ns_prefix .. key
 
-        local ok, err = self.dict:delete(namespaced_key)
-        if not ok then
-            return nil, "could not delete from shm: " .. err
+        -- take the callback lock: a concurrent worker may have fetched the
+        -- value before our deletion and re-store it after; holding the lock
+        -- ensures such a worker either completes before we delete (its
+        -- value is deleted too), or waits until we are done before storing
+        -- (its fresh value survives)
+        local lock, lerr = resty_lock:new(self.shm_locks,
+                                          self.resty_lock_opts)
+        if not lock then
+            return nil, "could not create lock: " .. lerr
         end
 
-        -- instance uses shm_miss for negative caches, since we don't know
-        -- where the cached value is (is it nil or not?), we must remove it
-        -- from both
-        if self.dict_miss then
-            ok, err = self.dict_miss:delete(namespaced_key)
+        local elapsed, lerr = lock:lock(LOCK_KEY_PREFIX .. namespaced_key)
+        if not elapsed and lerr ~= "timeout" then
+            return nil, "could not acquire deletion lock: " .. lerr
+        end
+
+        do
+            local ok, err = self.dict:delete(namespaced_key)
             if not ok then
                 return nil, "could not delete from shm: " .. err
             end
+
+            -- instance uses shm_miss for negative caches, since we don't know
+            -- where the cached value is (is it nil or not?), we must remove it
+            -- from both
+            if self.dict_miss then
+                ok, err = self.dict_miss:delete(namespaced_key)
+                if not ok then
+                    return nil, "could not delete from shm: " .. err
+                end
+            end
+        end
+
+        local ok, lerr = lock:unlock()
+        if not ok and lerr ~= "unlocked" then
+            return nil, "could not unlock deletion: " .. lerr
         end
     end
 
@@ -1397,9 +1430,14 @@ function _M:purge(flush_expired)
         error("no ipc to propagate purge, specify opts.ipc_shm or opts.ipc", 2)
     end
 
-    if not self.lru.flush_all and LRU_INSTANCES[self.name] ~= self.lru then
+    if not self.lru.flush_all and LRU_INSTANCES[self.lru_id] ~= self.lru then
         error("cannot purge when using custom LRU cache with " ..
               "OpenResty < 1.13.6.2", 2)
+    end
+
+    if self.shm_locks == self.shm then
+        error("cannot purge when locks and data are stored in the same " ..
+              "shm; specify opts.shm_locks as a separate shared dict", 2)
     end
 
     -- clear shm first

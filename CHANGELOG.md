@@ -1,5 +1,77 @@
 # Changelog
 
+## v1.6.20 - ????/??/??
+
+- [SECURITY] `antibot`: a solved challenge only counts for the service, mode and settings that issued it. Existing antibot sessions solve once more.
+- [SECURITY] `antibot`, `whitelist`: cached verdicts of one service no longer apply to another. Each client is matched again once after the upgrade.
+- [SECURITY] `api`: HTTP Basic requests on every route count against `API_RATE_LIMIT_AUTH` (10r/m). Scripts should call `POST /auth` once and send the token.
+- [SECURITY] `api`: `POST /auth` answers with `Cache-Control: no-store`.
+- [SECURITY] `core`: a setting value that fails its regex is no longer written to the logs.
+- [SECURITY] `country`: with `WHITELIST_COUNTRY` set, a request whose country lookup fails is denied instead of allowed.
+- [SECURITY] `headers`: `COOKIE_AUTO_SECURE_FLAG` adds `Secure` to cookies that only mention "secure" in their name, value, Path or Domain.
+- [SECURITY] `installer`: a Docker upgrade backs up into a private `mktemp` directory, and `--backup-dir` must be a real directory you own.
+- [SECURITY] `letsencrypt`: ACME passthrough accepts only exact, query-free HTTP-01 token requests.
+- [SECURITY] `linux`: root no longer follows links in the runtime directories. `tmp.env` is now `nginx:nginx` 660, and an admin link there must be root-owned.
+- [SECURITY] `linux`: an upgrade skips linked env and database files, and keeps its markers in the root-only backup directory instead of `/var/tmp`.
+- [SECURITY] `nginx2bw`: the backup directory and tarball are owner-only.
+- [SECURITY] `securitytxt`: later access plugins run on services that serve no `security.txt`.
+- [SECURITY] `ui`: a login for an unknown user costs the same bcrypt work as a wrong password.
+- [SECURITY] `ui`: the session ID is renewed once the TOTP step succeeds.
+- [SECURITY] `ui`: template IDs and service names are escaped in the Custom configs and Cache filters.
+- [FEATURE] `api`, `sessions`: a warning is logged at start when `API_TOKEN` or `SESSIONS_SECRET` is shorter than 16 characters. Nothing is refused.
+- [FEATURE] `core`: ClientHello plugins get `hello.peer_trusted`, true when the PROXY protocol peer is a trusted network.
+- [FEATURE] `ui`: the instances page shows the last reload error of each instance, and the failover banner lists one block per instance.
+- [FEATURE] `ui`: choose a service's template in Easy, Advanced and Raw modes. A new service opened in Advanced or Raw starts with no template, not `low`.
+- [FEATURE] `ui`: the global settings ask for confirmation before enabling `USE_PROXY_PROTOCOL`. Thanks to @gaurav0107 for the fix. (Fixes #3596)
+- [BUGFIX] `api`: a user who only holds write permissions can sign in.
+- [BUGFIX] `api`: `GET /plugins?with_data=true` returns the plugin data as base64, and plugin archives whose members start with `./` are accepted.
+- [BUGFIX] `api`: after a transient read-only failure the API retries the primary database, instead of staying read-only.
+- [BUGFIX] `api`: a service change that loses a race with another save is retried, and `PATCH /global_settings` answers 409.
+- [BUGFIX] `autoconf`: a blank `bunkerweb.io/SERVER_NAME` on a Gateway stream route no longer crashes the Kubernetes controller in a loop.
+- [BUGFIX] `autoconf`: an object that cannot become a service is skipped with a log instead of failing every apply.
+- [BUGFIX] `autoconf`: a service whose first server name is invalid is skipped, instead of breaking the configuration of every service.
+- [BUGFIX] `autoconf`: Swarm ignores custom configs of other namespaces when `NAMESPACES` is set, and skips tasks that have no node yet.
+- [BUGFIX] `autoconf`: a global settings ConfigMap without a site now ignores `SERVER_NAME`, `MULTISITE` and `IS_DRAFT`, with a warning.
+- [BUGFIX] `backup`: `BACKUP_ROTATION` keeps the newest archives after a database engine change.
+- [BUGFIX] `backup`: a failed restore keeps the live database instead of dropping it first.
+- [BUGFIX] `bans`: an unban reports a Redis failure instead of a false success, and a retry removes the remaining keys.
+- [BUGFIX] `blacklist`: the plugin page no longer fails on the header counter.
+- [BUGFIX] `bunkernet`: the queue of pending reports is capped at 100 entries of 32 KiB, and extra reports are dropped.
+- [BUGFIX] `core`: a service ID that shares a settings prefix with another, such as `app` and `app_api`, is refused.
+- [BUGFIX] `crowdsec`: an invalid AppSec endpoint disables only AppSec, and a failing bouncer skips only its service.
+- [BUGFIX] `greylist`, `whitelist`: a list that changed still reloads when another URL or service fails to download.
+- [BUGFIX] `installer`: a Docker `.env` value that Compose would cut or trim, such as `Abc #def1!`, is refused.
+- [BUGFIX] `installer`: `bw-scheduler` waits for a healthy `bw-db`. Older Docker stacks get this on the next run, which recreates `bw-db`.
+- [BUGFIX] `installer`: the installer warns that `.env.bak` keeps the previous `DATABASE_URI` and passwords.
+- [BUGFIX] `installer`: a failed local MariaDB bootstrap is no longer reported as installed.
+- [BUGFIX] `installer`: a local PostgreSQL on the RHEL family accepts the BunkerWeb login.
+- [BUGFIX] `letsencrypt`: a forced renewal keeps the current certificate until the new one is installed.
+- [BUGFIX] `letsencrypt`: the renewal job exits with an error status when saving the renewed certificates to the database fails.
+- [BUGFIX] `letsencrypt`: renewals of certificates issued with an older Python path use the scheduler's Python again.
+- [BUGFIX] `limit`: `USE_LIMIT_REQ=no` is honoured when `USE_LIMIT_REQ_GLOBAL` is on.
+- [BUGFIX] `metrics`: the stored User-Agent is cut at 512 bytes, like the URL.
+- [BUGFIX] `scheduler`: a manually installed plugin is kept until the startup scan has saved it.
+- [BUGFIX] `scheduler`: an instance keeps its HTTPS settings when the API HTTP port changes.
+- [BUGFIX] `ui`: the web UI and the API accept 32 KiB header fields, so large SSO cookies no longer get a 431. (Fixes #4268)
+- [BUGFIX] `ui`: a login without Remember me gets a session cookie that ends with the browser. Existing sessions and PRO SSO logins keep theirs.
+- [BUGFIX] `ui`: the `BISCUIT_PUBLIC_KEY` and `BISCUIT_PRIVATE_KEY` pair replaces the stored key files, as in the API. Setting only one stops the UI.
+- [BUGFIX] `ui`: a reader-role user with 2FA can finish logging in.
+- [BUGFIX] `ui`: the config editor is editable for configs created by the API or the setup wizard.
+- [BUGFIX] `ui`: the setup wizard keeps every server name typed, and refuses the setup when one is already in use.
+- [BUGFIX] `ui`: sorting the Reports page by a mixed-type column no longer leaves the table empty.
+- [BUGFIX] `ui`: an unreadable TOTP enrolment secret no longer fails `/profile` with a 500, and an unreadable log directory no longer fails `/logs`.
+- [BUGFIX] `ui`: changing the template of a service no longer saves the old template values as the service's own settings.
+- [BUGFIX] `ui`: service edits and bulk actions refuse to overwrite a change made at the same time.
+- [BUGFIX] `ui`: uploaded plugins are stored under their `plugin.json` ID, and `/plugins` no longer wipes pending uploads. Re-upload any left over.
+- [BUGFIX] `ui`: deleting a plugin always flags the change, and a cancelled Let's Encrypt delete no longer leaks into the next bulk delete.
+- [DOCS] `authbasic`: the `AUTH_BASIC_LOCATION` example uses `/admin`, so the path itself is protected.
+- [DOCS] `antibot`, `country`: `ANTIBOT_IGNORE_URI` and `COUNTRY_IGNORE_URI` patterns also match the query string.
+- [DOCS] `installer`: names the Docker client settings the shell still controls.
+- [DEPS] Updated lua-resty-session to v4.5.0
+- [DEPS] Updated lua-resty-mlcache to v2.8.0 (the cache starts cold once) and headers-more-nginx-module to v0.42
+- [DEPS] Updated Zstandard to v1.6.0 and Mbed TLS to v4.3.0
+- [DEPS] Updated the migration image to Python 3.12 and the RHEL images to UBI 9.9 and 10.3
+
 ## v1.6.19 - 2026/12/03
 
 - [SECURITY] `core`: Let's Encrypt DNS credentials, the PRO ACME archive and the PRO exporter key pair in the job cache are admin-only in the UI and the API.
