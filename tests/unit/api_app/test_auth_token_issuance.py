@@ -66,6 +66,17 @@ def test_fine_grained_permissions_remain_bound_to_resource(login_client):
     assert facts(response, "result($h) <- domain($h)") == [['evil"); admin(true); domain("x']]
 
 
+def test_write_only_token_retains_only_the_assigned_grant(login_client):
+    client, db, _ = login_client
+    db.get_api_user.return_value["admin"] = False
+    db.get_api_permissions.return_value = [SimpleNamespace(permission="job_run", resource_type="jobs", resource_id="cleanup")]
+    response = client.post("/auth", auth=("alice", "correct"))
+    assert facts(response, 'result($r) <- role($r,$p), $p.contains("write")') == [["api_user"]]
+    assert facts(response, 'result($r) <- role($r,$p), $p.contains("read")') == []
+    assert facts(response, "result($t,$i,$p) <- api_perm($t,$i,$p)") == [["jobs", "cleanup", "job_run"]]
+    assert facts(response, "result($a) <- admin($a)") == []
+
+
 def test_read_only_token_has_read_role_and_host_is_clamped(login_client):
     client, db, _ = login_client
     db.get_api_user.return_value["admin"] = False
