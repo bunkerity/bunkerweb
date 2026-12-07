@@ -543,12 +543,12 @@ def test_clear_slot_preserves_active_slot_other_partitions_and_bootstrap_keys(tm
         tmp_path,
         """
 assert(boot())
--- Seed keys belonging to a sibling LAPI partition and to bootstrap cache.
-META:set('q|v2_evidence_B|ipv4_x|9', '{"id":9}', 600)
-META:set('q|v2_evidence_A|ipv4_x|10', '{"id":10}', 600)
-CACHE:set('q|v2_decisions_B|ipv4_x', '{}', 600)
-META:set('p|bootstrap_other|v2_evidence_B|ipv4_x|11', '{"id":11}', 600)
-CACHE:set('p|bootstrap_other|v2_decisions_B|ipv4_x', '{}', 600)
+-- Seed non-expiring sentinel keys belonging to a sibling LAPI partition and to bootstrap cache.
+META:set('q|v2_evidence_B|ipv4_x|9', '{"id":9}', 0)
+META:set('q|v2_evidence_A|ipv4_x|10', '{"id":10}', 0)
+CACHE:set('q|v2_decisions_B|ipv4_x', '{}', 0)
+META:set('p|bootstrap_other|v2_evidence_B|ipv4_x|11', '{"id":11}', 0)
+CACHE:set('p|bootstrap_other|v2_decisions_B|ipv4_x', '{}', 0)
 
 -- Pull 1 succeeds into slot B.
 stream({decision(101, '192.0.2.1', 'Ip', 'ban', '165h')}); poll()
