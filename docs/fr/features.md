@@ -3216,6 +3216,7 @@ Suivez ces étapes pour configurer et utiliser la fonctionnalité Headers :
         - Testez la CSP en mode `Report-Only` avant de l'appliquer pour éviter de casser des fonctionnalités.
         - En mode `Report-Only`, un en-tête `Content-Security-Policy` ou `Content-Security-Policy-Report-Only` fourni par l'amont est conservé par défaut (`KEEP_UPSTREAM_HEADERS`) ; retirez le nom de l'en-tête de ce paramètre pour que la politique de BunkerWeb prenne le dessus.
         - La `PERMISSIONS_POLICY` par défaut bloque également les client hints (directives `ch-*`) ; si un service dépend d'`Accept-CH` (par exemple des images adaptatives basées sur les client hints ou la détection du mode sombre via `Sec-CH-Prefers-Color-Scheme`), personnalisez `PERMISSIONS_POLICY` pour réautoriser les fonctionnalités `ch-*` nécessaires (par exemple `ch-dpr=(self)`).
+        - Pour découvrir un workflow pratique de test d’intrusion couvrant l’énumération des en-têtes HTTP, la validation de CSP et HSTS, les tests de clickjacking et l’évaluation de l’impact, consultez ce [guide de test des en-têtes de sécurité HTTP (en anglais)](https://en.hackita.it/articoli/security-headers/).
 
 === "Paramètres des cookies"
 
