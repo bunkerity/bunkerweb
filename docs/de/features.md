@@ -3253,6 +3253,7 @@ Führen Sie die folgenden Schritte aus, um die Headers-Funktion zu konfigurieren
         - Testen Sie CSP im `Report-Only`-Modus, bevor Sie es erzwingen, um zu vermeiden, dass die Funktionalität beeinträchtigt wird.
         - Im `Report-Only`-Modus wird ein vom Upstream gesendeter `Content-Security-Policy`- oder `Content-Security-Policy-Report-Only`-Header standardmäßig beibehalten (`KEEP_UPSTREAM_HEADERS`); entfernen Sie den Header-Namen aus dieser Einstellung, damit die eigene Richtlinie von BunkerWeb Vorrang hat.
         - Die standardmäßige `PERMISSIONS_POLICY` blockiert auch Client Hints (`ch-*`-Direktiven); wenn ein Dienst auf `Accept-CH` angewiesen ist (zum Beispiel Client-Hint-basierte responsive Bilder oder die Dunkelmodus-Erkennung über `Sec-CH-Prefers-Color-Scheme`), passen Sie `PERMISSIONS_POLICY` an, um die benötigten `ch-*`-Funktionen wieder zuzulassen (zum Beispiel `ch-dpr=(self)`).
+        - Einen praktischen Penetrationstest-Workflow zur Erfassung von HTTP-Response-Headern, zur Prüfung von CSP und HSTS, zu Clickjacking-Tests und zur Bewertung der Auswirkungen finden Sie im [Leitfaden zum Testen von HTTP-Sicherheitsheadern (Englisch)](https://en.hackita.it/articoli/security-headers/).
 
 === "Cookie-Einstellungen"
 
