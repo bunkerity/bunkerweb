@@ -398,6 +398,7 @@ local function stream_query(premature)
           generation = runtime.cache:incr("v2_generation_counter", 1, 0)
           if generation then
             generation = runtime.fingerprint .. "|" .. generation .. ":" .. slot
+            if applied then runtime.decisions.clear_slot(slot) end
           else
             applied = false
           end
