@@ -4,6 +4,7 @@
 
 - [SECURITY] `deps`: update NGINX to 1.30.9, fixing CVE-2026-137663, CVE-2026-141128, CVE-2026-141132, CVE-2026-141133, CVE-2026-141135 and CVE-2026-141138. Fedora 44 and 45 packages require NGINX 1.30.8.
 - [LINUX] Drop Fedora 43 packages: its repositories do not ship NGINX 1.30.8 or later
+- [SECURITY] `docker`: update the Alpine `sqlite-libs` package to 3.54.1-r0, fixing CVE-2026-119373, CVE-2026-119374, CVE-2026-119379 and seven lower-severity SQLite CVEs.
 
 ## v1.6.19 - 2026/12/03
 
