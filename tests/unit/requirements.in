@@ -52,7 +52,7 @@ PyMySQL==1.2.4
 
 # Test framework. pytest pinned to the version used by the e2e repo
 # (~/dev/bunkerweb-tests). pytest-randomly surfaces inter-test state leakage.
-pytest==9.1.1
+pytest==9.0.3
 pytest-cov==7.1.0
 pytest-randomly==5.0.0
 # tests/unit/integrations/test_wait_config_async_jobs.py exec_module()s tests/wait_config.py,
