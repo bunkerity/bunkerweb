@@ -1265,7 +1265,7 @@ docker run -d \
   -p 80:8080/tcp \
   -p 443:8443/tcp \
   -p 443:8443/udp \
-  bunkerity/bunkerweb-all-in-one:1.6.19
+  bunkerity/bunkerweb-all-in-one:1.6.20
 ```
 
 By default, the container exposes:
@@ -1292,7 +1292,7 @@ A named volume (or bind mount) is required to persist the SQLite database, cache
 ```yaml
 services:
   bunkerweb-aio:
-    image: bunkerity/bunkerweb-all-in-one:1.6.19
+    image: bunkerity/bunkerweb-all-in-one:1.6.20
     container_name: bunkerweb-aio
     ports:
       - "80:8080/tcp"
@@ -1364,7 +1364,7 @@ docker run -d \
   -e API_PASSWORD=StrongP@ssw0rd \
   -p 80:8080/tcp -p 443:8443/tcp -p 443:8443/udp \
   -p 8888:8888/tcp \
-  bunkerity/bunkerweb-all-in-one:1.6.19
+  bunkerity/bunkerweb-all-in-one:1.6.20
 ```
 
 Recommended (behind BunkerWeb) — do not publish `8888`; reverse‑proxy it instead:
@@ -1372,7 +1372,7 @@ Recommended (behind BunkerWeb) — do not publish `8888`; reverse‑proxy it ins
 ```yaml
 services:
   bunkerweb-aio:
-    image: bunkerity/bunkerweb-all-in-one:1.6.19
+    image: bunkerity/bunkerweb-all-in-one:1.6.20
     container_name: bunkerweb-aio
     ports:
       - "80:8080/tcp"
@@ -1409,7 +1409,7 @@ networks:
     name: bw-universe
 ```
 
-Details about authentication, permissions (ACL), rate limiting, TLS, and configuration options are available in the [API documentation](https://docs.bunkerweb.io/1.6.19/api/).
+Details about authentication, permissions (ACL), rate limiting, TLS, and configuration options are available in the [API documentation](https://docs.bunkerweb.io/1.6.20/api/).
 
 ### Accessing the Setup wizard
 
@@ -1418,18 +1418,18 @@ By default, the setup wizard is automagically launched when you run the AIO cont
 1. **Start the AIO container** as [above](#deployment), ensuring `SERVICE_UI=yes` (default).
 2. **Access the UI** via your main BunkerWeb endpoint, e.g. `https://your-domain`.
 
-> Follow the next steps in the [Quickstart guide](https://docs.bunkerweb.io/1.6.19/quickstart-guide/#complete-the-setup-wizard) to set up the Web UI.
+> Follow the next steps in the [Quickstart guide](https://docs.bunkerweb.io/1.6.20/quickstart-guide/#complete-the-setup-wizard) to set up the Web UI.
 
 ### Redis Integration {#redis-integration}
 
-The BunkerWeb **All-In-One** image includes Redis out-of-the-box for the [persistence of bans and reports](https://docs.bunkerweb.io/1.6.19/advanced/#persistence-of-bans-and-reports). Keep in mind:
+The BunkerWeb **All-In-One** image includes Redis out-of-the-box for the [persistence of bans and reports](https://docs.bunkerweb.io/1.6.20/advanced/#persistence-of-bans-and-reports). Keep in mind:
 
 - The embedded Redis service only starts when `USE_REDIS=yes` **and** `REDIS_HOST` is left at its default (`127.0.0.1`/`localhost`).
 - It listens on the container loopback interface, so it is available to processes inside the container but not from other containers or the host.
 - Override `REDIS_HOST` only when you have an external Redis/Valkey endpoint to connect to—doing so prevents the embedded instance from launching.
 - To disable Redis entirely, set `USE_REDIS=no`.
 - **Config precedence (important):** the embedded Redis is launched from `/var/lib/bunkerweb/redis-runtime.conf`, built at boot by copying `/etc/redis.conf` and appending env-driven defaults **only for directives the conf file is silent about**. A mounted custom `/etc/redis.conf` therefore always wins; the env vars below only fill the gaps.
-- **Memory tuning:** out-of-the-box defaults follow the [Redis Best Practices](https://docs.bunkerweb.io/1.6.19/features/#redis-best-practices) — `maxmemory 256mb` and `maxmemory-policy volatile-lru`. Override via `REDIS_MAXMEMORY` and `REDIS_MAXMEMORY_POLICY` when the conf does not pin them.
+- **Memory tuning:** out-of-the-box defaults follow the [Redis Best Practices](https://docs.bunkerweb.io/1.6.20/features/#redis-best-practices) — `maxmemory 256mb` and `maxmemory-policy volatile-lru`. Override via `REDIS_MAXMEMORY` and `REDIS_MAXMEMORY_POLICY` when the conf does not pin them.
 - **Persistence overrides:** `REDIS_APPENDONLY=yes|no` toggles AOF (default `yes`); RDB snapshots are configured with `REDIS_SAVE` plus optional `REDIS_SAVE_0`, `REDIS_SAVE_1`, … each providing one `save <seconds> <changes>` pair (e.g. `REDIS_SAVE_0="900 1"`, `REDIS_SAVE_1="300 10"`). Setting any of these env vars replaces the built-in `900 1 / 300 10 / 60 10000` default set; an empty value emits `save ""`, disabling RDB. Ignored when the conf already declares `save` itself.
 - **Authentication:** when `REDIS_PASSWORD` is set and the conf does not already define `requirepass`, the embedded Redis is launched with `requirepass` so the BunkerWeb client and server stay in sync. The embedded server only supports the default user — set `REDIS_USERNAME` only when pointing at an external Redis with ACLs.
 - Redis logs appear with the `[REDIS]` prefix in Docker logs and in `/var/log/bunkerweb/redis.log`.
@@ -1443,7 +1443,7 @@ Unlike the other Docker images, the All-In-One keeps `access.log`, `error.log` a
 - `copytruncate` empties the file in place instead of renaming it, so it keeps its inode. The log stream, the CrowdSec parser and the log viewer therefore follow it across a rotation without restarting, and ModSecurity keeps writing to the right file even though it never reopens its audit log.
 - To change the threshold or the number of generations, mount your own file over `/etc/logrotate.d/bunkerweb`. To disable rotation entirely and manage retention yourself, mount an empty file over that same path; mounting a volume at `/var/log/bunkerweb` only changes where the bytes live, it does not stop the container's own `logrotate` from still rotating them there.
 
-See [Log File Retention](https://docs.bunkerweb.io/1.6.19/advanced/#log-file-retention) for how the other integrations handle this.
+See [Log File Retention](https://docs.bunkerweb.io/1.6.20/advanced/#log-file-retention) for how the other integrations handle this.
 
 ### CrowdSec Integration {#crowdsec-integration}
 
@@ -1459,7 +1459,7 @@ docker run -d \
   -p 80:8080/tcp \
   -p 443:8443/tcp \
   -p 443:8443/udp \
-  bunkerity/bunkerweb-all-in-one:1.6.19
+  bunkerity/bunkerweb-all-in-one:1.6.20
 ```
 
 * The **embedded CrowdSec agent starts only** when the container has the unprefixed environment variable `USE_CROWDSEC=yes` and a local `CROWDSEC_API`. Enabling CrowdSec for a single service (`www.example.com_USE_CROWDSEC=yes`) does not start it.
@@ -1519,7 +1519,7 @@ docker run -d \
   -p 80:8080/tcp \
   -p 443:8443/tcp \
   -p 443:8443/udp \
-  bunkerity/bunkerweb-all-in-one:1.6.19
+  bunkerity/bunkerweb-all-in-one:1.6.20
 ```
 
 !!! info "How it works internally"
@@ -1541,7 +1541,7 @@ docker run -d \
   -p 80:8080/tcp \
   -p 443:8443/tcp \
   -p 443:8443/udp \
-  bunkerity/bunkerweb-all-in-one:1.6.19
+  bunkerity/bunkerweb-all-in-one:1.6.20
 ```
 
 Notes:
@@ -1563,7 +1563,7 @@ docker run -d \
   -p 80:8080/tcp \
   -p 443:8443/tcp \
   -p 443:8443/udp \
-  bunkerity/bunkerweb-all-in-one:1.6.19
+  bunkerity/bunkerweb-all-in-one:1.6.20
 ```
 
 This is the same variable name used by the official CrowdSec images, so an existing configuration carries over.
@@ -1602,7 +1602,7 @@ docker run -d \
   -p 80:8080/tcp \
   -p 443:8443/tcp \
   -p 443:8443/udp \
-  bunkerity/bunkerweb-all-in-one:1.6.19
+  bunkerity/bunkerweb-all-in-one:1.6.20
 ```
 
 * **Local registration** is skipped when `CROWDSEC_API` is not `127.0.0.1` or `localhost`.
@@ -1613,7 +1613,7 @@ docker run -d \
 ---
 
 !!! tip "More options"
-    For full coverage of all CrowdSec options (custom scenarios, logs, troubleshooting, and more), see the [BunkerWeb CrowdSec plugin docs](https://docs.bunkerweb.io/1.6.19/features/#crowdsec) or visit the [official CrowdSec website](https://www.crowdsec.net/?utm_source=external-docs&utm_medium=cta&utm_campaign=bunker-web-docs).
+    For full coverage of all CrowdSec options (custom scenarios, logs, troubleshooting, and more), see the [BunkerWeb CrowdSec plugin docs](https://docs.bunkerweb.io/1.6.20/features/#crowdsec) or visit the [official CrowdSec website](https://www.crowdsec.net/?utm_source=external-docs&utm_medium=cta&utm_campaign=bunker-web-docs).
 
 ## Docker
 
@@ -1631,23 +1631,23 @@ By accessing these prebuilt images from Docker Hub, you can quickly pull and run
 Whether you're conducting tests, developing applications, or deploying BunkerWeb in production, the Docker containerization option provides flexibility and ease of use. Embracing this method empowers you to take full advantage of BunkerWeb's features while leveraging the benefits of Docker technology.
 
 ```shell
-docker pull bunkerity/bunkerweb:1.6.19
+docker pull bunkerity/bunkerweb:1.6.20
 ```
 
 Docker images are also available on [GitHub packages](https://github.com/orgs/bunkerity/packages?repo_name=bunkerweb) and can be downloaded using the `ghcr.io` repository address:
 
 ```shell
-docker pull ghcr.io/bunkerity/bunkerweb:1.6.19
+docker pull ghcr.io/bunkerity/bunkerweb:1.6.20
 ```
 
 Key concepts for Docker integration include:
 
 - **Environment variables**: Configure BunkerWeb easily using environment variables. These variables allow you to customize various aspects of BunkerWeb's behaviour, such as network settings, security options, and other parameters.
-- **Scheduler container**: Manage configuration and execute jobs using a dedicated container called the [scheduler](https://docs.bunkerweb.io/1.6.19/concepts/#scheduler).
+- **Scheduler container**: Manage configuration and execute jobs using a dedicated container called the [scheduler](https://docs.bunkerweb.io/1.6.20/concepts/#scheduler).
 - **Networks**: Docker networks play a vital role in the integration of BunkerWeb. These networks serve two main purposes: exposing ports to clients and connecting to upstream web services. By exposing ports, BunkerWeb can accept incoming requests from clients, allowing them to access the protected web services. Additionally, by connecting to upstream web services, BunkerWeb can efficiently route and manage traffic, providing enhanced security and performance.
 
 !!! info "Database backend"
-    Please note that our instructions assume you are using SQLite as the default database backend, as configured by the `DATABASE_URI` setting. However, other database backends are also supported. See the docker-compose files in the [misc/integrations folder](https://github.com/bunkerity/bunkerweb/tree/v1.6.19/misc/integrations) of the repository for more information.
+    Please note that our instructions assume you are using SQLite as the default database backend, as configured by the `DATABASE_URI` setting. However, other database backends are also supported. See the docker-compose files in the [misc/integrations folder](https://github.com/bunkerity/bunkerweb/tree/v1.6.20/misc/integrations) of the repository for more information.
 
 ### Docker image tags {#docker-image-tags}
 
@@ -1674,7 +1674,7 @@ Settings are passed to the Scheduler using Docker environment variables:
 ...
 services:
   bw-scheduler:
-    image: bunkerity/bunkerweb-scheduler:1.6.19
+    image: bunkerity/bunkerweb-scheduler:1.6.20
     environment:
       - MY_SETTING=value
       - ANOTHER_SETTING=another value
@@ -1684,7 +1684,7 @@ services:
 ```
 
 !!! info "Full list"
-    For the complete list of environment variables, see the [settings section](https://docs.bunkerweb.io/1.6.19/features/) of the documentation.
+    For the complete list of environment variables, see the [settings section](https://docs.bunkerweb.io/1.6.20/features/) of the documentation.
 
 !!! tip "Skipping labelled containers"
     When a container should be ignored by autoconf, set `DOCKER_IGNORE_LABELS` on the controller. Provide a space- or comma-separated list of label keys (for example `bunkerweb.SERVER_NAME`) or just the suffix (`SERVER_NAME`). Any container or custom-config source carrying a matching label is skipped during discovery, and the label is ignored when translating settings.
@@ -1718,10 +1718,10 @@ This ensures sensitive settings are kept out of the environment and logs.
 
 ### Scheduler
 
-The [scheduler](https://docs.bunkerweb.io/1.6.19/concepts/#scheduler) runs in its own container, which is also available on Docker Hub:
+The [scheduler](https://docs.bunkerweb.io/1.6.20/concepts/#scheduler) runs in its own container, which is also available on Docker Hub:
 
 ```shell
-docker pull bunkerity/bunkerweb-scheduler:1.6.19
+docker pull bunkerity/bunkerweb-scheduler:1.6.20
 ```
 
 !!! info "BunkerWeb settings"
@@ -1742,7 +1742,7 @@ docker pull bunkerity/bunkerweb-scheduler:1.6.19
 
     services:
       bunkerweb:
-        image: bunkerity/bunkerweb:1.6.19
+        image: bunkerity/bunkerweb:1.6.20
         environment:
           # This will set the API settings for the BunkerWeb container
           <<: *bw-api-env
@@ -1751,7 +1751,7 @@ docker pull bunkerity/bunkerweb-scheduler:1.6.19
           - bw-universe
 
       bw-scheduler:
-        image: bunkerity/bunkerweb-scheduler:1.6.19
+        image: bunkerity/bunkerweb-scheduler:1.6.20
         environment:
           # This will set the API settings for the Scheduler container
           <<: *bw-api-env
@@ -1769,7 +1769,7 @@ A volume is needed to store the SQLite database and backups used by the schedule
 ...
 services:
   bw-scheduler:
-    image: bunkerity/bunkerweb-scheduler:1.6.19
+    image: bunkerity/bunkerweb-scheduler:1.6.20
     volumes:
       - bw-storage:/data
 ...
@@ -1917,7 +1917,7 @@ x-bw-api-env: &bw-api-env
 
 services:
   bunkerweb:
-    image: bunkerity/bunkerweb:1.6.19
+    image: bunkerity/bunkerweb:1.6.20
     ports:
       - "80:8080/tcp"
       - "443:8443/tcp"
@@ -1930,7 +1930,7 @@ services:
       - bw-universe
 ...
   bw-scheduler:
-    image: bunkerity/bunkerweb-scheduler:1.6.19
+    image: bunkerity/bunkerweb-scheduler:1.6.20
     environment:
       <<: *bw-api-env
       BUNKERWEB_INSTANCES: "bunkerweb" # This setting is mandatory to specify the BunkerWeb instance
@@ -1963,7 +1963,7 @@ x-bw-api-env: &bw-api-env
 
 services:
   bunkerweb:
-    image: bunkerity/bunkerweb:1.6.19
+    image: bunkerity/bunkerweb:1.6.20
     ports:
       - "80:8080/tcp"
       - "443:8443/tcp"
@@ -1976,7 +1976,7 @@ services:
       - bw-services
 
   bw-scheduler:
-    image: bunkerity/bunkerweb-scheduler:1.6.19
+    image: bunkerity/bunkerweb-scheduler:1.6.20
     depends_on:
       - bunkerweb
     environment:
@@ -2025,7 +2025,7 @@ Supported Linux distributions for BunkerWeb (amd64/x86_64 and arm64/aarch64 arch
 - Ubuntu 22.04 "Jammy"
 - Ubuntu 24.04 "Noble"
 - Ubuntu 26.04 "Resolute Raccoon"
-- Fedora 43, 44 and 45
+- Fedora 44 and 45
 - Red Hat Enterprise Linux (RHEL), CentOS, Rocky Linux and AlmaLinux 8, 9 and 10
 
 ### Easy installation script
@@ -2038,8 +2038,8 @@ To get started, download the installation script and its checksum, then verify t
 
 ```bash
 # Download the script and its checksum
-curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.19/install-bunkerweb.sh
-curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.19/install-bunkerweb.sh.sha256
+curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.20/install-bunkerweb.sh
+curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.20/install-bunkerweb.sh.sha256
 
 # Verify the checksum
 sha256sum -c install-bunkerweb.sh.sha256
@@ -2177,7 +2177,7 @@ For non-interactive or automated setups, the script can be controlled with comma
 
 | Option                  | Description                                                                                                                                                                              |
 | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `-v, --version VERSION` | Specifies the BunkerWeb version to install (e.g., `1.6.19`).                                                                                                                         |
+| `-v, --version VERSION` | Specifies the BunkerWeb version to install (e.g., `1.6.20`).                                                                                                                         |
 | `-w, --enable-wizard`   | Enables the setup wizard.                                                                                                                                                                |
 | `-n, --no-wizard`       | Disables the setup wizard.                                                                                                                                                               |
 | `-y, --yes`             | Runs in non-interactive mode using default answers for all prompts.                                                                                                                      |
@@ -2345,7 +2345,7 @@ sudo ./install-bunkerweb.sh --yes
 sudo ./install-bunkerweb.sh --worker --no-wizard
 
 # Install a specific version
-sudo ./install-bunkerweb.sh --version 1.6.19
+sudo ./install-bunkerweb.sh --version 1.6.20
 
 # Manager setup with remote worker instances (optional at install time)
 sudo ./install-bunkerweb.sh --manager --instances "192.168.1.10 192.168.1.11"
@@ -2531,7 +2531,7 @@ Depending on your installation type:
 
 ### Installation using package manager
 
-On Debian, Ubuntu and RHEL, install **NGINX 1.30.8 before installing BunkerWeb**. Use the prebuilt packages from the [official NGINX repository](https://nginx.org/en/linux_packages.html). Compiling NGINX from source or using packages from different repositories will not work with the official prebuilt packages of BunkerWeb. However, you have the option to build BunkerWeb from source.
+On Debian, Ubuntu and RHEL, install **NGINX 1.30.9 before installing BunkerWeb**. Use the prebuilt packages from the [official NGINX repository](https://nginx.org/en/linux_packages.html). Compiling NGINX from source or using packages from different repositories will not work with the official prebuilt packages of BunkerWeb. However, you have the option to build BunkerWeb from source.
 
 === "Debian Bookworm/Trixie"
 
@@ -2546,11 +2546,11 @@ On Debian, Ubuntu and RHEL, install **NGINX 1.30.8 before installing BunkerWeb**
     | sudo tee /etc/apt/sources.list.d/nginx.list
     ```
 
-    You should now be able to install NGINX 1.30.8:
+    You should now be able to install NGINX 1.30.9:
 
     ```shell
     sudo apt update && \
-    sudo apt install -y --allow-downgrades nginx=1.30.8-1~$(lsb_release -cs)
+    sudo apt install -y --allow-downgrades nginx=1.30.9-1~$(lsb_release -cs)
     ```
 
     !!! example "Disable the setup wizard"
@@ -2560,12 +2560,12 @@ On Debian, Ubuntu and RHEL, install **NGINX 1.30.8 before installing BunkerWeb**
         export UI_WIZARD=no
         ```
 
-    And finally install BunkerWeb 1.6.19:
+    And finally install BunkerWeb 1.6.20:
 
     ```shell
     curl -s https://repo.bunkerweb.io/install/script.deb.sh | sudo bash && \
     sudo apt update && \
-    sudo -E apt install -y --allow-downgrades bunkerweb=1.6.19
+    sudo -E apt install -y --allow-downgrades bunkerweb=1.6.20
     ```
 
     To prevent upgrading NGINX and/or BunkerWeb packages when executing `apt upgrade`, you can use the following command:
@@ -2587,11 +2587,11 @@ On Debian, Ubuntu and RHEL, install **NGINX 1.30.8 before installing BunkerWeb**
     | sudo tee /etc/apt/sources.list.d/nginx.list
     ```
 
-    You should now be able to install NGINX 1.30.8:
+    You should now be able to install NGINX 1.30.9:
 
     ```shell
     sudo apt update && \
-    sudo apt install -y --allow-downgrades nginx=1.30.8-1~$(lsb_release -cs)
+    sudo apt install -y --allow-downgrades nginx=1.30.9-1~$(lsb_release -cs)
     ```
 
     !!! example "Disable the setup wizard"
@@ -2601,12 +2601,12 @@ On Debian, Ubuntu and RHEL, install **NGINX 1.30.8 before installing BunkerWeb**
         export UI_WIZARD=no
         ```
 
-    And finally install BunkerWeb 1.6.19:
+    And finally install BunkerWeb 1.6.20:
 
     ```shell
     curl -s https://repo.bunkerweb.io/install/script.deb.sh | sudo bash && \
     sudo apt update && \
-    sudo -E apt install -y --allow-downgrades bunkerweb=1.6.19
+    sudo -E apt install -y --allow-downgrades bunkerweb=1.6.20
     ```
 
     To prevent upgrading NGINX and/or BunkerWeb packages when executing `apt upgrade`, you can use the following command:
@@ -2624,13 +2624,10 @@ On Debian, Ubuntu and RHEL, install **NGINX 1.30.8 before installing BunkerWeb**
         sudo dnf config-manager setopt updates-testing.enabled=1
         ```
 
-    Fedora does not ship NGINX 1.30.8 yet. BunkerWeb packages for Fedora 44 and 45 require NGINX 1.30.7 from Fedora's repositories, and Fedora 43 requires NGINX 1.30.6.
+    Fedora does not ship NGINX 1.30.9 yet. BunkerWeb packages for Fedora 44 and 45 require NGINX 1.30.8 from Fedora's repositories.
 
     ```shell
-    # Fedora 44 and 45
-    sudo dnf install -y --allowerasing nginx-1.30.7
-    # Fedora 43
-    sudo dnf install -y --allowerasing nginx-1.30.6
+    sudo dnf install -y --allowerasing nginx-1.30.8
     ```
 
     !!! example "Disable the setup wizard"
@@ -2640,12 +2637,12 @@ On Debian, Ubuntu and RHEL, install **NGINX 1.30.8 before installing BunkerWeb**
         export UI_WIZARD=no
         ```
 
-    And finally install BunkerWeb 1.6.19:
+    And finally install BunkerWeb 1.6.20:
 
     ```shell
     curl -s https://repo.bunkerweb.io/install/script.rpm.sh | sudo bash && \
 	sudo dnf makecache && \
-	sudo -E dnf install -y --allowerasing bunkerweb-1.6.19
+	sudo -E dnf install -y --allowerasing bunkerweb-1.6.20
     ```
 
     To prevent upgrading NGINX and/or BunkerWeb packages when executing `dnf upgrade`, you can use the following command:
@@ -2677,10 +2674,10 @@ On Debian, Ubuntu and RHEL, install **NGINX 1.30.8 before installing BunkerWeb**
     module_hotfixes=true
     ```
 
-    You should now be able to install NGINX 1.30.8:
+    You should now be able to install NGINX 1.30.9:
 
     ```shell
-    sudo dnf install --allowerasing nginx-1.30.8
+    sudo dnf install --allowerasing nginx-1.30.9
     ```
 
     The `bunkerweb` package depends on `ssdeep-libs`, which is only available from the EPEL repository, so enable it first:
@@ -2698,12 +2695,12 @@ On Debian, Ubuntu and RHEL, install **NGINX 1.30.8 before installing BunkerWeb**
         export UI_WIZARD=no
         ```
 
-    And finally install BunkerWeb 1.6.19:
+    And finally install BunkerWeb 1.6.20:
 
     ```shell
     curl -s https://repo.bunkerweb.io/install/script.rpm.sh | sudo bash && \
     sudo dnf makecache && \
-    sudo -E dnf install -y --allowerasing bunkerweb-1.6.19
+    sudo -E dnf install -y --allowerasing bunkerweb-1.6.20
     ```
 
     To prevent upgrading NGINX and/or BunkerWeb packages when executing `dnf upgrade`, you can use the following command, which first installs the `versionlock` plugin of `dnf`:
@@ -2758,8 +2755,8 @@ After a successful restart, the examples record the SHA-256 of the applied file 
     - hosts: all
       become: true
       vars:
-        nginx_version: "1.30.8"
-        bunkerweb_version: "1.6.19"
+        nginx_version: "1.30.9"
+        bunkerweb_version: "1.6.20"
         bunkerweb_settings: # the whole /etc/bunkerweb/variables.env
           MULTISITE: "yes"
           SERVER_NAME: ""
@@ -2867,8 +2864,8 @@ After a successful restart, the examples record the SHA-256 of the applied file 
     ```puppet
     # BunkerWeb Linux packages: install, hold, configure. Run: puppet apply bunkerweb.pp
     # Assumes the nginx.org and BunkerWeb repositories (and epel-release on RHEL family) are already set up.
-    $nginx_version     = '1.30.8'
-    $bunkerweb_version = '1.6.19'
+    $nginx_version     = '1.30.9'
+    $bunkerweb_version = '1.6.20'
     $settings = { # the whole /etc/bunkerweb/variables.env
       'MULTISITE'     => 'yes',
       'SERVER_NAME'   => '',
@@ -3067,10 +3064,10 @@ This "*automagical*" process simplifies the management of BunkerWeb configuratio
 By adopting this approach, you can enjoy real-time reconfiguration of BunkerWeb without the hassle of container recreation, making it more efficient and user-friendly.
 
 !!! info "Multisite mode"
-    The Docker autoconf integration implies the use of **multisite mode**. Please refer to the [multisite section](https://docs.bunkerweb.io/1.6.19/concepts/#multisite-mode) of the documentation for more information.
+    The Docker autoconf integration implies the use of **multisite mode**. Please refer to the [multisite section](https://docs.bunkerweb.io/1.6.20/concepts/#multisite-mode) of the documentation for more information.
 
 !!! info "Database backend"
-    Please be aware that our instructions assume you are using MariaDB as the default database backend, as configured by the `DATABASE_URI` setting. However, we understand that you may prefer to utilize alternative backends for your Docker integration. If that is the case, rest assured that other database backends are still possible. See docker-compose files in the [misc/integrations folder](https://github.com/bunkerity/bunkerweb/tree/v1.6.19/misc/integrations) of the repository for more information.
+    Please be aware that our instructions assume you are using MariaDB as the default database backend, as configured by the `DATABASE_URI` setting. However, we understand that you may prefer to utilize alternative backends for your Docker integration. If that is the case, rest assured that other database backends are still possible. See docker-compose files in the [misc/integrations folder](https://github.com/bunkerity/bunkerweb/tree/v1.6.20/misc/integrations) of the repository for more information.
 
 To enable automated configuration updates, include an additional container called `bw-autoconf` in the stack. This container hosts the autoconf service, which manages dynamic configuration changes for BunkerWeb.
 
@@ -3084,7 +3081,7 @@ x-bw-env: &bw-env
 
 services:
   bunkerweb:
-    image: bunkerity/bunkerweb:1.6.19
+    image: bunkerity/bunkerweb:1.6.20
     ports:
       - "80:8080/tcp"
       - "443:8443/tcp"
@@ -3099,7 +3096,7 @@ services:
       - bw-services
 
   bw-scheduler:
-    image: bunkerity/bunkerweb-scheduler:1.6.19
+    image: bunkerity/bunkerweb-scheduler:1.6.20
     environment:
       <<: *bw-env
       BUNKERWEB_INSTANCES: "" # We don't need to specify the BunkerWeb instance here as they are automatically detected by the autoconf service
@@ -3114,7 +3111,7 @@ services:
       - bw-db
 
   bw-autoconf:
-    image: bunkerity/bunkerweb-autoconf:1.6.19
+    image: bunkerity/bunkerweb-autoconf:1.6.20
     depends_on:
       - bunkerweb
       - bw-docker
@@ -3286,7 +3283,7 @@ Setting `AUTOCONF_DISABLE_CLEANUP=yes` on the `bw-autoconf` container changes th
 ```yaml
 services:
   bw-autoconf:
-    image: bunkerity/bunkerweb-autoconf:1.6.19
+    image: bunkerity/bunkerweb-autoconf:1.6.20
     environment:
       AUTOCONF_MODE: "yes"
       AUTOCONF_DISABLE_CLEANUP: "yes" # keep removed services as drafts
@@ -3322,13 +3319,13 @@ networks:
     ...
     services:
       bunkerweb:
-        image: bunkerity/bunkerweb:1.6.19
+        image: bunkerity/bunkerweb:1.6.20
         labels:
           - "bunkerweb.INSTANCE=yes"
           - "bunkerweb.NAMESPACE=my-namespace" # Set the namespace for the BunkerWeb instance so the autoconf service can detect it
       ...
       bw-autoconf:
-        image: bunkerity/bunkerweb-autoconf:1.6.19
+        image: bunkerity/bunkerweb-autoconf:1.6.20
         environment:
           ...
           NAMESPACES: "my-namespace my-other-namespace" # Only listen to these namespaces
@@ -3376,7 +3373,7 @@ while the **autoconf and scheduler** are defined as **single replicated [Deploym
 Given the presence of multiple BunkerWeb instances,
 it is necessary to establish a shared data store implemented as a [Redis](https://redis.io/) or [Valkey](https://valkey.io/) service.
 This service will be utilized by the instances to cache and share data among themselves.
-Further information about the Redis/Valkey settings can be found [here](https://docs.bunkerweb.io/1.6.19/features/#redis).
+Further information about the Redis/Valkey settings can be found [here](https://docs.bunkerweb.io/1.6.20/features/#redis).
 
 !!! info "Where Redis settings go (scheduler-driven config)"
     On Kubernetes the **scheduler** is the component that reads settings and generates the
@@ -3403,7 +3400,7 @@ Further information about the Redis/Valkey settings can be found [here](https://
     as configured by the `DATABASE_URI` setting.
     However, we understand that you may prefer to utilize alternative backends for your Docker integration.
     If that is the case, rest assured that other database backends are still possible.
-    See docker-compose files in the [misc/integrations folder](https://github.com/bunkerity/bunkerweb/tree/v1.6.19/misc/integrations)
+    See docker-compose files in the [misc/integrations folder](https://github.com/bunkerity/bunkerweb/tree/v1.6.20/misc/integrations)
     of the repository for more information.
 
     Clustered database backends setup are out-of-the-scope of this documentation.
@@ -3520,7 +3517,7 @@ The **BunkerWeb controller** automatically discovers pods with BunkerWeb sidecar
 ```yaml
 controller:
   enabled: true
-  tag: "1.6.19"
+  tag: "1.6.20"
 ```
 
 2. For each sidecar, add:
@@ -3626,7 +3623,7 @@ controller:
               - containerPort: 80
           # Sidecar BunkerWeb
           - name: bunkerweb
-            image: bunkerity/bunkerweb:1.6.19
+            image: bunkerity/bunkerweb:1.6.20
             ports:
               - containerPort: 8080
                 name: entrypoint
@@ -3690,7 +3687,7 @@ In your BunkerWeb chart `values.yaml`, configure the `BUNKERWEB_INSTANCES` envir
 
 ```yaml
 scheduler:
-  tag: "1.6.19"
+  tag: "1.6.20"
   extraEnvs:
     - name: BUNKERWEB_INSTANCES
       value: "http://app1-bunkerweb-workers.namespace.svc.cluster.local:5000 http://app2-bunkerweb-workers.namespace.svc.cluster.local:5000"
@@ -3734,7 +3731,7 @@ spec:
 
         # BunkerWeb Sidecar
         - name: bunkerweb
-          image: bunkerity/bunkerweb:1.6.19
+          image: bunkerity/bunkerweb:1.6.20
           ports:
             - containerPort: 8080  # Exposed HTTP port
             - containerPort: 5000  # Internal API (mandatory)
@@ -3791,7 +3788,7 @@ spec:
 
         # BunkerWeb Sidecar
         - name: bunkerweb
-          image: bunkerity/bunkerweb:1.6.19
+          image: bunkerity/bunkerweb:1.6.20
           ports:
             - containerPort: 8080  # Exposed HTTP port
             - containerPort: 5000  # Internal API (mandatory)
@@ -4015,7 +4012,7 @@ To add a new application protected by BunkerWeb:
 
 #### Full YAML files
 
-Instead of using the helm chart, you can also use the YAML boilerplates inside the [misc/integrations folder](https://github.com/bunkerity/bunkerweb/tree/v1.6.19/misc/integrations) of the GitHub repository. Please note that we highly recommend to use the helm chart instead.
+Instead of using the helm chart, you can also use the YAML boilerplates inside the [misc/integrations folder](https://github.com/bunkerity/bunkerweb/tree/v1.6.20/misc/integrations) of the GitHub repository. Please note that we highly recommend to use the helm chart instead.
 
 !!! warning "DNS_RESOLVERS must name the cluster DNS Service"
 
@@ -4167,7 +4164,7 @@ metadata:
           serviceAccountName: sa-bunkerweb
           containers:
             - name: bunkerweb-controller
-              image: bunkerity/bunkerweb-autoconf:1.6.19
+              image: bunkerity/bunkerweb-autoconf:1.6.20
               imagePullPolicy: Always
               env:
                 - name: NAMESPACES
@@ -4348,11 +4345,11 @@ service:
 
 # BunkerWeb settings
 bunkerweb:
-  tag: 1.6.19
+  tag: 1.6.20
 
 # Scheduler settings
 scheduler:
-  tag: 1.6.19
+  tag: 1.6.20
   extraEnvs:
     # Enable real IP module to get real IP of clients
     - name: USE_REAL_IP
@@ -4360,11 +4357,11 @@ scheduler:
 
 # Controller settings
 controller:
-  tag: 1.6.19
+  tag: 1.6.20
 
 # UI settings
 ui:
-  tag: 1.6.19
+  tag: 1.6.20
 ```
 
 Install BunkerWeb with custom values:
@@ -4975,12 +4972,12 @@ Similar to the [Docker autoconf integration](#docker-autoconf), configuration fo
 
 For an optimal setup, it is recommended to schedule the **BunkerWeb service** as a ***global service*** on all nodes, while the **autoconf, scheduler, and Docker API proxy services** should be scheduled as ***single replicated services***. Please note that the Docker API proxy service needs to be scheduled on a manager node unless you configure it to use a remote API (which is not covered in the documentation).
 
-Since multiple instances of BunkerWeb are running, a shared data store implemented as a [Redis](https://redis.io/) or [Valkey](https://valkey.io/) service must be created. These instances will utilize the Redis/Valkey service to cache and share data. Further details regarding the Redis/Valkey settings can be found [here](https://docs.bunkerweb.io/1.6.19/features/#redis).
+Since multiple instances of BunkerWeb are running, a shared data store implemented as a [Redis](https://redis.io/) or [Valkey](https://valkey.io/) service must be created. These instances will utilize the Redis/Valkey service to cache and share data. Further details regarding the Redis/Valkey settings can be found [here](https://docs.bunkerweb.io/1.6.20/features/#redis).
 
 As for the database volume, the documentation does not specify a specific approach. Choosing either a shared folder or a specific driver for the database volume is dependent on your unique use-case and is left as an exercise for the reader.
 
 !!! info "Database backend"
-    Please be aware that our instructions assume you are using MariaDB as the default database backend, as configured by the `DATABASE_URI` setting. However, we understand that you may prefer to utilize alternative backends for your Docker integration. If that is the case, rest assured that other database backends are still possible. See docker-compose files in the [misc/integrations folder](https://github.com/bunkerity/bunkerweb/tree/v1.6.19/misc/integrations) of the repository for more information.
+    Please be aware that our instructions assume you are using MariaDB as the default database backend, as configured by the `DATABASE_URI` setting. However, we understand that you may prefer to utilize alternative backends for your Docker integration. If that is the case, rest assured that other database backends are still possible. See docker-compose files in the [misc/integrations folder](https://github.com/bunkerity/bunkerweb/tree/v1.6.20/misc/integrations) of the repository for more information.
 
     Clustered database backends setup are out-of-the-scope of this documentation.
 
@@ -4994,7 +4991,7 @@ x-bw-env: &bw-env
 
 services:
   bunkerweb:
-    image: bunkerity/bunkerweb:1.6.19
+    image: bunkerity/bunkerweb:1.6.20
     ports:
       - published: 80
         target: 8080
@@ -5023,7 +5020,7 @@ services:
         - "bunkerweb.INSTANCE=yes" # Mandatory label for the autoconf service to identify the BunkerWeb instance
 
   bw-scheduler:
-    image: bunkerity/bunkerweb-scheduler:1.6.19
+    image: bunkerity/bunkerweb-scheduler:1.6.20
     environment:
       <<: *bw-env
       BUNKERWEB_INSTANCES: "" # We don't need to specify the BunkerWeb instance here as they are automatically detected by the autoconf service
@@ -5044,7 +5041,7 @@ services:
           - "node.role == worker"
 
   bw-autoconf:
-    image: bunkerity/bunkerweb-autoconf:1.6.19
+    image: bunkerity/bunkerweb-autoconf:1.6.20
     environment:
       SWARM_MODE: "yes"
       DATABASE_URI: "mariadb+pymysql://bunkerweb:changeme@bw-db:3306/db" # Remember to set a stronger password for the database
@@ -5196,7 +5193,7 @@ networks:
     ...
     services:
       bunkerweb:
-        image: bunkerity/bunkerweb:1.6.19
+        image: bunkerity/bunkerweb:1.6.20
         ...
         deploy:
           mode: global
@@ -5208,7 +5205,7 @@ networks:
             - "bunkerweb.NAMESPACE=my-namespace" # Set the namespace for the BunkerWeb instance
       ...
       bw-autoconf:
-        image: bunkerity/bunkerweb-autoconf:1.6.19
+        image: bunkerity/bunkerweb-autoconf:1.6.20
         environment:
           NAMESPACES: "my-namespace my-other-namespace" # Only listen to these namespaces
           ...
@@ -5611,7 +5608,6 @@ Linux package generation can be done directly with Docker in 2 steps:
 - `ubuntu-jammy`
 - `debian-bookworm`
 - `debian-trixie`
-- `fedora-43`
 - `fedora-44`
 - `fedora-45`
 - `rhel-8`
@@ -5643,11 +5639,11 @@ Linux package generation can be done directly with Docker in 2 steps:
 
         ```sh
         docker build \
-          -t bunkerweb_fedora43 \
-          -f src/linux/Dockerfile-fedora-43 . && \
+          -t bunkerweb_fedora44 \
+          -f src/linux/Dockerfile-fedora-44 . && \
         docker run --rm \
           -v "$(pwd)/out/rpm:/data" \
-          bunkerweb_fedora43
+          bunkerweb_fedora44
         ```
 
         Output:
@@ -5708,8 +5704,8 @@ Linux package generation can be done directly with Docker in 2 steps:
     ./src/linux/package.sh debian-bookworm amd64
 
     # RPM package
-    docker build -f src/linux/Dockerfile-fedora-43 -t local/bunkerweb-fedora-43:latest .
-    ./src/linux/package.sh fedora-43 x86_64
+    docker build -f src/linux/Dockerfile-fedora-44 -t local/bunkerweb-fedora-44:latest .
+    ./src/linux/package.sh fedora-44 x86_64
     ```
 
     !!! abstract "Notes"
@@ -5812,7 +5808,7 @@ package_cloud push "$PACKAGECLOUD_REPO/ubuntu/jammy" package-ubuntu/*.deb
 package_cloud push "$PACKAGECLOUD_REPO/debian/bookworm" package-debian-bookworm/*.deb
 
 # Fedora/RHEL
-package_cloud push "$PACKAGECLOUD_REPO/fedora/43" package-fedora-43/*.rpm
+package_cloud push "$PACKAGECLOUD_REPO/fedora/44" package-fedora-44/*.rpm
 package_cloud push "$PACKAGECLOUD_REPO/el/9" package-rhel-9/*.rpm
 ```
 

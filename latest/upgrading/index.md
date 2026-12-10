@@ -4,21 +4,21 @@
 
 ### Two-factor authentication replay protection
 
-Upgrade every Web UI replica together: replay protection for two-factor codes is now stored in the shared database and only covers replicas running this version. During the migration, an already displayed authentication code may be rejected for up to 33 seconds; use a newer code after that interval. Keep the existing TOTP encryption keys available to every UI replica, as described in [Web UI troubleshooting](https://docs.bunkerweb.io/1.6.19/troubleshooting/#web-ui). The replay counter does not replace those keys. While the database is read-only, codes are accepted without replay protection until it becomes writable again.
+Upgrade every Web UI replica together: replay protection for two-factor codes is now stored in the shared database and only covers replicas running this version. During the migration, an already displayed authentication code may be rejected for up to 33 seconds; use a newer code after that interval. Keep the existing TOTP encryption keys available to every UI replica, as described in [Web UI troubleshooting](https://docs.bunkerweb.io/1.6.20/troubleshooting/#web-ui). The replay counter does not replace those keys. While the database is read-only, codes are accepted without replay protection until it becomes writable again.
 
 ### User field of the default access log
 
-The default `LOG_FORMAT` now prints `$bw_log_user` where it printed `$remote_user`. The line keeps the same fields, but the value changes: a name set by a login plugin (authentication basic, PRO login plugins) now appears, and a name sent in an `Authorization: Basic` header that holds anything but letters, digits and `. @ + _ % -`, or is longer than 256 characters, prints `-` instead of the raw text. A custom `LOG_FORMAT` is not changed. Names of PRO logins now reach your access logs, syslog and SIEM pipelines. See [Access and Error Logs](https://docs.bunkerweb.io/1.6.19/advanced/#access-and-error-logs).
+The default `LOG_FORMAT` now prints `$bw_log_user` where it printed `$remote_user`. The line keeps the same fields, but the value changes: a name set by a login plugin (authentication basic, PRO login plugins) now appears, and a name sent in an `Authorization: Basic` header that holds anything but letters, digits and `. @ + _ % -`, or is longer than 256 characters, prints `-` instead of the raw text. A custom `LOG_FORMAT` is not changed. Names of PRO logins now reach your access logs, syslog and SIEM pipelines. See [Access and Error Logs](https://docs.bunkerweb.io/1.6.20/advanced/#access-and-error-logs).
 
 ### Changes that can break an upgrade to 1.6.19
 
 Check these before upgrading from 1.6.18 or earlier:
 
-- **API Biscuit keys:** `BISCUIT_PRIVATE_KEY` and `BISCUIT_PUBLIC_KEY` now replace the stored key files. If the values you set differ from the files, tokens issued before the upgrade stop working. See [Authentication and authorization](https://docs.bunkerweb.io/1.6.19/api/#authentication-and-authorization).
-- **API ACL bootstrap file:** an entry set to `false` now revokes the permission and `"admin": false` removes the admin flag. Values that are not JSON booleans are ignored with a warning, whereas 1.6.18 read `"admin": "false"` as true: check your file and the stored rights. See [Permissions and ACL](https://docs.bunkerweb.io/1.6.19/api/#permissions-and-acl).
-- **mTLS and plain HTTP:** requests that mTLS should protect are now redirected to HTTPS instead of being served. Set `MTLS_HTTP_POLICY=allow` to restore the old behavior. See [Mutual TLS](https://docs.bunkerweb.io/1.6.19/features/#mutual-tls).
-- **mTLS and the whitelist:** a whitelisted client now needs a client certificate where mTLS requires one. Set `PLUGINS_ORDER_ACCESS=ssl whitelist mtls` to restore the old order. Reordering affects the Lua path check only; it cannot waive the client certificate that NGINX requires server-wide. See [Mutual TLS](https://docs.bunkerweb.io/1.6.19/features/#mutual-tls).
-- **Web UI and Redis TLS:** the Web UI now honors `REDIS_SSL_VERIFY` (default `no`) for all its Redis TLS connections. To keep verifying the certificate, set `REDIS_SSL_VERIFY=yes` before upgrading and make sure the Web UI trusts the issuing CA. See [Redis](https://docs.bunkerweb.io/1.6.19/features/#redis).
+- **API Biscuit keys:** `BISCUIT_PRIVATE_KEY` and `BISCUIT_PUBLIC_KEY` now replace the stored key files. If the values you set differ from the files, tokens issued before the upgrade stop working. See [Authentication and authorization](https://docs.bunkerweb.io/1.6.20/api/#authentication-and-authorization).
+- **API ACL bootstrap file:** an entry set to `false` now revokes the permission and `"admin": false` removes the admin flag. Values that are not JSON booleans are ignored with a warning, whereas 1.6.18 read `"admin": "false"` as true: check your file and the stored rights. See [Permissions and ACL](https://docs.bunkerweb.io/1.6.20/api/#permissions-and-acl).
+- **mTLS and plain HTTP:** requests that mTLS should protect are now redirected to HTTPS instead of being served. Set `MTLS_HTTP_POLICY=allow` to restore the old behavior. See [Mutual TLS](https://docs.bunkerweb.io/1.6.20/features/#mutual-tls).
+- **mTLS and the whitelist:** a whitelisted client now needs a client certificate where mTLS requires one. Set `PLUGINS_ORDER_ACCESS=ssl whitelist mtls` to restore the old order. Reordering affects the Lua path check only; it cannot waive the client certificate that NGINX requires server-wide. See [Mutual TLS](https://docs.bunkerweb.io/1.6.20/features/#mutual-tls).
+- **Web UI and Redis TLS:** the Web UI now honors `REDIS_SSL_VERIFY` (default `no`) for all its Redis TLS connections. To keep verifying the certificate, set `REDIS_SSL_VERIFY=yes` before upgrading and make sure the Web UI trusts the issuing CA. See [Redis](https://docs.bunkerweb.io/1.6.20/features/#redis).
 
 ### Procedure
 
@@ -32,8 +32,8 @@ Check these before upgrading from 1.6.18 or earlier:
 
         ```bash
         # Download the script and its checksum
-        curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.19/install-bunkerweb.sh
-        curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.19/install-bunkerweb.sh.sha256
+        curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.20/install-bunkerweb.sh
+        curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.20/install-bunkerweb.sh.sha256
 
         # Verify the checksum
         sha256sum -c install-bunkerweb.sh.sha256
@@ -62,7 +62,7 @@ Check these before upgrading from 1.6.18 or earlier:
                 * Reads the install type (full, manager, worker, scheduler, ui, api) back from `.env`, so you never have to restate your topology.
                 * Recovers the secrets, host ports, worker list and Compose project name from `.env`, so an upgrade cannot rotate the database password, invalidate stored 2FA secrets, or move your published ports; when a key is repeated the last assignment wins. Optional `export` prefixes are accepted, and explicit command-line values still take precedence. Quoting, interpolation, escaping, and other unsupported dotenv syntax are rejected before the file is rewritten; use the manual upgrade path for those files.
                 * Keeps the database engine the stack was installed with (a stack created before the `--database` choice existed is read as MariaDB). Asking for another engine with `--database` stops the script before it changes anything, because the data is not migrated.
-                * Reads the version actually running from the container rather than trusting the image tag, so a floating tag ([all tags](https://docs.bunkerweb.io/1.6.19/integrations/#docker-image-tags): `latest`, `testing`, `1.6`, the newest 1.6.x release, which stays on 1.6 when 1.7 ships, or `1.6-edge`, the newest 1.6.x release candidate or release) and an interrupted previous upgrade are both detected correctly.
+                * Reads the version actually running from the container rather than trusting the image tag, so a floating tag ([all tags](https://docs.bunkerweb.io/1.6.20/integrations/#docker-image-tags): `latest`, `testing`, `1.6`, the newest 1.6.x release, which stays on 1.6 when 1.7 ships, or `1.6-edge`, the newest 1.6.x release candidate or release) and an interrupted previous upgrade are both detected correctly.
             2. Upgrade decision
                 * Same version already running: prints the stack status and exits.
                 * Older target version: **refuses**. BunkerWeb has no downgrade migration, so the scheduler would fail to start and restart in a loop. See [Rollback](#rollback) for the supported way back.
@@ -117,16 +117,16 @@ Check these before upgrading from 1.6.18 or earlier:
                     ```yaml
                     services:
                         bunkerweb:
-                            image: bunkerity/bunkerweb:1.6.19
+                            image: bunkerity/bunkerweb:1.6.20
                             ...
                         bw-scheduler:
-                            image: bunkerity/bunkerweb-scheduler:1.6.19
+                            image: bunkerity/bunkerweb-scheduler:1.6.20
                             ...
                         bw-autoconf:
-                            image: bunkerity/bunkerweb-autoconf:1.6.19
+                            image: bunkerity/bunkerweb-autoconf:1.6.20
                             ...
                         bw-ui:
-                            image: bunkerity/bunkerweb-ui:1.6.19
+                            image: bunkerity/bunkerweb-ui:1.6.20
                             ...
                     ```
 
@@ -146,7 +146,7 @@ Check these before upgrading from 1.6.18 or earlier:
 
 === "All-in-one"
 
-    The [All-In-One image](https://docs.bunkerweb.io/1.6.19/integrations/#all-in-one-aio-image) bundles BunkerWeb, the Scheduler, the Web UI and (optionally) the API, Redis and CrowdSec in a **single container** named `bunkerweb-aio` by default. All persistent state — the SQLite database, cache, custom configs, plugins, backups, and the Redis/CrowdSec data — lives in the `/data` volume, so upgrading is a matter of replacing the container while keeping that volume.
+    The [All-In-One image](https://docs.bunkerweb.io/1.6.20/integrations/#all-in-one-aio-image) bundles BunkerWeb, the Scheduler, the Web UI and (optionally) the API, Redis and CrowdSec in a **single container** named `bunkerweb-aio` by default. All persistent state — the SQLite database, cache, custom configs, plugins, backups, and the Redis/CrowdSec data — lives in the `/data` volume, so upgrading is a matter of replacing the container while keeping that volume.
 
     1. **Prerequisites**:
 
@@ -182,7 +182,7 @@ Check these before upgrading from 1.6.18 or earlier:
 
             4. **Pull the new image**:
                 ```bash
-                docker pull bunkerity/bunkerweb-all-in-one:1.6.19
+                docker pull bunkerity/bunkerweb-all-in-one:1.6.20
                 ```
 
             5. **Re-create the container** with the same options, reusing the same `/data` volume, ports and environment variables as before:
@@ -193,7 +193,7 @@ Check these before upgrading from 1.6.18 or earlier:
                 -p 80:8080/tcp \
                 -p 443:8443/tcp \
                 -p 443:8443/udp \
-                bunkerity/bunkerweb-all-in-one:1.6.19
+                bunkerity/bunkerweb-all-in-one:1.6.20
                 ```
 
         === "Docker Compose"
@@ -202,7 +202,7 @@ Check these before upgrading from 1.6.18 or earlier:
                 ```yaml
                 services:
                     bunkerweb-aio:
-                        image: bunkerity/bunkerweb-all-in-one:1.6.19
+                        image: bunkerity/bunkerweb-all-in-one:1.6.20
                         ...
                 ```
 
@@ -241,8 +241,8 @@ Check these before upgrading from 1.6.18 or earlier:
 
             ```bash
             # Download the script and its checksum
-            curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.19/install-bunkerweb.sh
-            curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.19/install-bunkerweb.sh.sha256
+            curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.20/install-bunkerweb.sh
+            curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.20/install-bunkerweb.sh.sha256
 
             # Verify the checksum
             sha256sum -c install-bunkerweb.sh.sha256
@@ -327,20 +327,20 @@ Check these before upgrading from 1.6.18 or earlier:
             Examples:
 
             ```bash
-            # Upgrade to 1.6.19 interactively (will prompt for backup)
-            sudo ./install-bunkerweb.sh --version 1.6.19
+            # Upgrade to 1.6.20 interactively (will prompt for backup)
+            sudo ./install-bunkerweb.sh --version 1.6.20
 
             # Non-interactive upgrade with automatic backup to custom directory
-            sudo ./install-bunkerweb.sh -v 1.6.19 --backup-dir /var/backups/bw-2025-01 -y
+            sudo ./install-bunkerweb.sh -v 1.6.20 --backup-dir /var/backups/bw-2025-01 -y
 
             # Silent unattended upgrade (logs suppressed) – relies on default auto-backup
-            sudo ./install-bunkerweb.sh -v 1.6.19 -y -q
+            sudo ./install-bunkerweb.sh -v 1.6.20 -y -q
 
             # Perform a dry run (plan) without applying changes
-            sudo ./install-bunkerweb.sh -v 1.6.19 --dry-run
+            sudo ./install-bunkerweb.sh -v 1.6.20 --dry-run
 
             # Upgrade skipping automatic backup (NOT recommended)
-            sudo ./install-bunkerweb.sh -v 1.6.19 --no-auto-backup -y
+            sudo ./install-bunkerweb.sh -v 1.6.20 --no-auto-backup -y
             ```
 
             !!! warning "Skipping backups"
@@ -420,7 +420,7 @@ Check these before upgrading from 1.6.18 or earlier:
 
                         ```shell
                         sudo apt update && \
-                        sudo apt install -y --allow-downgrades bunkerweb=1.6.19
+                        sudo apt install -y --allow-downgrades bunkerweb=1.6.20
                         ```
 
                         To prevent the BunkerWeb package from upgrading when executing `apt upgrade`, you can use the following command :
@@ -429,7 +429,7 @@ Check these before upgrading from 1.6.18 or earlier:
                         sudo apt-mark hold bunkerweb nginx
                         ```
 
-                        More details in the [integration Linux page](https://docs.bunkerweb.io/1.6.19/integrations/#__tabbed_1_1).
+                        More details in the [integration Linux page](https://docs.bunkerweb.io/1.6.20/integrations/#__tabbed_1_1).
 
                     === "Fedora/RedHat"
 
@@ -446,7 +446,7 @@ Check these before upgrading from 1.6.18 or earlier:
 
                         ```shell
                         sudo dnf makecache && \
-                        sudo dnf install -y --allowerasing bunkerweb-1.6.19
+                        sudo dnf install -y --allowerasing bunkerweb-1.6.20
                         ```
 
                         To prevent the BunkerWeb package from upgrading when executing `dnf upgrade`, you can use the following command :
@@ -456,7 +456,7 @@ Check these before upgrading from 1.6.18 or earlier:
                         sudo dnf versionlock add nginx
                         ```
 
-                        More details in the [integration Linux page](https://docs.bunkerweb.io/1.6.19/integrations/#__tabbed_1_3).
+                        More details in the [integration Linux page](https://docs.bunkerweb.io/1.6.20/integrations/#__tabbed_1_3).
 
                 3. **Start the services**:
                         ```bash
@@ -728,7 +728,7 @@ Check these before upgrading from 1.6.18 or earlier:
         ```
 
     8. **Downgrade BunkerWeb**.
-        - Downgrade BunkerWeb to the previous version by following the same steps as when upgrading BunkerWeb in the [integration Linux page](https://docs.bunkerweb.io/1.6.19/integrations/#linux)
+        - Downgrade BunkerWeb to the previous version by following the same steps as when upgrading BunkerWeb in the [integration Linux page](https://docs.bunkerweb.io/1.6.20/integrations/#linux)
 
 ## Upgrade from 1.5.X
 
@@ -754,7 +754,7 @@ In other words, the new system is fully agnostic and generic: the scheduler is i
 
     **The instances will be automatically fetched by the controller**. You can also add custom instances to the list that may not be picked up by the controller.
 
-Since the `1.6`, the Scheduler also have a new [built-in healthcheck system](https://docs.bunkerweb.io/1.6.19/concepts/), that will check the health of the instances. If an instance becomes unhealthy, the scheduler will stop sending the configuration to it. If the instance becomes healthy again, the scheduler will start sending the configuration to it again.
+Since the `1.6`, the Scheduler also have a new [built-in healthcheck system](https://docs.bunkerweb.io/1.6.20/concepts/), that will check the health of the instances. If an instance becomes unhealthy, the scheduler will stop sending the configuration to it. If the instance becomes healthy again, the scheduler will start sending the configuration to it again.
 
 #### BunkerWeb container
 
@@ -768,7 +768,7 @@ While the settings are now declared on the Scheduler container, **you'll still n
 
 #### Default values and new settings
 
-We tried our best not to change default value but we have added many other settings. It's highly recommended to read the [security tuning](https://docs.bunkerweb.io/1.6.19/advanced/#security-tuning) and [settings](https://docs.bunkerweb.io/1.6.19/features/) sections of the documentation.
+We tried our best not to change default value but we have added many other settings. It's highly recommended to read the [security tuning](https://docs.bunkerweb.io/1.6.20/advanced/#security-tuning) and [settings](https://docs.bunkerweb.io/1.6.20/features/) sections of the documentation.
 
 !!! warning "`MODSECURITY_CRS_PLUGIN_URLS` was renamed to `MODSECURITY_CRS_PLUGINS`"
 
@@ -776,15 +776,15 @@ We tried our best not to change default value but we have added many other setti
 
 #### Templates
 
-We added a new feature called **templates**. Templates provide a structured and standardized approach to defining settings and custom configurations, check the [concepts/templates](https://docs.bunkerweb.io/1.6.19/concepts/#templates) section for more information.
+We added a new feature called **templates**. Templates provide a structured and standardized approach to defining settings and custom configurations, check the [concepts/templates](https://docs.bunkerweb.io/1.6.20/concepts/#templates) section for more information.
 
 #### Autoconf namespaces
 
 We added a **namespace** feature to the autoconf integrations. Namespaces allow you to group your instances and apply settings only to them. Check the following sections according to your Integration for more information:
 
-- [Autoconf/namespaces](https://docs.bunkerweb.io/1.6.19/integrations/#namespaces)
-- [Kubernetes/namespaces](https://docs.bunkerweb.io/1.6.19/integrations/#namespaces_1)
-- [Swarm/namespaces](https://docs.bunkerweb.io/1.6.19/integrations/#namespaces_2)
+- [Autoconf/namespaces](https://docs.bunkerweb.io/1.6.20/integrations/#namespaces)
+- [Kubernetes/namespaces](https://docs.bunkerweb.io/1.6.20/integrations/#namespaces_1)
+- [Swarm/namespaces](https://docs.bunkerweb.io/1.6.20/integrations/#namespaces_2)
 
 ### Procedure
 
@@ -922,16 +922,16 @@ We added a **namespace** feature to the autoconf integrations. Namespaces allow 
                 ```yaml
                 services:
                     bunkerweb:
-                        image: bunkerity/bunkerweb:1.6.19
+                        image: bunkerity/bunkerweb:1.6.20
                         ...
                     bw-scheduler:
-                        image: bunkerity/bunkerweb-scheduler:1.6.19
+                        image: bunkerity/bunkerweb-scheduler:1.6.20
                         ...
                     bw-autoconf:
-                        image: bunkerity/bunkerweb-autoconf:1.6.19
+                        image: bunkerity/bunkerweb-autoconf:1.6.20
                         ...
                     bw-ui:
-                        image: bunkerity/bunkerweb-ui:1.6.19
+                        image: bunkerity/bunkerweb-ui:1.6.20
                         ...
                 ```
 
@@ -966,7 +966,7 @@ We added a **namespace** feature to the autoconf integrations. Namespaces allow 
 
                     ```shell
                     sudo apt update && \
-                    sudo apt install -y --allow-downgrades bunkerweb=1.6.19
+                    sudo apt install -y --allow-downgrades bunkerweb=1.6.20
                     ```
 
                     To prevent the BunkerWeb package from upgrading when executing `apt upgrade`, you can use the following command :
@@ -975,7 +975,7 @@ We added a **namespace** feature to the autoconf integrations. Namespaces allow 
                     sudo apt-mark hold bunkerweb nginx
                     ```
 
-                    More details in the [integration Linux page](https://docs.bunkerweb.io/1.6.19/integrations/#__tabbed_1_1).
+                    More details in the [integration Linux page](https://docs.bunkerweb.io/1.6.20/integrations/#__tabbed_1_1).
 
                 === "Fedora/RedHat"
 
@@ -992,7 +992,7 @@ We added a **namespace** feature to the autoconf integrations. Namespaces allow 
 
                     ```shell
                     sudo dnf makecache && \
-                    sudo dnf install -y --allowerasing bunkerweb-1.6.19
+                    sudo dnf install -y --allowerasing bunkerweb-1.6.20
                     ```
 
                     To prevent the BunkerWeb package from upgrading when executing `dnf upgrade`, you can use the following command :
@@ -1002,7 +1002,7 @@ We added a **namespace** feature to the autoconf integrations. Namespaces allow 
                     sudo dnf versionlock add nginx
                     ```
 
-                    More details in the [integration Linux page](https://docs.bunkerweb.io/1.6.19/integrations/#__tabbed_1_3).
+                    More details in the [integration Linux page](https://docs.bunkerweb.io/1.6.20/integrations/#__tabbed_1_3).
 
             5. **Start the services**:
                     ```bash
@@ -1206,7 +1206,7 @@ We added a **namespace** feature to the autoconf integrations. Namespaces allow 
         ```
 
     8. **Downgrade BunkerWeb**.
-        - Downgrade BunkerWeb to the previous version by following the same steps as when upgrading BunkerWeb in the [integration Linux page](https://docs.bunkerweb.io/1.6.19/integrations/#linux)
+        - Downgrade BunkerWeb to the previous version by following the same steps as when upgrading BunkerWeb in the [integration Linux page](https://docs.bunkerweb.io/1.6.20/integrations/#linux)
 
 ## Verify a release
 
@@ -1224,7 +1224,7 @@ Attestations are keyless: they use [Sigstore](https://www.sigstore.dev/) and the
 The commands share two variables. Set them to the release you want to verify:
 
 ```bash
-VERSION=1.6.19
+VERSION=1.6.20
 TAG="v${VERSION//\~/-}"
 ```
 
@@ -1269,7 +1269,7 @@ gh attestation verify ./bunkerweb_${VERSION}-1_amd64.deb \
   --source-ref "refs/tags/$TAG"
 ```
 
-The release also lists the SHA-256 checksum of every package in `release-manifest.json`. Check the manifest against its own checksum, then the package against the manifest, choosing the entry of your distribution (`ubuntu`, `ubuntu-noble`, `ubuntu-jammy`, `debian-bookworm`, `debian-trixie`, `fedora-43`, `fedora-44`, `fedora-45`, `rhel-8`, `rhel-9` or `rhel-10`) and platform (`linux/amd64` or `linux/arm64`):
+The release also lists the SHA-256 checksum of every package in `release-manifest.json`. Check the manifest against its own checksum, then the package against the manifest, choosing the entry of your distribution (`ubuntu`, `ubuntu-noble`, `ubuntu-jammy`, `debian-bookworm`, `debian-trixie`, `fedora-44`, `fedora-45`, `rhel-8`, `rhel-9` or `rhel-10`) and platform (`linux/amd64` or `linux/arm64`):
 
 ```bash
 curl -fsSL -O "https://github.com/bunkerity/bunkerweb/releases/download/${TAG}/release-manifest.json" \
