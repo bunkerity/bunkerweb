@@ -2550,7 +2550,7 @@ Selon votre type d'installation :
 
 ### Installation à l'aide du gestionnaire de paquets
 
-Sur Debian, Ubuntu et RHEL, installez **NGINX 1.30.8 avant d’installer BunkerWeb**. Utilisez les paquets préconstruits du [dépôt officiel NGINX](https://nginx.org/en/linux_packages.html). La compilation de NGINX à partir des sources ou l'utilisation de paquets provenant de différents dépôts ne fonctionnera pas avec les paquets officiels préconstruits de BunkerWeb. Cependant, vous avez la possibilité de construire BunkerWeb à partir des sources.
+Sur Debian, Ubuntu et RHEL, installez **NGINX 1.30.9 avant d’installer BunkerWeb**. Utilisez les paquets préconstruits du [dépôt officiel NGINX](https://nginx.org/en/linux_packages.html). La compilation de NGINX à partir des sources ou l'utilisation de paquets provenant de différents dépôts ne fonctionnera pas avec les paquets officiels préconstruits de BunkerWeb. Cependant, vous avez la possibilité de construire BunkerWeb à partir des sources.
 
 === "Debian Bookworm/Trixie"
 
@@ -2565,11 +2565,11 @@ Sur Debian, Ubuntu et RHEL, installez **NGINX 1.30.8 avant d’installer BunkerW
     | sudo tee /etc/apt/sources.list.d/nginx.list
     ```
 
-    Vous devriez maintenant pouvoir installer NGINX 1.30.8 :
+    Vous devriez maintenant pouvoir installer NGINX 1.30.9 :
 
     ```shell
     sudo apt update && \
-    sudo apt install -y --allow-downgrades nginx=1.30.8-1~$(lsb_release -cs)
+    sudo apt install -y --allow-downgrades nginx=1.30.9-1~$(lsb_release -cs)
     ```
 
     !!! example "Désactiver l'assistant d'installation"
@@ -2606,11 +2606,11 @@ Sur Debian, Ubuntu et RHEL, installez **NGINX 1.30.8 avant d’installer BunkerW
     | sudo tee /etc/apt/sources.list.d/nginx.list
     ```
 
-    Vous devriez maintenant pouvoir installer NGINX 1.30.8 :
+    Vous devriez maintenant pouvoir installer NGINX 1.30.9 :
 
     ```shell
     sudo apt update && \
-    sudo apt install -y --allow-downgrades nginx=1.30.8-1~$(lsb_release -cs)
+    sudo apt install -y --allow-downgrades nginx=1.30.9-1~$(lsb_release -cs)
     ```
 
     !!! example "Désactiver l'assistant d'installation"
@@ -2643,13 +2643,10 @@ Sur Debian, Ubuntu et RHEL, installez **NGINX 1.30.8 avant d’installer BunkerW
         sudo dnf config-manager setopt updates-testing.enabled=1
         ```
 
-    Fedora ne fournit pas encore NGINX 1.30.8. Les paquets BunkerWeb pour Fedora 44 et 45 exigent NGINX 1.30.7 issu des dépôts Fedora, et Fedora 43 exige NGINX 1.30.6.
+    Fedora ne fournit pas encore NGINX 1.30.9. Les paquets BunkerWeb pour Fedora 44 et 45 exigent NGINX 1.30.8 issu des dépôts Fedora.
 
     ```shell
-    # Fedora 44 et 45
-    sudo dnf install -y --allowerasing nginx-1.30.7
-    # Fedora 43
-    sudo dnf install -y --allowerasing nginx-1.30.6
+    sudo dnf install -y --allowerasing nginx-1.30.8
     ```
 
     !!! example "Désactiver l'assistant d'installation"
@@ -2696,10 +2693,10 @@ Sur Debian, Ubuntu et RHEL, installez **NGINX 1.30.8 avant d’installer BunkerW
     module_hotfixes=true
     ```
 
-    Vous devriez maintenant pouvoir installer NGINX 1.30.8 :
+    Vous devriez maintenant pouvoir installer NGINX 1.30.9 :
 
     ```shell
-    sudo dnf install --allowerasing nginx-1.30.8
+    sudo dnf install --allowerasing nginx-1.30.9
     ```
 
     Le paquet `bunkerweb` dépend de `ssdeep-libs`, uniquement disponible dans le dépôt EPEL ; activez-le donc d'abord :
@@ -2777,7 +2774,7 @@ Après un redémarrage réussi, les exemples enregistrent le SHA-256 du fichier 
     - hosts: all
       become: true
       vars:
-        nginx_version: "1.30.8"
+        nginx_version: "1.30.9"
         bunkerweb_version: "1.6.19"
         bunkerweb_settings: # the whole /etc/bunkerweb/variables.env
           MULTISITE: "yes"
@@ -2886,7 +2883,7 @@ Après un redémarrage réussi, les exemples enregistrent le SHA-256 du fichier 
     ```puppet
     # BunkerWeb Linux packages: install, hold, configure. Run: puppet apply bunkerweb.pp
     # Assumes the nginx.org and BunkerWeb repositories (and epel-release on RHEL family) are already set up.
-    $nginx_version     = '1.30.8'
+    $nginx_version     = '1.30.9'
     $bunkerweb_version = '1.6.19'
     $settings = { # the whole /etc/bunkerweb/variables.env
       'MULTISITE'     => 'yes',

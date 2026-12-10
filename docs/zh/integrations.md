@@ -2551,7 +2551,7 @@ sudo ./install-bunkerweb.sh --manager --instances "192.168.1.10 192.168.1.11" --
 
 ### 使用软件包管理器安装 {#installation-using-package-manager}
 
-在 Debian、Ubuntu 和 RHEL 上，请**先安装 NGINX 1.30.8，再安装 BunkerWeb**。请使用[官方 NGINX 仓库](https://nginx.org/en/linux_packages.html)的预构建包。从源代码编译 NGINX 或使用来自不同仓库的包将无法与 BunkerWeb 的官方预构建包一起工作。但是，您可以选择从源代码构建 BunkerWeb。
+在 Debian、Ubuntu 和 RHEL 上，请**先安装 NGINX 1.30.9，再安装 BunkerWeb**。请使用[官方 NGINX 仓库](https://nginx.org/en/linux_packages.html)的预构建包。从源代码编译 NGINX 或使用来自不同仓库的包将无法与 BunkerWeb 的官方预构建包一起工作。但是，您可以选择从源代码构建 BunkerWeb。
 
 === "Debian Bookworm/Trixie"
 
@@ -2566,11 +2566,11 @@ sudo ./install-bunkerweb.sh --manager --instances "192.168.1.10 192.168.1.11" --
     | sudo tee /etc/apt/sources.list.d/nginx.list
     ```
 
-    您现在应该能够安装 NGINX 1.30.8：
+    您现在应该能够安装 NGINX 1.30.9：
 
     ```shell
     sudo apt update && \
-    sudo apt install -y --allow-downgrades nginx=1.30.8-1~$(lsb_release -cs)
+    sudo apt install -y --allow-downgrades nginx=1.30.9-1~$(lsb_release -cs)
     ```
 
     !!! example "禁用设置向导"
@@ -2607,11 +2607,11 @@ sudo ./install-bunkerweb.sh --manager --instances "192.168.1.10 192.168.1.11" --
     | sudo tee /etc/apt/sources.list.d/nginx.list
     ```
 
-    您现在应该能够安装 NGINX 1.30.8：
+    您现在应该能够安装 NGINX 1.30.9：
 
     ```shell
     sudo apt update && \
-    sudo apt install -y --allow-downgrades nginx=1.30.8-1~$(lsb_release -cs)
+    sudo apt install -y --allow-downgrades nginx=1.30.9-1~$(lsb_release -cs)
     ```
 
     !!! example "禁用设置向导"
@@ -2644,13 +2644,10 @@ sudo ./install-bunkerweb.sh --manager --instances "192.168.1.10 192.168.1.11" --
         sudo dnf config-manager setopt updates-testing.enabled=1
         ```
 
-    Fedora 尚未提供 NGINX 1.30.8。Fedora 44 和 45 的 BunkerWeb 软件包需要使用 Fedora 仓库中的 NGINX 1.30.7，Fedora 43 则需要使用 NGINX 1.30.6。
+    Fedora 尚未提供 NGINX 1.30.9。Fedora 44 和 45 的 BunkerWeb 软件包需要使用 Fedora 仓库中的 NGINX 1.30.8。
 
     ```shell
-    # Fedora 44 和 45
-    sudo dnf install -y --allowerasing nginx-1.30.7
-    # Fedora 43
-    sudo dnf install -y --allowerasing nginx-1.30.6
+    sudo dnf install -y --allowerasing nginx-1.30.8
     ```
 
     !!! example "禁用设置向导"
@@ -2697,10 +2694,10 @@ sudo ./install-bunkerweb.sh --manager --instances "192.168.1.10 192.168.1.11" --
     module_hotfixes=true
     ```
 
-    您现在应该能够安装 NGINX 1.30.8：
+    您现在应该能够安装 NGINX 1.30.9：
 
     ```shell
-    sudo dnf install --allowerasing nginx-1.30.8
+    sudo dnf install --allowerasing nginx-1.30.9
     ```
 
     `bunkerweb` 软件包依赖 `ssdeep-libs`，该软件包仅在 EPEL 仓库中提供，因此请先启用它：
@@ -2778,7 +2775,7 @@ BunkerWeb 没有官方的 Ansible 角色或 Puppet 模块，原先的 `bunkerity
     - hosts: all
       become: true
       vars:
-        nginx_version: "1.30.8"
+        nginx_version: "1.30.9"
         bunkerweb_version: "1.6.19"
         bunkerweb_settings: # the whole /etc/bunkerweb/variables.env
           MULTISITE: "yes"
@@ -2887,7 +2884,7 @@ BunkerWeb 没有官方的 Ansible 角色或 Puppet 模块，原先的 `bunkerity
     ```puppet
     # BunkerWeb Linux packages: install, hold, configure. Run: puppet apply bunkerweb.pp
     # Assumes the nginx.org and BunkerWeb repositories (and epel-release on RHEL family) are already set up.
-    $nginx_version     = '1.30.8'
+    $nginx_version     = '1.30.9'
     $bunkerweb_version = '1.6.19'
     $settings = { # the whole /etc/bunkerweb/variables.env
       'MULTISITE'     => 'yes',

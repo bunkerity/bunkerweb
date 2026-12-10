@@ -2551,7 +2551,7 @@ Depending on your installation type:
 
 ### Installation using package manager
 
-On Debian, Ubuntu and RHEL, install **NGINX 1.30.8 before installing BunkerWeb**. Use the prebuilt packages from the [official NGINX repository](https://nginx.org/en/linux_packages.html). Compiling NGINX from source or using packages from different repositories will not work with the official prebuilt packages of BunkerWeb. However, you have the option to build BunkerWeb from source.
+On Debian, Ubuntu and RHEL, install **NGINX 1.30.9 before installing BunkerWeb**. Use the prebuilt packages from the [official NGINX repository](https://nginx.org/en/linux_packages.html). Compiling NGINX from source or using packages from different repositories will not work with the official prebuilt packages of BunkerWeb. However, you have the option to build BunkerWeb from source.
 
 === "Debian Bookworm/Trixie"
 
@@ -2566,11 +2566,11 @@ On Debian, Ubuntu and RHEL, install **NGINX 1.30.8 before installing BunkerWeb**
     | sudo tee /etc/apt/sources.list.d/nginx.list
     ```
 
-    You should now be able to install NGINX 1.30.8:
+    You should now be able to install NGINX 1.30.9:
 
     ```shell
     sudo apt update && \
-    sudo apt install -y --allow-downgrades nginx=1.30.8-1~$(lsb_release -cs)
+    sudo apt install -y --allow-downgrades nginx=1.30.9-1~$(lsb_release -cs)
     ```
 
     !!! example "Disable the setup wizard"
@@ -2607,11 +2607,11 @@ On Debian, Ubuntu and RHEL, install **NGINX 1.30.8 before installing BunkerWeb**
     | sudo tee /etc/apt/sources.list.d/nginx.list
     ```
 
-    You should now be able to install NGINX 1.30.8:
+    You should now be able to install NGINX 1.30.9:
 
     ```shell
     sudo apt update && \
-    sudo apt install -y --allow-downgrades nginx=1.30.8-1~$(lsb_release -cs)
+    sudo apt install -y --allow-downgrades nginx=1.30.9-1~$(lsb_release -cs)
     ```
 
     !!! example "Disable the setup wizard"
@@ -2644,13 +2644,10 @@ On Debian, Ubuntu and RHEL, install **NGINX 1.30.8 before installing BunkerWeb**
         sudo dnf config-manager setopt updates-testing.enabled=1
         ```
 
-    Fedora does not ship NGINX 1.30.8 yet. BunkerWeb packages for Fedora 44 and 45 require NGINX 1.30.7 from Fedora's repositories, and Fedora 43 requires NGINX 1.30.6.
+    Fedora does not ship NGINX 1.30.9 yet. BunkerWeb packages for Fedora 44 and 45 require NGINX 1.30.8 from Fedora's repositories.
 
     ```shell
-    # Fedora 44 and 45
-    sudo dnf install -y --allowerasing nginx-1.30.7
-    # Fedora 43
-    sudo dnf install -y --allowerasing nginx-1.30.6
+    sudo dnf install -y --allowerasing nginx-1.30.8
     ```
 
     !!! example "Disable the setup wizard"
@@ -2697,10 +2694,10 @@ On Debian, Ubuntu and RHEL, install **NGINX 1.30.8 before installing BunkerWeb**
     module_hotfixes=true
     ```
 
-    You should now be able to install NGINX 1.30.8:
+    You should now be able to install NGINX 1.30.9:
 
     ```shell
-    sudo dnf install --allowerasing nginx-1.30.8
+    sudo dnf install --allowerasing nginx-1.30.9
     ```
 
     The `bunkerweb` package depends on `ssdeep-libs`, which is only available from the EPEL repository, so enable it first:
@@ -2778,7 +2775,7 @@ After a successful restart, the examples record the SHA-256 of the applied file 
     - hosts: all
       become: true
       vars:
-        nginx_version: "1.30.8"
+        nginx_version: "1.30.9"
         bunkerweb_version: "1.6.19"
         bunkerweb_settings: # the whole /etc/bunkerweb/variables.env
           MULTISITE: "yes"
@@ -2887,7 +2884,7 @@ After a successful restart, the examples record the SHA-256 of the applied file 
     ```puppet
     # BunkerWeb Linux packages: install, hold, configure. Run: puppet apply bunkerweb.pp
     # Assumes the nginx.org and BunkerWeb repositories (and epel-release on RHEL family) are already set up.
-    $nginx_version     = '1.30.8'
+    $nginx_version     = '1.30.9'
     $bunkerweb_version = '1.6.19'
     $settings = { # the whole /etc/bunkerweb/variables.env
       'MULTISITE'     => 'yes',
