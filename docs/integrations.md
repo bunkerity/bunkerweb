@@ -1585,6 +1585,31 @@ Notes:
 
 ---
 
+#### Periodic Hub Updates
+
+By default, `cscli hub update` and collection upgrades only run when the all-in-one container starts. To keep AppSec virtual patches, scenarios, and parsers updated between restarts, opt in with `CROWDSEC_HUB_AUTO_UPDATE=yes`:
+
+```bash
+docker run -d \
+  --name bunkerweb-aio \
+  -v bw-storage:/data \
+  -e USE_CROWDSEC=yes \
+  -e CROWDSEC_HUB_AUTO_UPDATE=yes \
+  -e CROWDSEC_HUB_UPDATE_INTERVAL=21600 \
+  -p 80:8080/tcp \
+  -p 443:8443/tcp \
+  -p 443:8443/udp \
+  bunkerity/bunkerweb-all-in-one:1.6.19
+```
+
+Notes:
+- `CROWDSEC_HUB_AUTO_UPDATE` defaults to `no` (accepts `yes` or `true` to enable).
+- `CROWDSEC_HUB_UPDATE_INTERVAL` sets the interval in seconds (default: `86400`, i.e., 24 hours).
+- Runs `cscli hub update` and `cscli hub upgrade` as `nginx`, reapplies `CROWDSEC_DISABLE_PARSERS`, and restarts only the supervised `crowdsec` process when installed items or data files changed (NGINX is not restarted).
+- Only applies when CrowdSec runs inside the container (`USE_CROWDSEC=yes` with a local `CROWDSEC_API`).
+
+---
+
 #### AppSec Toggle
 
 CrowdSec [AppSec](https://docs.crowdsec.net/docs/appsec/intro/?utm_source=external-docs&utm_medium=cta&utm_campaign=bunker-web-docs) features—powered by the `appsec-virtual-patching` and `appsec-generic-rules` collections—are **enabled by default**.
