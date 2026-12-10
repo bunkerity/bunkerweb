@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.6.20 - 2026/12/10
+
+- [SECURITY] `deps`: update NGINX to 1.30.9, fixing CVE-2026-137663, CVE-2026-141128, CVE-2026-141132, CVE-2026-141133, CVE-2026-141135 and CVE-2026-141138. Fedora 44 and 45 packages require NGINX 1.30.8.
+- [LINUX] Drop Fedora 43 packages: its repositories do not ship NGINX 1.30.8 or later
+
 ## v1.6.19 - 2026/12/03
 
 - [SECURITY] `core`: Let's Encrypt DNS credentials, the PRO ACME archive and the PRO exporter key pair in the job cache are admin-only in the UI and the API.

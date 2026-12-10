@@ -1,6 +1,6 @@
 FROM redhat/ubi9-init:9.8@sha256:832747e358174ee06c1c81573cbe22aff41efb94d857acc1bacba111576d2448
 
-ENV NGINX_VERSION=1.30.8
+ENV NGINX_VERSION=1.30.9
 
 # Copy rocky repo
 COPY src/linux/rocky-9.repo /etc/yum.repos.d/rocky.repo

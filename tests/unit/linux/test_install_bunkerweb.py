@@ -26,7 +26,9 @@ RC_LINE = "1.6.18"
         (f"{RC_LINE}~rc5", "1.30.7"),
         # Unknown/future version falls back to DEFAULT_NGINX_VERSION.
         ("1.6.19~rc1", "1.30.8"),
-        ("9.9.9", "1.30.8"),
+        ("1.6.19", "1.30.8"),
+        ("1.6.20", "1.30.9"),
+        ("9.9.9", "1.30.9"),
     ],
 )
 def test_dry_run_resolves_nginx_version(version, nginx):
