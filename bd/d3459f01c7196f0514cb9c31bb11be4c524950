@@ -1,0 +1,37 @@
+src/common/db/alembic/mysql_versions/f2a1f8b0a943_upgrade_to_version_1_6_20.py
+  s_841ed395481e35::t_005edaf4304ae5 5
+  s_00b6d3cc3a2715::t_cd9fa1cd790775 1-4,6-29
+src/common/db/alembic/postgresql_versions/4b2929b14c05_upgrade_to_version_1_6_20.py
+  s_841ed395481e35::t_005edaf4304ae5 5
+  s_00b6d3cc3a2715::t_cd9fa1cd790775 1-4,6-29
+src/common/db/alembic/mariadb_versions/38b984aec6ad_upgrade_to_version_1_6_20.py
+  s_841ed395481e35::t_005edaf4304ae5 5
+  s_00b6d3cc3a2715::t_cd9fa1cd790775 1-4,6-29
+src/common/db/alembic/sqlite_versions/c56acad91aa9_upgrade_to_version_1_6_20.py
+  s_841ed395481e35::t_005edaf4304ae5 5
+  s_00b6d3cc3a2715::t_cd9fa1cd790775 1-4,6-29
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "bdd3459f01c7196f0514cb9c31bb11be4c524950",
+  "prompts": {},
+  "sessions": {
+    "s_00b6d3cc3a2715": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "38928d53-bc3e-4819-8e71-40df5bf7b1b4",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_841ed395481e35": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0736d0a0-4a18-42ca-aafe-bb98d42fd9e0",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
