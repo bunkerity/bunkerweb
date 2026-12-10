@@ -57,7 +57,7 @@ pytest-cov==7.1.0
 pytest-randomly==5.0.0
 # tests/unit/integrations/test_wait_config_async_jobs.py exec_module()s tests/wait_config.py,
 # which reads variables.env through dotenv_values — so the CI venv needs it too.
-python-dotenv==1.2.4
+python-dotenv==1.2.2
 python-multipart==0.0.32  # api/test_crowdsec_router.py, test_api_config_move_authorization.py
 # tests/unit/integrations/test_spec_default_expectations.py reads tests/core/*.yml at test
 # time (the anti-drift guard) — module-level `import yaml`, so the CI venv needs it too.
