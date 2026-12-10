@@ -2043,7 +2043,7 @@ Unterstützte Linux-Distributionen für BunkerWeb (amd64/x86_64 und arm64/aarch6
 - Ubuntu 22.04 "Jammy"
 - Ubuntu 24.04 "Noble"
 - Ubuntu 26.04 "Resolute Raccoon"
-- Fedora 43, 44 und 45
+- Fedora 44 und 45
 - Red Hat Enterprise Linux (RHEL), CentOS, Rocky Linux und AlmaLinux 8, 9 und 10
 
 ### Einfaches Installationsskript
@@ -5640,7 +5640,6 @@ Linux-Pakete können direkt mit Docker in zwei Schritten erzeugt werden:
 - `ubuntu-jammy`
 - `debian-bookworm`
 - `debian-trixie`
-- `fedora-43`
 - `fedora-44`
 - `fedora-45`
 - `rhel-8`
@@ -5672,11 +5671,11 @@ Linux-Pakete können direkt mit Docker in zwei Schritten erzeugt werden:
 
         ```sh
         docker build \
-          -t bunkerweb_fedora43 \
-          -f src/linux/Dockerfile-fedora-43 . && \
+          -t bunkerweb_fedora44 \
+          -f src/linux/Dockerfile-fedora-44 . && \
         docker run --rm \
           -v "$(pwd)/out/rpm:/data" \
-          bunkerweb_fedora43
+          bunkerweb_fedora44
         ```
 
         Ausgabe:
@@ -5736,8 +5735,8 @@ Linux-Pakete können direkt mit Docker in zwei Schritten erzeugt werden:
     ./src/linux/package.sh debian-bookworm amd64
 
     # RPM package
-    docker build -f src/linux/Dockerfile-fedora-43 -t local/bunkerweb-fedora-43:latest .
-    ./src/linux/package.sh fedora-43 x86_64
+    docker build -f src/linux/Dockerfile-fedora-44 -t local/bunkerweb-fedora-44:latest .
+    ./src/linux/package.sh fedora-44 x86_64
     ```
 
     !!! abstract "Hinweise"
@@ -5840,7 +5839,7 @@ package_cloud push "$PACKAGECLOUD_REPO/ubuntu/jammy" package-ubuntu/*.deb
 package_cloud push "$PACKAGECLOUD_REPO/debian/bookworm" package-debian-bookworm/*.deb
 
 # Fedora/RHEL
-package_cloud push "$PACKAGECLOUD_REPO/fedora/43" package-fedora-43/*.rpm
+package_cloud push "$PACKAGECLOUD_REPO/fedora/44" package-fedora-44/*.rpm
 package_cloud push "$PACKAGECLOUD_REPO/el/9" package-rhel-9/*.rpm
 ```
 

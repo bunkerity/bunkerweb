@@ -61,7 +61,6 @@ jobs:
             ubuntu,
             debian-bookworm,
             debian-trixie,
-            fedora-43,
             fedora-44,
             fedora-45,
             rhel-8,
@@ -81,8 +80,6 @@ jobs:
             package: deb
           - linux: debian-trixie
             package: deb
-          - linux: fedora-43
-            package: rpm
           - linux: fedora-44
             package: rpm
           - linux: fedora-45
