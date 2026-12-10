@@ -48,7 +48,7 @@ La UI requiere scheduler/API de BunkerWeb/redis/base de datos accesibles.
 
     services:
       bunkerweb:
-        image: bunkerity/bunkerweb:1.6.19
+        image: bunkerity/bunkerweb:1.6.20
         ports:
           - "80:8080/tcp"
           - "443:8443/tcp"
@@ -62,7 +62,7 @@ La UI requiere scheduler/API de BunkerWeb/redis/base de datos accesibles.
           - bw-services
 
       bw-scheduler:
-        image: bunkerity/bunkerweb-scheduler:1.6.19
+        image: bunkerity/bunkerweb-scheduler:1.6.20
         environment:
           <<: *service-env
           BUNKERWEB_INSTANCES: "bunkerweb"
@@ -85,7 +85,7 @@ La UI requiere scheduler/API de BunkerWeb/redis/base de datos accesibles.
           - bw-db
 
       bw-ui:
-        image: bunkerity/bunkerweb-ui:1.6.19
+        image: bunkerity/bunkerweb-ui:1.6.20
         environment:
           <<: *service-env
           ADMIN_USERNAME: "admin"

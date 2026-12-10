@@ -10,7 +10,7 @@ Actualice todas las réplicas de la interfaz web a la vez: la protección contra
 
 El `LOG_FORMAT` predeterminado ahora imprime `$bw_log_user` donde antes imprimía `$remote_user`. La línea mantiene los mismos campos, pero el valor cambia: aparece el nombre establecido por un plugin de inicio de sesión (autenticación básica, plugins de inicio de sesión PRO), y un nombre enviado en la cabecera `Authorization: Basic` que contenga algo que no sean letras, dígitos y `. @ + _ % -`, o que tenga más de 256 caracteres, se imprime como `-` en lugar del texto sin procesar. Un `LOG_FORMAT` personalizado no cambia. Los nombres de los inicios de sesión PRO llegan ahora a sus registros de acceso, a syslog y a los flujos SIEM. Consulte [Registros de acceso y de errores](advanced.md#access-and-error-logs).
 
-### Cambios que pueden afectar a la actualización a 1.6.20
+### Cambios que pueden afectar a la actualización a 1.6.21
 
 - Cada solicitud a la API que incluya credenciales HTTP Basic cuenta tanto para el límite de la ruta como para `API_RATE_LIMIT_AUTH` (por defecto, `10r/m`). Este segundo límite se aplica a cada cliente en el conjunto de las rutas. Si tus scripts usan autenticación Basic en cada llamada, aumenta `API_RATE_LIMIT_AUTH` o llama una vez a `POST /auth` y usa el [token Biscuit](api.md#autenticacion-y-autorizacion) recibido como token Bearer en las llamadas siguientes.
 - Al iniciarse, la interfaz web sustituye sus archivos de claves por el par `BISCUIT_PUBLIC_KEY` y `BISCUIT_PRIVATE_KEY` proporcionado mediante variables de entorno o secretos de Docker, al igual que la API. La interfaz no arranca si solo se configura una clave, si alguna tiene un formato incorrecto o si las claves no forman un par. Deja ambas variables sin definir para seguir usando los archivos de claves válidos existentes.
@@ -37,8 +37,8 @@ Revisa estos puntos antes de actualizar desde 1.6.18 o una versión anterior:
 
         ```bash
         # Descarga el script y su suma de verificación
-        curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.19/install-bunkerweb.sh
-        curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.19/install-bunkerweb.sh.sha256
+        curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.20/install-bunkerweb.sh
+        curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.20/install-bunkerweb.sh.sha256
 
         # Verifica la suma de verificación
         sha256sum -c install-bunkerweb.sh.sha256
@@ -123,16 +123,16 @@ Revisa estos puntos antes de actualizar desde 1.6.18 o una versión anterior:
                     ```yaml
                     services:
                         bunkerweb:
-                            image: bunkerity/bunkerweb:1.6.19
+                            image: bunkerity/bunkerweb:1.6.20
                             ...
                         bw-scheduler:
-                            image: bunkerity/bunkerweb-scheduler:1.6.19
+                            image: bunkerity/bunkerweb-scheduler:1.6.20
                             ...
                         bw-autoconf:
-                            image: bunkerity/bunkerweb-autoconf:1.6.19
+                            image: bunkerity/bunkerweb-autoconf:1.6.20
                             ...
                         bw-ui:
-                            image: bunkerity/bunkerweb-ui:1.6.19
+                            image: bunkerity/bunkerweb-ui:1.6.20
                             ...
                     ```
 
@@ -188,7 +188,7 @@ Revisa estos puntos antes de actualizar desde 1.6.18 o una versión anterior:
 
             4. **Descarga la nueva imagen**:
                 ```bash
-                docker pull bunkerity/bunkerweb-all-in-one:1.6.19
+                docker pull bunkerity/bunkerweb-all-in-one:1.6.20
                 ```
 
             5. **Vuelve a crear el contenedor** con las mismas opciones, reutilizando el mismo volumen `/data`, puertos y variables de entorno que antes:
@@ -199,7 +199,7 @@ Revisa estos puntos antes de actualizar desde 1.6.18 o una versión anterior:
                 -p 80:8080/tcp \
                 -p 443:8443/tcp \
                 -p 443:8443/udp \
-                bunkerity/bunkerweb-all-in-one:1.6.19
+                bunkerity/bunkerweb-all-in-one:1.6.20
                 ```
 
         === "Docker Compose"
@@ -208,7 +208,7 @@ Revisa estos puntos antes de actualizar desde 1.6.18 o una versión anterior:
                 ```yaml
                 services:
                     bunkerweb-aio:
-                        image: bunkerity/bunkerweb-all-in-one:1.6.19
+                        image: bunkerity/bunkerweb-all-in-one:1.6.20
                         ...
                 ```
 
@@ -247,8 +247,8 @@ Revisa estos puntos antes de actualizar desde 1.6.18 o una versión anterior:
 
             ```bash
             # Download the script and its checksum
-            curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.19/install-bunkerweb.sh
-            curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.19/install-bunkerweb.sh.sha256
+            curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.20/install-bunkerweb.sh
+            curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.20/install-bunkerweb.sh.sha256
 
             # Verify the checksum
             sha256sum -c install-bunkerweb.sh.sha256
@@ -333,20 +333,20 @@ Revisa estos puntos antes de actualizar desde 1.6.18 o una versión anterior:
             Ejemplos:
 
             ```bash
-            # Actualizar a 1.6.19 interactivamente (pedirá confirmación para la copia de seguridad)
-            sudo ./install-bunkerweb.sh --version 1.6.19
+            # Actualizar a 1.6.20 interactivamente (pedirá confirmación para la copia de seguridad)
+            sudo ./install-bunkerweb.sh --version 1.6.20
 
             # Actualización no interactiva con copia de seguridad automática a un directorio personalizado
-            sudo ./install-bunkerweb.sh -v 1.6.19 --backup-dir /var/backups/bw-2025-01 -y
+            sudo ./install-bunkerweb.sh -v 1.6.20 --backup-dir /var/backups/bw-2025-01 -y
 
             # Actualización desatendida silenciosa (salida suprimida) – depende de la copia de seguridad automática predeterminada
-            sudo ./install-bunkerweb.sh -v 1.6.19 -y -q
+            sudo ./install-bunkerweb.sh -v 1.6.20 -y -q
 
             # Realizar una ejecución de prueba (plan) sin aplicar cambios
-            sudo ./install-bunkerweb.sh -v 1.6.19 --dry-run
+            sudo ./install-bunkerweb.sh -v 1.6.20 --dry-run
 
             # Actualizar omitiendo la copia de seguridad automática (NO recomendado)
-            sudo ./install-bunkerweb.sh -v 1.6.19 --no-auto-backup -y
+            sudo ./install-bunkerweb.sh -v 1.6.20 --no-auto-backup -y
             ```
 
             !!! warning "Omitir copias de seguridad"
@@ -426,7 +426,7 @@ Revisa estos puntos antes de actualizar desde 1.6.18 o una versión anterior:
 
                         ```shell
                         sudo apt update && \
-                        sudo apt install -y --allow-downgrades bunkerweb=1.6.19
+                        sudo apt install -y --allow-downgrades bunkerweb=1.6.20
                         ```
 
                         Para evitar que el paquete de BunkerWeb se actualice al ejecutar `apt upgrade`, puedes usar el siguiente comando:
@@ -452,7 +452,7 @@ Revisa estos puntos antes de actualizar desde 1.6.18 o una versión anterior:
 
                         ```shell
                         sudo dnf makecache && \
-                        sudo dnf install -y --allowerasing bunkerweb-1.6.19
+                        sudo dnf install -y --allowerasing bunkerweb-1.6.20
                         ```
 
                         Para evitar que el paquete de BunkerWeb se actualice al ejecutar `dnf upgrade`, puedes usar el siguiente comando:
@@ -928,16 +928,16 @@ Hemos añadido una característica de **espacio de nombres** a las integraciones
                 ```yaml
                 services:
                     bunkerweb:
-                        image: bunkerity/bunkerweb:1.6.19
+                        image: bunkerity/bunkerweb:1.6.20
                         ...
                     bw-scheduler:
-                        image: bunkerity/bunkerweb-scheduler:1.6.19
+                        image: bunkerity/bunkerweb-scheduler:1.6.20
                         ...
                     bw-autoconf:
-                        image: bunkerity/bunkerweb-autoconf:1.6.19
+                        image: bunkerity/bunkerweb-autoconf:1.6.20
                         ...
                     bw-ui:
-                        image: bunkerity/bunkerweb-ui:1.6.19
+                        image: bunkerity/bunkerweb-ui:1.6.20
                         ...
                 ```
 
@@ -972,7 +972,7 @@ Hemos añadido una característica de **espacio de nombres** a las integraciones
 
                     ```shell
                     sudo apt update && \
-                    sudo apt install -y --allow-downgrades bunkerweb=1.6.19
+                    sudo apt install -y --allow-downgrades bunkerweb=1.6.20
                     ```
 
                     Para evitar que el paquete de BunkerWeb se actualice al ejecutar `apt upgrade`, puedes usar el siguiente comando:
@@ -998,7 +998,7 @@ Hemos añadido una característica de **espacio de nombres** a las integraciones
 
                     ```shell
                     sudo dnf makecache && \
-                    sudo dnf install -y --allowerasing bunkerweb-1.6.19
+                    sudo dnf install -y --allowerasing bunkerweb-1.6.20
                     ```
 
                     Para evitar que el paquete de BunkerWeb se actualice al ejecutar `dnf upgrade`, puedes usar el siguiente comando:
@@ -1231,7 +1231,7 @@ Las atestaciones no usan claves: se basan en [Sigstore](https://www.sigstore.dev
 Los comandos comparten dos variables. Defínalas con la versión que desea verificar:
 
 ```bash
-VERSION=1.6.19
+VERSION=1.6.20
 TAG="v${VERSION//\~/-}"
 ```
 
@@ -1276,7 +1276,7 @@ gh attestation verify ./bunkerweb_${VERSION}-1_amd64.deb \
   --source-ref "refs/tags/$TAG"
 ```
 
-La release también lista la suma de comprobación SHA-256 de cada paquete en `release-manifest.json`. Compruebe el manifiesto con su propia suma de comprobación y después el paquete con el manifiesto, eligiendo la entrada de su distribución (`ubuntu`, `ubuntu-noble`, `ubuntu-jammy`, `debian-bookworm`, `debian-trixie`, `fedora-43`, `fedora-44`, `fedora-45`, `rhel-8`, `rhel-9` o `rhel-10`) y de su plataforma (`linux/amd64` o `linux/arm64`):
+La release también lista la suma de comprobación SHA-256 de cada paquete en `release-manifest.json`. Compruebe el manifiesto con su propia suma de comprobación y después el paquete con el manifiesto, eligiendo la entrada de su distribución (`ubuntu`, `ubuntu-noble`, `ubuntu-jammy`, `debian-bookworm`, `debian-trixie`, `fedora-44`, `fedora-45`, `rhel-8`, `rhel-9` o `rhel-10`) y de su plataforma (`linux/amd64` o `linux/arm64`):
 
 ```bash
 curl -fsSL -O "https://github.com/bunkerity/bunkerweb/releases/download/${TAG}/release-manifest.json" \

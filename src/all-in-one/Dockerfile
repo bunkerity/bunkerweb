@@ -1,4 +1,4 @@
-FROM nginx:1.30.8-alpine-slim@sha256:e9eaa7298465eab06d618c51556fdcf3fb5061f9ff40bd28ee898fbd7ee7f900  AS builder
+FROM nginx:1.30.9-alpine-slim@sha256:42e4bf30f03dc544d9e7d5e3c09bb8eb7dea1e72f6892c9f828474c8d8e2ec84  AS builder
 
 # Export var for specific actions on linux/arm/v7
 ARG TARGETPLATFORM
@@ -165,7 +165,7 @@ RUN if [ "$SKIP_MINIFY" != "yes" ] && [ "$SKIP_MINIFY_HTML" != "yes" ]; then \
     echo "Skipping HTML minification"; \
     fi
 
-FROM nginx:1.30.8-alpine-slim@sha256:e9eaa7298465eab06d618c51556fdcf3fb5061f9ff40bd28ee898fbd7ee7f900
+FROM nginx:1.30.9-alpine-slim@sha256:42e4bf30f03dc544d9e7d5e3c09bb8eb7dea1e72f6892c9f828474c8d8e2ec84
 
 # Set default umask to prevent huge recursive chmod increasing the final image size
 RUN umask 027
@@ -180,6 +180,7 @@ RUN apk add --no-cache "zlib>=1.4-r0" # CVE-2026-4738
 RUN apk add --no-cache "libcrypto3>=3.5.10-r0" "libssl3>=3.5.10-r0" "openssl>=3.5.10-r0" # CVE-2026-124709, CVE-2026-107493
 RUN apk add --no-cache "libpq>=18.7-r0" "postgresql18-client>=18.7-r0" # CVE-2026-6467 and 51 more PostgreSQL 18.6 CVEs
 RUN apk add --no-cache "mariadb-client>=11.8.10-r0" "mariadb-common>=11.8.10-r0" # CVE-2026-101608, CVE-2026-101614, CVE-2026-101615, CVE-2026-101617, CVE-2026-101618, CVE-2026-101619, CVE-2026-101679, CVE-2026-101725, CVE-2026-101747, CVE-2026-101775, CVE-2026-101794, CVE-2026-101796, CVE-2026-101802
+RUN apk add --no-cache "sqlite-libs>=3.54.1-r0" # CVE-2026-119371, CVE-2026-119372, CVE-2026-119373, CVE-2026-119374, CVE-2026-119375, CVE-2026-119376, CVE-2026-119377, CVE-2026-119378, CVE-2026-119379, CVE-2026-119591
 RUN apk add --no-cache "libxml2>=2.13.9-r5" # CVE-2026-86144, CVE-2026-11979, CVE-2026-86137, CVE-2026-86138, CVE-2026-86139, CVE-2026-86140, CVE-2026-86141, CVE-2026-86142, CVE-2026-86143, CVE-2026-0989, CVE-2026-0990, CVE-2026-0992, CVE-2026-1757
 RUN apk add --no-cache "py3-pip>=26.1.2-r1" "py3-pip-pyc>=26.1.2-r1" # CVE-2026-133949
 
@@ -249,7 +250,7 @@ COPY --chown=root:nginx --chmod=770 src/bw/misc/asn.mmdb /var/tmp/bunkerweb/asn.
 COPY --chown=root:nginx --chmod=770 src/bw/misc/country.mmdb /var/tmp/bunkerweb/country.mmdb
 
 LABEL maintainer="Bunkerity <contact@bunkerity.com>"
-LABEL version="1.6.19"
+LABEL version="1.6.20"
 LABEL url="https://www.bunkerweb.io"
 LABEL bunkerweb.type="all-in-one"
 

@@ -1,7 +1,7 @@
 FROM redhat/ubi8:8.10@sha256:27bbeae0316ffa318f3ec15ce24a199127d8d02bb208bb09f15f3fbba9bd6ed2 AS builder
 
 ENV OS=rhel
-ENV NGINX_VERSION=1.30.8
+ENV NGINX_VERSION=1.30.9
 
 # Copy rocky repo
 COPY src/linux/rocky-8.repo /etc/yum.repos.d/rocky.repo

@@ -10,7 +10,7 @@
 
 默认 `LOG_FORMAT` 现在在原来输出 `$remote_user` 的位置输出 `$bw_log_user`。日志行的字段保持不变，但取值会变化：登录插件（基本认证、PRO 登录插件）设置的名称现在会出现；`Authorization: Basic` 请求头中发送的名称如果包含字母、数字和 `. @ + _ % -` 以外的字符，或长度超过 256 个字符，则输出 `-`，而不再是原始文本。自定义的 `LOG_FORMAT` 不受影响。PRO 登录的名称现在会进入您的访问日志、syslog 和 SIEM 管道。参见[访问日志和错误日志](advanced.md#access-and-error-logs)。
 
-### 可能导致升级到 1.6.20 失败的变更
+### 可能导致升级到 1.6.21 失败的变更
 
 - 每个携带 HTTP Basic 凭据的 API 请求都计入路由限额，同时也计入 `API_RATE_LIMIT_AUTH`（默认值为 `10r/m`）。后者按客户端计数，同一客户端对所有路由的请求共用一个限额。如果脚本每次调用都使用 Basic 认证，请提高 `API_RATE_LIMIT_AUTH`，或先调用一次 `POST /auth`，再将返回的 [Biscuit 令牌](api.md#authentication-and-authorization) 用作后续请求的 Bearer 令牌。
 - 与 API 一样，Web UI 现在会在启动时用环境变量或 Docker secrets 提供的 `BISCUIT_PUBLIC_KEY` 和 `BISCUIT_PRIVATE_KEY` 密钥对替换已有的密钥文件。如果只设置了一个密钥、任一密钥格式错误，或公钥与私钥不匹配，Web UI 将无法启动。要继续使用现有的有效密钥文件，请勿设置这两个变量。
@@ -37,8 +37,8 @@
 
         ```bash
         # 下载脚本及其校验和
-        curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.19/install-bunkerweb.sh
-        curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.19/install-bunkerweb.sh.sha256
+        curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.20/install-bunkerweb.sh
+        curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.20/install-bunkerweb.sh.sha256
 
         # 验证校验和
         sha256sum -c install-bunkerweb.sh.sha256
@@ -122,16 +122,16 @@
                     ```yaml
                     services:
                         bunkerweb:
-                            image: bunkerity/bunkerweb:1.6.19
+                            image: bunkerity/bunkerweb:1.6.20
                             ...
                         bw-scheduler:
-                            image: bunkerity/bunkerweb-scheduler:1.6.19
+                            image: bunkerity/bunkerweb-scheduler:1.6.20
                             ...
                         bw-autoconf:
-                            image: bunkerity/bunkerweb-autoconf:1.6.19
+                            image: bunkerity/bunkerweb-autoconf:1.6.20
                             ...
                         bw-ui:
-                            image: bunkerity/bunkerweb-ui:1.6.19
+                            image: bunkerity/bunkerweb-ui:1.6.20
                             ...
                     ```
 
@@ -187,7 +187,7 @@
 
             4.  **拉取新镜像**：
                 ```bash
-                docker pull bunkerity/bunkerweb-all-in-one:1.6.19
+                docker pull bunkerity/bunkerweb-all-in-one:1.6.20
                 ```
 
             5.  **用相同选项重新创建容器**，复用与之前相同的 `/data` 卷、端口和环境变量：
@@ -198,7 +198,7 @@
                 -p 80:8080/tcp \
                 -p 443:8443/tcp \
                 -p 443:8443/udp \
-                bunkerity/bunkerweb-all-in-one:1.6.19
+                bunkerity/bunkerweb-all-in-one:1.6.20
                 ```
 
         === "Docker Compose"
@@ -207,7 +207,7 @@
                 ```yaml
                 services:
                     bunkerweb-aio:
-                        image: bunkerity/bunkerweb-all-in-one:1.6.19
+                        image: bunkerity/bunkerweb-all-in-one:1.6.20
                         ...
                 ```
 
@@ -246,8 +246,8 @@
 
             ```bash
             # Download the script and its checksum
-            curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.19/install-bunkerweb.sh
-            curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.19/install-bunkerweb.sh.sha256
+            curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.20/install-bunkerweb.sh
+            curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.20/install-bunkerweb.sh.sha256
 
             # Verify the checksum
             sha256sum -c install-bunkerweb.sh.sha256
@@ -332,20 +332,20 @@
             示例：
 
             ```bash
-            # 交互式升级到 1.6.19（会提示备份）
-            sudo ./install-bunkerweb.sh --version 1.6.19
+            # 交互式升级到 1.6.20（会提示备份）
+            sudo ./install-bunkerweb.sh --version 1.6.20
 
             # 使用自动备份到自定义目录的非交互式升级
-            sudo ./install-bunkerweb.sh -v 1.6.19 --backup-dir /var/backups/bw-2025-01 -y
+            sudo ./install-bunkerweb.sh -v 1.6.20 --backup-dir /var/backups/bw-2025-01 -y
 
             # 静默无人值守升级（抑制日志）– 依赖默认的自动备份
-            sudo ./install-bunkerweb.sh -v 1.6.19 -y -q
+            sudo ./install-bunkerweb.sh -v 1.6.20 -y -q
 
             # 执行一次空运行（计划）而不应用更改
-            sudo ./install-bunkerweb.sh -v 1.6.19 --dry-run
+            sudo ./install-bunkerweb.sh -v 1.6.20 --dry-run
 
             # 跳过自动备份进行升级（不推荐）
-            sudo ./install-bunkerweb.sh -v 1.6.19 --no-auto-backup -y
+            sudo ./install-bunkerweb.sh -v 1.6.20 --no-auto-backup -y
             ```
 
             !!! warning "跳过备份"
@@ -425,7 +425,7 @@
 
                         ```shell
                         sudo apt update && \
-                        sudo apt install -y --allow-downgrades bunkerweb=1.6.19
+                        sudo apt install -y --allow-downgrades bunkerweb=1.6.20
                         ```
 
                         为了防止在执行 `apt upgrade` 时升级 BunkerWeb 软件包，您可以使用以下命令：
@@ -451,7 +451,7 @@
 
                         ```shell
                         sudo dnf makecache && \
-                        sudo dnf install -y --allowerasing bunkerweb-1.6.19
+                        sudo dnf install -y --allowerasing bunkerweb-1.6.20
                         ```
 
                         为了防止在执行 `dnf upgrade` 时升级 BunkerWeb 软件包，您可以使用以下命令：
@@ -927,16 +927,16 @@
                 ```yaml
                 services:
                     bunkerweb:
-                        image: bunkerity/bunkerweb:1.6.19
+                        image: bunkerity/bunkerweb:1.6.20
                         ...
                     bw-scheduler:
-                        image: bunkerity/bunkerweb-scheduler:1.6.19
+                        image: bunkerity/bunkerweb-scheduler:1.6.20
                         ...
                     bw-autoconf:
-                        image: bunkerity/bunkerweb-autoconf:1.6.19
+                        image: bunkerity/bunkerweb-autoconf:1.6.20
                         ...
                     bw-ui:
-                        image: bunkerity/bunkerweb-ui:1.6.19
+                        image: bunkerity/bunkerweb-ui:1.6.20
                         ...
                 ```
 
@@ -971,7 +971,7 @@
 
                     ```shell
                     sudo apt update && \
-                    sudo apt install -y --allow-downgrades bunkerweb=1.6.19
+                    sudo apt install -y --allow-downgrades bunkerweb=1.6.20
                     ```
 
                     为了防止在执行 `apt upgrade` 时升级 BunkerWeb 软件包，您可以使用以下命令：
@@ -997,7 +997,7 @@
 
                     ```shell
                     sudo dnf makecache && \
-                    sudo dnf install -y --allowerasing bunkerweb-1.6.19
+                    sudo dnf install -y --allowerasing bunkerweb-1.6.20
                     ```
 
                     为了防止在执行 `dnf upgrade` 时升级 BunkerWeb 软件包，您可以使用以下命令：
@@ -1230,7 +1230,7 @@
 这些命令共用两个变量。请将它们设置为要验证的版本：
 
 ```bash
-VERSION=1.6.19
+VERSION=1.6.20
 TAG="v${VERSION//\~/-}"
 ```
 
@@ -1275,7 +1275,7 @@ gh attestation verify ./bunkerweb_${VERSION}-1_amd64.deb \
   --source-ref "refs/tags/$TAG"
 ```
 
-Release 还在 `release-manifest.json` 中列出了每个软件包的 SHA-256 校验和。先用清单自带的校验和检查清单，再用清单检查软件包，并选择与您的发行版（`ubuntu`、`ubuntu-noble`、`ubuntu-jammy`、`debian-bookworm`、`debian-trixie`、`fedora-43`、`fedora-44`、`fedora-45`、`rhel-8`、`rhel-9` 或 `rhel-10`）和平台（`linux/amd64` 或 `linux/arm64`）对应的条目：
+Release 还在 `release-manifest.json` 中列出了每个软件包的 SHA-256 校验和。先用清单自带的校验和检查清单，再用清单检查软件包，并选择与您的发行版（`ubuntu`、`ubuntu-noble`、`ubuntu-jammy`、`debian-bookworm`、`debian-trixie`、`fedora-44`、`fedora-45`、`rhel-8`、`rhel-9` 或 `rhel-10`）和平台（`linux/amd64` 或 `linux/arm64`）对应的条目：
 
 ```bash
 curl -fsSL -O "https://github.com/bunkerity/bunkerweb/releases/download/${TAG}/release-manifest.json" \

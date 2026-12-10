@@ -2,7 +2,7 @@ FROM redhat/ubi10:10.3@sha256:63cb75cb0df7775e722843be050ed2cbd8dd8871d15dfd759b
 
 ENV OS=rhel
 ENV OS_VERSION=10
-ENV NGINX_VERSION=1.30.8
+ENV NGINX_VERSION=1.30.9
 
 # Copy rocky repo
 COPY src/linux/rocky-10.repo /etc/yum.repos.d/rocky.repo

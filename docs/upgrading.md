@@ -10,7 +10,7 @@ Upgrade every Web UI replica together: replay protection for two-factor codes is
 
 The default `LOG_FORMAT` now prints `$bw_log_user` where it printed `$remote_user`. The line keeps the same fields, but the value changes: a name set by a login plugin (authentication basic, PRO login plugins) now appears, and a name sent in an `Authorization: Basic` header that holds anything but letters, digits and `. @ + _ % -`, or is longer than 256 characters, prints `-` instead of the raw text. A custom `LOG_FORMAT` is not changed. Names of PRO logins now reach your access logs, syslog and SIEM pipelines. See [Access and Error Logs](advanced.md#access-and-error-logs).
 
-### Changes that can break an upgrade to 1.6.20
+### Changes that can break an upgrade to 1.6.21
 
 - Every API request carrying HTTP Basic credentials counts toward both the route limit and `API_RATE_LIMIT_AUTH` (default `10r/m`), which each client shares across all routes. For scripts that use Basic auth on every call, raise `API_RATE_LIMIT_AUTH` or call `POST /auth` once and use the returned [Biscuit token](api.md#authentication-and-authorization) as a Bearer token on subsequent calls.
 - At startup, the Web UI now replaces its key files with the `BISCUIT_PUBLIC_KEY` and `BISCUIT_PRIVATE_KEY` pair supplied through environment variables or Docker secrets, as the API does. The UI cannot start if only one key is set, either key is malformed, or the keys do not match. Leave both unset to keep using existing valid key files.
@@ -37,8 +37,8 @@ Check these before upgrading from 1.6.18 or earlier:
 
         ```bash
         # Download the script and its checksum
-        curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.19/install-bunkerweb.sh
-        curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.19/install-bunkerweb.sh.sha256
+        curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.20/install-bunkerweb.sh
+        curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.20/install-bunkerweb.sh.sha256
 
         # Verify the checksum
         sha256sum -c install-bunkerweb.sh.sha256
@@ -122,16 +122,16 @@ Check these before upgrading from 1.6.18 or earlier:
                     ```yaml
                     services:
                         bunkerweb:
-                            image: bunkerity/bunkerweb:1.6.19
+                            image: bunkerity/bunkerweb:1.6.20
                             ...
                         bw-scheduler:
-                            image: bunkerity/bunkerweb-scheduler:1.6.19
+                            image: bunkerity/bunkerweb-scheduler:1.6.20
                             ...
                         bw-autoconf:
-                            image: bunkerity/bunkerweb-autoconf:1.6.19
+                            image: bunkerity/bunkerweb-autoconf:1.6.20
                             ...
                         bw-ui:
-                            image: bunkerity/bunkerweb-ui:1.6.19
+                            image: bunkerity/bunkerweb-ui:1.6.20
                             ...
                     ```
 
@@ -187,7 +187,7 @@ Check these before upgrading from 1.6.18 or earlier:
 
             4. **Pull the new image**:
                 ```bash
-                docker pull bunkerity/bunkerweb-all-in-one:1.6.19
+                docker pull bunkerity/bunkerweb-all-in-one:1.6.20
                 ```
 
             5. **Re-create the container** with the same options, reusing the same `/data` volume, ports and environment variables as before:
@@ -198,7 +198,7 @@ Check these before upgrading from 1.6.18 or earlier:
                 -p 80:8080/tcp \
                 -p 443:8443/tcp \
                 -p 443:8443/udp \
-                bunkerity/bunkerweb-all-in-one:1.6.19
+                bunkerity/bunkerweb-all-in-one:1.6.20
                 ```
 
         === "Docker Compose"
@@ -207,7 +207,7 @@ Check these before upgrading from 1.6.18 or earlier:
                 ```yaml
                 services:
                     bunkerweb-aio:
-                        image: bunkerity/bunkerweb-all-in-one:1.6.19
+                        image: bunkerity/bunkerweb-all-in-one:1.6.20
                         ...
                 ```
 
@@ -246,8 +246,8 @@ Check these before upgrading from 1.6.18 or earlier:
 
             ```bash
             # Download the script and its checksum
-            curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.19/install-bunkerweb.sh
-            curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.19/install-bunkerweb.sh.sha256
+            curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.20/install-bunkerweb.sh
+            curl -fsSL -O https://github.com/bunkerity/bunkerweb/releases/download/v1.6.20/install-bunkerweb.sh.sha256
 
             # Verify the checksum
             sha256sum -c install-bunkerweb.sh.sha256
@@ -332,20 +332,20 @@ Check these before upgrading from 1.6.18 or earlier:
             Examples:
 
             ```bash
-            # Upgrade to 1.6.19 interactively (will prompt for backup)
-            sudo ./install-bunkerweb.sh --version 1.6.19
+            # Upgrade to 1.6.20 interactively (will prompt for backup)
+            sudo ./install-bunkerweb.sh --version 1.6.20
 
             # Non-interactive upgrade with automatic backup to custom directory
-            sudo ./install-bunkerweb.sh -v 1.6.19 --backup-dir /var/backups/bw-2025-01 -y
+            sudo ./install-bunkerweb.sh -v 1.6.20 --backup-dir /var/backups/bw-2025-01 -y
 
             # Silent unattended upgrade (logs suppressed) – relies on default auto-backup
-            sudo ./install-bunkerweb.sh -v 1.6.19 -y -q
+            sudo ./install-bunkerweb.sh -v 1.6.20 -y -q
 
             # Perform a dry run (plan) without applying changes
-            sudo ./install-bunkerweb.sh -v 1.6.19 --dry-run
+            sudo ./install-bunkerweb.sh -v 1.6.20 --dry-run
 
             # Upgrade skipping automatic backup (NOT recommended)
-            sudo ./install-bunkerweb.sh -v 1.6.19 --no-auto-backup -y
+            sudo ./install-bunkerweb.sh -v 1.6.20 --no-auto-backup -y
             ```
 
             !!! warning "Skipping backups"
@@ -425,7 +425,7 @@ Check these before upgrading from 1.6.18 or earlier:
 
                         ```shell
                         sudo apt update && \
-                        sudo apt install -y --allow-downgrades bunkerweb=1.6.19
+                        sudo apt install -y --allow-downgrades bunkerweb=1.6.20
                         ```
 
                         To prevent the BunkerWeb package from upgrading when executing `apt upgrade`, you can use the following command :
@@ -451,7 +451,7 @@ Check these before upgrading from 1.6.18 or earlier:
 
                         ```shell
                         sudo dnf makecache && \
-                        sudo dnf install -y --allowerasing bunkerweb-1.6.19
+                        sudo dnf install -y --allowerasing bunkerweb-1.6.20
                         ```
 
                         To prevent the BunkerWeb package from upgrading when executing `dnf upgrade`, you can use the following command :
@@ -928,16 +928,16 @@ We added a **namespace** feature to the autoconf integrations. Namespaces allow 
                 ```yaml
                 services:
                     bunkerweb:
-                        image: bunkerity/bunkerweb:1.6.19
+                        image: bunkerity/bunkerweb:1.6.20
                         ...
                     bw-scheduler:
-                        image: bunkerity/bunkerweb-scheduler:1.6.19
+                        image: bunkerity/bunkerweb-scheduler:1.6.20
                         ...
                     bw-autoconf:
-                        image: bunkerity/bunkerweb-autoconf:1.6.19
+                        image: bunkerity/bunkerweb-autoconf:1.6.20
                         ...
                     bw-ui:
-                        image: bunkerity/bunkerweb-ui:1.6.19
+                        image: bunkerity/bunkerweb-ui:1.6.20
                         ...
                 ```
 
@@ -972,7 +972,7 @@ We added a **namespace** feature to the autoconf integrations. Namespaces allow 
 
                     ```shell
                     sudo apt update && \
-                    sudo apt install -y --allow-downgrades bunkerweb=1.6.19
+                    sudo apt install -y --allow-downgrades bunkerweb=1.6.20
                     ```
 
                     To prevent the BunkerWeb package from upgrading when executing `apt upgrade`, you can use the following command :
@@ -998,7 +998,7 @@ We added a **namespace** feature to the autoconf integrations. Namespaces allow 
 
                     ```shell
                     sudo dnf makecache && \
-                    sudo dnf install -y --allowerasing bunkerweb-1.6.19
+                    sudo dnf install -y --allowerasing bunkerweb-1.6.20
                     ```
 
                     To prevent the BunkerWeb package from upgrading when executing `dnf upgrade`, you can use the following command :
@@ -1231,7 +1231,7 @@ Attestations are keyless: they use [Sigstore](https://www.sigstore.dev/) and the
 The commands share two variables. Set them to the release you want to verify:
 
 ```bash
-VERSION=1.6.19
+VERSION=1.6.20
 TAG="v${VERSION//\~/-}"
 ```
 
@@ -1276,7 +1276,7 @@ gh attestation verify ./bunkerweb_${VERSION}-1_amd64.deb \
   --source-ref "refs/tags/$TAG"
 ```
 
-The release also lists the SHA-256 checksum of every package in `release-manifest.json`. Check the manifest against its own checksum, then the package against the manifest, choosing the entry of your distribution (`ubuntu`, `ubuntu-noble`, `ubuntu-jammy`, `debian-bookworm`, `debian-trixie`, `fedora-43`, `fedora-44`, `fedora-45`, `rhel-8`, `rhel-9` or `rhel-10`) and platform (`linux/amd64` or `linux/arm64`):
+The release also lists the SHA-256 checksum of every package in `release-manifest.json`. Check the manifest against its own checksum, then the package against the manifest, choosing the entry of your distribution (`ubuntu`, `ubuntu-noble`, `ubuntu-jammy`, `debian-bookworm`, `debian-trixie`, `fedora-44`, `fedora-45`, `rhel-8`, `rhel-9` or `rhel-10`) and platform (`linux/amd64` or `linux/arm64`):
 
 ```bash
 curl -fsSL -O "https://github.com/bunkerity/bunkerweb/releases/download/${TAG}/release-manifest.json" \

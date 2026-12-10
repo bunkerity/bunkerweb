@@ -46,7 +46,7 @@ class ReleaseArtifactsTest(TestCase):
     def test_inventory_requires_every_platform_and_package_variant(self):
         manifest = self.manifest()
         release.validate(manifest, manifest)
-        self.assertEqual(len(manifest["packages"]), 22)
+        self.assertEqual(len(manifest["packages"]), 20)
         self.assertEqual(sum(len(image["platforms"]) for image in manifest["images"].values()), 24)
         mutations = [
             lambda m: m["images"].pop("api"),
@@ -419,7 +419,7 @@ git() {
                             release.main()
                     else:
                         release.main()
-                        self.assertEqual(len(Path(output).read_text().splitlines()), 22)
+                        self.assertEqual(len(Path(output).read_text().splitlines()), 20)
 
     def test_attestation_verification_fails_closed_on_missing_or_foreign_attestation(self):
         manifest = self.manifest()
@@ -438,8 +438,8 @@ git() {
         with patch.object(release, "sleep") as pause:
             with patch.object(release, "command", gh(set())):
                 targets = verify()
-            self.assertEqual(len(targets), 18 + 22)
-            self.assertEqual(len(calls), 40)
+            self.assertEqual(len(targets), 18 + 20)
+            self.assertEqual(len(calls), 38)
             for args in calls:
                 self.assertEqual(args[:3], ["gh", "attestation", "verify"])
                 self.assertEqual(args[args.index("--repo") + 1], "bunkerity/bunkerweb")
@@ -455,7 +455,7 @@ git() {
                 calls.clear()
                 with patch.object(release, "command", gh({missing})), self.assertRaisesRegex(ValueError, "missing or foreign attestation"):
                     verify()
-                self.assertEqual(len(calls), 40 + (release.REGISTRY_ATTEMPTS - 1))
+                self.assertEqual(len(calls), 38 + (release.REGISTRY_ATTEMPTS - 1))
             # An attestation that shows up late is accepted, only the missing target is asked again.
             attempts = []
 
@@ -468,7 +468,7 @@ git() {
             pause.reset_mock()
             with patch.object(release, "command", late):
                 verify()
-            self.assertEqual(len(attempts), 40 + 6)
+            self.assertEqual(len(attempts), 38 + 6)
             pause.assert_called_once_with(release.REGISTRY_DELAY)
         incomplete = deepcopy(manifest)
         incomplete["packages"].pop()
@@ -504,9 +504,9 @@ git() {
             output = Path(tmp) / "out.intoto.jsonl"  # codespell:ignore intoto
             with patch.object(release, "command", download()):
                 self.assertEqual(release.provenance_bundle(manifest, packages, output), len(expected))
-            # One bundle per line, one per attested subject: the 6 image index digests and the 22 package files.
+            # One bundle per line, one per attested subject: the 6 image index digests and the 20 package files.
             self.assertEqual(sorted(loads(line)["subject"] for line in output.read_text().splitlines()), sorted(expected))
-            self.assertEqual(len(calls), 28)
+            self.assertEqual(len(calls), 26)
             for args in calls:
                 self.assertEqual(args[:3], ["gh", "attestation", "download"])
                 self.assertEqual(args[args.index("--repo") + 1], "bunkerity/bunkerweb")

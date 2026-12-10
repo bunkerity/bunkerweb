@@ -1,6 +1,6 @@
 # Changelog
 
-## v1.6.20 - ????/??/??
+## v1.6.21 - ????/??/??
 
 - [SECURITY] `antibot`: a solved challenge only counts for the service, mode and settings that issued it. Existing antibot sessions solve once more.
 - [SECURITY] `antibot`, `whitelist`: cached verdicts of one service no longer apply to another. Each client is matched again once after the upgrade.
@@ -71,6 +71,12 @@
 - [DEPS] Updated lua-resty-mlcache to v2.8.0 (the cache starts cold once) and headers-more-nginx-module to v0.42
 - [DEPS] Updated Zstandard to v1.6.0 and Mbed TLS to v4.3.0
 - [DEPS] Updated the migration image to Python 3.12 and the RHEL images to UBI 9.9 and 10.3
+
+## v1.6.20 - 2026/12/10
+
+- [SECURITY] `deps`: update NGINX to 1.30.9, fixing CVE-2026-137663, CVE-2026-141128, CVE-2026-141132, CVE-2026-141133, CVE-2026-141135 and CVE-2026-141138. Fedora 44 and 45 packages require NGINX 1.30.8.
+- [LINUX] Drop Fedora 43 packages: its repositories do not ship NGINX 1.30.8 or later
+- [SECURITY] `docker`: update the Alpine `sqlite-libs` package to 3.54.1-r0, fixing CVE-2026-119373, CVE-2026-119374, CVE-2026-119379 and seven lower-severity SQLite CVEs.
 
 ## v1.6.19 - 2026/12/03
 
