@@ -39,23 +39,26 @@ io.write(template.process_file({lua_str(TEMPLATE)}, {{
 class Page(HTMLParser):
     def __init__(self, html):
         super().__init__()
-        self.frames, self.styles, self._in_style = [], [], None
+        self.frames, self.styles, self._style = [], [], None
         self.feed(html)
+        self.close()
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
         if tag == "iframe" and attrs.get("id") == "capjs-frame":
             self.frames.append(attrs)
         elif tag == "style":
-            self._in_style = attrs.get("nonce")
+            # Keep every <style>, even one without a nonce, so the nonce check sees it.
+            self._style = [attrs.get("nonce"), ""]
+            self.styles.append(self._style)
 
     def handle_endtag(self, tag):
         if tag == "style":
-            self._in_style = None
+            self._style = None
 
     def handle_data(self, data):
-        if self._in_style is not None:
-            self.styles.append((self._in_style, data))
+        if self._style is not None:
+            self._style[1] += data
 
 
 def css_rules(css):
@@ -99,6 +102,7 @@ def matches_frame(selector, frame):
 def frame_and_rules():
     page = Page(render())
     assert len(page.frames) == 1, "capjs.html must embed exactly one #capjs-frame"
+    assert page.styles, "capjs.html must style the frame from a nonced <style> block"
     assert all(nonce == "style-nonce" for nonce, _ in page.styles), "every <style> must carry the CSP nonce"
     frame = page.frames[0]
     rules = [declarations for _, css in page.styles for selector, declarations in css_rules(css) if matches_frame(selector, frame)]
@@ -112,6 +116,15 @@ def test_frame_is_rendered_not_display_none():
         assert declarations.get("display") != "none", "display: none stops Cap from measuring text (geometry_unmeasured)"
         assert declarations.get("visibility") not in ("hidden", "collapse")
         assert declarations.get("width") not in ("0", "0px") and declarations.get("height") not in ("0", "0px")
+
+
+def test_frame_keeps_the_viewport_size():
+    # Cap compares the frame with the window: keep it fixed and as large as the viewport.
+    _, rules = frame_and_rules()
+    applied = {name: value for declarations in rules for name, value in declarations.items()}
+    assert applied.get("position") == "fixed"
+    assert applied.get("inset") == "0" or all(applied.get(side) == "0" for side in ("top", "right", "bottom", "left"))
+    assert applied.get("width") == "100%" and applied.get("height") == "100%"
 
 
 def test_frame_is_invisible_and_not_interactive():
