@@ -5,7 +5,7 @@ docker==7.1.0
 fastapi==0.162.7
 httpx[http2, socks, brotli]==0.28.1
 kubernetes==33.1.0
-lxml==6.0.2
+lxml==6.1.0
 maxminddb==3.0.0
 psycopg[binary,pool]==3.3.9
 pydantic==2.12.3
