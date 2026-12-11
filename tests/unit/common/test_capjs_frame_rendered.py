@@ -106,49 +106,58 @@ def frame_and_rules():
     assert all(nonce == "style-nonce" for nonce, _ in page.styles), "every <style> must carry the CSP nonce"
     frame = page.frames[0]
     rules = [declarations for _, css in page.styles for selector, declarations in css_rules(css) if matches_frame(selector, frame)]
-    for declarations in rules:
-        for name, value in declarations:
-            # Without !important, source order alone decides which declaration wins.
-            assert "!important" not in value.replace(" ", ""), f"#capjs-frame must not use !important ({name}: {value})"
     return frame, rules
 
 
-def effective(rules):
-    """Values that apply to the frame, in source order; inset expands to its longhands."""
-    applied = {}
+def declared(rules):
+    """Every value declared for the frame, per property, with inset expanded to its longhands.
+
+    The checks below require all declarations of a property to agree (or none to use a
+    forbidden value), so the result does not depend on specificity, source order or
+    !important.
+    """
+    values = {}
     for declarations in rules:
         for name, value in declarations:
+            value = value.replace("!important", "").strip()
             if name == "inset":
                 parts = value.split()
                 # Same expansion as margin: 1 to 4 values for top, right, bottom, left.
-                top, right, bottom, left = {1: parts * 4, 2: parts * 2, 3: parts + parts[1:2], 4: parts}.get(len(parts), [None] * 4)
-                applied.update(top=top, right=right, bottom=bottom, left=left)
+                sides = {1: parts * 4, 2: parts * 2, 3: parts + parts[1:2], 4: parts}.get(len(parts), [value] * 4)
+                for side, side_value in zip(("top", "right", "bottom", "left"), sides):
+                    values.setdefault(side, []).append(side_value)
             else:
-                applied[name] = value
-    return applied
+                values.setdefault(name, []).append(value)
+    return values
+
+
+def assert_always(values, name, *allowed):
+    assert values.get(name), f"#capjs-frame must set {name}"
+    assert all(value in allowed for value in values[name]), f"every {name} applied to #capjs-frame must be one of {allowed}, got {values[name]}"
 
 
 def test_frame_is_rendered_not_display_none():
     frame, rules = frame_and_rules()
     assert "hidden" not in frame and "style" not in frame
-    applied = effective(rules)
-    assert applied.get("display") != "none", "display: none stops Cap from measuring text (geometry_unmeasured)"
-    assert applied.get("visibility") not in ("hidden", "collapse")
-    assert applied.get("width") not in ("0", "0px") and applied.get("height") not in ("0", "0px")
+    values = declared(rules)
+    assert "none" not in values.get("display", []), "display: none stops Cap from measuring text (geometry_unmeasured)"
+    assert not {"hidden", "collapse"} & set(values.get("visibility", []))
+    assert not {"0", "0px"} & set(values.get("width", []) + values.get("height", []))
 
 
 def test_frame_keeps_the_viewport_size():
     # Cap compares the frame with the window: keep it fixed and as large as the viewport.
-    _, rules = frame_and_rules()
-    applied = effective(rules)
-    assert applied.get("position") == "fixed"
-    assert all(applied.get(side) in ("0", "0px") for side in ("top", "right", "bottom", "left")), "the frame must start at the viewport edges"
-    assert applied.get("width") == "100%" and applied.get("height") == "100%"
+    values = declared(frame_and_rules()[1])
+    assert_always(values, "position", "fixed")
+    for side in ("top", "right", "bottom", "left"):
+        assert_always(values, side, "0", "0px")
+    assert_always(values, "width", "100%")
+    assert_always(values, "height", "100%")
 
 
 def test_frame_is_invisible_and_not_interactive():
     frame, rules = frame_and_rules()
-    applied = effective(rules)
-    assert applied.get("opacity") == "0"
-    assert applied.get("pointer-events") == "none"
+    values = declared(rules)
+    assert_always(values, "opacity", "0")
+    assert_always(values, "pointer-events", "none")
     assert frame.get("aria-hidden") == "true" and frame.get("tabindex") == "-1"
