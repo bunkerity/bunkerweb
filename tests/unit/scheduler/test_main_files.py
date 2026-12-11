@@ -29,10 +29,22 @@ def test_custom_configs_are_written_under_their_type_and_service(sched_main, san
     fake_sched.db.configs = [config("global.conf"), config("svc.conf", "server_http", b"x", "app.example"), config("crs.conf", "modsec_crs", b"y")]
     sched_main.generate_custom_configs(original_path=sandbox.CUSTOM_CONFIGS_PATH)
     base = sandbox.CUSTOM_CONFIGS_PATH
-    assert (base / "http" / "global.conf").read_bytes() == b"server_tokens off;"
-    assert (base / "server-http" / "app.example" / "svc.conf").read_bytes() == b"x"
-    assert (base / "modsec-crs" / "crs.conf").read_bytes() == b"y"
+    assert (base / "http" / "global.conf").read_bytes() == b"server_tokens off;\n"
+    assert (base / "server-http" / "app.example" / "svc.conf").read_bytes() == b"x\n"
+    assert (base / "modsec-crs" / "crs.conf").read_bytes() == b"y\n"
     assert (base / "http" / "global.conf").stat().st_mode & 0o777 == 0o640
+
+
+@pytest.mark.parametrize("ctype", ["modsec", "modsec_crs"])
+@pytest.mark.parametrize("data, expected", [(b"SecRuleRemoveById 922130", b"SecRuleRemoveById 922130\n"), (b"# rule\n", b"# rule\n"), (b"# rule\n\n", b"# rule\n\n"), (b"# rule\r\n", b"# rule\r\n"), (b"", b"")])
+def test_custom_configs_have_a_trailing_newline_without_changing_existing_content(sched_main, sandbox, fake_sched, sent, ctype, data, expected):
+    configs = [config("one.conf", ctype, data, method="manual"), config("two.conf", ctype, b"# second", "app.example")]
+    base = sandbox.CUSTOM_CONFIGS_PATH
+    for _ in range(2):
+        sched_main.generate_custom_configs(configs, original_path=base, send=False)
+        assert (base / ctype.replace("_", "-") / "one.conf").read_bytes() == expected
+        assert (base / ctype.replace("_", "-") / "app.example" / "two.conf").read_bytes() == b"# second\n"
+        assert configs[0]["data"] == data
 
 
 def test_the_stem_of_the_name_is_used_so_the_extension_is_never_doubled(sched_main, sandbox, fake_sched, sent):
