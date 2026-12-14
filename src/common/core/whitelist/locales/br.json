@@ -11,6 +11,10 @@
       }
     },
     "settings": {
+      "WHITELIST_URLS_REFRESH_INTERVAL": {
+        "label": "Whitelist URLs refresh interval",
+        "help": "Minimum time before downloading cached URLs again. Accepts time suffixes (ms, s, m, h, d, w, M, y); bare numbers are seconds. 0 downloads on every job run. The job runs hourly; shared URLs use the shortest interval across services."
+      },
       "USE_WHITELIST": {
         "label": "Ativar lista branca",
         "help": "Ativa o recurso de lista branca."

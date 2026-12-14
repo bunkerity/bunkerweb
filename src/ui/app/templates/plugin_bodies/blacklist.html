@@ -50,7 +50,7 @@
 {%- set header_rule_multiples = ac_header_ns.groups -%}
 {%- set ac_rule_multiples = ac_header_ns.rules -%}
 {%- set ac_header_keys = header_rule_multiples.values() | map("dictsort") | sum(start=[]) | map(attribute=1) | map("list") | sum(start=[]) | list -%}
-{%- set ac_hand_placed = ["USE_BLACKLIST", "BLACKLIST_COMMUNITY_LISTS", ac_prefix ~ "_RULE"] + ac_header_keys -%}
+{%- set ac_hand_placed = ["USE_BLACKLIST", "BLACKLIST_COMMUNITY_LISTS", ac_prefix ~ "_RULE", ac_prefix ~ "_URLS_REFRESH_INTERVAL"] + ac_header_keys -%}
 <div class="card-body pb-0">
     {% include "plugin_bodies/access_control/decision_order.html" %}
     <section class="access-control-group mb-4"
@@ -83,6 +83,15 @@
         </div>
     </section>
     {% include "plugin_bodies/access_control/list_matrix.html" %}
+    <section class="access-control-group mb-4" data-access-control-group="refresh">
+        <div class="row g-2 gx-6">
+            {% for setting in [ac_prefix ~ "_URLS_REFRESH_INTERVAL"] if setting in filtered_settings and setting not in blacklisted_settings %}
+                {% set setting_data = filtered_settings[setting] %}
+                {% set field_col_class = ac_col %}
+                {% include "models/plugin_setting_field.html" %}
+            {% endfor %}
+        </div>
+    </section>
     {# Composite AND rules, after the flat lists they are OR'd with. `ac_rule_multiples` is
        computed above so the `multiple`-rendering check can see `get_multiples` in this file. #}
     {% include "models/plugin_header_rules.html" %}

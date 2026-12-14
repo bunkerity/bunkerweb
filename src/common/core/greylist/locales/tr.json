@@ -61,6 +61,10 @@
         "label": "Greylist User-Agent URL'leri",
         "help": "Gri listeye alınacak iyi User-Agent'ları içeren, boşluklarla ayrılmış URL listesi. Ayrıca file:// URL'lerini ve http://user:pass@url biçiminde auth basic'i de destekler."
       },
+      "GREYLIST_URLS_REFRESH_INTERVAL": {
+        "label": "Greylist URLs refresh interval",
+        "help": "Minimum time before downloading cached URLs again. Accepts time suffixes (ms, s, m, h, d, w, M, y); bare numbers are seconds. 0 downloads on every job run. The job runs hourly; shared URLs use the shortest interval across services."
+      },
       "USE_GREYLIST": {
         "label": "Gri listelemeyi etkinleştir",
         "help": "Greylist özelliğini etkinleştir."

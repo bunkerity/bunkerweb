@@ -11,6 +11,10 @@
       }
     },
     "settings": {
+      "GREYLIST_URLS_REFRESH_INTERVAL": {
+        "label": "Greylist URLs refresh interval",
+        "help": "Minimum time before downloading cached URLs again. Accepts time suffixes (ms, s, m, h, d, w, M, y); bare numbers are seconds. 0 downloads on every job run. The job runs hourly; shared URLs use the shortest interval across services."
+      },
       "USE_GREYLIST": {
         "label": "ग्रेलिस्टिंग सक्रिय करें",
         "help": "ग्रेलिस्ट सुविधा सक्रिय करें।"

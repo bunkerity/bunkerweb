@@ -27,6 +27,10 @@
       }
     },
     "settings": {
+      "BLACKLIST_URLS_REFRESH_INTERVAL": {
+        "label": "Blacklist URLs refresh interval",
+        "help": "Minimum time before downloading cached URLs again. Accepts time suffixes (ms, s, m, h, d, w, M, y); bare numbers are seconds. 0 downloads on every job run. The job runs hourly; shared URLs use the shortest interval across services."
+      },
       "USE_BLACKLIST": {
         "label": "Activar la lista negra",
         "help": "Activa la función de lista negra."

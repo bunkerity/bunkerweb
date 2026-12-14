@@ -113,6 +113,10 @@
         "label": "Blacklist User-Agent URL-e",
         "help": "Lista URL-i, rozdzielonych spacjami, zawierających złe User-Agent do zablokowania. Obsługuje również URL-e file:// oraz auth basic w formacie http://user:pass@url."
       },
+      "BLACKLIST_URLS_REFRESH_INTERVAL": {
+        "label": "Blacklist URLs refresh interval",
+        "help": "Minimum time before downloading cached URLs again. Accepts time suffixes (ms, s, m, h, d, w, M, y); bare numbers are seconds. 0 downloads on every job run. The job runs hourly; shared URLs use the shortest interval across services."
+      },
       "USE_BLACKLIST": {
         "label": "Aktywuj blacklistę",
         "help": "Aktywuj funkcję blacklisty."

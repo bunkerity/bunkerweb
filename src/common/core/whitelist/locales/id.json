@@ -5,6 +5,10 @@
       "description": "Mengizinkan akses berdasarkan daftar putih IP/jaringan/rDNS/ASN internal dan eksternal."
     },
     "settings": {
+      "WHITELIST_URLS_REFRESH_INTERVAL": {
+        "label": "Whitelist URLs refresh interval",
+        "help": "Minimum time before downloading cached URLs again. Accepts time suffixes (ms, s, m, h, d, w, M, y); bare numbers are seconds. 0 downloads on every job run. The job runs hourly; shared URLs use the shortest interval across services."
+      },
       "USE_WHITELIST": {
         "label": "Aktifkan whitelist",
         "help": "Aktifkan fitur whitelist."

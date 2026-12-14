@@ -61,6 +61,10 @@
         "label": "Greylist User-Agent URL",
         "help": "Список URL, разделённых пробелами, содержащих хорошие User-Agent для помещения в серый список. Также поддерживаются URL file:// и auth basic в формате http://user:pass@url."
       },
+      "GREYLIST_URLS_REFRESH_INTERVAL": {
+        "label": "Greylist URLs refresh interval",
+        "help": "Minimum time before downloading cached URLs again. Accepts time suffixes (ms, s, m, h, d, w, M, y); bare numbers are seconds. 0 downloads on every job run. The job runs hourly; shared URLs use the shortest interval across services."
+      },
       "USE_GREYLIST": {
         "label": "Включить greylist",
         "help": "Включить функцию greylist."

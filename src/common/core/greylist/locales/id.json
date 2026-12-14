@@ -61,6 +61,10 @@
         "label": "URL Greylist User-Agent",
         "help": "Daftar URL, dipisahkan dengan spasi, berisi User-Agent baik untuk dimasukkan ke dalam greylist. Juga mendukung URL file:// dan auth basic dengan format http://user:pass@url."
       },
+      "GREYLIST_URLS_REFRESH_INTERVAL": {
+        "label": "Greylist URLs refresh interval",
+        "help": "Minimum time before downloading cached URLs again. Accepts time suffixes (ms, s, m, h, d, w, M, y); bare numbers are seconds. 0 downloads on every job run. The job runs hourly; shared URLs use the shortest interval across services."
+      },
       "USE_GREYLIST": {
         "label": "Aktifkan greylist",
         "help": "Aktifkan fitur greylist."

@@ -61,6 +61,10 @@
         "label": "Greylist User-Agent URLs",
         "help": "Listahan ng mga URL, na pinaghihiwalay ng space, na naglalaman ng mabuting User-Agent na ilalagay sa greylist. Suportado rin ang mga file:// URL at auth basic gamit ang format na http://user:pass@url."
       },
+      "GREYLIST_URLS_REFRESH_INTERVAL": {
+        "label": "Greylist URLs refresh interval",
+        "help": "Minimum time before downloading cached URLs again. Accepts time suffixes (ms, s, m, h, d, w, M, y); bare numbers are seconds. 0 downloads on every job run. The job runs hourly; shared URLs use the shortest interval across services."
+      },
       "USE_GREYLIST": {
         "label": "I-activate ang Greylisting",
         "help": "I-activate ang feature na greylist."
