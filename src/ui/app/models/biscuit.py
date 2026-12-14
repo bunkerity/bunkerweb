@@ -3,7 +3,7 @@ from ipaddress import ip_address
 from pathlib import Path
 from secrets import token_urlsafe
 from traceback import format_exc
-from typing import Optional
+from typing import Callable, Optional
 
 from flask import Flask, current_app, g, render_template, request, session
 from biscuit_auth import (
@@ -35,9 +35,11 @@ OPERATIONS = {
 # a page makes to READ (serverSide tables, dashboard series, the workflow editor's dry runs). A
 # reader refused one of these sees an empty table or chart (QA-UI-6 Q6-H3). Nothing here may store
 # anything; `test_reader_read_only_posts.py` pins the list against the routes.
+READ_ONLY_POST_ATTR = "bw_read_only_post"
 READ_ONLY_POST_ENDPOINTS = frozenset(
     {
         "bans.bans_fetch",
+        "bans.bans_runtime_leases",
         "bans.bans_stats",
         "bans.bans_timeseries",
         "home.home_dashboard",
@@ -53,6 +55,7 @@ READ_ONLY_POST_ENDPOINTS = frozenset(
 READ_ONLY_POST_RULES = frozenset(
     {
         "/bans/fetch",
+        "/bans/runtime_leases",
         "/bans/stats",
         "/bans/timeseries",
         "/home/dashboard",
@@ -67,6 +70,7 @@ READ_ONLY_POST_RULES = frozenset(
 )
 READ_ONLY_POST_PATH_SUFFIXES = (
     "/bans/fetch",
+    "/bans/runtime_leases",
     "/bans/stats",
     "/bans/timeseries",
     "/home/dashboard",
@@ -130,10 +134,13 @@ def _normalize_path(path: str) -> str:
     return "/" + "/".join(segment for segment in path.split("/") if segment)
 
 
-def resolve_operation(method: str, path: str, endpoint: Optional[str] = None, rule: Optional[str] = None) -> str:
+def resolve_operation(method: str, path: str, endpoint: Optional[str] = None, rule: Optional[str] = None, view: Optional[Callable] = None) -> str:
     normalized_path = _normalize_path(path).rstrip("/")
     normalized_rule = _normalize_path(rule or "").rstrip("/") if rule else ""
 
+    # A view, a plugin's too, opts in with `view.bw_read_only_post = True`; only the literal True counts
+    if method == "POST" and getattr(view, READ_ONLY_POST_ATTR, False) is True:
+        return "read"
     if method == "POST" and endpoint in READ_ONLY_POST_ENDPOINTS:
         return "read"
     if method == "POST" and normalized_rule in READ_ONLY_POST_RULES:
@@ -250,7 +257,7 @@ class BiscuitMiddleware:
 
         route_rule = request.url_rule.rule if request.url_rule else None
         resource_path = route_rule or request.path
-        operation = resolve_operation(request.method, request.path, request.endpoint, route_rule)
+        operation = resolve_operation(request.method, request.path, request.endpoint, route_rule, current_app.view_functions.get(request.endpoint))
 
         try:
             authorizer = AuthorizerBuilder()
@@ -275,6 +282,9 @@ class BiscuitMiddleware:
             authorizer.add_policy(Policy('allow if resource($resource_path), $resource_path == "/onboarding/state"'))
             authorizer.add_policy(Policy('allow if resource($resource_path), $resource_path == "/whats-new/state"'))
             authorizer.add_policy(Policy('allow if resource($resource_path), $resource_path == "/clear_notifications"'))
+            # Dismissing a notice and hiding Home cards are per-account too: both routes in
+            # routes/preferences.py write to `current_user` and never read a username from the request.
+            authorizer.add_policy(Policy('allow if resource($resource_path), $resource_path.starts_with("/preferences/")'))
             authorizer.add_policy(Policy("allow if role($role_name, $permissions), operation($operation_name), $permissions.contains($operation_name)"))
             _raise_limits(authorizer)
 
