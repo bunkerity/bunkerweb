@@ -383,6 +383,8 @@ assert(seen.ssl_client_hello, "a plugin exporting client_hello must get the ssl_
 assert(not seen.ssl_client_hello_default and not seen.access)
 
 package.loaded["myplug/myplug"] = nil
+-- helpers.require_plugin caches a successful lookup per worker: a fresh helpers module sees the new plugin table
+helpers = dofile(arg[1])
 package.preload["myplug/myplug"] = function() return { new = function() end, ssl_client_hello_default = function() end } end
 ok, plugin_or_err = helpers.load_plugin("/plugin.json")
 assert(ok, tostring(plugin_or_err))

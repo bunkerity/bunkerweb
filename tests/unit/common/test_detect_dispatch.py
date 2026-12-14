@@ -78,6 +78,8 @@ ngx = {
 package.loaded["bunkerweb.logger"] = {
     new = function() return { log = function() end } end,
 }
+-- ngx.INFO is the string "INFO" in this harness, so the level that keeps INFO on is that same string.
+package.loaded["ngx.errlog"] = { get_sys_filter_level = function() return "INFO" end }
 package.loaded["bunkerweb.helpers"] = {
     fill_ctx = function() return true, "ok", nil, ctx end,
     export_ctx_vars = function() return true end,

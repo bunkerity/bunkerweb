@@ -122,7 +122,7 @@ def run(body: str, *, path: Path, headers: dict | None = None, api_token: str | 
         SECURE_COMPARE,
         real_local("read_instance_credential"),
         real_local("write_instance_credential"),
-        real_method("is_allowed_token"),
+        real_local("presented_token") + "\n" + real_method("is_allowed_token"),
         body,
     )
     result = subprocess.run(["lua", "-e", script], capture_output=True, text=True)

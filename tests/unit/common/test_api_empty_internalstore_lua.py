@@ -129,7 +129,9 @@ def run(body: str, *, variables_path: Path, store: dict, headers: dict | None = 
         _optional_local("control_plane_variables_from_disk"),
         _required(r"^function api:initialize\(ctx\).*?^end$", "api:initialize()"),
         _required(r"^function api:is_allowed_ip\(\).*?^end$", "api:is_allowed_ip()"),
-        _required(r"^function api:is_allowed_token\(\).*?^end$", "api:is_allowed_token()"),
+        _required(r"^local function presented_token\(\).*?^end$", "presented_token()")
+        + "\n"
+        + _required(r"^function api:is_allowed_token\(\).*?^end$", "api:is_allowed_token()"),
         body,
     )
     result = subprocess.run(["lua", "-e", script], capture_output=True, text=True)
