@@ -13,6 +13,177 @@
     <link rel="stylesheet"
           href="{{ url_for('static', filename=rtl_sheet('css/pages/groups.css')) }}"
           nonce="{{ style_nonce }}" />
+    {# Page-only look of the templates list (design "Configure › Templates"): the tab line with
+       search and type on it, the card grid that stacks sooner on laptops, the card foot. #}
+    <style nonce="{{ style_nonce }}">
+        .tpl-bar {
+            display: flex;
+            flex-wrap: nowrap;
+            align-items: flex-end;
+            column-gap: 16px;
+            border-bottom: 1px solid var(--bw-border);
+            margin-bottom: 16px;
+        }
+        .tpl-tabs {
+            display: flex;
+            gap: 2px;
+            flex: 0 1 auto;
+            margin-bottom: -1px;
+        }
+        .tpl-tabs .tab {
+            appearance: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 10px 12px;
+            border: 0;
+            border-bottom: 2px solid transparent;
+            background: transparent;
+            color: var(--bw-fg-2);
+            font-size: 13px;
+            font-weight: 600;
+            line-height: 1.2;
+            white-space: nowrap;
+        }
+        .tpl-tabs .tab:hover:not(.active) {
+            color: var(--bw-fg-1);
+        }
+        .tpl-tabs .tab.active {
+            color: var(--bw-accent);
+            border-bottom-color: var(--bw-accent);
+        }
+        .tpl-tabs .tab:focus-visible {
+            outline: 2px solid var(--bw-accent);
+            outline-offset: -4px;
+            border-radius: 4px;
+        }
+        .tpl-tabs .bw-badge-xs {
+            display: inline-flex;
+            align-items: center;
+            padding: 3px 8px;
+            border: 1px solid var(--bw-border);
+            border-radius: 999px;
+            background: var(--bw-bg-subtle);
+            color: var(--bw-fg-2);
+            font-size: 11px;
+            font-weight: 700;
+            line-height: 1;
+        }
+        .tpl-tabs .tab.active .bw-badge-xs {
+            border-color: currentColor;
+            background: transparent;
+            color: var(--bw-accent);
+        }
+        .tpl-tools {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-inline-start: auto;
+            padding-bottom: 6px;
+        }
+        .tpl-tools .templates-search {
+            width: 15rem;
+            margin: 0 !important;
+        }
+        .tpl-tools .form-select {
+            width: auto;
+        }
+        @media (max-width: 640px) {
+            .tpl-bar {
+                flex-wrap: wrap;
+                row-gap: 12px;
+                border-bottom: 0;
+            }
+            .tpl-tabs {
+                flex: 1 1 100%;
+                border-bottom: 1px solid var(--bw-border);
+                margin-bottom: 0;
+            }
+            .tpl-tools {
+                flex: 1 1 100%;
+                padding-bottom: 0;
+            }
+            .tpl-tools .templates-search {
+                flex: 1 1 0;
+                width: auto;
+                min-width: 0;
+            }
+            .tpl-tools .form-select {
+                flex: 0 0 8.5rem;
+            }
+        }
+        /* Three cards per row on wide screens, two on laptops, one from 1100px down. */
+        .tpl-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 16px;
+        }
+        .tpl-grid > .col {
+            min-width: 0;
+        }
+        @media (max-width: 1600px) {
+            .tpl-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+        @media (max-width: 1100px) {
+            .tpl-grid {
+                grid-template-columns: minmax(0, 1fr);
+            }
+        }
+        .tpl-grid .bw-tpl-title {
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .tpl-grid .bw-tpl-desc {
+            color: var(--bw-fg-2);
+        }
+        .tpl-head-meta {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+            margin-inline-start: auto;
+        }
+        /* "Read-only" as a light outline badge, sentence case. */
+        .tpl-grid .tag-chip.template-managed {
+            border-color: var(--bw-border);
+            color: var(--bw-fg-2);
+            background: transparent;
+            text-transform: none;
+            letter-spacing: 0;
+            font-size: 11.5px;
+            font-weight: 600;
+        }
+        [data-bs-theme="dark"] .tpl-grid .tag-chip.template-managed {
+            border-color: rgba(255, 255, 255, 0.22);
+            color: rgba(255, 255, 255, 0.8);
+        }
+        .tpl-foot {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            row-gap: 8px;
+            margin-top: auto;
+        }
+        .tpl-foot > .btn {
+            white-space: nowrap;
+        }
+        .tpl-foot .row-actions {
+            flex-wrap: nowrap;
+            margin-inline-start: auto;
+        }
+        .tpl-foot .bw-icon-btn {
+            min-width: 34px;
+            min-height: 34px;
+        }
+        .tpl-catalog-note {
+            color: var(--bw-fg-3);
+        }
+    </style>
 {% endblock %}
 {# The page-head band now owns the breadcrumb + title, so suppress the dashboard shell's
    legacy breadcrumb/mode row for this page (kills the duplicated breadcrumb). #}
@@ -48,9 +219,61 @@
         </div>
     {% endcall %}
     <!-- Content -->
-
-    {% if not templates %}
-        {{ empty_state(id="templates-gallery-empty",
+    {% set has_catalog = catalog_enabled and catalog_available %}
+    {% set core_names = {"low": "Low security", "medium": "Medium security", "high": "High security", "api": "API", "ui": "Web UI"} %}
+    {# Tab line (design "Configure › Templates"): Installed and, when the catalogue is on, Available;
+       the search and the type filter sit on the same line and act on the visible tab. #}
+    {% if templates or has_catalog %}
+        <div class="tpl-bar">
+            <div class="tabs tpl-tabs"
+                 role="tablist"
+                 aria-label="{{ _('templates.title') }}">
+                <button type="button"
+                        class="tab active"
+                        role="tab"
+                        id="tpl-tab-installed"
+                        aria-controls="tpl-pane-installed"
+                        aria-selected="true"
+                        tabindex="0"
+                        data-tpl-tab="installed">
+                    <span>{{ _("templates.tab_installed") }}</span>
+                    <span class="bw-badge-xs" data-tpl-count="installed">{{ templates|length }}</span>
+                </button>
+                {% if has_catalog %}
+                    <button type="button"
+                            class="tab"
+                            role="tab"
+                            id="tpl-tab-available"
+                            aria-controls="tpl-pane-available"
+                            aria-selected="false"
+                            tabindex="-1"
+                            data-tpl-tab="available">
+                        <span>{{ _("plugins.catalog.tab") }}</span>
+                        <span class="bw-badge-xs" data-tpl-count="available">{{ catalog_items|length }}</span>
+                    </button>
+                {% endif %}
+            </div>
+            <div class="tpl-tools">
+                <div class="templates-search">
+                    {{ search(id="templates-search", placeholder="Search templates...", i18n_key="templates.search", size="sm", clearable=true, clear_id="templates-search-clear") }}
+                </div>
+                <select id="templates-type-filter"
+                        class="form-select form-select-sm"
+                        aria-label="{{ _('table.header.type') }}">
+                    <option value="">{{ _("template.editor.setting_selector_filter_type_all") }}</option>
+                    <option value="core">{{ _("plugin.type.core") }}</option>
+                    <option value="plugin">{{ _("templates.type.plugin") }}</option>
+                    <option value="custom">{{ _("templates.type.custom") }}</option>
+                    {% if has_catalog %}<option value="community">{{ _("plugins.marketplace.tab_community") }}</option>{% endif %}
+                </select>
+            </div>
+        </div>
+    {% endif %}
+    <div id="tpl-pane-installed"
+         role="tabpanel"
+         aria-labelledby="tpl-tab-installed">
+        {% if not templates %}
+            {{ empty_state(id="templates-gallery-empty",
                         title="No templates yet",
                         title_key="templates.gallery.empty_title",
                         message="Create your first template to bundle settings, steps and custom configs for reuse.",
@@ -61,214 +284,216 @@
                         action_key="button.create_template" if not is_readonly else none,
                         action_icon="bx-plus",
                         action_href=url_for('templates.template_create_page') if not is_readonly else none) }}
-    {% else %}
-        {# One search over what is on the page: the installed templates and the catalogue below. #}
-        <div class="mb-3 templates-search">
-            {{ search(id="templates-search", placeholder="Search templates...", i18n_key="templates.search", size="sm", clearable=true, clear_id="templates-search-clear") }}
-        </div>
-        <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3" id="templates-grid">
-            {% for template, template_data in templates.items() %}
-                {% set usage_count = template_usage.get(template, 0) %}
-                {% set tag_badges = template_badges.get(template, {"visible": [], "overflow": []}) %}
-                {% set visible_badges = tag_badges.visible %}
-                {% set overflow_badges = tag_badges.overflow %}
-                {# Card title is the SHORT humanized id (kit tplCard anatomy); the long
-                   template_data.name sentence becomes the muted description below. Core
-                   ids carry an i18n key; a plugin-provided id falls back to the capitalized
-                   id, its plugin catalog holding the long description instead (below). A
-                   truly custom (UI-created) template has no plugin catalog to describe it --
-                   template_data.name IS its only human-facing text, so it belongs in the
-                   title, not buried as a "description" under the meaningless slug id (L14). #}
-                {% set core_names = {"low": "Low security", "medium": "Medium security", "high": "High security", "api": "API", "ui": "Web UI"} %}
-                {% set is_core_name = template in core_names %}
-                {% set is_custom_template = not is_core_name and not template_data.plugin_id %}
-                {% set template_title = _("templates.name." ~ template) if is_core_name else (template_data.name if is_custom_template else template|replace('-', ' ')|replace('_', ' ')|title) %}
-                {# Keyword-map template id/name to a boxicon (presentation only, kit tplCard). #}
-                {% set tid = (template ~ ' ' ~ template_data.name) | lower %}
-                {% set tpl_icon = 'bx-collection' %}
-                {% if 'wordpress' in tid or 'wp-' in tid %}{% set tpl_icon = 'bxl-wordpress' %}
-                {% elif 'grpc' in tid %}{% set tpl_icon = 'bx-git-branch' %}
-                {% elif 'laravel' in tid or 'symfony' in tid or 'php' in tid %}{% set tpl_icon = 'bx-code-curly' %}
-                {% elif 'api' in tid or 'rest' in tid %}{% set tpl_icon = 'bx-code-alt' %}
-                {% elif 'static' in tid or 'cdn' in tid or 's3' in tid or 'cloud' in tid %}{% set tpl_icon = 'bx-cloud' %}
-                {% elif 'admin' in tid %}{% set tpl_icon = 'bx-user-circle' %}
-                {% endif %}
-                {% set is_managed = template_data.method != 'ui' or template_data.plugin_id %}
-                {% set all_badges = visible_badges + overflow_badges %}
-                {% set template_description = (template|replace('-', ' ')|replace('_', ' ')|title) if is_custom_template else plugin_text(template_data.plugin_id, 'templates.' ~ template ~ '.name', template_data.name) %}
-                <div class="col"
-                     data-template-id="{{ template }}"
-                     data-template-title="{{ template_title }}"
-                     data-template-view-url="{{ url_for('templates.template_edit_page', template_id=template) }}"
-                     data-features='{{ all_badges | tojson }}'
-                     data-search="{{ (template ~ ' ' ~ template_title ~ ' ' ~ template_description ~ ' ' ~ (all_badges | map(attribute='text') | join(' '))) | lower }}">
-                    {% call card(id="template-card-" ~ template, classes="h-100 bw-tpl-card") %}
-                        <div class="bw-tpl-header d-flex align-items-center gap-2">
-                            <div class="form-check template-select-check d-none flex-shrink-0 m-0">
-                                <input class="form-check-input template-checkbox"
-                                       type="checkbox"
-                                       data-template-id="{{ template }}"
-                                       id="template-check-{{ template }}"
-                                       aria-label="{{ _('aria.label.select_template', name=template) }}" />
-                            </div>
-                            <i class="bx {{ tpl_icon }} bw-tpl-icon flex-shrink-0" aria-hidden="true"></i>
-                            <h6 class="bw-tpl-title mb-0 flex-grow-1">{{ template_title }}</h6>
-                            {% if is_managed %}
-                                <span class="tag-chip flex-shrink-0 template-managed"
-                                      title="{{ _('templates.managed_by', owner=template_data.plugin_id or template_data.method) }}"
-                                      tabindex="0"><i class="bx bx-lock-alt" aria-hidden="true"></i>{{ _("templates.read_only") }}</span>
-                            {% endif %}
-                            <span class="tag-chip flex-shrink-0">{{ usage_count }}&nbsp;<span>{{ _("templates.gallery.svc_suffix") }}</span></span>
-                        </div>
-                        <div class="bw-tpl-body">
-                            <p class="bw-tpl-desc mb-3" title="{{ template_description }}">{{ template_description }}</p>
-                            {% if all_badges %}
-                                {# The badges and the +N are one control: it opens the grouped feature summary. #}
-                                <button type="button"
-                                        class="template-features-open d-flex flex-wrap gap-1 mb-3"
-                                        aria-haspopup="dialog"
-                                        aria-label="{{ _('templates.features_of', name=template_title) }}">
-                                    {% for tag in visible_badges %}
-                                        <span data-bs-toggle="tooltip"
-                                              data-bs-placement="top"
-                                              data-bs-original-title="{{ _("templates.tag." ~ tag.type, name=tag.text) }}">
-                                            {{ tpl_badge(text=tag.text, type=tag.type, icon=tag.icon) }}
-                                        </span>
-                                    {% endfor %}
-                                    {% if overflow_badges %}
-                                        <span class="tag-chip muted"
-                                              title="{{ overflow_badges | map(attribute='text') | join(', ') }}">+{{ overflow_badges|length }}</span>
+        {% else %}
+            <div class="tpl-grid" id="templates-grid">
+                {% for template, template_data in templates.items() %}
+                    {% set usage_count = template_usage.get(template, 0) %}
+                    {% set tag_badges = template_badges.get(template, {"visible": [], "overflow": []}) %}
+                    {% set visible_badges = tag_badges.visible %}
+                    {% set overflow_badges = tag_badges.overflow %}
+                    {# Card title is the SHORT humanized id (kit tplCard anatomy); the long
+                       template_data.name sentence becomes the muted description below. Core
+                       ids carry an i18n key; a plugin-provided id falls back to the capitalized
+                       id, its plugin catalog holding the long description instead (below). A
+                       truly custom (UI-created) template has no plugin catalog to describe it --
+                       template_data.name IS its only human-facing text, so it belongs in the
+                       title, not buried as a "description" under the meaningless slug id (L14). #}
+                    {% set is_core_name = template in core_names %}
+                    {% set is_custom_template = not is_core_name and not template_data.plugin_id %}
+                    {% set template_title = _("templates.name." ~ template) if is_core_name else (template_data.name if is_custom_template else template|replace('-', ' ')|replace('_', ' ')|title) %}
+                    {# Type filter value: shipped with BunkerWeb, brought by a plugin, or written here. #}
+                    {% set tpl_type = "core" if is_core_name else ("plugin" if template_data.plugin_id else "custom") %}
+                    {# Keyword-map template id/name to a boxicon (presentation only, kit tplCard). #}
+                    {% set tid = (template ~ ' ' ~ template_data.name) | lower %}
+                    {% set tpl_icon = 'bx-collection' %}
+                    {% if 'wordpress' in tid or 'wp-' in tid %}{% set tpl_icon = 'bxl-wordpress' %}
+                    {% elif 'grpc' in tid %}{% set tpl_icon = 'bx-git-branch' %}
+                    {% elif 'laravel' in tid or 'symfony' in tid or 'php' in tid %}{% set tpl_icon = 'bx-code-curly' %}
+                    {% elif 'api' in tid or 'rest' in tid %}{% set tpl_icon = 'bx-code-alt' %}
+                    {% elif 'static' in tid or 'cdn' in tid or 's3' in tid or 'cloud' in tid %}{% set tpl_icon = 'bx-cloud' %}
+                    {% elif 'admin' in tid %}{% set tpl_icon = 'bx-user-circle' %}
+                    {% endif %}
+                    {% set is_managed = template_data.method != 'ui' or template_data.plugin_id %}
+                    {% set all_badges = visible_badges + overflow_badges %}
+                    {% set template_description = (template|replace('-', ' ')|replace('_', ' ')|title) if is_custom_template else plugin_text(template_data.plugin_id, 'templates.' ~ template ~ '.name', template_data.name) %}
+                    <div class="col"
+                         data-template-id="{{ template }}"
+                         data-template-title="{{ template_title }}"
+                         data-template-view-url="{{ url_for('templates.template_edit_page', template_id=template) }}"
+                         data-tpl-type="{{ tpl_type }}"
+                         data-features='{{ all_badges | tojson }}'
+                         data-search="{{ (template ~ ' ' ~ template_title ~ ' ' ~ template_description ~ ' ' ~ (all_badges | map(attribute='text') | join(' '))) | lower }}">
+                        {% call card(id="template-card-" ~ template, classes="h-100 bw-tpl-card") %}
+                            <div class="bw-tpl-header d-flex align-items-center gap-2">
+                                <div class="form-check template-select-check d-none flex-shrink-0 m-0">
+                                    <input class="form-check-input template-checkbox"
+                                           type="checkbox"
+                                           data-template-id="{{ template }}"
+                                           id="template-check-{{ template }}"
+                                           aria-label="{{ _('aria.label.select_template', name=template) }}" />
+                                </div>
+                                <i class="bx {{ tpl_icon }} bw-tpl-icon flex-shrink-0" aria-hidden="true"></i>
+                                <h6 class="bw-tpl-title mb-0" title="{{ template_title }}">{{ template_title }}</h6>
+                                <span class="tpl-head-meta">
+                                    {% if is_managed %}
+                                        <span class="tag-chip template-managed"
+                                              title="{{ _('templates.managed_by', owner=template_data.plugin_id or template_data.method) }}"
+                                              tabindex="0"><i class="bx bx-lock-alt" aria-hidden="true"></i>{{ _("templates.read_only") }}</span>
                                     {% endif %}
-                                </button>
-                            {% endif %}
-                            <div class="d-flex gap-2 flex-wrap align-items-center">
-                                {# Managed = the API refuses to change or delete it (`template_owner`):
-                                   another method wrote it, or a plugin owns it -- a UI-uploaded
-                                   plugin's templates carry method "ui" too, so the owner is named.
-                                   plugin_id wins whenever it is set (matching template_edit.html's
-                                   own readonly_method_plugin/readonly_method split) -- a bundled
-                                   template can carry plugin_id with a non-"ui" method too, and the
-                                   editor already names the plugin in that case. #}
-                                {% set managed_by_plugin = template_data.plugin_id %}
-                                {% set managed_by = managed_by_plugin if managed_by_plugin else template_data.method %}
-                                {% set is_view = is_managed or is_readonly %}
-                                <a role="button"
-                                   class="btn btn-primary btn-sm don-jose"
-                                   href="{{ url_for('services.services_service_page', service='new', template=template) }}">
-                                    <i class="bx bx-rocket bx-xs" aria-hidden="true"></i><span>{{ _("button.use_template") }}</span>
-                                </a>
-                                <a role="button"
-                                   class="btn btn-light btn-sm"
-                                   href="{{ url_for('templates.template_edit_page', template_id=template) }}"
-                                   data-bs-toggle="tooltip"
-                                   data-bs-placement="bottom"
-                                   data-bs-original-title="{{ _("tooltip.link.view_template" if is_view else "tooltip.link.edit_template", template=template) }}">
-                                    <i class="bx bx-{% if is_view %}show{% else %}edit{% endif %} bx-xs" aria-hidden="true"></i><span>{{ _("button.view" if is_view else "button.edit") }}</span>
-                                </a>
-                                {% set managed_tooltip_key = 'tooltip.disabled_by_plugin' if managed_by_plugin else 'tooltip.disabled_by_method' %}
-                                {% set delete_tooltip_key = 'tooltip.disabled_readonly' if user_readonly else ('tooltip.disabled_db_readonly' if is_readonly else (managed_tooltip_key if is_managed else 'tooltip.button.delete_template')) %}
-                                <div class="row-actions d-flex gap-1 ms-auto">
-                                    <div data-bs-toggle="tooltip"
-                                         data-bs-placement="bottom"
-                                         data-bs-original-title="{{ _(delete_tooltip_key, name=template, method=managed_by, plugin=managed_by_plugin) }}">
-                                        <button type="button"
-                                                data-template-id="{{ template }}"
-                                                class="btn btn-sm bw-icon-btn bw-icon-btn-danger delete-template{% if is_managed %} disabled{% endif %}"
-                                                aria-label="{{ _(delete_tooltip_key, name=template, method=managed_by, plugin=managed_by_plugin) }}">
-                                            <i class="bx bx-trash bx-xs"></i>
-                                        </button>
-                                    </div>
-                                    {# Clone and Export live in one compact menu; Delete stays a direct, danger-coloured control. #}
-                                    <div class="dropdown">
-                                        <button type="button"
-                                                class="btn btn-sm bw-icon-btn"
-                                                data-bs-toggle="dropdown"
-                                                aria-expanded="false"
-                                                aria-label="{{ _('templates.more_actions', name=template_title) }}"
-                                                title="{{ _('templates.more_actions', name=template_title) }}">
-                                            <i class="bx bx-dots-horizontal-rounded" aria-hidden="true"></i>
-                                        </button>
-                                        <ul class="dropdown-menu dropdown-menu-end">
-                                            <li>
-                                                <a class="dropdown-item{% if is_readonly %} disabled{% endif %}"
-                                                   href="{{ url_for("templates.template_create_page") }}?clone={{ template }}"
-                                                   title="{{ _("tooltip.link.clone_template", template=template) }}"
-                                                   {% if is_readonly %}aria-disabled="true" tabindex="-1"{% endif %}>
-                                                    <i class="bx bx-copy-alt bx-xs me-2" aria-hidden="true"></i>{{ _("button.clone") }}
-                                                </a>
-                                            </li>
-                                            <li>
-                                                <a class="dropdown-item"
-                                                   href="{{ url_for('templates.templates_export', template_id=template) }}"
-                                                   download
-                                                   title="{{ _("tooltip.link.export_template", template=template) }}">
-                                                    <i class="bx bx-export bx-xs me-2" aria-hidden="true"></i>{{ _("button.export") }}
-                                                </a>
-                                            </li>
-                                        </ul>
-                                    </div>
-                                </div>
+                                    <span class="tag-chip"><i class="bx bx-server" aria-hidden="true"></i>{{ usage_count }}&nbsp;<span>{{ _("templates.gallery.svc_suffix") }}</span></span>
+                                </span>
                             </div>
-                        </div>
-                    {% endcall %}
-                </div>
-            {% endfor %}
-        </div>
-    {% endif %}
-    <p id="templates-no-match" class="text-muted text-center my-4" hidden>{{ _("templates.no_match") }}</p>
-    {% if catalog_enabled and catalog_available %}
-        <h5 class="mt-5 mb-1" id="templates-catalog-heading">{{ _("templates.catalog.heading") }}</h5>
-        <p class="text-muted small mb-3">{{ _("templates.catalog.subheading") }}</p>
-        <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3" id="templates-catalog-grid">
-            {% for item in catalog_items %}
-                <div class="col"
-                     data-catalog-template-id="{{ item.id }}"
-                     data-search="{{ (item.id ~ ' ' ~ item.name ~ ' ' ~ item.description) | lower }}">
-                    {% call card(id="catalog-template-" ~ item.id, classes="h-100 bw-tpl-card") %}
-                        <div class="d-flex flex-column h-100">
-                            <div class="d-flex align-items-start justify-content-between gap-2">
-                                <h6 class="mb-1">{{ item.name }}</h6>
-                                {{ badge(text="Community", i18n_key="plugins.marketplace.tab_community", variant="secondary") }}
-                            </div>
-                            <p class="text-muted small mb-2">{{ item.description }}</p>
-                            {# C4 states, from `template_state`: a template has no version, so
-                               "update" means the installed content differs from the listed one.
-                               `managed` is one a plugin owns or another method wrote. #}
-                            {% if item.state == "installed" %}
-                                <div class="small text-success mb-2">{{ _("templates.catalog.state_installed") }}</div>
-                            {% elif item.state == "update" %}
-                                <div class="small text-primary mb-2">{{ _("templates.catalog.state_update") }}</div>
-                            {% elif item.state == "managed" %}
-                                <div class="small text-muted mb-2">{{ _("templates.catalog.state_managed", owner=item.managed_by) }}</div>
-                            {% endif %}
-                            {# A template.json carries no version of its own, and the repository
-                               publishes no compatibility data -- the only version in play is the
-                               release tag the whole listing came from, shown once in the notice
-                               below rather than repeated on every card. `compatible` is therefore
-                               always true here (see `item_compatible`); the alert stays wired so
-                               that flipping `version_gate` needs no template change.
-                               That flip now also refuses at `/templates/catalog/install`, which
-                               is the half that matters: this button vanishing would otherwise
-                               hide a JSON endpoint anyone can still POST to. #}
-                            {% if not item.compatible %}
-                                <div class="alert alert-warning py-1 px-2 small mb-2" role="alert">
-                                    {{ _("plugins.catalog.incompatible", current=item.bw_version) }}
-                                </div>
-                            {% endif %}
-                            {# A template is a LAYER, not a selection: USE_TEMPLATE is an ordered
-                               last-wins list, so adding one to an already-templated service
-                               changes that service's effective configuration. Installing here
-                               only makes it available -- it attaches nothing by itself. #}
-                            <p class="text-muted small mb-2">{{ _("templates.catalog.layer_warning") }}</p>
-                            <div class="mt-auto d-flex align-items-center gap-2">
-                                {% if item.homepage %}
-                                    <a class="btn btn-sm btn-outline-secondary"
-                                       href="{{ item.homepage }}"
-                                       target="_blank"
-                                       rel="noopener noreferrer">{{ _("plugins.catalog.learn_more") }}</a>
+                            <div class="bw-tpl-body">
+                                <p class="bw-tpl-desc mb-3" title="{{ template_description }}">{{ template_description }}</p>
+                                {% if all_badges %}
+                                    {# The badges and the +N are one control: it opens the grouped feature summary. #}
+                                    <button type="button"
+                                            class="template-features-open d-flex flex-wrap gap-1 mb-3"
+                                            aria-haspopup="dialog"
+                                            aria-label="{{ _('templates.features_of', name=template_title) }}">
+                                        {% for tag in visible_badges %}
+                                            <span data-bs-toggle="tooltip"
+                                                  data-bs-placement="top"
+                                                  data-bs-original-title="{{ _("templates.tag." ~ tag.type, name=tag.text) }}">
+                                                {{ tpl_badge(text=tag.text, type=tag.type, icon=tag.icon) }}
+                                            </span>
+                                        {% endfor %}
+                                        {% if overflow_badges %}
+                                            <span class="tag-chip muted"
+                                                  title="{{ overflow_badges | map(attribute='text') | join(', ') }}">+{{ overflow_badges|length }}</span>
+                                        {% endif %}
+                                    </button>
                                 {% endif %}
-                                {% if not is_readonly and user_admin %}
-                                    <div class="ms-auto d-flex align-items-center gap-2">
+                                <div class="tpl-foot">
+                                    {# Managed = the API refuses to change or delete it (`template_owner`):
+                                       another method wrote it, or a plugin owns it -- a UI-uploaded
+                                       plugin's templates carry method "ui" too, so the owner is named.
+                                       plugin_id wins whenever it is set (matching template_edit.html's
+                                       own readonly_method_plugin/readonly_method split) -- a bundled
+                                       template can carry plugin_id with a non-"ui" method too, and the
+                                       editor already names the plugin in that case. #}
+                                    {% set managed_by_plugin = template_data.plugin_id %}
+                                    {% set managed_by = managed_by_plugin if managed_by_plugin else template_data.method %}
+                                    {% set is_view = is_managed or is_readonly %}
+                                    <a role="button"
+                                       class="btn btn-primary btn-sm don-jose"
+                                       href="{{ url_for('services.services_service_page', service='new', template=template) }}">
+                                        <i class="bx bx-rocket bx-xs me-1" aria-hidden="true"></i><span>{{ _("button.use_template") }}</span>
+                                    </a>
+                                    {% set managed_tooltip_key = 'tooltip.disabled_by_plugin' if managed_by_plugin else 'tooltip.disabled_by_method' %}
+                                    {% set delete_tooltip_key = 'tooltip.disabled_readonly' if user_readonly else ('tooltip.disabled_db_readonly' if is_readonly else (managed_tooltip_key if is_managed else 'tooltip.button.delete_template')) %}
+                                    <div class="row-actions d-flex gap-1">
+                                        <a role="button"
+                                           class="btn btn-sm bw-icon-btn"
+                                           href="{{ url_for('templates.template_edit_page', template_id=template) }}"
+                                           data-bs-toggle="tooltip"
+                                           data-bs-placement="bottom"
+                                           data-bs-original-title="{{ _("tooltip.link.view_template" if is_view else "tooltip.link.edit_template", template=template) }}"
+                                           aria-label="{{ _("tooltip.link.view_template" if is_view else "tooltip.link.edit_template", template=template) }}">
+                                            <i class="bx bx-{% if is_view %}show{% else %}edit-alt{% endif %} bx-xs" aria-hidden="true"></i>
+                                        </a>
+                                        <div data-bs-toggle="tooltip"
+                                             data-bs-placement="bottom"
+                                             data-bs-original-title="{{ _(delete_tooltip_key, name=template, method=managed_by, plugin=managed_by_plugin) }}">
+                                            <button type="button"
+                                                    data-template-id="{{ template }}"
+                                                    class="btn btn-sm bw-icon-btn bw-icon-btn-danger delete-template{% if is_managed %} disabled{% endif %}"
+                                                    aria-label="{{ _(delete_tooltip_key, name=template, method=managed_by, plugin=managed_by_plugin) }}">
+                                                <i class="bx bx-trash bx-xs"></i>
+                                            </button>
+                                        </div>
+                                        {# Clone and Export live in one compact menu; Delete stays a direct, danger-coloured control. #}
+                                        <div class="dropdown">
+                                            <button type="button"
+                                                    class="btn btn-sm bw-icon-btn"
+                                                    data-bs-toggle="dropdown"
+                                                    aria-expanded="false"
+                                                    aria-label="{{ _('templates.more_actions', name=template_title) }}"
+                                                    title="{{ _('templates.more_actions', name=template_title) }}">
+                                                <i class="bx bx-dots-horizontal-rounded" aria-hidden="true"></i>
+                                            </button>
+                                            <ul class="dropdown-menu dropdown-menu-end">
+                                                <li>
+                                                    <a class="dropdown-item{% if is_readonly %} disabled{% endif %}"
+                                                       href="{{ url_for("templates.template_create_page") }}?clone={{ template }}"
+                                                       title="{{ _("tooltip.link.clone_template", template=template) }}"
+                                                       {% if is_readonly %}aria-disabled="true" tabindex="-1"{% endif %}>
+                                                        <i class="bx bx-copy-alt bx-xs me-2" aria-hidden="true"></i>{{ _("button.clone") }}
+                                                    </a>
+                                                </li>
+                                                <li>
+                                                    <a class="dropdown-item"
+                                                       href="{{ url_for('templates.templates_export', template_id=template) }}"
+                                                       download
+                                                       title="{{ _("tooltip.link.export_template", template=template) }}">
+                                                        <i class="bx bx-export bx-xs me-2" aria-hidden="true"></i>{{ _("button.export") }}
+                                                    </a>
+                                                </li>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        {% endcall %}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </div>
+    {% if has_catalog %}
+        <div id="tpl-pane-available"
+             role="tabpanel"
+             aria-labelledby="tpl-tab-available"
+             hidden>
+            <p class="text-muted small mb-3" id="templates-catalog-heading">{{ _("templates.catalog.subheading") }}</p>
+            <div class="tpl-grid" id="templates-catalog-grid">
+                {% for item in catalog_items %}
+                    <div class="col"
+                         data-catalog-template-id="{{ item.id }}"
+                         data-tpl-type="community"
+                         data-search="{{ (item.id ~ ' ' ~ item.name ~ ' ' ~ item.description) | lower }}">
+                        {% call card(id="catalog-template-" ~ item.id, classes="h-100 bw-tpl-card") %}
+                            <div class="bw-tpl-header d-flex align-items-center gap-2">
+                                <i class="bx bx-store-alt bw-tpl-icon flex-shrink-0" aria-hidden="true"></i>
+                                <h6 class="bw-tpl-title mb-0" title="{{ item.name }}">{{ item.name }}</h6>
+                                <span class="tpl-head-meta">{{ badge(text="Community", i18n_key="plugins.marketplace.tab_community", variant="secondary") }}</span>
+                            </div>
+                            <div class="bw-tpl-body">
+                                {% if item.description %}<p class="bw-tpl-desc mb-2">{{ item.description }}</p>{% endif %}
+                                {# C4 states, from `template_state`: a template has no version, so
+                                   "update" means the installed content differs from the listed one.
+                                   `managed` is one a plugin owns or another method wrote. #}
+                                {% if item.state == "installed" %}
+                                    <div class="small text-success mb-2">{{ _("templates.catalog.state_installed") }}</div>
+                                {% elif item.state == "update" %}
+                                    <div class="small text-primary mb-2">{{ _("templates.catalog.state_update") }}</div>
+                                {% elif item.state == "managed" %}
+                                    <div class="small text-muted mb-2">{{ _("templates.catalog.state_managed", owner=item.managed_by) }}</div>
+                                {% endif %}
+                                {# A template.json carries no version of its own, and the repository
+                                   publishes no compatibility data -- the only version in play is the
+                                   release tag the whole listing came from, shown once in the notice
+                                   below rather than repeated on every card. `compatible` is therefore
+                                   always true here (see `item_compatible`); the alert stays wired so
+                                   that flipping `version_gate` needs no template change.
+                                   That flip now also refuses at `/templates/catalog/install`, which
+                                   is the half that matters: this button vanishing would otherwise
+                                   hide a JSON endpoint anyone can still POST to. #}
+                                {% if not item.compatible %}
+                                    <div class="alert alert-warning py-1 px-2 small mb-2" role="alert">
+                                        {{ _("plugins.catalog.incompatible", current=item.bw_version) }}
+                                    </div>
+                                {% endif %}
+                                {# A template is a LAYER, not a selection: USE_TEMPLATE is an ordered
+                                   last-wins list, so adding one to an already-templated service
+                                   changes that service's effective configuration. Installing here
+                                   only makes it available -- it attaches nothing by itself. #}
+                                <p class="text-muted small mb-3">{{ _("templates.catalog.layer_warning") }}</p>
+                                {% if item.state == "installed" and item.diff is none %}
+                                    <p class="text-muted small mb-2">{{ _("templates.catalog.update_preview_unknown") }}</p>
+                                {% endif %}
+                                <div class="tpl-foot">
+                                    {% if not is_readonly and user_admin %}
                                         {% if item.state == "available" and item.compatible and not catalog_stale %}
                                             <button type="button"
                                                     class="btn btn-sm btn-primary templates-catalog-install"
@@ -286,34 +511,44 @@
                                                 <i class="bx bx-refresh bx-xs me-1" aria-hidden="true"></i>{{ _("plugins.catalog.update") }}
                                             </button>
                                         {% endif %}
+                                    {% endif %}
+                                    <div class="row-actions d-flex gap-1">
+                                        {% if item.homepage %}
+                                            <a class="btn btn-sm bw-icon-btn"
+                                               href="{{ item.homepage }}"
+                                               target="_blank"
+                                               rel="noopener noreferrer"
+                                               title="{{ _('plugins.catalog.learn_more') }}"
+                                               aria-label="{{ _('plugins.catalog.learn_more') }}"><i class="bx bx-link-external bx-xs" aria-hidden="true"></i></a>
+                                        {% endif %}
                                         {# Remove is the gallery card's own delete (`.delete-template`,
                                            templates.js): same modal, same /templates/delete, which the
                                            API refuses while a service still uses the template. #}
-                                        {% if item.state in ("installed", "update") %}
+                                        {% if not is_readonly and user_admin and item.state in ("installed", "update") %}
                                             <button type="button"
-                                                    class="btn btn-sm btn-outline-danger delete-template"
-                                                    data-template-id="{{ item.id }}">
-                                                <i class="bx bx-trash bx-xs me-1" aria-hidden="true"></i>{{ _("plugins.catalog.remove") }}
+                                                    class="btn btn-sm bw-icon-btn bw-icon-btn-danger delete-template"
+                                                    data-template-id="{{ item.id }}"
+                                                    title="{{ _('plugins.catalog.remove') }}"
+                                                    aria-label="{{ _('plugins.catalog.remove') }}">
+                                                <i class="bx bx-trash bx-xs" aria-hidden="true"></i>
                                             </button>
                                         {% endif %}
                                     </div>
-                                {% endif %}
+                                </div>
                             </div>
-                            {% if item.state == "installed" and item.diff is none %}
-                                <p class="text-muted small mt-2 mb-0">{{ _("templates.catalog.update_preview_unknown") }}</p>
-                            {% endif %}
-                        </div>
-                    {% endcall %}
-                </div>
-            {% endfor %}
+                        {% endcall %}
+                    </div>
+                {% endfor %}
+            </div>
+            <p class="small mt-3 mb-0 tpl-catalog-note" id="templates-catalog-notice">
+                {{ _("plugins.catalog.trust_notice") }}
+                <span class="d-block">{{ _("templates.catalog.no_compat_notice") }}</span>
+                {% if catalog_tag %}<span class="d-block">{{ _("plugins.catalog.release", tag=catalog_tag) }}</span>{% endif %}
+                {% if catalog_stale %}<span class="text-warning d-block">{{ _("plugins.catalog.stale") }}</span>{% endif %}
+            </p>
         </div>
-        <p class="text-muted small mt-3 mb-0" id="templates-catalog-notice">
-            {{ _("plugins.catalog.trust_notice") }}
-            <span class="d-block">{{ _("templates.catalog.no_compat_notice") }}</span>
-            {% if catalog_tag %}<span class="d-block">{{ _("plugins.catalog.release", tag=catalog_tag) }}</span>{% endif %}
-            {% if catalog_stale %}<span class="text-warning d-block">{{ _("plugins.catalog.stale") }}</span>{% endif %}
-        </p>
     {% endif %}
+    <p id="templates-no-match" class="text-muted text-center my-4" hidden>{{ _("templates.no_match") }}</p>
     {% call modal(id="template-features-modal", title_key="templates.features_title", title="Template features", size="lg", static_backdrop=false, scrollable=true) %}
         <div class="modal-body">
             <p class="text-muted small">{{ _("templates.features_help") }}</p>

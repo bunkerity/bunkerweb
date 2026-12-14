@@ -73,38 +73,61 @@ $(document).ready(function () {
     actionLock = false; // Unlock after modal setup
   });
 
-  // Search over the installed templates and the catalogue: each card carries its own lowercase
-  // haystack (id, title, description, feature names), so the two sections filter the same way.
+  // Installed / Available tabs. The search and the type filter act on the visible tab only;
+  // each card carries its own lowercase haystack (id, title, description, feature names) and
+  // its type (core, plugin, custom, community).
   const searchInput = document.getElementById("templates-search");
+  const typeFilter = document.getElementById("templates-type-filter");
   const noMatch = document.getElementById("templates-no-match");
+  const tabs = Array.from(document.querySelectorAll("[data-tpl-tab]"));
+  const paneOf = (tab) =>
+    document.getElementById(tab.getAttribute("aria-controls"));
+  const activeTab = () =>
+    tabs.find((tab) => tab.classList.contains("active")) || tabs[0];
   const applySearch = () => {
     const term = (searchInput?.value || "").trim().toLowerCase();
+    const type = typeFilter?.value || "";
+    const pane = activeTab() ? paneOf(activeTab()) : null;
+    const cards = pane ? pane.querySelectorAll(".tpl-grid > .col") : [];
     let visible = 0;
-    let total = 0;
-    document
-      .querySelectorAll(
-        "#templates-grid > .col, #templates-catalog-grid > .col",
-      )
-      .forEach((card) => {
-        total += 1;
-        const matches = !term || (card.dataset.search || "").includes(term);
-        card.hidden = !matches;
-        if (matches) visible += 1;
-      });
-    const headings = [
-      document.getElementById("templates-catalog-heading"),
-      document.getElementById("templates-catalog-grid"),
-    ];
-    // A catalogue section with no match would be a bare heading: hide it with its cards.
-    const catalogVisible = Array.from(
-      document.querySelectorAll("#templates-catalog-grid > .col"),
-    ).some((card) => !card.hidden);
-    headings.forEach((element) => {
-      if (element) element.hidden = Boolean(term) && !catalogVisible;
+    cards.forEach((card) => {
+      const matches =
+        (!term || (card.dataset.search || "").includes(term)) &&
+        (!type || card.dataset.tplType === type);
+      card.hidden = !matches;
+      if (matches) visible += 1;
     });
-    if (noMatch) noMatch.hidden = visible > 0 || total === 0;
+    if (noMatch) noMatch.hidden = visible > 0 || cards.length === 0;
   };
+  const selectTab = (tab, focus) => {
+    tabs.forEach((other) => {
+      const on = other === tab;
+      other.classList.toggle("active", on);
+      other.setAttribute("aria-selected", String(on));
+      other.tabIndex = on ? 0 : -1;
+      const pane = paneOf(other);
+      if (pane) pane.hidden = !on;
+    });
+    if (focus) tab.focus();
+    applySearch();
+  };
+  tabs.forEach((tab) => {
+    tab.addEventListener("click", () => selectTab(tab, false));
+    tab.addEventListener("keydown", (event) => {
+      if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+      event.preventDefault();
+      const step = event.key === "ArrowRight" ? 1 : -1;
+      const index = (tabs.indexOf(tab) + step + tabs.length) % tabs.length;
+      selectTab(tabs[index], true);
+    });
+  });
+  // A link to #available (or a reload after an install) opens the catalogue tab.
+  if (window.location.hash === "#available") {
+    const available = tabs.find((tab) => tab.dataset.tplTab === "available");
+    if (available) selectTab(available, false);
+  }
   searchInput?.addEventListener("input", applySearch);
+  typeFilter?.addEventListener("change", applySearch);
   document
     .getElementById("templates-search-clear")
     ?.addEventListener("click", () => {
@@ -239,6 +262,8 @@ $(document).ready(function () {
           payload.message ||
             t("plugins.catalog.install_failed", "Install failed"),
         );
+      // Back on the catalogue tab, where the card now reads "Installed".
+      window.location.hash = "available";
       window.location.reload();
     } catch (err) {
       button.disabled = false;

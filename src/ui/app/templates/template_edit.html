@@ -6,32 +6,74 @@
 {% from "components/text.html" import text %}
 {% from "components/modal.html" import modal %}
 {% from "components/code-editor.html" import code_editor %}
+{% from "components/page-head.html" import page_head %}
 {% set csrf_token_value = csrf_token() %}
+{% block head %}
+    {# Page-only look of the template editor (design "Template editor", tab layout): the header
+       block, the Compose / Raw switch, the tab line, the settings sidebar, the steps tools, the
+       Review rows and the Easy preview. Logical properties only, so the right-to-left locales
+       mirror it with no twin sheet. #}
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/pages/template-editor.css') }}"
+          nonce="{{ style_nonce }}" />
+{% endblock %}
+{# The page-head band below owns the breadcrumb, the title and Save, and the Compose / Raw
+   switch is this page's own: suppress the dashboard shell's breadcrumb and mode pills. #}
+{% block page_head %}{% endblock %}
 {% block content %}
+    {% if editor_mode == 'edit' and not can_edit_template %}
+        {% set editor_heading = _("template.editor.heading_view", id=template_id) %}
+    {% elif editor_mode == 'edit' %}
+        {% set editor_heading = _("template.editor.heading_edit", id=template_id) %}
+    {% else %}
+        {% set editor_heading = _("template.editor.heading_create") %}
+    {% endif %}
+    {% call page_head(title=editor_heading,
+                      breadcrumb=[("Configure", "navigation.configure", none),
+                                  ("Templates", "navigation.templates", url_for('templates.templates_page')),
+                                  (template_id or editor_heading, none, none)]) %}
+        {{ button(tag="a", href=url_for('templates.templates_page'), variant="outline-secondary", size="sm", icon="bx-arrow-back", label="Go Back", i18n_key="button.go_back") }}
+        {# Outside the form, tied to it by `form=`: the page head holds the page's one Save. #}
+        <button type="submit"
+                id="save-template-btn"
+                form="template-form"
+                class="btn btn-sm btn-bw-green"
+                {% if not can_edit_template %}disabled{% endif %}>
+            <i class="bx bx-save bx-xs me-1" aria-hidden="true"></i><span>{{ _("button.save") }}</span>
+        </button>
+    {% endcall %}
     <form id="template-form" class="needs-validation" novalidate>
         <input type="hidden"
                id="csrf_token"
                name="csrf_token"
                value="{{ csrf_token_value }}">
-        {% call card(classes="p-1 mb-4 sticky-card shadow-sm border-0") %}
-            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 px-3 py-2 py-md-3">
-                <div class="d-flex flex-wrap align-items-center gap-3">
-                    {{ button(tag="a", href=url_for('templates.templates_page'), variant="outline-secondary", size="sm", icon="bx-arrow-back", label="Go Back", i18n_key="button.go_back") }}
-                    {% if editor_mode == 'edit' and not can_edit_template %}
-                        <h2 class="h5 mb-0"
-                            >{{ _("template.editor.heading_view", id=template_id) }}</h2>
-                    {% elif editor_mode == 'edit' %}
-                        <h2 class="h5 mb-0"
-                            >{{ _("template.editor.heading_edit", id=template_id) }}</h2>
-                    {% else %}
-                        <h2 class="h5 mb-0">{{ _("template.editor.heading_create") }}</h2>
-                    {% endif %}
-                </div>
-                <div class="d-flex flex-wrap align-items-center gap-2">
-                    {{ button(type="submit", id="save-template-btn", variant="bw-green", size="sm", icon="bx-save", label="Save", i18n_key="button.save", label_classes="d-none d-md-inline", disabled=(not can_edit_template)) }}
-                </div>
+        {# Compose / Raw: the same words as the service and global settings pages. Real tabs here,
+           not links: this page renders both panes and template_edit.js keeps them in sync. #}
+        <div class="tpe-seg-row">
+            <div class="tpe-switch"
+                 role="tablist"
+                 aria-label="{{ _('template.editor.mode_label') }}">
+                <button type="button"
+                        class="nav-link{% if view_mode != 'raw' %} active{% endif %}"
+                        role="tab"
+                        data-bs-toggle="tab"
+                        data-bs-target="#navs-modes-easy"
+                        aria-controls="navs-modes-easy"
+                        aria-selected="{{ 'false' if view_mode == 'raw' else 'true' }}">
+                    <i class="bx bx-layer" aria-hidden="true"></i><span>{{ _("mode.compose") }}</span>
+                </button>
+                <button type="button"
+                        class="nav-link{% if view_mode == 'raw' %} active{% endif %}"
+                        role="tab"
+                        data-bs-toggle="tab"
+                        data-bs-target="#navs-modes-raw"
+                        aria-controls="navs-modes-raw"
+                        aria-selected="{{ 'true' if view_mode == 'raw' else 'false' }}">
+                    <i class="bx bx-notepad" aria-hidden="true"></i><span>{{ _("mode.raw") }}</span>
+                </button>
             </div>
-        {% endcall %}
+            <span class="tpe-seg-desc">{{ _("template.editor.mode_desc") }}</span>
+        </div>
         {% if edit_restrictions %}
             {% call alert(variant="warning", icon="bx-error-circle", classes="shadow-sm") %}
                 <strong>{{ _("template.editor.readonly_title") }}</strong>
@@ -64,236 +106,357 @@
             <div class="tab-pane fade{% if view_mode != 'raw' %} show active{% endif %}"
                  id="navs-modes-easy"
                  role="tabpanel">
-                <div class="row g-4">
-                    <aside class="col-12 col-xl-4 order-1 order-xl-2 align-self-start template-summary-column">
-                        {% call card(id="summary-card", classes="shadow-sm border-0") %}
-                            <div class="card-body d-flex flex-column gap-4">
-                                <div>
-                                    <div class="d-flex justify-content-between align-items-center">
-                                        <h5 class="card-title mb-0">{{ _("template.editor.panel_overview") }}</h5>
+                {# Header block (design D5: title and ID are an editable header, not a tab). ID and Name sit
+                   above the tabs; Description needs a column `bw_templates` does not have, so no field is
+                   drawn for it. Its own fieldset keeps it disabled with the rest when the template is
+                   read-only; the fields keep the ids template_edit.js reads. #}
+                <fieldset id="template-header-fieldset"
+                          class="tpe-headset"
+                          {% if not can_edit_template %}disabled{% endif %}>
+                    {% call card(id="section-details", classes="shadow-sm border-0 tpe-head") %}
+                        <div class="card-body">
+                            {% if clone_meta %}
+                                <div class="alert alert-info border-0 small mb-3">{{ _("template.editor.summary_clone_info", template=clone_meta.source_id) }}</div>
+                            {% endif %}
+                            <div class="row g-3">
+                                <div class="col-12 col-lg-4">
+                                    {{ text(id="template-id", name="template_id", label="Template ID", label_i18n="form.label.template_id", value=template_data.id, placeholder="template-id", placeholder_i18n="template.editor.placeholder_template_id", readonly=(editor_mode == 'edit'), required=(editor_mode != 'edit')) }}
+                                </div>
+                                <div class="col-12 col-lg-8">
+                                    {{ text(id="template-name", name="template_name", label="Name", label_i18n="form.label.name", value=template_data.name, placeholder="My template", placeholder_i18n="template.editor.placeholder_template_name") }}
+                                </div>
+                            </div>
+                            {% if can_edit_template %}
+                                <p class="tpe-autosave text-muted small mb-0 mt-3"
+                                   id="tpe-autosave"
+                                   role="status"
+                                   data-tpe-autosave>{{ _("template.editor.autosave_idle") }}</p>
+                            {% endif %}
+                        </div>
+                    {% endcall %}
+                </fieldset>
+                {% set tpe_tabs = [
+                        ("settings", "bx-slider-alt", _("template.editor.settings"), "summary-settings-count"),
+                        ("configs", "bx-file-blank", _("template.editor.configs"), "summary-configs-count"),
+                        ("steps", "bx-list-ol", _("template.editor.steps"), "summary-steps-count"),
+                        ("review", "bx-check-shield", _("template.editor.tab_review"), none),
+                    ] %}
+                {% set tpe_counts = {"summary-settings-count": template_data.settings|length, "summary-configs-count": template_data.configs|length, "summary-steps-count": template_data.steps|length} %}
+                <div class="tpe-tabs"
+                     role="tablist"
+                     aria-label="{{ _('template.editor.tabs_label') }}">
+                    {% for key, icon, label, count_id in tpe_tabs %}
+                        <button type="button"
+                                class="tab{% if loop.first %} active{% endif %}"
+                                role="tab"
+                                id="tpe-tab-{{ key }}"
+                                aria-controls="tpe-pane-{{ key }}"
+                                aria-selected="{{ 'true' if loop.first else 'false' }}"
+                                tabindex="{{ '0' if loop.first else '-1' }}"
+                                data-tpe-tab="{{ key }}">
+                            <i class="bx {{ icon }}" aria-hidden="true"></i><span>{{ label }}</span>
+                            {% if count_id %}
+                                <span class="bw-badge-xs" data-tpe-count="{{ count_id }}">{{ tpe_counts[count_id] }}</span>
+                            {% endif %}
+                            <i class="bx bx-error-circle tpe-tab-err"
+                               role="img"
+                               aria-label="{{ _('template.editor.tab_has_errors') }}"></i>
+                        </button>
+                    {% endfor %}
+                </div>
+                <fieldset id="template-form-fieldset"
+                          class="d-flex flex-column gap-4"
+                          {% if not can_edit_template %}disabled{% endif %}>
+                    <section id="tpe-pane-settings"
+                             role="tabpanel"
+                             aria-labelledby="tpe-tab-settings"
+                             data-tpe-pane="settings">
+                        {% call card(id="section-settings", classes="shadow-sm border-0") %}
+                            <div class="card-header bg-transparent border-0 pb-0">
+                                <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                                    <div>
+                                        <h5 class="mb-1">{{ _("template.editor.settings") }}</h5>
+                                        <p class="text-muted small mb-0">{{ _("template.editor.settings_help") }}</p>
                                     </div>
-                                    <p class="text-muted small mb-0"
-                                      >
-                                        {{ _("template.editor.panel_overview_help") }}
-                                    </p>
-                                </div>
-                                {% if clone_meta %}
-                                    <div class="alert alert-info border-0 shadow-sm small mb-0"
-                                         >{{ _("template.editor.summary_clone_info", template=clone_meta.source_id) }}</div>
-                                {% endif %}
-                                <div>
-                                    <h6 class="text-uppercase text-muted small mb-2"
-                                       >{{ _("template.editor.summary_metadata_title") }}</h6>
-                                    <div class="vstack gap-2 small">
-                                        {% set summary_method = template_meta_serialized.get('method') %}
-                                        {# plugin_id wins whenever it is set, matching the readonly
-                                           banner above (restricting_plugin) -- a bundled template's
-                                           raw method ("manual", "core", ...) means nothing to the
-                                           operator next to the plugin that actually owns it. #}
-                                        {% set summary_plugin = template_meta_serialized.get('plugin_id') %}
-                                        <div class="d-flex align-items-center justify-content-between px-3 py-2 border rounded-3">
-                                            <span class="d-flex align-items-center gap-2 text-muted">
-                                                <i class="bx bx-cog" aria-hidden="true"></i>
-                                                <span>{{ _("template.editor.summary_metadata_method") }}</span>
-                                            </span>
-                                            {% if summary_plugin %}
-                                                <span class="badge bg-label-primary">{{ summary_plugin }}</span>
-                                            {% elif summary_method %}
-                                                <span class="badge bg-label-primary text-uppercase">{{ summary_method }}</span>
-                                            {% else %}
-                                                <span class="text-muted"
-                                                     >{{ _("template.editor.summary_metadata_unknown") }}</span>
-                                            {% endif %}
+                                    <div class="tpe-set-tools">
+                                        {# Quick add: search any setting of any plugin and add it in one key press. #}
+                                        <div class="tpe-quick" id="tpe-quick">
+                                            <i class="bx bx-plus tpe-quick-ic" aria-hidden="true"></i>
+                                            <input type="search"
+                                                   class="form-control form-control-sm"
+                                                   id="tpe-quick-in"
+                                                   autocomplete="off"
+                                                   spellcheck="false"
+                                                   role="combobox"
+                                                   aria-expanded="false"
+                                                   aria-controls="tpe-quick-list"
+                                                   aria-autocomplete="list"
+                                                   aria-label="{{ _('template.editor.quick_add_label') }}"
+                                                   placeholder="{{ _('template.editor.quick_add_placeholder') }}">
+                                            <ul class="tpe-quick-list"
+                                                id="tpe-quick-list"
+                                                role="listbox"
+                                                aria-label="{{ _('template.editor.quick_add_label') }}"
+                                                hidden></ul>
                                         </div>
-                                        {% set creation_date = template_meta_serialized.get('creation_date') %}
-                                        <div class="d-flex align-items-center justify-content-between px-3 py-2 border rounded-3">
-                                            <span class="d-flex align-items-center gap-2 text-muted">
-                                                <i class="bx bx-time"></i>
-                                                <span>{{ _("template.editor.summary_metadata_created") }}</span>
-                                            </span>
-                                            {% if creation_date %}
-                                                <time class="fw-semibold text-nowrap"
-                                                      datetime="{{ creation_date }}"
-                                                      id="summary-created-value">{{ creation_date }}</time>
-                                            {% else %}
-                                                <span class="text-muted"
-                                                     >{{ _("template.editor.summary_metadata_unknown") }}</span>
-                                            {% endif %}
-                                        </div>
-                                        {% set updated_date = template_meta_serialized.get('last_update') %}
-                                        <div class="d-flex align-items-center justify-content-between px-3 py-2 border rounded-3">
-                                            <span class="d-flex align-items-center gap-2 text-muted">
-                                                <i class="bx bx-refresh"></i>
-                                                <span>{{ _("template.editor.summary_metadata_updated") }}</span>
-                                            </span>
-                                            {% if updated_date %}
-                                                <time class="fw-semibold text-nowrap"
-                                                      datetime="{{ updated_date }}"
-                                                      id="summary-updated-value">{{ updated_date }}</time>
-                                            {% else %}
-                                                <span class="text-muted"
-                                                     >{{ _("template.editor.summary_metadata_unknown") }}</span>
-                                            {% endif %}
-                                        </div>
-                                    </div>
-                                </div>
-                                <div>
-                                    <h6 class="text-uppercase text-muted small mb-2"
-                                       >{{ _("template.editor.summary_counts_title") }}</h6>
-                                    <ul class="list-group list-group-flush border rounded-3 shadow-sm overflow-hidden">
-                                        <li class="list-group-item d-flex align-items-center justify-content-between">
-                                            <span class="d-flex align-items-center gap-2">
-                                                <i class="bx bx-slider"></i>
-                                                <span>{{ _("template.editor.summary_counts_settings") }}</span>
-                                            </span>
-                                            {{ badge(text=template_data.settings|length, variant="primary", pill=false, id="summary-settings-count") }}
-                                        </li>
-                                        <li class="list-group-item d-flex align-items-center justify-content-between">
-                                            <span class="d-flex align-items-center gap-2">
-                                                <i class="bx bx-map"></i>
-                                                <span>{{ _("template.editor.summary_counts_steps") }}</span>
-                                            </span>
-                                            {{ badge(text=template_data.steps|length, variant="primary", pill=false, id="summary-steps-count") }}
-                                        </li>
-                                        <li class="list-group-item d-flex align-items-center justify-content-between">
-                                            <span class="d-flex align-items-center gap-2">
-                                                <i class="bx bx-code-curly"></i>
-                                                <span>{{ _("template.editor.summary_counts_configs") }}</span>
-                                            </span>
-                                            {{ badge(text=template_data.configs|length, variant="primary", pill=false, id="summary-configs-count") }}
-                                        </li>
-                                    </ul>
-                                </div>
-                                <div>
-                                    <h6 class="text-uppercase text-muted small mb-2"
-                                       >{{ _("template.editor.summary_links_title") }}</h6>
-                                    <div class="d-grid gap-2">
                                         <button type="button"
-                                                class="btn btn-outline-secondary btn-sm text-start"
-                                                data-scroll-target="#section-details">
-                                            <i class="bx bx-spreadsheet me-2"></i>
-                                            <span>{{ _("template.editor.summary_link_details") }}</span>
+                                                class="btn btn-sm btn-outline-primary d-flex align-items-center gap-1"
+                                                id="open-setting-selector"
+                                                aria-haspopup="dialog"
+                                                aria-controls="setting-selector-modal"
+                                                aria-expanded="false">
+                                            <i class="bx bx-plus"></i>
+                                            <span>{{ _("template.editor.button_add_setting") }}</span>
                                         </button>
                                         <button type="button"
-                                                class="btn btn-outline-secondary btn-sm text-start"
-                                                data-scroll-target="#section-settings">
-                                            <i class="bx bx-slider-alt me-2"></i>
-                                            <span>{{ _("template.editor.summary_link_settings") }}</span>
+                                                class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-1"
+                                                id="tpe-remove-defaults"
+                                                aria-haspopup="dialog"
+                                                aria-controls="tpe-confirm-modal">
+                                            <i class="bx bx-eraser" aria-hidden="true"></i>
+                                            <span>{{ _("template.editor.remove_defaults") }}</span>
+                                            <span class="bw-badge-xs" id="tpe-remove-defaults-n">0</span>
                                         </button>
                                         <button type="button"
-                                                class="btn btn-outline-secondary btn-sm text-start"
-                                                data-scroll-target="#section-steps">
-                                            <i class="bx bx-list-ol me-2"></i>
-                                            <span>{{ _("template.editor.summary_link_steps") }}</span>
-                                        </button>
-                                        <button type="button"
-                                                class="btn btn-outline-secondary btn-sm text-start"
-                                                data-scroll-target="#section-configs">
-                                            <i class="bx bx-code-block me-2"></i>
-                                            <span>{{ _("template.editor.summary_link_configs") }}</span>
+                                                class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-1"
+                                                id="tpe-reset-all"
+                                                aria-haspopup="dialog"
+                                                aria-controls="tpe-confirm-modal">
+                                            <i class="bx bx-reset" aria-hidden="true"></i>
+                                            <span>{{ _("template.editor.reset_all") }}</span>
                                         </button>
                                     </div>
                                 </div>
                             </div>
-                        {% endcall %}
-                    </aside>
-                    <div class="col-12 col-xl-8 order-2 order-xl-1">
-                        <fieldset id="template-form-fieldset"
-                                  class="d-flex flex-column gap-4"
-                                  {% if not can_edit_template %}disabled{% endif %}>
-                            {% call card(id="section-details", classes="shadow-sm border-0") %}
-                                <div class="card-header bg-transparent border-0 pb-0">
-                                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
-                                        <div>
-                                            <h5 class="mb-1">{{ _("template.editor.details") }}</h5>
-                                            <p class="text-muted small mb-0"
-                                              >
-                                                {{ _("template.editor.details_help") }}
-                                            </p>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="card-body pt-3">
-                                    <div class="row g-3">
-                                        <div class="col-12 col-lg-4">
-                                            {{ text(id="template-id", name="template_id", label="Template ID", label_i18n="form.label.template_id", value=template_data.id, placeholder="template-id", placeholder_i18n="template.editor.placeholder_template_id", readonly=(editor_mode == 'edit'), required=(editor_mode != 'edit')) }}
-                                        </div>
-                                        <div class="col-12 col-lg-8">
-                                            {{ text(id="template-name", name="template_name", label="Name", label_i18n="form.label.name", value=template_data.name, placeholder="My template", placeholder_i18n="template.editor.placeholder_template_name") }}
-                                        </div>
-                                    </div>
-                                </div>
-                            {% endcall %}
-                            {% call card(id="section-settings", classes="shadow-sm border-0") %}
-                                <div class="card-header bg-transparent border-0 pb-0">
-                                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
-                                        <div>
-                                            <h5 class="mb-1">{{ _("template.editor.settings") }}</h5>
-                                            <p class="text-muted small mb-0"
-                                              >
-                                                {{ _("template.editor.settings_help") }}
-                                            </p>
-                                        </div>
-                                        <div class="d-flex align-items-center">
-                                            <button type="button"
-                                                    class="btn btn-sm btn-outline-primary d-flex align-items-center gap-1"
-                                                    id="open-setting-selector"
-                                                    aria-haspopup="dialog"
-                                                    aria-controls="setting-selector-modal"
-                                                    aria-expanded="false">
-                                                <i class="bx bx-plus"></i>
-                                                <span>{{ _("template.editor.button_add_setting") }}</span>
-                                            </button>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="card-body pt-3">
-                                    {{ alert(id="settings-empty", message="No settings yet. Add your first setting.", message_key="template.editor.empty_settings", variant="light", role="status", classes="border d-flex align-items-center gap-2 mb-0" ~ (" d-none" if template_data.settings else "")) }}
+                            <div class="card-body pt-3">
+                                {{ alert(id="settings-empty", message="No settings yet. Add your first setting.", message_key="template.editor.empty_settings", variant="light", role="status", classes="border d-flex align-items-center gap-2 mb-0" ~ (" d-none" if template_data.settings else "")) }}
+                                <div class="tpe-split" id="tpe-settings-split">
+                                    {# The plugins the template holds settings of, with counts; All shows every row. #}
+                                    <nav class="tpe-psb"
+                                         id="settings-plugin-nav"
+                                         aria-label="{{ _('template.editor.plugins_label') }}"
+                                         hidden></nav>
                                     <div id="settings-list" class="vstack gap-3"></div>
                                 </div>
-                            {% endcall %}
-                            {% call card(id="section-steps", classes="shadow-sm border-0") %}
-                                <div class="card-header bg-transparent border-0 pb-0">
-                                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
-                                        <div>
-                                            <h5 class="mb-1">{{ _("template.editor.steps") }}</h5>
-                                            <p class="text-muted small mb-0">
-                                                {{ _("template.editor.steps_help") }}
-                                            </p>
-                                        </div>
-                                        <div class="d-grid gap-2 d-md-flex">
-                                            {{ button(type="button", id="add-step-btn", variant="outline-primary", size="sm", icon="bx-plus", label="Add step", i18n_key="template.editor.button_add_step") }}
-                                        </div>
+                            </div>
+                        {% endcall %}
+                    </section>
+                    <section id="tpe-pane-configs"
+                             role="tabpanel"
+                             aria-labelledby="tpe-tab-configs"
+                             data-tpe-pane="configs"
+                             hidden>
+                        {% call card(id="section-configs", classes="shadow-sm border-0") %}
+                            <div class="card-header bg-transparent border-0 pb-0">
+                                <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                                    <div>
+                                        <h5 class="mb-1">{{ _("template.editor.configs") }}</h5>
+                                        <p class="text-muted small mb-0">{{ _("template.editor.configs_help") }}</p>
+                                    </div>
+                                    <div class="d-grid gap-2 d-md-flex">
+                                        {{ button(type="button", id="add-config-btn", variant="outline-primary", size="sm", icon="bx-plus", label="Add config", i18n_key="template.editor.button_add_config") }}
                                     </div>
                                 </div>
-                                <div class="card-body pt-3">
-                                    {{ alert(id="steps-empty", message="No steps yet. Add your first step.", message_key="template.editor.empty_steps", variant="light", role="status", classes="border d-flex align-items-center gap-2 mb-0" ~ (" d-none" if template_data.steps else "")) }}
-                                    <div id="steps-list" class="vstack gap-3"></div>
-                                </div>
-                            {% endcall %}
-                            {% call card(id="section-configs", classes="shadow-sm border-0") %}
-                                <div class="card-header bg-transparent border-0 pb-0">
-                                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
-                                        <div>
-                                            <h5 class="mb-1">{{ _("template.editor.configs") }}</h5>
-                                            <p class="text-muted small mb-0"
-                                              >
-                                                {{ _("template.editor.configs_help") }}
-                                            </p>
-                                        </div>
-                                        <div class="d-grid gap-2 d-md-flex">
-                                            {{ button(type="button", id="add-config-btn", variant="outline-primary", size="sm", icon="bx-plus", label="Add config", i18n_key="template.editor.button_add_config") }}
-                                        </div>
+                            </div>
+                            <div class="card-body pt-3">
+                                {{ alert(id="configs-empty", message="No custom configs yet.", message_key="template.editor.empty_configs", variant="light", role="status", classes="border d-flex align-items-center gap-2 mb-0" ~ (" d-none" if template_data.configs else "")) }}
+                                <div id="configs-list" class="vstack gap-3"></div>
+                            </div>
+                        {% endcall %}
+                    </section>
+                    <section id="tpe-pane-steps"
+                             role="tabpanel"
+                             aria-labelledby="tpe-tab-steps"
+                             data-tpe-pane="steps"
+                             hidden>
+                        {% call card(id="section-steps", classes="shadow-sm border-0") %}
+                            <div class="card-header bg-transparent border-0 pb-0">
+                                <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                                    <div>
+                                        <h5 class="mb-1">{{ _("template.editor.steps") }}</h5>
+                                        <p class="text-muted small mb-0">{{ _("template.editor.steps_help") }}</p>
+                                    </div>
+                                    <div class="d-grid gap-2 d-md-flex">
+                                        {{ button(type="button", id="add-step-btn", variant="outline-primary", size="sm", icon="bx-plus", label="Add step", i18n_key="template.editor.button_add_step") }}
                                     </div>
                                 </div>
-                                <div class="card-body pt-3">
-                                    {{ alert(id="configs-empty", message="No custom configs yet.", message_key="template.editor.empty_configs", variant="light", role="status", classes="border d-flex align-items-center gap-2 mb-0" ~ (" d-none" if template_data.configs else "")) }}
-                                    <div id="configs-list" class="vstack gap-3"></div>
+                            </div>
+                            <div class="card-body pt-3">
+                                {{ alert(id="steps-empty", message="No steps yet. Add your first step.", message_key="template.editor.empty_steps", variant="light", role="status", classes="border d-flex align-items-center gap-2 mb-0" ~ (" d-none" if template_data.steps else "")) }}
+                                <div class="tpe-steps-tools" id="steps-tools" hidden>
+                                    <div class="tpe-find">
+                                        <i class="bx bx-search" aria-hidden="true"></i>
+                                        <input type="search"
+                                               class="form-control form-control-sm"
+                                               id="steps-find"
+                                               autocomplete="off"
+                                               aria-label="{{ _('template.editor.steps_find_label') }}"
+                                               placeholder="{{ _('template.editor.steps_find_placeholder') }}">
+                                    </div>
+                                    <span class="tpe-find-n text-muted small" id="steps-find-count" role="status" aria-live="polite"></span>
+                                    <button type="button"
+                                            class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-1"
+                                            id="steps-undo"
+                                            disabled>
+                                        <i class="bx bx-undo" aria-hidden="true"></i>
+                                        <span>{{ _("template.editor.steps_undo") }}</span>
+                                    </button>
                                 </div>
-                            {% endcall %}
-                        </fieldset>
-                    </div>
-                </div>
+                                <div id="steps-list" class="vstack gap-3"></div>
+                                {# What no step holds yet: assigned in one go to a step. #}
+                                <section class="tpe-unassigned"
+                                         id="steps-unassigned"
+                                         aria-labelledby="steps-unassigned-title"
+                                         hidden>
+                                    <h6 class="tpe-unassigned-title" id="steps-unassigned-title">
+                                        <i class="bx bx-category" aria-hidden="true"></i>
+                                        <span>{{ _("template.editor.unassigned_title") }}</span>
+                                        <span class="bw-badge-xs" id="steps-unassigned-count">0</span>
+                                    </h6>
+                                    <p class="text-muted small mb-2">{{ _("template.editor.unassigned_help") }}</p>
+                                    <ul class="tpe-unassigned-list list-unstyled" id="steps-unassigned-list"></ul>
+                                    <div class="tpe-unassigned-bulk">
+                                        <label class="form-label small mb-0" for="steps-unassigned-target">{{ _("template.editor.unassigned_assign_to") }}</label>
+                                        <select class="form-select form-select-sm"
+                                                id="steps-unassigned-target"></select>
+                                        <button type="button"
+                                                class="btn btn-sm btn-outline-primary"
+                                                id="steps-unassigned-assign"
+                                                disabled>{{ _("template.editor.unassigned_assign") }}</button>
+                                    </div>
+                                </section>
+                            </div>
+                        {% endcall %}
+                    </section>
+                </fieldset>
+                {# Review: what the template holds, and where it comes from, before saving. The
+                   counts are the ones template_edit.js keeps up to date (#summary-*-count). #}
+                <section id="tpe-pane-review"
+                         role="tabpanel"
+                         aria-labelledby="tpe-tab-review"
+                         data-tpe-pane="review"
+                         hidden>
+                    {% call card(id="summary-card", classes="shadow-sm border-0") %}
+                        <div class="card-header bg-transparent border-0 pb-0">
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                                <div>
+                                    <h5 class="mb-1">{{ _("template.editor.tab_review") }}</h5>
+                                    <p class="text-muted small mb-0">{{ _("template.editor.review_help") }}</p>
+                                </div>
+                                {# Summary / Easy mode: the second one is what a person sees in the Easy mode of a service
+                                   made from this template, built from what is on screen (saved or not). #}
+                                <div class="tpe-switch"
+                                     role="tablist"
+                                     aria-label="{{ _('template.editor.review_view_label') }}">
+                                    <button type="button"
+                                            class="nav-link active"
+                                            role="tab"
+                                            id="tpe-rv-tab-summary"
+                                            aria-controls="tpe-rv-summary"
+                                            aria-selected="true"
+                                            data-tpe-rv="summary">
+                                        <i class="bx bx-detail" aria-hidden="true"></i><span>{{ _("template.editor.tab_general") }}</span>
+                                    </button>
+                                    <button type="button"
+                                            class="nav-link"
+                                            role="tab"
+                                            id="tpe-rv-tab-easy"
+                                            aria-controls="tpe-easy-preview"
+                                            aria-selected="false"
+                                            tabindex="-1"
+                                            data-tpe-rv="easy">
+                                        <i class="bx bx-list-check" aria-hidden="true"></i><span>{{ _("template.editor.review_easy") }}</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-body px-0 pb-2" id="tpe-rv-summary" role="tabpanel" aria-labelledby="tpe-rv-tab-summary">
+                            {% set summary_method = template_meta_serialized.get('method') %}
+                            {# plugin_id wins whenever it is set, matching the readonly
+                               banner above (restricting_plugin) -- a bundled template's
+                               raw method ("manual", "core", ...) means nothing to the
+                               operator next to the plugin that actually owns it. #}
+                            {% set summary_plugin = template_meta_serialized.get('plugin_id') %}
+                            {% set creation_date = template_meta_serialized.get('creation_date') %}
+                            {% set updated_date = template_meta_serialized.get('last_update') %}
+                            <div class="tpe-review-row">
+                                <span class="tpe-review-h"><i class="bx bx-id-card" aria-hidden="true"></i>{{ _("template.editor.tab_general") }}</span>
+                                <span class="tpe-review-b">
+                                    <code id="tpe-review-id">{{ template_data.id or "—" }}</code>
+                                    <span id="tpe-review-name">{{ template_data.name }}</span>
+                                </span>
+                                <button type="button" class="btn btn-light btn-sm" data-tpe-goto-header>
+                                    <i class="bx bx-edit-alt bx-xs me-1" aria-hidden="true"></i><span>{{ _("button.edit") }}</span>
+                                </button>
+                            </div>
+                            <div class="tpe-review-row">
+                                <span class="tpe-review-h"><i class="bx bx-slider-alt" aria-hidden="true"></i>{{ _("template.editor.summary_counts_settings") }}</span>
+                                <span class="tpe-review-b">{{ badge(text=template_data.settings|length, variant="primary", pill=false, id="summary-settings-count") }}</span>
+                                <button type="button" class="btn btn-light btn-sm" data-tpe-goto="settings">
+                                    <i class="bx bx-edit-alt bx-xs me-1" aria-hidden="true"></i><span>{{ _("button.edit") }}</span>
+                                </button>
+                            </div>
+                            <div class="tpe-review-row">
+                                <span class="tpe-review-h"><i class="bx bx-file-blank" aria-hidden="true"></i>{{ _("template.editor.summary_counts_configs") }}</span>
+                                <span class="tpe-review-b">{{ badge(text=template_data.configs|length, variant="primary", pill=false, id="summary-configs-count") }}</span>
+                                <button type="button" class="btn btn-light btn-sm" data-tpe-goto="configs">
+                                    <i class="bx bx-edit-alt bx-xs me-1" aria-hidden="true"></i><span>{{ _("button.edit") }}</span>
+                                </button>
+                            </div>
+                            <div class="tpe-review-row">
+                                <span class="tpe-review-h"><i class="bx bx-list-ol" aria-hidden="true"></i>{{ _("template.editor.summary_counts_steps") }}</span>
+                                <span class="tpe-review-b">{{ badge(text=template_data.steps|length, variant="primary", pill=false, id="summary-steps-count") }}</span>
+                                <button type="button" class="btn btn-light btn-sm" data-tpe-goto="steps">
+                                    <i class="bx bx-edit-alt bx-xs me-1" aria-hidden="true"></i><span>{{ _("button.edit") }}</span>
+                                </button>
+                            </div>
+                            <div class="tpe-review-row">
+                                <span class="tpe-review-h"><i class="bx bx-cog" aria-hidden="true"></i>{{ _("template.editor.summary_metadata_method") }}</span>
+                                <span class="tpe-review-b">
+                                    {% if summary_plugin %}
+                                        <span class="badge bg-label-primary">{{ summary_plugin }}</span>
+                                    {% elif summary_method %}
+                                        <span class="badge bg-label-primary text-uppercase">{{ summary_method }}</span>
+                                    {% else %}
+                                        <span class="text-muted">{{ _("template.editor.summary_metadata_unknown") }}</span>
+                                    {% endif %}
+                                </span>
+                                <span></span>
+                            </div>
+                            <div class="tpe-review-row">
+                                <span class="tpe-review-h"><i class="bx bx-time" aria-hidden="true"></i>{{ _("template.editor.summary_metadata_created") }}</span>
+                                <span class="tpe-review-b">
+                                    {% if creation_date %}
+                                        <time class="fw-semibold text-nowrap"
+                                              datetime="{{ creation_date }}"
+                                              id="summary-created-value">{{ creation_date }}</time>
+                                    {% else %}
+                                        <span class="text-muted">{{ _("template.editor.summary_metadata_unknown") }}</span>
+                                    {% endif %}
+                                </span>
+                                <span></span>
+                            </div>
+                            <div class="tpe-review-row">
+                                <span class="tpe-review-h"><i class="bx bx-refresh" aria-hidden="true"></i>{{ _("template.editor.summary_metadata_updated") }}</span>
+                                <span class="tpe-review-b">
+                                    {% if updated_date %}
+                                        <time class="fw-semibold text-nowrap"
+                                              datetime="{{ updated_date }}"
+                                              id="summary-updated-value">{{ updated_date }}</time>
+                                    {% else %}
+                                        <span class="text-muted">{{ _("template.editor.summary_metadata_unknown") }}</span>
+                                    {% endif %}
+                                </span>
+                                <span></span>
+                            </div>
+                        </div>
+                        <div class="card-body pt-3"
+                             id="tpe-easy-preview"
+                             role="tabpanel"
+                             aria-labelledby="tpe-rv-tab-easy"
+                             hidden></div>
+                    {% endcall %}
+                </section>
             </div>
             <div class="tab-pane position-relative fade{% if view_mode == 'raw' %} show active{% endif %}"
                  id="navs-modes-raw"
@@ -308,7 +471,7 @@
                                     <h5 class="mb-1">{{ _("template.editor.raw_editor_title") }}</h5>
                                     <p class="text-muted small mb-0"
                                       >
-                                        {{ _("template.editor.raw_editor_help") }}
+                                        {{ _("template.editor.raw_editor_help_compose") }}
                                     </p>
                                 </div>
                                 <div class="d-flex flex-wrap gap-2">
@@ -551,6 +714,30 @@
             </div>
         </div>
     </div>
+    {# Autosave: a draft found in this browser is offered back, never applied unasked. It holds the ID, the
+       settings and the step layout, never a config body (a body can hold a secret). #}
+    {% call modal(id="template-draft-modal", title_key="template.editor.draft_title", title="Restore your unsaved draft?", static_backdrop=true) %}
+        <div class="modal-body">
+            <p class="mb-3" id="template-draft-lead">{{ _("template.editor.draft_lead") }}</p>
+            <dl class="tpe-draft-kv mb-3" id="template-draft-kv"></dl>
+            <p class="text-muted small mb-0">{{ _("template.editor.draft_not_kept") }}</p>
+        </div>
+        <div class="modal-footer border-0 justify-content-between gap-2">
+            {{ button(id="template-draft-discard", variant="outline-danger", size="sm", icon="bx-trash", label="Discard draft", i18n_key="template.editor.draft_discard") }}
+            {{ button(id="template-draft-restore", variant="bw-green", size="sm", icon="bx-history", label="Restore draft", i18n_key="template.editor.draft_restore") }}
+        </div>
+    {% endcall %}
+    {# One confirmation for the two bulk actions on the settings (Remove defaults, Reset all); the script fills it. #}
+    {% call modal(id="tpe-confirm-modal", title_key="template.editor.confirm_title", title="Please confirm", static_backdrop=false) %}
+        <div class="modal-body">
+            <p class="mb-2" id="tpe-confirm-body"></p>
+            <ul class="tpe-confirm-list small mb-0" id="tpe-confirm-list"></ul>
+        </div>
+        <div class="modal-footer border-0">
+            {{ button(variant="outline-secondary", label="Cancel", i18n_key="button.cancel", dismiss="modal") }}
+            {{ button(id="tpe-confirm-ok", variant="bw-green", label="Confirm", i18n_key="template.editor.confirm_ok") }}
+        </div>
+    {% endcall %}
     {% call modal(id="setting-remove-modal", title_key="template.editor.setting_remove_title", title="Remove setting", static_backdrop=false) %}
         <div class="modal-body">
             <p class="text-muted mb-3"

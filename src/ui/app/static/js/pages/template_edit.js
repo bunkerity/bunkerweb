@@ -103,6 +103,34 @@ const dom = {
   ),
   missingConfigsDoneBtn: document.getElementById("missing-configs-done"),
   rawConfigDropzone: document.getElementById("raw-config-dropzone"),
+  // Design port (header block, settings sidebar, steps tools, Review > Easy preview, draft)
+  autosave: document.getElementById("tpe-autosave"),
+  pluginNav: document.getElementById("settings-plugin-nav"),
+  settingsSplit: document.getElementById("tpe-settings-split"),
+  quickInput: document.getElementById("tpe-quick-in"),
+  quickList: document.getElementById("tpe-quick-list"),
+  removeDefaultsBtn: document.getElementById("tpe-remove-defaults"),
+  removeDefaultsCount: document.getElementById("tpe-remove-defaults-n"),
+  resetAllBtn: document.getElementById("tpe-reset-all"),
+  confirmModal: document.getElementById("tpe-confirm-modal"),
+  confirmBody: document.getElementById("tpe-confirm-body"),
+  confirmList: document.getElementById("tpe-confirm-list"),
+  confirmOk: document.getElementById("tpe-confirm-ok"),
+  stepsTools: document.getElementById("steps-tools"),
+  stepsFind: document.getElementById("steps-find"),
+  stepsFindCount: document.getElementById("steps-find-count"),
+  stepsUndo: document.getElementById("steps-undo"),
+  unassigned: document.getElementById("steps-unassigned"),
+  unassignedList: document.getElementById("steps-unassigned-list"),
+  unassignedCount: document.getElementById("steps-unassigned-count"),
+  unassignedTarget: document.getElementById("steps-unassigned-target"),
+  unassignedAssign: document.getElementById("steps-unassigned-assign"),
+  easyPreview: document.getElementById("tpe-easy-preview"),
+  reviewSummary: document.getElementById("tpe-rv-summary"),
+  draftModal: document.getElementById("template-draft-modal"),
+  draftKv: document.getElementById("template-draft-kv"),
+  draftRestore: document.getElementById("template-draft-restore"),
+  draftDiscard: document.getElementById("template-draft-discard"),
 };
 
 const normalizeSettingKey = (value) =>
@@ -339,6 +367,19 @@ const state = {
   currentMissingConfigs: [],
   pendingTemplateData: null,
 };
+
+// UI state of the design port: the plugin the settings list is narrowed to, the Review view, the
+// steps the Not-in-any-step block has ticked, and the steps' undo stack (filled once the editor is
+// up, so loading the template is not an undo step).
+const ui = {
+  plugin: "",
+  reviewView: "summary",
+  easyStep: 0,
+  picked: new Set(),
+  confirm: null,
+};
+const stepHistory = { stack: [], enabled: false };
+const STEP_HISTORY_LIMIT = 30;
 
 let deleteStepModalInstance = null;
 let settingRemoveModalInstance = null;
@@ -740,6 +781,7 @@ const bindDeleteStepModalEvents = () => {
     dom.confirmDeleteStepBtn.addEventListener("click", () => {
       if (!state.stepToDelete) return;
       const wrapper = state.stepToDelete;
+      pushStepHistory();
       getStepSettings(wrapper).forEach((key) => settingAssignments.delete(key));
       getStepConfigs(wrapper).forEach((ref) => configAssignments.delete(ref));
       wrapper.remove();
@@ -788,6 +830,7 @@ const showDeleteStepModal = (stepCard) => {
         ),
       );
       if (confirmed) {
+        pushStepHistory();
         getStepSettings(stepCard).forEach((key) =>
           settingAssignments.delete(key),
         );
@@ -1006,6 +1049,7 @@ const attachDragBehaviour = (item) => {
       event.dataTransfer.setData("text/plain", "");
     }
     item.classList.add("dragging");
+    pushStepHistory();
     const originStep = item.closest(".step-card")?.dataset.stepId || "";
     item.dataset.dragOriginStep = originStep;
   });
@@ -1145,6 +1189,7 @@ const moveListItem = (item, direction, type) => {
   if (!item) return false;
   const list = item.parentElement;
   if (!list) return false;
+  pushStepHistory();
 
   if (direction === "up") {
     const previous = item.previousElementSibling;
@@ -1748,6 +1793,7 @@ const addSettingFromCatalog = (entry, { keepOpen = false } = {}) => {
   });
 
   if (!newRow) return false;
+  revealSettingRow(newRow);
 
   if (!keepOpen) {
     closeSettingSelector();
@@ -2106,6 +2152,8 @@ const updateSummary = () => {
   if (counters.configs)
     counters.configs.textContent =
       dom.configsList.querySelectorAll(".config-row").length;
+  refreshPluginNav();
+  refreshDefaultsCount();
 };
 
 const updateStepSettingsButtonState = (stepCard) => {
@@ -2239,6 +2287,7 @@ const createSettingListItem = (stepCard, key) => {
   removeBtn.title = translate("template.editor.button_remove", "Remove");
   removeBtn.setAttribute("data-i18n-title", "template.editor.button_remove");
   removeBtn.addEventListener("click", () => {
+    pushStepHistory();
     removeSettingFromStep(stepCard, key);
   });
 
@@ -2332,6 +2381,7 @@ const createConfigListItem = (stepCard, descriptor) => {
   removeBtn.title = translate("template.editor.button_remove", "Remove");
   removeBtn.setAttribute("data-i18n-title", "template.editor.button_remove");
   removeBtn.addEventListener("click", () => {
+    pushStepHistory();
     removeConfigFromStep(stepCard, descriptor.ref);
   });
 
@@ -2371,6 +2421,7 @@ const assignSettingToStep = (
     return true;
   }
 
+  if (!(skipRefresh && skipSummary)) pushStepHistory();
   createSettingListItem(stepCard, key);
   settingAssignments.set(key, stepId);
   updateStepSettingsButtonState(stepCard);
@@ -2410,6 +2461,7 @@ const assignConfigToStep = (
     return true;
   }
 
+  if (!(skipRefresh && skipSummary)) pushStepHistory();
   createConfigListItem(stepCard, descriptor);
   configAssignments.set(canonicalRef, stepId);
   updateStepConfigsButtonState(stepCard);
@@ -2504,6 +2556,7 @@ const refreshStepOptions = () => {
       }
     }
   });
+  refreshStepChoices();
 };
 
 const showFeedback = (type, messages) => {
@@ -2813,6 +2866,26 @@ const createSettingRow = ({
   const valueContainer = document.createElement("div");
   valueContainer.className = "setting-value-wrapper";
   valueCol.append(valueContainer);
+
+  // The step this setting belongs to, chosen where the setting is (the Steps tab keeps the lists).
+  const stepWrap = document.createElement("div");
+  stepWrap.className = "setting-step";
+  const stepSelectId = `${wrapper.dataset.settingId}-step`;
+  const stepLabel = document.createElement("label");
+  stepLabel.className = "form-label small mb-0";
+  stepLabel.setAttribute("for", stepSelectId);
+  stepLabel.textContent = translate(
+    "template.editor.setting_step_label",
+    "Step",
+  );
+  const stepSelect = document.createElement("select");
+  stepSelect.className = "form-select form-select-sm setting-step-select";
+  stepSelect.id = stepSelectId;
+  stepSelect.addEventListener("change", () => {
+    moveSettingToStep(wrapper, stepSelect.value);
+  });
+  stepWrap.append(stepLabel, stepSelect);
+  valueCol.append(stepWrap);
 
   const syncValueLabelTarget = () => {
     let target = valueContainer.querySelector(
@@ -3263,10 +3336,13 @@ const reindexSteps = () => {
 
   toggleEmptyState(dom.stepsList, dom.stepsEmpty);
   updateSummary();
+  refreshStepChoices();
+  applyStepsFind();
 };
 
 const moveStep = (card, direction) => {
   if (!card || !dom.stepsList) return;
+  pushStepHistory();
   if (direction === "up" && card.previousElementSibling) {
     dom.stepsList.insertBefore(card, card.previousElementSibling);
   } else if (direction === "down" && card.nextElementSibling) {
@@ -3623,10 +3699,13 @@ const initialiseCollections = () => {
 
 const buildEasyPayload = ({ validate = true } = {}) => {
   const errors = [];
-  const registerError = (message, onError) => {
+  // What the banner links to: the field (or the row) each refusal is about.
+  const problems = [];
+  const registerError = (message, onError, target = null) => {
     if (!validate) return;
     if (typeof onError === "function") onError();
     errors.push(message);
+    problems.push({ message, target });
   };
 
   const templateIdSource =
@@ -3640,18 +3719,28 @@ const buildEasyPayload = ({ validate = true } = {}) => {
       "template.editor.validation_id_required",
       "Template ID is required.",
     );
-    registerError(message, () => {
-      if (dom.templateIdInput) dom.templateIdInput.classList.add("is-invalid");
-    });
+    registerError(
+      message,
+      () => {
+        if (dom.templateIdInput)
+          dom.templateIdInput.classList.add("is-invalid");
+      },
+      dom.templateIdInput,
+    );
   } else if (
     validate &&
     ctx.editorMode !== "edit" &&
     !TEMPLATE_ID_PATTERN.test(templateId)
   ) {
     // Creation only, like the API: an id stored before the rule existed stays editable.
-    registerError(templateIdRuleMessage(), () => {
-      if (dom.templateIdInput) dom.templateIdInput.classList.add("is-invalid");
-    });
+    registerError(
+      templateIdRuleMessage(),
+      () => {
+        if (dom.templateIdInput)
+          dom.templateIdInput.classList.add("is-invalid");
+      },
+      dom.templateIdInput,
+    );
   } else if (dom.templateIdInput) {
     dom.templateIdInput.classList.remove("is-invalid");
   }
@@ -3669,7 +3758,11 @@ const buildEasyPayload = ({ validate = true } = {}) => {
         "template.editor.validation_setting_key",
         "Each setting must have a key.",
       );
-      registerError(message, () => keyInput.classList.add("is-invalid"));
+      registerError(
+        message,
+        () => keyInput.classList.add("is-invalid"),
+        keyInput,
+      );
       return;
     }
     if (seenSettings.has(key)) {
@@ -3677,7 +3770,11 @@ const buildEasyPayload = ({ validate = true } = {}) => {
         "template.editor.validation_settings_unique",
         "Each setting key must be unique.",
       );
-      registerError(message, () => keyInput.classList.add("is-invalid"));
+      registerError(
+        message,
+        () => keyInput.classList.add("is-invalid"),
+        keyInput,
+      );
       return;
     }
     keyInput.classList.remove("is-invalid");
@@ -3718,11 +3815,15 @@ const buildEasyPayload = ({ validate = true } = {}) => {
     const data = dataInput ? dataInput.value : "";
 
     if (!normalizedType) {
-      registerError(configTypeRequiredMessage, () => {
-        if (typeInput) {
-          markConfigTypeInvalid(typeInput, configTypeRequiredMessage);
-        }
-      });
+      registerError(
+        configTypeRequiredMessage,
+        () => {
+          if (typeInput) {
+            markConfigTypeInvalid(typeInput, configTypeRequiredMessage);
+          }
+        },
+        row,
+      );
       return;
     }
 
@@ -3734,18 +3835,26 @@ const buildEasyPayload = ({ validate = true } = {}) => {
       allowedConfigTypeValues.size > 0 &&
       !allowedConfigTypeValues.has(normalizedType)
     ) {
-      registerError(invalidConfigTypeMessage, () => {
-        if (typeInput) {
-          markConfigTypeInvalid(typeInput, invalidConfigTypeMessage);
-        }
-      });
+      registerError(
+        invalidConfigTypeMessage,
+        () => {
+          if (typeInput) {
+            markConfigTypeInvalid(typeInput, invalidConfigTypeMessage);
+          }
+        },
+        row,
+      );
       return;
     }
 
     if (!normalizedName) {
-      registerError(configNameRequiredMessage, () => {
-        if (nameInput) nameInput.classList.add("is-invalid");
-      });
+      registerError(
+        configNameRequiredMessage,
+        () => {
+          if (nameInput) nameInput.classList.add("is-invalid");
+        },
+        nameInput || row,
+      );
       return;
     }
 
@@ -3755,18 +3864,26 @@ const buildEasyPayload = ({ validate = true } = {}) => {
 
     const reference = buildConfigReference(normalizedType, normalizedName);
     if (!reference) {
-      registerError(invalidConfigTypeMessage, () => {
-        if (typeInput) {
-          markConfigTypeInvalid(typeInput, invalidConfigTypeMessage);
-        }
-      });
+      registerError(
+        invalidConfigTypeMessage,
+        () => {
+          if (typeInput) {
+            markConfigTypeInvalid(typeInput, invalidConfigTypeMessage);
+          }
+        },
+        row,
+      );
       return;
     }
 
     if (seenConfigs.has(reference)) {
-      registerError(duplicateConfigMessage, () => {
-        if (nameInput) nameInput.classList.add("is-invalid");
-      });
+      registerError(
+        duplicateConfigMessage,
+        () => {
+          if (nameInput) nameInput.classList.add("is-invalid");
+        },
+        nameInput || row,
+      );
       return;
     }
 
@@ -3799,6 +3916,7 @@ const buildEasyPayload = ({ validate = true } = {}) => {
   return {
     isValid: errors.length === 0,
     errors,
+    problems,
     payload: {
       id: templateId,
       name: templateName || templateId,
@@ -3814,10 +3932,17 @@ const submitForm = async (event) => {
   if (state.isSaving) return;
   clearFeedback();
 
-  const { isValid, errors, payload } = collectActivePayload({ validate: true });
+  const { isValid, errors, problems, payload } = collectActivePayload({
+    validate: true,
+  });
   revealEditorErrors();
   if (!isValid) {
-    showFeedback("danger", errors);
+    // One jump link per problem when the refusal points at a field; the raw JSON has none to point at.
+    showProblems(
+      Array.isArray(problems) && problems.length
+        ? problems
+        : errors.map((message) => ({ message, target: null })),
+    );
     return;
   }
 
@@ -3895,6 +4020,7 @@ const submitForm = async (event) => {
       return;
     }
 
+    clearTemplateDraft();
     window.location.href = ctx.routes?.list || "/templates";
   } catch (error) {
     showFeedback(
@@ -3983,11 +4109,14 @@ const loadTemplateIntoEditor = (template) => {
     dom.templateNameInput.value = safeTemplate.name || safeTemplate.id || "";
   }
   resetTemplateCollections();
+  stepHistory.stack = [];
+  ui.picked.clear();
   initialiseCollections();
   refreshConfigEditorThemes();
   runTranslations();
   updateSummary();
   updateRawEditorContent(ctx.template);
+  refreshStepsToolbar();
 };
 
 const syncRawEditorFromEasy = ({ ensureEditor = false } = {}) => {
@@ -4822,6 +4951,7 @@ const initEventListeners = () => {
 
   if (dom.addStepBtn) {
     dom.addStepBtn.addEventListener("click", () => {
+      pushStepHistory();
       createStepCard();
     });
   }
@@ -5158,7 +5288,7 @@ const formatSummaryDates = () => {
     });
 };
 
-/* Compose content tabs: General · Settings · Configs · Steps · Review. Every pane stays in the
+/* Compose content tabs: Settings · Configs · Steps · Review (the ID and name sit in the header block above). Every pane stays in the
    form, so a save posts all of them whichever tab is open; only their visibility changes. */
 const editorTabs = () =>
   Array.from(document.querySelectorAll("#navs-modes-easy [data-tpe-tab]"));
@@ -5187,6 +5317,7 @@ const selectEditorTab = (key, { focus = false } = {}) => {
     const nameOut = document.getElementById("tpe-review-name");
     if (idOut) idOut.textContent = id || "—";
     if (nameOut) nameOut.textContent = name;
+    if (ui.reviewView === "easy") refreshEasyPreview();
   }
   if (focus) tab.focus();
 };
@@ -5200,6 +5331,7 @@ const revealEditorErrors = () => {
     tab.classList.toggle("has-err", bad);
     if (bad && !first) first = tab.dataset.tpeTab;
   });
+  refreshPluginNav();
   if (first) selectEditorTab(first);
 };
 
@@ -5216,6 +5348,9 @@ const initEditorTabs = () => {
       selectEditorTab(tabs[index].dataset.tpeTab, { focus: true });
     });
   });
+  document
+    .querySelectorAll("[data-tpe-goto-header]")
+    .forEach((button) => button.addEventListener("click", goToHeader));
   document.querySelectorAll("[data-tpe-goto]").forEach((button) => {
     button.addEventListener("click", () =>
       selectEditorTab(button.dataset.tpeGoto, { focus: true }),
@@ -5237,6 +5372,1336 @@ const initEditorTabs = () => {
   });
 };
 
+/* ---------------------------------------------------------------------------------------------
+   Design port (wave 29): problems banner, settings sidebar and quick add, bulk setting actions,
+   steps tools (undo, find, Not in any step), autosave draft and the Easy-mode preview.
+   --------------------------------------------------------------------------------------------- */
+
+// Smooth scrolling unless the person asked the system for less motion.
+const scrollMode = () =>
+  typeof window.bwPrefersReducedMotion === "function" &&
+  window.bwPrefersReducedMotion()
+    ? "auto"
+    : "smooth";
+
+const settingRows = () =>
+  Array.from(dom.settingsList.querySelectorAll(".setting-row"));
+
+const rowKey = (row) =>
+  row.dataset.settingKey ||
+  row.querySelector(".setting-key")?.value.trim() ||
+  "";
+
+/* ---- Problems banner (TE-9) -------------------------------------------------------------- */
+
+const focusableIn = (node) => {
+  if (!node) return null;
+  const selector =
+    'input:not([type="hidden"]), select, textarea, button, [tabindex]';
+  return node.matches && node.matches(selector)
+    ? node
+    : node.querySelector(selector);
+};
+
+// Open the tab that holds the field, bring it on screen and put the keyboard on it.
+const jumpToProblem = (target) => {
+  if (!target || !target.isConnected) return;
+  const pane = target.closest("[data-tpe-pane]");
+  if (pane) selectEditorTab(pane.dataset.tpePane);
+  const row = target.closest(".setting-row");
+  if (row && row.hidden) {
+    ui.plugin = "";
+    refreshPluginNav();
+  }
+  target.scrollIntoView({ behavior: scrollMode(), block: "center" });
+  const focusable = focusableIn(target);
+  if (focusable) focusable.focus({ preventScroll: true });
+};
+
+const showProblems = (problems) => {
+  if (!dom.feedback) return;
+  const list = Array.isArray(problems) ? problems : [];
+  dom.feedback.className = "alert alert-danger tpe-problems";
+  dom.feedback.textContent = "";
+  const icon = document.createElement("i");
+  icon.className = "bx bx-error-circle";
+  icon.setAttribute("aria-hidden", "true");
+  const body = document.createElement("div");
+  body.className = "tpe-problems-body";
+  const title = document.createElement("strong");
+  title.textContent =
+    list.length === 1
+      ? translate(
+          "template.editor.problems_one",
+          "1 problem to fix before saving",
+        )
+      : translate(
+          "template.editor.problems_other",
+          "{{count}} problems to fix before saving",
+          { count: list.length },
+        );
+  const items = document.createElement("ul");
+  items.className = "tpe-problems-list";
+  list.forEach(({ message, target }) => {
+    const item = document.createElement("li");
+    if (target) {
+      const link = document.createElement("button");
+      link.type = "button";
+      link.className = "tpe-err-go";
+      link.textContent = message;
+      link.addEventListener("click", () => jumpToProblem(target));
+      item.append(link);
+    } else {
+      item.textContent = message;
+    }
+    items.append(item);
+  });
+  body.append(title, items);
+  dom.feedback.append(icon, body);
+  dom.feedback.classList.remove("d-none");
+  dom.feedback.scrollIntoView({ behavior: scrollMode(), block: "center" });
+};
+
+/* ---- Settings: plugin sidebar (TE-5) ----------------------------------------------------- */
+
+const OTHER_PLUGIN = "~";
+
+const rowPluginId = (row) => {
+  const entry = getCatalogEntry(rowKey(row));
+  return entry ? entry.pluginId : OTHER_PLUGIN;
+};
+
+const applyPluginFilter = () => {
+  settingRows().forEach((row) => {
+    row.hidden = Boolean(ui.plugin) && rowPluginId(row) !== ui.plugin;
+  });
+};
+
+const pluginNavItem = (id, label, count, invalid) => {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "tpe-psb-item";
+  button.dataset.tpePlugin = id;
+  button.setAttribute("aria-current", String(ui.plugin === id));
+  const text = document.createElement("span");
+  text.className = "tpe-psb-label";
+  text.textContent = label;
+  button.append(text);
+  if (invalid) {
+    const mark = document.createElement("i");
+    mark.className = "bx bx-error-circle tpe-psb-err";
+    mark.setAttribute("role", "img");
+    mark.setAttribute(
+      "aria-label",
+      translate("template.editor.plugin_has_errors", "Has invalid values"),
+    );
+    button.append(mark);
+  }
+  const badge = document.createElement("span");
+  badge.className = "tpe-psb-n";
+  badge.textContent = String(count);
+  button.append(badge);
+  return button;
+};
+
+const refreshPluginNav = () => {
+  const nav = dom.pluginNav;
+  if (!nav) return;
+  const groups = new Map();
+  let invalidAny = false;
+  const rows = settingRows();
+  rows.forEach((row) => {
+    const entry = getCatalogEntry(rowKey(row));
+    const id = entry ? entry.pluginId : OTHER_PLUGIN;
+    const group = groups.get(id) || {
+      id,
+      name: entry
+        ? entry.pluginName
+        : translate("template.editor.plugin_other", "Other"),
+      order: entry ? entry.pluginOrder : Number.MAX_SAFE_INTEGER,
+      count: 0,
+      invalid: false,
+    };
+    group.count += 1;
+    if (row.querySelector(".is-invalid")) {
+      group.invalid = true;
+      invalidAny = true;
+    }
+    groups.set(id, group);
+  });
+  if (ui.plugin && !groups.has(ui.plugin)) ui.plugin = "";
+  const list = Array.from(groups.values()).sort(
+    (a, b) => a.order - b.order || a.name.localeCompare(b.name),
+  );
+  // One plugin only: the list and the sidebar would say the same thing.
+  const show = list.length > 1;
+  dom.settingsSplit?.classList.toggle("has-nav", show);
+  nav.hidden = !show;
+  if (!show) {
+    ui.plugin = "";
+    nav.textContent = "";
+    nav.dataset.signature = "";
+    applyPluginFilter();
+    return;
+  }
+  const signature = JSON.stringify([
+    ui.plugin,
+    rows.length,
+    invalidAny,
+    list.map((group) => [group.id, group.name, group.count, group.invalid]),
+  ]);
+  if (nav.dataset.signature !== signature) {
+    const focused = nav.contains(document.activeElement)
+      ? document.activeElement.dataset.tpePlugin
+      : null;
+    nav.dataset.signature = signature;
+    nav.textContent = "";
+    nav.append(
+      pluginNavItem(
+        "",
+        translate("template.editor.plugins_all", "All settings"),
+        rows.length,
+        invalidAny,
+      ),
+      ...list.map((group) =>
+        pluginNavItem(group.id, group.name, group.count, group.invalid),
+      ),
+    );
+    if (focused !== null) {
+      Array.from(nav.children)
+        .find((item) => item.dataset.tpePlugin === focused)
+        ?.focus();
+    }
+  }
+  applyPluginFilter();
+};
+
+const initPluginNav = () => {
+  if (!dom.pluginNav) return;
+  dom.pluginNav.addEventListener("click", (event) => {
+    const item = event.target.closest("[data-tpe-plugin]");
+    if (!item) return;
+    ui.plugin = item.dataset.tpePlugin;
+    refreshPluginNav();
+  });
+};
+
+// A row added from elsewhere (quick add, Browse settings) must not land behind the filter.
+const revealSettingRow = (row) => {
+  if (!row || !row.hidden) return;
+  ui.plugin = "";
+  refreshPluginNav();
+};
+
+/* ---- Settings: quick add (TE-5) ---------------------------------------------------------- */
+
+const quick = { results: [], active: -1 };
+
+const closeQuick = () => {
+  if (!dom.quickList || !dom.quickInput) return;
+  dom.quickList.hidden = true;
+  dom.quickList.textContent = "";
+  dom.quickInput.setAttribute("aria-expanded", "false");
+  dom.quickInput.removeAttribute("aria-activedescendant");
+  quick.results = [];
+  quick.active = -1;
+};
+
+const markQuickActive = (index) => {
+  quick.active = index;
+  Array.from(dom.quickList.querySelectorAll('[role="option"]')).forEach(
+    (option, position) => {
+      const on = position === index;
+      option.setAttribute("aria-selected", String(on));
+      if (on) {
+        dom.quickInput.setAttribute("aria-activedescendant", option.id);
+        option.scrollIntoView({ block: "nearest" });
+      }
+    },
+  );
+};
+
+const renderQuick = () => {
+  if (!dom.quickList || !dom.quickInput) return;
+  const query = dom.quickInput.value.trim().toLowerCase();
+  if (!query) {
+    closeQuick();
+    return;
+  }
+  const tokens = query.split(/\s+/).filter(Boolean);
+  const used = getUsedSettingKeySet();
+  quick.results = settingsCatalog
+    .filter((entry) => !used.has(entry.keyUpper))
+    .map((entry) => ({ entry, ...settingSelectorMatchesQuery(entry, tokens) }))
+    .filter((hit) => hit.matched)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 8)
+    .map((hit) => hit.entry);
+  dom.quickList.textContent = "";
+  if (!quick.results.length) {
+    const none = document.createElement("li");
+    none.className = "tpe-quick-none";
+    none.setAttribute("role", "presentation");
+    none.textContent = translate(
+      "template.editor.quick_add_none",
+      "No setting matches.",
+    );
+    dom.quickList.append(none);
+  }
+  quick.results.forEach((entry, index) => {
+    const option = document.createElement("li");
+    option.className = "tpe-quick-opt";
+    option.id = `tpe-quick-opt-${index}`;
+    option.setAttribute("role", "option");
+    option.setAttribute("aria-selected", "false");
+    option.dataset.index = String(index);
+    const key = document.createElement("span");
+    key.className = "tpe-quick-key";
+    key.textContent = entry.key;
+    const sub = document.createElement("span");
+    sub.className = "tpe-quick-sub";
+    sub.textContent =
+      entry.label && entry.label !== entry.key
+        ? `${entry.label} · ${entry.pluginName}`
+        : entry.pluginName;
+    option.append(key, sub);
+    dom.quickList.append(option);
+  });
+  dom.quickList.hidden = false;
+  dom.quickInput.setAttribute("aria-expanded", "true");
+  if (quick.results.length) markQuickActive(0);
+};
+
+const commitQuick = (index) => {
+  const entry = quick.results[index];
+  if (!entry) return;
+  dom.quickInput.value = "";
+  closeQuick();
+  addSettingFromCatalog(entry);
+};
+
+const initQuickAdd = () => {
+  if (!dom.quickInput || !dom.quickList) return;
+  dom.quickInput.addEventListener("input", renderQuick);
+  dom.quickInput.addEventListener("keydown", (event) => {
+    const open = !dom.quickList.hidden && quick.results.length > 0;
+    if (event.key === "Enter") {
+      // Inside the form an Enter would submit it.
+      event.preventDefault();
+      if (open && quick.active >= 0) commitQuick(quick.active);
+    } else if (event.key === "ArrowDown" && open) {
+      event.preventDefault();
+      markQuickActive((quick.active + 1) % quick.results.length);
+    } else if (event.key === "ArrowUp" && open) {
+      event.preventDefault();
+      markQuickActive(
+        (quick.active - 1 + quick.results.length) % quick.results.length,
+      );
+    } else if (event.key === "Escape" && !dom.quickList.hidden) {
+      event.preventDefault();
+      event.stopPropagation();
+      closeQuick();
+    }
+  });
+  dom.quickInput.addEventListener("blur", () => {
+    // After the click on an option has been handled.
+    window.setTimeout(closeQuick, 120);
+  });
+  // mousedown, not click: the input keeps focus and so keeps the list open until the add.
+  dom.quickList.addEventListener("mousedown", (event) => {
+    const option = event.target.closest('[role="option"]');
+    if (!option) return;
+    event.preventDefault();
+    commitQuick(Number(option.dataset.index));
+  });
+};
+
+/* ---- Settings: Remove defaults and Reset all (TE-5) -------------------------------------- */
+
+const rowDefaultInfo = (row) => {
+  const key = rowKey(row);
+  const entry = getCatalogEntry(key);
+  if (!entry || !row.settingControl) return null;
+  const value = String(getSettingControlValue(row.settingControl) ?? "");
+  return { row, key, entry, atDefault: value === String(entry.defaultValue) };
+};
+
+const settingsAtDefault = () =>
+  settingRows()
+    .map(rowDefaultInfo)
+    .filter((info) => info && info.atDefault);
+
+const refreshDefaultsCount = () => {
+  if (!dom.removeDefaultsCount) return;
+  const count = settingsAtDefault().length;
+  dom.removeDefaultsCount.textContent = String(count);
+  if (dom.removeDefaultsBtn) {
+    dom.removeDefaultsBtn.setAttribute("aria-disabled", String(count === 0));
+    dom.removeDefaultsBtn.classList.toggle("disabled", count === 0);
+  }
+  if (dom.resetAllBtn) {
+    const none = settingRows().length === 0;
+    dom.resetAllBtn.setAttribute("aria-disabled", String(none));
+    dom.resetAllBtn.classList.toggle("disabled", none);
+  }
+};
+
+const askConfirmation = ({ body, items = [], onConfirm }) => {
+  if (!dom.confirmModal || typeof bootstrap === "undefined") return;
+  dom.confirmBody.textContent = body;
+  dom.confirmList.textContent = "";
+  items.forEach((text) => {
+    const item = document.createElement("li");
+    item.textContent = text;
+    dom.confirmList.append(item);
+  });
+  ui.confirm = onConfirm;
+  bootstrap.Modal.getOrCreateInstance(dom.confirmModal).show();
+};
+
+const initBulkSettingActions = () => {
+  dom.removeDefaultsBtn?.addEventListener("click", () => {
+    const found = settingsAtDefault();
+    if (!found.length) return;
+    askConfirmation({
+      body: translate(
+        "template.editor.confirm_remove_defaults",
+        "These settings hold their plugin default value, so the template adds nothing by setting them. Remove them from the template?",
+      ),
+      items: found.map((info) => info.key),
+      onConfirm: () => found.forEach((info) => removeSettingRow(info.row)),
+    });
+  });
+  dom.resetAllBtn?.addEventListener("click", () => {
+    const rows = settingRows().map(rowDefaultInfo).filter(Boolean);
+    if (!rows.length) return;
+    askConfirmation({
+      body: translate(
+        "template.editor.confirm_reset_all",
+        "Put every setting back to its plugin default value? The values you typed are replaced.",
+      ),
+      items: rows.filter((info) => !info.atDefault).map((info) => info.key),
+      onConfirm: () => {
+        rows.forEach((info) =>
+          updateSettingControl(info.row.settingControl, {
+            entry: info.entry,
+            value: info.entry.defaultValue,
+          }),
+        );
+        refreshDefaultsCount();
+        runTranslations();
+      },
+    });
+  });
+  dom.confirmOk?.addEventListener("click", () => {
+    const action = ui.confirm;
+    ui.confirm = null;
+    bootstrap.Modal.getOrCreateInstance(dom.confirmModal).hide();
+    if (typeof action === "function") action();
+  });
+  // Values change without any structural event: keep the count current.
+  let queued = false;
+  const queueCount = () => {
+    if (queued) return;
+    queued = true;
+    window.requestAnimationFrame(() => {
+      queued = false;
+      refreshDefaultsCount();
+    });
+  };
+  dom.settingsList.addEventListener("input", queueCount);
+  dom.settingsList.addEventListener("change", queueCount);
+};
+
+/* ---- Steps: undo (TE-4) ------------------------------------------------------------------ */
+
+const captureSteps = () =>
+  Array.from(dom.stepsList.querySelectorAll(".step-card")).map((card) => ({
+    title: card.querySelector(".step-title")?.value || "",
+    subtitle: card.querySelector(".step-subtitle")?.value || "",
+    settings: getStepSettings(card),
+    configs: getStepConfigs(card),
+  }));
+
+// Remember the steps as they are, just before a change of theirs. Called by every site that changes
+// them; the same snapshot twice in a row is kept once.
+const pushStepHistory = () => {
+  if (!stepHistory.enabled) return;
+  const snapshot = JSON.stringify(captureSteps());
+  const stack = stepHistory.stack;
+  if (stack[stack.length - 1] === snapshot) return;
+  stack.push(snapshot);
+  if (stack.length > STEP_HISTORY_LIMIT) stack.shift();
+  refreshStepsToolbar();
+};
+
+const restoreSteps = (steps) => {
+  const wasEnabled = stepHistory.enabled;
+  stepHistory.enabled = false;
+  dom.stepsList.innerHTML = "";
+  settingAssignments.clear();
+  configAssignments.clear();
+  state.stepCounter = 0;
+  // A setting deleted since the snapshot must not come back inside a step.
+  const present = new Set(getSettingKeys());
+  steps.forEach((step) =>
+    createStepCard({
+      title: step.title,
+      subtitle: step.subtitle,
+      settings: (step.settings || []).filter((key) => present.has(key)),
+      configs: step.configs || [],
+    }),
+  );
+  refreshStepOptions();
+  reindexSteps();
+  stepHistory.enabled = wasEnabled;
+};
+
+const undoStepChange = () => {
+  const current = JSON.stringify(captureSteps());
+  let snapshot = stepHistory.stack.pop();
+  while (snapshot !== undefined && snapshot === current) {
+    snapshot = stepHistory.stack.pop();
+  }
+  if (snapshot !== undefined) {
+    restoreSteps(JSON.parse(snapshot));
+    if (dom.stepsFindCount) {
+      dom.stepsFindCount.textContent = translate(
+        "template.editor.steps_undone",
+        "Step change undone.",
+      );
+    }
+  }
+  refreshStepsToolbar();
+};
+
+const refreshStepsToolbar = () => {
+  if (dom.stepsUndo) dom.stepsUndo.disabled = stepHistory.stack.length === 0;
+  if (dom.stepsTools) {
+    dom.stepsTools.hidden =
+      dom.stepsList.querySelectorAll(".step-card").length === 0 &&
+      stepHistory.stack.length === 0;
+  }
+};
+
+/* ---- Steps: find (TE-4) ------------------------------------------------------------------ */
+
+const applyStepsFind = () => {
+  if (!dom.stepsFind) return;
+  const query = dom.stepsFind.value.trim().toLowerCase();
+  const cards = Array.from(dom.stepsList.querySelectorAll(".step-card"));
+  let hits = 0;
+  cards.forEach((card) => {
+    const haystack = [
+      card.querySelector(".step-title")?.value || "",
+      card.querySelector(".step-subtitle")?.value || "",
+      ...getStepSettings(card),
+      ...getStepConfigs(card),
+    ]
+      .join("\n")
+      .toLowerCase();
+    const miss = Boolean(query) && !haystack.includes(query);
+    card.classList.toggle("tpe-step-miss", miss);
+    if (!miss) hits += 1;
+  });
+  if (dom.stepsFindCount) {
+    dom.stepsFindCount.textContent = query
+      ? translate(
+          "template.editor.steps_find_count",
+          "{{count}} of {{total}} steps match",
+          { count: hits, total: cards.length },
+        )
+      : "";
+  }
+};
+
+/* ---- Steps: where each setting sits, and what is in no step (TE-4) ----------------------- */
+
+const stepChoiceLabel = (card, index) => {
+  const untitled = translate(
+    "template.editor.step_default_title",
+    "Untitled step",
+  );
+  const title = card.querySelector(".step-title")?.value.trim();
+  return `${index + 1}. ${title || untitled}`;
+};
+
+const fillStepSelect = (select, cards, { placeholder = "" } = {}) => {
+  const previous = select.value;
+  select.textContent = "";
+  const none = document.createElement("option");
+  none.value = "";
+  none.textContent = placeholder;
+  select.append(none);
+  cards.forEach((card, index) => {
+    const option = document.createElement("option");
+    option.value = card.dataset.stepId;
+    option.textContent = stepChoiceLabel(card, index);
+    select.append(option);
+  });
+  return previous;
+};
+
+const moveSettingToStep = (row, stepId) => {
+  const key = rowKey(row);
+  if (!key) return;
+  const current = settingAssignments.get(key) || "";
+  if (current === stepId) return;
+  pushStepHistory();
+  if (current) {
+    const owner = findStepCardById(current);
+    if (owner) removeSettingFromStep(owner, key);
+    else settingAssignments.delete(key);
+  }
+  if (stepId) {
+    const card = findStepCardById(stepId);
+    if (card) {
+      assignSettingToStep(card, key, { skipRefresh: true, skipSummary: true });
+    }
+  }
+  refreshStepOptions();
+  updateSummary();
+};
+
+const unassignedEntries = () => [
+  ...getSettingKeys()
+    .filter((key) => !settingAssignments.has(key))
+    .map((key) => ({ id: `s:${key}`, kind: "setting", ref: key, text: key })),
+  ...getConfigDescriptors()
+    .filter(({ ref }) => !configAssignments.has(ref))
+    .map(({ ref, display }) => ({
+      id: `c:${ref}`,
+      kind: "config",
+      ref,
+      text: display,
+    })),
+];
+
+const refreshUnassigned = (cards) => {
+  if (!dom.unassigned) return;
+  const entries = unassignedEntries();
+  const ids = new Set(entries.map((entry) => entry.id));
+  Array.from(ui.picked).forEach((id) => {
+    if (!ids.has(id)) ui.picked.delete(id);
+  });
+  // With no step there is nowhere to move them to, and every setting would be listed.
+  dom.unassigned.hidden = !(cards.length && entries.length);
+  if (dom.unassignedCount)
+    dom.unassignedCount.textContent = String(entries.length);
+  if (dom.unassignedList) {
+    dom.unassignedList.textContent = "";
+    entries.forEach((entry, index) => {
+      const item = document.createElement("li");
+      const label = document.createElement("label");
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      box.className = "form-check-input mt-0";
+      box.value = entry.id;
+      box.id = `steps-unassigned-${index}`;
+      box.checked = ui.picked.has(entry.id);
+      const icon = document.createElement("i");
+      icon.className = `bx ${entry.kind === "setting" ? "bx-slider" : "bx-file-blank"}`;
+      icon.setAttribute("aria-hidden", "true");
+      const text = document.createElement("span");
+      text.textContent = entry.text;
+      label.append(box, icon, text);
+      item.append(label);
+      dom.unassignedList.append(item);
+    });
+  }
+  if (dom.unassignedTarget) {
+    const previous = fillStepSelect(dom.unassignedTarget, cards, {
+      placeholder: translate(
+        "template.editor.unassigned_pick_step",
+        "Choose a step",
+      ),
+    });
+    if (cards.some((card) => card.dataset.stepId === previous)) {
+      dom.unassignedTarget.value = previous;
+    }
+  }
+  refreshUnassignedButton();
+};
+
+const refreshUnassignedButton = () => {
+  if (!dom.unassignedAssign) return;
+  dom.unassignedAssign.disabled = !(
+    ui.picked.size && dom.unassignedTarget?.value
+  );
+};
+
+const refreshStepChoices = () => {
+  const cards = Array.from(dom.stepsList.querySelectorAll(".step-card"));
+  settingRows().forEach((row) => {
+    const select = row.querySelector(".setting-step-select");
+    if (!select) return;
+    const key = rowKey(row);
+    const owner = key ? settingAssignments.get(key) || "" : "";
+    fillStepSelect(select, cards, {
+      placeholder: translate(
+        "template.editor.setting_step_none",
+        "Not in a step",
+      ),
+    });
+    select.value = cards.some((card) => card.dataset.stepId === owner)
+      ? owner
+      : "";
+    select.disabled = !key;
+    select.closest(".setting-step").hidden = cards.length === 0;
+  });
+  refreshUnassigned(cards);
+  refreshStepsToolbar();
+};
+
+const initStepsTools = () => {
+  dom.stepsUndo?.addEventListener("click", undoStepChange);
+  dom.stepsFind?.addEventListener("input", applyStepsFind);
+  // Enter in the find box must not submit the form.
+  dom.stepsFind?.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") event.preventDefault();
+  });
+  dom.unassignedList?.addEventListener("change", (event) => {
+    const box = event.target.closest('input[type="checkbox"]');
+    if (!box) return;
+    if (box.checked) ui.picked.add(box.value);
+    else ui.picked.delete(box.value);
+    refreshUnassignedButton();
+  });
+  dom.unassignedTarget?.addEventListener("change", refreshUnassignedButton);
+  dom.unassignedAssign?.addEventListener("click", () => {
+    const card = findStepCardById(dom.unassignedTarget?.value);
+    if (!card || !ui.picked.size) return;
+    pushStepHistory();
+    Array.from(ui.picked).forEach((id) => {
+      const ref = id.slice(2);
+      if (id.startsWith("s:")) {
+        assignSettingToStep(card, ref, {
+          skipRefresh: true,
+          skipSummary: true,
+        });
+      } else {
+        assignConfigToStep(card, ref, { skipRefresh: true, skipSummary: true });
+      }
+    });
+    ui.picked.clear();
+    refreshStepOptions();
+    updateSummary();
+  });
+};
+
+/* ---- Autosave draft (TE-3) --------------------------------------------------------------- */
+
+// What a draft never keeps: a custom config body, and the value of a setting that holds a secret.
+// Local storage is readable by every script of the origin, so the draft holds the structure only.
+const SECRET_KEY_PATTERN =
+  /PASSWORD|PASSWD|SECRET|TOKEN|PRIVATE|CREDENTIAL|API_?KEY/i;
+const DRAFT_INTERVAL_MS = 10000;
+const draft = {
+  baseline: "",
+  last: "",
+  paused: false,
+  timer: 0,
+  pending: null,
+  original: { settings: {}, configs: [] },
+};
+
+const isSecretSetting = (key) =>
+  getCatalogEntry(key)?.typeLower === "password" ||
+  SECRET_KEY_PATTERN.test(key);
+
+const draftStorageKey = () =>
+  `bw_tpl_draft:${ctx.editorMode === "edit" ? ctx.templateId || "" : "new"}`;
+
+// The editor as a draft: read straight from the page, with none of the checks that mark fields invalid.
+const readEditorDraft = () => {
+  const settings = {};
+  const redacted = [];
+  settingRows().forEach((row) => {
+    const key = rowKey(row);
+    if (!key) return;
+    if (isSecretSetting(key)) {
+      settings[key] = "";
+      redacted.push(key);
+      return;
+    }
+    settings[key] = row.settingControl
+      ? String(getSettingControlValue(row.settingControl) ?? "")
+      : "";
+  });
+  const configs = Array.from(dom.configsList.querySelectorAll(".config-row"))
+    .map((row) => ({
+      type: normalizeConfigType(row.querySelector(".config-type")?.value),
+      name: normalizeConfigName(row.querySelector(".config-name")?.value),
+    }))
+    .filter((config) => config.type && config.name);
+  return {
+    id: (dom.templateIdInput?.value || "").trim(),
+    name: (dom.templateNameInput?.value || "").trim(),
+    settings,
+    redacted,
+    steps: captureSteps(),
+    configs,
+  };
+};
+
+const readStoredDraft = () => {
+  try {
+    const stored = JSON.parse(window.localStorage.getItem(draftStorageKey()));
+    return stored && stored.v === 1 && stored.draft ? stored : null;
+  } catch (error) {
+    return null;
+  }
+};
+
+const writeStoredDraft = (value) => {
+  try {
+    window.localStorage.setItem(
+      draftStorageKey(),
+      JSON.stringify({ v: 1, at: Date.now(), draft: value }),
+    );
+    return true;
+  } catch (error) {
+    // Storage full or off (private window): the draft is a convenience, never an error.
+    return false;
+  }
+};
+
+function clearTemplateDraft() {
+  try {
+    window.localStorage.removeItem(draftStorageKey());
+  } catch (error) {
+    // nothing stored, nothing to clear
+  }
+}
+
+const setAutosaveStatus = (kind, at = Date.now()) => {
+  if (!dom.autosave) return;
+  if (kind === "paused") {
+    dom.autosave.textContent = translate(
+      "template.editor.autosave_paused",
+      "Autosave paused: restore or discard the draft.",
+    );
+  } else if (kind === "saved") {
+    dom.autosave.textContent = translate(
+      "template.editor.autosave_at",
+      "Autosaved every 10 s · last save {{time}}",
+      {
+        time: new Date(at).toLocaleTimeString(
+          document.documentElement.lang || undefined,
+          { hour: "2-digit", minute: "2-digit", second: "2-digit" },
+        ),
+      },
+    );
+  } else {
+    dom.autosave.textContent = translate(
+      "template.editor.autosave_idle",
+      "Autosaved every 10 s · nothing to save yet",
+    );
+  }
+};
+
+const autosaveTick = () => {
+  if (draft.paused || state.isSaving || state.viewMode === "raw") return;
+  const current = readEditorDraft();
+  const json = JSON.stringify(current);
+  if (json === draft.last) return;
+  draft.last = json;
+  if (json === draft.baseline) {
+    // Back to the page as it was loaded: nothing left to recover.
+    clearTemplateDraft();
+    setAutosaveStatus("idle");
+    return;
+  }
+  if (writeStoredDraft(current)) setAutosaveStatus("saved");
+};
+
+// The draft in the editor again. A body or a secret value the draft did not keep comes back from the page as it was
+// loaded when the template and the name match, so restoring never blanks what is saved.
+const applyDraft = (value) => {
+  const original = draft.original;
+  const settings = {};
+  Object.entries(value.settings || {}).forEach(([key, setting]) => {
+    settings[key] =
+      (value.redacted || []).includes(key) && key in original.settings
+        ? original.settings[key]
+        : setting;
+  });
+  const configs = (value.configs || []).map((config) => {
+    const known = original.configs.find(
+      (item) => item.type === config.type && item.name === config.name,
+    );
+    return { ...config, data: known ? known.data || "" : "" };
+  });
+  loadTemplateIntoEditor({
+    id: ctx.editorMode === "edit" ? ctx.templateId : value.id,
+    name: value.name,
+    settings,
+    steps: value.steps,
+    configs,
+  });
+  const lost =
+    (value.redacted || []).filter((key) => !(key in original.settings)).length +
+    configs.filter((config) => !config.data).length;
+  showFeedback(
+    "info",
+    lost
+      ? translate(
+          "template.editor.draft_restored_partial",
+          "Draft restored. Config bodies and secret values are never kept in a draft: fill in the ones that are empty.",
+        )
+      : translate("template.editor.draft_restored", "Draft restored."),
+  );
+};
+
+const offerDraft = (stored) => {
+  if (!dom.draftModal || !dom.draftKv || typeof bootstrap === "undefined") {
+    return;
+  }
+  draft.paused = true;
+  draft.pending = stored;
+  setAutosaveStatus("paused");
+  const value = stored.draft;
+  const rows = [
+    [
+      translate("form.label.template_id", "Template ID"),
+      value.id || ctx.templateId || "—",
+    ],
+    [
+      translate("template.editor.summary_counts_settings", "Settings"),
+      String(Object.keys(value.settings || {}).length),
+    ],
+    [
+      translate("template.editor.summary_counts_configs", "Configs"),
+      String((value.configs || []).length),
+    ],
+    [
+      translate("template.editor.summary_counts_steps", "Steps"),
+      String((value.steps || []).length),
+    ],
+    [
+      translate("template.editor.draft_kept", "Kept in this browser"),
+      new Date(stored.at).toLocaleString(
+        document.documentElement.lang || undefined,
+      ),
+    ],
+  ];
+  dom.draftKv.textContent = "";
+  rows.forEach(([name, text]) => {
+    const dt = document.createElement("dt");
+    dt.textContent = name;
+    const dd = document.createElement("dd");
+    dd.textContent = text;
+    dom.draftKv.append(dt, dd);
+  });
+  const modal = bootstrap.Modal.getOrCreateInstance(dom.draftModal, {
+    backdrop: "static",
+    keyboard: false,
+  });
+  const settle = () => {
+    draft.paused = false;
+    draft.pending = null;
+    draft.last = JSON.stringify(readEditorDraft());
+    modal.hide();
+  };
+  dom.draftRestore.addEventListener("click", () => {
+    applyDraft(stored.draft);
+    settle();
+    setAutosaveStatus("saved", stored.at);
+  });
+  dom.draftDiscard.addEventListener("click", () => {
+    clearTemplateDraft();
+    settle();
+    setAutosaveStatus("idle");
+  });
+  modal.show();
+};
+
+const initDraft = () => {
+  if (!dom.autosave || !ctx.canEdit) return;
+  const template = ctx.template || {};
+  draft.original = {
+    settings: { ...(template.settings || {}) },
+    configs: (template.configs || []).map((config) => ({
+      type: normalizeConfigType(config.type),
+      name: normalizeConfigName(config.name),
+      data: config.data || "",
+    })),
+  };
+  draft.baseline = JSON.stringify(readEditorDraft());
+  draft.last = draft.baseline;
+  setAutosaveStatus("idle");
+  const stored = readStoredDraft();
+  if (stored && JSON.stringify(stored.draft) !== draft.baseline) {
+    offerDraft(stored);
+  } else if (stored) {
+    clearTemplateDraft();
+  }
+  draft.timer = window.setInterval(autosaveTick, DRAFT_INTERVAL_MS);
+  // A tab closed within the ten seconds still leaves its draft.
+  window.addEventListener("pagehide", autosaveTick);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") autosaveTick();
+  });
+};
+
+/* ---- Review > Easy mode preview (TE-2) --------------------------------------------------- */
+
+// What the page holds right now, as the Easy mode of a service made from it would walk it.
+const collectPreviewModel = () => {
+  const settings = new Map();
+  settingRows().forEach((row) => {
+    const key = rowKey(row);
+    if (!key) return;
+    settings.set(key, {
+      key,
+      entry: getCatalogEntry(key),
+      value: row.settingControl
+        ? String(getSettingControlValue(row.settingControl) ?? "")
+        : "",
+    });
+  });
+  const configs = new Map(
+    getConfigDescriptors().map((descriptor) => [descriptor.ref, descriptor]),
+  );
+  const steps = Array.from(dom.stepsList.querySelectorAll(".step-card")).map(
+    (card) => ({
+      title: card.querySelector(".step-title")?.value.trim() || "",
+      subtitle: card.querySelector(".step-subtitle")?.value.trim() || "",
+      settings: getStepSettings(card).filter((key) => settings.has(key)),
+      configs: getStepConfigs(card).filter((ref) => configs.has(ref)),
+    }),
+  );
+  const placed = new Set(steps.flatMap((step) => step.settings));
+  const placedConfigs = new Set(steps.flatMap((step) => step.configs));
+  return {
+    id: (dom.templateIdInput?.value || ctx.templateId || "").trim(),
+    settings,
+    configs,
+    steps,
+    free: {
+      settings: Array.from(settings.keys()).filter((key) => !placed.has(key)),
+      configs: Array.from(configs.keys()).filter(
+        (ref) => !placedConfigs.has(ref),
+      ),
+    },
+  };
+};
+
+const previewEntries = (model) => {
+  const entries = model.steps.map((step, index) => ({
+    free: false,
+    number: index + 1,
+    title:
+      step.title ||
+      translate("template.editor.step_default_title", "Untitled step"),
+    subtitle: step.subtitle,
+    settings: step.settings,
+    configs: step.configs,
+  }));
+  if (model.free.settings.length || model.free.configs.length) {
+    entries.push({
+      free: true,
+      number: 0,
+      title: translate("template.editor.unassigned_title", "Not in any step"),
+      subtitle: translate(
+        "template.editor.easy_free_sub",
+        "Settings the template sets outside a step, shown last.",
+      ),
+      settings: model.free.settings,
+      configs: model.free.configs,
+    });
+  }
+  return entries;
+};
+
+const settingsCountText = (count) =>
+  count === 1
+    ? translate("service.easy.settings_one", "{{count}} setting", { count })
+    : translate("service.easy.settings_other", "{{count}} settings", {
+        count,
+      });
+
+const previewField = (model, key, index) => {
+  const { entry, value } = model.settings.get(key);
+  const field = document.createElement("div");
+  field.className = "tpe-ez-f";
+  const label = document.createElement("label");
+  label.className = "form-label";
+  label.textContent = entry?.label || key;
+  const keyLine = document.createElement("span");
+  keyLine.className = "tpe-ez-key";
+  keyLine.textContent = key;
+  const control = createSettingControl({
+    entry,
+    value,
+    settingId: `tpe-ez-${index}`,
+    translate,
+  });
+  const primary = getSettingControlPrimary(control);
+  if (primary) {
+    primary.id = primary.id || `tpe-ez-${index}-value`;
+    label.setAttribute("for", primary.id);
+  }
+  field.append(label, keyLine, control.root);
+  if (entry?.description) {
+    const help = document.createElement("p");
+    help.className = "tpe-ez-help";
+    help.textContent = entry.description;
+    field.append(help);
+  }
+  const meta = document.createElement("div");
+  meta.className = "tpe-ez-meta";
+  if (entry) {
+    const def = document.createElement("span");
+    def.textContent = `${translate("template.editor.setting_selector_default", "Default")} `;
+    const code = document.createElement("code");
+    code.textContent =
+      entry.defaultValue === ""
+        ? translate("template.editor.easy_empty_value", "empty")
+        : entry.defaultValue;
+    def.append(code);
+    meta.append(def);
+  }
+  const tag = document.createElement("span");
+  tag.className = "tpe-ez-tag";
+  const tagIcon = document.createElement("i");
+  tagIcon.className = "bx bx-layer";
+  tagIcon.setAttribute("aria-hidden", "true");
+  tag.append(
+    tagIcon,
+    document.createTextNode(
+      translate("service.easy.tag_set", "Set by {{template}}", {
+        template:
+          model.id ||
+          translate("template.editor.easy_this_template", "This template"),
+      }),
+    ),
+  );
+  meta.append(tag);
+  field.append(meta);
+  return field;
+};
+
+const renderEasyPreview = (container, model, current) => {
+  container.textContent = "";
+  const note = document.createElement("div");
+  note.className = "alert alert-info tpe-ez-note";
+  note.setAttribute("role", "note");
+  const noteIcon = document.createElement("i");
+  noteIcon.className = "bx bx-info-circle";
+  noteIcon.setAttribute("aria-hidden", "true");
+  const noteText = document.createElement("div");
+  noteText.textContent = translate(
+    "template.editor.easy_note",
+    "What people see in the Easy mode when they create a service with this template. The fields are not editable here.",
+  );
+  note.append(noteIcon, noteText);
+  container.append(note);
+  const entries = previewEntries(model);
+  if (!entries.length) {
+    const empty = document.createElement("p");
+    empty.className = "tpe-ez-empty";
+    empty.textContent = translate(
+      "template.editor.easy_empty",
+      "No step yet. Add steps in the Steps tab: the Easy mode shows them to people who create a service with this template.",
+    );
+    container.append(empty);
+    return 0;
+  }
+  const index = Math.min(Math.max(current, 0), entries.length - 1);
+  const entry = entries[index];
+  const split = document.createElement("div");
+  split.className = "tpe-ez-split";
+  const nav = document.createElement("ol");
+  nav.className = "tpe-ez-nav";
+  nav.setAttribute(
+    "aria-label",
+    translate("template.editor.easy_steps_label", "Steps of the Easy mode"),
+  );
+  entries.forEach((item, position) => {
+    const li = document.createElement("li");
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "tpe-ez-step";
+    button.dataset.tpeEzStep = String(position);
+    if (position === index) button.setAttribute("aria-current", "step");
+    const number = document.createElement("span");
+    number.className = `tpe-ez-n${item.free ? " is-free" : ""}`;
+    number.setAttribute("aria-hidden", "true");
+    if (item.free) {
+      const freeIcon = document.createElement("i");
+      freeIcon.className = "bx bx-category";
+      number.append(freeIcon);
+    } else {
+      number.textContent = String(item.number);
+    }
+    const text = document.createElement("span");
+    text.className = "tpe-ez-step-text";
+    const title = document.createElement("span");
+    title.className = "tpe-ez-step-title";
+    title.textContent = item.title;
+    const chip = document.createElement("span");
+    chip.className = "tpe-ez-chip";
+    chip.textContent = settingsCountText(item.settings.length);
+    text.append(title, chip);
+    button.append(number, text);
+    li.append(button);
+    nav.append(li);
+  });
+  const card = document.createElement("section");
+  card.className = "tpe-ez-card";
+  const head = document.createElement("div");
+  head.className = "tpe-ez-head";
+  const headNumber = document.createElement("span");
+  headNumber.className = `tpe-ez-n${entry.free ? " is-free" : ""}`;
+  headNumber.setAttribute("aria-hidden", "true");
+  if (entry.free) {
+    const freeIcon = document.createElement("i");
+    freeIcon.className = "bx bx-category";
+    headNumber.append(freeIcon);
+  } else {
+    headNumber.textContent = String(entry.number);
+  }
+  const headText = document.createElement("div");
+  const headTitle = document.createElement("span");
+  headTitle.className = "tpe-ez-head-title";
+  headTitle.textContent = entry.title;
+  const headSub = document.createElement("span");
+  headSub.className = "tpe-ez-head-sub";
+  headSub.textContent = entry.subtitle || "";
+  headText.append(headTitle, headSub);
+  const pager = document.createElement("span");
+  pager.className = "tpe-ez-pn";
+  pager.setAttribute("role", "group");
+  pager.setAttribute(
+    "aria-label",
+    translate("template.editor.easy_step_of", "Step {{current}} of {{total}}", {
+      current: index + 1,
+      total: entries.length,
+    }),
+  );
+  [
+    [index - 1, "bx-chevron-left", "step.previous", "Previous"],
+    [index + 1, "bx-chevron-right", "step.next", "Next"],
+  ].forEach(([target, icon, key, fallback], position) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "btn btn-sm btn-outline-primary";
+    button.disabled = target < 0 || target >= entries.length;
+    button.dataset.tpeEzStep = String(target);
+    const glyph = document.createElement("i");
+    glyph.className = `bx ${icon}`;
+    glyph.setAttribute("aria-hidden", "true");
+    const label = document.createElement("span");
+    label.textContent = translate(key, fallback);
+    if (position === 0) button.append(glyph, label);
+    else button.append(label, glyph);
+    pager.append(button);
+  });
+  head.append(headNumber, headText, pager);
+  const body = document.createElement("div");
+  body.className = "tpe-ez-body";
+  // Disabled as a whole: people see the fields, they do not change them from here.
+  const fields = document.createElement("fieldset");
+  fields.className = "tpe-ez-grid";
+  fields.disabled = true;
+  const legend = document.createElement("legend");
+  legend.className = "visually-hidden";
+  legend.textContent = translate(
+    "template.editor.easy_fields_legend",
+    "Settings of this step (preview)",
+  );
+  fields.append(legend);
+  entry.settings.forEach((key, position) =>
+    fields.append(previewField(model, key, `${index}-${position}`)),
+  );
+  if (!entry.settings.length) {
+    const none = document.createElement("p");
+    none.className = "tpe-ez-help";
+    none.textContent = translate(
+      "template.editor.easy_no_settings",
+      "This step holds no setting.",
+    );
+    fields.append(none);
+  }
+  body.append(fields);
+  if (entry.configs.length) {
+    const configs = document.createElement("div");
+    configs.className = "tpe-ez-configs";
+    const lead = document.createElement("span");
+    lead.textContent = translate(
+      "template.editor.easy_configs",
+      "Configs applied in this step",
+    );
+    configs.append(lead);
+    entry.configs.forEach((ref) => {
+      const code = document.createElement("code");
+      code.textContent = model.configs.get(ref)?.display || ref;
+      configs.append(code);
+    });
+    body.append(configs);
+  }
+  card.append(head, body);
+  split.append(nav, card);
+  container.append(split);
+  return entries.length;
+};
+
+const refreshEasyPreview = () => {
+  if (!dom.easyPreview || dom.easyPreview.hidden) return;
+  renderEasyPreview(dom.easyPreview, collectPreviewModel(), ui.easyStep);
+};
+
+const selectReviewView = (view, { focus = false } = {}) => {
+  ui.reviewView = view === "easy" ? "easy" : "summary";
+  const easy = ui.reviewView === "easy";
+  if (dom.reviewSummary) dom.reviewSummary.hidden = easy;
+  if (dom.easyPreview) dom.easyPreview.hidden = !easy;
+  document.querySelectorAll("[data-tpe-rv]").forEach((tab) => {
+    const on = tab.dataset.tpeRv === ui.reviewView;
+    tab.classList.toggle("active", on);
+    tab.setAttribute("aria-selected", String(on));
+    tab.tabIndex = on ? 0 : -1;
+    if (on && focus) tab.focus();
+  });
+  if (easy) refreshEasyPreview();
+};
+
+const initReviewViews = () => {
+  const tabs = Array.from(document.querySelectorAll("[data-tpe-rv]"));
+  tabs.forEach((tab) => {
+    tab.addEventListener("click", () => selectReviewView(tab.dataset.tpeRv));
+    tab.addEventListener("keydown", (event) => {
+      if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+      event.preventDefault();
+      const next = tabs[(tabs.indexOf(tab) + 1) % tabs.length];
+      selectReviewView(next.dataset.tpeRv, { focus: true });
+    });
+  });
+  dom.easyPreview?.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-tpe-ez-step]");
+    if (!button || button.disabled) return;
+    ui.easyStep = Number(button.dataset.tpeEzStep);
+    refreshEasyPreview();
+    dom.easyPreview
+      .querySelector(`.tpe-ez-step[data-tpe-ez-step="${ui.easyStep}"]`)
+      ?.focus();
+  });
+};
+
+/* ---- Header block ------------------------------------------------------------------------ */
+
+// The Review "Edit" button of the header: the ID is read-only once the template exists, so land on the name.
+const goToHeader = () => {
+  const target =
+    dom.templateIdInput && !dom.templateIdInput.readOnly
+      ? dom.templateIdInput
+      : dom.templateNameInput;
+  if (!target) return;
+  target.scrollIntoView({ behavior: scrollMode(), block: "center" });
+  target.focus({ preventScroll: true });
+};
+
 const initTemplateEditor = () => {
   if (!dom.form) return;
   setupThemeSync();
@@ -5247,6 +6712,18 @@ const initTemplateEditor = () => {
   initializeViewMode();
   formatSummaryDates();
   initEditorTabs();
+  initPluginNav();
+  initQuickAdd();
+  initBulkSettingActions();
+  initStepsTools();
+  initReviewViews();
+  refreshStepChoices();
+  refreshPluginNav();
+  refreshDefaultsCount();
+  // From here on a change to the steps is an undo step; loading the template was not one.
+  stepHistory.enabled = true;
+  refreshStepsToolbar();
+  initDraft();
 };
 
 initTemplateEditor();
