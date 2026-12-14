@@ -7,6 +7,7 @@ the jobs do in production. A body given as a list is sent chunked, with no Conte
 A route may also be a callable taking the request headers and returning that tuple.
 """
 
+import socket
 import ssl
 import threading
 from datetime import datetime, timedelta, timezone
@@ -49,6 +50,54 @@ def _self_signed(tmp_path):
     return cert_path, key_path
 
 
+class _Server(ThreadingHTTPServer):
+    """A server whose request threads are tracked, so `stop` can end every one of them.
+
+    The stock server leaves its daemon request threads (and the keep-alive connections they sit on)
+    running after `server_close`; one still writing to stderr when the interpreter finalizes aborts
+    the whole run.
+    """
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._guard = threading.Lock()
+        self._connections = []
+        self._request_threads = []
+        self.serving = None
+
+    def get_request(self):
+        connection, address = super().get_request()
+        with self._guard:
+            self._connections.append(connection)
+        return connection, address
+
+    def process_request(self, request, client_address):
+        thread = threading.Thread(target=self.process_request_thread, args=(request, client_address), daemon=True)
+        with self._guard:
+            self._request_threads.append(thread)
+        thread.start()
+
+    def start(self):
+        self.serving = threading.Thread(target=self.serve_forever, daemon=True)
+        self.serving.start()
+
+    def stop(self):
+        """Stop accepting, drop every open connection, join every thread; return the ones that did not end."""
+        self.shutdown()
+        self.server_close()
+        with self._guard:
+            connections, threads = list(self._connections), list(self._request_threads)
+        for connection in connections:
+            try:
+                connection.shutdown(socket.SHUT_RDWR)
+            except OSError:
+                pass  # already closed by the handler or the client
+        threads.append(self.serving)
+        for thread in threads:
+            thread.join(timeout=5)
+        return [thread for thread in threads if thread.is_alive()]
+
+
 class UrlServer:
     def __init__(self, tmp_path):
         self.routes = {}
@@ -78,14 +127,14 @@ class UrlServer:
                 pass
 
         Handler.protocol_version = "HTTP/1.1"
-        self._http = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-        self._https = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self._http = _Server(("127.0.0.1", 0), Handler)
+        self._https = _Server(("127.0.0.1", 0), Handler)
         self.cert_path, key_path = _self_signed(tmp_path)
         context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         context.load_cert_chain(self.cert_path, key_path)
         self._https.socket = context.wrap_socket(self._https.socket, server_side=True)
         for server in (self._http, self._https):
-            threading.Thread(target=server.serve_forever, daemon=True).start()
+            server.start()
 
     def http(self, path):
         return f"http://127.0.0.1:{self._http.server_address[1]}{path}"
@@ -94,9 +143,8 @@ class UrlServer:
         return f"https://127.0.0.1:{self._https.server_address[1]}{path}"
 
     def close(self):
-        for server in (self._http, self._https):
-            server.shutdown()
-            server.server_close()
+        stuck = [thread for server in (self._http, self._https) for thread in server.stop()]
+        assert not stuck, f"test server threads still running: {stuck}"
 
 
 @pytest.fixture

@@ -32,6 +32,8 @@ def test_dump_routines_follow_server_and_client(engine, maria_client, routines, 
     runner = Mock(return_value=SimpleNamespace(stdout=b"SQL", stderr=b"", returncode=0))
     monkeypatch.setattr(backup, "run", runner)
     monkeypatch.setattr(backup, "mysql_client_command", lambda _: ("mariadb-dump" if maria_client else "mysqldump", maria_client))
+    # The real probe runs `<bin> --version`, so a host whose `mysqldump` is MariaDB's would turn the Oracle case into a MariaDB one.
+    monkeypatch.setattr(backup, "mysql_client_info", lambda _command, _maria_client: (maria_client, False))
     db = SimpleNamespace(database_uri=f"{engine}://user:password@localhost/data", sql_engine=db.sql_engine)
     _, archive = backup.backup_database(datetime.now().astimezone(), db, tmp_path)
     cmd = runner.call_args.args[0]
