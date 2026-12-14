@@ -1,0 +1,77 @@
+src/common/utils/letsencrypt_consistency.py
+  s_e32386f536fb79::t_f93bd3dd88092d 18
+  s_e32386f536fb79::t_d8b606319a37b7 282-283,285-286
+  s_e32386f536fb79::t_ad198d47801d5e 303-366
+  s_e32386f536fb79::t_3299223646848f 559-567,578-579,609-610,632-633
+src/common/core/letsencrypt/jobs/certbot-new.py
+  s_e32386f536fb79::t_378a9a23c4769a 1041-1043
+  s_e32386f536fb79::t_415f70eeee8619 1066,1068-1077
+src/common/core/letsencrypt/jobs/certbot-renew.py
+  s_e32386f536fb79::t_ade398b853dc74 237-239
+tests/unit/letsencrypt/test_resume_partial_renewal.py
+  s_e32386f536fb79::t_c38ad0d70c9cbe 203,207-223
+tests/unit/letsencrypt/test_hook_interpreter_refresh.py
+  s_e32386f536fb79::t_efae7517f3ceab 1-112
+tests/unit/letsencrypt/test_registration_fallback.py
+  s_3d8a9ecb3af073::t_8a81011423c0d0 85
+tests/unit/letsencrypt/test_delete_modal_stale_target.py
+  s_e32386f536fb79::t_7e30833fcaf98b 1-61
+tests/unit/letsencrypt/test_forced_renewal_keeps_current_certificate.py
+  s_e32386f536fb79::t_3f7ec2a53cbaec 326
+  s_3d8a9ecb3af073::t_8a81011423c0d0 327
+  s_e32386f536fb79::t_139b2b39a7162e 1-325,328-331
+tests/unit/letsencrypt/test_acme_passthrough.py
+  s_9b24abaeee57af::t_c68ccf0c9b7184 74,97-99,101,186-189
+  s_3859f811115fa8::t_d80305f799892f 190-191
+src/common/core/letsencrypt/jobs/certbot_concurrency.py
+  s_e32386f536fb79::t_940038cd12136a 5,7,12,28-34,40-41,58-59,489-490,505-506,518-519,545-613,623-629,631-632,635-640,642-643,648
+src/common/core/letsencrypt/jobs/letsencrypt_utils.py
+  s_e32386f536fb79::t_d2ba83521371cf 494-495
+  s_e32386f536fb79::t_36b4a72fbfc61c 453
+  s_e32386f536fb79::t_7b4cf89f654722 17
+src/common/core/letsencrypt/ui/blueprints/static/js/main.js
+  s_e32386f536fb79::t_fb5e7b3385010d 109-110
+src/common/core/letsencrypt/letsencrypt.lua
+  s_3859f811115fa8::t_a441c3f0e980e4 293,307-308
+  s_3859f811115fa8::t_7f7145094d4fb1 309-310
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "84e887cc55ffffbc8b7c57c99dc62b914f043d80",
+  "prompts": {},
+  "sessions": {
+    "s_3859f811115fa8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7477466a-f3f8-4712-8299-27cc9d4921f6",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_3d8a9ecb3af073": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5860b7d4-4029-42a9-a2fb-a6f125d83fbe",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_9b24abaeee57af": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "19f67d8b-4eb2-4569-b820-973928a4d27b",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_e32386f536fb79": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e8376785-6b15-4601-8990-ca53b4db95c5",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
