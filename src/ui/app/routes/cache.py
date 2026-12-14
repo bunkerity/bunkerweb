@@ -1,10 +1,12 @@
 from io import BytesIO
 from json import JSONDecodeError, loads
+from urllib.parse import unquote
 
 from flask import Blueprint, Response, redirect, render_template, request, send_file, url_for
-from flask_login import login_required
+from flask_login import current_user, login_required
 from werkzeug.utils import secure_filename
 
+from common_utils import is_sensitive_job_cache_file  # type: ignore
 from app.dependencies import API_CLIENT, BW_CONFIG
 from app.i18n import translated
 from app.api_client import ApiClientError, ApiUnavailableError
@@ -45,15 +47,34 @@ def cache_view(service: str, plugin_id: str, job_name: str, file_name: str):
     else:
         file_name = secure_filename(file_name)
 
+    # Super administrators only (`admin`, not an assigned admin role). The UI reaches the API with the admin API_TOKEN, so
+    # the API cannot tell who is looking: decide here, on the normalised name, before the API is asked at all.
+    super_admin = bool(current_user.admin)
+    if not super_admin and is_sensitive_job_cache_file(file_name, plugin_id, job_name):
+        return Response("Forbidden", status=403)
+
     download = request.args.get("download", False)
 
     try:
         if download:
             resp = API_CLIENT.get_cache_file(service, plugin_id, job_name, file_name, download=True)
+            # The API looks the row up with the database collation, so it may carry other spellings than the request (case,
+            # trailing spaces): decide again on the stored names it reports, before any byte leaves.
+            if not super_admin and is_sensitive_job_cache_file(
+                unquote(resp.headers.get("X-BW-Cache-File", file_name)),
+                unquote(resp.headers.get("X-BW-Cache-Plugin", plugin_id)),
+                unquote(resp.headers.get("X-BW-Cache-Job", job_name)),
+            ):
+                return Response("Forbidden", status=403)
             return send_file(BytesIO(resp.content), as_attachment=True, download_name=file_name)
 
         data = API_CLIENT.get_cache_file(service, plugin_id, job_name, file_name)
-        cache_content = data.get("file", {}).get("data", "")
+        cache_file = data.get("file", {})
+        if not super_admin and is_sensitive_job_cache_file(
+            cache_file.get("file_name", file_name), cache_file.get("plugin", plugin_id), cache_file.get("job_name", job_name)
+        ):
+            return Response("Forbidden", status=403)
+        cache_content = cache_file.get("data", "")
         return render_template("cache_view.html", cache_file=cache_content)
     except ApiClientError as e:
         if e.status_code == 404:

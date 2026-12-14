@@ -104,6 +104,16 @@ class TestJobCache:
         assert jdb.get_job_cache_file("testjob", "f.txt", plugin_id="wrong") is None
         assert jdb.get_job_cache_file("testjob", "f.txt", plugin_id="general") == b"v1"
 
+    def test_get_job_cache_file_info_carries_the_stored_names(self, jdb):
+        # Callers that gate on the name (the API cache route) classify these, not the spelling they asked with:
+        # a case-insensitive collation resolves variants to the stored row.
+        jdb.upsert_job_cache(None, "a.txt", b"payload", job_name="testjob", checksum="c1")
+        for kwargs in ({}, {"plugin_id": "general"}):
+            for data_kwargs in ({"with_data": True}, {"with_data": False}):
+                info = jdb.get_job_cache_file("testjob", "a.txt", with_info=True, **data_kwargs, **kwargs)
+                assert (info["file_name"], info["job_name"], info["plugin_id"]) == ("a.txt", "testjob", "general")
+        assert jdb.get_job_cache_file("testjob", "a.txt", with_info=False, with_data=True) == b"payload"
+
     def test_delete_job_cache(self, jdb):
         jdb.upsert_job_cache(None, "f.txt", b"v1", job_name="testjob", checksum="c1")
         assert jdb.delete_job_cache("f.txt", job_name="testjob") == ""

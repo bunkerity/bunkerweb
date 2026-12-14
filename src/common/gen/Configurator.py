@@ -23,6 +23,7 @@ from modsecurity_audit import validate_audit_log_settings  # type: ignore
 from common_utils import (  # type: ignore
     bytes_hash,
     create_plugin_tar_gz,
+    has_embedded_newline,
     normalize_check_value,
     normalize_list_value,
     normalize_select_value,
@@ -585,17 +586,6 @@ class Configurator:
                     f"Server name {name} is not written in its canonical form, use {canonical}: another spelling never matches the Host header"
                 )
 
-    @staticmethod
-    def __has_embedded_newline(value: str, setting_type: Optional[str]) -> bool:
-        # variables.env is line-oriented: Templator writes "KEY=VALUE\n" and load_variables reads
-        # every schema-known key back, so a value carrying its own newline defines a second
-        # setting. Settings of type "file" hold PEM data and are exempt, and trailing newlines
-        # stay valid because a Kubernetes ConfigMap block scalar always leaves one.
-        if setting_type == "file":
-            return False
-        stripped = value.rstrip("\r\n")
-        return "\n" in stripped or "\r" in stripped
-
     def __check_var(self, variable: str) -> Tuple[bool, str, str]:
         value = self.__variables[variable]
         # MULTISITE=no
@@ -610,7 +600,7 @@ class Configurator:
             if not ok and not self.__ignore_regex_check:
                 return (False, f"value isn't a valid {where[real_var]['type']}", value)
 
-            if self.__has_embedded_newline(value, where[real_var].get("type")):
+            if has_embedded_newline(value, where[real_var].get("type")):
                 return False, f"value of {variable} contains a newline", value
 
             try:
@@ -638,7 +628,7 @@ class Configurator:
         if not ok and not self.__ignore_regex_check:
             return (False, f"value isn't a valid {where[real_var]['type']}", value)
 
-        if self.__has_embedded_newline(value, where[real_var].get("type")):
+        if has_embedded_newline(value, where[real_var].get("type")):
             return False, f"value of {variable} contains a newline", value
 
         try:

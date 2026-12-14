@@ -6,7 +6,7 @@ from typing import Any, Dict, List, Optional, Set, Tuple, Union
 
 from model import Global_values, Services, Services_settings, Settings, Template_settings  # type: ignore
 
-from common_utils import split_templates  # type: ignore
+from common_utils import has_embedded_newline, split_templates  # type: ignore
 
 from default_server import DEFAULT_SERVER_ID, DEFAULT_SERVER_METHOD, strip_default_server_unless_alone  # type: ignore
 
@@ -79,6 +79,10 @@ class DatabaseConfigReadMixin(DatabaseMixinBase):
                             return False, f"not a valid {db_setting.type}"
                     else:
                         value = canonical
+                    # Judged on the stored form, like the Configurator does: variables.env is line-oriented, so a newline inside
+                    # the value would declare a second setting when the file is read back.
+                    if isinstance(value, str) and has_embedded_newline(value, db_setting.type):
+                        return False, "value contains a newline"
                     try:
                         regex_flags = DOTALL if db_setting.type == "file" else 0
                         if not self._ignore_regex_check and search(db_setting.regex, value_for_validation(db_setting.id, value), regex_flags) is None:
