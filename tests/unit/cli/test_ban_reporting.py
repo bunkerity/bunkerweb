@@ -13,6 +13,7 @@ revokes), so a persisted ban whose push failed is *recorded and converging*, not
 "failed" there would be a truthful sentence about the wrong model.
 """
 
+import json
 import sys
 from pathlib import Path
 from unittest.mock import Mock
@@ -154,6 +155,76 @@ class TestBansListingWasNotRegressed:
         ok, message = cli.bans()
         assert ok is False
         assert "Failed to retrieve ban information" in message
+
+
+class TestBansJson:
+    """`bwcli bans --json`: one JSON object grouped by source (database, instances, redis), no colours."""
+
+    BAN = {
+        "ip": "192.0.2.1",
+        "country": "unknown",
+        "date": 2,
+        "exp": 60,
+        "permanent": False,
+        "reason": "manual",
+        "service": "example.com",
+        "ban_scope": "service",
+        "kind": "ban",
+    }
+
+    def test_preserves_database_instance_and_redis_records_sorted_by_date(self):
+        older = dict(self.BAN, ip="2001:db8::1", date=1, kind="crowdsec_lease")
+        db = Mock()
+        db.get_bans.return_value = [self.BAN]
+        cli = _cli(db=db, apis=[Mock()])
+        cli.send_to_apis.return_value = True, {"instance": {"data": [self.BAN, older]}, "empty": {"data": []}}
+        redis = Mock()
+        redis.scan_iter.side_effect = [[b"bans_ip_192.0.2.2"], []]
+        redis.pipeline.return_value.execute.return_value = [json.dumps(dict(self.BAN, service="bwcli", ban_scope="global")), 30]
+        cli._CLI__redis = redis
+        ok, message = cli.bans(json_output=True)
+        assert ok
+        assert json.loads(message) == {
+            "database": [self.BAN],
+            "instance": [older, self.BAN],
+            "empty": [],
+            "redis": [dict(self.BAN, ip="192.0.2.2", service="bwcli", ban_scope="global", exp=30)],
+        }
+        assert "\x1b" not in message
+
+    def test_errors_are_bare_text_without_colours(self):
+        cli = _cli(apis=[Mock()])
+        cli.send_to_apis.return_value = False, None
+        ok, message = cli.bans(json_output=True)
+        assert ok is False
+        assert message == "Failed to retrieve ban information"
+        cli.send_to_apis.side_effect = RuntimeError("backend unavailable")
+        ok, message = cli.bans(json_output=True)
+        assert ok is False
+        assert message == "Failed to get bans: backend unavailable"
+
+    def test_a_source_that_fails_fails_the_whole_document(self):
+        db = Mock()
+        db.get_bans.side_effect = RuntimeError("db down")
+        cli = _cli(db=db, apis=[Mock()])
+        cli.send_to_apis.return_value = True, {"instance": {"data": []}}
+        ok, message = cli.bans(json_output=True)
+        assert ok is False
+        assert "db down" in message
+        cli = _cli(apis=[Mock()])
+        cli.send_to_apis.return_value = True, {"instance": {"data": []}}
+        cli._CLI__redis = Mock()
+        cli._CLI__redis.scan_iter.side_effect = RuntimeError("redis unavailable")
+        ok, message = cli.bans(json_output=True)
+        assert ok is False
+        assert "redis unavailable" in message
+
+    def test_the_formatted_listing_is_unchanged_without_the_flag(self):
+        cli = _cli(apis=[Mock()])
+        cli.send_to_apis.return_value = True, {"instance": {"data": [self.BAN]}}
+        ok, message = cli.bans()
+        assert ok
+        assert "BunkerWeb Ban List" in message
 
 
 if __name__ == "__main__":

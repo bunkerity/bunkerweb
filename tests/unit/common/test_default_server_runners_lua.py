@@ -95,6 +95,8 @@ local modules = {
     ["bunkerweb.clusterstore"] = {},
     ["bunkerweb.cachestore"] = { new = function() return { update = function() return true end } end },
     ["bunkerweb.logger"] = { new = function() return { log = function() end } end },
+    -- ngx.INFO is the string "INFO" in this harness, so the level that keeps INFO on is that same string.
+    ["ngx.errlog"] = { get_sys_filter_level = function() return "INFO" end },
     ["bunkerweb.datastore"] = {
         new = function()
             return {

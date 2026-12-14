@@ -1158,9 +1158,13 @@ class CLI(ApiCaller):
             kind = ban_kind(ban)
         return f"     {self.ICON_INFO} Kind: {'CrowdSec lease' if kind == 'crowdsec_lease' else 'ban'}\n"
 
-    def bans(self) -> Tuple[bool, str]:
-        """Get all bans from the system"""
+    def bans(self, json_output: bool = False) -> Tuple[bool, str]:
+        """Get all bans from the system, as a formatted listing or, with ``json_output``, as one JSON object per source."""
         servers = {}
+
+        def fail(message: str) -> Tuple[bool, str]:
+            # JSON mode: the bare message goes to stderr, no colours
+            return False, message if json_output else self.__format_error(message)
 
         # The database first: it is the source of truth, and it is the only source that still
         # answers when an instance has just restarted (empty shared dict) or is unreachable.
@@ -1168,17 +1172,19 @@ class CLI(ApiCaller):
             try:
                 servers["database"] = self.__db.get_bans()
             except BaseException as e:
+                if json_output:
+                    return fail(f"Failed to get bans from the database: {e}")
                 self.__logger.error(f"Failed to get bans from the database: {e}")
 
         try:
             ret, resp = self.send_to_apis("GET", "/bans", response=True)
         except BaseException as e:
-            return False, self.__format_error(f"Failed to get bans: {e}")
+            return fail(f"Failed to get bans: {e}")
         if not ret:
             if servers.get("database"):
                 resp = {}
             else:
-                return False, self.__format_error("Failed to retrieve ban information")
+                return fail("Failed to retrieve ban information")
 
         for k, v in resp.items():
             servers[k] = v.get("data", [])
@@ -1187,9 +1193,14 @@ class CLI(ApiCaller):
             try:
                 servers["redis"] = self.__collect_redis_bans("bans_ip_*", "global") + self.__collect_redis_bans("bans_service_*_ip_*", "service")
             except Exception as e:
+                if json_output:
+                    return fail(f"Failed to get bans from redis: {e}")
                 self.__logger.error(f"Failed to get bans from redis: {e}")
 
         servers = {k: sorted(v, key=itemgetter("date")) for k, v in servers.items()}
+
+        if json_output:
+            return True, dumps(servers)
 
         width = self.__adapt_display_width()
         cli_str = f"\n{self.BOLD}{self.BG_BLUE}{self.WHITE} BunkerWeb Ban List {self.RESET}\n"

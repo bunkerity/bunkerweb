@@ -174,3 +174,23 @@ def test_job_with_no_matching_release_only_reuses_eligible_cache(monkeypatch, ca
     assert code == (0 if cached and cached["tag_name"] == "v1.7.0-beta1" else 2)
     assert not any("Latest Version: \033[1;92m1.8" in call.args[0] for call in logger.warning.call_args_list)
     job.cache_file.assert_not_called()
+
+
+def test_job_alert_box_is_aligned_and_coloured(monkeypatch):
+    import re
+    from unicodedata import east_asian_width
+
+    get = Mock(return_value=response([release("v1.7.1")]))
+    code, logger, job = run_job(monkeypatch, get, current="1.7.0")
+    assert code == 0
+    warning_calls = [call.args[0] for call in logger.warning.call_args_list if "A NEW VERSION OF BUNKERWEB IS AVAILABLE" in call.args[0]]
+    assert len(warning_calls) == 1
+    box = warning_calls[0]
+    # stderr and docker logs keep the colours
+    assert "\033[1;91m" in box
+
+    clean_box = re.sub(r"\x1b\[[0-9;]*[a-zA-Z]", "", box)
+    assert "\x1b" not in clean_box
+    lines = clean_box.strip().split("\n")
+    widths = [sum(2 if east_asian_width(c) in ("F", "W") else 1 for c in line) for line in lines]
+    assert len(set(widths)) == 1, widths
