@@ -22,6 +22,9 @@ const sandbox = {window: {}, document: {}, bootstrap: {Tooltip: function () {}}}
 let render;
 const images = [];
 function element(selector) {
+  // The shared country cell arrives as one markup string (BWCountryFlag.html): read its flag src.
+  const markup = typeof selector === 'string' ? /<img[^>]* src="([^"]+)"/.exec(selector) : null;
+  if (markup) images.push(markup[1]);
   const item = {
     0: {}, val(value) { return arguments.length ? this : selector === '#base_flags_url' ? process.argv[3] : 'False'; },
     addClass() { return this; }, text() { return this; }, append() { return this; },

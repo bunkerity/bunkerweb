@@ -48,15 +48,28 @@ window.BWReportsDashboard = window.BWReportsDashboard || {};
     if (!epochSeconds) return "—";
     const diffSec = Math.max(0, Math.floor(Date.now() / 1000) - epochSeconds);
     if (diffSec < 60) return t("flash.time.just_now", "just now");
-    const diffMin = Math.floor(diffSec / 60);
-    if (diffMin < 60) return `${diffMin}m ago`;
-    const diffHour = Math.floor(diffMin / 60);
-    if (diffHour < 24) return `${diffHour}h ago`;
-    const diffDay = Math.floor(diffHour / 24);
-    if (diffDay < 7) return `${diffDay}d ago`;
+    if (diffSec < 7 * 86400) return window.bwChartLocale.ago(diffSec);
     return window.bwChartLocale.format(new Date(epochSeconds * 1000), {
       dateStyle: "medium",
     });
+  }
+
+  // The empty state of a card, built outside renderOverview on purpose: its title is always one
+  // of this file's own catalog strings, never request data, and BWEmptyState.html escapes it.
+  function emptyStateNode(title) {
+    if (window.BWEmptyState) {
+      return $(
+        window.BWEmptyState.html({
+          kind: "items",
+          size: "sm",
+          icon: "bx-shield",
+          title: title,
+        }),
+      );
+    }
+    return $("<p>")
+      .addClass("text-muted mb-0")
+      .text(t("status.no_data", "No data"));
   }
 
   function renderOverview(data) {
@@ -101,8 +114,23 @@ window.BWReportsDashboard = window.BWReportsDashboard || {};
         : "—";
     $("#reports-tile-peak .bw-kpi-value").text(peakLabel);
 
-    if (window.ApexCharts) {
-      const host = document.getElementById("reports-timeseries-chart");
+    const host = document.getElementById("reports-timeseries-chart");
+    // Nothing blocked in the period: the card shows its empty state instead of bare axes, and
+    // the chart is dropped -- ApexCharts sizes itself from a hidden host as zero-wide, so it is
+    // rebuilt on the next range that has data.
+    const chartEmpty =
+      !!host &&
+      !!window.BWEmptyState &&
+      window.BWEmptyState.render(host.parentElement, blocked ? counts : [], {
+        kind: "chart",
+        icon: "bx-line-chart",
+        title: t("reports.empty.chart", "Nothing blocked in this period"),
+      });
+    if (chartEmpty && timeseriesChart) {
+      timeseriesChart.destroy();
+      timeseriesChart = null;
+    }
+    if (window.ApexCharts && !chartEmpty) {
       if (host) {
         const series = [
           {
@@ -117,7 +145,34 @@ window.BWReportsDashboard = window.BWReportsDashboard || {};
           timeseriesChart.updateOptions({ series, xaxis: { categories } });
         } else {
           timeseriesChart = new ApexCharts(host, {
-            chart: { type: "bar", height: 280 },
+            chart: {
+              type: "bar",
+              height: 280,
+              // ApexCharts ships English menu entries; name them from the catalog.
+              defaultLocale: "bw",
+              locales: [
+                {
+                  name: "bw",
+                  options: {
+                    toolbar: {
+                      menu: t("charts.toolbar.menu", "Chart menu"),
+                      exportToSVG: t(
+                        "charts.toolbar.export_svg",
+                        "Download SVG",
+                      ),
+                      exportToPNG: t(
+                        "charts.toolbar.export_png",
+                        "Download PNG",
+                      ),
+                      exportToCSV: t(
+                        "charts.toolbar.export_csv",
+                        "Download CSV",
+                      ),
+                    },
+                  },
+                },
+              ],
+            },
             series,
             xaxis: { categories },
           });
@@ -132,13 +187,6 @@ window.BWReportsDashboard = window.BWReportsDashboard || {};
     // this sink even though they're typically well-formed. A raw-HTML setter fed a template
     // literal built from these fields would be a stored-XSS hole; .text()/DOM-append escapes
     // at the sink instead.
-    function emptyStateNode() {
-      return $("<p>")
-        .addClass("text-muted mb-0")
-        .attr("data-i18n", "status.no_data")
-        .text(t("status.no_data", "No data"));
-    }
-
     // Copy before sorting -- offenders is volume-sorted by the API and other consumers
     // (e.g. the "Top offender ASNs" aggregation below) rely on that original order.
     const recent = [...(data.offenders || [])]
@@ -150,7 +198,9 @@ window.BWReportsDashboard = window.BWReportsDashboard || {};
       recent.forEach((o) => {
         $tbody.append(
           $("<tr>").append(
-            $("<td>").append($("<span>").addClass("cell-ip").text(o.ip)),
+            $("<td>").append(
+              $("<span>").addClass("cell-ip font-monospace").text(o.ip),
+            ),
             $("<td>").append(
               $("<span>")
                 .addClass("tag-chip plugin-chip")
@@ -161,18 +211,50 @@ window.BWReportsDashboard = window.BWReportsDashboard || {};
                   $("<span>").text(o.top_reason),
                 ),
             ),
-            $("<td>").text(o.blocks),
+            $("<td>").addClass("font-monospace").text(o.blocks),
             $("<td>")
               .addClass("text-muted small")
               .text(relativeTime(o.last_seen)),
           ),
         );
       });
+      const $thead = $("<thead>").append(
+        $("<tr>").append(
+          $("<th>").attr("scope", "col").text(t("reports.table.ip", "IP")),
+          $("<th>")
+            .attr("scope", "col")
+            .text(t("reports.table.top_reason", "Top reason")),
+          $("<th>")
+            .attr("scope", "col")
+            .text(t("reports.table.blocks", "Blocks")),
+          $("<th>")
+            .attr("scope", "col")
+            .text(t("reports.table.last_seen", "Last seen")),
+        ),
+      );
       $incidents.append(
-        $("<table>").addClass("table table-sm mb-0").append($tbody),
+        $("<div>")
+          .addClass("table-responsive")
+          .append(
+            $("<table>")
+              .addClass("table table-sm align-middle mb-0 reports-recent-table")
+              .append(
+                $("<caption>")
+                  .addClass("visually-hidden")
+                  .text(
+                    t("reports.card.recent.title", "Most recent incidents"),
+                  ),
+                $thead,
+                $tbody,
+              ),
+          ),
       );
     } else {
-      $incidents.append(emptyStateNode());
+      $incidents.append(
+        emptyStateNode(
+          t("reports.empty.incidents", "No incident in this period"),
+        ),
+      );
     }
 
     const byOrg = {};
@@ -180,23 +262,27 @@ window.BWReportsDashboard = window.BWReportsDashboard || {};
       if (!o.asn_org) return;
       byOrg[o.asn_org] = (byOrg[o.asn_org] || 0) + o.blocks;
     });
-    const topOrgs = Object.entries(byOrg)
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 5);
-    const $asns = $("#reports-top-asns").empty();
-    if (topOrgs.length) {
-      topOrgs.forEach(([org, count]) => {
-        $asns.append(
-          $("<div>")
-            .addClass("d-flex justify-content-between mb-1")
-            .append(
-              $("<span>").text(org),
-              $("<span>").addClass("font-monospace").text(count),
-            ),
-        );
+    // Every ASN of the period as a ranked list: the card shows the top N and its Details dialog
+    // the rest. Shares are of the blocks the listed offenders account for.
+    const topOrgs = Object.entries(byOrg).sort((a, b) => b[1] - a[1]);
+    const orgTotal = topOrgs.reduce((sum, [, count]) => sum + count, 0) || 1;
+    if (window.BWTopTable) {
+      window.BWTopTable.mount("reports-top-asns-card", {
+        items: topOrgs.map(([org, count]) => ({
+          label: org,
+          count,
+          pct: (count / orgTotal) * 100,
+        })),
+        head: {
+          label: t("reports.table.asn", "ASN"),
+          share: t("tables.top.share", "Share"),
+          value: t("reports.table.blocks", "Blocks"),
+        },
+        caption: t("reports.card.top_asn.title", "Top offender ASNs"),
+        empty: emptyStateNode(
+          t("reports.empty.asns", "No offender ASN in this period"),
+        ),
       });
-    } else {
-      $asns.append(emptyStateNode());
     }
   }
 

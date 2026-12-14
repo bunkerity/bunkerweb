@@ -120,9 +120,10 @@ def build_search_panes_options(pane_counts_backend: dict) -> dict:
                 str_code = str(code)
                 country_code = str_code.lower()
                 is_unknown = str_code in ("unknown", "local", "n/a")
-                fallback_label = "N/A" if is_unknown else str_code
-                i18n_key = "not_applicable" if str_code in ("unknown", "local") else str_code.upper()
-                flag_code = "zz" if is_unknown else country_code
+                # the code is stored report data and the label is set as HTML by SearchPanes
+                fallback_label = "N/A" if is_unknown else escape(str_code)
+                i18n_key = "not_applicable" if str_code in ("unknown", "local") else escape(str_code.upper())
+                flag_code = "zz" if is_unknown else escape(country_code)
                 search_panes_options["country"].append(
                     {
                         "label": f'<img src="{base_flags_url}/{flag_code}.svg" class="border border-1 p-0 me-1" height="17" />&nbsp;－&nbsp;<span data-i18n="country.{i18n_key}">{fallback_label}</span>',

@@ -26,6 +26,18 @@
                       breadcrumb=[("Overview", "navigation.overview", none),
                                   ("Threatmap", "breadcrumb.threatmap", none)]) %}
         {% if enabled %}
+            {# Pausing stops the polls and the arcs, so an operator can read the lists without
+               them moving. threatmap.js swaps the label, icon and colour. #}
+            <button type="button"
+                    id="threatmap-live-toggle"
+                    class="btn btn-sm btn-warning"
+                    aria-pressed="true">
+                <i class="bx bx-pause me-1" aria-hidden="true"></i><span>{{ _("threatmap.pause_live") }}</span>
+            </button>
+            <span id="threatmap-live-status"
+                  class="visually-hidden"
+                  role="status"
+                  aria-live="polite"></span>
             {# This page is built to be left on a screen; fullscreen drops the app chrome so a
                wall display shows the board and nothing else. Hidden by threatmap.js when the
                browser has no Fullscreen API. #}
@@ -49,6 +61,13 @@
 
         {# Everything below is what goes fullscreen — the board, without the app chrome. #}
         <div id="threatmap-board">
+        {# The toolbar button sits outside the board, so in fullscreen it is not on screen; this one is
+           shown by CSS only while the board is fullscreen. #}
+        <div class="threatmap-fullscreen-exit">
+            <button type="button" id="threatmap-fullscreen-exit" class="btn btn-sm btn-outline-primary">
+                <i class="bx bx-exit-fullscreen me-1" aria-hidden="true"></i><span>{{ _("threatmap.exit_fullscreen") }}</span>
+            </button>
+        </div>
 
         {# A stopped board looks exactly like a quiet night, so it has to say so itself. #}
         <div id="threatmap-stale" class="d-none mb-3">
@@ -59,30 +78,45 @@
            day the query does not use. #}
         <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-4 g-3 mb-4">
             <div class="col">
-                {{ tile(id="threatmap-tile-count", title="Blocked, last 24 hours", value="—", title_i18n="threatmap.attacks_24h", color="danger", icon="bx-shield-x", caption="Rolling window", caption_i18n="threatmap.rolling_window") }}
+                {{ tile(id="threatmap-tile-count", title="Attacks blocked", value="—", title_i18n="threatmap.attacks_blocked", color="danger", icon="bx-shield-x", caption="Last 24 hours", caption_i18n="threatmap.last_24h") }}
             </div>
             <div class="col">
                 {{ tile(id="threatmap-tile-countries", title="Countries of origin", value="—", title_i18n="threatmap.countries", color="navy", icon="bx-globe", caption="—") }}
             </div>
             <div class="col">
-                {{ tile(id="threatmap-tile-target", title="Top target", value="—", title_i18n="threatmap.top_target", color="blue", icon="bx-crosshair", caption="—") }}
+                {{ tile(id="threatmap-tile-target", title="Top target", value="—", title_i18n="threatmap.top_target", color="blue", icon="bx-target-lock", caption="—", classes="threatmap-tile-host") }}
             </div>
             <div class="col">
-                {{ tile(id="threatmap-tile-reason", title="Top reason", value="—", title_i18n="threatmap.top_reason", color="warning", icon="bx-flag", caption="—") }}
+                {{ tile(id="threatmap-tile-reason", title="Top reason", value="—", title_i18n="threatmap.top_reason", color="warning", icon="bx-flag", caption="—", classes="threatmap-tile-host") }}
             </div>
         </div>
 
         {# Arcs run country-centroid → a symbolic centre. They are an illustration of origin, not a
            geolocated strike: no coordinates are collected, and a service name has no position. #}
-        {% call card(classes="mb-4", title="Blocked traffic origin", title_key="threatmap.map_title", subtitle="Arcs illustrate country of origin, not a precise location", subtitle_key="threatmap.map_sub", uppercase=true, separator=false) %}
-            <div id="threatmap-map" class="w-100" aria-label="Blocked traffic by country of origin"></div>
+        {# "Live" means the board is polling, not that the data is real time: the freshness note
+           above states the delay. threatmap.js turns it into "Paused" with the toggle. #}
+        {% set live_badge %}
+            <span id="threatmap-live-badge" class="badge rounded-pill threatmap-live">
+                <span class="threatmap-live__dot" aria-hidden="true"></span>
+                <span class="threatmap-live__label">{{ _("threatmap.live") }}</span>
+            </span>
+        {% endset %}
+        {% call card(classes="mb-4", title="Blocked traffic origin", title_key="threatmap.map_title", subtitle="Arcs illustrate country of origin, not a precise location", subtitle_key="threatmap.map_sub", uppercase=true, separator=false, header_right=live_badge) %}
+            <div class="threatmap-map-wrap">
+                <div id="threatmap-map" class="w-100" aria-label="Blocked traffic by country of origin"></div>
+                {# Nothing blocked: the map keeps its outline and says so over it, rather than a
+                   separate card that leaves a blank world above it. #}
+                <div id="threatmap-empty" class="bw-empty-overlay d-none">
+                    {{ empty_state(id="threatmap-empty-state", title="Nothing blocked in this window", title_key="threatmap.empty_title", message="Either no request was blocked in the last 24 hours, or reports have not been scraped yet.", message_key="threatmap.empty_help", icon="bx-shield", size="sm") }}
+                </div>
+            </div>
             {# Bands, not a gradient bar: without a key the choropleth only says "this one is
                darker", and the panels below only cover the top five. #}
             <div class="threatmap-legend" id="threatmap-legend" aria-hidden="true"></div>
         {% endcall %}
 
-        <div class="row g-3 mb-4">
-            <div class="col-12 col-xl-6">
+        <div class="threatmap-lists mb-4">
+            <div class="threatmap-lists__events">
                 {% call card(classes="p-4 h-100", title="Live events", title_key="threatmap.ticker_title", icon="bx-list-ul") %}
                     {# Filled by threatmap.js, which renders its own "no data" row — the ticker
                        is the one panel that changes on every poll.
@@ -108,33 +142,20 @@
                     </div>
                 {% endcall %}
             </div>
-            <div class="col-12 col-xl-6">
-                <div class="row g-3">
-                    <div class="col-12">
-                        {% call card(classes="p-4", title="Top origins", title_key="threatmap.top_origins", icon="bx-world") %}
-                            <ul class="threatmap-top list-unstyled mb-0" id="threatmap-top-country"></ul>
-                        {% endcall %}
-                    </div>
-                    <div class="col-12 col-md-6 col-xl-12">
-                        {% call card(classes="p-4", title="Top targets", title_key="threatmap.top_targets", icon="bx-cube") %}
-                            <ul class="threatmap-top list-unstyled mb-0" id="threatmap-top-server"></ul>
-                        {% endcall %}
-                    </div>
-                    <div class="col-12 col-md-6 col-xl-12">
-                        {% call card(classes="p-4", title="Top reasons", title_key="threatmap.top_reasons", icon="bx-flag") %}
-                            <ul class="threatmap-top list-unstyled mb-0" id="threatmap-top-reason"></ul>
-                        {% endcall %}
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        {# Swapped in by threatmap.js: nothing recorded yet vs the metrics API not answering. #}
-        <div id="threatmap-empty" class="d-none">
-            {% call card(classes="p-4") %}
-                {{ empty_state(id="threatmap-empty-state", title="Nothing blocked in this window", title_key="threatmap.empty_title", message="Either no request was blocked in the last 24 hours, or reports have not been scraped yet.", message_key="threatmap.empty_help", icon="bx-shield") }}
+            {# Each top list says how old its figures are: on a board left running, a list that
+               stopped moving must not read as a quiet night. threatmap.js ages the subtitle. #}
+            {% call card(classes="p-4 h-100 threatmap-upd", title="Top origins", title_key="threatmap.top_origins", subtitle="Updated just now", subtitle_key="threatmap.updated_just_now", icon="bx-world") %}
+                <ul class="threatmap-top list-unstyled mb-0" id="threatmap-top-country"></ul>
+            {% endcall %}
+            {% call card(classes="p-4 h-100 threatmap-upd", title="Top targets", title_key="threatmap.top_targets", subtitle="Updated just now", subtitle_key="threatmap.updated_just_now", icon="bx-cube") %}
+                <ul class="threatmap-top list-unstyled mb-0" id="threatmap-top-server"></ul>
+            {% endcall %}
+            {% call card(classes="p-4 h-100 threatmap-upd", title="Top reasons", title_key="threatmap.top_reasons", subtitle="Updated just now", subtitle_key="threatmap.updated_just_now", icon="bx-flag") %}
+                <ul class="threatmap-top list-unstyled mb-0" id="threatmap-top-reason"></ul>
             {% endcall %}
         </div>
+
+        {# Swapped in by threatmap.js when the metrics API is not answering. #}
         <div id="threatmap-error" class="d-none">
             {% call card(classes="p-4") %}
                 {{ empty_state(id="threatmap-error-state", state="error", title="Couldn't reach the metrics service", title_key="threatmap.error_title", message="The map keeps the last figures it managed to load and will retry on the next refresh.", message_key="threatmap.error_help") }}
@@ -161,6 +182,9 @@
                 nonce="{{ script_nonce }}"
                 defer></script>
         <script src="{{ url_for('static', filename='js/components/country-flag.js') }}"
+                nonce="{{ script_nonce }}"
+                defer></script>
+        <script src="{{ url_for('static', filename='js/components/empty-states.js') }}"
                 nonce="{{ script_nonce }}"
                 defer></script>
         <script nonce="{{ script_nonce }}">

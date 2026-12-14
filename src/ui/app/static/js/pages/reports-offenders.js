@@ -55,33 +55,21 @@
       .text(t("status.no_data", "No data"));
   }
 
-  // Country cell reuses the shared window.BWCountryFlag helper's safe primitives
-  // (srcFor/isNA/normalize -- static/js/components/country-flag.js) instead of its html()
-  // string builder. html() returns a pre-escaped markup *string* meant for a raw-HTML sink
-  // (DataTables' render() callback owns the cell's innerHTML in bans.js/reports.js); this
-  // tab builds a plain table with jQuery and follows the .text()-only discipline below, so
-  // the flag <img> + code are built as DOM nodes instead: srcFor() returns a same-origin
-  // local path derived from a regex-validated 2-letter-or-"ZZ" code (safe in a src attribute
-  // regardless), and the visible label still goes through .text() like every other
-  // untrusted field in this file.
+  // The country cell is the shared BWCountryFlag cell, so the per-user Countries preference
+  // (flag or ISO code, Profile > Preferences) reaches this table like every other one. html()
+  // returns a pre-escaped string: the code is regex-validated to two letters or "ZZ", the
+  // flag src is a same-origin path built from it, and the name is escaped by html() itself.
   function countryCell(code) {
-    return $("<span>")
-      .addClass("d-inline-flex align-items-center gap-1")
-      .append(
-        $("<img>")
-          .attr({
-            src: window.BWCountryFlag.srcFor(code, { flagBase }),
-            height: 17,
-            alt: "",
-            "aria-hidden": "true",
-          })
-          .addClass("border border-1 p-0"),
-        $("<span>").text(
-          window.BWCountryFlag.isNA(code)
-            ? "—"
-            : window.BWCountryFlag.normalize(code),
-        ),
-      );
+    const iso = window.BWCountryFlag.normalize(code);
+    return $(
+      window.BWCountryFlag.html(code, {
+        flagBase,
+        showLabel: false,
+        name: window.BWCountryFlag.isNA(code)
+          ? t("country.not_applicable", "N/A")
+          : t(`country.${iso}`, iso),
+      }),
+    );
   }
 
   // Table state: the API returns the offenders volume-sorted; the toolbar re-sorts and filters

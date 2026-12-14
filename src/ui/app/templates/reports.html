@@ -7,6 +7,7 @@
 {% from "components/range-picker.html" import range_picker %}
 {% from "components/tile.html" import tile %}
 {% from "components/chart-area.html" import chart_area %}
+{% from "components/ranked-list.html" import ranked_list %}
 {% from "components/page-head.html" import page_head %}
 {# The page-head band now owns the breadcrumb + title, so suppress the dashboard shell's
    legacy breadcrumb/mode row for this page (kills the duplicated breadcrumb). #}
@@ -60,6 +61,9 @@
         {{ range_picker(id="reports-range", active="24h") }}
     </div>
     <!-- Content -->
+    {# Without the .tab-content parent Bootstrap never hides an inactive pane: each one stayed
+       in the flow as an invisible block, leaving a tall blank band above or below the open tab. #}
+    <div class="tab-content p-0 bg-transparent shadow-none border-0">
     {% call tab_pane(id="overview", tabs_id="reports-tabs", active=True) %}
         <div id="reports-overview-root">
             <div class="row g-3 mb-4">
@@ -68,17 +72,20 @@
                 <div class="col-6 col-lg-3">{{ tile(id="reports-tile-unique", title="Top attacker IPs", title_i18n="reports.tile.unique_ips", value="—", color="warning") }}</div>
                 <div class="col-6 col-lg-3">{{ tile(id="reports-tile-peak", title="Peak hour", title_i18n="reports.tile.peak_hour", value="—", color="secondary") }}</div>
             </div>
-            {{ chart_area(id="reports-timeseries-chart", title="Blocked requests over time", title_key="reports.chart.timeseries.title", height=280) }}
+            {# The range picker above states the period, so the title does not repeat it. #}
+            {{ chart_area(id="reports-timeseries-chart", title="Incidents over time", title_key="reports.chart.timeseries.title", subtitle="Blocked requests per hour", subtitle_key="reports.chart.incidents.sub", height=280) }}
+            {# Most recent incidents, then the ASN shares, each on a full row: the content column is
+               about 260px narrower than the viewport, so on a laptop a half row is too tight.
+               The ranked lists clip their overflow: their screen-reader table is visually hidden
+               but, being a table, keeps its content width and widened the page on a phone. #}
             <div class="row g-3 mt-1">
-                <div class="col-lg-8">
-                    {% call card(title="Most recent incidents", title_key="reports.card.recent.title") %}
+                <div class="col-12">
+                    {% call card(title="Most recent incidents", title_key="reports.card.recent.title", icon="bx-list-ul") %}
                         <div id="reports-recent-incidents"></div>
                     {% endcall %}
                 </div>
-                <div class="col-lg-4">
-                    {% call card(title="Top offender ASNs", title_key="reports.card.top_asn.title") %}
-                        <div id="reports-top-asns"></div>
-                    {% endcall %}
+                <div class="col-12">
+                    {{ ranked_list(id="reports-top-asns-card", title="Top offender ASNs", title_key="reports.card.top_asn.title", subtitle="Share of blocked requests", subtitle_key="reports.card.top_asn.sub", icon="bx-trophy", card_classes="h-100 overflow-hidden") }}
                 </div>
             </div>
         </div>
@@ -90,12 +97,20 @@
                 <div class="col-md-4">{{ tile(id="reports-tile-rce", title="RCE / command", title_i18n="reports.tile.rce", value="—", color="warning") }}</div>
                 <div class="col-md-4">{{ tile(id="reports-tile-bot", title="Bot / scraper", title_i18n="reports.tile.bot", value="—", color="secondary") }}</div>
             </div>
-            {% call card(title="Top ModSecurity rules fired", title_key="reports.card.top_rules.title") %}
-                <div id="reports-top-rules"></div>
+            {# Rules share first, then the rules table, then the families, each on its own row. #}
+            {% call card(id="reports-rules-share-card", title="Rules share", title_key="reports.card.rules_share.title", subtitle="Share of ModSecurity rule fires", subtitle_key="reports.card.rules_share.sub", icon="bx-bar-chart-alt-2", classes="mb-3") %}
+                <div id="reports-rules-share"></div>
             {% endcall %}
-            {% call card(title="Attack families", title_key="reports.card.attack_families.title", classes="mt-3") %}
-                <div id="reports-attack-families"></div>
-            {% endcall %}
+            <div class="row g-3">
+                <div class="col-12">
+                    {% call card(title="Top ModSecurity rules fired", title_key="reports.card.top_rules.title", icon="bx-bar-chart-alt-2") %}
+                        <div id="reports-top-rules"></div>
+                    {% endcall %}
+                </div>
+                <div class="col-12">
+                    {{ ranked_list(id="reports-attack-families", title="Attack families", title_key="reports.card.attack_families.title", subtitle="Share of top rule fires", subtitle_key="reports.card.attack_families.sub", icon="bx-pie-chart-alt-2", card_classes="h-100 overflow-hidden") }}
+                </div>
+            </div>
         </div>
     {% endcall %}
     {% call tab_pane(id="offenders", tabs_id="reports-tabs") %}
@@ -134,6 +149,7 @@
             </div>
         {% endcall %}
     {% endcall %}
+    </div>
     <!-- / Content -->
     <!-- Full URL Modal -->
     {% call modal(id="fullUrlModal", title_key="modal.title.full_url", title="Full URL", static_backdrop=false) %}
@@ -194,6 +210,15 @@
             nonce="{{ script_nonce }}"
             defer></script>
     <script src="{{ url_for('static', filename='js/components/chart-locale.js') }}"
+            nonce="{{ script_nonce }}"
+            defer></script>
+    <script src="{{ url_for('static', filename='js/components/empty-states.js') }}"
+            nonce="{{ script_nonce }}"
+            defer></script>
+    <script src="{{ url_for('static', filename='js/components/modal-table.js') }}"
+            nonce="{{ script_nonce }}"
+            defer></script>
+    <script src="{{ url_for('static', filename='js/components/top-table.js') }}"
             nonce="{{ script_nonce }}"
             defer></script>
     <script src="{{ url_for('static', filename='js/pages/reports-overview.js') }}"

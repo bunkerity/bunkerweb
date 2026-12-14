@@ -296,14 +296,112 @@
   white-space: nowrap;
 }
 
+/* Top target and top reason lead with the name, not the count: a host or a reason is the
+ * headline, so it takes the value slot in a smaller monospace line that cannot wrap. */
+.threatmap-tile-host .bw-kpi-value {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--bs-font-monospace, monospace);
+  font-size: 1.125rem;
+  line-height: 1.3;
+  letter-spacing: 0;
+  padding-block: 0.4rem 0.2rem;
+}
+
+/* ── live badge ───────────────────────────────────────────────────────── */
+
+.threatmap-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 600;
+  background: var(--bs-success-bg-subtle, #e8fadf);
+  color: var(--bs-success-text-emphasis, #1d6b2f);
+}
+
+.threatmap-live__dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: currentColor;
+  animation: threatmap-live-blink 1.4s infinite;
+}
+
+@keyframes threatmap-live-blink {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+.threatmap-live.is-paused {
+  background: var(--bs-secondary-bg, #eceef1);
+  color: var(--bw-fg-2, #566a7f);
+}
+
+.threatmap-live.is-paused .threatmap-live__dot {
+  animation: none;
+}
+
+/* ── layout ───────────────────────────────────────────────────────────── */
+
+/* The overlay of an empty window sits on the map, which keeps its outline under it. */
+.threatmap-map-wrap {
+  position: relative;
+}
+
+/* Live events take the full row; the three top lists share the next one. The content column is
+ * about 260px narrower than the viewport, so on a laptop every card gets its own row. */
+.threatmap-lists {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  align-items: stretch;
+}
+
+.threatmap-lists > * {
+  min-width: 0;
+}
+
+.threatmap-lists__events {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 1600px) {
+  .threatmap-lists {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* ── wall-display mode ────────────────────────────────────────────────── */
 
 /* Fullscreen is requested on #threatmap-board rather than the document, so the app chrome
  * (sidebar, navbar) is left behind instead of merely being scrolled past. */
 #threatmap-board:fullscreen {
   background: var(--bs-body-bg, #fff);
-  padding: 1.5rem;
+  /* The top band is the Exit fullscreen control's own room. */
+  padding: 3.25rem 1.5rem 1.5rem;
   overflow-y: auto;
+}
+
+/* The toolbar's Fullscreen button is outside the board, so it is not on screen while the board
+ * is fullscreen: this control, inside the board, is the visible way out (Esc and F11 still work).
+ * The wrapper carries the display rule: core.css gives `.btn` `display: inline-flex !important`. */
+.threatmap-fullscreen-exit {
+  display: none;
+}
+
+#threatmap-board:fullscreen .threatmap-fullscreen-exit {
+  display: block;
+  position: fixed;
+  top: 0.75rem;
+  inset-inline-end: 0.75rem;
+  z-index: 1100;
+}
+
+#threatmap-board:fullscreen .threatmap-fullscreen-exit .btn {
+  background: var(--bs-body-bg, #fff);
 }
 
 #threatmap-board:fullscreen #threatmap-map {
@@ -330,7 +428,8 @@
   .threatmap-arc-head,
   .threatmap-origin,
   .threatmap-impact,
-  .threatmap-core {
+  .threatmap-core,
+  .threatmap-live__dot {
     animation: none;
   }
 

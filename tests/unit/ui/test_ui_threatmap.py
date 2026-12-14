@@ -238,6 +238,22 @@ class TestPage:
         assert 'id="threatmap-updated-time"' in html
         assert 'id="threatmap-stale"' in html
 
+    def test_fullscreen_has_an_exit_control_inside_the_board(self, page):
+        """Wave 28 D-02: fullscreen is requested on the board, so the toolbar's own button is not on
+        screen. A control inside the board, shown only while it is fullscreen, is the way out a mouse
+        and a keyboard can reach."""
+        html = _render(page)
+        board = html[html.index('id="threatmap-board"') :]
+        assert 'id="threatmap-fullscreen-exit"' in board
+        assert html.index('id="threatmap-fullscreen"') < html.index('id="threatmap-board"') < html.index('id="threatmap-fullscreen-exit"')
+
+        css = (STATIC / "css" / "pages" / "threatmap.css").read_text(encoding="utf-8")
+        assert re.search(r"\.threatmap-fullscreen-exit\s*\{\s*display:\s*none", css)
+        assert re.search(r"#threatmap-board:fullscreen \.threatmap-fullscreen-exit\s*\{[^}]*display:\s*block", css)
+
+        script = (STATIC / "js" / "pages" / "threatmap.js").read_text(encoding="utf-8")
+        assert 'getElementById("threatmap-fullscreen-exit")' in script and "exitFullscreen" in script
+
     def test_the_wall_display_hooks_are_the_ones_the_script_drives(self, page):
         script = (STATIC / "js" / "pages" / "threatmap.js").read_text(encoding="utf-8")
 

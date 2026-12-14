@@ -49,6 +49,8 @@
   var firstLoad = true;
   var palette = {};
   var lastSuccess = 0;
+  // Paused by the operator: no poll, no arc. The figures on screen stay as they were.
+  var live = true;
   // Kept so expanding a panel can re-render from the data already on screen rather than waiting
   // up to 30 s for the next poll.
   var lastPayload = null;
@@ -127,6 +129,19 @@
   // largest ring rather than the whole multipolygon is what keeps the US off the Pacific and
   // France out of the Atlantic. Good enough for an illustrative arc; if one looks wrong, bundle
   // a real Natural Earth ISO2→lat/long table instead.
+  // The country shapes keep their hover tooltip for the mouse but leave the Tab order and the
+  // accessibility tree (RGAA 4.13 / 12.8): the top-countries panel carries the same figures as
+  // text, so keyboard and screen-reader users do not step through ~250 unnamed shapes.
+  function keepOutOfTabOrder(layerGroup) {
+    layerGroup.eachLayer(function (layer) {
+      var el = layer.getElement && layer.getElement();
+      if (!el) return;
+      el.setAttribute("tabindex", "-1");
+      el.setAttribute("aria-hidden", "true");
+      el.setAttribute("focusable", "false");
+    });
+  }
+
   function centroidOf(geometry) {
     // 30 of the 255 features in the bundled countries.topojson carry a null geometry — small
     // island territories (Aruba, Bermuda, Maldives, Seychelles, Vatican, Antarctica…). They draw
@@ -271,7 +286,7 @@
   // One arc at a time, on a steady beat. Fresh events jump the queue; when they run out the last
   // window is replayed so the map keeps breathing through a quiet spell.
   function emitArc() {
-    if (document.visibilityState !== "visible") return;
+    if (!live || document.visibilityState !== "visible") return;
     if (!arcQueue.length) {
       if (!replayPool.length) return;
       arcQueue = replayPool.slice();
@@ -346,6 +361,27 @@
     return window.BWCountryFlag
       ? window.BWCountryFlag.isNA(code)
       : !/^[A-Za-z]{2}$/.test(String(code || ""));
+  }
+
+  // The country's name in the page language ("Russia" for RU), from the browser's own CLDR data;
+  // the code itself when the browser has none.
+  var regionNames = null;
+  try {
+    regionNames = new Intl.DisplayNames(
+      [document.documentElement.lang || "en"],
+      { type: "region" },
+    );
+  } catch (e) {
+    /* old browser or unknown locale: fall back to the code */
+  }
+
+  function countryName(code) {
+    var iso = String(code).toUpperCase();
+    try {
+      return (regionNames && regionNames.of(iso)) || iso;
+    } catch (e) {
+      return iso;
+    }
   }
 
   function countryCell(code) {
@@ -514,6 +550,25 @@
 
   function emptyRow(list) {
     var inTable = list.matches("tbody");
+    if (window.BWEmptyState) {
+      var opts = {
+        kind: "items",
+        size: "sm",
+        icon: "bx-shield",
+        title: t(
+          "threatmap.empty_list",
+          "Nothing blocked in the last 24 hours",
+        ),
+      };
+      if (inTable) {
+        window.BWEmptyState.row(list, opts);
+      } else {
+        var holder = document.createElement("li");
+        holder.innerHTML = window.BWEmptyState.html(opts);
+        list.appendChild(holder);
+      }
+      return;
+    }
     var none = document.createElement(inTable ? "tr" : "li");
     var cell = none;
     if (inTable) {
@@ -609,31 +664,41 @@
     var total = payload.count || 0;
     setText("threatmap-tile-count", total.toLocaleString());
     setText("threatmap-tile-countries", String(Object.keys(counts).length));
+    var topCountry = byCountry.length && !isNA(byCountry[0].name);
     setCaption(
       "threatmap-tile-countries",
-      byCountry.length && !isNA(byCountry[0].name)
-        ? String(byCountry[0].name).toUpperCase()
+      topCountry
+        ? t("threatmap.top_country", "Top: {{name}}", {
+            name: countryName(byCountry[0].name),
+            interpolation: { escapeValue: false },
+          })
         : "—",
     );
-    // Target and reason lead with their number and name the thing beneath it; the raw label is
-    // the fallback so an unknown value never reads as an invented acronym.
+    // Target and reason lead with the name and give the figure beneath it. Both are free-form
+    // strings, set as text and ellipsised by the page CSS, with the full value in the title.
     setText(
       "threatmap-tile-target",
-      byServer.length ? byServer[0].count.toLocaleString() : "—",
+      byServer.length ? byServer[0].name || "—" : "—",
     );
     setCaption(
       "threatmap-tile-target",
-      byServer.length ? byServer[0].name : "—",
+      byServer.length
+        ? t("threatmap.target_caption", "{{count}} attacks blocked", {
+            count: byServer[0].count.toLocaleString(),
+          })
+        : "—",
     );
     setText(
+      "threatmap-tile-reason",
+      byReason.length ? byReason[0].name || "—" : "—",
+    );
+    setCaption(
       "threatmap-tile-reason",
       byReason.length && total
-        ? ((byReason[0].count / total) * 100).toFixed(1) + "%"
+        ? t("threatmap.reason_caption", "{{share}} of blocked requests", {
+            share: ((byReason[0].count / total) * 100).toFixed(1) + "%",
+          })
         : "—",
-    );
-    setCaption(
-      "threatmap-tile-reason",
-      byReason.length ? byReason[0].name : "—",
     );
 
     renderTops(payload);
@@ -690,12 +755,74 @@
   function paintFreshness() {
     var node = document.getElementById("threatmap-updated");
     if (!node) return;
-    var stale = lastSuccess && Date.now() - lastSuccess > STALE_AFTER_MS;
+    // A paused board is old on purpose; only a live one that stopped receiving is stale.
+    var stale =
+      live && lastSuccess && Date.now() - lastSuccess > STALE_AFTER_MS;
+    paintAges();
     node.classList.toggle("threatmap-updated--stale", !!stale);
     var time = document.getElementById("threatmap-updated-time");
     if (time && lastSuccess)
       time.textContent = new Date(lastSuccess).toLocaleTimeString();
     show("threatmap-stale", !!stale);
+  }
+
+  // "Updated just now" / "Updated 40 s ago" / "Updated 3 min ago" under each top list.
+  function paintAges() {
+    if (!lastSuccess) return;
+    var seconds = Math.floor((Date.now() - lastSuccess) / 1000);
+    var text =
+      seconds < 5
+        ? t("threatmap.updated_just_now", "Updated just now")
+        : seconds < 60
+          ? t("threatmap.updated_seconds", "Updated {{count}} s ago", {
+              count: seconds,
+            })
+          : t("threatmap.updated_minutes", "Updated {{count}} min ago", {
+              count: Math.floor(seconds / 60),
+            });
+    document
+      .querySelectorAll(".threatmap-upd .card-subtitle")
+      .forEach(function (subtitle) {
+        subtitle.textContent = text;
+      });
+  }
+
+  // ── pause / resume ──────────────────────────────────────────────────────
+
+  function initLiveToggle() {
+    var button = document.getElementById("threatmap-live-toggle");
+    if (!button) return;
+    var icon = button.querySelector(".bx");
+    var label = button.querySelector("span");
+    var badge = document.getElementById("threatmap-live-badge");
+    var badgeLabel = badge && badge.querySelector(".threatmap-live__label");
+    var status = document.getElementById("threatmap-live-status");
+    button.addEventListener("click", function () {
+      live = !live;
+      button.setAttribute("aria-pressed", live ? "true" : "false");
+      button.classList.toggle("btn-warning", live);
+      button.classList.toggle("btn-success", !live);
+      if (icon) icon.className = "bx me-1 " + (live ? "bx-pause" : "bx-play");
+      if (label)
+        label.textContent = live
+          ? t("threatmap.pause_live", "Pause live")
+          : t("threatmap.resume_live", "Resume live");
+      if (badge) badge.classList.toggle("is-paused", !live);
+      if (badgeLabel)
+        badgeLabel.textContent = live
+          ? t("threatmap.live", "Live")
+          : t("threatmap.paused", "Paused");
+      if (status)
+        status.textContent = live
+          ? t("threatmap.live_resumed", "Live feed resumed")
+          : t("threatmap.live_paused", "Live feed paused");
+      if (!live) {
+        arcQueue = [];
+      } else {
+        fetchData();
+      }
+      paintFreshness();
+    });
   }
 
   // ── data ────────────────────────────────────────────────────────────────
@@ -759,7 +886,7 @@
     setInterval(function () {
       // reports.js's auto-refresh keeps firing on a hidden tab; an animated map must not. A wall
       // display is always visible, so this only ever costs a backgrounded browser.
-      if (document.visibilityState === "visible") fetchData();
+      if (live && document.visibilityState === "visible") fetchData();
     }, POLL_MS);
     // Independent of the fetch: a board whose polls are failing must still age its own stamp.
     setInterval(paintFreshness, 5000);
@@ -767,7 +894,7 @@
     // spread across the next half-minute rather than flash and vanish.
     if (!reduceMotion) setInterval(emitArc, ARC_EMIT_MS);
     document.addEventListener("visibilitychange", function () {
-      if (document.visibilityState === "visible") fetchData();
+      if (live && document.visibilityState === "visible") fetchData();
     });
   }
 
@@ -787,7 +914,8 @@
       return;
     }
 
-    var label = button.querySelector("[data-i18n]");
+    // The template renders the label translated, with no data-i18n attribute to find it by.
+    var label = button.querySelector("span");
     button.addEventListener("click", function () {
       if (document.fullscreenElement) {
         document.exitFullscreen();
@@ -800,17 +928,24 @@
       }
     });
 
+    // The toolbar button is outside the board, so fullscreen hides it; CSS shows this one inside.
+    var exitButton = document.getElementById("threatmap-fullscreen-exit");
+    if (exitButton) {
+      exitButton.addEventListener("click", function () {
+        if (document.fullscreenElement) document.exitFullscreen();
+      });
+    }
+
     document.addEventListener("fullscreenchange", function () {
       var on = !!document.fullscreenElement;
+      // Esc and F11 leave fullscreen without a click: hand focus back to the toolbar button so the
+      // keyboard does not land on a control that has just been hidden.
+      if (!on && exitButton && document.activeElement === exitButton)
+        button.focus();
       if (label) {
-        label.setAttribute(
-          "data-i18n",
-          on ? "threatmap.exit_fullscreen" : "threatmap.fullscreen",
-        );
-        label.textContent = on ? "Exit fullscreen" : "Fullscreen";
-        if (window.i18next && window.i18next.t) {
-          label.textContent = window.i18next.t(label.getAttribute("data-i18n"));
-        }
+        label.textContent = on
+          ? t("threatmap.exit_fullscreen", "Exit fullscreen")
+          : t("threatmap.fullscreen", "Fullscreen");
       }
       // Leaflet caches the container size; without this the map keeps its windowed dimensions
       // and renders into a corner of the screen.
@@ -908,6 +1043,7 @@
             );
           },
         }).addTo(map);
+        keepOutOfTabOrder(geoLayer);
       });
   }
 
@@ -923,6 +1059,7 @@
     });
 
     initFullscreen();
+    initLiveToggle();
     initWakeLock();
     initMap()
       .then(fetchData)
