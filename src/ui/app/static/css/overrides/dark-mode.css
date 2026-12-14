@@ -4,7 +4,7 @@
 
 .dark-style body {
   color: var(--bs-body-color);
-  background-color: var(--bs-body-bg);
+  background-color: var(--bw-bg-body, var(--bs-body-bg));
   color-scheme: dark;
 }
 
@@ -98,6 +98,14 @@
 [data-bs-theme="dark"] .text-bg-primary {
   background-color: var(--bs-bw-blue) !important;
   color: #fff !important;
+}
+
+/* The Online / Up pill: `.bg-label-bw-green` darkens the green by 10% for a light ground, but in
+   dark `--bs-bw-green` is already the light tint (#5fd894), so the darkened text on the 25% green
+   wash was 4.17:1 (under WCAG AA 4.5:1 for 12px text). The undarkened token is 5.18:1. */
+.dark-style .bg-label-bw-green,
+[data-bs-theme="dark"] .bg-label-bw-green {
+  color: var(--bs-bw-green);
 }
 
 /* The `.border-*-subtle` utility group was dropped from this custom Bootstrap
@@ -322,11 +330,11 @@ div.dt-button-background {
 }
 
 .dark-style .text-muted {
-  color: #9caeb7 !important;
+  color: var(--bw-fg-3) !important;
 }
 
 .dark-style .text-body-secondary {
-  color: #9caeb7 !important;
+  color: var(--bw-fg-3) !important;
 }
 
 /* M23: core.css's `.form-text` help-text colour (#646e78) is theme-invariant -- 5.19:1 on
@@ -621,4 +629,49 @@ html.dark-style div.dts div.dataTables_scrollBody table {
 
 .dark-style .form-control:disabled {
   background-color: #133044;
+}
+
+/* Disabled buttons in dark mode. The theme paints a disabled button with the light-mode
+   colours (navy fill, #35728e outline) and then fades it to 45 %, which on the navy cards
+   leaves nothing to see: a disabled Create in a dialog, Revert on a plugin settings page.
+   Keep the dark-mode colours of the enabled button; the fade alone says "disabled". */
+.dark-style .btn-primary:disabled,
+.dark-style .btn-primary.disabled {
+  /* !important: theme-default.css pins the disabled fill with !important. */
+  background-color: #6ac1e0 !important;
+  border-color: #6ac1e0 !important;
+  color: #06212f !important;
+}
+
+/* Primary buttons in dark (design "light primary on dark"): a light-blue fill with dark text, on every
+   page including the setup wizard's Next. --bs-primary itself stays white in dark, links and headings
+   keep it. !important because the rules above and the page sheets pin the white fill. */
+.dark-style
+  :is(.btn-primary, .sw-btn-next):not(:disabled):not(
+    [aria-disabled="true"]
+  ):not(.disabled) {
+  background-color: #6ac1e0 !important;
+  border-color: #6ac1e0 !important;
+  color: #06212f !important;
+}
+.dark-style
+  :is(.btn-primary, .sw-btn-next):not(:disabled):not(
+    [aria-disabled="true"]
+  ):not(.disabled):hover {
+  background-color: #8fd2ea !important;
+  border-color: #8fd2ea !important;
+  color: #06212f !important;
+}
+.dark-style
+  :is(.btn-primary, .sw-btn-next):not(:disabled):not(
+    [aria-disabled="true"]
+  ):not(.disabled)
+  .bx {
+  color: inherit !important;
+}
+
+.dark-style .btn-outline-secondary:disabled,
+.dark-style .btn-outline-secondary.disabled {
+  color: var(--bs-secondary-text-emphasis) !important;
+  border-color: var(--bs-secondary-text-emphasis) !important;
 }

@@ -4,6 +4,20 @@
       "name": "برا رویہ",
       "description": "ایک مقررہ مدت میں بہت زیادہ 'برے' HTTP اسٹیٹس کوڈز پیدا کرنے والے IP کو بلاک کرتا ہے۔"
     },
+    "widgets": {
+      "top_bad_behavior_status": {
+        "title": "سرفہرست برے رویے کی حالتیں"
+      },
+      "top_bad_behavior_ips": {
+        "title": "سرفہرست برے رویے کے IP"
+      },
+      "top_bad_behavior_urls": {
+        "title": "سرفہرست برے رویے کے URL"
+      },
+      "list_bad_behavior_history": {
+        "title": "برے رویے کی تاریخ"
+      }
+    },
     "settings": {
       "USE_BAD_BEHAVIOR": {
         "label": "خراب برتاؤ فعال کریں",

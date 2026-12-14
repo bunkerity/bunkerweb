@@ -4,6 +4,20 @@
       "name": "खराब व्यवहार",
       "description": "किसी निश्चित अवधि में बहुत अधिक 'खराब' HTTP स्टेटस कोड उत्पन्न करने वाले IP को प्रतिबंधित करता है।"
     },
+    "widgets": {
+      "top_bad_behavior_status": {
+        "title": "शीर्ष खराब व्यवहार स्थिति"
+      },
+      "top_bad_behavior_ips": {
+        "title": "शीर्ष खराब व्यवहार IP"
+      },
+      "top_bad_behavior_urls": {
+        "title": "शीर्ष खराब व्यवहार URL"
+      },
+      "list_bad_behavior_history": {
+        "title": "खराब व्यवहार इतिहास"
+      }
+    },
     "settings": {
       "USE_BAD_BEHAVIOR": {
         "label": "खराब व्यवहार सक्रिय करें",

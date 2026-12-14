@@ -101,16 +101,17 @@ def test_a_kind_badge_is_translated_not_the_raw_id():
 
 def test_the_per_entry_row_template_select_is_also_translated():
     """A fourth spot, found only after the first three were fixed: the hidden `<template>`
-    `groups.js` clones for each add/edit entry row (`#resource-group-entry-template`) had the
+    `groups.js` clones for each kind card of the editor (`#resource-group-kind-template`, formerly the
+    per-entry row `#resource-group-entry-template`) had the
     same raw-id `<option>` bug -- not covered by the earlier three because it renders unconditionally,
     with no `group` in scope, so a shallow "grep the loop that uses `group`" pass misses it."""
     html = _render([])
 
-    template_start = html.index('id="resource-group-entry-template"')
+    template_start = html.index('id="resource-group-kind-template"')
     template_html = html[template_start : html.index("</template>", template_start)]
 
-    assert '<option value="ip">IP</option>' in template_html
-    assert '<option value="ip">ip</option>' not in template_html
+    assert '<option value="ip" data-icon="bx-network-chart">IP</option>' in template_html
+    assert '<option value="ip" data-icon="bx-network-chart">ip</option>' not in template_html
 
 
 def test_the_values_dialog_kind_labels_are_translated_and_text_only():
@@ -126,15 +127,17 @@ def test_the_values_dialog_kind_labels_are_translated_and_text_only():
     assert ".innerHTML" not in values
 
 
-def test_the_bulk_import_select_shows_translated_text_but_keeps_the_raw_value():
+def test_the_kind_card_picker_shows_translated_text_but_keeps_the_raw_value():
+    # The bulk importer (and its own kind select) went with the Kinds and values editor: every card has a picker.
     html = _render([])
 
-    select_start = html.index('id="resource-group-bulk-kind"')
+    assert 'id="resource-group-bulk-kind"' not in html
+    select_start = html.index('class="form-select resource-entry-kind"', html.index('id="resource-group-kind-template"'))
     select_html = html[select_start : html.index("</select>", select_start)]
 
-    assert '<option value="ip">IP</option>' in select_html
-    assert '<option value="asn">ASN</option>' in select_html
-    assert '<option value="ip">ip</option>' not in select_html
+    assert '<option value="ip" data-icon="bx-network-chart">IP</option>' in select_html
+    assert '<option value="asn" data-icon="bx-sitemap">ASN</option>' in select_html
+    assert '<option value="ip" data-icon="bx-network-chart">ip</option>' not in select_html
 
 
 def test_every_resource_kind_has_a_translated_label():
@@ -152,7 +155,8 @@ def test_compact_rows_keep_numeric_values_and_pluralized_reference_counts():
         html = _render([_group(kind="ip", entries=count, usage_count=count)])
         row = re.search(r'<tr class="resource-group-row".*?</tr>', html, re.DOTALL).group(0)
         cells = re.findall(r"<td\b[^>]*>(.*?)</td>", row, re.DOTALL)
-        assert cells[1].strip() == str(count)
+        # Values sits after Description, as in the design.
+        assert cells[2].strip() == str(count)
         if count:
             key = "resource_groups.reference_count" if count == 1 else "resource_groups.reference_count_plural"
             assert _fake_gettext(key, count=count) in cells[5]

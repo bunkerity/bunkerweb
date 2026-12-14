@@ -4,6 +4,20 @@
       "name": "Kötü davranış",
       "description": "Belirli bir sürede çok fazla 'kötü' HTTP durum kodu üreten bir IP'yi yasaklar."
     },
+    "widgets": {
+      "top_bad_behavior_status": {
+        "title": "En çok kötü davranış durumları"
+      },
+      "top_bad_behavior_ips": {
+        "title": "En çok kötü davranış IP'leri"
+      },
+      "top_bad_behavior_urls": {
+        "title": "En çok kötü davranış URL'leri"
+      },
+      "list_bad_behavior_history": {
+        "title": "Kötü davranış geçmişi"
+      }
+    },
     "settings": {
       "BAD_BEHAVIOR_REPORT_MAX_EVENTS": {
         "label": "En fazla rapor olayı",

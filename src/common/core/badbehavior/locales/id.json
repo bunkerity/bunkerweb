@@ -4,6 +4,20 @@
       "name": "Perilaku buruk",
       "description": "Memblokir IP yang menghasilkan terlalu banyak kode status HTTP 'buruk' dalam periode waktu tertentu."
     },
+    "widgets": {
+      "top_bad_behavior_status": {
+        "title": "Status perilaku buruk teratas"
+      },
+      "top_bad_behavior_ips": {
+        "title": "IP perilaku buruk teratas"
+      },
+      "top_bad_behavior_urls": {
+        "title": "URL perilaku buruk teratas"
+      },
+      "list_bad_behavior_history": {
+        "title": "Riwayat perilaku buruk"
+      }
+    },
     "settings": {
       "BAD_BEHAVIOR_REPORT_MAX_EVENTS": {
         "label": "Jumlah maksimum peristiwa laporan",

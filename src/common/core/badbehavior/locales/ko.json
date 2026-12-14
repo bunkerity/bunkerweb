@@ -4,6 +4,20 @@
       "name": "나쁜 행동",
       "description": "일정 기간 동안 너무 많은 '나쁜' HTTP 상태 코드를 생성하는 IP를 차단합니다."
     },
+    "widgets": {
+      "top_bad_behavior_status": {
+        "title": "상위 나쁜 행동 상태"
+      },
+      "top_bad_behavior_ips": {
+        "title": "상위 나쁜 행동 IP"
+      },
+      "top_bad_behavior_urls": {
+        "title": "상위 나쁜 행동 URL"
+      },
+      "list_bad_behavior_history": {
+        "title": "나쁜 행동 기록"
+      }
+    },
     "settings": {
       "USE_BAD_BEHAVIOR": {
         "label": "이상 행동 탐지 활성화",

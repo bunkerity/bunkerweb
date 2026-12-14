@@ -117,7 +117,7 @@ def test_reports_overview_tab_renders_kpi_chart_and_incident_mount_points():
 
     # Recent incidents / top ASN card bodies reports-overview.js targets via .html().
     assert 'id="reports-recent-incidents"' in overview_pane
-    assert 'id="reports-top-asns"' in overview_pane
+    assert 'id="reports-top-asns-card"' in overview_pane
 
     # Every i18n key emitted in this pane resolves in en.json.
     locale = json.loads((STATIC / "locales" / "en.json").read_text(encoding="utf-8"))
@@ -217,10 +217,12 @@ def test_reports_overview_incident_and_asn_rows_never_use_html_sink():
         ".text(o.top_reason)",
         ".text(o.blocks)",
         ".text(relativeTime(o.last_seen))",
-        ".text(org)",
-        ".text(count)",
     ):
         assert field in render_fn, field
+    # The ASN names go to the shared ranked list as data; top-table.js writes every label with
+    # .text() (components/top-table.js), so the org name never meets a markup sink.
+    assert "BWTopTable.mount" in render_fn
+    assert "label: org," in render_fn
 
 
 def test_reports_overview_recent_incidents_sorted_by_last_seen_without_mutating_source():
@@ -414,7 +416,9 @@ def test_reports_offenders_render_never_uses_html_sink():
     source = (STATIC / "js" / "pages" / "reports-offenders.js").read_text(encoding="utf-8")
     scope = source.split("function countryCell(code) {", 1)[1].split("\n  $(document).on(", 1)[0]
 
-    assert ".html(" not in scope
+    # The one markup builder allowed is the shared BWCountryFlag.html(): it validates the code to two letters
+    # or "ZZ" and escapes every attribute and text it emits, so the country cell follows the flag-or-code preference.
+    assert ".html(" not in scope.replace("window.BWCountryFlag.html(", "")
     assert "innerHTML" not in scope
     assert "insertAdjacentHTML" not in scope
     # jQuery's $() constructor parses a string as markup too -- a `$(`<tr>${o.ip}</tr>`)` call
@@ -429,19 +433,16 @@ def test_reports_offenders_render_never_uses_html_sink():
     ):
         assert field in scope, field
 
-    # Country column: rendered via countryCell(), not a bare .text(o.country) -- srcFor()
-    # goes into an <img> src attribute (never HTML-parsed) and the visible label is still
-    # .text()'d, so this composes with the discipline above rather than bypassing it.
+    # Country column: rendered via countryCell(), which hands the cell to the shared
+    # BWCountryFlag.html() so the per-user flag-or-code preference reaches it (design port B, DB-04B).
+    # The code is normalized to two letters or "ZZ" before it is used, and html() escapes
+    # everything it emits.
     assert ".append(countryCell(o.country))" in scope
-    # srcFor()'s return value must be assigned as an <img> attribute (never HTML-parsed),
-    # not concatenated into a markup string.
-    assert "src: window.BWCountryFlag.srcFor(code, { flagBase })," in scope
-    assert "window.BWCountryFlag.isNA(code)" in scope
+    assert "window.BWCountryFlag.html(code, {" in scope
     assert "window.BWCountryFlag.normalize(code)" in scope
-    # The reusable html()-string builder is deliberately NOT used here (see file's own
-    # doc comment on countryCell) -- pin that choice so a future edit can't silently swap
-    # back to the raw-HTML-string sink.
-    assert "window.BWCountryFlag.html(" not in source
+    assert "flagBase," in scope
+    # The old hand-built <img> is gone: it never followed the preference.
+    assert "srcFor(" not in scope
 
 
 def _js_event_log_columns():

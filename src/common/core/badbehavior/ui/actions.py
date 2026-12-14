@@ -79,6 +79,8 @@ def pre_render(**kwargs):
     logger = getLogger("UI")
     ret = {
         "top_bad_behavior_status": {
+            "title": "Top bad behavior status",
+            "title_i18n": "widgets.top_bad_behavior_status.title",
             "col-size": "col-12 col-md-4",
             "data": {},
             "order": {
@@ -88,6 +90,8 @@ def pre_render(**kwargs):
             "svg_color": "primary",
         },
         "top_bad_behavior_ips": {
+            "title": "Top bad behavior IPs",
+            "title_i18n": "widgets.top_bad_behavior_ips.title",
             "col-size": "col-12 col-md-4",
             "data": {},
             "order": {
@@ -97,6 +101,8 @@ def pre_render(**kwargs):
             "svg_color": "primary",
         },
         "top_bad_behavior_urls": {
+            "title": "Top bad behavior URLs",
+            "title_i18n": "widgets.top_bad_behavior_urls.title",
             "col-size": "col-12 col-md-4",
             "data": {},
             "order": {
@@ -106,6 +112,8 @@ def pre_render(**kwargs):
             "svg_color": "primary",
         },
         "list_bad_behavior_history": {
+            "title": "Bad behavior history",
+            "title_i18n": "widgets.list_bad_behavior_history.title",
             "col-size": "col-12",
             "data": {},
             "order": {

@@ -4,6 +4,20 @@
       "name": "Masamang pag-uugali",
       "description": "Nagba-ban ng IP na gumagawa ng masyadong maraming 'masamang' HTTP status code sa loob ng isang takdang panahon."
     },
+    "widgets": {
+      "top_bad_behavior_status": {
+        "title": "Nangungunang status ng masamang pag-uugali"
+      },
+      "top_bad_behavior_ips": {
+        "title": "Nangungunang IP ng masamang pag-uugali"
+      },
+      "top_bad_behavior_urls": {
+        "title": "Nangungunang URL ng masamang pag-uugali"
+      },
+      "list_bad_behavior_history": {
+        "title": "Kasaysayan ng masamang pag-uugali"
+      }
+    },
     "settings": {
       "BAD_BEHAVIOR_REPORT_MAX_EVENTS": {
         "label": "Maximum na mga event sa ulat",

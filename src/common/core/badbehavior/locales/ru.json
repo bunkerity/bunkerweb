@@ -4,6 +4,20 @@
       "name": "Плохое поведение",
       "description": "Блокирует IP-адрес, генерирующий слишком много «плохих» HTTP-кодов состояния за определённый период."
     },
+    "widgets": {
+      "top_bad_behavior_status": {
+        "title": "Топ статусов плохого поведения"
+      },
+      "top_bad_behavior_ips": {
+        "title": "Топ IP плохого поведения"
+      },
+      "top_bad_behavior_urls": {
+        "title": "Топ URL плохого поведения"
+      },
+      "list_bad_behavior_history": {
+        "title": "История плохого поведения"
+      }
+    },
     "settings": {
       "BAD_BEHAVIOR_REPORT_MAX_EVENTS": {
         "label": "Максимум событий в отчёте",

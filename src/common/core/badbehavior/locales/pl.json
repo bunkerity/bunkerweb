@@ -4,6 +4,20 @@
       "name": "Złe zachowanie",
       "description": "Blokuje adres IP generujący zbyt wiele „złych” kodów statusu HTTP w danym okresie."
     },
+    "widgets": {
+      "top_bad_behavior_status": {
+        "title": "Najczęstsze statusy złego zachowania"
+      },
+      "top_bad_behavior_ips": {
+        "title": "Najczęstsze adresy IP złego zachowania"
+      },
+      "top_bad_behavior_urls": {
+        "title": "Najczęstsze adresy URL złego zachowania"
+      },
+      "list_bad_behavior_history": {
+        "title": "Historia złego zachowania"
+      }
+    },
     "settings": {
       "BAD_BEHAVIOR_REPORT_MAX_EVENTS": {
         "label": "Maksymalna liczba zdarzeń w raporcie",

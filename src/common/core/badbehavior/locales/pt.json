@@ -4,6 +4,20 @@
       "name": "Mau comportamento",
       "description": "Bane um IP que gere demasiados códigos de estado HTTP «maus» num período de tempo."
     },
+    "widgets": {
+      "top_bad_behavior_status": {
+        "title": "Principais estados de mau comportamento"
+      },
+      "top_bad_behavior_ips": {
+        "title": "Principais IPs de mau comportamento"
+      },
+      "top_bad_behavior_urls": {
+        "title": "Principais URLs de mau comportamento"
+      },
+      "list_bad_behavior_history": {
+        "title": "Histórico de mau comportamento"
+      }
+    },
     "settings": {
       "USE_BAD_BEHAVIOR": {
         "label": "Ativar Mau comportamento",

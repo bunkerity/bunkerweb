@@ -4,6 +4,20 @@
       "name": "Schlechtes Verhalten",
       "description": "Sperrt eine IP, die in einem bestimmten Zeitraum zu viele „schlechte“ HTTP-Statuscodes erzeugt."
     },
+    "widgets": {
+      "top_bad_behavior_status": {
+        "title": "Häufigste Status bei schlechtem Verhalten"
+      },
+      "top_bad_behavior_ips": {
+        "title": "Häufigste IPs bei schlechtem Verhalten"
+      },
+      "top_bad_behavior_urls": {
+        "title": "Häufigste URLs bei schlechtem Verhalten"
+      },
+      "list_bad_behavior_history": {
+        "title": "Verlauf des schlechten Verhaltens"
+      }
+    },
     "settings": {
       "USE_BAD_BEHAVIOR": {
         "label": "Schlechtes Verhalten aktivieren",

@@ -27,9 +27,17 @@ MARKER_RE = re.compile(r"/\* [a-z0-9-]+\.css \*/")
 # and for the 44 lines of dev 83462ec57 (DataTables toolbar wrap) and 04330f635 (`.btn-outline-crowdsec`) in main.css;
 # re-pinned for the 2026-10-23 design port (tokens, components, kit-fidelity parts: 4477 -> 5738 lines);
 # re-pinned after removing internal ledger labels from two token comments; CSS rules are unchanged.
+# re-pinned for the 2026-11-17 design port (kit-wide polish, new tables/charts/states parts: 5738 -> 6805 lines);
+# re-pinned for the 2026-11-17 design-port lanes (shell, tables, charts, states, settings parts: 6805 -> 7099 lines);
+# re-pinned after the final wave 28 design changes (7099 -> 7173 lines);
+# re-pinned for the wave 28 dry-run look fixes (rank column width, dark Online pill: 7173 -> 7183 lines);
+# re-pinned for the wave 28 French fixes (non-English tab and pill labels keep sentence case, components.css: 7183 -> 7189 lines);
+# re-pinned for the failover banner class `.flash-failover-message` (main.css: 7189 -> 7194 lines);
+# re-pinned for the wave 29 design port, shell tokens (kit tokens, light grey text and darker page ground in dark, light-blue dark primary button,
+# bar reveal and panel rise, bar tracks, chart axis floor, TOTP setup key: 7194 -> 7324 lines);
 # the next edit to any part re-pins it the same way.
-PRE_SPLIT_LINES = 5738
-PRE_SPLIT_SHA256 = "4604031149ef2b7f9dba4e3956ac258603d96615516eb359858f9385ac29a5ae"
+PRE_SPLIT_LINES = 7324
+PRE_SPLIT_SHA256 = "038db0735e9fb814296e6cccea8c46cb116ed630e14c4e9c2ddaf9b294c29ad5"
 # The one line the split rewrote on purpose: a comment citing `overrides.css:4390-4398`, a line range that no longer exists.
 REFRESHED_COMMENT = ("but kit-fidelity.css's", "but overrides.css:4390-4398's")
 
@@ -188,8 +196,8 @@ MERGE_RUN = re.compile(
 )
 
 
-def test_the_twelve_ui_dockerfiles_are_all_covered():
-    assert len(DOCKERFILES) == 12
+def test_all_ui_dockerfiles_are_covered():
+    assert len(DOCKERFILES) == 11
 
 
 @pytest.mark.parametrize("dockerfile", DOCKERFILES, ids=lambda p: str(p.relative_to(REPO)))

@@ -4,6 +4,20 @@
       "name": "খারাপ আচরণ",
       "description": "একটি নির্দিষ্ট সময়ের মধ্যে অতিরিক্ত 'খারাপ' HTTP স্ট্যাটাস কোড তৈরি করা IP নিষিদ্ধ করে।"
     },
+    "widgets": {
+      "top_bad_behavior_status": {
+        "title": "শীর্ষ খারাপ আচরণের স্ট্যাটাস"
+      },
+      "top_bad_behavior_ips": {
+        "title": "শীর্ষ খারাপ আচরণের IP"
+      },
+      "top_bad_behavior_urls": {
+        "title": "শীর্ষ খারাপ আচরণের URL"
+      },
+      "list_bad_behavior_history": {
+        "title": "খারাপ আচরণের ইতিহাস"
+      }
+    },
     "settings": {
       "USE_BAD_BEHAVIOR": {
         "label": "খারাপ আচরণ সক্রিয় করুন",

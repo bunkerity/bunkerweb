@@ -26,6 +26,8 @@ ALLOWED = {
     ("crowdsec.reason.sentence_other", "action"): "quoted raw remediation name this build does not know",
     ("crowdsec.reason.sentence_other_scenario", "action"): "quoted raw remediation name this build does not know",
     ("workflows.reason.sentence_other", "action"): "quoted raw rule action id this build does not know",
+    ("service.mode.reason.attachment_other", "kind"): "quoted raw resource type id this build does not know (upstream and workflow have whole sentences)",
+    ("bans.stats.tile.top_reason_caption", "reason"): "stored ban-reason label, shown as given",
     **{
         (f"crowdsec.reason.sentence_{action}{suffix}", "source"): "label of the decision source"
         for action in ("ban", "captcha", "challenge", "other")
@@ -254,10 +256,7 @@ NEW_SENTENCE_KEYS = {
     "pages/crowdsec.js": ["crowdsec.remove.selection", *(f"crowdsec.remove.success_{m}_{n}" for m in ("stream", "live", "other") for n in ("one", "other"))],
     "pages/workflow_editor.js": [f"workflows.say.jumped_{w}" for w in ("whole", "rule", "ruleNamed")],
     "pages/service-resources.js": ["service.resources.conflict.inline"],
-    "pages/home.js": [
-        *(f"dashboard.chart.tooltip.{word}_{form}" for word in ("requests", "blocked") for form in ("one", "other")),
-        "dashboard.chart.tooltip.top_share",
-    ],
+    "pages/home.js": [*(f"dashboard.chart.tooltip.{word}_{form}" for word in ("requests", "blocked") for form in ("one", "other"))],
 }
 
 

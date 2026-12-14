@@ -760,6 +760,41 @@ def translated(key: str, /, **variables) -> Optional[str]:
     return None
 
 
+_DURATION_UNITS = (("year", 365 * 86400), ("month", 30 * 86400), ("day", 86400), ("hour", 3600), ("minute", 60))
+
+
+def localized_duration(seconds, fallback: str) -> str:
+    """`seconds` worded in the UI language ("3 heures et 43 minutes"), or `fallback`.
+
+    The server builds its remaining-time texts in English (`routes/utils.get_remain`). English
+    keeps that text byte for byte; any other language gets CLDR's unit names from Babel, joined as
+    a list, the same split `bans-time-left.js` makes in the browser. A locale Babel has no unit
+    data for (`zh_Hant` answers with the raw unit id) retries on its language, then on `fallback`.
+    """
+    try:
+        locale = resolve_locale()
+        if not isinstance(seconds, (int, float)) or seconds <= 0 or locale.split("_")[0] == "en":
+            return fallback
+        from babel.lists import format_list
+        from babel.units import format_unit
+
+        left = int(seconds)
+        counts = {}
+        for unit, size in _DURATION_UNITS:
+            counts[unit], left = divmod(left, size)
+        parts = [(unit, count) for unit, count in counts.items() if count > 0] or [("second", int(seconds))]
+        # Babel answers the raw unit id ("3 duration-hour") for a width a locale has no data for: ko
+        # and zh only carry the short one, so try it before giving up on the locale.
+        for candidate in dict.fromkeys((locale, locale.split("_")[0])):
+            for length in ("long", "short"):
+                words = [format_unit(count, f"duration-{unit}", length=length, locale=candidate) for unit, count in parts]
+                if not any("duration-" in word for word in words):
+                    return format_list(words, locale=candidate)
+    except Exception:
+        LOGGER.debug("Could not word a duration in the UI language", exc_info=True)
+    return fallback
+
+
 class LocaleThreadPoolExecutor(ThreadPoolExecutor):
     """A `ThreadPoolExecutor` whose tasks translate in the language of the request that queued them.
 

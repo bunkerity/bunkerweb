@@ -4,6 +4,20 @@
       "name": "Comportamento scorretto",
       "description": "Blocca un IP che genera troppi codici di stato HTTP «negativi» in un periodo di tempo."
     },
+    "widgets": {
+      "top_bad_behavior_status": {
+        "title": "Stati principali di comportamento scorretto"
+      },
+      "top_bad_behavior_ips": {
+        "title": "IP principali di comportamento scorretto"
+      },
+      "top_bad_behavior_urls": {
+        "title": "URL principali di comportamento scorretto"
+      },
+      "list_bad_behavior_history": {
+        "title": "Cronologia del comportamento scorretto"
+      }
+    },
     "settings": {
       "USE_BAD_BEHAVIOR": {
         "label": "Attiva Comportamento scorretto",

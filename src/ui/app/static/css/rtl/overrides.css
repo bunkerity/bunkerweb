@@ -57,6 +57,52 @@
   --bw-map-step-3: #215778;
   --bw-map-step-4: #114360;
   --bw-map-step-5: #0b354a;
+
+  /* Page vs card separation: a slightly cooler page ground so white cards read as surfaces.
+     Dark keeps its own --bs-body-bg (dark-mode.css). */
+  --bs-body-bg: #eef1f5;
+  --bs-body-bg-rgb: 238, 241, 245;
+
+  /* Design-kit spacing scale, focus ring and card radius (tokens.css of the kit). */
+  --spacer-1: 0.25rem;
+  --spacer-2: 0.5rem;
+  --spacer-3: 0.75rem;
+  --spacer-4: 1rem;
+  --spacer-5: 1.25rem;
+  --spacer-6: 1.5rem;
+  --spacer-7: 1.875rem;
+  --spacer-8: 3rem;
+  --spacer-9: 5rem;
+  --focus-ring: 0 0 0 0.25rem rgba(11, 53, 74, 0.25);
+  --bw-radius-card: 1rem;
+
+  /* Design-kit tokens (tokens.css of the kit) that the sheets above did not define yet. Each one
+     points at the shipped token it stands for, so there is one value to tune. The kit's map ramp
+     is the shipped --bw-map-step-N one, which is tuned for 3:1 against the ocean. */
+  --bw-bg-body: var(--bs-body-bg);
+  --bw-bg-1: var(--bw-bg-card);
+  --bw-bg-2: var(--bw-bg-body);
+  --bw-warning: var(--bs-warning);
+  --bw-dark-bg: #0c283a;
+  --bw-dark-card: #133044;
+  --bw-dark-fg: #d7dee3;
+  --bw-map-stroke: var(--bw-map-border);
+  --bw-map-hover: var(--bs-bw-green);
+  --bw-map-1: var(--bw-map-step-1);
+  --bw-map-2: var(--bw-map-step-2);
+  --bw-map-3: var(--bw-map-step-3);
+  --bw-map-4: var(--bw-map-step-4);
+  --bw-map-5: var(--bw-map-step-5);
+  --shadow-sm: var(--bw-shadow-sm);
+  --shadow-md: var(--bw-shadow-md);
+  --shadow-primary: 0 0.125rem 0.25rem 0 rgba(11, 85, 119, 0.4);
+  --shadow-news-rest: 0 16px 32px -28px rgba(12, 37, 51, 0.55);
+  --shadow-news-hover: 0 22px 42px -26px rgba(12, 37, 51, 0.65);
+  --font-body: var(--bs-body-font-family);
+  --font-mono: var(--font-courier-prime);
+
+  /* Smallest hit target of an icon-only button the design asks for. */
+  --bw-hit-target: 2rem;
 }
 
 [data-bs-theme="dark"] {
@@ -66,8 +112,13 @@
   --bs-code-color: #ff7fb8;
   --bw-fg-1: #d7dee3;
   --bw-fg-2: #b1c0ca;
-  --bw-fg-3: #9caeb7;
-  --bw-fg-4: #7e8f98;
+  /* Secondary and muted greys take the setting-description grey (design "light grey text"). */
+  --bw-fg-3: #c4d0da;
+  --bw-fg-4: #c4d0da;
+  /* Page ground, darker than the card so the cards read as surfaces (design "separated surfaces";
+     light does it through --bs-body-bg above). Painted on <body> only: popovers, toasts and
+     offcanvas still take --bs-body-bg. */
+  --bw-bg-body: #07141f;
   --bw-bg-card: #133044;
   --bw-bg-subtle: #102a3d;
   --bw-border: #29485a;
@@ -82,6 +133,7 @@
   --bw-map-step-3: #87b2cc;
   --bw-map-step-4: #abcde3;
   --bw-map-step-5: #d1e6f3;
+  --bw-map-hover: #6ac1e0;
 }
 
 body {
@@ -147,8 +199,8 @@ body {
 }
 :root[data-contrast="high"][data-bs-theme="dark"] {
   --bw-fg-2: #c4d0da;
-  --bw-fg-3: #adbac6;
-  --bw-fg-4: #98a6b3;
+  --bw-fg-3: #c4d0da;
+  --bw-fg-4: #c4d0da;
   --bw-border: rgba(255, 255, 255, 0.46);
   --bs-bw-green: #5fd894;
   --bs-success: #5fd894;
@@ -1264,6 +1316,11 @@ a.badge:hover {
 
 .setting-checkbox-label {
   font-size: calc(var(--bs-body-font-size) * 0.85);
+  /* A switch prints its setting id as its label. The label is a flex box, so .text-truncate
+     cut a long id mid-word with no ellipsis: wrap it instead, the whole id stays readable. */
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 0;
 }
 
 .sticky-card {
@@ -1384,6 +1441,429 @@ nav.bw-breadcrumbs .breadcrumb-item + .breadcrumb-item::before {
 
 .h-vh-40 {
   height: 40vh;
+}
+
+/* Page motion: on arrival the page's blocks rise in, staggered. Never with reduced motion.
+   Fill mode `backwards` only: once a block has risen the animation stops applying, so it
+   leaves no transform behind for a fixed-position descendant (modals, floating menus). */
+@keyframes bwRise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes bwReveal {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+/* rtlcss does not mirror clip-path, so a right-to-left page reveals from the right with its own keyframes. */
+@keyframes bwRevealRtl {
+  from {
+    clip-path: inset(0 0 0 100%);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bw-content > :not(.row, .modal, .offcanvas, script, style, input),
+  .bw-content > .row > * {
+    animation: bwRise 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  }
+  .bw-content > :nth-child(2),
+  .bw-content > .row > :nth-child(2) {
+    animation-delay: 0.05s;
+  }
+  .bw-content > :nth-child(3),
+  .bw-content > .row > :nth-child(3) {
+    animation-delay: 0.1s;
+  }
+  .bw-content > :nth-child(4),
+  .bw-content > .row > :nth-child(4) {
+    animation-delay: 0.15s;
+  }
+  .bw-content > :nth-child(n + 5),
+  .bw-content > .row > :nth-child(n + 5) {
+    animation-delay: 0.2s;
+  }
+  /* Bars reveal from the start edge (the sheet is flipped for right-to-left locales). */
+  .bw-content :is(.hc-stack-bar, .bw-rank-track > i, .bw-share-bar > i) {
+    animation: bwReveal 0.8s 0.15s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  }
+  /* The same entrance when a tab panel is revealed later (`.bw-panel-enter`, set by main.js). */
+  .bw-panel-enter > :not(.row, .modal, .offcanvas, script, style, input),
+  .bw-panel-enter > .row > * {
+    animation: bwRise 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  }
+  .bw-panel-enter > :nth-child(2),
+  .bw-panel-enter > .row > :nth-child(2) {
+    animation-delay: 0.05s;
+  }
+  .bw-panel-enter > :nth-child(3),
+  .bw-panel-enter > .row > :nth-child(3) {
+    animation-delay: 0.1s;
+  }
+  .bw-panel-enter > :nth-child(n + 4),
+  .bw-panel-enter > .row > :nth-child(n + 4) {
+    animation-delay: 0.15s;
+  }
+  .bw-panel-enter :is(.hc-stack-bar, .bw-rank-track > i, .bw-share-bar > i) {
+    animation: bwReveal 0.8s 0.15s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  }
+  :root[dir="rtl"]
+    :is(.bw-content, .bw-panel-enter)
+    :is(.hc-stack-bar, .bw-rank-track > i, .bw-share-bar > i) {
+    animation-name: bwRevealRtl;
+  }
+}
+
+/* Floating tooltip for [data-ftip] (static/js/main.js). */
+.bw-float-tip {
+  background: #0b354a;
+  border-radius: 6px;
+  box-shadow: 0 6px 18px rgba(11, 53, 74, 0.22);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.35;
+  max-width: 260px;
+  padding: 5px 9px;
+  pointer-events: none;
+  position: fixed;
+  z-index: 2000;
+}
+[data-bs-theme="dark"] .bw-float-tip {
+  background: #e8eef2;
+  color: #0b354a;
+}
+
+/* Read-only: topbar badge (navbar.html) and floating notice (flash.html). */
+.ro-badge {
+  align-items: center;
+  background: rgba(255, 171, 0, 0.16);
+  border: 1px solid rgba(201, 130, 0, 0.45);
+  border-radius: 999px;
+  color: #8a5c00;
+  display: inline-flex;
+  font-size: 0.78rem;
+  font-weight: 700;
+  gap: 6px;
+  height: 30px;
+  letter-spacing: 0.02em;
+  padding: 0 12px;
+  white-space: nowrap;
+}
+.ro-badge .bx {
+  font-size: 1rem;
+}
+[data-bs-theme="dark"] .ro-badge {
+  background: rgba(255, 200, 97, 0.12);
+  border-color: rgba(255, 200, 97, 0.4);
+  color: #ffc861;
+}
+@media (max-width: 820px) {
+  .ro-badge {
+    justify-content: center;
+    padding: 0;
+    width: 30px;
+  }
+  .ro-badge-txt {
+    display: none;
+  }
+}
+.ro-toast {
+  align-items: flex-start;
+  animation: ro-in 0.25s ease-out;
+  background: var(--bw-bg-card);
+  border: 1px solid rgba(201, 130, 0, 0.45);
+  border-right: 4px solid #c98200;
+  border-radius: 12px;
+  bottom: 20px;
+  box-shadow: 0 12px 32px rgba(11, 53, 74, 0.18);
+  color: var(--bw-fg-1);
+  display: flex;
+  font-size: 0.8125rem;
+  gap: 12px;
+  line-height: 1.45;
+  padding: 14px 14px 14px 12px;
+  position: fixed;
+  left: 20px;
+  width: min(380px, calc(100vw - 32px));
+  z-index: 1080;
+}
+.ro-toast-ic {
+  background: rgba(255, 171, 0, 0.16);
+  border-radius: 50%;
+  color: #8a5c00;
+  display: grid;
+  flex: 0 0 auto;
+  font-size: 18px;
+  height: 32px;
+  place-items: center;
+  width: 32px;
+}
+.ro-toast-txt {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+}
+.ro-toast-txt strong {
+  font-size: 0.875rem;
+}
+.ro-toast-txt span {
+  color: var(--bw-fg-2);
+}
+[data-bs-theme="dark"] .ro-toast {
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+[data-bs-theme="dark"] .ro-toast-ic {
+  background: rgba(255, 200, 97, 0.12);
+  color: #ffc861;
+}
+@keyframes ro-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ro-toast {
+    animation: none;
+  }
+}
+@media (max-width: 600px) {
+  .ro-toast {
+    bottom: 16px;
+    left: 16px;
+  }
+}
+
+/* Simple confirmation toast (window.bwToast, static/js/utils.js). */
+.bw-toast-simple {
+  border-right: 3px solid var(--bs-bw-green);
+  position: relative;
+}
+.bw-toast-simple.sev-warning,
+.bw-toast-simple.sev-error {
+  border-right-color: var(--bs-warning);
+}
+.bw-toast-simple .bw-toast-msg {
+  align-items: center;
+  color: var(--bw-fg-1);
+  display: flex;
+  font-size: 0.875rem;
+  font-weight: 500;
+  gap: 10px;
+  margin: 0;
+  padding: 14px 16px 14px 44px;
+}
+.bw-toast-simple .bw-toast-msg > .bx {
+  color: var(--bs-bw-green);
+  flex: none;
+  font-size: 20px;
+}
+.bw-toast-simple.sev-warning .bw-toast-msg > .bx,
+.bw-toast-simple.sev-error .bw-toast-msg > .bx {
+  color: var(--bs-warning);
+}
+.bw-toast-simple .btn-close {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+/* The failover message is the multi-line `nginx -t` output: keep its line breaks. A class, not a style attribute: DOMPurify strips the attribute from flash messages. */
+.flash-failover-message {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+/* Notifications drawer: segmented Unread / All, button-style mark actions, search + type. */
+.bw-notif-drawer .nd-bar {
+  padding-bottom: 10px;
+}
+.nd-picker .nd-tab-n {
+  margin-right: 4px;
+}
+.nd-picker .range-btn.active .nd-tab-n {
+  background: #fff;
+  color: var(--bs-primary);
+}
+[data-bs-theme="dark"] .nd-picker .range-btn.active .nd-tab-n {
+  color: #0b354a;
+}
+.nd-bar .nd-markall.btn,
+.nd-actions .nd-mark.btn {
+  align-items: center;
+  background: var(--bw-bg-card);
+  border: 1px solid var(--bw-border);
+  border-radius: 6px;
+  color: var(--bs-primary);
+  display: inline-flex;
+  font-size: 0.78rem;
+  font-weight: 600;
+  gap: 6px;
+  min-height: 30px;
+  padding: 4px 10px;
+  text-decoration: none;
+}
+.nd-actions .nd-mark.btn[hidden] {
+  display: none;
+}
+.nd-bar .nd-markall.btn .bx,
+.nd-actions .nd-mark.btn .bx {
+  font-size: 1rem;
+}
+.nd-bar .nd-markall.btn:hover:not(:disabled),
+.nd-actions .nd-mark.btn:hover {
+  background: color-mix(in srgb, var(--bs-primary) 8%, var(--bw-bg-card));
+  text-decoration: none;
+}
+.nd-bar .nd-markall.btn:disabled {
+  color: var(--bw-fg-3);
+  opacity: 0.7;
+}
+[data-bs-theme="dark"] .nd-bar .nd-markall.btn,
+[data-bs-theme="dark"] .nd-actions .nd-mark.btn {
+  background: transparent;
+  color: var(--bw-accent);
+}
+.nd-filters {
+  background: color-mix(in srgb, var(--bw-fg-1) 2.5%, var(--bw-bg-card));
+  border-bottom: 1px solid var(--bw-border);
+  display: flex;
+  gap: 8px;
+  padding: 10px 20px;
+}
+.nd-filters[hidden] {
+  display: none;
+}
+[data-bs-theme="dark"] .nd-filters {
+  background: rgba(255, 255, 255, 0.025);
+}
+.nd-filters .nd-search {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.nd-filters .nd-type {
+  flex: 0 0 132px;
+}
+.bw-notif-drawer .nd-row .nd-tag {
+  flex: 1;
+  font-size: 0.6875rem;
+  margin: 0;
+}
+
+/* Below lg the global search folds into a 38px icon button so the topbar icons never overlap;
+   focusing it opens the field over the whole bar (Escape or leaving it folds it back). */
+@media (max-width: 991.98px) {
+  .layout-navbar.navbar .bw-navbar-search.bw-gs {
+    flex: 0 0 38px;
+    min-width: 0;
+    position: static !important;
+    width: 38px;
+  }
+  .layout-navbar .bw-gs .gs-field {
+    border-radius: 8px;
+    cursor: pointer;
+    height: 38px;
+    justify-content: center;
+    min-height: 0;
+    padding: 0;
+    position: relative;
+    width: 38px;
+  }
+  .layout-navbar .bw-gs .gs-field > .bx {
+    font-size: 20px;
+  }
+  .layout-navbar .bw-gs .gs-field input {
+    cursor: pointer;
+    font-size: 16px;
+    inset: 0;
+    opacity: 0;
+    position: absolute;
+    width: 100%;
+  }
+  .layout-navbar .bw-gs .gs-kbd {
+    display: none;
+  }
+  .layout-navbar .bw-gs .gs-field:focus-within {
+    border-color: var(--bw-border);
+    box-shadow: 0 4px 16px rgba(11, 53, 74, 0.18);
+    height: 42px;
+    justify-content: flex-start;
+    right: 8px;
+    padding: 0 12px;
+    position: absolute;
+    left: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: auto;
+    z-index: 30;
+  }
+  .layout-navbar .bw-gs .gs-field:focus-within input {
+    cursor: text;
+    opacity: 1;
+    position: static;
+  }
+  .layout-navbar .bw-gs .gs-list {
+    right: 8px;
+    left: 8px;
+    width: auto;
+  }
+}
+
+/* Drawer navigation (below xl, where the sidebar slides over the page): the logo is centred in
+   the space left of the close button, both on one line, instead of the button floating on the
+   drawer's edge. */
+@media (max-width: 1199.98px) {
+  #layout-menu .app-brand.main {
+    align-items: center;
+    gap: 14px;
+    height: auto;
+    min-height: 66px;
+    padding: 14px;
+  }
+  #layout-menu .app-brand.main .app-brand-link {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding: 0 !important;
+  }
+  #layout-menu .app-brand.main .app-brand-logo img {
+    max-width: 150px;
+  }
+  #layout-menu .app-brand.main .layout-menu-toggle,
+  #layout-menu .app-brand.main .layout-menu-toggle i {
+    background: transparent !important;
+    color: var(--bw-fg-2) !important;
+  }
+  #layout-menu .app-brand.main .layout-menu-toggle {
+    border: 1px solid var(--bw-border) !important;
+    border-radius: 8px;
+    display: grid !important;
+    flex: 0 0 auto;
+    height: 32px;
+    right: auto;
+    margin: 0 !important;
+    place-items: center;
+    position: static;
+    transform: none;
+    width: 32px;
+  }
 }
 
 /* editors.css */
@@ -1893,6 +2373,14 @@ div.dtsp-panesContainer
   }
 }
 
+/* Phones: KPI tiles two per row instead of one full-width tile each. */
+@media (max-width: 575.98px) {
+  .row > :has(> .bw-kpi-tile) {
+    flex: 0 0 auto;
+    width: 50%;
+  }
+}
+
 /* modals-steps.css */
 /* Align and style the modal content */
 .modal-dialog {
@@ -1902,6 +2390,14 @@ div.dtsp-panesContainer
 @media (max-width: 768px) {
   .modal-dialog {
     max-width: 90%; /* Adjust modal width on smaller screens */
+  }
+}
+
+/* Wide modals (forms with two columns, server lists, long values): 920px, never past the viewport. */
+@media (min-width: 769px) {
+  .modal-dialog.modal-lg,
+  .modal-dialog.modal-xl {
+    max-width: min(920px, calc(100vw - 32px));
   }
 }
 
@@ -2181,6 +2677,22 @@ span.cursor-pointer ~ .reset-setting {
   position: sticky;
   bottom: 0;
   z-index: 1;
+}
+
+/* Close button inside the dialog. The theme nudges it 23px up and to the right
+   (transform: translate) and pins it absolute in the header, which floats it outside the
+   dialog's corner. Drop both: Bootstrap's flex header and its auto inline-start margin
+   already put it at the header's end, on the right side in LTR and the left side in RTL. */
+.modal .btn-close,
+.modal .btn-close:hover,
+.modal .btn-close:focus,
+.modal .btn-close:active {
+  transform: none;
+}
+
+.modal .modal-header .btn-close {
+  position: static;
+  flex-shrink: 0;
 }
 
 /* news.css */
@@ -2717,6 +3229,40 @@ span.cursor-pointer ~ .reset-setting {
   }
 }
 
+/* Pro page: the trial card keeps its accent border */
+.bw-pro-trial {
+  border-color: var(--bs-primary-border-subtle);
+}
+
+/* Support page: link lists and channel icons */
+.bw-support-link {
+  font-weight: 600;
+  color: var(--bs-link-color);
+  text-decoration: none;
+}
+
+.bw-support-link:hover,
+.bw-support-link:focus-visible {
+  text-decoration: underline;
+}
+
+.bw-support-channel-icon {
+  flex: none;
+  font-size: 1.625rem;
+}
+
+.bw-support-discord {
+  color: #5865f2;
+}
+
+.bw-support-reddit {
+  color: #ff4500;
+}
+
+.bw-support-crown {
+  color: var(--bs-bw-green-contrast);
+}
+
 /* multiselect-menu.css */
 /*
 * Improved Multiselect Styling
@@ -3081,7 +3627,7 @@ span.cursor-pointer ~ .reset-setting {
 
 .dark-style body {
   color: var(--bs-body-color);
-  background-color: var(--bs-body-bg);
+  background-color: var(--bw-bg-body, var(--bs-body-bg));
   color-scheme: dark;
 }
 
@@ -3175,6 +3721,14 @@ span.cursor-pointer ~ .reset-setting {
 [data-bs-theme="dark"] .text-bg-primary {
   background-color: var(--bs-bw-blue) !important;
   color: #fff !important;
+}
+
+/* The Online / Up pill: `.bg-label-bw-green` darkens the green by 10% for a light ground, but in
+   dark `--bs-bw-green` is already the light tint (#5fd894), so the darkened text on the 25% green
+   wash was 4.17:1 (under WCAG AA 4.5:1 for 12px text). The undarkened token is 5.18:1. */
+.dark-style .bg-label-bw-green,
+[data-bs-theme="dark"] .bg-label-bw-green {
+  color: var(--bs-bw-green);
 }
 
 /* The `.border-*-subtle` utility group was dropped from this custom Bootstrap
@@ -3399,11 +3953,11 @@ div.dt-button-background {
 }
 
 .dark-style .text-muted {
-  color: #9caeb7 !important;
+  color: var(--bw-fg-3) !important;
 }
 
 .dark-style .text-body-secondary {
-  color: #9caeb7 !important;
+  color: var(--bw-fg-3) !important;
 }
 
 /* M23: core.css's `.form-text` help-text colour (#646e78) is theme-invariant -- 5.19:1 on
@@ -3698,6 +4252,51 @@ html.dark-style div.dts div.dataTables_scrollBody table {
 
 .dark-style .form-control:disabled {
   background-color: #133044;
+}
+
+/* Disabled buttons in dark mode. The theme paints a disabled button with the light-mode
+   colours (navy fill, #35728e outline) and then fades it to 45 %, which on the navy cards
+   leaves nothing to see: a disabled Create in a dialog, Revert on a plugin settings page.
+   Keep the dark-mode colours of the enabled button; the fade alone says "disabled". */
+.dark-style .btn-primary:disabled,
+.dark-style .btn-primary.disabled {
+  /* !important: theme-default.css pins the disabled fill with !important. */
+  background-color: #6ac1e0 !important;
+  border-color: #6ac1e0 !important;
+  color: #06212f !important;
+}
+
+/* Primary buttons in dark (design "light primary on dark"): a light-blue fill with dark text, on every
+   page including the setup wizard's Next. --bs-primary itself stays white in dark, links and headings
+   keep it. !important because the rules above and the page sheets pin the white fill. */
+.dark-style
+  :is(.btn-primary, .sw-btn-next):not(:disabled):not(
+    [aria-disabled="true"]
+  ):not(.disabled) {
+  background-color: #6ac1e0 !important;
+  border-color: #6ac1e0 !important;
+  color: #06212f !important;
+}
+.dark-style
+  :is(.btn-primary, .sw-btn-next):not(:disabled):not(
+    [aria-disabled="true"]
+  ):not(.disabled):hover {
+  background-color: #8fd2ea !important;
+  border-color: #8fd2ea !important;
+  color: #06212f !important;
+}
+.dark-style
+  :is(.btn-primary, .sw-btn-next):not(:disabled):not(
+    [aria-disabled="true"]
+  ):not(.disabled)
+  .bx {
+  color: inherit !important;
+}
+
+.dark-style .btn-outline-secondary:disabled,
+.dark-style .btn-outline-secondary.disabled {
+  color: var(--bs-secondary-text-emphasis) !important;
+  border-color: var(--bs-secondary-text-emphasis) !important;
 }
 
 /* settings-modals.css */
@@ -4691,7 +5290,9 @@ code.bad-behavior-event__value {
   font-family: var(--bs-font-monospace);
   font-weight: 500;
   color: var(--bs-primary);
-  border-color: currentColor;
+  /* Plain name chip, the same on every page: a light pill, no outline. */
+  border: 0;
+  border-radius: 50rem;
   text-transform: none;
 }
 
@@ -5170,6 +5771,236 @@ code.bad-behavior-event__value {
 
 .bw-input-list-modal-scroll {
   max-height: 60vh;
+}
+
+/* ============================================================================
+   Kit-wide form and control polish (design kit 2026-11-17).
+   ========================================================================== */
+
+/* Label -> field rhythm: a tight label line and 4px to the control; field help 3px under its
+   field. Labels take the primary colour, like setting titles (dark mode keeps its own white). */
+.form-label {
+  line-height: 1.25;
+  margin-bottom: 0.25rem;
+  color: var(--bs-primary);
+}
+
+:is(.form-control, .form-select, .input-group, .form-check) + .form-text {
+  margin-top: 3px;
+}
+
+/* Invalid fields: a red edge in every state, and a red focus ring (never the focus colour). */
+:is(.form-control, .form-select).is-invalid,
+:is(.form-control, .form-select)[aria-invalid="true"],
+.was-validated :is(.form-control, .form-select):invalid {
+  border-color: var(--bs-danger) !important;
+}
+
+:is(.form-control, .form-select).is-invalid:is(:focus, :focus-visible),
+:is(.form-control, .form-select)[aria-invalid="true"]:is(
+    :focus,
+    :focus-visible
+  ),
+.was-validated
+  :is(.form-control, .form-select):invalid:is(:focus, :focus-visible) {
+  border-color: var(--bs-danger) !important;
+  box-shadow: 0 0 0 1px var(--bs-danger) !important;
+  outline: none !important;
+}
+
+/* Light buttons inside an alert sit on the card surface, not on the alert tint. */
+.alert .btn.btn-light {
+  background: var(--bw-bg-card);
+}
+
+.alert .btn.btn-light:hover {
+  background: color-mix(in srgb, var(--bw-fg-3) 8%, var(--bw-bg-card));
+}
+
+/* Outlined action variants on the card surface, filled on hover; text at 4.5:1 or better. */
+.btn-outline-danger {
+  background: var(--bw-bg-card);
+  color: #b32d12;
+  border-color: #b32d12;
+}
+
+.btn-outline-danger:hover,
+.btn-check:checked + .btn-outline-danger,
+.btn-outline-danger:active {
+  background: #b32d12;
+  border-color: #b32d12;
+  color: #fff;
+}
+
+.btn-outline-warning {
+  background: var(--bw-bg-card);
+  color: #8a4f00;
+  border-color: #9a5800;
+}
+
+.btn-outline-warning:hover,
+.btn-check:checked + .btn-outline-warning,
+.btn-outline-warning:active {
+  background: #9a5800;
+  border-color: #9a5800;
+  color: #fff;
+}
+
+.btn-outline-green {
+  background: var(--bw-bg-card);
+  color: #1d6b41;
+  border: 1px solid #1d6b41;
+}
+
+.btn-outline-green:hover {
+  background: #1d6b41;
+  color: #fff;
+}
+
+[data-bs-theme="dark"] .btn-outline-danger {
+  background: transparent;
+  color: #ff8b76;
+  border-color: #ff8b76;
+}
+
+[data-bs-theme="dark"] .btn-outline-danger:hover {
+  background: #ff8b76;
+  border-color: #ff8b76;
+  color: #0c283a;
+}
+
+[data-bs-theme="dark"] .btn-outline-warning {
+  background: transparent;
+  color: #ffc65c;
+  border-color: #ffc65c;
+}
+
+[data-bs-theme="dark"] .btn-outline-warning:hover {
+  background: #ffc65c;
+  border-color: #ffc65c;
+  color: #0c283a;
+}
+
+[data-bs-theme="dark"] .btn-outline-green {
+  background: transparent;
+  color: #6fd39b;
+  border-color: #6fd39b;
+}
+
+[data-bs-theme="dark"] .btn-outline-green:hover {
+  background: #6fd39b;
+  color: #0c283a;
+}
+
+.btn-outline-danger:disabled,
+.btn-outline-warning:disabled,
+.btn-outline-green:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  background: transparent;
+}
+
+/* Warning action button (e.g. a non-destructive confirmation): dark amber, 4.5:1 with white text. */
+.btn.btn-warning {
+  background: #9a5800;
+  border-color: #9a5800;
+  color: #fff;
+  box-shadow: none;
+}
+
+.btn.btn-warning:hover {
+  background: #7f4900;
+  border-color: #7f4900;
+  color: #fff;
+}
+
+/* Clear-search cross on native search fields: neutral grey like the field chevrons, darker on hover. */
+input[type="search"]::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  margin-right: 6px;
+  cursor: pointer;
+  background-color: var(--bw-fg-3);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M16.192 6.344 12 10.536 7.808 6.344 6.394 7.758l4.192 4.192-4.192 4.192 1.414 1.414L12 13.364l4.192 4.192 1.414-1.414-4.192-4.192 4.192-4.192z'/%3E%3C/svg%3E")
+    center / 18px 18px no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M16.192 6.344 12 10.536 7.808 6.344 6.394 7.758l4.192 4.192-4.192 4.192 1.414 1.414L12 13.364l4.192 4.192 1.414-1.414-4.192-4.192 4.192-4.192z'/%3E%3C/svg%3E")
+    center / 18px 18px no-repeat;
+}
+
+input[type="search"]::-webkit-search-cancel-button:hover {
+  background-color: var(--bw-fg-1);
+}
+
+/* Modal section heading with its add button (a modal's "Servers", "Kinds & values"...):
+   a section title with its icon on the left, a full-size light button on the right. */
+.bw-modal-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.bw-modal-section-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.47;
+  color: var(--bs-primary);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.bw-modal-section-title > .bx {
+  font-size: 18px;
+  color: var(--bs-primary);
+}
+
+.bw-modal-section-head .bw-modal-section-add {
+  font-size: 0.875rem;
+  padding: 0.375rem 0.85rem;
+  min-height: 36px;
+  margin: 0;
+}
+
+.bw-modal-section-head .bw-modal-section-add > .bx {
+  font-size: 16px;
+}
+
+/* Chart legends: a hidden series reads as off (struck through), not only as faded. */
+.apexcharts-legend-series {
+  cursor: pointer;
+}
+
+.apexcharts-legend-series.apexcharts-inactive-legend {
+  opacity: 0.55;
+}
+
+.apexcharts-inactive-legend .apexcharts-legend-text {
+  text-decoration: line-through;
+}
+
+/* The theme title-cases every tab and pill label. That is the English convention; French, German and
+ * the rest use sentence case, and `capitalize` turns "Modèles d'attaques" into "Modèles D'attaques". */
+:root:not(:lang(en)) .nav-tabs .nav-link,
+:root:not(:lang(en)) .nav-pills .nav-link {
+  text-transform: none;
+}
+
+/* Profile > Two-Factor Authentication: the setup key is typed into an authenticator by hand, so it is
+   drawn large, in the mono face, with air between the characters. The design groups it by four; the key is
+   one <input> value, so the grouping needs markup (profile.html) and is not drawn here. */
+#secret_token_input {
+  font-family: var(--font-courier-prime);
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--bw-fg-1);
 }
 
 /* kit-fidelity.css */
@@ -6477,6 +7308,958 @@ html[data-contrast="high"][data-bs-theme="dark"] .layout-menu .badge-mini {
   color: #04141d;
 }
 
+/* tables.css */
+/* Shared list-table chrome (DataTables pages): footer, toolbar layout, row "⋯" menu.
+   Design source: ui_kits/admin table-pager.js, toolbar-layout.js, row-actions.js and their app.css
+   rules. dataTableInit.js sets the classes read here: .bw-tp (footer normalised), .bw-tp-single
+   (one page), .bw-tp-few (three pages or fewer), .bw-tl-split (search left, actions right). */
+
+/* ---------- Footer: "1–10 of 14 · [10] per page" left, pager right ---------- */
+.bw-data-table.bw-tp > .row:has(.dt-paging) {
+  align-items: center;
+  border-top: 1px solid var(--bw-border);
+  color: var(--bw-fg-2);
+  column-gap: 1rem;
+  font-size: 0.8125rem;
+  margin: 0 !important;
+  padding: 0.625rem 0.25rem 0;
+  row-gap: 0.625rem;
+}
+
+.bw-data-table.bw-tp > .row:has(.dt-paging) > .dt-layout-start {
+  align-items: center;
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0.5rem;
+  white-space: nowrap;
+}
+
+.bw-data-table.bw-tp .dt-info {
+  font-variant-numeric: tabular-nums;
+  padding: 0 !important;
+  white-space: nowrap;
+}
+
+.bw-data-table.bw-tp .dt-info strong {
+  color: var(--bs-primary);
+  font-weight: 700;
+}
+
+/* DataTables Select appends "N rows selected"; keep it, quieter. */
+.bw-data-table.bw-tp .dt-info .select-info,
+.bw-data-table.bw-tp .dt-info .select-item {
+  color: var(--bw-fg-3);
+  margin-inline-start: 0.5rem;
+}
+
+.bw-data-table.bw-tp .dt-info + .dt-length::before {
+  color: var(--bw-fg-3);
+  content: "·";
+  margin-inline-end: 0.5rem;
+}
+
+.bw-data-table.bw-tp .dt-length {
+  align-items: center;
+  display: inline-flex;
+  gap: 0.375rem;
+  white-space: nowrap;
+}
+
+.bw-data-table.bw-tp .dt-length label {
+  color: var(--bw-fg-2);
+  font-size: inherit;
+  margin: 0;
+}
+
+.bw-data-table.bw-tp .dt-length select {
+  background-position: left 0.375rem center;
+  border-color: var(--bw-border);
+  border-radius: 0.375rem;
+  font-size: 0.8125rem;
+  height: 1.75rem;
+  line-height: 1.5;
+  min-height: 1.75rem;
+  padding: 0 0.5rem 0 1.5rem;
+  width: auto;
+}
+
+.bw-data-table.bw-tp .dt-paging .pagination {
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0;
+}
+
+.bw-data-table.bw-tp .dt-paging .page-link {
+  align-items: center;
+  background: var(--bw-bg-card);
+  border: 1px solid var(--bw-border);
+  border-radius: 0.375rem !important;
+  color: var(--bw-fg-1);
+  display: inline-flex;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  height: 1.875rem;
+  justify-content: center;
+  line-height: 1;
+  margin: 0 !important;
+  min-width: 1.875rem;
+  padding: 0 0.5rem;
+}
+
+.bw-data-table.bw-tp .dt-paging .page-link .bx {
+  font-size: 1.125rem;
+}
+
+.bw-data-table.bw-tp
+  .dt-paging
+  .page-item:not(.disabled):not(.active)
+  .page-link:hover {
+  border-color: var(--bs-primary);
+  color: var(--bs-primary);
+}
+
+.bw-data-table.bw-tp .dt-paging .page-item.active .page-link {
+  background: var(--bs-primary);
+  border-color: var(--bs-primary);
+  color: #fff;
+}
+
+.bw-data-table.bw-tp .dt-paging .page-item.disabled .page-link {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+/* One page: the current page reads as a plain, neutral number. */
+.bw-data-table.bw-tp-single .dt-paging .page-item.active .page-link {
+  background: var(--bw-bg-card);
+  border-color: var(--bw-border);
+  color: var(--bw-fg-2);
+}
+
+/* First / Last only when there are more than three pages. */
+.bw-data-table.bw-tp-few .dt-paging .page-item:has(> .page-link.first),
+.bw-data-table.bw-tp-few .dt-paging .page-item:has(> .page-link.last) {
+  display: none;
+}
+
+[data-bs-theme="dark"] .bw-data-table.bw-tp .dt-paging .page-link {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+[data-bs-theme="dark"]
+  .bw-data-table.bw-tp
+  .dt-paging
+  .page-item.active
+  .page-link {
+  background: var(--bs-primary);
+  border-color: var(--bs-primary);
+  color: var(--bw-dark-surface, #0c283a);
+}
+
+[data-bs-theme="dark"]
+  .bw-data-table.bw-tp-single
+  .dt-paging
+  .page-item.active
+  .page-link {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: var(--bw-border);
+  color: var(--bw-fg-2);
+}
+
+@media (max-width: 640px) {
+  .bw-data-table.bw-tp > .row:has(.dt-paging) {
+    justify-content: center !important;
+  }
+
+  .bw-data-table.bw-tp > .row:has(.dt-paging) > .dt-layout-cell {
+    justify-content: center;
+    margin: 0 !important;
+  }
+}
+
+/* ---------- Toolbar split: search and Filters left, the page's actions right ---------- */
+.bw-data-table.bw-tl-split > .row > .dt-layout-start .search-mini {
+  border-inline-start: 0;
+  padding-inline-start: 0;
+}
+
+.bw-data-table.bw-tl-split > .row > .dt-layout-start + .dt-layout-end {
+  margin-inline-start: auto !important;
+}
+
+.bw-data-table.bw-tl-split > .row > .dt-layout-start,
+.bw-data-table.bw-tl-split > .row > .dt-layout-start .dt-buttons {
+  align-items: center;
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0.4rem;
+}
+
+/* Bootstrap's .btn-group stretches its buttons (flex: 1 1 auto): every toolbar button keeps the
+   width of its content, so an icon-only button on a phone is a square, not a bar. */
+.bw-data-table > .row .dt-buttons,
+.bw-data-table > .row .dt-buttons > .btn,
+.bw-data-table > .row .dt-buttons > .btn-group,
+.bw-data-table > .row .dt-buttons > .btn-group > .btn {
+  flex: 0 0 auto;
+}
+
+/* A theme rule gives the last button of a group a transparent end border: each toolbar button is a
+   bordered box of its own here. */
+.bw-data-table.dt-container
+  > .row
+  > .dt-layout-cell
+  .dt-buttons.btn-group
+  .btn.btn-sm.btn-minor {
+  border-right-color: var(--bw-border) !important;
+  border-left-color: var(--bw-border) !important;
+}
+
+.bw-data-table.dt-container
+  > .row
+  > .dt-layout-cell
+  .dt-buttons.btn-group
+  .btn.btn-sm.btn-minor:hover:not(.disabled) {
+  border-right-color: var(--bw-fg-2) !important;
+  border-left-color: var(--bw-fg-2) !important;
+}
+
+/* DataTables' own sheet makes the button group full width on phones. */
+.bw-data-table > .row .dt-buttons {
+  width: auto !important;
+}
+
+/* Mobile: the search narrows so the Filters button stays on its line. */
+@media (max-width: 600px) {
+  .bw-data-table.bw-tl-split > .row > .dt-layout-end {
+    display: flex;
+    justify-content: flex-start;
+  }
+
+  .bw-data-table.bw-tl-split > .row > .dt-layout-start {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  .bw-data-table.bw-tl-split > .row > .dt-layout-start .search-mini {
+    flex: 1 1 5rem;
+    min-width: 0;
+  }
+
+  .bw-data-table.bw-tl-split > .row > .dt-layout-start .search-mini input {
+    max-width: none;
+    min-width: 0;
+    width: 100%;
+  }
+
+  .bw-data-table.bw-tl-split > .row > .dt-layout-start + .dt-layout-end {
+    margin-inline-start: 0 !important;
+  }
+}
+
+/* ---------- Row actions: two buttons and a "⋯" menu (components/row-actions.js) ---------- */
+.row-actions [data-ra-hidden] {
+  display: none !important;
+}
+
+.row-actions > .bw-ra-more {
+  display: inline-flex;
+}
+
+.bw-ra-menu {
+  font-size: 0.8125rem;
+  min-width: 12rem;
+}
+
+.bw-ra-menu .dropdown-item {
+  align-items: center;
+  display: flex;
+  white-space: nowrap;
+}
+
+.bw-ra-menu .dropdown-item .bx {
+  color: var(--bw-fg-3);
+  font-size: 1.05rem;
+}
+
+.bw-ra-menu .dropdown-item.text-danger .bx {
+  color: inherit;
+}
+
+.bw-ra-menu .dropdown-item:disabled {
+  opacity: 0.55;
+}
+
+/* No "…" gaps: the numbers around the current page, First / Last reach the ends. */
+.bw-data-table.bw-tp .dt-paging .page-item:has(> .ellipsis) {
+  display: none;
+}
+
+/* charts.css */
+/*
+* Charts: pie card, ranked lists, dialog table
+* Shared pieces of components/{chart-donut,ranked-list}.html and js/components/{pie-card,top-table,modal-table}.js.
+******************************************************************************/
+
+/* Slice ramp. Non-text graphics need 3:1 against the card (WCAG 1.4.11): the high-contrast set sits just over
+   that floor, the standard set is the brand ramp, the dark set is lifted for the navy card. 10 = "others". */
+:root {
+  --bw-donut-1: #ff5b3a;
+  --bw-donut-2: #ff8f42;
+  --bw-donut-3: #ffab00;
+  --bw-donut-4: #86c53a;
+  --bw-donut-5: #2eac68;
+  --bw-donut-6: #23b5c4;
+  --bw-donut-7: #46a6cc;
+  --bw-donut-8: #2f7fa8;
+  --bw-donut-9: #2f6e99;
+  --bw-donut-10: #9aa3ab;
+  --bw-rank-bar: var(--bs-primary);
+}
+
+:root[data-contrast="high"] {
+  --bw-donut-1: #ef4a24;
+  --bw-donut-2: #d87218;
+  --bw-donut-3: #c98200;
+  --bw-donut-4: #56a51a;
+  --bw-donut-5: #2a9d5f;
+  --bw-donut-6: #1794b3;
+  --bw-donut-7: #4595b5;
+  --bw-donut-8: #2a93c4;
+  --bw-donut-9: #2f6e99;
+  --bw-donut-10: #7d8891;
+}
+
+/* Same specificity as the contrast block and later, so dark wins whatever the contrast. */
+:root.dark-style,
+:root[data-bs-theme="dark"] {
+  --bw-donut-1: #ff8b76;
+  --bw-donut-2: #ffb59e;
+  --bw-donut-3: #ffc861;
+  --bw-donut-4: #a8e86a;
+  --bw-donut-5: #5fd894;
+  --bw-donut-6: #4fd1c5;
+  --bw-donut-7: #9bd5f0;
+  --bw-donut-8: #8fa8ff;
+  --bw-donut-9: #5ba8e0;
+  --bw-donut-10: #98a6b3;
+  --bw-rank-bar: #6ac1e0;
+}
+
+/* ---------- Share cell (dialog tables, hidden ranked tables) ---------- */
+.bw-share {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.bw-share-bar {
+  flex: 1;
+  min-width: 40px;
+  height: 6px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--bw-fg-2) 12%, transparent);
+}
+
+.bw-share-bar > i {
+  display: block;
+  height: 100%;
+  border-radius: 3px 0 0 3px;
+  background: var(--bw-rank-bar);
+}
+
+.bw-share-pct {
+  flex: none;
+  width: 3.5rem;
+  text-align: left;
+  font-family: var(--bs-font-monospace);
+  font-size: 0.8125rem;
+  color: var(--bw-fg-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.bw-top-rank {
+  /* The width is the room for the digits: the cell padding comes on top of it, so a denser or a
+   * wider padding never leaves rank 10 as "1…" (a table cell clips with an ellipsis). */
+  box-sizing: content-box;
+  width: 1.75rem;
+  color: var(--bw-fg-2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ---------- Ranked list ---------- */
+.bw-rank {
+  padding-top: 4px;
+}
+
+.bw-rank-colhead {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 14px;
+  padding: 0 8px 6px;
+  border-bottom: 1px solid var(--bw-border);
+  font-size: 0.71875rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--bw-fg-2);
+}
+
+/* Light guides at 0 / 25 / 50 / 75 / 100 % behind the rows, matching the scale ticks under them. */
+.bw-rank-rows {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  background-image: linear-gradient(
+    to left,
+    color-mix(in srgb, var(--bw-fg-3) 22%, transparent) 1px,
+    transparent 1px
+  );
+  background-size: 25% 100%;
+  background-repeat: repeat-x;
+  box-shadow: inset 1px 0 0 color-mix(in srgb, var(--bw-fg-3) 22%, transparent);
+}
+
+.bw-rank-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.bw-rank-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  padding: 0 8px;
+  line-height: 1.25;
+}
+
+.bw-rank-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.84375rem;
+  font-weight: 500;
+  color: var(--bw-fg-1);
+}
+
+.bw-rank-val {
+  flex: 0 0 auto;
+  font-family: var(--bs-font-monospace);
+  font-size: 0.84375rem;
+  font-weight: 700;
+  color: var(--bw-fg-1);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.bw-rank-track {
+  height: 11px;
+  border-radius: 3px 0 0 3px;
+  overflow: hidden;
+  /* Visible against the card, in both themes (design "separated surfaces"). */
+  background: color-mix(in srgb, var(--bw-fg-2) 15%, transparent);
+}
+
+[data-bs-theme="dark"] .bw-rank-track,
+[data-bs-theme="dark"] .bw-share-bar {
+  background: rgba(255, 255, 255, 0.13);
+}
+
+.bw-rank-track > i {
+  display: block;
+  height: 100%;
+  border-radius: 3px 0 0 3px;
+  background: var(--bw-rank-bar);
+}
+
+.bw-rank-scale {
+  position: relative;
+  height: 18px;
+  margin-top: 8px;
+  font-size: 0.78125rem;
+  color: var(--bw-fg-1);
+  font-variant-numeric: tabular-nums;
+}
+
+.bw-rank-scale > span {
+  position: absolute;
+  transform: translateX(50%);
+  white-space: nowrap;
+}
+
+.bw-rank-scale > span:first-child {
+  transform: none;
+}
+
+.bw-rank-scale > span:last-child {
+  transform: translateX(100%);
+}
+
+/* Ranked list card: Top N select and Details together on the right of the header. */
+.bw-rank-card .bw-rank-topn {
+  width: auto;
+  min-width: 6.5rem;
+}
+
+.bw-rank-card .bw-rank-detail,
+.bw-pie-card .bw-pie-detail {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+/* The scripts hide these when they would add nothing (no "others", a list shorter than the smallest N). */
+.bw-rank-card .bw-rank-topn[hidden],
+.bw-rank-card .bw-rank-detail[hidden],
+.bw-pie-card .bw-pie-detail[hidden] {
+  display: none !important;
+}
+
+/* ---------- Pie card ---------- */
+.bw-pie-well {
+  position: relative;
+}
+
+.bw-pie-chart {
+  width: 100%;
+  min-height: 240px;
+}
+
+.bw-pie-center {
+  position: absolute;
+  top: 120px;
+  right: 50%;
+  transform: translate(50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+  font-size: 2rem;
+  line-height: 1;
+  color: var(--bs-heading-color, var(--bw-fg-1));
+}
+
+.bw-pie-center small {
+  margin-top: 6px;
+  font-size: 0.65625rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--bw-fg-3);
+}
+
+/* Light legend: a head row says what the keys and values are, then label · value pairs in two columns, small
+   dots, no rules. Long keys are cut with "…" (full name on hover). One grid for the head and the rows. */
+.bw-pie-legend {
+  display: grid;
+  grid-template-columns: repeat(2, max-content max-content);
+  justify-content: center;
+  column-gap: 10px;
+  row-gap: 9px;
+  width: 100%;
+  margin: 8px 0 0;
+  font-size: 0.78125rem;
+}
+
+.bw-pie-legend caption {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.bw-pie-legend :is(thead, tbody, tr) {
+  display: contents;
+}
+
+.bw-pie-legend thead th {
+  padding: 0 0 6px;
+  border-bottom: 1px solid var(--bw-border);
+  font-size: 0.65625rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--bw-fg-3);
+  white-space: nowrap;
+}
+
+.bw-pie-legend thead th:nth-child(odd) {
+  padding-right: 14px;
+}
+
+.bw-pie-legend thead th:nth-child(3),
+.bw-pie-legend tbody tr:nth-child(even) th[scope="row"] {
+  margin-right: 32px;
+}
+
+.bw-pie-legend tbody th[scope="row"] {
+  position: relative;
+  max-width: 20ch;
+  padding: 0 14px 0 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+  color: var(--bw-fg-2);
+}
+
+.bw-pie-legend tbody th[scope="row"]::before {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  transform: translateY(-50%);
+  background: var(--sw, var(--bw-fg-4));
+}
+
+.bw-pie-legend tbody td {
+  padding: 0;
+  font-family: var(--bs-font-monospace);
+  font-size: 0.75rem;
+  color: var(--bw-fg-3);
+  white-space: nowrap;
+}
+
+/* One item: one pair of columns, no repeated head. */
+.bw-pie-legend:not(:has(tbody tr + tr)) {
+  grid-template-columns: max-content max-content;
+}
+
+.bw-pie-legend:not(:has(tbody tr + tr)) thead th:nth-child(n + 3) {
+  display: none;
+}
+
+.bw-pie-tip {
+  padding: 6px 10px;
+  font-size: 0.8125rem;
+}
+
+/* ---------- Dialog table ---------- */
+.bw-mt-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--bw-border);
+  background: var(--bw-bg-subtle);
+}
+
+.bw-mt-count {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--bw-fg-2);
+  white-space: nowrap;
+}
+
+.bw-mt-search {
+  position: relative;
+  flex: 0 1 260px;
+  min-width: 0;
+}
+
+.bw-mt-search > .bx {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--bw-fg-3);
+  pointer-events: none;
+}
+
+.bw-mt-modal .bw-mt-search > input.form-control {
+  padding-right: 30px;
+}
+
+.bw-mt-modal .modal-body.bw-mt-body {
+  padding: 0;
+  max-height: min(520px, 65vh);
+}
+
+.bw-mt-table {
+  width: 100%;
+  table-layout: fixed;
+}
+
+.bw-mt-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--bw-bg-card);
+  box-shadow: inset 0 -1px 0 var(--bw-border);
+}
+
+.bw-mt-table td,
+.bw-mt-table th {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bw-mt-table :is(th, td):first-child {
+  padding-right: 20px;
+}
+
+.bw-mt-table :is(th, td):last-child {
+  padding-left: 20px;
+}
+
+.bw-mt-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.bw-mt-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 20px;
+  border-top: 1px solid var(--bw-border);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.bw-mt-range {
+  font-weight: 600;
+  color: var(--bs-primary);
+}
+
+@media (max-width: 600px) {
+  .bw-pie-legend {
+    grid-template-columns: max-content max-content;
+  }
+
+  .bw-pie-legend thead th:nth-child(n + 3) {
+    display: none;
+  }
+
+  .bw-pie-legend tbody tr:nth-child(even) th[scope="row"] {
+    margin-right: 0;
+  }
+
+  .bw-mt-toolbar {
+    flex-wrap: wrap;
+  }
+
+  .bw-mt-search {
+    flex: 1 1 100%;
+  }
+
+  /* No room for the bar beside the figure: the share reads as a number. */
+  .bw-mt-table .bw-share-bar {
+    display: none;
+  }
+}
+
+/* Screen-reader tables (the ranked list's data table and any other visually hidden table): a
+   table ignores the 1px box of .visually-hidden and grows with its rows, so an absolute one
+   widened the page on a phone. Fixed keeps it out of the scroll area; screen readers still read it. */
+table.visually-hidden,
+.visually-hidden table {
+  position: fixed !important;
+  top: 0 !important;
+  right: 0 !important;
+  max-height: 1px;
+}
+
+/* Minimum text size: ApexCharts writes its axis label size inline, so the 12 px floor main.js lays over
+   the stylesheets cannot reach it. */
+:root[data-min-text="12"]
+  :is(
+    .apexcharts-xaxis-label,
+    .apexcharts-yaxis-label,
+    .apexcharts-xaxis-label tspan,
+    .apexcharts-yaxis-label tspan
+  ) {
+  font-size: 12px !important;
+}
+
+/* states.css */
+/* ============================================================================
+   Empty, loading and error states: components/empty-state.html and its client-side twin
+   BWEmptyState (static/js/components/empty-states.js). An icon in a tinted circle, a
+   title, one explanatory line and up to two actions, centred in whatever holds it.
+   ========================================================================== */
+.bw-empty {
+  gap: 0.375rem;
+  padding: 2.5rem 1.25rem;
+  text-align: center;
+}
+
+.bw-empty.is-sm {
+  padding: 1.5rem 1rem;
+}
+
+.bw-empty.is-lg {
+  padding: 3.5rem 1.5rem;
+  min-height: 320px;
+}
+
+.bw-empty-icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 0.25rem;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--bs-primary) 8%, var(--bw-bg-card));
+  color: var(--bs-primary);
+  line-height: 1;
+}
+
+.bw-empty-icon .bx {
+  font-size: 26px;
+  line-height: 1;
+}
+
+.bw-empty.is-sm .bw-empty-icon {
+  width: 46px;
+  height: 46px;
+}
+
+.bw-empty.is-sm .bw-empty-icon .bx {
+  font-size: 23px;
+}
+
+.bw-empty.is-error .bw-empty-icon {
+  background: color-mix(in srgb, var(--bs-danger) 10%, var(--bw-bg-card));
+  color: var(--bs-danger);
+}
+
+.bw-empty.is-loading .bw-empty-icon {
+  background: transparent;
+}
+
+.bw-empty-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--bw-fg-1);
+}
+
+.bw-empty.is-sm .bw-empty-title {
+  font-size: 0.9375rem;
+}
+
+.bw-empty-text {
+  max-width: 360px;
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--bw-fg-2);
+}
+
+.bw-empty-act {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.bw-empty-act .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 40px;
+  padding-left: 18px;
+  padding-right: 18px;
+}
+
+.bw-empty-act .btn .bx {
+  font-size: 1.15em;
+  color: inherit;
+}
+
+[data-bs-theme="dark"] .bw-empty-icon {
+  background: rgba(255, 255, 255, 0.06);
+  color: #8fd0f0;
+}
+
+[data-bs-theme="dark"] .bw-empty.is-error .bw-empty-icon {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--bs-danger);
+}
+
+/* A card body showing its empty state shows only that: no donut, legend, list or chart
+   drawn beside it, even one a script draws later. */
+.card-body.bw-empty-center {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 240px;
+}
+
+.card-body.bw-empty-center > .bw-empty {
+  width: 100%;
+}
+
+.bw-empty-center > :not(.bw-empty) {
+  display: none !important;
+}
+
+/* Controls that act on data (Details, See all, Top N) leave the card header with it. */
+.bw-empty-hidden {
+  display: none !important;
+}
+
+/* A table with no row: one row spanning every column, no zebra or hover tint. */
+.bw-empty-row > td,
+.bw-empty-row:hover > td {
+  padding: 0 !important;
+  border-bottom: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+/* A map keeps its outline; the message sits over it. */
+.bw-empty-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 500;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--bw-bg-card) 82%, transparent);
+  backdrop-filter: blur(2px);
+}
+
+/* A figure the API returned nothing for reads "?" with a neutral caption -- never a
+   fake zero. */
+.bw-unknown-note {
+  color: var(--bw-fg-3) !important;
+  font-weight: 500;
+}
+
+@media (max-width: 600px) {
+  .bw-empty {
+    padding: 2rem 1rem;
+  }
+
+  .card-body.bw-empty-center {
+    min-height: 200px;
+  }
+}
+
 /* walkthrough-rtl.css */
 /* Guided walkthrough: the element a "Show me" is pointing at.
    Outline rather than border so the chrome does not shift while it pulses. */
@@ -6560,4 +8343,4 @@ html[data-contrast="high"][data-bs-theme="dark"] .layout-menu .badge-mini {
   transform: scaleX(-1);
 }
 
-/* rtlcss@4.3.0 source=css/overrides.css sha256=3ee48bc6c7db3dd7758657af02b6a3a8cdb737792c59974915d5852770a62823 */
+/* rtlcss@4.3.0 source=css/overrides.css sha256=482297b1b680c8bc82597b250a6b807749676b98a89004508d497aedf3a87179 */

@@ -4,6 +4,20 @@
       "name": "不良行为",
       "description": "封禁在一段时间内产生过多“不良” HTTP 状态码的 IP。"
     },
+    "widgets": {
+      "top_bad_behavior_status": {
+        "title": "不良行为状态排行"
+      },
+      "top_bad_behavior_ips": {
+        "title": "不良行为 IP 排行"
+      },
+      "top_bad_behavior_urls": {
+        "title": "不良行为 URL 排行"
+      },
+      "list_bad_behavior_history": {
+        "title": "不良行为历史"
+      }
+    },
     "settings": {
       "USE_BAD_BEHAVIOR": {
         "label": "启用不良行为检测",

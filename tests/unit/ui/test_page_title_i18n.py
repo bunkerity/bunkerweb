@@ -113,3 +113,24 @@ def test_pages_resolve_existing_french_catalog_titles(monkeypatch):
     assert resolve_page_title("/web-cache")[1] == "Cache web"
     assert resolve_page_title("/whats-new")[1] == "Nouveautés"
     assert resolve_page_title("/groups")[1] == "Groupes de ressources"  # codespell:ignore
+
+
+def _server_title(**context):
+    """The tab title exactly as base.html renders it, before common.js rewrites it on load."""
+    import re
+    from html import unescape
+
+    from jinja2 import Environment
+
+    source = (Path(__file__).resolve().parents[3] / "src" / "ui" / "app" / "templates" / "base.html").read_text(encoding="utf-8")
+    snippet = source[source.index("{% set page_title_fallback") : source.index("</title>") + len("</title>")]
+    text = unescape(re.sub(r"</?title>", "", Environment(autoescape=True).from_string(snippet).render(**context)))
+    # What `document.title` gives: ASCII whitespace stripped and collapsed. U+00A0 is not ASCII whitespace.
+    return re.sub(r"[ \t\n\r\f]+", " ", text).strip(" \t\n\r\f")
+
+
+def test_the_server_rendered_title_has_one_plain_space_around_the_dash():
+    """Wave 28 D-17: `-&nbsp;` followed by a line break and the indent printed "Home -\xa0 BunkerWeb UI" (two spaces)
+    for every client that reads the title before common.js rewrites it."""
+    assert _server_title(page_title="Home") == "Home - BunkerWeb UI"
+    assert _server_title(page_title="", current_endpoint="") == "BunkerWeb UI"

@@ -4,6 +4,20 @@
       "name": "Mal comportamiento",
       "description": "Bloquea una IP que genera demasiados códigos de estado HTTP «malos» en un período de tiempo."
     },
+    "widgets": {
+      "top_bad_behavior_status": {
+        "title": "Estados principales de mal comportamiento"
+      },
+      "top_bad_behavior_ips": {
+        "title": "IP principales de mal comportamiento"
+      },
+      "top_bad_behavior_urls": {
+        "title": "URL principales de mal comportamiento"
+      },
+      "list_bad_behavior_history": {
+        "title": "Historial de mal comportamiento"
+      }
+    },
     "settings": {
       "USE_BAD_BEHAVIOR": {
         "label": "Activar Mal comportamiento",

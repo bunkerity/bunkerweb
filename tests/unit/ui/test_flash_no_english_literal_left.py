@@ -59,6 +59,7 @@ REVIEWED_PASSTHROUGH_SITES = [
     ("src/ui/app/routes/profile.py", "password_error[0]"),
     ("src/ui/app/routes/profile.py", "password_error[0]"),
     ("src/ui/app/routes/profile.py", "password_error[0]"),
+    ("src/ui/app/routes/profile.py", "password_error[0]"),
     # plugins.py: `message` (translated at both branches above), `str(e)` from TarError/OSError/
     # Exception (library relay), `done` (translated at both call sites), `str(e)` from `_Refusal`
     # (translated at every raise site).

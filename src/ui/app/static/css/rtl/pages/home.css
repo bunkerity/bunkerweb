@@ -156,17 +156,6 @@
   background: transparent !important;
 }
 
-/* Force clean donut slices without SVG filter shadows on hover/active. */
-#requests-stats .apexcharts-pie-area,
-#requests-ips .apexcharts-pie-area {
-  filter: none !important;
-}
-
-#requests-stats.apexcharts-tooltip-active,
-#requests-ips.apexcharts-tooltip-active {
-  background: transparent !important;
-}
-
 .home-chart-tooltip__row {
   display: flex;
   align-items: center;
@@ -199,12 +188,6 @@
 
 .dark-style .home-chart-tooltip__metrics {
   color: #9fb6c6;
-}
-
-#requests-stats,
-#requests-ips {
-  position: relative;
-  min-height: 260px;
 }
 
 #requests-blocking {
@@ -669,8 +652,8 @@
   gap: 6px;
 }
 .news-carousel .news-nav .icon-btn {
-  width: 26px;
-  height: 26px;
+  width: var(--bw-hit-target, 2rem);
+  height: var(--bw-hit-target, 2rem);
 }
 .news-carousel .news-nav .icon-btn i {
   font-size: 14px;
@@ -889,81 +872,163 @@
   font-weight: 400;
 }
 
-/* chart plus visible legend. The well is the grid; the table is the legend from 340 px
-   up and visually hidden (still read by assistive technology) below it. */
-.donut-well {
-  display: grid;
-  place-items: center;
+/* Status band: the Community plan line links to the PRO plans. */
+.status-band .sb-link {
+  color: var(--bs-primary);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
-.donut-well > div:first-child {
-  min-width: 0;
-  width: 100%;
+[data-bs-theme="dark"] .status-band .sb-link {
+  color: var(--bw-fg-1);
 }
-.donut-well[data-two] {
-  align-items: center;
-  gap: 1rem;
-  grid-template-columns: minmax(130px, 1fr) minmax(170px, 1fr);
+
+/* Request status distribution as one stacked bar: a headline figure, a single 100% bar
+   and a compact key with each code's count and share. */
+.hc-stack {
+  padding: 0.375rem 0.25rem 0.25rem;
 }
-.donut-well[data-two] .apexcharts-legend {
-  display: none !important;
+.hc-stack-head {
+  align-items: baseline;
+  display: flex;
+  gap: 0.625rem;
+  margin-bottom: 0.875rem;
 }
-.donut-well .chart-data-table.is-legend {
-  border-collapse: collapse;
-  font-size: 0.78rem;
-  width: 100%;
+.hc-stack-val {
+  color: var(--bs-primary);
+  font-size: 2.125rem;
+  letter-spacing: 0.02em;
+  line-height: 1;
 }
-.donut-well .chart-data-table.is-legend caption,
-.donut-well .chart-data-table.is-legend thead {
-  border: 0;
-  clip: rect(0 0 0 0);
-  height: 1px;
+[data-bs-theme="dark"] .hc-stack-val {
+  color: var(--bw-fg-1);
+}
+.hc-stack-lbl {
+  color: var(--bw-fg-3);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.hc-stack-bar {
+  background: var(--bw-bg-card);
+  border-radius: 8px;
+  display: flex;
+  gap: 2px;
+  height: 16px;
   overflow: hidden;
-  position: absolute;
-  width: 1px;
 }
-.donut-well .chart-data-table.is-legend th[scope="row"] {
-  border-bottom: 1px solid var(--bw-border);
-  font-family: var(--bs-font-monospace);
-  font-weight: 500;
-  padding: 0.25rem 0 0.25rem 0.5rem;
-  text-align: start;
+.hc-stack-bar > i {
+  min-width: 3px;
 }
-.donut-well .chart-data-table.is-legend tr:last-child th {
-  border-bottom: 0;
+.hc-stack-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem 2.125rem;
+  list-style: none;
+  margin: 1.125rem 0 0;
+  padding: 0;
 }
-.chart-legend-name {
+.hc-stack-key li {
   align-items: center;
-  display: inline-flex;
-  gap: 0.4rem;
+  display: flex;
+  flex: none;
+  font-size: 0.8125rem;
+  gap: 0.5rem;
+  min-width: 0;
 }
-.donut-well .chart-data-table.is-legend td {
-  border-bottom: 1px solid var(--bw-border);
-  color: var(--bw-fg-2);
-  font-family: var(--bs-font-monospace);
-  font-variant-numeric: tabular-nums;
-  padding: 0.25rem 0.5rem 0.25rem 0;
-  text-align: end;
-  white-space: nowrap;
-}
-.donut-well .chart-data-table.is-legend tr:last-child td {
-  border-bottom: 0;
-}
-.chart-legend-swatch {
+.hc-dot {
   border-radius: 50%;
-  display: inline-block;
   flex: none;
   height: 9px;
   width: 9px;
 }
-
-/* top reasons as ranked rows (rank, chip, count, share bar). */
-#home-top-reasons-body td {
-  vertical-align: middle;
+.hc-k {
+  color: var(--bw-fg-1);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.home-reason-rank {
+.hc-v {
   color: var(--bw-fg-2);
-  font-variant-numeric: tabular-nums;
-  width: 1.75rem;
+  font-family: var(--bs-font-monospace);
+  font-size: 0.78rem;
+  margin-inline-start: 2px;
+}
+.hc-p {
+  color: var(--bw-fg-3);
+  font-family: var(--bs-font-monospace);
+  font-size: 0.75rem;
+  min-width: 2.75rem;
+  text-align: end;
 }
 
-/* rtlcss@4.3.0 source=css/pages/home.css sha256=e0a5b2300204542e32ee59ccfa297039e3e7d25d5c2b2eef0c8e0f7669452b71 */
+/* The ranked list keeps a visually hidden table for screen readers. A table never shrinks
+   below its content, so its 1px box still pushed the page wider than a 400px screen: anchor
+   it in the card body and lay it out fixed so it really collapses. */
+.bw-rank-card [data-rank-body] {
+  position: relative;
+}
+.bw-rank-card .bw-top-table.visually-hidden {
+  table-layout: fixed;
+}
+
+/* World map in a standard card: header above, the map flush in the body. */
+.home-map-card {
+  overflow: hidden;
+}
+.home-map-card > .card-body {
+  padding: 0;
+}
+.home-map-card > .card-header .btn {
+  white-space: nowrap;
+}
+@media (max-width: 600px) {
+  .home-map-card > .card-header,
+  .home-status-card > .card-header,
+  #home-card-top-ips > .card-header,
+  #home-card-top-reasons > .card-header {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .hc-stack-key {
+    gap: 0.5rem 1.25rem;
+  }
+}
+
+/* Very wide screens (>= 2200px, design "home-geo-row"): the blocking timeline and the world map share
+   one row, and the three top cards (IPs, reasons, status) share one. The page container becomes a grid
+   only while both the timeline and the map are on the page, so a hidden card leaves the stacked layout.
+   The map gives up some of its height so the pair stays near the timeline's. */
+@media (min-width: 2200px) {
+  .bw-content:has(> #requests-blocking-async):has(> #requests-map-async) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--bw-gap-section);
+  }
+  .bw-content:has(> #requests-blocking-async):has(> #requests-map-async) > * {
+    grid-column: 1 / -1;
+  }
+  .bw-content:has(> #requests-blocking-async):has(> #requests-map-async)
+    > :is(#requests-blocking-async, #requests-map-async) {
+    grid-column: auto;
+  }
+  .bw-content:has(> #requests-blocking-async):has(> #requests-map-async)
+    > :is(#requests-blocking-async, #requests-map-async)
+    > .card {
+    height: 100%;
+  }
+  .bw-content:has(> #requests-blocking-async):has(> #requests-map-async)
+    #requests-map {
+    min-height: 420px;
+  }
+  .row:has(> div > #requests-ips-async):has(
+      > div > #requests-reasons-async
+    ):has(> div > .home-status-card)
+    > div {
+    flex: 0 0 auto;
+    width: 33.33333333%;
+  }
+}
+
+/* rtlcss@4.3.0 source=css/pages/home.css sha256=1cc0073410518aba5611949ec0f4f31d404dbf0c347c8864a0071416c4ceb86c */

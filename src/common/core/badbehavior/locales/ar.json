@@ -4,6 +4,20 @@
       "name": "السلوك السيئ",
       "description": "يحظر عنوان IP الذي يولّد عددًا كبيرًا جدًا من رموز حالة HTTP «السيئة» خلال فترة زمنية معينة."
     },
+    "widgets": {
+      "top_bad_behavior_status": {
+        "title": "أهم حالات السلوك السيئ"
+      },
+      "top_bad_behavior_ips": {
+        "title": "أهم عناوين IP للسلوك السيئ"
+      },
+      "top_bad_behavior_urls": {
+        "title": "أهم عناوين URL للسلوك السيئ"
+      },
+      "list_bad_behavior_history": {
+        "title": "سجل السلوك السيئ"
+      }
+    },
     "settings": {
       "USE_BAD_BEHAVIOR": {
         "label": "تفعيل السلوك السيئ",

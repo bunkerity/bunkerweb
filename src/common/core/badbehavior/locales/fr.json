@@ -4,6 +4,20 @@
       "name": "Mauvais comportement",
       "description": "Bannit une IP générant trop de codes de statut HTTP « mauvais » sur une période donnée."
     },
+    "widgets": {
+      "top_bad_behavior_status": {
+        "title": "Principaux statuts de mauvais comportement"
+      },
+      "top_bad_behavior_ips": {
+        "title": "Principales IP de mauvais comportement"
+      },
+      "top_bad_behavior_urls": {
+        "title": "Principales URL de mauvais comportement"
+      },
+      "list_bad_behavior_history": {
+        "title": "Historique des mauvais comportements"
+      }
+    },
     "settings": {
       "USE_BAD_BEHAVIOR": {
         "label": "Activer Mauvais comportement",
