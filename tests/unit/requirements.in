@@ -3,6 +3,7 @@
 # DB libraries under test — pinned to match src/common/db/requirements.in so the
 # tests run the exact library versions BunkerWeb ships.
 alembic==1.20.1
+babel<2.19  # pinned to src/ui/requirements.in: CLDR 48 plural rules in 2.19 break the catalog-in-step tests
 backports-zstd==1.8.0 ; python_version < "3.14"
 
 # UI-layer import deps: importing UIDatabase pulls app.utils + app.models.models,
@@ -20,7 +21,7 @@ defusedcsv==3.0.0
 # tests/unit/backup/test_downgrade_hold.py imports src/api/app/routers/system.py, which pulls
 # fastapi — pinned to the same version as src/api/requirements.in so the router under test
 # behaves like the shipped one.
-fastapi==0.162.0
+fastapi==0.163.2
 flask==3.1.3
 flask-babel==4.0.0
 
@@ -36,9 +37,11 @@ jinja2==3.1.6
 # slowapi + limits: the real rate limiter that test_rate_limit_once.py drives. Pinned to src/api/requirements.in.
 limits==5.8.0
 msgspec==0.22.0
-psycopg[binary,pool]==3.3.8
-pydantic==2.14.3
-PyMySQL==1.2.3
+psycopg[binary,pool]==3.3.9
+pydantic==2.14.4
+# YAML settings loader tests. Pinned to tests/unit/api_app/requirements.txt.
+pydantic-settings==2.16.3
+PyMySQL==1.2.4
 
 # Test framework. pytest pinned to the version used by the e2e repo
 # (~/dev/bunkerweb-tests). pytest-randomly surfaces inter-test state leakage.
@@ -54,7 +57,7 @@ pyyaml==6.0.3
 # The redis client the resilient session test (and flask-session's Redis interface) uses. Pinned to
 # src/common/gen/requirements.in.
 redis==8.1.0
-regex==2026.9.29
+regex==2026.11.9
 requests==2.34.2
 schedule==1.2.2
 slowapi==0.1.10
