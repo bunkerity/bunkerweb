@@ -1,0 +1,21 @@
+tests/unit/common/test_resume_maintenance.py
+  s_bf94469467e7d8::t_d9bd4e79b61edc 35-36
+tests/unit/jobs/conftest.py
+  s_bf94469467e7d8::t_48a9681727f996 10,53-100,130-131,137,146-147
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "3a9e398388dd7aa591632dcf51a37b4fca93c43a",
+  "prompts": {},
+  "sessions": {
+    "s_bf94469467e7d8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c931b37d-318b-4996-a5e5-0a2f6f477a8f",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
