@@ -1,0 +1,96 @@
+tests/unit/common/test_authbasic_harness.py
+  s_09e2b21fb4d7df::t_aeb29f2ab8a838 1-31,33-73,75-174
+  s_09e2b21fb4d7df::t_23eb9cd8927dad 32,74
+tests/unit/common/test_authbasic_behaviour_lua.py
+  s_09e2b21fb4d7df::t_aeb29f2ab8a838 1-76
+src/common/core/authbasic/README.es.md
+  s_14dd46103a26a3::t_df73ed1541bc2a 56
+  s_7d18039017ae48::t_d7a1d6755336e4 26,34
+tests/unit/common/test_authbasic_user_regex.py
+  s_7d18039017ae48::t_3cca313ed5ea51 22
+  s_09e2b21fb4d7df::t_aeb29f2ab8a838 1-21,23-58
+tests/unit/common/test_authbasic_verify_password_branches_lua.py
+  s_09e2b21fb4d7df::t_aeb29f2ab8a838 1-94
+src/common/core/authbasic/README.zh.md
+  s_b424ccf36e51aa::t_be5d27e4e4ce26 56
+  s_7d18039017ae48::t_d7a1d6755336e4 26,34
+src/common/core/authbasic/README.md
+  s_7d18039017ae48::t_d7a1d6755336e4 26,34
+  s_d8e567830e7e9a::t_dc92bd1975339c 56
+src/common/core/authbasic/plugin.json
+  s_09e2b21fb4d7df::t_7813809116be31 32
+tests/unit/common/test_authbasic_location_regex_lua.py
+  s_09e2b21fb4d7df::t_aeb29f2ab8a838 1-76
+src/common/core/authbasic/README.fr.md
+  s_4bd3b2aeae6149::t_bbcf0ee0f95f9d 50
+  s_7d18039017ae48::t_d7a1d6755336e4 24,32
+src/common/core/authbasic/README.de.md
+  s_7d18039017ae48::t_d7a1d6755336e4 26,34
+  s_a4e5c290129e77::t_de1d9169cd7427 56
+src/common/core/authbasic/authbasic.lua
+  s_7d18039017ae48::t_92a61df9518464 79-82,87-96,103-107,111-113
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "4068ddca5e57bbffae5ea2ee03b71f8037658e5f",
+  "prompts": {},
+  "sessions": {
+    "s_09e2b21fb4d7df": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1ea54-bcff-79d3-a31f-875b18724dc7",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_14dd46103a26a3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e65a92a3-4ee4-4ccf-a662-3e52670166ee",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_4bd3b2aeae6149": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "42600eba-9136-489e-88f6-a37e44ebdfbb",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_7d18039017ae48": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1ea54-8052-7263-8b54-0fb1380892bc",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_a4e5c290129e77": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0e96ed91-6c93-42d3-bd92-1a1aad365974",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_b424ccf36e51aa": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d9ff9f52-7315-4dba-8d78-945cef8c15e1",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_d8e567830e7e9a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f0019499-029b-4ee4-ad83-ca4065e87094",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
