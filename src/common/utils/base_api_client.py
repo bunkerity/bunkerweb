@@ -57,7 +57,20 @@ def _error_detail(resp) -> str:
         value = body.get(key)
         if isinstance(value, str) and value:
             return value
+    # FastAPI answers a validation failure (422) with `detail` as a list of `{loc, msg, ...}` items. Read as a
+    # sentence per item ("method: ..."), not left to fall back to the raw JSON body in the flash.
+    if isinstance(detail := body.get("detail"), list):
+        return "; ".join(filter(None, map(_validation_item, detail)))
     return ""
+
+
+def _validation_item(item) -> str:
+    if not isinstance(item, dict) or not isinstance(msg := item.get("msg"), str) or not msg:
+        return ""
+    msg = msg.removeprefix("Value error, ")  # pydantic prefixes the text of a validator's own ValueError
+    loc = item.get("loc")
+    field = ".".join(str(part) for part in (loc[1:] if isinstance(loc, list) and loc[:1] == ["body"] else loc or []))
+    return f"{field}: {msg}" if field else msg
 
 
 class ApiClientError(Exception):

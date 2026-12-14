@@ -610,7 +610,10 @@ def _build_api_caller(instances, *, hostnames=None) -> ApiCaller:
         if hostnames is not None and inst.get("hostname") not in hostnames:
             continue
         # Per-instance credential wins; fall back to the global API token when unset.
-        apis.append(API.from_instance(inst, token=inst.get("credential") or token))
+        api = API.try_from_instance(inst, token=inst.get("credential") or token, logger=LOGGER)
+        if api is None:
+            continue  # a row with an unusable port, logged: the healthy instances still get the push
+        apis.append(api)
     return ApiCaller(apis)
 
 

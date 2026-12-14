@@ -31,7 +31,8 @@ from workflow_schema import (  # type: ignore
     validate_definition,
 )
 
-from .common import DatabaseMixinBase
+from .certificates import RESOURCE_LOCK_ERROR, begin_resource_write, lock_resource
+from .common import DatabaseMixinBase, lock_refused, refuses_on_lock_loss, write_session
 
 WORKFLOW_MAX_NAME_LENGTH = 256
 EMPTY_DEFINITION = canonical_json({"schema_version": SCHEMA_VERSION, "rules": []})
@@ -52,24 +53,31 @@ class DatabaseWorkflowsMixin(DatabaseMixinBase):
         session.execute(update(Plugins).where(Plugins.id == "workflows").values(config_changed=True, last_config_change=datetime.now().astimezone()))
 
     @staticmethod
-    def _replace_group_usages(session, resource_id: str, definition: Optional[Dict[str, Any]]) -> None:
+    def _replace_group_usages(session, resource_id: str, definition: Optional[Dict[str, Any]]) -> str:
         """Re-register which resource groups this workflow references.
 
         Called inside the mutating method's own session so the rules and the usages they
         imply commit together — a usage row that outlived its rule would refuse a legitimate
         group deletion forever. ``definition`` is ``None`` when the workflow is going away.
+        Returns ``""``; an engine that gives up on the plugin row lock raises, and the session's lock boundary turns it into the retryable refusal.
         """
+        references = sorted(collect_group_refs(definition)) if definition is not None else []
+        # ``plugin_id`` is a foreign key. A database without the core plugin registered yet
+        # (a bare test fixture) simply records no usage rather than failing the write.
+        # The plugin row is locked exclusively before the first insert that references it, not left to the
+        # shared lock the foreign-key check takes: on MariaDB and MySQL two saves each held that shared lock
+        # and then waited for the other to release it so the flag ``UPDATE`` could take it exclusively. The
+        # group editor takes this row before the group row too, so every writer goes plugin row, then group.
+        registered = (
+            bool(references) and session.execute(select(Plugins.id).where(Plugins.id == WORKFLOW_PLUGIN_ID).limit(1).with_for_update()).first() is not None
+        )
         session.execute(
             delete(ResourceGroupUsages).where(ResourceGroupUsages.consumer_type == WORKFLOW_CONSUMER_TYPE, ResourceGroupUsages.consumer_id == resource_id),
             execution_options={"synchronize_session": False},
         )
-        if definition is None:
-            return
-        # ``plugin_id`` is a foreign key. A database without the core plugin registered yet
-        # (a bare test fixture) simply records no usage rather than failing the write.
-        if session.execute(select(Plugins.id).where(Plugins.id == WORKFLOW_PLUGIN_ID).limit(1)).first() is None:
-            return
-        for group_id, _kind in sorted(collect_group_refs(definition)):
+        if not registered:
+            return ""
+        for group_id, _kind in references:
             # One row per group, not per (group, kind): the question this answers is "may
             # this group be deleted", and the unique constraint would reject the duplicate.
             if session.execute(
@@ -84,6 +92,7 @@ class DatabaseWorkflowsMixin(DatabaseMixinBase):
             ).first():
                 continue
             session.add(ResourceGroupUsages(group_id=group_id, plugin_id=WORKFLOW_PLUGIN_ID, consumer_type=WORKFLOW_CONSUMER_TYPE, consumer_id=resource_id))
+        return ""
 
     @staticmethod
     def _attached_service_ids(session, resource_id: str) -> List[str]:
@@ -411,9 +420,10 @@ class DatabaseWorkflowsMixin(DatabaseMixinBase):
             return "", f"Workflow name {normalized} already exists"
         return normalized, ""
 
+    @refuses_on_lock_loss(result=lambda message: ("", message))
     def create_workflow(self, *, name: str, description: str = "", definition: Optional[Dict[str, Any]] = None) -> Tuple[str, str]:
         """Create a workflow resource. Returns ``(resource_id, error)``."""
-        with self._db_session() as session:
+        with write_session(self, RESOURCE_LOCK_ERROR) as session:
             if self.readonly:
                 return "", "The database is read-only, the changes will not be saved"
 
@@ -434,19 +444,22 @@ class DatabaseWorkflowsMixin(DatabaseMixinBase):
             now = datetime.now(timezone.utc)
             session.add(Resources(id=resource_id, type="workflow", name=normalized, description=description, creation_date=now, last_update=now))
             session.add(Workflows(resource_id=resource_id, schema_version=SCHEMA_VERSION, definition=stored))
-            if canonical is not None:
-                self._replace_group_usages(session, resource_id, canonical)
+            if canonical is not None and (error := self._replace_group_usages(session, resource_id, canonical)):
+                return "", error
             try:
                 # No config_changed flag: a workflow attached to nothing compiles to nothing,
                 # so creation alone must not trigger a generation and a reload.
                 session.commit()
             except BaseException as exc:
+                if lock_refused(exc):
+                    raise
                 return "", f"An error occurred while creating workflow: {exc}"
         return resource_id, ""
 
+    @refuses_on_lock_loss
     def update_workflow(self, resource_id: str, *, name: Optional[str] = None, description: Optional[str] = None) -> str:
         """Rename or re-describe a workflow. The rules live in :meth:`save_workflow_definition`."""
-        with self._db_session() as session:
+        with write_session(self, RESOURCE_LOCK_ERROR) as session:
             if self.readonly:
                 return "The database is read-only, the changes will not be saved"
             resource = session.get(Resources, resource_id)
@@ -467,18 +480,23 @@ class DatabaseWorkflowsMixin(DatabaseMixinBase):
                 # config_changed flag: it would cost every instance a needless reload.
                 session.commit()
             except BaseException as exc:
+                if lock_refused(exc):
+                    raise
                 return f"An error occurred while updating workflow: {exc}"
         return ""
 
+    @refuses_on_lock_loss(result=lambda message: (message, []))
     def save_workflow_definition(self, resource_id: str, definition: Any) -> Tuple[str, List[Dict[str, str]]]:
         """Replace a workflow's rules atomically. Returns ``(error, field_errors)``.
 
         ``field_errors`` carry the ``path``/``code``/``message`` triplet the editor anchors
         inline; ``error`` is the single message for callers that only surface one.
         """
-        with self._db_session() as session:
+        with write_session(self, RESOURCE_LOCK_ERROR) as session:
             if self.readonly:
                 return "The database is read-only, the changes will not be saved", []
+            if error := begin_resource_write(session):
+                return error, []
             workflow = session.get(Workflows, resource_id)
             if workflow is None:
                 return "Workflow not found", []
@@ -494,13 +512,20 @@ class DatabaseWorkflowsMixin(DatabaseMixinBase):
                 # concurrent saves on two workflows of the same service each read a budget that
                 # is still under the cap, both commit, and the sum blows it — which the
                 # fail-closed compiler then turns into a deployment-wide push failure.
-                session.execute(select(Services.id).where(Services.id.in_(attached)).with_for_update())
+                # In id order, so two writers that lock several services never wait on each other.
+                session.execute(select(Services.id).where(Services.id.in_(attached)).order_by(Services.id).with_for_update())
+            # The parent row comes after the Services rows (attach_workflow's order) and before the child
+            # row below: delete_workflow holds it while it removes the child, so writing the child first
+            # deadlocks the two. A workflow a concurrent delete removed answers not-found here.
+            if error := lock_resource(session, resource_id, "workflow", "Workflow not found"):
+                return error, []
             if service_errors := self._service_errors(session, resource_id, canonical, attached):
                 return service_errors[0]["message"], service_errors
 
             workflow.schema_version = SCHEMA_VERSION
             workflow.definition = canonical_json(canonical)
-            self._replace_group_usages(session, resource_id, canonical)
+            if error := self._replace_group_usages(session, resource_id, canonical):
+                return error, []
             resource = session.get(Resources, resource_id)
             if resource is not None:
                 resource.last_update = datetime.now(timezone.utc)
@@ -509,6 +534,8 @@ class DatabaseWorkflowsMixin(DatabaseMixinBase):
                     self._flag_workflows_config_changed(session)
                 session.commit()
             except BaseException as exc:
+                if lock_refused(exc):
+                    raise
                 return f"An error occurred while saving workflow definition: {exc}", []
         return "", []
 
@@ -530,9 +557,10 @@ class DatabaseWorkflowsMixin(DatabaseMixinBase):
             targets = list(service_ids) if service_ids is not None else self._attached_service_ids(session, resource_id)
             return canonical, self._service_errors(session, resource_id, canonical, targets)
 
+    @refuses_on_lock_loss(result=lambda message: ("", message))
     def clone_workflow(self, resource_id: str, *, name: str) -> Tuple[str, str]:
         """Copy a workflow's rules under a new name. Attachments are not copied."""
-        with self._db_session() as session:
+        with write_session(self, RESOURCE_LOCK_ERROR) as session:
             if self.readonly:
                 return "", "The database is read-only, the changes will not be saved"
             row = session.execute(
@@ -554,17 +582,24 @@ class DatabaseWorkflowsMixin(DatabaseMixinBase):
             session.add(Workflows(resource_id=new_id, schema_version=workflow.schema_version, definition=workflow.definition))
             # The copy references the same groups, so it must protect them too — otherwise a
             # group used only by clones could be deleted out from under them.
-            self._replace_group_usages(session, new_id, self._load_definition(workflow.definition))
+            if error := self._replace_group_usages(session, new_id, self._load_definition(workflow.definition)):
+                return "", error
             try:
                 session.commit()
             except BaseException as exc:
+                if lock_refused(exc):
+                    raise
                 return "", f"An error occurred while cloning workflow: {exc}"
         return new_id, ""
 
+    @refuses_on_lock_loss
     def delete_workflow(self, resource_id: str) -> str:
-        with self._db_session() as session:
+        with write_session(self, RESOURCE_LOCK_ERROR) as session:
             if self.readonly:
                 return "The database is read-only, the changes will not be saved"
+            # Lock before the attachment check below, which must read what the last attach committed.
+            if error := begin_resource_write(session) or lock_resource(session, resource_id, "workflow", "Workflow not found"):
+                return error
             resource = session.get(Resources, resource_id)
             if resource is None or resource.type != "workflow":
                 return "Workflow not found"
@@ -577,17 +612,26 @@ class DatabaseWorkflowsMixin(DatabaseMixinBase):
             try:
                 session.commit()
             except BaseException as exc:
+                if lock_refused(exc):
+                    raise
                 return f"An error occurred while deleting workflow: {exc}"
         return ""
 
+    @refuses_on_lock_loss
     def attach_workflow(self, resource_id: str, service_id: str) -> str:
-        with self._db_session() as session:
+        with write_session(self, RESOURCE_LOCK_ERROR) as session:
             if self.readonly:
                 return "The database is read-only, the changes will not be saved"
+            if error := begin_resource_write(session):
+                return error
+            service = session.execute(select(Services).where(Services.id == service_id).with_for_update()).scalar_one_or_none()
+            # The workflow row comes second: delete_workflow locks it alone, so a delete that passed
+            # its attachment check either finishes before this attach or finds it committed.
+            if error := lock_resource(session, resource_id, "workflow", "Workflow not found"):
+                return error
             workflow = session.get(Workflows, resource_id)
             if workflow is None:
                 return "Workflow not found"
-            service = session.execute(select(Services).where(Services.id == service_id).with_for_update()).scalar_one_or_none()
             if service is None:
                 return "Service not found"
             if session.execute(
@@ -606,11 +650,14 @@ class DatabaseWorkflowsMixin(DatabaseMixinBase):
                 self._flag_workflows_config_changed(session)
                 session.commit()
             except BaseException as exc:
+                if lock_refused(exc):
+                    raise
                 return f"An error occurred while attaching workflow: {exc}"
         return ""
 
+    @refuses_on_lock_loss
     def detach_workflow(self, resource_id: str, service_id: str) -> str:
-        with self._db_session() as session:
+        with write_session(self, RESOURCE_LOCK_ERROR) as session:
             if self.readonly:
                 return "The database is read-only, the changes will not be saved"
             result = session.execute(
@@ -623,5 +670,7 @@ class DatabaseWorkflowsMixin(DatabaseMixinBase):
                 self._flag_workflows_config_changed(session)
                 session.commit()
             except BaseException as exc:
+                if lock_refused(exc):
+                    raise
                 return f"An error occurred while detaching workflow: {exc}"
         return ""

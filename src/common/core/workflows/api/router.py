@@ -10,6 +10,7 @@ from fastapi import APIRouter, Query, Request
 from fastapi.responses import JSONResponse
 
 from app.auth.biscuit import authorize_resource  # type: ignore
+from app.routers.lock_refusal import LOCK_REFUSAL_STATUS, is_lock_refusal  # type: ignore
 from app.utils import get_db  # type: ignore
 from workflow_eval import assumptions, evaluate, prepare_ladder, request_from_input  # type: ignore
 from workflow_schema import service_setting, summarize_rule, uses_crowdsec  # type: ignore
@@ -31,7 +32,9 @@ def _error(message: str, default: int = 400, field_errors=None) -> JSONResponse:
     # The status is inferred from the message text, which only holds because every message
     # db_methods/workflows.py returns is an English literal built there. Translating those
     # would silently change these status codes: translate in the UI, never in the mixin.
-    if "not found" in message.lower():
+    if is_lock_refusal(message):
+        default = LOCK_REFUSAL_STATUS
+    elif "not found" in message.lower():
         default = 404
     elif "read-only" in message.lower():
         default = 409

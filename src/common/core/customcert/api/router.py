@@ -7,6 +7,7 @@ from fastapi import APIRouter, File, Form, Request, UploadFile
 from fastapi.responses import JSONResponse
 
 from app.auth.biscuit import authorize_resource  # type: ignore
+from app.routers.lock_refusal import LOCK_REFUSAL_STATUS, is_lock_refusal  # type: ignore
 from app.schemas import CertificateAttachmentRequest, CertificateUpdateRequest  # type: ignore
 from app.utils import get_db  # type: ignore
 from certificate_utils import MAX_PEM_SIZE  # type: ignore
@@ -15,7 +16,9 @@ router = APIRouter(tags=["certificates", "customcert"])
 
 
 def _error(message: str, status_code: int = 400) -> JSONResponse:
-    if "not found" in message.lower():
+    if is_lock_refusal(message):
+        status_code = LOCK_REFUSAL_STATUS
+    elif "not found" in message.lower():
         status_code = 404
     elif "read-only" in message.lower():
         status_code = 409

@@ -72,6 +72,7 @@ class TestRouter:
         names["bw_plugins.utils"].get_db = Mock()
         for name in ("bytes_hash", "create_plugin_tar_gz", "plugin_icon_content_type", "read_plugin_icon", "read_local_plugin_icon"):
             setattr(names["common_utils"], name, Mock())
+        names["common_utils"].is_reserved_plugin_checksum = lambda checksum: False
         with patch.dict(sys.modules, names):
             spec = importlib.util.spec_from_file_location("bw_plugins.routers.plugins", ROOT / "src" / "api" / "app" / "routers" / "plugins.py")
             module = importlib.util.module_from_spec(spec)

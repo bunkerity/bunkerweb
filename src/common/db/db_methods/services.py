@@ -1,18 +1,26 @@
 #!/usr/bin/env python3
-from contextlib import suppress
 from datetime import datetime
 from typing import Any, Dict, List
 
 from model import Global_values, Metadata, Plugins, Services, Services_settings, Settings  # type: ignore
 
 from sqlalchemy import select, update
-from sqlalchemy.exc import IntegrityError, OperationalError, ProgrammingError
+from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import aliased
 
 from default_server import DEFAULT_SERVER_ID, DEFAULT_SERVER_METHOD, DEFAULT_SERVER_SEEDED_SETTINGS  # type: ignore
 from ports import HTTPS_PORT_SETTING  # type: ignore
 
-from .common import DatabaseMixinBase, delete_service_rows, retry_on_transient_db_errors
+from .common import (
+    SERVICE_LOCK_ERROR,
+    DatabaseMixinBase,
+    delete_service_rows,
+    lock_refused,
+    refuses_on_lock_loss,
+    retry_on_transient_db_errors,
+    tolerate_old_schema,
+    write_session,
+)
 
 
 class DatabaseServicesMixin(DatabaseMixinBase):
@@ -305,7 +313,7 @@ class DatabaseServicesMixin(DatabaseMixinBase):
             # Same signal a service creation raises in save_config: the roster changed, so every
             # plugin's configuration has to be regenerated. A flag without a fresh timestamp is
             # indistinguishable from the previous one for the scheduler's poll comparison.
-            with suppress(ProgrammingError, OperationalError):
+            with tolerate_old_schema(session):
                 session.execute(
                     update(Plugins).values({Plugins.config_changed: True, Plugins.last_config_change: now}).execution_options(synchronize_session=False)
                 )
@@ -317,6 +325,7 @@ class DatabaseServicesMixin(DatabaseMixinBase):
         return ""
 
     @retry_on_transient_db_errors
+    @refuses_on_lock_loss
     def delete_services(self, service_ids: List[str]) -> str:
         """Hard-delete services and all their related rows (settings, custom configs, job caches).
 
@@ -334,7 +343,7 @@ class DatabaseServicesMixin(DatabaseMixinBase):
         """
         if not service_ids:
             return ""
-        with self._db_session() as session:
+        with write_session(self, SERVICE_LOCK_ERROR) as session:
             if self.readonly:
                 return "The database is read-only, the changes will not be saved"
 
@@ -344,7 +353,7 @@ class DatabaseServicesMixin(DatabaseMixinBase):
 
             delete_service_rows(session, service_ids)
 
-            with suppress(ProgrammingError, OperationalError):
+            with tolerate_old_schema(session):
                 metadata = session.get(Metadata, 1)
                 if metadata is not None:
                     now = datetime.now().astimezone()
@@ -354,5 +363,7 @@ class DatabaseServicesMixin(DatabaseMixinBase):
             try:
                 session.commit()
             except BaseException as e:
+                if lock_refused(e):
+                    raise
                 return str(e)
         return ""

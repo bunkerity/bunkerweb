@@ -9,11 +9,11 @@ from typing import Any, Dict, List, Literal, Mapping, Optional, Sequence, Set, T
 from certificate_utils import ACTIVE_KEY_ENV, KEYS_ENV  # type: ignore
 from common_utils import merge_template_settings, split_templates  # type: ignore
 from model import Global_values, Instances, Metadata, Plugins, Template_settings  # type: ignore
-from reload_outcome import LEGACY_HOST, normalize_host, parse_failover_message, render_failover_message  # type: ignore
+from reload_outcome import LEGACY_HOST, OMITTED_HOST, PSEUDO_HOSTS, normalize_host, parse_failover_message, render_failover_message  # type: ignore
 
 from sqlalchemy import delete, or_, select, text, update
 
-from .common import DatabaseMixinBase, retry_on_transient_db_errors
+from .common import FAILOVER_LOCK_ERROR, DatabaseMixinBase, lock_refused, refuses_on_lock_loss, retry_on_transient_db_errors, write_session
 
 # Key id of the database-stored fallback keyring. The keyring is a mapping, so a future
 # rotation adds "db-v2" alongside it rather than replacing this entry.
@@ -362,6 +362,7 @@ class DatabaseMetadataMixin(DatabaseMixinBase):
 
         return ""
 
+    @refuses_on_lock_loss
     def record_reload_outcome(self, results: Mapping[str, Optional[str]], *, fleet: bool = False) -> str:
         """Fold what instances answered to a reload into the failover banner, atomically.
 
@@ -376,6 +377,9 @@ class DatabaseMetadataMixin(DatabaseMixinBase):
         reloads finishing together therefore serialise instead of each overwriting the other's
         verdict from a stale read.
 
+        Keys are instance hostnames, or the scheduler pseudo-host `(scheduler)` for retry state that has no
+        single owner (a fleet round never prunes it: only an explicit `None` ends it).
+
         `fleet=True` says the reload went to the whole fleet. Only then does the method also forget
         refusals of hosts that are no longer instances (nothing will ever report on them again), and
         end a legacy entry -- text from before the per-host format that could not be split into
@@ -385,7 +389,7 @@ class DatabaseMetadataMixin(DatabaseMixinBase):
             return ""
         results = {normalize_host(host): message for host, message in results.items()}
 
-        with self._db_session() as session:
+        with write_session(self, FAILOVER_LOCK_ERROR) as session:
             if self.readonly:
                 return "The database is read-only, the changes will not be saved"
 
@@ -400,6 +404,8 @@ class DatabaseMetadataMixin(DatabaseMixinBase):
                 entries = parse_failover_message(stored)
                 if entries is None:
                     entries = {LEGACY_HOST: stored}
+                # The count of instances left out is rebuilt by each render, never carried as an entry.
+                entries.pop(OMITTED_HOST, None)
                 before = dict(entries)
 
                 for host, message in results.items():
@@ -411,7 +417,7 @@ class DatabaseMetadataMixin(DatabaseMixinBase):
                 if fleet:
                     known = {normalize_host(hostname) for hostname in session.scalars(select(Instances.hostname))}
                     if known:
-                        for host in [host for host in entries if host != LEGACY_HOST and host not in known]:
+                        for host in [host for host in entries if host not in PSEUDO_HOSTS and host not in known]:
                             del entries[host]
                         if known.issubset(host for host, message in results.items() if message is None):
                             entries.pop(LEGACY_HOST, None)
@@ -421,6 +427,8 @@ class DatabaseMetadataMixin(DatabaseMixinBase):
                 session.execute(update(Metadata).where(Metadata.id == 1).values(failover=bool(entries), failover_message=rendered))
                 session.commit()
             except Exception as e:
+                if lock_refused(e):
+                    raise
                 return str(e)
 
         return ""

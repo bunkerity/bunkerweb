@@ -12,7 +12,7 @@ from sqlalchemy.exc import IntegrityError
 from ip_identity import normalize_ip as _canonical_ip  # type: ignore
 from model import Bans  # type: ignore
 
-from .common import DatabaseMixinBase, retry_on_transient_db_errors
+from .common import DatabaseMixinBase, retry_on_transient_db_errors, savepoint_scope, transaction_lost
 from .metrics import MAX_TIMESERIES_BUCKETS, _safe_epoch_to_datetime
 
 # reason_data crosses a trust boundary: it is built on the instance (badbehavior ships per-IP
@@ -206,6 +206,9 @@ def _row_to_dict(row: Bans, now: datetime) -> Dict[str, Any]:
         "permanent": permanent,
         "reason_data": reason_data,
         "kind": ban_kind({"reason": row.reason, "reason_data": reason_data}),
+        # Who wrote the ban ("api" for the UI and the API, "bwcli", "instance", "redis"): the Bans page counts a
+        # person's bans by it, since a reason is free text.
+        "origin": row.origin,
     }
 
 
@@ -606,7 +609,7 @@ class DatabaseBansMixin(DatabaseMixinBase):
                 try:
                     # SAVEPOINT: a unique conflict on one record must not roll back the records
                     # already learned in this batch.
-                    with session.begin_nested():
+                    with savepoint_scope(session):
                         session.add(
                             Bans(
                                 ip=ip,
@@ -622,7 +625,10 @@ class DatabaseBansMixin(DatabaseMixinBase):
                             )
                         )
                     inserted.append(identity)
-                except IntegrityError:
+                except IntegrityError as exc:
+                    if transaction_lost(exc):
+                        # The savepoint cleanup failed and the outer transaction went with it: the bans learned so far are gone.
+                        raise
                     # Another writer inserted the same identity between the SELECT and here. Its
                     # row wins; re-read it so a revoke that just landed is honoured.
                     existing = session.scalars(select(Bans).where(Bans.ip.in_(_spellings(ip)), Bans.ban_scope == scope, Bans.service_id == service)).first()

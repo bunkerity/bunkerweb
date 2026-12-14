@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """First-class certificate resource persistence."""
 
-from contextlib import suppress
 from datetime import datetime, timedelta, timezone
 from json import JSONDecodeError, dumps, loads
 from tarfile import TarError
@@ -15,13 +14,52 @@ from plugin_extensions import iter_certificate_sources  # type: ignore
 from sqlalchemy import delete, or_, select, update
 from sqlalchemy.exc import IntegrityError
 
-from .common import DatabaseMixinBase
+from .common import RESOURCE_LOCK_ERROR, DatabaseMixinBase, lock_refused, refuses_on_lock_loss, write_session
 
 # Sources shipped in the image. Any other plugin — core, pro or external — joins them by
 # declaring ``extensions.certificate_source`` in its plugin.json, so a PRO certificate
 # provider owns inventory rows without a core change or a schema migration.
 BUILTIN_CERTIFICATE_SOURCES = frozenset(("letsencrypt", "customcert", "selfsigned"))
 CERTIFICATE_PROVIDER_METADATA_KEYS = frozenset(("cache_checksum", "cert_name", "legacy", "managed_by", "service_ids"))
+
+
+def begin_resource_write(session) -> str:
+    """SQLite only: take the single writer slot as the first statement of the session.
+
+    A deferred SQLite transaction reads from a snapshot, so a check-then-write whose check
+    passed can be overtaken by another writer's commit. ``BEGIN IMMEDIATE`` makes the check read
+    after every earlier writer committed. The other engines serialize on the row lock taken by
+    :func:`lock_resource` and need nothing here. A refused slot raises, and the session's lock
+    boundary (:func:`write_session`) turns it into the retryable refusal. Returns ``""``.
+    """
+    if session.get_bind().dialect.name == "sqlite":
+        session.connection().exec_driver_sql("BEGIN IMMEDIATE")
+    return ""
+
+
+def lock_resource(session, resource_id: str, resource_type: str, missing: str) -> str:
+    """Lock a resource's ``bw_resources`` row so an attach and a delete of it cannot interleave.
+
+    Lock order of the writers that need this: attach takes the ``Services`` row, then this
+    row; delete takes this row alone and never a service row. The row is deleted and
+    referenced by every attachment, so both sides contend on the same one. Returns ``missing``
+    when the row is gone (the other writer won), ``""`` once the lock is held until commit or
+    rollback. An engine that gives up waiting raises, and the session's lock boundary turns it
+    into the retryable refusal.
+    """
+    found = session.execute(select(Resources.id).where(Resources.id == resource_id, Resources.type == resource_type).with_for_update()).first()
+    return "" if found else missing
+
+
+def clear_primary(session, service_id: str) -> None:
+    """Make no certificate primary for a service, locking its attachment rows in id order first.
+
+    The caller holds the ``Services`` row. A bare ``UPDATE`` locks the rows in whatever order the
+    engine scans them, which can invert against a writer that locks some of the same rows in another
+    order (the stale sweep, ``sync_managed_attachments``); both lock by ascending id.
+    """
+    session.execute(select(ResourceAttachments.id).where(ResourceAttachments.service_id == service_id).order_by(ResourceAttachments.id).with_for_update())
+    session.execute(update(ResourceAttachments).where(ResourceAttachments.service_id == service_id).values(is_primary=False))
 
 
 def _json_object(value: Optional[dict]) -> str:
@@ -227,8 +265,12 @@ class DatabaseCertificatesMixin(DatabaseMixinBase):
             if undecryptable and not self.readonly:
                 for resource_id, message in undecryptable:
                     session.execute(update(Certificates).where(Certificates.resource_id == resource_id).values(last_error=message))
-                with suppress(BaseException):
+                # Best effort on purpose: ``last_error`` is a diagnostic the UI shows, and ``deployable`` (what the caller acts on) is
+                # already complete. A refused write only loses the message until the next run records it again; it is logged, not hidden.
+                try:
                     session.commit()
+                except Exception as exc:
+                    self.logger.warning(f"Could not record the decryption errors of {len(undecryptable)} certificate(s): {type(exc).__name__}")
 
         return deployable
 
@@ -259,6 +301,7 @@ class DatabaseCertificatesMixin(DatabaseMixinBase):
                 due.append(resource_id)
         return due
 
+    @refuses_on_lock_loss(result=lambda message: (message, None))
     def create_certificate(
         self,
         *,
@@ -292,7 +335,7 @@ class DatabaseCertificatesMixin(DatabaseMixinBase):
         except ValueError as exc:
             return str(exc), None
 
-        with self._db_session() as session:
+        with write_session(self, RESOURCE_LOCK_ERROR) as session:
             duplicate = session.execute(
                 select(Certificates.resource_id, Certificates.source).where(Certificates.fingerprint == parsed["fingerprint"]).limit(1)
             ).first()
@@ -306,7 +349,7 @@ class DatabaseCertificatesMixin(DatabaseMixinBase):
             if service_ids:
                 # Serialize primary assignment per service; without this lock two
                 # concurrent creates can both clear then insert a primary row.
-                existing_services = set(session.scalars(select(Services.id).where(Services.id.in_(service_ids)).with_for_update()))
+                existing_services = set(session.scalars(select(Services.id).where(Services.id.in_(service_ids)).order_by(Services.id).with_for_update()))
                 missing = [service_id for service_id in service_ids if service_id not in existing_services]
                 if missing:
                     return f"Unknown service(s): {', '.join(missing)}", None
@@ -341,7 +384,7 @@ class DatabaseCertificatesMixin(DatabaseMixinBase):
                 session.flush()
                 for service_id in service_ids:
                     if primary:
-                        session.execute(update(ResourceAttachments).where(ResourceAttachments.service_id == service_id).values(is_primary=False))
+                        clear_primary(session, service_id)
                     session.add(ResourceAttachments(resource_id=resource_id, service_id=service_id, is_primary=primary, creation_date=now))
                 self._flag_certificates_changed(session)
                 session.commit()
@@ -358,9 +401,12 @@ class DatabaseCertificatesMixin(DatabaseMixinBase):
                     return f"Certificate name {name} already exists", None
                 return "Certificate could not be created because a conflicting resource was inserted concurrently", None
             except BaseException as exc:
+                if lock_refused(exc):
+                    raise
                 return f"An error occurred while creating certificate: {exc}", None
         return "", resource_id
 
+    @refuses_on_lock_loss(result=lambda message: (message, None))
     def import_certificate(self, **kwargs) -> tuple[str, Optional[str]]:
         """Idempotently create or refresh an imported certificate by fingerprint/name."""
         if self.readonly:
@@ -381,7 +427,7 @@ class DatabaseCertificatesMixin(DatabaseMixinBase):
         except (TypeError, ValueError) as exc:
             return str(exc), None
 
-        with self._db_session() as session:
+        with write_session(self, RESOURCE_LOCK_ERROR) as session:
             fingerprint_match = session.execute(
                 select(Resources, Certificates)
                 .join(Certificates, Certificates.resource_id == Resources.id)
@@ -489,7 +535,7 @@ class DatabaseCertificatesMixin(DatabaseMixinBase):
                 ciphertext, nonce, key_id = encrypt_private_key(private_key_pem, resource.id, self._keyring_values())
             except ValueError as exc:
                 return str(exc), None
-        with self._db_session() as session:
+        with write_session(self, RESOURCE_LOCK_ERROR) as session:
             resource = session.get(Resources, resource.id)
             certificate = session.get(Certificates, certificate.resource_id)
             if resource is None or certificate is None:
@@ -537,6 +583,8 @@ class DatabaseCertificatesMixin(DatabaseMixinBase):
                 self._flag_certificates_changed(session)
                 session.commit()
             except BaseException as exc:
+                if lock_refused(exc):
+                    raise
                 return f"An error occurred while importing certificate: {exc}", None
         for service_id in service_ids:
             if error := self.attach_certificate(resource.id, service_id, primary=True):
@@ -605,6 +653,7 @@ class DatabaseCertificatesMixin(DatabaseMixinBase):
                 summary["errors"].append(error)
         return summary
 
+    @refuses_on_lock_loss
     def update_certificate(
         self,
         resource_id: str,
@@ -614,7 +663,7 @@ class DatabaseCertificatesMixin(DatabaseMixinBase):
         renewal_metadata: Optional[dict] = None,
         last_error: Optional[str] = None,
     ) -> str:
-        with self._db_session() as session:
+        with write_session(self, RESOURCE_LOCK_ERROR) as session:
             if self.readonly:
                 return "The database is read-only, the changes will not be saved"
             row = session.execute(
@@ -648,13 +697,19 @@ class DatabaseCertificatesMixin(DatabaseMixinBase):
             try:
                 session.commit()
             except BaseException as exc:
+                if lock_refused(exc):
+                    raise
                 return f"An error occurred while updating certificate: {exc}"
         return ""
 
+    @refuses_on_lock_loss
     def delete_certificate(self, resource_id: str) -> str:
-        with self._db_session() as session:
+        with write_session(self, RESOURCE_LOCK_ERROR) as session:
             if self.readonly:
                 return "The database is read-only, the changes will not be saved"
+            # Lock before the attachment check below, which must read what the last attach committed.
+            if error := begin_resource_write(session) or lock_resource(session, resource_id, "certificate", "Certificate not found"):
+                return error
             resource = session.get(Resources, resource_id)
             if resource is None or resource.type != "certificate":
                 return "Certificate not found"
@@ -682,23 +737,30 @@ class DatabaseCertificatesMixin(DatabaseMixinBase):
             try:
                 session.commit()
             except BaseException as exc:
+                if lock_refused(exc):
+                    raise
                 return f"An error occurred while deleting certificate: {exc}"
         return ""
 
+    @refuses_on_lock_loss
     def attach_certificate(self, resource_id: str, service_id: str, *, primary: bool = True) -> str:
-        with self._db_session() as session:
+        with write_session(self, RESOURCE_LOCK_ERROR) as session:
             if self.readonly:
                 return "The database is read-only, the changes will not be saved"
-            if session.get(Certificates, resource_id) is None:
-                return "Certificate not found"
+            if error := begin_resource_write(session):
+                return error
             service = session.execute(select(Services).where(Services.id == service_id).with_for_update()).scalar_one_or_none()
+            # The certificate row comes second: delete_certificate locks it alone, so a delete that
+            # passed its attachment check either finishes before this attach or finds it committed.
+            if error := lock_resource(session, resource_id, "certificate", "Certificate not found"):
+                return error
             if service is None:
                 return "Service not found"
             attachment = session.execute(
                 select(ResourceAttachments).where(ResourceAttachments.resource_id == resource_id, ResourceAttachments.service_id == service_id).limit(1)
             ).scalar_one_or_none()
             if primary:
-                session.execute(update(ResourceAttachments).where(ResourceAttachments.service_id == service_id).values(is_primary=False))
+                clear_primary(session, service_id)
             if attachment:
                 attachment.is_primary = primary
             else:
@@ -714,11 +776,14 @@ class DatabaseCertificatesMixin(DatabaseMixinBase):
                 self._flag_certificates_changed(session)
                 session.commit()
             except BaseException as exc:
+                if lock_refused(exc):
+                    raise
                 return f"An error occurred while attaching certificate: {exc}"
         return ""
 
+    @refuses_on_lock_loss
     def detach_certificate(self, resource_id: str, service_id: str) -> str:
-        with self._db_session() as session:
+        with write_session(self, RESOURCE_LOCK_ERROR) as session:
             if self.readonly:
                 return "The database is read-only, the changes will not be saved"
             result = session.execute(
@@ -731,9 +796,12 @@ class DatabaseCertificatesMixin(DatabaseMixinBase):
                 self._flag_certificates_changed(session)
                 session.commit()
             except BaseException as exc:
+                if lock_refused(exc):
+                    raise
                 return f"An error occurred while detaching certificate: {exc}"
         return ""
 
+    @refuses_on_lock_loss
     def sync_managed_attachments(self, source: str, service_ids: List[str]) -> str:
         """Make the attachments ``source`` *manages* exactly ``service_ids``.
 
@@ -751,7 +819,7 @@ class DatabaseCertificatesMixin(DatabaseMixinBase):
             return "The database is read-only, the changes will not be saved"
 
         keep = {service_id.strip() for service_id in service_ids if service_id.strip()}
-        with self._db_session() as session:
+        with write_session(self, RESOURCE_LOCK_ERROR) as session:
             rows = session.execute(
                 select(ResourceAttachments.id, ResourceAttachments.service_id, Certificates.renewal_metadata)
                 .join(Certificates, Certificates.resource_id == ResourceAttachments.resource_id)
@@ -765,11 +833,16 @@ class DatabaseCertificatesMixin(DatabaseMixinBase):
             if not stale:
                 return ""
 
+            # Lock the attachment rows in id order, as `clear_primary` does for every row of a service: two
+            # writers that each hold one of two rows of one service and want the other would otherwise deadlock.
+            session.execute(select(ResourceAttachments.id).where(ResourceAttachments.id.in_(stale)).order_by(ResourceAttachments.id).with_for_update())
             session.execute(delete(ResourceAttachments).where(ResourceAttachments.id.in_(stale)), execution_options={"synchronize_session": False})
             try:
                 self._flag_certificates_changed(session)
                 session.commit()
             except BaseException as exc:
+                if lock_refused(exc):
+                    raise
                 return f"An error occurred while syncing {source} attachments: {exc}"
         return ""
 
@@ -781,15 +854,19 @@ class DatabaseCertificatesMixin(DatabaseMixinBase):
         parsed = parse_certificate(certificate_pem.encode())
         return parsed["leaf_pem"] if part == "leaf" else certificate_pem.encode()
 
+    @refuses_on_lock_loss
     def renew_self_signed_certificate(self, resource_id: str, *, valid_days: int = 365) -> str:
         # Outside the session on purpose -- see get_deployable_certificates: `_keyring_values`
         # can open a session of its own, and `_db_session` is not reentrant. Nested here it
         # detached `certificate`, and the `certificate.resource` lazy load below then raised
         # DetachedInstanceError, failing the job that clears `certificates_changed`.
         keyring = self._keyring_values()
-        with self._db_session() as session:
+        with write_session(self, RESOURCE_LOCK_ERROR) as session:
             if self.readonly:
                 return "The database is read-only, the changes will not be saved"
+            # Parent row before the certificate row below: delete_certificate holds the parent while it removes the child.
+            if error := begin_resource_write(session) or lock_resource(session, resource_id, "certificate", "Certificate not found"):
+                return error
             certificate = session.get(Certificates, resource_id)
             if certificate is None:
                 return "Certificate not found"
@@ -825,13 +902,20 @@ class DatabaseCertificatesMixin(DatabaseMixinBase):
                 self._flag_certificates_changed(session)
                 session.commit()
             except BaseException as exc:
+                if lock_refused(exc):
+                    raise
                 return f"An error occurred while renewing certificate: {exc}"
         return ""
 
+    @refuses_on_lock_loss
     def revoke_certificate(self, resource_id: str) -> str:
-        with self._db_session() as session:
+        with write_session(self, RESOURCE_LOCK_ERROR) as session:
             if self.readonly:
                 return "The database is read-only, the changes will not be saved"
+            # Parent row first, as in renew_self_signed_certificate: reading `certificate.resource` after changing the
+            # certificate flushes the child UPDATE ahead of the parent one.
+            if error := begin_resource_write(session) or lock_resource(session, resource_id, "certificate", "Certificate not found"):
+                return error
             certificate = session.get(Certificates, resource_id)
             if certificate is None:
                 return "Certificate not found"
@@ -845,5 +929,7 @@ class DatabaseCertificatesMixin(DatabaseMixinBase):
                 self._flag_certificates_changed(session)
                 session.commit()
             except BaseException as exc:
+                if lock_refused(exc):
+                    raise
                 return f"An error occurred while revoking certificate: {exc}"
         return ""

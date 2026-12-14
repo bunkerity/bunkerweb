@@ -46,12 +46,14 @@ def _load_router():
         "app": ModuleType("app"),
         "app.utils": ModuleType("app.utils"),
         "app.auth": ModuleType("app.auth"),
+        "app.routers": ModuleType("app.routers"),  # the parent the lock-refusal helper resolves under (see conftest.py)
         "app.auth.biscuit": ModuleType("app.auth.biscuit"),
         "bw_workflows": ModuleType("bw_workflows"),
         "bw_workflows.api": ModuleType("bw_workflows.api"),
     }
     modules["app"].__path__ = []
     modules["app.auth"].__path__ = []
+    modules["app.routers"].__path__ = []
     modules["app.auth.biscuit"].authorize_resource = Mock()
     modules["fastapi"].Request = object
     modules["bw_workflows"].__path__ = [str(PLUGIN)]
