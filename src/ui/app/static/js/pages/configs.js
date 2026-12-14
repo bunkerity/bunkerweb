@@ -46,7 +46,8 @@ $(document).ready(function () {
   services.forEach((service) => {
     if (service) {
       servicesSearchPanesOptions.push({
-        label: service,
+        // SearchPanes renders the label as HTML: escape what is user-supplied
+        label: $("<div>").text(service).html(),
         value: (rowData) => $(rowData[5]).text().trim() === service,
       });
     }
@@ -54,7 +55,7 @@ $(document).ready(function () {
   templates.forEach((template) => {
     if (template) {
       templatesSearchPanesOptions.push({
-        label: template,
+        label: $("<div>").text(template).html(),
         value: (rowData) => $(rowData[7]).text().trim() === template,
       });
     }
@@ -1075,5 +1076,11 @@ $(document).ready(function () {
     importDragArea.find("i").addClass("text-primary");
     importFileInput.prop("files", e.originalEvent.dataTransfer.files);
     importFileInput.trigger("change");
+  });
+
+  // Empty page: its Import button opens the same import dialog as the table toolbar.
+  $("#configs-empty-import").on("click", () => {
+    const importModal = document.getElementById("modal-import-configs");
+    if (importModal) bootstrap.Modal.getOrCreateInstance(importModal).show();
   });
 });

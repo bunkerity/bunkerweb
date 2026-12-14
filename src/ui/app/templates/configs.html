@@ -39,7 +39,12 @@
         <span><i class="bx bx-globe" aria-hidden="true"></i> {{ _("configs.console.global_legend") }}</span>
         <span><i class="bx bx-server" aria-hidden="true"></i> {{ _("configs.console.service_legend") }}</span>
     </div>
-    <div class="d-flex flex-wrap gap-3 align-items-end mb-3">
+    {# No config yet: one page-level empty state with the two ways in. The filters and the table stay
+       in the page (configs.js binds to them) but are hidden until there is something to list. #}
+    {% if not configs %}
+        {{ empty_state(id="configs-empty", size="lg", icon="bx-file", title="No custom configs yet", title_key="configs.empty.title", message="Custom configs add NGINX or ModSecurity snippets to every service or to one of them.", message_key="configs.empty.text", action_label=(none if is_readonly else "Create custom config"), action_key=(none if is_readonly else "configs.console.new"), action_icon="bx-plus", action_href=(none if is_readonly else url_for('configs') ~ "/new"), secondary_label=(none if is_readonly else "Import"), secondary_key=(none if is_readonly else "configs.empty.import"), secondary_id="configs-empty-import", classes="mb-4") }}
+    {% endif %}
+    <div class="d-flex flex-wrap gap-3 align-items-end mb-3{% if not configs %} d-none{% endif %}">
         <div class="d-none d-xl-flex flex-wrap gap-2 flex-grow-1" role="group" aria-label="{{ _('configs.console.types') }}">
             {% for config_type in config_types %}
                 <button type="button" class="btn btn-outline-secondary btn-sm config-type-tab" data-type="{{ config_type }}" aria-pressed="false">
@@ -57,9 +62,9 @@
             <button type="button" class="btn btn-outline-secondary config-scope-tab" data-scope="service" aria-pressed="false"><i class="bx bx-server bx-xs me-1" aria-hidden="true"></i>{{ _('configs.console.service_only') }}</button>
         </div>
     </div>
-    <textarea id="configs-data" class="visually-hidden">{{ configs|tojson }}</textarea>
+    <textarea id="configs-data" hidden readonly>{{ configs|tojson }}</textarea>
     <!-- Content -->
-    {% call card(classes="p-3 mb-4") %}
+    {% call card(classes="p-3 mb-4" ~ (" d-none" if not configs else "")) %}
         <input type="hidden" id="services" value="{{ services }}" />
         <input type="hidden" id="templates" value="{{ db_templates }}" />
         <input type="hidden"

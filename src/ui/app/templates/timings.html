@@ -3,6 +3,7 @@
 {% from "components/card.html" import card %}
 {% from "components/empty-state.html" import empty_state %}
 {% from "components/page-head.html" import page_head %}
+{% from "components/ranked-list.html" import ranked_list %}
 {% from "components/tile.html" import tile %}
 
 {# The page-head band owns the breadcrumb + title, so drop the dashboard shell's
@@ -34,7 +35,8 @@
 
     <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-4 g-3 mb-4">
         <div class="col">
-            {{ tile(title="Reporting instances", value=reporting_count ~ "/" ~ total_instances, title_i18n="timings.reporting_instances", color="green", icon="bx-server") }}
+            {% set reporting_shown = (reporting_names or [])[:3] | join(", ") %}
+            {{ tile(title="Reporting instances", value=reporting_count ~ "/" ~ total_instances, title_i18n="timings.reporting_instances", color="green", icon="bx-server", caption=((reporting_shown ~ (" +" ~ ((reporting_names | length) - 3) if (reporting_names | length) > 3 else "")) if reporting_shown else none)) }}
         </div>
         <div class="col">
             {{ tile(title="Requests measured", value=request_total.count if request_total else "—", title_i18n="timings.requests_measured", color="navy", icon="bx-transfer") }}
@@ -47,12 +49,12 @@
         </div>
     </div>
 
+    {% if slowest_plugins %}
+        {{ ranked_list(id="timings-slowest", title="Slowest plugins", title_key="timings.slowest", subtitle="Mean time added to one request", subtitle_key="timings.slowest_sub", icon="bx-stopwatch", n=5, card_classes="mb-4") }}
+        <script type="application/json" id="timings-slowest-data">{{ slowest_plugins | tojson }}</script>
+    {% endif %}
     {% call card(id="timings-card", classes="bw-timings-card", title="Plugin phases", title_key="timings.phases", subtitle="Time spent by each plugin in each phase", subtitle_key="timings.phases_sub", icon="bx-stopwatch", header_right='<span class="tag-chip" id="timings-count">' ~ (rows | length) ~ '</span>') %}
         {% if rows %}
-                        {% set max_share = namespace(value=0) %}
-            {% for row in rows %}
-                {% if row.share is not none and row.share > max_share.value %}{% set max_share.value = row.share %}{% endif %}
-            {% endfor %}
             {# Client toolbar over the rendered rows (timings.js): the data is already complete on
                the page, so filtering, sorting and CSV export need no new route. Max stays in the
                Columns menu and visible by default. #}
@@ -66,7 +68,7 @@
                         <i class="bx bx-columns" aria-hidden="true"></i><span class="d-none d-sm-inline ms-1">{{ _("timings.columns") }}</span>
                     </button>
                     <div class="dropdown-menu p-2" id="timings-columns">
-                        {% for col, label in (("calls", _("timings.calls")), ("mean", _("timings.mean")), ("max", _("timings.max")), ("total", _("timings.total")), ("share", _("timings.share"))) %}
+                        {% for col, label in (("calls", _("timings.calls")), ("mean", _("timings.mean")), ("max", _("timings.max")), ("total", _("timings.total")), ("per_request", _("timings.per_request")), ("share", _("timings.share"))) %}
                             <label class="dropdown-item d-flex align-items-center gap-2 mb-0">
                                 <input type="checkbox" class="form-check-input mt-0" data-col="{{ col }}" checked />
                                 <span>{{ label }}</span>
@@ -82,6 +84,13 @@
                     <option value="">{{ _("timings.all_phases") }}</option>
                     {% for phase in rows | map(attribute="phase") | unique | sort %}<option value="{{ phase }}">{{ phase }}</option>{% endfor %}
                 </select>
+                <button type="button"
+                        class="btn btn-sm btn-outline-secondary"
+                        id="timings-filters-toggle"
+                        aria-expanded="false"
+                        aria-controls="timings-filters">
+                    <i class="bx bx-filter-alt" aria-hidden="true"></i><span class="d-none d-sm-inline ms-1">{{ _("timings.filters") }}</span>
+                </button>
                 <div class="bw-timings-search">
                     <i class="bx bx-search" aria-hidden="true"></i>
                     <input type="search"
@@ -89,6 +98,36 @@
                            class="form-control form-control-sm"
                            placeholder="{{ _('timings.search_placeholder') }}"
                            aria-label="{{ _('timings.search_placeholder') }}" />
+                </div>
+            </div>
+            <div class="bw-timings-filters" id="timings-filters" hidden>
+                <div>
+                    <label class="form-label small" for="timings-plugin">{{ _("timings.plugin") }}</label>
+                    <select id="timings-plugin" class="form-select form-select-sm">
+                        <option value="">{{ _("timings.all_plugins") }}</option>
+                        {% for plugin in rows | map(attribute="plugin") | unique | sort %}<option value="{{ plugin }}">{{ plugin }}</option>{% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label small" for="timings-min-mean">{{ _("timings.min_mean") }}</label>
+                    <input type="number" id="timings-min-mean" class="form-control form-control-sm" min="0" step="any" inputmode="decimal" />
+                </div>
+                <div>
+                    <label class="form-label small" for="timings-min-calls">{{ _("timings.min_calls") }}</label>
+                    <input type="number" id="timings-min-calls" class="form-control form-control-sm" min="0" step="1" inputmode="numeric" />
+                </div>
+                <div>
+                    <label class="form-label small" for="timings-runs">{{ _("timings.runs") }}</label>
+                    <select id="timings-runs" class="form-select form-select-sm">
+                        <option value="">{{ _("timings.runs_all") }}</option>
+                        <option value="request">{{ _("timings.runs_request") }}</option>
+                        <option value="other">{{ _("timings.runs_other") }}</option>
+                    </select>
+                </div>
+                <div class="d-flex align-items-end">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" id="timings-filters-reset">
+                        <i class="bx bx-reset" aria-hidden="true"></i> {{ _("timings.filters_reset") }}
+                    </button>
                 </div>
             </div>
             <div class="table-responsive bw-table-scroll">
@@ -102,7 +141,8 @@
                             <th scope="col" data-col="mean" data-sort="mean" aria-sort="none" tabindex="0" class="text-end">{{ _("timings.mean") }}</th>
                             <th scope="col" data-col="max" data-sort="max" aria-sort="none" tabindex="0" class="text-end">{{ _("timings.max") }}</th>
                             <th scope="col" data-col="total" data-sort="total" aria-sort="descending" tabindex="0" class="text-end">{{ _("timings.total") }}</th>
-                            <th scope="col" data-col="share" data-sort="share" aria-sort="none" tabindex="0" class="text-end">{{ _("timings.share") }}</th>
+                            <th scope="col" data-col="per_request" data-sort="per_request" aria-sort="none" tabindex="0" class="text-end" data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-original-title="{{ _('timings.per_request_help') }}">{{ _("timings.per_request") }}</th>
+                            <th scope="col" data-col="share" data-sort="share" aria-sort="none" tabindex="0" class="text-end" data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-original-title="{{ _('timings.share_help') }}">{{ _("timings.share") }}</th>
                         </tr>
                     </thead>
                     <tbody id="timings-body">
@@ -113,6 +153,8 @@
                                 data-mean="{{ row.mean }}"
                                 data-max="{{ row.max }}"
                                 data-total="{{ row.total }}"
+                                data-runs="{{ 'request' if row.in_request else 'other' }}"
+                                data-per-request="{{ '' if row.per_request is none else row.per_request }}"
                                 data-share="{{ '' if row.share is none else row.share }}">
                                 {# The id stays in a <code> inside the neutral chip: it is a plugin id, not a display name. #}
                                 <td><span class="tag-chip plugin-chip"><i class="bx bx-plug" aria-hidden="true"></i><code>{{ row.plugin }}</code></span></td>
@@ -121,6 +163,13 @@
                                 <td data-col="mean" class="text-end cell-mono">{{ duration(row.mean) }}</td>
                                 <td data-col="max" class="text-end cell-mono">{{ duration(row.max) }}</td>
                                 <td data-col="total" class="text-end cell-mono">{{ duration(row.total) }}</td>
+                                <td data-col="per_request" class="text-end cell-mono">
+                                    {% if row.per_request is none %}
+                                        <span class="text-muted">&mdash;</span>
+                                    {% else %}
+                                        {{ duration(row.per_request) }}
+                                    {% endif %}
+                                </td>
                                 <td data-col="share" class="text-end">
                                     {% if row.share is none %}
                                         <span class="text-muted bw-timings-dash"
@@ -129,8 +178,14 @@
                                         <span class="visually-hidden">{{ _("timings.no_share") }}</span>
                                     {% else %}
                                         <div class="bw-share bw-timings-share">
-                                            <div class="bar" aria-hidden="true">
-                                                <i style="width: {{ [2, (row.share / max_share.value * 100) if max_share.value else 0] | max | round(1) }}%"></i>
+                                            {# Absolute scale, 0 to 100 % of the request time: a short bar is a small share. #}
+                                            <div class="bar"
+                                                 role="progressbar"
+                                                 aria-valuenow="{{ '%.1f' | format(row.share) }}"
+                                                 aria-valuemin="0"
+                                                 aria-valuemax="100"
+                                                 aria-label="{{ _('timings.share') }} {{ '%.1f' | format(row.share) }}%">
+                                                <i style="width: {{ [[1.5, row.share] | max, 100] | min | round(1) }}%"></i>
                                             </div>
                                             <span class="cell-mono">{{ "%.1f" | format(row.share) }}%</span>
                                         </div>
@@ -139,7 +194,7 @@
                             </tr>
                         {% endfor %}
                         <tr id="timings-nomatch" class="d-none">
-                            <td colspan="7" class="text-center text-muted py-4">{{ _("timings.no_match") }}</td>
+                            <td colspan="8" class="text-center text-muted py-4">{{ _("timings.no_match") }}</td>
                         </tr>
                     </tbody>
                 </table>
@@ -157,6 +212,12 @@
     {% endcall %}
 {% endblock %}
 {% block scripts %}
+    <script src="{{ url_for('static', filename='js/components/modal-table.js') }}"
+            nonce="{{ script_nonce }}"
+            defer></script>
+    <script src="{{ url_for('static', filename='js/components/top-table.js') }}"
+            nonce="{{ script_nonce }}"
+            defer></script>
     <script src="{{ url_for('static', filename='js/pages/timings.js') }}"
             nonce="{{ script_nonce }}"
             defer></script>

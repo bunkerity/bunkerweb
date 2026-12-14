@@ -22,7 +22,7 @@
     {% set display_file = current_file.replace('letsencrypt_', '') if current_file else '' %}
     <!-- Page head band (components/page-head.html; kit .page-head). The primary
          live control (Pause / Download) is relocated here from the toolbar. -->
-    {% call page_head(title="Live logs", title_i18n="logs.live_title",
+    {% call page_head(title="Logs", title_i18n="navigation.logs",
                       breadcrumb=[("Operate", "navigation.operate", none),
                                   ("Logs", "breadcrumb.logs", none)]) %}
         {% if current_file %}
@@ -286,6 +286,15 @@
                     aria-label="Expand log window">
                 <i class="bx bx-expand" aria-hidden="true"></i>&nbsp;<span>{{ _("logs.expand") }}</span>
             </button>
+            {# Newest or oldest line first (design row LG1): off is the order this page always had. #}
+            <button type="button"
+                    id="log-order"
+                    class="btn btn-sm btn-outline-secondary"
+                    aria-pressed="false"
+                    aria-label="{{ _("logs.order_tip_newest") }}"
+                    data-ftip="{{ _("logs.order_tip_newest") }}">
+                <i class="bx bx-sort-up" aria-hidden="true"></i>&nbsp;<span>{{ _("logs.order_oldest") }}</span>
+            </button>
             <div class="d-flex flex-wrap align-items-center gap-2 ms-auto">
                 {{ native_select(id="log-level-filter",
                                  options=[{"value": "all", "text": "All logs", "i18n_key": "logs.level_all"},
@@ -304,6 +313,7 @@
                 </div>
             </div>
         </div>
+        <p id="log-trimmed-notice" class="small text-muted mb-2" role="status" hidden></p>
         <div id="log-stream"
              class="log-stream"
              data-sources="{{ files.main | join(',') }}"

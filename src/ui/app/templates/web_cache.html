@@ -155,13 +155,58 @@
             {% endcall %}
         </div>
         <div class="col-12 col-xl-8">
-            {% set compact_toggle %}<button type="button" class="btn btn-sm btn-outline-secondary" id="web-cache-compact" aria-pressed="false" aria-controls="web-cache-instances"><i class="bx bx-collapse-vertical" aria-hidden="true"></i><span class="ms-1">{{ _("web_cache.compact") }}</span></button>{% endset %}
-            {% call card(id="web-cache-instances", classes="table-responsive p-4 h-100", title="Instance storage", title_key="web_cache.status", icon="bx-server", header_right=compact_toggle) %}
+            {# Search and a Filters button over the instance rows (web-cache.js); cache state and type sit in the panel below, like the other list tables. #}
+            {% set instance_tools %}
                 {% if instances_data %}
+                    <div class="wc-inst-tools">
+                        <input type="search"
+                               id="web-cache-instance-search"
+                               class="form-control form-control-sm"
+                               placeholder="{{ _('web_cache.instances_search') }}"
+                               aria-label="{{ _('web_cache.instances_search') }}" />
+                        <button type="button"
+                                id="web-cache-filters-toggle"
+                                class="btn btn-minor btn-sm btn-light"
+                                aria-expanded="false"
+                                aria-controls="web-cache-filters">
+                            <i class="bx bx-filter-alt" aria-hidden="true"></i><span class="btn-label"> {{ _("table_system.filters") }}</span>
+                            <span id="web-cache-filters-count" class="af-count ms-1" hidden></span>
+                        </button>
+                    </div>
+                {% endif %}
+            {% endset %}
+            {% call card(id="web-cache-instances", classes="table-responsive p-4 h-100", title="Instances", title_key="web_cache.instances", subtitle=_("web_cache.instances_sub", reporting=summary.reporting_count, total=summary.total_instances), icon="bx-server", header_right=instance_tools) %}
+                {% if instances_data %}
+                    <div class="adv-filters mb-3" id="web-cache-filters" hidden>
+                        <div class="adv-filters-head">
+                            <strong>{{ _("table_system.advanced_filters") }}</strong>
+                            <button type="button" id="web-cache-filters-reset" class="btn btn-sm btn-outline-secondary">{{ _("button.reset") }}</button>
+                        </div>
+                        <div class="adv-filters-grid">
+                            <label class="adv-filter-field" for="web-cache-instance-state">
+                                <span>{{ _("web_cache.cache_state") }}</span>
+                                <select id="web-cache-instance-state" class="form-select">
+                                    <option value="">{{ _("web_cache.all_states") }}</option>
+                                    <option value="available">{{ _("web_cache.available") }}</option>
+                                    <option value="empty">{{ _("web_cache.empty") }}</option>
+                                    <option value="error">{{ _("web_cache.error") }}</option>
+                                    <option value="down">{{ _("web_cache.not_reporting") }}</option>
+                                </select>
+                            </label>
+                            <label class="adv-filter-field" for="web-cache-instance-type">
+                                <span>{{ _("web_cache.type") }}</span>
+                                <select id="web-cache-instance-type" class="form-select">
+                                    <option value="">{{ _("web_cache.all_types") }}</option>
+                                    {% for kind in ("container", "pod", "static") %}<option value="{{ kind }}">{{ _("instance.type." ~ kind) }}</option>{% endfor %}
+                                </select>
+                            </label>
+                        </div>
+                    </div>
                     <table class="table align-middle mb-0">
                         <thead>
                             <tr>
                                 <th scope="col">{{ _("web_cache.instance") }}</th>
+                                <th scope="col">{{ _("web_cache.type") }}</th>
                                 <th scope="col">{{ _("web_cache.cache_state") }}</th>
                                 <th scope="col">{{ _("web_cache.cached_files") }}</th>
                                 <th scope="col">{{ _("web_cache.hit_rate") }}</th>
@@ -171,10 +216,20 @@
                         </thead>
                         <tbody>
                             {% for instance in instances_data %}
-                                <tr>
+                                {% set inst_state = "down" if not instance.reachable else ("error" if instance.response_error else ("available" if instance.enabled else "empty")) %}
+                                <tr data-wc-state="{{ inst_state }}"
+                                    data-wc-type="{{ instance.type or '' }}"
+                                    data-wc-q="{{ (instance.name ~ ' ' ~ instance.hostname ~ ' ' ~ (instance.path or '')) | lower }}">
                                     <td>
                                         <span class="fw-semibold text-nowrap">{{ instance.name }}</span>
                                         <small class="text-muted d-block">{{ instance.hostname }}</small>
+                                    </td>
+                                    <td>
+                                        {% if instance.type in ("container", "pod", "static") %}
+                                            {{ _("instance.type." ~ instance.type) }}
+                                        {% else %}
+                                            <span class="text-muted">&mdash;</span>
+                                        {% endif %}
                                     </td>
                                     <td>
                                         {% if not instance.reachable %}
@@ -206,6 +261,7 @@
                             {% endfor %}
                         </tbody>
                     </table>
+                    <p id="web-cache-instances-none" class="text-muted text-center small my-3" hidden>{{ _("web_cache.instances_none") }}</p>
                 {% else %}
                     {{ empty_state(title_key="status.no_data") }}
                 {% endif %}
@@ -248,7 +304,7 @@
                 {{ button(label="Purge URL", i18n_key="web_cache.purge_url", variant="primary", icon="bx-eraser", type="submit", disabled=is_readonly, classes="w-100") }}
             </div>
         </form>
-        <p class="text-muted small mt-3 mb-0">{{ _("web_cache.purge_key_help") }}<code>$scheme$host$request_uri</code>. If the service overrides PROXY_CACHE_KEY, paste its effective value here; unsupported request-only variables are rejected instead of purging a different entry.</p>
+        <p class="text-muted small mt-3 mb-0">{{ _("web_cache.purge_key_help") }}</p>
             {% endcall %}
         </div>
         <div class="col-12 col-xl-5">

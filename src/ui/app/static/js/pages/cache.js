@@ -200,7 +200,8 @@ $(document).ready(function () {
 
   services.forEach((service) => {
     servicesSearchPanesOptions.push({
-      label: service,
+      // SearchPanes renders the label as HTML: escape what is user-supplied
+      label: $("<div>").text(service).html(),
       value: function (rowData) {
         return $(rowData[5]).text().trim() === service;
       },
@@ -255,9 +256,9 @@ $(document).ready(function () {
       service = $serviceLink.text().trim();
     } else if (
       $serviceSpan.length &&
-      $serviceSpan.attr("data-i18n") === "scope.global"
+      $serviceSpan.attr("data-scope") === "global"
     ) {
-      service = "global"; // Normalize translated global to actual value
+      service = "global"; // Never the translated label
     } else {
       service = $serviceCell.text().trim();
     }

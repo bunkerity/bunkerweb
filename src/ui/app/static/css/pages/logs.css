@@ -346,7 +346,9 @@
   border-radius: 0.75rem;
   padding: 0.875rem 1.125rem;
   overflow: auto;
-  max-height: 32rem;
+  /* Fill the viewport below the page head and toolbar; never shorter than the old fixed box. */
+  max-height: max(32rem, calc(100vh - 360px));
+  min-height: min(32rem, calc(100vh - 360px));
   border: 1px solid #0c2335;
   transition: max-height 0.2s ease;
 }

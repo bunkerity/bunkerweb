@@ -25,7 +25,7 @@
 {% block page_head %}{% endblock %}
 {% block content %}
     <!-- Page head band (components/page-head.html; kit .page-head) -->
-    {% call page_head(title="Cache files", title_i18n="cache.title",
+    {% call page_head(title="Cache", title_i18n="navigation.cache",
                       breadcrumb=[("Operate", "navigation.operate", none),
                                   ("Cache", "breadcrumb.cache", none)]) %}
         <a role="button"
@@ -53,6 +53,13 @@
         <div class="col">
             {{ tile(title="Per-service", value=cache_service_count, title_i18n="cache.kpi_per_service", color="green", icon="bx-grid-alt", caption=(cache_service_names | length) ~ " service" ~ ("s" if cache_service_names | length != 1 else "")) }}
         </div>
+    </div>
+    {# File age: buckets are counted in cache.js against the browser clock; "Never" rows have no age. #}
+    <div class="ops-chart-row mb-4">
+        {% call card(id="cache-age-card", title="File age", title_key="cache.card.age", subtitle="Time since last refresh", subtitle_key="cache.card.age_sub", icon="bx-history", uppercase=true) %}
+            <div id="cache-age" data-empty-title="{{ _('status.no_data') }}"></div>
+            <script type="application/json" id="cache-age-data">{% set cache_ages = [] %}{% for c in caches %}{% if c['last_update'] and c['last_update'] != "Never" %}{% set _discard = cache_ages.append(c['last_update'] | to_iso) %}{% endif %}{% endfor %}{{ cache_ages | tojson }}</script>
+        {% endcall %}
     </div>
     <!-- Content -->
     {% call card(classes="table-responsive text-nowrap pb-8 min-vh-70", title="Cache files", title_key="cache.title", icon="bx-data") %}
@@ -136,7 +143,11 @@
                                    data-bs-placement="bottom"
                                    data-bs-original-title="{{ _("tooltip.link.edit_service", service=cache['service']) }}"><i class="bx bx-edit bx-xs me-1" aria-hidden="true"></i>{{ cache['service'] }}</a>
                             {% else %}
-                                <span class="svc-scope cache-scope-global">{{ _("scope.global") }}</span>
+                                {# data-scope is what the delete form posts: the label is translated, the scope is not. #}
+                                <span class="svc-scope cache-scope-global"
+                                      data-scope="global"
+                                      tabindex="0"
+                                      data-ftip="{{ _("cache.scope_global_tip") }}">{{ _("scope.global") }}</span>
                             {% endif %}
                         </td>
                         <td class="cache-last-update-date">

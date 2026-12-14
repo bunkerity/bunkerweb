@@ -75,7 +75,7 @@ def test_bans_selection_survives_a_hidden_column(tmp_path):
 CACHE_PRE = """
 const rowsData = [
   ["", "", '<a href="/cache/x">file.pem</a>', "job-a", "plugin-a", '<a href="/services/s1">s1</a>', "2026-01-01"],
-  ["", "", '<a href="/cache/y">other.json</a>', "job-b", "plugin-b", '<span data-i18n="scope.global">Global</span>', "2026-01-02"],
+  ["", "", '<a href="/cache/y">other.json</a>', "job-b", "plugin-b", '<span class="svc-scope cache-scope-global" data-scope="global">Global</span>', "2026-01-02"],
 ];
 // the Job name column (3) is hidden
 const trs = rowsData.map((r) => $(`<tr><td></td><td></td><td>${r[2]}</td><td>${r[4]}</td><td>${r[5]}</td><td>${r[6]}</td></tr>`)[0]);

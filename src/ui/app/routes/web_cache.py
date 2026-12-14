@@ -44,6 +44,8 @@ def web_cache_page():
     for instance in instances:
         hostname = instance.get("hostname") if isinstance(instance, dict) else instance.hostname
         name = instance.get("name", hostname) if isinstance(instance, dict) else instance.name
+        # container, pod or static: what the Type column and filter read.
+        instance_type = instance.get("type") if isinstance(instance, dict) else getattr(instance, "type", None)
         reachable = hostname in status_instances
         status_response = status_instances.get(hostname) or {}
         response_error = reachable and status_response.get("status") == "error"
@@ -59,6 +61,7 @@ def web_cache_page():
             {
                 "hostname": hostname,
                 "name": name,
+                "type": instance_type,
                 "reachable": reachable,
                 "response_error": response_error,
                 "enabled": status_data.get("enabled"),

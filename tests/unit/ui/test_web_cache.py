@@ -109,6 +109,7 @@ def test_page_forwards_status_and_metrics(route_app, monkeypatch):
     assert context["instances_data"][0] == {
         "hostname": "node",
         "name": "Node A",
+        "type": None,
         "reachable": True,
         "response_error": False,
         "enabled": True,

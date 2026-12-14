@@ -26,8 +26,8 @@ import {
           return translated;
         };
 
-  // Keep the browser buffer aligned with the server tail cap.
-  const MAX_LOG_LINES = 10000;
+  // Bound both DOM work per tick and retained history on busy debug streams.
+  const MAX_LOG_LINES = 1000;
   const sources = (stream.dataset.sources || "")
     .split(",")
     .map((s) => s.trim())
@@ -40,6 +40,19 @@ import {
   let grepQuery = "";
   let paused = false;
   let eventSource = null;
+  let dropped = 0;
+  let renderTimer = null;
+  let forceBottom = false;
+  // Order drawn: "asc" is oldest first with the view following the bottom (how this page always
+  // behaved), "desc" is newest first with the view following the top. The model above never
+  // changes: only what renderAll() draws, and the choice sticks for the session.
+  let order = "asc";
+  try {
+    if (window.sessionStorage.getItem("bw_log_order") === "desc")
+      order = "desc";
+  } catch (e) {
+    /* storage blocked: the default order */
+  }
 
   // Whole line is tinted by its detected level (kit .lg-* palette). levelOf's
   // pre-quote-prefix guard means an injected "[ERROR]" in a URL can't spoof it.
@@ -98,36 +111,66 @@ import {
   function toBottom() {
     stream.scrollTop = stream.scrollHeight;
   }
+  // The edge where new lines arrive: the top when newest comes first, the bottom otherwise.
+  function atEdge() {
+    return order === "desc" ? stream.scrollTop < 40 : atBottom();
+  }
+  function toEdge() {
+    if (order === "desc") stream.scrollTop = 0;
+    else toBottom();
+  }
 
   function splitLines(content) {
     if (!content) return [];
     const parts = content.split("\n");
     if (parts[parts.length - 1] === "") parts.pop();
-    return parts;
+    const excess = Math.max(0, parts.length - MAX_LOG_LINES);
+    dropped += excess;
+    return parts.slice(excess);
   }
 
-  // Full rebuild — backfill flush, level change, grep change.
+  function trimLines() {
+    const excess = Math.max(0, lines.length - MAX_LOG_LINES);
+    dropped += excess;
+    if (excess) lines.splice(0, excess);
+  }
+
+  // Coalesce network frames without postponing the tick on a continuous stream.
+  function scheduleRender(toEnd = false) {
+    forceBottom = forceBottom || toEnd;
+    if (renderTimer !== null) return;
+    renderTimer = setTimeout(renderAll, 100);
+  }
+
   function renderAll() {
+    renderTimer = null;
+    // Read geometry before DOM writes, never once per appended line.
+    const follow = forceBottom || atEdge();
+    forceBottom = false;
     const frag = document.createDocumentFragment();
-    for (const rec of lines) {
+    const draw = (rec) => {
       if (passesFilter(rec.text)) frag.appendChild(lineEl(rec.text));
+    };
+    if (order === "desc") {
+      for (let i = lines.length - 1; i >= 0; i--) draw(lines[i]);
+    } else {
+      for (const rec of lines) draw(rec);
     }
     stream.replaceChildren(frag);
-    toBottom();
-  }
-
-  // Append one record; keep model + DOM within the line cap.
-  function pushRecord(text, wasAtBottom) {
-    lines.push({ text, ts: 0 });
-    if (lines.length > MAX_LOG_LINES) {
-      lines.splice(0, lines.length - MAX_LOG_LINES);
-    }
-    if (passesFilter(text)) {
-      stream.appendChild(lineEl(text));
-      while (stream.childElementCount > MAX_LOG_LINES) {
-        stream.removeChild(stream.firstElementChild);
-      }
-      if (wasAtBottom) toBottom();
+    if (follow) toEdge();
+    const notice = document.getElementById("log-trimmed-notice");
+    if (notice) {
+      notice.hidden = dropped === 0;
+      notice.textContent = dropped
+        ? t(
+            "logs.live_trimmed_notice",
+            "{{count}} older lines dropped; showing the latest {{limit}} lines. Select a file to view or download older logs.",
+            {
+              count: dropped.toLocaleString(),
+              limit: MAX_LOG_LINES.toLocaleString(),
+            },
+          )
+        : "";
     }
   }
 
@@ -139,11 +182,16 @@ import {
 
   function resetBackfill() {
     if (backfillTimer) clearTimeout(backfillTimer);
+    if (renderTimer !== null) clearTimeout(renderTimer);
+    renderTimer = null;
+    forceBottom = false;
     backfill = new Map();
     pending = new Set(sources);
     backfilled = false;
     lines = [];
+    dropped = 0;
     stream.replaceChildren();
+    scheduleRender(true);
     // Flush even if a source was dropped server-side or logs are quiet.
     backfillTimer = setTimeout(() => {
       if (!backfilled) flushBackfill();
@@ -158,7 +206,7 @@ import {
     const all = [];
     for (const src of sources) {
       let lastTs = 0;
-      for (const text of splitLines(backfill.get(src) || "")) {
+      for (const text of backfill.get(src) || []) {
         let ts = parseLeadingTs(text);
         // A continuation line (no leading timestamp) inherits its header's ts
         // so it stays grouped through the sort.
@@ -168,17 +216,17 @@ import {
       }
     }
     all.sort((a, b) => a.ts - b.ts); // stable: equal ts keeps insertion order
-    if (all.length > MAX_LOG_LINES) all.splice(0, all.length - MAX_LOG_LINES);
     lines = all;
+    trimLines();
     backfill = new Map();
     backfilled = true;
-    renderAll();
+    scheduleRender(true);
   }
 
   function onFrame(data) {
     if (data.type === "error") return; // over-limit / server error — leave view as-is
     if (data.type === "refresh" && !backfilled) {
-      backfill.set(data.source, data.content || "");
+      backfill.set(data.source, splitLines(data.content));
       pending.delete(data.source);
       if (!pending.size) flushBackfill();
       return;
@@ -186,12 +234,14 @@ import {
     // append / rotated / stray-refresh — live, arrival order. Drain any pending
     // backfill first so the sorted history renders before live lines pile on.
     if (!backfilled) flushBackfill();
-    const wasAtBottom = atBottom();
-    for (const text of splitLines(data.content)) pushRecord(text, wasAtBottom);
+    for (const text of splitLines(data.content)) lines.push({ text, ts: 0 });
+    trimLines();
+    scheduleRender();
   }
 
   function connect() {
-    if (!sources.length) return;
+    if (!sources.length || eventSource || document.readyState !== "complete")
+      return;
     const base = window.location.pathname.replace(/\/$/, "");
     const url = `${base}/stream/multi?sources=${encodeURIComponent(sources.join(","))}`;
     eventSource = new EventSource(url);
@@ -243,7 +293,7 @@ import {
   if (levelSel) {
     levelSel.addEventListener("change", () => {
       levelFilter = levelSel.value;
-      renderAll();
+      scheduleRender(true);
     });
   }
 
@@ -254,8 +304,54 @@ import {
       if (grepTimer) clearTimeout(grepTimer);
       grepTimer = setTimeout(() => {
         grepQuery = (grepInput.value || "").trim().toLowerCase();
-        renderAll();
+        scheduleRender(true);
       }, 150);
+    });
+  }
+
+  // Order toggle (design row LG1): newest first or oldest first. The button names the order
+  // shown now and is "pressed" when it is not the default one.
+  const orderBtn = document.getElementById("log-order");
+  function paintOrder() {
+    if (!orderBtn) return;
+    const desc = order === "desc";
+    const tip = desc
+      ? t(
+          "logs.order_tip_oldest",
+          "Newest first: new lines arrive at the top. Click for oldest first.",
+        )
+      : t(
+          "logs.order_tip_newest",
+          "Oldest first: new lines arrive at the bottom. Click for newest first.",
+        );
+    const icon = document.createElement("i");
+    icon.className = "bx " + (desc ? "bx-sort-down" : "bx-sort-up");
+    icon.setAttribute("aria-hidden", "true");
+    orderBtn.replaceChildren(
+      icon,
+      document.createTextNode(
+        " " +
+          (desc
+            ? t("logs.order_newest", "Newest first")
+            : t("logs.order_oldest", "Oldest first")),
+      ),
+    );
+    orderBtn.classList.toggle("active", desc);
+    orderBtn.setAttribute("aria-pressed", String(desc));
+    orderBtn.setAttribute("aria-label", tip);
+    orderBtn.setAttribute("data-ftip", tip);
+  }
+  if (orderBtn) {
+    paintOrder();
+    orderBtn.addEventListener("click", () => {
+      order = order === "desc" ? "asc" : "desc";
+      try {
+        window.sessionStorage.setItem("bw_log_order", order);
+      } catch (e) {
+        /* storage blocked: the choice lasts until the next load */
+      }
+      paintOrder();
+      scheduleRender(true);
     });
   }
 
@@ -283,7 +379,7 @@ import {
       i.className = "bx " + icon;
       i.setAttribute("aria-hidden", "true");
       expandBtn.replaceChildren(i, document.createTextNode(" " + lbl));
-      if (expandState !== 0) toBottom();
+      if (expandState !== 0) toEdge();
     });
   }
 
@@ -298,10 +394,21 @@ import {
     );
   }
 
-  connect();
+  // An indefinitely open SSE request must not hold up the page's load event.
+  if (document.readyState === "complete") connect();
+  else
+    window.addEventListener(
+      "load",
+      () => {
+        if (!paused) connect();
+      },
+      { once: true },
+    );
 
   const teardown = () => {
     if (eventSource) eventSource.close();
+    if (renderTimer !== null) clearTimeout(renderTimer);
+    if (backfillTimer) clearTimeout(backfillTimer);
   };
   window.addEventListener("beforeunload", teardown);
   window.addEventListener("pagehide", teardown);

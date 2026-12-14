@@ -114,9 +114,26 @@
   margin: 0.75rem 0 0;
 }
 
-/* Compact instances table: the wide columns collapse, nothing else does. */
-.is-compact .wc-col-min {
-  display: none;
+/* Instances card header: search and state filter side by side, full width on phones. */
+.wc-inst-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.wc-inst-tools .form-control {
+  inline-size: 14rem;
+}
+.wc-inst-tools .form-select {
+  inline-size: auto;
+}
+@media (max-width: 600px) {
+  .wc-inst-tools,
+  .wc-inst-tools .form-control {
+    inline-size: 100%;
+  }
+  .wc-inst-tools .form-control {
+    flex: 1 1 10rem;
+  }
 }
 
 .web-cache-danger .card-header .card-title,

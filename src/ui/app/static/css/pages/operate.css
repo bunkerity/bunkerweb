@@ -160,3 +160,136 @@
 [data-bs-theme="dark"] .bw-kpi-tile .bw-kpi-value {
   color: var(--bw-fg-1);
 }
+
+/* Chart cards under the KPI tiles (jobs runs/failures, cache file age): two per row,
+   stacked under 1100px like the kit's .mc-row. */
+.ops-chart-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+.ops-chart-row > .card {
+  margin: 0;
+}
+.ops-chart-row > :only-child {
+  grid-column: 1 / -1;
+}
+@media (max-width: 1100px) {
+  .ops-chart-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Closed set of outcomes or buckets: one stacked bar, a headline share and a legend. */
+.ops-stack-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin-block-end: 0.5rem;
+}
+.ops-stack-head .don-jose {
+  font-size: 1.75rem;
+  line-height: 1;
+}
+.ops-stack-head span:last-child {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--bs-secondary-color);
+}
+.ops-stack {
+  display: flex;
+  gap: 2px;
+  height: 14px;
+  border-radius: 7px;
+  overflow: hidden;
+  background: var(--bs-tertiary-bg);
+}
+.ops-stack-seg {
+  min-width: 4px;
+}
+.ops-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  margin: 0.875rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8125rem;
+}
+.ops-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+.ops-legend b {
+  font-variant-numeric: tabular-nums;
+}
+.ops-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+.ops-ok {
+  background: var(--bs-success);
+}
+.ops-info {
+  background: var(--bs-info);
+}
+.ops-warn {
+  background: var(--bs-warning);
+}
+.ops-bad {
+  background: var(--bs-danger);
+}
+
+/* Small per-day bar chart (jobs failures): value above, day below, zero bars keep a hairline. */
+.ops-bars {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.5rem;
+  height: 150px;
+  align-items: end;
+}
+.ops-bar-col {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  height: 100%;
+  text-align: center;
+  gap: 0.25rem;
+}
+.ops-bar-val {
+  font-weight: 700;
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+}
+.ops-bar-track {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.ops-bar-fill {
+  display: block;
+  width: min(36px, 70%);
+  min-height: 2px;
+  border-radius: 4px 4px 0 0;
+  background: var(--bs-danger);
+}
+.ops-bar-day {
+  font-size: 0.75rem;
+  color: var(--bs-secondary-color);
+}
+
+/* Timings advanced filters: a grid under the toolbar, opened by the Filters button. */
+.bw-timings-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 0.75rem;
+  padding: 0.75rem;
+  margin-block-end: 0.75rem;
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius);
+  background: var(--bs-tertiary-bg);
+}

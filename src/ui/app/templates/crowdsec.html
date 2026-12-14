@@ -5,7 +5,7 @@
           nonce="{{ style_nonce }}" />
 {% endblock %}
 {% block content %}
-    <textarea id="crowdsec-urls" class="visually-hidden">{{ {
+    <textarea id="crowdsec-urls" hidden readonly>{{ {
         "connections": url_for("crowdsec.crowdsec_page") + "/connections",
         "decisions": url_for("crowdsec.crowdsec_page") + "/decisions",
         "allowlists": url_for("crowdsec.crowdsec_page") + "/allowlists",

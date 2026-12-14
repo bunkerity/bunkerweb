@@ -57,6 +57,8 @@ def _rows(payload):
                 "mean": float(stats.get("mean") or 0.0),
                 "max": float(stats.get("max") or 0.0),
                 "total": float(stats.get("sum") or 0.0),
+                # Runs once per request (the Runs filter), whether or not a request was measured.
+                "in_request": phase not in NON_REQUEST_PHASES,
             }
             if plugin_id == REQUEST_PLUGIN and phase == REQUEST_PHASE:
                 request_total = entry
@@ -64,12 +66,32 @@ def _rows(payload):
             rows.append(entry)
 
     denominator = request_total["total"] if request_total else 0.0
+    requests = request_total["count"] if request_total else 0
     for row in rows:
         # A share is only meaningful against a request the plugin actually ran inside.
         row["share"] = (row["total"] / denominator * 100) if denominator and row["phase"] not in NON_REQUEST_PHASES else None
+        # What the plugin adds to one request in this phase: its total over the requests measured.
+        row["per_request"] = (row["total"] / requests) if requests and row["phase"] not in NON_REQUEST_PHASES else None
 
     rows.sort(key=itemgetter("total"), reverse=True)
     return rows, request_total
+
+
+def _slowest_plugins(rows, request_total):
+    """Mean time each plugin adds to one request: its per-request phases summed, over the requests measured.
+
+    Phases with no share (init, timer, api...) do not run inside a request and are left out. Returns
+    ``[(plugin, seconds_per_request), ...]`` slowest first, empty when no request was measured.
+    """
+    requests = request_total["count"] if request_total else 0
+    if not requests:
+        return []
+    per_plugin = {}
+    for row in rows:
+        if row["share"] is None:
+            continue
+        per_plugin[row["plugin"]] = per_plugin.get(row["plugin"], 0.0) + row["total"]
+    return sorted(((plugin, total / requests) for plugin, total in per_plugin.items()), key=itemgetter(1), reverse=True)
 
 
 @timings.route("/timings", methods=["GET"])
@@ -111,6 +133,8 @@ def timings_page():
         collecting=collecting,
         unreachable=unreachable,
         reporting_count=len(reporting),
+        reporting_names=sorted(str(name) for name in reporting),
+        slowest_plugins=_slowest_plugins(rows, request_total),
         total_instances=len(instances),
         partial=payload.get("status") == "partial",
     )

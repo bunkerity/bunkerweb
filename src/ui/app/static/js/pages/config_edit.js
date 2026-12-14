@@ -85,6 +85,10 @@ $(document).ready(function () {
   const editorElement = $("#config-value");
   const initialContent = editorElement.text().trim();
   const editor = ace.edit(editorElement[0]);
+  // Screen readers land on ACE's hidden textarea, not the container: give it the same name.
+  editor.textInput
+    .getElement()
+    .setAttribute("aria-label", editorElement.attr("aria-label"));
   const triggerConfigSave = () => {
     const $saveBtn = $(".save-config").not(".disabled");
     if ($saveBtn.length) {
@@ -519,19 +523,22 @@ $(document).ready(function () {
     triggerConfigSave();
   });
 
+  // Leave prompt only when something was edited. The baseline is taken once the page has finished
+  // its own setup, so an untouched page (an empty new config included) never prompts.
+  const editState = () =>
+    JSON.stringify([
+      editor.getValue().trim(),
+      selectedService,
+      selectedType,
+      $("#config-name").val().trim(),
+      isDraft,
+    ]);
+  let editBaseline = null;
+  setTimeout(() => (editBaseline = editState()), 0);
+
   $(window).on("beforeunload", function (e) {
     if (isReadOnly) return;
-
-    const value = editor.getValue().trim();
-    if (
-      value &&
-      value === initialContent &&
-      selectedService === originalService &&
-      selectedType === originalType &&
-      $("#config-name").val().trim() === originalName &&
-      isDraft === originalDraft
-    )
-      return;
+    if (editBaseline === null || editState() === editBaseline) return;
 
     // Cross-browser compatibility (for older browsers)
     var message =
