@@ -1,0 +1,167 @@
+/* ============================================================================
+   Empty, loading and error states: components/empty-state.html and its client-side twin
+   BWEmptyState (static/js/components/empty-states.js). An icon in a tinted circle, a
+   title, one explanatory line and up to two actions, centred in whatever holds it.
+   ========================================================================== */
+.bw-empty {
+  gap: 0.375rem;
+  padding: 2.5rem 1.25rem;
+  text-align: center;
+}
+
+.bw-empty.is-sm {
+  padding: 1.5rem 1rem;
+}
+
+.bw-empty.is-lg {
+  padding: 3.5rem 1.5rem;
+  min-height: 320px;
+}
+
+.bw-empty-icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 0.25rem;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--bs-primary) 8%, var(--bw-bg-card));
+  color: var(--bs-primary);
+  line-height: 1;
+}
+
+.bw-empty-icon .bx {
+  font-size: 26px;
+  line-height: 1;
+}
+
+.bw-empty.is-sm .bw-empty-icon {
+  width: 46px;
+  height: 46px;
+}
+
+.bw-empty.is-sm .bw-empty-icon .bx {
+  font-size: 23px;
+}
+
+.bw-empty.is-error .bw-empty-icon {
+  background: color-mix(in srgb, var(--bs-danger) 10%, var(--bw-bg-card));
+  color: var(--bs-danger);
+}
+
+.bw-empty.is-loading .bw-empty-icon {
+  background: transparent;
+}
+
+.bw-empty-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--bw-fg-1);
+}
+
+.bw-empty.is-sm .bw-empty-title {
+  font-size: 0.9375rem;
+}
+
+.bw-empty-text {
+  max-width: 360px;
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--bw-fg-2);
+}
+
+.bw-empty-act {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.bw-empty-act .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 40px;
+  padding-right: 18px;
+  padding-left: 18px;
+}
+
+.bw-empty-act .btn .bx {
+  font-size: 1.15em;
+  color: inherit;
+}
+
+[data-bs-theme="dark"] .bw-empty-icon {
+  background: rgba(255, 255, 255, 0.06);
+  color: #8fd0f0;
+}
+
+[data-bs-theme="dark"] .bw-empty.is-error .bw-empty-icon {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--bs-danger);
+}
+
+/* A card body showing its empty state shows only that: no donut, legend, list or chart
+   drawn beside it, even one a script draws later. */
+.card-body.bw-empty-center {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 240px;
+}
+
+.card-body.bw-empty-center > .bw-empty {
+  width: 100%;
+}
+
+.bw-empty-center > :not(.bw-empty) {
+  display: none !important;
+}
+
+/* Controls that act on data (Details, See all, Top N) leave the card header with it. */
+.bw-empty-hidden {
+  display: none !important;
+}
+
+/* A table with no row: one row spanning every column, no zebra or hover tint. */
+.bw-empty-row > td,
+.bw-empty-row:hover > td {
+  padding: 0 !important;
+  border-bottom: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+/* A map keeps its outline; the message sits over it. */
+.bw-empty-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 500;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--bw-bg-card) 82%, transparent);
+  backdrop-filter: blur(2px);
+}
+
+/* A figure the API returned nothing for reads "?" with a neutral caption -- never a
+   fake zero. */
+.bw-unknown-note {
+  color: var(--bw-fg-3) !important;
+  font-weight: 500;
+}
+
+@media (max-width: 600px) {
+  .bw-empty {
+    padding: 2rem 1rem;
+  }
+
+  .card-body.bw-empty-center {
+    min-height: 200px;
+  }
+}

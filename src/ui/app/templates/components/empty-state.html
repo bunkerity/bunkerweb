@@ -1,23 +1,22 @@
 {# usage: {% from "components/empty-state.html" import empty_state %}
           {{ empty_state(id="web-cache-metrics-empty", title_key="status.no_data") }} #}
 
-{# Centered "nothing to render" placeholder -- superset of the ad-hoc
-   <p class="text-muted mb-0">No data</p> snippet duplicated
-   across home.html, plugin_page.html and web_cache.html. Covers three states:
+{# Centered "nothing to render" placeholder: an icon in a tinted circle, a title, an optional
+   explanatory line and up to two actions. Covers three states:
 
-     state="empty"    zero results / no data yet (default) -- what every call site above
-                      already renders today.
-     state="loading"  async fetch in flight -- swaps the icon for a Bootstrap spinner
-                      (same spinner-border/-sm convention components/button.html already
-                      uses for its own `loading` param).
+     state="empty"    zero results / no data yet (default).
+     state="loading"  async fetch in flight -- the icon becomes a Bootstrap spinner (same
+                      spinner-border/-sm convention components/button.html uses for `loading`).
      state="error"    the fetch failed -- danger-tinted, usually paired with a Retry action.
 
    Sits inside whatever container already exists -- a card body, a <td colspan>, a bare
-   {% else %} branch -- it does NOT wrap itself in components/card.html, matching how
-   home.html/plugin_page.html/web_cache.html already nest their "no data" text directly
-   inside a pre-existing card. Actions reuse components/button.html verbatim (variant=
-   "primary" / "outline-secondary" -- never "btn-light", not a real class in this codebase)
-   instead of hand-rolled <button> markup.
+   else branch -- it does NOT wrap itself in components/card.html. Inside a card body, add the
+   "bw-empty-center" class to that card body so the block fills it, centred, and hides
+   whatever else the body holds (a donut, a legend, an empty chart).
+
+   The same markup is built client-side by static/js/components/empty-states.js
+   (window.BWEmptyState), for cards whose data arrives after the page renders; keep both in
+   step. Styles live in static/css/overrides/states.css.
 
    Params:
      id              optional DOM id on the outer <div>.
@@ -26,22 +25,19 @@
      title           English fallback title text. Defaults to the state's own text ("No
                      data", "Loading...", "Couldn't load data").
      title_key       catalog key for title. Defaults to the state's existing key
-                     ("status.no_data", "status.loading", "status.error_loading_data") --
-                     the first two are the very keys home.html/plugin_page.html/
-                     web_cache.html already use today, not new copy.
-     message         optional secondary explanatory line (English fallback). No default --
-                     none of today's call sites have one, so nothing is forced on them.
+                     ("status.no_data", "status.loading", "status.error_loading_data").
+     message         optional secondary explanatory line (English fallback), e.g. "Bans appear
+                     here as soon as BunkerWeb blocks a client."
      message_key     catalog key for message.
      icon            Boxicons class override, e.g. "bx-shield-x". Ignored for
                      state="loading" (spinner instead). Pass "none" to hide the icon
                      entirely. Defaults to "bx-folder-open" (empty) / "bx-error-circle"
                      (error).
-     size            "sm" | "md" | "lg" -- icon/spinner scale via existing fs-*/display-*
-                     utilities -- "lg" reuses the exact "fs-1 display-1" combo
-                     unauthorized.html already renders its big status icon with.
+     size            "sm" | "md" | "lg" -- block padding and icon circle size; "sm" suits a
+                     table row or a small card, "lg" a whole page.
      bordered        true wraps the block in a thin dashed box (border + border-dashed +
-                     rounded-3, all pre-existing utilities -- see .border-dashed in
-                     overrides.css) for standalone zones that aren't already inside a card.
+                     rounded-3, all pre-existing utilities) for standalone zones that aren't
+                     already inside a card.
      action_label    primary action's visible label. Omit to render no action.
      action_key      catalog key for action_label.
      action_icon     leading Boxicons class for the primary action, e.g. "bx-plus",
@@ -54,12 +50,9 @@
                      optional second, less prominent action (variant="outline-secondary").
      classes         extra utility classes appended to the outer <div>.
 
-   No companion JS: this is a static, one-shot render like components/card.html -- there is
-   no auto-mount or fetch behind it (unlike chart-area.html's ApexCharts wiring). Swapping a
-   page between empty/loading/error client-side, or wiring a Retry click, is left to the
-   calling page's own JS via `action_id`/`secondary_id` -- the same division of labor
-   components/button.html documents for its own `loading` param ("this macro can't know
-   when your request finishes"). #}
+   This is a static, one-shot render like components/card.html. Swapping a block between
+   empty/loading/error client-side, or wiring a Retry click, is the calling page's own JS, via
+   `action_id`/`secondary_id` or BWEmptyState. #}
 {% from "components/button.html" import button %}
 {%- set EMPTY_STATE_DEFAULTS = {
     "empty":   {"icon": "bx-folder-open", "title": "No data", "key": "status.no_data"},
@@ -91,28 +84,27 @@
 {%- set _title = title or d.title -%}
 {%- set _title_key = title_key or (none if title else d.key) -%}
 {%- set _icon = icon if icon is not none else d.icon -%}
-{%- set _icon_size = "fs-3" if size == "sm" else ("fs-1 display-1" if size == "lg" else "fs-1") -%}
 <div{% if id %} id="{{ id }}"{% endif %}
      class="bw-empty is-{{ state }}{{ ' is-sm' if size == 'sm' else (' is-lg' if size == 'lg' else '') }}{{ ' is-bordered border border-dashed rounded-3' if bordered else '' }} text-center{% if classes %} {{ classes }}{% endif %}"
      data-state="{{ state }}"
      {%- if state == "loading" %} role="status" aria-live="polite" aria-busy="true"
      {%- elif state == "error" %} role="alert"{% endif %}>
     {%- if state == "loading" %}
-        <span class="spinner-border{{ ' spinner-border-sm' if size == 'sm' else '' }} text-primary mb-2" aria-hidden="true"></span>
+        <span class="bw-empty-icon" aria-hidden="true"><span class="spinner-border{{ ' spinner-border-sm' if size == 'sm' else '' }} text-primary"></span></span>
     {%- elif _icon != "none" %}
-        <i class="bx {{ _icon }} bw-empty-icon {{ _icon_size }} d-block mb-2 {{ 'text-danger' if state == 'error' else 'text-muted' }}" aria-hidden="true"></i>
+        <span class="bw-empty-icon" aria-hidden="true"><i class="bx {{ _icon }}"></i></span>
     {%- endif %}
-    <p class="bw-empty-title fw-semibold mb-0">{{ _(_title_key) if _title_key else _title }}</p>
+    <p class="bw-empty-title">{{ _(_title_key) if _title_key else _title }}</p>
     {%- if message %}
-        <p class="text-muted small mb-0 mt-1">{{ _(message_key) if message_key else message }}</p>
+        <p class="bw-empty-text">{{ _(message_key) if message_key else message }}</p>
     {%- endif %}
     {%- if action_label or secondary_label %}
-        <div class="d-flex justify-content-center flex-wrap gap-2 mt-3">
+        <div class="bw-empty-act">
             {%- if action_label %}
-                {{ button(id=action_id, label=action_label, i18n_key=action_key, icon=action_icon, variant="primary", size="sm", tag="a" if action_href else "button", href=action_href) }}
+                {{ button(id=action_id, label=action_label, i18n_key=action_key, icon=action_icon, variant="primary", tag="a" if action_href else "button", href=action_href) }}
             {%- endif %}
             {%- if secondary_label %}
-                {{ button(id=secondary_id, label=secondary_label, i18n_key=secondary_key, variant="outline-secondary", size="sm", tag="a" if secondary_href else "button", href=secondary_href) }}
+                {{ button(id=secondary_id, label=secondary_label, i18n_key=secondary_key, variant="outline-secondary", tag="a" if secondary_href else "button", href=secondary_href) }}
             {%- endif %}
         </div>
     {%- endif %}
