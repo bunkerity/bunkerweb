@@ -162,21 +162,7 @@ end
 
 local trusted_matchers = {}
 
--- Client IP of a connection that came in with a PROXY protocol header. nginx's realip module swaps it in for
--- $remote_addr only when the peer is listed in set_real_ip_from, so do the same: "trusted" is that list, as the
--- template rendered it. Returns the peer address when there is no header or the peer is not trusted, and nil
--- ("do not drop") whenever the answer is not certain.
-function tlsdrop.proxy_protocol_client_ip(peer, trusted)
-	if not peer then
-		return nil
-	end
-	local text, err = require("ngx.ssl").proxy_protocol_addr()
-	if err then
-		return nil
-	end
-	if not text then
-		return peer
-	end
+local function peer_in_trusted_networks(peer, trusted)
 	local matcher = trusted_matchers[trusted]
 	if not matcher then
 		local networks = {}
@@ -184,7 +170,7 @@ function tlsdrop.proxy_protocol_client_ip(peer, trusted)
 			networks[#networks + 1] = network
 		end
 		if #networks == 0 then
-			return peer
+			return false
 		end
 		matcher = require("resty.ipmatcher").new(networks)
 		if not matcher then
@@ -192,14 +178,38 @@ function tlsdrop.proxy_protocol_client_ip(peer, trusted)
 		end
 		trusted_matchers[trusted] = matcher
 	end
-	local is_trusted, match_err = matcher:match(peer)
-	if match_err then
-		return nil
+	return matcher:match(peer)
+end
+
+-- Client IP of a connection that came in with a PROXY protocol header. nginx's realip module swaps it in for
+-- $remote_addr only when the peer is listed in set_real_ip_from, so do the same: "trusted" is that list, as the
+-- template rendered it. Returns the peer address when there is no header or the peer is not trusted, and nil
+-- ("do not drop") whenever the answer is not certain. The second value is whether the socket peer matched the list,
+-- kept apart from the address because a header that repeats the peer's own address hides it.
+local function resolve_proxy_peer(peer, trusted)
+	if not peer then
+		return nil, false
+	end
+	local text, err = require("ngx.ssl").proxy_protocol_addr()
+	local is_trusted, match_err = peer_in_trusted_networks(peer, trusted)
+	if err then
+		return nil, is_trusted == true
+	end
+	if not text then
+		return peer, is_trusted == true
+	end
+	if is_trusted == nil or match_err then
+		return nil, false
 	end
 	if not is_trusted then
-		return peer
+		return peer, false
 	end
-	return tlsdrop.canonical_addr(text)
+	return tlsdrop.canonical_addr(text), true
+end
+
+function tlsdrop.proxy_protocol_client_ip(peer, trusted)
+	local ip = resolve_proxy_peer(peer, trusted)
+	return ip
 end
 
 -- ClientHello drop. Nothing below may yield: no Redis, no cosocket, no mlcache callback, no resty.lock, no sleep, no
@@ -359,10 +369,11 @@ local function run_client_hello_plugins(service, proxy_protocol, real_ip, truste
 	-- Behind a PROXY protocol header or a header based real IP the peer is not the client, unless its networks are
 	-- trusted and nginx's own rule picks the PROXY address
 	local ip
+	local peer_trusted = false
 	if trusted or not (proxy_protocol or real_ip) then
 		ip = tlsdrop.format_raw_addr(packed, family)
 		if ip and trusted then
-			ip = tlsdrop.proxy_protocol_client_ip(ip, trusted)
+			ip, peer_trusted = resolve_proxy_peer(ip, trusted)
 		end
 	end
 	local hello = {
@@ -374,6 +385,7 @@ local function run_client_hello_plugins(service, proxy_protocol, real_ip, truste
 		proxy_protocol = proxy_protocol and true or false,
 		real_ip = real_ip and true or false,
 		trusted = trusted,
+		peer_trusted = peer_trusted,
 	}
 	local who = ip or "an unknown address"
 	for _, plugin in ipairs(hello_plugins) do
