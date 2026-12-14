@@ -1,4 +1,151 @@
 {
+  "plugin_usage": {
+    "flash": {
+      "fetch_failed": "Could not load the services and their settings from the API."
+    },
+    "lead": {
+      "services": "Pick a plugin to see, per service, whether it follows the global values or holds its own.",
+      "global": "Every plugin with its global state, and how many services run it, override it or inherit it."
+    },
+    "tabs": {
+      "label": "Usage view",
+      "services": "Services",
+      "global": "Global"
+    },
+    "legend": {
+      "intro": "Plugins are set globally.",
+      "over": "own values on a service",
+      "inherit": "global values",
+      "global": "cannot be set per service"
+    },
+    "badge": {
+      "overridden": "Overridden",
+      "overridden_tip": "This service saved its own values for some settings",
+      "inherit": "Inherit",
+      "inherit_tip": "This service uses every global value of this plugin",
+      "global": "Global",
+      "own_onoff": "Own on/off",
+      "own_onoff_tip": "This service saved its own on/off value: it ignores changes to the global one",
+      "draft": "Draft"
+    },
+    "state": {
+      "enabled_globally": "Enabled globally",
+      "disabled_globally": "Disabled globally"
+    },
+    "dot": {
+      "on": "Enabled globally",
+      "off": "Disabled globally",
+      "always": "Always on"
+    },
+    "stats": {
+      "totals": "Totals",
+      "quick": "Quick filters",
+      "plugins": "Plugins",
+      "plugins_cap": "Installed on this instance",
+      "enabled": "Enabled globally",
+      "enabled_cap": "Including always-on plugins",
+      "disabled": "Disabled globally",
+      "disabled_cap": "Can still be on for a service",
+      "services": "Services",
+      "services_cap": "Counted in the active, overridden and inherit columns",
+      "overridden": "Overridden",
+      "overridden_cap": "Saved their own values",
+      "own": "Own on/off",
+      "own_cap": "Ignore the global on/off",
+      "disabled_services": "Disabled",
+      "disabled_services_cap": "Not running {{plugin}}"
+    },
+    "list": {
+      "label": "Plugins",
+      "title": "Plugins",
+      "count": "{{count}} plugins",
+      "empty": "No plugin matches."
+    },
+    "rail": {
+      "overridden": "{{count}} overridden",
+      "inherit": "{{count}} inherit"
+    },
+    "search": {
+      "plugins": "Search plugins…",
+      "plugins_label": "Search plugins",
+      "services": "Search services…",
+      "services_label": "Search services"
+    },
+    "head": {
+      "global_settings": "Global settings",
+      "all_global": "Every setting of {{plugin}} is global: it applies to all {{count}} services and cannot be changed per service."
+    },
+    "table": {
+      "title": "Services",
+      "subtitle": "How each service uses {{plugin}}",
+      "total": "{{count}} services",
+      "total_tip": "{{active}} of {{total}} services run {{plugin}}",
+      "caption": "Services using {{plugin}}"
+    },
+    "global": {
+      "title": "Plugins",
+      "caption": "Plugins and their global state",
+      "active_tip": "{{active}} services run {{plugin}}, {{disabled}} do not"
+    },
+    "col": {
+      "service": "Service",
+      "active": "Is active",
+      "settings": "Settings",
+      "template": "Template",
+      "actions": "Actions",
+      "type": "Type",
+      "plugin": "Plugin",
+      "active_services": "Active services",
+      "overridden_services": "Overridden services",
+      "inherit_services": "Inherit services"
+    },
+    "row": {
+      "configure": "Configure {{plugin}} on {{service}}",
+      "configure_tip": "Configure on this service",
+      "configure_global": "Configure the global settings of {{plugin}}",
+      "configure_global_tip": "Global settings",
+      "view_services": "View the services that use {{plugin}}",
+      "view_services_tip": "Services",
+      "no_template": "No template"
+    },
+    "filters": {
+      "is_active": "Is active",
+      "button": "Filters",
+      "active": "Filters, {{count}} active",
+      "any": "Any",
+      "apply": "Filter",
+      "reset": "Reset",
+      "settings": "Settings",
+      "onoff": "On/off",
+      "state": "State",
+      "type": "Type",
+      "services": "Services"
+    },
+    "opt": {
+      "enabled": "Enabled",
+      "disabled": "Disabled",
+      "always_on": "Always on",
+      "community": "Community",
+      "has_overrides": "Has overrides",
+      "all_inherit": "All inherit",
+      "global_only": "Global only"
+    },
+    "paging": {
+      "label": "Pages",
+      "range": "{{first}}–{{last}} of {{total}}",
+      "none_services": "0 services",
+      "none_plugins": "0 plugins",
+      "per_page": "Rows per page",
+      "page": "Page {{page}} of {{pages}}",
+      "previous": "Previous page",
+      "next": "Next page"
+    },
+    "empty": {
+      "services": "No service matches these filters",
+      "no_services": "There is no service yet",
+      "plugins": "No plugin matches these filters"
+    }
+  },
   "about": {
     "build_with": "Zbudowane z",
     "gnu_license": "Powszechna Licencja Publiczna GNU Affero w wersji 3.0",
@@ -122,6 +269,22 @@
     "support": "Potrzebujesz wsparcia premium lub dostosowanego doradztwa dla BunkerWeb? Sprawdź nasze <a class=\"light-href text-white-80\" target=\"_blank\" rel=\"noopener\" href=\"https://panel.bunkerweb.io/?utm_campaign=self&utm_source=banner#services\">profesjonalne usługi</a>."
   },
   "bans": {
+    "unban_all": {
+      "title": "Unban all clients",
+      "message": "This removes every ban, on every service and instance. A CrowdSec ban is unbanned from its own row.",
+      "phrase": "unban all",
+      "confirm": "Unban all"
+    },
+    "scope_menu": {
+      "all": "All scopes",
+      "global": "Global",
+      "services": "Services",
+      "hint_all": "all bans",
+      "hint_global": "global bans only",
+      "hint_services": "service bans only",
+      "aria": "Scope: {{hint}}",
+      "showing": "Showing {{hint}}."
+    },
     "chart": {
       "timeseries": {
         "note": "Blokada jest liczona w każdym przedziale, w którym obowiązywała. Ponowne zablokowanie tego samego adresu IP nadpisuje jego pierwotną datę, więc ten wykres pokazuje, ile blokad było aktywnych, a nie historię zdarzeń blokowania.",
@@ -232,6 +395,7 @@
       }
     },
     "page": {
+      "unban_all": "Unban all",
       "clear_all": "Wyczyść wszystkie",
       "import": "Importuj"
     },
@@ -433,6 +597,7 @@
     "undo": "Undo"
   },
   "cache": {
+    "scope_global_tip": "Cached for every service, not tied to a single server.",
     "kpi_files": "Pliki",
     "kpi_per_service": "Na usługę",
     "subtitle": "Pliki cache generowane przez zadania zaplanowane (listy blokujące, bazy GeoIP i inne) — sprawdzaj, pobieraj lub usuwaj je dla każdego serwisu i wtyczki.",
@@ -463,6 +628,21 @@
     }
   },
   "compose": {
+    "svc": {
+      "active": "Active",
+      "overridden": "Overridden",
+      "inherit": "Inherit",
+      "active_tip": "{{count}} services run this plugin",
+      "overridden_tip": "{{count}} services saved their own values for this plugin",
+      "inherit_tip": "{{count}} services use every global value for this plugin",
+      "global_only": "Global only",
+      "global_only_tip": "This plugin has settings in Global settings only, so no service can override it."
+    },
+    "template": {
+      "none": "No template",
+      "tip": "Values set by the {{name}} template",
+      "tip_many": "Values set by {{names}}; {{name}} is applied last"
+    },
     "always_on": "Zawsze włączone",
     "count": "{{on}} aktywna · {{total}} dostępna · {{locked}} zablokowana",
     "entries": "{{count}} skonfigurowane",
@@ -498,6 +678,9 @@
       "overridden_cap": "Not at the plugin default"
     },
     "col": {
+      "settings": "Settings",
+      "template": "Template",
+      "services": "Services",
       "value": "Value",
       "origin": "Origin"
     }
@@ -1623,6 +1806,10 @@
     }
   },
   "logs": {
+    "order_oldest": "Oldest first",
+    "order_newest": "Newest first",
+    "order_tip_newest": "Oldest first: new lines arrive at the bottom. Click for newest first.",
+    "order_tip_oldest": "Newest first: new lines arrive at the top. Click for oldest first.",
     "all_sources": "Wszystkie źródła (na żywo)",
     "annotation_error": "Błąd",
     "annotation_warning": "Ostrzeżenie",
@@ -1794,6 +1981,7 @@
     }
   },
   "navigation": {
+    "plugin_usage": "Plugins usage",
     "about": "O nas",
     "bans": "Blokady",
     "cache": "Pamięć podręczna",
@@ -1957,6 +2145,14 @@
     }
   },
   "plugins": {
+    "upload": {
+      "menu": "Upload",
+      "menu_label": "Upload plugins",
+      "from_file": "From a file",
+      "from_url": "From a URL",
+      "url_unavailable": "Not available yet: installing from a URL needs a server-side download with safety checks.",
+      "browse_marketplace": "Browse marketplace"
+    },
     "flash": {
       "invalid_archive": "Plik nie jest prawidłowym archiwum wtyczki (.zip, .tar.gz lub .tar.xz).",
       "invalid_plugin_id_must_between_4": "Nieprawidłowy identyfikator wtyczki (musi mieć od 4 do 64 znaków, tylko litery, cyfry, podkreślenia i myślniki)",
@@ -2144,6 +2340,29 @@
     "free_trial_hint": "Zamów plan, a następnie pozostaw „Free 30 Days Trial” jako metodę płatności podczas finalizacji zamówienia."
   },
   "profile": {
+    "pref": {
+      "theme": "Theme",
+      "theme_help": "Light, dark, or as the system is set.",
+      "editor": "Code editors and logs",
+      "editor_help": "Custom configs, raw configuration, other editors and log viewers. Auto follows the theme.",
+      "auto": "Auto",
+      "language": "Language",
+      "language_help": "Language of the interface.",
+      "countries": "Countries",
+      "countries_help": "How a country shows in tables, maps and lists, for example:",
+      "countries_code": "Code",
+      "countries_flag": "Flag",
+      "saved": "Preference saved.",
+      "not_saved": "This could not be saved."
+    },
+    "danger": {
+      "delete": "Delete account",
+      "owner_reason": "The owner account cannot be deleted: it carries the super-admin role. Transfer ownership first.",
+      "unavailable_reason": "Deleting your own account is not available yet. Ask an owner to remove it."
+    },
+    "recovery": {
+      "hidden_code": "Recovery code, hidden"
+    },
     "2fa": {
       "disable_title": "Wyłącz 2FA",
       "enable_title": "Włącz 2FA"
@@ -2158,6 +2377,8 @@
     "card": {
       "coming_soon": "Wkrótce",
       "title": {
+        "preferences": "Preferences",
+        "danger_zone": "Danger zone",
         "2fa": "Uwierzytelnianie dwuskładnikowe (2FA)",
         "change_password": "Zmień hasło",
         "change_theme": "Zmień motyw",
@@ -2173,9 +2394,11 @@
     },
     "modal": {
       "body": {
+        "revoke_session_confirm": "This device is signed out right away and unsaved changes on it are lost. Enter your password to confirm.",
         "wipe_sessions_confirm": "Natychmiast kończy działanie wszystkich aktywnych sesji na Twoim koncie. Wprowadź hasło, aby potwierdzić."
       },
       "title": {
+        "revoke_session": "Revoke session?",
         "wipe_sessions": "Zakończyć pozostałe sesje?"
       }
     },
@@ -2188,6 +2411,9 @@
       "unsupported": "Ta przeglądarka nie obsługuje kluczy dostępu."
     },
     "session": {
+      "actions": "Actions",
+      "revoke": "Revoke",
+      "revoke_button": "Revoke session",
       "browser": "Przeglądarka",
       "creation_date": "Data utworzenia",
       "current_session": "Aktualna sesja",
@@ -2208,6 +2434,10 @@
       "section": "Section"
     },
     "flash": {
+      "missing_parameters_profile_revoke_session": "Missing parameters on /profile/revoke-session.",
+      "session_not_found": "That session does not exist or is the one you are using.",
+      "couldn_t_revoke_session": "Couldn't revoke the session: {{err}}",
+      "session_has_successfully_revoked": "The session has been successfully revoked.",
       "passkey_has_successfully_deleted": "Klucz dostępu został pomyślnie usunięty.",
       "couldn_t_delete_passkey": "Nie udało się usunąć klucza dostępu: {{message}}",
       "current_password_incorrect": "Obecne hasło jest nieprawidłowe.",
@@ -2269,6 +2499,19 @@
     "custom": "Niestandardowe"
   },
   "certificates": {
+    "plugin_label": "Plugin",
+    "source_help": {
+      "letsencrypt": "Issued and renewed automatically through ACME.",
+      "customcert": "Uploaded by you and renewed by hand.",
+      "selfsigned": "Generated by BunkerWeb. Browsers do not trust it."
+    },
+    "action": {
+      "more": "More actions for {{name}}",
+      "renew": "Renew certificate",
+      "assign": "Assign to a service",
+      "download": "Download public chain"
+    },
+    "acme_pro_note": "Scheduling ACME issuance from the inventory is available with BunkerWeb PRO. This form is a preview and cannot be submitted.",
     "acme_help": "Wybierz usługi, których istniejące ustawienia już umożliwiają i konfigurują Let's Encrypt. Ta akcja tylko planuje tę konfigurację; szczegóły certyfikatu i dane uwierzytelniające nie są wprowadzane tutaj.",
     "active": "Aktywne certyfikaty",
     "algorithm": "Algorytm",
@@ -3143,6 +3386,10 @@
     "detect": "Wykryj"
   },
   "services": {
+    "link": {
+      "open_upstream": "Open upstream · {{name}}",
+      "open_certificate": "Open certificate · {{name}}"
+    },
     "draft": "Usługi w wersji roboczej",
     "flash": {
       "resource_attach_failed": "Nie udało się dołączyć: {{error}}",
@@ -3243,6 +3490,172 @@
       "error_empty": "Enter the domain the service answers to.",
       "error_invalid": "{{name}} is not a valid server name, for example app.example.com.",
       "error_taken": "{{name}} is already a service. Pick another name."
+    },
+    "wizard": {
+      "lead": "Create a service in four steps. It starts as a draft: it receives no traffic until you put it online.",
+      "steps_label": "New service steps",
+      "step_needs_attention": "needs attention",
+      "step_of": "Step {{current}} of {{total}}: {{name}}",
+      "list_unavailable": "This list could not be loaded. Create the service now and attach it from its page.",
+      "step": {
+        "service": "Service",
+        "templates": "Templates",
+        "certificate": "Certificate",
+        "review": "Review"
+      },
+      "sub": {
+        "service": "Name and destination",
+        "templates": "No template",
+        "certificate": "Certificate",
+        "review": "Check and create",
+        "layer_one": "{{count}} layer",
+        "layer_other": "{{count}} layers"
+      },
+      "service": {
+        "lead": "The domains the service answers to, then where its requests go."
+      },
+      "upstream": {
+        "legend": "Upstream",
+        "help": "Requests are proxied to it, on /. Pick one that already exists, or none.",
+        "manage": "Manage upstreams",
+        "search": "Search upstreams",
+        "none": "No upstream",
+        "unused": "Not attached",
+        "servers_one": "{{count}} server",
+        "servers_other": "{{count}} servers",
+        "services_one": "{{count}} service",
+        "services_other": "{{count}} services"
+      },
+      "redirect": {
+        "legend": "Redirects",
+        "help": "Each redirect sends a path to another URL. With an upstream, the other paths still reach it.",
+        "manage": "Manage redirects",
+        "search": "Search redirects",
+        "empty": "No redirect exists yet."
+      },
+      "templates": {
+        "lead": "Templates are layers of settings. They apply in list order: a later layer overrides an earlier one, and the service's own values win over every layer. Nothing is applied that is not in this list.",
+        "layers_label": "Template layers, in the order they apply",
+        "base": "Plugin defaults and global settings, first",
+        "own": "The service's own values, last: they win over every layer",
+        "empty": "No template: the service starts from the global settings.",
+        "add": "Add a layer",
+        "add_one": "Add",
+        "add_named": "Add {{name}}",
+        "suggest": "Not sure where to start?",
+        "use_one": "Use {{name}}",
+        "search": "Search templates",
+        "available_label": "Templates you can add",
+        "none_available": "Every template is already a layer.",
+        "settings_one": "{{count}} setting",
+        "settings_other": "{{count}} settings",
+        "steps_one": "{{count}} step",
+        "steps_other": "{{count}} steps",
+        "up": "Move {{name}} up (applied earlier)",
+        "down": "Move {{name}} down (applied later)",
+        "remove": "Remove {{name}}",
+        "wins": "Applied last",
+        "wins_title": "Applied last: it wins where layers set the same setting.",
+        "added": "{{name}} added as layer {{position}}",
+        "removed": "{{name}} removed",
+        "moved": "{{name}} moved to position {{position}}"
+      },
+      "cert": {
+        "lead": "Choose the certificate this service serves. Attaching one shares it, nothing is copied. Change or detach it later in the Attachments tab of the service.",
+        "choice": "Certificate choice",
+        "existing": "Existing",
+        "auto": "Automatic",
+        "custom": "Upload",
+        "none": "None",
+        "existing_desc": "Attach a certificate that is already in Certificates, a wildcard for example. It stays shared with the services already using it.",
+        "auto_desc": "A certificate for the server names, issued and renewed automatically by the Let's Encrypt plugin.",
+        "custom_desc": "Paste or choose your PEM certificate and its private key. It is saved in Certificates and attached to this service.",
+        "none_desc": "The service answers over HTTP only until you attach a certificate.",
+        "pick": "Certificate",
+        "pick_placeholder": "Choose a certificate…",
+        "none_exist": "No certificate exists yet. Upload one, or choose the automatic certificate.",
+        "expires": "expires {{date}}",
+        "status": {
+          "valid": "Valid",
+          "expiring_soon": "Expiring soon",
+          "expired": "Expired",
+          "revoked": "Revoked",
+          "not_yet_valid": "Not yet valid"
+        },
+        "suggest": "{{name}} covers {{names}}.",
+        "suggest_use": "Attach this one",
+        "covers_all": "Covers every server name of this service.",
+        "covers_none": "This certificate covers none of the server names.",
+        "covers_some": "Not covered: {{names}}. Clients get a certificate error for them.",
+        "ca": "Certificate authority",
+        "staging": "Use the Let's Encrypt staging environment",
+        "staging_desc": "Untrusted test certificates with higher rate limits, for a service you are still setting up.",
+        "auto_note": "Requested for {{names}} on the first request after the service is put online.",
+        "the_names": "the server names",
+        "name": "Certificate name",
+        "name_hint": "How it appears in Certificates.",
+        "pem": "PEM certificate or chain",
+        "pem_hint": "Include the intermediate certificates after the certificate.",
+        "key": "PEM private key",
+        "key_hint": "Must match the certificate. Encrypted keys are not supported.",
+        "file": "Choose a file",
+        "err_pick": "Pick a certificate.",
+        "err_name": "Name the certificate.",
+        "err_pem": "Paste a PEM certificate.",
+        "err_key": "Paste a PEM private key.",
+        "ca_letsencrypt": "Let's Encrypt",
+        "ca_zerossl": "ZeroSSL"
+      },
+      "review": {
+        "lead": "Check the service, then create it.",
+        "edit": "Edit",
+        "edit_named": "Edit: {{name}}",
+        "names": "Server names",
+        "destination": "Destination",
+        "none": "None",
+        "layers": "Template layers, in the order they apply",
+        "cert_existing": "Attach {{name}}",
+        "cert_auto": "{{authority}}, requested once online",
+        "cert_auto_staging": "{{authority}} (staging), requested once online",
+        "cert_custom": "Upload {{name}}",
+        "cert_none": "None: HTTP only until a certificate is attached",
+        "state": "State",
+        "state_draft": "No traffic until you put it online",
+        "opens_easy": "Once created, the draft opens in Easy mode on the steps of the templates you picked.",
+        "opens_compose": "Once created, the draft opens in Compose."
+      },
+      "actions": {
+        "create": "Create draft",
+        "creating": "Creating…"
+      },
+      "result": {
+        "stale": "The configuration changed while you were filling this page. Nothing was created. Check the page and create the service again.",
+        "unavailable": "The API did not answer. Nothing was created. Try again.",
+        "refused": "The service was not created: {{message}}",
+        "http": "The server answered {{code}}.",
+        "network": "The request did not complete, so it is not known whether the service was created. Check the services list before trying again.",
+        "partial_title": "{{name}} was created as a draft, but part of its setup is missing",
+        "partial_lead": "The draft exists and receives no traffic. Finish the setup from its page.",
+        "what": {
+          "service": "Create the draft {{target}}",
+          "upstream": "Attach the upstream {{target}}",
+          "redirect": "Attach the redirect {{target}}",
+          "certificate": "Attach the certificate {{target}}",
+          "templates": "Apply the template layers {{target}}"
+        },
+        "state": {
+          "done": "done",
+          "failed": "failed",
+          "skipped": "not done"
+        },
+        "finish_attachments": "Finish in the Attachments tab of the service.",
+        "finish_template": "Finish in the Template tab of the service.",
+        "open": "Open {{name}}",
+        "back": "Back to the services"
+      },
+      "created": {
+        "text": "{{name}} was created as a draft. It receives no traffic until you put it online."
+      }
     }
   },
   "settings": {
@@ -3724,6 +4137,8 @@
   },
   "table": {
     "header": {
+      "upstream": "Upstream",
+      "certificate": "Certificate",
       "actions": "Akcje",
       "active": "Aktywne",
       "async": "Asymetryczne",
@@ -3746,6 +4161,7 @@
       "interval": "Interwał",
       "ip_address": "Adres IP",
       "job_name": "Nazwa zadania",
+      "last_reload_error": "Last reload error",
       "last_run": "Ostatnie uruchomienie",
       "last_seen": "Ostatnio widziany",
       "last_update": "Ostatnia aktualizacja",
@@ -3780,6 +4196,56 @@
   },
   "template": {
     "editor": {
+      "review_easy": "Easy mode",
+      "autosave_idle": "Autosaved every 10 s · nothing to save yet",
+      "autosave_at": "Autosaved every 10 s · last save {{time}}",
+      "autosave_paused": "Autosave paused: restore or discard the draft.",
+      "quick_add_label": "Add a setting",
+      "quick_add_placeholder": "Add a setting: search any key or plugin…",
+      "quick_add_none": "No setting matches.",
+      "remove_defaults": "Remove defaults",
+      "reset_all": "Reset all",
+      "plugins_label": "Plugins of this template",
+      "plugins_all": "All settings",
+      "plugin_other": "Other",
+      "plugin_has_errors": "Has invalid values",
+      "setting_step_label": "Step",
+      "setting_step_none": "Not in a step",
+      "steps_find_label": "Find in the steps",
+      "steps_find_placeholder": "Find a setting or config in the steps…",
+      "steps_find_count": "{{count}} of {{total}} steps match",
+      "steps_undo": "Undo",
+      "steps_undone": "Step change undone.",
+      "unassigned_title": "Not in any step",
+      "unassigned_help": "These settings and configs are shown last in the Easy mode, outside any step. Tick some and move them into a step.",
+      "unassigned_assign_to": "Move the ticked ones to",
+      "unassigned_assign": "Move",
+      "unassigned_pick_step": "Choose a step",
+      "review_view_label": "Review view",
+      "problems_one": "1 problem to fix before saving",
+      "problems_other": "{{count}} problems to fix before saving",
+      "draft_title": "Restore your unsaved draft?",
+      "draft_lead": "A template you did not save was kept in this browser. Restore it to go on where you left off, or discard it.",
+      "draft_not_kept": "A draft never keeps the body of a custom config or the value of a password setting.",
+      "draft_discard": "Discard draft",
+      "draft_restore": "Restore draft",
+      "draft_kept": "Kept in this browser",
+      "draft_restored": "Draft restored.",
+      "draft_restored_partial": "Draft restored. Config bodies and secret values are never kept in a draft: fill in the ones that are empty.",
+      "confirm_title": "Please confirm",
+      "confirm_ok": "Confirm",
+      "confirm_remove_defaults": "These settings hold their plugin default value, so the template adds nothing by setting them. Remove them from the template?",
+      "confirm_reset_all": "Put every setting back to its plugin default value? The values you typed are replaced.",
+      "easy_note": "What people see in the Easy mode when they create a service with this template. The fields are not editable here.",
+      "easy_empty": "No step yet. Add steps in the Steps tab: the Easy mode shows them to people who create a service with this template.",
+      "easy_free_sub": "Settings the template sets outside a step, shown last.",
+      "easy_steps_label": "Steps of the Easy mode",
+      "easy_step_of": "Step {{current}} of {{total}}",
+      "easy_no_settings": "This step holds no setting.",
+      "easy_configs": "Configs applied in this step",
+      "easy_fields_legend": "Settings of this step (preview)",
+      "easy_empty_value": "empty",
+      "easy_this_template": "This template",
       "button_add_config": "Dodaj konfigurację",
       "button_add_setting": "Dodaj ustawienie",
       "button_add_step": "Dodaj krok",
@@ -4338,6 +4804,7 @@
         "details": "Pokaż szczegóły instancji",
         "health": "Stan działania instancji (aktywna, nieaktywna, ładowanie)",
         "hostname": "Nazwa hosta lub adres URL instancji",
+        "last_reload_error": "Last error the Instance gave when the scheduler asked it to reload",
         "last_seen": "Data i godzina ostatniego widzenia instancji",
         "method": "Metoda tworzenia instancji (np. ui, autoconf)",
         "name": "Nazwa instancji zdefiniowana przez użytkownika lub wygenerowana automatycznie",
@@ -4392,6 +4859,8 @@
       },
       "select_rows_for_action": "Wybierz jeden lub więcej wierszy, aby wykonać czynność.",
       "services": {
+        "upstream": "The upstream pool attached to this service",
+        "certificate": "The certificate attached to this service",
         "actions": "Dostępne działania dla tej usługi",
         "created": "Data i godzina utworzenia Usługi",
         "details": "Pokaż szczegóły usługi",
@@ -4574,7 +5043,9 @@
     "protocols": {
       "grpc": "gRPC",
       "http": "HTTP",
-      "stream": "Strumień (TCP/UDP)"
+      "stream": "Strumień (TCP/UDP)",
+      "https": "HTTPS",
+      "grpcs": "gRPCs"
     },
     "readonly": "Baza danych jest tylko do odczytu. Upstreamy można sprawdzić, ale nie zmieniać.",
     "role": {
@@ -4617,7 +5088,8 @@
       "protocol_must_be_one_of": "Protokół musi być jednym z {{value}}",
       "method_must_be_one_of": "Metoda musi być jedną z {{value}}",
       "keepalive_must_be_positive_whole_number": "Liczba keepalive musi być dodatnią liczbą całkowitą",
-      "at_least_one_service_required": "Wymagana jest co najmniej jedna usługa"
+      "at_least_one_service_required": "Wymagana jest co najmniej jedna usługa",
+      "port_must_be_valid": "The port of {{host}} must be a whole number from 1 to 65535"
     },
     "all_protocols": "Wszystkie protokoły",
     "all_tls": "Wszystkie ustawienia TLS",
@@ -4645,9 +5117,24 @@
     "services_title": "Usługi korzystające z tego serwera upstream",
     "tls": "TLS do serwerów zaplecza",
     "tls_no": "Bez szyfrowania",
-    "tls_yes": "TLS"
+    "tls_yes": "TLS",
+    "tls_state": {
+      "http": "Plain HTTP: traffic to the servers is not encrypted. Pick HTTPS to encrypt it.",
+      "https": "HTTPS: traffic to the servers is encrypted.",
+      "grpc": "Plain gRPC: traffic to the servers is not encrypted. Pick gRPCs to encrypt it.",
+      "grpcs": "gRPCs: traffic to the servers is encrypted.",
+      "stream": "Stream: the pool relays raw TCP/UDP connections, so there is no TLS choice here."
+    },
+    "server_address": "Server address",
+    "server_port": "Port",
+    "server_address_help": "Enter a hostname or an IP address, without scheme or port, for example 10.0.4.17, app.internal or [2001:db8::1]. The port goes in the next field."
   },
   "workflows": {
+    "panel": {
+      "emptyHint": "Click a rule card; its conditions and action open here.",
+      "emptyTitle": "Select a rule to edit it",
+      "emptyBody": "Click a rule card on the left; its conditions and action open here."
+    },
     "act_block": "Zablokuj",
     "act_challenge": "Wyzwanie",
     "act_code": "Status",
@@ -5120,6 +5607,17 @@
     "unordered": "Brak zadeklarowanej pozycji w fazie {{phase}}; działa po wtyczkach, w kolejności alfabetycznej."
   },
   "resource_groups": {
+    "kinds_values": "Kinds & values",
+    "add_kind": "Add kind",
+    "no_kinds": "No kind yet",
+    "no_kinds_help": "Add a kind to start filling values.",
+    "no_values_error": "Add at least one value before saving the group.",
+    "remove_kind": "Remove this kind",
+    "add_value": "Add value",
+    "add_values_placeholder": "Add values, comma-separated, then Enter",
+    "import_file_help": "Import values from a .txt or .csv file",
+    "remove_value": "Remove {{value}}",
+    "kind_used_by": "Used by {{plugins}}",
     "add_entry": "Dodaj wpis",
     "add_to_setting": "Dodaj grupę zasobów…",
     "add_values": "Dodaj wartości",
@@ -5262,6 +5760,8 @@
     "server_name_not_checked": "Server name not checked"
   },
   "web_cache": {
+    "type": "Type",
+    "all_types": "All types",
     "available": "Dostępne",
     "cache_state": "Stan",
     "cached_files": "Pliki w pamięci podręcznej",
@@ -5370,7 +5870,9 @@
         "redirect": "Przekierowania",
         "template": "Szablon",
         "upstream": "Serwery upstream",
-        "workflow": "Przepływy pracy"
+        "workflow": "Przepływy pracy",
+        "all": "All",
+        "plugin": "Plugins"
       },
       "match_path": "Ścieżka",
       "none": "Brak przypisanych",
@@ -5400,7 +5902,9 @@
       "confirm_detach_redirect": "Odłączyć to przekierowanie od {{service}}?",
       "confirm_detach_upstream": "Odłączyć ten upstream od {{service}}?",
       "confirm_detach_workflow": "Odłączyć ten przepływ pracy od {{service}}?",
-      "confirm_detach_template": "Odłączyć ten szablon od {{service}}?"
+      "confirm_detach_template": "Odłączyć ten szablon od {{service}}?",
+      "confirm_detach_plugin": "Disable {{plugin}} on {{service}}? The page is saved with it, with any other unsaved change.",
+      "confirm_detach_redirects": "Detach the selected redirects ({{count}}) from {{service}}?"
     },
     "config": {
       "tabs_label": "Service configuration",
@@ -5418,6 +5922,7 @@
       "mode_help": "A redirect-only service does nothing but redirect: no reverse proxy, no file serving, no custom NGINX snippet, no template and no attached upstream or workflow. The declaration is explicit and is never inferred from the redirect settings.",
       "mode_why": "Why it cannot be declared now ({{count}})",
       "mode_desc_compose": "Turn plugins on or off for this service.",
+      "mode_desc_easy": "Guided steps from the templates of this service. A value you change is saved as an override of this service.",
       "mode_desc_raw": "One KEY=value per line, applied to this service.",
       "template": {
         "title": "Template layers",
@@ -5443,13 +5948,17 @@
           "upstream": "One per path",
           "redirect": "Several redirects",
           "certificate": "The certificate served for this service",
-          "workflow": "Several, in evaluation order"
+          "workflow": "Several, in evaluation order",
+          "all": "Everything this service uses",
+          "plugin": "Enabled on this service"
         },
         "empty": {
           "upstream": "Requests are served from the local files of the service.",
           "redirect": "No path of this service redirects elsewhere.",
           "certificate": "No certificate from the inventory is attached to this service.",
-          "workflow": "No workflow evaluates the requests of this service."
+          "workflow": "No workflow evaluates the requests of this service.",
+          "all": "Attach an upstream, a certificate or a workflow, or enable a plugin on this service.",
+          "plugin": "No plugin is enabled on this service."
         },
         "col": {
           "servers": "Servers",
@@ -5457,7 +5966,35 @@
           "to": "To",
           "source": "Source",
           "expires": "Expires",
-          "rules": "Rules"
+          "rules": "Rules",
+          "resource": "Resource",
+          "details": "Details",
+          "plugin": "Plugin"
+        },
+        "kind": {
+          "upstream": "Upstream",
+          "redirect": "Redirect",
+          "certificate": "Certificate",
+          "workflow": "Workflow",
+          "plugin": "Plugin"
+        },
+        "expires_on": "expires {{date}}",
+        "rules_count": "{{count}} rules",
+        "plugin_unavailable": "The plugin list could not be read from this page.",
+        "plugin_settings": "Settings of {{name}}",
+        "plugin_detach": "Detach {{name}}: disable it on this service",
+        "plugin_enabled": "Enabled",
+        "rd": {
+          "search": "Search redirects…",
+          "all_codes": "All status codes",
+          "detach_selected": "Detach selected ({{count}})",
+          "select_all": "Select all redirects",
+          "select_one": "Select {{name}}",
+          "no_match": "No redirect matches",
+          "no_match_hint": "Change the search or the filter.",
+          "previous": "Previous page",
+          "next": "Next page",
+          "page": "Page {{page}} of {{pages}}"
         }
       },
       "order": {
@@ -5505,10 +6042,97 @@
         "added": "Added to the default list",
         "unordered": "Not in the setting: these run after, in their default order",
         "unavailable": "The execution order could not be read for this service."
+      },
+      "secmode": {
+        "locked": "SECURITY_MODE is set by another method than the web UI, so it cannot be changed here.",
+        "to_detect": "Detect mode",
+        "to_block": "Block mode",
+        "title_detect": "Switch to Detect mode?",
+        "title_block": "Switch back to Block mode?",
+        "lead_detect": "{{service}} keeps inspecting every request, but nothing is denied: the requests the security plugins flag are let through and logged.",
+        "lead_block": "{{service}} denies again the requests the security plugins flag.",
+        "detect_inspects": "The security plugins still evaluate every request.",
+        "detect_passes": "A request that would be blocked reaches the service instead, and is logged.",
+        "detect_warning": "Attacks are not stopped while the service stays in this mode.",
+        "block_denies": "Flagged requests are denied, challenged or banned again, as the plugins are set.",
+        "confirm_detect": "Switch to Detect",
+        "confirm_block": "Switch to Block",
+        "note_detect": "Sets SECURITY_MODE to detect for this service only; other services keep their own mode. The page is saved with it, so any other unsaved change on it is saved too.",
+        "note_block": "Sets SECURITY_MODE to block for this service only; other services keep their own mode. The page is saved with it, so any other unsaved change on it is saved too."
+      },
+      "mode_about": "About service modes",
+      "drawer": {
+        "details": "Show the details of {{name}}",
+        "region": "Details of the template layer",
+        "close": "Close the details",
+        "position": "Position",
+        "position_value": "{{position}} of {{total}}",
+        "settings": "Settings",
+        "applied": "Applied",
+        "applied_first": "First, right after the plugin defaults",
+        "applied_after": "After {{name}}",
+        "overridden": "Overridden",
+        "overridden_by": "Some settings are set again by {{names}}",
+        "overridden_none": "Nothing: no later layer sets the same settings",
+        "wins": "Wins over",
+        "wins_over": "{{names}}, on the settings they share",
+        "wins_none": "Shares no setting with an earlier layer",
+        "shared": "Shared settings",
+        "col_layer": "Layer",
+        "col_shared": "Shared",
+        "col_wins": "Wins",
+        "this_layer": "This layer",
+        "alone": "The only layer: nothing overrides it."
+      },
+      "servers": {
+        "title": "Servers of {{name}}",
+        "col_host": "Host",
+        "col_weight": "Weight",
+        "col_role": "Role",
+        "role_active": "Active",
+        "role_backup": "Backup",
+        "role_down": "Down",
+        "none": "No server"
       }
+    },
+    "easy": {
+      "template_label": "Template",
+      "template_hint": "{{count}} templates on this service, in the order they apply",
+      "steps_label": "Easy mode steps",
+      "step_of": "Step {{current}} of {{total}}",
+      "step_announce": "Step {{current}} of {{total}}: {{title}}",
+      "free_step": "Not in a step",
+      "free_step_sub": "Settings {{template}} applies outside its steps.",
+      "settings_one": "1 setting",
+      "settings_other": "{{count}} settings",
+      "changed_count": "{{count}} changed",
+      "tag_set": "Set by {{template}}",
+      "tag_wins": "Overrides {{template}}",
+      "tag_wins_many": "Overrides {{count}} templates",
+      "tag_later": "Overridden by {{template}}",
+      "tag_default": "Plugin default",
+      "tag_own": "Overridden",
+      "own_title": "This service replaces the value the templates give ({{value}}).",
+      "tag_value_title": "The templates give {{value}}",
+      "empty_value": "an empty value",
+      "reset": "Reset to template",
+      "reset_aria": "Reset {{setting}} to the template value",
+      "reset_done": "{{setting}} is back to the template value.",
+      "file_note": "This setting holds a whole file. Edit it in Compose or Raw.",
+      "configs_note": "This step also carries custom configs, which Easy mode does not edit.",
+      "configs_link": "Open the Configs page",
+      "invalid": "{{setting}} has a value the setting does not accept.",
+      "unavailable_no_template": "Easy mode builds on the steps of a template. This service has none: add one in the Template tab, or use Compose or Raw.",
+      "unavailable_no_steps": "The templates of this service have no steps. Use Compose or Raw to change its settings."
     }
   },
   "timings": {
+    "per_request": "Per request",
+    "per_request_help": "Average time the plugin adds to each request in this phase: its total time divided by the requests measured.",
+    "runs": "Runs",
+    "runs_all": "All",
+    "runs_request": "Once per request",
+    "runs_other": "Startup, timer or API",
     "subtitle": "Czas działania każdej wtyczki w poszczególnych fazach żądania, odczytywany na żywo ze wszystkich instancji i scalany.",
     "volatile": "Czasy znajdują się w pamięci współdzielonej każdej instancji i są odczytywane na żądanie — nie są zapisywane i zerują się po ponownym uruchomieniu instancji.",
     "partial": "Niektóre instancje nie odpowiedziały. Poniższe dane obejmują te, które odpowiedziały.",
@@ -5684,6 +6308,18 @@
     "count_one": "{{count}} setting"
   },
   "raw_page": {
+    "tile_problems_cap_ok": "Ready to save",
+    "tile_problems_cap_bad": "Fix them before saving",
+    "problems": "{{count}} problems to fix before saving.",
+    "problems_one": "{{count}} problem to fix before saving.",
+    "problem_line": "Line {{line}}",
+    "problem_unknown": "Unknown setting {{key}}",
+    "problem_not_pair": "Missing = between the key and the value",
+    "problem_duplicate": "{{key}} is already set on line {{first}}",
+    "problem_more": "...and {{count}} more",
+    "save_blocked": "Fix the problems first",
+    "hit_count": "{{current}} / {{total}}",
+    "hit_none": "No match",
     "tiles_label": "Podsumowanie surowej konfiguracji",
     "tile_settings": "Ustawienia",
     "tile_plugins": "Wtyczki",
@@ -5741,6 +6377,7 @@
   },
   "raw": {
     "invalid_lines": {
+      "duplicate": "Line {{line}}: {{key}} is already set on line {{first}}",
       "title": "Nothing was saved. Fix these lines first:",
       "not_pair": "Line {{line}}: not in KEY=value form",
       "unknown_setting": "Line {{line}}: {{key}} is not a known setting",

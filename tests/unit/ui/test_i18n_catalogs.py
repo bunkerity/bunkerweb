@@ -241,7 +241,12 @@ def test_the_json_to_gettext_count_delta_is_only_plural_folding():
     # (FIX-RELOAD-CONFIRM-4; English placeholder in every locale but fr).
     # 4,564 adds the 2 `general.settings.DNS_FAILURE_CACHE_TIME.*` keys for the DNS failure memory (P-LUA-RDNS; real
     # translations in fr, de, es, zh and tw, English placeholder elsewhere).
-    assert len(_catalog("en")) == len(english) - len(pairs) == 4569
+    # 4,571 adds `table.header.last_reload_error` and `tooltip.table.instances.last_reload_error` for the last reload error of each
+    # instance on the Instances page (L-RELOAD-MSG; real translation in fr, English placeholder elsewhere).
+    # 4,688 adds the 28 `service.easy.*` keys and `service.config.mode_desc_easy` for the Easy mode of the service page
+    # (P-EASY; English placeholder in every locale).
+    # 4,824 adds the 136 `services.wizard.*` keys for the four-step New service page and the draft banner after it (P-WIZARD; English placeholder in every locale).
+    assert len(_catalog("en")) == len(english) - len(pairs) == 5096
 
 
 @pytest.mark.parametrize("code", CODES)
