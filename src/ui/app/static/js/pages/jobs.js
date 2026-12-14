@@ -4,6 +4,9 @@ $(document).ready(function () {
     typeof i18next !== "undefined"
       ? i18next.t
       : (key, fallback) => fallback || key; // Fallback
+  // The resolved BCP-47 tag the server renders in <html lang>: weekday names and dates follow the
+  // UI language, not the browser's (the same source as chart-locale.js).
+  const pageLanguage = document.documentElement.lang || undefined;
 
   let actionLock = false;
   const jobNumber = parseInt($("#job_number").val());
@@ -212,7 +215,7 @@ $(document).ready(function () {
     // Check if the date is valid
     if (!isNaN(date)) {
       // Convert to local date and time string
-      const localDateStr = date.toLocaleString();
+      const localDateStr = date.toLocaleString(pageLanguage);
 
       // Update the text content with the local date string
       $(this).text(localDateStr);
@@ -250,11 +253,107 @@ $(document).ready(function () {
         return;
       }
 
-      executeForm(jobs);
+      confirmRun(jobs);
 
       actionLock = false;
     },
   };
+
+  // Every run, from a row or from the selection, is confirmed first: it starts real work on the scheduler.
+  let pendingRun = [];
+  const confirmRun = (jobs) => {
+    pendingRun = jobs;
+    const $list = $("#run-jobs-list").empty();
+    jobs.forEach((job) =>
+      $list.append($("<li>").text(`${job.name} · ${job.plugin}`)),
+    );
+    bootstrap.Modal.getOrCreateInstance($("#modal-run-jobs")[0]).show();
+  };
+  $("#run-jobs-confirm").on("click", function () {
+    if (!pendingRun.length) return;
+    $(this).prop("disabled", true);
+    executeForm(pendingRun);
+  });
+
+  // Failures card: failed runs of the stored history, per local day, over the last 7 days.
+  const failedRuns = (() => {
+    try {
+      return JSON.parse($("#jobs-failed-runs-data").text() || "[]");
+    } catch (e) {
+      return [];
+    }
+  })();
+  const dayKey = (d) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+  const $bars = $("#jobs-failures-bars");
+  if ($bars.length) {
+    const days = [];
+    const today = new Date();
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date(
+        today.getFullYear(),
+        today.getMonth(),
+        today.getDate() - i,
+      );
+      days.push({ key: dayKey(d), date: d, count: 0 });
+    }
+    failedRuns.forEach((run) => {
+      const d = new Date(run.start);
+      if (isNaN(d)) return;
+      const day = days.find((x) => x.key === dayKey(d));
+      if (day) day.count += 1;
+    });
+    const max = Math.max(1, ...days.map((d) => d.count));
+    const fmt = new Intl.DateTimeFormat(pageLanguage, { weekday: "short" });
+    days.forEach((day) => {
+      const $col = $("<div>")
+        .addClass("ops-bar-col")
+        .attr(
+          "title",
+          `${day.date.toLocaleDateString(pageLanguage)}: ${day.count}`,
+        );
+      $col.append(
+        $("<span>").addClass("ops-bar-val").text(day.count),
+        $("<span>")
+          .addClass("ops-bar-track")
+          .append(
+            $("<span>")
+              .addClass("ops-bar-fill")
+              .css("height", `${(day.count / max) * 100}%`),
+          ),
+        $("<span>").addClass("ops-bar-day").text(fmt.format(day.date)),
+      );
+      $bars.append($col);
+    });
+  }
+  $("#jobs-failures-details").on("click", function () {
+    if (!window.BWModalTable) return;
+    const when = (v) => {
+      const d = new Date(v);
+      return isNaN(d) ? String(v || "") : d.toLocaleString(pageLanguage);
+    };
+    const duration = (r) => {
+      const s = new Date(r.start);
+      const e = new Date(r.end);
+      return !isNaN(s) && !isNaN(e) && e >= s ? formatDuration(e - s) : "—";
+    };
+    BWModalTable.open({
+      title: t("jobs.card.failures_details", "Failed runs"),
+      rows: failedRuns
+        .slice()
+        .sort((a, b) => new Date(b.start) - new Date(a.start)),
+      search: (r) => `${r.job} ${r.plugin} ${r.error}`,
+      columns: [
+        {
+          label: t("job.history.start_date", "Start date"),
+          cell: (r) => when(r.start),
+        },
+        { label: t("table.header.name", "Name"), cell: (r) => r.job },
+        { label: t("table.header.plugin", "Plugin"), cell: (r) => r.plugin },
+        { label: t("job.history.error", "Error"), cell: (r) => r.error },
+        { label: t("job.history.duration", "Duration"), cell: duration },
+      ],
+    });
+  });
 
   const jobs_config = {
     tableSelector: "#jobs",
@@ -341,11 +440,11 @@ $(document).ready(function () {
             header: t("searchpane.reload", "Reload"),
             options: [
               {
-                label: `<i class=\"bx bx-xs bx-x text-danger\"></i>&nbsp;<span data-i18n="status.no">${t(
+                label: `<i class=\"bx bx-xs bx-minus text-secondary\"></i>&nbsp;<span data-i18n="status.no">${t(
                   "status.no",
                   "No",
                 )}</span>`,
-                value: (rowData) => rowData[5].includes("bx-x"),
+                value: (rowData) => rowData[5].includes("bx-minus"),
               },
               {
                 label: `<i class=\"bx bx-xs bx-check text-success\"></i>&nbsp;<span data-i18n="status.yes">${t(
@@ -366,11 +465,11 @@ $(document).ready(function () {
             header: t("searchpane.async", "Async"),
             options: [
               {
-                label: `<i class=\"bx bx-xs bx-x text-danger\"></i>&nbsp;<span data-i18n="status.no">${t(
+                label: `<i class=\"bx bx-xs bx-minus text-secondary\"></i>&nbsp;<span data-i18n="status.no">${t(
                   "status.no",
                   "No",
                 )}</span>`,
-                value: (rowData) => rowData[6].includes("bx-x"),
+                value: (rowData) => rowData[6].includes("bx-minus"),
               },
               {
                 label: `<i class=\"bx bx-xs bx-check text-success\"></i>&nbsp;<span data-i18n="status.yes">${t(
@@ -475,6 +574,6 @@ $(document).ready(function () {
       name: $(this).attr("data-job"),
       plugin: $(this).attr("data-plugin"),
     };
-    executeForm([job]);
+    confirmRun([job]);
   });
 });

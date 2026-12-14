@@ -8,6 +8,7 @@
 {% from "components/dropdown-menu.html" import dropdown_menu %}
 {% from "components/modal.html" import modal %}
 {% from "components/page-head.html" import page_head %}
+{% from "components/empty-state.html" import empty_state %}
 {# The page-head band now owns the breadcrumb + title, so suppress the dashboard shell's
    legacy breadcrumb/mode row for this page (kills the duplicated breadcrumb). #}
 {% block page_head %}{% endblock %}
@@ -35,25 +36,80 @@
        error carrying this prefix left its change flags pending on purpose (e.g. push-configs:
        every instance down) -- neither a crash nor a plain no-op, so it gets its own status. #}
     {% set JOB_DEFERRAL_PREFIX = 'deferred: ' %}
-    {% set stats = namespace(reload=0, async=0, failed=0) %}
+    {% set stats = namespace(reload=0, async=0, failed=0, ok=0, deferred=0, bad=0) %}
+    {% set job_plugins = [] %}
+    {# Failed runs of the stored history (the API keeps the last runs of each job), for the Failures card. #}
+    {% set failed_runs = [] %}
     {% for job, job_data in jobs.items() %}
         {% if job_data['reload'] %}{% set stats.reload = stats.reload + 1 %}{% endif %}
         {% if job_data['async'] %}{% set stats.async = stats.async + 1 %}{% endif %}
         {% if job_data['history'] and not job_data['history'][0]['success'] %}{% set stats.failed = stats.failed + 1 %}{% endif %}
+        {% if job_data['plugin_id'] not in job_plugins %}{% set _discard = job_plugins.append(job_data['plugin_id']) %}{% endif %}
+        {% for run in job_data['history'] %}
+            {% if run['success'] and run['error'] and run['error'].startswith(JOB_DEFERRAL_PREFIX) %}
+                {% set stats.deferred = stats.deferred + 1 %}
+            {% elif run['success'] %}
+                {% set stats.ok = stats.ok + 1 %}
+            {% else %}
+                {% set stats.bad = stats.bad + 1 %}
+                {% set _discard = failed_runs.append({"job": job, "plugin": job_data['plugin_id'], "start": run['start_date'], "end": run['end_date'], "error": run['error'] or ""}) %}
+            {% endif %}
+        {% endfor %}
     {% endfor %}
+    {% set total_runs = stats.ok + stats.deferred + stats.bad %}
+    {% set success_pct = ((stats.ok * 1000 / total_runs) | round | int / 10) if total_runs else 0 %}
     <div class="row g-3 mb-4">
         <div class="col-6 col-md-3">
-            {{ tile(title="Total jobs", title_i18n="jobs.tile.total", value=jobs|length, color="navy", icon="bx-list-check") }}
+            {{ tile(title="Total jobs", title_i18n="jobs.tile.total", value=jobs|length, color="navy", icon="bx-list-check", caption=_("jobs.tile.total_caption", count=job_plugins|length)) }}
+        </div>
+        <div class="col-6 col-md-3">
+            {{ tile(title="Successful runs", title_i18n="jobs.tile.success", value=stats.ok, color="success", icon="bx-check-circle", caption=(_("jobs.tile.success_caption", pct=success_pct, runs=total_runs) if total_runs else _("status.no_history"))) }}
+        </div>
+        <div class="col-6 col-md-3">
+            {{ tile(title="Failed last run", title_i18n="jobs.tile.failed_last_run", value=stats.failed, color="danger", icon="bx-error-circle", caption=(_("jobs.tile.failed_caption") if stats.failed else none)) }}
         </div>
         <div class="col-6 col-md-3">
             {{ tile(title="Reload required", title_i18n="jobs.tile.reload_required", value=stats.reload, color="warning", icon="bx-refresh") }}
         </div>
-        <div class="col-6 col-md-3">
-            {{ tile(title="Asynchronous", title_i18n="jobs.tile.async", value=stats.async, color="blue", icon="bx-shuffle") }}
-        </div>
-        <div class="col-6 col-md-3">
-            {{ tile(title="Failed last run", title_i18n="jobs.tile.failed_last_run", value=stats.failed, color="danger", icon="bx-error-circle") }}
-        </div>
+    </div>
+    <div class="ops-chart-row mb-4">
+        {% call card(id="jobs-runs-card", title="Runs", title_key="jobs.card.runs", subtitle="By outcome · recorded runs", subtitle_key="jobs.card.runs_sub", icon="bx-check-double", uppercase=true) %}
+            {% if total_runs %}
+                <div class="ops-stack-head">
+                    <span class="don-jose">{{ success_pct }}%</span>
+                    <span>{{ _("jobs.card.runs_center") }}</span>
+                </div>
+                <div class="ops-stack"
+                     role="img"
+                     aria-label="{{ _('jobs.card.runs') }}: {{ _('status.success') }} {{ stats.ok }}, {{ _('status.deferred') }} {{ stats.deferred }}, {{ _('status.failed') }} {{ stats.bad }}">
+                    {% for count, color in [(stats.ok, "ok"), (stats.deferred, "warn"), (stats.bad, "bad")] %}
+                        {% if count %}<span class="ops-stack-seg ops-{{ color }}" style="flex: {{ count }} 1 0"></span>{% endif %}
+                    {% endfor %}
+                </div>
+                <ul class="ops-legend">
+                    {% for count, color, key in [(stats.ok, "ok", "status.success"), (stats.deferred, "warn", "status.deferred"), (stats.bad, "bad", "status.failed")] %}
+                        <li>
+                            <span class="ops-dot ops-{{ color }}" aria-hidden="true"></span><span>{{ _(key) }}</span><b>{{ count }}</b>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                {{ empty_state(id="jobs-runs-empty", icon="bx-check-double", title_key="status.no_history", title="No history", size="sm") }}
+            {% endif %}
+        {% endcall %}
+        {% set failures_actions %}
+            <button type="button"
+                    class="btn btn-sm btn-outline-secondary"
+                    id="jobs-failures-details"
+                    aria-haspopup="dialog"
+                    {% if not failed_runs %}hidden{% endif %}>
+                <i class="bx bx-list-ul" aria-hidden="true"></i> {{ _("charts.details") }}
+            </button>
+        {% endset %}
+        {% call card(id="jobs-failures-card", title="Failures", title_key="jobs.card.failures", subtitle="Failed runs per day · last 7 days", subtitle_key="jobs.card.failures_sub", icon="bx-error", header_right=failures_actions, uppercase=true) %}
+            <div id="jobs-failures-bars" class="ops-bars" role="img" aria-label="{{ _('jobs.card.failures_sub') }}"></div>
+            <script type="application/json" id="jobs-failed-runs-data">{{ failed_runs | tojson }}</script>
+        {% endcall %}
     </div>
     {% call card(id="scheduled-jobs", classes="table-responsive text-nowrap min-vh-70", title="Scheduled jobs", title_key="jobs.card.title", subtitle="Run by the scheduler on their own interval, or on demand", subtitle_key="jobs.card.sub", icon="bx-task") %}
         {% call table_toolbar(id="jobs", columns_preferences_defaults=columns_preferences_defaults, columns_preferences=columns_preferences, loading_key="status.loading_jobs", loading_default="Loading jobs...", number=jobs|length, number_id="job_number") %}
@@ -117,14 +173,14 @@
                             {% if job_data['reload'] %}
                                 {{ badge(text="Yes", i18n_key="status.yes", variant="success", icon="bx-check") }}
                             {% else %}
-                                {{ badge(text="No", i18n_key="status.no", variant="danger", icon="bx-x") }}
+                                {{ badge(text="No", i18n_key="status.no", variant="secondary", icon="bx-minus") }}
                             {% endif %}
                         </td>
                         <td class="text-center">
                             {% if job_data['async'] %}
                                 {{ badge(text="Yes", i18n_key="status.yes", variant="success", icon="bx-check") }}
                             {% else %}
-                                {{ badge(text="No", i18n_key="status.no", variant="danger", icon="bx-x") }}
+                                {{ badge(text="No", i18n_key="status.no", variant="secondary", icon="bx-minus") }}
                             {% endif %}
                         </td>
                         <td class="text-center">
@@ -157,8 +213,10 @@
                                     <button type="button"
                                             data-job="{{ job }}"
                                             data-plugin="{{ job_data['plugin_id'] }}"
-                                            class="icon-btn run-job{% if is_readonly %} disabled{% endif %}">
-                                        <i class="bx bx-play"></i>
+                                            class="icon-btn run-job{% if is_readonly %} disabled{% endif %}"
+                                            aria-haspopup="dialog"
+                                            aria-label="{{ _('tooltip.button.run_job', job=job) }}">
+                                        <i class="bx bx-play" aria-hidden="true"></i>
                                     </button>
                                 </div>
                                 {% if job_data['history'] %}
@@ -208,16 +266,19 @@
                                             data-bs-toggle="tooltip"
                                             data-bs-placement="bottom"
                                             data-bs-original-title="{{ _("button.history") }}"
+                                            aria-label="{{ _('button.history') }} · {{ job }}"
+                                            aria-haspopup="dialog"
                                             class="icon-btn show-history">
-                                        <i class="bx bx-history"></i>
+                                        <i class="bx bx-history" aria-hidden="true"></i>
                                     </button>
                                 {% else %}
                                     {% call tooltip(text="No execution history found for this job.", i18n_key="tooltip.no_history", placement="bottom", disabled=true) %}
                                         <button type="button"
                                                 data-job="{{ job }}"
                                                 data-plugin="{{ job_data['plugin_id'] }}"
-                                                class="icon-btn show-history disabled">
-                                            <i class="bx bx-history"></i>
+                                                class="icon-btn show-history disabled"
+                                                aria-label="{{ _('button.history') }} · {{ job }}">
+                                            <i class="bx bx-history" aria-hidden="true"></i>
                                         </button>
                                     {% endcall %}
                                 {% endif %}
@@ -242,6 +303,19 @@
             </tbody>
         {% endcall %}
     {% endcall %}
+    {% call modal(id="modal-run-jobs", title_key="jobs.run_confirm.title", title="Run now") %}
+        <div class="modal-body">
+            <p class="mb-2">{{ _("jobs.run_confirm.text") }}</p>
+            <ul id="run-jobs-list" class="list-unstyled mb-0 font-monospace small">
+            </ul>
+        </div>
+        <div class="modal-footer justify-content-center">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">{{ _("button.cancel") }}</button>
+            <button type="button" id="run-jobs-confirm" class="btn btn-primary">
+                <i class="bx bx-play" aria-hidden="true"></i> {{ _("button.run") }}
+            </button>
+        </div>
+    {% endcall %}
     {% call modal(id="modal-job-history", title_key="modal.title.job_history", title="Last 10 Job Executions", size="xl") %}
         <div class="modal-body mb-2"></div>
         <span class="position-absolute bottom-0 start-50 translate-middle badge rounded-pill bg-secondary">
@@ -258,6 +332,9 @@
             nonce="{{ script_nonce }}"
             defer></script>
     <script src="{{ url_for('static', filename='js/dataTableInit.js') }}"
+            nonce="{{ script_nonce }}"
+            defer></script>
+    <script src="{{ url_for('static', filename='js/components/modal-table.js') }}"
             nonce="{{ script_nonce }}"
             defer></script>
     <script src="{{ url_for('static', filename='js/pages/jobs.js') }}"

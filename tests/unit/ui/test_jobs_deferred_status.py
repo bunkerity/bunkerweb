@@ -25,7 +25,7 @@ JOBS_UTILS = Path(__file__).resolve().parents[3] / "src" / "common" / "utils" / 
 JOBS_TEMPLATE = TEMPLATES / "jobs.html"
 
 
-def _render_dashboard_page(template, **context):
+def _render_dashboard_page(template, real_catalog=False, **context):
     env = Environment(
         loader=ChoiceLoader(
             [
@@ -38,15 +38,12 @@ def _render_dashboard_page(template, **context):
     env.globals.update(
         csrf_token=lambda: "test-token",
         url_for=lambda endpoint, **_kwargs: f"/{endpoint}",
-        # conftest's real-catalog `_` (installed into Jinja's DEFAULT_NAMESPACE) echoes
-        # "status.deferred_tooltip" as-is (not in the catalog yet -- handed to the coordinator's
-        # merge in i18n-keys-L-H3.json, same interim state as every other lane's pending key) and
-        # drops the "reason" kwarg since the key has no "%(reason)s" to substitute into. That
-        # would swallow the very interpolation the tooltip test exists to check, so this harness
-        # overrides `_` the same way test_instances_enrollment_ui.py's does for its own un-merged
-        # keys: echo the key plus its variables.
-        _=lambda key, **variables: key + ("|" + "|".join(f"{k}={v}" for k, v in sorted(variables.items())) if variables else ""),
     )
+    # Default: echo the key plus its variables, so the interpolation of the "reason" kwarg is
+    # visible without depending on the catalog text. `real_catalog=True` keeps conftest's `_`,
+    # which reads the compiled English catalog, to pin the text a user actually sees.
+    if not real_catalog:
+        env.globals["_"] = lambda key, **variables: key + ("|" + "|".join(f"{k}={v}" for k, v in sorted(variables.items())) if variables else "")
     return env.get_template(template).render(**context)
 
 
@@ -112,6 +109,26 @@ def test_the_tooltip_carries_the_full_sentence_and_the_reason():
     # The raw "deferred: " marker is an internal convention for the DB row, not operator-facing
     # copy -- it must never leak into what actually reaches the page.
     assert DEFERRED_ERROR not in html
+
+
+REFUSAL_REASON = "Not pushing the cache: /var/lib/bunkerweb/accepted is a symlink: nothing was sent; recording the cache push as owed"
+
+
+def test_the_tooltip_makes_no_claim_about_the_cause_in_the_real_catalog():
+    """A refused cache push is stored with the same `deferred: ` prefix as a push held back for a
+    missing instance, so the fixed part of the tooltip must not say that an instance is missing."""
+    html = _render_dashboard_page("jobs.html", real_catalog=True, **_jobs_context(success=True, error=f"deferred: {REFUSAL_REASON}"))
+
+    assert f'data-bs-original-title="Delivery deferred: {REFUSAL_REASON}"' in html
+    assert "waiting for an instance" not in html
+    assert "come up" not in html
+
+
+def test_the_tooltip_without_a_reason_ends_after_the_neutral_text():
+    html = _render_dashboard_page("jobs.html", real_catalog=True, **_jobs_context(success=True, error="deferred: "))
+
+    assert 'data-bs-original-title="Delivery deferred: "' in html
+    assert "waiting for an instance" not in html
 
 
 def test_the_pill_itself_stays_short():
