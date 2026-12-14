@@ -24,13 +24,13 @@ import sys
 from pathlib import Path
 from shutil import which
 from subprocess import run
-from types import ModuleType
+from types import ModuleType, SimpleNamespace
 from unittest.mock import Mock, patch
 from urllib.parse import parse_qs, urlencode, urlparse
 
 import pytest
 from flask import Flask
-from jinja2 import ChoiceLoader, DictLoader, Environment, FileSystemLoader
+from jinja2 import ChainableUndefined, ChoiceLoader, DictLoader, Environment, FileSystemLoader
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 APP = Path(os.environ.get("BW_USAGE_UI_ROOT") or REPO_ROOT / "src" / "ui" / "app")
@@ -544,6 +544,59 @@ def test_the_stylesheet_uses_logical_properties_only_so_the_right_to_left_locale
     assert physical == []
     assert not re.search(r"box-shadow:\s*inset\s+-?\d+px\s+0", css)
     assert "prefers-reduced-motion" in css and "forced-colors" in css and ":focus-visible" in css
+
+
+# ---------------------------------------------------------------------------------------------
+# The page inside the real shell (L-USAGE-500)
+# ---------------------------------------------------------------------------------------------
+# The page answered HTTP 500 on a real stack: its plugin list went to the template as `plugins`, which is also the dict of every installed
+# plugin that `before_request` hands every page and that `menu.html` loops over (`plugins.items()`). The markup tests above render over a stub
+# of the dashboard shell, so none of them ever ran the sidebar.
+SHELL_PLUGINS = {"antibot": {"name": "Antibot", "type": "core", "page": True}, "limit": {"name": "Limit", "type": "core", "page": True}}
+
+
+def _shell_page(usage, routes, query=""):
+    app, _client, rendered = routes
+    env = Environment(loader=FileSystemLoader(TEMPLATES), autoescape=True, undefined=ChainableUndefined)
+    env.filters["to_iso"] = str
+    env.globals.update(
+        url_for=lambda endpoint, **kwargs: "/" + endpoint.replace(".", "/") + (f"?{urlencode(kwargs)}" if kwargs else ""),
+        endpoint_exists=lambda endpoint: False,
+        plugin_text=lambda plugin, path, fallback="": fallback,
+        get_flashed_messages=lambda **kwargs: [],
+        csrf_token=lambda: "t",
+        current_user=SimpleNamespace(is_authenticated=True, admin=True, get_id=lambda: "admin"),
+        request=SimpleNamespace(path="/plugin-usage", blueprint="plugin_usage", args={}),
+        style_nonce="n",
+        script_nonce="n",
+        _=_english,
+    )
+    with app.test_request_context("/plugin-usage" + query):
+        usage.plugin_usage_page.__wrapped__()
+        route_context = {k: v for k, v in rendered.items() if k != "template"}
+        # What `before_request` gives every page, then what the route passes: the route wins, as in Flask's `update_template_context`.
+        shared = {
+            "plugins": SHELL_PLUGINS,
+            "current_endpoint": "plugin-usage",
+            "theme": "light",
+            "theme_mode": "light",
+            "language": "en",
+            "bw_version": "1.7.0",
+            "extra_pages": [],
+            "extra_scripts": [],
+            "extra_styles": [],
+            "supported_languages": [{"code": "en", "name": "English", "flag": "us.svg"}],
+            "is_pro_version": False,
+        }
+        return env.get_template("plugin_usage.html").render(**{**shared, **route_context})
+
+
+def test_the_page_renders_inside_the_real_shell_and_the_sidebar_keeps_its_plugins(usage, routes):
+    html = _shell_page(usage, routes)
+
+    assert "Antibot" in html and 'aria-current="page"' in html
+    assert html.count('href="/plugins/antibot"') >= 1, "the sidebar lists the installed plugins on this page like on any other"
+    assert html.count('href="/plugins/limit"') >= 1
 
 
 # ---------------------------------------------------------------------------------------------

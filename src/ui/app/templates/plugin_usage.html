@@ -138,7 +138,7 @@
         <div class="pu-stats" role="group" aria-label="{{ _("plugin_usage.stats.totals") }}">
             <div class="pu-stat">
                 <span class="pu-stat-title"><i class="bx bx-plug" aria-hidden="true"></i>{{ _("plugin_usage.stats.plugins") }}</span>
-                <span class="pu-stat-value don-jose">{{ plugins | length }}</span>
+                <span class="pu-stat-value don-jose">{{ usage_plugins | length }}</span>
                 <span class="pu-stat-cap">{{ _("plugin_usage.stats.plugins_cap") }}</span>
             </div>
             <div class="pu-stat">
@@ -300,7 +300,7 @@
                 <div class="pu-rail-head">
                     <i class="bx bx-plug" aria-hidden="true"></i>
                     <h2 class="pu-rail-title">{{ _("plugin_usage.list.title") }}</h2>
-                    <span class="tag-chip pu-rail-count">{{ _("plugin_usage.list.count", count=plugins | length) }}</span>
+                    <span class="tag-chip pu-rail-count">{{ _("plugin_usage.list.count", count=usage_plugins | length) }}</span>
                 </div>
                 <div class="pu-rail-search">
                     <input type="search"
@@ -311,7 +311,7 @@
                            autocomplete="off">
                 </div>
                 <ul class="pu-rail-items" data-plugin-list-items>
-                    {% for plugin in plugins %}
+                    {% for plugin in usage_plugins %}
                         {% set stats = usage[plugin.id] %}
                         {% set current = plugin.id == query.plugin %}
                         <li data-plugin-list-item data-plugin-name="{{ plugin.name | lower }}">

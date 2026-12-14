@@ -311,7 +311,7 @@ def plugin_usage_page():
         "query": query,
         "href": href,
         "per_page_choices": PER_PAGE_CHOICES,
-        "plugins": catalog,
+        "usage_plugins": catalog,  # never `plugins`: before_request gives every page that name as the installed-plugin dict the sidebar loops over
         "usage": usage,
         "service_count": len(ids),
         "selected": selected,
