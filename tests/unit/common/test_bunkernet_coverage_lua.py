@@ -62,7 +62,9 @@ package.loaded["bunkerweb.plugin"].initialize=function(self, name, ctx)
             if RECENT[key] then return RECENT[key] end return nil,"not found" end,
         set_with_retries=function(_,key,value,ttl)
             if RECENT_ERROR then return false,RECENT_ERROR end RECENT[key]=value RECENT_TTL=ttl return true end,
-        dict={rpush=function(_,key,value)
+        dict={safe_add=function() if LOCKED then return nil,"exists" end LOCKED=true return true end,
+            delete=function() LOCKED=false end, llen=function() return #REPORTS end,
+            rpush=function(_,key,value)
             if PUSH_ERROR then return nil,PUSH_ERROR end REPORTS[#REPORTS+1]=json.decode(value) return #REPORTS end},
         llen=function() return QUEUE and #QUEUE end,
         lpop=function() local v=table.remove(QUEUE,1) if v==false then return nil,"pop failed" end return v end,
@@ -92,7 +94,7 @@ emit({first=first, second=second, reports=REPORTS, ttl=RECENT_TTL, limit=HEADER_
     assert out["ttl"] == 5400 and out["limit"] == 12
 
 
-def test_report_payload_is_unfiltered_by_default():
+def test_report_payload_drops_credentials_but_is_otherwise_unfiltered_by_default():
     out = run(NEW + """
 VARIABLES.BUNKERNET_FILTER_HEADERS = "no"
 REASON_DATA = {matched_vars={"secret"}, matched_var_names={"REQUEST_HEADERS:Authorization"}}
@@ -100,8 +102,8 @@ local result=p:log()
 emit({result=result, reports=REPORTS, limit=HEADER_LIMIT})
 """)
     assert out["result"]["msg"] == "IP added to reports"
-    assert out["reports"][0]["headers"] == {"accept": "text/html", "cookie": "secret", "authorization": "secret"}
-    assert out["reports"][0]["data"] == {"matched_vars": ["secret"], "matched_var_names": ["REQUEST_HEADERS:Authorization"]}
+    assert out["reports"][0]["headers"] == {"accept": "text/html"}
+    assert out["reports"][0]["data"] == {"matched_vars": [""], "matched_var_names": ["REQUEST_HEADERS:Authorization"]}
     assert out["limit"] == 12
 
 
@@ -276,9 +278,9 @@ p:report("203.0.113.1", "modsecurity",
     "GET", "/", {accept="text/html", authorization="Bearer secret", cookie="sid=secret"}, "example.com")
 emit(json.decode(SENT.options.body))
 """)
-    assert ("authorization" in out["headers"]) is (value == "no")
-    assert ("cookie" in out["headers"]) is (value == "no")
-    assert out["data"]["matched_vars"] == ([""] if value == "yes" else ["Bearer secret"])
+    assert "authorization" not in out["headers"] and "cookie" not in out["headers"]
+    assert out["headers"]["accept"] == "text/html"
+    assert out["data"]["matched_vars"] == [""]
 
 
 @pytest.mark.parametrize("value", ["yes", "no"])
@@ -295,5 +297,5 @@ QUEUE={json.encode({server_name="example.com", headers={accept="text/html", cook
 emit(p:api())
 """)
     report = out["msg"][0]
-    assert ("cookie" in report["headers"]) is (value == "no")
-    assert report["data"]["matched_vars"] == ([""] if value == "yes" else ["sid=secret"])
+    assert "cookie" not in report["headers"] and report["headers"]["accept"] == "text/html"
+    assert report["data"]["matched_vars"] == [""]

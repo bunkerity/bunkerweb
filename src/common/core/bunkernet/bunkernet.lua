@@ -45,31 +45,43 @@ local REPORT_HEADERS = {
 	"content-length",
 }
 
--- Request headers of the current request (none for a stream service). With BUNKERNET_FILTER_HEADERS=yes only the
--- allowlisted ones are kept, values untouched; otherwise every header goes out.
-local function filter_report_headers(headers)
+-- Request headers that carry credentials: a report never sends them, whatever BUNKERNET_FILTER_HEADERS says.
+local CREDENTIAL_HEADERS = {
+	["cookie"] = true,
+	["authorization"] = true,
+	["proxy-authorization"] = true,
+}
+
+-- Headers of a report. With BUNKERNET_FILTER_HEADERS=yes only the allowlisted ones are kept, values untouched;
+-- otherwise every header goes out except the credential ones.
+local function filter_report_headers(headers, filter)
 	local kept = {}
 	for name, value in pairs(headers) do
-		for _, allowed in ipairs(REPORT_HEADERS) do
-			if name:lower() == allowed then
-				kept[name] = value
-				break
+		local lower = tostring(name):lower()
+		if filter then
+			for _, allowed in ipairs(REPORT_HEADERS) do
+				if lower == allowed then
+					kept[name] = value
+					break
+				end
 			end
+		elseif not CREDENTIAL_HEADERS[lower] then
+			kept[name] = value
 		end
 	end
 	return kept
 end
 
+-- Request headers of the current request (none for a stream service).
 local function get_report_headers(ctx, filter)
 	if ctx.bw.kind ~= "http" then
 		return {}
 	end
 	local headers = ngx.req.get_headers(tonumber((utils.get_variable("MAX_HEADERS", false))) or 100)
-	return filter and filter_report_headers(headers) or headers
+	return filter_report_headers(headers, filter)
 end
 
--- With BUNKERNET_FILTER_HEADERS=yes, request headers and cookies carry credentials, so a ModSecurity match on one
--- keeps its name but not its value.
+-- With BUNKERNET_FILTER_HEADERS=yes, every request header and cookie value matched by ModSecurity is blanked.
 local function is_header_or_cookie(name)
 	if type(name) ~= "string" then
 		return false
@@ -78,25 +90,52 @@ local function is_header_or_cookie(name)
 	return variable == "REQUEST_HEADERS" or variable == "REQUEST_COOKIES"
 end
 
--- Copy of the reason data with matched header and cookie values blanked. The two lists are index-aligned
--- (one entry each per rule hit), so a blanked value stays "" in place. When their lengths differ (an empty
--- matched value is dropped from one list only) the pairing is unknown and the values are removed.
-local function get_report_data(data)
+-- Always, whatever the setting: a match on a cookie, a credential header or a whole header collection (which
+-- holds them) keeps its name but not its value. Other headers, arguments and the body keep theirs.
+local function is_credential_match(name)
+	if type(name) ~= "string" then
+		return false
+	end
+	local variable, header = name:match("^&?([^:]*):?(.*)$")
+	variable = variable:upper()
+	if variable == "REQUEST_COOKIES" then
+		return true
+	end
+	return variable == "REQUEST_HEADERS" and (header == "" or CREDENTIAL_HEADERS[header:lower()] == true)
+end
+
+-- Copy of the reason data with the values matched in credential variables blanked (every header and cookie
+-- variable with BUNKERNET_FILTER_HEADERS=yes). The two lists are index-aligned (one entry each per rule hit), so a
+-- blanked value stays "" in place. When their lengths differ (an empty matched value is dropped from one list
+-- only) the pairing is unknown: the values are removed, unless no listed name is a credential variable and the
+-- filter is off.
+local function get_report_data(data, filter)
 	if type(data) ~= "table" or data.matched_vars == nil then
 		return data
 	end
+	local is_blanked = filter and is_header_or_cookie or is_credential_match
 	local report_data = {}
 	for key, value in pairs(data) do
 		report_data[key] = value
 	end
 	local values, names = data.matched_vars, data.matched_var_names
-	if type(values) ~= "table" or type(names) ~= "table" or #values ~= #names then
+	if type(values) ~= "table" or type(names) ~= "table" then
 		report_data.matched_vars = nil
+		return report_data
+	end
+	if #values ~= #names then
+		local drop = filter
+		for _, name in ipairs(names) do
+			drop = drop or is_blanked(name)
+		end
+		if drop then
+			report_data.matched_vars = nil
+		end
 		return report_data
 	end
 	local kept = {}
 	for i, value in ipairs(values) do
-		kept[i] = is_header_or_cookie(names[i]) and "" or value
+		kept[i] = is_blanked(names[i]) and "" or value
 	end
 	report_data.matched_vars = kept
 	return report_data
@@ -256,6 +295,34 @@ function bunkernet:access()
 	return self:ret(true, "not in db")
 end
 
+-- One sender batch of at most 32 KiB per report uses at most 3.125 MiB of payload in the ban zone.
+local REPORT_LIMIT = 100
+local REPORT_BYTES = 32 * 1024
+local REPORT_QUEUE = "plugin_bunkernet_reports"
+local REPORT_LOCK = "plugin_bunkernet_report_lock"
+
+local function enqueue_report(dict, payload)
+	if #payload > REPORT_BYTES then
+		return false, "report too large"
+	end
+	-- Serialize admission across workers without waiting in log phase. Expiry covers worker exit.
+	local locked, err = dict:safe_add(REPORT_LOCK, true, 1)
+	if not locked then
+		if err == "exists" then
+			return false, "report queue busy"
+		end
+		return nil, err
+	end
+	local length, queue_err = dict:llen(REPORT_QUEUE)
+	if length and length >= REPORT_LIMIT then
+		length, queue_err = false, "report queue full"
+	elseif length then
+		length, queue_err = dict:rpush(REPORT_QUEUE, payload)
+	end
+	dict:delete(REPORT_LOCK)
+	return length, queue_err
+end
+
 function bunkernet:log(bypass_checks)
 	if not bypass_checks then
 		-- Check if needed
@@ -306,15 +373,17 @@ function bunkernet:log(bypass_checks)
 		local report = {
 			["ip"] = self.ctx.bw.remote_addr,
 			["reason"] = reason,
-			["data"] = filter and get_report_data(reason_data) or reason_data,
+			["data"] = get_report_data(reason_data, filter),
 			["method"] = self.ctx.bw.request_method,
 			["url"] = self.ctx.bw.request_uri,
 			["headers"] = get_report_headers(self.ctx, filter),
 			["server_name"] = self.ctx.bw.server_name,
 			["date"] = os.date("!%Y-%m-%dT%H:%M:%SZ", ngx.time()),
 		}
-		ret, err = self.datastore.dict:rpush("plugin_bunkernet_reports", encode(report))
-		if not ret then
+		ret, err = enqueue_report(self.datastore.dict, encode(report))
+		if ret == false then
+			return self:ret(true, err)
+		elseif not ret then
 			return self:ret(false, "can't set IP report into datastore : " .. err)
 		end
 		-- Store in recent reports
@@ -440,10 +509,10 @@ function bunkernet:report(ip, reason, reason_data, method, url, headers, server_
 	local data = {
 		ip = ip,
 		reason = reason,
-		data = filter and get_report_data(reason_data) or reason_data,
+		data = get_report_data(reason_data, filter),
 		method = method,
 		url = url,
-		headers = filter and filter_report_headers(headers or {}) or headers,
+		headers = filter_report_headers(headers or {}, filter),
 		server_name = server_name,
 	}
 	return self:request("POST", "/report", data)
@@ -498,7 +567,7 @@ function bunkernet:api()
 		)
 	elseif match(self.ctx.bw.uri, "^/bunkernet/reports$") then
 		-- Get reports list length
-		local len, _ = self.datastore:llen("plugin_bunkernet_reports")
+		local len, _ = self.datastore:llen(REPORT_QUEUE)
 		if len == nil then
 			return self:ret(true, {}, HTTP_OK)
 		end
@@ -506,7 +575,7 @@ function bunkernet:api()
 		local reports = {}
 		for _ = 1, len do
 			-- Pop the report and decode it
-			local report, report_err = self.datastore:lpop("plugin_bunkernet_reports")
+			local report, report_err = self.datastore:lpop(REPORT_QUEUE)
 			if not report then
 				self.logger:log(ERR, "can't lpop report : " .. report_err)
 			else
@@ -514,10 +583,11 @@ function bunkernet:api()
 				-- Queued reports can predate the filter; resolve the originating service, not this API request.
 				local filter =
 					utils.get_variable("BUNKERNET_FILTER_HEADERS", true, { bw = { server_name = decoded.server_name } })
-				if filter == "yes" then
-					decoded.headers = filter_report_headers(decoded.headers or {})
-					decoded.data = get_report_data(decoded.data)
+				-- Credentials leave in no case: a report queued by an older instance is cleaned here too.
+				if decoded.headers or filter == "yes" then
+					decoded.headers = filter_report_headers(decoded.headers or {}, filter == "yes")
 				end
+				decoded.data = get_report_data(decoded.data, filter == "yes")
 				table_insert(reports, decoded)
 			end
 		end
