@@ -1,0 +1,72 @@
+tests/unit/modsecurity/test_audit_log_format.py
+  s_076da75efb39d3::t_6c8e166350206a 1-133
+src/common/core/modsecurity/plugin.json
+  s_076da75efb39d3::t_efcf6858613b8f 119-128
+src/common/core/modsecurity/locales/it.json
+  s_076da75efb39d3::t_8c98b0c7e2a850 48-51
+src/common/core/modsecurity/locales/es.json
+  s_076da75efb39d3::t_8c98b0c7e2a850 48-51
+src/common/core/modsecurity/locales/id.json
+  s_076da75efb39d3::t_8c98b0c7e2a850 48-51
+src/common/core/modsecurity/locales/de.json
+  s_076da75efb39d3::t_8c98b0c7e2a850 48-51
+src/common/core/modsecurity/README.md
+  s_076da75efb39d3::t_474af22e4f2dc3 235-242
+src/common/core/modsecurity/locales/br.json
+  s_076da75efb39d3::t_8c98b0c7e2a850 48-51
+src/common/core/modsecurity/locales/fr.json
+  s_076da75efb39d3::t_8c98b0c7e2a850 48-51
+src/common/core/modsecurity/locales/tl.json
+  s_076da75efb39d3::t_8c98b0c7e2a850 48-51
+src/ui/app/templates/plugin_bodies/modsecurity.html
+  s_076da75efb39d3::t_d86551a8c8912b 81
+src/common/core/modsecurity/README.fr.md
+  s_076da75efb39d3::t_474af22e4f2dc3 234-240
+  s_076da75efb39d3::t_f3efb78ef550d6 241
+src/common/core/modsecurity/locales/bn.json
+  s_076da75efb39d3::t_8c98b0c7e2a850 48-51
+src/common/core/modsecurity/locales/ur.json
+  s_076da75efb39d3::t_8c98b0c7e2a850 48-51
+src/common/core/modsecurity/locales/tw.json
+  s_076da75efb39d3::t_8c98b0c7e2a850 48-51
+src/common/core/modsecurity/locales/pt.json
+  s_076da75efb39d3::t_8c98b0c7e2a850 48-51
+src/common/core/modsecurity/locales/pl.json
+  s_076da75efb39d3::t_8c98b0c7e2a850 48-51
+src/common/core/modsecurity/locales/ar.json
+  s_076da75efb39d3::t_8c98b0c7e2a850 48-51
+src/common/core/modsecurity/locales/hi.json
+  s_076da75efb39d3::t_8c98b0c7e2a850 48-51
+src/common/core/modsecurity/locales/ko.json
+  s_076da75efb39d3::t_8c98b0c7e2a850 48-51
+src/common/core/modsecurity/locales/zh.json
+  s_076da75efb39d3::t_8c98b0c7e2a850 48-51
+src/common/core/modsecurity/locales/ru.json
+  s_076da75efb39d3::t_8c98b0c7e2a850 48-51
+src/common/core/modsecurity/README.de.md
+  s_076da75efb39d3::t_474af22e4f2dc3 235-241
+  s_076da75efb39d3::t_e8033fbcca81e5 242
+src/common/core/modsecurity/locales/tr.json
+  s_076da75efb39d3::t_8c98b0c7e2a850 48-51
+src/common/core/modsecurity/README.es.md
+  s_076da75efb39d3::t_474af22e4f2dc3 235-241
+  s_076da75efb39d3::t_4d172cf413af7b 242
+src/common/core/modsecurity/README.zh.md
+  s_076da75efb39d3::t_474af22e4f2dc3 235-242
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "3ea0c254ea70b8d39f1f4ec664e10711166ddbc2",
+  "prompts": {},
+  "sessions": {
+    "s_076da75efb39d3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "78943652-54fe-458e-b4d9-a47e5acb86fc",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
