@@ -44,8 +44,38 @@ _bw_wipe_secret_tmpfiles() {
     _BW_SECRET_TMPFILES=()
 }
 
+_BW_RPM_LOCK_BACKUP=""
+declare -a _BW_APT_UPGRADE_HOLDS=()
+# Native upgrade recovery state. PHASE: "" (idle) → stopping → installing → installed.
+_BW_UPGRADE_PHASE=""
+_BW_UPGRADE_RESTART=""
+_BW_UPGRADE_FAMILY="" _BW_UPGRADE_OLD_STATE="" _BW_UPGRADE_NEW_BW="" _BW_UPGRADE_NEW_NGINX=""
+
 # EXIT hook — runs on every exit path (normal, error, signal). Keep callees idempotent.
 _bw_install_cleanup() {
+    local _upgrade_state=""
+    case "$_BW_UPGRADE_PHASE" in
+        stopping | installing) _upgrade_state=$(_upgrade_package_state) ;;
+        installed) _upgrade_state=new ;;
+    esac
+    if [ "$_upgrade_state" = unknown ]; then
+        # Partial package transaction: guessing could make it worse. Leave units and pins as they are.
+        _upgrade_print_recovery
+    else
+        if [ "${#_BW_APT_UPGRADE_HOLDS[@]}" -gt 0 ]; then
+            apt-mark hold "${_BW_APT_UPGRADE_HOLDS[@]}" || print_error "Could not restore the original APT holds."
+        fi
+        if [ -n "$_BW_RPM_LOCK_BACKUP" ]; then
+            if _restore_upgrade_rpm_locks && [ "$_upgrade_state" = new ]; then
+                print_warning "The versionlocks for bunkerweb and nginx now name the previous versions while the new ones are installed. Run: dnf versionlock delete bunkerweb nginx && dnf versionlock add bunkerweb nginx"
+            fi
+        fi
+        # Also after the install: an interrupt while re-pinning or restarting leaves units down. The restart
+        # loop empties the list, so a normal run starts nothing here.
+        case "$_BW_UPGRADE_PHASE" in
+            stopping | installing | installed) _upgrade_restart_stopped ;;
+        esac
+    fi
     # Until recreation begins, restore the complete original upgrade configuration.
     if declare -F _docker_restore_upgrade_files >/dev/null 2>&1; then
         _docker_restore_upgrade_files || true
@@ -122,7 +152,7 @@ NGINX_VERSION=""
 # NGINX bundled with the default BunkerWeb version; also the fallback for any
 # BunkerWeb version absent from the dictionary below (pre-1.6, the current-default
 # line, or newer-than-this-script). KEEP IN SYNC with src/linux/Dockerfile-*.
-DEFAULT_NGINX_VERSION="1.30.6"
+DEFAULT_NGINX_VERSION="1.30.9"
 
 # BunkerWeb release (X.Y.Z) -> NGINX version its packages were compiled against.
 # Each BunkerWeb Linux package ships NGINX dynamic modules built for one specific
@@ -141,6 +171,9 @@ declare -A _NGINX_VERSION_BY_BW=(
     [1.6.12]="1.30.3"
     [1.6.13]="1.30.4" [1.6.14]="1.30.4"
     [1.6.15]="1.30.5" [1.6.16]="1.30.5"
+    [1.6.17]="1.30.6"
+    [1.6.18]="1.30.7"
+    [1.6.19]="1.30.8"
 )
 # Fedora lagged the common pin on these releases only (Fedora repo timing).
 declare -A _NGINX_VERSION_BY_BW_FEDORA=(
@@ -149,6 +182,13 @@ declare -A _NGINX_VERSION_BY_BW_FEDORA=(
     [1.6.13]="1.30.3"
     # 1.6.17: Fedora 43/44 lacked 1.30.6 at release time, so those packages shipped 1.30.5.
     [1.6.17]="1.30.5"
+    [1.6.18]="1.30.6"
+    # 1.6.19: Fedora 44 lacked 1.30.8, so it shipped 1.30.7.
+    [1.6.19]="1.30.7"
+    # 1.6.20: Fedora 44 lacks 1.30.9, so it ships 1.30.8.
+    [1.6.20]="1.30.8"
+    # 1.7.0: Fedora 44 lacks 1.30.9, so it ships 1.30.8 (the package is built against the nginx-1.30.8 tree).
+    [1.7.0]="1.30.8"
 )
 
 ENABLE_WIZARD=""
@@ -212,6 +252,12 @@ MANAGER_IP_INPUT=""
 SERVER_IP_INPUT=""
 RESOLVED_SERVER_IP=""
 DNS_RESOLVERS_INPUT=""
+# DNS providers offered by the install prompt. Google is offered but never part of a default.
+DNS_DNS4EU_IPS="86.54.11.100 86.54.11.200"
+DNS_QUAD9_IPS="9.9.9.9 149.112.112.112"
+DNS_CLOUDFLARE_IPS="1.1.1.1 1.0.0.1"
+DNS_GOOGLE_IPS="8.8.8.8 8.8.4.4"
+DNS_DEFAULT_RESOLVERS="$DNS_DNS4EU_IPS $DNS_CLOUDFLARE_IPS"
 API_LISTEN_HTTPS_INPUT=""
 UPGRADE_SCENARIO="no"
 # Canonical host-package install marker — written by the BunkerWeb package, never
@@ -272,6 +318,7 @@ DOCKER_API_URL=""                  # external API base URL for the split ui dock
 # tag, pull, recreate) instead of being generated from scratch.
 # ---------------------------------------------------------------------------
 DOCKER_STACK_DETECTED="no"         # "yes" when DOCKER_PROJECT_DIR holds a stack this script generated
+DOCKER_RECONFIGURATION="no"        # "yes" for a same-version TOTP key repair
 DOCKER_PROJECT_NAME=""             # COMPOSE_PROJECT_NAME pinned from an existing .env — NEVER recomputed
 DOCKER_INSTALLED_TAG=""            # BW_TAG currently recorded in the existing .env
 DOCKER_INSTALLED_VERSION=""        # version actually reported by the running containers
@@ -328,6 +375,26 @@ _BW_STATE_VARS=(
     RESOLVED_SERVER_IP DNS_RESOLVERS_INPUT API_LISTEN_HTTPS_INPUT
     BACKUP_DIRECTORY AUTO_BACKUP INSTALL_EPEL SERVICE_API SERVICE_UI
 )
+# Members of _BW_STATE_VARS that describe how THIS run behaves, not what is
+# installed: a resume keeps the current run's value, and they never conflict.
+# No completed phase's result depends on them: they only pick prompt-or-not
+# and OS-guard overrides (all evaluated before the state loads), the final
+# output channel, or the pre-upgrade backup, which only upgrade_only() reads
+# and a resumed fresh install never reaches.
+_BW_STATE_RUNMODE_VARS=(INTERACTIVE_MODE QUIET_MODE FORCE_INSTALL FORCE_TYPE_CHANGE BACKUP_DIRECTORY AUTO_BACKUP)
+# Secret-bearing members: a conflict on one prints the flag name and "(value hidden)".
+_BW_STATE_SECRET_VARS=(
+    CROWDSEC_API_KEY REDIS_PASSWORD_INPUT REDIS_PASSWORD_GENERATED REDIS_REQUIREPASS_LOCAL
+    DB_PASSWORD_INPUT DB_PASSWORD_GENERATED DB_DSN_GENERATED UI_ADMIN_PASSWORD_INPUT UI_ADMIN_PASSWORD_GENERATED
+    BROKER_URL_INPUT
+)
+# Settings the operator gave on this run, recorded by the argument parser as
+# parallel arrays (see _bw_explicit, _bw_implied): the _BW_STATE_VARS member,
+# the flag or BW_* variable the operator used for it, and, for a setting the
+# option only implies (--redis-host implies REDIS_INSTALL=no), what it means.
+_BW_EXPLICIT_VARS=()
+_BW_EXPLICIT_FLAGS=()
+_BW_EXPLICIT_MEANS=()
 
 # Safe defaults so callers can reference glyphs before tui_init() runs.
 TUI_CURSOR_GLYPH="❯"
@@ -340,12 +407,17 @@ TUI_BACKTITLE="BunkerWeb — Powerful Protection, Simplified."
 # gum bootstrap — pinned for supply-chain safety. When bumping GUM_VERSION:
 #   1. fetch https://github.com/charmbracelet/gum/releases/download/v$VER/checksums.txt
 #   2. update each Linux_ SHA256 below
+#   3. v2+ signs checksums.txt with a sigstore bundle (checksums.txt.sigstore.json, no .sig/.pem). Check the
+#      signing identity in its certificate still equals the --certificate-identity in install_gum_silent():
+#      https://github.com/charmbracelet/meta/.github/workflows/goreleaser.yml@refs/heads/main
+#      That workflow is reusable, so --certificate-github-workflow-repository must stay charmbracelet/gum.
+#   4. skip v2.0.0 (leaked raw ANSI escape sequences from non-interactive commands; fixed in 2.0.1)
 # ---------------------------------------------------------------------------
-readonly GUM_VERSION="0.17.0"
+readonly GUM_VERSION="2.0.2"
 readonly GUM_GH_RELEASE="https://github.com/charmbracelet/gum/releases/download/v${GUM_VERSION}"
 # Pinned against Charm's `checksums.txt`. cosign-verified at runtime when available; pins are the local trust anchor.
-readonly GUM_SHA256_LINUX_X86_64="69ee169bd6387331928864e94d47ed01ef649fbfe875baed1bbf27b5377a6fdb"
-readonly GUM_SHA256_LINUX_ARM64="b0b9ed95cbf7c8b7073f17b9591811f5c001e33c7cfd066ca83ce8a07c576f9c"
+readonly GUM_SHA256_LINUX_X86_64="d842e06d93dbed90af48cb8dd10698db6f22e331fc40346bb37bbc753109edc2"
+readonly GUM_SHA256_LINUX_ARM64="8ebf8b54ec1e8c81f2bb58b59ff9b70998186a4d11375f0cf357b80e0ccfa1d5"
 
 # Colored output. Under --quiet, status/step go to /dev/null but warning/error
 # still surface via saved stderr fd ($_BW_ERR_FD=4) — operator must see fatals.
@@ -376,9 +448,16 @@ print_step() {
 }
 
 run_cmd() {
+    local _return_status=no _cmd_status=0
+    if [ "${1:-}" = --return-status ]; then
+        _return_status=yes
+        shift
+    fi
     echo -e "${BLUE}[CMD]${NC} $*"
-    if ! "$@"; then
+    "$@" || _cmd_status=$?
+    if [ "$_cmd_status" -ne 0 ]; then
         print_error "Command failed: $*"
+        if [ "$_return_status" = yes ]; then return "$_cmd_status"; fi
         exit 1
     fi
 }
@@ -498,6 +577,125 @@ _bw_state_clear() {
     rmdir "$_BW_STATE_DIR" 2>/dev/null || true
 }
 
+# Record that this run gave the _BW_STATE_VARS member(s) $2... through $1, the
+# flag or BW_* variable the operator used. Called by the argument parser, so
+# "explicit" means "given", never "differs from the default".
+_bw_explicit() {
+    local _flag="$1" _v
+    shift
+    for _v in "$@"; do
+        _BW_EXPLICIT_VARS+=("$_v")
+        _BW_EXPLICIT_FLAGS+=("$_flag")
+        _BW_EXPLICIT_MEANS+=("")
+    done
+}
+
+# Record a setting the option $1 sets as a side effect: $2 is the _BW_STATE_VARS
+# member, $3 what the option implies, in words (the operator never typed the
+# variable, so a conflict names the meaning, not "yes"/"no").
+_bw_implied() {
+    _BW_EXPLICIT_VARS+=("$2")
+    _BW_EXPLICIT_FLAGS+=("$1")
+    _BW_EXPLICIT_MEANS+=("$3")
+}
+
+# One visible line for a value: bytes outside printable ASCII, "\" and "%" become
+# %XX, so nothing reaches echo -e, whiptail or _tui_expand_newlines as an
+# escape (the encoding holds no backslash).
+_bw_visible() {
+    local LC_ALL=C _s="$1" _o="" _c _i _h
+    for (( _i = 0; _i < ${#_s}; _i++ )); do
+        _c="${_s:_i:1}"
+        case "$_c" in
+            [![:print:]]|\\|%)
+                printf -v _h '%%%02X' "'$_c"
+                _o+="$_h"
+                ;;
+            *) _o+="$_c" ;;
+        esac
+    done
+    printf '%s' "$_o"
+}
+
+# Print the value $1 had in the state file ("" when the file lacks it), then an
+# "x" so the caller keeps trailing newlines (strip it with ${v%x}). The file is
+# sourced in a subshell, so this shell stays untouched.
+_bw_state_saved_value() {
+    # shellcheck disable=SC1090
+    ( unset -v "$1"; . "$_BW_STATE_FILE" >/dev/null 2>&1 || true; printf '%sx' "${!1-}" )
+}
+
+# Exit status 0 when the value $1 had in the state file is exactly $2. The
+# comparison runs inside the subshell: $(...) would drop trailing newlines.
+_bw_state_saved_equals() {
+    # shellcheck disable=SC1090
+    ( unset -v "$1"; . "$_BW_STATE_FILE" >/dev/null 2>&1 || true
+      _s="${!1-}"
+      # An empty install type means "full" everywhere it is read.
+      if [ "$1" = "INSTALL_TYPE" ]; then _s="${_s:-full}"; fi
+      [ "$_s" = "$2" ] )
+}
+
+# What a saved value of an implied setting stands for, for a conflict line.
+_bw_state_describe() {
+    case "$1:$2" in
+        REDIS_INSTALL:yes)       printf 'a local Redis' ;;
+        REDIS_INSTALL:no)        printf 'no local Redis' ;;
+        CROWDSEC_INSTALL:yes)    printf 'CrowdSec' ;;
+        CROWDSEC_INSTALL:no)     printf 'no CrowdSec' ;;
+        DB_INSTALL:mariadb)      printf 'a local MariaDB' ;;
+        DB_INSTALL:postgresql)   printf 'a local PostgreSQL' ;;
+        DB_INSTALL:external)     printf 'an external database' ;;
+        DB_INSTALL:none)         printf 'no database installed (SQLite)' ;;
+        UI_ADMIN_CREATE:yes)     printf 'a web UI admin account' ;;
+        UI_ADMIN_CREATE:no)      printf 'no web UI admin account' ;;
+        *:)                      printf 'no recorded choice' ;;
+        *)                       printf "'%s'" "$(_bw_visible "$2")" ;;
+    esac
+}
+
+# Fill _BW_CONFLICTS with one display line per setting this run gave explicitly
+# whose value differs from the saved one (an empty saved value included).
+# Secrets are compared but never printed; other values go through _bw_visible.
+# xtrace is off while values are held.
+_bw_state_conflicts() {
+    _BW_CONFLICTS=()
+    local _xtrace=no _i _j _n _v _flag _means _saved _now _later _secret _s
+    case $- in *x*) _xtrace=yes; set +x ;; esac
+    _n=${#_BW_EXPLICIT_VARS[@]}
+    for (( _i = 0; _i < _n; _i++ )); do
+        _v="${_BW_EXPLICIT_VARS[$_i]}"
+        _flag="${_BW_EXPLICIT_FLAGS[$_i]}"
+        _means="${_BW_EXPLICIT_MEANS[$_i]}"
+        # The last record for a variable wins (--db-ssl then --db-no-ssl).
+        _later=no
+        for (( _j = _i + 1; _j < _n; _j++ )); do
+            if [ "${_BW_EXPLICIT_VARS[$_j]}" = "$_v" ]; then _later=yes; break; fi
+        done
+        [ "$_later" = yes ] && continue
+        _now="${!_v-}"
+        if [ "$_v" = "INSTALL_TYPE" ]; then _now="${_now:-full}"; fi
+        _bw_state_saved_equals "$_v" "$_now" && continue
+        _saved=$(_bw_state_saved_value "$_v")
+        _saved="${_saved%x}"
+        if [ "$_v" = "INSTALL_TYPE" ]; then _saved="${_saved:-full}"; fi
+        _secret=no
+        for _s in "${_BW_STATE_SECRET_VARS[@]}"; do
+            if [ "$_s" = "$_v" ]; then _secret=yes; break; fi
+        done
+        if [ "$_secret" = yes ]; then
+            _BW_CONFLICTS+=("${_flag} (value hidden)")
+        elif [ -n "$_means" ]; then
+            _BW_CONFLICTS+=("${_flag}: implies ${_means}, saved install has $(_bw_state_describe "$_v" "$_saved")")
+        else
+            _saved=$(_bw_visible "$_saved"); _now=$(_bw_visible "$_now")
+            _BW_CONFLICTS+=("${_flag}: saved '${_saved:-(empty)}', given now '${_now:-(empty)}'")
+        fi
+    done
+    if [ "$_xtrace" = yes ]; then set -x; fi
+    return 0
+}
+
 # Detect a state file left by an interrupted run and decide what to do with it.
 # Sets _BW_RESUMING / _BW_RESUME_AFTER / _BW_START_OVER. Must run before
 # check_existing_installation (which would otherwise early-exit "already
@@ -554,10 +752,33 @@ _bw_state_load_and_prompt() {
         return 0
     fi
 
-    local _choice="resume"
+    # Saved install settings win on resume (completed phases already used them),
+    # so a setting this run gave explicitly with another value is surfaced, not
+    # dropped silently. An unattended run stops before any phase.
+    local _choice="resume" _line _conflict
+    _bw_state_conflicts
+    if [ "${#_BW_CONFLICTS[@]}" -gt 0 ] && [ "$INTERACTIVE_MODE" != "yes" ]; then
+        print_error "These options differ from the interrupted installation's saved settings:"
+        for _conflict in "${_BW_CONFLICTS[@]}"; do
+            print_error "  ${_conflict}"
+        done
+        print_error "Rerun without them to resume with the saved values, or add --restart-install to start over with the new ones."
+        print_error "Nothing was changed. Saved state kept at $_BW_STATE_FILE."
+        exit 1
+    fi
     if [ "$INTERACTIVE_MODE" = "yes" ]; then
         tui_section "🔄 Resume Previous Installation" \
             "A previous BunkerWeb installation was interrupted and can be resumed."
+        if [ "${#_BW_CONFLICTS[@]}" -gt 0 ]; then
+            # tui_msgbox, not print_warning: under whiptail tui_section prints
+            # nothing and the menu dialog would cover plain lines.
+            _line="These options differ from the interrupted installation's saved settings:"$'\n'
+            for _conflict in "${_BW_CONFLICTS[@]}"; do
+                _line+=$'\n'"  ${_conflict}"
+            done
+            _line+=$'\n\n'"Resume keeps the saved values. Start over uses the values given now."
+            tui_msgbox "Saved settings differ" "$_line"
+        fi
         _choice=$(tui_menu "Resume Installation" \
             "An interrupted BunkerWeb installation was found. What would you like to do?" \
             "resume" \
@@ -581,8 +802,20 @@ _bw_state_load_and_prompt() {
         resume|*)
             # Root-owned 0600 file written by this script; symlink/owner/mode/schema
             # already validated above.
+            # Run-mode variables describe this run, not the install: keep the
+            # current values across the source. xtrace stays off from the
+            # source to the end of the restore: the file holds the passwords.
+            local _rm_vals=() _rm_v _rm_i _rm_xtrace=no
+            case $- in *x*) _rm_xtrace=yes; set +x ;; esac
+            for _rm_v in "${_BW_STATE_RUNMODE_VARS[@]}"; do
+                _rm_vals+=("${!_rm_v-}")
+            done
             # shellcheck disable=SC1090
             . "$_BW_STATE_FILE"
+            for _rm_i in "${!_BW_STATE_RUNMODE_VARS[@]}"; do
+                printf -v "${_BW_STATE_RUNMODE_VARS[$_rm_i]}" '%s' "${_rm_vals[$_rm_i]}"
+            done
+            if [ "$_rm_xtrace" = yes ]; then set -x; fi
             _BW_RESUMING="yes"
             _BW_RESUME_AFTER="${LAST_COMPLETED_PHASE:-preferences}"
             ;;
@@ -734,14 +967,12 @@ install_gum_silent() {
         curl --proto '=https' --tlsv1.2 --fail --silent --show-error --connect-timeout 10 --max-time 30 -L \
              -o "$_tmp/checksums.txt"     "$GUM_GH_RELEASE/checksums.txt"     || return 1
         curl --proto '=https' --tlsv1.2 --fail --silent --show-error --connect-timeout 10 --max-time 30 -L \
-             -o "$_tmp/checksums.txt.sig" "$GUM_GH_RELEASE/checksums.txt.sig" || return 1
-        curl --proto '=https' --tlsv1.2 --fail --silent --show-error --connect-timeout 10 --max-time 30 -L \
-             -o "$_tmp/checksums.txt.pem" "$GUM_GH_RELEASE/checksums.txt.pem" || return 1
+             -o "$_tmp/checksums.txt.sigstore.json" "$GUM_GH_RELEASE/checksums.txt.sigstore.json" || return 1
         if ! ( cd "$_tmp" && cosign verify-blob \
-                  --certificate checksums.txt.pem \
-                  --signature checksums.txt.sig \
-                  --certificate-identity-regexp '^https://github\.com/charmbracelet/gum/' \
+                  --bundle checksums.txt.sigstore.json \
+                  --certificate-identity 'https://github.com/charmbracelet/meta/.github/workflows/goreleaser.yml@refs/heads/main' \
                   --certificate-oidc-issuer 'https://token.actions.githubusercontent.com' \
+                  --certificate-github-workflow-repository charmbracelet/gum \
                   checksums.txt >/dev/null 2>&1 ); then
             print_error "cosign verification of upstream checksums.txt failed"
             return 1
@@ -1228,6 +1459,122 @@ tui_menu() {
     done
 }
 
+# tui_checklist TITLE PROMPT DEFAULT_TAGS TAG1 DESC1 [TAG2 DESC2 ...] — multi-select.
+# DEFAULT_TAGS is a space-separated list of preselected tags. Echoes the chosen tags, one per line,
+# in list order (nothing when none is chosen); 1 on Cancel. Descriptions must not contain commas (gum --selected).
+# Fallback: numbered list on stderr; answer = numbers split by spaces or commas, empty keeps the defaults.
+tui_checklist() {
+    local title="$1" prompt="$2" default_tags=" $3 "
+    prompt=$(_tui_expand_newlines "$prompt")
+    shift 3
+    if [ $(( $# % 2 )) -ne 0 ]; then
+        print_error "tui_checklist: odd argument count ($#) — every tag needs a description."
+        return 2
+    fi
+    local i tag desc tags=() descs=() on=()
+    while [ $# -ge 2 ]; do
+        tag="$1"; desc="$2"; shift 2
+        tags+=("$tag"); descs+=("$desc")
+        case "$default_tags" in *" $tag "*) on+=(1) ;; *) on+=(0) ;; esac
+    done
+
+    local _picked=() _labels=""
+
+    if [ "$GUM_AVAILABLE" = "yes" ]; then
+        # gum choose prints the chosen labels, one per line, in list order — map back to tags.
+        # gum 2.0.2 toggles with x (space does nothing); the caller's prompt carries no key hint.
+        local _gum_args=(
+            --no-limit
+            --header        "$prompt (x toggles, enter confirms)"
+            --cursor        "${TUI_CURSOR_GLYPH} "
+            --cursor.foreground "#2eac68"
+        )
+        local _sel=""
+        for ((i=0; i<${#tags[@]}; i++)); do
+            [ "${on[$i]}" = 1 ] && _sel+="${_sel:+,}${descs[$i]}"
+        done
+        [ -n "$_sel" ] && _gum_args+=(--selected "$_sel")
+        local _gum_out _rc=0 _line
+        _gum_out=$(gum choose "${_gum_args[@]}" "${descs[@]}") || _rc=$?
+        if ! _tui_normalize_rc "$_rc"; then
+            return 1
+        fi
+        while IFS= read -r _line; do
+            [ -n "$_line" ] || continue
+            for ((i=0; i<${#descs[@]}; i++)); do
+                if [ "${descs[$i]}" = "$_line" ]; then _picked+=("$i"); break; fi
+            done
+        done <<< "$_gum_out"
+    elif [ "$WHIPTAIL_AVAILABLE" = "yes" ]; then
+        local _wt_args=() _wt_out _rc=0 _line
+        for ((i=0; i<${#tags[@]}; i++)); do
+            _wt_args+=("${tags[$i]}" "${descs[$i]}" "$([ "${on[$i]}" = 1 ] && echo ON || echo OFF)")
+        done
+        _wt_out=$(whiptail --backtitle "$TUI_BACKTITLE" --title "$title" --separate-output \
+                           --checklist "$prompt (space toggles, enter confirms)" $((10 + ${#tags[@]})) 78 "${#tags[@]}" \
+                           "${_wt_args[@]}" 3>&1 1>&2 2>&3) || _rc=$?
+        if ! _tui_normalize_rc "$_rc"; then
+            return 1
+        fi
+        while IFS= read -r _line; do
+            [ -n "$_line" ] || continue
+            for ((i=0; i<${#tags[@]}; i++)); do
+                if [ "${tags[$i]}" = "$_line" ]; then _picked+=("$i"); break; fi
+            done
+        done <<< "$_wt_out"
+    else
+        local _defaults=""
+        {
+            echo -e "${YELLOW}${prompt}${NC}"
+            for ((i=0; i<${#tags[@]}; i++)); do
+                if [ "${on[$i]}" = 1 ]; then
+                    printf "  %d) [x] %s\n" "$((i + 1))" "${descs[$i]}"
+                    _defaults+="${_defaults:+ }$((i + 1))"
+                else
+                    printf "  %d) [ ] %s\n" "$((i + 1))" "${descs[$i]}"
+                fi
+            done
+        } >&2
+        local reply _tok _ok _seen
+        while true; do
+            echo -e "${YELLOW}Select options, numbers separated by spaces or commas [${_defaults:-none}]:${NC} " >&2
+            IFS= read -r reply
+            reply="${reply//,/ }"
+            [ -n "${reply//[[:space:]]/}" ] || reply="$_defaults"
+            _ok=1; _seen=" "
+            for _tok in $reply; do
+                if [[ "$_tok" =~ ^[0-9]+$ ]] && [ "$_tok" -ge 1 ] && [ "$_tok" -le "${#tags[@]}" ]; then
+                    _seen+="$_tok "
+                else
+                    _ok=0; break
+                fi
+            done
+            if [ "$_ok" = 1 ]; then
+                for ((i=0; i<${#tags[@]}; i++)); do
+                    case "$_seen" in *" $((i + 1)) "*) _picked+=("$i") ;; esac
+                done
+                break
+            fi
+            echo "Invalid answer. Use numbers between 1 and ${#tags[@]}, separated by spaces or commas." >&2
+        done
+    fi
+
+    # Whatever the tier, emit in list order (gum and whiptail already do; the loop keeps one rule).
+    local _idx _out=""
+    for ((i=0; i<${#tags[@]}; i++)); do
+        for _idx in "${_picked[@]}"; do
+            if [ "$_idx" = "$i" ]; then
+                _out+="${tags[$i]}"$'\n'
+                _labels+="${_labels:+, }${descs[$i]}"
+                break
+            fi
+        done
+    done
+    _tui_log_choice "$title" "${_labels:-<none>}"
+    printf '%s' "$_out"
+    return 0
+}
+
 # tui_msgbox TITLE TEXT [HEIGHT] — blocking ack dialog. Auto-sized height (clamped to term), --scrolltext.
 # Fallback: prints + waits for Enter, all output on stderr ($(...) safe).
 tui_msgbox() {
@@ -1374,12 +1721,16 @@ ensure_config_file() {
 # Reject values that cannot live safely in the docker-compose .env file:
 # a literal '$' would be taken as interpolation, a "'" breaks any quoting we
 # might add later, a trailing '\' is a line continuation in some .env parsers,
-# a newline splits the KEY=VALUE line. Returns 0 if safe.
+# a newline or carriage return splits the KEY=VALUE line, whitespace followed by '#'
+# starts a comment in an unquoted value (Compose cuts the value there), and leading or
+# trailing whitespace is trimmed by Compose. Returns 0 if safe.
 validate_docker_env_value() {
     local v="$1"
     case "$v" in
         *'$'*|*"'"*|*'"'*|*\\*) return 1 ;;
-        *$'\n'*)          return 1 ;;
+        *$'\n'*|*$'\r'*)          return 1 ;;
+        *[[:space:]]'#'*)         return 1 ;;
+        [[:space:]]*|*[[:space:]]) return 1 ;;
     esac
     return 0
 }
@@ -1430,8 +1781,9 @@ _docker_env_admin_block() {
 # Write the .env file consumed by docker-compose.yml interpolation. 0600 — it
 # holds the DB password / API token / admin password / UI secrets. The key set
 # is per-INSTALL_TYPE (worker has no DB; scheduler/ui/api use an external
-# DATABASE_URI; etc). Every value is guaranteed '$'-, "'"- and backslash-free
-# (generated alnum, or operator input filtered through validate_docker_env_value).
+# DATABASE_URI; etc). Every value is one Compose reads back unchanged: no '$', quote,
+# backslash, " #" or edge whitespace (generated alnum, or operator input filtered
+# through validate_docker_env_value).
 render_docker_env() {
     local tmp
     # API_WHITELIST_IP for the distributed types — broad private ranges, per
@@ -1534,6 +1886,9 @@ services:
 
   bw-scheduler:
     image: bunkerity/bunkerweb-scheduler:${BW_TAG}
+    depends_on:
+      bw-db:
+        condition: service_healthy
     environment:
       <<: *bw-env
       BUNKERWEB_INSTANCES: "bunkerweb"
@@ -1603,6 +1958,12 @@ services:
       MYSQL_PASSWORD: "${MARIADB_PASSWORD}"
     volumes:
       - bw-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mariadb-admin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: "10s"
+      timeout: "5s"
+      retries: 12
+      start_period: "30s"
     restart: "unless-stopped"
     networks:
       - bw-db
@@ -1690,6 +2051,9 @@ services:
 
   bw-scheduler:
     image: bunkerity/bunkerweb-scheduler:${BW_TAG}
+    depends_on:
+      bw-db:
+        condition: service_healthy
     environment:
       <<: *bw-ui-env
       BUNKERWEB_INSTANCES: ""
@@ -1784,6 +2148,12 @@ services:
       MYSQL_PASSWORD: "${MARIADB_PASSWORD}"
     volumes:
       - bw-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mariadb-admin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: "10s"
+      timeout: "5s"
+      retries: 12
+      start_period: "30s"
     restart: "unless-stopped"
     networks:
       - bw-db
@@ -1855,6 +2225,9 @@ x-bw-env: &bw-env
 services:
   bw-scheduler:
     image: bunkerity/bunkerweb-scheduler:${BW_TAG}
+    depends_on:
+      bw-db:
+        condition: service_healthy
     environment:
       <<: *bw-env
       BUNKERWEB_INSTANCES: "${BUNKERWEB_INSTANCES}"
@@ -1926,6 +2299,12 @@ services:
       MYSQL_PASSWORD: "${MARIADB_PASSWORD}"
     volumes:
       - bw-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mariadb-admin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: "10s"
+      timeout: "5s"
+      retries: 12
+      start_period: "30s"
     restart: "unless-stopped"
     networks:
       - bw-db
@@ -2282,9 +2661,14 @@ _DOCKER_ENV_SNAPSHOT=""
 _DOCKER_UPGRADE_SNAPSHOT=""
 _DOCKER_RECREATION_STARTED="no"
 
+# An upgrade or a same-version reconfiguration of a stack this script generated.
+_docker_stack_update_mode() {
+    [ "$UPGRADE_SCENARIO" = "yes" ] || [ "$DOCKER_RECONFIGURATION" = "yes" ]
+}
+
 # Keep originals until the first `up`: even a partial recreation may migrate the DB.
 _docker_snapshot_upgrade_files() {
-    [ "$UPGRADE_SCENARIO" = "yes" ] || return 0
+    _docker_stack_update_mode || return 0
     _DOCKER_UPGRADE_ENV_TARGET="$DOCKER_ENV_FILE"
     _DOCKER_UPGRADE_COMPOSE_TARGET="$DOCKER_COMPOSE_FILE"
     _DOCKER_UPGRADE_SNAPSHOT=$(mktemp -d /tmp/bw-upgrade.XXXXXX) || return 1
@@ -2351,7 +2735,7 @@ _docker_env_last_assignments() {
 _docker_capture_env_extras() {
     # Upgrades only. Overwriting an unrelated stack's .env must not inherit its
     # variables — those belong to somebody else's project, not to this one.
-    [ "$UPGRADE_SCENARIO" = "yes" ] || return 0
+    _docker_stack_update_mode || return 0
     [ -f "$DOCKER_ENV_FILE" ] || return 0
     _docker_env_last_assignments "$DOCKER_ENV_FILE" >/dev/null || return 1
     _DOCKER_ENV_SNAPSHOT=$(_bw_mk_secret_tmpfile) || return 1
@@ -2535,6 +2919,8 @@ show_docker_final_info() {
         echo "========================================="
         if [ "$UPGRADE_SCENARIO" = "yes" ]; then
             echo "  🐳 BunkerWeb Docker stack upgraded!"
+        elif [ "$DOCKER_RECONFIGURATION" = "yes" ]; then
+            echo "  🐳 BunkerWeb Docker stack reconfigured!"
         else
             echo "  🐳 BunkerWeb Docker stack is up!"
         fi
@@ -2617,6 +3003,10 @@ show_docker_final_info() {
                 echo "  🛡️  Put this API behind a BunkerWeb instance before exposing it publicly."
                 ;;
         esac
+        case "$INSTALL_TYPE" in
+            worker|scheduler) ;;
+            *) print_server_ip_note ;;
+        esac
         echo
         echo "  ⚙️  Manage the stack (run from $DOCKER_PROJECT_DIR):"
         echo "       docker compose ps           # status"
@@ -2643,6 +3033,10 @@ _docker_backup_file() {
     cp -p "$f" "$bak" 2>/dev/null || cp "$f" "$bak"
     chmod 600 "$bak" 2>/dev/null || true
     print_warning "Backed up existing $(basename "$f") to $(basename "$bak")"
+    # The copy keeps what the file held before this run, passwords and DATABASE_URI included (mode 0600).
+    case "$(basename "$f")" in
+        .env) print_warning "$(basename "$bak") still holds the previous DATABASE_URI and passwords: remove it (shred -u) once the new configuration works." ;;
+    esac
 }
 
 # Guard against clobbering an existing stack in the target directory.
@@ -2657,7 +3051,7 @@ _docker_check_existing() {
     # are backed up either way; what is decided here is whether the compose file
     # gets regenerated from the current template or preserved as the operator
     # left it. .env is always rebuilt, with hand-added keys carried over.
-    if [ "$UPGRADE_SCENARIO" = "yes" ]; then
+    if _docker_stack_update_mode; then
         _docker_backup_file "$DOCKER_ENV_FILE"
         if [ -L "$DOCKER_COMPOSE_FILE" ]; then
             DOCKER_COMPOSE_RENDER_MODE="preserve"
@@ -2724,6 +3118,20 @@ _skip_backup_for_type() {
     esac
 }
 
+# The pre-upgrade backup directory: private (0700) and owned by this user, never one somebody else prepared.
+# Default: a fresh mktemp -d under /var/tmp, whose name cannot be guessed or pre-created. An operator-chosen path is
+# created if missing and must then be a real directory (no link: chmod would follow it) owned by this user.
+_docker_prepare_backup_dir() {
+    if [ -z "$BACKUP_DIRECTORY" ]; then
+        BACKUP_DIRECTORY=$(mktemp -d "/var/tmp/bunkerweb-backup-$(date +%Y%m%d-%H%M%S).XXXXXX" 2>/dev/null) || return 1
+        return 0
+    fi
+    mkdir -p -- "$BACKUP_DIRECTORY" 2>/dev/null || return 1
+    [ -d "$BACKUP_DIRECTORY" ] && [ ! -L "$BACKUP_DIRECTORY" ] || return 1
+    [ "$(stat -c %u -- "$BACKUP_DIRECTORY" 2>/dev/null)" = "$(id -u)" ] || return 1
+    chmod 700 -- "$BACKUP_DIRECTORY"
+}
+
 # Pre-upgrade database backup for a Docker stack — the counterpart of
 # perform_upgrade_backup() on the Linux side. Runs bwcli inside the scheduler
 # container and copies the archive out onto the host.
@@ -2757,12 +3165,10 @@ _docker_upgrade_backup() {
         exit 1
     fi
 
-    [ -z "$BACKUP_DIRECTORY" ] && BACKUP_DIRECTORY="/var/tmp/bunkerweb-backup-$(date +%Y%m%d-%H%M%S)"
-    mkdir -p "$BACKUP_DIRECTORY" 2>/dev/null || {
-        print_error "Unable to create backup directory $BACKUP_DIRECTORY."
+    _docker_prepare_backup_dir || {
+        print_error "Unable to create backup directory ${BACKUP_DIRECTORY:-under /var/tmp}: it must be a real directory owned by the user running the installer, not a link."
         exit 1
     }
-    chmod 700 "$BACKUP_DIRECTORY" 2>/dev/null || true
     print_step "💾 Creating pre-upgrade backup in $BACKUP_DIRECTORY"
 
     # -d is mandatory and BACKUP_DIRECTORY must NOT be exported into the
@@ -2837,6 +3243,8 @@ docker_install_flow() {
 
     if [ "$UPGRADE_SCENARIO" = "yes" ]; then
         print_step "🐳 Upgrading the BunkerWeb Docker stack in $DOCKER_PROJECT_DIR"
+    elif [ "$DOCKER_RECONFIGURATION" = "yes" ]; then
+        print_step "🐳 Applying the new TOTP_ENCRYPTION_KEYS in $DOCKER_PROJECT_DIR"
     else
         print_step "🐳 Generating the BunkerWeb Docker stack in $DOCKER_PROJECT_DIR"
     fi
@@ -2889,9 +3297,11 @@ docker_install_flow() {
     # No --remove-orphans: a topology change is already gated behind
     # --force-type-change, and running it with a mismatched project name would
     # remove containers this stack does not own.
-    local _verified=yes _timed_out=no _rc=0
+    local _verified=yes _timed_out=no _rc=0 _up_args=(up -d)
+    # A reconfiguration changes no image: never pull, recreate only what the new environment touches.
+    [ "$DOCKER_RECONFIGURATION" != "yes" ] || _up_args+=(--pull never)
     _DOCKER_RECREATION_STARTED=yes
-    if ! _docker_compose up -d; then
+    if ! _docker_compose "${_up_args[@]}"; then
         _verified=no
     else
         wait_for_docker_stack_ready || _rc=$?
@@ -2933,31 +3343,41 @@ docker_install_flow() {
     fi
 }
 
-# Generate a URL-safe random secret of N characters (default 32).
+# Generate a URL-safe random secret of N characters (default 32), all in [A-Za-z0-9].
+# tr drops the "+", "/" and "=" of openssl's base64, so that output can fall short of N; a short
+# result goes on to the next source instead of being returned (the web UI drops a
+# TOTP_ENCRYPTION_KEYS entry that is not exactly 43 characters long). When neither openssl nor
+# /dev/urandom supplies N characters it fails with nothing on stdout: never derive a secret from
+# the clock. Callers: VAR=$(generate_secret N) || secret_generation_failed
 generate_secret() {
     local length="${1:-32}"
     local out=""
 
     if command -v openssl >/dev/null 2>&1; then
-        out=$(openssl rand -base64 48 2>/dev/null | tr -dc 'A-Za-z0-9' | head -c "$length")
+        out=$(openssl rand -base64 $((length * 2)) 2>/dev/null | tr -dc 'A-Za-z0-9' | head -c "$length")
     fi
 
-    if [ -z "$out" ] && [ -r /dev/urandom ]; then
+    if [ "${#out}" -lt "$length" ] && [ -r /dev/urandom ]; then
         out=$(LC_ALL=C tr -dc 'A-Za-z0-9' < /dev/urandom | head -c "$length")
     fi
 
-    if [ -z "$out" ]; then
-        # Last-resort: no /dev/urandom, no openssl.
-        out=$(date +%s%N | sha256sum 2>/dev/null | head -c "$length")
-    fi
+    [ "${#out}" -ge "$length" ] || return 1
 
     printf '%s' "$out"
+}
+
+# Stop the run when generate_secret failed. An exit inside $(...) would only leave the subshell,
+# so each caller checks the status and calls this.
+secret_generation_failed() {
+    print_error "Cannot generate a random secret: neither openssl nor /dev/urandom returned enough data."
+    print_error "Install openssl or make /dev/urandom readable, then re-run."
+    exit 1
 }
 
 # Generates a UI admin password matching the UI regex (≥8, lower/upper/digit/special): 18 + Aa1!.
 generate_ui_admin_password() {
     local base
-    base=$(generate_secret 18)
+    base=$(generate_secret 18) || return 1
     printf '%sAa1!' "$base"
 }
 
@@ -2973,6 +3393,8 @@ validate_ui_admin_password() {
     [[ "$pw" =~ [A-Z] ]] || return 1
     [[ "$pw" =~ [0-9] ]] || return 1
     [[ "$pw" =~ [^A-Za-z0-9] ]] || return 1
+    # CR/LF would split the line-oriented files the password is written to.
+    [[ "$pw" == *$'\n'* || "$pw" == *$'\r'* ]] && return 1
     return 0
 }
 
@@ -2988,6 +3410,8 @@ validate_db_password() {
     if [[ "$pw" == *\'* ]] || [[ "$pw" == *\"* ]] || [[ "$pw" == *\\* ]] || [[ "$pw" == *\`* ]]; then
         return 1
     fi
+    # CR/LF would split the line-oriented files the password is written to.
+    [[ "$pw" == *$'\n'* || "$pw" == *$'\r'* ]] && return 1
     return 0
 }
 
@@ -3177,7 +3601,7 @@ write_default_variables_env_template() {
 # The IS_LOADING flag is managed automatically by the deb/rpm postinstall
 # and the wizard; do not pre-seed it here.
 SERVER_NAME=
-DNS_RESOLVERS=9.9.9.9 149.112.112.112 8.8.8.8 8.8.4.4
+DNS_RESOLVERS=86.54.11.100 86.54.11.200 1.1.1.1 1.0.0.1
 HTTP_PORT=80
 HTTPS_PORT=443
 API_LISTEN_IP=127.0.0.1
@@ -3507,18 +3931,18 @@ _docker_ask_admin() {
                     "Web UI admin password (leave empty to auto-generate):") \
                     || UI_ADMIN_PASSWORD_INPUT=""
                 if [ -z "$UI_ADMIN_PASSWORD_INPUT" ]; then
-                    UI_ADMIN_PASSWORD_INPUT=$(generate_ui_admin_password)
+                    UI_ADMIN_PASSWORD_INPUT=$(generate_ui_admin_password) || secret_generation_failed
                     break
                 fi
                 if validate_ui_admin_password "$UI_ADMIN_PASSWORD_INPUT" \
                     && validate_docker_env_value "$UI_ADMIN_PASSWORD_INPUT"; then
                     break
                 fi
-                tui_msgbox "Invalid Password" "Need 8+ chars with a lowercase, uppercase, digit and special character — and no '\$', single quote or backslash."
+                tui_msgbox "Invalid Password" "Need 8+ chars with a lowercase, uppercase, digit and special character — and no '\$', quote, backslash, ' #' (a space then #) or leading/trailing space."
                 UI_ADMIN_PASSWORD_INPUT=""
             done
         else
-            UI_ADMIN_PASSWORD_INPUT=$(generate_ui_admin_password)
+            UI_ADMIN_PASSWORD_INPUT=$(generate_ui_admin_password) || secret_generation_failed
         fi
     fi
 }
@@ -3527,7 +3951,7 @@ _docker_ask_admin() {
 _docker_ask_db_password() {
     [ -n "$DOCKER_DB_PASSWORD_GENERATED" ] && return 0
     if [ "$INTERACTIVE_MODE" != "yes" ]; then
-        DOCKER_DB_PASSWORD_GENERATED=$(generate_secret 32)
+        DOCKER_DB_PASSWORD_GENERATED=$(generate_secret 32) || secret_generation_failed
         return 0
     fi
     while true; do
@@ -3535,7 +3959,7 @@ _docker_ask_db_password() {
             "MariaDB password for the 'bunkerweb' user (leave empty to auto-generate):") \
             || DOCKER_DB_PASSWORD_GENERATED=""
         if [ -z "$DOCKER_DB_PASSWORD_GENERATED" ]; then
-            DOCKER_DB_PASSWORD_GENERATED=$(generate_secret 32)
+            DOCKER_DB_PASSWORD_GENERATED=$(generate_secret 32) || secret_generation_failed
             break
         fi
         if validate_db_password "$DOCKER_DB_PASSWORD_GENERATED" \
@@ -3652,20 +4076,78 @@ _docker_ask_api_creds() {
                     "FastAPI admin password (leave empty to auto-generate):") \
                     || API_PASSWORD_INPUT=""
                 if [ -z "$API_PASSWORD_INPUT" ]; then
-                    API_PASSWORD_INPUT=$(generate_ui_admin_password)
+                    API_PASSWORD_INPUT=$(generate_ui_admin_password) || secret_generation_failed
                     break
                 fi
                 if validate_ui_admin_password "$API_PASSWORD_INPUT" \
                     && validate_docker_env_value "$API_PASSWORD_INPUT"; then
                     break
                 fi
-                tui_msgbox "Invalid Password" "Need 8+ chars with a lowercase, uppercase, digit and special character — and no '\$', single quote or backslash."
+                tui_msgbox "Invalid Password" "Need 8+ chars with a lowercase, uppercase, digit and special character — and no '\$', quote, backslash, ' #' (a space then #) or leading/trailing space."
                 API_PASSWORD_INPUT=""
             done
         else
-            API_PASSWORD_INPUT=$(generate_ui_admin_password)
+            API_PASSWORD_INPUT=$(generate_ui_admin_password) || secret_generation_failed
         fi
     fi
+}
+
+# Returns 1 only when the web UI certainly drops every key of $1 (src/ui/utils/gunicorn.conf.py, TOTP
+# steps 2 and 3); in any doubt it returns 0 and the value is kept, because replacing a working key breaks
+# existing two-factor enrolments. The UI strips the value, then parses it as JSON: a dict or list yields
+# keys only from string values, anything else that parses (number, true, false, null, NaN, Infinity) yields
+# none; a value that is not valid JSON is split with str.split() (Unicode whitespace). Keys of any other
+# length than 43 are dropped. Decision, in order:
+#   - exactly a JSON number                          -> certain reject (a 43-digit key is an int)
+#   - a byte outside printable ASCII and whitespace  -> uncertain, keep (Python splits on U+00A0, U+0085,
+#                                                       \x1c-\x1f ... and bash does not)
+#   - starts with [ or { after trimming              -> uncertain, keep (JSON or not, we do not parse it)
+#   - else split on ASCII whitespace: no token of exactly 43 characters -> certain reject, else keep
+# _docker_env_last_assignments refuses a quote in a .env value, so a loaded value is never a JSON string.
+# A value that parses as JSON and is not a number or a dict/list is shorter than 43 characters, so the
+# length rule rejects it as the UI does. No python3 or jq: a shell test is enough.
+_docker_totp_keys_usable() {
+    local LC_ALL=C _v="$1" _k
+    local -a _keys
+    _v="${_v#"${_v%%[![:space:]]*}"}"
+    _v="${_v%"${_v##*[![:space:]]}"}"
+    [[ "$_v" =~ ^-?(0|[1-9][0-9]*)(\.[0-9]+)?([eE][+-]?[0-9]+)?$ ]] && return 1
+    [[ "$_v" =~ [^[:print:][:space:]] ]] && return 0
+    case "$_v" in
+        '['*|'{'*) return 0 ;;
+    esac
+    IFS=$' \t\n\v\f\r' read -r -d '' -a _keys <<< "$_v" || true
+    for _k in "${_keys[@]}"; do
+        [ "${#_k}" -eq 43 ] && return 0
+    done
+    return 1
+}
+
+# 0 when this install type writes TOTP_ENCRYPTION_KEYS and the value loaded from an existing .env is
+# one the web UI would drop (an empty value is not repaired: the UI keeps its own keys then).
+_docker_totp_key_needs_repair() {
+    case "$INSTALL_TYPE" in full|manager|ui) ;; *) return 1 ;; esac
+    [ -n "$DOCKER_TOTP_KEY_GENERATED" ] && ! _docker_totp_keys_usable "$DOCKER_TOTP_KEY_GENERATED"
+}
+
+# Fill DOCKER_TOTP_KEY_GENERATED (full/manager/ui) with a 43-character key. A value loaded from
+# an existing .env that the web UI would drop is replaced: the UI would generate random keys
+# at every start and two-factor would break whenever bw-ui is recreated. A drawn key must be 43
+# characters of [A-Za-z0-9] and must not read as a JSON number (digits, or digits with an exponent):
+# otherwise it is drawn again.
+_docker_ensure_totp_key() {
+    local _i
+    if [ -n "$DOCKER_TOTP_KEY_GENERATED" ] && ! _docker_totp_keys_usable "$DOCKER_TOTP_KEY_GENERATED"; then
+        print_warning "The TOTP_ENCRYPTION_KEYS of the existing .env was not usable by the web UI (it needs keys of exactly 43 characters), so a new one was written. Users with two-factor enabled log in once with a recovery code and enrol again."
+        DOCKER_TOTP_KEY_GENERATED=""
+    fi
+    for _i in 1 2 3 4 5; do
+        [ -z "$DOCKER_TOTP_KEY_GENERATED" ] || break
+        DOCKER_TOTP_KEY_GENERATED=$(generate_secret 43) || secret_generation_failed
+        [[ "$DOCKER_TOTP_KEY_GENERATED" =~ ^[A-Za-z0-9]{43}$ && ! "$DOCKER_TOTP_KEY_GENERATED" =~ ^[0-9]+([eE][0-9]+)?$ ]] || DOCKER_TOTP_KEY_GENERATED=""
+    done
+    [ -n "$DOCKER_TOTP_KEY_GENERATED" ] || secret_generation_failed
+    return 0
 }
 
 # Pre-load secrets from an existing .env so a re-run keeps the values tied to
@@ -3922,6 +4404,16 @@ _docker_resolve_upgrade_scenario() {
     esac
 
     if [ "$_from_tag" = "$_to" ] && ! _docker_tag_is_floating "$DOCKER_IMAGE_TAG"; then
+        if _docker_totp_key_needs_repair; then
+            # Same version, but the key of the .env is one the web UI drops. Write the new key and
+            # recreate through the reconfiguration path: `up -d --pull never` recreates the
+            # services whose environment changed (bw-ui) and no image is pulled.
+            _docker_ensure_totp_key
+            DOCKER_PULL="no"
+            DOCKER_RECONFIGURATION="yes"
+            print_status "BunkerWeb ${_from} is already running in $DOCKER_PROJECT_DIR; applying the new TOTP_ENCRYPTION_KEYS."
+            return 0
+        fi
         print_status "BunkerWeb ${_from} is already running in $DOCKER_PROJECT_DIR."
         _docker_compose ps
         exit 0
@@ -4036,6 +4528,10 @@ ask_docker_preferences() {
         print_error "Invalid admin username '$UI_ADMIN_USERNAME_INPUT'."
         exit 1
     fi
+    # Compose trims an unquoted value anyway: do it here for the two host lists, where edge blanks are harmless,
+    # so that only the secrets and URIs are refused for them.
+    BUNKERWEB_INSTANCES_INPUT=$(printf '%s' "$BUNKERWEB_INSTANCES_INPUT" | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//')
+    MANAGER_IP_INPUT=$(printf '%s' "$MANAGER_IP_INPUT" | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//')
     # Every operator-supplied string that lands in the .env file must be safe.
     local _v
     for _v in "$UI_ADMIN_PASSWORD_INPUT" "$DOCKER_DB_PASSWORD_GENERATED" \
@@ -4044,7 +4540,7 @@ ask_docker_preferences() {
               "$BUNKERWEB_INSTANCES_INPUT" "$MANAGER_IP_INPUT" \
               "$DOCKER_API_URL"; do
         if [ -n "$_v" ] && ! validate_docker_env_value "$_v"; then
-            print_error "A supplied value contains a '\$', single quote or backslash, which the Docker .env file cannot carry safely."
+            print_error "A supplied value contains a '\$', a quote, a backslash, a carriage return or ' #' (a space then #), or starts or ends with a space, which the Docker .env file cannot carry safely."
             exit 1
         fi
     done
@@ -4054,14 +4550,14 @@ ask_docker_preferences() {
     # _docker_load_existing_env is kept, so a re-run does not rotate it).
     case "$INSTALL_TYPE" in
         full|manager|ui)
-            [ -z "$DOCKER_TOTP_KEY_GENERATED" ] && DOCKER_TOTP_KEY_GENERATED=$(generate_secret 64)
-            [ -z "$DOCKER_FLASK_SECRET_GENERATED" ] && DOCKER_FLASK_SECRET_GENERATED=$(generate_secret 48)
+            _docker_ensure_totp_key
+            [ -z "$DOCKER_FLASK_SECRET_GENERATED" ] && { DOCKER_FLASK_SECRET_GENERATED=$(generate_secret 48) || secret_generation_failed; }
             ;;
     esac
     # API_TOKEN: full generates its own (single host); manager/worker/scheduler
     # already have the operator-provided shared token; ui/api do not use one.
     if [ "$INSTALL_TYPE" = "full" ] && [ -z "$DOCKER_API_TOKEN_GENERATED" ]; then
-        DOCKER_API_TOKEN_GENERATED=$(generate_secret 48)
+        DOCKER_API_TOKEN_GENERATED=$(generate_secret 48) || secret_generation_failed
     fi
 }
 
@@ -4109,6 +4605,61 @@ _ask_install_type() {
         "scheduler" "Scheduler only" \
         "ui"        "Web UI only" \
         "api"       "API service only") || { print_error "Installation cancelled."; exit 1; }
+}
+
+# Ask which DNS providers to use (several allowed, plus a custom list) and set DNS_RESOLVERS_INPUT to their IPs
+# in list order, then the custom IPs, without duplicates. Nothing ticked re-asks; cancel keeps the default selection;
+# cancelling the custom input drops Custom.
+_ask_dns_resolvers() {
+    local _sel _tag _custom _ips _words
+    while true; do
+        if ! _sel=$(tui_checklist "DNS Resolvers" \
+            "Select the DNS providers BunkerWeb resolves names with:" \
+            "dns4eu cloudflare" \
+            dns4eu "DNS4EU (European public resolver)" \
+            quad9 "Quad9 (does not serve users in France)" \
+            cloudflare "Cloudflare" \
+            google "Google" \
+            custom "Custom (enter your own resolver IPs)"); then
+            DNS_RESOLVERS_INPUT="$DNS_DEFAULT_RESOLVERS"
+            return 0
+        fi
+        if [ -z "$_sel" ]; then
+            tui_msgbox "DNS Resolvers" "Select at least one DNS provider."
+            continue
+        fi
+        _ips=""
+        # No `read` loop here: the plain-read tui_input below must keep the real stdin.
+        for _tag in $_sel; do
+            case "$_tag" in
+                dns4eu)     _ips="${_ips:+$_ips }$DNS_DNS4EU_IPS" ;;
+                quad9)      _ips="${_ips:+$_ips }$DNS_QUAD9_IPS" ;;
+                cloudflare) _ips="${_ips:+$_ips }$DNS_CLOUDFLARE_IPS" ;;
+                google)     _ips="${_ips:+$_ips }$DNS_GOOGLE_IPS" ;;
+                custom)
+                    while true; do
+                        # Cancel drops Custom; an empty or blank answer asks again.
+                        _custom=$(tui_input "DNS Resolvers" \
+                            "Space-separated DNS resolver IPs:" "") || { _custom=""; break; }
+                        [ -n "${_custom//[[:space:]]/}" ] && break
+                        tui_msgbox "DNS Resolvers" \
+                            "DNS resolvers cannot be empty. Please enter at least one resolver."
+                    done
+                    _ips="${_ips:+$_ips }$_custom"
+                    ;;
+            esac
+        done
+        # Custom cancelled and nothing else ticked: ask again.
+        [ -n "${_ips//[[:space:]]/}" ] || continue
+        # settings.json rejects a leading space and repeated entries: split on blanks, keep the first occurrence.
+        read -ra _words <<< "$_ips"
+        _ips=""
+        for _tag in "${_words[@]}"; do
+            case " $_ips " in *" $_tag "*) ;; *) _ips="${_ips:+$_ips }$_tag" ;; esac
+        done
+        DNS_RESOLVERS_INPUT="$_ips"
+        return 0
+    done
 }
 
 ask_user_preferences() {
@@ -4191,20 +4742,8 @@ ask_user_preferences() {
         # Ask about custom DNS resolvers for full, manager, or worker installations
         if [[ "$INSTALL_TYPE" = "full" || "$INSTALL_TYPE" = "manager" || "$INSTALL_TYPE" = "worker" ]] && [ -z "$DNS_RESOLVERS_INPUT" ]; then
             tui_section "🔍 DNS Resolvers Configuration" \
-                "Default: 9.9.9.9 149.112.112.112 8.8.8.8 8.8.4.4 (Quad9 and Google DNS)"
-            if tui_yesno "DNS Resolvers" "Use custom DNS resolvers?" "no"; then
-                while true; do
-                    DNS_RESOLVERS_INPUT=$(tui_input "DNS Resolvers" \
-                        "Space-separated DNS resolver IPs:" "") || DNS_RESOLVERS_INPUT=""
-                    if [ -n "$DNS_RESOLVERS_INPUT" ]; then
-                        break
-                    fi
-                    tui_msgbox "DNS Resolvers" \
-                        "DNS resolvers cannot be empty. Please enter at least one resolver."
-                done
-            else
-                DNS_RESOLVERS_INPUT="9.9.9.9 149.112.112.112 8.8.8.8 8.8.4.4"
-            fi
+                "Default: $DNS_DEFAULT_RESOLVERS (DNS4EU and Cloudflare)"
+            _ask_dns_resolvers
         fi
 
         # Ask about internal API HTTPS communication for full, manager, or worker installations
@@ -4658,7 +5197,7 @@ Leave the password empty to auto-generate a strong random one
                         done
                         # Empty after the loop → auto-generate now (works for loopback too).
                         if [ -z "$REDIS_REQUIREPASS_LOCAL" ]; then
-                            REDIS_REQUIREPASS_LOCAL=$(generate_secret 32)
+                            REDIS_REQUIREPASS_LOCAL=$(generate_secret 32) || secret_generation_failed
                             REDIS_PASSWORD_GENERATED="$REDIS_REQUIREPASS_LOCAL"
                         fi
                     else
@@ -5367,11 +5906,11 @@ check_supported_os() {
             NGINX_VERSION="${_nginx_base}-1~$DISTRO_CODENAME"
             ;;
         "fedora")
-            if [[ "$DISTRO_VERSION" != "43" && "$DISTRO_VERSION" != "44" ]]; then
-                print_warning "Only Fedora 43 and 44 are officially supported"
+            if [[ "$DISTRO_VERSION" != "44" ]]; then
+                print_warning "Only Fedora 44 is officially supported"
                 if [ "$FORCE_INSTALL" != "yes" ] && [ "$INTERACTIVE_MODE" = "yes" ]; then
                     if ! tui_yesno "Unsupported OS" \
-                        "Only Fedora 43 and 44 are officially supported (detected: $DISTRO_VERSION).\nContinue anyway?" "no"; then
+                        "Only Fedora 44 is officially supported (detected: $DISTRO_VERSION).\nContinue anyway?" "no"; then
                         exit 1
                     fi
                 fi
@@ -5393,7 +5932,7 @@ check_supported_os() {
             ;;
         *)
             print_error "Unsupported operating system: $DISTRO_ID"
-            print_error "Supported distributions: Debian 12/13, Ubuntu 22.04/24.04/26.04, Fedora 43/44, RHEL/CentOS/Rocky/AlmaLinux 8/9/10"
+            print_error "Supported distributions: Debian 12/13, Ubuntu 22.04/24.04/26.04, Fedora 44, RHEL/CentOS/Rocky/AlmaLinux 8/9/10"
             exit 1
             ;;
     esac
@@ -5403,7 +5942,7 @@ check_ports() {
     # On an upgrade the ports are bound by the stack being upgraded, so the
     # "conflict" is our own listener. Warning about it — and, interactively,
     # offering to abort with a default of "no" — would be pure noise.
-    if [ "$UPGRADE_SCENARIO" = "yes" ]; then
+    if [ "$UPGRADE_SCENARIO" = "yes" ] || [ "$DOCKER_RECONFIGURATION" = "yes" ]; then
         return 0
     fi
     if [[ "$INSTALL_TYPE" == "full" || "$INSTALL_TYPE" == "worker" || "$DOCKER_MODE" == "yes" || -z "$INSTALL_TYPE" ]]; then
@@ -5604,12 +6143,20 @@ is_loopback_or_link_local_ipv4() {
     return 1
 }
 
+# Split "$1" on whitespace into the array named "$2". Unlike `for w in $x`, never glob-expands.
+_split_words() {
+    local -n __words="$2"
+    local IFS=$' \t\n'
+    read -rd '' -a __words <<< "$1" || true
+}
+
 # First IPv4 from a whitespace-separated list.
 extract_first_ipv4() {
-    local input="$1"
     local token
+    local -a tokens
 
-    for token in $input; do
+    _split_words "$1" tokens
+    for token in "${tokens[@]}"; do
         if [[ $token =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]]; then
             echo "$token"
             return 0
@@ -5670,16 +6217,21 @@ get_primary_ipv4() {
     local addr_output=""
     local prev=""
     local token=""
+    local -a tokens
     local line=""
     local candidate=""
+    local iface=""
+    local have_ip=no
+    command -v ip >/dev/null 2>&1 && have_ip=yes
 
     # Ask the kernel for the source addr it'd use to reach TEST-NET-1 (RFC 5737, 192.0.2.0/24, reserved).
     # Pure routing lookup — no packet sent. Honours policy routing/VRFs.
-    if command -v ip >/dev/null 2>&1; then
+    if [ "$have_ip" = yes ]; then
         route_output=$(ip -4 route get 192.0.2.1 2>/dev/null || true)
         if [ -n "$route_output" ]; then
             prev=""
-            for token in $route_output; do
+            _split_words "$route_output" tokens
+            for token in "${tokens[@]}"; do
                 if [ "$prev" = "src" ]; then
                     candidate="$token"
                     if _looks_like_ipv4 "$candidate" && ! is_loopback_or_link_local_ipv4 "$candidate"; then
@@ -5692,14 +6244,15 @@ get_primary_ipv4() {
         fi
     fi
 
-    if command -v ip >/dev/null 2>&1; then
+    if [ "$have_ip" = yes ]; then
         route_output=$(ip -4 route show default 2>/dev/null || true)
         if [ -z "$route_output" ]; then
             route_output=$(ip route show default 2>/dev/null || true)
         fi
         if [ -n "$route_output" ]; then
             prev=""
-            for token in $route_output; do
+            _split_words "$route_output" tokens
+            for token in "${tokens[@]}"; do
                 if [ "$prev" = "src" ]; then
                     candidate="$token"
                     if is_private_ipv4 "$candidate"; then
@@ -5712,10 +6265,12 @@ get_primary_ipv4() {
         fi
     fi
 
-    if [ -z "$primary_ip" ] && command -v hostname >/dev/null 2>&1; then
+    # `hostname -I` carries no interface names, so it cannot skip bridges: only without `ip`.
+    if [ -z "$primary_ip" ] && [ "$have_ip" = no ] && command -v hostname >/dev/null 2>&1; then
         host_output=$(hostname -I 2>/dev/null || true)
         if [ -n "$host_output" ]; then
-            for token in $host_output; do
+            _split_words "$host_output" tokens
+            for token in "${tokens[@]}"; do
                 if _looks_like_ipv4 "$token" && is_private_ipv4 "$token"; then
                     primary_ip="$token"
                     break
@@ -5724,15 +6279,16 @@ get_primary_ipv4() {
         fi
     fi
 
-    if [ -z "$primary_ip" ] && command -v ip >/dev/null 2>&1; then
+    if [ -z "$primary_ip" ] && [ "$have_ip" = yes ]; then
         addr_output=$(ip -4 addr show scope global 2>/dev/null || true)
         if [ -n "$addr_output" ]; then
             while IFS= read -r line; do
                 case "$line" in
                     *inet\ *)
+                        iface=${line##* }
                         line=${line#*inet }
                         candidate=${line%%/*}
-                        if _looks_like_ipv4 "$candidate" && is_private_ipv4 "$candidate"; then
+                        if _looks_like_ipv4 "$candidate" && is_private_ipv4 "$candidate" && ! is_virtual_interface "$iface"; then
                             primary_ip="$candidate"
                             break
                         fi
@@ -5743,14 +6299,15 @@ get_primary_ipv4() {
     fi
 
     # Fallback: no RFC1918 — accept any non-loopback/non-link-local (cloud public-only VMs).
-    if [ -z "$primary_ip" ] && command -v ip >/dev/null 2>&1; then
+    if [ -z "$primary_ip" ] && [ "$have_ip" = yes ]; then
         prev=""
         route_output=$(ip -4 route show default 2>/dev/null || true)
         if [ -z "$route_output" ]; then
             route_output=$(ip route show default 2>/dev/null || true)
         fi
         if [ -n "$route_output" ]; then
-            for token in $route_output; do
+            _split_words "$route_output" tokens
+            for token in "${tokens[@]}"; do
                 if [ "$prev" = "src" ]; then
                     candidate="$token"
                     if _looks_like_ipv4 "$candidate" && ! is_loopback_or_link_local_ipv4 "$candidate"; then
@@ -5768,9 +6325,10 @@ get_primary_ipv4() {
                 while IFS= read -r line; do
                     case "$line" in
                         *inet\ *)
+                            iface=${line##* }
                             line=${line#*inet }
                             candidate=${line%%/*}
-                            if _looks_like_ipv4 "$candidate" && ! is_loopback_or_link_local_ipv4 "$candidate"; then
+                            if _looks_like_ipv4 "$candidate" && ! is_loopback_or_link_local_ipv4 "$candidate" && ! is_virtual_interface "$iface"; then
                                 primary_ip="$candidate"
                                 break
                             fi
@@ -5781,10 +6339,11 @@ get_primary_ipv4() {
         fi
     fi
 
-    if [ -z "$primary_ip" ] && command -v hostname >/dev/null 2>&1; then
+    if [ -z "$primary_ip" ] && [ "$have_ip" = no ] && command -v hostname >/dev/null 2>&1; then
         host_output=$(hostname -I 2>/dev/null || true)
         if [ -n "$host_output" ]; then
-            for token in $host_output; do
+            _split_words "$host_output" tokens
+            for token in "${tokens[@]}"; do
                 if _looks_like_ipv4 "$token" && ! is_loopback_or_link_local_ipv4 "$token"; then
                     primary_ip="$token"
                     break
@@ -5796,58 +6355,38 @@ get_primary_ipv4() {
     echo "$primary_ip"
 }
 
-# Enumerate global-scope IPv4s with iface names ("<ip> <iface>" per line, kernel primary first).
-enumerate_global_ipv4_candidates() {
-    local addr_output line ip iface kernel_choice=""
-
-    if command -v ip >/dev/null 2>&1; then
-        addr_output=$(ip -4 addr show scope global 2>/dev/null || true)
-    fi
-    if [ -z "$addr_output" ]; then
-        return 0
-    fi
-
-    kernel_choice=$(get_primary_ipv4)
-
-    if [ -n "$kernel_choice" ]; then
-        while IFS= read -r line; do
-            case "$line" in
-                *inet\ *)
-                    ip=${line#*inet }
-                    ip=${ip%%/*}
-                    iface=${line##* }
-                    if [ "$ip" = "$kernel_choice" ]; then
-                        printf '%s %s\n' "$ip" "$iface"
-                        break
-                    fi
-                    ;;
-            esac
-        done <<< "$addr_output"
-    fi
-
-    while IFS= read -r line; do
-        case "$line" in
-            *inet\ *)
-                ip=${line#*inet }
-                ip=${ip%%/*}
-                iface=${line##* }
-                if _looks_like_ipv4 "$ip" \
-                   && ! is_loopback_or_link_local_ipv4 "$ip" \
-                   && [ "$ip" != "$kernel_choice" ]; then
-                    printf '%s %s\n' "$ip" "$iface"
-                fi
-                ;;
-        esac
-    done <<< "$addr_output"
+# Container and virtual bridge interfaces: no client reaches the host through them, so get_primary_ipv4's
+# fallbacks skip them.
+is_virtual_interface() {
+    case "$1" in
+        docker*|br-*|veth*|virbr*|cni*|flannel*|cali*|vxlan*|podman*|lxdbr*|incusbr*|lxc*|kube-ipvs*|kube-bridge*|cilium_*|tunl*|weave*|nodelocaldns*|vmnet*|vboxnet*) return 0 ;;
+    esac
+    return 1
 }
 
-# Decide IP for post-install "Next steps" URLs. Precedence:
-#   1. --server-ip / $SERVER_IP_INPUT
-#   2. Single global IPv4 → use silently
-#   3. None → empty (placeholder)
-#   4. Multiple + non-interactive → kernel primary
-#   5. Multiple + interactive → menu with kernel primary preselected
-# Output in $RESOLVED_SERVER_IP (global; menu prompts stay on stdout, not $(...) captured).
+# Static note under the summary URLs: which address they use and what to do when it is the wrong one.
+# Fresh first install only. Silent with --server-ip, after an upgrade, on a Docker reconfiguration and on the
+# native "already installed, show status" screen (INSTALLED_VERSION is set only by check_existing_installation,
+# which neither a fresh nor a resumed install reaches with a VERSION file). Call after resolve_display_server_ip.
+print_server_ip_note() {
+    [ -z "${SERVER_IP_INPUT:-}" ] || return 0
+    [ "${UPGRADE_SCENARIO:-no}" != "yes" ] || return 0
+    [ "${DOCKER_RECONFIGURATION:-no}" != "yes" ] || return 0
+    [ -z "${INSTALLED_VERSION:-}" ] || return 0
+    echo
+    if [ -n "${RESOLVED_SERVER_IP:-}" ]; then
+        echo "  ℹ️  These URLs use ${RESOLVED_SERVER_IP}. If clients reach this server through another address (NAT, several interfaces),"
+        echo "     use that one, or rerun the installer with --server-ip <address>."
+    else
+        echo "  ℹ️  Replace your-server-ip with the address clients use to reach this server,"
+        echo "     or rerun the installer with --server-ip <address>."
+    fi
+}
+
+# Decide IP for post-install "Next steps" URLs. Never prompts. Precedence:
+#   1. --server-ip (IPv4 address or host name)
+#   2. Kernel primary IPv4 (empty → callers print a placeholder)
+# Output in $RESOLVED_SERVER_IP.
 resolve_display_server_ip() {
     RESOLVED_SERVER_IP=""
 
@@ -5857,66 +6396,19 @@ resolve_display_server_ip() {
         RESOLVED_SERVER_IP="$provided"
         return 0
     fi
-    # Non-IPv4 input (e.g. FQDN) — accept verbatim after trim + length sanity.
+    # Non-IPv4 input (e.g. FQDN) — accept after trim when it looks like a host name.
     if [ -n "$raw_input" ]; then
         local _trimmed="${raw_input#"${raw_input%%[![:space:]]*}"}"
         _trimmed="${_trimmed%"${_trimmed##*[![:space:]]}"}"
-        if [ -n "$_trimmed" ] && [ "${#_trimmed}" -le 253 ]; then
+        if [[ $_trimmed =~ ^[A-Za-z0-9.-]{1,253}$ ]]; then
             RESOLVED_SERVER_IP="$_trimmed"
             return 0
         fi
-        print_warning "--server-ip / SERVER_IP_INPUT '$raw_input' is empty after trimming or too long (>253 chars); using auto-detection."
+        # The value stays out of the message: print_warning runs `echo -e`, which would act on escapes in it.
+        print_warning "--server-ip is not a valid IPv4 address or host name (1-253 characters of A-Z a-z 0-9 . -); using auto-detection."
     fi
 
-    local kernel_choice
-    kernel_choice=$(get_primary_ipv4)
-
-    local candidates=() count=0 line
-    while IFS= read -r line; do
-        [ -z "$line" ] && continue
-        candidates+=("$line")
-        count=$((count + 1))
-    done < <(enumerate_global_ipv4_candidates)
-
-    if [ "$count" -le 1 ] || [ "$INTERACTIVE_MODE" != "yes" ]; then
-        RESOLVED_SERVER_IP="$kernel_choice"
-        return 0
-    fi
-
-    tui_section "🌐 Server IP for the post-install URLs"
-
-    # Build tui_menu args: one tag per IP (tag IS the answer), plus "__manual__" fallback.
-    local menu_args=() ip iface default_tag=""
-    local i=0
-    for line in "${candidates[@]}"; do
-        ip=${line%% *}
-        iface=${line##* }
-        [ "$i" -eq 0 ] && default_tag="$ip"
-        if [ "$i" -eq 0 ]; then
-            menu_args+=("$ip" "$ip on $iface (default)")
-        else
-            menu_args+=("$ip" "$ip on $iface")
-        fi
-        i=$((i + 1))
-    done
-    menu_args+=("__manual__" "Enter manually")
-
-    local picked manual_ip=""
-    picked=$(tui_menu "Server IP" \
-        "Multiple IPv4 addresses detected. Select the one clients will use to reach this server:" \
-        "$default_tag" "${menu_args[@]}") || picked="$default_tag"
-
-    if [ "$picked" = "__manual__" ]; then
-        # ESC out → fall back to kernel choice rather than die.
-        if prompt_for_local_ipv4 manual_ip; then
-            RESOLVED_SERVER_IP="$manual_ip"
-        else
-            print_warning "Manual IP entry cancelled; using detected $default_tag."
-            RESOLVED_SERVER_IP="$default_tag"
-        fi
-    else
-        RESOLVED_SERVER_IP="$picked"
-    fi
+    RESOLVED_SERVER_IP=$(get_primary_ipv4)
     return 0
 }
 
@@ -6292,6 +6784,27 @@ _require_versioned_package() {
     esac
 }
 
+# Download and run the package repository setup script ($1 = deb|rpm) as root.
+# A fixed /tmp path lets a local user pre-create or swap it, so the script lives in a
+# private mktemp -d (0700) directory. A subshell keeps its traps from replacing the
+# installer's own EXIT/signal handlers; the directory is removed on success, failure
+# and interrupt.
+install_bunkerweb_repository() (
+    local repo_tmp
+    repo_tmp=$(mktemp -d /tmp/bunkerweb-repo.XXXXXX) || {
+        print_error "Could not create a private directory for the BunkerWeb repository setup."
+        exit 1
+    }
+    trap 'rm -rf -- "$repo_tmp"' EXIT
+    trap 'exit 1' HUP INT TERM
+
+    # TLS-pin + bounded timeouts (no hang on stalled CDN).
+    run_cmd curl --proto '=https' --tlsv1.2 --fail --silent --show-error \
+                 --connect-timeout 10 --max-time 60 -L \
+                 "https://repo.bunkerweb.io/install/script.$1.sh" -o "$repo_tmp/install.sh"
+    run_cmd bash "$repo_tmp/install.sh"
+)
+
 install_bunkerweb_debian() {
     _require_versioned_package
     print_step "Installing BunkerWeb on Debian/Ubuntu"
@@ -6300,12 +6813,7 @@ install_bunkerweb_debian() {
         export UI_WIZARD=no
     fi
 
-    # TLS-pin + bounded timeouts (no hang on stalled CDN).
-    run_cmd curl --proto '=https' --tlsv1.2 --fail --silent --show-error \
-                 --connect-timeout 10 --max-time 60 -L \
-                 https://repo.bunkerweb.io/install/script.deb.sh -o /tmp/bunkerweb-repo.sh
-    run_cmd bash /tmp/bunkerweb-repo.sh
-    run_cmd rm -f /tmp/bunkerweb-repo.sh
+    install_bunkerweb_repository deb
 
     run_cmd apt update
     run_cmd apt install -y --allow-downgrades "bunkerweb=$BUNKERWEB_VERSION"
@@ -6346,12 +6854,7 @@ install_bunkerweb_rpm() {
         export UI_WIZARD=no
     fi
 
-    # TLS-pin + bounded timeouts (no hang on stalled CDN).
-    run_cmd curl --proto '=https' --tlsv1.2 --fail --silent --show-error \
-                 --connect-timeout 10 --max-time 60 -L \
-                 https://repo.bunkerweb.io/install/script.rpm.sh -o /tmp/bunkerweb-repo.sh
-    run_cmd bash /tmp/bunkerweb-repo.sh
-    run_cmd rm -f /tmp/bunkerweb-repo.sh
+    install_bunkerweb_repository rpm
 
     run_cmd dnf makecache
     run_cmd dnf install -y "bunkerweb-$BUNKERWEB_VERSION"
@@ -6715,7 +7218,7 @@ install_redis() {
         # Non-interactive fallback only — the interactive prompt sets
         # REDIS_REQUIREPASS_LOCAL itself (and its own REDIS_PASSWORD_GENERATED).
         if [ "$bind_addr" != "127.0.0.1" ] && [ -z "$REDIS_REQUIREPASS_LOCAL" ] && [ "$REDIS_AUTOPASS" = "yes" ]; then
-            REDIS_REQUIREPASS_LOCAL=$(generate_secret 32)
+            REDIS_REQUIREPASS_LOCAL=$(generate_secret 32) || secret_generation_failed
             REDIS_PASSWORD_GENERATED="$REDIS_REQUIREPASS_LOCAL"
         fi
 
@@ -6868,7 +7371,7 @@ ensure_job_broker() {
     # generate_secret is alnum-only, hence URL-safe by construction — that is why the
     # URL below needs no encoder. An operator-supplied password would: validate_redis_password()
     # rejects quotes/backslash/'#' but NOT the URL delimiters @ : / % ?
-    [ -n "$pw" ] || pw=$(generate_secret 32)
+    [ -n "$pw" ] || { pw=$(generate_secret 32) || secret_generation_failed; }
     [ -n "$port" ] || port=$(_broker_free_port "$BROKER_DEFAULT_PORT")
 
     ensure_config_file "$BROKER_CONF"
@@ -7122,6 +7625,18 @@ check_external_db() {
     return "$_rc"
 }
 
+# A real login over TCP with the credentials the bootstrap just created, the way the scheduler will connect.
+# check_external_db reads DB_EXTERNAL_ENGINE, DB_HOST_INPUT, DB_PORT_INPUT and DB_SSL_INPUT: scoped to this call.
+# Retries for a few seconds, a server that was just restarted or reloaded answers late. 0 also when the client is missing.
+_local_db_login_ok() {
+    local DB_EXTERNAL_ENGINE="$1" DB_HOST_INPUT="127.0.0.1" DB_PORT_INPUT="$2" DB_SSL_INPUT="no" _try
+    for _try in 1 2 3 4 5; do
+        check_external_db && return 0
+        sleep 1
+    done
+    return 1
+}
+
 # Local MariaDB + BunkerWeb-ready database/user.
 install_mariadb() {
     echo
@@ -7179,7 +7694,7 @@ EOF
     done
 
     if [ -z "$DB_PASSWORD_INPUT" ]; then
-        DB_PASSWORD_INPUT=$(generate_secret 32)
+        DB_PASSWORD_INPUT=$(generate_secret 32) || secret_generation_failed
         DB_PASSWORD_GENERATED="$DB_PASSWORD_INPUT"
     fi
 
@@ -7191,7 +7706,7 @@ EOF
     fi
 
     print_status "Bootstrapping MariaDB database and user"
-    "$mariadb_bin" -u root <<SQL
+    "$mariadb_bin" -u root <<SQL || { print_error "The MariaDB bootstrap (database, user, grants) failed."; return 1; }
 CREATE DATABASE IF NOT EXISTS \`${DB_NAME_INPUT}\` CHARACTER SET utf8mb4;
 CREATE USER IF NOT EXISTS '${DB_USER_INPUT}'@'127.0.0.1' IDENTIFIED BY '${DB_PASSWORD_INPUT}';
 ALTER USER '${DB_USER_INPUT}'@'127.0.0.1' IDENTIFIED BY '${DB_PASSWORD_INPUT}';
@@ -7211,10 +7726,53 @@ SQL
     # Pick up our snippet.
     run_cmd systemctl restart mariadb
 
+    # The SQL above exiting 0 is not the proof: log in with the new credentials, as the scheduler will.
+    if ! _local_db_login_ok mariadb 3306; then
+        print_error "MariaDB is installed, but the user ${DB_USER_INPUT} cannot log in to ${DB_NAME_INPUT} on 127.0.0.1:3306."
+        return 1
+    fi
+
     echo
     echo -e "${GREEN}MariaDB installed and bootstrapped${NC}"
     echo -e "${BLUE}========================================${NC}"
     return 0
+}
+
+# Replace $2 with the content of $1 without ever exposing a truncated $2: the copy is written to a temp file in the same
+# directory (same filesystem, so the rename is atomic), given $2's owner, group, mode and, when SELinux is on, its exact
+# context, then renamed over it. Any failure, a context that cannot be copied included, leaves $2 untouched and removes the temp file.
+_atomic_replace_file() {
+    local src="$1" dest="$2" _new _selinux=0
+    if command -v selinuxenabled >/dev/null 2>&1; then
+        selinuxenabled && _selinux=1
+    elif command -v getenforce >/dev/null 2>&1 && [ "$(getenforce 2>/dev/null)" != "Disabled" ]; then
+        _selinux=1
+    fi
+    _new=$(mktemp "${dest}.bw-new.XXXXXX") || return 1
+    if cat "$src" > "$_new" \
+        && chown --reference="$dest" "$_new" \
+        && chmod --reference="$dest" "$_new"; then
+        if [ "$_selinux" = 1 ]; then
+            # No restorecon afterwards: it would swap a custom label for the policy default.
+            local _ctx_dest="" _ctx_new=""
+            if chcon --reference="$dest" "$_new" 2>/dev/null; then
+                _ctx_dest=$(stat -c %C "$dest" 2>/dev/null) || _ctx_dest=""
+                _ctx_new=$(stat -c %C "$_new" 2>/dev/null) || _ctx_new=""
+            fi
+            # Both reads must succeed and give a user:role:type[:level] label, else two failed reads would compare equal.
+            case "$_ctx_dest" in ?*:?*:?*) ;; *) _ctx_dest="" ;; esac
+            if [ -z "$_ctx_dest" ] || [ "$_ctx_dest" != "$_ctx_new" ]; then
+                rm -f "$_new"
+                print_error "SELinux is enabled and the context of $dest could not be read and copied to its replacement."
+                return 1
+            fi
+        fi
+        if mv -f "$_new" "$dest"; then
+            return 0
+        fi
+    fi
+    rm -f "$_new"
+    return 1
 }
 
 # Local PostgreSQL + BunkerWeb-ready database/user.
@@ -7255,7 +7813,7 @@ install_postgresql() {
     done
 
     if [ -z "$DB_PASSWORD_INPUT" ]; then
-        DB_PASSWORD_INPUT=$(generate_secret 32)
+        DB_PASSWORD_INPUT=$(generate_secret 32) || secret_generation_failed
         DB_PASSWORD_GENERATED="$DB_PASSWORD_INPUT"
     fi
 
@@ -7266,27 +7824,50 @@ install_postgresql() {
     local user_exists db_exists
     user_exists=$(sudo -u postgres psql -tAc "SELECT 1 FROM pg_roles WHERE rolname='${DB_USER_INPUT}'" 2>/dev/null || true)
     if [ "$user_exists" != "1" ]; then
-        sudo -u postgres psql <<SQL
+        sudo -u postgres psql <<SQL || { print_error "Creating the PostgreSQL role ${DB_USER_INPUT} failed."; return 1; }
 CREATE ROLE "${DB_USER_INPUT}" LOGIN PASSWORD '${DB_PASSWORD_INPUT}';
 SQL
     else
-        sudo -u postgres psql <<SQL
+        sudo -u postgres psql <<SQL || { print_error "Updating the PostgreSQL role ${DB_USER_INPUT} failed."; return 1; }
 ALTER ROLE "${DB_USER_INPUT}" WITH LOGIN PASSWORD '${DB_PASSWORD_INPUT}';
 SQL
     fi
 
     db_exists=$(sudo -u postgres psql -tAc "SELECT 1 FROM pg_database WHERE datname='${DB_NAME_INPUT}'" 2>/dev/null || true)
     if [ "$db_exists" != "1" ]; then
-        sudo -u postgres psql -c "CREATE DATABASE \"${DB_NAME_INPUT}\" OWNER \"${DB_USER_INPUT}\";"
+        sudo -u postgres psql -c "CREATE DATABASE \"${DB_NAME_INPUT}\" OWNER \"${DB_USER_INPUT}\";" \
+            || { print_error "Creating the PostgreSQL database ${DB_NAME_INPUT} failed."; return 1; }
     fi
 
-    # Ensure pg_hba.conf allows md5 from 127.0.0.1/32 for our user.
-    local pg_hba
-    pg_hba=$(sudo -u postgres psql -tAc 'SHOW hba_file' 2>/dev/null || true)
-    if [ -n "$pg_hba" ] && [ -f "$pg_hba" ]; then
-        if ! grep -qE "^[^#]*${DB_USER_INPUT}[[:space:]]+127\\.0\\.0\\.1/32" "$pg_hba"; then
-            printf '\nhost    %s    %s    127.0.0.1/32    md5\n' "$DB_NAME_INPUT" "$DB_USER_INPUT" >> "$pg_hba"
-            run_cmd systemctl reload postgresql
+    # PostgreSQL applies the FIRST pg_hba.conf line that matches. The RHEL family ships
+    # `host all all 127.0.0.1/32 ident`, so a rule appended at the end never applies and the scheduler, the UI and the
+    # API cannot log in. When the real login fails, put our rule before the first host line instead.
+    if ! _local_db_login_ok postgresql 5432; then
+        local pg_hba _method _hba_tmp
+        pg_hba=$(sudo -u postgres psql -tAc 'SHOW hba_file' 2>/dev/null || true)
+        if [ -z "$pg_hba" ] || [ ! -f "$pg_hba" ]; then
+            print_error "PostgreSQL refuses ${DB_USER_INPUT} on 127.0.0.1 and its pg_hba.conf could not be located."
+            return 1
+        fi
+        # The role password was hashed with the current password_encryption: the rule must use the matching method.
+        _method=md5
+        [ "$(sudo -u postgres psql -tAc 'SHOW password_encryption' 2>/dev/null || true)" = "scram-sha-256" ] && _method=scram-sha-256
+        _hba_tmp=$(mktemp) || return 1
+        awk -v rule="$(printf 'host    %s    %s    127.0.0.1/32    %s' "$DB_NAME_INPUT" "$DB_USER_INPUT" "$_method")" '
+            !done && /^host/ { print rule; done = 1 }
+            { print }
+            END { if (!done) print rule }
+        ' "$pg_hba" > "$_hba_tmp" || { rm -f "$_hba_tmp"; return 1; }
+        if ! _atomic_replace_file "$_hba_tmp" "$pg_hba"; then
+            rm -f "$_hba_tmp"
+            print_error "Could not update ${pg_hba}; the file is unchanged."
+            return 1
+        fi
+        rm -f "$_hba_tmp"
+        run_cmd systemctl reload postgresql
+        if ! _local_db_login_ok postgresql 5432; then
+            print_error "PostgreSQL is installed, but the user ${DB_USER_INPUT} still cannot log in to ${DB_NAME_INPUT} on 127.0.0.1:5432 (see ${pg_hba})."
+            return 1
         fi
     fi
 
@@ -7376,13 +7957,13 @@ create_ui_admin_user() {
     fi
 
     if [ -z "$UI_ADMIN_PASSWORD_INPUT" ]; then
-        UI_ADMIN_PASSWORD_INPUT=$(generate_ui_admin_password)
+        UI_ADMIN_PASSWORD_INPUT=$(generate_ui_admin_password) || secret_generation_failed
         UI_ADMIN_PASSWORD_GENERATED="$UI_ADMIN_PASSWORD_INPUT"
     fi
 
     if ! validate_ui_admin_password "$UI_ADMIN_PASSWORD_INPUT"; then
         print_warning "Provided admin password does not meet the BunkerWeb rules; auto-generating one instead."
-        UI_ADMIN_PASSWORD_INPUT=$(generate_ui_admin_password)
+        UI_ADMIN_PASSWORD_INPUT=$(generate_ui_admin_password) || secret_generation_failed
         UI_ADMIN_PASSWORD_GENERATED="$UI_ADMIN_PASSWORD_INPUT"
     fi
 
@@ -7560,7 +8141,7 @@ show_final_info() {
     echo "  - Logs: /var/log/bunkerweb/"
     echo
 
-    # Honour --server-ip; otherwise auto-detect (prompts only on multiple global IPv4s).
+    # Honour --server-ip; otherwise auto-detect (never prompts).
     resolve_display_server_ip
     local _server_ip="${RESOLVED_SERVER_IP:-your-server-ip}"
     local _ui_scheme="http" _ui_host="$_server_ip"
@@ -7699,6 +8280,10 @@ show_final_info() {
                 fi
             fi
             ;;
+    esac
+    case "$INSTALL_TYPE" in
+        "worker"|"scheduler") ;;
+        *) print_server_ip_note ;;
     esac
     echo
 
@@ -7921,7 +8506,7 @@ usage() {
     echo "  --instances \"IP1 IP2\"    Space-separated list of BunkerWeb instances"
     echo "                           (optional for --manager and --scheduler-only)"
     echo "  --manager-ip IPs         Manager/Scheduler IPs to whitelist (required for --worker in non-interactive mode, overrides auto-detect for --manager)"
-    echo "  --server-ip IP|FQDN      Host advertised in post-install URLs (IPv4 or hostname; overrides auto-detection; can also be set via SERVER_IP_INPUT)"
+    echo "  --server-ip IP|FQDN      Override the detected host in post-install URLs with an IPv4 address or host name (1-253 chars of A-Z a-z 0-9 . -)"
     echo "  --dns-resolvers \"IP1 IP2\"  Custom DNS resolver IPs (for --full, --manager, --worker)"
     echo "  --api-https              Enable HTTPS for the internal Lua API (port 5000, scheduler↔worker;"
     echo "                           default: HTTP only). Unrelated to the FastAPI service (--api)."
@@ -7988,14 +8573,17 @@ while [[ $# -gt 0 ]]; do
         -v|--version)
             require_value "$1" "$2" "version"
             BUNKERWEB_VERSION="$2"
+            _bw_explicit "$1" BUNKERWEB_VERSION
             shift 2
             ;;
         -w|--enable-wizard)
             ENABLE_WIZARD="yes"
+            _bw_explicit "$1" ENABLE_WIZARD
             shift
             ;;
         -n|--no-wizard)
             ENABLE_WIZARD="no"
+            _bw_explicit "$1" ENABLE_WIZARD
             shift
             ;;
         -y|--yes)
@@ -8047,6 +8635,7 @@ while [[ $# -gt 0 ]]; do
                 --api-only)       INSTALL_TYPE="api"       ;;
             esac
             _INSTALL_TYPE_FLAG="$1"
+            _bw_explicit "$1" INSTALL_TYPE
             shift
             ;;
         --docker)
@@ -8130,29 +8719,37 @@ while [[ $# -gt 0 ]]; do
             ;;
         --crowdsec)
             CROWDSEC_INSTALL="yes"
+            _bw_explicit "$1" CROWDSEC_INSTALL
             shift
             ;;
         --no-crowdsec)
             CROWDSEC_INSTALL="no"
+            _bw_explicit "$1" CROWDSEC_INSTALL
             shift
             ;;
         --crowdsec-appsec)
             CROWDSEC_INSTALL="yes"
             CROWDSEC_APPSEC_INSTALL="yes"
+            _bw_implied "$1" CROWDSEC_INSTALL "CrowdSec"
+            _bw_explicit "$1" CROWDSEC_APPSEC_INSTALL
             shift
             ;;
         --redis)
             REDIS_INSTALL="yes"
+            _bw_explicit "$1" REDIS_INSTALL
             shift
             ;;
         --no-redis)
             REDIS_INSTALL="no"
+            _bw_explicit "$1" REDIS_INSTALL
             shift
             ;;
         --redis-host)
             require_value "$1" "$2" "host value"
             REDIS_HOST_INPUT="$2"
             REDIS_INSTALL="no"
+            _bw_implied "$1" REDIS_INSTALL "an external Redis"
+            _bw_explicit "$1" REDIS_HOST_INPUT
             shift 2
             ;;
         --redis-port)
@@ -8163,44 +8760,60 @@ while [[ $# -gt 0 ]]; do
             fi
             REDIS_PORT_INPUT="$2"
             REDIS_INSTALL="no"
+            _bw_implied "$1" REDIS_INSTALL "an external Redis"
+            _bw_explicit "$1" REDIS_PORT_INPUT
             shift 2
             ;;
         --redis-database)
             require_value "$1" "$2" "database number"
             REDIS_DATABASE_INPUT="$2"
             REDIS_INSTALL="no"
+            _bw_implied "$1" REDIS_INSTALL "an external Redis"
+            _bw_explicit "$1" REDIS_DATABASE_INPUT
             shift 2
             ;;
         --redis-username)
             require_value "$1" "$2" "username value"
             REDIS_USERNAME_INPUT="$2"
             REDIS_INSTALL="no"
+            _bw_implied "$1" REDIS_INSTALL "an external Redis"
+            _bw_explicit "$1" REDIS_USERNAME_INPUT
             shift 2
             ;;
         --redis-password)
             require_value "$1" "$2" "password value"
             REDIS_PASSWORD_INPUT="$2"
             REDIS_INSTALL="no"
+            _bw_implied "$1" REDIS_INSTALL "an external Redis"
+            _bw_explicit "$1" REDIS_PASSWORD_INPUT
             shift 2
             ;;
         --redis-ssl)
             REDIS_SSL_INPUT="yes"
             REDIS_INSTALL="no"
+            _bw_implied "$1" REDIS_INSTALL "an external Redis"
+            _bw_explicit "$1" REDIS_SSL_INPUT
             shift
             ;;
         --redis-no-ssl)
             REDIS_SSL_INPUT="no"
             REDIS_INSTALL="no"
+            _bw_implied "$1" REDIS_INSTALL "an external Redis"
+            _bw_explicit "$1" REDIS_SSL_INPUT
             shift
             ;;
         --redis-ssl-verify)
             REDIS_SSL_VERIFY_INPUT="yes"
             REDIS_INSTALL="no"
+            _bw_implied "$1" REDIS_INSTALL "an external Redis"
+            _bw_explicit "$1" REDIS_SSL_VERIFY_INPUT
             shift
             ;;
         --redis-no-ssl-verify)
             REDIS_SSL_VERIFY_INPUT="no"
             REDIS_INSTALL="no"
+            _bw_implied "$1" REDIS_INSTALL "an external Redis"
+            _bw_explicit "$1" REDIS_SSL_VERIFY_INPUT
             shift
             ;;
         --redis-flavor)
@@ -8208,15 +8821,18 @@ while [[ $# -gt 0 ]]; do
                 redis|valkey) REDIS_FLAVOR="$2" ;;
                 *) print_error "--redis-flavor must be 'redis' or 'valkey'"; exit 1 ;;
             esac
+            _bw_explicit "$1" REDIS_FLAVOR
             shift 2
             ;;
         --redis-bind)
             require_value "$1" "$2" "bind address"
             REDIS_BIND_INPUT="$2"
+            _bw_explicit "$1" REDIS_BIND_INPUT
             shift 2
             ;;
         --redis-no-password)
             REDIS_AUTOPASS="no"
+            _bw_explicit "$1" REDIS_AUTOPASS
             shift
             ;;
         --redis-maxmemory)
@@ -8235,6 +8851,7 @@ while [[ $# -gt 0 ]]; do
                     fi
                     ;;
             esac
+            _bw_explicit "$1" REDIS_MAXMEMORY_MB
             shift 2
             ;;
         --redis-maxmemory-policy)
@@ -8247,6 +8864,7 @@ while [[ $# -gt 0 ]]; do
                     exit 1
                     ;;
             esac
+            _bw_explicit "$1" REDIS_MAXMEMORY_POLICY
             shift 2
             ;;
         --broker-url)
@@ -8254,10 +8872,12 @@ while [[ $# -gt 0 ]]; do
                 redis://*|rediss://*) BROKER_URL_INPUT="$2" ;;
                 *) print_error "--broker-url must be a redis:// or rediss:// URL"; exit 1 ;;
             esac
+            _bw_explicit "$1" BROKER_URL_INPUT
             shift 2
             ;;
         --no-broker)
             BROKER_INSTALL="no"
+            _bw_explicit "$1" BROKER_INSTALL
             shift
             ;;
         --database)
@@ -8268,6 +8888,7 @@ while [[ $# -gt 0 ]]; do
                 none|skip|sqlite|SQLite) DB_INSTALL="none" ;;
                 *) print_error "--database must be one of: mariadb, postgresql, external, none"; exit 1 ;;
             esac
+            _bw_explicit "$1" DB_INSTALL
             shift 2
             ;;
         --db-engine)
@@ -8281,7 +8902,9 @@ while [[ $# -gt 0 ]]; do
             # Implies external mode unless the user explicitly picked something else.
             if [ -z "$DB_INSTALL" ]; then
                 DB_INSTALL="external"
+                _bw_implied "$1" DB_INSTALL "an external database"
             fi
+            _bw_explicit "$1" DB_EXTERNAL_ENGINE
             shift 2
             ;;
         --db-host)
@@ -8293,7 +8916,9 @@ while [[ $# -gt 0 ]]; do
             DB_HOST_INPUT="$2"
             if [ -z "$DB_INSTALL" ]; then
                 DB_INSTALL="external"
+                _bw_implied "$1" DB_INSTALL "an external database"
             fi
+            _bw_explicit "$1" DB_HOST_INPUT
             shift 2
             ;;
         --db-port)
@@ -8305,29 +8930,36 @@ while [[ $# -gt 0 ]]; do
             DB_PORT_INPUT="$2"
             if [ -z "$DB_INSTALL" ]; then
                 DB_INSTALL="external"
+                _bw_implied "$1" DB_INSTALL "an external database"
             fi
+            _bw_explicit "$1" DB_PORT_INPUT
             shift 2
             ;;
         --db-ssl)
             DB_SSL_INPUT="yes"
+            _bw_explicit "$1" DB_SSL_INPUT
             shift
             ;;
         --db-no-ssl)
             DB_SSL_INPUT="no"
+            _bw_explicit "$1" DB_SSL_INPUT
             shift
             ;;
         --db-ssl-verify)
             DB_SSL_VERIFY_INPUT="yes"
+            _bw_explicit "$1" DB_SSL_VERIFY_INPUT
             shift
             ;;
         --db-no-ssl-verify)
             DB_SSL_VERIFY_INPUT="no"
             print_warning "TLS server certificate verification DISABLED for the database connection."
             print_warning "Use --db-ssl-verify in production — the channel is vulnerable to MitM without it."
+            _bw_explicit "$1" DB_SSL_VERIFY_INPUT
             shift
             ;;
         --db-skip-probe)
             DB_SKIP_PROBE="yes"
+            _bw_explicit "$1" DB_SKIP_PROBE
             shift
             ;;
         --db-name)
@@ -8337,6 +8969,7 @@ while [[ $# -gt 0 ]]; do
                 exit 1
             fi
             DB_NAME_INPUT="$2"
+            _bw_explicit "$1" DB_NAME_INPUT
             shift 2
             ;;
         --db-user)
@@ -8346,15 +8979,17 @@ while [[ $# -gt 0 ]]; do
                 exit 1
             fi
             DB_USER_INPUT="$2"
+            _bw_explicit "$1" DB_USER_INPUT
             shift 2
             ;;
         --db-password)
             require_value "$1" "$2" "password value"
             DB_PASSWORD_INPUT="$2"
             if ! validate_db_password "$DB_PASSWORD_INPUT"; then
-                print_error "--db-password fails validation: 8+ chars, no quotes/backslashes."
+                print_error "--db-password fails validation: 8+ chars, no quotes/backslashes, single line."
                 exit 1
             fi
+            _bw_explicit "$1" DB_PASSWORD_INPUT
             shift 2
             ;;
         --ui-admin-user)
@@ -8365,6 +9000,8 @@ while [[ $# -gt 0 ]]; do
             fi
             UI_ADMIN_USERNAME_INPUT="$2"
             UI_ADMIN_CREATE="yes"
+            _bw_implied "$1" UI_ADMIN_CREATE "a web UI admin account"
+            _bw_explicit "$1" UI_ADMIN_USERNAME_INPUT
             shift 2
             ;;
         --ui-admin-password)
@@ -8372,30 +9009,37 @@ while [[ $# -gt 0 ]]; do
             UI_ADMIN_PASSWORD_INPUT="$2"
             UI_ADMIN_CREATE="yes"
             if ! validate_ui_admin_password "$UI_ADMIN_PASSWORD_INPUT"; then
-                print_error "--ui-admin-password fails BunkerWeb rules: 8+ chars, one lowercase, one uppercase, one digit, one special."
+                print_error "--ui-admin-password fails BunkerWeb rules: 8+ chars, one lowercase, one uppercase, one digit, one special, single line."
                 exit 1
             fi
+            _bw_implied "$1" UI_ADMIN_CREATE "a web UI admin account"
+            _bw_explicit "$1" UI_ADMIN_PASSWORD_INPUT
             shift 2
             ;;
         --no-ui-admin)
             UI_ADMIN_CREATE="no"
+            _bw_explicit "$1" UI_ADMIN_CREATE
             shift
             ;;
         --ui-https-selfsigned)
             UI_SELFSIGNED_INPUT="yes"
+            _bw_explicit "$1" UI_SELFSIGNED_INPUT
             shift
             ;;
         --no-ui-https-selfsigned)
             UI_SELFSIGNED_INPUT="no"
+            _bw_explicit "$1" UI_SELFSIGNED_INPUT
             shift
             ;;
         --ui-direct|--no-ui-reverse-proxy)
             # full only: expose the UI on its own port instead of behind BunkerWeb.
             UI_REVERSE_PROXY_INPUT="no"
+            _bw_explicit "$1" UI_REVERSE_PROXY_INPUT
             shift
             ;;
         --ui-reverse-proxy)
             UI_REVERSE_PROXY_INPUT="yes"
+            _bw_explicit "$1" UI_REVERSE_PROXY_INPUT
             shift
             ;;
         --ui-listen-ip)
@@ -8406,6 +9050,7 @@ while [[ $# -gt 0 ]]; do
                 exit 1
             fi
             UI_LISTEN_ADDR_INPUT="$2"
+            _bw_explicit "$1" UI_LISTEN_ADDR_INPUT
             shift 2
             ;;
         --api-listen-ip)
@@ -8416,6 +9061,7 @@ while [[ $# -gt 0 ]]; do
                 exit 1
             fi
             API_LISTEN_ADDR_INPUT="$2"
+            _bw_explicit "$1" API_LISTEN_ADDR_INPUT
             shift 2
             ;;
         --ui-listen-port)
@@ -8425,6 +9071,7 @@ while [[ $# -gt 0 ]]; do
                 exit 1
             fi
             UI_LISTEN_PORT_INPUT="$2"
+            _bw_explicit "$1" UI_LISTEN_PORT_INPUT
             shift 2
             ;;
         --api-listen-port)
@@ -8434,38 +9081,46 @@ while [[ $# -gt 0 ]]; do
                 exit 1
             fi
             API_LISTEN_PORT_INPUT="$2"
+            _bw_explicit "$1" API_LISTEN_PORT_INPUT
             shift 2
             ;;
         --instances)
             require_value "$1" "$2" "instances value"
             BUNKERWEB_INSTANCES_INPUT="$2"
+            _bw_explicit "$1" BUNKERWEB_INSTANCES_INPUT
             shift 2
             ;;
         --manager-ip)
             require_value "$1" "$2" "IP value"
             MANAGER_IP_INPUT="$2"
+            _bw_explicit "$1" MANAGER_IP_INPUT
             shift 2
             ;;
         --server-ip)
             require_value "$1" "$2" "IP value"
             SERVER_IP_INPUT="$2"
+            _bw_explicit "$1" SERVER_IP_INPUT
             shift 2
             ;;
         --dns-resolvers)
             require_value "$1" "$2" "resolver list"
             DNS_RESOLVERS_INPUT="$2"
+            _bw_explicit "$1" DNS_RESOLVERS_INPUT
             shift 2
             ;;
         --api-https)
             API_LISTEN_HTTPS_INPUT="yes"
+            _bw_explicit "$1" API_LISTEN_HTTPS_INPUT
             shift
             ;;
         --api|--enable-api)
             SERVICE_API=yes
+            _bw_explicit "$1" SERVICE_API
             shift
             ;;
         --no-api)
             SERVICE_API=no
+            _bw_explicit "$1" SERVICE_API
             shift
             ;;
         --backup-dir)
@@ -8475,10 +9130,12 @@ while [[ $# -gt 0 ]]; do
             AUTO_BACKUP="no"; shift ;;
         --epel)
             INSTALL_EPEL="yes"
+            _bw_explicit "$1" INSTALL_EPEL
             shift
             ;;
         --no-epel)
             INSTALL_EPEL="no"
+            _bw_explicit "$1" INSTALL_EPEL
             shift
             ;;
         -q|--quiet)
@@ -8533,9 +9190,31 @@ done
 # suppressed around the reads so values never leak into a trace log (mirrors tui_password).
 _bw_xtrace_was_on=no
 case $- in *x*) _bw_xtrace_was_on=yes; set +x ;; esac
-DB_PASSWORD_INPUT="${DB_PASSWORD_INPUT:-${BW_DB_PASSWORD:-}}"
-UI_ADMIN_PASSWORD_INPUT="${UI_ADMIN_PASSWORD_INPUT:-${BW_UI_ADMIN_PASSWORD:-}}"
+if [ -z "$DB_PASSWORD_INPUT" ] && [ -n "${BW_DB_PASSWORD:-}" ]; then
+    if ! validate_db_password "$BW_DB_PASSWORD"; then
+        print_error "BW_DB_PASSWORD fails validation: 8+ chars, no quotes/backslashes, single line."
+        exit 1
+    fi
+    DB_PASSWORD_INPUT="$BW_DB_PASSWORD"
+    _bw_explicit BW_DB_PASSWORD DB_PASSWORD_INPUT
+fi
+if [ -z "$UI_ADMIN_PASSWORD_INPUT" ] && [ -n "${BW_UI_ADMIN_PASSWORD:-}" ]; then
+    if ! validate_ui_admin_password "$BW_UI_ADMIN_PASSWORD"; then
+        print_error "BW_UI_ADMIN_PASSWORD fails BunkerWeb rules: 8+ chars, one lowercase, one uppercase, one digit, one special, single line."
+        exit 1
+    fi
+    UI_ADMIN_PASSWORD_INPUT="$BW_UI_ADMIN_PASSWORD"
+    _bw_explicit BW_UI_ADMIN_PASSWORD UI_ADMIN_PASSWORD_INPUT
+fi
+if [ -z "$REDIS_PASSWORD_INPUT" ] && [ -n "${BW_REDIS_PASSWORD:-}" ]; then
+    _bw_explicit BW_REDIS_PASSWORD REDIS_PASSWORD_INPUT
+fi
 REDIS_PASSWORD_INPUT="${REDIS_PASSWORD_INPUT:-${BW_REDIS_PASSWORD:-}}"
+# Existing Redis passwords go into a single variables.env record.
+if [[ "$REDIS_PASSWORD_INPUT" == *$'\n'* || "$REDIS_PASSWORD_INPUT" == *$'\r'* ]]; then
+    print_error "Redis password must be a single line (--redis-password or BW_REDIS_PASSWORD)."
+    exit 1
+fi
 DOCKER_API_TOKEN_GENERATED="${DOCKER_API_TOKEN_GENERATED:-${BW_API_TOKEN:-}}"
 DOCKER_DATABASE_URI="${DOCKER_DATABASE_URI:-${BW_DATABASE_URI:-}}"
 if [ "$_bw_xtrace_was_on" = yes ]; then set -x; fi
@@ -8989,6 +9668,14 @@ check_existing_installation() {
                 print_status "BunkerWeb ${INSTALLED_VERSION} already installed. Nothing to do."; exit 0
             fi
         else
+            # Same refusal as the Docker path: the database schema is never rolled back, so the older
+            # scheduler would crash-loop on it. Runs before any package, hold, lock, backup or service action.
+            if _docker_is_downgrade "$INSTALLED_VERSION" "$BUNKERWEB_VERSION"; then
+                print_error "Refusing to downgrade: BunkerWeb ${INSTALLED_VERSION} is installed, and ${BUNKERWEB_VERSION} is older."
+                print_error "A downgrade is not supported because the database is not rolled back; the older scheduler would fail on the newer schema."
+                print_error "To roll back, restore the backup taken before the upgrade: https://docs.bunkerweb.io/latest/upgrading#rollback"
+                exit 1
+            fi
             print_warning "Requested version ${BUNKERWEB_VERSION} differs from installed version ${INSTALLED_VERSION}. Upgrade will be attempted."
             if [ "$INTERACTIVE_MODE" = "yes" ]; then
                 if ! tui_yesno "Upgrade BunkerWeb" \
@@ -9134,8 +9821,241 @@ should_skip_upgrade_backup() {
     return 1
 }
 
+_save_upgrade_rpm_locks() {
+    local _lockfile="" _plugin_dirs="" _dir _path _backup _python=python3
+    if [ "$1" = yes ]; then
+        _lockfile=/etc/dnf/versionlock.toml
+        if ! "$_python" -I -c 'import tomllib' 2>/dev/null; then
+            _python=python3.12
+            "$_python" -I -c 'import tomllib' || return 1
+        fi
+    else
+        if [ -x /usr/libexec/platform-python ]; then _python=/usr/libexec/platform-python; fi
+        command -v "$_python" >/dev/null || return 1
+        # DNF4 reads versionlock.conf from its configured plugin directories.
+        if [ -f /etc/dnf/dnf.conf ]; then
+            _plugin_dirs=$(sed -nE 's/^[[:blank:]]*pluginconfpath[[:blank:]]*=[[:blank:]]*(.*)/\1/p' /etc/dnf/dnf.conf) || return 1
+        fi
+        _plugin_dirs=${_plugin_dirs:-/etc/dnf/plugins}
+        # shellcheck disable=SC2086
+        for _dir in ${_plugin_dirs//,/ }; do
+            [ -f "$_dir/versionlock.conf" ] || continue
+            _path=$(sed -nE 's/^[[:blank:]]*locklist[[:blank:]]*[:=][[:blank:]]*(.*[^[:space:]])[[:space:]]*$/\1/p' "$_dir/versionlock.conf") || return 1
+            _lockfile=${_path:-$_lockfile}
+        done
+    fi
+    [ -n "$_lockfile" ] && [ ! -L "$_lockfile" ] || return 1
+    [ ! -e "$_lockfile" ] || [ -f "$_lockfile" ] || return 1
+    _backup=$(mktemp -d "${_lockfile}.bunkerweb.XXXXXX") || return 1
+    if [ -e "$_lockfile" ] && ! cp -a -- "$_lockfile" "$_backup/original"; then
+        rmdir "$_backup"
+        return 1
+    fi
+    _BW_RPM_LOCKFILE=$_lockfile
+    _BW_RPM_LOCK_BACKUP=$_backup
+    _BW_RPM_LOCK_DNF5=$1
+    _BW_RPM_LOCK_PYTHON=$_python
+}
+
+_merge_upgrade_rpm_locks() {
+    "$_BW_RPM_LOCK_PYTHON" -I - "$_BW_RPM_LOCK_DNF5" "$_BW_RPM_LOCKFILE" "$_BW_RPM_LOCK_BACKUP" <<'PY'
+import json
+import os
+import re
+import shutil
+import stat
+import sys
+from pathlib import Path
+
+
+def read_lockfile(path):
+    try:
+        fd = os.open(str(path), os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    except FileNotFoundError:
+        return b"", None
+    with os.fdopen(fd, "rb") as file:
+        metadata = os.fstat(file.fileno())
+        if not stat.S_ISREG(metadata.st_mode):
+            raise ValueError("Expected a regular versionlock file: {}".format(path))
+        return file.read(), metadata
+
+
+def is_dnf4_target(line):
+    spec = line.strip().lstrip(b"!")
+    # DNF4's delete matches exact names and name-[epoch:]version-release.arch.
+    return spec in (b"bunkerweb", b"nginx") or re.fullmatch(rb"(?:bunkerweb|nginx)-(?:[0-9]+:)?[^:-]+-[^-]+\.[^-]+", spec) is not None
+
+
+def toml_value(value):
+    if isinstance(value, str):
+        return json.dumps(value, ensure_ascii=False).replace("\x7f", "\\u007f")
+    if isinstance(value, list):
+        return "[" + ", ".join(map(toml_value, value)) + "]"
+    if isinstance(value, dict):
+        return "{ " + ", ".join(toml_value(key) + " = " + toml_value(item) for key, item in value.items()) + " }"
+    if isinstance(value, bool):
+        return str(value).lower()
+    if isinstance(value, (int, float)):
+        return str(value)
+    return value.isoformat()
+
+
+def merge_dnf5(current, original):
+    from tomllib import loads
+
+    live = loads(current.decode())
+    saved = loads(original.decode())
+    if any(config.get("version", "1.0") != "1.0" for config in (live, saved)):
+        raise ValueError("Unsupported DNF5 versionlock file format")
+    targets = ("bunkerweb", "nginx")
+    packages = live.get("packages", [])
+    merged = [rule for rule in packages if rule.get("name") not in targets]
+    merged += [rule for rule in saved.get("packages", []) if rule.get("name") in targets]
+    if merged == packages:
+        return current
+    live["version"] = "1.0"
+    live["packages"] = merged
+    return "".join(toml_value(key) + " = " + toml_value(value) + "\n" for key, value in live.items()).encode()
+
+
+def merge_dnf4(current, original):
+    live = current.splitlines(keepends=True)
+    saved_targets = [line for line in original.splitlines(keepends=True) if is_dnf4_target(line)]
+    if saved_targets == [line for line in live if is_dnf4_target(line)]:
+        return current
+    retained = b"".join(line for line in live if not is_dnf4_target(line))
+    if retained and not retained.endswith(b"\n") and saved_targets:
+        retained += b"\n"
+    return retained + b"".join(saved_targets)
+
+
+dnf5, lockfile, backup = sys.argv[1:]
+path = Path(lockfile)
+original = Path(backup) / "original"
+candidate = Path(backup) / "merged"
+merge = merge_dnf5 if dnf5 == "yes" else merge_dnf4
+saved, saved_stat = read_lockfile(original)
+for _ in range(3):
+    current, current_stat = read_lockfile(path)
+    restored = merge(current, saved)
+    if restored == current:
+        break
+    candidate.write_bytes(restored)
+    metadata = current_stat or saved_stat
+    os.chown(str(candidate), metadata.st_uid, metadata.st_gid)
+    try:
+        shutil.copystat(str(path if current_stat else original), str(candidate))
+    except FileNotFoundError:
+        continue
+    # Re-read before replacing so an intervening package-manager edit can be merged too.
+    if read_lockfile(path) == (current, current_stat):
+        candidate.replace(path)
+        break
+else:
+    raise RuntimeError("Versionlocks kept changing during recovery")
+PY
+}
+
+_restore_upgrade_rpm_locks() {
+    if ! _merge_upgrade_rpm_locks; then
+        print_error "Could not restore NGINX and BunkerWeb versionlocks. Snapshot: $_BW_RPM_LOCK_BACKUP"
+        return 1
+    fi
+    rm -f -- "$_BW_RPM_LOCK_BACKUP/original" "$_BW_RPM_LOCK_BACKUP/merged"
+    rmdir "$_BW_RPM_LOCK_BACKUP"
+    _BW_RPM_LOCK_BACKUP=""
+}
+
+# Installed "bunkerweb nginx" full identities, one line: apt epoch:version-revision as dpkg prints it, RPM epoch:version-release.
+# Fails when unreadable.
+_upgrade_installed_state() {
+    local _out _name _version _flag _bw="" _nginx=""
+    if [ "$_BW_UPGRADE_FAMILY" = apt ]; then
+        _out=$(dpkg-query -W -f='${Package} ${Version} ${db:Status-Abbrev}\n' bunkerweb nginx 2>/dev/null) || return 1
+    else
+        _out=$(rpm -q --qf '%{NAME} %{EPOCHNUM}:%{VERSION}-%{RELEASE}\n' bunkerweb nginx 2>/dev/null) || return 1
+    fi
+    while read -r _name _version _flag; do
+        if [ "$_BW_UPGRADE_FAMILY" = apt ]; then
+            [ "$_flag" = ii ] || return 1
+        fi
+        case "$_name" in
+            bunkerweb) if [ -n "$_bw" ]; then return 1; fi; _bw=$_version ;;
+            nginx) if [ -n "$_nginx" ]; then return 1; fi; _nginx=$_version ;;
+            *) return 1 ;;
+        esac
+    done <<< "$_out"
+    [ -n "$_bw" ] && [ -n "$_nginx" ] || return 1
+    echo "$_bw $_nginx"
+}
+
+# Resolved "bunkerweb nginx" identities (epoch:version-release) of the RPM pair about to be installed; fails when not unique.
+_upgrade_resolve_rpm_target() {
+    local _out _bw _nginx
+    _out=$(dnf -q repoquery --latest-limit=1 --queryformat '%{name} %{epoch}:%{version}-%{release}\n' "$@" 2>/dev/null) || return 1
+    _bw=$(sed -n 's/^bunkerweb //p' <<< "$_out")
+    _nginx=$(sed -n 's/^nginx //p' <<< "$_out")
+    [ -n "$_bw" ] && [ -n "$_nginx" ] || return 1
+    [[ "$_bw$_nginx" != *$'\n'* ]] || return 1
+    echo "$_bw $_nginx"
+}
+
+# old: both packages as before the run. new: both fully at the target. unknown: anything else.
+# Epoch, version and release all count: the same version with another epoch or release is not the target.
+_upgrade_package_state() {
+    local _now
+    _now=$(_upgrade_installed_state) || { echo unknown; return; }
+    if [ "$_now" = "$_BW_UPGRADE_OLD_STATE" ]; then
+        echo old
+    elif [ -n "$_BW_UPGRADE_NEW_BW" ] && [ "$_now" = "$_BW_UPGRADE_NEW_BW $_BW_UPGRADE_NEW_NGINX" ]; then
+        echo new
+    else
+        echo unknown
+    fi
+}
+
+_upgrade_restart_stopped() {
+    local _svc
+    [ -n "$_BW_UPGRADE_RESTART" ] || return 0
+    print_step "Starting the services that the failed upgrade stopped"
+    for _svc in $_BW_UPGRADE_RESTART; do
+        if systemctl is-active --quiet "$_svc"; then continue; fi
+        run_cmd --return-status systemctl start "$_svc" || true
+    done
+    _BW_UPGRADE_RESTART=""
+}
+
+_upgrade_print_recovery() {
+    print_error "The installer could not verify which BunkerWeb and NGINX packages are installed (the previous pair, the new pair, or a mix)."
+    print_error "It left the services and the holds or versionlocks as they are: no service was restarted and the original holds or versionlocks were not put back. Recover as root:"
+    if [ "$_BW_UPGRADE_FAMILY" = apt ]; then
+        echo "  dpkg --configure -a"
+        echo "  apt-get install -f"
+        echo "  apt-get install -y --allow-downgrades bunkerweb=${_BW_UPGRADE_NEW_BW:-$BUNKERWEB_VERSION} nginx=$_BW_UPGRADE_NEW_NGINX"
+        echo "  apt-mark hold bunkerweb nginx"
+        [ "${#_BW_APT_UPGRADE_HOLDS[@]}" -eq 0 ] || echo "  (before the run these were held: ${_BW_APT_UPGRADE_HOLDS[*]})"
+    else
+        echo "  dnf check"
+        echo "  dnf install -y --allowerasing bunkerweb-${_BW_UPGRADE_NEW_BW:-$BUNKERWEB_VERSION} nginx-$_BW_UPGRADE_NEW_NGINX"
+        echo "  dnf versionlock add bunkerweb nginx"
+        echo "  (your original versionlocks are saved in $_BW_RPM_LOCK_BACKUP/original)"
+    fi
+    [ -z "$_BW_UPGRADE_RESTART" ] || echo "  systemctl start $_BW_UPGRADE_RESTART"
+    _BW_UPGRADE_PHASE=""
+    _BW_APT_UPGRADE_HOLDS=()
+}
+
 upgrade_only() {
     _require_versioned_package
+    local _upgrade_fd
+    if ! { exec {_upgrade_fd}>>/run/bunkerweb-easy-install-upgrade.lock && flock -n "$_upgrade_fd"; }; then
+        print_error "Could not acquire the Easy Install upgrade lock. Check for another running upgrade."
+        exit 1
+    fi
+    if [ "$(cat /usr/share/bunkerweb/VERSION)" != "$INSTALLED_VERSION" ]; then
+        print_error "The installed BunkerWeb version changed. Run Easy Install again."
+        exit 1
+    fi
     if should_skip_upgrade_backup; then
         print_status "Skipping pre-upgrade backup (scheduler not enabled; worker/ui/api install)."
     else
@@ -9181,59 +10101,124 @@ to /etc/bunkerweb and the database schema."
     fi
 
     print_status "Upgrade mode: $INSTALLED_VERSION -> $BUNKERWEB_VERSION"
-    perform_upgrade_backup
-    # Remove holds/versionlocks.
+    print_step "Checking the BunkerWeb and NGINX upgrade transaction"
+    local _bunkerweb_pkg _nginx_pkg _metadata _target _pin _lock_backup _holds _pkg _dnf_version _dnf5=no
+    local -a _install _preflight
+    # Published RC dependencies can differ from the release-line fallback.
     case "$DISTRO_ID" in
         debian|ubuntu)
-            if command -v apt-mark >/dev/null 2>&1; then
-                print_status "Removing holds (bunkerweb, nginx)"
-                apt-mark unhold bunkerweb nginx >/dev/null 2>&1 || true
+            _bunkerweb_pkg="bunkerweb=$BUNKERWEB_VERSION"
+            run_cmd apt-get update
+            if ! _metadata=$(apt-cache show "$_bunkerweb_pkg"); then
+                print_error "Could not read package metadata for $_bunkerweb_pkg."
+                exit 1
             fi
+            _pin=$(sed -nE '/^Depends: /s/.*[ ,]nginx \(= ([^ )]+)\).*/\1/p' <<< "$_metadata" | sort -u)
+            _nginx_pkg="nginx=${_pin:-$NGINX_VERSION}"
+            _install=(apt-get install -y --allow-downgrades)
+            _preflight=(--download-only)
+            _BW_UPGRADE_FAMILY=apt
+            _BW_UPGRADE_NEW_BW=$BUNKERWEB_VERSION
+            _BW_UPGRADE_NEW_NGINX=${_nginx_pkg#nginx=}
             ;;
         fedora|rhel|rocky|almalinux|centos)
-            if command -v dnf >/dev/null 2>&1; then
-                print_status "Removing versionlock (bunkerweb, nginx)"
-                dnf versionlock delete bunkerweb nginx >/dev/null 2>&1 || true
+            _bunkerweb_pkg="bunkerweb-$BUNKERWEB_VERSION"
+            if ! _metadata=$(dnf -q --refresh repoquery --requires --latest-limit=1 "$_bunkerweb_pkg"); then
+                print_error "Could not read package metadata for $_bunkerweb_pkg."
+                exit 1
             fi
-            ;;
-    esac
-    # Stop bunkerweb (drain) → api/ui → worker → scheduler LAST. Snapshot active units into
-    # _restart_after_upgrade in REVERSE order (scheduler restarts first to render templates,
-    # then the worker that executes what it dispatches).
-    # Skipping the snapshot would leave services down — package postinst only restarts if-active.
-    print_step "Stopping services prior to upgrade"
-    local _restart_after_upgrade=""
-    for svc in bunkerweb bunkerweb-api bunkerweb-ui bunkerweb-worker bunkerweb-worker-heavy bunkerweb-scheduler; do
-        # is-active is safe for absent units; the old `list-units | grep "^name"` guard
-        # never matched (list-units indents every line with spaces or a ● bullet), so the
-        # whole drain/restart sequence was dead code.
-        if systemctl is-active --quiet "$svc" 2>/dev/null; then
-            _restart_after_upgrade="${svc} ${_restart_after_upgrade}"
-            run_cmd systemctl stop "$svc"
-        fi
-    done
-    # Install new version only — do NOT reinstall nginx.
-    print_step "Upgrading BunkerWeb package"
-    case "$DISTRO_ID" in
-        debian|ubuntu)
-            run_cmd apt update
-            run_cmd apt install -y --allow-downgrades "bunkerweb=$BUNKERWEB_VERSION"
-            run_cmd apt-mark hold bunkerweb nginx
-            ;;
-        fedora|rhel|rocky|almalinux|centos)
-            if [ "$DISTRO_ID" = "fedora" ]; then
-                run_cmd dnf makecache || true
+            _pin=$(sed -nE 's/^nginx = ([^[:space:]]+)$/\1/p' <<< "$_metadata" | sort -u)
+            _nginx_pkg="nginx-${_pin:-$NGINX_VERSION}"
+            _dnf_version=$(dnf --version)
+            _install=(dnf install -y --allowerasing)
+            if [[ "$_dnf_version" == *'dnf5 version '* ]]; then
+                _dnf5=yes
+                _install+=(--setopt=skip_unavailable=False --setopt=skip_broken=False)
             else
-                dnf check-update || true
+                _install+=(--setopt=strict=True)
             fi
-            run_cmd dnf install -y --allowerasing "bunkerweb-$BUNKERWEB_VERSION"
-            run_cmd dnf versionlock add bunkerweb nginx
+            _preflight=(--downloadonly)
+            _BW_UPGRADE_FAMILY=rpm
+            # Unresolvable: no "new" state is ever matched, a failed install is left to manual recovery.
+            _BW_UPGRADE_NEW_NGINX=${_nginx_pkg#nginx-}
+            if _target=$(_upgrade_resolve_rpm_target "$_bunkerweb_pkg" "$_nginx_pkg"); then
+                _BW_UPGRADE_NEW_BW=${_target% *}
+                _BW_UPGRADE_NEW_NGINX=${_target#* }
+            fi
             ;;
         *)
             print_error "Upgrade not implemented for $DISTRO_ID — aborting."
             exit 1
             ;;
     esac
+    if [[ "$_pin" == *$'\n'* ]]; then
+        print_error "Conflicting NGINX requirements in package metadata for $_bunkerweb_pkg."
+        exit 1
+    fi
+    if [ "${_install[0]}" = dnf ]; then
+        if ! _save_upgrade_rpm_locks "$_dnf5"; then
+            print_error "Could not save the original DNF versionlocks."
+            exit 1
+        fi
+        run_cmd dnf versionlock delete bunkerweb nginx
+    else
+        if ! _holds=$(apt-mark showhold); then
+            print_error "Could not read the original APT holds."
+            exit 1
+        fi
+        while IFS= read -r _pkg; do
+            case "$_pkg" in
+                bunkerweb|bunkerweb:*|nginx|nginx:*) _BW_APT_UPGRADE_HOLDS+=("$_pkg") ;;
+            esac
+        done <<< "$_holds"
+        if [ "${#_BW_APT_UPGRADE_HOLDS[@]}" -gt 0 ]; then
+            run_cmd apt-mark unhold "${_BW_APT_UPGRADE_HOLDS[@]}"
+        fi
+    fi
+    run_cmd "${_install[@]}" "${_preflight[@]}" "$_bunkerweb_pkg" "$_nginx_pkg"
+
+    if ! _BW_UPGRADE_OLD_STATE=$(_upgrade_installed_state); then
+        print_error "Could not read the installed BunkerWeb and NGINX versions. Nothing was changed."
+        exit 1
+    fi
+
+    perform_upgrade_backup
+    # Stop bunkerweb (drain) → api/ui → worker → scheduler LAST. Snapshot active units into
+    # _BW_UPGRADE_RESTART in REVERSE order (scheduler restarts first to render templates,
+    # then the worker that executes what it dispatches).
+    # Skipping the snapshot would leave services down — package postinst only restarts if-active.
+    print_step "Stopping services prior to upgrade"
+    _BW_UPGRADE_PHASE=stopping
+    for svc in bunkerweb bunkerweb-api bunkerweb-ui bunkerweb-worker bunkerweb-worker-heavy bunkerweb-scheduler; do
+        # is-active is safe for absent units; the old `list-units | grep "^name"` guard
+        # never matched (list-units indents every line with spaces or a ● bullet), so the
+        # whole drain/restart sequence was dead code.
+        if systemctl is-active --quiet "$svc" 2>/dev/null; then
+            _BW_UPGRADE_RESTART="${svc} ${_BW_UPGRADE_RESTART}"
+            run_cmd systemctl stop "$svc"
+        fi
+    done
+    print_step "Upgrading BunkerWeb and NGINX packages"
+    _BW_UPGRADE_PHASE=installing
+    run_cmd "${_install[@]}" "$_bunkerweb_pkg" "$_nginx_pkg"
+    _BW_UPGRADE_PHASE=installed
+    local _upgrade_status=0 _start_status
+    if [ "${_install[0]}" = dnf ]; then
+        if run_cmd --return-status dnf versionlock add bunkerweb nginx; then
+            _lock_backup=$_BW_RPM_LOCK_BACKUP
+            _BW_RPM_LOCK_BACKUP=""
+            rm -f -- "$_lock_backup/original" || _upgrade_status=$?
+            rmdir "$_lock_backup" || _upgrade_status=$?
+        else
+            _upgrade_status=$?
+        fi
+    else
+        if run_cmd --return-status apt-mark hold bunkerweb nginx; then
+            _BW_APT_UPGRADE_HOLDS=()
+        else
+            _upgrade_status=$?
+        fi
+    fi
     # Self-heal a broker that an earlier installer version broke: it reconfigured the
     # shared Redis with a password and/or an evicting policy while the worker and API
     # kept defaulting to an unauthenticated redis://127.0.0.1:6379/0. Deliberately
@@ -9261,16 +10246,21 @@ to /etc/bunkerweb and the database schema."
     # postinst only auto-restarts CURRENTLY active services, and we stopped
     # them above — so without this loop the operator's services stay down
     # after a successful upgrade.
-    if [ -n "$_restart_after_upgrade" ]; then
+    if [ -n "$_BW_UPGRADE_RESTART" ]; then
         print_step "Restarting services that were active before the upgrade"
-        for svc in $_restart_after_upgrade; do
+        for svc in $_BW_UPGRADE_RESTART; do
             if systemctl is-active --quiet "$svc"; then
                 print_status "Service $svc already restarted by postinst, skipping."
                 continue
             fi
-            run_cmd systemctl start "$svc"
+            run_cmd --return-status systemctl start "$svc" || {
+                _start_status=$?
+                if [ "$_upgrade_status" -eq 0 ]; then _upgrade_status=$_start_status; fi
+            }
         done
+        _BW_UPGRADE_RESTART=""
     fi
+    if [ "$_upgrade_status" -ne 0 ]; then exit "$_upgrade_status"; fi
     show_final_info
     exit 0
 }
@@ -9379,7 +10369,13 @@ main() {
     # install, and saying so avoids the operator thinking they are about to
     # replace a running stack from scratch.
     local _confirm_title _confirm_q _confirm_yes _confirm_cancelled
-    if [ "$UPGRADE_SCENARIO" = "yes" ] && [ "$DOCKER_MODE" = "yes" ]; then
+    if [ "$DOCKER_RECONFIGURATION" = "yes" ] && [ "$DOCKER_MODE" = "yes" ]; then
+        _confirm_title="Replace TOTP Key"
+        _confirm_q="Replace the unusable TOTP_ENCRYPTION_KEYS and recreate the Web UI in ${DOCKER_PROJECT_DIR}?"
+        _confirm_yes="Replace"
+        _confirm_cancelled="Reconfiguration cancelled"
+        print_status "Replacing the TOTP_ENCRYPTION_KEYS in $DOCKER_PROJECT_DIR"
+    elif [ "$UPGRADE_SCENARIO" = "yes" ] && [ "$DOCKER_MODE" = "yes" ]; then
         _confirm_title="Confirm Upgrade"
         _confirm_q="Upgrade the ${INSTALL_TYPE:-full} stack in ${DOCKER_PROJECT_DIR} to ${DOCKER_IMAGE_TAG}?"
         _confirm_yes="Upgrade"

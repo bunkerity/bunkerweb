@@ -378,12 +378,12 @@ def test_the_originals_come_back_when_nothing_was_recreated(tmp_path):
         print_status() {{ :; }}
         print_error() {{ echo "ERROR: $*"; }}
         _bw_shred() {{ rm -f "$1"; }}
-        UPGRADE_SCENARIO="yes"
+        UPGRADE_SCENARIO="yes" DOCKER_RECONFIGURATION="no"
         DOCKER_ENV_FILE="{env_file}"
         DOCKER_COMPOSE_FILE="{compose}"
         _DOCKER_UPGRADE_SNAPSHOT=""
         _DOCKER_RECREATION_STARTED="no"
-        {_extract("_docker_snapshot_upgrade_files", "_docker_restore_upgrade_files")}
+        {_extract("_docker_stack_update_mode", "_docker_snapshot_upgrade_files", "_docker_restore_upgrade_files")}
         _docker_snapshot_upgrade_files
         printf 'BW_TAG=1.7.0\\n' > "$DOCKER_ENV_FILE"
         printf 'services: {{regenerated: true}}\\n' > "$DOCKER_COMPOSE_FILE"
@@ -409,12 +409,12 @@ def test_nothing_is_restored_once_a_container_has_been_recreated(tmp_path):
         print_status() {{ :; }}
         print_error() {{ echo "ERROR: $*"; }}
         _bw_shred() {{ rm -f "$1"; }}
-        UPGRADE_SCENARIO="yes"
+        UPGRADE_SCENARIO="yes" DOCKER_RECONFIGURATION="no"
         DOCKER_ENV_FILE="{env_file}"
         DOCKER_COMPOSE_FILE="{compose}"
         _DOCKER_UPGRADE_SNAPSHOT=""
         _DOCKER_RECREATION_STARTED="no"
-        {_extract("_docker_snapshot_upgrade_files", "_docker_restore_upgrade_files")}
+        {_extract("_docker_stack_update_mode", "_docker_snapshot_upgrade_files", "_docker_restore_upgrade_files")}
         _docker_snapshot_upgrade_files
         printf 'BW_TAG=1.7.0\\n' > "$DOCKER_ENV_FILE"
         _DOCKER_RECREATION_STARTED=yes
