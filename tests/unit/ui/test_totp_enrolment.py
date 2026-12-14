@@ -197,6 +197,17 @@ def test_a_wrong_password_still_stops_enrolment(enrolment):
     assert not enrolment.client.update_user.called
 
 
+def test_a_wrong_code_reads_like_the_sign_in_challenge(enrolment, monkeypatch):
+    """Same refusal wording as /totp ("The token is invalid."), from the same catalog key."""
+    refused = []
+    monkeypatch.setattr(enrolment.module, "handle_error", lambda message, *a, **k: refused.append(message) or "refused")
+    enrolment.render()
+
+    enrolment.enable({"password": "right", "totp_token": "code-for:NOT-THE-SECRET"})
+
+    assert refused == ["The token is invalid."]
+
+
 # ── A password change has to revoke the user's other sessions ──────────────────────────
 #
 # It did not. `/profile/edit` changed the password, flashed success and redirected the caller to

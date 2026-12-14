@@ -92,12 +92,14 @@ def test_an_emptied_email_is_sent_as_a_clear(edit):
 
     assert client.update_user.called, f"nothing was saved: {flashed}"
     assert client.update_user.call_args.kwargs["email"] == ""
-    assert ("The profile has been successfully updated.", "success") in flashed
+    # An address-only change confirms the address itself, a clear included.
+    assert ("Your email address has been saved.", "success") in flashed
 
 
 def test_a_new_email_is_still_saved(edit):
-    client, _ = edit("new@example.com")
+    client, flashed = edit("new@example.com")
     assert client.update_user.call_args.kwargs["email"] == "new@example.com"
+    assert flashed == [("Your email address has been saved.", "success")]
 
 
 def test_an_unchanged_profile_is_still_refused(edit):

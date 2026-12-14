@@ -14,7 +14,7 @@ from app.i18n import translated
 from app.api_client import ApiClientError, ApiUnavailableError
 from app.utils import LOGGER, MAX_PASSWORD_BYTES, USER_PASSWORD_RX, flash, gen_password_hash, password_exceeds_bcrypt_limit, revoke_sessions
 
-from app.routes.preferences import SESSION_KEYS as PREFERENCE_SESSION_KEYS, THEME_MODE_KEY
+from app.routes.preferences import SESSION_KEYS as PREFERENCE_SESSION_KEYS, THEME_MODE_KEY, ui_display
 from app.routes.utils import cors_required, handle_error, verify_data_in_form
 
 profile = Blueprint("profile", __name__)
@@ -127,18 +127,22 @@ def get_last_sessions(page: int, per_page: int) -> Tuple[Generator[Dict[str, Uni
             ua_raw = db_session.get("user_agent", "") if isinstance(db_session, dict) else str(db_session.get("user_agent", ""))
             ua_data = parse(ua_raw or "")
 
+            # ISO 8601 with its offset: the page formats it in the browser's locale and time zone
+            # (bwFormatDateTime), like every other date of the UI, instead of the server's zone.
             def _fmt_dt(dt_val):
                 with suppress(Exception):
                     if isinstance(dt_val, str):
                         dt_val = datetime.fromisoformat(dt_val)
                     if isinstance(dt_val, datetime):
-                        return dt_val.astimezone().strftime("%Y-%m-%d %H:%M:%S %Z")
-                return datetime.now().astimezone().strftime("%Y-%m-%d %H:%M:%S %Z")
+                        return dt_val.astimezone().isoformat(timespec="seconds")
+                return datetime.now().astimezone().isoformat(timespec="seconds")
 
             creation_dt = db_session.get("creation_date") if isinstance(db_session, dict) else None
             last_activity_dt = db_session.get("last_activity") if isinstance(db_session, dict) else None
 
             yield {
+                # The row id lets the owner revoke this one session; the current session cannot be revoked here (logout does that).
+                "id": db_session.get("id") if isinstance(db_session, dict) else None,
                 "current": (
                     db_session.get("id") == session.get("session_id") if isinstance(db_session, dict) and "session_id" in session else "id" not in db_session
                 ),
@@ -150,7 +154,7 @@ def get_last_sessions(page: int, per_page: int) -> Tuple[Generator[Dict[str, Uni
                 "last_activity": (
                     _fmt_dt(last_activity_dt)
                     if isinstance(db_session, dict) and "id" in db_session
-                    else datetime.now().astimezone().strftime("%Y-%m-%d %H:%M:%S %Z")
+                    else datetime.now().astimezone().isoformat(timespec="seconds")
                 ),
             }
 
@@ -161,6 +165,13 @@ def get_last_sessions(page: int, per_page: int) -> Tuple[Generator[Dict[str, Uni
 @login_required
 def profile_page():
     totp_qr_image = ""
+    # An enrolment secret kept in the session may have been encrypted under keys the UI no longer holds (restart with new TOTP keys): start over instead of failing
+    stored_candidate = _stored_totp_candidate()
+    if stored_candidate:
+        try:
+            TOTP.get_totp_pretty_key(stored_candidate)
+        except (KeyError, ValueError, TypeError):
+            _discard_totp_candidate()
     if not bool(current_user.totp_secret):
         totp_qr_image = TOTP.generate_qrcode(current_user.get_id(), _issue_totp_candidate())
 
@@ -177,6 +188,7 @@ def profile_page():
         total_sessions=total_sessions,
         webauthn_enabled=WEBAUTHN.enabled,
         webauthn_credentials=_list_credentials(),
+        ui_display=ui_display(current_user.get_id()),
     )
 
 
@@ -281,7 +293,7 @@ def totp_disable():
     if not TOTP.verify_totp(request.form["totp_token"], totp_secret=None, user=current_user) and not TOTP.verify_recovery_code(
         request.form["totp_token"], user=current_user
     ):
-        return handle_error(translated("profile.flash.totp_token_invalid") or "The totp token is invalid.", "profile")
+        return handle_error(translated("totp.flash.token_invalid") or "The token is invalid.", "profile")
 
     try:
         API_CLIENT.update_user(
@@ -347,7 +359,7 @@ def totp_enable():
     if not TOTP.verify_totp(request.form["totp_token"], totp_secret=candidate, user=current_user) and not TOTP.verify_recovery_code(
         request.form["totp_token"], user=current_user
     ):
-        return handle_error(translated("profile.flash.totp_token_invalid") or "The totp token is invalid.", "profile")
+        return handle_error(translated("totp.flash.token_invalid") or "The token is invalid.", "profile")
 
     totp_recovery_codes = TOTP.generate_recovery_codes()
     totp_secret = _discard_totp_candidate()
@@ -528,7 +540,11 @@ def edit_profile():
             "profile",
         )
 
-    flash(translated("profile.flash.profile_has_successfully_updated") or "The profile has been successfully updated.")
+    if user_data["email"] != current_user.email and user_data["username"] == current_user.get_id():
+        # Only the address changed: say so, so the save reads as done (the generic line names no field).
+        flash(translated("profile.flash.email_updated") or "Your email address has been saved.")
+    else:
+        flash(translated("profile.flash.profile_has_successfully_updated") or "The profile has been successfully updated.")
 
     if "new_password" in request.form:
         # A password change has to take the user's other sessions with it. Without this, someone who
@@ -614,6 +630,48 @@ def wipe_old_sessions():
         )
 
     flash(translated("profile.flash.other_sessions_have_successfully_wiped") or "The other sessions have been successfully wiped.")
+    return redirect(url_for("profile.profile_page") + "#sessions")
+
+
+@profile.route("/profile/revoke-session", methods=["POST"])
+@login_required
+def revoke_one_session():
+    """Sign one other device out. Same gate as "wipe other sessions": the current password."""
+    if API_CLIENT.readonly:
+        return handle_error(translated("flash.database_read_only_mode") or "Database is in read-only mode", "profile")
+
+    invalid = verify_data_in_form(
+        data={"password": None, "session_id": None},
+        err_message=translated("profile.flash.missing_parameters_profile_revoke_session") or "Missing parameters on /profile/revoke-session.",
+        redirect_url="profile",
+    )
+    if invalid is not True:
+        return invalid
+
+    password_error = _current_password_error(request.form["password"])
+    if password_error:
+        return handle_error(password_error[0], "profile")
+
+    try:
+        target = int(request.form["session_id"])
+    except ValueError:
+        target = None
+    if target is None or target == session.get("session_id"):
+        return handle_error(translated("profile.flash.session_not_found") or "That session does not exist or is the one you are using.", "profile")
+
+    try:
+        # Scoped to the account: an id that is not one of this user's rows is refused, whatever the form says.
+        if target not in {db_session["id"] for db_session in API_CLIENT.get_user_sessions(current_user.username)}:
+            return handle_error(translated("profile.flash.session_not_found") or "That session does not exist or is the one you are using.", "profile")
+        # Revoke before deleting, as for the wipe: a failed revocation must leave the row in place.
+        err = revoke_sessions([target])
+        if err:
+            return handle_error(translated("profile.flash.couldn_t_revoke_session", err=err) or f"Couldn't revoke the session: {err}", "profile")
+        API_CLIENT.delete_user_session(current_user.username, target)
+    except (ApiClientError, ApiUnavailableError) as e:
+        return handle_error(translated("profile.flash.couldn_t_revoke_session", err=e.message) or f"Couldn't revoke the session: {e.message}", "profile")
+
+    flash(translated("profile.flash.session_has_successfully_revoked") or "The session has been successfully revoked.")
     return redirect(url_for("profile.profile_page") + "#sessions")
 
 

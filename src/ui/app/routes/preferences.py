@@ -8,6 +8,9 @@ Three things the operator can now decide for themselves, all stored in the exist
 * ``hidden_home_cards``  -- Home cards the user does not want to see.
 * ``theme_mode``         -- ``light`` / ``dark`` / ``system`` (written by ``/set_theme``,
                             read here so one module owns the key names).
+* ``ui_display``         -- how a country shows in every table (``flag`` or ``code``) and which
+                            theme the code editors and log viewers use (``auto``, ``light``,
+                            ``dark``). Product-owner decision of 2026-11-27: both are per user.
 
 Storage goes through the API like everything else the UI persists (``app.dependencies.DB`` is a
 ``RetiredDB`` proxy that raises on use and ``src/ui/CLAUDE.md`` bans importing it), using the same
@@ -33,6 +36,11 @@ preferences = Blueprint("preferences", __name__)
 DISMISSED_NOTICES_KEY = "dismissed_notices"
 HIDDEN_CARDS_KEY = "hidden_home_cards"
 THEME_MODE_KEY = "theme_mode"
+UI_DISPLAY_KEY = "ui_display"
+
+# Closed sets, first value is the default. A value outside them is refused on write and ignored on
+# read, so a crafted request cannot grow the blob and a corrupt one degrades to the defaults.
+UI_DISPLAY_CHOICES = {"country_style": ("flag", "code"), "editor_theme": ("auto", "light", "dark")}
 
 # Closed set: an unchecked notice id lets a crafted request grow the blob without bound.
 DISMISSIBLE_NOTICES = frozenset({"mfa", "newsletter"})
@@ -45,6 +53,7 @@ HIDEABLE_HOME_CARDS = frozenset(
         "home-card-timeseries",
         "home-card-status-codes",
         "home-card-top-reasons",
+        "home-card-top-ips",
         "home-card-world-map",
         "home-card-blocking",
         "home-card-news",
@@ -54,7 +63,12 @@ HIDEABLE_HOME_CARDS = frozenset(
 # Session keys mirroring the three blobs, so a page render costs no API call. Every write route
 # below clears the one it touched; without that the user's own change would not show until the
 # session ended.
-SESSION_KEYS = {DISMISSED_NOTICES_KEY: "bw_dismissed_notices", HIDDEN_CARDS_KEY: "bw_hidden_home_cards", THEME_MODE_KEY: "bw_theme_mode"}
+SESSION_KEYS = {
+    DISMISSED_NOTICES_KEY: "bw_dismissed_notices",
+    HIDDEN_CARDS_KEY: "bw_hidden_home_cards",
+    THEME_MODE_KEY: "bw_theme_mode",
+    UI_DISPLAY_KEY: "bw_ui_display",
+}
 
 
 def load_preference(username, key, default):
@@ -91,6 +105,16 @@ def theme_mode(username):
     what ``bw_ui_users.theme`` already holds — so a corrupt blob degrades to today's behaviour."""
     mode = load_preference(username, THEME_MODE_KEY, {}).get("mode")
     return mode if mode in ("light", "dark", "system") else None
+
+
+def ui_display(username):
+    """``{"country_style": ..., "editor_theme": ...}``, every field present and valid.
+
+    An absent or unknown value reads as the default, which for the country is the flag the UI
+    always showed: nobody sees their tables change until they pick the other style.
+    """
+    blob = load_preference(username, UI_DISPLAY_KEY, {})
+    return {name: (blob.get(name) if blob.get(name) in choices else choices[0]) for name, choices in UI_DISPLAY_CHOICES.items()}
 
 
 def _persist(key, blob):
@@ -147,3 +171,37 @@ def set_home_cards():
             hidden.add(card)
 
     return _persist(HIDDEN_CARDS_KEY, {"ids": sorted(hidden)})
+
+
+@preferences.route("/preferences/ui", methods=["GET"])
+@login_required
+@cors_required
+def get_ui_display():
+    """The display preferences of the current user, read once per page by ui-preferences.js.
+
+    Session-cached like the other blobs: `_persist` drops the entry on every write, so the user's
+    own change shows on the next read and a page render costs no API call.
+    """
+    key = SESSION_KEYS[UI_DISPLAY_KEY]
+    state = session.get(key)
+    if not isinstance(state, dict):
+        state = ui_display(current_user.get_id())
+        session[key] = state
+    return jsonify({"status": "success", "state": state})
+
+
+@preferences.route("/preferences/ui", methods=["POST"])
+@login_required
+@cors_required
+def set_ui_display():
+    """Set one display preference, e.g. ``{"name": "country_style", "value": "code"}``."""
+    body = request.get_json(silent=True) or request.form
+    name, value = body.get("name"), body.get("value")
+    if name not in UI_DISPLAY_CHOICES:
+        return jsonify({"status": "error", "message": "Unknown preference"}), 400
+    if value not in UI_DISPLAY_CHOICES[name]:
+        return jsonify({"status": "error", "message": "Unknown value"}), 400
+
+    blob = ui_display(current_user.get_id())
+    blob[name] = value
+    return _persist(UI_DISPLAY_KEY, blob)

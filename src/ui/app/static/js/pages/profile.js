@@ -56,11 +56,72 @@ $(document).ready(function () {
       .toggleClass("is-invalid", !isValid);
   }
 
+  // Live strength under the new password: one step per rule the server enforces (length,
+  // upper case, digit, symbol), so "Strong" means the password will be accepted. One whole
+  // sentence per level: an adjective spliced into "Strength: {{level}}" cannot agree in gender.
+  const STRENGTH_LEVELS = [
+    [
+      () =>
+        t("profile.password.strength_line_too_short", "Strength: Too short"),
+      "is-weak",
+    ],
+    [
+      () => t("profile.password.strength_line_weak", "Strength: Weak"),
+      "is-weak",
+    ],
+    [
+      () => t("profile.password.strength_line_fair", "Strength: Fair"),
+      "is-fair",
+    ],
+    [
+      () => t("profile.password.strength_line_good", "Strength: Good"),
+      "is-good",
+    ],
+    [
+      () => t("profile.password.strength_line_strong", "Strength: Strong"),
+      "is-strong",
+    ],
+  ];
+
+  function passwordScore(password) {
+    return [
+      password.length >= 8,
+      /[A-Z]/.test(password) && /[a-z]/.test(password),
+      /\d/.test(password),
+      /[^a-zA-Z0-9]/.test(password),
+    ].filter(Boolean).length;
+  }
+
+  function updateStrength() {
+    const $box = $("#pf-pwd-strength");
+    if (!$box.length) return;
+    const password = $("#new_password").val() || "";
+    const score = passwordScore(password);
+    const level = !password
+      ? null
+      : password.length < 8
+        ? STRENGTH_LEVELS[0]
+        : STRENGTH_LEVELS[score];
+    $box
+      .removeClass("is-weak is-fair is-good is-strong")
+      .addClass(level ? level[1] : "");
+    $box
+      .find(".pwd-bar > span")
+      .css("width", level ? `${Math.max(score, 1) * 25}%` : "0%");
+    $("#pf-pwd-strength-text").text(level ? level[0]() : "");
+  }
+
   // Real-time validation as user types
   $("#new_password").on("input", function () {
     const isValid = validatePassword();
     updateValidationState(this, isValid);
+    updateStrength();
   });
+  $("#new_password")
+    .closest("form")
+    .on("reset", () => {
+      setTimeout(updateStrength, 0);
+    });
 
   $("#new_password_confirm").on("input", matchPassword);
 
@@ -86,6 +147,8 @@ $(document).ready(function () {
     // The pager lives inside the sessions card: shown with that tab only
     const sessionsPagination = $("#navs-pills-sessions-pagination");
     sessionsPagination.parent().toggleClass("d-none", !isSessionsTab);
+    // The narrow-screen section select follows the tabs
+    $("#pf-tab-select").val(target);
 
     if (isProfileTab && window.location.hash) {
       history.pushState(
@@ -97,6 +160,40 @@ $(document).ready(function () {
       window.location.hash = target;
     }
   }
+
+  $("#pf-tab-select").on("change", function () {
+    $(`button[data-bs-target="#navs-pills-pane-${this.value}"]`).tab("show");
+  });
+
+  // Session dates arrive as ISO 8601; show them in the browser's locale and zone like the
+  // rest of the UI, and give each browser its logo.
+  const BROWSER_ICONS = [
+    [/edge/i, "bxl-edge"],
+    [/opera/i, "bxl-opera"],
+    [/firefox/i, "bxl-firefox"],
+    [/chrom/i, "bxl-chrome"],
+    [/safari/i, "bxl-apple"],
+  ];
+
+  function browserIcon(browser) {
+    const match = BROWSER_ICONS.find(([rx]) => rx.test(browser || ""));
+    return match ? match[1] : "bx-globe";
+  }
+
+  function decorateSessions(root) {
+    $(root)
+      .find("time[datetime]")
+      .each(function () {
+        this.textContent = bwFormatDateTime(this.getAttribute("datetime"));
+      });
+    $(root)
+      .find("[data-browser-icon]")
+      .each(function () {
+        this.className = `bx ${browserIcon(this.dataset.browserIcon)}`;
+      });
+  }
+
+  decorateSessions("#sessions-page-content");
 
   // On page load, activate the tab based on the URL fragment
   const hash = window.location.hash;
@@ -149,10 +246,24 @@ $(document).ready(function () {
 
     $(".page-item.prev").toggleClass("disabled", newPage === 1);
     $(".page-item.next").toggleClass("disabled", newPage === totalPages);
+    windowPages(newPage);
   }
 
+  // A busy account has dozens of pages: show the first, the last and the ones around the
+  // current page, so the pager never runs past the card.
+  function windowPages(current) {
+    $(".page-item[data-page]").each(function () {
+      const page = parseInt(this.dataset.page, 10);
+      const shown =
+        page === 1 || page === totalPages || Math.abs(page - current) <= 1;
+      $(this).toggleClass("d-none", !shown);
+    });
+  }
+
+  windowPages(1);
+
   function setPlaceholders(numPlaceholders) {
-    const cells = '<td><span class="placeholder col-8"></span></td>'.repeat(6);
+    const cells = '<td><span class="placeholder col-8"></span></td>'.repeat(7);
     const rows = Array.from(
       { length: numPlaceholders },
       (_, i) =>
@@ -203,13 +314,16 @@ $(document).ready(function () {
   // Mirrors the server-rendered row in profile.html. Values go in through `.text()` and
   // `.attr()`, never as markup, so a hostile User-Agent string stays inert.
   function generateSessionCells(session, index) {
-    const $browser = $("<td>").append(
-      $('<span class="fw-semibold">').text(session.browser),
+    const $cell = $('<span class="device-cell">').append(
+      $('<span class="device-icon" aria-hidden="true">').append(
+        $("<i>").attr("class", "bx bx-devices"),
+      ),
+      $("<span>").text(session.device),
     );
     if (session.current) {
-      $browser.append(
+      $cell.append(
         $(
-          '<span class="badge rounded-pill bg-label-bw-green d-inline-flex align-items-center ms-2"><i class="bx bx-user-check me-1" aria-hidden="true"></i></span>',
+          '<span class="badge rounded-pill bg-label-bw-green d-inline-flex align-items-center ms-1"><i class="bx bx-user-check me-1" aria-hidden="true"></i></span>',
         ).append(
           $("<span>").text(
             t("profile.session.current_session", "Current Session"),
@@ -217,14 +331,44 @@ $(document).ready(function () {
         ),
       );
     }
+    const dateCell = (value) =>
+      $('<td class="cell-date">').append(
+        $("<time>").attr("datetime", value).text(bwFormatDateTime(value)),
+      );
+    const sessCell = (icon, text) =>
+      $("<td>").append(
+        $('<span class="sess-cell">').append(
+          $("<i>").attr({ class: `bx ${icon}`, "aria-hidden": "true" }),
+          " ",
+          $("<span>").text(text),
+        ),
+      );
     return [
-      $browser,
-      $("<td>").text(session.os),
-      $("<td>").text(session.device),
+      $("<td>").append($cell),
+      sessCell("bx-chip", session.os),
+      sessCell(browserIcon(session.browser), session.browser),
       $('<td class="cell-ip">').append(generateIpItem(session, index)),
-      $("<td>").text(session.creation_date),
-      $("<td>").text(session.last_activity),
+      dateCell(session.creation_date),
+      dateCell(session.last_activity),
+      $('<td class="cell-actions">').append(revokeButton(session)),
     ];
+  }
+
+  // The same button the server renders; it opens #revoke-session-confirm like that one.
+  function revokeButton(session) {
+    if (session.current || !session.id) return null;
+    const label = `${session.browser} \u00b7 ${session.os}`;
+    const text = t("profile.session.revoke", "Revoke");
+    return $(
+      '<button type="button" class="btn btn-sm btn-outline-danger p-1 lh-1" data-bs-toggle="modal" data-bs-target="#revoke-session-confirm"><i class="bx bx-log-out bx-xs" aria-hidden="true"></i></button>',
+    )
+      .attr({
+        "data-sess-revoke": session.id,
+        "data-sess-label": label,
+        "aria-label": `${text}: ${label}`,
+        title: text,
+      })
+      .prop("disabled", $("#revoke-session-password").prop("disabled"));
   }
 
   // Mirrors components/secret-field.html's masked-value markup (fixed-length mask,
@@ -271,7 +415,7 @@ $(document).ready(function () {
   function handleError() {
     $("#sessions-page-content").html(
       $("<tr>").append(
-        $('<td colspan="6" class="text-center text-muted">').text(
+        $('<td colspan="4" class="text-center text-muted">').text(
           t(
             "profile.session.load_error",
             "Error loading data. Please try again.",
@@ -281,27 +425,102 @@ $(document).ready(function () {
     );
   }
 
-  function initializeAccountImageHandling() {
-    const accountUserImage = $("#uploadedAvatar");
-    const fileInput = $(".account-file-input");
-    const resetFileInput = $(".account-image-reset");
+  // Revoke one session: the row's button names it, the shared dialog posts it.
+  $(document).on("click", "[data-sess-revoke]", function () {
+    $("#revoke-session-id").val(this.dataset.sessRevoke);
+    $("#revoke-session-label").text(this.dataset.sessLabel || "");
+    $("#revoke-session-password").val("");
+  });
 
-    if (accountUserImage.length === 0) return;
+  // --- Preferences ---------------------------------------------------------------------
+  const status = $("#pf-pref-status");
 
-    const originalImageSrc = accountUserImage.attr("src");
+  function say(message, failed) {
+    status
+      .text(message)
+      .toggleClass("text-danger", !!failed)
+      .toggleClass("text-muted", !failed);
+  }
 
-    fileInput.on("change", function () {
-      const file = this.files[0];
-      if (file) {
-        accountUserImage.attr("src", URL.createObjectURL(file));
-      }
-    });
-
-    resetFileInput.on("click", function () {
-      fileInput.val("");
-      accountUserImage.attr("src", originalImageSrc);
+  // Shows the stored value on the group: the choice is on screen before the server answers and
+  // is taken back here when it refuses, so what is drawn is what the account holds.
+  function syncGroup(name) {
+    const value = window.bwUiDisplay?.get(name);
+    $(`[data-pf-pref="${name}"]`).each(function () {
+      const on = this.dataset.pfValue === value;
+      $(this)
+        .toggleClass("active", on)
+        .attr({ "aria-checked": String(on), tabindex: on ? 0 : -1 });
     });
   }
 
-  initializeAccountImageHandling();
+  // The example country in the page language, from the browser's own CLDR data.
+  function regionName(code) {
+    try {
+      return new Intl.DisplayNames([document.documentElement.lang || "en"], {
+        type: "region",
+      }).of(code);
+    } catch (e) {
+      return code;
+    }
+  }
+
+  function renderCountryExample() {
+    const example = document.getElementById("pf-cc-example");
+    if (!example || !window.BWCountryFlag) return;
+    example.innerHTML = window.BWCountryFlag.html("FR", {
+      name: regionName("FR"),
+      tooltip: false,
+      flagBase: example.dataset.flagBase,
+    });
+  }
+  renderCountryExample();
+
+  function choose(button) {
+    const name = button.dataset.pfPref;
+    if (!window.bwUiDisplay) return;
+    const wanted = button.dataset.pfValue;
+    window.bwUiDisplay.set(name, wanted).then((saved) => {
+      syncGroup(name);
+      say(
+        saved
+          ? t("profile.pref.saved", "Preference saved.")
+          : t("profile.pref.not_saved", "This could not be saved."),
+        !saved,
+      );
+    });
+    syncGroup(name);
+  }
+
+  $(document).on("click", "[data-pf-pref]", function () {
+    choose(this);
+  });
+
+  // A radio group moves with the arrow keys; the one that is on holds the tab stop.
+  $(document).on("keydown", "[data-pf-pref]", function (event) {
+    const group = $(this)
+      .closest("[role=radiogroup]")
+      .find("[data-pf-pref]")
+      .toArray();
+    const rtl = getComputedStyle(this).direction === "rtl";
+    const step = {
+      ArrowRight: rtl ? -1 : 1,
+      ArrowDown: 1,
+      ArrowLeft: rtl ? 1 : -1,
+      ArrowUp: -1,
+    }[event.key];
+    let next = null;
+    if (step)
+      next = group[(group.indexOf(this) + step + group.length) % group.length];
+    else if (event.key === "Home") next = group[0];
+    else if (event.key === "End") next = group[group.length - 1];
+    if (!next) return;
+    event.preventDefault();
+    next.focus();
+    choose(next);
+  });
+
+  $("#pf-language").on("change", function () {
+    if (typeof changeLanguage === "function") changeLanguage(this.value);
+  });
 });

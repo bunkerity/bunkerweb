@@ -1,7 +1,6 @@
 {% extends "dashboard.html" %}
 {% from "components/page-head.html" import page_head %}
 {% from "components/card.html" import card %}
-{% from "components/avatar.html" import avatar %}
 {% from "components/badge.html" import badge %}
 {% from "components/button.html" import button %}
 {% from "components/label.html" import label as ui_label %}
@@ -33,39 +32,43 @@
         </a>
     {% endcall %}
     <p class="text-muted mb-4">{{ _("profile.subtitle") }}</p>
-    <!-- Profile hero -->
-    <div class="pf-hero d-flex flex-wrap align-items-center gap-4 mb-4">
+    <!-- Profile header: identity block, the 2FA state under the contact line -->
+    <div class="pf-hero">
         <div class="pf-avatar" aria-hidden="true">{{ (current_user.get_id() or "?")[:2] | upper }}</div>
-        <div>
+        <div class="pf-id">
             <h2 class="pf-name mb-0">{{ current_user.get_id() }}</h2>
-            <div class="pf-sub d-flex flex-wrap align-items-center gap-3 mt-1">
+            <div class="pf-sub">
                 {% if current_user.email %}
                     <span><i class="bx bx-envelope" aria-hidden="true"></i> {{ current_user.email }}</span>
+                {% endif %}
+                {% if current_user.email and current_user.list_roles %}
+                    <span class="pf-sub-sep" aria-hidden="true">·</span>
                 {% endif %}
                 {% if current_user.list_roles %}
                     <span><i class="bx bx-shield" aria-hidden="true"></i> {{ current_user.list_roles[0] }}</span>
                 {% endif %}
             </div>
-        </div>
-        <div class="ms-md-auto">
             {% if is_totp %}
-                <span class="pf-chip is-on"><i class="bx bx-check-shield" aria-hidden="true"></i> {{ _("profile.badge.2fa_enabled") }}</span>
+                <span class="tag-chip green pf-2fa"><i class="bx bx-check-shield" aria-hidden="true"></i> {{ _("profile.badge.2fa_enabled") }}</span>
             {% else %}
-                <span class="pf-chip"><i class="bx bx-shield" aria-hidden="true"></i> {{ _("profile.badge.2fa_disabled") }}</span>
+                <span class="tag-chip muted pf-2fa"><i class="bx bx-shield" aria-hidden="true"></i> {{ _("profile.badge.2fa_disabled") }}</span>
             {% endif %}
         </div>
     </div>
     <!-- /Profile header -->
     <!-- Content -->
-    <div class="d-flex row">
-        <div>
-            {{ tabs(id="navs-pills",
-                    items=[{"id": "profile", "i18n": "profile.tab.profile", "label": "Profile", "icon": "bx-user-circle"},
-                           {"id": "security", "i18n": "profile.tab.security", "label": "Security", "icon": "bx-shield-quarter"},
-                           {"id": "sessions", "i18n": "profile.tab.sessions", "label": "Sessions", "icon": "bx-desktop", "count": total_sessions}],
-                    active="profile",
-                    classes="pf-tabs",
-                    label="Profile sections") }}
+    {# The section tabs turn into a select when the row gets narrow (profile.css container query);
+       js/pages/profile.js keeps both on the same section. #}
+    <div class="pf-tabs-row">
+        {{ tabs(id="navs-pills",
+                items=[{"id": "profile", "i18n": "profile.tab.profile", "label": "Profile", "icon": "bx-user-circle"},
+                       {"id": "security", "i18n": "profile.tab.security", "label": "Security", "icon": "bx-shield-quarter"},
+                       {"id": "sessions", "i18n": "profile.tab.sessions", "label": "Sessions", "icon": "bx-desktop", "count": total_sessions}],
+                active="profile",
+                classes="pf-tabs",
+                label="Profile sections") }}
+        <div class="pf-tab-select-wrap">
+            {{ native_select(id="pf-tab-select", label="Section", label_i18n="profile.tab.section", value="profile", options=[{"value": "profile", "text": "Profile", "i18n_key": "profile.tab.profile"}, {"value": "security", "text": "Security", "i18n_key": "profile.tab.security"}, {"value": "sessions", "text": "Sessions", "i18n_key": "profile.tab.sessions"}]) }}
         </div>
     </div>
     <div class="tab-content p-0 position-relative">
@@ -73,26 +76,8 @@
             <div class="d-flex row g-4">
                 <div class="col-md-6">
                     <!-- Profile -->
+                    {# No photo upload: there is no backend to store one, so none is offered. #}
                     {% call card(title="Edit Profile", title_key="profile.card.title.edit_profile", icon="bx-user-circle") %}
-                        <div class="d-flex align-items-start align-items-sm-center gap-6 pb-4 mb-4 border-bottom">
-                            {{ avatar(label="User avatar", label_i18n_key="aria.label.user_avatar", src=avatar_url, shape="square", img_id="uploadedAvatar", classes="w-px-100 h-px-100") }}
-                            <div class="button-wrapper"
-                                 data-bs-toggle="tooltip"
-                                 data-bs-placement="top"
-                                 data-bs-original-title="{{ _("profile.card.coming_soon") }}">
-                                <label for="upload" class="btn btn-primary me-3 mb-4 disabled" tabindex="0">
-                                    <i class="bx bx-upload me-0 me-sm-1"></i>
-                                    <span class="d-none d-sm-block">{{ _("button.upload_photo") }}</span>
-                                    <input type="file"
-                                           id="upload"
-                                           class="account-file-input"
-                                           hidden=""
-                                           accept="image/png, image/jpeg, image/gif">
-                                </label>
-                                {{ button(label="Reset", i18n_key="button.reset", variant="outline-secondary", icon="bx-reset", classes="account-image-reset mb-4 disabled") }}
-                                <div>{{ _("profile.help.photo_extensions") }}</div>
-                            </div>
-                        </div>
                         <form method="POST" action="{{ profile_url }}/edit">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
                             <div class="row g-3">
@@ -126,25 +111,98 @@
                     <!-- /Profile -->
                 </div>
                 <div class="col-md-6">
-                    <!-- Theme -->
+                    <!-- Preferences -->
                     {% set theme_icon_html = '<i class="bx bx-' ~ ('sun' if theme == 'light' else 'moon') ~ ' bx-sm dark-mode-toggle-icon" aria-hidden="true"></i>' %}
-                    {% call card(title="Change Theme", title_key="profile.card.title.change_theme", header_right=theme_icon_html) %}
-                        <form method="POST" action="{{ profile_url }}/edit">
+                    {% set pf_editor_choices = [("auto", "profile.pref.auto", "bx-adjust"), ("light", "theme.light", "bx-sun"), ("dark", "theme.dark", "bx-moon")] %}
+                    {% set pf_country_choices = [("code", "profile.pref.countries_code", "bx-text"), ("flag", "profile.pref.countries_flag", "bx-flag")] %}
+                    {% set pf_current_language = (language or "en") | lower %}
+                    {% call card(title="Preferences", title_key="profile.card.title.preferences", icon="bx-slider-alt", header_right=theme_icon_html) %}
+                        {# Theme: a form post, as before. The other three rows save on change (js/pages/profile.js)
+                           and go through /preferences/ui and /set_language, so each applies without a reload. #}
+                        <form method="POST" action="{{ profile_url }}/edit" class="pf-pref-row">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
-                            <div class="row g-3">
-                                <div class="col-md-12"
-                                     {% if is_readonly %} data-bs-toggle="tooltip" data-bs-placement="top" data-bs-original-title="{{ _("tooltip.disabled_db_readonly") }}"{% endif %}>
-                                    {# The select holds the MODE (#3820): "system" follows the OS, while bw_ui_users.theme
-                                       keeps storing the resolved light|dark so the first paint is server-rendered and
-                                       THEMES_ENUM does not move. #}
-                                    {{ native_select(id="theme-toggle", name="theme", label="Theme", label_i18n="form.label.theme", value=theme_mode | default(theme, true), options=[{"value": "light", "text": "Light", "i18n_key": "theme.light"}, {"value": "dark", "text": "Dark", "i18n_key": "theme.dark"}, {"value": "system", "text": "System", "i18n_key": "theme.system"}], disabled=is_readonly) }}
-                                </div>
+                            <div class="pf-pref-txt">
+                                <div class="pf-pref-t" id="pf-pref-theme-t">{{ _("profile.pref.theme") }}</div>
+                                <small class="text-muted">{{ _("profile.pref.theme_help") }}</small>
                             </div>
-                            <div class="mt-4 justify-content-center d-flex">
-                                {{ button(type="submit", label="Save Changes", i18n_key="button.save_changes", variant="primary", classes="me-2", disabled=is_readonly) }}
-                                {{ button(type="reset", label="Cancel", i18n_key="button.cancel", variant="outline-secondary") }}
+                            <div class="pf-pref-ctl"
+                                 {% if is_readonly %} data-bs-toggle="tooltip" data-bs-placement="top" data-bs-original-title="{{ _("tooltip.disabled_db_readonly") }}"{% endif %}>
+                                {# The select holds the MODE (#3820): "system" follows the OS, while bw_ui_users.theme
+                                   keeps storing the resolved light|dark so the first paint is server-rendered and
+                                   THEMES_ENUM does not move. #}
+                                {{ native_select(id="theme-toggle", name="theme", aria_label=_("form.label.theme"), value=theme_mode | default(theme, true), options=[{"value": "light", "text": "Light", "i18n_key": "theme.light"}, {"value": "dark", "text": "Dark", "i18n_key": "theme.dark"}, {"value": "system", "text": "System", "i18n_key": "theme.system"}], disabled=is_readonly) }}
+                                {{ button(type="submit", label="Save Changes", i18n_key="button.save_changes", variant="primary", disabled=is_readonly) }}
                             </div>
                         </form>
+                        <div class="pf-pref-row">
+                            <div class="pf-pref-txt">
+                                <div class="pf-pref-t" id="pf-pref-editor-t">{{ _("profile.pref.editor") }}</div>
+                                <small class="text-muted">{{ _("profile.pref.editor_help") }}</small>
+                            </div>
+                            <div class="pf-pref-ctl">
+                                <div class="range-picker btn-group pf-seg"
+                                     role="radiogroup"
+                                     aria-labelledby="pf-pref-editor-t">
+                                    {% for value, label_key, icon in pf_editor_choices %}
+                                        <button type="button"
+                                                class="btn btn-sm btn-outline-primary range-btn{% if ui_display.editor_theme == value %} active{% endif %}"
+                                                role="radio"
+                                                aria-checked="{{ 'true' if ui_display.editor_theme == value else 'false' }}"
+                                                tabindex="{{ 0 if ui_display.editor_theme == value else -1 }}"
+                                                data-pf-pref="editor_theme"
+                                                data-pf-value="{{ value }}">
+                                            <i class="bx {{ icon }}" aria-hidden="true"></i> <span>{{ _(label_key) }}</span>
+                                        </button>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="pf-pref-row">
+                            <div class="pf-pref-txt">
+                                <div class="pf-pref-t" id="pf-pref-language-t">{{ _("profile.pref.language") }}</div>
+                                <small class="text-muted">{{ _("profile.pref.language_help") }}</small>
+                            </div>
+                            <div class="pf-pref-ctl">
+                                {% if supported_languages %}
+                                    {% set pf_language_options = [] %}
+                                    {% for lang in supported_languages %}
+                                        {% set pf_added = pf_language_options.append({"value": lang.code | lower, "text": lang.name}) %}
+                                    {% endfor %}
+                                    {{ native_select(id="pf-language", aria_label=_("profile.pref.language"), value=pf_current_language, options=pf_language_options) }}
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="pf-pref-row">
+                            <div class="pf-pref-txt">
+                                <div class="pf-pref-t" id="pf-pref-countries-t">{{ _("profile.pref.countries") }}</div>
+                                <small class="text-muted">{{ _("profile.pref.countries_help") }}
+                                    <span id="pf-cc-example"
+                                          class="pf-cc-example"
+                                          data-flag-base="{{ url_for('static', filename='img/flags') }}"></span>
+                                </small>
+                            </div>
+                            <div class="pf-pref-ctl">
+                                <div class="range-picker btn-group pf-seg"
+                                     role="radiogroup"
+                                     aria-labelledby="pf-pref-countries-t">
+                                    {% for value, label_key, icon in pf_country_choices %}
+                                        <button type="button"
+                                                class="btn btn-sm btn-outline-primary range-btn{% if ui_display.country_style == value %} active{% endif %}"
+                                                role="radio"
+                                                aria-checked="{{ 'true' if ui_display.country_style == value else 'false' }}"
+                                                tabindex="{{ 0 if ui_display.country_style == value else -1 }}"
+                                                data-pf-pref="country_style"
+                                                data-pf-value="{{ value }}">
+                                            <i class="bx {{ icon }}" aria-hidden="true"></i> <span>{{ _(label_key) }}</span>
+                                        </button>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        </div>
+                        <div id="pf-pref-status"
+                             class="small text-muted mt-2"
+                             role="status"
+                             aria-live="polite"></div>
                         {# components/native-select.html has no passthrough for arbitrary data-*
                            attributes, but static/js/utils.js's theme-persistence handler reads
                            #theme-toggle's data-root-url at change time (same contract as menu.html's
@@ -153,7 +211,7 @@
   document.getElementById("theme-toggle")?.setAttribute("data-root-url", "{{ profile_url }}");
                         </script>
                     {% endcall %}
-                    <!-- /Theme -->
+                    <!-- /Preferences -->
                     <!-- Guided walkthrough -->
                     {# The only way back once the walkthrough is dismissed or finished: the pill
                        and drawer are not rendered at all in that state, so there is nothing left
@@ -196,6 +254,24 @@
                         </script>
                     {% endcall %}
                     <!-- /Guided walkthrough -->
+                    <!-- Danger zone -->
+                    {# No account can delete itself from here yet: the API has no delete-user route. The owner
+                       account must never be deletable (it carries super-admin), so the button is shown
+                       greyed with the reason instead of hidden. #}
+                    {% call card(classes="mt-4", title="Danger zone", title_key="profile.card.title.danger_zone", icon="bx-error-circle") %}
+                        <p class="text-muted small" id="pf-danger-help">
+                            {% if current_user.admin %}
+                                {{ _("profile.danger.owner_reason") }}
+                            {% else %}
+                                {{ _("profile.danger.unavailable_reason") }}
+                            {% endif %}
+                        </p>
+                        <div class="d-flex justify-content-center">
+                            {# aria-disabled rather than disabled would still be clickable; a real disabled button is what is meant. #}
+                            {{ button(id="pf-delete-account", type="button", label="Delete account", i18n_key="profile.danger.delete", variant="outline-danger", icon="bx-trash", disabled=true) }}
+                        </div>
+                    {% endcall %}
+                    <!-- /Danger zone -->
                 </div>
             </div>
         {% endcall %}
@@ -209,8 +285,19 @@
                             <div class="row g-3">
                                 <div class="col-md-12"
                                      {% if is_readonly %} data-bs-toggle="tooltip" data-bs-placement="top" data-bs-original-title="{{ _("tooltip.disabled_db_readonly") }}"{% endif %}>
+                                    {{ password(id="password-change-current", name="password", label="Current password", label_i18n="form.label.current_password", disabled=is_readonly) }}
+                                </div>
+                                <div class="col-md-12"
+                                     {% if is_readonly %} data-bs-toggle="tooltip" data-bs-placement="top" data-bs-original-title="{{ _("tooltip.disabled_db_readonly") }}"{% endif %}>
                                     {{ password(id="new_password", label="New Password", label_i18n="form.label.new_password", autocomplete="off", maxlength=72, pattern="^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^a-zA-Z0-9]).{8,}$", disabled=is_readonly) }}
-                                    <div class="mt-3">
+                                    {# Live strength, filled by js/pages/profile.js from the same four rules listed below. #}
+                                    <div class="pwd-strength" id="pf-pwd-strength">
+                                        <div class="pwd-bar" aria-hidden="true">
+                                            <span></span>
+                                        </div>
+                                        <small class="text-muted" id="pf-pwd-strength-text" aria-live="polite"></small>
+                                    </div>
+                                    <div class="mt-2">
                                         <ul class="list-unstyled" id="password-requirements">
                                             <li id="length-check">
                                                 <i class="bx bx-x text-danger"></i> <span>{{ _("form.validation.password_length") }}</span>
@@ -231,13 +318,9 @@
                                      {% if is_readonly %} data-bs-toggle="tooltip" data-bs-placement="top" data-bs-original-title="{{ _("tooltip.disabled_db_readonly") }}"{% endif %}>
                                     {{ password(id="new_password_confirm", label="Confirm Password", label_i18n="form.label.confirm_password", autocomplete="off", maxlength=72, pattern=("^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[ !\"#$%&'()*+,./:;<=>?@[\\\\\\]^_`{|}~-]).{8,}$" | v_safe_pattern), disabled=is_readonly) }}
                                 </div>
-                                <div class="col-md-12"
-                                     {% if is_readonly %} data-bs-toggle="tooltip" data-bs-placement="top" data-bs-original-title="{{ _("tooltip.disabled_db_readonly") }}"{% endif %}>
-                                    {{ password(id="password-change-current", name="password", label="Current password", label_i18n="form.label.current_password", disabled=is_readonly) }}
-                                </div>
                             </div>
                             <div class="mt-4 justify-content-center d-flex">
-                                {{ button(type="submit", label="Save Changes", i18n_key="button.save_changes", variant="primary", classes="me-2", disabled=is_readonly) }}
+                                {{ button(type="submit", label="Update password", i18n_key="button.update_password", variant="primary", icon="bx-lock-alt", classes="me-2", disabled=is_readonly) }}
                                 {{ button(type="reset", label="Cancel", i18n_key="button.cancel", variant="outline-secondary") }}
                             </div>
                         </form>
@@ -246,7 +329,14 @@
                 </div>
                 <div class="col-md-6">
                     <!-- Two-Factor Authentication (2FA) -->
-                    {% call card(classes="mb-4", title="Two-Factor Authentication (2FA)", title_key="profile.card.title.2fa", icon="bx-shield-quarter") %}
+                    {% set totp_state %}
+                        {% if is_totp %}
+                            {{ badge(text="2FA Enabled", i18n_key="profile.badge.2fa_enabled", variant="bw-green", icon="bx-check-shield", classes="ms-auto") }}
+                        {% else %}
+                            {{ badge(text="2FA Disabled", i18n_key="profile.badge.2fa_disabled", variant="secondary", icon="bx-shield", classes="ms-auto") }}
+                        {% endif %}
+                    {% endset %}
+                    {% call card(classes="mb-4", title="Two-Factor Authentication (2FA)", title_key="profile.card.title.2fa", icon="bx-shield-quarter", header_right=totp_state) %}
                         {% if not is_totp %}
                             <!-- Enable 2FA -->
                             <form method="POST" action="{{ profile_url }}/totp-enable">
@@ -269,7 +359,7 @@
                                                    name="secret_token"
                                                    class="form-control"
                                                    placeholder="{{ _("form.placeholder.secret_token") }}"
-                                                   value="{{ totp_secret }}"
+                                                   value="{{ totp_secret | batch(4) | map('join') | join(' ') }}"
                                                    readonly />
                                             {% if request.is_secure %}
                                                 {{ copy_button(target="#secret_token_input", variant="addon") }}
@@ -404,11 +494,9 @@
                             {% else %}
                                 <p class="text-muted fst-italic">{{ _("profile.passkey.empty") }}</p>
                             {% endif %}
-                            <!-- Revealed by js/pages/profile.js once the browser confirms WebAuthn support -->
-                            <form id="passkey-register-form"
-                                  class="d-none"
-                                  autocomplete="off"
-                                  onsubmit="return false">
+                            {# Revealed by js/pages/profile-passkeys.js once the browser confirms WebAuthn
+                               support; that script also stops its submit (no inline handler: CSP refuses it). #}
+                            <form id="passkey-register-form" class="d-none" autocomplete="off">
                                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
                                 <div class="row g-3">
                                     <div class="col-md-6">
@@ -439,44 +527,71 @@
         {% call tab_pane(id="sessions", tabs_id="navs-pills") %}
             <div class="d-flex row g-4">
                 <div class="col-12">
-                    {% call card(classes="mb-0", title="Sessions", title_key="profile.card.title.sessions", icon="bx-log-out") %}
-                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
-                            <p class="text-muted mb-0">{{ _("profile.session.wipe_help") }}</p>
-                            <div {% if is_readonly %}data-bs-toggle="tooltip" data-bs-placement="top" data-bs-original-title="{{ _("tooltip.disabled_db_readonly") }}"{% endif %}>
-                                {{ button(id="wipe-sessions-trigger", label="Wipe other sessions", i18n_key="button.wipe_other_sessions", variant="danger", icon="bx-log-out", modal_target="wipe-sessions-confirm", disabled=is_readonly) }}
-                            </div>
-                        </div>
-                    {% endcall %}
-                </div>
-                <div class="col-12">
-                    {% call card(classes="mb-4", title="Recent sessions", title_key="profile.session.recent_title", icon="bx-desktop", header_right=('<span class="badge rounded-pill bg-label-secondary">' ~ total_sessions ~ '</span>')) %}
+                    {# "Wipe other sessions" sits in the card header (one action for every other device);
+                       each other session also has its own revoke button, behind the same current-password gate. #}
+                    {% set sessions_actions %}
+                        <span class="badge rounded-pill bg-label-secondary">{{ total_sessions }}</span>
+                        <span class="ms-2"
+                              {% if is_readonly %}data-bs-toggle="tooltip" data-bs-placement="top" data-bs-original-title="{{ _("tooltip.disabled_db_readonly") }}"{% endif %}>
+                            {{ button(id="wipe-sessions-trigger", label="Wipe other sessions", i18n_key="button.wipe_other_sessions", variant="danger", size="sm", icon="bx-log-out", modal_target="wipe-sessions-confirm", disabled=is_readonly) }}
+                        </span>
+                    {% endset %}
+                    {% call card(classes="mb-4", title="Recent sessions", title_key="profile.session.recent_title", icon="bx-desktop", header_right=sessions_actions) %}
+                        <p class="text-muted small mb-3">{{ _("profile.session.wipe_help") }}</p>
                         <div class="table-responsive">
                             <table class="table session-table align-middle mb-0">
                                 <caption class="visually-hidden">{{ _("profile.session.recent_title") }}</caption>
                                 <thead>
                                     <tr>
-                                        <th scope="col">{{ _("profile.session.browser") }}</th>
-                                        <th scope="col">{{ _("profile.session.os") }}</th>
                                         <th scope="col">{{ _("profile.session.device") }}</th>
+                                        <th scope="col">{{ _("profile.session.os") }}</th>
+                                        <th scope="col">{{ _("profile.session.browser") }}</th>
                                         <th scope="col">{{ _("profile.session.ip_address") }}</th>
                                         <th scope="col">{{ _("profile.session.creation_date") }}</th>
                                         <th scope="col">{{ _("profile.session.last_activity") }}</th>
+                                        <th scope="col" class="visually-hidden">{{ _("profile.session.actions") }}</th>
                                     </tr>
                                 </thead>
                                 <tbody id="sessions-page-content">
                                     {% for session in last_sessions %}
                                         <tr class="{% if session['current'] %}session-current{% endif %}">
                                             <td>
-                                                <span class="fw-semibold">{{ session["browser"] }}</span>
-                                                {% if session["current"] %}
-                                                    {{ badge(text="Current Session", i18n_key="profile.session.current_session", variant="bw-green", icon="bx-user-check", classes="ms-2") }}
+                                                <span class="device-cell">
+                                                    <span class="device-icon" aria-hidden="true"><i class="bx bx-devices"></i></span>
+                                                    <span>{{ session["device"] }}</span>
+                                                    {% if session["current"] %}
+                                                        {{ badge(text="Current Session", i18n_key="profile.session.current_session", variant="bw-green", icon="bx-user-check", classes="ms-1") }}
+                                                    {% endif %}
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <span class="sess-cell"><i class="bx bx-chip" aria-hidden="true"></i> <span>{{ session["os"] }}</span></span>
+                                            </td>
+                                            <td>
+                                                <span class="sess-cell"><i class="bx bx-globe" data-browser-icon="{{ session['browser'] }}" aria-hidden="true"></i> <span>{{ session["browser"] }}</span></span>
+                                            </td>
+                                            <td class="cell-ip">{{ secret_field(value=session['ip'], id="ip-" ~ loop.index0) }}</td>
+                                            <td class="cell-date">
+                                                <time datetime="{{ session['creation_date'] }}">{{ session["creation_date"] }}</time>
+                                            </td>
+                                            <td class="cell-date">
+                                                <time datetime="{{ session['last_activity'] }}">{{ session["last_activity"] }}</time>
+                                            </td>
+                                            <td class="cell-actions">
+                                                {% if not session["current"] and session["id"] %}
+                                                    <button type="button"
+                                                            class="btn btn-sm btn-outline-danger p-1 lh-1"
+                                                            data-sess-revoke="{{ session['id'] }}"
+                                                            data-sess-label="{{ session['browser'] }} · {{ session['os'] }}"
+                                                            data-bs-toggle="modal"
+                                                            data-bs-target="#revoke-session-confirm"
+                                                            aria-label="{{ _("profile.session.revoke") }}: {{ session['browser'] }} · {{ session['os'] }}"
+                                                            title="{{ _("profile.session.revoke") }}"
+                                                            {% if is_readonly %}disabled{% endif %}>
+                                                        <i class="bx bx-log-out bx-xs" aria-hidden="true"></i>
+                                                    </button>
                                                 {% endif %}
                                             </td>
-                                            <td>{{ session["os"] }}</td>
-                                            <td>{{ session["device"] }}</td>
-                                            <td class="cell-ip">{{ secret_field(value=session['ip'], id="ip-" ~ loop.index0) }}</td>
-                                            <td>{{ session["creation_date"] }}</td>
-                                            <td>{{ session["last_activity"] }}</td>
                                         </tr>
                                     {% endfor %}
                                 </tbody>
@@ -531,12 +646,28 @@
             </div>
         </form>
     {% endcall %}
+    <!-- Revoke one session confirmation -->
+    {% call modal(id="revoke-session-confirm", title_key="profile.modal.title.revoke_session", title="Revoke session?") %}
+        <form method="POST" action="{{ profile_url }}/revoke-session">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <input type="hidden" name="session_id" id="revoke-session-id" value="" />
+            <div class="modal-body">
+                {{ alert(title="Notice", title_key="alert.notice", message="This device is signed out right away and unsaved changes on it are lost. Enter your password to confirm.", message_key="profile.modal.body.revoke_session_confirm", variant="danger") }}
+                <p class="fw-semibold" id="revoke-session-label"></p>
+                {{ password(id="revoke-session-password", name="password", label="Current password", label_i18n="form.label.current_password", disabled=is_readonly) }}
+            </div>
+            <div class="modal-footer">
+                {{ button(label="Cancel", i18n_key="button.cancel", variant="outline-secondary", dismiss="modal") }}
+                {{ button(type="submit", label="Revoke session", i18n_key="profile.session.revoke_button", variant="danger", disabled=is_readonly) }}
+            </div>
+        </form>
+    {% endcall %}
     {% if is_recovery_refreshed %}
         {% call modal(id="modal-recovery-codes", title_key="modal.title.recovery_codes", title="Recovery Codes", size="lg") %}
             <div class="modal-body">
                 {{ alert(title="Notice", title_key="alert.notice", message="These recovery codes are shown only once. Please ensure you save them securely.", message_key="modal.body.recovery_codes_shown_once_alert", variant="danger") }}
                 {{ alert(title="Important", title_key="alert.important", message="Please save these recovery codes in a secure location (like a password manager or bunker). You can use them to access your account if you lose your authentication device.", message_key="modal.body.recovery_codes_save_alert", variant="primary") }}
-                {{ recovery_code(codes=totp_recovery_codes, id="profile-recovery-codes", theme=theme) }}
+                {{ recovery_code(codes=totp_recovery_codes, id="profile-recovery-codes", theme=theme, masked=true, download_name="bunkerweb-recovery-codes.txt") }}
             </div>
         {% endcall %}
         <script nonce="{{ script_nonce }}">
@@ -552,6 +683,9 @@
             nonce="{{ script_nonce }}"
             defer></script>
     <script src="{{ url_for('static', filename='js/components/recovery-code.js') }}"
+            nonce="{{ script_nonce }}"
+            defer></script>
+    <script src="{{ url_for('static', filename='js/components/country-flag.js') }}"
             nonce="{{ script_nonce }}"
             defer></script>
     <script src="{{ url_for('static', filename='js/components/secret-field.js') }}"

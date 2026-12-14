@@ -19,7 +19,14 @@
       if (unsupported) unsupported.classList.remove("d-none");
       return;
     }
-    if (form) form.classList.remove("d-none");
+    if (form) {
+      form.classList.remove("d-none");
+      // Enter in a field runs the ceremony instead of posting the form nowhere.
+      form.addEventListener("submit", function (event) {
+        event.preventDefault();
+        button.click();
+      });
+    }
 
     function setStatus(message, isError) {
       if (!status) return;

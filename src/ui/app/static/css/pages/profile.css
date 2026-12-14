@@ -20,61 +20,94 @@
   opacity: 1;
 }
 
-/* ---------- Hero (initials avatar, name, contact line, 2FA chip) ---------- */
+/* ---------- Header: initials avatar (signed-in dot), name, contact line, 2FA chip under it ---------- */
 .pf-hero {
-  padding: 4px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 20px;
+  padding-top: 4px;
 }
 .pf-avatar {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 84px;
-  height: 84px;
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 92px;
+  height: 92px;
   border-radius: 50%;
   background: var(--bs-primary);
   color: #fff;
   font-family: var(--font-don-jose);
-  font-size: 30px;
+  font-size: 2.4rem;
   letter-spacing: 1px;
+}
+/* This is the signed-in user's own page: the dot says "online", like the navbar avatar. */
+.pf-avatar::after {
+  content: "";
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--bs-bw-green);
+  border: 3px solid var(--bw-bg-card, #fff);
 }
 [data-bs-theme="dark"] .pf-avatar {
   background: var(--bw-accent);
   color: #06212f;
 }
+.pf-id {
+  display: flex;
+  flex: 1 1 200px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
 .pf-name {
   font-size: 1.6rem;
   color: var(--bw-fg-1);
+  overflow-wrap: anywhere;
 }
 .pf-sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 10px;
   font-size: 13px;
   color: var(--bw-fg-2);
 }
 .pf-sub .bx {
   vertical-align: -2px;
 }
-.pf-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 12px;
-  border: 1px solid var(--bw-border);
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--bw-fg-2);
+.pf-2fa {
+  margin-top: 2px;
 }
-.pf-chip.is-on {
-  color: var(--bs-bw-green-contrast, var(--bs-success));
-  border-color: currentColor;
-  background: color-mix(in srgb, var(--bs-bw-green) 10%, transparent);
+
+/* ---------- Section tabs; a select replaces them when the row gets narrow ---------- */
+.pf-tabs-row {
+  container-type: inline-size;
+  margin: 0 0 1.25rem;
+}
+.pf-tab-select-wrap {
+  display: none;
+}
+@container (max-width: 680px) {
+  .pf-tabs-row > #navs-pills.pf-tabs {
+    display: none;
+  }
+  .pf-tabs-row > .pf-tab-select-wrap {
+    display: block;
+  }
 }
 
 /* ---------- Tabs: underline row instead of the pill column ---------- */
 #navs-pills.pf-tabs {
   gap: 2px;
-  margin-bottom: 1.25rem !important;
+  margin-bottom: 0 !important;
   padding: 0;
   border-bottom: 1px solid var(--bw-border);
   flex-wrap: wrap;
@@ -117,6 +150,13 @@
 /* ---------- Card headers: icon + title on one row ---------- */
 .tab-content .card-header {
   padding-block: 0.85rem;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+/* Form actions wrap on a phone instead of running past the card. */
+.tab-content form > .d-flex.justify-content-center {
+  flex-wrap: wrap;
+  row-gap: 8px;
 }
 .tab-content .card-header .bx:first-child {
   font-size: 1.2rem;
@@ -141,6 +181,130 @@
 .session-table tr.session-current > td {
   background: color-mix(in srgb, var(--bs-primary) 6%, transparent);
 }
-.session-table .cell-ip {
+.session-table .cell-ip,
+.session-table .cell-date {
   white-space: nowrap;
+}
+.session-table .device-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  line-height: 1.2;
+}
+.session-table .device-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: var(--bw-bg-2);
+  border: 1px solid var(--bw-border);
+  font-size: 18px;
+  color: var(--bw-fg-2);
+}
+.session-table .device-sep {
+  color: var(--bw-fg-3);
+  margin: 0 2px;
+}
+
+.pf-pagination .pagination {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+
+/* ---------- Password strength (bar + level under the new password) ---------- */
+.pwd-strength {
+  margin-top: 8px;
+}
+.pwd-bar {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--bw-bg-3, var(--bw-border));
+  overflow: hidden;
+  margin-bottom: 6px;
+}
+.pwd-bar > span {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.2s;
+}
+.pwd-strength.is-weak .pwd-bar > span {
+  background: #c1303f;
+}
+.pwd-strength.is-fair .pwd-bar > span {
+  background: #b86e00;
+}
+.pwd-strength.is-good .pwd-bar > span {
+  background: #8a5c00;
+}
+.pwd-strength.is-strong .pwd-bar > span {
+  background: var(--bs-bw-green);
+}
+@media (prefers-reduced-motion: reduce) {
+  .pwd-bar > span {
+    transition: none;
+  }
+}
+
+/* ---------- Preferences: one row per setting, what it changes on the start side, the control on the end ---------- */
+.pf-pref-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding-block: 12px;
+  border-block-end: 1px solid var(--bw-border);
+}
+.pf-pref-txt {
+  flex: 1 1 220px;
+  min-inline-size: 0;
+}
+.pf-pref-t {
+  font-weight: 600;
+  color: var(--bw-fg-1);
+}
+.pf-pref-ctl {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-inline-size: 0;
+}
+.pf-pref-ctl .form-select {
+  min-inline-size: 9rem;
+}
+.pf-seg > .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+/* The example under "Countries" is drawn by country-flag.js, so it follows the choice like any table. */
+.pf-cc-example {
+  display: inline-flex;
+  margin-inline-start: 4px;
+  vertical-align: middle;
+}
+
+/* ---------- Sessions: device, system and browser each in their own column ---------- */
+.session-table .sess-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.session-table .cell-actions {
+  inline-size: 1%;
+  white-space: nowrap;
+  text-align: end;
+}
+
+/* ---------- Recovery codes shown once: dots until the reader asks ---------- */
+.recovery-code.is-masked {
+  letter-spacing: 0.12em;
+  user-select: none;
 }

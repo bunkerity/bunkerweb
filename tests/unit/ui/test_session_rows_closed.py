@@ -104,6 +104,22 @@ def test_the_profile_lists_only_live_sessions(api):
     assert total == 2
 
 
+def test_the_profile_dates_carry_their_offset_for_the_browser(api):
+    """The page formats them in the browser's zone (bwFormatDateTime), so they leave as ISO 8601
+    with the offset, never as a server-zone string like "2026-11-17 18:39:06 UTC"."""
+    module = _load("profile", api)
+    api.get_user_sessions.return_value = [_row(1, timedelta(minutes=1))]
+    app = _make_app(module, "profile")
+    app.config["PERMANENT_SESSION_LIFETIME"] = LIFETIME
+    with app.test_request_context("/profile"):
+        session["session_id"] = 1
+        with patch.object(module, "current_user", SimpleNamespace(username="alice")):
+            (entry,) = list(module.get_last_sessions(1, 50)[0])
+
+    for key in ("creation_date", "last_activity"):
+        assert datetime.fromisoformat(entry[key]).utcoffset() is not None, entry[key]
+
+
 def test_the_current_session_is_always_listed(api):
     listed, _ = _listed(api, [_row(1, LIFETIME + timedelta(hours=1))], current_id=1)
 
