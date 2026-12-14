@@ -86,10 +86,10 @@ def test_an_ip_without_country_gets_the_unknown_flag_and_label(bans_route, monke
     assert 'data-i18n="country.not_applicable"' in option["label"], option["label"]
 
 
-def test_a_global_ban_is_listed_under_all_services_not_the_default_server(bans_route, monkeypatch):
+def test_a_global_ban_is_listed_under_global_not_the_default_server(bans_route, monkeypatch):
     payload = _fetch(bans_route, monkeypatch, [{"ip": "1.2.3.4", "date": BAN_DATE, "country": "FR", "ban_scope": "global", "service": "unknown"}])
 
     (option,) = payload["searchPanes"]["options"]["service"]
     assert option["value"] == "_"
     assert "default server" not in option["label"], option["label"]
-    assert 'data-i18n="scope.all_services"' in option["label"], option["label"]
+    assert 'data-i18n="scope.global"' in option["label"], option["label"]

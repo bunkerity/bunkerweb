@@ -1,0 +1,30 @@
+/* Bans page (wave 29, DB-04A). Logical properties only: this sheet has no right-to-left twin. */
+
+/* Axis caption above the y axis of "Active bans per interval" (design `.ts-axis-cap`). The script
+   places it from the axis labels' measured rectangles, so its position is set inline. */
+.bans-chart-wrap {
+  position: relative;
+}
+
+.ts-axis-cap {
+  position: absolute;
+  z-index: 2;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  color: var(--bw-fg-2, var(--bs-body-color));
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* Scope menu (toolbar). A scope other than "All" shows as an outlined, bold button: the state is
+   carried by weight and a ring, not by colour alone (high contrast, forced colours). */
+.bans-scope-btn.is-active {
+  font-weight: 700;
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+
+.dt-button-collection .dt-button.bans-scope-item.active,
+.dt-button-collection .dt-button.bans-scope-item[aria-checked="true"] {
+  font-weight: 700;
+}

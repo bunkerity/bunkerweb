@@ -561,6 +561,70 @@ $(document).ready(function () {
     },
   };
 
+  // Scope menu (toolbar): All / Global / Services. The table is `serverSide` and /bans/fetch already
+  // filters on the Scope search pane, so the menu asks the server through that same parameter,
+  // `searchPanes[scope][0]`. The filtered actions and the exports read it back from the last
+  // request (getDataTableStateParams), so they follow the menu with nothing else wired. The pane's
+  // value for service bans is "service", not the menu's "services".
+  let banScope = "all";
+  const BAN_SCOPES = {
+    all: { icon: "bx-layer", pane: null },
+    global: { icon: "bx-globe", pane: "global" },
+    services: { icon: "bx-server", pane: "service" },
+  };
+  // The texts are written out per scope, with their English fallback beside the key.
+  const banScopeLabel = (scope) =>
+    ({
+      all: t("bans.scope_menu.all", "All scopes"),
+      global: t("bans.scope_menu.global", "Global"),
+      services: t("bans.scope_menu.services", "Services"),
+    })[scope];
+  const banScopeHint = (scope) =>
+    ({
+      all: t("bans.scope_menu.hint_all", "all bans"),
+      global: t("bans.scope_menu.hint_global", "global bans only"),
+      services: t("bans.scope_menu.hint_services", "service bans only"),
+    })[scope];
+  // Runs on `preXhr` after the SearchPanes handler, so the menu wins over a selection made in the
+  // Scope pane; the other panes keep theirs.
+  const banScopeRequest = (data) => {
+    const pane = BAN_SCOPES[banScope].pane;
+    if (!pane) return data;
+    data.searchPanes = data.searchPanes || {};
+    data.searchPanes.scope = { 0: pane };
+    return data;
+  };
+  const syncBanScopeButton = () => {
+    const scope = BAN_SCOPES[banScope];
+    const allIcons = Object.values(BAN_SCOPES)
+      .map((entry) => entry.icon)
+      .join(" ");
+    const hint = banScopeHint(banScope);
+    const $button = $(".bans-scope-btn");
+    $button.find(".bx").removeClass(allIcons).addClass(scope.icon);
+    $button.find(".bans-scope-label").text(banScopeLabel(banScope));
+    $button
+      .toggleClass("is-active", banScope !== "all")
+      .attr(
+        "aria-label",
+        t("bans.scope_menu.aria", "Scope: {{hint}}", { hint }),
+      );
+  };
+  const setBanScope = (key, dt) => {
+    if (!BAN_SCOPES[key] || key === banScope) return;
+    banScope = key;
+    syncBanScopeButton();
+    const hint = banScopeHint(key);
+    const live = document.getElementById("bans-live-status");
+    if (live) {
+      live.textContent = t("bans.scope_menu.showing", "Showing {{hint}}.", {
+        hint,
+      });
+    }
+    // a user change, so the paging goes back to the first page (and the live-update flash stays off)
+    dt.ajax.reload();
+  };
+
   layout.topStart.buttons = [
     {
       extend: "colvis",
@@ -631,6 +695,27 @@ $(document).ready(function () {
     {
       extend: "auto_refresh",
       className: "btn btn-sm btn-outline-primary ar-btn",
+    },
+    {
+      extend: "collection",
+      text: `<span class="tf-icons bx bx-layer bx-18px me-md-2" aria-hidden="true"></span><span class="d-none d-md-inline bans-scope-label">${t(
+        "bans.scope_menu.all",
+        "All scopes",
+      )}</span>`,
+      className: "btn btn-sm btn-outline-primary bans-scope-btn",
+      buttons: Object.keys(BAN_SCOPES).map((key) => ({
+        text: `<span class="tf-icons bx ${BAN_SCOPES[key].icon} bx-18px me-2" aria-hidden="true"></span><span>${banScopeLabel(
+          key,
+        )}</span>`,
+        className: "bans-scope-item",
+        // the items are built each time the menu opens: mark the current one then
+        init: function (dt, node) {
+          $(node)
+            .toggleClass("active dt-button-active", key === banScope)
+            .attr("aria-current", key === banScope ? "true" : null);
+        },
+        action: (e, dt) => setBanScope(key, dt),
+      })),
     },
     {
       extend: "collection",
@@ -940,20 +1025,20 @@ $(document).ready(function () {
     form.appendTo("body").submit();
   };
 
-  // Clear all: the filtered unban of /bans/unban with no filter, so it removes every ban the table
+  // Unban all (was Clear all): the filtered unban of /bans/unban with no filter, so it removes every ban the table
   // can list. The typed phrase is the guard; the server keeps its own permission checks.
   $("#bans-clear-all-btn").on("click", async function () {
     if (isReadOnly) return readOnlyAlert();
     if (actionLock) return;
     actionLock = true;
     const confirmed = await window.BWTypedConfirm.open({
-      title: t("bans.clear_all.title", "Clear all bans"),
+      title: t("bans.unban_all.title", "Unban all clients"),
       message: t(
-        "bans.clear_all.message",
+        "bans.unban_all.message",
         "This removes every ban, on every service and instance. A CrowdSec ban is unbanned from its own row.",
       ),
-      phrase: t("bans.clear_all.phrase", "clear all"),
-      confirmLabel: t("bans.clear_all.confirm", "Clear all bans"),
+      phrase: t("bans.unban_all.phrase", "unban all"),
+      confirmLabel: t("bans.unban_all.confirm", "Unban all"),
     });
     if (!confirmed) {
       actionLock = false;
@@ -1563,6 +1648,7 @@ $(document).ready(function () {
   }, 5000); // 5 seconds fallback
 
   const dt = initializeDataTable(bans_config);
+  dt.on("preXhr.dt", (e, settings, data) => banScopeRequest(data));
   live = window.BWTableLive.attach(dt, {
     rowKey: (row) => `${row.ip}|${row.scope}|${row.service}`,
     liveRegion,
@@ -1579,6 +1665,7 @@ $(document).ready(function () {
   syncAutoRefreshButton();
   dt.on("draw.dt", function () {
     syncAutoRefreshButton();
+    syncBanScopeButton();
     // The rows are new: translate their [data-i18n] (country names)
     applyTranslations();
     updateCountryTitles();

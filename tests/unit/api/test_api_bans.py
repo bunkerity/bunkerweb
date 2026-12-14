@@ -100,6 +100,15 @@ def test_list_bans_reads_the_database():
     DB.get_bans.assert_called_once_with()
 
 
+def test_list_bans_passes_the_origin_of_each_ban_through_to_the_ui():
+    # the Bans page counts a person's bans by it: the router must not whitelist the row's fields
+    DB.get_bans = Mock(return_value=[_ban(origin="api"), _ban("5.6.7.8", origin="instance")])
+
+    response = ROUTER.list_bans()
+
+    assert [ban["origin"] for ban in response.content["data"]] == ["api", "instance"]
+
+
 def test_list_bans_does_not_touch_the_instances():
     # The whole point of the cutover: a restarted instance reports nothing, so asking it would
     # make a durable ban disappear from the list.

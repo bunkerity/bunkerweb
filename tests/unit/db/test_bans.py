@@ -133,10 +133,16 @@ class TestGetBans:
     def test_emits_the_runtime_ban_shape(self, db):
         db.upsert_ban("1.2.3.4", ban_scope="service", service_id="app.example.com", reason="manual", country="FR", reason_data={"n": 1}, expires_at=_in(3600))
         (ban,) = db.get_bans()
-        assert set(ban) == {"ip", "reason", "service", "date", "country", "ban_scope", "exp", "expires_at", "permanent", "reason_data", "kind"}
+        assert set(ban) == {"ip", "reason", "service", "date", "country", "ban_scope", "exp", "expires_at", "permanent", "reason_data", "kind", "origin"}
         assert ban["kind"] == "ban"
+        assert ban["origin"] == "api"  # the default: a person through the UI or the API
         assert (ban["service"], ban["ban_scope"], ban["reason_data"], ban["permanent"]) == ("app.example.com", "service", {"n": 1}, False)
         assert 3500 < ban["exp"] <= 3600
+
+    def test_reports_who_wrote_the_ban(self, db):
+        db.upsert_ban("1.2.3.4", expires_at=_in(3600), origin="bwcli")
+        db.upsert_ban("5.6.7.8", expires_at=_in(3600), origin="instance")
+        assert {b["ip"]: b["origin"] for b in db.get_bans()} == {"1.2.3.4": "bwcli", "5.6.7.8": "instance"}
 
     def test_global_ban_reports_the_placeholder_service(self, db):
         db.upsert_ban("1.2.3.4", expires_at=_in(3600))

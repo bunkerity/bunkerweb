@@ -18,7 +18,7 @@ from ip_identity import normalize_ip  # type: ignore
 from app.api_client import ApiClientError, ApiUnavailableError
 from app.models.instance import encode_search_panes
 from app.dependencies import API_CLIENT, BW_CONFIG, BW_INSTANCES_UTILS
-from app.i18n import translated
+from app.i18n import localized_duration, translated
 from app.utils import LOGGER, RESERVED_SERVICE_NAMES, csv_safe, csv_writer, flash, is_readonly_request
 
 from app.routes.utils import (
@@ -346,6 +346,20 @@ def bans_page():
 _BANS_STATS_TOP_REASONS = 5
 # The "Detail" dialog of the reason card asks for the whole ranked list (detail=1); the cap keeps the payload bounded.
 _BANS_STATS_DETAIL_REASONS = 200
+# `bw_bans.origin` records who wrote the ban: "api" (the UI and the API, one door) and "bwcli" are a
+# person; "instance" and "redis" are a plugin on an instance, learned by sync-bans. A reason is free text
+# the person types, so it says nothing about who banned.
+_MANUAL_ORIGINS = frozenset({"api", "bwcli"})
+# Only for a ban that carries no origin (a CrowdSec lease only the instances know, an API that predates it):
+# the reasons the add-ban form and the CLI fill in by default.
+_MANUAL_REASONS = frozenset({"ui", "manual"})
+
+
+def _is_manual(ban):
+    origin = str(ban.get("origin") or "").lower()
+    if origin:
+        return origin in _MANUAL_ORIGINS
+    return str(ban.get("reason") or "").lower() in _MANUAL_REASONS
 
 
 @bans.route("/bans/stats", methods=["POST"])
@@ -367,11 +381,33 @@ def bans_stats():
     countries = len({ban.get("country") for ban in all_bans if ban.get("country")})
     permanent = sum(1 for ban in all_bans if ban.get("permanent", False))
 
+    global_scope = sum(1 for ban in all_bans if ban.get("ban_scope", "global") != "service")
+    manual = sum(1 for ban in all_bans if _is_manual(ban))
+    ipv6 = sum(1 for ban in all_bans if ":" in str(ban.get("ip") or ""))
+
     reason_counts = Counter(str(ban.get("reason") or "unknown") for ban in all_bans)
     limit = _BANS_STATS_DETAIL_REASONS if request.form.get("detail") == "1" else _BANS_STATS_TOP_REASONS
     reason_breakdown = [
         {"reason": reason, "count": count, "pct": round(count / active * 100) if active else 0} for reason, count in reason_counts.most_common(limit)
     ]
+    # Bounded by the number of country codes; an IP GeoIP placed nowhere has an empty country and is left out.
+    country_breakdown = [
+        {"country": country, "count": count} for country, count in Counter(str(ban["country"]) for ban in all_bans if ban.get("country")).most_common()
+    ]
+
+    time_left = dict.fromkeys(("le_1h", "le_24h", "le_7d", "gt_7d", "permanent"), 0)
+    for ban in all_bans:
+        exp = ban.get("exp", 0) or 0
+        if ban.get("permanent", False):
+            time_left["permanent"] += 1
+        elif exp <= 3600:
+            time_left["le_1h"] += 1
+        elif exp <= 86400:
+            time_left["le_24h"] += 1
+        elif exp <= 604800:
+            time_left["le_7d"] += 1
+        else:
+            time_left["gt_7d"] += 1
 
     return jsonify(
         {
@@ -379,7 +415,13 @@ def bans_stats():
             "expiring_1h": expiring_1h,
             "countries": countries,
             "permanent": permanent,
+            "global_scope": global_scope,
+            "manual": manual,
+            "ipv4": active - ipv6,
+            "ipv6": ipv6,
             "reason_breakdown": reason_breakdown,
+            "country_breakdown": country_breakdown,
+            "time_left": time_left,
         }
     )
 
@@ -470,6 +512,8 @@ def bans_fetch():
             "service": escape(str(ban.get("service") or "_")),
             "end_date": "permanent" if ban.get("permanent", False) else escape(str(ban.get("end_date", "N/A"))),
             "time_left": "permanent" if ban.get("permanent", False) else escape(str(ban.get("remain", "N/A"))),
+            # The seconds behind `time_left`, so the browser words the duration in the page's language
+            "remaining": 0 if ban.get("permanent", False) else int(ban.get("exp") or 0),
             "permanent": bool(ban.get("permanent", False)),
             "actions": "",  # Actions column for buttons
         }
@@ -580,9 +624,9 @@ def bans_fetch():
     search_panes_options["service"] = []
     for name, counts in pane_counts["service"].items():
         # "_" is where `service_filter` and the pane counts above file every GLOBAL ban (and a
-        # service ban with no service), and the table row renders a global ban as "All services".
+        # service ban with no service), and the table row renders a global ban as "Global".
         # Labelling this entry "default server" put global bans under a service they never target.
-        display_name = '<span data-i18n="scope.all_services">All services</span>' if (not name or name == "_") else escape(str(name))
+        display_name = '<span data-i18n="scope.global">Global</span>' if (not name or name == "_") else escape(str(name))
         search_panes_options["service"].append(
             {
                 "label": display_name,
@@ -687,7 +731,8 @@ def _bans_export_rows():
             time_left = "permanent"
         else:
             end_date = unescape(str(ban.get("end_date", "N/A")))
-            time_left = unescape(str(ban.get("remain", "N/A")))
+            # `exp` is the seconds left; English keeps the server text, another language gets it reworded.
+            time_left = localized_duration(ban.get("exp"), unescape(str(ban.get("remain", "N/A"))))
 
         rows.append(
             {
@@ -1160,7 +1205,7 @@ def bans_update_duration():
         ban_scope = update.get("ban_scope", "global")
         service = update.get("service", "")
 
-        if duration not in ("permanent", "1h", "24h", "1w", "custom"):
+        if duration not in ("keep", "permanent", "1h", "24h", "1w", "custom"):
             flash(translated("bans.flash.invalid_duration", duration=str(duration)) or f"Invalid ban duration: {duration}", "error")
             continue
 
@@ -1171,7 +1216,8 @@ def bans_update_duration():
             flash(translated("bans.flash.invalid_ip", ip=ip) or f"Invalid IP address: {ip}", "error")
             continue
 
-        # Calculate new expiration time based on duration
+        # Calculate new expiration time based on duration ("keep" is resolved below, from the stored ban)
+        new_exp = None
         if duration == "permanent":
             new_exp = 0
         elif duration == "1h":
@@ -1230,11 +1276,34 @@ def bans_update_duration():
         # Fetch existing ban data first to preserve original reason
         original_reason = "ui"  # Default fallback
         ban_key = f"{ip}|{ban_scope}|{service if ban_scope == 'service' else '_'}"
-        if ban_key in known_bans:
-            original_reason = known_bans[ban_key].get("reason", "ui")
+        known = known_bans.get(ban_key)
+        if known:
+            original_reason = known.get("reason", "ui")
 
-        # Re-ban with the new expiry, keeping the original reason
-        ban_resp = _api_ban(ip, new_exp, original_reason, service, ban_scope)
+        # The Edit dialog sends a new reason; there is no PATCH, so editing is a re-ban of the same identity
+        new_reason = update.get("reason")
+        if new_reason is not None:
+            new_reason = str(new_reason).strip()[:256]
+            # A CrowdSec lease is renewed from its decision: re-banning it would turn it into a manual ban
+            if known and ban_kind(known) == KIND_LEASE:
+                flash(translated("bans.flash.edit_lease_refused", ip=ip) or f"{ip} is a CrowdSec lease and cannot be edited.", "error")
+                continue
+
+        if duration == "keep":
+            # The expiry stays what it is: re-ban with the time it has left, or 0 if it is permanent
+            if not known:
+                flash(translated("bans.flash.ban_not_found", ip=ip) or f"No active ban found for {ip}.", "error")
+                continue
+            if known.get("permanent", False):
+                new_exp = 0
+            else:
+                new_exp = int(known.get("exp", 0) or 0)
+                if new_exp <= 0:  # expired since the page loaded; 0 would make it permanent
+                    flash(translated("bans.flash.ban_not_found", ip=ip) or f"No active ban found for {ip}.", "error")
+                    continue
+
+        # Re-ban with the new expiry, keeping the original reason unless a new one was given
+        ban_resp = _api_ban(ip, new_exp, new_reason or original_reason, service, ban_scope)
         if ban_resp:
             LOGGER.error(f"Failed to update ban duration for {ip}: {ban_resp}")
             flash(translated("bans.flash.update_duration_failed", ip=ip, error=ban_resp) or f"Failed to update ban duration for {ip}: {ban_resp}", "error")

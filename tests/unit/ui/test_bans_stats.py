@@ -134,8 +134,33 @@ def test_stats_empty_when_no_bans(route_app, monkeypatch):
         "expiring_1h": 0,
         "countries": 0,
         "permanent": 0,
+        "global_scope": 0,
+        "manual": 0,
+        "ipv4": 0,
+        "ipv6": 0,
         "reason_breakdown": [],
+        "country_breakdown": [],
+        "time_left": {"le_1h": 0, "le_24h": 0, "le_7d": 0, "gt_7d": 0, "permanent": 0},
     }
+
+
+def test_stats_scope_manual_ip_family_countries_and_time_left(route_app, monkeypatch):
+    module, app = route_app
+    bans_list = [
+        {"ip": "1.2.3.4", "reason": "ui", "ban_scope": "global", "country": "FR", "exp": 600, "permanent": False},
+        {"ip": "2001:db8::1", "reason": "manual", "ban_scope": "service", "service": "a.example", "country": "FR", "exp": 7200, "permanent": False},
+        {"ip": "5.6.7.8", "reason": "antibot", "ban_scope": "global", "country": "US", "exp": 3 * 86400, "permanent": False},
+        {"ip": "9.9.9.9", "reason": "badbehavior", "ban_scope": "service", "service": "a.example", "country": "", "exp": 30 * 86400, "permanent": False},
+        {"ip": "8.8.8.8", "reason": "crowdsec", "country": "US", "exp": 0, "permanent": True},
+    ]
+
+    data = _call_stats(module, app, monkeypatch, bans_list).get_json()
+
+    assert data["global_scope"] == 3  # a ban with no scope is global
+    assert data["manual"] == 2
+    assert (data["ipv4"], data["ipv6"]) == (4, 1)
+    assert data["country_breakdown"] == [{"country": "FR", "count": 2}, {"country": "US", "count": 2}]
+    assert data["time_left"] == {"le_1h": 1, "le_24h": 1, "le_7d": 1, "gt_7d": 1, "permanent": 1}
 
 
 def _stats_with_form(module, app, monkeypatch, collect, **form):
@@ -232,12 +257,15 @@ def _render_bans(**overrides):
     return _render_dashboard_page("bans.html", **context)
 
 
-def test_bans_page_renders_four_stat_tiles():
+def test_bans_page_renders_four_stat_tiles_per_tab():
     html = _render_bans()
+    active, trends = html.split('id="bans-tabs-pane-active"', 1)[1], html.split('id="bans-tabs-pane-trends"', 1)[1].split('id="bans-tabs-pane-active"', 1)[0]
 
-    for tile_id in ("bans-tile-active", "bans-tile-expiring", "bans-tile-countries", "bans-tile-permanent"):
-        assert f'id="{tile_id}"' in html, tile_id
-    assert html.count("bw-kpi-value") == 4
+    for tile_id in ("bans-tile-active", "bans-tile-expiring", "bans-tile-global", "bans-tile-manual"):
+        assert f'id="{tile_id}"' in active, tile_id
+    for tile_id in ("bans-tile-countries", "bans-tile-top-reason", "bans-tile-single", "bans-tile-permanent"):
+        assert f'id="{tile_id}"' in trends, tile_id
+    assert html.count("bw-kpi-value") == 8
 
 
 def test_bans_page_keeps_existing_table_and_toolbar_intact():
@@ -281,3 +309,39 @@ def test_bans_stats_i18n_keys_resolve_in_en_json():
     for key in expected_keys:
         assert english(key) in html, key
         assert _resolves_in_locale(locale, key), key
+
+
+def test_stats_manual_counts_bans_a_person_added_whatever_the_reason_text(route_app, monkeypatch):
+    # The dry-run seed: an admin typed these reasons, so none of them is the form's default "ui".
+    module, app = route_app
+    bans_list = [
+        {"ip": "208.67.222.222", "reason": "demo: manual permanent ban", "origin": "api", "exp": 0, "permanent": True},
+        {"ip": "94.140.14.14", "reason": "demo: manual 30-minute ban", "origin": "api", "exp": 1800, "permanent": False},
+        {"ip": "223.5.5.5", "reason": "demo: service-scoped ban", "origin": "api", "ban_scope": "service", "exp": 0, "permanent": True},
+        {"ip": "1.1.1.1", "reason": "abuse reported by the SOC", "origin": "bwcli", "exp": 600, "permanent": False},
+        # a plugin banned these, even when the reason reads "manual" or "ui"
+        {"ip": "2.2.2.2", "reason": "antibot", "origin": "instance", "exp": 600, "permanent": False},
+        {"ip": "3.3.3.3", "reason": "manual", "origin": "redis", "exp": 600, "permanent": False},
+        # no origin: the reason decides
+        {"ip": "4.4.4.4", "reason": "ui", "exp": 600, "permanent": False},
+        {"ip": "5.5.5.5", "reason": "crowdsec", "exp": 600, "permanent": False},
+    ]
+
+    data = _call_stats(module, app, monkeypatch, bans_list).get_json()
+
+    assert data["manual"] == 5
+
+
+def test_stats_manual_reads_the_origin_through_collect_all_bans(route_app, monkeypatch):
+    # the whole UI chain below the API: client rows -> _collect_all_bans (enrichment) -> /bans/stats
+    module, app = route_app
+    rows = [
+        {"ip": "208.67.222.222", "reason": "demo: manual permanent ban", "origin": "api", "date": 1704067200, "exp": 0, "permanent": True},
+        {"ip": "9.9.9.9", "reason": "badbehavior", "origin": "instance", "date": 1704067200, "exp": 600, "permanent": False},
+    ]
+    monkeypatch.setattr(module.API_CLIENT, "get_bans", lambda: rows)
+
+    with app.test_request_context("/bans/stats", method="POST"):
+        data = module.bans_stats.__wrapped__.__wrapped__().get_json()
+
+    assert (data["active"], data["manual"]) == (2, 1)
