@@ -1,4 +1,6 @@
 {% from "components/drawer.html" import drawer %}
+{% from "components/search.html" import search %}
+{% from "components/native-select.html" import native_select %}
 {# A modal side panel (Bootstrap Offcanvas with its backdrop): scrim, scroll lock, Escape, focus
    trap and focus return to the bell all come from the plugin. The content is the session's flash
    history; read state is client-side only (static/js/utils.js, sessionStorage). #}
@@ -14,16 +16,35 @@
         </span>
     </div>
     <div class="nd-bar">
-        <div class="nd-tabs"
+        {# Same segmented control as the range pickers (components/range-picker.html). #}
+        <div class="nd-picker range-picker btn-group"
              role="group"
              aria-label="{{ _("shell.notifications.filter_label") }}">
             <button type="button"
-                    class="on"
+                    class="btn btn-sm btn-outline-primary range-btn on active"
                     data-nd-filter="unread"
                     aria-pressed="true">{{ _("shell.notifications.tab_unread") }} <span class="nd-tab-n" id="notifications-unread-count"></span></button>
-            <button type="button" data-nd-filter="all" aria-pressed="false">{{ _("shell.notifications.tab_all") }}</button>
+            <button type="button"
+                    class="btn btn-sm btn-outline-primary range-btn"
+                    data-nd-filter="all"
+                    aria-pressed="false">{{ _("shell.notifications.tab_all") }}</button>
         </div>
-        <button id="notifications-mark-all" type="button" class="nd-markall">{{ _("shell.notifications.mark_all_read") }}</button>
+        <button id="notifications-mark-all"
+                type="button"
+                class="btn btn-sm btn-light nd-markall">
+            <i class="bx bx-check-double" aria-hidden="true"></i><span>{{ _("shell.notifications.mark_all_read") }}</span>
+        </button>
+    </div>
+    {# Search and type filter: client-side over the session's history (static/js/utils.js). #}
+    <div class="nd-filters">
+        {{ search(id="notifications-search", i18n_key="shell.notifications.search", size="sm", classes="nd-search") }}
+        {{ native_select(id="notifications-type", options=[
+            {"value": "", "text": "All types", "i18n_key": "shell.notifications.type_all"},
+            {"value": "error", "text": "Error", "i18n_key": "flash.error"},
+            {"value": "warning", "text": "Warning", "i18n_key": "flash.warning"},
+            {"value": "success", "text": "Success", "i18n_key": "status.success"},
+            {"value": "info", "text": "Info", "i18n_key": "flash.message"},
+        ], size="sm", aria_label=_("shell.notifications.type_label"), classes="nd-type") }}
     </div>
     <div id="data-notifications-container"
          class="offcanvas-body nd-body flex-grow-1 p-0">
@@ -40,26 +61,26 @@
                     {% set datetime = message[2] %}
                     {% set severity = "error" if category == "error" else ("warning" if category == "warning" else ("success" if category == "success" else "info")) %}
                     <li class="nd-item is-unread sev-{{ severity }}"
-                        data-notif-time="{{ datetime }}">
+                        data-notif-time="{{ datetime }}"
+                        data-notif-type="{{ severity }}">
                         <div class="nd-row">
                             <span class="nd-sev" aria-hidden="true"><i class="bx {% if severity == 'error' %}bx-error{% elif severity == 'warning' %}bx-error-circle{% elif severity == 'success' %}bx-check-circle{% else %}bx-info-circle{% endif %}"></i></span>
-                            <p class="nd-title">
-                                <span class="visually-hidden nd-unread-label">{{ _("shell.notifications.unread_prefix") }}</span>
-                                <span class="nd-tag">
-                                    {% if category == 'success' %}
-                                        {{ _("status.success") }}
-                                    {% elif category in ('error', 'warning', 'message') %}
-                                        {{ _("flash." ~ category) }}
-                                    {% else %}
-                                        {{ category|capitalize }}
-                                    {% endif %}
-                                </span>
-                            </p>
+                            <span class="nd-tag"><span class="visually-hidden nd-unread-label">{{ _("shell.notifications.unread_prefix") }}</span>
+                                {% if category == 'success' %}
+                                    {{ _("status.success") }}
+                                {% elif category in ('error', 'warning', 'message') %}
+                                    {{ _("flash." ~ category) }}
+                                {% else %}
+                                    {{ category|capitalize }}
+                                {% endif %}
+                            </span>
                             <time class="nd-time toast-datetime" datetime="{{ datetime }}">{{ datetime }}</time>
                         </div>
                         <div class="nd-desc">{{ content|safe }}</div>
                         <div class="nd-actions">
-                            <button type="button" class="nd-mark" data-nd-read>{{ _("shell.notifications.mark_read") }}</button>
+                            <button type="button" class="btn btn-sm btn-light nd-mark" data-nd-read>
+                                <i class="bx bx-check" aria-hidden="true"></i><span>{{ _("shell.notifications.mark_read") }}</span>
+                            </button>
                         </div>
                     </li>
                 {% endfor %}
@@ -68,6 +89,7 @@
         <p id="notifications-empty-state"
            class="nd-empty{% if flash_messages %} d-none{% endif %}">{{ _("status.no_notifications") }}</p>
         <p id="notifications-none-unread" class="nd-empty" hidden>{{ _("shell.notifications.none_unread") }}</p>
+        <p id="notifications-no-match" class="nd-empty" hidden>{{ _("shell.notifications.no_match") }}</p>
     </div>
     <div class="nd-foot">
         <button id="clear-notifications-btn"

@@ -395,6 +395,11 @@ a.badge:hover {
 
 .setting-checkbox-label {
   font-size: calc(var(--bs-body-font-size) * 0.85);
+  /* A switch prints its setting id as its label. The label is a flex box, so .text-truncate
+     cut a long id mid-word with no ellipsis: wrap it instead, the whole id stays readable. */
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 0;
 }
 
 .sticky-card {
@@ -518,4 +523,427 @@ nav.bw-breadcrumbs .breadcrumb-item + .breadcrumb-item::before {
 
 .h-vh-40 {
   height: 40vh;
+}
+
+/* Page motion: on arrival the page's blocks rise in, staggered. Never with reduced motion.
+   Fill mode `backwards` only: once a block has risen the animation stops applying, so it
+   leaves no transform behind for a fixed-position descendant (modals, floating menus). */
+@keyframes bwRise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes bwReveal {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+/* rtlcss does not mirror clip-path, so a right-to-left page reveals from the right with its own keyframes. */
+@keyframes bwRevealRtl {
+  from {
+    clip-path: inset(0 0 0 100%);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bw-content > :not(.row, .modal, .offcanvas, script, style, input),
+  .bw-content > .row > * {
+    animation: bwRise 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  }
+  .bw-content > :nth-child(2),
+  .bw-content > .row > :nth-child(2) {
+    animation-delay: 0.05s;
+  }
+  .bw-content > :nth-child(3),
+  .bw-content > .row > :nth-child(3) {
+    animation-delay: 0.1s;
+  }
+  .bw-content > :nth-child(4),
+  .bw-content > .row > :nth-child(4) {
+    animation-delay: 0.15s;
+  }
+  .bw-content > :nth-child(n + 5),
+  .bw-content > .row > :nth-child(n + 5) {
+    animation-delay: 0.2s;
+  }
+  /* Bars reveal from the start edge (the sheet is flipped for right-to-left locales). */
+  .bw-content :is(.hc-stack-bar, .bw-rank-track > i, .bw-share-bar > i) {
+    animation: bwReveal 0.8s 0.15s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  }
+  /* The same entrance when a tab panel is revealed later (`.bw-panel-enter`, set by main.js). */
+  .bw-panel-enter > :not(.row, .modal, .offcanvas, script, style, input),
+  .bw-panel-enter > .row > * {
+    animation: bwRise 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  }
+  .bw-panel-enter > :nth-child(2),
+  .bw-panel-enter > .row > :nth-child(2) {
+    animation-delay: 0.05s;
+  }
+  .bw-panel-enter > :nth-child(3),
+  .bw-panel-enter > .row > :nth-child(3) {
+    animation-delay: 0.1s;
+  }
+  .bw-panel-enter > :nth-child(n + 4),
+  .bw-panel-enter > .row > :nth-child(n + 4) {
+    animation-delay: 0.15s;
+  }
+  .bw-panel-enter :is(.hc-stack-bar, .bw-rank-track > i, .bw-share-bar > i) {
+    animation: bwReveal 0.8s 0.15s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  }
+  :root[dir="rtl"]
+    :is(.bw-content, .bw-panel-enter)
+    :is(.hc-stack-bar, .bw-rank-track > i, .bw-share-bar > i) {
+    animation-name: bwRevealRtl;
+  }
+}
+
+/* Floating tooltip for [data-ftip] (static/js/main.js). */
+.bw-float-tip {
+  background: #0b354a;
+  border-radius: 6px;
+  box-shadow: 0 6px 18px rgba(11, 53, 74, 0.22);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.35;
+  max-width: 260px;
+  padding: 5px 9px;
+  pointer-events: none;
+  position: fixed;
+  z-index: 2000;
+}
+[data-bs-theme="dark"] .bw-float-tip {
+  background: #e8eef2;
+  color: #0b354a;
+}
+
+/* Read-only: topbar badge (navbar.html) and floating notice (flash.html). */
+.ro-badge {
+  align-items: center;
+  background: rgba(255, 171, 0, 0.16);
+  border: 1px solid rgba(201, 130, 0, 0.45);
+  border-radius: 999px;
+  color: #8a5c00;
+  display: inline-flex;
+  font-size: 0.78rem;
+  font-weight: 700;
+  gap: 6px;
+  height: 30px;
+  letter-spacing: 0.02em;
+  padding: 0 12px;
+  white-space: nowrap;
+}
+.ro-badge .bx {
+  font-size: 1rem;
+}
+[data-bs-theme="dark"] .ro-badge {
+  background: rgba(255, 200, 97, 0.12);
+  border-color: rgba(255, 200, 97, 0.4);
+  color: #ffc861;
+}
+@media (max-width: 820px) {
+  .ro-badge {
+    justify-content: center;
+    padding: 0;
+    width: 30px;
+  }
+  .ro-badge-txt {
+    display: none;
+  }
+}
+.ro-toast {
+  align-items: flex-start;
+  animation: ro-in 0.25s ease-out;
+  background: var(--bw-bg-card);
+  border: 1px solid rgba(201, 130, 0, 0.45);
+  border-left: 4px solid #c98200;
+  border-radius: 12px;
+  bottom: 20px;
+  box-shadow: 0 12px 32px rgba(11, 53, 74, 0.18);
+  color: var(--bw-fg-1);
+  display: flex;
+  font-size: 0.8125rem;
+  gap: 12px;
+  line-height: 1.45;
+  padding: 14px 12px 14px 14px;
+  position: fixed;
+  right: 20px;
+  width: min(380px, calc(100vw - 32px));
+  z-index: 1080;
+}
+.ro-toast-ic {
+  background: rgba(255, 171, 0, 0.16);
+  border-radius: 50%;
+  color: #8a5c00;
+  display: grid;
+  flex: 0 0 auto;
+  font-size: 18px;
+  height: 32px;
+  place-items: center;
+  width: 32px;
+}
+.ro-toast-txt {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+}
+.ro-toast-txt strong {
+  font-size: 0.875rem;
+}
+.ro-toast-txt span {
+  color: var(--bw-fg-2);
+}
+[data-bs-theme="dark"] .ro-toast {
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+[data-bs-theme="dark"] .ro-toast-ic {
+  background: rgba(255, 200, 97, 0.12);
+  color: #ffc861;
+}
+@keyframes ro-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ro-toast {
+    animation: none;
+  }
+}
+@media (max-width: 600px) {
+  .ro-toast {
+    bottom: 16px;
+    right: 16px;
+  }
+}
+
+/* Simple confirmation toast (window.bwToast, static/js/utils.js). */
+.bw-toast-simple {
+  border-left: 3px solid var(--bs-bw-green);
+  position: relative;
+}
+.bw-toast-simple.sev-warning,
+.bw-toast-simple.sev-error {
+  border-left-color: var(--bs-warning);
+}
+.bw-toast-simple .bw-toast-msg {
+  align-items: center;
+  color: var(--bw-fg-1);
+  display: flex;
+  font-size: 0.875rem;
+  font-weight: 500;
+  gap: 10px;
+  margin: 0;
+  padding: 14px 44px 14px 16px;
+}
+.bw-toast-simple .bw-toast-msg > .bx {
+  color: var(--bs-bw-green);
+  flex: none;
+  font-size: 20px;
+}
+.bw-toast-simple.sev-warning .bw-toast-msg > .bx,
+.bw-toast-simple.sev-error .bw-toast-msg > .bx {
+  color: var(--bs-warning);
+}
+.bw-toast-simple .btn-close {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+/* The failover message is the multi-line `nginx -t` output: keep its line breaks. A class, not a style attribute: DOMPurify strips the attribute from flash messages. */
+.flash-failover-message {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+/* Notifications drawer: segmented Unread / All, button-style mark actions, search + type. */
+.bw-notif-drawer .nd-bar {
+  padding-bottom: 10px;
+}
+.nd-picker .nd-tab-n {
+  margin-left: 4px;
+}
+.nd-picker .range-btn.active .nd-tab-n {
+  background: #fff;
+  color: var(--bs-primary);
+}
+[data-bs-theme="dark"] .nd-picker .range-btn.active .nd-tab-n {
+  color: #0b354a;
+}
+.nd-bar .nd-markall.btn,
+.nd-actions .nd-mark.btn {
+  align-items: center;
+  background: var(--bw-bg-card);
+  border: 1px solid var(--bw-border);
+  border-radius: 6px;
+  color: var(--bs-primary);
+  display: inline-flex;
+  font-size: 0.78rem;
+  font-weight: 600;
+  gap: 6px;
+  min-height: 30px;
+  padding: 4px 10px;
+  text-decoration: none;
+}
+.nd-actions .nd-mark.btn[hidden] {
+  display: none;
+}
+.nd-bar .nd-markall.btn .bx,
+.nd-actions .nd-mark.btn .bx {
+  font-size: 1rem;
+}
+.nd-bar .nd-markall.btn:hover:not(:disabled),
+.nd-actions .nd-mark.btn:hover {
+  background: color-mix(in srgb, var(--bs-primary) 8%, var(--bw-bg-card));
+  text-decoration: none;
+}
+.nd-bar .nd-markall.btn:disabled {
+  color: var(--bw-fg-3);
+  opacity: 0.7;
+}
+[data-bs-theme="dark"] .nd-bar .nd-markall.btn,
+[data-bs-theme="dark"] .nd-actions .nd-mark.btn {
+  background: transparent;
+  color: var(--bw-accent);
+}
+.nd-filters {
+  background: color-mix(in srgb, var(--bw-fg-1) 2.5%, var(--bw-bg-card));
+  border-bottom: 1px solid var(--bw-border);
+  display: flex;
+  gap: 8px;
+  padding: 10px 20px;
+}
+.nd-filters[hidden] {
+  display: none;
+}
+[data-bs-theme="dark"] .nd-filters {
+  background: rgba(255, 255, 255, 0.025);
+}
+.nd-filters .nd-search {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.nd-filters .nd-type {
+  flex: 0 0 132px;
+}
+.bw-notif-drawer .nd-row .nd-tag {
+  flex: 1;
+  font-size: 0.6875rem;
+  margin: 0;
+}
+
+/* Below lg the global search folds into a 38px icon button so the topbar icons never overlap;
+   focusing it opens the field over the whole bar (Escape or leaving it folds it back). */
+@media (max-width: 991.98px) {
+  .layout-navbar.navbar .bw-navbar-search.bw-gs {
+    flex: 0 0 38px;
+    min-width: 0;
+    position: static !important;
+    width: 38px;
+  }
+  .layout-navbar .bw-gs .gs-field {
+    border-radius: 8px;
+    cursor: pointer;
+    height: 38px;
+    justify-content: center;
+    min-height: 0;
+    padding: 0;
+    position: relative;
+    width: 38px;
+  }
+  .layout-navbar .bw-gs .gs-field > .bx {
+    font-size: 20px;
+  }
+  .layout-navbar .bw-gs .gs-field input {
+    cursor: pointer;
+    font-size: 16px;
+    inset: 0;
+    opacity: 0;
+    position: absolute;
+    width: 100%;
+  }
+  .layout-navbar .bw-gs .gs-kbd {
+    display: none;
+  }
+  .layout-navbar .bw-gs .gs-field:focus-within {
+    border-color: var(--bw-border);
+    box-shadow: 0 4px 16px rgba(11, 53, 74, 0.18);
+    height: 42px;
+    justify-content: flex-start;
+    left: 8px;
+    padding: 0 12px;
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: auto;
+    z-index: 30;
+  }
+  .layout-navbar .bw-gs .gs-field:focus-within input {
+    cursor: text;
+    opacity: 1;
+    position: static;
+  }
+  .layout-navbar .bw-gs .gs-list {
+    left: 8px;
+    right: 8px;
+    width: auto;
+  }
+}
+
+/* Drawer navigation (below xl, where the sidebar slides over the page): the logo is centred in
+   the space left of the close button, both on one line, instead of the button floating on the
+   drawer's edge. */
+@media (max-width: 1199.98px) {
+  #layout-menu .app-brand.main {
+    align-items: center;
+    gap: 14px;
+    height: auto;
+    min-height: 66px;
+    padding: 14px;
+  }
+  #layout-menu .app-brand.main .app-brand-link {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding: 0 !important;
+  }
+  #layout-menu .app-brand.main .app-brand-logo img {
+    max-width: 150px;
+  }
+  #layout-menu .app-brand.main .layout-menu-toggle,
+  #layout-menu .app-brand.main .layout-menu-toggle i {
+    background: transparent !important;
+    color: var(--bw-fg-2) !important;
+  }
+  #layout-menu .app-brand.main .layout-menu-toggle {
+    border: 1px solid var(--bw-border) !important;
+    border-radius: 8px;
+    display: grid !important;
+    flex: 0 0 auto;
+    height: 32px;
+    left: auto;
+    margin: 0 !important;
+    place-items: center;
+    position: static;
+    transform: none;
+    width: 32px;
+  }
 }

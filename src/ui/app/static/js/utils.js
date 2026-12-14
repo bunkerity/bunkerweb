@@ -37,6 +37,53 @@ function throttle(func, limit, ...throttleArgs) {
   };
 }
 
+// Dates in the browser's locale and time zone, with the time by default ("14 Mar 2025,
+// 02:02:28" in en-GB), so every locale reads its own order. Input that is not a date comes back as is.
+function bwFormatDateTime(
+  value,
+  options = { dateStyle: "medium", timeStyle: "medium" },
+) {
+  if (!value) return "";
+  const date = value instanceof Date ? value : new Date(value);
+  return Number.isNaN(date.getTime())
+    ? String(value)
+    : date.toLocaleString(undefined, options);
+}
+
+// A short confirmation ("Copied", "Ban added") in the flash corner: icon, one line of text,
+// a close button, gone after `delay` ms (0 keeps it). The message is text, never markup.
+function bwToast(message, { severity = "success", delay = 4000 } = {}) {
+  const container = document.getElementById("feedback-toast-container");
+  if (!container || typeof bootstrap === "undefined") return null;
+  const toast = document.createElement("div");
+  toast.className = `bs-toast toast fade bw-toast-simple sev-${severity}`;
+  toast.setAttribute("role", severity === "success" ? "status" : "alert");
+  toast.setAttribute("aria-live", "polite");
+  toast.setAttribute("aria-atomic", "true");
+  const body = document.createElement("p");
+  body.className = "bw-toast-msg";
+  const icon = document.createElement("i");
+  icon.className = `bx ${severity === "success" ? "bx-check-circle" : "bx-error-circle"}`;
+  icon.setAttribute("aria-hidden", "true");
+  const text = document.createElement("span");
+  text.textContent = message;
+  const close = document.createElement("button");
+  close.type = "button";
+  close.className = "btn-close";
+  close.setAttribute("data-bs-dismiss", "toast");
+  close.setAttribute("aria-label", t("aria.label.close"));
+  body.append(icon, text);
+  toast.append(body, close);
+  container.append(toast);
+  toast.addEventListener("hidden.bs.toast", () => toast.remove());
+  bootstrap.Toast.getOrCreateInstance(toast, {
+    autohide: delay > 0,
+    delay,
+  }).show();
+  return toast;
+}
+window.bwToast = bwToast;
+
 class News {
   constructor(t) {
     this.BASE_URL = "https://www.bunkerweb.io/";
@@ -449,20 +496,8 @@ class News {
   }
 
   formatDate(dateString) {
-    if (!dateString) {
-      return "";
-    }
-
-    const parsedDate = new Date(dateString);
-    if (Number.isNaN(parsedDate.getTime())) {
-      return dateString;
-    }
-
-    return parsedDate.toLocaleDateString(undefined, {
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-    });
+    // A post carries a day, not a time of day: same medium date style, no clock.
+    return bwFormatDateTime(dateString, { dateStyle: "medium" });
   }
 }
 
@@ -622,11 +657,33 @@ $(document).ready(() => {
     }
   }
 
+  // Read-only notice (flash.html): shown once per tab until closed.
+  const roToast = document.getElementById("ro-toast");
+  if (roToast) {
+    let closed = false;
+    try {
+      closed = sessionStorage.getItem("bwReadOnlyNoticeClosed") === "1";
+    } catch (e) {
+      // Storage unavailable (private mode): show it.
+    }
+    roToast.hidden = closed;
+    document.getElementById("ro-toast-close")?.addEventListener("click", () => {
+      roToast.hidden = true;
+      try {
+        sessionStorage.setItem("bwReadOnlyNoticeClosed", "1");
+      } catch (e) {
+        // Storage unavailable (private mode): closed for this page only.
+      }
+    });
+  }
+
   // Notifications drawer: the session's flash history. Read state lives in this tab only
   // (sessionStorage, keyed by message time + text); Clear all is a separate action that empties
   // the history on the server.
   const NOTIFICATIONS_READ_KEY = "bwNotificationsRead";
   let notificationsFilter = "unread";
+  let notificationsQuery = "";
+  let notificationsType = "";
 
   const notificationItems = () =>
     Array.from(document.querySelectorAll("#notifications-list .nd-item"));
@@ -679,13 +736,21 @@ $(document).ready(() => {
 
     let lastGroup = null;
     let visible = 0;
+    let inTab = 0;
+    const query = notificationsQuery.trim().toLowerCase();
     items.forEach((item) => {
       const isRead = read.has(notificationId(item));
       if (!isRead) unread += 1;
       item.classList.toggle("is-unread", !isRead);
       item.querySelector(".nd-unread-label")?.toggleAttribute("hidden", isRead);
       item.querySelector(".nd-mark")?.toggleAttribute("hidden", isRead);
-      const shown = notificationsFilter === "all" || !isRead;
+      const tabShown = notificationsFilter === "all" || !isRead;
+      if (tabShown) inTab += 1;
+      const shown =
+        tabShown &&
+        (!notificationsType ||
+          item.getAttribute("data-notif-type") === notificationsType) &&
+        (!query || item.textContent.toLowerCase().includes(query));
       item.hidden = !shown;
       if (!shown) return;
       visible += 1;
@@ -724,8 +789,15 @@ $(document).ready(() => {
     if (markAll) markAll.disabled = !unread;
     document
       .getElementById("notifications-none-unread")
-      ?.toggleAttribute("hidden", !total || visible > 0);
+      ?.toggleAttribute("hidden", !total || inTab > 0);
+    // Something in the tab, but the search or the type filter hides all of it.
+    document
+      .getElementById("notifications-no-match")
+      ?.toggleAttribute("hidden", !inTab || visible > 0);
     list?.toggleAttribute("hidden", !visible);
+    document
+      .querySelector("#side-offcanvas-notifications .nd-filters")
+      ?.toggleAttribute("hidden", !total);
 
     const $notificationsBadge = $("#unread-notifications");
     if ($notificationsBadge.length) {
@@ -741,8 +813,19 @@ $(document).ready(() => {
     document.querySelectorAll("[data-nd-filter]").forEach((button) => {
       const active = button === this;
       button.classList.toggle("on", active);
+      button.classList.toggle("active", active);
       button.setAttribute("aria-pressed", String(active));
     });
+    renderNotifications();
+  });
+
+  $(document).on("input", "#notifications-search", function () {
+    notificationsQuery = this.value;
+    renderNotifications();
+  });
+
+  $(document).on("change", "#notifications-type", function () {
+    notificationsType = this.value;
     renderNotifications();
   });
 

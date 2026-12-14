@@ -5,8 +5,8 @@
    `error`/`warning`/`message`/`pro`/`success` contract, and the i18n_key -> data-i18n span it
    wraps the message in) lands here as a Bootstrap 5 "bs-toast", rendered once per page by
    base.html's `{% include "flash.html" %}` (right before `{% block page %}`, on every
-   authenticated, non-"loading" page). The read-only-mode banner injected via
-   `messages.append(...)` and the `unique_messages` de-dupe are pre-existing behavior, untouched.
+   authenticated, non-"loading" page). The `unique_messages` de-dupe is pre-existing behavior;
+   the read-only notice is its own card below the feed, not a flash.
 
    This file is a plain include, not a `components/*.html` macro -- there is exactly one call
    site (base.html) and it renders from `get_flashed_messages()` (Flask's session-backed flash
@@ -51,10 +51,6 @@
        decided here). Never queue a message with Flask's own `flash`: it skips that escaping. #}
     <!-- prettier-ignore -->
     {% with messages = get_flashed_messages(with_categories=true) %}
-        {% if user_readonly and current_endpoint != "profile" %}
-            {% if messages.append(('warning', 'You are in read-only mode. You can\'t make changes that will be saved in the database.')) %}
-            {% endif %}
-        {% endif %}
         {% set unique_messages = {} %}
         <!-- flash message-->
         {% for category, message in messages %}
@@ -110,3 +106,18 @@
         <!-- end flash message-->
     {% endwith %}
 </div>
+{# Read-only notice: a floating card bottom right, once per tab (closing it is remembered in
+   sessionStorage by static/js/utils.js); the topbar badge (navbar.html) stays on every page. #}
+{% if (user_readonly or db_readonly) and current_endpoint != "profile" %}
+    <div class="ro-toast" id="ro-toast" role="status" hidden>
+        <span class="ro-toast-ic" aria-hidden="true"><i class="bx bx-lock-alt"></i></span>
+        <div class="ro-toast-txt">
+            <strong>{{ _("shell.read_only.title") }}</strong>
+            <span>{{ _("shell.read_only.database" if db_readonly else "shell.read_only.user") }}</span>
+        </div>
+        <button type="button"
+                class="btn-close"
+                id="ro-toast-close"
+                aria-label="{{ _("aria.label.close") }}"></button>
+    </div>
+{% endif %}
