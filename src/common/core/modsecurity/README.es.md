@@ -232,3 +232,11 @@ Configure `MODSECURITY_SEC_AUDIT_LOG_TYPE=Concurrent` y `MODSECURITY_SEC_AUDIT_L
 `MODSECURITY_SEC_AUDIT_LOG` sigue siendo un archivo `.log` normal que admite bloqueo: contiene registros completos con `Serial` y un índice de archivos por transacción con `Concurrent`. La ruta del índice y sus reglas de rotación no cambian. El operador debe gestionar el espacio, los permisos y la retención recursiva de los subdirectorios fechados. Rotar el índice no elimina los archivos de transacción. Compruebe la compatibilidad de los lectores que esperan registros Serial antes de cambiar.
 
 Concurrent cambia cómo se almacenan los registros; no muestrea las solicitudes ni reduce los datos seleccionados por `MODSECURITY_SEC_AUDIT_LOG_PARTS`. Dimensione el almacenamiento según la tasa de solicitudes, las partes seleccionadas y el período de retención; mida el tamaño de los registros con tráfico representativo en lugar de asumir un coste fijo por solicitud bloqueada.
+
+### Formato del registro de auditoría
+
+| Ajuste | Predeterminado | Descripción |
+| --- | --- | --- |
+| `MODSECURITY_SEC_AUDIT_LOG_FORMAT` | `Native` | Formato del registro de auditoría: `Native` (predeterminado) o `JSON` (un objeto JSON por entrada). En modo CRS global, defínalo globalmente. |
+
+`Native` no genera ninguna directiva `SecAuditLogFormat`, por lo que un `SecAuditLogFormat JSON` en su propia configuración personalizada `modsec` sigue funcionando. `JSON` escribe un objeto JSON por entrada de auditoría, que los recolectores de logs como Splunk interpretan directamente (véase [Enviar registros a Splunk](advanced.md#send-logs-to-splunk)).

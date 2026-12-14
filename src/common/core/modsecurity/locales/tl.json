@@ -45,6 +45,10 @@
         "label": "SecAuditLogType",
         "help": "Paraan ng pagsulat ng audit: gumagamit ng iisang file ang Serial; sumusulat ang Concurrent ng mga file bawat transaksyon at pinananatili ang SecAuditLog bilang index. Sa pandaigdigang CRS mode, itakda ito nang pandaigdig."
       },
+      "MODSECURITY_SEC_AUDIT_LOG_FORMAT": {
+        "label": "SecAuditLogFormat",
+        "help": "Format ng audit log: pinapanatili ng Native ang klasikong multi-part na teksto, ang JSON ay nagsusulat ng isang JSON object bawat entry (para sa mga log shipper tulad ng Splunk). Sa global CRS mode, itakda ito nang global."
+      },
       "MODSECURITY_SEC_AUDIT_LOG_STORAGE_DIR": {
         "label": "SecAuditLogStorageDir",
         "help": "Imbakan ng Concurrent audit: isang ganap na direktoryo sa bawat BunkerWeb instance. Ginagawa ito para sa nginx worker (mode 0750) kung wala; ang direktoryong inihanda mo mismo ay dapat masulatan at mapaghanap ng nginx worker. Ang operator ang namamahala ng pananatili at recursive na pagpapanatili. Sa pandaigdigang CRS mode, itakda ito nang pandaigdig."

@@ -45,6 +45,10 @@
         "label": "SecAuditLogType",
         "help": "Modalità di scrittura dell'audit: Serial usa un solo file; Concurrent scrive un file per transazione e mantiene SecAuditLog come indice. In modalità CRS globale, impostalo globalmente."
       },
+      "MODSECURITY_SEC_AUDIT_LOG_FORMAT": {
+        "label": "SecAuditLogFormat",
+        "help": "Formato del log di audit: Native mantiene il classico testo a più parti, JSON scrive un oggetto JSON per voce (per i log shipper come Splunk). In modalità CRS globale, impostalo globalmente."
+      },
       "MODSECURITY_SEC_AUDIT_LOG_STORAGE_DIR": {
         "label": "SecAuditLogStorageDir",
         "help": "Archiviazione dell'audit Concurrent: una directory assoluta su ogni istanza BunkerWeb. Viene creata per il worker nginx (modo 0750) se manca; una directory che fornisci tu deve essere scrivibile e attraversabile dal worker nginx. L'operatore gestisce persistenza e conservazione ricorsiva. In modalità CRS globale, impostalo globalmente."

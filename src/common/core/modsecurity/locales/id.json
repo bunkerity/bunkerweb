@@ -45,6 +45,10 @@
         "label": "SecAuditLogType",
         "help": "Mode penulisan audit: Serial memakai satu berkas; Concurrent menulis berkas per transaksi dan mempertahankan SecAuditLog sebagai indeks. Pada mode CRS global, atur secara global."
       },
+      "MODSECURITY_SEC_AUDIT_LOG_FORMAT": {
+        "label": "SecAuditLogFormat",
+        "help": "Format log audit: Native mempertahankan teks multi-bagian klasik, JSON menulis satu objek JSON per entri (untuk pengirim log seperti Splunk). Dalam mode CRS global, atur secara global."
+      },
       "MODSECURITY_SEC_AUDIT_LOG_STORAGE_DIR": {
         "label": "SecAuditLogStorageDir",
         "help": "Penyimpanan audit Concurrent: direktori absolut di setiap instance BunkerWeb. Direktori dibuat untuk worker nginx (mode 0750) jika belum ada; direktori yang Anda siapkan sendiri harus dapat ditulis dan ditelusuri oleh worker nginx. Operator mengelola persistensi dan retensi rekursif. Pada mode CRS global, atur secara global."

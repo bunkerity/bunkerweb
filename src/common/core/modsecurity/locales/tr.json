@@ -45,6 +45,10 @@
         "label": "SecAuditLogType",
         "help": "Denetim yazma modu: Serial tek bir dosya kullanır; Concurrent işlem başına dosya yazar ve SecAuditLog'u indeks olarak tutar. Genel CRS modunda genel olarak ayarlayın."
       },
+      "MODSECURITY_SEC_AUDIT_LOG_FORMAT": {
+        "label": "SecAuditLogFormat",
+        "help": "Denetim günlüğü biçimi: Native klasik çok parçalı metni korur, JSON her kayıt için bir JSON nesnesi yazar (Splunk gibi günlük taşıyıcılar için). Genel CRS modunda genel olarak ayarlayın."
+      },
       "MODSECURITY_SEC_AUDIT_LOG_STORAGE_DIR": {
         "label": "SecAuditLogStorageDir",
         "help": "Concurrent denetim depolaması: her BunkerWeb örneğinde mutlak bir dizin. Eksikse nginx çalışanı için oluşturulur (mod 0750); kendiniz hazırladığınız dizin nginx çalışanı tarafından yazılabilir ve aranabilir olmalıdır. Kalıcılığı ve özyinelemeli saklamayı operatör yönetir. Genel CRS modunda genel olarak ayarlayın."

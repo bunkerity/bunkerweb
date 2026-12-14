@@ -45,6 +45,10 @@
         "label": "SecAuditLogType",
         "help": "وضع كتابة التدقيق: يستخدم Serial ملفًا واحدًا؛ ويكتب Concurrent ملفًا لكل معاملة ويُبقي SecAuditLog كفهرس. في وضع CRS العام، اضبطه على المستوى العام."
       },
+      "MODSECURITY_SEC_AUDIT_LOG_FORMAT": {
+        "label": "SecAuditLogFormat",
+        "help": "تنسيق سجل التدقيق: يحتفظ Native بالنص الكلاسيكي متعدد الأجزاء، بينما يكتب JSON كائن JSON واحدًا لكل مدخل (لأدوات شحن السجلات مثل Splunk). في وضع CRS العام، عيّنه عامًّا."
+      },
       "MODSECURITY_SEC_AUDIT_LOG_STORAGE_DIR": {
         "label": "SecAuditLogStorageDir",
         "help": "تخزين تدقيق Concurrent: مسار دليل مطلق على كل نسخة BunkerWeb. يُنشأ لعامل nginx (الوضع 0750) إذا كان مفقودًا؛ ويجب أن يكون الدليل الذي تجهزه بنفسك قابلًا للكتابة والبحث من قبل عامل nginx. يتولى المشغّل الاستمرارية والاحتفاظ التكراري. في وضع CRS العام، اضبطه على المستوى العام."

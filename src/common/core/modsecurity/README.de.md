@@ -232,3 +232,11 @@ Setzen Sie `MODSECURITY_SEC_AUDIT_LOG_TYPE=Concurrent` und `MODSECURITY_SEC_AUDI
 `MODSECURITY_SEC_AUDIT_LOG` bleibt eine normale, sperrbare `.log`-Datei: Bei `Serial` enthält sie vollständige Datensätze, bei `Concurrent` einen Index zu den Transaktionsdateien. Indexpfad und Rotationsregeln bleiben unverändert. Der Betreiber verwaltet Speicherplatz, Zugriffsrechte und die rekursive Aufbewahrung der datierten Unterverzeichnisse. Die Rotation des Index entfernt keine Transaktionsdateien. Prüfen Sie vor dem Wechsel die Kompatibilität der Protokollleser, die Serial-Datensätze erwarten.
 
 Concurrent ändert die Speicherung der Einträge; es führt keine Stichprobenauswahl von Anfragen durch und reduziert nicht die mit `MODSECURITY_SEC_AUDIT_LOG_PARTS` ausgewählten Auditdaten. Planen Sie den Speicher anhand der Anfragerate, der ausgewählten Teile und der Aufbewahrungsdauer. Messen Sie die Eintragsgrößen mit repräsentativem Datenverkehr, statt einen festen Aufwand pro blockierter Anfrage anzunehmen.
+
+### Format des Audit-Logs
+
+| Einstellung | Standard | Beschreibung |
+| --- | --- | --- |
+| `MODSECURITY_SEC_AUDIT_LOG_FORMAT` | `Native` | Format des Audit-Logs: `Native` (Standard) oder `JSON` (ein JSON-Objekt pro Eintrag). Im globalen CRS-Modus global setzen. |
+
+`Native` rendert keine `SecAuditLogFormat`-Direktive, sodass ein `SecAuditLogFormat JSON` in Ihrer eigenen benutzerdefinierten `modsec`-Konfiguration weiter funktioniert. `JSON` schreibt ein JSON-Objekt pro Audit-Eintrag, das Log-Shipper wie Splunk direkt auswerten (siehe [Protokolle an Splunk senden](advanced.md#send-logs-to-splunk)).

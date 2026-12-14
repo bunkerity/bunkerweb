@@ -232,3 +232,11 @@ OWASP 核心规则集还支持一系列**插件**，旨在扩展其功能并提�
 `MODSECURITY_SEC_AUDIT_LOG` 仍为可加锁的普通 `.log` 文件：`Serial` 写入完整记录，`Concurrent` 写入指向各事务文件的索引。索引路径及其轮转规则保持不变。操作员负责磁盘容量、访问权限以及按日期创建的子目录的递归保留策略。轮转索引不会删除事务文件。切换之前请确认日志读取工具能够处理 Concurrent 索引，而非仅支持 Serial 记录。
 
 Concurrent 改变记录的存储方式；它不会对请求进行采样，也不会减少 `MODSECURITY_SEC_AUDIT_LOG_PARTS` 选择的审计数据。请根据请求速率、所选记录部分和保留时间规划存储容量，并使用有代表性的流量测量记录大小，而不是假设每个被阻止的请求都有固定的开销。
+
+### 审计日志格式
+
+| 设置 | 默认值 | 描述 |
+| --- | --- | --- |
+| `MODSECURITY_SEC_AUDIT_LOG_FORMAT` | `Native` | 审计日志格式：`Native`（默认）或 `JSON`（每条记录一个 JSON 对象）。在全局 CRS 模式下须全局设置。 |
+
+`Native` 不会生成 `SecAuditLogFormat` 指令，因此您自己的 `modsec` 自定义配置中的 `SecAuditLogFormat JSON` 仍然有效。`JSON` 为每条审计记录写入一个 JSON 对象，Splunk 等日志转发工具可直接解析（参见[将日志发送到 Splunk](advanced.md#send-logs-to-splunk)）。
