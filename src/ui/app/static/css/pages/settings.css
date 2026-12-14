@@ -155,12 +155,13 @@
   max-width: 340px;
   min-width: 0;
 }
+/* Scope labels in sentence case, as dense as the global rows (design ssDensity=compact). */
 .bw-scope-bar .bw-scope-cap {
-  font-size: 0.75rem;
+  font-size: 0.78rem;
   font-weight: 600;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  color: var(--bw-fg-3, var(--bs-secondary-color));
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--bw-fg-2, var(--bs-secondary-color));
 }
 .bw-scope-bar .bw-select-list {
   max-height: 320px;
@@ -260,6 +261,7 @@
   --bs-list-group-border-width: 0;
 }
 #compose-shelf .shelf-row {
+  display: flex;
   padding: var(--bw-pad-cell, 0.6rem 1.25rem) !important;
   border-bottom: 1px solid var(--bw-border-quiet, var(--bw-border));
   transition: background-color 0.12s ease;
@@ -452,4 +454,431 @@
     rgba(14, 25, 40, 0.94) 80%,
     rgba(var(--bs-primary-rgb), 1) 20%
   );
+}
+
+/* ---- View switch (design app.css "View switch", trackflat): Compose / Raw on its own row under the
+   page head, on the left; the chosen view's description on the right. Still links (mode_pills.html). */
+.gc-seg-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  margin: 0 0 16px;
+}
+.seg-row-desc {
+  margin: 0;
+  margin-inline-start: auto;
+  font-size: 0.85rem;
+  color: var(--bw-fg-2, var(--bs-secondary-color));
+  text-align: end;
+}
+@media (max-width: 760px) {
+  .seg-row-desc {
+    margin-inline-start: 0;
+    text-align: start;
+    flex-basis: 100%;
+  }
+}
+.bw-mode-pills.vs-track {
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--bw-border);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--bs-primary) 6%, var(--bw-bg-card));
+}
+.bw-mode-pills.vs-track .nav-link {
+  height: 32px;
+  padding: 0 14px;
+  gap: 6px;
+  border: 1px solid transparent;
+  border-radius: 7px !important;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--bw-fg-1, var(--bs-body-color));
+  background: transparent;
+}
+.bw-mode-pills.vs-track .nav-link i {
+  font-size: 16px;
+}
+.bw-mode-pills.vs-track .nav-link:hover:not(.active) {
+  color: var(--bs-primary);
+  background: rgba(var(--bs-primary-rgb), 0.06);
+}
+.bw-mode-pills.vs-track .nav-link.active {
+  color: var(--bs-primary);
+  background: var(--bw-bg-card);
+  box-shadow:
+    0 1px 2px rgba(11, 53, 74, 0.18),
+    0 3px 8px rgba(11, 53, 74, 0.16);
+}
+[data-bs-theme="dark"] .bw-mode-pills.vs-track {
+  background: rgba(255, 255, 255, 0.04);
+}
+[data-bs-theme="dark"] .bw-mode-pills.vs-track .nav-link:not(.active) {
+  color: #dbe3ea;
+}
+[data-bs-theme="dark"] .bw-mode-pills.vs-track .nav-link:hover:not(.active) {
+  color: #8fd0f0;
+}
+[data-bs-theme="dark"] .bw-mode-pills.vs-track .nav-link.active {
+  color: #8fd0f0;
+  background: rgba(143, 208, 240, 0.18);
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.45),
+    0 3px 8px rgba(0, 0, 0, 0.35);
+}
+
+/* ---- Tiles (design .tile): coloured title, big value, caption. Shared by the compose and raw panes. */
+.bw-raw-tile {
+  padding: 1rem 1.25rem;
+  border-radius: var(--bw-radius-card, 12px);
+}
+.bw-raw-tile-value {
+  font-size: 2rem;
+  font-weight: 500;
+}
+.bw-raw-tile-cap {
+  font-size: 0.8rem;
+  color: var(--bw-fg-2, var(--bs-secondary-color));
+}
+.bw-raw-tile.is-navy .bw-raw-tile-label {
+  color: var(--bs-primary);
+}
+.bw-raw-tile.is-green .bw-raw-tile-label {
+  color: #1d6b41;
+}
+.bw-raw-tile.is-red .bw-raw-tile-label {
+  color: #b32d12;
+}
+.bw-raw-tile.is-blue .bw-raw-tile-label {
+  color: #0b5f8a;
+}
+.bw-raw-tile.is-orange .bw-raw-tile-label {
+  color: #8a4f00;
+}
+[data-bs-theme="dark"] .bw-raw-tile.is-navy .bw-raw-tile-label,
+[data-bs-theme="dark"] .bw-raw-tile.is-blue .bw-raw-tile-label {
+  color: #8fd0f0;
+}
+[data-bs-theme="dark"] .bw-raw-tile.is-green .bw-raw-tile-label {
+  color: #6fd39b;
+}
+[data-bs-theme="dark"] .bw-raw-tile.is-red .bw-raw-tile-label {
+  color: #ff9c85;
+}
+[data-bs-theme="dark"] .bw-raw-tile.is-orange .bw-raw-tile-label {
+  color: #f5b75a;
+}
+
+/* ---- Compose shelf as the design's plugin table: Type · Plugin · State, then the control and its origin. */
+#compose-shelf .shelf-head-spacer {
+  flex: 1 1 0;
+}
+#compose-shelf .shelf-type-filter {
+  width: auto;
+  min-width: 9rem;
+}
+#compose-shelf .shelf-head {
+  padding: 0.55rem 1.25rem;
+  border-bottom: 1px solid var(--bw-border);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--bw-fg-2, var(--bs-secondary-color));
+}
+#compose-shelf .shelf-head .shelf-glyph {
+  color: inherit;
+}
+#compose-shelf .shelf-glyph {
+  width: 3rem;
+  justify-content: flex-start;
+}
+#compose-shelf .shelf-state {
+  width: 7.5rem;
+  flex: none;
+}
+#compose-shelf .shelf-control {
+  width: 9.5rem;
+  flex: none;
+  justify-content: flex-end;
+}
+#compose-shelf .shelf-provenance {
+  width: 9.5rem;
+  min-width: 0;
+  flex: none;
+}
+#compose-shelf .shelf-chevron-space {
+  width: 1.5rem;
+  flex: none;
+}
+#compose-shelf .shelf-picker {
+  max-width: 100%;
+}
+.shelf-state-badge {
+  font-weight: 600;
+  font-size: 0.75rem;
+}
+.shelf-state-badge.is-on {
+  background: #e3f4ea;
+  color: #1d6b41;
+}
+.shelf-state-badge.is-off {
+  background: #fde8e3;
+  color: #b32d12;
+}
+.shelf-state-badge.is-always {
+  background: #e0f3fa;
+  color: #0b5f8a;
+}
+[data-bs-theme="dark"] .shelf-state-badge.is-on {
+  background: rgba(111, 211, 155, 0.16);
+  color: #6fd39b;
+}
+[data-bs-theme="dark"] .shelf-state-badge.is-off {
+  background: rgba(255, 156, 133, 0.16);
+  color: #ff9c85;
+}
+[data-bs-theme="dark"] .shelf-state-badge.is-always {
+  background: rgba(143, 208, 240, 0.16);
+  color: #8fd0f0;
+}
+@media (max-width: 767.98px) {
+  #compose-shelf .shelf-glyph {
+    width: 1.75rem;
+  }
+  #compose-shelf .shelf-state,
+  #compose-shelf .shelf-control,
+  #compose-shelf .shelf-provenance {
+    width: auto;
+  }
+}
+
+/* ---- Raw editor card (design global-raw.js): a light card header holding the title, the search and
+   Reset / Save; the editor text at 13px. Overrides the navy band of overrides/base.css on these pages. */
+.raw-config-container > .raw-config-toolbar {
+  background-color: var(--bw-bg-card);
+  color: var(--bs-body-color);
+  border-bottom: 1px solid var(--bw-border) !important;
+  box-shadow: none;
+  align-items: center !important;
+}
+.raw-config-container > .raw-config-toolbar .raw-config-toolbar__title h5 {
+  color: var(--bs-primary) !important;
+}
+.raw-config-container > .raw-config-toolbar .raw-config-toolbar__legend {
+  color: var(--bw-fg-2, var(--bs-secondary-color)) !important;
+}
+.raw-config-container > .raw-config-toolbar .raw-config-action-btn {
+  min-width: 0;
+  color: var(--bs-primary);
+  border-color: var(--bw-border);
+  background-color: var(--bw-bg-card);
+  box-shadow: none;
+}
+.raw-config-container > .raw-config-toolbar .raw-config-action-btn:hover,
+.raw-config-container > .raw-config-toolbar .raw-config-action-btn:focus {
+  color: var(--bs-primary);
+  border-color: var(--bs-primary);
+  background-color: rgba(var(--bs-primary-rgb), 0.06);
+}
+.raw-config-container > .raw-config-toolbar .raw-config-action-btn:disabled,
+.raw-config-container > .raw-config-toolbar .raw-config-action-btn.disabled {
+  color: var(--bs-secondary-color);
+  border-color: var(--bw-border);
+  background-color: var(--bw-bg-card);
+  opacity: 0.65;
+}
+[data-bs-theme="dark"] .raw-config-container > .raw-config-toolbar {
+  background-color: var(--bw-bg-card);
+  color: var(--bs-body-color);
+}
+[data-bs-theme="dark"]
+  .raw-config-container
+  > .raw-config-toolbar
+  .raw-config-toolbar__title
+  h5,
+[data-bs-theme="dark"]
+  .raw-config-container
+  > .raw-config-toolbar
+  .raw-config-action-btn {
+  color: #8fd0f0 !important;
+}
+.raw-config-container .raw-config-search input {
+  min-width: 200px;
+  max-width: 260px;
+}
+
+/* ---- "Back to …": outlined navy back button (design .btn-back). */
+.btn.btn-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: transparent;
+  border: 1px solid var(--bs-primary);
+  color: var(--bs-primary);
+}
+.btn.btn-back:hover {
+  background: color-mix(in srgb, var(--bs-primary) 8%, transparent);
+  color: var(--bs-primary);
+}
+[data-bs-theme="dark"] .btn.btn-back {
+  border-color: #6ac1e0;
+  color: #6ac1e0;
+}
+[data-bs-theme="dark"] .btn.btn-back:hover {
+  background: rgba(106, 193, 224, 0.12);
+}
+.bw-raw-tile.has-problems .bw-raw-tile-label {
+  color: var(--bs-danger);
+}
+#compose-shelf .shelf-head .shelf-control,
+#compose-shelf .shelf-head .shelf-provenance {
+  text-align: end;
+}
+
+/* ---- "Multiple" groups (design setting-multiple-lib.js): items split by a dashed rule, item headings in
+   the primary colour. CSS only: settings-widgets.js clones this exact DOM. */
+.multiple-container {
+  margin-inline: 0;
+  padding-block: 0.75rem !important;
+}
+.multiple-container + .multiple-container {
+  border-top: 1px dashed var(--bw-border);
+}
+.multiple-container > .d-flex > h6 {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--bs-primary);
+}
+[data-bs-theme="dark"] .multiple-container > .d-flex > h6 {
+  color: #8fd0f0;
+}
+.multiple-container .add-multiple {
+  font-weight: 600;
+}
+
+/* ---- Compose shelf columns (GS-8, design settings-split.js): Settings, then Template on a service or the
+   Active / Overridden / Inherit service counts on the global page. Logical properties only, so no RTL twin. */
+#compose-shelf .shelf-settings {
+  width: 4.5rem;
+  flex: none;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+  font-family: var(--bs-font-monospace);
+  font-size: 0.85rem;
+}
+#compose-shelf .shelf-head .shelf-settings {
+  font-family: inherit;
+  font-size: inherit;
+}
+#compose-shelf .shelf-template {
+  width: 9rem;
+  flex: none;
+  min-width: 0;
+}
+#compose-shelf .shelf-template-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  max-width: 100%;
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid var(--bw-border);
+  background: color-mix(in srgb, var(--bs-primary) 6%, var(--bw-bg-card));
+  color: var(--bs-primary);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+#compose-shelf .shelf-template-more {
+  color: var(--bw-fg-2, var(--bs-secondary-color));
+  font-weight: 600;
+}
+[data-bs-theme="dark"] #compose-shelf .shelf-template-chip {
+  color: #8fd0f0;
+  background: rgba(143, 208, 240, 0.1);
+}
+#compose-shelf .shelf-svc {
+  width: 11.5rem;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+#compose-shelf .shelf-svc-badge {
+  font-size: 0.75rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+#compose-shelf .shelf-svc-badge.is-active {
+  background: #e3f4ea;
+  color: #1d6b41;
+}
+#compose-shelf .shelf-svc-badge.is-overridden {
+  background: #fdf0dc;
+  color: #8a5300;
+}
+#compose-shelf .shelf-svc-badge.is-inherit {
+  background: #e0f3fa;
+  color: #0b5f8a;
+}
+#compose-shelf .shelf-svc-badge.is-zero {
+  opacity: 0.55;
+}
+[data-bs-theme="dark"] #compose-shelf .shelf-svc-badge.is-active {
+  background: rgba(111, 211, 155, 0.16);
+  color: #6fd39b;
+}
+[data-bs-theme="dark"] #compose-shelf .shelf-svc-badge.is-overridden {
+  background: rgba(245, 183, 90, 0.16);
+  color: #f5b75a;
+}
+[data-bs-theme="dark"] #compose-shelf .shelf-svc-badge.is-inherit {
+  background: rgba(143, 208, 240, 0.16);
+  color: #8fd0f0;
+}
+@media (max-width: 767.98px) {
+  #compose-shelf .shelf-settings,
+  #compose-shelf .shelf-template,
+  #compose-shelf .shelf-svc {
+    width: auto;
+  }
+}
+
+/* ---- Raw editor live lint (GS-4, design global-raw.js): a tinted row and a red gutter cell per refused line,
+   the match counter beside the search, the list of problems under the editor. */
+.ace_marker-layer .raw-problem-line {
+  background: rgba(var(--bs-danger-rgb), 0.12);
+  border-block: 1px solid rgba(var(--bs-danger-rgb), 0.3);
+}
+.ace_gutter-cell.raw-problem-gutter {
+  background: rgba(var(--bs-danger-rgb), 0.18);
+  color: var(--bs-danger);
+  font-weight: 700;
+}
+.raw-config-container .raw-config-hitn {
+  min-width: 3.5rem;
+  color: var(--bw-fg-2, var(--bs-secondary-color));
+  font-variant-numeric: tabular-nums;
+}
+.raw-config-container .raw-config-hitn.is-none {
+  color: var(--bs-danger);
+}
+.raw-config-problems .raw-problems-alert {
+  margin: 0;
+  padding: 0.75rem 1rem;
+}
+.raw-config-problems .raw-problems-alert ul {
+  margin: 0.4rem 0 0;
+  padding-inline-start: 1.1rem;
+}
+.raw-config-problems .raw-problem-goto {
+  font-weight: 600;
+  vertical-align: baseline;
+}
+.bw-raw-tile.is-red.has-problems {
+  border-color: var(--bs-danger);
+}
+.raw-config-container .raw-config-save-btn[aria-disabled="true"] {
+  opacity: 0.65;
 }

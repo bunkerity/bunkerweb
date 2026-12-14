@@ -8,6 +8,7 @@ from app.dependencies import API_CLIENT, BW_CONFIG, DATA
 from app.i18n import translated
 from app.api_client import ApiClientError, ApiUnavailableError
 from app.models.save_scope import control_keys, restore_unowned_settings
+from app.models.shelf_stats import service_plugin_stats
 from app.models.secret_settings import is_secret_setting, redact_secrets, restore_secrets, secret_setting_names
 from app.raw_drafts import (
     RAW_DRAFT_SETTINGS,
@@ -24,7 +25,16 @@ from app.raw_drafts import (
     parse_raw_draft_settings,
 )
 from app.routes.services import plugin_picker_options, postable_scope, postable_shelf_scope, resolve_plugin, resolve_save_mode, shelf_plugin_scope
-from app.utils import LOGGER, flash, get_activation_map, get_blacklisted_settings, is_readonly_request, plugin_settings_body, plugin_settings_body_script
+from app.utils import (
+    LOGGER,
+    flash,
+    get_activation_map,
+    get_blacklisted_settings,
+    is_plugin_active,
+    is_readonly_request,
+    plugin_settings_body,
+    plugin_settings_body_script,
+)
 
 from app.routes.utils import flash_from_task, extract_file_setting_names, handle_error, mask_secrets, wait_applying, submit_config_task
 
@@ -225,6 +235,21 @@ def update_global_config(
     DATA["RELOADING"] = False
 
 
+def shelf_service_stats() -> Dict[str, Dict[str, int]]:
+    """Per-plugin Active / Overridden / Inherit service counts for the shelf's Services column (display only).
+
+    One extra read of every service's effective settings; the column is dropped, never the page, when it cannot be read.
+    """
+    try:
+        snapshot = API_CLIENT.get_global_settings(full=True, methods=True, global_only=False)
+        return service_plugin_stats(snapshot, BW_CONFIG.get_plugins(), is_active=is_plugin_active)
+    except (ApiClientError, ApiUnavailableError):
+        return {}
+    except Exception:  # noqa: B902 -- a count column must never take the settings page down
+        LOGGER.exception("Could not count the services per plugin")
+        return {}
+
+
 @global_settings.route("/global-config", methods=["GET", "POST"])
 @global_settings.route("/global-settings", methods=["GET", "POST"])
 @login_required
@@ -340,6 +365,7 @@ def global_settings_page():
         return handle_error(translated("flash.could_not_fetch_global_settings_api") or "Could not fetch global settings from the API.", "home")
     return render_template(
         "global_settings.html",
+        shelf_service_stats=shelf_service_stats() if mode != "raw" else {},
         raw_draft_config=redact_secrets(raw_draft_config, secrets) if raw_draft_config else raw_draft_config,
         raw_draft_control_keys=sorted(STRUCTURAL_SETTINGS),
         mode=mode,

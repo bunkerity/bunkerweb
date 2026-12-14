@@ -94,6 +94,11 @@
                             <span class="bx bx-spreadsheet bx-xs"></span>
                         </span>
                     {% endif %}
+                    {# A field locked by the method that set it (scheduler, autoconf, manual...) says so in
+                       plain sight, on every scope, instead of only in the hover tooltip. #}
+                    {% if disabled and setting_method not in ("default", "readonly") and not (plugin_data["type"] == "pro" and not is_pro_version) %}
+                        <span class="badge rounded-pill text-bg-secondary me-1 bw-setting-managed">{{ _("compose.provenance.managed", method=setting_method) }}</span>
+                    {% endif %}
                     {% if setting_method == "api" %}
                         <span class="badge badge-center rounded-pill bg-info-subtle text-dark d-flex align-items-center justify-content-center p-1 me-1"
                               data-bs-toggle="tooltip"

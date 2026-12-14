@@ -6,21 +6,27 @@
           nonce="{{ style_nonce }}" />
 {% endblock %}
 {# the page owns its head. Compose / Raw stay real LINKS (models/mode_pills.html explains why a tab switch is forbidden:
-   it re-renders both panes from the database), restyled as the design's range-picker and placed in the head. #}
+   it re-renders both panes from the database), drawn as the design's view switch on its own row under the head. #}
 {% block page_head %}
-    {% set pane_blueprint = "global_settings" %}
     {% call page_head(title="Global settings", title_i18n="navigation.global_settings",
-                      breadcrumb=[("Configure", "navigation.configure", none),
+                      breadcrumb=[("Overview", "navigation.overview", none),
                                   ("Global settings", "navigation.global_settings", none)]) %}
-        {% set pill_ul_class = "bw-mode-pills" %}
-        {% set pill_first_li_class = "nav-item" %}
-        {% set pill_icon_size = "bx-xs" %}
-        {% set pill_label_class = "d-none d-sm-inline" %}
-        {% include "models/mode_pills.html" %}
     {% endcall %}
 {% endblock %}
 {% block content %}
     <!-- Content -->
+    {# The view switch: what is shown on the left, what that view does on the right. #}
+    <div class="gc-seg-row">
+        {% set pane_blueprint = "global_settings" %}
+        {% set pill_ul_class = "bw-mode-pills view-switch vs-track vs-flat" %}
+        {% set pill_first_li_class = "nav-item" %}
+        {% set pill_icon_size = "bx-xs" %}
+        {% set pill_label_class = "" %}
+        {% include "models/mode_pills.html" %}
+        <p class="seg-row-desc">
+            {{ _("settings_page.mode_desc_raw") if mode == "raw" else _("settings_page.mode_desc_compose") }}
+        </p>
+    </div>
     <input type="hidden"
            id="selected-mode"
            name="selected_mode"

@@ -5,6 +5,79 @@
 // Nothing here posts. The selectors live outside the form, the search input has no `name`, and
 // the fields are only ever HIDDEN by search (display:none): a hidden field still serialises, and
 // an in-scope key the POST omits is deleted by the save.
+// Plugin list (design plugin-nav.js, `bwPluginNav`): a search box and a list of links to one plugin each, as on the
+// Plugins usage page (templates/plugin_usage.html). The links are real, so a click, Enter and the middle button work
+// with no script; this only filters them as you type and lets the arrow keys walk the list. Markup contract:
+// [data-plugin-list] holding [data-plugin-list-search], [data-plugin-list-items] > [data-plugin-list-item]
+// (data-plugin-name, lower case) > a, and [data-plugin-list-empty]. It does nothing on a page without one.
+(() => {
+  "use strict";
+  const setHidden = (node, hidden) => {
+    if (hidden) node.setAttribute("hidden", "");
+    else node.removeAttribute("hidden");
+  };
+
+  const initList = (root) => {
+    if (!root || root.hasAttribute("data-plugin-list-ready")) return;
+    root.setAttribute("data-plugin-list-ready", "");
+    const search = root.querySelector("[data-plugin-list-search]");
+    const box = root.querySelector("[data-plugin-list-items]");
+    const empty = root.querySelector("[data-plugin-list-empty]");
+    const entries = () =>
+      Array.from(root.querySelectorAll("[data-plugin-list-item]"));
+    const visibleLinks = () =>
+      entries()
+        .filter((entry) => !entry.hasAttribute("hidden"))
+        .map((entry) => entry.querySelector("a"))
+        .filter(Boolean);
+
+    if (search) {
+      search.addEventListener("input", () => {
+        const needle = search.value.trim().toLowerCase();
+        let shown = 0;
+        entries().forEach((entry) => {
+          const match =
+            !needle ||
+            (entry.getAttribute("data-plugin-name") || "").includes(needle);
+          setHidden(entry, !match);
+          if (match) shown += 1;
+        });
+        if (empty) setHidden(empty, shown > 0);
+      });
+    }
+
+    root.addEventListener("keydown", (event) => {
+      if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
+      const links = visibleLinks();
+      if (!links.length) return;
+      const onSearch = event.target === search;
+      const at = links.indexOf(event.target.closest?.("a"));
+      if (onSearch && (event.key === "Home" || event.key === "End")) return;
+      if (!onSearch && at < 0) return;
+      let next;
+      if (event.key === "Home") next = 0;
+      else if (event.key === "End") next = links.length - 1;
+      else if (event.key === "ArrowDown")
+        next = onSearch ? 0 : Math.min(at + 1, links.length - 1);
+      else next = onSearch ? -1 : at - 1;
+      event.preventDefault();
+      if (next < 0) {
+        if (search) search.focus();
+        return;
+      }
+      links[next].focus();
+    });
+
+    // Bring the current plugin into view inside the list, never the whole page.
+    const current = root.querySelector("a[aria-current]");
+    if (current && box)
+      box.scrollTop = Math.max(0, current.offsetTop - box.offsetTop - 60);
+  };
+
+  window.BWPluginList = { init: initList };
+  document.querySelectorAll("[data-plugin-list]").forEach(initList);
+})();
+
 (() => {
   "use strict";
   const form = document.getElementById("plugin-settings-form");
@@ -146,6 +219,23 @@
     }
   }
 
+  // ---------------------------------------------------------------- long setting ids
+  // A switch prints its setting id as its label, and the CSS lets it wrap: offer a break after
+  // each underscore so a long id wraps between its words ("…_IN_ / HEADERS"), never inside one.
+  // <wbr> adds no text, so the label still reads (and searches) as the plain id.
+  form.querySelectorAll(".setting-checkbox-label").forEach((label) => {
+    if (label.children.length || !label.textContent.includes("_")) return;
+    const parts = label.textContent.trim().split("_");
+    label.textContent = "";
+    parts.forEach((part, index) => {
+      if (index) {
+        label.append("_");
+        label.append(document.createElement("wbr"));
+      }
+      label.append(part);
+    });
+  });
+
   // ---------------------------------------------------------------- in-card search and count
   // Counted: the fields the page shows. A plugin body hides the sections that do not apply to the chosen mode
   // (`hidden`); they stay in the form and post, but they are not "settings" on screen.
@@ -180,9 +270,14 @@
       if (match) shown += 1;
     });
     if (countEl) {
+      // One setting reads "1 setting", not "1 settings".
+      const single =
+        all.length === 1 && typeof t === "function"
+          ? t("settings_page.count_one", "{{count}} setting", { count: 1 })
+          : "";
       const template = query
         ? countEl.dataset.countFilteredTemplate
-        : countEl.dataset.countTemplate;
+        : single || countEl.dataset.countTemplate;
       countEl.textContent = (template || "")
         .replace("{{count}}", all.length)
         .replace("{{shown}}", shown)

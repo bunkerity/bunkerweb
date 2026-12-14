@@ -92,6 +92,7 @@ $(document).ready(() => {
   // ordinary single-line settings can never absorb stray lines. Split once on the first "="
   // (indexOf, not split) so base64 "==" padding and "=" inside values survive untouched. Shared by
   // the save, the draft toggle and the draft highlight so all three agree on where a setting is.
+  // BEGIN raw-parse
   const parseRawSettings = (rawText, { isKnownSettingKey, isMultilineKey }) => {
     const entries = [];
     if (!rawText) return entries;
@@ -129,6 +130,79 @@ $(document).ready(() => {
     flush();
     return entries;
   };
+  // END raw-parse
+
+  // BEGIN raw-line-check
+  // The lines of a raw config the save would silently drop, as {line (1-based), reason, key}.
+  // `entries` is parseRawSettings' result for the same text, so a line inside a multiline value
+  // (PEM, base64) is covered and never reported. Blank lines and `#` comments stay accepted;
+  // anything else is either not `KEY=value` or carries a key that is not a known setting.
+  const findRawLineProblems = (rawText, entries) => {
+    const covered = new Set();
+    entries.forEach(({ start, end }) => {
+      for (let row = start; row <= end; row++) covered.add(row);
+    });
+    const problems = [];
+    String(rawText || "")
+      .replace(/\r\n?/g, "\n")
+      .split("\n")
+      .forEach((line, row) => {
+        const text = line.trim();
+        if (!text || text.startsWith("#") || covered.has(row)) return;
+        const key =
+          line.indexOf("=") === -1
+            ? ""
+            : line.slice(0, line.indexOf("=")).trim();
+        problems.push(
+          key
+            ? { line: row + 1, reason: "unknown_setting", key }
+            : { line: row + 1, reason: "not_pair", key: "" },
+        );
+      });
+    return problems;
+  };
+  // END raw-line-check
+
+  // BEGIN raw-duplicates
+  // A key written twice: the form keeps the last value and the first line silently loses, so the
+  // editor calls the repeat a problem (design global-raw.js: "KEY is already set on line N").
+  // Kept apart from findRawLineProblems, whose contract (what the save has always refused) is pinned.
+  const findRawDuplicateLines = (entries) => {
+    const first = new Map();
+    const problems = [];
+    entries.forEach(({ key, start }) => {
+      if (first.has(key))
+        problems.push({
+          line: start + 1,
+          reason: "duplicate",
+          key,
+          first: first.get(key),
+        });
+      else first.set(key, start + 1);
+    });
+    return problems;
+  };
+  // END raw-duplicates
+
+  // BEGIN raw-search-count
+  // "3 / 12" for the search box: `index` is where the current match starts (the editor's selection).
+  // The current match is the last one starting at or before it; a cursor before the first match
+  // reads 1, because the next match is the first one.
+  const rawSearchCount = (text, needle, index) => {
+    if (!needle) return { total: 0, current: 0 };
+    const haystack = String(text).toLowerCase();
+    const wanted = needle.toLowerCase();
+    let total = 0;
+    let atOrBefore = 0;
+    let from = haystack.indexOf(wanted);
+    while (from !== -1) {
+      total += 1;
+      if (from <= index) atOrBefore += 1;
+      from = haystack.indexOf(wanted, from + wanted.length);
+    }
+    return { total, current: total ? Math.max(1, atOrBefore) : 0 };
+  };
+  // END raw-search-count
 
   // RAW-editor setting drafts: the keys whose value is stored but not applied. Seeded from the
   // server (#raw-draft-settings), toggled with `#` / Backspace at the start of a line, posted
@@ -457,6 +531,56 @@ $(document).ready(() => {
       return;
     }
 
+    // Refuse before posting: a line the parser cannot read would be dropped and the save would
+    // report "no values were changed". The editor keeps its content, so the operator can fix it.
+    const rawEditorNow = editorRegistry["raw-config-editor"];
+    const rawText = rawEditorNow
+      ? rawEditorNow.getValue()
+      : $("#raw-config").val();
+    const entriesNow = parseRawSettings(rawText, makeRawKeyPredicates());
+    const lineProblems = findRawLineProblems(rawText, entriesNow)
+      .concat(findRawDuplicateLines(entriesNow))
+      .sort((a, b) => a.line - b.line);
+    if (lineProblems.length) {
+      const shown = lineProblems
+        .slice(0, 10)
+        .map(({ line, reason, key, first }) =>
+          reason === "unknown_setting"
+            ? t(
+                "raw.invalid_lines.unknown_setting",
+                "Line {{line}}: {{key}} is not a known setting",
+                { line, key, interpolation: { escapeValue: false } },
+              )
+            : reason === "duplicate"
+              ? t(
+                  "raw.invalid_lines.duplicate",
+                  "Line {{line}}: {{key}} is already set on line {{first}}",
+                  { line, key, first, interpolation: { escapeValue: false } },
+                )
+              : t(
+                  "raw.invalid_lines.not_pair",
+                  "Line {{line}}: not in KEY=value form",
+                  { line },
+                ),
+        );
+      if (lineProblems.length > shown.length)
+        shown.push(
+          t("raw.invalid_lines.more", "...and {{count}} more", {
+            count: lineProblems.length - shown.length,
+          }),
+        );
+      if (rawEditorNow) rawEditorNow.gotoLine(lineProblems[0].line, 0, true);
+      alert(
+        t(
+          "raw.invalid_lines.title",
+          "Nothing was saved. Fix these lines first:",
+        ) +
+          "\n" +
+          shown.join("\n"),
+      );
+      return;
+    }
+
     const form = buildRawForm();
 
     const draftInput = $("#is-draft");
@@ -754,41 +878,175 @@ $(document).ready(() => {
     refresh();
   };
 
-  // Raw editor tiles (templates/models/plugins_settings_raw.html): Modified and Problems follow the editor
-  // text. Both use the save-time parser (`parseRawSettings`), so what counts here is what the save
-  // would read: an entry is a line whose key is a known setting; any other non-blank row outside
-  // a multiline value is one the save silently drops, which is the Problems count.
-  // Display only, nothing here is posted.
+  // Raw editor tiles (templates/models/plugins_settings_raw.html): Modified follows the editor text with
+  // the save-time parser (`parseRawSettings`), so what counts is what the save would read: a line whose
+  // key is a known setting. The Problems tile is `setupRawProblems`'s. Display only, nothing here is posted.
   const setupRawTiles = (editor) => {
     const modified = document.getElementById("raw-tile-modified");
-    const problems = document.getElementById("raw-tile-problems");
-    const problemsWrap = document.getElementById("raw-tile-problems-wrap");
-    if (!modified || !problems) return;
+    if (!modified) return;
     const predicates = makeRawKeyPredicates();
     const refresh = () => {
-      const text = editor.getValue();
-      const entries = parseRawSettings(text, predicates);
-      const covered = new Set();
-      entries.forEach((entry) => {
-        for (let row = entry.start; row <= entry.end; row++) covered.add(row);
-      });
-      let stray = 0;
-      text
-        .replace(/\r\n?/g, "\n")
-        .split("\n")
-        .forEach((line, row) => {
-          if (line.trim() && !covered.has(row)) stray += 1;
-        });
-      modified.textContent = entries.filter(
-        (entry) => entry.key !== "IS_DRAFT",
-      ).length;
-      problems.textContent = stray;
-      if (problemsWrap)
-        problemsWrap.classList.toggle("has-problems", stray > 0);
+      modified.textContent = parseRawSettings(
+        editor.getValue(),
+        predicates,
+      ).filter((entry) => entry.key !== "IS_DRAFT").length;
     };
     editor.on("change", refresh);
     refresh();
   };
+
+  // BEGIN raw-problems
+  // Live lint (design global-raw.js): the lines the save would refuse get a gutter mark and a tinted row in the
+  // editor, a "Line N" jump link in the list under it, and the Problems tile says whether the text can be
+  // saved. Save carries aria-disabled while a problem stands; it stays clickable on purpose, because its
+  // refusal names the lines (and Ctrl+S, which skips a Save button with the Bootstrap disabled class, still reaches it).
+  // The text of a problem holds the operator's own key, so the list is built with textContent, never markup.
+  const RAW_PROBLEMS_SHOWN = 6;
+  const rawProblemMessage = ({ reason, key, first }) =>
+    reason === "unknown_setting"
+      ? t("raw_page.problem_unknown", "Unknown setting {{key}}", {
+          key,
+          interpolation: { escapeValue: false },
+        })
+      : reason === "duplicate"
+        ? t(
+            "raw_page.problem_duplicate",
+            "{{key}} is already set on line {{first}}",
+            { key, first, interpolation: { escapeValue: false } },
+          )
+        : t(
+            "raw_page.problem_not_pair",
+            "Missing = between the key and the value",
+          );
+  const setupRawProblems = (editor) => {
+    const tile = document.getElementById("raw-tile-problems");
+    const tileWrap = document.getElementById("raw-tile-problems-wrap");
+    const cap = document.getElementById("raw-tile-problems-cap");
+    const list = document.getElementById("raw-config-problems");
+    if (!tile && !list) return;
+    const predicates = makeRawKeyPredicates();
+    const saveButtons = Array.from(
+      document.querySelectorAll(".raw-config-save-btn"),
+    );
+    let markerIds = [];
+    let gutterRows = [];
+    const refresh = () => {
+      const text = editor.getValue();
+      const entries = parseRawSettings(text, predicates);
+      const problems = findRawLineProblems(text, entries)
+        .concat(findRawDuplicateLines(entries))
+        .sort((a, b) => a.line - b.line);
+
+      markerIds.forEach((id) => editor.session.removeMarker(id));
+      gutterRows.forEach((row) =>
+        editor.session.removeGutterDecoration(row, "raw-problem-gutter"),
+      );
+      markerIds = [];
+      gutterRows = [];
+      problems.forEach((problem) => {
+        const row = problem.line - 1;
+        markerIds.push(
+          editor.session.addMarker(
+            new AceRange(row, 0, row, Infinity),
+            "raw-problem-line",
+            "fullLine",
+          ),
+        );
+        editor.session.addGutterDecoration(row, "raw-problem-gutter");
+        gutterRows.push(row);
+      });
+      editor.session.setAnnotations(
+        editor.session
+          .getAnnotations()
+          .filter((annotation) => !annotation.rawProblem)
+          .concat(
+            problems.map((problem) => ({
+              row: problem.line - 1,
+              column: 0,
+              type: "error",
+              rawProblem: true,
+              text: rawProblemMessage(problem),
+            })),
+          ),
+      );
+
+      const count = problems.length;
+      if (tile) tile.textContent = count;
+      if (tileWrap) {
+        tileWrap.classList.toggle("has-problems", count > 0);
+        tileWrap.classList.toggle("is-red", count > 0);
+        tileWrap.classList.toggle("is-green", count === 0);
+      }
+      if (cap)
+        cap.textContent = count
+          ? t("raw_page.tile_problems_cap_bad", "Fix them before saving")
+          : t("raw_page.tile_problems_cap_ok", "Ready to save");
+      saveButtons.forEach((button) => {
+        button.setAttribute("aria-disabled", String(count > 0));
+        if (count)
+          button.setAttribute(
+            "title",
+            t("raw_page.save_blocked", "Fix the problems first"),
+          );
+        else button.removeAttribute("title");
+      });
+
+      if (!list) return;
+      list.textContent = "";
+      if (!count) return;
+      const box = document.createElement("div");
+      box.className = "alert alert-danger raw-problems-alert";
+      box.setAttribute("role", "alert");
+      const heading = document.createElement("strong");
+      heading.textContent =
+        count === 1
+          ? t(
+              "raw_page.problems_one",
+              "{{count}} problem to fix before saving.",
+              { count },
+            )
+          : t("raw_page.problems", "{{count}} problems to fix before saving.", {
+              count,
+            });
+      const items = document.createElement("ul");
+      problems.slice(0, RAW_PROBLEMS_SHOWN).forEach((problem) => {
+        const item = document.createElement("li");
+        const jump = document.createElement("button");
+        jump.type = "button";
+        jump.className = "btn btn-link btn-sm p-0 raw-problem-goto";
+        jump.setAttribute("data-raw-line", String(problem.line));
+        jump.textContent = t("raw_page.problem_line", "Line {{line}}", {
+          line: problem.line,
+        });
+        item.appendChild(jump);
+        item.appendChild(
+          document.createTextNode(" " + rawProblemMessage(problem)),
+        );
+        items.appendChild(item);
+      });
+      if (count > RAW_PROBLEMS_SHOWN) {
+        const more = document.createElement("li");
+        more.textContent = t("raw_page.problem_more", "...and {{count}} more", {
+          count: count - RAW_PROBLEMS_SHOWN,
+        });
+        items.appendChild(more);
+      }
+      box.appendChild(heading);
+      box.appendChild(items);
+      list.appendChild(box);
+    };
+    if (list)
+      list.addEventListener("click", (event) => {
+        const jump =
+          event.target.closest && event.target.closest("[data-raw-line]");
+        if (!jump) return;
+        editor.gotoLine(Number(jump.getAttribute("data-raw-line")), 0, true);
+        editor.focus();
+      });
+    editor.on("change", refresh);
+    refresh();
+  };
+  // END raw-problems
 
   // Raw editor search: the design's in-card search with previous / next, on top of ACE's own finder.
   const setupRawSearch = (editor) => {
@@ -806,14 +1064,37 @@ $(document).ready(() => {
         skipCurrent,
       });
     };
-    input.addEventListener("input", () => find(false, false));
+    const hitn = document.getElementById("raw-config-hitn");
+    const showCount = () => {
+      if (!hitn) return;
+      const needle = input.value;
+      const { total, current } = rawSearchCount(
+        editor.getValue(),
+        needle,
+        editor.session.doc.positionToIndex(editor.getSelectionRange().start),
+      );
+      hitn.textContent = !needle
+        ? ""
+        : total
+          ? t("raw_page.hit_count", "{{current}} / {{total}}", {
+              current,
+              total,
+            })
+          : t("raw_page.hit_none", "No match");
+      hitn.classList.toggle("is-none", Boolean(needle) && !total);
+    };
+    const findAndCount = (backwards, skipCurrent) => {
+      find(backwards, skipCurrent);
+      showCount();
+    };
+    input.addEventListener("input", () => findAndCount(false, false));
     input.addEventListener("keydown", (event) => {
       if (event.key !== "Enter") return;
       event.preventDefault();
-      find(event.shiftKey, true);
+      findAndCount(event.shiftKey, true);
     });
-    if (prev) prev.addEventListener("click", () => find(true, true));
-    if (next) next.addEventListener("click", () => find(false, true));
+    if (prev) prev.addEventListener("click", () => findAndCount(true, true));
+    if (next) next.addEventListener("click", () => findAndCount(false, true));
   };
 
   $(".ace-editor").each(function () {
@@ -856,7 +1137,7 @@ $(document).ready(() => {
     editor.setValue(initialContent, -1); // The second parameter moves the cursor to the start
 
     editor.setOptions({
-      fontSize: "14px",
+      fontSize: "13px",
       showPrintMargin: false,
       tabSize: 2,
       useSoftTabs: true,
@@ -968,7 +1249,23 @@ $(document).ready(() => {
       setupRawDisabledHighlight(editor);
       setupRawDraftActions(editor);
       setupRawTiles(editor);
+      setupRawProblems(editor);
       setupRawSearch(editor);
+
+      // Reset: back to the text the page was loaded with, enabled only once it differs.
+      const resetBtn = document.getElementById("raw-config-reset");
+      if (resetBtn) {
+        const loaded = editor.getValue();
+        const sync = () => {
+          resetBtn.disabled = editor.getValue() === loaded;
+        };
+        editor.on("change", sync);
+        resetBtn.addEventListener("click", () => {
+          editor.setValue(loaded, -1);
+          editor.focus();
+        });
+        sync();
+      }
     }
 
     if ($source && $source.length && $source.is("textarea, input")) {

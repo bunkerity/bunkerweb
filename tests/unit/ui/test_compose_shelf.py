@@ -1058,3 +1058,49 @@ def test_every_ladder_rung_has_an_english_label():
     assert ladder == set(provenance), f"missing en.json keys: {sorted(ladder - set(provenance))}"
     assert ladder == set(re.findall(r'^\s+"([a-z]+)": \{"icon"', source, re.M)), "every rung needs an icon/class/title too"
     assert "{{method}}" in provenance["managed"], "the externally-set chip must name the method that set it"
+
+
+# ---------------------------------------------------------------- design tiles, type filter, fold
+def _tiles(html):
+    """{label: value} of the four totals over the shelf, in order."""
+    block = html.split('id="compose-shelf-tiles"', 1)[1].split('id="compose-shelf"', 1)[0]
+    labels = re.findall(r'class="bw-raw-tile-label">([^<]*)<', block)
+    values = re.findall(r'class="bw-raw-tile-value">([^<]*)<', block)
+    return list(zip((label.strip() for label in labels), (int(value) for value in values)))
+
+
+def test_tiles_are_read_off_the_rows(render_shelf):
+    html = render_shelf(
+        global_page=True,
+        config={"SERVER_NAME": {"value": "a.example.com default-server b.example.com", "method": "scheduler", "global": True}},
+    )
+    parser = parse_shelf(html)
+    rows = parser.rows.values()
+    total = len(rows)
+    on = sum(1 for row in rows if row["attrs"]["data-shelf-on"] == "true")
+    tiles = _tiles(html)
+    assert [value for _label, value in tiles] == [total, on, total - on, 2], "the reserved default-server is not a service"
+
+
+def test_service_tile_counts_overridden_rows(render_shelf):
+    html = render_shelf(config={"USE_ANTIBOT": {"value": "captcha", "method": "ui", "global": False}})
+    changed = sum(1 for row in parse_shelf(html).rows.values() if row["attrs"]["data-shelf-changed"] == "true")
+    assert changed >= 1
+    assert _tiles(html)[-1][1] == changed
+
+
+def test_rows_fold_with_inline_display_none_only(render_shelf):
+    """Bootstrap's `d-flex` is `display:flex !important` and beat the fold's inline `display: none`,
+    so every folded row showed. The row gets its flex from settings.css instead."""
+    html = render_shelf()
+    for match in re.finditer(r"<div class=\"([^\"]*\bshelf-row\b[^\"]*)\"", html):
+        assert "d-flex" not in match.group(1).split()
+    assert 'data-shelf-folded style="display: none"' in html
+
+
+def test_type_filter_never_posts(render_shelf):
+    html = render_shelf(plugins={**REAL_PLUGINS, "extplug": {**REAL_PLUGINS["antibot"], "type": "external"}})
+    select = re.search(r"<select[^>]*id=\"compose-shelf-type\"[^>]*>", html)
+    assert select and " name=" not in select.group(0)
+    for row in parse_shelf(html).rows.values():
+        assert row["attrs"].get("data-shelf-type")

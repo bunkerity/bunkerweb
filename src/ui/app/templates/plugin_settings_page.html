@@ -45,14 +45,15 @@
     {% set type_icons = {"core": "bx-shield", "pro": "bx-diamond", "ui": "bx-cloud-upload"} %}
     {# this page owns its head. The save button is outside the form on purpose (`form=` ties it back), so the
        Plugin / Scope selectors below can sit between head and card without their hidden inputs ever being part of the POST. #}
-    {% call page_head(title=plugin_name,
-                      breadcrumb=([("Plugins", "navigation.plugins", url_for('plugins.plugins_page')),
+    {% call page_head(title=(service_id ~ " · " ~ plugin_name) if service_id else plugin_name,
+                      breadcrumb=([("Overview", "navigation.overview", none),
                                    ("Global settings", "navigation.global_settings", url_for('global_settings.global_settings_page')),
                                    (plugin_name, none, none)] if not service_id else
-                                  [("Services", "navigation.services", url_for('services.services_page')),
+                                  [("Overview", "navigation.overview", none),
+                                   ("Services", "navigation.services", url_for('services.services_page')),
                                    (service_id, none, url_for('services.services_service_page', service=service_id)),
                                    (plugin_name, none, none)])) %}
-        <a class="btn btn-outline-secondary btn-sm"
+        <a class="btn btn-back btn-sm"
            data-plugin-nav-back
            href="{{ url_for('services.services_service_page', service=service_id) if service_id else url_for('global_settings.global_settings_page') }}">
             <i class="bx bx-arrow-back bx-sm" aria-hidden="true"></i>

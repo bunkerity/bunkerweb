@@ -199,7 +199,7 @@
                            plugin NAME and only the tooltip is translatable. #}
                         <span class="badge rounded-pill {{ 'bg-body-secondary text-muted border border-secondary-subtle border-opacity-50' if unordered else 'bg-primary-subtle text-body' }}"
                               {% if unordered %}title="{{ _("request_path.unordered", phase=phase) }}"{% endif %}>
-                            {{ plugins[plugin].get("name", plugin) }}
+                            {{ plugin_text(plugin, 'meta.name', plugins[plugin].get("name", plugin)) }}
                         </span>
                     </li>
                 {% endfor %}

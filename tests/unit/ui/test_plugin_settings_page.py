@@ -21,6 +21,7 @@ from flask import Flask
 from jinja2 import ChoiceLoader, DictLoader, Environment, FileSystemLoader
 
 from app.utils import get_blacklisted_settings, get_filtered_settings, get_multiples, is_editable_method
+from ui_data_fakes import MemoryUIData as _FakeData
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 TEMPLATES = REPO_ROOT / "src" / "ui" / "app" / "templates"
@@ -243,11 +244,6 @@ def test_postable_scope_includes_a_key_absent_from_db_config():
 # services.py:713 (the call site this page shares with the per-template page) and every test
 # above stayed green while the save deleted every row the plugin does not own.
 # --------------------------------------------------------------------------------------
-
-
-class _FakeData(dict):
-    def load_from_file(self):
-        pass
 
 
 _STORED = {
@@ -684,3 +680,36 @@ def test_a_resource_group_setting_emits_no_narrow_pattern():
 def test_a_plain_multivalue_setting_keeps_its_pattern():
     html = _render_multivalue("DNS_RESOLVERS", r"^( *([0-9.]+) *)*$", None)
     assert 'pattern="^( *([0-9\\.]+) *)*$"' in html, "the v-safe spelling of the regex (app/html_pattern.py)"
+
+
+# --------------------------------------------------------------------------------------
+# A field locked by the method that set it says so in plain sight ("Set by scheduler"), on the
+# service page and on the global page alike; before, only a hover tooltip did, and only the
+# multisite marker showed on the global page.
+# --------------------------------------------------------------------------------------
+
+_SCHEDULER_ROW = {"USE_ANTIBOT": {"value": "captcha", "method": "scheduler", "global": False}}
+
+
+def _field(html, setting_id="use-antibot"):
+    return html.split(f'id="label-setting-antibot-{setting_id}"', 1)[1].split("bw-input-subtitle", 1)[0]
+
+
+@pytest.mark.parametrize("service_id", ["app.example.com", ""], ids=["service", "global"])
+def test_a_method_locked_setting_says_who_set_it(service_id, render_plugin_page):
+    from conftest import english
+
+    html = render_plugin_page(service_id=service_id, extra_config=_SCHEDULER_ROW)
+    field = _field(html)
+    assert "bw-setting-managed" in field
+    assert english("compose.provenance.managed", method="scheduler") in field
+
+
+def test_an_editable_setting_has_no_set_by_badge(render_plugin_page):
+    html = render_plugin_page(service_id="app.example.com", extra_config={"USE_ANTIBOT": {"value": "captcha", "method": "ui", "global": False}})
+    assert "bw-setting-managed" not in _field(html)
+
+
+def test_a_read_only_page_does_not_blame_a_method(render_plugin_page):
+    html = render_plugin_page(service_id="app.example.com", is_readonly=True, extra_config=_SCHEDULER_ROW)
+    assert "bw-setting-managed" not in html

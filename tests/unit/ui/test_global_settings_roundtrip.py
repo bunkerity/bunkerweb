@@ -80,6 +80,9 @@ def saved(db, monkeypatch):
             kwargs.setdefault("filtered_settings", None)
             return json.loads(router.read_global_settings(object(), **kwargs).body)["settings"]
 
+        def get_config_token(self):
+            return db.get_config_token()
+
         def save_config(self, conf, method, **kwargs):
             result = db.save_config(conf, method, **kwargs)
             assert not isinstance(result, str), result

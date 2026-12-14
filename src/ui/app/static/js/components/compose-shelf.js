@@ -42,12 +42,41 @@
   // would stop its hidden inputs posting while its keys stay in scope, and
   // `Database.save_config` deletes any in-scope key the form did not post.
   let filter = "all";
+  let typeFilter = "";
   let expanded = false;
 
   const matchesFilter = (row) => {
+    if (typeFilter && row.dataset.shelfType !== typeFilter) return false;
     if (filter === "on") return row.dataset.shelfOn === "true";
     if (filter === "changed") return row.dataset.shelfChanged === "true";
     return true;
+  };
+
+  // "Changed" is the rendered provenance (`data-shelf-changed`, from the server) OR an edit made
+  // on this page: a control whose live value differs from the one it was rendered with
+  // (`defaultChecked` / `defaultValue` / `defaultSelected` are the rendered attributes). The
+  // rendered verdict is kept in `data-shelf-changed-rendered`, so toggling back drops a row that
+  // was only edited and keeps one that was already overridden.
+  const isEdited = (input) => {
+    if (input.type === "checkbox" || input.type === "radio")
+      return input.checked !== input.defaultChecked;
+    if (input.options)
+      return Array.from(input.options).some(
+        (option) => option.selected !== option.defaultSelected,
+      );
+    return input.value !== input.defaultValue;
+  };
+
+  rows.forEach((row) => {
+    row.dataset.shelfChangedRendered = row.dataset.shelfChanged || "false";
+  });
+
+  const refreshChanged = (row) => {
+    const edited = Array.from(row.querySelectorAll("[data-shelf-post]")).some(
+      isEdited,
+    );
+    row.dataset.shelfChanged =
+      edited || row.dataset.shelfChangedRendered === "true" ? "true" : "false";
   };
 
   const apply = () => {
@@ -57,9 +86,21 @@
     });
   };
 
+  // Registered after the multi-key switch's own listener, so a switch's siblings already carry
+  // their new values when the row is re-read.
+  shelf.addEventListener("change", (event) => {
+    const row =
+      event.target.closest && event.target.closest("[data-shelf-row]");
+    if (!row) return;
+    refreshChanged(row);
+    if (filter === "changed") apply();
+  });
+
   shelf.querySelectorAll("[data-shelf-filter]").forEach((button) => {
     button.addEventListener("click", () => {
       filter = button.dataset.shelfFilter;
+      // A browser that restores form state on reload fires no `change`: re-read every row.
+      rows.forEach(refreshChanged);
       shelf
         .querySelectorAll("[data-shelf-filter]")
         .forEach((other) => other.classList.toggle("active", other === button));
@@ -69,6 +110,17 @@
       apply();
     });
   });
+
+  // The Type select has no `name`: it narrows the view and never posts. A type is an explicit
+  // request to see a subset, so it unfolds like "On" and "Changed".
+  const typeSelect = document.getElementById("compose-shelf-type");
+  if (typeSelect) {
+    typeSelect.addEventListener("change", () => {
+      typeFilter = typeSelect.value;
+      if (typeFilter) expanded = true;
+      apply();
+    });
+  }
 
   const showMore = document.getElementById("compose-shelf-show-more");
   if (showMore) {
@@ -116,8 +168,18 @@
   // `input` alone misses checkbox/select/file; `change` alone misses typing. Both, capture
   // phase, so a handler that stops propagation (the shelf's own switch does not, but the
   // widgets module is free to) cannot hide an edit from this.
-  form.addEventListener("input", () => (dirty = true), true);
-  form.addEventListener("change", () => (dirty = true), true);
+  // The shelf's Type filter is a view control, not an edit.
+  const isEdit = (event) => event.target.id !== "compose-shelf-type";
+  form.addEventListener(
+    "input",
+    (event) => (dirty = dirty || isEdit(event)),
+    true,
+  );
+  form.addEventListener(
+    "change",
+    (event) => (dirty = dirty || isEdit(event)),
+    true,
+  );
   // Fires before `beforeunload` on a native submit, so a Save must never warn.
   form.addEventListener("submit", () => (dirty = false));
 

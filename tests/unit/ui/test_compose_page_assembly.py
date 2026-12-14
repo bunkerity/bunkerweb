@@ -398,6 +398,8 @@ _SET_BY_THE_HOST_PAGE = {"blacklisted_settings", "service_method", "is_draft"}
 # tests exists to catch.
 REQUIRED_FROM_ROUTE = {"config", "shelf_plugin_scope", "activation_map", "control_keys", "global_page", "service_id"}
 SERVICE_ONLY_FROM_ROUTE = {"templates", "clone", "attachments", "plugin_order", "current_template", "allowed_plugins", "server_name_regex"}
+# Display-only counts of the global shelf's Services column; the shelf defaults it to {} and reads no other page's value.
+GLOBAL_ONLY_FROM_ROUTE = {"shelf_service_stats"}
 
 
 def _locally_bound(tree):
@@ -431,7 +433,7 @@ def test_the_compose_pane_needs_exactly_the_documented_context():
     fails here until it is classified and, if it comes from the route, wired into BOTH pages.
     The shelf's header is explicit that a silently missing one renders a shelf posting the wrong
     set, which is the failure the whole slice exists to prevent."""
-    unclassified = _needed_names() - _PROVIDED_BY_MAIN - _SET_BY_THE_HOST_PAGE - REQUIRED_FROM_ROUTE - SERVICE_ONLY_FROM_ROUTE
+    unclassified = _needed_names() - _PROVIDED_BY_MAIN - _SET_BY_THE_HOST_PAGE - REQUIRED_FROM_ROUTE - SERVICE_ONLY_FROM_ROUTE - GLOBAL_ONLY_FROM_ROUTE
     assert unclassified == set(), f"unclassified context names: {sorted(unclassified)}"
     assert REQUIRED_FROM_ROUTE <= _needed_names(), "REQUIRED_FROM_ROUTE lists a name the pane no longer uses"
 
@@ -451,7 +453,9 @@ def test_both_routes_pass_every_context_name_the_pane_needs():
     service = _render_call("services.py", "service_settings.html")
     assert REQUIRED_FROM_ROUTE | SERVICE_ONLY_FROM_ROUTE <= service, f"service page misses {sorted((REQUIRED_FROM_ROUTE | SERVICE_ONLY_FROM_ROUTE) - service)}"
     global_page = _render_call("global_settings.py", "global_settings.html")
-    assert REQUIRED_FROM_ROUTE <= global_page, f"global page misses {sorted(REQUIRED_FROM_ROUTE - global_page)}"
+    assert (
+        REQUIRED_FROM_ROUTE | GLOBAL_ONLY_FROM_ROUTE <= global_page
+    ), f"global page misses {sorted((REQUIRED_FROM_ROUTE | GLOBAL_ONLY_FROM_ROUTE) - global_page)}"
 
 
 # --------------------------------------------------------------------------------------
@@ -468,10 +472,11 @@ def _page(name):
     return (TEMPLATES / name).read_text(encoding="utf-8")
 
 
-@pytest.mark.parametrize("page_name", HOST_PAGES)
-def test_host_pages_render_compose_and_raw_only(page_name):
+@pytest.mark.parametrize("page_name, expected", (("service_settings.html", {"compose", "raw", "easy"}), ("global_settings.html", {"compose", "raw"})))
+def test_host_pages_render_the_panes_their_pills_reach(page_name, expected):
+    """The service page also renders Easy (decision D1: Easy, Compose, Raw), only when it is the mode on screen; the global page has no Easy."""
     panes = set(re.findall(r'id="navs-modes-([a-z]+)"', _page(page_name)))
-    assert panes == {"compose", "raw"}, f"{page_name} renders {sorted(panes)}"
+    assert panes == expected, f"{page_name} renders {sorted(panes)}"
 
 
 @pytest.mark.parametrize("page_name", HOST_PAGES)
@@ -603,10 +608,12 @@ def test_the_pills_preserve_every_other_query_argument(render_pills, arg, value)
         assert parse_qs(urlparse(href).query).get(arg) == [value], href
 
 
-@pytest.mark.parametrize("mode,expected", (("raw", "raw"), ("compose", "compose"), ("easy", "compose"), ("advanced", "compose")))
+@pytest.mark.parametrize("mode,expected", (("raw", "raw"), ("compose", "compose"), ("advanced", "compose")))
 def test_the_active_pill_is_the_pane_the_page_renders(render_pills, mode, expected):
     """The panes activate on `mode != 'raw'` (service_settings.html / global_settings.html), so a
-    bookmarked `mode=easy` renders compose and the pill must agree with it."""
+    bookmarked `mode=advanced` renders compose and the pill must agree with it. `mode=easy` is a pane of
+    the service page since D1: routes/services.py hands the template `mode=compose` when Easy is
+    unavailable, and test_service_easy_mode.py pins both that and the Easy pill."""
     html = render_pills(mode=mode)
     active = re.findall(r'href="([^"]*)"[^>]*aria-current', html.replace("\n", " "))
     assert len(active) == 1, html

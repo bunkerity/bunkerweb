@@ -176,8 +176,28 @@
                 "title": "Nothing stored anywhere: the value the plugin ships with."}
 } %}
 {% set shelf_attachments = attachments | default({}) %}
+{# GS-8, display only (nothing below posts, and none of it moves a key in or out of `shelf_plugin_scope`):
+   `shelf_service_stats` is the global page's per-plugin service counts (models/shelf_stats.py, undefined
+   elsewhere), `templates` the service page's catalog. A service's template overlay rows carry the single
+   OWNING layer in `entry["template"]` (config_read.py), so the Template column is read off the entries
+   that have one -- a small dict -- instead of walking the whole config once per row. #}
+{% set shelf_stats = shelf_service_stats | default({}) %}
+{% set shelf_templates = templates | default({}) %}
+{% set tpl_owned = {} %}
+{% set tpl_label = {} %}
+{% if not global_page %}
+    {% for owned_key, owned_entry in config.items() if owned_entry.get("template") %}
+        {% if tpl_owned.update({owned_key: owned_entry["template"]}) %}{% endif %}
+        {% set owner_id = owned_entry["template"] %}
+        {% if owner_id not in tpl_label %}
+            {% set owner_data = shelf_templates.get(owner_id) or {} %}
+            {% if tpl_label.update({owner_id: plugin_text(owner_data.get("plugin_id"), "templates." ~ owner_id ~ ".name", owner_data.get("name") or owner_id)}) %}{% endif %}
+        {% endif %}
+    {% endfor %}
+{% endif %}
+{% set tpl_layers = (((config.get("USE_TEMPLATE") or {}).get("value") or "") | string).split() %}
 {% set is_stream = (not global_page) and (config.get("SERVER_TYPE") or {}).get("value", "http") == "stream" %}
-{% set counts = namespace(total=0, on=0, locked=0, folded=0) %}
+{% set counts = namespace(total=0, on=0, locked=0, folded=0, changed=0, types=[]) %}
 {% set shelf_body %}
     {# `allowed_plugins` is an OPT-IN allowlist, passed by exactly one page: the reserved
        default-server pseudo-service, which exposes a curated subset
@@ -233,6 +253,15 @@
             {% set kind = "opener" %}
         {% endif %}
         {% set row_on = (not pro_locked) and is_plugin_active_for_service(plugin, plugin_data["name"], config, shelf_attachments) %}
+        {# The templates behind this plugin's values; the LAST layer of USE_TEMPLATE that owns one wins. #}
+        {% set row_tpls = [] %}
+        {% for owned_key, owner_id in tpl_owned.items() %}
+            {% if owner_id not in row_tpls and (owned_key in settings or (owned_key.rpartition("_")[2].isdigit() and owned_key.rpartition("_")[0] in settings)) %}
+                {% if row_tpls.append(owner_id) %}{% endif %}
+            {% endif %}
+        {% endfor %}
+        {% set ordered_tpls = tpl_layers | select("in", row_tpls) | list %}
+        {% set win_tpl = (ordered_tpls[-1] if ordered_tpls else row_tpls[-1]) if row_tpls else "" %}
         {% set row = namespace(changed=false, count=0, active=false) %}
         {# The ladder, per declared key. See the header block for the order and for why each
            rung precedes the next. `is_plugin_active_for_service` differs from
@@ -316,9 +345,14 @@
         {% if row_on %}{% set counts.on = counts.on + 1 %}{% endif %}
         {% if kind == "locked" %}{% set counts.locked = counts.locked + 1 %}{% endif %}
         {% if not row_on %}{% set counts.folded = counts.folded + 1 %}{% endif %}
+        {% if row.changed %}{% set counts.changed = counts.changed + 1 %}{% endif %}
+        {% set row_type = plugin_data.get("type") or "core" %}
+        {% if row_type not in counts.types %}{% set counts.types = counts.types + [row_type] %}{% endif %}
         {% set glyph = (plugin_types.get(plugin_data["type"]) or {}).get("icon") or "<i class='bx bx-diamond bx-xs'></i>" %}
         {% set plugin_page = url_for("global_settings.global_settings_plugin_page", plugin=plugin) if global_page else url_for("services.services_plugin_page", service=service_id, plugin=plugin) %}
-        <div class="list-group-item shelf-row d-flex align-items-center flex-wrap gap-2 py-2"
+        {# Flex comes from settings.css, never Bootstrap's `d-flex`: that one is `!important` and beat the
+           fold's `display: none`, so folded rows always showed. #}
+        <div class="list-group-item shelf-row align-items-center flex-wrap gap-2 py-2"
              {# Deep-link target for the marketplace card's activation link (S5). A folded row is
                 display:none, so compose-shelf.js unfolds whatever the fragment names. #}
              id="shelf-row-{{ plugin }}"
@@ -327,22 +361,37 @@
              data-shelf-kind="{{ kind }}"
              data-shelf-on="{{ 'true' if row_on else 'false' }}"
              data-shelf-changed="{{ 'true' if row.changed else 'false' }}"
+             data-shelf-type="{{ row_type }}"
              {% if not row_on %}data-shelf-folded style="display: none"{% endif %}>
-            <span class="shelf-glyph d-inline-flex align-items-center">{{ glyph | safe }}</span>
+            <span class="shelf-glyph d-inline-flex align-items-center"
+                  title="{{ _('plugin.type.' ~ row_type) if row_type in ('core', 'external', 'pro', 'ui') else row_type }}">{{ glyph | safe }}</span>
             <span class="shelf-name fw-semibold text-truncate flex-grow-1">
                 <i class="bx bx-xs align-middle me-1 {{ 'bxs-circle text-success' if row_on else 'bx-circle text-muted' }}"
                    data-shelf-dot
                    aria-hidden="true"></i>
                 {{ shelf_name }}
             </span>
+            {# The row's state as a word, beside the dot: display only. #}
+            <span class="shelf-state">
+                {% if kind == "always" %}
+                    <span class="badge rounded-pill shelf-state-badge is-always">{{ _("compose.always_on") }}</span>
+                {% elif row_on %}
+                    <span class="badge rounded-pill shelf-state-badge is-on">{{ _("plugins.marketplace.enabled") }}</span>
+                {% else %}
+                    <span class="badge rounded-pill shelf-state-badge is-off">{{ _("plugins.marketplace.disabled") }}</span>
+                {% endif %}
+            </span>
             {% if stream_excluded %}
                 <span class="badge rounded-pill bg-danger-subtle text-dark"
                       title="{{ _("tooltip.stream_support.no") }}"
                      >{{ _("tooltip.stream_support.no") }}</span>
             {% endif %}
+            {# Settings: how many settings the plugin has at this scope. #}
+            {% set settings_n = get_filtered_settings(settings, global_page) | length %}
+            <span class="shelf-settings" data-shelf-settings-count="{{ settings_n }}">{{ settings_n }}</span>
             <span class="shelf-control d-inline-flex align-items-center gap-2">
                 {% if kind == "always" %}
-                    <span class="text-muted small">{{ _("compose.always_on") }}</span>
+                    {# No control: the state column already says "Always on". #}
                 {% elif kind == "switch" %}
                     <span class="form-check form-switch mb-0">
                         {# value = the current one while the plugin is already on, so an untouched
@@ -405,6 +454,42 @@
                            {% if kind == "switch" %}data-shelf-sibling data-shelf-inactive="{{ declaration[key] if declaration is mapping else 'no' }}"{% endif %}>
                 {% endfor %}
             </span>
+            {% if global_page %}
+                {# Active / Overridden / Inherit services: how far the plugin reaches. #}
+                {% set svc = shelf_stats.get(plugin) %}
+                <span class="shelf-svc">
+                    {% if svc and svc.get("multisite") %}
+                        {% for svc_kind, svc_icon in (("active", "bx-check-circle"), ("overridden", "bx-git-branch"), ("inherit", "bx-globe")) %}
+                            {% set svc_count = svc.get(svc_kind, 0) %}
+                            <span class="badge rounded-pill shelf-svc-badge is-{{ svc_kind }}{% if not svc_count %} is-zero{% endif %}"
+                                  data-shelf-svc="{{ svc_kind }}"
+                                  title="{{ _("compose.svc." ~ svc_kind ~ "_tip", count=svc_count) }}"><i class="bx {{ svc_icon }} bx-xs align-middle" aria-hidden="true"></i> {{ svc_count }}</span>
+                        {% endfor %}
+                    {% elif svc %}
+                        <span class="text-muted small" title="{{ _("compose.svc.global_only_tip") }}">{{ _("compose.svc.global_only") }}</span>
+                    {% else %}
+                        <span class="text-muted" aria-hidden="true">&mdash;</span>
+                    {% endif %}
+                </span>
+            {% else %}
+                {# Template: the layer that sets this plugin's values. #}
+                <span class="shelf-template">
+                    {% if win_tpl %}
+                        {% set win_name = tpl_label.get(win_tpl, win_tpl) %}
+                        {% set other_tpls = row_tpls | length - 1 %}
+                        {% set other_names = [] %}
+                        {% for other_id in row_tpls %}{% if other_names.append(tpl_label.get(other_id, other_id)) %}{% endif %}{% endfor %}
+                        <span class="shelf-template-chip"
+                              data-shelf-template="{{ win_tpl }}"
+                              title="{% if other_tpls %}{{ _("compose.template.tip_many", names=other_names | join(", "), name=win_name) }}{% else %}{{ _("compose.template.tip", name=win_name) }}{% endif %}"
+                              tabindex="0"><i class="bx bx-layer bx-xs align-middle" aria-hidden="true"></i><span class="text-truncate">{{ win_name }}</span>
+                            {%- if other_tpls %} <span class="shelf-template-more">+{{ other_tpls }}</span>{% endif -%}
+                        </span>
+                    {% else %}
+                        <span class="text-muted" aria-label="{{ _("compose.template.none") }}">&mdash;</span>
+                    {% endif %}
+                </span>
+            {% endif %}
             {# The ladder's verdict. Display only: it adds no input, posts nothing, and cannot
                move a key in or out of `shelf_plugin_scope`. #}
             <span class="shelf-provenance" data-plugin="{{ plugin }}">
@@ -430,17 +515,65 @@
         </div>
     {% endfor %}
 {% endset %}
+{# Four totals over the table, all read off the rows above: display only, nothing here posts. The
+   last tile is the service list at global scope and the rows away from the plugin default on a service. #}
+{# The reserved default-server pseudo-service (common/utils/default_server.py DEFAULT_SERVER_ID) sits in
+   the service list but is not a service anyone configured. #}
+{% set shelf_services = (((config.get("SERVER_NAME") or {}).get("value") or "").split() | reject("equalto", "default-server") | list) if global_page else [] %}
+<div class="bw-raw-tiles bw-shelf-tiles mb-3" role="group" aria-label="{{ _("raw_page.tiles_label") }}" id="compose-shelf-tiles">
+    <div class="bw-raw-tile is-navy">
+        <span class="bw-raw-tile-label">{{ _("navigation.plugins") }}</span>
+        <span class="bw-raw-tile-value">{{ counts.total }}</span>
+        <span class="bw-raw-tile-cap">{{ _("compose.tile.plugins_cap") }}</span>
+    </div>
+    <div class="bw-raw-tile is-green">
+        <span class="bw-raw-tile-label">{{ _("compose.tile.enabled_global") if global_page else _("plugins.marketplace.enabled") }}</span>
+        <span class="bw-raw-tile-value">{{ counts.on }}</span>
+        <span class="bw-raw-tile-cap">{{ _("compose.tile.enabled_cap") }}</span>
+    </div>
+    <div class="bw-raw-tile is-red">
+        <span class="bw-raw-tile-label">{{ _("compose.tile.disabled_global") if global_page else _("plugins.marketplace.disabled") }}</span>
+        <span class="bw-raw-tile-value">{{ counts.total - counts.on }}</span>
+        <span class="bw-raw-tile-cap">{{ _("compose.tile.disabled_cap_global") if global_page else _("compose.tile.disabled_cap") }}</span>
+    </div>
+    {% if global_page %}
+        <div class="bw-raw-tile is-blue">
+            <span class="bw-raw-tile-label">{{ _("navigation.services") }}</span>
+            <span class="bw-raw-tile-value">{{ shelf_services | length }}</span>
+            <span class="bw-raw-tile-cap">{{ _("compose.tile.services_cap") }}</span>
+        </div>
+    {% else %}
+        <div class="bw-raw-tile is-orange">
+            <span class="bw-raw-tile-label">{{ _("compose.tile.overridden") }}</span>
+            <span class="bw-raw-tile-value">{{ counts.changed }}</span>
+            <span class="bw-raw-tile-cap">{{ _("compose.tile.overridden_cap") }}</span>
+        </div>
+    {% endif %}
+</div>
 <div id="compose-shelf" class="card mb-4">
     <div class="card-body">
         <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
             <span class="text-muted small"
                   id="compose-shelf-counts"
                   >{{ _("compose.count", on=counts.on, total=counts.total, locked=counts.locked) }}</span>
+            <span class="shelf-head-spacer"></span>
+            {# Type filter: no `name`, so it never posts. Offered only when the rows mix types. #}
+            {% if counts.types | length > 1 %}
+                <select class="form-select form-select-sm shelf-type-filter"
+                        id="compose-shelf-type"
+                        aria-label="{{ _("table.header.type") }}">
+                    <option value="">{{ _("compose.filter.all_types") }}</option>
+                    {% for type_id in ("core", "external", "pro", "ui") if type_id in counts.types %}
+                        <option value="{{ type_id }}">{{ _("plugin.type." ~ type_id) }}</option>
+                    {% endfor %}
+                </select>
+            {% endif %}
             <div class="btn-group btn-group-sm" role="group" aria-label="Filter plugins">
                 {# "Changed" says WHICH default it means, because there are two: `entry["default"]`
                    is the plugin default on an inherited key and the GLOBAL VALUE on a service's
-                   own row (config_read.py:249). This filter compares no values at all -- it is
-                   the provenance chip, so it means "not the plugin default". #}
+                   own row (config_read.py:249). The server's verdict is the provenance chip, so it
+                   means "not the plugin default"; compose-shelf.js adds a row edited on this page
+                   (a live value that differs from the rendered one). #}
                 {% for value, label, i18n_key, hint in [
                     ("on", "On", "compose.filter.on", "Plugins currently doing something for this service."),
                     ("all", "All", "compose.filter.all", "Every plugin with a setting that applies here."),
@@ -453,6 +586,21 @@
                             >{{ _(i18n_key) if i18n_key else label }}</button>
                 {% endfor %}
             </div>
+        </div>
+        {# Column heads for the rows below (same widths in settings.css); hidden on a phone, where rows wrap. #}
+        <div class="shelf-head d-none d-md-flex align-items-center gap-2" aria-hidden="true">
+            <span class="shelf-glyph">{{ _("table.header.type") }}</span>
+            <span class="flex-grow-1">{{ _("table.header.plugin") }}</span>
+            <span class="shelf-state">{{ _("table.header.status") }}</span>
+            <span class="shelf-settings">{{ _("compose.col.settings") }}</span>
+            <span class="shelf-control">{{ _("compose.col.value") }}</span>
+            {% if global_page %}
+                <span class="shelf-svc">{{ _("compose.col.services") }}</span>
+            {% else %}
+                <span class="shelf-template">{{ _("compose.col.template") }}</span>
+            {% endif %}
+            <span class="shelf-provenance">{{ _("compose.col.origin") }}</span>
+            <span class="shelf-chevron-space"></span>
         </div>
         <div class="list-group list-group-flush" id="compose-shelf-rows">{{ shelf_body }}</div>
         {% if counts.folded %}

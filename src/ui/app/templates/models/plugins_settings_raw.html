@@ -126,6 +126,8 @@
     <div class="bw-raw-tile is-green" id="raw-tile-problems-wrap">
         <span class="bw-raw-tile-label">{{ _("raw_page.tile_problems") }}</span>
         <span class="bw-raw-tile-value" id="raw-tile-problems" aria-live="polite">0</span>
+        {# settings-raw.js `setupRawProblems` says whether the text can be saved. #}
+        <span class="bw-raw-tile-cap" id="raw-tile-problems-cap">{{ _("raw_page.tile_problems_cap_ok") }}</span>
     </div>
 </div>
 <div class="card raw-config-container border-0 shadow-sm mt-3">
@@ -159,6 +161,8 @@
                         aria-label="{{ _("raw_page.search_next") }}">
                     <i class="bx bx-chevron-down bx-xs" aria-hidden="true"></i>
                 </button>
+                {# "2 / 7" or "No match", read out as it changes. #}
+                <span class="raw-config-hitn small" id="raw-config-hitn" aria-live="polite"></span>
             </div>
             <div class="raw-config-toolbar__action">
                 <button type="button"
@@ -210,5 +214,7 @@
              role="textbox"
              aria-label="{{ _("aria.label.raw_configuration") }}"></div>
         <textarea id="raw-config" class="d-none">{{- raw_config -}}</textarea>
+        {# The lines the save would refuse, with a jump link each (settings-raw.js `setupRawProblems`). #}
+        <div id="raw-config-problems" class="raw-config-problems mt-2" aria-live="polite"></div>
     </div>
 </div>

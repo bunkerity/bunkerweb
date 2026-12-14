@@ -141,6 +141,8 @@ def render_strip():
     env.globals.update(
         get_filtered_settings=get_filtered_settings,
         is_plugin_active_for_service=is_plugin_active_for_service,
+        # The app registers the real `plugin_text` (app/i18n.py); with no catalog it answers the plugin.json name.
+        plugin_text=lambda plugin_id, key_path, fallback="": fallback,
     )
 
     def _render(config=None, *, stream=False, plugins=None, attachments=None, service_id=SERVICE, is_pro_version=False, plugin_order=None):
