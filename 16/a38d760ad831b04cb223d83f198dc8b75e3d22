@@ -1,0 +1,42 @@
+tests/unit/cli/test_main_bans_json.py
+  s_42203c506c992f::t_9651cdba1cb9e3 44-46
+  s_42203c506c992f::t_f1644b6a32a767 20-30
+  s_42203c506c992f::t_63d4d26aa27db2 1-19,31-43,47-94
+src/common/cli/CLI.py
+  s_f53f4f27ea9b92::t_f24d32e85f6eb4 1161-1162,1165-1168,1175-1176,1182,1187,1196-1197,1202-1203
+  s_f53f4f27ea9b92::t_6f4cc85861a99d 1204
+tests/unit/common/test_logger_strip_ansi.py
+  s_f53f4f27ea9b92::t_2390a8e53de0a3 1-38
+tests/unit/jobs/test_update_check_release_line.py
+  s_f53f4f27ea9b92::t_2390a8e53de0a3 177-196
+src/common/cli/main.py
+  s_f53f4f27ea9b92::t_f24d32e85f6eb4 6,19,66,108,145,162-166,180-183
+tests/unit/common/test_default_server_runners_lua.py
+  s_42203c506c992f::t_1b88b5b4c368db 98-99
+tests/unit/cli/test_ban_reporting.py
+  s_f53f4f27ea9b92::t_e0ef7dbc8cfc4e 16,160-229
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "16a38d760ad831b04cb223d83f198dc8b75e3d22",
+  "prompts": {},
+  "sessions": {
+    "s_42203c506c992f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9bd6a7b9-6078-48f2-a009-42667e2f318e",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_f53f4f27ea9b92": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a7bbab3e-30d8-484b-a9de-76426314e464",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
