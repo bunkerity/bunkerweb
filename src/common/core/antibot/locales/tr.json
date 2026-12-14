@@ -61,6 +61,10 @@
         "label": "JavaScript zorluğu",
         "help": "JavaScript doğrulamasının iş ispatı zorluğu, baştaki sıfır bit sayısıdır (16 ile 28). Her ek bit ortalama çözüm süresini iki katına çıkarır. Artırmadan önce özel doğrulama sayfalarını güncelleyin."
       },
+      "ANTIBOT_INCLUDE_URI": {
+        "label": "Included URI",
+        "help": "List of PCRE regex patterns (separated by spaces) for the only URIs that get the antibot challenge; when empty, every URI does. Patterns are matched against the normalized path, alone or followed by ? and the query string. ANTIBOT_IGNORE_URI takes precedence. Patterns are unanchored: ^/search also matches /searchengine. Example: ANTIBOT_INCLUDE_URI=^/search(/|$) ^/login(/|$)."
+      },
       "ANTIBOT_IGNORE_URI": {
         "label": "Yoksayılan URI",
         "help": "Antibot sorgusundan hariç tutulacak URI'ler için (boşluklarla ayrılmış) PCRE normal ifade kalıplarının listesi. Kalıplar hem yol hem de sorgu dizesiyle birlikte tam istek URI'sine göre kontrol edilir."

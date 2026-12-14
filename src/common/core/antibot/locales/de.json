@@ -39,6 +39,10 @@
         "label": "JavaScript-Schwierigkeit",
         "help": "Schwierigkeit des Arbeitsnachweises der JavaScript-Prüfung in führenden Nullbits (16 bis 28). Jedes zusätzliche Bit verdoppelt die durchschnittliche Lösungszeit. Aktualisieren Sie eigene Prüfungsseiten vor einer Erhöhung."
       },
+      "ANTIBOT_INCLUDE_URI": {
+        "label": "Included URI",
+        "help": "List of PCRE regex patterns (separated by spaces) for the only URIs that get the antibot challenge; when empty, every URI does. Patterns are matched against the normalized path, alone or followed by ? and the query string. ANTIBOT_IGNORE_URI takes precedence. Patterns are unanchored: ^/search also matches /searchengine. Example: ANTIBOT_INCLUDE_URI=^/search(/|$) ^/login(/|$)."
+      },
       "ANTIBOT_IGNORE_URI": {
         "label": "Ignorierte URI",
         "help": "Liste von PCRE-Regex-Mustern (durch Leerzeichen getrennt) für URIs, die von der Antibot-Challenge ausgeschlossen werden sollen. Die Muster werden mit dem Pfad und der vollständigen Anfrage-URI samt Query-String abgeglichen."

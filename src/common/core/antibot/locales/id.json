@@ -61,6 +61,10 @@
         "label": "Kesulitan JavaScript",
         "help": "Kesulitan bukti kerja tantangan JavaScript dalam bit nol awal (16 hingga 28). Setiap bit tambahan menggandakan waktu penyelesaian rata-rata. Perbarui halaman tantangan khusus sebelum menaikkannya."
       },
+      "ANTIBOT_INCLUDE_URI": {
+        "label": "Included URI",
+        "help": "List of PCRE regex patterns (separated by spaces) for the only URIs that get the antibot challenge; when empty, every URI does. Patterns are matched against the normalized path, alone or followed by ? and the query string. ANTIBOT_IGNORE_URI takes precedence. Patterns are unanchored: ^/search also matches /searchengine. Example: ANTIBOT_INCLUDE_URI=^/search(/|$) ^/login(/|$)."
+      },
       "ANTIBOT_IGNORE_URI": {
         "label": "URI yang diabaikan",
         "help": "Daftar pola regex PCRE (dipisahkan dengan spasi) untuk URI yang harus dikecualikan dari tantangan antibot. Pola dicocokkan terhadap path dan URI permintaan lengkap beserta query string."

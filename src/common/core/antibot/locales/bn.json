@@ -39,6 +39,10 @@
         "label": "JavaScript-এর কঠিনতা",
         "help": "JavaScript চ্যালেঞ্জের প্রুফ-অফ-ওয়ার্ক কঠিনতা, শুরুর শূন্য বিটে (16 থেকে 28)। প্রতিটি অতিরিক্ত বিট গড় সমাধানের সময় দ্বিগুণ করে। বাড়ানোর আগে কাস্টম চ্যালেঞ্জ পৃষ্ঠা হালনাগাদ করুন।"
       },
+      "ANTIBOT_INCLUDE_URI": {
+        "label": "Included URI",
+        "help": "List of PCRE regex patterns (separated by spaces) for the only URIs that get the antibot challenge; when empty, every URI does. Patterns are matched against the normalized path, alone or followed by ? and the query string. ANTIBOT_IGNORE_URI takes precedence. Patterns are unanchored: ^/search also matches /searchengine. Example: ANTIBOT_INCLUDE_URI=^/search(/|$) ^/login(/|$)."
+      },
       "ANTIBOT_IGNORE_URI": {
         "label": "উপেক্ষিত URI",
         "help": "যেসব URI-কে Antibot চ্যালেঞ্জ থেকে বাদ দেওয়া উচিত তাদের জন্য PCRE রেগেক্স প্যাটার্নের তালিকা (স্পেস দিয়ে পৃথক)। প্যাটার্নগুলো পাথ এবং কোয়েরি স্ট্রিং সহ সম্পূর্ণ অনুরোধ URI-এর বিরুদ্ধে যাচাই করা হয়।"

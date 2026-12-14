@@ -13,6 +13,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from _lua_sec_antibot_helpers import run as run_antibot  # type: ignore
 
 ROOT = Path(__file__).resolve().parents[3]
 LUA_DIR = ROOT / "src" / "bw" / "lua"
@@ -109,23 +110,6 @@ def test_badbehavior_one_day_is_never_a_permanent_ban():
 # ------------------------------------------------------------------ antibot
 
 
-def _antibot_check_session() -> str:
-    match = re.search(r"^function antibot:check_session\(.*?^end$", (CORE / "antibot" / "antibot.lua").read_text(), re.S | re.M)
-    assert match
-    return match.group(0)
-
-
-def _antibot(valid, resolve, session):
-    return (
-        "local antibot = {}\nlocal now_value = 1000000\nlocal function now() return now_value end\nlocal tonumber = tonumber\n"
-        + _antibot_check_session()
-        + f"""
-local self = {{ session_data = {session}, variables = {{ ANTIBOT_TIME_VALID = "{valid}", ANTIBOT_TIME_RESOLVE = "{resolve}" }}, set_session_data = function() end }}
-print(antibot.check_session(self))
-"""
-    )
-
-
 @needs_lua
 @pytest.mark.parametrize(
     ("valid", "resolve", "session", "expected"),
@@ -140,7 +124,19 @@ print(antibot.check_session(self))
     ],
 )
 def test_antibot_check_session_reads_suffixed_times(valid, resolve, session, expected):
-    assert run(_antibot(valid, resolve, session)) == expected
+    # The real plugin, with the scope fields a session carries once prepared (see test_lua_sec_antibot_session_scope.py).
+    out = run_antibot(
+        f"""
+local now_value = NOW
+local session = solved_session("www.example.com")
+session.resolved, session.time_valid, session.time_resolve = nil, nil, nil
+for key, value in pairs({session}) do session[key] = value end
+local p = new_plugin("www.example.com", {{ ANTIBOT_TIME_VALID = "{valid}", ANTIBOT_TIME_RESOLVE = "{resolve}" }}, session)
+emit("verdict", p:check_session())
+""",
+        duration=str(LUA_DIR / "bunkerweb" / "duration.lua"),
+    )
+    assert out["verdict"] == expected
 
 
 # ------------------------------------------------------------------ cors

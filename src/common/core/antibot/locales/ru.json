@@ -61,6 +61,10 @@
         "label": "Сложность JavaScript",
         "help": "Сложность доказательства работы для проверки JavaScript в начальных нулевых битах (от 16 до 28). Каждый дополнительный бит удваивает среднее время решения. Перед увеличением обновите собственные страницы проверки."
       },
+      "ANTIBOT_INCLUDE_URI": {
+        "label": "Included URI",
+        "help": "List of PCRE regex patterns (separated by spaces) for the only URIs that get the antibot challenge; when empty, every URI does. Patterns are matched against the normalized path, alone or followed by ? and the query string. ANTIBOT_IGNORE_URI takes precedence. Patterns are unanchored: ^/search also matches /searchengine. Example: ANTIBOT_INCLUDE_URI=^/search(/|$) ^/login(/|$)."
+      },
       "ANTIBOT_IGNORE_URI": {
         "label": "Игнорируемый URI",
         "help": "Список шаблонов регулярных выражений PCRE (разделённых пробелами) для URI, которые следует исключить из проверки antibot. Шаблоны проверяются как по пути, так и по полному URI запроса вместе со строкой запроса."

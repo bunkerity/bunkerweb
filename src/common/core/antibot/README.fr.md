@@ -19,6 +19,9 @@ Suivez ces étapes pour activer et configurer Antibot :
 !!! important "À propos du paramètre `ANTIBOT_URI`"
     Assurez‑vous que `ANTIBOT_URI` est une URL unique de votre site et qu’elle n’est pas utilisée ailleurs.
 
+!!! info "Un défi résolu est lié à ce qui l’a émis"
+    Un défi résolu n’est accepté que pour le service, le fournisseur et les paramètres du vérificateur qui l’ont émis : la difficulté JavaScript, ou les identifiants et les URL du fournisseur. Modifier l’un d’eux, ou présenter la session à un autre service, demande une nouvelle résolution. Une session résolue avant une mise à niveau n’en porte aucun : chaque visiteur résout donc le défi une fois de plus après la mise à niveau.
+
 !!! warning "Sessions en environnement cluster"
     La fonction antibot utilise des cookies pour suivre si un utilisateur a complété le défi. Si vous exécutez BunkerWeb en cluster (plusieurs instances), vous devez configurer correctement la gestion des sessions : définissez `SESSIONS_SECRET` et `SESSIONS_NAME` avec les mêmes valeurs sur toutes les instances BunkerWeb. Sinon, les utilisateurs pourront être invités à répéter le défi. Plus d’informations sur la configuration des sessions [ici](#sessions).
 
@@ -40,6 +43,7 @@ BunkerWeb permet d’indiquer certains utilisateurs, IP ou requêtes qui doivent
 | Paramètre                     | Défaut | Contexte  | Multiple | Description                                                                                                                                                                                           |
 | ----------------------------- | ------ | --------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `ANTIBOT_IGNORE_URI`          |        | multisite | non      | URL exclues : liste d’expressions régulières d’URI séparées par des espaces qui doivent contourner le défi. Les motifs sont vérifiés sur le chemin normalisé, seul ou suivi de `?` et de la query string. |
+| `ANTIBOT_INCLUDE_URI`          |        | multisite | non      | URL incluses : motifs PCRE séparés par des espaces pour les seules URI soumises au défi. Vide signifie toutes les URI. Le chemin normalisé est vérifié, seul ou avec `?` et la query string. `ANTIBOT_IGNORE_URI` est prioritaire. |
 | `ANTIBOT_IGNORE_IP`           |        | multisite | non      | IP exclues : liste d’adresses IP ou de plages CIDR séparées par des espaces qui doivent contourner le défi.                                                                                           |
 | `ANTIBOT_IGNORE_RDNS`         |        | multisite | non      | rDNS exclu : liste de suffixes de DNS inversés séparés par des espaces qui doivent contourner le défi.                                                                                                |
 | `ANTIBOT_RDNS_GLOBAL`         | `yes`  | multisite | non      | IP publiques uniquement : si `yes`, ne faire des vérifications rDNS que sur des IP publiques.                                                                                                         |
@@ -60,7 +64,13 @@ BunkerWeb permet d’indiquer certains utilisateurs, IP ou requêtes qui doivent
 !!! tip "Partager l’état du défi entre sous-domaines"
     L’état antibot (y compris `turnstile`, `hcaptcha`, `recaptcha`, `mcaptcha`, `captcha`, `javascript` et `cookie`) est conservé dans le [cookie de session](#sessions) de BunkerWeb. Par défaut, ce cookie est limité à l’hôte exact qui l’a émis. Ainsi, un utilisateur qui résout le défi sur `a.example.com` devra le résoudre à nouveau sur `b.example.com`. Pour résoudre le défi une seule fois pour tous les sous-domaines frères d’un même domaine enregistrable, définissez [`SESSIONS_DOMAIN`](#sessions) sur le domaine parent (par exemple `example.com`) **pour chaque serveur concerné**. `SESSIONS_DOMAIN` est un paramètre multisite : configurez-le par serveur afin que des tenants non liés hébergés sur la même instance BunkerWeb ne reçoivent jamais un attribut `Domain` partagé entre tenants.
 
+!!! warning "Ancrez les motifs d’exclusion au début du chemin"
+    `ANTIBOT_IGNORE_URI` est comparé deux fois : au chemin normalisé, puis à ce chemin suivi de `?` et de la query string envoyée par le client. Un motif qui n’est pas ancré au début, comme `\.css$` ou `/static/`, peut donc correspondre à l’intérieur d’une requête forgée (`/login?a=x.css`, `/login?next=/static/`) et contourner le défi. Commencez le motif par `^` et empêchez-le de dépasser le chemin avec `[^?]*` : `^/static/` ou `^[^?]*\.css$`.
+
 Exemples :
+
+- `ANTIBOT_INCLUDE_URI=^/search(/|$) ^/login(/|$)`
+  Déclenche le défi uniquement pour `/search`, `/login` et leurs sous-chemins ; une liste vide couvre toutes les URI. Les motifs ne sont pas ancrés : `^/search` seul correspond aussi à `/searchengine`.
 
 - `ANTIBOT_IGNORE_URI: "^/api/ ^/webhook/ ^/assets/"`
   Exclut toutes les URI commençant par `/api/`, `/webhook/` ou `/assets/`.

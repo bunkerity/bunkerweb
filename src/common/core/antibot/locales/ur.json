@@ -39,6 +39,10 @@
         "label": "JavaScript کی دشواری",
         "help": "JavaScript چیلنج کے کام کے ثبوت کی دشواری، ابتدائی صفر بٹس میں (16 سے 28)۔ ہر اضافی بٹ حل کا اوسط وقت دوگنا کرتا ہے۔ اسے بڑھانے سے پہلے حسب ضرورت چیلنج صفحات اپ ڈیٹ کریں۔"
       },
+      "ANTIBOT_INCLUDE_URI": {
+        "label": "Included URI",
+        "help": "List of PCRE regex patterns (separated by spaces) for the only URIs that get the antibot challenge; when empty, every URI does. Patterns are matched against the normalized path, alone or followed by ? and the query string. ANTIBOT_IGNORE_URI takes precedence. Patterns are unanchored: ^/search also matches /searchengine. Example: ANTIBOT_INCLUDE_URI=^/search(/|$) ^/login(/|$)."
+      },
       "ANTIBOT_IGNORE_URI": {
         "label": "نظر انداز کردہ URI",
         "help": "PCRE ریجیکس پیٹرنز کی فہرست (اسپیس سے الگ) ان URIs کے لیے جنہیں Antibot چیلنج سے خارج کیا جانا چاہیے۔ پیٹرنز کو پاتھ اور کوئری سٹرنگ کے ساتھ مکمل درخواست URI کے خلاف چیک کیا جاتا ہے۔"

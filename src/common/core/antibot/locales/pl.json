@@ -61,6 +61,10 @@
         "label": "Trudność JavaScript",
         "help": "Trudność dowodu pracy wyzwania JavaScript w początkowych bitach zerowych (od 16 do 28). Każdy dodatkowy bit podwaja średni czas rozwiązania. Przed zwiększeniem zaktualizuj własne strony wyzwania."
       },
+      "ANTIBOT_INCLUDE_URI": {
+        "label": "Included URI",
+        "help": "List of PCRE regex patterns (separated by spaces) for the only URIs that get the antibot challenge; when empty, every URI does. Patterns are matched against the normalized path, alone or followed by ? and the query string. ANTIBOT_IGNORE_URI takes precedence. Patterns are unanchored: ^/search also matches /searchengine. Example: ANTIBOT_INCLUDE_URI=^/search(/|$) ^/login(/|$)."
+      },
       "ANTIBOT_IGNORE_URI": {
         "label": "Ignorowany URI",
         "help": "Lista wzorców wyrażeń regularnych PCRE (rozdzielonych spacjami) dla URI, które mają być wykluczone z wyzwania antibot. Wzorce są sprawdzane zarówno względem ścieżki, jak i pełnego URI żądania wraz z query string."

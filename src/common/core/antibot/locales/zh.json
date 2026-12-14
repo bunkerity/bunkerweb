@@ -39,6 +39,10 @@
         "label": "JavaScript 难度",
         "help": "JavaScript 挑战的工作量证明难度，以前导零位数表示（16 至 28）。每增加一位，平均求解时间就会翻倍。提高难度前，请更新自定义挑战页面。"
       },
+      "ANTIBOT_INCLUDE_URI": {
+        "label": "Included URI",
+        "help": "List of PCRE regex patterns (separated by spaces) for the only URIs that get the antibot challenge; when empty, every URI does. Patterns are matched against the normalized path, alone or followed by ? and the query string. ANTIBOT_IGNORE_URI takes precedence. Patterns are unanchored: ^/search also matches /searchengine. Example: ANTIBOT_INCLUDE_URI=^/search(/|$) ^/login(/|$)."
+      },
       "ANTIBOT_IGNORE_URI": {
         "label": "忽略的 URI",
         "help": "应从 antibot 质询中排除的 URI 的 PCRE 正则表达式模式列表(以空格分隔)。模式将同时匹配路径以及带查询字符串的完整请求 URI。"

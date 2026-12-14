@@ -46,7 +46,7 @@ if subsystem == "http" then
 end
 
 local antibot = class("antibot", plugin)
-local CACHE_PREFIX = "plugin_antibot_"
+local CACHE_PREFIX = "plugin_antibot:"
 -- Asset-like extensions used to avoid redirecting clients back to static files after solving the challenge
 local STATIC_EXTENSIONS = {
 	["avif"] = true,
@@ -152,6 +152,44 @@ local function first_value(v)
 end
 
 local LEGACY_POW_DIFFICULTY = 16
+
+local function javascript_difficulty(variables)
+	return tonumber(variables["ANTIBOT_JAVASCRIPT_DIFFICULTY"]) or LEGACY_POW_DIFFICULTY
+end
+
+-- The settings a provider's verifier is built from: a solved session is only valid while they stay as they were.
+local POLICY_SETTINGS = {
+	captcha = { "CAPTCHA_ALPHABET" },
+	recaptcha = {
+		"RECAPTCHA_SITEKEY",
+		"RECAPTCHA_SECRET",
+		"RECAPTCHA_CLASSIC",
+		"RECAPTCHA_SCORE",
+		"RECAPTCHA_PROJECT_ID",
+		"RECAPTCHA_API_KEY",
+		"RECAPTCHA_JA3",
+		"RECAPTCHA_JA4",
+	},
+	hcaptcha = { "HCAPTCHA_SITEKEY", "HCAPTCHA_SECRET" },
+	turnstile = { "TURNSTILE_SITEKEY", "TURNSTILE_SECRET" },
+	mcaptcha = { "MCAPTCHA_SITEKEY", "MCAPTCHA_SECRET", "MCAPTCHA_URL" },
+	capjs = { "CAPJS_SITEKEY", "CAPJS_SECRET", "CAPJS_FRONTEND_URL", "CAPJS_BACKEND_URL" },
+}
+
+local function challenge_policy(variables, provider)
+	local settings = POLICY_SETTINGS[provider]
+	if not settings then
+		return nil
+	end
+	-- Keep credentials and verifier addresses out of the session. Array order is stable across workers.
+	local values = {}
+	for i, setting in ipairs(settings) do
+		values[i] = variables["ANTIBOT_" .. setting] or ""
+	end
+	local hash = sha256:new()
+	hash:update(encode(values))
+	return to_hex(hash:final())
+end
 
 -- Count bits, not hex digits: targets need not be multiples of four.
 local function leading_zero_bits(digest)
@@ -681,6 +719,20 @@ function antibot:check_session()
 		self:set_session_data()
 		return "provider changed"
 	end
+	-- A solved challenge belongs to the service, the provider and the settings that issued it: the
+	-- session cookie can be shared across services, and a changed verifier must be solved again.
+	-- A session without these fields was issued before they were recorded and solves once more.
+	local session_type = self.session_data.type
+	if
+		self.session_data.service == nil
+		or self.session_data.service ~= self.ctx.bw.server_name
+		or (session_type == "javascript" and self.session_data.difficulty ~= javascript_difficulty(self.variables))
+		or self.session_data.policy ~= challenge_policy(self.variables, session_type)
+	then
+		self.session_data = {}
+		self:set_session_data()
+		return "challenge scope changed"
+	end
 	-- Check if still valid
 	local time = now()
 	local resolved = self.session_data.resolved
@@ -734,6 +786,7 @@ function antibot:prepare_challenge()
 			-- The session records the provider actually served, which is what every later
 			-- phase (CSP, template, verification) dispatches on — never the setting.
 			type = self.provider or self.variables["USE_ANTIBOT"],
+			service = self.ctx.bw.server_name,
 			resolved = false,
 			original_uri = original_uri,
 		}
@@ -744,11 +797,12 @@ function antibot:prepare_challenge()
 			session_update.time_valid = now_time
 		elseif session_update.type == "javascript" then
 			session_update.random = rand(20)
-			session_update.difficulty = tonumber(self.variables["ANTIBOT_JAVASCRIPT_DIFFICULTY"])
-				or LEGACY_POW_DIFFICULTY
+			session_update.difficulty = javascript_difficulty(self.variables)
 		elseif session_update.type == "captcha" then
 			session_update.captcha = rand(6, true, self.variables["ANTIBOT_CAPTCHA_ALPHABET"])
 		end
+
+		session_update.policy = challenge_policy(self.variables, session_update.type)
 
 		-- Update session data with all changes at once
 		for k, v in pairs(session_update) do
@@ -1285,7 +1339,7 @@ function antibot:kind_to_ele(kind)
 end
 
 function antibot:is_in_cache(ele)
-	local cache_key = CACHE_PREFIX .. self.ctx.bw.server_name .. ele
+	local cache_key = CACHE_PREFIX .. self.ctx.bw.server_name .. "/" .. ele
 	local ok, data = self.cachestore_local:get(cache_key)
 	if not ok then
 		return false, data
@@ -1294,7 +1348,7 @@ function antibot:is_in_cache(ele)
 end
 
 function antibot:add_to_cache(ele, value)
-	local cache_key = CACHE_PREFIX .. self.ctx.bw.server_name .. ele
+	local cache_key = CACHE_PREFIX .. self.ctx.bw.server_name .. "/" .. ele
 	local ok, err = self.cachestore_local:set(cache_key, value, 86400)
 	if not ok then
 		return false, err

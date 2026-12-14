@@ -39,6 +39,10 @@
         "label": "JavaScript 난이도",
         "help": "JavaScript 챌린지의 작업 증명 난이도로, 선행 0비트 수입니다(16~28). 비트가 하나 늘 때마다 평균 해결 시간이 두 배가 됩니다. 높이기 전에 사용자 지정 챌린지 페이지를 업데이트하세요."
       },
+      "ANTIBOT_INCLUDE_URI": {
+        "label": "Included URI",
+        "help": "List of PCRE regex patterns (separated by spaces) for the only URIs that get the antibot challenge; when empty, every URI does. Patterns are matched against the normalized path, alone or followed by ? and the query string. ANTIBOT_IGNORE_URI takes precedence. Patterns are unanchored: ^/search also matches /searchengine. Example: ANTIBOT_INCLUDE_URI=^/search(/|$) ^/login(/|$)."
+      },
       "ANTIBOT_IGNORE_URI": {
         "label": "무시할 URI",
         "help": "antibot 챌린지에서 제외할 URI에 대한 PCRE 정규식 패턴 목록입니다(공백으로 구분). 패턴은 경로 및 쿼리 문자열이 포함된 전체 요청 URI에 대해 검사됩니다."

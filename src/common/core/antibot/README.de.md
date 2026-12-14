@@ -19,6 +19,9 @@ Befolgen Sie diese Schritte, um Antibot zu aktivieren und zu konfigurieren:
 !!! important "Über den Parameter `ANTIBOT_URI`"
     Stellen Sie sicher, dass `ANTIBOT_URI` eine eindeutige URL Ihrer Website ist und nirgendwo anders verwendet wird.
 
+!!! info "Eine gelöste Herausforderung ist an ihren Aussteller gebunden"
+    Eine gelöste Herausforderung wird nur für den Dienst, den Provider und die Verifier-Einstellungen akzeptiert, die sie ausgestellt haben: die JavaScript-Schwierigkeit oder die Zugangsdaten und URLs des Providers. Wird eine davon geändert oder die Sitzung bei einem anderen Dienst vorgelegt, ist eine neue Lösung nötig. Eine vor einem Upgrade gelöste Sitzung trägt keine davon, sodass jeder Besucher die Herausforderung nach dem Upgrade noch einmal löst.
+
 !!! warning "Sitzungen in Cluster-Umgebungen"
     Die Antibot-Funktion verwendet Cookies, um zu verfolgen, ob ein Benutzer die Herausforderung abgeschlossen hat. Wenn Sie BunkerWeb in einem Cluster (mehrere Instanzen) betreiben, müssen Sie die Sitzungsverwaltung korrekt konfigurieren: Setzen Sie `SESSIONS_SECRET` und `SESSIONS_NAME` auf allen BunkerWeb-Instanzen auf dieselben Werte. Andernfalls könnten Benutzer aufgefordert werden, die Herausforderung zu wiederholen. Weitere Informationen zur Sitzungskonfiguration finden Sie [hier](#sessions).
 
@@ -40,6 +43,7 @@ BunkerWeb ermöglicht es, bestimmte Benutzer, IPs oder Anfragen anzugeben, die d
 | Parameter                     | Standard | Kontext   | Mehrfach | Beschreibung                                                                                                                                                                                                               |
 | ----------------------------- | -------- | --------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `ANTIBOT_IGNORE_URI`          |          | Multisite | nein     | Ausgeschlossene URLs: Eine durch Leerzeichen getrennte Liste von URI-Regulären Ausdrücken, die die Herausforderung umgehen sollen. Muster werden gegen den normalisierten Pfad geprüft, allein oder gefolgt von `?` und dem Query-String. |
+| `ANTIBOT_INCLUDE_URI`          |          | Multisite | nein     | Eingeschlossene URLs: Durch Leerzeichen getrennte PCRE-Muster für die einzigen URIs mit Herausforderung. Leer bedeutet alle URIs. Geprüft wird der normalisierte Pfad, allein oder mit `?` und Query-String. `ANTIBOT_IGNORE_URI` hat Vorrang. |
 | `ANTIBOT_IGNORE_IP`           |          | Multisite | nein     | Ausgeschlossene IPs: Eine durch Leerzeichen getrennte Liste von IP-Adressen oder CIDR-Bereichen, die die Herausforderung umgehen sollen.                                                                                   |
 | `ANTIBOT_IGNORE_RDNS`         |          | Multisite | nein     | Ausgeschlossene rDNS: Eine durch Leerzeichen getrennte Liste von Reverse-DNS-Suffixen, die die Herausforderung umgehen sollen.                                                                                             |
 | `ANTIBOT_RDNS_GLOBAL`         | `yes`    | Multisite | nein     | Nur öffentliche IPs: Wenn `yes`, werden rDNS-Prüfungen nur für öffentliche IPs durchgeführt.                                                                                                                               |
@@ -60,7 +64,13 @@ BunkerWeb ermöglicht es, bestimmte Benutzer, IPs oder Anfragen anzugeben, die d
 !!! tip "Challenge-Zustand über Subdomains hinweg teilen"
     Der Antibot-Zustand (einschließlich `turnstile`, `hcaptcha`, `recaptcha`, `mcaptcha`, `captcha`, `javascript` und `cookie`) wird im BunkerWeb-[Sitzungs-Cookie](#sessions) gespeichert. Standardmäßig ist dieses Cookie auf genau den Host beschränkt, der es gesetzt hat. Das bedeutet: Wenn ein Benutzer die Herausforderung auf `a.example.com` löst, muss er sie auf `b.example.com` erneut lösen. Damit die Herausforderung einmal für alle gleichrangigen Subdomains derselben registrierbaren Domain gelöst werden kann, setzen Sie [`SESSIONS_DOMAIN`](#sessions) **für jeden relevanten Server** auf die Parent-Domain (zum Beispiel `example.com`). `SESSIONS_DOMAIN` ist eine Multisite-Einstellung – konfigurieren Sie sie pro Server, damit nicht verwandte Mandanten auf derselben BunkerWeb-Instanz niemals ein mandantenübergreifendes `Domain`-Attribut erhalten.
 
+!!! warning "Ignore-Muster am Pfadanfang verankern"
+    `ANTIBOT_IGNORE_URI` wird zweimal abgeglichen: gegen den normalisierten Pfad, dann gegen diesen Pfad, verbunden mit `?` und dem vom Client gesendeten Query-String. Ein Muster, das nicht am Anfang verankert ist, etwa `\.css$` oder `/static/`, kann daher innerhalb einer präparierten Query passen (`/login?a=x.css`, `/login?next=/static/`) und die Herausforderung umgehen. Beginnen Sie das Muster mit `^` und verhindern Sie mit `[^?]*`, dass es über den Pfad hinausreicht: `^/static/` oder `^[^?]*\.css$`.
+
 Beispiele:
+
+- `ANTIBOT_INCLUDE_URI=^/search(/|$) ^/login(/|$)`
+  Fordert nur für `/search`, `/login` und ihre Unterpfade eine Lösung; eine leere Liste gilt für alle URIs. Muster sind nicht verankert, daher passt `^/search` allein auch auf `/searchengine`.
 
 - `ANTIBOT_IGNORE_URI: "^/api/ ^/webhook/ ^/assets/"`
   Schließt alle URIs aus, die mit `/api/`, `/webhook/` oder `/assets/` beginnen.

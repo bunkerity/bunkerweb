@@ -39,6 +39,10 @@
         "label": "Difficulté JavaScript",
         "help": "Difficulté de la preuve de travail du défi JavaScript, en bits nuls initiaux (16 à 28). Chaque bit supplémentaire double le temps moyen de résolution. Mettez à jour les pages de défi personnalisées avant de l’augmenter."
       },
+      "ANTIBOT_INCLUDE_URI": {
+        "label": "Included URI",
+        "help": "List of PCRE regex patterns (separated by spaces) for the only URIs that get the antibot challenge; when empty, every URI does. Patterns are matched against the normalized path, alone or followed by ? and the query string. ANTIBOT_IGNORE_URI takes precedence. Patterns are unanchored: ^/search also matches /searchengine. Example: ANTIBOT_INCLUDE_URI=^/search(/|$) ^/login(/|$)."
+      },
       "ANTIBOT_IGNORE_URI": {
         "label": "URI ignorée",
         "help": "Liste de motifs regex PCRE (séparés par des espaces) pour les URI à exclure du défi antibot. Les motifs sont vérifiés par rapport au chemin et à l'URI complète de la requête avec la chaîne de requête."

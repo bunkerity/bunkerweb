@@ -61,6 +61,10 @@
         "label": "Hirap ng JavaScript",
         "help": "Hirap ng proof-of-work ng JavaScript challenge sa mga paunang zero bit (16 hanggang 28). Dinodoble ng bawat dagdag na bit ang karaniwang oras ng paglutas. I-update ang mga pasadyang challenge page bago ito taasan."
       },
+      "ANTIBOT_INCLUDE_URI": {
+        "label": "Included URI",
+        "help": "List of PCRE regex patterns (separated by spaces) for the only URIs that get the antibot challenge; when empty, every URI does. Patterns are matched against the normalized path, alone or followed by ? and the query string. ANTIBOT_IGNORE_URI takes precedence. Patterns are unanchored: ^/search also matches /searchengine. Example: ANTIBOT_INCLUDE_URI=^/search(/|$) ^/login(/|$)."
+      },
       "ANTIBOT_IGNORE_URI": {
         "label": "Hindi Papansinin na URI",
         "help": "Listahan ng mga pattern ng PCRE regex (pinaghihiwalay ng space) para sa mga URI na dapat ihiwalay sa hamon ng antibot. Sinusuri ang mga pattern laban sa path at sa buong request URI kasama ang query string."
