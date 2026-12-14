@@ -20,17 +20,71 @@
   width: 2.5rem;
 }
 
+/* Name starts hidden, so the default columns fit a 1440px screen; the table still scrolls on a phone. */
 .certificates-table {
-  min-width: 74rem;
+  min-width: 70rem;
 }
 
 .certificates-table th,
 .certificates-table td {
+  padding-inline: 0.875rem;
   vertical-align: middle;
 }
 
 .certificate-actions {
-  min-width: 16rem;
+  flex-wrap: nowrap;
+}
+
+/* Plugin column: what manages the certificate. The chip carries its explanation as a tooltip, so it
+   is focusable and shows the same hint on keyboard focus. */
+.certificate-plugin {
+  cursor: help;
+}
+
+.certificate-plugin:focus-visible {
+  outline: 2px solid var(--bs-primary);
+  outline-offset: 2px;
+}
+
+/* Row "⋯" menu (markup and base look: .bw-ra-menu in overrides/tables.css). A reason under a
+   disabled item wraps instead of widening the menu. */
+.certificate-actions .bw-ra-menu small {
+  max-inline-size: 16rem;
+}
+
+/* Schedule ACME issuance on an edition without it: visible and greyed, with a PRO tag and the
+   reason in the tooltip and the modal. It stays focusable: it opens the preview. */
+.certificates-new-menu .is-pro-preview {
+  align-items: center;
+  color: var(--bs-secondary-color);
+  display: flex;
+  gap: 0.25rem;
+}
+
+.certificates-new-menu .is-pro-preview .bx {
+  color: inherit;
+}
+
+.cert-pro-tag {
+  align-items: center;
+  border: 1px solid currentColor;
+  border-radius: var(--bs-border-radius-pill);
+  color: var(--bs-bw-green-contrast, #22814e);
+  display: inline-flex;
+  font-size: 0.75rem;
+  font-weight: 700;
+  gap: 0.2rem;
+  line-height: 1.3;
+  margin-inline-start: auto;
+  padding: 0.05rem 0.5rem;
+}
+
+[data-bs-theme="dark"] .cert-pro-tag {
+  color: #8ce0a8;
+}
+
+.cert-pro-note {
+  margin-bottom: 1rem;
 }
 
 .certificate-details > td {
@@ -73,6 +127,126 @@
 #certificate-upload-modal .raw-config-dropzone.is-invalid {
   border-color: var(--bs-danger);
   background: var(--bs-danger-bg-subtle);
+}
+
+/* Expiry horizon / key types: headline, one stacked bar, a legend with counts. */
+.cert-dist-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  margin-bottom: 0.75rem;
+}
+
+.cert-dist-value {
+  color: var(--bs-heading-color, var(--bs-primary));
+  font-size: 1.75rem;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.cert-dist-caption {
+  color: var(--bs-secondary-color);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.cert-dist-bar {
+  display: flex;
+  gap: 2px;
+  height: 0.75rem;
+  overflow: hidden;
+  border-radius: var(--bs-border-radius-pill);
+  background: var(--bs-tertiary-bg);
+}
+
+.cert-dist-seg {
+  flex: 1 1 0;
+  min-width: 4px;
+}
+
+.cert-dist-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.25rem;
+  margin-top: 0.85rem;
+  font-size: 0.8125rem;
+}
+
+.cert-dist-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.cert-dist-dot {
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+}
+
+.cert-dist-count {
+  color: var(--bs-secondary-color);
+  font-variant-numeric: tabular-nums;
+}
+
+.cert-dist .is-expired {
+  background: var(--bs-danger);
+}
+
+.cert-dist .is-d14 {
+  background: #d9480f;
+}
+
+.cert-dist .is-d30 {
+  background: var(--bs-warning);
+}
+
+.cert-dist .is-d60 {
+  background: var(--bs-info);
+}
+
+.cert-dist .is-later {
+  background: var(--bs-success);
+}
+
+.cert-dist .is-k1 {
+  background: var(--bs-primary);
+}
+
+.cert-dist .is-k2 {
+  background: #4a8db5;
+}
+
+.cert-dist .is-k3 {
+  background: var(--bs-info);
+}
+
+.cert-dist .is-k4 {
+  background: var(--bs-success);
+}
+
+.cert-dist .is-k5 {
+  background: var(--bs-secondary);
+}
+
+[data-bs-theme="dark"] .cert-dist .is-k1 {
+  background: #7fb3d5;
+}
+
+[data-bs-theme="dark"] .cert-dist-value {
+  color: var(--bs-body-color);
+}
+
+/* The ranked list's screen-reader table: a table ignores the 1px box of .visually-hidden and grows
+   with its rows, so an absolute one widened the page on a phone. Fixed keeps it out of the scroll area. */
+#certificates-issuers table.visually-hidden {
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  max-height: 1px;
 }
 
 @media (max-width: 991.98px) {

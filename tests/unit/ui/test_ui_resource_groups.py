@@ -273,8 +273,11 @@ def test_resource_group_data_controls_are_not_hidden_focus_targets():
     for control_id in (
         "resource-groups-data",
         "resource-group-entries",
-        "resource-group-import-file",
     ):
         attributes = template.split(f'id="{control_id}"', 1)[1].split(">", 1)[0]
         assert " hidden" in attributes
         assert "visually-hidden" not in attributes
+    # The file picker of each kind card (a template, so it has a class and no id).
+    attributes = template.split('class="resource-kind-file"', 1)[1].split(">", 1)[0]
+    assert " hidden" in attributes
+    assert "visually-hidden" not in attributes

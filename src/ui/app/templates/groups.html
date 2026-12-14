@@ -4,7 +4,7 @@
 {% from "components/button.html" import button %}
 {% from "components/card.html" import card %}
 {% from "components/empty-state.html" import empty_state %}
-{% from "components/modal.html" import modal %}
+{% from "components/modal.html" import modal, modal_section_head %}
 {% from "components/search.html" import search %}
 {% from "components/page-head.html" import page_head %}
 {% block head %}
@@ -40,18 +40,40 @@
                 {{ search(id="resource-groups-search", placeholder="Search aliases, descriptions, kinds, or values...", i18n_key="resource_groups.search", size="sm", clearable=true, clear_id="resource-groups-search-clear") }}
             </div>
             <div class="d-flex flex-wrap gap-2 ms-lg-auto">
+                {% if resource_groups %}
+                    {# Origin, Updated and Created start hidden so the table fits 1440px; groups.js keeps the choice. #}
+                    <div class="dropdown">
+                        <button type="button"
+                                id="resource-groups-columns-btn"
+                                class="btn btn-minor btn-sm btn-light"
+                                data-bs-toggle="dropdown"
+                                data-bs-auto-close="outside"
+                                aria-expanded="false">
+                            <i class="bx bx-columns" aria-hidden="true"></i><span class="btn-label"> {{ _("button.columns") }}</span>
+                        </button>
+                        <div class="dropdown-menu dropdown-menu-end p-2 res-columns-menu">
+                            <div class="d-flex align-items-center justify-content-between gap-3 px-2 pb-2 mb-1 border-bottom small">
+                                <span><strong>{{ _("table_system.visible_columns") }}</strong> <span class="res-columns-count text-muted"></span></span>
+                                <button type="button" class="btn btn-sm btn-link p-0 res-columns-all">{{ _("table_system.show_all") }}</button>
+                            </div>
+                            <div class="res-columns-list bw-checkbox"></div>
+                        </div>
+                    </div>
+                {% endif %}
                 {{ button(label="Export", i18n_key="button.export", variant="outline-secondary", size="sm", icon="bx-download", tag="a", href=resource_groups_url ~ "/export") }}
             </div>
         </div>
         {% if resource_groups %}
             <div class="table-responsive">
-                <table class="table align-middle res-table resource-groups-table">
+                <table class="table align-middle res-table resource-groups-table"
+                       data-columns-key="bw-resource-groups-columns"
+                       data-columns-hidden="7 8 9">
                     <caption class="visually-hidden">{{ _("navigation.groups") }}</caption>
                     <thead>
                         <tr>
                             <th scope="col">{{ _("table.header.name") }}</th>
-                            <th scope="col">{{ _("resource_groups.values") }}</th>
                             <th scope="col">{{ _("table.header.description") }}</th>
+                            <th scope="col">{{ _("resource_groups.values") }}</th>
                             <th scope="col">{{ _("resource_groups.kinds") }}</th>
                             <th scope="col" title="{{ _('resource_groups.plugins_compatible_help') }}">{{ _("resource_groups.plugins_compatible") }}</th>
                             <th scope="col">{{ _("resource_groups.usage") }}</th>
@@ -79,10 +101,10 @@
                                         <code>@{{ group.name }}</code>
                                     </button>
                                 </td>
-                                <td>{{ group.entries | length }}</td>
                                 <td class="resource-group-description res-desc">
                                     {% if group.description %}<span class="res-clip" title="{{ group.description }}" tabindex="0">{{ group.description }}</span>{% else %}<span class="text-muted">—</span>{% endif %}
                                 </td>
+                                <td class="res-num">{{ group.entries | length }}</td>
                                 <td>
                                     <div class="d-flex flex-wrap gap-1">
                                         {% for kind in resource_kinds %}
@@ -126,15 +148,17 @@
                                 <td class="text-nowrap">{{ (group.last_update | string)[:10] if group.last_update else "—" }}</td>
                                 <td class="text-nowrap">{{ (group.creation_date | string)[:10] if group.creation_date else "—" }}</td>
                                 <td>
+                                    {# Least frequent on the left, the action every row has (View details) last, so it
+                                       stays in the same slot on read-only rows. #}
                                     <div class="d-flex justify-content-end gap-1 resource-group-actions">
-                                        {{ button(label="", variant="outline-secondary", size="sm", icon="bx-list-ul", icon_only=true, aria_label=_("resource_groups.view_values_of", name="@" ~ group.name), classes="resource-group-values-open") }}
-                                        {% if editable %}
-                                            {{ button(label="", variant="outline-primary", size="sm", icon="bx-edit-alt", icon_only=true, aria_label="Edit @" ~ group.name, disabled=readonly, classes="resource-group-edit") }}
-                                        {% endif %}
-                                        {{ button(label="", variant="outline-secondary", size="sm", icon="bx-copy", icon_only=true, aria_label=_("aria.label.clone_item", name="@" ~ group.name), disabled=readonly, classes="resource-group-clone") }}
                                         {% if editable %}
                                             {{ button(label="", variant="outline-danger", size="sm", icon="bx-trash", icon_only=true, aria_label="Delete @" ~ group.name, disabled=readonly, classes="resource-group-delete") }}
                                         {% endif %}
+                                        {{ button(label="", variant="outline-secondary", size="sm", icon="bx-copy", icon_only=true, aria_label=_("aria.label.clone_item", name="@" ~ group.name), disabled=readonly, classes="resource-group-clone") }}
+                                        {% if editable %}
+                                            {{ button(label="", variant="outline-primary", size="sm", icon="bx-edit-alt", icon_only=true, aria_label="Edit @" ~ group.name, disabled=readonly, classes="resource-group-edit") }}
+                                        {% endif %}
+                                        {{ button(label="", variant="outline-secondary", size="sm", icon="bx-show", icon_only=true, aria_label=_("resource_groups.view_values_of", name="@" ~ group.name), tooltip_text="View details", tooltip_i18n_key="resource_groups.view_details", classes="resource-group-values-open") }}
                                     </div>
                                 </td>
                             </tr>
@@ -209,53 +233,12 @@
                                   maxlength="4000"></textarea>
                     </div>
                 </div>
-                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
-                    <h6 class="mb-0">{{ _("resource_groups.entries") }}</h6>
-                    {{ button(id="resource-group-add-entry", label="Add entry", i18n_key="resource_groups.add_entry", variant="outline-primary", size="sm", icon="bx-plus") }}
+                {{ modal_section_head(title_key="resource_groups.kinds_values", title="Kinds & values", icon="bx-purchase-tag", heading_id="resource-group-entries-title", add_key="resource_groups.add_kind", add_label="Add kind", add_id="resource-group-add-kind") }}
+                <div id="resource-group-kind-cards" class="resource-kind-cards" aria-labelledby="resource-group-entries-title"></div>
+                <div id="resource-group-entry-empty">
+                    {{ empty_state(title="No kind yet", title_key="resource_groups.no_kinds", message="Add a kind to start filling values.", message_key="resource_groups.no_kinds_help", icon="bx-layer", size="sm", bordered=true) }}
                 </div>
-                <div class="table-responsive border rounded-3">
-                    <table class="table table-sm align-middle mb-0 resource-entry-editor">
-                        <thead>
-                            <tr>
-                                <th>{{ _("resource_groups.kind") }}</th>
-                                <th>{{ _("resource_groups.value") }}</th>
-                                <th>{{ _("resource_groups.comment") }}</th>
-                                <th class="text-end">{{ _("table.header.actions") }}</th>
-                            </tr>
-                        </thead>
-                        <tbody id="resource-group-entry-rows"></tbody>
-                    </table>
-                    <div id="resource-group-entry-empty">
-                        {{ empty_state(title="No entries", title_key="resource_groups.no_entries", message="Add entries individually or use the bulk importer below.", message_key="resource_groups.no_entries_help", icon="bx-layer", size="sm") }}
-                    </div>
-                </div>
-                <section class="border rounded-3 p-3 mt-3" aria-labelledby="resource-group-bulk-title">
-                    <h6 id="resource-group-bulk-title" class="mb-3">{{ _("resource_groups.bulk_import") }}</h6>
-                    <div class="row g-2 align-items-end">
-                        <div class="col-md-3">
-                            <label class="form-label" for="resource-group-bulk-kind">{{ _("resource_groups.kind") }}</label>
-                            <select class="form-select" id="resource-group-bulk-kind">
-                                {% for kind in resource_kinds %}<option value="{{ kind }}">{{ _("resource_groups.kind_label." ~ kind) }}</option>{% endfor %}
-                            </select>
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label" for="resource-group-bulk-values">{{ _("resource_groups.values") }}</label>
-                            <textarea class="form-control"
-                                      id="resource-group-bulk-values"
-                                      rows="2"
-                                      placeholder="One value per line, or comma-separated"></textarea>
-                        </div>
-                        <div class="col-md-3 d-flex flex-wrap gap-2">
-                            {{ button(id="resource-group-add-bulk", label="Add values", i18n_key="resource_groups.add_values", variant="outline-primary", size="sm", icon="bx-list-plus") }}
-                            {{ button(id="resource-group-import-trigger", label="TXT/CSV", i18n_key="resource_groups.import_file", variant="outline-secondary", size="sm", icon="bx-upload") }}
-                            <input type="file"
-                                   id="resource-group-import-file"
-                                   hidden
-                                   accept=".txt,.csv,text/plain,text/csv" />
-                        </div>
-                    </div>
-                    <p id="resource-group-import-error" class="text-danger small mb-0 mt-2" role="alert" hidden></p>
-                </section>
+                <p id="resource-group-kinds-error" class="text-danger small mt-2 mb-0" role="alert" hidden>{{ _("resource_groups.no_values_error") }}</p>
             </div>
             <div class="modal-footer">
                 {{ button(label="Cancel", i18n_key="button.cancel", variant="outline-secondary", dismiss="modal") }}
@@ -324,30 +307,51 @@
         </div>
     {% endcall %}
 
-    <template id="resource-group-entry-template">
-        <tr>
-            <td>
-                <label class="visually-hidden">Kind</label>
-                <select class="form-select form-select-sm resource-entry-kind">
-                    {% for kind in resource_kinds %}<option value="{{ kind }}">{{ _("resource_groups.kind_label." ~ kind) }}</option>{% endfor %}
-                </select>
-            </td>
-            <td>
-                <label class="visually-hidden">Value</label>
-                <input type="text" class="form-control form-control-sm resource-entry-value" maxlength="8192" required />
-            </td>
-            <td>
-                <label class="visually-hidden">Comment</label>
-                <input type="text" class="form-control form-control-sm resource-entry-comment" maxlength="1000" />
-            </td>
-            <td>
-                <div class="d-flex justify-content-end gap-1">
-                    {{ button(label="", variant="outline-secondary", size="sm", icon="bx-up-arrow-alt", icon_only=true, aria_label="Move entry up", classes="resource-entry-up") }}
-                    {{ button(label="", variant="outline-secondary", size="sm", icon="bx-down-arrow-alt", icon_only=true, aria_label="Move entry down", classes="resource-entry-down") }}
-                    {{ button(label="", variant="outline-danger", size="sm", icon="bx-x", icon_only=true, aria_label="Remove entry", classes="resource-entry-remove") }}
+    <template id="resource-group-kind-template">
+        <div class="resource-kind-card" data-kind-card>
+            <button type="button"
+                    class="btn btn-sm btn-icon btn-link resource-kind-remove"
+                    data-remove-kind
+                    aria-label="{{ _('resource_groups.remove_kind') }}"
+                    title="{{ _('resource_groups.remove_kind') }}">
+                <i class="bx bx-x" aria-hidden="true"></i>
+            </button>
+            <div class="resource-kind-head">
+                <label class="form-label">{{ _("resource_groups.kind") }}</label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="bx bx-layer resource-kind-icon" aria-hidden="true"></i></span>
+                    <select class="form-select resource-entry-kind">
+                        {% for kind in resource_kinds %}<option value="{{ kind }}" data-icon="{{ kind_icons.get(kind, 'bx-layer') }}">{{ _("resource_groups.kind_label." ~ kind) }}</option>{% endfor %}
+                    </select>
                 </div>
-            </td>
-        </tr>
+                <p class="resource-kind-uses text-muted small mb-0"></p>
+            </div>
+            <div class="resource-kind-values">
+                <label class="form-label">{{ _("resource_groups.values") }}</label>
+                <div class="input-group">
+                    <input type="text"
+                           class="form-control resource-kind-input"
+                           autocomplete="off"
+                           placeholder="{{ _('resource_groups.add_values_placeholder') }}"
+                           aria-label="{{ _('resource_groups.add_value') }}" />
+                    <button type="button"
+                            class="btn btn-outline-secondary resource-kind-import"
+                            aria-label="{{ _('resource_groups.import_file_help') }}"
+                            title="{{ _('resource_groups.import_file_help') }}">
+                        <i class="bx bx-upload" aria-hidden="true"></i>
+                    </button>
+                    <button type="button"
+                            class="btn btn-primary resource-kind-add"
+                            aria-label="{{ _('resource_groups.add_value') }}"
+                            title="{{ _('resource_groups.add_value') }}">
+                        <i class="bx bx-plus" aria-hidden="true"></i>
+                    </button>
+                </div>
+                <input type="file" class="resource-kind-file" hidden accept=".txt,.csv,text/plain,text/csv" />
+                <div class="resource-kind-tags" role="list"></div>
+                <p class="resource-kind-error text-danger small mb-0 mt-2" role="alert" hidden></p>
+            </div>
+        </div>
     </template>
     {# What the server refused on the last save or clone, for js/components/form-retry.js (M28). #}
     <textarea id="form-retry" hidden>{{ form_retry | default({}) | tojson }}</textarea>

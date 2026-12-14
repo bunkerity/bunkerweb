@@ -86,16 +86,49 @@
     </div>
 
     {% call card(classes="min-vh-70", title="Redirects", title_key="navigation.redirects", subtitle="Path redirects and the services they apply to", subtitle_key="redirects.card_subtitle", icon="bx-directions", header_right=tag_chip(_("redirects.count_plural" if redirects | length != 1 else "redirects.count", count=redirects | length))) %}
-        <div class="d-flex flex-wrap gap-2 align-items-end mb-4">
+        {# Search, then the same Advanced filters panel as the other list tables. #}
+        <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
             <div class="flex-grow-1">
                 {{ search(id="redirects-search", placeholder="Search name, source path, or target...", i18n_key="redirects.search", size="sm", clearable=true, clear_id="redirects-search-clear") }}
             </div>
-            <div>
-                <label class="form-label small" for="redirects-status-filter">{{ _("redirects.status_code") }}</label>
-                <select class="form-select form-select-sm" id="redirects-status-filter">
-                    <option value="">{{ _("redirects.all_codes") }}</option>
-                    {% for code in status_codes %}<option value="{{ code }}">{{ _("redirects.code." ~ code) }}</option>{% endfor %}
-                </select>
+            <button type="button"
+                    id="redirects-filters-toggle"
+                    class="btn btn-minor btn-sm btn-light"
+                    aria-expanded="false"
+                    aria-controls="redirects-filters">
+                <i class="bx bx-filter-alt" aria-hidden="true"></i><span class="btn-label"> {{ _("table_system.filters") }}</span>
+                <span id="redirects-filters-count" class="af-count ms-1" hidden></span>
+            </button>
+        </div>
+        <div class="adv-filters mb-3" id="redirects-filters" hidden>
+            <div class="adv-filters-head">
+                <strong>{{ _("table_system.advanced_filters") }}</strong>
+                <button type="button" id="redirects-filters-reset" class="btn btn-sm btn-outline-secondary">{{ _("button.reset") }}</button>
+            </div>
+            <div class="adv-filters-grid">
+                <label class="adv-filter-field" for="redirects-status-filter">
+                    <span>{{ _("redirects.status_code") }}</span>
+                    <select class="form-select" id="redirects-status-filter">
+                        <option value="">{{ _("redirects.all_codes") }}</option>
+                        {% for code in status_codes %}<option value="{{ code }}">{{ _("redirects.code." ~ code) }}</option>{% endfor %}
+                    </select>
+                </label>
+                <label class="adv-filter-field" for="redirects-append-filter">
+                    <span>{{ _("redirects.append_column") }}</span>
+                    <select class="form-select" id="redirects-append-filter">
+                        <option value="">{{ _("table_system.any") }}</option>
+                        <option value="yes">{{ _("status.yes") }}</option>
+                        <option value="no">{{ _("status.no") }}</option>
+                    </select>
+                </label>
+                <label class="adv-filter-field" for="redirects-services-filter">
+                    <span>{{ _("certificates.services") }}</span>
+                    <select class="form-select" id="redirects-services-filter">
+                        <option value="">{{ _("table_system.any") }}</option>
+                        <option value="attached">{{ _("redirects.filter_attached") }}</option>
+                        <option value="none">{{ _("redirects.not_attached") }}</option>
+                    </select>
+                </label>
             </div>
         </div>
 
@@ -146,7 +179,14 @@
                                 <td class="text-end text-nowrap">
                                     {{ button(label="", variant="outline-secondary", size="sm", icon="bx-link", icon_only=true, aria_label=_('tooltip.button.attach_redirect', name=rule.name), classes="redirect-attach", disabled=readonly) }}
                                     {{ button(label="", variant="outline-secondary", size="sm", icon="bx-edit", icon_only=true, aria_label=_('tooltip.button.edit_redirect', name=rule.name), classes="redirect-edit", disabled=readonly) }}
-                                    {{ button(label="", variant="outline-danger", size="sm", icon="bx-trash", icon_only=true, aria_label=_('tooltip.button.delete_redirect', name=rule.name), classes="redirect-delete", disabled=readonly) }}
+                                    {% if rule.services and not readonly %}
+                                        {# Refused before any confirm: the API rejects deleting an attached redirect, so say why and how to fix it. #}
+                                        <span class="d-inline-block" tabindex="0" data-bs-toggle="tooltip" data-bs-original-title="{{ _('resources.delete_attached_tip') }}">
+                                            {{ button(label="", variant="outline-danger", size="sm", icon="bx-trash", icon_only=true, aria_label=_('tooltip.button.delete_redirect', name=rule.name), classes="redirect-delete", disabled=true) }}
+                                        </span>
+                                    {% else %}
+                                        {{ button(label="", variant="outline-danger", size="sm", icon="bx-trash", icon_only=true, aria_label=_('tooltip.button.delete_redirect', name=rule.name), classes="redirect-delete", disabled=readonly) }}
+                                    {% endif %}
                                 </td>
                             </tr>
                         {% endfor %}

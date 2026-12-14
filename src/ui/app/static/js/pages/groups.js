@@ -1,3 +1,105 @@
+// Same rules as the server's validate_resource_value (common/utils/resource_validation.py), so a
+// value the API would refuse is flagged where it is typed instead of failing the whole save.
+function bwResourceValueValid(kind, value) {
+  if (!value || /\s/.test(value)) return false;
+  if (kind === "ip") {
+    const [address, prefix, extra] = value.split("/");
+    if (
+      extra !== undefined ||
+      (prefix !== undefined && !/^\d{1,3}$/.test(prefix))
+    )
+      return false;
+    const octet = "(25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)";
+    if (new RegExp(`^${octet}(\\.${octet}){3}$`).test(address))
+      return prefix === undefined || Number(prefix) <= 32;
+    if (!address.includes(":") || !/^[0-9a-fA-F:.]+$/.test(address))
+      return false;
+    try {
+      new URL(`http://[${address}]/`);
+    } catch (_error) {
+      return false;
+    }
+    return prefix === undefined || Number(prefix) <= 128;
+  }
+  if (kind === "country") return /^[A-Za-z]{2}$/.test(value);
+  if (kind === "asn") return /^(as)?\d+$/i.test(value);
+  return true; // rdns, user_agent, uri: any whitespace-free token
+}
+
+// Columns menu for a static table: `data-columns-hidden` lists the column indexes hidden until
+// the operator picks columns, `data-columns-key` the localStorage key that keeps the choice.
+function bwStaticTableColumns(table, menu, translate) {
+  if (!table || !menu) return;
+  const key = table.dataset.columnsKey;
+  const headCells = Array.from(table.querySelectorAll("thead th"));
+  const toggleable = headCells
+    .map((cell, index) => index)
+    .filter((index) => index < headCells.length - 1);
+  const defaults = (table.dataset.columnsHidden || "")
+    .split(/\s+/)
+    .filter(Boolean)
+    .map(Number);
+  let hidden;
+  try {
+    const stored = localStorage.getItem(key);
+    hidden = new Set(
+      (stored === null ? defaults : JSON.parse(stored)).filter((index) =>
+        toggleable.includes(index),
+      ),
+    );
+  } catch (_error) {
+    hidden = new Set(defaults);
+  }
+  const list = menu.querySelector(".res-columns-list");
+  const apply = () => {
+    table
+      .querySelectorAll("tr")
+      .forEach((row) =>
+        toggleable.forEach((index) =>
+          row.cells[index]?.classList.toggle("d-none", hidden.has(index)),
+        ),
+      );
+    try {
+      localStorage.setItem(key, JSON.stringify([...hidden]));
+    } catch (_error) {
+      // Private mode: the choice just does not persist.
+    }
+    const visible = toggleable.length - hidden.size;
+    const count = menu.querySelector(".res-columns-count");
+    if (count)
+      count.textContent = translate(
+        "table_system.column_count",
+        `${visible} of ${toggleable.length}`,
+        { visible, total: toggleable.length },
+      );
+    list?.replaceChildren(
+      ...toggleable.map((index) => {
+        const label = document.createElement("label");
+        label.className = "dropdown-item d-flex align-items-center gap-2";
+        const box = document.createElement("input");
+        box.type = "checkbox";
+        box.checked = !hidden.has(index);
+        // At least one column always stays visible.
+        box.disabled = box.checked && visible === 1;
+        box.addEventListener("change", () => {
+          if (box.checked) hidden.delete(index);
+          else hidden.add(index);
+          apply();
+        });
+        const text = document.createElement("span");
+        text.textContent = headCells[index].textContent.trim();
+        label.append(box, text);
+        return label;
+      }),
+    );
+  };
+  menu.querySelector(".res-columns-all")?.addEventListener("click", () => {
+    hidden.clear();
+    apply();
+  });
+  apply();
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   const dataElement = document.getElementById("resource-groups-data");
   const groups = new Map(
@@ -13,20 +115,18 @@ document.addEventListener("DOMContentLoaded", () => {
   const editorModal = editor
     ? bootstrap.Modal.getOrCreateInstance(editor)
     : null;
-  const entryRows = document.getElementById("resource-group-entry-rows");
-  const entryTemplate = document.getElementById(
-    "resource-group-entry-template",
-  );
-  const emptyEntries = document.getElementById("resource-group-entry-empty");
+  const kindCards = document.getElementById("resource-group-kind-cards");
+  const kindTemplate = document.getElementById("resource-group-kind-template");
+  const emptyKinds = document.getElementById("resource-group-entry-empty");
+  const kindsError = document.getElementById("resource-group-kinds-error");
   const entriesInput = document.getElementById("resource-group-entries");
   const aliasInput = document.getElementById("resource-group-alias");
   const descriptionInput = document.getElementById(
     "resource-group-description",
   );
   const groupIdInput = document.getElementById("resource-group-id");
-  const importError = document.getElementById("resource-group-import-error");
   const maxEntries = 5000;
-  let entrySequence = 0;
+  let cardSequence = 0;
   const translate = (key, fallback, options = {}) =>
     typeof i18next === "undefined"
       ? fallback
@@ -46,40 +146,175 @@ document.addEventListener("DOMContentLoaded", () => {
     modal.show(trigger);
   }
 
-  function syncEntryEmpty() {
-    if (emptyEntries) emptyEntries.hidden = Boolean(entryRows?.children.length);
+  // Kinds and values editor: one card per kind (a kind picker, a values field, a chip per value). The
+  // API keeps one flat entries list, so the cards are built from it here and flattened again on save.
+  const resourceKinds = Array.from(
+    kindTemplate?.content.querySelectorAll(".resource-entry-kind option") || [],
+  ).map((option) => option.value);
+  const cardList = () =>
+    Array.from(kindCards?.querySelectorAll("[data-kind-card]") || []);
+  const chipsOf = (card) =>
+    Array.from(card.querySelectorAll(".resource-value-chip"));
+  const cardKind = (card) => card.querySelector(".resource-entry-kind").value;
+  const totalValues = () =>
+    cardList().reduce((count, card) => count + chipsOf(card).length, 0);
+
+  function syncKinds() {
+    if (emptyKinds) emptyKinds.hidden = cardList().length > 0;
+    if (kindsError && totalValues()) kindsError.hidden = true;
   }
 
-  function addEntry(entry = {}) {
-    if (!entryRows || !entryTemplate || entryRows.children.length >= maxEntries)
-      return;
-    const row = entryTemplate.content.firstElementChild.cloneNode(true);
-    const kind = row.querySelector(".resource-entry-kind");
-    const value = row.querySelector(".resource-entry-value");
-    const comment = row.querySelector(".resource-entry-comment");
-    kind.value = entry.kind || "ip";
-    value.value = entry.value || "";
-    comment.value = entry.comment || "";
-    [kind, value, comment].forEach((field) => {
-      const id = `resource-entry-${entrySequence++}`;
-      field.id = id;
-      field.previousElementSibling.htmlFor = id;
+  function setCardError(card, message = "") {
+    const error = card.querySelector(".resource-kind-error");
+    error.textContent = message;
+    error.hidden = !message;
+  }
+
+  const invalidMessage = (kind, values) =>
+    translate(
+      `resource_groups.invalid_values_${kind}`,
+      `Not a valid ${kind} value, not added: ${values.join(", ")}`,
+      { values: values.join(", ") },
+    );
+
+  // The icon and the "Used by" line follow the picked kind.
+  function syncKindCard(card) {
+    const select = card.querySelector(".resource-entry-kind");
+    const option = Array.from(select.options).find(
+      (candidate) => candidate.value === select.value,
+    );
+    card.querySelector(".resource-kind-icon").className =
+      `bx ${option?.getAttribute("data-icon") || "bx-layer"} resource-kind-icon`;
+    const plugins = (kindPlugins[select.value] || [])
+      .map((plugin) => pluginLabels[plugin] || plugin)
+      .join(", ");
+    card.querySelector(".resource-kind-uses").textContent = plugins
+      ? translate("resource_groups.kind_used_by", `Used by ${plugins}`, {
+          plugins,
+        })
+      : "";
+  }
+
+  function addChip(card, value, comment = "") {
+    const chip = document.createElement("span");
+    chip.className = "tag-chip resource-value-chip";
+    chip.setAttribute("role", "listitem");
+    chip.dataset.value = value;
+    chip.dataset.comment = comment;
+    if (comment) chip.setAttribute("title", comment);
+    const text = document.createElement("code");
+    text.textContent = value;
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "resource-value-remove";
+    remove.setAttribute(
+      "aria-label",
+      translate("resource_groups.remove_value", `Remove ${value}`, { value }),
+    );
+    const icon = document.createElement("i");
+    icon.className = "bx bx-x";
+    icon.setAttribute("aria-hidden", "true");
+    remove.append(icon);
+    chip.append(text, remove);
+    card.querySelector(".resource-kind-tags").append(chip);
+    return chip;
+  }
+
+  function addKindCard(kind = null) {
+    if (!kindCards || !kindTemplate) return null;
+    const used = new Set(cardList().map(cardKind));
+    const card = kindTemplate.content.firstElementChild.cloneNode(true);
+    const select = card.querySelector(".resource-entry-kind");
+    select.value =
+      kind || resourceKinds.find((name) => !used.has(name)) || "ip";
+    const number = cardSequence++;
+    const input = card.querySelector(".resource-kind-input");
+    select.id = `resource-kind-${number}`;
+    input.id = `resource-kind-values-${number}`;
+    card
+      .querySelector(".resource-kind-head label")
+      .setAttribute("for", select.id);
+    card
+      .querySelector(".resource-kind-values label")
+      .setAttribute("for", input.id);
+    kindCards.append(card);
+    syncKindCard(card);
+    syncKinds();
+    return card;
+  }
+
+  // Values typed or imported: split on comma, semicolon, tab and newline. A value the server would
+  // refuse is named and left in the box, never dropped; a duplicate only flashes its chip.
+  // Returns what is left for the box.
+  function addValues(card, raw) {
+    const kind = cardKind(card);
+    const parsed = String(raw || "")
+      .split(/[\r\n,;\t]+/)
+      .map((value) => value.trim())
+      .filter(Boolean);
+    const invalid = parsed.filter(
+      (value) => !bwResourceValueValid(kind, value),
+    );
+    const present = new Map(
+      chipsOf(card).map((chip) => [chip.dataset.value, chip]),
+    );
+    const fresh = [
+      ...new Set(
+        parsed.filter(
+          (value) => bwResourceValueValid(kind, value) && !present.has(value),
+        ),
+      ),
+    ];
+    if (totalValues() + fresh.length > maxEntries) {
+      setCardError(
+        card,
+        translate(
+          "resource_groups.max_entries",
+          `A resource group cannot contain more than ${maxEntries} entries.`,
+          { max: maxEntries },
+        ),
+      );
+      return parsed;
+    }
+    parsed.forEach((value) => {
+      const chip = present.get(value);
+      if (!chip) return;
+      chip.classList.remove("is-flash");
+      void chip.offsetWidth;
+      chip.classList.add("is-flash");
     });
-    entryRows.appendChild(row);
-    syncEntryEmpty();
+    fresh.forEach((value) => addChip(card, value));
+    setCardError(card, invalid.length ? invalidMessage(kind, invalid) : "");
+    syncKinds();
+    return invalid;
   }
 
-  function openEditor(groupId = null, trigger = null) {
-    const group = groupId ? groups.get(groupId) : null;
-    if (!editorModal || !entryRows) return;
-    groupIdInput.value = group?.id || "";
-    aliasInput.value = group?.name || "";
-    aliasInput.readOnly = Boolean(group);
-    descriptionInput.value = group?.description || "";
-    entryRows.replaceChildren();
-    (group?.entries || []).forEach(addEntry);
-    if (!group) addEntry();
-    syncEntryEmpty();
+  function commitInput(card) {
+    const input = card.querySelector(".resource-kind-input");
+    const left = addValues(card, input.value);
+    input.value = left.join("\n");
+    return left;
+  }
+
+  // Cards from a flat entries list: one card per kind, first appearance first; a comment rides on its chip.
+  function fillCards(entries) {
+    kindCards.replaceChildren();
+    const byKind = new Map();
+    (Array.isArray(entries) ? entries : []).forEach((entry) => {
+      if (!resourceKinds.includes(entry?.kind)) return;
+      if (!byKind.has(entry.kind)) byKind.set(entry.kind, []);
+      byKind.get(entry.kind).push(entry);
+    });
+    byKind.forEach((list, kind) => {
+      const card = addKindCard(kind);
+      list.forEach((entry) =>
+        addChip(card, String(entry.value ?? ""), String(entry.comment || "")),
+      );
+    });
+    syncKinds();
+  }
+
+  function setEditorTitle(group) {
     const title = document.getElementById("resource-group-editor-title");
     if (title)
       title.textContent = group
@@ -87,6 +322,19 @@ document.addEventListener("DOMContentLoaded", () => {
             name: group.name,
           })
         : translate("resource_groups.editor_new", "New resource group");
+  }
+
+  function openEditor(groupId = null, trigger = null) {
+    const group = groupId ? groups.get(groupId) : null;
+    if (!editorModal || !kindCards) return;
+    groupIdInput.value = group?.id || "";
+    aliasInput.value = group?.name || "";
+    aliasInput.readOnly = Boolean(group);
+    descriptionInput.value = group?.description || "";
+    fillCards(group?.entries || []);
+    if (!group || !cardList().length) addKindCard("ip");
+    kindsError.hidden = true;
+    setEditorTitle(group);
     showModal(editorModal, editor, trigger);
   }
 
@@ -96,6 +344,7 @@ document.addEventListener("DOMContentLoaded", () => {
     "resource-group-values-modal",
   );
   const valuesState = { group: null, kind: "all", query: "" };
+  // One whole sentence per kind (`resource_groups.invalid_values_<kind>`), never a spliced noun.
   const kindLabel = (kind) =>
     translate(`resource_groups.kind_label.${kind}`, kind);
 
@@ -379,44 +628,126 @@ document.addEventListener("DOMContentLoaded", () => {
       openEditor(null, event.currentTarget),
     );
   document
-    .getElementById("resource-group-add-entry")
-    ?.addEventListener("click", () => {
-      addEntry();
-      entryRows.lastElementChild
-        ?.querySelector(".resource-entry-value")
-        ?.focus();
-    });
+    .getElementById("resource-group-add-kind")
+    ?.addEventListener("click", () =>
+      addKindCard()?.querySelector(".resource-entry-kind").focus(),
+    );
 
-  entryRows?.addEventListener("click", (event) => {
-    const row = event.target.closest("tr");
-    if (!row) return;
-    if (event.target.closest(".resource-entry-remove")) row.remove();
-    if (
-      event.target.closest(".resource-entry-up") &&
-      row.previousElementSibling
-    )
-      row.parentElement.insertBefore(row, row.previousElementSibling);
-    if (event.target.closest(".resource-entry-down") && row.nextElementSibling)
-      row.parentElement.insertBefore(row.nextElementSibling, row);
-    syncEntryEmpty();
+  kindCards?.addEventListener("click", (event) => {
+    const card = event.target.closest("[data-kind-card]");
+    if (!card) return;
+    if (event.target.closest("[data-remove-kind]")) {
+      card.remove();
+      syncKinds();
+      document.getElementById("resource-group-add-kind")?.focus();
+    } else if (event.target.closest(".resource-value-remove")) {
+      event.target.closest(".resource-value-chip").remove();
+      card.querySelector(".resource-kind-input").focus();
+    } else if (event.target.closest(".resource-kind-add")) {
+      commitInput(card);
+      card.querySelector(".resource-kind-input").focus();
+    } else if (event.target.closest(".resource-kind-import")) {
+      card.querySelector(".resource-kind-file").click();
+    }
   });
 
+  kindCards?.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" || !event.target.closest(".resource-kind-input"))
+      return;
+    // Enter adds the typed values; it must not submit the editor behind them.
+    event.preventDefault();
+    commitInput(event.target.closest("[data-kind-card]"));
+  });
+
+  kindCards?.addEventListener("change", async (event) => {
+    const card = event.target.closest("[data-kind-card]");
+    if (!card) return;
+    if (event.target.closest(".resource-entry-kind")) {
+      syncKindCard(card);
+      setCardError(card);
+      return;
+    }
+    const picker = event.target.closest(".resource-kind-file");
+    if (!picker) return;
+    const file = picker.files?.[0];
+    picker.value = "";
+    if (!file) return;
+    if (file.size > 256 * 1024) {
+      setCardError(
+        card,
+        translate(
+          "resource_groups.import_size",
+          "TXT/CSV imports are limited to 256 KiB.",
+        ),
+      );
+      return;
+    }
+    if (!/\.(txt|csv)$/i.test(file.name)) {
+      setCardError(
+        card,
+        translate(
+          "resource_groups.import_extension",
+          "Choose a .txt or .csv file.",
+        ),
+      );
+      return;
+    }
+    addValues(card, await file.text());
+  });
+
+  // On save: values still in a box are added first, every chip is checked against its kind, and the
+  // cards are flattened into the entries the API keeps (grouped by kind, in card order).
   document
     .getElementById("resource-group-form")
-    ?.addEventListener("submit", () => {
-      entriesInput.value = JSON.stringify(
-        Array.from(entryRows.children).map((row, index) => ({
-          kind: row.querySelector(".resource-entry-kind").value,
-          value: row.querySelector(".resource-entry-value").value.trim(),
-          comment: row.querySelector(".resource-entry-comment").value.trim(),
-          order: index + 1,
-        })),
+    ?.addEventListener("submit", (event) => {
+      let blocked = null;
+      cardList().forEach((card) => {
+        const input = card.querySelector(".resource-kind-input");
+        const pending = input.value.trim() ? commitInput(card) : [];
+        const wrong = chipsOf(card)
+          .map((chip) => chip.dataset.value)
+          .filter((value) => !bwResourceValueValid(cardKind(card), value));
+        if (wrong.length)
+          setCardError(card, invalidMessage(cardKind(card), wrong));
+        if ((pending.length || wrong.length) && !blocked) blocked = input;
+      });
+      if (blocked) {
+        event.preventDefault();
+        blocked.focus();
+        return;
+      }
+      const byKind = new Map();
+      cardList().forEach((card) => {
+        const kind = cardKind(card);
+        if (!byKind.has(kind)) byKind.set(kind, new Map());
+        chipsOf(card).forEach((chip) => {
+          if (!byKind.get(kind).has(chip.dataset.value))
+            byKind
+              .get(kind)
+              .set(chip.dataset.value, chip.dataset.comment || "");
+        });
+      });
+      const entries = [];
+      byKind.forEach((values, kind) =>
+        values.forEach((comment, value) =>
+          entries.push({ kind, value, comment, order: entries.length + 1 }),
+        ),
       );
+      if (!entries.length) {
+        event.preventDefault();
+        kindsError.hidden = false;
+        (
+          cardList()[0]?.querySelector(".resource-kind-input") ||
+          document.getElementById("resource-group-add-kind")
+        )?.focus();
+        return;
+      }
+      entriesInput.value = JSON.stringify(entries);
     });
 
   // A refused save comes back with what was posted (js/components/form-retry.js refills the plain
-  // fields and reopens the modal); the entry rows are built here, so this rebuilds them from the
-  // posted JSON and puts the editor back in the create/edit state it was posted from (QA-UI M28).
+  // fields and reopens the modal); the cards are built here, so this rebuilds them from the posted
+  // JSON and puts the editor back in the create/edit state it was posted from (QA-UI M28).
   document
     .getElementById("resource-group-form")
     ?.addEventListener("bw:form-retry", (event) => {
@@ -429,94 +760,9 @@ document.addEventListener("DOMContentLoaded", () => {
         entries = [];
       }
       aliasInput.readOnly = Boolean(group);
-      entryRows.replaceChildren();
-      (Array.isArray(entries) ? entries : []).forEach(addEntry);
-      syncEntryEmpty();
-      const title = document.getElementById("resource-group-editor-title");
-      if (title)
-        title.textContent = group
-          ? translate("resource_groups.editor_edit", `Edit @${group.name}`, {
-              name: group.name,
-            })
-          : translate("resource_groups.editor_new", "New resource group");
-    });
-
-  function showImportError(message = "") {
-    importError.textContent = message;
-    importError.hidden = !message;
-  }
-
-  function importValues(content) {
-    const kind = document.getElementById("resource-group-bulk-kind").value;
-    const values = content
-      .split(/[\r\n,;\t]+/)
-      .map((value) => value.trim())
-      .filter(Boolean);
-    if (entryRows.children.length + values.length > maxEntries) {
-      showImportError(
-        translate(
-          "resource_groups.max_entries",
-          `A resource group cannot contain more than ${maxEntries} entries.`,
-          { max: maxEntries },
-        ),
-      );
-      return;
-    }
-    const existing = new Set(
-      Array.from(entryRows.children).map(
-        (row) =>
-          `${row.querySelector(".resource-entry-kind").value}\0${row
-            .querySelector(".resource-entry-value")
-            .value.trim()}`,
-      ),
-    );
-    values.forEach((value) => {
-      const key = `${kind}\0${value}`;
-      if (!existing.has(key)) {
-        addEntry({ kind, value });
-        existing.add(key);
-      }
-    });
-    showImportError();
-  }
-
-  document
-    .getElementById("resource-group-add-bulk")
-    ?.addEventListener("click", () => {
-      const input = document.getElementById("resource-group-bulk-values");
-      importValues(input.value);
-      input.value = "";
-    });
-  document
-    .getElementById("resource-group-import-trigger")
-    ?.addEventListener("click", () =>
-      document.getElementById("resource-group-import-file").click(),
-    );
-  document
-    .getElementById("resource-group-import-file")
-    ?.addEventListener("change", async (event) => {
-      const file = event.target.files?.[0];
-      event.target.value = "";
-      if (!file) return;
-      if (file.size > 256 * 1024) {
-        showImportError(
-          translate(
-            "resource_groups.import_size",
-            "TXT/CSV imports are limited to 256 KiB.",
-          ),
-        );
-        return;
-      }
-      if (!/\.(txt|csv)$/i.test(file.name)) {
-        showImportError(
-          translate(
-            "resource_groups.import_extension",
-            "Choose a .txt or .csv file.",
-          ),
-        );
-        return;
-      }
-      importValues(await file.text());
+      fillCards(entries);
+      if (!cardList().length) addKindCard("ip");
+      setEditorTitle(group);
     });
 
   const search = document.getElementById("resource-groups-search");
@@ -543,6 +789,11 @@ document.addEventListener("DOMContentLoaded", () => {
         { visible, total: rows.length },
       );
   }
+  bwStaticTableColumns(
+    document.querySelector(".resource-groups-table"),
+    document.querySelector(".res-columns-menu"),
+    translate,
+  );
   search?.addEventListener("input", filterRows);
   document
     .getElementById("resource-groups-search-clear")

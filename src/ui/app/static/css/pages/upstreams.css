@@ -1,0 +1,27 @@
+/* Upstreams editor. Loaded after groups.css, whose .upstream-server-grid (six columns) this widens by the port field.
+   Logical properties only: the sheet has no rtlcss twin and needs none. */
+.upstream-server-grid {
+  grid-template-columns:
+    minmax(0, 2fr) minmax(0, 0.8fr) minmax(0, 0.7fr) minmax(0, 0.7fr)
+    minmax(0, 0.9fr) minmax(0, 1.1fr) 2.5rem;
+}
+
+@media (max-width: 991.98px) {
+  /* Address and port share the first row; the other fields follow two to a row. */
+  .upstream-server-grid {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+
+  .upstream-server-grid > :first-child {
+    grid-column: auto;
+  }
+}
+
+/* The protocol picker wraps on a narrow modal: keep the buttons' own corners instead of a broken joined bar. */
+.upstream-proto-seg {
+  max-inline-size: 100%;
+}
+
+.upstream-proto-seg .btn {
+  white-space: nowrap;
+}

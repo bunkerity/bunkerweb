@@ -191,11 +191,19 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const searchInput = document.getElementById("redirects-search");
   const codeFilter = document.getElementById("redirects-status-filter");
+  const appendFilter = document.getElementById("redirects-append-filter");
+  const servicesFilter = document.getElementById("redirects-services-filter");
+  const filters = [codeFilter, appendFilter, servicesFilter];
   const noMatch = document.getElementById("redirects-no-match");
+  const filtersToggle = document.getElementById("redirects-filters-toggle");
+  const filtersPanel = document.getElementById("redirects-filters");
+  const filtersCount = document.getElementById("redirects-filters-count");
 
   function applyFilters() {
     const term = (searchInput?.value || "").trim().toLowerCase();
     const code = codeFilter?.value || "";
+    const append = appendFilter?.value || "";
+    const attached = servicesFilter?.value || "";
     let visible = 0;
     rows.forEach((row) => {
       const rule = redirects.get(row.dataset.redirectId) || {};
@@ -203,15 +211,49 @@ document.addEventListener("DOMContentLoaded", () => {
         `${rule.name || ""} ${rule.description || ""} ${rule.from_path || ""} ${rule.to_url || ""}`.toLowerCase();
       const matches =
         (!term || haystack.includes(term)) &&
-        (!code || String(rule.status_code) === code);
+        (!code || String(rule.status_code) === code) &&
+        (!append || Boolean(rule.append_request_uri) === (append === "yes")) &&
+        (!attached ||
+          Boolean((rule.services || []).length) === (attached === "attached"));
       row.hidden = !matches;
       if (matches) visible += 1;
     });
     if (noMatch) noMatch.hidden = visible > 0 || rows.length === 0;
+    // The Filters button says how many filters are set while the panel is closed.
+    const active = filters.filter((filter) => filter?.value).length;
+    if (filtersCount) {
+      filtersCount.hidden = active === 0;
+      filtersCount.textContent = String(active);
+    }
+    filtersToggle?.setAttribute(
+      "aria-label",
+      active
+        ? translate(
+            "table_system.active_filters",
+            `Filters, ${active} active`,
+            {
+              count: active,
+            },
+          )
+        : translate("table_system.filters", "Filters"),
+    );
   }
 
+  filtersToggle?.addEventListener("click", () => {
+    const open = filtersPanel.hidden;
+    filtersPanel.hidden = !open;
+    filtersToggle.setAttribute("aria-expanded", String(open));
+  });
+  document
+    .getElementById("redirects-filters-reset")
+    ?.addEventListener("click", () => {
+      filters.forEach((filter) => {
+        if (filter) filter.value = "";
+      });
+      applyFilters();
+    });
   searchInput?.addEventListener("input", applyFilters);
-  codeFilter?.addEventListener("change", applyFilters);
+  filters.forEach((filter) => filter?.addEventListener("change", applyFilters));
   document
     .getElementById("redirects-search-clear")
     ?.addEventListener("click", () => {

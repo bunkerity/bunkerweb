@@ -12,6 +12,15 @@ upstreams = Blueprint("upstreams", __name__)
 
 METHODS = ("round_robin", "least_conn", "ip_hash")
 PROTOCOLS = ("http", "grpc", "stream")
+# The editor's protocol picker: each choice sets the model's `protocol` and `backend_ssl` pair (upstreams.js
+# bwUpstreamChoiceFields). `stream` is not in the design's four; it is the TCP/UDP pool and takes no TLS choice.
+PROTOCOL_CHOICES = (
+    ("http", "bx-world"),
+    ("https", "bx-world"),
+    ("grpc", "bx-git-branch"),
+    ("grpcs", "bx-git-branch"),
+    ("stream", "bx-transfer-alt"),
+)
 MAX_SERVICES = 100
 MAX_SERVERS = 64
 # The API's name / server / fail_timeout rules (db_methods/upstreams.py), written so a browser accepts
@@ -20,6 +29,9 @@ MAX_SERVERS = 64
 NAME_PATTERN = r"[A-Za-z0-9_\-]+"
 SERVER_PATTERN = r"(\[[0-9A-Fa-f:.]+\]|[A-Za-z0-9]([A-Za-z0-9._\-]*[A-Za-z0-9])?)(:[1-9][0-9]{0,4})?"
 FAIL_TIMEOUT_PATTERN = r"[0-9]+(ms|s|m|h|d)?"
+# The editor takes the address and the port in two fields and joins them in _servers(); the API still stores one
+# `host[:port]` string. The address field takes SERVER_PATTERN minus its port group (the same test pins the pair).
+SERVER_ADDRESS_PATTERN = r"(\[[0-9A-Fa-f:.]+\]|[A-Za-z0-9]([A-Za-z0-9._\-]*[A-Za-z0-9])?)"
 
 
 def _redirect(**params):
@@ -46,6 +58,9 @@ def _servers():
     every following server onto the wrong host.
     """
     hosts = [value.strip() for value in request.form.getlist("server_host")]
+    # The editor posts the port apart from the address; a post without `server_port` (the combined `host:port` the
+    # API stores) goes through unchanged.
+    ports = request.form.getlist("server_port")
     weights = request.form.getlist("server_weight")
     max_fails = request.form.getlist("server_max_fails")
     fail_timeouts = request.form.getlist("server_fail_timeout")
@@ -56,6 +71,11 @@ def _servers():
         if not host:
             continue  # a blank row is an unused slot in the editor, not an error
         role = roles[index] if index < len(roles) else "primary"
+        port = ports[index].strip() if index < len(ports) else ""
+        if port:
+            if not (port.isascii() and port.isdigit() and 1 <= int(port) <= 65535):
+                raise ValueError(translated("upstreams.flash.port_must_be_valid", host=host) or f"The port of {host} must be a whole number from 1 to 65535")
+            host = f"{host}:{port}"
         try:
             server = {
                 "host": host,
@@ -180,8 +200,9 @@ def upstreams_page():
         services=services,
         methods=METHODS,
         protocols=PROTOCOLS,
+        protocol_choices=PROTOCOL_CHOICES,
         name_pattern=NAME_PATTERN,
-        server_pattern=SERVER_PATTERN,
+        server_address_pattern=SERVER_ADDRESS_PATTERN,
         fail_timeout_pattern=FAIL_TIMEOUT_PATTERN,
     )
 

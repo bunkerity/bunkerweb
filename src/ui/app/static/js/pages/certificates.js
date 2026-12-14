@@ -75,9 +75,12 @@ document.addEventListener("DOMContentLoaded", () => {
     rows.forEach((row) => {
       const details = detailsFor(row);
       const certificate = certificates.get(row.dataset.certificateId);
-      const searchable = `${row.textContent} ${details?.textContent || ""}`
-        .trim()
-        .toLocaleLowerCase();
+      // The actions cell is left out: its menu items are words ("Delete certificate") every row has.
+      const cells = Array.from(row.cells).slice(0, -1);
+      const searchable =
+        `${cells.map((cell) => cell.textContent).join(" ")} ${details?.textContent || ""}`
+          .trim()
+          .toLocaleLowerCase();
       const attached = (certificate?.attachments || []).some(
         (attachment) => attachment.service_id === service,
       );
@@ -332,6 +335,15 @@ document.addEventListener("DOMContentLoaded", () => {
     ? bootstrap.Tooltip.getOrCreateInstance(actionsWrap)
     : null;
 
+  // Each row's "⋯" menu opens with fixed positioning: the table scrolls inside its own box, which
+  // would clip an absolutely positioned menu. The instance exists before the first click, so
+  // Bootstrap's data API reuses it.
+  document.querySelectorAll(".certificate-more").forEach((toggle) => {
+    bootstrap.Dropdown.getOrCreateInstance(toggle, {
+      popperConfig: (config) => ({ ...config, strategy: "fixed" }),
+    });
+  });
+
   const isSelected = (row) =>
     Boolean(row.querySelector(".certificate-select")?.checked);
   const selectedCertificates = () =>
@@ -375,21 +387,33 @@ document.addEventListener("DOMContentLoaded", () => {
       ?.addEventListener("change", syncSelection),
   );
 
-  // Columns popover: every data column but the toggle, checkbox and actions cells.
-  const COLUMNS_KEY = "bw-certificates-columns";
+  // Columns popover: every data column but the toggle, checkbox and actions cells. Columns are
+  // found by their `data-col`, not by position, so adding one cannot shift the others.
+  // The key carries a version: a choice stored by position under the old layout would hide the
+  // wrong columns once Plugin was inserted.
+  const COLUMNS_KEY = "bw-certificates-columns-v2";
   const headCells = table ? Array.from(table.querySelectorAll("thead th")) : [];
+  const columnIndex = (id) =>
+    headCells.findIndex((cell) => cell.dataset.col === id);
   const toggleable = headCells
     .map((cell, index) => index)
-    .filter((index) => index >= 2 && index < headCells.length - 1);
+    .filter(
+      (index) =>
+        !["expand", "select", "actions"].includes(headCells[index].dataset.col),
+    );
+  // Name is hidden until the operator picks columns: the common name already says which
+  // certificate a row is, and the table then fits a laptop screen.
+  const DEFAULT_HIDDEN_COLUMNS = [columnIndex("name")];
   let hiddenColumns = new Set();
   try {
+    const stored = localStorage.getItem(COLUMNS_KEY);
     hiddenColumns = new Set(
-      JSON.parse(localStorage.getItem(COLUMNS_KEY) || "[]").filter((index) =>
-        toggleable.includes(index),
+      (stored === null ? DEFAULT_HIDDEN_COLUMNS : JSON.parse(stored)).filter(
+        (index) => toggleable.includes(index),
       ),
     );
   } catch (error) {
-    hiddenColumns = new Set();
+    hiddenColumns = new Set(DEFAULT_HIDDEN_COLUMNS);
   }
   if (hiddenColumns.size >= toggleable.length) hiddenColumns = new Set();
   const columnsList = document.getElementById("certificates-columns-list");
@@ -451,8 +475,8 @@ document.addEventListener("DOMContentLoaded", () => {
   // Export what is on screen: visible rows, visible columns.
   function cellValue(row, index) {
     const certificate = certificates.get(row.dataset.certificateId);
-    if (index === 2) return certificate?.name || "";
-    if (index === 8)
+    if (index === columnIndex("name")) return certificate?.name || "";
+    if (index === columnIndex("services"))
       return (certificate?.attachments || [])
         .map((attachment) => attachment.service_id)
         .join(" ");
@@ -668,7 +692,7 @@ document.addEventListener("DOMContentLoaded", () => {
     window.BWTopTable.render($(issuersHost), {
       ...options,
       items: items.slice(0, 6),
-      detailLabel: translate("tables.top.detail", "Detail"),
+      detailLabel: translate("charts.details", "Details"),
       onDetail: () =>
         window.BWTopTable.openDetail({
           ...options,
@@ -685,6 +709,112 @@ document.addEventListener("DOMContentLoaded", () => {
         }),
     });
   }
+  // Expiry horizon and key types: one stacked bar each, with its legend. Text nodes only: key
+  // types come from the certificates themselves.
+  function renderDistribution(host, headline, caption, segments) {
+    if (!host) return;
+    const total = segments.reduce((sum, segment) => sum + segment.count, 0);
+    const head = document.createElement("div");
+    head.className = "cert-dist-head";
+    const value = document.createElement("span");
+    value.className = "cert-dist-value";
+    value.textContent = headline;
+    const label = document.createElement("span");
+    label.className = "cert-dist-caption";
+    label.textContent = caption;
+    head.append(value, label);
+    const bar = document.createElement("div");
+    bar.className = "cert-dist-bar";
+    bar.setAttribute("role", "img");
+    bar.setAttribute(
+      "aria-label",
+      segments
+        .filter((segment) => segment.count)
+        .map((segment) => `${segment.label}: ${segment.count}`)
+        .join(", "),
+    );
+    const legend = document.createElement("ul");
+    legend.className = "cert-dist-legend list-unstyled mb-0";
+    segments.forEach((segment) => {
+      if (segment.count && total) {
+        const part = document.createElement("span");
+        part.className = `cert-dist-seg ${segment.tone}`;
+        part.style.flexGrow = String(segment.count);
+        bar.append(part);
+      }
+      const item = document.createElement("li");
+      const dot = document.createElement("span");
+      dot.className = `cert-dist-dot ${segment.tone}`;
+      dot.setAttribute("aria-hidden", "true");
+      const name = document.createElement("span");
+      name.textContent = segment.label;
+      const amount = document.createElement("span");
+      amount.className = "cert-dist-count";
+      amount.textContent = String(segment.count);
+      item.append(dot, name, amount);
+      legend.append(item);
+    });
+    host.replaceChildren(head, bar, legend);
+  }
+
+  const inventory = [...certificates.values()];
+  const dayMs = 24 * 60 * 60 * 1000;
+  const buckets = [
+    [
+      "expired",
+      translate("certificates.status.expired", "Expired"),
+      "is-expired",
+    ],
+    ["d14", translate("certificates.horizon.d14", "≤ 14 days"), "is-d14"],
+    ["d30", translate("certificates.horizon.d30", "15 – 30 days"), "is-d30"],
+    ["d60", translate("certificates.horizon.d60", "31 – 60 days"), "is-d60"],
+    ["later", translate("certificates.horizon.later", "> 60 days"), "is-later"],
+  ].map(([id, label, tone]) => ({ id, label, tone, count: 0 }));
+  const bucketOf = (days) =>
+    days < 0 ? 0 : days <= 14 ? 1 : days <= 30 ? 2 : days <= 60 ? 3 : 4;
+  inventory.forEach((certificate) => {
+    const end = new Date(certificate.valid_to);
+    if (!certificate.valid_to || Number.isNaN(end.getTime())) return;
+    buckets[bucketOf((end.getTime() - Date.now()) / dayMs)].count += 1;
+  });
+  renderDistribution(
+    document.getElementById("certificates-horizon"),
+    String(buckets[0].count + buckets[1].count + buckets[2].count),
+    translate("certificates.horizon.due", "Expired or due within 30 days"),
+    buckets,
+  );
+
+  const keyCounts = new Map();
+  inventory.forEach((certificate) => {
+    const key = (certificate.key_type || "").toUpperCase() || "—";
+    keyCounts.set(key, (keyCounts.get(key) || 0) + 1);
+  });
+  const keyTones = ["is-k1", "is-k2", "is-k3", "is-k4", "is-k5"];
+  const keys = [...keyCounts.entries()].sort((a, b) => b[1] - a[1]);
+  const keySegments = keys.map(([label, count], index) => ({
+    label,
+    count,
+    tone: keyTones[Math.min(index, keyTones.length - 1)],
+  }));
+  if (keys.length > keyTones.length) {
+    // Five colours at most: the rest share the last one, summed.
+    const rest = keySegments.splice(keyTones.length - 1);
+    keySegments.push({
+      label: translate("charts.others", "Others"),
+      count: rest.reduce((sum, segment) => sum + segment.count, 0),
+      tone: keyTones[keyTones.length - 1],
+    });
+  }
+  const keyTotal = inventory.length;
+  renderDistribution(
+    document.getElementById("certificates-key-types"),
+    keys.length && keyTotal
+      ? `${Math.round((keys[0][1] / keyTotal) * 100)}%`
+      : "—",
+    keys.length ? keys[0][0] : "",
+    keySegments,
+  );
+
   syncSelection();
   syncFilterCount();
 });

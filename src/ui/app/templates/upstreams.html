@@ -4,7 +4,7 @@
 {% from "components/button.html" import button %}
 {% from "components/card.html" import card %}
 {% from "components/empty-state.html" import empty_state %}
-{% from "components/modal.html" import modal %}
+{% from "components/modal.html" import modal, modal_section_head %}
 {% from "components/search.html" import search %}
 {% from "components/page-head.html" import page_head %}
 {% from "components/service-options.html" import service_options with context %}
@@ -13,6 +13,10 @@
 {% block head %}
     <link rel="stylesheet"
           href="{{ url_for('static', filename=rtl_sheet('css/pages/groups.css')) }}"
+          nonce="{{ style_nonce }}" />
+    {# Page sheet, after groups.css whose server grid it widens by the port column; logical properties only, so no rtl twin. #}
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/pages/upstreams.css') }}"
           nonce="{{ style_nonce }}" />
 {% endblock %}
 {# The page-head band owns the breadcrumb + title, so suppress the dashboard shell's
@@ -25,8 +29,13 @@
     {% macro server_row() -%}
         <div class="upstream-server-row upstream-server-grid">
             <div>
-                <label class="form-label small d-lg-none">{{ _("upstreams.server_host") }}</label>
-                <input class="form-control form-control-sm" name="server_host" maxlength="256" placeholder="10.0.0.1:8080" pattern="{{ server_pattern }}" aria-label="{{ _('upstreams.server_host') }}" />
+                <label class="form-label small d-lg-none">{{ _("upstreams.server_address") }}</label>
+                <input class="form-control form-control-sm" name="server_host" maxlength="256" placeholder="10.0.4.17" pattern="{{ server_address_pattern }}" title="{{ _('upstreams.server_address_help') }}" autocomplete="off" spellcheck="false" aria-label="{{ _('upstreams.server_address') }}" />
+            </div>
+            <div>
+                <label class="form-label small d-lg-none">{{ _("upstreams.server_port") }}</label>
+                {# Apart from the address; the route joins them into the one host[:port] string the API stores. Empty = the protocol's default port. #}
+                <input class="form-control form-control-sm" type="number" name="server_port" min="1" max="65535" step="1" placeholder="8080" aria-label="{{ _('upstreams.server_port') }}" />
             </div>
             <div>
                 <label class="form-label small d-lg-none">{{ _("upstreams.server_weight") }}</label>
@@ -72,15 +81,6 @@
                 <div class="form-text">{{ _("upstreams.name_help") }}</div>
             </div>
             <div class="col-md-3">
-                <label class="form-label" for="{{ prefix }}-protocol">{{ _("upstreams.protocol") }}</label>
-                <select class="form-select" id="{{ prefix }}-protocol" name="protocol">
-                    {% for value in protocols %}
-                        <option value="{{ value }}" >{{ _("upstreams.protocols." ~ value) }}</option>
-                    {% endfor %}
-                </select>
-                <div class="form-text">{{ _("upstreams.protocol_help") }}</div>
-            </div>
-            <div class="col-md-3">
                 <label class="form-label" for="{{ prefix }}-method">{{ _("upstreams.method") }}</label>
                 <select class="form-select" id="{{ prefix }}-method" name="method">
                     {% for value in methods %}
@@ -95,28 +95,48 @@
                 <input class="form-control" id="{{ prefix }}-keepalive" type="number" name="keepalive" min="1" max="10000" placeholder="off" />
                 <div class="form-text">{{ _("upstreams.keepalive_help") }}</div>
             </div>
-            <div class="col-12">
-                <div class="form-check form-switch">
-                    <input class="form-check-input" type="checkbox" role="switch" id="{{ prefix }}-backend-ssl" name="backend_ssl" value="yes" />
-                    <label class="form-check-label" for="{{ prefix }}-backend-ssl">{{ _("upstreams.backend_ssl") }}</label>
+            <div class="col-12" data-upstream-proto-root>
+                {# One choice sets the model's two fields: HTTP/HTTPS and gRPC/gRPCs are protocol + backend_ssl, stream is
+                   protocol alone (TLS to the servers does not apply). upstreams.js writes the hidden inputs the route reads. #}
+                <span class="form-label d-block" id="{{ prefix }}-protocol-label">{{ _("upstreams.protocol") }}</span>
+                <div class="btn-group flex-wrap upstream-proto-seg" role="radiogroup" aria-labelledby="{{ prefix }}-protocol-label" data-upstream-proto>
+                    {% for choice, icon in protocol_choices %}
+                        <button type="button"
+                                class="btn btn-outline-secondary{% if loop.first %} active{% endif %}"
+                                role="radio"
+                                aria-checked="{{ 'true' if loop.first else 'false' }}"
+                                tabindex="{{ 0 if loop.first else -1 }}"
+                                data-upstream-proto-choice="{{ choice }}">
+                            <i class="bx {{ icon }}" aria-hidden="true"></i> {{ _("upstreams.protocols." ~ choice) }}
+                            {%- if choice in ("https", "grpcs") %} <i class="bx bx-lock-alt" role="img" aria-label="{{ _('upstreams.tls') }}"></i>{% endif %}
+                        </button>
+                    {% endfor %}
                 </div>
+                <input type="hidden" id="{{ prefix }}-protocol" name="protocol" value="http" />
+                <input type="hidden" id="{{ prefix }}-backend-ssl" name="backend_ssl" value="no" />
+                <div class="form-text" aria-live="polite">
+                    {% for choice, icon in protocol_choices %}
+                        <span data-upstream-proto-note="{{ choice }}"{% if not loop.first %} hidden{% endif %}>{{ _("upstreams.tls_state." ~ choice) }}</span>
+                    {% endfor %}
+                </div>
+                <div class="form-text">{{ _("upstreams.protocol_help") }}</div>
             </div>
             <div class="col-12">
                 <label class="form-label" for="{{ prefix }}-description">{{ _("table.header.description") }}</label>
                 <textarea class="form-control" id="{{ prefix }}-description" name="description" maxlength="4000" rows="2"></textarea>
             </div>
             <div class="col-12">
-                <label class="form-label">{{ _("upstreams.servers") }} <span class="text-danger" aria-hidden="true">*</span></label>
+                {{ modal_section_head(title_key="upstreams.servers", title="Servers", icon="bx-chip", heading_id=prefix ~ "-servers-title", add_key="upstreams.add_server", add_label="Add server", add_classes="upstream-server-add") }}
                 <div class="upstream-server-grid upstream-server-head d-none d-lg-grid" aria-hidden="true">
-                    <span>{{ _("upstreams.server_host") }}</span>
+                    <span>{{ _("upstreams.server_address") }}</span>
+                    <span>{{ _("upstreams.server_port") }}</span>
                     <span>{{ _("upstreams.server_weight") }}</span>
                     <span>{{ _("upstreams.server_max_fails") }}</span>
                     <span>{{ _("upstreams.server_fail_timeout") }}</span>
                     <span>{{ _("upstreams.server_role") }}</span>
                     <span></span>
                 </div>
-                <div class="upstream-servers" id="{{ prefix }}-servers">{{ server_row() }}</div>
-                {{ button(label="Add server", i18n_key="upstreams.add_server", variant="outline-secondary", size="sm", icon="bx-plus", classes="upstream-server-add") }}
+                <div class="upstream-servers" id="{{ prefix }}-servers" role="group" aria-labelledby="{{ prefix }}-servers-title">{{ server_row() }}</div>
             </div>
         </div>
     {%- endmacro %}
@@ -173,11 +193,33 @@
                     <option value="no">{{ _("upstreams.tls_no") }}</option>
                 </select>
             </div>
+            {% if upstreams %}
+                {# Keepalive and TLS to backend start hidden so the table fits 1440px; upstreams.js keeps the choice. #}
+                <div class="dropdown">
+                    <button type="button"
+                            id="upstreams-columns-btn"
+                            class="btn btn-minor btn-sm btn-light"
+                            data-bs-toggle="dropdown"
+                            data-bs-auto-close="outside"
+                            aria-expanded="false">
+                        <i class="bx bx-columns" aria-hidden="true"></i><span class="btn-label"> {{ _("button.columns") }}</span>
+                    </button>
+                    <div class="dropdown-menu dropdown-menu-end p-2 res-columns-menu">
+                        <div class="d-flex align-items-center justify-content-between gap-3 px-2 pb-2 mb-1 border-bottom small">
+                            <span><strong>{{ _("table_system.visible_columns") }}</strong> <span class="res-columns-count text-muted"></span></span>
+                            <button type="button" class="btn btn-sm btn-link p-0 res-columns-all">{{ _("table_system.show_all") }}</button>
+                        </div>
+                        <div class="res-columns-list bw-checkbox"></div>
+                    </div>
+                </div>
+            {% endif %}
         </div>
 
         {% if upstreams %}
             <div class="table-responsive">
-                <table class="table align-middle res-table upstreams-table">
+                <table class="table align-middle res-table upstreams-table"
+                       data-columns-key="bw-upstreams-columns"
+                       data-columns-hidden="4 5">
                     <caption class="visually-hidden">{{ _("navigation.upstreams") }}</caption>
                     <thead>
                         <tr>
@@ -227,7 +269,14 @@
                                 <td class="text-end text-nowrap">
                                     {{ button(label="", variant="outline-secondary", size="sm", icon="bx-link", icon_only=true, aria_label=_('tooltip.button.attach_upstream', name=pool.name), classes="upstream-attach", disabled=readonly) }}
                                     {{ button(label="", variant="outline-secondary", size="sm", icon="bx-edit", icon_only=true, aria_label=_('tooltip.button.edit_upstream', name=pool.name), classes="upstream-edit", disabled=readonly) }}
-                                    {{ button(label="", variant="outline-danger", size="sm", icon="bx-trash", icon_only=true, aria_label=_('tooltip.button.delete_upstream', name=pool.name), classes="upstream-delete", disabled=readonly) }}
+                                    {% if pool.services and not readonly %}
+                                        {# Refused before any confirm: the API rejects deleting an attached pool, so say why and how to fix it. #}
+                                        <span class="d-inline-block" tabindex="0" data-bs-toggle="tooltip" data-bs-original-title="{{ _('resources.delete_attached_tip') }}">
+                                            {{ button(label="", variant="outline-danger", size="sm", icon="bx-trash", icon_only=true, aria_label=_('tooltip.button.delete_upstream', name=pool.name), classes="upstream-delete", disabled=true) }}
+                                        </span>
+                                    {% else %}
+                                        {{ button(label="", variant="outline-danger", size="sm", icon="bx-trash", icon_only=true, aria_label=_('tooltip.button.delete_upstream', name=pool.name), classes="upstream-delete", disabled=readonly) }}
+                                    {% endif %}
                                 </td>
                             </tr>
                         {% endfor %}

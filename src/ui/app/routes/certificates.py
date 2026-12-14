@@ -119,6 +119,9 @@ def certificates_page():
             "common_name": certificate.get("common_name"),
             "source": certificate.get("source"),
             "status": certificate.get("status"),
+            # Public fields only, for the expiry horizon and key types cards.
+            "valid_to": certificate.get("valid_to"),
+            "key_type": certificate.get("key_type") or "",
             "is_orphan": certificate.get("is_orphan", False),
             "attachments": certificate.get("attachments", []),
         }
@@ -140,10 +143,11 @@ def certificates_page():
 
 
 def _refuse(form_id: str, message: str) -> None:
-    """Flash a refusal AND keep the modal's input, which the page reopens it with (QA-UI M28):
-    these forms post natively, and the redirect used to come back with the modal closed and empty.
+    """Keep the modal's input and the refusal, which the page reopens it with (QA-UI M28): these
+    forms post natively, and the redirect used to come back with the modal closed and empty.
+    No flash: form-retry.js shows the message inside the reopened modal, and a toast on top of it
+    said the same thing twice.
     `message` is resolved by the caller (translated() or already-translated), never a raw literal here."""
-    flash(message, "error")
     keep_form(form_id, message)
 
 

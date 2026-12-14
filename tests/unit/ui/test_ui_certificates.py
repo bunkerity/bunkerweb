@@ -266,6 +266,9 @@ def test_page_loads_inventory_and_only_serializes_public_context(route_app, monk
             "common_name": "internal.example",
             "source": "selfsigned",
             "status": "expiring_soon",
+            # Public fields the expiry horizon and key types cards are drawn from.
+            "valid_to": "2026-08-01T00:00:00Z",
+            "key_type": "",
             "is_orphan": False,
             "attachments": [{"service_id": "svc", "is_primary": True}],
         }
@@ -571,7 +574,7 @@ def test_certificate_template_is_valid_jinja_and_uses_shared_components():
     acme_start = source.index('{% call modal(id="certificate-acme-modal"')
     acme_end = source.index("{% endcall %}", acme_start)
     acme_modal = source[acme_start:acme_end]
-    assert 'service_select("certificate-acme-services", services, true)' in acme_modal
+    assert 'service_select("certificate-acme-services", services, true, acme_locked)' in acme_modal
     for ignored_field in ("name", "description", "common_name", "sans", "primary", "valid_days", "key_type"):
         assert f'name="{ignored_field}"' not in acme_modal
     assert locale["navigation"]["certificates"] == "Certificates"

@@ -1,3 +1,173 @@
+// Columns menu for a static table (twin of the one in groups.js; the pages load one script each):
+// `data-columns-hidden` lists the column indexes hidden until the operator picks columns,
+// `data-columns-key` the localStorage key that keeps the choice.
+function bwStaticTableColumns(table, menu, translate) {
+  if (!table || !menu) return;
+  const key = table.dataset.columnsKey;
+  const headCells = Array.from(table.querySelectorAll("thead th"));
+  const toggleable = headCells
+    .map((cell, index) => index)
+    .filter((index) => index < headCells.length - 1);
+  const defaults = (table.dataset.columnsHidden || "")
+    .split(/\s+/)
+    .filter(Boolean)
+    .map(Number);
+  let hidden;
+  try {
+    const stored = localStorage.getItem(key);
+    hidden = new Set(
+      (stored === null ? defaults : JSON.parse(stored)).filter((index) =>
+        toggleable.includes(index),
+      ),
+    );
+  } catch (_error) {
+    hidden = new Set(defaults);
+  }
+  const list = menu.querySelector(".res-columns-list");
+  const apply = () => {
+    table
+      .querySelectorAll("tr")
+      .forEach((row) =>
+        toggleable.forEach((index) =>
+          row.cells[index]?.classList.toggle("d-none", hidden.has(index)),
+        ),
+      );
+    try {
+      localStorage.setItem(key, JSON.stringify([...hidden]));
+    } catch (_error) {
+      // Private mode: the choice just does not persist.
+    }
+    const visible = toggleable.length - hidden.size;
+    const count = menu.querySelector(".res-columns-count");
+    if (count)
+      count.textContent = translate(
+        "table_system.column_count",
+        `${visible} of ${toggleable.length}`,
+        { visible, total: toggleable.length },
+      );
+    list?.replaceChildren(
+      ...toggleable.map((index) => {
+        const label = document.createElement("label");
+        label.className = "dropdown-item d-flex align-items-center gap-2";
+        const box = document.createElement("input");
+        box.type = "checkbox";
+        box.checked = !hidden.has(index);
+        // At least one column always stays visible.
+        box.disabled = box.checked && visible === 1;
+        box.addEventListener("change", () => {
+          if (box.checked) hidden.delete(index);
+          else hidden.add(index);
+          apply();
+        });
+        const text = document.createElement("span");
+        text.textContent = headCells[index].textContent.trim();
+        label.append(box, text);
+        return label;
+      }),
+    );
+  };
+  menu.querySelector(".res-columns-all")?.addEventListener("click", () => {
+    hidden.clear();
+    apply();
+  });
+  apply();
+}
+
+// The API stores one `host[:port]` string per pool member; the editor shows the address and the port in two fields.
+// "10.0.4.17:8080" / "[2001:db8::1]:443" / "app.internal" -> [address, port]. The route joins them back with ":", so
+// address + ":" + port is the stored string again. A bare IPv6 (not a host:port) stays whole in the address field.
+function bwSplitServerHost(host) {
+  const text = String(host || "");
+  const match = text.match(/^(\[[^\]]+\]|[^:]*)(?::(\d+))?$/);
+  return match ? [match[1], match[2] || ""] : [text, ""];
+}
+
+// One picker choice is the model's protocol plus backend_ssl pair: HTTPS is http over TLS and gRPCs is gRPC over TLS
+// (the https:// and grpcs:// of the rendered host). A stream pool has no TLS choice, whatever backend_ssl holds.
+function bwUpstreamProtocolChoice(protocol, backendSsl) {
+  if (protocol === "stream") return "stream";
+  const secure = Boolean(backendSsl);
+  if (protocol === "grpc") return secure ? "grpcs" : "grpc";
+  return secure ? "https" : "http";
+}
+
+function bwUpstreamChoiceFields(choice) {
+  const protocol =
+    choice === "stream"
+      ? "stream"
+      : choice.startsWith("grpc")
+        ? "grpc"
+        : "http";
+  return { protocol, backendSsl: choice === "https" || choice === "grpcs" };
+}
+
+// Wires the segmented protocol picker inside `root`: a click writes the hidden `protocol` and `backend_ssl` inputs the route
+// reads and tells the page through a `change` on `protocol` (it hides the services the protocol cannot serve). Returns the
+// function that redraws the picker from those inputs, for a modal the page filled or restored from a draft: opening a
+// stored pool never rewrites its backend_ssl, only a click does.
+function bwWireProtocolPicker(root) {
+  if (!root) return () => {};
+  const group = root.querySelector("[data-upstream-proto]");
+  const buttons = Array.from(
+    group.querySelectorAll("[data-upstream-proto-choice]"),
+  );
+  const notes = Array.from(root.querySelectorAll("[data-upstream-proto-note]"));
+  const protocolInput = root.querySelector("[name=protocol]");
+  const sslInput = root.querySelector("[name=backend_ssl]");
+  const sync = () => {
+    const choice = bwUpstreamProtocolChoice(
+      protocolInput.value,
+      sslInput.value === "yes",
+    );
+    buttons.forEach((button) => {
+      const on = button.getAttribute("data-upstream-proto-choice") === choice;
+      button.classList.toggle("active", on);
+      button.setAttribute("aria-checked", String(on));
+      button.setAttribute("tabindex", on ? "0" : "-1");
+    });
+    notes.forEach((note) => {
+      note.hidden = note.getAttribute("data-upstream-proto-note") !== choice;
+    });
+  };
+  const pick = (button) => {
+    const fields = bwUpstreamChoiceFields(
+      button.getAttribute("data-upstream-proto-choice"),
+    );
+    protocolInput.value = fields.protocol;
+    sslInput.value = fields.backendSsl ? "yes" : "no";
+    sync();
+    protocolInput.dispatchEvent(new window.Event("change", { bubbles: true }));
+  };
+  group.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-upstream-proto-choice]");
+    if (button) pick(button);
+  });
+  // Radio-group keys: arrows move the choice and the focus (flipped in a right-to-left page), Home and End jump.
+  group.addEventListener("keydown", (event) => {
+    const current = event.target.closest("[data-upstream-proto-choice]");
+    if (!current) return;
+    // Key names as object keys: they are keyboard values, not copy for the translation catalog.
+    const rtl = document.documentElement.dir === "rtl";
+    const last = buttons.length - 1;
+    const here = buttons.indexOf(current);
+    const moves = {
+      ArrowRight: here + (rtl ? -1 : 1),
+      ArrowLeft: here + (rtl ? 1 : -1),
+      ArrowDown: here + 1,
+      ArrowUp: here - 1,
+      Home: 0,
+      End: last,
+    };
+    if (!Object.hasOwn(moves, event.key)) return;
+    const next = (moves[event.key] + buttons.length) % buttons.length;
+    event.preventDefault();
+    pick(buttons[next]);
+    buttons[next].focus();
+  });
+  sync();
+  return sync;
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   const dataElement = document.getElementById("upstreams-data");
   const upstreams = new Map(
@@ -75,7 +245,9 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function fillServerRow(row, server) {
-    row.querySelector("[name=server_host]").value = server.host || "";
+    const [address, port] = bwSplitServerHost(server.host);
+    row.querySelector("[name=server_host]").value = address;
+    row.querySelector("[name=server_port]").value = port;
     row.querySelector("[name=server_weight]").value = server.weight ?? 1;
     row.querySelector("[name=server_max_fails]").value = server.max_fails ?? 1;
     row.querySelector("[name=server_fail_timeout]").value =
@@ -122,14 +294,21 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
+  const syncCreatePicker = bwWireProtocolPicker(
+    document.querySelector("#upstream-create-modal [data-upstream-proto-root]"),
+  );
+  const syncEditPicker = bwWireProtocolPicker(
+    document.querySelector("#upstream-edit-modal [data-upstream-proto-root]"),
+  );
+
   function fillEditForm(pool) {
     document.getElementById("upstream-edit-id").value = pool.id;
     document.getElementById("upstream-edit-name").value = pool.name || "";
     document.getElementById("upstream-edit-protocol").value =
       pool.protocol || "http";
-    document.getElementById("upstream-edit-backend-ssl").checked = Boolean(
-      pool.backend_ssl,
-    );
+    document.getElementById("upstream-edit-backend-ssl").value =
+      pool.backend_ssl ? "yes" : "no";
+    syncEditPicker();
     document.getElementById("upstream-edit-method").value =
       pool.method || "round_robin";
     document.getElementById("upstream-edit-keepalive").value =
@@ -379,6 +558,11 @@ document.addEventListener("DOMContentLoaded", () => {
     if (noMatch) noMatch.hidden = visible > 0 || rows.length === 0;
   }
 
+  bwStaticTableColumns(
+    document.querySelector(".upstreams-table"),
+    document.querySelector(".res-columns-menu"),
+    translate,
+  );
   searchInput?.addEventListener("input", applyFilters);
   protocolFilter?.addEventListener("change", applyFilters);
   tlsFilter?.addEventListener("change", applyFilters);
@@ -456,7 +640,10 @@ document.addEventListener("DOMContentLoaded", () => {
     "bw-upstream-create-draft",
     "create",
     "upstream-create-servers",
-    syncCreate,
+    () => {
+      syncCreatePicker();
+      syncCreate();
+    },
   );
   const editForm = document.querySelector("#upstream-edit-modal form");
   wireRetry(
@@ -466,6 +653,7 @@ document.addEventListener("DOMContentLoaded", () => {
     "edit",
     "upstream-edit-servers",
     () => {
+      syncEditPicker();
       const pool = upstreams.get(editForm.elements["upstream_id"]?.value);
       const shared = document.getElementById("upstream-edit-shared");
       const services = (pool?.services || []).map(

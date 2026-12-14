@@ -22,9 +22,9 @@
 {% endblock %}
 {% block content %}
     {% set readonly = is_readonly if is_readonly is defined else readonly | default(false) %}
-    {% macro service_select(id, services, required) -%}
+    {% macro service_select(id, services, required, locked=false) -%}
         <label class="form-label" for="{{ id }}">{{ _("certificates.services") }}</label>
-        <select class="form-select" id="{{ id }}" name="service_ids" multiple size="4"{% if required %} required{% endif %} data-bw-service-options>
+        <select class="form-select" id="{{ id }}" name="service_ids" multiple size="4"{% if required %} required{% endif %}{% if locked %} disabled{% endif %} data-bw-service-options>
         </select>
         <div class="form-text">{{ _("certificates.services_help") }}</div>
     {%- endmacro %}
@@ -77,16 +77,97 @@
         "not_yet_valid": "info",
         "revoked": "danger"
     } %}
-    {% set source_variants = {"letsencrypt": "primary", "customcert": "secondary", "selfsigned": "warning"} %}
     {% set certificates_url = url_for("certificates") %}
+    {% set builtin_sources = ["letsencrypt", "customcert", "selfsigned"] %}
+    {% set source_icons = {"letsencrypt": "bx-lock-alt", "customcert": "bx-upload", "selfsigned": "bx-shield-plus"} %}
+    {# D6: a capability the edition lacks stays visible, greyed, with the reason; the route never refuses the post. #}
+    {% set acme_locked = not is_pro_version %}
+    {# What manages the certificate. Only the built-ins carry locale keys: a source a plugin declares shows the
+       label and description that plugin gave, because gettext renders the raw key when it is missing. #}
+    {% macro plugin_chip(source) -%}
+        {% set declared = (sources or {}).get(source) or {} %}
+        {% set label = _("certificates.source." ~ source) if source in builtin_sources else (declared.get("label") or source) %}
+        {% set help = _("certificates.source_help." ~ source) if source in builtin_sources else (declared.get("description") or "") %}
+        <span class="tag-chip certificate-plugin"
+              tabindex="0"
+              {% if help %}data-bs-toggle="tooltip" data-bs-original-title="{{ help }}"{% endif %}><i class="bx {{ source_icons.get(source, 'bx-certification') }}" aria-hidden="true"></i>{{ label }}</span>
+    {%- endmacro %}
+
+    {# One row action, as an icon button (`item` false) or as a dropdown item (`item` true). Both keep the
+       `.certificate-<kind>` class certificates.js binds, so a moved action runs the same handler. #}
+    {% macro row_action(kind, certificate, item=false) -%}
+        {% set spec = {
+            "renew": ("bx-refresh", "outline-primary", _("certificates.action.renew")),
+            "edit": ("bx-edit", "outline-secondary", _("certificates.edit_metadata")),
+            "attach": ("bx-link", "outline-primary", _("certificates.action.assign")),
+            "download": ("bx-download", "outline-secondary", _("certificates.action.download")),
+            "delete": ("bx-trash", "outline-danger", _("tooltip.button.delete_certificate"))
+        }[kind] %}
+        {% set attached = kind == "delete" and certificate.attachments %}
+        {% set off = kind != "download" and (readonly or attached) %}
+        {% set href = certificates_url ~ "/" ~ certificate.id ~ "/download/chain" %}
+        {% if item %}
+            <li>
+                {% if kind == "download" %}
+                    <a class="dropdown-item bw-ra-item certificate-download" href="{{ href }}"><i class="bx {{ spec[0] }} me-2" aria-hidden="true"></i>{{ spec[2] }}</a>
+                {% else %}
+                    <button type="button"
+                            class="dropdown-item bw-ra-item certificate-{{ kind }}{% if kind == 'delete' %} text-danger{% endif %}"
+                            {% if off %}disabled aria-disabled="true"{% endif %}>
+                        <i class="bx {{ spec[0] }} me-2" aria-hidden="true"></i>
+                        <span>
+                            {{ spec[2] }}
+                            {# Refused before any confirm: say why and how to fix it (a disabled item shows no tooltip itself). #}
+                            {% if attached and not readonly %}<small class="d-block text-body-secondary text-wrap">{{ _("resources.delete_attached_tip") }}</small>{% endif %}
+                        </span>
+                    </button>
+                {% endif %}
+            </li>
+        {% elif kind == "download" %}
+            {{ button(label="", variant=spec[1], size="sm", icon=spec[0], icon_only=true, aria_label=spec[2], tag="a", href=href, classes="certificate-download") }}
+        {% else %}
+            {{ button(label="", variant=spec[1], size="sm", icon=spec[0], icon_only=true, aria_label=spec[2], disabled=off, classes="certificate-" ~ kind) }}
+        {% endif %}
+    {%- endmacro %}
     <!-- Page head band (components/page-head.html; kit .page-head, admin.css:138-142) -->
     {% call page_head(title="Certificates", title_i18n="navigation.certificates",
-                      breadcrumb=[("Overview", "navigation.overview", none),
+                      breadcrumb=[("Configure", "navigation.configure", none),
                                   ("Certificates", "navigation.certificates", none)]) %}
-        {{ button(id="certificates-renew-due", label="Renew due", i18n_key="certificates.renew_due_short", variant="outline-secondary", size="sm", icon="bx-refresh", disabled=readonly) }}
-        {{ button(label="Upload custom", i18n_key="certificates.upload_custom", variant="outline-primary", size="sm", icon="bx-upload", modal_target="certificate-upload-modal", disabled=readonly) }}
-        {{ button(label="Schedule ACME", i18n_key="certificates.schedule_acme", variant="outline-primary", size="sm", icon="bx-cloud", modal_target="certificate-acme-modal", disabled=readonly) }}
-        {{ button(label="New self-signed", i18n_key="certificates.new_selfsigned", size="sm", icon="bx-plus", modal_target="certificate-selfsigned-modal", disabled=readonly, classes="don-jose") }}
+        {{ button(id="certificates-renew-due", label="Renew due", i18n_key="certificates.renew_due_short", variant="outline-green", size="sm", icon="bx-refresh", disabled=readonly) }}
+        {# One entry point for the three ways a certificate enters the inventory. #}
+        <div class="dropdown">
+            <button type="button"
+                    id="certificates-new-btn"
+                    class="btn btn-primary btn-sm don-jose dropdown-toggle{% if readonly %} disabled{% endif %}"
+                    data-bs-toggle="dropdown"
+                    aria-expanded="false"
+                    {% if readonly %}disabled{% endif %}>
+                <i class="bx bx-plus me-1" aria-hidden="true"></i><span>{{ _("certificates.new_certificate") }}</span>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end certificates-new-menu"
+                aria-labelledby="certificates-new-btn">
+                <li>
+                    <button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#certificate-selfsigned-modal">
+                        <i class="bx bx-certification me-2" aria-hidden="true"></i>{{ _("certificates.new_selfsigned") }}
+                    </button>
+                </li>
+                <li>
+                    <button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#certificate-upload-modal">
+                        <i class="bx bx-upload me-2" aria-hidden="true"></i>{{ _("certificates.upload_custom") }}
+                    </button>
+                </li>
+                <li>
+                    <button type="button"
+                            class="dropdown-item{% if acme_locked %} is-pro-preview{% endif %}"
+                            data-bs-toggle="modal"
+                            data-bs-target="#certificate-acme-modal"
+                            {% if acme_locked %}title="{{ _("tooltip.pro_feature") }}"{% endif %}>
+                        <i class="bx bx-cloud me-2" aria-hidden="true"></i>{{ _("certificates.schedule_acme") }}
+                        {% if acme_locked %}<span class="cert-pro-tag"><i class="bx bx-crown" aria-hidden="true"></i>{{ _("plan.pro") }}</span>{% endif %}
+                    </button>
+                </li>
+            </ul>
+        </div>
     {% endcall %}
     {% if readonly %}
         {{ alert(message="The database is read-only. Certificates can be inspected and downloaded, but not changed.", message_key="certificates.readonly", variant="warning", icon="bx-lock-alt", classes="mb-4") }}
@@ -107,12 +188,28 @@
             {{ tile(title="Valid", title_i18n="certificates.status.valid", value=status_counts.get("valid", 0), color="success", icon="bx-check-shield", caption="Active certificates", caption_i18n="certificates.active") }}
         </div>
         <div class="col-6 col-xl-3">
-            {{ tile(title="Expiring", title_i18n="certificates.status.expiring_soon", value=status_counts.get("expiring_soon", 0), color="warning", icon="bx-time-five", caption="30 days or less", caption_i18n="certificates.expiring_help") }}
+            {{ tile(title="Expiring", title_i18n="status.expiring", value=status_counts.get("expiring_soon", 0), color="warning", icon="bx-time-five", caption="30 days or less", caption_i18n="certificates.expiring_help") }}
         </div>
         <div class="col-6 col-xl-3">
             {{ tile(title="Expired", title_i18n="certificates.status.expired", value=status_counts.get("expired", 0), color="danger", icon="bx-x-circle", caption="Needs attention", caption_i18n="certificates.expired_help") }}
         </div>
     </div>
+
+    {% if certificates %}
+        {# Drawn by certificates.js from the inventory rows: days left need the browser clock. #}
+        <div class="row g-3 mb-4">
+            <div class="col-12 col-xl-6">
+                {% call card(title="Expiry horizon", title_key="certificates.horizon.title", subtitle="Certificates by time left", subtitle_key="certificates.horizon.subtitle", icon="bx-time-five", classes="h-100") %}
+                    <div id="certificates-horizon" class="cert-dist"></div>
+                {% endcall %}
+            </div>
+            <div class="col-12 col-xl-6">
+                {% call card(title="Key types", title_key="certificates.key_types.title", subtitle="Algorithm and size", subtitle_key="certificates.key_types.subtitle", icon="bx-key", classes="h-100") %}
+                    <div id="certificates-key-types" class="cert-dist"></div>
+                {% endcall %}
+            </div>
+        </div>
+    {% endif %}
 
     <div class="row g-3 mb-4">
         <div class="col-12 col-xl-8">
@@ -256,7 +353,7 @@
                         <select class="form-select" id="certificates-status-filter">
                             <option value="">{{ _("certificates.all") }}</option>
                             {% for status_key in ["valid", "expiring_soon", "expired", "not_yet_valid", "revoked"] %}
-                                <option value="{{ status_key }}">{{ _("certificates.status." ~ status_key) }}</option>
+                                <option value="{{ status_key }}">{{ _("status.expiring" if status_key == "expiring_soon" else "certificates.status." ~ status_key) }}</option>
                             {% endfor %}
                         </select>
                     </label>
@@ -276,20 +373,21 @@
                 <table class="table align-middle certificates-table">
                     <thead>
                         <tr>
-                            <th class="certificate-expand-column"><span class="visually-hidden">Details</span></th>
-                            <th class="certificate-select-column bw-checkbox">
+                            <th class="certificate-expand-column" data-col="expand"><span class="visually-hidden">Details</span></th>
+                            <th class="certificate-select-column bw-checkbox" data-col="select">
                                 <input type="checkbox"
                                        id="certificates-select-all"
                                        aria-label="{{ _("certificates.select_all") }}" />
                             </th>
-                            <th>{{ _("table.header.name") }}</th>
-                            <th>{{ _("certificates.common_name") }}</th>
-                            <th>{{ _("certificates.issuer") }}</th>
-                            <th>{{ _("certificates.algorithm") }}</th>
-                            <th>{{ _("certificates.expires") }}</th>
-                            <th>{{ _("table.header.status") }}</th>
-                            <th>{{ _("table.header.service") }}</th>
-                            <th class="text-end">{{ _("table.header.actions") }}</th>
+                            <th data-col="name">{{ _("table.header.name") }}</th>
+                            <th data-col="common_name">{{ _("certificates.common_name") }}</th>
+                            <th data-col="plugin">{{ _("certificates.plugin_label") }}</th>
+                            <th data-col="issuer">{{ _("certificates.issuer") }}</th>
+                            <th data-col="algorithm">{{ _("certificates.algorithm") }}</th>
+                            <th data-col="expires">{{ _("certificates.expires") }}</th>
+                            <th data-col="status">{{ _("table.header.status") }}</th>
+                            <th data-col="services">{{ _("table.header.service") }}</th>
+                            <th class="text-end" data-col="actions">{{ _("table.header.actions") }}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -309,22 +407,16 @@
                                 </td>
                                 <td>
                                     <div class="fw-semibold">{{ certificate.name }}</div>
-                                    {# Same reason as the source filter: only the built-ins have a locale key,
-                                       a plugin-declared source shows its own label instead of the raw key. #}
-                                    {% if certificate.source in ["letsencrypt", "customcert", "selfsigned"] %}
-                                        {{ badge(text=certificate.source, i18n_key="certificates.source." ~ certificate.source, variant=source_variants.get(certificate.source, "secondary"), classes="mt-1") }}
-                                    {% else %}
-                                        {{ badge(text=(sources.get(certificate.source, {}).get("label") or certificate.source), variant="secondary", classes="mt-1") }}
-                                    {% endif %}
                                     {% if certificate.is_orphan %}
                                         {{ badge(text="ACME account missing", i18n_key="certificates.orphan_badge", variant="warning", icon="bx-error-circle", classes="mt-1") }}
                                     {% endif %}
                                 </td>
                                 <td><code>{{ certificate.common_name }}</code></td>
+                                <td>{{ plugin_chip(certificate.source) }}</td>
                                 <td class="text-wrap">{{ certificate.issuer }}</td>
                                 <td><code>{{ certificate.key_type | upper }}</code></td>
                                 <td><time class="certificate-date font-monospace small" datetime="{{ certificate.valid_to }}">{{ certificate.valid_to }}</time></td>
-                                <td>{{ status(type=certificate.status, label=certificate.status | replace("_", " ") | title, i18n_key="certificates.status." ~ certificate.status, variant=status_variants.get(certificate.status, "secondary"), data_value=certificate.status) }}</td>
+                                <td>{{ status(type=certificate.status, label=certificate.status | replace("_", " ") | title, i18n_key=("status.expiring" if certificate.status == "expiring_soon" else "certificates.status." ~ certificate.status), variant=status_variants.get(certificate.status, "secondary"), data_value=certificate.status) }}</td>
                                 <td>
                                     {% if certificate.attachments %}
                                         <div class="d-flex flex-wrap gap-1">
@@ -339,21 +431,37 @@
                                     {% endif %}
                                 </td>
                                 <td>
-                                    <div class="d-flex justify-content-end gap-1 certificate-actions">
-                                        {{ button(label="", variant="outline-secondary", size="sm", icon="bx-edit", icon_only=true, aria_label="Edit certificate metadata", disabled=readonly, classes="certificate-edit") }}
-                                        {{ button(label="", variant="outline-primary", size="sm", icon="bx-link", icon_only=true, aria_label="Assign certificate in inventory", disabled=readonly, classes="certificate-attach") }}
-                                        {% if certificate.source == "selfsigned" %}
-                                            {{ button(label="", variant="outline-primary", size="sm", icon="bx-refresh", icon_only=true, aria_label="Renew certificate", disabled=readonly, classes="certificate-renew") }}
-                                        {% endif %}
-                                        {{ button(label="", variant="outline-secondary", size="sm", icon="bx-download", icon_only=true, aria_label="Download public chain", tag="a", href=certificates_url ~ "/" ~ certificate.id ~ "/download/chain") }}
-                                        {% if certificate.source != "letsencrypt" %}
-                                            {{ button(label="", variant="outline-danger", size="sm", icon="bx-trash", icon_only=true, aria_label=_('tooltip.button.delete_certificate'), disabled=readonly or certificate.attachments, classes="certificate-delete") }}
+                                    {# At most two buttons plus a "⋯" menu (design: row actions). Destructive actions come last in
+                                       the menu; a menu that would hold one action is not a menu, so every action stays a button. #}
+                                    {% set actions = (["renew"] if certificate.source == "selfsigned" else []) + ["edit", "attach", "download"] %}
+                                    {% set grouped = actions[2:] + (["delete"] if certificate.source != "letsencrypt" else []) %}
+                                    {% set shown = actions[:2] if grouped | length > 1 else actions %}
+                                    {% set grouped = grouped if grouped | length > 1 else [] %}
+                                    <div class="row-actions certificate-actions">
+                                        {% for kind in shown %}{{ row_action(kind, certificate) }}{% endfor %}
+                                        {% if grouped %}
+                                            <div class="dropdown bw-ra-more">
+                                                <button type="button"
+                                                        class="btn btn-outline-secondary btn-sm btn-icon row-more certificate-more"
+                                                        data-bs-toggle="dropdown"
+                                                        aria-expanded="false"
+                                                        aria-haspopup="menu"
+                                                        aria-label="{{ _("certificates.action.more", name=certificate.name) }}">
+                                                    <i class="bx bx-dots-horizontal-rounded" aria-hidden="true"></i>
+                                                </button>
+                                                <ul class="dropdown-menu dropdown-menu-end bw-ra-menu">
+                                                    {% for kind in grouped %}
+                                                        {% if kind == "delete" and grouped | length > 1 %}<li><hr class="dropdown-divider" /></li>{% endif %}
+                                                        {{ row_action(kind, certificate, item=true) }}
+                                                    {% endfor %}
+                                                </ul>
+                                            </div>
                                         {% endif %}
                                     </div>
                                 </td>
                             </tr>
                             <tr class="certificate-details" data-certificate-id="{{ certificate.id }}" hidden>
-                                <td colspan="10">
+                                <td colspan="11">
                                     <div class="row g-3 py-2">
                                         <div class="col-12 col-xl-7">
                                             <section class="certificate-detail-panel h-100" aria-label="{{ _('aria.label.certificate_public_details') }}">
@@ -460,12 +568,21 @@
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
             <input type="hidden" name="source" value="letsencrypt" />
             <div class="modal-body">
+                {% if acme_locked %}
+                    {{ alert(message="Scheduling ACME issuance from the inventory is available with BunkerWeb PRO. This form is a preview and cannot be submitted.", message_key="certificates.acme_pro_note", variant="secondary", icon="bx-crown", role=none, classes="cert-pro-note") }}
+                {% endif %}
                 {{ alert(message="Select services whose existing settings already enable and configure Let's Encrypt. This action only schedules that configuration; certificate details and challenge credentials are not entered here.", message_key="certificates.acme_help", variant="info", icon="bx-info-circle", role=none) }}
-                {{ service_select("certificate-acme-services", services, true) }}
+                {{ service_select("certificate-acme-services", services, true, acme_locked) }}
             </div>
             <div class="modal-footer">
                 {{ button(label="Cancel", i18n_key="button.cancel", variant="outline-secondary", dismiss="modal") }}
-                {{ button(label="Schedule issuance", i18n_key="certificates.schedule", icon="bx-cloud", type="submit", classes="don-jose") }}
+                {% if acme_locked %}
+                    <button type="submit" class="btn btn-primary don-jose disabled" disabled aria-disabled="true">
+                        <i class="bx bx-cloud me-1" aria-hidden="true"></i><span>{{ _("certificates.schedule") }}</span>
+                    </button>
+                {% else %}
+                    {{ button(label="Schedule issuance", i18n_key="certificates.schedule", icon="bx-cloud", type="submit", classes="don-jose") }}
+                {% endif %}
             </div>
         </form>
     {% endcall %}
