@@ -72,7 +72,7 @@
   gap: 7px;
   flex: 0 0 auto;
   margin-bottom: -1px;
-  padding: 10px 16px;
+  padding: 10px 12px;
   border: 0;
   border-bottom: 2px solid transparent;
   background: transparent;
@@ -149,4 +149,157 @@
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
+}
+
+/* External tier (kit .tag-chip.ext, app.css:7491-7492 + 7518-7519): amber, for plugins the
+   operator added outside the catalogue (mounted or EXTERNAL_PLUGIN_URLS). */
+.tag-chip.ext {
+  background: #fdf1dc;
+  color: #7a4902;
+  border: 1px solid #e9c27f;
+}
+[data-bs-theme="dark"] .tag-chip.ext {
+  background: rgba(255, 200, 107, 0.14);
+  color: #ffc86b;
+  border-color: rgba(255, 200, 107, 0.45);
+}
+
+/* ----------------------------------------------------------------------------
+   Toolbar: search on the tab row, one tab line running under both (kit
+   puTools=line, app.css:7616-7619). Once the tabs fold into the select
+   (plugins-grid.js adds .is-compact) the row has no line.
+   -------------------------------------------------------------------------- */
+#plugin-toolbar:not(.is-compact) {
+  flex-wrap: nowrap !important;
+  border-bottom: 1px solid var(--bw-border);
+}
+#plugin-toolbar:not(.is-compact) .plugin-filter-tabs {
+  border-bottom: 0;
+}
+#plugin-toolbar:not(.is-compact) .plugin-tabs-wrap {
+  margin-bottom: -1px;
+}
+.plugin-search-wrap {
+  flex: 0 0 auto;
+  width: 240px;
+  max-width: 100%;
+  margin: 0 0 6px auto;
+}
+#plugin-toolbar.is-compact .plugin-search-wrap {
+  margin-bottom: 0;
+}
+.plugin-search .input-group-text,
+.plugin-search .form-control {
+  height: 38px;
+}
+@media (max-width: 640px) {
+  #plugin-toolbar,
+  #plugin-toolbar:not(.is-compact) {
+    flex-wrap: wrap !important;
+    border-bottom: 0;
+  }
+  #plugin-toolbar .plugin-tabs-wrap {
+    flex-basis: 100%;
+  }
+  .plugin-search-wrap {
+    width: 100%;
+    margin: 0;
+  }
+}
+
+/* ----------------------------------------------------------------------------
+   Plugin page head card (kit .pug-head, app.css:5479-5483, 5745-5757): icon,
+   description with the tier / state / version line, actions on the right.
+   -------------------------------------------------------------------------- */
+.bw-pp-head {
+  container-type: inline-size;
+}
+.bw-pp-head .card-body {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+}
+.bw-pp-head-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--bs-primary) 8%, transparent);
+  color: var(--bs-primary);
+  font-size: 24px;
+}
+[data-bs-theme="dark"] .bw-pp-head-icon {
+  background: rgba(106, 193, 224, 0.12);
+  color: var(--bw-theme, #8fc4e2);
+}
+.bw-pp-head-text {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1 1 240px;
+  min-width: 0;
+}
+.bw-pp-head-desc {
+  color: var(--bw-fg-2);
+  font-size: 14px;
+  max-width: 72ch;
+}
+.bw-pp-head-badges {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.bw-pp-head-badges .bw-tier {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.bw-pp-head-badges .bw-tier > .bx {
+  font-size: 14px;
+  line-height: 1;
+}
+.bw-pp-head-badges .bw-pp-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.bw-pp-head-version {
+  color: var(--bw-fg-3);
+  font-size: 12px;
+}
+.bw-pp-head-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+.bw-pp-head-actions .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+@container (max-width: 520px) {
+  .bw-pp-head-actions {
+    width: 100%;
+    margin-left: 0;
+  }
+}
+
+/* ----------------------------------------------------------------------------
+   Plugin page grid (kit .grid-2 + app.css:4973-4975): the cards of one row share
+   one height, whatever the plugin put in them (KPI tile, ranked list, table card).
+   Bootstrap columns already stretch; the card inside fills its column and its body
+   takes the slack, so a short card never leaves a gap under its content.
+   -------------------------------------------------------------------------- */
+.bw-pp-grid > [class*="col"] > .card {
+  block-size: 100%;
+  min-inline-size: 0;
+}
+.bw-pp-grid > [class*="col"] > .card > .card-body {
+  flex: 1 1 auto;
 }

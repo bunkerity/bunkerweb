@@ -62,10 +62,11 @@ def _crumbs(html):
 
 
 def test_the_empty_leading_segment_gets_no_crumb():
-    """The one that shipped: `["", "profile"]` produced two crumbs, the first reading `breadcrumb.`"""
+    """The one that shipped: `["", "profile"]` produced two crumbs, the first reading `breadcrumb.`
+    Since the group root (S4) the first crumb is the sidebar group, `System`, never an echoed key."""
     crumbs = _crumbs(_render("/profile"))
 
-    assert [text for text, _ in crumbs] == ["Profile"]
+    assert [text for text, _ in crumbs] == ["System", "Profile"]
 
 
 def test_no_crumb_is_ever_an_echoed_key():
@@ -84,7 +85,7 @@ def test_the_configs_positions_still_line_up():
     """
     crumbs = _crumbs(_render("/configs/new", current_endpoint="new"))
 
-    assert crumbs == [("Configs", "/configs"), ("New", "/configs?action=new")]
+    assert crumbs == [("Configure", None), ("Configs", "/configs"), ("New", "/configs?action=new")]
 
 
 def test_the_root_path_renders_no_crumbs_rather_than_one_empty_one():
@@ -117,4 +118,4 @@ def test_a_known_static_segment_the_old_extra_pages_list_used_to_skip_is_now_tra
     same as every other active crumb."""
     crumbs = _crumbs(_render("/crowdsec", current_endpoint="crowdsec", breadcrumbs_url="", extra_pages=["crowdsec"]))
 
-    assert crumbs == [("CrowdSec", None)]
+    assert crumbs == [("Overview", None), ("CrowdSec", None)]

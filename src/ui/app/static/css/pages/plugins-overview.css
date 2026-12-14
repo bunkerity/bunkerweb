@@ -1,0 +1,51 @@
+/* Plugins overview, design port P-PLUGINS-OVERVIEW. Rules for the page head only (the Upload menu and
+   the Browse marketplace link). Logical properties throughout, so the right-to-left locales need no
+   twin sheet. The plugin page rules live in plugins.css, which another lane owns. */
+
+.plugins-upload-menu {
+  min-inline-size: 16rem;
+  max-inline-size: min(22rem, calc(100vw - 2rem));
+}
+
+.plugins-upload-menu .dropdown-item {
+  display: flex;
+  align-items: flex-start;
+  white-space: normal;
+}
+
+.plugins-upload-menu .dropdown-item > .bx {
+  flex: 0 0 auto;
+  margin-block-start: 0.15rem;
+}
+
+.plugins-upload-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-inline-size: 0;
+}
+
+/* "From a URL": visible and greyed, never wired. The tokens carry the contrast (4.5:1 in the high
+   setting), the not-allowed cursor and the flat hover say it is not an action, and the reason is
+   text, not only a colour. */
+.plugins-upload-menu .dropdown-item.is-unavailable {
+  color: var(--bw-fg-2);
+  cursor: not-allowed;
+}
+
+.plugins-upload-menu .dropdown-item.is-unavailable:hover,
+.plugins-upload-menu .dropdown-item.is-unavailable:active {
+  background-color: transparent;
+  color: var(--bw-fg-2);
+}
+
+.plugins-upload-menu .dropdown-item.is-unavailable:focus-visible {
+  outline: 2px solid var(--bw-accent);
+  outline-offset: -2px;
+}
+
+.plugins-upload-menu .dropdown-item.is-unavailable small {
+  color: var(--bw-fg-2);
+  font-size: 0.75rem;
+  line-height: 1.35;
+}

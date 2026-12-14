@@ -39,6 +39,7 @@ from flask_login import LoginManager
 
 from app.models.plugin_catalog import CATALOG_MAX_AGE  # type: ignore
 from app.plugin_api import PluginApi, RetiredDB  # type: ignore
+from ui_data_fakes import MemoryUIData
 
 ROUTE_PATH = Path(__file__).resolve().parents[3] / "src" / "ui" / "app" / "routes" / "plugins.py"
 
@@ -85,7 +86,7 @@ def _cache(items=None, tag=TAG, sha=DIGEST, fetched_at=None):
 
 @pytest.fixture(scope="module")
 def route_module():
-    client, config, data = Mock(), Mock(), {}
+    client, config, data = Mock(), Mock(), MemoryUIData()
     dependencies = ModuleType("app.dependencies")
     dependencies.API_CLIENT = client
     dependencies.DATA = data
@@ -124,17 +125,6 @@ def ctx(route_module, monkeypatch):
     monkeypatch.setenv("USE_PLUGIN_CATALOG", "yes")
     data["TO_FLASH"] = []
     data["PLUGIN_CATALOG"] = _cache()
-    # `DATA` here is a plain dict; the product's UIData persists on write. The route only uses
-    # dict semantics plus `load_from_file`, so a no-op stub is faithful enough.
-    data_obj = data
-
-    class _Data(dict):
-        def load_from_file(self):
-            pass
-
-    holder = _Data(data_obj)
-    holder.load_from_file = lambda: None
-    monkeypatch.setattr(module, "DATA", holder)
 
     client.readonly = False
     client.get_metadata.return_value = {"version": "1.7.0"}
@@ -166,7 +156,7 @@ def ctx(route_module, monkeypatch):
 
     with app.test_request_context():
         pass
-    return SimpleNamespace(app=app, module=module, client=client, config=config, data=holder, uploads=uploads, user=admin, session_flashes=[])
+    return SimpleNamespace(app=app, module=module, client=client, config=config, data=data, uploads=uploads, user=admin, session_flashes=[])
 
 
 def _post(ctx, **form):

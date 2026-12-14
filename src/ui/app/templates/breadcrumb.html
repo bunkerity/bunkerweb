@@ -2,6 +2,26 @@
     <ol class="breadcrumb breadcrumb-style1 mb-0">
         <!-- prettier-ignore -->
         {% with breadcrumbs = request.path.split("/") %}
+            {# The root is the name of the sidebar group the page sits in (design `app.js` menuGroupOf).
+               Keyed on the FIRST path segment, which is the sidebar endpoint; this is the same grouping
+               as `menu.html`'s `menu_groups`, pinned against it by `tests/unit/ui/test_menu_groups.py`.
+               A segment the sidebar does not know (an extra or plugin page) gets no root rather than a
+               guessed one. A group has no page of its own, so the root is plain text, not a link, and
+               `common.js` (which reads anchors only) leaves the tab title as it was. #}
+            {% set breadcrumb_groups = {
+                "home": "overview", "instances": "overview", "global-settings": "overview", "services": "overview", "bans": "overview",
+                "reports": "overview", "threatmap": "overview", "crowdsec": "overview",
+                "groups": "configure", "workflows": "configure", "plugins": "configure", "plugin-usage": "configure", "configs": "configure", "redirects": "configure",
+                "upstreams": "configure", "templates": "configure", "certificates": "configure",
+                "jobs": "operate", "logs": "operate", "cache": "operate", "web-cache": "operate", "timings": "operate",
+                "profile": "system", "pro": "system", "support": "system", "about": "system", "whats-new": "system",
+            } %}
+            {% set breadcrumb_root = breadcrumb_groups.get(breadcrumbs[1] if breadcrumbs | length > 1 else "") %}
+            {% if breadcrumb_root %}
+                <li class="breadcrumb-item">
+                    <span>{{ _("navigation." ~ breadcrumb_root) }}</span>
+                </li>
+            {% endif %}
             {% set breadcrumbs_ns = namespace(working_url="") %}
             {% for breadcrumb in breadcrumbs %}
                 {% set breadcrumb_prefix = "" %}

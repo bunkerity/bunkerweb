@@ -1,0 +1,494 @@
+/* Plugins usage (design plugin-usage.js and plugin-usage-global.js, `.pu-*`): a plugin list, and per plugin a table of
+   the services that use it, paged by the server. Logical properties only, so ar/ur mirror it with no rtl/ twin (like
+   service-new.css). Colours come from the tokens (--bw-*, --bs-*), so light, dark and the high-contrast palette need no
+   rule of their own: text is --bw-fg-1 or --bw-fg-2, and a state is always an icon plus a word, never a colour alone. */
+
+.pu-lead {
+  margin: 0 0 16px;
+  color: var(--bw-fg-2);
+}
+.pu-muted {
+  color: var(--bw-fg-2);
+}
+
+/* ---- Tabs (links, so they work without a script) ---- */
+.pu-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0 0 16px;
+  border-block-end: 1px solid var(--bw-border);
+}
+.pu-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-block-end: -1px;
+  padding: 8px 14px;
+  border: 1px solid transparent;
+  border-start-start-radius: 8px;
+  border-start-end-radius: 8px;
+  color: var(--bw-fg-2);
+  text-decoration: none;
+}
+.pu-tab:hover {
+  color: var(--bw-fg-1);
+}
+.pu-tab.active {
+  border-color: var(--bw-border);
+  border-block-end-color: var(--bw-bg-card);
+  background: var(--bw-bg-card);
+  color: var(--bs-primary);
+  font-weight: 600;
+}
+.pu-tab:focus-visible,
+.pu-sort:focus-visible,
+.pu-rail-item:focus-visible,
+.pu-stat.is-link:focus-visible,
+.pu-adv > summary:focus-visible {
+  outline: 2px solid var(--bs-primary);
+  outline-offset: 2px;
+}
+
+/* ---- Badges ---- */
+.pu-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border: 1px solid var(--bw-border);
+  border-radius: 999px;
+  background: var(--bw-bg-card);
+  color: var(--bw-fg-1);
+  font-size: 0.75rem;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.pu-badge.is-over {
+  border-color: var(--bs-warning);
+}
+.pu-badge.is-over .bx {
+  color: var(--bs-warning);
+}
+.pu-badge.is-inherit .bx,
+.pu-badge.is-global .bx {
+  color: var(--bs-primary);
+}
+.pu-badge.is-own .bx,
+.pu-badge.is-on .bx {
+  color: var(--bw-fg-2);
+}
+.pu-badge.is-draft {
+  margin-inline-start: 6px;
+  color: var(--bw-fg-2);
+}
+.pu-set {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+/* ---- Layout: plugin list beside the content, stacked on a narrow screen ---- */
+.pu-layout {
+  display: grid;
+  grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.pu-main {
+  min-width: 0;
+}
+
+/* ---- Plugin list (PL-7) ---- */
+.pu-rail {
+  position: sticky;
+  inset-block-start: 16px;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 32px);
+  border: 1px solid var(--bw-border);
+  border-radius: 12px;
+  background: var(--bw-bg-card);
+  overflow: hidden;
+}
+.pu-rail-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px;
+  border-block-end: 1px solid var(--bw-border);
+}
+.pu-rail-title {
+  margin: 0;
+  font-size: 1rem;
+}
+.pu-rail-count {
+  margin-inline-start: auto;
+}
+.pu-rail-search {
+  padding: 10px 12px;
+}
+.pu-rail-items {
+  flex: 1 1 auto;
+  margin: 0;
+  padding: 0 6px 8px;
+  list-style: none;
+  overflow-y: auto;
+}
+.pu-rail-items > li[hidden] {
+  display: none;
+}
+.pu-rail-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-inline-start: 3px solid transparent;
+  border-radius: 8px;
+  color: var(--bw-fg-1);
+  text-decoration: none;
+}
+.pu-rail-item:hover {
+  background: var(--bw-bg-hover, rgba(127, 127, 127, 0.12));
+}
+.pu-rail-item.active {
+  background: var(--bw-bg-hover, rgba(127, 127, 127, 0.12));
+  border-inline-start-color: var(--bs-primary);
+}
+.pu-rail-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.pu-rail-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pu-rail-sub {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.pu-rail-empty {
+  margin: 0;
+  padding: 12px 14px;
+  color: var(--bw-fg-2);
+}
+.pu-rail-empty[hidden] {
+  display: none;
+}
+.pu-dot {
+  flex: 0 0 auto;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--bs-success);
+  border-radius: 50%;
+  background: var(--bs-success);
+}
+.pu-dot.is-off {
+  border-color: var(--bs-danger);
+  background: transparent;
+}
+.pu-dot.is-always {
+  border-color: var(--bs-info);
+  background: var(--bs-info);
+}
+
+/* ---- Head of the selected plugin ---- */
+.pu-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-block-end: 16px;
+  padding: 16px;
+}
+.pu-head-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background: var(--bw-bg-hover, rgba(127, 127, 127, 0.12));
+  font-size: 1.5rem;
+}
+.pu-head-text {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+.pu-head-text h2 {
+  margin: 0 0 4px;
+  font-size: 1.25rem;
+}
+.pu-head-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* ---- Stat tiles ---- */
+.pu-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px;
+  margin-block-end: 16px;
+}
+.pu-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+  border: 1px solid var(--bw-border);
+  border-radius: 12px;
+  background: var(--bw-bg-card);
+  color: var(--bw-fg-1);
+  text-decoration: none;
+}
+.pu-stat.is-link:hover {
+  border-color: var(--bs-primary);
+}
+.pu-stat.is-link.active {
+  border-color: var(--bs-primary);
+  box-shadow: inset 0 0 0 1px var(--bs-primary);
+}
+.pu-stat-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--bw-fg-2);
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.pu-stat-value {
+  font-size: 1.75rem;
+  line-height: 1.2;
+}
+.pu-stat-cap {
+  color: var(--bw-fg-2);
+  font-size: 0.8rem;
+}
+
+.pu-legend {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-block-end: 16px;
+  padding: 10px 14px;
+  border: 1px solid var(--bw-border);
+  border-radius: 10px;
+  background: var(--bw-bg-card);
+}
+.pu-legend > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+/* ---- Table card ---- */
+.pu-card {
+  padding: 0;
+  overflow: hidden;
+}
+.pu-card-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  border-block-end: 1px solid var(--bw-border);
+}
+.pu-card-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+.pu-card-title {
+  margin: 0;
+  font-size: 1rem;
+}
+.pu-card-sub {
+  color: var(--bw-fg-2);
+  font-size: 0.8rem;
+}
+.pu-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 16px;
+  border-block-end: 1px solid var(--bw-border);
+}
+.pu-search {
+  position: relative;
+  flex: 1 1 220px;
+  max-inline-size: 360px;
+}
+.pu-search > .bx {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 10px;
+  transform: translateY(-50%);
+  color: var(--bw-fg-2);
+}
+.pu-search > input {
+  padding-inline-start: 32px;
+}
+.pu-adv > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  list-style: none;
+  cursor: pointer;
+}
+.pu-adv > summary::-webkit-details-marker {
+  display: none;
+}
+.pu-count {
+  margin-inline-start: 4px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--bs-primary);
+  color: var(--bs-white, #fff);
+  font-size: 0.7rem;
+}
+.pu-adv-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  margin-block-start: 10px;
+  padding: 12px;
+  border: 1px solid var(--bw-border);
+  border-radius: 10px;
+}
+.pu-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 160px;
+  font-size: 0.8rem;
+}
+.pu-adv-actions {
+  display: flex;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+.pu-table-wrap {
+  overflow-x: auto;
+}
+.pu-table {
+  margin: 0;
+}
+.pu-table th {
+  white-space: nowrap;
+}
+.pu-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: inherit;
+  text-decoration: none;
+}
+.pu-svc {
+  font-family: var(--bs-font-monospace, monospace);
+}
+.pu-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.pu-tpl {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.pu-actions-col {
+  inline-size: 1%;
+  white-space: nowrap;
+}
+.pu-row-actions {
+  display: flex;
+  gap: 4px;
+  justify-content: flex-end;
+}
+.pu-empty {
+  padding: 28px 16px;
+  text-align: center;
+  color: var(--bw-fg-2);
+}
+.pu-empty > .bx {
+  font-size: 1.5rem;
+}
+.pu-empty > p {
+  margin: 4px 0 0;
+}
+
+/* ---- Footer: range, rows per page, pager ---- */
+.pu-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  border-block-start: 1px solid var(--bw-border);
+  color: var(--bw-fg-2);
+}
+.pu-foot-range {
+  flex: 1 1 auto;
+}
+.pu-per-page {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.pu-per-page select {
+  inline-size: auto;
+}
+.pu-pager {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+@media (max-width: 991.98px) {
+  .pu-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pu-rail {
+    position: static;
+    max-height: 320px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pu-tab,
+  .pu-stat,
+  .pu-rail-item {
+    transition: none;
+  }
+}
+
+/* A state is already an icon plus a word; in forced colours the dot and the active marks keep a visible edge. */
+@media (forced-colors: active) {
+  .pu-dot {
+    forced-color-adjust: none;
+    border-color: CanvasText;
+    background: CanvasText;
+  }
+  .pu-dot.is-off {
+    background: Canvas;
+  }
+  .pu-rail-item.active,
+  .pu-stat.is-link.active {
+    outline: 2px solid Highlight;
+  }
+  .pu-badge {
+    border-color: CanvasText;
+  }
+}

@@ -63,13 +63,9 @@ def test_refresh_stores_only_the_plugins_that_do_not_exist_yet(route_module, mon
     client.readonly = False
     client.upload_plugins.return_value = {"created": [], "errors": []}
     uploaded = {"plug-a", "plug-b", "plug-c"}
-    staging = tmp_path / "ui"
-    staging.mkdir()
-    for plugin_id in sorted(uploaded):
-        (staging / f"{plugin_id}.zip").write_bytes(_zip(plugin_id))
     flashed = []
     tasks = []
-    monkeypatch.setattr(module, "current_user", SimpleNamespace(admin=True))
+    monkeypatch.setattr(module, "current_user", SimpleNamespace(admin=True, get_id=lambda: "admin"))
     monkeypatch.setattr(module, "TMP_DIR", tmp_path)
     monkeypatch.setattr(module, "translated", lambda key, **variables: "", raising=False)
     monkeypatch.setattr(module, "wait_applying", lambda *a, **k: None)
@@ -81,6 +77,12 @@ def test_refresh_stores_only_the_plugins_that_do_not_exist_yet(route_module, mon
     app.secret_key = "test"
     app.add_url_rule("/loading", "loading", lambda: "")
     app.add_url_rule("/plugins", "plugins.plugins_page", lambda: "")
+
+    with app.test_request_context("/plugins/upload"):
+        staging = module._pending_upload_dir()
+    staging.mkdir(parents=True)
+    for plugin_id in sorted(uploaded):
+        (staging / f"{plugin_id}.zip").write_bytes(_zip(plugin_id))
 
     with app.test_request_context("/plugins/refresh", method="POST", data={"csrf_token": "x"}):
         module.plugins_refresh.__wrapped__()

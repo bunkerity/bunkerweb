@@ -50,7 +50,7 @@ def route_module():
 def test_a_non_archive_is_refused_with_a_reason_not_a_500(route_module, monkeypatch, tmp_path, file_name):
     module, client = route_module
     client.readonly = False
-    monkeypatch.setattr(module, "current_user", SimpleNamespace(admin=True))
+    monkeypatch.setattr(module, "current_user", SimpleNamespace(admin=True, get_id=lambda: "admin"))
     monkeypatch.setattr(module, "TMP_DIR", tmp_path)
     monkeypatch.setattr(module, "translated", lambda key, **variables: f"<{key}>", raising=False)
     app = Flask(__name__)
@@ -75,7 +75,7 @@ def test_an_archive_past_the_expansion_budget_is_refused_not_a_500(route_module,
 
     module, client = route_module
     client.readonly = False
-    monkeypatch.setattr(module, "current_user", SimpleNamespace(admin=True))
+    monkeypatch.setattr(module, "current_user", SimpleNamespace(admin=True, get_id=lambda: "admin"))
     monkeypatch.setattr(module, "TMP_DIR", tmp_path)
     monkeypatch.setattr(module, "translated", lambda key, **variables: f"<{key}>", raising=False)
     monkeypatch.setattr(common_utils, "MAX_ARCHIVE_EXTRACTED_BYTES", 1024)

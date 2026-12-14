@@ -9,12 +9,14 @@
 {% from "components/empty-state.html" import empty_state %}
 {# Tier chip (kit .bw-tier, app.css:5593): an icon-only round chip. The type label stays in the DOM as
    visually hidden text (the accessible name) and the tooltip carries the longer "CORE plugin" form.
-   Core is neutral, PRO is green, community (and `ui`) is muted. #}
+   Core is neutral, PRO is green, community (`ui`, installed through the UI or the catalogue) is muted,
+   external (`external`, mounted or EXTERNAL_PLUGIN_URLS) is amber. #}
 {% macro tier_chip(tier) -%}
     {%- set meta = {
         "core": ("bx-cube", "", "plugin.type.core", "plugins.tier.core"),
         "pro": ("bx-crown", " green", "plugin.type.pro", "plugins.tier.pro"),
         "community": ("bx-group", " muted", "plugins.marketplace.tab_community", "plugins.tier.community"),
+        "external": ("bx-link-external", " ext", "plugin.type.external", "plugins.tier.external"),
     }[tier] -%}
     <span class="tag-chip{{ meta[1] }} bw-tier is-icon"
           data-tier-chip="{{ tier }}"
@@ -29,6 +31,9 @@
     <link rel="stylesheet"
           href="{{ url_for('static', filename='css/pages/plugins.css') }}"
           nonce="{{ style_nonce }}" />
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/pages/plugins-overview.css') }}"
+          nonce="{{ style_nonce }}" />
 {% endblock %}
 {% block content %}
     <input type="hidden" id="csrf_token" value="{{ csrf_token() }}" />
@@ -40,17 +45,67 @@
                       breadcrumb=[("Configure", "navigation.configure", none),
                                   ("Plugins", "navigation.plugins", none)]) %}
         {% if not is_readonly and user_admin %}
-            {{ button(id="open-add-plugins", label="Add plugin(s)", i18n_key="button.add_plugin_plural", variant="primary", size="sm", icon="bx-plus", modal_target="modal-add-plugins") }}
+            {# One Upload button, a menu of sources (kit openPluginUploadMenu, page-actions.js:328).
+               "From a file" opens the drop zone below, whose request is unchanged. "From a URL" is
+               drawn greyed and wired to nothing: installing from a URL needs a server-side fetch
+               with SSRF guards that does not exist yet. It stays focusable (aria-disabled, not
+               `disabled`) so a keyboard user hears the reason. #}
+            <div class="dropdown plugins-upload">
+                <button type="button"
+                        id="plugins-upload-btn"
+                        class="btn btn-outline-secondary btn-sm dropdown-toggle"
+                        data-bs-toggle="dropdown"
+                        aria-haspopup="menu"
+                        aria-expanded="false">
+                    <i class="bx bx-upload me-1" aria-hidden="true"></i><span>{{ _("plugins.upload.menu") }}</span>
+                </button>
+                <ul id="plugins-upload-menu"
+                    class="dropdown-menu dropdown-menu-end plugins-upload-menu"
+                    role="menu"
+                    aria-label="{{ _('plugins.upload.menu_label') }}"
+                    aria-labelledby="plugins-upload-btn">
+                    <li role="presentation">
+                        <button type="button"
+                                id="open-add-plugins"
+                                class="dropdown-item"
+                                role="menuitem"
+                                data-bs-toggle="modal"
+                                data-bs-target="#modal-add-plugins">
+                            <i class="bx bx-file me-2" aria-hidden="true"></i><span>{{ _("plugins.upload.from_file") }}</span>
+                        </button>
+                    </li>
+                    <li role="presentation">
+                        <button type="button"
+                                class="dropdown-item is-unavailable"
+                                role="menuitem"
+                                aria-disabled="true"
+                                aria-describedby="plugins-upload-url-why"
+                                data-plugins-upload-url>
+                            <i class="bx bx-link me-2" aria-hidden="true"></i>
+                            <span class="plugins-upload-text">
+                                <span>{{ _("plugins.upload.from_url") }}</span>
+                                <small id="plugins-upload-url-why">{{ _("plugins.upload.url_unavailable") }}</small>
+                            </span>
+                        </button>
+                    </li>
+                </ul>
+            </div>
+        {% endif %}
+        {% if catalog_enabled and catalog_available %}
+            {{ button(id="plugins-browse-marketplace", label="Browse marketplace", i18n_key="plugins.upload.browse_marketplace", variant="primary", size="sm", icon="bx-store", tag="a", href="#plugin-catalog-grid") }}
         {% endif %}
     {% endcall %}
     <!-- Filters -->
-    <div class="plugin-toolbar d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+    {# Search on the tab row, the tab line running under both (kit puTools=line, app.css:7616-7619). #}
+    <div class="plugin-toolbar d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4"
+         id="plugin-toolbar">
         {% set filters = [
             ("all", "All", "plugins.marketplace.tab_all"),
             ("enabled", "Enabled", "plugins.marketplace.tab_enabled"),
             ("disabled", "Disabled", "plugins.marketplace.tab_disabled"),
             ("core", "Core", "plugin.type.core"),
             ("community", "Community", "plugins.marketplace.tab_community"),
+            ("external", "External", "plugin.type.external"),
             ("pro", "PRO", "plugin.type.pro"),
         ] %}
         {% if catalog_enabled and catalog_available %}
@@ -83,15 +138,15 @@
                 {% endfor %}
             </select>
         </div>
-        <div class="plugin-search-wrap" style="min-width: 240px">
-            {{ search(id="plugin-search", placeholder="Search plugins...", i18n_key="plugins.marketplace.search", variant="merge") }}
+        <div class="plugin-search-wrap">
+            {{ search(id="plugin-search", placeholder="Search plugins...", i18n_key="plugins.marketplace.search", classes="plugin-search") }}
         </div>
     </div>
     <!-- Grid -->
     <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 row-cols-xl-4 g-3" id="plugin-grid">
         {% for plugin, plugin_data in plugins.items() if plugin_data %}
             {% set ptype = plugin_data.get('type', 'core') %}
-            {% set tier = 'core' if ptype == 'core' else ('pro' if ptype == 'pro' else 'community') %}
+            {% set tier = ptype if ptype in ('core', 'pro', 'external') else 'community' %}
             {% set pname = plugin_text(plugin, 'meta.name', plugin_data.get('name', plugin)) %}
             {% set pdescription = plugin_text(plugin, 'meta.description', plugin_data.get('description', '')) %}
             {% set pmethod = plugin_data.get('method', 'manual') %}

@@ -1,20 +1,21 @@
-from contextlib import suppress
+from contextlib import ExitStack, suppress
 from html import escape
 from importlib.util import module_from_spec, spec_from_file_location
 from io import BytesIO
 from json import JSONDecodeError, loads as json_loads
 from os import listdir
-from os.path import basename, dirname, isabs, join, sep
+from os.path import basename, dirname, join, sep
 from pathlib import Path
 from shutil import move, rmtree
 from sys import modules as sys_modules, path as sys_path
 from tarfile import CompressionError, HeaderError, ReadError, TarError, open as tar_open
+from tempfile import TemporaryDirectory
 from time import time
 from typing import List, Optional, Tuple, Union
 from uuid import uuid4
 from zipfile import BadZipFile, ZipFile
 
-from flask import Blueprint, Response, current_app, g, jsonify, redirect, render_template, request, url_for
+from flask import Blueprint, Response, current_app, g, jsonify, redirect, render_template, request, session, url_for
 from flask_login import current_user, login_required
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 from werkzeug.routing import BuildError
@@ -79,10 +80,6 @@ STATIC_PLUGIN_ICONS = frozenset(p.name for p in _ICON_DIR.glob("*.svg"))
 @plugins.route("/plugins", methods=["GET"])
 @login_required
 def plugins_page():
-    tmp_ui_path = TMP_DIR.joinpath("ui")
-    # Remove everything in the tmp folder
-    rmtree(tmp_ui_path, ignore_errors=True)
-    tmp_ui_path.mkdir(parents=True, exist_ok=True)
     # `plugins`/`config` come from the global before_request context; pass the manifest-driven
     # activation map the marketplace grid needs to tell a locked "always on" core plugin from one
     # whose state it merely reports. Since S5 the grid writes no activation at all -- a core card
@@ -351,15 +348,6 @@ def get_plugin_path(plugin_id: str) -> Optional[Path]:
     return None
 
 
-def in_scratch_dir(path: Path) -> bool:
-    """True only for a directory under the UI scratch dir, i.e. one extracted from the API blob.
-
-    Every cleanup `rmtree` is gated on this, never on "not an external/PRO plugin path": a core
-    plugin is on disk under neither, and its own directory would be deleted.
-    """
-    return path.resolve().is_relative_to(TMP_DIR.resolve())
-
-
 def run_action(plugin: str, function_name: str = "", *, tmp_dir: Optional[Path] = None) -> Union[dict, Response]:
     message = ""
 
@@ -380,26 +368,23 @@ def run_action(plugin: str, function_name: str = "", *, tmp_dir: Optional[Path] 
             if not page:
                 return {"status": "ko", "code": 404, "message": "The plugin does not have a page"}
 
-            try:
-                # Extract from API blob
-                tmp_dir = TMP_DIR.joinpath("ui", "action", str(uuid4()))
-                tmp_dir.mkdir(parents=True, exist_ok=True)
+            # The scratch directory belongs to this call alone and goes away with it.
+            with TemporaryDirectory(dir=TMP_DIR) as scratch:
+                try:
+                    with tar_open(fileobj=BytesIO(page), mode="r:gz") as tar:
+                        # Validate all members before extracting any
+                        scratch_resolved = Path(scratch).resolve()
+                        for member in tar.getmembers():
+                            if member.name.startswith("/") or ".." in Path(member.name).parts:
+                                return {"status": "ko", "code": 400, "message": "Invalid file path"}
+                            if not Path(scratch, member.name).resolve().is_relative_to(scratch_resolved):
+                                return {"status": "ko", "code": 400, "message": "Invalid file path"}
 
-                with tar_open(fileobj=BytesIO(page), mode="r:gz") as tar:
-                    # Validate all members before extracting any
-                    tmp_dir_resolved = tmp_dir.resolve()
-                    for member in tar.getmembers():
-                        if member.name.startswith("/") or ".." in Path(member.name).parts:
-                            return {"status": "ko", "code": 400, "message": "Invalid file path"}
-                        if not tmp_dir.joinpath(member.name).resolve().is_relative_to(tmp_dir_resolved):
-                            return {"status": "ko", "code": 400, "message": "Invalid file path"}
-
-                    safe_tar_extractall(tar, tmp_dir)
-
-                tmp_dir = tmp_dir.joinpath("ui")
-            except BaseException as e:
-                LOGGER.error(f"An error occurred while extracting the plugin: {e}")
-                return {"status": "ko", "code": 500, "message": "An error occurred while extracting the plugin, see logs for more details"}
+                        safe_tar_extractall(tar, scratch)
+                except BaseException as e:
+                    LOGGER.error(f"An error occurred while extracting the plugin: {e}")
+                    return {"status": "ko", "code": 500, "message": "An error occurred while extracting the plugin, see logs for more details"}
+                return run_action(plugin, function_name, tmp_dir=Path(scratch, "ui"))
 
     action_file = tmp_dir.joinpath("actions.py")
     if not action_file.is_file():
@@ -436,9 +421,6 @@ def run_action(plugin: str, function_name: str = "", *, tmp_dir: Optional[Path] 
         if tmp_dir.as_posix() in sys_path:
             sys_path.remove(tmp_dir.as_posix())
         sys_modules.pop(module_name, None)
-        if function_name != "pre_render" and in_scratch_dir(tmp_dir):
-            rmtree(tmp_dir, ignore_errors=True)
-            TMP_DIR.joinpath("ui").mkdir(parents=True, exist_ok=True)
 
         LOGGER.error(f"An error occurred while importing the plugin: {e}")
         return {"status": "ko", "code": 500, "message": "An error occurred while importing the plugin, see logs for more details"}
@@ -486,11 +468,6 @@ def run_action(plugin: str, function_name: str = "", *, tmp_dir: Optional[Path] 
             sys_path.remove(tmp_dir.as_posix())
         sys_modules.pop(module_name, None)
 
-        # Only clean up what was extracted to the scratch dir, never a plugin directory on disk
-        if function_name != "pre_render" and in_scratch_dir(tmp_dir):
-            rmtree(tmp_dir, ignore_errors=True)
-            TMP_DIR.joinpath("ui").mkdir(parents=True, exist_ok=True)
-
     if message:
         LOGGER.error(message + (f": {exception}" if exception else ""))
     if message or not isinstance(res, dict) and not res:
@@ -506,6 +483,12 @@ def run_action(plugin: str, function_name: str = "", *, tmp_dir: Optional[Path] 
     return {"status": "ok", "code": 200, "data": res}
 
 
+def _pending_upload_dir() -> Path:
+    """Uploads waiting for `/plugins/refresh`, kept apart for every administrator login."""
+    owner = bytes_hash(f"{current_user.get_id()}:{session.get('session_id', '')}", algorithm="sha256")
+    return TMP_DIR / "ui" / ".bw-uploads" / owner
+
+
 @plugins.route("/plugins/refresh", methods=["POST"])
 @login_required
 def plugins_refresh():
@@ -517,7 +500,7 @@ def plugins_refresh():
             translated("plugins.flash.plugin_management_restricted_administrators") or "Plugin management is restricted to administrators", "plugins"
         )
 
-    tmp_ui_path = TMP_DIR.joinpath("ui")
+    tmp_ui_path = _pending_upload_dir()
 
     invalid = verify_data_in_form(
         data={"csrf_token": None},
@@ -529,7 +512,7 @@ def plugins_refresh():
         return invalid
 
     # Upload plugins
-    if not tmp_ui_path.exists() or not listdir(str(tmp_ui_path)):
+    if not tmp_ui_path.is_dir() or not any(path.is_file() for path in tmp_ui_path.iterdir()):
         return handle_error(
             translated("plugins.flash.please_upload_new_plugins_reload_plugins") or "Please upload new plugins to reload plugins", "plugins", True
         )
@@ -540,20 +523,29 @@ def plugins_refresh():
     new_plugins = []
     new_plugins_ids = []
 
-    for file in listdir(str(tmp_ui_path)):
-        if not tmp_ui_path.joinpath(file).is_file():
-            continue
+    # Every archive is claimed (moved out of the pending folder) and unpacked in this scratch directory,
+    # which goes away with the request: nothing else ever empties the pending folder.
+    scratch = TemporaryDirectory(dir=tmp_ui_path)
+
+    for index, pending in enumerate(sorted(path for path in tmp_ui_path.iterdir() if path.is_file())):
+        file = pending.name
+        claimed = Path(scratch.name, str(index))
+        claimed.mkdir()
+        try:
+            pending.rename(claimed / file)
+        except FileNotFoundError:
+            continue  # Another refresh claimed the upload.
 
         files_count += 1
         folder_name = ""
         temp_folder_name = file.split(".")[0]
-        temp_folder_path = tmp_ui_path.joinpath(temp_folder_name)
+        temp_folder_path = claimed / "unpacked"
         is_dir = False
 
         try:
             if file.endswith(".zip"):
                 try:
-                    with ZipFile(str(tmp_ui_path.joinpath(file))) as zip_file:
+                    with ZipFile(str(claimed / file)) as zip_file:
                         try:
                             zip_file.getinfo("plugin.json")
                         except KeyError:
@@ -573,7 +565,7 @@ def plugins_refresh():
                     )
             else:
                 try:
-                    with tar_open(str(tmp_ui_path.joinpath(file)), errorlevel=2) as tar_file:
+                    with tar_open(str(claimed / file), errorlevel=2) as tar_file:
                         try:
                             tar_file.getmember("plugin.json")
                         except KeyError:
@@ -664,7 +656,7 @@ def plugins_refresh():
                 )
                 raise Exception
 
-            plugin_content = create_plugin_tar_gz(temp_folder_path, arc_root=temp_folder_name)
+            plugin_content = create_plugin_tar_gz(temp_folder_path, arc_root=folder_name)
             value = plugin_content.getvalue()
 
             new_plugins.append(
@@ -738,6 +730,8 @@ def plugins_refresh():
         except Exception as e:
             errors += 1
             flash_from_task(DATA, {"content": str(e), "type": "error", "save": False})
+
+    scratch.cleanup()
 
     if errors >= files_count:
         return redirect(url_for("loading", next=url_for("plugins.plugins_page")))
@@ -824,9 +818,17 @@ def upload_plugin():
     if not request.files:
         return {"status": "ko"}, 400
 
-    tmp_ui_path = TMP_DIR.joinpath("ui")
+    tmp_ui_path = _pending_upload_dir()
+    tmp_ui_path.mkdir(parents=True, exist_ok=True)
 
-    for uploaded_file in request.files.values():
+    # Bundles are unpacked and files are written here first, then moved into the pending folder whole.
+    with TemporaryDirectory(dir=tmp_ui_path) as scratch:
+        return _store_uploads(tmp_ui_path, Path(scratch))
+
+
+def _store_uploads(tmp_ui_path: Path, scratch: Path):
+    for index, uploaded_file in enumerate(request.files.values()):
+        unpacked = scratch / f"{index}-bundle"
         if not uploaded_file.filename:
             return {"status": "ko"}, 422
 
@@ -849,10 +851,10 @@ def upload_plugin():
                                 plugins.append(basename(dirname(file)))
                         if len(plugins) > 1:
                             for file in zip_file.namelist():
-                                if isabs(file) or ".." in file:
+                                if Path(file).is_absolute() or ".." in file:
                                     return {"status": "ko"}, 422
 
-                            safe_zip_extractall(zip_file, str(tmp_ui_path) + "/")
+                            safe_zip_extractall(zip_file, unpacked)
                 else:
                     with tar_open(fileobj=plugin_file) as tar_file:
                         for file in tar_file.getnames():
@@ -860,15 +862,17 @@ def upload_plugin():
                                 plugins.append(basename(dirname(file)))
                         if len(plugins) > 1:
                             for member in tar_file.getmembers():
-                                if isabs(member.name) or ".." in member.name:
+                                if Path(member.name).is_absolute() or ".." in member.name:
                                     return {"status": "ko"}, 422
 
-                            safe_tar_extractall(tar_file, str(tmp_ui_path) + "/")
+                            safe_tar_extractall(tar_file, unpacked)
 
                 if len(plugins) <= 1:
                     plugin_file.seek(0, 0)
                     # deepcode ignore PT: The folder name is being sanitized before
-                    tmp_ui_path.joinpath(file_name).write_bytes(plugin_file.read())
+                    staged = scratch / f"{index}-pending"
+                    staged.write_bytes(plugin_file.read())
+                    staged.replace(tmp_ui_path / file_name)
                     return {"status": "ok"}, 201
         except (BadZipFile, TarError, EOFError, ValueError) as exc:  # ValueError: safe_*_extractall refusals
             LOGGER.warning(f"Refused the uploaded plugin archive {file_name!r}: {exc}")
@@ -876,15 +880,14 @@ def upload_plugin():
             return {"status": "ko", "message": message}, 422
 
         for plugin in plugins:
-            if tmp_ui_path.joinpath(folder_name, plugin).exists():
+            if unpacked.joinpath(folder_name, plugin).exists():
                 with BytesIO() as tgz:
                     with tar_open(mode="w:gz", fileobj=tgz, dereference=True, compresslevel=3) as tf:
-                        tf.add(str(tmp_ui_path.joinpath(folder_name, plugin)), arcname=plugin)
+                        tf.add(str(unpacked.joinpath(folder_name, plugin)), arcname=plugin)
                     tgz.seek(0, 0)
-                    tmp_ui_path.joinpath(f"{plugin}.tar.gz").write_bytes(tgz.read())
-
-    # deepcode ignore PT: The folder name is being sanitized before
-    rmtree(tmp_ui_path.joinpath(folder_name), ignore_errors=True)
+                    staged = scratch / f"{index}-pending"
+                    staged.write_bytes(tgz.read())
+                    staged.replace(tmp_ui_path / f"{plugin}.tar.gz")
 
     return {"status": "ok"}, 201
 
@@ -1238,8 +1241,12 @@ def update_catalog_plugin():
 @plugins.route("/plugins/<string:plugin>", methods=["GET", "POST"])
 @login_required
 def custom_plugin_page(plugin: str):
-    rmtree(TMP_DIR.joinpath("ui", "page"), ignore_errors=True)
+    # The page extracted from the API blob lives in a scratch directory that goes away with the request.
+    with ExitStack() as cleanup:
+        return _custom_plugin_page(plugin, cleanup)
 
+
+def _custom_plugin_page(plugin: str, cleanup: ExitStack):
     if not PLUGIN_NAME_RX.match(plugin):
         return handle_error(
             translated("plugins.flash.invalid_plugin_id_must_between_4")
@@ -1345,8 +1352,7 @@ def custom_plugin_page(plugin: str):
                 return error_message("The plugin does not have a page"), 404
 
             # Extract from API blob to temporary location
-            tmp_page_dir = TMP_DIR.joinpath("ui", "page", str(uuid4()))
-            tmp_page_dir.mkdir(parents=True, exist_ok=True)
+            tmp_page_dir = Path(cleanup.enter_context(TemporaryDirectory(dir=TMP_DIR)))
 
             with tar_open(fileobj=BytesIO(page), mode="r:gz") as tar:
                 # Validate all members before extracting any
@@ -1366,10 +1372,6 @@ def custom_plugin_page(plugin: str):
         # send the user to their dedicated page when it is registered instead of
         # rendering an empty (previously misleading) embedded page
         if not (tmp_page_dir / "template.html").is_file() and not (tmp_page_dir / "actions.py").is_file():
-            # Only ever delete DB-blob extractions, never a permanent plugin directory
-            if in_scratch_dir(tmp_page_dir):
-                rmtree(tmp_page_dir.parent, ignore_errors=True)
-
             try:
                 return redirect(url_for(f"{plugin}.{plugin}_page"))
             except BuildError:
@@ -1420,9 +1422,5 @@ def custom_plugin_page(plugin: str):
             except BaseException:
                 LOGGER.exception("An error occurred while rendering the plugin page")
                 plugin_page = '<div class="mt-2 mb-2 alert alert-danger text-center" role="alert">An error occurred while rendering the plugin page<br/>See logs for more details</div>'
-
-            # Clean up temporary directories if extracted from database
-            if in_scratch_dir(tmp_page_dir):
-                rmtree(tmp_page_dir.parent, ignore_errors=True)
 
     return render_template("plugin_page.html", plugin_page=plugin_page, plugin=plugin_data, is_used=is_used, is_metrics=is_metrics_on, pre_render=pre_render)

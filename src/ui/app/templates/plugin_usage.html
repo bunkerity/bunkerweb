@@ -1,0 +1,524 @@
+{% extends "dashboard.html" %}
+{% from "components/page-head.html" import page_head %}
+{% from "components/badge.html" import badge %}
+{% from "components/alert.html" import alert %}
+{# Plugins usage: which services use a plugin, and whether each follows the global values or holds its own.
+   Everything here is rendered by the server and navigated with ordinary links and one GET form, so the page works
+   without a script and a service list of any length is paged in `routes/plugin_usage.py`, never in the browser.
+   The script only adds the plugin list's search and arrow keys, and submits a filter as soon as it changes. #}
+{# Same chip as the Plugins overview (`tier_chip` in plugins.html): core is neutral, PRO green, community muted, external amber. #}
+{% macro tier_chip(tier, label=false) -%}
+    {%- set meta = {
+        "core": ("bx-cube", "", "plugin.type.core", "plugins.tier.core"),
+        "pro": ("bx-crown", " green", "plugin.type.pro", "plugins.tier.pro"),
+        "community": ("bx-group", " muted", "plugins.marketplace.tab_community", "plugins.tier.community"),
+        "external": ("bx-link-external", " ext", "plugin.type.external", "plugins.tier.external"),
+    }[tier] -%}
+    <span class="tag-chip{{ meta[1] }} bw-tier{% if not label %} is-icon{% endif %}"
+          data-tier-chip="{{ tier }}"
+          tabindex="0"
+          data-bs-toggle="tooltip"
+          data-bs-placement="top"
+          data-bs-original-title="{{ _(meta[3]) }}"><i class="bx {{ meta[0] }}" aria-hidden="true"></i><span class="bw-tier-l">{{ _(meta[2]) }}</span></span>
+{%- endmacro %}
+{% macro state_badge(on, classes="") -%}
+    {% if on %}
+        {{ badge(text="Enabled", i18n_key="plugins.marketplace.enabled", variant="success", icon="bx-check-circle", classes=classes) }}
+    {% else %}
+        {{ badge(text="Disabled", i18n_key="plugins.marketplace.disabled", variant="danger", icon="bx-minus-circle", classes=classes) }}
+    {% endif %}
+{%- endmacro %}
+{# A plugin's global state, as a badge. `always` is a plugin with no switch. #}
+{% macro global_state_badge(state, suffix=false) -%}
+    {% if state == "always" %}
+        {{ badge(text="Always on", i18n_key="plugins.marketplace.always_on_badge", variant="info", icon="bx-lock-alt") }}
+    {% elif state == "on" %}
+        {{ badge(text="Enabled", i18n_key=("plugin_usage.state.enabled_globally" if suffix else "plugins.marketplace.enabled"), variant="success", icon="bx-check-circle") }}
+    {% else %}
+        {{ badge(text="Disabled", i18n_key=("plugin_usage.state.disabled_globally" if suffix else "plugins.marketplace.disabled"), variant="danger", icon="bx-minus-circle") }}
+    {% endif %}
+{%- endmacro %}
+{# The overridden / inherit chip. Icon and word both, so the state never rests on colour alone. #}
+{% macro usage_badge(kind, count=none) -%}
+    {% if kind == "over" %}
+        <span class="pu-badge is-over"><i class="bx bx-git-branch" aria-hidden="true"></i>{% if count is none %}{{ _("plugin_usage.badge.overridden") }}{% else %}{{ count }}{% endif %}</span>
+    {% elif kind == "inherit" %}
+        <span class="pu-badge is-inherit"><i class="bx bx-globe" aria-hidden="true"></i>{% if count is none %}{{ _("plugin_usage.badge.inherit") }}{% else %}{{ count }}{% endif %}</span>
+    {% else %}
+        <span class="pu-badge is-global"><i class="bx bx-globe" aria-hidden="true"></i>{{ _("plugin_usage.badge.global") }}</span>
+    {% endif %}
+{%- endmacro %}
+{# A sortable column head: a real link, so the sort works with the keyboard and without a script. #}
+{% macro sort_th(key, label) -%}
+    {% set current = query.sort == key %}
+    <th scope="col"
+        aria-sort="{{ ('ascending' if query.dir == 'asc' else 'descending') if current else 'none' }}">
+        <a class="pu-sort"
+           href="{{ href(sort=key, dir=('desc' if current and query.dir == 'asc' else 'asc'), page=1) }}">{{ label }}<i class="bx {{ ('bx-chevron-up' if query.dir == 'asc' else 'bx-chevron-down') if current else 'bx-sort-alt-2' }}" aria-hidden="true"></i></a>
+    </th>
+{%- endmacro %}
+{% macro pager(label_key) -%}
+    <div class="pu-foot">
+        <span class="pu-foot-range" role="status">
+            {% if total %}
+                {{ _("plugin_usage.paging.range", first=first, last=last, total=total) }}
+            {% else %}
+                {{ _(label_key) }}
+            {% endif %}
+        </span>
+        <label class="pu-per-page">
+            <span>{{ _("plugin_usage.paging.per_page") }}</span>
+            <select class="form-select form-select-sm"
+                    name="per_page"
+                    form="pu-filters"
+                    data-pu-auto>
+                {% for choice in per_page_choices %}
+                    <option value="{{ choice }}"{% if choice == query.per_page %} selected{% endif %}>{{ choice }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <nav class="pu-pager" aria-label="{{ _("plugin_usage.paging.label") }}">
+            {% if page > 1 %}
+                <a class="btn btn-sm btn-light"
+                   href="{{ href(page=page - 1) }}"
+                   rel="prev"
+                   aria-label="{{ _("plugin_usage.paging.previous") }}"><i class="bx bx-chevron-left" aria-hidden="true"></i></a>
+            {% else %}
+                <span class="btn btn-sm btn-light disabled"
+                      aria-disabled="true"
+                      aria-label="{{ _("plugin_usage.paging.previous") }}"><i class="bx bx-chevron-left" aria-hidden="true"></i></span>
+            {% endif %}
+            <span class="pu-pager-page">{{ _("plugin_usage.paging.page", page=page, pages=pages) }}</span>
+            {% if page < pages %}
+                <a class="btn btn-sm btn-light"
+                   href="{{ href(page=page + 1) }}"
+                   rel="next"
+                   aria-label="{{ _("plugin_usage.paging.next") }}"><i class="bx bx-chevron-right" aria-hidden="true"></i></a>
+            {% else %}
+                <span class="btn btn-sm btn-light disabled"
+                      aria-disabled="true"
+                      aria-label="{{ _("plugin_usage.paging.next") }}"><i class="bx bx-chevron-right" aria-hidden="true"></i></span>
+            {% endif %}
+        </nav>
+    </div>
+{%- endmacro %}
+{% block page_head %}{% endblock %}
+{% block head %}
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/pages/plugin-usage.css') }}"
+          nonce="{{ style_nonce }}" />
+{% endblock %}
+{% block content %}
+    {% set on_services = query.tab == "services" %}
+    {% call page_head(title="Plugins usage", title_i18n="navigation.plugin_usage",
+                      breadcrumb=[("Configure", "navigation.configure", none),
+                                  ("Plugins", "navigation.plugins", url_for('plugins.plugins_page')),
+                                  ("Plugins usage", "navigation.plugin_usage", none)]) %}
+    {% endcall %}
+    <p class="pu-lead">{{ _("plugin_usage.lead.services") if on_services else _("plugin_usage.lead.global") }}</p>
+    <nav class="pu-tabs" aria-label="{{ _("plugin_usage.tabs.label") }}">
+        <a class="pu-tab{% if on_services %} active{% endif %}"
+           href="{{ href(tab="services", page=1, q="", settings="", onoff="", state="", type="", gstate="", over="") }}"
+           {% if on_services %}aria-current="page"{% endif %}><i class="bx bx-grid-alt" aria-hidden="true"></i> {{ _("plugin_usage.tabs.services") }}</a>
+        <a class="pu-tab{% if not on_services %} active{% endif %}"
+           href="{{ href(tab="global", page=1, q="", settings="", onoff="", state="", type="", gstate="", over="") }}"
+           {% if not on_services %}aria-current="page"{% endif %}><i class="bx bx-globe" aria-hidden="true"></i> {{ _("plugin_usage.tabs.global") }}</a>
+    </nav>
+    {% if not on_services %}
+        {# ------------------------------------------------------------------ Global tab #}
+        <div class="pu-legend" role="note">
+            <i class="bx bx-info-circle" aria-hidden="true"></i>
+            <div>
+                {{ _("plugin_usage.legend.intro") }}
+                {{ usage_badge("over") }} {{ _("plugin_usage.legend.over") }} ·
+                {{ usage_badge("inherit") }} {{ _("plugin_usage.legend.inherit") }} ·
+                {{ usage_badge("global") }} {{ _("plugin_usage.legend.global") }}
+            </div>
+        </div>
+        <div class="pu-stats" role="group" aria-label="{{ _("plugin_usage.stats.totals") }}">
+            <div class="pu-stat">
+                <span class="pu-stat-title"><i class="bx bx-plug" aria-hidden="true"></i>{{ _("plugin_usage.stats.plugins") }}</span>
+                <span class="pu-stat-value don-jose">{{ plugins | length }}</span>
+                <span class="pu-stat-cap">{{ _("plugin_usage.stats.plugins_cap") }}</span>
+            </div>
+            <div class="pu-stat">
+                <span class="pu-stat-title"><i class="bx bx-check-circle" aria-hidden="true"></i>{{ _("plugin_usage.stats.enabled") }}</span>
+                <span class="pu-stat-value don-jose">{{ enabled_count }}</span>
+                <span class="pu-stat-cap">{{ _("plugin_usage.stats.enabled_cap") }}</span>
+            </div>
+            <div class="pu-stat">
+                <span class="pu-stat-title"><i class="bx bx-minus-circle" aria-hidden="true"></i>{{ _("plugin_usage.stats.disabled") }}</span>
+                <span class="pu-stat-value don-jose">{{ disabled_count }}</span>
+                <span class="pu-stat-cap">{{ _("plugin_usage.stats.disabled_cap") }}</span>
+            </div>
+            <div class="pu-stat">
+                <span class="pu-stat-title"><i class="bx bx-grid-alt" aria-hidden="true"></i>{{ _("plugin_usage.stats.services") }}</span>
+                <span class="pu-stat-value don-jose">{{ service_count }}</span>
+                <span class="pu-stat-cap">{{ _("plugin_usage.stats.services_cap") }}</span>
+            </div>
+        </div>
+        {% set filter_count = [query.type, query.gstate, query.over] | select | list | length %}
+        <section class="card pu-card" aria-labelledby="pu-global-title">
+            <div class="pu-card-head">
+                <i class="bx bx-plug" aria-hidden="true"></i>
+                <h2 id="pu-global-title" class="pu-card-title">{{ _("plugin_usage.global.title") }}</h2>
+            </div>
+            <form id="pu-filters"
+                  class="pu-toolbar"
+                  method="get"
+                  action="{{ url_for('plugin_usage.plugin_usage_page') }}"
+                  data-pu-filters>
+                <input type="hidden" name="tab" value="global">
+                <div class="pu-search">
+                    <i class="bx bx-search" aria-hidden="true"></i>
+                    <input type="search"
+                           name="q"
+                           value="{{ query.q }}"
+                           class="form-control form-control-sm"
+                           placeholder="{{ _("plugin_usage.search.plugins") }}"
+                           aria-label="{{ _("plugin_usage.search.plugins_label") }}"
+                           autocomplete="off"
+                           data-pu-search>
+                </div>
+                <details class="pu-adv"{% if filter_count %} open{% endif %}>
+                    <summary class="btn btn-sm btn-light">
+                        <i class="bx bx-filter-alt" aria-hidden="true"></i><span class="btn-label"> {{ _("plugin_usage.filters.button") }}</span>
+                        {% if filter_count %}<span class="pu-count" aria-label="{{ _("plugin_usage.filters.active", count=filter_count) }}">{{ filter_count }}</span>{% endif %}
+                    </summary>
+                    <div class="pu-adv-body">
+                        <label class="pu-field">
+                            <span>{{ _("plugin_usage.filters.type") }}</span>
+                            <select class="form-select form-select-sm" name="type" data-pu-auto>
+                                <option value="">{{ _("plugin_usage.filters.any") }}</option>
+                                {% for value, key in (("core", "plugin.type.core"), ("pro", "plugin.type.pro"), ("community", "plugin_usage.opt.community"), ("external", "plugin.type.external")) %}
+                                    <option value="{{ value }}"{% if query.type == value %} selected{% endif %}>{{ _(key) }}</option>
+                                {% endfor %}
+                            </select>
+                        </label>
+                        <label class="pu-field">
+                            <span>{{ _("plugin_usage.filters.is_active") }}</span>
+                            <select class="form-select form-select-sm" name="gstate" data-pu-auto>
+                                <option value="">{{ _("plugin_usage.filters.any") }}</option>
+                                {% for value, key in (("on", "plugin_usage.opt.enabled"), ("off", "plugin_usage.opt.disabled"), ("always", "plugin_usage.opt.always_on")) %}
+                                    <option value="{{ value }}"{% if query.gstate == value %} selected{% endif %}>{{ _(key) }}</option>
+                                {% endfor %}
+                            </select>
+                        </label>
+                        <label class="pu-field">
+                            <span>{{ _("plugin_usage.filters.services") }}</span>
+                            <select class="form-select form-select-sm" name="over" data-pu-auto>
+                                <option value="">{{ _("plugin_usage.filters.any") }}</option>
+                                {% for value, key in (("over", "plugin_usage.opt.has_overrides"), ("inherit", "plugin_usage.opt.all_inherit"), ("global", "plugin_usage.opt.global_only")) %}
+                                    <option value="{{ value }}"{% if query.over == value %} selected{% endif %}>{{ _(key) }}</option>
+                                {% endfor %}
+                            </select>
+                        </label>
+                        <div class="pu-adv-actions">
+                            <a class="btn btn-sm btn-light"
+                               href="{{ href(type="", gstate="", over="", page=1) }}"><i class="bx bx-reset" aria-hidden="true"></i> {{ _("plugin_usage.filters.reset") }}</a>
+                            <button type="submit" class="btn btn-sm btn-primary">
+                                <i class="bx bx-check" aria-hidden="true"></i> {{ _("plugin_usage.filters.apply") }}
+                            </button>
+                        </div>
+                    </div>
+                </details>
+            </form>
+            <div class="pu-table-wrap">
+                <table class="table pu-table">
+                    <caption class="visually-hidden">{{ _("plugin_usage.global.caption") }}</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">{{ _("plugin_usage.col.type") }}</th>
+                            <th scope="col">{{ _("plugin_usage.col.plugin") }}</th>
+                            <th scope="col">{{ _("plugin_usage.col.active") }}</th>
+                            <th scope="col">{{ _("plugin_usage.col.active_services") }}</th>
+                            <th scope="col">{{ _("plugin_usage.col.overridden_services") }}</th>
+                            <th scope="col">{{ _("plugin_usage.col.inherit_services") }}</th>
+                            <th scope="col" class="pu-actions-col">{{ _("plugin_usage.col.actions") }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for plugin in rows %}
+                            {% set stats = usage[plugin.id] %}
+                            <tr data-plugin="{{ plugin.id }}">
+                                <td>{{ tier_chip(plugin.tier, label=true) }}</td>
+                                <td>
+                                    <span class="pu-name"><i class="bx {{ plugin.icon }}" aria-hidden="true"></i>{{ plugin.name }}</span>
+                                </td>
+                                <td>{{ global_state_badge(stats.state) }}</td>
+                                {% if plugin.per_service %}
+                                    <td>
+                                        <span class="pu-badge is-on" title="{{ _("plugin_usage.global.active_tip", active=stats.active, disabled=stats.disabled, plugin=plugin.name) }}"><i class="bx bx-check-circle" aria-hidden="true"></i>{{ stats.active }}</span>
+                                    </td>
+                                    <td>{% if stats.over %}{{ usage_badge("over", stats.over) }}{% else %}<span class="pu-muted" aria-label="0">—</span>{% endif %}</td>
+                                    <td>{% if stats.inherit %}{{ usage_badge("inherit", stats.inherit) }}{% else %}<span class="pu-muted" aria-label="0">—</span>{% endif %}</td>
+                                {% else %}
+                                    <td>{{ usage_badge("global") }}</td>
+                                    <td>
+                                        <span class="pu-muted" aria-label="0">—</span>
+                                    </td>
+                                    <td>
+                                        <span class="pu-muted" aria-label="0">—</span>
+                                    </td>
+                                {% endif %}
+                                <td class="pu-actions-col">
+                                    <div class="pu-row-actions">
+                                        {% if plugin.per_service %}
+                                            <a class="btn btn-sm btn-light"
+                                               href="{{ href(tab="services", plugin=plugin.id, page=1, q="", settings="", onoff="", state="") }}"
+                                               aria-label="{{ _("plugin_usage.row.view_services", plugin=plugin.name) }}"
+                                               data-bs-toggle="tooltip"
+                                               data-bs-original-title="{{ _("plugin_usage.row.view_services_tip") }}"><i class="bx bx-grid-alt" aria-hidden="true"></i></a>
+                                        {% endif %}
+                                        <a class="btn btn-sm btn-light"
+                                           href="{{ url_for('global_settings.global_settings_plugin_page', plugin=plugin.id) }}"
+                                           aria-label="{{ _("plugin_usage.row.configure_global", plugin=plugin.name) }}"
+                                           data-bs-toggle="tooltip"
+                                           data-bs-original-title="{{ _("plugin_usage.row.configure_global_tip") }}"><i class="bx bx-cog" aria-hidden="true"></i></a>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% else %}
+                            <tr>
+                                <td colspan="7" class="pu-empty">
+                                    <i class="bx bx-search" aria-hidden="true"></i>
+                                    <p>{{ _("plugin_usage.empty.plugins") }}</p>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {{ pager("plugin_usage.paging.none_plugins") }}
+        </section>
+    {% else %}
+        {# ------------------------------------------------------------------ Services tab #}
+        <div class="pu-layout">
+            <nav class="pu-rail"
+                 data-plugin-list
+                 aria-label="{{ _("plugin_usage.list.label") }}">
+                <div class="pu-rail-head">
+                    <i class="bx bx-plug" aria-hidden="true"></i>
+                    <h2 class="pu-rail-title">{{ _("plugin_usage.list.title") }}</h2>
+                    <span class="tag-chip pu-rail-count">{{ _("plugin_usage.list.count", count=plugins | length) }}</span>
+                </div>
+                <div class="pu-rail-search">
+                    <input type="search"
+                           class="form-control form-control-sm"
+                           data-plugin-list-search
+                           placeholder="{{ _("plugin_usage.search.plugins") }}"
+                           aria-label="{{ _("plugin_usage.search.plugins_label") }}"
+                           autocomplete="off">
+                </div>
+                <ul class="pu-rail-items" data-plugin-list-items>
+                    {% for plugin in plugins %}
+                        {% set stats = usage[plugin.id] %}
+                        {% set current = plugin.id == query.plugin %}
+                        <li data-plugin-list-item data-plugin-name="{{ plugin.name | lower }}">
+                            <a class="pu-rail-item{% if current %} active{% endif %}"
+                               href="{{ href(plugin=plugin.id, page=1, q="", settings="", onoff="", state="") }}"
+                               {% if current %}aria-current="page"{% endif %}>
+                                <i class="bx {{ plugin.icon }}" aria-hidden="true"></i>
+                                <span class="pu-rail-text">
+                                    <span class="pu-rail-label">{{ plugin.name }}</span>
+                                    <span class="pu-rail-sub">
+                                        {% if not plugin.per_service %}
+                                            {{ usage_badge("global") }}
+                                        {% else %}
+                                            {% if stats.over %}<span class="pu-badge is-over"><i class="bx bx-git-branch" aria-hidden="true"></i>{{ _("plugin_usage.rail.overridden", count=stats.over) }}</span>{% endif %}
+                                            {% if stats.inherit %}<span class="pu-badge is-inherit"><i class="bx bx-globe" aria-hidden="true"></i>{{ _("plugin_usage.rail.inherit", count=stats.inherit) }}</span>{% endif %}
+                                        {% endif %}
+                                    </span>
+                                </span>
+                                {{ tier_chip(plugin.tier) }}
+                                <span class="pu-dot is-{{ stats.state }}"
+                                      role="img"
+                                      aria-label="{{ _("plugin_usage.dot." ~ stats.state) }}"
+                                      title="{{ _("plugin_usage.dot." ~ stats.state) }}"></span>
+                            </a>
+                        </li>
+                    {% endfor %}
+                </ul>
+                <p class="pu-rail-empty" data-plugin-list-empty hidden>{{ _("plugin_usage.list.empty") }}</p>
+            </nav>
+            <section class="pu-main" aria-live="polite">
+                {% if selected %}
+                    {% set stats = selected_usage %}
+                    <div class="card pu-head">
+                        <span class="pu-head-icon"><i class="bx {{ selected.icon }}" aria-hidden="true"></i></span>
+                        <div class="pu-head-text">
+                            <h2>{{ selected.name }}</h2>
+                            <div class="pu-head-badges">
+                                {{ tier_chip(selected.tier, label=true) }}
+                                {{ global_state_badge(stats.state, suffix=true) }}
+                            </div>
+                        </div>
+                        <div class="pu-head-actions">
+                            <a class="btn btn-light"
+                               href="{{ url_for('global_settings.global_settings_plugin_page', plugin=selected.id) }}"><i class="bx bx-cog" aria-hidden="true"></i> {{ _("plugin_usage.head.global_settings") }}</a>
+                        </div>
+                    </div>
+                    {% if not selected.per_service %}
+                        {{ alert(message=_("plugin_usage.head.all_global", plugin=selected.name, count=service_count), variant="info", icon="bx-globe") }}
+                    {% else %}
+                        {% set filter_count = [query.settings, query.onoff, query.state] | select | list | length %}
+                        <div class="pu-stats is-three" role="group" aria-label="{{ _("plugin_usage.stats.quick") }}">
+                            {% for label_key, cap_key, icon, value, link, current in (
+                                ("plugin_usage.stats.overridden", "plugin_usage.stats.overridden_cap", "bx-git-branch", stats.over, href(settings="over", onoff="", state="", page=1), query.settings == "over" and not query.onoff and not query.state),
+                                ("plugin_usage.stats.own", "plugin_usage.stats.own_cap", "bx-lock-alt", stats.own, href(settings="", onoff="own", state="", page=1), query.onoff == "own" and not query.settings and not query.state),
+                                ("plugin_usage.stats.disabled_services", "plugin_usage.stats.disabled_services_cap", "bx-minus-circle", stats.disabled, href(settings="", onoff="", state="off", page=1), query.state == "off" and not query.settings and not query.onoff)) %}
+                                <a class="pu-stat is-link{% if current %} active{% endif %}"
+                                   href="{{ href(settings="", onoff="", state="", page=1) if current else link }}"
+                                   {% if current %}aria-current="true"{% endif %}>
+                                    <span class="pu-stat-title"><i class="bx {{ icon }}" aria-hidden="true"></i>{{ _(label_key) }}</span>
+                                    <span class="pu-stat-value don-jose">{{ value }}</span>
+                                    <span class="pu-stat-cap">{{ _(cap_key, plugin=selected.name) }}</span>
+                                </a>
+                            {% endfor %}
+                        </div>
+                        <section class="card pu-card" aria-labelledby="pu-services-title">
+                            <div class="pu-card-head">
+                                <i class="bx bx-table" aria-hidden="true"></i>
+                                <div class="pu-card-text">
+                                    <h2 id="pu-services-title" class="pu-card-title">{{ _("plugin_usage.table.title") }}</h2>
+                                    <span class="pu-card-sub">{{ _("plugin_usage.table.subtitle", plugin=selected.name) }}</span>
+                                </div>
+                                <span class="tag-chip pu-total" title="{{ _("plugin_usage.table.total_tip", active=stats.active, total=stats.total, plugin=selected.name) }}">{{ _("plugin_usage.table.total", count=stats.total) }}</span>
+                            </div>
+                            <form id="pu-filters"
+                                  class="pu-toolbar"
+                                  method="get"
+                                  action="{{ url_for('plugin_usage.plugin_usage_page') }}"
+                                  data-pu-filters>
+                                <input type="hidden" name="plugin" value="{{ selected.id }}">
+                                <input type="hidden" name="sort" value="{{ query.sort }}">
+                                <input type="hidden" name="dir" value="{{ query.dir }}">
+                                <div class="pu-search">
+                                    <i class="bx bx-search" aria-hidden="true"></i>
+                                    <input type="search"
+                                           name="q"
+                                           value="{{ query.q }}"
+                                           class="form-control form-control-sm"
+                                           placeholder="{{ _("plugin_usage.search.services") }}"
+                                           aria-label="{{ _("plugin_usage.search.services_label") }}"
+                                           autocomplete="off"
+                                           data-pu-search>
+                                </div>
+                                <details class="pu-adv"{% if filter_count %} open{% endif %}>
+                                    <summary class="btn btn-sm btn-light">
+                                        <i class="bx bx-filter-alt" aria-hidden="true"></i><span class="btn-label"> {{ _("plugin_usage.filters.button") }}</span>
+                                        {% if filter_count %}<span class="pu-count" aria-label="{{ _("plugin_usage.filters.active", count=filter_count) }}">{{ filter_count }}</span>{% endif %}
+                                    </summary>
+                                    <div class="pu-adv-body">
+                                        <label class="pu-field">
+                                            <span>{{ _("plugin_usage.filters.settings") }}</span>
+                                            <select class="form-select form-select-sm" name="settings" data-pu-auto>
+                                                <option value="">{{ _("plugin_usage.filters.any") }}</option>
+                                                <option value="over"{% if query.settings == "over" %} selected{% endif %}>{{ _("plugin_usage.badge.overridden") }}</option>
+                                                <option value="inherit"{% if query.settings == "inherit" %} selected{% endif %}>{{ _("plugin_usage.badge.inherit") }}</option>
+                                            </select>
+                                        </label>
+                                        <label class="pu-field">
+                                            <span>{{ _("plugin_usage.filters.onoff") }}</span>
+                                            <select class="form-select form-select-sm" name="onoff" data-pu-auto>
+                                                <option value="">{{ _("plugin_usage.filters.any") }}</option>
+                                                <option value="own"{% if query.onoff == "own" %} selected{% endif %}>{{ _("plugin_usage.badge.own_onoff") }}</option>
+                                                <option value="global"{% if query.onoff == "global" %} selected{% endif %}>{{ _("plugin_usage.badge.global") }}</option>
+                                            </select>
+                                        </label>
+                                        <label class="pu-field">
+                                            <span>{{ _("plugin_usage.filters.state") }}</span>
+                                            <select class="form-select form-select-sm" name="state" data-pu-auto>
+                                                <option value="">{{ _("plugin_usage.filters.any") }}</option>
+                                                <option value="on"{% if query.state == "on" %} selected{% endif %}>{{ _("plugin_usage.opt.enabled") }}</option>
+                                                <option value="off"{% if query.state == "off" %} selected{% endif %}>{{ _("plugin_usage.opt.disabled") }}</option>
+                                            </select>
+                                        </label>
+                                        <div class="pu-adv-actions">
+                                            <a class="btn btn-sm btn-light"
+                                               href="{{ href(settings="", onoff="", state="", page=1) }}"><i class="bx bx-reset" aria-hidden="true"></i> {{ _("plugin_usage.filters.reset") }}</a>
+                                            <button type="submit" class="btn btn-sm btn-primary">
+                                                <i class="bx bx-check" aria-hidden="true"></i> {{ _("plugin_usage.filters.apply") }}
+                                            </button>
+                                        </div>
+                                    </div>
+                                </details>
+                            </form>
+                            <div class="pu-table-wrap">
+                                <table class="table pu-table">
+                                    <caption class="visually-hidden">{{ _("plugin_usage.table.caption", plugin=selected.name) }}</caption>
+                                    <thead>
+                                        <tr>
+                                            {{ sort_th("service", _("plugin_usage.col.service")) }}
+                                            {{ sort_th("state", _("plugin_usage.col.active")) }}
+                                            {{ sort_th("settings", _("plugin_usage.col.settings")) }}
+                                            <th scope="col">{{ _("plugin_usage.col.template") }}</th>
+                                            <th scope="col" class="pu-actions-col">{{ _("plugin_usage.col.actions") }}</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for row in rows %}
+                                            <tr data-service="{{ row.service }}">
+                                                <td>
+                                                    <span class="pu-svc">{{ row.service }}</span>
+                                                    {% if row.draft %}<span class="pu-badge is-draft">{{ _("plugin_usage.badge.draft") }}</span>{% endif %}
+                                                </td>
+                                                <td>{{ state_badge(row.on) }}</td>
+                                                <td>
+                                                    <div class="pu-set">
+                                                        {% if row.over %}
+                                                            <span class="pu-badge is-over" tabindex="0" title="{{ _("plugin_usage.badge.overridden_tip") }}"><i class="bx bx-git-branch" aria-hidden="true"></i>{{ _("plugin_usage.badge.overridden") }}</span>
+                                                        {% else %}
+                                                            <span class="pu-badge is-inherit" tabindex="0" title="{{ _("plugin_usage.badge.inherit_tip") }}"><i class="bx bx-globe" aria-hidden="true"></i>{{ _("plugin_usage.badge.inherit") }}</span>
+                                                        {% endif %}
+                                                        {% if row.own %}
+                                                            <span class="pu-badge is-own" tabindex="0" title="{{ _("plugin_usage.badge.own_onoff_tip") }}"><i class="bx bx-lock-alt" aria-hidden="true"></i>{{ _("plugin_usage.badge.own_onoff") }}</span>
+                                                        {% endif %}
+                                                    </div>
+                                                </td>
+                                                <td>
+                                                    {% if row.templates %}
+                                                        <span class="pu-tpl"><i class="bx bx-layer" aria-hidden="true"></i>{{ row.templates | join(", ") }}</span>
+                                                    {% else %}
+                                                        <span class="pu-muted" aria-label="{{ _("plugin_usage.row.no_template") }}">—</span>
+                                                    {% endif %}
+                                                </td>
+                                                <td class="pu-actions-col">
+                                                    <div class="pu-row-actions">
+                                                        <a class="btn btn-sm btn-light"
+                                                           href="{{ url_for('services.services_plugin_page', service=row.service, plugin=selected.id) }}"
+                                                           aria-label="{{ _("plugin_usage.row.configure", plugin=selected.name, service=row.service) }}"
+                                                           data-bs-toggle="tooltip"
+                                                           data-bs-original-title="{{ _("plugin_usage.row.configure_tip") }}"><i class="bx bx-cog" aria-hidden="true"></i></a>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        {% else %}
+                                            <tr>
+                                                <td colspan="5" class="pu-empty">
+                                                    <i class="bx bx-search" aria-hidden="true"></i>
+                                                    <p>{{ _("plugin_usage.empty.services") if service_count else _("plugin_usage.empty.no_services") }}</p>
+                                                </td>
+                                            </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                            {{ pager("plugin_usage.paging.none_services") }}
+                        </section>
+                    {% endif %}
+                {% else %}
+                    <p class="pu-muted">{{ _("plugin_usage.empty.plugins") }}</p>
+                {% endif %}
+            </section>
+        </div>
+    {% endif %}
+{% endblock %}
+{% block scripts %}
+    <script src="{{ url_for('static', filename='js/components/plugin-settings-nav.js') }}"
+            nonce="{{ script_nonce }}"
+            defer></script>
+    <script src="{{ url_for('static', filename='js/pages/plugin-usage.js') }}"
+            nonce="{{ script_nonce }}"
+            defer></script>
+{% endblock %}

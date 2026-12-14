@@ -25,6 +25,7 @@ from jinja2 import ChoiceLoader, DictLoader, Environment, FileSystemLoader
 import plugin_extensions  # type: ignore  # noqa: E402 -- on sys.path via the root conftest
 from app.plugin_api import PluginApi, RetiredDB  # noqa: E402
 from app.utils import get_filtered_settings  # noqa: E402
+from ui_data_fakes import MemoryUIData as _DATA
 
 TEMPLATES = Path(__file__).resolve().parents[3] / "src" / "ui" / "app" / "templates"
 LOCALES = TEMPLATES.parent / "static" / "locales"
@@ -246,7 +247,7 @@ class TestGridRender:
         for plugin_id, tier, icon in (
             ("general", "core", "bx-cube"),
             ("mypro", "pro", "bx-crown"),
-            ("myext", "community", "bx-group"),
+            ("myext", "external", "bx-link-external"),  # mounted / EXTERNAL_PLUGIN_URLS: the amber External tier
             ("myui", "community", "bx-group"),
         ):
             card = _card_slice(html, plugin_id)
@@ -269,7 +270,7 @@ class TestGridRender:
 
     def test_filter_tabs_and_counts_present(self):
         html = _render(plugins=ALL_PLUGINS, config=CONFIG)
-        for f in ("all", "enabled", "disabled", "core", "community", "pro"):
+        for f in ("all", "enabled", "disabled", "core", "community", "external", "pro"):
             assert f'data-filter="{f}"' in html
             assert f'data-filter-count="{f}"' in html
             assert f'<option value="{f}"' in html  # the fit select mirrors the tabs
@@ -373,11 +374,6 @@ class TestI18n:
 # ======================================================================================
 # Route harness — POST /plugins/enable
 # ======================================================================================
-class _DATA(dict):
-    def load_from_file(self):
-        pass
-
-
 @pytest.fixture(scope="module")
 def plugins_route():
     client = Mock()

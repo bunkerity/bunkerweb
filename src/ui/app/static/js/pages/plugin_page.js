@@ -14,16 +14,6 @@
     await new Promise((resolve) => setTimeout(resolve, 100));
   }
 
-  const escapeHtml = (str) => {
-    if (str === null || str === undefined) return "";
-    return String(str)
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;")
-      .replace(/'/g, "&#39;");
-  };
-
   $(document).ready(function () {
     const t =
       typeof i18next !== "undefined"
@@ -67,13 +57,92 @@
       const date = new Date(isoDateStr);
 
       if (!Number.isNaN(date)) {
-        $cell.text(date.toLocaleString());
+        $cell.text(
+          date.toLocaleString(document.documentElement.lang || undefined),
+        );
       } else {
         console.error(`Invalid date string: ${isoDateStr}`);
       }
     });
 
-    $(".table").each(function () {
+    // Two-column tops (label, count) render as ranked lists (components/ranked-list.html): the JSON
+    // next to each card feeds BWTopTable.mount, and an empty top shows the shared empty state.
+    const capitalize = (s) => {
+      const text = String(s || "").replace(/_/g, " ");
+      return text.charAt(0).toUpperCase() + text.slice(1);
+    };
+    // The heading of a ranked list's column: `plugin.page.column.<id>` in the catalog, else the id.
+    const columnLabel = (id) =>
+      t(
+        `plugin.page.column.${String(id || "")
+          .trim()
+          .toLowerCase()
+          .replace(/\s+/g, "_")}`,
+        capitalize(id),
+      );
+    const emptyText = (key) => {
+      if (/_ips?(_|$)/.test(key))
+        return t(
+          "plugin.page.empty.top_ips",
+          "Addresses appear here once requests from them are blocked.",
+        );
+      if (/_(country|countries)(_|$)/.test(key))
+        return t(
+          "plugin.page.empty.top_countries",
+          "Countries appear here once requests from them are blocked.",
+        );
+      if (/_urls?(_|$)/.test(key))
+        return t(
+          "plugin.page.empty.top_urls",
+          "Paths appear here once requests to them are blocked.",
+        );
+      return t(
+        "states.empty.items",
+        "Items appear here as soon as BunkerWeb records them.",
+      );
+    };
+    $("[data-rank-card]").each(function () {
+      const card = document.getElementById(this.dataset.rankCard);
+      if (!card || typeof BWTopTable === "undefined") return;
+      let data = {};
+      try {
+        data = JSON.parse(this.textContent || "{}") || {};
+      } catch (e) {
+        data = {};
+      }
+      const labelKey = this.dataset.rankLabel;
+      const valueKey = this.dataset.rankValue;
+      const labels = (labelKey && data[labelKey]) || [];
+      const values = (valueKey && data[valueKey]) || [];
+      const counts = labels.map((_, i) => Number(values[i]) || 0);
+      const total = counts.reduce((sum, n) => sum + n, 0);
+      const items = labels.map((label, i) => ({
+        label: String(label),
+        count: counts[i],
+        pct: total ? (counts[i] / total) * 100 : 0,
+      }));
+      const title = this.dataset.rankTitle || "";
+      BWTopTable.mount(card, {
+        items,
+        head: {
+          label: columnLabel(labelKey),
+          share: t("tables.top.share", "Share"),
+          value: columnLabel(valueKey),
+        },
+        caption: title,
+        title,
+      });
+      const body = card.querySelector("[data-rank-body]");
+      if (body && typeof BWEmptyState !== "undefined")
+        BWEmptyState.render(body, items, {
+          kind: "items",
+          icon: "bx-bar-chart-alt-2",
+          title: t("states.nothing_recorded", "Nothing recorded yet"),
+          message: emptyText(this.dataset.rankKey || ""),
+        });
+    });
+
+    $("table[data-table-key]").each(function () {
       const $table = $(this);
       const tableKey = ($table.data("table-key") || "").toString();
       const normalizedTableKey = tableKey.toLowerCase();
@@ -128,8 +197,8 @@
 
       const columnNameToIndex = {};
       $table.find("thead th").each(function (index) {
-        const headerText = $(this)
-          .text()
+        // `data-column` is the raw id; the visible text may be translated.
+        const headerText = ($(this).attr("data-column") || $(this).text())
           .trim()
           .toLowerCase()
           .replace(/\s+/g, "_");
@@ -206,29 +275,13 @@
             };
 
             if (headerKey === "searchpane.country") {
+              // The shared helper draws the flag, the ISO-code chip and the name; the Profile preference
+              // (`data-cc-style` on <html>) decides which of the first two shows.
               columnDef.render = function (data, type) {
                 const rawValue = (data || "").toString().trim();
-                const normalizedCode = rawValue
-                  ? rawValue.toLowerCase()
-                  : "unknown";
-                const isLocal =
-                  normalizedCode === "local" || normalizedCode === "unknown";
-                const flagCode = isLocal ? "zz" : normalizedCode;
-                const label = isLocal
-                  ? t("country.not_applicable", "N/A")
-                  : rawValue.toUpperCase();
-                if (type === "display") {
-                  return `
-                    <span data-bs-toggle="tooltip" data-country="${escapeHtml(
-                      isLocal ? "unknown" : normalizedCode.toUpperCase(),
-                    )}" data-bs-original-title="${escapeHtml(label)}">
-                      <img src="${escapeHtml(baseFlagsUrl)}/${escapeHtml(
-                        flagCode,
-                      )}.svg" class="border border-1 p-0 me-1" height="17" loading="lazy" />
-                      &nbsp;－&nbsp;${escapeHtml(isLocal ? "N/A" : rawValue)}
-                    </span>`;
-                }
-                return isLocal ? "N/A" : rawValue;
+                if (type !== "display")
+                  return BWCountryFlag.isNA(rawValue) ? "N/A" : rawValue;
+                return BWCountryFlag.html(rawValue, { flagBase: baseFlagsUrl });
               };
             }
 

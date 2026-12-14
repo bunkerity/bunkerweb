@@ -19,14 +19,18 @@
         </button>
     </div>
     {# Sidebar grouped like the design: Overview / Configure / Operate / System.
-       Each item maps to an existing UI endpoint. The Plugins parent folds Overview and Global
-       settings; the plugin pages live in the "Plugin insights" parent below CrowdSec (CrowdSec
-       keeps its shipped place until the designer decides where it goes). The Services entry of
-       the design's Plugins parent waits for the plugin-usage page. #}
+       Each item maps to an existing UI endpoint. Global Settings is a top-level entry between
+       Instances and Services (product-owner decision D2, 2026-11-27; the design's own default
+       puts it under Services), and Plugins is a single link to the overview. The plugin pages
+       live in the "Plugin insights" parent below CrowdSec (CrowdSec keeps its shipped place
+       until the designer decides where it goes). The group an endpoint sits in is also the root
+       of its breadcrumb: `breadcrumb.html` keeps a map of it, pinned against this one by
+       `tests/unit/ui/test_menu_groups.py`. #}
     {% set menu_groups = [
         {"header": "overview", "items": {
             "home": {"url": url_for('home'), "icon": "bxs-dashboard"},
             "instances": {"url": url_for('instances'), "icon": "bx-server"},
+            "global-settings": {"url": url_for('global_settings'), "icon": "bx-cog"},
             "services": {"url": url_for('services'), "icon": "bx-grid-alt"},
             "bans": {"url": url_for('bans'), "icon": "bx-block"},
             "reports": {"url": url_for('reports'), "icon": "bx-line-chart"},
@@ -37,10 +41,8 @@
         {"header": "configure", "items": {
             "groups": {"url": url_for('resource_groups'), "icon": "bx-collection"},
             "workflows": {"url": url_for('workflows.workflows_page'), "icon": "bx-git-commit"},
-            "plugins": {"icon": "bx-plug", "children": [
-                {"key": "plugins", "label": "navigation.plugins_overview", "url": url_for('plugins')},
-                {"key": "global-settings", "label": "navigation.global_settings", "url": url_for('global_settings')},
-            ]},
+            "plugins": {"url": url_for('plugins'), "icon": "bx-plug"},
+            "plugin-usage": {"url": url_for('plugin_usage'), "icon": "bx-bar-chart-alt-2"},
             "configs": {"url": url_for('configs'), "icon": "bx-file-blank"},
             "redirects": {"url": url_for('redirects.redirects_page'), "icon": "bx-directions"},
             "upstreams": {"url": url_for('upstreams.upstreams_page'), "icon": "bx-share-alt"},

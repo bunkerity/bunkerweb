@@ -1,10 +1,15 @@
 {% from 'macros/docs_link.html' import docs_url with context %}
 {% from "components/page-head.html" import page_head %}
 {% from "components/empty-state.html" import empty_state %}
+{% from "components/tile.html" import tile %}
+{% from "components/ranked-list.html" import ranked_list %}
 {% extends "dashboard.html" %}
 {# page-head band owns the breadcrumb + plugin H1, so drop the dashboard shell's legacy header row. #}
 {% block page_head %}{% endblock %}
 {% block head %}
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/pages/plugins.css') }}"
+          nonce="{{ style_nonce }}" />
     <!-- Datatables -->
     <link rel="preload"
           href="{{ url_for('static', filename=rtl_sheet('libs/datatables/datatables.min.css')) }}"
@@ -24,21 +29,66 @@
     {% endif %}
     <!-- Page head band (components/page-head.html; kit .page-head, admin.css:138-142) -->
     {% set plugin_display_name = plugin_text(plugin['id'], 'meta.name', plugin["name"]) %}
-    {% call page_head(title=plugin_display_name,
-                      breadcrumb=[("Configure", "navigation.configure", none),
-                                  ("Plugins", "navigation.plugins", url_for("plugins")),
-                                  (plugin_display_name, none, none)]) %}
-        <span class="text-muted small courier-prime me-1">v{{ plugin["version"] }}</span>
-        <span class="d-inline-flex align-items-center me-1">{{ plugin_types[plugin["type"]].get('icon', '<img src="' + pro_diamond_url + '" alt="Pro plugin" width="18px" height="15.5px" />') |safe }}</span>
-        <a href="{{ docs_url(plugin_endpoint, plugin_fragment) }}"
-           class="btn btn-sm btn-primary rounded-pill docs-link"
-           target="_blank"
-           rel="noopener"
-           data-endpoint="{{ plugin_endpoint }}"
-           data-fragment="{{ plugin_fragment }}">
-            <i class="bx bx-link"></i><span class="d-none d-md-inline">&nbsp;More info</span>
-        </a>
-    {% endcall %}
+    {# Reached from two places: the Plugin insights list (Overview group) when the sidebar lists this plugin
+       there, the Plugins overview (Configure group) otherwise. Same rule as `menu.html`'s insights loop, so
+       the root is the group of the entry the sidebar highlights. #}
+    {% set plugin_in_insights = (not is_pro_version and plugin['type'] == "pro" or plugin['page']) and not endpoint_exists(plugin['id']) %}
+    {{ page_head(title=plugin_display_name,
+        breadcrumb=([("Overview", "navigation.overview", none),
+        (plugin_display_name, none, none)] if plugin_in_insights else
+        [("Configure", "navigation.configure", none),
+        ("Plugins", "navigation.plugins", url_for("plugins")),
+        (plugin_display_name, none, none)])) }}
+    {# Plugin head card (kit .pug-head): icon, description, tier chip, state, version, then the two ways out --
+       its global settings and its documentation. Same tier mapping and chips as the Plugins overview cards. #}
+    {% set ptype = plugin.get('type', 'core') %}
+    {% set tier = ptype if ptype in ('core', 'pro', 'external') else 'community' %}
+    {% set tier_meta = {
+        "core": ("bx-cube", "", "plugin.type.core", "plugins.tier.core"),
+        "pro": ("bx-crown", " green", "plugin.type.pro", "plugins.tier.pro"),
+        "community": ("bx-group", " muted", "plugins.marketplace.tab_community", "plugins.tier.community"),
+        "external": ("bx-link-external", " ext", "plugin.type.external", "plugins.tier.external"),
+    }[tier] %}
+    {% set picon = plugin.get('icon') or '' %}
+    {% set head_icon = picon if picon.startswith('bx') else ('bx-diamond' if ptype == 'pro' else ('bx-plug' if ptype in ('external', 'ui') else 'bx-shield')) %}
+    {% set plugin_description = plugin_text(plugin['id'], 'meta.description', plugin.get('description', '')) %}
+    <div class="card bw-pp-head mb-4">
+        <div class="card-body">
+            <span class="bw-pp-head-icon" aria-hidden="true"><i class="bx {{ head_icon }}"></i></span>
+            <div class="bw-pp-head-text">
+                {% if plugin_description %}<p class="bw-pp-head-desc mb-0">{{ plugin_description }}</p>{% endif %}
+                <div class="bw-pp-head-badges">
+                    <span class="tag-chip{{ tier_meta[1] }} bw-tier"
+                          data-tier-chip="{{ tier }}"
+                          title="{{ _(tier_meta[3]) }}"><i class="bx {{ tier_meta[0] }}" aria-hidden="true"></i><span>{{ _(tier_meta[2]) }}</span></span>
+                    {% if plugin['id'] == 'general' %}
+                        <span class="badge rounded-pill bg-label-info bw-pp-state"><i class="bx bx-lock-alt" aria-hidden="true"></i>{{ _("plugins.marketplace.always_on_badge") }}</span>
+                    {% elif is_used %}
+                        <span class="badge rounded-pill bg-label-success bw-pp-state"><i class="bx bx-check-circle" aria-hidden="true"></i>{{ _("plugins.marketplace.enabled") }}</span>
+                    {% else %}
+                        <span class="badge rounded-pill bg-label-danger bw-pp-state"><i class="bx bx-minus-circle" aria-hidden="true"></i>{{ _("plugins.marketplace.disabled") }}</span>
+                    {% endif %}
+                    <span class="bw-pp-head-version courier-prime">v{{ plugin["version"] }}</span>
+                </div>
+            </div>
+            <div class="bw-pp-head-actions">
+                {% if plugin.get('settings') %}
+                    <a class="btn btn-sm btn-outline-primary"
+                       href="{{ url_for('global_settings.global_settings_plugin_page', plugin=plugin['id']) }}">
+                        <i class="bx bx-cog" aria-hidden="true"></i><span>{{ _("plugin.page.empty.global_settings") }}</span>
+                    </a>
+                {% endif %}
+                <a href="{{ docs_url(plugin_endpoint, plugin_fragment) }}"
+                   class="btn btn-sm btn-primary docs-link"
+                   target="_blank"
+                   rel="noopener"
+                   data-endpoint="{{ plugin_endpoint }}"
+                   data-fragment="{{ plugin_fragment }}">
+                    <i class="bx bx-book-open" aria-hidden="true"></i><span>{{ _("support.card.docs.title") }}</span>
+                </a>
+            </div>
+        </div>
+    </div>
     {% set base_flags_url = url_for('static', filename='img/flags') %}
     <input type="hidden" id="base_flags_url" value="{{ base_flags_url }}" />
     {% if not is_used %}
@@ -73,14 +123,14 @@
         {% if pre_render.get("status", "ko") == "ok" and
             pre_render.get("data") is mapping and "error" not in pre_render.get("data", {})
             %}
-            <div class="row g-4">
+            <div class="row g-4 bw-pp-grid">
                 {% for key, value in pre_render.get("data", {}).items() %}
                     {% if
                         key.startswith("ping_") %}
                         {% set up = value.get("value") in ('up', 'yes',
                                                 'success', 'true') %}
                         <div class="{{ value.get('col-size', 'col-12 col-md-4') }}">
-                            <div class="card p-4 position-relative shadow-sm rounded-3 {{ value.get('card-classes', '') }}">
+                            <div class="card h-100 p-4 position-relative shadow-sm rounded-3 {{ value.get('card-classes', '') }}">
                                 <i class="bx bx-{% if up %}up{% else %}down{% endif %}-arrow-circle bx-sm position-absolute top-0 end-0 m-3 text-{% if up %}success{% else %}danger{% endif %}"></i>
                                 <div class="card-header p-1">
                                     <div class="card-title mb-0">
@@ -106,9 +156,32 @@
                                 </div>
                             </div>
                         </div>
+                    {% elif key.startswith(("count_", "counter_")) %}
+                        {# KPI tile (kit .tile): label, figure, caption -- the shared tile macro, as on Home. #}
+                        {% set svg_color = value.get("svg_color") %}
+                        <div class="{{ value.get('col-size', 'col-12 col-md-4') }}">
+                            {{ tile(title=plugin_text(plugin['id'], value.get('title_i18n'), value.get("title") or (key.split('_', 1)[1].replace('_', ' ') | capitalize)), value=human_readable_number(value.get("value") ), icon="bx-pulse", icon_color=("text-" ~ svg_color) if svg_color else none, caption=plugin_text(plugin['id'], value.get('subtitle_i18n'), value.get("subtitle")) , classes=value.get('card-classes', '')) }}
+                        </div>
+                    {% elif key.startswith("top_") and (not value.get("data") or (value.get("data") is mapping and value["data"]|length == 2)) %}
+                        {# A two-column top (label, count) reads as a ranked list with Top N and a Details dialog;
+                           plugin_page.js mounts it from the JSON below, or shows the empty state when it is empty. #}
+                        {% set rank_id = "rank-" ~ key.replace('_', '-') %}
+                        {% set rank_cols = value["data"].keys() | list if value.get("data") else [] %}
+                        {% set rank_title = plugin_text(plugin['id'], value.get('title_i18n'), value.get('title') or (key.replace('_', ' ') | capitalize)) %}
+                        <div class="{{ value.get('col-size', 'col-12 col-md-8') }}">
+                            {{ ranked_list(id=rank_id, title=rank_title, card_classes="h-100") }}
+                            <div id="{{ rank_id }}-data"
+                                 class="d-none"
+                                 aria-hidden="true"
+                                 data-rank-card="{{ rank_id }}"
+                                 data-rank-title="{{ rank_title }}"
+                                 data-rank-key="{{ key }}"
+                                 data-rank-label="{{ rank_cols[0] if rank_cols else '' }}"
+                                 data-rank-value="{{ rank_cols[1] if rank_cols else '' }}">{{ (value.get("data") or {}) | tojson }}</div>
+                        </div>
                     {% elif key.startswith(("info_", "date_", "count_", "counter_")) %}
                         <div class="{{ value.get('col-size', 'col-12 col-md-4') }}">
-                            <div class="card p-4 position-relative shadow-sm rounded-3 {{ value.get('card-classes', '') }}">
+                            <div class="card h-100 p-4 position-relative shadow-sm rounded-3 {{ value.get('card-classes', '') }}">
                                 {% set svg_color = value.get("svg_color") %}
                                 <i class='bx bx-{% if key.startswith("info_") %}info-circle{% elif key.startswith("date_") %}calendar{% else %}slider-alt{% endif %} bx-sm position-absolute top-0 end-0 m-3{% if svg_color %} text-{{ svg_color }}{% endif %}'></i>
                                 <div class="card-header p-1">
@@ -164,23 +237,24 @@
                             </div>
                         </div>
                     {% elif key.startswith(("top_", "list_")) %}
+                        {# Same headed card as the ranked lists: small uppercase label, then the table. #}
+                        {% set list_title = plugin_text(plugin['id'], value.get('title_i18n'), value.get('title') or ((key[5:] if key.startswith('list_') else key).replace('_', ' ') | capitalize)) %}
                         <div class="{{ value.get('col-size', 'col-12 col-md-8') }}">
-                            <div class="card p-4 position-relative shadow-sm rounded-3 h-100 {{ value.get('card-classes', '') }}">
-                                {% set svg_color = value.get("svg_color") %}
-                                <i class='bx bx-list-{% if key.startswith("top_") %}ol{% else %}ul{% endif %} bx-sm position-absolute top-0 end-0 m-3{% if svg_color %} text-{{ svg_color }}{% endif %}'></i>
-                                <div class="card-header p-1">
-                                    <div class="card-title mb-0">
-                                        <h5 class="mb-1 me-2 don-jose {{ value.get('title-classes', '') }}">{{ key.replace('_', ' ') }}</h5>
-                                    </div>
+                            <div class="card h-100 bw-pp-list-card {{ value.get('card-classes', '') }}"
+                                 role="region"
+                                 aria-label="{{ list_title }}">
+                                <div class="card-header d-flex align-items-center gap-2 border-0">
+                                    <i class="bx bx-list-{% if key.startswith("top_") %}ol{% else %}ul{% endif %}" aria-hidden="true"></i>
+                                    <h5 class="card-title mb-0 bw-panel-title {{ value.get('title-classes', '') }}">{{ list_title }}</h5>
                                 </div>
-                                <div class="card-body p-0">
+                                <div class="card-body pt-0">
                                     {% if value.get("data") %}
                                         {% if key.startswith("top_") %}
                                             {% set
                                             top_order = value.get("order", {"column": "0", "dir": "desc"}) %}
-                                            <div id="table-{{ key.replace('_', '-') }}-order" class="visually-hidden">{{ top_order|tojson }}</div>
+                                            <script type="application/json" id="table-{{ key.replace('_', '-') }}-order">{{ top_order|tojson }}</script>
                                         {% endif %}
-                                        <div id="table-{{ key.replace('_', '-') }}-types" class="visually-hidden">{{ value.get('types', {}) |tojson }}</div>
+                                        <script type="application/json" id="table-{{ key.replace('_', '-') }}-types">{{ value.get('types', {}) |tojson }}</script>
                                         <div class="card table-responsive text-nowrap">
                                             <table id="table-{{ key.replace('_', '-') }}"
                                                    class="table w-100 d-none"
@@ -189,7 +263,10 @@
                                                     <tr>
                                                         {% set ns_list = namespace(size=0) %}
                                                         {% for val_key in value['data'] %}
-                                                            <th>{{ val_key|trim }}</th>
+                                                            {# The column id stays the lookup name (data-column, read by plugin_page.js); the catalog, when it has `plugin.page.column.<id>`, words the heading. #}
+                                                            {% set col_key = "plugin.page.column." ~ (val_key|trim|lower|replace(" ", "_")) %}
+                                                            {% set col_label = _(col_key) %}
+                                                            <th data-column="{{ val_key|trim }}">{{ val_key|trim if col_label == col_key else col_label }}</th>
                                                             {% set ns_list.size = value['data'][val_key]|length if
                                                                                                                         value['data'][val_key]|length > ns_list.size else ns_list.size %}
                                                         {% endfor %}
@@ -215,12 +292,7 @@
                                                id="table-{{ key.replace('_', '-') }}-length"
                                                value="{{ ns_list.size }}" />
                                     {% else %}
-                                        <div class="d-flex align-items-center justify-content-center h-100">
-                                            <div class="text-center mt-2">
-                                                <p class="g-3 p-2 text-primary rounded-3 fw-bold"
-                                                  >{{ _("status.no_data") }}</p>
-                                            </div>
-                                        </div>
+                                        {{ empty_state(id=key.replace('_', '-') ~ "-empty", icon="bx-list-ul", size="sm", title=_("status.no_data")) }}
                                     {% endif %}
                                 </div>
                             </div>
@@ -242,6 +314,18 @@
             nonce="{{ script_nonce }}"
             defer></script>
     <script src="{{ url_for('static', filename='js/dataTableInit.js') }}"
+            nonce="{{ script_nonce }}"
+            defer></script>
+    <script src="{{ url_for('static', filename='js/components/modal-table.js') }}"
+            nonce="{{ script_nonce }}"
+            defer></script>
+    <script src="{{ url_for('static', filename='js/components/top-table.js') }}"
+            nonce="{{ script_nonce }}"
+            defer></script>
+    <script src="{{ url_for('static', filename='js/components/empty-states.js') }}"
+            nonce="{{ script_nonce }}"
+            defer></script>
+    <script src="{{ url_for('static', filename='js/components/country-flag.js') }}"
             nonce="{{ script_nonce }}"
             defer></script>
     <script src="{{ url_for('static', filename='js/pages/plugin_page.js') }}"

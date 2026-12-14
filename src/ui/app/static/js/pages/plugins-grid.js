@@ -39,6 +39,8 @@ $(document).ready(function () {
         return card.dataset.tier === "core";
       case "community":
         return card.dataset.tier === "community";
+      case "external":
+        return card.dataset.tier === "external";
       case "pro":
         return card.dataset.tier === "pro";
       default:
@@ -74,6 +76,7 @@ $(document).ready(function () {
       disabled: 0,
       core: 0,
       community: 0,
+      external: 0,
       pro: 0,
       catalog: catalogCards.length,
     };
@@ -129,13 +132,17 @@ $(document).ready(function () {
     tabsSelect.addEventListener("change", () => selectFilter(tabsSelect.value));
 
   // When the strip no longer fits its row, the select takes over (same filter state).
+  // The toolbar draws the tab line under the tabs and the search; with the select it has none.
+  const toolbar = document.getElementById("plugin-toolbar");
   const fitTabs = () => {
     if (!tabsWrap || !tabsStrip || !tabsSelect) return;
     tabsStrip.classList.remove("d-none");
     tabsSelect.classList.add("d-none");
+    if (toolbar) toolbar.classList.remove("is-compact");
     if (tabsStrip.scrollWidth > tabsStrip.clientWidth + 1) {
       tabsStrip.classList.add("d-none");
       tabsSelect.classList.remove("d-none");
+      if (toolbar) toolbar.classList.add("is-compact");
     }
   };
   if (tabsWrap && typeof ResizeObserver !== "undefined")
