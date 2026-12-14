@@ -55,6 +55,8 @@ def get_db(*, log: bool = True) -> Database:
         from Database import Database  # type: ignore
 
         _DB_INSTANCE = Database(LOGGER, log=log)  # type: ignore
+    elif _DB_INSTANCE.readonly:
+        _DB_INSTANCE.recover_write_access()
     return _DB_INSTANCE  # type: ignore
 
 
@@ -65,6 +67,8 @@ def get_api_db(*, log: bool = True) -> APIDatabase:
         from .models.api_database import APIDatabase
 
         _API_DB_INSTANCE = APIDatabase(LOGGER, log=log)
+    elif _API_DB_INSTANCE.readonly:
+        _API_DB_INSTANCE.recover_write_access()
     return _API_DB_INSTANCE
 
 

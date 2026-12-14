@@ -306,8 +306,16 @@ class DatabaseInstancesMixin(DatabaseMixinBase):
             # `creation_date` churning on every config save for a row that never went away.
             # What each row holds before the loop: a value that cannot be stored keeps the last one that worked.
             previous = {
-                row.hostname: {"name": row.name, "port": row.port, "https_port": row.https_port, "server_name": row.server_name}
-                for row in session.execute(select(Instances.hostname, Instances.name, Instances.port, Instances.https_port, Instances.server_name))
+                row.hostname: {
+                    "name": row.name,
+                    "port": row.port,
+                    "https_port": row.https_port,
+                    "server_name": row.server_name,
+                    "listen_https": row.listen_https,
+                }
+                for row in session.execute(
+                    select(Instances.hostname, Instances.name, Instances.port, Instances.https_port, Instances.server_name, Instances.listen_https)
+                )
             }
 
             def usable(hostname: str, column: str, label: str, value: Any, default: Any, is_valid) -> Any:
@@ -364,13 +372,18 @@ class DatabaseInstancesMixin(DatabaseMixinBase):
                 env = instance["env"]
                 name = usable(hostname, "name", "name", instance.get("name", "manual instance"), "manual instance", is_text)
                 port = parse_port(usable(hostname, "port", "API_HTTP_PORT", env.get("API_HTTP_PORT", 5000), 5000, _is_instance_port))
-                https_port = parse_port(usable(hostname, "https_port", "API_HTTPS_PORT", env.get("API_HTTPS_PORT", 5443), 5443, _is_instance_port))
+                # The scheduler copies only global HTTP settings. Each row keeps its own TLS endpoint.
+                stored = previous.get(hostname, {}) if method == "scheduler" else {}
+                listen_https = env["API_LISTEN_HTTPS"] == "yes" if "API_LISTEN_HTTPS" in env else stored.get("listen_https", False)
+                https_port = parse_port(
+                    usable(hostname, "https_port", "API_HTTPS_PORT", env.get("API_HTTPS_PORT", stored.get("https_port", 5443)), 5443, _is_instance_port)
+                )
                 server_name = usable(hostname, "server_name", "API_SERVER_NAME", env.get("API_SERVER_NAME", "bwapi"), "bwapi", is_text)
 
                 if db_instance is not None:
                     db_instance.name = name
                     db_instance.port = port
-                    db_instance.listen_https = env.get("API_LISTEN_HTTPS", "no") == "yes"
+                    db_instance.listen_https = listen_https
                     db_instance.https_port = https_port
                     db_instance.server_name = server_name
                     db_instance.type = instance.get("type", "static")
@@ -416,7 +429,7 @@ class DatabaseInstancesMixin(DatabaseMixinBase):
                         hostname=instance["hostname"],
                         name=name,
                         port=port,
-                        listen_https=env.get("API_LISTEN_HTTPS", "no") == "yes",
+                        listen_https=listen_https,
                         https_port=https_port,
                         server_name=server_name,
                         type=instance.get("type", "static"),
