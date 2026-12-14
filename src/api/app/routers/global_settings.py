@@ -3,6 +3,7 @@ from typing import Any, Dict, List, Mapping, Optional, Tuple
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import JSONResponse
 
+from db_methods.common import STALE_CONFIG_ERROR  # type: ignore
 from ports import HTTP_PORT_SETTING  # type: ignore
 
 from ..auth.guard import guard
@@ -211,6 +212,19 @@ def validate_setting(req: ValidateSettingRequest) -> JSONResponse:
     )
 
 
+@router.get("/config_token", dependencies=[Depends(guard)])
+def read_config_token(request: Request) -> JSONResponse:
+    """The version of the stored ui/api configuration, to send back as ``config_token`` on ``PUT /global_settings/config``.
+
+    Read it BEFORE the configuration the save is built from: the save is then answered 409, nothing written, when another
+    change landed in between. For a caller that may write the global configuration only: it is a digest of every value a
+    save of this kind can rewrite.
+    """
+    if not caller_may_write(request, "global_config", "global_config_update"):
+        return JSONResponse(status_code=403, content={"status": "error", "message": "Writing the global configuration is required to read its version"})
+    return JSONResponse(status_code=200, content={"status": "success", "token": get_db().get_config_token()})
+
+
 @router.put("/config", dependencies=[Depends(guard)])
 def save_config(req: SaveConfigRequest, request: Request) -> JSONResponse:
     """Save a complete config environment dict.
@@ -300,12 +314,14 @@ def save_config(req: SaveConfigRequest, request: Request) -> JSONResponse:
     # `refuse_unknown_templates` is a `Database.save_config` keyword (lane FIX-LOCK-3): left unset it
     # keeps the old rule (refuse for ui/api), which is what the autoconf exemption needs.
     extra = {} if autoconf_exemption else {"refuse_unknown_templates": True}
+    if req.config_token is not None:
+        extra["config_token"] = req.config_token
     ret = db.save_config(req.config, req.method, changed=req.changed, disable_cleanup=req.disable_cleanup, draft_settings=req.draft_settings, **extra)
     if isinstance(ret, str):
         # The database's own refusal of an unknown template (raised under the lock) is the same 400 as the pre-save check.
         code = (
             LOCK_REFUSAL_STATUS
-            if is_lock_refusal(ret)
+            if is_lock_refusal(ret) or ret == STALE_CONFIG_ERROR
             else 400 if any(hint in ret.lower() for hint in ("read-only", "resource group", "unknown template")) else 500
         )
         return JSONResponse(status_code=code, content={"status": "error", "message": ret})

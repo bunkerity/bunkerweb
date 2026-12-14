@@ -6,6 +6,7 @@ from dataclasses import dataclass, field, replace
 from datetime import datetime
 from itertools import chain
 from functools import wraps
+from hashlib import sha256
 from typing import Any, Dict, List, Optional, Set, Tuple, Union
 
 from model import (  # type: ignore
@@ -37,6 +38,7 @@ from sqlalchemy.exc import IntegrityError, OperationalError, ProgrammingError
 
 from .common import (
     EDITABLE_METHODS,
+    STALE_CONFIG_ERROR,
     DatabaseMixinBase,
     canonicalize_setting_value,
     delete_service_rows,
@@ -44,6 +46,7 @@ from .common import (
     lock_services,
     refuses_on_lock_loss,
     retry_on_snapshot_restart,
+    retry_on_transient_db_errors,
     savepoint_scope,
     tolerate_old_schema,
     transaction_lost,
@@ -475,6 +478,52 @@ def _slot_flags(setting: dict, suffix: int, value: str, template_setting_default
 class DatabaseConfigSaveMixin(DatabaseMixinBase):
     """Whole-configuration persistence (save_config)."""
 
+    @staticmethod
+    def _config_token_of(session) -> str:
+        """Return a digest of every row a ui/api save may delete or rewrite: the services and the settings of the editable methods."""
+        digest = sha256()
+        for query in (
+            select(Services.id, Services.method, Services.is_draft).where(Services.method.in_(EDITABLE_METHODS)).order_by(Services.id),
+            select(
+                Services_settings.service_id,
+                Services_settings.setting_id,
+                Services_settings.suffix,
+                Services_settings.value,
+                Services_settings.file_name,
+                Services_settings.method,
+                Services_settings.is_draft,
+            )
+            .where(Services_settings.method.in_(EDITABLE_METHODS))
+            .order_by(Services_settings.service_id, Services_settings.setting_id, Services_settings.suffix),
+            select(
+                Global_values.setting_id,
+                Global_values.suffix,
+                Global_values.value,
+                Global_values.file_name,
+                Global_values.method,
+                Global_values.is_draft,
+            )
+            .where(Global_values.method.in_(EDITABLE_METHODS))
+            .order_by(Global_values.setting_id, Global_values.suffix),
+        ):
+            for row in session.execute(query):
+                digest.update(repr(tuple(row)).encode("utf-8", "surrogatepass"))
+            digest.update(b"\x00")
+        return digest.hexdigest()
+
+    @retry_on_transient_db_errors
+    def get_config_token(self) -> str:
+        """Return the version of the configuration a ui/api caller is about to read.
+
+        Read it BEFORE the snapshot the save is built from, and hand it to ``save_config(config_token=...)``: the
+        save is refused when the stored configuration no longer matches it. A change committed between the token
+        and the snapshot only makes the save refuse needlessly, never apply a stale one. The token covers the rows
+        owned by ui, api and wizard (what such a save can delete or rewrite); scheduler, autoconf and manual rows,
+        custom configs and the job cache do not move it.
+        """
+        with self._db_session() as session:
+            return self._config_token_of(session)
+
     @refuses_on_lock_loss
     @retry_on_snapshot_restart
     @_retry_on_uncovered_service_lock
@@ -492,10 +541,17 @@ class DatabaseConfigSaveMixin(DatabaseMixinBase):
         retry_on_conflict: bool = True,
         refuse_unknown_templates: Optional[bool] = None,
         partial: bool = False,
+        config_token: Optional[str] = None,
     ) -> Union[str, Set[str]]:
         """Save the config in the database.
 
         Args:
+            config_token: The ``get_config_token()`` read before the snapshot ``config`` was built from. When given, the save
+                          returns ``STALE_CONFIG_MESSAGE`` without writing anything if the ui/api-owned rows changed since
+                          (checked under the location write lock every save takes first): a snapshot older than the stored
+                          configuration would delete a service created in between, with its custom configs and job cache,
+                          and revert what another save changed. Callers that send a deliberate full replacement (scheduler,
+                          autoconf, bwcli, restores) pass none and are unaffected.
             partial: ``config`` holds only the keys the caller changes, not the whole configuration. The stored
                      non-draft global rows are layered under it as read-only context, read inside the save's own
                      transaction (every save holds the location write lock, so the context cannot move under it), so
@@ -574,6 +630,12 @@ class DatabaseConfigSaveMixin(DatabaseMixinBase):
         with location_write_session(self) as (session, lock_error):
             if lock_error:
                 return lock_error
+
+            # Compared under the lock every save takes first, before anything is read or written: a save that committed while this one
+            # waited is seen, and refusing here leaves no partial effect behind. PATCH /global_settings (partial) and every other
+            # writer hold the same lock, so none can commit between this compare and the commit below.
+            if config_token is not None and self._config_token_of(session) != config_token:
+                return STALE_CONFIG_ERROR
 
             # Cleanup can expose an inherited location even when the payload has no location keys.
             # Read stored settings on this session, once the lock is held.
@@ -999,6 +1061,7 @@ class DatabaseConfigSaveMixin(DatabaseMixinBase):
                 retry_on_conflict=False,
                 refuse_unknown_templates=refuse_unknown_templates,
                 partial=partial,
+                config_token=config_token,
             )
 
         # Second seeding trigger for the reserved `default-server` row. The API lifespan is the

@@ -744,6 +744,14 @@ class SaveConfigRequest(BaseModel):
         ),
     )
 
+    config_token: Optional[str] = Field(
+        None,
+        description=(
+            "The `token` of `GET /global_settings/config_token`, read before the configuration `config` was built from. "
+            "The save is answered 409, nothing written, when the ui/api configuration changed since."
+        ),
+    )
+
     @field_validator("method")
     @classmethod
     def _validate_method(cls, v: str) -> str:
