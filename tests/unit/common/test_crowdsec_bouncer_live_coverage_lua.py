@@ -182,6 +182,13 @@ def test_live_ban_denies_with_provenance_and_cached_ttl(tmp_path):
     assert out["c"]["3"] is True and len(out["requests"]) == 1
 
 
+def test_live_ip_scope_with_cidr_value_denies(tmp_path):
+    out = run(tmp_path, "result({a=allow(),info=b.ConnectionInfo()})", setup=f"LAPI_BODY={to_lua(decision(scope='Ip', value='192.0.2.6/31'))}")
+    assert out["a"]["2"] == "denied" and out["a"]["3"] is True
+    assert out["a"]["4"]["matched_target"] == "192.0.2.6/31"
+    assert "last_sync_error" not in out["info"]
+
+
 def test_live_allow_cache_expires_and_revalidates(tmp_path):
     out = run(tmp_path, "local a=allow(); allow(); advance(31); LAPI_BODY=" + to_lua(decision()) + "; result({a=a,b=allow()})")
     assert out["a"]["2"] == "allow" and out["b"]["3"] is True

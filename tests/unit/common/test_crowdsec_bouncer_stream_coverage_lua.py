@@ -383,7 +383,31 @@ def test_ip_and_covering_range_bans_are_enforced(tmp_path, value, scope, ip):
     assert out["evidence"]["matched_target"] == value
 
 
-@pytest.mark.parametrize("scope,value", [("Range", "192.0.2.0/33"), ("Range", "2001:db8::/129")])
+@pytest.mark.parametrize(
+    "value,covered,outside",
+    [("192.0.2.20/31", "192.0.2.21", "192.0.2.22"), ("192.0.2.20/32", "192.0.2.20", "192.0.2.21"), ("2001:db8::/64", "2001:db8::1", "::1")],
+)
+def test_ip_scope_with_cidr_value_is_enforced_as_a_range(tmp_path, value, covered, outside):
+    out = run(
+        tmp_path,
+        f"""
+assert(boot()); local cidr,plain=decision(7,{to_lua(value)},'Ip'),decision(8,'198.51.100.7')
+stream({{cidr,plain}}); poll()
+local before={{state=snapshot(),covered=allowed({to_lua(covered)}),outside=allowed({to_lua(outside)}),plain=allowed('198.51.100.7')}}
+advance(); stream({{}}, {{cidr}}); poll()
+emit({{before=before,state=snapshot(),covered=allowed({to_lua(covered)}),plain=allowed('198.51.100.7')}})
+""",
+    )
+    assert "last_sync_error" not in out["before"]["state"]["info"]
+    assert out["before"]["covered"]["kind"] == "ban"
+    assert out["before"]["outside"] == {"allowed": True}
+    assert out["before"]["plain"]["kind"] == "ban"
+    assert "last_sync_error" not in out["state"]["info"]
+    assert out["covered"] == {"allowed": True}
+    assert out["plain"]["kind"] == "ban"
+
+
+@pytest.mark.parametrize("scope,value", [("Range", "192.0.2.0/33"), ("Range", "2001:db8::/129"), ("Ip", "192.0.2.0/33"), ("Ip", "192.0.2.0/")])
 def test_out_of_range_prefix_is_rejected(tmp_path, scope, value):
     out = run(tmp_path, f"assert(boot()); stream({{decision(7,{to_lua(value)},{to_lua(scope)})}}); poll(); emit(snapshot())")
     assert out["info"]["last_sync_error"] == "Invalid Local API response"

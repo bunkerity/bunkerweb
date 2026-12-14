@@ -277,6 +277,13 @@ local function item_to_string(item, scope)
   return ip_version.."_"..ip_netmask.."_"..ip_network_address
 end
 
+-- BunkerWeb local modification: the Local API stores a CIDR value under the Ip scope and matches it as a range.
+local function decision_target(decision)
+  local scope = decision.scope
+  if scope:lower() == "ip" and decision.value:find("/", 1, true) then scope = "range" end
+  return item_to_string(decision.value, scope)
+end
+
 local function sync_status(err)
   -- Logging may evict optional metadata, never enforcement records.
   local status = runtime.metadata or runtime.cache
@@ -327,7 +334,7 @@ local function decode_decisions(body, stream)
           or not decision_cache.identity(decision) then return nil end
         local scope = decision.scope:lower()
         if scope == "ip" or scope == "range" then
-          if not item_to_string(decision.value, scope) then return nil end
+          if not decision_target(decision) then return nil end
           if (not stream or i == 1) and not decision_cache.duration(decision.duration) then return nil end
         end
       end
@@ -345,7 +352,7 @@ local function apply_decision(decision, deleted, key, max_ttl, generation, store
   if max_ttl then ttl = math.min(ttl, max_ttl) end
   local remediation = decision.type
   if remediation ~= "ban" and remediation ~= "captcha" then remediation = runtime.fallback end
-  local target = key or item_to_string(decision.value, scope)
+  local target = key or decision_target(decision)
   if checkpoint then
     local entries = checkpoint[target] or {}
     checkpoint[target] = entries
@@ -992,7 +999,7 @@ function csmod.RefreshIp(params)
       if item and not seen[item] then seen[item] = true; keys[#keys + 1] = item end
     end
     for _, target in ipairs(covering_keys(ip_key)) do add(target) end
-    for _, decision in ipairs(fetched) do add(item_to_string(decision.value, decision.scope)) end
+    for _, decision in ipairs(fetched) do add(decision_target(decision)) end
     for _, item in ipairs(keys) do
       runtime.decisions.clear(item)
       runtime.bootstrap_decisions.clear(item)
