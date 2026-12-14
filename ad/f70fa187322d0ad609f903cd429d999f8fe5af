@@ -1,0 +1,27 @@
+tests/linux/Dockerfile-rhel-10
+  s_2a55318c8ee523::t_4d46123a16139d 1
+tests/linux/Dockerfile-rhel-9
+  s_2a55318c8ee523::t_4d46123a16139d 1
+src/linux/Dockerfile-rhel-9
+  s_2a55318c8ee523::t_4d46123a16139d 1,149
+src/linux/Dockerfile-rhel-10
+  s_2a55318c8ee523::t_4d46123a16139d 1,151
+misc/migration/Dockerfile
+  s_2a55318c8ee523::t_4d46123a16139d 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "adf70fa187322d0ad609f903cd429d999f8fe5af",
+  "prompts": {},
+  "sessions": {
+    "s_2a55318c8ee523": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a240f6-9c0a-77a1-88bb-00f97efb7734",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

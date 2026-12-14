@@ -1,0 +1,77 @@
+src/all-in-one/Dockerfile
+  s_c56d8d30c57625::t_d3bd0ee4a48a4a 183
+  s_c56d8d30c57625::t_2180dc2520c298 178
+src/scheduler/Dockerfile
+  s_c56d8d30c57625::t_2180dc2520c298 59
+  s_523a2e61b16320::t_c841a8dff87234 1,48
+src/ui/Dockerfile
+  s_c56d8d30c57625::t_2180dc2520c298 88
+  s_523a2e61b16320::t_2d4ce2482a3adf 1,71
+src/autoconf/Dockerfile
+  s_c56d8d30c57625::t_2180dc2520c298 46
+  s_523a2e61b16320::t_c15ef8216fc1d8 1,35
+src/api/Dockerfile
+  s_c56d8d30c57625::t_2180dc2520c298 47
+  s_523a2e61b16320::t_7876fb5668496a 1,31
+src/bw/Dockerfile
+  s_c56d8d30c57625::t_d3bd0ee4a48a4a 85
+  s_c56d8d30c57625::t_2180dc2520c298 82
+docs/Dockerfile
+  s_523a2e61b16320::t_a1fbc69aab3f2f 1
+misc/migration/Dockerfile
+  s_523a2e61b16320::t_1b6e14c03cf602 1
+src/linux/Dockerfile-debian-bookworm
+  s_523a2e61b16320::t_0276560d2f24eb 1,152
+src/linux/Dockerfile-debian-trixie
+  s_523a2e61b16320::t_7ee169c35d8769 1,147
+src/linux/Dockerfile-rhel-10
+  s_523a2e61b16320::t_ca34ef2afedc72 1,151
+src/linux/Dockerfile-rhel-8
+  s_523a2e61b16320::t_fd7d2d881f0d2b 1,148
+src/linux/Dockerfile-ubuntu
+  s_523a2e61b16320::t_abba87847bf29e 1,146
+src/linux/Dockerfile-ubuntu-jammy
+  s_523a2e61b16320::t_f6b73cfb793ff9 1,151
+src/linux/Dockerfile-ubuntu-noble
+  s_523a2e61b16320::t_423ea1c6fc41c2 1,151
+tests/linux/Dockerfile-debian-bookworm
+  s_523a2e61b16320::t_b2963420cd8f4a 1
+tests/linux/Dockerfile-debian-trixie
+  s_523a2e61b16320::t_ab81aec3c09b6e 1
+tests/linux/Dockerfile-rhel-10
+  s_523a2e61b16320::t_4cdfe97c6fbc5b 1
+tests/linux/Dockerfile-rhel-8
+  s_523a2e61b16320::t_c2d87447a9cf23 1
+tests/linux/Dockerfile-rhel-9
+  s_523a2e61b16320::t_8ac8b80233b0b0 1
+tests/linux/Dockerfile-ubuntu
+  s_523a2e61b16320::t_d21a3d7c66a8fa 1
+tests/linux/Dockerfile-ubuntu-jammy
+  s_523a2e61b16320::t_ab618e2130971f 1
+tests/linux/Dockerfile-ubuntu-noble
+  s_523a2e61b16320::t_7f73f88cfdc650 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "1f04e169ed7e55ed651da0aed0c5eb189cc92886",
+  "prompts": {},
+  "sessions": {
+    "s_523a2e61b16320": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23b0f-a1f9-7650-9815-a2212a891ced",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_c56d8d30c57625": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e94afe8e-718f-488b-ae54-5abd66a27bfa",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

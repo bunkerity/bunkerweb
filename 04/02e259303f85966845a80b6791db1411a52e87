@@ -1,0 +1,38 @@
+misc/installer/20-docker-render.sh
+  s_4afd91e2e62629::t_6316b5bab992e7 9-11,16-18
+  s_4afd91e2e62629::t_8e99c532ed07c1 266-268
+tests/unit/linux/test_install_rc1620_fixes.py
+  s_4afd91e2e62629::t_b33f7155b643d3 32-36
+  s_4afd91e2e62629::t_5cb1feff0647ff 38-40,57-59,65-67
+  s_4afd91e2e62629::t_126b45878896d1 1-31,37,41-56,60-64,68
+misc/installer/40-docker-preferences.sh
+  s_4afd91e2e62629::t_ac92cff1aad92a 1149-1152
+  s_4afd91e2e62629::t_8e99c532ed07c1 78,481,1160
+tests/unit/linux/test_install_docker_database.py
+  s_4afd91e2e62629::t_f5e15b555d1574 2097-2109
+  s_c3ce6055ff4efe::t_ebd8900c5ff10b 2110-2114
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "0402e259303f85966845a80b6791db1411a52e87",
+  "prompts": {},
+  "sessions": {
+    "s_4afd91e2e62629": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aafc3d93-1651-4903-ae51-8ed3e6c6dc53",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_c3ce6055ff4efe": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2129fe03-d9be-47e5-bc2f-c79952f5c39b",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

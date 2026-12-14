@@ -1,0 +1,31 @@
+src/ui/app/routes/services.py
+  s_8b565339a46ff4::t_bcc7d6b51677bf 523-526,571-573,618-619
+tests/unit/ui/routes/test_new_service_template_route.py
+  s_8b565339a46ff4::t_bcc7d6b51677bf 366-367
+  s_255eb86133cb9e::t_6bc97c2558d2c1 368-369
+  s_8b565339a46ff4::t_0f2dcd2be57663 338-365
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "e28fcf2b19be48b39a35abb0644d00c0ca81ed8f",
+  "prompts": {},
+  "sessions": {
+    "s_255eb86133cb9e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "341ac22c-c293-4368-b528-54f4c14b3c65",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_8b565339a46ff4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "72861fd5-dabe-41ba-a3e1-423e034e6416",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

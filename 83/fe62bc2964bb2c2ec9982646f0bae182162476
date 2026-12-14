@@ -1,0 +1,218 @@
+tests/unit/linux/docker_db_golden/standard-syslog.docker-compose.yml
+  s_92fbaf10bddc77::t_1bfb74ba5871b9 1-125
+docs/fr/integrations.md
+  s_92fbaf10bddc77::t_1bfb74ba5871b9 2163-2186,2188,2267-2268,2329-2331
+  s_502467fe39e32f::t_e73ec87a2aec83 2190
+  s_9e6d044ed05732::t_868705e881a7a9 2189
+  s_d71e9be350cae4::t_b6f3a755c33ae7 2148,2187
+misc/installer/50-summary-prerequisites.sh
+  s_92fbaf10bddc77::t_1bfb74ba5871b9 78,80-82
+docs/fr/upgrading.md
+  s_92fbaf10bddc77::t_1bfb74ba5871b9 65
+tests/unit/linux/docker_db_golden/manager.docker-compose.yml
+  s_92fbaf10bddc77::t_1bfb74ba5871b9 1-81
+docs/es/upgrading.md
+  s_92fbaf10bddc77::t_1bfb74ba5871b9 65
+tests/unit/linux/docker_db_golden/standard.env
+  s_92fbaf10bddc77::t_1bfb74ba5871b9 1-16,18-21
+  s_92fbaf10bddc77::t_a51fd15acee9b7 17
+docs/zh/integrations.md
+  s_502467fe39e32f::t_e73ec87a2aec83 2191
+  s_92fbaf10bddc77::t_1bfb74ba5871b9 2164-2187,2189,2268-2269,2330-2332
+  s_d71e9be350cae4::t_b6f3a755c33ae7 2149,2188
+  s_9e6d044ed05732::t_868705e881a7a9 2190
+misc/installer/20-docker-render.sh
+  s_9e6d044ed05732::t_e53c07e5946f73 27-29,35
+  s_d71e9be350cae4::t_489c69ed786ff1 21-24
+  s_92fbaf10bddc77::t_1bfb74ba5871b9 80-114,124,129,140-244,285,300,425-426,525,656,812
+  s_9a52960ccf89fa::t_5c3275505d555d 115-120,122-123,125-128,130-138
+  s_610a15f7639882::t_66375b6677d372 40-42,52
+  s_9e6d044ed05732::t_2efe3eb50302b8 25-26,31-34,36-39,43-51,53-55
+  s_9a52960ccf89fa::t_c522cb6d06f445 121,139
+misc/installer/45-install-preferences.sh
+  s_92fbaf10bddc77::t_1bfb74ba5871b9 56-172,892
+tests/unit/linux/docker_db_golden/manager.env
+  s_92fbaf10bddc77::t_1bfb74ba5871b9 1-15,17-20
+  s_92fbaf10bddc77::t_a51fd15acee9b7 16
+misc/installer/05-globals.sh
+  s_92fbaf10bddc77::t_1bfb74ba5871b9 305-307,311-312
+  s_d71e9be350cae4::t_3070967f76d064 313-314,336
+  s_9e6d044ed05732::t_327ae8b02d96c3 338
+misc/installer/75-arguments.sh
+  s_9a52960ccf89fa::t_ce553a2937b297 63-64
+  s_9a52960ccf89fa::t_50b3cab1b4fd61 69-71
+  s_92fbaf10bddc77::t_1bfb74ba5871b9 62,65-68,83-84,99,178-181,505,509,840,955-961,1034-1037,1054-1058,1070,1072,1074-1075
+misc/installer/85-main.sh
+  s_d71e9be350cae4::t_1b573a1c1c9d2c 105-111
+tests/unit/linux/docker_db_golden/autoconf.docker-compose.yml
+  s_92fbaf10bddc77::t_1bfb74ba5871b9 1-121
+tests/unit/linux/docker_db_golden/standard.docker-compose.yml
+  s_92fbaf10bddc77::t_1bfb74ba5871b9 1-92
+docs/upgrading.md
+  s_92fbaf10bddc77::t_1bfb74ba5871b9 64
+docs/de/upgrading.md
+  s_92fbaf10bddc77::t_1bfb74ba5871b9 66
+docs/integrations.md
+  s_9e6d044ed05732::t_868705e881a7a9 2190
+  s_92fbaf10bddc77::t_1bfb74ba5871b9 2164-2187,2189,2268-2269,2330-2332
+  s_d71e9be350cae4::t_b6f3a755c33ae7 2149,2188
+  s_502467fe39e32f::t_e73ec87a2aec83 2191
+tests/unit/linux/test_install_docker_totp_key.py
+  s_d71e9be350cae4::t_af15e59eed5e48 280-282
+  s_92fbaf10bddc77::t_087acf4169471b 373
+  s_92fbaf10bddc77::t_3649cfebcf8477 366-367
+docs/zh/upgrading.md
+  s_92fbaf10bddc77::t_1bfb74ba5871b9 64
+tests/unit/linux/docker_db_golden/standard-syslog.env
+  s_92fbaf10bddc77::t_1bfb74ba5871b9 1-16,18-21
+  s_92fbaf10bddc77::t_a51fd15acee9b7 17
+misc/installer/40-docker-preferences.sh
+  s_d71e9be350cae4::t_adab11cab67915 996-999,1006-1015
+  s_92fbaf10bddc77::t_7d10d8091f841f 87-94,96-111,118,124,127,132-140,158-172,179-184,237-265,296-300,302,304-332,339-347,352-353,356-359,362-367
+  s_d71e9be350cae4::t_ace8f1e45492bf 301
+  s_9a52960ccf89fa::t_94b211ba617141 141-142,144-157,270,272-275,277-282,303,333-334,336-338,1017
+  s_502467fe39e32f::t_560a231a71929a 335
+  s_502467fe39e32f::t_550c06cc427531 173-178,185-192,198-199,266-269,276,283-290,292-295,1073-1075
+  s_d71e9be350cae4::t_47994a4bce288c 193-197,200-236
+  s_9a52960ccf89fa::t_b4902a24b6c971 348-350,354-355,360-361,560,567-570,606-617,1137-1138
+  s_9a52960ccf89fa::t_1b924606a7a077 143,271,351
+  s_d71e9be350cae4::t_00d62869dcba69 291
+  s_92fbaf10bddc77::t_1bfb74ba5871b9 549,571-575,780,1110,1115
+  s_d71e9be350cae4::t_8c46b71fb5f33b 583-584
+  s_9e6d044ed05732::t_bf16b5ee819307 781-783
+  s_a6f5de9642b2f4::t_f04b98fefcb872 368,1016,1139
+tests/unit/linux/test_install_docker_database.py
+  s_9e6d044ed05732::t_e53c07e5946f73 1938,1941
+  s_9a52960ccf89fa::t_946db8dbf9f416 698-705,815-817,1003
+  s_502467fe39e32f::t_e71360dc878c3f 1098-1104,1158-1163
+  s_502467fe39e32f::t_5bbde8d8f56e99 1131
+  s_d71e9be350cae4::t_cb53f55c51f6e3 1458-1459,1549
+  s_be38062ba64fc8::t_6e63d9723647ea 2033-2035
+  s_92fbaf10bddc77::t_c811ca092bbe6e 514-527
+  s_9e6d044ed05732::t_a38c73958eafdb 1040-1041,1044-1059
+  s_9a52960ccf89fa::t_4e1d710b139b74 718-814,818-846,849-894,896-926,928-939,941-1002,1004-1030
+  s_92fbaf10bddc77::t_a51fd15acee9b7 31
+  s_d71e9be350cae4::t_1e0dd32d583318 91-101,1060-1065
+  s_610a15f7639882::t_ef96138d5f93d1 1042,1993-2032,2036-2067,2074-2077,2079-2086
+  s_d71e9be350cae4::t_cdde1bfe8a8cdb 1115-1119,1228,1238,1285-1286,1291-1293,1296,1301-1302
+  s_d71e9be350cae4::t_f6e30b2258d3ad 1763-1776
+  s_502467fe39e32f::t_f979879f2f5bdd 1360
+  s_9e6d044ed05732::t_4ef114b5289b89 11,1777-1830,1834-1857,1863-1896,1900-1923,1927-1937,1939-1940,1942-1962,1969-1979
+  s_9e6d044ed05732::t_36c84d19c4c8ea 1831-1833,1858-1862,1897-1899,1924-1926,1963-1968,1984-1986
+  s_9e6d044ed05732::t_6f3892de8606e3 1980-1983,1987-1992
+  s_502467fe39e32f::t_468757f4da8c8d 1031-1039,1066-1082,1084-1097,1105-1114,1120-1130,1132-1157,1164-1201
+  s_d71e9be350cae4::t_5f1825c79c2711 1383-1387,1505-1518,1559-1573,1586,1668-1671,1712
+  s_92fbaf10bddc77::t_1bfb74ba5871b9 1-10,12-15,18-30,32-71,81,107-513,528-697,706-717
+  s_9a52960ccf89fa::t_c0de03cf305a19 847-848,895,927
+  s_be38062ba64fc8::t_b96b909a9b8c92 1043
+  s_502467fe39e32f::t_ea34734daff737 1083
+  s_be38062ba64fc8::t_614f1eb9b2710a 2068-2073
+  s_d71e9be350cae4::t_043a6dbb3cfbc9 16-17,1365-1382,1388-1421,1423,1425-1457,1460-1504,1519-1548,1550-1558,1574-1576,1578-1585,1587-1667,1672-1711,1713-1762
+  s_502467fe39e32f::t_c3d9f3c9eaab40 82-90,940
+  s_9a52960ccf89fa::t_3b571a48b53c55 72-80
+  s_d71e9be350cae4::t_76e861af908195 1422,1424,1577
+  s_502467fe39e32f::t_8abb4ee8e610ef 1202-1227,1229-1237,1239-1284,1287-1290,1294-1295,1297-1300,1303-1359,1361-1364
+  s_610a15f7639882::t_c0d4055b8549e9 2078
+  s_9e6d044ed05732::t_9520dd64c9f2ed 102-106
+tests/unit/linux/docker_db_golden/autoconf.env
+  s_92fbaf10bddc77::t_1bfb74ba5871b9 1-16,18-21
+  s_92fbaf10bddc77::t_a51fd15acee9b7 17
+docs/es/integrations.md
+  s_502467fe39e32f::t_e73ec87a2aec83 2189
+  s_d71e9be350cae4::t_b6f3a755c33ae7 2147,2186
+  s_92fbaf10bddc77::t_1bfb74ba5871b9 2162-2185,2187,2266-2267,2328-2330
+  s_9e6d044ed05732::t_868705e881a7a9 2188
+docs/de/integrations.md
+  s_d71e9be350cae4::t_b6f3a755c33ae7 2147,2186
+  s_502467fe39e32f::t_e73ec87a2aec83 2189
+  s_92fbaf10bddc77::t_1bfb74ba5871b9 2162-2185,2187,2266-2267,2328-2330
+  s_9e6d044ed05732::t_868705e881a7a9 2188
+misc/installer/30-docker-install-flow.sh
+  s_d71e9be350cae4::t_cbd803876d8c0a 485
+  s_610a15f7639882::t_66375b6677d372 402-404,406-407,435,437-442,444-445
+  s_d71e9be350cae4::t_da7d3c8057992a 508,513-514
+  s_be38062ba64fc8::t_49866586218251 405
+  s_d71e9be350cae4::t_48f5412ee934da 456-464
+  s_610a15f7639882::t_6585287affbb58 436,443
+  s_92fbaf10bddc77::t_1bfb74ba5871b9 134-148
+  s_d71e9be350cae4::t_932f37bd1f35a4 490
+  s_9e6d044ed05732::t_4f85a51e517c3d 354-395
+  s_502467fe39e32f::t_560a231a71929a 465-467,473-475,480-481,491-498,507,509
+  s_d71e9be350cae4::t_57a36b4caecaa7 468-472,476-479,482-484,486-489
+  s_9e6d044ed05732::t_59c75ee8343b03 123-127
+  s_d71e9be350cae4::t_b35edf02faf8c3 119-122
+  s_9e6d044ed05732::t_e17aa2bf9b1d15 1-11,17
+  s_9e6d044ed05732::t_6fd360f3873c31 396-401,408-434,446-455
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "83fe62bc2964bb2c2ec9982646f0bae182162476",
+  "prompts": {},
+  "sessions": {
+    "s_502467fe39e32f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b180a6be-b129-4237-af61-04a7b0b17cb9",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_610a15f7639882": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "601a643c-1171-4883-bfc5-b797ad183d69",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_92fbaf10bddc77": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "af36b242-4133-4191-aeab-a59d4ec8dd1e",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_9a52960ccf89fa": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e7b35b46-948d-4b72-b31c-85e74c0ba0be",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_9e6d044ed05732": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "56f64eac-2392-4592-a9b4-52e42d8d7f38",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_a6f5de9642b2f4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "caaccc33-4e7b-47e5-9e19-12d4f3ac6a79",
+        "model": "claude-mythos-5-2"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_be38062ba64fc8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "efce4478-3bd8-44cf-aa17-ce0021b96a6b",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_d71e9be350cae4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bd75350c-afaa-41e9-9081-652463030e06",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

@@ -1,0 +1,23 @@
+tests/unit/db/test_config_save_partial.py
+  s_8fd77d0d4f4728::t_8b271634dd9674 199-230,246,254,262,269,317,324,393-397,433-435,459,500-506,511,515-517,523-524
+tests/unit/db/test_save_config_stale_snapshot.py
+  s_8fd77d0d4f4728::t_8b271634dd9674 1-798
+src/common/db/Database.py
+  s_8fd77d0d4f4728::t_fe57d5249bf522 192-219,902,2116-2190,2206,2211-2216,2234-2236,2378-2398,2414,3566-3568,3573,3597
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "0599ec19be73509fd849c3db6e47b1294cec5533",
+  "prompts": {},
+  "sessions": {
+    "s_8fd77d0d4f4728": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23d5e-4ba1-7d02-8303-3ff3fbba9cef",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

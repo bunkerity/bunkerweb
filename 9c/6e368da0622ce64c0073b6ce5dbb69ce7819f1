@@ -1,0 +1,41 @@
+tests/unit/ui/test_resume_service_integrity.py
+  s_8fd77d0d4f4728::t_8b271634dd9674 13
+tests/unit/ui/routes/test_services_stale_snapshot.py
+  s_4f249cdffab430::t_d347bebaf7696b 9,19-20,28-30,36-38,135-199
+  s_8fd77d0d4f4728::t_8b271634dd9674 1-8,10-18,21-27,31-35,39-134
+tests/unit/ui/routes/test_routes_services.py
+  s_4f249cdffab430::t_49546ac7c4eadc 110,113-114,125,129-130
+src/ui/app/routes/services.py
+  s_4f249cdffab430::t_b55738c30b2b8f 307-312
+  s_8fd77d0d4f4728::t_fe57d5249bf522 138,171,209
+  s_4f249cdffab430::t_6a7efe679cc399 250,777,789
+src/common/db/Database.py
+  s_4f249cdffab430::t_aa2af806df7822 2207,2212,2269-2270,2458-2459,2642-2647,2689-2690,3612
+src/ui/app/models/config.py
+  s_4f249cdffab430::t_3c028e5eb52a33 85,138-139,305,324-325,342,359,375-376,409
+  s_8fd77d0d4f4728::t_fe57d5249bf522 84,89-90,136-137,436,444,469,496
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "9c6e368da0622ce64c0073b6ce5dbb69ce7819f1",
+  "prompts": {},
+  "sessions": {
+    "s_4f249cdffab430": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2401e-4587-7233-add8-94ef4d41a490",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_8fd77d0d4f4728": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23d5e-4ba1-7d02-8303-3ff3fbba9cef",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

@@ -1,0 +1,29 @@
+tests/unit/linux/docker_db_golden/standard-syslog.env
+  s_31b68577b461ca::t_5f586573cd3579 6
+tests/unit/linux/docker_db_golden/autoconf.env
+  s_31b68577b461ca::t_5f586573cd3579 6
+tests/unit/linux/docker_db_golden/manager.env
+  s_31b68577b461ca::t_5f586573cd3579 6
+tests/unit/linux/docker_db_golden/standard.env
+  s_31b68577b461ca::t_5f586573cd3579 6
+tests/unit/linux/test_install_docker_database.py
+  s_31b68577b461ca::t_a3adc0982a8cf8 188-193
+  s_31b68577b461ca::t_14ae2d26e95962 212-215
+  s_31b68577b461ca::t_c582655a6f960f 187
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "eb45b0189113889b4979d1946b0e4b6e1003e0d3",
+  "prompts": {},
+  "sessions": {
+    "s_31b68577b461ca": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d58b01b1-2131-4476-b842-97d14317e86d",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

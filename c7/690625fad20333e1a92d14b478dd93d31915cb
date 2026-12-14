@@ -1,0 +1,584 @@
+src/deps/src/mbedtls/tf-psa-crypto/core/psa_crypto_its.h
+  s_2a55318c8ee523::t_3f7443e53f5c87 62-64,87-89,109-111,127
+src/deps/src/mbedtls/tf-psa-crypto/drivers/builtin/src/sha1.c
+  s_2a55318c8ee523::t_3f7443e53f5c87 255-258
+src/deps/src/mbedtls/library/ssl_misc.h
+  s_2a55318c8ee523::t_3f7443e53f5c87 632-660,774-778,834-840,990-993,1007-1013,1044-1051,1329-1335,1594,1596-1597,1599,1602,1604-1606,1609-1618,2324,2724-2726
+src/deps/src/mbedtls/tf-psa-crypto/core/psa_its_file.c
+  s_2a55318c8ee523::t_3f7443e53f5c87 82-85,185,246-250
+src/deps/src/mbedtls/tf-psa-crypto/drivers/builtin/src/md5.c
+  s_2a55318c8ee523::t_3f7443e53f5c87 220-223
+src/deps/src/mbedtls/library/ssl_client.c
+  s_2a55318c8ee523::t_3f7443e53f5c87 258,273
+src/deps/src/mbedtls/tf-psa-crypto/SECURITY.md
+  s_2a55318c8ee523::t_3f7443e53f5c87 130-135,141-143,145-146
+src/deps/src/mbedtls/tf-psa-crypto/drivers/builtin/src/cipher.c
+  s_2a55318c8ee523::t_3f7443e53f5c87 253-257,280-284,292-296,349-353,360-364,421-425,433-437,445-449,454-456
+src/deps/src/mbedtls/include/CMakeLists.txt
+  s_2a55318c8ee523::t_3f7443e53f5c87 7-11,16-20
+  s_2d63954597ea3d::t_3059983d716e6f 21
+src/deps/src/mbedtls/tf-psa-crypto/drivers/builtin/src/bignum_core.c
+  s_2a55318c8ee523::t_3f7443e53f5c87 455-456,458,496
+src/deps/src/mbedtls/tf-psa-crypto/drivers/builtin/src/gcm.c
+  s_2a55318c8ee523::t_3f7443e53f5c87 40,48-75,159-160,393,398
+src/deps/src/mbedtls/doxygen/mbedtls.doxyfile
+  s_2a55318c8ee523::t_3f7443e53f5c87 1,9
+src/deps/src/mbedtls/tf-psa-crypto/drivers/builtin/include/mbedtls/private/bignum.h
+  s_2a55318c8ee523::t_3f7443e53f5c87 1061,1072
+src/deps/src/mbedtls/include/mbedtls/x509_crt.h
+  s_2a55318c8ee523::t_3f7443e53f5c87 265,602-642,683-685,687-690,694-695,729-730,732-738,765,767,774-775,777-783,793,852-858,866,923-936
+src/deps/src/mbedtls/include/mbedtls/ssl.h
+  s_2a55318c8ee523::t_3f7443e53f5c87 651-660,1178-1181,1226,2034-2040,2117-2123,2432-2437,2545-2553,2629-2652,2663-2685,3192-3193,3209-3228,3238-3260,3288-3295,3567-3573,3587-3593,3665-3671,3744-3748,3786-3790,3891-3895,4261-4279,4980-4985,5027-5029,5039-5040,5121-5122,5148-5151,5283-5285,5295-5296
+src/deps/src/mbedtls/library/x509.c
+  s_2a55318c8ee523::t_3f7443e53f5c87 911-915
+src/deps/src/mbedtls/library/ssl_tls13_keys.h
+  s_2a55318c8ee523::t_3f7443e53f5c87 542,587-597,607-608
+src/deps/src/mbedtls/tf-psa-crypto/drivers/builtin/src/sha3.c
+  s_2a55318c8ee523::t_3f7443e53f5c87 76
+src/deps/src/mbedtls/library/ssl_tls12_client.c
+  s_2a55318c8ee523::t_3f7443e53f5c87 1142,1226-1239,1243-1244,1248-1250,1345-1346,1944,2227,2237-2238,2240,2251-2254,2256-2257,2644-2646,3013-3016,3036-3039,3049-3052
+src/deps/src/mbedtls/BRANCHES.md
+  s_2a55318c8ee523::t_3f7443e53f5c87 91,94
+src/deps/src/mbedtls/tf-psa-crypto/core/alignment.h
+  s_2a55318c8ee523::t_3f7443e53f5c87 296,304
+src/deps/src/mbedtls/tf-psa-crypto/drivers/builtin/src/psa_crypto_ecp.c
+  s_2a55318c8ee523::t_3f7443e53f5c87 18,105-112,172-180
+src/deps/deps.json
+  s_2a55318c8ee523::t_90449f08b5de80 238,240,323,325
+src/deps/src/mbedtls/tf-psa-crypto/drivers/builtin/src/aesce.h
+  s_2a55318c8ee523::t_3f7443e53f5c87 49-51,62-64
+  s_2d63954597ea3d::t_ca761ee4292414 65
+src/deps/src/mbedtls/library/ssl_tls12_server.c
+  s_2a55318c8ee523::t_3f7443e53f5c87 16,206-207,223,469-471,480-485,503-504,511-514,643-647,650-660,871,1006-1007,1009-1019,1022-1024,1028-1030,1044,1065-1071,1074,1120-1129,1192-1195,1224-1227,1340-1343,1345-1346,1382-1396,2006,2025-2026,2042-2043,2564,3077,3079,3083-3086,3088,3250-3252,3361,3363-3364,3366-3386,3389-3390,3394-3406,3419,3421,3504-3508,3610-3613,3632-3635,3645-3648
+src/deps/src/mbedtls/tf-psa-crypto/drivers/builtin/src/psa_crypto_rsa.c
+  s_2a55318c8ee523::t_3f7443e53f5c87 29,68-74,77-82
+src/deps/src/mbedtls/tf-psa-crypto/drivers/p256-m/p256-m/README.md
+  s_2a55318c8ee523::t_3f7443e53f5c87 91,94-103,332-337
+src/deps/src/mbedtls/tf-psa-crypto/core/psa_crypto.c
+  s_2a55318c8ee523::t_3f7443e53f5c87 8001,8008,8015,8020-8021
+  s_2d63954597ea3d::t_85bed726f15659 8022
+src/deps/src/mbedtls/ChangeLog
+  s_2a55318c8ee523::t_3f7443e53f5c87 3-148,179
+src/deps/src/mbedtls/SECURITY.md
+  s_2a55318c8ee523::t_3f7443e53f5c87 30-31
+src/deps/src/mbedtls/tf-psa-crypto/core/tf_psa_crypto_check_config.h
+  s_2a55318c8ee523::t_3f7443e53f5c87 597-602
+src/deps/src/mbedtls/library/ssl_tls.c
+  s_2a55318c8ee523::t_3f7443e53f5c87 341-344,346,349-353,368,371,386,392,395,397,400-405,430-431,984,1240,1420,1547-1565,2747-2765,3156,3164-3165,3305,3310-3312,3316-3317,3569,3654-3655,3658,4413,4567-4574,5017,5040,5062,5166-5169,5872,5875,5878,5881,5884,5887,5890,5893,5896,5898,5920,5924,5928,5931,5933-5935,5943-5947,6346,6526-6530,6554,6560-6573,6584,6605,6619-6621,7364-7365,7458,7461-7465,7467,7755-7756,7865-7866,7874-7875,8014,8117-8119,8167-8170,8494-8516,8532-8553,8952-8958,9092-9093
+src/deps/src/mbedtls/tf-psa-crypto/CMakeLists.txt
+  s_2a55318c8ee523::t_3f7443e53f5c87 40,155,158-175,439-442
+src/deps/src/mbedtls/tf-psa-crypto/dispatch/psa_crypto_driver_wrappers_no_static.h
+  s_2a55318c8ee523::t_3f7443e53f5c87 15-16
+src/deps/src/mbedtls/library/Makefile
+  s_2a55318c8ee523::t_3f7443e53f5c87 75
+src/deps/src/mbedtls/tf-psa-crypto/drivers/builtin/src/ripemd160.c
+  s_2a55318c8ee523::t_3f7443e53f5c87 282-285
+src/deps/src/mbedtls/tf-psa-crypto/configs/crypto-config-symmetric-only.h
+  s_2a55318c8ee523::t_3f7443e53f5c87 47-48
+src/deps/src/mbedtls/library/ssl_tls13_generic.c
+  s_2a55318c8ee523::t_3f7443e53f5c87 344-349,1510-1511,1628-1629
+src/deps/src/mbedtls/library/x509_oid.c
+  s_2a55318c8ee523::t_3f7443e53f5c87 512,601
+src/deps/src/mbedtls/library/mbedtls_check_config.h
+  s_2a55318c8ee523::t_3f7443e53f5c87 96,117
+src/deps/src/mbedtls/library/x509_crt.c
+  s_2a55318c8ee523::t_3f7443e53f5c87 268-270,272-273,276,283,526-528,534,536-538,648-652,2876,2878-2879,2881,2888,2897-2900,2903,2906-2913,2915-2916,2922-2927,2934-2958,2962-2997,2999-3000,3003-3045,3055-3060,3064-3070,3073-3075,3077-3083,3087-3092
+src/deps/src/mbedtls/include/mbedtls/build_info.h
+  s_2a55318c8ee523::t_3f7443e53f5c87 30,38-40
+src/deps/src/mbedtls/library/ssl_tls13_keys.c
+  s_2a55318c8ee523::t_3f7443e53f5c87 1037-1038,1107-1108,1195-1202,1229-1230,1240,1243-1269,1277-1283,1291,1311-1319,1322-1323,1327-1340,1727-1741,1775-1776,1836-1840,1874-1875
+src/deps/src/mbedtls/tf-psa-crypto/drivers/builtin/src/bignum_core.h
+  s_2a55318c8ee523::t_3f7443e53f5c87 539-540
+src/deps/src/mbedtls/tf-psa-crypto/drivers/builtin/src/ecdsa.c
+  s_2a55318c8ee523::t_3f7443e53f5c87 21-22,237-342,449-450
+src/deps/src/mbedtls/include/mbedtls/x509.h
+  s_2a55318c8ee523::t_3f7443e53f5c87 122-123,125,309,311-317,320,509-530
+  s_2d63954597ea3d::t_916c5a9d6b6a9a 531
+src/deps/src/mbedtls/library/x509_create.c
+  s_2a55318c8ee523::t_3f7443e53f5c87 290
+src/deps/src/mbedtls/tf-psa-crypto/ChangeLog
+  s_2a55318c8ee523::t_3f7443e53f5c87 1-80
+src/deps/src/mbedtls/tf-psa-crypto/drivers/builtin/src/aes.c
+  s_2a55318c8ee523::t_3f7443e53f5c87 39,51-107,660-661,773-776,1100
+src/deps/src/mbedtls/include/mbedtls/oid.h
+  s_2a55318c8ee523::t_3f7443e53f5c87 268-271,308-310
+  s_2d63954597ea3d::t_2ce56ee5f8f1a8 311
+src/deps/src/mbedtls/tf-psa-crypto/BRANCHES.md
+  s_2a55318c8ee523::t_3f7443e53f5c87 13,109
+src/deps/src/mbedtls/library/ssl_tls13_invasive.h
+  s_2a55318c8ee523::t_3f7443e53f5c87 21-29
+src/deps/src/mbedtls/tf-psa-crypto/drivers/p256-m/p256-m/p256-m.c
+  s_2a55318c8ee523::t_3f7443e53f5c87 77-148,154-155,165,171-195,201,212,240,255,270,397-399,421-424,426-438,449-450,483,828,831-832,925,1112,1114-1116,1242,1282
+src/deps/src/mbedtls/scripts/generate_errors.pl
+  s_2a55318c8ee523::t_3f7443e53f5c87 191,232,243
+src/deps/src/mbedtls/library/ssl_tls13_client.c
+  s_2a55318c8ee523::t_3f7443e53f5c87 197-198,741,1281-1284,1287,1929-1940,1943,2990,3011,3024,3112-3115,3134-3137,3166-3169
+src/deps/src/mbedtls/CMakeLists.txt
+  s_2a55318c8ee523::t_3f7443e53f5c87 40,43,134,137-276,450,454,458,462
+src/deps/src/mbedtls/tf-psa-crypto/drivers/builtin/include/mbedtls/private/pkcs5.h
+  s_2a55318c8ee523::t_3f7443e53f5c87 41-49
+src/deps/src/mbedtls/tf-psa-crypto/drivers/pqcp/include/tf-psa-crypto/private/mldsa.h
+  s_2a55318c8ee523::t_3f7443e53f5c87 1-111
+src/deps/src/mbedtls/include/mbedtls/x509_crl.h
+  s_2a55318c8ee523::t_3f7443e53f5c87 97-100,116-119,138-141
+src/deps/src/mbedtls/tf-psa-crypto/drivers/builtin/src/sha256.c
+  s_2a55318c8ee523::t_3f7443e53f5c87 645-648
+src/deps/src/mbedtls/tf-psa-crypto/drivers/builtin/src/bignum.c
+  s_2a55318c8ee523::t_3f7443e53f5c87 2062-2085,2093,2100-2102,2108-2116,2220-2238,2243,2270
+src/deps/src/mbedtls/tf-psa-crypto/drivers/builtin/src/ecp_invasive.h
+  s_2a55318c8ee523::t_3f7443e53f5c87 220-254
+src/deps/src/mbedtls/doxygen/input/doc_mainpage.h
+  s_2a55318c8ee523::t_3f7443e53f5c87 13
+src/deps/src/mbedtls/tf-psa-crypto/drivers/builtin/src/ecp_curves.c
+  s_2a55318c8ee523::t_3f7443e53f5c87 3931,3938
+src/deps/src/mbedtls/library/ssl_tls13_server.c
+  s_2a55318c8ee523::t_3f7443e53f5c87 20,23-31,228,338-341,365,373,424,457,462,476,500-628,677,679-681,691,693-695,713,717-719,725,727-729,739,741-743,747-748,753,772-777,917-923,958-961,967,1009,1043-1056,1332-1333,1641,1749-1769,1771-1788,1901-1912,2006-2029,2044-2050,2055-2062,2645-2765,2792-2796,3504,3524,3534,3599,3779-3782,3825-3828,3843-3846
+src/deps/src/mbedtls/tf-psa-crypto/drivers/builtin/src/bignum_mod.h
+  s_2a55318c8ee523::t_3f7443e53f5c87 189,205
+src/deps/src/mbedtls/tf-psa-crypto/drivers/pqcp/src/pqcp-config.h
+  s_2d63954597ea3d::t_4bfc58b6e20417 66-72
+src/deps/src/mbedtls/tf-psa-crypto/drivers/pqcp/src/pqcp_buffer_alloc.c
+  s_2a55318c8ee523::t_375ae1fdf9396e 1-89
+src/deps/src/mbedtls/tf-psa-crypto/drivers/pqcp/src/pqcp_buffer_alloc.h
+  s_2a55318c8ee523::t_cd112fce650dfe 1-138
+src/deps/src/mbedtls/tf-psa-crypto/drivers/pqcp/src/psa_crypto_mldsa.c
+  s_2d63954597ea3d::t_71d72911020d4c 89-95,104-105,107,113-114,128-181,201-204,206,218,220-264,278-403,432-435,438-448,451-456,485-489,494-497,499,530-532,535,537,539-543,545,548-552,574-580,584-588,590-591,620,624,628-629,634-638,662-664,691-709,711-714,728,730,732-735,739,757-765,777,779-782,786
+src/deps/src/mbedtls/tf-psa-crypto/drivers/pqcp/src/psa_crypto_mldsa.h
+  s_2d63954597ea3d::t_264e45d9844403 11,13,15-16,18-29,31-38,40-43,48-54,58-61,71-72,81-129,133-137,146-147,159-160,207-211,225-226,285-286,291-292
+src/deps/src/mbedtls/tf-psa-crypto/drivers/pqcp/src/wrap_mldsa_native.c
+  s_2d63954597ea3d::t_b4f6678210265d 11
+src/deps/src/mbedtls/tf-psa-crypto/extras/pk_internal.h
+  s_2d63954597ea3d::t_298b7f220f4419 101
+src/deps/src/mbedtls/tf-psa-crypto/extras/pk_rsa.c
+  s_2d63954597ea3d::t_1bd148756e924f 77
+src/deps/src/mbedtls/tf-psa-crypto/extras/pk_wrap.c
+  s_2d63954597ea3d::t_e1340421fdf8cf 333-336,341-344
+src/deps/src/mbedtls/tf-psa-crypto/extras/pkparse.c
+  s_2d63954597ea3d::t_05ffb905383b92 797-798,1232-1233
+src/deps/src/mbedtls/tf-psa-crypto/framework/data_files/dir-maxpath/00.crt
+  s_2d63954597ea3d::t_8a22d2e3e7c2a3 2-11
+src/deps/src/mbedtls/tf-psa-crypto/framework/data_files/dir-maxpath/00.key
+  s_2d63954597ea3d::t_f11f66e57b087f 5-7
+src/deps/src/mbedtls/tf-psa-crypto/framework/data_files/dir-maxpath/01.crt
+  s_2d63954597ea3d::t_64a00d8e22721a 2-12
+src/deps/src/mbedtls/tf-psa-crypto/framework/data_files/dir-maxpath/01.key
+  s_2d63954597ea3d::t_bdc2f87878993c 5-7
+src/deps/src/mbedtls/tf-psa-crypto/framework/data_files/dir-maxpath/02.crt
+  s_2d63954597ea3d::t_4202187cda2792 2-11
+src/deps/src/mbedtls/tf-psa-crypto/framework/data_files/dir-maxpath/02.key
+  s_2d63954597ea3d::t_3234cbb3848380 5-7
+src/deps/src/mbedtls/tf-psa-crypto/framework/data_files/dir-maxpath/03.crt
+  s_2d63954597ea3d::t_b14b8d2b90b9e1 2-11
+src/deps/src/mbedtls/tf-psa-crypto/framework/data_files/dir-maxpath/03.key
+  s_2d63954597ea3d::t_e5658970b557cb 5-7
+src/deps/src/mbedtls/tf-psa-crypto/framework/data_files/dir-maxpath/04.crt
+  s_2d63954597ea3d::t_480932c14c0aaf 2-11
+src/deps/src/mbedtls/tf-psa-crypto/framework/data_files/dir-maxpath/04.key
+  s_2d63954597ea3d::t_e535ae1b15fc15 5-7
+src/deps/src/mbedtls/tf-psa-crypto/framework/data_files/dir-maxpath/05.crt
+  s_2d63954597ea3d::t_11e2da714d8a6f 2-11
+src/deps/src/mbedtls/tf-psa-crypto/framework/data_files/dir-maxpath/05.key
+  s_2d63954597ea3d::t_75d6c32a9c6d92 5-7
+src/deps/src/mbedtls/tf-psa-crypto/framework/data_files/dir-maxpath/06.crt
+  s_2d63954597ea3d::t_e187eeb1db244a 2-11
+src/deps/src/mbedtls/tf-psa-crypto/framework/data_files/dir-maxpath/06.key
+  s_2d63954597ea3d::t_f90bfaf26fd02e 5-7
+src/deps/src/mbedtls/tf-psa-crypto/framework/data_files/dir-maxpath/07.crt
+  s_2d63954597ea3d::t_311484fde54a16 2-11
+src/deps/src/mbedtls/tf-psa-crypto/framework/data_files/dir-maxpath/07.key
+  s_2d63954597ea3d::t_d79c0f110f6086 5-7
+src/deps/src/mbedtls/tf-psa-crypto/framework/data_files/dir-maxpath/08.crt
+  s_2d63954597ea3d::t_99a6f75e1ea30b 2-11
+src/deps/src/mbedtls/tf-psa-crypto/framework/data_files/dir-maxpath/08.key
+  s_2d63954597ea3d::t_3706cd4ecf1219 5-7
+src/deps/src/mbedtls/tf-psa-crypto/framework/data_files/dir-maxpath/09.crt
+  s_2d63954597ea3d::t_a2e87d383f3c6e 2-11
+src/deps/src/mbedtls/tf-psa-crypto/framework/data_files/dir-maxpath/09.key
+  s_2d63954597ea3d::t_6348bee0b2adbb 5-7
+src/deps/src/mbedtls/tf-psa-crypto/framework/data_files/dir-maxpath/10.crt
+  s_2d63954597ea3d::t_2a1757b5412564 2-11
+src/deps/src/mbedtls/tf-psa-crypto/framework/data_files/dir-maxpath/10.key
+  s_2d63954597ea3d::t_31c85560ece649 5-7
+src/deps/src/mbedtls/tf-psa-crypto/framework/data_files/dir-maxpath/11.crt
+  s_2d63954597ea3d::t_e4c7ee07281ebd 2-11
+src/deps/src/mbedtls/tf-psa-crypto/framework/data_files/dir-maxpath/11.key
+  s_2d63954597ea3d::t_e5f56d66f92c13 5-7
+src/deps/src/mbedtls/tf-psa-crypto/framework/data_files/dir-maxpath/12.crt
+  s_2d63954597ea3d::t_d9018f4a12a7f8 2-11
+src/deps/src/mbedtls/tf-psa-crypto/framework/data_files/dir-maxpath/12.key
+  s_2d63954597ea3d::t_4bda0a8325224e 5-7
+src/deps/src/mbedtls/tf-psa-crypto/framework/data_files/dir-maxpath/13.crt
+  s_2d63954597ea3d::t_71945eebb63ec9 2-11
+src/deps/src/mbedtls/tf-psa-crypto/framework/data_files/dir-maxpath/13.key
+  s_2d63954597ea3d::t_5031798a8b230b 5-7
+src/deps/src/mbedtls/tf-psa-crypto/framework/data_files/dir-maxpath/14.crt
+  s_2d63954597ea3d::t_2ee6b99cdf8c0c 2-11
+src/deps/src/mbedtls/tf-psa-crypto/framework/data_files/dir-maxpath/14.key
+  s_2d63954597ea3d::t_0395a907a616c0 5-7
+src/deps/src/mbedtls/tf-psa-crypto/framework/data_files/dir-maxpath/15.crt
+  s_2d63954597ea3d::t_41d27d8f1578d0 2-11
+src/deps/src/mbedtls/tf-psa-crypto/framework/data_files/dir-maxpath/15.key
+  s_2d63954597ea3d::t_d5d07ff1bc9eee 5-7
+src/deps/src/mbedtls/tf-psa-crypto/framework/data_files/dir-maxpath/16.crt
+  s_2d63954597ea3d::t_afae3cdfcc084d 2-11
+src/deps/src/mbedtls/tf-psa-crypto/framework/data_files/dir-maxpath/16.key
+  s_2d63954597ea3d::t_0a914e3f7c9825 5-7
+src/deps/src/mbedtls/tf-psa-crypto/framework/data_files/dir-maxpath/17.crt
+  s_2d63954597ea3d::t_b46dc58946b343 2-11
+src/deps/src/mbedtls/tf-psa-crypto/framework/data_files/dir-maxpath/17.key
+  s_2d63954597ea3d::t_89d82830f3b262 5-7
+src/deps/src/mbedtls/tf-psa-crypto/framework/data_files/dir-maxpath/18.crt
+  s_2d63954597ea3d::t_e70459ba139f08 2-11
+src/deps/src/mbedtls/tf-psa-crypto/framework/data_files/dir-maxpath/18.key
+  s_2d63954597ea3d::t_c4a666c50b7846 5-7
+src/deps/src/mbedtls/tf-psa-crypto/framework/data_files/dir-maxpath/19.crt
+  s_2d63954597ea3d::t_1d4324b9f64b3a 2-11
+src/deps/src/mbedtls/tf-psa-crypto/framework/data_files/dir-maxpath/19.key
+  s_2d63954597ea3d::t_35e76cb71093f2 5-7
+src/deps/src/mbedtls/tf-psa-crypto/framework/data_files/dir-maxpath/20.crt
+  s_2d63954597ea3d::t_be61e9a96d16ff 2-11
+src/deps/src/mbedtls/tf-psa-crypto/framework/data_files/dir-maxpath/20.key
+  s_2d63954597ea3d::t_746aaff10cb70a 5-7
+src/deps/src/mbedtls/tf-psa-crypto/framework/data_files/dir-maxpath/c00.pem
+  s_2d63954597ea3d::t_8b3b2c518be627 2-11
+src/deps/src/mbedtls/tf-psa-crypto/framework/data_files/dir-maxpath/c01.pem
+  s_2d63954597ea3d::t_6a1a0abc061378 2-12,15-24
+src/deps/src/mbedtls/tf-psa-crypto/framework/data_files/dir-maxpath/c02.pem
+  s_2d63954597ea3d::t_670de21461bd14 2-11,14-24,27-36
+src/deps/src/mbedtls/tf-psa-crypto/framework/data_files/dir-maxpath/c03.pem
+  s_2d63954597ea3d::t_a0c199dbb491fb 2-11,14-23,26-36,39-48
+src/deps/src/mbedtls/tf-psa-crypto/framework/data_files/dir-maxpath/c04.pem
+  s_2d63954597ea3d::t_c68f8da5ca851d 2-11,14-23,26-35,38-48,51-60
+src/deps/src/mbedtls/tf-psa-crypto/framework/data_files/dir-maxpath/c05.pem
+  s_2d63954597ea3d::t_9a74d5426e84db 2-11,14-23,26-35,38-47,50-60,63-72
+src/deps/src/mbedtls/tf-psa-crypto/framework/data_files/dir-maxpath/c06.pem
+  s_2d63954597ea3d::t_bbd93f8d4e5f7a 2-11,14-23,26-35,38-47,50-59,62-72,75-84
+src/deps/src/mbedtls/tf-psa-crypto/framework/data_files/dir-maxpath/c07.pem
+  s_2d63954597ea3d::t_8a42973d966757 2-11,14-23,26-35,38-47,50-59,62-71,74-84,87-96
+src/deps/src/mbedtls/tf-psa-crypto/framework/data_files/dir-maxpath/c08.pem
+  s_2d63954597ea3d::t_f0d7c28dd1bd98 2-11,14-23,26-35,38-47,50-59,62-71,74-83,86-96,99-108
+src/deps/src/mbedtls/tf-psa-crypto/framework/data_files/dir-maxpath/c09.pem
+  s_2d63954597ea3d::t_20f852db4e88dd 2-11,14-23,26-35,38-47,50-59,62-71,74-83,86-95,98-108,111-120
+src/deps/src/mbedtls/tf-psa-crypto/framework/data_files/dir-maxpath/c10.pem
+  s_2d63954597ea3d::t_13a238de18f7bf 2-11,14-23,26-35,38-47,50-59,62-71,74-83,86-95,98-107,110-120,123-132
+src/deps/src/mbedtls/tf-psa-crypto/framework/data_files/dir-maxpath/c11.pem
+  s_2d63954597ea3d::t_4378b2905e55e5 2-11,14-23,26-35,38-47,50-59,62-71,74-83,86-95,98-107,110-119,122-132,135-144
+src/deps/src/mbedtls/tf-psa-crypto/framework/data_files/dir-maxpath/c12.pem
+  s_2d63954597ea3d::t_dfc18a1aaf1b94 2-11,14-23,26-35,38-47,50-59,62-71,74-83,86-95,98-107,110-119,122-131,134-144,147-156
+src/deps/src/mbedtls/tf-psa-crypto/framework/data_files/dir-maxpath/c13.pem
+  s_2d63954597ea3d::t_cd1d63d6e73d16 2-11,14-23,26-35,38-47,50-59,62-71,74-83,86-95,98-107,110-119,122-131,134-143,146-156,159-168
+src/deps/src/mbedtls/tf-psa-crypto/framework/data_files/dir-maxpath/c14.pem
+  s_2d63954597ea3d::t_75c578ee588530 2-11,14-23,26-35,38-47,50-59,62-71,74-83,86-95,98-107,110-119,122-131,134-143,146-155,158-168,171-180
+src/deps/src/mbedtls/tf-psa-crypto/framework/data_files/dir-maxpath/c15.pem
+  s_2d63954597ea3d::t_97ea264ef01bbd 2-192
+src/deps/src/mbedtls/tf-psa-crypto/framework/data_files/dir-maxpath/c16.pem
+  s_2d63954597ea3d::t_778d033aa34735 2-204
+src/deps/src/mbedtls/tf-psa-crypto/framework/data_files/dir-maxpath/c17.pem
+  s_2d63954597ea3d::t_8302cc18f3e7dd 2-216
+src/deps/src/mbedtls/tf-psa-crypto/framework/data_files/dir-maxpath/c18.pem
+  s_2d63954597ea3d::t_57170ecefe45d5 2-228
+src/deps/src/mbedtls/tf-psa-crypto/framework/data_files/dir-maxpath/c19.pem
+  s_2d63954597ea3d::t_9b560bc13f0db5 2-240
+src/deps/src/mbedtls/tf-psa-crypto/framework/data_files/dir-maxpath/c20.pem
+  s_2d63954597ea3d::t_e70243d40d2183 2-252
+src/deps/src/mbedtls/tf-psa-crypto/framework/data_files/dir-maxpath/long.sh
+  s_2d63954597ea3d::t_d57041eed83607 11-12
+src/deps/src/mbedtls/tf-psa-crypto/framework/data_files/test_certs.h.jinja2
+  s_2d63954597ea3d::t_25076fc7b33dfc 13,24
+src/deps/src/mbedtls/tf-psa-crypto/framework/docs/architecture/config-check-framework.md
+  s_2d63954597ea3d::t_c445476a499504 137-161
+src/deps/src/mbedtls/tf-psa-crypto/framework/scripts/assemble_changelog.py
+  s_2d63954597ea3d::t_0054b9b8396481 119,129,139,144,345-346
+src/deps/src/mbedtls/tf-psa-crypto/framework/scripts/audit-validity-dates.py
+  s_2d63954597ea3d::t_f388a0f8f13151 16,19-22,31,33,50-76,79-80,83,90,97,102,108-111,133,138,160,170,226,232,236,240,244,248,257,271-272,301,309,339,348-362,368,375,383-384,394-395,401,411,462,467,472,480-482
+src/deps/src/mbedtls/tf-psa-crypto/framework/scripts/generate_test_cert_macros.py
+  s_2d63954597ea3d::t_a2f58911cf6aac 19-20,23-25,27-32,34-52,65-66,75,81,88,106-107
+src/deps/src/mbedtls/tf-psa-crypto/framework/scripts/generate_test_code.py
+  s_2d63954597ea3d::t_6cbb3bbb2e24ae 154-155,159,232-234,349,356,406,411,595,622,645,683,692,754,771,777,783,1048-1049,1079-1080,1100,1122-1123
+src/deps/src/mbedtls/tf-psa-crypto/framework/scripts/generate_test_keys.py
+  s_2d63954597ea3d::t_0e620f5e2592d3 9
+src/deps/src/mbedtls/tf-psa-crypto/framework/scripts/mbedtls_framework/build_tree.py
+  s_2d63954597ea3d::t_2dc871a343ec5c 11,151-170
+src/deps/src/mbedtls/tf-psa-crypto/framework/scripts/mbedtls_framework/c_build_helper.py
+  s_2d63954597ea3d::t_0ad0bde87920e9 14-16,92,97-98,100-103,108,116
+src/deps/src/mbedtls/tf-psa-crypto/framework/scripts/mbedtls_framework/code_wrapper/psa_wrapper.py
+  s_2d63954597ea3d::t_0510708a640508 9,149-157,161-162
+src/deps/src/mbedtls/tf-psa-crypto/framework/scripts/mbedtls_framework/crypto_data_tests.py
+  s_2d63954597ea3d::t_7661bf08625cb8 60-62
+src/deps/src/mbedtls/tf-psa-crypto/framework/scripts/mbedtls_framework/crypto_knowledge.py
+  s_2d63954597ea3d::t_0f49a0f00688bf 163-164,246-251,364-365,373,496-519
+src/deps/src/mbedtls/tf-psa-crypto/framework/scripts/mbedtls_framework/psa_compliance.py
+  s_2d63954597ea3d::t_0a1441b0b7cacb 2-9,29,31,33-34,39-42,51,65-71,73,75-78,102-105,112-114,127,129,131-132,141-142,170-174,181-195,206,210-212,214
+src/deps/src/mbedtls/tf-psa-crypto/framework/scripts/mbedtls_framework/psa_storage.py
+  s_2d63954597ea3d::t_11e4d22d5bd585 48
+src/deps/src/mbedtls/tf-psa-crypto/framework/scripts/mbedtls_framework/ssl_log_parser.py
+  s_2a55318c8ee523::t_9d761f2c67a1ec 1-93
+src/deps/src/mbedtls/tf-psa-crypto/framework/scripts/prepare_release.py
+  s_2a55318c8ee523::t_b35014d23a60f0 1-881
+src/deps/src/mbedtls/tf-psa-crypto/framework/scripts/test_generate_test_code.py
+  s_2d63954597ea3d::t_2d17f7884e5aa4 288-293
+src/deps/src/mbedtls/tf-psa-crypto/framework/scripts/test_psa_constant_names.py
+  s_2d63954597ea3d::t_ed0da943cfe74c 167-169,191-197
+src/deps/src/mbedtls/tf-psa-crypto/framework/scripts/validate_ssl_logs.py
+  s_2a55318c8ee523::t_2bb9b073607cbc 1-153
+src/deps/src/mbedtls/tf-psa-crypto/framework/tests/src/psa_exercise_key.c
+  s_2d63954597ea3d::t_8d181057b1a7a7 1000-1007,1115-1119
+src/deps/src/mbedtls/tf-psa-crypto/framework/util/mbedtls_maintainer/mldsa_test_generator.py
+  s_2d63954597ea3d::t_4b580f9f5f9435 8,38-53,63-73,97-105,126-136,161-162,168,171,175,184,216-224,252-253,327-334,340,348-349,363-366,368,396-398,407-409,416
+src/deps/src/mbedtls/tf-psa-crypto/include/CMakeLists.txt
+  s_2d63954597ea3d::t_70ad1a8f5a1e94 3-41,43-88,97,103
+src/deps/src/mbedtls/tf-psa-crypto/include/mbedtls/constant_time.h
+  s_2d63954597ea3d::t_3b7995596b8336 14-17,40-43
+src/deps/src/mbedtls/tf-psa-crypto/include/mbedtls/pem.h
+  s_2d63954597ea3d::t_130c9cf28d7f1b 67-94
+src/deps/src/mbedtls/tf-psa-crypto/include/psa/crypto_config.h
+  s_2d63954597ea3d::t_b54a81e03762fc 1530-1546,2030-2044,2049,2095-2151
+src/deps/src/mbedtls/tf-psa-crypto/include/psa/crypto_extra.h
+  s_2d63954597ea3d::t_b616c9aff02758 109-110,947-949,951-952,977-979,981-982,1110-1114,2012-2048
+src/deps/src/mbedtls/tf-psa-crypto/include/psa/crypto_values.h
+  s_2d63954597ea3d::t_d2165c68c4d56e 586
+src/deps/src/mbedtls/tf-psa-crypto/include/tf-psa-crypto/build_info.h
+  s_2d63954597ea3d::t_01fdaf55943f90 28,36-38
+src/deps/src/mbedtls/tf-psa-crypto/platform/platform_util.c
+  s_2d63954597ea3d::t_dd79c0addc2e49 294,296-303,321-323
+src/deps/src/mbedtls/tf-psa-crypto/platform/threading.c
+  s_2d63954597ea3d::t_7f489a407db8ea 271-272,274,292-293,295,315-316,318
+src/deps/src/mbedtls/tf-psa-crypto/platform/threading_internal.h
+  s_2d63954597ea3d::t_113e7df2947499 71-73,75
+src/deps/src/mbedtls/tf-psa-crypto/scripts/config.py
+  s_2d63954597ea3d::t_47715ab92ed4e9 73
+src/deps/src/mbedtls/tf-psa-crypto/scripts/data_files/config-options-current.txt
+  s_2d63954597ea3d::t_d071722bf1732b 49,222-223
+src/deps/src/mbedtls/tf-psa-crypto/scripts/data_files/driver_jsons/driver_opaque_schema.json
+  s_2d63954597ea3d::t_22d9fe14b90e6c 17
+src/deps/src/mbedtls/tf-psa-crypto/scripts/data_files/driver_templates/psa_crypto_driver_wrappers.h.jinja
+  s_2d63954597ea3d::t_3b99aa51d0ae9d 1199-1207,1327-1348
+src/deps/src/mbedtls/tf-psa-crypto/scripts/data_files/psa-arch-tests/fix-aead-stack-buffer-overflow.patch
+  s_2a55318c8ee523::t_4b10f892b6b5ee 1-45
+src/deps/src/mbedtls/tf-psa-crypto/scripts/data_files/psa-arch-tests/pal_crypto_config.patch
+  s_2d63954597ea3d::t_6b48f5187b344e 2,69-77
+src/deps/src/mbedtls/tf-psa-crypto/scripts/data_files/psa-arch-tests/test_c078.patch
+  s_2a55318c8ee523::t_5da4f35b7e911b 1-33
+src/deps/src/mbedtls/tf-psa-crypto/scripts/maintainer/generate_mldsa_tests.py
+  s_2d63954597ea3d::t_487e06d1c1719c 21-28,30-32
+src/deps/src/mbedtls/tf-psa-crypto/scripts/project_knowledge/tf_psa_crypto_test_case_info.py
+  s_2d63954597ea3d::t_8e08e710e69914 37-48
+src/deps/src/mbedtls/tf-psa-crypto/tests/CMakeLists.txt
+  s_2d63954597ea3d::t_596d9a82d1f622 307
+src/deps/src/mbedtls/tf-psa-crypto/tests/scripts/analyze_outcomes.py
+  s_2d63954597ea3d::t_6b6363c46e295b 29-36
+src/deps/src/mbedtls/tf-psa-crypto/tests/scripts/components-basic-checks.sh
+  s_2d63954597ea3d::t_5f0e0bd4ba7bc8 18
+src/deps/src/mbedtls/tf-psa-crypto/tests/scripts/components-build-system.sh
+  s_2d63954597ea3d::t_db9237fd889f88 166-282
+src/deps/src/mbedtls/tf-psa-crypto/tests/scripts/components-compiler.sh
+  s_2d63954597ea3d::t_615f4f014e99c4 77-107
+src/deps/src/mbedtls/tf-psa-crypto/tests/scripts/components-configuration-crypto.sh
+  s_2d63954597ea3d::t_c92c2c145bc0d1 13,471-1380,1428-1474
+src/deps/src/mbedtls/tf-psa-crypto/tests/scripts/components-pqcp.sh
+  s_2a55318c8ee523::t_7ab167a1729203 1-26
+src/deps/src/mbedtls/tf-psa-crypto/tests/scripts/test_psa_compliance.py
+  s_2d63954597ea3d::t_53e67c41e63376 4-11,31-33
+src/deps/src/mbedtls/tf-psa-crypto/tests/suites/host_test.function
+  s_2d63954597ea3d::t_0aac0ac9d61c04 55,70-74,76-77,516-534,551-552,627-638,693-706
+src/deps/src/mbedtls/tf-psa-crypto/tests/suites/test_suite_bignum.misc.data
+  s_2d63954597ea3d::t_18ecf5d369b884 1722,1726,1730,1734,1738,1742,1746,1750,1858
+src/deps/src/mbedtls/tf-psa-crypto/tests/suites/test_suite_config.crypto_combinations.data
+  s_2d63954597ea3d::t_68bdad6f191c45 111-122
+src/deps/src/mbedtls/tf-psa-crypto/tests/suites/test_suite_dispatch_transparent.function
+  s_2d63954597ea3d::t_6a0f2f4cbb8081 21-68,75-186
+src/deps/src/mbedtls/tf-psa-crypto/tests/suites/test_suite_dispatch_transparent.generate_rsa.data
+  s_2a55318c8ee523::t_31238ab50fd382 1-27
+src/deps/src/mbedtls/tf-psa-crypto/tests/suites/test_suite_dispatch_transparent.key.data
+  s_2d63954597ea3d::t_dce1ed9395282d 1-12,24-27
+src/deps/src/mbedtls/tf-psa-crypto/tests/suites/test_suite_ecdsa.data
+  s_2d63954597ea3d::t_d5cdce46d6c8cb 33-88
+src/deps/src/mbedtls/tf-psa-crypto/tests/suites/test_suite_ecdsa.function
+  s_2d63954597ea3d::t_3b4ee1a7726f1f 3-54,129-215
+src/deps/src/mbedtls/tf-psa-crypto/tests/suites/test_suite_ecp.function
+  s_2d63954597ea3d::t_4a39b3e570e5b0 878-889
+src/deps/src/mbedtls/tf-psa-crypto/tests/suites/test_suite_pkcs5.data
+  s_2d63954597ea3d::t_247a2629467200 167-175,180-187
+src/deps/src/mbedtls/tf-psa-crypto/tests/suites/test_suite_pqcp_mldsa.function
+  s_2d63954597ea3d::t_f9a975a123b7d8 19-39,69-71,91,114-116,128,151-153,168,184-186,227,258-260,297
+src/deps/src/mbedtls/tf-psa-crypto/tests/suites/test_suite_psa_crypto_metadata.experimental.data
+  s_2a55318c8ee523::t_d68542654c700d 1-14
+src/deps/src/mbedtls/tf-psa-crypto/tests/suites/test_suite_psa_crypto_metadata.function
+  s_2d63954597ea3d::t_80661a554524ea 14-22,36-39,69,139-142,176,268-271,294-297,327,359,454,488,679,689-690
+src/deps/src/mbedtls/tf-psa-crypto/tests/suites/test_suite_psa_crypto_mldsa.dilithium_py.data
+  s_2d63954597ea3d::t_59b7db01efad59 11-19,23,27,31,35,39,43-66,115,119-122,127,131-134,139,143-146,151,155-158,163,167-170,175,179-182,187,191-194,199,203-206,211,215-218,223,227-230,235,239-242,247,251-254,259,263-266,271,275-278,283,287-290,295,298-301
+src/deps/src/mbedtls/tf-psa-crypto/tests/suites/test_suite_psa_crypto_mldsa.function
+  s_2d63954597ea3d::t_5a5eedb6e77697 10-11,14-877,884-972,975,992,1012,1033,1051-1126,1129,1147,1168,1189,1208-1224,1295-1318,1321,1335,1347-1361,1392,1411,1413-1417,1431,1449-1450,1470,1475,1491-1513,1533-1535,1608-1631
+src/deps/src/mbedtls/tf-psa-crypto/tests/suites/test_suite_psa_crypto_mldsa.misc.data
+  s_2d63954597ea3d::t_5d948eb52d5fd9 1-76,113-124,129-141,150-217,238,242,246,250-268
+src/deps/src/mbedtls/tf-psa-crypto/tests/suites/test_suite_psa_crypto_mldsa.multipart.data
+  s_2d63954597ea3d::t_efd73e133d38b6 15,19,23-34,73-79,82,86,90-106
+src/deps/src/mbedtls/tf-psa-crypto/tests/suites/test_suite_psa_crypto_mldsa.poison.data
+  s_2a55318c8ee523::t_d23640611d24be 1-156
+src/deps/src/mbedtls/tf-psa-crypto/tests/suites/test_suite_psa_its.data
+  s_2d63954597ea3d::t_94499230088e6c 32-35
+src/deps/src/mbedtls/tf-psa-crypto/tests/suites/test_suite_psa_its.function
+  s_2d63954597ea3d::t_d20edfc435ce23 304-322
+src/deps/src/mbedtls/tf-psa-crypto/tests/suites/test_suite_tf_psa_crypto_version.data
+  s_2d63954597ea3d::t_8b29cbd82771fd 2,5
+src/deps/src/mbedtls/tf-psa-crypto/utilities/asn1write.c
+  s_2d63954597ea3d::t_9e4dcdb2cd004f 456
+src/deps/src/mbedtls/tf-psa-crypto/utilities/constant_time_impl.h
+  s_2d63954597ea3d::t_3fc870a3a8b55a 47-48,52-90,157,220-231,254-256,313-330,338-339,418-437,606-615
+src/deps/src/mbedtls/tf-psa-crypto/utilities/constant_time_internal.h
+  s_2d63954597ea3d::t_53e3b1f27fab6a 537-669
+src/deps/src/mbedtls/tf-psa-crypto/utilities/pkcs5.c
+  s_2d63954597ea3d::t_da2b7a6b868dca 161-164
+src/deps/src/zstd/.buckconfig
+  s_2d63954597ea3d::t_8da2f733b4d46a 2,4
+src/deps/src/zstd/.cirrus.yml
+  s_2d63954597ea3d::t_5c54d605600030 5
+src/deps/src/zstd/.gitignore
+  s_2d63954597ea3d::t_5687570dae1e6b 33-43,61
+src/deps/src/zstd/CHANGELOG
+  s_2d63954597ea3d::t_83650b99673dba 1-62
+src/deps/src/zstd/CMakeLists.txt
+  s_2a55318c8ee523::t_9d76059d3c8614 1-11
+src/deps/src/zstd/CONTRIBUTING.md
+  s_2d63954597ea3d::t_eee60f41d4a491 22-36,98,221-226,397-402
+src/deps/src/zstd/Makefile
+  s_2d63954597ea3d::t_15eaf3ea0c7696 147-149,153,241-243,246,250,253,256,273,277,281,285,289-292,328,335,344,347,360,362,365
+src/deps/src/zstd/README.md
+  s_2d63954597ea3d::t_3e5cf2acfb9d52 33,35,44-53,123-126,130-132,134-136,139,141-142,147-156,166,208,212,221,232-234
+src/deps/src/zstd/lib/BUCK
+  s_2d63954597ea3d::t_299ae410494d88 49-56,86,140
+src/deps/src/zstd/lib/Makefile
+  s_2d63954597ea3d::t_22e03b917f0e9a 131,169,171-172,175,258,271,366-367
+src/deps/src/zstd/lib/README.md
+  s_2d63954597ea3d::t_edb7b871e0d212 10,13,15-17,20-33,103,211-215
+src/deps/src/zstd/lib/common/allocations.h
+  s_2d63954597ea3d::t_7c5e4c5cceee94 36,38-42
+src/deps/src/zstd/lib/common/bits.h
+  s_2d63954597ea3d::t_d4dc5628fe983b 24
+src/deps/src/zstd/lib/common/bitstream.h
+  s_2d63954597ea3d::t_805b76e9466bb5 105-106,435
+src/deps/src/zstd/lib/common/bmi2.h
+  s_2a55318c8ee523::t_a41c862a6df203 1-40
+src/deps/src/zstd/lib/common/compiler.h
+  s_2d63954597ea3d::t_f111f40860e587 57,101,103,135-138,152-157,229-240,250-255,386,388,399,401,411,413
+src/deps/src/zstd/lib/common/entropy_common.c
+  s_2d63954597ea3d::t_687b92ad64baa4 18,205-206,213,326-327,336
+src/deps/src/zstd/lib/common/fse_decompress.c
+  s_2d63954597ea3d::t_f2a98d6074f2af 21,303-304,309
+src/deps/src/zstd/lib/common/pool.c
+  s_2d63954597ea3d::t_28a6f51dd8b238 145,150-155,221,224,229-235
+src/deps/src/zstd/lib/common/portability_macros.h
+  s_2d63954597ea3d::t_e2035d1bb83a6c 105-116,183-201
+src/deps/src/zstd/lib/common/threading.c
+  s_2d63954597ea3d::t_b273cf506a7d58 146-153,174-181
+src/deps/src/zstd/lib/common/zstd_common.c
+  s_2d63954597ea3d::t_dfe69d02bdc00e 49-57
+src/deps/src/zstd/lib/common/zstd_internal.h
+  s_2d63954597ea3d::t_66b771e447c8a5 171,188-189,218
+src/deps/src/zstd/lib/compress/hist.c
+  s_2d63954597ea3d::t_6c88654d6d180e 22-27,74-353,362-363,440,442-446,450,460-463,468
+src/deps/src/zstd/lib/compress/hist.h
+  s_2d63954597ea3d::t_e991e9f83d04b0 38-40,42
+src/deps/src/zstd/lib/compress/huf_compress.c
+  s_2d63954597ea3d::t_af8683d609b4b0 27,429,1145,1148
+src/deps/src/zstd/lib/compress/zstd_compress.c
+  s_2d63954597ea3d::t_2a79a3b7f4c415 16,60-67,116-118,158-160,188,190,253-260,264,1267-1273,1299-1300,1306,1370-1378,1408-1411,1414,1800,1805-1807,1812,1862,1872-1874,1876,2374-2387,2427-2429,3969,3981,4099,4161-4162,4196-4197,4220,4242,4392,5075-5076,5079,5091,5094,5116-5118,5128-5129,5140-5141,5145,5161-5171,5175-5180,5191-5192,5195,5219,5257-5258,5263,5267-5269,5509-5531,5539-5544,5602-5603,5606-5609,5627-5630,5634-5635,5671-5674,5685,5687-5688,5715-5723,5726-5741,5803,5809,6493-6498,6521-6535,6555-6557,6559,6801-6802,6821,6828,6833,6837,6839,6842,6847-6848,6851-6852,6855,6872,6881-6882,6904,6951,6957-6959,6969,7062,7133,7168,7188,7334-7427,7432-7447,7449-7705,7716,7866,7872-7904,7906-7910,7913-7916,7922,7928-8031,8067,8092,8156,8174,8201-8202
+src/deps/src/zstd/lib/compress/zstd_compress_internal.h
+  s_2d63954597ea3d::t_42529343e1f1a2 144-147,472,479-484,557-576,739,832,1548,1555
+src/deps/src/zstd/lib/compress/zstd_compress_sequences.c
+  s_2d63954597ea3d::t_234ff722e1a862 14,304,320,358,419-422,433
+src/deps/src/zstd/lib/compress/zstd_compress_superblock.c
+  s_2d63954597ea3d::t_93a703b08735d1 52,65,72-73,75-76,90-91,208-209,284,287-288,695
+src/deps/src/zstd/lib/compress/zstd_double_fast.c
+  s_2d63954597ea3d::t_4cecf982561740 378-379
+src/deps/src/zstd/lib/compress/zstd_fast.c
+  s_2d63954597ea3d::t_950fed7082e86b 535-536
+src/deps/src/zstd/lib/compress/zstd_lazy.c
+  s_2d63954597ea3d::t_b46e7379844094 1053-1090,1110-1112,1114-1116,1121-1123,1604-1605
+src/deps/src/zstd/lib/compress/zstd_ldm.c
+  s_2d63954597ea3d::t_db53b52b5c9e94 60-61,80,92-94,151-155
+src/deps/src/zstd/lib/compress/zstd_ldm.h
+  s_2d63954597ea3d::t_c6ead1f9dafec8 23-33
+src/deps/src/zstd/lib/compress/zstd_opt.c
+  s_2d63954597ea3d::t_55ff5c772b1c27 133-142,181,192,203,214,1391-1392
+src/deps/src/zstd/lib/compress/zstd_preSplit.c
+  s_2d63954597ea3d::t_07095cf95259b0 93,102,222
+src/deps/src/zstd/lib/compress/zstdmt_compress.c
+  s_2d63954597ea3d::t_d1353e318f1f62 466,662,815-816,1010-1023,1027,1037,1046-1053,1057,1091-1093,1276,1331,1333-1343,1407,1441,1593-1594,1616-1619,1865-1869,1890-1893,1895,1944
+src/deps/src/zstd/lib/compress/zstdmt_compress.h
+  s_2d63954597ea3d::t_4a41135768ff6c 15,36-37,45-60,69-74,81-85
+src/deps/src/zstd/lib/decompress/huf_decompress.c
+  s_2d63954597ea3d::t_ef118f60e3f708 18,20,121,124,201,289-295,585,710-711,793-798,801,803-805,824,828,854,909,916,1321-1323,1371,1515-1516,1613-1621,1624,1626,1628-1630,1637-1643,1648-1650,1652-1664,1666,1671,1690,1741,1748
+src/deps/src/zstd/lib/decompress/huf_decompress_amd64.S
+  s_2d63954597ea3d::t_771948765e1078 41-50,130-132,135-136,138-139,141-142,144-145,147-148,150-151,153-154,156-157,159-160,162-163,165-166,168-169,171-172,174-175,177-178,200,202,204,206,209,211,258,262,266,270,331,369,377,383,385,389,391,393,395,413-414,416-417,419-420,422-423,425-426,428-429,431-432,434-435,437-438,440-441,443-444,446-447,449-450,452-453,455-456,458,463-465,468-469,471-472,474-475,477-478,480-481,483-484,486-487,489-490,492-493,495-496,498-499,501-502,504-505,507-508,510-511,533,535,537,541,545,549,553,557,559,623,627,631,635,662,679-680,684,686,689,691,693,695,697,699,701,719-720,722-723,725-726,728-729,731-732,734-735,737-738,740-741,743-744,746-747,749-750,752-753,755-756,758-759,761-762,764
+src/deps/src/zstd/lib/decompress/zstd_ddict.c
+  s_2d63954597ea3d::t_5ab87c8977a3f8 38,40,61,65-67,69-74,102,121-126,137-138,159-183,189-193,223,226,228-229,256-259
+src/deps/src/zstd/lib/decompress/zstd_ddict.h
+  s_2d63954597ea3d::t_dee8e551696848 37-39,45-52
+src/deps/src/zstd/lib/decompress/zstd_decompress.c
+  s_2d63954597ea3d::t_58f3e8f3d5ea4b 60,86,119,156,160-161,163-164,207,248,250,261-262,271,287,298,322-347,360,366-367,369-370,372,375-377,379-387,715,839-843,905-907,946-948,1048,1091-1092,1100-1102,1105,1110-1115,1120,1157-1167,1207-1208,1214,1232-1241,1256,1314-1315,1322-1324,1370-1371,1374-1380,1385,1428-1430,1624,1655-1657,1671-1672,1680-1682,1728,1731,1773,1775-1778,1864-1867,1869-1870,2006-2011,2031,2037,2156,2167-2168,2208-2213,2227-2228,2230,2233-2234,2271-2281,2287-2289,2291,2310-2311,2319-2321,2371
+src/deps/src/zstd/lib/decompress/zstd_decompress_block.c
+  s_2d63954597ea3d::t_fe70f46c5c0184 18,21,126-144,232-233,235,264,308,355,648-649,657,761,764,774,777,787,790,801,831-832,865-867,882-883,897,908-909,919-923,974-978,1007-1010,1026-1030,1099-1103,1120,1131,1192,1212,1223,1270-1273,1282,1290,1294-1295,1314-1353,1355-1392,1452-1456,1458-1459,1463,1529,1544,1636-1637,1740-1742,1757,1841-1842,1859-1861,1884,1903-1905,1949-1950,1989-1990,1999-2000,2057-2066,2076,2087,2108,2121,2123,2222,2311-2323,2336-2338
+src/deps/src/zstd/lib/decompress/zstd_decompress_internal.h
+  s_2d63954597ea3d::t_43d15b90dfdd96 158-161,166,213,217-227,251-252
+src/deps/src/zstd/lib/dictBuilder/cover.c
+  s_2d63954597ea3d::t_6411f6513532da 24-31,34-35,46,68-93,96-97,105-106,111-112,114-116,214,265,268-269,313,315,317,324-326,333,335,342-344,354-357,361,365-369,375,634,643-644,646,652-661,684,710,739-746,781-782,816,832,851,856,1070-1071,1086,1090,1093,1099,1109,1113,1115,1117-1118,1121,1124,1131,1141,1143,1147,1178,1230,1237,1241,1245,1266,1271,1273-1275,1277,1292,1294,1309,1324-1325,1331
+src/deps/src/zstd/lib/dictBuilder/divsufsort.c
+  s_2d63954597ea3d::t_49a28f587ecea7 35-36,42-43,201-202,356,411,422,437,443,446,483,485,493,498,503,507,512,517,524,553-554,604,643,695,784,853-854,866,1019,1101,1103,1120,1124,1130,1144,1150,1158,1167,1183,1187,1192,1196,1199,1210-1211,1213,1219-1220,1222,1231,1234,1241,1246-1247,1250,1284,1300,1303-1304,1307,1384-1385,1423,1637,1661,1701,1729,1741,1779,1785,1805,1817,1822,1827,1838
+src/deps/src/zstd/lib/dictBuilder/fastcover.c
+  s_2d63954597ea3d::t_6f576c786f6f90 52-53,61-62,67-68,70-72,131,310-311,320-321,324,343-348,361,414,416,454,492,564,593,599,654,657,661,665,669,673,689,693,695-697,699,714,716,731,747-749,755
+src/deps/src/zstd/lib/dictBuilder/zdict.c
+  s_2d63954597ea3d::t_d0778fef4576fb 171,296-299,311-314,390,393-394,406,474-475,510,513-514
+src/deps/src/zstd/lib/dll/example/Makefile
+  s_2d63954597ea3d::t_943fab14aee5da 21,23,41-42,44
+src/deps/src/zstd/lib/dll/example/build_package.bat
+  s_2d63954597ea3d::t_4b428e850f39ae 1-66
+src/deps/src/zstd/lib/dll/example/fullbench-dll.vcxproj
+  s_2d63954597ea3d::t_bcf41830977f38 96,115,134,159,172-177
+src/deps/src/zstd/lib/install_oses.mk
+  s_2a55318c8ee523::t_b185e4e4d3cfa4 1-17
+src/deps/src/zstd/lib/legacy/zstd_v01.c
+  s_2d63954597ea3d::t_07ee15ea224eda 433,1440,1733,1737,1755,1827-1828,1831-1832,1920
+src/deps/src/zstd/lib/legacy/zstd_v02.c
+  s_2d63954597ea3d::t_80a63efa60cad2 2159,2412,2477,2700,2705
+src/deps/src/zstd/lib/legacy/zstd_v03.c
+  s_2d63954597ea3d::t_8a6091a5d5e269 1114,2411,2476,2703
+src/deps/src/zstd/lib/legacy/zstd_v04.c
+  s_2d63954597ea3d::t_a08c940bdc1274 1097,2543,2607,3428-3431
+src/deps/src/zstd/lib/legacy/zstd_v05.c
+  s_2d63954597ea3d::t_7de8ac035e35db 1227,2794,3655,3666,3896-3899
+src/deps/src/zstd/lib/legacy/zstd_v06.c
+  s_2d63954597ea3d::t_e35187d730487b 1205,2982,3806
+src/deps/src/zstd/lib/legacy/zstd_v07.c
+  s_2d63954597ea3d::t_d8bf2d0620e3ed 3212
+src/deps/src/zstd/lib/libzstd.mk
+  s_2d63954597ea3d::t_72fa1a76e55398 31-32,137-138,207-210
+src/deps/src/zstd/lib/libzstd.pc.in
+  s_2d63954597ea3d::t_d7091e5eb4f039 17
+src/deps/src/zstd/lib/zstd.h
+  s_2d63954597ea3d::t_925760ab702538 113-114,179-202,229-250,333-335,625,717-721,975-979,1008-1010,1060-1066,1074-1077,1155-1171,1215-1216,1227-1233,1236-1237,1242-1249,1261,1264-1283,1285-1289,1291-1292,1294,1585-1586,1588,1771-1772,1887-1888,1912-1915,1951-1954,1976,1979,2534-2536,2611-2626,3162,3164-3167,3178,3199-3205,3211-3217,3226-3237
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "c7690625fad20333e1a92d14b478dd93d31915cb",
+  "prompts": {},
+  "sessions": {
+    "s_2a55318c8ee523": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a240f6-9c0a-77a1-88bb-00f97efb7734",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_2d63954597ea3d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "23afe83b-de4f-4d7f-a011-0edbb381b1bb",
+        "model": "unknown"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

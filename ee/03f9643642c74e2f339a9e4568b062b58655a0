@@ -1,0 +1,69 @@
+.github/ISSUE_TEMPLATE/bug_report.yml
+  s_a6f5de9642b2f4::t_b0f0bef2216031 74
+CHANGELOG.md
+  s_a6f5de9642b2f4::t_cca69a53f4adc7 3
+README.md
+  s_a6f5de9642b2f4::t_b5804f0cd032d8 3-4,26,71,76,78,107,143,152,180,183,192-197,236,248,284-286,289-291,298,320,335,346,357,364,366,375,377,383,387,389,397,416,433,462,478,504
+examples/community/photoprism/docker-compose.yml
+  s_a6f5de9642b2f4::t_62378824cc942a 1,7,20,33,86
+misc/check-version-consistency.sh
+  s_a6f5de9642b2f4::t_e122ac185660e2 60
+misc/installer/05-globals.sh
+  s_a6f5de9642b2f4::t_001b6fc5384b6d 147
+publiccode.yml
+  s_a6f5de9642b2f4::t_578e42c2cbf086 4-6
+pyproject.toml
+  s_a6f5de9642b2f4::t_2021afb957afb1 4
+src/all-in-one/Dockerfile
+  s_a6f5de9642b2f4::t_1066298b22feb7 252
+src/api/Dockerfile
+  s_a6f5de9642b2f4::t_64344392692926 69
+src/autoconf/Dockerfile
+  s_a6f5de9642b2f4::t_3b8bc0178955c2 73
+src/bw/Dockerfile
+  s_a6f5de9642b2f4::t_c00a5b76c39721 115
+src/common/core/crowdsec/README.de.md
+  s_a6f5de9642b2f4::t_61e9d75fc3362c 175,192
+src/common/core/crowdsec/README.es.md
+  s_a6f5de9642b2f4::t_1e274ec5436f0c 171,188
+src/common/core/crowdsec/README.fr.md
+  s_a6f5de9642b2f4::t_b0b7c06917d1d0 175,192
+src/common/core/crowdsec/README.md
+  s_a6f5de9642b2f4::t_fc22b674d08fd0 177,194
+src/common/core/crowdsec/README.zh.md
+  s_a6f5de9642b2f4::t_e9abd9a828620c 175,192
+src/common/db/Database.py
+  s_a6f5de9642b2f4::t_ef16813cc56e35 984,1018
+src/common/db/alembic/mariadb_versions/be67baac2a46_upgrade_to_version_1_6_19.py
+  s_a6f5de9642b2f4::t_baed0e0af3ae40 1-29
+src/common/db/alembic/mysql_versions/e6e7d5094bc2_upgrade_to_version_1_6_19.py
+  s_a6f5de9642b2f4::t_e776b8ea623002 1-29
+src/common/db/alembic/postgresql_versions/6dc67f56abba_upgrade_to_version_1_6_19.py
+  s_a6f5de9642b2f4::t_9cd2bc8a15acfa 1-29
+src/common/db/alembic/sqlite_versions/705e4d57a0c3_upgrade_to_version_1_6_19.py
+  s_a6f5de9642b2f4::t_b979265b4c333a 1-29
+src/common/db/model.py
+  s_a6f5de9642b2f4::t_2e2727a9eec037 374
+src/scheduler/Dockerfile
+  s_a6f5de9642b2f4::t_ac8673feebb5e9 92
+src/ui/Dockerfile
+  s_a6f5de9642b2f4::t_860bd018eeb0d5 114
+tests/unit/db/test_connection_and_metadata.py
+  s_a6f5de9642b2f4::t_11f5d691e8ca59 289,293,295-296,302,308,322,332,345,365
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "ee03f9643642c74e2f339a9e4568b062b58655a0",
+  "prompts": {},
+  "sessions": {
+    "s_a6f5de9642b2f4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "caaccc33-4e7b-47e5-9e19-12d4f3ac6a79",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

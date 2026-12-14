@@ -1,0 +1,36 @@
+tests/unit/common/test_duration_readers_lua.py
+  s_a25264bd43e5ab::t_eedc5d6ef6c325 16-17,128-139
+tests/unit/common/test_antibot_request_coverage_lua.py
+  s_a25264bd43e5ab::t_9d0373fb306a49 50-56,241-242,345,382-383,591-592,611-615,626-627,634-635
+  s_a25264bd43e5ab::t_8b1c60a8e48ade 252-319
+src/common/core/antibot/antibot.lua
+  s_a25264bd43e5ab::t_6d6bc6a2086ae1 166-172,181-203,821-831,883-884,895
+  s_a25264bd43e5ab::t_c279aeb54cb0e6 173-180
+tests/unit/common/test_antibot_challenge_coverage_lua.py
+  s_a25264bd43e5ab::t_4531b8c451f47b 23,42-44,174-204
+  s_a40723c6d5ff81::t_438195f6fec538 205-206
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "e42d6d0e4ed6951c818b4d0793768b5fff35b308",
+  "prompts": {},
+  "sessions": {
+    "s_a25264bd43e5ab": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a240f6-9f91-7ab1-8a0c-06b90c7d7ab3",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_a40723c6d5ff81": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a240f6-bb50-7ca1-b146-7c2950f55847",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

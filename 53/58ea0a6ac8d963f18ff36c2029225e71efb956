@@ -1,0 +1,21 @@
+src/common/core/limit/limit.lua
+  s_ae3e87ac432af7::t_f800bde0a7cd7d 113-120,122-126
+tests/unit/common/test_limit_behaviour_lua.py
+  s_ae3e87ac432af7::t_741141b0a40c58 108-127
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "5358ea0a6ac8d963f18ff36c2029225e71efb956",
+  "prompts": {},
+  "sessions": {
+    "s_ae3e87ac432af7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6be01f08-f2a8-4694-9bef-3de548ab7837",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

@@ -1,0 +1,44 @@
+.github/workflows/integration-tests.yml
+  h_a33a1e80933106 378
+docs/de/integrations.md
+  h_a33a1e80933106 2046,5674-5675,5678,5738-5739,5842
+docs/de/upgrading.md
+  h_a33a1e80933106 1275
+docs/es/integrations.md
+  h_a33a1e80933106 2046,5671-5672,5675,5735-5736,5839
+docs/es/upgrading.md
+  h_a33a1e80933106 1274
+docs/fr/integrations.md
+  h_a33a1e80933106 2047,5673-5674,5677,5737-5738,5841
+docs/fr/upgrading.md
+  h_a33a1e80933106 1274
+docs/integrations.md
+  h_a33a1e80933106 2048,5684-5685,5688,5749-5750,5853
+docs/upgrading.md
+  h_a33a1e80933106 1274
+docs/zh/integrations.md
+  h_a33a1e80933106 2048,5672-5673,5676,5736-5737,5840
+docs/zh/upgrading.md
+  h_a33a1e80933106 1273
+misc/installer/50-summary-prerequisites.sh
+  h_a33a1e80933106 415-416,419,441
+tests/README.md
+  h_a33a1e80933106 397
+tests/linux/Linux.sh
+  h_a33a1e80933106 95
+tests/unit/linux/test_lxp_package_lifecycle.py
+  h_a33a1e80933106 308,318
+tests/unit/linux/test_lxq_reload_and_logs.py
+  h_a33a1e80933106 50
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "de1fd3b7b90c277d99d9f97aea17dae25783da00",
+  "prompts": {},
+  "humans": {
+    "h_a33a1e80933106": {
+      "author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

@@ -1,0 +1,28 @@
+src/ui/app/static/locales/ja.json
+  s_8b565339a46ff4::t_c8df52ef051318 114
+  s_dff577e3760e3e::t_3e7ad06e482882 998-999,1052
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "65701ab0998b12dfd7c1189503aa0041ec5df515",
+  "prompts": {},
+  "sessions": {
+    "s_8b565339a46ff4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "72861fd5-dabe-41ba-a3e1-423e034e6416",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_dff577e3760e3e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5ca0d64a-c607-4b22-8d59-037691d475bc",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

@@ -1,0 +1,21 @@
+src/common/db/Database.py
+  s_1b2b80324e7568::t_a06e4cc3d6e0a7 6413-6416,6442-6447,6454,6469
+tests/unit/db/test_instances.py
+  s_1b2b80324e7568::t_04a7fa050fee36 74-85
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "1a62200f3262d055e322d24ecc8422d518c9a932",
+  "prompts": {},
+  "sessions": {
+    "s_1b2b80324e7568": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a240f6-ac01-7d91-a8bf-5c9781178844",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

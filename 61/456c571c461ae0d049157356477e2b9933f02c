@@ -1,0 +1,21 @@
+src/autoconf/controllers/SwarmController.py
+  s_ae3e87ac432af7::t_cd21184976ca3e 134-136
+tests/unit/autoconf/test_autoconf_guards_w3.py
+  s_ae3e87ac432af7::t_442b0234f746a7 92-102
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "61456c571c461ae0d049157356477e2b9933f02c",
+  "prompts": {},
+  "sessions": {
+    "s_ae3e87ac432af7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6be01f08-f2a8-4694-9bef-3de548ab7837",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

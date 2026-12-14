@@ -1,0 +1,21 @@
+src/api/app/main.py
+  s_14e6aad9efffed::t_03709e751daeb3 139-147
+tests/unit/api_app/test_auth_token_response_no_store.py
+  s_14e6aad9efffed::t_c2684fca22132c 1-73
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "6898311c01c8d8c0f3c57d29d799de4510e61614",
+  "prompts": {},
+  "sessions": {
+    "s_14e6aad9efffed": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6114a214-494a-467f-82a6-17a031b9d4fe",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

@@ -1,0 +1,19 @@
+CHANGELOG.md
+  s_32c8d05fccdc5d::t_e425984a1cb205 3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "45c82d90a299f0b1b4ae13a000a89d9993e6b6ba",
+  "prompts": {},
+  "sessions": {
+    "s_32c8d05fccdc5d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d7a35cb2-778d-4349-a046-e3b71e8e61d2",
+        "model": "unknown"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

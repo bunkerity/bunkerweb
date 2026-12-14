@@ -1,0 +1,54 @@
+docs/de/upgrading.md
+  s_509edd30649545::t_f60524a5e6ef07 13-16
+src/api/app/rate_limit.py
+  s_bd2beca3f07ac3::t_1e331e93c4b8f2 652-653
+  s_bd2beca3f07ac3::t_e957886a48dffa 645-648
+  s_bd2beca3f07ac3::t_5e05f2ea1690cd 628
+  s_bd2beca3f07ac3::t_1780c389da1d9b 31,607,614-615,618-619,621,629,649-651,654
+tests/unit/api/test_rate_limit_basic_auth.py
+  s_bd2beca3f07ac3::t_ee19bfa1e10898 1-22,24-38,40-52,54-58,61-80,82-101,104-105
+  s_bd2beca3f07ac3::t_0ed9b0036419fd 23,39,53,59-60,102-103
+  s_bd2beca3f07ac3::t_d4eeb65417bf2e 81
+docs/es/api.md
+  s_bd2beca3f07ac3::t_b67cbb682efbb7 248,333
+docs/fr/api.md
+  s_bd2beca3f07ac3::t_b67cbb682efbb7 248,333
+docs/zh/api.md
+  s_bd2beca3f07ac3::t_b67cbb682efbb7 248,333
+docs/upgrading.md
+  s_509edd30649545::t_f60524a5e6ef07 13-16
+docs/es/upgrading.md
+  s_509edd30649545::t_f60524a5e6ef07 13-16
+docs/api.md
+  s_bd2beca3f07ac3::t_b67cbb682efbb7 248,333
+docs/fr/upgrading.md
+  s_509edd30649545::t_f60524a5e6ef07 13-16
+docs/de/api.md
+  s_bd2beca3f07ac3::t_b67cbb682efbb7 248,333
+docs/zh/upgrading.md
+  s_509edd30649545::t_f60524a5e6ef07 13-16
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "89e6b7db8042f86cb65452fde0620b65d102ddee",
+  "prompts": {},
+  "sessions": {
+    "s_509edd30649545": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2405b-3cf0-7ac0-adf9-10818b7bfe99",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_bd2beca3f07ac3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8ee5e1ec-8a8b-4ef8-8c30-91a802f19195",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

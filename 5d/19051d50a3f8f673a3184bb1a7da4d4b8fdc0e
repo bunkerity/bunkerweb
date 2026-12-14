@@ -1,0 +1,21 @@
+src/api/app/routers/auth.py
+  s_df8cc50b332630::t_405746d758917b 150,152
+tests/unit/api_app/test_auth_token_issuance.py
+  s_df8cc50b332630::t_bbf5e0a31b1743 69-79
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "5d19051d50a3f8f673a3184bb1a7da4d4b8fdc0e",
+  "prompts": {},
+  "sessions": {
+    "s_df8cc50b332630": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a240f6-a538-7c21-b9c2-5447081b5c58",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

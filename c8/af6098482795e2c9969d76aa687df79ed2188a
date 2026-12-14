@@ -1,0 +1,121 @@
+tests/unit/ui/test_template_selector_locales.py
+  s_8b565339a46ff4::t_c9398520386616 1-105
+src/ui/app/static/locales/ru.json
+  s_8b565339a46ff4::t_c9398520386616 821-822,890-892,1031-1035,1039-1040,1072-1073,1455-1456,1993-1994
+src/ui/app/static/locales/tr.json
+  s_8b565339a46ff4::t_c9398520386616 821-822,890-892,1031-1035,1039-1040,1072-1073,1455-1456,1993-1994
+src/ui/app/static/locales/it.json
+  s_8b565339a46ff4::t_c9398520386616 821-822,890-892,1031-1035,1039-1040,1072-1073,1455-1456,1993-1994
+tests/unit/ui/test_template_selector_markup.py
+  s_8b565339a46ff4::t_c9398520386616 1-261
+tests/unit/ui/test_new_service_template_stored.py
+  s_8b565339a46ff4::t_c9398520386616 1-103
+src/ui/app/templates/models/plugins_settings_easy.html
+  s_8b565339a46ff4::t_c9398520386616 3-10,38,46,111
+src/ui/app/static/locales/tw.json
+  s_8b565339a46ff4::t_c9398520386616 821-822,890-892,1031-1035,1039-1040,1072-1073,1455-1456,1993-1994
+src/ui/app/static/locales/ar.json
+  s_8b565339a46ff4::t_c9398520386616 821-822,890-892,1031-1035,1039-1040,1072-1073,1455-1456,1993-1994
+src/ui/app/static/locales/ko.json
+  s_8b565339a46ff4::t_c9398520386616 821-822,890-892,1031-1035,1039-1040,1072-1073,1455-1456,1993-1994
+src/ui/app/templates/service_settings.html
+  s_8b565339a46ff4::t_c9398520386616 19,24-27,42-69,81-123
+src/ui/app/static/locales/pt.json
+  s_8b565339a46ff4::t_c9398520386616 821-822,890-892,1031-1035,1039-1040,1072-1073,1455-1456,1993-1994
+tests/unit/ui/routes/test_routes_services.py
+  s_8b565339a46ff4::t_c9398520386616 376,380
+src/ui/app/static/locales/tl.json
+  s_8b565339a46ff4::t_c9398520386616 821-822,890-892,1031-1035,1039-1040,1072-1073,1455-1456,1993-1994
+src/ui/app/static/locales/bn.json
+  s_8b565339a46ff4::t_c9398520386616 821-822,890-892,1031-1035,1039-1040,1072-1073,1455-1456,1993-1994
+src/ui/app/static/locales/id.json
+  s_8b565339a46ff4::t_c9398520386616 821-822,890-892,1031-1035,1039-1040,1072-1073,1455-1456,1993-1994
+tests/unit/ui/routes/test_new_service_template_route.py
+  s_94f7cca9513db2::t_98f043ce55e6f3 195-225
+  s_255eb86133cb9e::t_6bc97c2558d2c1 226-271,339-379
+  s_8b565339a46ff4::t_0f2dcd2be57663 336-338
+  s_8b565339a46ff4::t_4e43ee159f0cae 132-141
+  s_8b565339a46ff4::t_c9398520386616 1-131,142-194,272-335
+src/ui/app/static/locales/hi.json
+  s_8b565339a46ff4::t_c9398520386616 821-822,890-892,1031-1035,1039-1040,1072-1073,1455-1456,1993-1994
+src/ui/app/static/locales/fr.json
+  s_8b565339a46ff4::t_c9398520386616 821-822,890-892,1031-1035,1039-1040,1072-1073,1455-1456,1993-1994
+src/ui/app/static/locales/pl.json
+  s_8b565339a46ff4::t_c9398520386616 821-822,890-892,1031-1035,1039-1040,1072-1073,1455-1456,1993-1994
+src/ui/app/static/locales/de.json
+  s_8b565339a46ff4::t_c9398520386616 821-822,890-892,1031-1035,1039-1040,1072-1073,1455-1456,1993-1994
+tests/unit/ui/test_new_service_template_posted.py
+  s_8b565339a46ff4::t_c9398520386616 1-22,24-69,72-129,136-142,144,148-168,170-254,281-559
+  s_8b565339a46ff4::t_613fef6a0eca38 255-280
+  s_8b565339a46ff4::t_61116ea6714521 23
+  s_8b565339a46ff4::t_ceb782e4dbf8e3 70-71,169,560-574
+  s_8b565339a46ff4::t_9dbc95663947d0 130-135,143,145-147
+src/ui/app/routes/services.py
+  s_94f7cca9513db2::t_6167d08b234ea4 943,946
+  s_94f7cca9513db2::t_142265f8f8bc72 945
+  s_8b565339a46ff4::t_4e43ee159f0cae 931
+  s_255eb86133cb9e::t_9f8c3ece763831 63-68,74-75,86-90,947-951
+  s_8b565339a46ff4::t_c9398520386616 69-73,76-85,91-95,932-942,944,952-954
+  s_846266ba66b5c6::t_6fa96c49a68e21 955-962,972-973
+src/ui/app/static/locales/ur.json
+  s_8b565339a46ff4::t_c9398520386616 821-822,890-892,1031-1035,1039-1040,1072-1073,1455-1456,1993-1994
+src/ui/app/static/locales/es.json
+  s_8b565339a46ff4::t_c9398520386616 821-822,890-892,1031-1035,1039-1040,1072-1073,1455-1456,1993-1994
+src/ui/app/templates/models/plugins_settings_raw.html
+  s_8b565339a46ff4::t_c9398520386616 28-29
+src/ui/app/static/js/plugins-settings.js
+  s_8b565339a46ff4::t_09c4f04b3c2ac7 554-555,1333-1335
+  s_8b565339a46ff4::t_7f55b2b4523c21 1404-1410,1414-1418,1438
+  s_8b565339a46ff4::t_c9398520386616 438-440,444-463,559-569,573,584-595,607,611-624,635,1225-1232,1431-1434,1439-1441,1484-1498,1675-1686,1729,1791-1944,2473-2480,2941-2942,2944-2946,2949,3342-3343
+  s_8b565339a46ff4::t_fe432ab0dd030c 1771-1790
+src/ui/app/templates/models/plugins_settings.html
+  s_8b565339a46ff4::t_c9398520386616 251-252,299,302-304,458,461-463
+src/ui/app/static/locales/en.json
+  s_8b565339a46ff4::t_c9398520386616 821-822,890-892,1031-1035,1039-1040,1072-1073,1455-1456,1993-1994
+src/ui/app/static/locales/zh.json
+  s_8b565339a46ff4::t_c9398520386616 821-822,890-892,1031-1035,1039-1040,1072-1073,1455-1456,1993-1994
+src/ui/app/static/locales/ja.json
+  s_8b565339a46ff4::t_c9398520386616 821-822,890-892,1031-1035,1039-1040,1072-1073,1455-1456,1993-1994
+src/ui/app/static/locales/br.json
+  s_8b565339a46ff4::t_c9398520386616 821-822,890-892,1031-1035,1039-1040,1072-1073,1455-1456,1993-1994
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "c8af6098482795e2c9969d76aa687df79ed2188a",
+  "prompts": {},
+  "sessions": {
+    "s_255eb86133cb9e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "341ac22c-c293-4368-b528-54f4c14b3c65",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_846266ba66b5c6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3b0d4a87-2d2a-4382-be50-cbddb2dd0214",
+        "model": "unknown"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_8b565339a46ff4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "72861fd5-dabe-41ba-a3e1-423e034e6416",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_94f7cca9513db2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3128131b-862e-479a-968f-90f351d08550",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

@@ -1,0 +1,27 @@
+docs/es/integrations.md
+  s_4afd91e2e62629::t_bab91e4f4d7028 2188
+docs/zh/integrations.md
+  s_4afd91e2e62629::t_bab91e4f4d7028 2190
+docs/de/integrations.md
+  s_4afd91e2e62629::t_bab91e4f4d7028 2188
+docs/fr/integrations.md
+  s_4afd91e2e62629::t_bab91e4f4d7028 2189
+docs/integrations.md
+  s_4afd91e2e62629::t_bab91e4f4d7028 2190
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "f8874726188e486ad07eb105d92aad7a00e71f1a",
+  "prompts": {},
+  "sessions": {
+    "s_4afd91e2e62629": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aafc3d93-1651-4903-ae51-8ed3e6c6dc53",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

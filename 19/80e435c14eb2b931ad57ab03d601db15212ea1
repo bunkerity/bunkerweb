@@ -1,0 +1,22 @@
+tests/core/sessions.yml
+  s_2a55318c8ee523::t_0a1f0cbadc8654 10
+  s_2a55318c8ee523::t_299d408fa3d16c 4-9,11-14
+tests/core/sessions/large_cookie.py
+  s_2a55318c8ee523::t_299d408fa3d16c 1-26
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "1980e435c14eb2b931ad57ab03d601db15212ea1",
+  "prompts": {},
+  "sessions": {
+    "s_2a55318c8ee523": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a240f6-9c0a-77a1-88bb-00f97efb7734",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

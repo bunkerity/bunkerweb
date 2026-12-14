@@ -1,0 +1,45 @@
+tests/unit/linux/docker_db_golden/manager.docker-compose.yml
+  s_4afd91e2e62629::t_77af0f10f4abd0 13-15,57-62
+tests/unit/linux/docker_db_golden/standard-syslog.docker-compose.yml
+  s_4afd91e2e62629::t_77af0f10f4abd0 26-29,99-104
+tests/unit/linux/docker_db_golden/standard.docker-compose.yml
+  s_4afd91e2e62629::t_77af0f10f4abd0 25-27,67-72
+docs/integrations.md
+  s_4afd91e2e62629::t_bab91e4f4d7028 2192
+  s_4afd91e2e62629::t_0c870368b83ca4 2193
+tests/unit/linux/test_install_docker_database.py
+  s_4afd91e2e62629::t_9c2ee648befbc7 277-287
+  s_4afd91e2e62629::t_a564b02143c5de 297-300
+tests/unit/linux/docker_db_golden/autoconf.docker-compose.yml
+  s_4afd91e2e62629::t_77af0f10f4abd0 28-30,95-100
+misc/installer/20-docker-render.sh
+  s_4afd91e2e62629::t_6e70f86e641e95 164-169,185-190,436-451,521-526,559,658-663,697,824-829,860
+docs/zh/integrations.md
+  s_4afd91e2e62629::t_bab91e4f4d7028 2192
+  s_4afd91e2e62629::t_71de9f409cccbe 2193
+docs/de/integrations.md
+  s_4afd91e2e62629::t_bab91e4f4d7028 2190
+  s_4afd91e2e62629::t_903bf1a11887e1 2191
+docs/es/integrations.md
+  s_4afd91e2e62629::t_bab91e4f4d7028 2190
+  s_4afd91e2e62629::t_d337a41941b6de 2191
+docs/fr/integrations.md
+  s_4afd91e2e62629::t_bab91e4f4d7028 2191
+  s_4afd91e2e62629::t_a82b9bb4b32211 2192
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "57b82322c4c1b0a9295b6c4196e1683f6ddd63c9",
+  "prompts": {},
+  "sessions": {
+    "s_4afd91e2e62629": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aafc3d93-1651-4903-ae51-8ed3e6c6dc53",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

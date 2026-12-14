@@ -1,0 +1,100 @@
+tests/unit/linux/test_lxp_package_lifecycle.py
+  s_8df9564e3a0f4c::t_b1325082c62796 46,474-489
+  s_eadfe205366f61::t_b32038e3843ee0 47-48,50,104-106
+  s_c684c5fab64747::t_cd6716a989345e 450-469,471-472,490-491
+  s_c684c5fab64747::t_1b6058debd4411 470,473
+  s_eadfe205366f61::t_eacfd046a52b76 400-406,408-409,417-418,422-429,433-434,437,442-449,492-502,504-523,525-528
+  s_eadfe205366f61::t_29bf333d75508f 49
+  s_b53784aa59d6f4::t_8e781b66944cf5 388-399,407,410-416,419-421,430-432,435-436,438-441,503,524
+  s_b53784aa59d6f4::t_f7655728bbd39a 40-42
+  s_eadfe205366f61::t_af525c8fd32682 107
+src/linux/scripts/postinstall.sh
+  s_8df9564e3a0f4c::t_7eb502d797d4ad 56-59
+  s_c684c5fab64747::t_82b8e51519b959 53-55
+  s_eadfe205366f61::t_596185c4cf4b9a 61-63,66,68,70-71,73
+  s_b53784aa59d6f4::t_1d4b3c7154514d 20-23,60
+tests/unit/linux/test_db_lock_upgrade_permissions.py
+  s_eadfe205366f61::t_66fe794a66628d 28,31
+  s_b53784aa59d6f4::t_a288472634aee5 10,15-16
+src/linux/scripts/bunkerweb-api.sh
+  s_b53784aa59d6f4::t_b096eacc77cb6e 6-7,156,160
+  s_b53784aa59d6f4::t_f14aba2257066b 164-166
+  s_b53784aa59d6f4::t_a52954e67396b4 163
+tests/unit/linux/test_linux_wrapper_symlink_hardening.py
+  s_b53784aa59d6f4::t_f322d4bef9c339 116,125-126,128,130-131,149-152,191-192,194-195,210
+  s_c684c5fab64747::t_cd6716a989345e 34,247-262,264-278,280-293,297-302,304-353
+  s_b53784aa59d6f4::t_5b1a5e85dc3cb9 28
+  s_eadfe205366f61::t_7b0d9da129e9d1 20
+  s_eadfe205366f61::t_b22ccbe4124edd 132-134
+  s_b53784aa59d6f4::t_68eb6f1ee3c3c0 54-55,223,368
+  s_b53784aa59d6f4::t_6c8e3d4c1d2efe 1-19,21-27,29-33,35-53,56-115,117-124,127,129,211-222,224-246,354-367,369-376
+  s_eadfe205366f61::t_a038dcd63407cf 135-148,153-190,193,196-209
+  s_c684c5fab64747::t_0f948467ba4a61 303
+  s_c684c5fab64747::t_d6b265cea5f6cb 294-296
+  s_c684c5fab64747::t_b77df9e9452784 263,279
+tests/unit/linux/test_issue_615_runtime_dirs_recreated.py
+  s_b53784aa59d6f4::t_3d5e1c6426049c 12,20-21,26-27,29,45
+tests/unit/linux/test_lxq_migration_config.py
+  s_b53784aa59d6f4::t_a288472634aee5 66
+src/linux/scripts/safe-fs.sh
+  s_b53784aa59d6f4::t_5cd804d3581f7f 1-19,33-49,71-99,126-128,134-136,144-162
+  s_c684c5fab64747::t_25a91c44fd0144 20-32
+  s_c684c5fab64747::t_040a7e85df00db 50-57,60-70
+  s_eadfe205366f61::t_da19991d898630 100-125,130-133,137-139,142
+  s_c684c5fab64747::t_ab7a9bbc91298f 58-59
+  s_b53784aa59d6f4::t_f14aba2257066b 129,140-141,143
+src/linux/scripts/bunkerweb-ui.sh
+  s_b53784aa59d6f4::t_a52954e67396b4 66
+  s_b53784aa59d6f4::t_b096eacc77cb6e 6-7,63
+  s_b53784aa59d6f4::t_f14aba2257066b 67-69
+src/linux/scripts/start.sh
+  s_b53784aa59d6f4::t_b096eacc77cb6e 6-7,121
+  s_b53784aa59d6f4::t_a52954e67396b4 125
+  s_c684c5fab64747::t_040a7e85df00db 58-60
+  s_b53784aa59d6f4::t_9054aa4996872a 211-214
+  s_b53784aa59d6f4::t_f14aba2257066b 126-128
+src/linux/scripts/bunkerweb-scheduler.sh
+  s_b53784aa59d6f4::t_a52954e67396b4 68
+  s_b53784aa59d6f4::t_b096eacc77cb6e 6-7,51,64
+  s_b53784aa59d6f4::t_f14aba2257066b 69-71
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "99c0221bc2c1c476c9bd016f9f043d2e6c71fe37",
+  "prompts": {},
+  "sessions": {
+    "s_8df9564e3a0f4c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24098-de28-7670-ba2d-a9e9d7cac875",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_b53784aa59d6f4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4643de09-a824-4be4-84b9-7aa1c84294da",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_c684c5fab64747": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "71962523-de20-4cd4-b78f-c8954ffbbba1",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_eadfe205366f61": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7a7e37f4-39c2-4b04-a108-f9b18bc1ac70",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

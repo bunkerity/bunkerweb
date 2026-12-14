@@ -1,0 +1,30 @@
+tests/unit/common/test_utils_settings_coverage_lua.py
+  s_2e7e273b89e502::t_bb62a2a1d34f5b 204,206
+tests/unit/common/test_whitelist_coverage_lua.py
+  s_2e7e273b89e502::t_5f73a9b7dce5af 40-51
+  s_2e7e273b89e502::t_bb62a2a1d34f5b 108,125,130,139-143,151,207-208,228
+src/bw/lua/bunkerweb/utils.lua
+  s_2e7e273b89e502::t_edb3633c7f4366 765,767
+src/common/core/whitelist/confs/default-server-http/whitelist.conf
+  s_2e7e273b89e502::t_edb3633c7f4366 19,22,25,44,64
+tests/unit/common/test_dns_failure_memory_lua.py
+  s_2e7e273b89e502::t_bb62a2a1d34f5b 148,175
+src/common/core/whitelist/whitelist.lua
+  s_2e7e273b89e502::t_edb3633c7f4366 290,292,294,301,304,307,333,341-342
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "22a0fd37a444dff16b2258f1b2b8e256ea1fa179",
+  "prompts": {},
+  "sessions": {
+    "s_2e7e273b89e502": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23d5e-5664-71b2-9fc7-2741c50e0fb2",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

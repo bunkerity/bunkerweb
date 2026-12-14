@@ -1,0 +1,36 @@
+tests/ui_handlers/console_allowlist.yml
+  s_9c9d5ca409d1c8::t_85ee331d87c3a0 1-7
+tests/ui_handlers/console.py
+  s_9c9d5ca409d1c8::t_1d5877323db4e8 1-139
+tests/README.md
+  s_9c9d5ca409d1c8::t_e8a805f6d4cdb3 364-387
+tests/unit/harness/test_ui_console.py
+  s_9c9d5ca409d1c8::t_1d20c22c1fe9d4 1-77,79-97,101-227
+  s_9c9d5ca409d1c8::t_0b5b6db5380a75 98-100
+  s_9c9d5ca409d1c8::t_668f037a353c77 78
+tests/ui_handlers/common.py
+  s_9c9d5ca409d1c8::t_0e84836d1e2717 26-27
+  s_9c9d5ca409d1c8::t_0c0ae3460b5aa8 9
+  s_9c9d5ca409d1c8::t_594cac4783da86 56-60
+  s_9c9d5ca409d1c8::t_c77b3195c71365 43-45
+tests/ui.py
+  s_9c9d5ca409d1c8::t_0e0c6dba19b7c4 212-213,215-219
+  s_9c9d5ca409d1c8::t_f478b0506b198b 21
+  s_9c9d5ca409d1c8::t_75c00f2cb8bdc0 129-146
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "9aefbafd627553cf46abcb8255f140cf3654a01a",
+  "prompts": {},
+  "sessions": {
+    "s_9c9d5ca409d1c8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "91d8d5cc-6e9b-4cef-a45b-a1665bfbbb80",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

@@ -1,0 +1,21 @@
+tests/unit/ui/core/reader_route_manifest.py
+  s_5910e542caa41b::t_4220ff987ff528 37
+src/ui/app/models/biscuit.py
+  s_5910e542caa41b::t_547ec166dd754e 228-229
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "25932cd2e9a58eefd3124b386203c2c6be3fc6ef",
+  "prompts": {},
+  "sessions": {
+    "s_5910e542caa41b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "77bc2677-fe3e-4964-abce-8aaa05b59b93",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

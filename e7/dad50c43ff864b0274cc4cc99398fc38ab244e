@@ -1,0 +1,22 @@
+tests/unit/api_app/test_plugins_archive_installation.py
+  s_df8cc50b332630::t_bbf5e0a31b1743 59
+src/api/app/routers/plugins.py
+  s_df8cc50b332630::t_e63017a466ce6a 239,242-243,245
+  s_df8cc50b332630::t_835a8d1d857218 234-238
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "e7dad50c43ff864b0274cc4cc99398fc38ab244e",
+  "prompts": {},
+  "sessions": {
+    "s_df8cc50b332630": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a240f6-a538-7c21-b9c2-5447081b5c58",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

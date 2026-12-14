@@ -1,0 +1,31 @@
+src/autoconf/controllers/KubernetesController.py
+  s_ae3e87ac432af7::t_cd21184976ca3e 488-491
+tests/unit/autoconf/test_autoconf_guards_w3.py
+  s_ba7fd5ad2dd595::t_d837332640c99c 217-218
+  s_ae3e87ac432af7::t_0d8c22c81353cb 200-201
+  s_ae3e87ac432af7::t_442b0234f746a7 7,12,14,175-199,202-208,219
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "a88dadc0e191046b4f4c5f4455a4c0dbd758e0be",
+  "prompts": {},
+  "sessions": {
+    "s_ae3e87ac432af7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6be01f08-f2a8-4694-9bef-3de548ab7837",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_ba7fd5ad2dd595": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "031a5dd4-a29b-46b2-8b1a-b8fdf90bcd39",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

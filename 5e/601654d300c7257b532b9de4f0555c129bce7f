@@ -1,0 +1,24 @@
+tests/unit/test_lua_client_hello_plugins.lua
+  s_2e7e273b89e502::t_f6c76082417667 263,427-436
+  s_2e7e273b89e502::t_a904918c7d29fb 437-441
+  s_2e7e273b89e502::t_8d7e7ec3b8bfa4 442-443
+src/bw/lua/bunkerweb/banlease.lua
+  s_2e7e273b89e502::t_edb3633c7f4366 310,318,326-329,331-343,346,348,859,876
+  s_2e7e273b89e502::t_a904918c7d29fb 330,349-353,863
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "5e601654d300c7257b532b9de4f0555c129bce7f",
+  "prompts": {},
+  "sessions": {
+    "s_2e7e273b89e502": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23d5e-5664-71b2-9fc7-2741c50e0fb2",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

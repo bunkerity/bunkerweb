@@ -1,0 +1,21 @@
+src/common/gen/Configurator.py
+  s_bd2beca3f07ac3::t_43c2d88d4bd10e 410,432
+tests/unit/gen/test_configurator_validation_outcomes.py
+  s_bd2beca3f07ac3::t_d7cae18756579b 91-105
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "b9451b257e425e8d281ed6c90d907df7ea250000",
+  "prompts": {},
+  "sessions": {
+    "s_bd2beca3f07ac3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8ee5e1ec-8a8b-4ef8-8c30-91a802f19195",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
