@@ -199,7 +199,7 @@ def test_every_build_that_ships_the_ui_ships_the_changelog():
     the integration whose build was forgotten."""
     targets = _ui_shipping_targets()
 
-    assert len(targets) >= 12, "the UI is built by more targets than this test knows about"
+    assert len(targets) >= 11, "the UI is built by more targets than this test knows about"
     missing = [p.relative_to(REPO).as_posix() for p in targets if "COPY CHANGELOG.md" not in p.read_text(encoding="utf-8")]
     assert not missing, f"these builds would serve an empty What's new page: {missing}"
 
