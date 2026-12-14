@@ -1,6 +1,6 @@
-FROM redhat/ubi10-init:10.2@sha256:3f8a04bd77974b4594dcd50abf8ea9d2e707ade2852d21c011356ff22cff51bf
+FROM redhat/ubi10-init:10.3@sha256:721653e0102bae438b2a68c6f1b53953eb76a02f87e58229649bcb31ac909b4a
 
-ENV NGINX_VERSION=1.30.6
+ENV NGINX_VERSION=1.30.9
 
 # Copy rocky repo
 COPY tests/linux/utils/rocky-10.repo /etc/yum.repos.d/rocky.repo

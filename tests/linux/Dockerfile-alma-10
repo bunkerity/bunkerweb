@@ -1,6 +1,6 @@
-FROM almalinux:10.1@sha256:5e1f19a1fc018dcb17f042411bff68c64cb06131ff1a71356d0be011f87c7baa
+FROM almalinux:10.3@sha256:ccf217024b3d5e268cc208d1edb384a1edee6359370cf6ea1ecbc42254e57375
 
-ENV NGINX_VERSION=1.30.6
+ENV NGINX_VERSION=1.30.9
 
 # Copy rocky repo
 COPY tests/linux/utils/rocky-10.repo /etc/yum.repos.d/rocky.repo

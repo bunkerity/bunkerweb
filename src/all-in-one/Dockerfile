@@ -1,10 +1,10 @@
-FROM nginx:1.30.6@sha256:42c68eab6f7e22611786a9fe1d1c019e275c50185bd54b8f75dc2b9184322703 AS builder
+FROM nginx:1.30.9@sha256:b179244a74b5b647730df8d34d15de47fc5bcdc670b698b7a4f5599b0fcff5dc AS builder
 
 # Export var for specific actions on linux/arm/v7
 ARG TARGETPLATFORM
 
 # glibc base (was Alpine): certbot-dns-multi's Go/CGO bridge cannot load on musl, so the AIO image
-# — which bundles the worker that runs the certbot jobs — must be glibc. nginx:1.30.6 is the
+# — which bundles the worker that runs the certbot jobs — must be glibc. nginx:1.30.9 is the
 # official Debian image: nginx + the nginx user are prebuilt (--with-compat, so the BunkerWeb
 # dynamic modules compiled by install.sh load), no separate nginx build needed.
 
@@ -189,7 +189,7 @@ RUN if [ "$SKIP_MINIFY" != "yes" ] && [ "$SKIP_MINIFY_HTML" != "yes" ]; then \
     echo "Skipping HTML minification"; \
     fi
 
-FROM nginx:1.30.6@sha256:42c68eab6f7e22611786a9fe1d1c019e275c50185bd54b8f75dc2b9184322703
+FROM nginx:1.30.9@sha256:b179244a74b5b647730df8d34d15de47fc5bcdc670b698b7a4f5599b0fcff5dc
 
 # Set default umask to prevent huge recursive chmod increasing the final image size
 RUN umask 027
@@ -220,7 +220,7 @@ RUN . /etc/os-release && \
 RUN apt-get update && apt-get install -y --no-install-recommends libssh2-1t64 && rm -rf /var/lib/apt/lists/* # CVE-2026-55200 CVE-2026-55199 CVE-2026-7598 CVE-2025-15661
 # Every package below maps to a finding of this image's own pre-fix Trivy scan (gate flags:
 # --ignore-unfixed, UNKNOWN..CRITICAL). Nothing is a blanket upgrade.
-#   util-linux family 2.41-5 -> 2.41.5-0+deb13u1, still shipped vulnerable by nginx:1.30.6:
+#   util-linux family 2.41-5 -> 2.41.5-0+deb13u1, still shipped vulnerable by the previous nginx base image:
 #     CVE-2025-14104 CVE-2026-13595 CVE-2026-27456 CVE-2026-53612 CVE-2026-53613 CVE-2026-53614 CVE-2026-53615
 #   image codecs inherited from the same base: CVE-2026-56208 (libaom3),
 #     CVE-2024-38949, CVE-2026-33164, CVE-2026-33165 (libde265-0) 1.0.15-1+deb13u1 -> 1.0.15-1+deb13u2,

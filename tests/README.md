@@ -400,8 +400,8 @@ retags them to what the stacks reference.
 `utils/integrations.yml`'s `dev:` block — `ubuntu/noble` alone on Linux, every other
 integration a single `ubuntu-latest` row. `staging.yml` (`core` and `api`) is the one caller
 that does **not** pass `--dev`: it reads the `staging:` block instead, which is identical to
-`dev:` for every integration except Linux, where it carries 9 live distro rows (`el/8`, `el/9`,
-`el/10`, `fedora/43`, `fedora/44`, `ubuntu/noble`, `ubuntu/jammy`, `debian/bookworm`,
+`dev:` for every integration except Linux, where it carries 8 live distro rows (`el/8`, `el/9`,
+`el/10`, `fedora/44`, `ubuntu/noble`, `ubuntu/jammy`, `debian/bookworm`,
 `debian/trixie` — aarch64/arm64 stay `TODO`). This is deliberate: `staging`/`fix-cve` publish
 to Docker Hub, ghcr and packagecloud, so that pipeline runs a wider Linux spread than the dev
 pipelines. GitHub caps a single job's matrix at 256 entries, and 9 distros × the framework's

@@ -247,7 +247,6 @@ jobs:
             ubuntu,
             debian-bookworm,
             debian-trixie,
-            fedora-43,
             fedora-44,
             rhel-8,
             rhel-9,
@@ -265,8 +264,6 @@ jobs:
             package: deb
           - linux: debian-trixie
             package: deb
-          - linux: fedora-43
-            package: rpm
           - linux: fedora-44
             package: rpm
           - linux: rhel-8
@@ -384,7 +381,6 @@ jobs:
             ubuntu,
             debian-bookworm,
             debian-trixie,
-            fedora-43,
             fedora-44,
             el-8,
             el-9,
@@ -415,11 +411,6 @@ jobs:
             suffix: ""
             version: trixie
             package: deb
-          - linux: fedora-43
-            separator: "-"
-            suffix: "1."
-            version: 43
-            package: rpm
           - linux: fedora-44
             separator: "-"
             suffix: "1."
@@ -457,9 +448,6 @@ jobs:
           - linux: debian-trixie
             arch: amd64
             package_arch: amd64
-          - linux: fedora-43
-            arch: amd64
-            package_arch: x86_64
           - linux: fedora-44
             arch: amd64
             package_arch: x86_64
@@ -487,9 +475,6 @@ jobs:
           - linux: debian-trixie
             arch: arm64
             package_arch: arm64
-          - linux: fedora-43
-            arch: arm64
-            package_arch: aarch64
           - linux: fedora-44
             arch: arm64
             package_arch: aarch64
@@ -594,7 +579,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           EXPECTED_IMAGES: "16"
-          EXPECTED_PACKAGES: "20"
+          EXPECTED_PACKAGES: "18"
         run: |
           set -euo pipefail
           verify() {
