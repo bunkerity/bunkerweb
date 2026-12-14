@@ -14,6 +14,7 @@ local CHALLENGE_RATE = "10r/s"
 
 local ngx = ngx
 local ERR = ngx.ERR
+local WARN = ngx.WARN
 local HTTP_TOO_MANY_REQUESTS = ngx.HTTP_TOO_MANY_REQUESTS
 local get_phase = ngx.get_phase
 local has_variable = utils.has_variable
@@ -22,11 +23,38 @@ local get_multiple_variables = utils.get_multiple_variables
 local is_whitelisted = utils.is_whitelisted
 local regex_match = utils.regex_match
 local get_security_mode = utils.get_security_mode
-local ratelimit_incr = ratelimit.incr
+local ratelimit_incr_local = ratelimit.incr_local
+local ratelimit_incr_redis = ratelimit.incr_redis
 local time = os.time
 local date = os.date
 local encode = cjson.encode
 local decode = cjson.decode
+
+-- The local counters are a read, a change and a write on a shared dict, and workers run in parallel:
+-- without a lock two workers read the same value and one write is lost, so more requests pass than the
+-- rate allows. The lock lives in the cachestore lock zone (not in the datastore, the hottest dict), is
+-- per counter key, and is only held across dict calls that never yield. The wait is a ceiling for the
+-- rare collision of one client's simultaneous requests: past it the request is counted without the
+-- lock, as before, rather than delayed any longer. The expiry only matters if a worker dies holding it.
+-- The locked section of a per-URL counter decodes, prunes and re-encodes the whole timestamp list, which
+-- is as long as the rate, so past LOCK_MAX_RATE requests per window it costs more throughput than the race
+-- it closes. The race changes verdicts noticeably only at small rates, where the list is short: above the
+-- bound the counters stay unlocked. The global counter is a plain integer, but it shares the bound so that
+-- one setting of the guarantee holds for both.
+local LOCK_MAX_RATE = 100
+local LOCK_ZONE = ngx.config.subsystem == "stream" and "cachestore_locks_stream" or "cachestore_locks"
+local LOCK_WAIT = 0.02
+local LOCK_EXPIRY = 1
+local resty_lock
+local warned_no_lock_lib = false
+
+local function get_resty_lock()
+	if resty_lock == nil then
+		local ok, lib = pcall(require, "resty.lock")
+		resty_lock = ok and lib or false
+	end
+	return resty_lock
+end
 
 local limit_req_timestamps = function(rate_max, rate_time, timestamps)
 	-- Compute new timestamps
@@ -71,16 +99,20 @@ function limit:initialize(ctx)
 			return
 		end
 		self.rules = {}
-		-- Extract global rules
-		if all_rules.global then
-			for k, v in pairs(all_rules.global) do
-				self.rules[k] = v
+		-- The per-URL rules only apply when the service enables them: the service can be needed for the
+		-- global rate alone, and the global defaults must not limit it then
+		if self.variables["USE_LIMIT_REQ"] == "yes" then
+			-- Extract global rules
+			if all_rules.global then
+				for k, v in pairs(all_rules.global) do
+					self.rules[k] = v
+				end
 			end
-		end
-		-- Extract and overwrite if needed server rules
-		if all_rules[self.ctx.bw.server_name] then
-			for k, v in pairs(all_rules[self.ctx.bw.server_name]) do
-				self.rules[k] = v
+			-- Extract and overwrite if needed server rules
+			if all_rules[self.ctx.bw.server_name] then
+				for k, v in pairs(all_rules[self.ctx.bw.server_name]) do
+					self.rules[k] = v
+				end
 			end
 		end
 		-- Get global (aggregate, per-service) rate, if any
@@ -349,6 +381,45 @@ local function limit_global_delay(rate_time)
 	return 1
 end
 
+-- Run method(self, key, a, b) (it returns a value and a message) while holding the lock of one counter
+-- key. The method and its arguments are passed, not a closure, so a request allocates none. The lock is
+-- released on every path, an error raised by the method included. When it cannot be taken (no resty.lock,
+-- no lock zone, wait exceeded) the method runs unlocked and the request is still counted: a failing lock
+-- degrades the count to what it was before the lock existed, it never rejects a request.
+function limit:with_counter_lock(key, method, a, b)
+	local lock, err
+	local lib = get_resty_lock()
+	if lib then
+		lock, err = lib:new(LOCK_ZONE, { timeout = LOCK_WAIT, exptime = LOCK_EXPIRY })
+		if lock then
+			local elapsed
+			elapsed, err = lock:lock("plugin_limit_lock_" .. key)
+			if not elapsed then
+				lock = nil
+			end
+		end
+	else
+		err = "resty.lock is not available"
+	end
+	if not lock then
+		local msg = "cannot lock the request counter, counting without the lock : " .. tostring(err)
+		if lib then
+			self:log_throttled(WARN, "counter_lock", msg)
+		elseif not warned_no_lock_lib then
+			-- A missing library never comes back: say it once per worker, not on every request.
+			warned_no_lock_lib = true
+			self.logger:log(WARN, msg)
+		end
+		return method(self, key, a, b)
+	end
+	local ok, value, msg = pcall(method, self, key, a, b)
+	lock:unlock()
+	if not ok then
+		error(value, 0)
+	end
+	return value, msg
+end
+
 function limit:limit_req(rate_max, rate_time)
 	local timestamps = nil
 	-- Redis case
@@ -387,10 +458,21 @@ function limit:limit_req(rate_max, rate_time)
 	return false, "success - not limited", #timestamps
 end
 
+function limit:counter_key()
+	return "plugin_limit_" .. self.ctx.bw.server_name .. self.ctx.bw.remote_addr .. self.ctx.bw.uri
+end
+
 function limit:limit_req_local(rate_max, rate_time)
+	local key = self:counter_key()
+	if rate_max > LOCK_MAX_RATE then
+		return self:count_local(key, rate_max, rate_time)
+	end
+	return self:with_counter_lock(key, limit.count_local, rate_max, rate_time)
+end
+
+function limit:count_local(key, rate_max, rate_time)
 	-- Get timestamps
-	local timestamps, err =
-		self.datastore:get("plugin_limit_" .. self.ctx.bw.server_name .. self.ctx.bw.remote_addr .. self.ctx.bw.uri)
+	local timestamps, err = self.datastore:get(key)
 	if not timestamps and err ~= "not found" then
 		return nil, err
 	elseif err == "not found" then
@@ -402,11 +484,7 @@ function limit:limit_req_local(rate_max, rate_time)
 	-- Save new timestamps if needed
 	if updated then
 		-- luacheck: ignore 421
-		local ok, err = self.datastore:set_with_retries(
-			"plugin_limit_" .. self.ctx.bw.server_name .. self.ctx.bw.remote_addr .. self.ctx.bw.uri,
-			encode(new_timestamps),
-			delay
-		)
+		local ok, err = self.datastore:set_with_retries(key, encode(new_timestamps), delay)
 		if not ok then
 			return nil, err
 		end
@@ -498,17 +576,41 @@ end
 -- global cap runs at. A fixed-window counter is O(1) per request.
 -- The counter itself lives in bunkerweb.ratelimit so the workflow rate gates share it;
 -- the key, the window arithmetic and the Redis-then-local fallback are unchanged, and the
--- limited/not-limited decision deliberately stays here where the settings are.
+-- limited/not-limited decision deliberately stays here where the settings are. The Redis
+-- step is ratelimit.incr's own (it is repeated here so the local fallback can take the lock).
 function limit:limit_req_global(rate_max, rate_time)
-	local count, err =
-		ratelimit_incr(self, "plugin_limit_global_" .. self.ctx.bw.server_name, limit_global_delay(rate_time))
+	local count, err
+	if self.use_redis then
+		count, err =
+			ratelimit_incr_redis(self, "plugin_limit_global_" .. self.ctx.bw.server_name, limit_global_delay(rate_time))
+		if count == nil then
+			self.logger:log(ERR, "ratelimit redis failed, falling back to local : " .. tostring(err))
+		end
+	end
 	if count == nil then
-		return nil, "limit_req_global_local failed : " .. err
+		count, err = self:limit_req_global_local(rate_max, rate_time)
+	end
+	if count == nil then
+		return nil, "limit_req_global_local failed : " .. tostring(err)
 	end
 	if count > rate_max then
 		return true, "success - limited", count
 	end
 	return false, "success - not limited", count
+end
+
+-- Worker-local fixed-window count of the aggregate rate: ratelimit.incr_local under the counter lock.
+function limit:limit_req_global_local(rate_max, rate_time)
+	local prefix = "plugin_limit_global_" .. self.ctx.bw.server_name
+	local delay = limit_global_delay(rate_time)
+	if rate_max > LOCK_MAX_RATE then
+		return ratelimit_incr_local(self, prefix, delay)
+	end
+	return self:with_counter_lock(prefix, limit.count_global_local, delay)
+end
+
+function limit:count_global_local(prefix, delay)
+	return ratelimit_incr_local(self, prefix, delay)
 end
 
 return limit
