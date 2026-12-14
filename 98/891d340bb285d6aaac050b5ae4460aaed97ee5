@@ -1,0 +1,31 @@
+tests/unit/common/test_metrics_flush_on_exit_lua.py
+  s_b73a31215993f1::t_008255560cb6bd 322-323,333,340-341,434-444
+  s_b73a31215993f1::t_9d11e51d91a291 342,348-401
+  s_b73a31215993f1::t_b2d9fc4a062bef 405-433
+  s_b73a31215993f1::t_4f39c7699c41b5 7-320
+  s_3c9bbda93ef994::t_40a2ff1cea9322 1-6,321,324-332,334-339,343-347,402-404,445-447
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "98891d340bb285d6aaac050b5ae4460aaed97ee5",
+  "prompts": {},
+  "sessions": {
+    "s_3c9bbda93ef994": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1c29cba3-0682-4ad5-8f3e-3a06b6123a87",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_b73a31215993f1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1eaaf-492b-7bb3-8993-7fa354a8a1b5",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
