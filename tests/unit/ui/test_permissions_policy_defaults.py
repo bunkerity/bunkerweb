@@ -1,7 +1,7 @@
 """The default Permissions-Policy must not name features Chromium removed.
 
-``shared-storage`` and ``shared-storage-select-url`` are gone from Chromium: a browser logs
-"Unrecognized feature" for each one on every response. The default lives in several byte-identical
+``shared-storage``, ``shared-storage-select-url`` and ``browsing-topics`` are gone from Chromium: a
+browser logs "Unrecognized feature" for each one on every response. The default lives in several byte-identical
 copies (the plugin setting, the templates, the error and default-server pages, the UI handler); this
 checks all of them, and that they still agree.
 """
@@ -14,9 +14,9 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[3]
 CORE = ROOT / "src" / "common" / "core"
-REMOVED = ("shared-storage", "shared-storage-select-url")
+REMOVED = ("shared-storage", "shared-storage-select-url", "browsing-topics")
 # Directives the default must name: denying them is the point of a deny-by-default policy.
-REQUIRED = ("publickey-credentials-remote-client-data-json",)
+REQUIRED = ("publickey-credentials-remote-client-data-json", "semantic-embedder")
 
 # One quoted literal per file: the long comma-separated list that starts at the first directive.
 LITERAL = r'"(accelerometer=\(\)[^"]*xr-spatial-tracking=\(\))"'
