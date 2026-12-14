@@ -531,6 +531,12 @@ def get_plugin_validator() -> Any:
     return PLUGIN_VALIDATOR
 
 
+# Plugin directories each generation wrote, by plugins path, as (device, inode). A directory the database has
+# no row for is either an uninstalled plugin (it is one of these: remove it) or a plugin copied in since the
+# last startup scan (it is not: keep it, the next scan registers it).
+_MANAGED_PLUGIN_DIRS: Dict[Path, Dict[str, Tuple[int, int]]] = {}
+
+
 def generate_external_plugins(original_path: Union[Path, str] = EXTERNAL_PLUGINS_PATH):
     def installed_plugin_matches_archive(plugin_content, plugin):
         """Compare content after scheduler-owned permission changes."""
@@ -583,6 +589,7 @@ def generate_external_plugins(original_path: Union[Path, str] = EXTERNAL_PLUGINS
     LOGGER.info(f"Removing old/changed {'pro ' if pro else ''}external plugins files ...")
     ignored_plugins = set()
     known_plugins: Optional[List[Dict[str, Any]]] = None
+    previous_dirs = _MANAGED_PLUGIN_DIRS.get(original_path, {})
     if original_path.is_dir():
         for file in original_path.glob("*"):
             with suppress(StopIteration, IndexError, FileNotFoundError):
@@ -618,6 +625,17 @@ def generate_external_plugins(original_path: Union[Path, str] = EXTERNAL_PLUGINS
                         ignored_plugins.add(manifest_id)
                     LOGGER.warning(f"Preserving invalid manual plugin {file.name} during generation: {problem}")
                     continue
+                # `plugins` holds the enabled rows only: a row the database has but did not hand over is a disabled
+                # plugin, which is removed from disk like any other, not a copy the scan has yet to register.
+                if not problem and not pro and stored_plugin is None and not any(plugin["id"] in (file.name, manifest_id) for plugin in known_plugins):
+                    try:
+                        identity = file.stat()
+                    except FileNotFoundError:
+                        continue
+                    if previous_dirs.get(file.name) != (identity.st_dev, identity.st_ino):
+                        LOGGER.info(f"Preserving manual plugin {file.name} until the next startup scan")
+                        ignored_plugins.add(file.name)
+                        continue
 
             if file.is_symlink() or file.is_file():
                 with suppress(OSError):
@@ -661,6 +679,14 @@ def generate_external_plugins(original_path: Union[Path, str] = EXTERNAL_PLUGINS
             except BaseException as e:
                 LOGGER.debug(format_exc())
                 LOGGER.error(f"Error while generating {'pro ' if pro else ''}external plugins \"{plugin['name']}\": {e}")
+
+    if not pro:
+        managed_dirs = {}
+        for plugin in plugins:
+            with suppress(FileNotFoundError):
+                identity = original_path.joinpath(plugin["id"]).stat()
+                managed_dirs[plugin["id"]] = (identity.st_dev, identity.st_ino)
+        _MANAGED_PLUGIN_DIRS[original_path] = managed_dirs
 
 
 def generate_caches():
@@ -1385,6 +1411,7 @@ if __name__ == "__main__":
             pending_removals -= preserve_ids | {plugin["id"] for plugin in external_plugins}
 
             changes = False
+            saved_changes = False
             if tmp_external_plugins:
                 changes = {hash(dict_to_frozenset(d)) for d in tmp_external_plugins} != {hash(dict_to_frozenset(d)) for d in db_plugins}
 
@@ -1394,6 +1421,7 @@ if __name__ == "__main__":
             if changes or pending_removals:
                 try:
                     err = API_CLIENT.update_external_plugins(external_plugins, _type=_type, delete_missing=True, preserve_ids=preserve_ids)
+                    saved_changes = not err
                     if err:
                         LOGGER.error(f"Couldn't save some manually added {_type} plugins to database: {err}")
                 except BaseException as e:
@@ -1401,7 +1429,7 @@ if __name__ == "__main__":
 
             generate_external_plugins(plugin_path)
             plugins_after = {file.parent.name for file in plugin_path.glob("*/plugin.json")}
-            return plugins_before != plugins_after
+            return saved_changes or plugins_before != plugins_after
 
         check_configs_changes()
         plugins_refreshed = []

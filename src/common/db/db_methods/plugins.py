@@ -1,26 +1,41 @@
 #!/usr/bin/env python3
-from contextlib import suppress
 from datetime import datetime
 from typing import Any, Dict, List, Literal, Optional, Tuple
 
 from model import Bw_cli_commands, Global_values, Jobs, Jobs_cache, Jobs_runs, Metadata, Multiselects, Plugin_pages, Plugins, Selects, Services_settings, Settings, Template_custom_configs, Template_settings, Template_steps, Templates  # type: ignore
 
 from sqlalchemy import delete, func, select
-from sqlalchemy.exc import OperationalError, ProgrammingError
 
 from .blobs import blob_load, blob_sweep
-from .common import DatabaseMixinBase, retry_on_transient_db_errors
+from .common import DatabaseMixinBase, lock_refused, refuses_on_lock_loss, retry_on_transient_db_errors, tolerate_old_schema
+from .locations import location_write_session
+from .plugins_update import safe_error_reason
+from .templates import template_references
 
 
 class DatabasePluginsMixin(DatabaseMixinBase):
     """Plugin reads, deletion and plugin pages."""
 
+    @refuses_on_lock_loss
     def delete_plugin(self, plugin_id: str, method: str, *, changes: bool = True) -> str:
-        """Delete a plugin from the database."""
-        with self._db_session() as session:
+        """Delete a plugin from the database.
+
+        Refused while a ``USE_TEMPLATE`` still names a template the plugin ships (the foreign keys would delete it with the plugin and
+        leave the reference dangling), the way ``delete_template`` refuses it. The check runs under the location lock a settings save
+        holds from its template check to its commit.
+        """
+        with location_write_session(self) as (session, lock_error):
+            if lock_error:
+                return lock_error
+
             plugin = session.scalars(select(Plugins).filter_by(id=plugin_id, method=method).limit(1)).first()
             if not plugin:
                 return f"Plugin with id {plugin_id} and method {method} not found"
+
+            used = template_references(session, list(session.scalars(select(Templates.id).filter_by(plugin_id=plugin_id))))
+            if used:
+                names = ", ".join(f"{template} by {used[template]}" for template in sorted(used))
+                return f"Plugin {plugin_id} ships a template still named by a USE_TEMPLATE ({names}); clear it first"
 
             plugin_type = plugin.type
             session.execute(delete(Plugins).filter_by(id=plugin_id, method=method))
@@ -50,7 +65,7 @@ class DatabasePluginsMixin(DatabaseMixinBase):
             blob_sweep(session)
 
             if changes:
-                with suppress(ProgrammingError, OperationalError):
+                with tolerate_old_schema(session):
                     metadata = session.get(Metadata, 1)
                     if metadata is not None:
                         # The plugin's type decides what to regenerate: its method (ui, manual, download ...) only says who installed it.
@@ -66,7 +81,9 @@ class DatabasePluginsMixin(DatabaseMixinBase):
             try:
                 session.commit()
             except BaseException as e:
-                return str(e)
+                if lock_refused(e):
+                    raise
+                return f"Plugin {plugin_id} could not be deleted: {safe_error_reason(e)}"
         return ""
 
     def set_plugin_enabled(self, plugin_id: str, enabled: bool) -> str:
@@ -92,7 +109,7 @@ class DatabasePluginsMixin(DatabaseMixinBase):
 
             plugin.enabled = enabled
 
-            with suppress(ProgrammingError, OperationalError):
+            with tolerate_old_schema(session):
                 metadata = session.get(Metadata, 1)
                 if metadata is not None:
                     if plugin.type in ("external", "ui"):
@@ -107,7 +124,7 @@ class DatabasePluginsMixin(DatabaseMixinBase):
             try:
                 session.commit()
             except BaseException as e:
-                return str(e)
+                return f"Plugin {plugin_id} could not be updated: {safe_error_reason(e)}"
         return ""
 
     @retry_on_transient_db_errors

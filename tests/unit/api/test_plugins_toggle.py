@@ -75,6 +75,7 @@ def _load_router():
     names["common_utils"].plugin_icon_content_type = Mock()
     names["common_utils"].read_plugin_icon = Mock()
     names["common_utils"].read_local_plugin_icon = Mock()
+    names["common_utils"].is_reserved_plugin_checksum = lambda checksum: False
     with patch.dict(sys.modules, names):
         path = ROOT / "src" / "api" / "app" / "routers" / "plugins.py"
         spec = importlib.util.spec_from_file_location("bw_plugins.routers.plugins", path)

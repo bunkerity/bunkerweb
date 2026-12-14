@@ -22,9 +22,10 @@ from typing import Literal
 
 import pytest
 
-from common_utils import bytes_hash, create_plugin_tar_gz, dict_to_frozenset  # type: ignore
-from fixtures.seed import make_external_plugin
+from common_utils import PLUGIN_REMOVAL_PENDING_CHECKSUM, bytes_hash, create_plugin_tar_gz, dict_to_frozenset  # type: ignore
+from fixtures.seed import make_external_plugin, session
 from manual_plugins import read_manual_plugin  # type: ignore
+from model import Plugins  # type: ignore
 
 ROOT = Path(__file__).resolve().parents[3]
 MAIN = ROOT / "src" / "scheduler" / "main.py"
@@ -85,6 +86,7 @@ def scan(db, tmp_path, monkeypatch, validator):
         "get_plugin_validator": lambda: validator,
         "b64encode": b64encode,
         "bytes_hash": bytes_hash,
+        "PLUGIN_REMOVAL_PENDING_CHECKSUM": PLUGIN_REMOVAL_PENDING_CHECKSUM,
         "create_plugin_tar_gz": create_plugin_tar_gz,
         "dict_to_frozenset": dict_to_frozenset,
         "generate_external_plugins": lambda *args, **kwargs: None,
@@ -156,6 +158,44 @@ def test_a_url_plugin_whose_directory_is_gone_is_left_to_the_download_job(db, sc
     scan("external")
 
     assert _ids(db) == ["edited_manual", "url_plugin"]
+
+
+def test_a_removal_postponed_for_a_named_template_is_finished_without_another_plugin_changing(db, scan):
+    """A manual plugin kept for its template carries no archive and the removal marker and has no directory: the scan alone finishes it."""
+    scan.disk("quiet_manual")  # unchanged: the scan has nothing to send
+    assert db.update_external_plugins([make_external_plugin("pending_manual", method="manual")], _type="external", delete_missing=False) == ""
+    # Only the postponing path writes the marker (the bulk API refuses it), so the row is marked the way that path does.
+    with session(db) as s:
+        s.execute(Plugins.__table__.update().where(Plugins.id == "pending_manual").values(data=None, checksum=PLUGIN_REMOVAL_PENDING_CHECKSUM))
+    assert _ids(db) == ["pending_manual", "quiet_manual"]
+
+    scan("external")
+
+    assert [c[2] for c in scan.client.calls] == [[]], "the scan never asked for the removal"
+    assert _ids(db) == ["quiet_manual"]
+
+
+@pytest.mark.parametrize("data", [None, b"fake-tar"], ids=["no-archive", "archive"])
+def test_a_manual_plugin_with_no_checksum_is_not_a_pending_removal(db, scan, data):
+    """NULL is what a plugin registered without a checksum, or cleared by a pro licence loss, carries: only the marker is a removal decision."""
+    scan.disk("quiet_manual")
+    nosum = make_external_plugin("nosum_manual", method="manual", checksum=None, data=data)
+    assert db.update_external_plugins([nosum], _type="external", delete_missing=False) == ""
+
+    scan("external")
+
+    assert scan.client.calls == []
+    assert _ids(db) == ["nosum_manual", "quiet_manual"]
+
+
+def test_nothing_is_sent_when_no_manual_plugin_is_pending_and_none_changed(db, scan):
+    scan.disk("quiet_manual")
+    scan.disk("url_plugin", method="scheduler")
+
+    scan("external")
+
+    assert scan.client.calls == []
+    assert _ids(db) == ["quiet_manual", "url_plugin"]
 
 
 class TestSchedulerClient:

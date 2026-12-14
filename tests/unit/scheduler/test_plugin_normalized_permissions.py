@@ -40,6 +40,7 @@ def generate(plugins_dir, plugin, removed):
         "EXTERNAL_PLUGINS_PATH": plugins_dir,
         "API_CLIENT": SimpleNamespace(get_plugins=lambda **kwargs: [plugin]),
         "LOGGER": logging.getLogger("plugin-permissions"),
+        "_MANAGED_PLUGIN_DIRS": {},
         "read_manual_plugin": lambda *args: ({"id": "sample"}, None),
         "get_plugin_validator": lambda: None,
         "rmtree": lambda path, **kwargs: (removed.append(path), rmtree(path, **kwargs)),

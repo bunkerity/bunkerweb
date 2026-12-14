@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-from contextlib import suppress
+from contextlib import contextmanager
+from copy import deepcopy
 from datetime import datetime
 from json import JSONDecodeError, loads
 from os import sep
@@ -8,19 +9,61 @@ from typing import Any, Dict, List, Literal, Optional, Set, Tuple
 
 from model import Bw_cli_commands, Global_values, Jobs, Jobs_cache, Jobs_runs, Metadata, Multiselects, Plugin_pages, Plugins, ResourceGroups, Selects, Services_settings, Settings, Template_custom_configs, Template_settings, Template_steps, Templates  # type: ignore
 
-from common_utils import bytes_hash, create_plugin_tar_gz, resolve_plugin_icon  # type: ignore
+from common_utils import PLUGIN_REMOVAL_PENDING_CHECKSUM, bytes_hash, create_plugin_tar_gz, is_reserved_plugin_checksum, resolve_plugin_icon  # type: ignore
+
+from re import fullmatch
 
 from sqlalchemy import delete, select, update
+from sqlalchemy.exc import DBAPIError, SQLAlchemyError
+from sqlalchemy.orm.exc import StaleDataError
 
-from sqlalchemy.exc import OperationalError, ProgrammingError
 
 from .blobs import blob_store, blob_sweep
-from .common import DatabaseMixinBase, bulk_add_in_fk_order
+from .common import (
+    LOCATION_LOCK_ERROR,
+    DatabaseMixinBase,
+    _refusal_code,
+    bulk_add_in_fk_order,
+    lock_refused,
+    refuses_on_lock_loss,
+    tolerate_old_schema,
+    transaction_lost,
+    write_session,
+)
+from .locations import location_write_session
+from .templates import template_references
+
+
+def safe_error_reason(error: BaseException) -> str:
+    """What may be said of ``error`` to a caller or a log: its class, and for a database error the engine's own code plus the constraint
+    and table names when the driver exposes them as attributes.
+
+    Never the message, the statement or its parameters: a SQLAlchemy error carries all three, and a parameter can be a plugin setting
+    default, which can be a secret. The names are kept only when they look like plain identifiers.
+    """
+    reason = type(error).__name__
+    if not isinstance(error, SQLAlchemyError):
+        return reason
+    orig = getattr(error, "orig", None) if isinstance(error, DBAPIError) else None
+    if orig is None:
+        return reason
+    reason += f" (code={_refusal_code(orig)}"
+    diag = getattr(orig, "diag", None)
+    for label, attribute in (("constraint", "constraint_name"), ("table", "table_name")):
+        name = getattr(diag, attribute, None)
+        if isinstance(name, str) and fullmatch(r"[A-Za-z0-9_$.]{1,128}", name):
+            reason += f", {label}={name}"
+    return reason + ")"
+
+
+class _NeedsLocationLock(Exception):
+    """The synchronisation is about to remove a template without holding the location lock; run it again under the lock."""
 
 
 class DatabasePluginsUpdateMixin(DatabaseMixinBase):
     """External/UI/pro plugin synchronisation (update_external_plugins)."""
 
+    @refuses_on_lock_loss
     def update_external_plugins(
         self,
         plugins: List[Dict[str, Any]],
@@ -33,153 +76,209 @@ class DatabasePluginsUpdateMixin(DatabaseMixinBase):
     ) -> str:
         """Update external plugins from the database.
 
+        The synchronisation is **one transaction**: everything is committed at the end or nothing is. ``per_plugin_commit`` is kept
+        for the callers that pass it and no longer changes anything: a refusal of the removal lock must leave the database as it was,
+        and a commit per plugin would have kept the plugins synchronised before the removal it met.
+
         ``delete_missing`` removes every ``_type`` row absent from ``plugins``. A caller that only lists
         what changed (the scheduler's scan of hand-mounted plugins) names the ids it did not list in
         ``preserve_ids`` so they are neither deleted nor mistaken for removed ones.
-        """
-        to_put = []
-        changes = False
-        with self._db_session() as session:
-            if self.readonly:
-                return "The database is read-only, the changes will not be saved"
 
-            deleted, abort = self._uep_delete_missing_plugins(session, plugins, _type, delete_missing, only_clear_metadata, preserve_ids or set())
+        Removing a template (a plugin that goes away, a template file a plugin no longer ships) must not race a settings
+        save that has just checked the template exists, so it is serialised with the saves under the location lock that
+        ``delete_template`` shares, and a template a ``USE_TEMPLATE`` still names is **kept** (refused, as ``delete_template``
+        refuses it; the next synchronisation tries again once nothing names it), with its plugin when the plugin itself is going.
+        The lock has to be taken before the first write, so the synchronisation starts without it; the first removal it finds
+        rolls it back and runs it again under the lock. Removing a plugin takes the lock too, whether or not it ships a template:
+        a template added and named after the lookup would otherwise be cascade-deleted with it. Synchronisations that remove
+        nothing never take the lock.
+        """
+        # The removal marker is written by the postponing path alone: a caller (the bulk API, a job, the UI) that ships it would make a
+        # manual plugin deletable through the empty-list exemption. Refused for the whole batch, before anything is read or written.
+        for plugin in plugins:
+            if isinstance(plugin, dict) and is_reserved_plugin_checksum(plugin.get("checksum")):
+                message = f'Plugin "{plugin.get("id", "?")}" carries a reserved checksum, nothing of this batch was written'
+                self.logger.error(message)
+                return message
+        options = {"_type": _type, "delete_missing": delete_missing, "only_clear_metadata": only_clear_metadata, "preserve_ids": preserve_ids}
+        # A pass pops and rewrites what it consumes at every depth (a plugin's settings, jobs, page, bwcli): each attempt works on its own
+        # deep copy, so the caller's manifest is never touched and the run after a stale scan or under the lock starts from the original.
+        for restart in (True, False):
+            # A template setting replaced between the scan's read and its write (a scheduler boot's ``init_tables``) makes the
+            # scan fail with ``StaleDataError``: the whole transaction is rolled back and run again, once.
+            try:
+                try:
+                    return self._uep_apply(deepcopy(plugins), locked=False, **options)
+                except _NeedsLocationLock:
+                    return self._uep_apply(deepcopy(plugins), locked=True, **options)
+            except StaleDataError as e:
+                if not restart:
+                    return str(e)
+        return ""
+
+    @contextmanager
+    def _uep_session(self, locked: bool):
+        """The session of one synchronisation attempt and the refusal to return instead, under the location lock when ``locked``."""
+        if locked:
+            with location_write_session(self) as (session, error):
+                yield session, error
+            return
+        # Behind the refusal boundary like the locked run: a lock the engine refuses in this first pass answers the retryable sentence too.
+        with write_session(self, LOCATION_LOCK_ERROR) as session:
+            yield session, ("The database is read-only, the changes will not be saved" if self.readonly else "")
+
+    def _uep_apply(
+        self,
+        plugins: List[Dict[str, Any]],
+        *,
+        _type: str,
+        delete_missing: bool,
+        only_clear_metadata: bool,
+        preserve_ids: Optional[Set[str]],
+        locked: bool,
+    ) -> str:
+        changes = False
+        with self._uep_session(locked) as (session, error):
+            if error:
+                return error
+
+            deleted, abort = self._uep_delete_missing_plugins(
+                session, plugins, _type, delete_missing, only_clear_metadata, preserve_ids or set(), locked=locked
+            )
             if abort:
                 return ""
             if deleted:
                 changes = True
-                if per_plugin_commit:
-                    try:
-                        blob_sweep(session)
-                        session.commit()
-                    except BaseException as e:
-                        return str(e)
 
             db_settings = [setting.id for setting in session.execute(select(Settings.id))]
 
             for plugin in plugins:
-                local_to_put = []
-                settings = plugin.pop("settings", {})
-                jobs = plugin.pop("jobs", [])
-                page = plugin.pop("page", False)
-                commands = plugin.pop("bwcli", {})
-                if not isinstance(commands, dict):
-                    commands = {}
-                plugin["type"] = _type
-                # Resolve the effective icon once for both the update and insert branches: a
-                # shipped allowlisted icon file inside the archive wins over the plugin.json
-                # ``icon`` string. Re-run every sync so a changed icon propagates.
-                plugin["icon"] = self._uep_effective_icon(plugin)
-                db_plugin = session.execute(
-                    select(
-                        Plugins.name,
-                        Plugins.stream,
-                        Plugins.description,
-                        Plugins.version,
-                        Plugins.method,
-                        Plugins.checksum,
-                        Plugins.type,
-                        Plugins.icon,
-                    )
-                    .filter_by(id=plugin["id"])
-                    .limit(1)
-                ).first()
+                # The whole operation of one plugin (row, settings, jobs, page, commands, templates) runs under the handler that names it:
+                # an error out of any step used to reach the caller bare, with nothing to say which plugin of the batch it was.
+                try:
+                    local_to_put = []
+                    settings = plugin.pop("settings", {})
+                    jobs = plugin.pop("jobs", [])
+                    page = plugin.pop("page", False)
+                    commands = plugin.pop("bwcli", {})
+                    if not isinstance(commands, dict):
+                        commands = {}
+                    plugin["type"] = _type
+                    # Resolve the effective icon once for both the update and insert branches: a
+                    # shipped allowlisted icon file inside the archive wins over the plugin.json
+                    # ``icon`` string. Re-run every sync so a changed icon propagates.
+                    plugin["icon"] = self._uep_effective_icon(plugin)
+                    db_plugin = session.execute(
+                        select(
+                            Plugins.name,
+                            Plugins.stream,
+                            Plugins.description,
+                            Plugins.version,
+                            Plugins.method,
+                            Plugins.checksum,
+                            Plugins.type,
+                            Plugins.icon,
+                        )
+                        .filter_by(id=plugin["id"])
+                        .limit(1)
+                    ).first()
 
-                if db_plugin:
-                    skip_plugin, row_changed = self._uep_sync_plugin_row(session, plugin, db_plugin, _type)
-                    if skip_plugin:
-                        continue
-                    changes = row_changed or changes
+                    if db_plugin:
+                        skip_plugin, row_changed = self._uep_sync_plugin_row(session, plugin, db_plugin, _type)
+                        if skip_plugin:
+                            continue
+                        changes = row_changed or changes
 
-                    db_ids, prune_changed = self._uep_prune_removed_settings(session, plugin, db_plugin, settings)
-                    changes = prune_changed or changes
+                        db_ids, prune_changed = self._uep_prune_removed_settings(session, plugin, db_plugin, settings)
+                        changes = prune_changed or changes
 
-                    settings_changed, plugin_settings = self._uep_sync_settings(session, plugin, settings, db_ids, local_to_put)
-                    changes = settings_changed or changes
+                        settings_changed, plugin_settings = self._uep_sync_settings(session, plugin, settings, db_ids, local_to_put)
+                        changes = settings_changed or changes
 
-                    changes = self._uep_sync_jobs(session, plugin, jobs, local_to_put) or changes
+                        changes = self._uep_sync_jobs(session, plugin, jobs, local_to_put) or changes
 
-                    plugin_path = self._uep_resolve_plugin_dir(plugin["id"], _type)
+                        plugin_path = self._uep_resolve_plugin_dir(plugin["id"], _type)
 
-                    page_changed, abort_plugin = self._uep_sync_plugin_page(session, plugin, plugin_path, local_to_put)
-                    changes = page_changed or changes
-                    if abort_plugin:
-                        continue
+                        changes = self._uep_sync_plugin_page(session, plugin, plugin_path, local_to_put) or changes
 
-                    changes = self._uep_sync_cli_commands(session, plugin, commands, plugin_path, local_to_put) or changes
+                        changes = self._uep_sync_cli_commands(session, plugin, commands, plugin_path, local_to_put) or changes
 
-                    try:
                         # Templates check their settings against the DB (is_valid_setting): flush what this plugin
                         # staged first, or a setting added by this very sync reads as missing and is dropped.
                         bulk_add_in_fk_order(session, local_to_put)
                         local_to_put.clear()
-                        changes = self._uep_sync_templates(session, plugin, plugin_path, plugin_settings, db_settings, local_to_put) or changes
+                        changes = self._uep_sync_templates(session, plugin, plugin_path, plugin_settings, db_settings, local_to_put, locked) or changes
 
-                        if per_plugin_commit:
-                            if local_to_put:
-                                bulk_add_in_fk_order(session, local_to_put)
-                            self._it_validate_template_settings(session)
-                            # Commit also captures any .update() / .delete() executed above, which may have orphaned chunk sets.
-                            blob_sweep(session)
-                            session.commit()
-                        else:
-                            to_put.extend(local_to_put)
-                    except BaseException as e:
-                        session.rollback()
-                        return str(e)
+                        # Written now, not with every other plugin's rows at the end: an engine that refuses one of them then
+                        # refuses it while this plugin is the one in hand, and the error can name it.
+                        bulk_add_in_fk_order(session, local_to_put)
+                        session.flush()
+                        continue
 
-                    continue
+                    changes = True
+                    plugin_path, plugin_settings = self._uep_insert_plugin(session, plugin, settings, jobs, page, commands, _type, local_to_put)
 
-                changes = True
-                plugin_path, plugin_settings = self._uep_insert_plugin(session, plugin, settings, jobs, page, commands, _type, local_to_put)
-
-                try:
                     # Templates check their settings against the DB (is_valid_setting): flush what this plugin
                     # staged first, or a setting added by this very sync reads as missing and is dropped.
                     bulk_add_in_fk_order(session, local_to_put)
                     local_to_put.clear()
                     self._uep_insert_templates(session, plugin, plugin_path, plugin_settings, db_settings, local_to_put)
 
-                    if per_plugin_commit:
-                        if local_to_put:
-                            bulk_add_in_fk_order(session, local_to_put)
-                        self._it_validate_template_settings(session)
-                        # Commit also captures any .update() / .delete() executed above.
-                        blob_sweep(session)
-                        session.commit()
-                    else:
-                        to_put.extend(local_to_put)
-                except BaseException as e:
+                    bulk_add_in_fk_order(session, local_to_put)
+                    session.flush()
+                except (_NeedsLocationLock, StaleDataError):
+                    raise
+                except Exception as e:
+                    # A refused lock (or a transaction lost with a savepoint) goes to the boundary untouched, never wrapped into the named error.
+                    if lock_refused(e) or transaction_lost(e):
+                        raise
                     session.rollback()
-                    return str(e)
+                    return self._uep_plugin_error(plugin, e)
 
             if changes:
                 self._uep_mark_metadata_changes(session, _type)
 
             try:
-                if not per_plugin_commit and to_put:
-                    bulk_add_in_fk_order(session, to_put)
-                if not per_plugin_commit:
-                    self._it_validate_template_settings(session)
+                self._it_validate_template_settings(session, restart=False)
                 blob_sweep(session)
                 session.commit()
+            except StaleDataError:
+                raise
             except BaseException as e:
+                if lock_refused(e):
+                    raise
                 session.rollback()
-                return str(e)
+                # Never the engine's text: a flush error carries the statement and its parameters (a setting default can be a secret).
+                message = f"The plugin synchronisation could not be committed, nothing of this batch was written: {safe_error_reason(e)}"
+                self.logger.error(message)
+                return message
 
         return ""
 
+    def _uep_plugin_error(self, plugin: Dict[str, Any], error: BaseException) -> str:
+        """The answer for a plugin the engine or the template scan refuses for good, naming it so the caller can leave it out.
+
+        The synchronisation stays one transaction: this plugin's error rolls every plugin of the batch back, and the ones that
+        are fine only go through once the caller sends the batch again without it. The reason is :func:`safe_error_reason`, never
+        the exception text: this answer is logged and forwarded by the management API.
+        """
+        message = f'Plugin "{plugin.get("id", "?")}" could not be synchronised, nothing of this batch was written: {safe_error_reason(error)}'
+        self.logger.error(message)
+        return message
+
     def _uep_delete_missing_plugins(
-        self, session, plugins: List[Dict[str, Any]], _type: str, delete_missing: bool, only_clear_metadata: bool, preserve_ids: Set[str]
+        self, session, plugins: List[Dict[str, Any]], _type: str, delete_missing: bool, only_clear_metadata: bool, preserve_ids: Set[str], locked: bool = False
     ) -> Tuple[bool, bool]:
         """Remove (or metadata-clear) plugins of ``_type`` that are absent from ``plugins``.
 
         Returns ``(deleted, abort)``: ``deleted`` is True when missing plugins were
         processed (the caller flips ``changes`` and owns the commit); ``abort`` is True
         when the empty-list data-loss guard fired (the caller must return "").
+        A plugin that owns a template a ``USE_TEMPLATE`` still names is kept (see ``_uep_removable_templates``).
+        Raises ``_NeedsLocationLock`` instead of removing a plugin when ``locked`` is false.
         Never commits.
         """
-        db_plugins = session.execute(select(Plugins.id, Plugins.enabled).filter_by(type=_type)).all()
+        db_plugins = session.execute(select(Plugins.id, Plugins.enabled, Plugins.checksum, Plugins.method).filter_by(type=_type)).all()
 
         db_ids = []
         if delete_missing and db_plugins:
@@ -203,18 +302,58 @@ class DatabasePluginsUpdateMixin(DatabaseMixinBase):
                 # legitimate mass-uninstall. Callers that genuinely want to wipe everything
                 # should use `only_clear_metadata=True`, which is the explicit clean-up path
                 # and is not affected by this guard.
+                # One kind of row is exempt: a manual plugin an earlier synchronisation already marked for removal (its checksum is
+                # ``PLUGIN_REMOVAL_PENDING_CHECKSUM``, see below). That removal was decided on a real list and only postponed, so an
+                # empty list is no evidence against it, and the scan has to be able to finish it with nothing else changed. A NULL
+                # checksum proves nothing: a plugin registered without one, or cleared by a pro licence loss, has it too.
                 if not only_clear_metadata and not ids:
-                    self.logger.warning(
-                        f"Refusing to cascade-delete {len(missing_ids)} {_type} plugin(s) via "
-                        f"delete_missing=True because the incoming plugins list is empty. "
-                        f"Aborting update_external_plugins to prevent catastrophic data loss. "
-                        f"Use only_clear_metadata=True for explicit wipe operations. "
-                        f"missing_ids={sorted(missing_ids)}"
-                    )
-                    return False, True
+                    marked = {plugin.id for plugin in db_plugins if plugin.method == "manual" and plugin.checksum == PLUGIN_REMOVAL_PENDING_CHECKSUM}
+                    unmarked = [plugin for plugin in missing_ids if plugin not in marked]
+                    if unmarked:
+                        self.logger.warning(
+                            f"Refusing to cascade-delete {len(unmarked)} {_type} plugin(s) via "
+                            f"delete_missing=True because the incoming plugins list is empty. "
+                            f"Aborting update_external_plugins to prevent catastrophic data loss. "
+                            f"Use only_clear_metadata=True for explicit wipe operations. "
+                            f"missing_ids={sorted(unmarked)}"
+                        )
+                    missing_ids = [plugin for plugin in missing_ids if plugin in marked]
+                    if not missing_ids:
+                        return False, True
 
                 # Remove plugins that are no longer in the list
                 if not only_clear_metadata:
+                    # Whether or not a plugin ships a template, one that has none now may gain one a save names before this
+                    # transaction commits (the cascade below would delete it): the lock comes before any plugin goes.
+                    if not locked:
+                        raise _NeedsLocationLock
+                    # Read before the plugin rows go: the foreign keys cascade the templates away on MariaDB, MySQL and PostgreSQL.
+                    owned = session.execute(select(Templates.id, Templates.plugin_id).where(Templates.plugin_id.in_(missing_ids))).all()
+                    kept = self._uep_referenced_templates(session, [row.id for row in owned], locked)
+                    if kept:
+                        blocked = {row.plugin_id for row in owned if row.id in kept}
+                        # Said once, when the removal is first postponed: the scan asks again at every start until the name is cleared.
+                        pending = [
+                            plugin.id for plugin in db_plugins if plugin.id in blocked and plugin.checksum not in (None, PLUGIN_REMOVAL_PENDING_CHECKSUM)
+                        ]
+                        (self.logger.warning if pending else self.logger.debug)(
+                            f"Not removing {_type} plugin(s) {sorted(blocked)}: a template they ship is still named by a USE_TEMPLATE "
+                            f"({', '.join(f'{template} by {kept[template]}' for template in sorted(kept))}). "
+                            "They stay until nothing names it."
+                        )
+                        missing_ids = [plugin for plugin in missing_ids if plugin not in blocked]
+                        # The removal is under way, only postponed: drop the archive and replace the checksum with the marker, so the
+                        # files are not materialised again. Left as they were, the restored directory would match the stored checksum at
+                        # the next scan, which reads it as an installed plugin to keep and never finishes the removal. The marker, not
+                        # NULL (``only_clear_metadata`` and a plugin registered without a checksum leave NULL), is what the empty-list
+                        # guard and the scan read as "removal decided".
+                        if pending:
+                            session.execute(
+                                update(Plugins).where(Plugins.id.in_(pending)).values({Plugins.data: None, Plugins.checksum: PLUGIN_REMOVAL_PENDING_CHECKSUM})
+                            )
+                            session.execute(delete(Plugin_pages).where(Plugin_pages.plugin_id.in_(pending)))
+                        if not missing_ids:
+                            return bool(pending), False
                     session.execute(delete(Plugins).where(Plugins.id.in_(missing_ids)))
 
                     session.execute(delete(Plugin_pages).where(Plugin_pages.plugin_id.in_(missing_ids)))
@@ -243,7 +382,7 @@ class DatabasePluginsUpdateMixin(DatabaseMixinBase):
                         session.execute(delete(Global_values).where(Global_values.setting_id.in_(setting_ids)))
                         session.execute(delete(Settings).where(Settings.id.in_(setting_ids)))
 
-                    template_ids = [plugin_template.id for plugin_template in session.execute(select(Templates.id).where(Templates.plugin_id.in_(missing_ids)))]
+                    template_ids = [row.id for row in owned if row.plugin_id in missing_ids]
                     if template_ids:
                         session.execute(delete(Template_steps).where(Template_steps.template_id.in_(template_ids)))
                         session.execute(delete(Template_settings).where(Template_settings.template_id.in_(template_ids)))
@@ -591,13 +730,11 @@ class DatabasePluginsUpdateMixin(DatabaseMixinBase):
             else (Path(sep, "etc", "bunkerweb", "plugins", plugin_id) if _type == "external" else Path(sep, "etc", "bunkerweb", "pro", "plugins", plugin_id))
         )
 
-    def _uep_sync_plugin_page(self, session, plugin: Dict[str, Any], plugin_path: Path, local_to_put: List[Any]) -> Tuple[bool, bool]:
+    def _uep_sync_plugin_page(self, session, plugin: Dict[str, Any], plugin_path: Path, local_to_put: List[Any]) -> bool:
         """Sync the plugin page (ui dir tarball) of an existing plugin.
 
-        Appends new ORM objects to ``local_to_put``. Returns ``(changed, abort_plugin)``:
-        ``abort_plugin`` is True when archiving failed — the caller must ``continue``,
-        skipping the rest of this plugin (cli commands, templates and the per-plugin
-        commit), exactly like the original inline ``continue``. Never commits.
+        Appends new ORM objects to ``local_to_put``. Returns the changed flag. An archiving failure raises: it must reach the
+        caller's rollback handler, never skip the plugin with the earlier steps' writes still pending. Never commits.
         """
         changed = False
         path_ui = plugin_path.joinpath("ui")
@@ -606,13 +743,11 @@ class DatabasePluginsUpdateMixin(DatabaseMixinBase):
         remove = not path_ui.is_dir() and db_plugin_page
 
         if path_ui.is_dir():
-            try:
-                plugin_page_content = create_plugin_tar_gz(path_ui)
-                checksum = bytes_hash(plugin_page_content, algorithm="sha256")
-                content = plugin_page_content.getvalue()
-            except (FileNotFoundError, OSError) as e:
-                self.logger.warning(f"Some files in {path_ui} could not be archived: {e}")
-                return changed, True
+            # An archive error is not caught here: it reaches the handler of ``_uep_apply`` that rolls the batch back and names the plugin.
+            # Skipping the page and carrying on committed what the earlier steps had already pruned or rewritten for this plugin.
+            plugin_page_content = create_plugin_tar_gz(path_ui)
+            checksum = bytes_hash(plugin_page_content, algorithm="sha256")
+            content = plugin_page_content.getvalue()
 
             if not db_plugin_page:
                 changed = True
@@ -629,7 +764,7 @@ class DatabasePluginsUpdateMixin(DatabaseMixinBase):
             changed = True
             session.execute(delete(Plugin_pages).where(Plugin_pages.plugin_id == plugin["id"]))
 
-        return changed, False
+        return changed
 
     def _uep_sync_cli_commands(self, session, plugin: Dict[str, Any], commands: Dict[str, Any], plugin_path: Path, local_to_put: List[Any]) -> bool:
         """Sync bwcli commands of an existing plugin.
@@ -673,12 +808,42 @@ class DatabasePluginsUpdateMixin(DatabaseMixinBase):
 
         return changed
 
+    def _uep_referenced_templates(self, session, template_ids: List[str], locked: bool) -> Dict[str, str]:
+        """The templates among ``template_ids`` a ``USE_TEMPLATE`` still names (id to ``global``/``service``): the ones that must stay.
+
+        The check is only sound under the location lock, the one a settings save holds from its template check to its commit,
+        so without it this raises ``_NeedsLocationLock`` as soon as there is a template to remove.
+        """
+        if not template_ids:
+            return {}
+        if not locked:
+            raise _NeedsLocationLock
+        return template_references(session, template_ids)
+
+    def _uep_removable_templates(self, session, plugin: Dict[str, Any], template_ids: List[str], locked: bool) -> List[str]:
+        """``template_ids`` of a plugin that may go now: the ones nothing names. A named one is kept and logged, as ``delete_template`` refuses it."""
+        kept = self._uep_referenced_templates(session, template_ids, locked)
+        for template, used_by in sorted(kept.items()):
+            self.logger.warning(
+                f'{plugin.get("type", "core").title()} Plugin "{plugin["id"]}" no longer ships Template "{template}", but it is still named by the {used_by} '
+                "USE_TEMPLATE: keeping it until nothing names it"
+            )
+        return [template for template in template_ids if template not in kept]
+
     def _uep_sync_templates(
-        self, session, plugin: Dict[str, Any], plugin_path: Path, plugin_settings: Set[str], db_settings: List[str], local_to_put: List[Any]
+        self,
+        session,
+        plugin: Dict[str, Any],
+        plugin_path: Path,
+        plugin_settings: Set[str],
+        db_settings: List[str],
+        local_to_put: List[Any],
+        locked: bool = False,
     ) -> bool:
         """Sync templates (steps, settings, custom configs) of an existing plugin.
 
         Appends new ORM objects to ``local_to_put``. Returns the changed flag.
+        Raises ``_NeedsLocationLock`` instead of removing a template when ``locked`` is false.
         Never commits.
         """
         changed = False
@@ -954,7 +1119,7 @@ class DatabasePluginsUpdateMixin(DatabaseMixinBase):
 
                     order += 1
 
-            stale_templates = [template for template in db_names if template not in saved_templates]
+            stale_templates = self._uep_removable_templates(session, plugin, [template for template in db_names if template not in saved_templates], locked)
             if stale_templates:
                 changed = True
                 # One bulk in_() delete per child table (children before parent — order
@@ -966,6 +1131,7 @@ class DatabasePluginsUpdateMixin(DatabaseMixinBase):
 
         elif db_names:
             self.logger.warning(f'Plugin "{plugin["id"]}"\'s templates directory does not exist, removing all templates')
+            db_names = self._uep_removable_templates(session, plugin, db_names, locked)
             # One bulk in_() delete per table (parent-first order preserved from the
             # original per-template loop). The single warning above is emitted once.
             session.execute(delete(Templates).where(Templates.id.in_(db_names), Templates.plugin_id == plugin["id"]))
@@ -1057,13 +1223,12 @@ class DatabasePluginsUpdateMixin(DatabaseMixinBase):
         if page:
             path_ui = plugin_path.joinpath("ui")
             if path_ui.is_dir():
-                try:
-                    plugin_page_content = create_plugin_tar_gz(path_ui)
-                    checksum = bytes_hash(plugin_page_content, algorithm="sha256")
-                    content = blob_store(session, f"bw_plugin_pages:{plugin['id']}", plugin_page_content.getvalue())
-                    local_to_put.append(Plugin_pages(plugin_id=plugin["id"], data=content, checksum=checksum))
-                except (FileNotFoundError, OSError) as e:
-                    self.logger.warning(f"Some files in {path_ui} could not be archived: {e}")
+                # An archive error is not caught: it reaches the handler of ``_uep_apply`` that rolls the batch back and names the plugin,
+                # never a success that commits the plugin without the page it asked for.
+                plugin_page_content = create_plugin_tar_gz(path_ui)
+                checksum = bytes_hash(plugin_page_content, algorithm="sha256")
+                content = blob_store(session, f"bw_plugin_pages:{plugin['id']}", plugin_page_content.getvalue())
+                local_to_put.append(Plugin_pages(plugin_id=plugin["id"], data=content, checksum=checksum))
 
         for command, file_name in commands.items():
             if not plugin_path.joinpath("bwcli", file_name).is_file():
@@ -1228,7 +1393,7 @@ class DatabasePluginsUpdateMixin(DatabaseMixinBase):
     def _uep_mark_metadata_changes(self, session, _type: str) -> None:
         """Flag the Metadata row so other components reload the changed plugins.
         Never commits."""
-        with suppress(ProgrammingError, OperationalError):
+        with tolerate_old_schema(session):
             metadata = session.get(Metadata, 1)
             if metadata is not None:
                 if _type in ("external", "ui"):

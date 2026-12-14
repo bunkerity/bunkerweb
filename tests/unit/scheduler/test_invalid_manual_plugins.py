@@ -29,7 +29,7 @@ from typing import Literal, Union
 
 import pytest
 
-from common_utils import bytes_hash, create_plugin_tar_gz, dict_to_frozenset, plugin_tar_exclude  # type: ignore
+from common_utils import PLUGIN_REMOVAL_PENDING_CHECKSUM, bytes_hash, create_plugin_tar_gz, dict_to_frozenset, plugin_tar_exclude  # type: ignore
 from fixtures.seed import make_external_plugin
 from manual_plugins import read_manual_plugin  # type: ignore
 
@@ -74,7 +74,7 @@ class _ApiClient:
         self.calls = []
 
     def get_plugins(self, _type="external", with_data=False, only_enabled=False):
-        if self.stored is not None:  # a canned answer for generate_external_plugins
+        if self.stored is not None and _type != "all":  # a canned answer for generate_external_plugins (the enabled rows); "all" is the inventory
             return self.stored
         return self.db.get_plugins(_type=_type)
 
@@ -126,6 +126,7 @@ def env(db, tmp_path, monkeypatch, validator):
         "b64encode": b64encode,
         "json_load": json.load,
         "bytes_hash": bytes_hash,
+        "PLUGIN_REMOVAL_PENDING_CHECKSUM": PLUGIN_REMOVAL_PENDING_CHECKSUM,
         "create_plugin_tar_gz": create_plugin_tar_gz,
         "dict_to_frozenset": dict_to_frozenset,
         "plugin_tar_exclude": plugin_tar_exclude,
@@ -140,6 +141,7 @@ def env(db, tmp_path, monkeypatch, validator):
         "S_IXGRP": S_IXGRP,
         "read_manual_plugin": read_manual_plugin,
         "get_plugin_validator": lambda: validator,
+        "_MANAGED_PLUGIN_DIRS": {},
         "generate_external_plugins": lambda *args, **kwargs: None,
     }
     for name in ("check_plugin_changes", "generate_external_plugins"):
@@ -154,6 +156,14 @@ def env(db, tmp_path, monkeypatch, validator):
     result.db, result.dir, result.client, result.logger = db, plugins_dir, client, logger
     result.scan = namespace["real_check_plugin_changes"]
     result.namespace = namespace
+
+    def scan_and_generate(_type="external"):
+        """The scan wired to the real generation, as it runs in the scheduler."""
+        scope = dict(namespace) | {"generate_external_plugins": namespace["real_generate_external_plugins"]}
+        exec(compile(_function("check_plugin_changes"), str(MAIN), "exec"), scope)  # noqa: S102
+        return scope["check_plugin_changes"](_type)
+
+    result.scan_and_generate = scan_and_generate
     return result
 
 
@@ -347,13 +357,51 @@ def test_an_unregistered_invalid_manifest_survives_generation(env, tmp_path):
     assert invalid.is_dir()
 
 
-def test_an_unregistered_valid_directory_is_still_removed(env, tmp_path):
-    """Unchanged: a valid directory the database does not know is removed (design question D10, not this lane)."""
+def test_an_unregistered_valid_directory_survives_generation(env, tmp_path):
+    """Copied in since the last startup scan: the scan registers it, generation must not delete the only copy."""
     valid = _mount(env.dir, "valid", _manifest("valid"))
 
     _generate(env, [], tmp_path)
 
-    assert not valid.exists()
+    assert valid.joinpath("plugin.json").is_file()
+
+
+def test_removing_a_managed_plugin_still_uninstalls_its_files(env, tmp_path):
+    stored = _stored(_manifest("managed"), tmp_path / "src", method="scheduler")
+
+    _generate(env, [stored], tmp_path)
+    assert env.dir.joinpath("managed", "plugin.json").is_file()
+    _generate(env, [], tmp_path)
+
+    assert not env.dir.joinpath("managed").exists()
+
+
+def test_a_disabled_plugin_the_database_still_holds_is_removed_from_disk(env, tmp_path):
+    """Generation only gets the enabled rows; a row that exists but is disabled is not an unregistered copy."""
+    source = _stored(_manifest("sleeper"), tmp_path / "src")
+    _register(env.db, env.dir, _manifest("sleeper"))
+
+    _generate(env, [], tmp_path)
+
+    assert not env.dir.joinpath("sleeper").exists()
+    assert source  # the row the sweep did not receive
+
+
+def test_a_failed_save_leaves_the_manual_plugin_for_the_next_startup_scan(env):
+    folder = _mount(env.dir, "mine", _manifest("mine"))
+    env.client.update_external_plugins = lambda plugins, _type="external", **kwargs: "database is read-only"
+
+    env.scan_and_generate("external")
+
+    assert folder.joinpath("plugin.json").is_file()
+    assert "database is read-only" in env.logger.text("error")
+
+
+def test_a_saved_manual_plugin_is_reported_as_a_change(env):
+    _mount(env.dir, "fine", _manifest("fine"))
+
+    assert env.scan_and_generate("external") is True
+    assert _ids(env.db) == ["fine"]
 
 
 def test_a_broken_edit_of_a_stored_manual_plugin_is_not_overwritten_by_the_stored_copy(env, tmp_path):

@@ -14,10 +14,11 @@ from fastapi import APIRouter, Depends, File, Form, UploadFile
 from fastapi.responses import JSONResponse
 
 from ..auth.guard import guard
+from .lock_refusal import LOCK_REFUSAL_STATUS, is_lock_refusal
 from ..schemas import PluginEnabledRequest, UpdateExternalPluginsRequest
 from ..utils import get_db
 
-from common_utils import bytes_hash, create_plugin_tar_gz, plugin_icon_content_type, read_local_plugin_icon, read_plugin_icon  # type: ignore
+from common_utils import bytes_hash, create_plugin_tar_gz, is_reserved_plugin_checksum, plugin_icon_content_type, read_local_plugin_icon, read_plugin_icon  # type: ignore
 
 router = APIRouter(prefix="/plugins", tags=["plugins"])
 
@@ -109,17 +110,6 @@ def _extract_plugin_from_zip(zipf: ZipFile, root_dir: str, dest: Path) -> None:
             target.write_bytes(src.read())
 
 
-def _find_plugin_roots_in_tar(tar: TarFile) -> List[str]:
-    roots: List[str] = []
-    names = [m.name for m in tar.getmembers()]
-    for n in names:
-        if n.endswith("plugin.json"):
-            parent = str(Path(n).parent)
-            roots.append(parent)
-    # Normalize root of "." when plugin.json is at archive root
-    return [r if r != "." else "" for r in roots]
-
-
 def _find_plugin_roots_in_zip(zipf: ZipFile) -> List[str]:
     roots: List[str] = []
     for n in zipf.namelist():
@@ -136,6 +126,10 @@ def update_external_plugins(payload: UpdateExternalPluginsRequest) -> JSONRespon
     Args:
         payload: Plugin list, type, delete_missing flag and the ids delete_missing must spare
     """
+    # The removal marker is internal: a caller-supplied checksum may not be the reserved value (the DB layer refuses it too).
+    for plugin in payload.plugins:
+        if isinstance(plugin, dict) and is_reserved_plugin_checksum(plugin.get("checksum")):
+            return JSONResponse(status_code=422, content={"status": "error", "message": f"The checksum of plugin {plugin.get('id', '?')!r} is reserved"})
     # Plugin archive bytes arrive base64-encoded over JSON (the DB layer expects raw bytes).
     for plugin in payload.plugins:
         data = plugin.get("data") if isinstance(plugin, dict) else None
@@ -148,7 +142,8 @@ def update_external_plugins(payload: UpdateExternalPluginsRequest) -> JSONRespon
         payload.plugins, _type=payload.plugin_type, delete_missing=payload.delete_missing, preserve_ids=set(payload.preserve_ids)
     )
     if ret:
-        return JSONResponse(status_code=500, content={"status": "error", "message": str(ret)})
+        # A refused lock rolled the whole synchronisation back: nothing was written, the same request may be sent again.
+        return JSONResponse(status_code=LOCK_REFUSAL_STATUS if is_lock_refusal(ret) else 500, content={"status": "error", "message": str(ret)})
     return JSONResponse(status_code=200, content={"status": "success"})
 
 
@@ -184,7 +179,9 @@ def delete_plugin(plugin_id: str) -> JSONResponse:
         return JSONResponse(status_code=422, content={"status": "error", "message": "Invalid plugin id"})
     err = get_db().delete_plugin(plugin_id, "ui", changes=True)
     if err:
-        return JSONResponse(status_code=404, content={"status": "error", "message": err})
+        # 409: a refused lock (retry) or a template the plugin ships that a USE_TEMPLATE still names (clear it first).
+        conflict = is_lock_refusal(err) or "still named by a USE_TEMPLATE" in err
+        return JSONResponse(status_code=409 if conflict else 404, content={"status": "error", "message": err})
     return JSONResponse(status_code=200, content={"status": "success"})
 
 
@@ -407,17 +404,20 @@ def upload_plugins(files: List[UploadFile] = File(...), method: str = Form("ui")
             # Tar formats
             try:
                 with tar_open(fileobj=BytesIO(data)) as tarf:
-                    roots = _find_plugin_roots_in_tar(tarf)
-                    if not roots:
+                    # Members keep the prefix they were stored with ("./bundle/plugin.json"), and the root that
+                    # selects a plugin's files in `_extract_plugin_from_tar` must carry the same prefix.
+                    manifests = []
+                    for member in tarf.getmembers():
+                        path = Path(member.name)
+                        if member.isfile() and path.name == "plugin.json" and not path.is_absolute() and ".." not in path.parts:
+                            manifests.append(member)
+                    if not manifests:
                         errors.append({"file": filename, "error": "plugin.json not found"})
                         continue
-                    for root in roots:
+                    for manifest in manifests:
+                        root = manifest.name.rpartition("/")[0]
                         try:
-                            pj_member = next(m for m in tarf.getmembers() if m.name == (root + "/plugin.json" if root else "plugin.json"))
-                            meta = json_loads(tarf.extractfile(pj_member).read().decode("utf-8"))  # type: ignore[arg-type]
-                        except StopIteration:
-                            errors.append({"file": filename, "error": "Invalid plugin.json location"})
-                            continue
+                            meta = json_loads(tarf.extractfile(manifest).read().decode("utf-8"))  # type: ignore[union-attr]
                         except JSONDecodeError as e:
                             errors.append({"file": filename, "error": f"Invalid plugin.json: {e}"})
                             continue
