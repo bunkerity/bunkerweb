@@ -1,0 +1,64 @@
+src/ui/app/templates/instances.html
+  s_68c2b122c44c4e::t_47fb8faebcef29 85-88,91,93-94,96-99,102-103,105,107-111,113-114,117-119,122-123,125,127-133
+  s_47521189243425::t_93d5fc45f9993a 196-200,263-268
+  s_68c2b122c44c4e::t_83131f33ce4900 92,112
+  s_68c2b122c44c4e::t_d1c01d8ab1b7c8 89-90,95,100-101,104,106,115-116,120-121,124,126
+  s_68c2b122c44c4e::t_898b9bfa436238 18-43
+src/ui/app/static/js/pages/instances.js
+  s_47521189243425::t_93d5fc45f9993a 455
+tests/unit/ui/test_instances_fleet.py
+  s_68c2b122c44c4e::t_c9c468f43122a3 36-40,44
+  s_68c2b122c44c4e::t_941299876527f6 1-25,27-35,41-43,45-139,141-146,149-171
+  s_1d2b04ed75795c::t_1a3f37077ec9d1 26,140,147-148,172-175
+src/ui/app/models/instance.py
+  s_0398aa2a436b4c::t_68afb66d39e236 1093-1100
+  s_47521189243425::t_93d5fc45f9993a 22,140-141,157,171,599-612,614-615,637
+src/ui/app/routes/instances.py
+  s_47521189243425::t_93d5fc45f9993a 49
+tests/unit/ui/test_instances_last_reload_error.py
+  s_47521189243425::t_16f5e388573d1a 25-33,68-70
+  s_47521189243425::t_f0b2c5749371fe 1-24,34-67,71-117,119-157
+  s_47521189243425::t_93d5fc45f9993a 118
+src/ui/app/utils.py
+  s_47521189243425::t_93d5fc45f9993a 149
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "189c77fad5d2212ff2db1ea3bdb258bfc043f7a9",
+  "prompts": {},
+  "sessions": {
+    "s_0398aa2a436b4c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fcf81bd7-5170-4282-94ff-8b07b66dd3a1",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_1d2b04ed75795c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1eda7-51ab-7522-af08-755b666f6907",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_47521189243425": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6f19233d-7f68-433e-be52-c1dd15a5d60d",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_68c2b122c44c4e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a0f5dd82-744c-4da0-8935-5e59512f2d48",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
