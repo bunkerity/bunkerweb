@@ -1,0 +1,105 @@
+src/ui/app/static/css/pages/workflow_shell.css
+  s_5bcb176f7ee325::t_fe205e6ddfd489 103-173
+src/ui/app/static/js/pages/workflows.js
+  s_5bcb176f7ee325::t_2287bfc1a49805 424-430
+tests/unit/ui/test_workflow_editor_side_panel.py
+  s_03c82398f89219::t_3b211400c3a660 113-114,184
+  s_81223181e302d3::t_5ca1744510b1ba 74-87,190,194,197-203,329
+  s_03c82398f89219::t_aaa4ed5fa27454 278
+  s_03c82398f89219::t_94b0d2ba0b0ef4 91-93
+  s_03c82398f89219::t_0c3449c83b4945 140-146,148,151,174
+  s_03c82398f89219::t_0ee2ebbb826d8d 1-73,94,96-112,115-139,147,149-150,152-173,175-176,179-183,185-189,191-193,195-196,204-277,279-305,317-328,330-335,339-343
+  s_03c82398f89219::t_48a42bc9bd992c 336-338
+  s_03c82398f89219::t_d6612944a35a9c 90
+  s_03c82398f89219::t_d9ac6f69771830 88-89,95
+  s_03c82398f89219::t_62e17be53c322d 177-178,306-316
+src/ui/app/static/js/pages/workflow_editor.js
+  s_5bcb176f7ee325::t_f26eea5e5280cc 1656-1668
+  s_5bcb176f7ee325::t_beedabb163b73b 3070,4882-4905
+  s_5bcb176f7ee325::t_40b400e9984ab6 3333-3338
+  s_6e76b05ddeefd6::t_00441c994cb207 4926-4940
+  s_5bcb176f7ee325::t_ca582de89514f0 1049-1051
+  s_03c82398f89219::t_1365a7c0d5b246 1882
+  s_03c82398f89219::t_596991283fbd69 2528,2572-2577,2584-2587,2627,2903,2905,3039-3040,3056-3066,3071-3091,3093-3095,3097-3116,4008-4013,4184-4187,4347,4813-4814
+  s_91b842b1f8bd58::t_41d031bd36efb0 3164-3172,4206-4214,4331-4346,4732-4733,4738-4749,4769-4770,4777,4835
+  s_03c82398f89219::t_bed7fe4a3cc4de 166-169,1557-1561,1564-1565,1616-1618,1718-1719,1726
+  s_43e28229779122::t_5a5a2b59b8dc93 3092,3119-3122
+  s_5bcb176f7ee325::t_88aaab9f6e096e 4520-4521
+  s_03c82398f89219::t_62e17be53c322d 4581-4584
+  s_03c82398f89219::t_9d6ac745f3a2a1 1866-1881,1883-1884,2326,2333,2836-2846
+  s_03c82398f89219::t_48a42bc9bd992c 1720-1722,3067-3069
+  s_5bcb176f7ee325::t_cd24dab4f4b410 1493-1495
+  s_03c82398f89219::t_5935ca7cc30559 3117-3118
+src/ui/app/templates/workflow_editor.html
+  s_5bcb176f7ee325::t_c96b69c1ed8427 117-135
+src/ui/app/static/css/pages/workflow_editor.css
+  s_03c82398f89219::t_48a42bc9bd992c 2509-2516,2521-2524,2533-2535,2539-2542
+  s_5bcb176f7ee325::t_3666089495ed01 2394-2508,2517-2520,2525-2532,2536-2538,2543-2560,2571,2573-2574,2586,2589,2594,2600,2603,2607,2610,2615,2617,2624,2627,2633,2637,2641,2643,2646,2650,2654,2658,2661,2666,2675
+  s_03c82398f89219::t_9be839b0aebd8a 2561-2570,2572,2575-2585,2587-2588,2590-2593,2595-2599,2601-2602,2604-2606,2608-2609,2611-2614,2616,2618-2623,2625-2626,2628-2632,2634-2636,2638-2640,2642,2644-2645,2647-2649,2651-2653,2655-2657,2659-2660,2662-2665,2667-2674
+tests/unit/ui/test_ui_workflows_editor_visuals.py
+  s_6e76b05ddeefd6::t_9cffa0866d4a94 161-167
+  s_6e76b05ddeefd6::t_62024d17301020 168
+  s_6e76b05ddeefd6::t_a749fd9bb00661 75-160
+src/ui/app/templates/workflows.html
+  s_5bcb176f7ee325::t_21f0355716e0dd 135-142
+  s_5bcb176f7ee325::t_e3464120018dbc 29
+  s_5bcb176f7ee325::t_ba2a52344a2ac3 42-49
+  s_5bcb176f7ee325::t_22af2b96a1b038 163
+  s_5bcb176f7ee325::t_5528b457255bed 108,112-113,115-117,119-127
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "3a644dcb17c46042395bff90d0ca7ac3ca01cf70",
+  "prompts": {},
+  "sessions": {
+    "s_03c82398f89219": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "428af7fd-90bb-49d0-8273-72f3ef16d33a",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_43e28229779122": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "29a80dc9-8cb4-47a7-94c1-b90923e12180",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_5bcb176f7ee325": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "34b6749b-5313-48f4-b925-6d8c2f8a99a8",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_6e76b05ddeefd6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bc1ab188-54ae-45d5-b534-b5003e1f1fde",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_81223181e302d3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "15e23345-fd69-4147-9551-bbb7c678737d",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_91b842b1f8bd58": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8d0ed982-801a-4c6b-9081-fbefdf8e7da2",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
