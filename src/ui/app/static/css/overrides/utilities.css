@@ -358,3 +358,11 @@ div.dtsp-panesContainer
     width: 70% !important;
   }
 }
+
+/* Phones: KPI tiles two per row instead of one full-width tile each. */
+@media (max-width: 575.98px) {
+  .row > :has(> .bw-kpi-tile) {
+    flex: 0 0 auto;
+    width: 50%;
+  }
+}

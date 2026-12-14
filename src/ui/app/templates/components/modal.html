@@ -36,8 +36,9 @@
      title           (required) literal title copy, used when the key is not
                       given.
      size            "" | "sm" | "lg" | "xl" -- Bootstrap modal size class.
-                      Default "" (~35rem, matches simple confirm dialogs like
-                      #purgeAllModal).
+                      Default "" (600px, matches simple confirm dialogs like
+                      #purgeAllModal); "lg" and "xl" are the wide modal, 920px
+                      (overrides/modals-steps.css).
      centered        vertically center the dialog (modal-dialog-centered).
                       Default true.
      static_backdrop data-bs-backdrop="static" so an outside click can't
@@ -72,5 +73,32 @@
                 {{ caller() }}
             </div>
         </div>
+    </div>
+{%- endmacro %}
+{# Section heading inside a modal body, with an optional add button on the right
+   (a pool's server list, a group's kinds and values...).
+   usage: {% from "components/modal.html" import modal_section_head %}
+          {{ modal_section_head(title_key="upstreams.servers", title="Servers", icon="bx-server",
+                                add_key="upstreams.add_server", add_label="Add server", add_id="upstream-add-server") }}
+   Params:
+     title_key / title   catalog key and literal fallback for the heading.
+     icon                optional Boxicons class shown before the heading.
+     heading_id          optional id on the heading, for aria-labelledby on the list it introduces.
+     add_key / add_label catalog key and literal fallback for the add button; no button when both are empty.
+     add_id              optional id on the add button (page JS binds its click).
+     add_classes         extra classes on the add button (e.g. a page JS hook class). #}
+{% macro modal_section_head(title_key, title, icon=none, heading_id=none, add_key=none, add_label=none, add_id=none, add_classes="") -%}
+    <div class="bw-modal-section-head">
+        <h6 class="bw-modal-section-title"{% if heading_id %} id="{{ heading_id }}"{% endif %}>
+            {%- if icon %}<i class="bx {{ icon }}" aria-hidden="true"></i>{% endif -%}
+            <span>{{ _(title_key) if title_key else title }}</span>
+        </h6>
+        {%- if add_key or add_label %}
+            <button type="button"
+                    class="btn btn-light bw-modal-section-add{% if add_classes %} {{ add_classes }}{% endif %}"
+                    {% if add_id %}id="{{ add_id }}"{% endif %}>
+                <i class="bx bx-plus" aria-hidden="true"></i><span>{{ _(add_key) if add_key else add_label }}</span>
+            </button>
+        {%- endif %}
     </div>
 {%- endmacro %}

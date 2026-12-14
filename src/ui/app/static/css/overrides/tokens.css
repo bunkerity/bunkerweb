@@ -48,6 +48,52 @@
   --bw-map-step-3: #215778;
   --bw-map-step-4: #114360;
   --bw-map-step-5: #0b354a;
+
+  /* Page vs card separation: a slightly cooler page ground so white cards read as surfaces.
+     Dark keeps its own --bs-body-bg (dark-mode.css). */
+  --bs-body-bg: #eef1f5;
+  --bs-body-bg-rgb: 238, 241, 245;
+
+  /* Design-kit spacing scale, focus ring and card radius (tokens.css of the kit). */
+  --spacer-1: 0.25rem;
+  --spacer-2: 0.5rem;
+  --spacer-3: 0.75rem;
+  --spacer-4: 1rem;
+  --spacer-5: 1.25rem;
+  --spacer-6: 1.5rem;
+  --spacer-7: 1.875rem;
+  --spacer-8: 3rem;
+  --spacer-9: 5rem;
+  --focus-ring: 0 0 0 0.25rem rgba(11, 53, 74, 0.25);
+  --bw-radius-card: 1rem;
+
+  /* Design-kit tokens (tokens.css of the kit) that the sheets above did not define yet. Each one
+     points at the shipped token it stands for, so there is one value to tune. The kit's map ramp
+     is the shipped --bw-map-step-N one, which is tuned for 3:1 against the ocean. */
+  --bw-bg-body: var(--bs-body-bg);
+  --bw-bg-1: var(--bw-bg-card);
+  --bw-bg-2: var(--bw-bg-body);
+  --bw-warning: var(--bs-warning);
+  --bw-dark-bg: #0c283a;
+  --bw-dark-card: #133044;
+  --bw-dark-fg: #d7dee3;
+  --bw-map-stroke: var(--bw-map-border);
+  --bw-map-hover: var(--bs-bw-green);
+  --bw-map-1: var(--bw-map-step-1);
+  --bw-map-2: var(--bw-map-step-2);
+  --bw-map-3: var(--bw-map-step-3);
+  --bw-map-4: var(--bw-map-step-4);
+  --bw-map-5: var(--bw-map-step-5);
+  --shadow-sm: var(--bw-shadow-sm);
+  --shadow-md: var(--bw-shadow-md);
+  --shadow-primary: 0 0.125rem 0.25rem 0 rgba(11, 85, 119, 0.4);
+  --shadow-news-rest: 0 16px 32px -28px rgba(12, 37, 51, 0.55);
+  --shadow-news-hover: 0 22px 42px -26px rgba(12, 37, 51, 0.65);
+  --font-body: var(--bs-body-font-family);
+  --font-mono: var(--font-courier-prime);
+
+  /* Smallest hit target of an icon-only button the design asks for. */
+  --bw-hit-target: 2rem;
 }
 
 [data-bs-theme="dark"] {
@@ -57,8 +103,13 @@
   --bs-code-color: #ff7fb8;
   --bw-fg-1: #d7dee3;
   --bw-fg-2: #b1c0ca;
-  --bw-fg-3: #9caeb7;
-  --bw-fg-4: #7e8f98;
+  /* Secondary and muted greys take the setting-description grey (design "light grey text"). */
+  --bw-fg-3: #c4d0da;
+  --bw-fg-4: #c4d0da;
+  /* Page ground, darker than the card so the cards read as surfaces (design "separated surfaces";
+     light does it through --bs-body-bg above). Painted on <body> only: popovers, toasts and
+     offcanvas still take --bs-body-bg. */
+  --bw-bg-body: #07141f;
   --bw-bg-card: #133044;
   --bw-bg-subtle: #102a3d;
   --bw-border: #29485a;
@@ -73,6 +124,7 @@
   --bw-map-step-3: #87b2cc;
   --bw-map-step-4: #abcde3;
   --bw-map-step-5: #d1e6f3;
+  --bw-map-hover: #6ac1e0;
 }
 
 body {
@@ -138,8 +190,8 @@ body {
 }
 :root[data-contrast="high"][data-bs-theme="dark"] {
   --bw-fg-2: #c4d0da;
-  --bw-fg-3: #adbac6;
-  --bw-fg-4: #98a6b3;
+  --bw-fg-3: #c4d0da;
+  --bw-fg-4: #c4d0da;
   --bw-border: rgba(255, 255, 255, 0.46);
   --bs-bw-green: #5fd894;
   --bs-success: #5fd894;

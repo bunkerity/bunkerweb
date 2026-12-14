@@ -507,7 +507,9 @@
   font-family: var(--bs-font-monospace);
   font-weight: 500;
   color: var(--bs-primary);
-  border-color: currentColor;
+  /* Plain name chip, the same on every page: a light pill, no outline. */
+  border: 0;
+  border-radius: 50rem;
   text-transform: none;
 }
 
@@ -986,4 +988,234 @@
 
 .bw-input-list-modal-scroll {
   max-height: 60vh;
+}
+
+/* ============================================================================
+   Kit-wide form and control polish (design kit 2026-11-17).
+   ========================================================================== */
+
+/* Label -> field rhythm: a tight label line and 4px to the control; field help 3px under its
+   field. Labels take the primary colour, like setting titles (dark mode keeps its own white). */
+.form-label {
+  line-height: 1.25;
+  margin-bottom: 0.25rem;
+  color: var(--bs-primary);
+}
+
+:is(.form-control, .form-select, .input-group, .form-check) + .form-text {
+  margin-top: 3px;
+}
+
+/* Invalid fields: a red edge in every state, and a red focus ring (never the focus colour). */
+:is(.form-control, .form-select).is-invalid,
+:is(.form-control, .form-select)[aria-invalid="true"],
+.was-validated :is(.form-control, .form-select):invalid {
+  border-color: var(--bs-danger) !important;
+}
+
+:is(.form-control, .form-select).is-invalid:is(:focus, :focus-visible),
+:is(.form-control, .form-select)[aria-invalid="true"]:is(
+    :focus,
+    :focus-visible
+  ),
+.was-validated
+  :is(.form-control, .form-select):invalid:is(:focus, :focus-visible) {
+  border-color: var(--bs-danger) !important;
+  box-shadow: 0 0 0 1px var(--bs-danger) !important;
+  outline: none !important;
+}
+
+/* Light buttons inside an alert sit on the card surface, not on the alert tint. */
+.alert .btn.btn-light {
+  background: var(--bw-bg-card);
+}
+
+.alert .btn.btn-light:hover {
+  background: color-mix(in srgb, var(--bw-fg-3) 8%, var(--bw-bg-card));
+}
+
+/* Outlined action variants on the card surface, filled on hover; text at 4.5:1 or better. */
+.btn-outline-danger {
+  background: var(--bw-bg-card);
+  color: #b32d12;
+  border-color: #b32d12;
+}
+
+.btn-outline-danger:hover,
+.btn-check:checked + .btn-outline-danger,
+.btn-outline-danger:active {
+  background: #b32d12;
+  border-color: #b32d12;
+  color: #fff;
+}
+
+.btn-outline-warning {
+  background: var(--bw-bg-card);
+  color: #8a4f00;
+  border-color: #9a5800;
+}
+
+.btn-outline-warning:hover,
+.btn-check:checked + .btn-outline-warning,
+.btn-outline-warning:active {
+  background: #9a5800;
+  border-color: #9a5800;
+  color: #fff;
+}
+
+.btn-outline-green {
+  background: var(--bw-bg-card);
+  color: #1d6b41;
+  border: 1px solid #1d6b41;
+}
+
+.btn-outline-green:hover {
+  background: #1d6b41;
+  color: #fff;
+}
+
+[data-bs-theme="dark"] .btn-outline-danger {
+  background: transparent;
+  color: #ff8b76;
+  border-color: #ff8b76;
+}
+
+[data-bs-theme="dark"] .btn-outline-danger:hover {
+  background: #ff8b76;
+  border-color: #ff8b76;
+  color: #0c283a;
+}
+
+[data-bs-theme="dark"] .btn-outline-warning {
+  background: transparent;
+  color: #ffc65c;
+  border-color: #ffc65c;
+}
+
+[data-bs-theme="dark"] .btn-outline-warning:hover {
+  background: #ffc65c;
+  border-color: #ffc65c;
+  color: #0c283a;
+}
+
+[data-bs-theme="dark"] .btn-outline-green {
+  background: transparent;
+  color: #6fd39b;
+  border-color: #6fd39b;
+}
+
+[data-bs-theme="dark"] .btn-outline-green:hover {
+  background: #6fd39b;
+  color: #0c283a;
+}
+
+.btn-outline-danger:disabled,
+.btn-outline-warning:disabled,
+.btn-outline-green:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  background: transparent;
+}
+
+/* Warning action button (e.g. a non-destructive confirmation): dark amber, 4.5:1 with white text. */
+.btn.btn-warning {
+  background: #9a5800;
+  border-color: #9a5800;
+  color: #fff;
+  box-shadow: none;
+}
+
+.btn.btn-warning:hover {
+  background: #7f4900;
+  border-color: #7f4900;
+  color: #fff;
+}
+
+/* Clear-search cross on native search fields: neutral grey like the field chevrons, darker on hover. */
+input[type="search"]::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  margin-left: 6px;
+  cursor: pointer;
+  background-color: var(--bw-fg-3);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M16.192 6.344 12 10.536 7.808 6.344 6.394 7.758l4.192 4.192-4.192 4.192 1.414 1.414L12 13.364l4.192 4.192 1.414-1.414-4.192-4.192 4.192-4.192z'/%3E%3C/svg%3E")
+    center / 18px 18px no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M16.192 6.344 12 10.536 7.808 6.344 6.394 7.758l4.192 4.192-4.192 4.192 1.414 1.414L12 13.364l4.192 4.192 1.414-1.414-4.192-4.192 4.192-4.192z'/%3E%3C/svg%3E")
+    center / 18px 18px no-repeat;
+}
+
+input[type="search"]::-webkit-search-cancel-button:hover {
+  background-color: var(--bw-fg-1);
+}
+
+/* Modal section heading with its add button (a modal's "Servers", "Kinds & values"...):
+   a section title with its icon on the left, a full-size light button on the right. */
+.bw-modal-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.bw-modal-section-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.47;
+  color: var(--bs-primary);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.bw-modal-section-title > .bx {
+  font-size: 18px;
+  color: var(--bs-primary);
+}
+
+.bw-modal-section-head .bw-modal-section-add {
+  font-size: 0.875rem;
+  padding: 0.375rem 0.85rem;
+  min-height: 36px;
+  margin: 0;
+}
+
+.bw-modal-section-head .bw-modal-section-add > .bx {
+  font-size: 16px;
+}
+
+/* Chart legends: a hidden series reads as off (struck through), not only as faded. */
+.apexcharts-legend-series {
+  cursor: pointer;
+}
+
+.apexcharts-legend-series.apexcharts-inactive-legend {
+  opacity: 0.55;
+}
+
+.apexcharts-inactive-legend .apexcharts-legend-text {
+  text-decoration: line-through;
+}
+
+/* The theme title-cases every tab and pill label. That is the English convention; French, German and
+ * the rest use sentence case, and `capitalize` turns "Modèles d'attaques" into "Modèles D'attaques". */
+:root:not(:lang(en)) .nav-tabs .nav-link,
+:root:not(:lang(en)) .nav-pills .nav-link {
+  text-transform: none;
+}
+
+/* Profile > Two-Factor Authentication: the setup key is typed into an authenticator by hand, so it is
+   drawn large, in the mono face, with air between the characters. The design groups it by four; the key is
+   one <input> value, so the grouping needs markup (profile.html) and is not drawn here. */
+#secret_token_input {
+  font-family: var(--font-courier-prime);
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--bw-fg-1);
 }

@@ -20,4 +20,7 @@
 @import url("overrides/settings-modals.css");
 @import url("overrides/components.css");
 @import url("overrides/kit-fidelity.css");
+@import url("overrides/tables.css");
+@import url("overrides/charts.css");
+@import url("overrides/states.css");
 @import url("overrides/walkthrough-rtl.css");

@@ -27,6 +27,13 @@
  *                          page. Call after a DataTables redraw / language switch (same spot
  *                          bans.js/reports.js already called their own copy from).
  *
+ * Flag or ISO code is a per-user preference (Profile, Preferences, Countries) that
+ * ui-preferences.js publishes as `data-cc-style="flag|code"` on <html>. `html()` therefore
+ * renders both marks, and one constructed stylesheet hides the one the user did not pick: a
+ * change applies to every table at once, with no redraw, and a page that renders before the
+ * preference has arrived is corrected the moment it does. A cell built elsewhere (the markup
+ * of components/country-flag.html) follows too, because the rules key on `[data-country]`.
+ *
  * Not covered: DataTables' `type` argument (sort/filter/type vs "display") -- like the
  * inline code this replaces, `html()` always returns the display markup regardless of type,
  * so sorting/filtering this column keeps relying on the underlying raw `data` value already
@@ -53,6 +60,23 @@
     "-": 1,
     "—": 1,
   };
+
+  // The flag is the default, so a page where the preference never arrives looks as it always did.
+  // `adoptedStyleSheets` is not blocked by the CSP (no inline <style>, no nonce needed); a browser
+  // without it shows both marks, which is wrong but readable.
+  function adoptStyle() {
+    try {
+      var sheet = new CSSStyleSheet();
+      sheet.replaceSync(
+        'html[data-cc-style="code"] [data-country] .bw-cc-flag{display:none}' +
+          'html:not([data-cc-style="code"]) [data-country] .bw-cc-code{display:none}',
+      );
+      document.adoptedStyleSheets = document.adoptedStyleSheets.concat(sheet);
+    } catch (e) {
+      /* old browser, or no document: both marks stay visible */
+    }
+  }
+  adoptStyle();
 
   function esc(s) {
     return String(s == null ? "" : s)
@@ -106,9 +130,15 @@
     var img =
       '<img src="' +
       esc(srcFor(code, opts)) +
-      '" class="border border-1 p-0 me-1" height="' +
+      '" class="bw-cc-flag border border-1 p-0 me-1" height="' +
       height +
       '" loading="lazy" alt="" aria-hidden="true" />';
+
+    // The ISO code as a chip: what the user sees when they chose codes over flags.
+    var chip =
+      '<span class="bw-cc-code tag-chip muted me-1">' +
+      esc(na ? "\u2014" : iso) +
+      "</span>";
 
     var nameSpan =
       "<span" +
@@ -119,7 +149,7 @@
       esc(label) +
       "</span>";
 
-    return "<span" + attrs + ">" + img + nameSpan + "</span>";
+    return "<span" + attrs + ">" + img + chip + nameSpan + "</span>";
   }
 
   // Ported as-is from bans.js/reports.js's identical `updateCountryTooltips()` -- retranslates

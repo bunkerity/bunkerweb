@@ -115,6 +115,47 @@
     }
   });
 
+  // Keyboard on an option. Bootstrap already moves between options with ArrowUp/ArrowDown, picks with
+  // Enter/Space (they are buttons) and closes with Escape; this adds Home/End, a letter that jumps to
+  // the next option starting with it, and ArrowUp from the first option back to the search box.
+  // Disabled and filtered-out options are skipped. Typing in the search box never gets here.
+  document.addEventListener("keydown", function (e) {
+    const opt = e.target.closest && e.target.closest("[data-select-option]");
+    if (!opt) return;
+    const wrapper = opt.closest(".bw-select");
+    if (!wrapper) return;
+    const options = Array.from(visibleOptions(wrapper)).filter(function (o) {
+      return !o.disabled;
+    });
+    const at = options.indexOf(opt);
+    let target = null;
+    if (e.key === "Home") target = options[0];
+    else if (e.key === "End") target = options[options.length - 1];
+    else if (e.key === "ArrowUp" && at === 0) {
+      target = wrapper.querySelector(".bw-select-search");
+    } else if (
+      e.key.length === 1 &&
+      e.key !== " " &&
+      !e.ctrlKey &&
+      !e.metaKey &&
+      !e.altKey
+    ) {
+      const letter = e.key.toLowerCase();
+      target = options
+        .slice(at + 1)
+        .concat(options.slice(0, at + 1))
+        .find(function (o) {
+          return (o.getAttribute("data-label") || "")
+            .trim()
+            .toLowerCase()
+            .startsWith(letter);
+        });
+    }
+    if (!target) return;
+    e.preventDefault();
+    target.focus();
+  });
+
   // shown.bs.dropdown / hidden.bs.dropdown are Bootstrap custom events -- Bootstrap
   // dispatches them through jQuery when it's present (it is, everywhere in this app), so
   // they're listened for the same way the rest of the codebase already does (see

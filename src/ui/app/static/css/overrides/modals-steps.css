@@ -9,6 +9,14 @@
   }
 }
 
+/* Wide modals (forms with two columns, server lists, long values): 920px, never past the viewport. */
+@media (min-width: 769px) {
+  .modal-dialog.modal-lg,
+  .modal-dialog.modal-xl {
+    max-width: min(920px, calc(100vw - 32px));
+  }
+}
+
 /* Service field transition effects */
 .service-field {
   max-height: 0;
@@ -285,4 +293,20 @@ span.cursor-pointer ~ .reset-setting {
   position: sticky;
   bottom: 0;
   z-index: 1;
+}
+
+/* Close button inside the dialog. The theme nudges it 23px up and to the right
+   (transform: translate) and pins it absolute in the header, which floats it outside the
+   dialog's corner. Drop both: Bootstrap's flex header and its auto inline-start margin
+   already put it at the header's end, on the right side in LTR and the left side in RTL. */
+.modal .btn-close,
+.modal .btn-close:hover,
+.modal .btn-close:focus,
+.modal .btn-close:active {
+  transform: none;
+}
+
+.modal .modal-header .btn-close {
+  position: static;
+  flex-shrink: 0;
 }
