@@ -1,0 +1,35 @@
+src/ui/app/models/biscuit.py
+  s_baa4925fc37343::t_2a7d0a09cb2097 38
+  s_baa4925fc37343::t_90f3100dc033db 260
+  s_baa4925fc37343::t_7e778ad418ee11 6
+  s_08268a09325452::t_62150e166219f2 285-287
+  s_baa4925fc37343::t_ffa6598d05f87b 137,142-143
+  s_baa4925fc37343::t_ff081301aa5e11 42,58,73
+  s_baa4925fc37343::t_f9a211f0cabee4 141
+tests/unit/ui/test_reader_marked_post.py
+  s_baa4925fc37343::t_0c12be7695a251 1-80
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "2ec4a2bdd7b09f7be05db64432576abf4b868a2d",
+  "prompts": {},
+  "sessions": {
+    "s_08268a09325452": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1e8ad1ef-3d93-44ae-a2c6-c17da86b9ad4",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_baa4925fc37343": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c315d9e5-45a6-4650-9d1c-f9922ba6cc00",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
