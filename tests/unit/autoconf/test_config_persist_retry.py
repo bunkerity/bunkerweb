@@ -101,7 +101,7 @@ def test_a_pending_signal_keeps_the_apply_intent(intent):
     assert ctrl.apply([], services, configs=configs)
     if intent == "force":
         # The label stops being valid: only a forced revalidation notices it.
-        api.validate_setting = lambda *_a, **_k: (False, "license expired")
+        api.validate_setting = lambda setting, *_a, **_k: (setting == "SERVER_NAME", "license expired")
     api.checked_changes = Mock(return_value="temporary signaling failure")
 
     assert ctrl.apply([], services, configs=configs, **{intent: True}) is False

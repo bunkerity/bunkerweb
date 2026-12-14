@@ -24,6 +24,7 @@ from types import ModuleType
 from unittest.mock import patch
 
 import pytest
+from test_config import _Api
 
 ROOT = Path(__file__).resolve().parents[3]
 AUTOCONF = ROOT / "src" / "autoconf"
@@ -74,16 +75,16 @@ REORDERED = {
 # daemon serialised the container's labels.
 SERVICES = [{"SERVER_NAME": "app1.example.com", "USE_ANTIBOT": "no", "REVERSE_PROXY_HOST": "http://app1:8080"}]
 SERVICES_REORDERED = [{"REVERSE_PROXY_HOST": "http://app1:8080", "SERVER_NAME": "app1.example.com", "USE_ANTIBOT": "no"}]
-INSTANCES = [{"hostname": "bw-1", "name": "bw-1", "port": 5000, "server_name": "bwapi"}]
-INSTANCES_REORDERED = [{"server_name": "bwapi", "port": 5000, "hostname": "bw-1", "name": "bw-1"}]
+INSTANCES = [{"hostname": "bw-1", "name": "bw-1", "env": {"API_HTTP_PORT": "5000", "API_SERVER_NAME": "bwapi"}}]
+INSTANCES_REORDERED = [{"env": {"API_SERVER_NAME": "bwapi", "API_HTTP_PORT": "5000"}, "name": "bw-1", "hostname": "bw-1"}]
 
 
 @pytest.fixture
 def config():
-    cfg = Config("docker", api_client=object())
-    cfg._Config__configs = STORED
-    cfg._Config__services = SERVICES
-    cfg._Config__instances = INSTANCES
+    cfg = Config("docker", api_client=_Api())
+    assert cfg.apply(INSTANCES, SERVICES, configs=STORED, first=True)
+    for call in (cfg._api.update_instances, cfg._api.save_config, cfg._api.save_custom_configs, cfg._api.checked_changes):
+        call.reset_mock()
     return cfg
 
 
@@ -125,19 +126,38 @@ def test_a_real_service_change_is_still_a_change(config):
 
 
 def test_a_real_instance_change_is_still_a_change(config):
-    assert config.update_needed([dict(INSTANCES[0], port=5001)], SERVICES, STORED) is True
+    changed = [dict(INSTANCES[0], env={"API_HTTP_PORT": "5001", "API_SERVER_NAME": "bwapi"})]
+    assert config.update_needed(changed, SERVICES, STORED) is True
 
 
-def test_update_needed_and_apply_compare_the_same_way():
+@pytest.mark.parametrize("change", ["order", "instances", "services", "configs", "extra_config", "all"])
+def test_update_needed_and_apply_compare_the_same_way(config, change):
     """The defect was the two disagreeing, not either one on its own."""
-    source = (AUTOCONF / "Config.py").read_text(encoding="utf-8")
-    for predicate in ("if self.__instances != instances:", "if self.__services != services:", "if self.__configs != configs:"):
-        assert predicate in source
-    for stored in ("if instances != self.__instances or first:", "if services != self.__services or first:", "if configs != self.__configs or first:"):
-        assert stored in source
-    # extra_config is a flat Dict[str, str]: set(map(str, items())) is genuinely equivalent to
-    # `!=` there, and it is the one line of the four that keeps the idiom. Count CODE lines only --
-    # the comment above the block names the idiom too, and counting raw occurrences would pass or
-    # fail on how the comment is worded.
-    idiom = [line.strip() for line in source.splitlines() if "set(map(str, " in line and not line.lstrip().startswith("#")]
-    assert idiom == ["if set(map(str, self.__extra_config.items())) != set(map(str, extra_config.items())):"]
+    instances, services, configs, extra = INSTANCES_REORDERED, SERVICES_REORDERED, REORDERED, {}
+    if change in ("instances", "all"):
+        instances = [dict(INSTANCES[0], env={"API_HTTP_PORT": "5001", "API_SERVER_NAME": "bwapi"})]
+    if change in ("services", "all"):
+        services = [dict(SERVICES[0], USE_ANTIBOT="captcha")]
+    if change in ("configs", "all"):
+        configs = {"http": {"new.conf": b"# new"}}
+    if change in ("extra_config", "all"):
+        extra = {"USE_REDIS": "yes", "REDIS_HOST": "redis"}
+    assert config.update_needed(instances, services, configs, extra) is (change != "order")
+    assert config.apply(instances, services, configs=configs, extra_config=extra)
+    assert config._api.checked_changes.call_count == (0 if change == "order" else 1)
+    if change != "order":
+        expected = {
+            "instances": ["instances"],
+            "services": ["services", "config"],
+            "configs": ["custom_configs"],
+            "extra_config": ["extra_config", "config"],
+            "all": ["instances", "services", "custom_configs", "extra_config", "config"],
+        }
+        assert config._api.checked_changes.call_args.args[0] == expected[change]
+    if change == "order":
+        config._api.update_instances.assert_not_called()
+        config._api.save_config.assert_not_called()
+        config._api.save_custom_configs.assert_not_called()
+    assert config.update_needed(instances, services, configs, dict(reversed(list(extra.items())))) is False
+    assert config.apply(instances, services, configs=configs, extra_config=dict(reversed(list(extra.items()))))
+    assert config._api.checked_changes.call_count == (0 if change == "order" else 1)
