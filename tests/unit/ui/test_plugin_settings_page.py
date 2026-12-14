@@ -696,9 +696,7 @@ def _field(html, setting_id="use-antibot"):
 
 
 @pytest.mark.parametrize("service_id", ["app.example.com", ""], ids=["service", "global"])
-def test_a_method_locked_setting_says_who_set_it(service_id, render_plugin_page):
-    from conftest import english
-
+def test_a_method_locked_setting_says_who_set_it(service_id, render_plugin_page, english):
     html = render_plugin_page(service_id=service_id, extra_config=_SCHEDULER_ROW)
     field = _field(html)
     assert "bw-setting-managed" in field
