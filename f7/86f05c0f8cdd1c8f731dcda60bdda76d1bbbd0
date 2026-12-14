@@ -1,0 +1,201 @@
+src/common/core/greylist/locales/tr.json
+  s_5cc3319640002a::t_889eb4191d1863 64-67
+src/common/core/whitelist/locales/zh.json
+  s_5cc3319640002a::t_889eb4191d1863 14-17
+src/common/core/whitelist/locales/es.json
+  s_5cc3319640002a::t_889eb4191d1863 14-17
+src/common/core/greylist/locales/hi.json
+  s_5cc3319640002a::t_889eb4191d1863 14-17
+src/common/core/blacklist/locales/hi.json
+  s_5cc3319640002a::t_889eb4191d1863 30-33
+src/common/core/whitelist/locales/de.json
+  s_5cc3319640002a::t_889eb4191d1863 14-17
+src/common/core/blacklist/locales/pt.json
+  s_5cc3319640002a::t_889eb4191d1863 30-33
+src/common/core/whitelist/locales/ar.json
+  s_5cc3319640002a::t_889eb4191d1863 14-17
+src/common/core/whitelist/locales/tw.json
+  s_5cc3319640002a::t_889eb4191d1863 14-17
+src/common/core/blacklist/locales/ru.json
+  s_5cc3319640002a::t_889eb4191d1863 116-119
+src/common/core/greylist/README.es.md
+  s_89dc4da1180a53::t_c21dc5cd485bac 37,153
+src/common/core/blacklist/locales/ar.json
+  s_5cc3319640002a::t_889eb4191d1863 30-33
+tests/unit/ui/test_blacklist_dashboard_counters.py
+  s_0a5aca49955d34::t_3cdaea15560322 1-40
+src/common/core/greylist/locales/zh.json
+  s_5cc3319640002a::t_889eb4191d1863 14-17
+src/common/core/blacklist/locales/ur.json
+  s_5cc3319640002a::t_889eb4191d1863 30-33
+src/common/core/greylist/README.zh.md
+  s_89dc4da1180a53::t_c21dc5cd485bac 37,138
+src/common/core/whitelist/locales/pt.json
+  s_5cc3319640002a::t_889eb4191d1863 14-17
+src/common/core/whitelist/locales/it.json
+  s_5cc3319640002a::t_889eb4191d1863 14-17
+src/common/core/whitelist/README.fr.md
+  s_89dc4da1180a53::t_c21dc5cd485bac 37,150
+  s_61f495b5b52120::t_d035a3358851f8 27-29
+src/common/core/greylist/locales/ko.json
+  s_5cc3319640002a::t_889eb4191d1863 14-17
+src/common/core/greylist/locales/ru.json
+  s_5cc3319640002a::t_889eb4191d1863 64-67
+src/common/core/blacklist/locales/zh.json
+  s_5cc3319640002a::t_889eb4191d1863 30-33
+src/common/core/greylist/README.md
+  s_89dc4da1180a53::t_c21dc5cd485bac 37,156
+src/common/core/greylist/locales/it.json
+  s_5cc3319640002a::t_889eb4191d1863 14-17
+src/ui/app/templates/plugin_bodies/blacklist.html
+  s_5cc3319640002a::t_b1e5e48a111a22 86-94
+  s_5cc3319640002a::t_889eb4191d1863 53
+src/common/core/greylist/locales/bn.json
+  s_5cc3319640002a::t_889eb4191d1863 14-17
+tests/unit/common/test_blacklist_list_reuse_lua.py
+  s_42203c506c992f::t_77e79702c5e884 1-129
+src/common/core/greylist/locales/pt.json
+  s_5cc3319640002a::t_889eb4191d1863 14-17
+src/common/core/whitelist/locales/ru.json
+  s_5cc3319640002a::t_889eb4191d1863 8-11
+src/common/core/greylist/locales/id.json
+  s_5cc3319640002a::t_889eb4191d1863 64-67
+src/common/core/greylist/locales/br.json
+  s_5cc3319640002a::t_889eb4191d1863 14-17
+src/common/core/greylist/locales/ar.json
+  s_5cc3319640002a::t_889eb4191d1863 14-17
+src/common/core/greylist/locales/ur.json
+  s_5cc3319640002a::t_889eb4191d1863 14-17
+src/common/core/whitelist/locales/tl.json
+  s_5cc3319640002a::t_889eb4191d1863 8-11
+src/common/core/whitelist/locales/id.json
+  s_5cc3319640002a::t_889eb4191d1863 8-11
+src/common/core/blacklist/locales/tr.json
+  s_5cc3319640002a::t_889eb4191d1863 116-119
+src/common/core/whitelist/plugin.json
+  s_89dc4da1180a53::t_c21dc5cd485bac 101-109
+src/common/core/blacklist/locales/de.json
+  s_5cc3319640002a::t_889eb4191d1863 30-33
+src/common/core/greylist/README.fr.md
+  s_89dc4da1180a53::t_c21dc5cd485bac 37,138
+src/common/core/whitelist/locales/tr.json
+  s_5cc3319640002a::t_889eb4191d1863 8-11
+src/common/core/blacklist/locales/tw.json
+  s_5cc3319640002a::t_889eb4191d1863 30-33
+src/common/core/blacklist/locales/pl.json
+  s_5cc3319640002a::t_889eb4191d1863 116-119
+src/common/core/blacklist/locales/br.json
+  s_5cc3319640002a::t_889eb4191d1863 30-33
+src/common/core/whitelist/locales/ko.json
+  s_5cc3319640002a::t_889eb4191d1863 14-17
+src/common/core/blacklist/locales/bn.json
+  s_5cc3319640002a::t_889eb4191d1863 30-33
+src/common/core/whitelist/locales/bn.json
+  s_5cc3319640002a::t_889eb4191d1863 14-17
+src/common/core/blacklist/locales/ko.json
+  s_5cc3319640002a::t_889eb4191d1863 30-33
+src/common/core/greylist/plugin.json
+  s_89dc4da1180a53::t_c21dc5cd485bac 101-109
+src/common/core/whitelist/README.md
+  s_61f495b5b52120::t_d035a3358851f8 27-29
+  s_89dc4da1180a53::t_c21dc5cd485bac 37,177
+src/common/core/whitelist/locales/br.json
+  s_5cc3319640002a::t_889eb4191d1863 14-17
+src/common/core/blacklist/locales/fr.json
+  s_5cc3319640002a::t_889eb4191d1863 30-33
+src/common/core/blacklist/locales/it.json
+  s_5cc3319640002a::t_889eb4191d1863 30-33
+src/common/core/blacklist/locales/es.json
+  s_5cc3319640002a::t_889eb4191d1863 30-33
+src/common/core/blacklist/locales/tl.json
+  s_5cc3319640002a::t_889eb4191d1863 116-119
+src/common/core/greylist/locales/tl.json
+  s_5cc3319640002a::t_889eb4191d1863 64-67
+src/common/core/whitelist/README.zh.md
+  s_61f495b5b52120::t_d035a3358851f8 27-29
+  s_89dc4da1180a53::t_c21dc5cd485bac 37,150
+src/common/core/whitelist/locales/pl.json
+  s_5cc3319640002a::t_889eb4191d1863 8-11
+src/ui/app/templates/plugin_bodies/greylist.html
+  s_5cc3319640002a::t_b1e5e48a111a22 109-117
+  s_5cc3319640002a::t_889eb4191d1863 57
+src/common/core/greylist/locales/de.json
+  s_5cc3319640002a::t_889eb4191d1863 14-17
+src/common/core/whitelist/locales/ur.json
+  s_5cc3319640002a::t_889eb4191d1863 14-17
+src/common/core/whitelist/README.es.md
+  s_89dc4da1180a53::t_c21dc5cd485bac 37,172
+  s_61f495b5b52120::t_d035a3358851f8 27-29
+src/common/core/greylist/README.de.md
+  s_89dc4da1180a53::t_c21dc5cd485bac 37,158
+src/common/core/greylist/locales/es.json
+  s_5cc3319640002a::t_889eb4191d1863 14-17
+src/common/core/greylist/locales/pl.json
+  s_5cc3319640002a::t_889eb4191d1863 64-67
+src/common/core/greylist/locales/tw.json
+  s_5cc3319640002a::t_889eb4191d1863 14-17
+src/common/core/whitelist/README.de.md
+  s_61f495b5b52120::t_d035a3358851f8 27-29
+  s_89dc4da1180a53::t_c21dc5cd485bac 37,179
+src/common/core/whitelist/locales/fr.json
+  s_5cc3319640002a::t_889eb4191d1863 14-17
+src/common/core/greylist/locales/fr.json
+  s_5cc3319640002a::t_889eb4191d1863 14-17
+src/common/core/whitelist/locales/hi.json
+  s_5cc3319640002a::t_889eb4191d1863 14-17
+src/ui/app/templates/plugin_bodies/whitelist.html
+  s_5cc3319640002a::t_889eb4191d1863 46
+  s_5cc3319640002a::t_b1e5e48a111a22 75-83
+src/common/core/blacklist/locales/id.json
+  s_5cc3319640002a::t_889eb4191d1863 116-119
+src/common/core/blacklist/ui/actions.py
+  s_0a5aca49955d34::t_be4ca1546673a9 53-60,67-69
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "f786f05c0f8cdd1c8f731dcda60bdda76d1bbbd0",
+  "prompts": {},
+  "sessions": {
+    "s_0a5aca49955d34": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1734bbce-0bd0-4117-afd5-1a2a6777c0a3",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_42203c506c992f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9bd6a7b9-6078-48f2-a009-42667e2f318e",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_5cc3319640002a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1ea66-5985-70e0-95cb-592068c3ddca",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_61f495b5b52120": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8d104522-fe69-43ff-8dc2-86bdbcbe5ee8",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_89dc4da1180a53": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1ea54-697b-7b32-9728-0d5d1308c2fa",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
