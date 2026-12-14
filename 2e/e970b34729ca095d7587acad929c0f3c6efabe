@@ -1,0 +1,69 @@
+tests/unit/common/test_client_hello_hook_lua.py
+  s_42203c506c992f::t_88cdf578fdbb9e 386-387
+src/common/confs/partials/default-server-access-lua.conf
+  s_42203c506c992f::t_812bef83d9a098 19,55,61,71,80,121,134,137,143,145,157,196,202
+tests/unit/common/test_helpers_perf_lua.py
+  s_42203c506c992f::t_fc397d8cd6d42a 1-120
+tests/unit/common/test_utils_ip_is_global_lua.py
+  s_42203c506c992f::t_9b28b56e20b81b 1-85
+tests/unit/common/test_http_phase_lazy_info_lua.py
+  s_42203c506c992f::t_2b62f5c853a86b 1-149
+tests/unit/common/test_api_empty_internalstore_lua.py
+  s_e4dbb3fa080dcb::t_56e6666aa6848b 132-134
+src/common/confs/server-http/header-lua.conf
+  s_42203c506c992f::t_812bef83d9a098 7,20,23,32,53,60,75,79,83
+src/bw/lua/bunkerweb/helpers.lua
+  s_42203c506c992f::t_11223c36a8639f 927-929,931-934
+  s_42203c506c992f::t_05fa261ca33621 1005-1011
+  s_42203c506c992f::t_163606852054c6 948-951
+src/common/core/sessions/sessions.lua
+  s_42203c506c992f::t_ada35bf522d7c9 28-30,34
+  s_42203c506c992f::t_f002cef7e70d99 201-202
+  s_42203c506c992f::t_4be46da4ebb1ef 117-128,130-131
+  s_9a196fc9b4fa83::t_3d998000d4e54f 13,22-24,106-115,183-186
+src/common/confs/partials/default-server-set-lua.conf
+  s_42203c506c992f::t_812bef83d9a098 11,27,33,36,45,64,67,73,75,87,93
+src/common/confs/partials/default-server-header-lua.conf
+  s_42203c506c992f::t_812bef83d9a098 10,25,28,37,52,55,61,63,75,81
+tests/unit/common/test_sessions_randoms_lua.py
+  s_42203c506c992f::t_9bf7d85a4370c5 41-42
+  s_42203c506c992f::t_f3d0f4260b0cda 1-40,43-115
+tests/unit/common/test_detect_dispatch.py
+  s_42203c506c992f::t_97cee47bb06d81 81-82
+tests/unit/common/test_instance_credential_lua.py
+  s_e4dbb3fa080dcb::t_bc260fd336868c 125
+src/common/confs/server-http/set-lua.conf
+  s_42203c506c992f::t_812bef83d9a098 8,47,53,56,65,96,103,118,122,126
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "2ee970b34729ca095d7587acad929c0f3c6efabe",
+  "prompts": {},
+  "sessions": {
+    "s_42203c506c992f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9bd6a7b9-6078-48f2-a009-42667e2f318e",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_9a196fc9b4fa83": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f4efac71-740b-415c-8fc0-7c6da94fe68d",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_e4dbb3fa080dcb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3e3137d3-8cae-46c6-9036-34cd6c968f5f",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
