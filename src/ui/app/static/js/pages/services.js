@@ -1,37 +1,3 @@
-// The New service dialog's server-name check, kept free of the DOM so it can be tested on its own.
-// `names` arrive lower-cased; each one must match the SERVER_NAME setting's own pattern. A name
-// another service already uses is refused from `taken` (every name the page was rendered with) and,
-// for one created since, by the route. Returns the message to show, or "" when the names are fine.
-window.bwServiceNameProblem = function (names, t, taken) {
-  const pattern =
-    /^(?:\b[^\s+\/:A-Z]{1,255}\b|(?:[0-9a-f]{0,4}:){2,7}[0-9a-f]{0,4})$/;
-  if (!names.length) {
-    return t(
-      "services.new.error_empty",
-      "Enter the domain the service answers to.",
-    );
-  }
-  const invalid = names.find(
-    (name) => name.includes("..") || !pattern.test(name),
-  );
-  if (invalid) {
-    return t(
-      "services.new.error_invalid",
-      "{{name}} is not a valid server name, for example app.example.com.",
-      { name: invalid },
-    );
-  }
-  const clash = taken && names.find((name) => taken.has(name));
-  if (clash) {
-    return t(
-      "services.new.error_taken",
-      "{{name}} is already a service. Pick another name.",
-      { name: clash },
-    );
-  }
-  return "";
-};
-
 $(document).ready(function () {
   // Ensure i18next is loaded before using it
   const t =
@@ -137,6 +103,52 @@ $(document).ready(function () {
     );
     return `${link}<small class="text-muted d-block text-truncate" style="max-width: min(16rem, 35vw)" title="${explainer}" data-i18n="service.default_server.explainer">${explainer}</small>`;
   }
+
+  // SV1 links begin
+  // The Upstream and Certificate cells. Which pools and certificates a service has arrives once,
+  // with the page, as one JSON object (`#service_links`): reading them per table draw would put two
+  // whole-fleet reads on every keystroke of the search. The cells are render-only (the table sorts
+  // and filters on the server by the row's own fields) and link to the resource's list page.
+  const upstreamsUrl = ($("#upstreams_url").val() || "/upstreams").replace(
+    /\/$/,
+    "",
+  );
+  const certificatesUrl = (
+    $("#certificates_url").val() || "/certificates"
+  ).replace(/\/$/, "");
+  const serviceLinks = (() => {
+    try {
+      return JSON.parse($("#service_links").val() || "{}");
+    } catch (error) {
+      return {};
+    }
+  })();
+
+  function renderResourceLinks(kind, service) {
+    const items = (serviceLinks[service] || {})[kind] || [];
+    if (!items.length) {
+      return `<span class="cell-mono cell-empty">—</span>`;
+    }
+    const isCertificate = kind === "certificates";
+    const names = items.map((item) => String(item.name));
+    const title = t(
+      isCertificate
+        ? "services.link.open_certificate"
+        : "services.link.open_upstream",
+      isCertificate
+        ? "Open certificate · {{name}}"
+        : "Open upstream · {{name}}",
+      { name: names.join(", ") },
+    );
+    const more =
+      items.length > 1
+        ? ` <span class="svc-resource-more">+${items.length - 1}</span>`
+        : "";
+    return `<a class="svc-resource-link" href="${escapeAttr(isCertificate ? certificatesUrl : upstreamsUrl)}"
+       data-bs-toggle="tooltip" data-bs-placement="bottom"
+       data-bs-original-title="${escapeAttr(title)}">${isCertificate ? '<i class="bx bxs-certification" aria-hidden="true"></i> ' : ""}<span class="svc-resource-name">${escapeAttr(names[0])}</span>${more} <i class="bx bx-link-external" aria-hidden="true"></i></a>`;
+  }
+  // SV1 links end
 
   function renderType(type, name) {
     const draft = type === "draft";
@@ -597,152 +609,6 @@ $(document).ready(function () {
       });
   });
 
-  // "New service" (#services-create-btn) opens #modal-new-service through Bootstrap's data API.
-  // The dialog asks for a server name and a starting template, and posts to the full form's own
-  // route (`/services/new`) as a draft. That route answers with the loading page, whose `next` is
-  // the new service's configuration: kept when "Customize" is ticked, pointed back at this list
-  // otherwise.
-  const $newForm = $("#services-new-form");
-  if ($newForm.length) {
-    const $newName = $("#services-new-name");
-    const $newErr = $("#services-new-name-err");
-    const $newTpl = $("#services-new-template");
-    const $newCustom = $("#services-new-customize");
-    const $newSubmit = $("#services-new-submit");
-    let nameTouched = false;
-
-    const newNames = () =>
-      String($newName.val() || "")
-        .trim()
-        .toLowerCase()
-        .split(/\s+/)
-        .filter(Boolean);
-
-    let takenNames = new Set();
-    try {
-      takenNames = new Set(
-        JSON.parse($("#services-taken-names").text() || "[]").map((name) =>
-          String(name).toLowerCase(),
-        ),
-      );
-    } catch (e) {
-      // The route still refuses a taken name; the dialog just cannot say so before the round trip.
-    }
-
-    const newNameProblem = () =>
-      window.bwServiceNameProblem(newNames(), t, takenNames);
-
-    const checkNewName = () => {
-      const problem = newNameProblem();
-      const shown = nameTouched && $newName.val().trim() ? problem : "";
-      $newErr.text(shown);
-      $newName
-        .toggleClass("is-invalid", Boolean(shown))
-        .attr("aria-invalid", shown ? "true" : "false");
-      $newSubmit.prop("disabled", Boolean(problem));
-      return problem;
-    };
-
-    const syncNewSubmitLabel = () => {
-      const custom = $newCustom.is(":checked");
-      $newSubmit
-        .find("i.bx")
-        .toggleClass("bx-plus", !custom)
-        .toggleClass("bx-slider-alt", custom);
-      $newSubmit
-        .find("span")
-        .last()
-        .text(
-          custom
-            ? t("button.create_and_customize", "Create and customize")
-            : t("button.create", "Create"),
-        );
-    };
-
-    const syncNewTemplate = () => {
-      $("#services-new-template-hint").text(
-        $newTpl.find("option:selected").attr("data-desc") || "",
-      );
-      // No template, nothing to customize.
-      const none = !$newTpl.val();
-      $newCustom.prop("disabled", none);
-      if (none) $newCustom.prop("checked", false);
-      $("#services-new-customize-card").toggleClass("opacity-50", none);
-      syncNewSubmitLabel();
-    };
-
-    $newName.on("input", function () {
-      if ($newName.val().trim().length > 3) nameTouched = true;
-      checkNewName();
-    });
-    $newName.on("blur", function () {
-      nameTouched = true;
-      checkNewName();
-    });
-    $newTpl.on("change", syncNewTemplate);
-    $newCustom.on("change", syncNewSubmitLabel);
-
-    $("#modal-new-service")
-      .on("show.bs.modal", function () {
-        $newForm[0].reset();
-        nameTouched = false;
-        syncNewTemplate();
-        checkNewName();
-      })
-      .on("shown.bs.modal", function () {
-        $newName.trigger("focus");
-      });
-
-    $newForm.on("submit", function (event) {
-      event.preventDefault();
-      nameTouched = true;
-      if (checkNewName()) {
-        $newName.trigger("focus");
-        return;
-      }
-      const form = this;
-      $newName.val(newNames().join(" "));
-      const custom = $newCustom.is(":checked");
-      $newSubmit.prop("disabled", true);
-      fetch(form.action, {
-        method: "POST",
-        body: new FormData(form),
-        credentials: "same-origin",
-        headers: { "X-Requested-With": "XMLHttpRequest" },
-      })
-        .then(async (response) => {
-          if (response.status === 409) {
-            // The route refused the name (created since this page was drawn): say so here, name kept.
-            const body = await response.json().catch(() => ({}));
-            const message =
-              body.message ||
-              t(
-                "services.new.error_taken",
-                "{{name}} is already a service. Pick another name.",
-                { name: newNames().join(" ") },
-              );
-            takenNames = new Set([...takenNames, ...newNames()]);
-            $newErr.text(message);
-            $newName.addClass("is-invalid").attr("aria-invalid", "true");
-            $newSubmit.prop("disabled", false);
-            $newName.trigger("focus");
-            return;
-          }
-          if (!response.ok) {
-            HTMLFormElement.prototype.submit.call(form);
-            return;
-          }
-          // A refusal lands on the list with its flash, which has no `next` to rewrite.
-          const landed = new URL(response.url, window.location.href);
-          if (!custom && landed.searchParams.has("next")) {
-            landed.searchParams.set("next", servicesUrl);
-          }
-          window.location.assign(landed.toString());
-        })
-        .catch(() => HTMLFormElement.prototype.submit.call(form));
-    });
-  }
-
   // "Import services" moved to the page-head band (#services-import-btn); the action
   // itself is unchanged and reused as-is.
   $("#services-import-btn").on("click", function () {
@@ -762,6 +628,10 @@ $(document).ready(function () {
     );
     modalInstance.show();
   });
+  // A service page's Import button lands here with `?import=1`: open the same dialog.
+  if (new URLSearchParams(window.location.search).get("import") === "1") {
+    $("#services-import-btn").trigger("click");
+  }
 
   $.fn.dataTable.ext.buttons.convert_services = {
     action: function (e, dt, node) {
@@ -941,6 +811,18 @@ $(document).ready(function () {
           responsivePriority: 4,
         },
         {
+          // Upstream (9) and Certificate (10): `display` only, like the actions cell.
+          targets: [9, 10],
+          orderable: false,
+          render: (data, type, row, meta) =>
+            type === "display"
+              ? renderResourceLinks(
+                  meta.col === 9 ? "upstreams" : "certificates",
+                  row.name,
+                )
+              : "",
+        },
+        {
           targets: [7, 8],
           render: function (data, type) {
             if (type === "display" || type === "filter") {
@@ -1056,6 +938,8 @@ $(document).ready(function () {
         { data: "template" },
         { data: "creation_date" },
         { data: "last_update" },
+        { data: null, defaultContent: "", orderable: false },
+        { data: null, defaultContent: "", orderable: false },
         { data: null, defaultContent: "", orderable: false },
       ],
       select: {

@@ -9,6 +9,7 @@ from itertools import chain
 from json import dumps, loads
 from os import getenv
 from time import time
+from types import SimpleNamespace
 from typing import Any, Dict, List, Optional, Set, Tuple
 from flask import Blueprint, Response, jsonify, redirect, render_template, request, send_file, url_for
 from flask_login import login_required
@@ -35,6 +36,8 @@ from app.i18n import plugin_text, translated
 from app.models.plugin_activation import is_plugin_active_for_service
 from app.models.secret_settings import redact_secrets, restore_secrets, secret_setting_names
 from app.models.save_scope import control_keys, restore_unowned_settings, templates_unchanged
+from app.models.service_easy import easy_context
+from app.models.service_new import create_service_sequence, finish_tab, layers_in_catalog, parse_request as parse_new_service, wizard_data
 from app.raw_drafts import (
     RAW_DRAFT_SETTINGS,
     RAW_PRESENT_SETTINGS,
@@ -90,6 +93,9 @@ from app.utils import (
 )
 
 services = Blueprint("services", __name__)
+
+# The templates BunkerWeb ships; each has a name and a description in the catalog (`templates.name.<id>`).
+CORE_TEMPLATES = ("low", "medium", "high", "api")
 
 ZIP_ALLOWED_MEMBERS = frozenset({"services_export.env", "configs_export.json"})
 ZIP_MAX_UNCOMPRESSED_BYTES = 20 * 1024 * 1024  # 20 MB aggregate cap guards against zip bombs.
@@ -210,20 +216,10 @@ def services_page():
     except Exception:  # nosec B110 - the page renders without the notice rather than not at all
         single_site = False
 
-    # The New service dialog lists the installed templates beside the core ones. Optional: without
-    # them the dialog still offers the core templates.
-    try:
-        installed_templates = API_CLIENT.get_templates()
-    except (ApiClientError, ApiUnavailableError):
-        installed_templates = {}
-
     return render_template(
         "services.html",
         single_site=single_site,
         services=services_list,
-        templates=installed_templates,
-        # Every name the New service dialog must refuse before the round trip (drafts included).
-        taken_names=sorted(row["id"] for row in services_list if row.get("id")),
         services_with_configs=services_with_configs,
         # Advisory: services that would qualify as `redirect_only` and, once redirect-only billing
         # goes live, stop consuming a PRO slot -- `EXEMPTION_ENABLED` is still False, so today the
@@ -231,6 +227,8 @@ def services_page():
         # redirect-only service is a full service everywhere except that one count (PO ruling
         # 2026-09-10).
         redirect_candidates=_redirect_candidate_names(),
+        # The Upstream and Certificate cells of the list (design SV1), read once with the page.
+        service_links=_service_resource_links(),
     )
 
 
@@ -334,6 +332,53 @@ def _redirect_candidate_names() -> List[str]:
         # cannot be read costs the badges and never the page.
         LOGGER.warning(f"Could not fetch redirect-only candidates: {e}")
         return []
+
+
+# The API clamps a resource list to 500 rows and reports the unpaged `total`.
+_RESOURCE_PAGE = 500
+
+
+def _resource_rows(read, key: str) -> List[Dict[str, Any]]:
+    """Every row of one resource family, paged past the 500-row clamp."""
+    rows: List[Dict[str, Any]] = []
+    offset = 0
+    while True:
+        page = read(offset=offset, limit=_RESOURCE_PAGE)
+        items = page.get(key) or []
+        rows.extend(items)
+        offset += len(items)
+        if not items or offset >= int(page.get("total") or 0):
+            return rows
+
+
+def _service_resource_links() -> Dict[str, Dict[str, List[Dict[str, Any]]]]:
+    """``{service: {"upstreams": [{id, name}], "certificates": [{id, name}]}}`` for the list's two link columns.
+
+    Read ONCE per page load, on the GET, and handed to `services.js` in the document -- never from
+    `/services/fetch`, which the `serverSide` table runs on every draw (see `_redirect_candidate_names`).
+    A family that cannot be read costs its column, never the page.
+    """
+    links: Dict[str, Dict[str, List[Dict[str, Any]]]] = {}
+    families = (
+        ("upstreams", API_CLIENT.get_upstreams, "upstreams", "services"),
+        ("certificates", API_CLIENT.get_certificates, "certificates", "attachments"),
+    )
+    for family, read, rows_key, attached_key in families:
+        try:
+            rows = _resource_rows(read, rows_key)
+        except Exception as e:  # noqa: B902
+            LOGGER.warning(f"Could not fetch the {family} for the services list: {e}")
+            continue
+        for row in rows:
+            for entry in row.get(attached_key) or ():
+                service = entry.get("service_id") if isinstance(entry, dict) else entry
+                if not service:
+                    continue
+                bucket = links.setdefault(str(service), {"upstreams": [], "certificates": []})
+                item = {"id": row.get("id"), "name": row.get("name")}
+                if item not in bucket[family]:
+                    bucket[family].append(item)
+    return links
 
 
 def _service_mode_context(service: str, config: Dict[str, Any]) -> Dict[str, Any]:
@@ -800,6 +845,7 @@ def services_convert():
     def convert_services(services: List[str], convert_to: str):
         wait_applying()
 
+        token = API_CLIENT.get_config_token()
         db_services = API_CLIENT.get_services(with_drafts=True)
         services_to_convert = set()
         non_editable_services = set()
@@ -867,7 +913,7 @@ def services_convert():
             db_config[f"{service}_IS_DRAFT"] = "yes" if convert_to == "draft" else "no"
 
         try:
-            API_CLIENT.save_config(db_config, "ui", changed=True)
+            API_CLIENT.save_config(db_config, "ui", changed=True, config_token=token)
         except Exception as e:
             flash_from_task(DATA, {"content": str(e), "type": "error"})
             DATA.update({"RELOADING": False, "CONFIG_CHANGED": False})
@@ -1038,6 +1084,7 @@ def services_delete():
     def delete_services(services: List[str]):
         wait_applying()
 
+        token = API_CLIENT.get_config_token()
         db_config = BW_CONFIG.get_config(methods=False, with_drafts=True)
         db_services = API_CLIENT.get_services(with_drafts=True)
         all_drafts = True
@@ -1089,6 +1136,21 @@ def services_delete():
             DATA.update({"RELOADING": False, "CONFIG_CHANGED": False})
             return
 
+        db_config["SERVER_NAME"] = " ".join([service["id"] for service in db_services if service["id"] not in services_to_delete])
+        new_env = db_config.copy()
+
+        for setting in db_config:
+            for service in services_to_delete:
+                if setting.startswith(f"{service}_"):
+                    del new_env[setting]
+
+        ret = BW_CONFIG.gen_conf(new_env, [], check_changes=not all_drafts, config_token=token)
+        if isinstance(ret, str):
+            flash_from_task(DATA, {"content": ret, "type": "error"})
+            DATA.update({"RELOADING": False, "CONFIG_CHANGED": False})
+            return
+
+        # After the guarded save, never before: a save refused as stale (another change landed first) must not have deleted anything.
         for service_id in autoconf_drafts_to_delete:
             try:
                 API_CLIENT.delete_service(service_id)
@@ -1103,20 +1165,6 @@ def services_delete():
                 )
                 DATA.update({"RELOADING": False, "CONFIG_CHANGED": False})
                 return
-
-        db_config["SERVER_NAME"] = " ".join([service["id"] for service in db_services if service["id"] not in services_to_delete])
-        new_env = db_config.copy()
-
-        for setting in db_config:
-            for service in services_to_delete:
-                if setting.startswith(f"{service}_"):
-                    del new_env[setting]
-
-        ret = BW_CONFIG.gen_conf(new_env, [], check_changes=not all_drafts)
-        if isinstance(ret, str):
-            flash_from_task(DATA, {"content": ret, "type": "error"})
-            DATA.update({"RELOADING": False, "CONFIG_CHANGED": False})
-            return
         deleted_names = ", ".join(services_to_delete)
         if len(services_to_delete) > 1:
             flash_from_task(
@@ -1193,11 +1241,14 @@ def detach_service_resource(service: str, family: str, resource_id: str, match_p
 @login_required
 def services_resource_detach(service: str):
     family = request.form.get("family", "")
-    resource_id = request.form.get("resource_id", "")
+    # One id per detach button; the redirects card's bulk action posts several, each detached in turn.
+    # The first refusal stops the run and is the one flashed: what was detached before it stays detached.
+    resource_ids = request.form.getlist("resource_id") or [""]
     match_path = request.form.get("match_path", "")
 
     try:
-        detach_service_resource(service, family, resource_id, match_path)
+        for resource_id in resource_ids:
+            detach_service_resource(service, family, resource_id, match_path)
         flash(translated("services.flash.resource_detached", service=service) or f"Detached the {family} from {service}.", "success")
     except PermissionError as exc:
         # The helper raises one of two reasons -- read-only database, or a session without the
@@ -1338,7 +1389,8 @@ def resolve_save_mode(mode: Optional[str], default: str) -> str:
     posted.
 
     Since S3.5 every pane states its own mode, so the fallback is a guard rather than a live
-    path: the pills are LINKS carrying `?mode=raw` / no mode at all (models/mode_pills.html) and
+    path (the Easy pane of a service posts to `?mode=easy` as well, models/service_easy_pane.html,
+    so `easy` is a pane the page renders and the fallback is still never what it posts): the pills are LINKS carrying `?mode=raw` / no mode at all (models/mode_pills.html) and
     the raw editor posts to `window.location.href`. That is not cosmetic. Between T7 and S3.5 no
     code emitted `mode=raw` at all, so a raw save silently ran the `easy` branch -- whose
     re-injection put back every key the raw text no longer contained, making a DELETED LINE a
@@ -1633,10 +1685,12 @@ def update_service(
     *,
     scope: Optional[Set[str]] = None,
     draft_settings: Optional[Dict[str, Optional[bool]]] = None,
+    config_token: Optional[str] = None,
 ):
     """Save one service. ``draft_settings`` is the RAW editor's setting-draft map, keyed
     ``<service>_<KEY>`` under the name this save leaves the service with (app/raw_drafts.py), and
-    None for every other pane."""
+    None for every other pane. ``config_token`` is the ``get_config_token()`` the route read before its
+    first query: the save is refused when another change landed since."""
     wait_applying()
 
     # Drafts a non-RAW clone carries over as drafts; keyed bare until the new name is known.
@@ -1999,7 +2053,12 @@ def update_service(
     if service == "new":
         old_server_name = variables["SERVER_NAME"]
         operation, error = BW_CONFIG.new_service(
-            variables, is_draft=is_draft, override_method=override_method, file_name_map=file_setting_names, draft_settings=draft_settings
+            variables,
+            is_draft=is_draft,
+            override_method=override_method,
+            file_name_map=file_setting_names,
+            draft_settings=draft_settings,
+            config_token=config_token,
         )
     else:
         operation, error = BW_CONFIG.edit_service(
@@ -2010,6 +2069,7 @@ def update_service(
             override_method=override_method,
             file_name_map=file_setting_names,
             draft_settings=draft_settings,
+            config_token=config_token,
         )
 
     # Save custom configs after the service edit so the new service id exists. A rename that the
@@ -2280,9 +2340,144 @@ def service_header_context(service: str, rows: List[Dict[str, Any]], db_config: 
     }
 
 
+def draft_service_names(rows: List[Dict[str, Any]]) -> List[str]:
+    """The ids of the services the list reports as drafts, for the header's service picker."""
+    if not isinstance(rows, list):
+        return []
+    return sorted(str(row["id"]) for row in rows if isinstance(row, dict) and row.get("id") and row.get("is_draft"))
+
+
+def _core_template_text(template_id: str, kind: str, fallback: str) -> str:
+    return translated(f"templates.name.{template_id}" if kind == "name" else f"services.new.template_desc.{template_id}") or fallback
+
+
+def render_service_new():
+    """GET /services/new: the wizard. Everything it offers is read here, once; a list the API cannot give is named, not shown empty."""
+    unavailable: List[str] = []
+
+    def read(family: str, getter, *args, **kwargs):
+        try:
+            return getter(*args, **kwargs)
+        except (ApiClientError, ApiUnavailableError):
+            unavailable.append(family)
+            return None
+
+    catalog = read("templates", API_CLIENT.get_templates) or {}
+    upstream_rows = read("upstreams", API_CLIENT.get_upstreams, limit=500)
+    redirect_rows = read("redirects", API_CLIENT.get_redirects, limit=500)
+    certificate_rows = read("certificates", API_CLIENT.get_certificates, limit=500)
+    service_rows = read("services", API_CLIENT.get_services, with_drafts=True) or []
+
+    def name_of(template_id: str, data: Dict[str, Any]) -> str:
+        if template_id in CORE_TEMPLATES:
+            return _core_template_text(template_id, "name", template_id)
+        return str(data.get("name") or template_id)
+
+    def desc_of(template_id: str, data: Dict[str, Any]) -> str:
+        if template_id in CORE_TEMPLATES:
+            return _core_template_text(template_id, "desc", "")
+        return "" if not data.get("plugin_id") else str(plugin_text(data["plugin_id"], f"templates.{template_id}.name", data.get("name") or ""))
+
+    # "Use template" on the templates page, and a link with ?template=a b: the first layer(s), shown and removable. Never a layer nobody saw.
+    start = layers_in_catalog(" ".join(request.args.getlist("template")), catalog)
+    return render_template(
+        "service_new.html",
+        wizard=wizard_data(
+            templates=catalog,
+            upstreams=upstream_rows,
+            redirects=redirect_rows,
+            certificates=certificate_rows,
+            taken=[row["id"] for row in service_rows if isinstance(row, dict) and row.get("id")],
+            start_layers=start,
+            name_of=name_of,
+            desc_of=desc_of,
+            unavailable=unavailable,
+        ),
+    )
+
+
+def _pem_refusal_of(certificate: bytes, private_key: bytes) -> str:
+    from app.routes.certificates import _pem_refusal
+
+    return _pem_refusal(
+        SimpleNamespace(stream=BytesIO(certificate), filename="certificate.pem"), SimpleNamespace(stream=BytesIO(private_key), filename="private-key.pem")
+    )
+
+
+def _lands_in_easy(layers: List[str]) -> bool:
+    """Would the page of a service with these layers open in Easy? Asked of the same function that decides it there."""
+    if not layers:
+        return False
+    try:
+        templates = API_CLIENT.get_templates()
+        settings = BW_CONFIG.get_plugins_settings()
+        return bool(
+            easy_context(
+                {"USE_TEMPLATE": {"value": " ".join(layers), "method": "ui"}},
+                templates,
+                settings,
+                skip=get_blacklisted_settings() | set(control_keys()),
+            )["available"]
+        )
+    except Exception as e:  # noqa: B902 -- Easy is the nicer landing, Compose is always right
+        LOGGER.warning(f"Could not tell whether the new service opens in Easy: {e}")
+        return False
+
+
+@services.route("/services/new/create", methods=["POST"])
+@login_required
+@cors_required
+def services_new_create():
+    """The wizard's create call: the sequence of models/service_new.py, answered as JSON the page words.
+
+    200 with ``outcome`` complete or partial (the draft exists), 4xx/5xx with ``outcome: none`` (nothing was created).
+    """
+
+    def refused(code: str, message: str, status: int):
+        return jsonify({"outcome": "none", "refusal": code, "message": message}), status
+
+    if API_CLIENT.readonly:
+        return refused("readonly", translated("flash.database_read_only_mode") or "Database is in read-only mode", 403)
+    if is_readonly_request(API_CLIENT.readonly):
+        return refused("readonly", translated("flash.do_not_have_write_permission") or "You do not have the write permission", 403)
+
+    parsed, problem = parse_new_service(request.get_json(silent=True))
+    if parsed is None:
+        return refused("invalid", problem, 400)
+    if any(is_default_server(name) for name in parsed["names"]):
+        return refused(
+            "invalid", translated("services.flash.default_server_reserved", default_server_id=DEFAULT_SERVER_ID) or DEFAULT_SERVER_RESERVED_MESSAGE, 400
+        )
+
+    result = create_service_sequence(API_CLIENT, parsed, pem_refusal=_pem_refusal_of)
+    if result["outcome"] == "none":
+        status = {"stale": 409, "invalid": 400, "api": 400, "unavailable": 503}.get(result["refusal"], 400)
+        return jsonify(result), status
+
+    # The service exists: where to go. Complete: its page, in Easy when the layers have steps (Compose otherwise), with `created=1`
+    # so the page says it is a draft and where "Put online" is. Partial: the tab that finishes the first step left undone.
+    service = result["service"]
+    if result["outcome"] == "complete":
+        arguments = {"created": 1}
+        if _lands_in_easy(parsed["templates"]):
+            arguments["mode"] = "easy"
+        result["next"] = url_for("services.services_service_page", service=service, **arguments)
+    else:
+        tab = finish_tab(result["todo"])
+        result["next"] = url_for("services.services_service_page", service=service, created=1) + (f"#{tab}" if tab else "")
+    return jsonify(result)
+
+
 @services.route("/services/<string:service>", methods=["GET", "POST"])
 @login_required
 def services_service_page(service: str):
+    token = None
+    if request.method == "POST":
+        # Before the first query of the save, so a change that lands while this one is prepared makes the save refuse instead of being overwritten.
+        try:
+            token = API_CLIENT.get_config_token()
+        except (ApiClientError, ApiUnavailableError):
+            return handle_error(translated("services.flash.could_not_fetch_services_configuration") or "Could not fetch services configuration.", "services")
     try:
         services = BW_CONFIG.get_config(global_only=True, methods=False, with_drafts=True, filtered_settings=("SERVER_NAME",))["SERVER_NAME"].split()
     except Exception:
@@ -2490,7 +2685,9 @@ def services_service_page(service: str):
                 return handle_error(refusal, "services")
 
         DATA.update({"RELOADING": True, "LAST_RELOAD": time(), "CONFIG_CHANGED": True})
-        _submit_service_task(update_service, service, variables.copy(), is_draft, mode, clone, file_setting_names, scope=scope, draft_settings=draft_settings)
+        _submit_service_task(
+            update_service, service, variables.copy(), is_draft, mode, clone, file_setting_names, scope=scope, draft_settings=draft_settings, config_token=token
+        )
 
         new_service = False
         if service == "new":
@@ -2533,6 +2730,10 @@ def services_service_page(service: str):
                 or f"{'Creating' if new_service else 'Saving'} configuration for {'draft ' if is_draft else ''}service {service}",
             )
         )
+
+    # A new service is a four-step page (models/service_new.py); only a clone still opens the compose form.
+    if service == "new" and not request.args.get("clone"):
+        return render_service_new()
 
     # Compose is this page's default pane since S3.4's chrome slice. The SAVE default stays
     # `easy` on purpose -- see resolve_save_mode.
@@ -2635,6 +2836,24 @@ def services_service_page(service: str):
     service_id = "" if service == "new" else service
     default_server = _reserved_default_server(service_id)
 
+    # Easy mode (models/service_easy.py): the steps of the service's templates. None where there is nothing to guide: a
+    # new service has no layers yet and the reserved default server has no templates. An Easy URL that cannot be served
+    # opens Compose, with the reason shown next to the pill.
+    easy = None
+    if service_id and not default_server:
+        try:
+            easy = easy_context(
+                redact_secrets(db_config, secret_setting_names(BW_CONFIG.get_plugins_settings())),
+                db_templates,
+                BW_CONFIG.get_plugins_settings(),
+                skip=get_blacklisted_settings() | set(control_keys()),
+                read_only=is_readonly_request(API_CLIENT.readonly),
+            )
+        except Exception as e:  # noqa: B902 -- the mode is optional, the page is not
+            LOGGER.warning(f"Could not build the Easy mode of {service_id}: {e}")
+    if mode == "easy" and not (easy and easy["available"]):
+        mode = "compose"
+
     # Header card: the services list's own row for this service (status, mode, method, last update).
     try:
         service_list_rows = API_CLIENT.get_services(with_drafts=True) if service_id else []
@@ -2661,6 +2880,8 @@ def services_service_page(service: str):
         configs=db_custom_configs,
         clone=clone,
         mode=mode,
+        easy=easy,
+        just_created=request.args.get("created") == "1",
         type=search_type,
         current_template=template,
         attachments=attachments,
@@ -2692,6 +2913,8 @@ def services_service_page(service: str):
         default_server=default_server,
         allowed_plugins=DEFAULT_SERVER_PLUGINS if default_server else None,
         service_header=service_header_context(service_id, service_list_rows, db_config),
+        # The picker marks these as drafts; same rows as the header card, nothing extra is fetched.
+        service_draft_names=draft_service_names(service_list_rows),
         # The header's service picker navigates between services; on /services/new the same list
         # lets the browser refuse a taken name before the form is sent.
         service_names=sorted(services),

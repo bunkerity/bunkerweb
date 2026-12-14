@@ -20,6 +20,9 @@
     <link rel="stylesheet"
           href="{{ url_for('static', filename=rtl_sheet('libs/datatables/datatables.min.css')) }}"
           nonce="{{ style_nonce }}" />
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/pages/services.css') }}"
+          nonce="{{ style_nonce }}" />
 {% endblock %}
 {% block content %}
     <!-- Content -->
@@ -28,10 +31,15 @@
                       breadcrumb=[("Overview", "navigation.overview", none),
                                   ("Services", "navigation.services", none)]) %}
         <div{% if is_readonly %} data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-original-title="{{ _('tooltip.disabled_readonly' if user_readonly else 'tooltip.disabled_db_readonly') }}"{% endif %}>
-            {{ button(id="services-import-btn", label="Import services", i18n_key="button.import_services", size="sm", icon="bx-import", variant="outline-primary", disabled=is_readonly) }}
+            {{ button(id="services-import-btn", label="Import services", i18n_key="button.import_services", size="sm", icon="bx-import", variant="light", disabled=is_readonly) }}
         </div>
         <div{% if is_readonly %} data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-original-title="{{ _('tooltip.disabled_readonly' if user_readonly else 'tooltip.disabled_db_readonly') }}"{% endif %}>
-            {{ button(id="services-create-btn", label="Create service", i18n_key="button.create_service", size="sm", icon="bx-plus", tag="a", href=url_for('services.services_service_page', service='new'), disabled=is_readonly) }}
+            {# New service is a page of four steps (service_new.html). #}
+            {% if is_readonly %}
+                {{ button(id="services-create-btn", label="New service", i18n_key="button.new_service", size="sm", icon="bx-plus", disabled=true) }}
+            {% else %}
+                {{ button(id="services-create-btn", label="New service", i18n_key="button.new_service", size="sm", icon="bx-plus", tag="a", href=url_for("services.services_service_page", service="new")) }}
+            {% endif %}
         </div>
     {% endcall %}
     {# Single-site: the reserved `default-server` row is not seeded and the API hides it, so the
@@ -76,6 +84,14 @@
         {# The template column links here; the JS renderer needs the blueprint's base URL for the
            same reason the services one does. #}
         <input type="hidden" id="templates_url" value="{{ url_for('templates') }}" />
+        {# The Upstream and Certificate cells (services.js) link to those pages and read which resources each
+           service has from this one JSON object, read once with the page and not per table draw. The attribute
+           is single-quoted: tojson escapes the single quote, the double quotes are the JSON's own. #}
+        <input type="hidden" id="upstreams_url" value="{{ url_for('upstreams.upstreams_page') }}" />
+        <input type="hidden" id="certificates_url" value="{{ url_for('certificates') }}" />
+        <input type="hidden"
+               id="service_links"
+               value='{{ (service_links or {}) | tojson }}' />
         {# Which services would qualify as redirect-only, read ONCE here rather than on every table
            draw: the audit is a whole-fleet read and `/services/fetch` runs per keystroke. Same
            space-separated shape as `services_with_configs` above -- a service id cannot contain a
@@ -99,8 +115,8 @@
                     </th>
                     <th data-bs-toggle="tooltip"
                         data-bs-placement="bottom"
-                        data-bs-original-title="{{ _("tooltip.table.services.type") }}">
-                        <span>{{ _("table.header.type") }}</span>
+                        data-bs-original-title="{{ _("tooltip.table.services.status") }}">
+                        <span>{{ _("table.header.status") }}</span>
                     </th>
                     <th data-bs-toggle="tooltip"
                         data-bs-placement="bottom"
@@ -126,6 +142,16 @@
                         data-bs-placement="bottom"
                         data-bs-original-title="{{ _("tooltip.table.services.last_update") }}">
                         <span>{{ _("table.header.last_update") }}</span>
+                    </th>
+                    <th data-bs-toggle="tooltip"
+                        data-bs-placement="bottom"
+                        data-bs-original-title="{{ _("tooltip.table.services.upstream") }}">
+                        <span>{{ _("table.header.upstream") }}</span>
+                    </th>
+                    <th data-bs-toggle="tooltip"
+                        data-bs-placement="bottom"
+                        data-bs-original-title="{{ _("tooltip.table.services.certificate") }}">
+                        <span>{{ _("table.header.certificate") }}</span>
                     </th>
                     <th class="actions-col"
                         data-bs-toggle="tooltip"

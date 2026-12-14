@@ -1,0 +1,32 @@
+/* Services list (wave 29, DB-04A). Logical properties only: this sheet has no right-to-left twin. */
+
+/* Upstream and Certificate cells: a link to the resource's list page, the first name, "+N" for the rest. */
+.svc-resource-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  max-inline-size: 16rem;
+  color: var(--bs-link-color, var(--bs-primary));
+  text-decoration: none;
+}
+
+.svc-resource-link:hover,
+.svc-resource-link:focus-visible {
+  text-decoration: underline;
+}
+
+.svc-resource-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-family: var(--font-mono, var(--bs-font-monospace));
+  font-size: 0.875em;
+}
+
+.svc-resource-more {
+  flex: none;
+  padding-inline: 0.375rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bw-fg-2, currentColor) 15%, transparent);
+  font-size: 0.75rem;
+  font-weight: 600;
+}

@@ -1,0 +1,321 @@
+{% extends "dashboard.html" %}
+{% from "components/button.html" import button %}
+{% from "components/alert.html" import alert %}
+{% from "components/page-head.html" import page_head %}
+{# New service: a page of four steps (Service, Templates, Certificate, Review), not a dialog. The service is always created as a
+   draft, no template is applied that is not in the Templates list, and there is no free-text upstream: an existing upstream
+   is picked, or none. The markup below is the frame and the static copy; the choices (upstreams, redirects, templates,
+   certificates) arrive as JSON in #sn-data and static/js/pages/service-new.js writes them with textContent only.
+   Creation is a sequence of API calls with a written failure rule: models/service_new.py. #}
+{% block page_head %}{% endblock %}
+{% block head %}
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/pages/service-new.css') }}"
+          nonce="{{ style_nonce }}" />
+{% endblock %}
+{% block content %}
+    <!-- Content -->
+    {% set steps = [("service", "bx-server"), ("templates", "bx-layer"), ("certificate", "bx-lock-alt"), ("review", "bx-check-shield")] %}
+    {% call page_head(title="New service", title_i18n="button.new_service",
+                      breadcrumb=[("Overview", "navigation.overview", none),
+                                  ("Services", "navigation.services", url_for("services.services_page")),
+                                  ("New service", "button.new_service", none)]) %}
+        {{ button(label="Cancel", i18n_key="button.cancel", variant="outline-secondary", size="sm", tag="a", href=url_for("services.services_page"), id="sn-cancel") }}
+    {% endcall %}
+    {% if is_readonly %}
+        {% call alert(variant="warning", icon="bx-lock-alt", classes="mb-3") %}
+            {{ _("tooltip.disabled_readonly" if user_readonly else "tooltip.disabled_db_readonly") }}
+        {% endcall %}
+    {% endif %}
+    <div class="sn"
+         id="sn-root"
+         data-create-url="{{ url_for('services.services_new_create') }}"
+         data-services-url="{{ url_for('services.services_page') }}"
+         data-readonly="{{ 'yes' if is_readonly else 'no' }}">
+        <p class="sn-lead">{{ _("services.wizard.lead") }}</p>
+        <ol class="sn-steps" id="sn-steps" aria-label="{{ _('services.wizard.steps_label') }}">
+            {% for key, icon in steps %}
+                <li class="sn-step-item">
+                    <button type="button"
+                            class="sn-step{% if loop.first %} active{% endif %}"
+                            id="sn-step-{{ key }}"
+                            data-sn-go="{{ key }}"
+                            {% if loop.first %}aria-current="step"{% endif %}>
+                        <span class="sn-step-num" aria-hidden="true">{{ loop.index }}</span>
+                        <span class="sn-step-meta">
+                            <span class="sn-step-title">{{ _("services.wizard.step." ~ key) }}</span>
+                            <span class="sn-step-sub" data-sn-sub="{{ key }}">{{ _("services.wizard.sub." ~ key) }}</span>
+                        </span>
+                        <span class="sn-step-err bx bx-error-circle"
+                              role="img"
+                              aria-label="{{ _('services.wizard.step_needs_attention') }}"
+                              hidden></span>
+                    </button>
+                </li>
+            {% endfor %}
+        </ol>
+        <div class="visually-hidden" id="sn-live" role="status" aria-live="polite"></div>
+        {# The outcome of a create that failed or was left half-made. Filled by the script; focus moves here. #}
+        <div class="sn-result" id="sn-result" tabindex="-1" hidden></div>
+        <form id="sn-form" novalidate autocomplete="off">
+            <fieldset class="sn-fieldset" id="sn-fieldset" {% if is_readonly %}disabled{% endif %}>
+                <legend class="visually-hidden">{{ _("button.new_service") }}</legend>
+                <!-- Step 1: Service -->
+                <section class="sn-panel" data-sn-panel="service" aria-labelledby="sn-h-service">
+                    <div class="sn-panel-head">
+                        <h2 id="sn-h-service">{{ _("services.wizard.step.service") }}</h2>
+                        <p>{{ _("services.wizard.service.lead") }}</p>
+                    </div>
+                    <div class="card">
+                        <div class="card-body sn-form">
+                            <div class="sn-field">
+                                <label class="form-label" for="sn-names">
+                                    {{ _("form.label.server_name") }} <span class="text-danger" aria-hidden="true">*</span>
+                                </label>
+                                <input class="form-control font-monospace"
+                                       id="sn-names"
+                                       type="text"
+                                       placeholder="app.example.com"
+                                       autocomplete="off"
+                                       spellcheck="false"
+                                       required
+                                       aria-required="true"
+                                       aria-describedby="sn-names-hint sn-names-err" />
+                                <div class="form-text" id="sn-names-hint">{{ _("services.new.name_hint") }}</div>
+                                <div class="invalid-feedback d-block" id="sn-names-err" aria-live="polite"></div>
+                            </div>
+                            <fieldset class="sn-field sn-group" aria-describedby="sn-up-help">
+                                <legend class="form-label">{{ _("services.wizard.upstream.legend") }}</legend>
+                                <p class="form-text" id="sn-up-help">
+                                    {{ _("services.wizard.upstream.help") }}
+                                    <a href="{{ url_for('upstreams.upstreams_page') }}">{{ _("services.wizard.upstream.manage") }}</a>
+                                </p>
+                                <div class="sn-find" id="sn-up-find" hidden>
+                                    <label class="visually-hidden" for="sn-up-search">{{ _("services.wizard.upstream.search") }}</label>
+                                    <input class="form-control form-control-sm"
+                                           id="sn-up-search"
+                                           type="search"
+                                           placeholder="{{ _('services.wizard.upstream.search') }}"
+                                           autocomplete="off" />
+                                </div>
+                                <div class="sn-options" id="sn-up-list" role="radiogroup" aria-label="{{ _('services.wizard.upstream.legend') }}"></div>
+                                <p class="sn-note" id="sn-up-unavailable" hidden>{{ _("services.wizard.list_unavailable") }}</p>
+                            </fieldset>
+                            <fieldset class="sn-field sn-group" aria-describedby="sn-rd-help">
+                                <legend class="form-label">{{ _("services.wizard.redirect.legend") }}</legend>
+                                <p class="form-text" id="sn-rd-help">
+                                    {{ _("services.wizard.redirect.help") }}
+                                    <a href="{{ url_for('redirects.redirects_page') }}">{{ _("services.wizard.redirect.manage") }}</a>
+                                </p>
+                                <div class="sn-find" id="sn-rd-find" hidden>
+                                    <label class="visually-hidden" for="sn-rd-search">{{ _("services.wizard.redirect.search") }}</label>
+                                    <input class="form-control form-control-sm"
+                                           id="sn-rd-search"
+                                           type="search"
+                                           placeholder="{{ _('services.wizard.redirect.search') }}"
+                                           autocomplete="off" />
+                                </div>
+                                <div class="sn-options" id="sn-rd-list" role="group" aria-label="{{ _('services.wizard.redirect.legend') }}"></div>
+                                <p class="sn-note" id="sn-rd-unavailable" hidden>{{ _("services.wizard.list_unavailable") }}</p>
+                            </fieldset>
+                            {# Neither is valid: a static site, local files or PHP need no upstream. The shipped wording, said while nothing is picked. #}
+                            <p class="sn-hint" id="sn-local-hint">
+                                <i class="bx bx-folder-open" aria-hidden="true"></i>
+                                <span>{{ _("service.config.attach.empty.upstream") }}</span>
+                            </p>
+                        </div>
+                    </div>
+                </section>
+                <!-- Step 2: Templates -->
+                <section class="sn-panel" data-sn-panel="templates" aria-labelledby="sn-h-templates" hidden>
+                    <div class="sn-panel-head">
+                        <h2 id="sn-h-templates">{{ _("services.wizard.step.templates") }}</h2>
+                        <p>{{ _("services.wizard.templates.lead") }}</p>
+                    </div>
+                    <div class="card">
+                        <div class="card-body">
+                            <p class="sn-end">
+                                <i class="bx bx-cube" aria-hidden="true"></i>
+                                <span>{{ _("services.wizard.templates.base") }}</span>
+                            </p>
+                            <ol class="sn-layers" id="sn-layers" aria-label="{{ _('services.wizard.templates.layers_label') }}"></ol>
+                            <p class="sn-empty" id="sn-layers-empty">{{ _("services.wizard.templates.empty") }}</p>
+                            <p class="sn-end">
+                                <i class="bx bx-user-check" aria-hidden="true"></i>
+                                <span>{{ _("services.wizard.templates.own") }}</span>
+                            </p>
+                            <div class="sn-suggest" id="sn-suggest" hidden>
+                                <span>{{ _("services.wizard.templates.suggest") }}</span>
+                                <button type="button" class="btn btn-light btn-sm" id="sn-suggest-use"></button>
+                            </div>
+                            <div class="sn-add">
+                                <button type="button"
+                                        class="btn btn-outline-primary"
+                                        id="sn-add-layer"
+                                        aria-expanded="false"
+                                        aria-controls="sn-pick">
+                                    <i class="bx bx-plus" aria-hidden="true"></i> {{ _("services.wizard.templates.add") }}
+                                </button>
+                            </div>
+                            <div class="sn-pick" id="sn-pick" hidden>
+                                <div class="sn-find" id="sn-pick-find" hidden>
+                                    <label class="visually-hidden" for="sn-pick-search">{{ _("services.wizard.templates.search") }}</label>
+                                    <input class="form-control form-control-sm"
+                                           id="sn-pick-search"
+                                           type="search"
+                                           placeholder="{{ _('services.wizard.templates.search') }}"
+                                           autocomplete="off" />
+                                </div>
+                                <ul class="sn-pick-list" id="sn-pick-list" aria-label="{{ _('services.wizard.templates.available_label') }}"></ul>
+                                <p class="sn-note" id="sn-pick-empty" hidden>{{ _("services.wizard.templates.none_available") }}</p>
+                            </div>
+                            <p class="sn-note" id="sn-tpl-unavailable" hidden>{{ _("services.wizard.list_unavailable") }}</p>
+                        </div>
+                    </div>
+                </section>
+                <!-- Step 3: Certificate -->
+                <section class="sn-panel" data-sn-panel="certificate" aria-labelledby="sn-h-certificate" hidden>
+                    <div class="sn-panel-head">
+                        <h2 id="sn-h-certificate">{{ _("services.wizard.step.certificate") }}</h2>
+                        <p>{{ _("services.wizard.cert.lead") }}</p>
+                    </div>
+                    <div class="sn-seg" role="radiogroup" aria-label="{{ _('services.wizard.cert.choice') }}" id="sn-cert-seg">
+                        {% for mode, icon in [("existing", "bx-link"), ("auto", "bx-certification"), ("custom", "bx-upload"), ("none", "bx-lock-open-alt")] %}
+                            <label class="sn-seg-opt" for="sn-cert-{{ mode }}">
+                                <input type="radio"
+                                       class="sn-seg-input"
+                                       name="sn-cert-mode"
+                                       id="sn-cert-{{ mode }}"
+                                       value="{{ mode }}"
+                                       {% if mode == "none" %}checked{% endif %} />
+                                <span class="sn-seg-face"><i class="bx {{ icon }}" aria-hidden="true"></i> {{ _("services.wizard.cert." ~ mode) }}</span>
+                            </label>
+                        {% endfor %}
+                    </div>
+                    <div class="card">
+                        <div class="card-body">
+                            <p class="sn-cert-desc" id="sn-cert-desc" aria-live="polite"></p>
+                            <div class="sn-cert-panel" data-sn-cert-panel="existing" hidden>
+                                <div class="sn-suggest" id="sn-cert-suggest" hidden>
+                                    <span id="sn-cert-suggest-text"></span>
+                                    <button type="button" class="btn btn-light btn-sm" id="sn-cert-suggest-use">
+                                        <i class="bx bx-link" aria-hidden="true"></i> {{ _("services.wizard.cert.suggest_use") }}
+                                    </button>
+                                </div>
+                                <div class="sn-field">
+                                    <label class="form-label" for="sn-cert-pick">
+                                        {{ _("services.wizard.cert.pick") }} <span class="text-danger" aria-hidden="true">*</span>
+                                    </label>
+                                    <select class="form-select" id="sn-cert-pick" aria-describedby="sn-cert-err"></select>
+                                    <div class="invalid-feedback d-block" id="sn-cert-err" aria-live="polite"></div>
+                                    <p class="sn-note" id="sn-cert-none-exist" hidden>{{ _("services.wizard.cert.none_exist") }}</p>
+                                </div>
+                                <div class="sn-cert-sum" id="sn-cert-sum" aria-live="polite"></div>
+                            </div>
+                            <div class="sn-cert-panel" data-sn-cert-panel="auto" hidden>
+                                <div class="sn-field">
+                                    <span class="form-label" id="sn-ca-label">{{ _("services.wizard.cert.ca") }}</span>
+                                    <div class="sn-radios" role="radiogroup" aria-labelledby="sn-ca-label">
+                                        <label class="form-check">
+                                            <input class="form-check-input" type="radio" name="sn-ca" id="sn-ca-letsencrypt" value="letsencrypt" checked />
+                                            <span class="form-check-label">{{ _("services.wizard.cert.ca_letsencrypt") }}</span>
+                                        </label>
+                                        <label class="form-check">
+                                            <input class="form-check-input" type="radio" name="sn-ca" id="sn-ca-zerossl" value="zerossl" />
+                                            <span class="form-check-label">{{ _("services.wizard.cert.ca_zerossl") }}</span>
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="form-check sn-staging" id="sn-staging-row">
+                                    <input class="form-check-input" type="checkbox" id="sn-staging" aria-describedby="sn-staging-desc" />
+                                    <label class="form-check-label" for="sn-staging">{{ _("services.wizard.cert.staging") }}</label>
+                                    <div class="form-text" id="sn-staging-desc">{{ _("services.wizard.cert.staging_desc") }}</div>
+                                </div>
+                                <p class="sn-hint">
+                                    <i class="bx bx-info-circle" aria-hidden="true"></i>
+                                    <span id="sn-auto-note"></span>
+                                </p>
+                            </div>
+                            <div class="sn-cert-panel" data-sn-cert-panel="custom" hidden>
+                                <div class="sn-field">
+                                    <label class="form-label" for="sn-cname">
+                                        {{ _("services.wizard.cert.name") }} <span class="text-danger" aria-hidden="true">*</span>
+                                    </label>
+                                    <input class="form-control" id="sn-cname" type="text" autocomplete="off" spellcheck="false" maxlength="256" aria-describedby="sn-cname-hint sn-cname-err" />
+                                    <div class="form-text" id="sn-cname-hint">{{ _("services.wizard.cert.name_hint") }}</div>
+                                    <div class="invalid-feedback d-block" id="sn-cname-err" aria-live="polite"></div>
+                                </div>
+                                <div class="sn-pem-grid">
+                                    <div class="sn-field">
+                                        <label class="form-label" for="sn-pem">
+                                            {{ _("services.wizard.cert.pem") }} <span class="text-danger" aria-hidden="true">*</span>
+                                        </label>
+                                        <textarea class="form-control font-monospace" id="sn-pem" rows="7" spellcheck="false" placeholder="-----BEGIN CERTIFICATE-----" aria-describedby="sn-pem-hint sn-pem-err"></textarea>
+                                        <div class="form-text" id="sn-pem-hint">{{ _("services.wizard.cert.pem_hint") }}</div>
+                                        <label class="btn btn-light btn-sm sn-file" for="sn-pem-file">
+                                            <i class="bx bx-folder-open" aria-hidden="true"></i> {{ _("services.wizard.cert.file") }}
+                                        </label>
+                                        <input class="visually-hidden" id="sn-pem-file" type="file" accept=".pem,.crt,.cer" data-sn-file="sn-pem" />
+                                        <div class="invalid-feedback d-block" id="sn-pem-err" aria-live="polite"></div>
+                                    </div>
+                                    <div class="sn-field">
+                                        <label class="form-label" for="sn-key">
+                                            {{ _("services.wizard.cert.key") }} <span class="text-danger" aria-hidden="true">*</span>
+                                        </label>
+                                        <textarea class="form-control font-monospace" id="sn-key" rows="7" spellcheck="false" placeholder="-----BEGIN PRIVATE KEY-----" aria-describedby="sn-key-hint sn-key-err"></textarea>
+                                        <div class="form-text" id="sn-key-hint">{{ _("services.wizard.cert.key_hint") }}</div>
+                                        <label class="btn btn-light btn-sm sn-file" for="sn-key-file">
+                                            <i class="bx bx-folder-open" aria-hidden="true"></i> {{ _("services.wizard.cert.file") }}
+                                        </label>
+                                        <input class="visually-hidden" id="sn-key-file" type="file" accept=".pem,.key" data-sn-file="sn-key" />
+                                        <div class="invalid-feedback d-block" id="sn-key-err" aria-live="polite"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                <!-- Step 4: Review -->
+                <section class="sn-panel" data-sn-panel="review" aria-labelledby="sn-h-review" hidden>
+                    <div class="sn-panel-head">
+                        <h2 id="sn-h-review">{{ _("services.wizard.step.review") }}</h2>
+                        <p>{{ _("services.wizard.review.lead") }}</p>
+                    </div>
+                    {{ alert(message="The service is created as a draft: it receives no traffic until you put it online.", message_key="services.new.draft_note", variant="info", icon="bx-info-circle", role="note", classes="mb-3") }}
+                    <div class="card">
+                        <div class="card-body">
+                            <dl class="sn-review" id="sn-review"></dl>
+                        </div>
+                    </div>
+                    <p class="sn-hint" id="sn-review-next">
+                        <i class="bx bx-right-arrow-alt" aria-hidden="true"></i>
+                        <span></span>
+                    </p>
+                </section>
+            </fieldset>
+            <div class="sn-actions">
+                <button type="button" class="btn btn-outline-primary" id="sn-prev">
+                    <i class="bx bx-chevron-left" aria-hidden="true"></i> {{ _("step.previous") }}
+                </button>
+                <button type="button" class="btn btn-primary" id="sn-next">
+                    {{ _("step.next") }} <i class="bx bx-chevron-right" aria-hidden="true"></i>
+                </button>
+                <button type="submit"
+                        class="btn btn-primary"
+                        id="sn-create"
+                        hidden
+                        {% if is_readonly %}disabled{% endif %}>
+                    <i class="bx bx-save" aria-hidden="true"></i> <span>{{ _("services.wizard.actions.create") }}</span>
+                </button>
+            </div>
+            <input type="hidden" id="sn-csrf" value="{{ csrf_token() }}" />
+        </form>
+    </div>
+    <script type="application/json" id="sn-data">{{ wizard | tojson }}</script>
+    <!-- / Content -->
+{% endblock %}
+{% block scripts %}
+    <script src="{{ url_for('static', filename='js/pages/service-new.js') }}"
+            nonce="{{ script_nonce }}"
+            defer></script>
+{% endblock %}

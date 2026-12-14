@@ -482,6 +482,7 @@ NOT_COVERABLE = {
     ("global_settings", "global_settings.html"): "`config` is a settings mapping keyed by setting name, not rows",
     ("global_settings", "plugin_settings_page.html"): "settings mapping, not rows",
     ("services", "service_settings.html"): "settings mapping for one service, not rows",
+    ("services", "service_new.html"): "the choices reach the script as one JSON `wizard` mapping, not as rows the template reads",
     ("services", "plugin_settings_page.html"): "settings mapping, not rows",
     ("services", "template_settings_page.html"): "settings mapping, not rows",
 }
