@@ -1,0 +1,25 @@
+tests/unit/ui/test_render_context_collisions.py
+  s_0d63b6a5758dfc::t_8783d21df3e163 39-52
+  s_0d63b6a5758dfc::t_1a3fb91e7b6b1e 134-138
+  s_0d63b6a5758dfc::t_285c116a3d8842 24
+  s_0d63b6a5758dfc::t_75b0211a3ca81e 131-132
+  s_0d63b6a5758dfc::t_d496447429a336 1-7,10-23,25-38,53-119,121-130,133,139-140
+  s_0d63b6a5758dfc::t_2775a162c17795 120
+  s_0d63b6a5758dfc::t_bc0e11746a4ff8 8-9
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "2e69aa0199a015476d2c2ab72a8c2d6a0cf25b88",
+  "prompts": {},
+  "sessions": {
+    "s_0d63b6a5758dfc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "34944490-5626-4cb5-9df3-e970cdb1682c",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
