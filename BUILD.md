@@ -94,7 +94,6 @@ Linux package generation can be done directly with Docker in 2 steps:
 - `ubuntu-jammy`
 - `debian-bookworm`
 - `debian-trixie`
-- `fedora-43`
 - `fedora-44`
 - `rhel-8`
 - `rhel-9`
@@ -125,11 +124,11 @@ Output:
 
 ```sh
 docker build \
-  -t bunkerweb_fedora43 \
-  -f src/linux/Dockerfile-fedora-43 . && \
+  -t bunkerweb_fedora44 \
+  -f src/linux/Dockerfile-fedora-44 . && \
 docker run --rm \
   -v "$(pwd)/out/rpm:/data" \
-  bunkerweb_fedora43
+  bunkerweb_fedora44
 ```
 
 Output:
@@ -190,8 +189,8 @@ docker build -f src/linux/Dockerfile-debian-bookworm -t local/bunkerweb-debian-b
 ./src/linux/package.sh debian-bookworm amd64
 
 # RPM package
-docker build -f src/linux/Dockerfile-fedora-43 -t local/bunkerweb-fedora-43:latest .
-./src/linux/package.sh fedora-43 x86_64
+docker build -f src/linux/Dockerfile-fedora-44 -t local/bunkerweb-fedora-44:latest .
+./src/linux/package.sh fedora-44 x86_64
 ```
 
 Notes:
@@ -294,7 +293,7 @@ package_cloud push "$PACKAGECLOUD_REPO/ubuntu/jammy" package-ubuntu/*.deb
 package_cloud push "$PACKAGECLOUD_REPO/debian/bookworm" package-debian-bookworm/*.deb
 
 # Fedora/RHEL
-package_cloud push "$PACKAGECLOUD_REPO/fedora/43" package-fedora-43/*.rpm
+package_cloud push "$PACKAGECLOUD_REPO/fedora/44" package-fedora-44/*.rpm
 package_cloud push "$PACKAGECLOUD_REPO/el/9" package-rhel-9/*.rpm
 ```
 

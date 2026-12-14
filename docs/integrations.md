@@ -1632,6 +1632,8 @@ To **disable** all AppSec (WAF/virtual-patching) functionality, set:
 
 This effectively turns off the AppSec endpoint so no rules are applied.
 
+Only a plain `http://127.0.0.1…` or `http://localhost…` URL (exact host, optional port and path) counts as the local AppSec that the image serves. Any other value, an empty one included, turns the AppSec acquisition and its collections off: the packaged `/etc/crowdsec/acquis.d/appsec.yaml` is parked as `appsec.yaml.bw-disabled` so CrowdSec still starts, and it is restored when a local URL is set again. If the entrypoint cannot change the acquisition (read-only or full filesystem), it logs the error and stops the startup instead of starting CrowdSec in a broken state.
+
 ---
 
 #### External CrowdSec API
@@ -2046,7 +2048,7 @@ x-env: &env
   DATABASE_URI: "sqlite:////var/lib/bunkerweb/db.sqlite3"
   API_WHITELIST_IP: "127.0.0.0/8 10.20.30.0/24"
   API_URL: "http://bw-api:8888"
-  API_TOKEN: "changeme" # Remember to set a stronger token: every component authenticates to the API with it
+  API_TOKEN: "${BW_API_TOKEN:?set BW_API_TOKEN to your own secret}" # Your own secret, never a shared value: export BW_API_TOKEN="$(openssl rand -hex 32)" before starting the stack
   CELERY_BROKER_URL: "redis://bw-jobs-broker:6379/0"
 
 services:
@@ -2185,7 +2187,7 @@ Supported Linux distributions for BunkerWeb (amd64/x86_64 and arm64/aarch64 arch
 - Ubuntu 22.04 "Jammy"
 - Ubuntu 24.04 "Noble"
 - Ubuntu 26.04 "Resolute Raccoon"
-- Fedora 43 and 44
+- Fedora 44
 - Red Hat Enterprise Linux (RHEL), CentOS, Rocky Linux and AlmaLinux 8, 9 and 10
 
 ### Easy installation script
@@ -2251,7 +2253,7 @@ When run without any options, the script enters an interactive mode that guides 
 
     - Downloads the official `gum_${VERSION}_${ARCH}.tar.gz` from the [GitHub release](https://github.com/charmbracelet/gum/releases) over HTTPS (TLS 1.2+, refuses HTTP redirects, connect-timeout 10 s / total-timeout 30 s).
     - Verifies the tarball against a **SHA256 pinned in this script** (the local trust anchor — both the script's own checksum and the gum binary must match).
-    - If `cosign` is installed: also verifies the upstream `checksums.txt` against Charm's GitHub-Actions OIDC identity (`https://github.com/charmbracelet/gum/...`) as defense-in-depth, and cross-checks that the pinned hash is the value Charm published for this exact tarball.
+    - If `cosign` is installed: also verifies the upstream `checksums.txt` through its Sigstore bundle (`checksums.txt.sigstore.json`) against Charm's GitHub-Actions OIDC identity (`https://github.com/charmbracelet/gum/...`) as defense-in-depth, and cross-checks that the pinned hash is the value Charm published for this exact tarball.
     - Extracts the binary into an exec-capable tempdir (`/var/tmp/bw-gum.XXXXXX` by default; `/tmp`, `$XDG_RUNTIME_DIR`, or `$HOME/.cache` when `/var/tmp` is mounted `noexec`).
     - Adds the tempdir to `PATH` for the rest of the run and removes it on script exit (via an `EXIT` trap, even on `set -e` failures or signals).
 
@@ -2278,7 +2280,7 @@ You will be asked to make the following choices:
 5.  **Redis/Valkey Integration**: Enable Redis/Valkey to share session data, metrics, and security data across nodes for seamless clustering and load balancing. You can install locally or point to an existing server. Available for Full Stack and Manager installations only.
 6.  **Database**: For Full Stack and Manager installations, choose SQLite, a local MariaDB/PostgreSQL install, or an existing external database.
 7.  **Web UI Admin User**: For UI-bearing installations, choose whether to pre-create the first admin user. The installer defaults to creating one when the wizard is disabled.
-8.  **DNS Resolvers**: For Full Stack, Manager, and Worker installations, you can optionally specify custom DNS resolver IPs.
+8.  **DNS Resolvers**: For Full Stack, Manager, and Worker installations, pick DNS4EU, Quad9, Cloudflare, Google and/or a custom list of resolver IPs. The default is DNS4EU and Cloudflare (`86.54.11.100 86.54.11.200 1.1.1.1 1.0.0.1`).
 9.  **Internal API HTTPS**: For Full Stack, Manager, and Worker installations, choose whether to enable HTTPS for internal API communication between the scheduler/manager and BunkerWeb/worker instances (default: HTTP only).
 10. **API Service**: For Full Stack and Manager installations, choose whether to enable the optional external API service. It is disabled by default on Linux installations.
 
@@ -2304,7 +2306,7 @@ For non-interactive or automated setups, the script can be controlled with comma
 | `-q, --quiet`           | Silent installation (suppress output; implies `--yes`).                                                |
 | `--api`, `--enable-api` | Enables the API (FastAPI) systemd service (disabled by default).                                       |
 | `--no-api`              | Explicitly disables the API service.                                                                   |
-| `--server-ip IP`        | IP printed in post-install URLs. Overrides auto-detection and can also be set with `SERVER_IP_INPUT`.  |
+| `--server-ip IP`        | IPv4 address or host name (1 to 253 characters of `A-Za-z0-9.-`) printed in the post-install URLs. Overrides auto-detection. It is not read from the environment. |
 | `--epel`                | Install `epel-release` on RHEL-family distributions if it is missing.                                  |
 | `--no-epel`             | Do not install `epel-release` on RHEL-family distributions.                                            |
 | `-h, --help`            | Displays the help message with all available options.                                                  |
@@ -2498,6 +2500,14 @@ sudo ./install-bunkerweb.sh --manager --instances "192.168.1.10 192.168.1.11" --
     - Interactive mode (default) will prompt for missing required values
     - Non-interactive mode (`--yes`) still requires values that cannot be safely defaulted, such as `--manager-ip` for Worker installs and the minimum external database fields (`--db-engine`, `--db-host`, and `--db-password`)
 
+#### Secrets, upgrades and resumed installs {#installer-upgrades-and-resumes}
+
+- **Passwords from the environment.** `BW_DB_PASSWORD`, `BW_UI_ADMIN_PASSWORD` and `BW_REDIS_PASSWORD` are validated like `--db-password`, `--ui-admin-password` and `--redis-password`, and a password that contains a line break is refused.
+- **No server IP question.** The installer never asks for the server IP. A first install prints a note that says which address the URLs use; pass `--server-ip` to choose another one.
+- **Native upgrades.** An upgrade installs the NGINX version the new BunkerWeb package requires, even when NGINX is held (`apt-mark hold`) or versionlocked (`dnf versionlock`), and checks that both packages download before it stops any service. If the package install fails, the script starts the stopped services again and restores the original holds or versionlocks when it can verify that the previous or the new packages are in place. Otherwise it leaves them and prints recovery commands. A request for a version older than the installed one is refused before any change, because the database is not rolled back: restore the backup taken before the upgrade instead (see [Upgrading](upgrading.md)).
+- **Resumed installs.** When an interrupted install resumes, the installer lists the options you passed again with a value that differs from the saved one. An unattended run (`--yes`) stops instead of silently using the saved values.
+- **Docker installs.** The generated `.env` refuses a value that Compose would cut or trim: a value containing ` #`, with spaces at its edges or with a line break. The `TOTP_ENCRYPTION_KEYS` it writes is accepted by the web UI (43 characters); on a rerun of the same version, an unusable key is replaced, and users with two-factor authentication log in once with a recovery code and enroll again. A rerun that finds the bundled MariaDB without a healthcheck adds it, which recreates `bw-db` on its data volume (a hand-edited compose file is left alone), and `bw-scheduler` then starts once `bw-db` is healthy. The pre-upgrade backup goes into a private directory, and `.env.bak` keeps the previous `DATABASE_URI` and passwords, so protect it or delete it once the upgrade is confirmed.
+
 #### CrowdSec Integration with the Script {#crowdsec-integration-with-the-script}
 
 If you opt to install CrowdSec during the interactive setup or with the CLI flags, the script fully automates its integration with BunkerWeb:
@@ -2619,7 +2629,7 @@ Depending on your installation type:
 
 ### Installation using package manager
 
-Please ensure that you have **NGINX 1.30.6 installed before installing BunkerWeb**. For all distributions, it is mandatory to use prebuilt packages from the [official NGINX repository](https://nginx.org/en/linux_packages.html). Compiling NGINX from source or using packages from different repositories will not work with the official prebuilt packages of BunkerWeb. However, you have the option to build BunkerWeb from source.
+Please ensure that you have **NGINX 1.30.9 installed before installing BunkerWeb** (1.30.8 on Fedora 44, see below). For all distributions, it is mandatory to use prebuilt packages from the [official NGINX repository](https://nginx.org/en/linux_packages.html). Compiling NGINX from source or using packages from different repositories will not work with the official prebuilt packages of BunkerWeb. However, you have the option to build BunkerWeb from source.
 
 === "Debian Bookworm/Trixie"
 
@@ -2634,11 +2644,11 @@ Please ensure that you have **NGINX 1.30.6 installed before installing BunkerWeb
     | sudo tee /etc/apt/sources.list.d/nginx.list
     ```
 
-    You should now be able to install NGINX 1.30.6:
+    You should now be able to install NGINX 1.30.9:
 
     ```shell
     sudo apt update && \
-    sudo apt install -y --allow-downgrades nginx=1.30.6-1~$(lsb_release -cs)
+    sudo apt install -y --allow-downgrades nginx=1.30.9-1~$(lsb_release -cs)
     ```
 
     !!! info "Versioned Linux packages"
@@ -2678,11 +2688,11 @@ Please ensure that you have **NGINX 1.30.6 installed before installing BunkerWeb
     | sudo tee /etc/apt/sources.list.d/nginx.list
     ```
 
-    You should now be able to install NGINX 1.30.6:
+    You should now be able to install NGINX 1.30.9:
 
     ```shell
     sudo apt update && \
-    sudo apt install -y --allow-downgrades nginx=1.30.6-1~$(lsb_release -cs)
+    sudo apt install -y --allow-downgrades nginx=1.30.9-1~$(lsb_release -cs)
     ```
 
     !!! info "Versioned Linux packages"
@@ -2718,10 +2728,10 @@ Please ensure that you have **NGINX 1.30.6 installed before installing BunkerWeb
         sudo dnf config-manager setopt updates-testing.enabled=1
         ```
 
-    Fedora already provides NGINX 1.30.6 that we support
+    Fedora does not ship NGINX 1.30.9 yet. The BunkerWeb package for Fedora 44 requires NGINX 1.30.8 from Fedora's repositories
 
     ```shell
-    sudo dnf install -y --allowerasing nginx-1.30.6
+    sudo dnf install -y --allowerasing nginx-1.30.8
     ```
 
     !!! example "Disable the setup wizard"
@@ -2768,10 +2778,10 @@ Please ensure that you have **NGINX 1.30.6 installed before installing BunkerWeb
     module_hotfixes=true
     ```
 
-    You should now be able to install NGINX 1.30.6:
+    You should now be able to install NGINX 1.30.9:
 
     ```shell
-    sudo dnf install --allowerasing nginx-1.30.6
+    sudo dnf install --allowerasing nginx-1.30.9
     ```
 
     !!! example "Disable the setup wizard"
@@ -2894,7 +2904,7 @@ x-env: &env
   DATABASE_URI: "mariadb+pymysql://bunkerweb:changeme@bw-db:3306/db" # Remember to set a stronger password for the database
   AUTOCONF_MODE: "yes"
   API_URL: "http://bw-api:8888"
-  API_TOKEN: "changeme" # Remember to set a stronger token: every component authenticates to the API with it
+  API_TOKEN: "${BW_API_TOKEN:?set BW_API_TOKEN to your own secret}" # Your own secret, never a shared value: export BW_API_TOKEN="$(openssl rand -hex 32)" before starting the stack
   CELERY_BROKER_URL: "redis://bw-jobs-broker:6379/0"
 
 services:
@@ -2964,9 +2974,9 @@ services:
       - bw-api
       - bw-jobs-broker
     volumes:
-      # Its own volume: DATABASE_URI points at a real server here, so this /data holds
-      # nothing but a scratch tree the worker rebuilds from the database -- no reason to
-      # share the scheduler's. The SQLite stack (docker.yml) does share it, because there
+      # Its own volume, not the scheduler's: this /data holds the recovery copy of every
+      # instance (all its services' settings, private keys included). Keep it across
+      # recreations, and treat it and its backups as secret. The SQLite stack (docker.yml) does share it, because there
       # the database IS a file under /data.
       - bw-worker-storage:/data
     environment:
@@ -3274,6 +3284,7 @@ Status is published only for owned resources: `GatewayClass.spec.controllerName`
     - Add `bunkerweb.io/CONFIG_SITE` when you want to scope the configuration to a single service (the server name must already exist);
       omit it to apply the configuration globally.
     - Removing the annotation or deleting the ConfigMap removes the related custom configuration from BunkerWeb.
+    - A ConfigMap of type `settings` carries settings instead of a configuration file. Without `bunkerweb.io/CONFIG_SITE`, `SERVER_NAME`, `MULTISITE` and `IS_DRAFT` are ignored with a warning, because they own the list of services. With `bunkerweb.io/CONFIG_SITE`, the keys apply to that service and `SERVER_NAME` still sets its alias list.
 
 For an optimal setup, it is recommended to define BunkerWeb as a **[DaemonSet](https://kubernetes.io/docs/concepts/workloads/controllers/daemonset/)**,
 which ensures that a pod is created on all nodes,
@@ -4831,7 +4842,7 @@ x-env: &env
   DATABASE_URI: "mariadb+pymysql://bunkerweb:changeme@bw-db:3306/db" # Remember to set a stronger password for the database
   SWARM_MODE: "yes"
   API_URL: "http://bw-api:8888"
-  API_TOKEN: "changeme" # Remember to set a stronger token: every component authenticates to the API with it
+  API_TOKEN: "${BW_API_TOKEN:?set BW_API_TOKEN to your own secret}" # Your own secret, never a shared value: export BW_API_TOKEN="$(openssl rand -hex 32)" before starting the stack
   CELERY_BROKER_URL: "redis://bw-jobs-broker:6379/0"
 
 services:
@@ -4930,8 +4941,8 @@ services:
       restart_policy:
         condition: any
     volumes:
-      # Its own volume: DATABASE_URI points at a real server here, so this /data holds nothing but
-      # a scratch tree the worker rebuilds from the database.
+      # Its own volume: this /data holds the recovery copy of every instance (all its services'
+      # settings, private keys included). Keep it across recreations, and treat it and its backups as secret.
       - bw-worker-storage:/data
     environment:
       <<: *env

@@ -1619,6 +1619,8 @@ CrowdSec [AppSec](https://docs.crowdsec.net/docs/appsec/intro/?utm_source=extern
 
 这实际上会关闭 AppSec 端点，因此不会应用任何规则。
 
+只有普通的 `http://127.0.0.1…` 或 `http://localhost…` URL（主机名必须完全匹配，端口和路径可选）才会被视为镜像所提供的本地 AppSec。任何其他值（包括空值）都会关闭 AppSec 采集及其集合：打包的 `/etc/crowdsec/acquis.d/appsec.yaml` 会被搁置为 `appsec.yaml.bw-disabled`，因此 CrowdSec 仍能启动，并在再次设置本地 URL 时恢复。如果入口脚本无法更改采集配置（文件系统只读或已满），它会记录错误并停止启动，而不是让 CrowdSec 在损坏的状态下启动。
+
 ---
 
 #### 外部 CrowdSec API
@@ -2018,7 +2020,7 @@ x-env: &env
   DATABASE_URI: "sqlite:////var/lib/bunkerweb/db.sqlite3"
   API_WHITELIST_IP: "127.0.0.0/8 10.20.30.0/24"
   API_URL: "http://bw-api:8888"
-  API_TOKEN: "changeme" # Remember to set a stronger token: every component authenticates to the API with it
+  API_TOKEN: "${BW_API_TOKEN:?set BW_API_TOKEN to your own secret}" # Your own secret, never a shared value: export BW_API_TOKEN="$(openssl rand -hex 32)" before starting the stack
   CELERY_BROKER_URL: "redis://bw-jobs-broker:6379/0"
 
 services:
@@ -2157,7 +2159,7 @@ docker build -t bw-ui -f src/ui/Dockerfile .
 - Ubuntu 22.04 "Jammy"
 - Ubuntu 24.04 "Noble"
 - Ubuntu 26.04 "Resolute Raccoon"
-- Fedora 43 和 44
+- Fedora 44
 - Red Hat Enterprise Linux (RHEL)、CentOS、Rocky Linux 和 AlmaLinux 8, 9 和 10
 
 ### 简易安装脚本 {#easy-installation-script}
@@ -2223,7 +2225,7 @@ sudo --preserve-env=HTTP_PROXY,HTTPS_PROXY,NO_PROXY,http_proxy,https_proxy,no_pr
 
     - 通过 HTTPS（TLS 1.2+，拒绝 HTTP 重定向，连接超时 10 秒 / 总超时 30 秒）从 [GitHub 发布页](https://github.com/charmbracelet/gum/releases) 下载官方 `gum_${VERSION}_${ARCH}.tar.gz`。
     - 使用**脚本中固定的 SHA256**（本地信任锚 —— 脚本本身的校验和与 gum 二进制必须同时匹配）校验该归档。
-    - 若已安装 `cosign`：还会针对 Charm 的 GitHub-Actions OIDC 身份（`https://github.com/charmbracelet/gum/...`）校验上游 `checksums.txt` 作为纵深防御，并交叉确认所固定的哈希与 Charm 为此归档发布的值一致。
+    - 若已安装 `cosign`：还会通过其 Sigstore 捆绑包（`checksums.txt.sigstore.json`）针对 Charm 的 GitHub-Actions OIDC 身份（`https://github.com/charmbracelet/gum/...`）校验上游 `checksums.txt` 作为纵深防御，并交叉确认所固定的哈希与 Charm 为此归档发布的值一致。
     - 将二进制解压到可执行的临时目录（默认 `/var/tmp/bw-gum.XXXXXX`；当 `/var/tmp` 被挂载为 `noexec` 时则使用 `/tmp`、`$XDG_RUNTIME_DIR` 或 `$HOME/.cache`）。
     - 在脚本运行期间将该临时目录加入 `PATH`，并在脚本退出时通过 `EXIT` trap 删除（在 `set -e` 失败或信号中断时同样有效）。
 
@@ -2246,7 +2248,7 @@ sudo --preserve-env=HTTP_PROXY,HTTPS_PROXY,NO_PROXY,http_proxy,https_proxy,no_pr
 3.  **CrowdSec 集成**：选择安装 CrowdSec 安全引擎，以获得先进的实时威胁防护。仅适用于完整堆栈安装。
 4.  **CrowdSec AppSec**：如果您选择安装 CrowdSec，您还可以启用应用程序安全 (AppSec) 组件，它增加了 WAF 功能。
 5.  **Redis/Valkey**：启用 Redis/Valkey 以在节点之间共享会话、指标和安全数据（用于集群与负载均衡）。可本地安装或使用已有服务器。仅适用于完整堆栈和管理器安装。
-6.  **DNS 解析器**：对于完整堆栈、管理器和工作节点安装，您可以选择指定自定义 DNS 解析器 IP。
+6.  **DNS 解析器**：对于完整堆栈、管理器和工作节点安装，可选择 DNS4EU、Quad9、Cloudflare、Google 和/或自定义的解析器 IP 列表。默认是 DNS4EU 和 Cloudflare（`86.54.11.100 86.54.11.200 1.1.1.1 1.0.0.1`）。
 7.  **内部 API HTTPS**：对于完整堆栈、管理器和工作节点安装，选择是否为调度器/管理器与 BunkerWeb/工作节点实例之间的内部 API 通信启用 HTTPS（默认：仅 HTTP）。
 8.  **API 服务**：对于完整堆栈和管理器安装，选择是否启用可选的外部 API 服务。在 Linux 安装中，它默认是禁用的。
 
@@ -2272,7 +2274,7 @@ sudo --preserve-env=HTTP_PROXY,HTTPS_PROXY,NO_PROXY,http_proxy,https_proxy,no_pr
 | `--api`, `--enable-api` | 启用 API (FastAPI) systemd 服务（默认禁用）。                   |
 | `--no-api`              | 明确禁用 API 服务。                                             |
 | `--force-type-change` | 允许升级时 `--<type>` 与检测出的安装类型不同，仅用于有意的 HA 迁移。 |
-| `--server-ip IP` | 安装后 URL 中显示的 IP，覆盖自动检测，也可通过 `SERVER_IP_INPUT` 设置。 |
+| `--server-ip IP` | 安装后 URL 中显示的 IPv4 地址或主机名（1 到 253 个由 `A-Za-z0-9.-` 组成的字符），覆盖自动检测。不会从环境变量中读取。 |
 | `--epel` | RHEL 系发行版缺少 `epel-release` 时安装它。 |
 | `--no-epel` | 不安装 `epel-release`。 |
 | `-h, --help`            | 显示包含所有可用选项的帮助信息。                                |
@@ -2462,6 +2464,14 @@ sudo ./install-bunkerweb.sh --manager --instances "192.168.1.10 192.168.1.11" --
     - 交互模式（默认）将提示输入缺失的必需值
     - 非交互模式（`--yes`）要求通过命令行提供所有必要的选项
 
+#### 密钥、升级与恢复的安装 {#installer-upgrades-and-resumes}
+
+- **来自环境变量的密码。** `BW_DB_PASSWORD`、`BW_UI_ADMIN_PASSWORD` 和 `BW_REDIS_PASSWORD` 的校验方式与 `--db-password`、`--ui-admin-password` 和 `--redis-password` 相同，包含换行符的密码会被拒绝。
+- **不再询问服务器 IP。** 安装程序从不询问服务器 IP。首次安装会打印一条说明，指出 URL 使用的是哪个地址；如需选择其他地址，请传入 `--server-ip`。
+- **原生升级。** 升级会安装新 BunkerWeb 软件包所需的 NGINX 版本，即使 NGINX 已被锁定（`apt-mark hold`）或设置了 versionlock（`dnf versionlock`），并且在停止任何服务之前检查两个软件包都能下载。如果软件包安装失败，脚本会重新启动已停止的服务，并在能够确认之前的软件包或新软件包已就位时，恢复原有的锁定或 versionlock。否则，它会保持现状并打印恢复命令。请求比已安装版本更旧的版本会在做出任何更改之前被拒绝，因为数据库不会回滚：请改为恢复升级前所做的备份（参见[升级](upgrading.md)）。
+- **恢复的安装。** 中断的安装恢复时，安装程序会列出您再次传入但值与已保存值不同的选项。无人值守运行（`--yes`）会停止，而不是悄悄使用已保存的值。
+- **Docker 安装。** 生成的 `.env` 会拒绝 Compose 会截断或修剪的值：包含 ` #`、两端带有空格或带有换行符的值。它写入的 `TOTP_ENCRYPTION_KEYS` 可被 Web UI 接受（43 个字符）；在相同版本上重新运行时，无法使用的密钥会被替换，启用双因素认证的用户需用恢复码登录一次，然后重新绑定。重新运行时若发现自带的 MariaDB 没有健康检查，会添加它，这会在其数据卷上重新创建 `bw-db`（手工编辑过的 compose 文件不会被改动），随后 `bw-scheduler` 会在 `bw-db` 健康后启动。升级前的备份会放入一个私有目录，`.env.bak` 保留了之前的 `DATABASE_URI` 和密码，因此请保护它，或在确认升级后删除它。
+
 #### CrowdSec 与脚本的集成 {#crowdsec-integration-with-the-script}
 
 如果您选择在交互式设置过程中安装 CrowdSec，脚本会完全自动化其与 BunkerWeb 的集成：
@@ -2556,7 +2566,7 @@ sudo ./install-bunkerweb.sh --manager --instances "192.168.1.10 192.168.1.11" --
 
 ### 使用软件包管理器安装
 
-请确保在安装 BunkerWeb 之前**已经安装了 NGINX 1.30.6**。对于所有发行版，强制要求使用来自[官方 NGINX 仓库](https://nginx.org/en/linux_packages.html)的预构建包。从源代码编译 NGINX 或使用来自不同仓库的包将无法与 BunkerWeb 的官方预构建包一起工作。但是，您可以选择从源代码构建 BunkerWeb。
+请确保在安装 BunkerWeb 之前**已经安装了 NGINX 1.30.9**（Fedora 44 上为 1.30.8，见下文）。对于所有发行版，强制要求使用来自[官方 NGINX 仓库](https://nginx.org/en/linux_packages.html)的预构建包。从源代码编译 NGINX 或使用来自不同仓库的包将无法与 BunkerWeb 的官方预构建包一起工作。但是，您可以选择从源代码构建 BunkerWeb。
 
 === "Debian Bookworm/Trixie"
 
@@ -2571,11 +2581,11 @@ sudo ./install-bunkerweb.sh --manager --instances "192.168.1.10 192.168.1.11" --
     | sudo tee /etc/apt/sources.list.d/nginx.list
     ```
 
-    您现在应该能够安装 NGINX 1.30.6：
+    您现在应该能够安装 NGINX 1.30.9：
 
     ```shell
     sudo apt update && \
-    sudo apt install -y --allow-downgrades nginx=1.30.6-1~$(lsb_release -cs)
+    sudo apt install -y --allow-downgrades nginx=1.30.9-1~$(lsb_release -cs)
     ```
 
     !!! info "带版本号的 Linux 软件包"
@@ -2615,11 +2625,11 @@ sudo ./install-bunkerweb.sh --manager --instances "192.168.1.10 192.168.1.11" --
     | sudo tee /etc/apt/sources.list.d/nginx.list
     ```
 
-    您现在应该能够安装 NGINX 1.30.6：
+    您现在应该能够安装 NGINX 1.30.9：
 
     ```shell
     sudo apt update && \
-    sudo apt install -y --allow-downgrades nginx=1.30.6-1~$(lsb_release -cs)
+    sudo apt install -y --allow-downgrades nginx=1.30.9-1~$(lsb_release -cs)
     ```
 
     !!! info "带版本号的 Linux 软件包"
@@ -2655,10 +2665,10 @@ sudo ./install-bunkerweb.sh --manager --instances "192.168.1.10 192.168.1.11" --
         sudo dnf config-manager setopt updates-testing.enabled=1
         ```
 
-    Fedora 已经提供了我们支持的 NGINX 1.30.6
+    Fedora 尚未提供 NGINX 1.30.9。Fedora 44 的 BunkerWeb 软件包要求使用 Fedora 软件仓库中的 NGINX 1.30.8
 
     ```shell
-    sudo dnf install -y --allowerasing nginx-1.30.6
+    sudo dnf install -y --allowerasing nginx-1.30.8
     ```
 
     !!! example "禁用设置向导"
@@ -2705,10 +2715,10 @@ sudo ./install-bunkerweb.sh --manager --instances "192.168.1.10 192.168.1.11" --
     module_hotfixes=true
     ```
 
-    您现在应该能够安装 NGINX 1.30.6：
+    您现在应该能够安装 NGINX 1.30.9：
 
     ```shell
-    sudo dnf install --allowerasing nginx-1.30.6
+    sudo dnf install --allowerasing nginx-1.30.9
     ```
 
     !!! example "禁用设置向导"
@@ -2831,7 +2841,7 @@ x-env: &env
   DATABASE_URI: "mariadb+pymysql://bunkerweb:changeme@bw-db:3306/db" # Remember to set a stronger password for the database
   AUTOCONF_MODE: "yes"
   API_URL: "http://bw-api:8888"
-  API_TOKEN: "changeme" # Remember to set a stronger token: every component authenticates to the API with it
+  API_TOKEN: "${BW_API_TOKEN:?set BW_API_TOKEN to your own secret}" # Your own secret, never a shared value: export BW_API_TOKEN="$(openssl rand -hex 32)" before starting the stack
   CELERY_BROKER_URL: "redis://bw-jobs-broker:6379/0"
 
 services:
@@ -2901,9 +2911,9 @@ services:
       - bw-api
       - bw-jobs-broker
     volumes:
-      # Its own volume: DATABASE_URI points at a real server here, so this /data holds
-      # nothing but a scratch tree the worker rebuilds from the database -- no reason to
-      # share the scheduler's. The SQLite stack (docker.yml) does share it, because there
+      # Its own volume, not the scheduler's: this /data holds the recovery copy of every
+      # instance (all its services' settings, private keys included). Keep it across
+      # recreations, and treat it and its backups as secret. The SQLite stack (docker.yml) does share it, because there
       # the database IS a file under /data.
       - bw-worker-storage:/data
     environment:
@@ -3212,6 +3222,7 @@ autoconf 服务账户需要以下附加 ClusterRole 规则。`GatewayClass` 及�
     - 如果需要将配置限定到单个服务（服务器名必须已存在），请添加 `bunkerweb.io/CONFIG_SITE`；
       未设置时表示全局应用。
     - 删除该注解或删除 ConfigMap 会移除对应的自定义配置。
+    - `settings` 类型的 ConfigMap 携带的是设置，而不是配置文件。没有 `bunkerweb.io/CONFIG_SITE` 时，`SERVER_NAME`、`MULTISITE` 和 `IS_DRAFT` 会被忽略并给出警告，因为它们掌管服务列表。有 `bunkerweb.io/CONFIG_SITE` 时，这些键应用于该服务，`SERVER_NAME` 仍用于设置其别名列表。
 
 为了获得最佳设置，建议将 BunkerWeb 定义为一个 **[DaemonSet](https://kubernetes.io/docs/concepts/workloads/controllers/daemonset/)**，这样可以确保在所有节点上都创建一个 pod，而将 **autoconf、调度器、API 和 Worker** 定义为**单个副本的 [Deployment](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/)**。
 
@@ -4746,7 +4757,7 @@ x-env: &env
   DATABASE_URI: "mariadb+pymysql://bunkerweb:changeme@bw-db:3306/db" # Remember to set a stronger password for the database
   SWARM_MODE: "yes"
   API_URL: "http://bw-api:8888"
-  API_TOKEN: "changeme" # Remember to set a stronger token: every component authenticates to the API with it
+  API_TOKEN: "${BW_API_TOKEN:?set BW_API_TOKEN to your own secret}" # Your own secret, never a shared value: export BW_API_TOKEN="$(openssl rand -hex 32)" before starting the stack
   CELERY_BROKER_URL: "redis://bw-jobs-broker:6379/0"
 
 services:
@@ -4845,8 +4856,8 @@ services:
       restart_policy:
         condition: any
     volumes:
-      # Its own volume: DATABASE_URI points at a real server here, so this /data holds nothing but
-      # a scratch tree the worker rebuilds from the database.
+      # Its own volume: this /data holds the recovery copy of every instance (all its services'
+      # settings, private keys included). Keep it across recreations, and treat it and its backups as secret.
       - bw-worker-storage:/data
     environment:
       <<: *env
