@@ -67,7 +67,7 @@ function badbehavior:log()
 	-- reading it there yielded the literal string "nil" and the gate never matched : bad behavior
 	-- counted nothing at all on TCP/UDP. $status is the session status in stream.
 	local status = tostring(subsystem == "http" and ngx.status or tonumber(var.status))
-	if not self.variables["BAD_BEHAVIOR_STATUS_CODES"]:match(status) then
+	if not (" " .. self.variables["BAD_BEHAVIOR_STATUS_CODES"] .. " "):find(" " .. status .. " ", 1, true) then
 		return self:ret(true, "not increasing counter")
 	end
 	-- Fast path: access phase already flagged this request as banned.
