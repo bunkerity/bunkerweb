@@ -9,6 +9,7 @@ import pytest
 from flask import Flask, jsonify, request
 
 MAIN = Path(__file__).resolve().parents[3] / "src/ui/main.py"
+UTILS = Path(__file__).resolve().parents[3] / "src/ui/app/routes/utils.py"
 
 
 def test_signed_in_large_multipart_field_passes_csrf_parser():
@@ -41,9 +42,9 @@ def test_signed_in_large_multipart_field_passes_csrf_parser():
 @pytest.mark.parametrize("body_cleared_state", [False, True])
 @pytest.mark.parametrize("current_time", [100, 200])
 def test_loading_waits_for_a_task_while_scheduler_metadata_is_idle(body_cleared_state, current_time):
-    tree = ast.parse(MAIN.read_text())
-    node = next(node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == "check_reloading")
-    node.decorator_list = []
+    tree = ast.parse(UTILS.read_text())
+    node = next(node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == "reloading_state")
+    node.body = [child for child in node.body if not isinstance(child, ast.ImportFrom) or child.module != "app.dependencies"]
     data = {"RELOADING": not body_cleared_state, "LAST_RELOAD": 97}
     data = type("Data", (dict,), {"load_from_file": lambda self: None})(data)
     namespace = {
@@ -51,12 +52,12 @@ def test_loading_waits_for_a_task_while_scheduler_metadata_is_idle(body_cleared_
         "time": lambda: current_time,
         "API_CLIENT": Mock(),
         "active_config_tasks": lambda: 1,
-        "jsonify": jsonify,
+        "SCHEDULER_PENDING_KEYS": (),
         "LOGGER": Mock(),
         "flash": Mock(),
         "translated": lambda *_args: None,
     }
     namespace["API_CLIENT"].get_metadata.return_value = {}
-    exec(compile(ast.Module(body=[node], type_ignores=[]), str(MAIN), "exec"), namespace)
-    with Flask(__name__).app_context():
-        assert namespace["check_reloading"]().json == {"reloading": True}
+    exec(compile(ast.Module(body=[node], type_ignores=[]), str(UTILS), "exec"), namespace)
+    assert namespace["reloading_state"]() is True
+    namespace["API_CLIENT"].get_metadata.assert_not_called()

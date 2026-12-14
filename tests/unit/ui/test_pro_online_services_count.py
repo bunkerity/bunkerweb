@@ -25,6 +25,7 @@ def pro_route():
     dependencies.CONFIG_TASKS_EXECUTOR = Mock()
     dependencies.DATA = Mock()
     route_utils = ModuleType("app.routes.utils")
+    route_utils.flash_from_task = Mock()
     route_utils.get_remain = Mock(return_value=("Unknown", "Unknown"))
     route_utils.handle_error = Mock()
     route_utils.verify_data_in_form = Mock()

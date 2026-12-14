@@ -21,6 +21,7 @@ from flask import Flask
 from app.models.config import Config  # type: ignore  (src/ui on path via the ui conftest)
 from app.models.save_scope import control_keys, restore_unowned_settings, templates_unchanged
 from app.utils import get_blacklisted_settings, is_readonly_request
+from ui_data_fakes import MemoryUIData as _FakeData
 
 RESTORE_SKIP = {"SERVER_NAME", "OLD_SERVER_NAME", "USE_TEMPLATE", "USE_UI", "IS_DRAFT"}
 
@@ -541,7 +542,12 @@ def test_the_route_really_skips_the_control_keys_it_declares():
 
 def _config_stub():
     """Enough of `Config` for `edit_service` to reach the line that crashes."""
-    return SimpleNamespace(get_services=lambda **kwargs: [], get_config=lambda **kwargs: {}, gen_conf=lambda *args, **kwargs: "ok")
+    return SimpleNamespace(
+        get_services=lambda **kwargs: [],
+        get_config=lambda **kwargs: {},
+        gen_conf=lambda *args, **kwargs: "ok",
+        _Config__api_client=SimpleNamespace(get_config_token=lambda: "token"),
+    )
 
 
 def test_edit_service_raises_indexerror_when_the_server_name_is_empty():
@@ -567,11 +573,6 @@ def test_the_same_payload_is_fine_once_the_shelf_posts_server_name():
         edit_service=partial(Config.edit_service, _config_stub()),
     )
     assert payload["SERVER_NAME"] == "app.example.com"
-
-
-class _FakeData(dict):
-    def load_from_file(self):
-        return None
 
 
 _SERVICE_STORED = {

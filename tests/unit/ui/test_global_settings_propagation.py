@@ -29,6 +29,7 @@ from unittest.mock import Mock, patch
 import pytest
 
 from app.models.config import Config  # type: ignore  (src/ui on path via the ui conftest)
+from ui_data_fakes import MemoryUIData as _FakeData
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 ROUTE_PATH = REPO_ROOT / "src" / "ui" / "app" / "routes" / "global_settings.py"
@@ -78,11 +79,6 @@ SETTINGS = {
     },
     "SERVER_NAME": {"type": "text", "regex": "^.*$", "context": "multisite"},
 }
-
-
-class _FakeData(dict):
-    def load_from_file(self):  # check_variables and the route both call this
-        return None
 
 
 def _stored_config() -> dict:

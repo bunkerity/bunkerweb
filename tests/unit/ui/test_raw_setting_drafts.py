@@ -18,6 +18,7 @@ import pytest
 from app.api_client import BaseApiClient  # type: ignore  (src/ui on path via the ui conftest)
 from app.models.config import Config  # type: ignore
 from app.raw_drafts import RawDraftSettingsError, freeze_draft_edits, locked_draft_change, parse_raw_draft_settings  # type: ignore
+from ui_data_fakes import MemoryUIData as _FakeData
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
@@ -51,11 +52,6 @@ def _load(route: str, module_name: str) -> ModuleType:
 
 GLOBAL = _load("global_settings.py", "app.routes._global_settings_raw_drafts")
 SERVICES = _load("services.py", "app.routes._services_raw_drafts")
-
-
-class _FakeData(dict):
-    def load_from_file(self):
-        return None
 
 
 # ---------------------------------------------------------------------------------------------

@@ -15,6 +15,7 @@ from types import ModuleType
 from unittest.mock import Mock, patch
 
 import pytest
+from ui_data_fakes import MemoryUIData
 
 ROUTE_PATH = Path(__file__).resolve().parents[3] / "src" / "ui" / "app" / "routes" / "configs.py"
 
@@ -79,7 +80,7 @@ def test_one_bad_row_fails_the_batch(configs_route):
 # ---------------------------------------------------------------------------- the delete route end to end
 
 
-class _Data(dict):
+class _Data(MemoryUIData):
     load_from_file = Mock()
 
 

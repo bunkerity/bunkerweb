@@ -38,6 +38,7 @@ from flask import Flask
 from jinja2 import ChoiceLoader, DictLoader, Environment, FileSystemLoader
 
 from app.utils import get_blacklisted_settings, get_filtered_settings, get_multiples, is_editable_method
+from ui_data_fakes import MemoryUIData as _FakeData
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 TEMPLATES = REPO_ROOT / "src" / "ui" / "app" / "templates"
@@ -332,11 +333,6 @@ def test_postable_template_scope_never_claims_custom_conf_keys():
 # deleted by the save. These drive the real `update_service` and assert on the payload that
 # reaches `BW_CONFIG.edit_service`.
 # ======================================================================================
-
-
-class _FakeData(dict):
-    def load_from_file(self):
-        pass
 
 
 def _run_template_save(monkeypatch, *, db_config, posted, scope, mode="template", api=None, configs=None):

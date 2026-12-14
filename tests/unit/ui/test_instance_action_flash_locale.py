@@ -20,6 +20,7 @@ REPO = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO / "src" / "ui"))
 
 from app.i18n import LocaleThreadPoolExecutor, init_i18n  # noqa: E402
+from ui_data_fakes import MemoryUIData as _FakeData
 
 ROUTE_PATH = REPO / "src" / "ui" / "app" / "routes" / "instances.py"
 
@@ -41,11 +42,6 @@ def _import_route_module() -> ModuleType:
 
 
 MODULE = _import_route_module()
-
-
-class _FakeData(dict):
-    def load_from_file(self):
-        return None
 
 
 def _catalog_value(language: str, key: str) -> str:

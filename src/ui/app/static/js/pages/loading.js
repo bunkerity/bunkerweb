@@ -38,9 +38,14 @@ $(document).ready(function () {
     return; // Abort further execution if the endpoint is invalid
   }
 
-  // Start the reloading interval to check every 2 seconds
-  var reloadingInterval = setInterval(check_reloading, 2000);
-  setTimeout(check_reloading, 500); // Run after a brief delay
+  // Poll every 2 seconds, the next poll starting when the previous one has ended: a slow answer is
+  // waited for instead of being piled up behind by new requests.
+  var leaving = false;
+  var reloadingTimer = setTimeout(check_reloading, 500); // Run after a brief delay
+
+  function schedule_next_check() {
+    reloadingTimer = setTimeout(check_reloading, 2000);
+  }
 
   // Function to check if reloading is needed
   function check_reloading() {
@@ -50,21 +55,25 @@ $(document).ready(function () {
         : location.href.replace("/loading", "/check_reloading"),
       method: "GET",
       dataType: "json",
-      timeout: 2000, // 2 seconds timeout
+      timeout: 10000, // the server answers in well under a second; this only bounds a hung connection
       success: function (response) {
         if (
           response &&
           (response.message === "ok" || response.reloading === false)
         ) {
-          clearInterval(reloadingInterval);
           const redirectUrl = new URL(nextEndpoint, window.location.origin);
           // Belt-and-suspenders: never navigate cross-origin even if nextEndpoint slips through.
           if (redirectUrl.origin !== window.location.origin) return;
           if (window.location.hash) {
             redirectUrl.hash = window.location.hash;
           }
+          leaving = true;
           window.location.href = redirectUrl.href;
         }
+      },
+      complete: function () {
+        // Every outcome but a redirect, errors and timeouts included, keeps polling.
+        if (!leaving) schedule_next_check();
       },
       error: function (jqXHR, textStatus, errorThrown) {
         if (textStatus === "timeout") {
@@ -82,6 +91,7 @@ $(document).ready(function () {
             if (window.location.hash) {
               finalUrl.hash = window.location.hash;
             }
+            leaving = true;
             window.location.href = finalUrl.href;
           }
         } else {

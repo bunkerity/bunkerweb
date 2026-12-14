@@ -15,7 +15,7 @@ from app.dependencies import API_CLIENT, BW_CONFIG, DATA
 from app.i18n import translated
 from app.utils import flash, is_editable_method, is_readonly_request
 
-from app.routes.utils import handle_error, verify_data_in_form, wait_applying, submit_config_task
+from app.routes.utils import flash_from_task, handle_error, verify_data_in_form, wait_applying, submit_config_task
 
 configs = Blueprint("configs", __name__)
 
@@ -234,13 +234,14 @@ def apply_imported_configs(parsed_configs: List[Dict], overwrite: bool, parse_er
 def flash_import_results(results: Dict[str, List[str]]) -> None:
     """Append flash entries summarizing an apply_imported_configs run."""
     for error in results.get("parse_errors", []):
-        DATA["TO_FLASH"].append({"content": translated("flash.import_warning", error=error) or f"Import warning: {error}", "type": "error"})
+        flash_from_task(DATA, {"content": translated("flash.import_warning", error=error) or f"Import warning: {error}", "type": "error"})
     created = results.get("created", [])
     overwritten = results.get("overwritten", [])
     skipped = results.get("skipped", [])
     failed = results.get("failed", [])
     if created:
-        DATA["TO_FLASH"].append(
+        flash_from_task(
+            DATA,
             {
                 "content": translated(
                     "configs.flash.imported_custom_configuration_other" if len(created) > 1 else "configs.flash.imported_custom_configuration_one",
@@ -248,10 +249,11 @@ def flash_import_results(results: Dict[str, List[str]]) -> None:
                 )
                 or f"Imported custom configuration{'s' if len(created) > 1 else ''}: {', '.join(created)}",
                 "type": "success",
-            }
+            },
         )
     if overwritten:
-        DATA["TO_FLASH"].append(
+        flash_from_task(
+            DATA,
             {
                 "content": translated(
                     "configs.flash.overwrote_custom_configuration_other" if len(overwritten) > 1 else "configs.flash.overwrote_custom_configuration_one",
@@ -259,10 +261,11 @@ def flash_import_results(results: Dict[str, List[str]]) -> None:
                 )
                 or f"Overwrote custom configuration{'s' if len(overwritten) > 1 else ''}: {', '.join(overwritten)}",
                 "type": "success",
-            }
+            },
         )
     if skipped:
-        DATA["TO_FLASH"].append(
+        flash_from_task(
+            DATA,
             {
                 "content": translated(
                     "configs.flash.skipped_custom_configuration_other" if len(skipped) > 1 else "configs.flash.skipped_custom_configuration_one",
@@ -270,10 +273,11 @@ def flash_import_results(results: Dict[str, List[str]]) -> None:
                 )
                 or f"Skipped custom configuration{'s' if len(skipped) > 1 else ''}: {', '.join(skipped)}",
                 "type": "warning",
-            }
+            },
         )
     if failed:
-        DATA["TO_FLASH"].append(
+        flash_from_task(
+            DATA,
             {
                 "content": translated(
                     "configs.flash.failed_import_custom_configuration_other" if len(failed) > 1 else "configs.flash.failed_import_custom_configuration_one",
@@ -281,7 +285,7 @@ def flash_import_results(results: Dict[str, List[str]]) -> None:
                 )
                 or f"Failed to import custom configuration{'s' if len(failed) > 1 else ''}: {', '.join(failed)}",
                 "type": "error",
-            }
+            },
         )
 
 
@@ -398,16 +402,18 @@ def configs_convert():
             configs_to_convert.add(key)
 
         for non_editable_config in non_editable_configs:
-            DATA["TO_FLASH"].append(
+            flash_from_task(
+                DATA,
                 {
                     "content": translated("configs.flash.custom_config_not_ui_api_custom", non_editable_config=non_editable_config)
                     or f"Custom config {non_editable_config} is not a UI/API custom config and will not be converted.",
                     "type": "error",
-                }
+                },
             )
 
         for non_convertible_config in non_convertible_configs:
-            DATA["TO_FLASH"].append(
+            flash_from_task(
+                DATA,
                 {
                     "content": translated(
                         (
@@ -419,25 +425,27 @@ def configs_convert():
                     )
                     or f"Custom config {non_convertible_config} is already a {convert_to} config and will not be converted.",
                     "type": "error",
-                }
+                },
             )
 
         for missing_config in missing_configs:
-            DATA["TO_FLASH"].append(
+            flash_from_task(
+                DATA,
                 {
                     "content": translated("configs.flash.custom_config_could_not_found", missing_config=missing_config)
                     or f"Custom config {missing_config} could not be found.",
                     "type": "error",
-                }
+                },
             )
 
         if not configs_to_convert:
-            DATA["TO_FLASH"].append(
+            flash_from_task(
+                DATA,
                 {
                     "content": translated("configs.flash.all_selected_custom_configs_could_not")
                     or "All selected custom configs could not be found, are not UI/API custom configs or are already converted.",
                     "type": "error",
-                }
+                },
             )
             DATA.update({"RELOADING": False, "CONFIG_CHANGED": False})
             return
@@ -454,18 +462,20 @@ def configs_convert():
                     is_draft=convert_to == "draft",
                 )
             except Exception as e:
-                DATA["TO_FLASH"].append(
+                flash_from_task(
+                    DATA,
                     {
                         "content": translated("flash.error_occurred_while_saving_custom_configs", e=e)
                         or f"An error occurred while saving the custom configs: {e}",
                         "type": "error",
-                    }
+                    },
                 )
                 DATA.update({"RELOADING": False, "CONFIG_CHANGED": False})
                 return
 
         converted_labels = [f"{config[1]}/{config[2]}{f' ({config[0]})' if config[0] else ''}" for config in configs_to_convert]
-        DATA["TO_FLASH"].append(
+        flash_from_task(
+            DATA,
             {
                 "content": translated(
                     "configs.flash.converted_configs_draft" if convert_to == "draft" else "configs.flash.converted_configs_online",
@@ -473,7 +483,7 @@ def configs_convert():
                 )
                 or f"Converted to \"{convert_to.title()}\" configs: {', '.join(converted_labels)}",
                 "type": "success",
-            }
+            },
         )
         DATA["RELOADING"] = False
 
@@ -540,12 +550,13 @@ def configs_delete():
         try:
             resp = API_CLIENT.delete_configs(api_configs) if api_configs else {"deleted": [], "skipped": []}
         except Exception as e:
-            DATA["TO_FLASH"].append(
+            flash_from_task(
+                DATA,
                 {
                     "content": translated("configs.flash.error_occurred_while_deleting_custom_configs", e=e)
                     or f"An error occurred while deleting the custom configs: {e}",
                     "type": "error",
-                }
+                },
             )
             DATA.update({"RELOADING": False, "CONFIG_CHANGED": False})
             return
@@ -559,33 +570,36 @@ def configs_delete():
         ]
 
         for skipped_config in skipped:
-            DATA["TO_FLASH"].append(
+            flash_from_task(
+                DATA,
                 {
                     "content": translated("configs.flash.custom_config_not_ui_api_custom_2", skipped_config=skipped_config)
                     or f"Custom config {skipped_config} is not a UI/API custom config and will not be deleted.",
                     "type": "error",
-                }
+                },
             )
 
         if not deleted:
-            DATA["TO_FLASH"].append(
+            flash_from_task(
+                DATA,
                 {
                     "content": translated("configs.flash.all_selected_custom_configs_could_not_2")
                     or "All selected custom configs could not be found or are not UI/API custom configs.",
                     "type": "error",
-                }
+                },
             )
             DATA.update({"RELOADING": False, "CONFIG_CHANGED": False})
             return
 
-        DATA["TO_FLASH"].append(
+        flash_from_task(
+            DATA,
             {
                 "content": translated(
                     "configs.flash.deleted_config_other" if len(deleted) > 1 else "configs.flash.deleted_config_one", names=", ".join(sorted(deleted))
                 )
                 or f"Deleted config{'s' if len(deleted) > 1 else ''}: {', '.join(sorted(deleted))}",
                 "type": "success",
-            }
+            },
         )
         DATA["RELOADING"] = False
 
@@ -599,6 +613,36 @@ def configs_delete():
             message=translated("loading.configs.delete_other" if len(configs) > 1 else "loading.configs.delete_one", count=len(configs))
             or f"Deleting selected config{'s' if len(configs) > 1 else ''}",
         )
+    )
+
+
+def _config_new_form(config_service: str, config_type: str, config_name: str, config_value: str, is_draft: str):
+    return render_template(
+        "config_edit.html",
+        config_types=CONFIG_TYPES,
+        config_value=config_value,
+        config_service=config_service,
+        type=config_type.upper(),
+        name=config_name,
+        is_draft=is_draft,
+        use_modsecurity_global_crs=_use_modsecurity_global_crs(),
+        global_crs_service_scoped_modsec_crs_error=GLOBAL_CRS_SERVICE_SCOPED_MODSEC_CRS_ERROR,
+        services=BW_CONFIG.get_config(global_only=True, methods=False, with_drafts=True, filtered_settings=("SERVER_NAME",))["SERVER_NAME"].split(),
+    )
+
+
+def _refuse_config_new(*, service: Optional[str] = None):
+    """Answer a create request that is already known to be invalid: the form again, what was typed kept.
+
+    The caller flashes the reason first. Queueing the request instead would send the user through /loading to
+    the task that refuses it, with the form content lost.
+    """
+    return _config_new_form(
+        request.form.get("service", "") if service is None else service,
+        request.form.get("type", ""),
+        request.form.get("name", ""),
+        request.form.get("value", ""),
+        "yes" if request.form.get("is_draft", "no") == "yes" else "no",
     )
 
 
@@ -622,9 +666,8 @@ def configs_new():
         service = request.form["service"]
         services = BW_CONFIG.get_config(global_only=True, with_drafts=True, methods=False, filtered_settings=("SERVER_NAME",))["SERVER_NAME"].split()
         if service != "global" and service not in services:
-            return handle_error(
-                translated("flash.service_does_not_exist", service=service) or f"Service {service} does not exist.", "configs.configs_new", True
-            )
+            flash(translated("flash.service_does_not_exist", service=service) or f"Service {service} does not exist.", "error")
+            return _refuse_config_new(service="")
 
         invalid = verify_data_in_form(
             data={"type": None},
@@ -636,9 +679,8 @@ def configs_new():
             return invalid
         config_type = request.form["type"]
         if config_type not in CONFIG_TYPES:
-            return handle_error(
-                translated("configs.flash.invalid_type_parameter_configs_new") or "Invalid type parameter on /configs/new.", "configs.configs_new", True
-            )
+            flash(translated("configs.flash.invalid_type_parameter_configs_new") or "Invalid type parameter on /configs/new.", "error")
+            return _refuse_config_new()
 
         invalid = verify_data_in_form(
             data={"name": None},
@@ -650,9 +692,8 @@ def configs_new():
             return invalid
         config_name = request.form["name"]
         if not match(CONFIG_NAME_RX, config_name):
-            return handle_error(
-                translated("configs.flash.invalid_name_parameter_configs_new") or "Invalid name parameter on /configs/new.", "configs.configs_new", True
-            )
+            flash(translated("configs.flash.invalid_name_parameter_configs_new") or "Invalid name parameter on /configs/new.", "error")
+            return _refuse_config_new()
 
         invalid = verify_data_in_form(
             data={"value": None},
@@ -664,6 +705,26 @@ def configs_new():
             return invalid
         config_value = request.form["value"].replace("\r\n", "\n").strip()
         is_draft = request.form.get("is_draft", "no") == "yes"
+
+        scope = service if service != "global" else None
+        stored_type = config_type.lower()
+        try:
+            already_exists = bool(API_CLIENT.get_config_item(scope, stored_type, config_name, with_data=False))
+        except Exception:  # not knowing is not a refusal: the task reports whatever is wrong
+            already_exists = False
+        if already_exists:
+            flash(
+                translated(
+                    "configs.flash.config_already_exists_service" if scope else "configs.flash.config_already_exists",
+                    config_type=stored_type,
+                    config_name=config_name,
+                    service=scope,
+                )
+                or f"Config {stored_type}/{config_name}{' for service ' + scope if scope else ''} already exists",
+                "error",
+            )
+            return _refuse_config_new()
+
         DATA.load_from_file()
 
         def create_config(
@@ -697,7 +758,8 @@ def configs_new():
             except Exception as e:
                 error_msg = str(e)
                 if "already exists" in error_msg:
-                    DATA["TO_FLASH"].append(
+                    flash_from_task(
+                        DATA,
                         {
                             "content": translated(
                                 "configs.flash.config_already_exists_service" if service else "configs.flash.config_already_exists",
@@ -707,19 +769,21 @@ def configs_new():
                             )
                             or f"Config {config_type}/{config_name}{' for service ' + service if service else ''} already exists",
                             "type": "error",
-                        }
+                        },
                     )
                     DATA.update({"RELOADING": False, "CONFIG_CHANGED": False})
                     return
-                DATA["TO_FLASH"].append(
+                flash_from_task(
+                    DATA,
                     {
                         "content": translated("configs.flash.error_occurred_while_saving_custom_configs", error_msg=error_msg)
                         or f"An error occurred while saving the custom configs: {error_msg}",
                         "type": "error",
-                    }
+                    },
                 )
                 return
-            DATA["TO_FLASH"].append(
+            flash_from_task(
+                DATA,
                 {
                     "content": translated(
                         "configs.flash.created_custom_configuration_service" if service else "configs.flash.created_custom_configuration",
@@ -729,7 +793,7 @@ def configs_new():
                     )
                     or f"Created custom configuration {config_type}/{config_name}{' for service ' + service if service else ''}",
                     "type": "success",
-                }
+                },
             )
             DATA["RELOADING"] = False
 
@@ -774,18 +838,7 @@ def configs_new():
             clone = db_custom_config.get("data", "")
             is_draft = "yes" if db_custom_config.get("is_draft") else "no"
 
-    return render_template(
-        "config_edit.html",
-        config_types=CONFIG_TYPES,
-        config_value=clone,
-        config_service=config_service,
-        type=config_type.upper(),
-        name=config_name,
-        is_draft=is_draft,
-        use_modsecurity_global_crs=_use_modsecurity_global_crs(),
-        global_crs_service_scoped_modsec_crs_error=GLOBAL_CRS_SERVICE_SCOPED_MODSEC_CRS_ERROR,
-        services=BW_CONFIG.get_config(global_only=True, methods=False, with_drafts=True, filtered_settings=("SERVER_NAME",))["SERVER_NAME"].split(),
-    )
+    return _config_new_form(config_service, config_type, config_name, clone, is_draft)
 
 
 @configs.route("/configs/<string:service>/<string:config_type>/<string:name>", methods=["GET", "POST"])

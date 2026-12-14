@@ -9,6 +9,7 @@ from unittest.mock import Mock, patch
 
 import pytest
 from flask import Flask
+from ui_data_fakes import MemoryUIData as _Data
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
@@ -50,11 +51,6 @@ def test_action_success_flashes_use_complete_translated_sentences():
         calls = _translated_calls(route_dir / filename)
         for key, variables in messages.items():
             assert calls.get(key) == [variables], f"{filename} must translate {key} with {sorted(variables)}"
-
-
-class _Data(dict):
-    def load_from_file(self):
-        pass
 
 
 @pytest.fixture

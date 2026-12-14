@@ -84,3 +84,21 @@ def test_an_explicit_body_still_wins(api_client, monkeypatch):
     )
 
     assert patch_mock.call_args.kwargs["json"] == {"service": None, "type": "http", "name": "moving", "data": "# moved", "is_draft": False}
+
+
+def test_the_bulk_save_names_the_services_it_replaces(api_client, monkeypatch):
+    put = Mock(return_value={"status": "success"})
+    monkeypatch.setattr(api_client, "_put", put)
+
+    api_client.bulk_save_configs([], "api", changed=True, services={"b.example.com", "a.example.com"})
+
+    assert put.call_args.kwargs["json"]["services"] == ["a.example.com", "b.example.com"]
+
+
+def test_the_bulk_save_without_services_keeps_the_fleet_wide_body(api_client, monkeypatch):
+    put = Mock(return_value={"status": "success"})
+    monkeypatch.setattr(api_client, "_put", put)
+
+    api_client.bulk_save_configs([], "autoconf")
+
+    assert "services" not in put.call_args.kwargs["json"]

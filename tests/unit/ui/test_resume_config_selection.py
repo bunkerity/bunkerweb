@@ -21,6 +21,7 @@ def route(monkeypatch):
     dependencies.CONFIG_TASKS_EXECUTOR = Mock()
     dependencies.DATA = type("Data", (dict,), {"load_from_file": lambda self: None})(TO_FLASH=[])
     utils = ModuleType("app.routes.utils")
+    utils.flash_from_task = Mock()
     utils.handle_error = lambda *args, **kwargs: ("invalid", 400)
     utils.verify_data_in_form = lambda **kwargs: True
     utils.wait_applying = Mock()

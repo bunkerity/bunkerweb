@@ -3,11 +3,7 @@
 import pytest
 
 from app.models.config import Config  # type: ignore  (src/ui on path via ui conftest)
-
-
-class _FakeData(dict):
-    def load_from_file(self):  # check_variables calls this first
-        return None
+from ui_data_fakes import MemoryUIData as _FakeData
 
 
 def _config(plugins_settings, *, ignore_regex=False):

@@ -12,19 +12,21 @@ from uuid import uuid4
 
 import pytest
 
+from app.models.ui_data import UIData
+
 UTILS = Path(__file__).resolve().parents[3] / "src/ui/app/routes/utils.py"
 
 
 @pytest.fixture
 def tasks(tmp_path):
     tree = ast.parse(UTILS.read_text())
-    names = {"active_config_tasks", "submit_config_task"}
+    names = {"active_config_tasks", "submit_config_task", "flash_from_task"}
     nodes = [node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name in names]
     # Inject the two runtime singletons below, without booting container-only dependencies.
     for node in nodes:
         node.body = [child for child in node.body if not isinstance(child, ast.ImportFrom) or child.module != "app.dependencies"]
-    data = type("Data", (dict,), {"load_from_file": lambda self: None})(TO_FLASH=[], CONFIG_CHANGED=True)
-    data.file_path = tmp_path / "ui_data.json"
+    data = UIData(tmp_path / "ui_data.json")
+    data.update(TO_FLASH=[], CONFIG_CHANGED=True)
     pending = []
 
     def submit(task, *args, **kwargs):
@@ -35,7 +37,7 @@ def tasks(tmp_path):
     namespace = {
         "DATA": data,
         "CONFIG_TASKS_EXECUTOR": Mock(submit=Mock(side_effect=submit)),
-        "CONFIG_TASK_TIMEOUT": 60,
+        "CONFIG_TASK_START_GRACE": 5,
         "time": lambda: 100,
         "uuid4": uuid4,
         "flock": flock,
@@ -89,13 +91,15 @@ def test_submission_failure_does_not_release_other_work(tasks):
     assert tasks.ns["active_config_tasks"]() == 0
 
 
-def test_stale_unlocked_marker_expires_but_live_queued_work_does_not(tasks):
+def test_stale_unlocked_marker_is_reported_and_removed_but_live_queued_work_is_not(tasks):
     tasks.ns["submit_config_task"](lambda: None)
     stale = tasks.directory / "abandoned"
     stale.touch()
     tasks.ns["time"] = lambda: stale.stat().st_mtime + 61
     assert tasks.ns["active_config_tasks"]() == 1
     assert not stale.exists()
+    # Nobody held it: a save died before it ended. That is reported, never dropped silently.
+    assert [flash["type"] for flash in tasks.data["TO_FLASH"]] == ["error"]
     complete(tasks.pending[0])
 
 

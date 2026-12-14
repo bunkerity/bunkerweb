@@ -88,7 +88,8 @@ def test_a_bogus_pem_is_refused_in_words_and_the_upload_form_is_kept(certificate
     assert kept["form"] == "certificate-upload"
     assert kept["fields"] == {"name": "custom", "description": "Imported"}
     assert "cryptography" not in kept["error"] and "PEM" in kept["error"]
-    module.flash.assert_called_once_with(kept["error"], "error")
+    # Shown once, inside the reopened modal (form-retry.js): a toast on top said it twice.
+    module.flash.assert_not_called()
 
 
 def test_an_api_refusal_keeps_the_self_signed_form(certificates):

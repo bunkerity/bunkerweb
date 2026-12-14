@@ -18,6 +18,7 @@ from unittest.mock import Mock, patch
 
 import pytest
 from flask import Flask, get_flashed_messages
+from ui_data_fakes import MemoryUIData as _FakeData
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
@@ -43,11 +44,6 @@ def _import_services_module():
 
 
 MODULE = _import_services_module()
-
-
-class _FakeData(dict):
-    def load_from_file(self):
-        pass
 
 
 def test_a_dropped_server_name_is_not_also_reported_as_missing(monkeypatch):

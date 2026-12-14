@@ -21,7 +21,7 @@ from unittest.mock import Mock
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from test_save_scope import _import_services_module  # noqa: E402
+from test_save_scope import _FakeData, _import_services_module  # noqa: E402
 
 _services = _import_services_module()
 
@@ -37,7 +37,8 @@ def _config(service, ctype, name, data, method="ui"):
 def route(monkeypatch):
     """`update_service` with every dependency stubbed, and a real list behind DATA["TO_FLASH"]."""
     flashes = []
-    data = {"TO_FLASH": flashes}
+
+    data = _FakeData(TO_FLASH=flashes)
 
     api = Mock()
     api.get_service.return_value = {
@@ -228,3 +229,37 @@ def test_unchanged_easy_config_on_refused_rename_has_no_dropped_edit_warning(rou
     )
     api.bulk_save_configs.assert_not_called()
     assert not any("custom configs were not saved" in flash["content"] for flash in flashes), flashes
+
+
+# ---------------------------------------------------------------------------------------------
+# The bulk save replaces only the edited service's configs
+# ---------------------------------------------------------------------------------------------
+def test_the_bulk_save_after_a_rename_is_scoped_to_the_destination_alone(route):
+    """The payload is a snapshot of every service's configs read before the save. Unscoped, the API replaced every
+    row of the method from it, so a config another caller created for a different service in between was deleted.
+
+    The retired name is out of the scope too: the rename has completed and re-keyed the rows, so the name may belong to another
+    service by now, and a scope that still named it deleted that service's configs."""
+    _module, api, _flashes = route
+
+    _rename(route)
+
+    assert set(api.bulk_save_configs.call_args.kwargs["services"]) == {NEW}
+    # The payload carries the renamed copies, none under the retired name.
+    assert {cfg["service_id"] for cfg in api.bulk_save_configs.call_args.args[0] if cfg.get("service_id")} <= {NEW, "other.example.com"}
+
+
+def test_an_edit_without_rename_is_scoped_to_that_service_alone(route):
+    module, api, _flashes = route
+
+    module.update_service(
+        OLD,
+        {"SERVER_NAME": OLD, "OLD_SERVER_NAME": OLD, "CUSTOM_CONF_SERVER_HTTP_mine": "# changed"},
+        False,
+        "easy",
+        "",
+        {},
+    )
+
+    assert api.bulk_save_configs.call_count == 1
+    assert set(api.bulk_save_configs.call_args.kwargs["services"]) == {OLD}

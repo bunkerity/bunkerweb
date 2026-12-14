@@ -603,8 +603,11 @@ class ApiClient(BaseApiClient):
     def delete_config(self, service, type, name):
         return self._delete(f"/configs/{service or 'global'}/{type}/{name}")
 
-    def bulk_save_configs(self, custom_configs, method, changed=True):
-        return self._put("/configs/bulk", json={"custom_configs": list(custom_configs), "method": method, "changed": changed})
+    def bulk_save_configs(self, custom_configs, method, changed=True, services=None):
+        body = {"custom_configs": list(custom_configs), "method": method, "changed": changed}
+        if services is not None:
+            body["services"] = sorted(services)
+        return self._put("/configs/bulk", json=body)
 
     # ── Plugins ─────────────────────────────────────────────────────────
 
@@ -755,15 +758,26 @@ class ApiClient(BaseApiClient):
                 return None
             raise
 
-    def save_config(self, config, method, changed=False, draft_settings=None):
+    def get_config_token(self):
+        """The version of the stored ui/api configuration (GET /global_settings/config_token).
+
+        Read it BEFORE the snapshot a save is built from and hand it to ``save_config``: the save is then refused
+        (``ApiClientError`` 409, nothing written) when another change landed in between.
+        """
+        return self._get("/global_settings/config_token")["token"]
+
+    def save_config(self, config, method, changed=False, draft_settings=None, config_token=None):
         """Save a complete config dict via PUT /global_settings/config.
 
-        ``draft_settings`` is the RAW editor's setting-draft map; left out of the payload when
-        None so every other save stays byte-identical to what it was.
+        ``draft_settings`` is the RAW editor's setting-draft map and ``config_token`` the ``get_config_token()``
+        read before the snapshot ``config`` was built from; both are left out of the payload when None so every
+        other save stays byte-identical to what it was.
         """
         payload = {"config": config, "method": method, "changed": changed}
         if draft_settings is not None:
             payload["draft_settings"] = draft_settings
+        if config_token is not None:
+            payload["config_token"] = config_token
         return self._put("/global_settings/config", json=payload)
 
     # ── Templates ───────────────────────────────────────────────────────

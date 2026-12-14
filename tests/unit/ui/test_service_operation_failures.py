@@ -29,7 +29,7 @@ SERVER_NAME_SETTING = {"SERVER_NAME": {"type": "text", "regex": r"^(?:(\S+)(?:\s
 
 def _config():
     cfg = Config.__new__(Config)  # skip __init__ (avoids the image-only settings.json read)
-    cfg._Config__data = type("Data", (dict,), {"load_from_file": lambda self: None})(TO_FLASH=[])
+    cfg._Config__data = _FakeData(TO_FLASH=[])
     cfg._Config__ignore_regex_check = False
     cfg.get_plugins_settings = lambda: SERVER_NAME_SETTING  # type: ignore[method-assign]
     return cfg

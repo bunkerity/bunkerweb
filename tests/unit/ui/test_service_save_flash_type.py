@@ -29,6 +29,7 @@ import sys
 from pathlib import Path
 from types import ModuleType
 from unittest.mock import Mock, patch
+from ui_data_fakes import MemoryUIData as _FakeData
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
@@ -56,11 +57,6 @@ def _import_services_module():
 
 
 MODULE = _import_services_module()
-
-
-class _FakeData(dict):
-    def load_from_file(self):
-        pass
 
 
 def _save(monkeypatch, *, edit_service_return, stored=None, posted_extra=None, check_variables_side_effect=None):

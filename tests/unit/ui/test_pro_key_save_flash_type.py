@@ -25,6 +25,7 @@ from unittest.mock import Mock, patch
 
 import pytest
 from flask import Flask
+from ui_data_fakes import MemoryUIData as _FakeData
 
 
 class _SyncExecutor:
@@ -36,11 +37,6 @@ class _SyncExecutor:
         return Mock()
 
 
-class _FakeData(dict):
-    def load_from_file(self):
-        return None
-
-
 @pytest.fixture(scope="module")
 def pro_route():
     dependencies = ModuleType("app.dependencies")
@@ -49,6 +45,7 @@ def pro_route():
     dependencies.CONFIG_TASKS_EXECUTOR = _SyncExecutor()
     dependencies.DATA = _FakeData(TO_FLASH=[])
     route_utils = ModuleType("app.routes.utils")
+    route_utils.flash_from_task = lambda data, entry: data.enqueue_flash(entry)
     route_utils.get_remain = Mock()
     route_utils.handle_error = Mock()
     route_utils.verify_data_in_form = Mock(return_value=True)

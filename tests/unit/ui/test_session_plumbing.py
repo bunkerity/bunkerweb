@@ -390,6 +390,7 @@ def test_the_access_mark_reaches_the_api_from_the_executor_thread():
             "session": session,
             "request": request,
             "_user_access_executor": executor,
+            "user_access_due": lambda _session_id: True,
         },
     )
 
