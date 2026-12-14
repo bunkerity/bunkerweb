@@ -41,6 +41,8 @@ Follow these steps to configure and use the Sessions feature:
     3. Use the same value across all BunkerWeb instances in a cluster
     4. Consider using environment variables or secrets management to avoid storing this in plain text
 
+    `SESSIONS_SECRET` set by hand should be at least 16 characters, or left at `random`. A shorter value is accepted and a warning is logged at start.
+
 !!! tip "Clustered Environments"
     If you're running multiple BunkerWeb instances behind a load balancer:
 

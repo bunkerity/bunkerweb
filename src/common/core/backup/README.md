@@ -50,7 +50,7 @@ bwcli plugin backup restore /path/to/backup/backup-sqlite-2023-08-15_12-34-56.zi
 ```
 
 !!! tip "Safety First"
-    Before any restore operation, the Backup plugin automatically creates a backup of your current database state in a temporary location. This provides an extra safeguard in case you need to revert the restore operation.
+    Before any restore operation, the Backup plugin automatically creates a backup of your current database state in a temporary location. This provides an extra safeguard in case you need to revert the restore operation. The path of that safety dump is logged. A restore that fails keeps the live database: with SQLite the dump is imported into a private copy first and replaces the database only when the import succeeds, with PostgreSQL the tables are dropped inside the restore transaction, which rolls back on failure, and with MariaDB and MySQL, which cannot roll back a drop, the safety dump is replayed. A run of the backup job that only prunes archives older than `BACKUP_ROTATION` refreshes the backup list and keeps the date of the last backup.
 
 !!! warning "Database Compatibility"
     The Backup plugin supports SQLite, MySQL/MariaDB, and PostgreSQL databases. Oracle databases are not currently supported for backup and restore operations.

@@ -27,6 +27,9 @@ Follow these steps to configure and use the Country feature:
 | `COUNTRY_IGNORE_HEADER_NAME`  |         | multisite | yes      | **Header name:** Name of a request header that makes the request bypass the country check. Numbered pairs: `_NAME_1` goes with `_VALUE_1`.                                           |
 | `COUNTRY_IGNORE_HEADER_VALUE` |         | multisite | yes      | **Header value:** PCRE regex the header value must match. Leave empty to match on the header being present, whatever it carries.                                                     |
 
+!!! warning "Anchor ignore patterns at the start of the path"
+    `COUNTRY_IGNORE_URI` is matched twice: against the normalized path, then against that path joined with `?` and the query string the client sent. A pattern that is not anchored at the start, such as `\.css$` or `/static/`, can therefore match inside a crafted query (`/login?a=x.css`, `/login?next=/static/`) and bypass the country check. Start the pattern with `^`, and keep it from reaching past the path with `[^?]*`: `^/static/` or `^[^?]*\.css$`.
+
 !!! warning "A header rule is a shared secret"
     Any client can send a header, so a header rule is a bearer token, not a network control. Serve it over HTTPS only, anchor the regex with `^` and `$` (the match is not anchored by default, so `abc` also matches `xabcx`), and rotate the value. When BunkerWeb sits behind a proxy, that proxy must overwrite any client-supplied copy of the header. These rules are HTTP only: a stream service carries no request headers, so nothing matches there.
 
@@ -55,6 +58,9 @@ You can use group tokens prefixed with `@`. They are expanded server-side into t
 
 !!! warning "Precedence Rule"
     If both whitelist and blacklist are configured, the whitelist takes precedence. This means the system first checks if a country is whitelisted; if not, access is denied regardless of the blacklist configuration.
+
+!!! warning "An allowlist denies when the lookup fails"
+    With `WHITELIST_COUNTRY` set, a request whose country cannot be resolved (unreadable GeoIP database, address not in the database) is denied, because an allowlist admits only a listed country. The denial is not cached, so the next request looks the address up again. A service that only uses `BLACKLIST_COUNTRY` lets such a request through.
 
 !!! info "Country Detection"
     The country of origin comes from the database managed by the [GeoIP](#geoip) plugin. By default that is the free [DB-IP Lite](https://db-ip.com/db/download/ip-to-country-lite) database, refreshed daily; you can switch it to MaxMind or to your own database without touching this plugin.

@@ -41,6 +41,8 @@ Führen Sie die folgenden Schritte aus, um die Sessions-Funktion zu konfiguriere
     3. Verwenden Sie denselben Wert für alle BunkerWeb-Instanzen in einem Cluster
     4. Erwägen Sie die Verwendung von Umgebungsvariablen oder Geheimnisverwaltung, um die Speicherung im Klartext zu vermeiden
 
+    Ein von Hand gesetzter `SESSIONS_SECRET` sollte mindestens 16 Zeichen lang sein oder auf `random` bleiben. Ein kürzerer Wert wird akzeptiert, beim Start wird eine Warnung protokolliert.
+
 !!! tip "Cluster-Umgebungen"
     Wenn Sie mehrere BunkerWeb-Instanzen hinter einem Load Balancer betreiben:
 

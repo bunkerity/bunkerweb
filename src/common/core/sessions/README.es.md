@@ -41,6 +41,8 @@ Siga estos pasos para configurar y usar la función de Sesiones:
     3. Use el mismo valor en todas las instancias de BunkerWeb en un clúster
     4. Considere usar variables de entorno o gestión de secretos para evitar almacenar esto en texto plano
 
+    Un `SESSIONS_SECRET` definido manualmente debe tener al menos 16 caracteres, o dejarse en `random`. Un valor más corto se acepta y se registra una advertencia al iniciar.
+
 !!! tip "Entornos en Clúster"
     Si está ejecutando múltiples instancias de BunkerWeb detrás de un balanceador de carga:
 

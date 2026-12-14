@@ -385,6 +385,9 @@ Suivez ces étapes pour activer et configurer Antibot :
 !!! important "À propos du paramètre `ANTIBOT_URI`"
     Assurez‑vous que `ANTIBOT_URI` est une URL unique de votre site et qu’elle n’est pas utilisée ailleurs.
 
+!!! info "Un défi résolu est lié à ce qui l’a émis"
+    Un défi résolu n’est accepté que pour le service, le fournisseur et les paramètres du vérificateur qui l’ont émis : la difficulté JavaScript, ou les identifiants et les URL du fournisseur. Modifier l’un d’eux, ou présenter la session à un autre service, demande une nouvelle résolution. Une session résolue avant une mise à niveau n’en porte aucun : chaque visiteur résout donc le défi une fois de plus après la mise à niveau.
+
 !!! warning "Sessions en environnement cluster"
     La fonction antibot utilise des cookies pour suivre si un utilisateur a complété le défi. Si vous exécutez BunkerWeb en cluster (plusieurs instances), vous devez configurer correctement la gestion des sessions : définissez `SESSIONS_SECRET` et `SESSIONS_NAME` avec les mêmes valeurs sur toutes les instances BunkerWeb. Sinon, les utilisateurs pourront être invités à répéter le défi. Plus d’informations sur la configuration des sessions [ici](#sessions).
 
@@ -406,6 +409,7 @@ BunkerWeb permet d’indiquer certains utilisateurs, IP ou requêtes qui doivent
 | Paramètre                     | Défaut | Contexte  | Multiple | Description                                                                                                                                                                                           |
 | ----------------------------- | ------ | --------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `ANTIBOT_IGNORE_URI`          |        | multisite | non      | URL exclues : liste d’expressions régulières d’URI séparées par des espaces qui doivent contourner le défi. Les motifs sont vérifiés sur le chemin normalisé, seul ou suivi de `?` et de la query string. |
+| `ANTIBOT_INCLUDE_URI`          |        | multisite | non      | URL incluses : motifs PCRE séparés par des espaces pour les seules URI soumises au défi. Vide signifie toutes les URI. Le chemin normalisé est vérifié, seul ou avec `?` et la query string. `ANTIBOT_IGNORE_URI` est prioritaire. |
 | `ANTIBOT_IGNORE_IP`           |        | multisite | non      | IP exclues : liste d’adresses IP ou de plages CIDR séparées par des espaces qui doivent contourner le défi.                                                                                           |
 | `ANTIBOT_IGNORE_RDNS`         |        | multisite | non      | rDNS exclu : liste de suffixes de DNS inversés séparés par des espaces qui doivent contourner le défi.                                                                                                |
 | `ANTIBOT_RDNS_GLOBAL`         | `yes`  | multisite | non      | IP publiques uniquement : si `yes`, ne faire des vérifications rDNS que sur des IP publiques.                                                                                                         |
@@ -426,7 +430,13 @@ BunkerWeb permet d’indiquer certains utilisateurs, IP ou requêtes qui doivent
 !!! tip "Partager l’état du défi entre sous-domaines"
     L’état antibot (y compris `turnstile`, `hcaptcha`, `recaptcha`, `mcaptcha`, `captcha`, `javascript` et `cookie`) est conservé dans le [cookie de session](#sessions) de BunkerWeb. Par défaut, ce cookie est limité à l’hôte exact qui l’a émis. Ainsi, un utilisateur qui résout le défi sur `a.example.com` devra le résoudre à nouveau sur `b.example.com`. Pour résoudre le défi une seule fois pour tous les sous-domaines frères d’un même domaine enregistrable, définissez [`SESSIONS_DOMAIN`](#sessions) sur le domaine parent (par exemple `example.com`) **pour chaque serveur concerné**. `SESSIONS_DOMAIN` est un paramètre multisite : configurez-le par serveur afin que des tenants non liés hébergés sur la même instance BunkerWeb ne reçoivent jamais un attribut `Domain` partagé entre tenants.
 
+!!! warning "Ancrez les motifs d’exclusion au début du chemin"
+    `ANTIBOT_IGNORE_URI` est comparé deux fois : au chemin normalisé, puis à ce chemin suivi de `?` et de la query string envoyée par le client. Un motif qui n’est pas ancré au début, comme `\.css$` ou `/static/`, peut donc correspondre à l’intérieur d’une requête forgée (`/login?a=x.css`, `/login?next=/static/`) et contourner le défi. Commencez le motif par `^` et empêchez-le de dépasser le chemin avec `[^?]*` : `^/static/` ou `^[^?]*\.css$`.
+
 Exemples :
+
+- `ANTIBOT_INCLUDE_URI=^/search(/|$) ^/login(/|$)`
+  Déclenche le défi uniquement pour `/search`, `/login` et leurs sous-chemins ; une liste vide couvre toutes les URI. Les motifs ne sont pas ancrés : `^/search` seul correspond aussi à `/searchengine`.
 
 - `ANTIBOT_IGNORE_URI: "^/api/ ^/webhook/ ^/assets/"`
   Exclut toutes les URI commençant par `/api/`, `/webhook/` ou `/assets/`.
@@ -786,7 +796,7 @@ Comment ça marche :
 | --------------------- | ----------------- | --------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | `USE_AUTH_BASIC`      | `no`              | multisite | non      | Activer l’authentification Basic.                                                                                                        |
 | `AUTH_BASIC_LOCATION` | `sitewide`        | multisite | non      | Portée : `sitewide` ou un chemin (ex. `/admin`). Vous pouvez également utiliser des modificateurs de style Nginx (`=`, `~`, `~*`, `^~`). |
-| `AUTH_BASIC_USER`     | `changeme`        | multisite | oui      | Nom d’utilisateur. Plusieurs paires peuvent être définies.                                                                               |
+| `AUTH_BASIC_USER`     | `changeme`        | multisite | oui      | Nom d’utilisateur. Plusieurs paires peuvent être définies. Les deux-points et les sauts de ligne sont interdits dans les noms d’utilisateur. |
 | `AUTH_BASIC_PASSWORD` | `changeme`        | multisite | oui      | Mot de passe. Les mots de passe sont hachés avec scrypt pour une sécurité maximale.                                                      |
 | `AUTH_BASIC_TEXT`     | `Restricted area` | multisite | non      | Message affiché dans l'invite d'authentification.                                                                                        |
 
@@ -794,7 +804,7 @@ Comment ça marche :
     Les identifiants sont encodés Base64, pas chiffrés. Utilisez toujours HTTPS avec l’authentification Basic.
 
 !!! tip "Plusieurs comptes"
-    Vous pouvez configurer plusieurs paires identifiant/mot de passe pour l'accès. Chaque paramètre `AUTH_BASIC_USER` doit avoir un paramètre `AUTH_BASIC_PASSWORD` correspondant.
+    Vous pouvez configurer plusieurs paires identifiant/mot de passe pour l'accès. Chaque paramètre `AUTH_BASIC_USER` doit avoir un paramètre `AUTH_BASIC_PASSWORD` correspondant. La paire par défaut `changeme` / `changeme` est ignorée dès qu'une autre paire est configurée ; définissez `AUTH_BASIC_USER` et `AUTH_BASIC_PASSWORD` sans suffixe avec vos propres valeurs pour la conserver.
 
 ### Exemples
 
@@ -812,7 +822,7 @@ Comment ça marche :
 
     ```yaml
     USE_AUTH_BASIC: "yes"
-    AUTH_BASIC_LOCATION: "/admin/"
+    AUTH_BASIC_LOCATION: "/admin"
     AUTH_BASIC_USER: "admin"
     AUTH_BASIC_PASSWORD: "secure_password"
     AUTH_BASIC_TEXT: "Admin Access Only"
@@ -894,7 +904,7 @@ bwcli plugin backup restore /path/to/backup/backup-sqlite-2023-08-15_12-34-56.zi
 ```
 
 !!! tip "Priorité à la sécurité"
-    Avant toute opération de restauration, le plugin Backup crée automatiquement une sauvegarde de l'état actuel de votre base de données dans un emplacement temporaire. Cela fournit une protection supplémentaire si vous devez annuler la restauration.
+    Avant toute opération de restauration, le plugin Backup crée automatiquement une sauvegarde de l'état actuel de votre base de données dans un emplacement temporaire. Cela fournit une protection supplémentaire si vous devez annuler la restauration. Le chemin de cette sauvegarde de sécurité est journalisé. Une restauration qui échoue conserve la base de données active : avec SQLite, la sauvegarde est d'abord importée dans une copie privée et ne remplace la base que si l'import réussit ; avec PostgreSQL, les tables sont supprimées dans la transaction de restauration, qui est annulée en cas d'échec ; avec MariaDB et MySQL, qui ne peuvent pas annuler une suppression de table, la sauvegarde de sécurité est rejouée. Une exécution du job de sauvegarde qui ne fait que purger les archives plus anciennes que `BACKUP_ROTATION` actualise la liste des sauvegardes et conserve la date de la dernière sauvegarde.
 
 !!! warning "Compatibilité des bases de données"
     Le plugin Backup prend en charge les bases SQLite, MySQL/MariaDB et PostgreSQL. Les bases Oracle ne sont pas prises en charge actuellement pour les opérations de sauvegarde et de restauration.
@@ -1591,7 +1601,7 @@ Suivez ces étapes pour configurer et utiliser la fonctionnalité BunkerNet :
 | Paramètre                  | Défaut                     | Contexte  | Multiple | Description                                                                                                                                                                                                                                                                       |
 | -------------------------- | -------------------------- | --------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `USE_BUNKERNET`            | `yes`                      | multisite | non      | **Activer BunkerNet :** Mettre à `yes` pour activer le partage de renseignements BunkerNet.                                                                                                                                                                                       |
-| `BUNKERNET_FILTER_HEADERS` | `no`                       | multisite | non      | **Filtrer les en-têtes signalés :** Mettre à `yes` pour n'envoyer qu'une courte liste d'en-têtes de requête et vider les valeurs trouvées par ModSecurity dans les en-têtes et les cookies. À `no`, un signalement contient tous les en-têtes de requête et les valeurs trouvées. |
+| `BUNKERNET_FILTER_HEADERS` | `no`                       | multisite | non      | **Filtrer les en-têtes signalés :** Mettre à `yes` pour n'envoyer qu'une courte liste d'en-têtes de requête et vider les valeurs trouvées par ModSecurity dans les en-têtes et les cookies. À `no`, un signalement contient tous les en-têtes de requête sauf `Cookie`, `Authorization` et `Proxy-Authorization`, et les valeurs trouvées sauf celles issues de ces en-têtes et des cookies. |
 | `BUNKERNET_SERVER`         | `https://api.bunkerweb.io` | global    | non      | **Serveur BunkerNet :** Adresse du serveur API BunkerNet pour partager les renseignements sur les menaces.                                                                                                                                                                        |
 | `USE_BUNKERNET_STATS` | `yes` | global | non | **Statistiques d'efficacité :** conserver en base les statistiques BunkerNet de contribution, taille de liste et connectivité. |
 | `BUNKERNET_STATS_RETENTION_DAYS` | `30` | global | non | **Rétention :** âge maximal, en jours, des statistiques BunkerNet persistées. |
@@ -1605,10 +1615,10 @@ Suivez ces étapes pour configurer et utiliser la fonctionnalité BunkerNet :
     - les métadonnées de l'instance envoyées avec chaque requête : l'identifiant de l'instance BunkerNet, la version de BunkerWeb, l'intégration, ainsi que le nom, la version, l'identifiant de version, le nom de code, l'identifiant et l'architecture du système d'exploitation ;
     - l'adresse IP du client, la raison du blocage et la date ;
     - la méthode HTTP, l'URL **y compris sa chaîne de requête** et le nom du service (`server_name`) ;
-    - les en-têtes de requête, avec leurs valeurs : tous les en-têtes reçus (dans la limite de `MAX_HEADERS`), ou seulement `User-Agent`, `Accept`, `Accept-Encoding`, `Accept-Language`, `Content-Type` et `Content-Length` lorsque `BUNKERNET_FILTER_HEADERS` vaut `yes` ;
-    - les détails associés à la raison du blocage. Selon le plugin qui a bloqué le client, ils peuvent inclure les ID et messages des règles ModSecurity déclenchées avec les valeurs de la requête qui les ont déclenchées (parties d'arguments, du corps, des en-têtes ou des cookies, chacune tronquée à 512 octets ; avec `BUNKERNET_FILTER_HEADERS` à `yes`, les valeurs trouvées dans les en-têtes et les cookies sont vidées et seul le nom de la variable est envoyé) ou, pour Bad Behavior, la méthode et l'URL des requêtes récentes qui ont mené au bannissement.
+    - les en-têtes de requête, avec leurs valeurs : tous les en-têtes reçus (dans la limite de `MAX_HEADERS`) sauf `Cookie`, `Authorization` et `Proxy-Authorization`, ou seulement `User-Agent`, `Accept`, `Accept-Encoding`, `Accept-Language`, `Content-Type` et `Content-Length` lorsque `BUNKERNET_FILTER_HEADERS` vaut `yes` ;
+    - les détails associés à la raison du blocage. Selon le plugin qui a bloqué le client, ils peuvent inclure les ID et messages des règles ModSecurity déclenchées avec les valeurs de la requête qui les ont déclenchées (parties d'arguments, du corps, des en-têtes ou des cookies, chacune tronquée à 512 octets ; les valeurs trouvées dans les cookies et dans les en-têtes `Cookie`, `Authorization` et `Proxy-Authorization` sont toujours vidées, et avec `BUNKERNET_FILTER_HEADERS` à `yes` celles trouvées dans tout autre en-tête aussi ; seul le nom de la variable est envoyé) ou, pour Bad Behavior, la méthode et l'URL des requêtes récentes qui ont mené au bannissement.
 
-    Par défaut (`BUNKERNET_FILTER_HEADERS` à `no`), un signalement contient tous les en-têtes de requête reçus (dans la limite de `MAX_HEADERS`), cookies et `Authorization` compris, et les valeurs trouvées par ModSecurity telles quelles. Mettez `BUNKERNET_FILTER_HEADERS` à `yes` pour n'envoyer que les six en-têtes listés ci-dessus et vider les valeurs trouvées dans les en-têtes et les cookies. Les signalements encore en attente d'envoi sont filtrés de la même façon avant leur envoi lorsqu'il vaut `yes`.
+    Par défaut (`BUNKERNET_FILTER_HEADERS` à `no`), un signalement contient tous les en-têtes de requête reçus (dans la limite de `MAX_HEADERS`) sauf `Cookie`, `Authorization` et `Proxy-Authorization`, qui ne sont jamais envoyés, et les valeurs trouvées par ModSecurity sauf celles issues des cookies et de ces en-têtes. Mettez `BUNKERNET_FILTER_HEADERS` à `yes` pour n'envoyer que les six en-têtes listés ci-dessus et vider les valeurs trouvées dans les en-têtes et les cookies. Les signalements encore en attente d'envoi sont nettoyés de la même façon avant leur envoi (les identifiants toujours, la liste autorisée lorsqu'il vaut `yes`).
 
     L'URL et les valeurs trouvées proviennent de la requête : elles contiennent tout ce que le client a envoyé. Définissez `USE_BUNKERNET` sur `no` pour les services dont les URL portent des valeurs sensibles.
 
@@ -1947,6 +1957,9 @@ Comment ça marche :
 | `COUNTRY_IGNORE_HEADER_NAME`  |        | multisite | oui      | Nom d’en-tête : nom d’un en-tête de requête permettant à la requête de contourner la vérification du pays. Paires numérotées : `_NAME_1` va avec `_VALUE_1`.                                                             |
 | `COUNTRY_IGNORE_HEADER_VALUE` |        | multisite | oui      | Valeur d’en-tête : expression régulière PCRE que la valeur de l’en-tête doit satisfaire. Laisser vide pour ne tester que la présence de l’en-tête.                                                                       |
 
+!!! warning "Ancrez les motifs d’exclusion au début du chemin"
+    `COUNTRY_IGNORE_URI` est comparé deux fois : au chemin normalisé, puis à ce chemin suivi de `?` et de la query string envoyée par le client. Un motif qui n’est pas ancré au début, comme `\.css$` ou `/static/`, peut donc correspondre à l’intérieur d’une requête forgée (`/login?a=x.css`, `/login?next=/static/`) et contourner le contrôle du pays. Commencez le motif par `^` et empêchez-le de dépasser le chemin avec `[^?]*` : `^/static/` ou `^[^?]*\.css$`.
+
 !!! warning "Une règle d’en-tête est un secret partagé"
     N’importe quel client peut envoyer un en-tête : une règle d’en-tête est donc un jeton porteur, pas un contrôle réseau. À servir uniquement en HTTPS, avec une regex ancrée par `^` et `$` (la recherche n’est pas ancrée par défaut, `abc` correspond aussi à `xabcx`), et une valeur à faire tourner. Si BunkerWeb est derrière un proxy, ce proxy doit écraser toute copie de l’en-tête envoyée par le client. Ces règles ne valent qu’en HTTP : un service stream ne transporte aucun en-tête de requête, rien n’y correspond donc.
 
@@ -1975,6 +1988,9 @@ Vous pouvez utiliser des tokens de groupe préfixés par `@`. Ils sont étendus 
 
 !!! warning "Priorité"
     Si une liste blanche et une liste noire sont définies, la liste blanche a priorité : si le pays n’y figure pas, l’accès est refusé.
+
+!!! warning "Une liste d’autorisation refuse l’accès quand la recherche échoue"
+    Avec `WHITELIST_COUNTRY` défini, une requête dont le pays ne peut pas être déterminé (base GeoIP illisible, adresse absente de la base) est refusée, car une liste d’autorisation n’admet qu’un pays listé. Le refus n’est pas mis en cache : la requête suivante cherche de nouveau l’adresse. Un service qui n’utilise que `BLACKLIST_COUNTRY` laisse passer une telle requête.
 
 !!! info "Détection du pays"
     Le pays d'origine provient de la base gérée par le plugin [GeoIP](#geoip). Par défaut il s'agit de la base gratuite [DB-IP Lite](https://db-ip.com/db/download/ip-to-country-lite), rafraîchie quotidiennement ; vous pouvez la remplacer par MaxMind ou par votre propre base sans toucher à ce plugin.
@@ -3178,6 +3194,7 @@ Suivez ces étapes pour configurer et utiliser la fonctionnalité Greylist :
 | Paramètre      | Défaut | Contexte  | Multiple | Description                                                   |
 | -------------- | ------ | --------- | -------- | ------------------------------------------------------------- |
 | `USE_GREYLIST` | `no`   | multisite | non      | **Activer Greylist :** Mettre à `yes` pour activer la greylist. |
+| `GREYLIST_URLS_REFRESH_INTERVAL` | `1h` | multisite | non | **Intervalle d’actualisation des URL :** Âge minimal du cache avant un nouveau téléchargement. Accepte des secondes sans unité ou un suffixe de durée (`ms`, `s`, `m`, `h`, `d`, `w`, `M`, `y`). |
 
 === "Adresse IP"
     **Ce que cela fait :** Place les visiteurs en greylist selon leur adresse IP ou leur réseau. Ces visiteurs obtiennent l'accès, mais restent soumis aux contrôles de sécurité.
@@ -3278,7 +3295,7 @@ Suivez ces étapes pour configurer et utiliser la fonctionnalité Greylist :
     Tous les paramètres `*_URLS` prennent en charge les URL HTTP/HTTPS ainsi que les chemins de fichiers locaux avec le préfixe `file:///`. L'authentification basique est prise en charge avec le format `http://user:pass@url`.
 
 !!! tip "Mises à jour régulières"
-    Les greylists provenant d'URL sont automatiquement téléchargées et mises à jour toutes les heures afin que votre protection reste à jour avec les dernières sources de confiance.
+    La tâche s’exécute toutes les heures. `GREYLIST_URLS_REFRESH_INTERVAL` définit l’âge minimal d’une URL en cache avant un nouveau téléchargement (défaut : `1h`). Utilisez `24h` pour les fournisseurs autorisant au plus un téléchargement par jour, ou `0` pour télécharger à chaque exécution. Les caches récents et les téléchargements échoués conservent les dernières entrées valides. Au sein de ce plugin, les services partagent les caches d’URL : l’intervalle le plus court peut déclencher un téléchargement. Utilisez donc le même intervalle sur tous les services partageant une URL soumise à une limite du fournisseur.
 
 
 ### Exemples de configuration
@@ -3442,7 +3459,7 @@ Le plugin gRPC permet à BunkerWeb de proxyfier des services gRPC via HTTP/2 ave
     ModSecurity est actuellement désactivé automatiquement dans les blocs gRPC `location` générés par ce plugin, car ModSecurity ne prend pas en charge de manière fiable les schémas de trafic gRPC.
 
 !!! warning "Flux longue durée et timeouts du cœur"
-    Les RPC longue durée ou en streaming peuvent nécessiter des timeouts NGINX génériques plus élevés que les valeurs globales par défaut. Les réglages les plus courants sont `CLIENT_BODY_TIMEOUT` et `CLIENT_HEADER_TIMEOUT` dans les paramètres du plugin General.
+    Les RPC longue durée ou en streaming peuvent nécessiter des valeurs plus élevées de `CLIENT_BODY_TIMEOUT` et `CLIENT_HEADER_TIMEOUT`. Définissez-les pour le service gRPC dans les paramètres du plugin General ; gardez le `CLIENT_HEADER_TIMEOUT` global court pour borner les handshakes TLS et la durée de vie des anciens workers après un rechargement.
 
 !!! tip "Plusieurs backends gRPC"
     Utilisez des paramètres suffixés pour plusieurs routes :
@@ -3656,7 +3673,7 @@ Suivez ces étapes pour configurer et utiliser la fonctionnalité Headers :
     | Paramètre                 | Défaut                    | Contexte  | Multiple | Description                                                                                                                                                                                   |
     | ------------------------- | ------------------------- | --------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
     | `COOKIE_FLAGS`            | `* HttpOnly SameSite=Lax` | multisite | oui      | **Attributs de cookie :** Ajoute automatiquement des attributs de sécurité tels que HttpOnly et SameSite, protégeant les cookies de l'accès par des scripts côté client et des attaques CSRF. |
-    | `COOKIE_AUTO_SECURE_FLAG` | `yes`                     | multisite | non      | **Attribut Secure automatique :** Assure que les cookies ne sont envoyés que sur des connexions HTTPS sécurisées en ajoutant automatiquement l'attribut Secure.                               |
+    | `COOKIE_AUTO_SECURE_FLAG` | `yes`                     | multisite | non      | **Attribut Secure automatique :** Assure que les cookies ne sont envoyés que sur des connexions HTTPS sécurisées en ajoutant automatiquement l'attribut Secure. Un cookie qui mentionne seulement « secure » dans son nom, sa valeur, son `Path` ou son `Domain` reçoit quand même l'attribut ; un cookie qui porte déjà un attribut `Secure`, quelle que soit la casse, n'en reçoit pas un second. |
 
     !!! tip "Bonnes pratiques"
         - Utilisez `SameSite=Strict` pour les cookies sensibles afin d'empêcher l'accès inter-origines.
@@ -3753,6 +3770,7 @@ Comment ça marche :
 3. Si l’injection « head » est configurée, il insère votre HTML juste avant `</head>`.
 4. L’insertion s’applique automatiquement à toutes les pages HTML servies.
 5. Cela permet d’ajouter scripts, styles ou autres éléments sans modifier le code de votre application.
+6. La page de challenge antibot et les pages d’erreur de BunkerWeb ne sont pas modifiées : elles sont générées par BunkerWeb et leur Content Security Policy bloquerait de toute façon le code injecté.
 
 ### Comment l’utiliser
 
@@ -3767,6 +3785,8 @@ Comment ça marche :
 | ------------- | ------ | --------- | -------- | ---------------------------------- |
 | `INJECT_HEAD` |        | multisite | non      | Code HTML injecté avant `</head>`. |
 | `INJECT_BODY` |        | multisite | non      | Code HTML injecté avant `</body>`. |
+
+Les valeurs de `INJECT_HEAD` et `INJECT_BODY` sont insérées comme du HTML littéral : les guillemets et les barres obliques inverses ne nécessitent aucun échappement supplémentaire pour NGINX. Si vous aviez ajouté `\'` manuellement pour contourner le problème, retirez la barre oblique inverse. Conservez l’échappement requis par votre format de configuration (comme YAML) ; l’expansion des variables NGINX (`$variable`) reste inchangée.
 
 !!! tip "Bonnes pratiques"
     - Placez de préférence les scripts JS en fin de body pour éviter de bloquer le rendu.
@@ -3935,7 +3955,7 @@ Suivez ces étapes pour configurer et utiliser la fonctionnalité Let's Encrypt 
     - Le paramètre `LETS_ENCRYPT_DNS_CREDENTIAL_ITEM` est un paramètre multiple et peut être utilisé pour définir plusieurs éléments pour le fournisseur DNS. Les éléments seront enregistrés dans un fichier de cache, et Certbot lira les informations d'identification à partir de celui-ci.
     - Si aucun paramètre `LETS_ENCRYPT_DNS_PROPAGATION` n'est fourni, le temps de propagation par défaut du fournisseur est utilisé.
     - L'automatisation complète de Let's Encrypt avec le défi `http` fonctionne en mode stream tant que vous ouvrez le port `80/tcp` depuis l'extérieur. Utilisez le paramètre `LISTEN_STREAM_PORT_SSL` pour choisir votre port d'écoute SSL/TLS.
-    - Si `LETS_ENCRYPT_PASSTHROUGH` est mis à `yes`, BunkerWeb ne gérera pas les requêtes de défi ACME lui-même mais les transmettra au serveur web backend. Ceci est utile dans les scénarios où BunkerWeb agit comme un reverse proxy devant un autre serveur configuré pour gérer les défis Let's Encrypt. Un `GET` ou `HEAD` d'un seul jeton sous `/.well-known/acme-challenge/` est alors placé en liste blanche et atteint le backend sans aucune autre vérification : antibot, liste noire, limitation du débit des requêtes, Basic Auth et la vérification des bannissements sont tous ignorés pour cette requête (les limites de connexion s'appliquent toujours, NGINX les applique), ce qui est plus que ce qu'ignore un défi servi localement. ModSecurity est aussi ignoré, mais seulement tant que `USE_WHITELIST` vaut `yes` (la valeur par défaut), car la règle qui le désactive pour les clients en liste blanche n'est générée que dans ce cas. Les chemins plus profonds, les autres méthodes et les noms qui n'ont pas la forme d'un jeton subissent les vérifications normales. Le backend reçoit aussi le `Host` demandé, même lorsque `REVERSE_PROXY_CUSTOM_HOST` est défini sur un nom fixe, puisque le défi est validé par rapport à ce nom (une valeur utilisant des variables NGINX continue de s'appliquer).
+    - Si `LETS_ENCRYPT_PASSTHROUGH` est mis à `yes`, BunkerWeb ne gérera pas les requêtes de défi ACME lui-même mais les transmettra au serveur web backend. Ceci est utile dans les scénarios où BunkerWeb agit comme un reverse proxy devant un autre serveur configuré pour gérer les défis Let's Encrypt. Seul un `GET` ou `HEAD` exact d'un seul jeton sous `/.well-known/acme-challenge/` sans chaîne de requête est exempté : une requête avec une chaîne de requête passe par les contrôles habituels. Cette requête est alors placée en liste blanche et atteint le backend sans aucune autre vérification : antibot, liste noire, limitation du débit des requêtes, Basic Auth et la vérification des bannissements sont tous ignorés pour cette requête (les limites de connexion s'appliquent toujours, NGINX les applique), ce qui est plus que ce qu'ignore un défi servi localement. ModSecurity est aussi ignoré, mais seulement tant que `USE_WHITELIST` vaut `yes` (la valeur par défaut), car la règle qui le désactive pour les clients en liste blanche n'est générée que dans ce cas. Les chemins plus profonds, les autres méthodes et les noms qui n'ont pas la forme d'un jeton subissent les vérifications normales. Le backend reçoit aussi le `Host` demandé, même lorsque `REVERSE_PROXY_CUSTOM_HOST` est défini sur un nom fixe, puisque le défi est validé par rapport à ce nom (une valeur utilisant des variables NGINX continue de s'appliquer).
 
 !!! tip "Défis HTTP vs. DNS"
     **Les défis HTTP** sont plus simples à configurer et fonctionnent bien pour la plupart des sites web :
@@ -4085,7 +4105,7 @@ Les adresses IPv4 publiques dans SERVER_NAME nécessitent LETS_ENCRYPT_SERVER=le
 
 Un identifiant IP ne nécessite pas de DNS. Le port 80 doit atteindre BunkerWeb directement pour HTTP-01. Gardez DISABLE_DEFAULT_SERVER_STRICT_SNI=no, car les clients IP omettent généralement le SNI. Sans SNI, le certificat est sélectionné uniquement si l’adresse IPv4 locale de destination est configurée dans SERVER_NAME et présente dans ses SAN IP. Aucun repli vers le seul certificat IP en cache : derrière un NAT, l’adresse locale doit correspondre à l’adresse publique configurée. HTTP Host ne sélectionne pas le certificat. Le certificat personnalisé du serveur par défaut garde la priorité. Le comportement des certificats DNS et les permissions des comptes restent inchangés.
 
-En mode mono-site (`MULTISITE=no`), les autres entrées de `SERVER_NAME` sont des alias de la première et figurent toutes dans le même certificat. Lorsque des noms (noms d'hôte ou adresses IP) sont ajoutés à un service qui possède déjà un certificat, BunkerWeb l'étend et conserve le certificat actuel si la validation d'un nouveau nom échoue. Retirer ou remplacer un nom réémet toujours le certificat depuis zéro.
+En mode mono-site (`MULTISITE=no`), les autres entrées de `SERVER_NAME` sont des alias de la première et figurent toutes dans le même certificat. Lorsque des noms (noms d'hôte ou adresses IP) sont ajoutés à un service qui possède déjà un certificat, BunkerWeb l'étend et conserve le certificat actuel si la validation d'un nouveau nom échoue. Retirer ou remplacer un nom, ou modifier les identifiants DNS, le profil, l'indicateur staging ou le serveur ACME, commande un nouveau certificat. Un renouvellement forcé de ce type commande dans un répertoire temporaire et ne remplace le certificat actuel qu'une fois le nouveau installé : une commande en échec laisse donc le service sur son certificat actuel. Le job de renouvellement signale aussi un échec d'enregistrement des certificats renouvelés dans la base de données (statut de sortie `2`, ou `3` si un certificat a été renouvelé) au lieu de réussir.
 
 ```env
 SERVER_NAME=<PUBLIC_IPV4>
@@ -4141,6 +4161,9 @@ Le plugin Limit permet d’appliquer des politiques de limitation pour garantir 
 
         Par exemple, `5r/m` signifie que 5 requêtes par minute sont autorisées pour chaque adresse IP.
 
+    !!! info "Précision du comptage entre workers"
+        Sans Redis, le comptage est exact entre les workers jusqu'à 100 requêtes par fenêtre, pour `LIMIT_REQ_RATE` comme pour `LIMIT_REQ_GLOBAL_RATE` : des requêtes simultanées ne peuvent pas dépasser la limite. Au-delà de 100 requêtes par fenêtre, des requêtes simultanées peuvent dépasser légèrement la limite, car sérialiser à chaque requête le compteur d'un long historique de requêtes coûterait du débit. Avec Redis, le comptage est toujours exact.
+
 === "Limitation de débit globale"
 
     | Paramètre               | Défaut    | Contexte  | Multiple | Description                                                                                                                                         |
@@ -4148,18 +4171,21 @@ Le plugin Limit permet d’appliquer des politiques de limitation pour garantir 
     | `USE_LIMIT_REQ_GLOBAL`  | `no`      | multisite | non      | **Activer la limitation de débit globale :** Mettre à `yes` pour plafonner le débit total agrégé de requêtes du service (tous clients, toutes URL). |
     | `LIMIT_REQ_GLOBAL_RATE` | `1000r/s` | multisite | non      | **Limite de débit globale :** Débit maximal agrégé de requêtes au format `Nr/t`, même syntaxe que `LIMIT_REQ_RATE`.                                 |
 
+    !!! note "`USE_LIMIT_REQ=no` désactive les règles d'URL"
+        `USE_LIMIT_REQ=no` désactive les règles par URL d'un service même lorsque `USE_LIMIT_REQ_GLOBAL=yes` : les règles d'URL globales par défaut ne s'y appliquent plus. Seul le plafond agrégé de `USE_LIMIT_REQ_GLOBAL` continue de limiter le service.
+
     !!! tip "Quand utiliser la limitation de débit globale"
         La limitation par IP/URL protège contre un client abusif isolé. La limitation de débit globale protège le serveur d'origine lui-même : elle plafonne le débit total vers un service, quel que soit le demandeur. Utilisez-la lorsque votre backend a une capacité maximale connue (par exemple un pool de connexions à une base de données, ou une API tierce lente) à protéger de tout pic de trafic, légitime ou non. Elle est évaluée avant les règles par IP/URL : c'est donc la première ligne de défense en cas de charge.
 
 === "Limitation de connexions"
 
-    | Paramètre               | Défaut | Contexte  | Multiple | Description                                                                                                    |
-    | ----------------------- | ------ | --------- | -------- | -------------------------------------------------------------------------------------------------------------- |
-    | `USE_LIMIT_CONN`        | `yes`  | multisite | non      | **Activer la limitation de connexions :** Mettre à `yes` pour activer la limitation de connexions simultanées. |
-    | `LIMIT_CONN_MAX_HTTP1`  | `10`   | multisite | non      | **Connexions HTTP/1.X :** Nombre maximal de connexions HTTP/1.X simultanées par adresse IP.                    |
-    | `LIMIT_CONN_MAX_HTTP2`  | `100`  | multisite | non      | **Flux HTTP/2 :** Nombre maximal de flux HTTP/2 simultanés par adresse IP.                                     |
-    | `LIMIT_CONN_MAX_HTTP3`  | `100`  | multisite | non      | **Flux HTTP/3 :** Nombre maximal de flux HTTP/3 simultanés par adresse IP.                                     |
-    | `LIMIT_CONN_MAX_STREAM` | `10`   | multisite | non      | **Connexions Stream :** Nombre maximal de connexions stream simultanées par adresse IP.                        |
+    | Paramètre               | Défaut | Contexte  | Multiple | Description                                                                                                       |
+    | ----------------------- | ------ | --------- | -------- | ----------------------------------------------------------------------------------------------------------------- |
+    | `USE_LIMIT_CONN`        | `yes`  | multisite | non      | **Activer la limitation de connexions :** Mettre à `yes` pour activer la limitation de connexions simultanées.    |
+    | `LIMIT_CONN_MAX_HTTP1`  | `10`   | multisite | non      | **Connexions HTTP/1.X :** Nombre maximal de connexions HTTP/1.X simultanées par adresse IP. Plage : de 1 à 65535. |
+    | `LIMIT_CONN_MAX_HTTP2`  | `100`  | multisite | non      | **Flux HTTP/2 :** Nombre maximal de flux HTTP/2 simultanés par adresse IP. Plage : de 1 à 65535.                  |
+    | `LIMIT_CONN_MAX_HTTP3`  | `100`  | multisite | non      | **Flux HTTP/3 :** Nombre maximal de flux HTTP/3 simultanés par adresse IP. Plage : de 1 à 65535.                  |
+    | `LIMIT_CONN_MAX_STREAM` | `10`   | multisite | non      | **Connexions Stream :** Nombre maximal de connexions stream simultanées par adresse IP. Plage : de 1 à 65535.     |
 
 Lorsque `SECURITY_MODE` est `detect`, les limites de connexions sont évaluées et journalisées (`limiting connections, dry run`) mais pas appliquées.
 
@@ -5085,6 +5111,14 @@ Définissez `MODSECURITY_SEC_AUDIT_LOG_TYPE=Concurrent` et `MODSECURITY_SEC_AUDI
 
 Concurrent change le stockage des événements ; il n’échantillonne pas les requêtes et ne réduit pas les données sélectionnées par `MODSECURITY_SEC_AUDIT_LOG_PARTS`. Dimensionnez le stockage selon le débit de requêtes, les parties sélectionnées et la durée de rétention ; mesurez la taille des événements avec un trafic représentatif plutôt que de supposer un coût fixe par requête bloquée.
 
+### Format du journal d’audit
+
+| Paramètre | Défaut | Description |
+| --- | --- | --- |
+| `MODSECURITY_SEC_AUDIT_LOG_FORMAT` | `Native` | Format du journal d’audit : `Native` (par défaut) ou `JSON` (un objet JSON par entrée). En mode CRS global, à définir globalement. |
+
+`Native` ne génère aucune directive `SecAuditLogFormat` : un `SecAuditLogFormat JSON` placé dans votre propre configuration personnalisée `modsec` continue donc de fonctionner. `JSON` écrit un objet JSON par entrée d’audit, que les collecteurs de journaux comme Splunk analysent directement (voir [Envoyer les journaux vers Splunk](advanced.md#send-logs-to-splunk)).
+
 ## Monitoring <img src='../../assets/img/pro-icon.svg' alt='crown pro icon' height='24px' width='24px' style='transform : translateY(3px);'> (PRO)
 
 
@@ -6000,7 +6034,7 @@ C'est indépendant du plugin `mtls`, qui authentifie *les clients qui se connect
     | `REVERSE_PROXY_URL`               | `/`    | multisite | yes      | **URL d'emplacement :** Chemin qui sera proxifié vers le serveur backend. Une valeur commençant par `^` ou se terminant par `$` est traitée comme un emplacement défini par une expression régulière. Vous pouvez éventuellement préfixer avec `~`, `~*`, `=` ou `^~` suivi d'une espace pour définir explicitement le modificateur d'emplacement nginx ; aucune espace, `;`, `{` ou `}` n'est autorisé ailleurs dans la valeur.                                             |
     | `REVERSE_PROXY_BUFFERING`         | `yes`  | multisite | yes      | **Mise en tampon de la réponse :** Active ou désactive la mise en tampon des réponses de la ressource proxifiée.                                                                                                                                  |
     | `REVERSE_PROXY_REQUEST_BUFFERING` | `yes`  | multisite | yes      | **Mise en tampon des requêtes :** Active ou désactive la mise en tampon des requêtes vers la ressource proxifiée.                                                                                                                                 |
-    | `REVERSE_PROXY_KEEPALIVE`         | `no`   | multisite | yes      | **Keep-Alive :** Active ou désactive les connexions keepalive avec la ressource proxifiée.                                                                                                                                                        |
+    | `REVERSE_PROXY_KEEPALIVE`         | `no`   | multisite | yes      | **Keep-Alive :** Envoie à la ressource proxifiée la version HTTP configurée (`1.1` par défaut) et un en-tête `Connection` vide. Cela ne crée pas à lui seul de pool de connexions : pour réutiliser les connexions, faites pointer `REVERSE_PROXY_HOST` vers un `upstream` nommé avec `keepalive`, déclaré dans une configuration personnalisée `http`.                                                           |
     | `REVERSE_PROXY_HTTP_VERSION`      | `1.1`  | multisite | yes      | **Version HTTP :** Version du protocole HTTP utilisée pour communiquer avec l'amont (`1.0`, `1.1` ou `2`). Définissez à `2` pour activer le multiplexage HTTP/2 sur le lien amont. Les emplacements WebSocket sont fixés à 1.1 quoi qu'il arrive. |
     | `REVERSE_PROXY_CUSTOM_HOST`       |        | multisite | no       | **Hôte personnalisé :** Remplace l'en-tête Host envoyé au serveur en amont.                                                                                                                                                                       |
     | `REVERSE_PROXY_INTERCEPT_ERRORS`  | `yes`  | multisite | no       | **Intercepter les erreurs :** Intercepte et réécrit les réponses d'erreur du backend. Voir [Conserver les corps d'erreur des API en amont](#errors).                                                                                                                                                             |
@@ -6012,6 +6046,34 @@ C'est indépendant du plugin `mtls`, qui authentifie *les clients qui se connect
 
     !!! warning "Comportement de la mise en tampon des requêtes"
         La désactivation de `REVERSE_PROXY_REQUEST_BUFFERING` n'a d'effet que lorsque ModSecurity est désactivé, car la mise en tampon des requêtes est autrement imposée.
+
+    !!! info "Réutiliser les connexions vers le backend"
+        `REVERSE_PROXY_KEEPALIVE=yes` fait seulement envoyer par BunkerWeb la version HTTP configurée (`1.1` par défaut) et un en-tête `Connection` vide au backend. Cela ne crée pas de pool de connexions : avec une URL `REVERSE_PROXY_HOST` ordinaire, NGINX ouvre une nouvelle connexion vers le backend pour chaque requête.
+
+        Pour réutiliser les connexions vers le backend, déclarez un `upstream` nommé avec `keepalive` dans une [configuration personnalisée `http`](advanced.md#custom-configurations), puis faites pointer `REVERSE_PROXY_HOST` vers le nom du groupe **sans port** : le port va sur la ligne `server` de l'`upstream`.
+
+        ```nginx
+        upstream app_pool {
+            server backend.internal:8443;
+            keepalive 32;
+        }
+        ```
+
+        ```conf
+        REVERSE_PROXY_HOST=https://app_pool
+        REVERSE_PROXY_KEEPALIVE=yes
+        # HTTPS uniquement : envoyer le nom de l'origine comme SNI et vérifier par rapport à celui-ci
+        REVERSE_PROXY_SSL_SNI=yes
+        REVERSE_PROXY_SSL_SNI_NAME=backend.example.com
+        # uniquement si le backend vérifie l'en-tête Host
+        REVERSE_PROXY_CUSTOM_HOST=backend.example.com
+        ```
+
+        - Le nom de l'`upstream` doit être unique, et le nom d'hôte de la ligne `server` doit se résoudre au moment où NGINX charge la configuration.
+        - En HTTPS, NGINX utilise le nom du groupe comme nom SNI et nom de vérification tant que `REVERSE_PROXY_SSL_SNI_NAME` est vide ; ce paramètre est ignoré tant que `REVERSE_PROXY_SSL_SNI` vaut `no`. Définissez les deux, comme ci-dessus, pour que le backend voie son vrai nom.
+        - L'en-tête `Host` reste le `$host` du client ; définissez `REVERSE_PROXY_CUSTOM_HOST` si le backend attend un autre nom.
+
+        Vous pouvez aussi utiliser les upstreams réutilisables ci-dessus : définissez le nombre de connexions `keepalive` du pool, attachez-le au service et activez `REVERSE_PROXY_KEEPALIVE` pour cet emplacement. Les en-têtes `Connection` personnalisés et les paramètres WebSocket sont prioritaires.
 
 === "Paramètres de connexion"
 
@@ -6223,6 +6285,9 @@ C'est indépendant du plugin `mtls`, qui authentifie *les clients qui se connect
         - Utilisez des durées de cache appropriées en fonction du type de contenu (les ressources statiques peuvent être mises en cache plus longtemps)
         - Configurez `PROXY_NO_CACHE` pour éviter de mettre en cache du contenu sensible ou personnalisé
         - Surveillez les taux de réussite du cache et ajustez les paramètres en conséquence
+
+    !!! warning "La mise en cache exige la mise en tampon des réponses"
+        La mise en cache du proxy ne fonctionne que sur les emplacements où la mise en tampon des réponses est active. Avec `USE_PROXY_CACHE=yes`, définissez `REVERSE_PROXY_BUFFERING=yes` pour chaque emplacement à mettre en cache, y compris pour les paramètres numérotés comme `REVERSE_PROXY_BUFFERING_1`. Tant que la mise en tampon des réponses est désactivée, les nouvelles réponses ne sont pas mises en cache, sauf si l'upstream l'active via `X-Accel-Buffering`. Les réponses déjà en cache peuvent encore être servies. `REVERSE_PROXY_REQUEST_BUFFERING` contrôle les corps de requête et n'active pas la mise en cache des réponses. BunkerWeb journalise un avertissement lorsqu'il génère une configuration où la mise en cache du proxy est activée sur un emplacement dont la mise en tampon des réponses est désactivée.
 
 !!! danger "Utilisateurs de Docker Compose - Variables NGINX"
     Lorsque vous utilisez Docker Compose avec des variables NGINX dans vos configurations, vous devez échapper le signe dollar (`$`) en utilisant des doubles signes dollar (`$$`). Cela s'applique à tous les paramètres contenant des variables NGINX comme `$remote_addr`, `$proxy_add_x_forwarded_for`, etc.
@@ -6812,6 +6877,8 @@ Suivez ces étapes pour configurer et utiliser la fonctionnalité Sessions :
     3. Utilisez exactement la même valeur sur toutes les instances BunkerWeb d’un cluster
     4. Envisagez des variables d’environnement ou un gestionnaire de secrets pour éviter de stocker cette valeur en clair
 
+    Un `SESSIONS_SECRET` défini à la main doit comporter au moins 16 caractères, ou rester à `random`. Une valeur plus courte est acceptée et un avertissement est consigné au démarrage.
+
 !!! tip "Environnements en cluster"
     Si vous exécutez plusieurs instances BunkerWeb derrière un répartiteur de charge :
 
@@ -7096,6 +7163,9 @@ Suivez ces étapes pour configurer et utiliser la fonctionnalité Whitelist :
 !!! info "mode stream"
     En mode stream, seuls les contrôles IP, rDNS et ASN sont effectués.
 
+!!! info "rDNS et première requête"
+    Une correspondance rDNS n'est appliquée qu'à partir de la phase d'accès : lorsque le cache de la whitelist est vide (après un rechargement ou l'expiration d'une entrée), la première requête d'un client placé en whitelist par rDNS peut donc encore être bloquée par ModSecurity.
+
 ### Paramètres de configuration
 
 **Général**
@@ -7103,6 +7173,7 @@ Suivez ces étapes pour configurer et utiliser la fonctionnalité Whitelist :
 | Paramètre       | Défaut | Contexte  | Multiple | Description                                                           |
 | --------------- | ------ | --------- | -------- | --------------------------------------------------------------------- |
 | `USE_WHITELIST` | `no`   | multisite | non      | **Activer Whitelist :** Mettre à `yes` pour activer la fonctionnalité whitelist. |
+| `WHITELIST_URLS_REFRESH_INTERVAL` | `1h` | multisite | non | **Intervalle d’actualisation des URL :** Âge minimal du cache avant un nouveau téléchargement. Accepte des secondes sans unité ou un suffixe de durée (`ms`, `s`, `m`, `h`, `d`, `w`, `M`, `y`). |
 
 === "Adresse IP"
     **Ce que cela fait :** Place les visiteurs en whitelist selon leur adresse IP ou leur réseau. Ces visiteurs contourneront tous les contrôles de sécurité.
@@ -7215,7 +7286,7 @@ Suivez ces étapes pour configurer et utiliser la fonctionnalité Whitelist :
     Tous les paramètres `*_URLS` prennent en charge les URL HTTP/HTTPS ainsi que les chemins de fichiers locaux avec le préfixe `file:///`. L'authentification basique est prise en charge avec le format `http://user:pass@url`.
 
 !!! tip "Mises à jour régulières"
-    Les whitelists provenant d'URL sont automatiquement téléchargées et mises à jour toutes les heures afin que votre protection reste à jour avec les dernières sources de confiance.
+    La tâche s’exécute toutes les heures. `WHITELIST_URLS_REFRESH_INTERVAL` définit l’âge minimal d’une URL en cache avant un nouveau téléchargement (défaut : `1h`). Utilisez `24h` pour les fournisseurs autorisant au plus un téléchargement par jour, ou `0` pour télécharger à chaque exécution. Les caches récents et les téléchargements échoués conservent les dernières entrées valides. Au sein de ce plugin, les services partagent les caches d’URL : l’intervalle le plus court peut déclencher un téléchargement. Utilisez donc le même intervalle sur tous les services partageant une URL soumise à une limite du fournisseur.
 
 !!! warning "Contournement de sécurité"
     Les visiteurs en whitelist **contourneront complètement tous les autres contrôles de sécurité** de BunkerWeb, y compris les règles WAF, la limitation de débit, la détection des mauvais bots et tout autre mécanisme de sécurité. Utilisez la whitelist uniquement pour des sources de confiance dont vous êtes absolument certain.

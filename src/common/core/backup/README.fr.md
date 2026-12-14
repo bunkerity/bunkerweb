@@ -50,7 +50,7 @@ bwcli plugin backup restore /path/to/backup/backup-sqlite-2023-08-15_12-34-56.zi
 ```
 
 !!! tip "Priorité à la sécurité"
-    Avant toute opération de restauration, le plugin Backup crée automatiquement une sauvegarde de l'état actuel de votre base de données dans un emplacement temporaire. Cela fournit une protection supplémentaire si vous devez annuler la restauration.
+    Avant toute opération de restauration, le plugin Backup crée automatiquement une sauvegarde de l'état actuel de votre base de données dans un emplacement temporaire. Cela fournit une protection supplémentaire si vous devez annuler la restauration. Le chemin de cette sauvegarde de sécurité est journalisé. Une restauration qui échoue conserve la base de données active : avec SQLite, la sauvegarde est d'abord importée dans une copie privée et ne remplace la base que si l'import réussit ; avec PostgreSQL, les tables sont supprimées dans la transaction de restauration, qui est annulée en cas d'échec ; avec MariaDB et MySQL, qui ne peuvent pas annuler une suppression de table, la sauvegarde de sécurité est rejouée. Une exécution du job de sauvegarde qui ne fait que purger les archives plus anciennes que `BACKUP_ROTATION` actualise la liste des sauvegardes et conserve la date de la dernière sauvegarde.
 
 !!! warning "Compatibilité des bases de données"
     Le plugin Backup prend en charge les bases SQLite, MySQL/MariaDB et PostgreSQL. Les bases Oracle ne sont pas prises en charge actuellement pour les opérations de sauvegarde et de restauration.

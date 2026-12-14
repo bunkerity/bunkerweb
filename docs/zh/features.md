@@ -387,6 +387,9 @@ STREAM 支持 :x:
 !!! important "关于 `ANTIBOT_URI` 设置"
     确保 `ANTIBOT_URI` 是您网站上一个未被使用的唯一 URL。
 
+!!! info "已解决的挑战绑定到签发它的内容"
+    已解决的挑战仅对签发它的服务、提供者和验证器设置有效：JavaScript 难度，或提供者的凭据和 URL。更改其中任何一项，或把会话出示给另一个服务，都会要求重新解决。升级前解决的会话不带其中任何一项，因此升级后每位访客都要再解决一次挑战。
+
 !!! warning "集群环境中的会话配置"
     antibot 功能使用 cookie 来跟踪用户是否已完成挑战。如果您在集群环境中运行 BunkerWeb（多个 BunkerWeb 实例），您**必须**正确配置会话管理。这涉及在所有 BunkerWeb 实例中将 `SESSIONS_SECRET` 和 `SESSIONS_NAME` 设置设置为**相同的值**。如果您不这样做，用户可能会被反复提示完成 antibot 挑战。您可以在[此处](#sessions)找到有关会话配置的更多信息。
 
@@ -408,6 +411,7 @@ BunkerWeb 允许您指定某些用户、IP 或请求应完全绕过 antibot 挑�
 | 设置                          | 默认值 | 上下文    | 多个 | 描述                                                                                                               |
 | ----------------------------- | ------ | --------- | ---- | ------------------------------------------------------------------------------------------------------------------ |
 | `ANTIBOT_IGNORE_URI`          |        | multisite | 否   | **排除的 URL：** 应绕过挑战的以空格分隔的 URI 正则表达式模式列表。模式会匹配规范化后的路径，既可单独匹配，也可匹配路径后接 `?` 和查询字符串的形式。 |
+| `ANTIBOT_INCLUDE_URI`          |       | multisite | 否   | **包含的 URL：** 仅对匹配这些以空格分隔的 PCRE 模式的 URI 发起挑战。留空表示所有 URI。匹配规范化路径，或路径后接 `?` 和查询字符串。`ANTIBOT_IGNORE_URI` 优先。 |
 | `ANTIBOT_IGNORE_IP`           |        | multisite | 否   | **排除的 IP：** 应绕过挑战的以空格分隔的 IP 地址或 CIDR 范围列表。                                                 |
 | `ANTIBOT_IGNORE_RDNS`         |        | multisite | 否   | **排除的反向 DNS：** 应绕过挑战的以空格分隔的反向 DNS 后缀列表。                                                   |
 | `ANTIBOT_RDNS_GLOBAL`         | `yes`  | multisite | 否   | **仅限全局 IP：** 如果设置为 `yes`，则仅对公共 IP 地址执行反向 DNS 检查。                                          |
@@ -428,7 +432,13 @@ BunkerWeb 允许您指定某些用户、IP 或请求应完全绕过 antibot 挑�
 !!! tip "在子域之间共享挑战状态"
     antibot 状态（包括 `turnstile`、`hcaptcha`、`recaptcha`、`mcaptcha`、`captcha`、`javascript` 和 `cookie`）会保存在 BunkerWeb 的[会话 Cookie](#sessions) 中。默认情况下，该 Cookie 仅作用于设置它的确切主机，因此用户如果在 `a.example.com` 上完成了挑战，在 `b.example.com` 上仍会再次被挑战。若要让同一可注册域名下的所有同级子域只需完成一次挑战，请为**每个相关服务器**将 [`SESSIONS_DOMAIN`](#sessions) 设置为父域名（例如 `example.com`）。`SESSIONS_DOMAIN` 是一项 multisite 设置，应按服务器分别配置，这样同一 BunkerWeb 实例上托管的无关租户就不会收到跨租户共享的 `Domain` 属性。
 
+!!! warning "将忽略模式锚定在路径开头"
+    `ANTIBOT_IGNORE_URI` 会被匹配两次：先匹配规范化后的路径，再匹配该路径与 `?` 及客户端发送的查询字符串拼接后的内容。因此，不在开头锚定的模式（如 `\.css$` 或 `/static/`）可能匹配到构造的查询内部（`/login?a=x.css`、`/login?next=/static/`）并绕过挑战。请以 `^` 开头，并用 `[^?]*` 避免其越过路径：`^/static/` 或 `^[^?]*\.css$`。
+
 **示例：**
+
+- `ANTIBOT_INCLUDE_URI=^/search(/|$) ^/login(/|$)`
+  仅对 `/search`、`/login` 及其子路径发起挑战；列表为空时涵盖所有 URI。模式默认不锚定，因此单独使用 `^/search` 也会匹配 `/searchengine`。
 
 - `ANTIBOT_IGNORE_URI: "^/api/ ^/webhook/ ^/assets/"`
   这将从 antibot 挑战中排除所有以 `/api/`、`/webhook/` 或 `/assets/` 开头的 URI。
@@ -804,7 +814,7 @@ Auth Basic 插件提供 HTTP 基本认证来保护您的网站或特定资源。
 | --------------------- | ----------------- | --------- | ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `USE_AUTH_BASIC`      | `no`              | multisite | 否   | **启用基本认证：** 设置为 `yes` 以启用基本身份验证。                                                                                                            |
 | `AUTH_BASIC_LOCATION` | `sitewide`        | multisite | 否   | **保护范围：** 设置为 `sitewide` 以保护整个站点，或指定一个 URL 路径（例如 `/admin`）以仅保护特定区域。您还可以使用 Nginx 风格的修饰符 (`=`, `~`, `~*`, `^~`)。 |
-| `AUTH_BASIC_USER`     | `changeme`        | multisite | 是   | **用户名：** 身份验证所需的用户名。您可以定义多个用户名/密码对。                                                                                                |
+| `AUTH_BASIC_USER`     | `changeme`        | multisite | 是   | **用户名：** 身份验证所需的用户名。您可以定义多个用户名/密码对。 用户名不能包含冒号或换行符。 |
 | `AUTH_BASIC_PASSWORD` | `changeme`        | multisite | 是   | **密码：** 身份验证所需的密码。密码使用 scrypt 哈希以实现最大安全性。                                                                                           |
 | `AUTH_BASIC_TEXT`     | `Restricted area` | multisite | 否   | **提示文本：** 显示给用户的身份验证提示中的消息。                                                                                                               |
 
@@ -812,7 +822,7 @@ Auth Basic 插件提供 HTTP 基本认证来保护您的网站或特定资源。
     HTTP 基本认证以 Base64 编码（非加密）传输凭据。虽然在通过 HTTPS 使用时这是可以接受的，但在普通 HTTP 上不应被认为是安全的。使用基本身份验证时，请务必启用 SSL/TLS。
 
 !!! tip "使用多个凭据"
-    您可以为访问配置多个用户名/密码对。每个 `AUTH_BASIC_USER` 设置都应有一个对应的 `AUTH_BASIC_PASSWORD` 设置。
+    您可以为访问配置多个用户名/密码对。每个 `AUTH_BASIC_USER` 设置都应有一个对应的 `AUTH_BASIC_PASSWORD` 设置。一旦配置了其他凭据对，默认的 `changeme` / `changeme` 凭据对就会被忽略；将不带后缀的 `AUTH_BASIC_USER` 和 `AUTH_BASIC_PASSWORD` 设置为您自己的值即可保留它。
 
 ### 示例配置
 
@@ -834,7 +844,7 @@ Auth Basic 插件提供 HTTP 基本认证来保护您的网站或特定资源。
 
     ```yaml
     USE_AUTH_BASIC: "yes"
-    AUTH_BASIC_LOCATION: "/admin/"
+    AUTH_BASIC_LOCATION: "/admin"
     AUTH_BASIC_USER: "admin"
     AUTH_BASIC_PASSWORD: "secure_password"
     AUTH_BASIC_TEXT: "Admin Access Only"
@@ -918,7 +928,7 @@ bwcli plugin backup restore /path/to/backup/backup-sqlite-2023-08-15_12-34-56.zi
 ```
 
 !!! tip "安全第一"
-    在任何恢复操作之前，备份插件会自动在临时位置创建您当前数据库状态的备份。如果您需要还原恢复操作，这提供了一个额外的保障。
+    在任何恢复操作之前，备份插件会自动在临时位置创建您当前数据库状态的备份。如果您需要还原恢复操作，这提供了一个额外的保障。该安全转储的路径会被记录到日志中。失败的恢复会保留当前运行的数据库：SQLite 先把转储导入一个私有副本，只有导入成功才会替换数据库；PostgreSQL 在恢复事务内删除表，失败时会回滚；MariaDB 和 MySQL 无法回滚删除操作，因此会重放安全转储。仅清理早于 `BACKUP_ROTATION` 的归档的备份任务运行，会刷新备份列表并保留上次备份的日期。
 
 !!! warning "数据库兼容性"
     备份插件支持 SQLite、MySQL/MariaDB 和 PostgreSQL 数据库。目前不支持 Oracle 数据库的备份和恢复操作。
@@ -1570,7 +1580,7 @@ BunkerNet 插件通过 BunkerWeb 实例之间的集体威胁情报共享，创�
 | 设置                       | 默认值                     | 上下文    | 多个 | 描述                                                                                                                                                                  |
 | -------------------------- | -------------------------- | --------- | ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `USE_BUNKERNET`            | `yes`                      | multisite | 否   | **启用 BunkerNet：** 设置为 `yes` 以启用 BunkerNet 威胁情报共享。                                                                                                     |
-| `BUNKERNET_FILTER_HEADERS` | `no`                       | multisite | 否   | **过滤上报的请求头：** 设置为 `yes` 时，只发送一份简短的请求头白名单，并清空 ModSecurity 在请求头和 Cookie 中命中的值。设置为 `no` 时，报告包含所有请求头和命中的值。 |
+| `BUNKERNET_FILTER_HEADERS` | `no`                       | multisite | 否   | **过滤上报的请求头：** 设置为 `yes` 时，只发送一份简短的请求头白名单，并清空 ModSecurity 在请求头和 Cookie 中命中的值。设置为 `no` 时，报告包含除 `Cookie`、`Authorization` 和 `Proxy-Authorization` 之外的所有请求头，以及命中的值（在这些请求头和 Cookie 中命中的除外）。 |
 | `BUNKERNET_SERVER`         | `https://api.bunkerweb.io` | global    | 否   | **BunkerNet 服务器：** 用于共享威胁情报的 BunkerNet API 服务器地址。                                                                                                  |
 | `USE_BUNKERNET_STATS` | `yes` | global | no | **BunkerNet 效果统计：** 将贡献、封禁列表大小、连接状态等统计持久化到数据库。 |
 | `BUNKERNET_STATS_RETENTION_DAYS` | `30` | global | no | **统计保留期：** 已存 BunkerNet 效果统计的最长保留天数。 |
@@ -1584,10 +1594,10 @@ BunkerNet 插件通过 BunkerWeb 实例之间的集体威胁情报共享，创�
     - 每次请求发送的实例元数据：BunkerNet 实例 ID、BunkerWeb 版本、集成方式，以及操作系统名称、版本、版本 ID、代号、ID 和架构；
     - 客户端 IP 地址、阻止原因和日期；
     - HTTP 方法、**包含查询字符串的** URL，以及服务名称（`server_name`）；
-    - 请求头及其值：收到的所有请求头（最多 `MAX_HEADERS` 个），或在 `BUNKERNET_FILTER_HEADERS` 为 `yes` 时仅包含 `User-Agent`、`Accept`、`Accept-Encoding`、`Accept-Language`、`Content-Type` 和 `Content-Length`；
-    - 与阻止原因相关的详细信息。根据阻止该客户端的插件不同，可能包含命中的 ModSecurity 规则 ID 和消息，以及触发这些规则的请求值（参数、请求体、请求头或 Cookie 的片段，每项截断为 512 字节；`BUNKERNET_FILTER_HEADERS` 为 `yes` 时，在请求头和 Cookie 中命中的值会被清空，只发送变量名）；对于 Bad Behavior，则是导致封禁的近期请求的方法和 URL。
+    - 请求头及其值：收到的所有请求头（最多 `MAX_HEADERS` 个，不含 `Cookie`、`Authorization` 和 `Proxy-Authorization`），或在 `BUNKERNET_FILTER_HEADERS` 为 `yes` 时仅包含 `User-Agent`、`Accept`、`Accept-Encoding`、`Accept-Language`、`Content-Type` 和 `Content-Length`；
+    - 与阻止原因相关的详细信息。根据阻止该客户端的插件不同，可能包含命中的 ModSecurity 规则 ID 和消息，以及触发这些规则的请求值（参数、请求体、请求头或 Cookie 的片段，每项截断为 512 字节；在 Cookie 以及 `Cookie`、`Authorization`、`Proxy-Authorization` 请求头中命中的值始终会被清空，`BUNKERNET_FILTER_HEADERS` 为 `yes` 时在其他请求头中命中的值也会被清空，只发送变量名）；对于 Bad Behavior，则是导致封禁的近期请求的方法和 URL。
 
-    默认情况下（`BUNKERNET_FILTER_HEADERS` 为 `no`），报告包含收到的所有请求头（最多 `MAX_HEADERS` 个，包括 Cookie 和 `Authorization`），以及 ModSecurity 命中的原始值。将 `BUNKERNET_FILTER_HEADERS` 设置为 `yes`，则只发送上面列出的六个请求头，并清空在请求头和 Cookie 中命中的值。仍在队列中的报告在 `yes` 时也会在发送前以同样方式过滤。
+    默认情况下（`BUNKERNET_FILTER_HEADERS` 为 `no`），报告包含收到的所有请求头（最多 `MAX_HEADERS` 个），但从不发送 `Cookie`、`Authorization` 和 `Proxy-Authorization`，以及 ModSecurity 命中的原始值（在 Cookie 和这些请求头中命中的除外）。将 `BUNKERNET_FILTER_HEADERS` 设置为 `yes`，则只发送上面列出的六个请求头，并清空在请求头和 Cookie 中命中的值。仍在队列中的报告在发送前也会以同样方式清理（凭据始终清除，白名单在 `yes` 时应用）。
 
     URL 以及命中的值均来自请求，因此包含客户端发送的任何内容。对于 URL 中带有敏感值的服务，请将 `USE_BUNKERNET` 设置为 `no`。
 
@@ -1948,6 +1958,9 @@ STREAM 支持 :white_check_mark:
 | `COUNTRY_IGNORE_HEADER_NAME`  |        | multisite | 是   | **请求头名称：** 使请求绕过国家检查的请求头名称。成对编号：`_NAME_1` 与 `_VALUE_1` 配对。                                         |
 | `COUNTRY_IGNORE_HEADER_VALUE` |        | multisite | 是   | **请求头值：** 请求头值必须匹配的 PCRE 正则表达式。留空则仅检查该请求头是否存在。                                                 |
 
+!!! warning "将忽略模式锚定在路径开头"
+    `COUNTRY_IGNORE_URI` 会被匹配两次：先匹配规范化后的路径，再匹配该路径与 `?` 及客户端发送的查询字符串拼接后的内容。因此，不在开头锚定的模式（如 `\.css$` 或 `/static/`）可能匹配到构造的查询内部（`/login?a=x.css`、`/login?next=/static/`）并绕过国家/地区检查。请以 `^` 开头，并用 `[^?]*` 避免其越过路径：`^/static/` 或 `^[^?]*\.css$`。
+
 !!! warning "请求头规则是共享密钥"
     任何客户端都能发送请求头，因此请求头规则是一种持有者令牌，而非网络层控制。请仅通过 HTTPS 提供，用 `^` 和 `$` 锚定正则（默认不锚定，`abc` 也会匹配 `xabcx`），并定期轮换其值。若 BunkerWeb 位于代理之后，该代理必须覆盖客户端自行发送的同名请求头。 这些规则仅适用于 HTTP：stream 服务不携带请求头，因此在那里不会有任何匹配。
 
@@ -1976,6 +1989,9 @@ STREAM 支持 :white_check_mark:
 
 !!! warning "优先规则"
     如果同时配置了白名单和黑名单，则白名单优先。这意味着系统首先检查一个国家/地区是否在白名单中；如果不在，无论黑名单配置如何，访问都将被拒绝。
+
+!!! warning "查询失败时，白名单会拒绝请求"
+    设置了 `WHITELIST_COUNTRY` 时，无法解析国家/地区的请求（GeoIP 数据库不可读、地址不在数据库中）会被拒绝，因为白名单只接纳所列出的国家/地区。该拒绝不会被缓存，因此下一个请求会再次查询该地址。只使用 `BLACKLIST_COUNTRY` 的服务会放行这样的请求。
 
 !!! info "国家/地区检测"
     来源国家/地区来自 [GeoIP](#geoip) 插件所管理的数据库。默认使用每日更新的免费 [DB-IP Lite](https://db-ip.com/db/download/ip-to-country-lite) 数据库；你可以改用 MaxMind 或自己的数据库，无需改动本插件。
@@ -3205,6 +3221,7 @@ Greylist 插件提供了一种灵活的安全方法，允许访问者访问，�
 | 设置           | 默认值 | 上下文    | 多个 | 描述                                         |
 | -------------- | ------ | --------- | ---- | -------------------------------------------- |
 | `USE_GREYLIST` | `no`   | multisite | 否   | **启用灰名单：** 设置为 `yes` 以启用灰名单。 |
+| `GREYLIST_URLS_REFRESH_INTERVAL` | `1h` | multisite | 否 | **URL 刷新间隔：** 再次下载前缓存必须达到的最短时间。接受不带单位的秒数或时间后缀（`ms`、`s`、`m`、`h`、`d`、`w`、`M`、`y`）。 |
 
 === "IP 地址"
     **这是做什么的：** 根据访问者的 IP 地址或网络将访问者列入灰名单。这些访问者可以获得访问权限，但仍会受到安全检查。
@@ -3305,7 +3322,7 @@ Greylist 插件提供了一种灵活的安全方法，允许访问者访问，�
     所有 `*_URLS` 设置都支持 HTTP/HTTPS URL 以及使用 `file:///` 前缀的本地文件路径。使用 `http://user:pass@url` 格式支持基本身份验证。
 
 !!! tip "定期更新"
-    来自 URL 的灰名单会每小时自动下载和更新，以确保您的保护始终与最新的受信任来源保持同步。
+    任务每小时运行一次。`GREYLIST_URLS_REFRESH_INTERVAL` 设置再次下载前 URL 缓存必须达到的最短时间（默认：`1h`）。对于每天最多允许下载一次的提供商，请使用 `24h`；设置为 `0` 则每次任务运行时都下载。缓存仍有效或下载失败时，会保留上次的有效条目。在此插件内，各服务共享 URL 缓存：最短的间隔可能触发下载，因此对于有下载频率限制的同一 URL，请在所有使用它的服务上设置相同的间隔。
 
 ### 示例配置
 
@@ -3468,7 +3485,7 @@ gRPC 插件允许 BunkerWeb 通过 HTTP/2 使用 `grpc_pass` 代理 gRPC 服务�
     由于 ModSecurity 目前无法稳定支持 gRPC 流量模式，本插件生成的 gRPC `location` 块中会自动关闭 ModSecurity。
 
 !!! warning "长连接流与核心超时"
-    长连接或流式 RPC 可能需要高于全局默认值的通用 NGINX 超时。常见需要调整的是 General 插件设置中的 `CLIENT_BODY_TIMEOUT` 和 `CLIENT_HEADER_TIMEOUT`。
+    长连接或流式 RPC 可能需要更长的 `CLIENT_BODY_TIMEOUT` 和 `CLIENT_HEADER_TIMEOUT`。请在 General 插件设置中为 gRPC 服务设置它们；保持全局 `CLIENT_HEADER_TIMEOUT` 较短，以限制 TLS 握手以及重载后旧 worker 的存活时间。
 
 !!! tip "多个 gRPC 后端"
     多路由场景请使用带后缀的配置项：
@@ -3692,7 +3709,7 @@ STREAM 支持 :x:
     | 设置                      | 默认值                    | 上下文    | 多个 | 描述                                                                                                      |
     | ------------------------- | ------------------------- | --------- | ---- | --------------------------------------------------------------------------------------------------------- |
     | `COOKIE_FLAGS`            | `* HttpOnly SameSite=Lax` | multisite | 是   | **Cookie 标志：** 自动添加安全标志，如 HttpOnly 和 SameSite，保护 cookie 免受客户端脚本访问和 CSRF 攻击。 |
-    | `COOKIE_AUTO_SECURE_FLAG` | `yes`                     | multisite | 否   | **自动安全标志：** 通过自动附加 Secure 标志，确保 cookie 仅通过安全的 HTTPS 连接发送。                    |
+    | `COOKIE_AUTO_SECURE_FLAG` | `yes`                     | multisite | 否   | **自动安全标志：** 通过自动附加 Secure 标志，确保 cookie 仅通过安全的 HTTPS 连接发送。仅在名称、值、`Path` 或 `Domain` 中提到 "secure" 的 cookie 仍会获得该标志；已带有 `Secure` 属性（无论字母大小写）的 cookie 不会再获得第二个。                    |
 
     !!! tip "最佳实践"
         -   对敏感 cookie 使用 `SameSite=Strict` 以防止跨源访问。
@@ -3789,6 +3806,7 @@ HTML 注入插件允许您无缝地将自定义 HTML 代码添加到您网站页
 3.  如果您配置了 head 注入，BunkerWeb 会在 `</head>` 结束标签之前插入您的自定义 HTML 代码。
 4.  此插入操作会自动应用于您网站提供的所有 HTML 页面。
 5.  这使您无需修改应用程序代码即可添加脚本、样式或其他元素。
+6.  反机器人（antibot）挑战页面和 BunkerWeb 的错误页面不会被修改：这些页面由 BunkerWeb 生成，其内容安全策略（CSP）无论如何都会阻止注入的代码。
 
 ### 如何使用
 
@@ -3805,6 +3823,8 @@ HTML 注入插件允许您无缝地将自定义 HTML 代码添加到您网站页
 | ------------- | ------ | --------- | ---- | ---------------------------------------------------------- |
 | `INJECT_HEAD` |        | multisite | 否   | **头部 HTML 代码：** 在 `</head>` 标签前注入的 HTML 代码。 |
 | `INJECT_BODY` |        | multisite | 否   | **主体 HTML 代码：** 在 `</body>` 标签前注入的 HTML 代码。 |
+
+`INJECT_HEAD` 和 `INJECT_BODY` 的值按原样作为 HTML 插入：引号和反斜杠无需额外进行 NGINX 转义。如果您之前手动添加了 `\'` 作为临时解决方法，请删除其中的反斜杠。请保留配置格式（如 YAML）要求的转义；NGINX 的 `$variable` 变量展开行为保持不变。
 
 !!! tip "最佳实践"
     - 出于性能考虑，请将 JavaScript 文件放在 body 的末尾，以防止渲染阻塞。
@@ -3981,7 +4001,7 @@ Let's Encrypt 插件通过自动化创建、续订和配置来自 Let's Encrypt 
     - `LETS_ENCRYPT_DNS_CREDENTIAL_ITEM` 设置是一个多选设置，可用于为 DNS 提供商设置多个项目。这些项目将保存为缓存文件，Certbot 将从中读取凭据。
     - 如果未提供 `LETS_ENCRYPT_DNS_PROPAGATION` 设置，则使用提供商的默认传播时间。
     - 只要您从外部打开 `80/tcp` 端口，使用 `http` 验证的完全 Let's Encrypt 自动化就可以在流模式下工作。使用 `LISTEN_STREAM_PORT_SSL` 设置来选择您的侦听 SSL/TLS 端口。
-    - 如果 `LETS_ENCRYPT_PASSTHROUGH` 设置为 `yes`，BunkerWeb 将不会自行处理 ACME 验证请求，而是将它们传递给后端 Web 服务器。这在 BunkerWeb 作为反向代理位于已配置为处理 Let's Encrypt 验证的另一台服务器前面的场景中很有用。此时，`/.well-known/acme-challenge/` 下单个令牌的 `GET` 或 `HEAD` 请求会被加入白名单，并且不经任何其他检查直接到达后端：该请求会跳过反机器人（antibot）、黑名单、请求速率限制、Basic Auth 和封禁检查（连接数限制仍然生效，由 NGINX 执行），这比本地提供的验证请求跳过的检查更多。只有在 `USE_WHITELIST` 为 `yes`（默认值）时，ModSecurity 才会同样被跳过，因为对白名单客户端关闭它的规则只在此时才会生成。更深的路径、其他方法以及不符合令牌格式的名称仍会接受常规检查。后端还会收到所请求的 `Host`，即使 `REVERSE_PROXY_CUSTOM_HOST` 设置为固定名称也是如此，因为验证是针对该名称进行的（使用 NGINX 变量的值仍然适用）。
+    - 如果 `LETS_ENCRYPT_PASSTHROUGH` 设置为 `yes`，BunkerWeb 将不会自行处理 ACME 验证请求，而是将它们传递给后端 Web 服务器。这在 BunkerWeb 作为反向代理位于已配置为处理 Let's Encrypt 验证的另一台服务器前面的场景中很有用。只有不带查询字符串、对 `/.well-known/acme-challenge/` 下单个令牌的精确 `GET` 或 `HEAD` 请求才会被豁免：带查询字符串的请求会经过常规检查。该请求随后会被加入白名单，并且不经任何其他检查直接到达后端：该请求会跳过反机器人（antibot）、黑名单、请求速率限制、Basic Auth 和封禁检查（连接数限制仍然生效，由 NGINX 执行），这比本地提供的验证请求跳过的检查更多。只有在 `USE_WHITELIST` 为 `yes`（默认值）时，ModSecurity 才会同样被跳过，因为对白名单客户端关闭它的规则只在此时才会生成。更深的路径、其他方法以及不符合令牌格式的名称仍会接受常规检查。后端还会收到所请求的 `Host`，即使 `REVERSE_PROXY_CUSTOM_HOST` 设置为固定名称也是如此，因为验证是针对该名称进行的（使用 NGINX 变量的值仍然适用）。
 
 !!! tip "HTTP 与 DNS 验证"
     **HTTP 验证** 更容易设置，并且适用于大多数网站：
@@ -4131,7 +4151,7 @@ SERVER_NAME 中的公网 IPv4 地址需要 LETS_ENCRYPT_SERVER=letsencrypt、LET
 
 IP 标识符无需 DNS 记录。HTTP-01 要求端口 80 直接到达 BunkerWeb。请保持 DISABLE_DEFAULT_SERVER_STRICT_SNI=no，因为 IP 客户端通常不发送 SNI。无 SNI 时，仅当本地 IPv4 目标地址在 SERVER_NAME 中明确配置且包含于证书的 IP SAN 中，才选择该证书。不会回退到缓存中唯一的 IP 证书：在 NAT 后，本地地址必须匹配配置的公网地址。HTTP Host 无法选择证书。默认服务器自定义证书仍保持优先级。DNS 证书行为和账户存储权限保持不变。
 
-在单站点模式（`MULTISITE=no`）下，`SERVER_NAME` 的其余条目是第一个条目的别名，并且都包含在同一张证书中。向已有证书的服务添加名称（主机名或 IP 地址）时，BunkerWeb 会扩展该证书，并在新名称验证失败时保留当前证书。移除或替换名称仍会从头重新签发证书。
+在单站点模式（`MULTISITE=no`）下，`SERVER_NAME` 的其余条目是第一个条目的别名，并且都包含在同一张证书中。向已有证书的服务添加名称（主机名或 IP 地址）时，BunkerWeb 会扩展该证书，并在新名称验证失败时保留当前证书。移除或替换名称，或更改 DNS 凭据、配置文件（profile）、staging 标志或 ACME 服务器，会订购新证书。这样的强制续订会订购到一个临时目录，只有在新证书安装完成后才会替换当前证书，因此订购失败时服务仍使用其当前证书。续订任务还会报告续订后的证书保存到数据库失败（退出状态 `2`，如果有证书已被续订则为 `3`），而不是显示成功。
 
 ```env
 SERVER_NAME=<PUBLIC_IPV4>
@@ -4187,6 +4207,9 @@ BunkerWeb 中的限制插件提供了强大的功能来对您的网站强制执�
 
         例如，`5r/m` 表示每个 IP 地址每分钟允许 5 个请求。
 
+    !!! info "跨 worker 的计数精度"
+        未使用 Redis 时，对于 `LIMIT_REQ_RATE` 和 `LIMIT_REQ_GLOBAL_RATE`，每个时间窗口不超过 100 个请求时，跨 worker 的计数是精确的：同时到达的请求无法突破限制。每个时间窗口超过 100 个请求时，同时到达的请求可能略微超出限制，因为在每个请求上串行化一长串请求历史的计数器会降低吞吐量。使用 Redis 时，计数始终精确。
+
 === "全局速率限制"
 
     | 设置                    | 默认值    | 上下文    | 多选 | 描述                                                                                       |
@@ -4194,18 +4217,21 @@ BunkerWeb 中的限制插件提供了强大的功能来对您的网站强制执�
     | `USE_LIMIT_REQ_GLOBAL`  | `no`      | multisite | 否   | **启用全局速率限制：** 设置为 `yes` 以限制该服务的总聚合请求速率（所有客户端、所有 URL）。 |
     | `LIMIT_REQ_GLOBAL_RATE` | `1000r/s` | multisite | 否   | **全局速率限制：** 最大聚合请求速率，格式为 `Nr/t`，语法与 `LIMIT_REQ_RATE` 相同。         |
 
+    !!! note "`USE_LIMIT_REQ=no` 会关闭 URL 规则"
+        `USE_LIMIT_REQ=no` 会关闭服务的按 URL 规则，即使 `USE_LIMIT_REQ_GLOBAL=yes` 也是如此：全局默认 URL 规则不再适用于它。仍然限制该服务的只有 `USE_LIMIT_REQ_GLOBAL` 的总量上限。
+
     !!! tip "何时使用全局速率限制"
         按 IP/URL 的速率限制可防止单个恶意客户端的滥用。全局速率限制则保护源服务器本身：无论请求方是谁，都会限制流向某个服务的总吞吐量。当您的后端有已知的容量上限（例如数据库连接池，或响应缓慢的第三方 API）需要防范任何流量峰值（无论合法与否）时，请使用此功能。它会在按 IP/URL 的规则之前进行评估，因此是负载下的第一道防线。
 
 === "连接限制"
 
-    | 设置                    | 默认值 | 上下文    | 多选 | 描述                                                           |
-    | ----------------------- | ------ | --------- | ---- | -------------------------------------------------------------- |
-    | `USE_LIMIT_CONN`        | `yes`  | multisite | 否   | **启用连接限制：** 设置为 `yes` 以启用连接限制功能。           |
-    | `LIMIT_CONN_MAX_HTTP1`  | `10`   | multisite | 否   | **HTTP/1.X 连接数：** 每个 IP 地址的最大并发 HTTP/1.X 连接数。 |
-    | `LIMIT_CONN_MAX_HTTP2`  | `100`  | multisite | 否   | **HTTP/2 流数：** 每个 IP 地址的最大并发 HTTP/2 流数。         |
-    | `LIMIT_CONN_MAX_HTTP3`  | `100`  | multisite | 否   | **HTTP/3 流数：** 每个 IP 地址的最大并发 HTTP/3 流数。         |
-    | `LIMIT_CONN_MAX_STREAM` | `10`   | multisite | 否   | **流连接数：** 每个 IP 地址的最大并发流连接数。                |
+    | 设置                    | 默认值 | 上下文    | 多选 | 描述                                                                              |
+    | ----------------------- | ------ | --------- | ---- | --------------------------------------------------------------------------------- |
+    | `USE_LIMIT_CONN`        | `yes`  | multisite | 否   | **启用连接限制：** 设置为 `yes` 以启用连接限制功能。                              |
+    | `LIMIT_CONN_MAX_HTTP1`  | `10`   | multisite | 否   | **HTTP/1.X 连接数：** 每个 IP 地址的最大并发 HTTP/1.X 连接数。范围：1 至 65535。  |
+    | `LIMIT_CONN_MAX_HTTP2`  | `100`  | multisite | 否   | **HTTP/2 流数：** 每个 IP 地址的最大并发 HTTP/2 流数。范围：1 至 65535。          |
+    | `LIMIT_CONN_MAX_HTTP3`  | `100`  | multisite | 否   | **HTTP/3 流数：** 每个 IP 地址的最大并发 HTTP/3 流数。范围：1 至 65535。          |
+    | `LIMIT_CONN_MAX_STREAM` | `10`   | multisite | 否   | **流连接数：** 每个 IP 地址的最大并发流连接数。范围：1 至 65535。                 |
 
 当 `SECURITY_MODE` 为 `detect` 时，连接限制会被评估并记录（`limiting connections, dry run`），但不会被强制执行。
 
@@ -5133,6 +5159,14 @@ OWASP 核心规则集还支持一系列**插件**，旨在扩展其功能并提�
 `MODSECURITY_SEC_AUDIT_LOG` 仍为可加锁的普通 `.log` 文件：`Serial` 写入完整记录，`Concurrent` 写入指向各事务文件的索引。索引路径及其轮转规则保持不变。操作员负责磁盘容量、访问权限以及按日期创建的子目录的递归保留策略。轮转索引不会删除事务文件。切换之前请确认日志读取工具能够处理 Concurrent 索引，而非仅支持 Serial 记录。
 
 Concurrent 改变记录的存储方式；它不会对请求进行采样，也不会减少 `MODSECURITY_SEC_AUDIT_LOG_PARTS` 选择的审计数据。请根据请求速率、所选记录部分和保留时间规划存储容量，并使用有代表性的流量测量记录大小，而不是假设每个被阻止的请求都有固定的开销。
+
+### 审计日志格式
+
+| 设置 | 默认值 | 描述 |
+| --- | --- | --- |
+| `MODSECURITY_SEC_AUDIT_LOG_FORMAT` | `Native` | 审计日志格式：`Native`（默认）或 `JSON`（每条记录一个 JSON 对象）。在全局 CRS 模式下须全局设置。 |
+
+`Native` 不会生成 `SecAuditLogFormat` 指令，因此您自己的 `modsec` 自定义配置中的 `SecAuditLogFormat JSON` 仍然有效。`JSON` 为每条审计记录写入一个 JSON 对象，Splunk 等日志转发工具可直接解析（参见[将日志发送到 Splunk](advanced.md#send-logs-to-splunk)）。
 
 ## Monitoring <img src='../../assets/img/pro-icon.svg' alt='crown pro icon' height='24px' width='24px' style='transform : translateY(3px);'> (PRO)
 
@@ -6087,7 +6121,7 @@ STREAM 支持 :warning:
     | `REVERSE_PROXY_URL`               | `/`    | multisite | 是   | **位置 URL：** 将被代理到后端服务器的路径。以 `^` 开头或以 `$` 结尾的值将被视为正则表达式 location。 可选地以 `~`、`~*`、`=` 或 `^~` 加一个空格作为前缀，以显式设置 nginx location 修饰符；值的其余部分不允许包含空格、`;`、`{` 或 `}`。                                                 |
     | `REVERSE_PROXY_BUFFERING`         | `yes`  | multisite | 是   | **响应缓冲：** 启用或禁用来自代理资源的响应缓冲。                                                                                                  |
     | `REVERSE_PROXY_REQUEST_BUFFERING` | `yes`  | multisite | 是   | **请求缓冲：** 启用或禁用向代理资源发送请求时的缓冲。                                                                                              |
-    | `REVERSE_PROXY_KEEPALIVE`         | `no`   | multisite | 是   | **保持连接：** 启用或禁用与代理资源的保持连接。                                                                                                    |
+    | `REVERSE_PROXY_KEEPALIVE`         | `no`   | multisite | 是   | **保持连接：** 向代理资源发送已配置的 HTTP 版本（默认 `1.1`）和空的 `Connection` 标头。它本身不会创建连接池：要复用连接，请让 `REVERSE_PROXY_HOST` 指向在 `http` 自定义配置中声明的、带 `keepalive` 的具名 `upstream`。                     |
     | `REVERSE_PROXY_HTTP_VERSION`      | `1.1`  | multisite | 是   | **HTTP 版本：** 用于与上游通信的 HTTP 协议版本（`1.0`、`1.1` 或 `2`）。设为 `2` 可在上游连接上启用 HTTP/2 多路复用。WebSocket 位置始终固定为 1.1。 |
     | `REVERSE_PROXY_CUSTOM_HOST`       |        | multisite | 否   | **自定义主机：** 覆盖发送到上游服务器的 Host 标头。                                                                                                |
     | `REVERSE_PROXY_INTERCEPT_ERRORS`  | `yes`  | multisite | 否   | **拦截错误：** 是否拦截和重写来自后端的错误响应。 参见[保留上游 API 的错误响应体](#errors)。                                                                                                  |
@@ -6099,6 +6133,34 @@ STREAM 支持 :warning:
 
     !!! warning "请求缓冲行为"
         禁用 `REVERSE_PROXY_REQUEST_BUFFERING` 仅在 ModSecurity 被禁用时才会生效，因为否则会强制执行请求缓冲。
+
+    !!! info "复用后端连接"
+        `REVERSE_PROXY_KEEPALIVE=yes` 只会让 BunkerWeb 向后端发送已配置的 HTTP 版本（默认 `1.1`）和空的 `Connection` 标头，并不会创建连接池：使用普通的 `REVERSE_PROXY_HOST` URL 时，NGINX 会为每个请求新建一条到后端的连接。
+
+        要复用后端连接，请在 [`http` 自定义配置](advanced.md#custom-configurations)中声明一个带 `keepalive` 的具名 `upstream`，再让 `REVERSE_PROXY_HOST` 指向该组名，**不带端口**：端口写在 `upstream` 的 `server` 行中。
+
+        ```nginx
+        upstream app_pool {
+            server backend.internal:8443;
+            keepalive 32;
+        }
+        ```
+
+        ```conf
+        REVERSE_PROXY_HOST=https://app_pool
+        REVERSE_PROXY_KEEPALIVE=yes
+        # 仅 HTTPS：将源站名称作为 SNI 发送，并据此验证
+        REVERSE_PROXY_SSL_SNI=yes
+        REVERSE_PROXY_SSL_SNI_NAME=backend.example.com
+        # 仅当后端检查 Host 标头时才需要
+        REVERSE_PROXY_CUSTOM_HOST=backend.example.com
+        ```
+
+        - `upstream` 名称必须唯一，且 `server` 行中的主机名在 NGINX 加载配置时必须能够解析。
+        - 使用 HTTPS 时，只要 `REVERSE_PROXY_SSL_SNI_NAME` 为空，NGINX 就会把组名同时用作 SNI 名称和验证名称；而 `REVERSE_PROXY_SSL_SNI` 为 `no` 时，该设置会被忽略。请像上面这样同时设置两者，让后端看到其真实名称。
+        - `Host` 标头仍为客户端的 `$host`；如果后端期望其他名称，请设置 `REVERSE_PROXY_CUSTOM_HOST`。
+
+        也可以使用上述可复用上游：设置连接池的 `keepalive` 数量，将其关联到服务，并为该位置启用 `REVERSE_PROXY_KEEPALIVE`。自定义 `Connection` 标头和 WebSocket 设置优先。
 
 === "连接设置"
 
@@ -6310,6 +6372,9 @@ STREAM 支持 :warning:
         - 根据内容类型使用适当的缓存持续时间（静态资源可以缓存更长时间）
         - 配置 `PROXY_NO_CACHE` 以避免缓存敏感或个性化内容
         - 监控缓存命中率并相应地调整设置
+
+    !!! warning "缓存需要启用响应缓冲"
+        代理缓存只对启用了响应缓冲的位置生效。当 `USE_PROXY_CACHE=yes` 时，请为每个要缓存的位置设置 `REVERSE_PROXY_BUFFERING=yes`，带编号的设置（如 `REVERSE_PROXY_BUFFERING_1`）也一样。响应缓冲关闭期间，新的响应不会被缓存，除非上游通过 `X-Accel-Buffering` 启用它；之前已缓存的响应仍可能被返回。`REVERSE_PROXY_REQUEST_BUFFERING` 控制的是请求正文，不会启用响应缓存。当 BunkerWeb 生成的配置中某个位置启用了代理缓存但响应缓冲已关闭时，会记录一条警告。
 
 !!! danger "Docker Compose 用户 - NGINX 变量"
     当在 Docker Compose 中使用 NGINX 变量进行配置时，您必须通过使用双美元符号 (`$$`) 来转义美元符号 (`$`)。这适用于所有包含 NGINX 变量的设置，如 `$remote_addr`、`$proxy_add_x_forwarded_for` 等。
@@ -6929,6 +6994,8 @@ STREAM 支持 :white_check_mark:
     3. 在集群中的所有 BunkerWeb 实例中使用相同的值
     4. 考虑使用环境变量或密钥管理，以避免以纯文本形式存储此值
 
+    手动设置的 `SESSIONS_SECRET` 应至少包含 16 个字符，或保持为 `random`。较短的值仍会被接受，并在启动时记录一条警告。
+
 !!! tip "集群环境"
     如果您在负载均衡器后面运行多个 BunkerWeb 实例：
 
@@ -7223,6 +7290,9 @@ STREAM 支持 :warning:
 !!! info "流模式"
     当使用流模式时，仅执行 IP、反向 DNS 和 ASN 检查。
 
+!!! info "反向 DNS 与首个请求"
+    反向 DNS 匹配仅在访问阶段应用，因此当白名单缓存为空时（重载后或条目过期后），通过反向 DNS 列入白名单的客户端的第一个请求仍可能被 ModSecurity 拦截。
+
 ### 配置设置
 
 **通用**
@@ -7230,6 +7300,7 @@ STREAM 支持 :warning:
 | 设置            | 默认值 | 上下文    | 多选 | 描述                                             |
 | --------------- | ------ | --------- | ---- | ------------------------------------------------ |
 | `USE_WHITELIST` | `no`   | multisite | 否   | **启用白名单：** 设置为 `yes` 以启用白名单功能。 |
+| `WHITELIST_URLS_REFRESH_INTERVAL` | `1h` | multisite | 否 | **URL 刷新间隔：** 再次下载前缓存必须达到的最短时间。接受不带单位的秒数或时间后缀（`ms`、`s`、`m`、`h`、`d`、`w`、`M`、`y`）。 |
 
 === "IP 地址"
     **功能说明：** 根据访问者的 IP 地址或网络将其列入白名单。这些访问者将绕过所有安全检查。
@@ -7342,7 +7413,7 @@ STREAM 支持 :warning:
     所有 `*_URLS` 设置都支持 HTTP/HTTPS URL 以及使用 `file:///` 前缀的本地文件路径。支持使用 `http://user:pass@url` 格式进行基本身份验证。
 
 !!! tip "定期更新"
-    从 URL 获取的白名单会每小时自动下载和更新，以确保您的保护与最新的受信任来源保持同步。
+    任务每小时运行一次。`WHITELIST_URLS_REFRESH_INTERVAL` 设置再次下载前 URL 缓存必须达到的最短时间（默认：`1h`）。对于每天最多允许下载一次的提供商，请使用 `24h`；设置为 `0` 则每次任务运行时都下载。缓存仍有效或下载失败时，会保留上次的有效条目。在此插件内，各服务共享 URL 缓存：最短的间隔可能触发下载，因此对于有下载频率限制的同一 URL，请在所有使用它的服务上设置相同的间隔。
 
 !!! warning "安全绕过"
     被列入白名单的访问者将完全**绕过 BunkerWeb 中的所有其他安全检查**，包括 WAF 规则、速率限制、恶意机器人检测以及任何其他安全机制。仅对您绝对信任的来源使用白名单。

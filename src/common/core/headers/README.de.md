@@ -68,7 +68,7 @@ Führen Sie die folgenden Schritte aus, um die Headers-Funktion zu konfigurieren
     | Einstellung               | Standard                  | Kontext   | Mehrfach | Beschreibung                                                                                                                                                              |
     | ------------------------- | ------------------------- | --------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
     | `COOKIE_FLAGS`            | `* HttpOnly SameSite=Lax` | multisite | ja       | **Cookie-Flags:** Fügt automatisch Sicherheitsflags wie HttpOnly und SameSite hinzu und schützt Cookies so vor dem Zugriff durch clientseitige Skripte und CSRF-Angriffe. |
-    | `COOKIE_AUTO_SECURE_FLAG` | `yes`                     | multisite | nein     | **Automatisches Secure-Flag:** Stellt sicher, dass Cookies nur über sichere HTTPS-Verbindungen gesendet werden, indem das Secure-Flag automatisch angehängt wird.         |
+    | `COOKIE_AUTO_SECURE_FLAG` | `yes`                     | multisite | nein     | **Automatisches Secure-Flag:** Stellt sicher, dass Cookies nur über sichere HTTPS-Verbindungen gesendet werden, indem das Secure-Flag automatisch angehängt wird. Ein Cookie, das „secure“ nur in Name, Wert, `Path` oder `Domain` erwähnt, erhält das Flag dennoch; eines, das bereits ein `Secure`-Attribut in beliebiger Groß-/Kleinschreibung trägt, erhält kein zweites. |
 
     !!! tip "Bewährte Praktiken"
         - Verwenden Sie `SameSite=Strict` für sensible Cookies, um den Zugriff über verschiedene Ursprünge hinweg zu verhindern.

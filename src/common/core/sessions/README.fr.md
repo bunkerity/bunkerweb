@@ -41,6 +41,8 @@ Suivez ces étapes pour configurer et utiliser la fonctionnalité Sessions :
     3. Utilisez exactement la même valeur sur toutes les instances BunkerWeb d’un cluster
     4. Envisagez des variables d’environnement ou un gestionnaire de secrets pour éviter de stocker cette valeur en clair
 
+    Un `SESSIONS_SECRET` défini à la main doit comporter au moins 16 caractères, ou rester à `random`. Une valeur plus courte est acceptée et un avertissement est consigné au démarrage.
+
 !!! tip "Environnements en cluster"
     Si vous exécutez plusieurs instances BunkerWeb derrière un répartiteur de charge :
 

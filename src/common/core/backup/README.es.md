@@ -50,7 +50,7 @@ bwcli plugin backup restore /ruta/a/copia/de/seguridad/backup-sqlite-2023-08-15_
 ```
 
 !!! tip "La seguridad es lo primero"
-    Antes de cualquier operación de restauración, el complemento de copia de seguridad crea automáticamente una copia de seguridad del estado actual de su base de datos en una ubicación temporal. Esto proporciona una protección adicional en caso de que necesite revertir la operación de restauración.
+    Antes de cualquier operación de restauración, el complemento de copia de seguridad crea automáticamente una copia de seguridad del estado actual de su base de datos en una ubicación temporal. Esto proporciona una protección adicional en caso de que necesite revertir la operación de restauración. La ruta de ese volcado de seguridad se registra en el log. Una restauración que falla conserva la base de datos en uso: con SQLite el volcado se importa primero en una copia privada y solo reemplaza la base de datos cuando la importación tiene éxito, con PostgreSQL las tablas se eliminan dentro de la transacción de restauración, que se revierte en caso de fallo, y con MariaDB y MySQL, que no pueden revertir un borrado, se reproduce el volcado de seguridad. Una ejecución del trabajo de copia de seguridad que solo elimina los archivos más antiguos que `BACKUP_ROTATION` actualiza la lista de copias de seguridad y conserva la fecha de la última copia.
 
 !!! warning "Compatibilidad de la base de datos"
     El complemento de copia de seguridad es compatible con las bases de datos SQLite, MySQL/MariaDB y PostgreSQL. Las bases de datos de Oracle no son compatibles actualmente para las operaciones de copia de seguridad y restauración.

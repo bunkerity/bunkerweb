@@ -68,7 +68,7 @@
     | 设置                      | 默认值                    | 上下文    | 多个 | 描述                                                                                                      |
     | ------------------------- | ------------------------- | --------- | ---- | --------------------------------------------------------------------------------------------------------- |
     | `COOKIE_FLAGS`            | `* HttpOnly SameSite=Lax` | multisite | 是   | **Cookie 标志：** 自动添加安全标志，如 HttpOnly 和 SameSite，保护 cookie 免受客户端脚本访问和 CSRF 攻击。 |
-    | `COOKIE_AUTO_SECURE_FLAG` | `yes`                     | multisite | 否   | **自动安全标志：** 通过自动附加 Secure 标志，确保 cookie 仅通过安全的 HTTPS 连接发送。                    |
+    | `COOKIE_AUTO_SECURE_FLAG` | `yes`                     | multisite | 否   | **自动安全标志：** 通过自动附加 Secure 标志，确保 cookie 仅通过安全的 HTTPS 连接发送。仅在名称、值、`Path` 或 `Domain` 中提到 "secure" 的 cookie 仍会获得该标志；已带有 `Secure` 属性（无论字母大小写）的 cookie 不会再获得第二个。                    |
 
     !!! tip "最佳实践"
         -   对敏感 cookie 使用 `SameSite=Strict` 以防止跨源访问。

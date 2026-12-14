@@ -68,7 +68,7 @@ Let's Encrypt 插件通过自动化创建、续订和配置来自 Let's Encrypt 
     - `LETS_ENCRYPT_DNS_CREDENTIAL_ITEM` 设置是一个多选设置，可用于为 DNS 提供商设置多个项目。这些项目将保存为缓存文件，Certbot 将从中读取凭据。
     - 如果未提供 `LETS_ENCRYPT_DNS_PROPAGATION` 设置，则使用提供商的默认传播时间。
     - 只要您从外部打开 `80/tcp` 端口，使用 `http` 验证的完全 Let's Encrypt 自动化就可以在流模式下工作。使用 `LISTEN_STREAM_PORT_SSL` 设置来选择您的侦听 SSL/TLS 端口。
-    - 如果 `LETS_ENCRYPT_PASSTHROUGH` 设置为 `yes`，BunkerWeb 将不会自行处理 ACME 验证请求，而是将它们传递给后端 Web 服务器。这在 BunkerWeb 作为反向代理位于已配置为处理 Let's Encrypt 验证的另一台服务器前面的场景中很有用。此时，`/.well-known/acme-challenge/` 下单个令牌的 `GET` 或 `HEAD` 请求会被加入白名单，并且不经任何其他检查直接到达后端：该请求会跳过反机器人（antibot）、黑名单、请求速率限制、Basic Auth 和封禁检查（连接数限制仍然生效，由 NGINX 执行），这比本地提供的验证请求跳过的检查更多。只有在 `USE_WHITELIST` 为 `yes`（默认值）时，ModSecurity 才会同样被跳过，因为对白名单客户端关闭它的规则只在此时才会生成。更深的路径、其他方法以及不符合令牌格式的名称仍会接受常规检查。后端还会收到所请求的 `Host`，即使 `REVERSE_PROXY_CUSTOM_HOST` 设置为固定名称也是如此，因为验证是针对该名称进行的（使用 NGINX 变量的值仍然适用）。
+    - 如果 `LETS_ENCRYPT_PASSTHROUGH` 设置为 `yes`，BunkerWeb 将不会自行处理 ACME 验证请求，而是将它们传递给后端 Web 服务器。这在 BunkerWeb 作为反向代理位于已配置为处理 Let's Encrypt 验证的另一台服务器前面的场景中很有用。只有不带查询字符串、对 `/.well-known/acme-challenge/` 下单个令牌的精确 `GET` 或 `HEAD` 请求才会被豁免：带查询字符串的请求会经过常规检查。该请求随后会被加入白名单，并且不经任何其他检查直接到达后端：该请求会跳过反机器人（antibot）、黑名单、请求速率限制、Basic Auth 和封禁检查（连接数限制仍然生效，由 NGINX 执行），这比本地提供的验证请求跳过的检查更多。只有在 `USE_WHITELIST` 为 `yes`（默认值）时，ModSecurity 才会同样被跳过，因为对白名单客户端关闭它的规则只在此时才会生成。更深的路径、其他方法以及不符合令牌格式的名称仍会接受常规检查。后端还会收到所请求的 `Host`，即使 `REVERSE_PROXY_CUSTOM_HOST` 设置为固定名称也是如此，因为验证是针对该名称进行的（使用 NGINX 变量的值仍然适用）。
 
 !!! tip "HTTP 与 DNS 验证"
     **HTTP 验证** 更容易设置，并且适用于大多数网站：
@@ -218,7 +218,7 @@ SERVER_NAME 中的公网 IPv4 地址需要 LETS_ENCRYPT_SERVER=letsencrypt、LET
 
 IP 标识符无需 DNS 记录。HTTP-01 要求端口 80 直接到达 BunkerWeb。请保持 DISABLE_DEFAULT_SERVER_STRICT_SNI=no，因为 IP 客户端通常不发送 SNI。无 SNI 时，仅当本地 IPv4 目标地址在 SERVER_NAME 中明确配置且包含于证书的 IP SAN 中，才选择该证书。不会回退到缓存中唯一的 IP 证书：在 NAT 后，本地地址必须匹配配置的公网地址。HTTP Host 无法选择证书。默认服务器自定义证书仍保持优先级。DNS 证书行为和账户存储权限保持不变。
 
-在单站点模式（`MULTISITE=no`）下，`SERVER_NAME` 的其余条目是第一个条目的别名，并且都包含在同一张证书中。向已有证书的服务添加名称（主机名或 IP 地址）时，BunkerWeb 会扩展该证书，并在新名称验证失败时保留当前证书。移除或替换名称仍会从头重新签发证书。
+在单站点模式（`MULTISITE=no`）下，`SERVER_NAME` 的其余条目是第一个条目的别名，并且都包含在同一张证书中。向已有证书的服务添加名称（主机名或 IP 地址）时，BunkerWeb 会扩展该证书，并在新名称验证失败时保留当前证书。移除或替换名称，或更改 DNS 凭据、配置文件（profile）、staging 标志或 ACME 服务器，会订购新证书。这样的强制续订会订购到一个临时目录，只有在新证书安装完成后才会替换当前证书，因此订购失败时服务仍使用其当前证书。续订任务还会报告续订后的证书保存到数据库失败（退出状态 `2`，如果有证书已被续订则为 `3`），而不是显示成功。
 
 ```env
 SERVER_NAME=<PUBLIC_IPV4>

@@ -27,6 +27,9 @@ Siga estos pasos para configurar y utilizar la función de País:
 | `COUNTRY_IGNORE_HEADER_NAME`  |                   | multisite | sí       | **Nombre de cabecera:** Nombre de una cabecera de petición que hace que la petición omitir la comprobación de país. Pares numerados: `_NAME_1` va con `_VALUE_1`.                                                                                         |
 | `COUNTRY_IGNORE_HEADER_VALUE` |                   | multisite | sí       | **Valor de cabecera:** Expresión regular PCRE que debe coincidir con el valor de la cabecera. Déjelo vacío para comprobar solo su presencia.                                                                                                              |
 
+!!! warning "Ancle los patrones de exclusión al inicio de la ruta"
+    `COUNTRY_IGNORE_URI` se comprueba dos veces: contra la ruta normalizada y luego contra esa ruta unida a `?` y a la query string que envió el cliente. Por tanto, un patrón que no está anclado al inicio, como `\.css$` o `/static/`, puede coincidir dentro de una query manipulada (`/login?a=x.css`, `/login?next=/static/`) y eludir la comprobación de país. Empiece el patrón con `^` e impida que se extienda más allá de la ruta con `[^?]*`: `^/static/` o `^[^?]*\.css$`.
+
 !!! warning "Una regla de cabecera es un secreto compartido"
     Cualquier cliente puede enviar una cabecera, así que una regla de cabecera es un token portador, no un control de red. Sírvala solo por HTTPS, ancle la expresión regular con `^` y `$` (la búsqueda no está anclada por defecto, así que `abc` también coincide con `xabcx`) y rote el valor. Si BunkerWeb está detrás de un proxy, ese proxy debe sobrescribir cualquier copia de la cabecera enviada por el cliente. Estas reglas son solo para HTTP: un servicio de stream no lleva cabeceras de petición, así que allí no coincide nada.
 
@@ -55,6 +58,9 @@ Puede usar tokens de grupo con prefijo `@`. Se expanden del lado del servidor a 
 
 !!! warning "Regla de Precedencia"
     Si se configuran tanto la lista blanca como la lista negra, la lista blanca tiene prioridad. Esto significa que el sistema primero comprueba si un país está en la lista blanca; si no, se deniega el acceso independientemente de la configuración de la lista negra.
+
+!!! warning "Una lista blanca deniega cuando falla la consulta"
+    Con `WHITELIST_COUNTRY` definido, se deniega una solicitud cuyo país no se puede resolver (base de datos GeoIP ilegible, dirección ausente de la base de datos), porque una lista blanca solo admite un país incluido en ella. La denegación no se almacena en caché, por lo que la siguiente solicitud vuelve a consultar la dirección. Un servicio que solo usa `BLACKLIST_COUNTRY` deja pasar una solicitud así.
 
 !!! info "Detección de País"
     El país de origen procede de la base de datos que gestiona el plugin [GeoIP](#geoip). De forma predeterminada es la base de datos gratuita [DB-IP Lite](https://db-ip.com/db/download/ip-to-country-lite), actualizada a diario; puedes cambiarla por MaxMind o por tu propia base de datos sin tocar este plugin.

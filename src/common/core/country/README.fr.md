@@ -25,6 +25,9 @@ Comment ça marche :
 | `COUNTRY_IGNORE_HEADER_NAME`  |        | multisite | oui      | Nom d’en-tête : nom d’un en-tête de requête permettant à la requête de contourner la vérification du pays. Paires numérotées : `_NAME_1` va avec `_VALUE_1`.                                                             |
 | `COUNTRY_IGNORE_HEADER_VALUE` |        | multisite | oui      | Valeur d’en-tête : expression régulière PCRE que la valeur de l’en-tête doit satisfaire. Laisser vide pour ne tester que la présence de l’en-tête.                                                                       |
 
+!!! warning "Ancrez les motifs d’exclusion au début du chemin"
+    `COUNTRY_IGNORE_URI` est comparé deux fois : au chemin normalisé, puis à ce chemin suivi de `?` et de la query string envoyée par le client. Un motif qui n’est pas ancré au début, comme `\.css$` ou `/static/`, peut donc correspondre à l’intérieur d’une requête forgée (`/login?a=x.css`, `/login?next=/static/`) et contourner le contrôle du pays. Commencez le motif par `^` et empêchez-le de dépasser le chemin avec `[^?]*` : `^/static/` ou `^[^?]*\.css$`.
+
 !!! warning "Une règle d’en-tête est un secret partagé"
     N’importe quel client peut envoyer un en-tête : une règle d’en-tête est donc un jeton porteur, pas un contrôle réseau. À servir uniquement en HTTPS, avec une regex ancrée par `^` et `$` (la recherche n’est pas ancrée par défaut, `abc` correspond aussi à `xabcx`), et une valeur à faire tourner. Si BunkerWeb est derrière un proxy, ce proxy doit écraser toute copie de l’en-tête envoyée par le client. Ces règles ne valent qu’en HTTP : un service stream ne transporte aucun en-tête de requête, rien n’y correspond donc.
 
@@ -53,6 +56,9 @@ Vous pouvez utiliser des tokens de groupe préfixés par `@`. Ils sont étendus 
 
 !!! warning "Priorité"
     Si une liste blanche et une liste noire sont définies, la liste blanche a priorité : si le pays n’y figure pas, l’accès est refusé.
+
+!!! warning "Une liste d’autorisation refuse l’accès quand la recherche échoue"
+    Avec `WHITELIST_COUNTRY` défini, une requête dont le pays ne peut pas être déterminé (base GeoIP illisible, adresse absente de la base) est refusée, car une liste d’autorisation n’admet qu’un pays listé. Le refus n’est pas mis en cache : la requête suivante cherche de nouveau l’adresse. Un service qui n’utilise que `BLACKLIST_COUNTRY` laisse passer une telle requête.
 
 !!! info "Détection du pays"
     Le pays d'origine provient de la base gérée par le plugin [GeoIP](#geoip). Par défaut il s'agit de la base gratuite [DB-IP Lite](https://db-ip.com/db/download/ip-to-country-lite), rafraîchie quotidiennement ; vous pouvez la remplacer par MaxMind ou par votre propre base sans toucher à ce plugin.
