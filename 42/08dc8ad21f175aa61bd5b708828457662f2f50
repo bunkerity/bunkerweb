@@ -1,0 +1,143 @@
+tests/unit/ui/test_design_port_b_preferences.py
+  s_8ac90c5bdc4361::t_6dda8431459dd7 320
+  s_8ac90c5bdc4361::t_5659f596a09198 1-43,49-50,53-319,321-322,324-331,333-407,439,443,446,448-453,456,462,469,476
+  s_8ac90c5bdc4361::t_8eedb566741c28 46-48,51-52
+  s_8ac90c5bdc4361::t_fd25007d0f9ce5 44-45,332
+  s_8ac90c5bdc4361::t_1e8ed3121a0c80 323
+  s_d2ffb25e85f01d::t_6840d5b211d9cb 436
+  s_8ac90c5bdc4361::t_f4230068e1b45a 408-435,437-438,440-442,444-445,447,454-455,457-461,463-468,470-475,477-479
+src/ui/app/templates/profile.html
+  s_3f70c3846c8bc7::t_c13876683ad5a3 332-339
+  s_3f70c3846c8bc7::t_ab2abdd46df3e6 530,532-540,559,562-566,574-578,594
+  s_3f70c3846c8bc7::t_ed4dfdd70463c2 60-71
+  s_8ac90c5bdc4361::t_aca91bf7059123 167-171,178-182
+  s_8ac90c5bdc4361::t_28ad634f68ecce 257-274,362,670,688
+  s_3f70c3846c8bc7::t_e934280ce95984 79
+  s_3f70c3846c8bc7::t_fae256adf0bdcf 497-499
+  s_3f70c3846c8bc7::t_cb1628e91af93f 35-36,38,40,44-46,52,54
+  s_3f70c3846c8bc7::t_8b01839acb0c06 288-289,293-300
+  s_8ac90c5bdc4361::t_f59fbd26ff396c 114,116-122,124-126,128-134,137-166,172-177,183-205,214
+  s_8ac90c5bdc4361::t_aa66adf7590434 531,547-548,552,560-561,567-571,579-593,649-662
+  s_3f70c3846c8bc7::t_71f8a4c66afd09 323
+  s_8ac90c5bdc4361::t_da0488c4cb7798 286-287,663-664,689-690
+tests/unit/ui/test_totp_enrolment.py
+  s_3f70c3846c8bc7::t_3184fc96114dfe 200-210
+tests/unit/ui/test_profile_unreadable_totp_secret.py
+  s_2e2657f876d5c8::t_f1335f1c7616e6 1-121
+tests/unit/ui/test_session_rows_closed.py
+  s_3f70c3846c8bc7::t_5d273f4bf0ba42 107-122
+src/ui/app/static/js/pages/profile.js
+  s_3f70c3846c8bc7::t_9175f77648b1fb 418
+  s_8ac90c5bdc4361::t_8dc2ea1668378d 457-459,463-467,472
+  s_5566afb25df05e::t_371610d6cfe993 60-61,111
+  s_3f70c3846c8bc7::t_1e5b317815a953 107
+  s_3f70c3846c8bc7::t_5f7e154c6f3006 59,62,84-106,108-110,112-113,118,120-123
+  s_3f70c3846c8bc7::t_001473a122d8f0 317-318,320,324,326,334-336,345,347,351-352
+  s_d56ad417974317::t_c67ec7e3a170ec 460-462
+  s_8ac90c5bdc4361::t_b5cb30159fbb0c 63-83,439-442,451-453,501-504,506-511,513-514
+  s_3f70c3846c8bc7::t_462d2b15c6a5e8 249,252-263
+  s_3f70c3846c8bc7::t_a8a7e844451691 164-196
+  s_8ac90c5bdc4361::t_9eed74ffd2f468 124,266,319,321,337-344,348-349,353,357-372,428-433,435-436,438,443,445-450,455,468-471,473-490,492,495-500,505,512,515-525
+  s_3f70c3846c8bc7::t_416424324baa87 150-151
+  s_8ac90c5bdc4361::t_92e2b4d6c6b7ea 197,264,373
+src/ui/app/static/js/pages/profile-passkeys.js
+  s_3f70c3846c8bc7::t_dcd831a08b315b 22-29
+src/ui/app/static/css/pages/profile.css
+  s_8ac8efd107346b::t_20c579fcbc1f0b 155,250-301,303-309
+  s_3f70c3846c8bc7::t_3cb0d8f2d15e87 211-215
+  s_3f70c3846c8bc7::t_05ead9122ef46c 23,26,28-38,43,46-57,62-69,73,76-79,86-96,98-104,110
+  s_3f70c3846c8bc7::t_3e8da8c4a5ad57 156-159
+  s_3f70c3846c8bc7::t_8d0e88c49da7d1 184-210,216-249
+  s_3f70c3846c8bc7::t_75ccf53e0f690e 153-154
+src/ui/app/static/js/components/ui-preferences.js
+  s_8ac90c5bdc4361::t_b6b5008a835c8e 271
+  s_8ac90c5bdc4361::t_b5cb30159fbb0c 232-234
+  s_8ac90c5bdc4361::t_62a324a7922090 161-231,235-270,272-392
+src/ui/app/routes/profile.py
+  s_74c8e7d473b7bf::t_8b90b3ac751de5 130-131,137-138,157,296,362,543-547
+  s_8ac90c5bdc4361::t_aa46e52c1eda8e 17,144-145,191,636-674
+  s_8ac90c5bdc4361::t_04130c2f5b08ac 168-174,675-677
+tests/unit/ui/test_design_port_b_profile.py
+  s_8ac90c5bdc4361::t_ff0ac65e4a6f75 1-330
+src/ui/app/routes/preferences.py
+  s_8ac90c5bdc4361::t_59804f2ee3005a 39-43
+  s_8ac90c5bdc4361::t_b9d61db07afc51 110-119
+  s_8ac90c5bdc4361::t_ce91ae9f33d1c4 11-13
+  s_8ac90c5bdc4361::t_ef75fa5063dd35 66-71
+  s_8ac90c5bdc4361::t_ef62ac1ba84d7a 174-207
+  s_8ac90c5bdc4361::t_16f64d2f94c594 56
+tests/unit/ui/test_profile_email_clear.py
+  s_3f70c3846c8bc7::t_b82f71678119fe 95-96,100,102
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "4208dc8ad21f175aa61bd5b708828457662f2f50",
+  "prompts": {},
+  "sessions": {
+    "s_2e2657f876d5c8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "edc3b3d0-3e0a-4165-872c-f7530b5e5276",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_3f70c3846c8bc7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "03cca3fe-a612-4ffc-af5d-6b5438061a9c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_5566afb25df05e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cc00417d-746c-42c4-919d-4869115daa69",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_74c8e7d473b7bf": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "14c633b3-c429-45b0-a679-b291b0c74d7c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_8ac8efd107346b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1a88f8b1-19de-4b50-abdf-efd4abf88f84",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_8ac90c5bdc4361": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1a4e3d28-db67-4330-b805-31dd19f7ece9",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_d2ffb25e85f01d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0a967540-6028-44ba-b333-5d3491d8c820",
+        "model": "claude-mythos-5-2"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_d56ad417974317": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "35f28d6f-31d3-481b-86f4-8a5c79f027fc",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
