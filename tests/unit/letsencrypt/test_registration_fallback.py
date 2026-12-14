@@ -82,6 +82,7 @@ def test_order_dispatch_uses_registration_result(tmp_path, monkeypatch, le_ok, z
             "challenge": "http",
             "profile": "classic",
             "retries": 0,
+            "force_renew": False,
         }
         for name, ca in (("a.example.com", "letsencrypt"), ("b.example.com", "zerossl"))
     }

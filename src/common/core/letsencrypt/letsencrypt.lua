@@ -290,7 +290,7 @@ end
 -- served token gets (see access()). That is why the exemption is limited to ONE token-shaped
 -- segment (base64url, RFC 8555 section 8.3) fetched with GET or HEAD, never a deeper backend
 -- route. `ctx.bw.uri` is `$uri`: decoded, normalised and without the query, so an encoded slash
--- is already a second segment and a query can not reach the match. Decided in the set phase
+-- is already a second segment, and a query is refused by comparing it with `$request_uri`. Decided in the set phase
 -- because the ModSecurity kill switch reads ENV:is_whitelisted in phase 1.
 function letsencrypt:is_passthrough_challenge()
 	if self.variables["LETS_ENCRYPT_PASSTHROUGH"] ~= "yes" then
@@ -302,6 +302,10 @@ function letsencrypt:is_passthrough_challenge()
 	-- The prefix comparison rejects the general path before any pattern runs, and a stream
 	-- request has no uri at all.
 	if (method ~= "GET" and method ~= "HEAD") or type(uri) ~= "string" then
+		return false
+	end
+	-- The upstream receives the original request target, including any query, which `$uri` drops.
+	if ngx.var.request_uri ~= uri then
 		return false
 	end
 	return sub(uri, 1, #ACME_CHALLENGE_PREFIX) == ACME_CHALLENGE_PREFIX

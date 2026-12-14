@@ -996,15 +996,6 @@ def certbot_new(
     if config["staging"]:
         command.append("--staging")
 
-    if config["force_renew"]:
-        renewal_file = DATA_PATH.joinpath("renewal", f"{service}.conf")
-        if renewal_file.is_file():
-            ret = certbot_delete(service, cmd_env)
-            if ret != 0:
-                LOGGER.error(f"Failed to delete certificate for {service}")
-        else:
-            LOGGER.info(f"No existing certificate found for {service}, skipping removal.")
-
     warn_profile_name_limit(service, config)
     process = Popen(command, stdin=DEVNULL, stderr=PIPE, universal_newlines=True, env=cmd_env)
 
@@ -1047,7 +1038,9 @@ def generate_certificate(
 
     if concurrent_requests is None:
         concurrent_requests = getenv("LETS_ENCRYPT_CONCURRENT_REQUESTS", "no").lower() == "yes"
-    paths, temp_root = prepare_certbot_paths(service, concurrent_requests, CACHE_PATH, DATA_PATH, WORK_DIR, LOGS_DIR)
+    # A forced renewal orders into a scratch dir like a concurrent run does: the current lineage is
+    # replaced only once the order succeeded, instead of being deleted first and lost to a failed order.
+    paths, temp_root = prepare_certbot_paths(service, concurrent_requests or config["force_renew"], CACHE_PATH, DATA_PATH, WORK_DIR, LOGS_DIR)
     success = False
 
     try:
@@ -1069,11 +1062,19 @@ def generate_certificate(
                     RUNNING_CERTBOT -= 1
 
             if ret == 0:
-                LOGGER.info(f"Certificate(s) for {service} generated successfully.")
                 success = True
-                return True
+                break
     finally:
-        finalize_certbot_run(paths, temp_root, success, MERGE_LOCK, DATA_PATH, WORK_DIR, LOGS_DIR, LOGGER)
+        published = finalize_certbot_run(
+            paths, temp_root, success, MERGE_LOCK, DATA_PATH, WORK_DIR, LOGS_DIR, LOGGER, replaced_lineage=service if config["force_renew"] else None
+        )
+
+    if success and published:
+        LOGGER.info(f"Certificate(s) for {service} generated successfully.")
+        return True
+    if success:
+        LOGGER.error(f"Certificate(s) for {service} were ordered but could not be published, the previous ones are kept.")
+        return False
 
     LOGGER.error(f"Failed to generate certificate(s) for {service} after {config['retries'] + 1} attempts.")
     return False

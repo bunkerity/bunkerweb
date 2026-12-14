@@ -200,9 +200,24 @@ class TestGatesStay1_7s:
         code, _, _ = run_renew(tmp_path, monkeypatch, before=BEFORE, consistent=False)
         assert code == 1
 
-    def test_a_cache_write_failure_keeps_the_codes_it_had(self, tmp_path, monkeypatch):
+    def test_a_cache_write_failure_that_follows_a_partial_renewal_stays_a_three(self, tmp_path, monkeypatch):
         code, caller, _ = run_renew(tmp_path, monkeypatch, before=BEFORE, certbot=rotate("a.example"), returncode=1, cached=False)
         assert code == 3
-        clean, _, _ = run_renew(tmp_path / "again", monkeypatch, before=BEFORE, certbot=rotate("a.example"), cached=False)
-        assert clean == 1
         caller.send_files.assert_not_called()
+
+
+class TestFailedDatabaseSave:
+    """The renewed certificates are on disk but the database still holds the old ones (dev 6c0836fee)."""
+
+    def test_a_failed_save_after_a_clean_run_is_a_two(self, tmp_path, monkeypatch):
+        code, _, _ = run_renew(tmp_path, monkeypatch, before=BEFORE, cached=False)
+        assert code == 2
+
+    def test_a_failed_save_after_a_renewal_is_a_three(self, tmp_path, monkeypatch):
+        code, caller, _ = run_renew(tmp_path, monkeypatch, before=BEFORE, certbot=rotate("a.example"), cached=False)
+        assert code == 3
+        caller.send_files.assert_not_called()
+
+    def test_a_failed_save_after_a_failed_run_with_nothing_rotated_is_a_two(self, tmp_path, monkeypatch):
+        code, _, _ = run_renew(tmp_path, monkeypatch, before=BEFORE, returncode=1, cached=False)
+        assert code == 2

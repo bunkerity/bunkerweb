@@ -71,7 +71,7 @@ end
 
 -- A faithful `ngx.var`: reading an undeclared variable yields nil, writing one raises the error
 -- OpenResty raises, and `DECLARED` plays the role of the `set $name` directives of the config.
-DECLARED = { is_whitelisted = true, bw_reverse_proxy_host = true }
+DECLARED = { is_whitelisted = true, bw_reverse_proxy_host = true, request_uri = true }
 local values = { host = "www.example.com" }
 _G.ngx.var = setmetatable({}, {
     __index = function(_, name) return values[name] end,
@@ -94,9 +94,11 @@ os.execute = function() return true end
 
 local letsencrypt = dofile(arg[1])
 
--- One request. `overrides` change the plugin settings, `method` and `uri` the request.
-local function request(method, uri, overrides)
+-- One request. `overrides` change the plugin settings, `method` and `uri` the request; `target` is the
+-- original request target (`$request_uri`, query included) and defaults to the uri.
+local function request(method, uri, overrides, target)
     ENV_CALLS = {}
+    ngx.var.request_uri = target or uri
     ngx.var.is_whitelisted = nil
     local variables = {
         LETS_ENCRYPT_PASSTHROUGH = "yes", AUTO_LETS_ENCRYPT = "yes", LETS_ENCRYPT_CHALLENGE = "http",
@@ -179,6 +181,12 @@ def test_a_token_shaped_get_or_head_is_exempt(method):
 )
 def test_everything_else_goes_through_the_full_chain(case, method, uri):
     _run(f'assert_full_chain(request("{method}", "{uri}"), "{case}")')
+
+
+@pytest.mark.parametrize("target", [f"{PREFIX}tok3n?", f"{PREFIX}tok3n?x=1", f"{PREFIX}tok3n?/admin", f"{PREFIX}other"])
+def test_the_original_request_target_must_be_the_token_alone(target):
+    """``$uri`` carries no query, but the backend receives the original target: a query must not ride the exemption (dev 71d229934)."""
+    _run(f'assert_full_chain(request("GET", "{PREFIX}tok3n", nil, "{target}"), "target {target}")')
 
 
 def test_no_request_method_goes_through_the_full_chain():
