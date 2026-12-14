@@ -24,6 +24,7 @@ for deps_path in [join(sep, "usr", "share", "bunkerweb", *paths) for paths in ((
 
 from app.models.plugin_activation import is_plugin_active_for_service
 from app.models.safe_session_cache import SafeFileSystemCache
+from app.models.session_cookie import remember_me_decides_cookie
 from flask import Blueprint, Flask, Response, before_render_template, g, jsonify, make_response, redirect, render_template, request, session, url_for
 from flask_compress import Compress
 from flask_login import current_user, LoginManager, login_required, logout_user
@@ -37,7 +38,7 @@ from werkzeug.routing.exceptions import BuildError
 from common_utils import getenv_bool, is_newer_version_available  # type: ignore
 from redis_keys import is_cluster  # type: ignore
 from jobs import JOB_DEFERRAL_PREFIX  # type: ignore
-from reload_outcome import failover_is_deferred, failover_is_unconfirmed  # type: ignore
+from reload_outcome import failover_is_deferred, failover_is_unconfirmed, parse_failover_message  # type: ignore
 from resource_group_resolver import kind_for_key as resource_kind_for_setting  # type: ignore
 
 from app.models.biscuit import BiscuitMiddleware, _internal_error_response, render_error_page
@@ -86,6 +87,7 @@ from app.routes.certificates import certificates
 from app.routes.crowdsec import crowdsec
 from app.routes.threatmap import threatmap
 from app.routes.timings import timings
+from app.routes.plugin_usage import plugin_usage
 from app.routes.web_cache import web_cache
 from app.routes.configs import configs
 from app.routes.global_settings import global_settings
@@ -158,6 +160,7 @@ BLUEPRINTS = (
     workflows,
     web_cache,
     timings,
+    plugin_usage,
     threatmap,
     whats_new,
     logs,
@@ -903,6 +906,7 @@ with app.app_context():
         # and moved to Redis on their next write, instead of every user being logged out at once.
         chain_session_fallback(app.session_interface, CacheLibSessionInterface(client=app.config["SESSION_CACHELIB"]))
     bind_session_cookie_per_request(app.session_interface)
+    remember_me_decides_cookie(app.session_interface)
     cap_anonymous_session_lifetime(app.session_interface)
 
     # SESSION_REFRESH_EACH_REQUEST makes flask-session's should_set_storage return True on
@@ -1441,6 +1445,26 @@ _REQUEST_ID_RE = re_compile(r"[A-Za-z0-9._-]{1,64}")
 MFA_PENDING_ENDPOINTS = frozenset({"totp.totp_page", "totp.totp_webauthn_options", "totp.totp_webauthn_verify", "set_language", "logout.logout_page"})
 
 
+def _failover_message_html(text: str) -> Markup:
+    """The stored failover state as banner HTML: one block per instance, one element per line, everything escaped.
+
+    Text that is not in the per-host format (written by an older scheduler) is shown as it is, keeping its line breaks.
+    """
+    entries = parse_failover_message(text)
+    if not entries:
+        return Markup("<p class='p-0 m-0 fst-italic flash-failover-message'>{}</p>").format(text)
+    blocks = []
+    for host, message in entries.items():
+        first, *rest = message.split("\n")
+        lines = [f"{host} - {first}", *rest]
+        blocks.append(
+            Markup("<div class='mb-1'>{}</div>").format(
+                Markup("").join(Markup("<span class='d-block fst-italic'>{}</span>").format(line) for line in lines if line.strip())
+            )
+        )
+    return Markup("<div class='flash-failover-message'>{}</div>").format(Markup("").join(blocks))
+
+
 @app.before_request
 def before_request():
     # Skip the per-request lifecycle (UIData lock, CSP nonce, get_metadata) for static assets;
@@ -1693,9 +1717,11 @@ def before_request():
                     Markup(
                         "<div class='d-flex flex-column'>\n"
                         "                        <h6 class='fw-bold mb-1'>{}</h6>\n"
-                        "                        <p class='p-0 m-0 fst-italic'>{}</p>\n"
+                        "                        {}\n"
                         "                    </div>"
-                    ).format(translated("main.flash.failover_message") or "Failover Message:", metadata.get("failover_message", "")),
+                    ).format(
+                        translated("main.flash.failover_message") or "Failover Message:", _failover_message_html(str(metadata.get("failover_message") or ""))
+                    ),
                     "warning" if unconfirmed else "error",
                     save=False,
                 )

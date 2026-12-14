@@ -13,6 +13,7 @@ spliced out of its source (`test_session_plumbing._shipped`) and registered, dec
 a real Flask app with Babel; only their collaborators are stubbed.
 """
 
+import html
 import re
 from contextlib import suppress
 from datetime import datetime, timedelta
@@ -29,9 +30,11 @@ import pytest
 from flask import Flask, g, jsonify, make_response, redirect, render_template_string, request, session, url_for
 from markupsafe import Markup
 
+from reload_outcome import failover_is_deferred, failover_is_unconfirmed, parse_failover_message
 from app.i18n import init_i18n, plugin_catalog_fingerprint, resolve_page_title, translated
 
 from test_session_plumbing import MAIN, _shipped
+from ui_data_fakes import MemoryUIData as _Data
 
 REPO = Path(__file__).resolve().parents[3]
 
@@ -41,11 +44,6 @@ def _catalog_value(language: str, key: str) -> str:
     for part in key.split("."):
         node = node[part]
     return node
-
-
-class _Data(dict):
-    def load_from_file(self):
-        return None
 
 
 class _ApiError(Exception):
@@ -124,6 +122,9 @@ def _app(metadata: dict, data: _Data, flashed: list) -> Flask:
         logout_page=lambda: "logged out",
         SUPPORTED_LANGUAGES=[],
         JOB_DEFERRAL_PREFIX="deferred:",
+        failover_is_deferred=failover_is_deferred,
+        failover_is_unconfirmed=failover_is_unconfirmed,
+        parse_failover_message=parse_failover_message,
         billable_service_count=lambda: 0,
         SETTINGS_HUNGRY_PATH_PREFIXES=("/global-settings",),
         ONBOARDING_PREFERENCE_KEY="onboarding",
@@ -142,7 +143,7 @@ def _app(metadata: dict, data: _Data, flashed: list) -> Flask:
         _list_log_files=lambda: {"main": [], "letsencrypt": []},
         suppress=suppress,
     )
-    _shipped(MAIN, ("before_request", "inject_variables"), namespace)
+    _shipped(MAIN, ("_failover_message_html", "before_request", "inject_variables"), namespace)
 
     application.add_url_rule("/logs", "logs.logs_page", lambda: "logs")
     application.add_url_rule("/templates", "templates_page", lambda: render_template_string("{{ page_title }}|{{ current_endpoint }}"))
@@ -219,3 +220,54 @@ def test_an_applied_change_is_reported_when_the_flag_has_no_message():
 
     assert [category for category, _ in flashed] == ["message"], flashed
     assert data["CONFIG_CHANGED"] is False
+
+
+# ------------------------------------------------------------------------------ slow reload is not a configuration error
+
+SLOW_RELOAD = "bw-1 - reload failed: timed out waiting for new workers after 20s"
+
+
+@pytest.mark.parametrize("language", ["en", "fr"])
+def test_a_reload_that_only_timed_out_is_not_reported_as_a_configuration_error(language):
+    _, flashed = _get("/templates", metadata=_metadata(failover=True, failover_message=SLOW_RELOAD), language=language)
+    text = html.unescape(" ".join(content for _, content in flashed))
+
+    assert _catalog_value(language, "main.flash.failover_configuration_error") not in text, flashed
+    assert _catalog_value(language, "main.flash.failover_reload_unconfirmed") in text, flashed
+    assert "timed out waiting for new workers" in text, flashed
+    assert {category for category, _ in flashed} == {"warning"}, flashed
+
+
+def test_a_real_refusal_next_to_a_timeout_keeps_the_configuration_error_banner():
+    message = SLOW_RELOAD + '\nbw-2 - config check failed: nginx: [emerg] unknown directive "foo"'
+    _, flashed = _get("/templates", metadata=_metadata(failover=True, failover_message=message), language="en")
+    text = html.unescape(" ".join(content for _, content in flashed))
+
+    assert _catalog_value("en", "main.flash.failover_configuration_error") in text, flashed
+    assert {category for category, _ in flashed} == {"error"}, flashed
+
+
+# ------------------------------------------------------------------------------ a deferred reload is a warning that says why
+
+DEFERRED_RELOAD = "bw-1 - reload not attempted: the `timeout` command is not installed, so the preflight cannot be bounded"
+
+
+@pytest.mark.parametrize("language", ["en", "fr"])
+def test_a_reload_an_instance_never_attempted_is_reported_as_deferred_with_its_reason(language):
+    _, flashed = _get("/templates", metadata=_metadata(failover=True, failover_message=DEFERRED_RELOAD), language=language)
+    text = html.unescape(" ".join(content for _, content in flashed))
+
+    assert _catalog_value(language, "main.flash.failover_configuration_error") not in text, flashed
+    assert _catalog_value(language, "main.flash.failover_reload_unconfirmed") not in text, flashed
+    assert _catalog_value(language, "main.flash.failover_reload_deferred") in text, flashed
+    assert "the `timeout` command is not installed" in text, "the instance's reason must reach the operator"
+    assert {category for category, _ in flashed} == {"warning"}, flashed
+
+
+def test_a_deferred_reload_next_to_a_real_refusal_keeps_the_configuration_error_banner():
+    message = DEFERRED_RELOAD + '\nbw-2 - config check failed: nginx: [emerg] unknown directive "foo"'
+    _, flashed = _get("/templates", metadata=_metadata(failover=True, failover_message=message), language="en")
+    text = html.unescape(" ".join(content for _, content in flashed))
+
+    assert _catalog_value("en", "main.flash.failover_configuration_error") in text, flashed
+    assert {category for category, _ in flashed} == {"error"}, flashed

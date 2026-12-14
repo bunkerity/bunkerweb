@@ -16,7 +16,9 @@ import pytest
 
 from jobs import JOB_DEFERRAL_PREFIX  # type: ignore — src/common/utils on sys.path, see tests/unit/conftest.py
 from markupsafe import Markup
-from reload_outcome import failover_is_deferred, failover_is_unconfirmed  # type: ignore — src/common/utils on sys.path, see tests/unit/conftest.py
+from reload_outcome import failover_is_deferred, failover_is_unconfirmed, parse_failover_message  # type: ignore — src/common/utils on sys.path, see tests/unit/conftest.py
+
+from test_session_plumbing import _shipped
 
 MAIN = Path(__file__).resolve().parents[3] / "src" / "ui" / "main.py"
 
@@ -69,7 +71,9 @@ def _status_banner_branch():
         "_list_log_files": lambda: {"main": [], "letsencrypt": []},
         "failover_is_deferred": failover_is_deferred,
         "failover_is_unconfirmed": failover_is_unconfirmed,
+        "parse_failover_message": parse_failover_message,
     }
+    _shipped(MAIN, ("_failover_message_html",), namespace)
     exec(compile(ast.fix_missing_locations(ast.Module(body=[function], type_ignores=[])), str(MAIN), "exec"), namespace)
     return namespace["run_status_banner"]
 
