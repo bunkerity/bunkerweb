@@ -3,6 +3,8 @@
 # Source the utils helper script
 # shellcheck disable=SC1091
 source /usr/share/bunkerweb/helpers/utils.sh
+# shellcheck disable=SC1091
+source /usr/share/bunkerweb/scripts/safe-fs.sh
 
 # Get the highest Python version available and export it
 PYTHON_BIN=$(get_python_bin)
@@ -151,35 +153,17 @@ start() {
             echo "# REDIS_SENTINEL_MASTER=mymaster"
             echo "# REDIS_SENTINEL_USERNAME="
             echo "# REDIS_SENTINEL_PASSWORD="
-        } > /etc/bunkerweb/api.env
-        chown root:nginx /etc/bunkerweb/api.env
-        chmod 660 /etc/bunkerweb/api.env
+        } | bw_create_file /etc/bunkerweb/api.env 660 root:nginx
     fi
 
     if [ ! -f /etc/bunkerweb/api.yml ]; then
-        touch /etc/bunkerweb/api.yml
-        chown root:nginx /etc/bunkerweb/api.yml
-        chmod 660 /etc/bunkerweb/api.yml
+        bw_create_file /etc/bunkerweb/api.yml 660 root:nginx < /dev/null
     fi
 
-    # Create PID folder
-    if [ ! -f /var/run/bunkerweb ] ; then
-        mkdir -p /var/run/bunkerweb
-        chown nginx:nginx /var/run/bunkerweb
-    fi
-
-    # Create TMP folder
-    if [ ! -f /var/tmp/bunkerweb ] ; then
-        mkdir -p /var/tmp/bunkerweb
-        chown nginx:nginx /var/tmp/bunkerweb
-        chmod 2770 /var/tmp/bunkerweb
-    fi
-
-    # Create LOG folder
-    if [ ! -f /var/log/bunkerweb ] ; then
-        mkdir -p /var/log/bunkerweb
-        chown nginx:nginx /var/log/bunkerweb
-    fi
+    # Create the PID, TMP and LOG folders a reboot wipes. Never re-owned through a link nginx may have planted.
+    bw_ensure_dir /var/run/bunkerweb || exit 1
+    bw_ensure_dir /var/tmp/bunkerweb 2770 || exit 1
+    bw_ensure_dir /var/log/bunkerweb || exit 1
 
     # Extract environment variables with fallback
     LISTEN_ADDR=$(get_env_var "API_LISTEN_ADDR" "")
@@ -235,6 +219,12 @@ start() {
     export_env_file /etc/bunkerweb/variables.env
     export_env_file /etc/bunkerweb/api.env
 
+    # The env files cannot change the interpreter or its search path: pin them again
+    PYTHON_BIN=$(get_python_bin)
+    export PYTHON_BIN
+    BW_PYTHONPATH=$(get_bunkerweb_pythonpath)
+    export PYTHONPATH="${BW_PYTHONPATH}:/usr/share/bunkerweb/api"
+
     # The API enqueues Celery tasks on the broker when the scheduler dispatches jobs
     # (POST /jobs/dispatch). Without CELERY_BROKER_URL, get_celery_app() returns None and
     # the dispatch endpoint answers 503 — no jobs ever run. Default to the local broker.
@@ -271,10 +261,19 @@ stop() {
     fi
 }
 
+# Signal the running Gunicorn master (HUP) instead of restarting the service. The master keeps
+# its environment, so a changed env file needs `restart`.
 reload() {
     echo "Reloading API service..."
-    stop
-    start
+    if [ ! -f "$API_PID_FILE" ]; then
+        echo "API service is not running or the pid file doesn't exist." >&2
+        return 1
+    fi
+    pid=$(cat "$API_PID_FILE") || return 1
+    if ! [[ "$pid" =~ ^[1-9][0-9]*$ ]] || ! kill -s HUP "$pid"; then
+        echo "Failed to signal the API service for reload." >&2
+        return 1
+    fi
 }
 
 case "$1" in

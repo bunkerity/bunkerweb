@@ -91,6 +91,8 @@ fi
 
 CURL = "#!/bin/bash\necho loading\n"
 NOOP = "#!/bin/bash\nexit 0\n"
+# Runs its command as the test user: the sandbox has no nginx account.
+SETPRIV = '#!/bin/bash\nwhile [ "$1" != -- ]; do shift; done\nshift\nexec "$@"\n'
 
 
 class Sandbox:
@@ -116,7 +118,10 @@ class Sandbox:
         (base / "VERSION").write_text("1.7.0\n")
         (base / "helpers/utils.sh").write_text(UTILS)
         self._executable(base / "helpers/data.sh", NOOP)
-        for name, content in (("python3", PYTHON3), ("nginx", NGINX), ("curl", CURL), ("chown", NOOP), ("setcap", NOOP)):
+        # The Linux wrappers source it from the installed tree, and write tmp.env through setpriv as nginx.
+        (base / "scripts").mkdir(exist_ok=True)
+        (base / "scripts/safe-fs.sh").write_text((ROOT / "src/linux/scripts/safe-fs.sh").read_text())
+        for name, content in (("python3", PYTHON3), ("nginx", NGINX), ("curl", CURL), ("chown", NOOP), ("setcap", NOOP), ("setpriv", SETPRIV)):
             self._executable(self.root / "bin" / name, content)
         script = PATHS.sub(lambda match: str(self.root) + match.group(1), (ROOT / self.relative).read_text())
         self.script = self.root / "script.sh"

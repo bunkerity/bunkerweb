@@ -3,6 +3,8 @@
 # Source the utils helper script
 # shellcheck disable=SC1091
 source /usr/share/bunkerweb/helpers/utils.sh
+# shellcheck disable=SC1091
+source /usr/share/bunkerweb/scripts/safe-fs.sh
 
 # Get the highest Python version available and export it
 PYTHON_BIN=$(get_python_bin)
@@ -53,9 +55,9 @@ EOF
 function write_tmp_env_file() {
     local tmp_env_path="$1"
     local tmp_env_content="$2"
-    printf "%s\n" "$tmp_env_content" > "$tmp_env_path"
-    chown root:nginx "$tmp_env_path"
-    chmod 660 "$tmp_env_path"
+    # /var/tmp/bunkerweb is nginx's and nginx can swap the directory itself: staged and renamed as nginx, so a swap
+    # cannot make root write into another directory. Only nginx reads the file (gen/main.py runs as nginx).
+    printf "%s\n" "$tmp_env_content" | bw_write_file_as_nginx "$tmp_env_path" 660
 }
 
 
@@ -137,36 +139,20 @@ function start() {
             echo "# remove IS_LOADING=yes when your config is ready"
             echo "IS_LOADING=yes"
             echo "SERVER_NAME="
-            echo "DNS_RESOLVERS=9.9.9.9 149.112.112.112 8.8.8.8 8.8.4.4" # Quad9, Google
+            echo "DNS_RESOLVERS=86.54.11.100 86.54.11.200 1.1.1.1 1.0.0.1" # DNS4EU, Cloudflare
             echo "HTTP_PORT=80"
             echo "HTTPS_PORT=443"
             echo "API_LISTEN_IP=127.0.0.1"
             echo "API_TOKEN="
             echo "KEEP_CONFIG_ON_RESTART=yes"
-        } > /etc/bunkerweb/variables.env
-        chown root:nginx /etc/bunkerweb/variables.env
-        chmod 660 /etc/bunkerweb/variables.env
+        } | bw_create_file /etc/bunkerweb/variables.env 660 root:nginx
         log "SYSTEMCTL" "ℹ️" "Created dummy variables.env file"
     fi
 
-    # Create PID folder
-    if [ ! -f /var/run/bunkerweb ] ; then
-        mkdir -p /var/run/bunkerweb
-        chown nginx:nginx /var/run/bunkerweb
-    fi
-
-    # Create TMP folder
-    if [ ! -f /var/tmp/bunkerweb ] ; then
-        mkdir -p /var/tmp/bunkerweb
-        chown nginx:nginx /var/tmp/bunkerweb
-        chmod 2770 /var/tmp/bunkerweb
-    fi
-
-    # Create LOG folder
-    if [ ! -f /var/log/bunkerweb ] ; then
-        mkdir -p /var/log/bunkerweb
-        chown nginx:nginx /var/log/bunkerweb
-    fi
+    # Create the PID, TMP and LOG folders a reboot wipes. Never re-owned through a link nginx may have planted.
+    bw_ensure_dir /var/run/bunkerweb || exit 1
+    bw_ensure_dir /var/tmp/bunkerweb 2770 || exit 1
+    bw_ensure_dir /var/log/bunkerweb || exit 1
 
     # Stop nginx if it's running
     stop
@@ -175,7 +161,7 @@ function start() {
     # Default values
     declare -A defaults=(
         [USE_IPV6]="no"
-        [DNS_RESOLVERS]="9.9.9.9 149.112.112.112 8.8.8.8 8.8.4.4" # Quad9, Google
+        [DNS_RESOLVERS]="86.54.11.100 86.54.11.200 1.1.1.1 1.0.0.1" # DNS4EU, Cloudflare
         [API_LISTEN_HTTP]="yes"
         [API_LISTEN_HTTPS]="no"
         [API_HTTP_PORT]="5000"
@@ -256,7 +242,10 @@ function start() {
         run_as_nginx touch /var/tmp/bunkerweb_needs_config
     fi
 
-    write_tmp_env_file "$tmp_env_path" "$tmp_env_content"
+    write_tmp_env_file "$tmp_env_path" "$tmp_env_content" || {
+        log "SYSTEMCTL" "❌" "Error while writing $tmp_env_path"
+        exit 1
+    }
 
     # Generate instance-local certificates as the same user that reads them.
     if ! run_as_nginx env API_LISTEN_HTTPS="$API_LISTEN_HTTPS" bash -c \

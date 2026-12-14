@@ -3,6 +3,8 @@
 # Source the utils helper script
 # shellcheck disable=SC1091
 source /usr/share/bunkerweb/helpers/utils.sh
+# shellcheck disable=SC1091
+source /usr/share/bunkerweb/scripts/safe-fs.sh
 
 # Get the highest Python version available and export it
 PYTHON_BIN=$(get_python_bin)
@@ -39,28 +41,20 @@ function start() {
     # Check if the worker is already running
     stop
 
-    # Create PID folder
-    if [ ! -f /var/run/bunkerweb ] ; then
-        mkdir -p /var/run/bunkerweb
-        chown nginx:nginx /var/run/bunkerweb
-    fi
-
-    # Create TMP folder
-    if [ ! -f /var/tmp/bunkerweb ] ; then
-        mkdir -p /var/tmp/bunkerweb
-        chown nginx:nginx /var/tmp/bunkerweb
-        chmod 2770 /var/tmp/bunkerweb
-    fi
-
-    # Create LOG folder
-    if [ ! -f /var/log/bunkerweb ] ; then
-        mkdir -p /var/log/bunkerweb
-        chown nginx:nginx /var/log/bunkerweb
-    fi
+    # Create the PID, TMP and LOG folders a reboot wipes. Never re-owned through a link nginx may have planted.
+    bw_ensure_dir /var/run/bunkerweb || exit 1
+    bw_ensure_dir /var/tmp/bunkerweb 2770 || exit 1
+    bw_ensure_dir /var/log/bunkerweb || exit 1
 
     # Export variables from env files (worker overrides variables.env)
     export_env_file /etc/bunkerweb/variables.env
     export_env_file /etc/bunkerweb/worker.env
+
+    # The env files cannot change the interpreter or its search path: pin them again
+    PYTHON_BIN=$(get_python_bin)
+    export PYTHON_BIN
+    BW_PYTHONPATH=$(get_bunkerweb_pythonpath)
+    export PYTHONPATH="/usr/share/bunkerweb:${BW_PYTHONPATH}:/usr/share/bunkerweb/db:/usr/share/bunkerweb/utils:/usr/share/bunkerweb/api"
 
     # Broker URL (also used for the reload-debounce lock). Defaults to the local broker.
     : "${CELERY_BROKER_URL:=redis://127.0.0.1:6379/0}"

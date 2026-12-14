@@ -3,6 +3,8 @@
 # Source the utils helper script
 # shellcheck disable=SC1091
 source /usr/share/bunkerweb/helpers/utils.sh
+# shellcheck disable=SC1091
+source /usr/share/bunkerweb/scripts/safe-fs.sh
 
 # Get the highest Python version available and export it
 PYTHON_BIN=$(get_python_bin)
@@ -59,29 +61,13 @@ start() {
             echo "LOG_LEVEL=info"
             echo "LOG_TYPES=file"
             echo "# LOG_FILE_PATH=/var/log/bunkerweb/ui.log"
-        } > /etc/bunkerweb/ui.env
-        chown root:nginx /etc/bunkerweb/ui.env
-        chmod 660 /etc/bunkerweb/ui.env
+        } | bw_create_file /etc/bunkerweb/ui.env 660 root:nginx
     fi
 
-    # Create PID folder
-    if [ ! -f /var/run/bunkerweb ] ; then
-        mkdir -p /var/run/bunkerweb
-        chown nginx:nginx /var/run/bunkerweb
-    fi
-
-    # Create TMP folder
-    if [ ! -f /var/tmp/bunkerweb ] ; then
-        mkdir -p /var/tmp/bunkerweb
-        chown nginx:nginx /var/tmp/bunkerweb
-        chmod 2770 /var/tmp/bunkerweb
-    fi
-
-    # Create LOG folder
-    if [ ! -f /var/log/bunkerweb ] ; then
-        mkdir -p /var/log/bunkerweb
-        chown nginx:nginx /var/log/bunkerweb
-    fi
+    # Create the PID, TMP and LOG folders a reboot wipes. Never re-owned through a link nginx may have planted.
+    bw_ensure_dir /var/run/bunkerweb || exit 1
+    bw_ensure_dir /var/tmp/bunkerweb 2770 || exit 1
+    bw_ensure_dir /var/log/bunkerweb || exit 1
 
     # Extract environment variables with fallback
     LISTEN_ADDR=$(get_env_var "UI_LISTEN_ADDR" "")
@@ -131,6 +117,12 @@ start() {
     # But we keep the above explicit exports to ensure defaults are properly set
     export_env_file /etc/bunkerweb/variables.env
     export_env_file /etc/bunkerweb/ui.env
+
+    # The env files cannot change the interpreter or its search path: pin them again
+    PYTHON_BIN=$(get_python_bin)
+    export PYTHON_BIN
+    BW_PYTHONPATH=$(get_bunkerweb_pythonpath)
+    export PYTHONPATH="${BW_PYTHONPATH}:/usr/share/bunkerweb/ui"
 
     # The UI reads everything through the API. On Linux the API binds 127.0.0.1:8888
     # (see bunkerweb-api.sh); the bw-api:5000 default baked into the UI is container-only.
@@ -195,10 +187,18 @@ stop() {
 }
 
 # Function to reload the UI
+# The master keeps its environment, so a changed env file needs `restart`.
 reload() {
-    stop
-    sleep 5
-    start
+    echo "Reloading UI service..."
+    if [ ! -f /var/run/bunkerweb/ui.pid ]; then
+        echo "UI service is not running or the pid file doesn't exist." >&2
+        return 1
+    fi
+    pid=$(cat /var/run/bunkerweb/ui.pid) || return 1
+    if ! [[ "$pid" =~ ^[1-9][0-9]*$ ]] || ! kill -s HUP "$pid"; then
+        echo "Failed to signal the UI service for reload." >&2
+        return 1
+    fi
 }
 
 # Function to restart the UI

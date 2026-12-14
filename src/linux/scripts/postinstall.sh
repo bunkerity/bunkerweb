@@ -47,16 +47,18 @@ function enable_broker_now() {
     return 0
 }
 
-# Upgrade/fresh discriminators dropped by the packaging scripts, and where the resolved
-# install type is recorded. Overridable so the unit tests can drive this script against a
-# scratch tree instead of the real, root-owned locations.
-BW_UPGRADE_FLAG="${BW_UPGRADE_FLAG:-/var/tmp/bunkerweb_upgrade}"
-BW_ENABLE_SCHEDULER_FLAG="${BW_ENABLE_SCHEDULER_FLAG:-/var/tmp/bunkerweb_enable_scheduler}"
-INSTALL_TYPE_MARKER="${INSTALL_TYPE_MARKER:-/usr/share/bunkerweb/INSTALL_TYPE}"
-
 # The snapshot the pre-install hook published for this package transaction. It stops every unit
 # before the old files go, so a unit that is down now may have been up before the upgrade.
 transaction=/var/backups/bunkerweb/transaction
+
+# Upgrade/fresh discriminators, and where the resolved install type is recorded. Both flags
+# live under /var/backups/bunkerweb, which only root can enter: in the world-writable /var/tmp
+# any local user could plant them (or a link to a root-owned path). The scheduler flag is written
+# by the pre-install hook into the transaction, for an upgrade from 1.5.12 or older. Overridable
+# so the unit tests can drive this script against a scratch tree instead of the real locations.
+BW_UPGRADE_FLAG="${BW_UPGRADE_FLAG:-/var/backups/bunkerweb/upgrade-flow}"
+BW_ENABLE_SCHEDULER_FLAG="${BW_ENABLE_SCHEDULER_FLAG:-$transaction/enable_scheduler}"
+INSTALL_TYPE_MARKER="${INSTALL_TYPE_MARKER:-/usr/share/bunkerweb/INSTALL_TYPE}"
 
 # True when systemd has no unit to stop or disable: the unit file is absent (the two Celery workers on an
 # upgrade from 1.6, a partial install), or it is masked and idle. A masked unit that still runs is stopped.
@@ -295,6 +297,10 @@ function resolve_topology() {
 
 set -o pipefail
 
+# Root-side helpers for the paths nginx owns (symlink-safe create, copy and directory handling)
+# shellcheck disable=SC1091
+source /usr/share/bunkerweb/scripts/safe-fs.sh || exit 1
+
 # Decompress deps directory with pigz for fastest decompression
 echo "Decompressing deps directory with pigz..."
 cd /usr/share/bunkerweb || exit 1
@@ -326,22 +332,31 @@ fi
 # Give all the permissions to the nginx user
 echo "Setting ownership for all necessary directories to nginx user and group..."
 do_and_check_cmd chown -R root:nginx /usr/share/bunkerweb
-do_and_check_cmd chown -R nginx:nginx /var/cache/bunkerweb /var/lib/bunkerweb /etc/bunkerweb /var/tmp/bunkerweb /var/run/bunkerweb /var/log/bunkerweb
+# A path that is a symbolic link is skipped: a recursive chown on a link changes the link itself, and the wrappers accept
+# a link (an administrator moving the data elsewhere) only while it belongs to root. The target is the administrator's
+# layout: it is not re-owned here (1.6.19 did not either), the wrappers only check that nginx owns it.
+mapfile -t nginx_chown_paths < <(bw_not_links /var/cache/bunkerweb /var/lib/bunkerweb /etc/bunkerweb /var/tmp/bunkerweb /var/run/bunkerweb /var/log/bunkerweb)
+if (( ${#nginx_chown_paths[@]} )); then
+    do_and_check_cmd chown -R nginx:nginx "${nginx_chown_paths[@]}"
+fi
 
-do_and_check_cmd chmod 755 /var/log/bunkerweb
+# The modes below are set as nginx (bw_nginx_chmod): chown -R above made nginx the owner of everything it names, and
+# nginx can swap any of these entries for a link between a check and a chmod. A chmod run with nginx's own credentials
+# can only reach files nginx could already chmod, so the swap gains it nothing, with no check left to race.
+
+bw_nginx_chmod 755 /var/log/bunkerweb
 # Tighten active logs and archives in place, preserving narrower administrator modes.
-do_and_check_cmd find /var/log/bunkerweb -type f -exec chmod u-x,g-wx,o-rwx {} +
-do_and_check_cmd chmod 770 /var/cache/bunkerweb/ /var/tmp/bunkerweb/ /var/run/bunkerweb/
+bw_as_nginx find /var/log/bunkerweb -type f -exec chmod u-x,g-wx,o-rwx {} + || bw_fs_warn "could not tighten every log mode"
+bw_nginx_chmod 770 /var/cache/bunkerweb /var/tmp/bunkerweb /var/run/bunkerweb
 # Ensure temp dir enforces group inheritance and no access for others
-do_and_check_cmd chmod 2770 /var/tmp/bunkerweb/
+bw_nginx_chmod 2770 /var/tmp/bunkerweb
 # Packaged code, db/alembic included, stays read-only: the migrations run as root.
 do_and_check_cmd chmod 550 -R /usr/share/bunkerweb/
 find . \( -path './api' -o -path './scheduler' -o -path './worker' -o -path './ui' -o -path './cli' -o -path './lua' -o -path './core' -o -path './db' -o -path './gen' -o -path './utils' -o -path './helpers' -o -path './scripts' -o -path './deps' \) -prune -o -type f -print0 | xargs -0 -r -P "$(nproc)" -n 1024 chmod 440 || exit 1
 find api/ scheduler/ worker/ ui/ cli/ lua/ core/ db/ gen/ utils/ helpers/ scripts/ deps/ -type f ! -path 'deps/python/bin/*' ! -name '*.lua' ! -name '*.py' ! -name '*.pyc' ! -name '*.sh' ! -name '*.so' -print0 | xargs -0 -r -P "$(nproc)" -n 1024 chmod 440 || exit 1
 
-# Retro-tighten 0644 backups left by pre-fix versions.
-chmod 0600 /var/tmp/variables.env /var/tmp/ui.env /var/tmp/scheduler.env \
-           /var/tmp/api.env /var/tmp/api.yml /var/tmp/db.sqlite3 2>/dev/null || true
+# The 0644 backups pre-fix versions left in the world-writable /var/tmp are not chmod'ed in place, which would follow a
+# link planted under their name: the loop at the end moves them into the root-only backup directory first.
 
 # Restore only the snapshot published by this transaction's pre-install hook.
 UPGRADE=no
@@ -351,10 +366,15 @@ if [ -f "$transaction/upgrade" ]; then
         yes|no) ;;
         *) echo "❌ Invalid upgrade transaction state" >&2; exit 1 ;;
     esac
-elif { [ "${1:-}" = configure ] && [ -n "${2:-}" ]; } || [ -f "${BW_UPGRADE_FLAG}" ]; then
+elif [ "${1:-}" = configure ] && [ -n "${2:-}" ]; then
     UPGRADE=yes
 fi
+# Older versions kept these two markers in the world-writable /var/tmp, where any local user could plant them (or a
+# link to a root-owned path): a leftover is only removed (unlink never follows) and never consulted.
+do_and_check_cmd rm -f /var/tmp/bunkerweb_upgrade /var/tmp/bunkerweb_enable_scheduler
 if [ "$UPGRADE" = yes ]; then
+    # The flag sits in a directory only root can enter (see BW_UPGRADE_FLAG).
+    do_and_check_cmd mkdir -p "$(dirname "${BW_UPGRADE_FLAG}")"
     do_and_check_cmd touch "${BW_UPGRADE_FLAG}"
 else
     do_and_check_cmd rm -f "${BW_UPGRADE_FLAG}"
@@ -366,12 +386,9 @@ function migrate_file() {
     local new_path="$2"
 
     if [ -f "$old_path" ]; then
-        local replacement
-        replacement=$(mktemp "${new_path}.XXXXXX") || exit 1
-        do_and_check_cmd cp "$old_path" "$replacement"
-        do_and_check_cmd chown root:nginx "$replacement"
-        do_and_check_cmd chmod 660 "$replacement"
-        do_and_check_cmd mv -f "$replacement" "$new_path"
+        # Staged in a root-only directory next to the target's directory, then renamed over the target: nothing nginx
+        # can plant in its own directory is opened or chowned by root.
+        do_and_check_cmd bw_copy_file "$old_path" "$new_path" 660 root:nginx
         if [ "$new_path" = /var/lib/bunkerweb/db.sqlite3 ]; then
             do_and_check_cmd rm -f "${new_path}-wal" "${new_path}-shm" "${new_path}-journal"
         fi
@@ -430,9 +447,15 @@ export BW_API_TOKEN
 # Migrate path: variables.env already exists (restored/migrated) but lacks a token → append it.
 if [ -f /etc/bunkerweb/variables.env ] && ! grep -q "^API_TOKEN=" /etc/bunkerweb/variables.env; then
     echo "🔑 Provisioning a shared API_TOKEN for the scheduler and API..."
-    printf 'API_TOKEN=%s\n' "$BW_API_TOKEN" >> /etc/bunkerweb/variables.env
-    chown root:nginx /etc/bunkerweb/variables.env
-    chmod 660 /etc/bunkerweb/variables.env
+    # /etc/bunkerweb is nginx's: a link left in place of the file would take the append (and the chown) to its target,
+    # and an administrator's link is theirs to maintain. The regular file is rebuilt in a root-only directory and renamed.
+    if [ -L /etc/bunkerweb/variables.env ]; then
+        bw_fs_warn "/etc/bunkerweb/variables.env is a symbolic link: add API_TOKEN to its target yourself"
+    else
+        # Read as nginx: a link swapped in after the test above can then only show what nginx could read anyway.
+        current_variables=$(bw_as_nginx cat /etc/bunkerweb/variables.env) || { echo "❌ Could not read /etc/bunkerweb/variables.env" >&2; exit 1; }
+        printf '%s\nAPI_TOKEN=%s\n' "$current_variables" "$BW_API_TOKEN" | do_and_check_cmd bw_write_file /etc/bunkerweb/variables.env 660 root:nginx
+    fi
 fi
 
 do_and_check_cmd systemctl daemon-reload
@@ -498,8 +521,10 @@ if {
 
             # Create default configuration for new installations
             if [ ! -f /etc/bunkerweb/variables.env ] || grep -q "IS_LOADING=yes" /etc/bunkerweb/variables.env; then
-                cat > /etc/bunkerweb/variables.env << EOF
-DNS_RESOLVERS=9.9.9.9 149.112.112.112 8.8.8.8 8.8.4.4
+                # /etc/bunkerweb is nginx's: the file is built in a root-only directory and renamed into place
+                # (root:nginx 660), so a link planted there is replaced, never written through.
+                do_and_check_cmd bw_write_file /etc/bunkerweb/variables.env 660 root:nginx << EOF
+DNS_RESOLVERS=86.54.11.100 86.54.11.200 1.1.1.1 1.0.0.1
 HTTP_PORT=80
 HTTPS_PORT=443
 API_LISTEN_IP=127.0.0.1
@@ -520,13 +545,7 @@ EOF
             done
 
             # Create empty UI environment file if it doesn't exist
-            if [ ! -f /etc/bunkerweb/ui.env ]; then
-                touch /etc/bunkerweb/ui.env
-            fi
-
-            # Set proper permissions
-            do_and_check_cmd chown root:nginx /etc/bunkerweb/ui.env /etc/bunkerweb/variables.env
-            do_and_check_cmd chmod 660 /etc/bunkerweb/ui.env /etc/bunkerweb/variables.env
+            do_and_check_cmd bw_create_file /etc/bunkerweb/ui.env 660 root:nginx < /dev/null
 
             echo "🚀 Enabling and starting the BunkerWeb UI service..."
             do_and_check_cmd systemctl enable --now bunkerweb-ui
@@ -582,13 +601,20 @@ do_and_check_cmd chmod 0700 "$backup_dir"
 completed=$(mktemp -d "$backup_dir/completed.XXXXXX") || exit 1
 for name in variables.env scheduler.env worker.env ui.env api.env api.yml db.sqlite3; do
     for legacy in "$backup_dir/$name" "/var/tmp/$name"; do
-        if [ -f "$legacy" ]; then
-            do_and_check_cmd chmod 0600 "$legacy"
+        if [ -f "$legacy" ] || [ -L "$legacy" ]; then
             # Keep current and /var/tmp snapshots distinct when both exist.
             if [ "$legacy" = "$backup_dir/$name" ]; then
-                do_and_check_cmd mv "$legacy" "$completed/$name"
+                kept="$completed/$name"
             else
-                do_and_check_cmd mv "$legacy" "$completed/legacy-$name"
+                kept="$completed/legacy-$name"
+            fi
+            # Move first, change the mode after: rename acts on the entry itself, so whatever replaced a /var/tmp file
+            # in the meantime is moved, never followed. The mode is then set inside the root-only directory.
+            do_and_check_cmd mv -T -- "$legacy" "$kept"
+            if [ -L "$kept" ] || [ ! -f "$kept" ]; then
+                do_and_check_cmd rm -rf -- "$kept"
+            else
+                do_and_check_cmd chmod 0600 "$kept"
             fi
         fi
     done
