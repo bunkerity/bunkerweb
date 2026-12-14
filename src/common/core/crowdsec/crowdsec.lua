@@ -272,18 +272,22 @@ function crowdsec:init()
 				insert(failed, entry.scope)
 				self.logger:log(ERR, "can't create bouncer for service " .. entry.scope .. " : " .. bouncer_err)
 			else
-				local ok, init_err = bouncer.init(
+				local called, ok, init_err = pcall(
+					bouncer.init,
 					entry.file,
 					USER_AGENT,
 					prefixes[entry.api_url],
 					fingerprints[cache_partition.normalize(entry.api_url)],
 					aliases[cache_partition.normalize(entry.api_url)]
 				)
-				if not ok then
+				if not called or not ok then
 					insert(failed, entry.scope)
 					self.logger:log(
 						ERR,
-						"error while initializing bouncer for service " .. entry.scope .. " : " .. tostring(init_err)
+						"error while initializing bouncer for service "
+							.. entry.scope
+							.. " : "
+							.. tostring(called and init_err or ok)
 					)
 				else
 					by_conf[entry.content] = bouncer
@@ -339,6 +343,35 @@ function crowdsec:init()
 		msg = msg .. ", skipping service(s) " .. concat(failed, ", ")
 	end
 	return self:ret(true, msg)
+end
+
+function crowdsec:init_workers()
+	if not self:is_needed() then
+		return self:ret(true, "init_workers not needed")
+	end
+
+	local completed = 0
+	local failed = {}
+	local seen = {}
+	for _, bouncer in pairs(bouncers) do
+		if not seen[bouncer] then
+			seen[bouncer] = true
+			if bouncer.SetupStream then
+				local ok, _, err = bouncer.SetupStream()
+				if ok == true and err then
+					self.logger:log(ERR, "error while setting up CrowdSec stream poller : " .. tostring(err))
+					insert(failed, tostring(err))
+				else
+					completed = completed + 1
+				end
+			end
+		end
+	end
+
+	if #failed > 0 then
+		return self:ret(false, "error while setting up CrowdSec stream poller(s) : " .. concat(failed, "; "))
+	end
+	return self:ret(true, completed .. " CrowdSec bouncer stream setup call(s) completed")
 end
 
 -- ---- ban leases (CROWDSEC_BAN_REFRESH) -------------------------------------------------------
