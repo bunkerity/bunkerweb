@@ -11,6 +11,58 @@
  * Include once (nonce script tag) on any page that renders the macro with
  * copyable=true.
  */
+// A masked code draws dots and keeps the real one in data-code: copy and download read that.
+function recoveryCodes(wrapper) {
+  return Array.from(wrapper.querySelectorAll(".recovery-code")).map((el) =>
+    (el.getAttribute("data-code") || el.textContent).trim(),
+  );
+}
+
+$(document).on("click", "[data-recovery-reveal]", function () {
+  const button = $(this);
+  const wrapper = document.getElementById(button.attr("data-recovery-reveal"));
+  if (!wrapper) {
+    return;
+  }
+  const show = button.attr("aria-pressed") !== "true";
+  wrapper.querySelectorAll(".recovery-code[data-code]").forEach((el) => {
+    const code = el.getAttribute("data-code");
+    el.textContent = show ? code : code.replace(/[^-]/g, "\u2022");
+    el.classList.toggle("is-masked", !show);
+    if (show) {
+      el.removeAttribute("aria-label");
+    } else {
+      el.setAttribute("aria-label", button.attr("data-label-hidden") || "");
+    }
+  });
+  button.attr("aria-pressed", String(show));
+  button
+    .find("span")
+    .text(button.attr(show ? "data-label-hide" : "data-label-show"));
+  button.find("i").toggleClass("bx-show", !show).toggleClass("bx-hide", show);
+});
+
+$(document).on("click", "[data-recovery-download]", function () {
+  const button = $(this);
+  const wrapper = document.getElementById(
+    button.attr("data-recovery-download"),
+  );
+  if (!wrapper) {
+    return;
+  }
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(
+    new Blob([recoveryCodes(wrapper).join("\n") + "\n"], {
+      type: "text/plain",
+    }),
+  );
+  link.download = button.attr("data-recovery-filename") || "recovery-codes.txt";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+});
+
 $(document).on("click", "[data-recovery-copy-target]", function () {
   const button = $(this);
   const wrapper = document.getElementById(
@@ -20,9 +72,7 @@ $(document).on("click", "[data-recovery-copy-target]", function () {
     return;
   }
 
-  const codes = Array.from(wrapper.querySelectorAll(".recovery-code"))
-    .map((el) => el.textContent.trim())
-    .join("\n");
+  const codes = recoveryCodes(wrapper).join("\n");
 
   navigator.clipboard
     .writeText(codes)

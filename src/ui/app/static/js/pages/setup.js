@@ -101,9 +101,16 @@ $(document).ready(() => {
    * @returns {string} Encoded server name.
    */
   const getServerName = () => {
-    const serverName = $serverNameInput.val().trim().split(" ")[0];
+    const serverName = $serverNameInput.val().trim().split(/\s+/)[0];
     return encodeURIComponent(serverName); // Encode to prevent injection
   };
+
+  /**
+   * Returns every server name typed, space-separated and not encoded, as the server stores them.
+   * @returns {string} The server names.
+   */
+  const getServerNames = () =>
+    $serverNameInput.val().trim().split(/\s+/).join(" ");
 
   /**
    * Resolves the element invalid-feedback should be appended to/found in:
@@ -854,7 +861,7 @@ $(document).ready(() => {
     }
 
     if (!uiReverseProxy) {
-      formData.append("server_name", server_name);
+      formData.append("server_name", getServerNames());
       formData.append("ui_host", $("#REVERSE_PROXY_HOST").val());
       formData.append("ui_url", ui_url);
       formData.append(

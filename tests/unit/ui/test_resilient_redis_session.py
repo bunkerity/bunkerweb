@@ -122,6 +122,7 @@ def build_app(redis_port: int, tmp_path: Path, **overrides):
     from flask_session.cachelib import CacheLibSessionInterface
 
     from app.models.safe_session_cache import SafeFileSystemCache
+    from app.models.session_cookie import remember_me_decides_cookie
 
     app = Flask("bw_ui_d4_test")
     app.config.update(
@@ -168,6 +169,7 @@ def build_app(redis_port: int, tmp_path: Path, **overrides):
         "is_cluster": lambda _client: False,
         "Session": Session,
         "CacheLibSessionInterface": CacheLibSessionInterface,
+        "remember_me_decides_cookie": remember_me_decides_cookie,
         "BW_CONFIG": None,
         "getenv": os.getenv,
         "getenv_bool": __import__("common_utils").getenv_bool,

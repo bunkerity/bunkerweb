@@ -33,7 +33,12 @@
      copy_label     English fallback for the copy button's text.
      copy_i18n_key  catalog key for copy_label. Defaults to the existing
                     "button.copy_codes" key.
-     classes        extra utility classes appended to the wrapper. #}
+     classes        extra utility classes appended to the wrapper.
+     masked         draw every code as dots until the reader presses Show (default false).
+                    The real code stays in data-code, which Copy and Download read, so
+                    nothing is copied as dots. Companion JS: recovery-code.js.
+     download_name  file name of a Download button (plain text, one code per line); the
+                    button is not drawn when omitted. #}
 {% macro recovery_code(
     codes,
     id=none,
@@ -45,7 +50,9 @@
     aria_i18n_key="modal.title.recovery_codes",
     copy_label="Copy Codes",
     copy_i18n_key="button.copy_codes",
-    classes=""
+    classes="",
+    masked=false,
+    download_name=none
 ) -%}
     {%- set wrapper_id = id or ("recovery-codes-" ~ range(100000, 999999) | random) -%}
     {%- set bg = "bg-light" if theme == "light" else "bg-dark" -%}
@@ -57,30 +64,53 @@
         {% if variant == "inline" %}
             <div class="d-flex flex-wrap gap-2">
                 {% for code in codes %}
-                    <code class="recovery-code px-3 py-2 border rounded {{ bg }} shadow-sm font-monospace"
-                          role="listitem">{{ code }}</code>
+                    <code class="recovery-code px-3 py-2 border rounded {{ bg }} shadow-sm font-monospace{% if masked %} is-masked{% endif %}"
+                          {% if masked %}data-code="{{ code }}" aria-label="{{ _('profile.recovery.hidden_code') }}"{% endif %}
+                          role="listitem">{% if masked %}{% for ch in code %}{{ "-" if ch == "-" else "•" }}{% endfor %}{% else %}{{ code }}{% endif %}</code>
                 {% endfor %}
             </div>
         {% else %}
             <div class="row g-3">
                 {% for code in codes %}
                     <div class="col-{{ 12 // cols }}">
-                        <div class="recovery-code p-3 border rounded {{ bg }} shadow-sm text-center font-monospace"
-                             role="listitem">{{ code }}</div>
+                        <div class="recovery-code p-3 border rounded {{ bg }} shadow-sm text-center font-monospace{% if masked %} is-masked{% endif %}"
+                             {% if masked %}data-code="{{ code }}" aria-label="{{ _('profile.recovery.hidden_code') }}"{% endif %}
+                             role="listitem">{% if masked %}{% for ch in code %}{{ "-" if ch == "-" else "•" }}{% endfor %}{% else %}{{ code }}{% endif %}</div>
                     </div>
                 {% endfor %}
             </div>
         {% endif %}
     </div>
-    {% if copyable %}
-        <div class="mt-3 text-center">
-            <button type="button"
-                    class="btn btn-primary"
-                    data-recovery-copy-target="{{ wrapper_id }}"
-                    data-bs-toggle="tooltip"
-                    data-bs-placement="top"
-                    data-bs-original-title=""
-                    >{{ _(copy_i18n_key) if copy_i18n_key else copy_label }}</button>
+    {% if copyable or masked or download_name %}
+        <div class="mt-3 d-flex flex-wrap justify-content-center gap-2">
+            {% if masked %}
+                <button type="button"
+                        class="btn btn-outline-secondary"
+                        data-recovery-reveal="{{ wrapper_id }}"
+                        aria-pressed="false"
+                        data-label-hidden="{{ _('profile.recovery.hidden_code') }}"
+                        data-label-show="{{ _('button.show') }}"
+                        data-label-hide="{{ _('button.hide') }}">
+                    <i class="bx bx-show me-1" aria-hidden="true"></i><span>{{ _("button.show") }}</span>
+                </button>
+            {% endif %}
+            {% if download_name %}
+                <button type="button"
+                        class="btn btn-outline-secondary"
+                        data-recovery-download="{{ wrapper_id }}"
+                        data-recovery-filename="{{ download_name }}">
+                    <i class="bx bx-download me-1" aria-hidden="true"></i><span>{{ _("button.download") }}</span>
+                </button>
+            {% endif %}
+            {% if copyable %}
+                <button type="button"
+                        class="btn btn-primary"
+                        data-recovery-copy-target="{{ wrapper_id }}"
+                        data-bs-toggle="tooltip"
+                        data-bs-placement="top"
+                        data-bs-original-title=""
+                        >{{ _(copy_i18n_key) if copy_i18n_key else copy_label }}</button>
+            {% endif %}
         </div>
     {% endif %}
 {%- endmacro %}

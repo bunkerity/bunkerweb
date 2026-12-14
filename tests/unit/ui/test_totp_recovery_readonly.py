@@ -25,6 +25,7 @@ from unittest.mock import Mock, patch
 
 import pytest
 from flask import Flask
+from flask.sessions import SecureCookieSessionInterface
 
 ROUTE_PATH = Path(__file__).resolve().parents[3] / "src" / "ui" / "app" / "routes" / "totp.py"
 
@@ -118,7 +119,7 @@ def totp_route(route_module, monkeypatch):
     monkeypatch.setattr(module, "verify_data_in_form", lambda **kwargs: True)
     monkeypatch.setattr(module, "redirect", lambda target: "REDIRECT")
     monkeypatch.setattr(module, "url_for", lambda endpoint, **kwargs: f"/{endpoint}")
-    monkeypatch.setattr(module, "session", {})
+    monkeypatch.setattr(module, "session", type("Session", (dict,), {"modified": False})())
     monkeypatch.setattr(
         module,
         "current_user",
@@ -133,6 +134,8 @@ def totp_route(route_module, monkeypatch):
 
     app = Flask(__name__)
     app.secret_key = "test"
+    # A cookie session has no id to renew; the route renews it through the server-side interface.
+    app.session_interface = type("Interface", (SecureCookieSessionInterface,), {"regenerate": lambda self, session: None})()
 
     def post():
         with app.test_request_context("/totp", method="POST", data={"totp_token": "123456"}):

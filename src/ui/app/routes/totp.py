@@ -33,6 +33,19 @@ def _mfa_next() -> str:
         return url_for("home.home_page")
 
 
+def _refuse(message: str):
+    """Flash the refusal and reopen the challenge, keeping where the user was going: the bare
+    `handle_error(..., "totp")` redirect dropped `?next=`, so a wrong code lost the destination."""
+    return handle_error(message) or redirect(url_for("totp.totp_page", next=_mfa_next()) if request.values.get("next") else url_for("totp.totp_page"))
+
+
+def _renew_session_id() -> None:
+    """Half-authenticated -> fully authenticated: renew the id and drop the old store entry (OWASP session renewal).
+    The session holds the login state, so it is never empty here and flask-session's regenerate() really rotates."""
+    current_app.session_interface.regenerate(session)
+    session.modified = True
+
+
 @totp.route("/totp", methods=["GET", "POST"])
 @login_required
 def totp_page():
@@ -50,13 +63,13 @@ def totp_page():
         username = current_user.get_id()
         refused = login_throttle.refusal(API_CLIENT, username, request.remote_addr)
         if refused:
-            return handle_error(refused.message, "totp")
+            return _refuse(refused.message)
 
         if not TOTP.verify_totp(request.form["totp_token"], user=current_user):
             recovery_code = TOTP.verify_recovery_code(request.form["totp_token"], user=current_user)
             if not recovery_code:
                 login_throttle.record_failure(API_CLIENT, username, request.remote_addr)
-                return handle_error(translated("totp.flash.token_invalid") or "The token is invalid.", "totp")
+                return _refuse(translated("totp.flash.token_invalid") or "The token is invalid.")
             # The database is the only store that can spend a code. Try to spend it first, and read
             # the refusal: 409 is the API saying the database is read-only, and a valid recovery code
             # then keeps the login available without being consumed, exactly like a TOTP code
@@ -69,18 +82,14 @@ def totp_page():
                 if e.status_code != 409:
                     # The code matched a stored hash a moment ago and the database now calls it invalid: spent in between.
                     login_throttle.record_failure(API_CLIENT, username, request.remote_addr)
-                    return handle_error(
-                        translated("totp.flash.error_occurred_while_using_recovery_code") or "An error occurred while using the recovery code.", "totp"
-                    )
+                    return _refuse(translated("totp.flash.error_occurred_while_using_recovery_code") or "An error occurred while using the recovery code.")
                 LOGGER.warning("Database is read-only, recovery code accepted without being consumed")
                 flash(
                     translated("totp.flash.database_read_only_recovery_code_used") or "The database is read-only, the recovery code you used stays valid.",
                     "warning",
                 )
             except ApiUnavailableError:
-                return handle_error(
-                    translated("totp.flash.error_occurred_while_using_recovery_code") or "An error occurred while using the recovery code.", "totp"
-                )
+                return _refuse(translated("totp.flash.error_occurred_while_using_recovery_code") or "An error occurred while using the recovery code.")
             else:
                 flash(
                     translated("totp.flash.ve_used_one_recovery_codes_have", len=len(current_user.list_recovery_codes))
@@ -88,12 +97,13 @@ def totp_page():
                 )
 
         session["mfa_validated"] = True
+        _renew_session_id()
         login_throttle.reset(API_CLIENT, username)
         try:
             safe_next = _sanitize_internal_next(request.form.get("next"), url_for("home.home_page"))
         except ValueError:
             safe_next = url_for("home.home_page")
-        return redirect(url_for("loading", next=safe_next, message=translated("loading.totp.token") or "Validating TOTP token."))
+        return redirect(url_for("loading", next=safe_next, message=translated("loading.totp.verified") or "Code verified. Redirecting..."))
 
     # Nothing to prove (no second factor at all), or already proven
     if (not bool(current_user.totp_secret) and not has_credentials) or session.get("mfa_validated", False):
@@ -161,6 +171,7 @@ def totp_webauthn_verify():
         return jsonify({"message": GENERIC_SECURITY_KEY_ERROR}), 401
 
     session["mfa_validated"] = True
+    _renew_session_id()
     login_throttle.reset(API_CLIENT, username)
 
     try:
@@ -170,4 +181,6 @@ def totp_webauthn_verify():
 
     LOGGER.info(f"User {username} completed two-factor authentication with a security key")
 
-    return jsonify({"redirect": url_for("loading", next=_mfa_next(), message=translated("loading.totp.security_key") or "Validating security key.")})
+    return jsonify(
+        {"redirect": url_for("loading", next=_mfa_next(), message=translated("loading.totp.security_key_verified") or "Security key verified. Redirecting...")}
+    )

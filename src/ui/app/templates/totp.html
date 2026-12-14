@@ -84,7 +84,7 @@
                                autocomplete="one-time-code"
                                maxlength="6"
                                pattern="\d{6}"
-                               aria-label="6-digit authentication code"
+                               aria-label="{{ _('totp.code_aria') }}"
                                spellcheck="false"
                                autofocus
                                required />
@@ -131,6 +131,10 @@
         <script src="{{ url_for('static', filename='js/components/webauthn.js') }}"
                 nonce="{{ script_nonce }}"></script>
     {% endif %}
+    {# Shared success / pending helpers (bwAuthDone, bwAuthPending); must run before totp.js. #}
+    <script src="{{ url_for('static', filename='js/pages/login.js') }}"
+            nonce="{{ script_nonce }}"
+            defer></script>
     <script src="{{ url_for('static', filename='js/pages/totp.js') }}"
             nonce="{{ script_nonce }}"
             defer></script>

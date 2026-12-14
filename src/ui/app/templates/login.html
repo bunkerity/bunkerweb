@@ -96,7 +96,14 @@
                                aria-describedby="password"
                                autocomplete="current-password"
                                required />
-                        <span class="sw-eye cursor-pointer"><i class="bx bx-hide"></i></span>
+                        <button type="button"
+                                class="sw-eye cursor-pointer"
+                                aria-controls="password"
+                                aria-pressed="false"
+                                aria-label="{{ _('form.aria.show_password') }}"
+                                title="{{ _('form.aria.show_password') }}">
+                            <i class="bx bx-hide" aria-hidden="true"></i>
+                        </button>
                     </div>
                 </div>
                 <div class="login-row">
@@ -129,8 +136,8 @@
     {% if webauthn_enabled %}
         <script src="{{ url_for('static', filename='js/components/webauthn.js') }}"
                 nonce="{{ script_nonce }}"></script>
-        <script src="{{ url_for('static', filename='js/pages/login.js') }}"
-                nonce="{{ script_nonce }}"
-                defer></script>
     {% endif %}
+    <script src="{{ url_for('static', filename='js/pages/login.js') }}"
+            nonce="{{ script_nonce }}"
+            defer></script>
 {% endblock %}

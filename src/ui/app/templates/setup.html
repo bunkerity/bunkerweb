@@ -675,7 +675,10 @@
                                                            type="password"
                                                            class="form-control plugin-setting"
                                                            aria-labelledby="label-PRO_LICENSE_KEY"
-                                                           pattern="^.*$"
+                                                           placeholder="XXXX-XXXX-XXXX-XXXX"
+                                                           autocomplete="off"
+                                                           spellcheck="false"
+                                                           pattern="{{ setup_license_key_pattern }}"
                                                            data-confetti-src="{{ url_for('static', filename='libs/canvas-confetti/confetti.browser.min.js') }}" />
                                                     <small class="sw-hint">{{ _("setup.step3.activation_note") }}</small>
                                                 </div>
@@ -700,6 +703,7 @@
                                                     </ul>
                                                 </div>
                                                 <div class="sw-pro-buy">
+                                                    <span class="sw-pro-buy-d">{{ _("setup.step3.no_license_yet") }}</span>
                                                     <a href="https://panel.bunkerweb.io/store/bunkerweb-pro?utm_campaign=self&utm_source=ui"
                                                        role="button"
                                                        target="_blank"
@@ -751,12 +755,9 @@
                                             {% endif %}
                                             {% if not ui_reverse_proxy %}
                                                 <div class="sw-field">
-                                                    <h3 class="sw-subsec-title">
-                                                        <i class="bx bx-link" aria-hidden="true"></i> {{ _("setup.step4.label.final_url") }}
-                                                    </h3>
-                                                    {% set setting = "SERVER_NAME + REVERSE_PROXY_HOST" %}
-                                                    {% set setting_data = {"type": "text", "id": "overview_service_url", "regex": "^.+$"} %}
-                                                    {% include "models/input_setting.html" %}
+                                                    {# The value is https:// + the server name + the UI path (REVERSE_PROXY_URL), see populateOverview() in setup.js. #}
+                                                    {{ sw_head("overview_service_url", "setup.step4.label.final_url", key="SERVER_NAME + REVERSE_PROXY_URL") }}
+                                                    {{ text(id="overview_service_url", label=none, readonly=true, input_class="plugin-setting") }}
                                                 </div>
                                             {% endif %}
                                         </div>
@@ -862,11 +863,10 @@
     href="https://www.example.com/setup/check"
     target="_blank"
     rel="noreferrer"
-    data-bs-toggle="tooltip"
-    data-bs-placement="top"
-    data-bs-original-title='If the shown text is "ok", that means that the server name is available'
-   >{{ _("tooltip.dns_check_url") }}<span>{{ _("link.here") }}</span></a>.
+    aria-describedby="check-url-hint">{{ _("link.here") }}</a>.
                     </p>
+                    {# Its own sentence: inside the link it was glued to "here" and read as the link text. #}
+                    <p id="check-url-hint" class="sw-hint text-center mb-0">{{ _("tooltip.dns_check_url") }}</p>
                 </div>
                 <div class="modal-footer justify-content-center">
                     {{ button(id="confirm-dns", label="Proceed", i18n_key="button.proceed", variant="outline-danger", classes="next-step me-2", dismiss="modal") }}

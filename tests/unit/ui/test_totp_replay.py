@@ -269,3 +269,17 @@ def test_match_totp_reports_an_unusable_stored_secret(totp_model):
     totp_model.totp._totp.verify = explode
     assert totp_model.totp.match_totp("42", "SECRET") is None
     assert totp_model.logger.error.called
+
+
+def test_a_secret_under_a_key_tag_the_current_keys_lack_is_refused_and_logged(totp_model):
+    """passlib raises KeyError for a secret encrypted under a key tag the configured keys no longer hold.
+
+    Uncaught, it became a 500 on `/totp` and the recovery code that follows the TOTP check never ran."""
+
+    def unknown_tag(token, secret, *, window=None, last_counter=None):
+        raise KeyError("key-5")
+
+    totp_model.totp._totp.verify = unknown_tag
+    assert totp_model.totp.match_totp("42", "SECRET") is None
+    assert totp_model.totp.verify_totp("42", user=totp_model.user) is False
+    assert "KeyError" in totp_model.logger.error.call_args.args[0]

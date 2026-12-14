@@ -305,6 +305,14 @@
 .sw-eye:hover {
   color: var(--bw-fg-1);
 }
+.sw-eye:focus-visible {
+  outline: 2px solid var(--bs-primary);
+  outline-offset: -4px;
+  border-radius: 6px;
+}
+[data-bs-theme="dark"] .sw-eye:focus-visible {
+  outline-color: var(--bw-accent);
+}
 
 /* ---------- Button ---------- */
 .sw-btn {
@@ -616,6 +624,80 @@
   color: var(--bs-bw-green);
 }
 
+/* ---------- Success state (sign in, two-factor) ----------
+   js/pages/login.js `bwAuthDone()` hides the card's form and appends this once the
+   server accepted the credential. */
+.login-card > [hidden],
+.totp-card > [hidden] {
+  display: none !important;
+}
+.auth-done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 28px 8px 32px;
+  text-align: center;
+}
+.auth-done-ic {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin-bottom: 8px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--bs-bw-green) 14%, transparent);
+  color: var(--bs-bw-green-contrast, var(--bs-bw-green));
+  font-size: 40px;
+  animation: auth-pop 0.35s ease-out;
+}
+[data-bs-theme="dark"] .auth-done-ic {
+  color: var(--bs-bw-green);
+}
+.auth-done-t {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--bw-fg-1);
+}
+.auth-done-s {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 14px;
+  color: var(--bw-fg-2);
+}
+@keyframes auth-pop {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-done-ic,
+  .auth-done-s .bx-spin,
+  .sw-btn .bx-spin {
+    animation: none;
+  }
+}
+/* Pending submit ("Signing in…", "Verifying…"): busy, not unavailable, so it keeps the
+   button colours instead of the dashed disabled look. */
+.sw-btn-next[aria-busy="true"]:disabled {
+  color: #fff;
+  background: var(--bs-primary);
+  border: 1px solid transparent;
+  cursor: progress;
+}
+[data-bs-theme="dark"] .sw-btn-next[aria-busy="true"]:disabled {
+  background: var(--bs-bw-green-contrast);
+  color: #fff;
+}
+
 /* ---------- Responsive ---------- */
 @media (max-width: 1320px) {
   .sw-vertical-text {
@@ -671,14 +753,15 @@
    (`.form-control`, `.form-select`, `.form-switch`): setup.js reads and validates
    them by id and by `.plugin-setting`, so only the look moves here.
    ============================================================================ */
+/* In the page flow like the login/TOTP topbar: fixed, it floated over the wizard card
+   (the stepper and title on a phone, the Real IP toggles on desktop) once scrolled. */
 .sw-topbar-fixed {
-  position: fixed;
-  top: 0;
-  inset-inline-end: 0;
-  z-index: 1050;
+  padding-inline: 0;
+  flex-wrap: wrap;
+  row-gap: 8px;
 }
 .sw-topbar-fixed + .authentication-wrapper {
-  padding-top: 76px;
+  padding-top: 0;
 }
 .sw-topbar-fixed .lang-picker {
   display: flex;
@@ -909,11 +992,19 @@ html[data-contrast="high"] .sw-step-meta .t {
   margin-bottom: 4px;
 }
 .sw-wizard .sw-field-head .sw-label {
+  flex: 1 1 auto;
+  flex-wrap: wrap;
   margin: 0;
   min-width: 0;
+  overflow-wrap: anywhere;
+  /* The theme's form labels are nowrap: on a phone a long label ran under the info button. */
+  white-space: normal;
   font-size: 13.5px;
   font-weight: 700;
   color: var(--bw-fg-1);
+}
+.sw-wizard .sw-field-head .sw-label > span {
+  min-width: 0;
 }
 .sw-optional {
   font-weight: 500;
@@ -1158,15 +1249,20 @@ html[data-contrast="high"] .sw-step-meta .t {
 /* Certificate authority: segmented control and panel */
 .sw-seg2 {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
   padding: 0;
 }
 .sw-seg2 .nav-item {
   display: flex;
+  min-width: 0;
 }
 .sw-seg2 .nav-link {
   flex: 1;
+  min-width: 0;
+  padding-inline: 8px;
+  white-space: normal;
+  line-height: 1.2;
   height: 44px;
   border-radius: 6px;
   border: 1px solid var(--bw-border);
@@ -1276,10 +1372,17 @@ html[data-contrast="high"] .sw-step-meta .t {
   flex: none;
   align-self: stretch;
   display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
   align-items: center;
   padding-inline-start: 32px;
   border-inline-start: 1px solid
     color-mix(in srgb, var(--bs-bw-green) 35%, transparent);
+}
+.sw-pro-buy-d {
+  font-size: 13px;
+  color: var(--bw-fg-2);
 }
 .sw-btn-getpro {
   background: var(--bs-bw-green-contrast, var(--bs-bw-green));

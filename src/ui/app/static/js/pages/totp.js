@@ -39,7 +39,17 @@
           `${base}/webauthn/verify`,
           assertion,
         );
-        window.location.href = result.redirect;
+        // Helpers from js/pages/login.js, loaded before this file by totp.html.
+        if (window.bwAuthDone) {
+          window.bwAuthDone(
+            button.closest(".totp-card"),
+            t("totp.success.security_key", "Security key verified"),
+            t("status.redirecting", "Redirecting…"),
+          );
+          window.bwAuthRedirect(result.redirect);
+        } else {
+          window.location.href = result.redirect;
+        }
       } catch (error) {
         button.disabled = false;
         if (window.BWWebAuthn.isCancellation(error)) return;
@@ -83,6 +93,8 @@
 
     function submitIfValid() {
       if (verify.disabled) return;
+      if (window.bwAuthPending)
+        window.bwAuthPending(verify, t("button.verifying", "Verifying…"));
       form.submit(); // native submit — bypasses the submit handler below
     }
 

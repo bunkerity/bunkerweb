@@ -23,6 +23,7 @@ from unittest.mock import Mock, patch
 import pytest
 from bcrypt import gensalt, hashpw
 from flask import Flask, redirect
+from flask.sessions import SecureCookieSessionInterface
 from flask_login import LoginManager
 
 UI = Path(__file__).resolve().parents[3] / "src" / "ui"
@@ -189,6 +190,8 @@ def h(db, login_module, monkeypatch):
     api = FakeApi(db, login_module)
     app = Flask("bw_ui_login_throttle_test")
     app.secret_key = "test"
+    # A cookie session has no id to renew; the TOTP route renews it through the server-side interface.
+    app.session_interface = type("Interface", (SecureCookieSessionInterface,), {"regenerate": lambda self, session: None})()
     manager = LoginManager()
     manager.init_app(app)
     manager.user_loader(lambda user_id: None)
@@ -759,3 +762,23 @@ def test_a_username_with_a_slash_never_reaches_the_path(client):
     client.check_login_throttle("a/../b", "1.1.1.1", max_attempts=5, window=900, lockout=900)
 
     assert "a/../b" not in request.call_args.args[1]
+
+
+# ── where a successful password login lands ─────────────────────────
+
+
+def test_a_login_that_owes_no_second_factor_lands_on_a_signed_in_message(h):
+    response = h.post(RIGHT)
+
+    assert response.status_code == 302
+    assert "message=Signed+in" in response.headers["Location"]
+
+
+def test_a_login_that_owes_a_second_factor_does_not_claim_to_be_signed_in(h):
+    """The next stop is the TOTP prompt, not the loading page: "Signed in" would be premature."""
+    h.api.users["alice"]["totp_secret"] = "a-totp-secret"
+
+    response = h.post(RIGHT)
+
+    assert response.status_code == 302 and "/loading" in response.headers["Location"]
+    assert "message=" not in response.headers["Location"]

@@ -279,36 +279,34 @@ def setup_page():
             if not request.form["server_name"].strip():
                 return handle_error(translated("setup.flash.hostname_empty") or "The hostname can't be empty.", "setup")
 
+            # The wizard accepts a space-separated list: the first name identifies the service.
+            requested_names = request.form["server_name"].split()
+            requested_server_name = " ".join(requested_names)
+
             # Third create surface with no reserved-id refusal (routes/services.py and the API's
             # POST /services both have one -- DS-B4 handoff item 1). The "already in use" check
             # right below catches the collision only incidentally, and only once the reserved row
             # is actually in the roster it reads (`db_config`), which single-site never has.
-            if is_default_server(request.form["server_name"]):
+            if any(is_default_server(requested_name) for requested_name in requested_names):
                 return handle_error(
                     translated("services.flash.default_server_reserved", default_server_id=DEFAULT_SERVER_ID) or DEFAULT_SERVER_RESERVED_MESSAGE, "setup"
                 )
 
             server_names = db_config["SERVER_NAME"].split()
-            if request.form["server_name"] in server_names:
-                return handle_error(
-                    translated("setup.flash.hostname_already_use", value=request.form["server_name"])
-                    or f"The hostname {request.form['server_name']} is already in use.",
-                    "setup",
-                )
-            else:
-                for server_name in server_names:
-                    if request.form["server_name"] in db_config.get(f"{server_name}_SERVER_NAME", "").split():
-                        return handle_error(
-                            translated("setup.flash.hostname_already_use", value=request.form["server_name"])
-                            or f"The hostname {request.form['server_name']} is already in use.",
-                            "setup",
-                        )
+            for requested_name in requested_names:
+                if requested_name in server_names or any(
+                    requested_name in db_config.get(f"{server_name}_SERVER_NAME", "").split() for server_name in server_names
+                ):
+                    return handle_error(
+                        translated("setup.flash.hostname_already_use", value=requested_name) or f"The hostname {requested_name} is already in use.",
+                        "setup",
+                    )
 
             if not REVERSE_PROXY_PATH.match(request.form["ui_host"]):
                 return handle_error(translated("setup.flash.hostname_not_valid") or "The hostname is not valid.", "setup")
 
             base_config = {
-                "SERVER_NAME": request.form["server_name"],
+                "SERVER_NAME": requested_server_name,
                 "USE_UI": "yes",
                 "USE_TEMPLATE": "ui",
             }
@@ -391,7 +389,7 @@ def setup_page():
                     "error",
                 )
 
-            operation, error = BW_CONFIG.edit_service(request.form["server_name"], config | base_config, check_changes=False)
+            operation, error = BW_CONFIG.edit_service(requested_server_name, config | base_config, check_changes=False)
             if error:
                 return handle_error(
                     translated("setup.flash.couldn_t_edit_new_service", operation=operation) or f"Couldn't edit the new service: {operation}",
