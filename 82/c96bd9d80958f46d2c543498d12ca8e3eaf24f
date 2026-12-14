@@ -1,0 +1,117 @@
+src/common/db/requirements.arm.txt
+  s_0e1c538b6fa5ae::t_78dae39487f37d 331-333,335-336,346-348
+src/scheduler/requirements.txt
+  s_0e1c538b6fa5ae::t_7a105c4e40a425 358-360,362-365,370-372,374-514
+tests/ui/requirements.txt
+  s_0e1c538b6fa5ae::t_688571147b407c 13-15,19-191,197-199
+  s_0e1c538b6fa5ae::t_e394bdc3c7783f 2,7-9,193-195,206-211,218-220,222-224,234-236,240-242,244-246,248-250,254-256,258-260
+src/common/gen/requirements.in
+  s_0e1c538b6fa5ae::t_0a94c95ae3133f 3
+src/common/db/requirements.in
+  s_0e1c538b6fa5ae::t_0a94c95ae3133f 4-5
+docs/requirements.in
+  s_9a196fc9b4fa83::t_27db527ba88eb4 4,7
+src/api/requirements.in
+  s_0e1c538b6fa5ae::t_0a94c95ae3133f 4-5,7-9,11
+tests/misc/api/requirements.in
+  s_0e1c538b6fa5ae::t_3f15657e4debaa 1
+src/api/requirements.txt
+  s_0e1c538b6fa5ae::t_7a105c4e40a425 19,192-194,265-267,269-271,427-429,435-437,442-582,584-586,594-596,675-789
+src/deps/requirements-deps.txt
+  s_0e1c538b6fa5ae::t_5e8f16859cd6f0 189-191,211-213
+  s_9a196fc9b4fa83::t_6c46657bb3455d 325-354
+  s_0e1c538b6fa5ae::t_e7521b42a938c6 203-205,207-209,222-224,365-376
+src/common/gen/requirements.txt
+  s_0e1c538b6fa5ae::t_7a105c4e40a425 479-481
+src/common/db/requirements.txt
+  s_0e1c538b6fa5ae::t_7a105c4e40a425 331-333,335-401,411-413
+src/deps/requirements.txt
+  s_0e1c538b6fa5ae::t_5e8f16859cd6f0 11-13,15-17,19-25
+  s_0e1c538b6fa5ae::t_94610d11213080 35-37
+tests/requirements.in
+  s_0e1c538b6fa5ae::t_3f15657e4debaa 5,11-12
+  s_0e1c538b6fa5ae::t_56b3614210e63d 10
+src/worker/requirements.txt
+  s_0e1c538b6fa5ae::t_56676169f292c8 7-9,22-23,721-750
+  s_0e1c538b6fa5ae::t_1d89ae9e758b3c 316-318
+  s_0e1c538b6fa5ae::t_7a105c4e40a425 25-27,31-34
+src/autoconf/requirements.txt
+  s_0e1c538b6fa5ae::t_7a105c4e40a425 173-178,184-187,649-651,811-816,960-1105,1209,1216-1223
+src/common/db/requirements.arm.in
+  s_0e1c538b6fa5ae::t_0a94c95ae3133f 4-5
+tests/requirements.txt
+  s_0e1c538b6fa5ae::t_56b3614210e63d 19,444-446,1046,1061-1127,1151-1153,1157-1297,1303-1305,1524-1526,1529,1536-1541
+  s_0e1c538b6fa5ae::t_eb34b5db83da7e 1043-1045
+  s_0e1c538b6fa5ae::t_16f62dedf10346 1133-1135
+src/scheduler/requirements.in
+  s_0e1c538b6fa5ae::t_0a94c95ae3133f 3-4
+tests/ui/requirements.in
+  s_0e1c538b6fa5ae::t_e394bdc3c7783f 1-3
+tests/unit/api_app/requirements.txt
+  s_0e1c538b6fa5ae::t_96d0620c18ddfb 18-20,138-140,298-300,306-308
+  s_9a196fc9b4fa83::t_6c46657bb3455d 150-152,156-296
+tests/unit/api/test_yaml_lowercase_settings.py
+  s_351ccdd5f38d6a::t_d89f2c0f19af28 7
+src/ui/requirements.in
+  s_0e1c538b6fa5ae::t_80501b6d81d866 1
+  s_0e1c538b6fa5ae::t_0a94c95ae3133f 6,15,22
+tests/unit/requirements.txt
+  s_0e1c538b6fa5ae::t_80501b6d81d866 29-31
+  s_9a196fc9b4fa83::t_6c46657bb3455d 353-419,704-706,1221-1223
+  s_0e1c538b6fa5ae::t_96d0620c18ddfb 23,901-903,1233-1235,1237-1303,1323-1325,1329-1470,1472-1475,1480-1482,1506-1508,1592-1706,1813,1824
+tests/unit/api_app/requirements.in
+  s_0e1c538b6fa5ae::t_ddb22355a5e537 19-21
+tests/unit/requirements.in
+  s_351ccdd5f38d6a::t_9c0c3075a2d864 42
+  s_0e1c538b6fa5ae::t_80501b6d81d866 6
+  s_0e1c538b6fa5ae::t_ddb22355a5e537 24,40-41,43-44,60
+src/autoconf/requirements.in
+  s_0e1c538b6fa5ae::t_0a94c95ae3133f 3
+  s_0e1c538b6fa5ae::t_baa623a977b97c 2
+tests/misc/api/requirements.txt
+  s_0e1c538b6fa5ae::t_eb34b5db83da7e 83-85
+  s_0e1c538b6fa5ae::t_56b3614210e63d 19,26-28,87-89,91-231,320-322,325,329-334
+  s_0e1c538b6fa5ae::t_176f719006edd9 86
+src/worker/requirements.in
+  s_0e1c538b6fa5ae::t_0a94c95ae3133f 2-3
+docs/requirements.txt
+  s_0e1c538b6fa5ae::t_60353ccd5e6fa1 312-314,545-547,561-563,664,679-681
+src/deps/requirements-deps.in
+  s_0e1c538b6fa5ae::t_773c811fd1f972 1,4
+src/deps/requirements.in
+  s_0e1c538b6fa5ae::t_6f4e1ade836d31 1,3
+src/ui/requirements.txt
+  s_0e1c538b6fa5ae::t_ed38b7e5d2ce7c 7-9,14-16,336-402,404-406,688-690,848-850,1101-1104,1253-1367
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "82c96bd9d80958f46d2c543498d12ca8e3eaf24f",
+  "prompts": {},
+  "sessions": {
+    "s_0e1c538b6fa5ae": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e2e51441-b581-4fcf-84f0-aca64d912c8d",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_351ccdd5f38d6a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1ea36-fe35-74e3-9b7b-1187305e3573",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_9a196fc9b4fa83": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f4efac71-740b-415c-8fc0-7c6da94fe68d",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
