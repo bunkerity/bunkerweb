@@ -1,0 +1,546 @@
+tests/unit/common/test_location_claims.py
+  s_7f624343b1b313::t_f9a17873bfd1b4 35
+  s_5353158895a56b::t_9f17d8756cff8f 333-402
+  s_bf5d940fcedacb::t_8bfadf7e9fe194 407-416
+  s_7f624343b1b313::t_bd3b2ef2fbb616 70-71
+  s_bf5d940fcedacb::t_c447ae0caa4f6c 403-406,417
+src/common/core/grpc/README.zh.md
+  s_9805ca220a224f::t_001d8b1516bbf9 79
+tests/unit/api/test_templates_location_guard_api.py
+  s_c8a949bfab7f36::t_e518e893f9b6bf 1-7,15-30
+  s_c8a949bfab7f36::t_4648746d2e51bf 8-14
+src/common/core/grpc/README.md
+  s_9805ca220a224f::t_001d8b1516bbf9 79
+src/common/core/grpc/README.fr.md
+  s_9805ca220a224f::t_001d8b1516bbf9 79
+tests/unit/api/test_configs_bulk_save_classification.py
+  s_62b2103c78db70::t_d63760294bc7ab 186-207
+tests/unit/db/test_save_config_template_refusal.py
+  s_5353158895a56b::t_34aab0f2a85435 11,13-14,84,87,93-94,97-98,100,102,105,107
+  s_5353158895a56b::t_328912710a7352 1-10,12,15-66,68-71,79-83,85-86,88-92,95-96,99,101,103-104,106,108-141
+  s_5353158895a56b::t_238d82a674b31e 67,72-78
+src/common/core/redirect/confs/server-http/redirect.conf
+  s_324fde95af6859::t_03ed9b9f4b5045 24-26
+src/api/app/routers/upstreams.py
+  s_384c6921c3ed85::t_1de134512c4a40 8,14-16
+src/common/db/db_methods/resource_groups.py
+  s_c13ba3f3acf23f::t_ca0656cd6a43b2 173
+  s_c155d000ab8dab::t_070763d432d10d 536-539
+  s_4692bbdc79f32b::t_0cfb616511e499 476-484
+  s_c13ba3f3acf23f::t_b75eb2885d9ad6 162-167
+  s_5353158895a56b::t_b051f6ed1fbb7a 447-448,527-528,561-562
+  s_c13ba3f3acf23f::t_70be43e840f165 464-468
+  s_c13ba3f3acf23f::t_e89f0b50f2afbd 28,223,225,234,238,240,249,253,255,266,512-513
+  s_5353158895a56b::t_9f17d8756cff8f 41-42
+  s_5353158895a56b::t_c80fffb8516599 380,392,453,533
+src/common/utils/redirect_resolver.py
+  s_e37f5102915e28::t_4def994e023100 113-116,119,122
+  s_e37f5102915e28::t_ab26f98543dc44 21
+src/common/gen/main.py
+  s_93a2f615e9040f::t_b1a70939933352 21,229,245
+tests/unit/db/test_template_location_guard.py
+  s_9ae335c46fd8b5::t_f4ac7cde3d51e1 384-385
+  s_2e6e8b2bbf016b::t_b604b83baeae6d 381,386,389,399
+  s_c8a949bfab7f36::t_b9b6ab77e30ab2 99-101,105
+  s_2e6e8b2bbf016b::t_0adb95fa13b62a 17,376-380,382-383,387-388,390-398,400-401,403-409,411-426,429-456,461-591,593-618
+  s_c8a949bfab7f36::t_e174218cfa43ad 365,367-375
+  s_9ae335c46fd8b5::t_210fcded42bec2 18
+  s_c8a949bfab7f36::t_fafed1c7b5e34d 162
+  s_2e6e8b2bbf016b::t_cc25ef41efa31f 402,410,427-428,592
+  s_c8a949bfab7f36::t_570190d861441f 1-16,19-98,102-104,106-161,163-364,366,619
+  s_2e6e8b2bbf016b::t_138c8c828050f5 457-460
+src/api/app/routers/resource_groups.py
+  s_384c6921c3ed85::t_1de134512c4a40 9,69-71
+src/common/utils/config_snapshots.py
+  s_93a2f615e9040f::t_b1a70939933352 1-2,5-8,10-15,17-20
+  s_93a2f615e9040f::t_239c5c7de61a50 3-4,9,16
+tests/unit/db/test_location_guard_templates.py
+  s_efdf628393dd10::t_d1130444e5f290 12,14
+  s_9b72a24114dc24::t_302b811baed4c6 23,108-111
+  s_e92c887828be89::t_4e2aa062516e67 11,13,845-846,933-934,936-967,970-971,973-991,1000-1035,1037-1038,1043-1049,1052-1054,1056-1057,1060,1063,1068
+  s_e92c887828be89::t_0bd44abacd8ab4 15-17
+  s_b378e6038ed07a::t_3a8e7742c6f755 573,576
+  s_93a2f615e9040f::t_2fbec4d5c6e6ed 691-698,700-707,709-718
+  s_c155d000ab8dab::t_b30ed4259cfe0e 1166-1167
+  s_c13ba3f3acf23f::t_b11f999637eaa5 18-19,24,1268-1361,1368-1370,1373
+  s_93a2f615e9040f::t_d73d691cb5624c 20,738,816
+  s_ec54a19775a883::t_98768ef60df480 200,350
+  s_c155d000ab8dab::t_90d880554c3593 1230-1243,1246,1250,1261,1264-1266
+  s_13c376ce80412b::t_d6285ecee87fb0 239,359-360,364-375,378-398,400-403,405-413,469-470,599,609-615,652-654
+  s_ee87efe990e5e9::t_5913b6496a15e7 263-291,297-298,311-318,335-337,341,358,362-363,487-488,491-495,501,503
+  s_93a2f615e9040f::t_f6bd389d1d9746 825-844
+  s_b378e6038ed07a::t_f6a5fad9a255e4 575
+  s_c155d000ab8dab::t_030a42cf3ba73d 29
+  s_b378e6038ed07a::t_6963bf66a2325a 489-490,496-499,502
+  s_c13ba3f3acf23f::t_61eca18830d24c 327,344,1362-1367,1371-1372,1374-1376
+  s_13c376ce80412b::t_4b232040840647 48-49,640,644-648,651,655-657,667-669
+  s_93a2f615e9040f::t_2fb70da5e952a2 22,346,351-357,361,399,425,465,480
+  s_c13ba3f3acf23f::t_00ea7503942931 347,673,683,1377-1398
+  s_13c376ce80412b::t_75d59006279915 376-377,416-424,426-432,586
+  s_93a2f615e9040f::t_5862c9fb37c47a 21,25-27,329,343,719-737,739-815,817-824
+  s_13c376ce80412b::t_19112180baed2d 471-479,481-486,641,658-666
+  s_13c376ce80412b::t_b36e8b0b230e3c 37
+  s_13c376ce80412b::t_5bad81ba6b34c1 649-650
+  s_13c376ce80412b::t_8f5740c8ef8043 404,414-415,433-464,466-468
+  s_ee87efe990e5e9::t_42251a82f34559 319,323,325-326,342
+  s_a5a40cc237af03::t_45ae8b1749adf7 699
+  s_c155d000ab8dab::t_73f19ce885054d 1101-1165,1168-1227
+  s_c155d000ab8dab::t_20583d6dd170c1 689,1228-1229,1244-1245,1247-1249,1251-1253,1259-1260,1262-1263,1267
+  s_ee87efe990e5e9::t_2294fd70f4147a 292-296,299-310,338-340
+  s_a912bdc4349cc6::t_65a5b76ab1d327 884
+  s_b378e6038ed07a::t_ebc0e053e9393f 550-551,556-558,565
+  s_a912bdc4349cc6::t_4c1cd4625370b7 1088-1091
+  s_c155d000ab8dab::t_b33d22459d8b1e 1254-1258
+  s_ee87efe990e5e9::t_1979135f1fd927 506-519
+  s_ee87efe990e5e9::t_a2f3003ea4330d 237-238,320-322,324
+  s_13c376ce80412b::t_d468dd51318735 596-598,600-608,616-637
+  s_93a2f615e9040f::t_e7f03847ed55a1 708
+  s_b378e6038ed07a::t_6677c92f7461be 520-549,552-555,559-564,670-671
+  s_b378e6038ed07a::t_4b0338918f2860 38,566-572,574,577-585,587-595,638-639,642-643
+  s_efdf628393dd10::t_5162df4ec02310 28,30
+  s_ec54a19775a883::t_7aa7df0245ad96 1-10,31-36,39-47,50-107,112-199,201-227,231,244,250-251,674-675,678,684-685,690
+  s_efdf628393dd10::t_d799370ec9cff3 847-883,885-932,935,968-969,972,992-999,1036,1039-1042,1050-1051,1055,1058-1059,1061-1062,1064-1067,1069-1087,1092-1100
+  s_c13ba3f3acf23f::t_e96f027633fbe6 228-230,232-236,240-243,245-249,252-262,328,330-334,345,348-349,500,504-505,672,676-677,679-682,686-688
+src/common/core/grpc/README.es.md
+  s_9805ca220a224f::t_001d8b1516bbf9 79
+tests/unit/api/test_global_settings_put_api_method.py
+  s_e5b8ab61096b73::t_696507d5ab26b1 1-10,12-20,22-60
+  s_e5b8ab61096b73::t_bb131c4ce3b955 11,21
+  s_e5b8ab61096b73::t_22d73e00947017 61
+src/common/core/grpc/README.de.md
+  s_9805ca220a224f::t_001d8b1516bbf9 79
+src/api/app/routers/configs.py
+  s_62b2103c78db70::t_5b336c78686533 191
+  s_62b2103c78db70::t_1b22f67be45e6d 195
+tests/unit/db/test_init_page_archive_error.py
+  s_911805f1a7588f::t_5d6801e0a22002 1-50,59-65,67-72,74-75,81-82,84,86-88,91-111
+  s_911805f1a7588f::t_92d67b1a56dc31 51-58,66,73,76-80,83,85,89-90
+tests/unit/db/test_init_tables_steady_state.py
+  s_9ae335c46fd8b5::t_681572bfedecdf 1-180
+src/common/db/db_methods/upstreams.py
+  s_93a2f615e9040f::t_239c5c7de61a50 9
+  s_5353158895a56b::t_c80fffb8516599 346,359,384,464,485,536,539
+  s_93a2f615e9040f::t_323844788a7bd0 116-118,147,154,517-518,527
+  s_e92c887828be89::t_e2766be39fed3c 398-400,487-489,526
+  s_5353158895a56b::t_9f17d8756cff8f 22-30
+  s_5353158895a56b::t_b051f6ed1fbb7a 379-380,459-460,480-481,531-532,552-553
+  s_c155d000ab8dab::t_43c564909ef192 466-470
+tests/unit/db/test_custom_configs.py
+  s_62b2103c78db70::t_d63760294bc7ab 76-91,93-97,104-128,130-140,147-150,152-160,162-165,167-181
+  s_62b2103c78db70::t_b4595f7a59abd0 92,99-102,129,142-145,166
+  s_654cab4a075226::t_a6a3fde0a9cea6 151,161
+  s_62b2103c78db70::t_9dbdae022522ed 531
+  s_7bed09cf57f7a0::t_786971a82f1637 98,103,141,146,532-542
+src/common/db/db_methods/templates.py
+  s_c13ba3f3acf23f::t_70be43e840f165 565,567,652-656,740-743
+  s_e37f5102915e28::t_aab56eff12b778 294-302,305,307-309
+  s_7e57408155e67b::t_549d4ac97f8129 28,570
+  s_5353158895a56b::t_b051f6ed1fbb7a 714-715,848-849,898-899
+  s_91a637cb084fce::t_3930b842896875 566,569,571
+  s_5353158895a56b::t_c80fffb8516599 638,720,854
+  s_c8a949bfab7f36::t_a36a0f7bb6023e 752-777
+  s_c8a949bfab7f36::t_b5c225c5d08249 844-845
+  s_c6f95562b9ab41::t_3a5af03716c25d 837,889
+  s_2e6e8b2bbf016b::t_4b328b68a42aaf 21-22,29
+  s_2e6e8b2bbf016b::t_cf41867a77e0ed 275-280,285-286,290,292-293,303-304,306,310
+  s_c8a949bfab7f36::t_e53b8db644b2fe 710-711
+  s_c8a949bfab7f36::t_689d140dea65e0 170-253,255-257,259-274,281-284,287-289,311
+  s_c155d000ab8dab::t_070763d432d10d 858-861
+  s_7465213ae32902::t_ff338d138f1379 41-58,872-877
+  s_7e57408155e67b::t_1aebca1de56662 778
+tests/unit/db/test_template_location_guard_inheritance.py
+  s_e37f5102915e28::t_6e5d5d380af5f1 477-485
+  s_e37f5102915e28::t_0adcade8552ed0 26,38-39
+  s_7f624343b1b313::t_553025bc167694 356-377,445-457
+  s_e37f5102915e28::t_114a3d1b8bcd43 62,79,92,106,121,133
+  s_e37f5102915e28::t_3d7d2c636cc837 464-473,486-492
+  s_e37f5102915e28::t_521250c496551a 1-25,27-37,40-61,63-78,80-83,86-91,93-105,107-120,122-132,134-355,378-444,458-463
+  s_e37f5102915e28::t_36e9d7cbe14af2 84-85
+  s_bf5d940fcedacb::t_786a7e8c0ea8f1 474-476,493
+src/common/core/grpc/confs/server-http/grpc.conf
+  s_324fde95af6859::t_03ed9b9f4b5045 67-69
+tests/unit/api/test_schemas.py
+  s_7bed09cf57f7a0::t_07d0126cde2457 80-83
+  s_e5b8ab61096b73::t_b7ee3cff0a5054 63,66,68-75,77,109-113
+  s_62b2103c78db70::t_9b64aecc904cea 78-79,114
+tests/unit/db/test_setting_renames.py
+  s_9ae335c46fd8b5::t_8e02d1a06d8369 9
+  s_9ae335c46fd8b5::t_bee54960b3821a 40,47
+  s_9ae335c46fd8b5::t_22fea00093d3a3 48
+  s_9ae335c46fd8b5::t_f4ce96f4b595c6 99
+  s_9ae335c46fd8b5::t_0ff41475555c63 26
+  s_9ae335c46fd8b5::t_ada46e1b35c0f6 77,86-98,100-107
+  s_abf448b1d700bb::t_ae1af19656e50a 108-109
+src/api/app/routers/redirects.py
+  s_384c6921c3ed85::t_1de134512c4a40 8,14-16
+tests/unit/gen/test_reverse_proxy_regex_location.py
+  s_7f624343b1b313::t_bd3b2ef2fbb616 74-75
+  s_7f624343b1b313::t_a94793dbc5f88d 324-325,411-413,415-418
+src/common/utils/upstream_resolver.py
+  s_e37f5102915e28::t_257df93ce00bd7 30
+  s_e37f5102915e28::t_dd7d617f54f51c 125-127,130,133
+tests/unit/api/test_global_settings_location_guard.py
+  s_b378e6038ed07a::t_6963bf66a2325a 1-38
+  s_13c376ce80412b::t_9d81a3b9771125 39-62
+src/common/utils/resource_group_resolver.py
+  s_c13ba3f3acf23f::t_b75eb2885d9ad6 138-155
+src/common/utils/location_claims.py
+  s_7f624343b1b313::t_e88c321b12d425 100-104
+  s_7f624343b1b313::t_5fcaf6f1f1b103 70-77
+  s_e37f5102915e28::t_435cdf5ee4f6e1 161-163,165
+  s_7f624343b1b313::t_c1a8eeacdb9195 87,89-93
+  s_bf5d940fcedacb::t_bb0af26eee6bdf 78-82,94-97
+src/common/db/db_methods/redirects.py
+  s_c155d000ab8dab::t_43c564909ef192 299-303
+  s_93a2f615e9040f::t_323844788a7bd0 74,82,273-274,277,287,336-337,344
+  s_e92c887828be89::t_439ba95c8cebfe 237-239,286,320-322,343
+  s_5353158895a56b::t_c80fffb8516599 183,195,225,297,318,353,355
+  s_5353158895a56b::t_9f17d8756cff8f 12-20
+  s_5353158895a56b::t_b051f6ed1fbb7a 220-221,292-293,313-314,348-349,368-369
+src/common/db/db_methods/locations.py
+  s_e92c887828be89::t_0a1ce639fe4a03 18,20,29-30,39-46,50-53,55-60,63-75,78-82,86-98,100-106,108-112,114-116,191-192,206-210
+  s_ee87efe990e5e9::t_470eaa8225ce09 134
+  s_b378e6038ed07a::t_fb472b00f5b9bf 37,213-223
+  s_370dd61688e045::t_35e8faf99a8d95 83-85
+  s_93a2f615e9040f::t_c4d7a2beb794b3 19,23-27,36,121,126,130,138-145,147-149,151-169,171-181,185-186,188-190,193-205
+  s_13c376ce80412b::t_f4add8b04e5742 33-35,99,120,125,127-129,131-133,135-137,211-212
+  s_2e6e8b2bbf016b::t_faefd6c7d92ada 182-184
+  s_e92c887828be89::t_9a65da56bddbff 17,54,107
+  s_91a637cb084fce::t_3930b842896875 187
+  s_93a2f615e9040f::t_239c5c7de61a50 122,170,224,232,237,243,249,264
+  s_370dd61688e045::t_3750538a3d6908 61,76-77,113,117
+  s_13c376ce80412b::t_affc21157c9c35 123-124
+  s_c6f95562b9ab41::t_3a5af03716c25d 38
+  s_7e57408155e67b::t_549d4ac97f8129 32,47-49
+  s_93a2f615e9040f::t_323844788a7bd0 253,271
+  s_5353158895a56b::t_8e4896a39e6746 62,118
+  s_93a2f615e9040f::t_d1d4cdad6682d6 240
+  s_7e57408155e67b::t_9f774ca487dacd 119
+src/common/db/db_methods/custom_configs.py
+  s_384c6921c3ed85::t_24f9139295d16f 201,455
+  s_62b2103c78db70::t_5b336c78686533 3,40,42-50,92-98,220-225
+  s_62b2103c78db70::t_1b22f67be45e6d 52,146
+  s_11861d7208da1b::t_ff9235e2cc77f1 11
+  s_62b2103c78db70::t_2f73c8340f0e60 12-13,145,226
+tests/unit/db/test_init_template_settings_scan.py
+  s_b691d710f4a5c6::t_e83aaeb4de0298 168
+  s_2a7dcf24dc8305::t_84d65af899d914 11,13-14,103,140,192,201,203-210
+  s_2a7dcf24dc8305::t_62190376417bd4 1-10,12,15-20,27-30,38-43,53-56,59-60,66,72-102,104-114,121-139,141-152,190-191,193-200,202
+  s_a2bbaf37ca7d1b::t_1abbdebedb9ecf 179
+  s_b691d710f4a5c6::t_e99b65fa054dec 156
+  s_a2bbaf37ca7d1b::t_fa281e1cfc6ea6 21-26,31-37,44-45,61-65,67-71,153-155,157-167,169-178,180-189
+  s_2a7dcf24dc8305::t_fdd12d681564c5 46-52,57-58
+  s_b691d710f4a5c6::t_d3b5f99b14e60d 115-120
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "4d8ebb52cfee3f400d4871ea8f6d2628d3dc167f",
+  "prompts": {},
+  "sessions": {
+    "s_11861d7208da1b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "67f2acf4-eaf4-4dae-9ac7-8d82c3ebc762",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_13c376ce80412b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1ee17-017c-70e3-a191-0b9c3004e5a0",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_2a7dcf24dc8305": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "98a204d8-434e-4a3c-a146-67341b61c6ae",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_2e6e8b2bbf016b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4fd30e2e-52a9-4748-ab7a-34d2a7b6674e",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_324fde95af6859": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c6dc040c-67a7-4fa8-87cf-e57cce983c5e",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_370dd61688e045": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5d0a36ec-4e4f-4cb9-af1a-370349f3477e",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_384c6921c3ed85": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fb506fc8-8a62-4b59-afe9-c0fd53bad023",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_4692bbdc79f32b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8290e23c-ea7e-4a67-9028-445c75fce32d",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_5353158895a56b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "21e4df30-d61d-43bf-a16d-1372342d966e",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_62b2103c78db70": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8bf4cf64-87e4-4e25-8487-cdfde1ca98e0",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_654cab4a075226": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a1d45d27-37a3-4749-93e4-800519088a82",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_7465213ae32902": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ef5cb6ac-14af-4507-b8b9-f759ea043791",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_7bed09cf57f7a0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "84eab1fc-542c-4686-b589-74cda688ddbf",
+        "model": "unknown"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_7e57408155e67b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a4bb55a6-61bb-49f8-a098-57b5015ca098",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_7f624343b1b313": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7809a232-c3d5-43bf-b027-6ed77bb173f1",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_911805f1a7588f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "be82227c-6eda-441f-9d29-b82709a9c578",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_91a637cb084fce": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e8c182fe-a22b-4dde-8eec-c11f43c3b0d4",
+        "model": "unknown"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_93a2f615e9040f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1ee4a-86fc-78a1-a34f-cb8ec02e666e",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_9805ca220a224f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "77e850ad-5207-4e60-a762-3789ce178c93",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_9ae335c46fd8b5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e0d64393-2b7f-41b9-a913-c76dd36b4352",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_9b72a24114dc24": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cc5a1ca8-e952-421b-979b-0d94c0aab861",
+        "model": "claude-mythos-5-2"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_a2bbaf37ca7d1b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a7d2127d-4d7c-48ee-b0d2-6a37b3c34f97",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_a5a40cc237af03": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "494b24ee-c1e9-4291-9f22-bfcca71b8cc4",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_a912bdc4349cc6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "930c35ac-b2a5-4d63-90c4-864311b194c5",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_abf448b1d700bb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "580791c7-85a4-4c3f-ad17-ea9cbea92c9a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_b378e6038ed07a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1edd9-c59f-7753-bc2e-3e282ccb1ad8",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_b691d710f4a5c6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b71cc916-6bf1-44c7-9d6c-d8662eda3cc1",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_bf5d940fcedacb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1a6ea30c-dc43-43de-b6c0-442d4b5dea3b",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_c13ba3f3acf23f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "521dd282-3d5b-4d0a-91de-ed378aa93c3c",
+        "model": "unknown"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_c155d000ab8dab": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d01d2cf1-2279-44ff-82ec-d6fadb04697a",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_c6f95562b9ab41": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5d58bb21-3fe7-48c2-b38d-1d81dcf48cde",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_c8a949bfab7f36": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b12656e3-ff4f-4fc6-be4f-5afc695c2d27",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_e37f5102915e28": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6f7b5bec-b208-469e-8274-d85b46f2e836",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_e5b8ab61096b73": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a52e5bba-72b9-4a76-a9e8-40574c7a1a11",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_e92c887828be89": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1ee72-b0b8-7831-a005-e26d90c5cc7d",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_ec54a19775a883": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1b5a94a6-0a3d-4c02-9dcd-cd45f15f005a",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_ee87efe990e5e9": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1eda7-3bc1-7ed3-8345-0e8dc35be02c",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_efdf628393dd10": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "432a788f-d403-421f-a77d-63c63d1fc365",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
