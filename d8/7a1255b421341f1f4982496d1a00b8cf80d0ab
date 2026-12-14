@@ -1,0 +1,41 @@
+tests/unit/api_app/test_config_token_route.py
+  s_7612c8e86b9d1a::t_bfffb1a755f284 1-84
+src/api/app/routers/global_settings.py
+  s_2e2657f876d5c8::t_a776fecaeb7c52 6,215-227,317-318,324
+tests/unit/db/test_save_config_stale_snapshot.py
+  s_2e2657f876d5c8::t_871888675735fd 1-258
+src/api/app/schemas.py
+  s_2e2657f876d5c8::t_a776fecaeb7c52 747-754
+src/common/db/db_methods/config_save.py
+  s_2e2657f876d5c8::t_be6989edc2865d 49
+  s_2e2657f876d5c8::t_38d948dfb73a4b 41,634-639,1064
+  s_2e2657f876d5c8::t_0f40ccf873c35d 9,481-526,544,549-554
+src/api/app/routers/services.py
+  s_2e2657f876d5c8::t_d5bf5fb2e376c0 4-5,10,54-82,333-334,336-339,341-343,346-347,481,488,505-509,541,546,554,638,642,649,679,683,721,749
+tests/unit/api/test_services_router_stale_snapshot.py
+  s_2e2657f876d5c8::t_fae48df0ce6b6a 1-187
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "d87a1255b421341f1f4982496d1a00b8cf80d0ab",
+  "prompts": {},
+  "sessions": {
+    "s_2e2657f876d5c8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "edc3b3d0-3e0a-4165-872c-f7530b5e5276",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_7612c8e86b9d1a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d2da2c01-80b8-4c2b-a1f0-21bacee944f1",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
