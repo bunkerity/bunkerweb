@@ -1,0 +1,180 @@
+tests/linux/Dockerfile-alma-10
+  s_0398aa2a436b4c::t_b6fe3b617a6ed4 3
+  s_5140b3b01d14fa::t_9b27a4d6d7dc97 1
+src/linux/fpm-rhel-9
+  s_3c9bbda93ef994::t_22b181fc71b1c6 11-12
+  s_0398aa2a436b4c::t_b6fe3b617a6ed4 6
+src/linux/fpm-rhel-8
+  s_0398aa2a436b4c::t_b6fe3b617a6ed4 6
+  s_3c9bbda93ef994::t_22b181fc71b1c6 11-12
+src/linux/scripts/afterRemoveRPM.sh
+  s_3c9bbda93ef994::t_22b181fc71b1c6 51-52,54-55,57-58,120
+src/linux/Dockerfile-ubuntu
+  s_0398aa2a436b4c::t_b6fe3b617a6ed4 9
+  s_5140b3b01d14fa::t_9b27a4d6d7dc97 1,142
+src/linux/fpm-fedora-44
+  s_3c9bbda93ef994::t_22b181fc71b1c6 11-12
+  s_0398aa2a436b4c::t_b6fe3b617a6ed4 6
+tests/linux/Dockerfile-rhel-10
+  s_0398aa2a436b4c::t_b6fe3b617a6ed4 3
+  s_5140b3b01d14fa::t_9b27a4d6d7dc97 1
+src/linux/Dockerfile-ubuntu-noble
+  s_5140b3b01d14fa::t_9b27a4d6d7dc97 1,147
+  s_0398aa2a436b4c::t_b6fe3b617a6ed4 14
+src/linux/Dockerfile-debian-bookworm
+  s_0398aa2a436b4c::t_b6fe3b617a6ed4 15
+tests/linux/Dockerfile-fedora-44
+  s_0398aa2a436b4c::t_b6fe3b617a6ed4 4
+src/linux/Dockerfile-rhel-9
+  s_0398aa2a436b4c::t_b6fe3b617a6ed4 4
+  s_5140b3b01d14fa::t_9b27a4d6d7dc97 1,145
+tests/unit/linux/test_pkg_lifecycle.py
+  s_7fe00326fb6d15::t_991195bd1510be 532-539
+  s_0398aa2a436b4c::t_d7ebb5c67adf1b 504,516
+  s_d2ffb25e85f01d::t_bf0f8c09a34a73 39-40,59-61,64-68,124-126
+  s_0398aa2a436b4c::t_7425d0262fcee0 127,519-531,540-817
+src/autoconf/Dockerfile
+  s_5140b3b01d14fa::t_9b27a4d6d7dc97 1,33
+tests/linux/Linux.sh
+  s_0398aa2a436b4c::t_d7ebb5c67adf1b 89
+tests/linux/Dockerfile-rhel-9
+  s_0398aa2a436b4c::t_b6fe3b617a6ed4 3
+  s_5140b3b01d14fa::t_9b27a4d6d7dc97 1
+src/linux/fpm-debian-bookworm
+  s_0398aa2a436b4c::t_b6fe3b617a6ed4 6
+  s_3c9bbda93ef994::t_22b181fc71b1c6 11
+src/linux/fpm-ubuntu-noble
+  s_0398aa2a436b4c::t_b6fe3b617a6ed4 6
+  s_3c9bbda93ef994::t_22b181fc71b1c6 11
+src/linux/Dockerfile-ubuntu-jammy
+  s_0398aa2a436b4c::t_b6fe3b617a6ed4 14
+src/linux/fpm-rhel-10
+  s_3c9bbda93ef994::t_22b181fc71b1c6 11-12
+  s_0398aa2a436b4c::t_b6fe3b617a6ed4 6
+misc/migration/Dockerfile
+  s_5140b3b01d14fa::t_9b27a4d6d7dc97 1
+src/linux/Dockerfile-fedora-44
+  s_0398aa2a436b4c::t_b6fe3b617a6ed4 5
+tests/linux/Dockerfile-rhel-8
+  s_0398aa2a436b4c::t_b6fe3b617a6ed4 3
+  s_5140b3b01d14fa::t_9b27a4d6d7dc97 1
+src/scheduler/Dockerfile
+  s_5140b3b01d14fa::t_9b27a4d6d7dc97 1,43,109
+src/linux/Dockerfile-rhel-8
+  s_0398aa2a436b4c::t_b6fe3b617a6ed4 4
+  s_5140b3b01d14fa::t_9b27a4d6d7dc97 1,144
+src/linux/fpm-ubuntu-jammy
+  s_0398aa2a436b4c::t_b6fe3b617a6ed4 6
+  s_3c9bbda93ef994::t_22b181fc71b1c6 11
+tests/linux/Dockerfile-debian-trixie
+  s_0398aa2a436b4c::t_b6fe3b617a6ed4 7
+src/linux/Dockerfile-rhel-10
+  s_0398aa2a436b4c::t_b6fe3b617a6ed4 5
+  s_5140b3b01d14fa::t_9b27a4d6d7dc97 1,147
+src/worker/Dockerfile
+  s_5140b3b01d14fa::t_9b27a4d6d7dc97 1,57
+src/linux/Dockerfile-debian-trixie
+  s_0398aa2a436b4c::t_b6fe3b617a6ed4 10
+src/bw/Dockerfile
+  s_0398aa2a436b4c::t_b6fe3b617a6ed4 1,4,100
+  s_0398aa2a436b4c::t_3fccdaf7138459 114
+tests/unit/linux/test_lxq_reload_and_logs.py
+  s_eebe7f99242ff5::t_32148ae86fe882 2,6,8-37
+  s_0398aa2a436b4c::t_d7ebb5c67adf1b 50
+  s_3c9bbda93ef994::t_fc70901f54b6a2 1,3-5,7,38-49,51-58
+tests/linux/Dockerfile-debian-bookworm
+  s_0398aa2a436b4c::t_b6fe3b617a6ed4 7
+src/linux/fpm-debian-trixie
+  s_0398aa2a436b4c::t_b6fe3b617a6ed4 6
+  s_3c9bbda93ef994::t_22b181fc71b1c6 11
+tests/linux/Dockerfile-ubuntu
+  s_0398aa2a436b4c::t_b6fe3b617a6ed4 7
+  s_5140b3b01d14fa::t_9b27a4d6d7dc97 1
+src/ui/Dockerfile
+  s_5140b3b01d14fa::t_9b27a4d6d7dc97 1,95
+src/linux/scripts/afterRemoveDEB.sh
+  s_3c9bbda93ef994::t_22b181fc71b1c6 51-52,54-55,57-58,131-136,138-139
+tests/linux/Dockerfile-ubuntu-noble
+  s_0398aa2a436b4c::t_b6fe3b617a6ed4 7
+  s_5140b3b01d14fa::t_9b27a4d6d7dc97 1
+tests/linux/Dockerfile-ubuntu-jammy
+  s_0398aa2a436b4c::t_b6fe3b617a6ed4 7
+src/api/Dockerfile
+  s_5140b3b01d14fa::t_9b27a4d6d7dc97 1,44
+src/all-in-one/Dockerfile
+  s_0398aa2a436b4c::t_a589f3951475d1 7,223
+  s_0398aa2a436b4c::t_b6fe3b617a6ed4 1,192
+src/linux/fpm-ubuntu
+  s_0398aa2a436b4c::t_b6fe3b617a6ed4 6
+  s_3c9bbda93ef994::t_22b181fc71b1c6 11
+tests/README.md
+  s_0398aa2a436b4c::t_a589f3951475d1 403-404
+.github/workflows/integration-tests.yml
+  s_1d57bff97e37d6::t_1e66c420e5b385 358
+.github/workflows/release.yml
+  s_1d57bff97e37d6::t_2aee5547a6485f 582
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "3ff926217a6bb290705b209dc1da356007447a91",
+  "prompts": {},
+  "sessions": {
+    "s_0398aa2a436b4c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fcf81bd7-5170-4282-94ff-8b07b66dd3a1",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_1d57bff97e37d6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2746c-e127-7a60-b6d5-b9a46c7efc79",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_3c9bbda93ef994": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1c29cba3-0682-4ad5-8f3e-3a06b6123a87",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_5140b3b01d14fa": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7ddc835b-0d66-4601-8768-02d2bdf37993",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_7fe00326fb6d15": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "505ae17d-c674-4e8e-88e6-de05f98979d3",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_d2ffb25e85f01d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0a967540-6028-44ba-b333-5d3491d8c820",
+        "model": "claude-mythos-5-2"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_eebe7f99242ff5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "343fb9e2-0abe-4d41-9f3e-2a59f6860d27",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
