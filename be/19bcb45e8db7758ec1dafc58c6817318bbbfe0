@@ -1,0 +1,29 @@
+tests/unit/common/test_client_hello_peer_trusted_lua.py
+  s_3d8a9ecb3af073::t_5385aba5c93fa3 1-44
+src/bw/lua/bunkerweb/tlsdrop.lua
+  s_7fe00326fb6d15::t_fdb0698b4a11dc 165,173,181-202,205,207-212,372,376,388
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "be19bcb45e8db7758ec1dafc58c6817318bbbfe0",
+  "prompts": {},
+  "sessions": {
+    "s_3d8a9ecb3af073": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5860b7d4-4029-42a9-a2fb-a6f125d83fbe",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_7fe00326fb6d15": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "505ae17d-c674-4e8e-88e6-de05f98979d3",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
