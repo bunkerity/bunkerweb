@@ -1,0 +1,202 @@
+src/ui/app/routes/certificates.py
+  s_0720eb75f8b4d2::t_04fa17eff9e949 122-124
+  s_0720eb75f8b4d2::t_e297d56691575a 146-149
+src/ui/app/static/css/pages/upstreams.css
+  s_f192307d2a1f0c::t_1adfb76e084682 1-27
+tests/unit/ui/test_design_port_b_certificates.py
+  s_8ac90c5bdc4361::t_7aabe95fb9fb69 444-459
+  s_776bb7d7a75bec::t_d39d2f7f68342e 358-365,381-382
+  s_776bb7d7a75bec::t_155b747d30abc8 304
+  s_776bb7d7a75bec::t_29009ecdbd36f6 1-8,10-142,144-197,199-201,203-248,253-255,257-283,285,287-303,305-306,308-324,326-353,366-380,383-389,392-441
+  s_776bb7d7a75bec::t_3a6173eb7d6827 9,143,198,202,249-252,256,284,286,307,325,354-357,390,442-443
+  s_776bb7d7a75bec::t_a226a7276e4003 391
+src/ui/app/static/js/pages/upstreams.js
+  s_f192307d2a1f0c::t_cc701ab875896c 123,129,133-135
+  s_0720eb75f8b4d2::t_6ceac97fdb8fa6 1-27,35-75
+  s_f192307d2a1f0c::t_5592c101a5250f 76-95,101-122,124-128,130-132,136-148,150,160,163-170,248-250,297-303,309-311,643-646,656
+  s_f192307d2a1f0c::t_5a74f8a08e42b3 96-100
+  s_0720eb75f8b4d2::t_cd7f73b173bf08 28-34
+  s_0720eb75f8b4d2::t_8e3d56dd324f8b 561-565
+  s_f192307d2a1f0c::t_8bfe09e57cd822 149,151-159,162
+  s_f192307d2a1f0c::t_b918db3a756253 161
+src/ui/app/templates/groups.html
+  s_0720eb75f8b4d2::t_dbb31416382b63 7
+  s_0720eb75f8b4d2::t_f85696eef3c956 43-62
+  s_c8bf84dc3dab03::t_f515063f397281 236-239,241,310-311,319-325,327-354
+  s_c8bf84dc3dab03::t_be11df7c521004 312-318
+  s_0720eb75f8b4d2::t_e3bcb2d121d312 68-70,76
+  s_0720eb75f8b4d2::t_f8ee922e9ca3fd 151-152,155,159,161
+  s_0720eb75f8b4d2::t_95737063bd0367 107
+src/ui/app/templates/redirects.html
+  s_0720eb75f8b4d2::t_945191587f5be2 182-189
+  s_0720eb75f8b4d2::t_d7750578a52cae 89-90,94-131
+src/ui/app/static/js/pages/certificates.js
+  s_776bb7d7a75bec::t_458ec112bbec0f 80-83,396-397
+  s_0720eb75f8b4d2::t_1a2bb7c7502197 695
+  s_8ac90c5bdc4361::t_6330f476040d73 78-79
+  s_0720eb75f8b4d2::t_a29a69e3ee50e2 409,411-412,416
+  s_776bb7d7a75bec::t_a37380cc466949 338-346,390-394,400-406,478-479
+  s_0720eb75f8b4d2::t_cd7f73b173bf08 763-767
+  s_0720eb75f8b4d2::t_36c626461f6550 712-762,768-817
+src/ui/app/static/css/pages/groups.css
+  s_0720eb75f8b4d2::t_308caad68ec135 15,21
+  s_0720eb75f8b4d2::t_8fb3b9b90e8a46 211,214-221
+  s_c8bf84dc3dab03::t_a6f1b1b00182a0 53-141,144-147,150-166,169
+  s_0d86bebbf80bc6::t_f58fdfe333370d 212-213,222-223,225-227
+  s_0720eb75f8b4d2::t_517d337391c47f 17
+  s_6e76b05ddeefd6::t_5e5dac2a84f217 224,228-238
+  s_0720eb75f8b4d2::t_06177bffe4e27f 19,241,243-244,248-259,261-268,275-283,287-289,291-324
+  s_c8bf84dc3dab03::t_6bc572f9f80941 18,20,22,170,181-182,185,239-240,242
+tests/unit/ui/test_resource_pages_helpers.py
+  s_0720eb75f8b4d2::t_f87e2fb652d030 1-79
+tests/unit/ui/test_ui_resource_groups.py
+  s_c8bf84dc3dab03::t_245c6b12820a41 280-283
+src/ui/app/templates/upstreams.html
+  s_0720eb75f8b4d2::t_dccda119476755 220-222
+  s_f192307d2a1f0c::t_1adfb76e084682 122
+  s_f192307d2a1f0c::t_c57c806c8c0716 17-20,32-38,98-120,131-132
+  s_0720eb75f8b4d2::t_21f87b9260d93b 129
+  s_0720eb75f8b4d2::t_be3f1ea367b70e 7
+  s_0720eb75f8b4d2::t_c5213435288d98 196-215
+  s_0720eb75f8b4d2::t_e5e1090bbdc993 139
+  s_0720eb75f8b4d2::t_a99411d7ac9845 272-279
+tests/unit/ui/test_upstream_server_port_and_protocol.py
+  s_f192307d2a1f0c::t_cc701ab875896c 328-330
+  s_0398aa2a436b4c::t_9d6986f4e09310 24,147-153
+  s_f192307d2a1f0c::t_d1cc840ed6b6e2 167-169,171-183,185-220,222-223
+  s_f192307d2a1f0c::t_4d4df98a3212e7 387-389
+  s_f192307d2a1f0c::t_0a807a8336b113 12,16-17,20,25,30-58
+  s_f192307d2a1f0c::t_5bf76959ac4a62 1-11,13-15,18-19,21-23,26-29,59-146,154-166,170,184,221,224-327,331-386,390-400
+src/ui/app/static/js/pages/redirects.js
+  s_0720eb75f8b4d2::t_aa48652ac1ee71 194-196,198-200,205-206,214-217,222-230,238-239,242-254,256
+  s_0720eb75f8b4d2::t_cd7f73b173bf08 231-237
+tests/unit/ui/test_ui_certificates.py
+  s_776bb7d7a75bec::t_39899295c68cfb 577
+  s_0720eb75f8b4d2::t_f75b1869ea262f 269-271
+src/ui/app/routes/upstreams.py
+  s_f192307d2a1f0c::t_5f9155b4b6cff1 32-34,61-63,74-78,205
+  s_f192307d2a1f0c::t_1adfb76e084682 15-23,203
+tests/unit/ui/test_design_port_b_groups.py
+  s_c8bf84dc3dab03::t_f271dcf4f1bba2 123-127,129
+  s_c8bf84dc3dab03::t_21ac91318fda00 86-87,92
+  s_c8bf84dc3dab03::t_fa8cfa2b19053e 68
+  s_c8bf84dc3dab03::t_eca8b9f342b2ae 61-67
+  s_8ac90c5bdc4361::t_662d809812bfe7 222-225,235,274,290,308,324,343,364,381-385,394,410,430,454
+  s_c8bf84dc3dab03::t_0fe986ec328f75 50-60
+  s_c8bf84dc3dab03::t_27b9457f36476b 79-85
+  s_c8bf84dc3dab03::t_8d7edb0efabc4c 88,90-91
+  s_c8bf84dc3dab03::t_888ff4c1fa1eae 69-72,76
+  s_c8bf84dc3dab03::t_e44b0b20b20df1 200
+  s_c8bf84dc3dab03::t_06120d571251c7 73-75,77-78
+  s_c8bf84dc3dab03::t_3b4ff4bae8f94c 426-429,431-449
+  s_c8bf84dc3dab03::t_78222682011992 1-49,93-122,128,130-186,190-199,201-221,226-234,236-273,275-289,291-307,309-323,325-342,344-363,365-380,386-393,395-409,411-425,469-471
+  s_c8bf84dc3dab03::t_8c73b30c88dd0c 450-453,455-468
+  s_c8bf84dc3dab03::t_497e2afb6601b8 89
+  s_c8bf84dc3dab03::t_ca8f0b3e00a0f5 187-189
+src/ui/app/templates/certificates.html
+  s_776bb7d7a75bec::t_155b747d30abc8 164,438
+  s_0720eb75f8b4d2::t_26bacdff7f63ed 198-212
+  s_0720eb75f8b4d2::t_33d51cc611d33e 191
+  s_0720eb75f8b4d2::t_1763e15155c054 419
+  s_0720eb75f8b4d2::t_fe755b8aba88d6 356
+  s_776bb7d7a75bec::t_11eb535133562f 25,27,81-131,160-163,166,376-377,382-390,415,434-437,439-458,464,571-573,575,579-585
+  s_0720eb75f8b4d2::t_ebe69f26e2a59e 136-159,165,167-170
+  s_776bb7d7a75bec::t_792cd24ada776f 134,213
+tests/unit/ui/test_dry_run_visible_leftovers.py
+  s_0d86bebbf80bc6::t_25c4d71de8b339 1-44,46-101
+  s_0d86bebbf80bc6::t_a98860b5a2ce29 45
+src/ui/app/static/js/pages/groups.js
+  s_0720eb75f8b4d2::t_cd7f73b173bf08 7-10,55-61
+  s_8ac90c5bdc4361::t_662d809812bfe7 255-257,710-711
+  s_5566afb25df05e::t_c7a792a0b2d3d8 347
+  s_c8bf84dc3dab03::t_dacb89f1b6b738 631-634,636-695,698-699,702-709,712-734,736-745,749-750,763-765
+  s_c8bf84dc3dab03::t_279171d3b12464 118-121,129,149-164,167-254,258-284,286-289,292-317,325-337
+  s_0720eb75f8b4d2::t_3dd8c5002cec15 1-6,11-54,62-102
+  s_0720eb75f8b4d2::t_b1129af31f8901 792-796
+src/ui/app/static/css/pages/certificates.css
+  s_0720eb75f8b4d2::t_b5d79e97f7d02c 35
+  s_0720eb75f8b4d2::t_deada3f82f2f8b 36,42,47,53,58-60,62,66,69,71,73-74,80,84,132-250
+  s_0d86bebbf80bc6::t_9fc4ac2c70cd52 30
+  s_0720eb75f8b4d2::t_41fe60cf651a32 23
+  s_776bb7d7a75bec::t_64f9f747146e5f 25,37-41,43-46,48-52,54-57,61,63-65,67-68,70,72,75-79,81-83,85-87,251
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "055b96e96a9511269f71e55fa74e831383d38a74",
+  "prompts": {},
+  "sessions": {
+    "s_0398aa2a436b4c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fcf81bd7-5170-4282-94ff-8b07b66dd3a1",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_0720eb75f8b4d2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1a43bd99-7fd9-43b0-a43c-8fc3609d3109",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_0d86bebbf80bc6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1655a84e-0271-4093-b4dd-72047b53a64d",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_5566afb25df05e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cc00417d-746c-42c4-919d-4869115daa69",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_6e76b05ddeefd6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bc1ab188-54ae-45d5-b534-b5003e1f1fde",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_776bb7d7a75bec": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7f3ac11c-59d2-4cb2-af5a-b4ca9c46ab40",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_8ac90c5bdc4361": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1a4e3d28-db67-4330-b805-31dd19f7ece9",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_c8bf84dc3dab03": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "dfcdc1e7-7997-4d64-ac96-9f867c5f92dd",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_f192307d2a1f0c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c785c844-88d9-4591-a8ec-dff56669b5c9",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
