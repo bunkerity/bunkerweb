@@ -1,0 +1,53 @@
+src/ui/app/static/js/components/row-actions.js
+  s_6ae133a73aa659::t_1879dc001ade20 19
+  s_6ae133a73aa659::t_183404114c44a5 141
+  s_6ae133a73aa659::t_b2b7f9ae0cf263 16-17
+  s_6ae133a73aa659::t_6c4b94ad986f31 1-15,18,20-140,142-161
+src/ui/app/static/css/overrides/tables.css
+  s_6ae133a73aa659::t_400a704e079a90 196-197,205-206,214-215
+  s_6ae133a73aa659::t_506e5228c6d0ae 216-220
+  s_6ae133a73aa659::t_f73e271a58bdab 1-128,131-137,143-147,153-186,221-222,228-280
+  s_6ae133a73aa659::t_c9c5ae0cef6b5e 281-285
+  s_6ae133a73aa659::t_52f324325f9cca 203-204,207-213
+  s_6ae133a73aa659::t_7437a203ee52dc 187-195,223-227
+  s_6ae133a73aa659::t_b2b7f9ae0cf263 138-142,148-152,198-202
+  s_6ae133a73aa659::t_ea421242fb449b 129-130
+src/ui/app/static/js/dataTableInit.js
+  s_6ae133a73aa659::t_b2140f743d4acc 428-432
+  s_6ae133a73aa659::t_ce24a812a1c7b9 410,412-413
+  s_6ae133a73aa659::t_1204b7ee8dbdc9 443-465
+  s_6ae133a73aa659::t_bda83e6fc5b0bb 1400-1413
+  s_6ae133a73aa659::t_5e702f9865324f 3-82,84-104
+  s_6ae133a73aa659::t_cd6c5236eedc55 1427-1428
+  s_6ae133a73aa659::t_2ef2535eb2504e 393-394,409,411,414-415
+  s_6ae133a73aa659::t_bc65fc95c6d1a6 1399
+  s_6ae133a73aa659::t_c9c5ae0cef6b5e 83
+tests/unit/ui/test_table_layout_normalize.py
+  s_6ae133a73aa659::t_b32850df8b5971 1-80
+src/ui/app/templates/components/table-toolbar.html
+  s_0d86bebbf80bc6::t_418f8b7bfc09a0 78-79
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "ffd33561938bfded64b1a486eda60973563cc75d",
+  "prompts": {},
+  "sessions": {
+    "s_0d86bebbf80bc6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1655a84e-0271-4093-b4dd-72047b53a64d",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_6ae133a73aa659": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ecb18d7c-ee36-463c-a646-639856898baf",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
