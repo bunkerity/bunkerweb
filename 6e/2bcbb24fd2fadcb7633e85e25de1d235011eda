@@ -1,0 +1,89 @@
+tests/unit/common/test_bunkernet_report_queue_cap_lua.py
+  s_e32386f536fb79::t_1f3c4c77220321 1-15,17-26,28-36,38-41,43-47,49-52,54-56,58-59
+  s_3d8a9ecb3af073::t_8a81011423c0d0 27,37,42,48,53,57
+  s_9b24abaeee57af::t_d5b51358d64793 16
+  s_3d8a9ecb3af073::t_174fbbc8c6bb92 60
+src/common/core/bunkernet/bunkernet.lua
+  s_bc338de33dae2e::t_482bda47d6b145 48-57,60-66,68-69,75,81,84,93-112,116,122,126-135,138,376,512,586,590
+  s_bc338de33dae2e::t_ca06f25daf010c 515
+  s_e32386f536fb79::t_674a3835383398 298-325,383-386,570,578
+  s_bc338de33dae2e::t_056fed99f23abd 587-588
+tests/unit/common/test_bunkernet_report_headers.py
+  s_bc338de33dae2e::t_a2a3e6fa5a099c 187-191,193,197-198
+  s_9b24abaeee57af::t_d5b51358d64793 65-66
+src/common/core/bunkernet/README.zh.md
+  s_bc338de33dae2e::t_fad355391ddb73 34,48-49,51
+src/common/core/bunkernet/README.md
+  s_bc338de33dae2e::t_fad355391ddb73 34,48-49,51
+tests/unit/common/test_bunkernet_coverage_lua.py
+  s_bc338de33dae2e::t_73c94f69a1d2a2 281-283
+  s_bc338de33dae2e::t_3dafb759820342 300-301
+  s_9b24abaeee57af::t_d5b51358d64793 65-67
+  s_bc338de33dae2e::t_421a9b2350ab45 97
+  s_bc338de33dae2e::t_e87b435af826c2 105-106
+src/common/core/bunkernet/plugin.json
+  s_bc338de33dae2e::t_fad355391ddb73 20
+tests/unit/common/test_bunkernet_report_redaction.py
+  s_bc338de33dae2e::t_e29c48ecab3955 104-106,108-109,114-115
+tests/misc/api/main.py
+  s_9b72a24114dc24::t_3e94ba2bf83d92 10,63-65,86-97,103
+src/common/core/bunkernet/README.es.md
+  s_bc338de33dae2e::t_fad355391ddb73 34,48-49,51
+tests/unit/common/test_bunkernet_report_credentials.py
+  s_bc338de33dae2e::t_11a5584a13db68 1-116
+src/common/core/bunkernet/README.fr.md
+  s_bc338de33dae2e::t_fad355391ddb73 33,47-48,50
+src/common/core/bunkernet/README.de.md
+  s_bc338de33dae2e::t_fad355391ddb73 34,48-49,51
+tests/core/bunkernet.yml
+  s_bc338de33dae2e::t_f52551e4db9783 53
+  s_bc338de33dae2e::t_d9fdc88a98e995 54-181,227
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "6e2bcbb24fd2fadcb7633e85e25de1d235011eda",
+  "prompts": {},
+  "sessions": {
+    "s_3d8a9ecb3af073": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5860b7d4-4029-42a9-a2fb-a6f125d83fbe",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_9b24abaeee57af": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "19f67d8b-4eb2-4569-b820-973928a4d27b",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_9b72a24114dc24": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cc5a1ca8-e952-421b-979b-0d94c0aab861",
+        "model": "claude-mythos-5-2"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_bc338de33dae2e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d16e049d-2541-45c2-8ec0-22dec14b76e4",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_e32386f536fb79": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e8376785-6b15-4601-8990-ca53b4db95c5",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
