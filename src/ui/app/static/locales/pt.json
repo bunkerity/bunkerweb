@@ -119,7 +119,7 @@
     "filters_suffix": " Filtros",
     "follow": "Seguir",
     "force_check": "Forçar verificação",
-    "force_update": "Force update",
+    "force_update": "Forçar atualização",
     "github_stars": "Estrelas",
     "go_back": "Voltar",
     "hide": "Ocultar",
@@ -1157,8 +1157,8 @@
     },
     "free_trial_hint": "Encomende um plano e mantenha «Free 30 Days Trial» como método de pagamento ao finalizar a encomenda.",
     "force_check": {
-      "description": "Force a new check for PRO plugins. This will trigger a new download of the plugins if new versions are available.",
-      "title": "Force check"
+      "description": "Verifica novamente se há atualizações para os plugins PRO e baixa as novas versões quando estiverem disponíveis.",
+      "title": "Forçar verificação"
     },
     "force_update": {
       "description": "Skip checks and force download of PRO plugins. If forcing isn’t possible, the current state is kept.",
