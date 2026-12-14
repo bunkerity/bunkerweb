@@ -1,15 +1,7 @@
---- src/ngx_http_lua_ssl_certby.c.orig
-+++ src/ngx_http_lua_ssl_certby.c
-@@ -1052,6 +1052,39 @@
-         *addrtype = NGX_HTTP_LUA_ADDR_TYPE_INET;
-         break;
-     }
-+
-+    return NGX_OK;
-+}
-+
-+
-+int
+@@ -1066,6 +1066,39 @@
+ 
+ 
+ int
 +ngx_http_lua_ffi_ssl_proxy_protocol_addr(ngx_http_request_t *r, char **addr,
 +    size_t *addrlen, char **err)
 +{
@@ -37,6 +29,12 @@
 +
 +    *addr = (char *) c->proxy_protocol->src_addr.data;
 +    *addrlen = c->proxy_protocol->src_addr.len;
- 
-     return NGX_OK;
- }
++
++    return NGX_OK;
++}
++
++
++int
+ ngx_http_lua_ffi_cert_pem_to_der(const u_char *pem, size_t pem_len, u_char *der,
+     char **err)
+ {

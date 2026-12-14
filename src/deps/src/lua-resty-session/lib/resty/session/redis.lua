@@ -17,6 +17,8 @@ local DEFAULT_PORT = 6379
 
 
 local SET = common.SET
+local ADD = common.ADD
+local REPLACE = common.REPLACE
 local GET = common.GET
 local UNLINK = common.UNLINK
 local READ_METADATA = common.READ_METADATA
@@ -114,6 +116,38 @@ metatable.__index = metatable
 -- @treturn string error message
 function metatable:set(...)
   return exec(self, SET, ...)
+end
+
+
+---
+-- Store session data only if the key does not exist.
+--
+-- @function instance:add
+-- @tparam string name cookie name
+-- @tparam string key session key
+-- @tparam string value session value
+-- @tparam number ttl session ttl
+-- @tparam number current_time current time
+-- @treturn true|false|nil `true` when added, `false` when the key already exists
+-- @treturn string error message
+function metatable:add(...)
+  return exec(self, ADD, ...)
+end
+
+
+---
+-- Store session data only if the key exists.
+--
+-- @function instance:replace
+-- @tparam string name cookie name
+-- @tparam string key session key
+-- @tparam string value session value
+-- @tparam number ttl session ttl
+-- @tparam number current_time current time
+-- @treturn true|false|nil `true` when replaced, `false` when the key does not exist
+-- @treturn string error message
+function metatable:replace(...)
+  return exec(self, REPLACE, ...)
 end
 
 

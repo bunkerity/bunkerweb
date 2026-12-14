@@ -329,3 +329,436 @@ describe("Revocation tests 1 session: configuration", function()
     assert.is_nil(s.revocation)
   end)
 end)
+
+
+describe("session: revocation cache", function()
+  local cookie_name = "session_cookie"
+  local session_cookie
+  local cookies
+  local get_count
+  local set_count
+  local revoked
+  local store
+
+  local function open_session()
+    session.__set_ngx_var({
+      ["cookie_" .. cookie_name] = session_cookie,
+    })
+
+    local s = session.new()
+    local ok, err = s:open()
+    return s, ok, err
+  end
+
+  local function initialize(cache_ttl)
+    get_count = 0
+    set_count = 0
+    revoked = false
+    store = {
+      get = function()
+        get_count = get_count + 1
+        return revoked and "1" or nil
+      end,
+      set = function()
+        set_count = set_count + 1
+        revoked = true
+        return true
+      end,
+    }
+
+    session.init({
+      cookie_name = cookie_name,
+      storage = "cookie",
+      revocation = store,
+      revocation_cache_ttl = cache_ttl,
+    })
+
+    cookies = {}
+    session.__set_ngx_header(cookies)
+    local s = session.new()
+    s:set("test_key", "test_data")
+    local ok, err = s:save()
+    assert.is_true(ok)
+    assert.is_nil(err)
+    session_cookie = extract_cookie(cookie_name, cookies["Set-Cookie"])
+    s:close()
+  end
+
+  before_each(function()
+    initialize(5)
+  end)
+
+  it("reuses a cached revocation lookup", function()
+    local s, ok, err = open_session()
+    assert.is_true(ok)
+    assert.is_nil(err)
+    s:close()
+
+    s, ok, err = open_session()
+    assert.is_true(ok)
+    assert.is_nil(err)
+    assert.equals(1, get_count)
+    s:close()
+  end)
+
+  it("updates the cache after revoking a session", function()
+    local s, ok, err = open_session()
+    assert.is_true(ok)
+    assert.is_nil(err)
+
+    session.__set_ngx_header(cookies)
+    ok, err = s:destroy()
+    assert.is_true(ok)
+    assert.is_nil(err)
+    assert.equals(1, set_count)
+
+    local reopened
+    reopened, ok, err = open_session()
+    assert.is_nil(ok)
+    assert.equals("session revoked", err)
+    assert.equals(1, get_count)
+    reopened:close()
+  end)
+
+  it("does not save a session that was revoked elsewhere and opened from the cache", function()
+    local s, ok, err = open_session()
+    assert.is_true(ok)
+    assert.is_nil(err)
+    s:close()
+
+    revoked = true -- another worker or server revokes the session
+
+    s, ok, err = open_session() -- from the cache
+    assert.is_true(ok)
+    assert.is_nil(err)
+    assert.equals(1, get_count)
+
+    local headers = {}
+    session.__set_ngx_header(headers)
+    ok, err = s:save()
+    assert.is_nil(ok)
+    assert.equals("session revoked", err)
+    assert.equals(2, get_count)
+    assert.is_nil(headers["Set-Cookie"])
+
+    -- and the cache knows it now
+    local reopened
+    reopened, ok, err = open_session()
+    assert.is_nil(ok)
+    assert.equals("session revoked", err)
+    assert.equals(2, get_count)
+    reopened:close()
+  end)
+
+  it("queries the revocation store after the cache entry expires", function()
+    initialize(1)
+
+    local s, ok, err = open_session()
+    assert.is_true(ok)
+    assert.is_nil(err)
+    s:close()
+
+    sleep(2)
+
+    s, ok, err = open_session()
+    assert.is_true(ok)
+    assert.is_nil(err)
+    assert.equals(2, get_count)
+    s:close()
+  end)
+
+  it("can disable the revocation cache", function()
+    initialize(0)
+
+    local s, ok, err = open_session()
+    assert.is_true(ok)
+    assert.is_nil(err)
+    s:close()
+
+    s, ok, err = open_session()
+    assert.is_true(ok)
+    assert.is_nil(err)
+    assert.equals(2, get_count)
+    s:close()
+  end)
+
+  it("caches an open fail-mode result when the store is unreachable", function()
+    get_count = 0
+    store = {
+      get = function()
+        get_count = get_count + 1
+        return nil, "connection refused"
+      end,
+      set = function()
+        return true
+      end,
+    }
+
+    session.init({
+      cookie_name = cookie_name,
+      storage = "cookie",
+      revocation = store,
+      revocation_fail_mode = "open",
+      revocation_error_cache_ttl = 5,
+    })
+
+    local s, ok, err = open_session()
+    assert.is_true(ok)
+    assert.is_nil(err)
+    s:close()
+
+    s, ok, err = open_session()
+    assert.is_true(ok)
+    assert.is_nil(err)
+    assert.equals(1, get_count)
+    s:close()
+  end)
+
+  it("caches a closed fail-mode result when the store is unreachable", function()
+    get_count = 0
+    store = {
+      get = function()
+        get_count = get_count + 1
+        return nil, "connection refused"
+      end,
+      set = function()
+        return true
+      end,
+    }
+
+    session.init({
+      cookie_name = cookie_name,
+      storage = "cookie",
+      revocation = store,
+      revocation_fail_mode = "closed",
+      revocation_error_cache_ttl = 5,
+    })
+
+    local s, ok, err = open_session()
+    assert.is_nil(ok)
+    assert.matches("unable to check session revocation", err)
+    s:close()
+
+    s, ok, err = open_session()
+    assert.is_nil(ok)
+    assert.matches("unable to check session revocation", err)
+    assert.equals(1, get_count)
+    s:close()
+  end)
+
+  it("skips the revocation write when the lookup is already revoked", function()
+    local s, ok, err = open_session()
+    assert.is_true(ok)
+    assert.is_nil(err)
+
+    local other, ook, oerr = open_session()
+    assert.is_true(ook)
+    assert.is_nil(oerr)
+    assert.equals(1, get_count)
+
+    session.__set_ngx_header(cookies)
+    ok, err = s:destroy()
+    assert.is_true(ok)
+    assert.is_nil(err)
+    assert.equals(1, set_count)
+
+    session.__set_ngx_header(cookies)
+    ook, oerr = other:destroy()
+    assert.is_true(ook)
+    assert.is_nil(oerr)
+    assert.equals(1, get_count)
+    assert.equals(1, set_count)
+  end)
+
+  it("caches a failed revocation write for later lookups", function()
+    get_count = 0
+    set_count = 0
+    store = {
+      get = function()
+        get_count = get_count + 1
+        return nil
+      end,
+      set = function()
+        set_count = set_count + 1
+        return nil, "connection refused"
+      end,
+    }
+
+    session.init({
+      cookie_name = cookie_name,
+      storage = "cookie",
+      revocation = store,
+      revocation_fail_mode = "closed",
+      revocation_error_cache_ttl = 5,
+    })
+
+    local s, ok, err = open_session()
+    assert.is_true(ok)
+    assert.is_nil(err)
+
+    session.__set_ngx_header(cookies)
+    ok, err = s:destroy()
+    assert.is_nil(ok)
+    assert.matches("unable to mark session revoked", err)
+    assert.equals(1, set_count)
+    -- the cookie is cleared and the session closed anyway
+    assert.is_true(s:is_closed())
+
+    -- the cookie is checked from the cached error
+    local reopened
+    reopened, ok, err = open_session()
+    assert.is_nil(ok)
+    assert.matches("unable to check session revocation", err)
+    assert.equals(1, get_count)
+    reopened:close()
+  end)
+end)
+
+
+describe("Revocation tests 1 session: revocation cache", function()
+  local cookie_name = "cache_cookie"
+
+  -- a fresh module, so that the worker-local cache starts empty
+  local function load_session()
+    package.loaded["resty.session"] = nil
+    return require "resty.session"
+  end
+
+  -- a revocation storage that is down for reads
+  local failing_revocation = {
+    get = function() return nil, "revocation storage down" end,
+    set = function() return true end,
+  }
+
+  local function create_session(s, configuration)
+    local cookies = {}
+    s.__set_ngx_header(cookies)
+    local instance = s.new(configuration)
+    instance:set("test_key", "test_data")
+    assert(instance:save())
+    return extract_cookie(cookie_name, cookies["Set-Cookie"])
+  end
+
+  local function open_session(s, session_cookie, configuration)
+    s.__set_ngx_var({
+      ["cookie_" .. cookie_name] = session_cookie,
+    })
+    return s.new(configuration):open()
+  end
+
+  it("works with only the error cache enabled", function()
+    local s = load_session()
+    s.init({
+      cookie_name = cookie_name,
+      storage = "cookie",
+      revocation = "shm",
+      shm = storage_configs.shm,
+      revocation_cache_ttl = 0,
+      revocation_error_cache_ttl = 5,
+    })
+
+    local session_cookie = create_session(s)
+    local ok, err = open_session(s, session_cookie)
+    assert.is_nil(err)
+    assert.is_true(ok)
+  end)
+
+  it("does not use an error cached in open fail mode in closed fail mode", function()
+    local s = load_session()
+    s.init({
+      cookie_name = cookie_name,
+      storage = "cookie",
+      revocation = failing_revocation,
+    })
+
+    local session_cookie = create_session(s)
+
+    -- open fail mode caches the error as not revoked
+    local ok, err = open_session(s, session_cookie, { revocation_fail_mode = "open" })
+    assert.is_nil(err)
+    assert.is_true(ok)
+
+    ok, err = open_session(s, session_cookie, { revocation_fail_mode = "closed" })
+    assert.is_nil(ok)
+    assert.equals("unable to check session revocation (revocation storage down)", err)
+  end)
+
+  -- a revocation storage that counts its reads, and can be taken down
+  local function counting_revocation()
+    local store = { gets = 0, down = false }
+    store.get = function()
+      store.gets = store.gets + 1
+      if store.down then
+        return nil, "revocation storage down"
+      end
+    end
+    store.set = function()
+      return true
+    end
+    return store
+  end
+
+  it("holds revocation_cache_size lookups", function()
+    local s = load_session()
+    local store = counting_revocation()
+    s.init({
+      cookie_name = cookie_name,
+      storage = "cookie",
+      revocation = store,
+      revocation_cache_size = 2,
+    })
+
+    local cookies = { create_session(s), create_session(s), create_session(s) }
+    for _, cookie in ipairs(cookies) do
+      assert.is_true(open_session(s, cookie))
+    end
+    assert.equals(3, store.gets)
+
+    -- the last two are cached, and the first one was evicted
+    assert.is_true(open_session(s, cookies[3]))
+    assert.is_true(open_session(s, cookies[2]))
+    assert.equals(3, store.gets)
+    assert.is_true(open_session(s, cookies[1]))
+    assert.equals(4, store.gets)
+  end)
+
+  it("keeps the cached lookups when the errors of an outage fill the error cache", function()
+    local s = load_session()
+    local store = counting_revocation()
+    s.init({
+      cookie_name = cookie_name,
+      storage = "cookie",
+      revocation = store,
+      revocation_fail_mode = "closed",
+      revocation_cache_size = 2,
+    })
+
+    local cached = { create_session(s), create_session(s) }
+    for _, cookie in ipairs(cached) do
+      assert.is_true(open_session(s, cookie))
+    end
+
+    store.down = true
+    for _ = 1, 3 do
+      local ok, err = open_session(s, create_session(s))
+      assert.is_nil(ok)
+      assert.equals("unable to check session revocation (revocation storage down)", err)
+    end
+
+    -- still opened from the cache while the storage is down
+    local gets = store.gets
+    for _, cookie in ipairs(cached) do
+      assert.is_true(open_session(s, cookie))
+    end
+    assert.equals(gets, store.gets)
+  end)
+
+  it("validates revocation_cache_size", function()
+    local s = load_session()
+    for _, size in ipairs({ 0, 1.5, "1024" }) do
+      assert.error_matches(function()
+        s.init({ revocation_cache_size = size })
+      end, "invalid revocation cache size", 1, true)
+    end
+  end)
+end)

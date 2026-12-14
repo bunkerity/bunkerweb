@@ -1,6 +1,6 @@
 --- a/lib/resty/rediscluster.lua
 +++ b/lib/resty/rediscluster.lua
-@@ -164,7 +164,33 @@
+@@ -212,7 +212,33 @@
  -- Connect to a node with the pool name for that node. Copy the caller options, because
  -- `sock:connect` yields for a new connection: another coroutine can read the caller
  -- table while this call waits.
@@ -34,7 +34,7 @@
      local connect_opts = new_tab(0, 8)
      local opts = config.connect_opts
      if opts then
-@@ -173,13 +199,19 @@
+@@ -221,13 +247,19 @@
          end
      end
  
@@ -56,7 +56,7 @@
  end
  
  
-@@ -393,10 +425,13 @@
+@@ -441,10 +473,13 @@
              if is_master then
                  -- 172.26.0.21:6379
                  local ip_port_str = split(node_info[2], "@")[1]
@@ -73,7 +73,7 @@
                  })
              end
          end
-@@ -515,7 +550,16 @@
+@@ -563,7 +598,16 @@
      -- servers.serv_list is the sum of all sub_range_servers.serv_list
      slot_cache[self.config.name .. "serv_list"] = servers
  
@@ -91,7 +91,7 @@
      redis7_with_host[self.config.name] = cluster_uses_ip
      ask_ip_by_host[self.config.name] = host_ip
  
-@@ -631,7 +675,10 @@
+@@ -708,7 +752,10 @@
              -- for each ip:port pair, we try at least once before check total timeout
              ok, err = connect_with_pool(redis_client, ip, port, self.config)
              if ok then break end
@@ -102,8 +102,8 @@
 +            end
              table_insert(errors, err)
  
-             -- Kong currently does not configure 'max_connection_timeout'
-@@ -645,53 +692,56 @@
+             local total_connection_time_ms = (ngx.now() - start_time) * 1000
+@@ -721,53 +768,56 @@
          end
  
          if ok then
@@ -113,7 +113,15 @@
 -                table_insert(errors, auth_err)
 -                return nil, errors
 -            end
--
++            -- BW edit: a connected unhealthy seed must not block healthy seeds.
++            repeat
++                local _, auth_err = check_auth_with_retry(self, redis_client)
++                if auth_err then
++                    redis_client:close()
++                    table_insert(errors, auth_err)
++                    break
++                end
+ 
 -            -- ensure cluster status is ok
 -            local _, status_err = check_status(self, redis_client)
 -            if status_err then
@@ -121,14 +129,27 @@
 -                table_insert(errors, status_err)
 -                return nil, errors
 -            end
--
++                -- ensure cluster status is ok
++                local _, status_err = check_status(self, redis_client)
++                if status_err then
++                    redis_client:close()
++                    table_insert(errors, status_err)
++                    break
++                end
+ 
 -            local _, version_err = check_version(self, redis_client)
 -            if version_err then
 -                redis_client:close()
 -                table_insert(errors, version_err)
 -                return nil, errors
 -            end
--
++                local _, version_err = check_version(self, redis_client)
++                if version_err then
++                    redis_client:close()
++                    table_insert(errors, version_err)
++                    break
++                end
+ 
 -            -- cache master nodes before slots
 -            -- give the cluster a chance to spread gossip info
 -            -- todo: will deprecate this by function 'parse_slots()'
@@ -139,45 +160,6 @@
 -                table_insert(errors, masters_err)
 -                return nil, errors
 -            end
--
--            -- cache slots
--            local _, slots_err = parse_slots(self, redis_client)
--            if slots_err then
--                ngx_log(NGX_DEBUG, "failed to initialize slots cache")
--                redis_client:close()
--                table_insert(errors, slots_err)
--                return nil, errors
--            end
--
--            -- only put back to connection pool when there are not errors
--            release_connection(redis_client, config)
--
--            -- refresh of slots and master nodes successful
--            return true, nil
-+            -- BW edit: a connected unhealthy seed must not block healthy seeds.
-+            repeat
-+                local _, auth_err = check_auth_with_retry(self, redis_client)
-+                if auth_err then
-+                    redis_client:close()
-+                    table_insert(errors, auth_err)
-+                    break
-+                end
-+
-+                -- ensure cluster status is ok
-+                local _, status_err = check_status(self, redis_client)
-+                if status_err then
-+                    redis_client:close()
-+                    table_insert(errors, status_err)
-+                    break
-+                end
-+
-+                local _, version_err = check_version(self, redis_client)
-+                if version_err then
-+                    redis_client:close()
-+                    table_insert(errors, version_err)
-+                    break
-+                end
-+
 +                -- cache master nodes before slots
 +                -- give the cluster a chance to spread gossip info
 +                -- todo: will deprecate this by function 'parse_slots()'
@@ -188,7 +170,15 @@
 +                    table_insert(errors, masters_err)
 +                    break
 +                end
-+
+ 
+-            -- cache slots
+-            local _, slots_err = parse_slots(self, redis_client)
+-            if slots_err then
+-                ngx_log(NGX_DEBUG, "failed to initialize slots cache")
+-                redis_client:close()
+-                table_insert(errors, slots_err)
+-                return nil, errors
+-            end
 +                -- cache slots
 +                local _, slots_err = parse_slots(self, redis_client)
 +                if slots_err then
@@ -197,17 +187,21 @@
 +                    table_insert(errors, slots_err)
 +                    break
 +                end
-+
+ 
+-            -- only put back to connection pool when there are not errors
+-            release_connection(redis_client, config)
 +                -- only put back to connection pool when there are not errors
 +                release_connection(redis_client, config)
-+
+ 
+-            -- refresh of slots and master nodes successful
+-            return true, nil
 +                -- refresh of slots and master nodes successful
 +                return true, nil
 +            until true
          end
      end
  
-@@ -764,7 +814,8 @@
+@@ -843,7 +893,8 @@
  
  function _M.refresh_slots(self)
      local lock, err, elapsed
@@ -217,7 +211,7 @@
      if not lock then
          ngx_log(NGX_ERR, "failed to create lock in refreshing slot cache: ", err)
          return nil, err
-@@ -773,6 +824,9 @@
+@@ -852,6 +903,9 @@
      local refresh_lock_key = (self.config.refresh_lock_key or DEFAULT_REFRESH_DICT_NAME) .. worker_key()
      elapsed, err = lock:lock(refresh_lock_key)
      if not elapsed then
@@ -227,7 +221,7 @@
          ngx_log(NGX_ERR, "failed to acquire the lock in refreshing slot cache: ", err)
          return nil,  err
      end
-@@ -792,7 +846,9 @@
+@@ -878,7 +932,9 @@
      end
  
      local lock, elapsed, err, err_msg
@@ -238,7 +232,7 @@
      if not lock then
          err_msg = "failed to create lock in initializing slot cache: " .. tostring(err)
          ngx_log(NGX_ERR, err_msg)
-@@ -951,25 +1007,16 @@
+@@ -1037,25 +1093,16 @@
  end
  
  
@@ -266,7 +260,7 @@
                  end
              end
          end
-@@ -1051,7 +1098,7 @@
+@@ -1137,7 +1184,7 @@
          slots = nil -- luacheck: ignore
  
          local ip, port, slave, err
@@ -275,7 +269,7 @@
  
          local redis_client = redis:new()
          redis_client:set_timeouts(config.connect_timeout or DEFAULT_CONNECTION_TIMEOUT,
-@@ -1082,8 +1129,10 @@
+@@ -1168,8 +1215,10 @@
                      return nil, err
                  end
  
@@ -287,7 +281,7 @@
              end
          end
  
-@@ -1129,8 +1178,8 @@
+@@ -1215,8 +1264,8 @@
                      target_ip = nil
                      target_port = nil
                      asking = false
@@ -298,7 +292,7 @@
                          ngx_log(NGX_DEBUG, "nested moved redirection detected, refreshing slots ...")
                      end
                      redis_client:close()
-@@ -1177,9 +1226,12 @@
+@@ -1263,9 +1312,12 @@
          else
              --There might be node fail, we should also refresh slot cache
              self:refresh_slots()
@@ -314,7 +308,7 @@
              end
          end
      end
-@@ -1436,10 +1488,45 @@
+@@ -1919,11 +1971,46 @@
  end
  
  
@@ -335,7 +329,7 @@
      self._reqs = nil
  end
  
-+
+ 
 +-- BW edit: permit multi-key EVAL only when every key hashes to one slot.
 +local function eval_route_key(keys_num, ...)
 +    if type(keys_num) ~= "number" or keys_num < 0 or keys_num % 1 ~= 0 then
@@ -357,10 +351,11 @@
 +    return first
 +end
 +_M.eval_route_key = eval_route_key
- 
- local function _do_eval_cmd(self, cmd, ...)
- --[[
-@@ -1447,15 +1534,10 @@
++
+ --- Scan every master of the cluster.
+ -- Pass the same options on every call, as with the Redis SCAN command. The
+ -- result has the same shape as the single-node `scan`: `{ cursor, keys }`.
+@@ -2059,15 +2146,10 @@
  eval(script, 1, key, arg1, arg2 ...)
  eval(script, 0, arg1, arg2 ...)
  ]]
@@ -371,12 +366,11 @@
 -    end
 -    if keys_num > 1 then
 -        return nil, "Cannot execute eval with more than one keys for redis cluster"
--    end
--    local key = args[3] or "no_key"
 +    local key, err = eval_route_key(select(2, ...), select(3, ...))
 +    if not key then
 +        return nil, err
-+    end
+     end
+-    local key = args[3] or "no_key"
      return _do_cmd(self, cmd, key, ...)
  end
- -- dynamic cmd
+ 

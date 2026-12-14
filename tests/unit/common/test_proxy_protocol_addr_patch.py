@@ -25,6 +25,7 @@ def _run(command, cwd, **kwargs):
 @pytest.fixture
 def source_tree(tmp_path):
     shutil.copytree(DEPS / "misc", tmp_path / "src/deps/misc")
+    shutil.copy2(DEPS / "apply_patch.sh", tmp_path / "src/deps/apply_patch.sh")
     for target, patch in PATCHES:
         source = tmp_path / target
         source.parent.mkdir(parents=True)

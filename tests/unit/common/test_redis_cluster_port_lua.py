@@ -112,6 +112,7 @@ ngx = {null = {}}
 local NGX_NOTICE, NGX_ERR, NGX_DEBUG = 1, 2, 3
 local ngx_log = function() end
 local redis_slot = function() return 1 end
+local normalize_key = function(key) return key end
 local generate_magic_seed = function() return 1 end
 local redis7_with_host = {bw = false}
 local slot_cache = {bw = {[1] = {serv_list = {{ip = "old", port = 7000}}}}}

@@ -15,6 +15,7 @@ local get_name = utils.get_name
 
 
 local setmetatable = setmetatable
+local tonumber = tonumber
 local error = error
 local pairs = pairs
 local null = ngx.null
@@ -76,9 +77,13 @@ local function SET(self, dshmc, name, key, value, ttl, current_time, old_key, st
     return nil, err
   end
 
-  local old_name = old_key and get_name(self, name, old_key)
-  if old_name then
-    dshmc:touch(old_name, stale_ttl)
+  if old_key then
+    -- dshm cannot tell the remaining ttl of the old session, so it is touched
+    -- only once, so that saving the old session again does not extend it
+    local count = dshmc:incr(get_name(self, name, old_key, "stale"), 1, 0, stale_ttl)
+    if count and tonumber(count) == 1 then
+      dshmc:touch(get_name(self, name, old_key), stale_ttl)
+    end
   end
 
   if metadata then
@@ -99,6 +104,61 @@ local function SET(self, dshmc, name, key, value, ttl, current_time, old_key, st
 end
 
 
+-- dshm has no add command, so the first caller to increment
+-- a claim counter for the key is the one that adds it
+local function get_claim_name(self, name, key)
+  return get_name(self, name, key, "claim")
+end
+
+
+local function ADD(self, dshmc, name, key, value, ttl)
+  local claim_name = get_claim_name(self, name, key)
+  local count, err = dshmc:incr(claim_name, 1, 0, ttl)
+  if not count then
+    return nil, err
+  end
+
+  if tonumber(count) ~= 1 then
+    return false
+  end
+
+  local key_name = get_name(self, name, key)
+
+  -- a key written with set has no claim counter, so check that the key
+  -- does not exist (a missing key is reported as an error by the client)
+  local res = dshmc:get(key_name)
+  if res and res ~= null then
+    return false
+  end
+
+  local ok, err = dshmc:set(key_name, value, ttl)
+  if not ok then
+    dshmc:delete(claim_name)
+    return nil, err
+  end
+
+  return true
+end
+
+
+-- dshm has no replace command, so this is not atomic: a key deleted between
+-- the get and the set is written again
+local function REPLACE(self, dshmc, name, key, value, ttl)
+  local key_name = get_name(self, name, key)
+  local res = dshmc:get(key_name)
+  if not res or res == null then
+    return false
+  end
+
+  local ok, err = dshmc:set(key_name, value, ttl)
+  if not ok then
+    return nil, err
+  end
+
+  return true
+end
+
+
 local function GET(self, dshmc, name, key)
   local res, err = dshmc:get(get_name(self, name, key))
   if err then
@@ -111,6 +171,7 @@ end
 local function DELETE(self, dshmc, name, key, current_time, metadata)
   local key_name = get_name(self, name, key)
   local ok, err = dshmc:delete(key_name)
+  dshmc:delete(get_claim_name(self, name, key))
 
   if not metadata then
     return ok, err
@@ -200,6 +261,40 @@ end
 -- @treturn string error message
 function metatable:set(...)
   return exec(self, SET, ...)
+end
+
+
+---
+-- Store session data only if the key does not exist.
+--
+-- @function instance:add
+-- @tparam string name cookie name
+-- @tparam string key session key
+-- @tparam string value session value
+-- @tparam number ttl session ttl
+-- @tparam number current_time current time
+-- @treturn true|false|nil `true` when added, `false` when the key already exists
+-- @treturn string error message
+function metatable:add(...)
+  return exec(self, ADD, ...)
+end
+
+
+---
+-- Store session data only if the key exists.
+--
+-- This is not atomic, as dshm has no replace command.
+--
+-- @function instance:replace
+-- @tparam string name cookie name
+-- @tparam string key session key
+-- @tparam string value session value
+-- @tparam number ttl session ttl
+-- @tparam number current_time current time
+-- @treturn true|false|nil `true` when replaced, `false` when the key does not exist
+-- @treturn string error message
+function metatable:replace(...)
+  return exec(self, REPLACE, ...)
 end
 
 

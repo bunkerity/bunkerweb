@@ -20,6 +20,7 @@ local random = math.random
 local error = error
 local pairs = pairs
 local null = ngx.null
+local time = ngx.time
 local log = ngx.log
 local max = math.max
 
@@ -28,7 +29,18 @@ local WARN = ngx.WARN
 
 
 local CLEANUP_PROBABILITY = 0.1 -- 1 / 10
+-- memcached handles expiration times over 30 days as unix timestamps
+local MAX_RELATIVE_TTL = 2592000
 local SESSIONS_BUFFER = buffer.new(128)
+
+
+local function get_exptime(ttl, current_time)
+  if ttl > MAX_RELATIVE_TTL then
+    return (current_time or time()) + ttl
+  end
+
+  return ttl
+end
 
 
 local function cleanup(memc, meta_key, current_time)
@@ -70,19 +82,25 @@ end
 -- TODO possible improvement: when available in the lib, use pipelines
 local function SET(self, memc, name, key, value, ttl, current_time, old_key, stale_ttl, metadata)
   local inferred_key = get_name(self, name, key)
+  local exptime = get_exptime(ttl, current_time)
 
   if not metadata and not old_key then
-    return memc:set(inferred_key, value, ttl)
+    return memc:set(inferred_key, value, exptime)
   end
 
-  local ok, err = memc:set(inferred_key, value, ttl)
+  local ok, err = memc:set(inferred_key, value, exptime)
   if not ok then
     return nil, err
   end
 
-  local old_name = old_key and get_name(self, name, old_key)
-  if old_name then
-    memc:touch(old_name, stale_ttl)
+  if old_key then
+    -- memcached cannot tell the remaining ttl of the old session, so it is touched
+    -- only once, so that saving the old session again does not extend it
+    local stale_exptime = get_exptime(stale_ttl, current_time)
+    local added = memc:add(get_name(self, name, old_key, "stale"), "1", stale_exptime)
+    if added then
+      memc:touch(get_name(self, name, old_key), stale_exptime)
+    end
   end
 
   if not metadata then
@@ -120,6 +138,34 @@ local function SET(self, memc, name, key, value, ttl, current_time, old_key, sta
   end
 
   return true
+end
+
+
+local function ADD(self, memc, name, key, value, ttl, current_time)
+  local ok, err = memc:add(get_name(self, name, key), value, get_exptime(ttl, current_time))
+  if ok then
+    return true
+  end
+
+  if err == "NOT_STORED" then
+    return false
+  end
+
+  return nil, err
+end
+
+
+local function REPLACE(self, memc, name, key, value, ttl, current_time)
+  local ok, err = memc:replace(get_name(self, name, key), value, get_exptime(ttl, current_time))
+  if ok then
+    return true
+  end
+
+  if err == "NOT_STORED" then
+    return false
+  end
+
+  return nil, err
 end
 
 
@@ -242,6 +288,38 @@ end
 -- @treturn string error message
 function metatable:set(...)
   return exec(self, SET, ...)
+end
+
+
+---
+-- Store session data only if the key does not exist.
+--
+-- @function instance:add
+-- @tparam string name cookie name
+-- @tparam string key session key
+-- @tparam string value session value
+-- @tparam number ttl session ttl
+-- @tparam number current_time current time
+-- @treturn true|false|nil `true` when added, `false` when the key already exists
+-- @treturn string error message
+function metatable:add(...)
+  return exec(self, ADD, ...)
+end
+
+
+---
+-- Store session data only if the key exists.
+--
+-- @function instance:replace
+-- @tparam string name cookie name
+-- @tparam string key session key
+-- @tparam string value session value
+-- @tparam number ttl session ttl
+-- @tparam number current_time current time
+-- @treturn true|false|nil `true` when replaced, `false` when the key does not exist
+-- @treturn string error message
+function metatable:replace(...)
+  return exec(self, REPLACE, ...)
 end
 
 

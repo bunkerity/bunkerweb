@@ -1,5 +1,3 @@
---- lib/ngx/ssl.lua.orig
-+++ lib/ngx/ssl.lua
 @@ -28,6 +28,7 @@
  local ngx_lua_ffi_ssl_server_port
  local ngx_lua_ffi_ssl_server_name
@@ -8,7 +6,7 @@
  local ngx_lua_ffi_cert_pem_to_der
  local ngx_lua_ffi_priv_key_pem_to_der
  local ngx_lua_ffi_ssl_get_tls1_version
-@@ -69,6 +70,9 @@
+@@ -75,6 +76,9 @@
      int ngx_http_lua_ffi_ssl_raw_client_addr(ngx_http_request_t *r, char **addr,
          size_t *addrlen, int *addrtype, char **err);
  
@@ -18,7 +16,7 @@
      int ngx_http_lua_ffi_cert_pem_to_der(const unsigned char *pem,
          size_t pem_len, unsigned char *der, char **err);
  
-@@ -131,6 +135,8 @@
+@@ -141,6 +145,8 @@
      ngx_lua_ffi_ssl_server_port = C.ngx_http_lua_ffi_ssl_server_port
      ngx_lua_ffi_ssl_server_name = C.ngx_http_lua_ffi_ssl_server_name
      ngx_lua_ffi_ssl_raw_client_addr = C.ngx_http_lua_ffi_ssl_raw_client_addr
@@ -27,7 +25,7 @@
      ngx_lua_ffi_cert_pem_to_der = C.ngx_http_lua_ffi_cert_pem_to_der
      ngx_lua_ffi_priv_key_pem_to_der = C.ngx_http_lua_ffi_priv_key_pem_to_der
      ngx_lua_ffi_ssl_get_tls1_version = C.ngx_http_lua_ffi_ssl_get_tls1_version
-@@ -415,6 +421,31 @@
+@@ -433,6 +439,31 @@
  end
  
  

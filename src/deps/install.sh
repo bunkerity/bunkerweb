@@ -36,9 +36,16 @@ do_and_check_cmd make install
 echo "ℹ️ Compiling and installing zlib"
 export CHANGE_DIR="/tmp/bunkerweb/deps/src/zlib"
 do_and_check_cmd chmod +x "configure"
+# -Bsymbolic: lua-ffi-zlib loads this copy next to the zlib nginx links. Without it the PLT binds inflateReset2() and
+# friends to that other zlib, whose inflate_state layout can differ (zlib 1.4 added fields), and inflate fails.
+# Appended at configure time, which records LDFLAGS: the build's own flags (relro, now) survive. Scoped to this block.
+ZLIB_LDFLAGS_SET="${LDFLAGS+x}"
+ZLIB_LDFLAGS="${LDFLAGS-}"
+export LDFLAGS="${LDFLAGS:+$LDFLAGS }-Wl,-Bsymbolic"
 do_and_check_cmd ./configure --prefix=/usr/share/bunkerweb/deps --libdir=/usr/share/bunkerweb/deps/lib/lua
 do_and_check_cmd make -j "$NTASK"
 do_and_check_cmd make install
+if [ -n "$ZLIB_LDFLAGS_SET" ] ; then export LDFLAGS="$ZLIB_LDFLAGS" ; else unset LDFLAGS ; fi
 
 # Compiling and installing ModSecurity
 echo "ℹ️ Compiling and installing ModSecurity"
@@ -223,7 +230,12 @@ fi
 # Set CFALGS
 export CFLAGS="$CFLAGS -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=1"
 
-NGINX_SRC_DIR="/tmp/bunkerweb/deps/src/nginx"
+# Fedora 44 stable updates ship 1.30.8, one patch release behind the source-built target (1.30.9).
+# Dynamic modules must be compiled against the matching nginx source tree or nginx refuses to load them.
+case "$OS:$OS_VERSION" in
+	fedora:44) NGINX_SRC_DIR="/tmp/bunkerweb/deps/src/nginx-1.30.8" ;;
+	*) NGINX_SRC_DIR="/tmp/bunkerweb/deps/src/nginx" ;;
+esac
 export CHANGE_DIR="$NGINX_SRC_DIR"
 do_and_check_cmd mv auto/configure ./
 echo '#!/bin/bash' > "${CHANGE_DIR}/configure-fix.sh"
