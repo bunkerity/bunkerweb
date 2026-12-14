@@ -1,0 +1,23 @@
+tests/unit/common/test_badbehavior_status_tokens_lua.py
+  s_b642e2e6ca783f::t_c64494fc1fa0f6 19
+  s_b642e2e6ca783f::t_aabf3ea7610744 23,44
+  s_b642e2e6ca783f::t_59aa3af8883e78 1-18,20-22,24-43,45-91
+src/common/core/badbehavior/badbehavior.lua
+  s_b642e2e6ca783f::t_d1fed4a59b0dd9 70
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "562a82d9af4dc9a6390d1b1ebca6870b9d8f33dc",
+  "prompts": {},
+  "sessions": {
+    "s_b642e2e6ca783f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1eaab-fb2b-75e0-a903-d41582110e3c",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
