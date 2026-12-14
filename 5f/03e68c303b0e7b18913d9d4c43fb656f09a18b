@@ -1,0 +1,50 @@
+src/common/core/inject/confs/server-http/inject.conf
+  s_23a58b2e46d466::t_021d64afb40ad8 2,5
+tests/core/inject.yml
+  s_23a58b2e46d466::t_61eb458e1a9dc7 17-88
+src/common/core/inject/README.zh.md
+  s_23a58b2e46d466::t_61eb458e1a9dc7 10,28
+  s_23a58b2e46d466::t_0b124f79a72fb8 29
+src/common/core/inject/README.es.md
+  s_23a58b2e46d466::t_61eb458e1a9dc7 10,28
+  s_23a58b2e46d466::t_518a04beefd43e 29
+tests/unit/gen/test_inject_escaping.py
+  s_93f7f392b56072::t_eaea508374c8e6 1-23
+src/common/core/antibot/confs/server-http/antibot.conf
+  s_23a58b2e46d466::t_021d64afb40ad8 5-8
+tests/unit/gen/test_errors_injection.py
+  s_93f7f392b56072::t_eaea508374c8e6 1-59
+src/common/core/inject/README.de.md
+  s_23a58b2e46d466::t_61eb458e1a9dc7 10,28
+  s_23a58b2e46d466::t_c2b21da374ff91 29
+src/common/core/inject/README.md
+  s_23a58b2e46d466::t_1c1cdfd5326edd 10,28
+  s_23a58b2e46d466::t_d1da0141b2b013 29
+src/common/core/inject/README.fr.md
+  s_23a58b2e46d466::t_61eb458e1a9dc7 10,26
+  s_23a58b2e46d466::t_0882de28336237 27
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "5f03e68c303b0e7b18913d9d4c43fb656f09a18b",
+  "prompts": {},
+  "sessions": {
+    "s_23a58b2e46d466": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1ea6a-5e63-7fa1-8c37-f59bb58cbdfc",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_93f7f392b56072": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1ea6a-a371-7ed2-b575-c9fb7e7d1fb5",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
