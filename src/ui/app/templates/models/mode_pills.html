@@ -41,6 +41,14 @@
 {% set raw_query = request.args.to_dict() %}
 {% set _raw_set_mode = raw_query.update({"mode": "raw"}) %}
 {% set raw_active = mode == 'raw' %}
+{% set easy_active = mode == 'easy' %}
+{# Easy is the third mode of the SERVICE page only (`easy` is that page's context, see routes/services.py and
+   models/service_easy.py). It navigates like Raw, for the same reason, and `?mode=easy` is what makes the save
+   branch and the pane on screen the same fact. A service without a template step shows it unavailable, with the
+   reason, and `mode=easy` then opens Compose. #}
+{% set easy_pill = pane_blueprint == "services" and easy is defined and easy %}
+{% set easy_query = request.args.to_dict() %}
+{% set _easy_set_mode = easy_query.update({"mode": "easy"}) %}
 <ul class="{{ pill_ul_class }}"{% if not nav_links %} role="tablist"{% endif %}>
     {% if pane_blueprint == "templates" %}
         <li class="{{ pill_first_li_class }}" role="presentation">
@@ -57,10 +65,37 @@
             </button>
         </li>
     {% else %}
+        {% if easy_pill %}
+            <li class="{{ pill_first_li_class }}">
+                {% if easy.available %}
+                    <a class="btn btn-sm rounded-pill nav-link d-flex align-items-center{% if easy_active %} active{% endif %}"
+                       id="svce-pill"
+                       href="?{{ easy_query | urlencode }}"
+                       {% if easy_active %}aria-current="page"{% endif %}>
+                        <i class="bx bx-customize {{ pill_icon_size }}"></i>
+                        &nbsp;
+                        <span class="{{ pill_label_class }}">{{ _("mode.easy") }}</span>
+                    </a>
+                {% else %}
+                    {# Not a link: there is nothing to open. Focusable so the reason can be reached without a mouse. #}
+                    <span class="btn btn-sm rounded-pill nav-link d-flex align-items-center disabled"
+                          id="svce-pill"
+                          role="link"
+                          aria-disabled="true"
+                          tabindex="0"
+                          aria-describedby="svce-reason"
+                          title="{{ _("service.easy.unavailable_" ~ easy.reason) }}">
+                        <i class="bx bx-customize {{ pill_icon_size }}"></i>
+                        &nbsp;
+                        <span class="{{ pill_label_class }}">{{ _("mode.easy") }}</span>
+                    </span>
+                {% endif %}
+            </li>
+        {% endif %}
         <li class="{{ pill_first_li_class }}"{% if not nav_links %} role="presentation"{% endif %}>
-            <a class="btn btn-sm rounded-pill nav-link d-flex align-items-center{% if not raw_active %} active{% endif %}"
+            <a class="btn btn-sm rounded-pill nav-link d-flex align-items-center{% if not raw_active and not easy_active %} active{% endif %}"
                href="?{{ compose_query | urlencode }}"
-               {% if not raw_active %}aria-current="page"{% endif %}>
+               {% if not raw_active and not easy_active %}aria-current="page"{% endif %}>
                 <i class="bx bx-layer {{ pill_icon_size }}"></i>
                 &nbsp;
                 <span class="{{ pill_label_class }}">{{ _("mode.compose") }}</span>

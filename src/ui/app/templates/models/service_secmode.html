@@ -1,0 +1,78 @@
+{# The one-click Detect / Block switch of the service header (design service-config.js `headCard`
+   + `secModeModal`). Included twice by service_settings.html with `secmode_part` = "button"
+   (inside the header actions) and "modal" (after the header card).
+
+   ==================== NO NEW SAVE PATH ====================
+   Confirming does not post a form of its own and does not call the API. The confirm button is a
+   SUBMIT button of the compose form (`form="compose-form"`) that carries the setting itself
+   (`name="SECURITY_MODE" value="detect|block"`): a submit button's name and value join the
+   payload only when IT is the one that submitted, so nothing stale can ride along on a later
+   save and no script has to build an input first. The page therefore saves through
+   `services_service_page` exactly as the Save button does, behind the same configuration token
+   (a stale page is refused with a 409), the same scope and the same `check_variables`.
+
+   SECURITY_MODE is not a shelf key (the `general` plugin is always on, so `shelf_plugin_scope`
+   is empty for it): it is outside the compose scope, so the stored row is restored when the form
+   omits it and the posted value wins when the form carries it -- the arrangement the
+   PLUGINS_ORDER_<PHASE> inputs of the Execution order tab already rely on.
+
+   The page is saved WITH the switch, so any other unsaved edit goes with it; the modal says so.
+
+   Offered only where the switch can work: a compose form exists (`plugins` is not empty), the
+   page is writable (a read-only page gets no button at all), the row is not owned by another method (the shelf's own disabled formula,
+   `is_editable_method(allow_default=True)` unless the service merely inherits it), and the
+   service is not the reserved default server. #}
+{% set secmode_entry = (config | default({})).get("SECURITY_MODE") or {} %}
+{% set secmode_now = (service_header | default({})).get("security_mode") or secmode_entry.get("value") or "block" %}
+{% set secmode_to = "block" if secmode_now == "detect" else "detect" %}
+{% set secmode_ready = service_id and plugins and not default_server and (is_editable_method(secmode_entry.get("method", "default"), allow_default=True) or secmode_entry.get("global")) %}
+{% if service_id and plugins and not default_server and not is_readonly %}
+    {% if secmode_part == "button" %}
+        <button type="button"
+                class="btn {{ 'btn-outline-primary' if secmode_to == 'block' else 'btn-outline-warning' }} svcc-secmode"
+                data-svcc-secmode="{{ secmode_to }}"
+                {% if secmode_ready %}data-bs-toggle="modal" data-bs-target="#modal-svcc-secmode" aria-haspopup="dialog"{% else %}disabled title="{{ _("service.config.secmode.locked") }}"{% endif %}>
+            <i class="bx {{ 'bx-shield-quarter' if secmode_to == 'block' else 'bx-radar' }} me-1"
+               aria-hidden="true"></i>{{ _("service.config.secmode.to_" ~ secmode_to) }}
+        </button>
+    {% elif secmode_ready %}
+        {% from "components/modal.html" import modal %}
+        {% call modal(id="modal-svcc-secmode", title_key="service.config.secmode.title_" ~ secmode_to, title="Change the security mode") %}
+            <div class="modal-body">
+                <p class="svcc-sm-lead">{{ _("service.config.secmode.lead_" ~ secmode_to, service=service_id) }}</p>
+                <ul class="svcc-sm-list">
+                    {% if secmode_to == "detect" %}
+                        <li>
+                            <i class="bx bx-check-shield" aria-hidden="true"></i><span>{{ _("service.config.secmode.detect_inspects") }}</span>
+                        </li>
+                        <li>
+                            <i class="bx bx-right-arrow-circle" aria-hidden="true"></i><span>{{ _("service.config.secmode.detect_passes") }}</span>
+                        </li>
+                        <li>
+                            <i class="bx bx-error" aria-hidden="true"></i><span>{{ _("service.config.secmode.detect_warning") }}</span>
+                        </li>
+                    {% else %}
+                        <li>
+                            <i class="bx bx-block" aria-hidden="true"></i><span>{{ _("service.config.secmode.block_denies") }}</span>
+                        </li>
+                    {% endif %}
+                </ul>
+                <div class="alert alert-info mb-0" role="note">
+                    <i class="bx bx-info-circle me-1" aria-hidden="true"></i>{{ _("service.config.secmode.note_" ~ secmode_to) }}
+                </div>
+            </div>
+            <div class="modal-footer justify-content-center">
+                <button type="button" class="btn btn-outline-secondary me-2" data-bs-dismiss="modal">{{ _("button.cancel") }}</button>
+                <button type="submit"
+                        form="compose-form"
+                        name="SECURITY_MODE"
+                        value="{{ secmode_to }}"
+                        id="svcc-secmode-confirm"
+                        class="btn {{ 'btn-primary' if secmode_to == 'block' else 'btn-warning' }}">
+                    <i class="bx {{ 'bx-shield-quarter' if secmode_to == 'block' else 'bx-radar' }} me-1"
+                       aria-hidden="true"></i>{{ _("service.config.secmode.confirm_" ~ secmode_to) }}
+                </button>
+            </div>
+        {% endcall %}
+    {% endif %}
+{% endif %}

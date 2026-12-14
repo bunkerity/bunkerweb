@@ -2,6 +2,12 @@
    attach actions are wired in service-resources.js. Hidden entirely on the "new"
    page, where no service exists to attach to yet.
 
+   ==================== TWO PARTS, TWO TABS ====================
+   The service page shows the template layers and the attachments on two tabs of
+   Services › Configuration, so it includes this partial twice, with
+   `band_part = "template"` then `band_part = "attachments"`. Left unset (the unit
+   harness renders it that way) both parts render, template first.
+
    ==================== TEMPLATE IS THE ODD FAMILY OUT ====================
    It leads the row because it overrides more effective values than any single resource,
    and it is NOT an API resource: `USE_TEMPLATE` is a plain multisite `text` setting, so
@@ -20,7 +26,8 @@
    repeated name, and this partial's position relative to the compose form is the host page's
    choice -- so the only way to guarantee exactly one value from inside this file is to add
    no named input at all. If the page renders no such input, the picker greys itself rather
-   than silently no-op'ing (see the JS).
+   than silently no-op'ing (see the JS). Its Save button submits the compose form through
+   the `form` attribute: the layers are saved by the same request as every other setting.
 
    ==================== CONFLICTS, SURFACED BEFORE THEY HAPPEN ====================
    `resource_conflicts` (app/models/service_attachments.py:resource_conflict_context) is the
@@ -34,6 +41,7 @@
    costs a round trip and an error flash. The opposite -- inventing a rule -- would block a
    legal attach, so nothing here is a hard-required context variable. #}
 {% if service_id %}
+    {% set part = band_part | default("all") %}
     {% set readonly = is_readonly if is_readonly is defined else readonly | default(false) %}
     {% set conflicts = resource_conflicts | default({}) %}
     {% set service_templates = templates | default({}) %}
@@ -56,220 +64,668 @@
        is_editable_method(app/utils.py:224-237) rejects "default" unless asked, which would lock
        the picker on exactly the services that most need it. #}
     {% set template_locked = readonly or not is_editable_method(template_entry.get("method", "ui"), allow_default=True) %}
-    <div id="service-resources-band" class="card mb-4" data-service-id="{{ service_id }}">
-        <div class="card-body">
-            <div class="d-flex justify-content-between align-items-center mb-3">
-                <h5 class="mb-0">{{ _("service.resources.title") }}</h5>
+    {# Core ids get their catalog name, anything else is de-slugged: the same mapping as the
+       compose pane's picker and the templates gallery. The API's own `name` is a sentence, so it
+       is shown as the layer's description. #}
+    {% set core_template_ids = ["low", "medium", "high", "api", "ui"] %}
+    {% macro layer_title(tpl) -%}
+        {{ _("templates.name." ~ tpl) if tpl in core_template_ids else tpl|replace('-', ' ')|replace('_', ' ')|title }}
+    {%- endmacro %}
+    {% macro layer_desc(tpl) -%}
+        {{ plugin_text((service_templates.get(tpl) or {}).get("plugin_id"), 'templates.' ~ tpl ~ '.name', (service_templates.get(tpl) or {}).get("name") or tpl) }}
+    {%- endmacro %}
+    {% macro layer_count(tpl) -%}
+        {{ ((service_templates.get(tpl) or {}).get("settings") or {}) | length }}
+    {%- endmacro %}
+    {% if part in ("all", "template") %}
+        <div class="card svcc-card resource-family" data-family="template">
+            <div class="svcc-card-hd">
+                <span class="svcc-card-title"><i class="bx bx-layer" aria-hidden="true"></i>{{ _("service.config.template.title") }}</span>
+                <span class="svcc-card-sub">{{ _("service.config.template.sub") }}</span>
+                <span class="badge rounded-pill bg-label-warning d-none ms-auto"
+                      id="service-template-pending"><i class="bx bx-time-five me-1" aria-hidden="true"></i>{{ _("service.resources.template.pending") }}</span>
             </div>
-            <div class="row g-3">
-                <div class="col-12 col-md-6 col-xl resource-family" data-family="template">
-                    <div class="d-flex justify-content-between align-items-center mb-2">
-                        <span class="fw-semibold">{{ _("service.resources.family.template") }}</span>
-                        <span class="badge bg-warning text-dark d-none"
-                              id="service-template-pending"
-                             >{{ _("service.resources.template.pending") }}</span>
+            {% if not template_locked %}
+                <div class="svcc-toolbar">
+                    {# ORDERED LAYER PICKER. Nothing here carries a `name` -- see the header. #}
+                    <div class="input-group input-group-sm svcc-add">
+                        {# `ui` is the internal template the UI writes its own configs under, the
+                           same one the deleted easy pane filtered out of its own picker. A STORED
+                           `ui` layer still renders below (the list comes from the stored value,
+                           not from this catalog), it just cannot be ADDED from here. #}
+                        <select class="form-select"
+                                id="service-template-picker"
+                                aria-label="{{ _("service.resources.template.add_label") }}">
+                            {% for tpl, tpl_data in service_templates.items() if tpl != "ui" %}
+                                <option value="{{ tpl }}"
+                                        data-title="{{ layer_title(tpl) }}"
+                                        data-desc="{{ layer_desc(tpl) }}"
+                                        data-count="{{ layer_count(tpl) }}">{{ layer_title(tpl) }}</option>
+                            {% endfor %}
+                        </select>
+                        <button type="button" class="btn btn-primary" id="service-template-add">
+                            <i class="bx bx-plus me-1" aria-hidden="true"></i>{{ _("service.config.template.add_layer") }}
+                        </button>
                     </div>
-                    {% if template_locked %}
+                    <div class="svcc-toolbar-r">
+                        <button type="button"
+                                class="btn btn-sm btn-light"
+                                data-svcc-undo="template"
+                                disabled>
+                            <i class="bx bx-undo" aria-hidden="true"></i><span class="d-none d-sm-inline">&nbsp;{{ _("button.undo") }}</span>
+                        </button>
+                        <button type="button"
+                                class="btn btn-sm btn-light"
+                                data-svcc-reset="template"
+                                disabled>
+                            <i class="bx bx-reset" aria-hidden="true"></i><span class="d-none d-sm-inline">&nbsp;{{ _("button.reset") }}</span>
+                        </button>
+                        <button type="submit"
+                                form="compose-form"
+                                class="btn btn-sm btn-bw-green"
+                                data-svcc-save="template"
+                                disabled>
+                            <i class="bx bx-save" aria-hidden="true"></i>&nbsp;{{ _("button.save") }}
+                        </button>
+                    </div>
+                </div>
+            {% endif %}
+            <div class="alert alert-warning svcc-alert d-none mb-0"
+                 id="service-template-warning"
+                 role="status"></div>
+            {# The ladder and, beside it, the details panel of one layer (drawn by service-resources.js). #}
+            <div class="svcc-canvas" id="svcc-template-canvas">
+                <div class="svcc-flow">
+                <div class="svcc-terminal">
+                    <span class="svcc-rail"><span class="svcc-dot"></span></span>
+                    <div class="svcc-terminal-card">
+                        <span class="svcc-terminal-ic"><i class="bx bx-cube" aria-hidden="true"></i></span>
+                        <div>
+                            <strong>{{ _("service.config.template.start_title") }}</strong>
+                            <small>{{ _("service.config.template.start_sub") }}</small>
+                        </div>
+                    </div>
+                </div>
+                {% if template_locked %}
+                    <ul class="list-unstyled svcc-ladder mb-0">
                         {% for tpl in service_template_ids %}
-                            <div class="resource-chip d-flex justify-content-between align-items-center border rounded px-2 py-1 mb-1"
-                                 data-family="template">
-                                <span class="text-truncate">{{ plugin_text((service_templates.get(tpl) or {}).get("plugin_id"), 'templates.' ~ tpl ~ '.name', (service_templates.get(tpl) or {}).get("name") or tpl) }}</span>
-                                {% if service_template_ids | length > 1 %}
-                                    <span class="badge bg-secondary ms-2">{{ loop.index }}</span>
-                                {% endif %}
-                            </div>
+                            <li class="resource-chip svcc-node" data-family="template" data-id="{{ tpl }}">
+                                <span class="svcc-rail"><span class="badge bg-secondary layer-position">{{ loop.index }}</span></span>
+                                <div class="svcc-node-card">
+                                    <div class="svcc-node-head">
+                                        <i class="bx bx-layer svcc-node-ic" aria-hidden="true"></i>
+                                        <span class="svcc-node-name">{{ layer_title(tpl) }}</span>
+                                    </div>
+                                    <p class="svcc-node-sum">{{ layer_desc(tpl) }}</p>
+                                </div>
+                            </li>
                         {% endfor %}
-                        {% if not service_template_ids %}
-                            <div class="text-muted small">{{ _("service.resources.none") }}</div>
-                        {% endif %}
-                    {% else %}
-                        {# ORDERED LAYER PICKER. Nothing here carries a `name` -- see the header:
-                           the ONE input[name="USE_TEMPLATE"] the page emits is the compose
-                           shelf's, and service-resources.js writes the space-joined list into it.
-                           The server still renders the stored order below, so with JS broken the
-                           hidden input keeps the stored value verbatim and NO layer is dropped.
-
-                           `data-current` is the stored value, so the JS can tell a real change
-                           from an edit that lands back on it. `data-overlaps` is the symmetric
-                           pair-overlap matrix (routes/services.py:template_overlaps) the JS uses
-                           to warn that a layer will be partly overridden by a later one -- before
-                           the save, not after it. #}
-                        <div id="service-template-layers"
-                             data-current="{{ service_template }}"
-                             {# SINGLE-quoted, and it must stay that way: Jinja's `tojson` escapes
-                                `<>&'` but NOT `"`, because it is designed for exactly this
-                                single-quoted-attribute placement. In a double-quoted attribute the
-                                first `"` of the JSON closes it, the browser parses `data-overlaps`
-                                as `{`, JSON.parse throws, service-resources.js swallows it, and the
-                                whole overlap preview silently never renders. #}
-                             data-overlaps='{{ (template_overlaps | default({})) | tojson }}'>
-                            {# Rendered SERVER-SIDE in stored order, then taken over by the JS.
-                               With JS broken the chips still show the real layers and the hidden
-                               input still holds the stored value verbatim, so nothing is lost and
-                               nothing is silently dropped -- the buttons simply do nothing. #}
-                            <ul class="list-unstyled mb-2" id="service-template-layer-list">
-                                {% for tpl in service_template_ids %}
-                                    <li class="resource-chip d-flex justify-content-between align-items-center border rounded px-2 py-1 mb-1"
-                                        data-id="{{ tpl }}">
-                                        <span class="text-truncate">{{ plugin_text((service_templates.get(tpl) or {}).get("plugin_id"), 'templates.' ~ tpl ~ '.name', (service_templates.get(tpl) or {}).get("name") or tpl) }}</span>
-                                        <span class="d-flex align-items-center gap-1 ms-2">
-                                            <span class="badge bg-secondary layer-position">{{ loop.index }}</span>
-                                            <button type="button"
-                                                    class="btn btn-sm btn-link p-0 layer-up"
-                                                    aria-label="{{ _("service.resources.template.move_up") }}"
-                                                    {% if loop.first %}disabled{% endif %}>
-                                                <i class="bx bx-up-arrow-alt" aria-hidden="true"></i>
-                                            </button>
-                                            <button type="button"
-                                                    class="btn btn-sm btn-link p-0 layer-down"
-                                                    aria-label="{{ _("service.resources.template.move_down") }}"
-                                                    {% if loop.last %}disabled{% endif %}>
-                                                <i class="bx bx-down-arrow-alt" aria-hidden="true"></i>
-                                            </button>
-                                            <button type="button"
-                                                    class="btn btn-sm btn-link p-0 text-danger layer-remove"
-                                                    aria-label="{{ _("service.resources.template.remove") }}">
-                                                <i class="bx bx-x" aria-hidden="true"></i>
-                                            </button>
-                                        </span>
-                                    </li>
-                                {% endfor %}
-                            </ul>
-                            <div class="text-muted small mb-2 {% if service_template_ids %}d-none{% endif %}"
-                                 id="service-template-empty"
-                                >{{ _("service.resources.none") }}</div>
-                            <div class="input-group input-group-sm">
-                                {# `ui` is the internal template the UI writes its own configs
-                                   under, the same one the deleted easy pane filtered out of its
-                                   own picker. A STORED `ui` layer still renders as a chip above
-                                   (the list comes from the stored value, not from this catalog),
-                                   it just cannot be ADDED from here. #}
-                                <select class="form-select"
-                                        id="service-template-picker"
-                                        aria-label="{{ _("service.resources.template.add_label") }}">
-                                    {% for tpl, tpl_data in service_templates.items() if tpl != "ui" %}
-                                        <option value="{{ tpl }}">{{ plugin_text(tpl_data.get("plugin_id"), 'templates.' ~ tpl ~ '.name', tpl_data.get("name") or tpl) }}</option>
-                                    {% endfor %}
-                                </select>
-                                <button type="button"
-                                        class="btn btn-outline-secondary"
-                                        id="service-template-add"
-                                       >{{ _("service.resources.template.add") }}</button>
+                    </ul>
+                    {% if not service_template_ids %}
+                        <div class="svcc-empty">
+                            <span class="svcc-rail"></span>
+                            <div class="svcc-empty-card">
+                                <i class="bx bx-layer" aria-hidden="true"></i>
+                                <strong>{{ _("service.config.template.empty_title") }}</strong>
+                                <small>{{ _("service.config.template.empty_locked") }}</small>
                             </div>
                         </div>
                     {% endif %}
-                    <div class="form-text small"
-                         id="service-template-note"
-                        >
-                        {{ _("service.resources.template.note") }}
-                    </div>
-                    <div class="alert alert-warning py-1 px-2 mt-2 mb-0 small d-none"
-                         id="service-template-warning"
-                         role="alert"></div>
-                </div>
-                {% for family, entry in attachments.items() %}
-                    <div class="col-12 col-md-6 col-xl resource-family" data-family="{{ family }}">
-                        <div class="d-flex justify-content-between align-items-center mb-2">
-                            <span class="fw-semibold"
-                                  >{{ _("service.resources.family." ~ family) }}</span>
-                            {% if not readonly %}
-                                <button type="button"
-                                        class="btn btn-sm btn-outline-primary attach-resource"
-                                        data-family="{{ family }}"
-                                       >{{ _("service.resources.attach") }}</button>
-                            {% endif %}
-                        </div>
-                        {% if entry.error %}
-                            <div class="alert alert-warning py-1 px-2 mb-0 small"
-                                >{{ _("service.resources.unavailable") }}</div>
-                        {% elif not entry["items"] %}
-                            <div class="text-muted small"
-                                >{{ _("service.resources.none") }}</div>
-                        {% else %}
-                            {% for row in entry["items"] %}
-                                {% if family == 'upstream' %}
-                                    {# An upstream row nests its per-service attachments under "services"
-                                       -- a pool attached at both /api and /admin must render two chips,
-                                       one per path, so detaching one leaves the other alone. #}
-                                    {% for att in row.get("services", []) if att.service_id == service_id %}
-                                        <div class="resource-chip d-flex justify-content-between align-items-center border rounded px-2 py-1 mb-1"
-                                             data-family="{{ family }}"
-                                             data-resource-id="{{ row.id }}"
-                                             data-match-path="{{ att.match_path }}">
-                                            <span class="text-truncate">{{ row.get("name") or row.id }} <code>{{ att.match_path }}</code></span>
-                                            {% if not readonly %}
+                {% else %}
+                    {# `data-current` is the stored value, so the JS can tell a real change from an
+                       edit that lands back on it. `data-overlaps` is the symmetric pair-overlap
+                       matrix (routes/services.py:template_overlaps) the JS uses to warn that a layer
+                       will be partly overridden by a later one -- before the save, not after it. #}
+                    <div id="service-template-layers"
+                         data-current="{{ service_template }}"
+                         {# SINGLE-quoted, and it must stay that way: Jinja's `tojson` escapes
+                            `<>&'` but NOT `"`, because it is designed for exactly this
+                            single-quoted-attribute placement. In a double-quoted attribute the
+                            first `"` of the JSON closes it, the browser parses `data-overlaps`
+                            as `{`, JSON.parse throws, service-resources.js swallows it, and the
+                            whole overlap preview silently never renders. #}
+                         data-overlaps='{{ (template_overlaps | default({})) | tojson }}'>
+                        {# Rendered SERVER-SIDE in stored order, then taken over by the JS. With
+                           JS broken the rows still show the real layers and the hidden input
+                           still holds the stored value verbatim, so nothing is lost and nothing
+                           is silently dropped -- the buttons simply do nothing. #}
+                        <ul class="list-unstyled svcc-ladder mb-0" id="service-template-layer-list">
+                            {% for tpl in service_template_ids %}
+                                <li class="resource-chip svcc-node"
+                                    data-id="{{ tpl }}"
+                                    data-title="{{ layer_title(tpl) }}"
+                                    data-desc="{{ layer_desc(tpl) }}"
+                                    data-count="{{ layer_count(tpl) }}">
+                                    <span class="svcc-rail"><span class="badge bg-secondary layer-position">{{ loop.index }}</span></span>
+                                    <div class="svcc-node-card">
+                                        <div class="svcc-node-head">
+                                            <span class="svcc-grip" data-svcc-grip aria-hidden="true"><i class="bx bx-grid-vertical"></i></span>
+                                            <i class="bx bx-layer svcc-node-ic" aria-hidden="true"></i>
+                                            <span class="svcc-node-name">{{ layer_title(tpl) }}</span>
+                                            <span class="svcc-node-tools">
                                                 <button type="button"
-                                                        class="btn btn-sm btn-link text-danger p-0 detach-resource"
-                                                        data-family="{{ family }}"
-                                                        data-resource-id="{{ row.id }}"
-                                                        aria-label="{{ _("service.resources.detach") }}">
-                                                    <span aria-hidden="true">&times;</span>
+                                                        class="btn btn-sm btn-icon layer-details"
+                                                        aria-expanded="false"
+                                                        aria-controls="svcc-template-drawer"
+                                                        aria-label="{{ _("service.config.drawer.details", name=layer_title(tpl)) }}">
+                                                    <i class="bx bx-list-check" aria-hidden="true"></i>
                                                 </button>
-                                            {% endif %}
+                                                <button type="button"
+                                                        class="btn btn-sm btn-icon layer-up"
+                                                        aria-label="{{ _("service.resources.template.move_up") }}"
+                                                        {% if loop.first %}disabled{% endif %}>
+                                                    <i class="bx bx-up-arrow-alt" aria-hidden="true"></i>
+                                                </button>
+                                                <button type="button"
+                                                        class="btn btn-sm btn-icon layer-down"
+                                                        aria-label="{{ _("service.resources.template.move_down") }}"
+                                                        {% if loop.last %}disabled{% endif %}>
+                                                    <i class="bx bx-down-arrow-alt" aria-hidden="true"></i>
+                                                </button>
+                                                <button type="button"
+                                                        class="btn btn-sm btn-icon text-danger layer-remove"
+                                                        aria-label="{{ _("service.resources.template.remove") }}">
+                                                    <i class="bx bx-trash" aria-hidden="true"></i>
+                                                </button>
+                                            </span>
                                         </div>
-                                    {% endfor %}
-                                {% else %}
-                                    <div class="resource-chip d-flex justify-content-between align-items-center border rounded px-2 py-1 mb-1"
-                                         data-family="{{ family }}"
-                                         data-resource-id="{{ row.id }}">
-                                        <span class="text-truncate">{{ row.get("name") or row.get("common_name") or row.get("to_url") or row.id }}</span>
-                                        {% if not readonly %}
-                                            <button type="button"
-                                                    class="btn btn-sm btn-link text-danger p-0 detach-resource"
-                                                    data-family="{{ family }}"
-                                                    data-resource-id="{{ row.id }}"
-                                                    aria-label="{{ _("service.resources.detach") }}">
-                                                <span aria-hidden="true">&times;</span>
-                                            </button>
-                                        {% endif %}
+                                        <p class="svcc-node-sum">{{ layer_desc(tpl) }}</p>
+                                        <div class="svcc-node-foot">
+                                            <span class="tag-chip">{{ _("service.config.template.settings_count", count=layer_count(tpl)) }}</span>
+                                        </div>
                                     </div>
-                                {% endif %}
+                                </li>
                             {% endfor %}
-                        {% endif %}
+                        </ul>
+                        <div class="svcc-empty {% if service_template_ids %}d-none{% endif %}"
+                             id="service-template-empty">
+                            <span class="svcc-rail"></span>
+                            <div class="svcc-empty-card">
+                                <i class="bx bx-layer" aria-hidden="true"></i>
+                                <strong>{{ _("service.config.template.empty_title") }}</strong>
+                                <small>{{ _("service.config.template.empty_text") }}</small>
+                            </div>
+                        </div>
                     </div>
-                {% endfor %}
+                {% endif %}
+                <div class="svcc-terminal is-end">
+                    <span class="svcc-rail"><span class="svcc-dot"></span></span>
+                    <div class="svcc-terminal-card">
+                        <span class="svcc-terminal-ic"><i class="bx bx-user-check" aria-hidden="true"></i></span>
+                        <div>
+                            <strong>{{ _("service.config.template.end_title") }}</strong>
+                            <small>{{ _("service.config.template.end_sub") }}</small>
+                        </div>
+                    </div>
+                </div>
+                </div>
+                <aside class="svcc-drawer"
+                       id="svcc-template-drawer"
+                       role="region"
+                       aria-label="{{ _("service.config.drawer.region") }}"
+                       tabindex="-1"
+                       hidden></aside>
+            </div>
+            <div class="svcc-legend" id="service-template-note">
+                <span><i class="bx bx-down-arrow-alt" aria-hidden="true"></i>{{ _("service.config.template.legend_order") }}</span>
+                <span><i class="bx bx-layer-minus" aria-hidden="true"></i>{{ _("service.config.template.legend_override") }}</span>
+                <span><i class="bx bx-info-circle" aria-hidden="true"></i>{{ _("service.resources.template.note") }}</span>
             </div>
         </div>
-    </div>
-    <div class="modal fade" id="attach-resource-modal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog">
-            <form method="POST"
-                  action="{{ url_for('services.services_resource_attach', service=service_id) }}"
-                  class="modal-content">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <input type="hidden" name="family" id="attach-family">
-                <div class="modal-header">
-                    <h5 class="modal-title">{{ _("service.resources.attach") }}</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+    {% endif %}
+    {% if part in ("all", "attachments") %}
+        {% set att_meta = {
+            "upstream": {"icon": "bx-share-alt", "endpoint": "upstreams.upstreams_page"},
+            "redirect": {"icon": "bx-directions", "endpoint": "redirects.redirects_page"},
+            "certificate": {"icon": "bx-certification", "endpoint": "certificates.certificates_page"},
+            "workflow": {"icon": "bx-git-commit", "endpoint": "workflows.workflows_page"},
+            "all": {"icon": "bx-link"},
+            "plugin": {"icon": "bx-plug"},
+        } %}
+        {# Upstreams first, as in the design; the dict keeps any family it does not know. #}
+        {% set att_order = ["upstream", "redirect", "certificate", "workflow"] %}
+        {% set families = (att_order | select("in", attachments) | list) + (attachments | reject("in", att_order) | list) %}
+        {# Every attached resource as one flat row, for the All view. The same facts the family tables show,
+           spelled once more as "type, resource, details" with the same Detach button (same class and data
+           attributes, so the same handler detaches it). A family whose read failed adds none. #}
+        {% set all_rows = namespace(rows=[]) %}
+        {% for family in families if not attachments[family].error %}
+            {% for row in attachments[family]["items"] %}
+                {% if family == 'upstream' %}
+                    {% for att in row.get("services", []) if att.service_id == service_id %}
+                        {% set all_rows.rows = all_rows.rows + [{"family": family, "id": row.id, "name": row.get("name") or row.id, "path": att.match_path, "detail": att.match_path or "/", "code": true}] %}
+                    {% endfor %}
+                {% elif family == 'redirect' %}
+                    {% set all_rows.rows = all_rows.rows + [{"family": family, "id": row.id, "name": row.get("name") or row.id, "path": "", "detail": (row.get("status_code") or "—") ~ " · " ~ (row.get("from_path") or "/") ~ " → " ~ (row.get("to_url") or "—"), "code": true}] %}
+                {% elif family == 'certificate' %}
+                    {% set all_rows.rows = all_rows.rows + [{"family": family, "id": row.id, "name": row.get("name") or row.get("common_name") or row.id, "path": "", "detail": (row.get("source") or "—") ~ " · " ~ _("service.config.attach.expires_on", date=((row.get("valid_to") or "")[:10] or "—")), "code": false}] %}
+                {% else %}
+                    {% set all_rows.rows = all_rows.rows + [{"family": family, "id": row.id, "name": row.get("name") or row.get("common_name") or row.get("to_url") or row.id, "path": "", "detail": "#" ~ loop.index ~ " · " ~ _("service.config.attach.rules_count", count=row.get("rules_count", "—")), "code": false}] %}
+                {% endif %}
+            {% endfor %}
+        {% endfor %}
+        <div id="service-resources-band"
+             class="svcc-attach"
+             data-service-id="{{ service_id }}"
+             data-readonly="{{ 'yes' if readonly else 'no' }}">
+            {# A view switch, not navigation: one view at a time once the JS runs; every one stays visible
+               without it. `all` first, then one per family, then `plugin` -- a plugin is not an API
+               resource: it is attached when it is enabled on this service, and its rows are read off the
+               compose shelf by service-resources.js (the shelf owns that state and its save contract). #}
+            <div class="gc-seg-row svcc-att-bar">
+                <ul class="bw-mode-pills view-switch vs-track vs-flat nav"
+                    role="tablist"
+                    aria-label="{{ _("service.resources.title") }}">
+                    {% for family in ["all"] + families + ["plugin"] %}
+                        <li class="nav-item" role="presentation">
+                            <button type="button"
+                                    class="btn btn-sm rounded-pill nav-link d-flex align-items-center{% if loop.first %} active{% endif %}"
+                                    role="tab"
+                                    id="svcc-att-t-{{ family }}"
+                                    aria-controls="svcc-att-p-{{ family }}"
+                                    aria-selected="{{ 'true' if loop.first else 'false' }}"
+                                    data-svcc-att="{{ family }}">
+                                <i class="bx {{ (att_meta.get(family) or {}).get('icon', 'bx-link') }} bx-xs" aria-hidden="true"></i>
+                                <span>{{ _("service.resources.family." ~ family) }}</span>
+                                {% if family == "all" %}
+                                    <span class="svcc-att-n" data-svcc-count="all">{{ all_rows.rows | length }}</span>
+                                {% elif family == "plugin" %}
+                                    <span class="svcc-att-n" data-svcc-count="plugin">0</span>
+                                {% elif not attachments[family].error %}
+                                    {% if family == 'upstream' %}
+                                        {% set att_count = attachments[family]["items"] | map(attribute="services") | map("selectattr", "service_id", "equalto", service_id) | map("list") | map("length") | sum %}
+                                    {% else %}
+                                        {% set att_count = attachments[family]["items"] | length %}
+                                    {% endif %}
+                                    <span class="svcc-att-n">{{ att_count }}</span>
+                                {% endif %}
+                            </button>
+                        </li>
+                    {% endfor %}
+                </ul>
+                <p class="seg-row-desc">{{ _("service.config.attach.intro", service=service_id) }}</p>
+            </div>
+            <div class="card svcc-att svcc-att-view"
+                 data-view="all"
+                 id="svcc-att-p-all"
+                 role="tabpanel"
+                 aria-labelledby="svcc-att-t-all"
+                 data-svcc-att-panel="all">
+                <div class="svcc-card-hd">
+                    <span class="svcc-card-title"><i class="bx bx-link" aria-hidden="true"></i>{{ _("service.resources.family.all") }}</span>
+                    <span class="svcc-card-sub">{{ _("service.config.attach.sub.all") }}</span>
                 </div>
-                <div class="modal-body">
-                    <select class="form-select mb-3" name="resource_id" id="attach-resource-id" required></select>
-                    <div id="attach-match-path-row" class="mb-3 d-none">
-                        <label for="attach-match-path" class="form-label"
-                              >{{ _("service.resources.match_path") }}</label>
-                        <input type="text" class="form-control" name="match_path" id="attach-match-path" value="/">
+                <div class="svcc-att-empty{% if all_rows.rows %} d-none{% endif %}" data-svcc-all-empty>
+                    <i class="bx bx-unlink" aria-hidden="true"></i>
+                    <strong>{{ _("service.resources.none") }}</strong>
+                    <small>{{ _("service.config.attach.empty.all") }}</small>
+                </div>
+                <div class="table-responsive{% if not all_rows.rows %} d-none{% endif %}" data-svcc-all-table>
+                    <table class="table svcc-att-table mb-0">
+                        <caption class="visually-hidden">{{ _("service.resources.family.all") }}</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">{{ _("table.header.type") }}</th>
+                                <th scope="col">{{ _("service.config.attach.col.resource") }}</th>
+                                <th scope="col">{{ _("service.config.attach.col.details") }}</th>
+                                {% if not readonly %}<th scope="col" class="text-end">{{ _("table.header.actions") }}</th>{% endif %}
+                            </tr>
+                        </thead>
+                        <tbody data-svcc-all-body>
+                            {% for item in all_rows.rows %}
+                                <tr class="resource-chip svcc-att-row svcc-all-row"
+                                    data-family="{{ item.family }}"
+                                    data-resource-id="{{ item.id }}"
+                                    data-match-path="{{ item.path }}">
+                                    <td>
+                                        <span class="svcc-all-type"><i class="bx {{ (att_meta.get(item.family) or {}).get('icon', 'bx-link') }}" aria-hidden="true"></i>{{ _("service.config.attach.kind." ~ item.family) }}</span>
+                                    </td>
+                                    <td class="fw-semibold">
+                                        {% if (att_meta.get(item.family) or {}).get("endpoint") %}
+                                            <a href="{{ url_for(att_meta[item.family].endpoint) }}">{{ item.name }}</a>
+                                        {% else %}
+                                            {{ item.name }}
+                                        {% endif %}
+                                    </td>
+                                    <td class="svcc-all-det">
+                                        {% if item.code %}<code>{{ item.detail }}</code>{% else %}{{ item.detail }}{% endif %}
+                                    </td>
+                                    {% if not readonly %}
+                                        <td class="text-end">
+                                            <button type="button"
+                                                    class="btn btn-sm btn-outline-danger btn-icon detach-resource"
+                                                    data-family="{{ item.family }}"
+                                                    data-resource-id="{{ item.id }}"
+                                                    aria-label="{{ _("service.resources.detach") }}">
+                                                <i class="bx bx-unlink" aria-hidden="true"></i>
+                                            </button>
+                                        </td>
+                                    {% endif %}
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            {% for family in families %}
+                {% set entry = attachments[family] %}
+                <div class="card svcc-att resource-family" data-family="{{ family }}"
+                     id="svcc-att-p-{{ family }}"
+                     role="tabpanel"
+                     aria-labelledby="svcc-att-t-{{ family }}"
+                     data-svcc-att-panel="{{ family }}">
+                    <div class="svcc-card-hd">
+                        <span class="svcc-card-title"><i class="bx {{ (att_meta.get(family) or {}).get('icon', 'bx-link') }}" aria-hidden="true"></i>{{ _("service.resources.family." ~ family) }}</span>
+                        <span class="svcc-card-sub">{{ _("service.config.attach.sub." ~ family) }}</span>
+                        <span class="svcc-toolbar-r ms-auto">
+                            {% if (att_meta.get(family) or {}).get("endpoint") %}
+                                <a class="btn btn-sm btn-light"
+                                   href="{{ url_for(att_meta[family].endpoint) }}">
+                                    <i class="bx bx-link-external" aria-hidden="true"></i><span class="d-none d-sm-inline">&nbsp;{{ _("service.resources.family." ~ family) }}</span>
+                                </a>
+                            {% endif %}
+                            {% if not readonly %}
+                                <button type="button"
+                                        class="btn btn-sm btn-primary attach-resource"
+                                        data-family="{{ family }}"
+                                       ><i class="bx bx-link me-1" aria-hidden="true"></i>{{ _("service.resources.attach") }}</button>
+                            {% endif %}
+                        </span>
                     </div>
-                    <div id="attach-primary-row" class="form-check d-none">
-                        <input class="form-check-input" type="checkbox" name="primary" value="yes" id="attach-primary">
-                        <label class="form-check-label" for="attach-primary"
-                              >{{ _("service.resources.primary") }}</label>
-                    </div>
-                    {# The API refuses these two; the dialog says so first and disables Attach. #}
-                    <div id="attach-conflict"
-                         class="alert alert-danger py-1 px-2 mt-3 mb-0 small d-none"
-                         role="alert"></div>
-                    {# is_primary is NOT a refusal -- it demotes the current primary and says
-                       nothing. Warn, never block. #}
-                    <div id="attach-primary-warning"
-                         class="alert alert-warning py-1 px-2 mt-3 mb-0 small d-none"
-                         role="alert"></div>
+                    {% if entry.error %}
+                        <div class="alert alert-warning m-3 small"
+                            >{{ _("service.resources.unavailable") }}</div>
+                    {% elif not entry["items"] %}
+                        <div class="svcc-att-empty">
+                            <i class="bx {{ (att_meta.get(family) or {}).get('icon', 'bx-link') }}" aria-hidden="true"></i>
+                            <strong>{{ _("service.resources.none") }}</strong>
+                            <small>{{ _("service.config.attach.empty." ~ family) }}</small>
+                        </div>
+                    {% else %}
+                        {# Redirects are the one family that can grow (a site migration): past eight rows the card
+                           gets a search, a status filter, a selection with a bulk Detach and a pager, all applied
+                           by service-resources.js to the rows below. Without the script every row stays visible. #}
+                        {% set many = family == 'redirect' and (entry["items"] | length) > 8 %}
+                        {% if many %}
+                            <div class="svcc-rd-tools" data-svcc-rd-tools>
+                                <div class="input-group input-group-sm svcc-rd-search">
+                                    <span class="input-group-text"><i class="bx bx-search" aria-hidden="true"></i></span>
+                                    <input type="search"
+                                           class="form-control"
+                                           data-svcc-rd-q
+                                           placeholder="{{ _("service.config.attach.rd.search") }}"
+                                           aria-label="{{ _("service.config.attach.rd.search") }}"
+                                           autocomplete="off">
+                                </div>
+                                <select class="form-select form-select-sm svcc-rd-code"
+                                        data-svcc-rd-code
+                                        aria-label="{{ _("table.header.status_code") }}">
+                                    <option value="">{{ _("service.config.attach.rd.all_codes") }}</option>
+                                    {% for code in entry["items"] | map(attribute="status_code") | select | map("string") | unique | sort %}
+                                        <option value="{{ code }}">{{ code }}</option>
+                                    {% endfor %}
+                                </select>
+                                {% if not readonly %}
+                                    <button type="button"
+                                            class="btn btn-sm btn-outline-danger ms-auto"
+                                            data-svcc-rd-bulk
+                                            disabled>
+                                        <i class="bx bx-unlink me-1" aria-hidden="true"></i><span data-svcc-rd-bulk-label>{{ _("service.config.attach.rd.detach_selected", count=0) }}</span>
+                                    </button>
+                                {% endif %}
+                            </div>
+                        {% endif %}
+                        <div class="table-responsive">
+                            <table class="table svcc-att-table mb-0">
+                                <caption class="visually-hidden">{{ _("service.resources.family." ~ family) }}</caption>
+                                <thead>
+                                    <tr>
+                                        {% if family == 'upstream' %}
+                                            <th scope="col">{{ _("service.resources.match_path") }}</th>
+                                            <th scope="col">{{ _("table.header.name") }}</th>
+                                            <th scope="col">{{ _("table.header.protocol") }}</th>
+                                            <th scope="col">{{ _("service.config.attach.col.servers") }}</th>
+                                        {% elif family == 'redirect' %}
+                                            {% if many and not readonly %}
+                                                <th scope="col" class="svcc-chk">
+                                                    <input type="checkbox"
+                                                           class="form-check-input"
+                                                           data-svcc-rd-all
+                                                           aria-label="{{ _("service.config.attach.rd.select_all") }}">
+                                                </th>
+                                            {% endif %}
+                                            <th scope="col">{{ _("table.header.status_code") }}</th>
+                                            <th scope="col">{{ _("service.config.attach.col.from") }}</th>
+                                            <th scope="col">{{ _("service.config.attach.col.to") }}</th>
+                                            <th scope="col">{{ _("table.header.name") }}</th>
+                                        {% elif family == 'certificate' %}
+                                            <th scope="col">{{ _("table.header.name") }}</th>
+                                            <th scope="col">{{ _("service.config.attach.col.source") }}</th>
+                                            <th scope="col">{{ _("service.config.attach.col.expires") }}</th>
+                                            <th scope="col">{{ _("table.header.status") }}</th>
+                                        {% else %}
+                                            <th scope="col">#</th>
+                                            <th scope="col">{{ _("table.header.name") }}</th>
+                                            <th scope="col">{{ _("service.config.attach.col.rules") }}</th>
+                                        {% endif %}
+                                        {% if not readonly %}<th scope="col" class="text-end">{{ _("table.header.actions") }}</th>{% endif %}
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for row in entry["items"] %}
+                                        {% if family == 'upstream' %}
+                                            {# An upstream row nests its per-service attachments under "services"
+                                               -- a pool attached at both /api and /admin must render two rows,
+                                               one per path, so detaching one leaves the other alone. #}
+                                            {% for att in row.get("services", []) if att.service_id == service_id %}
+                                                <tr class="resource-chip svcc-att-row"
+                                                    data-family="{{ family }}"
+                                                    data-resource-id="{{ row.id }}"
+                                                    data-match-path="{{ att.match_path }}">
+                                                    <td><code>{{ att.match_path or "—" }}</code></td>
+                                                    <td class="fw-semibold">{{ row.get("name") or row.id }}</td>
+                                                    <td>{% if row.get("protocol") %}<span class="tag-chip">{{ row.protocol | upper }}</span>{% else %}—{% endif %}</td>
+                                                    <td>
+                                                        {# The pool's servers (host, weight, role) ride on the chip; the dialog is filled from
+                                                           them by service-resources.js. SINGLE-quoted: `tojson` escapes `<>&'` but not `"`. #}
+                                                        <button type="button"
+                                                                class="tag-chip svcc-servers-chip"
+                                                                data-svcc-servers='{{ (row.get("servers") or []) | tojson }}'
+                                                                data-svcc-pool="{{ row.get("name") or row.id }}"
+                                                                aria-haspopup="dialog">
+                                                            <i class="bx bx-chip me-1" aria-hidden="true"></i>{{ (row.get("servers") or []) | length }}
+                                                        </button>
+                                                    </td>
+                                                    {% if not readonly %}
+                                                        <td class="text-end">
+                                                            <button type="button"
+                                                                    class="btn btn-sm btn-outline-danger btn-icon detach-resource"
+                                                                    data-family="{{ family }}"
+                                                                    data-resource-id="{{ row.id }}"
+                                                                    aria-label="{{ _("service.resources.detach") }}">
+                                                                <i class="bx bx-unlink" aria-hidden="true"></i>
+                                                            </button>
+                                                        </td>
+                                                    {% endif %}
+                                                </tr>
+                                            {% endfor %}
+                                        {% else %}
+                                            <tr class="resource-chip svcc-att-row"
+                                                data-family="{{ family }}"
+                                                data-resource-id="{{ row.id }}"
+                                                {% if many %}data-rd-code="{{ row.get("status_code") or "" }}" data-rd-text="{{ ((row.get("name") or row.id) ~ " " ~ (row.get("from_path") or "/") ~ " " ~ (row.get("to_url") or "")) | lower }}"{% endif %}>
+                                                {% if family == 'redirect' %}
+                                                    {% if many and not readonly %}
+                                                        <td class="svcc-chk">
+                                                            <input type="checkbox"
+                                                                   class="form-check-input"
+                                                                   data-svcc-rd-sel="{{ row.id }}"
+                                                                   aria-label="{{ _("service.config.attach.rd.select_one", name=row.get("name") or row.id) }}">
+                                                        </td>
+                                                    {% endif %}
+                                                    <td><span class="tag-chip">{{ row.get("status_code") or "—" }}</span></td>
+                                                    <td><code>{{ row.get("from_path") or "/" }}</code></td>
+                                                    <td class="svcc-att-to"><code title="{{ row.get('to_url') or '' }}">{{ row.get("to_url") or "—" }}</code></td>
+                                                    <td class="fw-semibold">{{ row.get("name") or row.id }}</td>
+                                                {% elif family == 'certificate' %}
+                                                    {% set primary = (row.get("attachments") or []) | selectattr("service_id", "equalto", service_id) | selectattr("is_primary") | list %}
+                                                    <td class="fw-semibold">
+                                                        <i class="bx bxs-certification text-primary me-1" aria-hidden="true"></i>{{ row.get("name") or row.get("common_name") or row.id }}
+                                                        {% if primary %}<span class="badge rounded-pill bg-label-primary ms-1">{{ _("service.resources.primary") }}</span>{% endif %}
+                                                    </td>
+                                                    <td>{{ row.get("source") or "—" }}</td>
+                                                    <td><code>{{ (row.get("valid_to") or "")[:10] or "—" }}</code></td>
+                                                    <td>
+                                                        {% set cert_status = row.get("status") or "" %}
+                                                        {% if cert_status %}
+                                                            <span class="badge status-badge rounded-pill bg-label-{{ 'bw-green' if cert_status == 'valid' else ('warning' if cert_status in ('expiring_soon', 'not_yet_valid') else 'danger') }}">{{ _("certificates.status." ~ cert_status) }}</span>
+                                                        {% else %}
+                                                            —
+                                                        {% endif %}
+                                                    </td>
+                                                {% else %}
+                                                    <td><code>#{{ loop.index }}</code></td>
+                                                    <td class="fw-semibold">{{ row.get("name") or row.get("common_name") or row.get("to_url") or row.id }}</td>
+                                                    <td>{{ row.get("rules_count", "—") }}</td>
+                                                {% endif %}
+                                                {% if not readonly %}
+                                                    <td class="text-end">
+                                                        <button type="button"
+                                                                class="btn btn-sm btn-outline-danger btn-icon detach-resource"
+                                                                data-family="{{ family }}"
+                                                                data-resource-id="{{ row.id }}"
+                                                                aria-label="{{ _("service.resources.detach") }}">
+                                                            <i class="bx bx-unlink" aria-hidden="true"></i>
+                                                        </button>
+                                                    </td>
+                                                {% endif %}
+                                            </tr>
+                                        {% endif %}
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {% if many %}
+                            <div class="svcc-att-empty d-none" data-svcc-rd-none>
+                                <i class="bx bx-search" aria-hidden="true"></i>
+                                <strong>{{ _("service.config.attach.rd.no_match") }}</strong>
+                                <small>{{ _("service.config.attach.rd.no_match_hint") }}</small>
+                            </div>
+                            <nav class="svcc-rd-pager d-none"
+                                 data-svcc-rd-pager
+                                 aria-label="{{ _("pagination.page") }}"></nav>
+                        {% endif %}
+                    {% endif %}
                 </div>
-                <div class="modal-footer">
-                    <button type="submit" class="btn btn-primary" id="attach-submit">{{ _("service.resources.attach") }}</button>
+            {% endfor %}
+            {# The plugin view: its rows are drawn by service-resources.js from the compose shelf. #}
+            <div class="card svcc-att svcc-att-view"
+                 data-view="plugin"
+                 id="svcc-att-p-plugin"
+                 role="tabpanel"
+                 aria-labelledby="svcc-att-t-plugin"
+                 data-svcc-att-panel="plugin">
+                <div class="svcc-card-hd">
+                    <span class="svcc-card-title"><i class="bx bx-plug" aria-hidden="true"></i>{{ _("service.resources.family.plugin") }}</span>
+                    <span class="svcc-card-sub">{{ _("service.config.attach.sub.plugin") }}</span>
                 </div>
-            </form>
+                <div class="svcc-att-empty d-none" data-svcc-plugin-empty>
+                    <i class="bx bx-plug" aria-hidden="true"></i>
+                    <strong>{{ _("service.resources.none") }}</strong>
+                    <small>{{ _("service.config.attach.empty.plugin") }}</small>
+                </div>
+                <div class="table-responsive d-none" data-svcc-plugin-table>
+                    <table class="table svcc-att-table mb-0">
+                        <caption class="visually-hidden">{{ _("service.resources.family.plugin") }}</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">{{ _("table.header.type") }}</th>
+                                <th scope="col">{{ _("service.config.attach.col.plugin") }}</th>
+                                <th scope="col">{{ _("table.header.status") }}</th>
+                                <th scope="col" class="text-end">{{ _("table.header.actions") }}</th>
+                            </tr>
+                        </thead>
+                        <tbody data-svcc-plugin-body></tbody>
+                    </table>
+                </div>
+                <div class="alert alert-warning m-3 small d-none" data-svcc-plugin-unavailable>{{ _("service.config.attach.plugin_unavailable") }}</div>
+            </div>
         </div>
-    </div>
-    <script type="application/json" id="attach-candidates">{{ attach_candidates | tojson }}</script>
-    <script type="application/json" id="attach-conflicts">{{ conflicts | tojson }}</script>
+        <div class="modal fade"
+             id="svcc-servers-modal"
+             tabindex="-1"
+             aria-hidden="true"
+             aria-labelledby="svcc-servers-title">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="svcc-servers-title"></h5>
+                        <button type="button"
+                                class="btn-close"
+                                data-bs-dismiss="modal"
+                                aria-label="{{ _("aria.label.close") }}"></button>
+                    </div>
+                    <div class="modal-body p-0">
+                        <div class="table-responsive">
+                            <table class="table svcc-att-table mb-0">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">{{ _("service.config.servers.col_host") }}</th>
+                                        <th scope="col">{{ _("service.config.servers.col_weight") }}</th>
+                                        <th scope="col">{{ _("service.config.servers.col_role") }}</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="svcc-servers-body"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">{{ _("button.close") }}</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="modal fade" id="attach-resource-modal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog">
+                <form method="POST"
+                      action="{{ url_for('services.services_resource_attach', service=service_id) }}"
+                      class="modal-content">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="family" id="attach-family">
+                    <div class="modal-header">
+                        <h5 class="modal-title">{{ _("service.resources.attach") }}</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ _("aria.label.close") }}"></button>
+                    </div>
+                    <div class="modal-body">
+                        <select class="form-select mb-3" name="resource_id" id="attach-resource-id" aria-label="{{ _("service.resources.attach") }}" required></select>
+                        <div id="attach-match-path-row" class="mb-3 d-none">
+                            <label for="attach-match-path" class="form-label"
+                                  >{{ _("service.resources.match_path") }}</label>
+                            <input type="text" class="form-control" name="match_path" id="attach-match-path" value="/">
+                        </div>
+                        <div id="attach-primary-row" class="form-check d-none">
+                            <input class="form-check-input" type="checkbox" name="primary" value="yes" id="attach-primary">
+                            <label class="form-check-label" for="attach-primary"
+                                  >{{ _("service.resources.primary") }}</label>
+                        </div>
+                        {# The API refuses these two; the dialog says so first and disables Attach. #}
+                        <div id="attach-conflict"
+                             class="alert alert-danger py-1 px-2 mt-3 mb-0 small d-none"
+                             role="alert"></div>
+                        {# is_primary is NOT a refusal -- it demotes the current primary and says
+                           nothing. Warn, never block. #}
+                        <div id="attach-primary-warning"
+                             class="alert alert-warning py-1 px-2 mt-3 mb-0 small d-none"
+                             role="alert"></div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">{{ _("button.cancel") }}</button>
+                        <button type="submit" class="btn btn-primary" id="attach-submit">{{ _("service.resources.attach") }}</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        <script type="application/json" id="attach-candidates">{{ attach_candidates | tojson }}</script>
+        <script type="application/json" id="attach-conflicts">{{ conflicts | tojson }}</script>
+    {% endif %}
 {% endif %}

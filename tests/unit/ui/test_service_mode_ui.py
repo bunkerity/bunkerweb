@@ -25,6 +25,7 @@ from unittest.mock import Mock, patch
 
 import pytest
 from flask import Flask
+from ui_data_fakes import MemoryUIData
 
 ROUTE_PATH = Path(__file__).resolve().parents[3] / "src" / "ui" / "app" / "routes" / "services.py"
 
@@ -136,14 +137,33 @@ class TestModeContext:
 
         assert context == {"current": "standard", "target": "redirect_only", "blocking_reasons": []}
 
-    def test_the_reasons_travel_verbatim(self, services_route):
-        """They are already whole sentences naming the setting, the snippet count or the
-        attachment type -- rewording them here is how the modal and the 409 start disagreeing."""
-        reasons = ["setting USE_REVERSE_PROXY is not on redirect-only allowlist v1", "1 custom config(s) attached"]
+    def test_the_reasons_are_said_through_the_catalog_and_unknown_ones_travel_verbatim(self, services_route):
+        """`explain()` answers in fixed English log sentences. Each known shape keeps every fact it
+        names (the setting, the value, the count, the attachment type) and is said through the
+        catalog; a shape the page does not know is shown as sent, so no reason is ever hidden."""
+        reasons = [
+            "setting USE_REVERSE_PROXY is not on redirect-only allowlist v1",
+            "setting USE_GZIP='yes' is only allowed as no",
+            "setting USE_CORS is absent and defaults to 'yes', which is only allowed as no",
+            "no REDIRECT_TO target set",
+            "1 custom config(s) attached",
+            "resource attachment of type 'upstream' is not allowed",
+            "a reason nobody has seen yet",
+        ]
         services_route.API_CLIENT.get_redirect_candidates.side_effect = None
         services_route.API_CLIENT.get_redirect_candidates.return_value = [{"service": SERVICE, "would_qualify": False, "blocking_reasons": reasons}]
 
-        assert services_route._service_mode_context(SERVICE, {})["blocking_reasons"] == reasons
+        # This harness has no Flask-Babel, so `translated()` answers None and the English
+        # fallback beside each catalog key is what renders.
+        assert services_route._service_mode_context(SERVICE, {})["blocking_reasons"] == [
+            "USE_REVERSE_PROXY cannot be set on a redirect-only service.",
+            "USE_GZIP is set to yes; a redirect-only service needs no.",
+            "USE_CORS is set to yes; a redirect-only service needs no.",
+            "No redirect target is set (REDIRECT_TO).",
+            "Custom configurations attached: 1.",
+            "An attached upstream is not allowed on a redirect-only service.",
+            "a reason nobody has seen yet",
+        ]
 
     def test_a_redirect_only_service_is_offered_the_way_back_without_an_audit_call(self, services_route):
         """Reverting is always allowed, so there is nothing to ask and nothing to explain."""
@@ -179,7 +199,7 @@ def route_app(services_route, monkeypatch):
 
     # `DATA` is a UIData in production (a dict with `load_from_file`); the loader stubs it with a
     # plain dict, so give it back the one method the route calls.
-    class _Data(dict):
+    class _Data(MemoryUIData):
         load_from_file = Mock()
 
     monkeypatch.setattr(services_route, "DATA", _Data(TO_FLASH=[]))

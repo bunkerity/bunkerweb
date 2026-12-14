@@ -1,0 +1,311 @@
+/* Services › Configuration › Easy mode (design service-new.js "Easy mode component", .sne-*): the steps of the
+   service's templates, one at a time. Logical properties only, so ar/ur mirror it (no rtl/ twin, like
+   service-config.css). Colours come from the tokens (--bw-*, --bs-*), so light, dark and the high-contrast
+   palette need no rule of their own: text is always --bw-fg-1 or --bw-fg-2, only borders and icons carry an accent. */
+
+.svce [hidden] {
+  display: none !important;
+}
+
+/* ---- Bar: template picker on the start side, unsaved badge and Save on the end side ---- */
+.svce-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-block-end: 16px;
+}
+.svce-picker {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  min-width: 0;
+}
+.svce-picker-label {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--bw-fg-2);
+}
+.svce-picker-select {
+  width: auto;
+  min-width: 180px;
+  max-width: 320px;
+  font-weight: 600;
+}
+.svce-picker-static {
+  font-weight: 600;
+  color: var(--bs-primary);
+}
+.svce-picker-hint {
+  font-size: 0.8125rem;
+  color: var(--bw-fg-2);
+}
+.svce-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-inline-start: auto;
+}
+
+/* ---- Two columns: the steps, then the step on show ---- */
+.svce-split {
+  display: grid;
+  grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+@media (max-width: 860px) {
+  .svce-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.svce-nav {
+  padding: 8px;
+  border: 1px solid var(--bw-border);
+  border-radius: 10px;
+  background: var(--bw-bg-card);
+}
+.svce-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+}
+.svce-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  padding: 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--bw-fg-1);
+  text-align: start;
+  cursor: pointer;
+}
+.svce-step:hover {
+  background: var(--bw-bg-subtle);
+}
+.svce-step.active {
+  border-color: var(--bs-primary);
+  background: color-mix(in srgb, var(--bs-primary) 8%, var(--bw-bg-card));
+}
+.svce-step:focus-visible,
+.svce-tag:focus-visible,
+.svce-head-title:focus-visible {
+  outline: 2px solid var(--bs-primary);
+  outline-offset: 2px;
+}
+.svce-step-n,
+.svce-head-n {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--bw-border);
+  border-radius: 50%;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--bw-fg-1);
+  background: var(--bw-bg-card);
+}
+.svce-step.active .svce-step-n,
+.svce-head-n {
+  border-color: var(--bs-primary);
+  color: var(--bs-primary);
+}
+.svce-step-n.is-free,
+.svce-head-n.is-free {
+  border-style: dashed;
+}
+.svce-step-text {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.svce-step-title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.svce-step-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.svce-step-chips .tag-chip {
+  font-size: 0.75rem;
+}
+.svce-chg {
+  border-color: var(--bs-warning);
+}
+
+/* ---- The step on show ---- */
+.svce-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+}
+.svce-head-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.svce-head-title {
+  align-self: flex-start;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  color: var(--bw-fg-1);
+}
+.svce-head-sub {
+  font-size: 0.8125rem;
+  color: var(--bw-fg-2);
+}
+.svce-pn {
+  display: inline-flex;
+  gap: 6px;
+}
+/* The chevrons are drawn for left-to-right: flip them where the reading order is reversed. */
+[dir="rtl"] .svce-pn .bx-chevron-left,
+[dir="rtl"] .svce-pn .bx-chevron-right {
+  transform: scaleX(-1);
+}
+.svce-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 14px;
+}
+
+/* ---- One setting ---- */
+.svce-f {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--bw-border);
+  border-radius: 10px;
+  background: var(--bw-bg-card);
+}
+.svce-f.is-own {
+  border-color: var(--bs-warning);
+}
+.svce-f.is-moved:not(.is-own) {
+  border-style: dashed;
+}
+.svce-f-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+.svce-f-head .form-label {
+  overflow-wrap: anywhere;
+}
+.svce-tags {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-inline-start: auto;
+}
+.svce-tag {
+  --svce-accent: var(--bw-border);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 1px 8px;
+  border: 1px solid var(--svce-accent);
+  border-radius: 999px;
+  font-size: 0.75rem;
+  color: var(--bw-fg-1);
+  background: color-mix(in srgb, var(--svce-accent) 10%, var(--bw-bg-card));
+}
+.svce-tag .bx {
+  color: var(--svce-accent);
+}
+.svce-tag.is-set,
+.svce-tag.is-other {
+  --svce-accent: var(--bs-secondary);
+}
+.svce-tag.is-wins {
+  --svce-accent: var(--bs-bw-green);
+}
+.svce-tag.is-later,
+.svce-tag.is-own {
+  --svce-accent: var(--bs-warning);
+}
+.svce-reset {
+  --bs-btn-font-size: 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 4px;
+  font-size: 0.75rem;
+  text-decoration: none;
+}
+.svce-reset:hover,
+.svce-reset:focus-visible {
+  text-decoration: underline;
+}
+.svce-switch {
+  margin: 0;
+  min-height: 1.5rem;
+}
+.svce-help,
+.svce-note {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--bw-fg-2);
+}
+.svce-note .bx {
+  vertical-align: -2px;
+}
+.svce-configs {
+  margin-block-start: 14px;
+}
+.svce-reason {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--bw-fg-2);
+}
+
+/* The Easy pill when there is nothing to open: still there, plainly not a link. */
+#svce-pill.disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+@media (forced-colors: active) {
+  .svce-step.active,
+  .svce-f.is-own,
+  .svce-tag {
+    border-color: Highlight;
+  }
+  .svce-step:focus-visible,
+  .svce-tag:focus-visible,
+  .svce-head-title:focus-visible {
+    outline-color: Highlight;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .svce-card:not([hidden]) {
+    animation: svce-rise 0.18s ease-out;
+  }
+}
+@keyframes svce-rise {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}

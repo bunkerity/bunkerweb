@@ -156,7 +156,7 @@ def test_band_renders_families_and_chip_for_attached_resource():
 
     assert 'id="service-resources-band"' in html
     for family in _FAMILIES:
-        assert f'class="col-12 col-md-6 col-xl resource-family" data-family="{family}"' in html
+        assert f'class="card svcc-att resource-family" data-family="{family}"' in html
 
     # the attached row's chip carries both data-family and data-resource-id, in the
     # template's own attribute order (class, then data-family, then data-resource-id).
@@ -164,14 +164,14 @@ def test_band_renders_families_and_chip_for_attached_resource():
 
     # the detach button's accessible name comes from aria-label (i18n.js redirects
     # data-i18n into an existing [aria-label] rather than overwriting textContent),
-    # not from the bare "x" glyph -- which stays out of the accessible name behind
+    # not from the unlink icon -- which stays out of the accessible name behind
     # aria-hidden. No stale title/data-i18n-title pair left behind either.
     detach_button = re.search(r"<button[^>]*\bdetach-resource\b[^>]*>", html).group(0)
     assert 'aria-label="Detach"' in detach_button
     assert f'aria-label="{english("service.resources.detach")}"' in detach_button
     assert "title=" not in detach_button
     assert "data-i18n-title" not in detach_button
-    assert '<span aria-hidden="true">&times;</span>' in html
+    assert '<i class="bx bx-unlink" aria-hidden="true"></i>' in html
 
 
 def test_band_absent_entirely_on_new_service_page():

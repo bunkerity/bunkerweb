@@ -1,0 +1,301 @@
+{# Easy mode of a service: the steps of the templates in its USE_TEMPLATE list, one step at a time.
+
+   Rendered by service_settings.html as the Easy pane, only when `mode == "easy"` and `easy.available`
+   (routes/services.py builds `easy` with models/service_easy.py; that module also owns the rule for several
+   templates, so nothing here decides who wins a setting). Needs from the page: `easy`, `service_id`, `is_draft`,
+   `is_readonly`, `user_readonly`, `request`, and the globals `_`, `csrf_token`, `plugin_text`, `setting_text`, `url_for`.
+
+   HOW IT SAVES -- no new storage, no new route. This is its own <form>, posted to `?mode=easy`, the branch of the
+   page's normal save that keeps every stored value the payload omits (routes/services.py, update_service). The inputs
+   carry NO `name`: static/js/components/svc-easy.js appends one hidden input per setting whose value moved since the
+   page was rendered, and only those, so a setting that sits in two templates' steps is posted once, with one value.
+   An edit is therefore an ordinary service override. "Reset to template" posts the value the layers give: a value
+   equal to the layers' is not stored as an override, so the row goes away.
+
+   The same setting can be listed in the steps of two templates. Both copies carry `data-svce-key` and the script keeps
+   them equal; the badge differs per template (set by / overrides / overridden by). #}
+{% set easy_query = request.args.to_dict() %}
+{% set _easy_mode = easy_query.update({"mode": "easy"}) %}
+{% set easy_templates = easy.templates %}
+{% macro tag_icon(kind) -%}
+    {{ {"set": "bx-layer", "wins": "bx-layer-minus", "later": "bx-layer-plus", "other": "bx-layer", "default": "bx-cog"}[kind] }}
+{%- endmacro %}
+{% macro tag_text(kind, names) -%}
+    {%- if kind == "set" -%}
+        {{ _("service.easy.tag_set", template=names[0]) }}
+    {%- elif kind == "wins" -%}
+        {%- if names | length == 1 -%}
+            {{ _("service.easy.tag_wins", template=names[0]) }}
+        {%- else -%}
+            {{ _("service.easy.tag_wins_many", count=names | length) }}
+        {%- endif -%}
+    {%- elif kind == "later" -%}
+        {{ _("service.easy.tag_later", template=names[0]) }}
+    {%- elif kind == "other" -%}
+        {{ _("service.easy.tag_set", template=names[0]) }}
+    {%- else -%}
+        {{ _("service.easy.tag_default") }}
+    {%- endif -%}
+{%- endmacro %}
+{% macro settings_count(count) -%}
+    {%- if count == 1 -%}
+        {{ _("service.easy.settings_one") }}
+    {%- else -%}
+        {{ _("service.easy.settings_other", count=count) }}
+    {%- endif -%}
+{%- endmacro %}
+<form method="POST"
+      action="?{{ easy_query | urlencode }}"
+      id="svce-form"
+      class="svce-form"
+      novalidate
+      data-svce-form>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {# Read by `resolve_save_mode`'s branch through `variables.pop("IS_DRAFT", "no")`: left out, the save would publish a draft. #}
+    <input type="hidden" name="IS_DRAFT" value="{{ is_draft }}">
+    <div class="svce" id="svce" data-svce>
+        <div class="svce-bar">
+            <div class="svce-picker">
+                {% if easy_templates | length > 1 %}
+                    <label class="svce-picker-label" for="svce-template">{{ _("service.easy.template_label") }}</label>
+                    <select class="form-select form-select-sm svce-picker-select"
+                            id="svce-template"
+                            data-svce-picker>
+                        {% for tpl in easy_templates %}
+                            <option value="{{ loop.index0 }}"
+                                    {% if tpl.id == easy.initial %}selected{% endif %}>{{ tpl.name }}</option>
+                        {% endfor %}
+                    </select>
+                    <span class="svce-picker-hint">{{ _("service.easy.template_hint", count=easy_templates | length) }}</span>
+                {% else %}
+                    <span class="svce-picker-label">{{ _("service.easy.template_label") }}</span>
+                    <span class="svce-picker-static"><i class="bx bx-layer" aria-hidden="true"></i> {{ easy_templates[0].name }}</span>
+                {% endif %}
+            </div>
+            <div class="svce-actions">
+                <span class="badge rounded-pill bg-label-warning d-none"
+                      data-svce-dirty
+                      role="status">{{ _("service.config.unsaved") }}</span>
+                <div {% if is_readonly %}data-bs-toggle="tooltip" data-bs-placement="top" data-bs-original-title="{{ _("tooltip.disabled_readonly") if user_readonly else _("tooltip.disabled_db_readonly") }}"{% endif %}>
+                    <button type="submit"
+                            class="btn btn-sm btn-primary don-jose svce-save"
+                            data-svce-save
+                            {% if is_readonly %}disabled{% endif %}>
+                        <i class="bx bx-save bx-sm" aria-hidden="true"></i>
+                        <span class="d-none d-md-inline">&nbsp;<span>{{ _("settings_page.save_reload") }}</span></span>
+                    </button>
+                </div>
+            </div>
+        </div>
+        <div class="svce-split">
+            <nav class="svce-nav" aria-label="{{ _("service.easy.steps_label") }}">
+                {% for tpl in easy_templates %}
+                    {% set ti = loop.index0 %}
+                    <ol class="svce-steps list-unstyled"
+                        data-svce-nav="{{ ti }}"
+                        {% if tpl.id != easy.initial %}hidden{% endif %}>
+                        {% for step in tpl.steps %}
+                            {% set changed = [] %}
+                            {% for row in step.fields %}
+                                {% if easy.fields[row.key].changed %}{% set _unused = changed.append(1) %}{% endif %}
+                            {% endfor %}
+                            <li>
+                                <button type="button"
+                                        class="svce-step{% if loop.first %} active{% endif %}"
+                                        data-svce-step="{{ loop.index0 }}"
+                                        {% if loop.first %}aria-current="step"{% endif %}>
+                                    <span class="svce-step-n{% if step.free %} is-free{% endif %}" aria-hidden="true">
+                                        {% if step.free %}
+                                            <i class="bx bx-hide"></i>
+                                        {% else %}
+                                            {{ loop.index }}
+                                        {% endif %}
+                                    </span>
+                                    <span class="svce-step-text">
+                                        <span class="svce-step-title">
+                                            {% if step.free %}
+                                                {{ _("service.easy.free_step") }}
+                                            {% else %}
+                                                {{ plugin_text(tpl.plugin_id, 'templates.' ~ tpl.id ~ '.steps.' ~ step.index ~ '.title', step.title) }}
+                                            {% endif %}
+                                        </span>
+                                        <span class="svce-step-chips">
+                                            <span class="tag-chip">{{ settings_count(step.fields | length) }}</span>
+                                            <span class="tag-chip svce-chg"
+                                                  data-svce-chg
+                                                  {% if not changed %}hidden{% endif %}>{{ _("service.easy.changed_count", count=changed | length) }}</span>
+                                        </span>
+                                    </span>
+                                </button>
+                            </li>
+                        {% endfor %}
+                    </ol>
+                {% endfor %}
+            </nav>
+            <div class="svce-main">
+                {% for tpl in easy_templates %}
+                    {% set ti = loop.index0 %}
+                    {% for step in tpl.steps %}
+                        {% set si = loop.index0 %}
+                        {% set step_total = tpl.steps | length %}
+                        <section class="card svce-card"
+                                 id="svce-pane-{{ ti }}-{{ si }}"
+                                 data-svce-pane="{{ ti }}:{{ si }}"
+                                 aria-labelledby="svce-title-{{ ti }}-{{ si }}"
+                                 {% if not (tpl.id == easy.initial and si == 0) %}hidden{% endif %}>
+                            <div class="card-header svce-head">
+                                <span class="svce-head-n{% if step.free %} is-free{% endif %}" aria-hidden="true">
+                                    {% if step.free %}
+                                        <i class="bx bx-hide"></i>
+                                    {% else %}
+                                        {{ si + 1 }}
+                                    {% endif %}
+                                </span>
+                                <span class="svce-head-text">
+                                    <span class="svce-head-title" id="svce-title-{{ ti }}-{{ si }}">
+                                        {% if step.free %}
+                                            {{ _("service.easy.free_step") }}
+                                        {% else %}
+                                            {{ plugin_text(tpl.plugin_id, 'templates.' ~ tpl.id ~ '.steps.' ~ step.index ~ '.title', step.title) }}
+                                        {% endif %}
+                                    </span>
+                                    <span class="svce-head-sub">
+                                        {% if step.free %}
+                                            {{ _("service.easy.free_step_sub", template=tpl.name) }}
+                                        {% else %}
+                                            {{ plugin_text(tpl.plugin_id, 'templates.' ~ tpl.id ~ '.steps.' ~ step.index ~ '.subtitle', step.subtitle) }}
+                                        {% endif %}
+                                    </span>
+                                </span>
+                                <span class="svce-pn" role="group" aria-label="{{ _("service.easy.step_of", current=si + 1, total=step_total) }}">
+                                    <button type="button"
+                                            class="btn btn-sm btn-outline-primary"
+                                            data-svce-go="{{ si - 1 }}"
+                                            {% if si == 0 %}disabled{% endif %}>
+                                        <i class="bx bx-chevron-left" aria-hidden="true"></i>
+                                        <span>{{ _("step.previous") }}</span>
+                                    </button>
+                                    <button type="button"
+                                            class="btn btn-sm btn-outline-primary"
+                                            data-svce-go="{{ si + 1 }}"
+                                            {% if si == step_total - 1 %}disabled{% endif %}>
+                                        <span>{{ _("step.next") }}</span>
+                                        <i class="bx bx-chevron-right" aria-hidden="true"></i>
+                                    </button>
+                                </span>
+                            </div>
+                            <div class="card-body svce-body">
+                                <div class="svce-grid">
+                                    {% for row in step.fields %}
+                                        {% set field = easy.fields[row.key] %}
+                                        {% set fid = "svce-f-" ~ ti ~ "-" ~ si ~ "-" ~ loop.index %}
+                                        {% set base_shown = field.base if field.base != "" else _("service.easy.empty_value") %}
+                                        <div class="svce-f{% if field.changed %} is-own{% endif %}"
+                                             data-svce-field
+                                             data-svce-key="{{ field.key }}"
+                                             data-svce-base="{{ field.base }}"
+                                             data-svce-has-base="{{ 1 if field.resettable else 0 }}"
+                                             data-svce-orig="{{ field.value }}"
+                                             data-svce-kind="{{ field.type }}">
+                                            <div class="svce-f-head">
+                                                <label class="form-label fw-semibold mb-0" for="{{ fid }}">{{ setting_text(field.key, 'label', field.label) }}</label>
+                                                <span class="svce-tags">
+                                                    <span class="svce-tag is-{{ row.tag.kind }}"
+                                                          data-svce-tag-tpl
+                                                          tabindex="0"
+                                                          {% if field.changed %}hidden{% endif %}
+                                                          {% if row.tag.kind != 'default' %}title="{{ _("service.easy.tag_value_title", value=base_shown) }}"{% endif %}>
+                                                        <i class="bx {{ tag_icon(row.tag.kind) }}" aria-hidden="true"></i>
+                                                        {{ tag_text(row.tag.kind, row.tag.names) }}
+                                                    </span>
+                                                    <span class="svce-tag is-own"
+                                                          data-svce-tag-own
+                                                          tabindex="0"
+                                                          {% if not field.changed %}hidden{% endif %}
+                                                          title="{{ _("service.easy.own_title", value=base_shown) }}">
+                                                        <i class="bx bx-edit-alt" aria-hidden="true"></i>
+                                                        {{ _("service.easy.tag_own") }}
+                                                    </span>
+                                                    <button type="button"
+                                                            class="btn btn-sm btn-link svce-reset"
+                                                            data-svce-reset
+                                                            {% if not field.changed %}hidden{% endif %}
+                                                            {% if field.locked %}disabled{% endif %}
+                                                            aria-label="{{ _("service.easy.reset_aria", setting=field.key) }}">
+                                                        <i class="bx bx-reset" aria-hidden="true"></i>
+                                                        <span>{{ _("service.easy.reset") }}</span>
+                                                    </button>
+                                                </span>
+                                            </div>
+                                            {% if field.file %}
+                                                <p class="svce-note">
+                                                    <i class="bx bx-file" aria-hidden="true"></i> {{ _("service.easy.file_note") }}
+                                                </p>
+                                            {% elif field.type == "check" %}
+                                                <div class="form-check form-switch svce-switch">
+                                                    <input class="form-check-input"
+                                                           type="checkbox"
+                                                           role="switch"
+                                                           id="{{ fid }}"
+                                                           data-svce-input
+                                                           {% if field.value == "yes" %}checked{% endif %}
+                                                           {% if field.locked %}disabled{% endif %}>
+                                                </div>
+                                            {% elif field.type == "select" %}
+                                                <select class="form-select"
+                                                        id="{{ fid }}"
+                                                        data-svce-input
+                                                        {% if field.locked %}disabled{% endif %}>
+                                                    {% for option in field.options %}
+                                                        <option value="{{ option }}"
+                                                                {% if option == field.value %}selected{% endif %}>{{ option }}</option>
+                                                    {% endfor %}
+                                                    {% for extra in [field.value, field.base] | unique %}
+                                                        {% if extra not in field.options %}
+                                                            <option value="{{ extra }}"{% if extra == field.value %} selected{% endif %}>{{ extra }}</option>
+                                                        {% endif %}
+                                                    {% endfor %}
+                                                </select>
+                                            {% else %}
+                                                <input class="form-control"
+                                                       type="{{ 'password' if field.type == 'password' else 'text' }}"
+                                                       id="{{ fid }}"
+                                                       value="{{ field.value }}"
+                                                       data-svce-input
+                                                       {% if field.type == 'password' %}autocomplete="new-password"{% endif %}
+                                                       {% if field.type == 'number' %}inputmode="numeric"{% endif %}
+                                                       {% if field.regex | v_safe_pattern %}pattern="{{ field.regex | v_safe_pattern }}"{% endif %}
+                                                       {% if field.locked %}disabled{% endif %}>
+                                            {% endif %}
+                                            {% if field.locked and not is_readonly %}
+                                                <p class="svce-note">
+                                                    <i class="bx bx-lock-alt" aria-hidden="true"></i> {{ _("tooltip.disabled_by_method", method=field.method) }}
+                                                </p>
+                                            {% endif %}
+                                            {# The template's value, as text: the badge's tooltip alone would leave keyboard and touch users without it. #}
+                                            <p class="svce-help svce-was"
+                                               data-svce-was
+                                               {% if not field.changed %}hidden{% endif %}>
+                                                {{ _("service.easy.tag_value_title", value=base_shown) }}
+                                            </p>
+                                            {% set help = setting_text(field.key, 'help', field.help) %}
+                                            {% if help %}<p class="form-text svce-help">{{ help }}</p>{% endif %}
+                                        </div>
+                                    {% endfor %}
+                                </div>
+                                {% if step.configs %}
+                                    <p class="svce-note svce-configs">
+                                        <i class="bx bx-code-alt" aria-hidden="true"></i>
+                                        {{ _("service.easy.configs_note") }}
+                                        <a href="{{ url_for('configs.configs_page') }}">{{ _("service.easy.configs_link") }}</a>
+                                    </p>
+                                {% endif %}
+                            </div>
+                        </section>
+                    {% endfor %}
+                {% endfor %}
+            </div>
+        </div>
+        <p class="visually-hidden" role="status" aria-live="polite" data-svce-live></p>
+    </div>
+</form>

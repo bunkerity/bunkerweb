@@ -1,0 +1,794 @@
+/* Services › Configuration (design app.css "Service configuration"): header card, tab bar, and the
+   ladders of the Template and Execution order tabs. Logical properties only, so ar/ur mirror it. */
+
+/* ---- Header card ---- */
+.svcc-head .card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 20px;
+}
+.svcc-head-top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.svcc-head-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 46px;
+  height: 46px;
+  border-radius: 10px;
+  font-size: 22px;
+  color: var(--bs-primary);
+  background: rgba(var(--bs-primary-rgb), 0.08);
+}
+.svcc-head-pick {
+  flex: 1 1 260px;
+  max-width: 440px;
+  min-width: 0;
+}
+.svcc-head-pick .form-select {
+  font-weight: 600;
+}
+.svcc-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+.svcc-head-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--bw-border, var(--bs-border-color));
+}
+.svcc-head-meta .tag-chip {
+  text-transform: uppercase;
+}
+.svcc-head-mode {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--bw-border, var(--bs-border-color));
+}
+.svcc-head-mode-text {
+  flex: 1 1 320px;
+  min-width: 0;
+  font-size: 0.85rem;
+}
+.svcc-head-mode-why summary {
+  cursor: pointer;
+  color: var(--bw-fg-2, var(--bs-secondary-color));
+}
+.svcc-head-mode-why ul {
+  padding-inline-start: 1.2rem;
+}
+.svcc-head-updated {
+  margin-inline-start: auto;
+  font-size: 0.8rem;
+  color: var(--bw-fg-2, var(--bs-secondary-color));
+}
+
+/* ---- Tab bar ---- */
+.svcc-tabbar {
+  display: flex;
+  gap: 4px;
+  margin: 0 0 18px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--bw-border, var(--bs-border-color));
+  scrollbar-width: thin;
+}
+.svcc-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  margin-bottom: -1px;
+  padding: 10px 16px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--bw-fg-2, var(--bs-secondary-color));
+  white-space: nowrap;
+}
+.svcc-tab i {
+  font-size: 1.05rem;
+}
+.svcc-tab:hover {
+  color: var(--bs-primary);
+}
+.svcc-tab.active {
+  color: var(--bs-primary);
+  border-bottom-color: var(--bs-primary);
+}
+.svcc-tab:focus-visible {
+  outline: 2px solid var(--bs-primary);
+  outline-offset: -2px;
+  border-radius: 6px 6px 0 0;
+}
+.svcc-tab .badge {
+  font-size: 0.65rem;
+}
+
+/* ---- Cards of the Template / Execution order / Attachments tabs ---- */
+.svcc-card {
+  overflow: hidden;
+}
+.svcc-card-hd {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--bw-border, var(--bs-border-color));
+}
+.svcc-card-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  color: var(--bs-primary);
+}
+.svcc-card-sub {
+  font-size: 0.82rem;
+  color: var(--bw-fg-2, var(--bs-secondary-color));
+}
+.svcc-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--bw-border, var(--bs-border-color));
+}
+.svcc-toolbar-l,
+.svcc-toolbar-r {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.svcc-toolbar-r {
+  margin-inline-start: auto;
+}
+.svcc-add {
+  width: auto;
+  max-width: 100%;
+}
+.svcc-add .form-select {
+  min-width: 12rem;
+}
+.svcc-phase {
+  width: auto;
+  min-width: 11rem;
+}
+.svcc-alert {
+  margin: 12px 16px 0;
+}
+.svcc-setting-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 20px;
+  font-size: 0.82rem;
+  border-bottom: 1px solid var(--bw-border, var(--bs-border-color));
+}
+.svcc-setting-l {
+  font-weight: 600;
+}
+
+/* ---- Ladder: a rail of numbered marks on the left, a card per item ---- */
+.svcc-flow {
+  --svcc-rail-w: 34px;
+  position: relative;
+  padding: 20px 16px 24px;
+  background-image: radial-gradient(
+    rgba(var(--bs-primary-rgb), 0.14) 1px,
+    transparent 1px
+  );
+  background-size: 18px 18px;
+}
+.svcc-flow::before {
+  content: "";
+  position: absolute;
+  inset-block: 34px 34px;
+  inset-inline-start: calc(16px + var(--svcc-rail-w) / 2 - 1px);
+  width: 2px;
+  background: rgba(var(--bs-primary-rgb), 0.35);
+}
+.svcc-flow > *,
+.svcc-ladder > li {
+  position: relative;
+  max-width: 640px;
+}
+.svcc-ladder > li,
+.svcc-terminal,
+.svcc-empty {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.svcc-terminal.is-end {
+  margin-bottom: 0;
+}
+.svcc-rail {
+  display: flex;
+  justify-content: center;
+  flex: 0 0 var(--svcc-rail-w);
+  padding-top: 12px;
+}
+.svcc-dot {
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--bs-primary);
+  border-radius: 50%;
+  background: var(--bw-bg-card, var(--bs-body-bg));
+}
+.svcc-terminal.is-end .svcc-dot {
+  background: var(--bs-primary);
+}
+.svcc-rail .layer-position,
+.svcc-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 6px;
+  border-radius: 7px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #fff;
+  background: var(--bs-primary) !important;
+}
+.svcc-mark.is-none {
+  border: 2px dashed var(--bw-border, var(--bs-border-color));
+  background: var(--bw-bg-card, var(--bs-body-bg)) !important;
+}
+.svcc-terminal-card,
+.svcc-node-card,
+.svcc-empty-card {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 1px solid var(--bw-border, var(--bs-border-color));
+  border-radius: 10px;
+  background: var(--bw-bg-card, var(--bs-body-bg));
+}
+.svcc-terminal-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+}
+.svcc-terminal-card > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.svcc-terminal-card strong,
+.svcc-empty-card strong {
+  display: block;
+  font-size: 0.9rem;
+  color: var(--bs-primary);
+}
+.svcc-terminal-card small,
+.svcc-empty-card small {
+  display: block;
+  font-size: 0.78rem;
+  color: var(--bw-fg-2, var(--bs-secondary-color));
+}
+.svcc-terminal-ic {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  color: #fff;
+  background: var(--bs-primary);
+}
+.svcc-empty-card {
+  padding: 14px;
+  border-style: dashed;
+  text-align: center;
+}
+.svcc-empty-card > i {
+  font-size: 1.4rem;
+  color: var(--bw-fg-2, var(--bs-secondary-color));
+}
+.svcc-node-card {
+  padding: 0;
+}
+.svcc-node-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px 10px 14px;
+  border-bottom: 1px solid var(--bw-border, var(--bs-border-color));
+}
+.svcc-node-ic {
+  color: var(--bs-primary);
+}
+.svcc-node-name {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 700;
+  color: var(--bs-primary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.svcc-node-tools {
+  display: inline-flex;
+  gap: 2px;
+  margin-inline-start: auto;
+  padding: 2px;
+  border: 1px solid var(--bw-border, var(--bs-border-color));
+  border-radius: 8px;
+}
+.svcc-node-tools .btn {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+}
+.svcc-node-sum {
+  margin: 10px 14px 0;
+  font-size: 0.82rem;
+  color: var(--bw-fg-2, var(--bs-secondary-color));
+}
+.svcc-node-foot {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  padding: 10px 14px 12px;
+}
+.svcc-node-foot:empty {
+  display: none;
+}
+.svcc-node-meta {
+  font-size: 0.78rem;
+  color: var(--bw-fg-2, var(--bs-secondary-color));
+}
+.svcc-key {
+  padding: 1px 6px;
+  border-radius: 5px;
+  font-size: 0.75rem;
+  background: rgba(var(--bs-primary-rgb), 0.08);
+}
+.svcc-node.is-off .svcc-node-card {
+  border-style: dashed;
+  opacity: 0.78;
+}
+.svcc-node.is-unordered .svcc-node-card {
+  background: transparent;
+}
+.svcc-link-label {
+  margin: 0 0 12px calc(var(--svcc-rail-w) + 12px);
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--bw-fg-2, var(--bs-secondary-color));
+}
+.svcc-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 22px;
+  padding: 12px 20px;
+  font-size: 0.8rem;
+  color: var(--bw-fg-2, var(--bs-secondary-color));
+  border-top: 1px solid var(--bw-border, var(--bs-border-color));
+  background: rgba(var(--bs-primary-rgb), 0.03);
+}
+.svcc-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ---- Attachments ---- */
+.svcc-att-bar {
+  margin-bottom: 14px;
+}
+.svcc-att-n {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  font-size: 0.7rem;
+  background: rgba(var(--bs-primary-rgb), 0.1);
+}
+.svcc-att + .svcc-att {
+  margin-top: 16px;
+}
+.svcc-att[hidden] + .svcc-att,
+.svcc-att + .svcc-att[hidden] {
+  margin-top: 0;
+}
+.svcc-att-table th {
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--bw-fg-2, var(--bs-secondary-color));
+}
+.svcc-att-table td {
+  vertical-align: middle;
+}
+.svcc-att-to code {
+  display: inline-block;
+  max-width: 22rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+.svcc-att-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 28px 16px;
+  text-align: center;
+}
+.svcc-att-empty > i {
+  font-size: 1.6rem;
+  color: var(--bw-fg-2, var(--bs-secondary-color));
+}
+.svcc-att-empty small {
+  color: var(--bw-fg-2, var(--bs-secondary-color));
+}
+
+/* ---- Header: service picker, Security mode switch, compact service mode row ---- */
+.svcc-head-pick .bw-select {
+  width: 100%;
+}
+.svcc-head-pick .form-select {
+  min-height: 40px;
+}
+.svcc-head-pick .bw-select-list {
+  max-height: 320px;
+  overflow-y: auto;
+}
+.svcc-secmode {
+  white-space: nowrap;
+}
+.svcc-sm-lead {
+  margin-bottom: 12px;
+}
+.svcc-sm-list {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+.svcc-sm-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.svcc-sm-list li > i {
+  flex: none;
+  margin-top: 2px;
+  font-size: 1.1rem;
+  color: var(--bs-primary);
+}
+.svcc-head-mode {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+.svcc-head-mode-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+.svcc-head-mode-help summary {
+  cursor: pointer;
+  color: var(--bw-fg-2, var(--bs-secondary-color));
+}
+
+/* ---- Ladders: grip, drop marks, selected layer ---- */
+.svcc-grip {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  margin-inline-start: -4px;
+  padding: 2px;
+  border-radius: 6px;
+  font-size: 1.1rem;
+  color: var(--bw-fg-2, var(--bs-secondary-color));
+  cursor: grab;
+  touch-action: none;
+}
+.svcc-grip:hover {
+  color: var(--bs-primary);
+  background: rgba(var(--bs-primary-rgb), 0.08);
+}
+.svcc-node.is-dragging {
+  opacity: 0.55;
+}
+.svcc-node.is-dropbefore > .svcc-node-card {
+  border-block-start: 3px solid var(--bs-primary);
+}
+.svcc-node.is-dropafter > .svcc-node-card {
+  border-block-end: 3px solid var(--bs-primary);
+}
+.svcc-node.is-selected > .svcc-node-card {
+  outline: 2px solid var(--bs-primary);
+  outline-offset: 1px;
+}
+
+/* ---- Template layers: the ladder and the details panel beside it ---- */
+.svcc-canvas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+.svcc-canvas.is-open {
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 380px);
+}
+.svcc-drawer {
+  position: sticky;
+  inset-block-start: 88px;
+  margin-block: 16px;
+  margin-inline: 0 16px;
+  overflow: hidden;
+  border: 1px solid var(--bw-border, var(--bs-border-color));
+  border-radius: 10px;
+  background: var(--bs-body-bg);
+}
+.svcc-drawer[hidden] {
+  display: none;
+}
+.svcc-drawer:focus-visible {
+  outline: 2px solid var(--bs-primary);
+  outline-offset: 2px;
+}
+.svcc-drawer-hd {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--bw-border, var(--bs-border-color));
+}
+.svcc-drawer-hd .btn-close {
+  margin-inline-start: auto;
+}
+.svcc-drawer-title {
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 1rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.svcc-drawer-lead {
+  margin: 12px 14px 0;
+  font-size: 0.85rem;
+  color: var(--bw-fg-2, var(--bs-secondary-color));
+}
+.svcc-drawer .svcc-kv th {
+  width: 34%;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--bw-fg-2, var(--bs-secondary-color));
+}
+.svcc-drawer .svcc-kv th,
+.svcc-drawer .svcc-kv td {
+  padding: 8px 14px;
+  vertical-align: top;
+}
+.svcc-drawer-shared {
+  border-top: 1px solid var(--bw-border, var(--bs-border-color));
+}
+.svcc-drawer-sub {
+  margin: 0;
+  padding: 10px 14px 6px;
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--bw-fg-2, var(--bs-secondary-color));
+}
+.svcc-drawer-shared > p {
+  padding: 0 14px 14px;
+}
+.svcc-ov-table th,
+.svcc-ov-table td {
+  padding: 6px 14px;
+  font-size: 0.82rem;
+}
+.svcc-pos-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  margin-inline-end: 4px;
+  border-radius: 10px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--bs-primary);
+  background: rgba(var(--bs-primary-rgb), 0.1);
+}
+
+/* ---- Attachments: All and Plugins views, servers chip, redirects tools ---- */
+.svcc-all-type {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.svcc-all-det code {
+  white-space: normal;
+  word-break: break-word;
+}
+.svcc-servers-chip {
+  border: 0;
+  cursor: pointer;
+}
+.svcc-servers-chip:hover {
+  background: rgba(var(--bs-primary-rgb), 0.16);
+}
+.svcc-rd-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--bw-border, var(--bs-border-color));
+}
+.svcc-rd-search {
+  flex: 1 1 200px;
+  max-width: 320px;
+}
+.svcc-rd-code {
+  width: auto;
+  min-width: 130px;
+}
+.svcc-chk {
+  width: 36px;
+}
+.svcc-rd-pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 10px 16px;
+  border-top: 1px solid var(--bw-border, var(--bs-border-color));
+}
+.svcc-rd-page {
+  font-size: 0.82rem;
+  color: var(--bw-fg-2, var(--bs-secondary-color));
+}
+
+/* ---- Dark ---- */
+[data-bs-theme="dark"] .svcc-head-icon,
+[data-bs-theme="dark"] .svcc-key,
+[data-bs-theme="dark"] .svcc-att-n {
+  color: #8fd0f0;
+  background: rgba(143, 208, 240, 0.14);
+}
+[data-bs-theme="dark"] .svcc-card-title,
+[data-bs-theme="dark"] .svcc-node-name,
+[data-bs-theme="dark"] .svcc-node-ic,
+[data-bs-theme="dark"] .svcc-terminal-card strong,
+[data-bs-theme="dark"] .svcc-empty-card strong,
+[data-bs-theme="dark"] .svcc-tab.active,
+[data-bs-theme="dark"] .svcc-tab:hover {
+  color: #8fd0f0;
+}
+[data-bs-theme="dark"] .svcc-tab.active {
+  border-bottom-color: #8fd0f0;
+}
+[data-bs-theme="dark"] .svcc-flow {
+  background-image: radial-gradient(
+    rgba(255, 255, 255, 0.07) 1px,
+    transparent 1px
+  );
+}
+[data-bs-theme="dark"] .svcc-flow::before {
+  background: rgba(143, 208, 240, 0.35);
+}
+[data-bs-theme="dark"] .svcc-dot {
+  border-color: #8fd0f0;
+}
+[data-bs-theme="dark"] .svcc-terminal.is-end .svcc-dot {
+  background: #8fd0f0;
+}
+[data-bs-theme="dark"] .svcc-rail .layer-position,
+[data-bs-theme="dark"] .svcc-mark,
+[data-bs-theme="dark"] .svcc-terminal-ic {
+  color: #0b2433;
+  background: #8fd0f0 !important;
+}
+[data-bs-theme="dark"] .svcc-mark.is-none {
+  background: transparent !important;
+}
+
+[data-bs-theme="dark"] .svcc-grip:hover,
+[data-bs-theme="dark"] .svcc-servers-chip:hover {
+  background: rgba(143, 208, 240, 0.16);
+}
+[data-bs-theme="dark"] .svcc-grip:hover,
+[data-bs-theme="dark"] .svcc-sm-list li > i,
+[data-bs-theme="dark"] .svcc-pos-mark {
+  color: #8fd0f0;
+}
+[data-bs-theme="dark"] .svcc-pos-mark {
+  background: rgba(143, 208, 240, 0.14);
+}
+[data-bs-theme="dark"] .svcc-node.is-dropbefore > .svcc-node-card,
+[data-bs-theme="dark"] .svcc-node.is-dropafter > .svcc-node-card {
+  border-color: #8fd0f0;
+}
+[data-bs-theme="dark"] .svcc-node.is-selected > .svcc-node-card,
+[data-bs-theme="dark"] .svcc-drawer:focus-visible {
+  outline-color: #8fd0f0;
+}
+
+/* ---- Narrow ---- */
+@media (max-width: 1100px) {
+  .svcc-canvas.is-open {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .svcc-drawer {
+    position: static;
+    margin: 0 16px 16px;
+  }
+}
+@media (forced-colors: active) {
+  .svcc-node.is-selected > .svcc-node-card {
+    outline-color: Highlight;
+  }
+  .svcc-node.is-dropbefore > .svcc-node-card,
+  .svcc-node.is-dropafter > .svcc-node-card {
+    border-color: Highlight;
+  }
+}
+@media (max-width: 600px) {
+  .svcc-head-actions {
+    margin-inline-start: 0;
+  }
+  .svcc-head-updated {
+    margin-inline-start: 0;
+    flex-basis: 100%;
+  }
+  .svcc-flow {
+    --svcc-rail-w: 28px;
+    padding-inline: 8px;
+  }
+  .svcc-flow::before {
+    inset-inline-start: calc(8px + var(--svcc-rail-w) / 2 - 1px);
+  }
+  .svcc-tab {
+    padding: 10px 12px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .svcc-panel:not([hidden]) {
+    animation: svcc-rise 0.18s ease-out;
+  }
+}
+@keyframes svcc-rise {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}

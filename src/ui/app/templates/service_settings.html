@@ -2,31 +2,54 @@
 {% from "components/modal.html" import modal %}
 {% from "components/button.html" import button %}
 {% from "components/alert.html" import alert %}
-{# same range-picker pills as global_settings.html, in the head row. The shell's floating small-screen menu is gone: the
-   pills fit at every width (labels collapse to icons under `sm`). The breadcrumb is the shell's own, unchanged. #}
+{# Services › Configuration: one service, four tabs (Plugins · Template · Attachments · Execution
+   order) under a header card. The default server and /services/new show the Plugins content only:
+   neither has layers, attachments or a per-service order to edit. Compose / Raw stay links on the
+   Plugins tab (models/mode_pills.html explains why they navigate). #}
 {% block head %}
     <link rel="stylesheet"
           href="{{ url_for('static', filename='css/pages/settings.css') }}"
           nonce="{{ style_nonce }}" />
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/pages/service-config.css') }}"
+          nonce="{{ style_nonce }}" />
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/pages/service-easy.css') }}"
+          nonce="{{ style_nonce }}" />
 {% endblock %}
 {% block page_head %}
-    {% set pane_blueprint = "services" %}
-    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-5">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
         {% include "breadcrumb.html" %}
-        {% set pill_ul_class = "bw-mode-pills" %}
-        {% set pill_first_li_class = "nav-item" %}
-        {% set pill_icon_size = "bx-xs" %}
-        {% set pill_label_class = "d-none d-sm-inline" %}
-        {% include "models/mode_pills.html" %}
+        {# Import and New service are the services list's own actions, repeated here as the design's
+           page head has them. Both are links: Import opens the list with its import dialog already
+           open (services.js reads `?import=1`), New service is the existing create flow. A
+           read-only session cannot do either, so neither is offered. #}
+        {% if service_id and not is_readonly %}
+            <div class="d-flex gap-2" id="svcc-page-actions">
+                <a class="btn btn-light"
+                   id="svcc-import"
+                   href="{{ url_for('services.services_page') }}?import=1">
+                    <i class="bx bx-import me-1" aria-hidden="true"></i>{{ _("button.import_services") }}
+                </a>
+                <a class="btn btn-primary"
+                   id="svcc-new-service"
+                   href="{{ url_for('services.services_service_page', service='new') }}">
+                    <i class="bx bx-plus me-1" aria-hidden="true"></i>{{ _("button.new_service") }}
+                </a>
+            </div>
+        {% endif %}
     </div>
 {% endblock %}
 {% block content %}
     <!-- Content -->
+    {% set pane_blueprint = "services" %}
     {% set blacklisted_settings = get_blacklisted_settings() %}
     {% set service_method = config.get("SERVER_NAME", {"method": "ui"})["method"] if current_endpoint != 'new' and not clone else "ui" %}
     {% set is_draft = config.get("IS_DRAFT", {"value": "no"})["value"] %}
     {% set template_method = config.get("USE_TEMPLATE", {"method": "ui"})["method"] %}
     {% set selected_template = config.get("USE_TEMPLATE", {"value": ""})["value"] %}
+    {% set svc_head = service_header | default({}) %}
+    {% set svc_tabs = service_id and not default_server %}
     <input type="hidden"
            id="selected-template-method"
            name="selected_template_method"
@@ -35,11 +58,135 @@
            id="service-method"
            name="service_method"
            value="{{ service_method }}">
-    {# OUTSIDE the compose form, and it must stay there: this partial renders a `<form>` of its
-       own for attach/detach (models/service_resources_band.html:169) and HTML has no nested
-       forms -- the parser would close the compose form at the inner tag and orphan the shelf.
-       Its template picker reaches the shelf's USE_TEMPLATE input by name, across that boundary
-       (static/js/pages/service-resources.js:66). #}
+    {% if service_id %}
+        {# The header card: which service, whether it serves traffic, how it blocks and who
+           manages it. The picker navigates; it posts nothing. #}
+        {% set head_draft = svc_head.get("is_draft", is_draft == "yes") %}
+        {% set head_mode = svc_head.get("security_mode", config.get("SECURITY_MODE", {"value": "block"})["value"]) %}
+        <div class="card svcc-head mb-4" id="svcc-head">
+            <div class="card-body">
+                <div class="svcc-head-top">
+                    <span class="svcc-head-icon" aria-hidden="true"><i class="bx bx-grid-alt"></i></span>
+                    <div class="svcc-head-pick">{% include "models/service_picker.html" %}</div>
+                    <div class="svcc-head-actions">
+                        <a class="btn btn-light" href="{{ url_for('logs.logs_page') }}">
+                            <i class="bx bx-terminal me-1" aria-hidden="true"></i>{{ _("navigation.logs") }}
+                        </a>
+                        {% set secmode_part = "button" %}
+                        {% include "models/service_secmode.html" %}
+                        {% if svc_head.get("convertible") and not is_readonly %}
+                            <button type="button"
+                                    class="btn {{ 'btn-bw-green' if head_draft else 'btn-warning' }}"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#modal-svcc-status"
+                                    aria-haspopup="dialog">
+                                <i class="bx {{ 'bx-world' if head_draft else 'bx-archive-in' }} me-1"
+                                   aria-hidden="true"></i>{{ _("service.config.put_online") if head_draft else _("service.config.move_to_draft") }}
+                            </button>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="svcc-head-meta">
+                    <span class="badge status-badge rounded-pill bg-label-{{ 'warning' if head_draft else 'bw-green' }} d-inline-flex align-items-center gap-1"
+                          data-status-cue="{{ 'warn' if head_draft else 'ok' }}"><span class="status-dot" aria-hidden="true"></span><span>{{ _("status.draft") if head_draft else _("status.online") }}</span></span>
+                    <span class="badge rounded-pill bg-label-{{ 'warning' if head_mode == 'detect' else 'primary' }}">{{ _("security_mode." ~ head_mode) }}</span>
+                    <span class="tag-chip"
+                          title="{{ _("table.header.method") }}">{{ svc_head.get("method", service_method) }}</span>
+                    {% if svc_head.get("last_update") %}
+                        <span class="svcc-head-updated">{{ _("table.header.last_update") }}
+                            <time datetime="{{ svc_head.last_update }}" data-svcc-time>{{ svc_head.last_update[:16] | replace("T", " ") }}</time>
+                        </span>
+                    {% endif %}
+                </div>
+                {% if service_mode %}
+                    {% set is_redirect_only = service_mode.current == "redirect_only" %}
+                    {# A read-only page must not offer an action whose only outcome is a flash. `is_readonly`
+                       (injected on every page by main.py) covers BOTH halves -- a read-only database and a
+                       user without `write` -- and `services_mode_convert` refuses both as well, through
+                       `is_readonly_request`. The dim is the courtesy; the route is the guard. The button macro
+                       adds the native `disabled` attribute too, so this is not merely cosmetic. #}
+                    {% set blocked = service_mode.blocking_reasons %}
+                    {% set mode_disabled = blocked|length > 0 or is_readonly %}
+                    {# The explicit mode declaration (ADR "Explicit conversion"). NOT a row on the shelf below:
+                       SERVICE_MODE is what decides whether this service consumes a PRO slot, so it is
+                       blacklisted from the generic form and only ever changes through this deliberate action.
+                       A redirect-only service stays a full service everywhere else -- same list, same page,
+                       same metrics, same quotas (PO ruling 2026-09-10); only the PRO billable count differs.
+                       Kept in the header card: the design has no place for it. #}
+                    <div class="svcc-head-mode{% if not is_redirect_only %} is-compact{% endif %}"
+                         id="service-mode-card">
+                        {# One line: the label, the declared mode and the action. The sentence that explains the
+                           two modes is folded away while the service is standard and open once it is not, so the
+                           header stays a header; the reasons a declaration is refused stay one click away. #}
+                        <div class="svcc-head-mode-row">
+                            <span class="fw-semibold">{{ _("service.mode.title") }}</span>
+                            <span class="badge rounded-pill bg-label-{{ "info" if is_redirect_only else "primary" }}"
+                                  id="service-mode-current">{{ _("service.mode.redirect_only") if is_redirect_only else _("service.mode.standard") }}</span>
+                            {{ button(id="service-mode-btn",
+                                                        label="Revert to standard" if is_redirect_only else "Declare redirect-only",
+                                                        i18n_key="button.service_mode_standard" if is_redirect_only else "button.service_mode_redirect_only",
+                                                        variant="outline-primary",
+                                                        size="sm",
+                                                        classes="ms-auto",
+                                                        modal_target="modal-service-mode",
+                                                        disabled=mode_disabled) }}
+                        </div>
+                        <details class="svcc-head-mode-help small"{% if is_redirect_only %} open{% endif %}>
+                            <summary>{{ _("service.config.mode_about") }}</summary>
+                            <small class="text-muted d-block mt-1">{{ _("service.config.mode_help") }}</small>
+                        </details>
+                        {% if blocked %}
+                            {# Said through the catalog by the route (`explain_mode_reason`): whole
+                               sentences naming the setting, the snippet count or the attachment type
+                               that forbids the declaration. Folded: they explain a disabled button. #}
+                            <details class="svcc-head-mode-why small">
+                                <summary>{{ _("service.config.mode_why", count=blocked|length) }}</summary>
+                                <ul class="mb-0 mt-1 text-muted" id="service-mode-blocking-reasons">
+                                    {% for reason in blocked %}<li>{{ reason }}</li>{% endfor %}
+                                </ul>
+                            </details>
+                        {% endif %}
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+        {# Just created from the New service page (?created=1): said once, where "Put online" is. The same existing badge and button, no new design. #}
+        {% if just_created and head_draft and svc_head.get("convertible") and not is_readonly %}
+            {% call alert(variant="info", icon="bx-edit", id="svcc-created-note", classes="mb-4") %}
+                <div class="d-flex flex-wrap align-items-center gap-2 justify-content-between">
+                    <span>{{ _("services.wizard.created.text", name=service_id) }}</span>
+                    <button type="button"
+                            class="btn btn-bw-green btn-sm"
+                            data-bs-toggle="modal"
+                            data-bs-target="#modal-svcc-status"
+                            aria-haspopup="dialog">
+                        <i class="bx bx-world me-1" aria-hidden="true"></i>{{ _("service.config.put_online") }}
+                    </button>
+                </div>
+            {% endcall %}
+        {% endif %}
+        {% set secmode_part = "modal" %}
+        {% include "models/service_secmode.html" %}
+        {% if svc_head.get("convertible") and not is_readonly %}
+            {% call modal(id="modal-svcc-status", title_key="service.config.put_online" if head_draft else "service.config.move_to_draft", title="Change status") %}
+                <form action="{{ url_for('services.services_convert') }}" method="POST">
+                    <div class="modal-body">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                        <input type="hidden" name="services" value="{{ service_id }}" />
+                        <input type="hidden" name="convert_to" value="{{ 'online' if head_draft else 'draft' }}" />
+                        <input type="hidden" name="return_to" value="service" />
+                        <p class="mb-0">
+                            {{ _("service.config.confirm_online", service=service_id) if head_draft else _("service.config.confirm_draft", service=service_id) }}
+                        </p>
+                    </div>
+                    <div class="modal-footer justify-content-center">
+                        {{ button(label="Cancel", i18n_key="button.cancel", variant="outline-secondary", type="reset", dismiss="modal", classes="me-2") }}
+                        {{ button(label="Confirm", i18n_key="service.config.put_online" if head_draft else "service.config.move_to_draft", variant="bw-green" if head_draft else "warning", type="submit") }}
+                    </div>
+                </form>
+            {% endcall %}
+        {% endif %}
+    {% endif %}
     {% if default_server %}
         {# The reserved default server. It is a service row so that its certificate, TLS, headers and
            error pages can be stored and edited like any other -- but it is not a service an operator
@@ -67,48 +214,10 @@
                 </a>
             </div>
         </div>
-    {% else %}
-        {% include "models/service_resources_band.html" %}
     {% endif %}
     {% if service_mode %}
-        {% set is_redirect_only = service_mode.current == "redirect_only" %}
-        {# A read-only page must not offer an action whose only outcome is a flash. `is_readonly`
-           (injected on every page by main.py) covers BOTH halves -- a read-only database and a
-           user without `write` -- and `services_mode_convert` refuses both as well, through
-           `is_readonly_request`. The dim is the courtesy; the route is the guard. The button macro
-           adds the native `disabled` attribute too, so this is not merely cosmetic. #}
         {% set blocked = service_mode.blocking_reasons %}
         {% set mode_disabled = blocked|length > 0 or is_readonly %}
-        {# The explicit mode declaration (ADR "Explicit conversion"). NOT a row on the shelf below:
-           SERVICE_MODE is what decides whether this service consumes a PRO slot, so it is
-           blacklisted from the generic form and only ever changes through this deliberate action.
-           A redirect-only service stays a full service everywhere else -- same list, same page,
-           same metrics, same quotas (PO ruling 2026-09-10); only the PRO billable count differs. #}
-        <div class="card mb-3" id="service-mode-card">
-            <div class="card-body d-flex align-items-center justify-content-between flex-wrap gap-2">
-                <div>
-                    <h6 class="mb-1">
-                        {{ _("service.mode.title") }}
-                        <span class="badge rounded-pill bg-label-{{ "info" if is_redirect_only else "primary" }} ms-1"
-                              id="service-mode-current">{{ _("service.mode.redirect_only") if is_redirect_only else _("service.mode.standard") }}</span>
-                    </h6>
-                    <small class="text-muted d-block">{{ _("service.mode.help") }}</small>
-                    {% if blocked %}
-                        {# Verbatim: `explain()` already answers in whole sentences naming the setting,
-                           the snippet count or the attachment type that forbids the declaration. #}
-                        <ul class="mb-0 mt-2 small text-muted" id="service-mode-blocking-reasons">
-                            {% for reason in blocked %}<li>{{ reason }}</li>{% endfor %}
-                        </ul>
-                    {% endif %}
-                </div>
-                {{ button(id="service-mode-btn",
-                                    label="Revert to standard" if is_redirect_only else "Declare redirect-only",
-                                    i18n_key="button.service_mode_standard" if is_redirect_only else "button.service_mode_redirect_only",
-                                    variant="outline-primary",
-                                    modal_target="modal-service-mode",
-                                    disabled=mode_disabled) }}
-            </div>
-        </div>
         {% call modal(id="modal-service-mode", title_key="modal.title.confirm_service_mode_conversion", title="Confirm service mode") %}
             <form action="{{ url_for('services.services_mode_convert', service=service_id) }}"
                   method="POST">
@@ -129,18 +238,203 @@
             </form>
         {% endcall %}
     {% endif %}
-    <div class="tab-content p-0 position-relative">
-        {# Compose is this page's default pane, so `mode` is anything-but-raw here. The easy and
-           advanced panes are gone: per-plugin editing lives on /services/<svc>/plugins/<plugin>
-           (S3.2) and per-template editing on /services/<svc>/templates/<tpl> (S3.3). Both
-           partials were deleted with the monolith in T8. #}
-        <div class="tab-pane fade{% if mode != 'raw' %} show active{% endif %}"
-             id="navs-modes-compose"
-             role="tabpanel">{% include "models/compose_pane.html" %}</div>
-        <div class="tab-pane position-relative fade{% if mode == 'raw' %} show active{% endif %}"
-             id="navs-modes-raw"
-             role="tabpanel">{% include "models/plugins_settings_raw.html" %}</div>
-    </div>
+    {% if svc_tabs %}
+        <div class="svcc-tabbar"
+             role="tablist"
+             aria-label="{{ _("service.config.tabs_label") }}">
+            {% for tab, icon in [("plugins", "bx-plug"), ("template", "bx-layer"), ("attachments", "bx-link"), ("order", "bx-sort-down")] %}
+                <button type="button"
+                        class="svcc-tab{% if loop.first %} active{% endif %}"
+                        role="tab"
+                        id="svcc-t-{{ tab }}"
+                        aria-controls="svcc-p-{{ tab }}"
+                        aria-selected="{{ 'true' if loop.first else 'false' }}"
+                        tabindex="{{ 0 if loop.first else -1 }}"
+                        data-svcc-tab="{{ tab }}">
+                    <i class="bx {{ icon }}" aria-hidden="true"></i>
+                    <span>{{ _("service.config.tab." ~ tab) }}</span>
+                    <span class="badge rounded-pill bg-label-warning d-none"
+                          data-svcc-dirty="{{ tab }}">{{ _("service.config.unsaved") }}</span>
+                </button>
+            {% endfor %}
+        </div>
+    {% endif %}
+    <section class="svcc-panel"
+             id="svcc-p-plugins"
+             data-svcc-panel="plugins"
+             {% if svc_tabs %}role="tabpanel" aria-labelledby="svcc-t-plugins"{% endif %}>
+        {# The view switch: what is shown on the left, what that view does on the right. #}
+        <div class="gc-seg-row">
+            {% set pill_ul_class = "bw-mode-pills view-switch vs-track vs-flat" %}
+            {% set pill_first_li_class = "nav-item" %}
+            {% set pill_icon_size = "bx-xs" %}
+            {% set pill_label_class = "" %}
+            {% include "models/mode_pills.html" %}
+            <p class="seg-row-desc">
+                {% if mode == "raw" %}
+                    {{ _("service.config.mode_desc_raw") }}
+                {% elif mode == "easy" %}
+                    {{ _("service.config.mode_desc_easy") }}
+                {% else %}
+                    {{ _("service.config.mode_desc_compose") }}
+                {% endif %}
+            </p>
+            {% if easy and not easy.available %}
+                <p class="svce-reason" id="svce-reason">
+                    <i class="bx bx-info-circle" aria-hidden="true"></i> {{ _("service.easy.unavailable_" ~ easy.reason) }}
+                </p>
+            {% endif %}
+        </div>
+        <div class="tab-content p-0 position-relative">
+            {# Compose is this page's default pane. The monolith's easy and advanced panes are gone:
+               per-plugin editing lives on /services/<svc>/plugins/<plugin> (S3.2) and per-template editing
+               on /services/<svc>/templates/<tpl> (S3.3). Easy came back in wave 29 as a different pane,
+               models/service_easy_pane.html (decision D1). #}
+            {# Easy renders only when it is the mode on screen: `?mode=easy` is a navigation (models/mode_pills.html), so the
+               page that shows it is rebuilt from the database and no stale twin of Compose or Raw exists. `easy` is None for
+               /services/new and the default server; routes/services.py falls back to Compose when Easy is unavailable. #}
+            {% if mode == "easy" and easy and easy.available %}
+                <div class="tab-pane fade show active"
+                     id="navs-modes-easy"
+                     role="tabpanel">{% include "models/service_easy_pane.html" %}</div>
+            {% endif %}
+            <div class="tab-pane fade{% if mode not in ('raw', 'easy') %} show active{% endif %}"
+                 id="navs-modes-compose"
+                 role="tabpanel">{% include "models/compose_pane.html" %}</div>
+            <div class="tab-pane position-relative fade{% if mode == 'raw' %} show active{% endif %}"
+                 id="navs-modes-raw"
+                 role="tabpanel">{% include "models/plugins_settings_raw.html" %}</div>
+        </div>
+    </section>
+    {% if svc_tabs %}
+        {# Both band parts sit OUTSIDE the compose form, and must stay there: the attachments part
+           renders a `<form>` of its own for attach (HTML has no nested forms -- the parser would
+           close the compose form at the inner tag and orphan the shelf). The template part reaches
+           the shelf's USE_TEMPLATE input by name, across that boundary, and its Save button submits
+           the compose form through the `form` attribute. #}
+        <section class="svcc-panel"
+                 id="svcc-p-template"
+                 data-svcc-panel="template"
+                 role="tabpanel"
+                 aria-labelledby="svcc-t-template"
+                 hidden>
+            {% set band_part = "template" %}
+            {% include "models/service_resources_band.html" %}
+        </section>
+        <section class="svcc-panel"
+                 id="svcc-p-attachments"
+                 data-svcc-panel="attachments"
+                 role="tabpanel"
+                 aria-labelledby="svcc-t-attachments"
+                 hidden>
+            {% set band_part = "attachments" %}
+            {% include "models/service_resources_band.html" %}
+        </section>
+        <section class="svcc-panel"
+                 id="svcc-p-order"
+                 data-svcc-panel="order"
+                 role="tabpanel"
+                 aria-labelledby="svcc-t-order"
+                 hidden>
+            {% if execution_order %}
+                {# Drawn by service-resources.js from the JSON below. Nothing here posts until a
+                   phase is changed: the script then adds that one PLUGINS_ORDER_<PHASE> input to
+                   the compose form (`form` attribute), and the Save button submits that form. #}
+                <div class="card svcc-card"
+                     id="svcc-order"
+                     data-readonly="{{ 'yes' if is_readonly else 'no' }}">
+                    <div class="svcc-card-hd">
+                        <span class="svcc-card-title"><i class="bx bx-sort-down" aria-hidden="true"></i>{{ _("service.config.tab.order") }}</span>
+                        <span class="svcc-card-sub">{{ _("service.config.order.sub") }}</span>
+                        <span class="badge rounded-pill bg-label-warning d-none ms-auto"
+                              id="svcc-order-pending"><i class="bx bx-time-five me-1" aria-hidden="true"></i>{{ _("service.resources.template.pending") }}</span>
+                    </div>
+                    <div class="svcc-toolbar">
+                        <div class="svcc-toolbar-l">
+                            <select class="form-select form-select-sm svcc-phase"
+                                    id="svcc-order-phase"
+                                    aria-label="{{ _("service.config.order.phase_label") }}">
+                                {% for phase in execution_order %}
+                                    <option value="{{ phase.key }}"
+                                            data-sub="{{ _('service.config.order.phase_sub.' ~ phase.phase) }}">
+                                        {{ _("service.config.order.phase." ~ phase.phase) }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                            {% if not is_readonly %}
+                                <button type="button" class="btn btn-sm btn-light" id="svcc-order-default">
+                                    <i class="bx bx-cube" aria-hidden="true"></i><span class="d-none d-sm-inline">&nbsp;{{ _("service.config.order.use_default") }}</span>
+                                </button>
+                            {% endif %}
+                        </div>
+                        {% if not is_readonly %}
+                            <div class="svcc-toolbar-r">
+                                <button type="button" class="btn btn-sm btn-light" data-svcc-undo="order" disabled>
+                                    <i class="bx bx-undo" aria-hidden="true"></i><span class="d-none d-sm-inline">&nbsp;{{ _("button.undo") }}</span>
+                                </button>
+                                <button type="button" class="btn btn-sm btn-light" data-svcc-reset="order" disabled>
+                                    <i class="bx bx-reset" aria-hidden="true"></i><span class="d-none d-sm-inline">&nbsp;{{ _("button.reset") }}</span>
+                                </button>
+                                <button type="submit"
+                                        form="compose-form"
+                                        class="btn btn-sm btn-bw-green"
+                                        data-svcc-save="order"
+                                        disabled>
+                                    <i class="bx bx-save" aria-hidden="true"></i>&nbsp;{{ _("button.save") }}
+                                </button>
+                            </div>
+                        {% endif %}
+                    </div>
+                    <div class="svcc-setting-row">
+                        <span class="svcc-setting-l">{{ _("service.config.order.setting") }}</span>
+                        <code id="svcc-order-key"></code>
+                        <span class="text-muted">{{ _("service.config.order.on_save") }}</span>
+                        <span class="badge rounded-pill bg-label-secondary ms-auto" id="svcc-order-source"></span>
+                    </div>
+                    <div class="alert alert-secondary m-3 mb-0 d-none" id="svcc-order-locked">
+                        {{ _("service.config.order.locked") }}
+                    </div>
+                    <div class="svcc-flow">
+                        <div class="svcc-terminal">
+                            <span class="svcc-rail"><span class="svcc-dot"></span></span>
+                            <div class="svcc-terminal-card">
+                                <span class="svcc-terminal-ic"><i class="bx bx-log-in-circle" aria-hidden="true"></i></span>
+                                <div>
+                                    <strong>{{ _("service.config.order.start_title") }}</strong>
+                                    <small id="svcc-order-sub"></small>
+                                </div>
+                            </div>
+                        </div>
+                        <ul class="list-unstyled svcc-ladder mb-0" id="svcc-order-ladder"></ul>
+                        <div class="svcc-terminal is-end">
+                            <span class="svcc-rail"><span class="svcc-dot"></span></span>
+                            <div class="svcc-terminal-card">
+                                <span class="svcc-terminal-ic"><i class="bx bx-log-out-circle" aria-hidden="true"></i></span>
+                                <div>
+                                    <strong>{{ _("service.config.order.end_title") }}</strong>
+                                    <small>{{ _("service.config.order.end_sub") }}</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="svcc-legend">
+                        <span><i class="bx bx-down-arrow-alt" aria-hidden="true"></i>{{ _("service.config.order.legend_order") }}</span>
+                        <span><i class="bx bx-sort-a-z" aria-hidden="true"></i>{{ _("service.config.order.legend_rest") }}</span>
+                        <span><i class="bx bx-minus-circle" aria-hidden="true"></i>{{ _("service.config.order.legend_skipped") }}</span>
+                    </div>
+                    <div id="svcc-order-inputs"></div>
+                    <script type="application/json" id="svcc-order-data">{{ execution_order | tojson }}</script>
+                </div>
+            {% else %}
+                <div class="alert alert-warning">{{ _("service.config.order.unavailable") }}</div>
+            {% endif %}
+        </section>
+    {% endif %}
+    {% if not service_id %}
+        {# /services/new: the names already taken, so the browser refuses one before the form is
+           sent and nothing typed is lost. #}
+        <script type="application/json" id="svcc-taken-names">{{ service_names | default([]) | tojson }}</script>
+    {% endif %}
     <div id="feedback-toast"
          class="bs-toast toast fade bg-{% if theme == 'light' %}white{% else %}dark{% endif %} border border-warning"
          role="alert"
@@ -181,7 +475,16 @@
     <script src="{{ url_for('static', filename='js/components/compose-shelf.js') }}"
             nonce="{{ script_nonce }}"
             defer></script>
+    {# The header's service picker (models/service_picker.html) is components/select.html, which has no loader of its own. #}
+    <script src="{{ url_for('static', filename='js/components/select.js') }}"
+            nonce="{{ script_nonce }}"
+            defer></script>
     <script src="{{ url_for('static', filename='js/pages/service-resources.js') }}"
             nonce="{{ script_nonce }}"
             defer></script>
+    {% if mode == "easy" and easy and easy.available %}
+        <script src="{{ url_for('static', filename='js/components/svc-easy.js') }}"
+                nonce="{{ script_nonce }}"
+                defer></script>
+    {% endif %}
 {% endblock %}

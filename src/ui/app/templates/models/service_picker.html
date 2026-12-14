@@ -1,0 +1,25 @@
+{# The service picker of the header card: a searchable select (components/select.html) that
+   NAVIGATES to the chosen service and posts nothing. A service that is a draft carries "Draft"
+   under its name, so one can be told apart in a long list (design `headCard`).
+
+   Each option's value is the service page URL; service-resources.js reads the hidden input's
+   `change` (select.js fires it) and goes there. The hidden input keeps `id="svcc-pick"`, and its
+   `name` is stripped: it is a navigation control and must never be counted as a posted field. #}
+{% from "components/select.html" import select %}
+{% set picker_names = service_names | default([service_id]) %}
+{% set picker_drafts = service_draft_names | default([]) %}
+{% set picker_options = [] %}
+{% for name in picker_names %}
+    {% set picker_added = picker_options.append({
+        "value": url_for('services.services_service_page', service=name),
+        "text": _("service.default_server.name") if name == "default-server" else name,
+        "icon": "bx-grid-alt",
+        "description": "Draft" if name in picker_drafts else none,
+        "description_i18n": "status.draft" if name in picker_drafts else none
+    }) %}
+{% endfor %}
+{{ select(id="svcc-pick",
+        options=picker_options,
+        value=url_for('services.services_service_page', service=service_id),
+        aria_label=_("table.header.service"),
+        classes="svcc-pick-select") | replace(' name="svcc-pick"', '') }}
