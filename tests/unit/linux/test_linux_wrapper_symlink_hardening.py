@@ -285,21 +285,24 @@ def _race(tmp_path, lifted, tail, swap_to):
 
 
 @needs_unprivileged_runner
-def test_the_tmp_env_write_cannot_be_redirected_into_a_root_owned_directory(tmp_path):
-    """The directory is swapped for a link to a root-owned one between the check and the write.
+def test_the_tmp_env_write_cannot_be_redirected_into_a_directory_nginx_cannot_write(tmp_path):
+    """The directory is swapped for a link to one nginx cannot write between the check and the write.
 
-    The staging and the rename run as nginx, so the swap can only reach what nginx could write anyway: the runner stands
-    for nginx here and cannot write /usr/share, so the write fails and /usr/share stays as it was."""
+    The staging and the rename run as nginx, so the swap can only reach what nginx could write anyway. The runner stands
+    for nginx and the victim is a directory of the test's own with the write bit removed, which an unprivileged user cannot
+    write whoever it is: no real system directory is involved, and no host's permissions decide the outcome (/usr/share is
+    writable by the runner user on GitHub's images)."""
     text = (SCRIPTS / "start.sh").read_text(encoding="utf-8")
-    before = sorted(os.listdir(ROOT_OWNED_DIR))
-
-    result, log = _race(
-        tmp_path, function(text, "write_tmp_env_file"), f'\nwrite_tmp_env_file "{tmp_path}/var/tmp/bunkerweb/tmp.env" "IS_LOADING=yes"', ROOT_OWNED_DIR
-    )
+    victim = _victim_dir(tmp_path)
+    victim.chmod(0o555)
+    try:
+        _, log = _race(tmp_path, function(text, "write_tmp_env_file"), f'\nwrite_tmp_env_file "{tmp_path}/var/tmp/bunkerweb/tmp.env" "IS_LOADING=yes"', victim)
+        left_in_victim = sorted(entry.name for entry in victim.iterdir())
+    finally:
+        victim.chmod(0o755)
 
     assert (tmp_path / "swapped").exists(), "the swap never ran: the shim saw no mktemp"
-    assert sorted(os.listdir(ROOT_OWNED_DIR)) == before
-    assert not Path(ROOT_OWNED_DIR, "tmp.env").exists()
+    assert left_in_victim == [], "the file reached the directory behind the link"
     assert log, "anti-vacuity: nothing was staged"
     assert all(line.startswith("nginx ") for line in log), f"root staged or renamed after the swap: {log}"
     assert [line.split()[1] for line in log] == ["mktemp"], "nothing may be renamed once the staging failed"
