@@ -25,7 +25,7 @@ from model import (
     Templates,
 )  # type: ignore
 
-from resource_group_resolver import RESOURCE_LIST_SETTINGS, RULE_SETTINGS, group_tokens  # type: ignore
+from resource_group_resolver import RESOURCE_LIST_SETTINGS, RULE_SETTINGS, group_token_kinds  # type: ignore
 from resource_validation import (  # type: ignore
     RESOURCE_GROUP_MAX_COMMENT_LENGTH,
     RESOURCE_GROUP_MAX_DESCRIPTION_LENGTH,
@@ -38,7 +38,8 @@ from resource_validation import (  # type: ignore
 
 from sqlalchemy import delete, select, update
 
-from .common import EDITABLE_METHODS as _EDITABLE_METHODS, DatabaseMixinBase  # noqa: F401
+from .common import EDITABLE_METHODS as _EDITABLE_METHODS, DatabaseMixinBase, lock_refused, refuses_on_lock_loss, write_session  # noqa: F401
+from .locations import _LOCATION_LOCK_ERROR, location_write_session
 
 
 class DatabaseResourceGroupsMixin(DatabaseMixinBase):
@@ -158,14 +159,18 @@ class DatabaseResourceGroupsMixin(DatabaseMixinBase):
             }
 
     @staticmethod
-    def _get_resource_group_references(session, groups: Dict[str, str]) -> Dict[str, List[Dict[str, Any]]]:
-        """Return setting rows that reference the supplied ``{id: name}`` groups."""
+    def _get_resource_group_references(session, groups: Dict[str, str], *, with_kinds: bool = False) -> Dict[str, List[Dict[str, Any]]]:
+        """Return setting rows that reference the supplied ``{id: name}`` groups.
+
+        ``with_kinds`` adds the resource kinds each reference needs from the group (``kinds``):
+        for a rule that is read from the terms holding the token, so it is not the setting's.
+        """
         references: Dict[str, List[Dict[str, Any]]] = {group_id: [] for group_id in groups}
         if not groups:
             return references
         tokens = {group_id: f"@{name}" for group_id, name in groups.items()}
         # The composite rule families carry their @tokens inside a term (``ip:@office``), so
-        # they are scanned here too -- and through group_tokens(), because splitting a rule on
+        # they are scanned here too -- and through group_token_kinds(), because splitting a rule on
         # whitespace finds no bare token and a group referenced only by a rule would look
         # unreferenced (and be deletable out from under it).
         compatible_settings = tuple(RESOURCE_LIST_SETTINGS) + tuple(RULE_SETTINGS)
@@ -215,9 +220,9 @@ class DatabaseResourceGroupsMixin(DatabaseMixinBase):
         )
 
         for row in global_rows:
-            row_tokens = group_tokens(row.setting_id, row.value)
+            row_kinds = group_token_kinds(row.setting_id, row.value)
             for group_id, token in tokens.items():
-                if token in row_tokens:
+                if token in row_kinds:
                     references[group_id].append(
                         {
                             "scope": "global",
@@ -226,12 +231,13 @@ class DatabaseResourceGroupsMixin(DatabaseMixinBase):
                             "suffix": row.suffix or 0,
                             "method": row.method,
                             "plugin_id": row.plugin_id,
+                            **({"kinds": row_kinds[token]} if with_kinds else {}),
                         }
                     )
         for row in service_rows:
-            row_tokens = group_tokens(row.setting_id, row.value)
+            row_kinds = group_token_kinds(row.setting_id, row.value)
             for group_id, token in tokens.items():
-                if token in row_tokens:
+                if token in row_kinds:
                     references[group_id].append(
                         {
                             "scope": "service",
@@ -240,12 +246,13 @@ class DatabaseResourceGroupsMixin(DatabaseMixinBase):
                             "suffix": row.suffix or 0,
                             "method": row.method,
                             "plugin_id": row.plugin_id,
+                            **({"kinds": row_kinds[token]} if with_kinds else {}),
                         }
                     )
         for row in template_rows:
-            row_tokens = group_tokens(row.setting_id, row.default)
+            row_kinds = group_token_kinds(row.setting_id, row.default)
             for group_id, token in tokens.items():
-                if token in row_tokens:
+                if token in row_kinds:
                     references[group_id].append(
                         {
                             "scope": "template",
@@ -256,6 +263,7 @@ class DatabaseResourceGroupsMixin(DatabaseMixinBase):
                             "suffix": row.suffix or 0,
                             "method": row.method,
                             "plugin_id": row.plugin_id,
+                            **({"kinds": row_kinds[token]} if with_kinds else {}),
                         }
                     )
 
@@ -369,6 +377,7 @@ class DatabaseResourceGroupsMixin(DatabaseMixinBase):
 
         return None, prepared
 
+    @refuses_on_lock_loss
     def create_resource_group(
         self,
         group_id: str,
@@ -380,7 +389,7 @@ class DatabaseResourceGroupsMixin(DatabaseMixinBase):
         plugin_id: Optional[str] = None,
     ) -> str:
         """Create a new resource group. Returns an error string ("" on success)."""
-        with self._db_session() as session:
+        with write_session(self, _LOCATION_LOCK_ERROR) as session:
             if self.readonly:
                 return "The database is read-only, the changes will not be saved"
 
@@ -435,10 +444,13 @@ class DatabaseResourceGroupsMixin(DatabaseMixinBase):
             try:
                 session.commit()
             except BaseException as e:
+                if lock_refused(e):
+                    raise
                 return f"An error occurred while creating resource group {group_id}.\n{e}"
 
         return ""
 
+    @refuses_on_lock_loss
     def update_resource_group(
         self,
         group_id: str,
@@ -449,15 +461,26 @@ class DatabaseResourceGroupsMixin(DatabaseMixinBase):
         plugin_id: Optional[str] = None,
     ) -> str:
         """Update an existing (editable) resource group. Returns an error string ("" on success)."""
-        with self._db_session() as session:
-            if self.readonly:
-                return "The database is read-only, the changes will not be saved"
+        # Under the location lock: the entries a template or a settings save validated against
+        # must not be rewritten between its check and its commit.
+        with location_write_session(self) as (session, lock_error):
+            if lock_error:
+                return lock_error
 
             group = session.scalars(select(ResourceGroups).filter_by(id=group_id).limit(1)).first()
             if group is None:
                 return "Resource group not found"
             if group.method not in _EDITABLE_METHODS:
                 return "This resource group is provided by BunkerWeb and cannot be modified"
+
+            if entries is not None:
+                # An entry rewrite flags the plugins whose documents reference the group. Take those plugin rows
+                # first, exclusively, in id order, before the group row: a workflow save locks the plugin row
+                # before it inserts a usage (which takes the group row), so this is the same order, and the flag
+                # `UPDATE` below never has to upgrade a shared lock.
+                consumers = sorted(set(session.scalars(select(ResourceGroupUsages.plugin_id).where(ResourceGroupUsages.group_id == group_id)).all()))
+                if consumers:
+                    session.execute(select(Plugins.id).where(Plugins.id.in_(consumers)).order_by(Plugins.id).with_for_update())
 
             if plugin_id is not None:
                 normalized_plugin = (plugin_id.strip() or None) if isinstance(plugin_id, str) else (str(plugin_id) or None)
@@ -486,8 +509,8 @@ class DatabaseResourceGroupsMixin(DatabaseMixinBase):
                 error, entry_entities = self._prepare_group_entries(entries)
                 if error:
                     return error
-                references = self._get_resource_group_references(session, {group.id: group.name})[group.id]
-                required_kinds = {RESOURCE_LIST_SETTINGS[reference["setting_id"]] for reference in references}
+                references = self._get_resource_group_references(session, {group.id: group.name}, with_kinds=True)[group.id]
+                required_kinds = {kind for reference in references for kind in reference["kinds"]}
                 available_kinds = {entry["kind"] for entry in entry_entities}
                 if missing_kinds := required_kinds - available_kinds:
                     kinds = ", ".join(sorted(missing_kinds))
@@ -501,15 +524,19 @@ class DatabaseResourceGroupsMixin(DatabaseMixinBase):
             try:
                 session.commit()
             except BaseException as e:
+                if lock_refused(e):
+                    raise
                 return f"An error occurred while updating resource group {group_id}.\n{e}"
 
         return ""
 
+    @refuses_on_lock_loss
     def delete_resource_group(self, group_id: str) -> str:
         """Delete an (editable) resource group when no setting references its @name."""
-        with self._db_session() as session:
-            if self.readonly:
-                return "The database is read-only, the changes will not be saved"
+        # Under the location lock, like the settings save that can start referencing the group.
+        with location_write_session(self) as (session, lock_error):
+            if lock_error:
+                return lock_error
 
             group = session.scalars(select(ResourceGroups).filter_by(id=group_id).limit(1)).first()
             if group is None:
@@ -531,6 +558,8 @@ class DatabaseResourceGroupsMixin(DatabaseMixinBase):
             try:
                 session.commit()
             except BaseException as e:
+                if lock_refused(e):
+                    raise
                 return f"An error occurred while deleting resource group {group_id}.\n{e}"
 
         return ""

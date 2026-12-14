@@ -27,7 +27,7 @@ hands it a ``db`` object exposing ``get_service_upstreams()``.
 
 from typing import Any, Dict
 
-from location_claims import claimed_paths, family_occupancy, inline_location_conflict, suffix_key  # type: ignore
+from location_claims import claimed_paths, family_occupancy, inline_location_conflict, rendered_location, suffix_key  # type: ignore
 from redirect_resolver import config_servers, scan_prefixes  # type: ignore
 
 USE_RP = "USE_REVERSE_PROXY"
@@ -122,13 +122,15 @@ def _attach_location(out: Dict[str, Any], prefix: str, pool: Dict[str, Any], sta
     host_base, url_base, use_setting = LOCATION_FAMILIES[protocol]
     match_path = pool["match_path"] or "/"
 
-    if match_path in state["foreign"]:
+    # Claims are keyed by the location NGINX receives: compare that, not the stored spelling.
+    location = rendered_location(url_base, match_path)
+    if location in state["foreign"]:
         raise UpstreamConflictError(
             f"Upstream {pool['name']} cannot serve {match_path} on {server}: that path is already served by its "
-            f"{state['foreign'][match_path]} configuration. Detach one of them, or move one to another path."
+            f"{state['foreign'][location]} configuration. Detach one of them, or move one to another path."
         )
     for index, path in state["claimed"].items():
-        if path == match_path:
+        if rendered_location(url_base, path) == location:
             origin = "its own inline backend" if index in state["inline"] else "another upstream"
             raise UpstreamConflictError(
                 f"Upstream {pool['name']} cannot serve {match_path} on {server}: that path is already served by "

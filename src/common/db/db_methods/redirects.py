@@ -9,8 +9,15 @@ from uuid import uuid4
 from model import Plugins, Redirects, ResourceAttachments, Resources, Services, Settings  # type: ignore
 from sqlalchemy import delete, or_, select, update
 
-from .common import DatabaseMixinBase
-from .locations import location_conflict, service_setting
+from .common import DatabaseMixinBase, lock_refused, refuses_on_lock_loss, write_session
+from .locations import (
+    _LOCATION_LOCK_ERROR,
+    TransactionLocationConfig,
+    location_conflict,
+    location_write_session,
+    service_setting,
+    written_location_conflict,
+)
 
 # The redirect core plugin owns the schema for these values; a redirect resource is the same
 # rule stored as a first-class object instead of four suffixed settings, so it must accept
@@ -64,7 +71,7 @@ class DatabaseRedirectsMixin(DatabaseMixinBase):
             return "Redirect target is required"
         return ""
 
-    def _redirect_conflict(self, session, resource_id: str, from_path: str, service_ids: List[str], name: str = "") -> str:
+    def _redirect_conflict(self, pending: TransactionLocationConfig, resource_id: str, from_path: str, service_ids: List[str], name: str = "") -> str:
         """Return an actionable error when ``from_path`` is already served on a service.
 
         The whole location namespace is consulted — reverse proxy and gRPC locations, inline or
@@ -72,7 +79,7 @@ class DatabaseRedirectsMixin(DatabaseMixinBase):
         URI whichever plugin emitted them. Refusing the mutation keeps a configuration NGINX
         would reject out of the database instead of discovering it at render time.
         """
-        return location_conflict(session, resource_id, from_path, service_ids, subject=f"redirect “{name}”" if name else "this redirect")
+        return location_conflict(pending, resource_id, from_path, service_ids, subject=f"redirect “{name}”" if name else "this redirect")
 
     @staticmethod
     def _attached_service_ids(session, resource_id: str) -> List[str]:
@@ -173,6 +180,7 @@ class DatabaseRedirectsMixin(DatabaseMixinBase):
         with self._db_session() as session:
             return self._service_redirects(session)
 
+    @refuses_on_lock_loss(result=lambda message: ("", message))
     def create_redirect(
         self,
         *,
@@ -184,7 +192,7 @@ class DatabaseRedirectsMixin(DatabaseMixinBase):
         description: str = "",
     ) -> Tuple[str, str]:
         """Create a redirect resource. Returns ``(resource_id, error)``."""
-        with self._db_session() as session:
+        with write_session(self, _LOCATION_LOCK_ERROR) as session:
             if self.readonly:
                 return "", "The database is read-only, the changes will not be saved"
 
@@ -209,9 +217,12 @@ class DatabaseRedirectsMixin(DatabaseMixinBase):
                 # creation alone must not trigger a generation and a reload.
                 session.commit()
             except BaseException as exc:
+                if lock_refused(exc):
+                    raise
                 return "", f"An error occurred while creating redirect: {exc}"
         return resource_id, ""
 
+    @refuses_on_lock_loss
     def update_redirect(
         self,
         resource_id: str,
@@ -223,9 +234,9 @@ class DatabaseRedirectsMixin(DatabaseMixinBase):
         status_code: Optional[str] = None,
         append_request_uri: Optional[bool] = None,
     ) -> str:
-        with self._db_session() as session:
-            if self.readonly:
-                return "The database is read-only, the changes will not be saved"
+        with location_write_session(self, lock=from_path is not None) as (session, lock_error):
+            if lock_error:
+                return lock_error
             row = session.execute(
                 select(Resources, Redirects).join(Redirects, Redirects.resource_id == Resources.id).where(Resources.id == resource_id).limit(1)
             ).first()
@@ -259,10 +270,11 @@ class DatabaseRedirectsMixin(DatabaseMixinBase):
                 return error
 
             attached = self._attached_service_ids(session, resource_id)
-            if "from_path" in values and values["from_path"] != redirect.from_path:
+            pending = TransactionLocationConfig(self, session) if attached and "from_path" in values and values["from_path"] != redirect.from_path else None
+            if pending is not None:
                 # The rule is shared: moving its source path must not collide on any service
                 # it is already attached to.
-                if error := self._redirect_conflict(session, resource_id, values["from_path"], attached, resource.name):
+                if error := self._redirect_conflict(pending, resource_id, values["from_path"], attached, resource.name):
                     return error
             for field, value in values.items():
                 setattr(redirect, field, value)
@@ -271,17 +283,24 @@ class DatabaseRedirectsMixin(DatabaseMixinBase):
 
             resource.last_update = datetime.now(timezone.utc)
             try:
+                if pending is not None and (error := written_location_conflict(self, session)):
+                    return error
                 if attached and (values or append_request_uri is not None):
                     self._flag_redirect_config_changed(session)
                 session.commit()
             except BaseException as exc:
+                if lock_refused(exc):
+                    raise
                 return f"An error occurred while updating redirect: {exc}"
         return ""
 
+    @refuses_on_lock_loss
     def delete_redirect(self, resource_id: str) -> str:
-        with self._db_session() as session:
-            if self.readonly:
-                return "The database is read-only, the changes will not be saved"
+        # Under the location lock: an attach that commits between the check below and the delete
+        # would otherwise be cascaded away with the resource.
+        with location_write_session(self) as (session, lock_error):
+            if lock_error:
+                return lock_error
             resource = session.get(Resources, resource_id)
             if resource is None or resource.type != "redirect":
                 return "Redirect not found"
@@ -291,13 +310,16 @@ class DatabaseRedirectsMixin(DatabaseMixinBase):
             try:
                 session.commit()
             except BaseException as exc:
+                if lock_refused(exc):
+                    raise
                 return f"An error occurred while deleting redirect: {exc}"
         return ""
 
+    @refuses_on_lock_loss
     def attach_redirect(self, resource_id: str, service_id: str) -> str:
-        with self._db_session() as session:
-            if self.readonly:
-                return "The database is read-only, the changes will not be saved"
+        with location_write_session(self) as (session, lock_error):
+            if lock_error:
+                return lock_error
             redirect = session.get(Redirects, resource_id)
             if redirect is None:
                 return "Redirect not found"
@@ -311,20 +333,26 @@ class DatabaseRedirectsMixin(DatabaseMixinBase):
             ).first():
                 return ""  # already attached: idempotent, and nothing changed to signal
             name = session.execute(select(Resources.name).where(Resources.id == resource_id).limit(1)).scalar_one_or_none() or ""
-            if error := self._redirect_conflict(session, resource_id, redirect.from_path, [service_id], name):
+            pending = TransactionLocationConfig(self, session)
+            if error := self._redirect_conflict(pending, resource_id, redirect.from_path, [service_id], name):
                 return error
             # is_primary stays False: it disambiguates the single certificate NGINX serves per
             # SNI, whereas every attached redirect renders.
             session.add(ResourceAttachments(resource_id=resource_id, service_id=service_id, is_primary=False, creation_date=datetime.now(timezone.utc)))
             try:
+                if error := written_location_conflict(self, session):
+                    return error
                 self._flag_redirect_config_changed(session)
                 session.commit()
             except BaseException as exc:
+                if lock_refused(exc):
+                    raise
                 return f"An error occurred while attaching redirect: {exc}"
         return ""
 
+    @refuses_on_lock_loss
     def detach_redirect(self, resource_id: str, service_id: str) -> str:
-        with self._db_session() as session:
+        with write_session(self, _LOCATION_LOCK_ERROR) as session:
             if self.readonly:
                 return "The database is read-only, the changes will not be saved"
             result = session.execute(
@@ -337,5 +365,7 @@ class DatabaseRedirectsMixin(DatabaseMixinBase):
                 self._flag_redirect_config_changed(session)
                 session.commit()
             except BaseException as exc:
+                if lock_refused(exc):
+                    raise
                 return f"An error occurred while detaching redirect: {exc}"
         return ""

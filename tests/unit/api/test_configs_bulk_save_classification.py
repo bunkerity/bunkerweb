@@ -183,3 +183,25 @@ def test_the_empty_payload_refusal_reaches_the_caller_as_a_4xx_that_states_it(mo
 
     assert status == 400
     assert body == {"status": "error", "message": EMPTY_PAYLOAD_REFUSAL}
+
+
+def test_the_services_scope_reaches_the_database(monkeypatch):
+    """`services` narrows the replace-all to the edited service (a UI save sends a whole-fleet snapshot)."""
+    db = Mock()
+    db.save_custom_configs.return_value = ""
+    monkeypatch.setattr(ROUTER, "get_db", lambda: db)
+    request = schemas.BulkSaveCustomConfigsRequest(custom_configs=[], method="api", services=["blog.example.com"])
+
+    assert ROUTER.bulk_save_custom_configs(request).status_code == 200
+    assert list(db.save_custom_configs.call_args.kwargs["service_ids"]) == ["blog.example.com"]
+
+
+def test_without_services_the_replace_stays_fleet_wide(monkeypatch):
+    db = Mock()
+    db.save_custom_configs.return_value = ""
+    monkeypatch.setattr(ROUTER, "get_db", lambda: db)
+    request = schemas.BulkSaveCustomConfigsRequest(custom_configs=[], method="autoconf")
+
+    ROUTER.bulk_save_custom_configs(request)
+
+    assert db.save_custom_configs.call_args.kwargs["service_ids"] is None

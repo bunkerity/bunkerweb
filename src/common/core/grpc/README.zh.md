@@ -76,7 +76,7 @@ gRPC 插件允许 BunkerWeb 通过 HTTP/2 使用 `grpc_pass` 代理 gRPC 服务�
     由于 ModSecurity 目前无法稳定支持 gRPC 流量模式，本插件生成的 gRPC `location` 块中会自动关闭 ModSecurity。
 
 !!! warning "长连接流与核心超时"
-    长连接或流式 RPC 可能需要高于全局默认值的通用 NGINX 超时。常见需要调整的是 General 插件设置中的 `CLIENT_BODY_TIMEOUT` 和 `CLIENT_HEADER_TIMEOUT`。
+    长连接或流式 RPC 可能需要更长的 `CLIENT_BODY_TIMEOUT` 和 `CLIENT_HEADER_TIMEOUT`。请在 General 插件设置中为 gRPC 服务设置它们；保持全局 `CLIENT_HEADER_TIMEOUT` 较短，以限制 TLS 握手以及重载后旧 worker 的存活时间。
 
 !!! tip "多个 gRPC 后端"
     多路由场景请使用带后缀的配置项：

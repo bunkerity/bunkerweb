@@ -76,7 +76,7 @@ El plugin gRPC permite a BunkerWeb hacer proxy de servicios gRPC a través de HT
     Actualmente ModSecurity se desactiva automáticamente dentro de los bloques gRPC `location` generados por este plugin, porque ModSecurity no soporta de forma fiable los patrones de tráfico gRPC.
 
 !!! warning "Streams de larga duración y timeouts del core"
-    Los RPC de larga duración o en streaming pueden requerir timeouts NGINX genéricos más altos que los valores globales por defecto. Los ajustes más comunes son `CLIENT_BODY_TIMEOUT` y `CLIENT_HEADER_TIMEOUT` en la configuración del plugin General.
+    Los RPC de larga duración o en streaming pueden necesitar valores más largos de `CLIENT_BODY_TIMEOUT` y `CLIENT_HEADER_TIMEOUT`. Defínalos para el servicio gRPC en la configuración del plugin General; mantenga corto el `CLIENT_HEADER_TIMEOUT` global para limitar los handshakes TLS y la vida de los workers antiguos tras una recarga.
 
 !!! tip "Múltiples backends gRPC"
     Usa ajustes con sufijo para varias rutas:

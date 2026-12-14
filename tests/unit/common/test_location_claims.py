@@ -32,6 +32,7 @@ from location_claims import (  # type: ignore
     family_enabled,
     inline_family_conflict,
     inline_location_conflict,
+    rendered_location,
 )
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -66,6 +67,8 @@ def location_claim_key(location_line: str) -> str:
     opening = body.index('"')
     modifier = body[:opening].strip()
     operand = body[opening + 1 : -1].replace('\\"', '"').replace("\\\\", "\\")  # noqa: E203
+    if modifier == "^~" and operand.split(None, 1)[0] not in ("~", "~*", "=", "^~"):
+        return operand  # `^~` only stops the regex search: NGINX compares the prefix by name, with or without it
     return f"{modifier} {operand}" if modifier else operand
 
 
@@ -327,3 +330,88 @@ def test_the_refused_pairs_are_the_ones_nginx_would_see_twice():
         emitted = _default_locations(*first) + _default_locations(*second)
         assert [location_claim_key(line) for line in emitted].count(FIXED_LOCATION) == 2, f"{first[0]} + {second[0]} no longer collide"
         assert inline_family_conflict(cfg(**{**first[1], **second[1]}), SERVER, PREFIXES) != ""
+
+
+# ---------------------------------------------------------------------------------------------
+# The claim key follows NGINX's own duplicate-location rule
+# ---------------------------------------------------------------------------------------------
+
+# Derived from NGINX's source, not from the templates (src/deps/src/nginx/src/http/ngx_http.c):
+# ngx_http_init_locations splits regex and named locations off the list (:705-790), then
+# ngx_http_join_exact_locations (:1001) refuses a pair of one name when both are exact (`=`) or both
+# are inclusive, i.e. prefix locations, `^~` included. An exact and an inclusive one are joined, so
+# `= /x` next to `/x` is accepted. Two regex locations are never compared by NGINX; this code base
+# refuses an identical modifier-and-operand pair because the second can never match.
+NGINX_DUPLICATES = [
+    ("/x", "/x"),
+    ("/x", "^~ /x"),  # ^~ is a prefix location that skips the regex search, nothing more
+    ("^~ /x", "^~\t/x"),
+    ("= /x", "=  /x"),
+    ("= /x", "=/x"),  # one operand, NGINX reads the leading `=` itself
+    ("~ /x", "~/x"),
+    ("~* /x", "~*/x"),
+    ("^/x", "~ ^/x"),  # an anchored value is rendered as a regex location
+    ("/x$", "~ /x$"),
+    ("~ ^/a  b", "~  ^/a  b"),  # only the separator is folded
+    ("~* ^/a\tb", "~*\t^/a\tb"),
+    ("@x", "@x"),  # two named locations of one name
+    ("^~ @x", "^~\t@x"),
+]
+NGINX_DISTINCT = [
+    ("/x", "= /x"),  # joined, not refused
+    ("^~ /x", "= /x"),
+    ("= /x", "/x$"),
+    ("/x", "~ /x"),  # prefix versus regex
+    ("^~ /x", "~ /x"),
+    ("~ ^/x", "~* ^/x"),
+    ("~* ^/x", "~* ^/X"),  # NGINX does not compare regex text, so no case folding either
+    ("~ ^/a  b", "~ ^/a b"),  # whitespace inside a regex operand is part of the regex
+    ("/a  b", "/a b"),
+    ("/x", "/x/"),
+    ("/x", "/X"),
+    ("/x", '"/x"'),  # the quotes are part of the value: the template escapes them
+    ("/x", "^/x"),
+    ("/x", "/x$"),
+    ("^~ ~ /x", "~ /x"),  # a prefix operand that reads like a modifier stays a prefix
+    ("^~ = /x", "= /x"),
+    ("@x", "^~ @x"),  # a named location (no modifier) is kept apart from the static prefix of the same text
+    ("@x", "= @x"),
+    ("@x", "/x"),
+]
+
+
+@pytest.mark.parametrize(("first", "second"), NGINX_DUPLICATES + [(b, a) for a, b in NGINX_DUPLICATES])
+def test_two_spellings_nginx_refuses_are_one_claim(first, second):
+    assert rendered_location("", first) == rendered_location("", second)
+
+
+@pytest.mark.parametrize(("first", "second"), NGINX_DISTINCT + [(b, a) for a, b in NGINX_DISTINCT])
+def test_two_locations_nginx_accepts_are_two_claims(first, second):
+    assert rendered_location("", first) != rendered_location("", second)
+
+
+@pytest.mark.parametrize(("first", "second"), [("/x", "^~ /x"), ("^~ /x", "/x")])
+def test_the_incoming_config_cannot_serve_a_prefix_twice_through_a_second_modifier(first, second):
+    """The in-config guard reads the same key, so a proxy and a redirect cannot split one prefix by `^~`."""
+    config = cfg(REVERSE_PROXY_HOST="http://backend:8080", REVERSE_PROXY_URL=first, REDIRECT_TO="https://elsewhere.example.com", REDIRECT_FROM=second)
+    assert "would serve /x through both" in inline_family_conflict(config, SERVER, PREFIXES)
+
+
+def test_an_exact_and_a_prefix_location_of_one_name_are_both_served():
+    config = cfg(REVERSE_PROXY_HOST="http://backend:8080", REVERSE_PROXY_URL="/x", REDIRECT_TO="https://elsewhere.example.com", REDIRECT_FROM="= /x")
+    assert inline_family_conflict(config, SERVER, PREFIXES) == ""
+
+
+def test_a_named_location_and_the_static_prefix_of_the_same_text_are_both_served():
+    """The render-side guard (`inline_family_conflict`) keeps the kind in the key, like the database mirror."""
+    config = cfg(
+        REVERSE_PROXY_HOST="http://backend:8080", REVERSE_PROXY_URL="@internal", REDIRECT_TO="https://elsewhere.example.com", REDIRECT_FROM="^~ @internal"
+    )
+    assert inline_family_conflict(config, SERVER, PREFIXES) == ""
+
+
+def test_two_named_locations_of_one_name_are_refused():
+    config = cfg(
+        REVERSE_PROXY_HOST="http://backend:8080", REVERSE_PROXY_URL="@internal", REDIRECT_TO="https://elsewhere.example.com", REDIRECT_FROM="@internal"
+    )
+    assert "would serve @internal through both" in inline_family_conflict(config, SERVER, PREFIXES)

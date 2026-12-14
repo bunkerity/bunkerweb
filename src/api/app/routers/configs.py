@@ -188,11 +188,11 @@ def _is_advisory_only(err: str) -> bool:
 def bulk_save_custom_configs(req: BulkSaveCustomConfigsRequest) -> JSONResponse:
     """Bulk save custom configs for a given method.
 
-    Replaces all custom configs with the given method tag.
+    Replaces all custom configs with the given method tag, or only those of ``services`` when given.
     Used by Autoconf to sync discovered custom configurations.
     """
     db = get_db()
-    if err := db.save_custom_configs(req.custom_configs, req.method, changed=req.changed, disable_cleanup=req.disable_cleanup):
+    if err := db.save_custom_configs(req.custom_configs, req.method, changed=req.changed, disable_cleanup=req.disable_cleanup, service_ids=req.services):
         if _is_advisory_only(err):
             # The rows are already committed; this is a report on the write, not a refusal of it.
             return JSONResponse(status_code=200, content={"status": "success", "message": err})

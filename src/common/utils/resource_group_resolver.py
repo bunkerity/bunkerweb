@@ -135,6 +135,24 @@ def group_tokens(setting_id: str, value: str) -> Set[str]:
     return {token for token in value.split() if token.startswith("@")}
 
 
+def group_token_kinds(setting_id: str, value: str) -> Dict[str, Set[str]]:
+    """``{@token: resource kinds it must provide}`` for one setting value.
+
+    A flat list setting has one kind. A composite rule has none of its own: each ``@token`` sits in
+    a term and takes that term's kind, so ``ip:@office AND country:@office`` needs both.
+    """
+    if not isinstance(value, str) or "@" not in value:
+        return {}
+    kinds: Dict[str, Set[str]] = {}
+    if is_rule_key(setting_id):
+        for _negation, term_kind, term_value in _split_rule_terms(value) or ():
+            if term_value.startswith("@"):
+                kinds.setdefault(term_value, set()).add(RULE_TERM_KINDS[term_kind.lower()])
+        return kinds
+    kind = RESOURCE_LIST_SETTINGS.get(setting_id)
+    return {token: {kind} for token in value.split() if token.startswith("@")} if kind else {}
+
+
 def kind_for_key(key: str) -> Optional[str]:
     """Return the resource kind for a config key, accounting for the optional
     multisite ``<server>_`` prefix. ``None`` if the key is not a list setting."""

@@ -6,6 +6,7 @@ from re import compile as re_compile
 from typing import Any, Dict, List, Optional, Set, Tuple
 from uuid import uuid4
 
+from location_claims import LOCATION_FAMILIES  # type: ignore
 from model import (  # type: ignore
     Plugins,
     ResourceAttachments,
@@ -18,8 +19,15 @@ from model import (  # type: ignore
 )
 from sqlalchemy import delete, or_, select, update
 
-from .common import DatabaseMixinBase
-from .locations import LOCATION_SETTINGS, inline_family_paths, location_conflict, service_setting
+from .common import DatabaseMixinBase, lock_refused, refuses_on_lock_loss, write_session
+from .locations import (
+    _LOCATION_LOCK_ERROR,
+    TransactionLocationConfig,
+    location_conflict,
+    location_write_session,
+    service_setting,
+    written_location_conflict,
+)
 
 UPSTREAM_MAX_NAME_LENGTH = 64
 # Deliberately narrower than a hostname: with a variable in ``proxy_pass`` NGINX looks the
@@ -105,7 +113,9 @@ class DatabaseUpstreamsMixin(DatabaseMixinBase):
             return "An upstream needs at least one non-backup server"
         return ""
 
-    def _upstream_conflict(self, session, resource_id: str, protocol: str, match_path: str, service_ids: List[str], name: str = "") -> str:  # noqa: C901
+    def _upstream_conflict(
+        self, session, pending: TransactionLocationConfig, resource_id: str, protocol: str, match_path: str, service_ids: List[str], name: str = ""
+    ) -> str:  # noqa: C901
         """Return an actionable error when the target is already taken on a service.
 
         For an http or gRPC pool the whole location namespace is consulted — redirects
@@ -134,14 +144,14 @@ class DatabaseUpstreamsMixin(DatabaseMixinBase):
             for service_id in service_ids:
                 # On a stream service REVERSE_PROXY_HOST is *the* backend, not a location, and
                 # the pool takes its place — refuse rather than override it silently.
-                if inline_family_paths(session, service_id, *LOCATION_SETTINGS["reverse proxy"]):
+                if pending.inline_locations(service_id, families={"reverse proxy": LOCATION_FAMILIES["reverse proxy"]}):
                     return (
                         f"Cannot attach {subject}: {service_id} already has its own backend in REVERSE_PROXY_HOST. "
                         f"Clear that setting to let the upstream take over."
                     )
             return ""
 
-        return location_conflict(session, resource_id, match_path, service_ids, subject=subject)
+        return location_conflict(pending, resource_id, match_path, service_ids, subject=subject)
 
     @staticmethod
     def _server_type_conflict(session, service_id: str, protocol: str) -> str:
@@ -333,6 +343,7 @@ class DatabaseUpstreamsMixin(DatabaseMixinBase):
             return "", f"Upstream name {normalized} already exists"
         return normalized, ""
 
+    @refuses_on_lock_loss(result=lambda message: ("", message))
     def create_upstream(
         self,
         *,
@@ -345,7 +356,7 @@ class DatabaseUpstreamsMixin(DatabaseMixinBase):
         description: str = "",
     ) -> Tuple[str, str]:
         """Create an upstream pool. Returns ``(resource_id, error)``."""
-        with self._db_session() as session:
+        with write_session(self, _LOCATION_LOCK_ERROR) as session:
             if self.readonly:
                 return "", "The database is read-only, the changes will not be saved"
 
@@ -365,9 +376,12 @@ class DatabaseUpstreamsMixin(DatabaseMixinBase):
                 # creation alone must not trigger a generation and a reload.
                 session.commit()
             except BaseException as exc:
+                if lock_refused(exc):
+                    raise
                 return "", f"An error occurred while creating upstream: {exc}"
         return resource_id, ""
 
+    @refuses_on_lock_loss
     def update_upstream(
         self,
         resource_id: str,
@@ -381,9 +395,9 @@ class DatabaseUpstreamsMixin(DatabaseMixinBase):
         clear_keepalive: bool = False,
         servers: Optional[List[Dict[str, Any]]] = None,
     ) -> str:
-        with self._db_session() as session:
-            if self.readonly:
-                return "The database is read-only, the changes will not be saved"
+        with location_write_session(self, lock=protocol is not None) as (session, lock_error):
+            if lock_error:
+                return lock_error
             row = session.execute(
                 select(Resources, Upstreams).join(Upstreams, Upstreams.resource_id == Resources.id).where(Resources.id == resource_id).limit(1)
             ).first()
@@ -442,13 +456,18 @@ class DatabaseUpstreamsMixin(DatabaseMixinBase):
                     self._flag_upstream_config_changed(session)
                 session.commit()
             except BaseException as exc:
+                if lock_refused(exc):
+                    raise
                 return f"An error occurred while updating upstream: {exc}"
         return ""
 
+    @refuses_on_lock_loss
     def delete_upstream(self, resource_id: str) -> str:
-        with self._db_session() as session:
-            if self.readonly:
-                return "The database is read-only, the changes will not be saved"
+        # Under the location lock: an attach that commits between the check below and the delete
+        # would otherwise be cascaded away with the resource.
+        with location_write_session(self) as (session, lock_error):
+            if lock_error:
+                return lock_error
             resource = session.get(Resources, resource_id)
             if resource is None or resource.type != "upstream":
                 return "Upstream not found"
@@ -458,13 +477,16 @@ class DatabaseUpstreamsMixin(DatabaseMixinBase):
             try:
                 session.commit()
             except BaseException as exc:
+                if lock_refused(exc):
+                    raise
                 return f"An error occurred while deleting upstream: {exc}"
         return ""
 
+    @refuses_on_lock_loss
     def attach_upstream(self, resource_id: str, service_id: str, *, match_path: str = "/") -> str:
-        with self._db_session() as session:
-            if self.readonly:
-                return "The database is read-only, the changes will not be saved"
+        with location_write_session(self) as (session, lock_error):
+            if lock_error:
+                return lock_error
             upstream = session.get(Upstreams, resource_id)
             if upstream is None:
                 return "Upstream not found"
@@ -492,7 +514,8 @@ class DatabaseUpstreamsMixin(DatabaseMixinBase):
             ).first():
                 return ""  # already attached on that path: idempotent, and nothing changed to signal
             name = session.execute(select(Resources.name).where(Resources.id == resource_id).limit(1)).scalar_one_or_none() or ""
-            if error := self._upstream_conflict(session, resource_id, upstream.protocol, path, [service_id], name):
+            pending = TransactionLocationConfig(self, session)
+            if error := self._upstream_conflict(session, pending, resource_id, upstream.protocol, path, [service_id], name):
                 return error
             # is_primary stays False: it disambiguates the single certificate NGINX serves per
             # SNI, whereas every attached pool renders its own location.
@@ -500,15 +523,20 @@ class DatabaseUpstreamsMixin(DatabaseMixinBase):
                 ResourceAttachments(resource_id=resource_id, service_id=service_id, is_primary=False, match_path=path, creation_date=datetime.now(timezone.utc))
             )
             try:
+                if error := written_location_conflict(self, session):
+                    return error
                 self._flag_upstream_config_changed(session)
                 session.commit()
             except BaseException as exc:
+                if lock_refused(exc):
+                    raise
                 return f"An error occurred while attaching upstream: {exc}"
         return ""
 
+    @refuses_on_lock_loss
     def detach_upstream(self, resource_id: str, service_id: str, *, match_path: str = "") -> str:
         """Detach a pool from a service. Without ``match_path`` every path is detached."""
-        with self._db_session() as session:
+        with write_session(self, _LOCATION_LOCK_ERROR) as session:
             if self.readonly:
                 return "The database is read-only, the changes will not be saved"
             query = delete(ResourceAttachments).where(ResourceAttachments.resource_id == resource_id, ResourceAttachments.service_id == service_id)
@@ -521,5 +549,7 @@ class DatabaseUpstreamsMixin(DatabaseMixinBase):
                 self._flag_upstream_config_changed(session)
                 session.commit()
             except BaseException as exc:
+                if lock_refused(exc):
+                    raise
                 return f"An error occurred while detaching upstream: {exc}"
         return ""

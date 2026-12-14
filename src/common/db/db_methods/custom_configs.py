@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-from contextlib import suppress
 from datetime import datetime
-from typing import Any, Dict, List, Literal, Optional, Set, Tuple, Union
+from typing import Any, Dict, Iterable, List, Literal, Optional, Set, Tuple, Union
 
 from model import Custom_configs, Metadata, Services, Template_custom_configs  # type: ignore
 
 from common_utils import bytes_hash, split_templates  # type: ignore
 
 from sqlalchemy import delete, func, select
-from sqlalchemy.exc import OperationalError, ProgrammingError
 
-from .common import DatabaseMixinBase
+from .common import DatabaseMixinBase, tolerate_old_schema
+
+_ROW_COLUMNS = frozenset({"service_id", "type", "name", "data", "checksum", "method", "is_draft"})
 
 
 class DatabaseCustomConfigsMixin(DatabaseMixinBase):
@@ -37,9 +37,19 @@ class DatabaseCustomConfigsMixin(DatabaseMixinBase):
         changed: Optional[bool] = True,
         *,
         disable_cleanup: bool = False,
+        service_ids: Optional[Iterable[str]] = None,
     ) -> str:
-        """Save the custom configs in the database"""
+        """Save the custom configs in the database.
+
+        ``service_ids`` narrows the replace-all to the custom configs of those services: only their rows of
+        ``method`` are deleted, and only the payload entries that belong to them are written. A caller that
+        edits one service from a snapshot it read earlier (the web UI) names that service, so a config another
+        caller created for a different service in between is neither deleted nor overwritten with the stale
+        copy. ``None`` keeps the fleet-wide replace-all that the full-source syncs (autoconf, scheduler,
+        manual) rely on.
+        """
         message = ""
+        scope = None if service_ids is None else {*service_ids}
         # Materialize once: callers may pass dict_values or a generator, and the
         # data-loss guard below needs to count items before the for-loop consumes them.
         custom_configs = [*custom_configs]
@@ -79,8 +89,13 @@ class DatabaseCustomConfigsMixin(DatabaseMixinBase):
                             f"Refusing to save custom configs: the {method} payload is empty while {existing_count} "
                             f"{method} custom config(s) exist. Nothing was changed."
                         )
-                # Delete all the old config
-                session.execute(delete(Custom_configs).where(Custom_configs.method == method))
+                if scope is None:
+                    # Delete all the old config
+                    session.execute(delete(Custom_configs).where(Custom_configs.method == method))
+                else:
+                    # The payload is a snapshot of the whole fleet: only the named services are ours to replace.
+                    session.execute(delete(Custom_configs).where(Custom_configs.method == method, Custom_configs.service_id.in_(scope)))
+                    custom_configs = [conf for conf in custom_configs if self._custom_config_service_id(conf) in scope]
 
             expected_keys: Set[Tuple[str, str, Optional[str]]] = set()
 
@@ -127,7 +142,8 @@ class DatabaseCustomConfigsMixin(DatabaseMixinBase):
                 custom_conf = session.scalars(select(Custom_configs).filter_by(**filters).limit(1)).first()
 
                 if not custom_conf:
-                    to_put.append(Custom_configs(**custom_config))
+                    # A snapshot read through the API carries read-only keys (`template`) that are no column.
+                    to_put.append(Custom_configs(**{key: value for key, value in custom_config.items() if key in _ROW_COLUMNS}))
                 elif method == "manual" and custom_conf.method in {"manual", "ui", "api"}:
                     should_update_data = custom_config["checksum"] != custom_conf.checksum
                     if should_update_data:
@@ -182,7 +198,7 @@ class DatabaseCustomConfigsMixin(DatabaseMixinBase):
                         orphan.is_draft = True
 
             if changed:
-                with suppress(ProgrammingError, OperationalError):
+                with tolerate_old_schema(session):
                     metadata = session.get(Metadata, 1)
                     if metadata is not None:
                         metadata.custom_configs_changed = True
@@ -200,6 +216,13 @@ class DatabaseCustomConfigsMixin(DatabaseMixinBase):
                 return f"{f'{message}{endl}' if message else ''}{reason}"
 
         return message
+
+    @staticmethod
+    def _custom_config_service_id(custom_config: Dict[str, Any]) -> Optional[str]:
+        """The service a payload entry belongs to (``None`` for a global config), in either payload shape."""
+        if "exploded" in custom_config:
+            return custom_config["exploded"][0] or None
+        return custom_config.get("service_id") or None
 
     def get_custom_configs(self, *, with_drafts: bool = False, with_data: bool = True, as_dict: bool = False) -> Union[List[Dict[str, Any]], Dict[str, Any]]:
         """Get the custom configs from the database"""
@@ -429,7 +452,7 @@ class DatabaseCustomConfigsMixin(DatabaseMixinBase):
                     if key in config:
                         setattr(custom_config, key, config[key])
 
-            with suppress(ProgrammingError, OperationalError):
+            with tolerate_old_schema(session):
                 metadata = session.get(Metadata, 1)
                 if metadata is not None:
                     metadata.custom_configs_changed = True

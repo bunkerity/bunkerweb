@@ -73,6 +73,112 @@ class TestSaveCustomConfigs:
         assert cdb.get_custom_configs() == []
 
 
+class TestScopedReplace:
+    """`save_custom_configs(..., service_ids=...)`: the UI saves one service from a fleet-wide snapshot.
+
+    Unscoped, the replace deletes every row of the method and re-inserts the payload, so a config another caller
+    created for a different service after the snapshot was read is deleted, and a stale copy of one that changed
+    overwrites it."""
+
+    APP1 = "app1.example.com"
+    APP2 = "app2.example.com"
+
+    def _seed(self, db, method="api"):
+        seed_multisite(db)
+        rows = [{"service_id": service, "type": "server_http", "name": "snip", "data": f"# {service}", "method": method} for service in (self.APP1, self.APP2)]
+        assert db.save_custom_configs(rows, method) == ""
+
+    def _snapshot(self, db):
+        return db.get_custom_configs(with_drafts=True)
+
+    def test_a_config_created_for_another_service_after_the_snapshot_survives(self, db):
+        self._seed(db)
+        snapshot = self._snapshot(db)
+        # Created through the API between the UI's read and its save.
+        assert (
+            db.upsert_custom_config(
+                "server_http", "late", {"service_id": self.APP2, "type": "server_http", "name": "late", "data": "# late", "method": "api"}, service_id=self.APP2
+            )
+            == ""
+        )
+
+        assert db.save_custom_configs(snapshot, "api", service_ids=[self.APP1]) == ""
+
+        assert db.get_custom_config("server_http", "late", service_id=self.APP2)["data"] == b"# late"
+
+    def test_a_stale_copy_of_another_services_config_does_not_overwrite_it(self, db):
+        self._seed(db)
+        snapshot = self._snapshot(db)
+        assert (
+            db.upsert_custom_config(
+                "server_http",
+                "snip",
+                {"service_id": self.APP2, "type": "server_http", "name": "snip", "data": "# newer", "method": "api"},
+                service_id=self.APP2,
+            )
+            == ""
+        )
+
+        assert db.save_custom_configs(snapshot, "api", service_ids=[self.APP1]) == ""
+
+        assert db.get_custom_config("server_http", "snip", service_id=self.APP2)["data"] == b"# newer"
+
+    def test_the_edited_services_rows_are_replaced_and_stay_api_owned(self, db):
+        """The live check of 2026-11-20: a UI save of an API-created service succeeds and its rows stay `api`."""
+        self._seed(db)
+        snapshot = self._snapshot(db)
+        edited = [{**cfg, "data": b"# edited", "checksum": None} if cfg["service_id"] == self.APP1 else cfg for cfg in snapshot]
+        edited.append({"service_id": self.APP1, "type": "server_http", "name": "added", "data": "# added", "method": "api"})
+
+        assert db.save_custom_configs(edited, "api", service_ids=[self.APP1]) == ""
+
+        mine = db.get_custom_config("server_http", "snip", service_id=self.APP1)
+        assert (mine["data"], mine["method"]) == (b"# edited", "api")
+        assert db.get_custom_config("server_http", "added", service_id=self.APP1)["method"] == "api"
+
+    def test_a_config_removed_from_the_edited_service_is_deleted(self, db):
+        self._seed(db)
+        assert (
+            db.upsert_custom_config(
+                "server_http", "other", {"service_id": self.APP1, "type": "server_http", "name": "other", "data": "# o", "method": "api"}, service_id=self.APP1
+            )
+            == ""
+        )
+        snapshot = [cfg for cfg in self._snapshot(db) if cfg["name"] != "snip" or cfg["service_id"] != self.APP1]
+
+        assert db.save_custom_configs(snapshot, "api", service_ids=[self.APP1]) == ""
+
+        assert not db.get_custom_config("server_http", "snip", service_id=self.APP1)
+        assert db.get_custom_config("server_http", "other", service_id=self.APP1) is not None
+        assert db.get_custom_config("server_http", "snip", service_id=self.APP2) is not None
+
+    def test_global_and_unscoped_behaviour_is_unchanged(self, db):
+        """No `service_ids`: the fleet-wide replace-all that autoconf, scheduler and manual rely on."""
+        self._seed(db, method="manual")
+
+        assert db.save_custom_configs([{"type": "http", "name": "only", "data": "# only", "method": "manual"}], "manual") == ""
+
+        assert not db.get_custom_config("server_http", "snip", service_id=self.APP1)
+        assert db.get_custom_config("http", "only") is not None
+
+    def test_a_scoped_save_leaves_global_configs_alone(self, db):
+        self._seed(db)
+        assert db.upsert_custom_config("http", "glob", {"type": "http", "name": "glob", "data": "# g", "method": "api"}) == ""
+        snapshot = [cfg for cfg in self._snapshot(db) if cfg["name"] != "glob"]
+
+        assert db.save_custom_configs(snapshot, "api", service_ids=[self.APP1]) == ""
+
+        assert db.get_custom_config("http", "glob") is not None
+
+    def test_an_empty_payload_is_still_refused_when_a_scope_is_given(self, db):
+        self._seed(db)
+
+        refusal = db.save_custom_configs([], "api", service_ids=[self.APP1])
+
+        assert "Refusing" in refusal
+        assert db.get_custom_config("server_http", "snip", service_id=self.APP1) is not None
+
+
 class TestUpsertCustomConfig:
     def test_insert_then_update(self, cdb):
         base = {"type": "http", "name": "c", "data": "# v1", "method": "manual"}
@@ -422,3 +528,15 @@ class TestIncompatibleMethodIsNoLongerSilent:
 
         warnings = [call.args[0] for call in cdb.logger.warning.call_args_list]
         assert len(warnings) == 1 and "acfg" in warnings[0] and "autoconf" in warnings[0]
+
+
+class TestSnapshotPayload:
+    def test_the_read_only_keys_of_an_api_snapshot_do_not_break_the_write(self, cdb):
+        """`GET /configs` rows carry `template` (no column). The UI sends them back, so the bulk save of a config
+        edit died with a TypeError while any row of the saved method was in the payload."""
+        cdb.save_custom_configs([{"type": "http", "name": "x", "data": "# a", "method": "ui"}], "ui")
+        snapshot = cdb.get_custom_configs(with_drafts=True)
+        assert snapshot[0]["template"] is None
+
+        assert cdb.save_custom_configs(snapshot, "ui") == ""
+        assert cdb.get_custom_config("http", "x")["method"] == "ui"

@@ -5,12 +5,15 @@ from ..auth.biscuit import authorize_resource
 from ..auth.guard import guard
 from ..schemas import RedirectAttachmentRequest, RedirectCreateRequest, RedirectUpdateRequest
 from ..utils import get_db
+from .lock_refusal import LOCK_REFUSAL_STATUS, is_lock_refusal
 
 router = APIRouter(prefix="/redirects", tags=["redirects"])
 
 
 def _error(message: str, default: int = 400) -> JSONResponse:
-    if "not found" in message.lower():
+    if is_lock_refusal(message):
+        default = LOCK_REFUSAL_STATUS
+    elif "not found" in message.lower():
         default = 404
     elif "read-only" in message.lower():
         default = 409

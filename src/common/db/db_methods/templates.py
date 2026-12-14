@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-from contextlib import suppress
 from datetime import datetime
 from re import compile as re_compile
 from typing import Any, Dict, List, Optional, Set, Tuple
@@ -19,12 +18,15 @@ from model import (
 )  # type: ignore
 
 from common_utils import bytes_hash, merge_template_settings, split_templates  # type: ignore
+from location_claims import inline_family_conflict  # type: ignore
+from redirect_resolver import config_servers, scan_prefixes  # type: ignore
 from resource_group_resolver import is_rule_key, kind_for_key, validate_resource_group_refs  # type: ignore
 
 from sqlalchemy import case, delete, select, update
 from sqlalchemy.exc import OperationalError, ProgrammingError
 
-from .common import DatabaseMixinBase, canonicalize_setting_value
+from .common import DatabaseMixinBase, canonicalize_setting_value, lock_refused, refuses_on_lock_loss, savepoint_scope, tolerate_old_schema, transaction_lost
+from .locations import TransactionLocationConfig, location_write_session, saved_location_conflict
 
 # What a NEW template id may be. An id is a layer of USE_TEMPLATE, a multivalue split on a literal
 # " " (common_utils.split_templates), so `bad id!` was stored and could never be applied: it read
@@ -34,6 +36,24 @@ from .common import DatabaseMixinBase, canonicalize_setting_value
 TEMPLATE_ID_PATTERN = r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,255}$"
 TEMPLATE_ID_RX = re_compile(TEMPLATE_ID_PATTERN)
 TEMPLATE_ID_RULE = "Template ids may only contain letters, digits, dots, hyphens and underscores, and must start with a letter or a digit"
+
+
+def template_references(session, template_ids) -> Dict[str, str]:
+    """Where each of ``template_ids`` is still named by a ``USE_TEMPLATE`` row: ``"global"`` or ``"service"`` (global first), absent when unused.
+
+    Membership in the ordered list, not equality: a service on ``low high`` does not match the literal ``low``. Filtered in
+    Python rather than SQL on purpose, a token match in SQL means ``LIKE '% x %'`` with separator padding, a portability
+    footgun across the four engines that also matches substrings of longer ids. The row set is bounded by the service count.
+    The one check ``delete_template`` and the plugin synchronisation share; both run it under the location lock.
+    """
+    wanted = set(template_ids)
+    found: Dict[str, str] = {}
+    for kind, model in (("global", Global_values), ("service", Services_settings)):
+        for value in session.scalars(select(model.value).filter_by(setting_id="USE_TEMPLATE")):
+            for layer in split_templates(value):
+                if layer in wanted:
+                    found.setdefault(layer, kind)
+    return found
 
 
 def template_owner(template: Templates) -> Optional[str]:
@@ -147,86 +167,148 @@ class DatabaseTemplatesMixin(DatabaseMixinBase):
     def get_template_details(self, template_id: str) -> Optional[Dict[str, Any]]:
         """Retrieve a template with full metadata for edition."""
         with self._db_session() as session:
-            template = session.scalars(select(Templates).filter_by(id=template_id).limit(1)).first()
-            if not template:
-                return None
+            return self._template_details(session, template_id)
 
-            steps: List[Dict[str, Any]] = []
-            step_lookup: Dict[int, Dict[str, Any]] = {}
-            for step in session.execute(
-                select(Template_steps.id, Template_steps.title, Template_steps.subtitle).filter_by(template_id=template_id).order_by(Template_steps.id)
-            ):
-                data = {
-                    "id": step.id,
-                    "title": step.title,
-                    "subtitle": self._empty_if_none(step.subtitle),
-                    "settings": [],
-                    "configs": [],
-                }
-                steps.append(data)
-                step_lookup[step.id] = data
+    def _template_details(self, session, template_id: str) -> Optional[Dict[str, Any]]:
+        """``get_template_details`` on the caller's session, for a writer that already holds the lock."""
+        template = session.scalars(select(Templates).filter_by(id=template_id).limit(1)).first()
+        if not template:
+            return None
 
-            settings_payload: List[Dict[str, Any]] = []
-            for setting in session.execute(
-                select(
-                    Template_settings.setting_id,
-                    Template_settings.step_id,
-                    Template_settings.default,
-                    Template_settings.suffix,
-                    Template_settings.order,
-                )
-                .filter_by(template_id=template_id)
-                .order_by(Template_settings.order)
-            ):
-                key = f"{setting.setting_id}_{setting.suffix}" if setting.suffix else setting.setting_id
-                payload = {
-                    "key": key,
-                    "setting_id": setting.setting_id,
-                    "suffix": setting.suffix or 0,
-                    "default": self._empty_if_none(setting.default),
-                    "step_id": setting.step_id,
-                    "order": setting.order,
-                }
-                settings_payload.append(payload)
-                if setting.step_id in step_lookup:
-                    step_lookup[setting.step_id]["settings"].append(key)
-
-            configs_payload: List[Dict[str, Any]] = []
-            for config in session.execute(
-                select(
-                    Template_custom_configs.type,
-                    Template_custom_configs.name,
-                    Template_custom_configs.step_id,
-                    Template_custom_configs.data,
-                    Template_custom_configs.order,
-                )
-                .filter_by(template_id=template_id)
-                .order_by(Template_custom_configs.order)
-            ):
-                key = f"{config.type}/{config.name}.conf"
-                payload = {
-                    "key": key,
-                    "type": config.type,
-                    "name": config.name,
-                    "step_id": config.step_id,
-                    "data": config.data.decode("utf-8", errors="replace"),
-                    "order": config.order,
-                }
-                configs_payload.append(payload)
-                if config.step_id in step_lookup:
-                    step_lookup[config.step_id]["configs"].append(key)
-
-            return {
-                "id": template.id,
-                "name": template.name,
-                "plugin_id": template.plugin_id,
-                "method": template.method,
-                "creation_date": template.creation_date,
-                "last_update": template.last_update,
-                "steps": steps,
-                "settings": settings_payload,
-                "configs": configs_payload,
+        steps: List[Dict[str, Any]] = []
+        step_lookup: Dict[int, Dict[str, Any]] = {}
+        for step in session.execute(
+            select(Template_steps.id, Template_steps.title, Template_steps.subtitle).filter_by(template_id=template_id).order_by(Template_steps.id)
+        ):
+            data = {
+                "id": step.id,
+                "title": step.title,
+                "subtitle": self._empty_if_none(step.subtitle),
+                "settings": [],
+                "configs": [],
             }
+            steps.append(data)
+            step_lookup[step.id] = data
+
+        settings_payload: List[Dict[str, Any]] = []
+        for setting in session.execute(
+            select(
+                Template_settings.setting_id,
+                Template_settings.step_id,
+                Template_settings.default,
+                Template_settings.suffix,
+                Template_settings.order,
+            )
+            .filter_by(template_id=template_id)
+            .order_by(Template_settings.order)
+        ):
+            key = f"{setting.setting_id}_{setting.suffix}" if setting.suffix else setting.setting_id
+            payload = {
+                "key": key,
+                "setting_id": setting.setting_id,
+                "suffix": setting.suffix or 0,
+                "default": self._empty_if_none(setting.default),
+                "step_id": setting.step_id,
+                "order": setting.order,
+            }
+            settings_payload.append(payload)
+            if setting.step_id in step_lookup:
+                step_lookup[setting.step_id]["settings"].append(key)
+
+        configs_payload: List[Dict[str, Any]] = []
+        for config in session.execute(
+            select(
+                Template_custom_configs.type,
+                Template_custom_configs.name,
+                Template_custom_configs.step_id,
+                Template_custom_configs.data,
+                Template_custom_configs.order,
+            )
+            .filter_by(template_id=template_id)
+            .order_by(Template_custom_configs.order)
+        ):
+            key = f"{config.type}/{config.name}.conf"
+            payload = {
+                "key": key,
+                "type": config.type,
+                "name": config.name,
+                "step_id": config.step_id,
+                "data": config.data.decode("utf-8", errors="replace"),
+                "order": config.order,
+            }
+            configs_payload.append(payload)
+            if config.step_id in step_lookup:
+                step_lookup[config.step_id]["configs"].append(key)
+
+        return {
+            "id": template.id,
+            "name": template.name,
+            "plugin_id": template.plugin_id,
+            "method": template.method,
+            "creation_date": template.creation_date,
+            "last_update": template.last_update,
+            "steps": steps,
+            "settings": settings_payload,
+            "configs": configs_payload,
+        }
+
+    @staticmethod
+    def _template_is_used(session, template_id: str) -> bool:
+        """Whether any global value, service value or the setting's own default names the template.
+
+        Membership in the ordered list, not equality, as in ``delete_template``. Drafts count and so
+        does an id that has no row yet: a ``USE_TEMPLATE`` may name a template that is created later.
+        """
+        rows = (
+            session.scalars(select(Global_values.value).filter_by(setting_id="USE_TEMPLATE")),
+            session.scalars(select(Services_settings.value).filter_by(setting_id="USE_TEMPLATE")),
+            session.scalars(select(Settings.default).filter_by(id="USE_TEMPLATE")),
+        )
+        return any(template_id in split_templates(value) for values in rows for value in values)
+
+    def _template_location_conflict(self, session, template_id: str) -> str:
+        """Refuse, before commit, a template whose rows make a service using it claim a taken path.
+
+        The services inherit the template's settings, so the same check a settings save runs applies
+        here: the generator's own expansion over the stored and the template-resolved config, read on
+        this session once the template rows are flushed. A template nobody uses claims nothing.
+
+        Inline settings can collide with each other with no attached resource involved (the template
+        adds ``REDIRECT_FROM=/`` to a service that already proxies ``/``), a case the expansion never
+        sees. ``inline_family_conflict`` covers it on the template-resolved config of each service
+        that uses this template, so a dormant collision of a service that does not is never blamed
+        on this edit.
+        """
+        if not self._template_is_used(session, template_id):
+            return ""
+        session.flush()
+        pending = TransactionLocationConfig(self, session)
+        if error := saved_location_conflict(self, session, pending) or self._template_inline_conflict(pending, template_id):
+            session.rollback()
+            self.logger.warning(error)
+            return error
+        return ""
+
+    @staticmethod
+    def _template_inline_conflict(pending: TransactionLocationConfig, template_id: str) -> str:
+        """``inline_family_conflict`` on every service the edit can change.
+
+        A layer reaches a service in exactly two ways (``get_config``): through the global list, which
+        writes unprefixed keys that every service inherits unless it overrides them, whatever its own
+        ``USE_TEMPLATE`` says (an empty or different list only changes which prefixed layers it adds);
+        or through the service's own list, which writes ``<service>_`` keys. So a template in the
+        global list affects every service, and one that is not affects the services that name it.
+        The check runs on the resolved config, where an override has already won.
+        """
+        effective = pending.snapshots[1]
+        multisite = effective.get("MULTISITE") == "yes"
+        for_every_service = template_id in split_templates(effective.get("USE_TEMPLATE", ""))
+        for server in config_servers(effective):
+            if not (for_every_service or (multisite and template_id in split_templates(effective.get(f"{server}_USE_TEMPLATE", "")))):
+                continue
+            if error := inline_family_conflict(effective, server, scan_prefixes(server, multisite)):
+                return error
+        return ""
 
     def get_template_settings(self, template_id: str) -> Dict[str, Any]:
         """Merged settings of one or several templates.
@@ -480,9 +562,13 @@ class DatabaseTemplatesMixin(DatabaseMixinBase):
         }
         if any(isinstance(value, str) and "@" in value and (kind_for_key(key) or is_rule_key(key)) for key, value in semantic_config.items()):
             try:
-                group_index = self._get_resource_group_index(session)
+                # A savepoint: a plain rollback would end the transaction that holds the location lock.
+                with savepoint_scope(session):
+                    group_index = self._get_resource_group_index(session)
             except (ProgrammingError, OperationalError) as exc:
-                session.rollback()
+                # A refused lock goes to the refusal boundary of the writer, not into a log line: the transaction may be gone.
+                if lock_refused(exc) or transaction_lost(exc):
+                    raise
                 self.logger.warning(f"Could not load resource groups while validating template: {exc}")
                 group_index = {}
             if error := validate_resource_group_refs(semantic_config, group_index):
@@ -549,6 +635,7 @@ class DatabaseTemplatesMixin(DatabaseMixinBase):
 
         return None, step_entities, setting_entities, config_entities
 
+    @refuses_on_lock_loss
     def create_template(
         self,
         template_id: str,
@@ -562,9 +649,11 @@ class DatabaseTemplatesMixin(DatabaseMixinBase):
     ) -> str:
         """Create a new template."""
 
-        with self._db_session() as session:
-            if self.readonly:
-                return "The database is read-only, the changes will not be saved"
+        # Under the location lock: the template's @group references are validated here and must
+        # still hold at commit, so no group delete or entry rewrite may interleave.
+        with location_write_session(self) as (session, lock_error):
+            if lock_error:
+                return lock_error
 
             template_id = template_id.strip()
             if not template_id:
@@ -618,12 +707,17 @@ class DatabaseTemplatesMixin(DatabaseMixinBase):
                 session.add(Template_custom_configs(**config_row))
 
             try:
+                if error := self._template_location_conflict(session, template_id):
+                    return error
                 session.commit()
             except BaseException as e:
+                if lock_refused(e):
+                    raise
                 return f"An error occurred while creating template {template_id}.\n{e}"
 
         return ""
 
+    @refuses_on_lock_loss
     def update_template(
         self,
         template_id: str,
@@ -643,37 +737,10 @@ class DatabaseTemplatesMixin(DatabaseMixinBase):
         is refused to everyone.
         """
 
-        current_details = self.get_template_details(template_id)
-        if not current_details:
-            return "Template not found"
-
-        current_settings = {item["key"]: item.get("default", "") for item in current_details.get("settings", [])}
-        current_steps = [
-            {
-                "title": step.get("title", ""),
-                "subtitle": step.get("subtitle"),
-                "settings": step.get("settings", []),
-                "configs": step.get("configs", []),
-            }
-            for step in current_details.get("steps", [])
-        ]
-        current_configs = [
-            {
-                "type": cfg.get("type", ""),
-                "name": cfg.get("name", ""),
-                "data": cfg.get("data", ""),
-                "order": cfg.get("order"),
-            }
-            for cfg in current_details.get("configs", [])
-        ]
-
-        effective_settings = settings if settings is not None else current_settings
-        effective_steps = steps if steps is not None else current_steps
-        effective_configs = configs if configs is not None else current_configs
-
-        with self._db_session() as session:
-            if self.readonly:
-                return "The database is read-only, the changes will not be saved"
+        # Same lock as create_template, for the same reason.
+        with location_write_session(self) as (session, lock_error):
+            if lock_error:
+                return lock_error
 
             template = session.scalars(select(Templates).filter_by(id=template_id).limit(1)).first()
             if template is None:
@@ -681,6 +748,33 @@ class DatabaseTemplatesMixin(DatabaseMixinBase):
 
             if (owner := template_owner(template) or "ui") != method:
                 return f"Template {template_id} is managed by {owner} and cannot be changed"
+
+            # What an omitted settings, steps or configs argument keeps is read here, under the lock:
+            # read before it, a concurrent edit of this template was overwritten with the older rows.
+            current_details = self._template_details(session, template_id) or {}
+            current_settings = {item["key"]: item.get("default", "") for item in current_details.get("settings", [])}
+            current_steps = [
+                {
+                    "title": step.get("title", ""),
+                    "subtitle": step.get("subtitle"),
+                    "settings": step.get("settings", []),
+                    "configs": step.get("configs", []),
+                }
+                for step in current_details.get("steps", [])
+            ]
+            current_configs = [
+                {
+                    "type": cfg.get("type", ""),
+                    "name": cfg.get("name", ""),
+                    "data": cfg.get("data", ""),
+                    "order": cfg.get("order"),
+                }
+                for cfg in current_details.get("configs", [])
+            ]
+
+            effective_settings = settings if settings is not None else current_settings
+            effective_steps = steps if steps is not None else current_steps
+            effective_configs = configs if configs is not None else current_configs
 
             if plugin_id is not None:
                 normalized_plugin = None
@@ -740,25 +834,31 @@ class DatabaseTemplatesMixin(DatabaseMixinBase):
                 .execution_options(synchronize_session=False)
             )
 
-            with suppress(ProgrammingError, OperationalError):
+            with tolerate_old_schema(session):
                 metadata = session.get(Metadata, 1)
                 if metadata is not None:
                     metadata.custom_configs_changed = True
                     metadata.last_custom_configs_change = datetime.now().astimezone()
 
             try:
+                if error := self._template_location_conflict(session, template_id):
+                    return error
                 session.commit()
             except BaseException as e:
+                if lock_refused(e):
+                    raise
                 return f"An error occurred while updating template {template_id}.\n{e}"
 
         return ""
 
+    @refuses_on_lock_loss
     def delete_template(self, template_id: str) -> str:
         """Delete a template when it is not referenced by any configuration."""
 
-        with self._db_session() as session:
-            if self.readonly:
-                return "The database is read-only, the changes will not be saved"
+        # Under the location lock, like the settings save that can start using the template.
+        with location_write_session(self) as (session, lock_error):
+            if lock_error:
+                return lock_error
 
             template = session.scalars(select(Templates).filter_by(id=template_id).limit(1)).first()
             if template is None:
@@ -769,18 +869,12 @@ class DatabaseTemplatesMixin(DatabaseMixinBase):
             if template.plugin_id:
                 return f"Template {template_id} is managed by plugin {template.plugin_id} and cannot be deleted"
 
-            # Membership, not equality: USE_TEMPLATE holds an ORDERED LIST, so a service on
-            # "low high" does not match the literal "low" and the guard would wave the delete
-            # through, leaving a dangling layer that then resolves as an unknown id at every
-            # generation. Filtered in Python rather than SQL on purpose -- a token match in SQL
-            # means LIKE '% x %' with separator padding, which is a portability footgun across
-            # the four supported engines and matches substrings of longer ids. The row set is
-            # bounded by the service count and each value is a short string.
-            if any(template_id in split_templates(row.value) for row in session.execute(select(Global_values.value).filter_by(setting_id="USE_TEMPLATE"))):
-                return "Template is currently used by the global settings"
-
-            if any(template_id in split_templates(row.value) for row in session.execute(select(Services_settings.value).filter_by(setting_id="USE_TEMPLATE"))):
-                return "Template is currently used by a service"
+            # Membership, not equality (see `template_references`): a service on "low high" does not match the literal "low".
+            match template_references(session, [template_id]).get(template_id):
+                case "global":
+                    return "Template is currently used by the global settings"
+                case "service":
+                    return "Template is currently used by a service"
 
             session.delete(template)
             # The timestamp must move with the flag -- see the note in config_save.py: the
@@ -792,7 +886,7 @@ class DatabaseTemplatesMixin(DatabaseMixinBase):
                 .execution_options(synchronize_session=False)
             )
 
-            with suppress(ProgrammingError, OperationalError):
+            with tolerate_old_schema(session):
                 metadata = session.get(Metadata, 1)
                 if metadata is not None:
                     metadata.custom_configs_changed = True
@@ -801,6 +895,8 @@ class DatabaseTemplatesMixin(DatabaseMixinBase):
             try:
                 session.commit()
             except BaseException as e:
+                if lock_refused(e):
+                    raise
                 return f"An error occurred while deleting template {template_id}.\n{e}"
 
         return ""

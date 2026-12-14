@@ -71,6 +71,8 @@ def _claim_key(location_line: str) -> str:
     opening = body.index('"')
     modifier = body[:opening].strip()
     operand = body[opening + 1 : -1].replace('\\"', '"').replace("\\\\", "\\")  # noqa: E203
+    if modifier == "^~" and operand.split(None, 1)[0] not in ("~", "~*", "=", "^~"):
+        return operand  # `^~` only stops the regex search: NGINX compares the prefix by name, with or without it
     return f"{modifier} {operand}" if modifier else operand
 
 
@@ -319,9 +321,8 @@ def _expected_location(value: str) -> str:
     and its backslashes and quotes escaped for NGINX's own string syntax.
     """
     # The rule stated in words, not the template's expression: ANY whitespace run separates the
-    # modifier from the operand, and the operand is then whatever is left, VERBATIM. Deliberately
-    # not `rendered_location`'s rule -- that one collapses every whitespace run, including inside
-    # the operand, which is a claim-side normalisation and not what NGINX receives.
+    # modifier from the operand, and the operand is then whatever is left, VERBATIM. That is
+    # `rendered_location`'s rule too: only the separator is folded, never the operand.
     parts = value.split(None, 1)
     head = parts[0] if parts else ""
     if head in MODIFIERS:
@@ -407,11 +408,11 @@ def test_only_the_modifier_separator_is_collapsed(template, path_setting, trigge
     `~ ^/a  b` rendered `location ~ "^/a" {`, dropping user data with no error anywhere. That
     mutation survived the entire suite before this test existed (Criticos round 3, item 3).
 
-    The claim key is NOT asserted here, unlike `test_all_three_templates_quote_and_escape_alike`.
-    `location_claims.rendered_location()` collapses EVERY whitespace run, so for these values it
-    answers the collapsed form while NGINX receives the verbatim one -- a known, deliberately
-    unfixed divergence recorded as a PO note (`location_claims.py` is the mutation-time guard's
-    mirror too, shared with `db_methods/locations.py` and pinned by `tests/unit/db/test_redirects.py`).
-    It is false-refusal-only, and the operand regex refuses the whole class at write time.
+    The claim key is asserted too: `rendered_location()` folds the separator only, so two regex
+    locations that differ in the whitespace inside their operand stay two claims. It used to
+    collapse every whitespace run, which merged them and refused a valid configuration.
     """
-    assert _render_family(template, path_setting, trigger, url) == [f'location ~ "{operand}" {{']
+    locations = _render_family(template, path_setting, trigger, url)
+
+    assert locations == [f'location ~ "{operand}" {{']
+    assert _claim_key(locations[0]) == rendered_location(path_setting, url) == f"~ {operand}"

@@ -18,7 +18,7 @@ caller hands it a ``db`` object exposing ``get_service_redirects()``.
 
 from typing import Any, Dict, List
 
-from location_claims import LOCATION_FAMILIES, claimed_paths, family_occupancy, inline_location_conflict, suffix_key  # type: ignore
+from location_claims import LOCATION_FAMILIES, claimed_paths, family_occupancy, inline_location_conflict, rendered_location, suffix_key  # type: ignore
 
 REDIRECT_TO = "REDIRECT_TO"
 REDIRECT_FROM = "REDIRECT_FROM"
@@ -110,13 +110,16 @@ def expand_service_redirects(config: Dict[str, Any], db: Any, logger: Any = None
         next_index = 0
         for rule in rules:
             from_path = rule["from_path"]
-            if from_path in foreign:
+            # The claims are keyed by the location NGINX receives, so compare that, not the stored
+            # spelling: `^/api` and `~ ^/api` are one location.
+            location = rendered_location(REDIRECT_FROM, from_path)
+            if location in foreign:
                 raise RedirectConflictError(
                     f"Redirect {rule['name']} cannot serve {from_path} on {server}: that path is already served by its "
-                    f"{foreign[from_path]} configuration. Detach one of them, or move one to another path."
+                    f"{foreign[location]} configuration. Detach one of them, or move one to another path."
                 )
             for index, path in claimed.items():
-                if path == from_path:
+                if rendered_location(REDIRECT_FROM, path) == location:
                     origin = "its own inline redirect" if index in taken else "another redirect"
                     raise RedirectConflictError(
                         f"Redirect {rule['name']} cannot serve {from_path} on {server}: that path is already served by "

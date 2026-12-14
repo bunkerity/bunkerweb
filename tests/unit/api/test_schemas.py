@@ -60,13 +60,27 @@ class TestConfigCreateRequest:
 
 
 class TestBulkMethodValidator:
-    @pytest.mark.parametrize("method", ["autoconf", "scheduler", "manual", "ui", "wizard"])
+    @pytest.mark.parametrize("method", ["autoconf", "scheduler", "manual", "ui", "api", "wizard"])
     def test_allowed(self, method):
         assert schemas.SaveConfigRequest(config={}, method=method).method == method
+        assert schemas.BulkSaveCustomConfigsRequest(custom_configs=[], method=method).method == method
 
-    def test_disallowed(self):
+    def test_api_is_allowed_because_the_ui_saves_an_api_service_under_its_own_method(self):
+        """`routes/services.py` keeps the service's method (`api` for one created through the API) for the whole save."""
+        assert "api" in schemas._ALLOWED_BULK_METHODS
+
+    @pytest.mark.parametrize("method", ["bogus", "download", ""])
+    def test_disallowed(self, method):
         with pytest.raises(ValidationError):
-            schemas.SaveConfigRequest(config={}, method="api")
+            schemas.SaveConfigRequest(config={}, method=method)
+        with pytest.raises(ValidationError):
+            schemas.BulkSaveCustomConfigsRequest(custom_configs=[], method=method)
+
+
+class TestBulkCustomConfigsScope:
+    def test_services_is_optional_and_carried(self):
+        assert schemas.BulkSaveCustomConfigsRequest(custom_configs=[], method="api").services is None
+        assert schemas.BulkSaveCustomConfigsRequest(custom_configs=[], method="api", services=["a.example.com"]).services == ["a.example.com"]
 
 
 class TestInstanceBulkMethodValidator:
@@ -91,6 +105,12 @@ class TestInstanceBulkMethodValidator:
         with pytest.raises(ValidationError):
             schemas.BulkUpdateInstancesRequest(instances=[], method="manual")
         assert schemas.SaveConfigRequest(config={}, method="manual").method == "manual"
+
+    def test_api_is_refused_for_instances_whatever_the_config_save_accepts(self):
+        """Widening the config-save set for `api` must not widen the instance reconcile, a DELETE-by-method of enrollable rows."""
+        with pytest.raises(ValidationError):
+            schemas.BulkUpdateInstancesRequest(instances=[], method="api")
+        assert schemas.SaveConfigRequest(config={}, method="api").method == "api"
 
 
 class TestPatternsAndAliases:

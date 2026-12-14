@@ -67,15 +67,41 @@ def rendered_location(path_setting: str, path: str) -> str:
     NGINX refuses the pair with *duplicate location*. Claiming the raw value lets both through
     the conflict check and the service then fails to start.
 
+    Two keys are equal exactly when NGINX refuses the pair (``ngx_http_join_exact_locations``): two
+    exact (``=``) locations of one name, or two *inclusive* ones of one name. ``^~`` only stops the
+    regex search, it is still a prefix location, so ``/x`` and ``^~ /x`` are one claim and the key
+    drops the modifier. ``= /x`` and ``/x`` are two claims: NGINX joins them. NGINX never compares
+    two regex locations, but identical ones (same modifier, same operand) are one claim here on
+    purpose: the second can never match, so it is dead configuration. Only the separator between a
+    modifier and its operand is folded; whitespace inside the operand is part of the regex.
+
+    A location with no modifier whose name starts with ``@`` is a *named* location
+    (``ngx_http_core_location`` sets ``named``): NGINX keeps those off the static list
+    (``ngx_http_init_locations``), so ``@x`` and the static prefix ``^~ @x`` are two claims, while two
+    identical named locations are one (dead configuration, like identical regexes).
+
     ⚠️ ``db_methods/locations.py`` is the mutation-time mirror of this and calls this same
     function. The two must move together: normalizing one alone produces a *false refusal*, and
     ``tests/unit/db/test_redirects.py`` pins that.
     """
-    parts = path.split()
+    parts = path.split(None, 1)  # the templates split the same way: the operand is kept verbatim
     if parts and parts[0] in NGINX_LOCATION_MODIFIERS:
-        return " ".join(parts)  # collapse the separator so "~  /a" and "~ /a" are one claim
+        modifier, operand = parts[0], (parts[1] if len(parts) > 1 else "")
+        if not operand:
+            return modifier
+        if modifier != "^~":
+            return f"{modifier} {operand}"
+        # A prefix claim is its bare operand, unless that reads like another kind of location: a
+        # modifier ("^~ ~ /a" would collide with the regex "~ /a") or an "@" name ("^~ @x" is a
+        # static prefix, the bare "@x" is a named location NGINX keeps apart). Then it keeps the "^~".
+        return f"^~ {operand}" if operand.startswith("@") or operand.split(None, 1)[0] in NGINX_LOCATION_MODIFIERS else operand
     if path.startswith("^") or path.endswith("$"):
         return f"~ {path}"
+    # No modifier word: the templates emit one quoted operand, and NGINX's one-argument form reads a
+    # leading `=`, `~*` or `~` of it as the modifier (ngx_http_core_location), so `=/x` is `= /x`.
+    for glued in ("=", "~*", "~"):
+        if path.startswith(glued):
+            return f"{glued} {path[len(glued):]}"  # noqa: E203
     return path
 
 
@@ -132,8 +158,11 @@ def inline_location_conflict(config: Dict[str, Any], server: str, prefixes: List
     """
     if not attached_paths:
         return ""
+    # `claimed_paths` keys are rendered locations, so the attached side is rendered the same way: a
+    # redirect stored as `^/api` and an inline proxy at `~ ^/api` are one location to NGINX.
+    attached = {rendered_location("", path) for path in attached_paths}
     for path, label in claimed_paths(config, prefixes).items():
-        if path in attached_paths:
+        if path in attached:
             return (
                 f"Cannot save these {label} settings: {server} already serves {path} through an attached resource. "
                 f"Detach it from {server}, or use a different path here."

@@ -6,7 +6,7 @@ import pytest
 from sqlalchemy import event, select
 
 from fixtures.seed import add_service, make_core_plugin, session
-from model import Global_values, Services_settings, Settings, Template_settings, Templates
+from model import Global_values, Selects, Services_settings, Settings, Template_settings, Templates
 
 RENAMES = [
     ("modsecurity", "MODSECURITY_CRS_PLUGIN_URLS", "MODSECURITY_CRS_PLUGINS"),
@@ -23,7 +23,7 @@ RENAMES = [
 ]
 
 
-def manifest(plugin_id, *setting_ids):
+def manifest(plugin_id, *setting_ids, select_ids=(), select_options=("file", "data")):
     settings = {
         setting_id: {
             "id": setting_id.lower().replace("_", "-"),
@@ -37,14 +37,15 @@ def manifest(plugin_id, *setting_ids):
         }
         for setting_id in setting_ids
     }
-    # Existing select options are deleted and reinserted during every init. The
-    # rename fix must preserve that order to avoid unique-key conflicts.
+    # A select that did not change is left alone by init (no delete, no reinsert).
     settings["UNCHANGED_PICK"] = {
         **settings[setting_ids[0]],
         "id": "unchanged-pick",
         "type": "select",
         "select": ["file", "data"],
     }
+    for setting_id in select_ids:
+        settings[setting_id].update(type="select", select=list(select_options))
     return [make_core_plugin(plugin_id, settings=settings)]
 
 
@@ -73,13 +74,37 @@ def assert_rename_preserves_values(db, plugin_id, old_id, new_id):
 
     warning.assert_called_once_with(f"{old_id} setting has been renamed to {new_id}, migrating data")
     with patch.object(db.logger, "warning") as warning:
-        assert db.init_tables(manifest(plugin_id, new_id)) == (True, "")
+        assert db.init_tables(manifest(plugin_id, new_id)) == (False, "")
         warning.assert_not_called()
 
 
 @pytest.mark.parametrize("plugin_id,old_id,new_id", RENAMES)
 def test_setting_rename_preserves_operator_values(db, plugin_id, old_id, new_id):
     assert_rename_preserves_values(db, plugin_id, old_id, new_id)
+
+
+@pytest.mark.parametrize("fk", [False, True], ids=["no-fk", "sqlite-fk"])
+@pytest.mark.parametrize("new_options", [["file", "data"], ["data", "file", "extra"]], ids=["same-options", "changed-options"])
+def test_renamed_select_setting_moves_its_options_without_key_conflicts(db, db_engine, fk, new_options):
+    """The renamed setting is itself a select: old options go with the old row, new ones are inserted for the new id."""
+    if fk and db_engine != "sqlite":
+        pytest.skip("SQLite-specific FK enforcement; server engines enforce FKs by default")
+    if fk:
+        db.sql_engine.dispose()
+        event.listen(db.sql_engine, "connect", lambda connection, _: connection.execute("PRAGMA foreign_keys=ON"))
+
+    plugin_id, old_id, new_id = RENAMES[1]
+    assert db.init_tables(manifest(plugin_id, old_id, select_ids=(old_id,))) == (True, "")
+
+    assert db.init_tables(manifest(plugin_id, new_id, select_ids=(new_id,), select_options=new_options)) == (True, "")
+
+    with session(db) as s:
+        assert s.get(Settings, old_id) is None
+        assert s.scalars(select(Selects).filter_by(setting_id=old_id)).all() == []
+        rows = s.scalars(select(Selects).filter_by(setting_id=new_id).order_by(Selects.order)).all()
+        assert [(r.value, r.order) for r in rows] == [(value, order) for order, value in enumerate(new_options, start=1)]
+        # the select that never changed kept its rows
+        assert len(s.scalars(select(Selects).filter_by(setting_id="UNCHANGED_PICK")).all()) == 2
 
 
 def test_setting_rename_with_sqlite_foreign_keys(db, db_engine):

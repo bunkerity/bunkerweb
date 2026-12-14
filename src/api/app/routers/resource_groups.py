@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field
 
 from ..auth.guard import guard
 from ..utils import get_db
+from .lock_refusal import LOCK_REFUSAL_STATUS, is_lock_refusal
 
 router = APIRouter(prefix="/resource_groups", tags=["resource_groups"])
 
@@ -65,7 +66,9 @@ _CLIENT_ERROR_HINTS = (
 
 
 def _error_response(ret: str) -> JSONResponse:
-    if "not found" in ret:
+    if is_lock_refusal(ret):
+        code = LOCK_REFUSAL_STATUS
+    elif "not found" in ret:
         code = 404
     elif any(hint in ret for hint in _CLIENT_ERROR_HINTS):
         code = 400

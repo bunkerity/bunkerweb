@@ -18,9 +18,8 @@ from env_file import parse_env_file  # type: ignore
 from logger import getLogger  # type: ignore
 from Configurator import Configurator
 from Templator import Templator
+from config_snapshots import expand_location_resources, read_database_config  # type: ignore
 from resource_group_resolver import expand_config_groups  # type: ignore
-from redirect_resolver import expand_service_redirects  # type: ignore
-from upstream_resolver import expand_service_upstreams  # type: ignore
 from plugin_extensions import run_config_extensions  # type: ignore
 from modsecurity_audit import validate_audit_log_settings  # type: ignore
 from sync_tree import RESERVED_PREFIX, sync_tree
@@ -227,10 +226,7 @@ if __name__ == "__main__":
             full_config = config.copy()
             default_config = config.copy()
         else:
-            config: Dict[str, Any] = db.get_non_default_settings() | {"DATABASE_URI": db.database_uri}
-            full_config = db.get_config(methods=True) | {"DATABASE_URI": {"default": "sqlite:////var/lib/bunkerweb/db.sqlite3", "value": db.database_uri}}
-            default_config = {setting: data["default"] for setting, data in full_config.items()}
-            full_config = {setting: data["value"] for setting, data in full_config.items()}
+            config, full_config, default_config = read_database_config(db)
 
         # Database-backed candidates bypass Configurator. Reject them before removing working files.
         validate_audit_log_settings(full_config)
@@ -243,14 +239,10 @@ if __name__ == "__main__":
         # Flatten redirect resources attached to a service into the next free REDIRECT_*
         # suffixes, so the redirect template renders them exactly like inline rules. Runs
         # after the group expansion because a resource carries literal values only.
-        config = expand_service_redirects(config, db, LOGGER)
-        full_config = expand_service_redirects(full_config, db, LOGGER)
-
         # Same treatment for upstream pools: each attachment takes the next free reverse-proxy
         # suffix, and every pool used by at least one service is declared globally for the
         # http-context upstream {} blocks.
-        config = expand_service_upstreams(config, db, LOGGER)
-        full_config = expand_service_upstreams(full_config, db, LOGGER)
+        config, full_config = expand_location_resources(config, full_config, db, LOGGER)
 
         # Let plugins compile their own stored documents into derived settings and a cache
         # artefact. Runs last, so a compiler sees groups, redirects and upstreams already
