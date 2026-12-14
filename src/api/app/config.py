@@ -13,7 +13,13 @@ for deps_path in [join(sep, "usr", "share", "bunkerweb", *paths) for paths in ((
 # Suppress pydantic_settings warning about missing secrets directory in dev environments
 filterwarnings("ignore", message=r'.*directory ".*" does not exist', category=UserWarning, module="pydantic_settings")
 
+from logger import getLogger  # type: ignore
+from pydantic import field_validator
+
 from .yaml_base_settings import YamlBaseSettings, YamlSettingsConfigDict  # type: ignore
+
+# Shortest operator-set API_TOKEN that is not warned about
+MIN_API_TOKEN_LENGTH = 16
 
 
 class ApiConfig(YamlBaseSettings):
@@ -59,6 +65,14 @@ class ApiConfig(YamlBaseSettings):
     API_RATE_LIMIT_RULES: Optional[Union[str, object]] = None
     API_RATE_LIMIT_KEY: str = "ip"
     API_RATE_LIMIT_EXEMPT_IPS: Optional[str] = None
+
+    @field_validator("API_TOKEN")
+    @classmethod
+    def _warn_short_api_token(cls, value: Optional[str]) -> Optional[str]:
+        # Log only, nothing is refused: a short token can be guessed online, so say so at start
+        if value and len(value) < MIN_API_TOKEN_LENGTH:
+            getLogger("API").warning(f"API_TOKEN is shorter than {MIN_API_TOKEN_LENGTH} characters, use a long random value")
+        return value
 
     model_config = YamlSettingsConfigDict(  # type: ignore
         yaml_file=getenv("SETTINGS_YAML_FILE", "/etc/bunkerweb/api.yml"),

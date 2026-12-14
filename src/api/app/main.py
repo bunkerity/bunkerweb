@@ -93,6 +93,7 @@ def create_app() -> FastAPI:
 
     # Optional IP whitelist (enabled by default, can be disabled)
     whitelist_networks: list[IPv4Network | IPv6Network] = []
+    raw_whitelist = ""
     if api_config.whitelist_enabled:
         raw_whitelist = api_config.API_WHITELIST_IPS.strip()
         if raw_whitelist:
@@ -112,7 +113,11 @@ def create_app() -> FastAPI:
                     LOGGER.error(f"Error parsing API whitelist entry {tok}: {format_exc()}")
                     continue
 
-    if whitelist_networks:
+            if not whitelist_networks:
+                LOGGER.error("API_WHITELIST_IPS contains no valid IP/CIDR; all requests will be denied")
+
+    # Installed whenever a whitelist was configured, even if no entry parsed: an empty network list denies every client (fail closed).
+    if raw_whitelist:
 
         @app.middleware("http")
         async def whitelist_middleware(request: Request, call_next):  # pragma: no cover
@@ -180,6 +185,15 @@ def create_app() -> FastAPI:
             current = getattr(request.state, "view_rate_limit", None)
             if current is not None:
                 limiter._inject_asgi_headers(response.headers, current)
+        return response
+
+    # The token issued by POST /auth must not be stored by a browser, a proxy or any cache
+    @app.middleware("http")
+    async def no_store_for_token_issuance(request: Request, call_next):
+        response = await call_next(request)
+        if request.method == "POST" and request.url.path.rstrip("/").endswith("/auth"):
+            response.headers["Cache-Control"] = "no-store"
+            response.headers["Pragma"] = "no-cache"
         return response
 
     # Routers with optional dynamic per-endpoint rate limiting
