@@ -1,0 +1,138 @@
+src/common/core/headers/README.es.md
+  s_14dd46103a26a3::t_a8e52f38d0d9b5 71
+src/common/core/sessions/README.es.md
+  s_661885d6bf677d::t_2128d68852078a 44-45
+src/common/core/backup/README.de.md
+  s_a4e5c290129e77::t_de1d9169cd7427 53
+src/common/core/country/README.fr.md
+  s_4bd3b2aeae6149::t_d230929ba633fe 28-30,60-61
+  s_4bd3b2aeae6149::t_1438b67018f912 62
+src/common/core/sessions/README.fr.md
+  s_661885d6bf677d::t_2128d68852078a 44-45
+src/common/core/letsencrypt/README.es.md
+  s_14dd46103a26a3::t_df73ed1541bc2a 71,232
+src/common/core/sessions/README.zh.md
+  s_661885d6bf677d::t_2128d68852078a 44-45
+src/common/core/headers/README.md
+  s_d8e567830e7e9a::t_dc92bd1975339c 71
+src/common/core/headers/README.de.md
+  s_a4e5c290129e77::t_de1d9169cd7427 71
+src/common/core/country/README.zh.md
+  s_b424ccf36e51aa::t_be5d27e4e4ce26 30-32,62-63
+  s_b424ccf36e51aa::t_ddd68438f70cc6 64
+docs/features.md
+  s_d8e567830e7e9a::t_6524301ee1c7a7 459-461,483,504-506,509-511,886,894,916,1000,1730,1744-1745,1747,2108-2110,2140-2142,3377,3496,3660,3884,3981,3999-4000,4176,4327,4383-4385,4393-4395,4401-4407,5336-5343,6298,6311-6338,6550-6552,7467-7469,7477,7617
+  s_661885d6bf677d::t_2128d68852078a 7171-7172
+src/common/core/headers/README.zh.md
+  s_b424ccf36e51aa::t_be5d27e4e4ce26 71
+src/common/core/backup/README.es.md
+  s_14dd46103a26a3::t_df73ed1541bc2a 53
+src/common/core/backup/README.fr.md
+  s_4bd3b2aeae6149::t_d230929ba633fe 53
+src/common/core/letsencrypt/README.md
+  s_d8e567830e7e9a::t_fd1ef0e366b67f 222
+  s_d8e567830e7e9a::t_dc92bd1975339c 71
+src/common/core/backup/README.zh.md
+  s_b424ccf36e51aa::t_be5d27e4e4ce26 53
+src/common/core/letsencrypt/README.de.md
+  s_a4e5c290129e77::t_de1d9169cd7427 71,231
+src/common/core/headers/README.fr.md
+  s_4bd3b2aeae6149::t_d230929ba633fe 71
+src/common/core/country/README.de.md
+  s_a4e5c290129e77::t_de1d9169cd7427 28-30,60-61
+  s_a4e5c290129e77::t_ae1daedd798f5f 62
+src/common/core/sessions/README.md
+  s_661885d6bf677d::t_2128d68852078a 44-45
+docs/es/features.md
+  s_661885d6bf677d::t_2128d68852078a 7150-7151
+  s_14dd46103a26a3::t_51b674d808691c 388-390,412,433-435,438-440,811,819,841,925,1660,1674-1675,1677,2041-2043,2073-2075,3304,3420,3583,3807,3904,3922-3923,4099,4260,4316-4318,4326-4328,4337-4340,5276-5283,6253,6266-6293,6505-6507,7446-7448,7456,7591
+src/common/core/country/README.md
+  s_d8e567830e7e9a::t_dc92bd1975339c 30-32,62-63
+  s_d8e567830e7e9a::t_dc06d0829cae64 64
+src/common/core/country/README.es.md
+  s_14dd46103a26a3::t_df73ed1541bc2a 30-32,62-63
+  s_14dd46103a26a3::t_f651286dbadf57 64
+src/common/core/letsencrypt/README.zh.md
+  s_b424ccf36e51aa::t_be5d27e4e4ce26 71,221
+src/common/core/backup/README.md
+  s_d8e567830e7e9a::t_fd1ef0e366b67f 53
+src/common/core/letsencrypt/README.fr.md
+  s_4bd3b2aeae6149::t_be6ab6a8439fa4 71,221
+docs/de/features.md
+  s_a4e5c290129e77::t_d09382d8400299 389-391,413,434-436,439-441,802,810,832,916,2032-2034,2064-2065,3769,4061,4221,4277-4279,4287-4289,4295-4301
+  s_155283c6ae0613::t_fd7de2a771153b 1653,1667-1668,1670,3271,3392,3555,3866,3884,5240-5247,6216,6229-6256,6468-6470,7394-7396,7404,7546
+  s_661885d6bf677d::t_2128d68852078a 7108-7109
+  s_661885d6bf677d::t_96a294af5f7d6e 2066,3885
+docs/fr/features.md
+  s_661885d6bf677d::t_2128d68852078a 6880-6881
+  s_4bd3b2aeae6149::t_ed346509843dae 388-390,412,433-435,438-440,799,807,825,907,1604,1618-1619,1621,1960-1962,1992-1994,3197,3298,3462,3676,3773,3789-3790,3958,4108,4164-4166,4174-4176,4182-4188,5114-5121,6037,6050-6077,6289-6291,7166-7168,7176,7289
+src/common/core/sessions/README.de.md
+  s_661885d6bf677d::t_2128d68852078a 44-45
+docs/zh/features.md
+  s_b424ccf36e51aa::t_cfb29488767059 390-392,414,435-437,440-442,817,825,847,931,1583,1597-1598,1600,1961-1963,1993-1995,3224,3325,3488,3712,3809,3827-3828,4004,4154,4210-4212,4220-4222,4228-4234,5163-5170,6124,6137-6164,6376-6378,7293-7295,7303,7416
+  s_661885d6bf677d::t_2128d68852078a 6997-6998
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "7d1cd21ef267609834e7bc7a71f76038f2f30d9e",
+  "prompts": {},
+  "sessions": {
+    "s_14dd46103a26a3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e65a92a3-4ee4-4ccf-a662-3e52670166ee",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_155283c6ae0613": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "182bc400-e686-474d-bbab-3af9e9ccf9ac",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_4bd3b2aeae6149": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "42600eba-9136-489e-88f6-a37e44ebdfbb",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_661885d6bf677d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7ea3601a-5806-48e4-99c3-c7a30313c4a7",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_a4e5c290129e77": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0e96ed91-6c93-42d3-bd92-1a1aad365974",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_b424ccf36e51aa": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d9ff9f52-7315-4dba-8d78-945cef8c15e1",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_d8e567830e7e9a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f0019499-029b-4ee4-ad83-ca4065e87094",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
