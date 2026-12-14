@@ -97,10 +97,12 @@ try:
     if not force_backup:
         # Both strategies drop the same number of files (len - rotation); `hanoi` only chooses
         # differently among them, so it can never delete more than `fifo` would.
-        rotate_backups(sorted_files, backup_rotation, backup_strategy, timedelta(seconds=PERIOD_STAMPS[backup_period]))
+        pruned = rotate_backups(sorted_files, backup_rotation, backup_strategy, timedelta(seconds=PERIOD_STAMPS[backup_period]))
 
-        if backed_up:
-            update_cache_file(db, backup_dir)
+        # The backup UI lists archives from this cache: refresh it after a backup or a rotation-only
+        # prune, and keep the last successful backup time when nothing was backed up.
+        if backed_up or pruned:
+            update_cache_file(db, backup_dir, keep_date=not backed_up)
 except SystemExit as e:
     # The backup helper uses CLI exit codes; the worker treats 1 as success with reload.
     status = 2 if e.code == 1 else e.code

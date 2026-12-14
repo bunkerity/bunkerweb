@@ -75,7 +75,7 @@ def test_restore_tls_options_follow_client_version(engine, ssl, binary, version,
     monkeypatch.setattr(backup, "which", lambda name: f"/usr/bin/{name}" if name == binary else None)
     monkeypatch.setattr(backup, "check_output", lambda *args, **kwargs: version, raising=False)
     monkeypatch.setattr(backup, "Base", SimpleNamespace(metadata=SimpleNamespace(drop_all=lambda _: None)))
-    monkeypatch.setattr(backup, "MetaData", lambda: SimpleNamespace(reflect=lambda **kwargs: None, drop_all=lambda **kwargs: None))
+    monkeypatch.setattr(backup, "MetaData", lambda: SimpleNamespace(reflect=lambda **kwargs: None, tables={}, drop_all=lambda **kwargs: None))
     commands = []
     sql = b"CREATE TABLE items (id INT);\n"
 

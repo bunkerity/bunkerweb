@@ -21,7 +21,7 @@ for deps_path in [join(sep, "usr", "share", "bunkerweb", *paths) for paths in ((
     if deps_path not in sys_path:
         sys_path.append(deps_path)
 
-from sqlalchemy import inspect, MetaData
+from sqlalchemy import Enum, inspect, MetaData
 from sqlalchemy.engine.url import make_url
 
 from common_utils import acquire_db_lock as _acquire_db_lock, bytes_hash, DatabaseLockBusy, release_db_lock, safe_zip_extractall  # type: ignore  # noqa: F401
@@ -343,11 +343,12 @@ def rotate_backups(backups: list, rotation: int, strategy: str = "hanoi", period
     return [backup for backup, _ in victims]
 
 
-def update_cache_file(db: Database, backup_dir: Path) -> str:
-    """Update the cache file in the database."""
+def update_cache_file(db: Database, backup_dir: Path, keep_date: bool = False) -> str:
+    """Update the cache file in the database. `keep_date` refreshes the inventory only, for a run that made no backup."""
     backup_data = loads(db.get_job_cache_file("backup-data", "backup.json") or "{}")
     backup_data["files"] = sorted([file.name for file in backup_dir.glob("backup-*.zip")])
-    backup_data["date"] = datetime.now().astimezone().isoformat()
+    if not keep_date or "date" not in backup_data:
+        backup_data["date"] = datetime.now().astimezone().isoformat()
     content = dumps(backup_data, indent=2).encode()
     checksum = bytes_hash(content)
     err = db.upsert_job_cache(None, "backup.json", content, job_name="backup-data", checksum=checksum)
@@ -561,8 +562,60 @@ def check_backup_engine(backup_file: Path, database: str) -> str:
     return ""
 
 
-def restore_database(backup_file: Path, db: Database = None) -> Database:
-    """Restore the database from a backup."""
+def quote_identifier(name: str, quote: str) -> str:
+    return quote + name.replace(quote, quote * 2) + quote
+
+
+def clearing_statements(db: Database, database: str) -> bytes:
+    """SQL that drops every table the database holds, to run in the same client session as the restore.
+
+    `Base.metadata` names only the tables the CURRENT model declares, which is not what the database
+    holds: a table from an older release that a later migration renamed or dropped
+    (`bw_ui_user_columns_preferences` until the 1.7 migration renamed it), a table a plugin extension
+    created, or `alembic_version`. The dump only drops what it contains, and a leftover table's foreign
+    key into a model table fails that table's DROP -- on PostgreSQL the whole restore then raises, on
+    MariaDB/MySQL it dies partway. Reflecting the live schema gives the database's own dependency
+    graph, and one `DROP TABLE` naming every table needs no order.
+
+    This is returned as text for the restore client's own input instead of being executed here, so it
+    shares the client's fate: PostgreSQL runs the restore in one transaction (a failure rolls the drops
+    back), and for MariaDB/MySQL, which commit DDL, the caller replays the pre-restore dump.
+
+    KNOWN GAP: only tables. A leftover VIEW (or function, procedure, trigger) is invisible to reflection
+    and still blocks the drop of a table it depends on. No BunkerWeb code creates one today.
+    """
+    leftovers = MetaData()
+    leftovers.reflect(bind=db.sql_engine)
+    if not leftovers.tables:
+        return b""
+
+    if database == "postgresql":
+        quote = '"'
+    else:
+        quote = "`"
+    drop = "DROP TABLE IF EXISTS " + ", ".join(quote_identifier(table.name, quote) for table in leftovers.tables.values()) + ";\n"
+    if database != "postgresql":
+        return f"SET FOREIGN_KEY_CHECKS=0;\n{drop}".encode()
+
+    # Reflection carries ENUM types along with the columns that use them, and the dump only drops the
+    # types it contains.
+    types = dict.fromkeys(
+        quote_identifier(column.type.name, quote)
+        for table in leftovers.tables.values()
+        for column in table.columns
+        if isinstance(column.type, Enum) and column.type.name
+    )
+    return (drop + "".join(f"DROP TYPE IF EXISTS {name};\n" for name in types)).encode()
+
+
+def restore_database(backup_file: Path, db: Database = None, *, rollback_file: Path = None) -> Database:
+    """Restore the database from a backup.
+
+    Nothing is dropped before the import can fail: a restore that fails leaves the live database as it
+    was. SQLite imports into a private database and replaces the live contents only once that worked;
+    PostgreSQL drops and imports in one transaction; MariaDB/MySQL cannot roll DDL back, so a failed
+    import replays `rollback_file`, the dump taken just before the restore.
+    """
     db = db or Database(LOGGER)
     database_url = make_url(db.database_uri)
     database: Literal["sqlite", "mariadb", "mysql", "postgresql", "oracle"] = database_url.drivername.split("+")[0]
@@ -579,116 +632,39 @@ def restore_database(backup_file: Path, db: Database = None) -> Database:
     # Oracle has no restore path -- the branch that used to say so sat *after* the clearing step,
     # so asking for one wiped the database and then returned "not supported", destroying everything
     # and restoring nothing. Refusing here, before anything is dropped, is the same shape as the
-    # engine-tag guard above: a restore that cannot finish must not start. The clearing below is
-    # deliberately more thorough than it used to be, which would have widened that hole from the
-    # model's tables to every table in the schema.
+    # engine-tag guard above: a restore that cannot finish must not start.
     if database == "oracle":
         LOGGER.error("Restoring a database backup for Oracle is not supported, aborting before the database is cleared")
         sys_exit(1)
 
-    # Clear the database before replaying the dump, and clear ALL of it. `Base.metadata` names only
-    # the tables the CURRENT model declares, which is not what the database holds: a table from an
-    # older release that a later migration renamed or dropped and that is not in today's model under
-    # any name -- `bw_ui_user_columns_preferences` used to be exactly that, until the 1.7 migration
-    # renamed it to `bw_ui_user_preferences`, which the model DOES declare now -- a table a plugin
-    # extension created, or `alembic_version`, which is not in the model at all.
-    #
-    # Dropping only the model's tables does not merely leave those behind. On an engine that
-    # enforces foreign keys it FAILS, because a leftover table's FK into a model table blocks that
-    # table's DROP -- and the two engines fail differently, neither of them harmlessly:
-    #
-    #   * PostgreSQL has transactional DDL, so the whole drop rolls back and the restore raises
-    #     ("cannot drop table bw_ui_users because other objects depend on it") without restoring
-    #     anything. A rollback to a pre-upgrade backup was simply impossible.
-    #   * MariaDB/MySQL do not, so the drop dies partway through -- measured: 23 of 29 tables gone --
-    #     and leaves a database that is neither the old shape nor the new one, with the restore not
-    #     yet started. Only the safety backup `bwcli plugin backup restore` takes first stood
-    #     between that and total loss.
-    #
-    # Reflecting first is what makes the drop match reality: it is the database's own dependency
-    # graph, so the order is right and nothing is left standing -- including, on PostgreSQL, the
-    # ENUM *types*, which reflection carries along with the columns that use them.
-    # `Base.metadata.drop_all` still runs after it, so this can only ever drop more than before,
-    # never less.
-    #
-    # KNOWN GAP, stated plainly rather than implied: this drops TABLES. `MetaData.reflect` defaults
-    # to `views=False`, so a leftover VIEW -- and likewise a function, procedure or trigger -- is
-    # still invisible on PostgreSQL and MySQL, and a view over a model table reproduces the exact
-    # failure this block exists to fix ("view leftover_v depends on table bw_ui_users"). Only the
-    # SQLite branch below sweeps views, and it is inside `if database == "sqlite"`, so it does
-    # nothing for the others. No BunkerWeb code creates a view today, so this is plugin and
-    # DBA-artefact risk rather than a live bug; closing it needs a per-dialect catalog sweep (or
-    # `DROP SCHEMA public CASCADE` on PostgreSQL), which is a bigger change than this fix.
-    #
-    # A FK CYCLE needs no special handling here, which was measured rather than assumed: with two
-    # mutually-referencing InnoDB tables on MariaDB, `drop_all` emits `ALTER TABLE ... DROP FOREIGN
-    # KEY` for the cyclic constraints before the DROPs and succeeds with the checks left ON. Wrapping
-    # this in `SET FOREIGN_KEY_CHECKS = 0` -- which `tests/unit/db/alembic_baseline.wipe` does -- was
-    # tried and removed: it made no difference to the outcome and only added a dialect branch.
-    leftovers = MetaData()
-    leftovers.reflect(bind=db.sql_engine)
-    leftovers.drop_all(bind=db.sql_engine)
-    Base.metadata.drop_all(db.sql_engine)
-
     if database == "sqlite":
-        db_path = Path(database_url.database)
-
-        # Clear the database. This used to be `.read /dev/null`, which reads an empty file and
-        # clears nothing, so the only clearing was the drop_all above -- and that knows only the
-        # tables declared in `model.py`, not the ones a plugin extension creates
-        # (`bw_bunkernet_stats` and its indexes). `sqlite3 .dump` writes plain CREATE TABLE with
-        # no DROP, unlike the MySQL (--add-drop-table) and PostgreSQL (--clean) dumps, so every
-        # leftover object failed the restore with "table already exists" followed by UNIQUE
-        # constraint errors on every row. Dropping the schema wholesale is what the other two
-        # engines get from their dump.
-        # Objects are dropped one by one rather than through `DELETE FROM sqlite_master`: the
-        # sqlite3 shell runs with SQLITE_DBCONFIG_DEFENSIVE on, which refuses to modify the
-        # schema table even after `PRAGMA writable_schema = 1`. Indexes and triggers go with
-        # their table, and foreign keys are off in the shell, so the order does not matter.
-        sqlite_env = {"PATH": getenv("PATH", ""), "PYTHONPATH": getenv("PYTHONPATH", "")}
-        proc = run(
-            [
-                "sqlite3",
-                db_path.as_posix(),
-                "SELECT 'DROP ' || type || ' IF EXISTS \"' || name || '\";' FROM sqlite_master "
-                "WHERE type IN ('table', 'view') AND name NOT LIKE 'sqlite_%';",
-            ],
-            stdout=PIPE,
-            stderr=PIPE,
-            env=sqlite_env,
-        )
-        if proc.returncode != 0:
-            LOGGER.error(f"Failed to list the database objects before restoring it: {proc.stderr.decode(errors='replace')}")
-            sys_exit(1)
-
-        drops = proc.stdout.decode(errors="replace").strip()
-        if drops:
-            proc = run(
-                ["sqlite3", db_path.as_posix()],
-                input=f"{drops}\nVACUUM;\n".encode(),
-                stdout=PIPE,
-                stderr=PIPE,
-                env=sqlite_env,
-            )
-            if proc.returncode != 0:
-                LOGGER.error(f"Failed to clear the database before restoring it: {proc.stderr.decode(errors='replace')}")
-                sys_exit(1)
-
         LOGGER.info("Restoring the SQLite database ...")
-
-        tmp_file = Path(sep, "var", "tmp", "bunkerweb", backup_file.with_suffix(".sql").name)
-        with ZipFile(backup_file, "r") as zipf:
-            # Uncapped: the database is already cleared, so refusing a large (legitimate) dump here
-            # would lose it. The file is a local backup, not a download or an upload.
-            safe_zip_extractall(zipf, tmp_file.parent, capped=False)
-
-        proc = run(
-            ["sqlite3", db_path.as_posix(), f".read {tmp_file.as_posix()}"],
-            stdout=PIPE,
-            stderr=PIPE,
-            env={"PATH": getenv("PATH", ""), "PYTHONPATH": getenv("PYTHONPATH", "")},
-        )
-        tmp_file.unlink(missing_ok=True)
+        # The dump is imported into a private database and then copied over the live one, so the live
+        # file is never cleared first. The copy replaces EVERY object, which is what clears tables no
+        # model declares (a plugin extension's) and views, and it restores the migration revision the
+        # backup holds. `.dump` writes plain CREATE TABLE with no DROP, so importing straight into the
+        # live file would fail on "table already exists".
+        with TemporaryDirectory() as tmp_dir, closing(sqlite_connect(database_url.database)) as live:
+            staged = Path(tmp_dir, "restore.sqlite3")
+            # SQLite cannot copy pages of a different size into a WAL database.
+            page_size = live.execute("PRAGMA page_size").fetchone()[0]
+            with ZipFile(backup_file) as archive:
+                sql_file = archive.extract(backup_file.with_suffix(".sql").name, tmp_dir)
+            with open(sql_file, "rb") as sql:
+                proc = run(
+                    ["sqlite3", "-bail", "-cmd", f"PRAGMA page_size={page_size}", str(staged)],
+                    stdin=sql,
+                    stdout=PIPE,
+                    stderr=PIPE,
+                    env={"PATH": getenv("PATH", ""), "PYTHONPATH": getenv("PYTHONPATH", "")},
+                )
+            if proc.returncode == 0:
+                with closing(sqlite_connect(staged)) as source:
+                    if not source.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' LIMIT 1").fetchone():
+                        LOGGER.error("Refusing to restore an empty SQLite dump, the database was left untouched")
+                        sys_exit(1)
+                    # Replace the live contents atomically while preserving existing connections.
+                    source.backup(live)
     else:
         url = make_url(db.database_uri)
         db_user = url.username or ""
@@ -709,14 +685,23 @@ def restore_database(backup_file: Path, db: Database = None) -> Database:
 
             cmd.extend(mysql_connection_args(db_query_args, mariadb_client, mysql8_client=mysql8_client))
 
-            with ZipFile(backup_file, "r") as zipf:
-                proc = run(
-                    cmd,
-                    stdout=PIPE,
-                    stderr=PIPE,
-                    env={"PATH": getenv("PATH", ""), "PYTHONPATH": getenv("PYTHONPATH", ""), "MYSQL_PWD": db_password},
-                    input=zipf.read(backup_file.with_suffix(".sql").name),
-                )
+            def import_dump(path: Path):
+                with ZipFile(path) as archive:
+                    return run(
+                        cmd,
+                        stdout=PIPE,
+                        stderr=PIPE,
+                        env={"PATH": getenv("PATH", ""), "PYTHONPATH": getenv("PYTHONPATH", ""), "MYSQL_PWD": db_password},
+                        input=clearing_statements(db, database) + archive.read(path.with_suffix(".sql").name),
+                    )
+
+            proc = import_dump(backup_file)
+            if proc.returncode and rollback_file:
+                # MySQL and MariaDB commit DDL even when a later statement fails.
+                LOGGER.warning(f"Import failed, restoring the pre-restore database from {rollback_file}")
+                recovery = import_dump(rollback_file)
+                if recovery.returncode:
+                    LOGGER.error(f"Recovery from {rollback_file} failed: {recovery.stderr.decode(errors='replace')}")
         elif database == "postgresql":
             LOGGER.info("Restoring the PostgreSQL database ...")
 
@@ -766,7 +751,7 @@ def restore_database(backup_file: Path, db: Database = None) -> Database:
                     "SET standard_conforming_strings = on;\n"
                     "SET search_path = public, pg_catalog;\n"
                 ).encode()
-                input_bytes = preamble + sanitized_sql
+                input_bytes = preamble + clearing_statements(db, database) + sanitized_sql
 
                 proc = run(
                     cmd,
@@ -776,7 +761,7 @@ def restore_database(backup_file: Path, db: Database = None) -> Database:
                     env={"PATH": getenv("PATH", ""), "PYTHONPATH": getenv("PYTHONPATH", "")} | pg_env,
                 )
     if proc.returncode != 0:
-        LOGGER.error(f"Failed to restore the database: {proc.stderr.decode()}")
+        LOGGER.error(f"Failed to restore the database: {proc.stderr.decode(errors='replace')}")
         sys_exit(1)
 
     err = db.checked_changes(plugins_changes="all", value=True)
