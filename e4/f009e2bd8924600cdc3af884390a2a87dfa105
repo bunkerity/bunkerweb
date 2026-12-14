@@ -1,0 +1,32 @@
+tests/unit/gen/test_client_timeouts.py
+  s_9805ca220a224f::t_ac80151bc16401 1-103
+tests/unit/common/test_access_rewritten_requests.py
+  s_9805ca220a224f::t_bf3533488ace23 254-256
+  s_42203c506c992f::t_74015beaf36cde 103-104
+src/common/confs/server-http/server.conf
+  s_9805ca220a224f::t_29a078eb2ce77e 60-66
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "e4f009e2bd8924600cdc3af884390a2a87dfa105",
+  "prompts": {},
+  "sessions": {
+    "s_42203c506c992f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9bd6a7b9-6078-48f2-a009-42667e2f318e",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_9805ca220a224f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "77e850ad-5207-4e60-a762-3789ce178c93",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
