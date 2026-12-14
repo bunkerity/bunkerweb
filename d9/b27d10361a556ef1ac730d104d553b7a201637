@@ -1,0 +1,38 @@
+tests/unit/common/test_crowdsec_invalid_appsec_endpoint_lua.py
+  s_3d8a9ecb3af073::t_5ad354da802c06 1-14,16-21,23-27,31-33,35,49,65-68
+  s_3d8a9ecb3af073::t_844a226ffbc0a2 15,22,28-30,34,36-48,50-64,69-72
+src/common/core/crowdsec/crowdsec.lua
+  s_a1dcddc687267c::t_e9cc16e0e143e0 348-352,355-362,364,366-370
+  s_a1dcddc687267c::t_269d7c8d1538e3 353-354,363,365,371-374
+  s_3d8a9ecb3af073::t_d906eeb9fe938e 275-276,283,287-290,375-376
+tests/unit/common/test_crowdsec_stream_reload.py
+  s_a1dcddc687267c::t_250b487ee9a2e0 16,20-24,106-107,114,118-123
+  s_a1dcddc687267c::t_cf2f60d810cc5f 14-15
+  s_a1dcddc687267c::t_3393e491334903 1-13,17-19,25-105,108-113,115-117,124-146
+src/common/core/crowdsec/lib/bouncer.lua
+  s_3d8a9ecb3af073::t_2dd346feae1a82 175-182
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "d9b27d10361a556ef1ac730d104d553b7a201637",
+  "prompts": {},
+  "sessions": {
+    "s_3d8a9ecb3af073": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5860b7d4-4029-42a9-a2fb-a6f125d83fbe",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_a1dcddc687267c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1eaac-2301-7aa3-87d4-5cf19c214e3d",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
