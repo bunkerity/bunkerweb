@@ -11,6 +11,7 @@ local match_header_rules = utils.match_header_rules
 local decode = cjson.decode
 local encode = cjson.encode
 local WARN = ngx.WARN
+local ERR = ngx.ERR
 
 -- Helper function to convert space-separated string to a set
 local function string_to_set(str, logger)
@@ -153,7 +154,17 @@ function country:access()
 	local country_data = self.ctx.bw.country
 	local err
 	if not country_data or country_data == "unknown" then
-		return self:ret(false, "can't get country of client IP " .. self.ctx.bw.remote_addr)
+		local msg = "can't get country of client IP " .. self.ctx.bw.remote_addr
+		if self.variables["WHITELIST_COUNTRY"] == "" then
+			return self:ret(false, msg)
+		end
+		-- An allowlist admits only a listed country: an unreadable database or an unknown address must not lift
+		-- it. Not cached, the next request looks the address up again.
+		self:set_metric("counters", "failed_country", 1)
+		return self:ret(true, msg, get_deny_status(), nil, {
+			id = "country",
+			country = "unknown",
+		})
 	end
 
 	-- Process whitelist first
@@ -173,7 +184,7 @@ function country:access()
 		local ok
 		ok, err = self:add_to_cache(self.ctx.bw.remote_addr, country_data, "ko")
 		if not ok then
-			return self:ret(false, "error while adding item to cache : " .. err)
+			self.logger:log(ERR, "error while adding item to cache : " .. err)
 		end
 		self:set_metric("counters", "failed_country", 1)
 		return self:ret(
@@ -194,7 +205,7 @@ function country:access()
 			local ok
 			ok, err = self:add_to_cache(self.ctx.bw.remote_addr, country_data, "ko")
 			if not ok then
-				return self:ret(false, "error while adding item to cache : " .. err)
+				self.logger:log(ERR, "error while adding item to cache : " .. err)
 			end
 			self:set_metric("counters", "failed_country", 1)
 			return self:ret(
