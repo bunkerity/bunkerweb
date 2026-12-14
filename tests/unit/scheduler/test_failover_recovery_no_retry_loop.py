@@ -18,6 +18,7 @@ UP = {"bw": "up"}
 @pytest.fixture(autouse=True)
 def _fresh(scheduler_main):  # noqa: F811
     scheduler_main.FAILED_PUSH_FINGERPRINT = None
+    scheduler_main.FAILED_PUSH_AT = None
     scheduler_main.PENDING_REDISPATCH_PASSES = 0
 
 
@@ -126,3 +127,79 @@ def test_the_apply_rearm_still_fires_without_a_hold_and_when_a_change_releases_i
     released = PENDING_CHANGES | {"last_custom_configs_change": "2026-09-30T13:20:00"}  # a real change moves the watermark
     assert scheduler_main.apply_rearm_due(released, start, later)
     assert not scheduler_main.apply_rearm_due(NO_PENDING_CHANGES, start, later)  # nothing pending
+
+
+# ── the hold on a rejected configuration is bounded in time ──────────────────────────────────────────────────────
+
+
+def test_the_apply_rearm_pushes_the_held_configuration_once_after_the_hold_ran_out(scheduler_main):  # noqa: F811
+    """push-configs forgets a failing change after 30 minutes (its broker key expires). This in-memory hold must not
+    outlive that for good: the fixed environment gets the change pushed once more, then the hold starts again."""
+    from datetime import datetime, timedelta
+
+    hold = timedelta(seconds=scheduler_main.FAILED_PUSH_HOLD)
+    start = datetime(2026, 9, 30, 12, 0, 0)
+    scheduler_main.FAILED_PUSH_FINGERPRINT = scheduler_main.push_fingerprint(PENDING_CHANGES)
+    scheduler_main.FAILED_PUSH_AT = start
+
+    assert not scheduler_main.apply_rearm_due(PENDING_CHANGES, start, start + hold - timedelta(seconds=1)), "still held"
+    assert scheduler_main.apply_rearm_due(PENDING_CHANGES, start, start + hold), "the hold ran out: one more push"
+
+
+def test_a_push_of_the_held_configuration_restarts_its_hold(scheduler_main):  # noqa: F811
+    from datetime import timedelta
+
+    scheduler_main.FAILED_PUSH_FINGERPRINT = scheduler_main.push_fingerprint(PENDING_CHANGES)
+    scheduler_main.FAILED_PUSH_AT = None
+    scheduler_main.note_push_dispatch(PENDING_CHANGES)
+    dispatched = scheduler_main.FAILED_PUSH_AT
+    assert dispatched is not None, "the dispatch is when the hold starts again"
+
+    later = dispatched + timedelta(seconds=scheduler_main.APPLY_RETRY_INTERVAL + 1)
+    assert not scheduler_main.apply_rearm_due(PENDING_CHANGES, dispatched, later), "held again from that dispatch"
+    assert scheduler_main.apply_rearm_due(PENDING_CHANGES, dispatched, dispatched + timedelta(seconds=scheduler_main.FAILED_PUSH_HOLD))
+
+
+def test_a_dispatch_of_another_change_does_not_touch_the_hold(scheduler_main):  # noqa: F811
+    scheduler_main.FAILED_PUSH_FINGERPRINT = scheduler_main.push_fingerprint(PENDING_CHANGES)
+    scheduler_main.FAILED_PUSH_AT = None
+    scheduler_main.note_push_dispatch(PENDING_CHANGES | {"last_custom_configs_change": "2026-09-30T13:20:00"})
+    assert scheduler_main.FAILED_PUSH_AT is None
+
+
+def test_the_failover_recovery_retries_once_more_after_the_hold_and_holds_again(harness, scheduler_main):  # noqa: F811
+    from datetime import timedelta
+
+    api, scheduler = harness(FAILOVER, UP, metadata=PENDING_CHANGES)
+    _pass(scheduler_main)
+    assert scheduler.dispatched == ["push-configs"]
+
+    api._instances = [{"hostname": "bw", "status": "failover"}]
+    _pass(scheduler_main)
+    assert scheduler.dispatched == ["push-configs"], "held: the same configuration is not pushed again"
+
+    scheduler_main.FAILED_PUSH_AT -= timedelta(seconds=scheduler_main.FAILED_PUSH_HOLD + 1)
+    api._instances = [{"hostname": "bw", "status": "failover"}]
+    _pass(scheduler_main)
+    assert scheduler.dispatched == ["push-configs", "push-configs"], "the hold ran out: pushed once more"
+
+    api._instances = [{"hostname": "bw", "status": "failover"}]
+    _pass(scheduler_main)
+    assert scheduler.dispatched == ["push-configs", "push-configs"], "and held again from that push"
+
+
+def test_the_pending_changes_fallback_also_releases_a_hold_that_ran_out(harness, scheduler_main):  # noqa: F811
+    from datetime import timedelta
+
+    api, scheduler = harness(FAILOVER, UP, metadata=PENDING_CHANGES)
+    _pass(scheduler_main)
+    api._instances = [{"hostname": "bw", "status": "up"}]
+    for _ in range(3):
+        _pass(scheduler_main)
+    assert scheduler.dispatched == ["push-configs"]
+
+    scheduler_main.FAILED_PUSH_AT -= timedelta(seconds=scheduler_main.FAILED_PUSH_HOLD + 1)
+    scheduler_main.PENDING_REDISPATCH_PASSES = 0
+    scheduler_main.LAST_PUSH_DISPATCH = None  # half an hour on: that push is long over, not in flight
+    _pass(scheduler_main)
+    assert scheduler.dispatched == ["push-configs", "push-configs"]

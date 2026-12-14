@@ -48,7 +48,9 @@ class SchedulerApiClient(BaseApiClient):
             return False
 
     def get_instance_health(self, hostname: str) -> Optional[str]:
-        """Ask a specific instance what state it is in: "ok", "loading" or "reloading".
+        """Ask a specific instance what state it is in: "ok", "loading", "reloading", "needs_config" or "unreadable".
+
+        "unreadable" means the instance could not read its own datastore: it is reachable, earns no re-push, and is not a first install.
 
         Returns None when the instance could not be reached, which is the same signal
         ping_instance gives with False -- the instance answers /health with 200 in every
@@ -179,6 +181,13 @@ class SchedulerApiClient(BaseApiClient):
         return self._get("/cache").get("cache", [])
 
     # ── Job Dispatch ────────────────────────────────────────────────────
+
+    def get_last_job_run(self, name: str) -> Optional[dict]:
+        """Newest persisted run of a job ({success, start_date, end_date, error}), or None when it never ran or the call failed."""
+        try:
+            return self._get(f"/jobs/{name}/last-run").get("last_run")
+        except (ApiClientError, ApiUnavailableError):
+            return None
 
     def dispatch_jobs(self, jobs: list) -> Tuple[bool, list]:
         """Dispatch jobs to API for Celery worker execution."""

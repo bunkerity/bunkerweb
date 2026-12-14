@@ -178,6 +178,7 @@ def harness(scheduler_main, monkeypatch):
         scheduler_main.APPLYING_CHANGES.clear()
         scheduler_main.HEALTHCHECK_EVENT.clear()
         scheduler_main.LOADING_INSTANCES.clear()
+        monkeypatch.setattr(scheduler_main, "LAST_PUSH_DISPATCH", None)  # one process-wide record: never leak it between tests
         return api_client, scheduler
 
     return _install

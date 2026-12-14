@@ -3,7 +3,7 @@ from pathlib import Path
 from types import ModuleType
 from unittest.mock import Mock
 
-from reload_outcome import record_reload_responses
+from reload_outcome import not_attempted_reasons, record_reload_responses
 
 ROOT = Path(__file__).resolve().parents[3]
 ROUTER_PATH = ROOT / "src" / "api" / "app" / "routers" / "instances.py"
@@ -24,6 +24,7 @@ def _load_route(name, api_caller_class=None, db=None):
     )
     function = next(node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == name)
     function.decorator_list = []
+    answer = next(node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == "_reload_answer")
     module = ModuleType(f"instance_{name}_route")
     module.__dict__.update(
         Depends=lambda _dependency: None,
@@ -33,9 +34,10 @@ def _load_route(name, api_caller_class=None, db=None):
         ApiCaller=api_caller_class,
         get_db=lambda: db,
         record_reload_responses=record_reload_responses,
+        not_attempted_reasons=not_attempted_reasons,
         LOGGER=Mock(),
     )
-    exec(compile(ast.Module(body=[timeout, function], type_ignores=[]), str(ROUTER_PATH), "exec"), module.__dict__)  # noqa: S102
+    exec(compile(ast.Module(body=[timeout, answer, function], type_ignores=[]), str(ROUTER_PATH), "exec"), module.__dict__)  # noqa: S102
     return module.__dict__[name]
 
 

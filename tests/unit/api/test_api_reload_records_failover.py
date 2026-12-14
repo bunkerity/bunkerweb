@@ -14,6 +14,7 @@ from test_instance_reload_timeout import _load_route
 REFUSED = {"status": "error", "msg": 'config check failed: nginx: [emerg] unknown directive "bogus"'}
 OK = {"status": "success", "msg": "reloaded"}
 BUSY = {"status": "error", "msg": "a configuration swap is still in progress"}
+NOT_ATTEMPTED = {"status": "error", "msg": "reload not attempted: the `timeout` command is not installed, so the preflight cannot be bounded"}
 
 
 @pytest.fixture
@@ -51,6 +52,16 @@ class TestFleetReload:
         _fleet(db, False, {})
         db.record_reload_outcome.assert_not_called()
 
+    def test_a_deferred_reload_is_recorded_and_its_reason_reaches_the_caller(self, db):
+        response, _ = _fleet(db, False, {"bw-1": NOT_ATTEMPTED, "bw-2": OK})
+        assert response.status_code == 502
+        assert response.content == {"status": "error", "msg": f"bw-1: {NOT_ATTEMPTED['msg']}"}
+        db.record_reload_outcome.assert_called_once_with({"bw-1": NOT_ATTEMPTED["msg"], "bw-2": None}, fleet=True)
+
+    def test_a_refusal_carries_no_deferral_text(self, db):
+        response, _ = _fleet(db, False, {"bw-1": REFUSED})
+        assert response.content == {"status": "error"}
+
     def test_a_recording_failure_never_changes_the_answer(self, db):
         db.record_reload_outcome.side_effect = RuntimeError("database gone")
         response, _ = _fleet(db, True, {"bw-1": OK})
@@ -68,6 +79,12 @@ class TestSingleReload:
         response, _ = _single(db, True, {"bw-1": OK})
         assert response.status_code == 200
         db.record_reload_outcome.assert_called_once_with({"bw-1": None}, fleet=False)
+
+    def test_a_deferred_reload_names_its_reason(self, db):
+        response, _ = _single(db, False, {"bw-1": NOT_ATTEMPTED})
+        assert response.status_code == 502
+        assert response.content["msg"] == f"bw-1: {NOT_ATTEMPTED['msg']}"
+        db.record_reload_outcome.assert_called_once_with({"bw-1": NOT_ATTEMPTED["msg"]}, fleet=False)
 
     def test_a_busy_instance_records_nothing(self, db):
         _single(db, False, {"bw-1": BUSY})
