@@ -1,0 +1,494 @@
+/*
+* Charts: pie card, ranked lists, dialog table
+* Shared pieces of components/{chart-donut,ranked-list}.html and js/components/{pie-card,top-table,modal-table}.js.
+******************************************************************************/
+
+/* Slice ramp. Non-text graphics need 3:1 against the card (WCAG 1.4.11): the high-contrast set sits just over
+   that floor, the standard set is the brand ramp, the dark set is lifted for the navy card. 10 = "others". */
+:root {
+  --bw-donut-1: #ff5b3a;
+  --bw-donut-2: #ff8f42;
+  --bw-donut-3: #ffab00;
+  --bw-donut-4: #86c53a;
+  --bw-donut-5: #2eac68;
+  --bw-donut-6: #23b5c4;
+  --bw-donut-7: #46a6cc;
+  --bw-donut-8: #2f7fa8;
+  --bw-donut-9: #2f6e99;
+  --bw-donut-10: #9aa3ab;
+  --bw-rank-bar: var(--bs-primary);
+}
+
+:root[data-contrast="high"] {
+  --bw-donut-1: #ef4a24;
+  --bw-donut-2: #d87218;
+  --bw-donut-3: #c98200;
+  --bw-donut-4: #56a51a;
+  --bw-donut-5: #2a9d5f;
+  --bw-donut-6: #1794b3;
+  --bw-donut-7: #4595b5;
+  --bw-donut-8: #2a93c4;
+  --bw-donut-9: #2f6e99;
+  --bw-donut-10: #7d8891;
+}
+
+/* Same specificity as the contrast block and later, so dark wins whatever the contrast. */
+:root.dark-style,
+:root[data-bs-theme="dark"] {
+  --bw-donut-1: #ff8b76;
+  --bw-donut-2: #ffb59e;
+  --bw-donut-3: #ffc861;
+  --bw-donut-4: #a8e86a;
+  --bw-donut-5: #5fd894;
+  --bw-donut-6: #4fd1c5;
+  --bw-donut-7: #9bd5f0;
+  --bw-donut-8: #8fa8ff;
+  --bw-donut-9: #5ba8e0;
+  --bw-donut-10: #98a6b3;
+  --bw-rank-bar: #6ac1e0;
+}
+
+/* ---------- Share cell (dialog tables, hidden ranked tables) ---------- */
+.bw-share {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.bw-share-bar {
+  flex: 1;
+  min-width: 40px;
+  height: 6px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--bw-fg-2) 12%, transparent);
+}
+
+.bw-share-bar > i {
+  display: block;
+  height: 100%;
+  border-radius: 0 3px 3px 0;
+  background: var(--bw-rank-bar);
+}
+
+.bw-share-pct {
+  flex: none;
+  width: 3.5rem;
+  text-align: right;
+  font-family: var(--bs-font-monospace);
+  font-size: 0.8125rem;
+  color: var(--bw-fg-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.bw-top-rank {
+  /* The width is the room for the digits: the cell padding comes on top of it, so a denser or a
+   * wider padding never leaves rank 10 as "1…" (a table cell clips with an ellipsis). */
+  box-sizing: content-box;
+  width: 1.75rem;
+  color: var(--bw-fg-2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ---------- Ranked list ---------- */
+.bw-rank {
+  padding-top: 4px;
+}
+
+.bw-rank-colhead {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 14px;
+  padding: 0 8px 6px;
+  border-bottom: 1px solid var(--bw-border);
+  font-size: 0.71875rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--bw-fg-2);
+}
+
+/* Light guides at 0 / 25 / 50 / 75 / 100 % behind the rows, matching the scale ticks under them. */
+.bw-rank-rows {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  background-image: linear-gradient(
+    to right,
+    color-mix(in srgb, var(--bw-fg-3) 22%, transparent) 1px,
+    transparent 1px
+  );
+  background-size: 25% 100%;
+  background-repeat: repeat-x;
+  box-shadow: inset -1px 0 0 color-mix(in srgb, var(--bw-fg-3) 22%, transparent);
+}
+
+.bw-rank-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.bw-rank-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  padding: 0 8px;
+  line-height: 1.25;
+}
+
+.bw-rank-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.84375rem;
+  font-weight: 500;
+  color: var(--bw-fg-1);
+}
+
+.bw-rank-val {
+  flex: 0 0 auto;
+  font-family: var(--bs-font-monospace);
+  font-size: 0.84375rem;
+  font-weight: 700;
+  color: var(--bw-fg-1);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.bw-rank-track {
+  height: 11px;
+  border-radius: 0 3px 3px 0;
+  overflow: hidden;
+  /* Visible against the card, in both themes (design "separated surfaces"). */
+  background: color-mix(in srgb, var(--bw-fg-2) 15%, transparent);
+}
+
+[data-bs-theme="dark"] .bw-rank-track,
+[data-bs-theme="dark"] .bw-share-bar {
+  background: rgba(255, 255, 255, 0.13);
+}
+
+.bw-rank-track > i {
+  display: block;
+  height: 100%;
+  border-radius: 0 3px 3px 0;
+  background: var(--bw-rank-bar);
+}
+
+.bw-rank-scale {
+  position: relative;
+  height: 18px;
+  margin-top: 8px;
+  font-size: 0.78125rem;
+  color: var(--bw-fg-1);
+  font-variant-numeric: tabular-nums;
+}
+
+.bw-rank-scale > span {
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.bw-rank-scale > span:first-child {
+  transform: none;
+}
+
+.bw-rank-scale > span:last-child {
+  transform: translateX(-100%);
+}
+
+/* Ranked list card: Top N select and Details together on the right of the header. */
+.bw-rank-card .bw-rank-topn {
+  width: auto;
+  min-width: 6.5rem;
+}
+
+.bw-rank-card .bw-rank-detail,
+.bw-pie-card .bw-pie-detail {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+/* The scripts hide these when they would add nothing (no "others", a list shorter than the smallest N). */
+.bw-rank-card .bw-rank-topn[hidden],
+.bw-rank-card .bw-rank-detail[hidden],
+.bw-pie-card .bw-pie-detail[hidden] {
+  display: none !important;
+}
+
+/* ---------- Pie card ---------- */
+.bw-pie-well {
+  position: relative;
+}
+
+.bw-pie-chart {
+  width: 100%;
+  min-height: 240px;
+}
+
+.bw-pie-center {
+  position: absolute;
+  top: 120px;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+  font-size: 2rem;
+  line-height: 1;
+  color: var(--bs-heading-color, var(--bw-fg-1));
+}
+
+.bw-pie-center small {
+  margin-top: 6px;
+  font-size: 0.65625rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--bw-fg-3);
+}
+
+/* Light legend: a head row says what the keys and values are, then label · value pairs in two columns, small
+   dots, no rules. Long keys are cut with "…" (full name on hover). One grid for the head and the rows. */
+.bw-pie-legend {
+  display: grid;
+  grid-template-columns: repeat(2, max-content max-content);
+  justify-content: center;
+  column-gap: 10px;
+  row-gap: 9px;
+  width: 100%;
+  margin: 8px 0 0;
+  font-size: 0.78125rem;
+}
+
+.bw-pie-legend caption {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.bw-pie-legend :is(thead, tbody, tr) {
+  display: contents;
+}
+
+.bw-pie-legend thead th {
+  padding: 0 0 6px;
+  border-bottom: 1px solid var(--bw-border);
+  font-size: 0.65625rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--bw-fg-3);
+  white-space: nowrap;
+}
+
+.bw-pie-legend thead th:nth-child(odd) {
+  padding-left: 14px;
+}
+
+.bw-pie-legend thead th:nth-child(3),
+.bw-pie-legend tbody tr:nth-child(even) th[scope="row"] {
+  margin-left: 32px;
+}
+
+.bw-pie-legend tbody th[scope="row"] {
+  position: relative;
+  max-width: 20ch;
+  padding: 0 0 0 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+  color: var(--bw-fg-2);
+}
+
+.bw-pie-legend tbody th[scope="row"]::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  transform: translateY(-50%);
+  background: var(--sw, var(--bw-fg-4));
+}
+
+.bw-pie-legend tbody td {
+  padding: 0;
+  font-family: var(--bs-font-monospace);
+  font-size: 0.75rem;
+  color: var(--bw-fg-3);
+  white-space: nowrap;
+}
+
+/* One item: one pair of columns, no repeated head. */
+.bw-pie-legend:not(:has(tbody tr + tr)) {
+  grid-template-columns: max-content max-content;
+}
+
+.bw-pie-legend:not(:has(tbody tr + tr)) thead th:nth-child(n + 3) {
+  display: none;
+}
+
+.bw-pie-tip {
+  padding: 6px 10px;
+  font-size: 0.8125rem;
+}
+
+/* ---------- Dialog table ---------- */
+.bw-mt-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--bw-border);
+  background: var(--bw-bg-subtle);
+}
+
+.bw-mt-count {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--bw-fg-2);
+  white-space: nowrap;
+}
+
+.bw-mt-search {
+  position: relative;
+  flex: 0 1 260px;
+  min-width: 0;
+}
+
+.bw-mt-search > .bx {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--bw-fg-3);
+  pointer-events: none;
+}
+
+.bw-mt-modal .bw-mt-search > input.form-control {
+  padding-left: 30px;
+}
+
+.bw-mt-modal .modal-body.bw-mt-body {
+  padding: 0;
+  max-height: min(520px, 65vh);
+}
+
+.bw-mt-table {
+  width: 100%;
+  table-layout: fixed;
+}
+
+.bw-mt-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--bw-bg-card);
+  box-shadow: inset 0 -1px 0 var(--bw-border);
+}
+
+.bw-mt-table td,
+.bw-mt-table th {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bw-mt-table :is(th, td):first-child {
+  padding-left: 20px;
+}
+
+.bw-mt-table :is(th, td):last-child {
+  padding-right: 20px;
+}
+
+.bw-mt-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.bw-mt-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 20px;
+  border-top: 1px solid var(--bw-border);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.bw-mt-range {
+  font-weight: 600;
+  color: var(--bs-primary);
+}
+
+@media (max-width: 600px) {
+  .bw-pie-legend {
+    grid-template-columns: max-content max-content;
+  }
+
+  .bw-pie-legend thead th:nth-child(n + 3) {
+    display: none;
+  }
+
+  .bw-pie-legend tbody tr:nth-child(even) th[scope="row"] {
+    margin-left: 0;
+  }
+
+  .bw-mt-toolbar {
+    flex-wrap: wrap;
+  }
+
+  .bw-mt-search {
+    flex: 1 1 100%;
+  }
+
+  /* No room for the bar beside the figure: the share reads as a number. */
+  .bw-mt-table .bw-share-bar {
+    display: none;
+  }
+}
+
+/* Screen-reader tables (the ranked list's data table and any other visually hidden table): a
+   table ignores the 1px box of .visually-hidden and grows with its rows, so an absolute one
+   widened the page on a phone. Fixed keeps it out of the scroll area; screen readers still read it. */
+table.visually-hidden,
+.visually-hidden table {
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  max-height: 1px;
+}
+
+/* Minimum text size: ApexCharts writes its axis label size inline, so the 12 px floor main.js lays over
+   the stylesheets cannot reach it. */
+:root[data-min-text="12"]
+  :is(
+    .apexcharts-xaxis-label,
+    .apexcharts-yaxis-label,
+    .apexcharts-xaxis-label tspan,
+    .apexcharts-yaxis-label tspan
+  ) {
+  font-size: 12px !important;
+}

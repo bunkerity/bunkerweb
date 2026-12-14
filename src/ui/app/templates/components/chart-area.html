@@ -1,7 +1,8 @@
 {% from "components/card.html" import card %}
 {% macro chart_area(id, title, title_key=none, series={}, height=400, card_classes="", subtitle=none, subtitle_key=none, uppercase=false, hideable=false, card_id=none) -%}
+    {%- set label = _(title_key) if title_key else title -%}
     {% call card(id=card_id, classes=card_classes, title=title, title_key=title_key, subtitle=subtitle, subtitle_key=subtitle_key, uppercase=uppercase, separator=false, hideable=hideable) %}
-        <div id="{{ id }}" class="w-100" data-chart-height="{{ height }}"></div>
-        <div id="{{ id }}-data" class="visually-hidden">{{ series | tojson }}</div>
+        <div id="{{ id }}" class="w-100" data-chart-height="{{ height }}" role="img" aria-label="{{ label }}"></div>
+        <script type="application/json" id="{{ id }}-data">{{ series | tojson }}</script>
     {% endcall %}
 {%- endmacro %}

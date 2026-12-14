@@ -1,7 +1,25 @@
 {% from "components/card.html" import card %}
-{% macro chart_donut(id, title, title_key=none, series={}, card_classes="", subtitle=none, subtitle_key=none, uppercase=false, hideable=false, card_id=none) -%}
-    {% call card(id=card_id, classes=card_classes, title=title, title_key=title_key, subtitle=subtitle, subtitle_key=subtitle_key, uppercase=uppercase, separator=false, hideable=hideable) %}
-        <div id="{{ id }}" class="w-100"></div>
-        <div id="{{ id }}-data" class="visually-hidden">{{ series | tojson }}</div>
+{# `pie=true` renders the pie card shell drawn by static/js/components/pie-card.js (BWPieCard.mount(id, {...})):
+   the ring, its legend under it and a Details button in the header, shown only once "others" appears. #}
+{% macro chart_donut(id, title, title_key=none, series={}, card_classes="", subtitle=none, subtitle_key=none, uppercase=false, hideable=false, card_id=none, pie=false) -%}
+    {%- set label = _(title_key) if title_key else title -%}
+    {%- set details -%}
+        <button type="button"
+                class="btn btn-sm btn-outline-secondary bw-pie-detail"
+                data-pie-detail="{{ id }}"
+                aria-haspopup="dialog"
+                hidden>
+            <i class="bx bx-list-ul" aria-hidden="true"></i> {{ _('charts.details') }}
+        </button>
+    {%- endset -%}
+    {% call card(id=card_id, classes=(card_classes ~ (" bw-pie-card" if pie else "")) | trim, title=title, title_key=title_key, subtitle=subtitle, subtitle_key=subtitle_key, uppercase=uppercase, separator=false, hideable=hideable, header_right=details if pie else none) %}
+        {%- if pie %}
+            <div class="bw-pie-well">
+                <div id="{{ id }}" class="bw-pie-chart" role="img" aria-label="{{ label }}"></div>
+            </div>
+        {%- else %}
+            <div id="{{ id }}" class="w-100" role="img" aria-label="{{ label }}"></div>
+        {%- endif %}
+        <script type="application/json" id="{{ id }}-data">{{ series | tojson }}</script>
     {% endcall %}
 {%- endmacro %}

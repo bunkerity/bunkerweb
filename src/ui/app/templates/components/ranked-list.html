@@ -1,0 +1,38 @@
+{% from "components/card.html" import card %}
+{# Ranked list card: a "top N" list drawn by static/js/components/top-table.js (BWTopTable.mount), with a Top N
+   select and a Details button in the header. The page loads top-table.js (and modal-table.js for a searchable,
+   paged Details dialog) and calls BWTopTable.mount(card_id, { items, head, caption }) with its data.
+
+   Params:
+     id           card id, the handle BWTopTable.mount takes.
+     title        English fallback title; title_key its catalog key.
+     subtitle     optional caption under the title; subtitle_key its catalog key.
+     icon         optional Boxicons class before the title.
+     top_n        the choices of the Top N select.
+     n            the choice selected at first.
+     details      false drops the Details button.
+     card_classes extra classes on the card.
+     hideable     see components/card.html. #}
+{% macro ranked_list(id, title, title_key=none, subtitle=none, subtitle_key=none, icon=none, top_n=[3, 5, 10], n=5, details=true, card_classes="", hideable=false) -%}
+    {%- set label = _(title_key) if title_key else title -%}
+    {%- set actions -%}
+        <select class="form-select form-select-sm bw-rank-topn"
+                data-rank-topn
+                aria-label="{{ _('charts.rank.rows_shown') }} · {{ label }}">
+            {%- for choice in top_n %}
+                <option value="{{ choice }}" {% if choice == n %}selected{% endif %}>{{ _('charts.rank.top_n', n=choice) }}</option>
+            {%- endfor %}
+        </select>
+        {%- if details %}
+            <button type="button"
+                    class="btn btn-sm btn-outline-secondary bw-rank-detail"
+                    data-rank-detail
+                    aria-haspopup="dialog">
+                <i class="bx bx-list-ul" aria-hidden="true"></i> {{ _('charts.details') }}
+            </button>
+        {%- endif %}
+    {%- endset -%}
+    {% call card(id=id, classes=("bw-rank-card " ~ card_classes) | trim, title=title, title_key=title_key, subtitle=subtitle, subtitle_key=subtitle_key, icon=icon, header_right=actions, separator=false, uppercase=true, hideable=hideable) %}
+        <div data-rank-body></div>
+    {% endcall %}
+{%- endmacro %}
