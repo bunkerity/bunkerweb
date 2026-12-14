@@ -1,0 +1,27 @@
+tests/unit/misc/test_add_locale_keys.py
+  s_cbf6148f7f23d0::t_a36bbf5a06d3ba 1-21,23-74,76-97,101-102,105-107,109-110,113-157,161-174
+  s_cbf6148f7f23d0::t_bd02347679abf3 22,108,111-112
+  s_cbf6148f7f23d0::t_11d5fdc9e6522b 98-100,158-160
+  s_cbf6148f7f23d0::t_d5f1d1448aff48 75
+  s_cbf6148f7f23d0::t_40256ed5f560e4 103-104
+misc/dev/i18n/add_locale_keys.py
+  s_cbf6148f7f23d0::t_9631d4c26fc04e 20-21,25,27,72,76-77,80-84,86-106,110-111,117,125,131,179-180,183,190,198,203,221
+  s_cbf6148f7f23d0::t_864f7917d5845d 1-19,22-24,26,28-71,73-75,78-79,107-109,112-116,118-124,126-130,132-168,170-178,181-182,184-189,191-197,199-202,204-220,222-230
+  s_cbf6148f7f23d0::t_23fb937ae717e0 85,169
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "a6f2c83ae0e8d9986d3d27275c2ce5bcf353fd37",
+  "prompts": {},
+  "sessions": {
+    "s_cbf6148f7f23d0": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a274b4-d021-79d3-b455-675f220c2805",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
