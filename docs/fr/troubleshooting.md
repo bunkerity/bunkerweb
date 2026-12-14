@@ -817,6 +817,10 @@ Si vous avez oublié vos informations d'identification de l'interface utilisateu
 
     Les codes de récupération peuvent être actualisés dans votre **page de profil** de l'interface utilisateur Web sous l'onglet `Sécurité`.
 
+=== "Les codes 2FA sont refusés après la modification de `TOTP_ENCRYPTION_KEYS`"
+
+    Les secrets TOTP stockés sont chiffrés avec les clés de `TOTP_ENCRYPTION_KEYS`. Si aucune des clés que vous avez définies ne fait exactement 43 caractères, l'interface web journalise une erreur (`TOTP_ENCRYPTION_KEYS (or TOTP_SECRETS) is set but none of its keys is exactly 43 characters long`), ignore la variable et utilise des clés aléatoires : les enrôlements à deux facteurs existants ne peuvent alors pas être vérifiés. Un secret que les clés actuelles ne peuvent pas lire ne bloque plus les codes de récupération : connectez-vous avec un code de récupération, puis enrôlez-vous de nouveau depuis l'onglet **Sécurité** de la page de profil, ou restaurez les clés d'origine.
+
 === "Exporter la configuration et les journaux anonymisés"
 
     Utilisez la **page Support** de l’interface Web pour rassembler rapidement la configuration et les journaux pour le dépannage.

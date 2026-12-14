@@ -165,8 +165,9 @@ BunkerWeb API 是用于管理实例、服务、封禁、插件、任务和自定
 ## 认证与授权
 
 - `/auth` 签发 Biscuit token。凭据可来自 Basic auth、表单字段、JSON body，或 Bearer 头等于 `API_TOKEN`（管理员 override）。
-- 管理员也可直接用 HTTP Basic 调用受保护路由（无需 Biscuit）。
-- Bearer 与 `API_TOKEN` 匹配则拥有完全/管理员访问，否则 Biscuit guard 执行 ACL。
+- 管理员也可直接用 HTTP Basic 调用受保护路由（无需 Biscuit）。每个携带 Basic 凭据的请求都会计入 `API_RATE_LIMIT_AUTH`（参见[速率限制](#rate-limiting)），因此需要调用多个路由的脚本应先调用一次 `POST /auth`，再发送该 token。
+- `POST /auth` 的响应带有 `Cache-Control: no-store` 和 `Pragma: no-cache`，因此浏览器、代理和缓存都不会保留该 token。
+- Bearer 与 `API_TOKEN` 匹配则拥有完全/管理员访问，否则 Biscuit guard 执行 ACL。当 `API_TOKEN` 短于 16 个字符时，API 在启动时会记录一条警告；不会拒绝任何内容，但请使用较长的随机值。
 - Biscuit 负载包含用户、时间、客户端 IP、主机、版本、粗粒度 `role("api_user", ["read", "write"])`，以及 `admin(true)` 或精细 `api_perm(resource_type, resource_id|*, permission)`。
 - TTL 为 `API_BISCUIT_TTL_SECONDS`（0/off 关闭过期）。密钥存放在 `/var/lib/bunkerweb/.api_biscuit_private_key` 与 `.api_biscuit_public_key`，除非通过 `BISCUIT_PRIVATE_KEY`/`BISCUIT_PUBLIC_KEY` 提供。
 - 轮换密钥：同时设置 `BISCUIT_PRIVATE_KEY` 和 `BISCUIT_PUBLIC_KEY`（同一密钥对的 `ed25519-private/…` 与 `ed25519/…` 字符串）并重启 API：它们会替换密钥文件，之后用旧密钥签发的所有 token 都会被拒绝并返回 `401`。只设置其中一个，或两个密钥不匹配，启动会终止并在日志中报错。两者都未设置时，继续使用现有的密钥文件。
@@ -266,9 +267,9 @@ TLS 信任也按实例存储：
 
 `POST /instances/{hostname}/rotate` 和 `/revoke` 可轮换或撤销凭据；撤销状态由所有控制平面调用共用的连接入口检查。注册后若持久凭据文件丢失而注册标记仍在，实例会拒绝启动，不会回退到全局 `API_TOKEN`。完全没有数据卷地重建容器会同时丢失标记，因此不在此保护范围内。代码注册与显式 `credential` 独立，按实例部署方式选择即可。
 
-## 速率限制
+## 速率限制 {#rate-limiting}
 
-默认启用两个字符串：`API_RATE_LIMIT`（全局，默认 `100r/m`）和 `API_RATE_LIMIT_AUTH`（默认 `10r/m` 或 `off`）。支持 NGINX 风格（`3r/s`、`40r/m`、`200r/h`）或冗长格式（`100/minute`、`200 per 30 minutes`）。通过以下方式配置：
+默认启用两个字符串：`API_RATE_LIMIT`（全局，默认 `100r/m`）和 `API_RATE_LIMIT_AUTH`（默认 `10r/m` 或 `off`）。支持 NGINX 风格（`3r/s`、`40r/m`、`200r/h`）或冗长格式（`100/minute`、`200 per 30 minutes`）。携带 HTTP Basic 凭据的请求在任何路由上也会计入 `API_RATE_LIMIT_AUTH`，每个客户端在所有路由间共用一个额度，并叠加在路由限制之上；显式规则不会解除它。每次调用都发送 Basic 凭据的脚本会受到 `10r/m` 而不是 `100r/m` 的限制：请提高 `API_RATE_LIMIT_AUTH`，或先调用一次 `POST /auth`，再把返回的 token 作为 `Bearer` 发送。通过以下方式配置：
 
 - `API_RATE_LIMIT`, `API_RATE_LIMIT_AUTH`
 - `API_RATE_LIMIT_ENABLED`, `API_RATE_LIMIT_HEADERS_ENABLED`
@@ -367,7 +368,7 @@ TLS 信任也按实例存储：
 | Setting                          | 描述                                 | 接受的值                                                  | 默认值         |
 | -------------------------------- | ------------------------------------ | --------------------------------------------------------- | -------------- |
 | `API_RATE_LIMIT`                 | 全局限制（NGINX 风格字符串）         | `3r/s`, `100/minute`, `500 per 30 minutes`                | `100r/m`       |
-| `API_RATE_LIMIT_AUTH`            | `/auth` 限制（或 `off`）             | 同上或 `off/disabled/none/false/0`                        | `10r/m`        |
+| `API_RATE_LIMIT_AUTH`            | `/auth` 限制，以及任意路由上携带 Basic 凭据的请求（或 `off`） | 同上或 `off/disabled/none/false/0`                        | `10r/m`        |
 | `API_RATE_LIMIT_ENABLED`         | 启用限流                             | `yes/no/on/off/true/false/0/1`                            | `yes`          |
 | `API_RATE_LIMIT_HEADERS_ENABLED` | 注入限流头部                         | 同上                                                      | `yes`          |
 | `API_RATE_LIMIT_RULES`           | 路径规则（CSV/JSON/YAML 或文件路径） | 字符串或路径                                              | unset          |
@@ -437,17 +438,19 @@ TLS 信任也按实例存储：
   - `PATCH /instances/{hostname}/status`：直接设置 `up`/`down`/`failover`（调度器健康检查循环使用）。
 - **Global settings**
   - `GET /global_settings`: 默认只返回非默认值；加 `full=true` 查看全部，加 `methods=true` 包含来源。 对无权修改的调用方，机密设置（密码、私钥、令牌、URL 中的凭据）会被掩码为 `********`。
-  - `PATCH /global_settings`: upsert API 拥有的全局设置；只读键被拒绝。由其他来源拥有的设置（`scheduler`，即环境变量，以及 `autoconf`、`manual` 或 `wizard`）不能转交给 API：整个负载会以 `409` 拒绝，并列出每个键及其所有者。重复发送外部所有者键当前已有的值不会产生冲突。 只写入负载中的键，因此从 Web UI 或安装向导保存的值会保留。值违反其设置规则时返回 `400` 并指出键名，但仅当该值发生变化时才检查：原样回写已存储的值不会被拒绝。`API_HTTP_PORT` 和 `API_HTTPS_PORT` 必须为 1–65535。为机密设置回传掩码 `********` 会以 `400` 拒绝，已存储的机密不会被覆盖。
+  - `PATCH /global_settings`: upsert API 拥有的全局设置；只读键被拒绝。由其他来源拥有的设置（`scheduler`，即环境变量，以及 `autoconf`、`manual` 或 `wizard`）不能转交给 API：整个负载会以 `409` 拒绝，并列出每个键及其所有者。重复发送外部所有者键当前已有的值不会产生冲突。 只写入负载中的键，因此从 Web UI 或安装向导保存的值会保留。如果在请求应用期间有另一次保存落地而无法获取写锁，调用会返回 `409` 且不保存任何内容。值违反其设置规则时返回 `400` 并指出键名，但仅当该值发生变化时才检查：原样回写已存储的值不会被拒绝。`API_HTTP_PORT` 和 `API_HTTPS_PORT` 必须为 1–65535。为机密设置回传掩码 `********` 会以 `400` 拒绝，已存储的机密不会被覆盖。
   - `GET /global_config`、`PATCH /global_config`：`GET`/`PATCH /global_settings` 的兼容别名。
   - `POST /global_settings/validate`：用 `is_valid_setting` 验证设置名及可选候选值，不持久化任何内容。
-  - `PUT /global_settings/config`：一次替换完整配置环境（autoconf 和 UI 配置编辑器使用）。载荷代表完整期望状态，范围内未包含的键会被删除。会导致服务 http-01 验证不可达的配置返回 `400`；`method="autoconf"` 例外，记录冲突后仍保存，避免阻塞其余集群配置。
+  - `GET /global_settings/config_token`：已存储的 UI 和 API 配置的版本，格式为 `{"status": "success", "token": "..."}`。需要全局配置的写权限（否则返回 `403`），因为该摘要涵盖只读调用方不得获知的值。请在读取用于构建 `PUT` 的配置之前先读取它，并把它作为 `config_token` 发回。
+  - `PUT /global_settings/config`：一次替换完整配置环境（autoconf 和 UI 配置编辑器使用）。载荷代表完整期望状态，范围内未包含的键会被删除。会导致服务 http-01 验证不可达的配置返回 `400`；`method="autoconf"` 例外，记录冲突后仍保存，避免阻塞其余集群配置。可选的 `config_token`（参见 `GET /global_settings/config_token`）会使保存在配置自读取 token 后发生变化时返回 `409`：不保存任何内容，可使用新的 token 安全重试。不带 token 时行为不变。
 - **Services**
   - `GET /services`: 列出服务（默认包含草稿）。
   - `GET /services/{service}`: 获取非默认或完整配置（`full=true`）；`methods=true` 包含来源。 对无权修改的调用方，机密设置会被掩码为 `********`，与 `GET /global_settings` 相同。
-  - `POST /services`: 创建服务（draft 或 online），设置变量，并原子更新 `SERVER_NAME` 清单。
+  - `POST /services`: 创建服务（draft 或 online），设置变量，并原子更新 `SERVER_NAME` 清单。当新 ID 与现有 ID 共享设置前缀时（`app` 和 `app_api`，无论顺序）返回 `400`。
   - `PATCH /services/{service}`: 重命名、更新变量、切换 draft。
   - `DELETE /services/{service}`: 删除服务及派生的配置键。
   - `POST /services/{service}/convert?convert_to=online|draft&mode=standard|redirect_only`: 切换 draft/online 和/或声明服务模式——两个轴相互独立，至少需传一个，两者都不传时返回 `400`（此前 `convert_to` 为必填参数时返回 `422`）。`mode=redirect_only` 在服务仍带有 redirect-only 白名单禁止的内容时返回 `409` 及 `reasons` 数组；`mode=standard` 始终被接受。对保留的 `default-server` 返回 `403`，与该服务上的其他转换操作一致。
+  - `/services` 上的 `POST`、`PATCH`、`DELETE` 和 `convert` 在配置于读取与保存之间发生变化时返回 `409`：未保存任何内容，请求可安全重试。API 会先最多尝试三次保存，因此在繁忙的 MariaDB 或 MySQL 上，响应可能需要长达三次锁等待的时间。
   - `GET /services/redirect-candidates`（需要 `service_read`）：返回除保留的 `default-server` 外、尚未声明为 `redirect_only` 的每个非草稿服务，各自带有 `would_qualify` 和 `blocking_reasons`（符合条件时为空），格式为 `{"status": "success", "candidates": [{"service": ..., "would_qualify": ..., "blocking_reasons": [...]}]}`。只读接口，不改变任何内容，也不产生计费。
   - 保留服务 `default-server` 仅在 `MULTISITE=yes` 时由 `GET /services` 返回，并标记 `reserved: true`；`MULTISITE=no` 时无此行，默认服务器与 1.6 相同。它处理不匹配任何服务的请求，并允许配置证书、TLS、响应头和错误页。创建同名服务、`DELETE /services/default-server`、改名（包括把另一服务改为此名）、设为草稿或调用 `POST /services/default-server/convert?convert_to=draft` 均返回 `403`。用 `PATCH /services/default-server` 的 `variables` 配置它；它不占 PRO 服务配额。两种变量返回 `400`：任何值的 `SERVER_TYPE`（包括已存值；读取后回写的客户端须移除该键，因为保留 ID 没有可切换的 `server{}` 块），以及未包含在 `DEFAULT_SERVER_STREAM_PORTS` 中的 `DEFAULT_SERVER_STREAM_PORTS_SSL` 端口。
 - **Custom configs**
@@ -472,7 +475,7 @@ TLS 信任也按实例存储：
   - `DELETE /crowdsec/{connection}/decisions/{decision_id}`（需要 `crowdsec_delete`，`ban_delete` 不包含该权限）：在 CrowdSec 引擎上移除一条决策。请求体 `{"scope": "Ip"|"Range", "value": "...", "decision_type": "..."}` 必须重新给出要移除的决策，若 scope 与 value 不匹配（范围缺少 `/`、IP 带了 `/`）则会被拒绝。该移除会应用到该引擎的每个 bouncer；每条到达引擎的移除操作都会记录调用者、连接、决策和结果。
 - **Plugins（UI 插件）**
   - `GET /plugins`: 列出插件；`with_data=true` 包含可用的打包字节。
-  - `POST /plugins/upload`: 从 `.zip`、`.tar.gz`、`.tar.xz` 安装 UI 插件。`replace=true` 会覆盖同 id 的现有插件，并丢弃新 `plugin.json` 不再声明的设置——只有通过 `ui` 安装的插件（上传或从目录安装）才能这样被替换；其他已存在的 id 会返回 `409`。目录更新插件正是通过这种方式实现的。
+  - `POST /plugins/upload`: 从 `.zip`、`.tar.gz`、`.tar.xz` 安装 UI 插件。tar 归档的成员带何种前缀都可以接受（`plugin.json`、`bundle/plugin.json`、`./plugin.json`、`./bundle/plugin.json`）；只有名称恰好为 `plugin.json` 的成员才会被读取为清单。`replace=true` 会覆盖同 id 的现有插件，并丢弃新 `plugin.json` 不再声明的设置——只有通过 `ui` 安装的插件（上传或从目录安装）才能这样被替换；其他已存在的 id 会返回 `409`。目录更新插件正是通过这种方式实现的。
   - `DELETE /plugins/{id}`: 按 ID 删除插件。
   - `PUT /plugins/external`：批量替换数据库中的外部/PRO 插件，`delete_missing` 删除载荷未包含的插件；归档通过 JSON 以 base64 传输。
   - `GET /plugins/{id}/page`：返回插件 UI 页面数据的 `tar.gz`，无页面则返回 `404`。

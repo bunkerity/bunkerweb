@@ -642,12 +642,12 @@ return myplugin
 -- 位于 myplugin/myplugin.lua
 function myplugin.client_hello(hello)
     -- hello（只读）：service（默认服务器上为 nil）、ip（客户端地址未知时为 nil）、raw 和 family
-    --（ngx.ssl.raw_client_addr() 返回的二进制对端地址）、quic、proxy_protocol、real_ip、trusted
+    --（ngx.ssl.raw_client_addr() 返回的二进制对端地址）、quic、proxy_protocol、real_ip、trusted、peer_trusted
     return nil -- 或 "drop" / "detect" 以及原因
 end
 ```
 
-返回 `"drop"` 将中止握手，返回 `"detect"` 仅记录该握手将被丢弃，不返回任何值则放行。出错或返回任何其他值都会放行握手。该函数对每次握手恰好运行一次，并且**不得让出（yield）**：不得使用 Redis、cosocket、`ngx.var`、`resty.lock` 或 sleep。可以调用共享字典和 `ngx.timer.at(0, ...)`。导出该函数的插件的顺序遵循 `PLUGINS_ORDER_SSL_CLIENT_HELLO`。导出 `client_hello` 的插件在默认服务器上不会再通过其 `ssl_client_hello_default` 方法被调用。插件可以通过 `require("bunkerweb.tlsdrop").CLIENT_HELLO_PLUGIN_HOOK == 1` 检测是否支持。
+返回 `"drop"` 将中止握手，返回 `"detect"` 仅记录该握手将被丢弃，不返回任何值则放行。出错或返回任何其他值都会放行握手。该函数对每次握手恰好运行一次，并且**不得让出（yield）**：不得使用 Redis、cosocket、`ngx.var`、`resty.lock` 或 sleep。可以调用共享字典和 `ngx.timer.at(0, ...)`。导出该函数的插件的顺序遵循 `PLUGINS_ORDER_SSL_CLIENT_HELLO`。导出 `client_hello` 的插件在默认服务器上不会再通过其 `ssl_client_hello_default` 方法被调用。插件可以通过 `require("bunkerweb.tlsdrop").CLIENT_HELLO_PLUGIN_HOOK == 1` 检测是否支持。当套接字对端匹配 PROXY 协议真实 IP 的受信任网络时，`hello.peer_trusted` 为 true，即使 PROXY 头中的地址与对端自身地址相同也是如此；未配置受信任列表时为 false。`hello.ip` 和 `hello.trusted` 不变。
 
 从 ClientHello 阶段封禁的插件可以把 `{ if_absent = true }` 作为 `utils.add_ban` 的最后一个参数：仅当该地址和范围尚无封禁时才写入（共享字典和 Redis 中均如此），已有的封禁不会被替换或延长。此时第一个返回值是 `"added"`、`"exists"` 或 `"error"`（后跟一条消息），而不是布尔值。插件可以通过 `utils.ADD_BAN_IF_ABSENT == 1` 检测是否支持。
 
@@ -746,6 +746,29 @@ BunkerWeb 使用内部作业调度器来执行定期任务，例如使用 certbo
 
 !!! warning "未知的键会被拒绝"
     任务条目只接受 `name`、`file`、`every`、`reload`、`async` 和 `regenerate`，不接受其他任何键。拼写错误的键（如 `"regenrate"`）会导致整个插件校验失败并被忽略，日志中会点名出错的那个键——这是故意的，这样一个拼写错误就不会悄无声息地禁用某个标志。
+
+#### 敏感的作业缓存条目 {#sensitive-job-cache-entries}
+
+缓存机密（安装专属密钥、令牌、凭据）的作业，通过缓存条目的存储名称将其标记为敏感：
+
+- 名称恰好为 `secret`，或以 `.secret` 结尾（例如 `token.secret`）。匹配区分大小写：`SECRET` 和 `token.SECRET` 是普通名称。
+- 末尾的一个 `.tgz` 会被忽略，因此用 `cache_dir` 缓存的目录，只要其自身名称符合规则即为敏感：`state.secret` 存储为 `folder:<路径>/state.secret.tgz`。只看路径的最后一个组成部分，`folder:<路径>/secret/other.tgz` 是普通条目。
+
+读取敏感条目随即受限：
+
+- **API**：除非调用方以 HTTP Basic 身份作为 API 管理员认证，或使用 `API_TOKEN`，否则 `GET /cache/{service}/{plugin}/{job}/{file}` 返回 `403`。即使 Biscuit 令牌是为管理员签发的，也会被拒绝。`GET /cache?with_data=true` 对这些条目省略 `data` 和 `printable`，保留元数据（名称、校验和、最后更新时间）。`DELETE` 不变。
+- **Web UI**：查看和下载返回 `403`，除非用户是超级管理员（`admin` 标志，而非分配的角色）。缓存页面仍会列出该条目。
+
+此限制针对通过 API 和 Web UI 的读取。它不会加密已存储的字节，不会隐藏名称或校验和，也不会改变调度器恢复文件的方式。已命名为 `secret` 或 `*.secret` 的条目，以及以固定名称保存私钥或凭据的核心条目（证书私钥、Let's Encrypt 凭据和归档、上游 mTLS 客户端密钥、CrowdSec 配置，以及汇总整个作业缓存的故障转移备份归档），无需重命名即受到限制。
+
+若要依赖该限制，请在运行时检测它，因为较旧的核心会向任何持有 `cache_read` Biscuit 的 API 调用方提供所有条目：
+
+```python
+try:
+    from common_utils import SENSITIVE_JOB_CACHE_SUPPORTED  # type: ignore
+except ImportError:
+    SENSITIVE_JOB_CACHE_SUPPORTED = False
+```
 
 ### 插件页面 {#plugin-page}
 

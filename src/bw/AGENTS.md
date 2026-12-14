@@ -9,7 +9,7 @@ Agent guide for the BunkerWeb NGINX/Lua runtime in `src/bw/`. This is the canoni
 
 ## What This Is
 
-The core NGINX container: the reverse-proxy runtime that processes HTTP and Stream requests through a Lua plugin pipeline. It packages the Lua runtime, the entrypoint, the loading page and static assets (GeoIP bootstrap databases, root CA) on top of `nginx:1.30.6` — Debian/glibc, migrated off Alpine because the certbot-dns-multi Go/CGO bridge cannot load on musl. Verify the pin in the Dockerfile before quoting it.
+The core NGINX container: the reverse-proxy runtime that processes HTTP and Stream requests through a Lua plugin pipeline. It packages the Lua runtime, the entrypoint, the loading page and static assets (GeoIP bootstrap databases, root CA) on top of `nginx:1.30.9` — Debian/glibc, migrated off Alpine because the certbot-dns-multi Go/CGO bridge cannot load on musl. Verify the pin in the Dockerfile before quoting it.
 
 There is **no Python here**. This component depends on `src/common/` (core plugins, confs, gen, helpers, utils, settings) and `src/deps/` (compiled NGINX modules, Python deps for config generation).
 
@@ -125,6 +125,7 @@ Lua style is configured at the repo root: `.luacheckrc` (declared globals and ig
 
 - `utils.is_cosocket_available()` is the authoritative cosocket check; do not infer availability from a phase list.
 - `KEEP_CONFIG_ON_RESTART=yes` preserves the NGINX config across restarts; a kept config that fails to start falls back once to the loading config. An interrupted install (`/etc/nginx/.bw-install-incomplete`) is never kept. A stop request during startup never starts nginx again. All-in-one HUP waits up to 300 s for an install in progress.
+- `GET /health` answers `loading` only when `IS_LOADING` reads `yes`; a datastore that cannot be read answers `unreadable` (HTTP 200, logged at ERR). The scheduler does not re-push an `unreadable` instance, and the worker never treats it as a first install.
 - The serving-generation claim in `init-worker-lua.conf` never proceeds without its lock: when the lock is held, the worker logs at ERR and retries from a timer under the lock (every 0.5 s, at most 12 times) instead of reading or writing the record unsynchronized.
 - Logs are redirected to `/proc/1/fd/{1,2}` (container stdout/stderr).
 - The entrypoint traps SIGTERM (stop) and SIGHUP (reload) and waits on the NGINX process.

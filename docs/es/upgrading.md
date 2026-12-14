@@ -219,6 +219,74 @@
     `bw-state=true` para los servicios propietarios de volúmenes, `mode: global` en el servicio
     `bunkerweb`, y publicación de puertos con `mode: host`.
 
+!!! warning "Las credenciales HTTP Basic en cada llamada a la API ahora cuentan contra `API_RATE_LIMIT_AUTH`"
+
+    Una solicitud que lleva credenciales HTTP Basic ahora se contabiliza contra `API_RATE_LIMIT_AUTH` (por defecto `10r/m`) en cada ruta, en un único presupuesto por cliente, además del límite de la ruta. Un script que envía credenciales Basic en cada llamada queda limitado a `10r/m` en lugar de `100r/m` y empieza a recibir `429`.
+
+    Aumente `API_RATE_LIMIT_AUTH`, o llame a `POST /auth` una vez y envíe el token Biscuit devuelto como token `Bearer` en las siguientes llamadas. Las solicitudes que usan el `API_TOKEN` de administrador están exentas, por lo que la interfaz web, el Scheduler y el Worker no se ven afectados. Consulte [Limitación de velocidad](api.md#rate-limiting).
+
+!!! warning "Un inicio de sesión sin «Recordarme» termina con el navegador"
+
+    La cookie de sesión de la interfaz web de un inicio de sesión con «Recordarme» sin marcar (y `ALWAYS_REMEMBER` en `no`) ya no lleva fecha de caducidad: el navegador la descarta al cerrarse y el usuario vuelve a iniciar sesión. La duración del lado del servidor (`SESSION_LIFETIME_HOURS`, `SESSION_ABSOLUTE_HOURS`) no cambia. Las sesiones almacenadas antes de la actualización y los inicios de sesión SSO de PRO conservan su cookie. El identificador de sesión también se renueva una vez aceptado el código TOTP o la llave de seguridad.
+
+!!! warning "Los desafíos antibot resueltos se piden una vez más, y los veredictos de la lista blanca se reconstruyen"
+
+    Un desafío antibot resuelto ahora queda vinculado al servicio, al proveedor y a los ajustes del verificador (dificultad de JavaScript, o credenciales y URL del proveedor) que lo emitieron. Una sesión resuelta antes de la actualización no lleva ninguno de ellos, así que cada visitante resuelve el desafío una vez más. Lo mismo ocurre después de cambiar uno de esos ajustes, o cuando un visitante presenta la sesión a otro servicio.
+
+    Las cachés de ignorados de la lista blanca y de antibot ahora indexan por separado el nombre del servicio, el tipo de comprobación y el valor. Los veredictos almacenados antes de la actualización no se reutilizan: cada cliente se compara con las listas una vez más.
+
+!!! warning "`WHITELIST_COUNTRY` deniega cuando falla la consulta del país"
+
+    Con `WHITELIST_COUNTRY` definido, una solicitud cuyo país no se puede resolver (base de datos GeoIP ilegible, dirección desconocida) ahora se deniega en lugar de pasar la lista blanca, y la respuesta no se almacena en caché. Un servicio que solo usa `BLACKLIST_COUNTRY` no cambia. Compruebe que las bases de datos GeoIP se cargan (consulte el plugin [GeoIP](features.md#geoip)) antes de confiar en una lista blanca.
+
+!!! info "Otros cambios de comportamiento de la línea 1.7"
+
+    - `USE_LIMIT_REQ=no` se respeta cuando `USE_LIMIT_REQ_GLOBAL=yes`: las reglas de URL globales por defecto ya no limitan a un servicio que las desactivó. Solo sigue aplicándose el límite agregado de `USE_LIMIT_REQ_GLOBAL`.
+    - `COOKIE_AUTO_SECURE_FLAG` añade `Secure` a una cookie que solo menciona «secure» en su nombre, valor, `Path` o `Domain`, y ya no duplica un atributo `SECURE` en mayúsculas.
+    - `LETS_ENCRYPT_PASSTHROUGH` exime únicamente una solicitud exacta `/.well-known/acme-challenge/<token>` sin query string. Una solicitud con query string pasa por las comprobaciones de acceso habituales.
+    - Un guardado construido a partir de una vista obsoleta de la configuración responde `409` y no guarda nada: las rutas de servicios de la API (`POST`, `PATCH`, `DELETE`, `convert`) reintentan tres veces antes, y el formulario de servicio de la interfaz web, la conversión múltiple y la eliminación múltiple rechazan el guardado. Recargue la página o repita la llamada. Consulte [API](api.md#api-surface-capability-map).
+    - Un ID de servicio que comparte un prefijo de ajustes con otro (`app` y `app_api`) se rechaza al crearlo.
+    - Los plugins subidos en la interfaz web ahora se conservan por inicio de sesión de administrador. Un archivo dejado en la antigua carpeta de subida compartida no se recoge: súbalo de nuevo. Abrir `/plugins` ya no vacía las subidas pendientes.
+    - Una renovación forzada de Let's Encrypt sigue sirviendo el certificado actual hasta que el nuevo está instalado.
+    - En la imagen all-in-one, CrowdSec arranca sin AppSec cuando `CROWDSEC_APPSEC_URL` está vacío o no es `http://127.0.0.1…` ni `http://localhost…`. La adquisición empaquetada se aparca como `/etc/crowdsec/acquis.d/appsec.yaml.bw-disabled` y se restaura cuando se define de nuevo una URL local.
+    - La caché local arranca en frío una vez tras la actualización: lua-resty-mlcache 2.8.0 nombra de otro modo sus claves de memoria compartida, así que las entradas guardadas por la versión anterior no se encuentran y se reconstruyen bajo demanda.
+
+!!! info "`BISCUIT_PUBLIC_KEY` y `BISCUIT_PRIVATE_KEY` también son autoritativas en la interfaz web"
+
+    Igual que en la API, un par `BISCUIT_PUBLIC_KEY` y `BISCUIT_PRIVATE_KEY` en el entorno reemplaza los archivos de llaves almacenados por la interfaz web. Defina ambas o ninguna: una sola, o dos llaves que no corresponden entre sí, detiene la interfaz web con un error en su log. Sin ninguna definida, se siguen usando los archivos de llaves existentes. Para rotar las llaves, defina el nuevo par en la API y en la interfaz web y reinicie ambas. Todo token firmado con la llave anterior se rechaza entonces.
+
+    Un valor de `TOTP_ENCRYPTION_KEYS` que se rechaza (ninguna llave de 43 caracteres) ahora se notifica en el log de la interfaz web. Un secreto de dos factores que las llaves actuales no pueden leer ya no bloquea los códigos de recuperación.
+
+!!! warning "Fedora 43 deja de estar soportado, y NGINX pasa a 1.30.9"
+
+    BunkerWeb 1.7 no incluye paquete para Fedora 43: sus repositorios no ofrecen NGINX 1.30.8 ni posterior. Pase a Fedora 44 antes de actualizar. NGINX es 1.30.9 en las imágenes y en los paquetes Linux de Debian, Ubuntu y RHEL, y 1.30.8 en Fedora 44, donde el paquete requiere el NGINX de los repositorios de Fedora. Por tanto, una actualización desde una versión anterior reemplaza NGINX y lo reinicia.
+
+    | Versión de BunkerWeb | NGINX  | NGINX en Fedora |
+    | -------------------- | ------ | --------------- |
+    | 1.6.17               | 1.30.6 | 1.30.5          |
+    | 1.6.18               | 1.30.7 | 1.30.6          |
+    | 1.6.19               | 1.30.8 | 1.30.7          |
+    | 1.6.20               | 1.30.9 | 1.30.8          |
+    | 1.7.0                | 1.30.9 | 1.30.8          |
+
+!!! warning "Paquetes Linux: comprobaciones de enlaces y marcadores de actualización movidos"
+
+    Los scripts de servicio y los scripts de paquete ya no siguen enlaces simbólicos en `/etc/bunkerweb`, `/var/tmp/bunkerweb`, `/var/run/bunkerweb` y `/var/log/bunkerweb`. Un directorio de ejecución todavía puede ser un enlace, pero el enlace debe pertenecer a root y apuntar a un directorio que pertenezca a `nginx`: cualquier otro enlace hace que el script de servicio se niegue a arrancar y nombre el enlace. `/var/tmp/bunkerweb/tmp.env` ahora es `nginx:nginx` con modo `660`.
+
+    Durante una actualización, un archivo env o `db.sqlite3` que sea un enlace se omite en la instantánea, con una advertencia. Los marcadores de actualización salieron de `/var/tmp` (`/var/tmp/bunkerweb_upgrade`, `/var/tmp/bunkerweb_enable_scheduler`) a `/var/backups/bunkerweb`, accesible solo para root, y los restos en `/var/tmp` se eliminan y nunca se leen.
+
+!!! info "Nuevo valor por defecto de `DNS_RESOLVERS` para las nuevas configuraciones Linux"
+
+    Cuando los scripts de paquete y el instalador escriben una configuración por primera vez, `DNS_RESOLVERS` ahora es `86.54.11.100 86.54.11.200 1.1.1.1 1.0.0.1` (DNS4EU y Cloudflare) en lugar de `9.9.9.9 149.112.112.112 8.8.8.8 8.8.4.4` (Quad9 y Google). Un `variables.env` existente conserva su valor. La pregunta del instalador permite elegir DNS4EU, Quad9, Cloudflare, Google o una lista personalizada. El valor por defecto `127.0.0.11` de las imágenes de contenedor no cambia.
+
+!!! info "Cambios de comportamiento del instalador"
+
+    - Una actualización nativa instala la versión de NGINX que exige el nuevo paquete aunque NGINX esté retenido o bloqueado por versión, comprueba que ambos paquetes se descargan antes de detener un servicio, y rechaza una versión anterior a la instalada.
+    - El instalador ya no pregunta por la IP del servidor. Pase `--server-ip` (una dirección IPv4 o un nombre de host) para elegir la dirección que se muestra en las URL; no se lee del entorno.
+    - Una instalación Docker reemplaza un `TOTP_ENCRYPTION_KEYS` que la interfaz web no puede usar cuando se vuelve a ejecutar en la misma versión. Los usuarios con autenticación de dos factores inician sesión una vez con un código de recuperación y vuelven a registrarse.
+    - El `bw-db` incluido en un stack Docker obtiene un healthcheck y `bw-scheduler` lo espera. La primera reejecución sobre un stack generado antes recrea `bw-db` sobre su volumen de datos.
+    - `.env.bak` conserva el `DATABASE_URI` y las contraseñas anteriores: protéjalo o elimínelo después de la actualización.
+
 ### Cambiar el broker de jobs de una imagen AIO anterior {#aio-broker-upgrade}
 
 Esto se aplica a un **despliegue AIO 1.7 existente**, no a una instalación 1.6, que no tenía cola
@@ -662,7 +730,7 @@ también.
             5. Eliminación de bloqueos de paquetes
                 * Elimina temporalmente `apt-mark hold` / `dnf versionlock` en `bunkerweb` y `nginx` para que se pueda instalar la versión de destino.
             6. Ejecución de la actualización
-                * Instala la nueva versión del paquete de BunkerWeb. NGINX solo se reinstala cuando la versión de BunkerWeb de destino ancla una versión distinta: 1.6.13 y 1.6.14 anclan NGINX 1.30.4, y 1.6.15 y 1.6.16 anclan 1.30.5, mientras que 1.7.0 exige 1.30.6. Actualizar desde cualquiera de esas versiones sube NGINX y lo reinicia.
+                * Instala la nueva versión del paquete de BunkerWeb. NGINX solo se reinstala cuando la versión de BunkerWeb de destino ancla una versión distinta: 1.6.13 y 1.6.14 anclan NGINX 1.30.4, 1.6.15 y 1.6.16 anclan 1.30.5, 1.6.17 ancla 1.30.6, 1.6.18 ancla 1.30.7 y 1.6.19 ancla 1.30.8, mientras que 1.7.0 exige 1.30.9 (1.30.8 en Fedora 44). Actualizar desde cualquiera de esas versiones sube NGINX y lo reinicia.
                 * Vuelve a aplicar los bloqueos/versionlocks para congelar las versiones actualizadas.
             7. Finalización y estado
                 * Muestra el estado de systemd para los servicios principales y los próximos pasos.

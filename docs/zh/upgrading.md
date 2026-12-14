@@ -139,6 +139,74 @@
     携带的三项新要求：为拥有卷的服务打上 `bw-state=true` 节点标签、`bunkerweb` 服务使用
     `mode: global`，以及使用 `mode: host` 发布端口。
 
+!!! warning "每个 API 调用上的 HTTP Basic 凭据现在都计入 `API_RATE_LIMIT_AUTH`"
+
+    携带 HTTP Basic 凭据的请求现在会在每个路由上计入 `API_RATE_LIMIT_AUTH`（默认 `10r/m`），每个客户端共用一个额度，并叠加在路由限制之上。每次调用都发送 Basic 凭据的脚本会被限制为 `10r/m` 而不是 `100r/m`，并开始收到 `429`。
+
+    请提高 `API_RATE_LIMIT_AUTH`，或先调用一次 `POST /auth`，之后的调用把返回的 Biscuit token 作为 `Bearer` token 发送。使用管理员 `API_TOKEN` 的请求不受限制，因此 Web UI、Scheduler 和 Worker 不受影响。参见[速率限制](api.md#rate-limiting)。
+
+!!! warning "未勾选“记住我”的登录会随浏览器关闭而结束"
+
+    “记住我”未勾选（且 `ALWAYS_REMEMBER` 为 `no`）的登录，其 Web UI 会话 Cookie 不再带有过期日期：浏览器关闭时会丢弃它，用户需要重新登录。服务器端的有效期（`SESSION_LIFETIME_HOURS`、`SESSION_ABSOLUTE_HOURS`）不变。升级前存储的会话和 PRO SSO 登录保留其 Cookie。TOTP 验证码或安全密钥被接受后，会话 ID 也会被更新。
+
+!!! warning "已解决的 antibot 挑战会再次被要求，白名单判定会被重建"
+
+    已解决的 antibot 挑战现在绑定到签发它的服务、提供者以及验证器设置（JavaScript 难度，或提供者的凭据和 URL）。升级前解决的会话不带其中任何一项，因此每位访客都要再解决一次挑战。更改其中任一设置后，或访客把该会话出示给另一个服务时，也会出现同样的情况。
+
+    白名单和 antibot 的忽略缓存现在分别以服务名称、检查类型和值作为键。升级前缓存的判定不会被复用：每个客户端都会再次与列表匹配。
+
+!!! warning "国家查询失败时，`WHITELIST_COUNTRY` 会拒绝请求"
+
+    设置了 `WHITELIST_COUNTRY` 时，无法解析国家的请求（GeoIP 数据库不可读、地址未知）现在会被拒绝，而不是通过允许列表，且该结果不会被缓存。只使用 `BLACKLIST_COUNTRY` 的服务不变。在依赖允许列表之前，请检查 GeoIP 数据库能否加载（参见 [GeoIP](features.md#geoip) 插件）。
+
+!!! info "1.7 系列的其他行为变化"
+
+    - 当 `USE_LIMIT_REQ_GLOBAL=yes` 时，`USE_LIMIT_REQ=no` 也会生效：全局默认 URL 规则不再限制已关闭它的服务。仍然适用的只有 `USE_LIMIT_REQ_GLOBAL` 的总量上限。
+    - `COOKIE_AUTO_SECURE_FLAG` 会给仅在名称、值、`Path` 或 `Domain` 中提到 "secure" 的 Cookie 添加 `Secure`，并且不再重复添加大写的 `SECURE` 属性。
+    - `LETS_ENCRYPT_PASSTHROUGH` 只豁免不带查询字符串的、精确的 `/.well-known/acme-challenge/<token>` 请求。带查询字符串的请求会经过常规的访问检查。
+    - 基于配置的过期视图构建的保存会返回 `409` 且不保存任何内容：API 的 services 路由（`POST`、`PATCH`、`DELETE`、`convert`）会先重试三次，Web UI 的服务表单、批量转换和批量删除则会拒绝该保存。请重新加载页面或重复调用。参见 [API](api.md#api-surface-capability-map)。
+    - 与另一个服务共享设置前缀的服务 ID（`app` 和 `app_api`）在创建时会被拒绝。
+    - 在 Web UI 中上传的插件现在按管理员登录分别保存。留在旧的共享上传文件夹中的归档不会被拾取：请重新上传。打开 `/plugins` 不再清空待处理的上传。
+    - 强制的 Let's Encrypt 续订会在新证书安装完成之前继续提供当前证书。
+    - 在 all-in-one 镜像中，当 `CROWDSEC_APPSEC_URL` 为空或不是 `http://127.0.0.1…` 或 `http://localhost…` 时，CrowdSec 会在不带 AppSec 的情况下启动。打包的采集配置会被搁置为 `/etc/crowdsec/acquis.d/appsec.yaml.bw-disabled`，并在再次设置本地 URL 时恢复。
+    - 升级后本地缓存会冷启动一次：lua-resty-mlcache 2.8.0 以不同的方式命名其共享内存键，因此旧版本存储的条目不会被找到，并会按需重建。
+
+!!! info "`BISCUIT_PUBLIC_KEY` 和 `BISCUIT_PRIVATE_KEY` 在 Web UI 中同样具有权威性"
+
+    与 API 一样，环境中的 `BISCUIT_PUBLIC_KEY` 和 `BISCUIT_PRIVATE_KEY` 密钥对会替换 Web UI 存储的密钥文件。要么两个都设置，要么都不设置：只设置其一，或两个密钥不匹配，Web UI 会停止运行并在其日志中记录错误。两者都未设置时，继续使用现有的密钥文件。要轮换密钥，请在 API 和 Web UI 上设置新的密钥对并重启两者。之后，用旧密钥签名的每个 token 都会被拒绝。
+
+    被拒绝的 `TOTP_ENCRYPTION_KEYS` 值（没有 43 个字符的密钥）现在会记录到 Web UI 日志中。当前密钥无法读取的双因素密钥不再阻止恢复码。
+
+!!! warning "不再支持 Fedora 43，NGINX 升级到 1.30.9"
+
+    BunkerWeb 1.7 不再为 Fedora 43 提供软件包：其软件仓库不提供 NGINX 1.30.8 或更高版本。升级前请先迁移到 Fedora 44。镜像以及 Debian、Ubuntu 和 RHEL 的 Linux 软件包中的 NGINX 为 1.30.9，Fedora 44 上为 1.30.8，该软件包要求使用 Fedora 软件仓库中的 NGINX。因此，从更早的版本升级会替换 NGINX 并重启它。
+
+    | BunkerWeb 版本 | NGINX  | Fedora 上的 NGINX |
+    | -------------- | ------ | ----------------- |
+    | 1.6.17         | 1.30.6 | 1.30.5            |
+    | 1.6.18         | 1.30.7 | 1.30.6            |
+    | 1.6.19         | 1.30.8 | 1.30.7            |
+    | 1.6.20         | 1.30.9 | 1.30.8            |
+    | 1.7.0          | 1.30.9 | 1.30.8            |
+
+!!! warning "Linux 软件包：符号链接检查与移动的升级标记"
+
+    服务脚本和软件包脚本不再跟随 `/etc/bunkerweb`、`/var/tmp/bunkerweb`、`/var/run/bunkerweb` 和 `/var/log/bunkerweb` 中的符号链接。运行时目录仍可以是链接，但该链接必须归 root 所有，并指向归 `nginx` 所有的目录：任何其他链接都会使服务脚本拒绝启动并指出该链接。`/var/tmp/bunkerweb/tmp.env` 现在为 `nginx:nginx`，权限模式为 `660`。
+
+    升级期间，作为链接的环境文件或 `db.sqlite3` 会在快照中被跳过并给出警告。升级标记已从 `/var/tmp`（`/var/tmp/bunkerweb_upgrade`、`/var/tmp/bunkerweb_enable_scheduler`）移到仅 root 可访问的 `/var/backups/bunkerweb`，`/var/tmp` 中遗留的标记会被删除且不会被读取。
+
+!!! info "新的 Linux 配置使用新的默认 `DNS_RESOLVERS`"
+
+    当软件包脚本和安装程序首次写入配置时，`DNS_RESOLVERS` 现在是 `86.54.11.100 86.54.11.200 1.1.1.1 1.0.0.1`（DNS4EU 和 Cloudflare），而不是 `9.9.9.9 149.112.112.112 8.8.8.8 8.8.4.4`（Quad9 和 Google）。已有的 `variables.env` 保留其值。安装程序的提示可让您选择 DNS4EU、Quad9、Cloudflare、Google 或自定义列表。容器镜像的默认值 `127.0.0.11` 不变。
+
+!!! info "安装程序的行为变化"
+
+    - 原生升级会安装新软件包所需的 NGINX 版本，即使 NGINX 已被锁定（hold）或设置了 versionlock；它会在停止任何服务之前检查两个软件包都能下载，并拒绝比已安装版本更旧的版本。
+    - 安装程序不再询问服务器 IP。请传入 `--server-ip`（IPv4 地址或主机名）来选择 URL 中打印的地址；它不会从环境变量中读取。
+    - 在同一版本上重新运行时，Docker 安装会替换 Web UI 无法使用的 `TOTP_ENCRYPTION_KEYS`。启用双因素认证的用户需用恢复码登录一次，然后重新绑定。
+    - Docker 堆栈中自带的 `bw-db` 增加了健康检查，`bw-scheduler` 会等待它。在较早生成的堆栈上首次重新运行时，会在其数据卷上重新创建 `bw-db`。
+    - `.env.bak` 保留了之前的 `DATABASE_URI` 和密码：请保护它，或在升级后删除它。
+
 ### 切换旧 AIO 的任务代理 {#aio-broker-upgrade}
 
 本节适用于**现有 1.7 AIO 部署**；1.6 没有 Celery 任务队列。较早的 1.7 镜像从 `REDIS_*` 推导任务代理连接。默认值现在是 `redis://127.0.0.1:6380/0`，连接使用 `noeviction` 的独立 Redis，AOF 持久数据保存在 `/data/broker`。WAF 数据存储继续使用自己的设置和文件。
@@ -516,7 +584,7 @@ Encrypt 状态以及备份归档在两个版本之间保持不变。需要 1.7 �
             5.  移除软件包锁定
                 *   临时移除 `bunkerweb` 和 `nginx` 上的 `apt-mark hold` / `dnf versionlock`，以便可以安装目标版本。
             6.  执行升级
-                *   安装新的 BunkerWeb 软件包版本。只有当目标 BunkerWeb 固定了不同的 NGINX 版本时才会重新安装 NGINX：1.6.13 和 1.6.14 固定 NGINX 1.30.4，1.6.15 和 1.6.16 固定 1.30.5，而 1.7.0 要求 1.30.6。因此，从这些版本升级时会提升 NGINX 并重启它。
+                *   安装新的 BunkerWeb 软件包版本。只有当目标 BunkerWeb 固定了不同的 NGINX 版本时才会重新安装 NGINX：1.6.13 和 1.6.14 固定 NGINX 1.30.4，1.6.15 和 1.6.16 固定 1.30.5，1.6.17 固定 1.30.6，1.6.18 固定 1.30.7，1.6.19 固定 1.30.8，而 1.7.0 要求 1.30.9（Fedora 44 上为 1.30.8）。因此，从这些版本升级时会提升 NGINX 并重启它。
                 *   重新应用锁定/版本锁定以冻结升级后的版本。
             7.  完成与状态
                 *   显示核心服务的 systemd 状态和后续步骤。

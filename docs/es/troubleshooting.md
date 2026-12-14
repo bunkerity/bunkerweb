@@ -905,6 +905,10 @@ En caso de que hayas olvidado tus credenciales de la interfaz de usuario o esté
 
     Los códigos de recuperación se pueden actualizar en tu **página de perfil** de la interfaz de usuario web en la pestaña `Seguridad`.
 
+=== "Los códigos 2FA se rechazan tras cambiar `TOTP_ENCRYPTION_KEYS`"
+
+    Los secretos TOTP almacenados se cifran con las llaves de `TOTP_ENCRYPTION_KEYS`. Si ninguna de las llaves que defines tiene exactamente 43 caracteres, la interfaz web registra un error (`TOTP_ENCRYPTION_KEYS (or TOTP_SECRETS) is set but none of its keys is exactly 43 characters long`), ignora la variable y usa llaves aleatorias, por lo que los registros de dos factores existentes no se pueden verificar. Un secreto que las llaves actuales no pueden leer ya no bloquea los códigos de recuperación: inicia sesión con un código de recuperación y vuelve a registrar el segundo factor desde la pestaña **Seguridad** de la página de perfil, o restaura las llaves originales.
+
 === "Exportar configuración y registros anonimizados"
 
     Usa la **página de Soporte** en la Interfaz de Usuario Web para recopilar rápidamente la configuración y los registros para la solución de problemas.

@@ -45,7 +45,7 @@ La interfaz accede a BunkerWeb mediante la API. Ejecútala con Scheduler, Worker
       # We anchor the environment variables to avoid duplication
       DATABASE_URI: "mariadb+pymysql://bunkerweb:changeme@bw-db:3306/db" # Remember to set a stronger password for the database
       API_URL: "http://bw-api:8888"
-      API_TOKEN: "changeme" # Replace this shared token before deploying
+      API_TOKEN: "${BW_API_TOKEN:?set BW_API_TOKEN to your own secret}" # Your own secret, never a shared value: export BW_API_TOKEN="$(openssl rand -hex 32)" before starting the stack
       CELERY_BROKER_URL: "redis://bw-jobs-broker:6379/0"
       LOG_TYPES: "stderr syslog" # Service logs from supporting components
       LOG_SYSLOG_ADDRESS: "udp://bw-syslog:514"
@@ -85,9 +85,9 @@ La interfaz accede a BunkerWeb mediante la API. Ejecútala con Scheduler, Worker
           - bw-api
           - bw-jobs-broker
         volumes:
-          # Its own volume: DATABASE_URI points at a real server here, so this /data holds
-          # nothing but a scratch tree the worker rebuilds from the database -- no reason to
-          # share the scheduler's. The SQLite stack (docker.yml) does share it, because there
+          # Its own volume, not the scheduler's: this /data holds the recovery copy of every
+          # instance (all its services' settings, private keys included). Keep it across
+          # recreations, and treat it and its backups as secret. The SQLite stack (docker.yml) does share it, because there
           # the database IS a file under /data.
           - bw-worker-storage:/data
         environment:
@@ -248,7 +248,7 @@ La interfaz accede a BunkerWeb mediante la API. Ejecútala con Scheduler, Worker
 - Cuenta admin: créala con el asistente o con `ADMIN_USERNAME` / `ADMIN_PASSWORD`. La contraseña debe incluir minúsculas, mayúsculas, dígito y carácter especial. `OVERRIDE_ADMIN_CREDS=yes` fuerza la resiembra aunque ya exista.
 - Límite de longitud de contraseña: bcrypt solo usa los primeros **72 bytes** de un secreto, por lo que las contraseñas se limitan a 72 bytes en todos los lugares donde se configuran (asistente de configuración, página de perfil, `ADMIN_PASSWORD` / `API_PASSWORD`). Un valor más largo se rechaza con un error o registro explicativo en lugar de truncarse silenciosamente. Ten en cuenta que los caracteres no ASCII (acentos, emoji) consumen varios bytes cada uno; una frase de contraseña de "72 caracteres" formada por esos caracteres puede superar el límite. Los valores bcrypt pre-hasheados están exentos (el hash ya codifica el límite).
 - Roles: `admin`, `writer` y `reader` se crean automáticamente; las cuentas viven en la base de datos.
-- Secretos: `FLASK_SECRET` se guarda en `/var/lib/bunkerweb/.flask_secret`; las llaves Biscuit al lado, opcionalmente vía `BISCUIT_PUBLIC_KEY` / `BISCUIT_PRIVATE_KEY`.
+- Secretos: `FLASK_SECRET` se guarda en `/var/lib/bunkerweb/.flask_secret`; las llaves Biscuit al lado. Un par `BISCUIT_PUBLIC_KEY` / `BISCUIT_PRIVATE_KEY` en el entorno reemplaza los archivos de llaves almacenados, igual que en la API: defina ambas o ninguna (una sola, o dos llaves que no corresponden entre sí, detiene la interfaz web con un error en su log), y use el mismo par en la API y en la interfaz web.
 - 2FA: habilita TOTP con `TOTP_ENCRYPTION_KEYS` (separadas por espacios o JSON). Genera una llave:
 
     ```bash
@@ -263,6 +263,8 @@ La interfaz accede a BunkerWeb mediante la API. Ejecútala con Scheduler, Worker
     la cuenta. Contraseña y TOTP siguen funcionando igual; las cuentas sin passkey no cambian.
     Usa TOTP con códigos de recuperación para *exigir* un segundo factor.
 - Sesiones: duración de inactividad por defecto 12 h (`SESSION_LIFETIME_HOURS`), refrescada en cada petición. Se aplica un límite absoluto vía `SESSION_ABSOLUTE_HOURS` (por defecto `168` = 7 días) — superado ese tiempo, los usuarios son desconectados aunque sigan activos. Rotación opcional del identificador de sesión (`SESSION_ROLLING_HOURS`, por defecto `0` = deshabilitada) regenera el ID de sesión en ese intervalo. Sesiones fijadas a IP y User-Agent; `CHECK_PRIVATE_IP=no` relaja el control de IP solo en rangos privados. `ALWAYS_REMEMBER=yes` fuerza cookies persistentes.
+- Recordarme: un inicio de sesión con «Recordarme» sin marcar (y `ALWAYS_REMEMBER=no`) recibe una cookie de sesión sin fecha de caducidad, que el navegador descarta al cerrarse; el usuario vuelve a iniciar sesión tras reiniciar el navegador. La duración del lado del servidor indicada arriba no cambia. Las sesiones almacenadas antes de una actualización y los inicios de sesión SSO de PRO conservan su cookie. El identificador de sesión se renueva una vez aceptado el código TOTP o la llave de seguridad.
+- Un valor de `TOTP_ENCRYPTION_KEYS` que se rechaza (ninguna llave de 43 caracteres) se notifica en el log de la interfaz web. Un secreto de dos factores que las llaves actuales no pueden leer ya no bloquea los códigos de recuperación: inicie sesión con un código de recuperación y vuelva a registrar el segundo factor.
 - Almacenamiento de sesiones: las sesiones residen en Redis cuando `USE_REDIS` es `yes` y Redis responde, y en un almacén de archivos local en caso contrario. Si Redis deja de responder o rechaza escrituras después de que la interfaz web haya arrancado, las sesiones afectadas pasan al almacén local de ese host y vuelven a Redis cuando se recupera, en lugar de hacer fallar cada petición hasta que se reinicien los workers. Con varias réplicas de la interfaz web, las demás dejan de ver una sesión que pasó a un almacén local y piden iniciar sesión. Un desalojo silencioso por parte de Redis no está cubierto. Una sesión revocada mientras Redis no está disponible sigue revocada: la marca también se guarda en el almacén local. Defina `UI_USE_REDIS=no` en el entorno de la interfaz web (en la instalación Linux, `/etc/bunkerweb/ui.env`) para mantener las sesiones de la interfaz web fuera de Redis solo en esa instancia; `USE_REDIS` sigue aplicándose a todo lo demás. Valor por defecto `yes`.
 - Limitación de inicios de sesión: los inicios de sesión fallidos (contraseña, código TOTP o código de recuperación incorrectos) se cuentan por IP del cliente y por nombre de usuario en la base de datos, así que todos los workers y réplicas de la UI comparten la cuenta. `LOGIN_MAX_ATTEMPTS` fallos (por defecto `5`) en `LOGIN_WINDOW_MINUTES` minutos (por defecto `15`) bloquean esa IP, o ese nombre de usuario, hasta `LOGIN_LOCKOUT_MINUTES` minutos (por defecto `15`) después de su último fallo. Un intento bloqueado recibe un `429` con el mensaje genérico de credenciales inválidas y la espera, sin comprobar la contraseña. Un inicio de sesión completo borra la cuenta de ese nombre de usuario. Los nombres desconocidos también se cuentan, así que un bloqueo nunca revela si una cuenta existe; a cambio, cualquiera puede bloquear un nombre conocido fallando con él. La IP del cliente es la resuelta desde `X-Forwarded-*` mediante `PROXY_NUMBERS`: si los usuarios acceden a la UI directamente, sin proxy delante, define `PROXY_NUMBERS=0`; de lo contrario un cliente puede falsificar su IP y solo se mantiene el límite por nombre de usuario. `LOGIN_THROTTLE=no` desactiva la limitación. Con una base de datos de solo lectura los fallos no se pueden registrar, así que no aparece ningún bloqueo nuevo. Las entradas de la *contraseña actual* de la página de perfil (cambio de contraseña, gestión de 2FA y passkeys, cierre de las otras sesiones) alimentan los mismos contadores y obedecen el mismo bloqueo, así que una sesión robada no puede adivinar allí la contraseña. Una passkey o clave de seguridad es posesión, no un secreto adivinable: no se cuenta ni se bloquea, y un inicio de sesión con passkey borra el contador de su usuario. Estos ajustes se leen del entorno de la UI web. La limitación falla en modo cerrado: si la UI no alcanza el endpoint de limitación de la API, responde `503` sin comprobar la contraseña, en lugar de dejar pasar intentos sin contar. Si estás bloqueado, espera a que termine el bloqueo o define `LOGIN_THROTTLE=no` en el entorno de la UI (en la instalación Linux, `/etc/bunkerweb/ui.env`) y reiníciala. Los fallos se purgan cada vez que se registra uno nuevo; los que queden (por ejemplo tras desactivar la limitación) los elimina la tarea diaria `cleanup-expired-ui-sessions` pasado `DATABASE_MAX_SESSION_AGE_DAYS`.
 - Ajusta `PROXY_NUMBERS` si varios proxies añaden `X-Forwarded-*`.
@@ -292,6 +294,12 @@ La interfaz accede a BunkerWeb mediante la API. Ejecútala con Scheduler, Worker
 2. Secrets en `/run/secrets/<VAR>` (Docker)
 3. Archivo env `/etc/bunkerweb/ui.env` (paquetes Linux)
 4. Valores por defecto integrados
+
+## Borradores en el editor RAW
+
+El editor RAW marca cada línea rechazada (una clave que no es un ajuste, una línea sin `=`, o una clave que aparece dos veces) con una fila teñida y una marca roja en el margen, las lista debajo del editor con un enlace de salto a cada línea, y convierte el botón Guardar en una negativa que las nombra. El cuadro de búsqueda cuenta las coincidencias (`2 / 7`). El editor RAW de un servicio o de los ajustes globales puede conservar un ajuste como **borrador**: el valor se guarda pero no se aplica, y el valor efectivo sigue siendo el heredado (global), el de la plantilla o el predeterminado. Coloque el cursor al inicio de una línea `KEY=value` y pulse `#` para alternar el estado de borrador, o `Backspace` en una línea en borrador para activarla, y guarde. Las líneas en borrador se resaltan y conservan su valor entre guardados, de modo que un cambio puede prepararse y activarse más tarde en un solo guardado; eliminar una línea en borrador elimina el borrador. Los demás editores muestran el valor efectivo de un ajuste en borrador y no tocan el borrador. Un ajuste que no se puede editar desde la UI (gestionado por autoconf, o un valor predeterminado de plugin que no puede sobrescribirse) no puede cambiar de estado de borrador, y los ajustes estructurales (`SERVER_NAME`, `MULTISITE`, `USE_TEMPLATE`) nunca pueden ser borradores. Esto es independiente de poner todo el servicio en borrador.
+
+Los borradores creados con 1.6.15 siguen siendo borradores tras la actualización. Si los borradores no se pueden leer desde la API, la página RAW se niega a abrirse en lugar de mostrar los valores efectivos. La API expone el mismo estado: `PUT /global_settings/config` acepta un mapa `draft_settings` (`true` pone una clave en borrador, `false` la activa, `null` elimina el borrador), y `GET /global_settings` y `GET /services/{service}` devuelven los borradores con su valor almacenado solo cuando se piden con `with_setting_drafts=true`.
 
 ## Referencia de configuración
 
@@ -439,6 +447,25 @@ inverso, gRPC, redirecciones, sesiones, antibot, mTLS, CORS ni autenticación HT
 hostname que enrutar ni identidad de servicio a la que vincularlos. Tampoco permite eliminar,
 clonar o convertir; es permanente y nunca cuenta para la cuota PRO.
 
+### Creación de un servicio
+
+**Servicios → Nuevo servicio** abre una página de cuatro pasos en lugar de un cuadro de diálogo: **Service** (nombres de servidor, un pool upstream existente y las redirecciones que se asocian), **Templates** (las capas de plantilla, añadidas desde una lista con búsqueda, reordenadas y eliminadas; no se aplica ninguna que no esté en la lista, y «Use Medium» añade la plantilla `medium` con un clic), **Certificate** (ninguno, uno existente, una solicitud automática de Let's Encrypt o ZeroSSL, o un par PEM subido) y **Review**. El servicio siempre se crea como **borrador**: no recibe tráfico hasta que lo pones en línea desde su página. Un nombre ya usado por un servicio (borradores incluidos) o por un alias se rechaza antes de crear nada. El enlace **Usar plantilla** de la página Plantillas abre la página con esa plantilla como primera capa. `Import` sigue abriendo el cuadro de importación de la lista de Servicios, y `/services/new?clone=<service>` sigue abriendo el formulario de ajustes de un clon.
+
+La página crea el servicio y después asocia el upstream, las redirecciones y el certificado uno tras otro, y escribe `USE_TEMPLATE` al final. Si la configuración cambió mientras tanto, o el nombre se rechaza, no se crea nada y la página conserva lo que escribiste. Si falla un paso posterior a la creación, el borrador se conserva y la página indica qué pasos se hicieron, cuáles fallaron con el mensaje de la API y cuáles se omitieron, con un enlace a la pestaña que termina el trabajo. Un servicio cuyas plantillas definen pasos se abre en modo **Fácil**, cualquier otro en **Componer**.
+
+### Página del servicio
+
+La página del servicio tiene tres modos, uno junto al otro: **Fácil**, **Componer** (el predeterminado) y **Sin procesar**.
+
+- **Fácil** muestra los pasos de las plantillas del servicio de uno en uno (un selector nativo elige la plantilla cuando hay varias). Cada campo indica de dónde procede su valor (`Set by <template>`, `Overrides`, `Overridden by`, `Plugin default`). Cuando la última capa de plantilla se impone a una anterior, el valor mostrado es el de la última capa. Un valor que cambias se guarda como un ajuste de servicio normal, se muestra como **Overridden** con el valor de la plantilla debajo, y **Reset to template** elimina la sobrescritura en el siguiente guardado. Fácil no se ofrece para un servicio sin plantilla o cuyas plantillas no tienen pasos, ni en un servicio nuevo ni en el servidor predeterminado. Las configuraciones personalizadas y los ajustes de tipo archivo de un paso no se pueden editar en Fácil: usa la página Configuraciones o la pestaña Componer.
+- La cabecera alterna el servicio entre **Bloquear** y **Detectar** (`SECURITY_MODE`) tras una confirmación. El botón guarda todo el formulario de Componer, de modo que cualquier otro cambio sin guardar de la página se guarda con él. Se deshabilita indicando el motivo cuando `SECURITY_MODE` pertenece a otro método, y se oculta para una cuenta de solo lectura y para el servidor predeterminado. Un selector con búsqueda en la cabecera salta a otro servicio; los borradores aparecen marcados.
+- La pestaña **Plantilla** lista las capas de `USE_TEMPLATE` en orden. Arrastra una capa por su asa (o usa los botones de subir y bajar) para reordenarla, y abre sus detalles para ver su número de ajustes, qué capas posteriores la sobrescriben y a qué capas anteriores se impone. La pestaña de orden de ejecución reordena de la misma forma los plugins ordenados.
+- La pestaña **Recursos asociados** se abre en **All**, una sola tabla con cada upstream, redirección y certificado asociado, con un botón **Desconectar** por fila. Una vista **Plugins** lista los plugins habilitados; desconectar uno pide confirmación, lo desactiva y guarda el formulario de Componer. Las filas de upstream abren un cuadro de diálogo con la dirección, el peso y el rol de cada servidor. Con más de ocho redirecciones, la pestaña añade un cuadro de búsqueda, un filtro de estado, un paginador (10 por página) y selección múltiple con **Detach selected**; el desconectado múltiple ejecuta una llamada a la API por redirección y se detiene en la primera negativa, conservando los desconectados anteriores.
+
+El panel de plugins de Componer lista, por plugin, cuántos ajustes define el servicio o la configuración global: la página del servicio añade la plantilla ganadora (la última capa de `USE_TEMPLATE` que define el plugin, con `+N` cuando varias lo hacen), y la página global el número de servicios que sobrescriben el plugin (Active, Overridden o Inherit, y *Global only* para un plugin sin ajuste multisitio).
+
+Un guardado hecho desde una página obsoleta se rechaza con un mensaje y no guarda nada (la API responde `409`): recarga y repítelo. Esto abarca el formulario del servicio, la conversión múltiple y la eliminación múltiple.
+
 ### Modo del servicio {#service-mode}
 
 Un servicio es `standard` o `redirect_only`. Un servicio redirect-only no hace nada más que
@@ -477,7 +504,7 @@ Una instancia que declara su propio `BUNKERWEB_INSTANCE_API_TOKEN_<n>` muestra e
 
 En **Configure → Resource groups** mantén listas reutilizables de IP/CIDR, países, ASN, sufijos
 DNS inversos, patrones de User-Agent y URI. Cada entrada tiene un tipo y un comentario opcional.
-Puedes clonar grupos, exportarlos en JSON y consultar todas sus referencias antes de cambiarlos.
+El editor trabaja tipo por tipo: cada tipo es una tarjeta con su propio campo de valores (separa los valores con una coma, un punto y coma, un tabulador o un salto de línea, o importa un archivo `.txt` o `.csv`), cada valor es un chip con un botón para quitarlo, y **Add kind** añade una tarjeta. Un valor que el servidor rechazaría se nombra en la tarjeta y nunca se añade, y un grupo necesita al menos un valor para poder guardarse. Un comentario ya almacenado en un valor se conserva (se muestra en el chip), pero no se puede editar desde la tarjeta. Puedes clonar grupos, exportarlos en JSON y consultar todas sus referencias antes de cambiarlos.
 
 Usa `@alias` en un ajuste compatible, por ejemplo `@office 203.0.113.5`. Las listas de Whitelist,
 Blacklist, Greylist, Real IP, DNSBL y Antibot admiten referencias. El token se conserva en la base
@@ -506,6 +533,8 @@ servicios. Cada pool tiene nombre, protocolo (`http`, `grpc`, `stream`), método
 rol primary/backup/down, un número opcional de conexiones keepalive y `backend_ssl`. La asociación
 registra la ruta del proxy inverso (`/` por defecto); un pool admite hasta 100 servicios.
 
+Un servidor se introduce como **dirección** y **puerto** en dos campos (una dirección IPv6 entre corchetes, como `[2001:db8::1]`, conserva sus corchetes, y un puerto va de 1 a 65535 o queda vacío). El protocolo se elige en un selector de cinco opciones: HTTP, HTTPS, gRPC, gRPCs y Stream (TCP/UDP). HTTPS y gRPCs son los protocolos HTTP y gRPC con TLS hacia el backend, de modo que TLS sigue al protocolo y no hay un interruptor aparte.
+
 La página usa `GET /upstreams`, `POST /upstreams`, `PATCH /upstreams/{id}`, `DELETE /upstreams/{id}`
 y `POST/DELETE /upstreams/{id}/attachments[/{service}]` para listar, crear, editar, eliminar y asociar o separar.
 
@@ -520,10 +549,18 @@ Instalarlas requiere `admin`, no basta con `write`: pueden contener configuraci�
 sin validar el contenido. Los ajustes siempre se verifican contra la tabla de ajustes de esta
 versión; una plantilla que nombre un ajuste desconocido se rechaza.
 
+El editor tiene una cabecera de **ID y nombre** sobre sus pestañas (Settings, Configs, Steps, Review). La pestaña Settings tiene una barra lateral de plugins con el número de ajustes por plugin, un cuadro de adición rápida de un ajuste, **Remove defaults** y **Reset all**. La pestaña Steps tiene deshacer, un cuadro de búsqueda, un bloque **Not in any step** con asignación múltiple, y un selector de paso en cada fila de ajuste. Los problemas se listan en un banner antes de guardar, cada uno con un enlace a su campo. La pestaña Review puede mostrar una vista previa de solo lectura del modo **Fácil** de la plantilla. Mientras editas, el editor guarda un borrador en el navegador cada 10 segundos y ofrece restaurarlo o descartarlo cuando reabres la página; el borrador conserva solo la estructura (ID, nombre, claves y valores de los ajustes, pasos, el tipo y el nombre de cada configuración), nunca el cuerpo de una configuración ni el valor de un ajuste de contraseña, token, secreto o llave. Una restauración recupera esos datos de la página guardada cuando la plantilla sigue coincidiendo, y avisa de que están vacíos en caso contrario. No hay campo de descripción: las plantillas no tienen columna de descripción.
+
 Desde 1.7, `USE_TEMPLATE` acepta varias plantillas por servicio, aplicadas en orden; ante un
 conflicto gana la última. Esta página permite crear esos bloques reutilizables.
 
 Cualquier plantilla — creada en la UI, o una copia de una plantilla propiedad de un plugin o del catálogo — puede exportarse a un archivo JSON `bunkerweb-template/1` y volver a importarse, desde las acciones Exportar/Importar de la galería o mediante `GET /templates/{id}/export` y `POST /templates/import` en la API. Una importación siempre aterriza como una plantilla UI normal, sin importar la propiedad original de la plantilla exportada; importar sobre un id existente necesita una confirmación explícita de «reemplazar» y solo reemplaza una plantilla propiedad de la UI. Una vez instalada una plantilla del catálogo, la galería muestra una acción **Actualizar** en cuanto la copia del catálogo difiere de la instalada — previsualiza lo que cambió (ajustes, pasos y configuraciones) antes de aplicarlo, con la misma cadencia de actualización del catálogo que usa la página Plugins.
+
+### Plugins
+
+La página **Plugins** lista los plugins instalados y los disponibles. Su menú **Upload** tiene **From a file**, que abre el cuadro de subida (`.zip`, `.tar.gz` o `.tar.xz`), y **From a URL**, que aparece atenuado porque la instalación desde una URL no está disponible. **Browse marketplace**, visible cuando el catálogo es accesible, se desplaza hasta la cuadrícula del catálogo. Los archivos subidos esperan en una carpeta que pertenece a tu inicio de sesión hasta que confirmes con **Añadir plugins**: otro administrador que abra la página, o tú al abrir la página de un plugin, ya no los vacía, y un archivo dejado por una versión anterior en la antigua carpeta compartida debe subirse de nuevo. Un plugin se empaqueta con el ID declarado en su `plugin.json`, sea cual sea el nombre del archivo.
+
+**Configure → Plugins usage** (`/plugin-usage`) responde a «quién usa este plugin»: elige un plugin en la lista y lee la pestaña **Services** (una fila por servicio, con filtros *Overridden*, *Own on/off* y *Disabled*, ordenación y paginación de 10, 25, 50 o 100 filas) o la pestaña **Global**. Un servicio cuenta como sobrescritor cuando guardó su propio valor para un ajuste del plugin; un valor que viene de una plantilla no es una sobrescritura. El engranaje de la fila abre los ajustes del plugin de ese servicio. La página solo lee: no cambia nada. Un plugin sin ajuste de activación es *Always on*, y un plugin con solo ajustes globales muestra *Global*.
 
 ### Gestión de la caché web {#web-cache-management}
 
@@ -565,7 +602,7 @@ Las tarjetas de gráficos (excepto las IPs más bloqueadas) y la tarjeta de noti
 La página **Bloqueos** lista todos los bloqueos activos. La lista se lee de la base de datos, la fuente de verdad descrita en [Persistencia de bloqueos e informes](advanced.md#persistence-of-bans-and-reports): un bloqueo añadido aquí, desde la API, `bwcli` o una decisión automática se guarda primero y luego se envía a las instancias, y el trabajo `sync-bans` reconcilia las instancias con la base de datos cada minuto.
 
 - La cabecera muestra el número de bloqueos activos, los que caducan dentro de la hora, el número de países de origen, los bloqueos permanentes, los cinco motivos más comunes, y un gráfico de bloqueos activos por intervalo en el rango seleccionado. Un rebloqueo reescribe la fecha de inicio de un bloqueo, por lo que ese gráfico muestra ocupación, no un historial de eventos de bloqueo.
-- La tabla se puede buscar y filtrar por fecha de bloqueo, ámbito (global o un servicio), fecha de fin y servicio, y exportar a CSV o Excel.
+- La tabla se puede buscar y filtrar por fecha de bloqueo, ámbito (global o un servicio), fecha de fin y servicio, y exportar a CSV o Excel. El botón **Scope** de la barra de herramientas muestra todos los bloqueos, los bloqueos globales o los bloqueos de servicio; las acciones filtradas y las exportaciones lo siguen. **Unban all** (en la cabecera de la página) te pide escribir `unban all` y elimina todos los bloqueos, sea cual sea lo que muestre el botón Scope.
 - **Añadir bloqueos** toma una o varias direcciones IP, una fecha de fin o **Permanente**, un motivo (`ui` por defecto) y un ámbito: todos los servicios, o uno elegido de la lista.
 - **Desbloquear** elimina los bloqueos seleccionados, cada uno en su propio ámbito. **Actualizar duración** cambia un bloqueo a permanente, 1 hora, 24 horas, 1 semana o una fecha de fin personalizada, y conserva su motivo original.
 - Los cambios de desbloqueo y duración se aplican a las filas seleccionadas, o a todos los bloqueos que coincidan con los filtros actuales.
@@ -640,13 +677,32 @@ de una API inaccesible, en lugar de presentar una tabla vacía como si no hubier
 
 ### Ejecuciones de jobs diferidas
 
-La página **Jobs** puede mostrar un tercer resultado de ejecución además de los habituales pills verde de Éxito y rojo de Fallo: **Diferido — esperando a que una instancia esté disponible**, en el color de advertencia, con un icono de reloj. Aparece cuando un job — el caso habitual es `push-configs` al encontrar inalcanzable a toda instancia registrada — se detiene deliberadamente sin aplicar nada, en lugar de fallar: no se envió nada, pero tampoco hay ningún error, y el cambio pendiente se reintenta automáticamente en cuanto una instancia vuelve a responder. Pase el cursor sobre el pill para ver el motivo concreto; la etiqueta corta es también lo que coincide con el filtro de estado de la página.
+La página **Jobs** puede mostrar un tercer resultado de ejecución además de los habituales pills verde de Éxito y rojo de Fallo: **Diferido**, en el color de advertencia, con un icono de reloj. Aparece cuando un job se detiene deliberadamente antes de completar su entrega, en lugar de fallar: el cambio aún no está aplicado, el job en sí no tiene ningún error, y la entrega se reintenta automáticamente. La causa varía. La habitual es `push-configs` al encontrar inalcanzable a toda instancia registrada, y un envío de caché rechazado o fallido se registra del mismo modo. Pase el cursor sobre el pill para ver el motivo concreto (`Entrega aplazada: <motivo>`); la etiqueta corta es también lo que coincide con el filtro de estado de la página.
 
-El primer diferimiento tras una ejecución exitosa también genera un banner de advertencia descartable en la parte superior de cada página, distinto del banner existente (y más grave) de "push fallido", para que una flota que simplemente espera a que una instancia reinicie no parezca averiada.
+El primer diferimiento tras una ejecución exitosa también genera un banner de advertencia descartable en la parte superior de cada página, distinto del banner existente (y más grave) de "push fallido". Dice "Configuración aún no aplicada — la entrega está aplazada y se reintentará automáticamente." y enlaza a la página Jobs para ver el motivo, para que un cambio que simplemente espera su entrega no parezca averiado.
+
+### Instancias: último error de recarga
+
+La página **Instancias** tiene una columna **Last reload error**, visible por defecto y vacía cuando la última recarga de la instancia fue aceptada. Muestra lo que respondió la instancia cuando rechazó una recarga. Cada mensaje se corta a 8192 caracteres, y el estado almacenado de todas las instancias a 65000 bytes, de modo que una instancia con un rechazo enorme no pueda ocultar a las demás.
 
 ### Banner de conmutación por error de NGINX
 
-La interfaz web muestra un banner cuando una instancia rechazó su configuración y NGINX volvió a la anterior (failover). El banner se rastrea **por instancia**: una recarga rechazada lo activa, venga del push de caché del worker, de la API o de la interfaz web, y una recarga aceptada de esa misma instancia lo borra. Una instancia ocupada o inalcanzable lo deja sin cambios, por lo que nunca se informa como failover. Un banner generado por una versión anterior conserva su texto hasta que una recarga tenga éxito en toda la flota.
+La interfaz web muestra un banner cuando una instancia rechazó su configuración y NGINX volvió a la anterior (failover). El banner se rastrea **por instancia**: una recarga rechazada lo activa, venga del push de caché del worker, de la API o de la interfaz web, y una recarga aceptada de esa misma instancia lo borra. Una instancia ocupada o inalcanzable lo deja sin cambios, por lo que nunca se informa como failover. El banner lista un bloque por instancia y conserva los saltos de línea de NGINX. Un banner generado por una versión anterior conserva su texto hasta que una recarga tenga éxito en toda la flota.
+
+### Preferencias del perfil
+
+La página **Perfil** tiene una tarjeta **Preferences** con el tema, **Code editors and logs** (Auto sigue el tema de la página, o fuerza Claro u Oscuro), el idioma y **Countries** (mostrar un país como su bandera o como su código ISO, en todas las tablas y en las vistas del mapa de amenazas y de los principales infractores; por defecto la bandera). Se guardan por usuario. Una base de datos de solo lectura rechaza el cambio y lo indica.
+
+La pestaña **Sesiones** lista cada sesión con su sistema operativo y su navegador. **Revoke** cierra otra sesión tras volver a introducir tu contraseña (la sesión actual no se puede revocar así; **Cerrar las demás sesiones** sigue cerrándolas todas). Los códigos de recuperación de la pestaña Seguridad se muestran enmascarados, con **Mostrar**, **Ocultar**, **Copiar** y **Descargar**, y la llave de configuración de TOTP se muestra en grupos de cuatro caracteres (una aplicación de autenticación la acepta con los espacios). **Delete account** aparece atenuado: la API no tiene ninguna ruta para eliminar un usuario.
+
+### Certificados, Registros y otras listas
+
+- **Certificados** separa **Plugin** (la fuente que gestiona el certificado, con una explicación al pasar el cursor) de **Emisor** (la autoridad de certificación). Las acciones de fila están agrupadas: como máximo dos botones y un menú **⋯**, con **Eliminar** al final y deshabilitado, con el motivo, mientras el certificado esté asociado a un servicio. En la edición Community, **Programar la emisión de ACME** en el menú **Nuevo certificado** aparece atenuado con una etiqueta PRO y su cuadro de diálogo no se puede enviar.
+- La lista de **Servicios** muestra el **Upstream** y el **Certificate** asociados a cada servicio (si hay varios se muestran como `first +1`); las celdas abren las páginas de Upstreams y Certificados.
+- **Registros** mantiene la línea más antigua primero y sigue el final; el botón **Oldest first / Newest first** invierte el orden y sigue el principio, y la elección dura lo que la pestaña del navegador.
+- **Caché web** filtra la tabla de instancias por tipo y por estado de caché. **Tiempos** muestra el tiempo dedicado por petición y filtra las ejecuciones (una vez por petición, o al arrancar, en un temporizador o a través de la API).
+- **Flujos de trabajo**: en la vista de lista del editor de reglas, en una página ancha, al seleccionar una regla su editor If/Then se abre en un panel lateral junto a las tarjetas (selecciónala de nuevo o pulsa `Escape` para cerrarlo). Una página más estrecha expande la tarjeta en línea, como antes.
+- **Inicio**: la tabla **Details** del mapa lista cada país con su bandera (o código), recuento y proporción.
 
 ## Recorrido guiado
 

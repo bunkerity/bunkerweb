@@ -916,6 +916,10 @@ Falls Sie Ihre UI-Anmeldeinformationen vergessen haben oder Probleme mit 2FA hab
 
     Die Wiederherstellungscodes können auf Ihrer **Profilseite** der Web-UI unter dem Tab `Sicherheit` aktualisiert werden.
 
+=== "2FA-Codes werden nach einer Änderung von `TOTP_ENCRYPTION_KEYS` abgelehnt"
+
+    Gespeicherte TOTP-Geheimnisse werden mit den Schlüsseln aus `TOTP_ENCRYPTION_KEYS` verschlüsselt. Ist keiner der gesetzten Schlüssel genau 43 Zeichen lang, protokolliert die Web-UI einen Fehler (`TOTP_ENCRYPTION_KEYS (or TOTP_SECRETS) is set but none of its keys is exactly 43 characters long`), ignoriert die Variable und verwendet zufällige Schlüssel, sodass vorhandene Zwei-Faktor-Registrierungen nicht verifiziert werden können. Ein Geheimnis, das die aktuellen Schlüssel nicht lesen können, blockiert die Wiederherstellungscodes nicht mehr: Melden Sie sich mit einem Wiederherstellungscode an und richten Sie 2FA dann im Tab **Sicherheit** der Profilseite neu ein, oder stellen Sie die ursprünglichen Schlüssel wieder her.
+
 === "Konfiguration und anonymisierte Protokolle exportieren"
 
     Verwenden Sie die **Support-Seite** in der Web-UI, um schnell Konfigurationen und Protokolle zur Fehlerbehebung zu sammeln.

@@ -644,12 +644,12 @@ Les fonctions déclarées sont automatiquement appelées dans des contextes spé
 -- dans myplugin/myplugin.lua
 function myplugin.client_hello(hello)
     -- hello (lecture seule) : service (nil sur le serveur par défaut), ip (nil si l’adresse du client est inconnue), raw et family
-    -- (adresse binaire du pair fournie par ngx.ssl.raw_client_addr()), quic, proxy_protocol, real_ip, trusted
+    -- (adresse binaire du pair fournie par ngx.ssl.raw_client_addr()), quic, proxy_protocol, real_ip, trusted, peer_trusted
     return nil -- ou "drop" / "detect" et un motif
 end
 ```
 
-Retournez `"drop"` pour interrompre le handshake, `"detect"` pour seulement journaliser qu'il serait rejeté, ou rien pour le laisser passer. Une erreur ou toute autre valeur laisse passer le handshake. La fonction s'exécute exactement une fois par handshake et **ne doit pas faire de yield** : pas de Redis, pas de cosocket, pas de `ngx.var`, pas de `resty.lock`, pas de sleep. Les appels aux dictionnaires partagés et `ngx.timer.at(0, ...)` sont permis. L'ordre des plugins qui l'exportent suit `PLUGINS_ORDER_SSL_CLIENT_HELLO`. Un plugin qui exporte `client_hello` n'est pas appelé via sa méthode `ssl_client_hello_default` sur le serveur par défaut. Les plugins peuvent détecter la prise en charge avec `require("bunkerweb.tlsdrop").CLIENT_HELLO_PLUGIN_HOOK == 1`.
+Retournez `"drop"` pour interrompre le handshake, `"detect"` pour seulement journaliser qu'il serait rejeté, ou rien pour le laisser passer. Une erreur ou toute autre valeur laisse passer le handshake. La fonction s'exécute pour chaque handshake, exactement une fois, et **ne doit pas faire de yield** : pas de Redis, pas de cosocket, pas de `ngx.var`, pas de `resty.lock`, pas de sleep. Les appels aux dictionnaires partagés et `ngx.timer.at(0, ...)` sont permis. L'ordre des plugins qui l'exportent suit `PLUGINS_ORDER_SSL_CLIENT_HELLO`. Un plugin qui exporte `client_hello` n'est pas appelé via sa méthode `ssl_client_hello_default` sur le serveur par défaut. Les plugins peuvent détecter la prise en charge avec `require("bunkerweb.tlsdrop").CLIENT_HELLO_PLUGIN_HOOK == 1`. `hello.peer_trusted` vaut vrai lorsque le pair du socket correspond aux réseaux de confiance de l'IP réelle du protocole PROXY, même lorsque l'adresse de l'en-tête PROXY est identique à l'adresse du pair ; il vaut faux lorsqu'aucune liste de confiance n'est configurée. `hello.ip` et `hello.trusted` ne changent pas.
 
 Un plugin qui bannit depuis le ClientHello peut passer `{ if_absent = true }` en dernier argument de `utils.add_ban` : le bannissement n'est écrit que s'il n'en existe aucun pour cette adresse et cette portée, dans le dictionnaire partagé et dans Redis, et un bannissement existant n'est jamais remplacé ni prolongé. Le premier résultat est alors `"added"`, `"exists"` ou `"error"` (suivi d'un message) au lieu d'un booléen. Les plugins peuvent détecter la prise en charge avec `utils.ADD_BAN_IF_ABSENT == 1`.
 
@@ -748,6 +748,29 @@ Livrer le cache suffit tant que les instances lisent vos fichiers à l'**exécut
 
 !!! warning "Les clés inconnues sont refusées"
     Les entrées de job acceptent `name`, `file`, `every`, `reload`, `async` et `regenerate`, et rien d'autre. Une clé mal orthographiée (`"regenrate"`) fait échouer la validation de tout le plugin et le fait ignorer, la clé fautive étant nommée dans les journaux — délibérément, pour qu'une faute de frappe ne puisse pas désactiver silencieusement un indicateur.
+
+#### Entrées sensibles du cache des jobs {#sensitive-job-cache-entries}
+
+Un job qui met un secret en cache (une clé propre à l’installation, un jeton, des identifiants) marque l’entrée comme sensible par son nom stocké :
+
+- Le nom est exactement `secret`, ou se termine par `.secret` (par exemple `token.secret`). La comparaison est sensible à la casse : `SECRET` et `token.SECRET` sont des noms ordinaires.
+- Un `.tgz` final est ignoré : un répertoire mis en cache avec `cache_dir` est donc sensible si son propre nom suit la règle. `state.secret` est stocké sous `folder:<chemin>/state.secret.tgz`. Seul le dernier composant du chemin compte, `folder:<chemin>/secret/other.tgz` est une entrée ordinaire.
+
+La lecture d’une entrée sensible est alors restreinte :
+
+- **API** : `GET /cache/{service}/{plugin}/{job}/{file}` renvoie `403` sauf si l’appelant s’est authentifié en HTTP Basic comme administrateur de l’API ou avec l’`API_TOKEN`. Un jeton Biscuit est refusé même s’il a été émis pour un administrateur. `GET /cache?with_data=true` omet `data` et `printable` pour ces entrées et garde les métadonnées (nom, checksum, dernière mise à jour). `DELETE` est inchangé.
+- **Interface web** : l’affichage et le téléchargement renvoient `403` sauf pour un super administrateur (l’indicateur `admin`, pas un rôle attribué). La page du cache continue de lister l’entrée.
+
+La restriction porte sur la lecture par l’API et par l’interface web. Elle ne chiffre pas les octets stockés, ne masque ni le nom ni le checksum, et ne change pas la façon dont le scheduler restaure le fichier. Les entrées déjà nommées `secret` ou `*.secret`, et les entrées du cœur qui contiennent des clés privées ou des identifiants sous des noms fixes (clés privées de certificats, identifiants et archive Let's Encrypt, clés clientes mTLS vers l’upstream, configuration CrowdSec et archive de sauvegarde de failover, qui regroupe tout le cache des jobs), sont restreintes sans renommage.
+
+Pour s’appuyer sur la restriction, détectez-la à l’exécution, car un cœur plus ancien sert toute entrée à tout appelant de l’API muni d’un Biscuit `cache_read` :
+
+```python
+try:
+    from common_utils import SENSITIVE_JOB_CACHE_SUPPORTED  # type: ignore
+except ImportError:
+    SENSITIVE_JOB_CACHE_SUPPORTED = False
+```
 
 ### Page du plugin {#plugin-page}
 

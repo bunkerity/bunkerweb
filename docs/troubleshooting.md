@@ -815,6 +815,10 @@ In case you forgot your UI credentials or are experiencing 2FA issues, you can c
 
     The recovery codes can be refreshed in your **profile page** of the web UI under the `Security` tab.
 
+=== "2FA codes are refused after changing `TOTP_ENCRYPTION_KEYS`"
+
+    Stored TOTP secrets are encrypted with the keys of `TOTP_ENCRYPTION_KEYS`. If none of the keys you set is exactly 43 characters long, the web UI logs an error (`TOTP_ENCRYPTION_KEYS (or TOTP_SECRETS) is set but none of its keys is exactly 43 characters long`), ignores the variable and uses random keys, so existing two-factor enrollments cannot be verified. A secret that the current keys cannot read no longer blocks the recovery codes: sign in with a recovery code, then enroll again from the **Security** tab of the profile page, or restore the original keys.
+
 === "Export configuration and anonymized logs"
 
     Use the **Support page** in the Web UI to quickly gather configuration and logs for troubleshooting.

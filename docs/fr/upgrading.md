@@ -172,6 +172,74 @@ Si l'une des deux est absente ou inactive, consultez [Les jobs ne s'exécutent j
     de volumes, `mode: global` sur le service `bunkerweb`, et une publication des ports en
     `mode: host`.
 
+!!! warning "Les identifiants HTTP Basic de chaque appel API comptent désormais dans `API_RATE_LIMIT_AUTH`"
+
+    Une requête qui porte des identifiants HTTP Basic est désormais comptée dans `API_RATE_LIMIT_AUTH` (`10r/m` par défaut) sur chaque route, dans un budget unique par client, en plus de la limite de la route. Un script qui envoie des identifiants Basic à chaque appel est limité à `10r/m` au lieu de `100r/m` et commence à recevoir `429`.
+
+    Augmentez `API_RATE_LIMIT_AUTH`, ou appelez `POST /auth` une seule fois et envoyez le jeton Biscuit renvoyé comme jeton `Bearer` dans les appels suivants. Les requêtes qui utilisent l'`API_TOKEN` administrateur sont exemptées : l'interface web, le Scheduler et le Worker ne sont donc pas concernés. Voir [Limitation de débit](api.md#rate-limiting).
+
+!!! warning "Une connexion sans « Se souvenir de moi » prend fin avec le navigateur"
+
+    Le cookie de session de l'interface web d'une connexion où « Se souvenir de moi » n'est pas coché (et où `ALWAYS_REMEMBER` vaut `no`) ne porte plus de date d'expiration : le navigateur le supprime à sa fermeture et l'utilisateur doit se reconnecter. La durée de vie côté serveur (`SESSION_LIFETIME_HOURS`, `SESSION_ABSOLUTE_HOURS`) ne change pas. Les sessions stockées avant la mise à niveau et les connexions SSO PRO conservent leur cookie. L'identifiant de session est également renouvelé une fois le code TOTP ou la clé de sécurité accepté.
+
+!!! warning "Les défis antibot résolus sont redemandés, et les verdicts de la liste blanche sont reconstruits"
+
+    Un défi antibot résolu est désormais lié au service, au fournisseur et aux paramètres du vérificateur (difficulté JavaScript, ou identifiants et URL du fournisseur) qui l'ont émis. Une session résolue avant la mise à niveau n'en porte aucun : chaque visiteur résout donc le défi une fois de plus. Il en va de même après la modification de l'un de ces paramètres, ou lorsqu'un visiteur présente la session à un autre service.
+
+    Les caches d'ignorance de la liste blanche et de l'antibot utilisent désormais comme clé, séparément, le nom du service, le type de vérification et la valeur. Les verdicts mis en cache avant la mise à niveau ne sont pas réutilisés : chaque client est de nouveau comparé aux listes.
+
+!!! warning "`WHITELIST_COUNTRY` refuse l'accès quand la recherche du pays échoue"
+
+    Avec `WHITELIST_COUNTRY` défini, une requête dont le pays ne peut pas être déterminé (base GeoIP illisible, adresse inconnue) est désormais refusée au lieu de passer la liste d'autorisation, et la réponse n'est pas mise en cache. Un service qui n'utilise que `BLACKLIST_COUNTRY` reste inchangé. Vérifiez que les bases GeoIP se chargent (voir le plugin [GeoIP](features.md#geoip)) avant de vous appuyer sur une liste d'autorisation.
+
+!!! info "Autres changements de comportement de la ligne 1.7"
+
+    - `USE_LIMIT_REQ=no` est respecté lorsque `USE_LIMIT_REQ_GLOBAL=yes` : les règles d'URL globales par défaut ne limitent plus un service qui les a désactivées. Seul le plafond agrégé de `USE_LIMIT_REQ_GLOBAL` s'applique encore.
+    - `COOKIE_AUTO_SECURE_FLAG` ajoute `Secure` à un cookie qui mentionne seulement « secure » dans son nom, sa valeur, son `Path` ou son `Domain`, et ne double plus un attribut `SECURE` en majuscules.
+    - `LETS_ENCRYPT_PASSTHROUGH` n'exempte qu'une requête exacte `/.well-known/acme-challenge/<token>` sans chaîne de requête. Une requête avec chaîne de requête passe par les contrôles d'accès habituels.
+    - Un enregistrement construit à partir d'une vue périmée de la configuration répond `409` et n'enregistre rien : les routes de services de l'API (`POST`, `PATCH`, `DELETE`, `convert`) réessaient d'abord trois fois, et le formulaire de service de l'interface web, la conversion en masse et la suppression en masse refusent l'enregistrement. Rechargez la page ou répétez l'appel. Voir [API](api.md#api-surface-capability-map).
+    - Un identifiant de service qui partage un préfixe de paramètres avec un autre (`app` et `app_api`) est refusé à sa création.
+    - Les plugins téléversés dans l'interface web sont désormais conservés par identifiant d'administrateur. Une archive laissée dans l'ancien dossier de téléversement partagé n'est pas reprise : téléversez-la de nouveau. L'ouverture de `/plugins` ne vide plus les téléversements en attente.
+    - Un renouvellement Let's Encrypt forcé continue de servir le certificat actuel jusqu'à l'installation du nouveau.
+    - Dans l'image all-in-one, CrowdSec démarre sans AppSec lorsque `CROWDSEC_APPSEC_URL` est vide ou ne commence pas par `http://127.0.0.1…` ou `http://localhost…`. L'acquisition fournie dans le paquet est mise de côté sous `/etc/crowdsec/acquis.d/appsec.yaml.bw-disabled` et restaurée lorsqu'une URL locale est de nouveau définie.
+    - Le cache local démarre à froid une fois après la mise à niveau : lua-resty-mlcache 2.8.0 nomme autrement ses clés de mémoire partagée, donc les entrées stockées par la version précédente ne sont pas retrouvées et sont reconstruites à la demande.
+
+!!! info "`BISCUIT_PUBLIC_KEY` et `BISCUIT_PRIVATE_KEY` font aussi autorité dans l'interface web"
+
+    Comme dans l'API, une paire `BISCUIT_PUBLIC_KEY` et `BISCUIT_PRIVATE_KEY` dans l'environnement remplace les fichiers de clés stockés par l'interface web. Définissez les deux ou aucune : une seule, ou deux clés qui ne correspondent pas, arrête l'interface web avec une erreur dans son journal. Si aucune n'est définie, les fichiers de clés existants continuent d'être utilisés. Pour faire une rotation des clés, définissez la nouvelle paire sur l'API et sur l'interface web, puis redémarrez les deux. Tout jeton signé avec l'ancienne clé est alors refusé.
+
+    Une valeur `TOTP_ENCRYPTION_KEYS` rejetée (aucune clé de 43 caractères) est désormais signalée dans le journal de l'interface web. Un secret d'authentification à deux facteurs que les clés actuelles ne peuvent pas lire ne bloque plus les codes de récupération.
+
+!!! warning "Fedora 43 n'est plus prise en charge, et NGINX passe à 1.30.9"
+
+    BunkerWeb 1.7 ne fournit aucun paquet pour Fedora 43 : ses dépôts ne proposent pas NGINX 1.30.8 ou une version ultérieure. Passez à Fedora 44 avant de mettre à niveau. NGINX est en 1.30.9 dans les images et dans les paquets Linux de Debian, Ubuntu et RHEL, et en 1.30.8 sur Fedora 44, où le paquet exige le NGINX des dépôts de Fedora. Une mise à niveau depuis une version antérieure remplace donc NGINX et le redémarre.
+
+    | Version de BunkerWeb | NGINX | NGINX sur Fedora |
+    | -------------------- | ----- | ---------------- |
+    | 1.6.17               | 1.30.6 | 1.30.5          |
+    | 1.6.18               | 1.30.7 | 1.30.6          |
+    | 1.6.19               | 1.30.8 | 1.30.7          |
+    | 1.6.20               | 1.30.9 | 1.30.8          |
+    | 1.7.0                | 1.30.9 | 1.30.8          |
+
+!!! warning "Paquets Linux : contrôle des liens et marqueurs de mise à niveau déplacés"
+
+    Les scripts de service et les scripts de paquet ne suivent plus les liens symboliques dans `/etc/bunkerweb`, `/var/tmp/bunkerweb`, `/var/run/bunkerweb` et `/var/log/bunkerweb`. Un répertoire d'exécution peut encore être un lien, mais ce lien doit appartenir à root et pointer vers un répertoire appartenant à `nginx` : tout autre lien fait refuser le démarrage au script de service, qui nomme le lien. `/var/tmp/bunkerweb/tmp.env` est désormais `nginx:nginx` avec le mode `660`.
+
+    Pendant une mise à niveau, un fichier d'environnement ou `db.sqlite3` qui est un lien est ignoré dans l'instantané, avec un avertissement. Les marqueurs de mise à niveau ont quitté `/var/tmp` (`/var/tmp/bunkerweb_upgrade`, `/var/tmp/bunkerweb_enable_scheduler`) pour `/var/backups/bunkerweb`, réservé à root ; les restes dans `/var/tmp` sont supprimés et jamais lus.
+
+!!! info "Nouveau `DNS_RESOLVERS` par défaut pour les nouvelles configurations Linux"
+
+    Lorsque les scripts de paquet et l'installateur écrivent une configuration pour la première fois, `DNS_RESOLVERS` vaut désormais `86.54.11.100 86.54.11.200 1.1.1.1 1.0.0.1` (DNS4EU et Cloudflare) au lieu de `9.9.9.9 149.112.112.112 8.8.8.8 8.8.4.4` (Quad9 et Google). Un `variables.env` existant conserve sa valeur. L'invite de l'installateur permet de choisir DNS4EU, Quad9, Cloudflare, Google ou une liste personnalisée. La valeur par défaut `127.0.0.11` des images de conteneurs ne change pas.
+
+!!! info "Changements de comportement de l'installateur"
+
+    - Une mise à niveau native installe la version de NGINX exigée par le nouveau paquet même lorsque NGINX est figé (hold) ou verrouillé (versionlock), vérifie que les deux paquets se téléchargent avant d'arrêter un service, et refuse une version plus ancienne que celle installée.
+    - L'installateur ne demande plus l'IP du serveur. Passez `--server-ip` (une adresse IPv4 ou un nom d'hôte) pour choisir l'adresse affichée dans les URL ; elle n'est pas lue depuis l'environnement.
+    - Une installation Docker remplace un `TOTP_ENCRYPTION_KEYS` que l'interface web ne peut pas utiliser lorsqu'elle est relancée sur la même version. Les utilisateurs avec authentification à deux facteurs se connectent une fois avec un code de récupération et s'enrôlent de nouveau.
+    - Le `bw-db` fourni avec une pile Docker reçoit un healthcheck et `bw-scheduler` l'attend. La première relance sur une pile générée auparavant recrée `bw-db` sur son volume de données.
+    - `.env.bak` conserve l'ancien `DATABASE_URI` et les anciens mots de passe : protégez-le ou supprimez-le après la mise à niveau.
+
 ### Changer le broker d'un ancien AIO {#aio-broker-upgrade}
 
 Cette procédure concerne un **déploiement AIO 1.7 existant**, pas une installation 1.6, qui n'avait pas de file Celery. Les premières images 1.7 déduisaient le broker des paramètres `REDIS_*`. La valeur par défaut est désormais `redis://127.0.0.1:6380/0`, avec un Redis distinct en `noeviction` et une persistance AOF sous `/data/broker`. Le datastore du WAF conserve ses propres paramètres et fichiers.
@@ -575,7 +643,7 @@ aussi.
             5. Suppression des verrous de colis
                 * Supprime temporairement `apt-mark hold` / `dnf versionlock` active `bunkerweb` et `nginx` permet ainsi d'installer la version ciblée.
             6. Exécution de la mise à niveau
-                * Installe la nouvelle version du package BunkerWeb. NGINX n'est réinstallé que si la version de BunkerWeb visée épingle une version différente : 1.6.13 et 1.6.14 épinglent NGINX 1.30.4, et 1.6.15 et 1.6.16 épinglent 1.30.5, alors que 1.7.0 exige 1.30.6. Depuis chacune de ces versions, la mise à niveau fait donc évoluer NGINX et le redémarre.
+                * Installe la nouvelle version du package BunkerWeb. NGINX n'est réinstallé que si la version de BunkerWeb visée épingle une version différente : 1.6.13 et 1.6.14 épinglent NGINX 1.30.4, 1.6.15 et 1.6.16 épinglent 1.30.5, 1.6.17 épingle 1.30.6, 1.6.18 épingle 1.30.7 et 1.6.19 épingle 1.30.8, alors que 1.7.0 exige 1.30.9 (1.30.8 sur Fedora 44). Depuis chacune de ces versions, la mise à niveau fait donc évoluer NGINX et le redémarre.
                 * Réapplique les blocages/verrous de version pour geler les versions mises à niveau.
             7. Finalisation et état d'avancement
                 * Affiche l'état de systemd pour les services principaux et les étapes suivantes.

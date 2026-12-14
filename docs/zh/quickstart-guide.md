@@ -102,7 +102,7 @@
     x-bw-env: &bw-env
       # We use an anchor to avoid repeating the same settings for every service
       API_URL: "http://bw-api:8888"
-      API_TOKEN: "changeme" # Remember to set a stronger token: every component authenticates to the API with it
+      API_TOKEN: "${BW_API_TOKEN:?set BW_API_TOKEN to your own secret}" # Your own secret, never a shared value: export BW_API_TOKEN="$(openssl rand -hex 32)" before starting the stack
       CELERY_BROKER_URL: "redis://bw-jobs-broker:6379/0"
       DATABASE_URI: "mariadb+pymysql://bunkerweb:changeme@bw-db:3306/db" # Remember to set a stronger password for the database
 
@@ -160,9 +160,9 @@
           - bw-api
           - bw-jobs-broker
         volumes:
-          # Its own volume: DATABASE_URI points at a real server here, so this /data holds
-          # nothing but a scratch tree the worker rebuilds from the database -- no reason to
-          # share the scheduler's.
+          # Its own volume, not the scheduler's: this /data holds the recovery copy of every
+          # instance (all its services' settings, private keys included). Keep it across
+          # recreations, and treat it and its backups as secret.
           - bw-worker-storage:/data
         environment:
           <<: *bw-env
@@ -267,6 +267,24 @@
     !!! info "`bw-ui-data` 卷不是可选项"
         它保存着解密已存储 TOTP 密钥所需的密钥。缺少它，下一次重建容器时 2FA 就会丢失——参见[重建容器后 2FA 会丢失](web-ui.md)。
 
+    !!! warning "设置您自己的 API 令牌"
+        `API_TOKEN` 是各组件向 API 认证所用的密钥。示例不附带默认值：`BW_API_TOKEN` 为必填项，因此在您导出自己的随机值之前，Compose 会拒绝启动堆栈，例如 `export BW_API_TOKEN="$(openssl rand -hex 32)"`。请勿将其纳入版本控制（Compose 也会从 Compose 文件旁的 `.env` 文件读取它）。
+
+    !!! warning "保留 `bw-worker-storage` 卷，并将其视为机密"
+        对每个实例，Worker 会保存该实例最后一次接受的配置的恢复副本，并在实例拒绝重载或推送中途失败时将其放回。这些副本包含每个服务的设置，包括私钥。请在重建容器时保留该卷，并将它及其备份视为机密。
+
+        **何时重启不安全。** NGINX 会继续在内存中提供其最后接受的配置，但实例的磁盘上可能留有它从未接受过的文件，而使用默认 `KEEP_CONFIG_ON_RESTART` 的重启会加载磁盘上的内容。以下情况就是如此：
+
+        - 在 Worker 没有恢复副本的实例上，重载被拒绝（首次安装、Worker 卷丢失或被重建为空卷，或从未保存恢复副本的版本升级后的首次运行）：没有任何内容被放回。Worker 会在推送前记录 `This worker holds no recovery copy of <instance>`；
+        - 推送中途失败，且放回操作无法到达该实例：`Left with an incomplete tree after the failed push: <instance>`；
+        - 重载被拒绝后的放回操作本身也失败了：`Failover restore failed for <instance>; marking them as failover`；
+        - Worker 在推送中途被终止（内存不足，或容器停止超过宽限期）：它无法放回任何内容，也无法记录该失败，因此已被推送到的实例会保留推送了一半的文件，直到下一次推送运行交付该变更或将其恢复；
+        - 由作业发起的缓存推送（例如证书续期），其重载在某个实例上被拒绝或始终未被确认。只有当 Worker 记录了 `Put the last accepted cache back on <instance>: its reload was not confirmed` 时，该实例的磁盘才恢复为最后接受的缓存。如果它记录的是失败行，例如 `Could not put the last accepted cache back on <instance>` 或 `<instance> reads this worker's own cache directory`（放回操作从不会针对位于 Worker 自身主机上的实例，如 all-in-one 或 Linux，也不会针对 Worker 无法解析其名称的实例），被拒绝的缓存仍在该实例的磁盘上，重启会加载它。Worker 没有该实例的恢复副本、副本不含缓存、或放回时抛出错误，也是同样的情况：每种情况都会记录各自的日志行，被拒绝的缓存会一直保留到下一次推送。在 `their disk holds a cache no reload confirmed` 之后列出的每个实例也是如此：这是 Worker 在发送缓存后丢失重载锁时记录的，此时并未请求任何重载。
+
+        在每种情况下，运行都会失败（或永不结束），变更不会被确认，仍处于待处理状态，实例也可能在实例页面显示为 failover。该标记在实例响应健康检查后就会清除，因此请以日志行为准，而不是以标记为准。
+
+        **该怎么做。** 先不要重启该实例。再次保存，并在 Worker 日志中等待 `Push and reload completed successfully`。此时实例的磁盘上正是它接受的内容，此后重启才是安全的。Worker 在该行之后的单独步骤中生成恢复副本，该步骤可能失败。如果 Worker 日志紧接着出现 `Could not keep the confirmed state`，则保存已成功，重启仍然安全，但 Worker 没有该实例的恢复副本：下一次被拒绝的重载将没有可放回的内容（即上文第一种情况），直到之后某次保存在没有该警告的情况下结束。
+
 === "Docker autoconf"
 
     这是您可以使用的完整 docker compose 文件；请注意，我们稍后会将 Web 服务连接到 `bw-services` 网络：
@@ -276,7 +294,7 @@
       # We anchor the environment variables to avoid duplication
       AUTOCONF_MODE: "yes"
       API_URL: "http://bw-api:8888"
-      API_TOKEN: "changeme" # Remember to set a stronger token: every component authenticates to the API with it
+      API_TOKEN: "${BW_API_TOKEN:?set BW_API_TOKEN to your own secret}" # Your own secret, never a shared value: export BW_API_TOKEN="$(openssl rand -hex 32)" before starting the stack
       CELERY_BROKER_URL: "redis://bw-jobs-broker:6379/0"
       DATABASE_URI: "mariadb+pymysql://bunkerweb:changeme@bw-db:3306/db" # Remember to set a stronger password for the database
 
@@ -348,9 +366,9 @@
           - bw-api
           - bw-jobs-broker
         volumes:
-          # Its own volume: DATABASE_URI points at a real server here, so this /data holds
-          # nothing but a scratch tree the worker rebuilds from the database -- no reason to
-          # share the scheduler's.
+          # Its own volume, not the scheduler's: this /data holds the recovery copy of every
+          # instance (all its services' settings, private keys included). Keep it across
+          # recreations, and treat it and its backups as secret.
           - bw-worker-storage:/data
         environment:
           <<: *bw-ui-env
@@ -463,6 +481,9 @@
       bw-db:
         name: bw-db
     ```
+
+    !!! warning "设置您自己的 API 令牌，并保留 Worker 卷"
+        与 Docker 选项卡一样，请在启动堆栈前导出您自己的 `BW_API_TOKEN`（`export BW_API_TOKEN="$(openssl rand -hex 32)"`），并在重建容器时保留 `bw-worker-storage` 卷：它保存每个实例的恢复副本，包括私钥，因此请将它及其备份视为机密。Worker 没有恢复副本时适用的限制，见 Docker 选项卡下的说明。
 
 === "Kubernetes"
 

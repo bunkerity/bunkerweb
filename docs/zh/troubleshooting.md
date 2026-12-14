@@ -812,6 +812,10 @@ BunkerWeb 会在 `bw_metadata` 表中跟踪实例变更
 
     恢复码可以在 Web UI 的**个人资料页面**的 `安全` 选项卡下刷新。
 
+=== "更改 `TOTP_ENCRYPTION_KEYS` 后 2FA 验证码被拒绝"
+
+    已存储的 TOTP 密钥使用 `TOTP_ENCRYPTION_KEYS` 中的密钥加密。如果您设置的密钥中没有一个恰好是 43 个字符长，Web UI 会记录一条错误（`TOTP_ENCRYPTION_KEYS (or TOTP_SECRETS) is set but none of its keys is exactly 43 characters long`），忽略该变量并使用随机密钥，因此现有的双因素绑定无法被验证。当前密钥无法读取的密钥不再阻止恢复码：请使用恢复码登录，然后在个人资料页面的**安全**选项卡中重新绑定，或恢复原来的密钥。
+
 === "导出配置和匿名日志"
 
     使用 Web UI 中的**支持页面**来快速收集配置和日志以进行故障排除。

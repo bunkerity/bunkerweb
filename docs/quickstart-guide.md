@@ -102,7 +102,7 @@ Help me configure BunkerWeb <version> with <integration> to protect my applicati
     x-bw-env: &bw-env
       # We use an anchor to avoid repeating the same settings for every service
       API_URL: "http://bw-api:8888"
-      API_TOKEN: "changeme" # Remember to set a stronger token: every component authenticates to the API with it
+      API_TOKEN: "${BW_API_TOKEN:?set BW_API_TOKEN to your own secret}" # Your own secret, never a shared value: export BW_API_TOKEN="$(openssl rand -hex 32)" before starting the stack
       CELERY_BROKER_URL: "redis://bw-jobs-broker:6379/0"
       DATABASE_URI: "mariadb+pymysql://bunkerweb:changeme@bw-db:3306/db" # Remember to set a stronger password for the database
 
@@ -160,9 +160,9 @@ Help me configure BunkerWeb <version> with <integration> to protect my applicati
           - bw-api
           - bw-jobs-broker
         volumes:
-          # Its own volume: DATABASE_URI points at a real server here, so this /data holds
-          # nothing but a scratch tree the worker rebuilds from the database -- no reason to
-          # share the scheduler's.
+          # Its own volume, not the scheduler's: this /data holds the recovery copy of every
+          # instance (all its services' settings, private keys included). Keep it across
+          # recreations, and treat it and its backups as secret.
           - bw-worker-storage:/data
         environment:
           <<: *bw-env
@@ -267,6 +267,24 @@ Help me configure BunkerWeb <version> with <integration> to protect my applicati
     !!! info "The `bw-ui-data` volume is not optional"
         It holds the keys that decrypt stored TOTP secrets. Drop it and 2FA is lost on the next container recreation — see [2FA is gone after recreating the container](web-ui.md).
 
+    !!! warning "Set your own API token"
+        `API_TOKEN` is the secret every component uses to authenticate to the API. The example does not ship one: `BW_API_TOKEN` is required, so Compose refuses to start the stack until you export your own random value, for example `export BW_API_TOKEN="$(openssl rand -hex 32)"`. Keep it out of version control (Compose also reads it from a `.env` file next to the Compose file).
+
+    !!! warning "Keep the `bw-worker-storage` volume, and treat it as secret"
+        For each instance, the worker keeps a recovery copy of the last configuration that instance accepted, and puts it back when the instance refuses a reload or a push fails part way. The copies hold every service's settings, private keys included. Keep the volume across recreations, and treat it and its backups as secret.
+
+        **When a restart is not safe.** NGINX serves its last accepted configuration from memory, but the instance's disk can hold files it never accepted, and a restart with the default `KEEP_CONFIG_ON_RESTART` loads what is on disk. That is the case after:
+
+        - a reload refused on an instance for which the worker holds no recovery copy (a first install, a worker volume that was lost or recreated empty, or the first run after an upgrade from a build that kept none): nothing is put back. The worker logs `This worker holds no recovery copy of <instance>` before the push;
+        - a push that failed part way when the put-back could not reach the instance: `Left with an incomplete tree after the failed push: <instance>`;
+        - a put-back after a refused reload that itself failed: `Failover restore failed for <instance>; marking them as failover`;
+        - a worker that was killed in the middle of a push (out of memory, a container stop that outlasts its grace period): it cannot put anything back and cannot log the failure, so the instances it had already reached keep the half-pushed files until the next push run delivers the change or restores them;
+        - a cache push started by a job (for example a certificate renewal) whose reload was refused or never confirmed on an instance. The instance's disk is back on its last accepted cache only when the worker logged `Put the last accepted cache back on <instance>: its reload was not confirmed`. When it logged a failure line instead, such as `Could not put the last accepted cache back on <instance>` or `<instance> reads this worker's own cache directory` (the put-back is never made to an instance on the worker's own host, as in all-in-one or Linux, or to one whose name the worker cannot resolve), the refused cache is still on that instance's disk and a restart loads it. The same holds when the worker holds no recovery copy of the instance, when the copy holds no cache, or when the put-back raised an error: each logs its own line, and the refused cache stays until the next push. It also holds for every instance named after `their disk holds a cache no reload confirmed`, which the worker logs when it loses its reload lock after sending the cache: no reload was requested.
+
+        In each case the run fails (or never finishes), the change is not acknowledged and stays pending, and the instance may show as failover on the instances page. That mark clears as soon as the instance answers a health check, so go by the log lines, not the mark.
+
+        **What to do.** Do not restart that instance yet. Save again and wait for `Push and reload completed successfully` in the worker log: the instance's disk then holds exactly what it accepted, and only then is a restart safe. The worker builds its recovery copy in a separate step that runs after that line, and the step can fail. If the worker log shows `Could not keep the confirmed state` right after it, the save succeeded and a restart is still safe, but the worker holds no recovery copy for that instance: the next refused reload has nothing to put back (the first case above) until a later save ends without that warning.
+
 === "Docker autoconf"
 
     Here is the full docker compose file that you can use; please note that we will later connect the web service to the `bw-services` network:
@@ -276,7 +294,7 @@ Help me configure BunkerWeb <version> with <integration> to protect my applicati
       # We anchor the environment variables to avoid duplication
       AUTOCONF_MODE: "yes"
       API_URL: "http://bw-api:8888"
-      API_TOKEN: "changeme" # Remember to set a stronger token: every component authenticates to the API with it
+      API_TOKEN: "${BW_API_TOKEN:?set BW_API_TOKEN to your own secret}" # Your own secret, never a shared value: export BW_API_TOKEN="$(openssl rand -hex 32)" before starting the stack
       CELERY_BROKER_URL: "redis://bw-jobs-broker:6379/0"
       DATABASE_URI: "mariadb+pymysql://bunkerweb:changeme@bw-db:3306/db" # Remember to set a stronger password for the database
 
@@ -348,9 +366,9 @@ Help me configure BunkerWeb <version> with <integration> to protect my applicati
           - bw-api
           - bw-jobs-broker
         volumes:
-          # Its own volume: DATABASE_URI points at a real server here, so this /data holds
-          # nothing but a scratch tree the worker rebuilds from the database -- no reason to
-          # share the scheduler's.
+          # Its own volume, not the scheduler's: this /data holds the recovery copy of every
+          # instance (all its services' settings, private keys included). Keep it across
+          # recreations, and treat it and its backups as secret.
           - bw-worker-storage:/data
         environment:
           <<: *bw-ui-env
@@ -463,6 +481,9 @@ Help me configure BunkerWeb <version> with <integration> to protect my applicati
       bw-db:
         name: bw-db
     ```
+
+    !!! warning "Set your own API token and keep the worker volume"
+        As in the Docker tab, export your own `BW_API_TOKEN` (`export BW_API_TOKEN="$(openssl rand -hex 32)"`) before starting the stack, and keep the `bw-worker-storage` volume across recreations: it holds the recovery copy of every instance, private keys included, so treat it and its backups as secret. The limit that applies when a worker has no recovery copy is described under the Docker tab.
 
 === "Kubernetes"
 

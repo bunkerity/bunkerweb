@@ -649,12 +649,12 @@ The declared functions are automatically called during specific contexts. Here a
 -- in myplugin/myplugin.lua
 function myplugin.client_hello(hello)
     -- hello (read-only): service (nil on the default server), ip (nil when the client address is unknown), raw and family
-    -- (packed peer address from ngx.ssl.raw_client_addr()), quic, proxy_protocol, real_ip, trusted
+    -- (packed peer address from ngx.ssl.raw_client_addr()), quic, proxy_protocol, real_ip, trusted, peer_trusted
     return nil -- or "drop" / "detect" and a reason
 end
 ```
 
-Return `"drop"` to abort the handshake, `"detect"` to only log that it would be dropped, or nothing to let it through. An error or any other value lets the handshake through. The function runs for every handshake, exactly once, and **must not yield**: no Redis, no cosocket, no `ngx.var`, no `resty.lock`, no sleep. Shared dictionary calls and `ngx.timer.at(0, ...)` are fine. The order of the plugins that export it follows `PLUGINS_ORDER_SSL_CLIENT_HELLO`. A plugin that exports `client_hello` is not called through its `ssl_client_hello_default` method on the default server. Plugins can detect support with `require("bunkerweb.tlsdrop").CLIENT_HELLO_PLUGIN_HOOK == 1`.
+Return `"drop"` to abort the handshake, `"detect"` to only log that it would be dropped, or nothing to let it through. An error or any other value lets the handshake through. The function runs for every handshake, exactly once, and **must not yield**: no Redis, no cosocket, no `ngx.var`, no `resty.lock`, no sleep. Shared dictionary calls and `ngx.timer.at(0, ...)` are fine. The order of the plugins that export it follows `PLUGINS_ORDER_SSL_CLIENT_HELLO`. A plugin that exports `client_hello` is not called through its `ssl_client_hello_default` method on the default server. Plugins can detect support with `require("bunkerweb.tlsdrop").CLIENT_HELLO_PLUGIN_HOOK == 1`. `hello.peer_trusted` is true when the socket peer matches the trusted networks of the PROXY protocol real IP, even when the address in the PROXY header equals the peer's own address; it is false when no trusted list is configured. `hello.ip` and `hello.trusted` are unchanged.
 
 A plugin that bans from the ClientHello can pass `{ if_absent = true }` as the last argument of `utils.add_ban`: the ban is written only when none exists for that address and scope, in the shared dictionary and in Redis, and an existing ban is never replaced or extended. The first result is then `"added"`, `"exists"` or `"error"` (followed by a message) instead of a boolean. Plugins can detect support with `utils.ADD_BAN_IF_ABSENT == 1`.
 
@@ -755,6 +755,29 @@ The flag fires on **every** exit `1`. If your job wants a render on a narrower c
 
 !!! warning "Unknown keys are refused"
     Job entries accept `name`, `file`, `every`, `reload`, `async` and `regenerate` and nothing else. A misspelled key (`"regenrate"`) makes the whole plugin fail validation and be ignored, with the offending key named in the logs — deliberately, so a typo cannot silently disable a flag.
+
+#### Sensitive job-cache entries {#sensitive-job-cache-entries}
+
+A job that caches a secret (a per-install key, a token, credentials) marks the entry as sensitive through its stored name:
+
+- The name is exactly `secret`, or ends with `.secret` (for example `token.secret`). The match is case-sensitive: `SECRET` and `token.SECRET` are ordinary names.
+- One trailing `.tgz` is ignored, so a directory cached with `cache_dir` is sensitive when its own name follows the rule: `state.secret` is stored as `folder:<path>/state.secret.tgz`. Only the last path component counts, `folder:<path>/secret/other.tgz` is an ordinary entry.
+
+Reading a sensitive entry is then restricted:
+
+- **API**: `GET /cache/{service}/{plugin}/{job}/{file}` returns `403` unless the caller authenticated with HTTP Basic as an API administrator or with the `API_TOKEN`. A Biscuit token is refused even when it was issued to an administrator. `GET /cache?with_data=true` omits `data` and `printable` for such entries and keeps the metadata (name, checksum, last update). `DELETE` is unchanged.
+- **Web UI**: viewing and downloading return `403` unless the user is a super administrator (the `admin` flag, not an assigned role). The cache page still lists the entry.
+
+The restriction applies to reading through the API and the Web UI. It does not encrypt the stored bytes, does not hide the name or the checksum, and does not change how the scheduler restores the file. Entries already named `secret` or `*.secret`, and the core entries that hold private keys or credentials under fixed names (certificate private keys, the Let's Encrypt credentials and archive, the upstream mTLS client keys, the CrowdSec configuration and the failover backup archive, which bundles the whole job cache), are restricted without any rename.
+
+To rely on the restriction, detect it, because an older core serves every entry to any API caller holding a `cache_read` Biscuit:
+
+```python
+try:
+    from common_utils import SENSITIVE_JOB_CACHE_SUPPORTED  # type: ignore
+except ImportError:
+    SENSITIVE_JOB_CACHE_SUPPORTED = False
+```
 
 ### Plugin page
 

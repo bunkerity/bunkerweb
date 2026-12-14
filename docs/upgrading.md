@@ -228,6 +228,74 @@
     and note the three new requirements it carries: a `bw-state=true` node label for the services
     that own volumes, `mode: global` on the `bunkerweb` service, and `mode: host` port publishing.
 
+!!! warning "HTTP Basic credentials on every API call now count against `API_RATE_LIMIT_AUTH`"
+
+    A request that carries HTTP Basic credentials is now charged against `API_RATE_LIMIT_AUTH` (default `10r/m`) on every route, in one budget per client, in addition to the route limit. A script that sends Basic credentials on every call is limited to `10r/m` instead of `100r/m` and starts to receive `429`.
+
+    Either raise `API_RATE_LIMIT_AUTH`, or call `POST /auth` once and send the returned Biscuit token as a `Bearer` token on the next calls. Requests that use the admin `API_TOKEN` are exempt, so the web UI, the Scheduler and the Worker are not affected. See [Rate limiting](api.md#rate-limiting).
+
+!!! warning "A login without \"Remember me\" ends with the browser"
+
+    The web UI session cookie of a login where "Remember me" is unticked (and `ALWAYS_REMEMBER` is `no`) no longer carries an expiry date: the browser drops it when it closes, and the user logs in again. The server-side lifetime (`SESSION_LIFETIME_HOURS`, `SESSION_ABSOLUTE_HOURS`) is unchanged. Sessions stored before the upgrade and PRO SSO logins keep their cookie. The session ID is also renewed once the TOTP code or the security key is accepted.
+
+!!! warning "Solved antibot challenges are asked once more, and whitelist verdicts are rebuilt"
+
+    A solved antibot challenge is now bound to the service, the provider and the verifier settings (JavaScript difficulty, or the credentials and URLs of the provider) that issued it. A session solved before the upgrade carries none of them, so every visitor solves the challenge once more. The same happens after you change one of those settings, or when a visitor presents the session to another service.
+
+    The whitelist and antibot ignore caches now key on the service name, the kind of check and the value separately. Verdicts cached before the upgrade are not reused: each client is matched against the lists once more.
+
+!!! warning "`WHITELIST_COUNTRY` denies when the country lookup fails"
+
+    With `WHITELIST_COUNTRY` set, a request whose country cannot be resolved (unreadable GeoIP database, unknown address) is now denied instead of passing the allowlist, and the answer is not cached. A service that only uses `BLACKLIST_COUNTRY` is unchanged. Check that the GeoIP databases load (see the [GeoIP](features.md#geoip) plugin) before you rely on an allowlist.
+
+!!! info "Other behaviour changes of the 1.7 line"
+
+    - `USE_LIMIT_REQ=no` is honoured when `USE_LIMIT_REQ_GLOBAL=yes`: the global default URL rules no longer limit a service that turned them off. Only the aggregate cap of `USE_LIMIT_REQ_GLOBAL` still applies.
+    - `COOKIE_AUTO_SECURE_FLAG` adds `Secure` to a cookie that only mentions "secure" in its name, value, `Path` or `Domain`, and no longer doubles an upper-case `SECURE` attribute.
+    - `LETS_ENCRYPT_PASSTHROUGH` exempts only an exact `/.well-known/acme-challenge/<token>` request without a query string. A request with a query string reaches the usual access checks.
+    - A save that was built from a stale view of the configuration answers `409` and saves nothing: the services routes of the API (`POST`, `PATCH`, `DELETE`, `convert`) retry three times first, and the web UI service form, bulk convert and bulk delete refuse the save. Reload the page or repeat the call. See [API](api.md#api-surface-capability-map).
+    - A service ID that shares a settings prefix with another one (`app` and `app_api`) is refused when it is created.
+    - Plugins uploaded in the web UI are now kept per administrator login. An archive left in the old shared upload folder is not picked up: upload it again. Opening `/plugins` no longer empties the pending uploads.
+    - A forced Let's Encrypt renewal keeps serving the current certificate until the new one is installed.
+    - In the all-in-one image, CrowdSec starts without AppSec when `CROWDSEC_APPSEC_URL` is empty or is not `http://127.0.0.1…` or `http://localhost…`. The packaged acquisition is parked as `/etc/crowdsec/acquis.d/appsec.yaml.bw-disabled` and restored when a local URL is set again.
+    - The local cache starts cold once after the upgrade: lua-resty-mlcache 2.8.0 names its shared memory keys differently, so the entries stored by the previous version are not found and are rebuilt on demand.
+
+!!! info "`BISCUIT_PUBLIC_KEY` and `BISCUIT_PRIVATE_KEY` are authoritative in the web UI too"
+
+    As in the API, a `BISCUIT_PUBLIC_KEY` and `BISCUIT_PRIVATE_KEY` pair in the environment replaces the key files stored by the web UI. Set both or neither: one alone, or two keys that do not match, stops the web UI with an error in its log. With neither set, the existing key files keep being used. To rotate the keys, set the new pair on the API and on the web UI and restart both. Every token signed with the previous key is then refused.
+
+    A `TOTP_ENCRYPTION_KEYS` value that is rejected (no key of 43 characters) is now reported in the web UI log. A two-factor secret that the current keys cannot read no longer blocks the recovery codes.
+
+!!! warning "Fedora 43 is no longer supported, and NGINX moves to 1.30.9"
+
+    BunkerWeb 1.7 ships no package for Fedora 43: its repositories do not provide NGINX 1.30.8 or later. Move to Fedora 44 before you upgrade. NGINX is 1.30.9 in the images and in the Linux packages of Debian, Ubuntu and RHEL, and 1.30.8 on Fedora 44, where the package requires the NGINX of Fedora's repositories. An upgrade from an earlier release therefore replaces NGINX and restarts it.
+
+    | BunkerWeb release | NGINX | NGINX on Fedora |
+    | ----------------- | ----- | --------------- |
+    | 1.6.17            | 1.30.6 | 1.30.5         |
+    | 1.6.18            | 1.30.7 | 1.30.6         |
+    | 1.6.19            | 1.30.8 | 1.30.7         |
+    | 1.6.20            | 1.30.9 | 1.30.8         |
+    | 1.7.0             | 1.30.9 | 1.30.8         |
+
+!!! warning "Linux packages: link checks and moved upgrade markers"
+
+    The service scripts and the package scripts no longer follow symbolic links in `/etc/bunkerweb`, `/var/tmp/bunkerweb`, `/var/run/bunkerweb` and `/var/log/bunkerweb`. A runtime directory can still be a link, but the link must be owned by root and point to a directory owned by `nginx`: any other link makes the service script refuse to start and name the link. `/var/tmp/bunkerweb/tmp.env` is now `nginx:nginx` with mode `660`.
+
+    During an upgrade, an env file or `db.sqlite3` that is a link is skipped in the snapshot, with a warning. The upgrade markers moved out of `/var/tmp` (`/var/tmp/bunkerweb_upgrade`, `/var/tmp/bunkerweb_enable_scheduler`) into the root-only `/var/backups/bunkerweb`, and leftovers in `/var/tmp` are removed and never read.
+
+!!! info "New default `DNS_RESOLVERS` for new Linux configurations"
+
+    When the package scripts and the installer write a configuration for the first time, `DNS_RESOLVERS` is now `86.54.11.100 86.54.11.200 1.1.1.1 1.0.0.1` (DNS4EU and Cloudflare) instead of `9.9.9.9 149.112.112.112 8.8.8.8 8.8.4.4` (Quad9 and Google). An existing `variables.env` keeps its value. The installer prompt lets you pick DNS4EU, Quad9, Cloudflare, Google or a custom list. The `127.0.0.11` default of the container images is unchanged.
+
+!!! info "Installer behaviour changes"
+
+    - A native upgrade installs the NGINX version the new package requires even when NGINX is held or versionlocked, checks that both packages download before it stops a service, and refuses a version older than the installed one.
+    - The installer no longer asks for a server IP. Pass `--server-ip` (an IPv4 address or a host name) to choose the address printed in the URLs; it is not read from the environment.
+    - A Docker install replaces a `TOTP_ENCRYPTION_KEYS` the web UI cannot use when it reruns on the same version. Users with two-factor authentication log in once with a recovery code and enroll again.
+    - The bundled `bw-db` of a Docker stack gets a healthcheck and `bw-scheduler` waits for it. The first rerun on a stack generated earlier recreates `bw-db` on its data volume.
+    - `.env.bak` keeps the previous `DATABASE_URI` and passwords: protect it or delete it after the upgrade.
+
 ### Switching an older AIO job broker {#aio-broker-upgrade}
 
 This applies to an **existing 1.7 AIO deployment**, not to a 1.6 installation, which had no Celery job queue. Earlier 1.7 images inferred the broker from `REDIS_*`. The default is now `redis://127.0.0.1:6380/0`, backed by a separate Redis with `noeviction` and AOF persistence in `/data/broker`. The WAF datastore keeps its own settings and files.
@@ -629,7 +697,7 @@ Before starting, stop or firewall anything that writes to the API directly. The 
             5. Package locks removal
                 * Temporarily removes `apt-mark hold` / `dnf versionlock` on `bunkerweb` and `nginx` so the targeted version can be installed.
             6. Upgrade execution
-                * Installs the new BunkerWeb package version. NGINX is reinstalled only when the target BunkerWeb pins a different version: 1.6.13 and 1.6.14 pin NGINX 1.30.4, and 1.6.15 and 1.6.16 pin 1.30.5, while 1.7.0 requires 1.30.6. Upgrading from any of those releases therefore bumps NGINX and restarts it.
+                * Installs the new BunkerWeb package version. NGINX is reinstalled only when the target BunkerWeb pins a different version: 1.6.13 and 1.6.14 pin NGINX 1.30.4, 1.6.15 and 1.6.16 pin 1.30.5, 1.6.17 pins 1.30.6, 1.6.18 pins 1.30.7 and 1.6.19 pins 1.30.8, while 1.7.0 requires 1.30.9 (1.30.8 on Fedora 44). Upgrading from any of those releases therefore bumps NGINX and restarts it.
                 * Re‑applies holds/versionlocks to freeze the upgraded versions.
             7. Finalization & status
                 * Displays systemd status for core services and next steps.
