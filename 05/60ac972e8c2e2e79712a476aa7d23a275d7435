@@ -1,0 +1,44 @@
+tests/unit/ui/test_pro_page_layout.py
+  s_85c7cb580be5e7::t_9589461d5e9c29 1-33
+src/ui/app/templates/pro.html
+  s_85c7cb580be5e7::t_145d7448beb467 37-57,59-94,96-102,104-105,110-114,116,118,123-126,134-140,143-162,164-193
+src/ui/app/static/css/overrides/pro.css
+  s_85c7cb580be5e7::t_b436c763e7a38f 116-149
+src/ui/app/routes/pro.py
+  s_ebd6159fe114ff::t_4e4bce892786be 63
+  s_1d2b04ed75795c::t_a22bcc0cec35c9 167
+  s_1d2b04ed75795c::t_c2c0ab257e9206 13,147,157,159-161
+  s_ebd6159fe114ff::t_a484972a09886f 10
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "0560ac972e8c2e2e79712a476aa7d23a275d7435",
+  "prompts": {},
+  "sessions": {
+    "s_1d2b04ed75795c": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1eda7-51ab-7522-af08-755b666f6907",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_85c7cb580be5e7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7d8e34c7-6454-4409-9487-a8971394dcf7",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_ebd6159fe114ff": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "532d6846-6247-4537-a767-90fc149b8681",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
