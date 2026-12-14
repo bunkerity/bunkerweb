@@ -100,6 +100,8 @@ local modules = {
     ["bunkerweb.clusterstore"] = {},
     ["bunkerweb.cachestore"] = { new = function() return { update = function() return true end } end },
     ["bunkerweb.logger"] = { new = function() return { log = function() end } end },
+    -- ngx.INFO is the string "INFO" in this harness, so the level that keeps INFO on is that same string.
+    ["ngx.errlog"] = { get_sys_filter_level = function() return "INFO" end },
     ["bunkerweb.datastore"] = {
         new = function()
             return {
@@ -249,6 +251,9 @@ def render_server_conf(**settings) -> str:
         "USE_REVERSE_PROXY": "no",
         "LETS_ENCRYPT_PASSTHROUGH": "no",
         "REVERSE_PROXY_CUSTOM_HOST": "",
+        "CLIENT_BODY_TIMEOUT": "10s",
+        "CLIENT_HEADER_TIMEOUT": "10s",
+        "global_config": {"CLIENT_BODY_TIMEOUT": "10s", "CLIENT_HEADER_TIMEOUT": "10s"},
         "all": {"HTTP_PORT": "8080"},
     }
     context.update(settings)
