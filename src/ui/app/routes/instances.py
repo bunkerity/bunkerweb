@@ -46,7 +46,7 @@ ACTIONS = {
 @login_required
 def instances_page():
     try:
-        instances_list = BW_INSTANCES_UTILS.get_instances()
+        instances_list = BW_INSTANCES_UTILS.get_instances(with_reload_errors=True)
     except (ApiClientError, ApiUnavailableError):
         flash(translated("instances.flash.could_not_fetch_instances_api") or "Could not fetch instances from the API.", "error")
         instances_list = []

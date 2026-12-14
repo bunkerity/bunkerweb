@@ -15,6 +15,32 @@
     <link rel="stylesheet"
           href="{{ url_for('static', filename=rtl_sheet('libs/datatables/datatables.min.css')) }}"
           nonce="{{ style_nonce }}" />
+    {# Fleet cards: a headline, one stacked bar and its key. Logical properties keep the RTL
+       locales right without the generated RTL sheets. #}
+    <style nonce="{{ style_nonce }}">
+        .inst-fleet-head { display: flex; align-items: baseline; gap: 0.625rem; margin-bottom: 0.875rem; }
+        .inst-fleet-val { color: var(--bs-primary); font-size: 2.125rem; letter-spacing: 0.02em; line-height: 1; font-variant-numeric: tabular-nums; }
+        .inst-fleet-lbl { color: var(--bw-fg-3, var(--bs-secondary-color)); font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
+        .inst-fleet-bar { display: flex; gap: 2px; height: 16px; overflow: hidden; border-radius: 8px; background: var(--bs-tertiary-bg); }
+        .inst-fleet-bar > i { min-width: 3px; }
+        .inst-fleet-key { display: flex; flex-wrap: wrap; gap: 0.625rem 2.125rem; list-style: none; margin: 1.125rem 0 0; padding: 0; }
+        .inst-fleet-key li { display: flex; align-items: center; gap: 0.5rem; font-size: 0.8125rem; min-width: 0; }
+        .inst-fleet-key .bx { color: var(--bw-fg-3, var(--bs-secondary-color)); }
+        .inst-fleet-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; }
+        .inst-fleet-k { color: var(--bw-fg-1, var(--bs-body-color)); white-space: nowrap; }
+        .inst-fleet-v { color: var(--bw-fg-2, var(--bs-secondary-color)); font-family: var(--bs-font-monospace); font-size: 0.78rem; margin-inline-start: 2px; }
+        .inst-fleet .is-seen-lt30 { background: var(--bs-success); }
+        .inst-fleet .is-seen-lt5m { background: var(--bw-donut-4, #86c53a); }
+        .inst-fleet .is-seen-lt1h { background: var(--bs-warning); }
+        .inst-fleet .is-seen-gt1h { background: var(--bs-danger); }
+        .inst-fleet .is-seen-never { background: var(--bw-donut-10, #9aa3ab); }
+        .inst-fleet .is-type-container { background: var(--bw-donut-9, #2f6e99); }
+        .inst-fleet .is-type-pod { background: var(--bw-donut-3, #ffab00); }
+        .inst-fleet .is-type-static { background: var(--bw-donut-5, #2eac68); }
+        [data-bs-theme="dark"] .inst-fleet-val { color: var(--bw-fg-1, var(--bs-body-color)); }
+        [data-bs-theme="dark"] .inst-fleet .is-type-container { background: #7fb3d5; }
+        @media (max-width: 600px) { .inst-fleet-key { gap: 0.5rem 1.25rem; } }
+    </style>
 {% endblock %}
 {% block content %}
     <!-- Content -->
@@ -56,6 +82,55 @@
             {{ tile(title="Loading", value=ns.loading_instances, title_i18n="instances.loading", color="warning", icon="bxs-hourglass") }}
         </div>
     </div>
+    {# Fleet: time since each instance last reported, and how each one runs. Counted by the route
+       (`fleet_summary`); one stacked bar per card, its legend gives every count. No resource
+       usage card: no API reports per-instance CPU or memory. #}
+    {% if fleet and fleet.total %}
+        {% set type_icons = {"container": "bxl-docker", "pod": "bxl-kubernetes", "static": "bx-microchip"} %}
+        {% set type_counts = dict(fleet.types) %}
+        <div class="row g-3 mb-4 inst-fleet" id="instances-fleet">
+            <div class="col-12">
+                {% call card(title="Last seen", title_key="instances.fleet.last_seen.title", subtitle="Time since each instance last reported", subtitle_key="instances.fleet.last_seen.subtitle", icon="bx-time-five", classes="h-100") %}
+                    <div class="inst-fleet-head">
+                        <span class="inst-fleet-val don-jose">{{ fleet.seen[0][1] }}</span>
+                        <span class="inst-fleet-lbl">{{ _("instances.fleet.last_seen.within", total=fleet.total) }}</span>
+                    </div>
+                    <div class="inst-fleet-bar"
+                         role="img"
+                         aria-label="{% for id, count in fleet.seen if count %}{{ _('instances.fleet.seen.' ~ id) }}: {{ count }}{% if not loop.last %}, {% endif %}{% endfor %}">
+                        {% for id, count in fleet.seen if count %}<i class="is-seen-{{ id }}" style="flex-grow: {{ count }}"></i>{% endfor %}
+                    </div>
+                    <ul class="inst-fleet-key">
+                        {% for id, count in fleet.seen if count or id != "never" %}
+                            <li>
+                                <span class="inst-fleet-dot is-seen-{{ id }}" aria-hidden="true"></span><span class="inst-fleet-k">{{ _("instances.fleet.seen." ~ id) }}</span><span class="inst-fleet-v">{{ count }}</span>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% endcall %}
+            </div>
+            <div class="col-12">
+                {% call card(title="Integration types", title_key="instances.fleet.types.title", subtitle="How each instance is deployed", subtitle_key="instances.fleet.types.subtitle", icon="bx-layer", classes="h-100") %}
+                    <div class="inst-fleet-head">
+                        <span class="inst-fleet-val don-jose">{{ ((type_counts[fleet.top_type] / fleet.total) * 100) | round | int }}%</span>
+                        <span class="inst-fleet-lbl">{{ _("instance.type." ~ fleet.top_type) }}</span>
+                    </div>
+                    <div class="inst-fleet-bar"
+                         role="img"
+                         aria-label="{% for type, count in fleet.types if count %}{{ _('instance.type.' ~ type) }}: {{ count }}{% if not loop.last %}, {% endif %}{% endfor %}">
+                        {% for type, count in fleet.types if count %}<i class="is-type-{{ type }}" style="flex-grow: {{ count }}"></i>{% endfor %}
+                    </div>
+                    <ul class="inst-fleet-key">
+                        {% for type, count in fleet.types %}
+                            <li>
+                                <span class="inst-fleet-dot is-type-{{ type }}" aria-hidden="true"></span><i class="bx {{ type_icons[type] }}" aria-hidden="true"></i><span class="inst-fleet-k">{{ _("instance.type." ~ type) }}</span><span class="inst-fleet-v">{{ count }}</span>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% endcall %}
+            </div>
+        </div>
+    {% endif %}
     <div class="modal fade"
          id="loadingModal"
          data-bs-backdrop="static"
@@ -117,6 +192,11 @@
                         data-bs-placement="bottom"
                         data-bs-original-title="{{ _("tooltip.table.instances.last_seen") }}">
                         <span>{{ _("table.header.last_seen") }}</span>
+                    </th>
+                    <th data-bs-toggle="tooltip"
+                        data-bs-placement="bottom"
+                        data-bs-original-title="{{ _("tooltip.table.instances.last_reload_error") }}">
+                        <span>{{ _("table.header.last_reload_error") }}</span>
                     </th>
                     <th class="actions-col"
                         data-bs-toggle="tooltip"
@@ -180,6 +260,12 @@
                         </td>
                         <td class="instance-creation-date">{{ instance.creation_date | to_iso }}</td>
                         <td class="instance-last-seen-date">{{ instance.last_seen | to_iso }}</td>
+                        <td id="last-reload-error-{{ instance.hostname }}"
+                            class="instance-last-reload-error">
+                            {% if instance.last_reload_error %}
+                                {% for line in instance.last_reload_error.split("\n") if line.strip() %}<div>{{ line }}</div>{% endfor %}
+                            {% endif %}
+                        </td>
                         <td class="actions-col">
                             <div class="row-actions">
                                 {% set can_delete_instance = is_ui_api_method(instance['method']) %}
