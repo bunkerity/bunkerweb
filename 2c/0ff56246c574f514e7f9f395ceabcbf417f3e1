@@ -1,0 +1,45 @@
+docs/es/advanced.md
+  s_076da75efb39d3::t_f91ec6e1653897 3108-3228
+  s_42203c506c992f::t_de2c915f467611 1651-1654
+  s_42203c506c992f::t_885a278b9a9ffe 3229
+docs/advanced.md
+  s_076da75efb39d3::t_f91ec6e1653897 3121-3243
+  s_42203c506c992f::t_de2c915f467611 1654-1657
+  s_42203c506c992f::t_49cb386d2c5c4e 3244
+docs/fr/advanced.md
+  s_42203c506c992f::t_de2c915f467611 1650-1653
+  s_076da75efb39d3::t_f91ec6e1653897 3107-3227
+  s_42203c506c992f::t_e93829197d27b7 3228
+docs/zh/advanced.md
+  s_42203c506c992f::t_de2c915f467611 1649-1652
+  s_076da75efb39d3::t_f91ec6e1653897 3105-3225
+  s_42203c506c992f::t_a20322567a23fd 3226
+docs/de/advanced.md
+  s_42203c506c992f::t_de2c915f467611 1651-1654
+  s_076da75efb39d3::t_f91ec6e1653897 3108-3228
+  s_42203c506c992f::t_a1bf28caf44695 3229
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "2c0ff56246c574f514e7f9f395ceabcbf417f3e1",
+  "prompts": {},
+  "sessions": {
+    "s_076da75efb39d3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "78943652-54fe-458e-b4d9-a47e5acb86fc",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_42203c506c992f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9bd6a7b9-6078-48f2-a009-42667e2f318e",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
