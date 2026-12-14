@@ -1,0 +1,49 @@
+src/common/core/reverseproxy/README.de.md
+  s_aa144993ceec13::t_2de687a27be0ea 75,88-115,327-328
+  s_aa144993ceec13::t_7c717a68a3d312 329
+src/common/core/reverseproxy/plugin.json
+  s_aa144993ceec13::t_2de687a27be0ea 70
+tests/unit/gen/test_reverse_proxy_pass_request_body.py
+  s_aa144993ceec13::t_c9d673dcc55693 1-57
+tests/unit/gen/test_reverse_proxy_cache_buffering_warning.py
+  s_aa144993ceec13::t_c9d673dcc55693 1-127
+src/common/core/reverseproxy/README.es.md
+  s_aa144993ceec13::t_2de687a27be0ea 75,88-115,327-328
+  s_aa144993ceec13::t_7b50ec202f618d 329
+src/common/core/reverseproxy/README.zh.md
+  s_aa144993ceec13::t_2de687a27be0ea 75,88-115,327-328
+  s_aa144993ceec13::t_7c1025f5ccaa58 329
+src/common/core/reverseproxy/README.md
+  s_aa144993ceec13::t_2de687a27be0ea 75,88-115,327-328
+  s_aa144993ceec13::t_06c19ad654328d 329
+src/common/core/reverseproxy/confs/server-http/reverse-proxy.conf
+  s_aa144993ceec13::t_63d3fed682102a 259-261
+  s_324fde95af6859::t_03ed9b9f4b5045 103-105
+src/common/core/reverseproxy/README.fr.md
+  s_aa144993ceec13::t_2de687a27be0ea 75,88-115,327-328
+  s_aa144993ceec13::t_01c7a23ea692fb 329
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "8e3a65f228892fee53e18af560a3fce7c5baed6c",
+  "prompts": {},
+  "sessions": {
+    "s_324fde95af6859": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c6dc040c-67a7-4fa8-87cf-e57cce983c5e",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_aa144993ceec13": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1eaa4-584f-7d41-8099-c6c7b1cf263e",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
