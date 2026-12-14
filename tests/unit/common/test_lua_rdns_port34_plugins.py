@@ -130,7 +130,7 @@ end
 function cached_ip_verdicts()
     local found = {}
     for key, value in pairs(CACHE) do
-        if key:find("ip1.2.3.4", 1, true) then found[#found + 1] = value end
+        if key:find("ip1.2.3.4", 1, true) or key:find("ip/1.2.3.4", 1, true) then found[#found + 1] = value end
     end
     return found
 end

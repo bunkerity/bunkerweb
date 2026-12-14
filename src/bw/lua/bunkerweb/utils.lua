@@ -994,9 +994,9 @@ utils.is_ip_whitelisted = function(ip, server_name, opts)
 		local cache = require("bunkerweb.cachestore"):new(false)
 		local ok_cache, cached
 		if local_only then
-			ok_cache, cached = cache:get_local_nolock("plugin_whitelist_" .. name .. "ip" .. ip)
+			ok_cache, cached = cache:get_local_nolock("plugin_whitelist:" .. name .. "/ip/" .. ip)
 		else
-			ok_cache, cached = cache:get("plugin_whitelist_" .. name .. "ip" .. ip)
+			ok_cache, cached = cache:get("plugin_whitelist:" .. name .. "/ip/" .. ip)
 		end
 		if not ok_cache then
 			return nil, "can't check whitelist cache : " .. cached
@@ -1558,8 +1558,14 @@ utils.get_session = function(ctx)
 					session:clear_request_cookie()
 					local ok
 					ok, err = session:destroy()
+					-- The cookie is cleared and the session closed even when the revocation write fails
+					-- (lua-resty-session 4.5.0 returns that error, 4.3.0 swallowed it): carry on with a new session.
 					if not ok then
-						return nil, err
+						if err and err:find("unable to mark session revoked", 1, true) then
+							logger:log(WARN, "can't revoke the destroyed session : " .. err)
+						else
+							return nil, err
+						end
 					end
 					return utils.get_session(ctx)
 				end
