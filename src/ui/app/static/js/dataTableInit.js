@@ -1,5 +1,107 @@
 // dataTableInit.js
 
+// Every list table offers the same page sizes; the footer reads "1–10 of N · [10] per page".
+const BW_TABLE_PAGE_SIZES = [10, 25, 50, 100, 500, 1000];
+
+// Row actions beyond the first two go into a "⋯" menu (components/row-actions.js). Loaded from here
+// so every DataTables page gets it without a script tag of its own; the page CSP allows a script a
+// nonce'd script adds ('strict-dynamic').
+(function bwLoadRowActions() {
+  const self = document.currentScript;
+  if (!self || !self.src || window.bwRowActions) return;
+  const script = document.createElement("script");
+  script.src = self.src.replace(
+    /dataTableInit\.js(?=\?|#|$)/,
+    "components/row-actions.js",
+  );
+  if (script.src === self.src) return;
+  if (self.nonce) script.nonce = self.nonce;
+  document.head.append(script);
+})();
+
+const BW_FOOTER_FEATURES = ["info", "pageLength", "paging"];
+
+// Remove the footer features from one DataTables layout slot, whatever form the page wrote it in
+// (feature name, array of names / objects, or an object of features). Returns what is left.
+function bwStripFooterFeatures(slot) {
+  if (slot === null || slot === undefined) return slot;
+  if (typeof slot === "string")
+    return BW_FOOTER_FEATURES.includes(slot) ? null : slot;
+  if (Array.isArray(slot)) {
+    const rest = slot
+      .map((item) => bwStripFooterFeatures(item))
+      .filter((item) => item !== null && item !== undefined);
+    return rest.length ? rest : null;
+  }
+  if (typeof slot === "object") {
+    const rest = { ...slot };
+    BW_FOOTER_FEATURES.forEach((feature) => delete rest[feature]);
+    return Object.keys(rest).length ? rest : null;
+  }
+  return slot;
+}
+
+function bwSlotHasFeature(slot, features) {
+  if (!slot) return false;
+  if (typeof slot === "string") return features.includes(slot);
+  if (Array.isArray(slot))
+    return slot.some((item) => bwSlotHasFeature(item, features));
+  if (typeof slot === "object")
+    return features.some((feature) => Boolean(slot[feature]));
+  return false;
+}
+
+/**
+ * Shared table chrome, applied to the page's own `layout` before DataTables reads it:
+ * - footer: the range and the page size on the left, the pager (First / Last) on the right, on every
+ *   list table, whatever the page asked for (pages used to drop the pager under 11 rows);
+ * - toolbar split: search and Filters on the left, the page's buttons on the right.
+ * A table without any footer feature (a bare data grid) is left alone.
+ * @returns {{footer: boolean, split: boolean}} what was applied.
+ */
+function bwNormalizeTableLayout(options) {
+  const layout = options && options.layout;
+  const applied = { footer: false, split: false };
+  if (!layout || typeof layout !== "object") return applied;
+
+  const slots = Object.keys(layout);
+  if (slots.some((key) => bwSlotHasFeature(layout[key], BW_FOOTER_FEATURES))) {
+    slots.forEach((key) => {
+      const rest = bwStripFooterFeatures(layout[key]);
+      if (rest === null) delete layout[key];
+      else layout[key] = rest;
+    });
+    const merge = (base, rest) =>
+      rest && typeof rest === "object" && !Array.isArray(rest)
+        ? { ...base, ...rest }
+        : base;
+    layout.bottomStart = merge(
+      { info: true, pageLength: { menu: BW_TABLE_PAGE_SIZES } },
+      layout.bottomStart,
+    );
+    layout.bottomEnd = merge(
+      { paging: { buttons: 5, firstLast: true, boundaryNumbers: false } },
+      layout.bottomEnd,
+    );
+    if (
+      options.pageLength !== undefined &&
+      !BW_TABLE_PAGE_SIZES.includes(Number(options.pageLength))
+    )
+      options.pageLength = BW_TABLE_PAGE_SIZES[0];
+    applied.footer = true;
+  }
+
+  const findsIn = (slot) => bwSlotHasFeature(slot, ["search"]);
+  if (findsIn(layout.topEnd) && !findsIn(layout.topStart)) {
+    const start = layout.topStart;
+    layout.topStart = layout.topEnd;
+    if (start === undefined || start === null) delete layout.topEnd;
+    else layout.topEnd = start;
+    applied.split = true;
+  }
+  return applied;
+}
+
 function collectDataTableSearchPaneEntries(requestData) {
   if (!requestData || typeof requestData !== "object") return [];
 
@@ -288,6 +390,8 @@ function initializeDataTable(config) {
     }
   }
 
+  const tableChrome = bwNormalizeTableLayout(safeDataTableOptions);
+
   if (safeDataTableOptions.infoCallback === undefined) {
     safeDataTableOptions.infoCallback = function (
       settings,
@@ -302,15 +406,13 @@ function initializeDataTable(config) {
           `No ${entityName} available`,
         );
       }
-      return t(
-        `datatable.info_${entityName}`,
-        `Showing ${start} to ${end} of ${total} entries`,
-        {
-          start: start,
-          end: end,
-          total: total,
-        },
-      );
+      // "1–10 of 14": numbers only, so the markup is safe to interpolate unescaped.
+      const n = (value) => Number(value).toLocaleString();
+      return t("table_system.range_info", "{{range}} of {{total}}", {
+        range: `<strong>${n(start)}–${n(end)}</strong>`,
+        total: `<strong>${n(total)}</strong>`,
+        interpolation: { escapeValue: false },
+      });
     };
   }
 
@@ -323,6 +425,11 @@ function initializeDataTable(config) {
   safeDataTableOptions.stateLoadParams = function (settings, data) {
     if (data.length === -1) {
       data.length = 100;
+    } else if (
+      tableChrome.footer &&
+      !BW_TABLE_PAGE_SIZES.includes(Number(data.length))
+    ) {
+      data.length = BW_TABLE_PAGE_SIZES[0];
     }
     if (typeof existingStateLoadParams === "function") {
       existingStateLoadParams.call(this, settings, data);
@@ -333,6 +440,29 @@ function initializeDataTable(config) {
   const dataTable = new DataTable(tableSelector, safeDataTableOptions);
   const tableContainer = dataTable.table().container();
   tableContainer.classList.add("bw-data-table");
+  if (tableChrome.split) {
+    tableContainer.classList.add("bw-tl-split");
+    // The page's buttons read right to left from the edge (Actions · Export · Columns), so the
+    // Tab order follows what is seen. Only the DOM order changes: the Buttons API keeps its nodes.
+    $(tableContainer)
+      .find(".dt-layout-end .dt-buttons")
+      .each(function () {
+        Array.from(this.children)
+          .reverse()
+          .forEach((child) => this.appendChild(child));
+      });
+  }
+  if (tableChrome.footer) {
+    tableContainer.classList.add("bw-tp");
+    // One page: the pager stays, disabled and neutral. Up to three pages: no First / Last.
+    const syncPager = () => {
+      const { pages } = dataTable.page.info();
+      tableContainer.classList.toggle("bw-tp-single", pages <= 1);
+      tableContainer.classList.toggle("bw-tp-few", pages <= 3);
+    };
+    dataTable.on("draw.dt", syncPager);
+    syncPager();
+  }
   const tableNode = dataTable.table().node();
   if (!tableNode.parentElement.classList.contains("bw-table-scroll")) {
     $(tableNode).wrap('<div class="bw-table-scroll"></div>');
@@ -1266,10 +1396,21 @@ function configureI18n(t, entityName) {
       `datatable.info_filtered_${entityName}`,
       "(_MAX_ total entries)",
     ),
-    lengthMenu: translate(
-      `datatable.length_menu_${entityName}`,
-      "Display _MENU_ entries",
-    ),
+    lengthMenu: translate("table_system.per_page", "_MENU_ per page"),
+    paginate: {
+      first: '<i class="bx bx-chevrons-left" aria-hidden="true"></i>',
+      previous: '<i class="bx bx-chevron-left" aria-hidden="true"></i>',
+      next: '<i class="bx bx-chevron-right" aria-hidden="true"></i>',
+      last: '<i class="bx bx-chevrons-right" aria-hidden="true"></i>',
+    },
+    aria: {
+      paginate: {
+        first: translate("table_system.first_page", "First page"),
+        previous: translate("table_system.previous_page", "Previous page"),
+        next: translate("table_system.next_page", "Next page"),
+        last: translate("table_system.last_page", "Last page"),
+      },
+    },
     zeroRecords: translate(
       `datatable.zero_records_${entityName}`,
       `No matching ${entityName} found`,
@@ -1283,10 +1424,8 @@ function configureI18n(t, entityName) {
           `datatable.select_rows_${entityName}_plural`,
           "Selected %d entries",
         ),
-        0: translate(
-          `datatable.select_rows_${entityName}_0`,
-          "No entries selected",
-        ),
+        // Nothing selected: the footer shows the range only.
+        0: "",
         1: translate(
           `datatable.select_rows_${entityName}_1`,
           "Selected 1 entry",

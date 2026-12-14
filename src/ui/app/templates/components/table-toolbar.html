@@ -75,8 +75,8 @@
     {%- if number is not none %}
     <input type="hidden" id="{{ number_id or id ~ '_number' }}" value="{{ number }}" />
     {%- endif %}
-    <textarea type="hidden" id="columns_preferences_defaults" class="visually-hidden">{{ columns_preferences_defaults[id] | tojson }}</textarea>
-    <textarea type="hidden" id="columns_preferences" class="visually-hidden">{{ columns_preferences | tojson }}</textarea>
+    <textarea type="hidden" id="columns_preferences_defaults" hidden readonly>{{ columns_preferences_defaults[id] | tojson }}</textarea>
+    <textarea type="hidden" id="columns_preferences" hidden readonly>{{ columns_preferences | tojson }}</textarea>
     <input type="hidden" id="csrf_token" name="csrf_token" value="{{ csrf_token() }}" />
     <p id="{{ id }}-waiting"
        class="text-center position-relative w-100 p-2 text-primary rounded-3 fw-bold"

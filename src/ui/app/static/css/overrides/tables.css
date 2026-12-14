@@ -1,0 +1,285 @@
+/* Shared list-table chrome (DataTables pages): footer, toolbar layout, row "⋯" menu.
+   Design source: ui_kits/admin table-pager.js, toolbar-layout.js, row-actions.js and their app.css
+   rules. dataTableInit.js sets the classes read here: .bw-tp (footer normalised), .bw-tp-single
+   (one page), .bw-tp-few (three pages or fewer), .bw-tl-split (search left, actions right). */
+
+/* ---------- Footer: "1–10 of 14 · [10] per page" left, pager right ---------- */
+.bw-data-table.bw-tp > .row:has(.dt-paging) {
+  align-items: center;
+  border-top: 1px solid var(--bw-border);
+  color: var(--bw-fg-2);
+  column-gap: 1rem;
+  font-size: 0.8125rem;
+  margin: 0 !important;
+  padding: 0.625rem 0.25rem 0;
+  row-gap: 0.625rem;
+}
+
+.bw-data-table.bw-tp > .row:has(.dt-paging) > .dt-layout-start {
+  align-items: center;
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0.5rem;
+  white-space: nowrap;
+}
+
+.bw-data-table.bw-tp .dt-info {
+  font-variant-numeric: tabular-nums;
+  padding: 0 !important;
+  white-space: nowrap;
+}
+
+.bw-data-table.bw-tp .dt-info strong {
+  color: var(--bs-primary);
+  font-weight: 700;
+}
+
+/* DataTables Select appends "N rows selected"; keep it, quieter. */
+.bw-data-table.bw-tp .dt-info .select-info,
+.bw-data-table.bw-tp .dt-info .select-item {
+  color: var(--bw-fg-3);
+  margin-inline-start: 0.5rem;
+}
+
+.bw-data-table.bw-tp .dt-info + .dt-length::before {
+  color: var(--bw-fg-3);
+  content: "·";
+  margin-inline-end: 0.5rem;
+}
+
+.bw-data-table.bw-tp .dt-length {
+  align-items: center;
+  display: inline-flex;
+  gap: 0.375rem;
+  white-space: nowrap;
+}
+
+.bw-data-table.bw-tp .dt-length label {
+  color: var(--bw-fg-2);
+  font-size: inherit;
+  margin: 0;
+}
+
+.bw-data-table.bw-tp .dt-length select {
+  background-position: right 0.375rem center;
+  border-color: var(--bw-border);
+  border-radius: 0.375rem;
+  font-size: 0.8125rem;
+  height: 1.75rem;
+  line-height: 1.5;
+  min-height: 1.75rem;
+  padding: 0 1.5rem 0 0.5rem;
+  width: auto;
+}
+
+.bw-data-table.bw-tp .dt-paging .pagination {
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0;
+}
+
+.bw-data-table.bw-tp .dt-paging .page-link {
+  align-items: center;
+  background: var(--bw-bg-card);
+  border: 1px solid var(--bw-border);
+  border-radius: 0.375rem !important;
+  color: var(--bw-fg-1);
+  display: inline-flex;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  height: 1.875rem;
+  justify-content: center;
+  line-height: 1;
+  margin: 0 !important;
+  min-width: 1.875rem;
+  padding: 0 0.5rem;
+}
+
+.bw-data-table.bw-tp .dt-paging .page-link .bx {
+  font-size: 1.125rem;
+}
+
+.bw-data-table.bw-tp
+  .dt-paging
+  .page-item:not(.disabled):not(.active)
+  .page-link:hover {
+  border-color: var(--bs-primary);
+  color: var(--bs-primary);
+}
+
+.bw-data-table.bw-tp .dt-paging .page-item.active .page-link {
+  background: var(--bs-primary);
+  border-color: var(--bs-primary);
+  color: #fff;
+}
+
+.bw-data-table.bw-tp .dt-paging .page-item.disabled .page-link {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+/* One page: the current page reads as a plain, neutral number. */
+.bw-data-table.bw-tp-single .dt-paging .page-item.active .page-link {
+  background: var(--bw-bg-card);
+  border-color: var(--bw-border);
+  color: var(--bw-fg-2);
+}
+
+/* First / Last only when there are more than three pages. */
+.bw-data-table.bw-tp-few .dt-paging .page-item:has(> .page-link.first),
+.bw-data-table.bw-tp-few .dt-paging .page-item:has(> .page-link.last) {
+  display: none;
+}
+
+[data-bs-theme="dark"] .bw-data-table.bw-tp .dt-paging .page-link {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+[data-bs-theme="dark"]
+  .bw-data-table.bw-tp
+  .dt-paging
+  .page-item.active
+  .page-link {
+  background: var(--bs-primary);
+  border-color: var(--bs-primary);
+  color: var(--bw-dark-surface, #0c283a);
+}
+
+[data-bs-theme="dark"]
+  .bw-data-table.bw-tp-single
+  .dt-paging
+  .page-item.active
+  .page-link {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: var(--bw-border);
+  color: var(--bw-fg-2);
+}
+
+@media (max-width: 640px) {
+  .bw-data-table.bw-tp > .row:has(.dt-paging) {
+    justify-content: center !important;
+  }
+
+  .bw-data-table.bw-tp > .row:has(.dt-paging) > .dt-layout-cell {
+    justify-content: center;
+    margin: 0 !important;
+  }
+}
+
+/* ---------- Toolbar split: search and Filters left, the page's actions right ---------- */
+.bw-data-table.bw-tl-split > .row > .dt-layout-start .search-mini {
+  border-inline-start: 0;
+  padding-inline-start: 0;
+}
+
+.bw-data-table.bw-tl-split > .row > .dt-layout-start + .dt-layout-end {
+  margin-inline-start: auto !important;
+}
+
+.bw-data-table.bw-tl-split > .row > .dt-layout-start,
+.bw-data-table.bw-tl-split > .row > .dt-layout-start .dt-buttons {
+  align-items: center;
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0.4rem;
+}
+
+/* Bootstrap's .btn-group stretches its buttons (flex: 1 1 auto): every toolbar button keeps the
+   width of its content, so an icon-only button on a phone is a square, not a bar. */
+.bw-data-table > .row .dt-buttons,
+.bw-data-table > .row .dt-buttons > .btn,
+.bw-data-table > .row .dt-buttons > .btn-group,
+.bw-data-table > .row .dt-buttons > .btn-group > .btn {
+  flex: 0 0 auto;
+}
+
+/* A theme rule gives the last button of a group a transparent end border: each toolbar button is a
+   bordered box of its own here. */
+.bw-data-table.dt-container
+  > .row
+  > .dt-layout-cell
+  .dt-buttons.btn-group
+  .btn.btn-sm.btn-minor {
+  border-left-color: var(--bw-border) !important;
+  border-right-color: var(--bw-border) !important;
+}
+
+.bw-data-table.dt-container
+  > .row
+  > .dt-layout-cell
+  .dt-buttons.btn-group
+  .btn.btn-sm.btn-minor:hover:not(.disabled) {
+  border-left-color: var(--bw-fg-2) !important;
+  border-right-color: var(--bw-fg-2) !important;
+}
+
+/* DataTables' own sheet makes the button group full width on phones. */
+.bw-data-table > .row .dt-buttons {
+  width: auto !important;
+}
+
+/* Mobile: the search narrows so the Filters button stays on its line. */
+@media (max-width: 600px) {
+  .bw-data-table.bw-tl-split > .row > .dt-layout-end {
+    display: flex;
+    justify-content: flex-start;
+  }
+
+  .bw-data-table.bw-tl-split > .row > .dt-layout-start {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  .bw-data-table.bw-tl-split > .row > .dt-layout-start .search-mini {
+    flex: 1 1 5rem;
+    min-width: 0;
+  }
+
+  .bw-data-table.bw-tl-split > .row > .dt-layout-start .search-mini input {
+    max-width: none;
+    min-width: 0;
+    width: 100%;
+  }
+
+  .bw-data-table.bw-tl-split > .row > .dt-layout-start + .dt-layout-end {
+    margin-inline-start: 0 !important;
+  }
+}
+
+/* ---------- Row actions: two buttons and a "⋯" menu (components/row-actions.js) ---------- */
+.row-actions [data-ra-hidden] {
+  display: none !important;
+}
+
+.row-actions > .bw-ra-more {
+  display: inline-flex;
+}
+
+.bw-ra-menu {
+  font-size: 0.8125rem;
+  min-width: 12rem;
+}
+
+.bw-ra-menu .dropdown-item {
+  align-items: center;
+  display: flex;
+  white-space: nowrap;
+}
+
+.bw-ra-menu .dropdown-item .bx {
+  color: var(--bw-fg-3);
+  font-size: 1.05rem;
+}
+
+.bw-ra-menu .dropdown-item.text-danger .bx {
+  color: inherit;
+}
+
+.bw-ra-menu .dropdown-item:disabled {
+  opacity: 0.55;
+}
+
+/* No "…" gaps: the numbers around the current page, First / Last reach the ends. */
+.bw-data-table.bw-tp .dt-paging .page-item:has(> .ellipsis) {
+  display: none;
+}
