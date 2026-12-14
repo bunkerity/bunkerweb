@@ -34,131 +34,96 @@
     {% set is_overlapped = pro_status == "active" and pro_overlapped %}
     {% set is_expired = pro_status == "expired" %}
     {% set is_suspended = pro_status == "suspended" %}
-    <div class="row g-3">
-        <div class="col-12 col-xl-4">
-            {% call card(classes="p-4 position-relative h-100") %}
-                <img class="position-absolute top-0 end-0 m-3"
-                     src="{{ pro_diamond_url if is_pro_version else url_for('static', filename='img/diamond-blue.svg') }}"
-                     alt="Pro plugin"
-                     width="24px" />
-                <div class="card-header p-2">
-                    <div class="card-title">
-                        <h5 class="me-2 text-primary shine don-jose mb-0"
-                           >{{ _("pro.status.title") }}</h5>
-                    </div>
-                </div>
-                <div class="card-body position-relative">
-                    <div class="d-flex align-items-center justify-content-center h-100">
-                        <div class="text-center text-primary">
-                            <h4 class="mt-0 mb-2 fw-semibold{% if is_pro_version %} text-primary shine courier-prime{% endif %}">
-                                {% if is_pro_version %}
-                                    <span>{{ _("pro.status.pro_version") }}</span>
-                                {% else %}
-                                    {% if is_overlapped %}
-                                        <span>{{ _("pro.status.pro_version") }}</span> / {{ badge(text="OVERLAPPED", i18n_key="pro.status.overlapped", variant="danger") }}
-                                    {% elif pro_status == "expired" %}
-                                        <span>{{ _("pro.status.pro_version") }}</span> / {{ badge(text="EXPIRED", i18n_key="pro.status.expired", variant="warning") }}
-                                    {% elif pro_status == "suspended" %}
-                                        <span>{{ _("pro.status.pro_version") }}</span> / {{ badge(text="SUSPENDED", i18n_key="pro.status.suspended", variant="danger") }}
-                                    {% elif license_key_state == "invalid" %}
-                                        <span>{{ _("pro.status.free_version") }}</span> / {{ badge(text="INVALID KEY", i18n_key="pro.status.invalid", variant="danger") }}
-                                    {% else %}
-                                        <span>{{ _("pro.status.free_version") }}</span>
-                                    {% endif %}
-                                {% endif %}
-                            </h4>
-                            {# What the last license check said about the STORED key (routes/pro.py), so a
-                               rejected key is not shown as a plain "FREE" (M34). #}
-                            {% if license_key_state == "invalid" %}
-                                <div class="mb-2 small text-danger">{{ _("pro.status.invalid_key") }}</div>
-                            {% elif license_key_state == "pending" %}
-                                <div class="mb-2 small text-muted">{{ _("pro.status.pending_key") }}</div>
-                            {% endif %}
-                            <h5 class="mt-2 mb-2 courier-prime fw-medium{% if is_overlapped %} text-decoration-line-through{% endif %}"
-                                >
-                                {{ _("pro.status.services_count", online_services=online_services, pro_services=pro_services) }}
-                            </h5>
-                            <div class="mb-2 small text-muted">
-                                {{ _("pro.status.billable_services_count", billable_services=billable_services) }}
-                            </div>
+    {# The calendar only means something once a license has an expiry date: a free install has none. #}
+    {% set top_cards = 1 + (0 if is_pro_version else 1) + (1 if pro_expire else 0) %}
+    {% set top_col = "col-12" ~ (" col-lg-6" if top_cards > 1 else "") ~ (" col-xxl-4" if top_cards > 2 else "") %}
+    <div class="row g-3 bw-pro-page">
+        <div class="{{ top_col }}">
+            {% call card(classes="h-100", title="Status", title_key="pro.status.title", icon="bx-diamond") %}
+                <div class="bw-pro-status text-center">
+                    <h2 class="h4 mt-0 mb-2 fw-semibold{% if is_pro_version %} text-primary shine{% endif %}">
+                        {% if is_pro_version %}
+                            <span>{{ _("pro.status.pro_version") }}</span>
+                        {% else %}
                             {% if is_overlapped %}
-                                {% call alert(variant="danger", classes="mt-2 mb-2 text-center") %}
-                                    <span>{{ _("pro.alert.overlapped_1") }}</span>
-                                    <br />
-                                    <span >{{ _("pro.alert.overlapped_2", pro_services=pro_services) }}</span>
-                                {% endcall %}
+                                <span>{{ _("pro.status.pro_version") }}</span> {{ badge(text="OVERLAPPED", i18n_key="pro.status.overlapped", variant="danger") }}
+                            {% elif pro_status == "expired" %}
+                                <span>{{ _("pro.status.pro_version") }}</span> {{ badge(text="EXPIRED", i18n_key="pro.status.expired", variant="warning") }}
+                            {% elif pro_status == "suspended" %}
+                                <span>{{ _("pro.status.pro_version") }}</span> {{ badge(text="SUSPENDED", i18n_key="pro.status.suspended", variant="danger") }}
+                            {% elif license_key_state == "invalid" %}
+                                <span>{{ _("pro.status.free_version") }}</span> {{ badge(text="INVALID KEY", i18n_key="pro.status.invalid", variant="danger") }}
+                            {% else %}
+                                <span>{{ _("pro.status.free_version") }}</span>
                             {% endif %}
-                            <a href="{% if is_pro_version %}https://panel.bunkerweb.io/clientarea.php?action=services&utm_campaign=self&utm_source=ui{% else %}https://panel.bunkerweb.io/store/bunkerweb-pro?utm_campaign=self&utm_source=ui{% endif %}"
-                               role="button"
-                               aria-pressed="true"
-                               class="btn btn-pro-now courier-prime"
-                               target="_blank"
-                               rel="noopener">
-                                <span class="me-1 me-md-2 d-flex h-100 justify-content-center align-items-center">
-                                    <img src="{{ url_for('static', filename='img/diamond-white.svg') }}"
-                                         alt="Pro plugin"
-                                         width="18px"
-                                         height="15.5px">
-                                </span>
-                                {% if is_pro_version %}
-                                    <span>{{ _("pro.button.all_features_available") }}</span>
-                                {% else %}
-                                    {% if is_overlapped %}
-                                        <span>{{ _("pro.button.awaiting_compliance") }}</span>
-                                    {% elif pro_status == "expired" %}
-                                        <span>{{ _("pro.button.renew_license") }}</span>
-                                    {% elif pro_status == "suspended" %}
-                                        <span>{{ _("pro.button.suspended_license") }}</span>
-                                    {% else %}
-                                        <span>{{ _("pro.button.upgrade_to_pro") }}</span>
-                                    {% endif %}
-                                {% endif %}
-                            </a>
-                        </div>
-                    </div>
-                    <small class="position-absolute bottom-0 end-0 text-muted"
-                           >
-                        {{ _("pro.status.draft_services_count", draft_services=draft_services) }}
-                    </small>
+                        {% endif %}
+                    </h2>
+                    {# What the last license check said about the STORED key (routes/pro.py), so a
+                       rejected key is not shown as a plain "FREE" (M34). #}
+                    {% if license_key_state == "invalid" %}
+                        <div class="mb-2 small text-danger">{{ _("pro.status.invalid_key") }}</div>
+                    {% elif license_key_state == "pending" %}
+                        <div class="mb-2 small text-muted">{{ _("pro.status.pending_key") }}</div>
+                    {% endif %}
+                    <p class="mb-1 fw-medium{% if is_overlapped %} text-decoration-line-through{% endif %}">
+                        {{ _("pro.status.services_count", online_services=online_services, pro_services=pro_services) }}
+                    </p>
+                    <ul class="list-inline small text-muted mb-3">
+                        <li class="list-inline-item">{{ _("pro.status.billable_services_count", billable_services=billable_services) }}</li>
+                        <li class="list-inline-item">{{ _("pro.status.draft_services_count", draft_services=draft_services) }}</li>
+                    </ul>
+                    {% if is_overlapped %}
+                        {% call alert(variant="danger", classes="mt-2 mb-3 text-center") %}
+                            <span>{{ _("pro.alert.overlapped_1") }}</span>
+                            <br />
+                            <span>{{ _("pro.alert.overlapped_2", pro_services=pro_services) }}</span>
+                        {% endcall %}
+                    {% endif %}
+                    <a href="{% if is_pro_version %}https://panel.bunkerweb.io/clientarea.php?action=services&utm_campaign=self&utm_source=ui{% else %}https://panel.bunkerweb.io/store/bunkerweb-pro?utm_campaign=self&utm_source=ui{% endif %}"
+                       role="button"
+                       class="btn btn-pro-now"
+                       target="_blank"
+                       rel="noopener">
+                        <img class="me-2"
+                             src="{{ url_for('static', filename='img/diamond-white.svg') }}"
+                             alt=""
+                             width="18"
+                             height="16">
+                        {% if is_pro_version %}
+                            <span>{{ _("pro.button.all_features_available") }}</span>
+                        {% else %}
+                            {% if is_overlapped %}
+                                <span>{{ _("pro.button.awaiting_compliance") }}</span>
+                            {% elif pro_status == "expired" %}
+                                <span>{{ _("pro.button.renew_license") }}</span>
+                            {% elif pro_status == "suspended" %}
+                                <span>{{ _("pro.button.suspended_license") }}</span>
+                            {% else %}
+                                <span>{{ _("pro.button.upgrade_to_pro") }}</span>
+                            {% endif %}
+                        {% endif %}
+                    </a>
                 </div>
             {% endcall %}
         </div>
         {% if not is_pro_version %}
-            <div class="col-12 col-xl-4">
-                {% call card(classes="p-4 position-relative h-100 border border-primary-subtle") %}
-                    <i class="bx bx-gift bx-sm position-absolute top-0 end-0 m-3 text-primary"
-                       aria-hidden="true"></i>
-                    <div class="card-header p-2">
-                        <div class="card-title">
-                            <h5 class="me-2 don-jose mb-0">
-                                <i class="bx bx-gift me-1" aria-hidden="true"></i><span class="text-primary shine">{{ _("pro.trial.title") }}</span>
-                            </h5>
-                        </div>
-                    </div>
-                    <div class="card-body position-relative d-flex flex-column justify-content-center align-items-center text-center courier-prime">
-                        <p class="fw-semibold mb-3">{{ _("pro.trial.description") }}</p>
-                        <p class="text-muted mb-3">{{ _("pro.free_trial_hint") }}</p>
+            <div class="{{ top_col }}">
+                {% call card(classes="h-100 bw-pro-trial", title="Free Trial", title_key="pro.trial.title", icon="bx-gift") %}
+                    <div class="d-flex flex-column justify-content-center align-items-center text-center h-100">
+                        <p class="fw-semibold mb-2">{{ _("pro.trial.description") }}</p>
+                        <p class="text-muted small mb-3">{{ _("pro.free_trial_hint") }}</p>
                         <a href="https://panel.bunkerweb.io/store/bunkerweb-pro?utm_campaign=self&utm_source=ui"
-                           class="btn btn-primary text-uppercase don-jose"
+                           class="btn btn-primary don-jose"
                            target="_blank"
-                           rel="noopener">{{ _("pro.trial.cta") }}</a>
+                           rel="noopener"><i class="bx bx-crown me-1" aria-hidden="true"></i><span>{{ _("pro.trial.cta") }}</span></a>
                     </div>
                 {% endcall %}
             </div>
         {% endif %}
-        <div class="col-12 col-xl-4">
-            {% call card(classes="p-4 position-relative h-100") %}
-                <i class="bx bx-calendar bx-sm position-absolute top-0 end-0 m-3 {% if is_expired %}text-warning{% else %}text-primary{% endif %}" aria-hidden="true"></i>
-                {% if is_pro_version %}
-                    <div class="card-header p-2">
-                        <div class="card-title">
-                            <h5 class="me-2 text-primary shine don-jose mb-0"
-                               >{{ _("pro.expiration_date.title") }}</h5>
-                        </div>
-                    </div>
-                {% endif %}
-                <div class="card-body position-relative">
-                    <div class="d-flex align-items-center justify-content-center h-100 pb-2">
+        {% if pro_expire %}
+            <div class="{{ top_col }}">
+                {% call card(classes="h-100", title="Pro Expiration Date", title_key="pro.expiration_date.title", icon="bx-calendar") %}
+                    <div class="d-flex align-items-center justify-content-center pb-2">
                         <input id="expiration-date" type="hidden" value="{{ pro_expire }}" />
                         <input id="flatpickr-date"
                                type="hidden"
@@ -166,98 +131,66 @@
                                class="visually-hidden"
                                value="{{ pro_expire }}" />
                     </div>
-                    {% if is_pro_version %}
-                        <small class="position-absolute bottom-0 end-0 text-primary">
-                            {% if pro_expires_in != "Unknown" %}
-                                <span>{{ _("pro.expiration_date.expires_in") }}</span>: {{ pro_expires_in }}
-                            {% else %}
-                                <span>{{ _("pro.expiration_date.unknown") }}</span>
-                            {% endif %}
-                        </small>
+                    <p class="small mb-0 text-center {% if is_expired %}text-warning{% else %}text-primary{% endif %}">
+                        {% if pro_expires_in != "Unknown" %}
+                            <span>{{ _("pro.expiration_date.expires_in") }}</span>: {{ pro_expires_in }}
+                        {% else %}
+                            <span>{{ _("pro.expiration_date.unknown") }}</span>
+                        {% endif %}
+                    </p>
+                {% endcall %}
+            </div>
+        {% endif %}
+        <div class="col-12 col-xl-8">
+            {% call card(classes="h-100", title=("Update Key" if is_pro_version else "Activate Key"), title_key=("pro.key.title.update" if is_pro_version else "pro.key.title.activate"), icon="bx-key") %}
+                <form method="POST" action="{{ url_for("pro") }}/key">
+                    <input type="hidden"
+                           id="csrf_token"
+                           name="csrf_token"
+                           value="{{ csrf_token() }}" />
+                    {{ label(for_id="license_key", text="License key", id="label-license_key", text_i18n="form.label.license_key", emphasized=true, help="Your BunkerWeb PRO license key", help_i18n="tooltip.license_key", help_as_tooltip=true) }}
+                    {% set setting = "PRO_LICENSE_KEY" %}
+                    {% set setting_data = {"type": "password", "id": "license_key", "regex": "^.+$"} %}
+                    {% set setting_value = pro_license_key %}
+                    {% set required = true %}
+                    {% if is_readonly %}
+                        {% set disabled = true %}
+                        {% set setting_method = "readonly" %}
                     {% endif %}
-                </div>
+                    {% include "models/input_setting.html" %}
+                    <div class="d-flex justify-content-end mt-3">
+                        {{ button(label="Update key" if is_pro_version else "Activate key", i18n_key="button.update_key" if is_pro_version else "button.activate_key", icon="bx-key", type="submit", disabled=is_readonly) }}
+                    </div>
+                </form>
             {% endcall %}
         </div>
-        <div class="col-12 row g-3 m-0 p-0">
-            <div class="col-12 col-xl-8">
-                {% call card(classes="p-4 position-relative") %}
-                    <i class="bx bx-key bx-sm position-absolute top-0 end-0 m-3 {% if is_expired %}text-warning{% else %}text-primary{% endif %}" aria-hidden="true"></i>
-                    <div class="card-header p-2">
-                        <div class="card-title">
-                            <h5 class="me-2 text-primary shine don-jose mb-0">
-                                {% if is_pro_version %}
-                                    <span>{{ _("pro.key.title.update") }}</span>
-                                {% else %}
-                                    <span>{{ _("pro.key.title.activate") }}</span>
-                                {% endif %}
-                            </h5>
-                        </div>
-                    </div>
-                    <div class="card-body position-relative">
-                        <form method="POST" action="{{ url_for("pro") }}/key">
-                            <input type="hidden"
-                                   id="csrf_token"
-                                   name="csrf_token"
-                                   value="{{ csrf_token() }}" />
-                            {{ label(for_id="license_key", text="License key", id="label-license_key", text_i18n="form.label.license_key", emphasized=true, help="Your BunkerWeb PRO license key", help_i18n="tooltip.license_key", help_as_tooltip=true) }}
-                            {% set setting = "PRO_LICENSE_KEY" %}
-                            {% set setting_data = {"type": "password", "id": "license_key", "regex": "^.+$"} %}
-                            {% set setting_value = pro_license_key %}
-                            {% set required = true %}
-                            {% if is_readonly %}
-                                {% set disabled = true %}
-                                {% set setting_method = "readonly" %}
-                            {% endif %}
-                            {% include "models/input_setting.html" %}
-                            <div class="d-flex justify-content-center align-items-center">
-                                {{ button(label="Update key" if is_pro_version else "Activate key", i18n_key="button.update_key" if is_pro_version else "button.activate_key", type="submit", classes="text-uppercase don-jose mt-3") }}
-                            </div>
-                        </form>
-                    </div>
-                {% endcall %}
-            </div>
-            <div class="col-12 col-xl-4">
-                {% call card(classes="p-4 position-relative h-100") %}
-                    <i class="bx bx-revision bx-sm position-absolute top-0 end-0 m-3 text-primary" aria-hidden="true"></i>
-                    <div class="card-header p-2">
-                        <div class="card-title">
-                            <h5 class="me-2 text-primary shine don-jose mb-0">
-                                <span>{{ _("pro.force_check.title") }}</span>
-                            </h5>
-                        </div>
-                    </div>
-                    <div class="card-body position-relative">
-                        <div class="d-flex flex-column justify-content-center align-items-center h-100 text-center">
-                            <p>
-                                {{ _("pro.force_check.description") }}
-                            </p>
-                            <div class="d-flex gap-2 flex-wrap justify-content-center">
-                                <form method="POST" action="{{ url_for("pro") }}/force-check">
-                                    <input type="hidden"
-                                           id="csrf_token"
-                                           name="csrf_token"
-                                           value="{{ csrf_token() }}" />
-                                    {{ button(label="Force check", i18n_key="button.force_check", type="submit", classes="text-uppercase don-jose mt-3", tooltip_text="Schedule a check; downloads only if updates exist.", tooltip_i18n_key="tooltip.button.force_check") }}
-                                </form>
-                                <form method="POST" action="{{ url_for("pro") }}/force-update">
-                                    <input type="hidden"
-                                           id="csrf_token"
-                                           name="csrf_token"
-                                           value="{{ csrf_token() }}" />
-                                    {{ button(label="Force update", i18n_key="button.force_update", variant="outline-primary", type="submit", classes="text-uppercase don-jose mt-3", tooltip_text="Skip checks and force download of PRO plugins. Keeps current state on failure.", tooltip_i18n_key="tooltip.button.force_update") }}
-                                </form>
-                                <form method="POST" action="{{ url_for("pro") }}/refresh-ui">
-                                    <input type="hidden"
-                                           id="csrf_token"
-                                           name="csrf_token"
-                                           value="{{ csrf_token() }}" />
-                                    {{ button(label="Refresh UI plugins", i18n_key="button.refresh_ui_plugins", variant="outline-secondary", type="submit", classes="text-uppercase don-jose mt-3", tooltip_text="Reloads the PRO plugins the web UI already has, without downloading anything.", tooltip_i18n_key="tooltip.button.refresh_ui_plugins") }}
-                                </form>
-                            </div>
-                        </div>
-                    </div>
-                {% endcall %}
-            </div>
+        <div class="col-12 col-xl-4">
+            {% call card(classes="h-100", title="Force check", title_key="pro.force_check.title", icon="bx-revision") %}
+                <p class="text-muted">{{ _("pro.force_check.description") }}</p>
+                <div class="d-flex gap-2 flex-wrap">
+                    <form method="POST" action="{{ url_for("pro") }}/force-check">
+                        <input type="hidden"
+                               id="csrf_token"
+                               name="csrf_token"
+                               value="{{ csrf_token() }}" />
+                        {{ button(label="Force check", i18n_key="button.force_check", type="submit", disabled=is_readonly, tooltip_text="Schedule a check; downloads only if updates exist.", tooltip_i18n_key="tooltip.button.force_check") }}
+                    </form>
+                    <form method="POST" action="{{ url_for("pro") }}/force-update">
+                        <input type="hidden"
+                               id="csrf_token"
+                               name="csrf_token"
+                               value="{{ csrf_token() }}" />
+                        {{ button(label="Force update", i18n_key="button.force_update", variant="outline-primary", type="submit", disabled=is_readonly, tooltip_text="Skip checks and force download of PRO plugins. Keeps current state on failure.", tooltip_i18n_key="tooltip.button.force_update") }}
+                    </form>
+                    <form method="POST" action="{{ url_for("pro") }}/refresh-ui">
+                        <input type="hidden"
+                               id="csrf_token"
+                               name="csrf_token"
+                               value="{{ csrf_token() }}" />
+                        {{ button(label="Refresh UI plugins", i18n_key="button.refresh_ui_plugins", variant="outline-secondary", type="submit", disabled=is_readonly, tooltip_text="Reloads the PRO plugins the web UI already has, without downloading anything.", tooltip_i18n_key="tooltip.button.refresh_ui_plugins") }}
+                    </form>
+                </div>
+            {% endcall %}
         </div>
     </div>
     <!--/ Content -->

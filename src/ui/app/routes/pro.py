@@ -7,10 +7,10 @@ from flask_login import login_required
 from default_server import is_reserved_default_server  # type: ignore
 
 from app.dependencies import API_CLIENT, BW_CONFIG, DATA
-from app.i18n import translated
+from app.i18n import localized_duration, translated
 from app.api_client import ApiClientError, ApiUnavailableError
 from app.models.secret_settings import SECRET_PLACEHOLDER
-from app.routes.utils import get_remain, handle_error, verify_data_in_form, wait_applying, submit_config_task
+from app.routes.utils import flash_from_task, get_remain, handle_error, verify_data_in_form, wait_applying, submit_config_task
 from app.utils import billable_service_count, flash, is_readonly_request
 
 pro = Blueprint("pro", __name__)
@@ -60,7 +60,7 @@ def pro_page():
 
         exp = (pro_expire - current_day_utc).total_seconds()
         remain = ("Unknown", "Unknown") if exp <= 0 else get_remain(exp)
-        pro_expires_in = remain[0]
+        pro_expires_in = localized_duration(exp, remain[0])
 
     license_key = BW_CONFIG.get_config(global_only=True, methods=False, with_drafts=True, filtered_settings=("PRO_LICENSE_KEY",)).get("PRO_LICENSE_KEY", "")
     # What the last license check concluded about THIS key. The job records the key it checked
@@ -144,7 +144,7 @@ def pro_key():
 
         if operation:
             if error:
-                DATA["TO_FLASH"].append({"content": operation, "type": "error"})
+                flash_from_task(DATA, {"content": operation, "type": "error"})
             else:
                 if refused_count:
                     # Unlike services.py/global_settings.py, this route checks exactly one
@@ -154,16 +154,17 @@ def pro_key():
                     # Neither "the key was updated" nor "the Scheduler will apply changes and
                     # download PRO plugins" is true; say only what happened.
                     operation = translated("pro.flash.license_key_not_updated_refused") or "The PRO license key was not updated: the value was refused."
-                    DATA["TO_FLASH"].append({"content": operation, "type": "warning"})
+                    flash_from_task(DATA, {"content": operation, "type": "warning"})
                 else:
-                    DATA["TO_FLASH"].append({"content": operation, "type": "success"})
-                    DATA["TO_FLASH"].append(
+                    flash_from_task(DATA, {"content": operation, "type": "success"})
+                    flash_from_task(
+                        DATA,
                         {
                             "content": translated("pro.flash.scheduler_will_attempt_apply_changes_download")
                             or "The Scheduler will attempt to apply the changes and download the PRO plugins.",
                             "type": "success",
                             "save": False,
-                        }
+                        },
                     )
 
         DATA["RELOADING"] = False

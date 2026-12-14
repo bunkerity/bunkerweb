@@ -113,3 +113,37 @@
     transition: none !important;
   }
 }
+
+/* Pro page: the trial card keeps its accent border */
+.bw-pro-trial {
+  border-color: var(--bs-primary-border-subtle);
+}
+
+/* Support page: link lists and channel icons */
+.bw-support-link {
+  font-weight: 600;
+  color: var(--bs-link-color);
+  text-decoration: none;
+}
+
+.bw-support-link:hover,
+.bw-support-link:focus-visible {
+  text-decoration: underline;
+}
+
+.bw-support-channel-icon {
+  flex: none;
+  font-size: 1.625rem;
+}
+
+.bw-support-discord {
+  color: #5865f2;
+}
+
+.bw-support-reddit {
+  color: #ff4500;
+}
+
+.bw-support-crown {
+  color: var(--bs-bw-green-contrast);
+}
