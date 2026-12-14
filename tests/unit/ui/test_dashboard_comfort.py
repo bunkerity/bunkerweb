@@ -19,6 +19,7 @@ from types import ModuleType, SimpleNamespace
 from unittest.mock import Mock, patch
 
 import pytest
+from babel.numbers import format_decimal
 from conftest import english
 from app.utils import human_readable_number
 from flask import Flask, get_flashed_messages, session
@@ -327,6 +328,7 @@ def _render(template, **context):
     env.globals["_"] = english
     env.globals["csrf_token"] = lambda: "token"
     env.globals["human_readable_number"] = human_readable_number
+    env.filters["decimalformat"] = lambda value, fmt=None: format_decimal(value, fmt, locale="en")
     return env.get_template(template).render(**context)
 
 
@@ -628,6 +630,7 @@ class TestHiddenCardsDoNotBreakTheDashboardScript:
             "home-card-timeseries",
             "home-card-status-codes",
             "home-card-top-reasons",
+            "home-card-top-ips",
             "home-card-world-map",
             "home-card-blocking",
             "home-card-news",
@@ -641,7 +644,8 @@ class TestHiddenCardsDoNotBreakTheDashboardScript:
         mounts = {
             "home-card-timeseries": ["home-timeseries-chart"],
             "home-card-status-codes": ["requests-stats", "requests-stats-data"],
-            "home-card-top-reasons": ["home-top-reasons-body"],
+            "home-card-top-reasons": ["requests-reasons-async"],
+            "home-card-top-ips": ["requests-ips-async", "requests-ips-data"],
             "home-card-world-map": ["requests-map", "requests-map-data"],
             "home-card-blocking": ["requests-blocking", "requests-blocking-data"],
         }
@@ -860,7 +864,15 @@ class TestHomeCards:
     def test_every_hideable_card_is_rendered_by_default(self):
         html = _home()
 
-        for card in ("home-card-timeseries", "home-card-status-codes", "home-card-top-reasons", "home-card-world-map", "home-card-blocking", "home-card-news"):
+        for card in (
+            "home-card-timeseries",
+            "home-card-status-codes",
+            "home-card-top-reasons",
+            "home-card-top-ips",
+            "home-card-world-map",
+            "home-card-blocking",
+            "home-card-news",
+        ):
             assert f'data-hide-card="{card}"' in html, card
 
     @pytest.mark.parametrize(
@@ -872,6 +884,7 @@ class TestHomeCards:
             ("home-card-blocking", "requests-blocking-async"),
             ("home-card-status-codes", "requests-stats"),
             ("home-card-top-reasons", "requests-reasons-async"),
+            ("home-card-top-ips", "requests-ips-async"),
         ],
     )
     def test_a_hidden_card_is_not_rendered_at_all(self, card, marker):

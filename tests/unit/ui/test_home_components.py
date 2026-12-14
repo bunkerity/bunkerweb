@@ -10,6 +10,7 @@ import json
 from pathlib import Path
 from types import SimpleNamespace
 
+from babel.numbers import format_decimal
 from conftest import english  # what a converted template renders for a key
 from jinja2 import ChoiceLoader, DictLoader, Environment, FileSystemLoader
 
@@ -80,6 +81,7 @@ def _render_home(**overrides):
         human_readable_number=human_readable_number,
     )
     env.filters["to_iso"] = lambda value: value
+    env.filters["decimalformat"] = lambda value, fmt=None: format_decimal(value, fmt, locale="en")
     return env.get_template("home.html").render(**_base_context(**overrides))
 
 
@@ -89,11 +91,10 @@ def _render_home(**overrides):
 def test_home_page_renders_welcome_header_and_range_picker():
     html = _render_home()
 
-    # The welcome name now lives in a Don Jose accent span that is a *sibling* of the
-    # data-i18n greeting span (i18n.js applyTranslations() uses .text(), which would
-    # otherwise flatten a child accent span away), so the header carries the greeting key.
-    assert english("dashboard.welcome.greeting") in html
-    assert "admin" in html
+    # The page title is the page name, as in the menu ("Home"), not a greeting.
+    title = html.split("<h1", 1)[1].split("</h1>", 1)[0]
+    assert english("navigation.home") in title
+    assert english("dashboard.welcome.greeting") not in html
     assert 'id="home-range"' in html
     for preset_key in ("range_picker.1h", "range_picker.24h", "range_picker.7d", "range_picker.30d"):
         assert _resolves_in_locale(LOCALE, preset_key), preset_key
@@ -169,19 +170,20 @@ def test_home_page_top_reasons_card_is_a_client_filled_mount():
     """The card is a mount point now, not a server-rendered table.
 
     Two tests used to live here, asserting the rows (`modsecurity`, `75.0%`) and the
-    `status.no_data` empty state came out of Jinja. Both moved into home.js: it fetches
-    /home/metrics and builds the rows with DOM APIs — deliberately, because reason strings are
-    untrusted and must never reach innerHTML — and renders the same `status.no_data` cell when
-    the list is empty (home.js:60-97). So the template owes exactly three things, and passing
-    `top_reasons` into it must change nothing.
+    `status.no_data` empty state came out of Jinja. Both moved into the browser: home.js fetches
+    /home/metrics and hands the rows to the ranked list (top-table.js), which sets every label as
+    text -- deliberately, because reason strings are untrusted and must never reach innerHTML --
+    and shows the shared empty state when the list is empty. So the template owes exactly three
+    things, and passing `top_reasons` into it must change nothing.
     """
     html = _render_home(top_reasons=[{"reason": "modsecurity", "count": 30, "pct": 75.0}])
 
     assert english("dashboard.card.top_reasons.title") in html
     assert _resolves_in_locale(LOCALE, "dashboard.card.top_reasons.title")
-    # The async wrapper home.js hides the spinner on, and the empty tbody it fills.
+    # The async wrapper home.js hides the spinner on, and the empty ranked-list body it fills.
     assert 'id="requests-reasons-async"' in html
-    assert '<tbody id="home-top-reasons-body"></tbody>' in html
+    card = html.split('id="home-card-top-reasons"', 1)[1]
+    assert "<div data-rank-body></div>" in card
     # The card renders no row data at all -- if this leaks server-side again, the untrusted
     # reason string is back in a Jinja context instead of behind createTextNode.
     assert "modsecurity" not in html
@@ -233,6 +235,43 @@ def test_home_page_existing_widgets_still_render_and_are_relabeled_last_days():
     assert 'id="requests-map"' in html
     assert 'id="requests-blocking"' in html
     assert english("dashboard.card.news.title") in html
+
+
+def test_home_page_charts_follow_the_design_layout():
+    """Top IPs and top reasons are ranked lists, the status distribution a stacked bar mount,
+    the blocking timeline sits above the map, and the map card carries a Details button that
+    stays hidden until home.js has countries to list."""
+    html = _render_home()
+
+    for card in ("home-card-top-ips", "home-card-top-reasons"):
+        body = html.split(f'id="{card}"', 1)[1]
+        assert "bw-rank-card" in body.split(">", 1)[0], card
+        assert "data-rank-topn" in body and "<div data-rank-body></div>" in body, card
+    assert 'id="requests-ips-data"' in html
+    assert '<div id="requests-stats" class="home-stack"></div>' in html
+    assert html.index('id="requests-blocking"') < html.index('id="requests-map"')
+
+    map_card = html.split('id="home-card-world-map"', 1)[1].split('id="requests-map"', 1)[0]
+    detail = map_card.split("data-map-detail", 1)[1].split(">", 1)[0]
+    assert "hidden" in detail
+    assert "url_for" not in map_card and "/threatmap" in map_card
+
+
+def test_home_page_loads_the_shared_chart_components_before_home_js():
+    source = (TEMPLATES / "home.html").read_text(encoding="utf-8")
+
+    for script in ("js/components/modal-table.js", "js/components/top-table.js", "js/components/empty-states.js"):
+        assert script in source, script
+        assert source.index(script) < source.index("filename='js/pages/home.js'"), script
+
+
+def test_home_page_shows_the_community_plan_with_a_link_to_pro_plans():
+    html = _render_home(is_pro_version=False)
+    band = html.split('class="sb-col sb-plan"', 1)[1].split('class="sb-divider"', 1)[0]
+
+    assert english("navigation.edition_community") in band
+    assert "FREE" not in band
+    assert '<a class="sb-link" href="/pro">' in band
 
 
 def test_home_page_source_never_touches_reports_files():

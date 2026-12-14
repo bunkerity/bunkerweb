@@ -15,8 +15,9 @@ from app.routes.utils import cors_required
 
 home = Blueprint("home", __name__)
 
-# Number of "Top reasons for blocks" rows shown on the dashboard card.
-HOME_TOP_REASONS_LIMIT = 5
+# Number of "Top reasons for blocks" rows sent to the dashboard card: its Top N select offers
+# 3, 5 or 10 and its Details dialog lists all of them.
+HOME_TOP_REASONS_LIMIT = 10
 
 
 @home.app_context_processor

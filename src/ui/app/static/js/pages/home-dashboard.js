@@ -69,28 +69,73 @@
 
     const counts = timeseries.counts || [];
     const buckets = timeseries.buckets || [];
+    // A datetime axis, like the blocking timeline: on a category axis the ticks land on arbitrary
+    // hourly buckets, so a day printed twice (the bucket before and after midnight, or two ticks
+    // inside one day) and no tick count could prevent it.
     const series = [
       {
         name: t("dashboard.chart.timeseries.series", "Blocked"),
-        data: counts,
+        data: buckets.map((bucketEpoch, index) => ({
+          x: bucketEpoch * 1000,
+          y: counts[index] || 0,
+        })),
       },
     ];
-    const categories = buckets.map((bucketEpoch) =>
-      window.bwChartLocale.format(new Date(bucketEpoch * 1000), {
-        month: "short",
-        day: "numeric",
-        hour: "2-digit",
-      }),
-    );
+    // The axis gets a short label (the hour within two days, the day beyond) and at most ~12 of
+    // them, never rotated: one label per hourly bucket printed 168 rotated labels on a week.
+    // Beyond two days one tick per day, so no day prints twice. The tooltip keeps the full label.
+    const at = (epochMs, options) =>
+      window.bwChartLocale.format(new Date(epochMs), options);
+    const span = buckets.length ? buckets[buckets.length - 1] - buckets[0] : 0;
+    const axisLabel = (_value, timestamp) =>
+      at(
+        timestamp,
+        span <= 2 * 86400
+          ? { hour: "2-digit", minute: "2-digit" }
+          : { month: "short", day: "numeric" },
+      );
+    const tickAmount =
+      Math.min(
+        buckets.length,
+        span > 2 * 86400 ? Math.max(2, Math.round(span / 86400)) : 12,
+        12,
+      ) || undefined;
+    const tooltip = {
+      x: {
+        formatter: (value) =>
+          at(value, { month: "short", day: "numeric", hour: "2-digit" }),
+      },
+    };
 
     if (timeseriesChart) {
-      timeseriesChart.updateOptions({ series, xaxis: { categories } });
+      timeseriesChart.updateOptions({
+        series,
+        // The label rule depends on the span of the new range, so it is renewed with the ticks.
+        xaxis: { tickAmount, labels: { formatter: axisLabel } },
+        tooltip,
+      });
       return;
     }
+    // Blocked is drawn in the danger colour, as on the blocking timeline and the status bar.
+    const blockedColor =
+      getComputedStyle(document.documentElement)
+        .getPropertyValue("--bs-danger")
+        .trim() || "#a5230f";
     timeseriesChart = new ApexCharts(host, {
       chart: { type: "area", height: 280, toolbar: { show: false } },
+      colors: [blockedColor],
       series,
-      xaxis: { categories },
+      xaxis: {
+        type: "datetime",
+        tickAmount,
+        labels: {
+          datetimeUTC: false,
+          formatter: axisLabel,
+          rotate: 0,
+          hideOverlappingLabels: true,
+        },
+      },
+      tooltip,
       dataLabels: { enabled: false },
       stroke: { curve: "smooth", width: 2 },
       fill: {

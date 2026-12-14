@@ -234,6 +234,16 @@ def test_upstreams_tile_links_to_the_live_page():
     assert "is-planned" not in css
 
 
+def test_the_four_kpi_tiles_print_their_counts_with_one_rule_and_no_zero_padding():
+    """Wave 28 D-11: Instances and Services were padded ("01", "08") while Upstreams and Certificates were not.
+    The design kit's home page prints every count as a plain number."""
+    template = (Path(__file__).resolve().parents[3] / "src" / "ui" / "app" / "templates" / "home.html").read_text(encoding="utf-8")
+
+    assert "'0' if" not in template
+    for count in ("instances|length", "services|length", "upstreams_total", "certificates_total"):
+        assert f"value={count}," in template, count
+
+
 # ── GET /home/metrics -- the heavy aggregation, moved off the first paint ────────────
 #
 # top_reasons used to be computed in home_page() and asserted through the render context.
@@ -265,14 +275,15 @@ def test_home_metrics_top_reasons_pct_uses_reason_total_not_grand_total_of_all_f
     assert _call_home_metrics(module, app)["top_reasons"] == [{"reason": "modsecurity", "count": 3, "pct": 100.0}]
 
 
-def test_home_metrics_top_reasons_limited_to_five_by_count_desc(route_app):
+def test_home_metrics_top_reasons_limited_to_ten_by_count_desc(route_app):
+    """Ten rows: the card's Top N select goes up to 10 and its Details dialog lists them all."""
     module, client, instances_utils, app = route_app
     _stub_home_aggregates(instances_utils)
-    client.get_metrics_requests.return_value = {"pane_counts": {"reason": {f"reason{i}": {"total": i, "count": i} for i in range(1, 8)}}}
+    client.get_metrics_requests.return_value = {"pane_counts": {"reason": {f"reason{i}": {"total": i, "count": i} for i in range(1, 13)}}}
 
     payload = _call_home_metrics(module, app)
 
-    assert [row["reason"] for row in payload["top_reasons"]] == ["reason7", "reason6", "reason5", "reason4", "reason3"]
+    assert [row["reason"] for row in payload["top_reasons"]] == [f"reason{i}" for i in range(12, 2, -1)]
 
 
 def test_home_metrics_degrades_to_empty_top_reasons_when_the_facet_api_fails(route_app):

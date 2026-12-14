@@ -50,8 +50,10 @@ $(async function () {
 
   const fmtCompact = (value) => {
     const n = Number(value) || 0;
-    if (n >= 1e6) return (n / 1e6).toFixed(1).replace(/\.0$/, "") + "M";
-    if (n >= 1e3) return (n / 1e3).toFixed(1).replace(/\.0$/, "") + "K";
+    const compact = (value) =>
+      window.bwChartLocale.number(value, { maximumFractionDigits: 1 });
+    if (n >= 1e6) return compact(n / 1e6) + "M";
+    if (n >= 1e3) return compact(n / 1e3) + "K";
     return String(n);
   };
 
@@ -74,63 +76,41 @@ $(async function () {
         : `across ${count} countries`;
     }
 
-    // Top-reasons table -- built from data (reason strings are untrusted, so DOM APIs
-    // only, never innerHTML).
-    const body = document.getElementById("home-top-reasons-body");
-    if (body) {
-      body.textContent = "";
-      const reasons = metrics.top_reasons || [];
-      if (reasons.length) {
-        // Rank, neutral chip, count, share and a relative bar. The reason string is the
-        // raw label the facet returned: no plugin attribution is invented for unknown reasons.
-        const biggest = Math.max(...reasons.map((row) => row.count), 1);
-        reasons.forEach((row, index) => {
-          const tr = document.createElement("tr");
-          const rankTd = document.createElement("td");
-          rankTd.classList.add("home-reason-rank");
-          rankTd.textContent = String(index + 1);
-          const nameTd = document.createElement("td");
-          const chip = document.createElement("span");
-          chip.classList.add("tag-chip", "plugin-chip");
-          const icon = document.createElement("i");
-          icon.classList.add("bx", "bx-shield-quarter");
-          icon.setAttribute("aria-hidden", "true");
-          chip.append(icon, document.createTextNode(row.reason));
-          nameTd.appendChild(chip);
-          const countTd = document.createElement("td");
-          countTd.classList.add("text-end", "cell-mono");
-          countTd.textContent = fmtCompact(row.count);
-          const shareTd = document.createElement("td");
-          const share = document.createElement("div");
-          share.classList.add("bw-share");
-          const bar = document.createElement("div");
-          bar.classList.add("bar");
-          bar.setAttribute("aria-hidden", "true");
-          const fill = document.createElement("i");
-          fill.style.width = Math.max(2, (row.count / biggest) * 100) + "%";
-          bar.appendChild(fill);
-          const pct = document.createElement("span");
-          pct.classList.add("cell-mono");
-          pct.textContent = `${row.pct}%`;
-          share.append(bar, pct);
-          shareTd.appendChild(share);
-          tr.append(rankTd, nameTd, countTd, shareTd);
-          body.appendChild(tr);
-        });
-      } else {
-        const tr = document.createElement("tr");
-        const td = document.createElement("td");
-        td.colSpan = 4;
-        td.className = "text-muted text-center py-3";
-        td.setAttribute("data-i18n", "status.no_data");
-        td.textContent = i18nReady()
-          ? i18next.t("status.no_data")
-          : "No data to show";
-        tr.appendChild(td);
-        body.appendChild(tr);
-      }
+    // Top reasons as a ranked list. The reason string is the raw label the facet returned
+    // (untrusted: top-table.js sets it as text); no plugin attribution is invented for it.
+    const reasonsCard = document.getElementById("home-card-top-reasons");
+    if (reasonsCard) {
+      mountRanked(
+        reasonsCard,
+        (metrics.top_reasons || []).map((row) => ({
+          label: String(row.reason),
+          count: parseInt(row.count, 10) || 0,
+        })),
+        t("table.header.reason", "Reason"),
+        t("dashboard.card.top_reasons.title"),
+      );
       hideSpinner("requests-reasons-async");
     }
+  }
+
+  // One ranked-list card (components/ranked-list.html) drawn by top-table.js: the Top N
+  // select and the Details dialog come with it; an empty list shows the shared empty state.
+  function mountRanked(card, items, label, caption) {
+    if (!window.BWTopTable) return;
+    window.BWTopTable.mount(card, {
+      items,
+      head: {
+        label,
+        share: t("tables.top.share", "Share"),
+        value: t("dashboard.chart.timeseries.series", "Blocked"),
+      },
+      caption,
+      title: caption,
+      closeLabel: t("button.close", "Close"),
+      empty: window.BWEmptyState
+        ? $(window.BWEmptyState.html({ kind: "items", size: "sm" }))
+        : t("status.no_data", "No data"),
+    });
   }
 
   let homeMetrics = null;
@@ -250,6 +230,85 @@ $(async function () {
 
   const legendGrades = buildLegendGrades(blockedValues);
 
+  // Country names come with the map geometry (ISO code -> name), filled as it loads.
+  const countryNames = {};
+
+  // Map Details: every country with blocked requests, its count and its share. Trend and
+  // top ASN per country have no backend, so they are not shown.
+  function openMapDetail() {
+    if (!window.BWModalTable) return;
+    const rows = Object.entries(requestsMapData)
+      .map(([code, stats]) => ({
+        code,
+        blocked: parseInt(stats?.blocked ?? 0, 10) || 0,
+      }))
+      .filter((row) => row.blocked > 0)
+      .sort((a, b) => b.blocked - a.blocked)
+      .map((row, index) => ({
+        ...row,
+        rank: index + 1,
+        name: countryNames[row.code] || row.code,
+      }));
+    const total = rows.reduce((sum, row) => sum + row.blocked, 0);
+    const share = (row) => {
+      const pct = total ? Math.round((row.blocked / total) * 1000) / 10 : 0;
+      const wrap = document.createElement("div");
+      wrap.className = "bw-share";
+      const bar = document.createElement("div");
+      bar.className = "bw-share-bar";
+      const fill = document.createElement("i");
+      fill.style.width = `${pct}%`;
+      bar.appendChild(fill);
+      const text = document.createElement("span");
+      text.className = "bw-share-pct";
+      text.textContent = `${window.bwChartLocale.number(pct)}%`;
+      wrap.append(bar, text);
+      return wrap;
+    };
+    // Flag or ISO code, as the user chose in Profile; the name is escaped by BWCountryFlag.html().
+    // Without the component (a page that did not load it) the name alone is shown, as text.
+    const countryCell = (row) => {
+      if (!window.BWCountryFlag) return row.name;
+      const host = document.createElement("span");
+      host.innerHTML = window.BWCountryFlag.html(row.code, {
+        name: row.name,
+        tooltip: false,
+      });
+      return host.firstElementChild || row.name;
+    };
+    window.BWModalTable.open({
+      title: t("dashboard.chart.blocked_request_countries.title"),
+      rows,
+      search: (row) => `${row.name} ${row.code}`,
+      closeLabel: t("button.close", "Close"),
+      columns: [
+        {
+          label: "#",
+          width: "3.25rem",
+          className: "bw-top-rank",
+          cell: (row) => String(row.rank),
+        },
+        {
+          label: t("table.header.country", "Country"),
+          cell: countryCell,
+        },
+        {
+          label: t("dashboard.chart.timeseries.series", "Blocked"),
+          width: "8rem",
+          className: "text-end font-monospace",
+          cell: (row) => formatNumber(row.blocked),
+        },
+        { label: t("tables.top.share", "Share"), width: "36%", cell: share },
+      ],
+    });
+  }
+
+  const mapDetailButton = document.querySelector("[data-map-detail]");
+  if (mapDetailButton && window.BWModalTable && blockedValues.length) {
+    mapDetailButton.hidden = false;
+    mapDetailButton.addEventListener("click", openMapDetail);
+  }
+
   // One whole sentence per kind and number: the noun is part of the translation, never spliced in.
   function tooltipCount(kind, value) {
     const count = formatNumber(value);
@@ -277,115 +336,6 @@ $(async function () {
 
   function formatNumber(value) {
     return window.bwChartLocale.number(value);
-  }
-
-  // ---- Donut legend / data table --------------------------------------------------
-  // Beside the chart, a table of label, count and share. From DONUT_TWO_COL_MIN px of well width
-  // it is the visible legend (two columns); below that it stays in the DOM, visually hidden, so a
-  // screen reader still gets every slice as text. Built with DOM APIs only: labels are status
-  // names and client IPs.
-  const DONUT_TWO_COL_MIN = 340;
-
-  // Wrap the chart host once and decide the layout BEFORE ApexCharts measures it, otherwise it
-  // would bake the full-width size into a host that is about to lose its right-hand track.
-  function prepareDonutWell(selector) {
-    const host = document.querySelector(selector);
-    if (!host) return;
-    let well = host.closest(".donut-well");
-    if (!well) {
-      well = document.createElement("div");
-      well.classList.add("donut-well");
-      host.parentNode.insertBefore(well, host);
-      well.appendChild(host);
-    }
-    well.toggleAttribute("data-two", well.clientWidth >= DONUT_TWO_COL_MIN);
-  }
-
-  function mountDonutLegend(selector, caption, items, total) {
-    const host = document.querySelector(selector);
-    const well = host && host.closest(".donut-well");
-    if (!well) return;
-    well.querySelectorAll(".chart-data-table").forEach((node) => node.remove());
-    if (!items.length || !total) return;
-
-    const table = document.createElement("table");
-    table.classList.add("chart-data-table");
-    table.classList.add(
-      well.hasAttribute("data-two") ? "is-legend" : "visually-hidden",
-    );
-    const head = table.createCaption();
-    head.textContent = caption;
-    const headRow = table.createTHead().insertRow();
-    [
-      "dashboard.chart.legend.item",
-      "dashboard.chart.legend.count",
-      "dashboard.chart.legend.share",
-    ].forEach((key) => {
-      const cell = document.createElement("th");
-      cell.scope = "col";
-      cell.textContent = t(key);
-      headRow.appendChild(cell);
-    });
-    const body = table.createTBody();
-    items.forEach((item) => {
-      const row = body.insertRow();
-      const name = document.createElement("th");
-      name.scope = "row";
-      const swatch = document.createElement("span");
-      swatch.classList.add("chart-legend-swatch");
-      swatch.setAttribute("aria-hidden", "true");
-      swatch.style.background = item.color;
-      const text = document.createElement("span");
-      text.classList.add("chart-legend-name");
-      text.append(swatch, document.createTextNode(item.label));
-      name.appendChild(text);
-      if (item.title) name.title = item.title;
-      row.appendChild(name);
-      const count = row.insertCell();
-      count.textContent = formatNumber(item.value);
-      const share = row.insertCell();
-      share.textContent = ((item.value / total) * 100).toFixed(1) + "%";
-    });
-    well.appendChild(table);
-  }
-
-  function sanitizeDonutSliceEffects(chartSelector) {
-    const chartRoot = document.querySelector(chartSelector);
-    if (!chartRoot) {
-      return;
-    }
-
-    chartRoot.classList.remove("apexcharts-tooltip-active");
-    chartRoot.querySelectorAll(".apexcharts-pie-area").forEach((slice) => {
-      slice.removeAttribute("filter");
-      slice.removeAttribute("selected");
-      slice.style.filter = "none";
-    });
-  }
-
-  function queueDonutSliceSanitize(chartSelector) {
-    window.setTimeout(() => {
-      window.requestAnimationFrame(() =>
-        sanitizeDonutSliceEffects(chartSelector),
-      );
-    }, 0);
-  }
-
-  function attachDonutSanitizer(chartSelector) {
-    const chartRoot = document.querySelector(chartSelector);
-    if (!chartRoot || chartRoot.dataset.donutSanitizerAttached === "1") {
-      return;
-    }
-
-    const runSanitizer = () => queueDonutSliceSanitize(chartSelector);
-    chartRoot.addEventListener("mousemove", runSanitizer, { passive: true });
-    chartRoot.addEventListener("mouseenter", runSanitizer, { passive: true });
-    chartRoot.addEventListener("mouseleave", runSanitizer, { passive: true });
-    chartRoot.dataset.donutSanitizerAttached = "1";
-  }
-
-  function getChartSurfaceColor() {
-    return theme === "dark" ? "#1b2732" : "#ffffff";
   }
 
   function getChartGridBorderColor() {
@@ -678,6 +628,7 @@ $(async function () {
       const requestStats = requestsMapData[isoCode] || {};
       feature.properties.value = requestStats["blocked"] || 0; // Assign 0 if not found
       feature.properties.blocked = requestStats["blocked"] || 0; // Assign 0 if not found
+      countryNames[isoCode] = feature.properties.ADMIN || isoCode;
     });
 
     // Replace the previous layer so old geometry/event listeners can be GC'ed.
@@ -712,6 +663,7 @@ $(async function () {
       const requestStats = requestsMapData[isoCode] || {};
       feature.properties.value = requestStats["blocked"] || 0;
       feature.properties.blocked = requestStats["blocked"] || 0;
+      countryNames[isoCode] = feature.properties.ADMIN || isoCode;
     });
 
     if (geojson) {
@@ -818,6 +770,8 @@ $(async function () {
   const requestStatusCodes = requestStatusEntries.map(([status]) => status);
   const requestStatusSeries = requestStatusEntries.map(([, count]) => count);
 
+  const okColor = () => mapCssVar("--bs-bw-green", "#2eac68");
+
   function getStatusColor(statusCodeRaw) {
     const statusCode = parseInt(statusCodeRaw, 10);
     if (!Number.isFinite(statusCode)) {
@@ -825,7 +779,7 @@ $(async function () {
     }
 
     // Explicit mappings requested
-    if (statusCode === 200) return "#71dd37"; // green
+    if (statusCode >= 200 && statusCode < 300) return okColor(); // allowed: brand green
     if (statusCode === 403) return "#ff3e1d"; // red
     if (statusCode === 429) return "#ffab00"; // yellow
 
@@ -833,7 +787,6 @@ $(async function () {
     if (statusCode >= 500) return "#d7263d"; // dark red
     if (statusCode >= 400) return "#ff6b6b"; // light red
     if (statusCode >= 300) return "#03c3ec"; // blue
-    if (statusCode >= 200) return "#71dd37"; // green
     if (statusCode >= 100) return "#8a8d93"; // gray
     return "#8592a3";
   }
@@ -843,23 +796,43 @@ $(async function () {
     if (!Number.isFinite(statusCode)) {
       return String(statusCodeRaw);
     }
-    // Only these three have catalog entries; the rest are the status phrase as the RFC writes it.
+    // Every label is a catalog entry; the English text is the fallback beside it.
     const namedStatuses = {
-      200: "200 OK",
-      301: "301 Moved",
-      302: "302 Redirect",
+      200: t("dashboard.chart.request_status.http_200", "200 OK"),
+      301: t("dashboard.chart.request_status.http_301", "301 Moved"),
+      302: t("dashboard.chart.request_status.http_302", "302 Redirect"),
       304: t("dashboard.chart.request_status.http_304", "304 Not Modified"),
-      401: "401 Unauthorized",
-      403: "403 Blocked",
+      401: t("dashboard.chart.request_status.http_401", "401 Unauthorized"),
+      403: t("dashboard.chart.request_status.http_403", "403 Blocked"),
       404: t("dashboard.chart.request_status.http_404", "404 Not Found"),
       429: t("dashboard.chart.request_status.http_429", "429 Rate Limited"),
     };
     if (namedStatuses[statusCode]) return namedStatuses[statusCode];
-    if (statusCode >= 500) return `${statusCode} Server Error`;
-    if (statusCode >= 400) return `${statusCode} Client Error`;
-    if (statusCode >= 300) return `${statusCode} Redirect`;
-    if (statusCode >= 200) return `${statusCode} Success`;
-    return `HTTP ${statusCode}`;
+    const code = { code: statusCode };
+    if (statusCode >= 500)
+      return t("dashboard.chart.request_status.class_5xx", {
+        defaultValue: "{{code}} Server Error",
+        ...code,
+      });
+    if (statusCode >= 400)
+      return t("dashboard.chart.request_status.class_4xx", {
+        defaultValue: "{{code}} Client Error",
+        ...code,
+      });
+    if (statusCode >= 300)
+      return t("dashboard.chart.request_status.class_3xx", {
+        defaultValue: "{{code}} Redirect",
+        ...code,
+      });
+    if (statusCode >= 200)
+      return t("dashboard.chart.request_status.class_2xx", {
+        defaultValue: "{{code}} Success",
+        ...code,
+      });
+    return t("dashboard.chart.request_status.class_other", {
+      defaultValue: "HTTP {{code}}",
+      ...code,
+    });
   }
 
   const requestStatusLabels = requestStatusCodes.map((statusCode) =>
@@ -883,410 +856,99 @@ $(async function () {
     return acc;
   }, 0); // Initial value for blocked requests accumulator
 
-  const blockedRequestsPercent =
-    totalRequests > 0
-      ? ((blockedRequests / totalRequests) * 100).toFixed(2)
-      : "0.00";
-
-  var requestsChart;
-
+  // Request status distribution as one stacked bar: a headline (blocked share, the same
+  // figure as the status band), one 100% bar and a key with each code's count and share.
+  // Each code keeps its own segment and its raw count: nothing is regrouped or relabelled
+  // as blocked. Built with DOM APIs only.
   function renderStatsChart() {
-    // Absent when the status-code card is hidden: ApexCharts on a null element throws.
+    // Absent when the status-code card is hidden.
     if (!document.querySelector("#requests-stats")) return;
-    const chartSurfaceColor = getChartSurfaceColor();
-
-    const requestsOptions = {
-      chart: {
-        type: "donut",
-        animations: {
-          enabled: !window.bwPrefersReducedMotion(),
-          easing: "easeinout",
-          speed: 520,
-        },
-        events: {
-          mounted: function () {
-            queueDonutSliceSanitize("#requests-stats");
-          },
-          updated: function () {
-            queueDonutSliceSanitize("#requests-stats");
-          },
-          dataPointMouseEnter: function () {
-            queueDonutSliceSanitize("#requests-stats");
-          },
-          dataPointMouseLeave: function () {
-            queueDonutSliceSanitize("#requests-stats");
-          },
-          dataPointSelection: function (event) {
-            if (event) {
-              event.preventDefault();
-              event.stopPropagation();
-            }
-            queueDonutSliceSanitize("#requests-stats");
-          },
-        },
-      },
-      labels: requestStatusLabels,
-      series: requestStatusSeries,
-      colors: requestStatusColors,
-      noData: {
-        text: t("status.no_data"),
-      },
-      responsive: [
-        {
-          breakpoint: 480,
-          options: {
-            chart: {
-              width: 200,
-            },
-            legend: {
-              position: "bottom",
-            },
-          },
-        },
-      ],
-      legend: {
-        show: false,
-      },
-      dataLabels: {
-        enabled: false,
-        formatter: function (val, opt) {
-          return ((parseInt(val) / totalRequests) * 100).toFixed(2) + "%";
-        },
-      },
-      grid: {
-        padding: {
-          top: 0,
-          bottom: 0,
-          right: 15,
-        },
-      },
-      states: {
-        hover: {
-          filter: { type: "none" },
-        },
-        active: {
-          filter: { type: "none" },
-        },
-      },
-      plotOptions: {
-        pie: {
-          expandOnClick: false,
-          donut: {
-            size: "72%",
-            background: chartSurfaceColor,
-            labels: {
-              show: true,
-              value: {
-                fontSize: "20px",
-                fontFamily: "Public Sans",
-                fontWeight: 700,
-                color: headingColor,
-                offsetY: -17,
-                formatter: function (val) {
-                  return (
-                    ((parseInt(val) / totalRequests) * 100).toFixed(2) + "%"
-                  );
-                },
-              },
-              name: {
-                offsetY: 17,
-                fontFamily: "Public Sans",
-                color: headingColor,
-                fontWeight: 600,
-                formatter: function (_label, opt) {
-                  if (!opt || typeof opt.seriesIndex !== "number") {
-                    return "";
-                  }
-                  const code = requestStatusCodes[opt.seriesIndex] || "";
-                  return code ? `HTTP ${code}` : "";
-                },
-              },
-              total: {
-                show: true,
-                fontSize: "13px",
-                color: legendColor,
-                label: t("dashboard.chart.request_status.blocked"),
-                formatter: function (w) {
-                  return blockedRequestsPercent + "%";
-                },
-              },
-            },
-          },
-        },
-      },
-      stroke: {
-        show: true,
-        width: 4,
-        colors: [chartSurfaceColor],
-      },
-      tooltip: {
-        theme: theme,
-        fillSeriesColor: false,
-        custom: function ({ series, seriesIndex }) {
-          const code = requestStatusCodes[seriesIndex] || "";
-          const label =
-            requestStatusLabels[seriesIndex] ||
-            code ||
-            t("table.header.status", "Status");
-          const color = requestStatusColors[seriesIndex] || "#8592a3";
-          const value = parseInt(series[seriesIndex], 10) || 0;
-          const percent =
-            totalRequests > 0
-              ? ((value / totalRequests) * 100).toFixed(2)
-              : "0.00";
-          return `
-            <div class="home-chart-tooltip">
-              <div class="home-chart-tooltip__row">
-                <span class="home-chart-tooltip__dot" style="background:${color}"></span>
-                <strong>${label}</strong>
-              </div>
-              <div class="home-chart-tooltip__metrics">
-                <span>${tooltipCount("requests", value)}</span>
-                <span>${percent}%</span>
-              </div>
-            </div>
-          `;
-        },
-      },
+    const host = document.getElementById("requests-stats");
+    host.textContent = "";
+    if (!totalRequests) {
+      if (window.BWEmptyState) {
+        host.innerHTML = window.BWEmptyState.html({
+          kind: "chart",
+          size: "sm",
+          icon: "bx-bar-chart-alt-2",
+        });
+      } else {
+        host.textContent = t("status.no_data", "No data");
+      }
+      return;
+    }
+    const share = (value) =>
+      window.bwChartLocale.fixed((value / totalRequests) * 100) + "%";
+    const node = (tag, className, text) => {
+      const element = document.createElement(tag);
+      if (className) element.className = className;
+      if (text !== undefined) element.textContent = text;
+      return element;
     };
 
-    prepareDonutWell("#requests-stats");
-    requestsChart = new ApexCharts(
-      document.querySelector("#requests-stats"),
-      requestsOptions,
+    const head = node("div", "hc-stack-head");
+    head.append(
+      node("span", "hc-stack-val don-jose", share(blockedRequests)),
+      node("span", "hc-stack-lbl", t("dashboard.chart.request_status.blocked")),
     );
-    requestsChart.render();
-    // Each code keeps its own row and its raw count: nothing is regrouped or relabelled as blocked.
-    mountDonutLegend(
-      "#requests-stats",
-      t("dashboard.chart.request_status.title"),
-      requestStatusCodes.map((code, index) => ({
-        label: requestStatusLabels[index],
-        value: requestStatusSeries[index],
-        color: requestStatusColors[index],
-      })),
-      totalRequests,
-    );
-    attachDonutSanitizer("#requests-stats");
-    queueDonutSliceSanitize("#requests-stats");
+
+    const bar = node("div", "hc-stack-bar");
+    bar.setAttribute("aria-hidden", "true");
+    const key = node("ul", "hc-stack-key");
+    requestStatusCodes.forEach((code, index) => {
+      const value = requestStatusSeries[index];
+      const color = requestStatusColors[index];
+      const label = requestStatusLabels[index];
+      const segment = node("i");
+      segment.style.flexGrow = String(value);
+      segment.style.background = color;
+      segment.title = `${label} · ${share(value)}`;
+      bar.appendChild(segment);
+
+      const item = node("li");
+      const dot = node("span", "hc-dot");
+      dot.style.background = color;
+      dot.setAttribute("aria-hidden", "true");
+      item.append(
+        dot,
+        node("span", "hc-k", label),
+        node("span", "hc-v", formatNumber(value)),
+        node("span", "hc-p", share(value)),
+      );
+      key.appendChild(item);
+    });
+
+    const stack = node("div", "hc-stack");
+    stack.append(head, bar, key);
+    host.appendChild(stack);
   }
 
   renderStatsChart();
 
-  // Requests IPs chart
-
-  const $ipsData = $("#requests-ips-data");
-
-  var ipsChart;
-
-  function renderIpsChart() {
-    const chartSurfaceColor = getChartSurfaceColor();
-    const requestsIpsDataRaw = readIsland("requests-ips-data", {});
+  // Top blocked IPs as a ranked list (the backend already sends only the top blocked IPs;
+  // the sort is a safety net).
+  function renderIpsList() {
+    const card = document.getElementById("home-card-top-ips");
+    if (!card) return;
     const getBlockedCount = (entry) => {
       if (entry && typeof entry === "object") {
         return parseInt(entry.blocked || 0, 10) || 0;
       }
       return parseInt(entry || 0, 10) || 0;
     };
-    const requestsIpsData = { ...requestsIpsDataRaw };
-
-    // Backend now provides only top blocked IPs; keep sorting as a safety net.
-    const topIpsEntries = Object.entries(requestsIpsData)
-      .sort((a, b) => getBlockedCount(b[1]) - getBlockedCount(a[1]))
-      .slice(0, 10);
-
-    const topIpsData = topIpsEntries.reduce((obj, [key, value]) => {
-      obj[key] = getBlockedCount(value); // only blocked requests are charted
-      return obj;
-    }, {});
-    const topIpsLabels = Object.keys(topIpsData);
-    const topIpsSeries = Object.values(topIpsData).map((value) =>
-      parseInt(value, 10),
-    );
-    const topIpsColors = [
-      "#0ea5e9",
-      "#22c55e",
-      "#f59e0b",
-      "#ef4444",
-      "#8b5cf6",
-      "#14b8a6",
-      "#f97316",
-      "#6366f1",
-      "#84cc16",
-      "#06b6d4",
-    ].slice(0, Math.max(topIpsLabels.length, 1));
-
-    // Total blocked requests represented in the donut (Top 10 only)
-    const topBlockedTotal = topIpsEntries.reduce(
-      (sum, [, value]) => sum + getBlockedCount(value),
-      0,
-    );
-
-    const ipsOptions = {
-      chart: {
-        type: "donut",
-        animations: {
-          enabled: !window.bwPrefersReducedMotion(),
-          easing: "easeinout",
-          speed: 520,
-        },
-        events: {
-          mounted: function () {
-            queueDonutSliceSanitize("#requests-ips");
-          },
-          updated: function () {
-            queueDonutSliceSanitize("#requests-ips");
-          },
-          dataPointMouseEnter: function () {
-            queueDonutSliceSanitize("#requests-ips");
-          },
-          dataPointMouseLeave: function () {
-            queueDonutSliceSanitize("#requests-ips");
-          },
-          dataPointSelection: function (event) {
-            if (event) {
-              event.preventDefault();
-              event.stopPropagation();
-            }
-            queueDonutSliceSanitize("#requests-ips");
-          },
-        },
-      },
-      labels: topIpsLabels,
-      series: topIpsSeries,
-      colors: topIpsColors,
-      responsive: [
-        {
-          breakpoint: 480,
-          options: {
-            chart: {
-              width: 400,
-            },
-            legend: {
-              position: "bottom",
-            },
-          },
-        },
-      ],
-      legend: {
-        show: false,
-      },
-      dataLabels: {
-        enabled: false,
-      },
-      grid: {
-        padding: {
-          top: 0,
-          bottom: 0,
-          right: 15,
-        },
-      },
-      states: {
-        hover: {
-          filter: { type: "none" },
-        },
-        active: {
-          filter: { type: "none" },
-        },
-      },
-      plotOptions: {
-        pie: {
-          expandOnClick: false,
-          donut: {
-            size: "72%",
-            background: chartSurfaceColor,
-            labels: {
-              show: true,
-              value: {
-                fontSize: "20px",
-                fontFamily: "Public Sans",
-                fontWeight: 700,
-                color: headingColor,
-                offsetY: -17,
-                formatter: function (val) {
-                  const v = parseFloat(val) || 0;
-                  if (!topBlockedTotal) return "0%";
-                  return ((v / topBlockedTotal) * 100).toFixed(1) + "%";
-                },
-              },
-              name: {
-                offsetY: 17,
-                fontFamily: "Public Sans",
-                color: headingColor,
-                fontWeight: 600,
-              },
-              total: {
-                show: true,
-                fontSize: "13px",
-                color: legendColor,
-                label: t("dashboard.chart.top_blocked_ips.most_blocked"),
-                formatter: function () {
-                  const topIP = Object.keys(topIpsData)[0];
-                  return topIP || "N/A";
-                },
-              },
-            },
-          },
-        },
-      },
-      stroke: {
-        show: true,
-        width: 4,
-        colors: [chartSurfaceColor],
-      },
-      tooltip: {
-        theme: theme,
-        fillSeriesColor: false,
-        custom: function ({ series, seriesIndex }) {
-          const ipLabel =
-            topIpsLabels[seriesIndex] || t("status.unknown", "Unknown");
-          const color = topIpsColors[seriesIndex] || "#0ea5e9";
-          const value = parseInt(series[seriesIndex], 10) || 0;
-          const pct = topBlockedTotal
-            ? ((value / topBlockedTotal) * 100).toFixed(1)
-            : "0.0";
-          return `
-            <div class="home-chart-tooltip">
-              <div class="home-chart-tooltip__row">
-                <span class="home-chart-tooltip__dot" style="background:${color}"></span>
-                <strong>${ipLabel}</strong>
-              </div>
-              <div class="home-chart-tooltip__metrics">
-                <span>${tooltipCount("blocked", value)}</span>
-                <span>${t("dashboard.chart.tooltip.top_share", {
-                  percent: pct,
-                  defaultValue: "{{percent}}% of Top 10",
-                })}</span>
-              </div>
-            </div>
-          `;
-        },
-      },
-    };
-
-    prepareDonutWell("#requests-ips");
-    ipsChart = new ApexCharts(
-      document.querySelector("#requests-ips"),
-      ipsOptions,
-    );
-    ipsChart.render();
-    mountDonutLegend(
-      "#requests-ips",
+    const items = Object.entries(readIsland("requests-ips-data", {}))
+      .map(([ip, entry]) => ({ label: ip, count: getBlockedCount(entry) }))
+      .filter((item) => item.count > 0)
+      .sort((a, b) => b.count - a.count);
+    mountRanked(
+      card,
+      items,
+      t("threatmap.col_ip", "IP address"),
       t("dashboard.chart.top_blocked_ips.title"),
-      topIpsLabels.map((label, index) => ({
-        label,
-        value: topIpsSeries[index],
-        color: topIpsColors[index],
-      })),
-      topBlockedTotal,
     );
-    attachDonutSanitizer("#requests-ips");
-    queueDonutSliceSanitize("#requests-ips");
   }
 
-  if ($ipsData.length) {
-    renderIpsChart();
-  }
+  renderIpsList();
 
   // Requests Blocking status
 
@@ -1298,10 +960,17 @@ $(async function () {
     .filter((point) => Number.isFinite(point.x) && Number.isFinite(point.y))
     .sort((a, b) => a.x - b.x);
 
+  const blockingSpan = blockingSeriesData.length
+    ? blockingSeriesData[blockingSeriesData.length - 1].x -
+      blockingSeriesData[0].x
+    : 0;
+  // Beyond two days the axis prints one day per label: one tick per day, so no day prints twice.
   const blockingTickAmount =
-    blockingSeriesData.length > 96
-      ? 12
-      : Math.min(12, Math.max(4, Math.floor(blockingSeriesData.length / 8)));
+    blockingSpan > 2 * 86400000
+      ? Math.max(2, Math.min(12, Math.round(blockingSpan / 86400000)))
+      : blockingSeriesData.length > 96
+        ? 12
+        : Math.min(12, Math.max(4, Math.floor(blockingSeriesData.length / 8)));
   const blockingSeries = [
     {
       name: t("dashboard.chart.blocking_status.blocked_requests"),
@@ -1342,14 +1011,8 @@ $(async function () {
         },
         fontFamily: "Public Sans, sans-serif",
       },
-      title: {
-        text: t("dashboard.chart.blocking_status.subtitle"),
-        align: "center",
-        style: {
-          color: headingColor,
-          fontFamily: "Public Sans, sans-serif",
-        },
-      },
+      // No chart title: the card header already names this chart, and a second
+      // "Blocked requests over time" made it read like the timeline card above.
       series: blockingSeries,
       colors: [blockingLineColor],
       stroke: {
@@ -1415,11 +1078,19 @@ $(async function () {
         tooltip: {
           enabled: false,
         },
+        // At most ~12 short labels, never rotated (the bans timeline does the same): the hour
+        // within two days, the day beyond. The tooltip keeps the full date and time.
         labels: {
           datetimeUTC: false,
           formatter: (_value, timestamp) =>
-            window.bwChartLocale.format(new Date(timestamp)),
-          rotate: -30,
+            window.bwChartLocale.format(
+              new Date(timestamp),
+              blockingSpan <= 2 * 86400000
+                ? { hour: "2-digit", minute: "2-digit" }
+                : { month: "short", day: "numeric" },
+            ),
+          rotate: 0,
+          hideOverlappingLabels: true,
           style: {
             colors: headingColor,
             fontFamily: "Public Sans, sans-serif",
@@ -1517,25 +1188,15 @@ $(async function () {
       legendColor = config.colors.white;
     }
 
-    // Safely destroy and recreate charts with updated translations
+    // The stacked bar and the ranked list are plain DOM: redraw them with the new labels.
     try {
-      if (requestsChart) {
-        requestsChart.destroy();
-        requestsChart = null;
-      }
       renderStatsChart();
     } catch (error) {
       console.warn("Error updating requests chart:", error);
     }
 
     try {
-      if ($ipsData.length && ipsChart) {
-        ipsChart.destroy();
-        ipsChart = null;
-      }
-      if ($ipsData.length) {
-        renderIpsChart();
-      }
+      renderIpsList();
     } catch (error) {
       console.warn("Error updating IPs chart:", error);
     }

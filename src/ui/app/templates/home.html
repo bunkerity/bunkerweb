@@ -2,11 +2,15 @@
 {% from "components/tile.html" import tile %}
 {% from "components/card.html" import card %}
 {% from "components/chart-area.html" import chart_area %}
-{% from "components/chart-donut.html" import chart_donut %}
-{% from "components/geo-map.html" import geo_map %}
+{% from "components/ranked-list.html" import ranked_list %}
 {% from "components/range-picker.html" import range_picker %}
 {% from "components/page-head.html" import page_head %}
 {% from "components/alert.html" import alert %}
+{# 1300 -> "1.3k" in English, "1,3k" in French: the decimal mark follows the UI language (Flask-Babel's decimalformat). #}
+{% macro compact_number(value) -%}
+    {%- set n = value | int -%}
+    {%- if n >= 1000000 -%}{{ (n / 1000000) | decimalformat("0.0") }}M{%- elif n >= 1000 -%}{{ (n / 1000) | decimalformat("0.0") }}k{%- else -%}{{ n }}{%- endif -%}
+{%- endmacro %}
 {# The page-head band now owns the title + head actions, so suppress the dashboard
    shell's legacy breadcrumb/mode row (kills the duplicated header). #}
 {% block page_head %}{% endblock %}
@@ -50,14 +54,12 @@
     {% if jobs_failed %}
         {{ alert(message_key="dashboard.alert.jobs_failed", variant="danger", icon="bx-error-circle", dismissible=true) }}
     {% endif %}
-    {# Page-head band: welcome title (name in its own Don Jose accent span, a sibling of the
-       greeting) + head actions (Reload / range-picker / Get support). #}
-    {% set welcome_title %}<span>{{ _("dashboard.welcome.greeting") }}</span> <span class="don-jose">{{ current_user.get_id() }}</span>{% endset %}
-    {% call page_head(title=welcome_title) %}
-        <a href="{{ url_for('home') }}" class="btn btn-outline-secondary d-flex align-items-center">
-            <i class="bx bx-refresh" aria-hidden="true"></i>&nbsp;<span>{{ _("button.reload") }}</span>
-        </a>
+    {# Page-head band: the page name as title + head actions (range-picker / Refresh / Get support). #}
+    {% call page_head(title=_("navigation.home")) %}
         {{ range_picker(id="home-range", active="7d") }}
+        <a href="{{ url_for('home') }}" class="btn btn-bw-green d-flex align-items-center">
+            <i class="bx bx-refresh" aria-hidden="true"></i>&nbsp;<span>{{ _("button.refresh") }}</span>
+        </a>
         {# Only when something is actually hidden (#3820): a permanent "restore" button on a
            complete dashboard is one more control that never does anything. #}
         {% if hidden_home_cards | default([], true) %}
@@ -81,7 +83,7 @@
         {% endif %}
     {% endfor %}
     {% set total_requests = request_errors.values() | sum %}
-    {% set blocked_pct = ((ns.blocked_requests / total_requests * 100) | round(1)) if total_requests else 0 %}
+    {% set blocked_pct = ((ns.blocked_requests / total_requests * 100) | round(1) | decimalformat("0.0")) if total_requests else "0" %}
     {# Status band: Plan / System RAM / Requests blocked -- editorial strip replacing the
        three legacy hero tiles (the design-kit home's headline row). The blocked-trend
        chip (#home-blocked-trend) is filled by home-dashboard.js from the range picker. #}
@@ -89,20 +91,19 @@
         <div class="sb-col sb-plan">
             <span class="sb-eyebrow">{{ _("dashboard.card.plan.title") }}</span>
             <div class="sb-primary">
-                <span class="sb-plan-name don-jose">{{ "PRO" if is_pro_version else "FREE" }}</span>
+                {# Same plan name as the sidebar footer and the PRO page. #}
+                <span class="sb-plan-name don-jose">{{ "PRO" if is_pro_version else _("navigation.edition_community") }}</span>
                 {% if is_pro_version and pro_status == 'active' %}
                     <span class="sb-chip sb-chip-green"><i class="bx bx-check" aria-hidden="true"></i> <span>{{ _("status.active") }}</span></span>
                 {% elif is_pro_version %}
                     <span class="sb-chip sb-chip-danger"><i class="bx bx-error-circle" aria-hidden="true"></i> {{ pro_status | capitalize }}</span>
-                {% else %}
-                    <span class="sb-chip sb-chip-muted">{{ _("dashboard.status.free_plan") }}</span>
                 {% endif %}
             </div>
             <div class="sb-meta">
                 {% if is_pro_version %}
                     <span>{{ _("dashboard.status.renews") }}</span> <strong>{{ pro_expire }}</strong>{% if pro_services %} · <span >{{ _("dashboard.status.services_licensed", count=pro_services) }}</span>{% endif %}
                 {% else %}
-                    <a class="link-underline-primary" href="{{ url_for('pro') }}">{{ _("link.upgrade") }}</a>
+                    <span>{{ _("dashboard.status.open_source_edition") }}</span> · <a class="sb-link" href="{{ url_for('pro') }}">{{ _("dashboard.status.see_pro_plans") }}</a>
                 {% endif %}
             </div>
         </div>
@@ -110,8 +111,8 @@
         <div class="sb-col sb-ram">
             <span class="sb-eyebrow">{{ _("dashboard.card.ram.title") }}</span>
             <div class="sb-primary">
-                <span class="sb-ram-val don-jose">{{ memory_info.used_gb }}<span class="sb-ram-unit"> / {{ memory_info.total_gb }} GB</span></span>
-                <span class="sb-chip sb-chip-{{ 'danger' if memory_info.memory_state == 'danger' else 'warn' if memory_info.memory_state == 'warning' else 'muted' if memory_info.memory_state == 'neutral' else 'green' }}">{{ memory_info.used_percent | round(1) }}%</span>
+                <span class="sb-ram-val don-jose">{{ memory_info.used_gb | decimalformat("0.0") }}<span class="sb-ram-unit"> / {{ memory_info.total_gb | decimalformat("0.0") }} GB</span></span>
+                <span class="sb-chip sb-chip-{{ 'danger' if memory_info.memory_state == 'danger' else 'warn' if memory_info.memory_state == 'warning' else 'muted' if memory_info.memory_state == 'neutral' else 'green' }}">{{ memory_info.used_percent | round(1) | decimalformat("0.0") }}%</span>
             </div>
             <div class="sb-ram-bar {{ 'is-danger' if memory_info.memory_state == 'danger' else 'is-warn' if memory_info.memory_state == 'warning' else '' }}"><i style="width: {{ memory_info.used_percent | round(1) }}%"></i></div>
         </div>
@@ -123,7 +124,7 @@
                 <span class="sb-chip sb-chip-muted" id="home-blocked-trend">{{ _("dashboard.status.trend_vs_prev") }}</span>
             </div>
             <div class="sb-meta">
-                <strong>{{ human_readable_number(ns.blocked_requests) }}</strong> <span >{{ _("dashboard.status.blocked_of_total", total=human_readable_number(total_requests)) }}</span>
+                <strong>{{ compact_number(ns.blocked_requests) }}</strong> <span >{{ _("dashboard.status.blocked_of_total", total=compact_number(total_requests)) }}</span>
             </div>
         </div>
     </div>
@@ -148,7 +149,7 @@
             {% endfor %}
             {% set instances_caption %}<span class="hl-good">{{ ns.up_instances }} <span>{{ _("status.up") }}</span></span> · <span class="{{ 'hl-bad' if ns.down_instances else '' }}">{{ ns.down_instances }} <span>{{ _("status.down") }}</span></span>{% if ns.loading_instances %} · <span class="hl-info">{{ ns.loading_instances }} <span>{{ _("status.loading") }}</span></span>{% endif %}{% endset %}
             <a role="button" href="{{ url_for('instances') }}" class="home-nav-tile d-block h-100">
-                {{ tile(title="Instances", value=('0' if instances|length < 10 else '') ~ instances|length, title_i18n="dashboard.card.instances.title", color="blue", icon="bx-box", caption=instances_caption) }}
+                {{ tile(title="Instances", value=instances|length, title_i18n="dashboard.card.instances.title", color="blue", icon="bx-box", caption=instances_caption) }}
             </a>
         </div>
         <div class="col-md-3">
@@ -162,7 +163,7 @@
             {% endfor %}
             {% set services_caption %}<span class="hl-good">{{ ns.online_services }} <span>{{ _("status.online") }}</span></span>{% if ns.draft_services %} · <span class="hl-warn">{{ ns.draft_services }} <span>{{ _("status.draft") }}</span></span>{% endif %}{% endset %}
             <a role="button" href="{{ url_for('services') }}" class="home-nav-tile d-block h-100">
-                {{ tile(title="Services", value=('0' if services|length < 10 else '') ~ services|length, title_i18n="dashboard.card.services.title", color="navy", icon="bx-grid-alt", caption=services_caption) }}
+                {{ tile(title="Services", value=services|length, title_i18n="dashboard.card.services.title", color="navy", icon="bx-grid-alt", caption=services_caption) }}
             </a>
         </div>
         <div class="col-md-3">
@@ -183,7 +184,7 @@
         <div class="col-md-3">
             <div class="mini-tile bad">
                 <div class="lbl"><i class="bx bx-block" aria-hidden="true"></i> <span>{{ _("dashboard.tile.bans_active") }}</span></div>
-                <div class="val don-jose">{{ human_readable_number(bans_active) }}</div>
+                <div class="val don-jose">{{ compact_number(bans_active) }}</div>
                 <div class="trend"><span>{{ _("dashboard.mini.enforced") }}</span></div>
             </div>
         </div>
@@ -206,7 +207,7 @@
         <div class="col-md-3">
             <div class="mini-tile info">
                 <div class="lbl"><i class="bx bx-broadcast" aria-hidden="true"></i> <span>{{ _("dashboard.card.total_requests.title") }}</span></div>
-                <div class="val don-jose">{{ human_readable_number(total_requests) }}</div>
+                <div class="val don-jose">{{ compact_number(total_requests) }}</div>
                 <div class="trend"><span >{{ _("dashboard.mini.pct_blocked", percent=blocked_pct) }}</span></div>
             </div>
         </div>
@@ -215,49 +216,64 @@
        tile + timeline chart above are picker-driven), so keep the honest window caption. #}
     <p class="text-muted small mb-3"
        >{{ _("dashboard.window.last_days", days=home_stats_days) }}</p>
-    {# Distribution + top IPs + top reasons. #}
+    {# Top blocked IPs + top reasons as ranked lists (Top N select + Details, home.js mounts
+       them with BWTopTable), the status distribution as one stacked bar under them. #}
     <div class="row g-4 mb-4">
-        <div class="col-12 col-lg-4">
+        {% if "home-card-top-ips" not in hidden_home_cards | default([], true) %}
+        <div class="col-12 col-lg-6">
             <div class="home-async-chart h-100" id="requests-ips-async">
-                {{ chart_donut(id="requests-ips", title="Top 10 Blocked IPs", title_key="dashboard.chart.top_blocked_ips.title", subtitle="By request count", subtitle_key="dashboard.panel.top_ips_sub", uppercase=true, series=request_ips, card_classes="h-100") }}
+                {{ ranked_list(id="home-card-top-ips", hideable=true, title="Top 10 Blocked IPs", title_key="dashboard.chart.top_blocked_ips.title", subtitle="By request count", subtitle_key="dashboard.panel.top_ips_sub", icon="bx-shield-x", card_classes="h-100") }}
+                <script type="application/json" id="requests-ips-data">{{ request_ips | tojson }}</script>
                 <div class="home-chart-spinner"><div class="spinner-border text-primary" role="status"><span class="visually-hidden">{{ _("status.loading") }}</span></div></div>
             </div>
         </div>
-        {% if "home-card-status-codes" not in hidden_home_cards | default([], true) %}
-            <div class="col-12 col-lg-4">
-                {{ chart_donut(card_id="home-card-status-codes", hideable=true, id="requests-stats", title="Request Status Distribution", title_key="dashboard.chart.request_status.title", subtitle="HTTP response codes", subtitle_key="dashboard.panel.status_sub", uppercase=true, series=request_errors, card_classes="h-100") }}
-            </div>
         {% endif %}
         {% if "home-card-top-reasons" not in hidden_home_cards | default([], true) %}
-        <div class="col-12 col-lg-4">
+        <div class="col-12 col-lg-6">
             <div class="home-async-chart h-100" id="requests-reasons-async">
-                {% call card(id="home-card-top-reasons", hideable=true, classes="h-100", title="Top report reasons", title_key="dashboard.card.top_reasons.title", subtitle="By trigger rule", subtitle_key="dashboard.panel.reasons_sub", uppercase=true, separator=false) %}
-                    <table class="table table-sm mb-0">
-                        <tbody id="home-top-reasons-body"></tbody>
-                    </table>
-                {% endcall %}
+                {{ ranked_list(id="home-card-top-reasons", hideable=true, title="Top report reasons", title_key="dashboard.card.top_reasons.title", subtitle="By trigger rule", subtitle_key="dashboard.panel.reasons_sub", icon="bx-list-ol", card_classes="h-100") }}
                 <div class="home-chart-spinner"><div class="spinner-border text-primary" role="status"><span class="visually-hidden">{{ _("status.loading") }}</span></div></div>
             </div>
         </div>
         {% endif %}
+        {% if "home-card-status-codes" not in hidden_home_cards | default([], true) %}
+            <div class="col-12">
+                {% call card(id="home-card-status-codes", hideable=true, classes="h-100 home-status-card", title="Request Status Distribution", title_key="dashboard.chart.request_status.title", subtitle="HTTP response codes", subtitle_key="dashboard.panel.status_sub", icon="bx-pie-chart-alt-2", uppercase=true, separator=false) %}
+                    {# home.js draws the headline, the 100% bar and its key (one entry per status code). #}
+                    <div id="requests-stats" class="home-stack"></div>
+                    <script type="application/json" id="requests-stats-data">{{ request_errors | tojson }}</script>
+                {% endcall %}
+            </div>
+        {% endif %}
     </div>
-    {# Blocked requests world map (async -- data from /home/metrics). #}
-    {% if "home-card-world-map" not in hidden_home_cards | default([], true) %}
-    <div class="home-async-chart position-relative mb-4" id="requests-map-async">
-        {{ geo_map(card_id="home-card-world-map", hideable=true, id="requests-map", title="Blocked Requests by Country", title_key="dashboard.chart.blocked_request_countries.title", subtitle="Hover for details", subtitle_key="dashboard.panel.map_sub", uppercase=true, data=request_countries, card_classes="") }}
-        {# This map is the history view; /threatmap is the same data replayed as it arrives. #}
-        <a href="{{ url_for('threatmap') }}"
-           role="button"
-           class="btn btn-sm btn-outline-primary position-absolute top-0 end-0 m-3 z-1">
-            <i class="bx bx-map-alt me-1" aria-hidden="true"></i><span>{{ _("threatmap.open_live") }}</span>
-        </a>
-        <div class="home-chart-spinner"><div class="spinner-border text-primary" role="status"><span class="visually-hidden">{{ _("status.loading") }}</span></div></div>
-    </div>
-    {% endif %}
-    {# Blocking status over time (async -- data from /home/metrics). #}
+    {# Blocking status over time (async -- data from /home/metrics), above the map. #}
     {% if "home-card-blocking" not in hidden_home_cards | default([], true) %}
     <div class="home-async-chart mb-4" id="requests-blocking-async">
         {{ chart_area(card_id="home-card-blocking", hideable=true, id="requests-blocking", title="Blocking Status Over Time", title_key="dashboard.chart.blocking_status.title", subtitle="Blocked vs allowed", subtitle_key="dashboard.panel.blocking_sub", uppercase=true, series=time_buckets, height=400, card_classes="") }}
+        <div class="home-chart-spinner"><div class="spinner-border text-primary" role="status"><span class="visually-hidden">{{ _("status.loading") }}</span></div></div>
+    </div>
+    {% endif %}
+    {# Blocked requests world map (async -- data from /home/metrics), in a standard card whose
+       header carries the live-view link and a Details table (country, blocked, share). #}
+    {% if "home-card-world-map" not in hidden_home_cards | default([], true) %}
+    <div class="home-async-chart mb-4" id="requests-map-async">
+        {# This map is the history view; /threatmap is the same data replayed as it arrives. #}
+        {% set map_actions %}<a href="{{ url_for('threatmap') }}"
+   role="button"
+   class="btn btn-sm btn-outline-primary">
+                <i class="bx bx-map-alt me-1" aria-hidden="true"></i><span>{{ _("threatmap.open_live") }}</span>
+            </a>
+            <button type="button"
+                    class="btn btn-sm btn-outline-secondary"
+                    data-map-detail
+                    aria-haspopup="dialog"
+                    hidden>
+                <i class="bx bx-list-ul" aria-hidden="true"></i> {{ _("charts.details") }}
+            </button>{% endset %}
+        {% call card(id="home-card-world-map", hideable=true, classes="home-map-card", title="Blocked Requests by Country", title_key="dashboard.chart.blocked_request_countries.title", subtitle="Hover for details", subtitle_key="dashboard.panel.map_sub", icon="bx-map-alt", uppercase=true, separator=false, header_right=map_actions) %}
+            <div id="requests-map" class="w-100" aria-label="{{ _('dashboard.chart.blocked_request_countries.title') }}"></div>
+            <script type="application/json" id="requests-map-data">{{ request_countries | tojson }}</script>
+        {% endcall %}
         <div class="home-chart-spinner"><div class="spinner-border text-primary" role="status"><span class="visually-hidden">{{ _("status.loading") }}</span></div></div>
     </div>
     {% endif %}
@@ -337,6 +353,18 @@
             nonce="{{ script_nonce }}"
             defer></script>
     <script src="{{ url_for('static', filename='js/components/chart-locale.js') }}"
+            nonce="{{ script_nonce }}"
+            defer></script>
+    <script src="{{ url_for('static', filename='js/components/country-flag.js') }}"
+            nonce="{{ script_nonce }}"
+            defer></script>
+    <script src="{{ url_for('static', filename='js/components/modal-table.js') }}"
+            nonce="{{ script_nonce }}"
+            defer></script>
+    <script src="{{ url_for('static', filename='js/components/top-table.js') }}"
+            nonce="{{ script_nonce }}"
+            defer></script>
+    <script src="{{ url_for('static', filename='js/components/empty-states.js') }}"
             nonce="{{ script_nonce }}"
             defer></script>
     <script src="{{ url_for('static', filename='js/pages/home.js') }}"

@@ -268,7 +268,9 @@
     <div class="row g-3 mt-0">
         {% if releases %}
             <div class="col-12 col-xl-7">
-                {% call card(classes="h-100", title="Recent releases", title_key="about.releases.title", icon="bx-package", header_right='<a class="btn btn-sm btn-outline-primary" href="' ~ url_for('whats_new.whats_new_page') ~ '">' ~ _("about.releases.view_all") ~ '</a>') %}
+                {# A `{% set %}` block is Markup; `'<a ...>' ~ _(...)` escapes the plain literals because `_()` is Markup. #}
+                {% set releases_header_right %}<a class="btn btn-sm btn-outline-primary" href="{{ url_for('whats_new.whats_new_page') }}">{{ _("about.releases.view_all") }}</a>{% endset %}
+                {% call card(classes="h-100", title="Recent releases", title_key="about.releases.title", icon="bx-package", header_right=releases_header_right) %}
                     <ol class="list-unstyled mb-0 bw-release-timeline">
                         {% for release in releases %}
                             <li class="bw-release-item">
@@ -287,7 +289,8 @@
         {% endif %}
         {% if environment %}
             <div class="col-12 col-xl-5">
-                {% call card(id="about-environment", classes="h-100", title="Environment", title_key="about.environment.title", icon="bx-chip", header_right='<button type="button" class="btn btn-sm btn-outline-secondary" id="about-copy-diagnostics"><i class="bx bx-copy" aria-hidden="true"></i><span class="ms-1">' ~ _("about.environment.copy") ~ '</span></button>') %}
+                {% set environment_header_right %}<button type="button" class="btn btn-sm btn-outline-secondary" id="about-copy-diagnostics"><i class="bx bx-copy" aria-hidden="true"></i><span class="ms-1">{{ _("about.environment.copy") }}</span></button>{% endset %}
+                {% call card(id="about-environment", classes="h-100", title="Environment", title_key="about.environment.title", icon="bx-chip", header_right=environment_header_right) %}
                     <p class="text-muted small">{{ _("about.environment.help") }}</p>
                     <dl class="row mb-0 small" id="about-environment-facts">
                         <dt class="col-5 text-muted fw-normal">{{ _("about.environment.scope_ui_host") }}</dt>

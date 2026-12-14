@@ -19,6 +19,7 @@ from pathlib import Path
 from types import ModuleType, SimpleNamespace
 
 import pytest
+from babel.numbers import format_decimal
 from jinja2 import ChoiceLoader, DictLoader, Environment, FileSystemLoader
 
 # `psutil` is a container-only dependency (src/ui/requirements.txt); the unit venv does not
@@ -202,6 +203,7 @@ def _render_ram_band(memory_state_value, english):
     )
     env.globals.setdefault("url_for", lambda *a, **k: "#")
     env.globals["_"] = english
+    env.filters["decimalformat"] = lambda value, fmt=None: format_decimal(value, fmt, locale="en")
     source = (TEMPLATES / "home.html").read_text(encoding="utf-8")
     start = source.index('<div class="sb-col sb-ram">')
     end = source.index('<div class="sb-divider"></div>', start)
