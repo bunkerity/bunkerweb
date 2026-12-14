@@ -163,7 +163,10 @@
     // "list" (the ladder) or "canvas" (the same order, drawn as a chain). Both edit the
     // same rules through the same markup, so neither is a fallback for the other.
     view: "list",
-    // Canvas only: the rule whose editors the inspector drawer is showing.
+    // List only: true while the page is wide enough for the rule editor to live in a side panel
+    // next to the cards (see sidePanelFits). Otherwise a card expands inline.
+    panel: false,
+    // The rule whose editors the inspector drawer (canvas) or the side panel (list) is showing.
     inspect: null,
     zoom: 1,
     // Display only: none of these touches the rules, their order or what gets saved.
@@ -1043,6 +1046,9 @@
     return (
       '<div class="bw-flow-group' +
       (message ? " bw-flow-invalid" : "") +
+      // Styling hook only: the group's edge and joins take the colour of its operator.
+      '" data-op="' +
+      esc(node.op) +
       '" data-depth="' +
       depth +
       '" data-wf-node="' +
@@ -1484,6 +1490,9 @@
   /* what happens when the rule matches, as one badge with its explanation instead of
      a repeated footer row. */
   function consequenceBadge(rule) {
+    // Every enabled rule stops the chain on a match, so that badge would repeat on every
+    // card; only the exception (a disabled rule never runs) gets one. The legend says the rest.
+    if (rule.enabled) return "";
     var stop = rule.enabled;
     var label = stop
       ? translate("workflows.conseq.stop", "Stops the chain")
@@ -1545,10 +1554,15 @@
 
   function ruleNode(rule, index) {
     var path = "rules[" + index + "]";
-    var open = STATE.open.has(rule.id);
+    // In the side panel a card never expands: its caret selects the rule and the editors open
+    // in the panel, so `open` is what the caret reports and `inline` is what draws a body.
+    var selected = STATE.panel && STATE.inspect === rule.id;
+    var open = STATE.panel ? selected : STATE.open.has(rule.id);
+    var inline = open && !STATE.panel;
     var position = index + 1;
     var classes = ["bw-flow-node", "bw-flow-rule"];
-    if (open) classes.push("is-open");
+    if (inline) classes.push("is-open");
+    if (selected) classes.push("is-lp-sel");
     if (!rule.enabled) classes.push("is-off");
 
     var name = STATE.readonly
@@ -1599,7 +1613,9 @@
             }),
       ) +
       '">' +
-      '<i class="bx bx-chevron-down bw-flow-caret" aria-hidden="true"></i></button>';
+      '<i class="bx ' +
+      (STATE.panel ? "bx-chevron-right" : "bx-chevron-down") +
+      ' bw-flow-caret" aria-hidden="true"></i></button>';
     // one segmented control, top right: reorder (grip, up, down), a separator, then
     // the rule's own actions (More, expand). A read-only database keeps only the expand button.
     var tools = STATE.readonly
@@ -1637,6 +1653,19 @@
         ) +
         '"><i class="bx bx-down-arrow-alt" aria-hidden="true"></i></button>' +
         '<span class="bw-flow-tools-sep" aria-hidden="true"></span>' +
+        // Delete sits on the card, not in More: the destructive action is one click away
+        // and still confirmed before anything moves.
+        '<button type="button" class="bw-flow-iconbtn is-danger" data-wf-act="delete" data-wf-rule-id="' +
+        esc(rule.id) +
+        '" title="' +
+        esc(translate("workflows.menu.delete", "Delete rule")) +
+        '" aria-label="' +
+        esc(
+          translate("workflows.aria.deleteRule", "Delete rule {{n}}", {
+            n: position,
+          }),
+        ) +
+        '"><i class="bx bx-trash" aria-hidden="true"></i></button>' +
         '<button type="button" class="bw-flow-iconbtn" data-wf-menu="' +
         esc(rule.id) +
         '" aria-haspopup="menu" title="' +
@@ -1686,10 +1715,15 @@
       '<div class="bw-flow-head-foot">' +
       actionBadge(rule) +
       gateBadge(rule) +
+      // Filled by paintCanvasErrors(): the panel shows one rule's editors, so the other cards
+      // carry a count instead of an inline message.
+      (STATE.panel
+        ? '<span data-wf-errchip="' + esc(rule.id) + '"></span>'
+        : "") +
       consequenceBadge(rule) +
       "</div></div>";
 
-    var body = open
+    var body = inline
       ? '<div class="bw-flow-body">' + clauses(rule, path) + "</div>"
       : "";
 
@@ -1829,7 +1863,25 @@
       "bx-log-out-circle",
       "workflows.exit_title",
     );
-    return html + "</div>";
+    html += "</div>";
+    return STATE.panel
+      ? '<div class="wf-lp-list">' + html + "</div>" + sideHtml()
+      : html;
+  }
+
+  /* The list view's rule editor. The same drawer markup the canvas uses, so every If / Then
+     editor keeps its schema path and paint(), locate() and jump() cannot tell them apart; an
+     empty panel says what to do instead of leaving a blank column. */
+  function sideHtml() {
+    return (
+      '<aside class="wf-lside" id="wf-lside">' +
+      (STATE.inspect && ruleById(STATE.inspect)
+        ? drawerHtml()
+        : '<div class="wf-lside-empty" role="status"><i class="bx bx-edit-alt" aria-hidden="true"></i>' +
+          '<strong data-i18n="workflows.panel.emptyTitle">Select a rule to edit it</strong>' +
+          '<span data-i18n="workflows.panel.emptyHint">Click a rule card; its conditions and action open here.</span></div>') +
+      "</aside>"
+    );
   }
 
   // ---- canvas view -----------------------------------------------------------------
@@ -2271,14 +2323,14 @@
      the whole signal that something inside is wrong, and it doubles as the way in. Driven
      from paint() rather than the render, because the errors arrive from the API afterwards. */
   function paintCanvasErrors() {
-    if (STATE.view !== "canvas") return;
+    if (STATE.view !== "canvas" && !STATE.panel) return;
     STATE.rules.forEach(function (rule, index) {
       var host = ladderEl.querySelector(
         '[data-wf-errchip="' + CSS.escape(rule.id) + '"]',
       );
       if (!host) return;
       var count = errorsInRule(index);
-      var card = host.closest(".fc-node");
+      var card = host.closest(".fc-node, .bw-flow-rule");
       if (card) card.classList.toggle("is-err", count > 0);
       host.innerHTML = count
         ? '<button type="button" class="fc-errchip" data-wf-inspect="' +
@@ -2473,7 +2525,7 @@
         "workflows.toolbar.no_match",
         "No rule matches these filters",
       );
-      ladderEl.appendChild(empty);
+      (ladderEl.querySelector(".wf-lp-list") || ladderEl).appendChild(empty);
     }
 
     var count = document.getElementById("wf-filter-count");
@@ -2517,13 +2569,22 @@
     );
 
     ladderEl.classList.toggle("is-simple", STATE.simple);
-    ladderEl.classList.toggle("is-limited", STATE.limited && !canvas);
+    // A scroll box around the list would break the panel's sticky position, and the panel
+    // makes both Expand all and Limit height meaningless: nothing expands inline.
+    ladderEl.classList.toggle(
+      "is-limited",
+      STATE.limited && !canvas && !STATE.panel,
+    );
     Array.prototype.forEach.call(
       document.querySelectorAll("[data-wf-list-only]"),
       function (button) {
         button.hidden = canvas;
       },
     );
+    ["wf-expand-all", "wf-height"].forEach(function (id) {
+      var control = document.getElementById(id);
+      if (control && STATE.panel) control.hidden = true;
+    });
     var simplify = document.getElementById("wf-simplify");
     if (simplify) simplify.setAttribute("aria-pressed", String(STATE.simple));
     toolbarLabel(
@@ -2563,6 +2624,7 @@
     // card would be a second copy of the same sentence.
     ladderEl.innerHTML = canvas ? canvasHtml() : count ? ladderHtml() : "";
     ladderEl.classList.toggle("wf-canvas", !canvas);
+    ladderEl.classList.toggle("is-lpanel", !canvas && STATE.panel && count > 0);
     ladderEl.classList.toggle("d-none", !canvas && !count);
     emptyEl.classList.toggle("d-none", canvas || count > 0);
     capEl.innerHTML = capHtml();
@@ -2771,6 +2833,17 @@
          paintCanvasErrors() puts on it is the whole signal — the message shows in the
          drawer, which the chip opens. */
       if (target.classList.contains("fc-node")) return;
+      /* The same holds for a list card next to the side panel: a message addressed to the rule
+         itself shows in the panel when that rule is the one open, and as the card's count
+         chip otherwise. */
+      if (STATE.panel && target.classList.contains("bw-flow-rule")) {
+        target = ladderEl.querySelector(
+          '.wf-drawer[data-wf-node="' +
+            CSS.escape(target.getAttribute("data-wf-node")) +
+            '"]',
+        );
+        if (!target) return;
+      }
       target.classList.add("bw-flow-invalid");
       target.setAttribute("aria-invalid", "true");
       target.setAttribute("aria-describedby", errId(path));
@@ -2827,7 +2900,9 @@
     STATE.open.add(rule.id);
     // On the canvas the offending node only exists once the inspector is showing that rule,
     // so opening the drawer is part of getting there — not a separate step for the operator.
+    // The list's side panel is the same: the rule has to be the one open in it.
     if (STATE.view === "canvas") STATE.inspect = rule.id;
+    else if (STATE.panel) selectForEdit(rule);
     // Render first: the owning node is only in the DOM once the rule is expanded (list) or
     // the inspector is open (canvas), and nodeOwnerKey reads the DOM.
     render();
@@ -2961,7 +3036,8 @@
     STATE.rules.splice(index, 0, rule);
     STATE.open.add(rule.id);
     STATE.inspect = STATE.view === "canvas" ? rule.id : STATE.inspect;
-    touch('[data-wf-rule="' + CSS.escape(rule.id) + '"]');
+    if (STATE.panel) selectForEdit(rule);
+    touch(newRuleFocus(rule));
     say(
       translate(
         "workflows.say.inserted",
@@ -2977,10 +3053,73 @@
      back; Apply keeps the edits in the draft. Neither saves: only the page Save persists. */
   var inspectSnapshot = null;
 
-  function focusInspectOpener(id) {
-    var opener = ladderEl.querySelector(
-      '[data-wf-inspect="' + CSS.escape(id) + '"]',
+  /* List + side panel. The panel needs room for a card column (400 to 540px), a gap and an
+     editor at least 440px wide; below that the cards expand inline as they always did. The
+     width read is the ladder's own box, so the sidebar and the page padding are already out. */
+  var LP_CARD = 540;
+  var LP_CARD_MIN = 400;
+  var LP_GAP = 20;
+  var LP_SIDE_MIN = 440;
+
+  function sidePanelFits() {
+    if (STATE.view !== "list" || !ladderEl) return false;
+    var width = (ladderEl.clientWidth || window.innerWidth || 0) - 40;
+    var card = Math.min(
+      LP_CARD,
+      Math.max(LP_CARD_MIN, Math.round(width * 0.42)),
     );
+    return width - card - LP_GAP >= LP_SIDE_MIN;
+  }
+
+  /* Opens a rule in the panel the way inspect() does, without the render: the caller is about
+     to render anyway, and a rule just added or jumped to has no edits to protect yet. */
+  function selectForEdit(rule) {
+    STATE.inspect = rule.id;
+    inspectSnapshot = { id: rule.id, json: JSON.stringify(rule) };
+  }
+
+  /* Where focus goes after adding a rule. In the panel that is the new card's name field,
+     which is the first thing to fill in; Enter there moves into the editor. */
+  function newRuleFocus(rule) {
+    return STATE.panel && !STATE.readonly
+      ? '[data-wf-name="' + CSS.escape(rule.id) + '"]'
+      : '[data-wf-rule="' + CSS.escape(rule.id) + '"]';
+  }
+
+  /* The panel sticks below the sticky toolbar, whose height changes with the filter row. */
+  function syncPanelTop() {
+    var toolbar = document.getElementById("wf-toolbar");
+    if (!ladderEl || !ladderEl.style || !toolbar) return;
+    ladderEl.style.setProperty(
+      "--wf-lp-top",
+      85 + (toolbar.offsetHeight || 0) + 12 + "px",
+    );
+  }
+
+  /* Moves between inline expansion and the side panel, carrying the operator's rule across so
+     a resize never loses their place. Returns whether anything changed; the caller renders. */
+  function setPanel(on) {
+    if (on === STATE.panel) return false;
+    STATE.panel = on;
+    if (on) {
+      if (!STATE.inspect) {
+        var open = Array.from(STATE.open).filter(ruleById);
+        if (open.length) selectForEdit(ruleById(open[open.length - 1]));
+      }
+      STATE.open = new Set();
+    } else {
+      if (STATE.inspect) STATE.open.add(STATE.inspect);
+      STATE.inspect = null;
+      inspectSnapshot = null;
+    }
+    return true;
+  }
+
+  function focusInspectOpener(id) {
+    // The canvas opens a rule from its edit button; the list's side panel from the card's caret.
+    var opener =
+      ladderEl.querySelector('[data-wf-inspect="' + CSS.escape(id) + '"]') ||
+      ladderEl.querySelector('[data-wf-toggleopen="' + CSS.escape(id) + '"]');
     if (opener) opener.focus({ preventScroll: true });
   }
 
@@ -3022,9 +3161,15 @@
     if (!id) return focusInspectOpener(previous);
     var drawer = ladderEl.querySelector(".wf-drawer");
     if (drawer) {
-      var focusable = drawer.querySelector(
-        "input:not([disabled]), select:not([disabled]), button:not([disabled])",
-      );
+      // In the panel the first thing to fill in is a condition, not the header's More button.
+      var focusable =
+        (STATE.panel &&
+          drawer.querySelector(
+            ".wf-drawer-body input:not([disabled]), .wf-drawer-body select:not([disabled]), .wf-drawer-body button:not([disabled])",
+          )) ||
+        drawer.querySelector(
+          "input:not([disabled]), select:not([disabled]), button:not([disabled])",
+        );
       if (focusable) focusable.focus({ preventScroll: true });
     }
     var rule = ruleById(id);
@@ -3185,9 +3330,12 @@
       (index === STATE.rules.length - 1 ? " disabled" : "") +
       ">" +
       '<i class="bx bx-chevrons-down" aria-hidden="true"></i><span data-i18n="workflows.menu.bottom">Run last</span></button>' +
-      '<div class="sep" role="separator"></div>' +
-      '<button type="button" role="menuitem" class="danger" data-wf-act="delete">' +
-      '<i class="bx bx-trash" aria-hidden="true"></i><span data-i18n="workflows.menu.delete">Delete rule</span></button>';
+      // The list card carries its own Delete button; a canvas node has none, so it stays here.
+      (STATE.view === "canvas"
+        ? '<div class="sep" role="separator"></div>' +
+          '<button type="button" role="menuitem" class="danger" data-wf-act="delete">' +
+          '<i class="bx bx-trash" aria-hidden="true"></i><span data-i18n="workflows.menu.delete">Delete rule</span></button>'
+        : "");
     placeMenu(menu, anchor, true);
     runTranslations();
   }
@@ -3857,6 +4005,12 @@
         return inspect(card.dataset.wfRule);
 
       var toggle = hit("[data-wf-toggleopen]");
+      if (toggle && STATE.panel) {
+        // Same button, other meaning: select the rule for the panel, or put the panel away.
+        var picked = toggle.dataset.wfToggleopen;
+        inspect(STATE.inspect === picked ? null : picked);
+        return;
+      }
       if (toggle) {
         var id = toggle.dataset.wfToggleopen;
         STATE.open.has(id) ? STATE.open.delete(id) : STATE.open.add(id);
@@ -4027,7 +4181,10 @@
       var head = hit(".bw-flow-head");
       if (head && !target.closest("button, input, select, a, .bw-flow-act")) {
         var card = head.closest("[data-wf-rule]");
-        if (card) {
+        if (card && STATE.panel) {
+          var cardPick = card.dataset.wfRule;
+          inspect(STATE.inspect === cardPick ? null : cardPick);
+        } else if (card) {
           var cardId = card.dataset.wfRule;
           STATE.open.has(cardId)
             ? STATE.open.delete(cardId)
@@ -4046,6 +4203,15 @@
       if (name) {
         var named = ruleById(name.dataset.wfName);
         if (named) named.name = name.value;
+        // The panel's title is a second place the name shows, and typing never re-renders.
+        var title =
+          named &&
+          ladderEl.querySelector(
+            '.wf-drawer[data-wf-rule="' + CSS.escape(named.id) + '"] h3',
+          );
+        if (title)
+          title.textContent =
+            name.value || translate("workflows.untitled", "Untitled rule");
         return scheduleValidate();
       }
       var uri = target.closest("[data-wf-uri]");
@@ -4161,6 +4327,23 @@
       ) {
         event.preventDefault();
         return inspect(card.dataset.wfRule);
+      }
+      /* Enter in a card's name field is "done naming, now the conditions": the editor is in the
+         panel, a long way down the tab order from the card. */
+      if (
+        STATE.panel &&
+        event.key === "Enter" &&
+        event.target.matches &&
+        event.target.matches("[data-wf-name]")
+      ) {
+        event.preventDefault();
+        var named = event.target.dataset.wfName;
+        if (STATE.inspect !== named) return inspect(named);
+        var field = ladderEl.querySelector(
+          ".wf-drawer-body input:not([disabled]), .wf-drawer-body select:not([disabled]), .wf-drawer-body button:not([disabled])",
+        );
+        if (field) field.focus({ preventScroll: true });
+        return;
       }
       // The axis follows the view: the ladder runs down the page, the chain runs across it.
       var back = STATE.view === "canvas" ? "ArrowLeft" : "ArrowUp";
@@ -4334,7 +4517,8 @@
       var ruleAction = target.closest("[data-wf-act]");
       if (ruleAction && !ruleAction.disabled) {
         var actHost = ruleAction.closest(".bw-flow-menu");
-        var id = actHost.dataset.rule;
+        // From a menu the rule is on the menu; from a card button it is on the button.
+        var id = actHost ? actHost.dataset.rule : ruleAction.dataset.wfRuleId;
         var index = STATE.rules.findIndex(function (rule) {
           return rule.id === id;
         });
@@ -4394,6 +4578,10 @@
             ) {
               STATE.rules.splice(index, 1);
               STATE.open.delete(id);
+              if (STATE.inspect === id) {
+                STATE.inspect = null;
+                inspectSnapshot = null;
+              }
               touch();
               say(
                 translate(
@@ -4541,10 +4729,24 @@
       /* private mode / storage disabled — the default view is fine */
     }
 
+    STATE.panel = sidePanelFits();
+    syncPanelTop();
     render();
     // The panel is otherwise only painted after a validation, which never runs here.
     if (STATE.loadFailed) paint();
     wireLadder(ladderEl);
+    /* Crossing the width threshold swaps inline expansion for the panel (or back), so the
+       ladder is redrawn once per crossing, not on every pixel of a resize. */
+    var resizeTimer = null;
+    window.addEventListener("resize", function () {
+      if (resizeTimer) window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(function () {
+        syncPanelTop();
+        if (!setPanel(sidePanelFits())) return;
+        render();
+        paint();
+      }, 100);
+    });
     wireMenus();
     // One delegated tooltip for every consequence / gate badge: the ladder is rebuilt on each
     // change, so per-element instances would leak and a hover would not survive a render.
@@ -4564,12 +4766,15 @@
         button.addEventListener("click", function () {
           var next = button.dataset.wfView;
           if (next === STATE.view) return;
+          // Leave the side panel first, so its rule is carried like any other open rule.
+          setPanel(false);
           STATE.view = next;
           // Carry the operator's place across: what the drawer was editing becomes the
           // expanded card, and vice versa, so switching view never loses the rule.
           if (next === "list") {
             if (STATE.inspect) STATE.open.add(STATE.inspect);
             STATE.inspect = null;
+            setPanel(sidePanelFits());
           } else {
             var open = Array.from(STATE.open);
             STATE.inspect = open.length ? open[open.length - 1] : null;
@@ -4605,7 +4810,8 @@
       var rule = newRule();
       STATE.rules.push(rule);
       STATE.open.add(rule.id);
-      touch('[data-wf-rule="' + CSS.escape(rule.id) + '"]');
+      if (STATE.panel) selectForEdit(rule);
+      touch(newRuleFocus(rule));
       say(
         translate(
           "workflows.say.added",
@@ -4626,6 +4832,7 @@
         var open = filterPanel.hidden;
         filterPanel.hidden = !open;
         filterToggle.setAttribute("aria-expanded", String(open));
+        syncPanelTop();
         if (open) document.getElementById("wf-filter-name").focus();
       });
     }
@@ -4672,22 +4879,30 @@
         render();
         paint();
       });
-    var topButton = document.getElementById("wf-top");
-    if (topButton) {
-      window.addEventListener(
-        "scroll",
-        function () {
-          topButton.hidden = window.scrollY < 600;
-        },
-        { passive: true },
-      );
-      topButton.addEventListener("click", function () {
-        var calm = window.matchMedia(
-          "(prefers-reduced-motion: reduce)",
-        ).matches;
-        window.scrollTo({ top: 0, behavior: calm ? "auto" : "smooth" });
-      });
-    }
+    // First / Last rule: scrollIntoView reaches the rule both through the page and through the
+    // ladder's own scroll box when Limit height is on; focus follows so the keyboard lands there.
+    Array.prototype.forEach.call(
+      document.querySelectorAll("[data-wf-scroll]"),
+      function (button) {
+        button.addEventListener("click", function () {
+          var items = ladderEl.querySelectorAll(".bw-flow-item[data-wf-item]");
+          if (!items.length) return;
+          var item =
+            items[button.dataset.wfScroll === "last" ? items.length - 1 : 0];
+          var calm = window.matchMedia(
+            "(prefers-reduced-motion: reduce)",
+          ).matches;
+          item.scrollIntoView({
+            behavior: calm ? "auto" : "smooth",
+            block: "center",
+          });
+          var focusable = item.querySelector(
+            ".bw-flow-head input, .bw-flow-head button:not([disabled])",
+          );
+          if (focusable) focusable.focus({ preventScroll: true });
+        });
+      },
+    );
 
     var saveButton = document.getElementById("wf-save");
     if (saveButton) {
@@ -4708,6 +4923,21 @@
       openTest.addEventListener("click", function () {
         bootstrap.Offcanvas.getOrCreateInstance(drawer).show();
       });
+      // A closed offcanvas keeps its scroll position, so a reopened drawer started wherever the
+      // last session left it: always start at the form's first field.
+      drawer.addEventListener("shown.bs.offcanvas", function () {
+        var body = drawer.querySelector(".offcanvas-body");
+        if (body) body.scrollTop = 0;
+      });
+    }
+    // The answer sits under the whole form: bring whatever the run wrote (verdict, error, loading
+    // line) into view instead of leaving it at or below the fold.
+    var result = document.getElementById("wf-test-result");
+    if (result && window.MutationObserver) {
+      new MutationObserver(function () {
+        if (result.firstElementChild)
+          result.scrollIntoView({ block: "nearest" });
+      }).observe(result, { childList: true });
     }
     var runButton = document.getElementById("wf-test-run");
     if (runButton) {

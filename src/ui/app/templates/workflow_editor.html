@@ -114,6 +114,25 @@
                         <i class="bx bx-menu" aria-hidden="true"></i>
                         <span>{{ _("workflows.toolbar.simplified") }}</span>
                     </button>
+                    {# First / Last rule replace a floating Back to top: on a long ladder the end matters as much as the start. #}
+                    <span class="wf-jump" role="group" aria-label="{{ _('workflows.toolbar.jump') }}" data-wf-list-only>
+                        <button type="button"
+                                class="btn btn-sm btn-outline-secondary"
+                                data-wf-scroll="first"
+                                aria-label="{{ _('workflows.toolbar.first_rule') }}"
+                                data-bs-toggle="tooltip"
+                                data-bs-original-title="{{ _('workflows.toolbar.first_rule') }}">
+                            <i class="bx bx-arrow-to-top" aria-hidden="true"></i>
+                        </button>
+                        <button type="button"
+                                class="btn btn-sm btn-outline-secondary"
+                                data-wf-scroll="last"
+                                aria-label="{{ _('workflows.toolbar.last_rule') }}"
+                                data-bs-toggle="tooltip"
+                                data-bs-original-title="{{ _('workflows.toolbar.last_rule') }}">
+                            <i class="bx bx-arrow-to-bottom" aria-hidden="true"></i>
+                        </button>
+                    </span>
                     <button type="button"
                             class="btn btn-sm btn-outline-secondary"
                             id="wf-height"
@@ -190,10 +209,6 @@
     {# Every reorder, toggle and jump is announced here, so the ladder is followable without
        seeing it move. #}
     <div class="wf-sr" role="status" aria-live="polite" id="wf-live"></div>
-    <button type="button" class="btn btn-primary wf-top" id="wf-top" hidden>
-        <i class="bx bx-up-arrow-alt" aria-hidden="true"></i>
-        <span>{{ _("workflows.toolbar.back_to_top") }}</span>
-    </button>
 
     {# The editor is seeded from these, and posts back to the same two endpoints. Attribute
        values are JSON so the page never re-parses rendered markup to recover its own state. #}

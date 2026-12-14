@@ -100,3 +100,74 @@
 .wfs-tab [hidden] {
   display: none !important;
 }
+
+/* A count that opens a dialog (attached services, or attach when there is none) is an action
+   chip: light fill, primary edge, bold label. Same shape as the Resources pages' count chips. */
+.wfs-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 1.625rem;
+  padding: 0.1875rem 0.625rem;
+  border: 1px solid rgb(11 53 74 / 55%);
+  border-radius: var(--bs-border-radius);
+  background: rgb(11 53 74 / 5%);
+  box-shadow: 0 1px 2px rgb(11 53 74 / 12%);
+  color: var(--bs-primary);
+  font-size: 0.78125rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1.2;
+  white-space: nowrap;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+.wfs-chip .bx {
+  font-size: 0.875rem;
+}
+button.wfs-chip {
+  cursor: pointer;
+}
+button.wfs-chip:hover {
+  border-color: var(--bs-primary);
+  background: rgb(11 53 74 / 10%);
+  box-shadow: 0 2px 6px -1px rgb(11 53 74 / 25%);
+}
+button.wfs-chip:active {
+  box-shadow: none;
+  transform: translateY(1px);
+}
+.wfs-chip.is-none {
+  border-style: dashed;
+  background: transparent;
+  box-shadow: none;
+  color: var(--bs-secondary-color);
+}
+span.wfs-chip.is-none {
+  cursor: default;
+}
+[data-bs-theme="dark"] .wfs-chip {
+  border-color: rgb(255 255 255 / 52%);
+  background: rgb(255 255 255 / 9%);
+  box-shadow: none;
+  color: var(--bs-body-color);
+}
+[data-bs-theme="dark"] button.wfs-chip:hover {
+  border-color: rgb(255 255 255 / 80%);
+  background: rgb(255 255 255 / 14%);
+}
+[data-bs-theme="dark"] .wfs-chip.is-none {
+  border-color: rgb(255 255 255 / 28%);
+  background: transparent;
+  color: var(--bs-secondary-color);
+}
+@media (prefers-reduced-motion: reduce) {
+  .wfs-chip {
+    transition: none;
+  }
+  button.wfs-chip:active {
+    transform: none;
+  }
+}

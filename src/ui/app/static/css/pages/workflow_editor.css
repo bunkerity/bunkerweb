@@ -2391,3 +2391,285 @@
     transition: none;
   }
 }
+
+/* ---------- rule order: dotted board, split summary, logic builder ---------- */
+/* The list sits on the same dotted board as the canvas. */
+.wf-canvas {
+  background-color: transparent;
+  background-image: radial-gradient(
+    circle at 1px 1px,
+    color-mix(in srgb, var(--bs-primary) 18%, transparent) 1.4px,
+    transparent 0
+  );
+  background-size: 26px 26px;
+}
+[data-bs-theme="dark"] .wf-canvas {
+  background-image: radial-gradient(
+    circle at 1px 1px,
+    rgb(255 255 255 / 12%) 1.4px,
+    transparent 0
+  );
+}
+/* The card summary reads as two labelled lines, IF then THEN, instead of one sentence. */
+.bw-flow-head-sum .sum-sep {
+  display: none;
+}
+.bw-flow-head-sum .sum-if,
+.bw-flow-head-sum .sum-then {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.bw-flow-head-sum .sum-then {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--bw-border);
+}
+.bw-flow-head-sum .sum-kw {
+  display: inline-flex;
+  flex: 0 0 52px;
+  justify-content: center;
+  padding: 1px 0;
+  border-radius: 4px;
+}
+.bw-flow-head-sum .sum-kw.is-if {
+  background: color-mix(in srgb, var(--bs-primary) 10%, transparent);
+}
+.bw-flow-head-sum .sum-kw.is-then {
+  background: color-mix(in srgb, #2eac68 14%, transparent);
+}
+[data-bs-theme="dark"] .bw-flow-head-sum .sum-kw.is-if {
+  background: rgb(106 193 224 / 14%);
+}
+[data-bs-theme="dark"] .bw-flow-head-sum .sum-kw.is-then {
+  background: rgb(140 224 168 / 14%);
+}
+.bw-flow-head-sum .sum-body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+/* Logic builder: a group is an edge in its operator's colour (ALL / ANY / NOT), its joins
+   are pills in the same colour, its conditions are plain cards. */
+.bw-flow-group[data-op="all"] {
+  --wf-op: #1f6f9e;
+}
+.bw-flow-group[data-op="any"] {
+  --wf-op: #0e7c6b;
+}
+.bw-flow-group[data-op="not"] {
+  --wf-op: #b42318;
+}
+[data-bs-theme="dark"] .bw-flow-group[data-op="all"] {
+  --wf-op: #8fcaf0;
+}
+[data-bs-theme="dark"] .bw-flow-group[data-op="any"] {
+  --wf-op: #6fd3c0;
+}
+[data-bs-theme="dark"] .bw-flow-group[data-op="not"] {
+  --wf-op: #ff8b76;
+}
+.bw-flow-group[data-op],
+[data-bs-theme="dark"] .bw-flow-group[data-op] {
+  border: 0;
+  border-left: 3px solid var(--wf-op);
+  border-radius: 0 8px 8px 0;
+  padding: 6px 0 8px 12px;
+  background: transparent;
+}
+.bw-flow-group[data-op] .bw-flow-group {
+  margin-top: 2px;
+}
+.bw-flow-group[data-op] > .bw-flow-kids {
+  margin: 8px 0 0;
+  padding-left: 0;
+  gap: 6px;
+}
+.bw-flow-group[data-op] > .bw-flow-kids::before,
+.bw-flow-group[data-op] > .bw-flow-kids > .bw-flow-kid::before {
+  display: none;
+}
+.bw-flow-group[data-op] > .bw-flow-kids > .bw-flow-kid > .bw-flow-join {
+  display: inline-flex;
+  margin: 0 0 0 2px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  color: var(--wf-op);
+  background: color-mix(in srgb, var(--wf-op) 11%, transparent);
+}
+.bw-flow-group[data-op] > .bw-flow-group-meta,
+.bw-flow-group[data-op] > .bw-flow-group-head .bw-flow-group-meta {
+  color: var(--wf-op);
+  font-weight: 500;
+}
+.bw-flow-group[data-op] > .bw-flow-group-head > .bw-flow-op {
+  border-color: var(--wf-op);
+  background: var(--wf-op);
+  color: #fff;
+}
+[data-bs-theme="dark"]
+  .bw-flow-group[data-op="all"]
+  > .bw-flow-group-head
+  > .bw-flow-op,
+[data-bs-theme="dark"]
+  .bw-flow-group[data-op="any"]
+  > .bw-flow-group-head
+  > .bw-flow-op {
+  border-color: color-mix(in srgb, var(--wf-op) 55%, transparent);
+  background: color-mix(in srgb, var(--wf-op) 22%, transparent);
+  color: var(--wf-op);
+}
+[data-bs-theme="dark"]
+  .bw-flow-group[data-op="not"]
+  > .bw-flow-group-head
+  > .bw-flow-op {
+  border-color: #b42318;
+  background: #b42318;
+  color: #fff;
+}
+/* Delete on the card: red at rest so it never reads as a neutral tool. */
+.bw-flow-head > .bw-flow-tools .bw-flow-iconbtn.is-danger {
+  color: var(--bs-danger);
+}
+.bw-flow-head
+  > .bw-flow-tools
+  .bw-flow-iconbtn.is-danger:hover:not([disabled]) {
+  background: color-mix(in srgb, var(--bs-danger) 10%, transparent);
+  color: var(--bs-danger);
+}
+[data-bs-theme="dark"]
+  .bw-flow-head
+  > .bw-flow-tools
+  .bw-flow-iconbtn.is-danger {
+  color: color-mix(in srgb, var(--bs-danger) 62%, #fff);
+}
+/* First / Last rule: two icon buttons joined into one control. */
+.wf-jump {
+  display: inline-flex;
+}
+.wf-jump > .btn {
+  padding-inline: 0.5rem;
+}
+.wf-jump > .btn:first-child {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.wf-jump > .btn:last-child {
+  margin-left: -1px;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+/* ---------- list view side panel ----------
+   Wide enough (workflow_editor.js: sidePanelFits), the list keeps its rule editor in a sticky
+   panel next to the cards instead of expanding a card in place. Logical properties only, so
+   the same sheet serves left-to-right and right-to-left; the panel sits on the inline end. */
+.wf-canvas.is-lpanel {
+  display: grid;
+  grid-template-columns: clamp(400px, 42%, 540px) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.wf-canvas.is-lpanel > .wf-lp-list {
+  min-width: 0;
+}
+/* A 400px column leaves a card too little room for the name beside its seven tools, so the
+   tools sit above the title, as they do on a phone. */
+.wf-canvas.is-lpanel .bw-flow-head {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "tools"
+    "name"
+    "sum"
+    "foot";
+  row-gap: 8px;
+  cursor: pointer;
+}
+.wf-canvas.is-lpanel .bw-flow-head > .bw-flow-tools {
+  justify-self: end;
+}
+.bw-flow-rule {
+  transition:
+    border-color 0.15s ease-in-out,
+    box-shadow 0.15s ease-in-out;
+}
+.bw-flow-rule.is-lp-sel {
+  border-color: var(--wf-accent);
+  box-shadow:
+    0 0 0 1px var(--wf-accent),
+    var(--bw-shadow-sm);
+}
+.bw-flow-rule.is-err {
+  border-color: var(--bs-danger);
+}
+/* The caret points at the panel, and back at the list once the rule is open there. */
+.wf-canvas.is-lpanel .bw-flow-caret:dir(rtl) {
+  scale: -1 1;
+}
+.bw-flow-rule.is-lp-sel .bw-flow-caret {
+  transform: rotate(180deg);
+}
+.wf-lside {
+  --wf-accent: var(--bs-primary);
+  position: sticky;
+  inset-block-start: var(--wf-lp-top, 170px);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-block-size: calc(100vh - var(--wf-lp-top, 170px) - 24px);
+  overflow: hidden;
+  border: 1px solid var(--bw-border);
+  border-radius: 12px;
+  background: var(--bw-bg-card);
+  box-shadow: var(--bw-shadow-sm);
+}
+[data-bs-theme="dark"] .wf-lside {
+  --wf-accent: #82b8db;
+}
+/* The canvas drawer is absolutely placed over its board; here it is the panel's own content.
+   It is redrawn on every edit, so its slide-in would replay on each one: off. */
+.wf-lside > .wf-drawer {
+  position: static;
+  inset: auto;
+  flex: 1 1 auto;
+  inline-size: auto;
+  max-inline-size: none;
+  min-block-size: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  animation: none;
+}
+.wf-lside-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 44px 24px;
+  text-align: center;
+  color: var(--bw-fg-3);
+}
+.wf-lside-empty .bx {
+  font-size: 30px;
+  color: var(--wf-accent);
+}
+.wf-lside-empty strong {
+  font-size: 14px;
+  color: var(--bw-fg-1);
+}
+.wf-lside-empty span {
+  font-size: 12.5px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bw-flow-rule {
+    transition: none;
+  }
+}
+@media (forced-colors: active) {
+  .bw-flow-rule.is-lp-sel {
+    outline: 2px solid Highlight;
+    outline-offset: 1px;
+  }
+  .wf-lside {
+    border-color: CanvasText;
+  }
+}

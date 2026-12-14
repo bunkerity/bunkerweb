@@ -26,6 +26,7 @@
     {% call page_head(title="Workflows", title_i18n="navigation.workflows",
                       breadcrumb=[("Configure", "navigation.configure", none),
                                   ("Workflows", "navigation.workflows", none)]) %}
+        {{ button(label="Refresh", i18n_key="button.refresh", variant="bw-green", size="sm", icon="bx-refresh", tag="a", href=workflows_url) }}
         {{ button(label="New workflow", i18n_key="workflows.new", size="sm", icon="bx-plus", modal_target="workflow-create-modal", disabled=readonly, classes="don-jose") }}
     {% endcall %}
 
@@ -38,6 +39,14 @@
         {{ alert(message="Only the first 500 workflows are displayed. Narrow the list through the API for the complete result.", message_key="workflows.truncated", variant="warning", icon="bx-info-circle", classes="mb-4") }}
     {% endif %}
 
+    {% if not workflows %}
+        {# No workflow at all: the whole page is the empty state, there is nothing to search or filter. #}
+        {% if readonly %}
+            {{ empty_state(title="No workflows yet", title_key="workflows.empty_title", message="A workflow is an ordered list of rules you attach to services: a condition tree, an optional rate threshold, and one action — challenge, block or redirect.", message_key="workflows.empty_text", icon="bx-sitemap", size="lg", bordered=true, classes="bg-body") }}
+        {% else %}
+            {{ empty_state(title="No workflows yet", title_key="workflows.empty_title", message="A workflow is an ordered list of rules you attach to services: a condition tree, an optional rate threshold, and one action — challenge, block or redirect.", message_key="workflows.empty_text", icon="bx-sitemap", size="lg", bordered=true, classes="bg-body", action_label="New workflow", action_key="workflows.new", action_icon="bx-plus", action_id="workflows-empty-new") }}
+        {% endif %}
+    {% else %}
     {% call card(classes="p-4 min-vh-70", title="Workflows", title_key="navigation.workflows", subtitle="Rules and attached services for every workflow", subtitle_key="workflows.port.list_subtitle", icon="bx-git-commit", header_right=badge(text=total | string, variant="secondary")) %}
         <div class="d-flex flex-wrap gap-2 align-items-end mb-4">
             <div class="flex-grow-1">
@@ -59,7 +68,6 @@
             </div>
         </div>
 
-        {% if workflows %}
             <textarea id="columns_preferences_defaults" class="visually-hidden">{"3":true,"4":true,"5":true,"6":true}</textarea>
             <p id="workflows-export-status" class="small text-muted" role="status" aria-live="polite">{{ _("workflows.port.export_scope") }}</p>
             <div class="table-responsive">
@@ -97,16 +105,26 @@
                                     {% if flow.services %}
                                         {# The names and the detach action live in the services dialog; the cell is its entry point. #}
                                         <button type="button"
-                                                class="btn btn-sm btn-outline-secondary workflow-services d-inline-flex align-items-center gap-1"
+                                                class="wfs-chip workflow-services"
                                                 aria-haspopup="dialog"
                                                 aria-label="{{ _('workflows.port.services_open', name=flow.name) }}"
                                                 title="{{ _('workflows.port.services_open', name=flow.name) }}">
-                                            <i class="bx bx-link" aria-hidden="true"></i>
-                                            <span>{{ _("workflows.port.services_count", count=flow.services | length) }}</span>
+                                            <i class="bx bx-server" aria-hidden="true"></i>
+                                            <span>{{ _("workflows.port.service_chip_plural" if flow.services | length != 1 else "workflows.port.service_chip", count=flow.services | length) }}</span>
                                         </button>
+                                    {% elif readonly %}
+                                        {# No service enforces it; the same chip shape, inert. #}
+                                        <span class="wfs-chip is-none" tabindex="0" title="{{ _('workflows.not_attached') }}"><i class="bx bx-server" aria-hidden="true"></i> {{ _("workflows.port.service_chip_plural", count=0) }}</span>
                                     {% else %}
-                                        {# An unattached workflow renders nothing: no service enforces it. #}
-                                        {{ badge(text="Not attached", i18n_key="workflows.not_attached", variant="secondary") }}
+                                        {# Unattached: the chip is the shortcut to the attach dialog. #}
+                                        <button type="button"
+                                                class="wfs-chip is-none workflow-attach"
+                                                aria-haspopup="dialog"
+                                                aria-label="{{ _('workflows.port.attach_open', name=flow.name) }}"
+                                                title="{{ _('workflows.port.attach_open', name=flow.name) }}">
+                                            <i class="bx bx-server" aria-hidden="true"></i>
+                                            <span>{{ _("workflows.port.service_chip_plural", count=0) }}</span>
+                                        </button>
                                     {% endif %}
                                 </td>
                                 <td data-order="{{ flow.creation_date }}"><time datetime="{{ flow.creation_date }}" data-wf-date>{{ flow.creation_date }}</time></td>
@@ -114,7 +132,14 @@
                                 <td class="text-end">
                                   <div class="btn-group" role="group" aria-label="{{ _('tooltip.button.edit_workflow_rules', name=flow.name) }}">
                                     {{ button(label="", variant="outline-secondary", size="sm", icon="bx-edit-alt", icon_only=true, aria_label=_('tooltip.button.edit_workflow_rules', name=flow.name), tooltip_text=_('tooltip.button.edit_workflow_rules', name=flow.name), classes="workflow-rules", tag="a", href=workflows_url ~ "/" ~ flow.id) }}
-                                    {{ button(label="", variant="outline-danger", size="sm", icon="bx-trash", icon_only=true, aria_label=_('tooltip.button.delete_workflow', name=flow.name), tooltip_text=_('tooltip.button.delete_workflow', name=flow.name), classes="workflow-delete", disabled=readonly) }}
+                                    {% if flow.services and not readonly %}
+                                        {# Refused before any confirm: the API rejects deleting an attached workflow, so say why and how to fix it. #}
+                                        <span class="d-inline-block" tabindex="0" data-bs-toggle="tooltip" data-bs-original-title="{{ _('resources.delete_attached_tip') }}">
+                                            {{ button(label="", variant="outline-danger", size="sm", icon="bx-trash", icon_only=true, aria_label=_('tooltip.button.delete_workflow', name=flow.name), classes="workflow-delete", disabled=true) }}
+                                        </span>
+                                    {% else %}
+                                        {{ button(label="", variant="outline-danger", size="sm", icon="bx-trash", icon_only=true, aria_label=_('tooltip.button.delete_workflow', name=flow.name), tooltip_text=_('tooltip.button.delete_workflow', name=flow.name), classes="workflow-delete", disabled=readonly) }}
+                                    {% endif %}
                                     <div class="btn-group">
                                       <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{{ _('workflows.port.more', name=flow.name) }}" title="{{ _('workflows.port.more', name=flow.name) }}">
                                         <i class="bx bx-dots-horizontal-rounded" aria-hidden="true"></i>
@@ -134,10 +159,8 @@
                     </tbody>
                 </table>
             </div>
-        {% else %}
-            {{ empty_state(title="No workflows yet", title_key="workflows.empty_title", message="A workflow is an ordered list of rules you attach to services: a condition tree, an optional rate threshold, and one action — challenge, block or redirect.", message_key="workflows.empty_text", icon="bx-sitemap") }}
-        {% endif %}
     {% endcall %}
+    {% endif %}
 
     {# The page JS reads the rows from here instead of re-parsing the table. #}
     <input type="hidden" id="workflows-data" value='{{ workflows | tojson }}' data-truncated="{{ 'yes' if truncated else 'no' }}" />

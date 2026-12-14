@@ -421,6 +421,13 @@
       openModal("workflow-services-modal");
     }
 
+    // The page-level empty state's action is the same "New workflow" as the page head.
+    var emptyNew = document.getElementById("workflows-empty-new");
+    if (emptyNew)
+      emptyNew.addEventListener("click", function () {
+        openModal("workflow-create-modal");
+      });
+
     document.addEventListener("click", function (event) {
       var detach = event.target.closest(".workflow-detach");
       if (detach) {
