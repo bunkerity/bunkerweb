@@ -443,6 +443,22 @@ function log_port_holders() {
     return 0
 }
 
+# Fail before the stack starts, with the holder's name, when something other than our own docker-proxy
+# already listens on tcp/443: GitHub's runner `outbound-proxy` sits on 127.0.0.2:443 on some VMs
+# (actions/runner-images#15496) and a wildcard bind then dies minutes later. IPv4 only: a [::1]:443 listener
+# does not stop a 0.0.0.0:443 bind. Stdout is the holder list.
+function fail_if_port_443_held() {
+    command -v ss > /dev/null 2>&1 || return 0
+    local holders
+    holders="$({ sudo -n ss -4 -ltnpH 'sport = :443' 2> /dev/null || ss -4 -ltnpH 'sport = :443' 2> /dev/null ; } | grep -v 'docker-proxy')"
+    if [ -z "$holders" ] ; then
+        return 0
+    fi
+    log "START" "❌" "🔌 Port 443 is already taken on this host, the stack cannot bind it (runner issue: actions/runner-images#15496):"
+    echo "$holders"
+    return 1
+}
+
 # Bring a compose file up, retrying once through a full "down -v" — the recovery the
 # stack-up steps have always open-coded.
 function compose_up() {

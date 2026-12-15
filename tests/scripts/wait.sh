@@ -233,6 +233,9 @@ else
             else
                 log "WAIT" "❌" "🐧 Linux stack is not healthy after $timeout seconds"
 
+                # network_mode host: a runner listener on 443 makes nginx loop on "bind() ... Address already in use".
+                log_port_holders
+
                 # A stack can go unhealthy from bunkerweb-api/bunkerweb-scheduler being cleanly
                 # stopped and restarted by systemd mid-wait, in lockstep, every ~30s -- not a
                 # Restart=always crash-loop (that only respawns after a process has already

@@ -40,6 +40,13 @@ else
     exit 1
 fi
 
+# Every arm below that binds 443 on the host; an example stack picks its own ports.
+if [ "$integration" == "Linux" ] || [ "$integration" == "Autoconf" ] || [ "$integration" == "All-in-one" ] || { [ "$integration" == "Docker" ] && [ ! -f /tmp/example_stack.txt ] ; } ; then
+    if ! $IS_FREEBSD ; then
+        fail_if_port_443_held || exit 1
+    fi
+fi
+
 database=$(redis_cli get database)
 # shellcheck disable=SC2181
 if [ $? -ne 0 ] || [ -z "$database" ] ; then
