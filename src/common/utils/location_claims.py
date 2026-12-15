@@ -112,11 +112,13 @@ def suffix_key(base: str, index: int) -> str:
 def _trigger_occupancy(config: Dict[str, Any], prefixes: List[str], trigger: str, path_setting: Optional[str]) -> Dict[int, str]:
     """``{suffix: path}`` for the locations one trigger setting renders for one server.
 
-    A suffix counts as taken only when its trigger setting is non-empty. Later prefixes override
-    earlier ones on the same suffix, matching the global-then-server-specific merge Templator
-    applies — which is why the caller passes the prefixes least specific first.
+    A suffix counts as taken only when its trigger setting is non-empty. The trigger and the path
+    of a suffix are each resolved on their own, the way the templates read the merged per-service
+    config: a later prefix overrides an earlier one *per key*, which is why the caller passes the
+    prefixes least specific first. A global trigger with a service-only path therefore claims the
+    service path, and a service-level blank trigger disables the inherited rule.
     """
-    taken: Dict[int, str] = {}
+    triggers: Dict[int, Any] = {}
     for prefix in prefixes:
         base = f"{prefix}{trigger}"
         for key, value in config.items():
@@ -125,14 +127,19 @@ def _trigger_occupancy(config: Dict[str, Any], prefixes: List[str], trigger: str
             suffix = key[len(base) :]  # noqa: E203
             if suffix and not (suffix.startswith("_") and suffix[1:].isdigit()):
                 continue
-            index = int(suffix[1:]) if suffix else 0
-            if not str(value or "").strip():
-                taken.pop(index, None)  # a server-specific blank disables the inherited location
-                continue
-            if path_setting is None:
-                taken[index] = FIXED_LOCATION
-                continue
-            taken[index] = str(config.get(suffix_key(f"{prefix}{path_setting}", index), "") or config.get(suffix_key(path_setting, index), "/") or "/")
+            triggers[int(suffix[1:]) if suffix else 0] = value
+    taken: Dict[int, str] = {}
+    for index, value in triggers.items():
+        if not str(value or "").strip():
+            continue  # a server-specific blank disables the inherited location
+        if path_setting is None:
+            taken[index] = FIXED_LOCATION
+            continue
+        # A blank path falls back to the inherited one, and to the root when no scope sets any.
+        path: Any = "/"
+        for prefix in prefixes:
+            path = config.get(suffix_key(f"{prefix}{path_setting}", index)) or path
+        taken[index] = str(path)
     return taken
 
 
