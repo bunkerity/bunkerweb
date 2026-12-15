@@ -139,7 +139,7 @@ $(document).ready(function () {
 
       // Clone the status element and append it
       const statusClone = $(
-        document.getElementById("status-" + instance.replaceAll(".", "_")),
+        document.getElementById("status-" + instance),
       ).clone(); // getElementById: the hostname is not a valid selector
       const $statusListItem = $(
         `<li class="list-group-item" style="flex: 1 0;"></li>`,
