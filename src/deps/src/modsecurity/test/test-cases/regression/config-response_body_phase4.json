@@ -1,0 +1,406 @@
+[
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Phase 4 without response body inspection (1/10) - SecResponseBodyAccess Off, header rule runs",
+    "client": {
+      "ip": "192.0.2.1",
+      "port": 123
+    },
+    "server": {
+      "ip": "192.0.2.2",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "/",
+      "method": "GET",
+      "body": []
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecResponseBodyAccess Off",
+      "SecRule RESPONSE_HEADERS:Content-Type \"@contains html\" \"id:1,phase:4,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Phase 4 without response body inspection (2/10) - SecResponseBodyAccess not set, phase 3 score enforced",
+    "client": {
+      "ip": "192.0.2.1",
+      "port": 123
+    },
+    "server": {
+      "ip": "192.0.2.2",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "/",
+      "method": "GET",
+      "body": []
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecAction \"id:1,phase:3,pass,nolog,setvar:tx.outbound_score=5\"",
+      "SecRule TX:outbound_score \"@ge 5\" \"id:2,phase:4,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Phase 4 without response body inspection (3/10) - response type not in SecResponseBodyMimeType, header rule runs",
+    "client": {
+      "ip": "192.0.2.1",
+      "port": 123
+    },
+    "server": {
+      "ip": "192.0.2.2",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "/",
+      "method": "GET",
+      "body": []
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "application/json",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecResponseBodyAccess On",
+      "SecResponseBodyMimeType text/plain",
+      "SecRule RESPONSE_HEADERS:Content-Type \"@contains json\" \"id:1,phase:4,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Phase 4 without response body inspection (4/10) - SecResponseBodyAccess Off, body not exposed",
+    "client": {
+      "ip": "192.0.2.1",
+      "port": 123
+    },
+    "server": {
+      "ip": "192.0.2.2",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "/",
+      "method": "GET",
+      "body": []
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 200
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecResponseBodyAccess Off",
+      "SecRule RESPONSE_BODY \"@contains need\" \"id:1,phase:4,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Phase 4 without response body inspection (5/10) - response type not in SecResponseBodyMimeType, body not exposed",
+    "client": {
+      "ip": "192.0.2.1",
+      "port": 123
+    },
+    "server": {
+      "ip": "192.0.2.2",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "/",
+      "method": "GET",
+      "body": []
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 200
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecResponseBodyAccess On",
+      "SecResponseBodyMimeType text/plain",
+      "SecRule RESPONSE_BODY \"@contains need\" \"id:1,phase:4,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Phase 4 without response body inspection (6/10) - body inspected when access is On and the type is listed",
+    "client": {
+      "ip": "192.0.2.1",
+      "port": 123
+    },
+    "server": {
+      "ip": "192.0.2.2",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "/",
+      "method": "GET",
+      "body": []
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecResponseBodyAccess On",
+      "SecResponseBodyMimeType text/html",
+      "SecRule RESPONSE_BODY \"@contains need\" \"id:1,phase:4,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Phase 4 without response body inspection (7/10) - SecResponseBodyAccess not set, body not exposed",
+    "client": {
+      "ip": "192.0.2.1",
+      "port": 123
+    },
+    "server": {
+      "ip": "192.0.2.2",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "/",
+      "method": "GET",
+      "body": []
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 200
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRule RESPONSE_BODY \"@contains need\" \"id:1,phase:4,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Phase 4 without response body inspection (8/10) - SecResponseBodyAccess Off, RESPONSE_CONTENT_LENGTH not exposed",
+    "client": {
+      "ip": "192.0.2.1",
+      "port": 123
+    },
+    "server": {
+      "ip": "192.0.2.2",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "/",
+      "method": "GET",
+      "body": []
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 200
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecResponseBodyAccess Off",
+      "SecRule RESPONSE_CONTENT_LENGTH \"@rx ^[0-9]+$\" \"id:1,phase:4,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Phase 4 without response body inspection (9/10) - SecResponseBodyAccess Off, body over SecResponseBodyLimit, OUTBOUND_DATA_ERROR not exposed",
+    "client": {
+      "ip": "192.0.2.1",
+      "port": 123
+    },
+    "server": {
+      "ip": "192.0.2.2",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "/",
+      "method": "GET",
+      "body": []
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 200
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecResponseBodyAccess Off",
+      "SecResponseBodyLimit 5",
+      "SecRule OUTBOUND_DATA_ERROR \"@eq 1\" \"id:1,phase:4,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Phase 4 without response body inspection (10/10) - response type not in SecResponseBodyMimeType, OUTBOUND_DATA_ERROR not exposed",
+    "client": {
+      "ip": "192.0.2.1",
+      "port": 123
+    },
+    "server": {
+      "ip": "192.0.2.2",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*"
+      },
+      "uri": "/",
+      "method": "GET",
+      "body": []
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 200
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecResponseBodyAccess On",
+      "SecResponseBodyMimeType text/plain",
+      "SecRule OUTBOUND_DATA_ERROR \"@streq 0\" \"id:1,phase:4,deny,status:403\""
+    ]
+  }
+]

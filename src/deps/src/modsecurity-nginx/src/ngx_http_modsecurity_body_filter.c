@@ -1,6 +1,7 @@
 /*
  * ModSecurity connector for nginx, http://www.modsecurity.org/
  * Copyright (c) 2015 Trustwave Holdings, Inc. (http://www.trustwave.com/)
+ * Copyright (c) 2026 OWASP Foundation (http://www.owasp.org/)
  *
  * You may not use this file except in compliance with
  * the License.  You may obtain a copy of the License at
@@ -58,7 +59,30 @@ ngx_http_modsecurity_body_filter(ngx_http_request_t *r, ngx_chain_t *in)
         return ngx_http_next_body_filter(r, in);
     }
 
-    if (ctx->intervention_triggered) {
+    if (ctx->response_replaced) {
+        /*
+         * The header filter has replaced this response with an error page
+         * or a redirect page: drop its body, and let the pending part of
+         * the page be sent.
+         */
+        for (chain = in; chain; chain = chain->next) {
+            chain->buf->pos = chain->buf->last;
+            chain->buf->file_pos = chain->buf->file_last;
+        }
+
+        /*
+         * Once the page has been sent, there is nothing to flush: a NULL
+         * chain would then reach the write filter with nothing in it, as
+         * the postpone filter, which would swallow it, runs before this one.
+         */
+        if (r->connection->buffered) {
+            return ngx_http_next_body_filter(r, NULL);
+        }
+
+        return NGX_OK;
+    }
+
+    if (ctx->intervention_triggered || ctx->response_body_processed) {
         return ngx_http_next_body_filter(r, in);
     }
 
@@ -104,6 +128,14 @@ ngx_http_modsecurity_body_filter(ngx_http_request_t *r, ngx_chain_t *in)
             s1 = &data[i];
 
             /*
+             * A deleted header (hash 0) is not sent, and the header filter
+             * does not give it to the library either.
+             */
+            if (s1->hash == 0) {
+                continue;
+            }
+
+            /*
              * Headers that were inspected by ModSecurity.
              */
             while (j < ctx->sanity_headers_out->nelts)
@@ -134,6 +166,8 @@ ngx_http_modsecurity_body_filter(ngx_http_request_t *r, ngx_chain_t *in)
         if (worth_to_fail)
         {
             dd("%d header(s) were not inspected by ModSecurity, so exiting", worth_to_fail);
+            /* the log handler must not run the response body phase */
+            ctx->response_body_processed = 1;
             return ngx_http_filter_finalize_request(r,
                 &ngx_http_modsecurity_module, NGX_HTTP_INTERNAL_SERVER_ERROR);
         }
@@ -146,11 +180,14 @@ ngx_http_modsecurity_body_filter(ngx_http_request_t *r, ngx_chain_t *in)
         u_char *data = chain->buf->pos;
         int ret;
 
-        msc_append_response_body(ctx->modsec_transaction, data, chain->buf->last - data);
-        ret = ngx_http_modsecurity_process_intervention(ctx->modsec_transaction, r, 0);
-        if (ret > 0) {
-            return ngx_http_filter_finalize_request(r,
-                &ngx_http_modsecurity_module, ret);
+        if (!ctx->response_body_encoded) {
+            msc_append_response_body(ctx->modsec_transaction, data, chain->buf->last - data);
+            ret = ngx_http_modsecurity_process_intervention(ctx->modsec_transaction, r, 0);
+            if (ret > 0) {
+                ctx->intervention_triggered = 1;
+                return ngx_http_filter_finalize_request(r,
+                    &ngx_http_modsecurity_module, ret);
+            }
         }
 
 /* XXX: chain->buf->last_buf || chain->buf->last_in_chain */
@@ -162,11 +199,13 @@ ngx_http_modsecurity_body_filter(ngx_http_request_t *r, ngx_chain_t *in)
             old_pool = ngx_http_modsecurity_pcre_malloc_init(r->pool);
             msc_process_response_body(ctx->modsec_transaction);
             ngx_http_modsecurity_pcre_malloc_done(old_pool);
+            ctx->response_body_processed = 1;
 
 /* XXX: I don't get how body from modsec being transferred to nginx's buffer.  If so - after adjusting of nginx's
    XXX: body we can proceed to adjust body size (content-length).  see xslt_body_filter() for example */
             ret = ngx_http_modsecurity_process_intervention(ctx->modsec_transaction, r, 0);
             if (ret > 0) {
+                ctx->intervention_triggered = 1;
                 return ret;
             }
             else if (ret < 0) {
@@ -174,6 +213,13 @@ ngx_http_modsecurity_body_filter(ngx_http_request_t *r, ngx_chain_t *in)
                     &ngx_http_modsecurity_module, NGX_HTTP_INTERNAL_SERVER_ERROR);
 
             }
+
+            /*
+             * msc_process_response_body() is a one-shot finalize: nothing
+             * after last_buf can be inspected any more, so stop here. The
+             * full chain is still forwarded below regardless.
+             */
+            break;
         }
     }
     if (!is_request_processed)

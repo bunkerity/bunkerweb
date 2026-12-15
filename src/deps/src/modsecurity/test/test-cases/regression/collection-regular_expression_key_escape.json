@@ -1,0 +1,222 @@
+[
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "version_max": 0,
+    "title": "Testing collection :: regex selector with attacker-controlled collection key (1/5) - regex metacharacters in key must not widen the match",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 2313
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "Content-Length": "0"
+      },
+      "uri": "/?k=.*",
+      "method": "GET",
+      "http_version": 1.1,
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 200
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecAction \"id:1,phase:2,pass,nolog,initcol:ip=victim\"",
+      "SecAction \"id:2,phase:2,pass,nolog,setvar:IP.secret=leak\"",
+      "SecAction \"id:3,phase:2,pass,nolog,initcol:ip=%{ARGS.k}\"",
+      "SecRule IP:/secret/ \"@rx .\" \"id:4,phase:2,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "version_max": 0,
+    "title": "Testing collection :: regex selector with attacker-controlled collection key (2/5) - key must be anchored, a suffix of another key must not match",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 2313
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "Content-Length": "0"
+      },
+      "uri": "/?k=tim",
+      "method": "GET",
+      "http_version": 1.1,
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 200
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecAction \"id:1,phase:2,pass,nolog,initcol:ip=victim\"",
+      "SecAction \"id:2,phase:2,pass,nolog,setvar:IP.secret=leak\"",
+      "SecAction \"id:3,phase:2,pass,nolog,initcol:ip=%{ARGS.k}\"",
+      "SecRule IP:/secret/ \"@rx .\" \"id:4,phase:2,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "version_max": 0,
+    "title": "Testing collection :: regex selector with attacker-controlled collection key (3/5) - the owning key still selects its own entries",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 2313
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "Content-Length": "0"
+      },
+      "uri": "/?k=victim",
+      "method": "GET",
+      "http_version": 1.1,
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecAction \"id:1,phase:2,pass,nolog,initcol:ip=victim\"",
+      "SecAction \"id:2,phase:2,pass,nolog,setvar:IP.secret=leak\"",
+      "SecAction \"id:3,phase:2,pass,nolog,initcol:ip=%{ARGS.k}\"",
+      "SecRule IP:/secret/ \"@rx .\" \"id:4,phase:2,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "version_max": 0,
+    "title": "Testing collection :: regex selector with attacker-controlled collection key (4/5) - an unbalanced parenthesis in the key matches literally",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 2313
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "Content-Length": "0"
+      },
+      "uri": "/?k=(",
+      "method": "GET",
+      "http_version": 1.1,
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 200
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecAction \"id:1,phase:2,pass,nolog,initcol:ip=victim\"",
+      "SecAction \"id:2,phase:2,pass,nolog,setvar:IP.secret=leak\"",
+      "SecAction \"id:3,phase:2,pass,nolog,initcol:ip=%{ARGS.k}\"",
+      "SecRule IP:/secret/ \"@rx .\" \"id:4,phase:2,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "version_max": 0,
+    "title": "Testing collection :: regex selector with attacker-controlled collection key (5/5) - a malformed pattern in the rule must not crash",
+    "client": {
+      "ip": "200.249.12.31",
+      "port": 2313
+    },
+    "server": {
+      "ip": "200.249.12.31",
+      "port": 80
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "Content-Length": "0"
+      },
+      "uri": "/?k=victim",
+      "method": "GET",
+      "http_version": 1.1,
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/html"
+      },
+      "body": [
+        ""
+      ]
+    },
+    "expected": {
+      "http_code": 200
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecAction \"id:1,phase:2,pass,nolog,initcol:ip=victim\"",
+      "SecAction \"id:2,phase:2,pass,nolog,setvar:IP.secret=leak\"",
+      "SecAction \"id:3,phase:2,pass,nolog,initcol:ip=%{ARGS.k}\"",
+      "SecRule IP:/x(/ \"@rx .\" \"id:4,phase:2,deny,status:403\""
+    ]
+  }
+]

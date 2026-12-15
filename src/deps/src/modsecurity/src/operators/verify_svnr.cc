@@ -92,7 +92,7 @@ bool VerifySVNR::evaluate(Transaction *t, RuleWithActions *rule,
         for (const auto & j : matches) {
             is_svnr = verify(j.str().c_str(), j.str().size());
             if (is_svnr) {
-                logOffset(ruleMessage, j.offset(), j.str().size());
+                logOffset(ruleMessage, i + j.offset(), j.str().size());
                 if (rule && t && rule->hasCaptureAction()) {
                     t->m_collections.m_tx_collection->storeOrUpdateFirst(
                         "0", j.str());

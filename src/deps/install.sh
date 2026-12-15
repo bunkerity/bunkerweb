@@ -221,10 +221,6 @@ echo "ℹ️ Installing resty-redis-cluster"
 export CHANGE_DIR="/tmp/bunkerweb/deps/src/resty-redis-cluster"
 do_and_check_cmd cp lib/resty/rediscluster.lua lib/resty/xmodem.lua /usr/share/bunkerweb/deps/lib/lua/resty/
 
-# Patch modsec module
-export CHANGE_DIR="/tmp/bunkerweb/deps/misc"
-do_and_check_cmd bash -c "mv ngx_http_modsecurity_access.c /tmp/bunkerweb/deps/src/modsecurity-nginx/src/"
-
 # Move brotli to ngx_brotli deps directory
 if [ ! -d "/tmp/bunkerweb/deps/src/ngx_brotli/deps" ] ; then
 	do_and_check_cmd mkdir /tmp/bunkerweb/deps/src/ngx_brotli/deps

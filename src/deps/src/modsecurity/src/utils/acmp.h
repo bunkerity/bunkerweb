@@ -78,7 +78,6 @@ struct acmp_node_t {
 
     size_t hit_count;
 
-    char *text;
     char *pattern;
 };
 

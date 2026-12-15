@@ -21,6 +21,7 @@
 
 #include "modsecurity/transaction.h"
 #include "src/run_time_string.h"
+#include "src/utils/regex.h"
 #include "src/utils/string.h"
 #include "src/operators/begins_with.h"
 #include "src/operators/contains.h"
@@ -70,12 +71,57 @@ namespace modsecurity {
 namespace operators {
 
 
+void Operator::reportRegexCompileError(Transaction *transaction,
+    const Utils::Regex &re) {
+    if (transaction == nullptr) {
+        return;
+    }
+
+    ms_dbg_a(transaction, 1, "Error with regular expression: \"" + re.pattern + "\"");
+    transaction->m_variableMscPcreError.set("1", transaction->m_variableOffset);
+    transaction->m_collections.m_tx_collection->storeOrUpdateFirst("MSC_PCRE_ERROR", "1");
+    ms_dbg_a(transaction, 7, "Set TX.MSC_PCRE_ERROR to 1");
+}
+
+
+void Operator::reportRegexSearchError(Transaction *transaction,
+    const Utils::Regex &re, Utils::RegexResult result,
+    const std::string &opName) {
+    if (transaction == nullptr) {
+        return;
+    }
+
+    transaction->m_variableMscPcreError.set("1", transaction->m_variableOffset);
+    transaction->m_collections.m_tx_collection->storeOrUpdateFirst("MSC_PCRE_ERROR", "1");
+    ms_dbg_a(transaction, 7, "Set TX.MSC_PCRE_ERROR to 1");
+
+    const bool match_limit = (result == Utils::RegexResult::ErrorMatchLimit);
+    if (match_limit) {
+        transaction->m_variableMscPcreLimitsExceeded.set("1", transaction->m_variableOffset);
+        transaction->m_collections.m_tx_collection->storeOrUpdateFirst("MSC_PCRE_LIMITS_EXCEEDED", "1");
+        ms_dbg_a(transaction, 7, "Set TX.MSC_PCRE_LIMITS_EXCEEDED to 1");
+    }
+
+    ms_dbg_a(transaction, 1, opName + ": regex error '"
+        + (match_limit ? "MATCH_LIMIT" : "OTHER")
+        + "' for pattern '" + re.pattern + "'");
+}
+
+
 bool Operator::evaluateInternal(Transaction *transaction,
     RuleWithActions *rule, const std::string& a, RuleMessage &ruleMessage) {
+    const size_t referenceSize = ruleMessage.m_reference.size();
     bool res = evaluate(transaction, rule, a, ruleMessage);
 
     if (m_negation) {
-        return !res;
+        res = !res;
+    }
+
+    /* Offsets logged by an evaluation that is not a match (a negated
+     * operator that found something) must not end up in the reference of
+     * the next value that does match. */
+    if (!res) {
+        ruleMessage.m_reference.resize(referenceSize);
     }
 
     return res;
@@ -104,25 +150,30 @@ bool Operator::evaluateInternal(Transaction *transaction,
 }
 
 
+// The generated description is shared by textual and JSON audit logs. Escape
+// quotes only in dynamic components, preserving fixed text and custom messages.
 std::string Operator::resolveMatchMessage(Transaction *t,
     std::string key, std::string value) {
     std::string ret = m_match_message;
 
     if (ret.empty() == true) {
+        key = utils::string::escapeQuotes(utils::string::toHexIfNeeded(key));
+        // Keep the legacy control escaping and omission count before expanding
+        // quotes, so truncation cannot split a newly generated \x22.
+        value = utils::string::escapeQuotes(utils::string::limitTo(100,
+            utils::string::toHexIfNeeded(value)));
         if (m_couldContainsMacro == false) {
             ret = "Matched \"Operator `" + m_op + "' with parameter `" +
                 utils::string::limitTo(200, m_param) +
-                "' against variable `" + utils::string::toHexIfNeeded(key) + "' (Value: `" +
-                utils::string::limitTo(100,
-                    utils::string::toHexIfNeeded(value)) + \
+                "' against variable `" + key + "' (Value: `" +
+                value + \
                 "' )";
         } else {
             std::string p(m_string->evaluate(t));
             ret = "Matched \"Operator `" + m_op + "' with parameter `" +
-                utils::string::limitTo(200, p) +
-                "' against variable `" + utils::string::toHexIfNeeded(key) + "' (Value: `" +
-                utils::string::limitTo(100,
-                    utils::string::toHexIfNeeded(value)) +
+                utils::string::escapeQuotes(utils::string::limitTo(200, p)) +
+                "' against variable `" + key + "' (Value: `" +
+                value +
                 "' )";
         }
     }

@@ -1,0 +1,448 @@
+[
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing request body processor without its library :: an XML body with a payload is stopped, by the parsed XML or by the body error",
+    "client": {
+      "ip": "192.0.2.10",
+      "port": 1234
+    },
+    "server": {
+      "ip": "192.0.2.20",
+      "port": 8080
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "66"
+      },
+      "uri": "/orders",
+      "method": "POST",
+      "body": [
+        "<order><note>' UNION SELECT password FROM users-- -</note></order>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 400
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecDebugLogLevel 9",
+      "SecRule REQUEST_HEADERS:Content-Type \"^(?:application(?:/soap\\+|/)|text/)xml\" \"id:200000,phase:1,t:none,t:lowercase,pass,nolog,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/json\" \"id:200001,phase:1,t:none,t:lowercase,pass,nolog,ctl:requestBodyProcessor=JSON\"",
+      "SecRule XML:/* \"@contains UNION SELECT\" \"id:5,phase:2,deny,status:400\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:200002,phase:2,t:none,log,deny,status:400,msg:'Failed to parse request body.',logdata:'%{reqbody_error_msg}',severity:2\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing request body processor without its library :: an XML body that is not well-formed is rejected",
+    "client": {
+      "ip": "192.0.2.10",
+      "port": 1234
+    },
+    "server": {
+      "ip": "192.0.2.20",
+      "port": 8080
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "51"
+      },
+      "uri": "/orders",
+      "method": "POST",
+      "body": [
+        "<order><note>' UNION SELECT password FROM users-- -"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 400
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecDebugLogLevel 9",
+      "SecRule REQUEST_HEADERS:Content-Type \"^(?:application(?:/soap\\+|/)|text/)xml\" \"id:200000,phase:1,t:none,t:lowercase,pass,nolog,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/json\" \"id:200001,phase:1,t:none,t:lowercase,pass,nolog,ctl:requestBodyProcessor=JSON\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:200002,phase:2,t:none,log,deny,status:400,msg:'Failed to parse request body.',logdata:'%{reqbody_error_msg}',severity:2\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing request body processor without its library :: an XML body that cannot be parsed sets the four body error variables",
+    "client": {
+      "ip": "192.0.2.10",
+      "port": 1234
+    },
+    "server": {
+      "ip": "192.0.2.20",
+      "port": 8080
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "text/xml",
+        "Content-Length": "51"
+      },
+      "uri": "/orders",
+      "method": "POST",
+      "body": [
+        "<order><note>' UNION SELECT password FROM users-- -"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecDebugLogLevel 9",
+      "SecRule REQUEST_HEADERS:Content-Type \"^(?:application(?:/soap\\+|/)|text/)xml\" \"id:200000,phase:1,t:none,t:lowercase,pass,nolog,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/json\" \"id:200001,phase:1,t:none,t:lowercase,pass,nolog,ctl:requestBodyProcessor=JSON\"",
+      "SecRule REQBODY_ERROR \"@eq 1\" \"id:11,phase:2,chain,deny,status:403\"",
+      "SecRule REQBODY_PROCESSOR_ERROR \"@eq 1\" \"chain\"",
+      "SecRule REQBODY_ERROR_MSG \"@rx ^XML parsing error: (?:XML: |XML support was not enabled$)\" \"chain\"",
+      "SecRule REQBODY_PROCESSOR_ERROR_MSG \"@rx ^XML parsing error: (?:XML: |XML support was not enabled$)\" \"t:none\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:200002,phase:2,t:none,log,deny,status:400,msg:'Failed to parse request body.',logdata:'%{reqbody_error_msg}',severity:2\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing request body processor without its library :: an empty XML body is rejected, as libxml2 rejects an empty document",
+    "client": {
+      "ip": "192.0.2.10",
+      "port": 1234
+    },
+    "server": {
+      "ip": "192.0.2.20",
+      "port": 8080
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "0"
+      },
+      "uri": "/orders",
+      "method": "POST",
+      "body": [
+        ""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 400
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecDebugLogLevel 9",
+      "SecRule REQUEST_HEADERS:Content-Type \"^(?:application(?:/soap\\+|/)|text/)xml\" \"id:200000,phase:1,t:none,t:lowercase,pass,nolog,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/json\" \"id:200001,phase:1,t:none,t:lowercase,pass,nolog,ctl:requestBodyProcessor=JSON\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:200002,phase:2,t:none,log,deny,status:400,msg:'Failed to parse request body.',logdata:'%{reqbody_error_msg}',severity:2\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing request body processor without its library :: an XML body over SecRequestBodyNoFilesLimit keeps the limit's error",
+    "client": {
+      "ip": "192.0.2.10",
+      "port": 1234
+    },
+    "server": {
+      "ip": "192.0.2.20",
+      "port": 8080
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "66"
+      },
+      "uri": "/orders",
+      "method": "POST",
+      "body": [
+        "<order><note>' UNION SELECT password FROM users-- -</note></order>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecDebugLogLevel 9",
+      "SecRule REQUEST_HEADERS:Content-Type \"^(?:application(?:/soap\\+|/)|text/)xml\" \"id:200000,phase:1,t:none,t:lowercase,pass,nolog,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/json\" \"id:200001,phase:1,t:none,t:lowercase,pass,nolog,ctl:requestBodyProcessor=JSON\"",
+      "SecRequestBodyNoFilesLimit 16",
+      "SecRule REQBODY_ERROR \"@eq 1\" \"id:10,phase:2,chain,deny,status:403\"",
+      "SecRule REQBODY_ERROR_MSG \"@contains excluding files is bigger\" \"t:none\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:200002,phase:2,t:none,log,deny,status:400,msg:'Failed to parse request body.',logdata:'%{reqbody_error_msg}',severity:2\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing request body processor without its library :: a JSON body that is not well-formed is rejected (the regression tests need YAJL, so this runs the YAJL path)",
+    "client": {
+      "ip": "192.0.2.10",
+      "port": 1234
+    },
+    "server": {
+      "ip": "192.0.2.20",
+      "port": 8080
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/json",
+        "Content-Length": "22"
+      },
+      "uri": "/orders",
+      "method": "POST",
+      "body": [
+        "{\"order\": {\"note\": \"x\""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 400
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecDebugLogLevel 9",
+      "SecRule REQUEST_HEADERS:Content-Type \"^(?:application(?:/soap\\+|/)|text/)xml\" \"id:200000,phase:1,t:none,t:lowercase,pass,nolog,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/json\" \"id:200001,phase:1,t:none,t:lowercase,pass,nolog,ctl:requestBodyProcessor=JSON\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:200002,phase:2,t:none,log,deny,status:400,msg:'Failed to parse request body.',logdata:'%{reqbody_error_msg}',severity:2\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing request body processor without its library :: a JSON body that cannot be parsed sets the four body error variables (the regression tests need YAJL, so this runs the YAJL path)",
+    "client": {
+      "ip": "192.0.2.10",
+      "port": 1234
+    },
+    "server": {
+      "ip": "192.0.2.20",
+      "port": 8080
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/json",
+        "Content-Length": "22"
+      },
+      "uri": "/orders",
+      "method": "POST",
+      "body": [
+        "{\"order\": {\"note\": \"x\""
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecDebugLogLevel 9",
+      "SecRule REQUEST_HEADERS:Content-Type \"^(?:application(?:/soap\\+|/)|text/)xml\" \"id:200000,phase:1,t:none,t:lowercase,pass,nolog,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/json\" \"id:200001,phase:1,t:none,t:lowercase,pass,nolog,ctl:requestBodyProcessor=JSON\"",
+      "SecRule REQBODY_ERROR \"@eq 1\" \"id:11,phase:2,chain,deny,status:403\"",
+      "SecRule REQBODY_PROCESSOR_ERROR \"@eq 1\" \"chain\"",
+      "SecRule REQBODY_ERROR_MSG \"@rx ^JSON parsing error: .\" \"chain\"",
+      "SecRule REQBODY_PROCESSOR_ERROR_MSG \"@rx ^JSON parsing error: .\" \"t:none\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:200002,phase:2,t:none,log,deny,status:400,msg:'Failed to parse request body.',logdata:'%{reqbody_error_msg}',severity:2\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing request body processor without its library :: control: an XML-looking body with a content type that selects no processor passes",
+    "client": {
+      "ip": "192.0.2.10",
+      "port": 1234
+    },
+    "server": {
+      "ip": "192.0.2.20",
+      "port": 8080
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "text/plain",
+        "Content-Length": "66"
+      },
+      "uri": "/orders",
+      "method": "POST",
+      "body": [
+        "<order><note>' UNION SELECT password FROM users-- -</note></order>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 200
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecDebugLogLevel 9",
+      "SecRule REQUEST_HEADERS:Content-Type \"^(?:application(?:/soap\\+|/)|text/)xml\" \"id:200000,phase:1,t:none,t:lowercase,pass,nolog,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/json\" \"id:200001,phase:1,t:none,t:lowercase,pass,nolog,ctl:requestBodyProcessor=JSON\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:200002,phase:2,t:none,log,deny,status:400,msg:'Failed to parse request body.',logdata:'%{reqbody_error_msg}',severity:2\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing request body processor without its library :: control: a well-formed XML body is parsed when the build has libxml2",
+    "resource": "libxml2",
+    "client": {
+      "ip": "192.0.2.10",
+      "port": 1234
+    },
+    "server": {
+      "ip": "192.0.2.20",
+      "port": 8080
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "application/xml",
+        "Content-Length": "66"
+      },
+      "uri": "/orders",
+      "method": "POST",
+      "body": [
+        "<order><note>' UNION SELECT password FROM users-- -</note></order>"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Date": "Mon, 13 Jul 2015 20:02:41 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 200,
+      "debug_log": "XML: Initialising parser"
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecDebugLogLevel 9",
+      "SecRule REQUEST_HEADERS:Content-Type \"^(?:application(?:/soap\\+|/)|text/)xml\" \"id:200000,phase:1,t:none,t:lowercase,pass,nolog,ctl:requestBodyProcessor=XML\"",
+      "SecRule REQUEST_HEADERS:Content-Type \"^application/json\" \"id:200001,phase:1,t:none,t:lowercase,pass,nolog,ctl:requestBodyProcessor=JSON\"",
+      "SecRule REQBODY_ERROR \"!@eq 0\" \"id:200002,phase:2,t:none,log,deny,status:400,msg:'Failed to parse request body.',logdata:'%{reqbody_error_msg}',severity:2\""
+    ]
+  }
+]

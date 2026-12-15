@@ -11,7 +11,6 @@ src/common/core/antibot/files/*.html -text -eol linguist-vendored=true
 
 # Files
 src/deps/misc/lua-pack.Makefile -linguist-vendored=true
-src/deps/misc/ngx_http_modsecurity_access.c -linguist-vendored=true
 src/ui/static/css/datepicker-foundation.css -linguist-vendored=true
 src/ui/static/css/flatpickr.css -linguist-vendored=true
 src/ui/static/css/flatpickr.dark.css -linguist-vendored=true

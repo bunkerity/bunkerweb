@@ -326,6 +326,7 @@
     },
     "expected": {
       "debug_log": "Target value: \"Math\\+physics v1.pdf\" \\(Variable: MULTIPART_FILENAME",
+      "error_log": "o0,19v219,19t:trim",
       "http_code": 200
     },
     "rules": [
@@ -378,7 +379,7 @@
       ]
     },
     "expected": {
-      "debug_log": "Invalid Content-Disposition header \\(-18\\): form-data; name=\"file\"; filename\\*=UTF-8''Math\\+physics%20v1\\.pdf%ZZ",
+      "debug_log": "Invalid Content-Disposition header \\(-18\\): filename\\*: invalid percent-encoding: form-data; name=\"file\"; filename\\*=UTF-8''Math\\+physics%20v1\\.pdf%ZZ",
       "http_code": 200
     },
     "rules": [
@@ -431,7 +432,7 @@
       ]
     },
     "expected": {
-      "debug_log": "Invalid Content-Disposition header \\(-16\\): form-data; name=\"file\"; filename\\*=\"UTF-8''Math\\+physics%20v1\\.pdf\"",
+      "debug_log": "Invalid Content-Disposition header \\(-16\\): filename\\*: missing or invalid charset: form-data; name=\"file\"; filename\\*=\"UTF-8''Math\\+physics%20v1\\.pdf\"",
       "http_code": 200
     },
     "rules": [
