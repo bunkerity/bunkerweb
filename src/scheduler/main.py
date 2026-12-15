@@ -537,7 +537,14 @@ def get_plugin_validator() -> Any:
 _MANAGED_PLUGIN_DIRS: Dict[Path, Dict[str, Tuple[int, int]]] = {}
 
 
+# Manual plugin edits whose save to the database failed, by plugins path: directory name -> (plugin id, checksum of the row
+# the edit was meant to replace, None when there was none). Every generation leaves these directories alone, for as long as
+# the process lives, until the row changes (the plugin was removed or updated elsewhere) or a scan saves them.
+_UNSAVED_PLUGIN_EDITS: Dict[Path, Dict[str, Tuple[str, Optional[str]]]] = {}
+
+
 def generate_external_plugins(original_path: Union[Path, str] = EXTERNAL_PLUGINS_PATH):
+
     def installed_plugin_matches_archive(plugin_content, plugin):
         """Compare content after scheduler-owned permission changes."""
         from tarfile import TarError
@@ -587,11 +594,20 @@ def generate_external_plugins(original_path: Union[Path, str] = EXTERNAL_PLUGINS
 
     # Remove old external/pro plugins files
     LOGGER.info(f"Removing old/changed {'pro ' if pro else ''}external plugins files ...")
-    ignored_plugins = set()
+    ignored_plugins: Set[str] = set()
+    unsaved = _UNSAVED_PLUGIN_EDITS.get(original_path, {})
+    for name, (plugin_id, checksum) in list(unsaved.items()):
+        row = next((plugin for plugin in plugins if plugin["id"] == plugin_id), None)
+        if (row["checksum"] if row else None) == checksum:
+            ignored_plugins |= {name, plugin_id}
+        else:
+            unsaved.pop(name, None)
     known_plugins: Optional[List[Dict[str, Any]]] = None
     previous_dirs = _MANAGED_PLUGIN_DIRS.get(original_path, {})
     if original_path.is_dir():
         for file in original_path.glob("*"):
+            if file.name in ignored_plugins:
+                continue
             with suppress(StopIteration, IndexError, FileNotFoundError):
                 index = next(i for i, plugin in enumerate(plugins) if plugin["id"] == file.name)
 
@@ -1349,6 +1365,10 @@ if __name__ == "__main__":
             db_plugins = API_CLIENT.get_plugins(_type=_type)
             external_plugins = []
             tmp_external_plugins = []
+            # The edits this scan tries to save (directory name -> id): kept on disk by every generation while the save fails.
+            attempted: Dict[str, str] = {}
+            # This scan finds every pending edit again, so what an earlier failed save left is rebuilt below.
+            _UNSAVED_PLUGIN_EDITS.pop(plugin_path, None)
             # delete_missing reads the list below as "everything else is gone", but it only holds what is new or changed
             # on disk. Every plugin the scan does not own is named so it is spared: the ones the download job (or the
             # pro job) installed, which are never `manual`, and below the manual ones whose files did not change.
@@ -1391,6 +1411,7 @@ if __name__ == "__main__":
                         continue
 
                 tmp_external_plugins.append(common_data.copy())
+                attempted[file.parent.name] = common_data["id"]
 
                 external_plugins.append(
                     common_data
@@ -1423,9 +1444,15 @@ if __name__ == "__main__":
                     err = API_CLIENT.update_external_plugins(external_plugins, _type=_type, delete_missing=True, preserve_ids=preserve_ids)
                     saved_changes = not err
                     if err:
-                        LOGGER.error(f"Couldn't save some manually added {_type} plugins to database: {err}")
+                        LOGGER.error(
+                            f"Couldn't save some manually added {_type} plugins to database: {err}. Keeping them on disk, the next startup scan retries"
+                        )
                 except BaseException as e:
-                    LOGGER.error(f"Error while saving {_type} plugins to database: {e}")
+                    err = str(e) or type(e).__name__
+                    LOGGER.error(f"Error while saving {_type} plugins to database: {e}. Keeping them on disk, the next startup scan retries")
+                if err:
+                    stored = {plugin["id"]: plugin["checksum"] for plugin in db_plugins}
+                    _UNSAVED_PLUGIN_EDITS[plugin_path] = {name: (plugin_id, stored.get(plugin_id)) for name, plugin_id in attempted.items()}
 
             generate_external_plugins(plugin_path)
             plugins_after = {file.parent.name for file in plugin_path.glob("*/plugin.json")}

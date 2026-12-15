@@ -142,6 +142,7 @@ def env(db, tmp_path, monkeypatch, validator):
         "read_manual_plugin": read_manual_plugin,
         "get_plugin_validator": lambda: validator,
         "_MANAGED_PLUGIN_DIRS": {},
+        "_UNSAVED_PLUGIN_EDITS": {},
         "generate_external_plugins": lambda *args, **kwargs: None,
     }
     for name in ("check_plugin_changes", "generate_external_plugins"):
@@ -395,6 +396,117 @@ def test_a_failed_save_leaves_the_manual_plugin_for_the_next_startup_scan(env):
 
     assert folder.joinpath("plugin.json").is_file()
     assert "database is read-only" in env.logger.text("error")
+
+
+@pytest.mark.parametrize("_type", ["external", "pro"])
+@pytest.mark.parametrize("failure", ["error", "raise"])
+def test_a_failed_save_keeps_the_edit_of_a_stored_manual_plugin(env, tmp_path, _type, failure):
+    """The database holds a stale archive of ``mine``: generation after a refused save must not swap it back over the edit."""
+    if _type == "pro":
+        env.namespace["PRO_PLUGINS_PATH"] = tmp_path / "pro" / "plugins"
+    plugins_dir = env.namespace["PRO_PLUGINS_PATH" if _type == "pro" else "EXTERNAL_PLUGINS_PATH"]
+    plugins_dir.mkdir(parents=True, exist_ok=True)
+    stale = _stored(_manifest("mine"), tmp_path / "src") | {"type": _type}
+    other = _stored(_manifest("other"), tmp_path / "src") | {"type": _type}
+    env.client.stored = [stale, other]
+    edited = _mount(plugins_dir, "mine", _manifest("mine", version="9.9"))
+    untouched = _mount(plugins_dir, "other", _manifest("other"))
+    if failure == "raise":
+
+        def refuse(*args, **kwargs):
+            raise RuntimeError("API unreachable")
+
+    else:
+
+        def refuse(*args, **kwargs):
+            return "database is read-only"
+
+    env.client.update_external_plugins = refuse
+
+    env.scan_and_generate(_type)
+
+    assert json.loads(edited.joinpath("plugin.json").read_text())["version"] == "9.9"
+    assert untouched.joinpath("plugin.json").is_file()
+    assert env.logger.text("error")
+
+
+def _failed_edit(env, tmp_path, _type, *, failure="error"):
+    """``mine`` was edited on disk, its save failed, and the database still holds the stale archive."""
+    if _type == "pro":
+        env.namespace["PRO_PLUGINS_PATH"] = tmp_path / "pro" / "plugins"
+    plugins_dir = env.namespace["PRO_PLUGINS_PATH" if _type == "pro" else "EXTERNAL_PLUGINS_PATH"]
+    plugins_dir.mkdir(parents=True, exist_ok=True)
+    stale = _stored(_manifest("mine"), tmp_path / "src") | {"type": _type}
+    other = _stored(_manifest("other"), tmp_path / "src") | {"type": _type}
+    env.client.stored = [stale, other]
+    edited = _mount(plugins_dir, "mine", _manifest("mine", version="9.9"))
+    untouched = _mount(plugins_dir, "other", _manifest("other"))
+    real_update = env.client.update_external_plugins
+
+    def refuse(*args, **kwargs):
+        if failure == "raise":
+            raise RuntimeError("API unreachable")
+        return "database is read-only"
+
+    env.client.update_external_plugins = refuse
+    env.scan_and_generate(_type)
+    return plugins_dir, edited, real_update, untouched
+
+
+def _version(folder):
+    return json.loads(folder.joinpath("plugin.json").read_text())["version"]
+
+
+@pytest.mark.parametrize("_type", ["external", "pro"])
+@pytest.mark.parametrize("failure", ["error", "raise"])
+def test_the_edit_of_a_failed_save_survives_every_later_generation(env, tmp_path, _type, failure):
+    """The startup regeneration and the instance-change regeneration both run before the next scan retries the save."""
+    plugins_dir, edited, _, _ = _failed_edit(env, tmp_path, _type, failure=failure)
+
+    for _ in range(2):
+        env.namespace["real_generate_external_plugins"](plugins_dir)
+
+    assert _version(edited) == "9.9"
+
+
+@pytest.mark.parametrize("_type", ["external", "pro"])
+def test_a_plugin_removed_after_a_failed_save_is_removed_from_disk(env, tmp_path, _type):
+    plugins_dir, edited, _, other = _failed_edit(env, tmp_path, _type)
+    env.client.stored = [row for row in env.client.stored if row["id"] != "mine"]  # deleted through the UI or the API
+
+    env.namespace["real_generate_external_plugins"](plugins_dir)
+
+    assert not edited.exists()
+    assert other.is_dir()
+
+
+@pytest.mark.parametrize("_type", ["external", "pro"])
+def test_an_update_uploaded_after_a_failed_save_replaces_the_kept_edit(env, tmp_path, _type):
+    plugins_dir, edited, _, _ = _failed_edit(env, tmp_path, _type)
+    uploaded = _stored(_manifest("mine", version="3.0"), tmp_path / "uploaded") | {"type": _type}
+    env.client.stored = [uploaded] + [row for row in env.client.stored if row["id"] != "mine"]
+
+    env.namespace["real_generate_external_plugins"](plugins_dir)
+
+    assert _version(edited) == "3.0"
+
+
+@pytest.mark.parametrize("_type", ["external", "pro"])
+def test_a_save_that_goes_through_ends_the_protection(env, tmp_path, _type):
+    plugins_dir, edited, _, _ = _failed_edit(env, tmp_path, _type)
+    assert env.namespace["_UNSAVED_PLUGIN_EDITS"]
+    saved = _stored(_manifest("mine", version="9.9"), tmp_path / "saved") | {"type": _type}
+
+    def accept(*args, **kwargs):
+        env.client.stored = [saved] + [row for row in env.client.stored if row["id"] != "mine"]  # the row now holds the edit
+        return ""
+
+    env.client.update_external_plugins = accept
+
+    env.scan_and_generate(_type)
+
+    assert not env.namespace["_UNSAVED_PLUGIN_EDITS"].get(plugins_dir)
+    assert _version(edited) == "9.9"
 
 
 def test_a_saved_manual_plugin_is_reported_as_a_change(env):

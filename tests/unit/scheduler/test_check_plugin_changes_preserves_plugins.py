@@ -82,6 +82,7 @@ def scan(db, tmp_path, monkeypatch, validator):
         "PRO_PLUGINS_PATH": tmp_path / "pro",
         "Literal": Literal,
         "suppress": suppress,
+        "_UNSAVED_PLUGIN_EDITS": {},
         "read_manual_plugin": read_manual_plugin,
         "get_plugin_validator": lambda: validator,
         "b64encode": b64encode,
