@@ -184,7 +184,7 @@ jobs:
           Pin-Priority: -1
           ' | sudo tee /etc/apt/preferences.d/mozilla-firefox
 
-          sudo -E apt install --no-install-recommends -y \
+          sudo env DEBIAN_FRONTEND=noninteractive NEEDRESTART_SUSPEND=1 apt install --no-install-recommends -y \
             openssl git tar bzip2 wget curl grep libx11-xcb1 libappindicator3-1 \
             libasound2t64 libdbus-glib-1-2 libxtst6 libxt6 unzip firefox sed jq \
             dnsutils coreutils redis
