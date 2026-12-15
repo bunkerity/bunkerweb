@@ -8,10 +8,10 @@ from os import fchmod, fdopen, getenv, open as os_open, O_CREAT, O_TRUNC, O_WRON
 from os.path import join, sep
 from pathlib import Path
 from subprocess import PIPE, check_output, run
-from shutil import which
+from shutil import copyfileobj, which
 from sqlite3 import connect as sqlite_connect
 from sys import exit as sys_exit, path as sys_path
-from tempfile import TemporaryDirectory
+from tempfile import TemporaryDirectory, TemporaryFile
 from typing import Literal
 from zipfile import BadZipFile, ZIP_DEFLATED, ZipFile
 from zlib import error as zlib_error
@@ -314,11 +314,14 @@ def restore_database(backup_file: Path, db: Database = None, *, rollback_file: P
             staged = Path(tmp_dir, "restore.sqlite3")
             # SQLite cannot copy pages of a different size into a WAL database.
             page_size = live.execute("PRAGMA page_size").fetchone()[0]
-            with ZipFile(backup_file) as archive:
-                sql_file = archive.extract(backup_file.with_suffix(".sql").name, tmp_dir)
-            with open(sql_file, "rb") as sql:
+            # Some sqlite3 versions skip stdin when -bail and -cmd are combined.
+            with TemporaryFile(dir=tmp_dir) as sql:
+                sql.write(f"PRAGMA page_size={page_size};\n".encode())
+                with ZipFile(backup_file) as archive, archive.open(backup_file.with_suffix(".sql").name) as dump:
+                    copyfileobj(dump, sql)
+                sql.seek(0)
                 proc = run(
-                    ["sqlite3", "-bail", "-cmd", f"PRAGMA page_size={page_size}", str(staged)],
+                    ["sqlite3", "-bail", str(staged)],
                     stdin=sql,
                     stdout=PIPE,
                     stderr=PIPE,
