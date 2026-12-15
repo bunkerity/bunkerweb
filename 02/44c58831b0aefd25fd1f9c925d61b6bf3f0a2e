@@ -1,0 +1,121 @@
+src/common/core/badbehavior/badbehavior.lua
+  s_c650c25daa3ac5::t_7191cf19b42658 620-621,699-700
+  s_c650c25daa3ac5::t_cab72deab52cf3 125,374,535-539,542-543,551,616-619,624-625,678-681,683-691,693,701-702,705,708-709,711-713,715-721,723,729-730
+  s_c650c25daa3ac5::t_366b435165a294 189-196,208,210,218,224,233,237-244,250-251,256-258,262,264-267,278,302-306,354-355,365,370-371
+  s_a62653ccff8b9e::t_186e6bc25fa253 209,217,225-232,246-248,569-572,590
+  s_2b0862d379443f::t_93ef414d824fb3 351
+  s_28c41475f60dbc::t_ec2c216c882254 485,490-492,494-495
+  s_c5551e1ad3ab33::t_a99971398ea0e8 33-35,197-207,211-216,219-220,222-223,235-236,245,249,276,279-285,291-294,296-299,301,307-309,311,313,318-335,337-347,349-350,352,359-364,381-382
+  s_c650c25daa3ac5::t_27b87bf6d05895 252-255,259-261,263,392-394
+  s_c5551e1ad3ab33::t_293eb976f03a2f 366-369,372-373,375-380
+  s_2b0862d379443f::t_56d0c8db3624be 455-456
+  s_c5551e1ad3ab33::t_fea3946d08b0cf 185-188,353,357,566,653
+  s_2b0862d379443f::t_3d2858086b0eff 221,234,268-269,391,454
+tests/unit/common/test_badbehavior_ban_clears_counter.py
+  s_28c41475f60dbc::t_a57c5887dee7a9 13-14,166,203,868-895,901-909,1238
+  s_c5551e1ad3ab33::t_b1de5425e8cb06 102,149,154,170-173,175-176,178-187,439-476,478-494
+  s_51a762cc0ee627::t_c11e4e6cb3df79 285,707,712-715,717-719,721
+  s_c650c25daa3ac5::t_695e2a326b262c 10-11,210-214,549,645,649,660-663
+  s_c650c25daa3ac5::t_b44e6218785510 103,113,116,120,177
+  s_c650c25daa3ac5::t_5ef467b44060c6 112,119,189,192,558-584
+  s_c650c25daa3ac5::t_d1a791a99b0efa 524-548,550-557,585-588,643-644,646-648,650-659,664-699
+  s_c650c25daa3ac5::t_5a76d34a4659d0 101,104-111,114-115,117-118,121-135,150
+  s_c5551e1ad3ab33::t_9532c7e4f54af6 174,477
+  s_a62653ccff8b9e::t_9a65acabeeb4ac 589-642
+  s_f877a3fa598f72::t_7093fef42c82d7 341,369
+  s_c5551e1ad3ab33::t_1de3023444cf3b 499-523
+  s_51a762cc0ee627::t_c25b7c460b8bd2 169,215-218,720
+  s_51a762cc0ee627::t_b52f1c94cf90b7 259,328-340,342-368,370-372,700-706,708-711,725-739
+  s_28c41475f60dbc::t_f9a69b57d4107e 896-900
+  s_2b0862d379443f::t_3986f85d90e365 373-438,495-498,716,722-724
+  s_51a762cc0ee627::t_f718fe8dd6b004 740-741
+tests/unit/common/test_utils_net_bans_coverage_lua.py
+  s_28c41475f60dbc::t_9c74f6db83fd4e 118,557,559,569,572,589,591-601,604,606,608,610-611,621-632,639-640
+  s_8a505e036860e9::t_935b0d50b4a099 567,573-578,583,615-618
+  s_8a505e036860e9::t_0bca002b5de93d 109-112,542-556,558,560-566,568,570-571,579-582,584-587,590,602,607,613-614
+src/bw/lua/bunkerweb/utils.lua
+  s_8a505e036860e9::t_00d3256c884ed3 1784,1791-1792,1794-1797,1799,1806-1808,1816,1827,1839
+  s_8a505e036860e9::t_817e082a85ae15 1790,1793,1802,1821,1823,1829
+  s_28c41475f60dbc::t_818b8c693cb0c6 1798,1841,1843,1980,1984,1988,1991
+src/common/confs/init-worker-lua.conf
+  s_51a762cc0ee627::t_74c393b0e478eb 300-301
+  s_51a762cc0ee627::t_47f92c2988d835 279,286-287,294,297
+  s_51a762cc0ee627::t_0a4a3da55a9ae9 136-150,152-155,234,276-278,280-285,288-293,295-296,303,403-417
+tests/unit/common/test_metrics_flush_on_exit_lua.py
+  s_51a762cc0ee627::t_78c879ed76406f 416-424,429-433,465-473,477-478,481,496-523,525-569
+  s_51a762cc0ee627::t_d533af190a0e7b 425-428,524
+  s_51a762cc0ee627::t_eed23eb79c476f 409,474-476,485-495
+  s_51a762cc0ee627::t_fdb0ea62e7ae6d 570-571
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "0244c58831b0aefd25fd1f9c925d61b6bf3f0a2e",
+  "prompts": {},
+  "sessions": {
+    "s_28c41475f60dbc": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a279b2-8917-7630-bfac-133150bf8117",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_2b0862d379443f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27973-5549-7af1-96a3-e87dac38a3bf",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_51a762cc0ee627": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27939-9599-7523-9179-90232faf6dcd",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_8a505e036860e9": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a279ab-3dfd-7933-85c0-e7e729fefd07",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_a62653ccff8b9e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a279a3-9920-7f13-a921-73451c91d350",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_c5551e1ad3ab33": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2797c-0f80-7bb1-ab49-2587660968d3",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_c650c25daa3ac5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2798c-0c1f-7200-9e53-f2c48da71985",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_f877a3fa598f72": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27939-a19d-7500-b730-f23a1b1774c9",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
