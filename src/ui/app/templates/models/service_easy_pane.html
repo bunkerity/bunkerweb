@@ -53,6 +53,8 @@
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     {# Read by `resolve_save_mode`'s branch through `variables.pop("IS_DRAFT", "no")`: left out, the save would publish a draft. #}
     <input type="hidden" name="IS_DRAFT" value="{{ is_draft }}">
+    {# The save refuses a post that does not name the service it edits (`edit_service` reads the original name to tell a rename from an edit). #}
+    <input type="hidden" name="OLD_SERVER_NAME" value="{{ service_id }}">
     <div class="svce" id="svce" data-svce>
         <div class="svce-bar">
             <div class="svce-picker">

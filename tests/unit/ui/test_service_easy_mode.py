@@ -427,7 +427,7 @@ def test_no_control_carries_a_name_the_script_builds_the_payload():
     html = _pane()
 
     named = re.findall(r"<(?:input|select|textarea)\b[^>]*\bname=\"([^\"]+)\"", html)
-    assert sorted(named) == ["IS_DRAFT", "csrf_token"], named
+    assert sorted(named) == ["IS_DRAFT", "OLD_SERVER_NAME", "csrf_token"], named
 
 
 def test_several_templates_get_a_picker_and_one_template_a_static_name():
@@ -1112,7 +1112,7 @@ def test_the_easy_context_never_carries_a_stored_secret(page):
 
 def test_an_easy_save_is_queued_through_the_ordinary_save_with_the_easy_mode_and_lands_back_on_easy(page):
     app, api, rendered, queued = page
-    data = {"csrf_token": "x", "IS_DRAFT": "no", "RATE": "9r/s"}
+    data = {"csrf_token": "x", "IS_DRAFT": "no", "RATE": "9r/s", "OLD_SERVER_NAME": "app.example.com"}
 
     with app.test_request_context("/services/app.example.com?mode=easy", method="POST", data=data):
         response = MODULE.services_service_page.__wrapped__("app.example.com")
@@ -1120,7 +1120,7 @@ def test_an_easy_save_is_queued_through_the_ordinary_save_with_the_easy_mode_and
     assert queued.submit.called
     args, kwargs = queued.submit.call_args
     assert args[0] is MODULE.update_service
-    assert args[1] == "app.example.com" and args[2] == {"RATE": "9r/s"}
+    assert args[1] == "app.example.com" and args[2] == {"RATE": "9r/s", "OLD_SERVER_NAME": "app.example.com"}
     assert args[4] == "easy"
     assert kwargs["config_token"] == "v1"
     assert response.status_code == 302

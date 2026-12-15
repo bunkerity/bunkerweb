@@ -584,7 +584,8 @@ def _post_template_page(module, app, monkeypatch, *, db_config, form=None, permi
     monkeypatch.setattr(module, "DATA", _FakeData(TO_FLASH=[]))
     monkeypatch.setattr("app.utils.current_user", SimpleNamespace(list_permissions=list(permissions)))
 
-    data = {"csrf_token": "x"} | (form or {})
+    # A real form always names the service it edits: the route refuses a post that does not (refuse_edit_without_original_name).
+    data = {"csrf_token": "x", "OLD_SERVER_NAME": "app.example.com"} | (form or {})
     with app.test_request_context(f"/services/app.example.com/templates/{template}", method="POST", data=data):
         # The route's own return value is the post-save redirect, and it is the only place the
         # rename branch is observable. Hung off the Mock rather than returned so every existing

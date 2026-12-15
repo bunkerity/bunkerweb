@@ -14,6 +14,9 @@ from unit_parser import normalize_unit  # type: ignore
 from app.api_client import ApiClientError, ApiUnavailableError
 from app.utils import flash, get_blacklisted_settings, is_editable_method
 
+# Refused by `Config.edit_service`, and by the service routes before the save is queued: an edit that does not say which service it edits.
+ORIGINAL_NAME_MISSING = "The service was not saved because its original name was not provided."
+
 
 def server_name_conflict(services: list[dict], server_name: str, ignore: Optional[str] = None) -> Optional[str]:
     """Check every declared name, identifying a service only by its primary name."""
@@ -510,6 +513,8 @@ class Config:
         str
             the confirmation message
         """
+        if not old_server_name.split():
+            return ORIGINAL_NAME_MISSING, 1
         if config_token is None:
             config_token = self.__api_client.get_config_token()
         services = self.get_services(methods=False, with_drafts=True)

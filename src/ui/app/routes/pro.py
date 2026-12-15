@@ -112,6 +112,12 @@ def pro_key():
         flash(translated("pro.flash.license_key_same_current_one") or "The license key is the same as the current one.", "warning")
         return redirect(url_for("pro.pro_page"))
 
+    # Before the first read of the configuration: the save is refused when another change lands while it is prepared.
+    try:
+        config_token = API_CLIENT.get_config_token()
+    except (ApiClientError, ApiUnavailableError):
+        return handle_error(translated("flash.could_not_fetch_global_settings_api") or "Could not fetch global settings from the API.", "pro")
+
     global_config = BW_CONFIG.get_config(global_only=True, methods=False)
     global_config_methods = BW_CONFIG.get_config(global_only=True, methods=True)
     # Same shape as services.py's `update_service`: a fresh, caller-owned list so a refusal
@@ -134,10 +140,10 @@ def pro_key():
 
     DATA.load_from_file()
 
-    def update_license_key(variables: dict, refused_count: int):
+    def update_license_key(variables: dict, refused_count: int, config_token: str):
         wait_applying()
 
-        operation, error = BW_CONFIG.edit_global_conf(variables, check_changes=True)
+        operation, error = BW_CONFIG.edit_global_conf(variables, check_changes=True, config_token=config_token)
 
         if not error:
             operation = translated("pro.flash.license_key_updated_successfully") or "The PRO license key was updated successfully."
@@ -178,7 +184,7 @@ def pro_key():
         }
     )
     flash(translated("pro.flash.checking_license_key") or "Checking license key.")
-    submit_config_task(update_license_key, variables, refused_count)
+    submit_config_task(update_license_key, variables, refused_count, config_token)
     return redirect(
         url_for(
             "loading",

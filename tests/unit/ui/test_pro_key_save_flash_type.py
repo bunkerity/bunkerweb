@@ -162,3 +162,17 @@ def test_the_read_only_refusal_is_still_flashed_error(pro_route):
 
     assert any(t == "error" and "read-only" in content for t, content in flashed), flashed
     assert not any(t == "success" for t, _ in flashed), flashed
+
+
+def test_the_license_key_save_reads_the_config_token_before_the_config_and_hands_it_to_the_save(pro_route):
+    """The save rebuilds the whole global configuration from a snapshot: a change that lands after the token must refuse it."""
+    order = Mock()
+    order.attach_mock(pro_route.API_CLIENT, "api")
+    order.attach_mock(pro_route.BW_CONFIG, "bw")
+    pro_route.API_CLIENT.get_config_token.return_value = "t1"
+
+    _save(pro_route, edit_global_conf_return=("", 0))
+
+    names = [call[0] for call in order.mock_calls]
+    assert names.index("api.get_config_token") < names.index("bw.get_config")
+    assert pro_route.BW_CONFIG.edit_global_conf.call_args.kwargs["config_token"] == "t1"

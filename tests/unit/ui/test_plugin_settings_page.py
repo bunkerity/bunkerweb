@@ -347,7 +347,8 @@ def _post_plugin_page(module, app, monkeypatch, *, db_config=None, form=None, pl
     monkeypatch.setattr(module, "DATA", _FakeData(TO_FLASH=[]))
     monkeypatch.setattr("app.utils.current_user", SimpleNamespace(list_permissions=list(permissions)))
 
-    data = {"csrf_token": "x"} | (form or {})
+    # A real form always names the service it edits: the route refuses a post that does not (refuse_edit_without_original_name).
+    data = {"csrf_token": "x", "OLD_SERVER_NAME": "app.example.com"} | (form or {})
     with app.test_request_context(f"/services/app.example.com/plugins/{plugin}", method="POST", data=data):
         executor.response = module.services_plugin_page.__wrapped__("app.example.com", plugin)
     return executor

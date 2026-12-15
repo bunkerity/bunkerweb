@@ -550,19 +550,24 @@ def _config_stub():
     )
 
 
-def test_edit_service_raises_indexerror_when_the_server_name_is_empty():
-    """models/config.py:375 -- `changed_service=server_name_splitted[0]` on `"".split() == []`."""
-    with pytest.raises(IndexError):
-        Config.edit_service(_config_stub(), "", {"SERVER_NAME": ""})
+def test_edit_service_refuses_an_empty_original_name_instead_of_raising():
+    """models/config.py: `server_name_splitted[0]` on `"".split() == []` used to raise IndexError."""
+    message, error = Config.edit_service(_config_stub(), "", {"SERVER_NAME": ""})
+
+    assert error == 1 and "original name" in message
 
 
-def test_a_payload_omitting_both_name_keys_reaches_that_crash():
+def test_a_payload_omitting_both_name_keys_is_refused_by_the_save():
     """The chain the control keys exist to break: SERVER_NAME is in `restore_skip` so it is never
     restored; update_service then falls back to `old_server_name`, which is "" when
-    OLD_SERVER_NAME is absent too (services.py:586, :750-755)."""
+    OLD_SERVER_NAME is absent too (services.py:586, :750-755). The save now says so instead of raising."""
     assert "SERVER_NAME" in control_keys() and "OLD_SERVER_NAME" in control_keys()
-    with pytest.raises(IndexError):
-        _run_update_service(posted={"USE_ANTIBOT": "no"}, edit_service=partial(Config.edit_service, _config_stub()))
+    results = []
+    _run_update_service(
+        posted={"USE_ANTIBOT": "no"}, edit_service=lambda *args, **kwargs: results.append(Config.edit_service(_config_stub(), *args, **kwargs)) or results[-1]
+    )
+
+    assert results[0][1] == 1 and "original name" in results[0][0]
 
 
 def test_the_same_payload_is_fine_once_the_shelf_posts_server_name():
@@ -850,7 +855,8 @@ def _post_service_page(app, monkeypatch, *, service="app.example.com", query="",
     monkeypatch.setattr(module, "BW_CONFIG", bw_config)
     monkeypatch.setattr(module, "submit_config_task", executor.submit)
     monkeypatch.setattr(module, "DATA", _FakeData(TO_FLASH=[]))
-    data = {"csrf_token": "x"} | (form or {})
+    # A real form always names the service it edits: the route refuses an edit post that does not (refuse_edit_without_original_name).
+    data = {"csrf_token": "x", **({} if service == "new" else {"OLD_SERVER_NAME": service})} | (form or {})
     with app.test_request_context(f"/services/{service}{query}", method="POST", data=data), _with_permissions(*permissions):
         module.services_service_page.__wrapped__(service)
     if not expect_submit:

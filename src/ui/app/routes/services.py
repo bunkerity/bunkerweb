@@ -33,6 +33,7 @@ from service_classification import MODE_REDIRECT_ONLY, MODE_STANDARD, SERVICE_MO
 from app.dependencies import API_CLIENT, BW_CONFIG, CORE_PLUGINS_PATH, DATA
 from app.api_client import ApiClientError, ApiUnavailableError
 from app.i18n import plugin_text, translated
+from app.models.config import ORIGINAL_NAME_MISSING
 from app.models.plugin_activation import is_plugin_active_for_service
 from app.models.secret_settings import redact_secrets, restore_secrets, secret_setting_names
 from app.models.save_scope import control_keys, restore_unowned_settings, templates_unchanged
@@ -70,8 +71,10 @@ from app.routes.utils import (
     flash_from_task,
     handle_error,
     mask_secrets,
+    mask_template,
     parse_search_panes_dict,
     reset_cleared_settings,
+    secret_ids,
     verify_data_in_form,
     wait_applying,
     submit_config_task,
@@ -136,6 +139,29 @@ def _submit_service_task(task, *args, **kwargs):
     future = submit_config_task(task, *args, **kwargs)
     future.add_done_callback(failed)
     return future
+
+
+def config_token_before_save() -> Tuple[Optional[str], Optional[Any]]:
+    """``(token, None)``, or ``(None, response)`` when the token cannot be read and the save must not start.
+
+    Called by a POST handler before its first read of the configuration: the save is refused as stale when another change
+    landed after this token, instead of overwriting it from the snapshot the handler builds next.
+    """
+    try:
+        return API_CLIENT.get_config_token(), None
+    except (ApiClientError, ApiUnavailableError):
+        return None, handle_error(translated("services.flash.could_not_fetch_services_configuration") or "Could not fetch services configuration.", "services")
+
+
+def refuse_edit_without_original_name(service: str, variables: Dict[str, str]) -> Optional[Any]:
+    """The refusal response for an edit that does not say which service it edits, ``None`` otherwise.
+
+    Said before anything is queued: ``update_service`` could only refuse it after reading the configuration, and every write of the request
+    would be keyed on a name that does not exist.
+    """
+    if service != "new" and not variables.get("OLD_SERVER_NAME", "").split():
+        return handle_error(ORIGINAL_NAME_MISSING, "services")
+    return None
 
 
 def _configs_list_to_dict(configs_list):
@@ -2072,18 +2098,15 @@ def update_service(
             config_token=config_token,
         )
 
-    # Save custom configs after the service edit so the new service id exists. A rename that the
-    # service edit REFUSED is the one case the bulk path must not run for: `PUT /configs/bulk`
-    # replaces every row of the submitted method from a payload already re-keyed to the new name,
-    # while the database still holds the OLD service. Two outcomes, both bad: on SQLite, where the
-    # foreign-keys pragma is off, the real rows are deleted and re-inserted against a service that
-    # was never created, invisible from then on; and when the refusal is "that name already exists"
-    # the target service DOES exist, so on every engine the configs are quietly re-homed onto
-    # somebody else's service. The gate is deliberately narrow: a failed NON-rename edit still
-    # saves its configs, exactly as it always has, and its payload only ever names services that
-    # exist.
+    # Save custom configs after the service edit so the new service id exists, and only when that edit was not refused, for
+    # whatever reason (stale token, a conflict, a validation or lock refusal, an API error): a refused save writes nothing, and the page
+    # says so, so configs written beside that message would be a lie. For a refused RENAME there is a second reason: `PUT /configs/bulk`
+    # replaces every row of the submitted method from a payload already re-keyed to the new name, while the database still holds the
+    # OLD service. On SQLite, where the foreign-keys pragma is off, the real rows are deleted and re-inserted against a service that
+    # was never created, invisible from then on; and when the refusal is "that name already exists" the target service DOES exist,
+    # so on every engine the configs are quietly re-homed onto somebody else's service.
     config_save_failed = False
-    if (new_configs or configs_changed) and not (renamed_service and error):
+    if (new_configs or configs_changed) and not error:
         # One path for every submission, rename included. The rename used to take a private
         # per-config create/update loop here, to work around `save_config` hard-deleting the
         # renamed service and its `bw_custom_configs` rows with it. The shared layer now renames
@@ -2130,13 +2153,11 @@ def update_service(
             )
         skipped_config_changes = False
     else:
-        # Reachable only when the gate above refused a rename -- the `if`'s first conjunct is
-        # repeated verbatim in it. Worth a word ONLY if the submission carried config work of its
-        # own: on a rename `configs_changed` is also set by the re-key loop, so testing it here
-        # would warn about dropped configs on every refused rename, including the ones that posted
-        # no config at all. The refusal itself is flashed below; nothing else says the operator's
-        # config edits went with it.
-        skipped_config_changes = submitted_config_changes
+        # Reached with nothing to save, or with the settings step refused. The extra word is for a refused RENAME only, and only if
+        # the submission carried config work of its own: on a rename `configs_changed` is also set by the re-key loop, so testing it
+        # here would warn about dropped configs on every refused rename, including the ones that posted no config at all. Any other
+        # refusal is flashed below in its own words and says nothing was saved.
+        skipped_config_changes = submitted_config_changes and bool(error) and bool(renamed_service)
 
     if operation.endswith("already exists."):
         # `models/config.py` builds this refusal in English ("Service <name> already exists."): translate it here.
@@ -2684,6 +2705,9 @@ def services_service_page(service: str):
             if refusal:
                 return handle_error(refusal, "services")
 
+        if refusal := refuse_edit_without_original_name(service, variables):
+            return refusal
+
         DATA.update({"RELOADING": True, "LAST_RELOAD": time(), "CONFIG_CHANGED": True})
         _submit_service_task(
             update_service, service, variables.copy(), is_draft, mode, clone, file_setting_names, scope=scope, draft_settings=draft_settings, config_token=token
@@ -2716,7 +2740,8 @@ def services_service_page(service: str):
                         service=service,
                     )
                     + f"?{'&'.join([f'{k}={v}' for k, v in arguments.items()])}"
-                    if new_service or variables.get("SERVER_NAME", "").split(" ")[0] == variables.get("OLD_SERVER_NAME", "").split(" ")[0]
+                    if new_service
+                    or variables.get("SERVER_NAME", variables.get("OLD_SERVER_NAME", "")).split(" ")[0] == variables.get("OLD_SERVER_NAME", "").split(" ")[0]
                     else url_for("services.services_page")
                 ),
                 message=translated(
@@ -2842,10 +2867,14 @@ def services_service_page(service: str):
     easy = None
     if service_id and not default_server:
         try:
+            # Built from the same values the page renders, so masked the same way: the render hook only knows `config`
+            # and `templates`, and the Easy context copies their values into its fields and layers.
+            plugins_settings = BW_CONFIG.get_plugins_settings()
+            ids = secret_ids(plugins_settings)
             easy = easy_context(
-                redact_secrets(db_config, secret_setting_names(BW_CONFIG.get_plugins_settings())),
-                db_templates,
-                BW_CONFIG.get_plugins_settings(),
+                mask_secrets(redact_secrets(db_config, secret_setting_names(plugins_settings)), ids=ids),
+                {template_id: mask_template(template, ids=ids) for template_id, template in db_templates.items()},
+                plugins_settings,
                 skip=get_blacklisted_settings() | set(control_keys()),
                 read_only=is_readonly_request(API_CLIENT.readonly),
             )
@@ -2937,6 +2966,11 @@ def services_plugin_page(service: str, plugin: str):
     Renders the plugin's own declared settings only -- it loads no plugin code, which is what
     keeps this out of the threat model that governs plugin-supplied pages (S4).
     """
+    token = None
+    if request.method == "POST":
+        token, refusal = config_token_before_save()
+        if refusal:
+            return refusal
     # `plugin` is a raw URL path segment -- resolve it by membership in the real plugin set
     # before doing anything else, and never interpolate it into a flash message:
     # flash.html/sidebar-notifications.html render flashes with |safe, so an unvalidated value
@@ -2991,6 +3025,9 @@ def services_plugin_page(service: str, plugin: str):
         # the transient-user-permission-load-error case.
         is_readonly = is_readonly_request(API_CLIENT.readonly)
 
+        if refusal := refuse_edit_without_original_name(service, variables):
+            return refusal
+
         DATA.update({"RELOADING": True, "LAST_RELOAD": time(), "CONFIG_CHANGED": True})
         _submit_service_task(
             update_service,
@@ -3008,6 +3045,7 @@ def services_plugin_page(service: str, plugin: str):
                 blacklisted=get_blacklisted_settings(),
                 is_readonly=is_readonly,
             ),
+            config_token=token,
         )
 
         return redirect(
@@ -3050,6 +3088,11 @@ def services_template_page(service: str, template: str):
     Renders the template's own declared steps only, and declares the key set they can post
     (postable_template_scope) so a save cannot reach a setting this page never showed.
     """
+    token = None
+    if request.method == "POST":
+        token, refusal = config_token_before_save()
+        if refusal:
+            return refusal
     try:
         db_templates = API_CLIENT.get_templates()
     except (ApiClientError, ApiUnavailableError):
@@ -3104,6 +3147,9 @@ def services_template_page(service: str, template: str):
         # the transient-user-permission-load-error case.
         is_readonly = is_readonly_request(API_CLIENT.readonly)
 
+        if refusal := refuse_edit_without_original_name(service, variables):
+            return refusal
+
         DATA.update({"RELOADING": True, "LAST_RELOAD": time(), "CONFIG_CHANGED": True})
         _submit_service_task(
             update_service,
@@ -3120,6 +3166,7 @@ def services_template_page(service: str, template: str):
                 is_readonly=is_readonly,
                 template_editable=template_editable,
             ),
+            config_token=token,
         )
 
         return redirect(

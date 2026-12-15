@@ -172,7 +172,9 @@ def _post(app, monkeypatch, *, service, form):
     monkeypatch.setattr(MODULE, "BW_CONFIG", bw_config)
     monkeypatch.setattr(MODULE, "submit_config_task", Mock())
     monkeypatch.setattr(MODULE, "DATA", _FakeData(TO_FLASH=[]))
-    with app.test_request_context(f"/services/{service}", method="POST", data={"csrf_token": "x"} | form), _with_permissions("read", "write"):
+    with app.test_request_context(
+        f"/services/{service}", method="POST", data={"csrf_token": "x", **({} if service == "new" else {"OLD_SERVER_NAME": service})} | form
+    ), _with_permissions("read", "write"):
         response = MODULE.services_service_page.__wrapped__(service)
     return parse_qs(urlparse(response.location).query)["message"][0]
 

@@ -142,7 +142,7 @@ def test_the_repeated_key_message_names_every_repeated_key(route_app, monkeypatc
 
 def test_a_raw_key_repeated_with_the_same_value_is_not_refused(route_app):
     app, executor = route_app
-    data = MultiDict([("csrf_token", "x"), ("SERVER_NAME", "app.example.com"), ("USE_GZIP", "no"), ("USE_GZIP", "no")])
+    data = MultiDict([("csrf_token", "x"), ("SERVER_NAME", "app.example.com"), ("OLD_SERVER_NAME", "app.example.com"), ("USE_GZIP", "no"), ("USE_GZIP", "no")])
 
     with app.test_request_context("/services/app.example.com?mode=raw", method="POST", data=data):
         MODULE.services_service_page.__wrapped__("app.example.com")

@@ -102,6 +102,8 @@ REVIEWED_PASSTHROUGH_SITES = [
     ("src/ui/app/routes/services.py", "operation"),
     ("src/ui/app/routes/services.py", "operation"),
     ("src/ui/app/routes/services.py", "refusal"),
+    # The one English refusal `Config.edit_service` also returns, said by the route before the save is queued (same text, one constant).
+    ("src/ui/app/routes/services.py", "ORIGINAL_NAME_MISSING"),
     # RAW setting drafts (app/raw_drafts.py): `draft_edits_discarded()`, `metadata_raw_only()` and the
     # `RawDraftSettingsError`/`locked_draft_change` messages are built by `raw_drafts._msg`, which is
     # `translated("raw_drafts.<key>") or <English>`; the service "not edited" flash appends that notice.

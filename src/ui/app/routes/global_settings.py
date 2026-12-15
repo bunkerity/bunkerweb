@@ -48,9 +48,11 @@ def update_global_config(
     *,
     scope: Optional[Set[str]] = None,
     draft_settings: Optional[Dict[str, Optional[bool]]] = None,
+    config_token: Optional[str] = None,
 ):
     """Save the global settings page. ``draft_settings`` is the RAW editor's setting-draft map
-    (app/raw_drafts.py) and None for every other pane."""
+    (app/raw_drafts.py) and None for every other pane. ``config_token`` is the ``get_config_token()`` the route read before
+    its first query: the save is refused when another change landed since."""
     wait_applying()
 
     # Edit check fields and remove already existing ones
@@ -202,7 +204,9 @@ def update_global_config(
             },
         )
 
-    operation, error = BW_CONFIG.edit_global_conf(variables, check_changes=True, file_name_map=file_setting_names, draft_settings=draft_settings)
+    operation, error = BW_CONFIG.edit_global_conf(
+        variables, check_changes=True, file_name_map=file_setting_names, draft_settings=draft_settings, config_token=config_token
+    )
 
     if error:
         if operation:
@@ -254,6 +258,13 @@ def shelf_service_stats() -> Dict[str, Dict[str, int]]:
 @global_settings.route("/global-settings", methods=["GET", "POST"])
 @login_required
 def global_settings_page():
+    token = None
+    if request.method == "POST":
+        # Before the first read of the configuration, so a change that lands while this save is prepared makes it refuse.
+        try:
+            token = API_CLIENT.get_config_token()
+        except (ApiClientError, ApiUnavailableError):
+            return handle_error(translated("flash.could_not_fetch_global_settings_api") or "Could not fetch global settings from the API.", "global_settings")
     try:
         global_config = API_CLIENT.get_global_settings(full=True, methods=True)
     except (ApiClientError, ApiUnavailableError):
@@ -325,7 +336,9 @@ def global_settings_page():
             )
 
         DATA.update({"RELOADING": True, "LAST_RELOAD": time(), "CONFIG_CHANGED": True})
-        submit_config_task(update_global_config, variables, override_non_global_services, file_setting_names, scope=scope, draft_settings=draft_settings)
+        submit_config_task(
+            update_global_config, variables, override_non_global_services, file_setting_names, scope=scope, draft_settings=draft_settings, config_token=token
+        )
 
         arguments = {}
         # Compared against this page's GET default (compose), not against the SAVE fallback
@@ -402,6 +415,12 @@ def global_settings_plugin_page(plugin: str):
     # flash.html/sidebar-notifications.html render flashes with |safe, so an unvalidated value
     # here is a reflected injection on the trusted UI origin. Mirrors the same guard on
     # services_plugin_page in routes/services.py.
+    token = None
+    if request.method == "POST":
+        try:
+            token = API_CLIENT.get_config_token()
+        except (ApiClientError, ApiUnavailableError):
+            return handle_error(translated("flash.could_not_fetch_global_settings_api") or "Could not fetch global settings from the API.", "global_settings")
     all_plugins = BW_CONFIG.get_plugins()
     plugin_data = resolve_plugin(plugin, all_plugins)
     if not plugin_data:
@@ -456,6 +475,7 @@ def global_settings_plugin_page(plugin: str):
                 blacklisted=get_blacklisted_settings(True),
                 is_readonly=is_readonly,
             ),
+            config_token=token,
         )
 
         return redirect(

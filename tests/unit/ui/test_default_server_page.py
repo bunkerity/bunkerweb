@@ -357,7 +357,9 @@ class TestTheOtherTwoWritePaths:
         monkeypatch.setattr(_services, "submit_config_task", executor.submit)
         monkeypatch.setattr(_services, "DATA", _FakeData(TO_FLASH=[]))
         monkeypatch.setattr(_services, "resolve_save_mode", lambda *args, **kwargs: "easy")
-        with route_app.test_request_context(f"/services/{DEFAULT_SERVER_ID}", method="POST", data={"csrf_token": "x"} | data):
+        with route_app.test_request_context(
+            f"/services/{DEFAULT_SERVER_ID}", method="POST", data={"csrf_token": "x", "OLD_SERVER_NAME": DEFAULT_SERVER_ID} | data
+        ):
             _services.services_service_page.__wrapped__(DEFAULT_SERVER_ID)
         return executor
 
@@ -411,7 +413,11 @@ class TestTheOtherTwoWritePaths:
         monkeypatch.setattr(_services, "DATA", _FakeData(TO_FLASH=[]))
         monkeypatch.setattr(_services, "resolve_save_mode", lambda *args, **kwargs: "easy")
 
-        with route_app.test_request_context(f"/services/{DEFAULT_SERVER_ID}", method="POST", data={"csrf_token": "x", "DEFAULT_SERVER_STREAM_PORTS": "9001"}):
+        with route_app.test_request_context(
+            f"/services/{DEFAULT_SERVER_ID}",
+            method="POST",
+            data={"csrf_token": "x", "OLD_SERVER_NAME": DEFAULT_SERVER_ID, "DEFAULT_SERVER_STREAM_PORTS": "9001"},
+        ):
             _services.services_service_page.__wrapped__(DEFAULT_SERVER_ID)
 
         assert executor.submit.called is True
@@ -502,7 +508,7 @@ def _post_service_page(app, monkeypatch, service, data, *, services_rows=None):
     # `handle_error`, not `flash`: the route refuses through it, and it is what turns a refusal into
     # a redirect the operator can see.
     monkeypatch.setattr(_services, "handle_error", lambda message="", redirect_url="", **kwargs: flashed.append(("error", message)) or "")
-    with app.test_request_context(f"/services/{service}", method="POST", data=data):
+    with app.test_request_context(f"/services/{service}", method="POST", data={"OLD_SERVER_NAME": service} | data):
         response = _services.services_service_page.__wrapped__(service)
     return response, flashed, executor
 
