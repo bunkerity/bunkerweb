@@ -3,7 +3,7 @@
 The plugin builds one CrowdSec bouncer per service in ``init`` and asks it about every client in
 ``access``: a ban becomes a deny with the evidence attached, a challenge page ends the request, a
 bouncer error is reported, and a service without a loaded bouncer fails open. ``api`` answers the
-health check and the connection control routes. The vendored bouncer (``crowdsec.lib.bouncer``), its
+health check and the connection control routes. The vendored bouncer (``crowdsec.lib.crowdsec``), its
 configuration loader, ``cache_partition`` and ``banlease`` are stand-ins driven by globals (they have
 their own tests); OpenResty is stubbed at its boundary (``_lua_plugin_helpers.py``).
 """
@@ -60,7 +60,7 @@ package.loaded["bunkerweb.banlease"] = {
     end,
 }
 
-package.loaded["crowdsec.lib.config"] = {
+package.loaded["crowdsec.lib.plugins.crowdsec.config"] = {
     loadConfig = function(file)
         if CONFIG_FAIL and CONFIG_FAIL[file] then return nil end
         return { file = file }
@@ -69,7 +69,7 @@ package.loaded["crowdsec.lib.config"] = {
 
 -- One fresh bouncer per require, like the real module: its behaviour is looked up by the file it was initialised with.
 BOUNCERS, ALLOW_CALLS, SETUP_STREAM_CALLS, INIT_ERR, ALLOW, HEALTH, CONN_INFO, CONTROL = {}, {}, {}, {}, {}, {}, {}, {}
-package.preload["crowdsec.lib.bouncer"] = function()
+package.preload["crowdsec.lib.crowdsec"] = function()
     if BOUNCER_LOAD_ERR then error(BOUNCER_LOAD_ERR) end
     local b = {}
     BOUNCERS[#BOUNCERS + 1] = b

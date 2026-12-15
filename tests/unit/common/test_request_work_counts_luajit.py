@@ -95,7 +95,7 @@ package.loaded['table.nkeys'] = function(t) local n=0; for _ in pairs(t) do n=n+
 package.loaded['bunkerweb.ctx'] = {apply_ref=function() end, stash_ref=function() end}
 for _, name in ipairs({'resty.http','resty.dns.resolver','resty.redis.connector','resty.redis','resty.openssl.kdf',
     'ngx.ssl','ngx.ssl.clienthello','resty.openssl.x509','resty.openssl.pkey','resty.template','resty.sha256','resty.string',
-    'base64','antibot.captcha','crowdsec.lib.config'}) do package.loaded[name] = {} end
+    'base64','antibot.captcha','crowdsec.lib.plugins.crowdsec.config'}) do package.loaded[name] = {} end
 package.loaded['crowdsec.cache_partition'] = {}
 package.loaded['bunkerweb.mmdb'] = {}
 package.loaded['resty.random'] = {bytes=function(n) return string.rep('x',n) end}
@@ -239,13 +239,14 @@ def test_base_get_variable_ceiling(work_counts):
     _, counts = work_counts
     # plugin:initialize reads every declared setting once per object. 1.6.19 added 6 declared settings: mtls
     # MTLS_HTTP_POLICY and MTLS_COUNT_BAD_BEHAVIOR (1 object each, +2) and the 4 antibot ANTIBOT_ALTCHA_* settings
-    # (2 objects, +8). 464 + 10 = 474.
-    assert counts["base"] <= 474, counts
+    # (2 objects, +8). 464 + 10 = 474. 1.6.21 added 12 declared CROWDSEC_* settings (1 object, +12): 486.
+    assert counts["base"] <= 486, counts
 
 
 def test_total_get_variable_ceiling(work_counts):
     profile, counts = work_counts
-    assert counts["total"] <= (546 if profile == "g1" else 548), counts
+    # Same +12 as the base ceiling for the 1.6.21 CROWDSEC_* settings.
+    assert counts["total"] <= (558 if profile == "g1" else 560), counts
 
 
 def test_shared_dict_operation_ceilings(work_counts):

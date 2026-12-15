@@ -1,4 +1,8 @@
-local utils = require "crowdsec.lib.utils"
+-- SPDX-License-Identifier: MIT
+-- Copyright (c) 2020-2021 Crowdsec
+-- From https://github.com/crowdsecurity/lua-cs-bouncer (lib/plugins/crowdsec/ban.lua) at 26314ef0
+-- Modified by Bunkerity for BunkerWeb, see UPSTREAM.md
+local utils = require "crowdsec.lib.plugins.crowdsec.utils"
 
 
 local M = {_TYPE='module', _NAME='ban.funcs', _VERSION='1.0-0'}

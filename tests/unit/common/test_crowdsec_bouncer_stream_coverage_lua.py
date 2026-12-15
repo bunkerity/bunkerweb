@@ -19,6 +19,12 @@ package.loaded['cjson.safe'] = {decode=function(raw)
     local ok, value = pcall(json.decode, raw); if ok then return value end
 end}
 package.loaded['bit32'] = {band=function(a,b) return a & b end, bor=function(a,b) return a | b end}
+-- LuaJIT bit: int32 results, so iputils' unsigned normalisation runs under Lua 5.4 too
+local function s32(x) x = math.tointeger(math.floor(tonumber(x))) & 0xffffffff; if x >= 0x80000000 then x = x - 0x100000000 end; return x end
+package.loaded.bit = {
+    band = function(a, b) return s32(s32(a) & s32(b)) end,
+    bswap = function(x) x = s32(x) & 0xffffffff; return s32((x << 24) | ((x & 0xff00) << 8) | ((x >> 8) & 0xff00) | (x >> 24)) end,
+}
 package.loaded['resty.sha256'] = {new=function() local chunks={} return {
     update=function(_,s) chunks[#chunks+1]=s return true end,
     final=function() return SHA256(table.concat(chunks)) end} end}
@@ -64,7 +70,7 @@ CACHE, META = dict(), dict()
 ngx = {ERR='ERR', WARN='WARN', NOTICE='NOTICE', DEBUG='DEBUG', INFO='INFO', HTTP_FORBIDDEN=403,
     shared={crowdsec_cache=CACHE,crowdsec_metadata=META,bans_meta=dict()},
     var={}, ctx={}, config={subsystem='http'}, re={match=function() end}, req={}, thread={kill=function() end},
-    get_phase=function() return 'timer' end, worker={id=function() return 0 end},
+    get_phase=function() return 'timer' end, worker={id=function() return 0 end, exiting=function() return WORKER_EXITING == true end},
     time=function() return math.floor(NOW) end, now=function() return NOW end,
     sleep=function(n) NOW=NOW+n end,
     log=function(level,...) local s={} for _,v in ipairs({...}) do s[#s+1]=tostring(v) end
@@ -130,7 +136,7 @@ local C = {
 package.loaded['ffi'] = {C=C,cdef=function() end, gc=function(v) return v end,errno=function() return 11 end,
     new=function(kind,value) if kind=='union ip6_address' then return {uint32={}} end return value end}
 
-local b = dofile(ROOT .. '/src/common/core/crowdsec/lib/bouncer.lua')
+local b = dofile(ROOT .. '/src/common/core/crowdsec/lib/crowdsec.lua')
 function boot(prefix, fingerprint)
     return b.init(CONF,'unit-agent',prefix or 'p|',fingerprint or 'policy',{'alias'})
 end

@@ -1,7 +1,11 @@
+-- SPDX-License-Identifier: MIT
+-- Copyright (c) 2020-2021 Crowdsec
+-- From https://github.com/crowdsecurity/lua-cs-bouncer (lib/plugins/crowdsec/captcha.lua) at 26314ef0
+-- Modified by Bunkerity for BunkerWeb, see UPSTREAM.md
 local http = require "resty.http"
 local cjson = require "cjson"
-local template = require "crowdsec.lib.template"
-local utils = require "crowdsec.lib.utils"
+local template = require "crowdsec.lib.plugins.crowdsec.template"
+local utils = require "crowdsec.lib.plugins.crowdsec.utils"
 
 local M = {_TYPE='module', _NAME='recaptcha.funcs', _VERSION='1.0-0'}
 
@@ -20,7 +24,7 @@ captcha_frontend_key["recaptcha"] = "g-recaptcha"
 captcha_frontend_key["hcaptcha"] = "h-captcha"
 captcha_frontend_key["turnstile"] = "cf-turnstile"
 
-function M.New(siteKey, secretKey, TemplateFilePath, captcha_provider)
+function M.New(siteKey, secretKey, TemplateFilePath, captcha_provider, ret_code)
     if not captcha_backend_url[captcha_provider] then
       return nil, "unsupported captcha provider"
     end
@@ -39,6 +43,16 @@ function M.New(siteKey, secretKey, TemplateFilePath, captcha_provider)
         return nil, "cannot read captcha template"
     end
 
+    -- upstream lua-cs-bouncer #99: the HTTP status the captcha page is served with (CAPTCHA_RET_CODE)
+    local status = ngx.HTTP_OK
+    if ret_code ~= nil and ret_code ~= 0 and ret_code ~= "" then
+        if utils.HTTP_CODE[ret_code] then
+            status = utils.HTTP_CODE[ret_code]
+        else
+            ngx.log(ngx.ERR, "CAPTCHA_RET_CODE '" .. tostring(ret_code) .. "' is not supported, using default HTTP code " .. status)
+        end
+    end
+
     local template_data = {}
     template_data["captcha_site_key"] = siteKey
     template_data["captcha_frontend_js"] = captcha_frontend_js[captcha_provider]
@@ -52,6 +66,9 @@ function M.New(siteKey, secretKey, TemplateFilePath, captcha_provider)
     local instance = {}
     function instance.GetTemplate()
         return view
+    end
+    function instance.GetRetCode()
+        return status
     end
     function instance.GetCaptchaBackendKey()
         return captcha_frontend_key[captcha_provider] .. "-response"

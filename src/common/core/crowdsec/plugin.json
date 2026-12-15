@@ -32,6 +32,73 @@
       "regex": "^.*$",
       "type": "password"
     },
+    "CROWDSEC_API_SSL_VERIFY": {
+      "context": "multisite",
+      "default": "",
+      "help": "Verify the TLS certificate of the CrowdSec API when CROWDSEC_API is an https URL (yes or no). Leave empty to follow CROWDSEC_APPSEC_SSL_VERIFY. The certificate must chain to a CA that BunkerWeb trusts.",
+      "id": "crowdsec-api-ssl-verify",
+      "label": "CrowdSec API SSL verify",
+      "regex": "^(yes|no)?$",
+      "type": "select",
+      "select": ["", "yes", "no"]
+    },
+    "CROWDSEC_API_TLS_AUTH": {
+      "context": "multisite",
+      "default": "no",
+      "help": "Authenticate to the CrowdSec API with a TLS client certificate (mutual TLS) instead of the API key. Needs an https CROWDSEC_API and the client certificate and key below. The AppSec component still uses the API key.",
+      "id": "crowdsec-api-tls-auth",
+      "label": "CrowdSec API TLS client authentication",
+      "regex": "^(yes|no)$",
+      "type": "check"
+    },
+    "CROWDSEC_API_TLS_CERT_PRIORITY": {
+      "context": "multisite",
+      "default": "file",
+      "help": "Source of the client certificate and key presented to the CrowdSec API: file path or base64/PEM data (file or data).",
+      "id": "crowdsec-api-tls-cert-priority",
+      "label": "CrowdSec API client certificate priority",
+      "regex": "^(file|data)$",
+      "type": "select",
+      "select": ["file", "data"]
+    },
+    "CROWDSEC_API_TLS_CERT": {
+      "context": "multisite",
+      "default": "",
+      "help": "Path to the PEM client certificate presented to the CrowdSec API (priority 'file', readable by the scheduler, which caches and distributes it). Requires CROWDSEC_API_TLS_KEY.",
+      "id": "crowdsec-api-tls-cert",
+      "label": "CrowdSec API client certificate path",
+      "regex": "^$|^(/[\\w. \\-]+)+/?$",
+      "type": "text"
+    },
+    "CROWDSEC_API_TLS_CERT_DATA": {
+      "context": "multisite",
+      "default": "",
+      "help": "Client certificate as base64 or plaintext PEM (priority 'data').",
+      "id": "crowdsec-api-tls-cert-data",
+      "label": "CrowdSec API client certificate data (base64/plaintext)",
+      "regex": "^.*$",
+      "type": "file",
+      "accept": ".pem,.crt,.cer,.txt"
+    },
+    "CROWDSEC_API_TLS_KEY": {
+      "context": "multisite",
+      "default": "",
+      "help": "Path to the PEM private key matching CROWDSEC_API_TLS_CERT (priority 'file', readable by the scheduler). The key must not be encrypted.",
+      "id": "crowdsec-api-tls-key",
+      "label": "CrowdSec API client key path",
+      "regex": "^$|^(/[\\w. \\-]+)+/?$",
+      "type": "text"
+    },
+    "CROWDSEC_API_TLS_KEY_DATA": {
+      "context": "multisite",
+      "default": "",
+      "help": "Client private key as base64 or plaintext PEM (priority 'data').",
+      "id": "crowdsec-api-tls-key-data",
+      "label": "CrowdSec API client key data (base64/plaintext)",
+      "regex": "^.*$",
+      "type": "file",
+      "accept": ".pem,.key,.txt"
+    },
     "CROWDSEC_MANAGEMENT_LOGIN": {
       "context": "multisite",
       "default": "",
@@ -78,6 +145,15 @@
       "regex": "^[0-9]+(ms?|[shdwMy])?$",
       "type": "text"
     },
+    "CROWDSEC_STREAM_REQUEST_TIMEOUT": {
+      "context": "multisite",
+      "default": "15s",
+      "help": "Timeout for the requests that pull decisions from the CrowdSec API in stream mode. Accepts a time suffix (ms, s, m, h, d, w, M, y); a bare number is milliseconds.",
+      "id": "crowdsec-stream-request-timeout",
+      "label": "CrowdSec stream request timeout",
+      "regex": "^[1-9][0-9]*(ms?|[shdwMy])?$",
+      "type": "text"
+    },
     "CROWDSEC_EXCLUDE_LOCATION": {
       "context": "multisite",
       "default": "",
@@ -85,6 +161,26 @@
       "id": "crowdsec-exclude-location",
       "label": "CrowdSec exclude location",
       "regex": "^.*$",
+      "type": "multivalue",
+      "separator": ","
+    },
+    "CROWDSEC_SCENARIOS_CONTAINING": {
+      "context": "multisite",
+      "default": "",
+      "help": "Only enforce the decisions whose scenario contains one of these substrings, separated by commas (e.g. http-,wordpress). The CrowdSec API does the matching. Empty enforces every decision.",
+      "id": "crowdsec-scenarios-containing",
+      "label": "CrowdSec scenarios containing",
+      "regex": "^([\\w./:\\-]+(,[\\w./:\\-]+)*)?$",
+      "type": "multivalue",
+      "separator": ","
+    },
+    "CROWDSEC_SCENARIOS_NOT_CONTAINING": {
+      "context": "multisite",
+      "default": "",
+      "help": "Ignore the decisions whose scenario contains one of these substrings, separated by commas (e.g. ssh-bf). The CrowdSec API does the matching. Empty ignores none.",
+      "id": "crowdsec-scenarios-not-containing",
+      "label": "CrowdSec scenarios not containing",
+      "regex": "^([\\w./:\\-]+(,[\\w./:\\-]+)*)?$",
       "type": "multivalue",
       "separator": ","
     },
@@ -132,6 +228,15 @@
       "label": "CrowdSec ban refresh",
       "regex": "^\\d+(ms?|[shdwMy])?$",
       "type": "text"
+    },
+    "CROWDSEC_USAGE_METRICS": {
+      "context": "multisite",
+      "default": "yes",
+      "help": "Send usage metrics (requests checked and blocked, active decisions, bouncer version and operating system) to the CrowdSec API every 15 minutes, so that they show in cscli metrics. Only the CrowdSec API of the service receives them.",
+      "id": "crowdsec-usage-metrics",
+      "label": "CrowdSec usage metrics",
+      "regex": "^(yes|no)$",
+      "type": "check"
     },
     "CROWDSEC_APPSEC_URL": {
       "context": "multisite",
@@ -185,6 +290,15 @@
       "help": "Send the request to the AppSec Component even if there is a decision for the IP.",
       "id": "crowdsec-always-send-to-appsec",
       "label": "Always send to AppSec",
+      "regex": "^(yes|no)$",
+      "type": "check"
+    },
+    "CROWDSEC_APPSEC_DROP_UNREADABLE_BODY": {
+      "context": "multisite",
+      "default": "no",
+      "help": "Deny a request whose body cannot be read, so the AppSec Component cannot inspect it (HTTP/2 or HTTP/3 without content-length on lua-nginx-module 0.10.26, gRPC), instead of sending it without the body.",
+      "id": "crowdsec-appsec-drop-unreadable-body",
+      "label": "AppSec drop unreadable body",
       "regex": "^(yes|no)$",
       "type": "check"
     },

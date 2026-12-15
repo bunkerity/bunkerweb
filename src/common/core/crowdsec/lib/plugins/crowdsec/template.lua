@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: MIT
+-- Copyright (c) 2020-2021 Crowdsec
+-- From https://github.com/crowdsecurity/lua-cs-bouncer (lib/plugins/crowdsec/template.lua) at 26314ef0
 local template = {}
 
 function template.compile(template_str, args)

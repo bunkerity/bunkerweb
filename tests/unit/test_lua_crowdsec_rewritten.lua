@@ -25,7 +25,7 @@ local function eq(a, b, msg)
 end
 
 local IP = "1.2.3.4"
-local flag = package.loaded["crowdsec.lib.flag"]
+local flag = package.loaded["crowdsec.lib.plugins.crowdsec.flag"]
 flag.Flags[flag.BOUNCER_SOURCE] = "bouncer"
 
 local function conf(extra)

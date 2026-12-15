@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: MIT
+-- Copyright (c) 2020-2021 Crowdsec
+-- From https://github.com/crowdsecurity/lua-cs-bouncer (lib/plugins/crowdsec/flag.lua) at 26314ef0
 local bit
 if _VERSION == "Lua 5.1" then bit = require "bit" else bit = require "bit32" end
 

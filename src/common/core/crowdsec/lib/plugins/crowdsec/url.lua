@@ -1,3 +1,7 @@
+-- SPDX-License-Identifier: MIT
+-- Copyright (c) 2011-2021 Bertrand Mansion (net.url)
+-- Copyright (c) 2020-2021 Crowdsec
+-- From https://github.com/crowdsecurity/lua-cs-bouncer (lib/plugins/crowdsec/url.lua) at 26314ef0
 -- net/url.lua - a robust url parser and builder
 --
 -- Bertrand Mansion, 2011-2021; License MIT

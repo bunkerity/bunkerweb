@@ -1,23 +1,16 @@
+-- SPDX-License-Identifier: MIT
+-- Copyright (c) 2016 Paul Emmerich (libmoon, https://github.com/libmoon/libmoon, MIT: functions of lua/utils.lua)
+-- Copyright (c) 2020-2021 Crowdsec
+-- From https://github.com/crowdsecurity/lua-cs-bouncer (lib/plugins/crowdsec/iputils.lua) at 26314ef0
+-- Modified by Bunkerity for BunkerWeb, see UPSTREAM.md
 -- This code uses some functions from
 -- https://github.com/libmoon/libmoon/blob/master/lua/utils.lua
 
 local _M = {}
-local bit = require 'crowdsec.lib.bitop'
-local bor, band, rshift, lshift, bswap = bit.bor, bit.band, bit.rshift, bit.lshift, bit.bswap
-
---- Byte swap for 16 bit integers
---- @param n 16 bit integer
---- @return Byte swapped integer
-function bswap16(n)
-    return bor(rshift(n, 8), lshift(band(n, 0xFF), 8))
-end
-
-hton16 = bswap16
-ntoh16 = hton16
-
-_G.bswap = bswap -- export bit.bswap to global namespace to be consistent with bswap16
-hton = bswap
-ntoh = hton
+-- LuaJIT bit returns signed int32: keep results unsigned (0..2^32-1), the form decision cache keys have always carried
+local bit = require "bit"
+local band, bswap = bit.band, bit.bswap
+local UINT32 = 2^32
 
 local ffi = require "ffi"
 
@@ -92,14 +85,14 @@ function _M.ipv6_band(ip, netmask)
     local res_table = {}
     local nb = 1
     for item in ip.gmatch(ip, "([^:]+)") do
-      table.insert(res_table, bit.band(tonumber(item), netmask[nb]))
+      table.insert(res_table, band(tonumber(item), netmask[nb]) % UINT32)
       nb = nb + 1
     end
     return table.concat(res_table, ":")
 end
 
 function _M.ipv4_band(ip, netmask)
-    return bit.band(ip, netmask)
+    return band(ip, netmask) % UINT32
 end
 
 function _M.splitRange(range)
@@ -164,7 +157,7 @@ function parseIP4Address(ip)
     -- build a uint32
     ip = bytes[1]
     for i = 2, 4 do
-        ip = bor(lshift(ip, 8), bytes[i])
+        ip = ip * 256 + bytes[i]
     end
     return ip
 end
@@ -194,10 +187,10 @@ function parseIP6Address(ip)
     end
 
     local addr = ffi.new("union ip6_address")
-    addr.uint32[0] = bswap(tmp_addr.uint32[3])
-    addr.uint32[1] = bswap(tmp_addr.uint32[2])
-    addr.uint32[2] = bswap(tmp_addr.uint32[1])
-    addr.uint32[3] = bswap(tmp_addr.uint32[0])
+    addr.uint32[0] = bswap(tmp_addr.uint32[3]) % UINT32
+    addr.uint32[1] = bswap(tmp_addr.uint32[2]) % UINT32
+    addr.uint32[2] = bswap(tmp_addr.uint32[1]) % UINT32
+    addr.uint32[3] = bswap(tmp_addr.uint32[0]) % UINT32
 
     return addr
 end
@@ -216,8 +209,5 @@ function mergeTables(...)
     end
     return table
 end
-
-local band = bit.band
-local sar = bit.arshift
 
 return _M

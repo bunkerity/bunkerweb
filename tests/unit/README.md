@@ -176,7 +176,7 @@ these local floors remain mandatory.
 
 The SQLite CI job installs checksum-pinned LuaCov 0.17.0-1 and measures the full suite under
 Lua 5.4, then merges a LuaJIT run into the same fresh stats directory. LuaJIT covers the real
-LRU, CrowdSec iputils/bitop and resty.ipmatcher tests; the step sets `BW_LUAJIT` and fails on
+LRU, CrowdSec iputils and resty.ipmatcher tests; the step sets `BW_LUAJIT` and fails on
 any skip. Python's separate API-app lane adds no Lua execution.
 
 With LuaCov installed as in `.github/workflows/unit-tests.yml`:
