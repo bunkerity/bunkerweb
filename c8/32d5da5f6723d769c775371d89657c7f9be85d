@@ -1,0 +1,28 @@
+.gitattributes
+  s_82b61bd8d11dca::t_55db69f2346d89 9,11-17
+  s_227b6302c3c379::t_753eeb8abf3ec9 6-7,10,20-29
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "c832d5da5f6723d769c775371d89657c7f9be85d",
+  "prompts": {},
+  "sessions": {
+    "s_227b6302c3c379": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aa04f582-5007-43b7-b7d9-a9ed303f735e",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_82b61bd8d11dca": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1ffb351f-879d-4e19-be0e-115568718ac0",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
