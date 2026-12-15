@@ -2666,19 +2666,46 @@ _docker_stack_update_mode() {
     [ "$UPGRADE_SCENARIO" = "yes" ] || [ "$DOCKER_RECONFIGURATION" = "yes" ]
 }
 
+# Removes a snapshot directory and what it may hold. Paths are fixed members of our private mktemp
+# directory; never shred a link's target.
+_docker_discard_upgrade_snapshot() {
+    local _file
+    for _file in "$1/.env" "$1/docker-compose.yml" "$1/.env.partial" "$1/docker-compose.yml.partial"; do
+        if [ -L "$_file" ]; then rm -f "$_file"; elif [ -f "$_file" ]; then _bw_shred "$_file"; fi
+    done
+    rm -f "$1/.published"
+    rmdir "$1"
+}
+
 # Keep originals until the first `up`: even a partial recreation may migrate the DB.
+# Both copies are staged under temporary names and published (renamed, then marked) only once both
+# succeeded: a full disk leaves a truncated copy, and a restore of it would replace an intact file.
 _docker_snapshot_upgrade_files() {
     _docker_stack_update_mode || return 0
+    local _snap
     _DOCKER_UPGRADE_ENV_TARGET="$DOCKER_ENV_FILE"
     _DOCKER_UPGRADE_COMPOSE_TARGET="$DOCKER_COMPOSE_FILE"
-    _DOCKER_UPGRADE_SNAPSHOT=$(mktemp -d /tmp/bw-upgrade.XXXXXX) || return 1
-    cp -pP "$DOCKER_ENV_FILE" "$_DOCKER_UPGRADE_SNAPSHOT/.env" || return 1
-    cp -pP "$DOCKER_COMPOSE_FILE" "$_DOCKER_UPGRADE_SNAPSHOT/docker-compose.yml" || return 1
-    _DOCKER_RECREATION_STARTED=no
+    _snap=$(mktemp -d /tmp/bw-upgrade.XXXXXX) || return 1
+    if cp -pP "$DOCKER_ENV_FILE" "$_snap/.env.partial" \
+        && cp -pP "$DOCKER_COMPOSE_FILE" "$_snap/docker-compose.yml.partial" \
+        && mv "$_snap/.env.partial" "$_snap/.env" \
+        && mv "$_snap/docker-compose.yml.partial" "$_snap/docker-compose.yml" \
+        && : > "$_snap/.published"; then
+        _DOCKER_UPGRADE_SNAPSHOT="$_snap"
+        _DOCKER_RECREATION_STARTED=no
+        return 0
+    fi
+    _docker_discard_upgrade_snapshot "$_snap"
+    return 1
 }
 
 _docker_restore_upgrade_files() {
     [ -n "${_DOCKER_UPGRADE_SNAPSHOT:-}" ] || return 0
+    if [ ! -e "$_DOCKER_UPGRADE_SNAPSHOT/.published" ]; then
+        print_warning "Ignoring an incomplete upgrade snapshot in $_DOCKER_UPGRADE_SNAPSHOT; the current files were left as they are."
+        _DOCKER_UPGRADE_SNAPSHOT=""
+        return 0
+    fi
     if [ "${_DOCKER_RECREATION_STARTED:-no}" != "yes" ]; then
         local _name _target
         for _name in .env docker-compose.yml; do
@@ -2692,12 +2719,7 @@ _docker_restore_upgrade_files() {
         done
         print_status "Restored the original .env and docker-compose.yml; no containers were recreated."
     fi
-    # Paths are fixed members of our private mktemp directory; never shred a link's target.
-    local _file
-    for _file in "$_DOCKER_UPGRADE_SNAPSHOT/.env" "$_DOCKER_UPGRADE_SNAPSHOT/docker-compose.yml"; do
-        if [ -L "$_file" ]; then rm -f "$_file"; elif [ -f "$_file" ]; then _bw_shred "$_file"; fi
-    done
-    rmdir "$_DOCKER_UPGRADE_SNAPSHOT"
+    _docker_discard_upgrade_snapshot "$_DOCKER_UPGRADE_SNAPSHOT"
     _DOCKER_UPGRADE_SNAPSHOT=""
 }
 
@@ -9743,6 +9765,29 @@ _upgrade_backup_database_uri() {
     printf '%s' "$_db_uri"
 }
 
+# Every way the pre-upgrade backup can fail ends here: the upgrade stops the services and replaces
+# /etc/bunkerweb and the database schema, so carrying on without the backup the operator asked
+# for leaves nothing to restore from. Stops the scheduler started for the backup, then returns 0
+# only when an interactive operator accepts going on; otherwise exits 1.
+# <reason> <temp_started>
+_upgrade_backup_failed() {
+    local _reason="$1" _temp_started="$2"
+    print_error "$_reason"
+    print_error "Pre-upgrade backup failed. Nothing was upgraded yet."
+    if [ "$_temp_started" = "yes" ]; then
+        systemctl stop bunkerweb-scheduler || print_warning "Failed to stop bunkerweb-scheduler after temporary start."
+    fi
+    if [ "$INTERACTIVE_MODE" = "yes" ] \
+        && tui_yesno "Pre-upgrade Backup" \
+            "⚠️  The pre-upgrade backup failed. Upgrade anyway, without a backup?" "no"; then
+        print_warning "Continuing without a backup at your request."
+        return 0
+    fi
+    print_error "Take a backup manually (see https://docs.bunkerweb.io/latest/upgrading),"
+    print_error "or re-run with --no-auto-backup to upgrade without one."
+    exit 1
+}
+
 perform_upgrade_backup() {
     local TEMP_STARTED="no"
     [ "$UPGRADE_SCENARIO" != "yes" ] && return 0
@@ -9754,7 +9799,7 @@ perform_upgrade_backup() {
         return 0
     fi
     if ! command -v bwcli >/dev/null 2>&1; then
-        print_warning "bwcli not found, cannot run automatic backup. Perform manual backup per documentation."
+        _upgrade_backup_failed "bwcli not found, cannot run the automatic backup." "no"
         return 0
     fi
     local scheduler_running="no"
@@ -9769,8 +9814,10 @@ perform_upgrade_backup() {
     if [ -z "$BACKUP_DIRECTORY" ]; then
         BACKUP_DIRECTORY="/var/tmp/bunkerweb-backup-$(date +%Y%m%d-%H%M%S)"
     fi
-    mkdir -p "$BACKUP_DIRECTORY" || {
-        print_warning "Unable to create backup directory $BACKUP_DIRECTORY. Skipping automatic backup."; return 0; }
+    if ! mkdir -p "$BACKUP_DIRECTORY"; then
+        _upgrade_backup_failed "Unable to create backup directory $BACKUP_DIRECTORY." "$TEMP_STARTED"
+        return 0
+    fi
     print_step "Creating pre-upgrade backup in $BACKUP_DIRECTORY"
     # This runs before the package is replaced, so it uses the installed bwcli, which reads
     # /etc/nginx/variables.env first and finds DATABASE_URI's default there whenever the
@@ -9785,22 +9832,8 @@ perform_upgrade_backup() {
     if BACKUP_DIRECTORY="$BACKUP_DIRECTORY" env ${_db_uri:+DATABASE_URI="$_db_uri"} bwcli plugin backup save; then
         print_status "Backup completed: $BACKUP_DIRECTORY"
     else
-        # The upgrade stops the services and replaces /etc/bunkerweb and the database schema.
-        # Carrying on after the backup the operator asked for has failed leaves nothing to
-        # restore from, so this aborts unless they say otherwise.
-        print_error "Pre-upgrade backup failed. Nothing was upgraded yet."
-        if [ "$TEMP_STARTED" = "yes" ]; then
-            systemctl stop bunkerweb-scheduler || print_warning "Failed to stop bunkerweb-scheduler after temporary start."
-        fi
-        if [ "$INTERACTIVE_MODE" = "yes" ] \
-            && tui_yesno "Pre-upgrade Backup" \
-                "⚠️  The pre-upgrade backup failed. Upgrade anyway, without a backup?" "no"; then
-            print_warning "Continuing without a backup at your request."
-            return 0
-        fi
-        print_error "Take a backup manually (see https://docs.bunkerweb.io/latest/upgrading),"
-        print_error "or re-run with --no-auto-backup to upgrade without one."
-        exit 1
+        _upgrade_backup_failed "bwcli plugin backup save failed." "$TEMP_STARTED"
+        return 0
     fi
     if [ "$TEMP_STARTED" = "yes" ]; then
         systemctl stop bunkerweb-scheduler || print_warning "Failed to stop bunkerweb-scheduler after temporary start."

@@ -454,7 +454,8 @@ if [ -f /etc/bunkerweb/variables.env ] && ! grep -q "^API_TOKEN=" /etc/bunkerweb
     else
         # Read as nginx: a link swapped in after the test above can then only show what nginx could read anyway.
         current_variables=$(bw_as_nginx cat /etc/bunkerweb/variables.env) || { echo "❌ Could not read /etc/bunkerweb/variables.env" >&2; exit 1; }
-        printf '%s\nAPI_TOKEN=%s\n' "$current_variables" "$BW_API_TOKEN" | do_and_check_cmd bw_write_file /etc/bunkerweb/variables.env 660 root:nginx
+        # do_and_check_cmd's exit only leaves the pipeline's subshell: the status is checked here (pipefail is on).
+        printf '%s\nAPI_TOKEN=%s\n' "$current_variables" "$BW_API_TOKEN" | do_and_check_cmd bw_write_file /etc/bunkerweb/variables.env 660 root:nginx || exit 1
     fi
 fi
 

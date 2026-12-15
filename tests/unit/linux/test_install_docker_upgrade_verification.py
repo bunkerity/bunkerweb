@@ -383,7 +383,7 @@ def test_the_originals_come_back_when_nothing_was_recreated(tmp_path):
         DOCKER_COMPOSE_FILE="{compose}"
         _DOCKER_UPGRADE_SNAPSHOT=""
         _DOCKER_RECREATION_STARTED="no"
-        {_extract("_docker_stack_update_mode", "_docker_snapshot_upgrade_files", "_docker_restore_upgrade_files")}
+        {_extract("_docker_stack_update_mode", "_docker_discard_upgrade_snapshot", "_docker_snapshot_upgrade_files", "_docker_restore_upgrade_files")}
         _docker_snapshot_upgrade_files
         printf 'BW_TAG=1.7.0\\n' > "$DOCKER_ENV_FILE"
         printf 'services: {{regenerated: true}}\\n' > "$DOCKER_COMPOSE_FILE"
@@ -414,7 +414,7 @@ def test_nothing_is_restored_once_a_container_has_been_recreated(tmp_path):
         DOCKER_COMPOSE_FILE="{compose}"
         _DOCKER_UPGRADE_SNAPSHOT=""
         _DOCKER_RECREATION_STARTED="no"
-        {_extract("_docker_stack_update_mode", "_docker_snapshot_upgrade_files", "_docker_restore_upgrade_files")}
+        {_extract("_docker_stack_update_mode", "_docker_discard_upgrade_snapshot", "_docker_snapshot_upgrade_files", "_docker_restore_upgrade_files")}
         _docker_snapshot_upgrade_files
         printf 'BW_TAG=1.7.0\\n' > "$DOCKER_ENV_FILE"
         _DOCKER_RECREATION_STARTED=yes
@@ -491,3 +491,92 @@ def test_every_operator_supplied_env_value_is_refused_when_it_cannot_be_carried(
     assert out.returncode == 1, out.stdout
     assert "NOT REFUSED" not in out.stdout
     assert "cannot carry safely" in out.stdout
+
+
+# ------------------------------------------- the rollback snapshot is published only when complete
+
+
+def _snapshot_harness(tmp_path, *, failing_copy):
+    """Run the snapshot, then the EXIT-trap restore, with a `cp` that truncates and fails on `failing_copy`."""
+    env_file = tmp_path / ".env"
+    env_file.write_text("BW_TAG=1.6.15\n", encoding="utf-8")
+    compose = tmp_path / "docker-compose.yml"
+    compose.write_text("services: {original: true}\n", encoding="utf-8")
+    functions = _extract("_docker_stack_update_mode", "_docker_discard_upgrade_snapshot", "_docker_snapshot_upgrade_files", "_docker_restore_upgrade_files")
+    out = _run(f"""
+        set -u
+        print_status() {{ :; }}
+        print_warning() {{ echo "WARN: $*"; }}
+        print_error() {{ echo "ERROR: $*"; }}
+        _bw_shred() {{ rm -f "$1"; }}
+        # A full disk: the destination exists but holds only the first bytes of the source.
+        cp() {{
+            local _dest="${{@: -1}}"
+            case "$_dest" in
+                *"{failing_copy}"*) head -c 5 "${{@: -2:1}}" > "$_dest"; return 1 ;;
+            esac
+            command cp "$@"
+        }}
+        UPGRADE_SCENARIO="yes" DOCKER_RECONFIGURATION="no"
+        DOCKER_ENV_FILE="{env_file}"
+        DOCKER_COMPOSE_FILE="{compose}"
+        _DOCKER_UPGRADE_SNAPSHOT=""
+        _DOCKER_RECREATION_STARTED="no"
+        {functions}
+        _docker_snapshot_upgrade_files
+        echo "snapshot rc=$?"
+        _docker_restore_upgrade_files
+        echo "restore rc=$? leftover=${{_DOCKER_UPGRADE_SNAPSHOT:-none}}"
+        """)
+    return out, env_file, compose
+
+
+@pytest.mark.parametrize("failing_copy", ["docker-compose.yml", ".env"])
+def test_a_snapshot_that_failed_midway_never_replaces_an_intact_file(tmp_path, failing_copy):
+    """A full disk during either copy used to leave a truncated file in the restorable snapshot."""
+    out, env_file, compose = _snapshot_harness(tmp_path, failing_copy=failing_copy)
+
+    assert "snapshot rc=1" in out.stdout, out.stdout + out.stderr
+    assert "restore rc=0" in out.stdout
+    assert env_file.read_text(encoding="utf-8") == "BW_TAG=1.6.15\n"
+    assert compose.read_text(encoding="utf-8") == "services: {original: true}\n"
+
+
+def test_a_failed_snapshot_leaves_no_directory_behind(tmp_path):
+    before = set(Path("/tmp").glob("bw-upgrade.*"))
+    out, _, _ = _snapshot_harness(tmp_path, failing_copy="docker-compose.yml")
+
+    assert "leftover=none" in out.stdout, out.stdout + out.stderr
+    assert set(Path("/tmp").glob("bw-upgrade.*")) <= before, "the half-written snapshot must be shredded and removed"
+
+
+def test_an_unpublished_snapshot_is_ignored_by_the_restore(tmp_path):
+    """Whatever the cause, a directory without the publication marker must not be restored."""
+    env_file = tmp_path / ".env"
+    env_file.write_text("BW_TAG=1.7.0\n", encoding="utf-8")
+    compose = tmp_path / "docker-compose.yml"
+    compose.write_text("services: {regenerated: true}\n", encoding="utf-8")
+    stale = tmp_path / "snapshot"
+    stale.mkdir()
+    (stale / ".env").write_text("BW_TAG=trunc", encoding="utf-8")
+    (stale / "docker-compose.yml").write_text("servic", encoding="utf-8")
+    functions = _extract("_docker_stack_update_mode", "_docker_discard_upgrade_snapshot", "_docker_snapshot_upgrade_files", "_docker_restore_upgrade_files")
+
+    out = _run(f"""
+        set -u
+        print_status() {{ :; }}
+        print_warning() {{ echo "WARN: $*"; }}
+        print_error() {{ echo "ERROR: $*"; }}
+        _bw_shred() {{ rm -f "$1"; }}
+        _DOCKER_UPGRADE_SNAPSHOT="{stale}"
+        _DOCKER_UPGRADE_ENV_TARGET="{env_file}"
+        _DOCKER_UPGRADE_COMPOSE_TARGET="{compose}"
+        _DOCKER_RECREATION_STARTED="no"
+        {functions}
+        _docker_restore_upgrade_files
+        echo "rc=$?"
+        """)
+
+    assert "rc=0" in out.stdout, out.stdout + out.stderr
+    assert env_file.read_text(encoding="utf-8") == "BW_TAG=1.7.0\n"
+    assert compose.read_text(encoding="utf-8") == "services: {regenerated: true}\n"

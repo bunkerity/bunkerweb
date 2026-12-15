@@ -815,3 +815,18 @@ def test_a_current_upgrade_does_not_enable_a_scheduler_that_was_not_running(host
     host.ok("postinstall.sh", "configure", "1.6.18~rc3")
 
     assert not (host.root / "enabled-bunkerweb-scheduler").exists()
+
+
+def test_a_failed_api_token_write_stops_postinstall_before_any_unit_starts(host):
+    """The token write sits in a pipeline: the helper's `exit` only left that subshell, so services started without a token."""
+    (host.root / "etc/bunkerweb/variables.env").write_text("CURRENT=yes\n")
+    # Only the staged copy of variables.env fails to take its owner; every other chown keeps working.
+    host.stub("chown", 'echo "chown $*" >> "$CALLS"\n[ "$1" != -R ] || shift\ncase "$2" in */.bw-stage.*/file) exit 1 ;; esac\n[ "$#" -ge 2 ]')
+
+    result = host.run("postinstall.sh", "configure", "1.7.0")
+
+    assert result.returncode != 0, result.stdout + result.stderr
+    assert "Error from command : bw_write_file" in result.stdout
+    assert "systemctl daemon-reload\n" not in host.calls_text()
+    assert " --now " not in host.calls_text(), "no unit may be enabled or started once the token write failed"
+    assert (host.root / "etc/bunkerweb/variables.env").read_text() == "CURRENT=yes\n"
