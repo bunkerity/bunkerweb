@@ -17,6 +17,7 @@ not. ``tests/unit/db/test_redirects.py`` pins both directions.
 from collections.abc import Iterator
 from contextlib import contextmanager, nullcontext
 from functools import cached_property
+from hashlib import md5
 from sqlite3 import SQLITE_BUSY, SQLITE_LOCKED
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -36,7 +37,17 @@ from .services import DatabaseServicesMixin
 _LOCATION_KEYS = (*LOCATION_TRIGGERS, *(path for _, path in LOCATION_FAMILIES.values() if path))
 _LOCATION_SAVE_KEYS = frozenset((*_LOCATION_KEYS, "USE_TEMPLATE", "MULTISITE", "SERVER_NAME"))
 _LOCATION_LOCK_ERROR = LOCATION_LOCK_ERROR
-_MYSQL_LOCATION_LOCK = "CONCAT('bunkerweb:locations:', MD5(LOWER(DATABASE())))"
+
+
+def mysql_location_lock_name(db: Any) -> str:
+    """Named-lock key of the MySQL/MariaDB location lock, one per database.
+
+    Built here and sent as a bound parameter: MySQL 9.6+ moved ``MD5()`` and ``SHA1()`` into the optional ``classic_hashing``
+    component, so a name hashed on the server fails there with ``1305 FUNCTION ... does not exist``. The value stays
+    ``MD5(LOWER(DATABASE()))`` as hex, so a process that still hashes on the server (a rolling upgrade on MariaDB or MySQL < 9.6)
+    takes the same lock. 52 characters, under the 64 ``GET_LOCK`` allows.
+    """
+    return "bunkerweb:locations:" + md5((db.sql_engine.url.database or "").lower().encode(), usedforsecurity=False).hexdigest()
 
 
 def _sqlstate(error) -> Optional[str]:
@@ -66,9 +77,10 @@ def location_write_session(db: Any, *, lock: bool = True) -> Iterator[tuple[Any,
         if dialect in ("mysql", "mariadb"):
             # Pin the named lock and the committing session to one connection. A pool rollback
             # does not release a named lock, so discard the connection if release is uncertain.
+            lock_name = mysql_location_lock_name(db)
             with db.sql_engine.connect() as connection:
                 try:
-                    acquired = connection.exec_driver_sql(f"SELECT GET_LOCK({_MYSQL_LOCATION_LOCK}, 5)").scalar_one()
+                    acquired = connection.exec_driver_sql("SELECT GET_LOCK(%s, 5)", (lock_name,)).scalar_one()
                 except BaseException:
                     connection.invalidate()
                     raise
@@ -89,7 +101,7 @@ def location_write_session(db: Any, *, lock: bool = True) -> Iterator[tuple[Any,
                         released = False
                         try:
                             connection.rollback()
-                            released = connection.exec_driver_sql(f"SELECT RELEASE_LOCK({_MYSQL_LOCATION_LOCK})").scalar_one() == 1
+                            released = connection.exec_driver_sql("SELECT RELEASE_LOCK(%s)", (lock_name,)).scalar_one() == 1
                         except SQLAlchemyError as exc:
                             db.logger.warning(f"Could not release the location write lock: {exc}")
                         finally:

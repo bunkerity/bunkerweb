@@ -6,6 +6,7 @@ error context carries bound values), anything read out of the SQL text (a quoted
 The driver errors are injected as in ``test_lock_refusal_boundary.py``.
 """
 
+import hashlib
 import logging
 import re
 
@@ -125,7 +126,7 @@ def test_a_named_lock_that_was_not_granted_is_logged(db, monkeypatch, records):
     attach = WRITERS["attach_redirect"].build(db)
     holder = db.sql_engine.connect()
     try:
-        holder.exec_driver_sql("SELECT GET_LOCK(CONCAT('bunkerweb:locations:', MD5(LOWER(DATABASE()))), 0)")
+        holder.exec_driver_sql("SELECT GET_LOCK(%s, 0)", ("bunkerweb:locations:" + hashlib.md5(db.sql_engine.url.database.lower().encode()).hexdigest(),))
         assert attach() == _LOCATION_LOCK_ERROR
     finally:
         holder.close()

@@ -8,6 +8,7 @@ defaults. The attach answered 201 and every later generation raised ``UpstreamCo
 which froze the configuration of *every* service until the attachment was removed.
 """
 
+import hashlib
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from threading import Event, get_ident
@@ -850,7 +851,11 @@ _PG_LOCK_STATEMENTS = (
     "SET LOCAL lock_timeout = '5s'",
     "SELECT pg_advisory_xact_lock(1113017423, 1128354889)",
 )
-_MYSQL_LOCK_NAME = "CONCAT('bunkerweb:locations:', MD5(LOWER(DATABASE())))"
+
+
+def _mysql_lock_name(db) -> str:
+    """The expected named-lock key, hashed here: MySQL 9.6+ has no ``MD5()`` on the server."""
+    return "bunkerweb:locations:" + hashlib.md5(db.sql_engine.url.database.lower().encode()).hexdigest()
 
 
 def _dialect(db) -> str:
@@ -866,12 +871,12 @@ def _is_lock_statement(dialect: str, statement: str) -> bool:
     return statement.startswith("SELECT GET_LOCK(")
 
 
-def _scalar(db, sql: str):
+def _scalar(db, sql: str, params=()):
     """Run one query on a throwaway connection, so the answer never comes from a pooled one."""
     engine = create_engine(db.sql_engine.url, poolclass=NullPool)
     try:
         with engine.connect() as connection:
-            return connection.exec_driver_sql(sql).scalar()
+            return connection.exec_driver_sql(sql, params).scalar()
     finally:
         engine.dispose()
 
@@ -891,7 +896,7 @@ def _assert_lock_released(db) -> None:
     if dialect == "postgresql":
         assert _scalar(db, "SELECT count(*) FROM pg_locks WHERE locktype = 'advisory'") == 0
     elif dialect == "mysql":
-        assert _scalar(db, f"SELECT IS_USED_LOCK({_MYSQL_LOCK_NAME})") is None
+        assert _scalar(db, "SELECT IS_USED_LOCK(%s)", (_mysql_lock_name(db),)) is None
     else:
         engine = create_engine(db.sql_engine.url, poolclass=NullPool, connect_args={"timeout": 0.2})
         try:
@@ -921,12 +926,12 @@ def _lock_held_elsewhere(db):
         elif dialect == "postgresql":
             holder.exec_driver_sql(_PG_LOCK_STATEMENTS[2])
         else:
-            assert holder.exec_driver_sql(f"SELECT GET_LOCK({_MYSQL_LOCK_NAME}, 5)").scalar_one() == 1
+            assert holder.exec_driver_sql("SELECT GET_LOCK(%s, 5)", (_mysql_lock_name(db),)).scalar_one() == 1
         try:
             yield
         finally:
             if dialect == "mysql":
-                assert holder.exec_driver_sql(f"SELECT RELEASE_LOCK({_MYSQL_LOCK_NAME})").scalar_one() == 1
+                assert holder.exec_driver_sql("SELECT RELEASE_LOCK(%s)", (_mysql_lock_name(db),)).scalar_one() == 1
             holder.rollback()
 
 
@@ -1075,9 +1080,12 @@ def test_a_locked_write_sends_the_documented_lock_statements(db):
     _seed(db)
     resource = _pool(db)
     statements = []
+    lock_calls = []
 
-    def observe(_connection, _cursor, statement, _parameters, _context, _executemany):
+    def observe(_connection, _cursor, statement, parameters, _context, _executemany):
         statements.append(statement)
+        if "GET_LOCK" in statement or "RELEASE_LOCK" in statement:
+            lock_calls.append((statement, parameters[0]))
 
     event.listen(db.sql_engine, "before_cursor_execute", observe)
     try:
@@ -1094,8 +1102,10 @@ def test_a_locked_write_sends_the_documented_lock_statements(db):
     elif dialect == "postgresql":
         assert tuple(statements[:3]) == _PG_LOCK_STATEMENTS
     else:
-        assert statements[0] == f"SELECT GET_LOCK({_MYSQL_LOCK_NAME}, 5)"
-        assert statements[-1] == f"SELECT RELEASE_LOCK({_MYSQL_LOCK_NAME})"
+        assert statements[0] == "SELECT GET_LOCK(%s, 5)"
+        assert statements[-1] == "SELECT RELEASE_LOCK(%s)"
+        assert [name for _, name in lock_calls] == [_mysql_lock_name(db)] * 2
+        assert len(_mysql_lock_name(db)) <= 64  # GET_LOCK refuses a longer name
         assert [statement for statement in statements if "GET_LOCK" in statement or "RELEASE_LOCK" in statement] == [statements[0], statements[-1]]
     _assert_lock_released(db)
 
