@@ -1,0 +1,19 @@
+tests/core/antibot.yml
+  s_f4c70f182c8191::t_f262a67276dbc0 52-58,66-67,76-77,86-87,96-97,243-244,257-258
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "d956feb849816915c7ba19c620db05320d6feb13",
+  "prompts": {},
+  "sessions": {
+    "s_f4c70f182c8191": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27b00-deab-7380-8d9b-60274ef04a3c",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
