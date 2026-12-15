@@ -396,6 +396,10 @@ jobs:
             sudo apt-get install -y $tool
           done
       - name: Run test
+        # Below the job cap on purpose: a job cancelled at its cap skips every `failure()` step, so a hang
+        # left no state behind (Kubernetes backup and db, runs 49341565350 and 49509506250). A step that
+        # times out is a failure, so the step after it still gets its turn. Other integrations keep the job cap.
+        timeout-minutes: ${{ needs.setup.outputs.integration == 'Kubernetes' && 105 || 115 }}
         env:
           INTEGRATION: ${{ needs.setup.outputs.integration }}
           TYPE: ${{ inputs.TYPE }}
@@ -411,6 +415,14 @@ jobs:
             export DEBUG=1
           fi
           ./tests/scripts/test.sh "$INTEGRATION" "$TYPE" "$RELEASE" "$TEST"
+      # The "Minikube diagnostics on failure" step sits before "Run test", so it only ever saw a failed
+      # cluster start. This one runs after the tests and names whatever a hung `kubectl` was waiting on.
+      - name: Kubernetes state after a failed test run
+        if: failure() && needs.setup.outputs.integration == 'Kubernetes'
+        run: |
+          echo "::group::Waiting kubectl"; ps -eo pid,etime,args | grep '[k]ubectl' || true; echo "::endgroup::"
+          echo "::group::Cluster objects"; timeout 60 kubectl get ns,pods,pvc -A -o wide 2>&1 || true; echo "::endgroup::"
+          echo "::group::Events"; timeout 60 kubectl get events -A --sort-by=.lastTimestamp 2>&1 | tail -n 40 || true; echo "::endgroup::"
       - name: Add error image annotation
         if: inputs.TYPE == 'ui' && failure() && hashFiles('error.png') != ''
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1

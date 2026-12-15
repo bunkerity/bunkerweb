@@ -781,6 +781,18 @@ elif [ "$type" != "core" ] && [ "$type" != "ui" ] && [ "$type" != "api" ] ; then
     exit 1
 fi
 
+# What a namespace that `kubectl delete` gave up on is still holding. Every call is bounded by `timeout`
+# so the dump cannot become the next hang. Without it a stuck teardown leaves the last "deleted"
+# line and a job cancelled at its cap, with nothing naming the object that never went away.
+function k8s_dump_state() {
+    local namespace="${1:-bunkerweb-db}"
+    log "UTILS" "ℹ️ " "☸️ State of namespace $namespace after a failed delete:"
+    timeout 30 kubectl get namespace "$namespace" -o jsonpath='{range .status.conditions[*]}{.type}={.status} {.message}{"\n"}{end}' 2>&1
+    timeout 30 kubectl get all,pvc -n "$namespace" -o wide 2>&1
+    timeout 30 kubectl get pv 2>&1
+    timeout 30 kubectl get events -n "$namespace" --sort-by=.lastTimestamp 2>&1 | tail -n 20
+}
+
 function cleanup_stack () {
     exit_code=$?
     if [ -n "${1:-}" ] ; then
@@ -975,16 +987,31 @@ function cleanup_stack () {
 
         db_pods=$(kubectl get pods -n bunkerweb-db -o jsonpath='{.items[*].metadata.name}')
         if echo "$db_pods" | grep -q "bunkerweb-db-" ; then
+            # `kubectl delete` waits for the objects to be gone and, with no `--timeout`, gives up
+            # after a week (kubectl delete.go: "if we requested to wait forever, set it to a
+            # week"). A namespace stuck in Terminating therefore held the job until its 115 min
+            # cap (Kubernetes backup and db, runs 49341565350 and 49509506250). Healthy runs take 5 s.
             if [ "$database" == "error" ] ; then
-                kubectl delete -f tests/misc/k8s/mariadb.yml
-                kubectl delete -f tests/misc/k8s/mysql.yml
-                kubectl delete -f tests/misc/k8s/postgresql.yml
-                kubectl delete -f tests/misc/k8s/oracle.yml
+                # The database is unknown here, so three of the four manifests are normally absent:
+                # `--ignore-not-found` keeps that quiet and leaves a non-zero exit meaning a real failure.
+                # All four are tried before giving up, so one stuck namespace does not hide the others.
+                db_delete_failed=0
+                for db_manifest in mariadb mysql postgresql oracle ; do
+                    if ! kubectl delete --ignore-not-found --timeout=180s -f tests/misc/k8s/"$db_manifest".yml ; then
+                        log "UTILS" "❌" "☸️ Failed to delete $db_manifest"
+                        db_delete_failed=1
+                    fi
+                done
+                if [ "$db_delete_failed" -ne 0 ] ; then
+                    k8s_dump_state bunkerweb-db
+                    return 1
+                fi
             elif [ "$database" != "sqlite" ] ; then
-                kubectl delete -f tests/misc/k8s/"$database".yml
+                kubectl delete --timeout=180s -f tests/misc/k8s/"$database".yml
                 # shellcheck disable=SC2181
                 if [ $? -ne 0 ] ; then
                     log "UTILS" "❌" "☸️ Failed to delete $database"
+                    k8s_dump_state bunkerweb-db
                     return 1
                 fi
             fi
