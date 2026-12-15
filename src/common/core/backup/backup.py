@@ -542,6 +542,71 @@ def backup_database(current_time: datetime, db: Database = None, backup_dir: Pat
     return db, backup_file
 
 
+SQL_CHUNK = 1 << 16
+POSTGRESQL_BLOCK_EDGE = re.compile(rb"/\*|\*/")
+BLOCK_END = re.compile(rb"\*/")
+
+
+def sql_has_statement(sql, engine: str) -> bool:
+    """Tell whether an SQL stream holds a character the `engine` executes outside any comment, in constant memory.
+
+    Comment syntax per engine (vendor documentation):
+    - MySQL, MariaDB: `#` and `-- ` (the second dash needs a following whitespace or control character) run to the
+      end of the line; `/* */` does not nest.
+    - PostgreSQL: `--` runs to the end of the line, `#` is an operator character, and `/* */` nests
+      ("These block comments nest, as specified in the SQL standard").
+    - SQLite: `--` runs to the end of the line, `/* */` does not nest, `#` is not a comment.
+    An executable comment (`/*! ... */`, `/*M! ... */`) is a comment here on every engine: a server skips one gated
+    above its version and runs nothing, so it cannot vouch for a dump. Every dump BunkerWeb writes holds a plain
+    `DROP`, `CREATE TABLE` or `INSERT` (the `mysqldump` header is the only executable comment before them).
+    """
+    mysql = engine in ("mysql", "mariadb")
+    block_edge = POSTGRESQL_BLOCK_EDGE if engine == "postgresql" else BLOCK_END
+    state, depth, buf = "code", 0, b""
+    while True:
+        chunk = sql.read(SQL_CHUNK)
+        final = not chunk
+        buf += chunk
+        i, n = 0, len(buf)
+        while i < n:
+            if state == "line":
+                end = buf.find(b"\n", i)
+                if end < 0:
+                    i = n
+                    break
+                i, state = end + 1, "code"
+            elif state == "block":
+                edge = block_edge.search(buf, i)
+                if not edge:
+                    # Keep the last byte: it can be the first half of an edge split across two chunks.
+                    i = max(i, n - 1)
+                    break
+                depth += 1 if edge.group() == b"/*" else -1
+                i = edge.end()
+                state = "block" if depth else "code"
+            else:
+                # A token is up to three bytes long (`--` and the byte after it): wait for them unless this is the end.
+                if n - i < 3 and not final:
+                    break
+                char = buf[i : i + 1]
+                if char.isspace() or char == b";":
+                    i += 1
+                elif buf.startswith(b"--", i):
+                    follower = buf[i + 2 : i + 3]
+                    if mysql and follower > b" ":
+                        return True
+                    i, state = i + 2, "line"
+                elif char == b"#" and mysql:
+                    i, state = i + 1, "line"
+                elif buf.startswith(b"/*", i):
+                    i, state, depth = i + 2, "block", 1
+                else:
+                    return True
+        if final:
+            return False
+        buf = buf[i:]
+
+
 def check_backup_engine(backup_file: Path, database: str) -> str:
     """Validate the engine tag and every archive member before clearing the database."""
     stem = backup_file.stem.split("-")
@@ -557,6 +622,10 @@ def check_backup_engine(backup_file: Path, database: str) -> str:
             corrupted = zipf.testzip()
             if corrupted:
                 return f"its member {corrupted} is corrupted"
+            # Only the clearing statements would run against an SQL member with nothing to import.
+            with zipf.open(sql_name) as sql:
+                if not sql_has_statement(sql, database):
+                    return f"{sql_name} holds no SQL statement"
     except (BadZipFile, OSError, EOFError, zlib_error) as e:
         return f"it cannot be read: {e}"
     return ""
@@ -585,7 +654,10 @@ def clearing_statements(db: Database, database: str) -> bytes:
     and still blocks the drop of a table it depends on. No BunkerWeb code creates one today.
     """
     leftovers = MetaData()
-    leftovers.reflect(bind=db.sql_engine)
+    # A failed MariaDB/MySQL import leaves a half-built schema, and with foreign key checks off a child
+    # table can exist before its parent: resolving foreign keys would then raise NoSuchTableError.
+    # Only names and column types are read here.
+    leftovers.reflect(bind=db.sql_engine, resolve_fks=False)
     if not leftovers.tables:
         return b""
 
@@ -766,6 +838,9 @@ def restore_database(backup_file: Path, db: Database = None, *, rollback_file: P
 
     err = db.checked_changes(plugins_changes="all", value=True)
     if err:
+        if not inspect(db.sql_engine).get_table_names():
+            LOGGER.error(f"The database holds no table after the restore, so it was not restored: {err}")
+            sys_exit(1)
         LOGGER.error(f"Error while applying changes to the database: {err}, you may need to reload the application")
 
     LOGGER.info(f"💾 Database restored successfully from {backup_file}")

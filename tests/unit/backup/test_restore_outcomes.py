@@ -13,7 +13,7 @@ from unittest.mock import Mock
 from zipfile import ZipFile
 
 import pytest
-from sqlalchemy import inspect
+from sqlalchemy import create_engine, inspect, text
 
 BACKUP = Path(__file__).resolve().parents[3] / "src/common/core/backup"
 sys.path.insert(0, str(BACKUP))
@@ -61,17 +61,115 @@ def test_failed_import_preserves_live_database(restore, db, db_engine, tmp_path)
     db.checked_changes.assert_not_called()
 
 
-def test_empty_sqlite_dump_is_refused_and_keeps_live_database(restore, db, db_engine, tmp_path):
-    if db_engine != "sqlite":
-        pytest.skip("an empty dump is a SQLite-only case: the other engines' clients fail on their own")
+@pytest.mark.parametrize("sql", ["", "-- nothing to restore\n", "# nothing\n/* nor this\n   either */\n;\n"], ids=["empty", "line-comment", "comments-only"])
+def test_dump_without_a_statement_is_refused_and_keeps_live_database(restore, db, db_engine, tmp_path, sql):
+    """Every engine: the clearing statements must never run alone against an SQL member with nothing to import."""
     assert db.add_instance("sentinel", 5001, "bwapi", "manual") == ""
     before = db.get_instances()
-    archive = _archive(tmp_path, db_engine, "-- nothing to restore\n")
+    tables = set(inspect(db.sql_engine).get_table_names())
+    archive = _archive(tmp_path, db_engine, sql)
 
     assert restore(archive) == 1
 
+    assert set(inspect(db.sql_engine).get_table_names()) == tables
     assert db.get_instances() == before
     db.checked_changes.assert_not_called()
+
+
+BIG = 3 << 20  # past the 1 MiB the first version of the check read
+ENGINES = ("sqlite", "postgresql", "mariadb", "mysql")
+MYSQLS = ("mariadb", "mysql")
+
+# (id, sql, engines that must accept it as holding a statement). Every other engine must refuse it.
+STATEMENT_CASES = [
+    ("plain", "-- header\nSELECT 1;\n", ENGINES),
+    # An executable comment never counts: a server skips one gated above its version and runs nothing.
+    ("mysql-executable", "/*!40101 SET @x=1 */;\n", ()),
+    ("mysql-executable-version-gated", "/*!50700 SET @x=1 */;\n", ()),
+    ("mysql-executable-never-reached", "/*!99999 SET @x=1 */;\n", ()),
+    ("mysql-executable-no-version", "/*! SET @x=1 */;\n", ()),
+    ("mariadb-executable", "/*M!100100 SET @x=1 */;\n", ()),
+    ("mariadb-executable-version-gated", "/*M!999999 SET @x=1 */;\n", ()),
+    ("mysql-executable-then-statement", "/*!50700 SET @x=1 */;\nSELECT 1;\n", ENGINES),
+    ("mysql-executable-no-version-then-statement", "/*! SET @x=1 */;\nSELECT 1;\n", ENGINES),
+    ("mariadb-executable-then-statement", "/*M!100100 SET @x=1 */;\nSELECT 1;\n", ENGINES),
+    ("dump-header-then-create-table", "/*M!999999\\- enable the sandbox mode */\n/*!40101 SET NAMES utf8mb4 */;\nCREATE TABLE t (a int);\n", ENGINES),
+    ("empty-executable", "/*!40101 */;\n/*!*/\n", ()),
+    ("metadata-is-a-comment", "/*Metadata*/\n", ()),
+    ("m-bang-lookalike", "/*Mx!1 SET @x=1 */\n", ()),
+    ("hash-comment", "# nothing\n", ("sqlite", "postgresql")),
+    ("hash-then-statement", "# nothing\nSELECT 1;\n", ENGINES),
+    ("dash-needs-space-on-mysql", "--SELECT 1;\n", MYSQLS),
+    ("dash-space-comment", "-- SELECT 1;\n", ()),
+    ("dash-tab-comment", "--\tSELECT 1;\n", ()),
+    ("nested-block-comment", "/* a /* b */ SELECT 1; */\n", ("sqlite", "mariadb", "mysql")),
+    ("closed-nested-block-comment", "/* a /* b */ c */\n", ("sqlite", "mariadb", "mysql")),
+    ("block-comment-then-statement", "/* a */ SELECT 1;\n", ENGINES),
+    ("huge-block-comment", "/*" + "a" * BIG + "*/\n", ()),
+    ("huge-unfinished-block-comment", "/*" + "a" * BIG + "\n", ()),
+    ("huge-executable-comment", "/*!40101 " + " " * BIG + "*/\n", ()),
+    ("huge-line-comments-then-statement", "-- " + "a" * BIG + "\nSELECT 1;\n", ENGINES),
+    ("many-line-comments-then-statement", "-- a\n" * (BIG // 5) + "SELECT 1;\n", ENGINES),
+    ("huge-block-comment-then-statement", "/*" + "a" * BIG + "*/SELECT 1;\n", ENGINES),
+]
+
+
+@pytest.mark.parametrize("chunk", [None, 1, 2, 3, 5])
+@pytest.mark.parametrize("engine", ENGINES)
+@pytest.mark.parametrize("case", STATEMENT_CASES, ids=[c[0] for c in STATEMENT_CASES])
+def test_sql_member_is_judged_by_the_comment_syntax_of_its_engine(tmp_path, monkeypatch, case, engine, chunk):
+    """Only text the engine executes counts, whatever the comment length and wherever the chunks end."""
+    _, sql, engines = case
+    if chunk:
+        if len(sql) > 4096:
+            pytest.skip("a one-byte chunk over megabytes only repeats the small cases")
+        monkeypatch.setattr(backup, "SQL_CHUNK", chunk, raising=False)
+
+    refusal = backup.check_backup_engine(_archive(tmp_path, engine, sql), engine)
+
+    assert (refusal == "") == (engine in engines), refusal
+
+
+@pytest.mark.parametrize("sql_for", ["comment", "block-comment-over-1-mib", "version-gated-executable-comment", "mariadb-executable-comment"])
+def test_comment_only_dump_is_refused_and_keeps_live_tables(restore, db, db_engine, tmp_path, sql_for):
+    """A comment the engine does not execute, or one longer than the old 1 MiB read, restores nothing: tables stay."""
+    sql = "/*Metadata*/\n"
+    if sql_for == "block-comment-over-1-mib":
+        sql = "/*" + "a" * BIG + "*/\n"
+    elif sql_for == "version-gated-executable-comment":
+        sql = "/*!50700 SET @x=1 */;\n"
+    elif sql_for == "mariadb-executable-comment":
+        sql = "/*M!100100 SET @x=1 */;\n"
+    assert db.add_instance("sentinel", 5001, "bwapi", "manual") == ""
+    before = db.get_instances()
+    tables = set(inspect(db.sql_engine).get_table_names())
+    archive = _archive(tmp_path, db_engine, sql)
+
+    assert restore(archive) == 1
+
+    assert set(inspect(db.sql_engine).get_table_names()) == tables
+    assert db.get_instances() == before
+    db.checked_changes.assert_not_called()
+
+
+@pytest.mark.parametrize("database", ["postgresql", "mariadb"])
+def test_restore_that_leaves_the_database_empty_is_not_a_success(database, tmp_path, monkeypatch):
+    """The import ran, `checked_changes` could not read the emptied database: that is a failure, not a warning."""
+    engine = create_engine("sqlite://")
+    monkeypatch.setattr(backup, "run", Mock(return_value=CompletedProcess([], 0, b"", b"")))
+    monkeypatch.setattr(backup, "mysql_client_command", lambda _: ("mariadb", True))
+    monkeypatch.setattr(backup, "mysql_client_info", lambda *_: (True, False))
+    monkeypatch.setattr(backup, "MetaData", FakeSchema)
+    db = SimpleNamespace(database_uri=f"{database}://unit:pw@localhost/unit", checked_changes=Mock(return_value="no such table"), sql_engine=engine)
+
+    with pytest.raises(SystemExit) as result:
+        backup.restore_database(_archive(tmp_path, database, "SELECT 1;\n"), db)
+
+    assert result.value.code == 1
+    with engine.begin() as conn:
+        conn.exec_driver_sql("CREATE TABLE bw_instances (id INTEGER)")
+    # With tables present a `checked_changes` error stays a warning: the restore did work.
+    assert backup.restore_database(_archive(tmp_path, database, "SELECT 1;\n"), db) is db
 
 
 def test_restore_replaces_alembic_version_and_marks_changes(restore, db, tmp_path):
@@ -117,6 +215,34 @@ def test_sqlite_restore_keeps_nondefault_wal_page_size(tmp_path):
 
         assert reader.execute("SELECT value FROM restored").fetchall() == [("backup",)]
         assert reader.execute("PRAGMA page_size").fetchone() == (8192,)
+
+
+def test_recovery_survives_a_child_table_whose_parent_was_never_created(restore, db, db_engine, tmp_path):
+    """A MariaDB/MySQL import can die after the child table exists and before its parent does."""
+    if db_engine == "postgresql":
+        pytest.skip("PostgreSQL refuses a foreign key to a missing table, and its restore is one transaction anyway")
+    assert db.add_instance("sentinel", 5001, "bwapi", "manual") == ""
+    before = db.get_instances()
+    # The restore client's own session runs with foreign key checks off; SQLite never checks them here.
+    child = "CREATE TABLE half_child (id INT PRIMARY KEY, parent_id INT, CONSTRAINT half_fk FOREIGN KEY (parent_id) REFERENCES half_parent (id));\n"
+    archive = _archive(tmp_path, db_engine, child + "SELECT * FROM missing_table;\n")
+    try:
+        if db_engine == "sqlite":
+            # SQLite imports into a private file and never touches the live one: prove the helper directly.
+            with db.sql_engine.begin() as conn:
+                conn.exec_driver_sql("PRAGMA foreign_keys=OFF")
+                conn.exec_driver_sql(child)
+            assert "`half_child`" in backup.clearing_statements(db, "sqlite").decode()
+            return
+
+        assert restore(archive) == 1
+
+        tables = set(inspect(db.sql_engine).get_table_names())
+        assert "half_child" not in tables
+        assert db.get_instances() == before
+    finally:
+        with db.sql_engine.begin() as conn:
+            conn.execute(text("DROP TABLE IF EXISTS half_child"))
 
 
 class FakeSchema:

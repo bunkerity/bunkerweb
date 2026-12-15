@@ -50,14 +50,14 @@ bwcli plugin backup restore /path/to/backup/backup-sqlite-2023-08-15_12-34-56.zi
 ```
 
 !!! tip "Safety First"
-    Before any restore operation, the Backup plugin automatically creates a backup of your current database state in a temporary location. This provides an extra safeguard in case you need to revert the restore operation. The path of that safety dump is logged. A restore that fails keeps the live database: with SQLite the dump is imported into a private copy first and replaces the database only when the import succeeds, with PostgreSQL the tables are dropped inside the restore transaction, which rolls back on failure, and with MariaDB and MySQL, which cannot roll back a drop, the safety dump is replayed. A run of the backup job that only prunes archives older than `BACKUP_ROTATION` refreshes the backup list and keeps the date of the last backup.
+    Before any restore operation, the Backup plugin automatically creates a backup of your current database state in a temporary location. This provides an extra safeguard in case you need to revert the restore operation. The path of that safety dump is logged. A restore that fails leaves SQLite and PostgreSQL as they were: with SQLite the dump is imported into a private copy first and replaces the database only when the import succeeds, and with PostgreSQL the tables are dropped inside the restore transaction, which rolls back on failure. MariaDB and MySQL cannot roll back a drop: the database is cleared, then the safety dump is replayed, and that replay can fail too, which leaves the database incomplete. A run of the backup job that only prunes archives older than `BACKUP_ROTATION` refreshes the backup list and keeps the date of the last backup.
 
 !!! warning "Database Compatibility"
     The Backup plugin supports SQLite, MySQL/MariaDB, and PostgreSQL databases. Oracle databases are not currently supported for backup and restore operations.
 
     A backup can only be restored into the same database engine it was taken from — the engine is part of the file name (`backup-mariadb-…`), and a restore into a different one is refused before anything is touched. If you migrated between engines, both sets of backups stay in the directory: `restore` without an argument takes the most recent file of any engine, so pass the path explicitly to restore an older backup of your current one.
 
-    Before clearing any table, restore checks the engine tag (MariaDB and MySQL are distinct), the expected SQL member and the integrity of every archive member. Missing, renamed or damaged archives are refused without changing the database.
+    Before clearing any table, restore checks the engine tag (MariaDB and MySQL are distinct), the expected SQL member and the integrity of every archive member. Missing, renamed or damaged archives, and an SQL member with no statement the engine would run in it (only comments), are refused without changing the database.
 
 ### Controlled Downgrade
 
