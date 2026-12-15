@@ -3,18 +3,27 @@
 # Folders
 src/deps/src/** -text -eol linguist-vendored=true
 src/common/core/modsecurity/files/** -text -eol linguist-vendored=true
-src/ui/static/js/editor/** -text -eol linguist-vendored=true
-src/ui/static/js/utils/purify/** -text -eol linguist-vendored=true
-src/ui/static/webfonts/** -text -eol linguist-vendored=true
-src/ui/templates/*.html -text -eol linguist-vendored=true
+src/ui/app/static/libs/** -text -eol linguist-vendored=true
+src/ui/app/static/fonts/** -text -eol linguist-vendored=true
 src/common/core/antibot/files/*.html -text -eol linguist-vendored=true
+# Upstream lua-cs-bouncer vendored into the CrowdSec plugin (see lib/UPSTREAM.md), edited in place: keep eol handling
+src/common/core/crowdsec/lib/** linguist-vendored=true
+# BunkerWeb-only or rewritten in-house (lib/UPSTREAM.md): counted as our code
+src/common/core/crowdsec/lib/crowdsec.lua linguist-vendored=false
+src/common/core/crowdsec/lib/sync.lua linguist-vendored=false
+src/common/core/crowdsec/lib/decision_cache.lua linguist-vendored=false
+src/common/core/crowdsec/lib/stream_lock.lua linguist-vendored=false
+src/common/core/crowdsec/lib/plugins/crowdsec/live.lua linguist-vendored=false
+src/common/core/crowdsec/lib/plugins/crowdsec/stream.lua linguist-vendored=false
 
 # Files
-src/deps/misc/lua-pack.Makefile -linguist-vendored=true
-src/ui/static/css/datepicker-foundation.css -linguist-vendored=true
-src/ui/static/css/flatpickr.css -linguist-vendored=true
-src/ui/static/css/flatpickr.dark.css -linguist-vendored=true
-src/ui/static/js/tsparticles.bundle.min.js -linguist-vendored=true
-src/ui/static/js/utils/flatpickr.js -linguist-vendored=true
-src/common/core/errors/files/error.html -linguist-vendored=true
-src/common/core/misc/files/default.html -linguist-vendored=true
+src/deps/misc/lua-pack.Makefile linguist-vendored=true
+src/ui/app/static/css/core.css linguist-vendored=true
+src/ui/app/static/css/theme-default.css linguist-vendored=true
+src/common/core/errors/files/error.html linguist-vendored=true
+src/common/core/misc/files/default.html linguist-vendored=true
+src/ui/app/static/js/buttons.js linguist-vendored=true
+src/bw/lua/middleclass.lua linguist-vendored=true
+src/bw/lua/bunkerweb/ctx.lua linguist-vendored=true
+src/common/core/antibot/captcha.lua linguist-vendored=true
+src/common/core/letsencrypt/lib/zerossl-bot.sh linguist-vendored=true
