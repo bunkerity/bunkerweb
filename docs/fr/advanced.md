@@ -3106,7 +3106,9 @@ log {
 
 ### Envoyer les journaux vers Splunk {#send-logs-to-splunk}
 
-BunkerWeb n'a besoin d'aucun plugin Splunk. Un Splunk Universal Forwarder lit les fichiers journaux, et trois réglages font écrire à BunkerWeb des formats que Splunk sait interpréter : un second journal d'accès au format `key=value`, le journal d'erreurs existant et un journal d'audit ModSecurity en JSON.
+BunkerWeb n'a besoin d'aucun plugin Splunk : rien n'est installé sur BunkerWeb. Côté Splunk, utilisez l'[add-on officiel BunkerWeb pour Splunk](https://splunkbase.splunk.com/app/10342) (`TA-bunkerweb`, [source sur GitHub](https://github.com/bunkerity/bunkerweb-splunk-addon)). Il définit les sourcetypes `bunkerweb:access`, `bunkerweb:error` et `bunkerweb:modsec_audit`, avec l'horodatage, le découpage des lignes, l'extraction de champs à la recherche et les correspondances CIM pour les modèles de données Web et Intrusion Detection.
+
+Un Splunk Universal Forwarder lit les fichiers journaux, et trois réglages font écrire à BunkerWeb des formats que l'add-on sait interpréter : un second journal d'accès au format `key=value`, le journal d'erreurs existant et un journal d'audit ModSecurity en JSON.
 
 **1. Ajouter un journal d'accès pour Splunk.** Chaque `ACCESS_LOG_N` est associé au `LOG_FORMAT_N` de même suffixe : `access.log` garde donc son format par défaut (l'interface web le lit) et le nouveau fichier reçoit le sien. Ajoutez ceci à `/etc/bunkerweb/variables.env`, avec un autre suffixe si `_1` est déjà pris :
 
@@ -3146,7 +3148,11 @@ sudo tail -n 1 /var/log/bunkerweb/access-splunk.log
 sudo tail -n 1 /var/log/bunkerweb/modsec_audit.log | jq .transaction.unique_id
 ```
 
-**6. Configurer le forwarder.** Les fichiers journaux de BunkerWeb appartiennent à `nginx:nginx` et les paquets en restreignent l'accès à cet utilisateur et à ce groupe : ajoutez donc l'utilisateur qui exécute le forwarder au groupe `nginx`. Surveillez ensuite les trois fichiers dans `inputs.conf`, avec un sourcetype pour chacun :
+**6. Installer l'add-on dans Splunk.** Installez l'[add-on BunkerWeb pour Splunk](https://splunkbase.splunk.com/app/10342) sur le search head, ainsi que sur les indexeurs (ou le heavy forwarder qui analyse les données). Le Universal Forwarder n'a pas besoin de `props.conf`, et l'add-on n'a pas besoin de configuration. Il définit `KV_MODE = json` pour `bunkerweb:modsec_audit` et porte `TRUNCATE` à `100000` pour ce sourcetype et pour `bunkerweb:error` : vous n'écrivez donc aucun `props.conf` vous-même. Les entrées d'audit sont longues : une seule sonde XSS a écrit 7,3 Ko, et une requête avec plusieurs charges d'attaque en a écrit 20, alors que le `TRUNCATE` par défaut coupe les événements à 10 000 octets.
+
+L'add-on extrait le journal d'accès avec un seul motif, qui attend l'ordre des champs de `LOG_FORMAT_1` ci-dessus. Conservez ce format tel quel.
+
+**7. Configurer le forwarder.** Les fichiers journaux de BunkerWeb appartiennent à `nginx:nginx` et les paquets en restreignent l'accès à cet utilisateur et à ce groupe : ajoutez donc l'utilisateur qui exécute le forwarder au groupe `nginx`. Surveillez ensuite les trois fichiers dans `inputs.conf`, avec un sourcetype pour chacun :
 
 ```conf
 [monitor:///var/log/bunkerweb/access-splunk.log]
@@ -3159,17 +3165,11 @@ sourcetype = bunkerweb:error
 sourcetype = bunkerweb:modsec_audit
 ```
 
-Dans `props.conf`, faites interpréter les entrées d'audit comme du JSON sur le search head, et augmentez `TRUNCATE` sur les indexeurs (ou le heavy forwarder). Les entrées sont longues : une seule sonde XSS a écrit 7,3 Ko, et une requête avec plusieurs charges d'attaque en a écrit 20, alors que le `TRUNCATE` par défaut coupe les événements à 10 000 octets.
-
-```conf
-[bunkerweb:modsec_audit]
-KV_MODE = json
-TRUNCATE = 100000
-```
-
 `access-splunk.log` correspond au motif `/var/log/bunkerweb/*.log` de la politique décrite dans [Rétention des fichiers journaux](#log-file-retention) : `logrotate` le prend donc en charge comme les autres fichiers.
 
 **Champs du journal d'accès**
+
+L'add-on conserve l'hôte virtuel dans `site` et `dest` dans Splunk, car `host` y désigne le nom de la machine qui a envoyé l'événement. Il associe aussi `client` à `src`.
 
 | Champ          | Contenu                                                                                                                                                             |
 | :------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -3225,6 +3225,8 @@ La première requête renvoie `404` parce que la pile de test n'a pas de backend
             splunk-format: raw
             splunk-sourcetype: "bunkerweb:docker"
     ```
+
+    Les extractions de l'add-on s'appliquent à `bunkerweb:access`, `bunkerweb:error` et `bunkerweb:modsec_audit`, pas à `bunkerweb:docker`.
 
 ## Meilleures pratiques de journalisation Docker {#docker-logging-best-practices}
 

@@ -464,7 +464,7 @@ La página del servicio tiene tres modos, uno junto al otro: **Fácil**, **Compo
 
 El panel de plugins de Componer lista, por plugin, cuántos ajustes define el servicio o la configuración global: la página del servicio añade la plantilla ganadora (la última capa de `USE_TEMPLATE` que define el plugin, con `+N` cuando varias lo hacen), y la página global el número de servicios que sobrescriben el plugin (Active, Overridden o Inherit, y *Global only* para un plugin sin ajuste multisitio).
 
-Un guardado hecho desde una página obsoleta se rechaza con un mensaje y no guarda nada (la API responde `409`): recarga y repítelo. Esto abarca el formulario del servicio, la conversión múltiple y la eliminación múltiple.
+Un guardado se rechaza con un mensaje y no guarda nada (la API responde `409`) cuando otro guardado llega entre el momento en que la solicitud lee el token de configuración y el momento en que guarda: repítelo. Una página abierta antes del otro guardado no se rechaza por ese motivo. Esto abarca el formulario del servicio, la conversión múltiple y la eliminación múltiple.
 
 ### Modo del servicio {#service-mode}
 

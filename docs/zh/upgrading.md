@@ -164,7 +164,7 @@
     - 当 `USE_LIMIT_REQ_GLOBAL=yes` 时，`USE_LIMIT_REQ=no` 也会生效：全局默认 URL 规则不再限制已关闭它的服务。仍然适用的只有 `USE_LIMIT_REQ_GLOBAL` 的总量上限。
     - `COOKIE_AUTO_SECURE_FLAG` 会给仅在名称、值、`Path` 或 `Domain` 中提到 "secure" 的 Cookie 添加 `Secure`，并且不再重复添加大写的 `SECURE` 属性。
     - `LETS_ENCRYPT_PASSTHROUGH` 只豁免不带查询字符串的、精确的 `/.well-known/acme-challenge/<token>` 请求。带查询字符串的请求会经过常规的访问检查。
-    - 基于配置的过期视图构建的保存会返回 `409` 且不保存任何内容：API 的 services 路由（`POST`、`PATCH`、`DELETE`、`convert`）会先重试三次，Web UI 的服务表单、批量转换和批量删除则会拒绝该保存。请重新加载页面或重复调用。参见 [API](api.md#api-surface-capability-map)。
+    - 在读取令牌之后配置发生变化的保存会返回 `409` 且不保存任何内容。API 的 services 路由（`POST`、`PATCH`、`DELETE`、`convert`）自行读取令牌，并先最多尝试三次（即重试两次）；`PUT /global_settings/config` 仅在客户端发送 `config_token` 时才会检查，因此不发送该令牌的客户端不受保护。Web UI 的服务表单、批量转换和批量删除在保存请求开始时读取令牌，因此在另一次保存之前打开的页面不会因此被拒绝。请重复调用或重新保存。参见 [API](api.md#api-surface-capability-map)。
     - 与另一个服务共享设置前缀的服务 ID（`app` 和 `app_api`）在创建时会被拒绝。
     - 在 Web UI 中上传的插件现在按管理员登录分别保存。留在旧的共享上传文件夹中的归档不会被拾取：请重新上传。打开 `/plugins` 不再清空待处理的上传。
     - 强制的 Let's Encrypt 续订会在新证书安装完成之前继续提供当前证书。

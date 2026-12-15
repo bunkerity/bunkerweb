@@ -483,7 +483,7 @@ The service page has three modes, next to each other: **Easy**, **Compose** (the
 
 The Compose shelf lists, per plugin, how many settings the service or the global configuration sets: the service page adds the winning template (the last layer of `USE_TEMPLATE` that sets the plugin, with `+N` when several do), the global page the number of services that override the plugin (Active, Overridden or Inherit, and *Global only* for a plugin without a multisite setting).
 
-A save made from a stale page is refused with a message and saves nothing (the API answers `409`): reload and repeat it. This covers the service form, bulk convert and bulk delete.
+A save is refused with a message and saves nothing (the API answers `409`) when another save lands between the moment the request reads the configuration token and the moment it saves: repeat it. A page that was opened before the other save is not refused for that reason. This covers the service form, bulk convert and bulk delete.
 
 ### Service mode
 

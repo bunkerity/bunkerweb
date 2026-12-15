@@ -3104,7 +3104,9 @@ log {
 
 ### 将日志发送到 Splunk {#send-logs-to-splunk}
 
-BunkerWeb 不需要任何 Splunk 插件。Splunk Universal Forwarder 读取日志文件，三项设置让 BunkerWeb 以 Splunk 能够解析的格式写入日志：一个 `key=value` 格式的第二访问日志、现有的错误日志，以及 JSON 格式的 ModSecurity 审计日志。
+BunkerWeb 不需要任何 Splunk 插件：BunkerWeb 上不安装任何东西。Splunk 一侧使用官方的 [BunkerWeb Add-on for Splunk](https://splunkbase.splunk.com/app/10342)（`TA-bunkerweb`，[GitHub 源码](https://github.com/bunkerity/bunkerweb-splunk-addon)）。它定义了 sourcetype `bunkerweb:access`、`bunkerweb:error` 和 `bunkerweb:modsec_audit`，并提供时间戳、断行、搜索时字段提取，以及面向 Web 和 Intrusion Detection 数据模型的 CIM 映射。
+
+Splunk Universal Forwarder 读取日志文件，三项设置让 BunkerWeb 以该 add-on 能够解析的格式写入日志：一个 `key=value` 格式的第二访问日志、现有的错误日志，以及 JSON 格式的 ModSecurity 审计日志。
 
 **1. 添加供 Splunk 使用的访问日志。** 每个 `ACCESS_LOG_N` 与后缀相同的 `LOG_FORMAT_N` 配对，因此 `access.log` 保持默认格式（Web 界面会读取它），新文件使用自己的格式。将以下内容添加到 `/etc/bunkerweb/variables.env`；如果 `_1` 已被占用，请改用其他后缀：
 
@@ -3144,7 +3146,11 @@ sudo tail -n 1 /var/log/bunkerweb/access-splunk.log
 sudo tail -n 1 /var/log/bunkerweb/modsec_audit.log | jq .transaction.unique_id
 ```
 
-**6. 配置 forwarder。** BunkerWeb 的日志文件属于 `nginx:nginx`，软件包将访问权限限制为该用户和该组，因此请把运行 forwarder 的用户加入 `nginx` 组。然后在 `inputs.conf` 中监控这三个文件，每个文件使用一个 sourcetype：
+**6. 在 Splunk 中安装 add-on。** 在搜索头上安装 [BunkerWeb Add-on for Splunk](https://splunkbase.splunk.com/app/10342)，并在索引器（或负责解析数据的重型 forwarder）上也安装。Universal Forwarder 不需要 `props.conf`，add-on 也无需配置。它为 `bunkerweb:modsec_audit` 设置 `KV_MODE = json`，并把该 sourcetype 和 `bunkerweb:error` 的 `TRUNCATE` 提高到 `100000`，因此您无需自己编写 `props.conf`。审计记录很长：一次 XSS 探测写入了 7.3 KB，一个包含多种攻击载荷的请求写入了 20 KB，而默认的 `TRUNCATE` 会在 10,000 字节处截断事件。
+
+add-on 用一个模式提取访问日志，该模式要求字段顺序与上面的 `LOG_FORMAT_1` 一致。请保持该格式不变。
+
+**7. 配置 forwarder。** BunkerWeb 的日志文件属于 `nginx:nginx`，软件包将访问权限限制为该用户和该组，因此请把运行 forwarder 的用户加入 `nginx` 组。然后在 `inputs.conf` 中监控这三个文件，每个文件使用一个 sourcetype：
 
 ```conf
 [monitor:///var/log/bunkerweb/access-splunk.log]
@@ -3157,17 +3163,11 @@ sourcetype = bunkerweb:error
 sourcetype = bunkerweb:modsec_audit
 ```
 
-在 `props.conf` 中，让搜索头把审计记录按 JSON 解析，并在索引器（或重型 forwarder）上调高 `TRUNCATE`。记录很长：一次 XSS 探测写入了 7.3 KB，一个包含多种攻击载荷的请求写入了 20 KB，而默认的 `TRUNCATE` 会在 10,000 字节处截断事件。
-
-```conf
-[bunkerweb:modsec_audit]
-KV_MODE = json
-TRUNCATE = 100000
-```
-
 `access-splunk.log` 符合[日志文件保留策略](#log-file-retention)中的 `/var/log/bunkerweb/*.log` 模式，因此 `logrotate` 会像处理其他文件一样处理它。
 
 **访问日志字段**
+
+add-on 在 Splunk 中把虚拟主机保存在 `site` 和 `dest` 中，因为 `host` 是发送该事件的机器的名称。它还把 `client` 映射到 `src`。
 
 | 字段           | 内容                                                                                              |
 | :------------- | :------------------------------------------------------------------------------------------------ |
@@ -3223,6 +3223,8 @@ time=2026-11-10T08:11:02+00:00 host=www.example.com client=10.77.52.1 request_id
             splunk-format: raw
             splunk-sourcetype: "bunkerweb:docker"
     ```
+
+    add-on 的字段提取适用于 `bunkerweb:access`、`bunkerweb:error` 和 `bunkerweb:modsec_audit`，不适用于 `bunkerweb:docker`。
 
 ## Docker 日志记录最佳实践 {#docker-logging-best-practices}
 

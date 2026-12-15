@@ -507,7 +507,7 @@ Die Dienstseite hat drei Modi nebeneinander: **Einfach** (Easy), **Verfassen** (
 
 Das Verfassen-Regal listet pro Plugin auf, wie viele Einstellungen der Dienst oder die globale Konfiguration setzt: Die Dienstseite ergänzt die gewinnende Vorlage (die letzte Schicht von `USE_TEMPLATE`, die das Plugin setzt, mit `+N`, wenn mehrere es tun), die globale Seite die Zahl der Dienste, die das Plugin überschreiben (Active, Overridden oder Inherit, und *Global only* für ein Plugin ohne Multisite-Einstellung).
 
-Ein Speichern von einer veralteten Seite wird mit einer Meldung abgelehnt und speichert nichts (die API antwortet mit `409`): Laden Sie die Seite neu und wiederholen Sie es. Das gilt für das Dienstformular, die Sammelkonvertierung und das Sammellöschen.
+Ein Speichern wird mit einer Meldung abgelehnt und speichert nichts (die API antwortet mit `409`), wenn ein anderer Speichervorgang zwischen dem Lesen des Konfigurations-Tokens durch die Anfrage und ihrem Speichern eintrifft: Wiederholen Sie es. Eine Seite, die vor dem anderen Speichervorgang geöffnet wurde, wird deshalb nicht abgelehnt. Das gilt für das Dienstformular, die Sammelkonvertierung und das Sammellöschen.
 
 ### Dienstmodus {#service-mode}
 

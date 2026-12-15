@@ -473,7 +473,7 @@ La page du service propose trois modes côte à côte : **Facile**, **Composer**
 
 L'étagère Composer liste, par plugin, le nombre de paramètres que le service ou la configuration globale définit : la page du service y ajoute le modèle gagnant (la dernière couche de `USE_TEMPLATE` qui définit le plugin, avec `+N` lorsque plusieurs le font), la page globale le nombre de services qui surchargent le plugin (Active, Overridden ou Inherit, et *Global only* pour un plugin sans paramètre multisite).
 
-Un enregistrement effectué depuis une page périmée est refusé avec un message et n'enregistre rien (l'API répond `409`) : rechargez la page et recommencez. Cela couvre le formulaire de service, la conversion en masse et la suppression en masse.
+Un enregistrement est refusé avec un message et n'enregistre rien (l'API répond `409`) lorsqu'un autre enregistrement survient entre le moment où la requête lit le jeton de configuration et celui où elle enregistre : recommencez. Une page ouverte avant l'autre enregistrement n'est pas refusée pour cette raison. Cela couvre le formulaire de service, la conversion en masse et la suppression en masse.
 
 ### Mode du service {#service-mode}
 
