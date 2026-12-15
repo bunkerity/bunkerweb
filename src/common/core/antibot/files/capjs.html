@@ -308,6 +308,16 @@
         border-radius: 4px;
         text-align: center;
       }
+      #capjs-frame.bw-offscreen {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        border: 0;
+        opacity: 0;
+        pointer-events: none;
+        z-index: -1;
+      }
       .bw-hidden {
         display: none;
       }
@@ -506,7 +516,7 @@
           </form>
           <iframe
             id="capjs-frame"
-            class="bw-hidden"
+            class="bw-offscreen"
             src="{*antibot_uri*}?capjs_frame=1"
             title="Verification"
             aria-hidden="true"
