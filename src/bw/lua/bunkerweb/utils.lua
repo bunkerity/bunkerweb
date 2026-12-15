@@ -1780,48 +1780,53 @@ local function add_ban(ip, reason, ttl, service, country, ban_scope, reason_data
 
 	local ban_key, record, effective_ttl = ban_record(ip, reason, ttl, service, country, ban_scope, reason_data)
 
-	-- Set on local datastore
 	local ban_data = encode(record)
+	local use_redis, setting_err = utils.get_variable("USE_REDIS", false)
 
 	local lock_token = acquire_ban_lock(ip, "write")
 	if not lock_token then
 		return false, BAN_LOCK_UNAVAILABLE
 	end
-	local ok, err = datastore:set_with_retries(ban_key, ban_data, effective_ttl)
-	if not ok then
-		release_ban_lock(ip, lock_token)
-		return false, "datastore:set_with_retries() error : " .. err
+	local primary_ok, primary_err = datastore:set_with_retries(ban_key, ban_data, effective_ttl)
+	local write_error
+	if not primary_ok then
+		write_error = "datastore:set_with_retries() error : " .. tostring(primary_err)
+		if use_redis ~= "yes" then
+			release_ban_lock(ip, lock_token)
+			return false, write_error
+		end
+		-- Other nodes still need the ban. Report the local failure even if Redis accepts it.
+		logger:log(WARN, write_error)
 	end
 
-	-- Also write to the other subsystem's datastore (e.g., stream when called from HTTP).
-	-- This ensures bans are immediately visible in both HTTP and stream contexts without
-	-- waiting for a Redis cache refresh cycle.
+	-- The other subsystem's copy is best effort when its datastore is visible.
 	if other_datastore then
 		local ok2, err2 = other_datastore:set_with_retries(ban_key, ban_data, effective_ttl)
 		if not ok2 then
-			logger:log(WARN, "other datastore set_with_retries() error: " .. err2)
+			local warning = "other datastore set_with_retries() error: " .. tostring(err2)
+			logger:log(WARN, warning)
+			write_error = write_error or warning
 		end
 	end
 
 	release_ban_lock(ip, lock_token)
 
 	-- Set on redis
-	local use_redis, err = utils.get_variable("USE_REDIS", false)
 	if not use_redis then
-		return nil, "can't get USE_REDIS variable : " .. err
+		return nil, "can't get USE_REDIS variable : " .. setting_err
 	elseif use_redis ~= "yes" then
 		return true, "success"
 	end
 
-	-- Connect
+	local error_prefix = write_error and write_error .. ". " or ""
 	local clusterstore = require "bunkerweb.clusterstore":new()
-	ok, err = clusterstore:connect()
+	local ok, err = clusterstore:connect()
 	if not ok then
 		-- The configuration refuses Redis, so the local ban above is the whole ban.
 		if clusterstore.config_error then
-			return true, "success"
+			return primary_ok, write_error or "success"
 		end
-		return false, "can't connect to redis server : " .. err
+		return false, error_prefix .. "can't connect to redis server : " .. err
 	end
 
 	-- For Redis, set without expiration if permanent, otherwise with EX and ttl
@@ -1831,12 +1836,11 @@ local function add_ban(ip, reason, ttl, service, country, ban_scope, reason_data
 		ok, err = clusterstore:call("set", rediskeys.ban(ban_key, rediskeys.cluster_mode()), ban_data, "EX", ttl)
 	end
 
-	if not ok then
-		clusterstore:close()
-		return false, "redis SET failed : " .. err
-	end
 	clusterstore:close()
-	return true, "success"
+	if not ok then
+		return false, error_prefix .. "redis SET failed : " .. err, false
+	end
+	return primary_ok, write_error and error_prefix .. "Ban published to Redis" or "success", ok == "OK" or ok == true
 end
 
 -- KEYS[1] ban key ; ARGV[1] the exact value one if_absent call wrote. The value carries that call's random id, so the
@@ -1973,18 +1977,18 @@ end
 
 -- opts.if_absent writes the ban only when no ban of that address and scope exists in either store and returns
 -- "added" | "exists" | "error" (see add_ban_if_absent). Without it, the write still overwrites; only its local writes
--- take the per-IP lock.
+-- take the per-IP lock. The third result reports Redis SET acknowledgement, or nil if no ordinary SET was attempted.
 utils.add_ban = function(ip, reason, ttl, service, country, ban_scope, reason_data, opts)
 	ip = ip_key(ip)
 	bump_markers(ip)
-	local ok, msg
+	local ok, msg, published
 	if opts and opts.if_absent then
 		ok, msg = add_ban_if_absent(ip, reason, ttl, service, country, ban_scope, reason_data)
 	else
-		ok, msg = add_ban(ip, reason, ttl, service, country, ban_scope, reason_data)
+		ok, msg, published = add_ban(ip, reason, ttl, service, country, ban_scope, reason_data)
 	end
 	bump_markers(ip)
-	return ok, msg
+	return ok, msg, published
 end
 
 -- Capability flag for plugins: add_ban accepts opts.if_absent

@@ -38,6 +38,7 @@
 - [BUGFIX] `autoconf`: a global settings ConfigMap without a site now ignores `SERVER_NAME`, `MULTISITE` and `IS_DRAFT`, with a warning.
 - [BUGFIX] `backup`: `BACKUP_ROTATION` keeps the newest archives after a database engine change.
 - [BUGFIX] `backup`: a failed restore keeps the live database instead of dropping it first.
+- [BUGFIX] `badbehavior`: count offences in their real window after a missed timer tick, and stop detect-mode services, expired bans or a full local store from blocking a due ban. (Fixes #4306)
 - [BUGFIX] `bans`: an unban reports a Redis failure instead of a false success, and a retry removes the remaining keys.
 - [BUGFIX] `blacklist`: the plugin page no longer fails on the header counter.
 - [BUGFIX] `bunkernet`: the queue of pending reports is capped at 100 entries of 32 KiB, and extra reports are dropped.
