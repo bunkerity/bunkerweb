@@ -227,5 +227,70 @@ class TestBansJson:
         assert "BunkerWeb Ban List" in message
 
 
+class TestBansJsonNeverReportsIncompleteData:
+    """A script trusts the exit code of `bwcli bans --json`: success must mean every source answered, under its own key."""
+
+    BAN = TestBansJson.BAN
+
+    def _database(self):
+        db = Mock()
+        db.get_bans.return_value = [self.BAN]
+        return db
+
+    def test_a_failed_instance_request_fails_even_when_the_database_holds_bans(self):
+        cli = _cli(db=self._database(), apis=[Mock()])
+        cli.send_to_apis.return_value = False, {"up": {"data": [self.BAN]}}
+        ok, message = cli.bans(json_output=True)
+        assert ok is False
+        assert message and "\x1b" not in message
+
+    def test_the_formatted_listing_still_falls_back_to_the_database_when_an_instance_fails(self):
+        cli = _cli(db=self._database(), apis=[Mock()])
+        cli.send_to_apis.return_value = False, {"up": {"data": [self.BAN]}}
+        ok, message = cli.bans()
+        assert ok is True
+        assert "database Bans" in message
+        assert "up Bans" not in message
+
+    def test_a_redis_that_failed_to_connect_fails_the_export(self, monkeypatch):
+        from test_api_token_fallback import _build_cli
+
+        cli = _build_cli(monkeypatch, variables="USE_REDIS=yes\nREDIS_HOST=redis\n")
+        cli.send_to_apis = Mock(return_value=(True, {"instance": {"data": [self.BAN]}}))
+        ok, message = cli.bans(json_output=True)
+        assert ok is False
+        assert "redis" in message.lower()
+        assert "\x1b" not in message
+
+    def test_the_formatted_listing_ignores_a_redis_that_failed_to_connect(self, monkeypatch):
+        from test_api_token_fallback import _build_cli
+
+        cli = _build_cli(monkeypatch, variables="USE_REDIS=yes\nREDIS_HOST=redis\n")
+        cli.send_to_apis = Mock(return_value=(True, {"instance": {"data": [self.BAN]}}))
+        ok, message = cli.bans()
+        assert ok is True
+        assert "instance Bans" in message
+
+    @pytest.mark.parametrize("hostname", ["database", "redis"])
+    def test_an_instance_named_like_a_source_fails_instead_of_overwriting_it(self, hostname):
+        other = dict(self.BAN, ip="192.0.2.9")
+        cli = _cli(db=self._database(), apis=[Mock()])
+        cli.send_to_apis.return_value = True, {hostname: {"data": [other]}}
+        redis = Mock()
+        redis.scan_iter.side_effect = [[b"bans_ip_192.0.2.2"], []]
+        redis.pipeline.return_value.execute.return_value = [json.dumps(dict(self.BAN, service="bwcli", ban_scope="global")), 30]
+        cli._CLI__redis = redis
+        ok, message = cli.bans(json_output=True)
+        assert ok is False
+        assert hostname in message
+        assert "\x1b" not in message
+
+    def test_an_instance_named_database_does_not_break_the_formatted_listing(self):
+        cli = _cli(db=self._database(), apis=[Mock()])
+        cli.send_to_apis.return_value = True, {"database": {"data": []}}
+        ok, _ = cli.bans()
+        assert ok is True
+
+
 if __name__ == "__main__":
     raise SystemExit(pytest.main([__file__, "-q"]))

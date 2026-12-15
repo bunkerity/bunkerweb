@@ -651,6 +651,9 @@ class CLI(ApiCaller):
     ICON_SERVER = "🖧"
     ICON_CLOCK = "⏱"
 
+    # Set when USE_REDIS=yes but the connection failed: `bans --json` must not report a complete export without Redis
+    __redis_init_failed = False
+
     def __init__(self, tolerant_db: bool = False):
         self.__logger = getLogger("CLI")
 
@@ -737,6 +740,7 @@ class CLI(ApiCaller):
         if self.__use_redis and not self.__redis:
             self.__logger.error("Failed to connect to Redis, disabling Redis functionality")
             self.__use_redis = False
+            self.__redis_init_failed = True
 
         super().__init__()
         # Add terminal width detection with error handling for non-TTY environments
@@ -1176,17 +1180,23 @@ class CLI(ApiCaller):
                     return fail(f"Failed to get bans from the database: {e}")
                 self.__logger.error(f"Failed to get bans from the database: {e}")
 
+        if json_output and self.__redis_init_failed:
+            return fail("Failed to get bans from redis: the connection failed at startup")
+
         try:
             ret, resp = self.send_to_apis("GET", "/bans", response=True)
         except BaseException as e:
             return fail(f"Failed to get bans: {e}")
         if not ret:
-            if servers.get("database"):
-                resp = {}
-            else:
+            # JSON mode: a script trusts a successful export to be complete, so no database-only fallback
+            if json_output or not servers.get("database"):
                 return fail("Failed to retrieve ban information")
+            resp = {}
 
         for k, v in resp.items():
+            # Sources share one keyspace in the JSON document: an instance named like one would silently replace it
+            if json_output and (k in servers or (k == "redis" and self.__redis)):
+                return fail(f"Cannot export bans as JSON: the instance named '{k}' has the same key as a ban source")
             servers[k] = v.get("data", [])
 
         if self.__redis:
