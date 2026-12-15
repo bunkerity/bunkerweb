@@ -1,0 +1,19 @@
+CHANGELOG.md
+  s_ca93b12b4bf12d::t_d242a581f98cae 31,49-50
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "7cc7cc366bf28f2b02d786a0e1991359bc53e4ff",
+  "prompts": {},
+  "sessions": {
+    "s_ca93b12b4bf12d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7ea7312a-f91b-4f58-841c-3f59476126af",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
