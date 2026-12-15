@@ -33,8 +33,16 @@ for expected in ("lua_shared_dict crowdsec_cache 50m;", "lua_shared_dict crowdse
         fail(f"{expected!r} not in the rendered configuration: {lines}")
 
 
+# Basic credentials are charged to the API's auth bucket (API_RATE_LIMIT_AUTH, 10 per minute) on every request, and the
+# loop below sends dozens: log in once and send the bearer token, the way an API client is expected to.
+login = requests.post(f"{API}/auth", auth=AUTH, timeout=30)
+if login.status_code != 200:
+    fail(f"login answered {login.status_code}: {login.text[:200]}")
+HEADERS = {"Authorization": f"Bearer {login.json()['token']}"}
+
+
 def valid(setting, value):
-    response = requests.post(f"{API}/global_settings/validate", auth=AUTH, json={"setting": setting, "value": value}, timeout=30)
+    response = requests.post(f"{API}/global_settings/validate", headers=HEADERS, json={"setting": setting, "value": value}, timeout=30)
     print(setting, repr(value), response.status_code, response.text[:200], flush=True)
     if response.status_code != 200:
         fail(f"validator answered {response.status_code}")

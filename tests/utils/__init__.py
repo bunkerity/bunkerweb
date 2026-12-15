@@ -14,8 +14,7 @@ from yaml import safe_load
 
 from .docker import get_logs as get_docker_logs, run_command as run_docker_command
 from .k8s import get_logs as get_k8s_logs, run_command as run_k8s_command
-
-ERROR_LOG_FILE = Path(sep, "var", "log", "bunkerweb", "error.log")
+from .logfile import LINUX_LOG_FILES, read_log_file
 
 # Same override generate.py honours, so a local run reads back the env files it wrote
 BW_TESTS_ETC = Path(getenv("BW_TESTS_ETC", Path(sep, "etc", "bunkerweb").as_posix()))
@@ -61,18 +60,23 @@ def get_logs(
     *,
     log_from: Literal["bunkerweb", "broker", "controller", "scheduler", "database"] = "bunkerweb",
 ) -> List[str]:
-    if integration != "Linux":
-        if isinstance(since, str):
-            since = datetime.fromisoformat(since)
+    if isinstance(since, str):
+        since = datetime.fromisoformat(since)
 
-        logger.debug(f"Getting logs from {log_from}" + (f" since {since}" if since else ""))
+    logger.debug(f"Getting logs from {log_from}" + (f" since {since}" if since else ""))
 
-        if integration == "Kubernetes":
-            return get_k8s_logs(logger, log_from, since)
-        return get_docker_logs(logger, "bunkerweb" if integration == "Linux" else log_from, since)
+    if integration == "Linux":
+        # The log files are truncated between specs (tests/scripts/utils.sh) and no Linux caller passes `since`:
+        # only the Autoconf/Swarm/Kubernetes readiness polls do.
+        if log_from in LINUX_LOG_FILES:
+            return read_log_file(LINUX_LOG_FILES[log_from], is_freebsd=IS_FREEBSD)
+        if log_from == "database" and not IS_FREEBSD:
+            return get_docker_logs(logger, "database", since)
+        raise ValueError(f"The Linux arm has no log for {log_from!r}: it has {', '.join(LINUX_LOG_FILES)} and, outside FreeBSD, the database container")
 
-    with ERROR_LOG_FILE.open("r", encoding="utf-8") as file:
-        return file.readlines()
+    if integration == "Kubernetes":
+        return get_k8s_logs(logger, log_from, since)
+    return get_docker_logs(logger, log_from, since)
 
 
 def run_command(

@@ -295,7 +295,8 @@ find '$www' -type f -exec chmod 644 {} +"
     if [ "$(id -u)" -eq 0 ] ; then
         bash -c "$script"
     elif sudo -n true 2>/dev/null ; then
-        sudo -E bash -c "$script"
+        # No -E: sudo-rs (ubuntu-26.04) ignores it. The script text carries every value it uses.
+        sudo bash -c "$script"
     else
         # No passwordless sudo on a workstation: do it as root in a throwaway container, with
         # the repository and the web root both mounted at the paths the script expects.
@@ -357,11 +358,17 @@ function example_hook() {
     # runs the script as root against the bind-mounted stack directory -- the ownership it
     # sets lands on the host files just the same. `bash`, not `sh`: one of these scripts uses
     # brace expansion.
+    #
+    # Kubernetes examples run as the runner user, no sudo: their scripts are helm/kubectl calls that
+    # need the runner's kubeconfig ($KUBECONFIG, ~/.kube), and nothing in them needs root. `sudo -E`
+    # does not carry it on ubuntu-26.04, whose sudo is sudo-rs and ignores -E (helm answered
+    # "localhost:8080 connection refused"). No other example script reads an environment variable,
+    # so the root path below is plain `sudo`.
     local runner=()
-    if [ "$(id -u)" -eq 0 ] ; then
+    if [ "$(id -u)" -eq 0 ] || [ "$integration" == "Kubernetes" ] ; then
         runner=()
     elif sudo -n true 2>/dev/null ; then
-        runner=(sudo -E)
+        runner=(sudo)
     else
         log "UTILS" "⚠️" "📕 sudo needs a password here, running $(basename "$script") as root in a container"
         if ! docker run --rm -v "$(realpath "$stack_dir")":/stack -w /stack bash:5 bash "./$(basename "$script")" ; then
@@ -423,6 +430,19 @@ function config_wait_applies() {
     return 0
 }
 
+# Diagnostic only, never fails: who listens where, and which containers publish what. Called when a
+# `docker compose up` fails, before the retry's `down -v` removes whatever held the port, so the next
+# "failed to bind host port 0.0.0.0:443/tcp: address already in use" names its culprit.
+function log_port_holders() {
+    log "START" "ℹ️ " "🔌 Listening sockets and their owners, in case a published port is already in use ..."
+    if command -v ss > /dev/null 2>&1 ; then
+        # Without root, ss hides the owners of other users' sockets: try passwordless sudo first.
+        { sudo -n ss -ltnup 2> /dev/null || ss -ltnup 2>&1 ; } | head -80 || true
+    fi
+    docker ps --format '{{.Names}} {{.Ports}}' 2>&1 | grep -E ':[0-9]+->' | head -40 || true
+    return 0
+}
+
 # Bring a compose file up, retrying once through a full "down -v" — the recovery the
 # stack-up steps have always open-coded.
 function compose_up() {
@@ -434,6 +454,7 @@ function compose_up() {
         return 0
     fi
 
+    log_port_holders
     log "START" "⚠️" "$emoji Up failed for $component, retrying ..."
     if ! docker compose -f "$compose_file" down -v ; then
         log "START" "❌" "$emoji Down failed for $component"

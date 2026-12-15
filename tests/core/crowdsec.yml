@@ -473,10 +473,24 @@ actions:
             alerts = json.loads(cscli("decisions", "list", "-o", "json") or "null") or []
             return [d for alert in alerts for d in (alert.get("decisions") or [])]
 
+        TOKEN = []
+
+        def bearer():
+            # Basic credentials are charged to the API's auth bucket (10 per minute) on every request, and the
+            # polling below sends far more: log in once, send the token.
+            if not TOKEN:
+                connection = HTTPConnection("127.0.0.1", 8888, timeout=30)
+                try:
+                    connection.request("POST", "/auth", headers={"Authorization": AUTH})
+                    TOKEN.append(json.loads(connection.getresponse().read())["token"])
+                finally:
+                    connection.close()
+            return TOKEN[0]
+
         def api(path):
             connection = HTTPConnection("127.0.0.1", 8888, timeout=30)
             try:
-                connection.request("GET", path, headers={"Authorization": AUTH})
+                connection.request("GET", path, headers={"Authorization": f"Bearer {bearer()}"})
                 response = connection.getresponse()
                 body = response.read()
                 return response.status, json.loads(body or "null")
@@ -677,9 +691,23 @@ actions:
             alerts = json.loads(cscli("decisions", "list", "-o", "json") or "null") or []
             return [d for alert in alerts for d in (alert.get("decisions") or [])]
 
+        TOKEN = []
+
+        def bearer():
+            # Basic credentials are charged to the API's auth bucket (10 per minute) on every request, and the
+            # polling below sends far more: log in once, send the token.
+            if not TOKEN:
+                connection = HTTPConnection("127.0.0.1", 8888, timeout=30)
+                try:
+                    connection.request("POST", "/auth", headers={"Authorization": AUTH})
+                    TOKEN.append(json.loads(connection.getresponse().read())["token"])
+                finally:
+                    connection.close()
+            return TOKEN[0]
+
         def api(method, path, body=None):
             connection = HTTPConnection("127.0.0.1", 8888, timeout=60)
-            headers = {"Authorization": AUTH}
+            headers = {"Authorization": f"Bearer {bearer()}"}
             payload = None
             if body is not None:
                 payload = json.dumps(body)

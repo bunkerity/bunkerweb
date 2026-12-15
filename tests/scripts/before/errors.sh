@@ -35,7 +35,8 @@ done"
 if [ "$(id -u)" -eq 0 ] ; then
     bash -c "$script"
 elif sudo -n true 2>/dev/null ; then
-    sudo -E bash -c "$script"
+    # No -E: sudo-rs (ubuntu-26.04) ignores it. The script text carries every value it uses.
+    sudo bash -c "$script"
 else
     docker run --rm -v /var/www/html:/var/www/html -v "$error_page":"$error_page":ro bash:5 bash -c "$script"
 fi

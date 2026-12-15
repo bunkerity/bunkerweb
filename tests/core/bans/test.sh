@@ -46,7 +46,18 @@ converge_timeout=180
 shared_networks=()
 declare -A network_aliases=()
 
-api_get() { curl -sS -u "$api_auth" "${api}$1" || true; }
+# Log in once and poll with the bearer token: the API charges every Basic-auth request to a bucket of 10 per
+# minute (API_RATE_LIMIT_AUTH), which the converge loops below would exceed. Falls back to Basic when the login
+# fails, so a refused login still surfaces as the view's own error. Done here, not inside api_get, which always
+# runs in a command substitution and could not keep the token.
+api_token="$(curl -sS -u "$api_auth" -X POST "${api}/auth" | sed -n 's/.*"token": *"\([^"]*\)".*/\1/p' || true)"
+api_get() {
+	if [ -n "$api_token" ]; then
+		curl -sS -H "Authorization: Bearer ${api_token}" "${api}$1" || true
+	else
+		curl -sS -u "$api_auth" "${api}$1" || true
+	fi
+}
 
 fail() {
 	echo "bans: $*" >&2

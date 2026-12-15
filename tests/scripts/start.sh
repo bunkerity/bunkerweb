@@ -395,6 +395,7 @@ elif [ "$integration" == "Docker" ] || [ "$integration" == "Autoconf" ] ; then
     docker compose -f tests/docker/docker-compose.bunkerweb.yml up -d
     # shellcheck disable=SC2181
     if [ $? -ne 0 ] ; then
+        log_port_holders
         log "START" "⚠️" "🐳 Up failed for BunkerWeb, retrying ..."
         docker compose -f tests/docker/docker-compose.bunkerweb.yml down -v
         # shellcheck disable=SC2181
@@ -529,6 +530,7 @@ elif [ "$integration" == "All-in-one" ] ; then
     docker compose -f tests/docker/docker-compose.all-in-one.yml up -d
     # shellcheck disable=SC2181
     if [ $? -ne 0 ] ; then
+        log_port_holders
         log "START" "⚠️" "🍱 Up failed for BunkerWeb All-in-one, retrying ..."
         docker compose -f tests/docker/docker-compose.all-in-one.yml down -v
         # shellcheck disable=SC2181
