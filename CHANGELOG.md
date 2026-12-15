@@ -56,6 +56,7 @@
 - [BUGFIX] `letsencrypt`: renewals of certificates issued with an older Python path use the scheduler's Python again.
 - [BUGFIX] `limit`: `USE_LIMIT_REQ=no` is honoured when `USE_LIMIT_REQ_GLOBAL` is on.
 - [BUGFIX] `metrics`: the stored User-Agent is cut at 512 bytes, like the URL.
+- [BUGFIX] `modsecurity`: configuration checks and reloads run faster on Alpine with per-service CRS. (Fixes #4086)
 - [BUGFIX] `scheduler`: a manually installed plugin is kept until the startup scan has saved it.
 - [BUGFIX] `scheduler`: an instance keeps its HTTPS settings when the API HTTP port changes.
 - [BUGFIX] `ui`: the web UI and the API accept 32 KiB header fields, so large SSO cookies no longer get a 431. (Fixes #4268)
