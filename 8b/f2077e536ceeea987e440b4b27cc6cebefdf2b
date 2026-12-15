@@ -1,0 +1,20 @@
+tests/unit/linux/test_linux_wrapper_symlink_hardening.py
+  s_4869ff00ef1e81::t_a2fc32a77b5740 288-289,291-294,296-298,300-302,305
+  s_4869ff00ef1e81::t_6891da43445503 299
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "8bf2077e536ceeea987e440b4b27cc6cebefdf2b",
+  "prompts": {},
+  "sessions": {
+    "s_4869ff00ef1e81": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "31d2ed45-624f-43cf-9208-a601177a9244",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

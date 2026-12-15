@@ -1,0 +1,21 @@
+tests/unit/cli/test_ban_reporting.py
+  s_ad0126c76825b7::t_8513b8fee5256b 230-294
+src/common/cli/CLI.py
+  s_ad0126c76825b7::t_e2718232f55c17 654-656,743,1183-1185,1191-1192,1194,1197-1199
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "1908207aaf78992584de06ab300830885f54f68c",
+  "prompts": {},
+  "sessions": {
+    "s_ad0126c76825b7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "db400ee7-0a29-4242-9660-f55d777f225d",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

@@ -1,0 +1,38 @@
+misc/install-bunkerweb.sh
+  s_fbca33533ee5e0::t_7557db0b55bd0f 2669-2679,2681-2682,2685,2688-2699,2704-2708,2722
+  s_fbca33533ee5e0::t_79e256473220df 9768-9790,9802,9817-9820,9835-9836
+tests/unit/linux/test_install_docker_upgrade_verification.py
+  s_fbca33533ee5e0::t_bee8d631c74a81 386,417,494-563
+  s_fbca33533ee5e0::t_994ad34976bf58 564-582
+tests/unit/linux/test_install_upgrade_backup_failures.py
+  s_7269d667b80e87::t_b3ebebcf2102ae 44
+  s_fbca33533ee5e0::t_d4b059f6b4d8e7 1-43,45-110
+src/linux/scripts/postinstall.sh
+  s_fbca33533ee5e0::t_0d295ed214feb6 457-458
+tests/unit/linux/test_pkg_lifecycle.py
+  s_fbca33533ee5e0::t_cff01ba9db643f 818-832
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "597466ac0cbfb1fb4b9df474b0df308cd1ec9fe9",
+  "prompts": {},
+  "sessions": {
+    "s_7269d667b80e87": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0dbec975-b5bf-409e-afd8-52213b084a12",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_fbca33533ee5e0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f03e6a24-7045-4f59-b0a3-3ffc57d17980",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

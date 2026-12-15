@@ -1,0 +1,26 @@
+tests/unit/ui/test_plugin_usage.py
+  s_0d63b6a5758dfc::t_285c116a3d8842 555
+  s_0d63b6a5758dfc::t_da140790f324c4 577-591
+  s_0d63b6a5758dfc::t_1843ba6c09dfc9 27,33,549-554,556-576,592-599
+  s_0d63b6a5758dfc::t_4111e153ebc619 600-601
+src/ui/app/templates/plugin_usage.html
+  s_0d63b6a5758dfc::t_009a6900c737cc 141,303,314
+src/ui/app/routes/plugin_usage.py
+  s_0d63b6a5758dfc::t_009a6900c737cc 314
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "3b1e0aac86f8451d800ba29c177aa4e3b7f3daed",
+  "prompts": {},
+  "sessions": {
+    "s_0d63b6a5758dfc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "34944490-5626-4cb5-9df3-e970cdb1682c",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

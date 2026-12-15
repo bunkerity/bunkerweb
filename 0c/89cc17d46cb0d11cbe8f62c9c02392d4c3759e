@@ -1,0 +1,24 @@
+src/common/utils/location_claims.py
+  s_b2b133dd7c0bcd::t_2608676e2e82d7 115-119,121,130-138,140-142
+  s_b2b133dd7c0bcd::t_a26d3253d63300 139
+tests/unit/common/test_location_claims_inheritance.py
+  s_b2b133dd7c0bcd::t_6d9e48dfc83dd5 1-115
+tests/unit/gen/test_inherited_proxy_host_location_claims.py
+  s_b2b133dd7c0bcd::t_11810de2b82304 1-36
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "0c89cc17d46cb0d11cbe8f62c9c02392d4c3759e",
+  "prompts": {},
+  "sessions": {
+    "s_b2b133dd7c0bcd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f969aad6-d571-4cf6-9971-688f29529c0c",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}

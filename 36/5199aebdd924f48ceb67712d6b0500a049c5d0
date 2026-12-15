@@ -1,0 +1,79 @@
+tests/unit/ui/test_service_easy_mode.py
+  s_6f91316c2a548a::t_9552b7e8311761 1115,1123
+  s_143bf882b919b3::t_dad1695aba5069 430
+src/ui/app/routes/pro.py
+  s_143bf882b919b3::t_cd7d5bb20e90bb 115-120,143,146,187
+tests/unit/ui/test_pro_key_save_flash_type.py
+  s_143bf882b919b3::t_8380f72799fd87 165-178
+tests/unit/ui/test_flash_no_english_literal_left.py
+  s_6f91316c2a548a::t_9552b7e8311761 105-106
+src/ui/app/routes/global_settings.py
+  s_143bf882b919b3::t_f26af5415cfb7b 51,54-55,207-209,261-267,339-341,418-423,478
+src/ui/app/templates/models/service_easy_pane.html
+  s_143bf882b919b3::t_6fbf13988aedbc 56-57
+tests/unit/ui/test_easy_and_scoped_saves.py
+  s_6f91316c2a548a::t_8fa5bd366e87f8 28,178,180,182-183
+  s_143bf882b919b3::t_a507ffcb4523df 1-27,29-61,63-71,73-177,179,184-419
+  s_143bf882b919b3::t_70fe8fdbfb1f13 62,72
+  s_143bf882b919b3::t_cd7d5bb20e90bb 181
+tests/unit/ui/test_plugin_settings_page.py
+  s_6f91316c2a548a::t_053ef389720e62 350-351
+tests/unit/ui/test_service_operation_failures.py
+  s_d2ffb25e85f01d::t_5b77b3891b6c3a 175-177
+tests/unit/ui/test_template_settings_page.py
+  s_6f91316c2a548a::t_053ef389720e62 587-588
+tests/unit/ui/test_refused_service_save_writes_nothing.py
+  s_6f91316c2a548a::t_ef822d0f05c36a 1-145
+tests/unit/ui/test_save_scope.py
+  s_6f91316c2a548a::t_053ef389720e62 858-859
+  s_143bf882b919b3::t_dad1695aba5069 553-555,557,559-560,563,565-570
+src/ui/app/routes/services.py
+  s_143bf882b919b3::t_9d7b56f458cb45 144
+  s_143bf882b919b3::t_8f4c7290fcdc87 77
+  s_143bf882b919b3::t_6fbf13988aedbc 2743-2744
+  s_6f91316c2a548a::t_306efb5eb03f58 36,156-166,2101-2107,2109,2156-2160,2708-2709,3028-3029,3150-3151
+  s_143bf882b919b3::t_f26af5415cfb7b 145-155,2969-2973,3048,3091-3095,3169
+  s_6f91316c2a548a::t_595ef256d0046f 74,2710,2870-2873,2875-2877,3030,3152
+src/ui/app/models/config.py
+  s_6f91316c2a548a::t_b75e3cc4c1e805 517
+  s_143bf882b919b3::t_6fbf13988aedbc 516
+  s_6f91316c2a548a::t_c5220085bb3d8a 17-18
+  s_6f91316c2a548a::t_7b2ccc019a75b7 19
+tests/unit/ui/test_default_server_page.py
+  s_6f91316c2a548a::t_9552b7e8311761 511
+  s_6f91316c2a548a::t_9521b10a73c8b1 360-362,416-420
+tests/unit/ui/test_service_config_page.py
+  s_6f91316c2a548a::t_9552b7e8311761 145
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "365199aebdd924f48ceb67712d6b0500a049c5d0",
+  "prompts": {},
+  "sessions": {
+    "s_143bf882b919b3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4e670de6-4e08-4350-b981-52b5022172c0",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_6f91316c2a548a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0e8c56b0-903b-4b61-bd8d-94becad8a8dc",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_d2ffb25e85f01d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0a967540-6028-44ba-b333-5d3491d8c820",
+        "model": "claude-mythos-5-2"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
