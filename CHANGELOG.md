@@ -28,6 +28,7 @@
 - [FEATURE] `ui`: choose a service's template in Easy, Advanced and Raw modes. A new service opened in Advanced or Raw starts with no template, not `low`.
 - [FEATURE] `ui`: the global settings ask for confirmation before enabling `USE_PROXY_PROTOCOL`. Thanks to @gaurav0107 for the fix. (Fixes #3596)
 - [BUGFIX] `antibot`: the UI rejects incomplete settings, logs name invalid fields and ALTCHA uses the configured denial status. (Fixes #4291)
+- [BUGFIX] `antibot`: Cap.js can block automated browsers again. Thanks to @kanabeat for the fix. (Fixes #4301)
 - [BUGFIX] `api`: a user who only holds write permissions can sign in.
 - [BUGFIX] `api`: `GET /plugins?with_data=true` returns the plugin data as base64, and plugin archives whose members start with `./` are accepted.
 - [BUGFIX] `api`: after a transient read-only failure the API retries the primary database, instead of staying read-only.
@@ -45,7 +46,8 @@
 - [BUGFIX] `bunkernet`: the queue of pending reports is capped at 100 entries of 32 KiB, and extra reports are dropped.
 - [BUGFIX] `core`: a service ID that shares a settings prefix with another, such as `app` and `app_api`, is refused.
 - [BUGFIX] `crowdsec`: an invalid AppSec endpoint disables only AppSec, and a failing bouncer skips only its service.
-- [BUGFIX] `crowdsec`: a decision with the `Ip` scope and a CIDR value is enforced as a range, instead of making every Local API reply that contains it invalid. (Fixes #4303)
+- [BUGFIX] `crowdsec`: CIDR values in `Ip` decisions now apply to the whole range. Thanks to @fabriziosalmi for the fix. (Fixes #4303)
+- [BUGFIX] `crowdsec`: old decisions no longer fill shared memory on stream startup. Thanks to @m4r1k for the fix. (Fixes #4285)
 - [BUGFIX] `greylist`, `whitelist`: a list that changed still reloads when another URL or service fails to download.
 - [BUGFIX] `installer`: a Docker `.env` value that Compose would cut or trim, such as `Abc #def1!`, is refused.
 - [BUGFIX] `installer`: `bw-scheduler` waits for a healthy `bw-db`. Older Docker stacks get this on the next run, which recreates `bw-db`.
