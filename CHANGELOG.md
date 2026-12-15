@@ -27,6 +27,7 @@
 - [FEATURE] `ui`: the instances page shows the last reload error of each instance, and the failover banner lists one block per instance.
 - [FEATURE] `ui`: choose a service's template in Easy, Advanced and Raw modes. A new service opened in Advanced or Raw starts with no template, not `low`.
 - [FEATURE] `ui`: the global settings ask for confirmation before enabling `USE_PROXY_PROTOCOL`. Thanks to @gaurav0107 for the fix. (Fixes #3596)
+- [BUGFIX] `antibot`: the UI rejects incomplete settings, logs name invalid fields and ALTCHA uses the configured denial status. (Fixes #4291)
 - [BUGFIX] `api`: a user who only holds write permissions can sign in.
 - [BUGFIX] `api`: `GET /plugins?with_data=true` returns the plugin data as base64, and plugin archives whose members start with `./` are accepted.
 - [BUGFIX] `api`: after a transient read-only failure the API retries the primary database, instead of staying read-only.

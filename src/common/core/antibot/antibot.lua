@@ -265,7 +265,10 @@ local function altcha_tls_name(host)
 end
 
 local function parse_altcha_origin(origin, https_only)
-	local scheme, authority = (origin or ""):match("^(https?)://(.+)$")
+	if type(origin) ~= "string" then
+		return nil
+	end
+	local scheme, authority = origin:match("^(https?)://(.+)$")
 	if not scheme or (https_only and scheme ~= "https") then
 		return nil
 	end
@@ -294,20 +297,80 @@ local function parse_altcha_origin(origin, https_only)
 end
 
 local function altcha_endpoint(variables)
-	local sitekey = variables["ANTIBOT_ALTCHA_SITEKEY"] or ""
-	local secret = variables["ANTIBOT_ALTCHA_SECRET"] or ""
-	if #sitekey > 256 or #secret > 1024 or not sitekey:match("^[A-Za-z0-9._%-]+$") or not secret:match("^[!-~]+$") then
-		return nil
+	local invalid = {}
+	local sitekey = variables["ANTIBOT_ALTCHA_SITEKEY"]
+	local secret = variables["ANTIBOT_ALTCHA_SECRET"]
+	if type(sitekey) ~= "string" or #sitekey > 256 or not sitekey:match("^[A-Za-z0-9._%-]+$") then
+		table.insert(invalid, "ANTIBOT_ALTCHA_SITEKEY")
 	end
-	local frontend = parse_altcha_origin(variables["ANTIBOT_ALTCHA_FRONTEND_URL"], true)
-	if not frontend then
-		return nil
+	if type(secret) ~= "string" or #secret > 1024 or not secret:match("^[!-~]+$") then
+		table.insert(invalid, "ANTIBOT_ALTCHA_SECRET")
+	end
+	local endpoint = parse_altcha_origin(variables["ANTIBOT_ALTCHA_FRONTEND_URL"], true)
+	if not endpoint then
+		table.insert(invalid, "ANTIBOT_ALTCHA_FRONTEND_URL")
 	end
 	local backend = variables["ANTIBOT_ALTCHA_BACKEND_URL"]
-	if backend and backend ~= "" then
-		return parse_altcha_origin(backend)
+	if backend ~= nil and backend ~= "" then
+		endpoint = parse_altcha_origin(backend)
+		if not endpoint then
+			table.insert(invalid, "ANTIBOT_ALTCHA_BACKEND_URL")
+		end
 	end
-	return frontend
+	if #invalid > 0 then
+		return nil, table.concat(invalid, ", ")
+	end
+	return endpoint
+end
+
+local function provider_configured(mode, variables)
+	if mode == "altcha" then
+		return altcha_endpoint(variables)
+	end
+	if
+		mode ~= "recaptcha"
+		and mode ~= "hcaptcha"
+		and mode ~= "turnstile"
+		and mode ~= "mcaptcha"
+		and mode ~= "capjs"
+	then
+		return true
+	end
+
+	local invalid = {}
+	local prefix = "ANTIBOT_" .. upper(mode) .. "_"
+	local function required(name)
+		local value = variables[name]
+		if type(value) ~= "string" or not value:find("%S") then
+			table.insert(invalid, name)
+		end
+	end
+
+	required(prefix .. "SITEKEY")
+	if mode == "recaptcha" then
+		if not tonumber(variables.ANTIBOT_RECAPTCHA_SCORE) then
+			table.insert(invalid, "ANTIBOT_RECAPTCHA_SCORE")
+		end
+		if variables.ANTIBOT_RECAPTCHA_CLASSIC == "yes" then
+			required(prefix .. "SECRET")
+		elseif variables.ANTIBOT_RECAPTCHA_CLASSIC == "no" then
+			required("ANTIBOT_RECAPTCHA_PROJECT_ID")
+			required("ANTIBOT_RECAPTCHA_API_KEY")
+		else
+			table.insert(invalid, "ANTIBOT_RECAPTCHA_CLASSIC")
+		end
+	else
+		required(prefix .. "SECRET")
+		if mode == "mcaptcha" then
+			required("ANTIBOT_MCAPTCHA_URL")
+		elseif mode == "capjs" then
+			required("ANTIBOT_CAPJS_FRONTEND_URL")
+		end
+	end
+	if #invalid > 0 then
+		return false, table.concat(invalid, ", ")
+	end
+	return true
 end
 
 local function is_altcha_frame(ctx)
@@ -675,9 +738,12 @@ function antibot:access()
 		end
 	end
 
-	if self.use_antibot == "altcha" and not altcha_endpoint(self.variables) then
+	local configured, invalid = provider_configured(self.use_antibot, self.variables)
+	if not configured then
+		local message = "invalid or missing " .. upper(self.use_antibot) .. " settings"
+		self.logger:log(ERR, message .. ": " .. invalid)
 		ngx.header["Cache-Control"] = "no-store"
-		return self:ret(false, "invalid or missing ALTCHA settings", HTTP_INTERNAL_SERVER_ERROR)
+		return self:ret(true, message, get_deny_status())
 	end
 
 	-- Get session data
@@ -1000,9 +1066,9 @@ function antibot:check_challenge()
 		if type(proof) ~= "string" or proof == "" or #proof > ALTCHA_PROOF_MAX then
 			return false, "missing or invalid ALTCHA payload"
 		end
-		local endpoint = altcha_endpoint(self.variables)
+		local endpoint, invalid = altcha_endpoint(self.variables)
 		if not endpoint then
-			return false, "invalid or missing ALTCHA settings"
+			return false, "invalid or missing ALTCHA settings: " .. invalid
 		end
 		local ok, err = verify_altcha(
 			endpoint,

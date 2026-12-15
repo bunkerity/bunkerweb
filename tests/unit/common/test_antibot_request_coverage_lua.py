@@ -14,9 +14,15 @@ VARIABLES = {
     ANTIBOT_TIME_VALID = "60", ANTIBOT_TIME_RESOLVE = "30",
     ANTIBOT_JAVASCRIPT_DIFFICULTY = "16", ANTIBOT_RDNS_GLOBAL = "yes",
     ANTIBOT_CAPJS_FRONTEND_URL = "https://widget.example", ANTIBOT_MCAPTCHA_URL = "https://captcha.example",
+    ANTIBOT_RECAPTCHA_CLASSIC = "yes", ANTIBOT_RECAPTCHA_SCORE = "0.7",
+    ANTIBOT_RECAPTCHA_PROJECT_ID = "project", ANTIBOT_RECAPTCHA_API_KEY = "api-key",
     ANTIBOT_ALTCHA_FRONTEND_URL = "https://widget.example", ANTIBOT_ALTCHA_BACKEND_URL = "",
     ANTIBOT_ALTCHA_SITEKEY = "public-key", ANTIBOT_ALTCHA_SECRET = "private-key",
 }
+for _, provider in ipairs({"RECAPTCHA", "HCAPTCHA", "TURNSTILE", "MCAPTCHA", "CAPJS"}) do
+    VARIABLES["ANTIBOT_" .. provider .. "_SITEKEY"] = "public-key"
+    VARIABLES["ANTIBOT_" .. provider .. "_SECRET"] = "private-key"
+end
 SESSION_DATA = nil
 SESSION = {
     get = function() return SESSION_DATA end,
@@ -506,18 +512,71 @@ emit(ngx.header)
         ("ANTIBOT_ALTCHA_BACKEND_URL", "http://verifier:65536"),
         ("ANTIBOT_ALTCHA_SITEKEY", ""),
         ("ANTIBOT_ALTCHA_SECRET", ""),
+        ("ANTIBOT_ALTCHA_SECRET", None),
+        ("ANTIBOT_ALTCHA_SITEKEY", "not valid"),
+        ("ANTIBOT_ALTCHA_FRONTEND_URL", "https://."),
+        ("ANTIBOT_ALTCHA_BACKEND_URL", "https://bad:port"),
+        ("ANTIBOT_ALTCHA_SITEKEY", 123),
+        ("ANTIBOT_ALTCHA_FRONTEND_URL", True),
+        ("ANTIBOT_ALTCHA_BACKEND_URL", False),
     ],
 )
 def test_altcha_bad_configuration_fails_closed(setting, value):
     out = run(f"""
 VARIABLES.USE_ANTIBOT = 'altcha'
+DENY_STATUS = 444
 VARIABLES[{to_lua(setting)}] = {to_lua(value)}
 local a = new_plugin(PLUGIN, {{ uri = "/page" }})
-emit({{ result = a:access(), headers = ngx.header }})
+emit({{ result = a:access(), headers = ngx.header, logs = LOGS }})
 """)
-    assert out["result"]["status"] == 500
+    assert out["result"]["status"] == 444
+    assert ["ERR", f"invalid or missing ALTCHA settings: {setting}"] in out["logs"]
+    assert "private-key" not in str(out["logs"])
     assert "redirect" not in out["result"]
     assert out["headers"]["Cache-Control"] == "no-store"
+
+
+@pytest.mark.parametrize(
+    "mode,setting",
+    [
+        ("recaptcha", "RECAPTCHA_SECRET"),
+        ("recaptcha", "RECAPTCHA_SCORE"),
+        ("recaptcha", "RECAPTCHA_CLASSIC"),
+        ("recaptcha", "RECAPTCHA_PROJECT_ID"),
+        ("recaptcha", "RECAPTCHA_API_KEY"),
+        ("hcaptcha", "HCAPTCHA_SITEKEY"),
+        ("turnstile", "TURNSTILE_SECRET"),
+        ("mcaptcha", "MCAPTCHA_URL"),
+        ("capjs", "CAPJS_FRONTEND_URL"),
+        ("altcha", "ALTCHA_SECRET"),
+    ],
+)
+def test_incomplete_provider_denied_before_session_or_post(mode, setting):
+    out = run(f"""
+VARIABLES.USE_ANTIBOT = {to_lua(mode)}
+if {to_lua(setting in ("RECAPTCHA_API_KEY", "RECAPTCHA_PROJECT_ID"))} then VARIABLES.ANTIBOT_RECAPTCHA_CLASSIC = "no" end
+VARIABLES["ANTIBOT_" .. {to_lua(setting)}] = nil
+SESSION_ERROR = "should not get session"
+local a = new_plugin(PLUGIN, {{ uri = "/challenge", request_method = "POST" }})
+emit({{ result = a:access(), logs = LOGS }})
+""")
+    assert out["result"]["status"] == 403
+    assert ["ERR", f"invalid or missing {mode.upper()} settings: ANTIBOT_{setting}"] in out["logs"]
+    assert "private-key" not in str(out)
+    assert "api-key" not in str(out)
+
+
+def test_altcha_logs_all_invalid_names_without_values():
+    out = run("""
+VARIABLES.USE_ANTIBOT = "altcha"
+VARIABLES.ANTIBOT_ALTCHA_SECRET = "invalid fixture secret"
+VARIABLES.ANTIBOT_ALTCHA_SITEKEY = "invalid fixture key"
+local a = new_plugin(PLUGIN, { uri = "/page" })
+emit({ result = a:access(), logs = LOGS })
+""")
+    assert out["result"]["status"] == 403
+    assert ["ERR", "invalid or missing ALTCHA settings: ANTIBOT_ALTCHA_SITEKEY, ANTIBOT_ALTCHA_SECRET"] in out["logs"]
+    assert "invalid fixture" not in str(out)
 
 
 @pytest.mark.parametrize("setting", ["ANTIBOT_ALTCHA_FRONTEND_URL", "ANTIBOT_ALTCHA_BACKEND_URL"])
@@ -547,7 +606,7 @@ VARIABLES[{to_lua(setting)}] = {to_lua(f'https://{host}:8443')}
 local a = new_plugin(PLUGIN, {{ uri = "/page" }})
 emit({{ result = a:access(), headers = ngx.header, session = SESSION_DATA }})
 """)
-    assert out["result"]["status"] == 500
+    assert out["result"]["status"] == 403
     assert out["headers"]["Cache-Control"] == "no-store"
     assert "session" not in out
 
@@ -580,7 +639,7 @@ VARIABLES.ANTIBOT_ALTCHA_FRONTEND_URL = {to_lua(f'https://{frontend_host}')}
 VARIABLES.ANTIBOT_ALTCHA_BACKEND_URL = 'http://verifier:8000'
 emit(new_plugin(PLUGIN, {{ uri = "/page" }}):access())
 """)
-    assert out["status"] == 500
+    assert out["status"] == 403
     assert "redirect" not in out
 
 
