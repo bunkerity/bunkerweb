@@ -67,6 +67,7 @@
 - [BUGFIX] `limit`: `USE_LIMIT_REQ=no` is honoured when `USE_LIMIT_REQ_GLOBAL` is on.
 - [BUGFIX] `metrics`: the stored User-Agent is cut at 512 bytes, like the URL.
 - [BUGFIX] `modsecurity`: configuration checks and reloads run faster on Alpine with per-service CRS. (Fixes #4086)
+- [BUGFIX] `scheduler`: generated custom configs end with a newline to prevent ModSecurity parser errors without changing stored content during rescans.
 - [BUGFIX] `scheduler`: a manually installed plugin is kept until the startup scan has saved it.
 - [BUGFIX] `scheduler`: an instance keeps its HTTPS settings when the API HTTP port changes.
 - [BUGFIX] `ui`: the delete preview shows health badges for instances with dotted hostnames. (Fixes #4265)
