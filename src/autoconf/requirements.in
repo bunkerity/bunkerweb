@@ -2,6 +2,6 @@ docker==7.2.0
 kubernetes==37.0.3
 packaging==26.4
 # Scheduler botocore requires <3; all-in-one installs both locks in one pip run.
-python-dateutil<3
+python-dateutil<5
 pytz==2026.6
 redis[hiredis]==8.1.0
