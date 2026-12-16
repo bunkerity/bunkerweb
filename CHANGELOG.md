@@ -1,8 +1,168 @@
 # Changelog
 
+## v1.6.21~rc1 - ????/??/??
+
+- [SECURITY] `antibot`: a solved challenge only counts for the service, mode and settings that issued it. Existing antibot sessions solve once more.
+- [SECURITY] `antibot`, `whitelist`: cached verdicts of one service no longer apply to another. Each client is matched again once after the upgrade.
+- [SECURITY] `api`: HTTP Basic requests on every route count against `API_RATE_LIMIT_AUTH` (10r/m). Scripts should call `POST /auth` once and send the token.
+- [SECURITY] `api`: `POST /auth` answers with `Cache-Control: no-store`.
+- [SECURITY] `core`: a setting value that fails its regex is no longer written to the logs.
+- [SECURITY] `country`: with `WHITELIST_COUNTRY` set, a request whose country lookup fails is denied instead of allowed.
+- [SECURITY] `crowdsec`: AppSec inspects the body of HTTP/2 and HTTP/3 requests sent without `Content-Length`.
+- [SECURITY] `headers`: `COOKIE_AUTO_SECURE_FLAG` adds `Secure` to cookies that only mention "secure" in their name, value, Path or Domain.
+- [SECURITY] `installer`: a Docker upgrade backs up into a private `mktemp` directory, and `--backup-dir` must be a real directory you own.
+- [SECURITY] `letsencrypt`: ACME passthrough accepts only exact, query-free HTTP-01 token requests.
+- [SECURITY] `linux`: root no longer follows links in the runtime directories. `tmp.env` is now `nginx:nginx` 660, and an admin link there must be root-owned.
+- [SECURITY] `linux`: an upgrade skips linked env and database files, and keeps its markers in the root-only backup directory instead of `/var/tmp`.
+- [SECURITY] `modsecurity`: update ModSecurity to v3.0.18 and ModSecurity-nginx to v1.0.5, fixing 30 advisories. Inspection now runs in the access phase, after the Lua plugins.
+- [SECURITY] `modsecurity`: with ModSecurity on, files BunkerWeb serves or caches ignore `Range` and lose `Accept-Ranges`; uncached proxied requests still forward `Range`. See the ModSecurity docs.
+- [SECURITY] `modsecurity`: a multipart upload with a malformed or duplicated part header is rejected with 400.
+- [SECURITY] `modsecurity`: in custom rules, regex exclusions only cover their own collection, and phase 2 runs even with `SecRequestBodyAccess Off`.
+- [SECURITY] `nginx2bw`: the backup directory and tarball are owner-only.
+- [SECURITY] `securitytxt`: later access plugins run on services that serve no `security.txt`.
+- [SECURITY] `ui`: a login for an unknown user costs the same bcrypt work as a wrong password.
+- [SECURITY] `ui`: the session ID is renewed once the TOTP step succeeds.
+- [SECURITY] `ui`: template IDs and service names are escaped in the Custom configs and Cache filters.
+- [FEATURE] `api`, `sessions`: a warning is logged at start when `API_TOKEN` or `SESSIONS_SECRET` is shorter than 16 characters. Nothing is refused.
+- [FEATURE] `core`: ClientHello plugins get `hello.peer_trusted`, true when the PROXY protocol peer is a trusted network.
+- [FEATURE] `crowdsec`: authenticate to the Local API with a TLS client certificate (`CROWDSEC_API_TLS_AUTH`), verify it with its own `CROWDSEC_API_SSL_VERIFY`, and filter decisions by scenario (`CROWDSEC_SCENARIOS_*`).
+- [FEATURE] `crowdsec`: new `CROWDSEC_STREAM_REQUEST_TIMEOUT` and `CROWDSEC_APPSEC_DROP_UNREADABLE_BODY` settings.
+- [FEATURE] `crowdsec`: `CROWDSEC_USAGE_METRICS` (`yes`) sends usage metrics to the Local API every 15 minutes, visible in `cscli metrics`.
+- [FEATURE] `ui`: the instances page shows the last reload error of each instance, and the failover banner lists one block per instance.
+- [FEATURE] `ui`: choose a service's template in Easy, Advanced and Raw modes. A new service opened in Advanced or Raw starts with no template, not `low`.
+- [FEATURE] `ui`: the global settings ask for confirmation before enabling `USE_PROXY_PROTOCOL`. Thanks to @gaurav0107 for the fix. (Fixes #3596)
+- [BUGFIX] `antibot`: the UI rejects incomplete settings, logs name invalid fields and ALTCHA uses the configured denial status. (Fixes #4291)
+- [BUGFIX] `antibot`: Cap.js can block automated browsers again. Thanks to @kanabeat for the fix. (Fixes #4301)
+- [BUGFIX] `api`: a user who only holds write permissions can sign in.
+- [BUGFIX] `api`: `GET /plugins?with_data=true` returns the plugin data as base64, and plugin archives whose members start with `./` are accepted.
+- [BUGFIX] `api`: after a transient read-only failure the API retries the primary database, instead of staying read-only.
+- [BUGFIX] `api`: a service change that loses a race with another save is retried, and `PATCH /global_settings` answers 409.
+- [BUGFIX] `autoconf`: a blank `bunkerweb.io/SERVER_NAME` on a Gateway stream route no longer crashes the Kubernetes controller in a loop.
+- [BUGFIX] `autoconf`: an object that cannot become a service is skipped with a log instead of failing every apply.
+- [BUGFIX] `autoconf`: a service whose first server name is invalid is skipped, instead of breaking the configuration of every service.
+- [BUGFIX] `autoconf`: Swarm ignores custom configs of other namespaces when `NAMESPACES` is set, and skips tasks that have no node yet.
+- [BUGFIX] `autoconf`: a global settings ConfigMap without a site now ignores `SERVER_NAME`, `MULTISITE` and `IS_DRAFT`, with a warning.
+- [BUGFIX] `backup`: `BACKUP_ROTATION` keeps the newest archives after a database engine change.
+- [BUGFIX] `backup`: a failed restore keeps the live database instead of dropping it first.
+- [BUGFIX] `badbehavior`: count offences in their real window after a missed timer tick, and stop detect-mode services, expired bans or a full local store from blocking a due ban. (Fixes #4306)
+- [BUGFIX] `bans`: an unban reports a Redis failure instead of a false success, and a retry removes the remaining keys.
+- [BUGFIX] `blacklist`: the plugin page no longer fails on the header counter.
+- [BUGFIX] `bunkernet`: the queue of pending reports is capped at 100 entries of 32 KiB, and extra reports are dropped.
+- [BUGFIX] `core`: a service ID that shares a settings prefix with another, such as `app` and `app_api`, is refused.
+- [BUGFIX] `crowdsec`: an invalid AppSec endpoint disables only AppSec, and a failing bouncer skips only its service.
+- [BUGFIX] `crowdsec`: large request bodies are streamed to AppSec instead of loaded in memory, and a chunked body no longer keeps its `Transfer-Encoding` header.
+- [BUGFIX] `crowdsec`: a trailing slash in `CROWDSEC_API` no longer breaks the Local API requests.
+- [BUGFIX] `crowdsec`: a decision with less than a second left no longer makes the whole Local API response count as invalid.
+- [BUGFIX] `crowdsec`: CIDR values in `Ip` decisions now apply to the whole range. Thanks to @fabriziosalmi for the fix. (Fixes #4303)
+- [BUGFIX] `crowdsec`: old decisions no longer fill shared memory on stream startup. Thanks to @m4r1k for the fix. (Fixes #4285)
+- [BUGFIX] `greylist`, `whitelist`: a list that changed still reloads when another URL or service fails to download.
+- [BUGFIX] `installer`: a Docker `.env` value that Compose would cut or trim, such as `Abc #def1!`, is refused.
+- [BUGFIX] `installer`: `bw-scheduler` waits for a healthy `bw-db`. Older Docker stacks get this on the next run, which recreates `bw-db`.
+- [BUGFIX] `installer`: the installer warns that `.env.bak` keeps the previous `DATABASE_URI` and passwords.
+- [BUGFIX] `installer`: a failed local MariaDB bootstrap is no longer reported as installed.
+- [BUGFIX] `installer`: a local PostgreSQL on the RHEL family accepts the BunkerWeb login.
+- [BUGFIX] `letsencrypt`: a forced renewal keeps the current certificate until the new one is installed.
+- [BUGFIX] `letsencrypt`: the renewal job exits with an error status when saving the renewed certificates to the database fails.
+- [BUGFIX] `letsencrypt`: renewals of certificates issued with an older Python path use the scheduler's Python again.
+- [BUGFIX] `limit`: `USE_LIMIT_REQ=no` is honoured when `USE_LIMIT_REQ_GLOBAL` is on.
+- [BUGFIX] `metrics`: the stored User-Agent is cut at 512 bytes, like the URL.
+- [BUGFIX] `modsecurity`: configuration checks and reloads run faster on Alpine with per-service CRS. (Fixes #4086)
+- [BUGFIX] `scheduler`: generated custom configs end with a newline to prevent ModSecurity parser errors without changing stored content during rescans.
+- [BUGFIX] `scheduler`: a manually installed plugin is kept until the startup scan has saved it.
+- [BUGFIX] `scheduler`: an instance keeps its HTTPS settings when the API HTTP port changes.
+- [BUGFIX] `ui`: the delete preview shows health badges for instances with dotted hostnames. (Fixes #4265)
+- [BUGFIX] `ui`: delete and conversion previews handle punctuation in config and service names. (Fixes #4265)
+- [BUGFIX] `ui`: the web UI and the API accept 32 KiB header fields, so large SSO cookies no longer get a 431. (Fixes #4268)
+- [BUGFIX] `ui`: a login without Remember me gets a session cookie that ends with the browser. Existing sessions and PRO SSO logins keep theirs.
+- [BUGFIX] `ui`: the `BISCUIT_PUBLIC_KEY` and `BISCUIT_PRIVATE_KEY` pair replaces the stored key files, as in the API. Setting only one stops the UI.
+- [BUGFIX] `ui`: a reader-role user with 2FA can finish logging in.
+- [BUGFIX] `ui`: the config editor is editable for configs created by the API or the setup wizard.
+- [BUGFIX] `ui`: the setup wizard keeps every server name typed, and refuses the setup when one is already in use.
+- [BUGFIX] `ui`: sorting the Reports page by a mixed-type column no longer leaves the table empty.
+- [BUGFIX] `ui`: an unreadable TOTP enrolment secret no longer fails `/profile` with a 500, and an unreadable log directory no longer fails `/logs`.
+- [BUGFIX] `ui`: changing the template of a service no longer saves the old template values as the service's own settings.
+- [BUGFIX] `ui`: service edits and bulk actions refuse to overwrite a change made at the same time.
+- [BUGFIX] `ui`: uploaded plugins are stored under their `plugin.json` ID, and `/plugins` no longer wipes pending uploads. Re-upload any left over.
+- [BUGFIX] `ui`: deleting a plugin always flags the change, and a cancelled Let's Encrypt delete no longer leaks into the next bulk delete.
+- [DOCS] `authbasic`: the `AUTH_BASIC_LOCATION` example uses `/admin`, so the path itself is protected.
+- [DOCS] `antibot`, `country`: `ANTIBOT_IGNORE_URI` and `COUNTRY_IGNORE_URI` patterns also match the query string.
+- [DOCS] `installer`: names the Docker client settings the shell still controls.
+- [DEPS] Updated lua-resty-session to v4.5.0
+- [DEPS] Updated lua-resty-mlcache to v2.8.0 (the cache starts cold once) and headers-more-nginx-module to v0.42
+- [DEPS] Updated Zstandard to v1.6.0 and Mbed TLS to v4.3.0
+- [DEPS] `crowdsec`: the Lua bouncer is revendored from lua-cs-bouncer at commit 26314ef0 (2026-12-02), with its changes listed in `lib/UPSTREAM.md`.
+- [DEPS] Updated the migration image to Python 3.12 and the RHEL images to UBI 9.9 and 10.3
+
+## v1.6.20 - 2026/12/10
+
+- [SECURITY] `deps`: update NGINX to 1.30.9, fixing CVE-2026-137663, CVE-2026-141128, CVE-2026-141132, CVE-2026-141133, CVE-2026-141135 and CVE-2026-141138. Fedora 44 and 45 packages require NGINX 1.30.8.
+- [LINUX] Drop Fedora 43 packages: its repositories do not ship NGINX 1.30.8 or later
+- [SECURITY] `docker`: update the Alpine `sqlite-libs` package to 3.54.1-r0, fixing CVE-2026-119373, CVE-2026-119374, CVE-2026-119379 and seven lower-severity SQLite CVEs.
+
+## v1.6.19 - 2026/12/03
+
+- [SECURITY] `core`: Let's Encrypt DNS credentials, the PRO ACME archive and the PRO exporter key pair in the job cache are admin-only in the UI and the API.
+- [SECURITY] `api`: `GET /global_settings` and `GET /services/{service}` mask secret settings for callers who cannot update them, and writes refuse `********`.
+- [SECURITY] `api`: an ACL bootstrap entry set to `false` now revokes the permission, and `"admin": false` removes the admin flag.
+- [SECURITY] `api`: ACL bootstrap values that are not JSON booleans are ignored with a warning. 1.6.18 read `"admin": "false"` as true: check your file and the stored rights.
+- [SECURITY] `api`: `BISCUIT_PRIVATE_KEY` and `BISCUIT_PUBLIC_KEY` now replace the stored key files. If yours differ from the files, issued tokens stop working after the upgrade.
+- [SECURITY] `docker`: update the Alpine `openssl` packages to 3.5.10-r0, fixing CVE-2026-124709 and CVE-2026-107493.
+- [SECURITY] `docker`: update Alpine `busybox` to 1.37.0-r32 and `libxml2` to 2.13.9-r5, fixing CVE-2026-140044 and thirteen libxml2 CVEs.
+- [FEATURE] `ui`: a plugin page can set `menu_entry` on its blueprint to show its own name and its plugin's icon in the sidebar.
+- [FEATURE] `installer`: pick the DNS resolvers from a checklist. New Linux installs default to DNS4EU and Cloudflare; existing installs keep their `DNS_RESOLVERS`.
+- [FEATURE] `installer`: a Docker install can use MariaDB (default), MySQL, PostgreSQL or an external database. Existing stacks keep MariaDB.
+- [FEATURE] `core`: the default access log format prints the authenticated user (set by a plugin, else the Basic Auth name). A name outside `[A-Za-z0-9.@+_%-]` prints `-`.
+- [BUGFIX] `api`: setting values that fail their setting's check and API ports outside 1 to 65535 are refused; an unchanged stored value is not rechecked.
+- [BUGFIX] `api`: an instance name or server name over 256 characters is refused (422) instead of failing in the database or being stored on SQLite.
+- [BUGFIX] `scheduler`: an instance with an unusable API port is marked down and skipped instead of stopping the scheduler, the web UI and the jobs.
+- [BUGFIX] `scheduler`: the version of a development or testing database is now committed, and the container scheduler stops when the update fails.
+- [BUGFIX] `core`: `DATASTORE_LRU_SIZE` now defaults to `10k` (was `1k`); installs with thousands of host names should still raise it.
+- [BUGFIX] `core`: `DNS_RESOLVERS` accepts a resolver that contains an earlier one, such as `10.0.0.1 10.0.0.10`, and refuses every real repeat.
+- [BUGFIX] `core`: `API_WHITELIST_IP` no longer refuses IPv6 lists such as `::1 abc::1` as duplicates.
+- [BUGFIX] `installer`: no more server IP question at the end of an install or upgrade; a first install notes which address the URLs use.
+- [BUGFIX] `installer`: a resumed install lists options passed again with another value; an unattended rerun stops instead of silently using the saved ones.
+- [BUGFIX] `installer`: a Docker install writes a `TOTP_ENCRYPTION_KEYS` value the web UI accepts, and a re-run repairs an unusable one.
+- [BUGFIX] `ui`: recovery codes still log in after the TOTP keys changed, and an invalid `TOTP_ENCRYPTION_KEYS` is reported at startup.
+- [BUGFIX] `all-in-one`: CrowdSec starts again when `CROWDSEC_APPSEC_URL` is empty or external; the packaged AppSec acquisition loads only for the local one.
+- [BUGFIX] `ui`: the service export tooltips show the service name in every language, and service import is translated into Brazilian Portuguese. Thanks to @jepharaujo for the fixes.
+
+## v1.6.19~rc2 - 2026/11/30
+
+- [SECURITY] `ui`: users without the `write` permission see `[REDACTED]` instead of secret setting values on the settings pages and in the service export. Only super-admins can view, stream, or download logs, including the Support Logs ZIP.
+- [SECURITY] `mtls`: plain HTTP requests that mTLS should protect are redirected to HTTPS, not served. `MTLS_HTTP_POLICY=allow` restores the old behavior.
+- [SECURITY] `mtls`: a whitelisted client now needs a client certificate where mTLS requires one. `PLUGINS_ORDER_ACCESS=ssl whitelist mtls` restores the old order.
+- [SECURITY] `mtls`: the placeholder CA used while no client CA is configured is regenerated, and its private key is never stored.
+- [SECURITY] `mtls`: a new CRL or client CA bundle drops the cached TLS sessions, so a revoked client cannot resume an earlier session.
+- [SECURITY] `docker`: update the base image to NGINX 1.30.8 and Alpine `libexpat` to 2.11.0-r0, fixing CVE-2026-132779, CVE-2026-124317, CVE-2026-128241 and CVE-2026-134703.
+- [SECURITY] `deps`: update libinjection to v4.0.3, fixing GHSA-r97g-xfh2-h3jj, where a tab or carriage return inside `javascript:` evaded the `@detectXSS` operator that the Core Rule Set XSS rules use.
+- [BREAKING] `mtls`: a missing or invalid client certificate no longer counts toward Bad Behavior bans and gets BunkerWeb's 400 page. `MTLS_COUNT_BAD_BEHAVIOR=yes` counts it again.
+- [BREAKING] `ui`: the web UI now honours the `REDIS_SSL_VERIFY` default (`no`) for all its Redis TLS connections, like the WAF, which fixes Redis and Sentinel behind a private CA, where it always verified the certificate before. To keep verification, set `REDIS_SSL_VERIFY=yes` before upgrading and make sure the UI trusts the issuing CA.
+- [FEATURE] `antibot`: add opt-in, self-hosted ALTCHA proof-of-work challenges. Thanks to @Marvo2011 for the original PR #2922. (Fixes #2675)
+- [FEATURE] `mtls`: the `client-cert` job runs hourly and reports expired, expiring or missing CRLs and expired or non-CA bundle certificates.
+- [FEATURE] `mtls`: an invalid `MTLS_URL` regex is logged at startup with the service and the pattern.
+- [BUGFIX] `scheduler`: a scheduler that starts without its plugin files (a stateless pod on Kubernetes) no longer deletes the jobs, job cache and environment-set values of external and PRO plugins at its first save. It preserves the PRO ACME certificate cache across stateless scheduler restarts.
+- [BUGFIX] `ui`: ModSecurity no longer blocks valid values of the settings fields that carry free text (HTML to inject, Permissions-Policy, allowed methods, secrets and passwords), the profile password change, the template editor and the custom configs of the built-in templates. Every other field, the query string, the CSRF token and every other route stay inspected.
+- [BUGFIX] `installer`: upgrading a native Linux install installs the NGINX version the new BunkerWeb package requires, even when NGINX is held or versionlocked, and checks that both packages download before stopping any service. If the package install fails and the script can verify that the previous or the new packages are in place, it starts the stopped services again and puts your original holds or versionlocks back; otherwise it leaves them as they are and prints the commands to recover. A request for a version older than the installed one is now refused before any change, because the database is not rolled back. (Fixes #4244)
+- [BUGFIX] `core`: a DNS resolver failure is remembered for `DNS_FAILURE_CACHE_TIME` seconds (60 by default), so an outage no longer sends reverse DNS and DNSBL queries on every request. It is still never treated as a missing record.
+- [BUGFIX] `core`: a failed forward lookup during reverse DNS confirmation no longer caches a negative whitelist, greylist or antibot result for a day.
+- [BUGFIX] `modsecurity`: a whitelisted client no longer triggers the phase 1 CRS rules that follow the whitelist rule 9800000, in block and detect mode. Per-service custom `modsec` phase 1 rules placed after the CRS are skipped too. (Fixes #4248)
+- [BUGFIX] `letsencrypt`: Let's Encrypt HTTP-01 works again on RHEL 9 family installs: the certbot hooks run with the scheduler's Python interpreter. (Fixes #4249)
+- [BUGFIX] `autoconf`: the Kubernetes controller no longer loops on an expired watch, reconciling every Service each time. Thanks to @Mohit20057 for PR #4241. (Fixes #4215)
+- [BUGFIX] `ui`: the Reports page shows ModSecurity reports whose matched data is not valid UTF-8 instead of silently dropping them. (Fixes #4261)
+- [DOCS] `linux`: add tested Ansible and Puppet examples (restart only the scheduler to apply changes, resume an interrupted run, exact `nginx` and `bunkerweb` version locks on RHEL), say how to get EPEL on RHEL, install the `versionlock` plugin first, use `dnf makecache` in the RedHat install, and reload the scheduler after editing `variables.env`.
+
+## v1.6.19~rc1 - 2026/11/23
+
+- [SECURITY] `docker`: update the Alpine `mariadb-client` and `mariadb-common` (11.8.10-r0), `libxml2` (2.13.9-r3) and `py3-pip` (26.1.2-r1) packages, fixing 15 CVEs.
+- [SECURITY] `deps`: update NGINX to 1.30.8, fixing CVE-2026-132779 (excessive CPU usage in TLS 1.3), which only matters with `ssl_early_data on` in a custom configuration. The Docker images and Fedora stay on 1.30.7 (Fedora 43 on 1.30.6) until they ship 1.30.8. (Refs #4239)
+- [DEPS] `linux`: Fedora 44 and 45 packages require NGINX 1.30.7; Fedora 43 stays on 1.30.6 until Fedora ships 1.30.7.
+- [BUGFIX] `ui`, `antibot`, `modsecurity`: with global CRS, long server name lists no longer exceed the libModSecurity regex size limit and fail every reload.
+- [BUGFIX] `core`: on Linux and all-in-one, the scheduler's push of unchanged custom configs to its local instance no longer fails on a folder the instance cannot write, when unpacking keeps their permissions (for example `root:nginx` 750/640).
+- [BUGFIX] `autoconf`: a scheduler restart on Kubernetes no longer erases the PRO setting values that Ingress annotations set. (Refs #4107)
+- [BUGFIX] `deps`: sessions over 1 kB, such as OpenID Connect logins, are restored again on the Linux packages, ending a login redirect loop since 1.6.18. (Fixes #4237)
+
 ## v1.6.18 - 2026/11/20
 
-- [BUGFIX] `scheduler`: generated custom configs end with a newline to prevent ModSecurity parser errors without changing stored content during rescans.
 - [BUGFIX] `ui`: when a template save fails, the template editor says whether the WAF or an expired session stopped it.
 - [BUGFIX] `ui`: easy mode keeps a value set back to the global default when a template sets another one on a new service.
 - [BUGFIX] `ui`: emptying an easy mode field that cannot be empty saves the setting default instead of rejecting the whole save.

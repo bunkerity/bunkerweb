@@ -462,7 +462,7 @@ kannst du ein „Change Marker“-Update erzwingen:
 Falls Sie Ihre UI-Anmeldeinformationen vergessen haben oder Probleme mit 2FA haben, können Sie sich mit der Datenbank verbinden, um wieder Zugriff zu erhalten.
 
 !!! warning "2FA funktioniert nach dem Neuerstellen des Containers nicht mehr"
-    Die Schlüssel zum Entschlüsseln der TOTP-Secrets liegen im UI-Container unter `/var/lib/bunkerweb/.totp_encryption_keys.json`, im Image also in `/data/lib`. Wird der Container `bw-ui` ohne persistentes Volume auf `/data` neu erstellt, entsteht ein neuer Schlüsselsatz: die in der Datenbank gespeicherten Secrets sind nicht mehr entschlüsselbar, die Admin-Registrierung wird entfernt und die übrigen Konten müssen mit dem SQL unten zurückgesetzt werden. Binden Sie ein Volume auf `/data` ein (siehe [Dokumentation der Weboberfläche](web-ui.md)), damit die Schlüssel erhalten bleiben, oder geben Sie eigene `TOTP_ENCRYPTION_KEYS` vor.
+    Die Schlüssel zum Entschlüsseln der TOTP-Secrets liegen im UI-Container unter `/var/lib/bunkerweb/.totp_encryption_keys.json`, im Image also in `/data/lib`. Wird der Container `bw-ui` ohne persistentes Volume auf `/data` neu erstellt, geht diese Datei verloren, und das Weitere hängt von `TOTP_ENCRYPTION_KEYS` ab. Nicht gesetzt: Es entsteht ein neuer Zufallsschlüsselsatz, die in der Datenbank gespeicherten Secrets sind nicht mehr entschlüsselbar und die Admin-Registrierung wird entfernt. Mit den ursprünglichen Schlüsseln gesetzt: Nichts geht verloren. Gesetzt, aber ohne einen Schlüssel mit genau 43 Zeichen: Es werden Zufallsschlüssel verwendet, die Registrierungen bleiben erhalten, lassen sich aber nicht prüfen, bis die ursprünglichen Schlüssel wieder da sind. Wenn Sie sie nicht wiederherstellen, kann sich ein Konto, das noch einen Recovery-Code hat, damit anmelden, im Profil seine Recovery-Codes erneuern (nur aktuelles Passwort), die Zwei-Faktor-Authentifizierung mit Passwort und einem neuen Code ausschalten und sich erneut registrieren. Das SQL unten brauchen Sie nur, wenn Sie weder die Schlüssel wiederherstellen noch ein angemeldetes Profil erreichen können. Binden Sie ein Volume auf `/data` ein (siehe [Dokumentation der Weboberfläche](web-ui.md)), damit die Schlüssel erhalten bleiben, oder geben Sie eigene `TOTP_ENCRYPTION_KEYS` vor.
 
 ### Auf die Datenbank zugreifen {#access-database}
 
@@ -721,7 +721,7 @@ Falls Sie Ihre UI-Anmeldeinformationen vergessen haben oder Probleme mit 2FA hab
     - Öffnen Sie die Web-UI und gehen Sie zur Support-Seite.
     - Wählen Sie den Geltungsbereich: Exportieren Sie die globalen Einstellungen oder wählen Sie einen bestimmten Dienst aus.
     - Klicken Sie, um das Konfigurationsarchiv für den ausgewählten Geltungsbereich herunterzuladen.
-    - Laden Sie optional Protokolle herunter: Die exportierten Protokolle werden automatisch anonymisiert (alle IP-Adressen und Domains werden maskiert).
+    - Ab 1.6.19 können nur Superadministratoren das Protokollarchiv herunterladen. IP-Adressen und Domains werden beim Export maskiert.
 
 === "Support-Paket mit bwcli exportieren"
 

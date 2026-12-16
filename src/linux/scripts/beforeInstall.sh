@@ -21,14 +21,6 @@ if [ -d /etc/nginx ]; then
     do_and_check_cmd cp -R /etc/nginx "$output_path"
 fi
 
-# If version is older that 1.5.12 included then create another file
-if [ -f /usr/share/bunkerweb/VERSION ]; then
-    version=$(cat /usr/share/bunkerweb/VERSION)
-    if command -v dpkg >/dev/null 2>&1 && dpkg --compare-versions "$version" le "1.5.12"; then
-        do_and_check_cmd touch /var/tmp/bunkerweb_enable_scheduler
-    fi
-fi
-
 # fpm embeds this script in preinst/%pre, before old postrm/%postun can run.
 case "${1:-}" in
     upgrade) upgrade=yes ;;
@@ -50,6 +42,14 @@ if [ "${1:-}" = install ] && [ -n "${2:-}" ]; then
 fi
 
 if [ "$upgrade" = yes ]; then
+    # An upgrade from 1.5.12 or older must enable the scheduler. The flag lives in the root-only transaction, never in
+    # /var/tmp where any local user could plant it.
+    if [ -f /usr/share/bunkerweb/VERSION ]; then
+        version=$(cat /usr/share/bunkerweb/VERSION)
+        if command -v dpkg >/dev/null 2>&1 && dpkg --compare-versions "$version" le "1.5.12"; then
+            do_and_check_cmd touch "$stage/enable_scheduler"
+        fi
+    fi
     # Record all states before stopping any unit; stop wrappers may stop sibling units.
     if command -v systemctl >/dev/null 2>&1; then
         for service in bunkerweb bunkerweb-scheduler bunkerweb-ui bunkerweb-api; do
@@ -62,12 +62,26 @@ if [ "$upgrade" = yes ]; then
             do_and_check_cmd systemctl stop "$service"
         done
     fi
+    # /etc/bunkerweb and /var/lib/bunkerweb belong to nginx: a symbolic link planted there would make root copy any file
+    # it can read into the snapshot, and the restore would hand that copy back to nginx. A link is skipped, and cp -P
+    # copies a link that appears after the test as a link, which is dropped below.
     for name in variables.env scheduler.env ui.env api.env api.yml; do
-        if [ -f "/etc/bunkerweb/$name" ]; then
-            do_and_check_cmd install -m 0600 -o root -g root "/etc/bunkerweb/$name" "$stage/$name"
+        if [ -L "/etc/bunkerweb/$name" ]; then
+            echo "⚠️ /etc/bunkerweb/$name is a symbolic link: it is not part of the upgrade snapshot" >&2
+        elif [ -f "/etc/bunkerweb/$name" ]; then
+            do_and_check_cmd cp -P -- "/etc/bunkerweb/$name" "$stage/$name"
+            if [ -L "$stage/$name" ] || [ ! -f "$stage/$name" ]; then
+                rm -f -- "$stage/$name"
+                echo "⚠️ /etc/bunkerweb/$name changed under the snapshot: it is not part of the upgrade snapshot" >&2
+            else
+                do_and_check_cmd chown root:root "$stage/$name"
+                do_and_check_cmd chmod 0600 "$stage/$name"
+            fi
         fi
     done
-    if [ -f /var/lib/bunkerweb/db.sqlite3 ]; then
+    if [ -L /var/lib/bunkerweb/db.sqlite3 ]; then
+        echo "⚠️ /var/lib/bunkerweb/db.sqlite3 is a symbolic link: it is not part of the upgrade snapshot" >&2
+    elif [ -f /var/lib/bunkerweb/db.sqlite3 ]; then
         # SQLite's online backup includes committed WAL pages; no application Python is needed.
         do_and_check_cmd sqlite3 -batch -bail -readonly /var/lib/bunkerweb/db.sqlite3 ".timeout 5000" ".backup '$stage/db.sqlite3'"
         check=$(sqlite3 -batch -bail -readonly "$stage/db.sqlite3" 'PRAGMA quick_check;') || exit 1
@@ -90,9 +104,15 @@ for name in variables.env scheduler.env ui.env api.env api.yml db.sqlite3; do
         do_and_check_cmd chmod 0600 "$backup_dir/$name"
         do_and_check_cmd mv "$backup_dir/$name" "$previous/$name"
     fi
-    if [ -f "/var/tmp/$name" ]; then
-        do_and_check_cmd chmod 0600 "/var/tmp/$name"
+    # /var/tmp is world-writable: move the file into the root-only directory first and only then change its mode,
+    # so a link someone left there is never followed.
+    if [ -f "/var/tmp/$name" ] && [ ! -L "/var/tmp/$name" ]; then
         do_and_check_cmd mv "/var/tmp/$name" "$previous/legacy-$name"
+        if [ -L "$previous/legacy-$name" ]; then
+            rm -f -- "$previous/legacy-$name"
+        else
+            do_and_check_cmd chmod 0600 "$previous/legacy-$name"
+        fi
     fi
 done
 do_and_check_cmd mv "$stage" "$backup_dir/transaction"

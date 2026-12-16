@@ -277,7 +277,7 @@ def test_pending_signal_keeps_apply_intent_and_change_kinds(fake_db, monkeypatch
     services = [{"SERVER_NAME": "app.example.com", "USE_ANTIBOT": "captcha"}]
     assert ctrl.apply([], services, configs=configs)
     if intent == "force":
-        monkeypatch.setattr(fake_db, "is_valid_setting", lambda *_a, **_k: (False, "license expired"))
+        monkeypatch.setattr(fake_db, "is_valid_setting", lambda *_a, **_k: (False, "missing"))
     monkeypatch.setattr(fake_db, "checked_changes", lambda *_a, **_k: "temporary signaling failure")
     assert ctrl.apply([], services, configs=configs, **{intent: True}) is False
     assert ctrl.update_needed([], services, configs)

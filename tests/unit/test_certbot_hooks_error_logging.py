@@ -14,7 +14,7 @@ def run_hook(script, reply):
     modules = {
         "Database": SimpleNamespace(Database=lambda *args, **kwargs: SimpleNamespace(get_instances=lambda: [{}])),
         "logger": SimpleNamespace(getLogger=lambda name: logger),
-        "API": SimpleNamespace(API=SimpleNamespace(from_instance=lambda instance: api)),
+        "API": SimpleNamespace(API=SimpleNamespace(from_instance=lambda instance: api, try_from_instance=lambda instance, **kwargs: api)),
     }
     with patch.dict(sys.modules, modules), patch.dict("os.environ", {"CERTBOT_TOKEN": "tok", "CERTBOT_VALIDATION": "val"}):
         with patch("sys.path", list(sys.path)), self_exit() as exit_info:

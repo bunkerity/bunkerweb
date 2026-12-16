@@ -15,6 +15,7 @@ Imported by:
 
 import fcntl
 import os
+import shlex
 from contextlib import contextmanager, suppress
 from datetime import datetime, timezone
 from os.path import sep
@@ -282,9 +283,11 @@ def _rewrite_account_reference(conf: Path, old_account: str, new_account: str) -
             # only occurrence on this line is the id itself. Keeps spacing and line ending intact.
             lines[index] = line.replace(old_account, new_account, 1)
             changed = True
-    if not changed:
-        return False
+    return changed and _write_conf_atomic(conf, lines)
 
+
+def _write_conf_atomic(conf: Path, lines: List[str]) -> bool:
+    """Replace a renewal conf with `lines`, preserving its mode. Returns True if written."""
     # Rename into place so a scheduler crash mid-write can never leave certbot a truncated conf.
     fd, tmp_name = mkstemp(dir=conf.parent.as_posix(), prefix=f".{conf.name}.", suffix=".tmp")
     tmp_path = Path(tmp_name)
@@ -299,6 +302,71 @@ def _rewrite_account_reference(conf: Path, old_account: str, new_account: str) -
             tmp_path.unlink()
         return False
     return True
+
+
+# The only two hooks BunkerWeb installs; a renewal conf may carry any other hook the operator set.
+_OWN_HOOK_SCRIPTS = {"manual_auth_hook": "certbot-auth.py", "manual_cleanup_hook": "certbot-cleanup.py"}
+
+
+def _hook_tokens(value: str) -> List[str]:
+    try:
+        tokens = shlex.split(value)
+        if len(tokens) == 1 and " " in tokens[0]:
+            # configobj may have wrapped the whole command in quotes
+            tokens = shlex.split(tokens[0])
+    except ValueError:
+        return []
+    return tokens
+
+
+def refresh_hook_interpreters(data_path: Path, interpreter: str, jobs_path: Path, logger=None) -> List[str]:
+    """Point the BunkerWeb certbot hooks of every renewal conf at the current interpreter and scripts.
+
+    certbot stores the hook command it was issued with and runs it through a shell at renewal. Since
+    #4249 that command starts with an absolute interpreter path, and certificates issued earlier carry a
+    bare script path that resolves to the system python3 through its shebang. Either breaks once the
+    interpreter moves or never could import the bundled dependencies. Only the two hooks BunkerWeb
+    installs are touched, matched on the full script path under `jobs_path`; any other hook, a
+    same-named script elsewhere included, is left alone. Returns the cert
+    names rewritten.
+    """
+    renewal_dir = data_path.joinpath("renewal")
+    refreshed: List[str] = []
+    if not renewal_dir.is_dir():
+        return refreshed
+
+    for conf in sorted(renewal_dir.glob("*.conf")):
+        try:
+            lines = conf.read_text(encoding="utf-8").splitlines(keepends=True)
+        except (OSError, UnicodeDecodeError):
+            continue
+
+        changed = False
+        for index, line in enumerate(lines):
+            key, sep_char, value = line.partition("=")
+            script = _OWN_HOOK_SCRIPTS.get(key.strip())
+            if not sep_char or not script:
+                continue
+            tokens = _hook_tokens(value)
+            expected = [interpreter, jobs_path.joinpath(script).as_posix()]
+            # Every BunkerWeb release stored the script at this one path, bare (before #4249) or behind an
+            # interpreter. A same-named script elsewhere is the operator's own hook.
+            if len(tokens) not in (1, 2) or tokens[-1] != expected[1]:
+                continue
+            if tokens == expected:
+                continue
+            # shortcut: an interpreter path holding a comma would need configobj quoting, none ships
+            lead = value[: len(value) - len(value.lstrip())]
+            ending = line.removeprefix(line.rstrip("\r\n"))
+            lines[index] = f"{key}={lead}{shlex.join(expected)}{ending}"
+            changed = True
+
+        if changed and _write_conf_atomic(conf, lines):
+            refreshed.append(conf.stem)
+            if logger is not None:
+                logger.info(f"Updated the certbot hook command of renewal conf '{conf.stem}' to the current interpreter.")
+
+    return refreshed
 
 
 def repoint_orphan_renewals(data_path: Path, logger=None) -> List[str]:
@@ -493,7 +561,15 @@ def detect_broken_lineages(data_path: Path) -> List[Dict[str, Any]]:
     return broken
 
 
-def purge_lineage(data_path: Path, conf_path: Path, quarantine_root: Optional[Path], logger=None) -> List[str]:
+class PurgeError(OSError):
+    """A strict `purge_lineage` could not act on a path; `acted` lists the paths it had handled."""
+
+    def __init__(self, message: str, acted: List[str]):
+        super().__init__(message)
+        self.acted = acted
+
+
+def purge_lineage(data_path: Path, conf_path: Path, quarantine_root: Optional[Path], logger=None, strict: bool = False) -> List[str]:
     """Remove or quarantine a renewal conf plus its live/ and archive/ dirs.
 
     Candidate lineage names are the conf stem AND any name its body points at (broken confs
@@ -504,7 +580,8 @@ def purge_lineage(data_path: Path, conf_path: Path, quarantine_root: Optional[Pa
 
     quarantine_root=None hard-deletes; otherwise each path is moved (preserving its relative
     layout) under quarantine_root/<UTC timestamp>-<stem>/. Returns the paths acted on; never
-    raises on an individual failure.
+    raises on an individual failure, unless `strict`: the first failure or refused path then raises
+    PurgeError (the paths already handled in `.acted`) and nothing further is touched.
     """
     acted: List[str] = []
 
@@ -534,6 +611,8 @@ def purge_lineage(data_path: Path, conf_path: Path, quarantine_root: Optional[Pa
         if not path_is_inside(path, data_path) or path.resolve() == data_path.resolve():
             if logger is not None:
                 logger.error(f"Refusing to purge {path}: it escapes or equals {data_path}")
+            if strict:
+                raise PurgeError(f"Refusing to purge {path}: it escapes or equals {data_path}", acted)
             return
         try:
             # stamp_dir is None exactly when quarantine_root is None; testing it here narrows the
@@ -555,6 +634,8 @@ def purge_lineage(data_path: Path, conf_path: Path, quarantine_root: Optional[Pa
         except OSError as e:
             if logger is not None:
                 logger.error(f"Failed to purge {path}: {e}")
+            if strict:
+                raise PurgeError(f"Failed to purge {path}: {e}", acted) from e
 
     _act(conf_path)
     for name in sorted(names):

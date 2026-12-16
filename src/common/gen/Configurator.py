@@ -407,7 +407,7 @@ class Configurator:
             try:
                 regex_flags = DOTALL if where[real_var].get("type") == "file" else 0
                 if not self.__ignore_regex_check and re_search(where[real_var]["regex"], value, regex_flags) is None:
-                    return (False, f"value {value} doesn't match regex {where[real_var]['regex']}")
+                    return (False, f"value doesn't match regex {where[real_var]['regex']}")
             except RegexError:
                 self.__logger.warning(f"Invalid regex for {variable} : {where[real_var]['regex']}, ignoring regex check")
 
@@ -429,7 +429,7 @@ class Configurator:
         try:
             regex_flags = DOTALL if where[real_var].get("type") == "file" else 0
             if not self.__ignore_regex_check and re_search(where[real_var]["regex"], value, regex_flags) is None:
-                return (False, f"value {value} doesn't match regex {where[real_var]['regex']}")
+                return (False, f"value doesn't match regex {where[real_var]['regex']}")
         except RegexError:
             self.__logger.warning(f"Invalid regex for {variable} : {where[real_var]['regex']}, ignoring regex check")
 

@@ -71,6 +71,7 @@ from .count import Count  # noqa: F401
 from .database import Database  # noqa: F401
 from .fetch import Fetch  # noqa: F401
 from .login import Login  # noqa: F401
+from .modsec import Modsec  # noqa: F401
 from .setup import Setup  # noqa: F401
 from .switch_tab import Switch_Tab  # noqa: F401
 from .upload import Upload  # noqa: F401

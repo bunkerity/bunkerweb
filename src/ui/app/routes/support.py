@@ -45,6 +45,10 @@ def support_page():
 @support.route("/support/logs")
 @login_required
 def support_logs():
+    # The anonymizer cannot recognize every credential in retained log files.
+    if not current_user.admin:
+        abort(403)
+
     logs_path = Path(sep, "var", "log", "bunkerweb")
 
     # If no files are in the directory, return an error message
@@ -64,7 +68,9 @@ def support_logs():
                     zip_file.writestr(file.name, "".join(content))
 
     zip_buffer.seek(0)
-    return send_file(zip_buffer, mimetype="application/zip", as_attachment=True, download_name="logs.zip")
+    response = send_file(zip_buffer, mimetype="application/zip", as_attachment=True, download_name="logs.zip")
+    response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 def mask_config(config: dict) -> dict:

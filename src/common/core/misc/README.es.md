@@ -156,7 +156,7 @@ Ya sea que necesite restringir los métodos HTTP, gestionar los tamaños de las 
     | Ajuste        | Valor por defecto             | Contexto  | Múltiple | Descripción                                                                                                                |
     | ------------- | ----------------------------- | --------- | -------- | -------------------------------------------------------------------------------------------------------------------------- |
     | `SERVE_FILES` | `yes`                         | multisite | no       | **Servir Archivos:** Cuando se establece en `yes`, BunkerWeb servirá archivos estáticos desde la carpeta raíz configurada. |
-    | `ROOT_FOLDER` | `/var/www/html/{server_name}` | multisite | no       | **Carpeta Raíz:** El directorio desde el cual servir archivos estáticos. Vacío significa usar la ubicación predeterminada. |
+    | `ROOT_FOLDER` |                               | multisite | no       | Directorio de archivos estáticos. Si se deja vacío, se usa `/var/www/html/` en modo de sitio único y `/var/www/html/<first-server-name>` en modo multisitio, con el primer nombre de `SERVER_NAME`. |
 
     !!! tip "Mejores Prácticas para la Entrega de Archivos Estáticos"
         -   **Servicio Directo:** Habilite el servicio de archivos (`SERVE_FILES=yes`) cuando BunkerWeb sea responsable de servir los archivos estáticos directamente.

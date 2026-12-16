@@ -36,9 +36,16 @@ do_and_check_cmd make install
 echo "ℹ️ Compiling and installing zlib"
 export CHANGE_DIR="/tmp/bunkerweb/deps/src/zlib"
 do_and_check_cmd chmod +x "configure"
+# -Bsymbolic: lua-ffi-zlib loads this copy next to the zlib nginx links. Without it the PLT binds inflateReset2() and
+# friends to that other zlib, whose inflate_state layout can differ (zlib 1.4 added fields), and inflate fails.
+# Appended at configure time, which records LDFLAGS: the build's own flags (relro, now) survive. Scoped to this block.
+ZLIB_LDFLAGS_SET="${LDFLAGS+x}"
+ZLIB_LDFLAGS="${LDFLAGS-}"
+export LDFLAGS="${LDFLAGS:+$LDFLAGS }-Wl,-Bsymbolic"
 do_and_check_cmd ./configure --prefix=/usr/share/bunkerweb/deps --libdir=/usr/share/bunkerweb/deps/lib/lua
 do_and_check_cmd make -j "$NTASK"
 do_and_check_cmd make install
+if [ -n "$ZLIB_LDFLAGS_SET" ] ; then export LDFLAGS="$ZLIB_LDFLAGS" ; else unset LDFLAGS ; fi
 
 # RHEL 10 has no system YAJL package. Keep the PIC archive private to the build.
 YAJL_ARGS=""
@@ -214,10 +221,6 @@ echo "ℹ️ Installing resty-redis-cluster"
 export CHANGE_DIR="/tmp/bunkerweb/deps/src/resty-redis-cluster"
 do_and_check_cmd cp lib/resty/rediscluster.lua lib/resty/xmodem.lua /usr/share/bunkerweb/deps/lib/lua/resty/
 
-# Patch modsec module
-export CHANGE_DIR="/tmp/bunkerweb/deps/misc"
-do_and_check_cmd bash -c "mv ngx_http_modsecurity_access.c /tmp/bunkerweb/deps/src/modsecurity-nginx/src/"
-
 # Move brotli to ngx_brotli deps directory
 if [ ! -d "/tmp/bunkerweb/deps/src/ngx_brotli/deps" ] ; then
 	do_and_check_cmd mkdir /tmp/bunkerweb/deps/src/ngx_brotli/deps
@@ -244,9 +247,10 @@ fi
 # Set CFALGS
 export CFLAGS="$CFLAGS -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=1"
 
-# Fedora ships 1.30.6. Its dynamic modules need that exact source version.
-case "$OS" in
-	fedora) NGINX_SRC_DIR="/tmp/bunkerweb/deps/src/nginx-1.30.6" ;;
+# Fedora 44/45 stable updates ship 1.30.8, one patch release behind the source-built target (1.30.9).
+# Dynamic modules must be compiled against the matching nginx source tree or nginx refuses to load them.
+case "$OS:$OS_VERSION" in
+	fedora:44 | fedora:45) NGINX_SRC_DIR="/tmp/bunkerweb/deps/src/nginx-1.30.8" ;;
 	*) NGINX_SRC_DIR="/tmp/bunkerweb/deps/src/nginx" ;;
 esac
 export CHANGE_DIR="$NGINX_SRC_DIR"

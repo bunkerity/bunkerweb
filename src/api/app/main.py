@@ -136,6 +136,15 @@ def create_app() -> FastAPI:
                 limiter._inject_asgi_headers(response.headers, current)
         return response
 
+    # The token issued by POST /auth must not be stored by a browser, a proxy or any cache
+    @app.middleware("http")
+    async def no_store_for_token_issuance(request: Request, call_next):
+        response = await call_next(request)
+        if request.method == "POST" and request.url.path.rstrip("/").endswith("/auth"):
+            response.headers["Cache-Control"] = "no-store"
+            response.headers["Pragma"] = "no-cache"
+        return response
+
     # Routers with optional dynamic per-endpoint rate limiting
     app.include_router(core_router, dependencies=[limiter_dep_dynamic()])
 

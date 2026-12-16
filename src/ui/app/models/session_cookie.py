@@ -6,6 +6,9 @@ from flask import request
 PROXIED_COOKIE_NAME = "__Host-bw_ui_session"
 DIRECT_COOKIE_NAME = "bw_ui_session"
 
+# Session key set at login: True when the user ticked "remember me" (or ALWAYS_REMEMBER is on)
+REMEMBER_ME_KEY = "remember_me"
+
 
 def is_proxied_request() -> bool:
     # X-Forwarded-Proto is applied by ReverseProxied, so is_secure covers an HTTPS hop without XFF.
@@ -28,6 +31,15 @@ class PerRequestCookieMixin:
     def get_cookie_domain(self, app) -> None:
         # A __Host- cookie must not carry a Domain attribute, and a host-only cookie is what we want either way.
         return None
+
+    def get_expiration_time(self, app, session):
+        # Every UI session is permanent server-side (sliding store entry), so the cookie would always carry an Expires.
+        # Only a login that explicitly was not remembered gets a browser-session cookie that ends with the browser.
+        # No marker (session stored before the marker existed, or signed in by PRO SSO, which sets session.permanent
+        # and never writes it) keeps the cookie the interface always gave.
+        if session.get(REMEMBER_ME_KEY) is False:
+            return None
+        return super().get_expiration_time(app, session)
 
     # ponytail: no SESSION_USE_SIGNER branch, the UI never enables it and Flask-Session deprecates it.
     def open_session(self, app, req):

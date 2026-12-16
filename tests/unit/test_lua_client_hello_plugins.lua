@@ -260,6 +260,7 @@ it("the hello table carries the service, the canonical address, the packed bytes
 	eq(h.proxy_protocol, false)
 	eq(h.real_ip, false)
 	eq(h.trusted, nil)
+	eq(h.peer_trusted, false)
 end)
 
 it("an IPv6 peer is the RFC 5952 text, an IPv4-mapped one stays IPv6 text like $remote_addr", function()
@@ -421,6 +422,23 @@ it("PROXY protocol behind a trusted proxy: ip is the PROXY address", function()
 	eq(calls[1].hello.ip, "9.9.9.9")
 	eq(calls[1].hello.trusted, "1.2.3.0/24")
 	eq(calls[1].hello.raw, "\1\2\3\4", "raw stays the peer")
+end)
+
+it("peer trust comes from the socket peer even when the advertised address is identical", function()
+	recorder("alpha")
+	banlease.register_client_hello_plugins({ "alpha" })
+	pp_addr = "1.2.3.4"
+	for _, networks in ipairs({ "1.2.3.0/24", "192.0.2.0/24" }) do
+		banlease.tls_drop_hook(service, true, true, networks)
+	end
+	eq(calls[1].hello.ip, calls[2].hello.ip)
+	eq(calls[1].hello.peer_trusted, true)
+	eq(calls[2].hello.peer_trusted, false)
+	eq(select("#", banlease.proxy_protocol_client_ip("1.2.3.4", "1.2.3.0/24")), 1)
+	pp_addr = nil
+	banlease.tls_drop_hook(service, true, true, "1.2.3.0/24")
+	eq(calls[3].hello.ip, "1.2.3.4")
+	eq(calls[3].hello.peer_trusted, true)
 end)
 
 it("nothing yields: no request variable, no Redis, no sleep or cosocket is touched", function()

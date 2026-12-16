@@ -5,7 +5,7 @@ from base64 import b64encode
 from copy import deepcopy
 from datetime import datetime, timezone
 from types import SimpleNamespace
-from unittest.mock import Mock
+from unittest.mock import MagicMock, Mock
 
 import pytest
 from bcrypt import gensalt, hashpw
@@ -31,6 +31,8 @@ _BASIC_HASH = hashpw(b"correct", gensalt(rounds=4))
 @pytest.fixture
 def api_routes(monkeypatch):
     database = Mock()
+    # A read with only service_read masks secrets, which opens a session to list the secret setting ids (none here).
+    database._db_session = MagicMock()
     instant = datetime(2026, 1, 2, 3, 4, 5, tzinfo=timezone.utc)
     instance = {"hostname": "node", "method": "api", "creation_date": instant, "last_seen": None}
     snippet = {"service_id": "example", "type": "http", "name": "snippet", "data": b"old", "method": "api", "is_draft": True}

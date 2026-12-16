@@ -1,6 +1,6 @@
 Le plugin Base de données fournit une intégration robuste pour BunkerWeb en permettant le stockage centralisé et la gestion des données de configuration, des journaux et d'autres informations essentielles.
 
-Ce composant cœur prend en charge plusieurs moteurs : SQLite, PostgreSQL, MySQL/MariaDB et Oracle, afin de choisir la solution la mieux adaptée à votre environnement et à vos besoins.
+Utilisez SQLite, PostgreSQL, MariaDB ou MySQL. BunkerWeb ne prend en charge Oracle ni pour la connexion principale ni pour celle en lecture seule.
 
 Comment ça marche :
 
@@ -14,7 +14,7 @@ Comment ça marche :
 
 Étapes pour configurer la base de données :
 
-1. Choisir un moteur : SQLite (par défaut), PostgreSQL, MySQL/MariaDB ou Oracle.
+1. Choisir un moteur : SQLite (par défaut), PostgreSQL, MariaDB ou MySQL.
 2. Configurer l'URI : renseignez `DATABASE_URI` (format SQLAlchemy) pour la base principale.
 3. Optionnel : `DATABASE_URI_READONLY` pour les opérations en lecture seule ou en secours.
 
@@ -43,7 +43,6 @@ Comment ça marche :
     - **SQLite** (défaut) : simple et fichier unique, idéal mono‑nœud/tests.
     - **PostgreSQL** : recommandé en production multi‑instances (robustesse, concurrence).
     - **MySQL/MariaDB** : alternative solide aux capacités proches de PostgreSQL.
-    - **Oracle** : adapté aux environnements d'entreprise standardisés sur Oracle.
 
 !!! info "Format SQLAlchemy"
     L'URI de base de données suit le format SQLAlchemy :
@@ -51,7 +50,6 @@ Comment ça marche :
     - SQLite : `sqlite:////chemin/vers/database.sqlite3`
     - PostgreSQL : `postgresql://user:password@hôte:port/base`
     - MySQL/MariaDB : `mysql://user:password@hôte:port/base` ou `mariadb://user:password@hôte:port/base`
-    - Oracle : `oracle://user:password@hôte:port/base`
 
 !!! warning "Maintenance"
     Des tâches quotidiennes assurent la maintenance automatique :

@@ -51,6 +51,8 @@ class RegressionTest {
     std::vector<std::pair<std::string, std::string>> response_headers;
     std::string request_body;
     std::string response_body;
+    int request_body_repeat = 0;
+    int response_body_repeat = 0;
     std::string response_protocol;
 
     std::string audit_log;

@@ -96,6 +96,12 @@
                     </th>
                     <th data-bs-toggle="tooltip"
                         data-bs-placement="bottom"
+                        data-bs-original-title="The last error the Instance gave when the scheduler asked it to reload"
+                        data-i18n="tooltip.table.instances.last_reload_error">
+                        <span data-i18n="table.header.last_reload_error">Last reload error</span>
+                    </th>
+                    <th data-bs-toggle="tooltip"
+                        data-bs-placement="bottom"
                         data-bs-original-title="The actions that can be performed on the Instance"
                         data-i18n="tooltip.table.instances.actions">
                         <span data-i18n="table.header.actions">Actions</span>
@@ -138,6 +144,12 @@
                         </td>
                         <td class="instance-creation-date">{{ instance.creation_date.astimezone().isoformat() }}</td>
                         <td class="instance-last-seen-date">{{ instance.last_seen.astimezone().isoformat() }}</td>
+                        <td id="last-reload-error-{{ instance.hostname }}"
+                            class="instance-last-reload-error">
+                            {% if instance.last_reload_error %}
+                                {% for line in instance.last_reload_error.split("\n") if line.strip() %}<div>{{ line }}</div>{% endfor %}
+                            {% endif %}
+                        </td>
                         <td>
                             <div class="d-flex justify-content-evenly">
                                 {% set can_delete_instance = is_ui_api_method(instance['method']) %}

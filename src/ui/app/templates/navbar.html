@@ -2,7 +2,7 @@
 <!-- Navbar -->
 <nav class="layout-navbar navbar navbar-expand-xl navbar-detached align-items-center bg-navbar-theme"
      id="layout-navbar">
-    <div class="layout-menu-toggle navbar-nav align-items-xl-center me-4 me-xl-0 d-xl-none">
+    <div class="layout-menu-toggle navbar-nav align-items-xl-center me-2 me-sm-4 me-xl-0 d-xl-none">
         <a class="nav-item nav-link px-0 me-xl-6" href="javascript:void(0)" aria-label="Menu">
             <i class="bx bx-menu bx-md"></i>
         </a>
@@ -81,7 +81,7 @@
         <!-- /Buttons -->
         <ul class="navbar-nav flex-row align-items-center ms-auto">
             {% if not is_pro_version %}
-                <li class="nav-item lh-1 me-4">
+                <li class="nav-item lh-1 me-2 me-sm-4">
                     <div class="buy-now courier-prime">
                         <a class="btn btn-responsive btn-buy-now"
                            role="button"
@@ -122,7 +122,7 @@
                    data-bs-placement="bottom"
                    data-bs-original-title="..."
                    data-i18n="{% if new_version_available %}tooltip.new_version_available{% else %}tooltip.latest_version_installed{% endif %}">
-                    <span data-i18n="navbar.version">Version</span>: {{ bw_version }}
+                    <span class="d-none d-sm-inline"><span data-i18n="navbar.version">Version</span>: </span>{{ bw_version }}
                     <span class="badge-dot position-absolute top-0 start-100 translate-middle bg-{% if new_version_available %}danger{% else %}success{% endif %} border border-light rounded-circle">
                         <span class="visually-hidden" data-i18n="badge.new_version">New version</span>
                     </span>

@@ -87,11 +87,12 @@ bool crlfIsNewline() {
     return crlf_is_newline;
 }
 
-Regex::Regex(const std::string& pattern_, bool ignoreCase)
+Regex::Regex(const std::string& pattern_, bool ignoreCase, bool multiLine)
     : pattern(pattern_.empty() ? ".*" : pattern_) {
 #ifndef WITH_PCRE
     PCRE2_SPTR pcre2_pattern = reinterpret_cast<PCRE2_SPTR>(pattern.c_str());
-    uint32_t pcre2_options = (PCRE2_DOTALL|PCRE2_MULTILINE);
+    uint32_t pcre2_options = PCRE2_DOTALL |
+        (multiLine ? PCRE2_MULTILINE : PCRE2_DOLLAR_ENDONLY);
     if (ignoreCase) {
         pcre2_options |= PCRE2_CASELESS;
     }
@@ -103,7 +104,7 @@ Regex::Regex(const std::string& pattern_, bool ignoreCase)
 #else
     const char *errptr = nullptr;
     int erroffset;
-    int flags = (PCRE_DOTALL|PCRE_MULTILINE);
+    int flags = PCRE_DOTALL | (multiLine ? PCRE_MULTILINE : PCRE_DOLLAR_ENDONLY);
 
     if (ignoreCase == true) {
         flags |= PCRE_CASELESS;
@@ -164,6 +165,7 @@ std::list<SMatch> Regex::searchAll(const std::string& s) const {
         rc = pcre_exec(m_pc, m_pce, subject,
             s.size(), offset, 0, ovector, OVECCOUNT);
 #endif
+        size_t next = 0;
         for (int i = 0; i < rc; i++) {
             size_t start = ovector[2*i];
             size_t end = ovector[2*i+1];
@@ -173,12 +175,28 @@ std::list<SMatch> Regex::searchAll(const std::string& s) const {
                 break;
             }
             std::string match = std::string(s, start, len);
-            offset = start + len;
             retList.push_front(SMatch(match, start));
+            next = end;
 
             if (len == 0) {
                 rc = 0;
                 break;
+            }
+        }
+
+        /* Continue after the last capture group, as before. A capture
+         * inside a lookbehind can end at or before the start of the
+         * match, and restarting there finds the same match forever: in
+         * that case continue after the whole match (group 0) instead.
+         */
+        if (rc > 0) {
+            if (next <= static_cast<size_t>(ovector[0])) {
+                next = ovector[1];
+            }
+            if (next <= static_cast<size_t>(offset)) {
+                rc = 0;
+            } else {
+                offset = next;
             }
         }
     } while (rc > 0);
@@ -227,10 +245,17 @@ RegexResult Regex::searchOneMatch(const std::string& s, std::vector<SMatchCaptur
     for (int i = 0; i < rc; i++) {
         size_t start = ovector[2*i];
         size_t end = ovector[2*i+1];
-        size_t len = end - start;
         if (end > s.size()) {
             continue;
         }
+        if (end < start) {
+            // \K in a lookaround (directly with legacy PCRE and PCRE2
+            // before 10.38, through a subroutine call up to PCRE2 10.46)
+            // can report a match that starts after its end; take it as
+            // an empty match where it ends
+            start = end;
+        }
+        size_t len = end - start;
         SMatchCapture capture(i, start, len);
         captures.push_back(capture);
     }
@@ -243,6 +268,9 @@ RegexResult Regex::searchOneMatch(const std::string& s, std::vector<SMatchCaptur
 
 RegexResult Regex::searchGlobal(const std::string& s, std::vector<SMatchCapture>& captures, unsigned long match_limit) const {
     bool prev_match_zero_length = false;
+    bool havePrevMatch = false;
+    size_t prevMatchStart = 0;
+    size_t prevMatchEnd = 0;
 #ifndef WITH_PCRE
     Pcre2MatchContextPtr match_context;
     if (match_limit > 0) {
@@ -297,32 +325,67 @@ RegexResult Regex::searchGlobal(const std::string& s, std::vector<SMatchCapture>
         }
 
 #endif
+        // Every round must move startOffset forward or turn on the anchored
+        // retry at the same offset; the retry is never repeated at one offset.
+        bool stepOneChar = false;
         if (rc > 0) {
-            size_t firstGroupForThisFullMatch = captures.size();
-            for (int i = 0; i < rc; i++) {
-                size_t start = ovector[2*i];
-                size_t end = ovector[2*i+1];
-                size_t len = end - start;
-                if (end > s.length()) {
-                    continue;
-                }
-                SMatchCapture capture(firstGroupForThisFullMatch + i, start, len);
-                captures.push_back(capture);
+            const size_t scanStart = startOffset;
+            size_t matchStart = ovector[0];
+            size_t matchEnd = ovector[1];
+            if (matchEnd < matchStart) {
+                // \K in a lookaround (directly with legacy PCRE and PCRE2
+                // before 10.38, through a subroutine call up to PCRE2 10.46)
+                // can report a match that starts after its end; take it as
+                // an empty match where it ends
+                matchStart = matchEnd;
+            }
+            const size_t matchLen = matchEnd - matchStart;
 
-                if (i == 0) {
-                    if (len > 0) {
-                        // normal case; next call to pcre_exec should start after the end of the last full match string
-                        startOffset = end;
-                        prev_match_zero_length = false;
-                    } else {
-                        if ( startOffset == s.length()) {
-                            // zero-length match at end of string; force end of while-loop
-                            startOffset++;
-                        } else {
-                            // zero-length match mid-string; adjust next match attempt
-                            prev_match_zero_length = true;
-                        }
+            // A global search never reports the same match twice; \K can
+            // make PCRE return the previous match again from a later offset
+            if (!havePrevMatch || matchStart != prevMatchStart
+                || matchEnd != prevMatchEnd) {
+                size_t firstGroupForThisFullMatch = captures.size();
+                for (int i = 0; i < rc; i++) {
+                    size_t start = ovector[2*i];
+                    size_t end = ovector[2*i+1];
+                    if (end > s.length()) {
+                        continue;
                     }
+                    if (end < start) {
+                        start = end;
+                    }
+                    SMatchCapture capture(firstGroupForThisFullMatch + i, start, end - start);
+                    captures.push_back(capture);
+                }
+                havePrevMatch = true;
+                prevMatchStart = matchStart;
+                prevMatchEnd = matchEnd;
+            }
+
+            if (matchLen > 0 && matchEnd > scanStart) {
+                // normal case; next call to pcre_exec should start after the end of the last full match string
+                startOffset = matchEnd;
+                prev_match_zero_length = false;
+            } else if (matchLen > 0) {
+                // \K in a lookbehind can end a non-empty match at or before
+                // the offset this scan started from
+                stepOneChar = true;
+            } else {
+                // zero-length match; the scan is unanchored, so it can lie
+                // after the offset this scan started from
+                size_t matchAt = matchStart > scanStart ? matchStart : scanStart;
+                if (prev_match_zero_length && matchAt == scanStart) {
+                    // the anchored non-empty retry gave an empty match at
+                    // the same offset again
+                    stepOneChar = true;
+                } else if (matchAt >= s.length()) {
+                    // zero-length match at end of string; force end of while-loop
+                    startOffset = s.length() + 1;
+                } else {
+                    // zero-length match mid-string; retry there for a non-empty match
+                    startOffset = matchAt;
+                    prev_match_zero_length = true;
                 }
             }
         } else {
@@ -330,16 +393,19 @@ RegexResult Regex::searchGlobal(const std::string& s, std::vector<SMatchCapture>
                 // The n-1 search found a zero-length match, so we did a subsequent search
                 // with the special flags. That subsequent exec did not find a match, so now advance
                 // by one character (unless CRLF, then advance by two)
-                startOffset++;
-                if (crlfIsNewline() && (startOffset < s.length()) && (s[startOffset-1] == '\r')
-                    && (s[startOffset] == '\n')) {
-                    startOffset++;
-                }
-                prev_match_zero_length = false;
+                stepOneChar = true;
             } else {
                 // normal case; no match on most recent scan (with options=0).  We are done.
                 break;
             }
+        }
+        if (stepOneChar) {
+            startOffset++;
+            if (crlfIsNewline() && (startOffset < s.length()) && (s[startOffset-1] == '\r')
+                && (s[startOffset] == '\n')) {
+                startOffset++;
+            }
+            prev_match_zero_length = false;
         }
     }
 

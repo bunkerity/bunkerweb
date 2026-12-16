@@ -3,6 +3,7 @@ from flask import Blueprint, redirect, render_template, request, url_for
 from flask_login import login_required
 
 from app.dependencies import BW_CONFIG, DATA, DB
+from app.raw_drafts import REDACTED_FORM_FIELD
 from app.routes.utils import get_remain, handle_error, submit_config_task, verify_data_in_form, wait_applying
 from app.utils import flash
 
@@ -52,6 +53,8 @@ def pro_page():
 def pro_key():
     if DB.readonly:
         return handle_error("Database is in read-only mode", "pro")
+    if REDACTED_FORM_FIELD in request.form:
+        return handle_error("Redacted settings cannot be saved. Reload the page with write access and try again.", "pro")
 
     ret = verify_data_in_form(
         data={"PRO_LICENSE_KEY": None},

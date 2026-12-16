@@ -170,7 +170,7 @@ for _, decision in ipairs(reply.decisions) do by_id[decision.id] = tostring(deci
 show("STATUS", status)
 show("ID1", by_id[1]); show("ID2", by_id[2]); show("ID3", by_id[3]); show("ID4", by_id[4])
 """)
-    # throttle is not ban or captcha: it takes FALLBACK_REMEDIATION, exactly as bouncer.lua apply_decision does
+    # throttle is not ban or captcha: it takes FALLBACK_REMEDIATION, exactly as sync.lua apply_decision does
     assert (out["ID1"], out["ID2"], out["ID3"], out["ID4"]) == ("ban", "captcha", "ban", "nil")
 
 

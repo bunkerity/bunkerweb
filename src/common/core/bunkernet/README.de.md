@@ -21,9 +21,9 @@ Das BunkerNet-Plugin ermöglicht den kollektiven Austausch von Bedrohungsdaten z
 Führen Sie die folgenden Schritte aus, um die BunkerNet-Funktion zu konfigurieren und zu verwenden:
 
 1.  **Aktivieren Sie die Funktion:** Die BunkerNet-Funktion ist standardmäßig aktiviert. Bei Bedarf können Sie dies mit der Einstellung `USE_BUNKERNET` steuern.
-2.  **Erstregistrierung:** Beim ersten Start registriert sich Ihre Instanz automatisch bei der BunkerNet-API und erhält eine eindeutige Kennung.
+2.  **Erstregistrierung:** Beim ersten Start fordert BunkerWeb eine Instanz-ID an. Nach fehlgeschlagener Registrierung folgen weitere Versuche nach 1, 2, 4, 8 und 16 Stunden, danach alle 24 Stunden. Bei HTTP 429 oder 403 kann der Job erfolgreich enden, obwohl die Registrierung noch aussteht. Der Scheduler speichert den nächsten Termin im BunkerNet-Jobcache (`register.retry`) und protokolliert bei weiteren Läufen die verbleibende Wartezeit.
 3.  **Automatische Updates:** Ihre Instanz lädt automatisch in regelmäßigen Abständen die neueste Bedrohungsdatenbank herunter.
-4.  **Automatisches Melden:** Wenn Ihre Instanz eine bösartige IP-Adresse blockiert, trägt sie diese Daten automatisch zur Gemeinschaft bei.
+4.  **Automatisches Melden:** Der stündliche Job sendet die ältesten Meldungen zuerst, jeweils 100 auf einmal. Besteht die Warteschlange seit mehr als 24 Stunden, kann er auch weniger als 100 senden. Bei Übertragungsfehlern oder HTTP 403 oder 429 wird der Versand verschoben. Der Scheduler behält höchstens die 10.000 neuesten ungesendeten Meldungen.
 5.  **Schutz überwachen:** Überprüfen Sie die [Web-Benutzeroberfläche](web-ui.md), um Statistiken zu den von BunkerNet-Informationen blockierten Bedrohungen anzuzeigen.
 
 ### Konfigurationseinstellungen

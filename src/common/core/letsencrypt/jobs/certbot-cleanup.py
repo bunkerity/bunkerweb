@@ -30,7 +30,9 @@ try:
 
     LOGGER.info(f"Cleaning challenge from {len(instances)} instances")
     for instance in instances:
-        api = API.from_instance(instance)
+        api = API.try_from_instance(instance, logger=LOGGER)
+        if api is None:
+            continue  # an instance row with an unusable port, logged: the others still get served
         sent, err, http_status, resp = api.request("DELETE", "/lets-encrypt/challenge", data={"token": token})
         if not sent:
             status = 1

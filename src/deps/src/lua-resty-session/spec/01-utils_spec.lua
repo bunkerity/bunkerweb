@@ -136,6 +136,72 @@ describe("Testing utils", function()
       end
     end)
   end)
+  describe("HKDF and HMAC with SHA-256", function()
+    local function hex(value)
+      return (value:gsub(".", function(c)
+        return string.format("%02x", c:byte())
+      end))
+    end
+
+    local ikm = string.rep("\11", 32)
+    local nonce = ""
+    for i = 0, 31 do
+      nonce = nonce .. string.char(i)
+    end
+
+    -- derived with the HKDF of resty.openssl, so that the keys stay the same
+    it("derive the same keys as before", function()
+      assert.equals("20797e97ab7d85a54eb9c7d05055d2b05ddb92456b9fb9794c72c3c16e15d2dd",
+                    hex(utils.derive_hkdf_sha256(ikm, nonce, "authentication", 32)))
+      assert.equals("0f654d0fbc7f097cf48bdea14bdf2350c257ae4ade2650e2b0f3e1cc46904bde4fa809524f9c3bbb1ee90e9f",
+                    hex(utils.derive_hkdf_sha256(ikm, nonce, "encryption", 44)))
+      assert.equals("0f654d0fbc7f097cf48bdea14bdf2350c257ae4ade2650e2b0f3e1cc46904bde4fa809524f9c3bbb1ee90e9f" ..
+                    "b9ee33475d3dce2360a7fab558da35f176deb8024bcd24408e6e2fd89e1feaf8aac09c6701ec6161a7f2975489" ..
+                    "97270dd9030ee2fbe8b074",
+                    hex(utils.derive_hkdf_sha256(ikm, nonce, "encryption", 100)))
+    end)
+
+    it("calculate HMAC as in RFC 4231", function()
+      assert.equals("b0344c61d8db38535ca8afceaf0bf12b881dc200c9833da726e9376c2e32cff7",
+                    hex(utils.hmac_sha256(string.rep("\11", 20), "Hi There")))
+    end)
+
+    it("derive the same keys after their cache entries are evicted", function()
+      local secrets = {}
+      local keys = {}
+      for i = 1, 1100 do
+        secrets[i] = utils.rand_bytes(32)
+        keys[i] = utils.derive_hkdf_sha256(secrets[i], nonce, "encryption", 44)
+      end
+
+      for i = 1, 1100 do
+        assert.equals(hex(keys[i]), hex(utils.derive_hkdf_sha256(secrets[i], nonce, "encryption", 44)))
+      end
+    end)
+
+    it("derive the same keys and HMACs as resty.openssl", function()
+      local kdf = require "resty.openssl.kdf"
+      local hmac = require "resty.openssl.hmac"
+
+      for _ = 1, 200 do
+        local key = utils.rand_bytes(32)
+        local salt = utils.rand_bytes(random(1, 64))
+        local size = random(1, 128)
+
+        local prk = assert(kdf.new("HKDF")):derive(32, {
+          digest = "sha256", mode = kdf.HKDEF_MODE_EXTRACT_ONLY, key = key, salt = "", info = "",
+        })
+        local expected = assert(kdf.new("HKDF")):derive(size, {
+          digest = "sha256", mode = kdf.HKDEF_MODE_EXPAND_ONLY, key = prk, salt = "", info = "encryption:" .. salt,
+        })
+        assert.equals(hex(expected), hex(utils.derive_hkdf_sha256(key, salt, "encryption", size)))
+
+        local value = utils.rand_bytes(random(0, 256))
+        assert.equals(hex(assert(hmac.new(key, "sha256")):final(value)), hex(utils.hmac_sha256(key, value)))
+      end
+    end)
+  end)
+
   describe("load_storage", function()
     -- "dshm" is disabled as it currently cannot be checked by CI
     for _, strategy in ipairs({ "memcached", "mysql", "postgres", "redis" }) do

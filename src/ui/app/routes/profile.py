@@ -70,6 +70,13 @@ def get_last_sessions(page: int, per_page: int) -> Tuple[Generator[Dict[str, Uni
 @login_required
 def profile_page():
     totp_qr_image = ""
+    # An enrolment secret kept in the session may have been encrypted under keys the UI no longer holds (restart with new TOTP keys): start over instead of failing
+    if session.get("tmp_totp_secret"):
+        try:
+            TOTP.get_totp_pretty_key(session["tmp_totp_secret"])
+        except (KeyError, ValueError, TypeError):
+            session.pop("tmp_totp_secret", None)
+            session.pop("totp_retry", None)
     if not bool(current_user.totp_secret):
         # A fresh load makes a new secret on purpose; only the redirect after a refused enrolment keeps the one already scanned.
         if not (session.pop("totp_retry", False) and session.get("tmp_totp_secret")):

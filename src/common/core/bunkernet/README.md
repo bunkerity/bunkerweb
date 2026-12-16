@@ -21,9 +21,9 @@ The BunkerNet plugin enables collective threat intelligence sharing between Bunk
 Follow these steps to configure and use the BunkerNet feature:
 
 1. **Enable the feature:** The BunkerNet feature is enabled by default. If needed, you can control this with the `USE_BUNKERNET` setting.
-2. **Initial registration:** Upon first startup, your instance will automatically register with the BunkerNet API and receive a unique identifier.
+2. **Initial registration:** On first startup, BunkerWeb requests an instance ID. Failed registration attempts are retried after 1, 2, 4, 8 and 16 hours, then at 24-hour intervals. HTTP 429 or 403 can leave the job successful while registration is pending. The scheduler stores the deadline in its BunkerNet job cache (`register.retry`) and logs the remaining wait on subsequent runs.
 3. **Automatic updates:** Your instance will automatically download the latest threat database on a regular schedule.
-4. **Automatic reporting:** When your instance blocks a malicious IP address, it will automatically contribute this data to the community.
+4. **Automatic reporting:** The hourly job sends the oldest reports first, in batches of 100. A queue older than 24 hours can send a smaller batch. Transport failures and HTTP 403 or 429 defer the batch. The scheduler keeps at most the newest 10,000 unsent reports.
 5. **Monitor protection:** Check the [web UI](web-ui.md) to see statistics on threats blocked by BunkerNet intelligence.
 
 ### Configuration Settings

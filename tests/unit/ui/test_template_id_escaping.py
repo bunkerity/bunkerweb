@@ -32,6 +32,22 @@ def test_the_services_searchpane_label_escapes_the_id():
     assert 'label: $("<div>").text(template).html(),' in source
 
 
+def test_the_configs_searchpane_labels_escape_the_template_id_and_the_service():
+    source = (PAGES / "configs.js").read_text(encoding="utf-8")
+
+    assert not _searchpane_label_is_raw(source)
+    assert not re.search(r"label:\s*service\s*,", source)
+    assert 'label: $("<div>").text(template).html(),' in source
+    assert 'label: $("<div>").text(service).html(),' in source
+
+
+def test_the_cache_searchpane_label_escapes_the_service():
+    source = (PAGES / "cache.js").read_text(encoding="utf-8")
+
+    assert not re.search(r"label:\s*service\s*,", source)
+    assert 'label: $("<div>").text(service).html(),' in source
+
+
 def test_the_checks_flag_the_unescaped_forms():
     assert _modal_interpolates_the_id('<div class="fw-bold">${templateId}</div>')
     assert _searchpane_label_is_raw("        label: template,\n")

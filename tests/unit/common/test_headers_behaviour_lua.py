@@ -123,6 +123,32 @@ class TestCookieSecureFlag:
         out = respond(self.ON, upstream='["Set-Cookie"] = { "a=1", "b=2; Secure" }', scheme="https")
         assert out["cookie"] == "a=1; Secure | b=2; Secure"
 
+    @pytest.mark.parametrize(
+        "cookie",
+        [
+            "sid=abc; Path=/secure; HttpOnly",
+            "my_secure_sid=Zx; Path=/; HttpOnly",
+            "a=b; Domain=secure.example.com",
+            "a=secure",
+            "a=b; Secured=1",
+            "a=b; NotSecure",
+        ],
+    )
+    def test_the_word_secure_outside_the_attributes_does_not_count(self, cookie):
+        """Only a Secure attribute counts: a name, value, Path or Domain that contains the word must still get the flag."""
+        assert respond(self.ON, upstream=f'["Set-Cookie"] = "{cookie}"', scheme="https")["cookie"] == f"{cookie}; Secure"
+
+    @pytest.mark.parametrize(
+        "cookie",
+        ["a=1; Secure", "a=1; secure", "a=1; SECURE; HttpOnly", "a=1;Secure", "a=1; HttpOnly;  Secure ; Path=/", "a=1; Path=/; Secure"],
+    )
+    def test_an_existing_secure_attribute_is_never_doubled(self, cookie):
+        assert respond(self.ON, upstream=f'["Set-Cookie"] = "{cookie}"', scheme="https")["cookie"] == cookie
+
+    def test_the_check_is_per_cookie_in_a_list(self):
+        out = respond(self.ON, upstream='["Set-Cookie"] = { "my_secure_sid=Zx; Path=/", "b=2; Secure" }', scheme="https")
+        assert out["cookie"] == "my_secure_sid=Zx; Path=/; Secure | b=2; Secure"
+
     @pytest.mark.parametrize(("variables", "scheme"), [(ON, "http"), ({"COOKIE_AUTO_SECURE_FLAG": "no"}, "https")])
     def test_cookie_is_left_alone_off_https_or_when_disabled(self, variables, scheme):
         assert respond(variables, upstream='["Set-Cookie"] = "a=1"', scheme=scheme)["cookie"] == "a=1"

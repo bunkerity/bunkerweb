@@ -5,7 +5,7 @@ The Custom SSL certificate plugin allows you to use your own SSL/TLS certificate
 1. You provide BunkerWeb with your certificate and private key files, either by specifying file paths or by providing the data in base64-encoded or plaintext PEM format.
 2. BunkerWeb validates your certificate and key to ensure they are properly formatted and usable.
 3. When a secure connection is established, BunkerWeb serves your custom certificate instead of the auto-generated one.
-4. BunkerWeb automatically monitors your certificate's validity and displays warnings if it is approaching expiration.
+4. BunkerWeb warns when a certificate approaches expiry. An expired certificate can still be served for explicitly configured hosts.
 5. You have full control over certificate management, allowing you to use certificates from any issuer you prefer.
 
 !!! info "Automatic Certificate Monitoring"
@@ -19,7 +19,7 @@ Follow these steps to configure and use the Custom SSL certificate feature:
 2. **Choose a method:** Decide whether to provide certificates via file paths or as base64-encoded/plaintext data, and set the priority using `CUSTOM_SSL_CERT_PRIORITY`.
 3. **Provide certificate files:** If using file paths, specify the locations of your certificate and private key files.
 4. **Or provide certificate data:** If using data, provide your certificate and key as either base64-encoded strings or plaintext PEM format.
-5. **Let BunkerWeb handle the rest:** Once configured, BunkerWeb automatically uses your custom certificates for all HTTPS connections.
+5. Wildcard SNI fallback requires a currently valid wildcard certificate and its matching key. The wildcard matches one DNS label. Hostnames of services with custom SSL disabled are excluded.
 
 !!! tip "Stream Mode Configuration"
     For stream mode, you must configure the `LISTEN_STREAM_PORT_SSL` setting to specify the SSL/TLS listening port. This step is essential for proper operation in stream mode.

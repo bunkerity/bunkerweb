@@ -23,7 +23,7 @@ for deps_path in [join(sep, "usr", "share", "bunkerweb", *paths) for paths in ((
         sys_path.append(deps_path)
 
 from app.models.safe_session_cache import SafeFileSystemCache
-from flask import Blueprint, Flask, Response, g, jsonify, make_response, redirect, render_template, request, session, url_for
+from flask import Blueprint, Flask, Response, before_render_template, g, jsonify, make_response, redirect, render_template, request, session, url_for
 
 try:
     from flask_compress import Compress
@@ -46,6 +46,7 @@ from jinja2 import ChoiceLoader, FileSystemLoader
 from werkzeug.routing.exceptions import BuildError
 
 from common_utils import get_version, is_newer_version_available  # type: ignore
+from reload_outcome import parse_failover_message  # type: ignore
 
 from app.html_pattern import v_safe_pattern
 from app.models.biscuit import BiscuitMiddleware, _internal_error_response
@@ -80,6 +81,7 @@ from app.lang_config import SUPPORTED_LANGUAGES
 from app.support_bundle import read_plugin_version
 
 from app.routes.about import about
+from app.raw_drafts import REDACTED_ENV_PREFIX, REDACTED_FORM_FIELD, env_setting_line
 from app.routes.bans import bans
 from app.routes.cache import cache
 from app.routes.configs import configs
@@ -100,7 +102,12 @@ from app.routes.setup import setup
 from app.routes.totp import totp
 from app.routes.support import support
 from app.routes.templates import templates as templates_bp
-from app.routes.utils import active_config_tasks, get_redis_client as get_ui_redis_client, session_storage_due
+from app.routes.utils import (
+    active_config_tasks,
+    get_redis_client as get_ui_redis_client,
+    mask_render_context,
+    session_storage_due,
+)
 
 BLUEPRINTS = (
     about,
@@ -409,6 +416,23 @@ def register_plugin_blueprints(app, blueprint_registry):
     # Reset Jinja2 environment to apply template changes
     app.jinja_env.cache = {}
     app.jinja_env.loader = app.create_global_jinja_loader()
+
+
+def extra_page_menu_entries():
+    """Sidebar entries that plugin blueprints declare for their page.
+
+    A blueprint whose name differs from its plugin id sets `menu_entry = {"plugin": <plugin id>, "label": <text>, "i18n": <key>}`
+    (`i18n` optional). The sidebar then shows `label` with the plugin's icon, like the breadcrumb of that page.
+    """
+    entries = {}
+    for page in app.config["EXTRA_PAGES"]:
+        entry = getattr(app.blueprints.get(page), "menu_entry", None)
+        if not isinstance(entry, dict):
+            continue
+        plugin, label = entry.get("plugin"), entry.get("label")
+        if isinstance(plugin, str) and plugin and isinstance(label, str) and label and isinstance(entry.get("i18n", ""), str):
+            entries[page] = entry
+    return entries
 
 
 def deny_plugin_requests(module_name):
@@ -879,6 +903,9 @@ with app.app_context():
     app.jinja_env.globals.update(
         get_multiples=get_multiples,
         get_filtered_settings=get_filtered_settings,
+        env_setting_line=env_setting_line,
+        redacted_env_prefix=REDACTED_ENV_PREFIX,
+        redacted_form_field=REDACTED_FORM_FIELD,
         get_blacklisted_settings=get_blacklisted_settings,
         get_plugins_settings=BW_CONFIG.get_plugins_settings,
         human_readable_number=human_readable_number,
@@ -894,6 +921,12 @@ with app.app_context():
     DATA.load_from_file()
     DATA.update({"FORCE_RELOAD_PLUGIN": False, "IS_RELOADING_PLUGINS": False})
     refresh_app_context()
+
+
+@before_render_template.connect_via(app)
+def mask_secrets_for_readers(_app, template, context, **extra):
+    # The one place that keeps the stored value of a secret setting out of every page a user without `write` receives
+    mask_render_context(context)
 
 
 @app.context_processor
@@ -1254,6 +1287,26 @@ def _host_allowed(host: str, allowed: list) -> bool:
     return False
 
 
+def _failover_message_html(text: str) -> Markup:
+    """The stored failover state as banner HTML: one block per instance, one element per line, everything escaped.
+
+    Text that is not in the per-host format (written by an older scheduler) is shown as it is.
+    """
+    entries = parse_failover_message(text)
+    if not entries:
+        return Markup("<p class='p-0 m-0 fst-italic flash-failover-message'>{}</p>").format(text)
+    blocks = []
+    for host, message in entries.items():
+        first, *rest = message.split("\n")
+        lines = [f"{host} - {first}", *rest]
+        blocks.append(
+            Markup("<div class='mb-1'>{}</div>").format(
+                Markup("").join(Markup("<span class='d-block fst-italic'>{}</span>").format(line) for line in lines if line.strip())
+            )
+        )
+    return Markup("<div class='flash-failover-message'>{}</div>").format(Markup("").join(blocks))
+
+
 @app.before_request
 def before_request():
     # Skip the per-request lifecycle (UIData lock, CSP nonce, get_metadata) for static assets;
@@ -1384,24 +1437,28 @@ def before_request():
 
         if not request.path.startswith("/loading") and current_user.is_authenticated:
             if not changes_ongoing and metadata["failover"]:
-                # Preselect error.log only when the Logs page lists it, otherwise the link would 404
-                logs_args = {}
-                with suppress(OSError):
-                    if "error.log" in _list_log_files()["main"]:
-                        logs_args["file"] = "error.log"
-                logs_url = url_for("logs.logs_page", **logs_args)
+                logs_link = Markup("")
+                if current_user.admin:
+                    # Preselect error.log only when the Logs page lists it, otherwise the link would 404
+                    logs_args = {}
+                    with suppress(OSError):
+                        if "error.log" in _list_log_files()["main"]:
+                            logs_args["file"] = "error.log"
+                    logs_link = Markup(
+                        " Please check <a href='{}' class='text-reset text-decoration-underline'>BunkerWeb's logs</a> for more information."
+                    ).format(url_for("logs.logs_page", **logs_args))
                 flash(
                     Markup(
-                        "<p class='p-0 m-0 fst-italic'>The last changes could not be applied to every instance. They were applied to some instances only (or none); the previous configuration still runs on instances that rejected the changes. Please check <a href='{}' class='text-reset text-decoration-underline'>BunkerWeb's logs</a> for more information.</p>"
-                    ).format(logs_url),
+                        "<p class='p-0 m-0 fst-italic'>The last changes could not be applied to every instance. They were applied to some instances only (or none); the previous configuration still runs on instances that rejected the changes.{}</p>"
+                    ).format(logs_link),
                     "error",
                     save=False,
                 )
                 flash(
                     Markup("""<div class='d-flex flex-column'>
                         <h6 class='fw-bold mb-1'>Failover Message:</h6>
-                        <p class='p-0 m-0 fst-italic'>{}</p>
-                    </div>""").format(metadata["failover_message"]),
+                        {}
+                    </div>""").format(_failover_message_html(metadata["failover_message"] or "")),
                     "error",
                     save=False,
                 )
@@ -1461,8 +1518,10 @@ def before_request():
             supported_languages=SUPPORTED_LANGUAGES,
             columns_preferences_defaults=COLUMNS_PREFERENCES_DEFAULTS,
             extra_pages=app.config["EXTRA_PAGES"],
+            extra_page_menu=extra_page_menu_entries(),
             extra_scripts=DATA.get("EXTRA_SCRIPTS", []),
             extra_styles=DATA.get("EXTRA_STYLES", []),
+            # Clear here on purpose: masked at render time (mask_secrets_for_readers), from the user a late authentication hook may have signed in
             config=DB.get_config(global_only=True, methods=True),
         )
 

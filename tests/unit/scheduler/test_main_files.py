@@ -36,7 +36,17 @@ def test_custom_configs_are_written_under_their_type_and_service(sched_main, san
 
 
 @pytest.mark.parametrize("ctype", ["modsec", "modsec_crs"])
-@pytest.mark.parametrize("data, expected", [(b"SecRuleRemoveById 922130", b"SecRuleRemoveById 922130\n"), (b"# rule\n", b"# rule\n"), (b"# rule\n\n", b"# rule\n\n"), (b"# rule\r\n", b"# rule\r\n"), (b"", b"")])
+@pytest.mark.parametrize(
+    "data, expected",
+    [
+        (b"SecRuleRemoveById 922130", b"SecRuleRemoveById 922130\n"),
+        (b"SecRuleUpdateTargetById 942100 !ARGS:foo", b"SecRuleUpdateTargetById 942100 !ARGS:foo\n"),
+        (b"# rule\n", b"# rule\n"),
+        (b"# rule\n\n", b"# rule\n\n"),
+        (b"# rule\r\n", b"# rule\r\n"),
+        (b"", b""),
+    ],
+)
 def test_custom_configs_have_a_trailing_newline_without_changing_existing_content(sched_main, sandbox, fake_sched, sent, ctype, data, expected):
     configs = [config("one.conf", ctype, data, method="manual"), config("two.conf", ctype, b"# second", "app.example")]
     base = sandbox.CUSTOM_CONFIGS_PATH
@@ -349,10 +359,21 @@ def test_an_invalid_manual_plugin_on_disk_is_preserved(sched_main, sandbox, fake
     assert "Preserving invalid manual plugin bad-manual during generation" in caplog.text
 
 
-def test_a_valid_manual_plugin_unknown_to_the_database_is_removed_to_follow_the_database(sched_main, sandbox, fake_sched, validator, sent):
+def test_a_valid_manual_plugin_unknown_to_the_database_survives_generation(sched_main, sandbox, fake_sched, validator, sent):
     plugin_dir(sandbox.EXTERNAL_PLUGINS_PATH, "fine")
     sched_main.generate_external_plugins(sandbox.EXTERNAL_PLUGINS_PATH)
-    assert not (sandbox.EXTERNAL_PLUGINS_PATH / "fine").exists()
+    assert (sandbox.EXTERNAL_PLUGINS_PATH / "fine/jobs/job.py").read_text() == "print(1)"
+
+
+def test_removing_a_managed_plugin_still_uninstalls_its_files(sched_main, sandbox, fake_sched, validator, tmp_path, sent):
+    source = plugin_dir(tmp_path, "managed")
+    fake_sched.db.plugins = [row(sched_main, source)]
+    target = sandbox.EXTERNAL_PLUGINS_PATH
+    sched_main.generate_external_plugins(target)
+    assert (target / "managed/plugin.json").is_file()
+    fake_sched.db.plugins = []
+    sched_main.generate_external_plugins(target)
+    assert not (target / "managed").exists()
 
 
 def test_a_plugin_json_that_cannot_be_read_is_treated_as_invalid_and_kept(sched_main, sandbox, fake_sched, validator, sent):

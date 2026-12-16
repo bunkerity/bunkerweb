@@ -1,0 +1,27 @@
+{
+  "id": "authuser",
+  "name": "Auth user stand-in",
+  "description": "Test fixture shaped like a released PRO login plugin: a server-level set of $auth_user and a write of ngx.var.auth_user in the access phase.",
+  "version": "1.0",
+  "stream": "no",
+  "settings": {
+    "USE_AUTHUSER": {
+      "context": "multisite",
+      "default": "no",
+      "help": "Enable the stand-in.",
+      "id": "use-authuser",
+      "label": "Use authuser",
+      "regex": "^(yes|no)$",
+      "type": "check"
+    },
+    "USE_AUTHUSER_SET": {
+      "context": "multisite",
+      "default": "yes",
+      "help": "Emit the server-level set of $auth_user, as released PRO plugins do.",
+      "id": "use-authuser-set",
+      "label": "Authuser set",
+      "regex": "^(yes|no)$",
+      "type": "check"
+    }
+  }
+}

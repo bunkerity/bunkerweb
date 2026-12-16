@@ -2,14 +2,14 @@ from contextlib import suppress
 from dataclasses import dataclass
 from json import loads
 from operator import itemgetter
-from os import environ, readlink, symlink, walk
+from os import R_OK, access, environ, readlink, symlink, walk
 from pathlib import Path
-from shutil import copy2, copyfileobj, copystat, copytree, rmtree
+from shutil import copy2, copyfileobj, copystat, copytree, move, rmtree
 from subprocess import DEVNULL, PIPE, STDOUT, TimeoutExpired, run
 from tempfile import mkdtemp
 from typing import Dict, List, Optional, Set, Tuple
 
-from letsencrypt_consistency import detect_orphan_renewals, usable_accounts_for_server
+from letsencrypt_consistency import PurgeError, _read_lineage_paths, detect_broken_lineages, detect_orphan_renewals, purge_lineage, usable_accounts_for_server
 from letsencrypt_utils import (
     LETSENCRYPT_PRODUCTION_DIRECTORY,
     LETSENCRYPT_STAGING_DIRECTORY,
@@ -25,13 +25,20 @@ class CertbotPaths:
     logs_dir: Path
 
 
-def _merge_dir(src: Path, dest: Path, logger=None) -> None:
-    for root, dirs, files in walk(src):
+def _merge_dir(src: Path, dest: Path, logger=None, strict: bool = False) -> None:
+    """Copy `src` over `dest`. A failure is logged and skipped, or raised when `strict` (an unreadable source directory included)."""
+
+    def _unreadable(error: OSError) -> None:
+        raise error
+
+    for root, dirs, files in walk(src, onerror=_unreadable if strict else None):
         rel_root = Path(root).relative_to(src)
         dest_root = dest.joinpath(rel_root)
         try:
             dest_root.mkdir(parents=True, exist_ok=True)
         except OSError as e:
+            if strict:
+                raise
             if logger:
                 logger.warning(f"Failed to create directory {dest_root}: {e}")
             continue
@@ -48,6 +55,8 @@ def _merge_dir(src: Path, dest: Path, logger=None) -> None:
                 else:
                     copy2(src_file, dest_file)
             except OSError as e:
+                if strict:
+                    raise
                 if logger:
                     logger.warning(f"Failed to merge file {src_file} to {dest_file}: {e}")
                 continue
@@ -477,7 +486,8 @@ def ensure_zerossl_accounts(
     return registered
 
 
-def _rewrite_renewal_paths(paths: CertbotPaths, data_path: Path, work_dir: str, logs_dir: str, logger) -> None:
+def _rewrite_renewal_paths(paths: CertbotPaths, data_path: Path, work_dir: str, logs_dir: str, logger, strict: bool = False) -> None:
+    """Point the scratch renewal confs at the live tree. A read or write failure is logged, or raised when `strict`."""
     renewal_dir = paths.config_dir.joinpath("renewal")
     if not renewal_dir.is_dir():
         return
@@ -492,6 +502,8 @@ def _rewrite_renewal_paths(paths: CertbotPaths, data_path: Path, work_dir: str, 
         try:
             content = conf_file.read_text()
         except BaseException as e:
+            if strict and isinstance(e, OSError):
+                raise
             logger.debug(f"Failed to read renewal config {conf_file}: {e}")
             continue
 
@@ -503,6 +515,8 @@ def _rewrite_renewal_paths(paths: CertbotPaths, data_path: Path, work_dir: str, 
             try:
                 conf_file.write_text(updated)
             except BaseException as e:
+                if strict and isinstance(e, OSError):
+                    raise
                 logger.debug(f"Failed to update renewal config {conf_file}: {e}")
 
 
@@ -528,6 +542,75 @@ def prepare_certbot_paths(
     return CertbotPaths(config_dir, work_dir_path, logs_dir_path), temp_root
 
 
+def _verify_lineage(data_path: Path, lineage: str) -> None:
+    """Raise OSError unless the installed lineage is one certbot accepts.
+
+    The consistency check decides what a healthy lineage is (all four live files symlinks that resolve). On top
+    of it, each file the renewal conf references must be the expected live/<lineage>/<name>.pem and must resolve
+    inside the installed archive/<lineage> to a readable file.
+    """
+    conf = data_path.joinpath("renewal", f"{lineage}.conf")
+    keys = _read_lineage_paths(conf)
+    if keys is None:
+        raise OSError(f"renewal configuration {conf} is not readable")
+    for entry in detect_broken_lineages(data_path):
+        if entry["cert_name"] == lineage:
+            raise OSError(f"installed lineage {lineage} is not usable: {entry['reason']}")
+    archive = data_path.joinpath("archive", lineage).resolve()
+    for name in ("cert", "privkey", "chain", "fullchain"):
+        expected = data_path.joinpath("live", lineage, f"{name}.pem")
+        if keys.get(name) != expected.as_posix():
+            raise OSError(f"{name} of {conf} ({keys.get(name)!r}) is not {expected}")
+        resolved = expected.resolve()
+        if not expected.is_symlink() or not resolved.is_relative_to(archive) or not resolved.is_file() or not access(resolved, R_OK):
+            raise OSError(f"{name} {expected} is not a readable link into {archive}")
+
+
+def _replace_lineage(paths: CertbotPaths, data_path: Path, work_dir: str, logs_dir: str, backup_root: Path, lineage: str, logger) -> Tuple[bool, bool]:
+    """Swap the scratch run in for the current `lineage`. Returns (published, safe).
+
+    The old lineage is moved under `backup_root`, not deleted, and nothing is published unless all of it
+    was saved. If a step fails, only a partial new lineage is removed and only the paths already saved are
+    moved back (untouched originals stay where they are); `safe` is False only when that restore failed too,
+    and then `backup_root` still holds the old lineage.
+    """
+    conf = data_path.joinpath("renewal", f"{lineage}.conf")
+    try:
+        _rewrite_renewal_paths(paths, data_path, work_dir, logs_dir, logger, strict=True)
+    except OSError as e:
+        logger.error(f"Failed to prepare the new certificate of {lineage}, keeping the current one: {e}")
+        return False, True
+
+    moved: List[str] = []
+    merging = False  # True once the old lineage is saved and files may reach the live tree
+    try:
+        try:
+            moved = purge_lineage(data_path, conf, backup_root, logger, strict=True)
+        except PurgeError as e:
+            moved = e.acted
+            raise
+        merging = True
+        _merge_dir(paths.config_dir, data_path, logger, strict=True)
+        _merge_dir(paths.work_dir, Path(work_dir), logger, strict=True)
+        _verify_lineage(data_path, lineage)
+        return True, True
+    except OSError as e:
+        logger.error(f"Failed to publish the new certificate of {lineage}, keeping the current one: {e}")
+
+    if merging:
+        purge_lineage(data_path, conf, None, logger)
+    saved_root = next(backup_root.glob("*"), None)
+    try:
+        for source in moved:
+            origin = Path(source)
+            origin.parent.mkdir(parents=True, exist_ok=True)
+            move((saved_root / origin.relative_to(data_path)).as_posix(), origin.as_posix())
+    except (OSError, TypeError) as e:
+        logger.error(f"Failed to restore the previous certificate of {lineage}, it is kept in {backup_root}: {e}")
+        return False, False
+    return False, True
+
+
 def finalize_certbot_run(
     paths: CertbotPaths,
     temp_root: Optional[Path],
@@ -537,16 +620,29 @@ def finalize_certbot_run(
     work_dir: str,
     logs_dir: str,
     logger,
-) -> None:
+    replaced_lineage: Optional[str] = None,
+) -> bool:
+    """Merge a scratch run into the live tree on success; drop the scratch dir. Returns False if publishing failed.
+
+    ``replaced_lineage`` names a lineage the run re-issued from scratch: it is replaced only now that the
+    new one exists, and kept if publishing it fails, so a failed order or merge never loses the current certificate.
+    """
     if not temp_root:
-        return
+        return True
+    published = safe = True
     with merge_lock:
         if success:
-            _rewrite_renewal_paths(paths, data_path, work_dir, logs_dir, logger)
-            _merge_dir(paths.config_dir, data_path, logger)
-            _merge_dir(paths.work_dir, Path(work_dir), logger)
+            if replaced_lineage:
+                published, safe = _replace_lineage(paths, data_path, work_dir, logs_dir, temp_root.joinpath("previous"), replaced_lineage, logger)
+            else:
+                _rewrite_renewal_paths(paths, data_path, work_dir, logs_dir, logger)
+                _merge_dir(paths.config_dir, data_path, logger)
+                _merge_dir(paths.work_dir, Path(work_dir), logger)
         _merge_logs(paths.logs_dir, Path(logs_dir), logger)
+    if not safe:
+        return published
     try:
         rmtree(temp_root, ignore_errors=False)
     except OSError as e:
         logger.warning(f"Failed to remove temporary directory {temp_root}: {e}")
+    return published

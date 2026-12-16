@@ -19,6 +19,7 @@ local is_ip_whitelisted = utils.is_ip_whitelisted
 local is_banned = utils.is_banned
 local get_country = utils.get_country
 local get_security_mode = utils.get_security_mode
+local get_variable = utils.get_variable
 local parse_duration = utils.parse_duration
 local tostring = tostring
 local time = os.time
@@ -29,6 +30,9 @@ local decode = cjson.decode
 -- ponytail: old queued increments use the default evidence limits of 100 events and 512 bytes.
 local DEFAULT_REASON_MAX_EVENTS = 100
 local DEFAULT_REASON_MAX_STRING_SIZE = 512
+-- Decrements enforce the event window. Keep the counter through the next
+-- five-second tick plus one second for the inclusive, whole-second deadline.
+local COUNTER_TTL_MARGIN = 6
 
 local function normalize_report_limit(value, minimum, maximum, default)
 	value = tonumber(value)
@@ -41,6 +45,17 @@ end
 function badbehavior:initialize(ctx)
 	-- Call parent initialize
 	plugin.initialize(self, "badbehavior", ctx)
+end
+
+-- A failure mTLS itself caused: its own denial (the access phase recorded the reason) or the 400 nginx
+-- answers for a client certificate that is missing or invalid (495/496), which the mTLS error location
+-- marks while nginx still tells that apart from any other 400.
+function badbehavior:is_mtls_failure()
+	local reason = self.ctx.bw.reason
+	if reason == nil or reason == "" then
+		reason = var.reason
+	end
+	return reason == "mtls" or var.mtls_cert_error == "yes"
 end
 
 function badbehavior:log()
@@ -67,6 +82,11 @@ function badbehavior:log()
 	local status = tostring(ngx.status)
 	if not (" " .. self.variables["BAD_BEHAVIOR_STATUS_CODES"] .. " "):find(" " .. status .. " ", 1, true) then
 		return self:ret(true, "not increasing counter")
+	end
+	-- MTLS_COUNT_BAD_BEHAVIOR (default no): the mTLS failures above do not count, so a client without a valid
+	-- certificate is not banned for that alone. Any other 400 on the same service still counts.
+	if self:is_mtls_failure() and get_variable("MTLS_COUNT_BAD_BEHAVIOR", true, self.ctx) ~= "yes" then
+		return self:ret(true, "mTLS failure, not counted (MTLS_COUNT_BAD_BEHAVIOR=no)")
 	end
 	-- Fast path: access phase already flagged this request as banned.
 	-- Reliable even when Redis cosockets are unreachable from log_by_lua*.
@@ -102,6 +122,7 @@ function badbehavior:log()
 		"plugin_badbehavior_incr",
 		encode({
 			ip = self.ctx.bw.remote_addr,
+			request_id = self.use_redis and self.ctx.bw.request_id or nil,
 			count_time = parse_duration(self.variables["BAD_BEHAVIOR_COUNT_TIME"], "s"),
 			ban_time = ban_time,
 			threshold = tonumber(self.variables["BAD_BEHAVIOR_THRESHOLD"]),
@@ -161,154 +182,204 @@ function badbehavior:log_stream()
 	return self:log()
 end
 
+local function batch_key(event)
+	return event.ban_scope == "service" and event.server_name .. "_" .. event.ip or event.ip
+end
+
+local function batch_for(batches, event)
+	local key = batch_key(event)
+	if not batches[key] then
+		batches[key] = { replayed = 0, generation = 0, window = 0 }
+	end
+	return batches[key]
+end
+
+local function record_offence(self, batches, incr, deadline)
+	-- The timer can check Redis for out-of-band bans. A lookup error (nil)
+	-- must not prevent the local counter from advancing during an outage.
+	if is_banned(incr.ip, incr.server_name) then
+		self.logger:log(
+			NOTICE,
+			"skipped counter increase for already banned IP " .. incr.ip .. " on server " .. incr.server_name
+		)
+		return true
+	end
+
+	local batch = batch_for(batches, incr)
+	local counter, increase_err
+	-- Check after the potentially yielding lookup. Expired hits contribute to the replay only.
+	if time(date("!*t")) > incr.expires_at then
+		batch.replayed = batch.replayed + 1
+		if deadline then
+			deadline.expired[#deadline.expired + 1] = batch
+		end
+		-- Both backends mirror the running counter here, including earlier drains.
+		local err
+		counter, err = self.datastore:get("plugin_badbehavior_count_" .. batch_key(incr))
+		if not counter and err ~= "not found" then
+			self.logger:log(ERR, "(replay) can't get counts from the datastore : " .. err)
+		end
+		counter = counter or 0
+	else
+		batch.window = math.max(batch.window, incr.count_time)
+		counter, increase_err, incr.redis_epoch = self:increase(incr.ip, incr, batch.window)
+		-- An unstored hit can cross the threshold but must never schedule a decrement.
+		if not increase_err then
+			-- A first hit starts a new counter even if a previous ban or unban left deadlines queued.
+			if counter == 1 then
+				batch.generation = batch.generation + 1
+			end
+			incr.generation = batch.generation
+		end
+	end
+
+	incr.counter = counter + batch.replayed
+	if incr.counter >= incr.threshold then
+		-- Keep the first crossing for diagnostics and the first block candidate per service.
+		batch.crossings = batch.crossings or {}
+		batch.seen = batch.seen or {}
+		if #batch.crossings == 0 or (incr.security_mode == "block" and not batch.seen[incr.server_name]) then
+			batch.crossings[#batch.crossings + 1] = incr
+			batch.seen[incr.server_name] = incr.security_mode == "block"
+		end
+	end
+	if increase_err then
+		return false, "can't increase counter : " .. increase_err
+	end
+	return true
+end
+
+local function select_crossing(self, crossings)
+	if not crossings then
+		return
+	end
+	local first, whitelisted, info
+	for _, event in ipairs(crossings) do
+		local wl_ip, wl_info = is_ip_whitelisted(event.ip, event.server_name)
+		if wl_ip == nil then
+			self:log_throttled(ERR, "whitelist_check", "can't check whitelist for IP " .. event.ip .. " : " .. wl_info)
+		elseif not wl_ip and event.security_mode == "block" then
+			return event, wl_ip, wl_info
+		elseif not first then
+			first, whitelisted, info = event, wl_ip, wl_info
+		end
+	end
+	return first, whitelisted, info
+end
+
 function badbehavior:timer()
 	-- Only execute on worker 0
 	if worker.id() ~= 0 then
 		return self:ret(true, "skipped")
 	end
 
-	-- Our ret values
-	local ret = true
-	local ret_err = "success"
-
-	-- List of counters
-	local counters = {}
+	local ret, ret_err = true, "success"
 	local timestamp = time(date("!*t"))
+	local times, timeline, batches = {}, {}, {}
+	local function at(t)
+		if not timeline[t] then
+			times[#times + 1] = t
+			timeline[t] = { increments = {}, decrements = {}, expired = {} }
+		end
+		return timeline[t]
+	end
 
-	-- Loop on decrease operations
 	local decr_len, decr_len_err = self.datastore:llen("plugin_badbehavior_decr")
 	if decr_len == nil then
 		return self:ret(false, "can't get decr list length : " .. decr_len_err)
 	end
-	for _ = 1, decr_len do
-		-- Pop operation
-		local decr, decr_err = self.datastore:lpop("plugin_badbehavior_decr")
-		if decr == nil then
-			return self:ret(false, "can't get decr list element : " .. decr_err)
-		end
-		decr = decode(decr)
-		if timestamp > decr["timestamp"] then
-			-- Call decrease
-			local ok, err = self:decrease(
-				decr["ip"],
-				decr["count_time"],
-				decr["threshold"],
-				decr["use_redis"],
-				decr["server_name"],
-				decr["status"],
-				decr["old_counter"],
-				decr["ban_scope"]
-			)
-			if not ok then
-				ret = false
-				ret_err = "can't decrease counter : " .. err
-			end
-		else
-			-- Add back to list
-			local ok, err = self.datastore.dict:rpush("plugin_badbehavior_decr", encode(decr))
-			if not ok then
-				ret = false
-				ret_err = "can't add decr list element : " .. err
-			end
-		end
-	end
-
-	-- Loop on increase operations
 	local incr_len, incr_err = self.datastore:llen("plugin_badbehavior_incr")
 	if not incr_len then
 		return self:ret(false, "can't get incr list length : " .. incr_err)
 	end
-	for _ = 1, incr_len do
-		local incr_json, lpop_err = self.datastore:lpop("plugin_badbehavior_incr")
-		if not incr_json then
-			return self:ret(false, "can't get incr list element : " .. lpop_err)
+	for _ = 1, decr_len do
+		local raw, decr_err = self.datastore:lpop("plugin_badbehavior_decr")
+		if not raw then
+			ret, ret_err = false, "can't get decr list element : " .. decr_err
+			break
 		end
-		local incr = decode(incr_json)
-		local ip = incr.ip
-		local count_time = incr.count_time
-		local ban_time = incr.ban_time
-		local threshold = incr.threshold
-		local use_redis = incr.use_redis
-		local server_name = incr.server_name
-		local security_mode = incr.security_mode
-		local country = incr.country
-		local status = incr.status
-		local ban_scope = incr.ban_scope or "global"
-		-- Authoritative re-check: timer context allows cosockets, so this hits
-		-- Redis when USE_REDIS=yes and catches bans added out-of-band (bwcli, API,
-		-- other workers) or cases where access phase never ran (malformed request,
-		-- DISABLE_DEFAULT_SERVER short-circuit). Only skip when the lookup
-		-- authoritatively reports banned; treat nil (lookup error) as not-banned
-		-- to avoid masking counter progress during Redis outages.
-		if is_banned(ip, server_name) then
-			self.logger:log(
-				NOTICE,
-				"skipped counter increase for already banned IP " .. ip .. " on server " .. server_name
-			)
+		local decr = decode(raw)
+		-- Every outstanding generation is already in this queue. Once it drains, its number
+		-- can safely be reused. A short global hit must not truncate a longer hit's TTL.
+		local batch = batch_for(batches, decr)
+		batch.generation = math.max(batch.generation, decr.generation or 0)
+		batch.window = math.max(batch.window, decr.timestamp - timestamp)
+		if decr.timestamp < timestamp then
+			local due = at(decr.timestamp).decrements
+			due[#due + 1] = decr
 		else
-			local counter, counter_err = self:increase(
-				ip,
-				count_time,
-				ban_time,
-				threshold,
-				use_redis,
-				server_name,
-				security_mode,
-				country,
-				status,
-				ban_scope
-			)
-			if not counter then
-				ret = false
-				ret_err = "can't increase counter : " .. counter_err
-			else
-				-- Add decrease later
-				local decr_payload = {
-					ip = ip,
-					old_counter = counter,
-					count_time = count_time,
-					threshold = threshold,
-					use_redis = use_redis,
-					timestamp = timestamp + count_time,
-					server_name = server_name,
-					status = status,
-					ban_scope = ban_scope,
-				}
-				local ok, err = self.datastore.dict:rpush("plugin_badbehavior_decr", encode(decr_payload))
+			local ok, err = self.datastore.dict:rpush("plugin_badbehavior_decr", raw)
+			if not ok then
+				ret, ret_err = false, "can't add decr list element : " .. err
+			end
+		end
+	end
+
+	local queued = {}
+	for i = 1, incr_len do
+		local raw, err = self.datastore:lpop("plugin_badbehavior_incr")
+		if not raw then
+			ret, ret_err = false, "can't get incr list element : " .. err
+			break
+		end
+		local incr = decode(raw)
+		incr.ban_scope = incr.ban_scope or "global"
+		incr.timestamp = incr.timestamp or timestamp
+		incr.expires_at = incr.timestamp + incr.count_time
+		queued[i] = incr
+		local starts = at(incr.timestamp).increments
+		starts[#starts + 1] = incr
+		-- Only deadlines before this drain can split two queued offences.
+		if incr.expires_at < timestamp then
+			at(incr.expires_at)
+		end
+	end
+
+	-- Workers can enqueue out of order. Count every hit at a given second
+	-- before expiring either stored or replay-only hits at that same second.
+	table.sort(times)
+	for _, t in ipairs(times) do
+		local slot = timeline[t]
+		for _, incr in ipairs(slot.increments) do
+			local ok, err = record_offence(self, batches, incr, timeline[incr.expires_at])
+			if not ok then
+				ret, ret_err = false, err
+			end
+		end
+		for _, batch in ipairs(slot.expired) do
+			batch.replayed = batch.replayed - 1
+		end
+		for _, decr in ipairs(slot.decrements) do
+			local batch = batches[batch_key(decr)]
+			if (decr.generation or 0) == batch.generation then
+				local ok, err = self:decrease(decr, batch.window)
 				if not ok then
-					ret = false
-					ret_err = "can't add decr list element : " .. err
+					ret, ret_err = false, "can't decrease counter : " .. err
 				end
-				-- Save counter info indexed by "ip_serverName"
-				local counter_key = ip
-				if ban_scope == "service" then
-					counter_key = server_name .. "_" .. ip
-				end
-				counters[counter_key] = {
-					ip = ip,
-					counter = counter,
-					count_time = count_time,
-					ban_time = ban_time,
-					threshold = threshold,
-					report_max_events = normalize_report_limit(
-						incr.report_max_events,
-						1,
-						10000,
-						DEFAULT_REASON_MAX_EVENTS
-					),
-					report_max_string_size = normalize_report_limit(
-						incr.report_max_string_size,
-						4,
-						65536,
-						DEFAULT_REASON_MAX_STRING_SIZE
-					),
-					use_redis = use_redis,
-					server_name = server_name,
-					security_mode = security_mode,
-					country = country,
-					status = status,
-					ban_scope = ban_scope,
-				}
+			end
+		end
+	end
+
+	-- Keep the shared queue in arrival order, with one deadline per stored hit.
+	for _, incr in ipairs(queued) do
+		if incr.generation then
+			local ok, err = self.datastore.dict:rpush(
+				"plugin_badbehavior_decr",
+				encode({
+					ip = incr.ip,
+					generation = incr.generation,
+					redis_epoch = incr.redis_epoch,
+					count_time = incr.count_time,
+					threshold = incr.threshold,
+					use_redis = incr.redis_epoch ~= nil,
+					timestamp = incr.expires_at,
+					server_name = incr.server_name,
+					status = incr.status,
+					ban_scope = incr.ban_scope,
+				})
+			)
+			if not ok then
+				ret, ret_err = false, "can't add decr list element : " .. err
 			end
 		end
 	end
@@ -317,16 +388,10 @@ function badbehavior:timer()
 	-- indexed by IP once here : re-reading and rescanning it for every banned IP would be
 	-- quadratic in the number of bans, and a scan flood produces plenty of both.
 	local increments_by_ip
-	for _, data in pairs(counters) do
-		if data.counter >= data.threshold then
-			local wl_ip, wl_info = is_ip_whitelisted(data.ip, data.server_name)
-			if wl_ip == nil then
-				self:log_throttled(
-					ERR,
-					"whitelist_check",
-					"can't check whitelist for IP " .. data.ip .. " : " .. wl_info
-				)
-			elseif wl_ip then
+	for _, batch in pairs(batches) do
+		local data, wl_ip, wl_info = select_crossing(self, batch.crossings)
+		if data then
+			if wl_ip then
 				local rm_ok, rm_err = remove_ban(data.ip, data.server_name, data.ban_scope)
 				if rm_ok == false and rm_err then
 					self.logger:log(ERR, "can't remove ban for whitelisted IP " .. data.ip .. " : " .. rm_err)
@@ -386,8 +451,9 @@ function badbehavior:timer()
 					return (tonumber(a.date) or 0) > (tonumber(b.date) or 0)
 				end)
 				local bounded_reason_data = {}
-				local max_events = data.report_max_events
-				local max_string_size = data.report_max_string_size
+				local max_events = normalize_report_limit(data.report_max_events, 1, 10000, DEFAULT_REASON_MAX_EVENTS)
+				local max_string_size =
+					normalize_report_limit(data.report_max_string_size, 4, 65536, DEFAULT_REASON_MAX_STRING_SIZE)
 				for i = 1, math.min(data.threshold, max_events, #reason_data) do
 					local event = {}
 					for key, value in pairs(reason_data[i]) do
@@ -416,18 +482,17 @@ function badbehavior:timer()
 					ban_scope = data.ban_scope,
 					server_name = data.server_name,
 				})
-				local ok, err =
+				local ok, err, published =
 					add_ban(data.ip, "bad behavior", ban_time, data.server_name, data.country, data.ban_scope, summary)
 				if not ok then
 					ret = false
 					ret_err = "can't save ban : " .. err
-				else
-					-- The ban is in place, so the counter that produced it is dead weight: log() returns
-					-- early on a banned IP and the timer skips it before increase(), so nothing reads this
-					-- key again until the ban ends, and that is when issue #3818 wants it at zero (an unban
-					-- is covered by utils.remove_ban, a lapsed ban by nothing else). Deliberately inside the
-					-- success branch: deleting after a FAILED ban would reset the attacker's progress.
+				end
+				-- A Redis ban consumes the counter even if the local write failed. Expiry won't clear it.
+				if ok or published then
 					self:delete_counter(data.ip, data.server_name, data.ban_scope, data.use_redis)
+				end
+				if ok then
 					local ban_duration = ban_time == 0 and "permanently" or "for " .. ban_time .. "s"
 					self.logger:log(
 						WARN,
@@ -467,29 +532,15 @@ function badbehavior:timer()
 	return self:ret(ret, ret_err)
 end
 
--- luacheck: ignore 212
-function badbehavior:increase(
-	ip,
-	count_time,
-	ban_time,
-	threshold,
-	use_redis,
-	server_name,
-	security_mode,
-	country,
-	status,
-	ban_scope
-)
-	-- Declare counter
-	local counter = false
-	local key_suffix = ip
-	if ban_scope == "service" then
-		key_suffix = server_name .. "_" .. ip
-	end
+function badbehavior:increase(ip, incr, window)
+	local counter, redis_epoch
+	local ttl = window + COUNTER_TTL_MARGIN
+	local key_suffix = batch_key(incr)
+	local threshold, server_name, status, ban_scope = incr.threshold, incr.server_name, incr.status, incr.ban_scope
 
 	-- Redis case
-	if use_redis then
-		local redis_counter, err = self:redis_increase(ip, count_time, threshold, ban_time, server_name, ban_scope)
+	if incr.use_redis then
+		local redis_counter, err, epoch = self:redis_increase(ip, ttl, server_name, ban_scope, incr.request_id)
 		if not redis_counter then
 			self:log_throttled(
 				ERR,
@@ -497,7 +548,7 @@ function badbehavior:increase(
 				"(increase) redis_increase failed, falling back to local : " .. err
 			)
 		else
-			counter = redis_counter
+			counter, redis_epoch = redis_counter, epoch
 		end
 	end
 	-- Local case
@@ -512,10 +563,13 @@ function badbehavior:increase(
 		counter = local_counter + 1
 	end
 	-- Store local counter
-	local ok, err = self.datastore:set_with_retries("plugin_badbehavior_count_" .. key_suffix, counter, count_time)
+	local ok, err = self.datastore:set_with_retries("plugin_badbehavior_count_" .. key_suffix, counter, ttl)
 	if not ok then
 		self.logger:log(ERR, "(increase) can't save counts to the datastore : " .. err)
-		return false, err
+		-- Redis already counted the hit even if its local mirror failed.
+		if redis_epoch == nil then
+			return counter, err
+		end
 	end
 	self.logger:log(
 		NOTICE,
@@ -533,7 +587,7 @@ function badbehavior:increase(
 			.. ban_scope
 			.. ")"
 	)
-	return counter, "success"
+	return counter, nil, redis_epoch
 end
 
 -- Bad Behavior owns this counter, so it deletes it itself, in the VM that holds it: a Stream service's
@@ -559,17 +613,16 @@ function badbehavior:delete_counter(ip, server_name, ban_scope, use_redis)
 	end
 end
 
-function badbehavior:decrease(ip, count_time, threshold, use_redis, server_name, status, old_counter, ban_scope)
-	-- Declare counter
-	local counter = false
-	local key_suffix = ip
-	if ban_scope == "service" then
-		key_suffix = server_name .. "_" .. ip
-	end
+function badbehavior:decrease(decr, window)
+	local counter
+	local ttl = window + COUNTER_TTL_MARGIN
+	local key_suffix = batch_key(decr)
+	local ip, threshold, server_name, status, ban_scope =
+		decr.ip, decr.threshold, decr.server_name, decr.status, decr.ban_scope
 
 	-- Redis case
-	if use_redis then
-		local redis_counter, err = self:redis_decrease(ip, count_time, server_name, ban_scope)
+	if decr.use_redis then
+		local redis_counter, err = self:redis_decrease(ip, ttl, server_name, ban_scope, decr.redis_epoch)
 		if not redis_counter then
 			self:log_throttled(
 				ERR,
@@ -597,7 +650,7 @@ function badbehavior:decrease(ip, count_time, threshold, use_redis, server_name,
 		counter = 0
 		self.datastore:delete("plugin_badbehavior_count_" .. key_suffix)
 	else
-		local ok, err = self.datastore:set_with_retries("plugin_badbehavior_count_" .. key_suffix, counter, count_time)
+		local ok, err = self.datastore:set_with_retries("plugin_badbehavior_count_" .. key_suffix, counter, ttl)
 		if not ok then
 			self.logger:log(ERR, "(decrease) can't save counts to the datastore : " .. err)
 			return false, err
@@ -622,102 +675,62 @@ function badbehavior:decrease(ip, count_time, threshold, use_redis, server_name,
 	return true, "success"
 end
 
-function badbehavior:redis_increase(ip, count_time, threshold, ban_time, server_name, ban_scope)
-	-- Determine key based on ban scope
-	local cluster = rediskeys.cluster_mode()
-	local counter_key = rediskeys.badbehavior(ip, nil, cluster)
-	local ban_key = rediskeys.ban("bans_ip_" .. ip, cluster)
-	if ban_scope == "service" then
-		counter_key = rediskeys.badbehavior(ip, server_name, cluster)
-		ban_key = rediskeys.ban("bans_service_" .. server_name .. "_ip_" .. ip, cluster)
-	end
-
-	-- Our LUA script to execute on redis
+-- Redis is shared by independent timer queues. Give each new counter a token in the
+-- same slot, with the same bounded TTL. Only add_ban may publish an enforcement key.
+function badbehavior:redis_increase(ip, ttl, server_name, ban_scope, request_id)
+	local key = rediskeys.badbehavior(ip, ban_scope == "service" and server_name or nil, rediskeys.cluster_mode())
 	local redis_script = [[
-		local ret_incr = redis.pcall("INCR", KEYS[1])
-		if type(ret_incr) == "table" and ret_incr["err"] ~= nil then
-			redis.log(redis.LOG_WARNING, "Bad behavior increase INCR error : " .. ret_incr["err"])
-			return ret_incr
+		local ttl = math.max(tonumber(ARGV[1]), redis.call("TTL", KEYS[1]))
+		local count = redis.call("INCR", KEYS[1])
+		redis.call("EXPIRE", KEYS[1], ttl)
+		local epoch = redis.call("GET", KEYS[2])
+		if count == 1 then
+			epoch = ARGV[2]
+			redis.call("SET", KEYS[2], epoch, "EX", ttl)
+		elseif epoch then
+			redis.call("EXPIRE", KEYS[2], ttl)
 		end
-		local ret_expire = redis.pcall("EXPIRE", KEYS[1], ARGV[1])
-		if type(ret_expire) == "table" and ret_expire["err"] ~= nil then
-			redis.log(redis.LOG_WARNING, "Bad behavior increase EXPIRE error : " .. ret_expire["err"])
-			return ret_expire
-		end
-		local threshold = tonumber(ARGV[2])
-		local ban_time = tonumber(ARGV[3])
-		if ret_incr >= threshold then
-			-- For permanent bans (ban_time = 0), don't set an expiration
-			if ban_time == 0 then
-				local ret_set = redis.pcall("SET", KEYS[2], "bad behavior")
-				if type(ret_set) == "table" and ret_set["err"] ~= nil then
-					redis.log(redis.LOG_WARNING, "Bad behavior increase SET (permanent) error : " .. ret_set["err"])
-					return ret_set
-				end
-			else
-				local ret_set = redis.pcall("SET", KEYS[2], "bad behavior", "EX", ban_time)
-				if type(ret_set) == "table" and ret_set["err"] ~= nil then
-					redis.log(redis.LOG_WARNING, "Bad behavior increase SET error : " .. ret_set["err"])
-					return ret_set
-				end
-			end
-		end
-		return ret_incr
+		return {count, epoch or ""}
 	]]
-	-- Connect to server
 	local ok, err = self.clusterstore:connect()
 	if not ok then
 		return false, err
 	end
-	-- Execute LUA script
-	local counter, err =
-		self.clusterstore:call("eval", redis_script, 2, counter_key, ban_key, count_time, threshold, ban_time)
-	if not counter then
-		self.clusterstore:close()
+	local result, err =
+		self.clusterstore:call("eval", redis_script, 2, key, key .. ":epoch", ttl, request_id or utils.rand(16))
+	self.clusterstore:close()
+	if not result then
 		return false, err
 	end
-	-- End connection
-	self.clusterstore:close()
-	return counter
+	return result[1], nil, result[2]
 end
 
-function badbehavior:redis_decrease(ip, count_time, server_name, ban_scope)
-	-- Determine key based on ban scope
-	local counter_key =
-		rediskeys.badbehavior(ip, ban_scope == "service" and server_name or nil, rediskeys.cluster_mode())
-
-	-- Our LUA script to execute on redis
+function badbehavior:redis_decrease(ip, ttl, server_name, ban_scope, epoch)
+	local key = rediskeys.badbehavior(ip, ban_scope == "service" and server_name or nil, rediskeys.cluster_mode())
 	local redis_script = [[
-		local ret_decr = redis.pcall("DECR", KEYS[1])
-		if type(ret_decr) == "table" and ret_decr["err"] ~= nil then
-			redis.log(redis.LOG_WARNING, "Bad behavior decrease DECR error : " .. ret_decr["err"])
-			return ret_decr
+		local current = redis.call("GET", KEYS[2]) or ""
+		if current ~= ARGV[2] then
+			return tonumber(redis.call("GET", KEYS[1])) or 0
 		end
-		local ret_expire = redis.pcall("EXPIRE", KEYS[1], ARGV[1])
-		if type(ret_expire) == "table" and ret_expire["err"] ~= nil then
-			redis.log(redis.LOG_WARNING, "Bad behavior decrease EXPIRE error : " .. ret_expire["err"])
-			return ret_expire
+		local count = redis.call("DECR", KEYS[1])
+		if count <= 0 then
+			redis.call("DEL", KEYS[1], KEYS[2])
+		else
+			local ttl = math.max(tonumber(ARGV[1]), redis.call("TTL", KEYS[1]))
+			redis.call("EXPIRE", KEYS[1], ttl)
+			if current ~= "" then redis.call("EXPIRE", KEYS[2], ttl) end
 		end
-		if ret_decr <= 0 then
-			local ret_del = redis.pcall("DEL", KEYS[1])
-			if type(ret_del) == "table" and ret_del["err"] ~= nil then
-				redis.log(redis.LOG_WARNING, "Bad behavior decrease DEL error : " .. ret_del["err"])
-				return ret_del
-			end
-		end
-		return ret_decr
+		return count
 	]]
-	-- Connect to server
 	local ok, err = self.clusterstore:connect()
 	if not ok then
 		return false, err
 	end
-	local counter, err = self.clusterstore:call("eval", redis_script, 1, counter_key, count_time)
+	local counter, err = self.clusterstore:call("eval", redis_script, 2, key, key .. ":epoch", ttl, epoch or "")
+	self.clusterstore:close()
 	if not counter then
-		self.clusterstore:close()
 		return false, err
 	end
-	self.clusterstore:close()
 	return counter
 end
 

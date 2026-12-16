@@ -415,7 +415,7 @@ def test_create_service_draft_and_variables_preserve_existing_config(api_routes)
         },
         "api",
     )
-    assert api_routes.database.save_config.call_args.kwargs == {"changed": True}
+    assert api_routes.database.save_config.call_args.kwargs == {"changed": True, "config_token": api_routes.database.get_config_token.return_value}
 
 
 @pytest.mark.parametrize("error,code", [("read-only", 400), ("already exists", 400), ("doesn't exist", 400), ("DB failed", 500)])
@@ -443,7 +443,7 @@ def test_service_rename_rewrites_prefixes_and_passes_transaction_pair(api_routes
         },
         "api",
     )
-    assert saved.kwargs == {"changed": True, "rename": ("example", "renamed")}
+    assert saved.kwargs == {"changed": True, "config_token": api_routes.database.get_config_token.return_value, "rename": ("example", "renamed")}
 
 
 @pytest.mark.parametrize("mode,code", [("empty", 422), ("duplicate", 400), ("external", 403), ("invalid-name", 422), ("invalid-variable", 422)])
@@ -465,7 +465,9 @@ def test_service_update_validation_prevents_save(api_routes, mode, code):
 def test_service_delete_preserves_other_service_keys(api_routes):
     response = call(api_routes, "DELETE", "/services/example")
     assert response.status_code == 200
-    api_routes.database.save_config.assert_called_once_with({"SERVER_NAME": "other", "other_USE_GZIP": "no"}, "api", changed=True)
+    api_routes.database.save_config.assert_called_once_with(
+        {"SERVER_NAME": "other", "other_USE_GZIP": "no"}, "api", changed=True, config_token=api_routes.database.get_config_token.return_value
+    )
 
 
 def test_wizard_service_cannot_be_deleted(api_routes):
@@ -479,4 +481,6 @@ def test_wizard_service_cannot_be_deleted(api_routes):
 def test_service_convert_only_changes_requested_service_draft(api_routes, target, expected):
     response = call(api_routes, "POST", f"/services/example/convert?convert_to={target}")
     assert response.status_code == 200
-    api_routes.database.save_config.assert_called_once_with(api_routes.snapshot | {"example_IS_DRAFT": expected}, "api", changed=True)
+    api_routes.database.save_config.assert_called_once_with(
+        api_routes.snapshot | {"example_IS_DRAFT": expected}, "api", changed=True, config_token=api_routes.database.get_config_token.return_value
+    )

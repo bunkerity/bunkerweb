@@ -21,6 +21,11 @@ actions:
         password: "P@ssw0rd"
 
       # The core plugins are listed, the external one is not there yet
+      assert_plugins_rows:
+        type: access
+        page: "plugins"
+        expect_rows: "plugins"
+        sleep: 1.0
       verify_core_plugin:
         type: find
         selector: '//td[@id="name-antibot"]'

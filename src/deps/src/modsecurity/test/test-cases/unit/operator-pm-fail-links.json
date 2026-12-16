@@ -1,0 +1,100 @@
+[
+   {
+      "type": "op",
+      "name": "pm",
+      "param": "abcde bcx cdy",
+      "input": "xxcdy",
+      "ret": 1
+   },
+   {
+      "type": "op",
+      "name": "pm",
+      "param": "abcde bcx cdy",
+      "input": "abcdy",
+      "ret": 1
+   },
+   {
+      "type": "op",
+      "name": "pm",
+      "param": "abcde bcx cdy",
+      "input": "abcdz",
+      "ret": 0
+   },
+   {
+      "type": "op",
+      "name": "pm",
+      "param": "aabx b",
+      "input": "aab",
+      "ret": 1
+   },
+   {
+      "type": "op",
+      "name": "pm",
+      "param": "abcdex bcdy cdz de",
+      "input": "abcde",
+      "ret": 1
+   },
+   {
+      "type": "op",
+      "name": "pm",
+      "param": "bbac a",
+      "input": "cbba",
+      "ret": 1
+   },
+   {
+      "type": "op",
+      "name": "pm",
+      "param": "cbb",
+      "input": "bccbb",
+      "ret": 1
+   },
+   {
+      "type": "op",
+      "name": "pm",
+      "param": "bccc cbb",
+      "input": "bccbb",
+      "ret": 1
+   },
+   {
+      "type": "op",
+      "name": "pm",
+      "param": "a1 p1 /app/config/parameters.php /config/parameters.yml",
+      "input": "/app/config/parameters.yml",
+      "ret": 1
+   },
+   {
+      "type": "op",
+      "name": "pm",
+      "param": "/app/config/parameters.php /config/parameters.yml",
+      "input": "/app/config/parameters.yml",
+      "ret": 1
+   },
+   {
+      "type": "op",
+      "name": "pmFromFile",
+      "param": "test-cases/data/pm-fail-links.data",
+      "input": "Mozilla/5.0 (compatible; ant-html)",
+      "ret": 1
+   },
+   {
+      "type": "op",
+      "name": "pmFromFile",
+      "param": "test-cases/data/pm-fail-links.data",
+      "input": "ant-html",
+      "ret": 1
+   },
+   {
+      "type": "op",
+      "name": "pmFromFile",
+      "param": "test-cases/data/pm-fail-links.data",
+      "input": "Mozilla/5.0 (compatible; Nikto/2.5)",
+      "ret": 1
+   },
+   {
+      "type": "op",
+      "name": "pmFromFile",
+      "param": "test-cases/data/pm-fail-links.data",
+      "input": "Mozilla/5.0 (compatible; other)",
+      "ret": 0
+   }
+]

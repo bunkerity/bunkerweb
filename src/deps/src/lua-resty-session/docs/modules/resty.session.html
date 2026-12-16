@@ -116,6 +116,22 @@
 	<td class="summary">Get session subject.</td>
 	</tr>
 	<tr>
+	<td class="name" nowrap><a href="#instance:set_sid">instance:set_sid (sid)</a></td>
+	<td class="summary">Set session sid.</td>
+	</tr>
+	<tr>
+	<td class="name" nowrap><a href="#instance:get_sid">instance:get_sid ()</a></td>
+	<td class="summary">Get session sid.</td>
+	</tr>
+	<tr>
+	<td class="name" nowrap><a href="#instance:set_issuer">instance:set_issuer (issuer)</a></td>
+	<td class="summary">Set session issuer.</td>
+	</tr>
+	<tr>
+	<td class="name" nowrap><a href="#instance:get_issuer">instance:get_issuer ()</a></td>
+	<td class="summary">Get session issuer.</td>
+	</tr>
+	<tr>
 	<td class="name" nowrap><a href="#instance:get_property">instance:get_property ()</a></td>
 	<td class="summary">Get session property.</td>
 	</tr>
@@ -126,6 +142,26 @@
 	<tr>
 	<td class="name" nowrap><a href="#instance:get_remember">instance:get_remember ()</a></td>
 	<td class="summary">Get state of persistent sessions.</td>
+	</tr>
+	<tr>
+	<td class="name" nowrap><a href="#instance:is_existing">instance:is_existing ()</a></td>
+	<td class="summary">Check whether the request carried an existing session.</td>
+	</tr>
+	<tr>
+	<td class="name" nowrap><a href="#instance:is_stale">instance:is_stale ()</a></td>
+	<td class="summary">Check whether the session is stale.</td>
+	</tr>
+	<tr>
+	<td class="name" nowrap><a href="#instance:is_reused">instance:is_reused ()</a></td>
+	<td class="summary">Check whether the session was reused.</td>
+	</tr>
+	<tr>
+	<td class="name" nowrap><a href="#instance:get_reused">instance:get_reused ()</a></td>
+	<td class="summary">Get the identity of a reused session.</td>
+	</tr>
+	<tr>
+	<td class="name" nowrap><a href="#instance:is_closed">instance:is_closed ()</a></td>
+	<td class="summary">Check whether the session is closed.</td>
 	</tr>
 	<tr>
 	<td class="name" nowrap><a href="#instance:open">instance:open ()</a></td>
@@ -210,6 +246,10 @@
 	<tr>
 	<td class="name" nowrap><a href="#module.destroy">module.destroy ([configuration])</a></td>
 	<td class="summary">Destroy a session.</td>
+	</tr>
+	<tr>
+	<td class="name" nowrap><a href="#module.revoke">module.revoke (options[, configuration])</a></td>
+	<td class="summary">Revoke sessions.</td>
 	</tr>
 </table>
 
@@ -518,6 +558,125 @@ session.<span class="function-name">set_subject</span>(<span class="string">"joh
 
 </dd>
     <dt>
+    <a name = "instance:set_sid"></a>
+    <strong>instance:set_sid (sid)</strong>
+    </dt>
+    <dd>
+    Set session sid. </p>
+
+<p> The session id given by an identity provider for the current audience, such
+ as the <code>sid</code> claim of OpenID Connect or the <code>SessionIndex</code> of SAML. It is not
+ the id of this session, which is the <code>id</code> property of
+ <a href="../modules/resty.session.html#instance:get_property">session:get_property</a>.
+
+
+    <h3>Parameters:</h3>
+    <ul>
+        <li><span class="parameter">sid</span>
+            <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a> or <span class="type">nil</span></span>
+         identity provider session id (<code>nil</code> removes it)
+        </li>
+    </ul>
+
+
+
+
+    <h3>Usage:</h3>
+    <ul>
+        <pre class="example"><span class="keyword">local</span> session = <span class="global">require</span>(<span class="string">"resty.session"</span>).<span class="function-name">new</span>()
+session:<span class="function-name">set_sid</span>(id_token.sid)</pre>
+    </ul>
+
+</dd>
+    <dt>
+    <a name = "instance:get_sid"></a>
+    <strong>instance:get_sid ()</strong>
+    </dt>
+    <dd>
+    Get session sid.
+
+
+
+    <h3>Returns:</h3>
+    <ol>
+
+           <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a> or <span class="type">nil</span></span>
+        identity provider session id
+    </ol>
+
+
+
+    <h3>Usage:</h3>
+    <ul>
+        <pre class="example"><span class="keyword">local</span> session, err, exists = <span class="global">require</span>(<span class="string">"resty.session"</span>).<span class="function-name">open</span>()
+<span class="keyword">if</span> exists <span class="keyword">then</span>
+  <span class="keyword">local</span> sid = session:<span class="function-name">get_sid</span>()
+<span class="keyword">end</span></pre>
+    </ul>
+
+</dd>
+    <dt>
+    <a name = "instance:set_issuer"></a>
+    <strong>instance:set_issuer (issuer)</strong>
+    </dt>
+    <dd>
+    Set session issuer. </p>
+
+<p> The issuer that authenticated the subject of the current audience, such as
+ the <code>iss</code> claim of OpenID Connect. Subjects and sids are unique only within
+ their issuer. A revocation with an <code>iss</code> (e.g. a logout token passed to
+ <a href="../modules/resty.session.html#module.revoke">session.revoke</a>) only matches the sessions that have the same
+ issuer, and a revocation without one only the sessions that have none, so set
+ it when the sessions are revoked with an <code>iss</code>, or when they can be
+ authenticated by more than one issuer.
+
+
+    <h3>Parameters:</h3>
+    <ul>
+        <li><span class="parameter">issuer</span>
+            <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a> or <span class="type">nil</span></span>
+         issuer (<code>nil</code> removes it)
+        </li>
+    </ul>
+
+
+
+
+    <h3>Usage:</h3>
+    <ul>
+        <pre class="example"><span class="keyword">local</span> session = <span class="global">require</span>(<span class="string">"resty.session"</span>).<span class="function-name">new</span>()
+session:<span class="function-name">set_issuer</span>(id_token.iss)</pre>
+    </ul>
+
+</dd>
+    <dt>
+    <a name = "instance:get_issuer"></a>
+    <strong>instance:get_issuer ()</strong>
+    </dt>
+    <dd>
+    Get session issuer.
+
+
+
+    <h3>Returns:</h3>
+    <ol>
+
+           <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a> or <span class="type">nil</span></span>
+        issuer
+    </ol>
+
+
+
+    <h3>Usage:</h3>
+    <ul>
+        <pre class="example"><span class="keyword">local</span> session, err, exists = <span class="global">require</span>(<span class="string">"resty.session"</span>).<span class="function-name">open</span>()
+<span class="keyword">if</span> exists <span class="keyword">then</span>
+  <span class="keyword">local</span> issuer = session:<span class="function-name">get_issuer</span>()
+<span class="keyword">end</span></pre>
+    </ul>
+
+</dd>
+    <dt>
     <a name = "instance:get_property"></a>
     <strong>instance:get_property ()</strong>
     </dt>
@@ -599,13 +758,165 @@ session.<span class="function-name">set_subject</span>(<span class="string">"joh
 
 </dd>
     <dt>
+    <a name = "instance:is_existing"></a>
+    <strong>instance:is_existing ()</strong>
+    </dt>
+    <dd>
+    Check whether the request carried an existing session. </p>
+
+<p> Returns <code>true</code> when <a href="../modules/resty.session.html#instance:open">session:open</a> succeeded (the same as the <code>exists</code>
+ value of <a href="../modules/resty.session.html#module.open">session.open</a> and <a href="../modules/resty.session.html#module.start">session.start</a>), and keeps returning it after
+ the session is saved, logged out, or destroyed.
+
+
+
+    <h3>Returns:</h3>
+    <ol>
+
+           <span class="types"><span class="type">boolean</span></span>
+        <code>true</code> when the session existed before the request, otherwise <code>false</code>
+    </ol>
+
+
+
+
+</dd>
+    <dt>
+    <a name = "instance:is_stale"></a>
+    <strong>instance:is_stale ()</strong>
+    </dt>
+    <dd>
+    Check whether the session is stale. </p>
+
+<p> A stale session was exchanged by another request (with <code>exchange_once</code>).
+ It can still be read, touched, refreshed, logged out, and destroyed, but
+ not saved: <a href="../modules/resty.session.html#instance:save">session:save</a> returns <code>nil, &quot;session is stale&quot;</code>, and
+ <a href="../modules/resty.session.html#instance:touch">session:touch</a> and <a href="../modules/resty.session.html#instance:refresh">session:refresh</a> do nothing.</p>
+
+<p> With server-side storage, a session is only known to be stale after it is
+ saved, touched, or refreshed, so <code>false</code> does not mean that no other
+ request has exchanged it.
+
+
+
+    <h3>Returns:</h3>
+    <ol>
+
+           <span class="types"><span class="type">boolean</span></span>
+        <code>true</code> when the session is known to be stale, otherwise <code>false</code>
+    </ol>
+
+
+
+
+</dd>
+    <dt>
+    <a name = "instance:is_reused"></a>
+    <strong>instance:is_reused ()</strong>
+    </dt>
+    <dd>
+    Check whether the session was reused. </p>
+
+<p> A cookie session (with <code>exchange_once</code>) that another request exchanged for a
+ new one, and that is used again after <code>stale_ttl</code>, is rejected:
+ <a href="../modules/resty.session.html#instance:open">session:open</a> returns <code>nil, &quot;session reused&quot;</code>. Either the
+ browser did not get the new cookie (e.g. a lost response, or a client that
+ was offline), or someone else has a copy of the cookie. The session is then
+ a new session, as after any session that does not open, and the identity of
+ the reused session is given by <a href="../modules/resty.session.html#instance:get_reused">session:get_reused</a>.
+
+
+
+    <h3>Returns:</h3>
+    <ol>
+
+           <span class="types"><span class="type">boolean</span></span>
+        <code>true</code> when the session was reused, otherwise <code>false</code>
+    </ol>
+
+
+
+    <h3>Usage:</h3>
+    <ul>
+        <pre class="example"><span class="keyword">local</span> session = <span class="global">require</span>(<span class="string">"resty.session"</span>).<span class="function-name">open</span>()
+<span class="keyword">if</span> session:<span class="function-name">is_reused</span>() <span class="keyword">then</span>
+  ngx.<span class="function-name">log</span>(ngx.WARN, <span class="string">"reused session of "</span>, session:<span class="function-name">get_reused</span>().sub)
+<span class="keyword">end</span></pre>
+    </ul>
+
+</dd>
+    <dt>
+    <a name = "instance:get_reused"></a>
+    <strong>instance:get_reused ()</strong>
+    </dt>
+    <dd>
+    Get the identity of a reused session. </p>
+
+<p> When <a href="../modules/resty.session.html#instance:is_reused">session:is_reused</a> returns <code>true</code>, returns the
+ identity of the reused session for the audience of this session, so that the
+ application can react to the reuse, e.g. revoke the login of the identity
+ provider with <a href="../modules/resty.session.html#module.revoke">session.revoke</a> (see also the <code>revoke_reuse</code>
+ <a href="../modules/resty.session.html#configuration">configuration</a>). The fields have the names of the claims, so the identity
+ can be passed to <a href="../modules/resty.session.html#module.revoke">session.revoke</a> as it is.
+
+
+
+    <h3>Returns:</h3>
+    <ol>
+
+           <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.5">table</a> or <span class="type">nil</span></span>
+        <code>{ aud, sub, sid, iss }</code> of the reused session, or <code>nil</code>
+    </ol>
+
+
+
+    <h3>Usage:</h3>
+    <ul>
+        <pre class="example"><span class="keyword">local</span> session = <span class="global">require</span>(<span class="string">"resty.session"</span>).<span class="function-name">open</span>()
+<span class="keyword">local</span> reused = session:<span class="function-name">get_reused</span>()
+<span class="keyword">if</span> reused <span class="keyword">then</span>
+  <span class="global">require</span>(<span class="string">"resty.session"</span>).<span class="function-name">revoke</span>(reused)
+<span class="keyword">end</span></pre>
+    </ul>
+
+</dd>
+    <dt>
+    <a name = "instance:is_closed"></a>
+    <strong>instance:is_closed ()</strong>
+    </dt>
+    <dd>
+    Check whether the session is closed. </p>
+
+<p> A session is closed after it is destroyed, logged out (from its last
+ audience), or closed, and can no longer be used.
+
+
+
+    <h3>Returns:</h3>
+    <ol>
+
+           <span class="types"><span class="type">boolean</span></span>
+        <code>true</code> when the session is closed, otherwise <code>false</code>
+    </ol>
+
+
+
+
+</dd>
+    <dt>
     <a name = "instance:open"></a>
     <strong>instance:open ()</strong>
     </dt>
     <dd>
     Open a session. </p>
 
-<p> This can be used to open a session.
+<p> This can be used to open a session.</p>
+
+<p> Some of the error messages: <code>&quot;missing session cookie&quot;</code>, <code>&quot;session revoked&quot;</code>
+ (destroyed, logged out, or revoked with <a href="../modules/resty.session.html#module.revoke">session.revoke</a>),
+ <code>&quot;session reused&quot;</code> (see <a href="../modules/resty.session.html#instance:is_reused">session:is_reused</a> and
+ <a href="../modules/resty.session.html#instance:get_reused">session:get_reused</a>), and with <code>revocation_fail_mode</code>
+ <code>&quot;closed&quot;</code>, <code>&quot;unable to check session revocation&quot;</code> followed by the error.
 
 
 
@@ -658,8 +969,13 @@ session.<span class="function-name">set_subject</span>(<span class="string">"joh
     Touch the session. </p>
 
 <p> Updates idling offset of the session by sending an updated session cookie.
- It only sends the client cookie and never calls any backend session store
- APIs. Normally the <a href="../modules/resty.session.html#instance:refresh">session:refresh</a> is used to call this indirectly.
+ It only sends the client cookie and does not write to the storage (with
+ <code>exchange_once</code>, it reads the exchange record of the session from the storage
+ first). Normally the <a href="../modules/resty.session.html#instance:refresh">session:refresh</a> is used to call this indirectly.</p>
+
+<p> With <code>exchange_once</code>, a session that another request has exchanged is not
+ touched, and <code>true</code> is returned, and a session that was revoked after it was
+ opened returns <code>nil, &quot;session revoked&quot;</code>.
 
 
 
@@ -977,6 +1293,21 @@ session.<span class="function-name">set_subject</span>(<span class="string">"joh
         <li><span class="parameter">stale_ttl</span>
          When session is saved a new session is created, stale ttl specifies how long the old one can still be used, e.g. <code>10</code> (defaults to <code>10</code>) (in seconds)
         </li>
+        <li><span class="parameter">storage_cache_ttl</span>
+         Worker-local cache TTL for the session data of server-side storage sessions, <code>0</code> disables it. Other workers and servers may serve a destroyed session, or old session info, until it passes (defaults to <code>0</code>) (in seconds)
+        </li>
+        <li><span class="parameter">storage_cache_size</span>
+         Worker-local cache size for the session data of server-side storage sessions, set by the first configuration that enables the cache (defaults to <code>1024</code>)
+        </li>
+        <li><span class="parameter">exchange_once</span>
+         When set to <code>true</code>, a session can be exchanged for a new one (saved) only once: the first save wins, and the old session can only be read until <code>stale_ttl</code> passes. Cookie sessions need <code>revocation</code>, and custom storages need to implement <code>add</code>, otherwise an error is raised (defaults to <code>false</code>)
+        </li>
+        <li><span class="parameter">revoke</span>
+         Kinds of revocations that the sessions are checked against when they are opened, use <code>sid</code> and <code>subject</code> (see <a href="../modules/resty.session.html#module.revoke">session.revoke</a>). Each kind costs one storage lookup when a session that has that value is opened (cached like the session data, or for cookie sessions like the revocation records). Cookie sessions need <code>revocation</code> (defaults to <code>nil</code>)
+        </li>
+        <li><span class="parameter">revoke_reuse</span>
+         When set to <code>true</code>, a reused cookie session (see <a href="../modules/resty.session.html#instance:is_reused">session:is_reused</a>) revokes the sessions that it was exchanged for, and the sids of its audiences (with <a href="../modules/resty.session.html#module.revoke">revoke</a> of <code>sid</code>). Anyone that has an old copy of the cookie can then log the user out. It also turns on <code>exchange_once</code>, and needs cookie sessions (defaults to <code>false</code>)
+        </li>
         <li><span class="parameter">idling_timeout</span>
          Idling timeout specifies how long the session can be inactive until it is considered invalid, e.g. <code>900</code> (defaults to <code>900</code>, or 15 minutes) (in seconds)
         </li>
@@ -1020,16 +1351,19 @@ session.<span class="function-name">set_subject</span>(<span class="string">"joh
          Storage is responsible of storing session data, use <code>nil</code> or <code>&quot;cookie&quot;</code> (data is stored in cookie), <code>&quot;dshm&quot;</code>, <code>&quot;file&quot;</code>, <code>&quot;memcached&quot;</code>, <code>&quot;mysql&quot;</code>, <code>&quot;postgres&quot;</code>, <code>&quot;redis&quot;</code>, or <code>&quot;shm&quot;</code>, or give a name of custom module (<code>&quot;custom-storage&quot;</code>), or a <a href="https://www.lua.org/manual/5.1/manual.html#5.5">table</a> that implements session storage interface (defaults to <code>nil</code>)
         </li>
         <li><span class="parameter">revocation</span>
-         Storage used for cookie session revocation records, use <code>nil</code> or <code>false</code> to disable, <code>&quot;dshm&quot;</code>, <code>&quot;file&quot;</code>, <code>&quot;memcached&quot;</code>, <code>&quot;mysql&quot;</code>, <code>&quot;postgres&quot;</code>, <code>&quot;redis&quot;</code>, or <code>&quot;shm&quot;</code>, a custom storage module name, or a storage <a href="https://www.lua.org/manual/5.1/manual.html#5.5">table</a> with <a href="../modules/resty.session.html#instance:set">set</a>/<a href="../modules/resty.session.html#instance.info:get">get</a> methods (defaults to <code>nil</code>)
+         Storage used for cookie session revocation records, use <code>nil</code> or <code>false</code> to disable, <code>&quot;dshm&quot;</code>, <code>&quot;file&quot;</code>, <code>&quot;memcached&quot;</code>, <code>&quot;mysql&quot;</code>, <code>&quot;postgres&quot;</code>, <code>&quot;redis&quot;</code>, or <code>&quot;shm&quot;</code>, a custom storage module name, or a storage <a href="https://www.lua.org/manual/5.1/manual.html#5.5">table</a> with set and get methods (defaults to <code>nil</code>)
         </li>
         <li><span class="parameter">revocation_fail_mode</span>
-         Behavior when the revocation store is unreachable, use <code>&quot;open&quot;</code> (treat as not revoked) or <code>&quot;closed&quot;</code> (reject the session) (defaults to <code>&quot;open&quot;</code>)
+         Whether a session is trusted when the revocation store cannot be read, use <code>&quot;open&quot;</code> (treat as not revoked) or <code>&quot;closed&quot;</code> (reject the session). The writes return their errors in both modes (defaults to <code>&quot;open&quot;</code>)
         </li>
         <li><span class="parameter">revocation_cache_ttl</span>
          Worker-local TTL for successful revocation lookups (<code>true</code>/<code>false</code>); <code>0</code> disables (defaults to <code>5</code>) (in seconds)
         </li>
         <li><span class="parameter">revocation_error_cache_ttl</span>
          Worker-local TTL for revocation store errors; <code>0</code> disables (defaults to <code>5</code>) (in seconds)
+        </li>
+        <li><span class="parameter">revocation_cache_size</span>
+         Worker-local cache size for the revocation lookups, and for the revocation store errors (a cache of its own), set by the first configuration that enables each cache (defaults to <code>1024</code>)
         </li>
         <li><span class="parameter">dshm</span>
          Configuration for dshm storage, e.g. <code>{ prefix = &quot;sessions&quot; }</code>
@@ -1258,7 +1592,7 @@ session.<span class="function-name">set_subject</span>(<span class="string">"joh
  audiences.</p>
 
 <p> When there is only a single audience, then this can be considered
- equal to <a href="../modules/resty.session.html#instance:destroy">session.destroy</a>.</p>
+ equal to <a href="../modules/resty.session.html#module.destroy">session.destroy</a>.</p>
 
 <p> When the last audience is logged out, the cookie will be destroyed
  as well and invalidated on a client.
@@ -1348,6 +1682,69 @@ session.<span class="function-name">set_subject</span>(<span class="string">"joh
     </ul>
 
 </dd>
+    <dt>
+    <a name = "module.revoke"></a>
+    <strong>module.revoke (options[, configuration])</strong>
+    </dt>
+    <dd>
+    Revoke sessions. </p>
+
+<p> Revokes the sessions of a sid (see <a href="../modules/resty.session.html#instance:set_sid">session:set_sid</a>) or of
+ a subject (see <a href="../modules/resty.session.html#instance:set_subject">session:set_subject</a>) that were
+ authenticated at or before now, without a session cookie, e.g. on an OpenID
+ Connect back-channel logout. A revoked session is not opened anymore, and the
+ audiences of a session that are not revoked stay logged in. The kind must be
+ enabled with the <a href="../modules/resty.session.html#module.revoke">revoke</a> <a href="../modules/resty.session.html#configuration">configuration</a>, and the issuer must be the one that
+ the sessions have (see <a href="../modules/resty.session.html#instance:set_issuer">session:set_issuer</a>).</p>
+
+<p> The options use the names of the claims of a logout token (<code>iss</code>, <code>sub</code>,
+ and <code>sid</code>), so that a validated logout token (or the identity of a reused
+ session, see <a href="../modules/resty.session.html#instance:get_reused">session:get_reused</a>) can be passed as it
+ is. The other claims, e.g. <code>aud</code>, are ignored: the revocation applies to every
+ audience that has the sid or the subject. The library does not validate the
+ token. When both <code>sid</code> and <code>sub</code> are given, the sessions of the sid are
+ revoked, or with only <code>&quot;subject&quot;</code> revocations enabled, the sessions of the
+ subject. When neither is given, it returns an error. A numeric <code>sub</code> is the
+ same as its string form, as <a href="../modules/resty.session.html#instance:set_subject">session:set_subject</a> also
+ takes numbers.</p>
+
+<p> The revocation is kept for <code>ttl</code> seconds, which defaults to the longer of
+ <code>absolute_timeout</code> and <code>remember_absolute_timeout</code>, plus <code>stale_ttl</code>. It must
+ be given when either of the absolute timeouts is <code>0</code>.
+
+
+    <h3>Parameters:</h3>
+    <ul>
+        <li><span class="parameter">options</span>
+            <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.5">table</a></span>
+         <code>sid</code> and/or <code>sub</code>, and optionally <code>iss</code> and <code>ttl</code>
+        </li>
+        <li><span class="parameter">configuration</span>
+            <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.5">table</a></span>
+         session <a href="../modules/resty.session.html#configuration">configuration</a> overrides
+         (<em>optional</em>)
+        </li>
+    </ul>
+
+    <h3>Returns:</h3>
+    <ol>
+        <li>
+           <span class="types"><span class="type">true</span> or <span class="type">nil</span></span>
+        ok</li>
+        <li>
+           <span class="types"><a class="type" href="https://www.lua.org/manual/5.1/manual.html#5.4">string</a></span>
+        error message</li>
+    </ol>
+
+
+
+    <h3>Usage:</h3>
+    <ul>
+        <pre class="example"><span class="comment">-- after validating the logout token
+</span><span class="keyword">local</span> ok, err = <span class="global">require</span>(<span class="string">"resty.session"</span>).<span class="function-name">revoke</span>(logout_token)</pre>
+    </ul>
+
+</dd>
 </dl>
 
 
@@ -1355,7 +1752,7 @@ session.<span class="function-name">set_subject</span>(<span class="string">"joh
 </div> <!-- id="main" -->
 <div id="about">
 <i>generated by <a href="http://github.com/lunarmodules/LDoc">LDoc 1.5.0</a></i>
-<i style="float:right;">Last updated 2026-11-09 14:57:07 </i>
+<i style="float:right;">Last updated 2026-12-07 11:52:34 </i>
 </div> <!-- id="about" -->
 </div> <!-- id="container" -->
 </body>

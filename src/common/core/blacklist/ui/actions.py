@@ -40,13 +40,22 @@ def pre_render(**kwargs):
             "subtitle_color": "purple",
             "svg_color": "purple",
         },
+        "counter_failed_header": {
+            "value": 0,
+            "title": "HEADER",
+            "subtitle": "Denied",
+            "subtitle_color": "info",
+            "svg_color": "info",
+        },
     }
 
     try:
         data = kwargs["bw_instances_utils"].get_metrics("blacklist")
         logger.debug(f"Blacklist metrics: {data}")
         for key in data:
-            ret[key]["value"] = data.get(key, 0)
+            # Only the cards above exist: skip any counter this page has no card for.
+            if key in ret:
+                ret[key]["value"] = data[key]
     except BaseException as e:
         logger.debug(format_exc())
         logger.error(f"Failed to get blacklist metrics: {e}")

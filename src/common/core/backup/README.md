@@ -2,7 +2,7 @@ The Backup plugin provides an automated backup solution to protect your BunkerWe
 
 **How it works:**
 
-1. Your database is automatically backed up according to the schedule you set (daily, weekly, or monthly).
+1. The daily job checks the time since the last backup. `weekly` means 7 days and `monthly` means 28 days. The job skips the first scheduler startup. To create an archive immediately, run `bwcli plugin backup save`.
 2. Backups are stored in a specified directory on your system.
 3. Old backups are automatically rotated based on your retention settings.
 4. You can manually create backups, list existing backups, or restore from a backup at any time.

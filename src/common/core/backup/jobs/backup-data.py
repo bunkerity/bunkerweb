@@ -58,19 +58,6 @@ try:
         already_done = last_backup_date and last_backup_date.timestamp() + PERIOD_STAMPS[backup_period] > current_time.timestamp()
         backup_rotation = int(getenv("BACKUP_ROTATION", "7"))
 
-        sorted_files = []
-        if already_done:
-
-            # Get all backup files in the directory
-            backup_files = backup_dir.glob("backup-*.zip")
-
-            # Sort the backup files by name
-            sorted_files = sorted(backup_files)
-
-        if len(sorted_files) <= backup_rotation and already_done:
-            LOGGER.info(f"Backup already done within the last {backup_period} period, skipping backup ...")
-            sys_exit(0)
-
         db = JOB.db
     else:
         db = Database(LOGGER, sqlalchemy_string=getenv("DATABASE_URI"))
@@ -87,14 +74,14 @@ try:
         db, _ = backup_database(current_time, db, backup_dir)
         backed_up = True
 
-        if not force_backup:
-            # Get all backup files in the directory
-            backup_files = backup_dir.glob("backup-*.zip")
-
-            # Sort the backup files by name
-            sorted_files = sorted(backup_files)
-
     if not force_backup:
+        # The fixed-width timestamp follows the engine name, which can change between backups.
+        sorted_files = sorted(backup_dir.glob("backup-*.zip"), key=lambda file: file.stem.split("-", 2)[-1])
+        if already_done and len(sorted_files) <= backup_rotation:
+            LOGGER.info(f"Backup already done within the last {backup_period} period, skipping backup ...")
+            sys_exit(0)
+
+        pruned = False
         # Check if the number of backup files exceeds the rotation limit
         if len(sorted_files) > backup_rotation:
             # Calculate the number of files to remove
@@ -104,9 +91,12 @@ try:
             for file in sorted_files[:num_files_to_remove]:
                 LOGGER.warning(f"Removing old backup file: {file}, as the rotation limit has been reached ...")
                 file.unlink()
+            pruned = True
 
-        if backed_up:
-            update_cache_file(db, backup_dir)
+        # The backup UI lists archives from this cache: refresh it after a backup or a rotation-only prune,
+        # and keep the last successful backup time when nothing was backed up.
+        if backed_up or pruned:
+            update_cache_file(db, backup_dir, keep_date=not backed_up)
 except SystemExit as e:
     # The backup helper uses CLI exit codes; the scheduler treats 1 as success with reload.
     status = 2 if e.code == 1 else e.code

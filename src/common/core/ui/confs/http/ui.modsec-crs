@@ -1,3 +1,21 @@
+{#- Pack regex alternatives into chunks of at most budget UTF-8 bytes. patterns: input; out: receives the chunks; skipped: receives patterns longer than budget. -#}
+{% macro chunk_into(patterns, out, skipped, budget) %}
+    {% set cur = namespace(text="", size=0) %}
+    {% for pattern in patterns %}
+        {% set size = pattern.encode() | length %}
+        {% if size > budget %}
+            {% set _ = skipped.append(pattern) %}
+        {% elif cur.text and cur.size + 1 + size > budget %}
+            {% set _ = out.append(cur.text) %}
+            {% set cur.text = pattern %}
+            {% set cur.size = size %}
+        {% else %}
+            {% set cur.size = (cur.size + 1 + size) if cur.text else size %}
+            {% set cur.text = (cur.text ~ "|" ~ pattern) if cur.text else pattern %}
+        {% endif %}
+    {% endfor %}
+    {% if cur.text %}{% set _ = out.append(cur.text) %}{% endif %}
+{% endmacro %}
 {% if has_variable(all, "USE_UI", "yes") and SERVER_NAME != "" %}
     {% set re = import("re") %}
     {% set ui_hosts = [] %}
@@ -16,74 +34,211 @@
             {% endfor %}
         {% endif %}
     {% endfor %}
+    {#- Size. libModSecurity 3.0.17 (core 1.6.18) refuses to load an @rx operand whose compiled form passes PCRE2's 64 KiB link-size limit (about 1,000 host names), and the rules file then fails every reload; 3.0.16 loaded it but the rule never matched. Up to host_cap bytes each Host regex below is kept as is. Past it, small phase-1 marker rules, each holding one chunk of at most host_cap bytes, set tx.bw_ui_host (IDs 9802200+) or tx.bw_ui_ip_host (IDs 9802300+), host_max_chunks of each, and the rules test that variable instead. Hosts past the last chunk lose the exceptions. -#}
+    {% set host_cap = 8192 %}
+    {% set host_max_chunks = 100 %}
+    {% set ui_host_rx = "^(?:" ~ (ui_hosts | join("|")) ~ ")(?::\\d+)?$" %}
+    {% set ip_host_rx = "^(?:" ~ (ip_hosts | join("|")) ~ ")(?::\\d+)?$" %}
+    {% set any_host_rx = "^(?:" ~ ((ui_hosts + ip_hosts) | join("|")) ~ ")(?::\\d+)?$" %}
+    {% set ui_marker = ui_hosts and (ui_host_rx.encode() | length) > host_cap %}
+    {% set ip_marker = ip_hosts and (ip_host_rx.encode() | length) > host_cap %}
+    {#- The settings rules apply to a UI reached by a name or by an IP: one host check for both. -#}
+    {% set any_marker = (ui_hosts or ip_hosts) and (ui_marker or ip_marker or (any_host_rx.encode() | length) > host_cap) %}
+    {% set ui_chunks = [] %}
+    {% set ip_chunks = [] %}
+    {% set skipped = [] %}
+    {#- 15 = the "^(?:" and ")(?::\\d+)?$" wrapper around a chunk. -#}
+    {% if any_marker and ui_hosts %}{% set _ = chunk_into(ui_hosts, ui_chunks, skipped, host_cap - 15) %}{% endif %}
+    {% if any_marker and ip_hosts %}{% set _ = chunk_into(ip_hosts, ip_chunks, skipped, host_cap - 15) %}{% endif %}
+    {% if ui_marker %}
+        {% set ui_link = 'SecRule TX:bw_ui_host "@eq 1" "t:none,nolog"' %}
+    {% else %}
+        {% set ui_link = 'SecRule REQUEST_HEADERS:Host "@rx ' ~ ui_host_rx ~ '" \\\n    "t:lowercase,nolog"' %}
+    {% endif %}
+    {% if ip_marker %}
+        {% set ip_link = 'SecRule TX:bw_ui_ip_host "@eq 1" "t:none,nolog"' %}
+    {% else %}
+        {% set ip_link = 'SecRule REQUEST_HEADERS:Host "@rx ' ~ ip_host_rx ~ '" \\\n    "t:lowercase,nolog"' %}
+    {% endif %}
+    {#- The settings rules test one variable, set by the UI host rules below, whatever kind of host the UI is reached by. -#}
+    {% set any_link = 'SecRule TX:bw_ui_any_host "@eq 1" "t:none,nolog"' %}
+    {#- The same link as a chain element that is not the last one. -#}
+    {% set any_link_chain = any_link[:-1] ~ ',chain"' %}
+    {% if ui_hosts and not any_marker %}
+SecRule REQUEST_HEADERS:Host "@rx {{ ui_host_rx }}" \
+    "id:9802117,phase:1,pass,nolog,t:lowercase,setvar:tx.bw_ui_any_host=1"
+    {% endif %}
+    {% if ip_hosts and not any_marker %}
+SecRule REQUEST_HEADERS:Host "@rx {{ ip_host_rx }}" \
+    "id:9802118,phase:1,pass,nolog,t:lowercase,setvar:tx.bw_ui_any_host=1"
+    {% endif %}
+    {% if any_marker %}
+        {% for chunk in ui_chunks[:host_max_chunks] %}
+SecRule REQUEST_HEADERS:Host "@rx ^(?:{{ chunk }})(?::\d+)?$" \
+    "id:{{ 9802200 + loop.index0 }},phase:1,pass,nolog,t:lowercase,setvar:tx.bw_ui_host=1,setvar:tx.bw_ui_any_host=1"
+        {% endfor %}
+        {% for chunk in ip_chunks[:host_max_chunks] %}
+SecRule REQUEST_HEADERS:Host "@rx ^(?:{{ chunk }})(?::\d+)?$" \
+    "id:{{ 9802300 + loop.index0 }},phase:1,pass,nolog,t:lowercase,setvar:tx.bw_ui_ip_host=1,setvar:tx.bw_ui_any_host=1"
+        {% endfor %}
+
+    {% endif %}
     {% if ui_hosts %}
 SecRule REQUEST_FILENAME "@rx ^/" \
     "id:9802100,phase:1,ctl:ruleRemoveById=930120,nolog,chain"
-SecRule REQUEST_HEADERS:Host "@rx ^(?:{{ ui_hosts | join('|') }})(?::\d+)?$" \
-    "t:lowercase,nolog"
+{{ ui_link }}
 
 SecRule REQUEST_FILENAME "@rx /(support/config|global-(config|settings)|services/.+|templates/.+)$" \
     "id:9802101,phase:1,ctl:ruleRemoveById=932235,ctl:ruleRemoveById=941130,ctl:ruleRemoveByTag=attack-rfi,ctl:ruleRemoveByTag=attack-lfi,ctl:ruleRemoveByTag=attack-rce,ctl:ruleRemoveByTag=attack-protocol,ctl:ruleRemoveByTag=attack-ssrf,nolog,chain"
-SecRule REQUEST_HEADERS:Host "@rx ^(?:{{ ui_hosts | join('|') }})(?::\d+)?$" \
-    "t:lowercase,nolog"
+{{ ui_link }}
 
 SecRule REQUEST_FILENAME "@rx /(services|cache)/.+$" \
     "id:9802102,phase:1,ctl:ruleRemoveById=920440,nolog,chain"
-SecRule REQUEST_HEADERS:Host "@rx ^(?:{{ ui_hosts | join('|') }})(?::\d+)?$" \
-    "t:lowercase,nolog"
+{{ ui_link }}
 
 SecRule REQUEST_FILENAME "@rx /configs/.+$" \
     "id:9802103,phase:1,ctl:ruleRemoveByTag=attack-rce,ctl:ruleRemoveByTag=attack-rfi,ctl:ruleRemoveByTag=attack-lfi,ctl:ruleRemoveByTag=attack-rce,ctl:ruleRemoveByTag=attack-sqli,nolog,chain"
-SecRule REQUEST_HEADERS:Host "@rx ^(?:{{ ui_hosts | join('|') }})(?::\d+)?$" \
-    "t:lowercase,nolog"
+{{ ui_link }}
 
 # Configuration content may contain XSS rule patterns.
 SecRule REQUEST_FILENAME "@rx /configs/(?:new|[^/]+/[^/]+/[^/]+)$" \
     "id:9802112,phase:1,pass,nolog,t:none,t:normalizePath,ctl:ruleRemoveTargetById=941140;ARGS:value,ctl:ruleRemoveTargetById=941160;ARGS:value,ctl:ruleRemoveTargetById=941210;ARGS:value,chain"
 SecRule REQUEST_METHOD "@streq POST" "t:none,chain"
-SecRule REQUEST_HEADERS:Host "@rx ^(?:{{ ui_hosts | join('|') }})(?::\d+)?$" \
-    "t:lowercase,nolog"
+{{ ui_link }}
 
 SecRule REQUEST_FILENAME "@endsWith /logs" \
     "id:9802104,phase:1,ctl:ruleRemoveById=953100,ctl:ruleRemoveByTag=attack-disclosure,nolog,chain"
-SecRule REQUEST_HEADERS:Host "@rx ^(?:{{ ui_hosts | join('|') }})(?::\d+)?$" \
-    "t:lowercase,nolog"
+{{ ui_link }}
 
 SecRule REQUEST_FILENAME "@rx /plugins/.+$" \
     "id:9802105,phase:1,ctl:ruleRemoveByTag=language-java,nolog,chain"
-SecRule REQUEST_HEADERS:Host "@rx ^(?:{{ ui_hosts | join('|') }})(?::\d+)?$" \
-    "t:lowercase,nolog"
+{{ ui_link }}
 
 SecRule REQUEST_FILENAME "@rx /fonts/.+$" \
     "id:9802106,phase:1,ctl:ruleRemoveById=920440,nolog,chain"
-SecRule REQUEST_HEADERS:Host "@rx ^(?:{{ ui_hosts | join('|') }})(?::\d+)?$" \
-    "t:lowercase,nolog"
+{{ ui_link }}
 
 SecRule REQUEST_FILENAME "@rx ^/" \
     "id:9802107,phase:1,ctl:ruleRemoveByTag=language-php,nolog,chain"
-SecRule REQUEST_HEADERS:Host "@rx ^(?:{{ ui_hosts | join('|') }})(?::\d+)?$" \
-    "t:lowercase,nolog"
+{{ ui_link }}
 
 SecRule REQUEST_FILENAME "@endsWith /login" \
     "id:9802108,phase:1,ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:password,ctl:ruleRemoveTargetByTag=attack-rce;ARGS:password,ctl:ruleRemoveTargetByTag=attack-rfi;ARGS:password,ctl:ruleRemoveTargetByTag=attack-lfi;ARGS:password,ctl:ruleRemoveTargetByTag=attack-protocol;ARGS:password,ctl:ruleRemoveTargetByTag=attack-ssrf;ARGS:password,ctl:ruleRemoveTargetByTag=attack-xss;ARGS:password,nolog,chain"
-SecRule REQUEST_HEADERS:Host "@rx ^(?:{{ ui_hosts | join('|') }})(?::\d+)?$" \
-    "t:lowercase,nolog"
+{{ ui_link }}
 
 SecRule REQUEST_FILENAME "@endsWith /instances/new" \
     "id:9802109,phase:1,ctl:ruleRemoveTargetById=931100;ARGS:hostname,nolog,chain"
-SecRule REQUEST_HEADERS:Host "@rx ^(?:{{ ui_hosts | join('|') }})(?::\d+)?$" \
-    "t:lowercase,nolog"
+{{ ui_link }}
 
 SecRule REQUEST_FILENAME "@endsWith /reports/fetch" \
     "id:9802110,phase:1,ctl:ruleEngine=Off,nolog,chain"
-SecRule REQUEST_HEADERS:Host "@rx ^(?:{{ ui_hosts | join('|') }})(?::\d+)?$" \
-    "t:lowercase,nolog"
+{{ ui_link }}
     {% endif %}
+{% if ui_hosts or ip_hosts %}
+# The settings forms post free text on purpose: HTML to inject, Permissions-Policy, secrets and the like. Rule 9802114 skips the SQLi
+# and XSS rules for those fields only, one literal ARGS:<name> target each: libmodsecurity v3 takes no regex or macro in a ctl target
+# and ARGS_POST removes nothing. Suffixed multiples are covered up to form_multiple_max. Every other argument, the query string and
+# csrf_token stay under the ordinary CRS rules. The editor posts application/x-www-form-urlencoded: 9802114 and the profile rule
+# 9802113 apply to that content type only, because libmodsecurity v3 also puts multipart fields into ARGS; the template editor posts
+# multipart FormData, so 9802116 applies to multipart/form-data only. Rule 9802115 scores a field named by the very list 9802114 uses
+# when it arrives in the query string of a urlencoded POST (the only body 9802114 exempts), where the removal would hide it from the
+# CRS although the form never sends it there. Routing follows the app: /services/<name> takes POST
+# for every name but the four static POST handlers (convert, delete, import, validate-certificate); export is GET-only, so a service
+# named export is edited through the same route. The easy-mode service form also posts the custom configs of the built-in templates as
+# CUSTOM_CONF_<type>_<name> (NGINX or ModSecurity directives, which the CRS reads as SQLi or XSS). Rule 9802121 skips the SQLi and XSS
+# rules for those fields only, on the service editor routes only, POST and urlencoded, and only where the handler reads them: easy mode
+# (services.py takes `mode` from the query string and defaults to easy), which markers 9802119 and 9802120 record in tx.bw_ui_easy_mode
+# (no mode argument, or exactly one and it is `easy`). Rule 9802122 scores such a name in the query string. form_custom_confs lists exactly
+# the names the built-in templates can post, and a custom config of a template the operator created keeps the ordinary inspection.
+{% set form_fields = [
+    "ALLOWED_METHODS", "ANTIBOT_ALTCHA_SECRET", "ANTIBOT_CAPJS_SECRET",
+    "ANTIBOT_HCAPTCHA_SECRET", "ANTIBOT_MCAPTCHA_SECRET", "ANTIBOT_RECAPTCHA_API_KEY",
+    "ANTIBOT_RECAPTCHA_SECRET", "ANTIBOT_TURNSTILE_SECRET", "CROWDSEC_API_KEY",
+    "CROWDSEC_MANAGEMENT_PASSWORD", "INJECT_BODY", "INJECT_HEAD",
+    "LETS_ENCRYPT_ZEROSSL_API_KEY", "PERMISSIONS_POLICY", "PRO_LICENSE_KEY",
+    "REDIS_PASSWORD", "REDIS_SENTINEL_PASSWORD", "ROBOTSTXT_DARKVISITORS_TOKEN",
+    "SESSIONS_SECRET",
+] %}
+{% set form_multiples = [
+    "ANTIBOT_IGNORE_HEADER_VALUE", "AUTH_BASIC_PASSWORD", "BLACKLIST_HEADER_VALUE",
+    "BLACKLIST_IGNORE_HEADER_VALUE", "COUNTRY_IGNORE_HEADER_VALUE", "DNSBL_IGNORE_HEADER_VALUE",
+    "GREYLIST_HEADER_VALUE", "LETS_ENCRYPT_DNS_CREDENTIAL_ITEM", "WHITELIST_HEADER_VALUE",
+] %}
+{# The custom configs of the built-in templates, named as the easy-mode form posts them: CUSTOM_CONF_<type directory, upper case>_<file name without .conf>. #}
+{% set form_custom_confs = [
+    "CUSTOM_CONF_MODSEC_CRS_api", "CUSTOM_CONF_MODSEC_anomaly_score", "CUSTOM_CONF_MODSEC_api",
+] %}
+{% set form_multiple_max = 10 %}
+{% set form_names = form_fields + form_multiples %}
+{% for name in form_multiples %}
+    {% for index in range(1, form_multiple_max + 1) %}
+        {% set _ = form_names.append(name ~ "_" ~ index) %}
+    {% endfor %}
+{% endfor %}
+{% set settings_routes = "/(?:global-(?:config|settings)|services/(?!(?:convert|delete|import|validate-certificate)$)[^/]+)$" %}
+SecRule REQUEST_FILENAME "@rx {{ settings_routes }}" \
+    "id:9802114,phase:1,pass,nolog,t:none,t:normalizePath,\
+{% for name in form_names %}
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:{{ name }},\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:{{ name }},\
+{% endfor %}
+    chain"
+SecRule REQUEST_METHOD "@streq POST" "t:none,chain"
+SecRule REQUEST_HEADERS:Content-Type "@rx ^application/x-www-form-urlencoded\s*(?:;|$)" "t:none,t:lowercase,chain"
+{{ any_link }}
+
+# The score goes on the last element: a setvar on an earlier one runs even when the chain fails.
+SecRule REQUEST_FILENAME "@rx {{ settings_routes }}" \
+    "id:9802115,phase:2,pass,log,msg:'UI settings form: a field excepted from SQLi and XSS inspection is in the query string',severity:'CRITICAL',tag:'ui-settings-form',t:none,t:normalizePath,chain"
+SecRule REQUEST_METHOD "@streq POST" "t:none,chain"
+SecRule REQUEST_HEADERS:Content-Type "@rx ^application/x-www-form-urlencoded\s*(?:;|$)" "t:none,t:lowercase,chain"
+{{ any_link_chain }}
+SecRule ARGS_GET_NAMES "@rx ^(?:{{ form_names | join("|") }})$" \
+    "t:none,setvar:'tx.inbound_anomaly_score_pl1=+%{tx.critical_anomaly_score}'"
+
+{% set service_routes = "/services/(?!(?:convert|delete|import|validate-certificate)$)[^/]+$" %}
+SecRule &ARGS_GET:mode "@eq 0" "id:9802119,phase:1,pass,nolog,t:none,setvar:tx.bw_ui_easy_mode=1"
+SecRule &ARGS_GET:mode "@eq 1" "id:9802120,phase:1,pass,nolog,t:none,chain"
+SecRule ARGS_GET:mode "@streq easy" "t:none,setvar:tx.bw_ui_easy_mode=1"
+SecRule REQUEST_FILENAME "@rx {{ service_routes }}" \
+    "id:9802121,phase:1,pass,nolog,t:none,t:normalizePath,\
+{% for name in form_custom_confs %}
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:{{ name }},\
+    ctl:ruleRemoveTargetByTag=attack-xss;ARGS:{{ name }},\
+{% endfor %}
+    chain"
+SecRule REQUEST_METHOD "@streq POST" "t:none,chain"
+SecRule REQUEST_HEADERS:Content-Type "@rx ^application/x-www-form-urlencoded\s*(?:;|$)" "t:none,t:lowercase,chain"
+SecRule TX:bw_ui_easy_mode "@eq 1" "t:none,chain"
+{{ any_link }}
+
+SecRule REQUEST_FILENAME "@rx {{ service_routes }}" \
+    "id:9802122,phase:2,pass,log,msg:'UI service form: a custom config field excepted from SQLi and XSS inspection is in the query string',severity:'CRITICAL',tag:'ui-settings-form',t:none,t:normalizePath,chain"
+SecRule REQUEST_METHOD "@streq POST" "t:none,chain"
+SecRule REQUEST_HEADERS:Content-Type "@rx ^application/x-www-form-urlencoded\s*(?:;|$)" "t:none,t:lowercase,chain"
+SecRule TX:bw_ui_easy_mode "@eq 1" "t:none,chain"
+{{ any_link_chain }}
+SecRule ARGS_GET_NAMES "@rx ^(?:{{ form_custom_confs | join("|") }})$" \
+    "t:none,setvar:'tx.inbound_anomaly_score_pl1=+%{tx.critical_anomaly_score}'"
+
+# The template editor posts the whole template as one multipart field.
+SecRule REQUEST_FILENAME "@rx /templates/(?:create|[^/]+/update)$" \
+    "id:9802116,phase:1,pass,nolog,t:none,t:normalizePath,ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:template,ctl:ruleRemoveTargetByTag=attack-xss;ARGS:template,chain"
+SecRule REQUEST_METHOD "@streq POST" "t:none,chain"
+SecRule REQUEST_HEADERS:Content-Type "@rx ^multipart/form-data\s*(?:;|$)" "t:none,t:lowercase,chain"
+{{ any_link }}
+
+SecRule REQUEST_FILENAME "@endsWith /profile/edit" \
+    "id:9802113,phase:1,ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:new_password,ctl:ruleRemoveTargetByTag=attack-rce;ARGS:new_password,ctl:ruleRemoveTargetByTag=attack-rfi;ARGS:new_password,ctl:ruleRemoveTargetByTag=attack-lfi;ARGS:new_password,ctl:ruleRemoveTargetByTag=attack-protocol;ARGS:new_password,ctl:ruleRemoveTargetByTag=attack-ssrf;ARGS:new_password,ctl:ruleRemoveTargetByTag=attack-xss;ARGS:new_password,ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:new_password_confirm,ctl:ruleRemoveTargetByTag=attack-rce;ARGS:new_password_confirm,ctl:ruleRemoveTargetByTag=attack-rfi;ARGS:new_password_confirm,ctl:ruleRemoveTargetByTag=attack-lfi;ARGS:new_password_confirm,ctl:ruleRemoveTargetByTag=attack-protocol;ARGS:new_password_confirm,ctl:ruleRemoveTargetByTag=attack-ssrf;ARGS:new_password_confirm,ctl:ruleRemoveTargetByTag=attack-xss;ARGS:new_password_confirm,ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:password,ctl:ruleRemoveTargetByTag=attack-rce;ARGS:password,ctl:ruleRemoveTargetByTag=attack-rfi;ARGS:password,ctl:ruleRemoveTargetByTag=attack-lfi;ARGS:password,ctl:ruleRemoveTargetByTag=attack-protocol;ARGS:password,ctl:ruleRemoveTargetByTag=attack-ssrf;ARGS:password,ctl:ruleRemoveTargetByTag=attack-xss;ARGS:password,nolog,chain"
+SecRule REQUEST_METHOD "@streq POST" "t:none,chain"
+SecRule REQUEST_HEADERS:Content-Type "@rx ^application/x-www-form-urlencoded\s*(?:;|$)" "t:none,t:lowercase,chain"
+{{ any_link }}
+
+{% endif %}
     {% if ip_hosts %}
 
 SecRule REQUEST_FILENAME "@rx ^/" \
     "id:9802111,phase:1,ctl:ruleRemoveById=920350,nolog,chain"
-SecRule REQUEST_HEADERS:Host "@rx ^(?:{{ ip_hosts | join('|') }})(?::\d+)?$" \
-    "t:lowercase,nolog"
+{{ ip_link }}
     {% endif %}
 {% endif %}

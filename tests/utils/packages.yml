@@ -33,9 +33,6 @@ packages_info:
     package: rpm
   # fedora/42 was declared here after `a41583c35 drop fedora 42 support` deleted
   # src/linux/Dockerfile-fedora-42. The CI workflows never referenced it; only this manifest did.
-  fedora/43:
-    name: "fedora-43"
-    package: rpm
   fedora/44:
     name: "fedora-44"
     package: rpm

@@ -12,6 +12,12 @@
   overflow-y: auto;
 }
 
+/* The failover message is the multi-line `nginx -t` output: keep its line breaks */
+.flash-failover-message {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
 /* Align and style the modal content */
 
 .modal-dialog {

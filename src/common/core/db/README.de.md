@@ -1,6 +1,6 @@
 Das Datenbank-Plugin bietet eine robuste Datenbankintegration für BunkerWeb, indem es die zentrale Speicherung und Verwaltung von Konfigurationsdaten, Protokollen und anderen wichtigen Informationen ermöglicht.
 
-Diese Kernkomponente unterstützt mehrere Datenbank-Engines, darunter SQLite, PostgreSQL, MySQL/MariaDB und Oracle, sodass Sie die Datenbanklösung wählen können, die am besten zu Ihrer Umgebung und Ihren Anforderungen passt.
+Verwenden Sie SQLite, PostgreSQL, MariaDB oder MySQL. BunkerWeb unterstützt Oracle weder für die primäre Verbindung noch für die Leseverbindung.
 
 **So funktioniert es:**
 
@@ -14,7 +14,7 @@ Diese Kernkomponente unterstützt mehrere Datenbank-Engines, darunter SQLite, Po
 
 Führen Sie die folgenden Schritte aus, um die Datenbankfunktion zu konfigurieren und zu verwenden:
 
-1.  **Wählen Sie eine Datenbank-Engine:** Wählen Sie je nach Ihren Anforderungen zwischen SQLite (Standard), PostgreSQL, MySQL/MariaDB oder Oracle.
+1.  **Wählen Sie eine Datenbank-Engine:** Wählen Sie je nach Ihren Anforderungen zwischen SQLite (Standard), PostgreSQL, MariaDB oder MySQL.
 2.  **Konfigurieren Sie die Datenbank-URI:** Setzen Sie `DATABASE_URI`, um sich mit Ihrer primären Datenbank im SQLAlchemy-Format zu verbinden.
 3.  **Optionale schreibgeschützte Datenbank:** Konfigurieren Sie für Hochverfügbarkeits-Setups eine `DATABASE_URI_READONLY` als Fallback oder für Leseoperationen.
 
@@ -43,7 +43,6 @@ Führen Sie die folgenden Schritte aus, um die Datenbankfunktion zu konfiguriere
     - **SQLite** (Standard): Ideal für Single-Node-Bereitstellungen oder Testumgebungen aufgrund seiner Einfachheit und dateibasierten Natur.
     - **PostgreSQL**: Empfohlen für Produktionsumgebungen mit mehreren BunkerWeb-Instanzen aufgrund seiner Robustheit und Unterstützung für Gleichzeitigkeit.
     - **MySQL/MariaDB**: Eine gute Alternative zu PostgreSQL mit ähnlichen produktionsreifen Fähigkeiten.
-    - **Oracle**: Geeignet für Unternehmensumgebungen, in denen Oracle bereits die Standard-Datenbankplattform ist.
 
 !!! info "SQLAlchemy-URI-Format"
     Die Datenbank-URI folgt dem SQLAlchemy-Format:
@@ -51,7 +50,6 @@ Führen Sie die folgenden Schritte aus, um die Datenbankfunktion zu konfiguriere
     - SQLite: `sqlite:////pfad/zur/datenbank.sqlite3`
     - PostgreSQL: `postgresql://benutzername:passwort@hostname:port/datenbank`
     - MySQL/MariaDB: `mysql://benutzername:passwort@hostname:port/datenbank` oder `mariadb://benutzername:passwort@hostname:port/datenbank`
-    - Oracle: `oracle://benutzername:passwort@hostname:port/datenbank`
 
 !!! warning "Datenbankwartung"
     Das Plugin führt automatisch tägliche Wartungsjobs aus:

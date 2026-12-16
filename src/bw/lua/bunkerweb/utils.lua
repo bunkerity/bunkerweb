@@ -45,6 +45,11 @@ local math_max = math.max
 local datastore = cdatastore:new()
 local internalstore
 
+-- Failed DNS lookups are remembered here for DNS_FAILURE_CACHE_TIME seconds. The dict is local to the instance and
+-- kept apart from the cachestore on purpose: nothing in it is an answer, and it must not travel through Redis.
+-- It is nil on an older template : lookups then behave as they did before the failure memory.
+local dns_failures = shared[subsystem == "http" and "dns_failures" or "dns_failures_stream"]
+
 if subsystem == "http" then
 	internalstore = cdatastore:new(shared.internalstore)
 else
@@ -134,6 +139,40 @@ local BAN_LOCAL_CACHE_TTL = 30
 -- (`other_datastore` is nil there), and an unban only ever reaches the HTTP VM (bwcli, API, UI). With
 -- Redis it self-heals : the next hit overwrites the local counter with the Redis one.
 local BADBEHAVIOR_LOCAL_COUNTER_PREFIX = "plugin_badbehavior_count_"
+-- Redis keys (newline separated) an unban of one address and scope has not had acknowledged yet, see remove_ban
+local PENDING_UNBAN_PREFIX = "pending_unban_"
+local function split_lines(text)
+	local lines = {}
+	for line in (text or ""):gmatch("[^\n]+") do
+		lines[#lines + 1] = line
+	end
+	return lines
+end
+
+-- Pending Redis keys of failed unbans, one shared-dict entry per IP so a global unban finds the service ones without a
+-- scan. One line per key: "generation<TAB>scope<TAB>key", the scope being "global" or "service_<name>". Written under
+-- the per-IP lock only.
+local function parse_pending(text)
+	local records = {}
+	for _, line in ipairs(split_lines(text)) do
+		local gen, scope, key = line:match("^([^\t]*)\t([^\t]*)\t(.+)$")
+		if key then
+			records[#records + 1] = { gen = gen, scope = scope, key = key }
+		end
+	end
+	return records
+end
+
+local function store_pending(store, pending_key, records)
+	if #records == 0 then
+		return store:delete(pending_key)
+	end
+	local lines = {}
+	for i, record in ipairs(records) do
+		lines[i] = record.gen .. "\t" .. record.scope .. "\t" .. record.key
+	end
+	return store:set_with_retries(pending_key, table.concat(lines, "\n"))
+end
 
 local utils = {}
 
@@ -757,9 +796,9 @@ utils.is_ip_whitelisted = function(ip, server_name, opts)
 		local cache = require("bunkerweb.cachestore"):new(false)
 		local ok_cache, cached
 		if local_only then
-			ok_cache, cached = cache:get_local_nolock("plugin_whitelist_" .. name .. "ip" .. ip)
+			ok_cache, cached = cache:get_local_nolock("plugin_whitelist:" .. name .. "/ip/" .. ip)
 		else
-			ok_cache, cached = cache:get("plugin_whitelist_" .. name .. "ip" .. ip)
+			ok_cache, cached = cache:get("plugin_whitelist:" .. name .. "/ip/" .. ip)
 		end
 		if not ok_cache then
 			return nil, "can't check whitelist cache : " .. cached
@@ -862,6 +901,58 @@ utils.get_resolvers = function()
 	return resolvers
 end
 
+-- How long a failed DNS lookup is remembered : DNS_FAILURE_CACHE_TIME, or 60 seconds when it is missing or invalid
+local function dns_failure_ttl()
+	local ttl = tonumber((utils.get_variable("DNS_FAILURE_CACHE_TIME", false)))
+	if not ttl or ttl < 1 or ttl > 3600 or ttl % 1 ~= 0 then
+		return 60
+	end
+	return ttl
+end
+utils.get_dns_failure_ttl = dns_failure_ttl
+
+-- A remembered failure is never an answer : it only makes the lookup skip the query and report the failure again
+local function get_dns_failure(key)
+	if not dns_failures then
+		return nil
+	end
+	return dns_failures:get(key)
+end
+
+-- Returns true when this call recorded the failure (the caller then logs it), or when no memory exists.
+-- add() is atomic : of several requests that failed together, only one records and logs.
+local function remember_dns_failure(key, err)
+	if not dns_failures then
+		return true
+	end
+	local ok, add_err = dns_failures:add(key, tostring(err):sub(1, 200), dns_failure_ttl())
+	if ok then
+		return true
+	end
+	if add_err ~= "exists" then
+		logger:log(ERR, "can't remember DNS failure of " .. key .. " (" .. tostring(err) .. ") : " .. tostring(add_err))
+	end
+	return false
+end
+
+-- A lookup where one record type failed and another answered : the answer is kept here, with the failed types, for the
+-- same time as a failure. It never goes to the cachestore, so it can't be shared through Redis or live for an hour.
+-- Returns true when this call recorded it (the caller then logs it), or when no memory exists : add() is atomic.
+local function remember_dns_partial(key, ips, err, failed)
+	if not dns_failures then
+		return true
+	end
+	local ok, add_err =
+		dns_failures:add("partial_" .. key, encode({ ips = ips, err = err, failed = failed }), dns_failure_ttl())
+	if ok then
+		return true
+	end
+	if add_err ~= "exists" then
+		logger:log(ERR, "can't remember partial DNS answer of " .. key .. " : " .. tostring(add_err))
+	end
+	return false
+end
+
 utils.get_rdns = function(ip, ctx, pool)
 	ip = ip_key(ip)
 	-- Check cache
@@ -872,9 +963,15 @@ utils.get_rdns = function(ip, ctx, pool)
 	elseif value then
 		return decode(value), "success"
 	end
+	-- A failed lookup is remembered for a short time : no query, same failure (third value)
+	local failure = get_dns_failure("rdns_" .. ip)
+	if failure then
+		return false, failure, true
+	end
 	-- Get resolvers
 	local resolvers, err = utils.get_resolvers()
 	if not resolvers then
+		remember_dns_failure("rdns_" .. ip, err)
 		return false, err
 	end
 	-- Instantiate resolver
@@ -884,6 +981,7 @@ utils.get_rdns = function(ip, ctx, pool)
 		timeout = 1000,
 	}
 	if not rdns then
+		remember_dns_failure("rdns_" .. ip, err)
 		return false, err
 	end
 	-- Our results
@@ -891,15 +989,19 @@ utils.get_rdns = function(ip, ctx, pool)
 	local ret_err = "success"
 	-- Do rDNS query
 	local answers, err = rdns:reverse_query(ip)
-	-- Resolver failures (timeout, SERVFAIL...) are not negative answers: do not cache them, retry next time
+	-- Resolver failures (timeout, SERVFAIL...) are not negative answers: never cache them as one, remember them briefly
 	if not answers then
-		logger:log(WARN, "error while doing reverse DNS query for " .. ip .. " : " .. err)
+		if remember_dns_failure("rdns_" .. ip, err) then
+			logger:log(WARN, "error while doing reverse DNS query for " .. ip .. " : " .. err)
+		end
 		return false, err
 	end
 	if answers.errcode then
 		ret_err = answers.errstr or tostring(answers.errcode)
 		if answers.errcode ~= 3 then
-			logger:log(WARN, "error while doing reverse DNS query for " .. ip .. " : " .. ret_err)
+			if remember_dns_failure("rdns_" .. ip, ret_err) then
+				logger:log(WARN, "error while doing reverse DNS query for " .. ip .. " : " .. ret_err)
+			end
 			return false, ret_err
 		end
 	end
@@ -917,6 +1019,9 @@ utils.get_rdns = function(ip, ctx, pool)
 	return ptrs, ret_err
 end
 
+-- Returns the IPs of fqdn and a message. When the lookup failed, returns false, the error, and a third value that is
+-- true when the failure was remembered. A partial answer (one record type failed, another answered) is returned as a
+-- success with a fourth value : the set of failed types ("A", "AAAA").
 utils.get_ips = function(fqdn, ipv6, ctx, pool, force_ipv6)
 	-- By default perform ipv6 lookups (only if USE_IPV6=yes)
 	if ipv6 == nil then
@@ -941,9 +1046,20 @@ utils.get_ips = function(fqdn, ipv6, ctx, pool, force_ipv6)
 	elseif value then
 		return decode(value), "success"
 	end
+	-- A failed or partial lookup is remembered for a short time : no query, same result
+	local failure = get_dns_failure(cache_key)
+	if failure then
+		return false, failure, true
+	end
+	local partial = get_dns_failure("partial_" .. cache_key)
+	if partial then
+		partial = decode(partial)
+		return partial.ips, partial.err, true, partial.failed
+	end
 	-- Get resolvers
 	local resolvers, err = utils.get_resolvers()
 	if not resolvers then
+		remember_dns_failure(cache_key, err)
 		return false, err
 	end
 	-- Instantiante resolver
@@ -953,6 +1069,7 @@ utils.get_ips = function(fqdn, ipv6, ctx, pool, force_ipv6)
 		timeout = 1000,
 	}
 	if not res then
+		remember_dns_failure(cache_key, err)
 		return false, err
 	end
 	-- Get query types : AAAA and A if using IPv6 / only A if not using IPv6
@@ -965,6 +1082,9 @@ utils.get_ips = function(fqdn, ipv6, ctx, pool, force_ipv6)
 	local res_answers = {}
 	local res_errors = {}
 	local ans_errors = {}
+	local failed = {}
+	-- Logged only by the call that records the failure (see remember_dns_failure and remember_dns_partial)
+	local error_lines = {}
 	local has_answer = false
 	local answers
 	for _, qtype in ipairs(qtypes) do
@@ -973,6 +1093,7 @@ utils.get_ips = function(fqdn, ipv6, ctx, pool, force_ipv6)
 		local qtype_str = qtype == res.TYPE_AAAA and "AAAA" or "A"
 		if not answers then
 			res_errors[qtype_str] = err
+			failed[qtype_str] = true
 		else
 			if answers.errcode then
 				ans_errors[qtype_str] = answers.errstr
@@ -980,8 +1101,9 @@ utils.get_ips = function(fqdn, ipv6, ctx, pool, force_ipv6)
 					has_answer = true
 				else
 					ans_errors[qtype_str] = answers.errstr or tostring(answers.errcode)
-					logger:log(
-						ERR,
+					failed[qtype_str] = true
+					table.insert(
+						error_lines,
 						"error while doing " .. qtype_str .. " DNS query for " .. fqdn .. " : " .. ans_errors[qtype_str]
 					)
 				end
@@ -992,11 +1114,20 @@ utils.get_ips = function(fqdn, ipv6, ctx, pool, force_ipv6)
 		end
 	end
 	for qtype, error in pairs(res_errors) do
-		logger:log(ERR, "error while doing " .. qtype .. " DNS query for " .. fqdn .. " : " .. error)
+		table.insert(error_lines, "error while doing " .. qtype .. " DNS query for " .. fqdn .. " : " .. error)
 	end
-	-- Resolver failures are not negative DNS answers and must be retried.
+	local function log_errors()
+		for _, line in ipairs(error_lines) do
+			logger:log(ERR, line)
+		end
+	end
+	local message = encode(res_errors) .. " " .. encode(ans_errors)
+	-- Resolver failures are not negative DNS answers : never cache them as one, remember them briefly.
 	if not has_answer then
-		return false, encode(res_errors) .. " " .. encode(ans_errors)
+		if remember_dns_failure(cache_key, message) then
+			log_errors()
+		end
+		return false, message
 	end
 	-- Extract all IPs
 	local ips = {}
@@ -1008,12 +1139,19 @@ utils.get_ips = function(fqdn, ipv6, ctx, pool, force_ipv6)
 			end
 		end
 	end
+	-- A partial answer is kept for the failure time only, and never in the cachestore (see remember_dns_partial)
+	if next(failed) then
+		if remember_dns_partial(cache_key, ips, message, failed) then
+			log_errors()
+		end
+		return ips, message, nil, failed
+	end
 	-- Save to cache
 	ok, err = cachestore:set(cache_key, encode(ips), 3600)
 	if not ok then
 		logger:log(ERR, "can't set dns into cachestore : " .. err)
 	end
-	return ips, encode(res_errors) .. " " .. encode(ans_errors)
+	return ips, message, nil, nil
 end
 
 -- Forward-confirmed reverse DNS (FCrDNS) suffix check.
@@ -1022,17 +1160,20 @@ end
 -- only when a suffix match is forward-confirmed; returns nil otherwise.
 -- Fail-closed: resolver errors are logged and return nil. Empty/non-matching forward results
 -- cannot confirm the suffix and are logged as a possible spoof when a plugin logger is supplied.
+-- When no suffix is confirmed and a forward lookup failed (including the record type of the client's own family),
+-- the third value is true : the check is incomplete and the caller must not cache the negative verdict.
 utils.rdns_forward_confirmed = function(rdns_list, suffix_list, ctx, remote_addr, plugin_logger)
 	if not rdns_list or not suffix_list then
 		return nil
 	end
 	remote_addr = ip_key(remote_addr)
 	local log_logger = plugin_logger or logger
+	local forward_failed = false
 	for _, rdns in ipairs(rdns_list) do
 		for _, suffix in ipairs(suffix_list) do
 			if rdns:sub(-#suffix) == suffix then
 				local force_ipv6 = remote_addr:find(":", 1, true) ~= nil
-				local ip_list, err = utils.get_ips(rdns, nil, ctx, true, force_ipv6)
+				local ip_list, err, remembered, failed = utils.get_ips(rdns, nil, ctx, true, force_ipv6)
 				if ip_list then
 					local matcher, matcher_err = ipmatcher_new(ip_list)
 					if not matcher then
@@ -1045,16 +1186,20 @@ utils.rdns_forward_confirmed = function(rdns_list, suffix_list, ctx, remote_addr
 							return suffix, rdns
 						end
 					end
-					if plugin_logger then
+					if failed and failed[force_ipv6 and "AAAA" or "A"] then
+						-- No address of the client's family : this proves nothing, it is not a spoof
+						forward_failed = true
+					elseif plugin_logger then
 						plugin_logger:log(WARN, "IP " .. remote_addr .. " may spoof reverse DNS " .. rdns)
 					end
 				else
-					log_logger:log(ERR, "error while getting rdns (forward check) : " .. err)
+					forward_failed = true
+					log_logger:log(remembered and INFO or ERR, "error while getting rdns (forward check) : " .. err)
 				end
 			end
 		end
 	end
-	return nil
+	return nil, nil, forward_failed
 end
 
 utils.get_country = function(ip)
@@ -1189,8 +1334,14 @@ utils.get_session = function(ctx)
 					session:clear_request_cookie()
 					local ok
 					ok, err = session:destroy()
+					-- The cookie is cleared and the session closed even when the revocation write fails
+					-- (lua-resty-session 4.5.0 returns that error, 4.3.0 swallowed it): carry on with a new session.
 					if not ok then
-						return nil, err
+						if err and err:find("unable to mark session revoked", 1, true) then
+							logger:log(WARN, "can't revoke the destroyed session : " .. err)
+						else
+							return nil, err
+						end
 					end
 					return utils.get_session(ctx)
 				end
@@ -1629,48 +1780,53 @@ local function add_ban(ip, reason, ttl, service, country, ban_scope, reason_data
 
 	local ban_key, record, effective_ttl = ban_record(ip, reason, ttl, service, country, ban_scope, reason_data)
 
-	-- Set on local datastore
 	local ban_data = encode(record)
+	local use_redis, setting_err = utils.get_variable("USE_REDIS", false)
 
 	local lock_token = acquire_ban_lock(ip, "write")
 	if not lock_token then
 		return false, BAN_LOCK_UNAVAILABLE
 	end
-	local ok, err = datastore:set_with_retries(ban_key, ban_data, effective_ttl)
-	if not ok then
-		release_ban_lock(ip, lock_token)
-		return false, "datastore:set_with_retries() error : " .. err
+	local primary_ok, primary_err = datastore:set_with_retries(ban_key, ban_data, effective_ttl)
+	local write_error
+	if not primary_ok then
+		write_error = "datastore:set_with_retries() error : " .. tostring(primary_err)
+		if use_redis ~= "yes" then
+			release_ban_lock(ip, lock_token)
+			return false, write_error
+		end
+		-- Other nodes still need the ban. Report the local failure even if Redis accepts it.
+		logger:log(WARN, write_error)
 	end
 
-	-- Also write to the other subsystem's datastore (e.g., stream when called from HTTP).
-	-- This ensures bans are immediately visible in both HTTP and stream contexts without
-	-- waiting for a Redis cache refresh cycle.
+	-- The other subsystem's copy is best effort when its datastore is visible.
 	if other_datastore then
 		local ok2, err2 = other_datastore:set_with_retries(ban_key, ban_data, effective_ttl)
 		if not ok2 then
-			logger:log(WARN, "other datastore set_with_retries() error: " .. err2)
+			local warning = "other datastore set_with_retries() error: " .. tostring(err2)
+			logger:log(WARN, warning)
+			write_error = write_error or warning
 		end
 	end
 
 	release_ban_lock(ip, lock_token)
 
 	-- Set on redis
-	local use_redis, err = utils.get_variable("USE_REDIS", false)
 	if not use_redis then
-		return nil, "can't get USE_REDIS variable : " .. err
+		return nil, "can't get USE_REDIS variable : " .. setting_err
 	elseif use_redis ~= "yes" then
 		return true, "success"
 	end
 
-	-- Connect
+	local error_prefix = write_error and write_error .. ". " or ""
 	local clusterstore = require "bunkerweb.clusterstore":new()
-	ok, err = clusterstore:connect()
+	local ok, err = clusterstore:connect()
 	if not ok then
 		-- The configuration refuses Redis, so the local ban above is the whole ban.
 		if clusterstore.config_error then
-			return true, "success"
+			return primary_ok, write_error or "success"
 		end
-		return false, "can't connect to redis server : " .. err
+		return false, error_prefix .. "can't connect to redis server : " .. err
 	end
 
 	-- For Redis, set without expiration if permanent, otherwise with EX and ttl
@@ -1680,12 +1836,11 @@ local function add_ban(ip, reason, ttl, service, country, ban_scope, reason_data
 		ok, err = clusterstore:call("set", rediskeys.ban(ban_key, rediskeys.cluster_mode()), ban_data, "EX", ttl)
 	end
 
-	if not ok then
-		clusterstore:close()
-		return false, "redis SET failed : " .. err
-	end
 	clusterstore:close()
-	return true, "success"
+	if not ok then
+		return false, error_prefix .. "redis SET failed : " .. err, false
+	end
+	return primary_ok, write_error and error_prefix .. "Ban published to Redis" or "success", ok == "OK" or ok == true
 end
 
 -- KEYS[1] ban key ; ARGV[1] the exact value one if_absent call wrote. The value carries that call's random id, so the
@@ -1822,18 +1977,18 @@ end
 
 -- opts.if_absent writes the ban only when no ban of that address and scope exists in either store and returns
 -- "added" | "exists" | "error" (see add_ban_if_absent). Without it, the write still overwrites; only its local writes
--- take the per-IP lock.
+-- take the per-IP lock. The third result reports Redis SET acknowledgement, or nil if no ordinary SET was attempted.
 utils.add_ban = function(ip, reason, ttl, service, country, ban_scope, reason_data, opts)
 	ip = ip_key(ip)
 	bump_markers(ip)
-	local ok, msg
+	local ok, msg, published
 	if opts and opts.if_absent then
 		ok, msg = add_ban_if_absent(ip, reason, ttl, service, country, ban_scope, reason_data)
 	else
-		ok, msg = add_ban(ip, reason, ttl, service, country, ban_scope, reason_data)
+		ok, msg, published = add_ban(ip, reason, ttl, service, country, ban_scope, reason_data)
 	end
 	bump_markers(ip)
-	return ok, msg
+	return ok, msg, published
 end
 
 -- Capability flag for plugins: add_ban accepts opts.if_absent
@@ -1943,6 +2098,36 @@ local function remove_ban(ip, service, ban_scope)
 		end
 	end
 
+	-- Redis keys this unban names. The pending records of its scope join them below, so a retry of the same unban
+	-- deletes what the failed one could not; a global unban also takes the records of every service scope. A
+	-- service-scoped unban never touches another scope's records: a ban renewed since that scope failed is not its to
+	-- delete. A retry of the same scope does delete a renewed ban: the request still means "remove this ban".
+	local use_redis, err = utils.get_variable("USE_REDIS", false)
+	local redis_keys = {}
+	local pending_key
+	local scope = (ban_scope == "service" and service) and ("service_" .. service) or "global"
+	if use_redis == "yes" then
+		local cluster = rediskeys.cluster_mode()
+		pending_key = PENDING_UNBAN_PREFIX .. ip
+		for _, key in ipairs(keys_to_delete) do
+			redis_keys[#redis_keys + 1] = rediskeys.ban(key, cluster)
+		end
+		-- Bad Behavior's Redis counters. A global unban names the services from the swept ban keys and
+		-- local counters: increase() always writes the local counter, so a service still under the
+		-- threshold, with no ban key, is named too.
+		if ban_scope == "service" and service then
+			redis_keys[#redis_keys + 1] = rediskeys.badbehavior(ip, service, cluster)
+		else
+			redis_keys[#redis_keys + 1] = rediskeys.badbehavior(ip, nil, cluster)
+			for _, name in ipairs(counter_services) do
+				redis_keys[#redis_keys + 1] = rediskeys.badbehavior(ip, name, cluster)
+			end
+		end
+	end
+
+	-- The pending entry is read and written under the per-IP lock. Every record this call adds or re-adds takes a
+	-- new generation, its first lock token (unique per call); the acknowledgement below removes a record only if the
+	-- generation it read is still the current one, so an unban that re-added the key meanwhile keeps its record.
 	local lock_token = acquire_ban_lock(ip, "write")
 	if not lock_token then
 		return false, BAN_LOCK_UNAVAILABLE
@@ -1953,35 +2138,98 @@ local function remove_ban(ip, service, ban_scope)
 			other_datastore:delete(key)
 		end
 	end
+	local read_gens = {}
+	if pending_key then
+		-- The local keys that named the Redis ones are gone: keep them until Redis acknowledges, as a retry could
+		-- not find them again. Shared by every worker, so the retry may land on another one.
+		local own = {}
+		for _, key in ipairs(redis_keys) do
+			own[key] = true
+		end
+		local records = {}
+		local to_delete = {}
+		local queued = {}
+		for _, record in ipairs(parse_pending(datastore:get(pending_key))) do
+			if record.scope ~= scope and scope ~= "global" then
+				-- another scope's record: kept as it is, retried by its own scope or a global unban
+				records[#records + 1] = record
+			else
+				if not queued[record.key] then
+					queued[record.key] = true
+					to_delete[#to_delete + 1] = record.key
+				end
+				if record.scope == scope and own[record.key] then
+					-- re-added by this call: same place, new generation
+					record.gen = lock_token
+					own[record.key] = nil
+				end
+				read_gens[record.scope .. "\t" .. record.key] = record.gen
+				records[#records + 1] = record
+			end
+		end
+		for _, key in ipairs(redis_keys) do
+			if own[key] then
+				own[key] = nil
+				read_gens[scope .. "\t" .. key] = lock_token
+				records[#records + 1] = { gen = lock_token, scope = scope, key = key }
+				if not queued[key] then
+					queued[key] = true
+					to_delete[#to_delete + 1] = key
+				end
+			end
+		end
+		redis_keys = to_delete
+		local ok_set, set_err = store_pending(datastore, pending_key, records)
+		if not ok_set then
+			logger:log(ERR, "can't keep the redis keys of the unban of " .. ip .. " for a retry: " .. tostring(set_err))
+		end
+	end
 	release_ban_lock(ip, lock_token)
 
-	-- Now delete from Redis (best-effort — local unbans already applied above)
-	local use_redis, err = utils.get_variable("USE_REDIS", false)
+	-- Now delete from Redis. The local unban is already applied, but a Redis failure is reported: the ban would
+	-- come back on every instance within seconds, and a "success" would stop the operator from retrying.
 	if not use_redis then
 		return nil, "can't get USE_REDIS variable : " .. err
 	end
-	if use_redis == "yes" then
+	if pending_key then
+		local acknowledged = {}
+		local redis_failure
 		local clusterstore = require "bunkerweb.clusterstore":new()
 		local ok, connect_err = clusterstore:connect()
 		if not ok then
-			logger:log(ERR, "can't connect to redis for unban: " .. connect_err)
+			redis_failure = "can't connect to redis for unban: " .. tostring(connect_err)
 		else
-			local cluster = rediskeys.cluster_mode()
-			for _, key in ipairs(keys_to_delete) do
-				clusterstore:call("del", rediskeys.ban(key, cluster))
-			end
-			-- Bad Behavior's Redis counters. A global unban names the services from the swept ban keys and
-			-- local counters: increase() always writes the local counter, so a service still under the
-			-- threshold, with no ban key, is named too.
-			if ban_scope == "service" and service then
-				clusterstore:call("del", rediskeys.badbehavior(ip, service, cluster))
-			else
-				clusterstore:call("del", rediskeys.badbehavior(ip, nil, cluster))
-				for _, name in ipairs(counter_services) do
-					clusterstore:call("del", rediskeys.badbehavior(ip, name, cluster))
+			for _, key in ipairs(redis_keys) do
+				local res, del_err = clusterstore:call("del", key)
+				if res then
+					acknowledged[key] = true
+				else
+					redis_failure = redis_failure or ("can't delete " .. key .. " from redis: " .. tostring(del_err))
 				end
 			end
 			clusterstore:close()
+		end
+
+		if next(acknowledged) then
+			-- Drop only the records Redis acknowledged at the generation this call read. A lock timeout leaves the
+			-- acknowledged records pending, which a later retry deletes again, harmlessly.
+			lock_token = acquire_ban_lock(ip, "write")
+			if lock_token then
+				local remaining = {}
+				for _, record in ipairs(parse_pending(datastore:get(pending_key))) do
+					if
+						not (acknowledged[record.key] and read_gens[record.scope .. "\t" .. record.key] == record.gen)
+					then
+						remaining[#remaining + 1] = record
+					end
+				end
+				store_pending(datastore, pending_key, remaining)
+				release_ban_lock(ip, lock_token)
+			end
+		end
+		if redis_failure then
+			logger:log(ERR, redis_failure)
+			return false, redis_failure
 		end
 	end
 

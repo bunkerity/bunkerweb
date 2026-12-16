@@ -115,3 +115,16 @@ def test_ignore_user_agent_keeps_whole_line(url_server, tmp_path, monkeypatch):
     cache = Cache(tmp_path / "cache")
     assert run_job("blacklist", "", cache, monkeypatch, BLACKLIST_IGNORE_USER_AGENT_URLS=url_server.http("/ua")) == 1
     assert cache.data["lists.example", "IGNORE_USER_AGENT.list"] == b"(?:\\b)Mozilla/5.0 Example Bot(?:\\b)\n"
+
+
+@pytest.mark.parametrize("plugin", ("greylist", "whitelist"))
+def test_a_changed_list_with_a_failing_url_still_asks_for_a_reload(plugin, url_server, tmp_path, monkeypatch):
+    """The failed URL must not mask the changed list: exit 3 is "reload and failed", exit 2 would leave removed entries active."""
+    url_server.routes["/good"] = (200, b"192.0.2.1\n", {})
+    url_server.routes["/bad"] = (503, b"error", {})
+    cache = Cache(tmp_path / "cache")
+    urls = f"{url_server.http('/good')} {url_server.http('/bad')}"
+    assert run_job(plugin, urls, cache, monkeypatch) == 3
+    assert cache.data["lists.example", "IP.list"] == b"192.0.2.1\n"
+    # nothing changed any more: the failure alone is exit 2
+    assert run_job(plugin, urls, cache, monkeypatch) == 2

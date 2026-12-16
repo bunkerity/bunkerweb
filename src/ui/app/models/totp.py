@@ -63,7 +63,7 @@ class Totp:
             return self._totp.verify(token, totp_secret, window=3)
         except (MalformedTokenError, TokenError):
             return None
-        except (ValueError, TypeError) as e:
+        except (ValueError, TypeError, KeyError) as e:  # KeyError: the secret was encrypted under a key tag the current keys lack
             # A wrong code is routine; an unreadable stored secret is not, and the user only sees "invalid token".
             LOGGER.error(f"Stored TOTP secret is unusable ({type(e).__name__}), the code cannot be checked")
             return None

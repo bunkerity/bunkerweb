@@ -251,8 +251,8 @@ function blacklist:access()
 			if ok == nil then
 				self.logger:log(ERR, "error while checking if " .. k .. " is blacklisted : " .. blacklisted)
 			else
-				-- A negative verdict taken without the rDNS check (resolver error) is not cached: the next request retries it
-				if blacklisted ~= "ok" or not incomplete then
+				-- A verdict taken without the complete rDNS check (resolver error) is not cached: the next request retries it
+				if not incomplete then
 					-- luacheck: ignore 421
 					local ok, err = self:add_to_cache(self:kind_to_ele(k), blacklisted)
 					if not ok then
@@ -353,29 +353,31 @@ function blacklist:is_blacklisted_ip()
 	if check_rdns then
 		-- Get rDNS
 		-- luacheck: ignore 421
-		local rdns_list, err = get_rdns(self.ctx.bw.remote_addr, self.ctx, true)
+		local rdns_list, err, remembered = get_rdns(self.ctx.bw.remote_addr, self.ctx, true)
 		if rdns_list then
 			-- Check if rDNS is in ignore list (forward-confirmed before honoring the bypass, fail-closed)
-			local ignore = rdns_forward_confirmed(
+			local ignore_suffix, _, forward_failed = rdns_forward_confirmed(
 				rdns_list,
 				self.lists["IGNORE_RDNS"],
 				self.ctx,
 				self.ctx.bw.remote_addr,
 				self.logger
-			) ~= nil
+			)
 			-- Check if rDNS is in blacklist
-			if not ignore then
+			if ignore_suffix == nil then
 				for _, rdns in ipairs(rdns_list) do
 					for _, suffix in ipairs(self.lists["RDNS"]) do
 						if rdns:sub(-#suffix) == suffix then
-							return true, "rDNS " .. suffix
+							-- Still denied when the ignore could not be confirmed, but the verdict is incomplete : not cached
+							return true, "rDNS " .. suffix, forward_failed
 						end
 					end
 				end
 			end
 		else
 			rdns_failed = true
-			self.logger:log(ERR, "error while getting rdns : " .. err)
+			-- A failure remembered from an earlier request is not logged as an error again
+			self.logger:log(remembered and INFO or ERR, "error while getting rdns : " .. err)
 		end
 	end
 

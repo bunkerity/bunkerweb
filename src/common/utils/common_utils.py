@@ -49,15 +49,19 @@ _DURATION_UNITS_MS = {"ms": 1, "s": 1000, "m": 60000, "h": 3600000, "d": 8640000
 # Plugins feature-detect the job-cache restriction with `try: from common_utils import SENSITIVE_JOB_CACHE_SUPPORTED`.
 # Published only while both the API and the UI enforce it.
 SENSITIVE_JOB_CACHE_SUPPORTED: bool = True
-# Core entries that hold keys or credentials under names that cannot be renamed (readers and restore paths depend on
-# them), keyed by (plugin id, job name). Plugin-scoped on purpose: `key.pem` is public material for other plugins.
+_SENSITIVE_LETSENCRYPT_JOB_CACHE_RX = re_compile(r"credentials_[0-9a-f]{12}\.[a-z]+|folder:/var/cache/bunkerweb/letsencrypt/etc\.tgz")
+# Entries that hold keys or credentials under names that cannot be renamed (readers and restore paths depend on them),
+# keyed by (plugin id, job name). Core plugins, plus PRO plugins whose released versions predate the `.secret` naming.
+# Plugin-scoped on purpose: `key.pem` is public material for other plugins.
 _SENSITIVE_CORE_JOB_CACHE_RX = {
     ("customcert", "custom-cert"): re_compile(r"key\.pem"),
     ("selfsigned", "self-signed"): re_compile(r"key\.pem"),
     ("misc", "default-server-cert"): re_compile(r"default-server-cert\.key"),
     ("jobs", "api-server-cert"): re_compile(r"api-server-cert\.key"),
-    ("letsencrypt", "certbot-new"): re_compile(r"credentials_[0-9a-f]{12}\.[a-z]+|folder:/var/cache/bunkerweb/letsencrypt/etc\.tgz"),
-    ("letsencrypt", "certbot-renew"): re_compile(r"folder:/var/cache/bunkerweb/letsencrypt/etc\.tgz"),
+    # certbot-new.py caches its DNS credential files under the job name `certbot-renew` (its Job is built from
+    # `__file__.replace("new", "renew")`), so both names share one pattern and cannot drift apart.
+    ("letsencrypt", "certbot-new"): _SENSITIVE_LETSENCRYPT_JOB_CACHE_RX,
+    ("letsencrypt", "certbot-renew"): _SENSITIVE_LETSENCRYPT_JOB_CACHE_RX,
     ("crowdsec", "crowdsec-conf"): re_compile(r"crowdsec\.conf"),
     # Archive of config, custom configs and the whole job cache (every key above included). Every name of the job, not only
     # today's `folder:/var/tmp/bunkerweb/failover.tgz`, so a changed FAILOVER_PATH cannot reopen it.
@@ -65,6 +69,14 @@ _SENSITIVE_CORE_JOB_CACHE_RX = {
     # Upstream mTLS client key, stored under the bare name (the service is a separate column). The CA, certificate and CRL are public.
     ("reverseproxy", "trusted-cert"): re_compile(r"client-key\.pem"),
     ("grpc", "grpc-trusted-cert"): re_compile(r"client-key\.pem"),
+    # The BunkerNet instance ID authenticates this instance to the BunkerNet API
+    ("bunkernet", "bunkernet-register"): re_compile(r"instance\.id"),
+    # PRO acme: both jobs cache /var/cache/bunkerweb/acme/etc (account keys, private keys, DNS credentials) under the job
+    # name `acme-renew` (acme-new.py builds its Job from `__file__.replace("new", "renew")`); `acme-new` covers drift.
+    ("acme", "acme-renew"): re_compile(r"folder:/var/cache/bunkerweb/acme/etc\.tgz"),
+    ("acme", "acme-new"): re_compile(r"folder:/var/cache/bunkerweb/acme/etc\.tgz"),
+    # PRO prometheus_exporter: certificate chain plus private key of the exporter's TLS endpoint
+    ("prometheus_exporter", "prometheus-exporter-cert"): re_compile(r"pair\.pem"),
 }
 
 

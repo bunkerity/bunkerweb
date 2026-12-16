@@ -20,9 +20,9 @@ Le plugin BunkerNet permet le partage collectif de renseignements sur les menace
 Suivez ces étapes pour configurer et utiliser la fonctionnalité BunkerNet :
 
 1. **Activer la fonctionnalité :** La fonctionnalité BunkerNet est activée par défaut. Si nécessaire, vous pouvez la contrôler avec le paramètre `USE_BUNKERNET`.
-2. **Enregistrement initial :** Au premier démarrage, votre instance s'enregistre automatiquement auprès de l'API BunkerNet et reçoit un identifiant unique.
+2. **Enregistrement initial :** Au premier démarrage, BunkerWeb demande un identifiant d’instance. En cas d’échec, il réessaie après 1, 2, 4, 8 et 16 heures, puis toutes les 24 heures. Avec HTTP 429 ou 403, la tâche peut se terminer avec succès alors que l’enregistrement reste en attente. Le planificateur conserve l’échéance dans le cache de la tâche BunkerNet (`register.retry`) et journalise le délai restant aux exécutions suivantes.
 3. **Mises à jour automatiques :** Votre instance télécharge automatiquement la dernière base de menaces selon une planification régulière.
-4. **Signalement automatique :** Lorsque votre instance bloque une adresse IP malveillante, elle contribue automatiquement ces données à la communauté.
+4. **Signalement automatique :** La tâche horaire envoie les signalements par lots de 100, du plus ancien au plus récent. Si la file existe depuis plus de 24 heures, un lot plus petit peut partir. Une erreur de transport ou une réponse HTTP 403 ou 429 reporte l’envoi du lot. Le planificateur conserve au plus les 10 000 signalements en attente les plus récents.
 5. **Surveiller la protection :** Consultez l'[interface web](web-ui.md) pour voir les statistiques des menaces bloquées grâce aux renseignements BunkerNet.
 
 ### Paramètres de configuration

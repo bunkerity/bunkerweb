@@ -38,7 +38,7 @@ Follow these steps to configure and use the Pro features:
     The specific Pro features available may evolve over time as new capabilities are added. The Pro plugin automatically handles the installation and configuration of all available features.
 
 !!! warning "Network Requirements"
-    The Pro plugin requires outbound internet access to connect to the BunkerWeb API for license verification and to download premium plugins. Ensure your firewall allows connections to `api.bunkerweb.io` on port 443 (HTTPS).
+    The Pro plugin requires outbound internet access to connect to the BunkerWeb API for license verification and to download premium plugins. Ensure your firewall allows connections to `api.bunkerweb.io` on port 443 (HTTPS). For preview plugins, the scheduler also needs HTTPS access to `assets.bunkerity.com` to download the versioned preview archive.
 
 ### Frequently Asked Questions
 

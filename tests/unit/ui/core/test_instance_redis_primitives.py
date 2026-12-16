@@ -34,6 +34,20 @@ class TestDecodeReport:
     def test_accepted(self, raw):
         assert InstancesUtils._decode_redis_report(raw) == json.loads(raw)
 
+    def test_latin1_bytes_are_replaced_not_dropped(self):
+        raw = b'{"id": "a", "date": 5, "data": {"matched_vars": ["conserv\xe9s"]}}'
+        assert InstancesUtils._decode_redis_report(raw)["data"]["matched_vars"] == ["conserv�s"]
+
+    def test_valid_utf8_is_kept_as_is(self):
+        raw = '{"id": "a", "data": {"v": "conservés ☃"}}'.encode()
+        assert InstancesUtils._decode_redis_report(raw) == {"id": "a", "data": {"v": "conservés ☃"}}
+
+    def test_truncated_sequence_cannot_swallow_the_closing_quote(self):
+        assert InstancesUtils._decode_redis_report(b'{"id": "a", "v": "x\xc3", "w": "<b>"}') == {"id": "a", "v": "x�", "w": "<b>"}
+
+    def test_invalid_bytes_outside_a_string_are_still_rejected(self):
+        assert InstancesUtils._decode_redis_report(b'{"id": \xe9"a"}') is None
+
     def test_decode_text(self):
         assert InstancesUtils._decode_redis_text(b"abc\xc3\xa9") == "abc\u00e9"
         assert InstancesUtils._decode_redis_text(b"\xff") == "�"

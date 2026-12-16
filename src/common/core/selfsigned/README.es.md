@@ -3,7 +3,7 @@ El complemento de Certificado Autofirmado genera y gestiona automáticamente cer
 **Cómo funciona:**
 
 1.  Cuando está habilitado, BunkerWeb genera automáticamente un certificado SSL/TLS autofirmado para sus dominios configurados.
-2.  El certificado incluye todos los nombres de servidor definidos en su configuración, lo que garantiza una validación SSL adecuada para cada dominio.
+2.  BunkerWeb presenta el mismo certificado para todos los nombres del servicio. El sujeto se toma de `SELF_SIGNED_SSL_SUBJ`. Los alias no se añaden como nombres DNS alternativos del sujeto (SAN). Si los clientes validan varios nombres, proporcione un certificado cuyos SAN los cubran.
 3.  Los certificados se almacenan de forma segura y se utilizan para cifrar todo el tráfico HTTPS a sus sitios web.
 4.  El certificado se renueva automáticamente antes de su vencimiento, lo que garantiza la disponibilidad continua de HTTPS.
 

@@ -287,24 +287,24 @@ end
 
 function whitelist:kind_to_ele(kind)
 	if kind == "IP" then
-		return "ip" .. self.ctx.bw.remote_addr
+		return "ip/" .. self.ctx.bw.remote_addr
 	elseif kind == "UA" then
-		return "ua" .. self.ctx.bw.http_user_agent
+		return "ua/" .. self.ctx.bw.http_user_agent
 	elseif kind == "URI" then
-		return "uri" .. self.ctx.bw.uri
+		return "uri/" .. self.ctx.bw.uri
 	end
 end
 
 function whitelist:check_cache()
 	-- Check the caches
 	local checks = {
-		["IP"] = "ip" .. self.ctx.bw.remote_addr,
+		["IP"] = "ip/" .. self.ctx.bw.remote_addr,
 	}
 	if self.ctx.bw.http_user_agent then
-		checks["UA"] = "ua" .. self.ctx.bw.http_user_agent
+		checks["UA"] = "ua/" .. self.ctx.bw.http_user_agent
 	end
 	if self.ctx.bw.uri then
-		checks["URI"] = "uri" .. self.ctx.bw.uri
+		checks["URI"] = "uri/" .. self.ctx.bw.uri
 	end
 	local already_cached = {}
 	for k, _ in pairs(checks) do
@@ -330,7 +330,7 @@ function whitelist:check_cache()
 end
 
 function whitelist:is_in_cache(ele)
-	local ok, data = self.cachestore_local:get("plugin_whitelist_" .. self.ctx.bw.server_name .. ele)
+	local ok, data = self.cachestore_local:get("plugin_whitelist:" .. self.ctx.bw.server_name .. "/" .. ele)
 	if not ok then
 		return false, data
 	end
@@ -338,7 +338,8 @@ function whitelist:is_in_cache(ele)
 end
 
 function whitelist:add_to_cache(ele, value)
-	local ok, err = self.cachestore_local:set("plugin_whitelist_" .. self.ctx.bw.server_name .. ele, value, 86400)
+	local ok, err =
+		self.cachestore_local:set("plugin_whitelist:" .. self.ctx.bw.server_name .. "/" .. ele, value, 86400)
 	if not ok then
 		return false, err
 	end
@@ -379,17 +380,20 @@ function whitelist:is_whitelisted_ip(skip_rdns)
 	if check_rdns then
 		-- Get rDNS
 		-- luacheck: ignore 421
-		local rdns_list, err = get_rdns(self.ctx.bw.remote_addr, self.ctx, true)
+		local rdns_list, err, remembered = get_rdns(self.ctx.bw.remote_addr, self.ctx, true)
 		-- Check if rDNS is in whitelist
 		if rdns_list then
-			local rdns_suffix =
+			local rdns_suffix, _, forward_failed =
 				rdns_forward_confirmed(rdns_list, self.lists["RDNS"], self.ctx, self.ctx.bw.remote_addr, self.logger)
 			if rdns_suffix then
 				return true, "rDNS " .. rdns_suffix
 			end
+			-- A failed forward lookup leaves the rDNS check incomplete, like a failed rDNS lookup
+			rdns_failed = forward_failed
 		else
 			rdns_failed = true
-			self.logger:log(ERR, "error while getting rdns : " .. err)
+			-- A failure remembered from an earlier request is not logged as an error again
+			self.logger:log(remembered and INFO or ERR, "error while getting rdns : " .. err)
 		end
 	end
 

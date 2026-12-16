@@ -7,7 +7,7 @@ El complemento de IP Real asegura que BunkerWeb identifique correctamente la dir
 3.  La IP original del cliente se extrae del encabezado especificado (`REAL_IP_HEADER`) y se utiliza para todas las evaluaciones de seguridad y el registro.
 4.  Para las cadenas de IP recursivas, BunkerWeb puede rastrear a través de múltiples saltos de proxy para determinar la IP del cliente de origen.
 5.  Además, se puede habilitar el soporte para el [protocolo PROXY](https://netnut.io/what-is-proxy-protocol-and-how-does-it-work/) para recibir las IP de los clientes directamente de proxies compatibles como [HAProxy](https://www.haproxy.org/).
-6.  Las listas de IP de proxies de confianza se pueden descargar y actualizar automáticamente desde fuentes externas a través de URL.
+6.  El planificador comprueba cada hora las URL de los proxies de confianza. Si la descarga falla o no contiene direcciones válidas, las últimas direcciones almacenadas para esa URL siguen siendo de confianza. Para retirar esa confianza, cambie o elimine la fuente configurada.
 
 ### Cómo usar
 

@@ -46,6 +46,34 @@ jobs:
           python-version: "3.13"
       - name: Install doc dependencies
         run: pip install --no-cache-dir --require-hashes -r docs/requirements.txt && sudo apt update && sudo apt install -y libcairo2-dev libfreetype6-dev libffi-dev libjpeg-dev libpng-dev libz-dev pngquant
+      - name: Prune old documentation versions
+        if: inputs.VERSION != 'testing'
+        env:
+          GH_TOKEN: ${{ secrets.BUNKERBOT_TOKEN }}
+          VERSION: ${{ inputs.VERSION }}
+          KEEP_LAST: "5"
+        run: |
+          # GitHub Pages rejects a site over 1 GB, and every mike version is a full copy.
+          # Drop hidden pre-releases (except the one being deployed) and, per minor line, all but the
+          # newest KEEP_LAST patch releases, the one being deployed counting as one of them.
+          # A version aliased "latest" is never dropped.
+          git fetch --no-tags origin gh-pages
+          git show origin/gh-pages:versions.json > "$RUNNER_TEMP/versions.json"
+          mapfile -t old < <(jq -r --arg cur "$VERSION" --argjson keep "$KEEP_LAST" '
+            def isstable: (.properties.hidden // false) == false and (.version | test("^[0-9]+\\.[0-9]+\\.[0-9]+$"));
+            def haslatest: ((.aliases // []) | index("latest")) != null;
+            def ent: {v: .version, l: haslatest, m: (.version | split(".")[0:2] | join(".")), p: (.version | split(".")[2] | tonumber)};
+            (
+              [.[] | select((.properties.hidden // false) == true and .version != $cur and (haslatest | not)) | .version]
+              + ([.[] | select(isstable) | ent]
+                 + (if ($cur | test("^[0-9]+\\.[0-9]+\\.[0-9]+$")) and (any(.[]; .version == $cur) | not) then [{version: $cur} | ent] else [] end)
+                 | group_by(.m)
+                 | map(sort_by(.p) | reverse | [.[$keep:][] | select((.l | not) and .v != $cur) | .v])
+                 | add // [])
+            ) | .[]' "$RUNNER_TEMP/versions.json")
+          if [ "${#old[@]}" -gt 0 ]; then
+            mike delete --push "${old[@]}"
+          fi
       - name: Set up hidden documentation
         if: inputs.HIDDEN == true
         env:

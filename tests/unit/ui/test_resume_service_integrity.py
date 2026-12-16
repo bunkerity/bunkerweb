@@ -10,6 +10,7 @@ from app.models.config import Config
 def model(services):
     cfg = Config.__new__(Config)
     cfg._Config__api_client = Mock()
+    cfg._Config__db = Mock()
     cfg._Config__api_client.save_config.return_value = {}
     cfg.get_services = Mock(side_effect=lambda **kwargs: [dict(service) for service in services])
     cfg.get_plugins_settings = Mock(return_value={key: {"context": "multisite"} for key in ("SERVER_NAME", "IS_DRAFT", "USE_TEMPLATE", "VALUE")})

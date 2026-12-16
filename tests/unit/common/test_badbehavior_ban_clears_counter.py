@@ -7,11 +7,11 @@ the first offence after the expiry re-bans at once (``expiry_one_offence_is_not_
 also reaches a Stream service without Redis, whose counter lives in ``datastore_stream`` where the HTTP-side unban cannot go.
 
 Why the counter may go at ban time: once banned, ``log()`` returns early and the timer skips banned IPs before ``increase()``,
-so nothing reads the key again until the ban is lifted. Pending ``plugin_badbehavior_decr`` entries floor at 0 and delete on
-both paths, so they cannot resurrect it (pinned below, local and Redis).
+so nothing reads the key again until the ban is lifted. Pending ``plugin_badbehavior_decr`` entries must neither resurrect
+the old counter nor subtract from a later one (pinned below, local and Redis).
 
-The hazard this file pins: the delete must sit in the **success** branch of ``add_ban``. A delete on a failed ``add_ban``
-resets an attacker's progress on every failure, while the ban never sticks.
+Delete the counter on success or confirmed Redis publication, even if the primary local write failed.
+Deleting it when neither succeeded would reset an attacker's progress while the ban never sticks.
 
 Harness: pytest driving stand-alone Lua. The real ``badbehavior.lua``, ``middleclass.lua`` and ``rediskeys.lua`` run; the
 plugin base class, ``cjson``, ``bunkerweb.utils``, the metrics module, the datastore and the clusterstore are stubs. The
@@ -98,9 +98,41 @@ local datastore = {
     end,
 }
 
--- Clusterstore: records every call verbatim. `redis_counters` models the two eval scripts the
--- module sends: the INCR one raises the counter, the DECR one lowers it and deletes it at 0 or less.
-local redis_calls, redis_counters = {}, {}
+-- Run the actual EVAL bodies so a premature Redis ban is visible even if add_ban is never called.
+local redis_calls, redis_counters, redis_ttls = {}, {}, {}
+local redis_bans, redis_epochs, scripts = {}, {}, {}
+local function command(op, key, value, _, ttl)
+    if op == "INCR" or op == "DECR" then
+        redis_counters[key] = (redis_counters[key] or 0) + (op == "INCR" and 1 or -1)
+        return redis_counters[key]
+    elseif op == "EXPIRE" then
+        redis_ttls[key] = tonumber(value)
+    elseif op == "TTL" then
+        return redis_ttls[key] or -1
+    elseif op == "GET" then
+        return redis_counters[key] or redis_epochs[key] or false
+    elseif op == "DEL" then
+        redis_counters[key], redis_ttls[key] = nil, nil
+        if value then redis_epochs[value], redis_ttls[value] = nil, nil end
+    elseif op == "SET" and key:match("^bans_") then
+        redis_bans[key] = tonumber(ttl) or 0
+    elseif op == "SET" then
+        redis_epochs[key], redis_ttls[key] = value, assert(tonumber(ttl))
+    else
+        error("unexpected Redis command " .. op .. " " .. key)
+    end
+    return 1
+end
+local function eval(script, nkeys, ...)
+    if not scripts[script] then
+        scripts[script] = assert((loadstring or load)("local redis, KEYS, ARGV = ...\n" .. script))
+    end
+    local keys, argv = {}, {}
+    for i, v in ipairs({...}) do
+        if i <= nkeys then keys[i] = v else argv[i - nkeys] = tostring(v) end
+    end
+    return scripts[script]({call = command, pcall = command}, keys, argv)
+end
 local redis_connect_ok, redis_connect_calls = true, 0
 local redis_del_error = nil
 local redis_del_returns_zero = false
@@ -114,18 +146,12 @@ local clusterstore = {
         local arguments = { ... }
         redis_calls[#redis_calls + 1] = arguments
         if arguments[1] == "eval" then
-            local key = arguments[4]
-            if arguments[2]:find("DECR", 1, true) then
-                local value = (redis_counters[key] or 0) - 1
-                redis_counters[key] = value > 0 and value or nil
-                return value
-            end
-            redis_counters[key] = (redis_counters[key] or 0) + 1
-            return redis_counters[key]
+            assert(arguments[2]:find('"EXPIRE"', 1, true), "Redis counter has no expiry")
+            return eval(select(2, ...))
         end
         if arguments[1] == "del" then
             if redis_del_error then return false, redis_del_error end
-            redis_counters[arguments[2]] = nil
+            redis_counters[arguments[2]], redis_ttls[arguments[2]] = nil, nil
             -- Redis answers 0 when the key was not there. 0 is TRUTHY in Lua, so a test must be able
             -- to produce it: `if not deleted` is the right guard, `deleted == 0` is not a failure.
             if redis_del_returns_zero then return 0 end
@@ -137,12 +163,33 @@ local clusterstore = {
 }
 
 -- utils: the symbols `badbehavior.lua` localises at load time, plus `get_variable` for the real rediskeys.
-local add_ban_ok, add_ban_err = true, nil
+local add_ban_ok, add_ban_err, published = true, nil, nil
 local add_ban_calls, remove_ban_calls = {}, {}
 local banned, whitelisted = {}, {}
+local now, lookup_delay = 10000, 0
+-- A real counter may expire between ticks, before the queued decrements run.
+local function advance_to(t)
+    local function expire(counters, lifetimes)
+        for key, ttl in pairs(lifetimes) do
+            assert(ttl > 0 and ttl < math.huge, "counter TTL must be positive and finite")
+            if ttl <= t - now then
+                counters[key], lifetimes[key] = nil, nil
+                if counters == redis_counters then redis_epochs[key] = nil end
+            else
+                lifetimes[key] = ttl - (t - now)
+            end
+        end
+    end
+    expire(store, ttls)
+    expire(redis_counters, redis_ttls)
+    now = t
+end
+
 local cluster_nodes = nil
+local nonce = 0
 package.preload["bunkerweb.utils"] = function()
     return {
+        rand = function() nonce = nonce + 1 return tostring(nonce) end,
         add_ban = function(ip, reason, ban_time, server_name, country, ban_scope, reason_data)
             add_ban_calls[#add_ban_calls + 1] = {
                 ip = ip,
@@ -153,16 +200,22 @@ package.preload["bunkerweb.utils"] = function()
                 ban_scope = ban_scope,
                 reason_data = reason_data,
             }
-            if not add_ban_ok then return false, add_ban_err or "can't save ban" end
-            return true, "success"
+            return add_ban_ok, add_ban_err or (add_ban_ok and "success" or "can't save ban"), published
         end,
         remove_ban = function(ip, server_name, ban_scope)
             remove_ban_calls[#remove_ban_calls + 1] = { ip = ip, server_name = server_name, ban_scope = ban_scope }
             return true, "success"
         end,
         is_whitelisted = function() return false end,
-        is_ip_whitelisted = function(ip) return whitelisted[ip] or false, "ip" end,
-        is_banned = function(ip, server_name) return banned[server_name .. "/" .. ip] or banned[ip] or false end,
+        is_ip_whitelisted = function(ip, server)
+            local match = whitelisted[server .. "/" .. ip] or whitelisted[ip]
+            if match == "error" then return nil, "lookup failed" end
+            return match or false, "ip"
+        end,
+        is_banned = function(ip, server_name)
+            now = now + lookup_delay
+            return banned[server_name .. "/" .. ip] or banned[ip] or false
+        end,
         get_security_mode = function() return "block" end,
         get_variable = function(name)
             if name == "REDIS_CLUSTER_NODES" then return cluster_nodes end
@@ -203,6 +256,7 @@ function plugin:log_throttled(_, _, msg) logs[#logs + 1] = msg end
 function plugin:flush_log_recaps() return true end
 package.preload["bunkerweb.plugin"] = function() return plugin end
 
+os.time = function() return now end
 local badbehavior = dofile(BADBEHAVIOR)
 
 local function new_plugin()
@@ -228,7 +282,7 @@ local function queue_offence(options)
         server_name = options.server_name or "www.example.com",
         security_mode = options.security_mode or "block",
         country = options.country or "FR",
-        timestamp = 100,
+        timestamp = options.timestamp or now,
         status = options.status or "403",
         ban_scope = options.ban_scope or "global",
     })
@@ -269,6 +323,420 @@ def _run(body: str, subsystem: str = "http") -> None:
         check=False,
     )
     assert result.returncode == 0, result.stdout + result.stderr
+
+
+@needs_lua
+@pytest.mark.parametrize("scope", ["global", "service"])
+@pytest.mark.parametrize("redis", [False, True])
+@pytest.mark.parametrize(
+    ("ages", "fresh"),
+    [
+        pytest.param(range(2700, -1, -300), 1, id="sparse-404s"),
+        pytest.param(range(10, 0, -1), 10, id="fresh-burst"),
+        pytest.param([80, 5, 65, 20], 2, id="mixed"),
+        pytest.param([61, 60, 59], 2, id="inclusive-boundary"),
+    ],
+)
+def test_backlog_counts_only_events_in_the_window(scope, redis, ages, fresh):
+    _run(f"""
+local bb = new_plugin()
+local scope, redis = "{scope}", {str(redis).lower()}
+local expected = {fresh}
+local deadlines = {{}}
+for _, age in ipairs({{{", ".join(map(str, ages))}}}) do
+    queue_offence({{ threshold = 10, status = "404", timestamp = now - age, ban_scope = scope, use_redis = redis }})
+    if age <= 60 then deadlines[#deadlines + 1] = now - age + 60 end
+end
+assert(bb:timer())
+assert(#add_ban_calls == (expected == 10 and 1 or 0), "wrong ban decision for queued 404s")
+local suffix = (scope == "service" and "www.example.com_" or "") .. "192.0.2.1"
+local remaining = expected < 10 and expected or nil
+assert(store["plugin_badbehavior_count_" .. suffix] == remaining, "wrong local count")
+if redis then
+    assert(redis_counters["plugin_bad_behavior_" .. suffix] == remaining, "wrong Redis count")
+    assert(#redis_calls == expected + #add_ban_calls, "unexpected Redis increment")
+else
+    assert(#redis_calls == 0)
+end
+local pending = lists.plugin_badbehavior_decr
+assert(#pending == expected, "wrong number of decrements")
+for i, token in ipairs(pending) do
+    assert(json.decode(token).timestamp == deadlines[i], "decrement scheduled from drain time")
+end
+now = now + 61
+assert(bb:timer())
+assert(not next(store) and not next(redis_counters) and #pending == 0)
+""")
+
+
+@needs_lua
+@pytest.mark.parametrize("scope", ["global", "service"])
+@pytest.mark.parametrize("redis", [False, True])
+@pytest.mark.parametrize(
+    ("window", "ages", "threshold", "bans"),
+    [
+        pytest.param(2, [4] * 5, 5, 1, id="shorter-than-tick"),
+        pytest.param(60, [5] * 10, 10, 1, id="default-window-normal-tick"),
+        pytest.param(60, [120] * 10, 10, 1, id="default-window-delayed-tick"),
+        pytest.param(2, [30, 7, 8, 6, 8, 7, 1], 5, 1, id="out-of-order-peak-before-tail"),
+        pytest.param(2, [1, 3, 2, 1, 3], 5, 1, id="straddles-cutoff"),
+        pytest.param(2, [4, 4, 2, 1, 1], 5, 0, id="one-second-too-wide"),
+        pytest.param(0, [4] * 5, 5, 1, id="same-second-delayed"),
+    ],
+)
+def test_batch_threshold_uses_event_times_but_only_live_events_enter_storage(scope, redis, window, ages, threshold, bans):
+    _run(f"""
+local bb = new_plugin()
+local scope, redis = "{scope}", {str(redis).lower()}
+local deadlines = {{}}
+for _, age in ipairs({{{", ".join(map(str, ages))}}}) do
+    queue_offence({{ timestamp = now - age, threshold = {threshold}, count_time = {window}, ban_scope = scope, use_redis = redis }})
+    if age <= {window} then deadlines[#deadlines + 1] = now - age + {window} end
+end
+assert(bb:timer())
+assert(#add_ban_calls == {bans}, "wrong number of bans: " .. #add_ban_calls)
+if #add_ban_calls > 0 then
+    assert(add_ban_calls[1].ban_scope == scope and evidence[1].meta.counter == {threshold})
+    assert(not next(store) and not next(redis_counters))
+end
+local pending = lists.plugin_badbehavior_decr or {{}}
+assert(#pending == #deadlines, "expired events must never be persisted")
+for i, token in ipairs(pending) do assert(json.decode(token).timestamp == deadlines[i]) end
+assert(#redis_calls == (redis and #deadlines + {bans} or 0), "unexpected Redis write")
+""")
+
+
+@needs_lua
+def test_delayed_bursts_are_isolated_by_ip_and_scope_but_global_spans_services():
+    _run("""
+local bb = new_plugin()
+for _, server in ipairs({ "www", "api" }) do
+    for _, scope in ipairs({ "global", "service" }) do
+        for _, ip in ipairs({ "192.0.2.1", "192.0.2.2" }) do
+            queue_offence({ timestamp = now - 4, count_time = 2, threshold = 3, ip = ip, server_name = server, ban_scope = scope })
+        end
+    end
+end
+queue_offence({ timestamp = now - 4, count_time = 2, threshold = 3, ip = "192.0.2.2", server_name = "api", ban_scope = "global" })
+assert(bb:timer())
+assert(#add_ban_calls == 1 and add_ban_calls[1].ip == "192.0.2.2" and add_ban_calls[1].ban_scope == "global")
+assert(evidence[1].meta.counter == 3)
+""")
+
+
+@needs_lua
+@pytest.mark.parametrize("redis", [False, True])
+def test_default_window_includes_live_counter_from_previous_tick(redis):
+    _run(f"""
+local bb = new_plugin()
+for _ = 1, 9 do queue_offence({{ threshold = 10, use_redis = {str(redis).lower()} }}) end
+now = now + 5
+assert(bb:timer() and #add_ban_calls == 0)
+queue_offence({{ threshold = 10, use_redis = {str(redis).lower()} }})
+now = now + 5
+assert(bb:timer() and #add_ban_calls == 1)
+assert(evidence[1].meta.counter == 10)
+""")
+
+
+@needs_lua
+@pytest.mark.parametrize("scope", ["global", "service"])
+@pytest.mark.parametrize("redis", [False, True])
+@pytest.mark.parametrize(("last", "bans"), [(61, 1), (62, 1), (63, 0)])
+def test_cross_drain_threshold_counts_events_through_the_deadline(scope, redis, last, bans):
+    _run(f"""
+local bb, start = new_plugin(), now
+local scope, redis = "{scope}", {str(redis).lower()}
+local function hit(second)
+    queue_offence({{ timestamp = start + second, threshold = 10, ban_scope = scope, use_redis = redis }})
+end
+for _ = 1, 8 do hit(2) end
+for tick = 5, 65, 5 do
+    if tick == 60 then hit(56) end
+    if tick == 65 then hit({last}) end
+    advance_to(start + tick)
+    assert(bb:timer())
+    assert(#add_ban_calls == (tick == 65 and {bans} or 0), "wrong ban count at tick " .. tick)
+end
+local suffix = (scope == "service" and "www.example.com_" or "") .. "192.0.2.1"
+local remaining = {bans} == 0 and 2 or nil
+assert(store["plugin_badbehavior_count_" .. suffix] == remaining)
+assert(#lists.plugin_badbehavior_decr == 2, "only the two later offences should remain queued")
+if redis then
+    assert(redis_counters["plugin_bad_behavior_" .. suffix] == remaining)
+    assert(redis_calls[10][2]:find({bans} == 1 and '"INCR"' or '"DECR"', 1, true), "wrong Redis operation order")
+end
+if #add_ban_calls > 0 then
+    assert(add_ban_calls[1].ban_scope == scope and evidence[1].meta.counter == 10)
+end
+""")
+
+
+@needs_lua
+@pytest.mark.parametrize("redis", [False, True])
+@pytest.mark.parametrize(("window", "last", "bans"), [(0, 6, 0), (2, 6, 1), (2, 7, 1), (2, 8, 0), (5, 10, 1), (60, 65, 1)])
+def test_counter_survives_until_the_tick_replaying_its_last_eligible_event(redis, window, last, bans):
+    _run(f"""
+local bb, start = new_plugin(), now
+local function hit(second)
+    queue_offence({{ timestamp = start + second, threshold = 2, count_time = {window}, use_redis = {str(redis).lower()} }})
+end
+hit(5)
+for tick = 5, math.ceil({last} / 5) * 5, 5 do
+    if tick - 5 < {last} and {last} <= tick then hit({last}) end
+    advance_to(start + tick)
+    assert(bb:timer())
+end
+assert(#add_ban_calls == {bans}, "wrong cross-tick ban count: " .. #add_ban_calls)
+if #add_ban_calls > 0 then
+    assert(evidence[1].meta.counter == 2)
+    assert(not next(store) and not next(redis_counters))
+end
+""")
+
+
+@needs_lua
+@pytest.mark.parametrize("redis", [False, True])
+def test_old_deadlines_cannot_erase_the_first_hit_after_a_ban_lapses(redis):
+    _run(f"""
+local bb, start = new_plugin(), now
+local redis = {str(redis).lower()}
+local function hit(second)
+    queue_offence({{ timestamp = start + second, threshold = 2, ban_time = 10, use_redis = redis }})
+end
+hit(2)
+hit(2)
+advance_to(start + 5)
+assert(bb:timer() and #add_ban_calls == 1)
+assert(not next(store) and not next(redis_counters))
+hit(61)
+advance_to(start + 65)
+assert(bb:timer() and #add_ban_calls == 1)
+assert(store["plugin_badbehavior_count_192.0.2.1"] == 1, "old deadlines consumed a new counter")
+if redis then assert(redis_counters["plugin_bad_behavior_192.0.2.1"] == 1) end
+hit(66)
+advance_to(start + 70)
+assert(bb:timer() and #add_ban_calls == 2)
+""")
+
+
+@needs_lua
+@pytest.mark.parametrize("scope", ["global", "service"])
+@pytest.mark.parametrize("redis", [False, True])
+@pytest.mark.parametrize("reset", ["ban", "unban"])
+def test_old_deadlines_cannot_erase_a_counter_restarted_in_an_earlier_drain(scope, redis, reset):
+    _run(f"""
+local bb, start = new_plugin(), now
+local scope, redis, reset = "{scope}", {str(redis).lower()}, "{reset}"
+local suffix = (scope == "service" and "www.example.com_" or "") .. "192.0.2.1"
+local function hit(second)
+    queue_offence({{ timestamp = start + second, threshold = 2, ban_time = 10, ban_scope = scope, use_redis = redis }})
+end
+hit(2)
+if reset == "ban" then hit(2) end
+for tick = 5, 65, 5 do
+    if tick == 60 then hit(56) end
+    if tick == 65 then hit(64) end
+    advance_to(start + tick)
+    assert(bb:timer())
+    if tick == 5 then
+        if reset == "ban" then
+            assert(#add_ban_calls == 1 and add_ban_calls[1].ban_time == 10)
+        else
+            -- An administrative unban purges the counter without touching the timer queue.
+            datastore:delete("plugin_badbehavior_count_" .. suffix)
+            redis_counters["plugin_bad_behavior_" .. suffix] = nil
+            redis_ttls["plugin_bad_behavior_" .. suffix] = nil
+        end
+    elseif tick == 60 then
+        assert(store["plugin_badbehavior_count_" .. suffix] == 1)
+        if redis then assert(redis_counters["plugin_bad_behavior_" .. suffix] == 1) end
+    end
+end
+assert(#add_ban_calls == (reset == "ban" and 2 or 1), "old deadlines consumed the hit at 56s")
+assert(not next(store) and not next(redis_counters))
+""")
+
+
+@needs_lua
+@pytest.mark.parametrize("scope", ["global", "service"])
+def test_redis_decrement_checks_the_counter_recreated_on_another_node(scope):
+    _run(f"""
+local bb, start, scope = new_plugin(), now, "{scope}"
+local function hit(second)
+    queue_offence({{ timestamp = start + second, threshold = 2, ban_time = 10, ban_scope = scope, use_redis = true }})
+    advance_to(start + math.ceil(second / 5) * 5)
+    assert(bb:timer())
+end
+hit(2)
+local first_store, first_ttls, first_lists = store, ttls, lists
+-- Second node shares Redis only. Its ban clears the first node's contribution too.
+store, ttls, lists = {{}}, {{}}, {{}}
+hit(8)
+assert(#add_ban_calls == 1)
+hit(56)
+local second_store, second_ttls, second_lists = store, ttls, lists
+store, ttls, lists = first_store, first_ttls, first_lists
+advance_to(start + 65)
+assert(bb:timer())
+store, ttls, lists = second_store, second_ttls, second_lists
+hit(66)
+assert(#add_ban_calls == 2, "another node's old deadline erased a new Redis hit")
+""")
+
+
+@needs_lua
+@pytest.mark.parametrize("mode", ["block", "detect", "whitelisted"])
+def test_redis_crossing_survives_a_failed_local_mirror(mode):
+    _run(f"""
+local hit = {{ threshold = 2, use_redis = true }}
+queue_offence(hit)
+assert(new_plugin():timer())
+local epoch = assert(redis_epochs["plugin_bad_behavior_192.0.2.1:epoch"])
+
+-- Only Redis is shared. The second node cannot mirror its increment.
+store, ttls, lists = {{}}, {{}}, {{}}
+datastore.set_with_retries = function() return false, "no memory" end
+hit.security_mode = "{mode}" == "detect" and "detect" or "block"
+whitelisted["192.0.2.1"] = "{mode}" == "whitelisted"
+queue_offence(hit)
+local ok, err = new_plugin():timer()
+assert(table.concat(logs, "\\n"):find("no memory", 1, true))
+assert(not next(redis_bans), "bypassed add_ban")
+if "{mode}" == "block" then
+    assert(#add_ban_calls == 1, "lost Redis threshold crossing")
+    assert(evidence[1].meta.counter == 2 and not next(redis_counters))
+else
+    assert(#add_ban_calls == 0)
+end
+assert(ok, err)
+assert(#lists.plugin_badbehavior_decr == 1)
+local decr = json.decode(lists.plugin_badbehavior_decr[1])
+assert(decr.use_redis and decr.redis_epoch == epoch and decr.timestamp == now + 60)
+""")
+
+
+@needs_lua
+@pytest.mark.parametrize("redis_down", [False, True])
+@pytest.mark.parametrize("threshold", [2, 3])
+def test_failed_local_increment_checks_crossing_without_queuing_a_decrement(redis_down, threshold):
+    _run(f"""
+local key = "plugin_badbehavior_count_192.0.2.1"
+store[key] = 1
+redis_connect_ok = false
+datastore.set_with_retries = function() return false, "no memory" end
+queue_offence({{ threshold = {threshold}, use_redis = {str(redis_down).lower()} }})
+local ok, err = new_plugin():timer()
+assert(not ok and err:find("no memory", 1, true))
+assert(table.concat(logs, "\\n"):find("no memory", 1, true))
+assert(not lists.plugin_badbehavior_decr, "queued a decrement for an unstored hit")
+if {threshold} == 2 then
+    assert(#add_ban_calls == 1, "lost local threshold crossing")
+    assert(evidence[1].meta.counter == 2 and not store[key])
+else
+    assert(#add_ban_calls == 0 and store[key] == 1)
+end
+""")
+
+
+@needs_lua
+@pytest.mark.parametrize("scope", ["global", "service"])
+@pytest.mark.parametrize("redis", [False, True])
+@pytest.mark.parametrize("first", ["detect", "whitelisted", "error"])
+def test_non_enforceable_crossing_does_not_hide_the_next_blocking_service(scope, redis, first):
+    _run(f"""
+local bb, scope, redis = new_plugin(), "{scope}", {str(redis).lower()}
+whitelisted["first/192.0.2.1"] = "{first}" == "error" and "error" or "{first}" == "whitelisted"
+for _, server in ipairs({{"first", "first", "second", "second"}}) do
+    local mode = server == "first" and "{first}" == "detect" and "detect" or "block"
+    queue_offence({{ server_name = server, security_mode = mode, threshold = 2, ban_scope = scope, use_redis = redis,
+                     ban_time = server == "first" and 10 or 30 }})
+end
+assert(bb:timer())
+assert(#add_ban_calls == 1, "first crossing masked the blocking service")
+local ban = add_ban_calls[1]
+assert(ban.server_name == "second" and ban.ban_scope == scope and ban.ban_time == 30)
+assert(evidence[1].meta.counter == (scope == "global" and 3 or 2), "wrong first enforceable crossing")
+assert(not redis_bans["bans_service_first_ip_192.0.2.1"], "first service wrote a Redis ban")
+if "{first}" == "error" then
+    assert(table.concat(logs, "\\n"):find("lookup failed", 1, true), "lost whitelist error")
+end
+""")
+
+
+@needs_lua
+@pytest.mark.parametrize("first", ["detect", "whitelisted"])
+def test_redis_does_not_publish_a_ban_before_enforcement_checks(first):
+    _run(f"""
+local bb = new_plugin()
+whitelisted["first/192.0.2.1"] = "{first}" == "whitelisted"
+queue_offence({{ server_name = "first", threshold = 1, security_mode = "{first}" == "detect" and "detect" or "block", use_redis = true }})
+assert(bb:timer() and #add_ban_calls == 0)
+assert(not next(redis_bans), "Redis enforced a non-blocking crossing")
+""")
+
+
+@needs_lua
+@pytest.mark.parametrize("redis", [False, True])
+def test_shorter_service_window_cannot_expire_another_services_global_hit(redis):
+    _run(f"""
+local bb, start, redis = new_plugin(), now, {str(redis).lower()}
+queue_offence({{ timestamp = start + 2, server_name = "long", threshold = 3, count_time = 60, use_redis = redis }})
+queue_offence({{ timestamp = start + 4, server_name = "short", threshold = 4, count_time = 2, use_redis = redis }})
+for tick = 5, 60, 5 do
+    if tick == 60 then
+        queue_offence({{ timestamp = start + 59, server_name = "block", threshold = 2, count_time = 5, use_redis = redis }})
+    end
+    advance_to(start + tick)
+    assert(bb:timer())
+    if tick < 60 then assert(#add_ban_calls == 0) end
+end
+assert(#add_ban_calls == 1, "short window truncated the global counter TTL")
+assert(add_ban_calls[1].server_name == "block" and evidence[1].meta.counter == 2)
+""")
+
+
+@needs_lua
+def test_decrement_expires_before_the_next_increase_and_legacy_events_count_as_now():
+    _run("""
+local bb = new_plugin()
+queue_offence({ timestamp = now - 59, threshold = 2 })
+assert(bb:timer())
+now = now + 2
+queue_offence({ threshold = 2 })
+json.decode(lists.plugin_badbehavior_incr[1]).timestamp = nil
+assert(bb:timer())
+assert(#add_ban_calls == 0, "expired counter contributed to a ban")
+assert(store["plugin_badbehavior_count_192.0.2.1"] == 1)
+assert(json.decode(lists.plugin_badbehavior_decr[1]).timestamp == now + 60)
+""")
+
+
+@needs_lua
+def test_slow_drain_rechecks_age_before_increment_but_preserves_the_threshold_crossing():
+    _run("""
+local bb = new_plugin()
+queue_offence({ timestamp = now - 60, use_redis = true, threshold = 1 })
+lookup_delay = 1
+assert(bb:timer())
+assert(#add_ban_calls == 1, "one offence met the threshold before the lookup yielded")
+assert(#redis_calls == 1 and redis_calls[1][1] == "del", "expired during lookup, must never INCR")
+assert(not next(store) and not lists.plugin_badbehavior_decr)
+""")
+
+
+@needs_lua
+def test_zero_window_only_accepts_same_second():
+    _run("""
+local bb = new_plugin()
+queue_offence({ timestamp = now - 1, count_time = 0 })
+queue_offence({ timestamp = now, count_time = 0 })
+assert(bb:timer())
+assert(store["plugin_badbehavior_count_192.0.2.1"] == 1)
+now = now + 1
+assert(bb:timer())
+assert(not next(store))
+""")
 
 
 # ------------------------------------------------------------------ local datastore
@@ -395,6 +863,48 @@ assert(#redis_del_keys() == 0, "a failed ban still issued a Redis DEL")
 assert(redis_counters["plugin_bad_behavior_192.0.2.1"] == 5, "the Redis counter was reset by a failed ban")
 """,
     )
+
+
+@needs_lua
+@pytest.mark.parametrize(
+    "ok, message, published",
+    [
+        (False, "datastore full. Ban published to Redis", True),
+        (False, "datastore full. redis SET failed : timeout", False),
+        (True, "success", True),
+        (True, "mirror failed. Ban published to Redis", True),
+    ],
+)
+def test_redis_ban_consumes_the_counter_even_when_the_local_write_fails(ok, message, published):
+    _run(f"""
+local bb, ip = new_plugin(), "192.0.2.1"
+local local_key, redis_key = "plugin_badbehavior_count_" .. ip, "plugin_bad_behavior_" .. ip
+local hit = {{ threshold = 2, count_time = 60, ban_time = 10, use_redis = true }}
+add_ban_ok, add_ban_err, published = {str(ok).lower()}, "{message}", {str(published).lower()}
+queue_offence(hit)
+queue_offence(hit)
+local result, err = bb:timer()
+assert(#add_ban_calls == 1 and result == add_ban_ok)
+if not result then assert(err == "can't save ban : " .. add_ban_err) end
+if not published then
+    assert(store[local_key] == 2 and redis_counters[redis_key] == 2)
+    assert(deleted_once(local_key) == 0 and #redis_del_keys() == 0)
+    return
+end
+
+banned[ip] = true
+local expiry = now + add_ban_calls[1].ban_time
+advance_to(expiry - 1)
+queue_offence(hit)
+assert(bb:timer() and #add_ban_calls == 1)
+advance_to(expiry + 1)
+banned[ip] = nil
+queue_offence(hit)
+local fresh_ok = bb:timer()
+assert(#add_ban_calls == 1, "one fresh offence after expiry triggered a second ban")
+assert(fresh_ok and store[local_key] == 1 and redis_counters[redis_key] == 1)
+assert(deleted_once(local_key) == 1 and #redis_del_keys() == 1)
+""")
 
 
 @needs_lua
@@ -725,7 +1235,7 @@ assert(#logs == logged, "the second delete logged : " .. tostring(logs[#logs]))
 # ------------------------------------------------------------------ static backstops
 
 
-def test_the_delete_sits_inside_the_add_ban_success_branch():
+def test_the_add_ban_failure_check_precedes_counter_deletion():
     # Static backstop for the hazard above: even if the behavioural test were ever weakened, the
     # ordering itself is pinned. The failure check must be reached before any counter delete.
     source = BADBEHAVIOR_LUA.read_text()

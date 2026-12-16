@@ -3,7 +3,7 @@ The Self-signed Certificate plugin automatically generates and manages SSL/TLS c
 **How it works:**
 
 1. When enabled, BunkerWeb automatically generates a self-signed SSL/TLS certificate for your configured domains.
-2. The certificate includes all server names defined in your configuration, ensuring proper SSL validation for each domain.
+2. BunkerWeb serves the same certificate for all names configured on the service. Its subject comes from `SELF_SIGNED_SSL_SUBJ`. Aliases are not added as DNS subject alternative names (SANs). If clients validate several names, supply a certificate whose SANs cover them.
 3. Certificates are stored securely and used to encrypt all HTTPS traffic to your websites.
 4. The certificate is automatically renewed before expiration, ensuring continuous HTTPS availability.
 

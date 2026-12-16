@@ -448,6 +448,21 @@ class API:
         return cls(endpoint, host=host, token=token)
 
     @classmethod
+    def try_from_instance(cls, instance: dict, *, token: Optional[str] = None, logger=None) -> Optional["API"]:
+        """
+        Like `from_instance`, for a caller that serves every instance row: a row whose port is unusable
+        (1.6.18 stored `5000x` and `70000`) is logged and skipped (None), so that it does not stop the healthy ones.
+        """
+        try:
+            return cls.from_instance(instance, token=token)
+        except ValueError as e:
+            (logger or getLogger("API")).warning(
+                f"Skipping invalid instance {instance.get('hostname', '<missing>')} (port: {instance.get('port')!r}, "
+                f"https port: {instance.get('https_port')!r}, listen https: {instance.get('listen_https')!r}): {e}"
+            )
+            return None
+
+    @classmethod
     def from_url_or_parts(
         cls,
         hostname_or_url: str,

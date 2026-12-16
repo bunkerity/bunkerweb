@@ -23,7 +23,7 @@ ACTIONS = {
 @instances.route("/instances", methods=["GET"])
 @login_required
 def instances_page():
-    return render_template("instances.html", instances=BW_INSTANCES_UTILS.get_instances())
+    return render_template("instances.html", instances=BW_INSTANCES_UTILS.get_instances(with_reload_errors=True))
 
 
 @instances.route("/instances/new", methods=["POST"])

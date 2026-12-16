@@ -62,7 +62,9 @@ package.loaded["bunkerweb.plugin"].initialize=function(self, name, ctx)
             if RECENT[key] then return RECENT[key] end return nil,"not found" end,
         set_with_retries=function(_,key,value,ttl)
             if RECENT_ERROR then return false,RECENT_ERROR end RECENT[key]=value RECENT_TTL=ttl return true end,
-        dict={rpush=function(_,key,value)
+        dict={safe_add=function() if LOCKED then return nil,"exists" end LOCKED=true return true end,
+            delete=function() LOCKED=false end, llen=function() return #REPORTS end,
+            rpush=function(_,key,value)
             if PUSH_ERROR then return nil,PUSH_ERROR end REPORTS[#REPORTS+1]=json.decode(value) return #REPORTS end},
         llen=function() return QUEUE and #QUEUE end,
         lpop=function() local v=table.remove(QUEUE,1) if v==false then return nil,"pop failed" end return v end,
@@ -76,6 +78,32 @@ def run(body):
 
 
 NEW = 'local p=new_plugin(plugin,{kind="http",ip_is_global=true,request_method="POST",request_uri="/login"})\n'
+
+
+def test_full_report_queue_retains_fifo_and_accepts_work_after_drain():
+    out = run(NEW + """
+local first
+for i=1,101 do
+    p.ctx.bw.remote_addr="192.0.2." .. i
+    p:log()
+end
+local before=#REPORTS
+first=table.remove(REPORTS,1)
+p:log()
+emit({before=before, first=first.ip, second=REPORTS[1].ip, last=REPORTS[#REPORTS].ip, length=#REPORTS})
+""")
+    assert out == {"before": 100, "first": "192.0.2.1", "second": "192.0.2.2", "last": "192.0.2.101", "length": 100}
+
+
+def test_oversize_report_leaves_room_for_next_report():
+    out = run(NEW + """
+p.ctx.bw.request_uri=string.rep("x", 32768)
+p:log()
+p.ctx.bw.request_uri="/small"
+p:log()
+emit({count=#REPORTS, url=REPORTS[1].url})
+""")
+    assert out == {"count": 1, "url": "/small"}
 
 
 def test_report_payload_allowlist_and_deduplication():

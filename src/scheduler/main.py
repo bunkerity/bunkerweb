@@ -22,7 +22,7 @@ from tarfile import TarError
 from threading import Event, Lock
 from time import monotonic, sleep
 from traceback import format_exc
-from typing import Any, Dict, List, Literal, Optional, Set, Tuple, Union, cast
+from typing import Any, Dict, List, Literal, Mapping, Optional, Set, Tuple, Union, cast
 
 BUNKERWEB_PATH = Path(sep, "usr", "share", "bunkerweb")
 
@@ -63,6 +63,7 @@ from cache_restore import (  # type: ignore
 from API import API  # type: ignore
 
 from ApiCaller import ApiCaller, MIN_RELOAD_TIMEOUT, folder_push_timeout  # type: ignore
+from reload_outcome import SCHEDULER_HOST, cap_reload_message  # type: ignore
 from reload_utils import RELOAD_CONFIRM_MIN_WAIT, RELOAD_CONFIRM_MAX_WAIT, tick_deadline, wait_for_reload  # type: ignore
 
 APPLYING_CHANGES = Event()
@@ -222,6 +223,47 @@ def _instance_endpoint(db_instance: Dict[str, Any]) -> str:
     )
 
 
+# Rows already reported as unusable, so that the healthcheck (every HEALTHCHECK_INTERVAL) does not repeat the error. Cleared at each regeneration.
+_REPORTED_UNUSABLE_INSTANCES: Set[Tuple[Any, ...]] = set()
+
+
+def usable_instances() -> List[Dict[str, Any]]:
+    """`SCHEDULER.db.get_instances()` without the rows no API client can be built from.
+
+    A stored port that is not a port (1.6.18 wrote `5000x`, autoconf copies an annotation, the environment) made
+    `API.from_instance` and `_instance_endpoint` raise `ValueError` out of the main loop, and the bare `except`
+    of `main()` stopped the scheduler. Such a row is logged and skipped: the other instances keep being served,
+    and the row stays in the database for its owner to correct.
+    """
+    assert SCHEDULER is not None
+    usable = []
+    for db_instance in SCHEDULER.db.get_instances():
+        try:
+            _instance_endpoint(db_instance)
+        except ValueError as e:
+            key = tuple(db_instance.get(column) for column in ("hostname", "port", "https_port", "listen_https"))
+            if key not in _REPORTED_UNUSABLE_INSTANCES:
+                _REPORTED_UNUSABLE_INSTANCES.add(key)
+                LOGGER.error(
+                    f"Ignoring instance {db_instance.get('hostname')} (port: {db_instance.get('port')!r}, https port: {db_instance.get('https_port')!r}, "
+                    f"listen https: {db_instance.get('listen_https')!r}): {e}. It stays in the database: correct its port to serve it again ..."
+                )
+            if db_instance.get("status") != "down":
+                # Left `up`, the UI and the API would show a healthy instance that never receives a configuration.
+                ret = SCHEDULER.db.update_instance(db_instance["hostname"], "down")
+                if ret:
+                    LOGGER.error(f"Couldn't update instance {db_instance.get('hostname')} status to down in the database: {ret}")
+            continue
+        usable.append(db_instance)
+    return usable
+
+
+def build_instance_apis() -> List[API]:
+    """One API client per usable instance row. Called at the start and at each configuration regeneration: an unusable row is reported again each time."""
+    _REPORTED_UNUSABLE_INSTANCES.clear()
+    return [API.from_instance(db_instance) for db_instance in usable_instances()]
+
+
 def build_cmd_env() -> Dict[str, str]:
     """Environment handed to the gen/ and save_config subprocesses.
 
@@ -250,6 +292,40 @@ def build_cmd_env() -> Dict[str, str]:
             cmd_env[key] = value
 
     return cmd_env
+
+
+def build_save_variables(snapshot: Dict[str, str], current_environ: Mapping[str, str], plugins: List[Dict[str, Any]]) -> Dict[str, str]:
+    """Input of the config saver that follows the restoration of the plugin files.
+
+    The snapshot (`get_config()` after the first save) keeps the stored values of the plugins whose files were not restored yet
+    (Database.save_config), so for their settings it is stale: a variable removed since would be written back, and the environment
+    is the only source of a new one (`PROPLUG_MULTI_2`) whose key the snapshot does not hold. Those settings therefore come from
+    the environment alone; anything else keeps the snapshot merge, which filters out the environment variables that are no setting.
+
+    A key is such a setting only when it names it the way the Configurator (`__find_var`, `__var_is_prefixed`) and `Database.save_config`
+    read a key: the setting id, optionally behind a service name (an entry of `SERVER_NAME`) and, for a `multiple` setting, a `_<n>` suffix.
+    A key whose readings are all restored settings is matched whichever one the save picks. A key that can also be read as a core
+    setting, or as no setting, is not matched: the snapshot merge then applies, as before.
+    """
+    # id -> is it `multiple`, for every plugin: a key that also names a core setting must not be taken for a restored one
+    multiple_by_id = {setting_id: bool(setting.get("multiple")) for plugin in plugins for setting_id, setting in plugin["settings"].items()}
+    restored_ids = {setting_id for plugin in plugins if plugin["method"] != "manual" for setting_id in plugin["settings"]}
+    service_ids = set(snapshot.get("SERVER_NAME", "").split()) | set(current_environ.get("SERVER_NAME", "").split())
+
+    def of_plugin(key: str) -> bool:
+        readings = set()
+        # the key as is (global), then behind every service name it starts with (a service name may hold underscores)
+        for rest in [key] + [key[at + 1 :] for at, char in enumerate(key) if char == "_" and key[:at] in service_ids]:  # noqa: E203
+            if rest in multiple_by_id:
+                readings.add(rest)
+            base, _, suffix = rest.rpartition("_")
+            if suffix.isdigit() and multiple_by_id.get(base):
+                readings.add(base)
+        return bool(readings) and readings <= restored_ids
+
+    merged = {key: value for key, value in snapshot.items() if not of_plugin(key)}
+    merged.update({key: value for key, value in current_environ.items() if key in snapshot or of_plugin(key)})
+    return {key: value for key, value in merged.items() if "CUSTOM_CONF" not in key}
 
 
 def handle_stop(signum, frame):
@@ -395,7 +471,7 @@ def take_busy_pushes() -> Dict[str, str]:
 def confirm_unconfirmed_reloads(responses: Dict[str, Any], timeout: Union[int, float]) -> Dict[str, str]:
     """Keep scheduler's readiness bound and database hostnames around the shared health poll."""
     assert SCHEDULER is not None
-    instances = SCHEDULER.db.get_instances()
+    instances = usable_instances()
     apis = []
     for instance in instances:
         response = response_for(responses, instance["hostname"], {})
@@ -434,7 +510,7 @@ def send_file_to_bunkerweb(
     targeted = {api.endpoint for api in api_caller.apis} if api_caller is not None else None
 
     if failed is not None or not IGNORE_FAIL_SENDING_CONFIG:
-        for db_instance in SCHEDULER.db.get_instances():
+        for db_instance in usable_instances():
             instance_endpoint = f"{_instance_endpoint(db_instance)}/"
             if targeted is not None and instance_endpoint not in targeted:
                 continue
@@ -624,6 +700,11 @@ def installed_plugin_matches_archive(plugin_content: BytesIO, plugin: Dict[str, 
         return False
 
 
+# Track managed directories across reloads. A missing row alone cannot distinguish
+# an uninstall from a manual plugin copied in since the last startup scan.
+_MANAGED_PLUGIN_DIRS: Dict[Path, Dict[str, Tuple[int, int]]] = {}
+
+
 def generate_external_plugins(original_path: Union[Path, str] = EXTERNAL_PLUGINS_PATH, *, send: bool = True):
     if not isinstance(original_path, Path):
         original_path = Path(original_path)
@@ -636,6 +717,7 @@ def generate_external_plugins(original_path: Union[Path, str] = EXTERNAL_PLUGINS
     # Remove old external/pro plugins files
     LOGGER.info(f"Removing old/changed {'pro ' if pro else ''}external plugins files ...")
     ignored_plugins = set()
+    previous_dirs = _MANAGED_PLUGIN_DIRS.get(original_path, {})
     if original_path.is_dir():
         for file in original_path.glob("*"):
             with suppress(StopIteration, IndexError, FileNotFoundError):
@@ -664,14 +746,22 @@ def generate_external_plugins(original_path: Union[Path, str] = EXTERNAL_PLUGINS
                         plugin_data = json_load(plugin_file)
                 plugin_id = plugin_data.get("id") if isinstance(plugin_data, dict) else None
                 stored_plugin = next((plugin for plugin in plugins if plugin["id"] in (file.name, plugin_id)), None)
-                if (stored_plugin is None or stored_plugin["method"] == "manual") and (
-                    not isinstance(plugin_data, dict) or not validate_manual_plugin(plugin_data, file, log_invalid=False)
-                ):
-                    ignored_plugins.add(file.name)
-                    if isinstance(plugin_data, dict) and isinstance(plugin_data.get("id"), str):
-                        ignored_plugins.add(plugin_data["id"])
-                    LOGGER.warning(f"Preserving invalid manual plugin {file.name} during generation")
-                    continue
+                if stored_plugin is None or stored_plugin["method"] == "manual":
+                    if not isinstance(plugin_data, dict) or not validate_manual_plugin(plugin_data, file, log_invalid=False):
+                        ignored_plugins.add(file.name)
+                        if isinstance(plugin_id, str):
+                            ignored_plugins.add(plugin_id)
+                        LOGGER.warning(f"Preserving invalid manual plugin {file.name} during generation")
+                        continue
+                    if stored_plugin is None and not pro:
+                        try:
+                            identity = file.stat()
+                        except FileNotFoundError:
+                            continue
+                        if previous_dirs.get(file.name) != (identity.st_dev, identity.st_ino):
+                            LOGGER.info(f"Preserving manual plugin {file.name} until the next startup scan")
+                            ignored_plugins.add(file.name)
+                            continue
 
             if file.is_symlink() or file.is_file():
                 with suppress(OSError):
@@ -711,6 +801,15 @@ def generate_external_plugins(original_path: Union[Path, str] = EXTERNAL_PLUGINS
             except BaseException as e:
                 LOGGER.debug(format_exc())
                 LOGGER.error(f"Error while generating {'pro ' if pro else ''}external plugins \"{plugin['name']}\": {e}")
+
+    if not pro:
+        managed_dirs = {}
+        for plugin in plugins:
+            if plugin["method"] != "manual":
+                with suppress(FileNotFoundError):
+                    identity = original_path.joinpath(plugin["id"]).stat()
+                    managed_dirs[plugin["id"]] = (identity.st_dev, identity.st_ino)
+        _MANAGED_PLUGIN_DIRS[original_path] = managed_dirs
 
     if send and SCHEDULER and SCHEDULER.apis:
         LOGGER.info(f"Sending {'pro ' if pro else ''}external plugins to BunkerWeb")
@@ -978,7 +1077,7 @@ def publish_configuration(env: Dict[str, Any], outcome: Dict[str, Any]) -> None:
     catchup_reloads = set()
     if outcome.get("changed") or "recipients" not in outcome:
         reachable = {api.endpoint for api in SCHEDULER.apis}
-        for instance in SCHEDULER.db.get_instances():
+        for instance in usable_instances():
             hostname = instance["hostname"]
             if hostname in HEALTHCHECK_RELOADS and f"{_instance_endpoint(instance)}/" in reachable:
                 responses[hostname] = response_for(HEALTHCHECK_RELOADS[hostname], hostname, {}).copy()
@@ -1003,7 +1102,7 @@ def publish_configuration(env: Dict[str, Any], outcome: Dict[str, Any]) -> None:
     if "recipients" not in outcome:
         with SCHEDULER_LOCK:
             apis = {api.endpoint: api for api in SCHEDULER.apis}
-        instances = SCHEDULER.db.get_instances()
+        instances = usable_instances()
         outcome["recipients"] = {instance["hostname"]: apis[endpoint] for instance in instances if (endpoint := f"{_instance_endpoint(instance)}/") in apis}
         for instance in instances:
             if instance["hostname"] not in outcome["recipients"]:
@@ -1370,7 +1469,7 @@ def healthcheck_job():
         env = None
         confirm_deadline = tick_deadline()
 
-        for db_instance in SCHEDULER.db.get_instances():
+        for db_instance in usable_instances():
             bw_instance = API.from_instance(db_instance)
             try:
                 try:
@@ -1683,9 +1782,7 @@ def main() -> None:
 
         task_futures: List[Future] = []
 
-        SCHEDULER.apis = []
-        for db_instance in SCHEDULER.db.get_instances():
-            SCHEDULER.apis.append(API.from_instance(db_instance))
+        SCHEDULER.apis = build_instance_apis()
 
         db_metadata = cast(Dict[str, Any], db_metadata)
         scheduler_first_start = db_metadata["scheduler_first_start"]
@@ -1702,8 +1799,7 @@ def main() -> None:
             if args.variables:
                 env_file_path = deepcopy(tmp_variables_path)
             else:
-                merged = env | {k: v for k, v in environ.items() if k in env}
-                env_file_path.write_text(format_env_lines({key: value for key, value in merged.items() if "CUSTOM_CONF" not in key}), encoding="utf-8")
+                env_file_path.write_text(format_env_lines(build_save_variables(env, environ, SCHEDULER.db.get_plugins())), encoding="utf-8")
 
             cmd_env = build_cmd_env()
 
@@ -1786,7 +1882,7 @@ def main() -> None:
             if ignored_plugins:
                 LOGGER.debug(f"Preserving ignored {_type} plugin(s): {sorted(ignored_plugins)}")
 
-            changes = False
+            saved_changes = False
             if tmp_external_plugins:
                 changes = {hash(dict_to_frozenset(d)) for d in tmp_external_plugins} != {hash(dict_to_frozenset(d)) for d in db_plugins}
 
@@ -1795,6 +1891,7 @@ def main() -> None:
                         err = SCHEDULER.db.update_external_plugins(
                             external_plugins, _type=_type, delete_missing=True, preserve_ids=ignored_plugins | unchanged_ids
                         )
+                        saved_changes = not err
                         if err:
                             LOGGER.error(f"Couldn't save some manually added {_type} plugins to database: {err}")
                     except BaseException as e:
@@ -1805,7 +1902,7 @@ def main() -> None:
 
             generate_external_plugins(plugin_path)
             plugins_after = {file.parent.name for file in plugin_path.glob("*/plugin.json")}
-            return plugins_before != plugins_after
+            return saved_changes or plugins_before != plugins_after
 
         check_configs_changes()
         plugins_refreshed = []
@@ -2022,7 +2119,14 @@ def main() -> None:
                 publication["changed"] = True
 
             retry_delay = PENDING_RETRY_DELAY if pre_push_failed else None
-            failover_message = ""
+            # What this round tells about the instances, recorded below as the failover state (BW-2896):
+            # `reload_results` maps an instance hostname to its refusal (or None once it took the reload),
+            # `reload_notes` is the scheduler's own retry state (busy or silent instances, nothing listed),
+            # `reload_log` names every instance that did not take the reload, for the log line only.
+            reload_results: Dict[str, Optional[str]] = {}
+            reload_notes: List[str] = []
+            reload_log: List[str] = []
+            reload_round_ran = False
             try:
                 success = True
                 reachable = True
@@ -2032,6 +2136,7 @@ def main() -> None:
                     # configs already pushed against the previous configuration, and report it as applied.
                     success = False
                 elif SCHEDULER.apis or publication.get("recipients") or not republish_after_jobs:
+                    reload_round_ran = True
                     if not republish_after_jobs:
                         # Jobs changed nothing: retain each node's pre-push result without another reload.
                         reloaded = True
@@ -2048,7 +2153,7 @@ def main() -> None:
                         responses = publication["responses"]
                         unconfirmed = publication["unconfirmed"]
 
-                    for db_instance in SCHEDULER.db.get_instances():
+                    for db_instance in usable_instances():
                         if generation_failed and not publication.get("rendered"):
                             break
                         if db_instance["hostname"] not in publication.get("recipients", {}):
@@ -2064,22 +2169,25 @@ def main() -> None:
                         config_check_failed = msg.startswith("config check failed") or init_failed
                         generation_failed = generation_failed or init_failed or reload_busy or no_answer
 
+                        port_display = db_instance["https_port"] if db_instance.get("listen_https") else db_instance["port"]
                         if status == "success":
                             success = True
                             if db_instance["hostname"] in unconfirmed:
                                 generation_failed = True
-                                port_display = db_instance["https_port"] if db_instance.get("listen_https") else db_instance["port"]
-                                failover_message += (
-                                    f"{db_instance['hostname']}:{port_display} - the reload was signalled but not confirmed "
-                                    f"(the instance is still {unconfirmed[db_instance['hostname']]})\n"
-                                )
+                                message = f"the reload was signalled but not confirmed (the instance is still {unconfirmed[db_instance['hostname']]})"
+                                reload_results[db_instance["hostname"]] = message
+                                reload_log.append(f"{db_instance['hostname']}:{port_display} - {message}")
+                            else:
+                                reload_results[db_instance["hostname"]] = None
                         else:
-                            message = msg or "couldn't get message"
-                            if "\n" in message:
-                                message = message.split("\n", 1)[1]
-
-                            port_display = db_instance["https_port"] if db_instance.get("listen_https") else db_instance["port"]
-                            failover_message += f"{db_instance['hostname']}:{port_display} - {message}\n"
+                            message = cap_reload_message(msg or "couldn't get message")
+                            reload_log.append(f"{db_instance['hostname']}:{port_display} - {message}")
+                            if reload_busy or no_answer:
+                                # No verdict on the configuration: the instance keeps its previous entry and the
+                                # scheduler says why the generation is retried.
+                                reload_notes.append(f"{db_instance['hostname']}:{port_display} - {message}")
+                            else:
+                                reload_results[db_instance["hostname"]] = message
 
                         instance_status = "up" if status == "success" or reload_busy else ("failover" if config_check_failed else "down")
                         if db_instance["status"] == "failover" and (db_instance["hostname"] in unconfirmed or status != "success"):
@@ -2120,16 +2228,15 @@ def main() -> None:
 
                     task_futures.clear()
                     NEEDS_CONFIG_PENDING.update(instance["hostname"] for instance in SCHEDULER.db.get_instances())
-                    LOGGER.warning("No BunkerWeb instance found, skipping bunkerweb reload ...")
-                    previous_metadata = SCHEDULER.db.get_metadata()
-                    previous_failover = isinstance(previous_metadata, dict) and previous_metadata.get("failover", False)
-                    if previous_failover and not generation_failures:
-                        failover_message = previous_metadata.get("failover_message") or "the pending configuration has not been confirmed on any instance\n"
+                    LOGGER.warning(
+                        "No usable BunkerWeb instance found (none registered, or every registered instance has an unusable port), skipping bunkerweb reload ..."
+                    )
+                    # The stored failover state is a per-host map that persists as it is: nothing to carry over.
                     if generation_failures:
                         # A configuration that already failed to apply has reached nobody since: not applied, so not
                         # forgotten. The healthcheck puts a healthy instance back in the list without pushing.
                         generation_failed = True
-                        failover_message += "no BunkerWeb instance is listed, the pending configuration reached none\n"
+                        reload_notes.append("no BunkerWeb instance is listed, the pending configuration reached none")
             except BaseException as e:
                 LOGGER.error(f"Exception while reloading after running jobs once scheduling : {e}")
 
@@ -2137,17 +2244,32 @@ def main() -> None:
                 success = False
                 generation_failures += 1
                 retry_delay = generation_retry_delay(generation_failures)
-                failover_message = (
+                reload_notes.insert(
+                    0,
                     f"The configuration could not be confirmed on every instance. Retrying in {retry_delay}s "
-                    f"(failed attempt {generation_failures}), check the scheduler's logs for the cause.\n"
-                ) + failover_message
+                    f"(failed attempt {generation_failures}), check the scheduler's logs for the cause.",
+                )
             else:
                 generation_failures = 0
 
-            try:
-                SCHEDULER.db.set_metadata({"failover": not success or bool(failover_message), "failover_message": failover_message})
-            except BaseException as e:
-                LOGGER.error(f"Error while setting failover to true in the database: {e}")
+            # The scheduler's own entry: the retry state, or (a round ran and nothing is pending) cleared. A round that
+            # failed without a single line to show still raises the flag, as it always did.
+            if reload_notes:
+                reload_results[SCHEDULER_HOST] = "\n".join(reload_notes)
+            elif not success and not any(reload_results.values()):
+                reload_results[SCHEDULER_HOST] = "the pending configuration has not been confirmed on any instance"
+            elif reload_round_ran:
+                reload_results[SCHEDULER_HOST] = None
+
+            if reload_results:
+                try:
+                    ret = SCHEDULER.db.record_reload_outcome(reload_results, fleet=True)
+                    if ret and "read-only" in ret:
+                        LOGGER.debug(f"Not recording the failover state: {ret}")
+                    elif ret:
+                        LOGGER.error(f"Error while recording the reload outcome in the database: {ret}")
+                except BaseException as e:
+                    LOGGER.error(f"Error while recording the reload outcome in the database: {e}")
 
             try:
                 if generation_failed:
@@ -2195,7 +2317,7 @@ def main() -> None:
                 elif not reachable:
                     LOGGER.warning(
                         "Every BunkerWeb instance failed the reload, skipping failover: "
-                        + ("; ".join(failover_message.strip().splitlines()) or "no answer details")
+                        + ("; ".join(line for entry in reload_log for line in entry.splitlines()) or "no answer details")
                     )
                 elif reloaded:
                     LOGGER.info("Successfully reloaded bunkerweb")
@@ -2424,9 +2546,7 @@ def main() -> None:
                 claim_changes(CHANGES, plugins_changes=changed_plugins or None)
 
                 if INSTANCES_NEED_GENERATION:
-                    SCHEDULER.apis = []
-                    for db_instance in SCHEDULER.db.get_instances():
-                        SCHEDULER.apis.append(API.from_instance(db_instance))
+                    SCHEDULER.apis = build_instance_apis()
 
                 if CONFIGS_NEED_GENERATION:
                     generate_custom_configs(SCHEDULER.db.get_custom_configs(), send=False)

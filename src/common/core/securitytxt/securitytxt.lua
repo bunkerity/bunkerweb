@@ -134,6 +134,10 @@ function securitytxt:init()
 end
 
 function securitytxt:access()
+	-- Match the condition that installs both locations in securitytxt.conf.
+	if self.variables["USE_SECURITYTXT"] ~= "yes" or (self.variables["SECURITYTXT_CONTACT"] or "") == "" then
+		return self:ret(true, "success")
+	end
 	if self.ctx.bw.uri ~= self.variables["SECURITYTXT_URI"] and self.ctx.bw.uri ~= "/security.txt" then
 		return self:ret(true, "success")
 	end

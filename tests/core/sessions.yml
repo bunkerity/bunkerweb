@@ -1,6 +1,17 @@
 integrations: "all"
 
 actions:
+  large_cookie_round_trip:
+    type: script
+    integrations: ["Docker", "Linux"]
+    script:
+      ["python3", "tests/core/sessions/large_cookie.py", "http://127.0.0.1"]
+    result: "bytes from compressed session cookie"
+    not_log: "INFLATE: data error"
+    config:
+      USE_REDIS: "no"
+      SESSIONS_NAME: "test"
+
   manual_name:
     type: "cookie"
     url: "http://www.example.com"

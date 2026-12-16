@@ -14,7 +14,15 @@ VARIABLES = {
     ANTIBOT_TIME_VALID = "60", ANTIBOT_TIME_RESOLVE = "30",
     ANTIBOT_JAVASCRIPT_DIFFICULTY = "16", ANTIBOT_RDNS_GLOBAL = "yes",
     ANTIBOT_CAPJS_FRONTEND_URL = "https://widget.example", ANTIBOT_MCAPTCHA_URL = "https://captcha.example",
+    ANTIBOT_RECAPTCHA_CLASSIC = "yes", ANTIBOT_RECAPTCHA_SCORE = "0.7",
+    ANTIBOT_RECAPTCHA_PROJECT_ID = "project", ANTIBOT_RECAPTCHA_API_KEY = "api-key",
+    ANTIBOT_ALTCHA_FRONTEND_URL = "https://widget.example", ANTIBOT_ALTCHA_BACKEND_URL = "",
+    ANTIBOT_ALTCHA_SITEKEY = "public-key", ANTIBOT_ALTCHA_SECRET = "private-key",
 }
+for _, provider in ipairs({"RECAPTCHA", "HCAPTCHA", "TURNSTILE", "MCAPTCHA", "CAPJS"}) do
+    VARIABLES["ANTIBOT_" .. provider .. "_SITEKEY"] = "public-key"
+    VARIABLES["ANTIBOT_" .. provider .. "_SECRET"] = "private-key"
+end
 SESSION_DATA = nil
 SESSION = {
     get = function() return SESSION_DATA end,
@@ -42,6 +50,16 @@ package.loaded["resty.string"] = {
     to_hex = function(s) return (s:gsub(".", function(c) return string.format("%02x", c:byte()) end)) end,
 }
 package.loaded["resty.http"] = { new = function() error("no external challenge verification") end }
+package.loaded["resty.ipmatcher"].parse_ipv6 = function(host) return host == "[2001:db8::1]" end
+local view = package.loaded["resty.template"]
+view.new = function() return { render_file = view.render } end
+
+local function issue_challenge(service)
+    local issuer = new_plugin(PLUGIN, { uri = "/challenge", server_name = service })
+    issuer.session, issuer.session_data = SESSION, {}
+    issuer:prepare_challenge()
+    return SESSION_DATA
+end
 """
 
 
@@ -172,6 +190,15 @@ emit({{ result = a:access(), session = SESSION_DATA }})
     assert "session" not in out  # nothing stored: the request is refused, not challenged
 
 
+def test_ignore_verdict_cache_uses_its_service_namespace():
+    out = run(r"""
+local p = new_plugin(PLUGIN, { server_name = "app.example" })
+p:add_to_cache(p:kind_to_ele("IP"), "ip")
+emit(CACHE)
+""")
+    assert out == {"plugin_antibot:app.example/ip1.2.3.4": "ip"}
+
+
 def test_cache_keys_separate_queries_and_cached_ignores_bypass_session():
     out = run(r"""
 local a = new_plugin(PLUGIN, { uri = "/page", request_uri = "/page?x=1", http_user_agent = "agent" })
@@ -217,7 +244,8 @@ emit({ first = first, second = second })
 @pytest.mark.parametrize("uri, target", [("/challenge", "/welcome"), ("/page", None)])
 def test_valid_resolved_session_redirects_only_on_challenge_endpoint(uri, target):
     out = run(f"""
-SESSION_DATA = {{ prepared = true, resolved = true, time_valid = NOW, original_uri = '/deep?x=1' }}
+local issued = issue_challenge()
+issued.resolved, issued.time_valid, issued.original_uri = true, NOW, '/deep?x=1'
 VARIABLES.ANTIBOT_SUCCESS_URI = '/welcome'
 local a = new_plugin(PLUGIN, {{ uri = {to_lua(uri)} }})
 emit(a:access())
@@ -225,6 +253,74 @@ emit(a:access())
     assert out["ret"] is True
     assert out["msg"] == "client already resolved the challenge"
     assert out.get("redirect") == target
+
+
+@pytest.mark.parametrize(
+    "service,mode",
+    [("other.example", "captcha"), ("site.example", "captcha"), ("other.example", "cookie")],
+    ids=["different-service-and-mode", "different-mode", "different-service"],
+)
+def test_solved_session_requires_current_service_and_mode(service, mode):
+    out = run(f"""
+VARIABLES.USE_ANTIBOT = "cookie"
+local issuer = new_plugin(PLUGIN, {{ server_name = "site.example", uri = "/challenge" }})
+issuer:access()
+assert(SESSION_DATA.resolved)
+VARIABLES.USE_ANTIBOT = {to_lua(mode)}
+ngx.var.http_sec_fetch_mode = "navigate"
+local current = new_plugin(PLUGIN, {{ server_name = {to_lua(service)}, uri = "/page", request_uri = "/page" }})
+emit(current:access())
+""")
+    assert out.get("redirect") == "/challenge?next=%2Fpage"
+
+
+@pytest.mark.parametrize("prepared", [False, True])
+@pytest.mark.parametrize(
+    "mode,setting,value",
+    [
+        ("javascript", "ANTIBOT_JAVASCRIPT_DIFFICULTY", "24"),
+        ("captcha", "ANTIBOT_CAPTCHA_ALPHABET", "ABCDEF"),
+        ("recaptcha", "ANTIBOT_RECAPTCHA_SCORE", "0.9"),
+        ("recaptcha", "ANTIBOT_RECAPTCHA_CLASSIC", "no"),
+        ("hcaptcha", "ANTIBOT_HCAPTCHA_SITEKEY", "updated-key"),
+        ("turnstile", "ANTIBOT_TURNSTILE_SITEKEY", "updated-key"),
+        ("mcaptcha", "ANTIBOT_MCAPTCHA_URL", "https://new.example"),
+        ("capjs", "ANTIBOT_CAPJS_SITEKEY", "updated-key"),
+        ("altcha", "ANTIBOT_ALTCHA_BACKEND_URL", "https://new.example"),
+    ],
+)
+def test_changed_challenge_settings_invalidate_issued_state(mode, setting, value, prepared):
+    out = run(f"""
+VARIABLES.USE_ANTIBOT = {to_lua(mode)}
+local issuer = new_plugin(PLUGIN, {{ uri = "/challenge", request_method = "GET" }})
+issuer:access()
+assert(SESSION_DATA.prepared)
+SESSION_DATA.prepared = {to_lua(prepared)}
+SESSION_DATA.resolved = not SESSION_DATA.prepared
+SESSION_DATA.time_valid = NOW
+VARIABLES[{to_lua(setting)}] = {to_lua(value)}
+local current = new_plugin(PLUGIN, {{ uri = "/challenge", request_method = "GET" }})
+current:access()
+emit({{ display = current.ctx.bw.antibot_display_content, updated = current.ctx.bw.sessions_updated, session = SESSION_DATA }})
+""")
+    assert out.get("display") and out.get("updated")
+    assert out["session"]["prepared"] and not out["session"]["resolved"]
+
+
+def test_legacy_solve_is_replaced_once_without_errors():
+    out = run("""
+VARIABLES.USE_ANTIBOT = "cookie"
+SESSION_DATA = { resolved = true, time_valid = NOW, type = "cookie" }
+local first = new_plugin(PLUGIN)
+local challenge = first:access()
+local second = new_plugin(PLUGIN)
+local result = second:access()
+emit({ challenge = challenge, result = result, updated = second.ctx.bw.sessions_updated, logs = LOGS })
+""")
+    assert out["challenge"].get("redirect") == "/challenge"
+    assert out["result"]["msg"] == "client already resolved the challenge"
+    assert not out.get("updated")
+    assert all(level not in ("ERR", "WARN") for level, _ in out["logs"])
 
 
 def test_cookie_challenge_resolves_and_redirects_without_document_headers():
@@ -252,6 +348,7 @@ emit({ result = a:access(), session = SESSION_DATA })
     ],
 )
 def test_session_expiration_clears_persisted_and_request_state(session, expected, cleared):
+    session = {**session, "type": "javascript", "service": "www.example.com", "difficulty": 16}
     out = run(f"""
 local a = new_plugin(PLUGIN)
 a.session = SESSION
@@ -288,8 +385,8 @@ def test_post_challenge_outcome_controls_status_metrics_and_redirect(outcome):
     answer = "abcdef" if outcome == "solved" else "wrong"
     out = run(
         f"""
-SESSION_DATA = {{ prepared = true, resolved = false, time_resolve = NOW, type = VARIABLES.USE_ANTIBOT,
-    captcha = 'abcdef', original_uri = '/deep?token=secret' }}
+local issued = issue_challenge()
+issued.captcha, issued.original_uri = 'abcdef', '/deep?token=secret'
 POST_ARGS = {{ captcha = {to_lua(answer)}, next = '/deep' }}
 local a = new_plugin(PLUGIN, {{ uri = '/challenge', request_method = 'POST' }})
 emit({{ result = a:access(), metrics = METRICS, display = a.ctx.bw.antibot_display_content, session = SESSION_DATA, logs = LOGS }})
@@ -336,7 +433,7 @@ emit({{ result = a:content(), script = a.ctx.bw.antibot_nonce_script, style = a.
         assert out["renders"][0]["name"] == "javascript.html"
 
 
-@pytest.mark.parametrize("kind", ["javascript", "recaptcha", "hcaptcha", "turnstile", "mcaptcha", "capjs"])
+@pytest.mark.parametrize("kind", ["javascript", "recaptcha", "hcaptcha", "turnstile", "mcaptcha", "capjs", "altcha"])
 def test_header_nonce_csp_is_uncacheable_and_provider_scoped(kind):
     out = run(f"""
 local a = new_plugin(PLUGIN, {{ uri = '/challenge', scheme = 'https' }})
@@ -370,6 +467,242 @@ emit({{ result = a:header(), headers = ngx.header }})
     else:
         assert directives["script-src"] == "'nonce-script-nonce'"
         assert directives["frame-src"] == "'self'"
+        assert "worker-src" not in directives and "connect-src" not in directives
+
+
+@pytest.mark.parametrize("method", ["GET", "POST"])
+def test_altcha_frame_csp_only_relaxes_the_get_frame(method):
+    out = run(f"""
+VARIABLES.USE_ANTIBOT = 'altcha'
+ngx.var.arg_altcha_frame = "1"
+local a = new_plugin(PLUGIN, {{ uri = "/challenge", request_method = "{method}" }})
+a.ctx.bw.antibot_session_data = {{ type = "altcha" }}
+a.ctx.bw.antibot_nonce_script, a.ctx.bw.antibot_nonce_style = "s", "t"
+a.ctx.bw.antibot_display_content = true
+ngx.header['X-Frame-Options'] = 'DENY'
+a:header()
+emit(ngx.header)
+""")
+    csp = out["Content-Security-Policy"]
+    assert out["Cache-Control"] == "no-store"
+    assert "unsafe-eval" not in csp and "unsafe-inline" not in csp
+    if method == "GET":
+        assert "script-src 'nonce-s' https://widget.example;" in csp
+        assert "connect-src https://widget.example;" in csp
+        assert "worker-src blob:;" in csp
+        assert "frame-ancestors 'self';" in csp
+        assert "require-trusted-types-for" not in csp
+        assert out["X-Frame-Options"] == "SAMEORIGIN"
+    else:
+        assert "script-src 'nonce-s';" in csp
+        assert "frame-src 'self';" in csp
+        assert "frame-ancestors 'none';" in csp
+        assert "require-trusted-types-for 'script';" in csp
+        assert "https://widget.example" not in csp
+        assert out["X-Frame-Options"] == "DENY"
+
+
+@pytest.mark.parametrize(
+    "setting,value",
+    [
+        ("ANTIBOT_ALTCHA_FRONTEND_URL", ""),
+        ("ANTIBOT_ALTCHA_FRONTEND_URL", "http://widget.example"),
+        ("ANTIBOT_ALTCHA_FRONTEND_URL", "https://widget.example/"),
+        ("ANTIBOT_ALTCHA_BACKEND_URL", "https://widget.example/verify"),
+        ("ANTIBOT_ALTCHA_BACKEND_URL", "http://verifier:65536"),
+        ("ANTIBOT_ALTCHA_SITEKEY", ""),
+        ("ANTIBOT_ALTCHA_SECRET", ""),
+        ("ANTIBOT_ALTCHA_SECRET", None),
+        ("ANTIBOT_ALTCHA_SITEKEY", "not valid"),
+        ("ANTIBOT_ALTCHA_FRONTEND_URL", "https://."),
+        ("ANTIBOT_ALTCHA_BACKEND_URL", "https://bad:port"),
+        ("ANTIBOT_ALTCHA_SITEKEY", 123),
+        ("ANTIBOT_ALTCHA_FRONTEND_URL", True),
+        ("ANTIBOT_ALTCHA_BACKEND_URL", False),
+    ],
+)
+def test_altcha_bad_configuration_fails_closed(setting, value):
+    out = run(f"""
+VARIABLES.USE_ANTIBOT = 'altcha'
+DENY_STATUS = 444
+VARIABLES[{to_lua(setting)}] = {to_lua(value)}
+local a = new_plugin(PLUGIN, {{ uri = "/page" }})
+emit({{ result = a:access(), headers = ngx.header, logs = LOGS }})
+""")
+    assert out["result"]["status"] == 444
+    assert ["ERR", f"invalid or missing ALTCHA settings: {setting}"] in out["logs"]
+    assert "private-key" not in str(out["logs"])
+    assert "redirect" not in out["result"]
+    assert out["headers"]["Cache-Control"] == "no-store"
+
+
+@pytest.mark.parametrize(
+    "mode,setting",
+    [
+        ("recaptcha", "RECAPTCHA_SECRET"),
+        ("recaptcha", "RECAPTCHA_SCORE"),
+        ("recaptcha", "RECAPTCHA_CLASSIC"),
+        ("recaptcha", "RECAPTCHA_PROJECT_ID"),
+        ("recaptcha", "RECAPTCHA_API_KEY"),
+        ("hcaptcha", "HCAPTCHA_SITEKEY"),
+        ("turnstile", "TURNSTILE_SECRET"),
+        ("mcaptcha", "MCAPTCHA_URL"),
+        ("capjs", "CAPJS_FRONTEND_URL"),
+        ("altcha", "ALTCHA_SECRET"),
+    ],
+)
+def test_incomplete_provider_denied_before_session_or_post(mode, setting):
+    out = run(f"""
+VARIABLES.USE_ANTIBOT = {to_lua(mode)}
+if {to_lua(setting in ("RECAPTCHA_API_KEY", "RECAPTCHA_PROJECT_ID"))} then VARIABLES.ANTIBOT_RECAPTCHA_CLASSIC = "no" end
+VARIABLES["ANTIBOT_" .. {to_lua(setting)}] = nil
+SESSION_ERROR = "should not get session"
+local a = new_plugin(PLUGIN, {{ uri = "/challenge", request_method = "POST" }})
+emit({{ result = a:access(), logs = LOGS }})
+""")
+    assert out["result"]["status"] == 403
+    assert ["ERR", f"invalid or missing {mode.upper()} settings: ANTIBOT_{setting}"] in out["logs"]
+    assert "private-key" not in str(out)
+    assert "api-key" not in str(out)
+
+
+def test_altcha_logs_all_invalid_names_without_values():
+    out = run("""
+VARIABLES.USE_ANTIBOT = "altcha"
+VARIABLES.ANTIBOT_ALTCHA_SECRET = "invalid fixture secret"
+VARIABLES.ANTIBOT_ALTCHA_SITEKEY = "invalid fixture key"
+local a = new_plugin(PLUGIN, { uri = "/page" })
+emit({ result = a:access(), logs = LOGS })
+""")
+    assert out["result"]["status"] == 403
+    assert ["ERR", "invalid or missing ALTCHA settings: ANTIBOT_ALTCHA_SITEKEY, ANTIBOT_ALTCHA_SECRET"] in out["logs"]
+    assert "invalid fixture" not in str(out)
+
+
+@pytest.mark.parametrize("setting", ["ANTIBOT_ALTCHA_FRONTEND_URL", "ANTIBOT_ALTCHA_BACKEND_URL"])
+@pytest.mark.parametrize(
+    "host",
+    [
+        "192.0.2.17",
+        "192.0.2.17.",
+        "[2001:db8::1]",
+        "192.2.17",
+        "3221226001",
+        "0300.0.2.17",
+        "0xc0000211",
+        "0xc0.0.2.0x11",
+        "-verifier.example",
+        "verifier-.example",
+        ".verifier.example",
+        "verifier..example",
+        "a" * 64 + ".example",
+        ".".join(["a" * 63] * 4),
+    ],
+)
+def test_altcha_access_requires_a_dns_host_for_the_selected_https_verifier(setting, host):
+    out = run(f"""
+VARIABLES.USE_ANTIBOT = 'altcha'
+VARIABLES[{to_lua(setting)}] = {to_lua(f'https://{host}:8443')}
+local a = new_plugin(PLUGIN, {{ uri = "/page" }})
+emit({{ result = a:access(), headers = ngx.header, session = SESSION_DATA }})
+""")
+    assert out["result"]["status"] == 403
+    assert out["headers"]["Cache-Control"] == "no-store"
+    assert "session" not in out
+
+
+@pytest.mark.parametrize(
+    "frontend,backend",
+    [
+        ("https://widget.example", ""),
+        ("https://widget.example", "https://verify-1.example:8443"),
+        ("https://widget.example", "http://[2001:db8::1]:8000"),
+    ],
+)
+def test_altcha_access_preserves_browser_https_and_internal_http_origins(frontend, backend):
+    out = run(f"""
+VARIABLES.USE_ANTIBOT = 'altcha'
+VARIABLES.ANTIBOT_ALTCHA_FRONTEND_URL = {to_lua(frontend)}
+VARIABLES.ANTIBOT_ALTCHA_BACKEND_URL = {to_lua(backend)}
+local a = new_plugin(PLUGIN, {{ uri = "/page", request_uri = "/page" }})
+ngx.var.http_sec_fetch_mode = "navigate"
+emit(a:access())
+""")
+    assert out["redirect"] == "/challenge?next=%2Fpage"
+
+
+@pytest.mark.parametrize("frontend_host", ["[2001:db8::1]", "192.0.2.17"])
+def test_altcha_frontend_requires_dns_even_with_an_explicit_verifier(frontend_host):
+    out = run(f"""
+VARIABLES.USE_ANTIBOT = 'altcha'
+VARIABLES.ANTIBOT_ALTCHA_FRONTEND_URL = {to_lua(f'https://{frontend_host}')}
+VARIABLES.ANTIBOT_ALTCHA_BACKEND_URL = 'http://verifier:8000'
+emit(new_plugin(PLUGIN, {{ uri = "/page" }}):access())
+""")
+    assert out["status"] == 403
+    assert "redirect" not in out
+
+
+@pytest.mark.parametrize("provider,uri", [("altcha", "/challenge"), ("altcha", "/page"), ("javascript", "/challenge")])
+def test_altcha_already_resolved_redirect_is_uncacheable(provider, uri):
+    out = run(f"""
+VARIABLES.USE_ANTIBOT = {to_lua(provider)}
+local issued = issue_challenge("site.example")
+issued.resolved, issued.time_valid, issued.original_uri = true, NOW, "/deep?q=private"
+local a = new_plugin(PLUGIN, {{ uri = {to_lua(uri)}, server_name = "site.example" }})
+emit({{ result = a:access(), headers = ngx.header }})
+""")
+    assert out["result"].get("redirect") == ("/deep?q=private" if uri == "/challenge" else None)
+    assert out["headers"].get("Cache-Control") == ("no-store" if provider == "altcha" and uri == "/challenge" else None)
+
+
+@pytest.mark.parametrize(
+    "previous_kind,previous_service,previous_key,accepted",
+    [
+        ("altcha", "site.example", "public-key", True),
+        ("altcha", "other.example", "public-key", False),
+        ("altcha", "site.example", "old-key", False),
+        ("cookie", "site.example", "public-key", False),
+    ],
+)
+def test_altcha_resolved_session_is_scoped_to_provider_service_and_key(previous_kind, previous_service, previous_key, accepted):
+    out = run(f"""
+VARIABLES.USE_ANTIBOT = {to_lua(previous_kind)}
+VARIABLES.ANTIBOT_ALTCHA_SITEKEY = {to_lua(previous_key)}
+local issued = issue_challenge({to_lua(previous_service)})
+issued.resolved, issued.time_valid = true, NOW
+VARIABLES.USE_ANTIBOT, VARIABLES.ANTIBOT_ALTCHA_SITEKEY = "altcha", "public-key"
+local a = new_plugin(PLUGIN, {{ uri = "/page", request_uri = "/page?test=1", server_name = "site.example" }})
+ngx.var.http_sec_fetch_mode = "navigate"
+emit({{ result = a:access(), session = SESSION_DATA }})
+""")
+    if accepted:
+        assert "redirect" not in out["result"]
+        assert out["session"]["resolved"] is True
+    else:
+        assert out["result"]["redirect"] == "/challenge?next=%2Fpage"
+        assert out["session"]["resolved"] is False
+        assert out["session"]["service"] == "site.example"
+        assert out["session"]["type"] == "altcha"
+
+
+@pytest.mark.parametrize("elapsed", [0, 31])
+def test_altcha_rejected_post_renders_parent_for_manual_retry_and_keeps_destination(elapsed):
+    out = run(f"""
+VARIABLES.USE_ANTIBOT = 'altcha'
+local issued = issue_challenge("site.example")
+issued.time_resolve, issued.original_uri = NOW - {elapsed}, "/page?don't-share=true"
+local a = new_plugin(PLUGIN, {{ uri = "/challenge", request_method = "POST", server_name = "site.example" }})
+local result = a:access()
+if a.ctx.bw.antibot_display_content then a:content() end
+emit({{ result = result, render = RENDERS[1], session = SESSION_DATA }})
+""")
+    assert out["result"]["status"] == "OK"
+    assert "redirect" not in out["result"]
+    assert out["render"]["name"] == "altcha.html"
+    assert out["render"]["data"]["altcha_failed"] is True
+    assert out["render"]["data"]["next"] == "/page"
+    assert out["session"]["original_uri"] == "/page?don't-share=true"
 
 
 def test_capjs_iframe_relaxes_only_widget_csp():

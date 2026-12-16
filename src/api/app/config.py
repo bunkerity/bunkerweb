@@ -18,6 +18,9 @@ from pydantic import field_validator
 
 from .yaml_base_settings import YamlBaseSettings, YamlSettingsConfigDict  # type: ignore
 
+# Shortest operator-set API_TOKEN that is not warned about
+MIN_API_TOKEN_LENGTH = 16
+
 
 class ApiConfig(YamlBaseSettings):
     """API runtime configuration loaded from YAML/env/secrets with sensible defaults.
@@ -72,6 +75,14 @@ class ApiConfig(YamlBaseSettings):
                 f"{info.field_name}={value!r} would expose every route without authentication, so the page is disabled. Use a path such as /docs."
             )
             return "off"
+        return value
+
+    @field_validator("API_TOKEN")
+    @classmethod
+    def _warn_short_api_token(cls, value: Optional[str]) -> Optional[str]:
+        # Log only, nothing is refused: a short token can be guessed online, so say so at start
+        if value and len(value) < MIN_API_TOKEN_LENGTH:
+            getLogger("API").warning(f"API_TOKEN is shorter than {MIN_API_TOKEN_LENGTH} characters, use a long random value")
         return value
 
     model_config = YamlSettingsConfigDict(  # type: ignore

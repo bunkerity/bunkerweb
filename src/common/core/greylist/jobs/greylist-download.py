@@ -60,6 +60,14 @@ def check_line(kind: str, line: bytes) -> Tuple[bool, bytes]:
 LOGGER = getLogger("GREYLIST")
 status = 0
 
+list_changed = False  # a published list changed: the scheduler must reload (exit 1 or 3)
+run_failed = False  # a source or a cache failed (exit 2 or 3)
+
+
+def exit_status() -> int:
+    return 3 if list_changed and run_failed else (1 if list_changed else (2 if run_failed else 0))
+
+
 KINDS = ("IP", "RDNS", "ASN", "USER_AGENT", "URI")
 
 try:
@@ -191,7 +199,7 @@ try:
                             try:
                                 body = Path(normpath(download_url[7:])).read_bytes()
                             except OSError as e:
-                                status = 2
+                                run_failed = True
                                 LOGGER.debug(format_exc())
                                 LOGGER.error(f"Error while opening file {download_url[7:]} : {e}")
                                 failed_urls.add(url)
@@ -213,7 +221,7 @@ try:
                                     sleep(3)
 
                             if resp.status_code != 200:
-                                status = 2
+                                run_failed = True
                                 LOGGER.warning(f"Got status code {resp.status_code}, skipping...")
                                 failed_urls.add(url)
                                 if url_file not in urls:
@@ -241,7 +249,7 @@ try:
                                     count_lines += 1
                             if not count_lines:
                                 LOGGER.warning(f"No valid {kind} entry found in {url} (Content-Type: {content_type or 'unknown'})")
-                                status = 2
+                                run_failed = True
                                 failed_urls.add(url)
                                 if url_file not in urls:
                                     aggregated_recap[kind]["failed_count"] += 1
@@ -254,7 +262,7 @@ try:
                             if not cached:
                                 LOGGER.error(f"Error while caching url content for {url}: {err}")
                 except BaseException as e:
-                    status = 2
+                    run_failed = True
                     LOGGER.debug(format_exc())
                     LOGGER.error(f"Exception while getting {service} greylist from {url} :\n{e}")
                     failed_urls.add(url)
@@ -275,7 +283,7 @@ try:
                                         if ok:
                                             unique_entries.add(data)
                     except BaseException as e:
-                        status = 2
+                        run_failed = True
                         LOGGER.debug(format_exc())
                         LOGGER.error(f"Exception while getting {service} greylist from cached {url} :\n{e}")
                         if url not in failed_urls and url not in processed_urls:
@@ -306,10 +314,10 @@ try:
             cached, err = JOB.cache_file(f"{kind}.list", content, service_id=service, checksum=new_hash)
             if not cached:
                 LOGGER.error(f"Error while caching greylist : {err}")
-                status = 2
+                run_failed = True
                 continue
 
-            status = 1 if status != 2 else 2
+            list_changed = True
 
     # Log a detailed recap per kind across services, only if there is at least one service using the kind
     for kind, recap in aggregated_recap.items():
@@ -333,10 +341,12 @@ try:
             deleted, err = JOB.del_cache(url_file.name)
             if not deleted:
                 LOGGER.warning(f"Couldn't delete url file {url_file} from cache : {err}")
+    status = exit_status()
 except SystemExit as e:
     status = e.code
 except BaseException as e:
-    status = 2
+    run_failed = True
+    status = exit_status()
     LOGGER.debug(format_exc())
     LOGGER.error(f"Exception while running greylist-download.py :\n{e}")
 

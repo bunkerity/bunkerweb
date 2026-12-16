@@ -27,9 +27,9 @@ local pick_header_rules = utils.pick_header_rules
 
 local is_in_dnsbl = function(addr, server)
 	local request = arpa_str(addr):gsub("%.in%-addr%.arpa", ""):gsub("%.ip6%.arpa", "") .. "." .. server
-	local ips, err = get_ips(request, false, nil, true)
+	local ips, err, remembered = get_ips(request, false, nil, true)
 	if not ips then
-		return nil, server, err
+		return nil, server, err, remembered
 	end
 	for _, ip in ipairs(ips) do
 		if ip:find "^127%.0%.0%." then
@@ -172,11 +172,12 @@ function dnsbl:init_worker()
 	-- Wait for threads
 	for data, thread in pairs(threads) do
 		-- luacheck: ignore 421
-		local ok, result, server, err = wait(thread)
+		local ok, result, server, err, remembered = wait(thread)
 		if not ok then
 			self.logger:log(ERR, "error while waiting thread of " .. data .. " check : " .. result)
 		elseif result == nil then
-			self.logger:log(ERR, "error while sending DNS request to " .. server .. " : " .. err)
+			-- A failure remembered from an earlier lookup is not logged as an error again
+			self.logger:log(remembered and INFO or ERR, "error while sending DNS request to " .. server .. " : " .. err)
 		elseif not result then
 			self.logger:log(ERR, "dnsbl check for " .. server .. " failed")
 		else
@@ -259,6 +260,7 @@ function dnsbl:access()
 	local ret_server = nil
 	local has_answer = false
 	local has_error = false
+	local has_remembered_error = false
 	while true do
 		-- Compute threads to wait
 		local wait_threads = {}
@@ -271,7 +273,7 @@ function dnsbl:access()
 		end
 		-- Wait for first thread
 		-- luacheck: ignore 421
-		local ok, result, server, err = wait(unpack(wait_threads))
+		local ok, result, server, err, remembered = wait(unpack(wait_threads))
 		-- Error case
 		if not ok then
 			ret_threads = false
@@ -282,8 +284,10 @@ function dnsbl:access()
 		threads[server] = nil
 		-- DNS error
 		if result == nil then
-			self.logger:log(ERR, "error while sending DNS request to " .. server .. " : " .. err)
+			-- A failure remembered from an earlier lookup is not logged as an error again
+			self.logger:log(remembered and INFO or ERR, "error while sending DNS request to " .. server .. " : " .. err)
 			has_error = true
+			has_remembered_error = has_remembered_error or remembered == true
 		else
 			has_answer = true
 		end
@@ -324,9 +328,16 @@ function dnsbl:access()
 		return self:ret(false, ret_err)
 	end
 	-- IP is not in DNSBL
-	if has_answer then
-		-- A provider that failed proves nothing, so the clean verdict only lives a minute then
-		local ok, err = self:add_to_cache(self.ctx.bw.remote_addr, "ok", has_error and 60 or nil)
+	-- A remembered failure is not cached as a verdict either : writing one now would keep the clean verdict
+	-- (and hide the provider once it recovers) for a minute beyond the end of the failure memory
+	if has_answer and not has_remembered_error then
+		-- A provider that failed proves nothing, so the clean verdict only lives a minute then, or as long as the
+		-- failure memory when DNS_FAILURE_CACHE_TIME is shorter : the setting bounds the recovery end to end
+		local ok, err = self:add_to_cache(
+			self.ctx.bw.remote_addr,
+			"ok",
+			has_error and math.min(60, utils.get_dns_failure_ttl()) or nil
+		)
 		if not ok then
 			return self:ret(false, "IP is not in DNSBL (error = " .. err .. ")")
 		end

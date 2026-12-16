@@ -42,7 +42,7 @@ Wählen Sie die Variante, die zu Ihrer Umgebung passt.
     services:
       bunkerweb:
         # Name, unter dem die Instanz im Scheduler erscheint
-        image: bunkerity/bunkerweb:1.6.18
+        image: bunkerity/bunkerweb:1.6.20
         ports:
           - "80:8080/tcp"
           - "443:8443/tcp"
@@ -55,7 +55,7 @@ Wählen Sie die Variante, die zu Ihrer Umgebung passt.
           - bw-services
 
       bw-scheduler:
-        image: bunkerity/bunkerweb-scheduler:1.6.18
+        image: bunkerity/bunkerweb-scheduler:1.6.20
         environment:
           <<: *bw-env
           BUNKERWEB_INSTANCES: "bunkerweb" # Instanznamen korrekt setzen
@@ -77,7 +77,7 @@ Wählen Sie die Variante, die zu Ihrer Umgebung passt.
           - bw-db
 
       bw-api:
-        image: bunkerity/bunkerweb-api:1.6.18
+        image: bunkerity/bunkerweb-api:1.6.20
         environment:
           <<: *bw-env
           API_USERNAME: "admin"
@@ -144,7 +144,7 @@ Wählen Sie die Variante, die zu Ihrer Umgebung passt.
       -e SERVICE_API=yes \
       -e API_WHITELIST_IPS="127.0.0.0/8" \
       -p 80:8080/tcp -p 443:8443/tcp -p 443:8443/udp \
-      bunkerity/bunkerweb-all-in-one:1.6.18
+      bunkerity/bunkerweb-all-in-one:1.6.20
     ```
 
 === "Linux"
@@ -167,6 +167,7 @@ Wählen Sie die Variante, die zu Ihrer Umgebung passt.
 - Stimmt der Bearer-Token mit `API_TOKEN` überein, besteht voller/Admin-Zugriff. Sonst erzwingt der Biscuit-Guard ACLs.
 - Biscuit-Payload enthält Benutzer, Zeit, Client-IP, Host, Version, eine grobe `role("api_user", ["read", "write"])` und entweder `admin(true)` oder feingranulare `api_perm(resource_type, resource_id|*, permission)`.
 - TTL: `API_BISCUIT_TTL_SECONDS` (0/off deaktiviert Ablauf). Schlüssel liegen unter `/var/lib/bunkerweb/.api_biscuit_private_key` und `.api_biscuit_public_key`, sofern nicht via `BISCUIT_PRIVATE_KEY`/`BISCUIT_PUBLIC_KEY` gesetzt.
+- Schlüsselrotation: `BISCUIT_PRIVATE_KEY` und `BISCUIT_PUBLIC_KEY` beide setzen (die Strings `ed25519-private/…` und `ed25519/…` eines Schlüsselpaars) und die API neu starten: Sie ersetzen die Schlüsseldateien, und jedes mit dem bisherigen Schlüssel signierte Token wird danach mit `401` abgelehnt. Ist nur einer von beiden gesetzt oder passen die beiden Schlüssel nicht zusammen, bricht der Start mit einem Fehler im Log ab. Sind beide nicht gesetzt, werden die vorhandenen Schlüsseldateien weiter verwendet.
 - Auth-Endpoints sind nur verfügbar, wenn mindestens ein API-User in der Datenbank existiert.
 
 !!! tip "Auth-Quickstart"
@@ -190,6 +191,12 @@ Wählen Sie die Variante, die zu Ihrer Umgebung passt.
   - `jobs`: `job_read`, `job_run`
 - `resource_id` ist meist die zweite Pfadkomponente (z. B. `/services/{id}`); "*" gewährt globalen Zugriff.
 - Nicht-Admin-Nutzer und Grants per `API_ACL_BOOTSTRAP_FILE` oder gemounteter `/var/lib/bunkerweb/api_acl_bootstrap.json` bootstrappen. Jeder Nutzer akzeptiert ein Klartext-`password` oder ein vorab gehashtes `password_hash`/`password_bcrypt` (siehe Tipp unten).
+- Die Datei listet hinzuzufügende Grants neben den über die API vergebenen; sie ist nicht der vollständige Sollzustand. Bei jedem Start wird eine auf `true` gesetzte Berechtigung vergeben und eine auf `false` gesetzte (`"config_update": false`, in der Listenform `"granted": false`) entzogen. Nur ein JSON-`true` vergibt und nur ein JSON-`false` entzieht: Jeder andere Wert (`0`, `null`, `"false"`, `"no"`, `1`, `"true"`) wird ignoriert und mit einer Warnung in den API-Logs gemeldet. Eine Berechtigung, die die Datei nicht erwähnt, bleibt unverändert.
+- Ein `false` entfernt nur den benannten Grant: Ein globaler Grant (`"*"`) deckt weiterhin jede Ressourcen-ID ab, und ein auf eine ID begrenzter Grant funktioniert weiter, nachdem der globale entzogen wurde. Beide entziehen, um jeden Zugriff zu entfernen.
+- `"admin": false` bei einem bestehenden Admin entfernt dessen Admin-Flag; fehlt der Schlüssel `admin`, ändert sich nichts, und `"admin": true` befördert nie einen bestehenden Nutzer. Das Herabstufen über die Datei ist unumkehrbar. Um die Admin-Rolle zu übergeben, den herabzustufenden Nutzer vor dem neuen Admin aufführen: Die Datei legt den neuen Nutzer nur so lange als Admin an, wie kein Admin existiert; sonst entsteht er als Nicht-Admin, und die Installation bleibt ohne Admin.
+
+!!! warning "Entzogene Berechtigungen und Herabstufungen gelten nur für neue Tokens"
+    Ein Token, das vor einem Entzug oder einer Herabstufung ausgestellt wurde, behält seine Berechtigungen (bzw. `admin(true)`), bis es abläuft (`API_BISCUIT_TTL_SECONDS`) oder die Biscuit-Schlüssel rotiert werden.
 
 !!! danger "Diese Schreibberechtigungen entsprechen Administratorrechten"
     Die Vergabe einer der folgenden Berechtigungen entspricht einer vollständigen Administratorberechtigung. Die damit geschriebenen Inhalte — benutzerdefinierte Konfigurationen, Dienstvariablen (z. B. `REVERSE_PROXY_URL`), hochgeladene Plugins und globale Einstellungen — werden **unverändert** in rohe NGINX / OpenResty Lua-Konfiguration umgewandelt und auf den BunkerWeb-Workern und dem Scheduler ausgeführt. Ein Token mit einer dieser Berechtigungen kann daher beliebigen Code mit den Rechten des BunkerWeb-Prozessbenutzers ausführen. Die Schreibberechtigungen für Instanzen entsprechen aus einem anderen Grund Administratorrechten: Jeder Aufruf einer registrierten Instanz enthält die `API_TOKEN`-Admin-Überschreibung, und der Scheduler verteilt die generierte Konfiguration und den Cache (einschließlich privater TLS-Schlüssel) an jede Instanz in der Datenbank. Durch die Registrierung eines einzelnen Endpunkts lassen sich daher all diese Daten erfassen:
@@ -233,9 +240,12 @@ Wählen Sie die Variante, die zu Ihrer Umgebung passt.
     }
     ```
 
+!!! warning "Das obige Beispiel vergibt einen Scope mit Administratorrechten"
+    `config_update` ist eine Berechtigung, mit der sich Code ausführen lässt (siehe den Gefahrenhinweis oben); dieser `ci`-Benutzer ist beim Schreiben von Konfigurationen daher so mächtig wie ein Administrator. Ein solches Token sollte nur an Automatisierung gehen, der vollständig vertraut wird. Für eine reine Lese-Integration `config_update` weglassen und nur die `*_read`-Scopes behalten.
+
 ## Ratenbegrenzung
 
-Standardmäßig aktiv mit zwei Strings: `API_RATE_LIMIT` (global, Standard `100r/m`) und `API_RATE_LIMIT_AUTH` (Standard `10r/m` oder `off`). Raten akzeptieren NGINX-Notation (`3r/s`, `40r/m`, `200r/h`) oder ausgeschriebene Formen (`100/minute`, `200 per 30 minutes`). Konfigurieren über:
+Standardmäßig aktiv mit zwei Strings: `API_RATE_LIMIT` (global, Standard `100r/m`) und `API_RATE_LIMIT_AUTH` (Standard `10r/m` oder `off`). Raten akzeptieren NGINX-Notation (`3r/s`, `40r/m`, `200r/h`) oder ausgeschriebene Formen (`100/minute`, `200 per 30 minutes`). Eine Anfrage mit HTTP-Basic-Zugangsdaten wird auf jeder Route zusätzlich auf `API_RATE_LIMIT_AUTH` angerechnet, mit einem gemeinsamen Kontingent pro Client. Konfigurieren über:
 
 - `API_RATE_LIMIT`, `API_RATE_LIMIT_AUTH`
 - `API_RATE_LIMIT_ENABLED`, `API_RATE_LIMIT_HEADERS_ENABLED`
@@ -298,15 +308,15 @@ Docs oder Schema deaktivieren, indem die zugehörigen URLs auf `off|disabled|non
 
 #### Auth, ACL, Biscuit
 
-| Setting                                     | Beschreibung                                  | Akzeptierte Werte                                                      | Standard                  |
-| ------------------------------------------- | --------------------------------------------- | ---------------------------------------------------------------------- | ------------------------- |
-| `API_USERNAME`, `API_PASSWORD`              | Bootstrap-Admin-Nutzer                        | Strings; starkes Passwort außerhalb Debug erforderlich                 | unset                     |
-| `OVERRIDE_API_CREDS`                        | Admin-Creds beim Start erneut anwenden        | `yes/no/on/off/true/false/0/1`                                         | `no`                      |
-| `API_TOKEN`                                 | Admin-Override-Bearer-Token                   | Opaquer String                                                         | unset                     |
-| `API_ACL_BOOTSTRAP_FILE`                    | Pfad zu JSON für Nutzer/Berechtigungen        | Dateipfad oder gemountetes `/var/lib/bunkerweb/api_acl_bootstrap.json` | unset                     |
-| `BISCUIT_PRIVATE_KEY`, `BISCUIT_PUBLIC_KEY` | Biscuit-Schlüssel (Hex), falls keine Dateien  | Hex-Strings                                                            | auto-generiert/persistent |
-| `API_BISCUIT_TTL_SECONDS`                   | Token-Lebensdauer; `0/off` deaktiviert Ablauf | Integer Sekunden oder `off/disabled`                                   | `3600`                    |
-| `CHECK_PRIVATE_IP`                          | Biscuit an Client-IP binden (außer private)   | `yes/no/on/off/true/false/0/1`                                         | `yes`                     |
+| Setting                                     | Beschreibung                                                                 | Akzeptierte Werte                                                      | Standard                  |
+| ------------------------------------------- | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ------------------------- |
+| `API_USERNAME`, `API_PASSWORD`              | Bootstrap-Admin-Nutzer                                                       | Strings; starkes Passwort außerhalb Debug erforderlich                 | unset                     |
+| `OVERRIDE_API_CREDS`                        | Admin-Creds beim Start erneut anwenden                                       | `yes/no/on/off/true/false/0/1`                                         | `no`                      |
+| `API_TOKEN`                                 | Admin-Override-Bearer-Token                                                  | Opaquer String                                                         | unset                     |
+| `API_ACL_BOOTSTRAP_FILE`                    | Pfad zu JSON für Nutzer/Berechtigungen                                       | Dateipfad oder gemountetes `/var/lib/bunkerweb/api_acl_bootstrap.json` | unset                     |
+| `BISCUIT_PRIVATE_KEY`, `BISCUIT_PUBLIC_KEY` | Biscuit-Schlüsselpaar; ersetzt die Schlüsseldateien, wenn beide gesetzt sind | Die Strings `ed25519-private/…` und `ed25519/…` eines Schlüsselpaars   | auto-generiert/persistent |
+| `API_BISCUIT_TTL_SECONDS`                   | Token-Lebensdauer; `0/off` deaktiviert Ablauf                                | Integer Sekunden oder `off/disabled`                                   | `3600`                    |
+| `CHECK_PRIVATE_IP`                          | Biscuit an Client-IP binden (außer private)                                  | `yes/no/on/off/true/false/0/1`                                         | `yes`                     |
 
 #### Allowlist
 
@@ -320,7 +330,7 @@ Docs oder Schema deaktivieren, indem die zugehörigen URLs auf `off|disabled|non
 | Setting                          | Beschreibung                                  | Akzeptierte Werte                                         | Standard       |
 | -------------------------------- | --------------------------------------------- | --------------------------------------------------------- | -------------- |
 | `API_RATE_LIMIT`                 | Globales Limit (NGINX-String)                 | `3r/s`, `100/minute`, `500 per 30 minutes`                | `100r/m`       |
-| `API_RATE_LIMIT_AUTH`            | `/auth`-Limit (oder `off`)                    | wie oben oder `off/disabled/none/false/0`                 | `10r/m`        |
+| `API_RATE_LIMIT_AUTH`            | `/auth`-Limit und Basic-Auth-Anfragen (oder `off`)| wie oben oder `off/disabled/none/false/0`                 | `10r/m`        |
 | `API_RATE_LIMIT_ENABLED`         | Limiter aktivieren                            | `yes/no/on/off/true/false/0/1`                            | `yes`          |
 | `API_RATE_LIMIT_HEADERS_ENABLED` | Rate-Limit-Header injizieren                  | wie oben                                                  | `yes`          |
 | `API_RATE_LIMIT_RULES`           | Pfadregeln (CSV/JSON/YAML oder Dateipfad)     | String oder Pfad                                          | unset          |
@@ -379,17 +389,19 @@ Docs oder Schema deaktivieren, indem die zugehörigen URLs auf `off|disabled|non
   - `POST /instances`: Instanz registrieren (hostname/port/server_name/method).
   - `GET/PATCH/DELETE /instances/{hostname}`: inspizieren, veränderbare Felder updaten oder API-gemanagte Instanzen löschen.
   - `DELETE /instances`: API-gemanagte Instanzen en masse löschen; Einträge außerhalb der API werden übersprungen.
+  - Grenzen: `name` und `server_name` sind auf 256 Zeichen begrenzt, und ein `port` oder `https_port` außerhalb von 1 bis 65535 wird abgelehnt, beides mit `422` bei `POST /instances` und `PATCH /instances/{hostname}`.
   - Health/Aktionen: `GET /instances/ping`, `GET /instances/{hostname}/ping`, `POST /instances/reload?test=yes|no`, `POST /instances/{hostname}/reload`, `POST /instances/stop`, `POST /instances/{hostname}/stop`.
 - **Global settings**
-  - `GET /global_settings`: standardmäßig nur Nicht-Defaults; `full=true` für alle Settings, `methods=true` für Herkunft.
-  - `PATCH /global_settings`: API-eigene Globals upserten; read-only Keys werden abgelehnt.
+  - `GET /global_settings`: standardmäßig nur Nicht-Defaults; `full=true` für alle Settings, `methods=true` für Herkunft. Geheime Settings (Passwörter, private Schlüssel, Tokens, Zugangsdaten in URLs) werden für einen Aufrufer ohne Schreibrecht darauf als `********` maskiert.
+  - `PATCH /global_settings`: API-eigene Globals upserten; read-only Keys werden abgelehnt. Hält ein anderer Speichervorgang die Konfigurationssperre, antwortet die API mit `409`. Es wurde nichts gespeichert. Die Anfrage kann erneut gesendet werden.
 - **Services**
   - `GET /services`: Dienste auflisten (Drafts standardmäßig enthalten).
-  - `GET /services/{service}`: Nicht-Defaults oder volle Config holen (`full=true`); `methods=true` fügt Herkunft hinzu.
-  - `POST /services`: Dienst anlegen (Draft oder online), Variablen setzen und `SERVER_NAME`-Roster atomar aktualisieren.
-  - `PATCH /services/{service}`: umbenennen, Variablen updaten, Draft toggeln.
+  - `GET /services/{service}`: Nicht-Defaults oder volle Config holen (`full=true`); `methods=true` fügt Herkunft hinzu. Geheime Settings werden für einen Aufrufer ohne Schreibrecht darauf als `********` maskiert, wie bei `GET /global_settings`.
+  - `POST /services`: Dienst anlegen (Draft oder online), Variablen setzen und `SERVER_NAME`-Roster atomar aktualisieren. Wurde die Konfiguration zwischen Lesen und Speichern geändert, antworten `POST`, `PATCH`, `DELETE` und `convert` unter `/services` nach höchstens drei Speicherversuchen mit `409`. Es wurde nichts gespeichert. Die Anfrage kann erneut gesendet werden. Bei hoher Last auf MariaDB oder MySQL kann jeder der drei Versuche auf die Sperre warten.
+  - `PATCH /services/{service}`: umbenennen, Variablen updaten, Draft toggeln. Bei einer Umbenennung werden benutzerdefinierte Konfigurationen, dienstspezifische Einstellungen und der Job-Cache im selben Vorgang auf den neuen Namen übertragen. API-Berechtigungen für den alten Namen werden nicht übertragen. Dienste aus anderen Quellen (Umgebung, Autoconf, Assistent) lassen sich hier nicht umbenennen.
   - `DELETE /services/{service}`: Dienst und abgeleitete Config-Keys entfernen.
   - `POST /services/{service}/convert?convert_to=online|draft`: Draft/Online schnell umschalten.
+  - Einstellungswerte: `PATCH /global_settings` und `POST /services` antworten mit `400`, `PATCH /services/{service}` mit `422`, wenn ein Wert nicht zu seiner Einstellung passt. Die Antwort nennt den Key, nicht den Wert. Nur geänderte Werte werden geprüft, ein unverändert zurückgesendeter gespeicherter Wert wird nicht abgelehnt. `API_HTTP_PORT` und `API_HTTPS_PORT` müssen ein Port von 1 bis 65535 sein. Ein Schreibzugriff, der `********` für eine beim Lesen maskierte Einstellung sendet, wird auf allen drei Routen mit `400` abgelehnt: den echten Wert senden oder den Key weglassen.
 - **Custom configs**
   - `GET /configs`: Snippets auflisten (Default-Service `global`); `with_data=true` bettet druckbaren Inhalt ein.
   - `POST /configs`, `POST /configs/upload`: Snippets via JSON oder File-Upload erstellen.
@@ -409,7 +421,7 @@ Docs oder Schema deaktivieren, indem die zugehörigen URLs auf `off|disabled|non
   - `GET /cache`: Cache-Dateien mit Filtern (`service`, `plugin`, `job_name`) auflisten; `with_data=true` bettet druckbaren Inhalt ein.
   - `GET /cache/{service}/{plugin}/{job}/{file}`: spezifische Cache-Datei holen/herunterladen (`download=true`).
   - `DELETE /cache` oder `DELETE /cache/{service}/{plugin}/{job}/{file}`: Cache-Dateien löschen. Der Scheduler wird nur für ein Plugin benachrichtigt, dessen Zeile tatsächlich gelöscht wurde; ein `plugin`, dem der Job nicht gehört, wird abgelehnt und nichts wird gelöscht.
-  - Sensible Einträge (gespeicherter Name `secret` oder auf `.secret` endend, dazu einige Core-Einträge mit privaten Schlüsseln oder Zugangsdaten die mTLS-Client-Schlüssel für Upstreams und das Failover-Backup-Archiv): `GET /cache/{service}/{plugin}/{job}/{file}` liefert `403`, und `GET /cache?with_data=true` lässt `data` und `printable` weg (die Metadaten bleiben), sofern der Aufrufer nicht HTTP Basic als API-Administrator oder den `API_TOKEN` verwendet hat. Ein Biscuit-Token wird auch dann abgelehnt, wenn er für einen Administrator ausgestellt wurde. Das `403` kommt auch bei einem sensiblen Namen, der nicht existiert. `DELETE` bleibt unverändert und benötigt weiterhin `cache_delete`. Siehe [Sensible Job-Cache-Einträge](plugins.md#sensible-job-cache-eintrage).
+  - Sensible Einträge (gespeicherter Name `secret` oder auf `.secret` endend, dazu einige Core-Einträge mit privaten Schlüsseln oder Zugangsdaten, etwa die mTLS-Client-Schlüssel für Upstreams, das Failover-Backup-Archiv, die Let's-Encrypt-DNS-Zugangsdaten und das Zertifikatsarchiv, das PRO-ACME-Archiv und das PRO-Prometheus-Exporter-Schlüsselpaar): `GET /cache/{service}/{plugin}/{job}/{file}` liefert `403`, und `GET /cache?with_data=true` lässt `data` und `printable` weg (die Metadaten bleiben), sofern der Aufrufer nicht HTTP Basic als API-Administrator oder den `API_TOKEN` verwendet hat. Ein Biscuit-Token wird auch dann abgelehnt, wenn er für einen Administrator ausgestellt wurde. Das `403` kommt auch bei einem sensiblen Namen, der nicht existiert. `DELETE` bleibt unverändert und benötigt weiterhin `cache_delete`. Siehe [Sensible Job-Cache-Einträge](plugins.md#sensible-job-cache-eintrage).
 - **Jobs**
   - `GET /jobs`: Jobs, Zeitpläne und Cache-Zusammenfassungen auflisten.
   - `POST /jobs/run`: Plugins als geändert markieren, um zugehörige Jobs auszulösen.

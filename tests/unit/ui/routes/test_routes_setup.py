@@ -295,3 +295,25 @@ def test_loading_only_accepts_the_check_endpoint_of_the_ui_service(h, setup):
     assert client.get("/setup/loading?target_endpoint=https://evil.example/check").status_code == 400
     assert client.get("/setup/loading?target_endpoint=https://ui.example.com/admin/check").status_code == 200
     assert h.renders[-1][1]["target_endpoint"] == "https://ui.example.com/admin/check"
+
+
+def test_the_wizard_keeps_every_server_name_typed(h, setup):
+    h.db.get_config.return_value = {"SERVER_NAME": ""}
+
+    response = h.client(None).post("/setup", data=FORM | {"server_name": "  ui.example.com   www.ui.example.com "})
+
+    assert response.status_code == 200
+    assert h.config.new_service.call_args.args[0]["SERVER_NAME"] == "ui.example.com www.ui.example.com"
+    assert h.config.edit_service.call_args.args[0] == "ui.example.com www.ui.example.com"
+
+
+def test_any_server_name_already_in_use_is_refused(h, setup):
+    h.db.get_config.return_value = {"SERVER_NAME": "other.example.com", "other.example.com_SERVER_NAME": "alias.example.com"}
+    client = h.client(None)
+
+    client.post("/setup", data=FORM | {"server_name": "ui.example.com other.example.com"})
+    client.post("/setup", data=FORM | {"server_name": "ui.example.com alias.example.com"})
+
+    h.config.new_service.assert_not_called()
+    assert "The hostname other.example.com is already in use." in _flashed(h, client)
+    assert "The hostname alias.example.com is already in use." in _flashed(h, client)

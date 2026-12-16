@@ -21,7 +21,7 @@ class Clock(datetime):
         return cls.current
 
 
-def _run(cache, reply):
+def _run(cache, reply, *, logger=None):
     job = Mock()
     job.get_cache.side_effect = cache.get
 
@@ -35,7 +35,7 @@ def _run(cache, reply):
     stubs = {name: ModuleType(name) for name in ("bunkernet", "jobs", "logger")}
     stubs["bunkernet"].register = register
     stubs["jobs"].Job = Mock(return_value=job)
-    stubs["logger"].getLogger = Mock(return_value=Mock())
+    stubs["logger"].getLogger = Mock(return_value=logger if logger is not None else Mock())
     with patch.dict(sys.modules, stubs), patch.dict("os.environ", {"MULTISITE": "no", "USE_BUNKERNET": "yes"}), patch("datetime.datetime", Clock):
         with pytest.raises(SystemExit) as result:
             exec(compile(JOB_PATH.read_text(), str(JOB_PATH), "exec"), {"__file__": str(JOB_PATH)})

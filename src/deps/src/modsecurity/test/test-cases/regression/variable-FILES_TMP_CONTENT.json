@@ -1,0 +1,569 @@
+[
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing Variables :: FILES_TMP_CONTENT keeps line breaks :: control: one line",
+    "client": {
+      "ip": "192.0.2.10",
+      "port": 1234
+    },
+    "server": {
+      "ip": "192.0.2.20",
+      "port": 8080
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "multipart/form-data; boundary=xyz",
+        "Content-Length": "129"
+      },
+      "uri": "/upload",
+      "method": "POST",
+      "body": [
+        "--xyz\r\n",
+        "Content-Disposition: form-data; name=\"up\"; filename=\"a.php\"\r\n",
+        "Content-Type: text/plain\r\n",
+        "\r\n",
+        "<?php eval($_POST[1]);",
+        "\r\n--xyz--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/plain",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecUploadKeepFiles On",
+      "SecUploadDir /tmp",
+      "SecRule FILES_TMP_CONTENT:up \"@rx \\beval\\s*\\(\" \"id:1,phase:2,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing Variables :: FILES_TMP_CONTENT keeps line breaks :: CRLF inside the pattern",
+    "client": {
+      "ip": "192.0.2.10",
+      "port": 1234
+    },
+    "server": {
+      "ip": "192.0.2.20",
+      "port": 8080
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "multipart/form-data; boundary=xyz",
+        "Content-Length": "130"
+      },
+      "uri": "/upload",
+      "method": "POST",
+      "body": [
+        "--xyz\r\n",
+        "Content-Disposition: form-data; name=\"up\"; filename=\"a.php\"\r\n",
+        "Content-Type: text/plain\r\n",
+        "\r\n",
+        "<?php\r\neval($_POST[1]);",
+        "\r\n--xyz--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/plain",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecUploadKeepFiles On",
+      "SecUploadDir /tmp",
+      "SecRule FILES_TMP_CONTENT:up \"@rx \\beval\\s*\\(\" \"id:1,phase:2,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing Variables :: FILES_TMP_CONTENT keeps line breaks :: bare LF inside the pattern",
+    "client": {
+      "ip": "192.0.2.10",
+      "port": 1234
+    },
+    "server": {
+      "ip": "192.0.2.20",
+      "port": 8080
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "multipart/form-data; boundary=xyz",
+        "Content-Length": "129"
+      },
+      "uri": "/upload",
+      "method": "POST",
+      "body": [
+        "--xyz\r\n",
+        "Content-Disposition: form-data; name=\"up\"; filename=\"a.php\"\r\n",
+        "Content-Type: text/plain\r\n",
+        "\r\n",
+        "<?php\neval($_POST[1]);",
+        "\r\n--xyz--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/plain",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecUploadKeepFiles On",
+      "SecUploadDir /tmp",
+      "SecRule FILES_TMP_CONTENT:up \"@rx \\beval\\s*\\(\" \"id:1,phase:2,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing Variables :: FILES_TMP_CONTENT keeps line breaks :: exact content, three lines",
+    "client": {
+      "ip": "192.0.2.10",
+      "port": 1234
+    },
+    "server": {
+      "ip": "192.0.2.20",
+      "port": 8080
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "multipart/form-data; boundary=xyz",
+        "Content-Length": "121"
+      },
+      "uri": "/upload",
+      "method": "POST",
+      "body": [
+        "--xyz\r\n",
+        "Content-Disposition: form-data; name=\"up\"; filename=\"a.php\"\r\n",
+        "Content-Type: text/plain\r\n",
+        "\r\n",
+        "one\r\ntwo\nthree",
+        "\r\n--xyz--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/plain",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecUploadKeepFiles On",
+      "SecUploadDir /tmp",
+      "SecRule FILES_TMP_CONTENT:up \"@rx ^one\\r\\ntwo\\nthree$\" \"id:1,phase:2,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing Variables :: FILES_TMP_CONTENT keeps line breaks :: exact content, empty lines",
+    "client": {
+      "ip": "192.0.2.10",
+      "port": 1234
+    },
+    "server": {
+      "ip": "192.0.2.20",
+      "port": 8080
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "multipart/form-data; boundary=xyz",
+        "Content-Length": "114"
+      },
+      "uri": "/upload",
+      "method": "POST",
+      "body": [
+        "--xyz\r\n",
+        "Content-Disposition: form-data; name=\"up\"; filename=\"a.php\"\r\n",
+        "Content-Type: text/plain\r\n",
+        "\r\n",
+        "a\r\n\r\n\nb",
+        "\r\n--xyz--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/plain",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecUploadKeepFiles On",
+      "SecUploadDir /tmp",
+      "SecRule FILES_TMP_CONTENT:up \"@rx ^a\\r\\n\\r\\n\\nb$\" \"id:1,phase:2,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing Variables :: FILES_TMP_CONTENT keeps line breaks :: last line break belongs to the boundary",
+    "client": {
+      "ip": "192.0.2.10",
+      "port": 1234
+    },
+    "server": {
+      "ip": "192.0.2.20",
+      "port": 8080
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "multipart/form-data; boundary=xyz",
+        "Content-Length": "112"
+      },
+      "uri": "/upload",
+      "method": "POST",
+      "body": [
+        "--xyz\r\n",
+        "Content-Disposition: form-data; name=\"up\"; filename=\"a.php\"\r\n",
+        "Content-Type: text/plain\r\n",
+        "\r\n",
+        "abc\r\n",
+        "\r\n--xyz--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/plain",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecUploadKeepFiles On",
+      "SecUploadDir /tmp",
+      "SecRule FILES_TMP_CONTENT:up \"@eq 5\" \"id:1,phase:2,deny,status:403,t:none,t:length\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing Variables :: FILES_TMP_CONTENT keeps line breaks :: length equals the file over several buffers",
+    "client": {
+      "ip": "192.0.2.10",
+      "port": 1234
+    },
+    "server": {
+      "ip": "192.0.2.20",
+      "port": 8080
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "multipart/form-data; boundary=xyz",
+        "Content-Length": "7905"
+      },
+      "uri": "/upload",
+      "method": "POST",
+      "body": [
+        "--xyz\r\n",
+        "Content-Disposition: form-data; name=\"up\"; filename=\"a.php\"\r\n",
+        "Content-Type: text/plain\r\n",
+        "\r\n",
+        "line 0000 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0001 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0002 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0003 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0004 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0005 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0006 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0007 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0008 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0009 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0010 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0011 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0012 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0013 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0014 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0015 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0016 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0017 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0018 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0019 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0020 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0021 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0022 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0023 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0024 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0025 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0026 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0027 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0028 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0029 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0030 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0031 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0032 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0033 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0034 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0035 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0036 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0037 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0038 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0039 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0040 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0041 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0042 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0043 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0044 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0045 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0046 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0047 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0048 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0049 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0050 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0051 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0052 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0053 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0054 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0055 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0056 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0057 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0058 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0059 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0060 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0061 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0062 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0063 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0064 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0065 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0066 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0067 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0068 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0069 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0070 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0071 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0072 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0073 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0074 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0075 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0076 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0077 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0078 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0079 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0080 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0081 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0082 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0083 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0084 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0085 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0086 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0087 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0088 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0089 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0090 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0091 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0092 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0093 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0094 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0095 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0096 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0097 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0098 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0099 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0100 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0101 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0102 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0103 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0104 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0105 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0106 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0107 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0108 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0109 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0110 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0111 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0112 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0113 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0114 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0115 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0116 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0117 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0118 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0119 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0120 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0121 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0122 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0123 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0124 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0125 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0126 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0127 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0128 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0129 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0130 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0131 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0132 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0133 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0134 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0135 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0136 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0137 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0138 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0139 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0140 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0141 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0142 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0143 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0144 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0145 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0146 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0147 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0148 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\r\nline 0149 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "\r\n--xyz--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/plain",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecUploadKeepFiles On",
+      "SecUploadDir /tmp",
+      "SecRule FILES_TMP_CONTENT:up \"@eq 7798\" \"id:1,phase:2,deny,status:403,t:none,t:length\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing Variables :: FILES_TMP_CONTENT keeps line breaks :: SecTmpSaveUploadedFiles On",
+    "client": {
+      "ip": "192.0.2.10",
+      "port": 1234
+    },
+    "server": {
+      "ip": "192.0.2.20",
+      "port": 8080
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "multipart/form-data; boundary=xyz",
+        "Content-Length": "130"
+      },
+      "uri": "/upload",
+      "method": "POST",
+      "body": [
+        "--xyz\r\n",
+        "Content-Disposition: form-data; name=\"up\"; filename=\"a.php\"\r\n",
+        "Content-Type: text/plain\r\n",
+        "\r\n",
+        "<?php\r\neval($_POST[1]);",
+        "\r\n--xyz--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/plain",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecTmpSaveUploadedFiles On",
+      "SecUploadDir /tmp",
+      "SecRule FILES_TMP_CONTENT:up \"@rx \\beval\\s*\\(\" \"id:1,phase:2,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing Variables :: FILES_TMP_CONTENT keeps line breaks :: control: no file kept, the variable is empty",
+    "client": {
+      "ip": "192.0.2.10",
+      "port": 1234
+    },
+    "server": {
+      "ip": "192.0.2.20",
+      "port": 8080
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "multipart/form-data; boundary=xyz",
+        "Content-Length": "130"
+      },
+      "uri": "/upload",
+      "method": "POST",
+      "body": [
+        "--xyz\r\n",
+        "Content-Disposition: form-data; name=\"up\"; filename=\"a.php\"\r\n",
+        "Content-Type: text/plain\r\n",
+        "\r\n",
+        "<?php\r\neval($_POST[1]);",
+        "\r\n--xyz--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/plain",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 200
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecUploadDir /tmp",
+      "SecRule FILES_TMP_CONTENT:up \"@rx .\" \"id:1,phase:2,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing Variables :: FILES_TMP_CONTENT keeps line breaks :: CR and LF split across buffers (4095-byte line)",
+    "client": {
+      "ip": "192.0.2.10",
+      "port": 1234
+    },
+    "server": {
+      "ip": "192.0.2.20",
+      "port": 8080
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "multipart/form-data; boundary=xyz",
+        "Content-Length": "4205"
+      },
+      "uri": "/upload",
+      "method": "POST",
+      "body": [
+        "--xyz\r\n",
+        "Content-Disposition: form-data; name=\"up\"; filename=\"a.txt\"\r\n",
+        "Content-Type: text/plain\r\n",
+        "\r\n",
+        "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\r\nB",
+        "\r\n--xyz--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/plain",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecUploadKeepFiles On",
+      "SecUploadDir /tmp",
+      "SecRule FILES_TMP_CONTENT:up \"@rx ^A{4095}\\r\\nB$\" \"id:1,phase:2,deny,status:403\""
+    ]
+  },
+  {
+    "enabled": 1,
+    "version_min": 300000,
+    "title": "Testing Variables :: FILES_TMP_CONTENT keeps line breaks :: first of two files",
+    "client": {
+      "ip": "192.0.2.10",
+      "port": 1234
+    },
+    "server": {
+      "ip": "192.0.2.20",
+      "port": 8080
+    },
+    "request": {
+      "headers": {
+        "Host": "localhost",
+        "User-Agent": "curl/7.38.0",
+        "Accept": "*/*",
+        "Content-Type": "multipart/form-data; boundary=xyz",
+        "Content-Length": "224"
+      },
+      "uri": "/upload",
+      "method": "POST",
+      "body": [
+        "--xyz\r\n",
+        "Content-Disposition: form-data; name=\"up\"; filename=\"a.txt\"\r\n",
+        "Content-Type: text/plain\r\n",
+        "\r\n",
+        "one\r\ntwo",
+        "\r\n",
+        "--xyz\r\n",
+        "Content-Disposition: form-data; name=\"up2\"; filename=\"b.txt\"\r\n",
+        "Content-Type: text/plain\r\n",
+        "\r\n",
+        "three\nfour",
+        "\r\n--xyz--\r\n"
+      ]
+    },
+    "response": {
+      "headers": {
+        "Content-Type": "text/plain",
+        "Content-Length": "8"
+      },
+      "body": [
+        "no need."
+      ]
+    },
+    "expected": {
+      "http_code": 403
+    },
+    "rules": [
+      "SecRuleEngine On",
+      "SecRequestBodyAccess On",
+      "SecUploadKeepFiles On",
+      "SecUploadDir /tmp",
+      "SecRule FILES_TMP_CONTENT:up \"@rx ^one\\r\\ntwo$\" \"id:1,phase:2,chain,deny,status:403\"",
+      "SecRule FILES_TMP_CONTENT:up2 \"@rx ^three\\nfour$\" \"t:none\""
+    ]
+  }
+]

@@ -45,7 +45,13 @@ PRO_PLUGIN_DOCS = {
             "title": "Load Balancer",
         },
     },
-    "maintenance": {"advanced_anchor": "maintenance-pro"},
+    "maintenance": {
+        "advanced_anchor": "maintenance-pro",
+        "youtube": {
+            "url": "https://www.youtube-nocookie.com/embed/CdBKM77po_c",
+            "title": "Maintenance",
+        },
+    },
     "custom-pages": {"advanced_anchor": "custom-pages-pro"},
     "openid-connect": {
         "advanced_anchor": "openid-connect-pro",

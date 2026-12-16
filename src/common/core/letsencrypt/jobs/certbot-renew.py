@@ -240,6 +240,9 @@ try:
                 cached, err = JOB.cache_dir(DATA_PATH)
             if not cached:
                 LOGGER.error(f"Error while saving Let's Encrypt data to db cache : {err}")
+                # The renewed certificates are on disk, but the DB still holds the old ones: 2 (3 once
+                # something rotated) reports the failure and still reloads, as the issuance job does.
+                status = 2
             else:
                 LOGGER.info("Successfully saved Let's Encrypt data to db cache")
 except SystemExit as e:

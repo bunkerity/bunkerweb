@@ -106,6 +106,8 @@
     const setupDeleteCertModal = (certs) => {
       const $modalBody = $("#deleteCertContent");
       $modalBody.empty();
+      // The button outlives the modal: a target left from a cancelled single delete would win in the click handler.
+      $("#confirmDeleteCertBtn").removeData("cert-name cert-names");
 
       if (certs.length === 1) {
         $modalBody.html(

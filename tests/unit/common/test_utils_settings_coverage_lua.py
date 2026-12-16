@@ -201,9 +201,9 @@ result(lookup, true, 'ip')
 VARIABLES.svc.USE_WHITELIST = 'no'
 result(lookup, false, 'ok')
 VARIABLES.svc.USE_WHITELIST = 'yes'
-CACHE['plugin_whitelist_svcip192.0.2.1'] = 'cached reason'
+CACHE['plugin_whitelist:svc/ip/192.0.2.1'] = 'cached reason'
 result(lookup, true, 'cached reason')
-CACHE['plugin_whitelist_svcip192.0.2.1'] = 'ok'
+CACHE['plugin_whitelist:svc/ip/192.0.2.1'] = 'ok'
 result(lookup, false, 'ok')
 CACHE = {}
 STORE.plugin_whitelist_lists_svc = {IP={'192.0.2.2'}}

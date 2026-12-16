@@ -18,6 +18,7 @@ from .upload import handle_upload as upload_handle
 from .fetch import handle_fetch as fetch_handle
 from .count import handle_count as count_handle
 from .database import handle_database as database_handle
+from .modsec import handle_modsec as modsec_handle
 
 __all__ = [
     "setup_handle",
@@ -39,4 +40,5 @@ __all__ = [
     "fetch_handle",
     "count_handle",
     "database_handle",
+    "modsec_handle",
 ]

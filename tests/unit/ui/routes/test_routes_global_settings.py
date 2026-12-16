@@ -56,6 +56,39 @@ def test_as_json_returns_the_global_config(h, gs):
     assert response.get_json() == {"X": _entry("1")}
 
 
+def test_incomplete_global_provider_is_refused(h, gs):
+    _post(h, {"USE_ANTIBOT": "altcha"})
+    h.config.edit_global_conf.assert_not_called()
+    required = ("ANTIBOT_ALTCHA_SITEKEY", "ANTIBOT_ALTCHA_SECRET", "ANTIBOT_ALTCHA_FRONTEND_URL")
+    assert any(all(key in item["content"] for key in required) for item in h.data["TO_FLASH"])
+    assert h.data["CONFIG_CHANGED"] is False and h.data["RELOADING"] is False
+
+
+@pytest.mark.parametrize("inherits,override,refused", [(True, False, True), (False, False, False), (False, True, True)])
+def test_global_secret_removal_checks_affected_services(h, gs, inherits, override, refused):
+    h.state["config"].update(
+        {
+            "ANTIBOT_ALTCHA_SECRET": _entry("old"),
+            "a.example.com_USE_ANTIBOT": _entry("altcha", **{"global": False}),
+            "a.example.com_ANTIBOT_ALTCHA_SITEKEY": _entry("site", **{"global": False}),
+            "a.example.com_ANTIBOT_ALTCHA_FRONTEND_URL": _entry("https://widget.example", **{"global": False}),
+            "a.example.com_ANTIBOT_ALTCHA_SECRET": _entry("old" if inherits else "own", **{"global": inherits}),
+        }
+    )
+    _post(h, {"ANTIBOT_ALTCHA_SECRET": "", "OVERRIDE_NON_GLOBAL_SERVICES": "yes" if override else "no"})
+    if refused:
+        h.config.edit_global_conf.assert_not_called()
+        assert any("a.example.com" in item["content"] and "ANTIBOT_ALTCHA_SECRET" in item["content"] for item in h.data["TO_FLASH"])
+    else:
+        h.config.edit_global_conf.assert_called_once()
+
+
+def test_unrelated_global_edit_leaves_existing_incomplete_service_alone(h, gs):
+    h.state["config"]["a.example.com_USE_ANTIBOT"] = _entry("altcha", **{"global": False})
+    _post(h, {"X": "2"})
+    h.config.edit_global_conf.assert_called_once()
+
+
 def test_a_changed_value_is_saved_and_copied_to_services_that_follow_the_global_value(h, gs):
     response = _post(h, {"X": "2"})
 

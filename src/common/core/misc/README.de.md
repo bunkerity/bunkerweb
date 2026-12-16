@@ -156,7 +156,7 @@ Ob Sie HTTP-Methoden einschränken, Anforderungsgrößen verwalten, das Datei-Ca
     | Einstellung   | Standard                      | Kontext   | Mehrfach | Beschreibung                                                                                                                           |
     | ------------- | ----------------------------- | --------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------- |
     | `SERVE_FILES` | `yes`                         | multisite | nein     | **Dateien bereitstellen:** Wenn auf `yes` gesetzt, stellt BunkerWeb statische Dateien aus dem konfigurierten Stammordner bereit.       |
-    | `ROOT_FOLDER` | `/var/www/html/{server_name}` | multisite | nein     | **Stammordner:** Das Verzeichnis, aus dem statische Dateien bereitgestellt werden sollen. Leer bedeutet, den Standardort zu verwenden. |
+    | `ROOT_FOLDER` |                               | multisite | nein     | Verzeichnis für statische Dateien. Bei leerem Wert gilt im Einzelbetrieb `/var/www/html/`, im Multisite-Modus `/var/www/html/<first-server-name>` mit dem ersten Namen aus `SERVER_NAME`. |
 
     !!! tip "Best Practices für die Bereitstellung statischer Dateien"
         - **Direkte Bereitstellung:** Aktivieren Sie die Dateibereitstellung (`SERVE_FILES=yes`), wenn BunkerWeb für die direkte Bereitstellung statischer Dateien verantwortlich ist.

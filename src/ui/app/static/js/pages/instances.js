@@ -139,7 +139,7 @@ $(document).ready(function () {
 
       // Clone the status element and append it
       const statusClone = $(
-        document.getElementById("status-" + instance.replaceAll(".", "_")),
+        document.getElementById("status-" + instance),
       ).clone(); // getElementById: the hostname is not a valid selector
       const $statusListItem = $(
         `<li class="list-group-item" style="flex: 1 0;"></li>`,
@@ -469,7 +469,7 @@ $(document).ready(function () {
   const instances_config = {
     tableSelector: "#instances",
     tableName: "instances",
-    columnVisibilityCondition: (column) => column > 2 && column < 9,
+    columnVisibilityCondition: (column) => column > 2 && column < 10,
     dataTableOptions: {
       columnDefs: [
         { orderable: false, className: "dtr-control", targets: 0 },

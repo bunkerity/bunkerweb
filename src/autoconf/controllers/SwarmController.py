@@ -131,6 +131,9 @@ class SwarmController(Controller):
         for task in controller_instance.tasks():
             if task["DesiredState"] != "running":
                 continue
+            if not task.get("NodeID"):
+                # still unassigned: no hostname to reach yet, the next reconcile picks it up
+                continue
             instances.append(
                 {
                     "name": task["ID"],
@@ -165,6 +168,9 @@ class SwarmController(Controller):
             labels = config.attrs["Spec"].get("Labels", {}) or {}
             if any(self.__should_ignore_label(label) for label in labels):
                 self._logger.info(f"Skipping Swarm config {getattr(config, 'name', config.id)} because of ignored labels")
+                continue
+
+            if self._namespaces and not any(labels.get("bunkerweb.NAMESPACE", "") == namespace for namespace in self._namespaces):
                 continue
 
             config_type = labels["bunkerweb.CONFIG_TYPE"]

@@ -150,9 +150,10 @@ def write_app(matrix_app, monkeypatch):
     cache = loaded.tmp / "cache"
     cache.mkdir(exist_ok=True)
     (cache / "fixture").write_bytes(b"unchanged job cache")
-    ui = loaded.tmp / "ui/ui"
-    ui.mkdir(parents=True)
-    (ui / "fixture.zip").write_bytes(plugin_zip())
+    # Stage through the normal upload route so refresh sees this administrator's pending archive.
+    uploaded = signed_client(loaded, reader=False).post("/plugins/upload", data={"file": (BytesIO(plugin_zip()), "fixture.zip")})
+    assert uploaded.status_code == 201
+    assert not mutation_attempts(loaded)
     db.get_jobs_cache_files.return_value = [
         {
             "file_name": "folder:cache.tgz",

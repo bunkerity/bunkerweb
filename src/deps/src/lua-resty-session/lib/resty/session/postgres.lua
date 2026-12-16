@@ -1,6 +1,10 @@
 ---
 -- Postgres backend for session library.
 --
+-- The values are quoted with the `escape_literal` of pgmoon, which doubles the
+-- quotes, so the server must run with `standard_conforming_strings` on (the
+-- default since PostgreSQL 9.1).
+--
 -- @module resty.session.postgres
 
 
@@ -56,15 +60,30 @@ local DEFAULT_PORT  = 5432
 local DEFAULT_TABLE = "sessions"
 
 
-local SET = "INSERT INTO %s (sid, name, data, exp) VALUES ('%s', '%s', '%s', TO_TIMESTAMP(%d) AT TIME ZONE 'UTC') ON CONFLICT (sid) DO UPDATE SET data = EXCLUDED.data, exp = EXCLUDED.exp"
+local SET = "INSERT INTO %s (sid, name, data, exp) VALUES (%s, %s, %s, TO_TIMESTAMP(%d) AT TIME ZONE 'UTC') ON CONFLICT (sid) DO UPDATE SET data = EXCLUDED.data, exp = EXCLUDED.exp"
+local ADD = "INSERT INTO %s AS t (sid, name, data, exp) VALUES (%s, %s, %s, TO_TIMESTAMP(%d) AT TIME ZONE 'UTC') ON CONFLICT (sid) DO UPDATE SET name = EXCLUDED.name, data = EXCLUDED.data, exp = EXCLUDED.exp WHERE t.exp < TO_TIMESTAMP(%d) AT TIME ZONE 'UTC' RETURNING sid"
+local REPLACE = "UPDATE %s SET data = %s, exp = TO_TIMESTAMP(%d) AT TIME ZONE 'UTC' WHERE sid = %s AND exp >= TO_TIMESTAMP(%d) AT TIME ZONE 'UTC' RETURNING sid"
 local SET_META_PREFIX = "INSERT INTO %s (aud, sub, sid) VALUES "
-local SET_META_VALUES = "('%s', '%s', '%s')"
+local SET_META_VALUES = "(%s, %s, %s)"
 local SET_META_SUFFIX = " ON CONFLICT DO NOTHING"
-local GET_META = "SELECT sid, exp FROM %s JOIN %s USING (sid) WHERE aud = '%s' AND sub = '%s' AND exp >= TO_TIMESTAMP(%d)"
-local GET = "SELECT data FROM %s WHERE sid = '%s' AND exp >= TO_TIMESTAMP(%d) AT TIME ZONE 'UTC'"
-local EXPIRE = "UPDATE %s SET exp = TO_TIMESTAMP(%d) AT TIME ZONE 'UTC' WHERE sid = '%s' AND exp > TO_TIMESTAMP(%d) AT TIME ZONE 'UTC'"
-local DELETE = "DELETE FROM %s WHERE sid = '%s'"
-local CLEANUP = "DELETE FROM %s WHERE exp < TO_TIMESTAMP(%d)"
+local GET_META = "SELECT sid, exp FROM %s JOIN %s USING (sid) WHERE aud = %s AND sub = %s AND exp >= TO_TIMESTAMP(%d) AT TIME ZONE 'UTC'"
+local GET = "SELECT data FROM %s WHERE sid = %s AND exp >= TO_TIMESTAMP(%d) AT TIME ZONE 'UTC'"
+local EXPIRE = "UPDATE %s SET exp = TO_TIMESTAMP(%d) AT TIME ZONE 'UTC' WHERE sid = %s AND exp > TO_TIMESTAMP(%d) AT TIME ZONE 'UTC'"
+local DELETE = "DELETE FROM %s WHERE sid = %s"
+local CLEANUP = "DELETE FROM %s WHERE exp < TO_TIMESTAMP(%d) AT TIME ZONE 'UTC'"
+
+
+-- pgmoon escapes without a connection (an instance is only needed for the method)
+local escape_literal do
+  local pg
+  escape_literal = function(value)
+    if not pg then
+      pg = pgmoon.new()
+    end
+
+    return pg:escape_literal(value)
+  end
+end
 
 
 local SQL = buffer.new()
@@ -139,14 +158,14 @@ function metatable:set(name, key, value, ttl, current_time, old_key, stale_ttl, 
   local exp = ttl + current_time
 
   if not metadata and not old_key then
-    return exec(self, fmt(SET, table, key, name, value, exp))
+    return exec(self, fmt(SET, table, escape_literal(key), escape_literal(name), escape_literal(value), exp))
   end
 
-  SQL:reset():putf(SET, table, key, name, value, exp)
+  SQL:reset():putf(SET, table, escape_literal(key), escape_literal(name), escape_literal(value), exp)
 
   if old_key then
     local stale_exp = stale_ttl + current_time
-    SQL:put(STM_DELIM):putf(EXPIRE, table, stale_exp, old_key, stale_exp)
+    SQL:put(STM_DELIM):putf(EXPIRE, table, stale_exp, escape_literal(old_key), stale_exp)
   end
 
   local table_meta = self.table_meta
@@ -161,7 +180,7 @@ function metatable:set(name, key, value, ttl, current_time, old_key, stale_ttl, 
       if i > 1 then
         SQL:put(VAL_DELIM)
       end
-      SQL:putf(SET_META_VALUES, audiences[i], subjects[i], key)
+      SQL:putf(SET_META_VALUES, escape_literal(audiences[i]), escape_literal(subjects[i]), escape_literal(key))
     end
 
     SQL:putf(SET_META_SUFFIX)
@@ -176,6 +195,48 @@ end
 
 
 ---
+-- Store session data only if the key does not exist.
+--
+-- @function instance:add
+-- @tparam string name cookie name
+-- @tparam string key session key
+-- @tparam string value session value
+-- @tparam number ttl session ttl
+-- @tparam number current_time current time
+-- @treturn true|false|nil `true` when added, `false` when the key already exists
+-- @treturn string error message
+function metatable:add(name, key, value, ttl, current_time)
+  local res, err = exec(self, fmt(ADD, self.table, escape_literal(key), escape_literal(name), escape_literal(value), ttl + current_time, current_time))
+  if not res then
+    return nil, err
+  end
+
+  return res[1] ~= nil
+end
+
+
+---
+-- Store session data only if the key exists.
+--
+-- @function instance:replace
+-- @tparam string name cookie name
+-- @tparam string key session key
+-- @tparam string value session value
+-- @tparam number ttl session ttl
+-- @tparam number current_time current time
+-- @treturn true|false|nil `true` when replaced, `false` when the key does not exist
+-- @treturn string error message
+function metatable:replace(name, key, value, ttl, current_time) -- luacheck: ignore
+  local res, err = exec(self, fmt(REPLACE, self.table, escape_literal(value), ttl + current_time, escape_literal(key), current_time))
+  if not res then
+    return nil, err
+  end
+
+  return res[1] ~= nil
+end
+
+
+---
 -- Retrieve session data.
 --
 -- @function instance:get
@@ -184,7 +245,7 @@ end
 -- @treturn string|nil session data
 -- @treturn string error message
 function metatable:get(name, key, current_time) -- luacheck: ignore
-  local res, err = exec(self, fmt(GET, self.table, key, current_time))
+  local res, err = exec(self, fmt(GET, self.table, escape_literal(key), current_time))
   if not res then
     return nil, err
   end
@@ -213,7 +274,7 @@ end
 -- @treturn boolean|nil session data
 -- @treturn string error message
 function metatable:delete(name, key, current_time, metadata) -- luacheck: ignore
-  SQL:reset():putf(DELETE, self.table, key)
+  SQL:reset():putf(DELETE, self.table, escape_literal(key))
 
   if random() < CLEANUP_PROBABILITY then
     SQL:put(STM_DELIM):putf(CLEANUP, self.table, current_time)
@@ -234,7 +295,7 @@ end
 -- @treturn table|nil session metadata
 -- @treturn string error message
 function metatable:read_metadata(name, audience, subject, current_time) -- luacheck: ignore
-  local t = exec(self, fmt(GET_META, self.table_meta, self.table, audience, subject, current_time))
+  local t = exec(self, fmt(GET_META, self.table_meta, self.table, escape_literal(audience), escape_literal(subject), current_time))
   if not t then
     return nil, "not found"
   end
@@ -334,6 +395,7 @@ function storage.new(configuration)
       database = database,
       socket_type = "nginx",
       pool = pool,
+      pool_name = pool, -- pgmoon reads the pool name from pool_name
       pool_size = pool_size,
       backlog = backlog,
       ssl = ssl,

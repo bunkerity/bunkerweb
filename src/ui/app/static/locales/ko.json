@@ -110,6 +110,7 @@
     "delete_instance": "인스턴스 삭제",
     "disable_totp": "TOTP 비활성화",
     "download": "다운로드",
+    "enable_and_save": "활성화 후 저장",
     "enable_totp": "TOTP 활성화",
     "entire_config": "전체 설정",
     "export": "내보내기",
@@ -817,7 +818,8 @@
       "hostname_special_chars": "프로토콜/포트 지정에는 '/'와 ':'만 허용됩니다.",
       "multivalue_separator": "값은 다음으로 구분됩니다:",
       "permanent_ban": "체크하면 수동으로 제거하기 전까지 차단이 만료되지 않습니다.",
-      "photo_extensions": "JPG, GIF, PNG 파일만 허용됩니다. 최대 크기: 800KB."
+      "photo_extensions": "JPG, GIF, PNG 파일만 허용됩니다. 최대 크기: 800KB.",
+      "service_template": "템플릿은 이 서비스의 기본값 모음입니다. 서비스에 설정한 값은 템플릿보다 우선합니다."
     },
     "label": {
       "2fa_code": "2단계 인증 코드",
@@ -885,7 +887,9 @@
       "zerossl_api_retry": "ZeroSSL API 재시도 횟수",
       "zerossl_api_retry_delay": "ZeroSSL API 재시도 지연",
       "zerossl_api_connect_timeout": "ZeroSSL API 연결 시간 초과",
-      "zerossl_api_max_time": "ZeroSSL API 최대 시간"
+      "zerossl_api_max_time": "ZeroSSL API 최대 시간",
+      "service_template": "템플릿",
+      "no_template": "템플릿 없음"
     },
     "placeholder": {
       "2fa_code": "코드 입력",
@@ -994,6 +998,8 @@
       "delete_step_name_label": "단계",
       "delete_template_global_usage": "전역 설정에서 사용 중",
       "delete_template_services_list": "사용 중인 서비스: {{services}}",
+      "enable_proxy_protocol": "PROXY 프로토콜을 활성화하면 BunkerWeb은 PROXY 프로토콜 헤더로 시작하지 않는 모든 연결을 거부합니다. BunkerWeb 앞단의 로드 밸런서나 프록시가 이 헤더를 보내지 않으면, BunkerWeb을 통해 접속하는 경우 이 웹 UI를 포함한 모든 서비스가 응답하지 않게 됩니다.",
+      "enable_proxy_protocol_hint": "모든 클라이언트가 이러한 로드 밸런서나 프록시를 거쳐 BunkerWeb에 접속하는 경우에만 활성화하세요.",
       "fetch_global_settings_bold": "전역 설정을 가져와 현재 템플릿에 적용합니다.",
       "fetch_global_settings_point_1": "이 템플릿에 존재하는 설정만 업데이트됩니다.",
       "fetch_global_settings_point_2": "기본값과 동일한 값은 무시됩니다.",
@@ -1022,11 +1028,16 @@
       "crowdsec_unban_error": "{{ip}}의 CrowdSec 결정을 불러오지 못했습니다",
       "crowdsec_unban_management_missing": "다음 항목에 CrowdSec 관리 자격 증명이 없습니다: {{connections}}",
       "crowdsec_unban_unavailable": "다음 CrowdSec 연결을 확인하지 못했습니다: {{connections}}",
-      "update_filtered_duration_alert": "일치하는 {{count}}개 차단 모두에 대해 새로운 기간을 선택하세요:"
+      "update_filtered_duration_alert": "일치하는 {{count}}개 차단 모두에 대해 새로운 기간을 선택하세요:",
+      "template_change": "이 서비스의 템플릿을 \"{{previous}}\"에서 \"{{next}}\"(으)로 변경하시겠습니까? 서비스가 직접 설정하지 않은 항목은 \"{{next}}\"의 값을 사용합니다.",
+      "template_change_none": "이 서비스에서 \"{{previous}}\" 템플릿을 제거하시겠습니까? 서비스가 직접 설정하지 않은 항목은 기본값을 사용합니다.",
+      "template_change_discard": "이 템플릿으로 페이지를 다시 불러옵니다. 입력했지만 저장하지 않은 값은 사라집니다.",
+      "template_reload": "선택한 템플릿을 이 모드에서 표시하기 위해 페이지를 다시 불러옵니다: {{next}}."
     },
     "button": {
       "fetch_global_settings_confirm": "전역 설정 적용",
-      "reset_template_confirm": "템플릿 설정 초기화"
+      "reset_template_confirm": "템플릿 설정 초기화",
+      "template_change_confirm": "템플릿 변경"
     },
     "section": {
       "ban_details": "차단 상세 정보",
@@ -1046,6 +1057,7 @@
       "delete_step": "단계 삭제",
       "delete_template": "템플릿 삭제",
       "edit_template": "템플릿 수정: {{name}}",
+      "enable_proxy_protocol": "PROXY 프로토콜을 활성화할까요?",
       "fetch_global_settings": "전역 설정을 적용하시겠습니까?",
       "export_services": "서비스 내보내기",
       "from_plugin": "플러그인 원본:",
@@ -1057,7 +1069,8 @@
       "recovery_codes": "복구 코드",
       "reset_template_config": "템플릿 설정을 초기화하시겠습니까?",
       "server_name_not_unique": "서버 이름이 중복됩니다",
-      "update_duration": "차단 기간 업데이트"
+      "update_duration": "차단 기간 업데이트",
+      "template_change": "템플릿을 변경하시겠습니까?"
     }
   },
   "mode": {
@@ -1439,7 +1452,8 @@
     "unique_server_name": "고유한 서버 이름",
     "up": "활성",
     "yes": "예",
-    "not_applicable": "해당 없음"
+    "not_applicable": "해당 없음",
+    "template_required": "쉬운 모드에는 템플릿이 필요합니다. 위의 템플릿 선택기에서 하나를 고르거나 고급 또는 원시 모드에서 이 서비스를 편집하세요. 템플릿을 고르기 전까지는 쉬운 모드에서 아무것도 저장되지 않습니다."
   },
   "step": {
     "next": "다음",
@@ -1976,7 +1990,8 @@
     "zerossl_api_retry_delay": "ZeroSSL API 재시도 간 지연 시간(초)입니다.",
     "zerossl_api_connect_timeout": "ZeroSSL API 호출의 연결 시간 초과(초)입니다.",
     "zerossl_api_max_time": "각 ZeroSSL API 요청의 최대 총 시간(초)입니다.",
-    "readonly_mode": "이 작업은 읽기 전용 모드에서는 허용되지 않습니다."
+    "readonly_mode": "이 작업은 읽기 전용 모드에서는 허용되지 않습니다.",
+    "template_selector_locked": "이 서비스의 템플릿은 \"{{method}}\"에서 관리되므로 여기서 변경할 수 없습니다."
   },
   "totp": {
     "prompt": "TOTP 코드를 입력해 주세요."

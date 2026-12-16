@@ -156,7 +156,7 @@ Que vous ayez besoin de restreindre les méthodes HTTP, de gérer la taille des 
     | Paramètre     | Défaut                        | Contexte  | Multiple | Description                                                                                                                      |
     | ------------- | ----------------------------- | --------- | -------- | -------------------------------------------------------------------------------------------------------------------------------- |
     | `SERVE_FILES` | `yes`                         | multisite | no       | **Servir des fichiers :** Si `yes`, BunkerWeb servira les fichiers statiques depuis le dossier racine configuré.                 |
-    | `ROOT_FOLDER` | `/var/www/html/{server_name}` | multisite | no       | **Dossier racine :** Le répertoire depuis lequel servir les fichiers statiques. Vide signifie utiliser l'emplacement par défaut. |
+    | `ROOT_FOLDER` |                               | multisite | no       | Répertoire des fichiers statiques. Si ce champ est vide, BunkerWeb utilise `/var/www/html/` en mode monosite et `/var/www/html/<first-server-name>` en mode multisite, avec le premier nom de `SERVER_NAME`. |
 
     !!! tip "Bonnes pratiques pour le service de fichiers statiques"
         - **Service direct :** Activez le service de fichiers (`SERVE_FILES=yes`) lorsque BunkerWeb est responsable de servir directement les fichiers statiques.

@@ -129,7 +129,8 @@ $(document).ready(function () {
 
   services.forEach((service) => {
     servicesSearchPanesOptions.push({
-      label: service,
+      // SearchPanes renders the label as HTML: escape what is user-supplied
+      label: $("<div>").text(service).html(),
       value: function (rowData) {
         return $(rowData[5]).text().trim() === service;
       },

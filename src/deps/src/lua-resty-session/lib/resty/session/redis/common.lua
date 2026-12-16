@@ -10,6 +10,7 @@ local utils = require "resty.session.utils"
 
 local get_name = utils.get_name
 local ipairs = ipairs
+local null = ngx.null
 
 
 ---
@@ -72,6 +73,50 @@ local function SET(storage, red, name, key, value, ttl, current_time, old_key, s
   end
 
   return red:commit_pipeline()
+end
+
+
+---
+-- Store session data only if the key does not exist.
+--
+-- @function module.ADD
+-- @tparam table storage the storage
+-- @tparam table red the redis instance
+-- @tparam string name the cookie name
+-- @tparam string key session key
+-- @tparam string value session value
+-- @tparam number ttl session ttl
+-- @treturn true|false|nil `true` when added, `false` when the key already exists
+-- @treturn string error message
+local function ADD(storage, red, name, key, value, ttl)
+  local ok, err = red:set(get_name(storage, name, key), value, "NX", "EX", ttl)
+  if not ok then
+    return nil, err
+  end
+
+  return ok ~= null
+end
+
+
+---
+-- Store session data only if the key exists.
+--
+-- @function module.REPLACE
+-- @tparam table storage the storage
+-- @tparam table red the redis instance
+-- @tparam string name the cookie name
+-- @tparam string key session key
+-- @tparam string value session value
+-- @tparam number ttl session ttl
+-- @treturn true|false|nil `true` when replaced, `false` when the key does not exist
+-- @treturn string error message
+local function REPLACE(storage, red, name, key, value, ttl)
+  local ok, err = red:set(get_name(storage, name, key), value, "XX", "EX", ttl)
+  if not ok then
+    return nil, err
+  end
+
+  return ok ~= null
 end
 
 
@@ -154,6 +199,8 @@ end
 
 return {
   SET = SET,
+  ADD = ADD,
+  REPLACE = REPLACE,
   GET = GET,
   UNLINK = UNLINK,
   READ_METADATA = READ_METADATA,

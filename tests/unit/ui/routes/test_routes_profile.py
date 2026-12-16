@@ -42,6 +42,52 @@ def test_profile_page_offers_a_totp_secret_to_a_user_without_two_factor(h, profi
         assert sess["tmp_totp_secret"] == "SECRET"
 
 
+def _stale_secrets_unreadable(h):
+    """A secret enrolled under key tags the current keys lack: passlib raises KeyError on it."""
+
+    def read(key):
+        if key == "STALE":
+            raise KeyError("2")
+        return f"pretty:{key}"
+
+    def qrcode(_user, key):
+        return read(key) and "qr"
+
+    h.totp.get_totp_pretty_key.side_effect = read
+    h.totp.generate_qrcode.side_effect = qrcode
+
+
+@pytest.mark.parametrize("retry", [False, True], ids=["fresh-load", "after-a-refused-enrolment"])
+def test_profile_page_replaces_an_enrolment_secret_the_current_keys_cannot_read(h, profile, retry):
+    _stale_secrets_unreadable(h)
+    client = h.client("alice")
+    with client.session_transaction() as sess:
+        sess["tmp_totp_secret"] = "STALE"
+        sess["totp_retry"] = retry
+
+    resp = client.get("/profile")
+
+    assert resp.status_code == 200
+    context = h.renders[-1][1]
+    assert context["totp_qr_image"] == "qr" and context["totp_secret"] == "pretty:SECRET"
+    with client.session_transaction() as sess:
+        assert sess["tmp_totp_secret"] == "SECRET"
+
+
+def test_profile_page_drops_an_unreadable_leftover_secret_when_two_factor_is_on(h, profile):
+    _stale_secrets_unreadable(h)
+    client = h.client("alice", totp_secret="S", list_recovery_codes=["r1"])
+    with client.session_transaction() as sess:
+        sess["tmp_totp_secret"] = "STALE"
+
+    resp = client.get("/profile")
+
+    assert resp.status_code == 200
+    assert "STALE" not in h.renders[-1][1]["totp_secret"]
+    with client.session_transaction() as sess:
+        assert "tmp_totp_secret" not in sess
+
+
 def test_profile_page_does_not_generate_a_secret_when_two_factor_is_on(h, profile):
     h.client("alice", totp_secret="S", list_recovery_codes=["r1"]).get("/profile")
 

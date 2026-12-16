@@ -196,6 +196,13 @@ class TestServiceOperations:
         assert cfg.new_service(svc("a.com")) == ("Service a.com already exists.", 1)
         cfg.db.save_config.assert_not_called()
 
+    @pytest.mark.parametrize("existing,requested", [("app", "app_api"), ("app_api", "app")])
+    def test_new_service_refuses_a_settings_prefix_overlap(self, cfg, existing, requested):
+        cfg.db.get_services_settings.return_value = [svc(existing)]
+        message, error = cfg.new_service(svc(requested))
+        assert error == 1 and requested in message and existing in message and "prefix" in message
+        cfg.db.save_config.assert_not_called()
+
     def test_new_service_saves_with_the_draft_flag(self, cfg):
         cfg.db.get_services_settings.return_value = []
         cfg.db.get_non_default_settings.return_value = {"LOG_LEVEL": "debug"}

@@ -163,3 +163,24 @@ def test_darkvisitors_missing_agents_removes_stale_list_without_request(tmp_path
     assert status == 0
     assert cache.data == {}
     post.assert_not_called()
+
+
+def test_darkvisitors_a_failing_service_does_not_mask_a_changed_one(tmp_path, monkeypatch):
+    cache = Cache(tmp_path / "cache")
+
+    def post(url, headers=None, json=None, timeout=None):
+        return _dark_response(200 if headers["Authorization"] == "Bearer good" else 401)
+
+    env = {
+        "SERVER_NAME": "good.example bad.example",
+        "MULTISITE": "yes",
+        "good.example_USE_ROBOTSTXT": "yes",
+        "bad.example_USE_ROBOTSTXT": "yes",
+        "good.example_ROBOTSTXT_DARKVISITORS_TOKEN": "good",
+        "bad.example_ROBOTSTXT_DARKVISITORS_TOKEN": "bad",
+        "good.example_ROBOTSTXT_DARKVISITORS_AGENT_TYPES": "AI",
+        "bad.example_ROBOTSTXT_DARKVISITORS_AGENT_TYPES": "AI",
+    }
+    _, status = load_job(monkeypatch, tmp_path, DARK, cache=cache, post=post, env=env)
+    assert status == 3
+    assert ("good.example", "darkvisitors.list") in cache.data

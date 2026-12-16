@@ -1,0 +1,92 @@
+[
+   {
+      "type": "op",
+      "name": "pm",
+      "param": "ñandú",
+      "input": "el ñandú corre",
+      "ret": 1
+   },
+   {
+      "type": "op",
+      "name": "pm",
+      "param": "a ñ",
+      "input": "xñx",
+      "capture": 1,
+      "output": "ñ",
+      "ret": 1
+   },
+   {
+      "type": "op",
+      "name": "pm",
+      "param": "|80|",
+      "input": "x\\x80x",
+      "ret": 1
+   },
+   {
+      "type": "op",
+      "name": "pm",
+      "param": "|ffd8ff|",
+      "input": "\\xff\\xd8\\xff\\xe0",
+      "capture": 1,
+      "output": "\\xff\\xd8\\xff",
+      "ret": 1
+   },
+   {
+      "type": "op",
+      "name": "pm",
+      "param": "|89504e47| |ffd8ff|",
+      "input": "\\xff\\xd8\\xff\\xe0",
+      "ret": 1
+   },
+   {
+      "type": "op",
+      "name": "pm",
+      "param": "|ff|abc",
+      "input": "x\\xffABCx",
+      "ret": 1
+   },
+   {
+      "type": "op",
+      "name": "pm",
+      "param": "aa|ff|x |ff|",
+      "input": "AA\\xff",
+      "capture": 1,
+      "output": "\\xff",
+      "ret": 1
+   },
+   {
+      "type": "op",
+      "name": "pm",
+      "param": "|ff|",
+      "input": "a\\xfeb",
+      "ret": 0
+   },
+   {
+      "type": "op",
+      "name": "pm",
+      "param": "|fe|",
+      "input": "a\\xfeb",
+      "ret": 1
+   },
+   {
+      "type": "op",
+      "name": "pmFromFile",
+      "param": "test-cases/data/pm-high-bytes.data",
+      "input": "\\xff\\xd8\\xff",
+      "ret": 1
+   },
+   {
+      "type": "op",
+      "name": "pmFromFile",
+      "param": "test-cases/data/pm-high-bytes.data",
+      "input": "el ñandú corre",
+      "ret": 1
+   },
+   {
+      "type": "op",
+      "name": "pmFromFile",
+      "param": "test-cases/data/pm-high-bytes.data",
+      "input": "\\xff\\xd8\\xfe",
+      "ret": 0
+   }
+]

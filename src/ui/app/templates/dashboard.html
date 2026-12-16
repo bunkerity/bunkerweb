@@ -11,7 +11,7 @@
                 <div class="content-wrapper">
                     <div class="flex-grow-1 container-p-y ps-6 pe-6">
                         <!-- prettier-ignore -->
-                        <div class="d-flex justify-content-between align-items-center mb-5">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center row-gap-2 mb-5">
                             {% include "breadcrumb.html" %}
                             {% if current_endpoint == "global-config" or current_endpoint == "global-settings" or (current_endpoint != "services" and "services" in request.path) or (current_endpoint != "templates" and "templates" in request.path) %}
                                 <!-- Floating button to toggle the menu -->
@@ -131,9 +131,10 @@
                                        aria-pressed="true"
                                        href="https://panel.bunkerweb.io/store/support?utm_campaign=self&utm_source=ui"
                                        target="_blank"
-                                       rel="noopener">
-                                        <span class="bx bx-help-circle me-0 me-md-2"></span>
-                                        <span class="d-none d-md-inline" data-i18n="button.need_help">Need Help?</span>
+                                       rel="noopener"
+                                       aria-labelledby="need-help-label">
+                                        <span class="bx bx-help-circle me-0 me-md-2" aria-hidden="true"></span>
+                                        <span id="need-help-label" class="d-none d-md-inline" data-i18n="button.need_help">Need Help?</span>
                                     </a>
                                 </li>
                                 <li class="me-3 position-relative">

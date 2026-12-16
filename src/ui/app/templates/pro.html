@@ -172,6 +172,9 @@
                     </div>
                     <div class="card-body position-relative">
                         <form method="POST" action="{{ url_for("pro") }}/key">
+                            {% if user_readonly %}
+                                <input type="hidden" name="{{ redacted_form_field }}" value="yes" />
+                            {% endif %}
                             <input type="hidden"
                                    id="csrf_token"
                                    name="csrf_token"

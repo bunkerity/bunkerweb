@@ -20,7 +20,6 @@ DISTROS = {
     "ubuntu-jammy": "deb",
     "debian-bookworm": "deb",
     "debian-trixie": "deb",
-    "fedora-43": "rpm",
     "fedora-44": "rpm",
     "fedora-45": "rpm",
     "rhel-8": "rpm",

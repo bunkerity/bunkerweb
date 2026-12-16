@@ -62,7 +62,7 @@ try:
     LOGGER.info(f"The database was saved to {tmp_backup_file} before restoring")
 
     LOGGER.info(f"Restoring backup {backup_file} ...")
-    restore_database(backup_file, db)
+    restore_database(backup_file, db, rollback_file=tmp_backup_file)
 except SystemExit as se:
     status = se.code
 except BaseException as e:

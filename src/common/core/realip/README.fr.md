@@ -7,7 +7,7 @@ Comment ça marche :
 3. L’IP client est extraite de l’en‑tête `REAL_IP_HEADER` et utilisée pour l’évaluation sécurité et la journalisation.
 4. En chaînes d’IPs, une recherche récursive peut déterminer l’IP d’origine.
 5. Le support du [PROXY protocol](https://netnut.io/what-is-proxy-protocol-and-how-does-it-work/) peut être activé pour recevoir l’IP client directement depuis des proxys compatibles (ex. [HAProxy](https://www.haproxy.org/)).
-6. Les listes d’IP de proxys de confiance peuvent être téléchargées automatiquement via des URLs.
+6. Le planificateur vérifie chaque heure les URL des proxys de confiance. Si un téléchargement échoue ou ne contient aucune adresse valide, les dernières adresses en cache pour cette URL restent approuvées. Pour retirer cette confiance, modifiez ou supprimez la source configurée.
 
 ### Comment l’utiliser
 

@@ -1,5 +1,10 @@
 {% set config = raw_draft_config | default(config, true) %}
 <input type="hidden"
+       id="redacted-settings"
+       {% if user_readonly %}name="{{ redacted_form_field }}" value="yes"{% endif %}
+       data-field="{{ redacted_form_field }}"
+       data-env-prefix="{{ redacted_env_prefix }}">
+<input type="hidden"
        id="csrf_token"
        name="csrf_token"
        value="{{ csrf_token() }}">
@@ -20,7 +25,8 @@
 {% for plugin_data in plugins.values() %}
     {% set filtered_settings = get_filtered_settings(plugin_data["settings"], (current_endpoint == "global-config" or current_endpoint == "global-settings")) %}
     {% if filtered_settings %}
-        {% for setting, setting_data in filtered_settings.items() if not setting_data.get('multiple', false) and setting not in blacklisted_settings %}
+        {# The template of a service is chosen with the selector above the modes, so its line is not part of the text. #}
+        {% for setting, setting_data in filtered_settings.items() if not setting_data.get('multiple', false) and setting not in blacklisted_settings and (setting != "USE_TEMPLATE" or current_endpoint == "global-config" or current_endpoint == "global-settings") %}
             {% set setting_config = config.get(setting, {}) %}
             {% set setting_default = setting_data.get("default", "") %}
             {% set setting_method = setting_config.get("method", "default") %}
@@ -37,13 +43,13 @@
                 {% set disabled_settings.items = disabled_settings.items + [setting ~ "::" ~ setting_method] %}
             {% endif %}
             {% if setting_config.get("is_draft", false) %}{% if draft_settings.keys.append(setting) %}{% endif %}{% endif %}
-            {% if entire_config.append(setting + "=" + setting_value) %}{% endif %}
+            {% if entire_config.append(env_setting_line(setting, setting_value)) %}{% endif %}
             {% if setting_method == "default" and setting_value == setting_default and setting != "SERVER_NAME" and not setting_config.get("is_draft", false) and unchanged_defaults.keys.append(setting) %}{% endif %}
             {% if known_keys.keys.append(setting) %}{% endif %}
             {% if setting_data.get("type") == "file" and known_keys.multiline.append(setting) %}{% endif %}
             {% if setting_value != setting_default or setting_config.get("is_draft", false) %}
-                {% if config_lines.append(setting + "=" + setting_value) %}{% endif %}
-                {% if default_settings.append(setting + "=" + setting_default) %}{% endif %}
+                {% if config_lines.append(env_setting_line(setting, setting_value)) %}{% endif %}
+                {% if default_settings.append(env_setting_line(setting, setting_default)) %}{% endif %}
             {% endif %}
         {% endfor %}
     {% endif %}
@@ -61,14 +67,14 @@
                         {% set disabled_settings.items = disabled_settings.items + [setting ~ "::" ~ setting_method] %}
                     {% endif %}
                     {% if setting_config.get("is_draft", false) %}{% if draft_settings.keys.append(setting) %}{% endif %}{% endif %}
-            {% if entire_config.append(setting + "=" + setting_value) %}{% endif %}
+                    {% if entire_config.append(env_setting_line(setting, setting_value)) %}{% endif %}
                     {% if setting_method == "default" and setting_value == setting_default and not setting_config.get("is_draft", false) and unchanged_defaults.keys.append(setting) %}{% endif %}
                     {% if known_keys.keys.append(setting) %}{% endif %}
                     {% if setting_data.get("setting_no_suffix") %}{% if known_keys.bases.append(setting_data["setting_no_suffix"]) %}{% endif %}{% endif %}
                     {% if setting_data.get("type") == "file" %}{% if known_keys.multiline.append(setting) %}{% endif %}{% if setting_data.get("setting_no_suffix") %}{% if known_keys.multiline_bases.append(setting_data["setting_no_suffix"]) %}{% endif %}{% endif %}{% endif %}
                     {% if setting_value != setting_default or setting_config.get("is_draft", false) %}
-                        {% if config_lines.append(setting + "=" + setting_value) %}{% endif %}
-                        {% if default_settings.append(setting + "=" + setting_default) %}{% endif %}
+                        {% if config_lines.append(env_setting_line(setting, setting_value)) %}{% endif %}
+                        {% if default_settings.append(env_setting_line(setting, setting_default)) %}{% endif %}
                     {% endif %}
                 {% endfor %}
             {% endfor %}

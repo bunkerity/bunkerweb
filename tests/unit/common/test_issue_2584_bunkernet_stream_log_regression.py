@@ -33,6 +33,10 @@ ngx.time = function() return 1000 end
 local plugin = PLUGIN:new({{ bw = {{ kind = "{kind}", ip_is_global = true, remote_addr = "198.51.100.7", server_name = "app.example.com",
                                       request_method = "GET", request_uri = "/x" }} }})
 plugin.bunkernet_id = "instance"
+local dict = plugin.datastore.dict
+function dict:safe_add(key, value) if self[key] then return nil, "exists" end self[key]=value return true end
+function dict:delete(key) self[key]=nil end
+function dict:llen() return #RPUSHES end
 local r = plugin:log(true)
 local sent = RPUSHES[1] and json.decode(RPUSHES[1].value) or {{}}
 local count = 0

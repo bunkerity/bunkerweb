@@ -9,7 +9,7 @@ Refs #615, #2929.
 """
 
 import pytest
-from _t7_helpers import bash, block, retarget, source
+from _t7_helpers import ROOT, bash, block, retarget, source
 
 SCRIPTS = [
     "src/linux/scripts/start.sh",
@@ -17,13 +17,16 @@ SCRIPTS = [
     "src/linux/scripts/bunkerweb-ui.sh",
     "src/linux/scripts/bunkerweb-api.sh",
 ]
+# From the first directory comment to the line before the next step of each script.
+RUNTIME_DIRS = r"^\s*# Create (?:PID folder|the PID, TMP).*?(?=^\s*# (?:Stop nginx|Export variables|Extract environment))"
 DIRS = ("var/run/bunkerweb", "var/tmp/bunkerweb", "var/log/bunkerweb")
 
 
 def _run(tmp_path, script_path):
-    lifted = block(source(script_path), r"^\s*# Create PID folder\n.*?^\s*# Create LOG folder\n\s*if .*?^\s*fi\n", "the runtime directory blocks")
-    script = 'chown() { echo "$*" >> "$CHOWNS"; }\nCHOWNS="%s/chowns"\n%s\necho done\n' % (
+    lifted = block(source(script_path), RUNTIME_DIRS, "the runtime directory blocks")
+    script = 'chown() { echo "$*" >> "$CHOWNS"; }\nlog() { :; }\nCHOWNS="%s/chowns"\nsource %s\n%s\necho done\n' % (
         tmp_path,
+        ROOT / "src/linux/scripts/safe-fs.sh",
         retarget(lifted, tmp_path, "/var/run", "/var/tmp", "/var/log"),
     )
     result = bash(script, env={"PATH": "/usr/bin:/bin"})
@@ -39,7 +42,7 @@ def test_a_rebooted_host_gets_every_runtime_directory(tmp_path, script_path):
     assert result.returncode == 0, result.stderr
     for directory in DIRS:
         assert (tmp_path / directory).is_dir(), f"{directory} was not recreated"
-        assert f"nginx:nginx {tmp_path / directory}" in chowns, f"{directory} was not handed to nginx: {chowns}"
+        assert f"-h nginx:nginx {tmp_path / directory}" in chowns, f"{directory} was not handed to nginx: {chowns}"
     assert (tmp_path / "var/tmp/bunkerweb").stat().st_mode & 0o7777 == 0o2770, "the TMP directory lost its setgid group-writable mode"
 
 

@@ -180,6 +180,9 @@ class Collection {
 
 
     /* resolveRegularExpression */
+    /* The in-memory and LMDB backends override both compartment overloads
+     * and select entries by a plain key prefix; this default still puts the
+     * compartments into the pattern. */
     virtual void resolveRegularExpression(const std::string& var,
         std::string compartment, std::vector<const VariableValue *> *l,
         variables::KeyExclusions &ke) {

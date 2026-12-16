@@ -154,7 +154,10 @@ def test_service_change_with_health_change_only_signals_service_configuration(di
 
 def test_forced_revalidation_with_health_change_preserves_service_validation(discovery, fake_db):
     ctrl, _instances, services = baseline(discovery, fake_db)
-    fake_db.is_valid_setting = lambda *_args, **_kwargs: (False, "setting no longer supported")
+    fake_db.is_valid_setting = lambda setting, *_args, **kwargs: (
+        setting == "SERVER_NAME" and kwargs.get("extra_services") is None,
+        "setting no longer supported",
+    )
 
     assert ctrl.apply(discovery[1](False), services, force=True)
     assert fake_db.checked == [["config"]]

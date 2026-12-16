@@ -61,6 +61,9 @@ BunkerWeb le permite especificar ciertos usuarios, IP o solicitudes que deben om
 !!! tip "Compartir el estado del desafío entre subdominios"
     El estado de antibot (incluidos `turnstile`, `hcaptcha`, `recaptcha`, `mcaptcha`, `captcha`, `javascript` y `cookie`) se conserva en la [cookie de sesión](#sessions) de BunkerWeb. De forma predeterminada, esa cookie queda limitada al host exacto que la emitió, por lo que un usuario que resuelva el desafío en `a.example.com` tendrá que resolverlo de nuevo en `b.example.com`. Para resolver el desafío una sola vez para todos los subdominios hermanos del mismo dominio registrable, configure [`SESSIONS_DOMAIN`](#sessions) con el dominio padre (por ejemplo `example.com`) **en cada servidor relevante**. `SESSIONS_DOMAIN` es un ajuste multisite: configúrelo por servidor para que los tenants no relacionados alojados en la misma instancia de BunkerWeb nunca reciban un atributo `Domain` compartido entre tenants.
 
+!!! warning "Ancle los patrones de exclusión al inicio de la ruta"
+    `ANTIBOT_IGNORE_URI` se evalúa dos veces: contra la ruta normalizada y luego contra esa ruta unida a `?` y la query string enviada por el cliente. Un patrón sin ancla al inicio, como `\.css$` o `/static/`, puede coincidir dentro de una query manipulada (`/login?a=x.css`, `/login?next=/static/`) y eludir el desafío. Empiece el patrón con `^` e impida que pase del final de la ruta con `[^?]*`: `^/static/` o `^[^?]*\.css$`.
+
 **Ejemplos:**
 
 - `ANTIBOT_INCLUDE_URI=^/search(/|$) ^/login(/|$)`
@@ -272,6 +275,53 @@ BunkerWeb le permite especificar ciertos usuarios, IP o solicitudes que deben om
         - Los **desafíos de instrumentación** de Cap.js (activados por defecto) ejecutan JavaScript proporcionado por el servidor mediante `eval`, que un nonce no puede autorizar. BunkerWeb ejecuta el widget en un iframe aislado del mismo origen que incluye el `'unsafe-eval'` necesario, de modo que la página de desafío principal mantiene una CSP estricta y sin `eval` — sin configuración necesaria.
 
     Consulte los [Ajustes comunes](#configuraciones-comunes) para opciones de configuración adicionales.
+
+=== "ALTCHA"
+
+    ALTCHA añade un desafío de prueba de trabajo. Aloje el widget y el endpoint de desafíos en un origen HTTPS propio, como `https://altcha.example.com`, y ejecute un verificador bajo su control. Sirva `dist/altcha.js` del [paquete npm oficial `altcha@2.2.4`](https://www.npmjs.com/package/altcha/v/2.2.4) sin modificar, como módulo de JavaScript en `/assets/altcha.min.js`. El marco comprueba su integridad. Sirva los desafíos SHA v1 estándar en `GET /v1/challenge?apiKey=<sitekey>` y omita las opciones de `X-Altcha-Config`. Autorice el origen HTTPS del sitio protegido en la política CORS tanto del módulo como del endpoint de desafíos. Excluya los desafíos y sus páginas de las cachés compartidas del proxy inverso o CDN.
+
+    Use un nombre de host DNS para el origen HTTPS del navegador y para cada verificador HTTPS. Deje `ANTIBOT_ALTCHA_BACKEND_URL` vacía para usar el frontend para la verificación. Un verificador HTTP privado puede usar una dirección IP.
+
+    | Configuración                 | Valor por defecto | Contexto  | Múltiple | Descripción                                                           |
+    | ----------------------------- | ----------------- | --------- | -------- | --------------------------------------------------------------------- |
+    | `USE_ANTIBOT`                 | `no`              | multisite | no       | Seleccione `altcha` para activar este desafío.                        |
+    | `ANTIBOT_ALTCHA_FRONTEND_URL` |                   | multisite | no       | Origen HTTPS del widget y del endpoint de desafíos.                   |
+    | `ANTIBOT_ALTCHA_BACKEND_URL`  |                   | multisite | no       | Origen interno del verificador. Si está vacío, usa el origen público. |
+    | `ANTIBOT_ALTCHA_SITEKEY`      |                   | multisite | no       | Clave de sitio pública que se envía al endpoint de desafíos.          |
+    | `ANTIBOT_ALTCHA_SECRET`       |                   | multisite | no       | Secreto del servidor obligatorio para solicitar la verificación.      |
+
+    Use orígenes para ambas URL. Cada origen consta de un esquema, un host y un puerto opcional. Reserve el endpoint de verificación para BunkerWeb, incluso si comparte el origen público. El widget se ejecuta en un marco aislado en el sitio protegido.
+
+    El formulario envía `altcha` y `next` a BunkerWeb. BunkerWeb realiza `POST /v1/verify/signature` con los campos JSON `"payload"` (el valor de `altcha` del formulario) y `"secret"`. Solo acepta HTTP 200 con un objeto JSON que contenga `"verified": true` y una cadena `"apiKey"` igual a la clave de sitio configurada. El verificador debe validar la prueba y su vínculo con el sitio, comprobar la caducidad y consumir cada prueba una sola vez de forma atómica entre todas sus réplicas.
+
+    El widget y el SDK de código abierto de ALTCHA son gratuitos y se pueden usar con un verificador propio que implemente este contrato v1. Sentinel es un producto de pago aparte que se aloja en infraestructura propia. Compruebe que la versión exacta de Sentinel cumple el contrato antes de desplegarla. [Licencias y comparación de productos de ALTCHA](https://altcha.org/docs/open-source-vs-paid/)
+
+    **Helm con Ingress de Kubernetes**
+
+    Para un servicio `app.example.com` que BunkerWeb ya haya detectado, configure primero el secreto. En el espacio de nombres del scheduler, cree un Secret llamado `altcha-app` con la clave `secret`. Haga referencia a él en estos valores de Helm. El prefijo `app.example.com_` limita el ajuste a ese servicio.
+
+    ```yaml
+    scheduler:
+      extraEnvs:
+        - name: app.example.com_ANTIBOT_ALTCHA_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: altcha-app
+              key: secret
+    ```
+
+    Añada estas anotaciones al Ingress existente. Asigne a cada servicio su propia clave de sitio y el secreto correspondiente. Defina aquí los orígenes y la clave de sitio. El secreto se mantiene en la referencia anterior.
+
+    ```yaml
+    metadata:
+      annotations:
+        bunkerweb.io/USE_ANTIBOT: "altcha"
+        bunkerweb.io/ANTIBOT_ALTCHA_FRONTEND_URL: "https://altcha.example.com"
+        bunkerweb.io/ANTIBOT_ALTCHA_BACKEND_URL: "https://altcha-verifier.example.com"
+        bunkerweb.io/ANTIBOT_ALTCHA_SITEKEY: "app-site-key"
+    ```
+
+    Para revertir el cambio, restaure el valor anterior de `USE_ANTIBOT` y sus ajustes en el Ingress. Espere a que BunkerWeb aplique el cambio y compruebe un desafío con el proveedor anterior. Luego elimine los ajustes de ALTCHA sin uso y la referencia al Secret.
 
 ### Configuraciones de ejemplo
 

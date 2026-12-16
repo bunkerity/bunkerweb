@@ -1,6 +1,7 @@
 """/logs: the file allowlist, pagination, download and the live-follow event stream."""
 
 import json
+import os
 
 import pytest
 
@@ -28,6 +29,24 @@ def test_page_without_any_log_file_explains_how_to_enable_logging(h, logs):
     context = h.renders[-1][1]
     assert "There are no log files to display" in context["logs"]
     assert context["files"] == {"main": [], "letsencrypt": []}
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root lists any directory")
+@pytest.mark.parametrize("unlistable", ["main", "letsencrypt"])
+def test_page_skips_a_log_directory_the_ui_user_cannot_list(h, logs, unlistable):
+    _write(logs, "ui.log", "x\n")
+    (logs.root / "letsencrypt" / "letsencrypt.log").write_text("x")
+    blocked = logs.root if unlistable == "main" else logs.root / "letsencrypt"
+    blocked.chmod(0o300)  # enter and create, no listing
+    try:
+        resp = h.client().get("/logs")
+    finally:
+        blocked.chmod(0o755)
+
+    assert resp.status_code == 200
+    files = h.renders[-1][1]["files"]
+    assert files["main" if unlistable == "letsencrypt" else "letsencrypt"] == (["ui.log"] if unlistable == "letsencrypt" else ["letsencrypt_letsencrypt.log"])
+    assert files[unlistable] == []
 
 
 def test_page_lists_main_and_letsencrypt_files_in_order(h, logs):
@@ -113,6 +132,30 @@ def test_download_serves_a_listed_file_as_plain_text(h, logs):
     assert plain.get_data() == b"hello\n" and plain.mimetype == "text/plain"
     assert "filename=ui.log" in plain.headers["Content-Disposition"]
     assert le.get_data() == b"le\n" and "filename=letsencrypt.log" in le.headers["Content-Disposition"]
+
+
+@pytest.mark.parametrize("route", ["/logs", "/logs/download", "/logs/stream", "/support/logs"])
+@pytest.mark.parametrize("permissions", [("read",), ("read", "write")], ids=["reader", "writer"])
+def test_retained_log_output_requires_super_admin(h, logs, monkeypatch, route, permissions):
+    _write(logs, "scheduler.log", "synthetic retained log line\n")
+    monkeypatch.setattr(h.routes.support, "Path", lambda *parts: logs.root)
+    h.config.get_config.return_value = {"SERVER_NAME": "fixture.test"}
+    client = h.client("viewer", admin=False, permissions=permissions)
+
+    with client.get(route, query_string={"file": "scheduler.log"}, buffered=False) as response:
+        assert response.status_code == 403
+    assert h.renders == []
+
+
+@pytest.mark.parametrize("route", ["/logs/download", "/logs/stream", "/support/logs"])
+def test_super_admin_log_responses_are_not_cacheable(h, logs, monkeypatch, route):
+    _write(logs, "scheduler.log", "ordinary diagnostic line\n")
+    monkeypatch.setattr(h.routes.support, "Path", lambda *parts: logs.root)
+    h.config.get_config.return_value = {"SERVER_NAME": "fixture.test"}
+
+    with h.client(admin=True, permissions=("read",)).get(route, query_string={"file": "scheduler.log"}, buffered=False) as response:
+        assert response.status_code == 200
+        assert response.cache_control.no_store and not response.cache_control.public
 
 
 @pytest.mark.parametrize("file", ["nope.log", "../x", "", "letsencrypt_"])

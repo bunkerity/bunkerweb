@@ -21,9 +21,9 @@ El complemento BunkerNet permite el intercambio colectivo de inteligencia sobre 
 Siga estos pasos para configurar y usar la función BunkerNet:
 
 1.  **Habilite la función:** La función BunkerNet está habilitada por defecto. Si es necesario, puede controlarla con la configuración `USE_BUNKERNET`.
-2.  **Registro inicial:** En el primer arranque, su instancia se registrará automáticamente con la API de BunkerNet y recibirá un identificador único.
+2.  **Registro inicial:** En el primer arranque, BunkerWeb solicita un identificador de instancia. Si el registro falla, se reintenta tras 1, 2, 4, 8 y 16 horas, y después cada 24 horas. Con HTTP 429 o 403, la tarea puede finalizar correctamente aunque el registro siga pendiente. El planificador guarda el plazo en la caché de tareas de BunkerNet (`register.retry`) e indica en el registro cuánto falta en las ejecuciones posteriores.
 3.  **Actualizaciones automáticas:** Su instancia descargará automáticamente la última base de datos de amenazas en un horario regular.
-4.  **Informes automáticos:** Cuando su instancia bloquee una dirección IP maliciosa, contribuirá automáticamente estos datos a la comunidad.
+4.  **Informes automáticos:** La tarea se ejecuta cada hora y envía primero los informes más antiguos, en lotes de 100. Si la cola tiene más de 24 horas, puede enviar un lote menor. Los fallos de transporte y las respuestas HTTP 403 o 429 aplazan el envío. El planificador conserva como máximo los 10 000 informes pendientes más recientes.
 5.  **Monitoree la protección:** Consulte la [interfaz de usuario web](web-ui.md) para ver estadísticas sobre las amenazas bloqueadas por la inteligencia de BunkerNet.
 
 ### Ajustes de configuración

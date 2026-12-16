@@ -236,6 +236,23 @@ emit({ method = row.method, url = row.url, country = row.country, synced = row.s
     assert "lookup failed" in out["logs"][0]
 
 
+def test_log_caps_the_user_agent_like_the_url():
+    out = run(r"""
+REASON, COUNTRY = 'modsecurity-body', nil
+ngx.var.request = 'GET /test HTTP/1.1'
+self.ctx.bw.http_user_agent = string.rep('u', 508) .. string.char(0xc3, 0xa9) .. string.rep('z', 70000)
+self:log()
+local short = 'curl/8.0'
+self.ctx.bw.request_id = 'second'
+self.ctx.bw.http_user_agent = short
+self:log()
+local rows = LRU:get('requests')
+emit({ long = rows[1].user_agent, short = rows[2].user_agent })
+""")
+    assert out["long"] == "u" * 508 + "..."
+    assert out["short"] == "curl/8.0"
+
+
 def test_log_disabled_default_bypass_and_settings_failure():
     out = run(r"""
 self.variables.USE_METRICS = 'no'

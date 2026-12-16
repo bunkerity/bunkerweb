@@ -19,6 +19,12 @@ package.loaded['cjson.safe'] = {decode=function(raw)
     local ok, value = pcall(json.decode, raw); if ok then return value end
 end}
 package.loaded['bit32'] = {band=function(a,b) return a & b end, bor=function(a,b) return a | b end}
+-- LuaJIT bit: int32 results, so iputils' unsigned normalisation runs under Lua 5.4 too
+local function s32(x) x = math.tointeger(math.floor(tonumber(x))) & 0xffffffff; if x >= 0x80000000 then x = x - 0x100000000 end; return x end
+package.loaded.bit = {
+    band = function(a, b) return s32(s32(a) & s32(b)) end,
+    bswap = function(x) x = s32(x) & 0xffffffff; return s32((x << 24) | ((x & 0xff00) << 8) | ((x >> 8) & 0xff00) | (x >> 24)) end,
+}
 package.loaded['resty.sha256'] = {new=function() local chunks={} return {
     update=function(_,s) chunks[#chunks+1]=s return true end,
     final=function() return SHA256(table.concat(chunks)) end} end}
@@ -64,7 +70,7 @@ CACHE, META = dict(), dict()
 ngx = {ERR='ERR', WARN='WARN', NOTICE='NOTICE', DEBUG='DEBUG', INFO='INFO', HTTP_FORBIDDEN=403,
     shared={crowdsec_cache=CACHE,crowdsec_metadata=META,bans_meta=dict()},
     var={}, ctx={}, config={subsystem='http'}, re={match=function() end}, req={}, thread={kill=function() end},
-    get_phase=function() return 'timer' end, worker={id=function() return 0 end},
+    get_phase=function() return 'timer' end, worker={id=function() return 0 end, exiting=function() return WORKER_EXITING == true end},
     time=function() return math.floor(NOW) end, now=function() return NOW end,
     sleep=function(n) NOW=NOW+n end,
     log=function(level,...) local s={} for _,v in ipairs({...}) do s[#s+1]=tostring(v) end
@@ -130,7 +136,7 @@ local C = {
 package.loaded['ffi'] = {C=C,cdef=function() end, gc=function(v) return v end,errno=function() return 11 end,
     new=function(kind,value) if kind=='union ip6_address' then return {uint32={}} end return value end}
 
-local b = dofile(ROOT .. '/src/common/core/crowdsec/lib/bouncer.lua')
+local b = dofile(ROOT .. '/src/common/core/crowdsec/lib/crowdsec.lua')
 function boot(prefix, fingerprint)
     return b.init(CONF,'unit-agent',prefix or 'p|',fingerprint or 'policy',{'alias'})
 end
@@ -383,7 +389,31 @@ def test_ip_and_covering_range_bans_are_enforced(tmp_path, value, scope, ip):
     assert out["evidence"]["matched_target"] == value
 
 
-@pytest.mark.parametrize("scope,value", [("Range", "192.0.2.0/33"), ("Range", "2001:db8::/129")])
+@pytest.mark.parametrize(
+    "value,covered,outside",
+    [("192.0.2.20/31", "192.0.2.21", "192.0.2.22"), ("192.0.2.20/32", "192.0.2.20", "192.0.2.21"), ("2001:db8::/64", "2001:db8::1", "::1")],
+)
+def test_ip_scope_with_cidr_value_is_enforced_as_a_range(tmp_path, value, covered, outside):
+    out = run(
+        tmp_path,
+        f"""
+assert(boot()); local cidr,plain=decision(7,{to_lua(value)},'Ip'),decision(8,'198.51.100.7')
+stream({{cidr,plain}}); poll()
+local before={{state=snapshot(),covered=allowed({to_lua(covered)}),outside=allowed({to_lua(outside)}),plain=allowed('198.51.100.7')}}
+advance(); stream({{}}, {{cidr}}); poll()
+emit({{before=before,state=snapshot(),covered=allowed({to_lua(covered)}),plain=allowed('198.51.100.7')}})
+""",
+    )
+    assert "last_sync_error" not in out["before"]["state"]["info"]
+    assert out["before"]["covered"]["kind"] == "ban"
+    assert out["before"]["outside"] == {"allowed": True}
+    assert out["before"]["plain"]["kind"] == "ban"
+    assert "last_sync_error" not in out["state"]["info"]
+    assert out["covered"] == {"allowed": True}
+    assert out["plain"]["kind"] == "ban"
+
+
+@pytest.mark.parametrize("scope,value", [("Range", "192.0.2.0/33"), ("Range", "2001:db8::/129"), ("Ip", "192.0.2.0/33"), ("Ip", "192.0.2.0/")])
 def test_out_of_range_prefix_is_rejected(tmp_path, scope, value):
     out = run(tmp_path, f"assert(boot()); stream({{decision(7,{to_lua(value)},{to_lua(scope)})}}); poll(); emit(snapshot())")
     assert out["info"]["last_sync_error"] == "Invalid Local API response"
@@ -483,3 +513,131 @@ def test_disk_refresh_timer_waits_or_fails_closed(tmp_path, setup):
     else:
         assert out["allowed"] is False
         assert out["kind"] == "ban"
+
+
+def test_startup_pulls_clear_inactive_slot_metadata_and_stale_decisions(tmp_path):
+    """Hourly startup pulls with rotating IDs must not accumulate orphaned entries past two slots."""
+    out = run(
+        tmp_path,
+        """
+assert(boot())
+local orig_set = META.set
+function META:set(k, v, ttl)
+    if k:find('v2_evidence_', 1, true) and self.data[k] == nil then
+        local count = 0
+        for key in pairs(self.data) do
+            if key:find('v2_evidence_', 1, true) then count = count + 1 end
+        end
+        if count >= 2 then return nil, 'no memory' end
+    end
+    return orig_set(self, k, v, ttl)
+end
+META.safe_set = META.set
+
+local results = {}
+for i = 1, 5 do
+    if i > 1 then NOW = NOW + 3601 end
+    local ip = '192.0.2.' .. tostring(i)
+    stream({decision(100 * i + 1, ip, 'Ip', 'ban', '165h')})
+    poll()
+    local check = allowed(ip)
+    local ev_count, dec_count = 0, 0
+    for k in pairs(META.data) do
+        if k:find('p|v2_evidence_', 1, true) then ev_count = ev_count + 1 end
+    end
+    for k in pairs(CACHE.data) do
+        if k:find('p|v2_decisions_', 1, true) then dec_count = dec_count + 1 end
+    end
+    results[#results + 1] = {
+        allowed = check.allowed,
+        metadata_available = check.evidence and check.evidence.metadata_available,
+        id = check.evidence and check.evidence.decisions and check.evidence.decisions[1] and check.evidence.decisions[1].id,
+        ev_count = ev_count,
+        dec_count = dec_count,
+    }
+end
+emit(results)
+""",
+    )
+    assert len(out) == 5
+    for idx, row in enumerate(out, start=1):
+        assert row["allowed"] is False
+        assert row["metadata_available"] is True
+        assert row["id"] == 100 * idx + 1
+        assert row["ev_count"] <= 2
+        assert row["dec_count"] <= 2
+
+
+def test_clear_slot_preserves_active_slot_other_partitions_and_bootstrap_keys(tmp_path):
+    out = run(
+        tmp_path,
+        """
+assert(boot())
+-- Seed non-expiring sentinel keys belonging to a sibling LAPI partition and to bootstrap cache.
+META:set('q|v2_evidence_B|ipv4_x|9', '{"id":9}', 0)
+META:set('q|v2_evidence_A|ipv4_x|10', '{"id":10}', 0)
+CACHE:set('q|v2_decisions_B|ipv4_x', '{}', 0)
+META:set('p|bootstrap_other|v2_evidence_B|ipv4_x|11', '{"id":11}', 0)
+CACHE:set('p|bootstrap_other|v2_decisions_B|ipv4_x', '{}', 0)
+
+-- Pull 1 succeeds into slot B.
+stream({decision(101, '192.0.2.1', 'Ip', 'ban', '165h')}); poll()
+-- Pull 2 targets inactive slot A and fails mid-write; active slot B must remain intact.
+NOW = NOW + 3601
+CACHE.fail_records = true
+stream({decision(202, '192.0.2.2', 'Ip', 'ban', '165h')}); poll()
+local during_failure = allowed('192.0.2.1')
+
+-- Pull 3 retries slot A and succeeds.
+CACHE.fail_records = false
+advance()
+stream({decision(202, '192.0.2.2', 'Ip', 'ban', '165h')}); poll()
+local after_recovery = allowed('192.0.2.2')
+
+emit({
+    during_failure = during_failure,
+    after_recovery = after_recovery,
+    sibling_b = META:get('q|v2_evidence_B|ipv4_x|9') ~= nil,
+    sibling_a = META:get('q|v2_evidence_A|ipv4_x|10') ~= nil,
+    sibling_dec = CACHE:get('q|v2_decisions_B|ipv4_x') ~= nil,
+    bootstrap_meta = META:get('p|bootstrap_other|v2_evidence_B|ipv4_x|11') ~= nil,
+    bootstrap_dec = CACHE:get('p|bootstrap_other|v2_decisions_B|ipv4_x') ~= nil,
+})
+""",
+    )
+    assert out["during_failure"]["allowed"] is False
+    assert out["during_failure"]["evidence"]["metadata_available"] is True
+    assert out["during_failure"]["evidence"]["decisions"][0]["id"] == 101
+    assert out["after_recovery"]["allowed"] is False
+    assert out["after_recovery"]["evidence"]["metadata_available"] is True
+    assert out["after_recovery"]["evidence"]["decisions"][0]["id"] == 202
+    assert out["sibling_b"] is True
+    assert out["sibling_a"] is True
+    assert out["sibling_dec"] is True
+    assert out["bootstrap_meta"] is True
+    assert out["bootstrap_dec"] is True
+
+
+def test_clear_slot_works_without_metadata_dict_and_ignores_invalid_slots(tmp_path):
+    out = run(
+        tmp_path,
+        """
+assert(boot())
+stream({decision(101, '192.0.2.1', 'Ip', 'ban', '165h')}); poll()
+NOW = NOW + 3601
+stream({decision(202, '192.0.2.2', 'Ip', 'ban', '165h')}); poll()
+local dc = require('crowdsec.lib.decision_cache')
+local store = dc.new(CACHE, nil)
+store.clear_slot('C')
+store.clear_slot('')
+store.clear_slot(nil)
+emit({
+    old_ip = allowed('192.0.2.1'),
+    new_ip = allowed('192.0.2.2'),
+})
+""",
+        setup="ngx.shared.crowdsec_metadata=nil",
+    )
+    assert out["old_ip"] == {"allowed": True}
+    assert out["new_ip"]["allowed"] is False
+    assert out["new_ip"]["kind"] == "ban"

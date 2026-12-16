@@ -16,7 +16,7 @@ from flask_login import current_user
 from app.dependencies import BW_CONFIG, DATA, DB
 from app.utils import LOGGER, MAX_PASSWORD_BYTES, USER_PASSWORD_RX, flash, gen_password_hash, password_exceeds_bcrypt_limit, _sanitize_internal_next
 
-from app.routes.utils import REVERSE_PROXY_PATH, handle_error
+from app.routes.utils import REVERSE_PROXY_PATH, can_view_secrets, handle_error
 
 setup = Blueprint("setup", __name__)
 
@@ -90,6 +90,10 @@ def setup_page():
     if admin_user and not ui_reverse_proxy:
         if not current_user.is_authenticated:
             return redirect(url_for("login.login_page", next=url_for("setup.setup_page")))
+
+    # The wizard pre-fills the stored credentials (license key, certificate key, DNS and ZeroSSL secrets): only a user who can save them gets it
+    if current_user.is_authenticated and not can_view_secrets():
+        return redirect(url_for("home.home_page"))
 
     # No admin + authenticated edge case
     if not admin_user and current_user.is_authenticated:
@@ -194,19 +198,21 @@ def setup_page():
             if not request.form["server_name"].strip():
                 return handle_error("The hostname can't be empty.", "setup")
 
+            # The wizard accepts a space-separated list: the first name identifies the service.
+            requested_names = request.form["server_name"].split()
+            requested_server_name = " ".join(requested_names)
             server_names = db_config["SERVER_NAME"].split()
-            if request.form["server_name"] in server_names:
-                return handle_error(f"The hostname {request.form['server_name']} is already in use.", "setup")
-            else:
-                for server_name in server_names:
-                    if request.form["server_name"] in db_config.get(f"{server_name}_SERVER_NAME", "").split():
-                        return handle_error(f"The hostname {request.form['server_name']} is already in use.", "setup")
+            for requested_name in requested_names:
+                if requested_name in server_names or any(
+                    requested_name in db_config.get(f"{server_name}_SERVER_NAME", "").split() for server_name in server_names
+                ):
+                    return handle_error(f"The hostname {requested_name} is already in use.", "setup")
 
             if not REVERSE_PROXY_PATH.match(request.form["ui_host"]):
                 return handle_error("The hostname is not valid.", "setup")
 
             base_config = {
-                "SERVER_NAME": request.form["server_name"],
+                "SERVER_NAME": requested_server_name,
                 "USE_UI": "yes",
                 "USE_TEMPLATE": "ui",
             }
@@ -280,7 +286,7 @@ def setup_page():
             if error:
                 return handle_error(f"Couldn't create the new service: {operation}", "setup", False, "error")
 
-            operation, error = BW_CONFIG.edit_service(request.form["server_name"], config | base_config, check_changes=False)
+            operation, error = BW_CONFIG.edit_service(requested_server_name, config | base_config, check_changes=False)
             if error:
                 return handle_error(f"Couldn't edit the new service: {operation}", "setup", False, "error")
 

@@ -337,6 +337,7 @@ package.loaded["bunkerweb.utils"] = {
         return HAS_VARIABLE
     end,
     get_deny_status = function() return DENY_STATUS end,
+    get_dns_failure_ttl = function() return DNS_FAILURE_TTL or 60 end,
     get_variable = function()
         if SERVER_NAME == nil then return nil, "no such variable" end
         return SERVER_NAME, "success"

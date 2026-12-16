@@ -4,8 +4,8 @@ El complemento DNSBL (Domain Name System Blacklist) proporciona protección cont
 
 1.  Cuando un cliente se conecta a su sitio web, BunkerWeb consulta los servidores DNSBL que ha elegido utilizando el protocolo DNS.
 2.  La verificación se realiza enviando una consulta de DNS inversa a cada servidor DNSBL con la dirección IP del cliente.
-3.  Si algún servidor DNSBL confirma que la dirección IP del cliente está listada como maliciosa, BunkerWeb prohibirá automáticamente al cliente, evitando que amenazas potenciales lleguen a su aplicación.
-4.  Los resultados se almacenan en caché para mejorar el rendimiento de los visitantes recurrentes de la misma dirección IP.
+3.  En modo de bloqueo, una coincidencia DNSBL deniega la solicitud. Una coincidencia en caché también puede bloquear solicitudes posteriores de la misma IP. Bad Behavior puede vetar esa IP por separado si se cumplen sus condiciones.
+4.  Los resultados se almacenan en caché para mejorar el rendimiento de los visitantes recurrentes de la misma dirección IP. Si un proveedor indica que la IP no está en su lista y falla otra consulta, el resultado negativo se almacena durante el menor de estos dos plazos: 60 segundos o `DNS_FAILURE_CACHE_TIME`. Un fallo ya registrado no prolonga ese plazo. Si ningún proveedor responde, no se almacena un resultado negativo.
 5.  Las búsquedas se realizan de manera eficiente utilizando consultas asíncronas para minimizar el impacto en los tiempos de carga de la página.
 
 ### Cómo usar

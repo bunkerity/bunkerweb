@@ -12,10 +12,12 @@ local subsystem = ngx.config.subsystem
 local shared = ngx.shared
 local match = string.match
 
--- Default slot count for the per-worker LRU shared by all datastore instances.
--- Overridden via the DATASTORE_LRU_SIZE global setting on the first worker-LRU
--- read/write once the variables store has been populated (lazy: utils.get_variable
--- depends on this very module so resolution is deferred to first call).
+-- Bootstrap slot count for the per-worker LRU shared by all datastore instances, and the floor
+-- ensure_lru_sized never shrinks below. The effective size is the DATASTORE_LRU_SIZE global setting
+-- (default 10k in settings.json), applied on the first worker-LRU read/write once the variables
+-- store has been populated (lazy: utils.get_variable depends on this very module so resolution is
+-- deferred to first call). Not the setting's default: raising this would silently grow an
+-- explicit smaller value.
 local DEFAULT_DATASTORE_LRU = 1000
 
 -- Setting that sizes each shared dict, so an eviction warning can name the knob to turn: this

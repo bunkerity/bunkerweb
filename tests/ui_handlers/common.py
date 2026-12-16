@@ -6,7 +6,7 @@ from logging import Logger
 from os import getenv, listdir
 from pathlib import Path
 from time import sleep, time
-from typing import Any
+from typing import Any, Optional
 
 from selenium import webdriver
 from selenium.webdriver.firefox.options import Options
@@ -23,7 +23,8 @@ class UiContext:
         self.saved_data: dict[str, Any] = {}
 
 
-def build_driver(LOGGER: Logger, accept_insecure_certs: bool = True) -> webdriver.Firefox:
+def build_driver(LOGGER: Logger, accept_insecure_certs: bool = True, console: Optional[Any] = None) -> webdriver.Firefox:
+    """`console`: a ui_handlers.console.ConsoleCollector. When given, the session speaks WebDriver BiDi and feeds it the page's log."""
     firefox_options = Options()
     local_geckodriver = "geckodriver" in listdir(Path.cwd())
 
@@ -39,6 +40,9 @@ def build_driver(LOGGER: Logger, accept_insecure_certs: bool = True) -> webdrive
     if accept_insecure_certs:
         firefox_options.accept_insecure_certs = True
 
+    if console is not None:
+        firefox_options.enable_bidi = True
+
     driver_func = partial(
         webdriver.Firefox,
         service=Service(
@@ -49,7 +53,11 @@ def build_driver(LOGGER: Logger, accept_insecure_certs: bool = True) -> webdrive
     )
 
     LOGGER.info("🦊 Starting Firefox ...")
-    return driver_func()
+    driver = driver_func()
+    if console is not None:
+        # Before the first navigation, so errors raised while the first page loads are not missed
+        console.attach(driver)
+    return driver
 
 
 def get_wait(driver: webdriver.Firefox, timeout: int = 30) -> WebDriverWait:
