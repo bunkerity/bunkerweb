@@ -22,7 +22,7 @@ from re import DOTALL, MULTILINE, search
 from select import select
 from shutil import which
 from signal import SIGKILL, SIGTERM
-from subprocess import PIPE, STDOUT, CompletedProcess, Popen, run
+from subprocess import PIPE, STDOUT, CompletedProcess, Popen, TimeoutExpired, run
 from time import monotonic, sleep as time_sleep
 from typing import Dict, Optional
 
@@ -323,25 +323,108 @@ def test_entrypoint_missing_template_disables_updater_cleanly(tmp_path):
     assert "❌" in result.stdout
 
 
-def test_entrypoint_trap_reload_clears_stale_pending_marker(tmp_path):
+def test_entrypoint_wired_localhost_prefix_remote_subdomain_disables_hub_updater(tmp_path):
+    result = run_entrypoint_crowdsec_gate(
+        tmp_path,
+        use_crowdsec="yes",
+        crowdsec_api="http://localhost.example.com:8000",
+        hub_auto_update="yes",
+        preexisting_ini=True,
+    )
+    assert result.returncode == 0, result.stdout
+    assert not (tmp_path / "supervisor.d" / "crowdsec-hub-update.ini").exists()
+    assert "EFFECTIVE=no" in result.stdout.splitlines()
+
+
+def test_entrypoint_stop_services_between_installs_propagates_stop_failure(tmp_path):
+    lock_file = tmp_path / "generating"
+    lock_file.write_text("", encoding="utf-8")
+    stop_fn = shipped_entrypoint_function("stop_services_between_installs")
+    stop_fn = stop_fn.replace("/var/tmp/bunkerweb/generating", str(lock_file))
+    script = 'supervisorctl() { if [ "$1" = "stop" ]; then return 1; fi; return 0; }\n' f"{stop_fn}\n" "stop_services_between_installs\n"
+    result = run(["bash", "-c", script], env=clean_env(), stdout=PIPE, stderr=STDOUT, text=True)
+    assert result.returncode == 4, result.stdout
+
+
+def test_entrypoint_trap_reload_clears_stale_pending_marker_after_start_and_readiness(tmp_path):
     pending_file = tmp_path / "crowdsec-hub-restart-pending"
     pending_file.write_text("", encoding="utf-8")
     calls_log = tmp_path / "reload.log"
 
+    clear_fn = shipped_entrypoint_function("clear_stale_crowdsec_hub_pending_marker")
     trap_fn = shipped_entrypoint_function("trap_reload")
     script = (
+        'export _BW_CROWDSEC_HUB_AUTO_UPDATE_ACTIVE="yes"\n'
         f'export CROWDSEC_HUB_PENDING_RESTART_FILE="{pending_file}"\n'
+        f'export CROWDSEC_APPSEC_ACQUIS_FILE="{tmp_path / "missing-appsec.yaml"}"\n'
+        'export CROWDSEC_HUB_READY_TIMEOUT="2"\n'
         'log() { echo "$2 $3"; }\n'
         "pgrep() { return 0; }\n"
         f'stop_services_between_installs() {{ echo "stop" >> "{calls_log}"; return 0; }}\n'
-        f'supervisorctl() {{ echo "supervisorctl $*" >> "{calls_log}"; }}\n'
+        f"supervisorctl() {{\n"
+        f'    echo "supervisorctl $*" >> "{calls_log}"\n'
+        f'    if [ "$1" = "status" ]; then printf "crowdsec RUNNING pid 42\\n"; fi\n'
+        f"    return 0\n"
+        f"}}\n"
+        f'curl() {{ echo "curl $*" >> "{calls_log}"; return 0; }}\n'
+        f"{clear_fn}\n"
         f"{trap_fn}\n"
         "trap_reload\n"
     )
     result = run(["bash", "-c", script], env=clean_env(), stdout=PIPE, stderr=STDOUT, text=True)
     assert result.returncode == 0, result.stdout
     assert not pending_file.exists()
-    assert calls_log.read_text(encoding="utf-8").splitlines() == ["stop", "supervisorctl start all"]
+    calls = calls_log.read_text(encoding="utf-8").splitlines()
+    assert calls[:3] == ["stop", "supervisorctl start all", "supervisorctl status crowdsec"]
+    assert any("127.0.0.1:8000/health" in c for c in calls[3:])
+
+
+@pytest.mark.parametrize(
+    "scenario",
+    ["stop_failed", "start_failed", "crowdsec_fatal", "marker_replaced_during_reload"],
+)
+def test_entrypoint_trap_reload_retains_pending_marker_when_not_safely_restarted(tmp_path, scenario):
+    pending_file = tmp_path / "crowdsec-hub-restart-pending"
+    pending_file.write_text("", encoding="utf-8")
+    calls_log = tmp_path / "reload.log"
+
+    stop_rc = 4 if scenario == "stop_failed" else 0
+    start_rc = 1 if scenario == "start_failed" else 0
+    status_line = "crowdsec FATAL Exited too quickly" if scenario == "crowdsec_fatal" else "crowdsec RUNNING pid 42"
+    replace_hook = (
+        f'if [ "$1" = "start" ]; then rm -f "{pending_file}" && touch -d "@2000000000" "{pending_file}"; fi'
+        if scenario == "marker_replaced_during_reload"
+        else ""
+    )
+
+    clear_fn = shipped_entrypoint_function("clear_stale_crowdsec_hub_pending_marker")
+    trap_fn = shipped_entrypoint_function("trap_reload")
+    script = (
+        'export _BW_CROWDSEC_HUB_AUTO_UPDATE_ACTIVE="yes"\n'
+        f'export CROWDSEC_HUB_PENDING_RESTART_FILE="{pending_file}"\n'
+        f'export CROWDSEC_APPSEC_ACQUIS_FILE="{tmp_path / "missing-appsec.yaml"}"\n'
+        'export CROWDSEC_HUB_READY_TIMEOUT="2"\n'
+        'log() { echo "$2 $3"; }\n'
+        "pgrep() { return 0; }\n"
+        f'stop_services_between_installs() {{ echo "stop" >> "{calls_log}"; return {stop_rc}; }}\n'
+        f"supervisorctl() {{\n"
+        f'    echo "supervisorctl $*" >> "{calls_log}"\n'
+        f"    {replace_hook}\n"
+        f'    if [ "$1" = "start" ]; then return {start_rc}; fi\n'
+        f'    if [ "$1" = "status" ]; then printf "{status_line}\\n"; fi\n'
+        f"    return 0\n"
+        f"}}\n"
+        f'curl() {{ echo "curl $*" >> "{calls_log}"; return 0; }}\n'
+        f"{clear_fn}\n"
+        f"{trap_fn}\n"
+        "trap_reload\n"
+    )
+    result = run(["bash", "-c", script], env=clean_env(), stdout=PIPE, stderr=STDOUT, text=True)
+    assert result.returncode == 0, result.stdout
+    assert pending_file.exists(), f"marker was unexpectedly cleared in scenario={scenario}"
+    calls = calls_log.read_text(encoding="utf-8").splitlines()
+    if scenario == "stop_failed":
+        assert "supervisorctl start all" not in calls
 
 
 # --- Script Guard, Interval Floor & Persisted Timer ---
@@ -406,6 +489,8 @@ def test_resolve_hub_update_interval(tmp_path, raw, expected):
         ("96400", "100000", "82800"),
         ("13600", "100000", "0"),
         ("10000", "100000", "0"),
+        ("0008", "1000", "85408"),
+        ("0000", "1000", "85400"),
         ("100500", "100000", "86400"),
         ("corrupt-value", "100000", "86400"),
     ],
@@ -418,6 +503,50 @@ def test_compute_initial_sleep_across_restarts(tmp_path, stamp_content, now, exp
     result = run_updater_function(tmp_path, "", f'compute_initial_sleep "86400" "{stamp_file}" "{now}"')
     assert result.returncode == 0, result.stdout
     assert result.stdout.splitlines()[-1] == expected_sleep
+
+
+def test_record_last_run_fails_when_target_is_directory(tmp_path):
+    target_dir = tmp_path / "last-run-dir"
+    target_dir.mkdir()
+    result = run_updater_function(tmp_path, "", f'record_last_run "{target_dir}" "100000"')
+    assert result.returncode != 0
+    assert list(target_dir.iterdir()) == []
+
+
+def test_main_seeds_baseline_timestamp_so_reloads_do_not_postpone_first_update(tmp_path):
+    stamp_file = tmp_path / "last-run"
+    sleeps_1 = tmp_path / "sleeps1.log"
+    sleeps_2 = tmp_path / "sleeps2.log"
+
+    prelude_1 = f"""
+export _BW_CROWDSEC_HUB_AUTO_UPDATE_ACTIVE="yes"
+export CROWDSEC_HUB_UPDATE_INTERVAL="3600"
+export CROWDSEC_HUB_LAST_RUN_FILE="{stamp_file}"
+date() {{ printf '100000\\n'; }}
+sleep() {{
+    printf '%s\\n' "$1" >> "{sleeps_1}"
+    kill -TERM "$$"
+}}
+"""
+    r1 = run_updater_function(tmp_path, prelude_1, "main")
+    assert r1.returncode == 0, r1.stdout
+    assert sleeps_1.read_text(encoding="utf-8").splitlines() == ["3600"]
+    assert stamp_file.read_text(encoding="utf-8").strip() == "100000"
+
+    # Simulated reload 1800s later must resume the remaining 1800s rather than resetting to 3600s.
+    prelude_2 = f"""
+export _BW_CROWDSEC_HUB_AUTO_UPDATE_ACTIVE="yes"
+export CROWDSEC_HUB_UPDATE_INTERVAL="3600"
+export CROWDSEC_HUB_LAST_RUN_FILE="{stamp_file}"
+date() {{ printf '101800\\n'; }}
+sleep() {{
+    printf '%s\\n' "$1" >> "{sleeps_2}"
+    kill -TERM "$$"
+}}
+"""
+    r2 = run_updater_function(tmp_path, prelude_2, "main")
+    assert r2.returncode == 0, r2.stdout
+    assert sleeps_2.read_text(encoding="utf-8").splitlines() == ["1800"]
 
 
 def test_main_overdue_stamp_runs_immediately_records_on_success_and_never_tight_loops_on_failure(tmp_path):
@@ -774,8 +903,15 @@ if [ "$(cat "{restart_attempts}")" -eq 2 ]; then
 fi
 return 0
 """
+    clock_file = tmp_path / "clock"
+    clock_file.write_text("1000", encoding="utf-8")
     prelude = make_common_stubs(tmp_path, calls_log, pending_file, curl_body=curl_body, supervisor_body=sup_body) + f"""
-sleep() {{ return 0; }}
+date() {{ cat "{clock_file}"; }}
+sleep() {{
+    now=$(( $(cat "{clock_file}") + $1 ))
+    printf '%s' "$now" > "{clock_file}"
+    return 0
+}}
 cscli() {{
     printf 'cscli %s\\n' "$*" >> "{calls_log}"
     case "$1 $2" in
@@ -943,6 +1079,48 @@ cscli() {{
     assert "supervisorctl restart crowdsec" not in calls_log.read_text(encoding="utf-8").splitlines()
 
 
+def test_run_hub_update_aborts_before_mutation_when_pending_marker_unwritable(tmp_path):
+    calls_log = tmp_path / "calls.log"
+    pending_dir = tmp_path / "restart.pending"
+    pending_dir.mkdir()
+
+    prelude = make_common_stubs(tmp_path, calls_log, pending_dir) + f"""
+cscli() {{
+    printf 'cscli %s\\n' "$*" >> "{calls_log}"
+    if [ "$1 $2" = "hub list" ]; then
+        printf 'same-state\\n'
+    fi
+}}
+"""
+    result = run_updater_function(tmp_path, prelude, "run_hub_update")
+    assert result.returncode != 0
+    calls = calls_log.read_text(encoding="utf-8").splitlines()
+    assert "cscli hub upgrade" not in calls
+    assert "supervisorctl restart crowdsec" not in calls
+
+
+def test_wait_for_crowdsec_ready_enforces_wall_clock_deadline(tmp_path):
+    calls_log = tmp_path / "calls.log"
+    pending_file = tmp_path / "restart.pending"
+    prelude = (
+        make_common_stubs(
+            tmp_path,
+            calls_log,
+            pending_file,
+            curl_body="command sleep 1; return 7",
+        )
+        + """
+export CROWDSEC_HUB_READY_TIMEOUT="2"
+"""
+    )
+    started = monotonic()
+    result = run_updater_function(tmp_path, prelude, "wait_for_crowdsec_ready")
+    elapsed = monotonic() - started
+    assert result.returncode != 0
+    assert "Timed out after 2s" in result.stdout
+    assert elapsed < 4.5, f"readiness wait exceeded wall-clock deadline: {elapsed:.2f}s"
+
+
 def test_wait_for_crowdsec_ready_fails_fast_when_crowdsec_is_fatal(tmp_path):
     calls_log = tmp_path / "calls.log"
     pending_file = tmp_path / "restart.pending"
@@ -1002,17 +1180,36 @@ def test_main_exits_promptly_on_sigterm_under_service_log_wrapper(tmp_path):
     try:
         output = wait_for_output_line(proc, "[CROWDSEC-HUB] Started periodic CrowdSec hub updater", timeout=5.0)
         assert "[CROWDSEC-HUB]" in output
+        # Wait until the updater has actually spawned its background sleep child.
+        if which("pgrep") is not None:
+            wait_deadline = monotonic() + 2.0
+            while monotonic() < wait_deadline:
+                probe = run(["pgrep", "-g", str(proc.pid), "sleep"], stdout=PIPE, stderr=STDOUT, text=True)
+                if probe.returncode == 0:
+                    break
+                time_sleep(0.05)
+            else:
+                pytest.fail("updater did not spawn background sleep child before SIGTERM")
         started = monotonic()
         os.killpg(proc.pid, SIGTERM)
         out, _ = proc.communicate(timeout=5)
+        group_deadline = monotonic() + 3.0
+        while monotonic() < group_deadline:
+            try:
+                os.killpg(proc.pid, 0)
+            except ProcessLookupError:
+                break
+            time_sleep(0.05)
+        else:
+            pytest.fail(f"process group {proc.pid} still alive after SIGTERM (output: {out!r})")
         elapsed = monotonic() - started
         assert elapsed < 3.0, f"SIGTERM shutdown took {elapsed:.2f}s (output: {out!r})"
     finally:
+        try:
+            os.killpg(proc.pid, SIGKILL)
+        except ProcessLookupError:
+            pass
         if proc.poll() is None:
-            try:
-                os.killpg(proc.pid, SIGKILL)
-            except ProcessLookupError:
-                pass
             proc.wait(timeout=5)
 
 
@@ -1060,6 +1257,6 @@ def test_supervisord_reload_never_starts_disabled_updater(tmp_path):
         run(["supervisorctl", "-c", str(conf), "shutdown"], env=clean_env(), stdout=PIPE, stderr=STDOUT, text=True)
         try:
             proc.wait(timeout=5)
-        except Exception:
+        except TimeoutExpired:
             proc.kill()
             proc.wait(timeout=5)

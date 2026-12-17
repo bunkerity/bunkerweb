@@ -63,26 +63,31 @@ compute_initial_sleep() {
 	fi
 
 	IFS= read -r last_run < "$last_run_file" || true
-	if [[ ! "$last_run" =~ ^[0-9]+$ ]] || [ "${#last_run}" -gt 18 ] || [ "${#now}" -gt 18 ]; then
+	if [[ ! "$last_run" =~ ^[0-9]+$ ]]; then
 		printf '%s\n' "$interval"
 		return 0
 	fi
 
-	if (( last_run > now )); then
+	# Strip leading zeros so Bash arithmetic never interprets timestamps as octal (e.g. 0008).
+	last_run="${last_run#"${last_run%%[!0]*}"}"
+	last_run="${last_run:-0}"
+	now="${now#"${now%%[!0]*}"}"
+	now="${now:-0}"
+	if [[ ! "$now" =~ ^[0-9]+$ ]] || [[ ! "$interval" =~ ^[0-9]+$ ]] || [ "${#last_run}" -gt 18 ] || [ "${#now}" -gt 18 ] || [ "${#interval}" -gt 18 ]; then
 		printf '%s\n' "$interval"
 		return 0
 	fi
 
-	if [ "${#interval}" -gt 18 ]; then
+	if (( 10#$last_run > 10#$now )); then
 		printf '%s\n' "$interval"
 		return 0
 	fi
 
-	elapsed=$(( now - last_run ))
-	if (( elapsed >= interval )); then
+	elapsed=$(( 10#$now - 10#$last_run ))
+	if (( elapsed >= 10#$interval )); then
 		printf '0\n'
 	else
-		printf '%s\n' "$(( interval - elapsed ))"
+		printf '%s\n' "$(( 10#$interval - elapsed ))"
 	fi
 }
 
@@ -90,16 +95,20 @@ record_last_run() {
 	local last_run_file="$1"
 	local dir
 	local tmp_file
-	local now
+	local now="${2:-$(date +%s)}"
+
+	if [ -d "$last_run_file" ]; then
+		printf 'Failed to persist last-run timestamp %s (target is a directory)\n' "$last_run_file" >&2
+		return 1
+	fi
 
 	dir="$(dirname -- "$last_run_file")"
-	now="$(date +%s)"
 	if ! mkdir -p -- "$dir" 2>/dev/null; then
 		printf 'Failed to create directory for last-run timestamp %s\n' "$last_run_file" >&2
 		return 1
 	fi
 	tmp_file="${last_run_file}.tmp.$$"
-	if ! printf '%s\n' "$now" > "$tmp_file" || ! mv -f -- "$tmp_file" "$last_run_file"; then
+	if ! printf '%s\n' "$now" > "$tmp_file" || ! mv -Tf -- "$tmp_file" "$last_run_file" 2>/dev/null; then
 		rm -f -- "$tmp_file" 2>/dev/null || true
 		printf 'Failed to persist last-run timestamp %s\n' "$last_run_file" >&2
 		return 1
@@ -259,14 +268,20 @@ wait_for_crowdsec_ready() {
 	local attempt=0
 	local lapi_ok=0
 	local appsec_ok=0
+	local now
+	local deadline
+	local remaining
+	local curl_timeout
 
-	if [[ ! "$timeout" =~ ^[1-9][0-9]*$ ]]; then
+	if [[ ! "$timeout" =~ ^[1-9][0-9]*$ ]] || [ "${#timeout}" -gt 9 ]; then
 		timeout="$DEFAULT_CROWDSEC_HUB_READY_TIMEOUT"
 	fi
 
 	appsec_url="$(resolve_appsec_probe_url)"
+	now="$(date +%s)"
+	deadline=$(( 10#$now + 10#$timeout ))
 
-	while [ "$attempt" -le "$timeout" ]; do
+	while :; do
 		if [ "${stop:-0}" -ne 0 ]; then
 			return 1
 		fi
@@ -277,16 +292,40 @@ wait_for_crowdsec_ready() {
 			return 1
 		fi
 
+		now="$(date +%s)"
+		remaining=$(( deadline - 10#$now ))
+		if [ "$attempt" -gt 0 ] && [ "$remaining" -le 0 ]; then
+			break
+		fi
+		curl_timeout=2
+		if [ "$remaining" -le 0 ]; then
+			curl_timeout=1
+		elif [ "$remaining" -lt "$curl_timeout" ]; then
+			curl_timeout="$remaining"
+		fi
+
 		lapi_ok=0
-		if curl -sf -o /dev/null --max-time 2 "$lapi_url" 2>/dev/null; then
+		if curl -sf -o /dev/null --max-time "$curl_timeout" "$lapi_url" 2>/dev/null; then
 			lapi_ok=1
 		fi
 
 		appsec_ok=1
 		if [ -n "$appsec_url" ]; then
 			appsec_ok=0
-			if curl -sS -o /dev/null --max-time 2 "$appsec_url" 2>/dev/null; then
-				appsec_ok=1
+			if [ "$lapi_ok" -eq 1 ]; then
+				now="$(date +%s)"
+				remaining=$(( deadline - 10#$now ))
+				if [ "$remaining" -gt 0 ] || [ "$attempt" -eq 0 ]; then
+					curl_timeout=2
+					if [ "$remaining" -le 0 ]; then
+						curl_timeout=1
+					elif [ "$remaining" -lt "$curl_timeout" ]; then
+						curl_timeout="$remaining"
+					fi
+					if curl -sS -o /dev/null --max-time "$curl_timeout" "$appsec_url" 2>/dev/null; then
+						appsec_ok=1
+					fi
+				fi
 			fi
 		fi
 
@@ -294,9 +333,13 @@ wait_for_crowdsec_ready() {
 			return 0
 		fi
 
-		if [ "$attempt" -lt "$timeout" ]; then
-			sleep 1 || true
+		now="$(date +%s)"
+		remaining=$(( deadline - 10#$now ))
+		if [ "$remaining" -le 0 ]; then
+			break
 		fi
+
+		sleep 1 || true
 		attempt=$(( attempt + 1 ))
 	done
 
@@ -313,6 +356,7 @@ run_hub_update() {
 	local upgrade_out=""
 	local upgrade_rc=0
 	local parsers_rc=0
+	local prior_pending=0
 	local needs_restart=0
 
 	if [ "${stop:-0}" -ne 0 ]; then
@@ -320,6 +364,7 @@ run_hub_update() {
 	fi
 
 	if [ -f "$pending_file" ]; then
+		prior_pending=1
 		needs_restart=1
 	fi
 
@@ -344,13 +389,19 @@ run_hub_update() {
 		return 1
 	fi
 
+	# Establish writable recovery state before mutating the hub so a marker write
+	# failure cannot strand upgraded files unapplied, and an abrupt kill mid-upgrade
+	# still leaves a restart obligation for the next clean reconciliation.
+	if ! mark_restart_pending "$pending_file"; then
+		return 1
+	fi
+
 	upgrade_out="$(cscli hub upgrade 2>&1)" || upgrade_rc=$?
 	if [ -n "$upgrade_out" ]; then
 		printf '%s\n' "$upgrade_out"
 	fi
 
 	if [ "${stop:-0}" -ne 0 ]; then
-		mark_restart_pending "$pending_file" || true
 		return 1
 	fi
 
@@ -360,21 +411,16 @@ run_hub_update() {
 
 	if ! after="$(cscli hub list -o raw 2>/dev/null)"; then
 		printf 'Failed to read CrowdSec hub state after upgrade\n' >&2
-		mark_restart_pending "$pending_file" || true
 		return 1
 	fi
 
 	if ! after_data="$(fingerprint_data_files)"; then
 		printf 'Failed to fingerprint CrowdSec data files after upgrade\n' >&2
-		mark_restart_pending "$pending_file" || true
 		return 1
 	fi
 
 	if [ "$before" != "$after" ] || [ "$before_data" != "$after_data" ]; then
 		needs_restart=1
-		if ! mark_restart_pending "$pending_file"; then
-			return 1
-		fi
 	fi
 
 	if [ "$upgrade_rc" -ne 0 ]; then
@@ -391,9 +437,6 @@ run_hub_update() {
 	fi
 
 	if [ "$needs_restart" -eq 1 ]; then
-		if ! mark_restart_pending "$pending_file"; then
-			return 1
-		fi
 		if ! validate_crowdsec_config; then
 			printf 'Skipping crowdsec restart because on-disk configuration validation failed\n' >&2
 			return 1
@@ -414,6 +457,12 @@ run_hub_update() {
 			return 1
 		fi
 	else
+		# Clean no-op with no prior restart obligation: clear the pre-mutation marker.
+		if [ "$prior_pending" -eq 0 ]; then
+			if ! clear_restart_pending "$pending_file"; then
+				return 1
+			fi
+		fi
 		printf 'CrowdSec hub is already up to date, no reload needed\n'
 	fi
 
@@ -423,6 +472,7 @@ run_hub_update() {
 main() {
 	local interval
 	local last_run_file="${CROWDSEC_HUB_LAST_RUN_FILE:-$DEFAULT_CROWDSEC_HUB_LAST_RUN_FILE}"
+	local start_now
 	local next_sleep
 	local sleep_pid=""
 
@@ -433,7 +483,13 @@ main() {
 
 	stop=0
 	interval="$(resolve_hub_update_interval "${CROWDSEC_HUB_UPDATE_INTERVAL:-}")"
-	next_sleep="$(compute_initial_sleep "$interval" "$last_run_file")"
+	start_now="$(date +%s)"
+	next_sleep="$(compute_initial_sleep "$interval" "$last_run_file" "$start_now")"
+	if [ ! -e "$last_run_file" ]; then
+		# Seed the baseline timestamp on first boot so repeated reloads do not
+		# keep postponing the first periodic hub update.
+		record_last_run "$last_run_file" "$start_now" || true
+	fi
 	trap 'stop=1; if [ -n "$sleep_pid" ]; then kill -KILL "$sleep_pid" 2>/dev/null || true; fi' TERM INT
 
 	printf 'Started periodic CrowdSec hub updater (interval: %ss, next run in: %ss)\n' "$interval" "$next_sleep"
