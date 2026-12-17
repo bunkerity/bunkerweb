@@ -1585,6 +1585,32 @@ Notes:
 
 ---
 
+#### Periodic Hub Updates
+
+By default, `cscli hub update` and collection upgrades only run when the all-in-one container starts. To keep AppSec virtual patches, scenarios, and parsers updated between restarts, opt in with `CROWDSEC_HUB_AUTO_UPDATE=yes`:
+
+```bash
+docker run -d \
+  --name bunkerweb-aio \
+  -v bw-storage:/data \
+  -e USE_CROWDSEC=yes \
+  -e CROWDSEC_HUB_AUTO_UPDATE=yes \
+  -e CROWDSEC_HUB_UPDATE_INTERVAL=21600 \
+  -p 80:8080/tcp \
+  -p 443:8443/tcp \
+  -p 443:8443/udp \
+  bunkerity/bunkerweb-all-in-one:1.6.21
+```
+
+Notes:
+- `CROWDSEC_HUB_AUTO_UPDATE` defaults to `no` (accepts `yes` or `true` to enable).
+- `CROWDSEC_HUB_UPDATE_INTERVAL` sets the interval in seconds (default: `86400`, i.e., 24 hours; minimum: `3600`, i.e., 1 hour — lower values are clamped to `3600` to avoid hammering the CrowdSec Hub). The last successful run timestamp is persisted under `/var/lib/crowdsec` so container restarts and reloads do not starve scheduled updates.
+- Runs `cscli hub update` and `cscli hub upgrade` as `nginx`, reapplies `CROWDSEC_DISABLE_PARSERS` (note that CrowdSec marks collections whose dependencies were removed as tainted and skips upgrading tainted collections unless forced), validates the on-disk configuration (`crowdsec -t -no-api`) before stopping CrowdSec, restarts only the supervised `crowdsec` process when installed items or data files changed (NGINX is not restarted), and probes LAPI (and local AppSec when enabled) readiness afterward.
+- **Restart window:** While `crowdsec` restarts (typically a few seconds, longer on slower hardware), the Local API (`127.0.0.1:8000`) and AppSec (`127.0.0.1:7422`) are briefly unavailable and log acquisition pauses. In `stream` mode cached IP decisions remain enforced; in `live` mode uncached IP lookups fall back to restored decisions and generally fail open, except when the enforcement checkpoint cannot be refreshed (in which case they return a ban). For AppSec-enabled services, requests during this window follow `CROWDSEC_APPSEC_FAILURE_ACTION` (`passthrough` skips AppSec inspection; `deny` rejects requests with the fallback remediation).
+- Only applies when CrowdSec runs inside the container (`USE_CROWDSEC=yes` with a local `CROWDSEC_API`). Updater logs are prefixed with `[CROWDSEC-HUB]` and follow the `crowdsec` key in `HIDE_SERVICE_LOGS`.
+
+---
+
 #### AppSec Toggle
 
 CrowdSec [AppSec](https://docs.crowdsec.net/docs/appsec/intro/?utm_source=external-docs&utm_medium=cta&utm_campaign=bunker-web-docs) features—powered by the `appsec-virtual-patching` and `appsec-generic-rules` collections—are **enabled by default**.
