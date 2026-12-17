@@ -23,6 +23,7 @@
 - [SECURITY] `ui`: a login for an unknown user costs the same bcrypt work as a wrong password.
 - [SECURITY] `ui`: the session ID is renewed once the TOTP step succeeds.
 - [SECURITY] `ui`: template IDs and service names are escaped in the Custom configs and Cache filters.
+- [FEATURE] `all-in-one`: opt-in periodic CrowdSec hub updates (`CROWDSEC_HUB_AUTO_UPDATE=yes`, `CROWDSEC_HUB_UPDATE_INTERVAL`, default `86400`s, minimum `3600`s) validate the on-disk configuration before restarting only the embedded `crowdsec` process when hub items or data files change. (Fixes #4283)
 - [FEATURE] `api`, `sessions`: a warning is logged at start when `API_TOKEN` or `SESSIONS_SECRET` is shorter than 16 characters. Nothing is refused.
 - [FEATURE] `core`: ClientHello plugins get `hello.peer_trusted`, true when the PROXY protocol peer is a trusted network.
 - [FEATURE] `crowdsec`: authenticate to the Local API with a TLS client certificate (`CROWDSEC_API_TLS_AUTH`), verify it with its own `CROWDSEC_API_SSL_VERIFY`, and filter decisions by scenario (`CROWDSEC_SCENARIOS_*`).

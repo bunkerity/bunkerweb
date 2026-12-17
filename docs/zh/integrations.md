@@ -1599,14 +1599,15 @@ docker run -d \
   -p 80:8080/tcp \
   -p 443:8443/tcp \
   -p 443:8443/udp \
-  bunkerity/bunkerweb-all-in-one:1.6.19
+  bunkerity/bunkerweb-all-in-one:1.6.21
 ```
 
 注意事项：
 - `CROWDSEC_HUB_AUTO_UPDATE` 默认为 `no`（设为 `yes` 或 `true` 启用）。
-- `CROWDSEC_HUB_UPDATE_INTERVAL` 指定更新间隔秒数（默认 `86400`，即 24 小时）。
-- 以 `nginx` 用户运行 `cscli hub update` 和 `cscli hub upgrade`，重新应用 `CROWDSEC_DISABLE_PARSERS`，并在 hub 条目或数据文件发生变化时仅重启受管理的 `crowdsec` 进程（不会重启 NGINX）。
-- 仅在 CrowdSec 运行于容器内时生效（`USE_CROWDSEC=yes` 且 `CROWDSEC_API` 指向本地）。
+- `CROWDSEC_HUB_UPDATE_INTERVAL` 指定更新间隔秒数（默认 `86400`，即 24 小时；最小值 `3600`，即 1 小时——低于 `3600` 的值会被自动限制为 `3600`，以避免高频请求 CrowdSec Hub）。上次成功运行的时间戳保存在 `/var/lib/crowdsec` 下，因此容器重启或重载不会导致定时更新被无限推迟。
+- 以 `nginx` 用户运行 `cscli hub update` 和 `cscli hub upgrade`，重新应用 `CROWDSEC_DISABLE_PARSERS`（注意：CrowdSec 会将移除了依赖项的集合标记为 tainted，并在未加 `--force` 时跳过其升级），在停止 CrowdSec 之前先用 `crowdsec -t -no-api` 校验磁盘上的配置，仅在 hub 条目或数据文件发生变化时重启受管理的 `crowdsec` 进程（不会重启 NGINX），并在重启后探测 LAPI（以及启用时的本地 AppSec）是否就绪。
+- **重启窗口：** 在 `crowdsec` 重启期间（通常为数秒，较慢硬件上会更久），Local API（`127.0.0.1:8000`）和 AppSec（`127.0.0.1:7422`）会短暂不可用，日志采集也会暂停。在 `stream` 模式下，已缓存的 IP 决策会继续生效；在 `live` 模式下，未命中的 IP 查询会放行。对于启用了 AppSec 的服务，此窗口期内的请求将按 `CROWDSEC_APPSEC_FAILURE_ACTION` 处理（`passthrough` 会跳过 AppSec 检查；`deny` 会按回退动作拒绝请求）。
+- 仅在 CrowdSec 运行于容器内时生效（`USE_CROWDSEC=yes` 且 `CROWDSEC_API` 指向本地）。更新器日志以 `[CROWDSEC-HUB]` 为前缀，并受 `HIDE_SERVICE_LOGS` 中的 `crowdsec` 键控制。
 
 ---
 

@@ -142,6 +142,9 @@ function trap_reload() {
 		# shellcheck disable=SC2317
 		case $? in
 			0)
+				# CrowdSec restarts fresh on reload, so any prior hub pending-restart marker is stale.
+				# shellcheck disable=SC2317
+				rm -f -- "${CROWDSEC_HUB_PENDING_RESTART_FILE:-/var/tmp/bunkerweb/crowdsec-hub-restart-pending}"
 				# Start the services again to apply changes
 				# shellcheck disable=SC2317
 				supervisorctl start all
@@ -276,22 +279,45 @@ function is_crowdsec_hub_auto_update_enabled() {
 	[[ "$value" == "yes" || "$value" == "true" ]]
 }
 
-# Toggle the supervised periodic CrowdSec hub updater unit. Keeps the unit disabled
-# by default and resets it across container restarts if the operator turns it back off.
+# Install or remove the supervised periodic CrowdSec hub updater unit and export the
+# effective flag derived inside the local-engine branch. Keeping the unit out of
+# /etc/supervisor.d/*.ini when disabled prevents `supervisorctl start all` on reloads
+# from starting it, while the exported flag guards direct invocations as a backstop.
 function configure_crowdsec_hub_updater() {
 	local enabled="$1"
 	local ini_file="${2:-/etc/supervisor.d/crowdsec-hub-update.ini}"
 	local interval="${3:-86400}"
-	[ -f "$ini_file" ] || return 0
+	local tpl_file="${ini_file}.tpl"
+	local pending_file="${CROWDSEC_HUB_PENDING_RESTART_FILE:-/var/tmp/bunkerweb/crowdsec-hub-restart-pending}"
+	local min_interval=3600
+
+	# CrowdSec starts fresh on container boot, so any pending-restart marker from a prior run is stale.
+	rm -f -- "$pending_file"
+
 	if is_crowdsec_hub_auto_update_enabled "$enabled"; then
 		if [[ ! "$interval" =~ ^[1-9][0-9]*$ ]]; then
 			log "ENTRYPOINT" "⚠️" "[CROWDSEC] Invalid CROWDSEC_HUB_UPDATE_INTERVAL='${interval}', falling back to 86400s."
 			interval="86400"
+		elif [ "${#interval}" -lt 4 ] || { [ "${#interval}" -eq 4 ] && [ "$interval" -lt "$min_interval" ]; }; then
+			log "ENTRYPOINT" "⚠️" "[CROWDSEC] CROWDSEC_HUB_UPDATE_INTERVAL='${interval}' is below minimum ${min_interval}s, clamping to ${min_interval}s."
+			interval="$min_interval"
 		fi
-		sed -i 's/^autostart=.*/autostart=true/; s/^autorestart=.*/autorestart=true/' "$ini_file"
+
+		if [ ! -f "$tpl_file" ] || ! cp -- "$tpl_file" "$ini_file"; then
+			rm -f -- "$ini_file"
+			export _BW_CROWDSEC_HUB_AUTO_UPDATE_ACTIVE="no"
+			log "ENTRYPOINT" "❌" "[CROWDSEC] Failed to install periodic hub updater unit from ${tpl_file}; leaving updater disabled."
+			return 0
+		fi
+		chmod 660 "$ini_file" 2>/dev/null || true
+		export CROWDSEC_HUB_UPDATE_INTERVAL="$interval"
+		export _BW_CROWDSEC_HUB_AUTO_UPDATE_ACTIVE="yes"
 		log "ENTRYPOINT" "✅" "[CROWDSEC] Enabled periodic hub updates (interval: ${interval}s)"
 	else
-		sed -i 's/^autostart=.*/autostart=false/; s/^autorestart=.*/autorestart=false/' "$ini_file"
+		if [ -e "$ini_file" ] && ! rm -f -- "$ini_file"; then
+			log "ENTRYPOINT" "❌" "[CROWDSEC] Failed to remove periodic hub updater unit ${ini_file}."
+		fi
+		export _BW_CROWDSEC_HUB_AUTO_UPDATE_ACTIVE="no"
 		log "ENTRYPOINT" "ℹ️" "[CROWDSEC] Periodic hub updates are disabled"
 	fi
 }
