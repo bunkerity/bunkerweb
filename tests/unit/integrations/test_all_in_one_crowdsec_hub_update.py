@@ -24,7 +24,7 @@ from shutil import which
 from signal import SIGKILL, SIGTERM
 from subprocess import PIPE, STDOUT, CompletedProcess, Popen, TimeoutExpired, run
 from time import monotonic, sleep as time_sleep
-from typing import Dict, Optional
+from typing import Dict, List, Optional, Tuple
 
 import pytest
 
@@ -424,7 +424,49 @@ def test_entrypoint_trap_reload_retains_pending_marker_when_not_safely_restarted
     assert pending_file.exists(), f"marker was unexpectedly cleared in scenario={scenario}"
     calls = calls_log.read_text(encoding="utf-8").splitlines()
     if scenario == "stop_failed":
-        assert "supervisorctl start all" not in calls
+        assert "supervisorctl start all" in calls
+
+
+def test_reload_marker_clear_serialized_with_concurrent_updater_marker_write(tmp_path):
+    """An updater marker write raced between stat and rm in reload cleanup must survive."""
+    pending_file = tmp_path / "crowdsec-hub-restart-pending"
+    pending_file.write_text("stale-marker\n", encoding="utf-8")
+    done_flag = tmp_path / "bg.done"
+    raced_flag = tmp_path / "raced"
+
+    clear_fn = shipped_entrypoint_function("clear_stale_crowdsec_hub_pending_marker")
+    script = (
+        "set -euo pipefail\n"
+        'export _BW_CROWDSEC_HUB_AUTO_UPDATE_ACTIVE="no"\n'
+        f'pending_file="{pending_file}"\n'
+        'pending_before="$(command stat -c \'%i:%y\' "$pending_file")|$(cat "$pending_file")"\n'
+        "log() { :; }\n"
+        "stat() {\n"
+        "    local out\n"
+        '    out="$(command stat "$@")"\n'
+        f'    if [ ! -e "{raced_flag}" ]; then\n'
+        f'        : > "{raced_flag}"\n'
+        f'        bash -c \'source "{UPDATER}"; mark_restart_pending "{pending_file}" && : > "{done_flag}"\' </dev/null >/dev/null 2>&1 9<&- &\n'
+        "        sleep 0.3\n"
+        "    fi\n"
+        "    printf '%s\\n' \"$out\"\n"
+        "}\n"
+        f"{clear_fn}\n"
+        'clear_stale_crowdsec_hub_pending_marker "$pending_file" "$pending_before"\n'
+        "waited=0\n"
+        f'while [ ! -e "{done_flag}" ] && [ "$waited" -lt 50 ]; do\n'
+        "    sleep 0.05\n"
+        "    waited=$((waited + 1))\n"
+        "done\n"
+        f'test -e "{done_flag}"\n'
+    )
+    result = run(["bash", "-c", script], env=clean_env(), stdout=PIPE, stderr=STDOUT, text=True, timeout=10)
+    assert result.returncode == 0, result.stdout
+    assert raced_flag.exists()
+    assert done_flag.exists()
+    assert pending_file.exists(), "concurrent updater marker write was deleted by reload cleanup"
+    content = pending_file.read_text(encoding="utf-8").strip()
+    assert content and content != "stale-marker"
 
 
 # --- Script Guard, Interval Floor & Persisted Timer ---
@@ -1161,6 +1203,44 @@ def test_resolve_appsec_probe_url(tmp_path, acquis_content, expected_url):
     assert result.stdout.strip() == expected_url
 
 
+def live_process_group_members(pgid: int) -> List[Tuple[int, str]]:
+    """Return `(pid, comm)` for non-zombie processes currently in process group `pgid`.
+
+    In container sandboxes where PID 1 does not reap orphaned children, exited
+    pipeline members remain as zombies (`Z`) in the process group and keep
+    `os.killpg(pgid, 0)` succeeding even after every process has terminated.
+    """
+    proc_root = Path("/proc")
+    if proc_root.is_dir():
+        alive: List[Tuple[int, str]] = []
+        for entry in proc_root.iterdir():
+            if not entry.name.isdigit():
+                continue
+            try:
+                stat_text = (entry / "stat").read_text(encoding="utf-8")
+            except OSError:
+                continue
+            lparen = stat_text.find("(")
+            rparen = stat_text.rfind(")")
+            if lparen == -1 or rparen == -1 or rparen <= lparen:
+                continue
+            comm_start = lparen + 1
+            fields_start = rparen + 2
+            comm = stat_text[comm_start:rparen]
+            fields = stat_text[fields_start:].split()
+            if len(fields) < 3:
+                continue
+            state, pgrp = fields[0], fields[2]
+            if state not in ("Z", "X") and pgrp == str(pgid):
+                alive.append((int(entry.name), comm))
+        return alive
+    try:
+        os.killpg(pgid, 0)
+    except ProcessLookupError:
+        return []
+    return [(pgid, "")]
+
+
 def test_main_exits_promptly_on_sigterm_under_service_log_wrapper(tmp_path):
     env = clean_env(
         {
@@ -1181,11 +1261,10 @@ def test_main_exits_promptly_on_sigterm_under_service_log_wrapper(tmp_path):
         output = wait_for_output_line(proc, "[CROWDSEC-HUB] Started periodic CrowdSec hub updater", timeout=5.0)
         assert "[CROWDSEC-HUB]" in output
         # Wait until the updater has actually spawned its background sleep child.
-        if which("pgrep") is not None:
+        if Path("/proc").is_dir():
             wait_deadline = monotonic() + 2.0
             while monotonic() < wait_deadline:
-                probe = run(["pgrep", "-g", str(proc.pid), "sleep"], stdout=PIPE, stderr=STDOUT, text=True)
-                if probe.returncode == 0:
+                if any(comm == "sleep" for _, comm in live_process_group_members(proc.pid)):
                     break
                 time_sleep(0.05)
             else:
@@ -1194,14 +1273,14 @@ def test_main_exits_promptly_on_sigterm_under_service_log_wrapper(tmp_path):
         os.killpg(proc.pid, SIGTERM)
         out, _ = proc.communicate(timeout=5)
         group_deadline = monotonic() + 3.0
+        alive: List[Tuple[int, str]] = []
         while monotonic() < group_deadline:
-            try:
-                os.killpg(proc.pid, 0)
-            except ProcessLookupError:
+            alive = live_process_group_members(proc.pid)
+            if not alive:
                 break
             time_sleep(0.05)
         else:
-            pytest.fail(f"process group {proc.pid} still alive after SIGTERM (output: {out!r})")
+            pytest.fail(f"process group {proc.pid} still has live members {alive} after SIGTERM (output: {out!r})")
         elapsed = monotonic() - started
         assert elapsed < 3.0, f"SIGTERM shutdown took {elapsed:.2f}s (output: {out!r})"
     finally:

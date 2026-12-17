@@ -149,6 +149,9 @@ function clear_stale_crowdsec_hub_pending_marker() {
 	local attempt=0
 	local lapi_ok=0
 	local appsec_ok=0
+	local ready=0
+	local pending_dir
+	local pending_stat=""
 	local pending_now=""
 
 	[ -n "$pending_before" ] || return 0
@@ -227,11 +230,8 @@ function clear_stale_crowdsec_hub_pending_marker() {
 			fi
 
 			if [ "$lapi_ok" -eq 1 ] && [ "$appsec_ok" -eq 1 ]; then
-				pending_now="$(stat -c '%i:%y' "$pending_file" 2>/dev/null || true)"
-				if [ "$pending_now" = "$pending_before" ]; then
-					rm -f -- "$pending_file"
-				fi
-				return 0
+				ready=1
+				break
 			fi
 
 			now="$(date +%s)"
@@ -243,15 +243,27 @@ function clear_stale_crowdsec_hub_pending_marker() {
 			attempt=$(( attempt + 1 ))
 		done
 
-		log "ENTRYPOINT" "⚠️" "[CROWDSEC] CrowdSec did not become ready after reload; retaining pending hub restart marker."
-		return 1
+		if [ "$ready" -ne 1 ]; then
+			log "ENTRYPOINT" "⚠️" "[CROWDSEC] CrowdSec did not become ready after reload; retaining pending hub restart marker."
+			return 1
+		fi
 	fi
 
-	pending_now="$(stat -c '%i:%y' "$pending_file" 2>/dev/null || true)"
-	if [ "$pending_now" = "$pending_before" ]; then
-		rm -f -- "$pending_file"
-	fi
-	return 0
+	# Serialize compare-and-delete against crowdsec-hub-update.sh marker writes via
+	# an exclusive flock on the parent directory FD (works across root and nginx).
+	pending_dir="$(dirname -- "$pending_file")"
+	[ -d "$pending_dir" ] || return 0
+	(
+		exec 9< "$pending_dir" || exit 1
+		flock -x 9 || exit 1
+		[ -f "$pending_file" ] || exit 0
+		pending_stat="$(stat -c '%i:%y' "$pending_file" 2>/dev/null || true)"
+		[ -n "$pending_stat" ] || exit 0
+		pending_now="${pending_stat}|$(cat "$pending_file" 2>/dev/null || true)"
+		if [ "$pending_now" = "$pending_before" ]; then
+			rm -f -- "$pending_file"
+		fi
+	)
 }
 
 # trap SIGHUP
@@ -259,6 +271,8 @@ function clear_stale_crowdsec_hub_pending_marker() {
 function trap_reload() {
 	# shellcheck disable=SC2317
 	local pending_file
+	# shellcheck disable=SC2317
+	local pending_stat=""
 	# shellcheck disable=SC2317
 	local pending_before=""
 	# shellcheck disable=SC2317
@@ -279,11 +293,18 @@ function trap_reload() {
 				# shellcheck disable=SC2317
 				pending_file="${CROWDSEC_HUB_PENDING_RESTART_FILE:-/var/tmp/bunkerweb/crowdsec-hub-restart-pending}"
 				# shellcheck disable=SC2317
+				pending_stat=""
+				# shellcheck disable=SC2317
 				pending_before=""
 				# shellcheck disable=SC2317
 				if [ -f "$pending_file" ]; then
 					# shellcheck disable=SC2317
-					pending_before="$(stat -c '%i:%y' "$pending_file" 2>/dev/null || true)"
+					pending_stat="$(stat -c '%i:%y' "$pending_file" 2>/dev/null || true)"
+					# shellcheck disable=SC2317
+					if [ -n "$pending_stat" ]; then
+						# shellcheck disable=SC2317
+						pending_before="${pending_stat}|$(cat "$pending_file" 2>/dev/null || true)"
+					fi
 				fi
 				# Start the services again to apply changes
 				# shellcheck disable=SC2317
@@ -306,8 +327,15 @@ function trap_reload() {
 				log "ENTRYPOINT" "❌" "Couldn't open /var/tmp/bunkerweb/generating, keeping the running services"
 				;;
 			4)
+				# Even if one service failed to stop cleanly, bring back any services
+				# that already stopped, while retaining any pending CrowdSec marker.
 				# shellcheck disable=SC2317
-				log "ENTRYPOINT" "❌" "Failed to stop services during reload"
+				log "ENTRYPOINT" "⚠️" "Failed to stop all services during reload; restarting stopped services and retaining any pending CrowdSec hub restart marker"
+				# shellcheck disable=SC2317
+				if ! supervisorctl start all; then
+					# shellcheck disable=SC2317
+					log "ENTRYPOINT" "❌" "Failed to start services after partial stop"
+				fi
 				;;
 			*)
 				# shellcheck disable=SC2317

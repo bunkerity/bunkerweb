@@ -117,7 +117,34 @@ record_last_run() {
 
 mark_restart_pending() {
 	local pending_file="$1"
-	if ! mkdir -p -- "$(dirname -- "$pending_file")" || ! : > "$pending_file"; then
+	local pending_dir
+	local tmp_file
+	local token
+
+	pending_dir="$(dirname -- "$pending_file")"
+	if [ -d "$pending_file" ]; then
+		printf 'Failed to write pending-restart marker %s\n' "$pending_file" >&2
+		return 1
+	fi
+	if ! mkdir -p -- "$pending_dir"; then
+		printf 'Failed to write pending-restart marker %s\n' "$pending_file" >&2
+		return 1
+	fi
+
+	tmp_file="${pending_file}.tmp.$$"
+	token="$(date +%s):$$:${RANDOM}"
+	if ! (
+		exec 9< "$pending_dir" || exit 1
+		flock -x 9 || exit 1
+		if [ -d "$pending_file" ]; then
+			exit 1
+		fi
+		if ! printf '%s\n' "$token" > "$tmp_file" || ! mv -Tf -- "$tmp_file" "$pending_file" 2>/dev/null; then
+			rm -f -- "$tmp_file" 2>/dev/null || true
+			exit 1
+		fi
+	); then
+		rm -f -- "$tmp_file" 2>/dev/null || true
 		printf 'Failed to write pending-restart marker %s\n' "$pending_file" >&2
 		return 1
 	fi
@@ -125,7 +152,17 @@ mark_restart_pending() {
 
 clear_restart_pending() {
 	local pending_file="$1"
-	if ! rm -f -- "$pending_file"; then
+	local pending_dir
+
+	pending_dir="$(dirname -- "$pending_file")"
+	if [ ! -e "$pending_file" ] && [ ! -L "$pending_file" ]; then
+		return 0
+	fi
+	if ! (
+		exec 9< "$pending_dir" || exit 1
+		flock -x 9 || exit 1
+		rm -f -- "$pending_file"
+	); then
 		printf 'Failed to clear pending-restart marker %s\n' "$pending_file" >&2
 		return 1
 	fi
