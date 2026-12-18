@@ -19,6 +19,7 @@ This directory contains translation files for the BunkerWeb UI. Below is a summa
 | pl.json | Manual (@tomkolp) via Weblate | Manual (@tomkolp)        |
 | pt.json | AI (Google:Gemini-2.5-pro)    | AI (Google:Gemini-3-pro) |
 | ru.json | AI (Google:Gemini-2.5-pro)    | AI (Google:Gemini-3-pro) |
+| sv.json | AI (Google:Gemini)            | AI (Google:Gemini)       |
 | tl.json | Manual (@Cleverguns)          | Manual (@Cleverguns)     |
 | tr.json | Manual (@wiseweb-works)       | Manual (@wiseweb-works)  |
 | tw.json | AI (Google:Gemini-2.5-pro)    | AI (Google:Gemini-3-pro) |
