@@ -19,4 +19,5 @@ SUPPORTED_LANGUAGES = [
     {"code": "it", "name": "Italiano", "flag": "it.svg", "english_name": "Italian"},
     {"code": "pl", "name": "Polski", "flag": "pl.svg", "english_name": "Polish"},
     {"code": "tl", "name": "Filipino", "flag": "ph.svg", "english_name": "Filipino"},
+    {"code": "sv", "name": "Svenska", "flag": "se.svg", "english_name": "Swedish"},
 ]
