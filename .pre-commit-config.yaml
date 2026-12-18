@@ -2,6 +2,13 @@
 # See https://pre-commit.com/hooks.html for more hooks
 exclude: (^src/ui/client|^LICENSE.md$|^src/VERSION$|^env/|^examples/community/|^src/(bw/misc/root-ca.pem$|deps/src/|common/core/modsecurity/files|ui/static/(js/(editor/|utils/purify/|tsparticles\.bundle\.min\.js)|css/dashboard\.css))|\.(svg|drawio|patch\d?|ascii|tf|tftpl|key)$)
 repos:
+  # Offline only. Run pre-commit run --hook-stage manual throng-review after a rebase.
+  - repo: https://github.com/Mattbusel/throng
+    rev: dead1c25e5884f758af84c31f941bd5605cc987b  # review-hook-v1.0.0
+    hooks:
+      - id: throng-review
+        stages: [manual]
+        args: [--base, upstream/dev]
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: 3e8a8703264a2f4a69428a0aa4dcb512790b2c8c # frozen: v6.0.0
     hooks:
