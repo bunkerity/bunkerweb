@@ -1636,7 +1636,7 @@
       "setting_selector_clear": "Rensa sökning",
       "setting_selector_count_all_used": "Alla matchande inställningar har redan lagts till.",
       "setting_selector_count_empty": "Inga inställningar att visa.",
-      "setting_selector_count_only_available": "{{count, plural, one {# inställning tillgänglig} other {# inställningar tillgängliga}}}",
+      "setting_selector_count_only_available": "Tillgängliga inställningar: {{count}}",
       "setting_selector_count_with_used": "Tillgängliga: {{available}}, redan tillagda: {{used}}",
       "setting_selector_default": "Standard",
       "setting_selector_docs": "Visa dokumentation",
