@@ -358,11 +358,11 @@ def test_snapshot_zones_and_recurrent_timer_are_wired():
 
     assert "lua_shared_dict ban_sync " in http
     assert "lua_shared_dict ban_sync_stream {{ normalize_memory_size(DATASTORE_MEMORY_SIZE) }};" in stream
-    assert "local hdl, err = timer_at(0, recurrent_timer)" in timer
+    assert "schedule(timer_at, 0, recurrent_timer)" in timer
+    assert "schedule(ngx.timer.every, 5, recurrent_timer)" in timer
     loading = timer.index('elseif is_loading == "yes" then')
     assert loading < timer.index("reconcile_bans(logger)", loading)
-    reconcile = timer.index("pcall(ban_sync.reconcile)")
-    assert reconcile < timer.index("timer_at(5, recurrent_timer)", reconcile)
+    assert "pcall(ban_sync.reconcile)" in timer
 
 
 def test_http_snapshot_contract_is_locked_absolute_and_monotonic():
@@ -404,10 +404,10 @@ def test_badbehavior_redis_path_only_updates_the_counter():
     assert match
     function = match.group(0)
 
-    assert 'redis.pcall("INCR", KEYS[1])' in function
-    assert 'redis.pcall("EXPIRE", KEYS[1], ARGV[1])' in function
-    assert '"eval", redis_script, 1, counter_key, count_time' in function
-    assert 'redis.pcall("SET"' not in function
+    assert 'redis.call("INCR", KEYS[1])' in function
+    assert 'redis.call("EXPIRE", KEYS[1], ttl)' in function
+    # The only SET is the counter's own epoch token (KEYS[2]); a ban key is add_ban's to write.
+    assert function.count('redis.call("SET"') == 1 and 'redis.call("SET", KEYS[2]' in function
     assert "bans_ip_" not in function
     assert source.count("add_ban(") == 1
 

@@ -5,7 +5,7 @@ import subprocess
 
 import pytest
 
-from test_badbehavior_ban_clears_counter import BADBEHAVIOR_LUA, LUA, MIDDLECLASS_LUA, PREAMBLE, ROOT, needs_lua
+from test_badbehavior_ban_clears_counter import BADBEHAVIOR_LUA, LUA, MIDDLECLASS_LUA, PREAMBLE, REDISKEYS_LUA, ROOT, needs_lua
 
 pytestmark = needs_lua
 
@@ -19,7 +19,7 @@ def run_log(body, subsystem):
         'require("bunkerweb.utils").parse_duration = function(value) return tonumber(value) end\nlocal badbehavior = dofile(BADBEHAVIOR)',
     )
     result = subprocess.run(
-        [LUA, "-", str(BADBEHAVIOR_LUA), str(MIDDLECLASS_LUA), subsystem],
+        [LUA, "-", str(BADBEHAVIOR_LUA), str(MIDDLECLASS_LUA), str(REDISKEYS_LUA), subsystem],
         input=f'package.path = "{ROOT / "src/bw/lua"}/?.lua;" .. package.path\n' + preamble + """
 local bb = new_plugin()
 bb.ctx.bw.remote_addr = "203.0.113.9"

@@ -1611,7 +1611,7 @@ def test_stream_has_a_timer_phase():
     body = _lua_block(INIT_STREAM_CONF, "init_worker")
     assert "order.timer" in body
     assert 'call_plugin(plugin_obj, "timer")' in body
-    assert "timer_at(5, recurrent_timer)" in body
+    assert "schedule(ngx.timer.every, 5, recurrent_timer)" in body
 
 
 def test_the_stream_timer_does_not_replay_the_http_worker_ceremony():

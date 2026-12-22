@@ -1917,6 +1917,8 @@ local function write_ban(ip, reason, ttl, service, country, ban_scope, reason_da
 		ban_key = "bans_service_" .. service .. "_ip_" .. ip
 	end
 	local ban_data
+	local use_redis, use_redis_err = utils.get_variable("USE_REDIS", false)
+	local write_error
 	local local_ok, local_err = with_ban_snapshot_lock(function()
 		if not_after and wall_time() > not_after then
 			return false, "ban mutation deadline expired"
@@ -1969,7 +1971,12 @@ local function write_ban(ip, reason, ttl, service, country, ban_scope, reason_da
 		end
 		local ok, err = datastore:set_with_retries(ban_key, ban_data, effective_ttl)
 		if not ok then
-			return false, "datastore:set_with_retries() error : " .. tostring(err)
+			write_error = "datastore:set_with_retries() error : " .. tostring(err)
+			if use_redis ~= "yes" then
+				return false, write_error
+			end
+			-- The other instances still need this ban: go on to Redis and report the local failure there.
+			logger:log(WARN, write_error)
 		end
 		return true, "success"
 	end)
@@ -1991,24 +1998,23 @@ local function write_ban(ip, reason, ttl, service, country, ban_scope, reason_da
 		end)
 	end
 
-	local use_redis, err = utils.get_variable("USE_REDIS", false)
 	if not use_redis then
 		if if_absent then
 			take_back_local_copy()
 		end
-		return nil, "can't get USE_REDIS variable : " .. err
+		return nil, "can't get USE_REDIS variable : " .. tostring(use_redis_err)
 	elseif use_redis ~= "yes" then
 		return true, "success"
 	end
 
+	local error_prefix = write_error and write_error .. ". " or ""
 	local clusterstore = require "bunkerweb.clusterstore":new()
-	local ok
-	ok, err = clusterstore:connect()
+	local ok, err = clusterstore:connect()
 	if not ok then
 		if if_absent then
 			take_back_local_copy()
 		end
-		return false, "can't connect to redis server : " .. err
+		return false, error_prefix .. "can't connect to redis server : " .. err
 	end
 	local redis_key = rediskeys.ban(ban_key, rediskeys.cluster_mode())
 	if not ttl or ttl == 0 then
@@ -2027,7 +2033,7 @@ local function write_ban(ip, reason, ttl, service, country, ban_scope, reason_da
 		if if_absent then
 			take_back_local_copy()
 		end
-		return false, "redis SET failed : " .. tostring(err)
+		return false, error_prefix .. "redis SET failed : " .. tostring(err), false
 	end
 	clusterstore:close()
 	if keep_existing and ok == null then
@@ -2035,20 +2041,25 @@ local function write_ban(ip, reason, ttl, service, country, ban_scope, reason_da
 		take_back_local_copy()
 		return true, "exists"
 	end
-	return true, "success"
+	local published = ok == "OK" or ok == true
+	if write_error then
+		return false, error_prefix .. "Ban published to Redis", published
+	end
+	return true, "success", published
 end
 
 -- opts.keep_existing writes only when no ban of that key exists, in the shared dict and in Redis, and answers
 -- true, "exists" otherwise. opts.if_absent is the same insert-only write under the contract plugins use: the first
 -- result is "added", "exists" or "error" (then a message), and a Redis failure leaves no local copy. A table in the
--- deadline slot is the options.
+-- deadline slot is the options. The third result reports the Redis SET acknowledgement, or nil if no ordinary SET was
+-- attempted; with a Redis, a ban the local dict refused still reaches it and is reported as a failure with that status.
 utils.add_ban = function(ip, reason, ttl, service, country, ban_scope, reason_data, not_after, opts)
 	if type(not_after) == "table" then
 		opts, not_after = not_after, nil
 	end
 	opts = type(opts) == "table" and opts or {}
 	local if_absent = opts.if_absent == true
-	local ok, msg = write_ban(
+	local ok, msg, published = write_ban(
 		ip,
 		reason,
 		ttl,
@@ -2061,7 +2072,7 @@ utils.add_ban = function(ip, reason, ttl, service, country, ban_scope, reason_da
 		if_absent
 	)
 	if not if_absent then
-		return ok, msg
+		return ok, msg, published
 	elseif ok == true then
 		return msg == "exists" and "exists" or "added", msg
 	end

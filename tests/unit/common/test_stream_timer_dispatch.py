@@ -30,7 +30,10 @@ local calls, scheduled = {}, {}
 ngx = {
     ERR = "ERR", INFO = "INFO", WARN = "WARN",
     worker = { id = function() return 0 end, pid = function() return 1 end },
-    timer = { at = function(delay, callback) scheduled[#scheduled + 1] = { delay, callback }; return true end },
+    timer = {
+        at = function(delay, callback) scheduled[#scheduled + 1] = { delay, callback }; return true end,
+        every = function() return true end,
+    },
     shared = { internalstore_stream = {} },
 }
 
