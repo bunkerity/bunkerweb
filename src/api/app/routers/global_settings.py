@@ -3,8 +3,10 @@ from typing import Any, Dict, List, Mapping, Optional, Tuple
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import JSONResponse
 
+from antibot_settings import antibot_refusals_for, own_stored_config, touches_antibot  # type: ignore
 from db_methods.common import STALE_CONFIG_ERROR  # type: ignore
 from ports import HTTP_PORT_SETTING  # type: ignore
+from service_prefix import new_service_prefix_conflicts  # type: ignore
 
 from ..auth.guard import guard
 from ..http01 import http01_refusals_for
@@ -285,6 +287,37 @@ def save_config(req: SaveConfigRequest, request: Request) -> JSONResponse:
             else:
                 return JSONResponse(status_code=400, content={"status": "error", "message": refusal})
 
+    # A service id that is a `<id>_` prefix of another would read that service's settings (`app` / `app_api`), and
+    # `Database.save_config` would store them without a word. The UI rename reaches here as the old id gone and the new
+    # one added. Judged for the ids this save adds only, so a pair that already clashes keeps saving. Same split by
+    # CALLER as the gates around it: autoconf's payload is the whole fleet, so one bad label is logged, not allowed to
+    # refuse every other service.
+    if server_names:
+        stored_roster = str(db.get_non_default_settings(methods=False, with_drafts=True).get("SERVER_NAME", "") or "").split()
+        if clashes := new_service_prefix_conflicts(stored_roster, server_names):
+            # Two new ids that clash with each other are one pair, not two.
+            pairs = {frozenset(pair): pair for pair in sorted(clashes.items(), reverse=True)}
+            message = " ".join(f"Service IDs {name} and {other} share a settings prefix" for name, other in sorted(pairs.values()))
+            if autoconf_exemption:
+                LOGGER.error(f"Saving an autoconf configuration with service IDs that share a settings prefix: {message}")
+            else:
+                return JSONResponse(status_code=400, content={"status": "error", "message": message})
+
+    # A challenge provider selected without the settings it needs saves fine and then answers 403 to every
+    # visitor (antibot.lua denies it). Same split by CALLER as above, for the same reason: autoconf's payload
+    # is the whole fleet, so one bad label is logged, not allowed to refuse every other service. Judged
+    # against the stored configuration, so a service whose antibot settings this save leaves alone keeps saving.
+    if server_names and touches_antibot(req.config):
+        refusals = antibot_refusals_for(
+            db, req.config, server_names, db.get_non_default_settings(methods=False, with_drafts=True), req.draft_settings, save_method=req.method
+        )
+        if refusals:
+            message = " ".join(refusals[name] for name in sorted(refusals))
+            if autoconf_exemption:
+                LOGGER.error(f"Saving an autoconf configuration with an incomplete antibot provider: {message}")
+            else:
+                return JSONResponse(status_code=400, content={"status": "error", "message": message})
+
     # Refuse an unknown template by ROUTE, not by the method the body names: `method` is a field the
     # caller controls, and `Database.save_config` only refuses for "ui"/"api", so naming "manual" or
     # "wizard" stored a template that does not exist. The one exemption is autoconf, which reads the
@@ -444,6 +477,17 @@ def update_global_settings(payload: GlobalSettingsUpdate) -> JSONResponse:
         refusal = _http01_refusal_message(db, snapshot, server_names) if server_names else None
         if refusal:
             return JSONResponse(status_code=400, content={"status": "error", "message": refusal})
+
+    # Same gate as the full save above, on the merged result: the provider and its keys can arrive in
+    # different requests, and a global key can complete or break every service that inherits it.
+    if touches_antibot(to_set):
+        snapshot = db.get_non_default_settings(methods=False, with_drafts=True)
+        # Without the inherited copies the snapshot makes under each service: they would keep a global value this save blanks.
+        merged = own_stored_config(db)
+        merged.update(to_set)
+        refusals = antibot_refusals_for(db, merged, str(snapshot.get("SERVER_NAME", "") or "").split(), snapshot)
+        if refusals:
+            return JSONResponse(status_code=400, content={"status": "error", "message": " ".join(refusals[name] for name in sorted(refusals))})
 
     # `partial`: only the keys of this payload are written. The base used to be the rows the API owns, so
     # `save_config` read every global row the Web UI or the setup wizard had saved as removed and deleted it.

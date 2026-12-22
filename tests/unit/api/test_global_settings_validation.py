@@ -118,6 +118,10 @@ def db(monkeypatch):
     # Same reason as above: a bare Mock is truthy, which the USE_TEMPLATE gate would read as
     # "every layer is unknown" and reject every save.
     fake_db.unknown_template_layers.return_value = []
+    # The antibot gate reads the layers of a template a save names; a bare Mock is not a mapping.
+    fake_db.get_template_settings.return_value = {}
+    # ... and the declared defaults of the antibot settings, with no stored layer on top.
+    fake_db.get_setting_defaults.return_value = {}
     # The declared-default fallback the http-01 gate reaches for when the snapshot carries no
     # global port row (`get_config` default-fills from `bw_settings.default`).
     fake_db.get_config.return_value = {"HTTP_PORT": "8080"}

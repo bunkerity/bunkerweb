@@ -2,7 +2,7 @@
 from copy import deepcopy
 from itertools import chain
 from re import DOTALL, error as RegexError, escape, search
-from typing import Any, Dict, List, Optional, Set, Tuple, Union
+from typing import Any, Dict, Iterable, List, Optional, Set, Tuple, Union
 
 from model import Global_values, Services, Services_settings, Settings, Template_settings  # type: ignore
 
@@ -423,6 +423,13 @@ class DatabaseConfigReadMixin(DatabaseMixinBase):
                     config[key] = config[key]["value"]
 
             return config
+
+    @retry_on_transient_db_errors
+    def get_setting_defaults(self, settings: Iterable[str]) -> Dict[str, str]:
+        """The declared default (``plugin.json`` / ``settings.json``) of each named setting, with no stored row, template layer or inheritance on top."""
+        with self._db_session() as session:
+            rows = session.execute(select(Settings.id, Settings.default).where(Settings.id.in_(set(settings)))).all()
+        return {row.id: self._empty_if_none(row.default) for row in rows}
 
     @retry_on_transient_db_errors
     def get_config(

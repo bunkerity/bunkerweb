@@ -7,6 +7,7 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import JSONResponse
 
+from antibot_settings import antibot_refusals_for  # type: ignore
 from db_methods.common import STALE_CONFIG_ERROR  # type: ignore
 from default_server import (  # type: ignore
     DEFAULT_SERVER_ID,
@@ -27,6 +28,7 @@ from service_classification import (  # type: ignore
     setting_value,
     split_services,
 )
+from service_prefix import service_prefix_conflict  # type: ignore
 
 from ..auth.guard import guard
 from ..http01 import http01_refusals_for
@@ -409,6 +411,15 @@ def _http01_refusal(config: Dict[str, Any], service: str) -> Optional[str]:
     return http01_refusals_for(get_db(), config, [service]).get(service)
 
 
+def _antibot_refusal(config: Dict[str, Any], service: str, stored: Optional[Dict[str, Any]]) -> Optional[str]:
+    """Why ``service`` cannot keep the antibot provider it selects, or None.
+
+    Judged on the config about to be persisted, like ``_http01_refusal``. ``stored`` is the config before this
+    request: a service whose antibot settings this request leaves as they were keeps saving.
+    """
+    return antibot_refusals_for(get_db(), config, [service], stored).get(service)
+
+
 def _invalid_server_name(name: str) -> Optional[str]:
     """Return the reason `name` is unusable as a server name, or None.
 
@@ -434,6 +445,10 @@ def _server_name_conflict(conf: Dict[str, Any], server_name: str, ignore: Option
         if other != ignore and names & ({other} | set((conf.get(f"{other}_SERVER_NAME") or "").split())):
             return other
     return None
+
+
+def _prefix_refusal(name: str, other: str) -> JSONResponse:
+    return JSONResponse(status_code=400, content={"status": "error", "message": f"Service IDs {name} and {other} share a settings prefix"})
 
 
 def _service_method(service: str) -> Optional[str]:
@@ -503,9 +518,8 @@ def create_service(req: ServiceCreateRequest) -> JSONResponse:
         return JSONResponse(status_code=400, content={"status": "error", "message": f"Service {name} already exists"})
 
     # `app` and `app_api` would read each other's `app_*` settings: both orders are refused.
-    for other in existing:
-        if name.startswith(f"{other}_") or other.startswith(f"{name}_"):
-            return JSONResponse(status_code=400, content={"status": "error", "message": f"Service IDs {name} and {other} share a settings prefix"})
+    if other := service_prefix_conflict(name, existing):
+        return _prefix_refusal(name, other)
 
     # SERVER_NAME is not skipped here: unlike the update handler, this one honours
     # variables["SERVER_NAME"] below, so it is a real write and must be gated.
@@ -534,7 +548,7 @@ def create_service(req: ServiceCreateRequest) -> JSONResponse:
 
     conf["SERVER_NAME"] = " ".join(sorted(existing | {name}))
 
-    refusal = _http01_refusal(conf, name)
+    refusal = _http01_refusal(conf, name) or _antibot_refusal(conf, name, None)
     if refusal:
         return JSONResponse(status_code=400, content={"status": "error", "message": refusal})
 
@@ -552,6 +566,7 @@ def update_service(service: str, req: ServiceUpdateRequest) -> JSONResponse:
         req: Update request with new server_name, variables, and draft status
     """
     token, conf = _full_config_snapshot()
+    stored = conf.copy()
     services_list = (conf.get("SERVER_NAME", "") or "").split()
     if service not in services_list:
         return JSONResponse(status_code=404, content={"status": "error", "message": f"Service {service} not found"})
@@ -584,6 +599,9 @@ def update_service(service: str, req: ServiceUpdateRequest) -> JSONResponse:
             return _reserved_refusal()
         if new_name != service and new_name in services_list:
             return JSONResponse(status_code=400, content={"status": "error", "message": f"Service {new_name} already exists"})
+        # The renamed service leaves under its old id, so it is not a sibling to clash with.
+        if new_name != service and (other := service_prefix_conflict(new_name, set(services_list) - {service})):
+            return _prefix_refusal(new_name, other)
         other = _server_name_conflict(conf, new_name, ignore=service) if new_name != service else None
         if other:
             return JSONResponse(status_code=400, content={"status": "error", "message": f"A server name of {new_name} is already used by service {other}"})
@@ -617,7 +635,7 @@ def update_service(service: str, req: ServiceUpdateRequest) -> JSONResponse:
             return JSONResponse(status_code=422, content={"status": "error", "message": f"Invalid value for {k}: must be scalar"})
         conf[f"{target}_{k}"] = "" if v is None else v
 
-    refusal = _http01_refusal(conf, target)
+    refusal = _http01_refusal(conf, target) or _antibot_refusal(conf, target, stored)
     if refusal:
         return JSONResponse(status_code=400, content={"status": "error", "message": refusal})
 
@@ -742,8 +760,12 @@ def convert_service(
                 content={"status": "error", "message": f"Service {service} cannot be converted to redirect-only", "reasons": reasons},
             )
 
+    stored = conf.copy()
     if convert_to is not None:
         conf[f"{service}_IS_DRAFT"] = "no" if convert_to == "online" else "yes"
+        # A draft is not served, so what it holds was never judged: it is judged when it goes online.
+        if convert_to == "online" and (refusal := _antibot_refusal(conf, service, stored)):
+            return JSONResponse(status_code=400, content={"status": "error", "message": refusal})
     if mode is not None:
         conf[f"{service}_{SERVICE_MODE_SETTING}"] = mode
     return _persist_config(conf, token)
