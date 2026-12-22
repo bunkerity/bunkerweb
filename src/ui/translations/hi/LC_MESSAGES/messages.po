@@ -365,43 +365,43 @@ msgid "bans.crowdsec.warning.unavailable"
 msgstr "उपलब्ध नहीं, परिणाम आंशिक होगा: %(list)s"
 
 msgid "bans.edit.current"
-msgstr "Currently:"
+msgstr "वर्तमान में:"
 
 msgid "bans.edit.expiration"
-msgstr "Expiration"
+msgstr "समाप्ति"
 
 msgid "bans.edit.keep_current"
-msgstr "Keep current"
+msgstr "वर्तमान रखें"
 
 msgid "bans.edit.lead_prefix"
-msgstr "Ban on"
+msgstr "प्रतिबंध:"
 
 msgid "bans.edit.lead_suffix"
-msgstr "Changes apply on every instance."
+msgstr "परिवर्तन हर इंस्टेंस पर लागू होते हैं।"
 
 msgid "bans.edit.reason_help"
-msgstr "Shown in the Bans table and in reports."
+msgstr "प्रतिबंध तालिका और रिपोर्ट में दिखाया जाता है।"
 
 msgid "bans.edit.submit"
-msgstr "Save"
+msgstr "सहेजें"
 
 msgid "bans.edit.title"
-msgstr "Edit ban"
+msgstr "प्रतिबंध संपादित करें"
 
 msgid "bans.empty.countries_text"
-msgstr "Bans whose IP has a known location are counted by country."
+msgstr "जिन प्रतिबंधों के IP का स्थान ज्ञात है, वे देश के अनुसार गिने जाते हैं।"
 
 msgid "bans.empty.reasons_text"
-msgstr "Each ban is counted under the rule or plugin that triggered it."
+msgstr "प्रत्येक प्रतिबंध उस नियम या प्लगइन के अंतर्गत गिना जाता है जिसने उसे लगाया।"
 
 msgid "bans.empty.title"
-msgstr "No active bans"
+msgstr "कोई सक्रिय प्रतिबंध नहीं"
 
 msgid "bans.flash.ban_failed"
 msgstr "%(ip)s को प्रतिबंधित करने में विफल: %(error)s"
 
 msgid "bans.flash.ban_not_found"
-msgstr "No active ban found for %(ip)s."
+msgstr "%(ip)s के लिए कोई सक्रिय प्रतिबंध नहीं मिला।"
 
 msgid "bans.flash.ban_success"
 msgstr "%(ip)s को सफलतापूर्वक प्रतिबंधित किया गया।"
@@ -410,7 +410,7 @@ msgid "bans.flash.custom_end_date_in_past"
 msgstr "%(ip)s के लिए कस्टम बैन समाप्ति तिथि भविष्य में होनी चाहिए"
 
 msgid "bans.flash.edit_lease_refused"
-msgstr "%(ip)s is a CrowdSec lease and cannot be edited."
+msgstr "%(ip)s CrowdSec का लीज़ किया गया पता है और इसे संपादित नहीं किया जा सकता।"
 
 msgid "bans.flash.invalid_ban_selection_mode"
 msgstr "प्रतिबंध चयन मोड अमान्य है।"
@@ -523,68 +523,65 @@ msgstr "स्वतः रीफ़्रेश चालू है, हर 10 
 msgid "bans.live.updated"
 msgstr "प्रतिबंध अपडेट हुए: %(added)s नए, %(removed)s समाप्त।"
 
-msgid "bans.page.clear_all"
-msgstr "सभी साफ़ करें"
-
 msgid "bans.page.import"
 msgstr "आयात करें"
 
 msgid "bans.page.unban_all"
-msgstr "Unban all"
+msgstr "सभी से प्रतिबंध हटाएँ"
 
 msgid "bans.permanent_warning"
-msgstr "Permanent ban: it never expires and must be removed by hand."
+msgstr "स्थायी प्रतिबंध: यह कभी समाप्त नहीं होता और इसे हाथ से हटाना होगा।"
 
 msgid "bans.scope_menu.all"
-msgstr "All scopes"
+msgstr "सभी दायरे"
 
 msgid "bans.scope_menu.aria"
-msgstr "Scope: %(hint)s"
+msgstr "दायरा: %(hint)s"
 
 msgid "bans.scope_menu.global"
-msgstr "Global"
+msgstr "ग्लोबल"
 
 msgid "bans.scope_menu.hint_all"
-msgstr "all bans"
+msgstr "सभी प्रतिबंध"
 
 msgid "bans.scope_menu.hint_global"
-msgstr "global bans only"
+msgstr "केवल ग्लोबल प्रतिबंध"
 
 msgid "bans.scope_menu.hint_services"
-msgstr "service bans only"
+msgstr "केवल सेवा के प्रतिबंध"
 
 msgid "bans.scope_menu.services"
-msgstr "Services"
+msgstr "सेवाएँ"
 
 msgid "bans.scope_menu.showing"
-msgstr "Showing %(hint)s."
+msgstr "%(hint)s दिखाया जा रहा है।"
 
 msgid "bans.stats.card.by_country"
-msgstr "Bans by country"
+msgstr "देश के अनुसार प्रतिबंध"
 
 msgid "bans.stats.card.by_country_subtitle"
-msgstr "Origin of active bans"
+msgstr "सक्रिय प्रतिबंधों का मूल"
 
 msgid "bans.stats.card.by_reason"
 msgstr "कारण के अनुसार प्रतिबंध"
 
 msgid "bans.stats.card.by_reason_subtitle"
-msgstr "Share of active bans"
+msgstr "सक्रिय प्रतिबंधों का अनुपात"
 
 msgid "bans.stats.card.time_left"
-msgstr "Time left"
+msgstr "शेष समय"
 
 msgid "bans.stats.card.time_left_subtitle"
-msgstr "Active bans by remaining duration"
+msgstr "शेष अवधि के अनुसार सक्रिय प्रतिबंध"
 
 msgid "bans.stats.center.active"
-msgstr "active bans"
+msgstr "सक्रिय प्रतिबंध"
 
 msgid "bans.stats.center.countries"
-msgstr "countries"
+msgstr "देश"
 
 msgid "bans.stats.head.bans"
-msgstr "Bans"
+msgstr "प्रतिबंध"
 
 msgid "bans.stats.reasons.head_reason"
 msgstr "कारण"
@@ -602,7 +599,7 @@ msgid "bans.stats.tile.countries"
 msgstr "देश"
 
 msgid "bans.stats.tile.countries_caption"
-msgstr "Top: %(list)s"
+msgstr "शीर्ष: %(list)s"
 
 msgid "bans.stats.tile.expiring"
 msgstr "≤ 1 घंटे में समाप्त"
@@ -611,73 +608,73 @@ msgid "bans.stats.tile.expiring_caption"
 msgstr "स्वचालित बदलाव"
 
 msgid "bans.stats.tile.global"
-msgstr "Global scope"
+msgstr "वैश्विक दायरा"
 
 msgid "bans.stats.tile.global_caption"
-msgstr "%(count)s on one service"
+msgstr "एक सेवा पर %(count)s"
 
 msgid "bans.stats.tile.manual"
-msgstr "Manual"
+msgstr "मैन्युअल"
 
 msgid "bans.stats.tile.manual_caption"
-msgstr "Added by an admin"
+msgstr "व्यवस्थापक द्वारा जोड़े गए"
 
 msgid "bans.stats.tile.permanent"
 msgstr "स्थायी प्रतिबंध"
 
 msgid "bans.stats.tile.permanent_caption"
-msgstr "Never expire on their own"
+msgstr "अपने आप समाप्त नहीं होते"
 
 msgid "bans.stats.tile.single_ips"
-msgstr "Single IPs"
+msgstr "एकल IP"
 
 msgid "bans.stats.tile.single_ips_caption"
 msgstr "IPv4 %(v4)s · IPv6 %(v6)s"
 
 msgid "bans.stats.tile.top_reason"
-msgstr "Top reason"
+msgstr "सबसे बड़ा कारण"
 
 msgid "bans.stats.tile.top_reason_caption"
-msgstr "%(reason)s · %(count)s of %(total)s"
+msgstr "%(reason)s · %(total)s में से %(count)s"
 
 msgid "bans.stats.time_left.gt_7d"
-msgstr "> 7 d"
+msgstr "> 7 दिन"
 
 msgid "bans.stats.time_left.le_1h"
-msgstr "≤ 1 h"
+msgstr "≤ 1 घंटा"
 
 msgid "bans.stats.time_left.le_24h"
-msgstr "1 – 24 h"
+msgstr "1 – 24 घंटे"
 
 msgid "bans.stats.time_left.le_7d"
-msgstr "1 – 7 d"
+msgstr "1 – 7 दिन"
 
 msgid "bans.stats.time_left.permanent"
-msgstr "Permanent"
+msgstr "स्थायी"
 
 msgid "bans.stats.time_left.soon"
-msgstr "lift within 1 h"
+msgstr "1 घंटे में हटेंगे"
 
 msgid "bans.subtitle"
 msgstr "आपके BunkerWeb इंस्टेंस में अवरुद्ध IP पते — जोड़ें, हटाएं, या प्रतिबंध अवधि समायोजित करें।"
 
 msgid "bans.tab.active"
-msgstr "Active bans"
+msgstr "सक्रिय प्रतिबंध"
 
 msgid "bans.tab.trends"
-msgstr "Trends"
+msgstr "रुझान"
 
 msgid "bans.unban_all.confirm"
-msgstr "Unban all"
+msgstr "सभी से प्रतिबंध हटाएँ"
 
 msgid "bans.unban_all.message"
-msgstr "This removes every ban, on every service and instance. A CrowdSec ban is unbanned from its own row."
+msgstr "यह हर सेवा और हर इंस्टेंस पर लगे सभी प्रतिबंध हटा देता है। CrowdSec का प्रतिबंध उसकी अपनी पंक्ति से हटाया जाता है।"
 
 msgid "bans.unban_all.phrase"
-msgstr "unban all"
+msgstr "सभी प्रतिबंध हटाएँ"
 
 msgid "bans.unban_all.title"
-msgstr "Unban all clients"
+msgstr "सभी क्लाइंट से प्रतिबंध हटाएँ"
 
 msgid "breadcrumb.about"
 msgstr "बारे में"
@@ -851,10 +848,7 @@ msgid "button.copy_visible"
 msgstr "दृश्यमान कॉपी करें"
 
 msgid "button.create"
-msgstr "Create"
-
-msgid "button.create_and_customize"
-msgstr "Create and customize"
+msgstr "बनाएँ"
 
 msgid "button.create_config"
 msgstr "कस्टम कॉन्फ़िगरेशन बनाएं"
@@ -965,7 +959,7 @@ msgid "button.need_help"
 msgstr "सहायता चाहिए?"
 
 msgid "button.new_service"
-msgstr "New service"
+msgstr "नई सेवा"
 
 msgid "button.news"
 msgstr "समाचार"
@@ -1073,7 +1067,7 @@ msgid "button.sign_in_with_passkey"
 msgstr "पासकी से साइन इन करें"
 
 msgid "button.signing_in"
-msgstr "Signing in…"
+msgstr "साइन इन हो रहा है…"
 
 msgid "button.stop"
 msgstr "रोकें"
@@ -1091,7 +1085,7 @@ msgid "button.unban_all_filtered"
 msgstr "सभी मेल खाते प्रतिबंध हटाएँ"
 
 msgid "button.undo"
-msgstr "Undo"
+msgstr "पूर्ववत करें"
 
 msgid "button.update_duration"
 msgstr "प्रतिबंध अवधि अपडेट करें"
@@ -1103,7 +1097,7 @@ msgid "button.update_key"
 msgstr "कुंजी अपडेट करें"
 
 msgid "button.update_password"
-msgstr "Update password"
+msgstr "पासवर्ड अपडेट करें"
 
 msgid "button.upload_photo"
 msgstr "नई फ़ोटो अपलोड करें"
@@ -1118,7 +1112,7 @@ msgid "button.verify"
 msgstr "सत्यापित करें"
 
 msgid "button.verifying"
-msgstr "Verifying…"
+msgstr "सत्यापित हो रहा है…"
 
 msgid "button.view"
 msgstr "देखें"
@@ -1136,25 +1130,25 @@ msgid "button.wrap"
 msgstr "रैप"
 
 msgid "cache.age.fresh"
-msgstr "fresh (< 24 h)"
+msgstr "ताज़ा (< 24 घंटे)"
 
 msgid "cache.age.gt_7d"
-msgstr "> 7 d"
+msgstr "> 7 दिन"
 
 msgid "cache.age.lt_1h"
-msgstr "< 1 h"
+msgstr "< 1 घंटा"
 
 msgid "cache.age.lt_24h"
-msgstr "1 – 24 h"
+msgstr "1 – 24 घंटे"
 
 msgid "cache.age.lt_7d"
-msgstr "1 – 7 d"
+msgstr "1 – 7 दिन"
 
 msgid "cache.card.age"
-msgstr "File age"
+msgstr "फ़ाइल की आयु"
 
 msgid "cache.card.age_sub"
-msgstr "Time since last refresh"
+msgstr "पिछले रिफ़्रेश के बाद बीता समय"
 
 msgid "cache.flash.api_unavailable"
 msgstr "API अनुपलब्ध: %(message)s"
@@ -1196,7 +1190,7 @@ msgid "cache.kpi_per_service"
 msgstr "प्रति सेवा"
 
 msgid "cache.scope_global_tip"
-msgstr "Cached for every service, not tied to a single server."
+msgstr "हर सेवा के लिए कैश किया गया, किसी एक सर्वर से बँधा नहीं।"
 
 msgid "cache.subtitle"
 msgstr "अनुसूचित कार्यों द्वारा उत्पन्न कैश फ़ाइलें (ब्लॉकलिस्ट, GeoIP डेटाबेस, और अन्य) — प्रति सेवा और प्लगइन के लिए जांचें, डाउनलोड करें, या हटाएं।"
@@ -1208,19 +1202,19 @@ msgid "certificates.acme_help"
 msgstr "उन सेवाओं का चयन करें, जिनके मौजूदा सेटिंग्स पहले से ही Let's Encrypt को सक्षम और कॉन्फ़िगर करती हैं। यह क्रिया केवल उस कॉन्फ़िगरेशन को शेड्यूल करती है; प्रमाणपत्र विवरण और चुनौती क्रेडेंशियल यहां दर्ज नहीं किए जाते हैं।"
 
 msgid "certificates.acme_pro_note"
-msgstr "Scheduling ACME issuance from the inventory is available with BunkerWeb PRO. This form is a preview and cannot be submitted."
+msgstr "इन्वेंटरी से ACME जारी करने का शेड्यूल BunkerWeb PRO में उपलब्ध है। यह फ़ॉर्म केवल पूर्वावलोकन है और जमा नहीं किया जा सकता।"
 
 msgid "certificates.action.assign"
-msgstr "Assign to a service"
+msgstr "किसी सेवा को असाइन करें"
 
 msgid "certificates.action.download"
-msgstr "Download public chain"
+msgstr "सार्वजनिक चेन डाउनलोड करें"
 
 msgid "certificates.action.more"
-msgstr "More actions for %(name)s"
+msgstr "%(name)s के लिए और कार्रवाइयाँ"
 
 msgid "certificates.action.renew"
-msgstr "Renew certificate"
+msgstr "प्रमाणपत्र का नवीनीकरण करें"
 
 msgid "certificates.active"
 msgstr "सक्रिय प्रमाणपत्र"
@@ -1454,25 +1448,25 @@ msgid "certificates.flash.validity_whole_number"
 msgstr "वैधता दिनों की एक पूर्ण संख्या होनी चाहिए"
 
 msgid "certificates.horizon.d14"
-msgstr "≤ 14 days"
+msgstr "≤ 14 दिन"
 
 msgid "certificates.horizon.d30"
-msgstr "15 – 30 days"
+msgstr "15 – 30 दिन"
 
 msgid "certificates.horizon.d60"
-msgstr "31 – 60 days"
+msgstr "31 – 60 दिन"
 
 msgid "certificates.horizon.due"
-msgstr "Expired or due within 30 days"
+msgstr "समाप्त या 30 दिनों के भीतर समाप्त होने वाले"
 
 msgid "certificates.horizon.later"
-msgstr "> 60 days"
+msgstr "> 60 दिन"
 
 msgid "certificates.horizon.subtitle"
-msgstr "Certificates by time left"
+msgstr "शेष समय के अनुसार प्रमाणपत्र"
 
 msgid "certificates.horizon.title"
-msgstr "Expiry horizon"
+msgstr "समाप्ति का क्षितिज"
 
 msgid "certificates.issuer"
 msgstr "जारीकर्ता"
@@ -1490,10 +1484,10 @@ msgid "certificates.key_limit"
 msgstr "अधिकतम 1 MiB; संग्रहित अवस्था में एन्क्रिप्टेड और कभी डाउनलोड नहीं किया जा सकता"
 
 msgid "certificates.key_types.subtitle"
-msgstr "Algorithm and size"
+msgstr "एल्गोरिदम और आकार"
 
 msgid "certificates.key_types.title"
-msgstr "Key types"
+msgstr "कुंजी प्रकार"
 
 msgid "certificates.last_error"
 msgstr "अंतिम त्रुटि"
@@ -1505,7 +1499,7 @@ msgid "certificates.managed"
 msgstr "प्रबंधित प्रमाणपत्र"
 
 msgid "certificates.new_certificate"
-msgstr "New certificate"
+msgstr "नया प्रमाणपत्र"
 
 msgid "certificates.new_selfsigned"
 msgstr "नया स्व-हस्ताक्षरित प्रमाणपत्र"
@@ -1544,7 +1538,7 @@ msgid "certificates.pem_private_key"
 msgstr "PEM निजी कुंजी"
 
 msgid "certificates.plugin_label"
-msgstr "Plugin"
+msgstr "प्लगइन"
 
 msgid "certificates.primary"
 msgstr "प्राथमिक असाइनमेंट"
@@ -1601,13 +1595,13 @@ msgid "certificates.source.selfsigned"
 msgstr "स्वयं हस्ताक्षरित"
 
 msgid "certificates.source_help.customcert"
-msgstr "Uploaded by you and renewed by hand."
+msgstr "आपने खुद अपलोड किया और हाथ से नवीनीकृत होता है।"
 
 msgid "certificates.source_help.letsencrypt"
-msgstr "Issued and renewed automatically through ACME."
+msgstr "ACME के ज़रिए अपने-आप जारी और नवीनीकृत होता है।"
 
 msgid "certificates.source_help.selfsigned"
-msgstr "Generated by BunkerWeb. Browsers do not trust it."
+msgstr "BunkerWeb ने बनाया। ब्राउज़र इस पर भरोसा नहीं करते।"
 
 msgid "certificates.source_label"
 msgstr "स्रोत"
@@ -1664,70 +1658,70 @@ msgid "certificates.valid_to"
 msgstr "समाप्ति तक"
 
 msgid "charts.details"
-msgstr "Details"
+msgstr "विवरण"
 
 msgid "charts.legend.item"
-msgstr "Item"
+msgstr "आइटम"
 
 msgid "charts.legend.value"
-msgstr "Value"
+msgstr "मान"
 
 msgid "charts.modal.count"
-msgstr "%(count)s items"
+msgstr "%(count)s आइटम"
 
 msgid "charts.modal.no_match"
-msgstr "No matching rows"
+msgstr "कोई मेल खाती पंक्ति नहीं"
 
 msgid "charts.modal.search"
-msgstr "Search…"
+msgstr "खोजें…"
 
 msgid "charts.others"
-msgstr "others"
+msgstr "अन्य"
 
 msgid "charts.pager.next"
-msgstr "Next page"
+msgstr "अगला पृष्ठ"
 
 msgid "charts.pager.previous"
-msgstr "Previous page"
+msgstr "पिछला पृष्ठ"
 
 msgid "charts.pager.range"
-msgstr "%(from)s–%(to)s of %(total)s"
+msgstr "%(total)s में से %(from)s–%(to)s"
 
 msgid "charts.rank.rows_shown"
-msgstr "Rows shown"
+msgstr "दिखाई गई पंक्तियाँ"
 
 msgid "charts.rank.top_n"
-msgstr "Top %(n)s"
+msgstr "शीर्ष %(n)s"
 
 msgid "charts.toolbar.export_csv"
-msgstr "Download CSV"
+msgstr "CSV डाउनलोड करें"
 
 msgid "charts.toolbar.export_png"
-msgstr "Download PNG"
+msgstr "PNG डाउनलोड करें"
 
 msgid "charts.toolbar.export_svg"
-msgstr "Download SVG"
+msgstr "SVG डाउनलोड करें"
 
 msgid "charts.toolbar.menu"
-msgstr "Chart menu"
+msgstr "चार्ट मेनू"
 
 msgid "compose.always_on"
 msgstr "हमेशा चालू"
 
 msgid "compose.col.origin"
-msgstr "Origin"
+msgstr "मूल"
 
 msgid "compose.col.services"
-msgstr "Services"
+msgstr "सेवाएँ"
 
 msgid "compose.col.settings"
-msgstr "Settings"
+msgstr "सेटिंग्स"
 
 msgid "compose.col.template"
-msgstr "Template"
+msgstr "टेम्पलेट"
 
 msgid "compose.col.value"
-msgstr "Value"
+msgstr "मान"
 
 msgid "compose.count"
 msgstr "%(on)s चालू · %(total)s उपलब्ध · %(locked)s लॉक"
@@ -1739,7 +1733,7 @@ msgid "compose.filter.all"
 msgstr "सभी"
 
 msgid "compose.filter.all_types"
-msgstr "All types"
+msgstr "सभी प्रकार"
 
 msgid "compose.filter.changed"
 msgstr "बदला हुआ"
@@ -1780,68 +1774,89 @@ msgstr "एक मान सेट करें…"
 msgid "compose.show_more"
 msgstr "%(count)s को अधिक दिखाएँ"
 
-msgid "compose.svc.active"
-msgstr "Active"
-
 msgid "compose.svc.active_tip"
-msgstr "%(count)s services run this plugin"
+msgstr "%(count)s सेवाएँ यह प्लगइन चलाती हैं"
 
 msgid "compose.svc.global_only"
-msgstr "Global only"
+msgstr "केवल ग्लोबल"
 
 msgid "compose.svc.global_only_tip"
-msgstr "This plugin has settings in Global settings only, so no service can override it."
+msgstr "इस प्लगइन की सेटिंग्स केवल ग्लोबल सेटिंग्स में हैं, इसलिए कोई सेवा इसे ओवरराइड नहीं कर सकती।"
 
 msgid "compose.svc.inherit"
-msgstr "Inherit"
+msgstr "विरासत"
 
 msgid "compose.svc.inherit_tip"
-msgstr "%(count)s services use every global value for this plugin"
-
-msgid "compose.svc.overridden"
-msgstr "Overridden"
+msgstr "%(count)s सेवाएँ इस प्लगइन के सभी ग्लोबल मान इस्तेमाल करती हैं"
 
 msgid "compose.svc.overridden_tip"
-msgstr "%(count)s services saved their own values for this plugin"
+msgstr "%(count)s सेवाओं ने इस प्लगइन के लिए अपने मान सहेजे हैं"
 
 msgid "compose.template.none"
-msgstr "No template"
+msgstr "कोई टेम्पलेट नहीं"
 
 msgid "compose.template.tip"
-msgstr "Values set by the %(name)s template"
+msgstr "%(name)s टेम्पलेट द्वारा सेट किए गए मान"
 
 msgid "compose.template.tip_many"
-msgstr "Values set by %(names)s; %(name)s is applied last"
+msgstr "%(names)s द्वारा सेट किए गए मान; %(name)s सबसे अंत में लागू होता है"
 
 msgid "compose.tile.disabled_cap"
-msgstr "Not running for this service"
+msgstr "इस सेवा के लिए नहीं चल रहे"
 
 msgid "compose.tile.disabled_cap_global"
-msgstr "Can still be on per service"
+msgstr "प्रति सेवा फिर भी चालू हो सकते हैं"
 
 msgid "compose.tile.disabled_global"
-msgstr "Disabled globally"
+msgstr "वैश्विक रूप से अक्षम"
 
 msgid "compose.tile.enabled_cap"
-msgstr "Including always-on plugins"
+msgstr "हमेशा सक्रिय रहने वाले प्लगइन सहित"
 
 msgid "compose.tile.enabled_global"
-msgstr "Enabled globally"
+msgstr "वैश्विक रूप से सक्षम"
 
 msgid "compose.tile.overridden"
-msgstr "Overridden"
+msgstr "ओवरराइड किया गया"
 
 msgid "compose.tile.overridden_cap"
-msgstr "Not at the plugin default"
+msgstr "प्लगइन के डिफ़ॉल्ट पर नहीं"
 
 msgid "compose.tile.plugins_cap"
-msgstr "With a setting that applies here"
+msgstr "ऐसी सेटिंग के साथ जो यहाँ लागू होती है"
 
 msgid "compose.tile.services_cap"
-msgstr "Configured on this instance"
+msgstr "इस इंस्टेंस पर कॉन्फ़िगर की गई"
 
 msgid "compose.unavailable"
 msgstr "प्लगइन की सूची लोड नहीं हो पाई, इसलिए इस पृष्ठ को सुरक्षित रूप से संपादित नहीं किया जा सकता। API के उत्तर मिलने पर पुनः लोड करें।"
+
+msgid "config_check.flash.greylist_without_entries"
+msgstr "USE_GREYLIST सक्षम नहीं किया गया: बिना प्रविष्टियों वाली ग्रेलिस्ट आपके सहित सभी अनुरोधों को अस्वीकार कर देती है। कम से कम एक GREYLIST_IP, GREYLIST_RDNS, GREYLIST_ASN, GREYLIST_USER_AGENT या GREYLIST_URI मान (या उसे डाउनलोड करने के लिए *_URLS स्रोत) जोड़ें और सहेजें, फिर ग्रेलिस्ट सक्षम करें।"
+
+msgid "config_check.flash.invalid_regex"
+msgstr "सेटिंग %(setting)s के लिए रेगुलर एक्सप्रेशन अमान्य है: %(regex)s। रेगुलर एक्सप्रेशन जाँच को छोड़ा जा रहा है: %(error)s"
+
+msgid "config_check.flash.server_name_empty"
+msgstr "किसी सेवा का सर्वर नाम खाली नहीं हो सकता।"
+
+msgid "config_check.flash.template_layer_position"
+msgstr "स्थिति %(position)s पर “%(layer)s”"
+
+msgid "config_check.flash.template_unknown"
+msgstr "वेरिएबल %(key)s अज्ञात टेम्पलेट बताता है: %(templates)s, बदलाव को अनदेखा किया जा रहा है।"
+
+msgid "config_check.flash.value_has_newline"
+msgstr "%(key)s के मान में नई पंक्ति है।"
+
+msgid "config_check.flash.variable_managed_by"
+msgstr "वेरिएबल %(key)s संपादन योग्य नहीं है क्योंकि इसे %(method)s विधि द्वारा प्रबंधित किया जाता है, इसे अनदेखा किया जा रहा है।"
+
+msgid "config_check.flash.variable_not_editable_ignored"
+msgstr "वेरिएबल %(key)s संपादन योग्य नहीं है, इसे अनदेखा किया जा रहा है।"
+
+msgid "config_check.flash.variable_not_valid"
+msgstr "वेरिएबल %(key)s मान्य नहीं है।"
 
 msgid "configs.console.all_scopes"
 msgstr "सभी दायरे"
@@ -1937,13 +1952,13 @@ msgid "configs.console.view"
 msgstr "कॉन्फ़िगरेशन देखें"
 
 msgid "configs.empty.import"
-msgstr "Import"
+msgstr "इम्पोर्ट करें"
 
 msgid "configs.empty.text"
-msgstr "Custom configs add NGINX or ModSecurity snippets to every service or to one of them."
+msgstr "कस्टम कॉन्फ़िगरेशन हर सेवा में या किसी एक में NGINX या ModSecurity स्निपेट जोड़ते हैं।"
 
 msgid "configs.empty.title"
-msgstr "No custom configs yet"
+msgstr "अभी कोई कस्टम कॉन्फ़िगरेशन नहीं"
 
 msgid "configs.flash.all_selected_custom_configs_could_not"
 msgstr "सभी चयनित कस्टम कॉन्फ़िगरेशन नहीं मिल सके, UI/API कस्टम कॉन्फ़िगरेशन नहीं हैं, या पहले ही परिवर्तित हो चुके हैं।"
@@ -3383,7 +3398,7 @@ msgid "dashboard.chart.blocking_status.time"
 msgstr "समय"
 
 msgid "dashboard.chart.blocking_status.title"
-msgstr "Blocking history"
+msgstr "ब्लॉकिंग इतिहास"
 
 msgid "dashboard.chart.legend.count"
 msgstr "संख्या"
@@ -3398,16 +3413,16 @@ msgid "dashboard.chart.request_status.blocked"
 msgstr "अवरुद्ध अनुरोध"
 
 msgid "dashboard.chart.request_status.class_2xx"
-msgstr "%(code)s Success"
+msgstr "%(code)s सफल"
 
 msgid "dashboard.chart.request_status.class_3xx"
-msgstr "%(code)s Redirect"
+msgstr "%(code)s रीडायरेक्ट"
 
 msgid "dashboard.chart.request_status.class_4xx"
-msgstr "%(code)s Client Error"
+msgstr "%(code)s क्लाइंट त्रुटि"
 
 msgid "dashboard.chart.request_status.class_5xx"
-msgstr "%(code)s Server Error"
+msgstr "%(code)s सर्वर त्रुटि"
 
 msgid "dashboard.chart.request_status.class_other"
 msgstr "HTTP %(code)s"
@@ -3416,19 +3431,19 @@ msgid "dashboard.chart.request_status.http_200"
 msgstr "200 OK"
 
 msgid "dashboard.chart.request_status.http_301"
-msgstr "301 Moved"
+msgstr "301 स्थानांतरित"
 
 msgid "dashboard.chart.request_status.http_302"
-msgstr "302 Redirect"
+msgstr "302 रीडायरेक्ट"
 
 msgid "dashboard.chart.request_status.http_304"
 msgstr "304 संशोधित नहीं"
 
 msgid "dashboard.chart.request_status.http_401"
-msgstr "401 Unauthorized"
+msgstr "401 अनधिकृत"
 
 msgid "dashboard.chart.request_status.http_403"
-msgstr "403 Blocked"
+msgstr "403 अवरुद्ध"
 
 msgid "dashboard.chart.request_status.http_404"
 msgstr "404 नहीं मिला"
@@ -3443,7 +3458,7 @@ msgid "dashboard.chart.timeseries.series"
 msgstr "ब्लॉक किए गए"
 
 msgid "dashboard.chart.timeseries.title"
-msgstr "Blocked requests (selected range)"
+msgstr "अवरुद्ध अनुरोध (चयनित अवधि)"
 
 msgid "dashboard.chart.tooltip.blocked_one"
 msgstr "%(count)s अवरुद्ध"
@@ -3515,13 +3530,13 @@ msgid "dashboard.status.free_plan"
 msgstr "मुफ्त योजना"
 
 msgid "dashboard.status.open_source_edition"
-msgstr "Open-source edition"
+msgstr "ओपन-सोर्स संस्करण"
 
 msgid "dashboard.status.renews"
 msgstr "नवीनीकृत"
 
 msgid "dashboard.status.see_pro_plans"
-msgstr "See PRO plans"
+msgstr "PRO प्लान देखें"
 
 msgid "dashboard.status.services_licensed"
 msgstr "%(count)s सेवाएं लाइसेंस प्राप्त"
@@ -4085,7 +4100,7 @@ msgid "error.ban_update_failed"
 msgstr "प्रतिबंध अवधि अपडेट करने में विफल। कृपया पुनः प्रयास करें।"
 
 msgid "error.config_task_lost"
-msgstr "Your last change was not saved: the task applying it was interrupted. Check the page and try again."
+msgstr "आपका पिछला परिवर्तन सहेजा नहीं गया: उसे लागू करने वाला कार्य बाधित हो गया। पृष्ठ जाँचें और फिर प्रयास करें।"
 
 msgid "error.passkey_registration_failed"
 msgstr "यह पासकी पंजीकृत नहीं की जा सकी। कृपया फिर से प्रयास करें।"
@@ -4205,7 +4220,7 @@ msgid "footer.support"
 msgstr "समर्थन"
 
 msgid "form.aria.show_password"
-msgstr "Show password"
+msgstr "पासवर्ड दिखाएँ"
 
 msgid "form.checkbox.include_attached_configs"
 msgstr "संलग्न कस्टम कॉन्फ़िगरेशन शामिल करें"
@@ -4643,10 +4658,10 @@ msgid "general.settings.DATASTORE_MEMORY_SIZE.label"
 msgstr "Datastore मेमोरी आकार"
 
 msgid "general.settings.DNS_FAILURE_CACHE_TIME.help"
-msgstr "Time in seconds (1 to 3600) during which a failed DNS lookup (timeout, SERVFAIL, REFUSED) is remembered before it is sent again. A remembered failure is never treated as a missing record."
+msgstr "सेकंड में समय (1 से 3600) जिसके दौरान विफल DNS लुकअप (टाइमआउट, SERVFAIL, REFUSED) को दोबारा भेजे जाने से पहले याद रखा जाता है। याद रखी गई विफलता को कभी अनुपस्थित रिकॉर्ड नहीं माना जाता।"
 
 msgid "general.settings.DNS_FAILURE_CACHE_TIME.label"
-msgstr "DNS failure cache time"
+msgstr "DNS विफलता कैश समय"
 
 msgid "general.settings.DNS_RESOLVERS.help"
 msgstr "उपयोग करने के लिए रिज़ॉल्वर के DNS पते।"
@@ -5063,34 +5078,34 @@ msgid "instances.flash.no_instance_selected"
 msgstr "कोई इंस्टेंस चयनित नहीं।"
 
 msgid "instances.fleet.last_seen.subtitle"
-msgstr "Time since each instance last reported"
+msgstr "प्रत्येक इंस्टेंस की अंतिम रिपोर्ट के बाद बीता समय"
 
 msgid "instances.fleet.last_seen.title"
-msgstr "Last seen"
+msgstr "अंतिम बार देखा गया"
 
 msgid "instances.fleet.last_seen.within"
-msgstr "of %(total)s within 30 s"
+msgstr "कुल %(total)s में से 30 सेकंड के भीतर"
 
 msgid "instances.fleet.seen.gt1h"
-msgstr "> 1 h"
+msgstr "> 1 घंटा"
 
 msgid "instances.fleet.seen.lt1h"
-msgstr "5 min – 1 h"
+msgstr "5 मिनट – 1 घंटा"
 
 msgid "instances.fleet.seen.lt30"
-msgstr "< 30 s"
+msgstr "< 30 सेकंड"
 
 msgid "instances.fleet.seen.lt5m"
-msgstr "30 s – 5 min"
+msgstr "30 सेकंड – 5 मिनट"
 
 msgid "instances.fleet.seen.never"
-msgstr "Never"
+msgstr "कभी नहीं"
 
 msgid "instances.fleet.types.subtitle"
-msgstr "How each instance is deployed"
+msgstr "प्रत्येक इंस्टेंस कैसे तैनात है"
 
 msgid "instances.fleet.types.title"
-msgstr "Integration types"
+msgstr "इंटीग्रेशन प्रकार"
 
 msgid "instances.loading"
 msgstr "लोड हो रहा है"
@@ -5135,22 +5150,22 @@ msgid "job.history.success"
 msgstr "सफलता"
 
 msgid "jobs.card.failures"
-msgstr "Failures"
+msgstr "विफलताएँ"
 
 msgid "jobs.card.failures_details"
-msgstr "Failed runs"
+msgstr "विफल रन"
 
 msgid "jobs.card.failures_sub"
-msgstr "Failed runs per day · last 7 days"
+msgstr "प्रतिदिन विफल रन · पिछले 7 दिन"
 
 msgid "jobs.card.runs"
-msgstr "Runs"
+msgstr "रन"
 
 msgid "jobs.card.runs_center"
-msgstr "success"
+msgstr "सफल"
 
 msgid "jobs.card.runs_sub"
-msgstr "By outcome · recorded runs"
+msgstr "परिणाम के अनुसार · दर्ज रन"
 
 msgid "jobs.card.sub"
 msgstr "शेड्यूलर द्वारा अपने-अपने अंतराल पर या मांग पर चलाए जाते हैं"
@@ -5177,10 +5192,10 @@ msgid "jobs.flash.no_jobs_selected"
 msgstr "कोई कार्य चयनित नहीं।"
 
 msgid "jobs.run_confirm.text"
-msgstr "The scheduler runs these jobs in the background:"
+msgstr "शेड्यूलर ये जॉब पृष्ठभूमि में चलाता है:"
 
 msgid "jobs.run_confirm.title"
-msgstr "Run now"
+msgstr "अभी चलाएँ"
 
 msgid "jobs.subtitle"
 msgstr "BunkerWeb शेड्यूलर द्वारा चलाए जाने वाले अनुसूचित और एक-बार के कार्य — उनकी स्थिति को ट्रैक करें और आवश्यकतानुसार चलाएं।"
@@ -5189,7 +5204,7 @@ msgid "jobs.tile.async"
 msgstr "असिंक्रोनस"
 
 msgid "jobs.tile.failed_caption"
-msgstr "See the run history"
+msgstr "रन का इतिहास देखें"
 
 msgid "jobs.tile.failed_last_run"
 msgstr "अंतिम रन विफल"
@@ -5198,16 +5213,16 @@ msgid "jobs.tile.reload_required"
 msgstr "रीलोड की आवश्यकता है"
 
 msgid "jobs.tile.success"
-msgstr "Successful runs"
+msgstr "सफल रन"
 
 msgid "jobs.tile.success_caption"
-msgstr "%(pct)s%% of %(runs)s recorded runs"
+msgstr "दर्ज %(runs)s रन में से %(pct)s%%"
 
 msgid "jobs.tile.total"
 msgstr "कुल कार्य"
 
 msgid "jobs.tile.total_caption"
-msgstr "Across %(count)s plugins"
+msgstr "%(count)s प्लगइन में"
 
 msgid "legend.locked_settings_annotation"
 msgstr "लॉक किया गया (%(method)s)"
@@ -5345,7 +5360,7 @@ msgid "loading.jobs.run_other"
 msgstr "चयनित कार्यों के प्लगइन चलाए जा रहे हैं: %(jobs)s"
 
 msgid "loading.login.signed_in"
-msgstr "Signed in. Redirecting..."
+msgstr "साइन इन हो गया। रीडायरेक्ट हो रहा है..."
 
 msgid "loading.plugins.delete_one"
 msgstr "प्लगइन हटाया जा रहा है: %(plugins)s"
@@ -5420,10 +5435,10 @@ msgid "loading.services.save_template"
 msgstr "सेवा %(service)s के लिए टेम्पलेट सेटिंग्स सहेजी जा रही हैं"
 
 msgid "loading.totp.security_key_verified"
-msgstr "Security key verified. Redirecting..."
+msgstr "सिक्योरिटी की सत्यापित हो गई। रीडायरेक्ट हो रहा है..."
 
 msgid "loading.totp.verified"
-msgstr "Code verified. Redirecting..."
+msgstr "कोड सत्यापित हो गया। रीडायरेक्ट हो रहा है..."
 
 msgid "login.flash.couldn_t_log_please_try_again"
 msgstr "आपको लॉग इन नहीं किया जा सका, कृपया पुनः प्रयास करें"
@@ -5453,7 +5468,7 @@ msgid "login.subtitle"
 msgstr "अपने BunkerWeb खाते में साइन इन करें"
 
 msgid "login.success.passkey"
-msgstr "Signed in with a passkey"
+msgstr "पासकी से साइन इन हो गया"
 
 msgid "login.title"
 msgstr "लॉग इन करें"
@@ -5477,7 +5492,7 @@ msgid "logs.filter_levels"
 msgstr "स्तर"
 
 msgid "logs.flash.admin_only"
-msgstr "The logs are restricted to administrators"
+msgstr "लॉग केवल प्रशासकों के लिए हैं"
 
 msgid "logs.flash.invalid_file_path"
 msgstr "फ़ाइल पथ अमान्य है"
@@ -5531,7 +5546,7 @@ msgid "logs.live_title"
 msgstr "लाइव लॉग"
 
 msgid "logs.live_trimmed_notice"
-msgstr "%(count)s older lines dropped; showing the latest %(limit)s lines. Select a file to view or download older logs."
+msgstr "%(count)s पुरानी पंक्तियाँ हटा दी गईं; नवीनतम %(limit)s पंक्तियाँ दिखाई जा रही हैं। पुराने लॉग देखने या डाउनलोड करने के लिए कोई फ़ाइल चुनें।"
 
 msgid "logs.main_logs"
 msgstr "मुख्य लॉग"
@@ -5549,16 +5564,16 @@ msgid "logs.no_log_files"
 msgstr "कोई लॉग फ़ाइल प्रदर्शित करने के लिए नहीं, अधिक जानकारी के लिए दस्तावेज़ देखें कि लॉगिंग कैसे सक्षम करें"
 
 msgid "logs.order_newest"
-msgstr "Newest first"
+msgstr "सबसे नए पहले"
 
 msgid "logs.order_oldest"
-msgstr "Oldest first"
+msgstr "सबसे पुराने पहले"
 
 msgid "logs.order_tip_newest"
-msgstr "Oldest first: new lines arrive at the bottom. Click for newest first."
+msgstr "सबसे पुराने पहले: नई पंक्तियाँ नीचे आती हैं। सबसे नए पहले के लिए क्लिक करें।"
 
 msgid "logs.order_tip_oldest"
-msgstr "Newest first: new lines arrive at the top. Click for oldest first."
+msgstr "सबसे नए पहले: नई पंक्तियाँ ऊपर आती हैं। सबसे पुराने पहले के लिए क्लिक करें।"
 
 msgid "logs.pause"
 msgstr "रोकें"
@@ -5585,7 +5600,7 @@ msgid "logs.trimmed_notice"
 msgstr "--- प्रदर्शन के लिए %(count)s पुरानी लॉग लाइनें हटा दी गईं ---"
 
 msgid "main.flash.change_still_applying"
-msgstr "The change is saved and BunkerWeb is still applying it. If it fails, the error shows on the next page you open."
+msgstr "परिवर्तन सहेज लिया गया है और BunkerWeb उसे अभी लागू कर रहा है। यदि यह विफल होता है, तो त्रुटि आपके अगले खोले गए पृष्ठ पर दिखाई देगी।"
 
 msgid "main.flash.database_connection_read_only_mode_no"
 msgstr "डेटाबेस कनेक्शन रीड-ओनली मोड में है: कोई संशोधन संभव नहीं।"
@@ -5597,10 +5612,10 @@ msgid "main.flash.failover_message"
 msgstr "फ़ेलओवर संदेश:"
 
 msgid "main.flash.failover_reload_deferred"
-msgstr "NGINX could not start the last reload on an instance, so the last changes are not applied yet. BunkerWeb tries again automatically; the reason is below."
+msgstr "NGINX किसी इंस्टेंस पर पिछला रीलोड शुरू नहीं कर सका, इसलिए नवीनतम परिवर्तन अभी लागू नहीं हुए हैं। BunkerWeb अपने आप फिर प्रयास करता है; कारण नीचे दिया गया है।"
 
 msgid "main.flash.failover_reload_unconfirmed"
-msgstr "NGINX did not confirm the last reload in time. The instance may be under heavy load: BunkerWeb checks again automatically. If this message stays, check BunkerWeb's logs for more information."
+msgstr "NGINX ने पिछले रीलोड की पुष्टि समय पर नहीं की। हो सकता है इंस्टेंस पर बहुत अधिक लोड हो: BunkerWeb अपने आप दोबारा जाँचता है। यदि यह संदेश बना रहे, तो अधिक जानकारी के लिए BunkerWeb के लॉग देखें।"
 
 msgid "main.flash.forced_status_reloaded"
 msgstr "स्थिति को जबरन पुनः लोड किया गया"
@@ -6020,7 +6035,7 @@ msgid "navigation.plugin_insights"
 msgstr "प्लगइन विश्लेषण"
 
 msgid "navigation.plugin_usage"
-msgstr "Plugins usage"
+msgstr "प्लगइन का उपयोग"
 
 msgid "navigation.plugins"
 msgstr "प्लगइन्स"
@@ -6209,25 +6224,25 @@ msgid "plan.pro"
 msgstr "प्रो"
 
 msgid "plugin.page.column.ban_scope"
-msgstr "Ban scope"
+msgstr "प्रतिबंध का दायरा"
 
 msgid "plugin.page.column.ban_time"
-msgstr "Ban time"
+msgstr "प्रतिबंध अवधि"
 
 msgid "plugin.page.column.code"
-msgstr "Code"
+msgstr "कोड"
 
 msgid "plugin.page.column.count"
-msgstr "Count"
+msgstr "संख्या"
 
 msgid "plugin.page.column.count_time"
-msgstr "Count time"
+msgstr "गणना अवधि"
 
 msgid "plugin.page.column.country"
-msgstr "Country"
+msgstr "देश"
 
 msgid "plugin.page.column.date"
-msgstr "Date"
+msgstr "दिनांक"
 
 msgid "plugin.page.column.id"
 msgstr "ID"
@@ -6236,28 +6251,28 @@ msgid "plugin.page.column.ip"
 msgstr "IP"
 
 msgid "plugin.page.column.method"
-msgstr "Method"
+msgstr "विधि"
 
 msgid "plugin.page.column.port"
-msgstr "Port"
+msgstr "पोर्ट"
 
 msgid "plugin.page.column.reason"
-msgstr "Reason"
+msgstr "कारण"
 
 msgid "plugin.page.column.security_mode"
-msgstr "Security mode"
+msgstr "सुरक्षा मोड"
 
 msgid "plugin.page.column.server_name"
-msgstr "Server name"
+msgstr "सर्वर नाम"
 
 msgid "plugin.page.column.status"
-msgstr "Status"
+msgstr "स्थिति"
 
 msgid "plugin.page.column.success"
-msgstr "Success"
+msgstr "सफलता"
 
 msgid "plugin.page.column.threshold"
-msgstr "Threshold"
+msgstr "सीमा"
 
 msgid "plugin.page.column.uri"
 msgstr "URI"
@@ -6266,7 +6281,7 @@ msgid "plugin.page.column.url"
 msgstr "URL"
 
 msgid "plugin.page.column.username"
-msgstr "Username"
+msgstr "उपयोगकर्ता नाम"
 
 msgid "plugin.page.empty.deactivated_heading"
 msgstr "यह प्लगइन कहीं इस्तेमाल नहीं हो रहा है"
@@ -6287,13 +6302,13 @@ msgid "plugin.page.empty.restricted_title"
 msgstr "केवल प्रशासकों के लिए"
 
 msgid "plugin.page.empty.top_countries"
-msgstr "Countries appear here once requests from them are blocked."
+msgstr "इन देशों से आने वाले अनुरोध अवरुद्ध होते ही वे यहाँ दिखाई देंगे।"
 
 msgid "plugin.page.empty.top_ips"
-msgstr "Addresses appear here once requests from them are blocked."
+msgstr "इन पतों से आने वाले अनुरोध अवरुद्ध होते ही वे यहाँ दिखाई देंगे।"
 
 msgid "plugin.page.empty.top_urls"
-msgstr "Paths appear here once requests to them are blocked."
+msgstr "इन पथों के अनुरोध अवरुद्ध होते ही वे यहाँ दिखाई देंगे।"
 
 msgid "plugin.page.status.deactivated"
 msgstr "प्लगइन निष्क्रिय है; इसलिए, कोई जानकारी उपलब्ध नहीं है।"
@@ -6332,319 +6347,319 @@ msgid "plugin.type.ui"
 msgstr "UI"
 
 msgid "plugin_usage.badge.draft"
-msgstr "Draft"
+msgstr "ड्राफ़्ट"
 
 msgid "plugin_usage.badge.global"
-msgstr "Global"
+msgstr "ग्लोबल"
 
 msgid "plugin_usage.badge.inherit"
-msgstr "Inherit"
+msgstr "विरासत"
 
 msgid "plugin_usage.badge.inherit_tip"
-msgstr "This service uses every global value of this plugin"
+msgstr "यह सेवा इस प्लगइन के सभी ग्लोबल मान इस्तेमाल करती है"
 
 msgid "plugin_usage.badge.overridden"
-msgstr "Overridden"
+msgstr "ओवरराइड"
 
 msgid "plugin_usage.badge.overridden_tip"
-msgstr "This service saved its own values for some settings"
+msgstr "इस सेवा ने कुछ सेटिंग्स के लिए अपने मान सहेजे हैं"
 
 msgid "plugin_usage.badge.own_onoff"
-msgstr "Own on/off"
+msgstr "अपना चालू/बंद"
 
 msgid "plugin_usage.badge.own_onoff_tip"
-msgstr "This service saved its own on/off value: it ignores changes to the global one"
+msgstr "इस सेवा ने अपना चालू/बंद मान सहेजा है: वह ग्लोबल मान में होने वाले बदलाव को अनदेखा करती है"
 
 msgid "plugin_usage.col.actions"
-msgstr "Actions"
+msgstr "कार्रवाइयाँ"
 
 msgid "plugin_usage.col.active"
-msgstr "Is active"
+msgstr "सक्रिय"
 
 msgid "plugin_usage.col.active_services"
-msgstr "Active services"
+msgstr "सक्रिय सेवाएँ"
 
 msgid "plugin_usage.col.inherit_services"
-msgstr "Inherit services"
+msgstr "विरासत लेने वाली सेवाएँ"
 
 msgid "plugin_usage.col.overridden_services"
-msgstr "Overridden services"
+msgstr "ओवरराइड करने वाली सेवाएँ"
 
 msgid "plugin_usage.col.plugin"
-msgstr "Plugin"
+msgstr "प्लगइन"
 
 msgid "plugin_usage.col.service"
-msgstr "Service"
+msgstr "सेवा"
 
 msgid "plugin_usage.col.settings"
-msgstr "Settings"
+msgstr "सेटिंग्स"
 
 msgid "plugin_usage.col.template"
-msgstr "Template"
+msgstr "टेम्पलेट"
 
 msgid "plugin_usage.col.type"
-msgstr "Type"
+msgstr "प्रकार"
 
 msgid "plugin_usage.dot.always"
-msgstr "Always on"
+msgstr "हमेशा चालू"
 
 msgid "plugin_usage.dot.off"
-msgstr "Disabled globally"
+msgstr "ग्लोबल रूप से अक्षम"
 
 msgid "plugin_usage.dot.on"
-msgstr "Enabled globally"
+msgstr "ग्लोबल रूप से सक्षम"
 
 msgid "plugin_usage.empty.no_services"
-msgstr "There is no service yet"
+msgstr "अभी कोई सेवा नहीं है"
 
 msgid "plugin_usage.empty.plugins"
-msgstr "No plugin matches these filters"
+msgstr "इन फ़िल्टर से कोई प्लगइन मेल नहीं खाता"
 
 msgid "plugin_usage.empty.services"
-msgstr "No service matches these filters"
+msgstr "इन फ़िल्टर से कोई सेवा मेल नहीं खाती"
 
 msgid "plugin_usage.filters.active"
-msgstr "Filters, %(count)s active"
+msgstr "फ़िल्टर, %(count)s सक्रिय"
 
 msgid "plugin_usage.filters.any"
-msgstr "Any"
+msgstr "कोई भी"
 
 msgid "plugin_usage.filters.apply"
-msgstr "Filter"
+msgstr "फ़िल्टर"
 
 msgid "plugin_usage.filters.button"
-msgstr "Filters"
+msgstr "फ़िल्टर"
 
 msgid "plugin_usage.filters.is_active"
-msgstr "Is active"
+msgstr "सक्रिय"
 
 msgid "plugin_usage.filters.onoff"
-msgstr "On/off"
+msgstr "चालू/बंद"
 
 msgid "plugin_usage.filters.reset"
-msgstr "Reset"
+msgstr "रीसेट"
 
 msgid "plugin_usage.filters.services"
-msgstr "Services"
+msgstr "सेवाएँ"
 
 msgid "plugin_usage.filters.settings"
-msgstr "Settings"
+msgstr "सेटिंग्स"
 
 msgid "plugin_usage.filters.state"
-msgstr "State"
+msgstr "स्थिति"
 
 msgid "plugin_usage.filters.type"
-msgstr "Type"
+msgstr "प्रकार"
 
 msgid "plugin_usage.flash.fetch_failed"
-msgstr "Could not load the services and their settings from the API."
+msgstr "API से सेवाएँ और उनकी सेटिंग्स लोड नहीं हो सकीं।"
 
 msgid "plugin_usage.global.active_tip"
-msgstr "%(active)s services run %(plugin)s, %(disabled)s do not"
+msgstr "%(active)s सेवाएँ %(plugin)s चलाती हैं, %(disabled)s नहीं चलातीं"
 
 msgid "plugin_usage.global.caption"
-msgstr "Plugins and their global state"
+msgstr "प्लगइन और उनकी ग्लोबल स्थिति"
 
 msgid "plugin_usage.global.title"
-msgstr "Plugins"
+msgstr "प्लगइन"
 
 msgid "plugin_usage.head.all_global"
-msgstr "Every setting of %(plugin)s is global: it applies to all %(count)s services and cannot be changed per service."
+msgstr "%(plugin)s की हर सेटिंग ग्लोबल है: यह सभी %(count)s सेवाओं पर लागू होती है और प्रति सेवा बदली नहीं जा सकती।"
 
 msgid "plugin_usage.head.global_settings"
-msgstr "Global settings"
+msgstr "ग्लोबल सेटिंग्स"
 
 msgid "plugin_usage.lead.global"
-msgstr "Every plugin with its global state, and how many services run it, override it or inherit it."
+msgstr "हर प्लगइन अपनी ग्लोबल स्थिति के साथ, और यह कि कितनी सेवाएँ उसे चलाती हैं, ओवरराइड करती हैं या विरासत में लेती हैं।"
 
 msgid "plugin_usage.lead.services"
-msgstr "Pick a plugin to see, per service, whether it follows the global values or holds its own."
+msgstr "कोई प्लगइन चुनें और हर सेवा के लिए देखें कि वह ग्लोबल मानों पर चलती है या उसके अपने मान हैं।"
 
 msgid "plugin_usage.legend.global"
-msgstr "cannot be set per service"
+msgstr "प्रति सेवा सेट नहीं किया जा सकता"
 
 msgid "plugin_usage.legend.inherit"
-msgstr "global values"
+msgstr "ग्लोबल मान"
 
 msgid "plugin_usage.legend.intro"
-msgstr "Plugins are set globally."
+msgstr "प्लगइन ग्लोबल स्तर पर सेट होते हैं।"
 
 msgid "plugin_usage.legend.over"
-msgstr "own values on a service"
+msgstr "सेवा के अपने मान"
 
 msgid "plugin_usage.list.count"
-msgstr "%(count)s plugins"
+msgstr "%(count)s प्लगइन"
 
 msgid "plugin_usage.list.empty"
-msgstr "No plugin matches."
+msgstr "कोई प्लगइन मेल नहीं खाता।"
 
 msgid "plugin_usage.list.label"
-msgstr "Plugins"
+msgstr "प्लगइन"
 
 msgid "plugin_usage.list.title"
-msgstr "Plugins"
+msgstr "प्लगइन"
 
 msgid "plugin_usage.opt.all_inherit"
-msgstr "All inherit"
+msgstr "सभी विरासत वाली"
 
 msgid "plugin_usage.opt.always_on"
-msgstr "Always on"
+msgstr "हमेशा चालू"
 
 msgid "plugin_usage.opt.community"
-msgstr "Community"
+msgstr "समुदाय"
 
 msgid "plugin_usage.opt.disabled"
-msgstr "Disabled"
+msgstr "अक्षम"
 
 msgid "plugin_usage.opt.enabled"
-msgstr "Enabled"
+msgstr "सक्षम"
 
 msgid "plugin_usage.opt.global_only"
-msgstr "Global only"
+msgstr "केवल ग्लोबल"
 
 msgid "plugin_usage.opt.has_overrides"
-msgstr "Has overrides"
+msgstr "ओवरराइड मौजूद हैं"
 
 msgid "plugin_usage.paging.label"
-msgstr "Pages"
+msgstr "पृष्ठ"
 
 msgid "plugin_usage.paging.next"
-msgstr "Next page"
+msgstr "अगला पृष्ठ"
 
 msgid "plugin_usage.paging.none_plugins"
-msgstr "0 plugins"
+msgstr "0 प्लगइन"
 
 msgid "plugin_usage.paging.none_services"
-msgstr "0 services"
+msgstr "0 सेवाएँ"
 
 msgid "plugin_usage.paging.page"
-msgstr "Page %(page)s of %(pages)s"
+msgstr "पृष्ठ %(page)s / %(pages)s"
 
 msgid "plugin_usage.paging.per_page"
-msgstr "Rows per page"
+msgstr "प्रति पृष्ठ पंक्तियाँ"
 
 msgid "plugin_usage.paging.previous"
-msgstr "Previous page"
+msgstr "पिछला पृष्ठ"
 
 msgid "plugin_usage.paging.range"
-msgstr "%(first)s–%(last)s of %(total)s"
+msgstr "%(total)s में से %(first)s–%(last)s"
 
 msgid "plugin_usage.rail.inherit"
-msgstr "%(count)s inherit"
+msgstr "%(count)s विरासत"
 
 msgid "plugin_usage.rail.overridden"
-msgstr "%(count)s overridden"
+msgstr "%(count)s ओवरराइड"
 
 msgid "plugin_usage.row.configure"
-msgstr "Configure %(plugin)s on %(service)s"
+msgstr "%(service)s पर %(plugin)s कॉन्फ़िगर करें"
 
 msgid "plugin_usage.row.configure_global"
-msgstr "Configure the global settings of %(plugin)s"
+msgstr "%(plugin)s की ग्लोबल सेटिंग्स कॉन्फ़िगर करें"
 
 msgid "plugin_usage.row.configure_global_tip"
-msgstr "Global settings"
+msgstr "ग्लोबल सेटिंग्स"
 
 msgid "plugin_usage.row.configure_tip"
-msgstr "Configure on this service"
+msgstr "इस सेवा पर कॉन्फ़िगर करें"
 
 msgid "plugin_usage.row.no_template"
-msgstr "No template"
+msgstr "कोई टेम्पलेट नहीं"
 
 msgid "plugin_usage.row.view_services"
-msgstr "View the services that use %(plugin)s"
+msgstr "%(plugin)s का उपयोग करने वाली सेवाएँ देखें"
 
 msgid "plugin_usage.row.view_services_tip"
-msgstr "Services"
+msgstr "सेवाएँ"
 
 msgid "plugin_usage.search.plugins"
-msgstr "Search plugins…"
+msgstr "प्लगइन खोजें…"
 
 msgid "plugin_usage.search.plugins_label"
-msgstr "Search plugins"
+msgstr "प्लगइन खोजें"
 
 msgid "plugin_usage.search.services"
-msgstr "Search services…"
+msgstr "सेवाएँ खोजें…"
 
 msgid "plugin_usage.search.services_label"
-msgstr "Search services"
+msgstr "सेवाएँ खोजें"
 
 msgid "plugin_usage.state.disabled_globally"
-msgstr "Disabled globally"
+msgstr "ग्लोबल रूप से अक्षम"
 
 msgid "plugin_usage.state.enabled_globally"
-msgstr "Enabled globally"
+msgstr "ग्लोबल रूप से सक्षम"
 
 msgid "plugin_usage.stats.disabled"
-msgstr "Disabled globally"
+msgstr "ग्लोबल रूप से अक्षम"
 
 msgid "plugin_usage.stats.disabled_cap"
-msgstr "Can still be on for a service"
+msgstr "फिर भी किसी सेवा के लिए चालू हो सकते हैं"
 
 msgid "plugin_usage.stats.disabled_services"
-msgstr "Disabled"
+msgstr "अक्षम"
 
 msgid "plugin_usage.stats.disabled_services_cap"
-msgstr "Not running %(plugin)s"
+msgstr "%(plugin)s नहीं चला रहीं"
 
 msgid "plugin_usage.stats.enabled"
-msgstr "Enabled globally"
+msgstr "ग्लोबल रूप से सक्षम"
 
 msgid "plugin_usage.stats.enabled_cap"
-msgstr "Including always-on plugins"
+msgstr "हमेशा चालू रहने वाले प्लगइन सहित"
 
 msgid "plugin_usage.stats.overridden"
-msgstr "Overridden"
+msgstr "ओवरराइड"
 
 msgid "plugin_usage.stats.overridden_cap"
-msgstr "Saved their own values"
+msgstr "अपने मान सहेज चुके"
 
 msgid "plugin_usage.stats.own"
-msgstr "Own on/off"
+msgstr "अपना चालू/बंद"
 
 msgid "plugin_usage.stats.own_cap"
-msgstr "Ignore the global on/off"
+msgstr "ग्लोबल चालू/बंद को अनदेखा करते हैं"
 
 msgid "plugin_usage.stats.plugins"
-msgstr "Plugins"
+msgstr "प्लगइन"
 
 msgid "plugin_usage.stats.plugins_cap"
-msgstr "Installed on this instance"
+msgstr "इस इंस्टेंस पर इंस्टॉल किए गए"
 
 msgid "plugin_usage.stats.quick"
-msgstr "Quick filters"
+msgstr "त्वरित फ़िल्टर"
 
 msgid "plugin_usage.stats.services"
-msgstr "Services"
+msgstr "सेवाएँ"
 
 msgid "plugin_usage.stats.services_cap"
-msgstr "Counted in the active, overridden and inherit columns"
+msgstr "सक्रिय, ओवरराइड और विरासत वाले कॉलम में गिने गए"
 
 msgid "plugin_usage.stats.totals"
-msgstr "Totals"
+msgstr "कुल"
 
 msgid "plugin_usage.table.caption"
-msgstr "Services using %(plugin)s"
+msgstr "%(plugin)s का उपयोग करने वाली सेवाएँ"
 
 msgid "plugin_usage.table.subtitle"
-msgstr "How each service uses %(plugin)s"
+msgstr "हर सेवा %(plugin)s का उपयोग कैसे करती है"
 
 msgid "plugin_usage.table.title"
-msgstr "Services"
+msgstr "सेवाएँ"
 
 msgid "plugin_usage.table.total"
-msgstr "%(count)s services"
+msgstr "%(count)s सेवाएँ"
 
 msgid "plugin_usage.table.total_tip"
-msgstr "%(active)s of %(total)s services run %(plugin)s"
+msgstr "%(total)s में से %(active)s सेवाएँ %(plugin)s चलाती हैं"
 
 msgid "plugin_usage.tabs.global"
-msgstr "Global"
+msgstr "ग्लोबल"
 
 msgid "plugin_usage.tabs.label"
-msgstr "Usage view"
+msgstr "उपयोग का दृश्य"
 
 msgid "plugin_usage.tabs.services"
-msgstr "Services"
+msgstr "सेवाएँ"
 
 msgid "plugins.card.configure"
 msgstr "%(name)s कॉन्फ़िगर करें"
@@ -6947,28 +6962,28 @@ msgid "plugins.tier.core"
 msgstr "CORE प्लगइन"
 
 msgid "plugins.tier.external"
-msgstr "External plugin"
+msgstr "बाहरी प्लगइन"
 
 msgid "plugins.tier.pro"
 msgstr "PRO प्लगइन"
 
 msgid "plugins.upload.browse_marketplace"
-msgstr "Browse marketplace"
+msgstr "मार्केटप्लेस देखें"
 
 msgid "plugins.upload.from_file"
-msgstr "From a file"
+msgstr "फ़ाइल से"
 
 msgid "plugins.upload.from_url"
-msgstr "From a URL"
+msgstr "URL से"
 
 msgid "plugins.upload.menu"
-msgstr "Upload"
+msgstr "अपलोड"
 
 msgid "plugins.upload.menu_label"
-msgstr "Upload plugins"
+msgstr "प्लगइन अपलोड करें"
 
 msgid "plugins.upload.url_unavailable"
-msgstr "Not available yet: installing from a URL needs a server-side download with safety checks."
+msgstr "अभी उपलब्ध नहीं: URL से इंस्टॉल करने के लिए सुरक्षा जाँच के साथ सर्वर-साइड डाउनलोड ज़रूरी है।"
 
 msgid "pro.alert.overlapped_1"
 msgstr "आपके पास लाइसेंस द्वारा अनुमत से अधिक सक्रिय सेवाएं हैं!"
@@ -7136,7 +7151,7 @@ msgid "profile.card.title.coming_soon"
 msgstr "जल्द आ रहा है"
 
 msgid "profile.card.title.danger_zone"
-msgstr "Danger zone"
+msgstr "जोखिम क्षेत्र"
 
 msgid "profile.card.title.edit_profile"
 msgstr "प्रोफ़ाइल संपादित करें"
@@ -7145,7 +7160,7 @@ msgid "profile.card.title.passkeys"
 msgstr "पासकी"
 
 msgid "profile.card.title.preferences"
-msgstr "Preferences"
+msgstr "प्राथमिकताएँ"
 
 msgid "profile.card.title.refresh_recovery_codes"
 msgstr "पुनर्प्राप्ति कोड ताज़ा करें"
@@ -7154,13 +7169,13 @@ msgid "profile.card.title.sessions"
 msgstr "सत्र"
 
 msgid "profile.danger.delete"
-msgstr "Delete account"
+msgstr "खाता हटाएँ"
 
 msgid "profile.danger.owner_reason"
-msgstr "The owner account cannot be deleted: it carries the super-admin role. Transfer ownership first."
+msgstr "स्वामी का खाता नहीं हटाया जा सकता: उसके पास सुपर-एडमिन की भूमिका है। पहले स्वामित्व हस्तांतरित करें।"
 
 msgid "profile.danger.unavailable_reason"
-msgstr "Deleting your own account is not available yet. Ask an owner to remove it."
+msgstr "अपना खाता खुद हटाना अभी उपलब्ध नहीं है। किसी स्वामी से उसे हटाने को कहें।"
 
 msgid "profile.flash.couldn_t_delete_passkey"
 msgstr "पासकी हटाई नहीं जा सकी: %(message)s"
@@ -7181,7 +7196,7 @@ msgid "profile.flash.couldn_t_revoke_other_sessions"
 msgstr "अन्य सत्र निरस्त नहीं किए जा सके: %(err)s"
 
 msgid "profile.flash.couldn_t_revoke_session"
-msgstr "Couldn't revoke the session: %(err)s"
+msgstr "सत्र निरस्त नहीं किया जा सका: %(err)s"
 
 msgid "profile.flash.couldn_t_update_user"
 msgstr "%(value)s उपयोगकर्ता अपडेट नहीं किया जा सका: %(message)s"
@@ -7196,7 +7211,7 @@ msgid "profile.flash.email_too_long_must_less_than"
 msgstr "ईमेल बहुत लंबा है। इसे 256 वर्णों से कम होना चाहिए।"
 
 msgid "profile.flash.email_updated"
-msgstr "Your email address has been saved."
+msgstr "आपका ईमेल पता सहेज लिया गया है।"
 
 msgid "profile.flash.missing_current_password_parameter_profile_edit"
 msgstr "/profile/edit पर current password पैरामीटर अनुपस्थित है।"
@@ -7220,7 +7235,7 @@ msgid "profile.flash.missing_new_password_confirm_parameter_profile"
 msgstr "/profile/edit पर new password confirm पैरामीटर अनुपस्थित है।"
 
 msgid "profile.flash.missing_parameters_profile_revoke_session"
-msgstr "Missing parameters on /profile/revoke-session."
+msgstr "/profile/revoke-session पर पैरामीटर गायब हैं।"
 
 msgid "profile.flash.missing_parameters_profile_webauthn_delete"
 msgstr "/profile/webauthn/delete पर पैरामीटर अनुपस्थित हैं।"
@@ -7271,10 +7286,10 @@ msgid "profile.flash.recovery_codes_have_successfully_refreshed_old"
 msgstr "पुनर्प्राप्ति कोड सफलतापूर्वक ताज़ा किए गए हैं। पुराने कोड अब मान्य नहीं हैं।"
 
 msgid "profile.flash.session_has_successfully_revoked"
-msgstr "The session has been successfully revoked."
+msgstr "सत्र सफलतापूर्वक निरस्त कर दिया गया।"
 
 msgid "profile.flash.session_not_found"
-msgstr "That session does not exist or is the one you are using."
+msgstr "यह सत्र मौजूद नहीं है या वही है जिसका आप उपयोग कर रहे हैं।"
 
 msgid "profile.flash.theme_invalid"
 msgstr "थीम अमान्य है।"
@@ -7304,13 +7319,13 @@ msgid "profile.help.photo_extensions"
 msgstr "JPG, GIF, या PNG की अनुमति है। अधिकतम आकार: 800KB।"
 
 msgid "profile.modal.body.revoke_session_confirm"
-msgstr "This device is signed out right away and unsaved changes on it are lost. Enter your password to confirm."
+msgstr "यह डिवाइस तुरंत साइन आउट हो जाता है और उस पर बिना सहेजे बदलाव खो जाते हैं। पुष्टि के लिए अपना पासवर्ड दर्ज करें।"
 
 msgid "profile.modal.body.wipe_sessions_confirm"
 msgstr "यह आपके खाते पर सभी सक्रिय सत्रों को तुरंत लॉग आउट कर देता है। पुष्टि करने के लिए अपना पासवर्ड दर्ज करें।"
 
 msgid "profile.modal.title.revoke_session"
-msgstr "Revoke session?"
+msgstr "सत्र निरस्त करें?"
 
 msgid "profile.modal.title.wipe_sessions"
 msgstr "अन्य सत्रों को साफ़ करें?"
@@ -7334,64 +7349,64 @@ msgid "profile.passkey.unsupported"
 msgstr "यह ब्राउज़र पासकी का समर्थन नहीं करता।"
 
 msgid "profile.password.strength_line_fair"
-msgstr "Strength: Fair"
+msgstr "मजबूती: ठीक-ठाक"
 
 msgid "profile.password.strength_line_good"
-msgstr "Strength: Good"
+msgstr "मजबूती: अच्छा"
 
 msgid "profile.password.strength_line_strong"
-msgstr "Strength: Strong"
+msgstr "मजबूती: मजबूत"
 
 msgid "profile.password.strength_line_too_short"
-msgstr "Strength: Too short"
+msgstr "मजबूती: बहुत छोटा"
 
 msgid "profile.password.strength_line_weak"
-msgstr "Strength: Weak"
+msgstr "मजबूती: कमज़ोर"
 
 msgid "profile.pref.auto"
-msgstr "Auto"
+msgstr "ऑटो"
 
 msgid "profile.pref.countries"
-msgstr "Countries"
+msgstr "देश"
 
 msgid "profile.pref.countries_code"
-msgstr "Code"
+msgstr "कोड"
 
 msgid "profile.pref.countries_flag"
-msgstr "Flag"
+msgstr "झंडा"
 
 msgid "profile.pref.countries_help"
-msgstr "How a country shows in tables, maps and lists, for example:"
+msgstr "तालिकाओं, मानचित्रों और सूचियों में देश कैसे दिखे, उदाहरण के लिए:"
 
 msgid "profile.pref.editor"
-msgstr "Code editors and logs"
+msgstr "कोड एडिटर और लॉग"
 
 msgid "profile.pref.editor_help"
-msgstr "Custom configs, raw configuration, other editors and log viewers. Auto follows the theme."
+msgstr "कस्टम कॉन्फ़िग, रॉ कॉन्फ़िगरेशन, अन्य एडिटर और लॉग व्यूअर। ऑटो थीम का अनुसरण करता है।"
 
 msgid "profile.pref.language"
-msgstr "Language"
+msgstr "भाषा"
 
 msgid "profile.pref.language_help"
-msgstr "Language of the interface."
+msgstr "इंटरफ़ेस की भाषा।"
 
 msgid "profile.pref.not_saved"
-msgstr "This could not be saved."
+msgstr "यह सहेजा नहीं जा सका।"
 
 msgid "profile.pref.saved"
-msgstr "Preference saved."
+msgstr "प्राथमिकता सहेज ली गई।"
 
 msgid "profile.pref.theme"
-msgstr "Theme"
+msgstr "थीम"
 
 msgid "profile.pref.theme_help"
-msgstr "Light, dark, or as the system is set."
+msgstr "हल्का, गहरा, या जैसा सिस्टम में सेट हो।"
 
 msgid "profile.recovery.hidden_code"
-msgstr "Recovery code, hidden"
+msgstr "रिकवरी कोड, छिपा हुआ"
 
 msgid "profile.session.actions"
-msgstr "Actions"
+msgstr "कार्रवाइयाँ"
 
 msgid "profile.session.browser"
 msgstr "ब्राउज़र"
@@ -7421,10 +7436,10 @@ msgid "profile.session.recent_title"
 msgstr "हाल के सत्र"
 
 msgid "profile.session.revoke"
-msgstr "Revoke"
+msgstr "निरस्त करें"
 
 msgid "profile.session.revoke_button"
-msgstr "Revoke session"
+msgstr "सत्र निरस्त करें"
 
 msgid "profile.session.title"
 msgstr "सत्र"
@@ -7439,7 +7454,7 @@ msgid "profile.tab.profile"
 msgstr "प्रोफ़ाइल"
 
 msgid "profile.tab.section"
-msgstr "Section"
+msgstr "अनुभाग"
 
 msgid "profile.tab.security"
 msgstr "सुरक्षा"
@@ -7451,16 +7466,16 @@ msgid "profile.title"
 msgstr "आपकी प्रोफ़ाइल"
 
 msgid "range_picker.1h"
-msgstr "1 h"
+msgstr "1 घंटा"
 
 msgid "range_picker.24h"
-msgstr "24 h"
+msgstr "24 घंटे"
 
 msgid "range_picker.30d"
-msgstr "30 d"
+msgstr "30 दिन"
 
 msgid "range_picker.7d"
-msgstr "7 d"
+msgstr "7 दिन"
 
 msgid "range_picker.aria_label"
 msgstr "समय सीमा"
@@ -7469,19 +7484,19 @@ msgid "range_picker.custom"
 msgstr "कस्टम"
 
 msgid "raw.invalid_lines.duplicate"
-msgstr "Line %(line)s: %(key)s is already set on line %(first)s"
+msgstr "पंक्ति %(line)s: %(key)s पंक्ति %(first)s पर पहले से सेट है"
 
 msgid "raw.invalid_lines.more"
-msgstr "...and %(count)s more"
+msgstr "...और %(count)s अन्य"
 
 msgid "raw.invalid_lines.not_pair"
-msgstr "Line %(line)s: not in KEY=value form"
+msgstr "पंक्ति %(line)s: KEY=value रूप में नहीं है"
 
 msgid "raw.invalid_lines.title"
-msgstr "Nothing was saved. Fix these lines first:"
+msgstr "कुछ भी सहेजा नहीं गया। पहले इन पंक्तियों को ठीक करें:"
 
 msgid "raw.invalid_lines.unknown_setting"
-msgstr "Line %(line)s: %(key)s is not a known setting"
+msgstr "पंक्ति %(line)s: %(key)s ज्ञात सेटिंग नहीं है"
 
 msgid "raw_drafts.cannot_be_draft"
 msgstr "सेटिंग %(setting)s को ड्राफ़्ट नहीं बनाया जा सकता।"
@@ -7520,31 +7535,31 @@ msgid "raw_page.hit_count"
 msgstr "%(current)s / %(total)s"
 
 msgid "raw_page.hit_none"
-msgstr "No match"
+msgstr "कोई मेल नहीं"
 
 msgid "raw_page.problem_duplicate"
-msgstr "%(key)s is already set on line %(first)s"
+msgstr "%(key)s पंक्ति %(first)s पर पहले से सेट है"
 
 msgid "raw_page.problem_line"
-msgstr "Line %(line)s"
+msgstr "पंक्ति %(line)s"
 
 msgid "raw_page.problem_more"
-msgstr "...and %(count)s more"
+msgstr "...और %(count)s और"
 
 msgid "raw_page.problem_not_pair"
-msgstr "Missing = between the key and the value"
+msgstr "कुंजी और मान के बीच = गायब है"
 
 msgid "raw_page.problem_unknown"
-msgstr "Unknown setting %(key)s"
+msgstr "अज्ञात सेटिंग %(key)s"
 
 msgid "raw_page.problems"
-msgstr "%(count)s problems to fix before saving."
+msgstr "सहेजने से पहले %(count)s समस्याएँ ठीक करनी हैं।"
 
 msgid "raw_page.problems_one"
-msgstr "%(count)s problem to fix before saving."
+msgstr "सहेजने से पहले %(count)s समस्या ठीक करनी है।"
 
 msgid "raw_page.save_blocked"
-msgstr "Fix the problems first"
+msgstr "पहले समस्याएँ ठीक करें"
 
 msgid "raw_page.search"
 msgstr "खोजें…"
@@ -7562,28 +7577,28 @@ msgid "raw_page.tile_modified"
 msgstr "संशोधित"
 
 msgid "raw_page.tile_modified_cap"
-msgstr "Differ from the default"
+msgstr "डिफ़ॉल्ट से भिन्न"
 
 msgid "raw_page.tile_plugins"
 msgstr "प्लगइन्स"
 
 msgid "raw_page.tile_plugins_cap"
-msgstr "With at least one setting"
+msgstr "कम से कम एक सेटिंग के साथ"
 
 msgid "raw_page.tile_problems"
 msgstr "समस्याएं"
 
 msgid "raw_page.tile_problems_cap_bad"
-msgstr "Fix them before saving"
+msgstr "सहेजने से पहले इन्हें ठीक करें"
 
 msgid "raw_page.tile_problems_cap_ok"
-msgstr "Ready to save"
+msgstr "सहेजने के लिए तैयार"
 
 msgid "raw_page.tile_settings"
 msgstr "सेटिंग्स"
 
 msgid "raw_page.tile_settings_cap"
-msgstr "Available in this editor"
+msgstr "इस संपादक में उपलब्ध"
 
 msgid "raw_page.tiles_label"
 msgstr "रॉ कॉन्फ़िगरेशन सारांश"
@@ -7667,7 +7682,7 @@ msgid "redirects.err.invalid_to_url"
 msgstr "लक्ष्य एक पूर्ण http:// या https:// URL होना चाहिए।"
 
 msgid "redirects.filter_attached"
-msgstr "Attached to a service"
+msgstr "किसी सेवा से संलग्न"
 
 msgid "redirects.flash.at_least_one_service_required"
 msgstr "कम से कम एक सेवा आवश्यक है"
@@ -7835,7 +7850,7 @@ msgid "reports.bad_behavior_url"
 msgstr "URL"
 
 msgid "reports.card.attack_families.sub"
-msgstr "Share of top rule fires"
+msgstr "शीर्ष नियमों के सक्रिय होने का अनुपात"
 
 msgid "reports.card.attack_families.title"
 msgstr "हमले के परिवार"
@@ -7844,13 +7859,13 @@ msgid "reports.card.recent.title"
 msgstr "नवीनतम घटनाएँ"
 
 msgid "reports.card.rules_share.sub"
-msgstr "Share of ModSecurity rule fires"
+msgstr "ModSecurity नियमों के सक्रिय होने का अनुपात"
 
 msgid "reports.card.rules_share.title"
-msgstr "Rules share"
+msgstr "नियमों का अनुपात"
 
 msgid "reports.card.top_asn.sub"
-msgstr "Share of blocked requests"
+msgstr "अवरुद्ध अनुरोधों का अनुपात"
 
 msgid "reports.card.top_asn.title"
 msgstr "शीर्ष ASN"
@@ -7862,13 +7877,13 @@ msgid "reports.card.top_rules.title"
 msgstr "सबसे अधिक ट्रिगर हुए ModSecurity नियम"
 
 msgid "reports.chart.incidents.sub"
-msgstr "Blocked requests per hour"
+msgstr "प्रति घंटा अवरुद्ध अनुरोध"
 
 msgid "reports.chart.timeseries.series"
 msgstr "अवरुद्ध"
 
 msgid "reports.chart.timeseries.title"
-msgstr "Incidents over time"
+msgstr "समय के साथ घटनाएँ"
 
 msgid "reports.crowdsec.source_appsec"
 msgstr "AppSec निरीक्षण"
@@ -7883,55 +7898,55 @@ msgid "reports.crowdsec.technical_details"
 msgstr "तकनीकी विवरण"
 
 msgid "reports.empty.asns"
-msgstr "No offender ASN in this period"
+msgstr "इस अवधि में कोई आपत्तिजनक ASN नहीं"
 
 msgid "reports.empty.chart"
-msgstr "Nothing blocked in this period"
+msgstr "इस अवधि में कुछ भी अवरुद्ध नहीं हुआ"
 
 msgid "reports.empty.families"
-msgstr "No known attack family in this period"
+msgstr "इस अवधि में कोई ज्ञात हमला परिवार नहीं"
 
 msgid "reports.empty.incidents"
-msgstr "No incident in this period"
+msgstr "इस अवधि में कोई घटना नहीं"
 
 msgid "reports.empty.rules"
-msgstr "No rule fired in this period"
+msgstr "इस अवधि में कोई नियम सक्रिय नहीं हुआ"
 
 msgid "reports.family.anomaly"
-msgstr "Anomaly score"
+msgstr "विसंगति स्कोर"
 
 msgid "reports.family.generic"
-msgstr "Generic application attack"
+msgstr "सामान्य एप्लिकेशन हमला"
 
 msgid "reports.family.java"
-msgstr "Java attack"
+msgstr "Java हमला"
 
 msgid "reports.family.leakage"
-msgstr "Data leakage"
+msgstr "डेटा रिसाव"
 
 msgid "reports.family.lfi"
-msgstr "Path traversal / LFI"
+msgstr "पाथ ट्रैवर्सल / LFI"
 
 msgid "reports.family.method"
-msgstr "Method enforcement"
+msgstr "मेथड प्रवर्तन"
 
 msgid "reports.family.php"
-msgstr "PHP injection"
+msgstr "PHP इंजेक्शन"
 
 msgid "reports.family.protocol"
-msgstr "HTTP protocol violation"
+msgstr "HTTP प्रोटोकॉल उल्लंघन"
 
 msgid "reports.family.rfi"
-msgstr "Remote file inclusion"
+msgstr "रिमोट फ़ाइल इन्क्लूज़न"
 
 msgid "reports.family.scanner"
-msgstr "Scanner detection"
+msgstr "स्कैनर की पहचान"
 
 msgid "reports.family.session"
-msgstr "Session fixation"
+msgstr "सेशन फ़िक्सेशन"
 
 msgid "reports.family.xss"
-msgstr "Cross-site scripting (XSS)"
+msgstr "क्रॉस-साइट स्क्रिप्टिंग (XSS)"
 
 msgid "reports.live.off"
 msgstr "स्वतः रीफ़्रेश रुका हुआ है।"
@@ -7991,13 +8006,13 @@ msgid "reports.table.blocks"
 msgstr "अवरुद्ध"
 
 msgid "reports.table.category"
-msgstr "Category"
+msgstr "श्रेणी"
 
 msgid "reports.table.country"
 msgstr "देश"
 
 msgid "reports.table.family"
-msgstr "Family"
+msgstr "परिवार"
 
 msgid "reports.table.fires"
 msgstr "फायर"
@@ -8006,13 +8021,13 @@ msgid "reports.table.ip"
 msgstr "IP"
 
 msgid "reports.table.last_seen"
-msgstr "Last seen"
+msgstr "अंतिम बार देखा गया"
 
 msgid "reports.table.rule"
 msgstr "नियम"
 
 msgid "reports.table.top_reason"
-msgstr "Top reason"
+msgstr "सबसे बड़ा कारण"
 
 msgid "reports.table.top_rule"
 msgstr "शीर्ष नियम"
@@ -8087,19 +8102,19 @@ msgid "resource_groups.add_entry"
 msgstr "प्रविष्टि जोड़ें"
 
 msgid "resource_groups.add_kind"
-msgstr "Add kind"
+msgstr "प्रकार जोड़ें"
 
 msgid "resource_groups.add_to_setting"
 msgstr "एक संसाधन समूह जोड़ें…"
 
 msgid "resource_groups.add_value"
-msgstr "Add value"
+msgstr "मान जोड़ें"
 
 msgid "resource_groups.add_values"
 msgstr "मान जोड़ें"
 
 msgid "resource_groups.add_values_placeholder"
-msgstr "Add values, comma-separated, then Enter"
+msgstr "मान कॉमा से अलग करके लिखें, फिर Enter दबाएँ"
 
 msgid "resource_groups.alias"
 msgstr "अल्फाबेट"
@@ -8225,28 +8240,28 @@ msgid "resource_groups.import_file"
 msgstr "TXT/CSV"
 
 msgid "resource_groups.import_file_help"
-msgstr "Import values from a .txt or .csv file"
+msgstr ".txt या .csv फ़ाइल से मान इम्पोर्ट करें"
 
 msgid "resource_groups.import_size"
 msgstr "TXT/CSV आयात 256 KiB तक सीमित हैं।"
 
 msgid "resource_groups.invalid_values_asn"
-msgstr "Not a valid ASN value, not added: %(values)s"
+msgstr "मान्य ASN मान नहीं, जोड़ा नहीं गया: %(values)s"
 
 msgid "resource_groups.invalid_values_country"
-msgstr "Not a valid country value, not added: %(values)s"
+msgstr "मान्य देश मान नहीं, जोड़ा नहीं गया: %(values)s"
 
 msgid "resource_groups.invalid_values_ip"
-msgstr "Not a valid IP value, not added: %(values)s"
+msgstr "मान्य IP मान नहीं, जोड़ा नहीं गया: %(values)s"
 
 msgid "resource_groups.invalid_values_rdns"
-msgstr "Not a valid reverse DNS value, not added: %(values)s"
+msgstr "मान्य रिवर्स DNS मान नहीं, जोड़ा नहीं गया: %(values)s"
 
 msgid "resource_groups.invalid_values_uri"
-msgstr "Not a valid URI value, not added: %(values)s"
+msgstr "मान्य URI मान नहीं, जोड़ा नहीं गया: %(values)s"
 
 msgid "resource_groups.invalid_values_user_agent"
-msgstr "Not a valid user agent value, not added: %(values)s"
+msgstr "मान्य User-Agent मान नहीं, जोड़ा नहीं गया: %(values)s"
 
 msgid "resource_groups.kind"
 msgstr "प्रकार"
@@ -8270,13 +8285,13 @@ msgid "resource_groups.kind_label.user_agent"
 msgstr "यूज़र एजेंट"
 
 msgid "resource_groups.kind_used_by"
-msgstr "Used by %(plugins)s"
+msgstr "%(plugins)s द्वारा उपयोग किया गया"
 
 msgid "resource_groups.kinds"
 msgstr "प्रकारों"
 
 msgid "resource_groups.kinds_values"
-msgstr "Kinds & values"
+msgstr "प्रकार और मान"
 
 msgid "resource_groups.loading_references"
 msgstr "संदर्भ लोड हो रहे हैं..."
@@ -8315,10 +8330,10 @@ msgid "resource_groups.no_entries_help"
 msgstr "व्यक्तिगत रूप से प्रविष्टियाँ जोड़ें या नीचे दिए गए बल्क इम्पोर्टर का उपयोग करें।"
 
 msgid "resource_groups.no_kinds"
-msgstr "No kind yet"
+msgstr "अभी कोई प्रकार नहीं"
 
 msgid "resource_groups.no_kinds_help"
-msgstr "Add a kind to start filling values."
+msgstr "मान भरना शुरू करने के लिए एक प्रकार जोड़ें।"
 
 msgid "resource_groups.no_references"
 msgstr "कोई संदर्भ नहीं"
@@ -8327,7 +8342,7 @@ msgid "resource_groups.no_value_match"
 msgstr "इस फ़िल्टर से कोई मान मेल नहीं खाता।"
 
 msgid "resource_groups.no_values_error"
-msgstr "Add at least one value before saving the group."
+msgstr "समूह सहेजने से पहले कम से कम एक मान जोड़ें।"
 
 msgid "resource_groups.origin"
 msgstr "स्रोत"
@@ -8381,10 +8396,10 @@ msgid "resource_groups.references_error"
 msgstr "संदर्भ लोड नहीं हो सके"
 
 msgid "resource_groups.remove_kind"
-msgstr "Remove this kind"
+msgstr "यह प्रकार हटाएँ"
 
 msgid "resource_groups.remove_value"
-msgstr "Remove %(value)s"
+msgstr "%(value)s हटाएँ"
 
 msgid "resource_groups.save"
 msgstr "समूह सहेजें"
@@ -8423,13 +8438,13 @@ msgid "resource_groups.values_title"
 msgstr "%(name)s के मान"
 
 msgid "resource_groups.view_details"
-msgstr "View details"
+msgstr "विवरण देखें"
 
 msgid "resource_groups.view_values_of"
 msgstr "%(name)s के मान देखें"
 
 msgid "resources.delete_attached_tip"
-msgstr "Attached to a service: detach it from every service before deleting it."
+msgstr "किसी सेवा से संलग्न: हटाने से पहले इसे हर सेवा से अलग करें।"
 
 msgid "scope.all_services"
 msgstr "सभी सेवाएं"
@@ -8627,277 +8642,277 @@ msgid "security_mode.detect"
 msgstr "पता लगाना"
 
 msgid "service.config.attach.col.details"
-msgstr "Details"
+msgstr "विवरण"
 
 msgid "service.config.attach.col.expires"
-msgstr "Expires"
+msgstr "समाप्ति"
 
 msgid "service.config.attach.col.from"
-msgstr "From"
+msgstr "से"
 
 msgid "service.config.attach.col.plugin"
-msgstr "Plugin"
+msgstr "प्लगइन"
 
 msgid "service.config.attach.col.resource"
-msgstr "Resource"
+msgstr "संसाधन"
 
 msgid "service.config.attach.col.rules"
-msgstr "Rules"
+msgstr "नियम"
 
 msgid "service.config.attach.col.servers"
-msgstr "Servers"
+msgstr "सर्वर"
 
 msgid "service.config.attach.col.source"
-msgstr "Source"
+msgstr "स्रोत"
 
 msgid "service.config.attach.col.to"
-msgstr "To"
+msgstr "तक"
 
 msgid "service.config.attach.empty.all"
-msgstr "Attach an upstream, a certificate or a workflow, or enable a plugin on this service."
+msgstr "कोई अपस्ट्रीम, प्रमाणपत्र या वर्कफ़्लो जोड़ें, या इस सेवा पर कोई प्लगइन सक्षम करें।"
 
 msgid "service.config.attach.empty.certificate"
-msgstr "No certificate from the inventory is attached to this service."
+msgstr "इन्वेंटरी का कोई प्रमाणपत्र इस सेवा से संलग्न नहीं है।"
 
 msgid "service.config.attach.empty.plugin"
-msgstr "No plugin is enabled on this service."
+msgstr "इस सेवा पर कोई प्लगइन सक्षम नहीं है।"
 
 msgid "service.config.attach.empty.redirect"
-msgstr "No path of this service redirects elsewhere."
+msgstr "इस सेवा का कोई पथ कहीं और रीडायरेक्ट नहीं करता।"
 
 msgid "service.config.attach.empty.upstream"
-msgstr "Requests are served from the local files of the service."
+msgstr "अनुरोध सेवा की स्थानीय फ़ाइलों से परोसे जाते हैं।"
 
 msgid "service.config.attach.empty.workflow"
-msgstr "No workflow evaluates the requests of this service."
+msgstr "कोई कार्यप्रवाह इस सेवा के अनुरोधों का मूल्यांकन नहीं करता।"
 
 msgid "service.config.attach.expires_on"
-msgstr "expires %(date)s"
+msgstr "%(date)s को समाप्त"
 
 msgid "service.config.attach.intro"
-msgstr "Changes here apply to %(service)s right away; each resource is edited on its own page."
+msgstr "यहाँ किए गए परिवर्तन %(service)s पर तुरंत लागू होते हैं; प्रत्येक संसाधन अपने पृष्ठ पर संपादित होता है।"
 
 msgid "service.config.attach.kind.certificate"
-msgstr "Certificate"
+msgstr "प्रमाणपत्र"
 
 msgid "service.config.attach.kind.plugin"
-msgstr "Plugin"
+msgstr "प्लगइन"
 
 msgid "service.config.attach.kind.redirect"
-msgstr "Redirect"
+msgstr "रीडायरेक्ट"
 
 msgid "service.config.attach.kind.upstream"
-msgstr "Upstream"
+msgstr "अपस्ट्रीम"
 
 msgid "service.config.attach.kind.workflow"
-msgstr "Workflow"
+msgstr "कार्यप्रवाह"
 
 msgid "service.config.attach.plugin_detach"
-msgstr "Detach %(name)s: disable it on this service"
+msgstr "%(name)s अलग करें: इसे इस सेवा पर अक्षम करें"
 
 msgid "service.config.attach.plugin_enabled"
-msgstr "Enabled"
+msgstr "सक्षम"
 
 msgid "service.config.attach.plugin_settings"
-msgstr "Settings of %(name)s"
+msgstr "%(name)s की सेटिंग्स"
 
 msgid "service.config.attach.plugin_unavailable"
-msgstr "The plugin list could not be read from this page."
+msgstr "इस पृष्ठ से प्लगइन सूची पढ़ी नहीं जा सकी।"
 
 msgid "service.config.attach.rd.all_codes"
-msgstr "All status codes"
+msgstr "सभी स्टेटस कोड"
 
 msgid "service.config.attach.rd.detach_selected"
-msgstr "Detach selected (%(count)s)"
+msgstr "चुने हुए अलग करें (%(count)s)"
 
 msgid "service.config.attach.rd.next"
-msgstr "Next page"
+msgstr "अगला पृष्ठ"
 
 msgid "service.config.attach.rd.no_match"
-msgstr "No redirect matches"
+msgstr "कोई रीडायरेक्ट मेल नहीं खाता"
 
 msgid "service.config.attach.rd.no_match_hint"
-msgstr "Change the search or the filter."
+msgstr "खोज या फ़िल्टर बदलें।"
 
 msgid "service.config.attach.rd.page"
-msgstr "Page %(page)s of %(pages)s"
+msgstr "पृष्ठ %(page)s / %(pages)s"
 
 msgid "service.config.attach.rd.previous"
-msgstr "Previous page"
+msgstr "पिछला पृष्ठ"
 
 msgid "service.config.attach.rd.search"
-msgstr "Search redirects…"
+msgstr "रीडायरेक्ट खोजें…"
 
 msgid "service.config.attach.rd.select_all"
-msgstr "Select all redirects"
+msgstr "सभी रीडायरेक्ट चुनें"
 
 msgid "service.config.attach.rd.select_one"
-msgstr "Select %(name)s"
+msgstr "%(name)s चुनें"
 
 msgid "service.config.attach.rules_count"
-msgstr "%(count)s rules"
+msgstr "%(count)s नियम"
 
 msgid "service.config.attach.sub.all"
-msgstr "Everything this service uses"
+msgstr "वह सब जो यह सेवा इस्तेमाल करती है"
 
 msgid "service.config.attach.sub.certificate"
-msgstr "The certificate served for this service"
+msgstr "इस सेवा के लिए परोसा जाने वाला प्रमाणपत्र"
 
 msgid "service.config.attach.sub.plugin"
-msgstr "Enabled on this service"
+msgstr "इस सेवा पर सक्षम"
 
 msgid "service.config.attach.sub.redirect"
-msgstr "Several redirects"
+msgstr "कई रीडायरेक्ट"
 
 msgid "service.config.attach.sub.upstream"
-msgstr "One per path"
+msgstr "प्रति पथ एक"
 
 msgid "service.config.attach.sub.workflow"
-msgstr "Several, in evaluation order"
+msgstr "कई, मूल्यांकन क्रम में"
 
 msgid "service.config.confirm_draft"
-msgstr "Move %(service)s to draft? A draft receives no traffic until it is put online again."
+msgstr "%(service)s को ड्राफ़्ट में ले जाएँ? ड्राफ़्ट को तब तक कोई ट्रैफ़िक नहीं मिलता जब तक उसे फिर से ऑनलाइन न किया जाए।"
 
 msgid "service.config.confirm_online"
-msgstr "Put %(service)s online? It starts answering requests once the configuration is applied."
+msgstr "%(service)s को ऑनलाइन करें? कॉन्फ़िगरेशन लागू होते ही यह अनुरोधों का उत्तर देना शुरू कर देती है।"
 
 msgid "service.config.drawer.alone"
-msgstr "The only layer: nothing overrides it."
+msgstr "एकमात्र परत: इसे कोई ओवरराइड नहीं करता।"
 
 msgid "service.config.drawer.applied"
-msgstr "Applied"
+msgstr "लागू"
 
 msgid "service.config.drawer.applied_after"
-msgstr "After %(name)s"
+msgstr "%(name)s के बाद"
 
 msgid "service.config.drawer.applied_first"
-msgstr "First, right after the plugin defaults"
+msgstr "पहले, प्लगइन के डिफ़ॉल्ट मानों के ठीक बाद"
 
 msgid "service.config.drawer.close"
-msgstr "Close the details"
+msgstr "विवरण बंद करें"
 
 msgid "service.config.drawer.col_layer"
-msgstr "Layer"
+msgstr "परत"
 
 msgid "service.config.drawer.col_shared"
-msgstr "Shared"
+msgstr "साझा"
 
 msgid "service.config.drawer.col_wins"
-msgstr "Wins"
+msgstr "भारी"
 
 msgid "service.config.drawer.details"
-msgstr "Show the details of %(name)s"
+msgstr "%(name)s का विवरण दिखाएँ"
 
 msgid "service.config.drawer.overridden"
-msgstr "Overridden"
+msgstr "ओवरराइड"
 
 msgid "service.config.drawer.overridden_by"
-msgstr "Some settings are set again by %(names)s"
+msgstr "कुछ सेटिंग्स को %(names)s फिर से सेट करते हैं"
 
 msgid "service.config.drawer.overridden_none"
-msgstr "Nothing: no later layer sets the same settings"
+msgstr "कोई नहीं: कोई बाद की परत वही सेटिंग्स सेट नहीं करती"
 
 msgid "service.config.drawer.position"
-msgstr "Position"
+msgstr "स्थान"
 
 msgid "service.config.drawer.position_value"
-msgstr "%(position)s of %(total)s"
+msgstr "%(total)s में से %(position)s"
 
 msgid "service.config.drawer.region"
-msgstr "Details of the template layer"
+msgstr "टेम्पलेट परत का विवरण"
 
 msgid "service.config.drawer.settings"
-msgstr "Settings"
+msgstr "सेटिंग्स"
 
 msgid "service.config.drawer.shared"
-msgstr "Shared settings"
+msgstr "साझा सेटिंग्स"
 
 msgid "service.config.drawer.this_layer"
-msgstr "This layer"
+msgstr "यह परत"
 
 msgid "service.config.drawer.wins"
-msgstr "Wins over"
+msgstr "इन पर भारी पड़ती है"
 
 msgid "service.config.drawer.wins_none"
-msgstr "Shares no setting with an earlier layer"
+msgstr "पहले की किसी परत के साथ कोई सेटिंग साझा नहीं"
 
 msgid "service.config.drawer.wins_over"
-msgstr "%(names)s, on the settings they share"
+msgstr "%(names)s पर, साझा सेटिंग्स में"
 
 msgid "service.config.mode_about"
-msgstr "About service modes"
+msgstr "सेवा मोड के बारे में"
 
 msgid "service.config.mode_desc_compose"
-msgstr "Turn plugins on or off for this service."
+msgstr "इस सेवा के लिए प्लगइन चालू या बंद करें।"
 
 msgid "service.config.mode_desc_easy"
-msgstr "Guided steps from the templates of this service. A value you change is saved as an override of this service."
+msgstr "इस सेवा के टेम्पलेट से निर्देशित चरण। आप जो मान बदलते हैं वह इस सेवा के ओवरराइड के रूप में सहेजा जाता है।"
 
 msgid "service.config.mode_desc_raw"
-msgstr "One KEY=value per line, applied to this service."
+msgstr "प्रति पंक्ति एक KEY=value, इस सेवा पर लागू होता है।"
 
 msgid "service.config.mode_help"
-msgstr "A redirect-only service does nothing but redirect: no reverse proxy, no file serving, no custom NGINX snippet, no template and no attached upstream or workflow. The declaration is explicit and is never inferred from the redirect settings."
+msgstr "केवल-रीडायरेक्ट सेवा रीडायरेक्ट के अलावा कुछ नहीं करती: न रिवर्स प्रॉक्सी, न फ़ाइलें परोसना, न कस्टम NGINX स्निपेट, न टेम्पलेट और न कोई संलग्न अपस्ट्रीम या कार्यप्रवाह। यह घोषणा स्पष्ट होती है और रीडायरेक्ट सेटिंग से कभी अनुमानित नहीं की जाती।"
 
 msgid "service.config.mode_why"
-msgstr "Why it cannot be declared now (%(count)s)"
+msgstr "इसे अभी क्यों घोषित नहीं किया जा सकता (%(count)s)"
 
 msgid "service.config.move_to_draft"
-msgstr "Move to draft"
+msgstr "ड्राफ़्ट में ले जाएँ"
 
 msgid "service.config.order.add"
-msgstr "Add to the order"
+msgstr "क्रम में जोड़ें"
 
 msgid "service.config.order.added"
-msgstr "Added to the default list"
+msgstr "डिफ़ॉल्ट सूची में जोड़ा गया"
 
 msgid "service.config.order.custom"
-msgstr "Custom"
+msgstr "कस्टम"
 
 msgid "service.config.order.declared"
-msgstr "Default position"
+msgstr "डिफ़ॉल्ट स्थिति"
 
 msgid "service.config.order.default"
-msgstr "Default"
+msgstr "डिफ़ॉल्ट"
 
 msgid "service.config.order.down"
-msgstr "Run later"
+msgstr "बाद में चलाएँ"
 
 msgid "service.config.order.end_sub"
-msgstr "The next phase runs, or the response goes to the client."
+msgstr "अगला चरण चलता है, या प्रतिक्रिया क्लाइंट को चली जाती है।"
 
 msgid "service.config.order.end_title"
-msgstr "Phase done"
+msgstr "चरण पूरा"
 
 msgid "service.config.order.legend_order"
-msgstr "Top to bottom, for every request of this phase"
+msgstr "ऊपर से नीचे, इस चरण के हर अनुरोध के लिए"
 
 msgid "service.config.order.legend_rest"
-msgstr "Plugins not in the setting run after, in their default order"
+msgstr "सेटिंग में न दिए गए प्लगइन बाद में अपने डिफ़ॉल्ट क्रम में चलते हैं"
 
 msgid "service.config.order.legend_skipped"
-msgstr "Skipped: not running on this service"
+msgstr "छोड़ा गया: इस सेवा पर नहीं चल रहा"
 
 msgid "service.config.order.locked"
-msgstr "This order is set by another method than the web UI, so it is shown read-only here."
+msgstr "यह क्रम वेब UI के अलावा किसी और तरीके से सेट किया गया है, इसलिए यहाँ केवल-पढ़ने के लिए दिखाया गया है।"
 
 msgid "service.config.order.moved"
-msgstr "Default position %(position)s, moved here"
+msgstr "डिफ़ॉल्ट स्थिति %(position)s, यहाँ ले जाया गया"
 
 msgid "service.config.order.on_save"
-msgstr "is updated on save"
+msgstr "सहेजने पर अपडेट होती है"
 
 msgid "service.config.order.phase.access"
-msgstr "Access"
+msgstr "एक्सेस"
 
 msgid "service.config.order.phase.headers"
-msgstr "Header"
+msgstr "हेडर"
 
 msgid "service.config.order.phase.log"
-msgstr "Log"
+msgstr "लॉग"
 
 msgid "service.config.order.phase.log_stream"
-msgstr "Log (stream)"
+msgstr "लॉग (स्ट्रीम)"
 
 msgid "service.config.order.phase.preread"
 msgstr "Preread"
@@ -8906,202 +8921,202 @@ msgid "service.config.order.phase.set"
 msgstr "Set"
 
 msgid "service.config.order.phase.ssl_certificate"
-msgstr "SSL certificate"
+msgstr "SSL प्रमाणपत्र"
 
 msgid "service.config.order.phase_label"
-msgstr "Phase"
+msgstr "चरण"
 
 msgid "service.config.order.phase_sub.access"
-msgstr "Decides whether the request is allowed."
+msgstr "तय करता है कि अनुरोध की अनुमति है या नहीं।"
 
 msgid "service.config.order.phase_sub.headers"
-msgstr "Edits the response headers before they are sent."
+msgstr "प्रतिक्रिया हेडर भेजे जाने से पहले उन्हें संपादित करता है।"
 
 msgid "service.config.order.phase_sub.log"
-msgstr "Runs after the response is sent: counters, bans, reports."
+msgstr "प्रतिक्रिया भेजे जाने के बाद चलता है: काउंटर, प्रतिबंध, रिपोर्ट।"
 
 msgid "service.config.order.phase_sub.log_stream"
-msgstr "Runs after the connection ends: counters, bans, reports."
+msgstr "कनेक्शन समाप्त होने के बाद चलता है: काउंटर, प्रतिबंध, रिपोर्ट।"
 
 msgid "service.config.order.phase_sub.preread"
-msgstr "Decides whether the connection is allowed, before it is proxied."
+msgstr "कनेक्शन को प्रॉक्सी करने से पहले तय करता है कि उसकी अनुमति है या नहीं।"
 
 msgid "service.config.order.phase_sub.set"
-msgstr "Runs first on every request, before any access decision."
+msgstr "हर अनुरोध पर सबसे पहले चलता है, किसी भी एक्सेस निर्णय से पहले।"
 
 msgid "service.config.order.phase_sub.ssl_certificate"
-msgstr "Picks the certificate during the TLS handshake. The first plugin that has one serves it."
+msgstr "TLS हैंडशेक के दौरान प्रमाणपत्र चुनता है। जिस पहले प्लगइन के पास एक हो, वही उसे परोसता है।"
 
 msgid "service.config.order.remove"
-msgstr "Remove from the order"
+msgstr "क्रम से हटाएँ"
 
 msgid "service.config.order.runs_after"
-msgstr "Runs after the listed plugins"
+msgstr "सूचीबद्ध प्लगइन के बाद चलता है"
 
 msgid "service.config.order.setting"
-msgstr "Setting"
+msgstr "सेटिंग"
 
 msgid "service.config.order.skipped"
-msgstr "Skipped"
+msgstr "छोड़ा गया"
 
 msgid "service.config.order.skipped_tip"
-msgstr "Not running on this service, so this phase skips it."
+msgstr "इस सेवा पर नहीं चल रहा, इसलिए यह चरण इसे छोड़ देता है।"
 
 msgid "service.config.order.start_title"
-msgstr "Every request to this service"
+msgstr "इस सेवा का हर अनुरोध"
 
 msgid "service.config.order.sub"
-msgstr "Top to bottom. Listed plugins run first, then the others in their default order."
+msgstr "ऊपर से नीचे। सूचीबद्ध प्लगइन पहले चलते हैं, फिर बाकी अपने डिफ़ॉल्ट क्रम में।"
 
 msgid "service.config.order.unavailable"
-msgstr "The execution order could not be read for this service."
+msgstr "इस सेवा के लिए निष्पादन क्रम पढ़ा नहीं जा सका।"
 
 msgid "service.config.order.unordered"
-msgstr "Not in the setting: these run after, in their default order"
+msgstr "सेटिंग में नहीं: ये बाद में अपने डिफ़ॉल्ट क्रम में चलते हैं"
 
 msgid "service.config.order.up"
-msgstr "Run earlier"
+msgstr "पहले चलाएँ"
 
 msgid "service.config.order.use_default"
-msgstr "Use default order"
+msgstr "डिफ़ॉल्ट क्रम उपयोग करें"
 
 msgid "service.config.put_online"
-msgstr "Put online"
+msgstr "ऑनलाइन करें"
 
 msgid "service.config.secmode.block_denies"
-msgstr "Flagged requests are denied, challenged or banned again, as the plugins are set."
+msgstr "चिह्नित अनुरोध प्लगइन की सेटिंग के अनुसार फिर से अस्वीकार, चुनौती या प्रतिबंधित किए जाते हैं।"
 
 msgid "service.config.secmode.confirm_block"
-msgstr "Switch to Block"
+msgstr "ब्लॉक पर जाएँ"
 
 msgid "service.config.secmode.confirm_detect"
-msgstr "Switch to Detect"
+msgstr "डिटेक्ट पर जाएँ"
 
 msgid "service.config.secmode.detect_inspects"
-msgstr "The security plugins still evaluate every request."
+msgstr "सुरक्षा प्लगइन अब भी हर अनुरोध का मूल्यांकन करते हैं।"
 
 msgid "service.config.secmode.detect_passes"
-msgstr "A request that would be blocked reaches the service instead, and is logged."
+msgstr "जो अनुरोध ब्लॉक होता, वह इसके बजाय सेवा तक पहुँचता है, और लॉग होता है।"
 
 msgid "service.config.secmode.detect_warning"
-msgstr "Attacks are not stopped while the service stays in this mode."
+msgstr "जब तक सेवा इस मोड में रहती है, हमले रोके नहीं जाते।"
 
 msgid "service.config.secmode.lead_block"
-msgstr "%(service)s denies again the requests the security plugins flag."
+msgstr "%(service)s फिर से उन अनुरोधों को अस्वीकार करती है जिन्हें सुरक्षा प्लगइन चिह्नित करते हैं।"
 
 msgid "service.config.secmode.lead_detect"
-msgstr "%(service)s keeps inspecting every request, but nothing is denied: the requests the security plugins flag are let through and logged."
+msgstr "%(service)s हर अनुरोध की जाँच जारी रखती है, लेकिन कुछ अस्वीकार नहीं होता: जिन अनुरोधों को सुरक्षा प्लगइन चिह्नित करते हैं वे निकल जाते हैं और लॉग हो जाते हैं।"
 
 msgid "service.config.secmode.locked"
-msgstr "SECURITY_MODE is set by another method than the web UI, so it cannot be changed here."
+msgstr "SECURITY_MODE वेब UI के अलावा किसी और तरीके से सेट है, इसलिए इसे यहाँ बदला नहीं जा सकता।"
 
 msgid "service.config.secmode.note_block"
-msgstr "Sets SECURITY_MODE to block for this service only; other services keep their own mode. The page is saved with it, so any other unsaved change on it is saved too."
+msgstr "SECURITY_MODE को केवल इसी सेवा के लिए block पर सेट करता है; अन्य सेवाएँ अपना मोड रखती हैं। पृष्ठ इसके साथ सहेजा जाता है, इसलिए उस पर कोई भी अन्य बिना सहेजा बदलाव भी सहेज लिया जाता है।"
 
 msgid "service.config.secmode.note_detect"
-msgstr "Sets SECURITY_MODE to detect for this service only; other services keep their own mode. The page is saved with it, so any other unsaved change on it is saved too."
+msgstr "SECURITY_MODE को केवल इसी सेवा के लिए detect पर सेट करता है; अन्य सेवाएँ अपना मोड रखती हैं। पृष्ठ इसके साथ सहेजा जाता है, इसलिए उस पर कोई भी अन्य बिना सहेजा बदलाव भी सहेज लिया जाता है।"
 
 msgid "service.config.secmode.title_block"
-msgstr "Switch back to Block mode?"
+msgstr "वापस ब्लॉक मोड पर जाएँ?"
 
 msgid "service.config.secmode.title_detect"
-msgstr "Switch to Detect mode?"
+msgstr "डिटेक्ट मोड पर जाएँ?"
 
 msgid "service.config.secmode.to_block"
-msgstr "Block mode"
+msgstr "ब्लॉक मोड"
 
 msgid "service.config.secmode.to_detect"
-msgstr "Detect mode"
+msgstr "डिटेक्ट मोड"
 
 msgid "service.config.servers.col_host"
-msgstr "Host"
+msgstr "होस्ट"
 
 msgid "service.config.servers.col_role"
-msgstr "Role"
+msgstr "भूमिका"
 
 msgid "service.config.servers.col_weight"
-msgstr "Weight"
+msgstr "वज़न"
 
 msgid "service.config.servers.none"
-msgstr "No server"
+msgstr "कोई सर्वर नहीं"
 
 msgid "service.config.servers.role_active"
-msgstr "Active"
+msgstr "सक्रिय"
 
 msgid "service.config.servers.role_backup"
-msgstr "Backup"
+msgstr "बैकअप"
 
 msgid "service.config.servers.role_down"
-msgstr "Down"
+msgstr "बंद"
 
 msgid "service.config.servers.title"
-msgstr "Servers of %(name)s"
+msgstr "%(name)s के सर्वर"
 
 msgid "service.config.tab.attachments"
-msgstr "Attachments"
+msgstr "संलग्नक"
 
 msgid "service.config.tab.order"
-msgstr "Execution order"
+msgstr "निष्पादन क्रम"
 
 msgid "service.config.tab.plugins"
-msgstr "Plugins"
+msgstr "प्लगइन"
 
 msgid "service.config.tab.template"
-msgstr "Template"
+msgstr "टेम्पलेट"
 
 msgid "service.config.tabs_label"
-msgstr "Service configuration"
+msgstr "सेवा कॉन्फ़िगरेशन"
 
 msgid "service.config.template.add_layer"
-msgstr "Add a layer"
+msgstr "परत जोड़ें"
 
 msgid "service.config.template.empty_locked"
-msgstr "This service uses the plugin defaults and its own values."
+msgstr "यह सेवा प्लगइन डिफ़ॉल्ट और अपने मानों का उपयोग करती है।"
 
 msgid "service.config.template.empty_text"
-msgstr "Add a layer to start from a template."
+msgstr "टेम्पलेट से शुरू करने के लिए परत जोड़ें।"
 
 msgid "service.config.template.empty_title"
-msgstr "No template layer"
+msgstr "कोई टेम्पलेट परत नहीं"
 
 msgid "service.config.template.end_sub"
-msgstr "Settings set on the service win over every layer."
+msgstr "सेवा पर सेट की गई सेटिंग हर परत पर भारी पड़ती हैं।"
 
 msgid "service.config.template.end_title"
-msgstr "This service’s own values"
+msgstr "इस सेवा के अपने मान"
 
 msgid "service.config.template.legend_order"
-msgstr "Top to bottom: each layer is applied after the one above"
+msgstr "ऊपर से नीचे: प्रत्येक परत अपने ऊपर वाली के बाद लागू होती है"
 
 msgid "service.config.template.legend_override"
-msgstr "Overridden: a later layer sets some of the same settings"
+msgstr "ओवरराइड किया गया: बाद की परत उन्हीं में से कुछ सेटिंग सेट करती है"
 
 msgid "service.config.template.new"
-msgstr "New"
+msgstr "नया"
 
 msgid "service.config.template.overridden"
-msgstr "Overridden"
+msgstr "ओवरराइड किया गया"
 
 msgid "service.config.template.settings_count"
-msgstr "%(count)s settings"
+msgstr "%(count)s सेटिंग"
 
 msgid "service.config.template.start_sub"
-msgstr "Global settings and plugin defaults, before any layer."
+msgstr "किसी भी परत से पहले, वैश्विक सेटिंग और प्लगइन डिफ़ॉल्ट।"
 
 msgid "service.config.template.start_title"
-msgstr "Plugin defaults"
+msgstr "प्लगइन डिफ़ॉल्ट"
 
 msgid "service.config.template.sub"
-msgstr "Applied on Save, in order: a later layer overrides an earlier one."
+msgstr "सहेजने पर क्रम से लागू होती हैं: बाद की परत पहले वाली को ओवरराइड करती है।"
 
 msgid "service.config.template.title"
-msgstr "Template layers"
+msgstr "टेम्पलेट परतें"
 
 msgid "service.config.template.wins"
-msgstr "Wins"
+msgstr "प्रभावी"
 
 msgid "service.config.unsaved"
-msgstr "Unsaved"
+msgstr "असहेजा"
 
 msgid "service.default_server.certificate.action"
 msgstr "सर्टिफिकेट ओवरराइड संपादित करें"
@@ -9122,112 +9137,112 @@ msgid "service.default_server.single_site"
 msgstr "जब MULTISITE को yes पर सेट किया जाता है तो डिफ़ॉल्ट सर्वर कॉन्फ़िगर करने योग्य हो जाता है; सिंगल-साइट मोड में यह अपने बिल्ट-इन व्यवहार को बनाए रखता है और उन अनुरोधों का जवाब देता है जो किसी कॉन्फ़िगर की गई सेवा से मेल नहीं खाते।"
 
 msgid "service.easy.changed_count"
-msgstr "%(count)s changed"
+msgstr "%(count)s बदली गईं"
 
 msgid "service.easy.configs_link"
-msgstr "Open the Configs page"
+msgstr "कॉन्फ़िग पृष्ठ खोलें"
 
 msgid "service.easy.configs_note"
-msgstr "This step also carries custom configs, which Easy mode does not edit."
+msgstr "इस चरण में कस्टम कॉन्फ़िग भी हैं, जिन्हें आसान मोड संपादित नहीं करता।"
 
 msgid "service.easy.empty_value"
-msgstr "an empty value"
+msgstr "खाली मान"
 
 msgid "service.easy.file_note"
-msgstr "This setting holds a whole file. Edit it in Compose or Raw."
+msgstr "इस सेटिंग में पूरी फ़ाइल है। इसे «लिखें» या «रॉ» में संपादित करें।"
 
 msgid "service.easy.free_step"
-msgstr "Not in a step"
+msgstr "किसी चरण में नहीं"
 
 msgid "service.easy.free_step_sub"
-msgstr "Settings %(template)s applies outside its steps."
+msgstr "वे सेटिंग्स जो %(template)s अपने चरणों के बाहर लागू करता है।"
 
 msgid "service.easy.invalid"
-msgstr "%(setting)s has a value the setting does not accept."
+msgstr "%(setting)s का मान ऐसा है जिसे सेटिंग स्वीकार नहीं करती।"
 
 msgid "service.easy.own_title"
-msgstr "This service replaces the value the templates give (%(value)s)."
+msgstr "यह सेवा टेम्पलेट से मिलने वाले मान (%(value)s) को बदल देती है।"
 
 msgid "service.easy.reset"
-msgstr "Reset to template"
+msgstr "टेम्पलेट पर वापस लाएँ"
 
 msgid "service.easy.reset_aria"
-msgstr "Reset %(setting)s to the template value"
+msgstr "%(setting)s को टेम्पलेट के मान पर वापस लाएँ"
 
 msgid "service.easy.reset_done"
-msgstr "%(setting)s is back to the template value."
+msgstr "%(setting)s टेम्पलेट के मान पर वापस आ गई।"
 
 msgid "service.easy.settings_one"
-msgstr "1 setting"
+msgstr "1 सेटिंग"
 
 msgid "service.easy.settings_other"
-msgstr "%(count)s settings"
+msgstr "%(count)s सेटिंग्स"
 
 msgid "service.easy.step_announce"
-msgstr "Step %(current)s of %(total)s: %(title)s"
+msgstr "चरण %(current)s / %(total)s: %(title)s"
 
 msgid "service.easy.step_of"
-msgstr "Step %(current)s of %(total)s"
+msgstr "चरण %(current)s / %(total)s"
 
 msgid "service.easy.steps_label"
-msgstr "Easy mode steps"
+msgstr "आसान मोड के चरण"
 
 msgid "service.easy.tag_default"
-msgstr "Plugin default"
+msgstr "प्लगइन डिफ़ॉल्ट"
 
 msgid "service.easy.tag_later"
-msgstr "Overridden by %(template)s"
+msgstr "%(template)s द्वारा ओवरराइड"
 
 msgid "service.easy.tag_own"
-msgstr "Overridden"
+msgstr "ओवरराइड"
 
 msgid "service.easy.tag_set"
-msgstr "Set by %(template)s"
+msgstr "%(template)s द्वारा सेट"
 
 msgid "service.easy.tag_value_title"
-msgstr "The templates give %(value)s"
+msgstr "टेम्पलेट %(value)s देते हैं"
 
 msgid "service.easy.tag_wins"
-msgstr "Overrides %(template)s"
+msgstr "%(template)s को ओवरराइड करता है"
 
 msgid "service.easy.tag_wins_many"
-msgstr "Overrides %(count)s templates"
+msgstr "%(count)s टेम्पलेट को ओवरराइड करता है"
 
 msgid "service.easy.template_hint"
-msgstr "%(count)s templates on this service, in the order they apply"
+msgstr "इस सेवा पर %(count)s टेम्पलेट, उसी क्रम में जिसमें वे लागू होते हैं"
 
 msgid "service.easy.template_label"
-msgstr "Template"
+msgstr "टेम्पलेट"
 
 msgid "service.easy.unavailable_no_steps"
-msgstr "The templates of this service have no steps. Use Compose or Raw to change its settings."
+msgstr "इस सेवा के टेम्पलेट में कोई चरण नहीं है। इसकी सेटिंग्स बदलने के लिए «लिखें» या «रॉ» इस्तेमाल करें।"
 
 msgid "service.easy.unavailable_no_template"
-msgstr "Easy mode builds on the steps of a template. This service has none: add one in the Template tab, or use Compose or Raw."
+msgstr "आसान मोड टेम्पलेट के चरणों पर बनता है। इस सेवा का कोई टेम्पलेट नहीं है: «टेम्पलेट» टैब में एक जोड़ें, या «लिखें» या «रॉ» इस्तेमाल करें।"
 
 msgid "service.mode.reason.attachment_other"
-msgstr "An attached resource of type “%(kind)s” is not allowed on a redirect-only service."
+msgstr "केवल-रीडायरेक्ट सेवा पर “%(kind)s” प्रकार के संलग्न संसाधन की अनुमति नहीं है।"
 
 msgid "service.mode.reason.attachment_upstream"
-msgstr "An attached upstream is not allowed on a redirect-only service."
+msgstr "केवल-रीडायरेक्ट सेवा पर संलग्न अपस्ट्रीम की अनुमति नहीं है।"
 
 msgid "service.mode.reason.attachment_workflow"
-msgstr "An attached workflow is not allowed on a redirect-only service."
+msgstr "केवल-रीडायरेक्ट सेवा पर संलग्न कार्यप्रवाह की अनुमति नहीं है।"
 
 msgid "service.mode.reason.custom_configs"
-msgstr "Custom configurations attached: %(count)s."
+msgstr "संलग्न कस्टम कॉन्फ़िगरेशन: %(count)s।"
 
 msgid "service.mode.reason.default_not_allowed"
-msgstr "%(setting)s defaults to %(value)s, which a redirect-only service cannot use."
+msgstr "%(setting)s का डिफ़ॉल्ट मान %(value)s है, जिसे केवल-रीडायरेक्ट सेवा उपयोग नहीं कर सकती।"
 
 msgid "service.mode.reason.no_target"
-msgstr "No redirect target is set (REDIRECT_TO)."
+msgstr "कोई रीडायरेक्ट लक्ष्य सेट नहीं है (REDIRECT_TO)।"
 
 msgid "service.mode.reason.not_allowed"
-msgstr "%(setting)s cannot be set on a redirect-only service."
+msgstr "%(setting)s को केवल-रीडायरेक्ट सेवा पर सेट नहीं किया जा सकता।"
 
 msgid "service.mode.reason.only_value"
-msgstr "%(setting)s is set to %(value)s; a redirect-only service needs %(allowed)s."
+msgstr "%(setting)s का मान %(value)s है; केवल-रीडायरेक्ट सेवा को %(allowed)s चाहिए।"
 
 msgid "service.mode.redirect_only"
 msgstr "केवल रीडायरेक्ट"
@@ -9248,13 +9263,13 @@ msgid "service.resources.confirm_detach_certificate"
 msgstr "इस प्रमाणपत्र को %(service)s से अलग करें?"
 
 msgid "service.resources.confirm_detach_plugin"
-msgstr "Disable %(plugin)s on %(service)s? The page is saved with it, with any other unsaved change."
+msgstr "%(service)s पर %(plugin)s अक्षम करें? पृष्ठ इसके साथ, और किसी भी अन्य बिना सहेजे बदलाव के साथ, सहेजा जाता है।"
 
 msgid "service.resources.confirm_detach_redirect"
 msgstr "इस रीडायरेक्ट को %(service)s से अलग करें?"
 
 msgid "service.resources.confirm_detach_redirects"
-msgstr "Detach the selected redirects (%(count)s) from %(service)s?"
+msgstr "%(service)s से चुने गए रीडायरेक्ट (%(count)s) अलग करें?"
 
 msgid "service.resources.confirm_detach_template"
 msgstr "इस टेम्पलेट को %(service)s से अलग करें?"
@@ -9287,13 +9302,13 @@ msgid "service.resources.detach"
 msgstr "अलग करें"
 
 msgid "service.resources.family.all"
-msgstr "All"
+msgstr "सभी"
 
 msgid "service.resources.family.certificate"
 msgstr "प्रमाणपत्र"
 
 msgid "service.resources.family.plugin"
-msgstr "Plugins"
+msgstr "प्लगइन"
 
 msgid "service.resources.family.redirect"
 msgstr "रीडायरेक्ट्स"
@@ -9446,7 +9461,7 @@ msgid "services.flash.do_not_have_permission_change_service"
 msgstr "आपके पास सेवा का मोड बदलने की अनुमति नहीं है"
 
 msgid "services.flash.export_redacted_cannot_be_imported"
-msgstr "The export contains redacted settings and cannot be imported."
+msgstr "एक्सपोर्ट में छिपाई गई सेटिंग्स हैं और इसे इम्पोर्ट नहीं किया जा सकता।"
 
 msgid "services.flash.failed_delete_drafted_autoconf_service"
 msgstr "ड्राफ़्ट autoconf सेवा %(service_id)s हटाने में विफल: %(message)s"
@@ -9499,11 +9514,14 @@ msgstr "कोई सेवा फ़ाइल अपलोड नहीं क�
 msgid "services.flash.no_services_selected"
 msgstr "कोई सेवाएँ चयनित नहीं।"
 
+msgid "services.flash.original_name_missing"
+msgstr "सेवा सहेजी नहीं गई क्योंकि उसका मूल नाम उपलब्ध नहीं कराया गया था।"
+
 msgid "services.flash.plugin_does_not_apply_default_server"
 msgstr "यह प्लगइन डिफ़ॉल्ट सर्वर पर लागू नहीं होता"
 
 msgid "services.flash.raw_repeated_settings"
-msgstr "Nothing was saved: these settings are set more than once with different values: %(settings)s. Keep one line for each."
+msgstr "कुछ भी सहेजा नहीं गया: ये सेटिंग अलग-अलग मानों के साथ एक से अधिक बार सेट हैं: %(settings)s। प्रत्येक के लिए एक पंक्ति रखें।"
 
 msgid "services.flash.refusing_extract_archive_uncompressed_size_exceeds"
 msgstr "आर्काइव निकालने से इनकार: असंपीड़ित आकार सुरक्षा सीमा से अधिक है।"
@@ -9565,6 +9583,9 @@ msgstr "सेवा %(service)s को अब \"केवल रीडायर
 msgid "services.flash.service_now_declared_standard"
 msgstr "सेवा %(service)s को अब \"स्टैंडर्ड\" घोषित किया गया है।"
 
+msgid "services.flash.service_prefix_conflict"
+msgstr "सेवा ID %(name)s और %(other)s एक ही सेटिंग प्रीफ़िक्स साझा करते हैं"
+
 msgid "services.flash.service_will_not_deleted"
 msgstr "सेवा %(non_deletable_service)s UI/API सेवा नहीं है और उसे हटाया नहीं जाएगा।"
 
@@ -9596,58 +9617,55 @@ msgid "services.flash.uploaded_file_not_valid_zip_archive"
 msgstr "अपलोड की गई फ़ाइल मान्य zip आर्काइव नहीं है।"
 
 msgid "services.link.open_certificate"
-msgstr "Open certificate · %(name)s"
+msgstr "प्रमाणपत्र खोलें · %(name)s"
 
 msgid "services.link.open_upstream"
-msgstr "Open upstream · %(name)s"
+msgstr "अपस्ट्रीम खोलें · %(name)s"
 
 msgid "services.new.core_templates"
-msgstr "BunkerWeb templates"
-
-msgid "services.new.customize"
-msgstr "Customize the template now"
+msgstr "BunkerWeb टेम्पलेट"
 
 msgid "services.new.customize_desc"
-msgstr "Opens the service configuration right after creation, to adjust its settings before it goes online."
+msgstr "बनाने के तुरंत बाद सेवा का कॉन्फ़िगरेशन खोलता है, ताकि ऑनलाइन होने से पहले उसकी सेटिंग समायोजित की जा सकें।"
 
 msgid "services.new.draft_note"
-msgstr "The service is created as a draft: it receives no traffic until you put it online."
+msgstr "सेवा ड्राफ़्ट के रूप में बनती है: जब तक आप उसे ऑनलाइन नहीं करते, उसे कोई ट्रैफ़िक नहीं मिलता।"
 
 msgid "services.new.error_empty"
-msgstr "Enter the domain the service answers to."
+msgstr "वह डोमेन दर्ज करें जिस पर सेवा उत्तर देती है।"
 
 msgid "services.new.error_invalid"
-msgstr "%(name)s is not a valid server name, for example app.example.com."
+msgstr "%(name)s मान्य सर्वर नाम नहीं है, उदाहरण के लिए app.example.com।"
 
 msgid "services.new.error_taken"
-msgstr "%(name)s is already a service. Pick another name."
+msgstr "%(name)s पहले से एक सेवा है। कोई दूसरा नाम चुनें।"
 
 msgid "services.new.installed_templates"
-msgstr "Installed templates"
+msgstr "इंस्टॉल किए गए टेम्पलेट"
 
 msgid "services.new.lead"
-msgstr "Name the service and pick the template it starts from."
+msgstr "सेवा का नाम रखें और वह टेम्पलेट चुनें जिससे वह शुरू होगी।"
 
 msgid "services.new.name_hint"
-msgstr "One or more domains, separated by spaces. The first one names the service."
+msgstr "एक या अधिक डोमेन, रिक्त स्थान से अलग किए हुए। पहला डोमेन सेवा का नाम बनता है।"
 
 msgid "services.new.template_desc.api"
-msgstr "Basic settings when using BunkerWeb's API."
+msgstr "BunkerWeb के API का उपयोग करते समय बुनियादी सेटिंग।"
 
 msgid "services.new.template_desc.high"
-msgstr "Advanced security level with focus on robust security measures and comprehensive protection."
+msgstr "उन्नत सुरक्षा स्तर जिसका ध्यान मजबूत सुरक्षा उपायों और व्यापक सुरक्षा पर है।"
 
 msgid "services.new.template_desc.low"
-msgstr "Basic security level that provides essential settings for web application protection."
+msgstr "बुनियादी सुरक्षा स्तर जो वेब एप्लिकेशन की सुरक्षा के लिए आवश्यक सेटिंग प्रदान करता है।"
 
 msgid "services.new.template_desc.medium"
-msgstr "Balanced security level that offers a mix of security features and performance optimizations."
+msgstr "संतुलित सुरक्षा स्तर जो सुरक्षा सुविधाओं और प्रदर्शन अनुकूलन का मिश्रण प्रदान करता है।"
 
 msgid "services.new.template_desc.none"
-msgstr "Default values and global settings only."
+msgstr "केवल डिफ़ॉल्ट मान और वैश्विक सेटिंग।"
 
 msgid "services.new.title"
-msgstr "New service"
+msgstr "नई सेवा"
 
 msgid "services.online"
 msgstr "ऑनलाइन"
@@ -9662,22 +9680,22 @@ msgid "services.with_configs"
 msgstr "कस्टम कॉन्फ़िगरेशन के साथ"
 
 msgid "services.wizard.actions.create"
-msgstr "Create draft"
+msgstr "ड्राफ़्ट बनाएँ"
 
 msgid "services.wizard.actions.creating"
-msgstr "Creating…"
+msgstr "बनाया जा रहा है…"
 
 msgid "services.wizard.cert.auto"
-msgstr "Automatic"
+msgstr "स्वचालित"
 
 msgid "services.wizard.cert.auto_desc"
-msgstr "A certificate for the server names, issued and renewed automatically by the Let's Encrypt plugin."
+msgstr "सर्वर नामों के लिए प्रमाणपत्र, जिसे Let's Encrypt प्लगइन अपने-आप जारी और नवीनीकृत करता है।"
 
 msgid "services.wizard.cert.auto_note"
-msgstr "Requested for %(names)s on the first request after the service is put online."
+msgstr "सेवा ऑनलाइन होने के बाद पहले अनुरोध पर %(names)s के लिए माँगा जाता है।"
 
 msgid "services.wizard.cert.ca"
-msgstr "Certificate authority"
+msgstr "प्रमाणपत्र प्राधिकरण"
 
 msgid "services.wizard.cert.ca_letsencrypt"
 msgstr "Let's Encrypt"
@@ -9686,388 +9704,388 @@ msgid "services.wizard.cert.ca_zerossl"
 msgstr "ZeroSSL"
 
 msgid "services.wizard.cert.choice"
-msgstr "Certificate choice"
+msgstr "प्रमाणपत्र का चयन"
 
 msgid "services.wizard.cert.covers_all"
-msgstr "Covers every server name of this service."
+msgstr "इस सेवा के सभी सर्वर नामों को कवर करता है।"
 
 msgid "services.wizard.cert.covers_none"
-msgstr "This certificate covers none of the server names."
+msgstr "यह प्रमाणपत्र किसी भी सर्वर नाम को कवर नहीं करता।"
 
 msgid "services.wizard.cert.covers_some"
-msgstr "Not covered: %(names)s. Clients get a certificate error for them."
+msgstr "कवर नहीं हुए: %(names)s। क्लाइंट को इनके लिए प्रमाणपत्र त्रुटि मिलेगी।"
 
 msgid "services.wizard.cert.custom"
-msgstr "Upload"
+msgstr "अपलोड"
 
 msgid "services.wizard.cert.custom_desc"
-msgstr "Paste or choose your PEM certificate and its private key. It is saved in Certificates and attached to this service."
+msgstr "अपना PEM प्रमाणपत्र और उसकी निजी कुंजी पेस्ट करें या चुनें। वह प्रमाणपत्र में सहेजा जाता है और इस सेवा से जुड़ जाता है।"
 
 msgid "services.wizard.cert.err_key"
-msgstr "Paste a PEM private key."
+msgstr "PEM निजी कुंजी पेस्ट करें।"
 
 msgid "services.wizard.cert.err_name"
-msgstr "Name the certificate."
+msgstr "प्रमाणपत्र को नाम दें।"
 
 msgid "services.wizard.cert.err_pem"
-msgstr "Paste a PEM certificate."
+msgstr "PEM प्रमाणपत्र पेस्ट करें।"
 
 msgid "services.wizard.cert.err_pick"
-msgstr "Pick a certificate."
+msgstr "प्रमाणपत्र चुनें।"
 
 msgid "services.wizard.cert.existing"
-msgstr "Existing"
+msgstr "मौजूदा"
 
 msgid "services.wizard.cert.existing_desc"
-msgstr "Attach a certificate that is already in Certificates, a wildcard for example. It stays shared with the services already using it."
+msgstr "ऐसा प्रमाणपत्र जोड़ें जो पहले से प्रमाणपत्र में मौजूद है, जैसे वाइल्डकार्ड। वह उन सेवाओं के साथ साझा रहता है जो उसे पहले से इस्तेमाल करती हैं।"
 
 msgid "services.wizard.cert.expires"
-msgstr "expires %(date)s"
+msgstr "%(date)s को समाप्त"
 
 msgid "services.wizard.cert.file"
-msgstr "Choose a file"
+msgstr "फ़ाइल चुनें"
 
 msgid "services.wizard.cert.key"
-msgstr "PEM private key"
+msgstr "PEM निजी कुंजी"
 
 msgid "services.wizard.cert.key_hint"
-msgstr "Must match the certificate. Encrypted keys are not supported."
+msgstr "प्रमाणपत्र से मेल खानी चाहिए। एन्क्रिप्ट की गई कुंजियाँ समर्थित नहीं हैं।"
 
 msgid "services.wizard.cert.lead"
-msgstr "Choose the certificate this service serves. Attaching one shares it, nothing is copied. Change or detach it later in the Attachments tab of the service."
+msgstr "वह प्रमाणपत्र चुनें जो यह सेवा प्रस्तुत करे। उसे जोड़ने से वह साझा हो जाता है, कुछ कॉपी नहीं होता। उसे बाद में सेवा के «संलग्नक» टैब में बदलें या हटाएँ।"
 
 msgid "services.wizard.cert.name"
-msgstr "Certificate name"
+msgstr "प्रमाणपत्र का नाम"
 
 msgid "services.wizard.cert.name_hint"
-msgstr "How it appears in Certificates."
+msgstr "यह प्रमाणपत्र में कैसे दिखता है।"
 
 msgid "services.wizard.cert.none"
-msgstr "None"
+msgstr "कोई नहीं"
 
 msgid "services.wizard.cert.none_desc"
-msgstr "The service answers over HTTP only until you attach a certificate."
+msgstr "जब तक आप प्रमाणपत्र नहीं जोड़ते, सेवा केवल HTTP पर जवाब देती है।"
 
 msgid "services.wizard.cert.none_exist"
-msgstr "No certificate exists yet. Upload one, or choose the automatic certificate."
+msgstr "अभी कोई प्रमाणपत्र नहीं है। एक अपलोड करें, या स्वचालित प्रमाणपत्र चुनें।"
 
 msgid "services.wizard.cert.pem"
-msgstr "PEM certificate or chain"
+msgstr "PEM प्रमाणपत्र या चेन"
 
 msgid "services.wizard.cert.pem_hint"
-msgstr "Include the intermediate certificates after the certificate."
+msgstr "प्रमाणपत्र के बाद इंटरमीडिएट प्रमाणपत्र शामिल करें।"
 
 msgid "services.wizard.cert.pick"
-msgstr "Certificate"
+msgstr "प्रमाणपत्र"
 
 msgid "services.wizard.cert.pick_placeholder"
-msgstr "Choose a certificate…"
+msgstr "प्रमाणपत्र चुनें…"
 
 msgid "services.wizard.cert.staging"
-msgstr "Use the Let's Encrypt staging environment"
+msgstr "Let's Encrypt के स्टेजिंग परिवेश का उपयोग करें"
 
 msgid "services.wizard.cert.staging_desc"
-msgstr "Untrusted test certificates with higher rate limits, for a service you are still setting up."
+msgstr "अविश्वसनीय परीक्षण प्रमाणपत्र, ऊँची दर-सीमा के साथ, उस सेवा के लिए जिसे आप अभी सेट कर रहे हैं।"
 
 msgid "services.wizard.cert.status.expired"
-msgstr "Expired"
+msgstr "समाप्त"
 
 msgid "services.wizard.cert.status.expiring_soon"
-msgstr "Expiring soon"
+msgstr "जल्द समाप्त हो रहा है"
 
 msgid "services.wizard.cert.status.not_yet_valid"
-msgstr "Not yet valid"
+msgstr "अभी मान्य नहीं"
 
 msgid "services.wizard.cert.status.revoked"
-msgstr "Revoked"
+msgstr "रद्द"
 
 msgid "services.wizard.cert.status.valid"
-msgstr "Valid"
+msgstr "मान्य"
 
 msgid "services.wizard.cert.suggest"
-msgstr "%(name)s covers %(names)s."
+msgstr "%(name)s %(names)s को कवर करता है।"
 
 msgid "services.wizard.cert.suggest_use"
-msgstr "Attach this one"
+msgstr "इसे जोड़ें"
 
 msgid "services.wizard.cert.the_names"
-msgstr "the server names"
+msgstr "सर्वर नाम"
 
 msgid "services.wizard.created.text"
-msgstr "%(name)s was created as a draft. It receives no traffic until you put it online."
+msgstr "%(name)s ड्राफ़्ट के रूप में बन गई। जब तक आप इसे ऑनलाइन नहीं करते, इसे कोई ट्रैफ़िक नहीं मिलता।"
 
 msgid "services.wizard.lead"
-msgstr "Create a service in four steps. It starts as a draft: it receives no traffic until you put it online."
+msgstr "चार चरणों में सेवा बनाएँ। यह ड्राफ़्ट के रूप में शुरू होती है: जब तक आप इसे ऑनलाइन नहीं करते, इसे कोई ट्रैफ़िक नहीं मिलता।"
 
 msgid "services.wizard.list_unavailable"
-msgstr "This list could not be loaded. Create the service now and attach it from its page."
+msgstr "यह सूची लोड नहीं हो सकी। सेवा अभी बनाएँ और उसके पृष्ठ से जोड़ें।"
 
 msgid "services.wizard.redirect.empty"
-msgstr "No redirect exists yet."
+msgstr "अभी कोई रीडायरेक्ट मौजूद नहीं है।"
 
 msgid "services.wizard.redirect.help"
-msgstr "Each redirect sends a path to another URL. With an upstream, the other paths still reach it."
+msgstr "हर रीडायरेक्ट एक पथ को दूसरे URL पर भेजता है। अपस्ट्रीम होने पर बाकी पथ फिर भी उस तक पहुँचते हैं।"
 
 msgid "services.wizard.redirect.legend"
-msgstr "Redirects"
+msgstr "रीडायरेक्ट"
 
 msgid "services.wizard.redirect.manage"
-msgstr "Manage redirects"
+msgstr "रीडायरेक्ट प्रबंधित करें"
 
 msgid "services.wizard.redirect.search"
-msgstr "Search redirects"
+msgstr "रीडायरेक्ट खोजें"
 
 msgid "services.wizard.result.back"
-msgstr "Back to the services"
+msgstr "सेवाओं पर वापस जाएँ"
 
 msgid "services.wizard.result.finish_attachments"
-msgstr "Finish in the Attachments tab of the service."
+msgstr "सेवा के «संलग्नक» टैब में पूरा करें।"
 
 msgid "services.wizard.result.finish_template"
-msgstr "Finish in the Template tab of the service."
+msgstr "सेवा के «टेम्पलेट» टैब में पूरा करें।"
 
 msgid "services.wizard.result.http"
-msgstr "The server answered %(code)s."
+msgstr "सर्वर ने %(code)s से जवाब दिया।"
 
 msgid "services.wizard.result.network"
-msgstr "The request did not complete, so it is not known whether the service was created. Check the services list before trying again."
+msgstr "अनुरोध पूरा नहीं हुआ, इसलिए पता नहीं कि सेवा बनी या नहीं। दोबारा कोशिश करने से पहले सेवाओं की सूची देख लें।"
 
 msgid "services.wizard.result.open"
-msgstr "Open %(name)s"
+msgstr "%(name)s खोलें"
 
 msgid "services.wizard.result.partial_lead"
-msgstr "The draft exists and receives no traffic. Finish the setup from its page."
+msgstr "ड्राफ़्ट मौजूद है और उसे कोई ट्रैफ़िक नहीं मिलता। उसके पृष्ठ से सेटअप पूरा करें।"
 
 msgid "services.wizard.result.partial_title"
-msgstr "%(name)s was created as a draft, but part of its setup is missing"
+msgstr "%(name)s ड्राफ़्ट के रूप में बन गई, लेकिन उसके सेटअप का कुछ हिस्सा बाकी है"
 
 msgid "services.wizard.result.refused"
-msgstr "The service was not created: %(message)s"
+msgstr "सेवा नहीं बनी: %(message)s"
 
 msgid "services.wizard.result.stale"
-msgstr "The configuration changed while you were filling this page. Nothing was created. Check the page and create the service again."
+msgstr "जब आप यह पृष्ठ भर रहे थे तब कॉन्फ़िगरेशन बदल गया। कुछ नहीं बना। पृष्ठ देखें और सेवा फिर से बनाएँ।"
 
 msgid "services.wizard.result.state.done"
-msgstr "done"
+msgstr "हो गया"
 
 msgid "services.wizard.result.state.failed"
-msgstr "failed"
+msgstr "विफल"
 
 msgid "services.wizard.result.state.skipped"
-msgstr "not done"
+msgstr "नहीं हुआ"
 
 msgid "services.wizard.result.unavailable"
-msgstr "The API did not answer. Nothing was created. Try again."
+msgstr "API ने जवाब नहीं दिया। कुछ नहीं बना। फिर कोशिश करें।"
 
 msgid "services.wizard.result.what.certificate"
-msgstr "Attach the certificate %(target)s"
+msgstr "प्रमाणपत्र %(target)s जोड़ें"
 
 msgid "services.wizard.result.what.redirect"
-msgstr "Attach the redirect %(target)s"
+msgstr "रीडायरेक्ट %(target)s जोड़ें"
 
 msgid "services.wizard.result.what.service"
-msgstr "Create the draft %(target)s"
+msgstr "ड्राफ़्ट %(target)s बनाएँ"
 
 msgid "services.wizard.result.what.templates"
-msgstr "Apply the template layers %(target)s"
+msgstr "टेम्पलेट की परतें %(target)s लागू करें"
 
 msgid "services.wizard.result.what.upstream"
-msgstr "Attach the upstream %(target)s"
+msgstr "अपस्ट्रीम %(target)s जोड़ें"
 
 msgid "services.wizard.review.cert_auto"
-msgstr "%(authority)s, requested once online"
+msgstr "%(authority)s, ऑनलाइन होने पर माँगा जाएगा"
 
 msgid "services.wizard.review.cert_auto_staging"
-msgstr "%(authority)s (staging), requested once online"
+msgstr "%(authority)s (स्टेजिंग), ऑनलाइन होने पर माँगा जाएगा"
 
 msgid "services.wizard.review.cert_custom"
-msgstr "Upload %(name)s"
+msgstr "%(name)s अपलोड करें"
 
 msgid "services.wizard.review.cert_existing"
-msgstr "Attach %(name)s"
+msgstr "%(name)s जोड़ें"
 
 msgid "services.wizard.review.cert_none"
-msgstr "None: HTTP only until a certificate is attached"
+msgstr "कोई नहीं: प्रमाणपत्र जुड़ने तक केवल HTTP"
 
 msgid "services.wizard.review.destination"
-msgstr "Destination"
+msgstr "गंतव्य"
 
 msgid "services.wizard.review.edit"
-msgstr "Edit"
+msgstr "संपादित करें"
 
 msgid "services.wizard.review.edit_named"
-msgstr "Edit: %(name)s"
+msgstr "संपादित करें: %(name)s"
 
 msgid "services.wizard.review.layers"
-msgstr "Template layers, in the order they apply"
+msgstr "टेम्पलेट की परतें, उसी क्रम में जिसमें वे लागू होती हैं"
 
 msgid "services.wizard.review.lead"
-msgstr "Check the service, then create it."
+msgstr "सेवा जाँचें, फिर उसे बनाएँ।"
 
 msgid "services.wizard.review.names"
-msgstr "Server names"
+msgstr "सर्वर नाम"
 
 msgid "services.wizard.review.none"
-msgstr "None"
+msgstr "कोई नहीं"
 
 msgid "services.wizard.review.opens_compose"
-msgstr "Once created, the draft opens in Compose."
+msgstr "बनने के बाद ड्राफ़्ट «लिखें» में खुलता है।"
 
 msgid "services.wizard.review.opens_easy"
-msgstr "Once created, the draft opens in Easy mode on the steps of the templates you picked."
+msgstr "बनने के बाद ड्राफ़्ट आसान मोड में आपके चुने टेम्पलेट के चरणों पर खुलता है।"
 
 msgid "services.wizard.review.state"
-msgstr "State"
+msgstr "स्थिति"
 
 msgid "services.wizard.review.state_draft"
-msgstr "No traffic until you put it online"
+msgstr "ऑनलाइन करने तक कोई ट्रैफ़िक नहीं"
 
 msgid "services.wizard.service.lead"
-msgstr "The domains the service answers to, then where its requests go."
+msgstr "वे डोमेन जिन पर सेवा जवाब देती है, फिर वह जगह जहाँ उसके अनुरोध जाते हैं।"
 
 msgid "services.wizard.step.certificate"
-msgstr "Certificate"
+msgstr "प्रमाणपत्र"
 
 msgid "services.wizard.step.review"
-msgstr "Review"
+msgstr "समीक्षा"
 
 msgid "services.wizard.step.service"
-msgstr "Service"
+msgstr "सेवा"
 
 msgid "services.wizard.step.templates"
-msgstr "Templates"
+msgstr "टेम्पलेट"
 
 msgid "services.wizard.step_needs_attention"
-msgstr "needs attention"
+msgstr "ध्यान देने की ज़रूरत है"
 
 msgid "services.wizard.step_of"
-msgstr "Step %(current)s of %(total)s: %(name)s"
+msgstr "चरण %(current)s / %(total)s: %(name)s"
 
 msgid "services.wizard.steps_label"
-msgstr "New service steps"
+msgstr "नई सेवा के चरण"
 
 msgid "services.wizard.sub.certificate"
-msgstr "Certificate"
+msgstr "प्रमाणपत्र"
 
 msgid "services.wizard.sub.layer_one"
-msgstr "%(count)s layer"
+msgstr "%(count)s परत"
 
 msgid "services.wizard.sub.layer_other"
-msgstr "%(count)s layers"
+msgstr "%(count)s परतें"
 
 msgid "services.wizard.sub.review"
-msgstr "Check and create"
+msgstr "जाँचें और बनाएँ"
 
 msgid "services.wizard.sub.service"
-msgstr "Name and destination"
+msgstr "नाम और गंतव्य"
 
 msgid "services.wizard.sub.templates"
-msgstr "No template"
+msgstr "कोई टेम्पलेट नहीं"
 
 msgid "services.wizard.templates.add"
-msgstr "Add a layer"
+msgstr "परत जोड़ें"
 
 msgid "services.wizard.templates.add_named"
-msgstr "Add %(name)s"
+msgstr "%(name)s जोड़ें"
 
 msgid "services.wizard.templates.add_one"
-msgstr "Add"
+msgstr "जोड़ें"
 
 msgid "services.wizard.templates.added"
-msgstr "%(name)s added as layer %(position)s"
+msgstr "%(name)s परत %(position)s के रूप में जुड़ गया"
 
 msgid "services.wizard.templates.available_label"
-msgstr "Templates you can add"
+msgstr "जो टेम्पलेट आप जोड़ सकते हैं"
 
 msgid "services.wizard.templates.base"
-msgstr "Plugin defaults and global settings, first"
+msgstr "प्लगइन के डिफ़ॉल्ट मान और ग्लोबल सेटिंग्स, सबसे पहले"
 
 msgid "services.wizard.templates.down"
-msgstr "Move %(name)s down (applied later)"
+msgstr "%(name)s को नीचे ले जाएँ (बाद में लागू हो)"
 
 msgid "services.wizard.templates.empty"
-msgstr "No template: the service starts from the global settings."
+msgstr "कोई टेम्पलेट नहीं: सेवा ग्लोबल सेटिंग्स से शुरू होती है।"
 
 msgid "services.wizard.templates.layers_label"
-msgstr "Template layers, in the order they apply"
+msgstr "टेम्पलेट की परतें, उसी क्रम में जिसमें वे लागू होती हैं"
 
 msgid "services.wizard.templates.lead"
-msgstr "Templates are layers of settings. They apply in list order: a later layer overrides an earlier one, and the service's own values win over every layer. Nothing is applied that is not in this list."
+msgstr "टेम्पलेट सेटिंग्स की परतें हैं। ये सूची के क्रम में लागू होते हैं: बाद की परत पहले वाली को ओवरराइड करती है, और सेवा के अपने मान हर परत पर भारी पड़ते हैं। जो इस सूची में नहीं है वह लागू नहीं होता।"
 
 msgid "services.wizard.templates.moved"
-msgstr "%(name)s moved to position %(position)s"
+msgstr "%(name)s स्थान %(position)s पर चला गया"
 
 msgid "services.wizard.templates.none_available"
-msgstr "Every template is already a layer."
+msgstr "हर टेम्पलेट पहले से एक परत है।"
 
 msgid "services.wizard.templates.own"
-msgstr "The service's own values, last: they win over every layer"
+msgstr "सेवा के अपने मान, सबसे अंत में: ये हर परत पर भारी पड़ते हैं"
 
 msgid "services.wizard.templates.remove"
-msgstr "Remove %(name)s"
+msgstr "%(name)s हटाएँ"
 
 msgid "services.wizard.templates.removed"
-msgstr "%(name)s removed"
+msgstr "%(name)s हटा दिया गया"
 
 msgid "services.wizard.templates.search"
-msgstr "Search templates"
+msgstr "टेम्पलेट खोजें"
 
 msgid "services.wizard.templates.settings_one"
-msgstr "%(count)s setting"
+msgstr "%(count)s सेटिंग"
 
 msgid "services.wizard.templates.settings_other"
-msgstr "%(count)s settings"
+msgstr "%(count)s सेटिंग्स"
 
 msgid "services.wizard.templates.steps_one"
-msgstr "%(count)s step"
+msgstr "%(count)s चरण"
 
 msgid "services.wizard.templates.steps_other"
-msgstr "%(count)s steps"
+msgstr "%(count)s चरण"
 
 msgid "services.wizard.templates.suggest"
-msgstr "Not sure where to start?"
+msgstr "पक्का नहीं कि कहाँ से शुरू करें?"
 
 msgid "services.wizard.templates.up"
-msgstr "Move %(name)s up (applied earlier)"
+msgstr "%(name)s को ऊपर ले जाएँ (पहले लागू हो)"
 
 msgid "services.wizard.templates.use_one"
-msgstr "Use %(name)s"
+msgstr "%(name)s इस्तेमाल करें"
 
 msgid "services.wizard.templates.wins"
-msgstr "Applied last"
+msgstr "सबसे अंत में लागू"
 
 msgid "services.wizard.templates.wins_title"
-msgstr "Applied last: it wins where layers set the same setting."
+msgstr "सबसे अंत में लागू: जहाँ परतें एक ही सेटिंग सेट करती हैं वहाँ यही भारी पड़ती है।"
 
 msgid "services.wizard.upstream.help"
-msgstr "Requests are proxied to it, on /. Pick one that already exists, or none."
+msgstr "अनुरोध प्रॉक्सी होकर / पर इस तक पहुँचते हैं। पहले से मौजूद कोई एक चुनें, या कोई नहीं।"
 
 msgid "services.wizard.upstream.legend"
-msgstr "Upstream"
+msgstr "अपस्ट्रीम"
 
 msgid "services.wizard.upstream.manage"
-msgstr "Manage upstreams"
+msgstr "अपस्ट्रीम प्रबंधित करें"
 
 msgid "services.wizard.upstream.none"
-msgstr "No upstream"
+msgstr "कोई अपस्ट्रीम नहीं"
 
 msgid "services.wizard.upstream.search"
-msgstr "Search upstreams"
+msgstr "अपस्ट्रीम खोजें"
 
 msgid "services.wizard.upstream.servers_one"
-msgstr "%(count)s server"
+msgstr "%(count)s सर्वर"
 
 msgid "services.wizard.upstream.servers_other"
-msgstr "%(count)s servers"
+msgstr "%(count)s सर्वर"
 
 msgid "services.wizard.upstream.services_one"
-msgstr "%(count)s service"
+msgstr "%(count)s सेवा"
 
 msgid "services.wizard.upstream.services_other"
-msgstr "%(count)s services"
+msgstr "%(count)s सेवाएँ"
 
 msgid "services.wizard.upstream.unused"
-msgstr "Not attached"
+msgstr "जुड़ा नहीं है"
 
 msgid "settings.access_control.blacklist.community.description"
 msgstr "BunkerWeb के बाहर बनाए रखी गई और आपके लिए रीफ्रेश की गई चुनी हुई सूचियाँ। ये नीचे दी गई प्रविष्टियों जैसा ही मिलान प्रदान करती हैं।"
@@ -10346,7 +10364,7 @@ msgid "settings.headers.csp.description"
 msgstr "Content-Security-Policy के रूप में भेजी गई नीति। गलत निर्देश साइट की अपनी स्क्रिप्ट को तोड़ सकता है बिना सर्वर-साइड पर कुछ दिखे, इसलिए पहले report-only उपयोग करना सुरक्षित क्रम है।"
 
 msgid "settings.headers.csp.title"
-msgstr "Content Security Policy"
+msgstr "कंटेंट सिक्योरिटी पॉलिसी (Content Security Policy)"
 
 msgid "settings.headers.notice.csp_report_only"
 msgstr "report-only चालू है: नीति Content-Security-Policy-Report-Only के रूप में भेजी जाती है, इसलिए उल्लंघनों की रिपोर्ट की जाती है और कुछ भी ब्लॉक नहीं होता। लागू करने के लिए इसे बंद करें।"
@@ -10364,7 +10382,7 @@ msgid "settings.headers.permissions.description"
 msgstr "यह साइट किन ब्राउज़र फ़ीचर का उपयोग कर सकती है, feature=(allowlist) क्लॉज़ की कॉमा-सेपरेटेड सूची के रूप में। () पर छोड़ी गई प्रविष्टि उस API को सभी के लिए अक्षम कर देती है, आपके अपने पेज सहित।"
 
 msgid "settings.headers.permissions.title"
-msgstr "Permissions Policy"
+msgstr "परमिशन्स पॉलिसी (Permissions Policy)"
 
 msgid "settings.headers.transport.description"
 msgstr "Strict-Transport-Security हेडर। केवल HTTPS पर भेजा जाता है।"
@@ -10394,7 +10412,7 @@ msgid "settings.modsecurity.crs.description"
 msgstr "साझा नियम सेट जिसे BunkerWeb ModSecurity के ऊपर लोड करता है। संस्करण 4 वर्तमान है; संस्करण 3 उन सेवाओं के लिए रखा गया है जो अभी भी इसके नियम आईडी पर निर्भर हैं।"
 
 msgid "settings.modsecurity.crs.title"
-msgstr "OWASP Core Rule Set"
+msgstr "OWASP कोर रूल सेट (Core Rule Set)"
 
 msgid "settings.modsecurity.crs_plugins.description"
 msgstr "Core Rule Set के लिए प्रकाशित नियम पैक, स्टार्टअप पर डाउनलोड और इंस्टॉल किए जाते हैं। एक प्लगइन नाम, नाम/टैग, या URL दें।"
@@ -10484,7 +10502,7 @@ msgid "settings_page.count_filtered"
 msgstr "%(total)s सेटिंग्स में से %(shown)s"
 
 msgid "settings_page.count_one"
-msgstr "%(count)s setting"
+msgstr "%(count)s सेटिंग"
 
 msgid "settings_page.groups_link"
 msgstr "संसाधन समूह प्रबंधित करें"
@@ -10493,10 +10511,10 @@ msgid "settings_page.groups_link_hint"
 msgstr "IP पतों, नेटवर्क और देशों की पुनः इस्तेमाल योग्य सूचियां, जिनका संदर्भ इस प्लगइन की सेटिंग्स दे सकती हैं।"
 
 msgid "settings_page.mode_desc_compose"
-msgstr "Turn plugins on or off for all services."
+msgstr "सभी सेवाओं के लिए प्लगइन चालू या बंद करें।"
 
 msgid "settings_page.mode_desc_raw"
-msgstr "One KEY=value per line, applied to all services."
+msgstr "प्रति पंक्ति एक KEY=value, सभी सेवाओं पर लागू होता है।"
 
 msgid "settings_page.no_match"
 msgstr "आपकी खोज से कोई सेटिंग मेल नहीं खाती।"
@@ -10571,7 +10589,7 @@ msgid "setup.file.read_error"
 msgstr "फ़ाइल पढ़ने में त्रुटि"
 
 msgid "setup.flash.admin_email_invalid"
-msgstr "The admin email is not a valid email address."
+msgstr "व्यवस्थापक का ईमेल मान्य ईमेल पता नहीं है।"
 
 msgid "setup.flash.admin_email_too_long_must_less"
 msgstr "व्यवस्थापक ईमेल बहुत लंबा है। इसे 256 वर्णों से कम होना चाहिए।"
@@ -10607,7 +10625,7 @@ msgid "setup.flash.hostname_not_valid"
 msgstr "होस्टनाम मान्य नहीं है।"
 
 msgid "setup.flash.license_key_invalid"
-msgstr "The PRO license key is not valid."
+msgstr "PRO लाइसेंस कुंजी मान्य नहीं है।"
 
 msgid "setup.flash.missing_either_one_following_parameters"
 msgstr "निम्नलिखित में से कोई एक पैरामीटर अनुपस्थित है: %(value)s।"
@@ -10688,7 +10706,7 @@ msgid "setup.step3.label.pro_benefits"
 msgstr "प्रो लाभ"
 
 msgid "setup.step3.no_license_yet"
-msgstr "Don't have a license yet?"
+msgstr "अभी तक लाइसेंस नहीं है?"
 
 msgid "setup.step3.pro_benefit_1_description"
 msgstr "उन्नत सुरक्षा, प्रदर्शन और प्रबंधन टूल सहित सभी उन्नत सुविधाओं को अनलॉक करें।"
@@ -10754,7 +10772,7 @@ msgid "shell.contrast.toggle"
 msgstr "उच्च कंट्रास्ट"
 
 msgid "shell.contrast.tooltip"
-msgstr "High contrast (accessibility)"
+msgstr "उच्च कंट्रास्ट (सुगम्यता)"
 
 msgid "shell.density.toggle"
 msgstr "सघन लेआउट"
@@ -10787,13 +10805,13 @@ msgid "shell.notifications.mark_read"
 msgstr "पढ़ा हुआ चिह्नित करें"
 
 msgid "shell.notifications.no_match"
-msgstr "No notification matches. Try another word or type."
+msgstr "कोई सूचना मेल नहीं खाती। कोई दूसरा शब्द या प्रकार आज़माएँ।"
 
 msgid "shell.notifications.none_unread"
 msgstr "कोई अपठित सूचना नहीं।"
 
 msgid "shell.notifications.search"
-msgstr "Search notifications"
+msgstr "सूचनाएँ खोजें"
 
 msgid "shell.notifications.tab_all"
 msgstr "सभी"
@@ -10805,10 +10823,10 @@ msgid "shell.notifications.title"
 msgstr "सूचनाएं"
 
 msgid "shell.notifications.type_all"
-msgstr "All types"
+msgstr "सभी प्रकार"
 
 msgid "shell.notifications.type_label"
-msgstr "Notification type"
+msgstr "सूचना का प्रकार"
 
 msgid "shell.notifications.unread_count"
 msgstr "अपठित: %(count)s"
@@ -10817,16 +10835,16 @@ msgid "shell.notifications.unread_prefix"
 msgstr "अपठित:"
 
 msgid "shell.read_only.badge"
-msgstr "Read-only"
+msgstr "केवल-पढ़ने योग्य"
 
 msgid "shell.read_only.database"
-msgstr "The database is read-only: changes cannot be saved."
+msgstr "डेटाबेस केवल-पढ़ने योग्य है: परिवर्तन सहेजे नहीं जा सकते।"
 
 msgid "shell.read_only.title"
-msgstr "Read-only access"
+msgstr "केवल-पढ़ने की पहुँच"
 
 msgid "shell.read_only.user"
-msgstr "Your account can browse everything, but it cannot save changes."
+msgstr "आपका खाता सब कुछ देख सकता है, लेकिन परिवर्तन सहेज नहीं सकता।"
 
 msgid "shell.search.kind_page"
 msgstr "पेज"
@@ -10871,16 +10889,16 @@ msgid "shell.top_navigation"
 msgstr "शीर्ष पट्टी"
 
 msgid "states.empty.chart"
-msgstr "The chart fills in once traffic is recorded."
+msgstr "ट्रैफ़िक दर्ज होते ही चार्ट भर जाएगा।"
 
 msgid "states.empty.items"
-msgstr "Items appear here as soon as BunkerWeb records them."
+msgstr "BunkerWeb के दर्ज करते ही आइटम यहाँ दिखाई देंगे।"
 
 msgid "states.nothing_recorded"
-msgstr "Nothing recorded yet"
+msgstr "अभी कुछ दर्ज नहीं हुआ"
 
 msgid "states.unknown_aria"
-msgstr "Unknown, no data yet"
+msgstr "अज्ञात, अभी कोई डेटा नहीं"
 
 msgid "status.active"
 msgstr "सक्रिय"
@@ -11054,7 +11072,7 @@ msgid "status.plugin_page.status.not_available"
 msgstr "प्लगइन पृष्ठ बीटा चरण के दौरान अभी उपलब्ध नहीं है।"
 
 msgid "status.redirecting"
-msgstr "Redirecting…"
+msgstr "रीडायरेक्ट हो रहा है…"
 
 msgid "status.reverse_proxy_configured"
 msgstr "वेब इंटरफ़ेस के लिए एक रिवर्स प्रॉक्सी पहले से कॉन्फ़िगर है। कृपया अगले चरण पर जाएं।"
@@ -11102,19 +11120,19 @@ msgid "support.attach_title"
 msgstr "संलग्न करने के लिए निदान जानकारी"
 
 msgid "support.button.open_docs"
-msgstr "Open docs"
+msgstr "दस्तावेज़ खोलें"
 
 msgid "support.card.community.title"
 msgstr "समुदाय"
 
 msgid "support.card.contact.form"
-msgstr "Contact form"
+msgstr "संपर्क फ़ॉर्म"
 
 msgid "support.card.contact.help"
-msgstr "Questions about a PRO license, an order or a deployment: write to the Bunkerity team."
+msgstr "PRO लाइसेंस, ऑर्डर या तैनाती के बारे में प्रश्न: Bunkerity टीम को लिखें।"
 
 msgid "support.card.contact.title"
-msgstr "Contact the team"
+msgstr "टीम से संपर्क करें"
 
 msgid "support.card.docs.title"
 msgstr "दस्तावेज़ीकरण"
@@ -11201,7 +11219,7 @@ msgid "table.header.bytes_sent"
 msgstr "भेजे गए बाइट्स"
 
 msgid "table.header.certificate"
-msgstr "Certificate"
+msgstr "प्रमाणपत्र"
 
 msgid "table.header.checksum"
 msgstr "चेकसम"
@@ -11255,7 +11273,7 @@ msgid "table.header.job_name"
 msgstr "कार्य का नाम"
 
 msgid "table.header.last_reload_error"
-msgstr "Last reload error"
+msgstr "पिछली रीलोड त्रुटि"
 
 msgid "table.header.last_run"
 msgstr "अंतिम रन"
@@ -11336,7 +11354,7 @@ msgid "table.header.type"
 msgstr "प्रकार"
 
 msgid "table.header.upstream"
-msgstr "Upstream"
+msgstr "अपस्ट्रीम"
 
 msgid "table.header.url"
 msgstr "URL"
@@ -11375,10 +11393,10 @@ msgid "table_system.filters"
 msgstr "फ़िल्टर"
 
 msgid "table_system.first_page"
-msgstr "First page"
+msgstr "पहला पृष्ठ"
 
 msgid "table_system.last_page"
-msgstr "Last page"
+msgstr "अंतिम पृष्ठ"
 
 msgid "table_system.leave"
 msgstr "बिना सहेजे छोड़ें"
@@ -11390,22 +11408,22 @@ msgid "table_system.leave_title"
 msgstr "बिना सहेजे छोड़ें?"
 
 msgid "table_system.more_actions"
-msgstr "More actions"
+msgstr "और कार्रवाइयाँ"
 
 msgid "table_system.multiple_actions"
 msgstr "चयनित आइटम के लिए कई कार्रवाइयां"
 
 msgid "table_system.next_page"
-msgstr "Next page"
+msgstr "अगला पृष्ठ"
 
 msgid "table_system.per_page"
-msgstr "_MENU_ per page"
+msgstr "प्रति पृष्ठ _MENU_"
 
 msgid "table_system.previous_page"
-msgstr "Previous page"
+msgstr "पिछला पृष्ठ"
 
 msgid "table_system.range_info"
-msgstr "%(range)s of %(total)s"
+msgstr "%(total)s में से %(range)s"
 
 msgid "table_system.show_all"
 msgstr "सभी दिखाएं"
@@ -11429,13 +11447,13 @@ msgid "tables.top.share"
 msgstr "अनुपात"
 
 msgid "template.editor.autosave_at"
-msgstr "Autosaved every 10 s · last save %(time)s"
+msgstr "हर 10 सेकंड में अपने-आप सहेजा जाता है · आखिरी बार सहेजा %(time)s"
 
 msgid "template.editor.autosave_idle"
-msgstr "Autosaved every 10 s · nothing to save yet"
+msgstr "हर 10 सेकंड में अपने-आप सहेजा जाता है · अभी सहेजने को कुछ नहीं"
 
 msgid "template.editor.autosave_paused"
-msgstr "Autosave paused: restore or discard the draft."
+msgstr "ऑटो-सेव रुका हुआ है: ड्राफ़्ट बहाल करें या छोड़ दें।"
 
 msgid "template.editor.button_add_config"
 msgstr "कॉन्फ़िगरेशन जोड़ें"
@@ -11465,16 +11483,16 @@ msgid "template.editor.configs_help"
 msgstr "इस टेम्पलेट में वैकल्पिक कस्टम कॉन्फ़िगरेशन स्निपेट संलग्न करें।"
 
 msgid "template.editor.confirm_ok"
-msgstr "Confirm"
+msgstr "पुष्टि करें"
 
 msgid "template.editor.confirm_remove_defaults"
-msgstr "These settings hold their plugin default value, so the template adds nothing by setting them. Remove them from the template?"
+msgstr "इन सेटिंग्स का मान प्लगइन का डिफ़ॉल्ट ही है, इसलिए इन्हें सेट करने से टेम्पलेट में कुछ नहीं जुड़ता। इन्हें टेम्पलेट से हटा दें?"
 
 msgid "template.editor.confirm_reset_all"
-msgstr "Put every setting back to its plugin default value? The values you typed are replaced."
+msgstr "हर सेटिंग को प्लगइन के डिफ़ॉल्ट मान पर वापस लाएँ? आपके लिखे मान बदल जाएँगे।"
 
 msgid "template.editor.confirm_title"
-msgstr "Please confirm"
+msgstr "कृपया पुष्टि करें"
 
 msgid "template.editor.delete_step_confirm"
 msgstr "क्या आप वाकई इस चरण को हटाना चाहते हैं?"
@@ -11486,61 +11504,61 @@ msgid "template.editor.details_help"
 msgstr "इस टेम्पलेट के लिए बुनियादी जानकारी सेट करें।"
 
 msgid "template.editor.draft_discard"
-msgstr "Discard draft"
+msgstr "ड्राफ़्ट छोड़ें"
 
 msgid "template.editor.draft_kept"
-msgstr "Kept in this browser"
+msgstr "इस ब्राउज़र में रखा गया"
 
 msgid "template.editor.draft_lead"
-msgstr "A template you did not save was kept in this browser. Restore it to go on where you left off, or discard it."
+msgstr "आपका न सहेजा हुआ एक टेम्पलेट इस ब्राउज़र में रखा गया था। जहाँ छोड़ा था वहीं से जारी रखने के लिए उसे बहाल करें, या छोड़ दें।"
 
 msgid "template.editor.draft_not_kept"
-msgstr "A draft never keeps the body of a custom config or the value of a password setting."
+msgstr "ड्राफ़्ट कभी भी कस्टम कॉन्फ़िग की सामग्री या पासवर्ड सेटिंग का मान नहीं रखता।"
 
 msgid "template.editor.draft_restore"
-msgstr "Restore draft"
+msgstr "ड्राफ़्ट बहाल करें"
 
 msgid "template.editor.draft_restored"
-msgstr "Draft restored."
+msgstr "ड्राफ़्ट बहाल हो गया।"
 
 msgid "template.editor.draft_restored_partial"
-msgstr "Draft restored. Config bodies and secret values are never kept in a draft: fill in the ones that are empty."
+msgstr "ड्राफ़्ट बहाल हो गया। कॉन्फ़िग की सामग्री और गोपनीय मान ड्राफ़्ट में कभी नहीं रखे जाते: जो खाली हैं उन्हें भर दें।"
 
 msgid "template.editor.draft_title"
-msgstr "Restore your unsaved draft?"
+msgstr "अपना बिना सहेजा ड्राफ़्ट बहाल करें?"
 
 msgid "template.editor.drag_handle"
 msgstr "पुनः व्यवस्थित करने के लिए खींचें"
 
 msgid "template.editor.easy_configs"
-msgstr "Configs applied in this step"
+msgstr "इस चरण में लागू कॉन्फ़िग"
 
 msgid "template.editor.easy_empty"
-msgstr "No step yet. Add steps in the Steps tab: the Easy mode shows them to people who create a service with this template."
+msgstr "अभी कोई चरण नहीं। «चरण» टैब में चरण जोड़ें: आसान मोड उन्हें इस टेम्पलेट से सेवा बनाने वालों को दिखाता है।"
 
 msgid "template.editor.easy_empty_value"
-msgstr "empty"
+msgstr "खाली"
 
 msgid "template.editor.easy_fields_legend"
-msgstr "Settings of this step (preview)"
+msgstr "इस चरण की सेटिंग्स (पूर्वावलोकन)"
 
 msgid "template.editor.easy_free_sub"
-msgstr "Settings the template sets outside a step, shown last."
+msgstr "वे सेटिंग्स जो टेम्पलेट किसी चरण के बाहर सेट करता है, अंत में दिखाई जाती हैं।"
 
 msgid "template.editor.easy_no_settings"
-msgstr "This step holds no setting."
+msgstr "इस चरण में कोई सेटिंग नहीं है।"
 
 msgid "template.editor.easy_note"
-msgstr "What people see in the Easy mode when they create a service with this template. The fields are not editable here."
+msgstr "इस टेम्पलेट से सेवा बनाते समय लोग आसान मोड में यही देखते हैं। फ़ील्ड यहाँ संपादन योग्य नहीं हैं।"
 
 msgid "template.editor.easy_step_of"
-msgstr "Step %(current)s of %(total)s"
+msgstr "चरण %(current)s / %(total)s"
 
 msgid "template.editor.easy_steps_label"
-msgstr "Steps of the Easy mode"
+msgstr "आसान मोड के चरण"
 
 msgid "template.editor.easy_this_template"
-msgstr "This template"
+msgstr "यह टेम्पलेट"
 
 msgid "template.editor.empty_configs"
 msgstr "अभी तक कोई कस्टम कॉन्फ़िगरेशन नहीं है।"
@@ -11648,10 +11666,10 @@ msgid "template.editor.missing_configs_upload_success"
 msgstr "%(count)s कॉन्फ़िग फ़ाइलें सफलतापूर्वक अपलोड की गईं"
 
 msgid "template.editor.mode_desc"
-msgstr "Compose edits the template field by field; Raw edits its JSON."
+msgstr "«लिखें» मोड टेम्पलेट को फ़ील्ड-दर-फ़ील्ड संपादित करता है; «रॉ» मोड उसका JSON संपादित करता है।"
 
 msgid "template.editor.mode_label"
-msgstr "Edit mode"
+msgstr "संपादन मोड"
 
 msgid "template.editor.multiselect_placeholder"
 msgstr "विकल्प चुनें"
@@ -11702,31 +11720,31 @@ msgid "template.editor.placeholder_template_name"
 msgstr "मेरा टेम्पलेट"
 
 msgid "template.editor.plugin_has_errors"
-msgstr "Has invalid values"
+msgstr "अमान्य मान मौजूद हैं"
 
 msgid "template.editor.plugin_other"
-msgstr "Other"
+msgstr "अन्य"
 
 msgid "template.editor.plugins_all"
-msgstr "All settings"
+msgstr "सभी सेटिंग्स"
 
 msgid "template.editor.plugins_label"
-msgstr "Plugins of this template"
+msgstr "इस टेम्पलेट के प्लगइन"
 
 msgid "template.editor.problems_one"
-msgstr "1 problem to fix before saving"
+msgstr "सहेजने से पहले 1 समस्या ठीक करनी है"
 
 msgid "template.editor.problems_other"
-msgstr "%(count)s problems to fix before saving"
+msgstr "सहेजने से पहले %(count)s समस्याएँ ठीक करनी हैं"
 
 msgid "template.editor.quick_add_label"
-msgstr "Add a setting"
+msgstr "सेटिंग जोड़ें"
 
 msgid "template.editor.quick_add_none"
-msgstr "No setting matches."
+msgstr "कोई सेटिंग मेल नहीं खाती।"
 
 msgid "template.editor.quick_add_placeholder"
-msgstr "Add a setting: search any key or plugin…"
+msgstr "सेटिंग जोड़ें: कोई भी कुंजी या प्लगइन खोजें…"
 
 msgid "template.editor.raw_configs_browse"
 msgstr "फ़ाइलें ब्राउज़ करें"
@@ -11774,7 +11792,7 @@ msgid "template.editor.raw_editor_help"
 msgstr "संपूर्ण टेम्पलेट परिभाषा को JSON के रूप में संपादित करें। आसान मोड पर वापस स्विच करने से विज़ुअल संपादक मान्य और पुनः लोड हो जाता है।"
 
 msgid "template.editor.raw_editor_help_compose"
-msgstr "Edit the complete template definition as JSON. Switching back to Compose validates the JSON and reloads it there."
+msgstr "संपूर्ण टेम्पलेट परिभाषा को JSON के रूप में संपादित करें। «लिखें» मोड पर लौटने पर JSON सत्यापित होता है और वहाँ फिर से लोड हो जाता है।"
 
 msgid "template.editor.raw_editor_import_success"
 msgstr "टेम्पलेट JSON सफलतापूर्वक आयात किया गया।"
@@ -11870,19 +11888,19 @@ msgid "template.editor.readonly_user"
 msgstr "आपके पास केवल-पढ़ने की अनुमति है। लिखने की पहुंच का अनुरोध करने के लिए एक व्यवस्थापक से संपर्क करें।"
 
 msgid "template.editor.remove_defaults"
-msgstr "Remove defaults"
+msgstr "डिफ़ॉल्ट हटाएँ"
 
 msgid "template.editor.reset_all"
-msgstr "Reset all"
+msgstr "सब रीसेट करें"
 
 msgid "template.editor.review_easy"
-msgstr "Easy mode"
+msgstr "आसान मोड"
 
 msgid "template.editor.review_help"
-msgstr "Check what the template holds, then save it."
+msgstr "जाँचें कि टेम्पलेट में क्या है, फिर उसे सहेजें।"
 
 msgid "template.editor.review_view_label"
-msgstr "Review view"
+msgstr "समीक्षा दृश्य"
 
 msgid "template.editor.select_config_placeholder"
 msgstr "एक कॉन्फ़िगरेशन चुनें"
@@ -11963,10 +11981,10 @@ msgid "template.editor.setting_selector_search_placeholder"
 msgstr "लेबल, कुंजी, या प्लगइन द्वारा खोजें"
 
 msgid "template.editor.setting_step_label"
-msgstr "Step"
+msgstr "चरण"
 
 msgid "template.editor.setting_step_none"
-msgstr "Not in a step"
+msgstr "किसी चरण में नहीं"
 
 msgid "template.editor.setting_toggle_enabled"
 msgstr "सक्षम"
@@ -11999,22 +12017,22 @@ msgid "template.editor.steps"
 msgstr "चरण"
 
 msgid "template.editor.steps_find_count"
-msgstr "%(count)s of %(total)s steps match"
+msgstr "%(total)s में से %(count)s चरण मेल खाते हैं"
 
 msgid "template.editor.steps_find_label"
-msgstr "Find in the steps"
+msgstr "चरणों में खोजें"
 
 msgid "template.editor.steps_find_placeholder"
-msgstr "Find a setting or config in the steps…"
+msgstr "चरणों में कोई सेटिंग या कॉन्फ़िग खोजें…"
 
 msgid "template.editor.steps_help"
 msgstr "निर्देशित चरणों में सेटिंग्स व्यवस्थित करें। चुनें कि कौन सी सेटिंग्स या कॉन्फ़िगरेशन प्रत्येक चरण से संबंधित हैं।"
 
 msgid "template.editor.steps_undo"
-msgstr "Undo"
+msgstr "पूर्ववत करें"
 
 msgid "template.editor.steps_undone"
-msgstr "Step change undone."
+msgstr "चरण का बदलाव पूर्ववत कर दिया गया।"
 
 msgid "template.editor.summary_clone_info"
 msgstr "वर्तमान में %(template)s से क्लोन किया जा रहा है।"
@@ -12062,31 +12080,31 @@ msgid "template.editor.summary_metadata_updated"
 msgstr "अंतिम अपडेट"
 
 msgid "template.editor.tab_general"
-msgstr "General"
+msgstr "सामान्य"
 
 msgid "template.editor.tab_has_errors"
-msgstr "Has problems"
+msgstr "समस्याएँ हैं"
 
 msgid "template.editor.tab_review"
-msgstr "Review"
+msgstr "समीक्षा"
 
 msgid "template.editor.tabs_label"
-msgstr "Template content"
+msgstr "टेम्पलेट की सामग्री"
 
 msgid "template.editor.unassigned_assign"
-msgstr "Move"
+msgstr "ले जाएँ"
 
 msgid "template.editor.unassigned_assign_to"
-msgstr "Move the ticked ones to"
+msgstr "निशान लगे हुए को यहाँ ले जाएँ"
 
 msgid "template.editor.unassigned_help"
-msgstr "These settings and configs are shown last in the Easy mode, outside any step. Tick some and move them into a step."
+msgstr "ये सेटिंग्स और कॉन्फ़िग आसान मोड में किसी चरण के बाहर, सबसे अंत में दिखाए जाते हैं। कुछ पर निशान लगाकर उन्हें किसी चरण में ले जाएँ।"
 
 msgid "template.editor.unassigned_pick_step"
-msgstr "Choose a step"
+msgstr "चरण चुनें"
 
 msgid "template.editor.unassigned_title"
-msgstr "Not in any step"
+msgstr "किसी चरण में नहीं"
 
 msgid "template.editor.validation_config_name_required"
 msgstr "कॉन्फ़िगरेशन परिभाषित होने पर कॉन्फ़िगरेशन नाम आवश्यक है।"
@@ -12230,7 +12248,7 @@ msgid "templates.flash.no_templates_selected_deletion"
 msgstr "हटाने के लिए कोई टेम्पलेट चयनित नहीं।"
 
 msgid "templates.flash.redacted_cannot_be_saved"
-msgstr "A template holding redacted settings cannot be saved. Reload it with write access and try again."
+msgstr "छिपाई गई सेटिंग्स वाला टेम्पलेट सहेजा नहीं जा सकता। उसे लिखने की पहुँच के साथ फिर से लोड करें और दोबारा कोशिश करें।"
 
 msgid "templates.flash.replaced"
 msgstr "टेम्पलेट %(template)s बदल दिया गया।"
@@ -12272,7 +12290,7 @@ msgid "templates.gallery.select"
 msgstr "चुनें"
 
 msgid "templates.gallery.svc_suffix"
-msgstr "svc"
+msgstr "सेवा"
 
 msgid "templates.import.admin_only"
 msgstr "टेम्पलेट आयात करना केवल प्रशासकों तक सीमित है"
@@ -12329,7 +12347,7 @@ msgid "templates.subtitle"
 msgstr "अपनी सेवाओं के लिए पुन: प्रयोज्य कॉन्फ़िगरेशन टेम्पलेट — सेटिंग्स, चरणों और कस्टम कॉन्फ़िगरेशन को एक साथ समूहित करें, फिर उन्हें बनाएं, क्लोन करें, या हटाएं।"
 
 msgid "templates.tab_installed"
-msgstr "Installed"
+msgstr "इंस्टॉल किए गए"
 
 msgid "templates.tag.config"
 msgstr "कस्टम कॉन्फ़िगरेशन: %(name)s"
@@ -12344,10 +12362,10 @@ msgid "templates.title"
 msgstr "सेवा टेम्पलेट"
 
 msgid "templates.type.custom"
-msgstr "Custom"
+msgstr "कस्टम"
 
 msgid "templates.type.plugin"
-msgstr "Plugin"
+msgstr "प्लगइन"
 
 msgid "theme.dark"
 msgstr "डार्क"
@@ -12362,7 +12380,7 @@ msgid "threatmap.attacks_24h"
 msgstr "पिछले 24 घंटों में अवरुद्ध"
 
 msgid "threatmap.attacks_blocked"
-msgstr "Attacks blocked"
+msgstr "अवरुद्ध हमले"
 
 msgid "threatmap.attacks_today"
 msgstr "आज के हमले"
@@ -12401,7 +12419,7 @@ msgid "threatmap.empty_help"
 msgstr "या तो पिछले 24 घंटों में कोई अनुरोध ब्लॉक नहीं हुआ, या रिपोर्ट अभी तक एकत्र नहीं हुई हैं।"
 
 msgid "threatmap.empty_list"
-msgstr "Nothing blocked in the last 24 hours"
+msgstr "पिछले 24 घंटों में कुछ भी अवरुद्ध नहीं हुआ"
 
 msgid "threatmap.empty_title"
 msgstr "इस अवधि में कुछ भी ब्लॉक नहीं हुआ"
@@ -12422,16 +12440,16 @@ msgid "threatmap.fullscreen"
 msgstr "पूर्ण स्क्रीन"
 
 msgid "threatmap.last_24h"
-msgstr "Last 24 hours"
+msgstr "पिछले 24 घंटे"
 
 msgid "threatmap.live"
-msgstr "Live"
+msgstr "लाइव"
 
 msgid "threatmap.live_paused"
-msgstr "Live feed paused"
+msgstr "लाइव फ़ीड रोक दी गई"
 
 msgid "threatmap.live_resumed"
-msgstr "Live feed resumed"
+msgstr "लाइव फ़ीड फिर शुरू हुई"
 
 msgid "threatmap.map_sub"
 msgstr "चाप मूल देश दर्शाते हैं, सटीक स्थान नहीं"
@@ -12449,16 +12467,16 @@ msgid "threatmap.open_live"
 msgstr "लाइव दृश्य"
 
 msgid "threatmap.pause_live"
-msgstr "Pause live"
+msgstr "लाइव रोकें"
 
 msgid "threatmap.paused"
-msgstr "Paused"
+msgstr "रुका हुआ"
 
 msgid "threatmap.reason_caption"
-msgstr "%(share)s of blocked requests"
+msgstr "अवरुद्ध अनुरोधों का %(share)s"
 
 msgid "threatmap.resume_live"
-msgstr "Resume live"
+msgstr "लाइव फिर शुरू करें"
 
 msgid "threatmap.rolling_window"
 msgstr "गतिशील समयावधि, लगभग हर 30 सेकंड में रीफ़्रेश"
@@ -12476,7 +12494,7 @@ msgid "threatmap.subtitle"
 msgstr "पिछले 24 घंटों में आपके इंस्टेंस ने जो ट्रैफ़िक ब्लॉक किया, वह कहाँ से आया।"
 
 msgid "threatmap.target_caption"
-msgstr "%(count)s attacks blocked"
+msgstr "%(count)s हमले अवरुद्ध"
 
 msgid "threatmap.ticker_caption"
 msgstr "हाल ही में अवरुद्ध अनुरोध"
@@ -12485,7 +12503,7 @@ msgid "threatmap.ticker_title"
 msgstr "लाइव घटनाएँ"
 
 msgid "threatmap.top_country"
-msgstr "Top: %(name)s"
+msgstr "शीर्ष: %(name)s"
 
 msgid "threatmap.top_origins"
 msgstr "प्रमुख स्रोत"
@@ -12506,19 +12524,19 @@ msgid "threatmap.updated"
 msgstr "अपडेट किया गया"
 
 msgid "threatmap.updated_just_now"
-msgstr "Updated just now"
+msgstr "अभी अपडेट हुआ"
 
 msgid "threatmap.updated_minutes"
-msgstr "Updated %(count)s min ago"
+msgstr "%(count)s मिनट पहले अपडेट हुआ"
 
 msgid "threatmap.updated_seconds"
-msgstr "Updated %(count)s s ago"
+msgstr "%(count)s सेकंड पहले अपडेट हुआ"
 
 msgid "timings.all_phases"
 msgstr "सभी चरण"
 
 msgid "timings.all_plugins"
-msgstr "All plugins"
+msgstr "सभी प्लगइन"
 
 msgid "timings.calls"
 msgstr "कॉल"
@@ -12539,10 +12557,10 @@ msgid "timings.export_csv"
 msgstr "CSV निर्यात करें"
 
 msgid "timings.filters"
-msgstr "Filters"
+msgstr "फ़िल्टर"
 
 msgid "timings.filters_reset"
-msgstr "Reset"
+msgstr "रीसेट करें"
 
 msgid "timings.flash.error_fetching_plugin_timings"
 msgstr "प्लगइन टाइमिंग प्राप्त करने में त्रुटि: %(message)s"
@@ -12560,10 +12578,10 @@ msgid "timings.mean_request"
 msgstr "औसत अनुरोध"
 
 msgid "timings.min_calls"
-msgstr "Minimum calls"
+msgstr "न्यूनतम कॉल"
 
 msgid "timings.min_mean"
-msgstr "Minimum mean (µs)"
+msgstr "न्यूनतम औसत (µs)"
 
 msgid "timings.no_match"
 msgstr "इन फ़िल्टर से कोई समय रिकॉर्ड मेल नहीं खाता"
@@ -12578,13 +12596,13 @@ msgid "timings.partial"
 msgstr "कुछ इंस्टेंस ने उत्तर नहीं दिया। नीचे के आँकड़े उत्तर देने वालों के हैं।"
 
 msgid "timings.per_request"
-msgstr "Per request"
+msgstr "प्रति अनुरोध"
 
 msgid "timings.per_request_help"
-msgstr "Average time the plugin adds to each request in this phase: its total time divided by the requests measured."
+msgstr "इस चरण में प्लगइन हर अनुरोध में औसतन जो समय जोड़ता है: उसका कुल समय, मापे गए अनुरोधों से भाग देकर।"
 
 msgid "timings.per_request_us"
-msgstr "Microseconds per request"
+msgstr "माइक्रोसेकंड प्रति अनुरोध"
 
 msgid "timings.phase"
 msgstr "चरण"
@@ -12605,16 +12623,16 @@ msgid "timings.requests_measured"
 msgstr "मापे गए अनुरोध"
 
 msgid "timings.runs"
-msgstr "Runs"
+msgstr "रन"
 
 msgid "timings.runs_all"
-msgstr "All"
+msgstr "सभी"
 
 msgid "timings.runs_other"
-msgstr "Startup, timer or API"
+msgstr "स्टार्टअप, टाइमर या API"
 
 msgid "timings.runs_request"
-msgstr "Once per request"
+msgstr "प्रति अनुरोध एक बार"
 
 msgid "timings.search_placeholder"
 msgstr "प्लगइन या चरण खोजें…"
@@ -12626,10 +12644,10 @@ msgid "timings.share_help"
 msgstr "हिस्सा कुल अनुरोध समय के मुकाबले प्लगइन का कुल समय है। जो चरण हर अनुरोध में एक बार नहीं चलते — वर्कर आरंभ, पृष्ठभूमि टाइमर और आंतरिक API — उनका हिस्सा नहीं होता और डैश दिखता है।"
 
 msgid "timings.slowest"
-msgstr "Slowest plugins"
+msgstr "सबसे धीमे प्लगइन"
 
 msgid "timings.slowest_sub"
-msgstr "Mean time added to one request"
+msgstr "एक अनुरोध में जुड़ने वाला औसत समय"
 
 msgid "timings.subtitle"
 msgstr "हर अनुरोध चरण में प्रत्येक प्लगइन का समय, सभी इंस्टेंस से सीधे पढ़कर एकत्र किया जाता है।"
@@ -12764,7 +12782,7 @@ msgid "tooltip.button.delete_workflow"
 msgstr "%(name)s हटाएं"
 
 msgid "tooltip.button.edit_ban"
-msgstr "Edit reason or expiration"
+msgstr "कारण या समाप्ति संपादित करें"
 
 msgid "tooltip.button.edit_redirect"
 msgstr "%(name)s संपादित करें"
@@ -13010,7 +13028,7 @@ msgid "tooltip.link.clone_template"
 msgstr "टेम्पलेट %(template)s क्लोन करें"
 
 msgid "tooltip.link.configure_service"
-msgstr "Configure service %(service)s"
+msgstr "सेवा %(service)s कॉन्फ़िगर करें"
 
 msgid "tooltip.link.download_file"
 msgstr "डाउनलोड %(filename)s"
@@ -13241,7 +13259,7 @@ msgid "tooltip.table.instances.hostname"
 msgstr "इंस्टेंस का होस्टनाम या URL"
 
 msgid "tooltip.table.instances.last_reload_error"
-msgstr "Last error the Instance gave when the scheduler asked it to reload"
+msgstr "शेड्यूलर के रीलोड करने को कहने पर इंस्टेंस ने जो अंतिम त्रुटि दी"
 
 msgid "tooltip.table.instances.last_seen"
 msgstr "इंस्टेंस को अंतिम बार देखने की तारीख और समय"
@@ -13385,7 +13403,7 @@ msgid "tooltip.table.services.actions"
 msgstr "इस सेवा के लिए उपलब्ध कार्रवाइयाँ"
 
 msgid "tooltip.table.services.certificate"
-msgstr "The certificate attached to this service"
+msgstr "इस सेवा से जुड़ा प्रमाणपत्र"
 
 msgid "tooltip.table.services.created"
 msgstr "सेवा बनाने की तारीख और समय"
@@ -13409,7 +13427,7 @@ msgid "tooltip.table.services.select_all"
 msgstr "सभी सेवाएं चुनें"
 
 msgid "tooltip.table.services.status"
-msgstr "Status of the Service (Online or Draft)"
+msgstr "सेवा की स्थिति (ऑनलाइन या ड्राफ़्ट)"
 
 msgid "tooltip.table.services.template"
 msgstr "सेवा द्वारा उपयोग किया गया टेम्पलेट"
@@ -13418,7 +13436,7 @@ msgid "tooltip.table.services.type"
 msgstr "सेवा प्रकार (ऑनलाइन/ड्राफ्ट)"
 
 msgid "tooltip.table.services.upstream"
-msgstr "The upstream pool attached to this service"
+msgstr "इस सेवा से जुड़ा अपस्ट्रीम पूल"
 
 msgid "tooltip.table.templates.actions"
 msgstr "इस टेम्पलेट के लिए उपलब्ध क्रियाएँ"
@@ -13520,7 +13538,7 @@ msgid "totp.cant_access"
 msgstr "क्या आपको अपना प्रमाणीकरण कोड नहीं मिल रहा है?"
 
 msgid "totp.code_aria"
-msgstr "6-digit authentication code"
+msgstr "6 अंकों का प्रमाणीकरण कोड"
 
 msgid "totp.flash.database_read_only_recovery_code_used"
 msgstr "डेटाबेस केवल-पढ़ने के लिए है, आपके द्वारा उपयोग किया गया पुनर्प्राप्ति कोड वैध बना रहेगा।"
@@ -13553,7 +13571,7 @@ msgid "totp.subtitle_security_key"
 msgstr "अपनी सुरक्षा कुंजी से अपनी पहचान की पुष्टि करें।"
 
 msgid "totp.success.security_key"
-msgstr "Security key verified"
+msgstr "सिक्योरिटी की सत्यापित हो गई"
 
 msgid "totp.title"
 msgstr "दो-कारक"
@@ -13575,9 +13593,6 @@ msgstr "संलग्न करें"
 
 msgid "upstreams.attach_copy"
 msgstr "%(name)s (%(servers)s) को एक या अधिक सेवाओं में संलग्न करें।"
-
-msgid "upstreams.backend_ssl"
-msgstr "TLS का उपयोग सर्वरों (https:// / grpcs://) के साथ संवाद करें"
 
 msgid "upstreams.balancing.ip_hash"
 msgstr "IP हैश — समान क्लाइंट, समान बैकएंड"
@@ -13664,7 +13679,7 @@ msgid "upstreams.flash.name_required"
 msgstr "अपस्ट्रीम नाम आवश्यक है"
 
 msgid "upstreams.flash.port_must_be_valid"
-msgstr "The port of %(host)s must be a whole number from 1 to 65535"
+msgstr "%(host)s का पोर्ट 1 से 65535 तक की पूर्ण संख्या होना चाहिए"
 
 msgid "upstreams.flash.protocol_must_be_one_of"
 msgstr "प्रोटोकॉल %(value)s में से एक होना चाहिए"
@@ -13799,10 +13814,10 @@ msgid "upstreams.search"
 msgstr "नाम, विवरण या सर्वर खोजें..."
 
 msgid "upstreams.server_address"
-msgstr "Server address"
+msgstr "सर्वर का पता"
 
 msgid "upstreams.server_address_help"
-msgstr "Enter a hostname or an IP address, without scheme or port, for example 10.0.4.17, app.internal or [2001:db8::1]. The port goes in the next field."
+msgstr "स्कीम और पोर्ट के बिना होस्टनाम या IP पता दर्ज करें, उदाहरण के लिए 10.0.4.17, app.internal या [2001:db8::1]। पोर्ट अगले फ़ील्ड में जाता है।"
 
 msgid "upstreams.server_fail_timeout"
 msgstr "विफलता समय सीमा"
@@ -13814,7 +13829,7 @@ msgid "upstreams.server_max_fails"
 msgstr "अधिकतम विफलताएँ"
 
 msgid "upstreams.server_port"
-msgstr "Port"
+msgstr "पोर्ट"
 
 msgid "upstreams.server_role"
 msgstr "भूमिका"
@@ -13856,19 +13871,19 @@ msgid "upstreams.tls_no"
 msgstr "बिना एन्क्रिप्शन"
 
 msgid "upstreams.tls_state.grpc"
-msgstr "Plain gRPC: traffic to the servers is not encrypted. Pick gRPCs to encrypt it."
+msgstr "सादा gRPC: सर्वरों तक ट्रैफ़िक एन्क्रिप्टेड नहीं है। उसे एन्क्रिप्ट करने के लिए gRPCs चुनें।"
 
 msgid "upstreams.tls_state.grpcs"
-msgstr "gRPCs: traffic to the servers is encrypted."
+msgstr "gRPCs: सर्वरों तक ट्रैफ़िक एन्क्रिप्टेड है।"
 
 msgid "upstreams.tls_state.http"
-msgstr "Plain HTTP: traffic to the servers is not encrypted. Pick HTTPS to encrypt it."
+msgstr "सादा HTTP: सर्वरों तक ट्रैफ़िक एन्क्रिप्टेड नहीं है। उसे एन्क्रिप्ट करने के लिए HTTPS चुनें।"
 
 msgid "upstreams.tls_state.https"
-msgstr "HTTPS: traffic to the servers is encrypted."
+msgstr "HTTPS: सर्वरों तक ट्रैफ़िक एन्क्रिप्टेड है।"
 
 msgid "upstreams.tls_state.stream"
-msgstr "Stream: the pool relays raw TCP/UDP connections, so there is no TLS choice here."
+msgstr "Stream: पूल कच्चे TCP/UDP कनेक्शन आगे भेजता है, इसलिए यहाँ TLS का विकल्प नहीं है।"
 
 msgid "upstreams.tls_yes"
 msgstr "TLS"
@@ -13898,7 +13913,7 @@ msgid "validation.dns_challenge_field_required"
 msgstr "DNS चुनौती का उपयोग करते समय यह फ़ील्ड आवश्यक है।"
 
 msgid "validation.email_invalid"
-msgstr "Enter a valid email address."
+msgstr "मान्य ईमेल पता दर्ज करें।"
 
 msgid "validation.invalid_date"
 msgstr "अमान्य दिनांक"
@@ -13931,7 +13946,7 @@ msgid "validation.server_name_check_failed"
 msgstr "सर्वर नाम की जाँच विफल रही"
 
 msgid "validation.server_name_check_unavailable"
-msgstr "The server name could not be checked from here."
+msgstr "सर्वर नाम की जाँच यहाँ से नहीं हो सकी।"
 
 msgid "validation.server_name_choose_different"
 msgstr "कृपया कोई दूसरा सर्वर नाम चुनें।"
@@ -13940,10 +13955,10 @@ msgid "validation.server_name_invalid"
 msgstr "अमान्य सर्वर नाम।"
 
 msgid "validation.server_name_named_not_unique"
-msgstr "Server name \"%(name)s\" is not unique."
+msgstr "सर्वर नाम \"%(name)s\" अद्वितीय नहीं है।"
 
 msgid "validation.server_name_not_checked"
-msgstr "Server name not checked"
+msgstr "सर्वर नाम की जाँच नहीं हुई"
 
 msgid "validation.server_name_not_unique"
 msgstr "सर्वर नाम अद्वितीय नहीं है।"
@@ -13961,10 +13976,10 @@ msgid "validation.zerossl_email_or_api_key_required"
 msgstr "ZeroSSL के लिए ईमेल या ZeroSSL API कुंजी में से एक आवश्यक है।"
 
 msgid "web_cache.all_states"
-msgstr "All states"
+msgstr "सभी स्थितियाँ"
 
 msgid "web_cache.all_types"
-msgstr "All types"
+msgstr "सभी प्रकार"
 
 msgid "web_cache.available"
 msgstr "उपलब्ध"
@@ -14039,16 +14054,16 @@ msgid "web_cache.instance"
 msgstr "इंस्टेंस"
 
 msgid "web_cache.instances"
-msgstr "Instances"
+msgstr "इंस्टेंस"
 
 msgid "web_cache.instances_none"
-msgstr "No instance matches the search or the filter."
+msgstr "कोई इंस्टेंस खोज या फ़िल्टर से मेल नहीं खाता।"
 
 msgid "web_cache.instances_search"
-msgstr "Search instance, host or path"
+msgstr "इंस्टेंस, होस्ट या पथ खोजें"
 
 msgid "web_cache.instances_sub"
-msgstr "%(reporting)s of %(total)s reporting"
+msgstr "%(total)s में से %(reporting)s रिपोर्ट कर रहे हैं"
 
 msgid "web_cache.invalidate"
 msgstr "अमान्य करें"
@@ -14147,7 +14162,7 @@ msgid "web_cache.subtitle"
 msgstr "रिवर्स-प्रॉक्सी कैश स्थिति, एकत्रित हिट-दर मेट्रिक्स और तत्काल साफ़ करने के नियंत्रण।"
 
 msgid "web_cache.type"
-msgstr "Type"
+msgstr "प्रकार"
 
 msgid "whatsnew.missing_action"
 msgstr "GitHub पर चेंजलॉग खोलें"
@@ -14246,7 +14261,7 @@ msgid "workflows.aria.crowdsecField"
 msgstr "CrowdSec तथ्य"
 
 msgid "workflows.aria.deleteRule"
-msgstr "Delete rule %(n)s"
+msgstr "नियम %(n)s हटाएँ"
 
 msgid "workflows.aria.denyStatus"
 msgstr "अस्वीकार स्थिति"
@@ -14692,20 +14707,17 @@ msgstr "अभी सत्यापित नहीं"
 msgid "workflows.order_help"
 msgstr "नियमों का मूल्यांकन क्रम में किया जाता है और पहला जो मेल खाता है, वह जीत जाता है। एक दर सीमा वाले नियम केवल तभी मेल खाते हैं जब सीमा पार हो जाती है, इसलिए एक निचला नियम नीचे की ट्रैफ़िक को पकड़ सकता है।"
 
-msgid "workflows.panel.emptyBody"
-msgstr "Click a rule card on the left; its conditions and action open here."
-
 msgid "workflows.panel.emptyHint"
-msgstr "Click a rule card; its conditions and action open here."
+msgstr "किसी नियम कार्ड पर क्लिक करें; उसकी शर्तें और कार्रवाई यहाँ खुलती हैं।"
 
 msgid "workflows.panel.emptyTitle"
-msgstr "Select a rule to edit it"
+msgstr "संपादित करने के लिए कोई नियम चुनें"
 
 msgid "workflows.port.active_rules"
 msgstr "%(count)s सक्रिय"
 
 msgid "workflows.port.attach_open"
-msgstr "Not attached: attach %(name)s to services"
+msgstr "संलग्न नहीं: %(name)s को सेवाओं से संलग्न करें"
 
 msgid "workflows.port.attachment"
 msgstr "जुड़ाव"
@@ -14761,8 +14773,8 @@ msgstr "कार्यप्रवाह चुनें"
 #. plural pair; 2 form(s) for hi, singular in slot 0
 msgid "workflows.port.service_chip"
 msgid_plural "workflows.port.service_chip_plural"
-msgstr[0] "%(count)s service"
-msgstr[1] "%(count)s services"
+msgstr[0] "%(count)s सेवा"
+msgstr[1] "%(count)s सेवाएँ"
 
 msgid "workflows.port.services_count"
 msgstr "सेवाएं: %(count)s"
@@ -15227,16 +15239,16 @@ msgid "workflows.toolbar.filters"
 msgstr "फ़िल्टर"
 
 msgid "workflows.toolbar.first_rule"
-msgstr "Go to the first rule"
+msgstr "पहले नियम पर जाएँ"
 
 msgid "workflows.toolbar.full_height"
 msgstr "पूरी ऊंचाई"
 
 msgid "workflows.toolbar.jump"
-msgstr "Jump in the rule list"
+msgstr "नियम सूची में जाएँ"
 
 msgid "workflows.toolbar.last_rule"
-msgstr "Go to the last rule"
+msgstr "अंतिम नियम पर जाएँ"
 
 msgid "workflows.toolbar.limit_height"
 msgstr "ऊंचाई सीमित करें"

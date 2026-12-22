@@ -1,149 +1,162 @@
 {
+  "config_check": {
+    "flash": {
+      "variable_not_editable_ignored": "वेरिएबल {{key}} संपादन योग्य नहीं है, इसे अनदेखा किया जा रहा है।",
+      "variable_not_valid": "वेरिएबल {{key}} मान्य नहीं है।",
+      "variable_managed_by": "वेरिएबल {{key}} संपादन योग्य नहीं है क्योंकि इसे {{method}} विधि द्वारा प्रबंधित किया जाता है, इसे अनदेखा किया जा रहा है।",
+      "server_name_empty": "किसी सेवा का सर्वर नाम खाली नहीं हो सकता।",
+      "template_unknown": "वेरिएबल {{key}} अज्ञात टेम्पलेट बताता है: {{templates}}, बदलाव को अनदेखा किया जा रहा है।",
+      "template_layer_position": "स्थिति {{position}} पर “{{layer}}”",
+      "value_has_newline": "{{key}} के मान में नई पंक्ति है।",
+      "invalid_regex": "सेटिंग {{setting}} के लिए रेगुलर एक्सप्रेशन अमान्य है: {{regex}}। रेगुलर एक्सप्रेशन जाँच को छोड़ा जा रहा है: {{error}}",
+      "greylist_without_entries": "USE_GREYLIST सक्षम नहीं किया गया: बिना प्रविष्टियों वाली ग्रेलिस्ट आपके सहित सभी अनुरोधों को अस्वीकार कर देती है। कम से कम एक GREYLIST_IP, GREYLIST_RDNS, GREYLIST_ASN, GREYLIST_USER_AGENT या GREYLIST_URI मान (या उसे डाउनलोड करने के लिए *_URLS स्रोत) जोड़ें और सहेजें, फिर ग्रेलिस्ट सक्षम करें।"
+    }
+  },
   "plugin_usage": {
     "flash": {
-      "fetch_failed": "Could not load the services and their settings from the API."
+      "fetch_failed": "API से सेवाएँ और उनकी सेटिंग्स लोड नहीं हो सकीं।"
     },
     "lead": {
-      "services": "Pick a plugin to see, per service, whether it follows the global values or holds its own.",
-      "global": "Every plugin with its global state, and how many services run it, override it or inherit it."
+      "services": "कोई प्लगइन चुनें और हर सेवा के लिए देखें कि वह ग्लोबल मानों पर चलती है या उसके अपने मान हैं।",
+      "global": "हर प्लगइन अपनी ग्लोबल स्थिति के साथ, और यह कि कितनी सेवाएँ उसे चलाती हैं, ओवरराइड करती हैं या विरासत में लेती हैं।"
     },
     "tabs": {
-      "label": "Usage view",
-      "services": "Services",
-      "global": "Global"
+      "label": "उपयोग का दृश्य",
+      "services": "सेवाएँ",
+      "global": "ग्लोबल"
     },
     "legend": {
-      "intro": "Plugins are set globally.",
-      "over": "own values on a service",
-      "inherit": "global values",
-      "global": "cannot be set per service"
+      "intro": "प्लगइन ग्लोबल स्तर पर सेट होते हैं।",
+      "over": "सेवा के अपने मान",
+      "inherit": "ग्लोबल मान",
+      "global": "प्रति सेवा सेट नहीं किया जा सकता"
     },
     "badge": {
-      "overridden": "Overridden",
-      "overridden_tip": "This service saved its own values for some settings",
-      "inherit": "Inherit",
-      "inherit_tip": "This service uses every global value of this plugin",
-      "global": "Global",
-      "own_onoff": "Own on/off",
-      "own_onoff_tip": "This service saved its own on/off value: it ignores changes to the global one",
-      "draft": "Draft"
+      "overridden": "ओवरराइड",
+      "overridden_tip": "इस सेवा ने कुछ सेटिंग्स के लिए अपने मान सहेजे हैं",
+      "inherit": "विरासत",
+      "inherit_tip": "यह सेवा इस प्लगइन के सभी ग्लोबल मान इस्तेमाल करती है",
+      "global": "ग्लोबल",
+      "own_onoff": "अपना चालू/बंद",
+      "own_onoff_tip": "इस सेवा ने अपना चालू/बंद मान सहेजा है: वह ग्लोबल मान में होने वाले बदलाव को अनदेखा करती है",
+      "draft": "ड्राफ़्ट"
     },
     "state": {
-      "enabled_globally": "Enabled globally",
-      "disabled_globally": "Disabled globally"
+      "enabled_globally": "ग्लोबल रूप से सक्षम",
+      "disabled_globally": "ग्लोबल रूप से अक्षम"
     },
     "dot": {
-      "on": "Enabled globally",
-      "off": "Disabled globally",
-      "always": "Always on"
+      "on": "ग्लोबल रूप से सक्षम",
+      "off": "ग्लोबल रूप से अक्षम",
+      "always": "हमेशा चालू"
     },
     "stats": {
-      "totals": "Totals",
-      "quick": "Quick filters",
-      "plugins": "Plugins",
-      "plugins_cap": "Installed on this instance",
-      "enabled": "Enabled globally",
-      "enabled_cap": "Including always-on plugins",
-      "disabled": "Disabled globally",
-      "disabled_cap": "Can still be on for a service",
-      "services": "Services",
-      "services_cap": "Counted in the active, overridden and inherit columns",
-      "overridden": "Overridden",
-      "overridden_cap": "Saved their own values",
-      "own": "Own on/off",
-      "own_cap": "Ignore the global on/off",
-      "disabled_services": "Disabled",
-      "disabled_services_cap": "Not running {{plugin}}"
+      "totals": "कुल",
+      "quick": "त्वरित फ़िल्टर",
+      "plugins": "प्लगइन",
+      "plugins_cap": "इस इंस्टेंस पर इंस्टॉल किए गए",
+      "enabled": "ग्लोबल रूप से सक्षम",
+      "enabled_cap": "हमेशा चालू रहने वाले प्लगइन सहित",
+      "disabled": "ग्लोबल रूप से अक्षम",
+      "disabled_cap": "फिर भी किसी सेवा के लिए चालू हो सकते हैं",
+      "services": "सेवाएँ",
+      "services_cap": "सक्रिय, ओवरराइड और विरासत वाले कॉलम में गिने गए",
+      "overridden": "ओवरराइड",
+      "overridden_cap": "अपने मान सहेज चुके",
+      "own": "अपना चालू/बंद",
+      "own_cap": "ग्लोबल चालू/बंद को अनदेखा करते हैं",
+      "disabled_services": "अक्षम",
+      "disabled_services_cap": "{{plugin}} नहीं चला रहीं"
     },
     "list": {
-      "label": "Plugins",
-      "title": "Plugins",
-      "count": "{{count}} plugins",
-      "empty": "No plugin matches."
+      "label": "प्लगइन",
+      "title": "प्लगइन",
+      "count": "{{count}} प्लगइन",
+      "empty": "कोई प्लगइन मेल नहीं खाता।"
     },
     "rail": {
-      "overridden": "{{count}} overridden",
-      "inherit": "{{count}} inherit"
+      "overridden": "{{count}} ओवरराइड",
+      "inherit": "{{count}} विरासत"
     },
     "search": {
-      "plugins": "Search plugins…",
-      "plugins_label": "Search plugins",
-      "services": "Search services…",
-      "services_label": "Search services"
+      "plugins": "प्लगइन खोजें…",
+      "plugins_label": "प्लगइन खोजें",
+      "services": "सेवाएँ खोजें…",
+      "services_label": "सेवाएँ खोजें"
     },
     "head": {
-      "global_settings": "Global settings",
-      "all_global": "Every setting of {{plugin}} is global: it applies to all {{count}} services and cannot be changed per service."
+      "global_settings": "ग्लोबल सेटिंग्स",
+      "all_global": "{{plugin}} की हर सेटिंग ग्लोबल है: यह सभी {{count}} सेवाओं पर लागू होती है और प्रति सेवा बदली नहीं जा सकती।"
     },
     "table": {
-      "title": "Services",
-      "subtitle": "How each service uses {{plugin}}",
-      "total": "{{count}} services",
-      "total_tip": "{{active}} of {{total}} services run {{plugin}}",
-      "caption": "Services using {{plugin}}"
+      "title": "सेवाएँ",
+      "subtitle": "हर सेवा {{plugin}} का उपयोग कैसे करती है",
+      "total": "{{count}} सेवाएँ",
+      "total_tip": "{{total}} में से {{active}} सेवाएँ {{plugin}} चलाती हैं",
+      "caption": "{{plugin}} का उपयोग करने वाली सेवाएँ"
     },
     "global": {
-      "title": "Plugins",
-      "caption": "Plugins and their global state",
-      "active_tip": "{{active}} services run {{plugin}}, {{disabled}} do not"
+      "title": "प्लगइन",
+      "caption": "प्लगइन और उनकी ग्लोबल स्थिति",
+      "active_tip": "{{active}} सेवाएँ {{plugin}} चलाती हैं, {{disabled}} नहीं चलातीं"
     },
     "col": {
-      "service": "Service",
-      "active": "Is active",
-      "settings": "Settings",
-      "template": "Template",
-      "actions": "Actions",
-      "type": "Type",
-      "plugin": "Plugin",
-      "active_services": "Active services",
-      "overridden_services": "Overridden services",
-      "inherit_services": "Inherit services"
+      "service": "सेवा",
+      "active": "सक्रिय",
+      "settings": "सेटिंग्स",
+      "template": "टेम्पलेट",
+      "actions": "कार्रवाइयाँ",
+      "type": "प्रकार",
+      "plugin": "प्लगइन",
+      "active_services": "सक्रिय सेवाएँ",
+      "overridden_services": "ओवरराइड करने वाली सेवाएँ",
+      "inherit_services": "विरासत लेने वाली सेवाएँ"
     },
     "row": {
-      "configure": "Configure {{plugin}} on {{service}}",
-      "configure_tip": "Configure on this service",
-      "configure_global": "Configure the global settings of {{plugin}}",
-      "configure_global_tip": "Global settings",
-      "view_services": "View the services that use {{plugin}}",
-      "view_services_tip": "Services",
-      "no_template": "No template"
+      "configure": "{{service}} पर {{plugin}} कॉन्फ़िगर करें",
+      "configure_tip": "इस सेवा पर कॉन्फ़िगर करें",
+      "configure_global": "{{plugin}} की ग्लोबल सेटिंग्स कॉन्फ़िगर करें",
+      "configure_global_tip": "ग्लोबल सेटिंग्स",
+      "view_services": "{{plugin}} का उपयोग करने वाली सेवाएँ देखें",
+      "view_services_tip": "सेवाएँ",
+      "no_template": "कोई टेम्पलेट नहीं"
     },
     "filters": {
-      "is_active": "Is active",
-      "button": "Filters",
-      "active": "Filters, {{count}} active",
-      "any": "Any",
-      "apply": "Filter",
-      "reset": "Reset",
-      "settings": "Settings",
-      "onoff": "On/off",
-      "state": "State",
-      "type": "Type",
-      "services": "Services"
+      "is_active": "सक्रिय",
+      "button": "फ़िल्टर",
+      "active": "फ़िल्टर, {{count}} सक्रिय",
+      "any": "कोई भी",
+      "apply": "फ़िल्टर",
+      "reset": "रीसेट",
+      "settings": "सेटिंग्स",
+      "onoff": "चालू/बंद",
+      "state": "स्थिति",
+      "type": "प्रकार",
+      "services": "सेवाएँ"
     },
     "opt": {
-      "enabled": "Enabled",
-      "disabled": "Disabled",
-      "always_on": "Always on",
-      "community": "Community",
-      "has_overrides": "Has overrides",
-      "all_inherit": "All inherit",
-      "global_only": "Global only"
+      "enabled": "सक्षम",
+      "disabled": "अक्षम",
+      "always_on": "हमेशा चालू",
+      "community": "समुदाय",
+      "has_overrides": "ओवरराइड मौजूद हैं",
+      "all_inherit": "सभी विरासत वाली",
+      "global_only": "केवल ग्लोबल"
     },
     "paging": {
-      "label": "Pages",
-      "range": "{{first}}–{{last}} of {{total}}",
-      "none_services": "0 services",
-      "none_plugins": "0 plugins",
-      "per_page": "Rows per page",
-      "page": "Page {{page}} of {{pages}}",
-      "previous": "Previous page",
-      "next": "Next page"
+      "label": "पृष्ठ",
+      "range": "{{total}} में से {{first}}–{{last}}",
+      "none_services": "0 सेवाएँ",
+      "none_plugins": "0 प्लगइन",
+      "per_page": "प्रति पृष्ठ पंक्तियाँ",
+      "page": "पृष्ठ {{page}} / {{pages}}",
+      "previous": "पिछला पृष्ठ",
+      "next": "अगला पृष्ठ"
     },
     "empty": {
-      "services": "No service matches these filters",
-      "no_services": "There is no service yet",
-      "plugins": "No plugin matches these filters"
+      "services": "इन फ़िल्टर से कोई सेवा मेल नहीं खाती",
+      "no_services": "अभी कोई सेवा नहीं है",
+      "plugins": "इन फ़िल्टर से कोई प्लगइन मेल नहीं खाता"
     }
   },
   "about": {
@@ -270,20 +283,20 @@
   },
   "bans": {
     "unban_all": {
-      "title": "Unban all clients",
-      "message": "This removes every ban, on every service and instance. A CrowdSec ban is unbanned from its own row.",
-      "phrase": "unban all",
-      "confirm": "Unban all"
+      "title": "सभी क्लाइंट से प्रतिबंध हटाएँ",
+      "message": "यह हर सेवा और हर इंस्टेंस पर लगे सभी प्रतिबंध हटा देता है। CrowdSec का प्रतिबंध उसकी अपनी पंक्ति से हटाया जाता है।",
+      "phrase": "सभी प्रतिबंध हटाएँ",
+      "confirm": "सभी से प्रतिबंध हटाएँ"
     },
     "scope_menu": {
-      "all": "All scopes",
-      "global": "Global",
-      "services": "Services",
-      "hint_all": "all bans",
-      "hint_global": "global bans only",
-      "hint_services": "service bans only",
-      "aria": "Scope: {{hint}}",
-      "showing": "Showing {{hint}}."
+      "all": "सभी दायरे",
+      "global": "ग्लोबल",
+      "services": "सेवाएँ",
+      "hint_all": "सभी प्रतिबंध",
+      "hint_global": "केवल ग्लोबल प्रतिबंध",
+      "hint_services": "केवल सेवा के प्रतिबंध",
+      "aria": "दायरा: {{hint}}",
+      "showing": "{{hint}} दिखाया जा रहा है।"
     },
     "chart": {
       "timeseries": {
@@ -297,11 +310,11 @@
     "stats": {
       "card": {
         "by_reason": "कारण के अनुसार प्रतिबंध",
-        "by_reason_subtitle": "Share of active bans",
-        "by_country": "Bans by country",
-        "by_country_subtitle": "Origin of active bans",
-        "time_left": "Time left",
-        "time_left_subtitle": "Active bans by remaining duration"
+        "by_reason_subtitle": "सक्रिय प्रतिबंधों का अनुपात",
+        "by_country": "देश के अनुसार प्रतिबंध",
+        "by_country_subtitle": "सक्रिय प्रतिबंधों का मूल",
+        "time_left": "शेष समय",
+        "time_left_subtitle": "शेष अवधि के अनुसार सक्रिय प्रतिबंध"
       },
       "tile": {
         "active": "सक्रिय प्रतिबंध",
@@ -310,35 +323,35 @@
         "expiring": "≤ 1 घंटे में समाप्त",
         "expiring_caption": "स्वचालित बदलाव",
         "permanent": "स्थायी प्रतिबंध",
-        "global": "Global scope",
-        "global_caption": "{{count}} on one service",
-        "manual": "Manual",
-        "manual_caption": "Added by an admin",
-        "top_reason": "Top reason",
-        "top_reason_caption": "{{reason}} · {{count}} of {{total}}",
-        "single_ips": "Single IPs",
+        "global": "वैश्विक दायरा",
+        "global_caption": "एक सेवा पर {{count}}",
+        "manual": "मैन्युअल",
+        "manual_caption": "व्यवस्थापक द्वारा जोड़े गए",
+        "top_reason": "सबसे बड़ा कारण",
+        "top_reason_caption": "{{reason}} · {{total}} में से {{count}}",
+        "single_ips": "एकल IP",
         "single_ips_caption": "IPv4 {{v4}} · IPv6 {{v6}}",
-        "countries_caption": "Top: {{list}}",
-        "permanent_caption": "Never expire on their own"
+        "countries_caption": "शीर्ष: {{list}}",
+        "permanent_caption": "अपने आप समाप्त नहीं होते"
       },
       "reasons": {
         "head_reason": "कारण",
         "meta": "{{count}} सक्रिय प्रतिबंध"
       },
       "center": {
-        "active": "active bans",
-        "countries": "countries"
+        "active": "सक्रिय प्रतिबंध",
+        "countries": "देश"
       },
       "head": {
-        "bans": "Bans"
+        "bans": "प्रतिबंध"
       },
       "time_left": {
-        "le_1h": "≤ 1 h",
-        "le_24h": "1 – 24 h",
-        "le_7d": "1 – 7 d",
-        "gt_7d": "> 7 d",
-        "permanent": "Permanent",
-        "soon": "lift within 1 h"
+        "le_1h": "≤ 1 घंटा",
+        "le_24h": "1 – 24 घंटे",
+        "le_7d": "1 – 7 दिन",
+        "gt_7d": "> 7 दिन",
+        "permanent": "स्थायी",
+        "soon": "1 घंटे में हटेंगे"
       }
     },
     "flash": {
@@ -371,8 +384,8 @@
       "invalid_filtered_ban_source": "फ़िल्टर किया गया प्रतिबंध स्रोत अमान्य है।",
       "unban_crowdsec_needs_review": "यह IP CrowdSec ब्लॉक से रोका गया है। इसे तालिका में उसकी पंक्ति से अनबैन करें, जो हटाए जाने वाले CrowdSec निर्णय दिखाती है।",
       "unban_crowdsec_forbidden": "अनुमति अस्वीकृत। CrowdSec ब्लॉक हटाने के लिए संबंधित हर CrowdSec कनेक्शन पर ban_delete और crowdsec_delete चाहिए।",
-      "edit_lease_refused": "{{ip}} is a CrowdSec lease and cannot be edited.",
-      "ban_not_found": "No active ban found for {{ip}}."
+      "edit_lease_refused": "{{ip}} CrowdSec का लीज़ किया गया पता है और इसे संपादित नहीं किया जा सकता।",
+      "ban_not_found": "{{ip}} के लिए कोई सक्रिय प्रतिबंध नहीं मिला।"
     },
     "kind": {
       "crowdsec_lease": "CrowdSec लीज़"
@@ -395,8 +408,7 @@
       }
     },
     "page": {
-      "unban_all": "Unban all",
-      "clear_all": "सभी साफ़ करें",
+      "unban_all": "सभी से प्रतिबंध हटाएँ",
       "import": "आयात करें"
     },
     "clear_all": {
@@ -420,24 +432,24 @@
       "updated": "प्रतिबंध अपडेट हुए: {{added}} नए, {{removed}} समाप्त।"
     },
     "tab": {
-      "active": "Active bans",
-      "trends": "Trends"
+      "active": "सक्रिय प्रतिबंध",
+      "trends": "रुझान"
     },
     "empty": {
-      "title": "No active bans",
-      "reasons_text": "Each ban is counted under the rule or plugin that triggered it.",
-      "countries_text": "Bans whose IP has a known location are counted by country."
+      "title": "कोई सक्रिय प्रतिबंध नहीं",
+      "reasons_text": "प्रत्येक प्रतिबंध उस नियम या प्लगइन के अंतर्गत गिना जाता है जिसने उसे लगाया।",
+      "countries_text": "जिन प्रतिबंधों के IP का स्थान ज्ञात है, वे देश के अनुसार गिने जाते हैं।"
     },
-    "permanent_warning": "Permanent ban: it never expires and must be removed by hand.",
+    "permanent_warning": "स्थायी प्रतिबंध: यह कभी समाप्त नहीं होता और इसे हाथ से हटाना होगा।",
     "edit": {
-      "title": "Edit ban",
-      "lead_prefix": "Ban on",
-      "lead_suffix": "Changes apply on every instance.",
-      "reason_help": "Shown in the Bans table and in reports.",
-      "expiration": "Expiration",
-      "keep_current": "Keep current",
-      "current": "Currently:",
-      "submit": "Save"
+      "title": "प्रतिबंध संपादित करें",
+      "lead_prefix": "प्रतिबंध:",
+      "lead_suffix": "परिवर्तन हर इंस्टेंस पर लागू होते हैं।",
+      "reason_help": "प्रतिबंध तालिका और रिपोर्ट में दिखाया जाता है।",
+      "expiration": "समाप्ति",
+      "keep_current": "वर्तमान रखें",
+      "current": "वर्तमान में:",
+      "submit": "सहेजें"
     }
   },
   "breadcrumb": {
@@ -588,16 +600,15 @@
     "service_mode_standard": "मानक पर लौटें",
     "service_mode_redirect_only": "केवल-रीडायरेक्ट घोषित करें",
     "confirm_service_mode": "पुष्टि करें",
-    "signing_in": "Signing in…",
-    "verifying": "Verifying…",
-    "update_password": "Update password",
-    "new_service": "New service",
-    "create": "Create",
-    "create_and_customize": "Create and customize",
-    "undo": "Undo"
+    "signing_in": "साइन इन हो रहा है…",
+    "verifying": "सत्यापित हो रहा है…",
+    "update_password": "पासवर्ड अपडेट करें",
+    "new_service": "नई सेवा",
+    "create": "बनाएँ",
+    "undo": "पूर्ववत करें"
   },
   "cache": {
-    "scope_global_tip": "Cached for every service, not tied to a single server.",
+    "scope_global_tip": "हर सेवा के लिए कैश किया गया, किसी एक सर्वर से बँधा नहीं।",
     "kpi_files": "फ़ाइलें",
     "kpi_per_service": "प्रति सेवा",
     "subtitle": "अनुसूचित कार्यों द्वारा उत्पन्न कैश फ़ाइलें (ब्लॉकलिस्ट, GeoIP डेटाबेस, और अन्य) — प्रति सेवा और प्लगइन के लिए जांचें, डाउनलोड करें, या हटाएं।",
@@ -616,15 +627,15 @@
       "no_cache_files_selected": "कोई कैश फ़ाइल चयनित नहीं"
     },
     "card": {
-      "age": "File age",
-      "age_sub": "Time since last refresh"
+      "age": "फ़ाइल की आयु",
+      "age_sub": "पिछले रिफ़्रेश के बाद बीता समय"
     },
     "age": {
-      "lt_1h": "< 1 h",
-      "lt_24h": "1 – 24 h",
-      "lt_7d": "1 – 7 d",
-      "gt_7d": "> 7 d",
-      "fresh": "fresh (< 24 h)"
+      "lt_1h": "< 1 घंटा",
+      "lt_24h": "1 – 24 घंटे",
+      "lt_7d": "1 – 7 दिन",
+      "gt_7d": "> 7 दिन",
+      "fresh": "ताज़ा (< 24 घंटे)"
     }
   },
   "configs": {
@@ -719,9 +730,9 @@
       "editor_title": "कॉन्फ़िगरेशन सामग्री"
     },
     "empty": {
-      "title": "No custom configs yet",
-      "text": "Custom configs add NGINX or ModSecurity snippets to every service or to one of them.",
-      "import": "Import"
+      "title": "अभी कोई कस्टम कॉन्फ़िगरेशन नहीं",
+      "text": "कस्टम कॉन्फ़िगरेशन हर सेवा में या किसी एक में NGINX या ModSecurity स्निपेट जोड़ते हैं।",
+      "import": "इम्पोर्ट करें"
     }
   },
   "country": {
@@ -1038,7 +1049,7 @@
         "count": "संख्या",
         "subtitle": "समय के साथ अवरुद्ध अनुरोध",
         "time": "समय",
-        "title": "Blocking history"
+        "title": "ब्लॉकिंग इतिहास"
       },
       "request_status": {
         "blocked": "अवरुद्ध अनुरोध",
@@ -1047,14 +1058,14 @@
         "http_404": "404 नहीं मिला",
         "http_429": "429 अनुरोध दर सीमित",
         "http_200": "200 OK",
-        "http_301": "301 Moved",
-        "http_302": "302 Redirect",
-        "http_401": "401 Unauthorized",
-        "http_403": "403 Blocked",
-        "class_5xx": "{{code}} Server Error",
-        "class_4xx": "{{code}} Client Error",
-        "class_3xx": "{{code}} Redirect",
-        "class_2xx": "{{code}} Success",
+        "http_301": "301 स्थानांतरित",
+        "http_302": "302 रीडायरेक्ट",
+        "http_401": "401 अनधिकृत",
+        "http_403": "403 अवरुद्ध",
+        "class_5xx": "{{code}} सर्वर त्रुटि",
+        "class_4xx": "{{code}} क्लाइंट त्रुटि",
+        "class_3xx": "{{code}} रीडायरेक्ट",
+        "class_2xx": "{{code}} सफल",
         "class_other": "HTTP {{code}}"
       },
       "top_blocked_ips": {
@@ -1068,7 +1079,7 @@
       },
       "timeseries": {
         "series": "ब्लॉक किए गए",
-        "title": "Blocked requests (selected range)"
+        "title": "अवरुद्ध अनुरोध (चयनित अवधि)"
       },
       "tooltip": {
         "blocked_one": "{{count}} अवरुद्ध",
@@ -1110,8 +1121,8 @@
       "services_licensed": "{{count}} सेवाएं लाइसेंस प्राप्त",
       "trend_vs_prev": "vs पिछला",
       "vs_prev": "vs पिछला",
-      "open_source_edition": "Open-source edition",
-      "see_pro_plans": "See PRO plans"
+      "open_source_edition": "ओपन-सोर्स संस्करण",
+      "see_pro_plans": "PRO प्लान देखें"
     },
     "panel": {
       "timeseries_sub": "चयनित सीमा",
@@ -1362,7 +1373,7 @@
     "report_identifier_missing": "रिपोर्ट पहचानकर्ता अनुपलब्ध",
     "security_key_verification_failed": "आपकी सुरक्षा कुंजी सत्यापित नहीं की जा सकी। कृपया फिर से प्रयास करें।",
     "webauthn_request_failed": "सुरक्षा-कुंजी अनुरोध विफल रहा। कृपया फिर से प्रयास करें।",
-    "config_task_lost": "Your last change was not saved: the task applying it was interrupted. Check the page and try again."
+    "config_task_lost": "आपका पिछला परिवर्तन सहेजा नहीं गया: उसे लागू करने वाला कार्य बाधित हो गया। पृष्ठ जाँचें और फिर प्रयास करें।"
   },
   "flash": {
     "check_jobs_for_details": "विवरण के लिए जॉब्स पेज देखें।",
@@ -1512,7 +1523,7 @@
       "password_uppercase": "पासवर्ड में कम से कम 1 बड़ा अक्षर होना चाहिए।"
     },
     "aria": {
-      "show_password": "Show password"
+      "show_password": "पासवर्ड दिखाएँ"
     }
   },
   "input_list": {
@@ -1566,20 +1577,20 @@
     },
     "fleet": {
       "last_seen": {
-        "title": "Last seen",
-        "subtitle": "Time since each instance last reported",
-        "within": "of {{total}} within 30 s"
+        "title": "अंतिम बार देखा गया",
+        "subtitle": "प्रत्येक इंस्टेंस की अंतिम रिपोर्ट के बाद बीता समय",
+        "within": "कुल {{total}} में से 30 सेकंड के भीतर"
       },
       "seen": {
-        "lt30": "< 30 s",
-        "lt5m": "30 s – 5 min",
-        "lt1h": "5 min – 1 h",
-        "gt1h": "> 1 h",
-        "never": "Never"
+        "lt30": "< 30 सेकंड",
+        "lt5m": "30 सेकंड – 5 मिनट",
+        "lt1h": "5 मिनट – 1 घंटा",
+        "gt1h": "> 1 घंटा",
+        "never": "कभी नहीं"
       },
       "types": {
-        "title": "Integration types",
-        "subtitle": "How each instance is deployed"
+        "title": "इंटीग्रेशन प्रकार",
+        "subtitle": "प्रत्येक इंस्टेंस कैसे तैनात है"
       }
     }
   },
@@ -1606,10 +1617,10 @@
       "failed_last_run": "अंतिम रन विफल",
       "reload_required": "रीलोड की आवश्यकता है",
       "total": "कुल कार्य",
-      "total_caption": "Across {{count}} plugins",
-      "success": "Successful runs",
-      "success_caption": "{{pct}}% of {{runs}} recorded runs",
-      "failed_caption": "See the run history"
+      "total_caption": "{{count}} प्लगइन में",
+      "success": "सफल रन",
+      "success_caption": "दर्ज {{runs}} रन में से {{pct}}%",
+      "failed_caption": "रन का इतिहास देखें"
     },
     "flash": {
       "job_plugins_will_run_background_by": "कार्य के प्लगइन शेड्यूलर द्वारा पृष्ठभूमि में चलाए जाएंगे।",
@@ -1622,16 +1633,16 @@
     "card": {
       "title": "अनुसूचित कार्य",
       "sub": "शेड्यूलर द्वारा अपने-अपने अंतराल पर या मांग पर चलाए जाते हैं",
-      "runs": "Runs",
-      "runs_sub": "By outcome · recorded runs",
-      "runs_center": "success",
-      "failures": "Failures",
-      "failures_sub": "Failed runs per day · last 7 days",
-      "failures_details": "Failed runs"
+      "runs": "रन",
+      "runs_sub": "परिणाम के अनुसार · दर्ज रन",
+      "runs_center": "सफल",
+      "failures": "विफलताएँ",
+      "failures_sub": "प्रतिदिन विफल रन · पिछले 7 दिन",
+      "failures_details": "विफल रन"
     },
     "run_confirm": {
-      "title": "Run now",
-      "text": "The scheduler runs these jobs in the background:"
+      "title": "अभी चलाएँ",
+      "text": "शेड्यूलर ये जॉब पृष्ठभूमि में चलाता है:"
     }
   },
   "legend": {
@@ -1723,11 +1734,11 @@
       "save_template": "सेवा {{service}} के लिए टेम्पलेट सेटिंग्स सहेजी जा रही हैं"
     },
     "totp": {
-      "security_key_verified": "Security key verified. Redirecting...",
-      "verified": "Code verified. Redirecting..."
+      "security_key_verified": "सिक्योरिटी की सत्यापित हो गई। रीडायरेक्ट हो रहा है...",
+      "verified": "कोड सत्यापित हो गया। रीडायरेक्ट हो रहा है..."
     },
     "login": {
-      "signed_in": "Signed in. Redirecting..."
+      "signed_in": "साइन इन हो गया। रीडायरेक्ट हो रहा है..."
     }
   },
   "login": {
@@ -1744,14 +1755,14 @@
     "notice_session_expired": "आपका बदलाव सहेजे जाने से पहले ही आपका सत्र समाप्त हो गया, इसलिए कुछ भी नहीं बदला। लॉग इन करें और फिर से प्रयास करें।",
     "notice_session_timeout": "आपका सत्र समय-सीमा तक पहुँच जाने के कारण आपको साइन आउट कर दिया गया। जारी रखने के लिए लॉग इन करें।",
     "success": {
-      "passkey": "Signed in with a passkey"
+      "passkey": "पासकी से साइन इन हो गया"
     }
   },
   "logs": {
-    "order_oldest": "Oldest first",
-    "order_newest": "Newest first",
-    "order_tip_newest": "Oldest first: new lines arrive at the bottom. Click for newest first.",
-    "order_tip_oldest": "Newest first: new lines arrive at the top. Click for oldest first.",
+    "order_oldest": "सबसे पुराने पहले",
+    "order_newest": "सबसे नए पहले",
+    "order_tip_newest": "सबसे पुराने पहले: नई पंक्तियाँ नीचे आती हैं। सबसे नए पहले के लिए क्लिक करें।",
+    "order_tip_oldest": "सबसे नए पहले: नई पंक्तियाँ ऊपर आती हैं। सबसे पुराने पहले के लिए क्लिक करें।",
     "annotation_error": "त्रुटि",
     "annotation_warning": "चेतावनी",
     "filter_levels": "स्तर",
@@ -1777,7 +1788,7 @@
     "flash": {
       "no_such_file": "ऐसी कोई फ़ाइल नहीं",
       "invalid_file_path": "फ़ाइल पथ अमान्य है",
-      "admin_only": "The logs are restricted to administrators"
+      "admin_only": "लॉग केवल प्रशासकों के लिए हैं"
     },
     "all_sources": "सभी स्रोत (लाइव)",
     "collapse": "समेटें",
@@ -1791,7 +1802,7 @@
     "resume": "जारी रखें",
     "tailing_sources": "अनुसरण · {{count}} स्रोत",
     "taller": "और ऊँचा",
-    "live_trimmed_notice": "{{count}} older lines dropped; showing the latest {{limit}} lines. Select a file to view or download older logs."
+    "live_trimmed_notice": "{{count}} पुरानी पंक्तियाँ हटा दी गईं; नवीनतम {{limit}} पंक्तियाँ दिखाई जा रही हैं। पुराने लॉग देखने या डाउनलोड करने के लिए कोई फ़ाइल चुनें।"
   },
   "modal": {
     "body": {
@@ -1923,7 +1934,7 @@
     }
   },
   "navigation": {
-    "plugin_usage": "Plugins usage",
+    "plugin_usage": "प्लगइन का उपयोग",
     "about": "बारे में",
     "bans": "प्रतिबंध",
     "cache": "कैश",
@@ -2008,31 +2019,31 @@
         "no_content_title": "अभी दिखाने के लिए कुछ नहीं",
         "global_settings": "ग्लोबल सेटिंग्स",
         "deactivated_heading": "यह प्लगइन कहीं इस्तेमाल नहीं हो रहा है",
-        "top_ips": "Addresses appear here once requests from them are blocked.",
-        "top_countries": "Countries appear here once requests from them are blocked.",
-        "top_urls": "Paths appear here once requests to them are blocked."
+        "top_ips": "इन पतों से आने वाले अनुरोध अवरुद्ध होते ही वे यहाँ दिखाई देंगे।",
+        "top_countries": "इन देशों से आने वाले अनुरोध अवरुद्ध होते ही वे यहाँ दिखाई देंगे।",
+        "top_urls": "इन पथों के अनुरोध अवरुद्ध होते ही वे यहाँ दिखाई देंगे।"
       },
       "column": {
-        "code": "Code",
-        "count": "Count",
+        "code": "कोड",
+        "count": "संख्या",
         "ip": "IP",
         "url": "URL",
         "uri": "URI",
         "id": "ID",
-        "date": "Date",
-        "country": "Country",
-        "server_name": "Server name",
-        "method": "Method",
-        "status": "Status",
-        "security_mode": "Security mode",
-        "ban_scope": "Ban scope",
-        "ban_time": "Ban time",
-        "threshold": "Threshold",
-        "count_time": "Count time",
-        "username": "Username",
-        "success": "Success",
-        "reason": "Reason",
-        "port": "Port"
+        "date": "दिनांक",
+        "country": "देश",
+        "server_name": "सर्वर नाम",
+        "method": "विधि",
+        "status": "स्थिति",
+        "security_mode": "सुरक्षा मोड",
+        "ban_scope": "प्रतिबंध का दायरा",
+        "ban_time": "प्रतिबंध अवधि",
+        "threshold": "सीमा",
+        "count_time": "गणना अवधि",
+        "username": "उपयोगकर्ता नाम",
+        "success": "सफलता",
+        "reason": "कारण",
+        "port": "पोर्ट"
       }
     },
     "type": {
@@ -2045,12 +2056,12 @@
   },
   "plugins": {
     "upload": {
-      "menu": "Upload",
-      "menu_label": "Upload plugins",
-      "from_file": "From a file",
-      "from_url": "From a URL",
-      "url_unavailable": "Not available yet: installing from a URL needs a server-side download with safety checks.",
-      "browse_marketplace": "Browse marketplace"
+      "menu": "अपलोड",
+      "menu_label": "प्लगइन अपलोड करें",
+      "from_file": "फ़ाइल से",
+      "from_url": "URL से",
+      "url_unavailable": "अभी उपलब्ध नहीं: URL से इंस्टॉल करने के लिए सुरक्षा जाँच के साथ सर्वर-साइड डाउनलोड ज़रूरी है।",
+      "browse_marketplace": "मार्केटप्लेस देखें"
     },
     "flash": {
       "invalid_archive": "फ़ाइल एक वैध प्लगइन संग्रह (.zip, .tar.gz या .tar.xz) नहीं है।",
@@ -2162,7 +2173,7 @@
       "core": "CORE प्लगइन",
       "pro": "PRO प्लगइन",
       "community": "समुदाय प्लगइन",
-      "external": "External plugin"
+      "external": "बाहरी प्लगइन"
     },
     "card": {
       "configure": "{{name}} कॉन्फ़िगर करें",
@@ -2240,27 +2251,27 @@
   },
   "profile": {
     "pref": {
-      "theme": "Theme",
-      "theme_help": "Light, dark, or as the system is set.",
-      "editor": "Code editors and logs",
-      "editor_help": "Custom configs, raw configuration, other editors and log viewers. Auto follows the theme.",
-      "auto": "Auto",
-      "language": "Language",
-      "language_help": "Language of the interface.",
-      "countries": "Countries",
-      "countries_help": "How a country shows in tables, maps and lists, for example:",
-      "countries_code": "Code",
-      "countries_flag": "Flag",
-      "saved": "Preference saved.",
-      "not_saved": "This could not be saved."
+      "theme": "थीम",
+      "theme_help": "हल्का, गहरा, या जैसा सिस्टम में सेट हो।",
+      "editor": "कोड एडिटर और लॉग",
+      "editor_help": "कस्टम कॉन्फ़िग, रॉ कॉन्फ़िगरेशन, अन्य एडिटर और लॉग व्यूअर। ऑटो थीम का अनुसरण करता है।",
+      "auto": "ऑटो",
+      "language": "भाषा",
+      "language_help": "इंटरफ़ेस की भाषा।",
+      "countries": "देश",
+      "countries_help": "तालिकाओं, मानचित्रों और सूचियों में देश कैसे दिखे, उदाहरण के लिए:",
+      "countries_code": "कोड",
+      "countries_flag": "झंडा",
+      "saved": "प्राथमिकता सहेज ली गई।",
+      "not_saved": "यह सहेजा नहीं जा सका।"
     },
     "danger": {
-      "delete": "Delete account",
-      "owner_reason": "The owner account cannot be deleted: it carries the super-admin role. Transfer ownership first.",
-      "unavailable_reason": "Deleting your own account is not available yet. Ask an owner to remove it."
+      "delete": "खाता हटाएँ",
+      "owner_reason": "स्वामी का खाता नहीं हटाया जा सकता: उसके पास सुपर-एडमिन की भूमिका है। पहले स्वामित्व हस्तांतरित करें।",
+      "unavailable_reason": "अपना खाता खुद हटाना अभी उपलब्ध नहीं है। किसी स्वामी से उसे हटाने को कहें।"
     },
     "recovery": {
-      "hidden_code": "Recovery code, hidden"
+      "hidden_code": "रिकवरी कोड, छिपा हुआ"
     },
     "2fa": {
       "disable_title": "2FA अक्षम करें",
@@ -2276,8 +2287,8 @@
     "card": {
       "coming_soon": "जल्द आ रहा है",
       "title": {
-        "preferences": "Preferences",
-        "danger_zone": "Danger zone",
+        "preferences": "प्राथमिकताएँ",
+        "danger_zone": "जोखिम क्षेत्र",
         "2fa": "दो-कारक प्रमाणीकरण (2FA)",
         "change_password": "पासवर्ड बदलें",
         "change_theme": "थीम बदलें",
@@ -2293,11 +2304,11 @@
     },
     "modal": {
       "body": {
-        "revoke_session_confirm": "This device is signed out right away and unsaved changes on it are lost. Enter your password to confirm.",
+        "revoke_session_confirm": "यह डिवाइस तुरंत साइन आउट हो जाता है और उस पर बिना सहेजे बदलाव खो जाते हैं। पुष्टि के लिए अपना पासवर्ड दर्ज करें।",
         "wipe_sessions_confirm": "यह आपके खाते पर सभी सक्रिय सत्रों को तुरंत लॉग आउट कर देता है। पुष्टि करने के लिए अपना पासवर्ड दर्ज करें।"
       },
       "title": {
-        "revoke_session": "Revoke session?",
+        "revoke_session": "सत्र निरस्त करें?",
         "wipe_sessions": "अन्य सत्रों को साफ़ करें?"
       }
     },
@@ -2310,9 +2321,9 @@
       "unsupported": "यह ब्राउज़र पासकी का समर्थन नहीं करता।"
     },
     "session": {
-      "actions": "Actions",
-      "revoke": "Revoke",
-      "revoke_button": "Revoke session",
+      "actions": "कार्रवाइयाँ",
+      "revoke": "निरस्त करें",
+      "revoke_button": "सत्र निरस्त करें",
       "browser": "ब्राउज़र",
       "creation_date": "निर्माण तिथि",
       "current_session": "वर्तमान सत्र",
@@ -2330,13 +2341,13 @@
       "profile": "प्रोफ़ाइल",
       "security": "सुरक्षा",
       "sessions": "सत्र",
-      "section": "Section"
+      "section": "अनुभाग"
     },
     "flash": {
-      "missing_parameters_profile_revoke_session": "Missing parameters on /profile/revoke-session.",
-      "session_not_found": "That session does not exist or is the one you are using.",
-      "couldn_t_revoke_session": "Couldn't revoke the session: {{err}}",
-      "session_has_successfully_revoked": "The session has been successfully revoked.",
+      "missing_parameters_profile_revoke_session": "/profile/revoke-session पर पैरामीटर गायब हैं।",
+      "session_not_found": "यह सत्र मौजूद नहीं है या वही है जिसका आप उपयोग कर रहे हैं।",
+      "couldn_t_revoke_session": "सत्र निरस्त नहीं किया जा सका: {{err}}",
+      "session_has_successfully_revoked": "सत्र सफलतापूर्वक निरस्त कर दिया गया।",
       "passkey_has_successfully_deleted": "पासकी सफलतापूर्वक हटा दी गई है।",
       "couldn_t_delete_passkey": "पासकी हटाई नहीं जा सकी: {{message}}",
       "current_password_incorrect": "वर्तमान पासवर्ड गलत है।",
@@ -2378,22 +2389,22 @@
       "missing_current_password_parameter_profile_totp_3": "/profile/totp-enable पर current password पैरामीटर अनुपस्थित है।",
       "missing_current_password_parameter_profile_totp_2": "/profile/totp-disable पर current password पैरामीटर अनुपस्थित है।",
       "missing_current_password_parameter_profile_totp": "/profile/totp-refresh पर current password पैरामीटर अनुपस्थित है।",
-      "email_updated": "Your email address has been saved."
+      "email_updated": "आपका ईमेल पता सहेज लिया गया है।"
     },
     "title": "आपकी प्रोफ़ाइल",
     "password": {
-      "strength_line_too_short": "Strength: Too short",
-      "strength_line_weak": "Strength: Weak",
-      "strength_line_fair": "Strength: Fair",
-      "strength_line_good": "Strength: Good",
-      "strength_line_strong": "Strength: Strong"
+      "strength_line_too_short": "मजबूती: बहुत छोटा",
+      "strength_line_weak": "मजबूती: कमज़ोर",
+      "strength_line_fair": "मजबूती: ठीक-ठाक",
+      "strength_line_good": "मजबूती: अच्छा",
+      "strength_line_strong": "मजबूती: मजबूत"
     }
   },
   "range_picker": {
-    "1h": "1 h",
-    "24h": "24 h",
-    "30d": "30 d",
-    "7d": "7 d",
+    "1h": "1 घंटा",
+    "24h": "24 घंटे",
+    "30d": "30 दिन",
+    "7d": "7 दिन",
     "aria_label": "समय सीमा",
     "custom": "कस्टम"
   },
@@ -2411,14 +2422,14 @@
     "card": {
       "attack_families": {
         "title": "हमले के परिवार",
-        "sub": "Share of top rule fires"
+        "sub": "शीर्ष नियमों के सक्रिय होने का अनुपात"
       },
       "recent": {
         "title": "नवीनतम घटनाएँ"
       },
       "top_asn": {
         "title": "शीर्ष ASN",
-        "sub": "Share of blocked requests"
+        "sub": "अवरुद्ध अनुरोधों का अनुपात"
       },
       "top_offenders": {
         "title": "शीर्ष हमलावर"
@@ -2427,17 +2438,17 @@
         "title": "सबसे अधिक ट्रिगर हुए ModSecurity नियम"
       },
       "rules_share": {
-        "title": "Rules share",
-        "sub": "Share of ModSecurity rule fires"
+        "title": "नियमों का अनुपात",
+        "sub": "ModSecurity नियमों के सक्रिय होने का अनुपात"
       }
     },
     "chart": {
       "timeseries": {
         "series": "अवरुद्ध",
-        "title": "Incidents over time"
+        "title": "समय के साथ घटनाएँ"
       },
       "incidents": {
-        "sub": "Blocked requests per hour"
+        "sub": "प्रति घंटा अवरुद्ध अनुरोध"
       }
     },
     "security_incident": "सुरक्षा घटना",
@@ -2457,10 +2468,10 @@
       "ip": "IP",
       "rule": "नियम",
       "top_rule": "शीर्ष नियम",
-      "top_reason": "Top reason",
-      "last_seen": "Last seen",
-      "category": "Category",
-      "family": "Family"
+      "top_reason": "सबसे बड़ा कारण",
+      "last_seen": "अंतिम बार देखा गया",
+      "category": "श्रेणी",
+      "family": "परिवार"
     },
     "tile": {
       "asns": "शीर्ष ASN",
@@ -2498,25 +2509,25 @@
     "bad_behavior_stored_events": "संग्रहीत ईवेंट",
     "bad_behavior_evidence_missing": "प्रतिबंध के साक्ष्य अब उपलब्ध नहीं हैं।",
     "empty": {
-      "chart": "Nothing blocked in this period",
-      "incidents": "No incident in this period",
-      "asns": "No offender ASN in this period",
-      "rules": "No rule fired in this period",
-      "families": "No known attack family in this period"
+      "chart": "इस अवधि में कुछ भी अवरुद्ध नहीं हुआ",
+      "incidents": "इस अवधि में कोई घटना नहीं",
+      "asns": "इस अवधि में कोई आपत्तिजनक ASN नहीं",
+      "rules": "इस अवधि में कोई नियम सक्रिय नहीं हुआ",
+      "families": "इस अवधि में कोई ज्ञात हमला परिवार नहीं"
     },
     "family": {
-      "xss": "Cross-site scripting (XSS)",
-      "lfi": "Path traversal / LFI",
-      "rfi": "Remote file inclusion",
-      "php": "PHP injection",
-      "generic": "Generic application attack",
-      "java": "Java attack",
-      "session": "Session fixation",
-      "scanner": "Scanner detection",
-      "protocol": "HTTP protocol violation",
-      "method": "Method enforcement",
-      "leakage": "Data leakage",
-      "anomaly": "Anomaly score"
+      "xss": "क्रॉस-साइट स्क्रिप्टिंग (XSS)",
+      "lfi": "पाथ ट्रैवर्सल / LFI",
+      "rfi": "रिमोट फ़ाइल इन्क्लूज़न",
+      "php": "PHP इंजेक्शन",
+      "generic": "सामान्य एप्लिकेशन हमला",
+      "java": "Java हमला",
+      "session": "सेशन फ़िक्सेशन",
+      "scanner": "स्कैनर की पहचान",
+      "protocol": "HTTP प्रोटोकॉल उल्लंघन",
+      "method": "मेथड प्रवर्तन",
+      "leakage": "डेटा रिसाव",
+      "anomaly": "विसंगति स्कोर"
     }
   },
   "scope": {
@@ -2592,11 +2603,13 @@
   },
   "services": {
     "link": {
-      "open_upstream": "Open upstream · {{name}}",
-      "open_certificate": "Open certificate · {{name}}"
+      "open_upstream": "अपस्ट्रीम खोलें · {{name}}",
+      "open_certificate": "प्रमाणपत्र खोलें · {{name}}"
     },
     "draft": "ड्राफ्ट सेवाएं",
     "flash": {
+      "original_name_missing": "सेवा सहेजी नहीं गई क्योंकि उसका मूल नाम उपलब्ध नहीं कराया गया था।",
+      "service_prefix_conflict": "सेवा ID {{name}} और {{other}} एक ही सेटिंग प्रीफ़िक्स साझा करते हैं",
       "resource_attach_failed": "जोड़ा नहीं जा सका: {{error}}",
       "resource_attach_refused": "जोड़ा नहीं जा सकता: {{error}}",
       "resource_attached": "संसाधन को {{service}} से जोड़ दिया गया।",
@@ -2669,197 +2682,196 @@
       "configuration_created_with_refusals": "सेवा {{service}} के लिए कॉन्फ़िगरेशन बनाया गया, लेकिन {{refused_count}} मान अस्वीकार कर दिए गए।",
       "configuration_saved_with_refusals": "सेवा {{service}} के लिए कॉन्फ़िगरेशन सहेजा गया, लेकिन {{refused_count}} मान अस्वीकार कर दिए गए।",
       "default_server_type_refused": "SERVER_TYPE आरक्षित सेवा {{default_server_id}} पर सेट नहीं किया जा सकता: इसका अपना कोई सर्वर ब्लॉक नहीं है जिसे बदला जा सके। इसका HTTP भाग स्वयं डिफ़ॉल्ट सर्वर ब्लॉक है, और इसका स्ट्रीम भाग DEFAULT_SERVER_STREAM_PORTS सेटिंग है।",
-      "raw_repeated_settings": "Nothing was saved: these settings are set more than once with different values: {{settings}}. Keep one line for each.",
-      "export_redacted_cannot_be_imported": "The export contains redacted settings and cannot be imported."
+      "raw_repeated_settings": "कुछ भी सहेजा नहीं गया: ये सेटिंग अलग-अलग मानों के साथ एक से अधिक बार सेट हैं: {{settings}}। प्रत्येक के लिए एक पंक्ति रखें।",
+      "export_redacted_cannot_be_imported": "एक्सपोर्ट में छिपाई गई सेटिंग्स हैं और इसे इम्पोर्ट नहीं किया जा सकता।"
     },
     "online": "ऑनलाइन",
     "subtitle": "BunkerWeb द्वारा संरक्षित मल्टीसाइट सेवाओं का प्रबंधन करें: उन्हें बनाएं, संपादित करें, ड्राफ्ट में बदलें, या हटाएं।",
     "total": "कुल सेवाएं",
     "with_configs": "कस्टम कॉन्फ़िगरेशन के साथ",
     "new": {
-      "title": "New service",
-      "lead": "Name the service and pick the template it starts from.",
-      "name_hint": "One or more domains, separated by spaces. The first one names the service.",
-      "core_templates": "BunkerWeb templates",
-      "installed_templates": "Installed templates",
+      "title": "नई सेवा",
+      "lead": "सेवा का नाम रखें और वह टेम्पलेट चुनें जिससे वह शुरू होगी।",
+      "name_hint": "एक या अधिक डोमेन, रिक्त स्थान से अलग किए हुए। पहला डोमेन सेवा का नाम बनता है।",
+      "core_templates": "BunkerWeb टेम्पलेट",
+      "installed_templates": "इंस्टॉल किए गए टेम्पलेट",
       "template_desc": {
-        "none": "Default values and global settings only.",
-        "low": "Basic security level that provides essential settings for web application protection.",
-        "medium": "Balanced security level that offers a mix of security features and performance optimizations.",
-        "high": "Advanced security level with focus on robust security measures and comprehensive protection.",
-        "api": "Basic settings when using BunkerWeb's API."
+        "none": "केवल डिफ़ॉल्ट मान और वैश्विक सेटिंग।",
+        "low": "बुनियादी सुरक्षा स्तर जो वेब एप्लिकेशन की सुरक्षा के लिए आवश्यक सेटिंग प्रदान करता है।",
+        "medium": "संतुलित सुरक्षा स्तर जो सुरक्षा सुविधाओं और प्रदर्शन अनुकूलन का मिश्रण प्रदान करता है।",
+        "high": "उन्नत सुरक्षा स्तर जिसका ध्यान मजबूत सुरक्षा उपायों और व्यापक सुरक्षा पर है।",
+        "api": "BunkerWeb के API का उपयोग करते समय बुनियादी सेटिंग।"
       },
-      "customize": "Customize the template now",
-      "customize_desc": "Opens the service configuration right after creation, to adjust its settings before it goes online.",
-      "draft_note": "The service is created as a draft: it receives no traffic until you put it online.",
-      "error_empty": "Enter the domain the service answers to.",
-      "error_invalid": "{{name}} is not a valid server name, for example app.example.com.",
-      "error_taken": "{{name}} is already a service. Pick another name."
+      "customize_desc": "बनाने के तुरंत बाद सेवा का कॉन्फ़िगरेशन खोलता है, ताकि ऑनलाइन होने से पहले उसकी सेटिंग समायोजित की जा सकें।",
+      "draft_note": "सेवा ड्राफ़्ट के रूप में बनती है: जब तक आप उसे ऑनलाइन नहीं करते, उसे कोई ट्रैफ़िक नहीं मिलता।",
+      "error_empty": "वह डोमेन दर्ज करें जिस पर सेवा उत्तर देती है।",
+      "error_invalid": "{{name}} मान्य सर्वर नाम नहीं है, उदाहरण के लिए app.example.com।",
+      "error_taken": "{{name}} पहले से एक सेवा है। कोई दूसरा नाम चुनें।"
     },
     "wizard": {
-      "lead": "Create a service in four steps. It starts as a draft: it receives no traffic until you put it online.",
-      "steps_label": "New service steps",
-      "step_needs_attention": "needs attention",
-      "step_of": "Step {{current}} of {{total}}: {{name}}",
-      "list_unavailable": "This list could not be loaded. Create the service now and attach it from its page.",
+      "lead": "चार चरणों में सेवा बनाएँ। यह ड्राफ़्ट के रूप में शुरू होती है: जब तक आप इसे ऑनलाइन नहीं करते, इसे कोई ट्रैफ़िक नहीं मिलता।",
+      "steps_label": "नई सेवा के चरण",
+      "step_needs_attention": "ध्यान देने की ज़रूरत है",
+      "step_of": "चरण {{current}} / {{total}}: {{name}}",
+      "list_unavailable": "यह सूची लोड नहीं हो सकी। सेवा अभी बनाएँ और उसके पृष्ठ से जोड़ें।",
       "step": {
-        "service": "Service",
-        "templates": "Templates",
-        "certificate": "Certificate",
-        "review": "Review"
+        "service": "सेवा",
+        "templates": "टेम्पलेट",
+        "certificate": "प्रमाणपत्र",
+        "review": "समीक्षा"
       },
       "sub": {
-        "service": "Name and destination",
-        "templates": "No template",
-        "certificate": "Certificate",
-        "review": "Check and create",
-        "layer_one": "{{count}} layer",
-        "layer_other": "{{count}} layers"
+        "service": "नाम और गंतव्य",
+        "templates": "कोई टेम्पलेट नहीं",
+        "certificate": "प्रमाणपत्र",
+        "review": "जाँचें और बनाएँ",
+        "layer_one": "{{count}} परत",
+        "layer_other": "{{count}} परतें"
       },
       "service": {
-        "lead": "The domains the service answers to, then where its requests go."
+        "lead": "वे डोमेन जिन पर सेवा जवाब देती है, फिर वह जगह जहाँ उसके अनुरोध जाते हैं।"
       },
       "upstream": {
-        "legend": "Upstream",
-        "help": "Requests are proxied to it, on /. Pick one that already exists, or none.",
-        "manage": "Manage upstreams",
-        "search": "Search upstreams",
-        "none": "No upstream",
-        "unused": "Not attached",
-        "servers_one": "{{count}} server",
-        "servers_other": "{{count}} servers",
-        "services_one": "{{count}} service",
-        "services_other": "{{count}} services"
+        "legend": "अपस्ट्रीम",
+        "help": "अनुरोध प्रॉक्सी होकर / पर इस तक पहुँचते हैं। पहले से मौजूद कोई एक चुनें, या कोई नहीं।",
+        "manage": "अपस्ट्रीम प्रबंधित करें",
+        "search": "अपस्ट्रीम खोजें",
+        "none": "कोई अपस्ट्रीम नहीं",
+        "unused": "जुड़ा नहीं है",
+        "servers_one": "{{count}} सर्वर",
+        "servers_other": "{{count}} सर्वर",
+        "services_one": "{{count}} सेवा",
+        "services_other": "{{count}} सेवाएँ"
       },
       "redirect": {
-        "legend": "Redirects",
-        "help": "Each redirect sends a path to another URL. With an upstream, the other paths still reach it.",
-        "manage": "Manage redirects",
-        "search": "Search redirects",
-        "empty": "No redirect exists yet."
+        "legend": "रीडायरेक्ट",
+        "help": "हर रीडायरेक्ट एक पथ को दूसरे URL पर भेजता है। अपस्ट्रीम होने पर बाकी पथ फिर भी उस तक पहुँचते हैं।",
+        "manage": "रीडायरेक्ट प्रबंधित करें",
+        "search": "रीडायरेक्ट खोजें",
+        "empty": "अभी कोई रीडायरेक्ट मौजूद नहीं है।"
       },
       "templates": {
-        "lead": "Templates are layers of settings. They apply in list order: a later layer overrides an earlier one, and the service's own values win over every layer. Nothing is applied that is not in this list.",
-        "layers_label": "Template layers, in the order they apply",
-        "base": "Plugin defaults and global settings, first",
-        "own": "The service's own values, last: they win over every layer",
-        "empty": "No template: the service starts from the global settings.",
-        "add": "Add a layer",
-        "add_one": "Add",
-        "add_named": "Add {{name}}",
-        "suggest": "Not sure where to start?",
-        "use_one": "Use {{name}}",
-        "search": "Search templates",
-        "available_label": "Templates you can add",
-        "none_available": "Every template is already a layer.",
-        "settings_one": "{{count}} setting",
-        "settings_other": "{{count}} settings",
-        "steps_one": "{{count}} step",
-        "steps_other": "{{count}} steps",
-        "up": "Move {{name}} up (applied earlier)",
-        "down": "Move {{name}} down (applied later)",
-        "remove": "Remove {{name}}",
-        "wins": "Applied last",
-        "wins_title": "Applied last: it wins where layers set the same setting.",
-        "added": "{{name}} added as layer {{position}}",
-        "removed": "{{name}} removed",
-        "moved": "{{name}} moved to position {{position}}"
+        "lead": "टेम्पलेट सेटिंग्स की परतें हैं। ये सूची के क्रम में लागू होते हैं: बाद की परत पहले वाली को ओवरराइड करती है, और सेवा के अपने मान हर परत पर भारी पड़ते हैं। जो इस सूची में नहीं है वह लागू नहीं होता।",
+        "layers_label": "टेम्पलेट की परतें, उसी क्रम में जिसमें वे लागू होती हैं",
+        "base": "प्लगइन के डिफ़ॉल्ट मान और ग्लोबल सेटिंग्स, सबसे पहले",
+        "own": "सेवा के अपने मान, सबसे अंत में: ये हर परत पर भारी पड़ते हैं",
+        "empty": "कोई टेम्पलेट नहीं: सेवा ग्लोबल सेटिंग्स से शुरू होती है।",
+        "add": "परत जोड़ें",
+        "add_one": "जोड़ें",
+        "add_named": "{{name}} जोड़ें",
+        "suggest": "पक्का नहीं कि कहाँ से शुरू करें?",
+        "use_one": "{{name}} इस्तेमाल करें",
+        "search": "टेम्पलेट खोजें",
+        "available_label": "जो टेम्पलेट आप जोड़ सकते हैं",
+        "none_available": "हर टेम्पलेट पहले से एक परत है।",
+        "settings_one": "{{count}} सेटिंग",
+        "settings_other": "{{count}} सेटिंग्स",
+        "steps_one": "{{count}} चरण",
+        "steps_other": "{{count}} चरण",
+        "up": "{{name}} को ऊपर ले जाएँ (पहले लागू हो)",
+        "down": "{{name}} को नीचे ले जाएँ (बाद में लागू हो)",
+        "remove": "{{name}} हटाएँ",
+        "wins": "सबसे अंत में लागू",
+        "wins_title": "सबसे अंत में लागू: जहाँ परतें एक ही सेटिंग सेट करती हैं वहाँ यही भारी पड़ती है।",
+        "added": "{{name}} परत {{position}} के रूप में जुड़ गया",
+        "removed": "{{name}} हटा दिया गया",
+        "moved": "{{name}} स्थान {{position}} पर चला गया"
       },
       "cert": {
-        "lead": "Choose the certificate this service serves. Attaching one shares it, nothing is copied. Change or detach it later in the Attachments tab of the service.",
-        "choice": "Certificate choice",
-        "existing": "Existing",
-        "auto": "Automatic",
-        "custom": "Upload",
-        "none": "None",
-        "existing_desc": "Attach a certificate that is already in Certificates, a wildcard for example. It stays shared with the services already using it.",
-        "auto_desc": "A certificate for the server names, issued and renewed automatically by the Let's Encrypt plugin.",
-        "custom_desc": "Paste or choose your PEM certificate and its private key. It is saved in Certificates and attached to this service.",
-        "none_desc": "The service answers over HTTP only until you attach a certificate.",
-        "pick": "Certificate",
-        "pick_placeholder": "Choose a certificate…",
-        "none_exist": "No certificate exists yet. Upload one, or choose the automatic certificate.",
-        "expires": "expires {{date}}",
+        "lead": "वह प्रमाणपत्र चुनें जो यह सेवा प्रस्तुत करे। उसे जोड़ने से वह साझा हो जाता है, कुछ कॉपी नहीं होता। उसे बाद में सेवा के «संलग्नक» टैब में बदलें या हटाएँ।",
+        "choice": "प्रमाणपत्र का चयन",
+        "existing": "मौजूदा",
+        "auto": "स्वचालित",
+        "custom": "अपलोड",
+        "none": "कोई नहीं",
+        "existing_desc": "ऐसा प्रमाणपत्र जोड़ें जो पहले से प्रमाणपत्र में मौजूद है, जैसे वाइल्डकार्ड। वह उन सेवाओं के साथ साझा रहता है जो उसे पहले से इस्तेमाल करती हैं।",
+        "auto_desc": "सर्वर नामों के लिए प्रमाणपत्र, जिसे Let's Encrypt प्लगइन अपने-आप जारी और नवीनीकृत करता है।",
+        "custom_desc": "अपना PEM प्रमाणपत्र और उसकी निजी कुंजी पेस्ट करें या चुनें। वह प्रमाणपत्र में सहेजा जाता है और इस सेवा से जुड़ जाता है।",
+        "none_desc": "जब तक आप प्रमाणपत्र नहीं जोड़ते, सेवा केवल HTTP पर जवाब देती है।",
+        "pick": "प्रमाणपत्र",
+        "pick_placeholder": "प्रमाणपत्र चुनें…",
+        "none_exist": "अभी कोई प्रमाणपत्र नहीं है। एक अपलोड करें, या स्वचालित प्रमाणपत्र चुनें।",
+        "expires": "{{date}} को समाप्त",
         "status": {
-          "valid": "Valid",
-          "expiring_soon": "Expiring soon",
-          "expired": "Expired",
-          "revoked": "Revoked",
-          "not_yet_valid": "Not yet valid"
+          "valid": "मान्य",
+          "expiring_soon": "जल्द समाप्त हो रहा है",
+          "expired": "समाप्त",
+          "revoked": "रद्द",
+          "not_yet_valid": "अभी मान्य नहीं"
         },
-        "suggest": "{{name}} covers {{names}}.",
-        "suggest_use": "Attach this one",
-        "covers_all": "Covers every server name of this service.",
-        "covers_none": "This certificate covers none of the server names.",
-        "covers_some": "Not covered: {{names}}. Clients get a certificate error for them.",
-        "ca": "Certificate authority",
-        "staging": "Use the Let's Encrypt staging environment",
-        "staging_desc": "Untrusted test certificates with higher rate limits, for a service you are still setting up.",
-        "auto_note": "Requested for {{names}} on the first request after the service is put online.",
-        "the_names": "the server names",
-        "name": "Certificate name",
-        "name_hint": "How it appears in Certificates.",
-        "pem": "PEM certificate or chain",
-        "pem_hint": "Include the intermediate certificates after the certificate.",
-        "key": "PEM private key",
-        "key_hint": "Must match the certificate. Encrypted keys are not supported.",
-        "file": "Choose a file",
-        "err_pick": "Pick a certificate.",
-        "err_name": "Name the certificate.",
-        "err_pem": "Paste a PEM certificate.",
-        "err_key": "Paste a PEM private key.",
+        "suggest": "{{name}} {{names}} को कवर करता है।",
+        "suggest_use": "इसे जोड़ें",
+        "covers_all": "इस सेवा के सभी सर्वर नामों को कवर करता है।",
+        "covers_none": "यह प्रमाणपत्र किसी भी सर्वर नाम को कवर नहीं करता।",
+        "covers_some": "कवर नहीं हुए: {{names}}। क्लाइंट को इनके लिए प्रमाणपत्र त्रुटि मिलेगी।",
+        "ca": "प्रमाणपत्र प्राधिकरण",
+        "staging": "Let's Encrypt के स्टेजिंग परिवेश का उपयोग करें",
+        "staging_desc": "अविश्वसनीय परीक्षण प्रमाणपत्र, ऊँची दर-सीमा के साथ, उस सेवा के लिए जिसे आप अभी सेट कर रहे हैं।",
+        "auto_note": "सेवा ऑनलाइन होने के बाद पहले अनुरोध पर {{names}} के लिए माँगा जाता है।",
+        "the_names": "सर्वर नाम",
+        "name": "प्रमाणपत्र का नाम",
+        "name_hint": "यह प्रमाणपत्र में कैसे दिखता है।",
+        "pem": "PEM प्रमाणपत्र या चेन",
+        "pem_hint": "प्रमाणपत्र के बाद इंटरमीडिएट प्रमाणपत्र शामिल करें।",
+        "key": "PEM निजी कुंजी",
+        "key_hint": "प्रमाणपत्र से मेल खानी चाहिए। एन्क्रिप्ट की गई कुंजियाँ समर्थित नहीं हैं।",
+        "file": "फ़ाइल चुनें",
+        "err_pick": "प्रमाणपत्र चुनें।",
+        "err_name": "प्रमाणपत्र को नाम दें।",
+        "err_pem": "PEM प्रमाणपत्र पेस्ट करें।",
+        "err_key": "PEM निजी कुंजी पेस्ट करें।",
         "ca_letsencrypt": "Let's Encrypt",
         "ca_zerossl": "ZeroSSL"
       },
       "review": {
-        "lead": "Check the service, then create it.",
-        "edit": "Edit",
-        "edit_named": "Edit: {{name}}",
-        "names": "Server names",
-        "destination": "Destination",
-        "none": "None",
-        "layers": "Template layers, in the order they apply",
-        "cert_existing": "Attach {{name}}",
-        "cert_auto": "{{authority}}, requested once online",
-        "cert_auto_staging": "{{authority}} (staging), requested once online",
-        "cert_custom": "Upload {{name}}",
-        "cert_none": "None: HTTP only until a certificate is attached",
-        "state": "State",
-        "state_draft": "No traffic until you put it online",
-        "opens_easy": "Once created, the draft opens in Easy mode on the steps of the templates you picked.",
-        "opens_compose": "Once created, the draft opens in Compose."
+        "lead": "सेवा जाँचें, फिर उसे बनाएँ।",
+        "edit": "संपादित करें",
+        "edit_named": "संपादित करें: {{name}}",
+        "names": "सर्वर नाम",
+        "destination": "गंतव्य",
+        "none": "कोई नहीं",
+        "layers": "टेम्पलेट की परतें, उसी क्रम में जिसमें वे लागू होती हैं",
+        "cert_existing": "{{name}} जोड़ें",
+        "cert_auto": "{{authority}}, ऑनलाइन होने पर माँगा जाएगा",
+        "cert_auto_staging": "{{authority}} (स्टेजिंग), ऑनलाइन होने पर माँगा जाएगा",
+        "cert_custom": "{{name}} अपलोड करें",
+        "cert_none": "कोई नहीं: प्रमाणपत्र जुड़ने तक केवल HTTP",
+        "state": "स्थिति",
+        "state_draft": "ऑनलाइन करने तक कोई ट्रैफ़िक नहीं",
+        "opens_easy": "बनने के बाद ड्राफ़्ट आसान मोड में आपके चुने टेम्पलेट के चरणों पर खुलता है।",
+        "opens_compose": "बनने के बाद ड्राफ़्ट «लिखें» में खुलता है।"
       },
       "actions": {
-        "create": "Create draft",
-        "creating": "Creating…"
+        "create": "ड्राफ़्ट बनाएँ",
+        "creating": "बनाया जा रहा है…"
       },
       "result": {
-        "stale": "The configuration changed while you were filling this page. Nothing was created. Check the page and create the service again.",
-        "unavailable": "The API did not answer. Nothing was created. Try again.",
-        "refused": "The service was not created: {{message}}",
-        "http": "The server answered {{code}}.",
-        "network": "The request did not complete, so it is not known whether the service was created. Check the services list before trying again.",
-        "partial_title": "{{name}} was created as a draft, but part of its setup is missing",
-        "partial_lead": "The draft exists and receives no traffic. Finish the setup from its page.",
+        "stale": "जब आप यह पृष्ठ भर रहे थे तब कॉन्फ़िगरेशन बदल गया। कुछ नहीं बना। पृष्ठ देखें और सेवा फिर से बनाएँ।",
+        "unavailable": "API ने जवाब नहीं दिया। कुछ नहीं बना। फिर कोशिश करें।",
+        "refused": "सेवा नहीं बनी: {{message}}",
+        "http": "सर्वर ने {{code}} से जवाब दिया।",
+        "network": "अनुरोध पूरा नहीं हुआ, इसलिए पता नहीं कि सेवा बनी या नहीं। दोबारा कोशिश करने से पहले सेवाओं की सूची देख लें।",
+        "partial_title": "{{name}} ड्राफ़्ट के रूप में बन गई, लेकिन उसके सेटअप का कुछ हिस्सा बाकी है",
+        "partial_lead": "ड्राफ़्ट मौजूद है और उसे कोई ट्रैफ़िक नहीं मिलता। उसके पृष्ठ से सेटअप पूरा करें।",
         "what": {
-          "service": "Create the draft {{target}}",
-          "upstream": "Attach the upstream {{target}}",
-          "redirect": "Attach the redirect {{target}}",
-          "certificate": "Attach the certificate {{target}}",
-          "templates": "Apply the template layers {{target}}"
+          "service": "ड्राफ़्ट {{target}} बनाएँ",
+          "upstream": "अपस्ट्रीम {{target}} जोड़ें",
+          "redirect": "रीडायरेक्ट {{target}} जोड़ें",
+          "certificate": "प्रमाणपत्र {{target}} जोड़ें",
+          "templates": "टेम्पलेट की परतें {{target}} लागू करें"
         },
         "state": {
-          "done": "done",
-          "failed": "failed",
-          "skipped": "not done"
+          "done": "हो गया",
+          "failed": "विफल",
+          "skipped": "नहीं हुआ"
         },
-        "finish_attachments": "Finish in the Attachments tab of the service.",
-        "finish_template": "Finish in the Template tab of the service.",
-        "open": "Open {{name}}",
-        "back": "Back to the services"
+        "finish_attachments": "सेवा के «संलग्नक» टैब में पूरा करें।",
+        "finish_template": "सेवा के «टेम्पलेट» टैब में पूरा करें।",
+        "open": "{{name}} खोलें",
+        "back": "सेवाओं पर वापस जाएँ"
       },
       "created": {
-        "text": "{{name}} was created as a draft. It receives no traffic until you put it online."
+        "text": "{{name}} ड्राफ़्ट के रूप में बन गई। जब तक आप इसे ऑनलाइन नहीं करते, इसे कोई ट्रैफ़िक नहीं मिलता।"
       }
     }
   },
@@ -3029,7 +3041,7 @@
         "description": "क्या ModSecurity बिल्कुल लोड है, और नियम मेल खाने पर यह क्या करता है।"
       },
       "crs": {
-        "title": "OWASP Core Rule Set",
+        "title": "OWASP कोर रूल सेट (Core Rule Set)",
         "description": "साझा नियम सेट जिसे BunkerWeb ModSecurity के ऊपर लोड करता है। संस्करण 4 वर्तमान है; संस्करण 3 उन सेवाओं के लिए रखा गया है जो अभी भी इसके नियम आईडी पर निर्भर हैं।"
       },
       "crs_plugins": {
@@ -3069,11 +3081,11 @@
     },
     "headers": {
       "csp": {
-        "title": "Content Security Policy",
+        "title": "कंटेंट सिक्योरिटी पॉलिसी (Content Security Policy)",
         "description": "Content-Security-Policy के रूप में भेजी गई नीति। गलत निर्देश साइट की अपनी स्क्रिप्ट को तोड़ सकता है बिना सर्वर-साइड पर कुछ दिखे, इसलिए पहले report-only उपयोग करना सुरक्षित क्रम है।"
       },
       "permissions": {
-        "title": "Permissions Policy",
+        "title": "परमिशन्स पॉलिसी (Permissions Policy)",
         "description": "यह साइट किन ब्राउज़र फ़ीचर का उपयोग कर सकती है, feature=(allowlist) क्लॉज़ की कॉमा-सेपरेटेड सूची के रूप में। () पर छोड़ी गई प्रविष्टि उस API को सभी के लिए अक्षम कर देती है, आपके अपने पेज सहित।"
       },
       "transport": {
@@ -3154,7 +3166,7 @@
       "title": "प्रो में अपग्रेड करें",
       "activate_title": "लाइसेंस सक्रिय करें",
       "activation_note": "सेटअप पूरा करने पर लाइसेंस सक्रिय हो जाता है।",
-      "no_license_yet": "Don't have a license yet?"
+      "no_license_yet": "अभी तक लाइसेंस नहीं है?"
     },
     "step4": {
       "label": {
@@ -3188,8 +3200,8 @@
       "admin_email_too_long_must_less": "व्यवस्थापक ईमेल बहुत लंबा है। इसे 256 वर्णों से कम होना चाहिए।",
       "admin_username_too_long_must_less": "व्यवस्थापक उपयोगकर्ता नाम बहुत लंबा है। इसे 256 वर्णों से कम होना चाहिए।",
       "missing_either_one_following_parameters": "निम्नलिखित में से कोई एक पैरामीटर अनुपस्थित है: {{value}}।",
-      "admin_email_invalid": "The admin email is not a valid email address.",
-      "license_key_invalid": "The PRO license key is not valid."
+      "admin_email_invalid": "व्यवस्थापक का ईमेल मान्य ईमेल पता नहीं है।",
+      "license_key_invalid": "PRO लाइसेंस कुंजी मान्य नहीं है।"
     },
     "stepper_label": "सेटअप चरण",
     "complete": "सेटअप पूरा करें",
@@ -3278,7 +3290,7 @@
     "deferred": "स्थगित",
     "deferred_tooltip": "डिलीवरी स्थगित: {{reason}}",
     "uploaded": "अपलोड किया गया",
-    "redirecting": "Redirecting…"
+    "redirecting": "रीडायरेक्ट हो रहा है…"
   },
   "step": {
     "next": "अगला",
@@ -3309,9 +3321,9 @@
         "title": "समुदाय"
       },
       "contact": {
-        "title": "Contact the team",
-        "help": "Questions about a PRO license, an order or a deployment: write to the Bunkerity team.",
-        "form": "Contact form"
+        "title": "टीम से संपर्क करें",
+        "help": "PRO लाइसेंस, ऑर्डर या तैनाती के बारे में प्रश्न: Bunkerity टीम को लिखें।",
+        "form": "संपर्क फ़ॉर्म"
       }
     },
     "subtitle": "डीबग लॉग डाउनलोड करें, अपने कॉन्फ़िगरेशन निकालें, और BunkerWeb टीम से सहायता प्राप्त करें।",
@@ -3333,7 +3345,7 @@
     "attach_title": "संलग्न करने के लिए निदान जानकारी",
     "attach_help": "सहायता अनुरोध के लिए निर्यात। इनमें लेखन अनुमति आवश्यक है और गोपनीय जानकारी छिपाई जाती है।",
     "button": {
-      "open_docs": "Open docs"
+      "open_docs": "दस्तावेज़ खोलें"
     }
   },
   "tab": {
@@ -3342,8 +3354,8 @@
   },
   "table": {
     "header": {
-      "upstream": "Upstream",
-      "certificate": "Certificate",
+      "upstream": "अपस्ट्रीम",
+      "certificate": "प्रमाणपत्र",
       "actions": "कार्रवाइयाँ",
       "active": "सक्रिय",
       "async": "असिंक्रोनस",
@@ -3366,7 +3378,7 @@
       "interval": "अंतराल",
       "ip_address": "आईपी पता",
       "job_name": "कार्य का नाम",
-      "last_reload_error": "Last reload error",
+      "last_reload_error": "पिछली रीलोड त्रुटि",
       "last_run": "अंतिम रन",
       "last_seen": "अंतिम बार देखा गया",
       "last_update": "अंतिम अपडेट",
@@ -3401,56 +3413,56 @@
   },
   "template": {
     "editor": {
-      "review_easy": "Easy mode",
-      "autosave_idle": "Autosaved every 10 s · nothing to save yet",
-      "autosave_at": "Autosaved every 10 s · last save {{time}}",
-      "autosave_paused": "Autosave paused: restore or discard the draft.",
-      "quick_add_label": "Add a setting",
-      "quick_add_placeholder": "Add a setting: search any key or plugin…",
-      "quick_add_none": "No setting matches.",
-      "remove_defaults": "Remove defaults",
-      "reset_all": "Reset all",
-      "plugins_label": "Plugins of this template",
-      "plugins_all": "All settings",
-      "plugin_other": "Other",
-      "plugin_has_errors": "Has invalid values",
-      "setting_step_label": "Step",
-      "setting_step_none": "Not in a step",
-      "steps_find_label": "Find in the steps",
-      "steps_find_placeholder": "Find a setting or config in the steps…",
-      "steps_find_count": "{{count}} of {{total}} steps match",
-      "steps_undo": "Undo",
-      "steps_undone": "Step change undone.",
-      "unassigned_title": "Not in any step",
-      "unassigned_help": "These settings and configs are shown last in the Easy mode, outside any step. Tick some and move them into a step.",
-      "unassigned_assign_to": "Move the ticked ones to",
-      "unassigned_assign": "Move",
-      "unassigned_pick_step": "Choose a step",
-      "review_view_label": "Review view",
-      "problems_one": "1 problem to fix before saving",
-      "problems_other": "{{count}} problems to fix before saving",
-      "draft_title": "Restore your unsaved draft?",
-      "draft_lead": "A template you did not save was kept in this browser. Restore it to go on where you left off, or discard it.",
-      "draft_not_kept": "A draft never keeps the body of a custom config or the value of a password setting.",
-      "draft_discard": "Discard draft",
-      "draft_restore": "Restore draft",
-      "draft_kept": "Kept in this browser",
-      "draft_restored": "Draft restored.",
-      "draft_restored_partial": "Draft restored. Config bodies and secret values are never kept in a draft: fill in the ones that are empty.",
-      "confirm_title": "Please confirm",
-      "confirm_ok": "Confirm",
-      "confirm_remove_defaults": "These settings hold their plugin default value, so the template adds nothing by setting them. Remove them from the template?",
-      "confirm_reset_all": "Put every setting back to its plugin default value? The values you typed are replaced.",
-      "easy_note": "What people see in the Easy mode when they create a service with this template. The fields are not editable here.",
-      "easy_empty": "No step yet. Add steps in the Steps tab: the Easy mode shows them to people who create a service with this template.",
-      "easy_free_sub": "Settings the template sets outside a step, shown last.",
-      "easy_steps_label": "Steps of the Easy mode",
-      "easy_step_of": "Step {{current}} of {{total}}",
-      "easy_no_settings": "This step holds no setting.",
-      "easy_configs": "Configs applied in this step",
-      "easy_fields_legend": "Settings of this step (preview)",
-      "easy_empty_value": "empty",
-      "easy_this_template": "This template",
+      "review_easy": "आसान मोड",
+      "autosave_idle": "हर 10 सेकंड में अपने-आप सहेजा जाता है · अभी सहेजने को कुछ नहीं",
+      "autosave_at": "हर 10 सेकंड में अपने-आप सहेजा जाता है · आखिरी बार सहेजा {{time}}",
+      "autosave_paused": "ऑटो-सेव रुका हुआ है: ड्राफ़्ट बहाल करें या छोड़ दें।",
+      "quick_add_label": "सेटिंग जोड़ें",
+      "quick_add_placeholder": "सेटिंग जोड़ें: कोई भी कुंजी या प्लगइन खोजें…",
+      "quick_add_none": "कोई सेटिंग मेल नहीं खाती।",
+      "remove_defaults": "डिफ़ॉल्ट हटाएँ",
+      "reset_all": "सब रीसेट करें",
+      "plugins_label": "इस टेम्पलेट के प्लगइन",
+      "plugins_all": "सभी सेटिंग्स",
+      "plugin_other": "अन्य",
+      "plugin_has_errors": "अमान्य मान मौजूद हैं",
+      "setting_step_label": "चरण",
+      "setting_step_none": "किसी चरण में नहीं",
+      "steps_find_label": "चरणों में खोजें",
+      "steps_find_placeholder": "चरणों में कोई सेटिंग या कॉन्फ़िग खोजें…",
+      "steps_find_count": "{{total}} में से {{count}} चरण मेल खाते हैं",
+      "steps_undo": "पूर्ववत करें",
+      "steps_undone": "चरण का बदलाव पूर्ववत कर दिया गया।",
+      "unassigned_title": "किसी चरण में नहीं",
+      "unassigned_help": "ये सेटिंग्स और कॉन्फ़िग आसान मोड में किसी चरण के बाहर, सबसे अंत में दिखाए जाते हैं। कुछ पर निशान लगाकर उन्हें किसी चरण में ले जाएँ।",
+      "unassigned_assign_to": "निशान लगे हुए को यहाँ ले जाएँ",
+      "unassigned_assign": "ले जाएँ",
+      "unassigned_pick_step": "चरण चुनें",
+      "review_view_label": "समीक्षा दृश्य",
+      "problems_one": "सहेजने से पहले 1 समस्या ठीक करनी है",
+      "problems_other": "सहेजने से पहले {{count}} समस्याएँ ठीक करनी हैं",
+      "draft_title": "अपना बिना सहेजा ड्राफ़्ट बहाल करें?",
+      "draft_lead": "आपका न सहेजा हुआ एक टेम्पलेट इस ब्राउज़र में रखा गया था। जहाँ छोड़ा था वहीं से जारी रखने के लिए उसे बहाल करें, या छोड़ दें।",
+      "draft_not_kept": "ड्राफ़्ट कभी भी कस्टम कॉन्फ़िग की सामग्री या पासवर्ड सेटिंग का मान नहीं रखता।",
+      "draft_discard": "ड्राफ़्ट छोड़ें",
+      "draft_restore": "ड्राफ़्ट बहाल करें",
+      "draft_kept": "इस ब्राउज़र में रखा गया",
+      "draft_restored": "ड्राफ़्ट बहाल हो गया।",
+      "draft_restored_partial": "ड्राफ़्ट बहाल हो गया। कॉन्फ़िग की सामग्री और गोपनीय मान ड्राफ़्ट में कभी नहीं रखे जाते: जो खाली हैं उन्हें भर दें।",
+      "confirm_title": "कृपया पुष्टि करें",
+      "confirm_ok": "पुष्टि करें",
+      "confirm_remove_defaults": "इन सेटिंग्स का मान प्लगइन का डिफ़ॉल्ट ही है, इसलिए इन्हें सेट करने से टेम्पलेट में कुछ नहीं जुड़ता। इन्हें टेम्पलेट से हटा दें?",
+      "confirm_reset_all": "हर सेटिंग को प्लगइन के डिफ़ॉल्ट मान पर वापस लाएँ? आपके लिखे मान बदल जाएँगे।",
+      "easy_note": "इस टेम्पलेट से सेवा बनाते समय लोग आसान मोड में यही देखते हैं। फ़ील्ड यहाँ संपादन योग्य नहीं हैं।",
+      "easy_empty": "अभी कोई चरण नहीं। «चरण» टैब में चरण जोड़ें: आसान मोड उन्हें इस टेम्पलेट से सेवा बनाने वालों को दिखाता है।",
+      "easy_free_sub": "वे सेटिंग्स जो टेम्पलेट किसी चरण के बाहर सेट करता है, अंत में दिखाई जाती हैं।",
+      "easy_steps_label": "आसान मोड के चरण",
+      "easy_step_of": "चरण {{current}} / {{total}}",
+      "easy_no_settings": "इस चरण में कोई सेटिंग नहीं है।",
+      "easy_configs": "इस चरण में लागू कॉन्फ़िग",
+      "easy_fields_legend": "इस चरण की सेटिंग्स (पूर्वावलोकन)",
+      "easy_empty_value": "खाली",
+      "easy_this_template": "यह टेम्पलेट",
       "button_add_config": "कॉन्फ़िगरेशन जोड़ें",
       "button_add_setting": "सेटिंग जोड़ें",
       "button_add_step": "चरण जोड़ें",
@@ -3621,14 +3633,14 @@
       "validation_settings_unique": "प्रत्येक सेटिंग कुंजी अद्वितीय होनी चाहिए।",
       "missing_config_status_missing": "अनुपस्थित",
       "missing_config_status_uploaded": "अपलोड किया गया",
-      "tab_general": "General",
-      "tab_review": "Review",
-      "review_help": "Check what the template holds, then save it.",
-      "tabs_label": "Template content",
-      "tab_has_errors": "Has problems",
-      "mode_label": "Edit mode",
-      "mode_desc": "Compose edits the template field by field; Raw edits its JSON.",
-      "raw_editor_help_compose": "Edit the complete template definition as JSON. Switching back to Compose validates the JSON and reloads it there."
+      "tab_general": "सामान्य",
+      "tab_review": "समीक्षा",
+      "review_help": "जाँचें कि टेम्पलेट में क्या है, फिर उसे सहेजें।",
+      "tabs_label": "टेम्पलेट की सामग्री",
+      "tab_has_errors": "समस्याएँ हैं",
+      "mode_label": "संपादन मोड",
+      "mode_desc": "«लिखें» मोड टेम्पलेट को फ़ील्ड-दर-फ़ील्ड संपादित करता है; «रॉ» मोड उसका JSON संपादित करता है।",
+      "raw_editor_help_compose": "संपूर्ण टेम्पलेट परिभाषा को JSON के रूप में संपादित करें। «लिखें» मोड पर लौटने पर JSON सत्यापित होता है और वहाँ फिर से लोड हो जाता है।"
     },
     "none": "कोई टेम्पलेट नहीं"
   },
@@ -3639,7 +3651,7 @@
       "empty_message": "सेटिंग, चरण और कस्टम कॉन्फ़िगरेशन को दोबारा उपयोग के लिए जोड़ने वाला अपना पहला टेम्पलेट बनाएँ।",
       "empty_title": "अभी कोई टेम्पलेट नहीं",
       "select": "चुनें",
-      "svc_suffix": "svc"
+      "svc_suffix": "सेवा"
     },
     "name": {
       "api": "API",
@@ -3700,7 +3712,7 @@
       "template_not_found": "टेम्पलेट {{clone_id}} नहीं मिला।",
       "user_is_read_only": "उपयोगकर्ता केवल-पढ़ने के लिए है",
       "error_deleting_template": "टेम्पलेट {{template_id}} हटाने में त्रुटि: {{message}}",
-      "redacted_cannot_be_saved": "A template holding redacted settings cannot be saved. Reload it with write access and try again."
+      "redacted_cannot_be_saved": "छिपाई गई सेटिंग्स वाला टेम्पलेट सहेजा नहीं जा सकता। उसे लिखने की पहुँच के साथ फिर से लोड करें और दोबारा कोशिश करें।"
     },
     "import": {
       "admin_only": "टेम्पलेट आयात करना केवल प्रशासकों तक सीमित है",
@@ -3722,10 +3734,10 @@
     "open_template": "टेम्पलेट खोलें",
     "read_only": "केवल पढ़ने के लिए",
     "search": "टेम्पलेट्स खोजें...",
-    "tab_installed": "Installed",
+    "tab_installed": "इंस्टॉल किए गए",
     "type": {
-      "plugin": "Plugin",
-      "custom": "Custom"
+      "plugin": "प्लगइन",
+      "custom": "कस्टम"
     }
   },
   "theme": {
@@ -3771,21 +3783,21 @@
     "col_reason": "कारण",
     "col_origin": "स्रोत",
     "col_target": "लक्ष्य",
-    "pause_live": "Pause live",
-    "resume_live": "Resume live",
-    "live": "Live",
-    "paused": "Paused",
-    "live_paused": "Live feed paused",
-    "live_resumed": "Live feed resumed",
-    "attacks_blocked": "Attacks blocked",
-    "last_24h": "Last 24 hours",
-    "top_country": "Top: {{name}}",
-    "target_caption": "{{count}} attacks blocked",
-    "reason_caption": "{{share}} of blocked requests",
-    "updated_just_now": "Updated just now",
-    "updated_seconds": "Updated {{count}} s ago",
-    "updated_minutes": "Updated {{count}} min ago",
-    "empty_list": "Nothing blocked in the last 24 hours"
+    "pause_live": "लाइव रोकें",
+    "resume_live": "लाइव फिर शुरू करें",
+    "live": "लाइव",
+    "paused": "रुका हुआ",
+    "live_paused": "लाइव फ़ीड रोक दी गई",
+    "live_resumed": "लाइव फ़ीड फिर शुरू हुई",
+    "attacks_blocked": "अवरुद्ध हमले",
+    "last_24h": "पिछले 24 घंटे",
+    "top_country": "शीर्ष: {{name}}",
+    "target_caption": "{{count}} हमले अवरुद्ध",
+    "reason_caption": "अवरुद्ध अनुरोधों का {{share}}",
+    "updated_just_now": "अभी अपडेट हुआ",
+    "updated_seconds": "{{count}} सेकंड पहले अपडेट हुआ",
+    "updated_minutes": "{{count}} मिनट पहले अपडेट हुआ",
+    "empty_list": "पिछले 24 घंटों में कुछ भी अवरुद्ध नहीं हुआ"
   },
   "toast": {
     "autoconf_disclaimer_bold": "यदि सेवा हटा दी जाती है या पुनः आरंभ की जाती है, तो आपकी UI कॉन्फ़िगरेशन खो जाएगी।",
@@ -3853,7 +3865,7 @@
       "clone_workflow": "{{name}} की प्रतिलिपि बनाएं",
       "delete_workflow": "{{name}} हटाएं",
       "delete_certificate": "प्रमाणपत्र हटाएं",
-      "edit_ban": "Edit reason or expiration"
+      "edit_ban": "कारण या समाप्ति संपादित करें"
     },
     "cannot_delete_original_ban": "मूल प्रतिबंध प्रविष्टि को हटाया नहीं जा सकता।",
     "cannot_remove_disabled": "हटाया नहीं जा सकता क्योंकि एक या अधिक सेटिंग्स अक्षम हैं।",
@@ -3925,7 +3937,7 @@
       "view_template": "टेम्पलेट {{template}} देखें",
       "edit_default_server": "डिफ़ॉल्ट सर्वर संपादित करें",
       "view_default_server": "डिफ़ॉल्ट सर्वर देखें",
-      "configure_service": "Configure service {{service}}"
+      "configure_service": "सेवा {{service}} कॉन्फ़िगर करें"
     },
     "modal": {
       "title": {
@@ -4009,7 +4021,7 @@
         "details": "इंस्टेंस विवरण दिखाएं",
         "health": "इंस्टेंस की स्वास्थ्य स्थिति (चालू, बंद, लोड हो रहा है)",
         "hostname": "इंस्टेंस का होस्टनाम या URL",
-        "last_reload_error": "Last error the Instance gave when the scheduler asked it to reload",
+        "last_reload_error": "शेड्यूलर के रीलोड करने को कहने पर इंस्टेंस ने जो अंतिम त्रुटि दी",
         "last_seen": "इंस्टेंस को अंतिम बार देखने की तारीख और समय",
         "method": "इंस्टेंस की निर्माण विधि (उदाहरण के लिए, ui, autoconf)",
         "name": "उपयोगकर्ता-परिभाषित या स्वतः-जनित इंस्टेंस का नाम",
@@ -4064,8 +4076,8 @@
       },
       "select_rows_for_action": "कार्रवाई करने के लिए कृपया एक या अधिक पंक्तियाँ चुनें।",
       "services": {
-        "upstream": "The upstream pool attached to this service",
-        "certificate": "The certificate attached to this service",
+        "upstream": "इस सेवा से जुड़ा अपस्ट्रीम पूल",
+        "certificate": "इस सेवा से जुड़ा प्रमाणपत्र",
         "actions": "इस सेवा के लिए उपलब्ध कार्रवाइयाँ",
         "created": "सेवा बनाने की तारीख और समय",
         "details": "सेवा विवरण दिखाएं",
@@ -4076,7 +4088,7 @@
         "select_all": "सभी सेवाएं चुनें",
         "template": "सेवा द्वारा उपयोग किया गया टेम्पलेट",
         "type": "सेवा प्रकार (ऑनलाइन/ड्राफ्ट)",
-        "status": "Status of the Service (Online or Draft)"
+        "status": "सेवा की स्थिति (ऑनलाइन या ड्राफ़्ट)"
       },
       "templates": {
         "actions": "इस टेम्पलेट के लिए उपलब्ध क्रियाएँ",
@@ -4133,25 +4145,25 @@
     "prompt": "कृपया अपना TOTP कोड दर्ज करें।",
     "subtitle_security_key": "अपनी सुरक्षा कुंजी से अपनी पहचान की पुष्टि करें।",
     "or_use_security_key": "या अपनी सुरक्षा कुंजी का उपयोग करें",
-    "code_aria": "6-digit authentication code",
+    "code_aria": "6 अंकों का प्रमाणीकरण कोड",
     "success": {
-      "security_key": "Security key verified"
+      "security_key": "सिक्योरिटी की सत्यापित हो गई"
     }
   },
   "certificates": {
-    "plugin_label": "Plugin",
+    "plugin_label": "प्लगइन",
     "source_help": {
-      "letsencrypt": "Issued and renewed automatically through ACME.",
-      "customcert": "Uploaded by you and renewed by hand.",
-      "selfsigned": "Generated by BunkerWeb. Browsers do not trust it."
+      "letsencrypt": "ACME के ज़रिए अपने-आप जारी और नवीनीकृत होता है।",
+      "customcert": "आपने खुद अपलोड किया और हाथ से नवीनीकृत होता है।",
+      "selfsigned": "BunkerWeb ने बनाया। ब्राउज़र इस पर भरोसा नहीं करते।"
     },
     "action": {
-      "more": "More actions for {{name}}",
-      "renew": "Renew certificate",
-      "assign": "Assign to a service",
-      "download": "Download public chain"
+      "more": "{{name}} के लिए और कार्रवाइयाँ",
+      "renew": "प्रमाणपत्र का नवीनीकरण करें",
+      "assign": "किसी सेवा को असाइन करें",
+      "download": "सार्वजनिक चेन डाउनलोड करें"
     },
-    "acme_pro_note": "Scheduling ACME issuance from the inventory is available with BunkerWeb PRO. This form is a preview and cannot be submitted.",
+    "acme_pro_note": "इन्वेंटरी से ACME जारी करने का शेड्यूल BunkerWeb PRO में उपलब्ध है। यह फ़ॉर्म केवल पूर्वावलोकन है और जमा नहीं किया जा सकता।",
     "acme_help": "उन सेवाओं का चयन करें, जिनके मौजूदा सेटिंग्स पहले से ही Let's Encrypt को सक्षम और कॉन्फ़िगर करती हैं। यह क्रिया केवल उस कॉन्फ़िगरेशन को शेड्यूल करती है; प्रमाणपत्र विवरण और चुनौती क्रेडेंशियल यहां दर्ज नहीं किए जाते हैं।",
     "active": "सक्रिय प्रमाणपत्र",
     "algorithm": "एल्गोरिदम",
@@ -4294,33 +4306,33 @@
       "confirm_delete": "हटाने के लिए प्रमाणपत्र: {{count}}। इसे वापस नहीं किया जा सकता। जारी रखें?",
       "skipped": "यह कार्रवाई न कर सकने वाले चयनित प्रमाणपत्र छोड़े गए: {{skipped}}।"
     },
-    "new_certificate": "New certificate",
+    "new_certificate": "नया प्रमाणपत्र",
     "horizon": {
-      "title": "Expiry horizon",
-      "subtitle": "Certificates by time left",
-      "due": "Expired or due within 30 days",
-      "d14": "≤ 14 days",
-      "d30": "15 – 30 days",
-      "d60": "31 – 60 days",
-      "later": "> 60 days"
+      "title": "समाप्ति का क्षितिज",
+      "subtitle": "शेष समय के अनुसार प्रमाणपत्र",
+      "due": "समाप्त या 30 दिनों के भीतर समाप्त होने वाले",
+      "d14": "≤ 14 दिन",
+      "d30": "15 – 30 दिन",
+      "d60": "31 – 60 दिन",
+      "later": "> 60 दिन"
     },
     "key_types": {
-      "title": "Key types",
-      "subtitle": "Algorithm and size"
+      "title": "कुंजी प्रकार",
+      "subtitle": "एल्गोरिदम और आकार"
     }
   },
   "resource_groups": {
-    "kinds_values": "Kinds & values",
-    "add_kind": "Add kind",
-    "no_kinds": "No kind yet",
-    "no_kinds_help": "Add a kind to start filling values.",
-    "no_values_error": "Add at least one value before saving the group.",
-    "remove_kind": "Remove this kind",
-    "add_value": "Add value",
-    "add_values_placeholder": "Add values, comma-separated, then Enter",
-    "import_file_help": "Import values from a .txt or .csv file",
-    "remove_value": "Remove {{value}}",
-    "kind_used_by": "Used by {{plugins}}",
+    "kinds_values": "प्रकार और मान",
+    "add_kind": "प्रकार जोड़ें",
+    "no_kinds": "अभी कोई प्रकार नहीं",
+    "no_kinds_help": "मान भरना शुरू करने के लिए एक प्रकार जोड़ें।",
+    "no_values_error": "समूह सहेजने से पहले कम से कम एक मान जोड़ें।",
+    "remove_kind": "यह प्रकार हटाएँ",
+    "add_value": "मान जोड़ें",
+    "add_values_placeholder": "मान कॉमा से अलग करके लिखें, फिर Enter दबाएँ",
+    "import_file_help": ".txt या .csv फ़ाइल से मान इम्पोर्ट करें",
+    "remove_value": "{{value}} हटाएँ",
+    "kind_used_by": "{{plugins}} द्वारा उपयोग किया गया",
     "add_entry": "प्रविष्टि जोड़ें",
     "add_to_setting": "एक संसाधन समूह जोड़ें…",
     "add_values": "मान जोड़ें",
@@ -4427,13 +4439,13 @@
     "all_kinds": "सभी",
     "plugins_count": "{{count}} प्लगइन",
     "plugins_count_plural": "{{count}} प्लगइन्स",
-    "view_details": "View details",
-    "invalid_values_ip": "Not a valid IP value, not added: {{values}}",
-    "invalid_values_country": "Not a valid country value, not added: {{values}}",
-    "invalid_values_asn": "Not a valid ASN value, not added: {{values}}",
-    "invalid_values_rdns": "Not a valid reverse DNS value, not added: {{values}}",
-    "invalid_values_user_agent": "Not a valid user agent value, not added: {{values}}",
-    "invalid_values_uri": "Not a valid URI value, not added: {{values}}"
+    "view_details": "विवरण देखें",
+    "invalid_values_ip": "मान्य IP मान नहीं, जोड़ा नहीं गया: {{values}}",
+    "invalid_values_country": "मान्य देश मान नहीं, जोड़ा नहीं गया: {{values}}",
+    "invalid_values_asn": "मान्य ASN मान नहीं, जोड़ा नहीं गया: {{values}}",
+    "invalid_values_rdns": "मान्य रिवर्स DNS मान नहीं, जोड़ा नहीं गया: {{values}}",
+    "invalid_values_user_agent": "मान्य User-Agent मान नहीं, जोड़ा नहीं गया: {{values}}",
+    "invalid_values_uri": "मान्य URI मान नहीं, जोड़ा नहीं गया: {{values}}"
   },
   "validation": {
     "default_field_name": "यह फ़ील्ड",
@@ -4457,14 +4469,14 @@
     "server_name_not_unique": "सर्वर नाम अद्वितीय नहीं है।",
     "server_name_proceed": "आप सेटअप जारी रख सकते हैं।",
     "server_name_unique": "सर्वर नाम अद्वितीय है।",
-    "email_invalid": "Enter a valid email address.",
-    "server_name_check_unavailable": "The server name could not be checked from here.",
-    "server_name_named_not_unique": "Server name \"{{name}}\" is not unique.",
-    "server_name_not_checked": "Server name not checked"
+    "email_invalid": "मान्य ईमेल पता दर्ज करें।",
+    "server_name_check_unavailable": "सर्वर नाम की जाँच यहाँ से नहीं हो सकी।",
+    "server_name_named_not_unique": "सर्वर नाम \"{{name}}\" अद्वितीय नहीं है।",
+    "server_name_not_checked": "सर्वर नाम की जाँच नहीं हुई"
   },
   "web_cache": {
-    "type": "Type",
-    "all_types": "All types",
+    "type": "प्रकार",
+    "all_types": "सभी प्रकार",
     "available": "उपलब्ध",
     "cache_state": "स्थिति",
     "cached_files": "कैश किए गए फ़ाइलें",
@@ -4525,27 +4537,25 @@
     "purge_a_url": "किसी URL का कैश साफ़ करें",
     "danger_zone": "खतरनाक क्षेत्र",
     "purge_all_phrase": "सब मिटाएं",
-    "instances": "Instances",
-    "instances_sub": "{{reporting}} of {{total}} reporting",
-    "instances_search": "Search instance, host or path",
-    "all_states": "All states",
-    "instances_none": "No instance matches the search or the filter."
+    "instances": "इंस्टेंस",
+    "instances_sub": "{{total}} में से {{reporting}} रिपोर्ट कर रहे हैं",
+    "instances_search": "इंस्टेंस, होस्ट या पथ खोजें",
+    "all_states": "सभी स्थितियाँ",
+    "instances_none": "कोई इंस्टेंस खोज या फ़िल्टर से मेल नहीं खाता।"
   },
   "compose": {
     "svc": {
-      "active": "Active",
-      "overridden": "Overridden",
-      "inherit": "Inherit",
-      "active_tip": "{{count}} services run this plugin",
-      "overridden_tip": "{{count}} services saved their own values for this plugin",
-      "inherit_tip": "{{count}} services use every global value for this plugin",
-      "global_only": "Global only",
-      "global_only_tip": "This plugin has settings in Global settings only, so no service can override it."
+      "inherit": "विरासत",
+      "active_tip": "{{count}} सेवाएँ यह प्लगइन चलाती हैं",
+      "overridden_tip": "{{count}} सेवाओं ने इस प्लगइन के लिए अपने मान सहेजे हैं",
+      "inherit_tip": "{{count}} सेवाएँ इस प्लगइन के सभी ग्लोबल मान इस्तेमाल करती हैं",
+      "global_only": "केवल ग्लोबल",
+      "global_only_tip": "इस प्लगइन की सेटिंग्स केवल ग्लोबल सेटिंग्स में हैं, इसलिए कोई सेवा इसे ओवरराइड नहीं कर सकती।"
     },
     "template": {
-      "none": "No template",
-      "tip": "Values set by the {{name}} template",
-      "tip_many": "Values set by {{names}}; {{name}} is applied last"
+      "none": "कोई टेम्पलेट नहीं",
+      "tip": "{{name}} टेम्पलेट द्वारा सेट किए गए मान",
+      "tip_many": "{{names}} द्वारा सेट किए गए मान; {{name}} सबसे अंत में लागू होता है"
     },
     "always_on": "हमेशा चालू",
     "count": "{{on}} चालू · {{total}} उपलब्ध · {{locked}} लॉक",
@@ -4554,7 +4564,7 @@
       "all": "सभी",
       "changed": "बदला हुआ",
       "on": "चालू",
-      "all_types": "All types"
+      "all_types": "सभी प्रकार"
     },
     "locked": "यहाँ कोई नियंत्रण नहीं",
     "provenance": {
@@ -4571,22 +4581,22 @@
     "show_more": "{{count}} को अधिक दिखाएँ",
     "unavailable": "प्लगइन की सूची लोड नहीं हो पाई, इसलिए इस पृष्ठ को सुरक्षित रूप से संपादित नहीं किया जा सकता। API के उत्तर मिलने पर पुनः लोड करें।",
     "tile": {
-      "plugins_cap": "With a setting that applies here",
-      "enabled_global": "Enabled globally",
-      "enabled_cap": "Including always-on plugins",
-      "disabled_global": "Disabled globally",
-      "disabled_cap_global": "Can still be on per service",
-      "disabled_cap": "Not running for this service",
-      "services_cap": "Configured on this instance",
-      "overridden": "Overridden",
-      "overridden_cap": "Not at the plugin default"
+      "plugins_cap": "ऐसी सेटिंग के साथ जो यहाँ लागू होती है",
+      "enabled_global": "वैश्विक रूप से सक्षम",
+      "enabled_cap": "हमेशा सक्रिय रहने वाले प्लगइन सहित",
+      "disabled_global": "वैश्विक रूप से अक्षम",
+      "disabled_cap_global": "प्रति सेवा फिर भी चालू हो सकते हैं",
+      "disabled_cap": "इस सेवा के लिए नहीं चल रहे",
+      "services_cap": "इस इंस्टेंस पर कॉन्फ़िगर की गई",
+      "overridden": "ओवरराइड किया गया",
+      "overridden_cap": "प्लगइन के डिफ़ॉल्ट पर नहीं"
     },
     "col": {
-      "settings": "Settings",
-      "template": "Template",
-      "services": "Services",
-      "value": "Value",
-      "origin": "Origin"
+      "settings": "सेटिंग्स",
+      "template": "टेम्पलेट",
+      "services": "सेवाएँ",
+      "value": "मान",
+      "origin": "मूल"
     }
   },
   "redirects": {
@@ -4665,14 +4675,13 @@
     "services_count_plural": "{{count}} सेवाएं",
     "services_title": "यह रीडायरेक्ट इस्तेमाल करने वाली सेवाएं",
     "to_url_help": "पूरा http:// या https:// URL। सापेक्ष लक्ष्य समर्थित नहीं हैं।",
-    "filter_attached": "Attached to a service"
+    "filter_attached": "किसी सेवा से संलग्न"
   },
   "upstreams": {
     "add_server": "सर्वर जोड़ें",
     "all": "सभी",
     "attach": "संलग्न करें",
     "attach_copy": "{{name}} ({{servers}}) को एक या अधिक सेवाओं में संलग्न करें।",
-    "backend_ssl": "TLS का उपयोग सर्वरों (https:// / grpcs://) के साथ संवाद करें",
     "balancing": {
       "ip_hash": "IP हैश — समान क्लाइंट, समान बैकएंड",
       "least_conn": "सबसे कम कनेक्शन",
@@ -4745,7 +4754,7 @@
       "method_must_be_one_of": "विधि {{value}} में से एक होनी चाहिए",
       "keepalive_must_be_positive_whole_number": "keepalive संख्या एक धनात्मक पूर्णांक होनी चाहिए",
       "at_least_one_service_required": "कम से कम एक सेवा आवश्यक है",
-      "port_must_be_valid": "The port of {{host}} must be a whole number from 1 to 65535"
+      "port_must_be_valid": "{{host}} का पोर्ट 1 से 65535 तक की पूर्ण संख्या होना चाहिए"
     },
     "all_protocols": "सभी प्रोटोकॉल",
     "all_tls": "सभी TLS सेटिंग्स",
@@ -4775,21 +4784,20 @@
     "tls_no": "बिना एन्क्रिप्शन",
     "tls_yes": "TLS",
     "tls_state": {
-      "http": "Plain HTTP: traffic to the servers is not encrypted. Pick HTTPS to encrypt it.",
-      "https": "HTTPS: traffic to the servers is encrypted.",
-      "grpc": "Plain gRPC: traffic to the servers is not encrypted. Pick gRPCs to encrypt it.",
-      "grpcs": "gRPCs: traffic to the servers is encrypted.",
-      "stream": "Stream: the pool relays raw TCP/UDP connections, so there is no TLS choice here."
+      "http": "सादा HTTP: सर्वरों तक ट्रैफ़िक एन्क्रिप्टेड नहीं है। उसे एन्क्रिप्ट करने के लिए HTTPS चुनें।",
+      "https": "HTTPS: सर्वरों तक ट्रैफ़िक एन्क्रिप्टेड है।",
+      "grpc": "सादा gRPC: सर्वरों तक ट्रैफ़िक एन्क्रिप्टेड नहीं है। उसे एन्क्रिप्ट करने के लिए gRPCs चुनें।",
+      "grpcs": "gRPCs: सर्वरों तक ट्रैफ़िक एन्क्रिप्टेड है।",
+      "stream": "Stream: पूल कच्चे TCP/UDP कनेक्शन आगे भेजता है, इसलिए यहाँ TLS का विकल्प नहीं है।"
     },
-    "server_address": "Server address",
-    "server_port": "Port",
-    "server_address_help": "Enter a hostname or an IP address, without scheme or port, for example 10.0.4.17, app.internal or [2001:db8::1]. The port goes in the next field."
+    "server_address": "सर्वर का पता",
+    "server_port": "पोर्ट",
+    "server_address_help": "स्कीम और पोर्ट के बिना होस्टनाम या IP पता दर्ज करें, उदाहरण के लिए 10.0.4.17, app.internal या [2001:db8::1]। पोर्ट अगले फ़ील्ड में जाता है।"
   },
   "workflows": {
     "panel": {
-      "emptyHint": "Click a rule card; its conditions and action open here.",
-      "emptyTitle": "Select a rule to edit it",
-      "emptyBody": "Click a rule card on the left; its conditions and action open here."
+      "emptyHint": "किसी नियम कार्ड पर क्लिक करें; उसकी शर्तें और कार्रवाई यहाँ खुलती हैं।",
+      "emptyTitle": "संपादित करने के लिए कोई नियम चुनें"
     },
     "act_block": "ब्लॉक करें",
     "act_challenge": "चुनौती",
@@ -4843,7 +4851,7 @@
       "moreActionsForRule": "नियम {{n}} के लिए अधिक क्रियाएँ",
       "ruleCard": "नियम {{n}} / {{total}} — {{name}}",
       "ruleTools": "नियम {{n}} की कार्रवाइयां",
-      "deleteRule": "Delete rule {{n}}"
+      "deleteRule": "नियम {{n}} हटाएँ"
     },
     "attach": "सेवाओं से जोड़ें",
     "attach_help": "नियम केवल उन सेवाओं पर लागू होते हैं जिनसे वर्कफ़्लो जुड़ा हुआ है।",
@@ -5155,9 +5163,9 @@
       "services_title": "{{name}} से जुड़ी सेवाएं",
       "services_help": "अलग करने से यह कार्यप्रवाह केवल उस सेवा से हटता है। कार्यप्रवाह और उसके नियम बने रहते हैं।",
       "services_none": "यह कार्यप्रवाह किसी सेवा से जुड़ा नहीं है।",
-      "service_chip": "{{count}} service",
-      "service_chip_plural": "{{count}} services",
-      "attach_open": "Not attached: attach {{name}} to services"
+      "service_chip": "{{count}} सेवा",
+      "service_chip_plural": "{{count}} सेवाएँ",
+      "attach_open": "संलग्न नहीं: {{name}} को सेवाओं से संलग्न करें"
     },
     "shell": {
       "tabs_label": "कार्यप्रवाह दृश्य",
@@ -5200,9 +5208,9 @@
       "n_of_m": "{{total}} नियमों में से {{shown}}",
       "reorder_paused": "जब कोई फ़िल्टर नियम छिपाता है तब क्रम बदलना रुका रहता है।",
       "no_match": "इन फ़िल्टर से कोई नियम मेल नहीं खाता",
-      "jump": "Jump in the rule list",
-      "first_rule": "Go to the first rule",
-      "last_rule": "Go to the last rule"
+      "jump": "नियम सूची में जाएँ",
+      "first_rule": "पहले नियम पर जाएँ",
+      "last_rule": "अंतिम नियम पर जाएँ"
     },
     "inspector": {
       "apply": "लागू करें",
@@ -5280,8 +5288,8 @@
         "template": "टेम्पलेट",
         "upstream": "अपस्ट्रीम",
         "workflow": "कार्यप्रवाह",
-        "all": "All",
-        "plugin": "Plugins"
+        "all": "सभी",
+        "plugin": "प्लगइन"
       },
       "match_path": "पथ",
       "none": "कोई संलग्न नहीं",
@@ -5312,8 +5320,8 @@
       "confirm_detach_upstream": "इस अपस्ट्रीम को {{service}} से अलग करें?",
       "confirm_detach_workflow": "इस कार्यप्रवाह को {{service}} से अलग करें?",
       "confirm_detach_template": "इस टेम्पलेट को {{service}} से अलग करें?",
-      "confirm_detach_plugin": "Disable {{plugin}} on {{service}}? The page is saved with it, with any other unsaved change.",
-      "confirm_detach_redirects": "Detach the selected redirects ({{count}}) from {{service}}?"
+      "confirm_detach_plugin": "{{service}} पर {{plugin}} अक्षम करें? पृष्ठ इसके साथ, और किसी भी अन्य बिना सहेजे बदलाव के साथ, सहेजा जाता है।",
+      "confirm_detach_redirects": "{{service}} से चुने गए रीडायरेक्ट ({{count}}) अलग करें?"
     },
     "default_server": {
       "certificate": {
@@ -5330,234 +5338,234 @@
       "standard": "मानक",
       "title": "सेवा मोड",
       "reason": {
-        "not_allowed": "{{setting}} cannot be set on a redirect-only service.",
-        "only_value": "{{setting}} is set to {{value}}; a redirect-only service needs {{allowed}}.",
-        "default_not_allowed": "{{setting}} defaults to {{value}}, which a redirect-only service cannot use.",
-        "no_target": "No redirect target is set (REDIRECT_TO).",
-        "custom_configs": "Custom configurations attached: {{count}}.",
-        "attachment_upstream": "An attached upstream is not allowed on a redirect-only service.",
-        "attachment_workflow": "An attached workflow is not allowed on a redirect-only service.",
-        "attachment_other": "An attached resource of type “{{kind}}” is not allowed on a redirect-only service."
+        "not_allowed": "{{setting}} को केवल-रीडायरेक्ट सेवा पर सेट नहीं किया जा सकता।",
+        "only_value": "{{setting}} का मान {{value}} है; केवल-रीडायरेक्ट सेवा को {{allowed}} चाहिए।",
+        "default_not_allowed": "{{setting}} का डिफ़ॉल्ट मान {{value}} है, जिसे केवल-रीडायरेक्ट सेवा उपयोग नहीं कर सकती।",
+        "no_target": "कोई रीडायरेक्ट लक्ष्य सेट नहीं है (REDIRECT_TO)।",
+        "custom_configs": "संलग्न कस्टम कॉन्फ़िगरेशन: {{count}}।",
+        "attachment_upstream": "केवल-रीडायरेक्ट सेवा पर संलग्न अपस्ट्रीम की अनुमति नहीं है।",
+        "attachment_workflow": "केवल-रीडायरेक्ट सेवा पर संलग्न कार्यप्रवाह की अनुमति नहीं है।",
+        "attachment_other": "केवल-रीडायरेक्ट सेवा पर “{{kind}}” प्रकार के संलग्न संसाधन की अनुमति नहीं है।"
       }
     },
     "config": {
-      "tabs_label": "Service configuration",
+      "tabs_label": "सेवा कॉन्फ़िगरेशन",
       "tab": {
-        "plugins": "Plugins",
-        "template": "Template",
-        "attachments": "Attachments",
-        "order": "Execution order"
+        "plugins": "प्लगइन",
+        "template": "टेम्पलेट",
+        "attachments": "संलग्नक",
+        "order": "निष्पादन क्रम"
       },
-      "unsaved": "Unsaved",
-      "move_to_draft": "Move to draft",
-      "put_online": "Put online",
-      "confirm_draft": "Move {{service}} to draft? A draft receives no traffic until it is put online again.",
-      "confirm_online": "Put {{service}} online? It starts answering requests once the configuration is applied.",
-      "mode_help": "A redirect-only service does nothing but redirect: no reverse proxy, no file serving, no custom NGINX snippet, no template and no attached upstream or workflow. The declaration is explicit and is never inferred from the redirect settings.",
-      "mode_why": "Why it cannot be declared now ({{count}})",
-      "mode_desc_compose": "Turn plugins on or off for this service.",
-      "mode_desc_easy": "Guided steps from the templates of this service. A value you change is saved as an override of this service.",
-      "mode_desc_raw": "One KEY=value per line, applied to this service.",
+      "unsaved": "असहेजा",
+      "move_to_draft": "ड्राफ़्ट में ले जाएँ",
+      "put_online": "ऑनलाइन करें",
+      "confirm_draft": "{{service}} को ड्राफ़्ट में ले जाएँ? ड्राफ़्ट को तब तक कोई ट्रैफ़िक नहीं मिलता जब तक उसे फिर से ऑनलाइन न किया जाए।",
+      "confirm_online": "{{service}} को ऑनलाइन करें? कॉन्फ़िगरेशन लागू होते ही यह अनुरोधों का उत्तर देना शुरू कर देती है।",
+      "mode_help": "केवल-रीडायरेक्ट सेवा रीडायरेक्ट के अलावा कुछ नहीं करती: न रिवर्स प्रॉक्सी, न फ़ाइलें परोसना, न कस्टम NGINX स्निपेट, न टेम्पलेट और न कोई संलग्न अपस्ट्रीम या कार्यप्रवाह। यह घोषणा स्पष्ट होती है और रीडायरेक्ट सेटिंग से कभी अनुमानित नहीं की जाती।",
+      "mode_why": "इसे अभी क्यों घोषित नहीं किया जा सकता ({{count}})",
+      "mode_desc_compose": "इस सेवा के लिए प्लगइन चालू या बंद करें।",
+      "mode_desc_easy": "इस सेवा के टेम्पलेट से निर्देशित चरण। आप जो मान बदलते हैं वह इस सेवा के ओवरराइड के रूप में सहेजा जाता है।",
+      "mode_desc_raw": "प्रति पंक्ति एक KEY=value, इस सेवा पर लागू होता है।",
       "template": {
-        "title": "Template layers",
-        "sub": "Applied on Save, in order: a later layer overrides an earlier one.",
-        "add_layer": "Add a layer",
-        "start_title": "Plugin defaults",
-        "start_sub": "Global settings and plugin defaults, before any layer.",
-        "end_title": "This service’s own values",
-        "end_sub": "Settings set on the service win over every layer.",
-        "settings_count": "{{count}} settings",
-        "overridden": "Overridden",
-        "wins": "Wins",
-        "new": "New",
-        "empty_title": "No template layer",
-        "empty_text": "Add a layer to start from a template.",
-        "empty_locked": "This service uses the plugin defaults and its own values.",
-        "legend_order": "Top to bottom: each layer is applied after the one above",
-        "legend_override": "Overridden: a later layer sets some of the same settings"
+        "title": "टेम्पलेट परतें",
+        "sub": "सहेजने पर क्रम से लागू होती हैं: बाद की परत पहले वाली को ओवरराइड करती है।",
+        "add_layer": "परत जोड़ें",
+        "start_title": "प्लगइन डिफ़ॉल्ट",
+        "start_sub": "किसी भी परत से पहले, वैश्विक सेटिंग और प्लगइन डिफ़ॉल्ट।",
+        "end_title": "इस सेवा के अपने मान",
+        "end_sub": "सेवा पर सेट की गई सेटिंग हर परत पर भारी पड़ती हैं।",
+        "settings_count": "{{count}} सेटिंग",
+        "overridden": "ओवरराइड किया गया",
+        "wins": "प्रभावी",
+        "new": "नया",
+        "empty_title": "कोई टेम्पलेट परत नहीं",
+        "empty_text": "टेम्पलेट से शुरू करने के लिए परत जोड़ें।",
+        "empty_locked": "यह सेवा प्लगइन डिफ़ॉल्ट और अपने मानों का उपयोग करती है।",
+        "legend_order": "ऊपर से नीचे: प्रत्येक परत अपने ऊपर वाली के बाद लागू होती है",
+        "legend_override": "ओवरराइड किया गया: बाद की परत उन्हीं में से कुछ सेटिंग सेट करती है"
       },
       "attach": {
-        "intro": "Changes here apply to {{service}} right away; each resource is edited on its own page.",
+        "intro": "यहाँ किए गए परिवर्तन {{service}} पर तुरंत लागू होते हैं; प्रत्येक संसाधन अपने पृष्ठ पर संपादित होता है।",
         "sub": {
-          "upstream": "One per path",
-          "redirect": "Several redirects",
-          "certificate": "The certificate served for this service",
-          "workflow": "Several, in evaluation order",
-          "all": "Everything this service uses",
-          "plugin": "Enabled on this service"
+          "upstream": "प्रति पथ एक",
+          "redirect": "कई रीडायरेक्ट",
+          "certificate": "इस सेवा के लिए परोसा जाने वाला प्रमाणपत्र",
+          "workflow": "कई, मूल्यांकन क्रम में",
+          "all": "वह सब जो यह सेवा इस्तेमाल करती है",
+          "plugin": "इस सेवा पर सक्षम"
         },
         "empty": {
-          "upstream": "Requests are served from the local files of the service.",
-          "redirect": "No path of this service redirects elsewhere.",
-          "certificate": "No certificate from the inventory is attached to this service.",
-          "workflow": "No workflow evaluates the requests of this service.",
-          "all": "Attach an upstream, a certificate or a workflow, or enable a plugin on this service.",
-          "plugin": "No plugin is enabled on this service."
+          "upstream": "अनुरोध सेवा की स्थानीय फ़ाइलों से परोसे जाते हैं।",
+          "redirect": "इस सेवा का कोई पथ कहीं और रीडायरेक्ट नहीं करता।",
+          "certificate": "इन्वेंटरी का कोई प्रमाणपत्र इस सेवा से संलग्न नहीं है।",
+          "workflow": "कोई कार्यप्रवाह इस सेवा के अनुरोधों का मूल्यांकन नहीं करता।",
+          "all": "कोई अपस्ट्रीम, प्रमाणपत्र या वर्कफ़्लो जोड़ें, या इस सेवा पर कोई प्लगइन सक्षम करें।",
+          "plugin": "इस सेवा पर कोई प्लगइन सक्षम नहीं है।"
         },
         "col": {
-          "servers": "Servers",
-          "from": "From",
-          "to": "To",
-          "source": "Source",
-          "expires": "Expires",
-          "rules": "Rules",
-          "resource": "Resource",
-          "details": "Details",
-          "plugin": "Plugin"
+          "servers": "सर्वर",
+          "from": "से",
+          "to": "तक",
+          "source": "स्रोत",
+          "expires": "समाप्ति",
+          "rules": "नियम",
+          "resource": "संसाधन",
+          "details": "विवरण",
+          "plugin": "प्लगइन"
         },
         "kind": {
-          "upstream": "Upstream",
-          "redirect": "Redirect",
-          "certificate": "Certificate",
-          "workflow": "Workflow",
-          "plugin": "Plugin"
+          "upstream": "अपस्ट्रीम",
+          "redirect": "रीडायरेक्ट",
+          "certificate": "प्रमाणपत्र",
+          "workflow": "कार्यप्रवाह",
+          "plugin": "प्लगइन"
         },
-        "expires_on": "expires {{date}}",
-        "rules_count": "{{count}} rules",
-        "plugin_unavailable": "The plugin list could not be read from this page.",
-        "plugin_settings": "Settings of {{name}}",
-        "plugin_detach": "Detach {{name}}: disable it on this service",
-        "plugin_enabled": "Enabled",
+        "expires_on": "{{date}} को समाप्त",
+        "rules_count": "{{count}} नियम",
+        "plugin_unavailable": "इस पृष्ठ से प्लगइन सूची पढ़ी नहीं जा सकी।",
+        "plugin_settings": "{{name}} की सेटिंग्स",
+        "plugin_detach": "{{name}} अलग करें: इसे इस सेवा पर अक्षम करें",
+        "plugin_enabled": "सक्षम",
         "rd": {
-          "search": "Search redirects…",
-          "all_codes": "All status codes",
-          "detach_selected": "Detach selected ({{count}})",
-          "select_all": "Select all redirects",
-          "select_one": "Select {{name}}",
-          "no_match": "No redirect matches",
-          "no_match_hint": "Change the search or the filter.",
-          "previous": "Previous page",
-          "next": "Next page",
-          "page": "Page {{page}} of {{pages}}"
+          "search": "रीडायरेक्ट खोजें…",
+          "all_codes": "सभी स्टेटस कोड",
+          "detach_selected": "चुने हुए अलग करें ({{count}})",
+          "select_all": "सभी रीडायरेक्ट चुनें",
+          "select_one": "{{name}} चुनें",
+          "no_match": "कोई रीडायरेक्ट मेल नहीं खाता",
+          "no_match_hint": "खोज या फ़िल्टर बदलें।",
+          "previous": "पिछला पृष्ठ",
+          "next": "अगला पृष्ठ",
+          "page": "पृष्ठ {{page}} / {{pages}}"
         }
       },
       "order": {
-        "sub": "Top to bottom. Listed plugins run first, then the others in their default order.",
-        "phase_label": "Phase",
+        "sub": "ऊपर से नीचे। सूचीबद्ध प्लगइन पहले चलते हैं, फिर बाकी अपने डिफ़ॉल्ट क्रम में।",
+        "phase_label": "चरण",
         "phase": {
           "set": "Set",
-          "access": "Access",
-          "ssl_certificate": "SSL certificate",
-          "headers": "Header",
-          "log": "Log",
+          "access": "एक्सेस",
+          "ssl_certificate": "SSL प्रमाणपत्र",
+          "headers": "हेडर",
+          "log": "लॉग",
           "preread": "Preread",
-          "log_stream": "Log (stream)"
+          "log_stream": "लॉग (स्ट्रीम)"
         },
         "phase_sub": {
-          "set": "Runs first on every request, before any access decision.",
-          "access": "Decides whether the request is allowed.",
-          "ssl_certificate": "Picks the certificate during the TLS handshake. The first plugin that has one serves it.",
-          "headers": "Edits the response headers before they are sent.",
-          "log": "Runs after the response is sent: counters, bans, reports.",
-          "preread": "Decides whether the connection is allowed, before it is proxied.",
-          "log_stream": "Runs after the connection ends: counters, bans, reports."
+          "set": "हर अनुरोध पर सबसे पहले चलता है, किसी भी एक्सेस निर्णय से पहले।",
+          "access": "तय करता है कि अनुरोध की अनुमति है या नहीं।",
+          "ssl_certificate": "TLS हैंडशेक के दौरान प्रमाणपत्र चुनता है। जिस पहले प्लगइन के पास एक हो, वही उसे परोसता है।",
+          "headers": "प्रतिक्रिया हेडर भेजे जाने से पहले उन्हें संपादित करता है।",
+          "log": "प्रतिक्रिया भेजे जाने के बाद चलता है: काउंटर, प्रतिबंध, रिपोर्ट।",
+          "preread": "कनेक्शन को प्रॉक्सी करने से पहले तय करता है कि उसकी अनुमति है या नहीं।",
+          "log_stream": "कनेक्शन समाप्त होने के बाद चलता है: काउंटर, प्रतिबंध, रिपोर्ट।"
         },
-        "use_default": "Use default order",
-        "setting": "Setting",
-        "on_save": "is updated on save",
-        "custom": "Custom",
-        "default": "Default",
-        "locked": "This order is set by another method than the web UI, so it is shown read-only here.",
-        "start_title": "Every request to this service",
-        "end_title": "Phase done",
-        "end_sub": "The next phase runs, or the response goes to the client.",
-        "legend_order": "Top to bottom, for every request of this phase",
-        "legend_rest": "Plugins not in the setting run after, in their default order",
-        "legend_skipped": "Skipped: not running on this service",
-        "skipped": "Skipped",
-        "skipped_tip": "Not running on this service, so this phase skips it.",
-        "add": "Add to the order",
-        "up": "Run earlier",
-        "down": "Run later",
-        "remove": "Remove from the order",
-        "runs_after": "Runs after the listed plugins",
-        "declared": "Default position",
-        "moved": "Default position {{position}}, moved here",
-        "added": "Added to the default list",
-        "unordered": "Not in the setting: these run after, in their default order",
-        "unavailable": "The execution order could not be read for this service."
+        "use_default": "डिफ़ॉल्ट क्रम उपयोग करें",
+        "setting": "सेटिंग",
+        "on_save": "सहेजने पर अपडेट होती है",
+        "custom": "कस्टम",
+        "default": "डिफ़ॉल्ट",
+        "locked": "यह क्रम वेब UI के अलावा किसी और तरीके से सेट किया गया है, इसलिए यहाँ केवल-पढ़ने के लिए दिखाया गया है।",
+        "start_title": "इस सेवा का हर अनुरोध",
+        "end_title": "चरण पूरा",
+        "end_sub": "अगला चरण चलता है, या प्रतिक्रिया क्लाइंट को चली जाती है।",
+        "legend_order": "ऊपर से नीचे, इस चरण के हर अनुरोध के लिए",
+        "legend_rest": "सेटिंग में न दिए गए प्लगइन बाद में अपने डिफ़ॉल्ट क्रम में चलते हैं",
+        "legend_skipped": "छोड़ा गया: इस सेवा पर नहीं चल रहा",
+        "skipped": "छोड़ा गया",
+        "skipped_tip": "इस सेवा पर नहीं चल रहा, इसलिए यह चरण इसे छोड़ देता है।",
+        "add": "क्रम में जोड़ें",
+        "up": "पहले चलाएँ",
+        "down": "बाद में चलाएँ",
+        "remove": "क्रम से हटाएँ",
+        "runs_after": "सूचीबद्ध प्लगइन के बाद चलता है",
+        "declared": "डिफ़ॉल्ट स्थिति",
+        "moved": "डिफ़ॉल्ट स्थिति {{position}}, यहाँ ले जाया गया",
+        "added": "डिफ़ॉल्ट सूची में जोड़ा गया",
+        "unordered": "सेटिंग में नहीं: ये बाद में अपने डिफ़ॉल्ट क्रम में चलते हैं",
+        "unavailable": "इस सेवा के लिए निष्पादन क्रम पढ़ा नहीं जा सका।"
       },
       "secmode": {
-        "locked": "SECURITY_MODE is set by another method than the web UI, so it cannot be changed here.",
-        "to_detect": "Detect mode",
-        "to_block": "Block mode",
-        "title_detect": "Switch to Detect mode?",
-        "title_block": "Switch back to Block mode?",
-        "lead_detect": "{{service}} keeps inspecting every request, but nothing is denied: the requests the security plugins flag are let through and logged.",
-        "lead_block": "{{service}} denies again the requests the security plugins flag.",
-        "detect_inspects": "The security plugins still evaluate every request.",
-        "detect_passes": "A request that would be blocked reaches the service instead, and is logged.",
-        "detect_warning": "Attacks are not stopped while the service stays in this mode.",
-        "block_denies": "Flagged requests are denied, challenged or banned again, as the plugins are set.",
-        "confirm_detect": "Switch to Detect",
-        "confirm_block": "Switch to Block",
-        "note_detect": "Sets SECURITY_MODE to detect for this service only; other services keep their own mode. The page is saved with it, so any other unsaved change on it is saved too.",
-        "note_block": "Sets SECURITY_MODE to block for this service only; other services keep their own mode. The page is saved with it, so any other unsaved change on it is saved too."
+        "locked": "SECURITY_MODE वेब UI के अलावा किसी और तरीके से सेट है, इसलिए इसे यहाँ बदला नहीं जा सकता।",
+        "to_detect": "डिटेक्ट मोड",
+        "to_block": "ब्लॉक मोड",
+        "title_detect": "डिटेक्ट मोड पर जाएँ?",
+        "title_block": "वापस ब्लॉक मोड पर जाएँ?",
+        "lead_detect": "{{service}} हर अनुरोध की जाँच जारी रखती है, लेकिन कुछ अस्वीकार नहीं होता: जिन अनुरोधों को सुरक्षा प्लगइन चिह्नित करते हैं वे निकल जाते हैं और लॉग हो जाते हैं।",
+        "lead_block": "{{service}} फिर से उन अनुरोधों को अस्वीकार करती है जिन्हें सुरक्षा प्लगइन चिह्नित करते हैं।",
+        "detect_inspects": "सुरक्षा प्लगइन अब भी हर अनुरोध का मूल्यांकन करते हैं।",
+        "detect_passes": "जो अनुरोध ब्लॉक होता, वह इसके बजाय सेवा तक पहुँचता है, और लॉग होता है।",
+        "detect_warning": "जब तक सेवा इस मोड में रहती है, हमले रोके नहीं जाते।",
+        "block_denies": "चिह्नित अनुरोध प्लगइन की सेटिंग के अनुसार फिर से अस्वीकार, चुनौती या प्रतिबंधित किए जाते हैं।",
+        "confirm_detect": "डिटेक्ट पर जाएँ",
+        "confirm_block": "ब्लॉक पर जाएँ",
+        "note_detect": "SECURITY_MODE को केवल इसी सेवा के लिए detect पर सेट करता है; अन्य सेवाएँ अपना मोड रखती हैं। पृष्ठ इसके साथ सहेजा जाता है, इसलिए उस पर कोई भी अन्य बिना सहेजा बदलाव भी सहेज लिया जाता है।",
+        "note_block": "SECURITY_MODE को केवल इसी सेवा के लिए block पर सेट करता है; अन्य सेवाएँ अपना मोड रखती हैं। पृष्ठ इसके साथ सहेजा जाता है, इसलिए उस पर कोई भी अन्य बिना सहेजा बदलाव भी सहेज लिया जाता है।"
       },
-      "mode_about": "About service modes",
+      "mode_about": "सेवा मोड के बारे में",
       "drawer": {
-        "details": "Show the details of {{name}}",
-        "region": "Details of the template layer",
-        "close": "Close the details",
-        "position": "Position",
-        "position_value": "{{position}} of {{total}}",
-        "settings": "Settings",
-        "applied": "Applied",
-        "applied_first": "First, right after the plugin defaults",
-        "applied_after": "After {{name}}",
-        "overridden": "Overridden",
-        "overridden_by": "Some settings are set again by {{names}}",
-        "overridden_none": "Nothing: no later layer sets the same settings",
-        "wins": "Wins over",
-        "wins_over": "{{names}}, on the settings they share",
-        "wins_none": "Shares no setting with an earlier layer",
-        "shared": "Shared settings",
-        "col_layer": "Layer",
-        "col_shared": "Shared",
-        "col_wins": "Wins",
-        "this_layer": "This layer",
-        "alone": "The only layer: nothing overrides it."
+        "details": "{{name}} का विवरण दिखाएँ",
+        "region": "टेम्पलेट परत का विवरण",
+        "close": "विवरण बंद करें",
+        "position": "स्थान",
+        "position_value": "{{total}} में से {{position}}",
+        "settings": "सेटिंग्स",
+        "applied": "लागू",
+        "applied_first": "पहले, प्लगइन के डिफ़ॉल्ट मानों के ठीक बाद",
+        "applied_after": "{{name}} के बाद",
+        "overridden": "ओवरराइड",
+        "overridden_by": "कुछ सेटिंग्स को {{names}} फिर से सेट करते हैं",
+        "overridden_none": "कोई नहीं: कोई बाद की परत वही सेटिंग्स सेट नहीं करती",
+        "wins": "इन पर भारी पड़ती है",
+        "wins_over": "{{names}} पर, साझा सेटिंग्स में",
+        "wins_none": "पहले की किसी परत के साथ कोई सेटिंग साझा नहीं",
+        "shared": "साझा सेटिंग्स",
+        "col_layer": "परत",
+        "col_shared": "साझा",
+        "col_wins": "भारी",
+        "this_layer": "यह परत",
+        "alone": "एकमात्र परत: इसे कोई ओवरराइड नहीं करता।"
       },
       "servers": {
-        "title": "Servers of {{name}}",
-        "col_host": "Host",
-        "col_weight": "Weight",
-        "col_role": "Role",
-        "role_active": "Active",
-        "role_backup": "Backup",
-        "role_down": "Down",
-        "none": "No server"
+        "title": "{{name}} के सर्वर",
+        "col_host": "होस्ट",
+        "col_weight": "वज़न",
+        "col_role": "भूमिका",
+        "role_active": "सक्रिय",
+        "role_backup": "बैकअप",
+        "role_down": "बंद",
+        "none": "कोई सर्वर नहीं"
       }
     },
     "easy": {
-      "template_label": "Template",
-      "template_hint": "{{count}} templates on this service, in the order they apply",
-      "steps_label": "Easy mode steps",
-      "step_of": "Step {{current}} of {{total}}",
-      "step_announce": "Step {{current}} of {{total}}: {{title}}",
-      "free_step": "Not in a step",
-      "free_step_sub": "Settings {{template}} applies outside its steps.",
-      "settings_one": "1 setting",
-      "settings_other": "{{count}} settings",
-      "changed_count": "{{count}} changed",
-      "tag_set": "Set by {{template}}",
-      "tag_wins": "Overrides {{template}}",
-      "tag_wins_many": "Overrides {{count}} templates",
-      "tag_later": "Overridden by {{template}}",
-      "tag_default": "Plugin default",
-      "tag_own": "Overridden",
-      "own_title": "This service replaces the value the templates give ({{value}}).",
-      "tag_value_title": "The templates give {{value}}",
-      "empty_value": "an empty value",
-      "reset": "Reset to template",
-      "reset_aria": "Reset {{setting}} to the template value",
-      "reset_done": "{{setting}} is back to the template value.",
-      "file_note": "This setting holds a whole file. Edit it in Compose or Raw.",
-      "configs_note": "This step also carries custom configs, which Easy mode does not edit.",
-      "configs_link": "Open the Configs page",
-      "invalid": "{{setting}} has a value the setting does not accept.",
-      "unavailable_no_template": "Easy mode builds on the steps of a template. This service has none: add one in the Template tab, or use Compose or Raw.",
-      "unavailable_no_steps": "The templates of this service have no steps. Use Compose or Raw to change its settings."
+      "template_label": "टेम्पलेट",
+      "template_hint": "इस सेवा पर {{count}} टेम्पलेट, उसी क्रम में जिसमें वे लागू होते हैं",
+      "steps_label": "आसान मोड के चरण",
+      "step_of": "चरण {{current}} / {{total}}",
+      "step_announce": "चरण {{current}} / {{total}}: {{title}}",
+      "free_step": "किसी चरण में नहीं",
+      "free_step_sub": "वे सेटिंग्स जो {{template}} अपने चरणों के बाहर लागू करता है।",
+      "settings_one": "1 सेटिंग",
+      "settings_other": "{{count}} सेटिंग्स",
+      "changed_count": "{{count}} बदली गईं",
+      "tag_set": "{{template}} द्वारा सेट",
+      "tag_wins": "{{template}} को ओवरराइड करता है",
+      "tag_wins_many": "{{count}} टेम्पलेट को ओवरराइड करता है",
+      "tag_later": "{{template}} द्वारा ओवरराइड",
+      "tag_default": "प्लगइन डिफ़ॉल्ट",
+      "tag_own": "ओवरराइड",
+      "own_title": "यह सेवा टेम्पलेट से मिलने वाले मान ({{value}}) को बदल देती है।",
+      "tag_value_title": "टेम्पलेट {{value}} देते हैं",
+      "empty_value": "खाली मान",
+      "reset": "टेम्पलेट पर वापस लाएँ",
+      "reset_aria": "{{setting}} को टेम्पलेट के मान पर वापस लाएँ",
+      "reset_done": "{{setting}} टेम्पलेट के मान पर वापस आ गई।",
+      "file_note": "इस सेटिंग में पूरी फ़ाइल है। इसे «लिखें» या «रॉ» में संपादित करें।",
+      "configs_note": "इस चरण में कस्टम कॉन्फ़िग भी हैं, जिन्हें आसान मोड संपादित नहीं करता।",
+      "configs_link": "कॉन्फ़िग पृष्ठ खोलें",
+      "invalid": "{{setting}} का मान ऐसा है जिसे सेटिंग स्वीकार नहीं करती।",
+      "unavailable_no_template": "आसान मोड टेम्पलेट के चरणों पर बनता है। इस सेवा का कोई टेम्पलेट नहीं है: «टेम्पलेट» टैब में एक जोड़ें, या «लिखें» या «रॉ» इस्तेमाल करें।",
+      "unavailable_no_steps": "इस सेवा के टेम्पलेट में कोई चरण नहीं है। इसकी सेटिंग्स बदलने के लिए «लिखें» या «रॉ» इस्तेमाल करें।"
     }
   },
   "onboarding": {
@@ -5604,12 +5612,12 @@
     "title": "शुरुआत"
   },
   "timings": {
-    "per_request": "Per request",
-    "per_request_help": "Average time the plugin adds to each request in this phase: its total time divided by the requests measured.",
-    "runs": "Runs",
-    "runs_all": "All",
-    "runs_request": "Once per request",
-    "runs_other": "Startup, timer or API",
+    "per_request": "प्रति अनुरोध",
+    "per_request_help": "इस चरण में प्लगइन हर अनुरोध में औसतन जो समय जोड़ता है: उसका कुल समय, मापे गए अनुरोधों से भाग देकर।",
+    "runs": "रन",
+    "runs_all": "सभी",
+    "runs_request": "प्रति अनुरोध एक बार",
+    "runs_other": "स्टार्टअप, टाइमर या API",
     "subtitle": "हर अनुरोध चरण में प्रत्येक प्लगइन का समय, सभी इंस्टेंस से सीधे पढ़कर एकत्र किया जाता है।",
     "volatile": "समय प्रत्येक इंस्टेंस की साझा मेमोरी में रहते हैं और माँग पर पढ़े जाते हैं — वे संग्रहीत नहीं होते और इंस्टेंस पुनः शुरू होने पर शून्य हो जाते हैं।",
     "partial": "कुछ इंस्टेंस ने उत्तर नहीं दिया। नीचे के आँकड़े उत्तर देने वालों के हैं।",
@@ -5643,14 +5651,14 @@
     "no_share": "अनुपात नहीं",
     "no_match": "इन फ़िल्टर से कोई समय रिकॉर्ड मेल नहीं खाता",
     "no_share_hint": "यह चरण हर अनुरोध पर एक बार नहीं चलता, इसलिए इसका अनुपात नहीं है।",
-    "slowest": "Slowest plugins",
-    "slowest_sub": "Mean time added to one request",
-    "per_request_us": "Microseconds per request",
-    "filters": "Filters",
-    "all_plugins": "All plugins",
-    "min_mean": "Minimum mean (µs)",
-    "min_calls": "Minimum calls",
-    "filters_reset": "Reset"
+    "slowest": "सबसे धीमे प्लगइन",
+    "slowest_sub": "एक अनुरोध में जुड़ने वाला औसत समय",
+    "per_request_us": "माइक्रोसेकंड प्रति अनुरोध",
+    "filters": "फ़िल्टर",
+    "all_plugins": "सभी प्लगइन",
+    "min_mean": "न्यूनतम औसत (µs)",
+    "min_calls": "न्यूनतम कॉल",
+    "filters_reset": "रीसेट करें"
   },
   "whatsnew": {
     "missing_action": "GitHub पर चेंजलॉग खोलें",
@@ -5722,8 +5730,8 @@
         "help": "उपयोग करने के लिए रिज़ॉल्वर के DNS पते।"
       },
       "DNS_FAILURE_CACHE_TIME": {
-        "label": "DNS failure cache time",
-        "help": "Time in seconds (1 to 3600) during which a failed DNS lookup (timeout, SERVFAIL, REFUSED) is remembered before it is sent again. A remembered failure is never treated as a missing record."
+        "label": "DNS विफलता कैश समय",
+        "help": "सेकंड में समय (1 से 3600) जिसके दौरान विफल DNS लुकअप (टाइमआउट, SERVFAIL, REFUSED) को दोबारा भेजे जाने से पहले याद रखा जाता है। याद रखी गई विफलता को कभी अनुपस्थित रिकॉर्ड नहीं माना जाता।"
       },
       "CLIENT_BODY_TIMEOUT": {
         "label": "क्लाइंट बॉडी टाइमआउट",
@@ -6006,13 +6014,13 @@
     "leave_message": "आपके बिना सहेजे बदलाव खो जाएंगे।",
     "leave": "बिना सहेजे छोड़ें",
     "stay": "संपादन जारी रखें",
-    "range_info": "{{range}} of {{total}}",
-    "per_page": "_MENU_ per page",
-    "first_page": "First page",
-    "previous_page": "Previous page",
-    "next_page": "Next page",
-    "last_page": "Last page",
-    "more_actions": "More actions"
+    "range_info": "{{total}} में से {{range}}",
+    "per_page": "प्रति पृष्ठ _MENU_",
+    "first_page": "पहला पृष्ठ",
+    "previous_page": "पिछला पृष्ठ",
+    "next_page": "अगला पृष्ठ",
+    "last_page": "अंतिम पृष्ठ",
+    "more_actions": "और कार्रवाइयाँ"
   },
   "shell": {
     "skip_to_content": "मुख्य सामग्री पर जाएं",
@@ -6038,7 +6046,7 @@
     },
     "contrast": {
       "toggle": "उच्च कंट्रास्ट",
-      "tooltip": "High contrast (accessibility)"
+      "tooltip": "उच्च कंट्रास्ट (सुगम्यता)"
     },
     "density": {
       "toggle": "सघन लेआउट"
@@ -6061,17 +6069,17 @@
       "group_yesterday": "बीता कल",
       "group_earlier": "पहले",
       "none_unread": "कोई अपठित सूचना नहीं।",
-      "search": "Search notifications",
-      "type_label": "Notification type",
-      "type_all": "All types",
-      "no_match": "No notification matches. Try another word or type."
+      "search": "सूचनाएँ खोजें",
+      "type_label": "सूचना का प्रकार",
+      "type_all": "सभी प्रकार",
+      "no_match": "कोई सूचना मेल नहीं खाती। कोई दूसरा शब्द या प्रकार आज़माएँ।"
     },
     "top_navigation": "शीर्ष पट्टी",
     "read_only": {
-      "badge": "Read-only",
-      "title": "Read-only access",
-      "user": "Your account can browse everything, but it cannot save changes.",
-      "database": "The database is read-only: changes cannot be saved."
+      "badge": "केवल-पढ़ने योग्य",
+      "title": "केवल-पढ़ने की पहुँच",
+      "user": "आपका खाता सब कुछ देख सकता है, लेकिन परिवर्तन सहेज नहीं सकता।",
+      "database": "डेटाबेस केवल-पढ़ने योग्य है: परिवर्तन सहेजे नहीं जा सकते।"
     }
   },
   "settings_page": {
@@ -6099,23 +6107,23 @@
     "groups_link_hint": "IP पतों, नेटवर्क और देशों की पुनः इस्तेमाल योग्य सूचियां, जिनका संदर्भ इस प्लगइन की सेटिंग्स दे सकती हैं।",
     "reload_alert_title": "बदलाव इंस्टेंस पुनः लोड करवाते हैं।",
     "reload_alert_body": "सहेजते ही शेड्यूलर आपके इंस्टेंस पर कॉन्फ़िगरेशन फिर लागू करता है।",
-    "mode_desc_compose": "Turn plugins on or off for all services.",
-    "mode_desc_raw": "One KEY=value per line, applied to all services.",
-    "count_one": "{{count}} setting"
+    "mode_desc_compose": "सभी सेवाओं के लिए प्लगइन चालू या बंद करें।",
+    "mode_desc_raw": "प्रति पंक्ति एक KEY=value, सभी सेवाओं पर लागू होता है।",
+    "count_one": "{{count}} सेटिंग"
   },
   "raw_page": {
-    "tile_problems_cap_ok": "Ready to save",
-    "tile_problems_cap_bad": "Fix them before saving",
-    "problems": "{{count}} problems to fix before saving.",
-    "problems_one": "{{count}} problem to fix before saving.",
-    "problem_line": "Line {{line}}",
-    "problem_unknown": "Unknown setting {{key}}",
-    "problem_not_pair": "Missing = between the key and the value",
-    "problem_duplicate": "{{key}} is already set on line {{first}}",
-    "problem_more": "...and {{count}} more",
-    "save_blocked": "Fix the problems first",
+    "tile_problems_cap_ok": "सहेजने के लिए तैयार",
+    "tile_problems_cap_bad": "सहेजने से पहले इन्हें ठीक करें",
+    "problems": "सहेजने से पहले {{count}} समस्याएँ ठीक करनी हैं।",
+    "problems_one": "सहेजने से पहले {{count}} समस्या ठीक करनी है।",
+    "problem_line": "पंक्ति {{line}}",
+    "problem_unknown": "अज्ञात सेटिंग {{key}}",
+    "problem_not_pair": "कुंजी और मान के बीच = गायब है",
+    "problem_duplicate": "{{key}} पंक्ति {{first}} पर पहले से सेट है",
+    "problem_more": "...और {{count}} और",
+    "save_blocked": "पहले समस्याएँ ठीक करें",
     "hit_count": "{{current}} / {{total}}",
-    "hit_none": "No match",
+    "hit_none": "कोई मेल नहीं",
     "tiles_label": "रॉ कॉन्फ़िगरेशन सारांश",
     "tile_settings": "सेटिंग्स",
     "tile_plugins": "प्लगइन्स",
@@ -6125,9 +6133,9 @@
     "search_label": "रॉ कॉन्फ़िगरेशन खोजें",
     "search_prev": "पिछला मिलान",
     "search_next": "अगला मिलान",
-    "tile_settings_cap": "Available in this editor",
-    "tile_plugins_cap": "With at least one setting",
-    "tile_modified_cap": "Differ from the default"
+    "tile_settings_cap": "इस संपादक में उपलब्ध",
+    "tile_plugins_cap": "कम से कम एक सेटिंग के साथ",
+    "tile_modified_cap": "डिफ़ॉल्ट से भिन्न"
   },
   "tables": {
     "top": {
@@ -6144,9 +6152,9 @@
       "two_factor_no_recovery_codes": "दो-कारक प्रमाणीकरण सक्षम है लेकिन कोई पुनर्प्राप्ति कोड उपलब्ध नहीं है, कृपया उन्हें ताज़ा करें:",
       "failover_configuration_error": "पिछले परिवर्तन लागू नहीं किए जा सके क्योंकि इससे NGINX पर एक कॉन्फ़िगरेशन त्रुटि उत्पन्न होती है, कृपया अधिक जानकारी के लिए BunkerWeb के लॉग देखें। कॉन्फ़िगरेशन आखिरी काम करने वाली स्थिति में वापस चली गई।",
       "failover_message": "फ़ेलओवर संदेश:",
-      "failover_reload_unconfirmed": "NGINX did not confirm the last reload in time. The instance may be under heavy load: BunkerWeb checks again automatically. If this message stays, check BunkerWeb's logs for more information.",
-      "failover_reload_deferred": "NGINX could not start the last reload on an instance, so the last changes are not applied yet. BunkerWeb tries again automatically; the reason is below.",
-      "change_still_applying": "The change is saved and BunkerWeb is still applying it. If it fails, the error shows on the next page you open."
+      "failover_reload_unconfirmed": "NGINX ने पिछले रीलोड की पुष्टि समय पर नहीं की। हो सकता है इंस्टेंस पर बहुत अधिक लोड हो: BunkerWeb अपने आप दोबारा जाँचता है। यदि यह संदेश बना रहे, तो अधिक जानकारी के लिए BunkerWeb के लॉग देखें।",
+      "failover_reload_deferred": "NGINX किसी इंस्टेंस पर पिछला रीलोड शुरू नहीं कर सका, इसलिए नवीनतम परिवर्तन अभी लागू नहीं हुए हैं। BunkerWeb अपने आप फिर प्रयास करता है; कारण नीचे दिया गया है।",
+      "change_still_applying": "परिवर्तन सहेज लिया गया है और BunkerWeb उसे अभी लागू कर रहा है। यदि यह विफल होता है, तो त्रुटि आपके अगले खोले गए पृष्ठ पर दिखाई देगी।"
     }
   },
   "letsencrypt": {
@@ -6340,51 +6348,51 @@
     }
   },
   "charts": {
-    "details": "Details",
-    "others": "others",
+    "details": "विवरण",
+    "others": "अन्य",
     "legend": {
-      "item": "Item",
-      "value": "Value"
+      "item": "आइटम",
+      "value": "मान"
     },
     "rank": {
-      "top_n": "Top {{n}}",
-      "rows_shown": "Rows shown"
+      "top_n": "शीर्ष {{n}}",
+      "rows_shown": "दिखाई गई पंक्तियाँ"
     },
     "modal": {
-      "search": "Search…",
-      "count": "{{count}} items",
-      "no_match": "No matching rows"
+      "search": "खोजें…",
+      "count": "{{count}} आइटम",
+      "no_match": "कोई मेल खाती पंक्ति नहीं"
     },
     "pager": {
-      "range": "{{from}}–{{to}} of {{total}}",
-      "previous": "Previous page",
-      "next": "Next page"
+      "range": "{{total}} में से {{from}}–{{to}}",
+      "previous": "पिछला पृष्ठ",
+      "next": "अगला पृष्ठ"
     },
     "toolbar": {
-      "menu": "Chart menu",
-      "export_svg": "Download SVG",
-      "export_png": "Download PNG",
-      "export_csv": "Download CSV"
+      "menu": "चार्ट मेनू",
+      "export_svg": "SVG डाउनलोड करें",
+      "export_png": "PNG डाउनलोड करें",
+      "export_csv": "CSV डाउनलोड करें"
     }
   },
   "states": {
     "empty": {
-      "chart": "The chart fills in once traffic is recorded.",
-      "items": "Items appear here as soon as BunkerWeb records them."
+      "chart": "ट्रैफ़िक दर्ज होते ही चार्ट भर जाएगा।",
+      "items": "BunkerWeb के दर्ज करते ही आइटम यहाँ दिखाई देंगे।"
     },
-    "unknown_aria": "Unknown, no data yet",
-    "nothing_recorded": "Nothing recorded yet"
+    "unknown_aria": "अज्ञात, अभी कोई डेटा नहीं",
+    "nothing_recorded": "अभी कुछ दर्ज नहीं हुआ"
   },
   "raw": {
     "invalid_lines": {
-      "duplicate": "Line {{line}}: {{key}} is already set on line {{first}}",
-      "title": "Nothing was saved. Fix these lines first:",
-      "not_pair": "Line {{line}}: not in KEY=value form",
-      "unknown_setting": "Line {{line}}: {{key}} is not a known setting",
-      "more": "...and {{count}} more"
+      "duplicate": "पंक्ति {{line}}: {{key}} पंक्ति {{first}} पर पहले से सेट है",
+      "title": "कुछ भी सहेजा नहीं गया। पहले इन पंक्तियों को ठीक करें:",
+      "not_pair": "पंक्ति {{line}}: KEY=value रूप में नहीं है",
+      "unknown_setting": "पंक्ति {{line}}: {{key}} ज्ञात सेटिंग नहीं है",
+      "more": "...और {{count}} अन्य"
     }
   },
   "resources": {
-    "delete_attached_tip": "Attached to a service: detach it from every service before deleting it."
+    "delete_attached_tip": "किसी सेवा से संलग्न: हटाने से पहले इसे हर सेवा से अलग करें।"
   }
 }

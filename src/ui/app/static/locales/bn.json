@@ -1,149 +1,162 @@
 {
+  "config_check": {
+    "flash": {
+      "variable_not_editable_ignored": "ভেরিয়েবল {{key}} সম্পাদনাযোগ্য নয়, এটি উপেক্ষা করা হচ্ছে।",
+      "variable_not_valid": "ভেরিয়েবল {{key}} বৈধ নয়।",
+      "variable_managed_by": "ভেরিয়েবল {{key}} সম্পাদনাযোগ্য নয় কারণ এটি {{method}} পদ্ধতিতে পরিচালিত হয়, এটি উপেক্ষা করা হচ্ছে।",
+      "server_name_empty": "একটি পরিষেবার সার্ভারের নাম খালি থাকতে পারে না।",
+      "template_unknown": "ভেরিয়েবল {{key}} অজানা টেমপ্লেটের নাম উল্লেখ করেছে: {{templates}}, পরিবর্তনটি উপেক্ষা করা হচ্ছে।",
+      "template_layer_position": "অবস্থান {{position}}-এ “{{layer}}”",
+      "value_has_newline": "{{key}}-এর মানে একটি নতুন লাইন আছে।",
+      "invalid_regex": "সেটিং {{setting}}-এর জন্য রেগুলার এক্সপ্রেশন অবৈধ: {{regex}}। রেগুলার এক্সপ্রেশন যাচাই এড়িয়ে যাওয়া হচ্ছে: {{error}}",
+      "greylist_without_entries": "USE_GREYLIST সক্রিয় করা হয়নি: কোনো এন্ট্রি ছাড়া গ্রেলিস্ট আপনার অনুরোধসহ সব অনুরোধ প্রত্যাখ্যান করে। অন্তত একটি GREYLIST_IP, GREYLIST_RDNS, GREYLIST_ASN, GREYLIST_USER_AGENT বা GREYLIST_URI মান (অথবা তা ডাউনলোড করার জন্য একটি *_URLS উৎস) যোগ করে সংরক্ষণ করুন, তারপর গ্রেলিস্ট সক্রিয় করুন।"
+    }
+  },
   "plugin_usage": {
     "flash": {
-      "fetch_failed": "Could not load the services and their settings from the API."
+      "fetch_failed": "API থেকে পরিষেবা ও তাদের সেটিংস লোড করা যায়নি।"
     },
     "lead": {
-      "services": "Pick a plugin to see, per service, whether it follows the global values or holds its own.",
-      "global": "Every plugin with its global state, and how many services run it, override it or inherit it."
+      "services": "একটি প্লাগইন বেছে নিন; প্রতিটি পরিষেবা গ্লোবাল মান অনুসরণ করছে নাকি নিজের মান রেখেছে, তা দেখুন।",
+      "global": "প্রতিটি প্লাগইনের গ্লোবাল অবস্থা এবং কতগুলি পরিষেবা সেটি চালায়, ওভাররাইড করে বা উত্তরাধিকারসূত্রে নেয়।"
     },
     "tabs": {
-      "label": "Usage view",
-      "services": "Services",
-      "global": "Global"
+      "label": "ব্যবহারের ভিউ",
+      "services": "পরিষেবা",
+      "global": "গ্লোবাল"
     },
     "legend": {
-      "intro": "Plugins are set globally.",
-      "over": "own values on a service",
-      "inherit": "global values",
-      "global": "cannot be set per service"
+      "intro": "প্লাগইন গ্লোবালভাবে সেট করা হয়।",
+      "over": "পরিষেবার নিজস্ব মান",
+      "inherit": "গ্লোবাল মান",
+      "global": "পরিষেবা অনুযায়ী সেট করা যায় না"
     },
     "badge": {
-      "overridden": "Overridden",
-      "overridden_tip": "This service saved its own values for some settings",
-      "inherit": "Inherit",
-      "inherit_tip": "This service uses every global value of this plugin",
-      "global": "Global",
-      "own_onoff": "Own on/off",
-      "own_onoff_tip": "This service saved its own on/off value: it ignores changes to the global one",
-      "draft": "Draft"
+      "overridden": "ওভাররাইড করা",
+      "overridden_tip": "এই পরিষেবা কিছু সেটিংয়ের জন্য নিজস্ব মান সংরক্ষণ করেছে",
+      "inherit": "ইনহেরিট",
+      "inherit_tip": "এই পরিষেবা এই প্লাগইনের প্রতিটি গ্লোবাল মান ব্যবহার করে",
+      "global": "গ্লোবাল",
+      "own_onoff": "নিজস্ব চালু/বন্ধ",
+      "own_onoff_tip": "এই পরিষেবা নিজস্ব চালু/বন্ধ মান সংরক্ষণ করেছে: গ্লোবাল মানের পরিবর্তন এটি উপেক্ষা করে",
+      "draft": "খসড়া"
     },
     "state": {
-      "enabled_globally": "Enabled globally",
-      "disabled_globally": "Disabled globally"
+      "enabled_globally": "গ্লোবালভাবে সক্রিয়",
+      "disabled_globally": "গ্লোবালভাবে নিষ্ক্রিয়"
     },
     "dot": {
-      "on": "Enabled globally",
-      "off": "Disabled globally",
-      "always": "Always on"
+      "on": "গ্লোবালভাবে সক্রিয়",
+      "off": "গ্লোবালভাবে নিষ্ক্রিয়",
+      "always": "সবসময় চালু"
     },
     "stats": {
-      "totals": "Totals",
-      "quick": "Quick filters",
-      "plugins": "Plugins",
-      "plugins_cap": "Installed on this instance",
-      "enabled": "Enabled globally",
-      "enabled_cap": "Including always-on plugins",
-      "disabled": "Disabled globally",
-      "disabled_cap": "Can still be on for a service",
-      "services": "Services",
-      "services_cap": "Counted in the active, overridden and inherit columns",
-      "overridden": "Overridden",
-      "overridden_cap": "Saved their own values",
-      "own": "Own on/off",
-      "own_cap": "Ignore the global on/off",
-      "disabled_services": "Disabled",
-      "disabled_services_cap": "Not running {{plugin}}"
+      "totals": "মোট",
+      "quick": "দ্রুত ফিল্টার",
+      "plugins": "প্লাগইন",
+      "plugins_cap": "এই ইনস্ট্যান্সে ইনস্টল করা",
+      "enabled": "গ্লোবালভাবে সক্রিয়",
+      "enabled_cap": "সবসময় চালু প্লাগইন সহ",
+      "disabled": "গ্লোবালভাবে নিষ্ক্রিয়",
+      "disabled_cap": "তবুও কোনো পরিষেবার জন্য চালু থাকতে পারে",
+      "services": "পরিষেবা",
+      "services_cap": "সক্রিয়, ওভাররাইড করা ও ইনহেরিট কলামে গণনা করা হয়েছে",
+      "overridden": "ওভাররাইড করা",
+      "overridden_cap": "নিজস্ব মান সংরক্ষণ করেছে",
+      "own": "নিজস্ব চালু/বন্ধ",
+      "own_cap": "গ্লোবাল চালু/বন্ধ উপেক্ষা করে",
+      "disabled_services": "নিষ্ক্রিয়",
+      "disabled_services_cap": "{{plugin}} চালু নেই"
     },
     "list": {
-      "label": "Plugins",
-      "title": "Plugins",
-      "count": "{{count}} plugins",
-      "empty": "No plugin matches."
+      "label": "প্লাগইন",
+      "title": "প্লাগইন",
+      "count": "{{count}}টি প্লাগইন",
+      "empty": "কোনো প্লাগইন মেলেনি।"
     },
     "rail": {
-      "overridden": "{{count}} overridden",
-      "inherit": "{{count}} inherit"
+      "overridden": "{{count}}টি ওভাররাইড করা",
+      "inherit": "{{count}}টি ইনহেরিট"
     },
     "search": {
-      "plugins": "Search plugins…",
-      "plugins_label": "Search plugins",
-      "services": "Search services…",
-      "services_label": "Search services"
+      "plugins": "প্লাগইন খুঁজুন…",
+      "plugins_label": "প্লাগইন খুঁজুন",
+      "services": "পরিষেবা খুঁজুন…",
+      "services_label": "পরিষেবা খুঁজুন"
     },
     "head": {
-      "global_settings": "Global settings",
-      "all_global": "Every setting of {{plugin}} is global: it applies to all {{count}} services and cannot be changed per service."
+      "global_settings": "গ্লোবাল সেটিংস",
+      "all_global": "{{plugin}}-এর প্রতিটি সেটিং গ্লোবাল: এটি সব {{count}}টি পরিষেবায় প্রযোজ্য এবং পরিষেবা অনুযায়ী বদলানো যায় না।"
     },
     "table": {
-      "title": "Services",
-      "subtitle": "How each service uses {{plugin}}",
-      "total": "{{count}} services",
-      "total_tip": "{{active}} of {{total}} services run {{plugin}}",
-      "caption": "Services using {{plugin}}"
+      "title": "পরিষেবা",
+      "subtitle": "প্রতিটি পরিষেবা {{plugin}} কীভাবে ব্যবহার করে",
+      "total": "{{count}}টি পরিষেবা",
+      "total_tip": "{{total}}টির মধ্যে {{active}}টি পরিষেবা {{plugin}} চালায়",
+      "caption": "{{plugin}} ব্যবহারকারী পরিষেবা"
     },
     "global": {
-      "title": "Plugins",
-      "caption": "Plugins and their global state",
-      "active_tip": "{{active}} services run {{plugin}}, {{disabled}} do not"
+      "title": "প্লাগইন",
+      "caption": "প্লাগইন ও তাদের গ্লোবাল অবস্থা",
+      "active_tip": "{{active}}টি পরিষেবা {{plugin}} চালায়, {{disabled}}টি চালায় না"
     },
     "col": {
-      "service": "Service",
-      "active": "Is active",
-      "settings": "Settings",
-      "template": "Template",
-      "actions": "Actions",
-      "type": "Type",
-      "plugin": "Plugin",
-      "active_services": "Active services",
-      "overridden_services": "Overridden services",
-      "inherit_services": "Inherit services"
+      "service": "পরিষেবা",
+      "active": "সক্রিয়",
+      "settings": "সেটিংস",
+      "template": "টেমপ্লেট",
+      "actions": "কার্যকলাপ",
+      "type": "ধরন",
+      "plugin": "প্লাগইন",
+      "active_services": "সক্রিয় পরিষেবা",
+      "overridden_services": "ওভাররাইড করা পরিষেবা",
+      "inherit_services": "ইনহেরিট পরিষেবা"
     },
     "row": {
-      "configure": "Configure {{plugin}} on {{service}}",
-      "configure_tip": "Configure on this service",
-      "configure_global": "Configure the global settings of {{plugin}}",
-      "configure_global_tip": "Global settings",
-      "view_services": "View the services that use {{plugin}}",
-      "view_services_tip": "Services",
-      "no_template": "No template"
+      "configure": "{{service}}-এ {{plugin}} কনফিগার করুন",
+      "configure_tip": "এই পরিষেবায় কনফিগার করুন",
+      "configure_global": "{{plugin}}-এর গ্লোবাল সেটিংস কনফিগার করুন",
+      "configure_global_tip": "গ্লোবাল সেটিংস",
+      "view_services": "{{plugin}} ব্যবহারকারী পরিষেবাগুলি দেখুন",
+      "view_services_tip": "পরিষেবা",
+      "no_template": "কোনো টেমপ্লেট নেই"
     },
     "filters": {
-      "is_active": "Is active",
-      "button": "Filters",
-      "active": "Filters, {{count}} active",
-      "any": "Any",
-      "apply": "Filter",
-      "reset": "Reset",
-      "settings": "Settings",
-      "onoff": "On/off",
-      "state": "State",
-      "type": "Type",
-      "services": "Services"
+      "is_active": "সক্রিয়",
+      "button": "ফিল্টার",
+      "active": "ফিল্টার, {{count}}টি সক্রিয়",
+      "any": "যেকোনো",
+      "apply": "ফিল্টার করুন",
+      "reset": "রিসেট করুন",
+      "settings": "সেটিংস",
+      "onoff": "চালু/বন্ধ",
+      "state": "অবস্থা",
+      "type": "ধরন",
+      "services": "পরিষেবা"
     },
     "opt": {
-      "enabled": "Enabled",
-      "disabled": "Disabled",
-      "always_on": "Always on",
-      "community": "Community",
-      "has_overrides": "Has overrides",
-      "all_inherit": "All inherit",
-      "global_only": "Global only"
+      "enabled": "সক্রিয়",
+      "disabled": "নিষ্ক্রিয়",
+      "always_on": "সবসময় চালু",
+      "community": "কমিউনিটি",
+      "has_overrides": "ওভাররাইড আছে",
+      "all_inherit": "সবই ইনহেরিট",
+      "global_only": "শুধু গ্লোবাল"
     },
     "paging": {
-      "label": "Pages",
-      "range": "{{first}}–{{last}} of {{total}}",
-      "none_services": "0 services",
-      "none_plugins": "0 plugins",
-      "per_page": "Rows per page",
-      "page": "Page {{page}} of {{pages}}",
-      "previous": "Previous page",
-      "next": "Next page"
+      "label": "পৃষ্ঠাসমূহ",
+      "range": "{{total}}-এর মধ্যে {{first}}–{{last}}",
+      "none_services": "০টি পরিষেবা",
+      "none_plugins": "০টি প্লাগইন",
+      "per_page": "প্রতি পৃষ্ঠায় সারি",
+      "page": "পৃষ্ঠা {{page}} / {{pages}}",
+      "previous": "পূর্ববর্তী পৃষ্ঠা",
+      "next": "পরবর্তী পৃষ্ঠা"
     },
     "empty": {
-      "services": "No service matches these filters",
-      "no_services": "There is no service yet",
-      "plugins": "No plugin matches these filters"
+      "services": "এই ফিল্টারগুলির সঙ্গে কোনো পরিষেবা মেলেনি",
+      "no_services": "এখনও কোনো পরিষেবা নেই",
+      "plugins": "এই ফিল্টারগুলির সঙ্গে কোনো প্লাগইন মেলেনি"
     }
   },
   "about": {
@@ -270,20 +283,20 @@
   },
   "bans": {
     "unban_all": {
-      "title": "Unban all clients",
-      "message": "This removes every ban, on every service and instance. A CrowdSec ban is unbanned from its own row.",
-      "phrase": "unban all",
-      "confirm": "Unban all"
+      "title": "সব ক্লায়েন্টের নিষেধাজ্ঞা তুলে নিন",
+      "message": "এটি প্রতিটি পরিষেবা ও ইনস্ট্যান্সের সব নিষেধাজ্ঞা সরিয়ে দেয়। CrowdSec-এর নিষেধাজ্ঞা তার নিজস্ব সারি থেকে তুলতে হয়।",
+      "phrase": "সব নিষেধাজ্ঞা তুলুন",
+      "confirm": "সব নিষেধাজ্ঞা তুলুন"
     },
     "scope_menu": {
-      "all": "All scopes",
-      "global": "Global",
-      "services": "Services",
-      "hint_all": "all bans",
-      "hint_global": "global bans only",
-      "hint_services": "service bans only",
-      "aria": "Scope: {{hint}}",
-      "showing": "Showing {{hint}}."
+      "all": "সব পরিধি",
+      "global": "গ্লোবাল",
+      "services": "পরিষেবা",
+      "hint_all": "সব নিষেধাজ্ঞা",
+      "hint_global": "শুধু গ্লোবাল নিষেধাজ্ঞা",
+      "hint_services": "শুধু পরিষেবার নিষেধাজ্ঞা",
+      "aria": "পরিধি: {{hint}}",
+      "showing": "দেখানো হচ্ছে: {{hint}}।"
     },
     "chart": {
       "timeseries": {
@@ -297,11 +310,11 @@
     "stats": {
       "card": {
         "by_reason": "কারণ অনুযায়ী ব্লক",
-        "by_reason_subtitle": "Share of active bans",
-        "by_country": "Bans by country",
-        "by_country_subtitle": "Origin of active bans",
-        "time_left": "Time left",
-        "time_left_subtitle": "Active bans by remaining duration"
+        "by_reason_subtitle": "সক্রিয় নিষেধাজ্ঞার অংশ",
+        "by_country": "দেশ অনুযায়ী নিষেধাজ্ঞা",
+        "by_country_subtitle": "সক্রিয় নিষেধাজ্ঞার উৎস",
+        "time_left": "অবশিষ্ট সময়",
+        "time_left_subtitle": "অবশিষ্ট মেয়াদ অনুযায়ী সক্রিয় নিষেধাজ্ঞা"
       },
       "tile": {
         "active": "সক্রিয় ব্লক",
@@ -310,35 +323,35 @@
         "expiring": "≤ 1 ঘণ্টায় মেয়াদ শেষ",
         "expiring_caption": "স্বয়ংক্রিয় পরিবর্তন",
         "permanent": "স্থায়ী ব্লক",
-        "global": "Global scope",
-        "global_caption": "{{count}} on one service",
-        "manual": "Manual",
-        "manual_caption": "Added by an admin",
-        "top_reason": "Top reason",
-        "top_reason_caption": "{{reason}} · {{count}} of {{total}}",
-        "single_ips": "Single IPs",
+        "global": "গ্লোবাল পরিসর",
+        "global_caption": "একটি পরিষেবায় {{count}}টি",
+        "manual": "ম্যানুয়াল",
+        "manual_caption": "অ্যাডমিন যোগ করেছেন",
+        "top_reason": "প্রধান কারণ",
+        "top_reason_caption": "{{reason}} · {{total}}-এর মধ্যে {{count}}",
+        "single_ips": "একক IP",
         "single_ips_caption": "IPv4 {{v4}} · IPv6 {{v6}}",
-        "countries_caption": "Top: {{list}}",
-        "permanent_caption": "Never expire on their own"
+        "countries_caption": "শীর্ষে: {{list}}",
+        "permanent_caption": "নিজে থেকে কখনও শেষ হয় না"
       },
       "reasons": {
         "head_reason": "কারণ",
         "meta": "{{count}}টি সক্রিয় নিষেধাজ্ঞা"
       },
       "center": {
-        "active": "active bans",
-        "countries": "countries"
+        "active": "সক্রিয় নিষেধাজ্ঞা",
+        "countries": "দেশ"
       },
       "head": {
-        "bans": "Bans"
+        "bans": "নিষেধাজ্ঞা"
       },
       "time_left": {
-        "le_1h": "≤ 1 h",
-        "le_24h": "1 – 24 h",
-        "le_7d": "1 – 7 d",
-        "gt_7d": "> 7 d",
-        "permanent": "Permanent",
-        "soon": "lift within 1 h"
+        "le_1h": "≤ 1 ঘণ্টা",
+        "le_24h": "1 – 24 ঘণ্টা",
+        "le_7d": "১ – ৭ দিন",
+        "gt_7d": "> ৭ দিন",
+        "permanent": "স্থায়ী",
+        "soon": "১ ঘণ্টার মধ্যে উঠে যাবে"
       }
     },
     "flash": {
@@ -371,8 +384,8 @@
       "invalid_filtered_ban_source": "ফিল্টার করা নিষেধাজ্ঞার উৎস অবৈধ।",
       "unban_crowdsec_needs_review": "এই IP একটি CrowdSec ব্লকের কারণে আটকানো। টেবিলে এর সারি থেকে নিষেধাজ্ঞা তুলুন, যেখানে মুছে ফেলা হবে এমন CrowdSec সিদ্ধান্ত দেখানো হয়।",
       "unban_crowdsec_forbidden": "অনুমতি প্রত্যাখ্যাত। CrowdSec ব্লক তুলতে সংশ্লিষ্ট প্রতিটি CrowdSec সংযোগে ban_delete ও crowdsec_delete প্রয়োজন।",
-      "edit_lease_refused": "{{ip}} is a CrowdSec lease and cannot be edited.",
-      "ban_not_found": "No active ban found for {{ip}}."
+      "edit_lease_refused": "{{ip}} একটি CrowdSec লিজ, এটি সম্পাদনা করা যায় না।",
+      "ban_not_found": "{{ip}}-এর জন্য কোনো সক্রিয় নিষেধাজ্ঞা পাওয়া যায়নি।"
     },
     "kind": {
       "crowdsec_lease": "CrowdSec লিজ"
@@ -395,8 +408,7 @@
       }
     },
     "page": {
-      "unban_all": "Unban all",
-      "clear_all": "সব মুছুন",
+      "unban_all": "সব নিষেধাজ্ঞা তুলুন",
       "import": "আমদানি করুন"
     },
     "clear_all": {
@@ -420,24 +432,24 @@
       "updated": "নিষেধাজ্ঞা আপডেট হয়েছে: {{added}}টি নতুন, {{removed}}টির মেয়াদ শেষ।"
     },
     "tab": {
-      "active": "Active bans",
-      "trends": "Trends"
+      "active": "সক্রিয় নিষেধাজ্ঞা",
+      "trends": "প্রবণতা"
     },
     "empty": {
-      "title": "No active bans",
-      "reasons_text": "Each ban is counted under the rule or plugin that triggered it.",
-      "countries_text": "Bans whose IP has a known location are counted by country."
+      "title": "কোনো সক্রিয় নিষেধাজ্ঞা নেই",
+      "reasons_text": "প্রতিটি নিষেধাজ্ঞা যে নিয়ম বা প্লাগইন ট্রিগার করেছে তার অধীনে গণনা করা হয়।",
+      "countries_text": "যেসব নিষেধাজ্ঞার IP-র অবস্থান জানা আছে, সেগুলো দেশ অনুযায়ী গণনা করা হয়।"
     },
-    "permanent_warning": "Permanent ban: it never expires and must be removed by hand.",
+    "permanent_warning": "স্থায়ী নিষেধাজ্ঞা: এটি কখনও শেষ হয় না এবং হাতে সরাতে হবে।",
     "edit": {
-      "title": "Edit ban",
-      "lead_prefix": "Ban on",
-      "lead_suffix": "Changes apply on every instance.",
-      "reason_help": "Shown in the Bans table and in reports.",
-      "expiration": "Expiration",
-      "keep_current": "Keep current",
-      "current": "Currently:",
-      "submit": "Save"
+      "title": "নিষেধাজ্ঞা সম্পাদনা",
+      "lead_prefix": "নিষেধাজ্ঞা:",
+      "lead_suffix": "পরিবর্তনগুলো প্রতিটি ইনস্ট্যান্সে প্রযোজ্য হয়।",
+      "reason_help": "নিষেধাজ্ঞার টেবিলে এবং রিপোর্টে দেখানো হয়।",
+      "expiration": "মেয়াদ শেষ",
+      "keep_current": "বর্তমানটি রাখুন",
+      "current": "বর্তমানে:",
+      "submit": "সংরক্ষণ করুন"
     }
   },
   "breadcrumb": {
@@ -588,16 +600,15 @@
     "service_mode_standard": "স্ট্যান্ডার্ডে ফিরে যান",
     "service_mode_redirect_only": "শুধু-রিডাইরেক্ট ঘোষণা করুন",
     "confirm_service_mode": "নিশ্চিত করুন",
-    "signing_in": "Signing in…",
-    "verifying": "Verifying…",
-    "update_password": "Update password",
-    "new_service": "New service",
-    "create": "Create",
-    "create_and_customize": "Create and customize",
-    "undo": "Undo"
+    "signing_in": "সাইন ইন হচ্ছে…",
+    "verifying": "যাচাই করা হচ্ছে…",
+    "update_password": "পাসওয়ার্ড আপডেট করুন",
+    "new_service": "নতুন পরিষেবা",
+    "create": "তৈরি করুন",
+    "undo": "পূর্বাবস্থায় ফেরান"
   },
   "cache": {
-    "scope_global_tip": "Cached for every service, not tied to a single server.",
+    "scope_global_tip": "প্রতিটি পরিষেবার জন্য ক্যাশ করা, কোনো একটি সার্ভারের সঙ্গে বাঁধা নয়।",
     "kpi_files": "ফাইল",
     "kpi_per_service": "প্রতি পরিষেবা",
     "subtitle": "পরিকল্পিত কাজের দ্বারা তৈরি ক্যাশে ফাইল (ব্লকলিস্ট, জিওআইপি ডাটাবেস, এবং আরও) — প্রতিটি পরিষেবার জন্য এবং প্লাগিনের জন্য পরিদর্শন, ডাউনলোড, অথবা মুছে ফেলুন।",
@@ -616,15 +627,15 @@
       "no_cache_files_selected": "কোনো ক্যাশ ফাইল নির্বাচিত নেই"
     },
     "card": {
-      "age": "File age",
-      "age_sub": "Time since last refresh"
+      "age": "ফাইলের বয়স",
+      "age_sub": "সর্বশেষ রিফ্রেশের পর থেকে সময়"
     },
     "age": {
-      "lt_1h": "< 1 h",
-      "lt_24h": "1 – 24 h",
-      "lt_7d": "1 – 7 d",
-      "gt_7d": "> 7 d",
-      "fresh": "fresh (< 24 h)"
+      "lt_1h": "< 1 ঘণ্টা",
+      "lt_24h": "1 – 24 ঘণ্টা",
+      "lt_7d": "১ – ৭ দিন",
+      "gt_7d": "> ৭ দিন",
+      "fresh": "সদ্য (< ২৪ ঘণ্টা)"
     }
   },
   "configs": {
@@ -719,9 +730,9 @@
       "editor_title": "কনফিগারেশনের বিষয়বস্তু"
     },
     "empty": {
-      "title": "No custom configs yet",
-      "text": "Custom configs add NGINX or ModSecurity snippets to every service or to one of them.",
-      "import": "Import"
+      "title": "এখনও কোনো কাস্টম কনফিগ নেই",
+      "text": "কাস্টম কনফিগ সব পরিষেবায় বা কোনো একটিতে NGINX বা ModSecurity স্নিপেট যোগ করে।",
+      "import": "ইমপোর্ট"
     }
   },
   "country": {
@@ -1038,7 +1049,7 @@
         "count": "সংখ্যা",
         "subtitle": "সময়ের সাথে অবরুদ্ধ অনুরোধ",
         "time": "সময়",
-        "title": "Blocking history"
+        "title": "ব্লক করার ইতিহাস"
       },
       "request_status": {
         "blocked": "অবরুদ্ধ অনুরোধ",
@@ -1047,14 +1058,14 @@
         "http_404": "404 পাওয়া যায়নি",
         "http_429": "429 অনুরোধের হার সীমিত",
         "http_200": "200 OK",
-        "http_301": "301 Moved",
-        "http_302": "302 Redirect",
-        "http_401": "401 Unauthorized",
-        "http_403": "403 Blocked",
-        "class_5xx": "{{code}} Server Error",
-        "class_4xx": "{{code}} Client Error",
-        "class_3xx": "{{code}} Redirect",
-        "class_2xx": "{{code}} Success",
+        "http_301": "301 স্থানান্তরিত",
+        "http_302": "302 রিডাইরেক্ট",
+        "http_401": "401 অননুমোদিত",
+        "http_403": "403 ব্লক করা",
+        "class_5xx": "{{code}} সার্ভার ত্রুটি",
+        "class_4xx": "{{code}} ক্লায়েন্ট ত্রুটি",
+        "class_3xx": "{{code}} রিডাইরেক্ট",
+        "class_2xx": "{{code}} সফল",
         "class_other": "HTTP {{code}}"
       },
       "top_blocked_ips": {
@@ -1068,7 +1079,7 @@
       },
       "timeseries": {
         "series": "ব্লক করা",
-        "title": "Blocked requests (selected range)"
+        "title": "ব্লক করা অনুরোধ (নির্বাচিত সময়সীমা)"
       },
       "tooltip": {
         "blocked_one": "{{count}}টি ব্লক করা হয়েছে",
@@ -1110,8 +1121,8 @@
       "services_licensed": "{{count}} পরিষেবা লাইসেন্স করা",
       "trend_vs_prev": "এর আগের",
       "vs_prev": "এর আগের",
-      "open_source_edition": "Open-source edition",
-      "see_pro_plans": "See PRO plans"
+      "open_source_edition": "ওপেন-সোর্স সংস্করণ",
+      "see_pro_plans": "PRO প্ল্যান দেখুন"
     },
     "panel": {
       "timeseries_sub": "নির্বাচিত সীমা",
@@ -1362,7 +1373,7 @@
     "report_identifier_missing": "রিপোর্ট শনাক্তকারী অনুপস্থিত",
     "security_key_verification_failed": "আপনার সিকিউরিটি কী যাচাই করা যায়নি। আবার চেষ্টা করুন।",
     "webauthn_request_failed": "সিকিউরিটি-কী অনুরোধ ব্যর্থ হয়েছে। আবার চেষ্টা করুন।",
-    "config_task_lost": "Your last change was not saved: the task applying it was interrupted. Check the page and try again."
+    "config_task_lost": "আপনার শেষ পরিবর্তনটি সংরক্ষিত হয়নি: এটি প্রয়োগকারী টাস্কটি বাধাপ্রাপ্ত হয়েছে। পৃষ্ঠাটি দেখে আবার চেষ্টা করুন।"
   },
   "flash": {
     "check_jobs_for_details": "বিস্তারিত জানতে জব পেজ দেখুন।",
@@ -1512,7 +1523,7 @@
       "password_uppercase": "পাসওয়ার্ডে অন্তত ১টি বড় হাতের অক্ষর থাকতে হবে।"
     },
     "aria": {
-      "show_password": "Show password"
+      "show_password": "পাসওয়ার্ড দেখান"
     }
   },
   "input_list": {
@@ -1566,20 +1577,20 @@
     },
     "fleet": {
       "last_seen": {
-        "title": "Last seen",
-        "subtitle": "Time since each instance last reported",
-        "within": "of {{total}} within 30 s"
+        "title": "সর্বশেষ দেখা",
+        "subtitle": "প্রতিটি ইনস্ট্যান্স সর্বশেষ রিপোর্ট করার পর থেকে সময়",
+        "within": "{{total}}-এর মধ্যে ৩০ সেকেন্ডের ভেতরে"
       },
       "seen": {
-        "lt30": "< 30 s",
-        "lt5m": "30 s – 5 min",
-        "lt1h": "5 min – 1 h",
-        "gt1h": "> 1 h",
-        "never": "Never"
+        "lt30": "< 30 সে",
+        "lt5m": "30 সে – 5 মিনিট",
+        "lt1h": "5 মিনিট – 1 ঘণ্টা",
+        "gt1h": "> 1 ঘণ্টা",
+        "never": "কখনও না"
       },
       "types": {
-        "title": "Integration types",
-        "subtitle": "How each instance is deployed"
+        "title": "ইন্টিগ্রেশনের ধরন",
+        "subtitle": "প্রতিটি ইনস্ট্যান্স কীভাবে ডিপ্লয় করা হয়েছে"
       }
     }
   },
@@ -1606,10 +1617,10 @@
       "failed_last_run": "শেষবার চালানো ব্যর্থ",
       "reload_required": "রিফ্রেশ প্রয়োজন",
       "total": "মোট কাজ",
-      "total_caption": "Across {{count}} plugins",
-      "success": "Successful runs",
-      "success_caption": "{{pct}}% of {{runs}} recorded runs",
-      "failed_caption": "See the run history"
+      "total_caption": "{{count}}টি প্লাগইন জুড়ে",
+      "success": "সফল রান",
+      "success_caption": "রেকর্ড করা {{runs}}টি রানের {{pct}}%",
+      "failed_caption": "রানের ইতিহাস দেখুন"
     },
     "flash": {
       "job_plugins_will_run_background_by": "কার্যের প্লাগইন শিডিউলার ব্যাকগ্রাউন্ডে চালাবে।",
@@ -1622,16 +1633,16 @@
     "card": {
       "title": "সময়সূচিবদ্ধ কার্য",
       "sub": "শিডিউলার নিজ নিজ বিরতিতে বা চাহিদা অনুযায়ী চালায়",
-      "runs": "Runs",
-      "runs_sub": "By outcome · recorded runs",
-      "runs_center": "success",
-      "failures": "Failures",
-      "failures_sub": "Failed runs per day · last 7 days",
-      "failures_details": "Failed runs"
+      "runs": "রান",
+      "runs_sub": "ফলাফল অনুযায়ী · রেকর্ড করা রান",
+      "runs_center": "সফল",
+      "failures": "ব্যর্থতা",
+      "failures_sub": "প্রতিদিন ব্যর্থ রান · গত ৭ দিন",
+      "failures_details": "ব্যর্থ রান"
     },
     "run_confirm": {
-      "title": "Run now",
-      "text": "The scheduler runs these jobs in the background:"
+      "title": "এখনই চালান",
+      "text": "শিডিউলার এই জবগুলো ব্যাকগ্রাউন্ডে চালায়:"
     }
   },
   "legend": {
@@ -1723,11 +1734,11 @@
       "save_template": "পরিষেবা {{service}}-এর জন্য টেমপ্লেট সেটিংস সংরক্ষণ করা হচ্ছে"
     },
     "totp": {
-      "security_key_verified": "Security key verified. Redirecting...",
-      "verified": "Code verified. Redirecting..."
+      "security_key_verified": "সিকিউরিটি কী যাচাই হয়েছে। রিডাইরেক্ট করা হচ্ছে...",
+      "verified": "কোড যাচাই হয়েছে। রিডাইরেক্ট করা হচ্ছে..."
     },
     "login": {
-      "signed_in": "Signed in. Redirecting..."
+      "signed_in": "সাইন ইন হয়েছে। রিডাইরেক্ট করা হচ্ছে..."
     }
   },
   "login": {
@@ -1744,14 +1755,14 @@
     "notice_session_expired": "আপনার পরিবর্তন সংরক্ষিত হওয়ার আগেই সেশন শেষ হয়ে গেছে, তাই কিছুই পরিবর্তন হয়নি। লগ ইন করে আবার চেষ্টা করুন।",
     "notice_session_timeout": "আপনার সেশন সময়সীমায় পৌঁছানোয় আপনাকে সাইন আউট করা হয়েছে। চালিয়ে যেতে লগ ইন করুন।",
     "success": {
-      "passkey": "Signed in with a passkey"
+      "passkey": "পাসকি দিয়ে সাইন ইন হয়েছে"
     }
   },
   "logs": {
-    "order_oldest": "Oldest first",
-    "order_newest": "Newest first",
-    "order_tip_newest": "Oldest first: new lines arrive at the bottom. Click for newest first.",
-    "order_tip_oldest": "Newest first: new lines arrive at the top. Click for oldest first.",
+    "order_oldest": "পুরোনো আগে",
+    "order_newest": "নতুন আগে",
+    "order_tip_newest": "পুরোনো আগে: নতুন লাইন নিচে আসে। নতুন আগে দেখতে ক্লিক করুন।",
+    "order_tip_oldest": "নতুন আগে: নতুন লাইন উপরে আসে। পুরোনো আগে দেখতে ক্লিক করুন।",
     "annotation_error": "ত্রুটি",
     "annotation_warning": "সতর্কতা",
     "filter_levels": "স্তর",
@@ -1777,7 +1788,7 @@
     "flash": {
       "no_such_file": "এই ধরনের কোনো ফাইল নেই",
       "invalid_file_path": "ফাইল পাথ অবৈধ",
-      "admin_only": "The logs are restricted to administrators"
+      "admin_only": "লগ শুধু প্রশাসকদের জন্য সীমাবদ্ধ"
     },
     "all_sources": "সব উৎস (সরাসরি)",
     "collapse": "সংকুচিত করুন",
@@ -1791,7 +1802,7 @@
     "resume": "চালিয়ে যান",
     "tailing_sources": "অনুসরণ করা হচ্ছে · {{count}}টি উৎস",
     "taller": "আরও উঁচু",
-    "live_trimmed_notice": "{{count}} older lines dropped; showing the latest {{limit}} lines. Select a file to view or download older logs."
+    "live_trimmed_notice": "{{count}}টি পুরোনো লাইন বাদ দেওয়া হয়েছে; সর্বশেষ {{limit}}টি লাইন দেখানো হচ্ছে। পুরোনো লগ দেখতে বা ডাউনলোড করতে একটি ফাইল নির্বাচন করুন।"
   },
   "modal": {
     "body": {
@@ -1923,7 +1934,7 @@
     }
   },
   "navigation": {
-    "plugin_usage": "Plugins usage",
+    "plugin_usage": "প্লাগইন ব্যবহার",
     "about": "সম্পর্কে",
     "bans": "নিষেধাজ্ঞা",
     "cache": "ক্যাশ",
@@ -1961,7 +1972,7 @@
     "redirects": "রিডাইরেক্টসমূহ",
     "upstreams": "আপস্ট্রিম",
     "workflows": "ওয়ার্কফ্লো",
-    "edition_pro": "Pro",
+    "edition_pro": "প্রো",
     "crowdsec": "CrowdSec",
     "profile": "প্রোফাইল",
     "plugin_insights": "প্লাগইনের অন্তর্দৃষ্টি",
@@ -2008,31 +2019,31 @@
         "no_content_title": "এখনো দেখানোর মতো কিছু নেই",
         "global_settings": "গ্লোবাল সেটিংস",
         "deactivated_heading": "এই প্লাগইন কোথাও ব্যবহার হচ্ছে না",
-        "top_ips": "Addresses appear here once requests from them are blocked.",
-        "top_countries": "Countries appear here once requests from them are blocked.",
-        "top_urls": "Paths appear here once requests to them are blocked."
+        "top_ips": "এই ঠিকানাগুলো থেকে আসা অনুরোধ ব্লক হলে এখানে দেখা যাবে।",
+        "top_countries": "এই দেশগুলো থেকে আসা অনুরোধ ব্লক হলে এখানে দেখা যাবে।",
+        "top_urls": "এই পাথগুলোতে আসা অনুরোধ ব্লক হলে এখানে দেখা যাবে।"
       },
       "column": {
-        "code": "Code",
-        "count": "Count",
+        "code": "কোড",
+        "count": "সংখ্যা",
         "ip": "IP",
         "url": "URL",
         "uri": "URI",
-        "id": "ID",
-        "date": "Date",
-        "country": "Country",
-        "server_name": "Server name",
-        "method": "Method",
-        "status": "Status",
-        "security_mode": "Security mode",
-        "ban_scope": "Ban scope",
-        "ban_time": "Ban time",
-        "threshold": "Threshold",
-        "count_time": "Count time",
-        "username": "Username",
-        "success": "Success",
-        "reason": "Reason",
-        "port": "Port"
+        "id": "আইডি",
+        "date": "তারিখ",
+        "country": "দেশ",
+        "server_name": "সার্ভারের নাম",
+        "method": "মেথড",
+        "status": "অবস্থা",
+        "security_mode": "নিরাপত্তা মোড",
+        "ban_scope": "নিষেধাজ্ঞার পরিসর",
+        "ban_time": "নিষেধাজ্ঞার সময়",
+        "threshold": "সীমা",
+        "count_time": "গণনার সময়",
+        "username": "ব্যবহারকারীর নাম",
+        "success": "সফল",
+        "reason": "কারণ",
+        "port": "পোর্ট"
       }
     },
     "type": {
@@ -2045,12 +2056,12 @@
   },
   "plugins": {
     "upload": {
-      "menu": "Upload",
-      "menu_label": "Upload plugins",
-      "from_file": "From a file",
-      "from_url": "From a URL",
-      "url_unavailable": "Not available yet: installing from a URL needs a server-side download with safety checks.",
-      "browse_marketplace": "Browse marketplace"
+      "menu": "আপলোড",
+      "menu_label": "প্লাগইন আপলোড করুন",
+      "from_file": "ফাইল থেকে",
+      "from_url": "URL থেকে",
+      "url_unavailable": "এখনও উপলব্ধ নয়: URL থেকে ইনস্টল করতে নিরাপত্তা যাচাইসহ সার্ভার-পক্ষের ডাউনলোড দরকার।",
+      "browse_marketplace": "মার্কেটপ্লেস ব্রাউজ করুন"
     },
     "flash": {
       "invalid_archive": "ফাইলটি একটি বৈধ প্লাগইন আর্কাইভ (.zip, .tar.gz বা .tar.xz) নয়।",
@@ -2162,7 +2173,7 @@
       "core": "CORE প্লাগইন",
       "pro": "PRO প্লাগইন",
       "community": "কমিউনিটি প্লাগইন",
-      "external": "External plugin"
+      "external": "এক্সটার্নাল প্লাগইন"
     },
     "card": {
       "configure": "{{name}} কনফিগার করুন",
@@ -2240,27 +2251,27 @@
   },
   "profile": {
     "pref": {
-      "theme": "Theme",
-      "theme_help": "Light, dark, or as the system is set.",
-      "editor": "Code editors and logs",
-      "editor_help": "Custom configs, raw configuration, other editors and log viewers. Auto follows the theme.",
-      "auto": "Auto",
-      "language": "Language",
-      "language_help": "Language of the interface.",
-      "countries": "Countries",
-      "countries_help": "How a country shows in tables, maps and lists, for example:",
-      "countries_code": "Code",
-      "countries_flag": "Flag",
-      "saved": "Preference saved.",
-      "not_saved": "This could not be saved."
+      "theme": "থিম",
+      "theme_help": "হালকা, গাঢ়, অথবা সিস্টেমের সেটিং অনুযায়ী।",
+      "editor": "কোড এডিটর ও লগ",
+      "editor_help": "কাস্টম কনফিগ, কাঁচা কনফিগারেশন, অন্যান্য এডিটর ও লগ ভিউয়ার। স্বয়ংক্রিয় থিম অনুসরণ করে।",
+      "auto": "স্বয়ংক্রিয়",
+      "language": "ভাষা",
+      "language_help": "ইন্টারফেসের ভাষা।",
+      "countries": "দেশ",
+      "countries_help": "টেবিল, মানচিত্র ও তালিকায় একটি দেশ কীভাবে দেখানো হবে, যেমন:",
+      "countries_code": "কোড",
+      "countries_flag": "পতাকা",
+      "saved": "পছন্দ সংরক্ষিত হয়েছে।",
+      "not_saved": "এটি সংরক্ষণ করা যায়নি।"
     },
     "danger": {
-      "delete": "Delete account",
-      "owner_reason": "The owner account cannot be deleted: it carries the super-admin role. Transfer ownership first.",
-      "unavailable_reason": "Deleting your own account is not available yet. Ask an owner to remove it."
+      "delete": "অ্যাকাউন্ট মুছুন",
+      "owner_reason": "মালিকের অ্যাকাউন্ট মোছা যায় না: এতে সুপার-অ্যাডমিন ভূমিকা আছে। আগে মালিকানা হস্তান্তর করুন।",
+      "unavailable_reason": "নিজের অ্যাকাউন্ট মোছা এখনও উপলব্ধ নয়। একজন মালিককে এটি সরাতে বলুন।"
     },
     "recovery": {
-      "hidden_code": "Recovery code, hidden"
+      "hidden_code": "রিকভারি কোড, লুকানো"
     },
     "2fa": {
       "disable_title": "2FA নিষ্ক্রিয় করুন",
@@ -2276,8 +2287,8 @@
     "card": {
       "coming_soon": "শীঘ্রই আসছে",
       "title": {
-        "preferences": "Preferences",
-        "danger_zone": "Danger zone",
+        "preferences": "পছন্দসমূহ",
+        "danger_zone": "বিপজ্জনক অঞ্চল",
         "2fa": "দ্বি-ফ্যাক্টর প্রমাণীকরণ (2FA)",
         "change_password": "পাসওয়ার্ড পরিবর্তন করুন",
         "change_theme": "থিম পরিবর্তন করুন",
@@ -2293,11 +2304,11 @@
     },
     "modal": {
       "body": {
-        "revoke_session_confirm": "This device is signed out right away and unsaved changes on it are lost. Enter your password to confirm.",
+        "revoke_session_confirm": "এই ডিভাইসটি এখনই সাইন আউট হবে এবং এতে সংরক্ষণ না করা পরিবর্তনগুলি হারিয়ে যাবে। নিশ্চিত করতে আপনার পাসওয়ার্ড দিন।",
         "wipe_sessions_confirm": "এটি আপনার অ্যাকাউন্টের প্রতিটি অন্যান্য সক্রিয় সেশনকে অবিলম্বে লগ আউট করে। নিশ্চিত করতে আপনার পাসওয়ার্ড লিখুন।"
       },
       "title": {
-        "revoke_session": "Revoke session?",
+        "revoke_session": "সেশন প্রত্যাহার করবেন?",
         "wipe_sessions": "অন্যান্য সেশনগুলি মুছে ফেলুন?"
       }
     },
@@ -2310,9 +2321,9 @@
       "unsupported": "এই ব্রাউজার পাসকি সমর্থন করে না।"
     },
     "session": {
-      "actions": "Actions",
-      "revoke": "Revoke",
-      "revoke_button": "Revoke session",
+      "actions": "কার্যকলাপ",
+      "revoke": "প্রত্যাহার করুন",
+      "revoke_button": "সেশন প্রত্যাহার করুন",
       "browser": "ব্রাউজার",
       "creation_date": "তৈরির তারিখ",
       "current_session": "বর্তমান সেশন",
@@ -2330,13 +2341,13 @@
       "profile": "প্রোফাইল",
       "security": "নিরাপত্তা",
       "sessions": "সেশন",
-      "section": "Section"
+      "section": "বিভাগ"
     },
     "flash": {
-      "missing_parameters_profile_revoke_session": "Missing parameters on /profile/revoke-session.",
-      "session_not_found": "That session does not exist or is the one you are using.",
-      "couldn_t_revoke_session": "Couldn't revoke the session: {{err}}",
-      "session_has_successfully_revoked": "The session has been successfully revoked.",
+      "missing_parameters_profile_revoke_session": "/profile/revoke-session-এ প্যারামিটার অনুপস্থিত।",
+      "session_not_found": "সেই সেশনটি নেই, অথবা এটি আপনি এখন যেটি ব্যবহার করছেন সেটিই।",
+      "couldn_t_revoke_session": "সেশন প্রত্যাহার করা যায়নি: {{err}}",
+      "session_has_successfully_revoked": "সেশন সফলভাবে প্রত্যাহার করা হয়েছে।",
       "passkey_has_successfully_deleted": "পাসকিটি সফলভাবে মুছে ফেলা হয়েছে।",
       "couldn_t_delete_passkey": "পাসকি মুছে ফেলা যায়নি: {{message}}",
       "current_password_incorrect": "বর্তমান পাসওয়ার্ড ভুল।",
@@ -2378,22 +2389,22 @@
       "missing_current_password_parameter_profile_totp_3": "/profile/totp-enable-এ current password প্যারামিটার অনুপস্থিত।",
       "missing_current_password_parameter_profile_totp_2": "/profile/totp-disable-এ current password প্যারামিটার অনুপস্থিত।",
       "missing_current_password_parameter_profile_totp": "/profile/totp-refresh-এ current password প্যারামিটার অনুপস্থিত।",
-      "email_updated": "Your email address has been saved."
+      "email_updated": "আপনার ইমেইল ঠিকানা সংরক্ষিত হয়েছে।"
     },
     "title": "আপনার প্রোফাইল",
     "password": {
-      "strength_line_too_short": "Strength: Too short",
-      "strength_line_weak": "Strength: Weak",
-      "strength_line_fair": "Strength: Fair",
-      "strength_line_good": "Strength: Good",
-      "strength_line_strong": "Strength: Strong"
+      "strength_line_too_short": "শক্তি: খুব ছোট",
+      "strength_line_weak": "শক্তি: দুর্বল",
+      "strength_line_fair": "শক্তি: মোটামুটি",
+      "strength_line_good": "শক্তি: ভালো",
+      "strength_line_strong": "শক্তি: শক্তিশালী"
     }
   },
   "range_picker": {
-    "1h": "1 h",
-    "24h": "24 h",
-    "30d": "30 d",
-    "7d": "7 d",
+    "1h": "1 ঘণ্টা",
+    "24h": "24 ঘণ্টা",
+    "30d": "৩০ দিন",
+    "7d": "৭ দিন",
     "aria_label": "সময়সীমা",
     "custom": "কাস্টম"
   },
@@ -2411,14 +2422,14 @@
     "card": {
       "attack_families": {
         "title": "আক্রমণ পরিবার",
-        "sub": "Share of top rule fires"
+        "sub": "শীর্ষ নিয়ম ট্রিগারের অংশ"
       },
       "recent": {
         "title": "সর্বশেষ ঘটনা"
       },
       "top_asn": {
         "title": "শীর্ষ ASN",
-        "sub": "Share of blocked requests"
+        "sub": "ব্লক করা অনুরোধের অংশ"
       },
       "top_offenders": {
         "title": "শীর্ষ অপরাধী"
@@ -2427,17 +2438,17 @@
         "title": "শীর্ষ ModSecurity নিয়মগুলি সক্রিয়"
       },
       "rules_share": {
-        "title": "Rules share",
-        "sub": "Share of ModSecurity rule fires"
+        "title": "নিয়মের অংশ",
+        "sub": "ModSecurity নিয়ম ট্রিগারের অংশ"
       }
     },
     "chart": {
       "timeseries": {
         "series": "ব্লক করা",
-        "title": "Incidents over time"
+        "title": "সময়ের সাথে ঘটনা"
       },
       "incidents": {
-        "sub": "Blocked requests per hour"
+        "sub": "প্রতি ঘণ্টায় ব্লক করা অনুরোধ"
       }
     },
     "security_incident": "নিরাপত্তা ঘটনা",
@@ -2457,10 +2468,10 @@
       "ip": "আইপি",
       "rule": "নিয়ম",
       "top_rule": "শীর্ষ নিয়ম",
-      "top_reason": "Top reason",
-      "last_seen": "Last seen",
-      "category": "Category",
-      "family": "Family"
+      "top_reason": "প্রধান কারণ",
+      "last_seen": "সর্বশেষ দেখা",
+      "category": "বিভাগ",
+      "family": "পরিবার"
     },
     "tile": {
       "asns": "শীর্ষ অপরাধী ASN",
@@ -2498,25 +2509,25 @@
     "bad_behavior_stored_events": "সংরক্ষিত ইভেন্ট",
     "bad_behavior_evidence_missing": "ব্লকের প্রমাণ আর উপলব্ধ নেই।",
     "empty": {
-      "chart": "Nothing blocked in this period",
-      "incidents": "No incident in this period",
-      "asns": "No offender ASN in this period",
-      "rules": "No rule fired in this period",
-      "families": "No known attack family in this period"
+      "chart": "এই সময়কালে কিছুই ব্লক হয়নি",
+      "incidents": "এই সময়কালে কোনো ঘটনা নেই",
+      "asns": "এই সময়কালে কোনো আক্রমণকারী ASN নেই",
+      "rules": "এই সময়কালে কোনো নিয়ম ট্রিগার হয়নি",
+      "families": "এই সময়কালে কোনো পরিচিত আক্রমণ পরিবার নেই"
     },
     "family": {
-      "xss": "Cross-site scripting (XSS)",
-      "lfi": "Path traversal / LFI",
-      "rfi": "Remote file inclusion",
-      "php": "PHP injection",
-      "generic": "Generic application attack",
-      "java": "Java attack",
-      "session": "Session fixation",
-      "scanner": "Scanner detection",
-      "protocol": "HTTP protocol violation",
-      "method": "Method enforcement",
-      "leakage": "Data leakage",
-      "anomaly": "Anomaly score"
+      "xss": "ক্রস-সাইট স্ক্রিপ্টিং (XSS)",
+      "lfi": "পাথ ট্রাভার্সাল / LFI",
+      "rfi": "রিমোট ফাইল ইনক্লুশন",
+      "php": "PHP ইনজেকশন",
+      "generic": "সাধারণ অ্যাপ্লিকেশন আক্রমণ",
+      "java": "Java আক্রমণ",
+      "session": "সেশন ফিক্সেশন",
+      "scanner": "স্ক্যানার শনাক্তকরণ",
+      "protocol": "HTTP প্রোটোকল লঙ্ঘন",
+      "method": "মেথড প্রয়োগ",
+      "leakage": "ডেটা ফাঁস",
+      "anomaly": "অ্যানোমালি স্কোর"
     }
   },
   "scope": {
@@ -2592,11 +2603,13 @@
   },
   "services": {
     "link": {
-      "open_upstream": "Open upstream · {{name}}",
-      "open_certificate": "Open certificate · {{name}}"
+      "open_upstream": "আপস্ট্রিম খুলুন · {{name}}",
+      "open_certificate": "সার্টিফিকেট খুলুন · {{name}}"
     },
     "draft": "নকশা পরিষেবা",
     "flash": {
+      "original_name_missing": "পরিষেবাটি সংরক্ষণ করা হয়নি কারণ এর মূল নাম দেওয়া হয়নি।",
+      "service_prefix_conflict": "পরিষেবা আইডি {{name}} ও {{other}} একই সেটিংস প্রিফিক্স ভাগ করে",
       "resource_attach_failed": "সংযুক্ত করা যায়নি: {{error}}",
       "resource_attach_refused": "সংযুক্ত করা যাবে না: {{error}}",
       "resource_attached": "রিসোর্স {{service}}-এর সাথে সংযুক্ত করা হয়েছে।",
@@ -2669,197 +2682,196 @@
       "configuration_created_with_refusals": "পরিষেবা {{service}}-এর কনফিগারেশন তৈরি করা হয়েছে, তবে {{refused_count}}টি মান প্রত্যাখ্যান করা হয়েছে।",
       "configuration_saved_with_refusals": "পরিষেবা {{service}}-এর কনফিগারেশন সংরক্ষণ করা হয়েছে, তবে {{refused_count}}টি মান প্রত্যাখ্যান করা হয়েছে।",
       "default_server_type_refused": "সংরক্ষিত পরিষেবা {{default_server_id}}-এ SERVER_TYPE সেট করা যাবে না: এর পরিবর্তনের জন্য নিজস্ব কোনো সার্ভার ব্লক নেই। এর HTTP অংশ হলো ডিফল্ট সার্ভার ব্লক নিজেই, এবং এর স্ট্রীম অংশ হলো DEFAULT_SERVER_STREAM_PORTS সেটিং।",
-      "raw_repeated_settings": "Nothing was saved: these settings are set more than once with different values: {{settings}}. Keep one line for each.",
-      "export_redacted_cannot_be_imported": "The export contains redacted settings and cannot be imported."
+      "raw_repeated_settings": "কিছুই সংরক্ষিত হয়নি: এই সেটিংসগুলো ভিন্ন মানে একাধিকবার দেওয়া হয়েছে: {{settings}}। প্রতিটির জন্য একটি লাইন রাখুন।",
+      "export_redacted_cannot_be_imported": "এক্সপোর্টে গোপন করা সেটিংস আছে, তাই এটি ইমপোর্ট করা যায় না।"
     },
     "online": "অনলাইন",
     "subtitle": "BunkerWeb সুরক্ষিত মাল্টিসাইট পরিষেবাগুলো তৈরি, সম্পাদনা, খসড়ায় রূপান্তর বা মুছে পরিচালনা করুন।",
     "total": "মোট পরিষেবা",
     "with_configs": "কাস্টম কনফিগারেশন সহ",
     "new": {
-      "title": "New service",
-      "lead": "Name the service and pick the template it starts from.",
-      "name_hint": "One or more domains, separated by spaces. The first one names the service.",
-      "core_templates": "BunkerWeb templates",
-      "installed_templates": "Installed templates",
+      "title": "নতুন পরিষেবা",
+      "lead": "পরিষেবার নাম দিন এবং যে টেমপ্লেট থেকে শুরু হবে সেটি বেছে নিন।",
+      "name_hint": "এক বা একাধিক ডোমেইন, স্পেস দিয়ে আলাদা করা। প্রথমটি পরিষেবার নাম হবে।",
+      "core_templates": "BunkerWeb টেমপ্লেট",
+      "installed_templates": "ইনস্টল করা টেমপ্লেট",
       "template_desc": {
-        "none": "Default values and global settings only.",
-        "low": "Basic security level that provides essential settings for web application protection.",
-        "medium": "Balanced security level that offers a mix of security features and performance optimizations.",
-        "high": "Advanced security level with focus on robust security measures and comprehensive protection.",
-        "api": "Basic settings when using BunkerWeb's API."
+        "none": "শুধু ডিফল্ট মান ও গ্লোবাল সেটিংস।",
+        "low": "মৌলিক নিরাপত্তা স্তর, যা ওয়েব অ্যাপ্লিকেশন সুরক্ষার জন্য প্রয়োজনীয় সেটিংস দেয়।",
+        "medium": "ভারসাম্যপূর্ণ নিরাপত্তা স্তর, যা নিরাপত্তা বৈশিষ্ট্য ও কর্মক্ষমতা অপ্টিমাইজেশনের মিশ্রণ দেয়।",
+        "high": "উন্নত নিরাপত্তা স্তর, যা শক্তিশালী নিরাপত্তা ব্যবস্থা ও পূর্ণাঙ্গ সুরক্ষার ওপর জোর দেয়।",
+        "api": "BunkerWeb-এর API ব্যবহারের জন্য মৌলিক সেটিংস।"
       },
-      "customize": "Customize the template now",
-      "customize_desc": "Opens the service configuration right after creation, to adjust its settings before it goes online.",
-      "draft_note": "The service is created as a draft: it receives no traffic until you put it online.",
-      "error_empty": "Enter the domain the service answers to.",
-      "error_invalid": "{{name}} is not a valid server name, for example app.example.com.",
-      "error_taken": "{{name}} is already a service. Pick another name."
+      "customize_desc": "তৈরির ঠিক পরেই পরিষেবার কনফিগারেশন খোলে, যাতে অনলাইনে যাওয়ার আগে সেটিংস ঠিক করা যায়।",
+      "draft_note": "পরিষেবাটি খসড়া হিসেবে তৈরি হয়: অনলাইনে না আনা পর্যন্ত এটি কোনো ট্রাফিক পায় না।",
+      "error_empty": "পরিষেবাটি যে ডোমেইনের জন্য সাড়া দেবে সেটি লিখুন।",
+      "error_invalid": "{{name}} একটি বৈধ সার্ভারের নাম নয়, যেমন app.example.com।",
+      "error_taken": "{{name}} ইতিমধ্যে একটি পরিষেবা। অন্য একটি নাম বেছে নিন।"
     },
     "wizard": {
-      "lead": "Create a service in four steps. It starts as a draft: it receives no traffic until you put it online.",
-      "steps_label": "New service steps",
-      "step_needs_attention": "needs attention",
-      "step_of": "Step {{current}} of {{total}}: {{name}}",
-      "list_unavailable": "This list could not be loaded. Create the service now and attach it from its page.",
+      "lead": "চারটি ধাপে একটি পরিষেবা তৈরি করুন। এটি খসড়া হিসেবে শুরু হয়: অনলাইনে না আনা পর্যন্ত এটি কোনো ট্রাফিক পায় না।",
+      "steps_label": "নতুন পরিষেবার ধাপ",
+      "step_needs_attention": "মনোযোগ দরকার",
+      "step_of": "ধাপ {{current}} / {{total}}: {{name}}",
+      "list_unavailable": "এই তালিকা লোড করা যায়নি। এখনই পরিষেবাটি তৈরি করুন এবং এর পৃষ্ঠা থেকে সংযুক্ত করুন।",
       "step": {
-        "service": "Service",
-        "templates": "Templates",
-        "certificate": "Certificate",
-        "review": "Review"
+        "service": "পরিষেবা",
+        "templates": "টেমপ্লেট",
+        "certificate": "সার্টিফিকেট",
+        "review": "পর্যালোচনা"
       },
       "sub": {
-        "service": "Name and destination",
-        "templates": "No template",
-        "certificate": "Certificate",
-        "review": "Check and create",
-        "layer_one": "{{count}} layer",
-        "layer_other": "{{count}} layers"
+        "service": "নাম ও গন্তব্য",
+        "templates": "কোনো টেমপ্লেট নেই",
+        "certificate": "সার্টিফিকেট",
+        "review": "যাচাই করুন ও তৈরি করুন",
+        "layer_one": "{{count}}টি স্তর",
+        "layer_other": "{{count}}টি স্তর"
       },
       "service": {
-        "lead": "The domains the service answers to, then where its requests go."
+        "lead": "যে ডোমেনগুলোর অনুরোধে পরিষেবাটি সাড়া দেয়, তারপর অনুরোধগুলো কোথায় যায়।"
       },
       "upstream": {
-        "legend": "Upstream",
-        "help": "Requests are proxied to it, on /. Pick one that already exists, or none.",
-        "manage": "Manage upstreams",
-        "search": "Search upstreams",
-        "none": "No upstream",
-        "unused": "Not attached",
-        "servers_one": "{{count}} server",
-        "servers_other": "{{count}} servers",
-        "services_one": "{{count}} service",
-        "services_other": "{{count}} services"
+        "legend": "আপস্ট্রিম",
+        "help": "অনুরোধগুলো / পথে এতে প্রক্সি করা হয়। একটি বিদ্যমান আপস্ট্রিম বেছে নিন, অথবা কোনোটিই নয়।",
+        "manage": "আপস্ট্রিম পরিচালনা করুন",
+        "search": "আপস্ট্রিম খুঁজুন",
+        "none": "কোনো আপস্ট্রিম নেই",
+        "unused": "সংযুক্ত নয়",
+        "servers_one": "{{count}}টি সার্ভার",
+        "servers_other": "{{count}}টি সার্ভার",
+        "services_one": "{{count}}টি পরিষেবা",
+        "services_other": "{{count}}টি পরিষেবা"
       },
       "redirect": {
-        "legend": "Redirects",
-        "help": "Each redirect sends a path to another URL. With an upstream, the other paths still reach it.",
-        "manage": "Manage redirects",
-        "search": "Search redirects",
-        "empty": "No redirect exists yet."
+        "legend": "রিডাইরেক্ট",
+        "help": "প্রতিটি রিডাইরেক্ট একটি পথকে অন্য URL-এ পাঠায়। আপস্ট্রিম থাকলে বাকি পথগুলো তবুও সেখানে পৌঁছায়।",
+        "manage": "রিডাইরেক্ট পরিচালনা করুন",
+        "search": "রিডাইরেক্ট খুঁজুন",
+        "empty": "এখনও কোনো রিডাইরেক্ট নেই।"
       },
       "templates": {
-        "lead": "Templates are layers of settings. They apply in list order: a later layer overrides an earlier one, and the service's own values win over every layer. Nothing is applied that is not in this list.",
-        "layers_label": "Template layers, in the order they apply",
-        "base": "Plugin defaults and global settings, first",
-        "own": "The service's own values, last: they win over every layer",
-        "empty": "No template: the service starts from the global settings.",
-        "add": "Add a layer",
-        "add_one": "Add",
-        "add_named": "Add {{name}}",
-        "suggest": "Not sure where to start?",
-        "use_one": "Use {{name}}",
-        "search": "Search templates",
-        "available_label": "Templates you can add",
-        "none_available": "Every template is already a layer.",
-        "settings_one": "{{count}} setting",
-        "settings_other": "{{count}} settings",
-        "steps_one": "{{count}} step",
-        "steps_other": "{{count}} steps",
-        "up": "Move {{name}} up (applied earlier)",
-        "down": "Move {{name}} down (applied later)",
-        "remove": "Remove {{name}}",
-        "wins": "Applied last",
-        "wins_title": "Applied last: it wins where layers set the same setting.",
-        "added": "{{name}} added as layer {{position}}",
-        "removed": "{{name}} removed",
-        "moved": "{{name}} moved to position {{position}}"
+        "lead": "টেমপ্লেট হলো সেটিংসের স্তর। এগুলো তালিকার ক্রমে প্রয়োগ হয়: পরের স্তর আগেরটিকে ওভাররাইড করে, আর পরিষেবার নিজস্ব মান প্রতিটি স্তরের উপরে প্রাধান্য পায়। এই তালিকায় নেই এমন কিছু প্রয়োগ করা হয় না।",
+        "layers_label": "টেমপ্লেটের স্তর, প্রয়োগের ক্রমে",
+        "base": "প্লাগইনের ডিফল্ট ও গ্লোবাল সেটিংস, প্রথমে",
+        "own": "পরিষেবার নিজস্ব মান, সবশেষে: এগুলো প্রতিটি স্তরের উপরে প্রাধান্য পায়",
+        "empty": "কোনো টেমপ্লেট নেই: পরিষেবাটি গ্লোবাল সেটিংস থেকে শুরু হয়।",
+        "add": "একটি স্তর যোগ করুন",
+        "add_one": "যোগ করুন",
+        "add_named": "{{name}} যোগ করুন",
+        "suggest": "কোথা থেকে শুরু করবেন বুঝতে পারছেন না?",
+        "use_one": "{{name}} ব্যবহার করুন",
+        "search": "টেমপ্লেট খুঁজুন",
+        "available_label": "যে টেমপ্লেটগুলো যোগ করা যায়",
+        "none_available": "প্রতিটি টেমপ্লেট ইতিমধ্যে একটি স্তর।",
+        "settings_one": "{{count}}টি সেটিং",
+        "settings_other": "{{count}}টি সেটিং",
+        "steps_one": "{{count}}টি ধাপ",
+        "steps_other": "{{count}}টি ধাপ",
+        "up": "{{name}} উপরে সরান (আগে প্রয়োগ হবে)",
+        "down": "{{name}} নিচে সরান (পরে প্রয়োগ হবে)",
+        "remove": "{{name}} সরান",
+        "wins": "সবশেষে প্রয়োগ হয়",
+        "wins_title": "সবশেষে প্রয়োগ হয়: একই সেটিং একাধিক স্তরে থাকলে এটিই প্রাধান্য পায়।",
+        "added": "{{name}} স্তর {{position}} হিসেবে যোগ করা হয়েছে",
+        "removed": "{{name}} সরানো হয়েছে",
+        "moved": "{{name}} অবস্থান {{position}}-এ সরানো হয়েছে"
       },
       "cert": {
-        "lead": "Choose the certificate this service serves. Attaching one shares it, nothing is copied. Change or detach it later in the Attachments tab of the service.",
-        "choice": "Certificate choice",
-        "existing": "Existing",
-        "auto": "Automatic",
-        "custom": "Upload",
-        "none": "None",
-        "existing_desc": "Attach a certificate that is already in Certificates, a wildcard for example. It stays shared with the services already using it.",
-        "auto_desc": "A certificate for the server names, issued and renewed automatically by the Let's Encrypt plugin.",
-        "custom_desc": "Paste or choose your PEM certificate and its private key. It is saved in Certificates and attached to this service.",
-        "none_desc": "The service answers over HTTP only until you attach a certificate.",
-        "pick": "Certificate",
-        "pick_placeholder": "Choose a certificate…",
-        "none_exist": "No certificate exists yet. Upload one, or choose the automatic certificate.",
-        "expires": "expires {{date}}",
+        "lead": "এই পরিষেবা কোন সার্টিফিকেট ব্যবহার করবে তা বেছে নিন। সংযুক্ত করলে সেটি শেয়ার হয়, কিছু কপি হয় না। পরে পরিষেবার সংযুক্তি ট্যাবে এটি বদলাতে বা আলাদা করতে পারবেন।",
+        "choice": "সার্টিফিকেটের পছন্দ",
+        "existing": "বিদ্যমান",
+        "auto": "স্বয়ংক্রিয়",
+        "custom": "আপলোড",
+        "none": "কিছু নয়",
+        "existing_desc": "সার্টিফিকেট তালিকায় আগে থেকে থাকা একটি সার্টিফিকেট সংযুক্ত করুন, যেমন একটি ওয়াইল্ডকার্ড। যে পরিষেবাগুলো এটি ব্যবহার করছে তাদের সঙ্গে এটি শেয়ার করা থাকে।",
+        "auto_desc": "সার্ভারের নামগুলোর জন্য একটি সার্টিফিকেট, যা Let's Encrypt প্লাগইন স্বয়ংক্রিয়ভাবে ইস্যু ও নবায়ন করে।",
+        "custom_desc": "আপনার PEM সার্টিফিকেট ও তার প্রাইভেট কী পেস্ট করুন বা বেছে নিন। এটি সার্টিফিকেট তালিকায় সংরক্ষিত হয় এবং এই পরিষেবার সঙ্গে সংযুক্ত হয়।",
+        "none_desc": "সার্টিফিকেট সংযুক্ত না করা পর্যন্ত পরিষেবাটি শুধু HTTP-তে সাড়া দেয়।",
+        "pick": "সার্টিফিকেট",
+        "pick_placeholder": "একটি সার্টিফিকেট বেছে নিন…",
+        "none_exist": "এখনও কোনো সার্টিফিকেট নেই। একটি আপলোড করুন, অথবা স্বয়ংক্রিয় সার্টিফিকেট বেছে নিন।",
+        "expires": "মেয়াদ শেষ {{date}}",
         "status": {
-          "valid": "Valid",
-          "expiring_soon": "Expiring soon",
-          "expired": "Expired",
-          "revoked": "Revoked",
-          "not_yet_valid": "Not yet valid"
+          "valid": "বৈধ",
+          "expiring_soon": "শীঘ্রই মেয়াদ শেষ",
+          "expired": "মেয়াদ উত্তীর্ণ",
+          "revoked": "প্রত্যাহার করা",
+          "not_yet_valid": "এখনও বৈধ নয়"
         },
-        "suggest": "{{name}} covers {{names}}.",
-        "suggest_use": "Attach this one",
-        "covers_all": "Covers every server name of this service.",
-        "covers_none": "This certificate covers none of the server names.",
-        "covers_some": "Not covered: {{names}}. Clients get a certificate error for them.",
-        "ca": "Certificate authority",
-        "staging": "Use the Let's Encrypt staging environment",
-        "staging_desc": "Untrusted test certificates with higher rate limits, for a service you are still setting up.",
-        "auto_note": "Requested for {{names}} on the first request after the service is put online.",
-        "the_names": "the server names",
-        "name": "Certificate name",
-        "name_hint": "How it appears in Certificates.",
-        "pem": "PEM certificate or chain",
-        "pem_hint": "Include the intermediate certificates after the certificate.",
-        "key": "PEM private key",
-        "key_hint": "Must match the certificate. Encrypted keys are not supported.",
-        "file": "Choose a file",
-        "err_pick": "Pick a certificate.",
-        "err_name": "Name the certificate.",
-        "err_pem": "Paste a PEM certificate.",
-        "err_key": "Paste a PEM private key.",
+        "suggest": "{{name}} {{names}} কভার করে।",
+        "suggest_use": "এটি সংযুক্ত করুন",
+        "covers_all": "এই পরিষেবার প্রতিটি সার্ভারের নাম কভার করে।",
+        "covers_none": "এই সার্টিফিকেট কোনো সার্ভারের নামই কভার করে না।",
+        "covers_some": "কভার করা হয়নি: {{names}}। এগুলোর জন্য ক্লায়েন্ট সার্টিফিকেট ত্রুটি পাবে।",
+        "ca": "সার্টিফিকেট কর্তৃপক্ষ",
+        "staging": "Let's Encrypt স্টেজিং এনভায়রনমেন্ট ব্যবহার করুন",
+        "staging_desc": "অবিশ্বস্ত পরীক্ষামূলক সার্টিফিকেট, উচ্চতর রেট সীমাসহ, যে পরিষেবা এখনও সেট আপ করা হচ্ছে তার জন্য।",
+        "auto_note": "পরিষেবা অনলাইনে আনার পর প্রথম অনুরোধে {{names}}-এর জন্য অনুরোধ করা হয়।",
+        "the_names": "সার্ভারের নামগুলো",
+        "name": "সার্টিফিকেটের নাম",
+        "name_hint": "সার্টিফিকেট তালিকায় এটি যেভাবে দেখায়।",
+        "pem": "PEM সার্টিফিকেট বা চেইন",
+        "pem_hint": "সার্টিফিকেটের পরে ইন্টারমিডিয়েট সার্টিফিকেটগুলো যুক্ত করুন।",
+        "key": "PEM প্রাইভেট কী",
+        "key_hint": "সার্টিফিকেটের সঙ্গে মিলতে হবে। এনক্রিপ্ট করা কী সমর্থিত নয়।",
+        "file": "একটি ফাইল বেছে নিন",
+        "err_pick": "একটি সার্টিফিকেট বেছে নিন।",
+        "err_name": "সার্টিফিকেটের একটি নাম দিন।",
+        "err_pem": "একটি PEM সার্টিফিকেট পেস্ট করুন।",
+        "err_key": "একটি PEM প্রাইভেট কী পেস্ট করুন।",
         "ca_letsencrypt": "Let's Encrypt",
         "ca_zerossl": "ZeroSSL"
       },
       "review": {
-        "lead": "Check the service, then create it.",
-        "edit": "Edit",
-        "edit_named": "Edit: {{name}}",
-        "names": "Server names",
-        "destination": "Destination",
-        "none": "None",
-        "layers": "Template layers, in the order they apply",
-        "cert_existing": "Attach {{name}}",
-        "cert_auto": "{{authority}}, requested once online",
-        "cert_auto_staging": "{{authority}} (staging), requested once online",
-        "cert_custom": "Upload {{name}}",
-        "cert_none": "None: HTTP only until a certificate is attached",
-        "state": "State",
-        "state_draft": "No traffic until you put it online",
-        "opens_easy": "Once created, the draft opens in Easy mode on the steps of the templates you picked.",
-        "opens_compose": "Once created, the draft opens in Compose."
+        "lead": "পরিষেবাটি যাচাই করুন, তারপর তৈরি করুন।",
+        "edit": "সম্পাদনা",
+        "edit_named": "সম্পাদনা: {{name}}",
+        "names": "সার্ভারের নাম",
+        "destination": "গন্তব্য",
+        "none": "কিছু নয়",
+        "layers": "টেমপ্লেটের স্তর, প্রয়োগের ক্রমে",
+        "cert_existing": "{{name}} সংযুক্ত করুন",
+        "cert_auto": "{{authority}}, অনলাইনে আসার পর অনুরোধ করা হবে",
+        "cert_auto_staging": "{{authority}} (স্টেজিং), অনলাইনে আসার পর অনুরোধ করা হবে",
+        "cert_custom": "{{name}} আপলোড করুন",
+        "cert_none": "কিছু নয়: সার্টিফিকেট সংযুক্ত না করা পর্যন্ত শুধু HTTP",
+        "state": "অবস্থা",
+        "state_draft": "অনলাইনে না আনা পর্যন্ত কোনো ট্রাফিক নেই",
+        "opens_easy": "তৈরি হওয়ার পর খসড়াটি আপনার বেছে নেওয়া টেমপ্লেটগুলোর ধাপসহ সহজ মোডে খুলবে।",
+        "opens_compose": "তৈরি হওয়ার পর খসড়াটি Compose-এ খুলবে।"
       },
       "actions": {
-        "create": "Create draft",
-        "creating": "Creating…"
+        "create": "খসড়া তৈরি করুন",
+        "creating": "তৈরি করা হচ্ছে…"
       },
       "result": {
-        "stale": "The configuration changed while you were filling this page. Nothing was created. Check the page and create the service again.",
-        "unavailable": "The API did not answer. Nothing was created. Try again.",
-        "refused": "The service was not created: {{message}}",
-        "http": "The server answered {{code}}.",
-        "network": "The request did not complete, so it is not known whether the service was created. Check the services list before trying again.",
-        "partial_title": "{{name}} was created as a draft, but part of its setup is missing",
-        "partial_lead": "The draft exists and receives no traffic. Finish the setup from its page.",
+        "stale": "আপনি এই পৃষ্ঠা পূরণ করার সময় কনফিগারেশন বদলে গেছে। কিছুই তৈরি হয়নি। পৃষ্ঠাটি দেখে আবার পরিষেবাটি তৈরি করুন।",
+        "unavailable": "API সাড়া দেয়নি। কিছুই তৈরি হয়নি। আবার চেষ্টা করুন।",
+        "refused": "পরিষেবাটি তৈরি হয়নি: {{message}}",
+        "http": "সার্ভার {{code}} দিয়ে সাড়া দিয়েছে।",
+        "network": "অনুরোধটি সম্পূর্ণ হয়নি, তাই পরিষেবাটি তৈরি হয়েছে কি না তা জানা নেই। আবার চেষ্টা করার আগে পরিষেবার তালিকা দেখুন।",
+        "partial_title": "{{name}} খসড়া হিসেবে তৈরি হয়েছে, কিন্তু এর সেটআপের কিছু অংশ বাকি",
+        "partial_lead": "খসড়াটি আছে এবং কোনো ট্রাফিক পায় না। এর পৃষ্ঠা থেকে সেটআপ শেষ করুন।",
         "what": {
-          "service": "Create the draft {{target}}",
-          "upstream": "Attach the upstream {{target}}",
-          "redirect": "Attach the redirect {{target}}",
-          "certificate": "Attach the certificate {{target}}",
-          "templates": "Apply the template layers {{target}}"
+          "service": "খসড়া {{target}} তৈরি করুন",
+          "upstream": "আপস্ট্রিম {{target}} সংযুক্ত করুন",
+          "redirect": "রিডাইরেক্ট {{target}} সংযুক্ত করুন",
+          "certificate": "সার্টিফিকেট {{target}} সংযুক্ত করুন",
+          "templates": "টেমপ্লেটের স্তরগুলো {{target}} প্রয়োগ করুন"
         },
         "state": {
-          "done": "done",
-          "failed": "failed",
-          "skipped": "not done"
+          "done": "সম্পন্ন",
+          "failed": "ব্যর্থ",
+          "skipped": "করা হয়নি"
         },
-        "finish_attachments": "Finish in the Attachments tab of the service.",
-        "finish_template": "Finish in the Template tab of the service.",
-        "open": "Open {{name}}",
-        "back": "Back to the services"
+        "finish_attachments": "পরিষেবার সংযুক্তি ট্যাবে শেষ করুন।",
+        "finish_template": "পরিষেবার টেমপ্লেট ট্যাবে শেষ করুন।",
+        "open": "{{name}} খুলুন",
+        "back": "পরিষেবাগুলোতে ফিরে যান"
       },
       "created": {
-        "text": "{{name}} was created as a draft. It receives no traffic until you put it online."
+        "text": "{{name}} খসড়া হিসেবে তৈরি হয়েছে। অনলাইনে না আনা পর্যন্ত এটি কোনো ট্রাফিক পায় না।"
       }
     }
   },
@@ -3154,7 +3166,7 @@
       "title": "PRO-তে আপগ্রেড করুন",
       "activate_title": "লাইসেন্স সক্রিয় করুন",
       "activation_note": "সেটআপ সম্পন্ন হলে লাইসেন্স সক্রিয় হয়।",
-      "no_license_yet": "Don't have a license yet?"
+      "no_license_yet": "এখনও লাইসেন্স নেই?"
     },
     "step4": {
       "label": {
@@ -3188,8 +3200,8 @@
       "admin_email_too_long_must_less": "অ্যাডমিন ইমেইল অনেক দীর্ঘ। এটি অবশ্যই 256 অক্ষরের কম হতে হবে।",
       "admin_username_too_long_must_less": "অ্যাডমিন ইউজারনেম অনেক দীর্ঘ। এটি অবশ্যই 256 অক্ষরের কম হতে হবে।",
       "missing_either_one_following_parameters": "নিম্নলিখিত প্যারামিটারগুলির মধ্যে যেকোনো একটি অনুপস্থিত: {{value}}।",
-      "admin_email_invalid": "The admin email is not a valid email address.",
-      "license_key_invalid": "The PRO license key is not valid."
+      "admin_email_invalid": "অ্যাডমিন ইমেইলটি বৈধ ইমেইল ঠিকানা নয়।",
+      "license_key_invalid": "PRO লাইসেন্স কী বৈধ নয়।"
     },
     "stepper_label": "সেটআপের ধাপ",
     "complete": "সেটআপ সম্পন্ন করুন",
@@ -3278,7 +3290,7 @@
     "deferred": "বিলম্বিত",
     "deferred_tooltip": "ডেলিভারি স্থগিত: {{reason}}",
     "uploaded": "আপলোড করা হয়েছে",
-    "redirecting": "Redirecting…"
+    "redirecting": "রিডাইরেক্ট করা হচ্ছে…"
   },
   "step": {
     "next": "পরবর্তী",
@@ -3309,9 +3321,9 @@
         "title": "কমিউনিটি"
       },
       "contact": {
-        "title": "Contact the team",
-        "help": "Questions about a PRO license, an order or a deployment: write to the Bunkerity team.",
-        "form": "Contact form"
+        "title": "টিমের সঙ্গে যোগাযোগ করুন",
+        "help": "PRO লাইসেন্স, অর্ডার বা ডিপ্লয়মেন্ট নিয়ে প্রশ্ন থাকলে Bunkerity টিমকে লিখুন।",
+        "form": "যোগাযোগ ফর্ম"
       }
     },
     "subtitle": "ডিবাগ লগ ডাউনলোড করুন, আপনার কনফিগারেশন নিষ্কাশন করুন এবং BunkerWeb টিমের কাছ থেকে সহায়তা নিন।",
@@ -3333,7 +3345,7 @@
     "attach_title": "সংযুক্ত করার ডায়াগনস্টিক তথ্য",
     "attach_help": "সহায়তার অনুরোধের জন্য এক্সপোর্ট। এগুলোর জন্য লেখার অনুমতি লাগে এবং গোপন তথ্য আড়াল করা হয়।",
     "button": {
-      "open_docs": "Open docs"
+      "open_docs": "ডকুমেন্টেশন খুলুন"
     }
   },
   "tab": {
@@ -3342,8 +3354,8 @@
   },
   "table": {
     "header": {
-      "upstream": "Upstream",
-      "certificate": "Certificate",
+      "upstream": "আপস্ট্রিম",
+      "certificate": "সার্টিফিকেট",
       "actions": "কার্যকলাপ",
       "active": "সক্রিয়",
       "async": "অ্যাসিঙ্ক্রোনাস",
@@ -3366,7 +3378,7 @@
       "interval": "ব্যবধান",
       "ip_address": "আইপি ঠিকানা",
       "job_name": "কার্যের নাম",
-      "last_reload_error": "Last reload error",
+      "last_reload_error": "শেষ রিলোড ত্রুটি",
       "last_run": "শেষ রান",
       "last_seen": "শেষ দেখা হয়েছে",
       "last_update": "শেষ আপডেট",
@@ -3401,56 +3413,56 @@
   },
   "template": {
     "editor": {
-      "review_easy": "Easy mode",
-      "autosave_idle": "Autosaved every 10 s · nothing to save yet",
-      "autosave_at": "Autosaved every 10 s · last save {{time}}",
-      "autosave_paused": "Autosave paused: restore or discard the draft.",
-      "quick_add_label": "Add a setting",
-      "quick_add_placeholder": "Add a setting: search any key or plugin…",
-      "quick_add_none": "No setting matches.",
-      "remove_defaults": "Remove defaults",
-      "reset_all": "Reset all",
-      "plugins_label": "Plugins of this template",
-      "plugins_all": "All settings",
-      "plugin_other": "Other",
-      "plugin_has_errors": "Has invalid values",
-      "setting_step_label": "Step",
-      "setting_step_none": "Not in a step",
-      "steps_find_label": "Find in the steps",
-      "steps_find_placeholder": "Find a setting or config in the steps…",
-      "steps_find_count": "{{count}} of {{total}} steps match",
-      "steps_undo": "Undo",
-      "steps_undone": "Step change undone.",
-      "unassigned_title": "Not in any step",
-      "unassigned_help": "These settings and configs are shown last in the Easy mode, outside any step. Tick some and move them into a step.",
-      "unassigned_assign_to": "Move the ticked ones to",
-      "unassigned_assign": "Move",
-      "unassigned_pick_step": "Choose a step",
-      "review_view_label": "Review view",
-      "problems_one": "1 problem to fix before saving",
-      "problems_other": "{{count}} problems to fix before saving",
-      "draft_title": "Restore your unsaved draft?",
-      "draft_lead": "A template you did not save was kept in this browser. Restore it to go on where you left off, or discard it.",
-      "draft_not_kept": "A draft never keeps the body of a custom config or the value of a password setting.",
-      "draft_discard": "Discard draft",
-      "draft_restore": "Restore draft",
-      "draft_kept": "Kept in this browser",
-      "draft_restored": "Draft restored.",
-      "draft_restored_partial": "Draft restored. Config bodies and secret values are never kept in a draft: fill in the ones that are empty.",
-      "confirm_title": "Please confirm",
-      "confirm_ok": "Confirm",
-      "confirm_remove_defaults": "These settings hold their plugin default value, so the template adds nothing by setting them. Remove them from the template?",
-      "confirm_reset_all": "Put every setting back to its plugin default value? The values you typed are replaced.",
-      "easy_note": "What people see in the Easy mode when they create a service with this template. The fields are not editable here.",
-      "easy_empty": "No step yet. Add steps in the Steps tab: the Easy mode shows them to people who create a service with this template.",
-      "easy_free_sub": "Settings the template sets outside a step, shown last.",
-      "easy_steps_label": "Steps of the Easy mode",
-      "easy_step_of": "Step {{current}} of {{total}}",
-      "easy_no_settings": "This step holds no setting.",
-      "easy_configs": "Configs applied in this step",
-      "easy_fields_legend": "Settings of this step (preview)",
-      "easy_empty_value": "empty",
-      "easy_this_template": "This template",
+      "review_easy": "সহজ মোড",
+      "autosave_idle": "প্রতি 10 সেকেন্ডে স্বয়ংক্রিয় সংরক্ষণ · এখনও সংরক্ষণ করার কিছু নেই",
+      "autosave_at": "প্রতি 10 সেকেন্ডে স্বয়ংক্রিয় সংরক্ষণ · শেষ সংরক্ষণ {{time}}",
+      "autosave_paused": "স্বয়ংক্রিয় সংরক্ষণ বিরত: খসড়াটি পুনরুদ্ধার করুন বা বাতিল করুন।",
+      "quick_add_label": "একটি সেটিং যোগ করুন",
+      "quick_add_placeholder": "একটি সেটিং যোগ করুন: যেকোনো কী বা প্লাগইন খুঁজুন…",
+      "quick_add_none": "কোনো সেটিং মেলেনি।",
+      "remove_defaults": "ডিফল্ট সরান",
+      "reset_all": "সব রিসেট করুন",
+      "plugins_label": "এই টেমপ্লেটের প্লাগইন",
+      "plugins_all": "সব সেটিংস",
+      "plugin_other": "অন্যান্য",
+      "plugin_has_errors": "অবৈধ মান আছে",
+      "setting_step_label": "ধাপ",
+      "setting_step_none": "কোনো ধাপে নেই",
+      "steps_find_label": "ধাপগুলোতে খুঁজুন",
+      "steps_find_placeholder": "ধাপগুলোতে একটি সেটিং বা কনফিগ খুঁজুন…",
+      "steps_find_count": "{{total}}টি ধাপের মধ্যে {{count}}টি মিলেছে",
+      "steps_undo": "পূর্বাবস্থায় ফেরান",
+      "steps_undone": "ধাপের পরিবর্তন পূর্বাবস্থায় ফেরানো হয়েছে।",
+      "unassigned_title": "কোনো ধাপে নেই",
+      "unassigned_help": "এই সেটিংস ও কনফিগগুলো সহজ মোডে কোনো ধাপের বাইরে, সবশেষে দেখানো হয়। কয়েকটিতে টিক দিয়ে একটি ধাপে সরিয়ে নিন।",
+      "unassigned_assign_to": "টিক দেওয়াগুলো সরান",
+      "unassigned_assign": "সরান",
+      "unassigned_pick_step": "একটি ধাপ বেছে নিন",
+      "review_view_label": "পর্যালোচনা ভিউ",
+      "problems_one": "সংরক্ষণের আগে ঠিক করার মতো 1টি সমস্যা",
+      "problems_other": "সংরক্ষণের আগে ঠিক করার মতো {{count}}টি সমস্যা",
+      "draft_title": "আপনার সংরক্ষণ না করা খসড়া পুনরুদ্ধার করবেন?",
+      "draft_lead": "আপনার সংরক্ষণ না করা একটি টেমপ্লেট এই ব্রাউজারে রাখা আছে। যেখানে ছেড়েছিলেন সেখান থেকে চালিয়ে যেতে এটি পুনরুদ্ধার করুন, অথবা বাতিল করুন।",
+      "draft_not_kept": "খসড়া কখনও কাস্টম কনফিগের বিষয়বস্তু বা পাসওয়ার্ড সেটিংয়ের মান রাখে না।",
+      "draft_discard": "খসড়া বাতিল করুন",
+      "draft_restore": "খসড়া পুনরুদ্ধার করুন",
+      "draft_kept": "এই ব্রাউজারে রাখা আছে",
+      "draft_restored": "খসড়া পুনরুদ্ধার করা হয়েছে।",
+      "draft_restored_partial": "খসড়া পুনরুদ্ধার করা হয়েছে। কনফিগের বিষয়বস্তু ও গোপন মান কখনও খসড়ায় রাখা হয় না: যেগুলো খালি, সেগুলো পূরণ করুন।",
+      "confirm_title": "অনুগ্রহ করে নিশ্চিত করুন",
+      "confirm_ok": "নিশ্চিত করুন",
+      "confirm_remove_defaults": "এই সেটিংসগুলো প্লাগইনের ডিফল্ট মান ধরে রেখেছে, তাই এগুলো সেট করে টেমপ্লেট নতুন কিছু যোগ করে না। এগুলো টেমপ্লেট থেকে সরাবেন?",
+      "confirm_reset_all": "প্রতিটি সেটিং প্লাগইনের ডিফল্ট মানে ফিরিয়ে দেবেন? আপনার লেখা মানগুলো প্রতিস্থাপিত হবে।",
+      "easy_note": "এই টেমপ্লেট দিয়ে পরিষেবা তৈরি করার সময় সহজ মোডে লোকে যা দেখে। ক্ষেত্রগুলো এখানে সম্পাদনাযোগ্য নয়।",
+      "easy_empty": "এখনও কোনো ধাপ নেই। ধাপ ট্যাবে ধাপ যোগ করুন: এই টেমপ্লেট দিয়ে পরিষেবা তৈরি করা লোকদের সহজ মোড সেগুলো দেখায়।",
+      "easy_free_sub": "টেমপ্লেট যে সেটিংস কোনো ধাপের বাইরে সেট করে, সবশেষে দেখানো হয়।",
+      "easy_steps_label": "সহজ মোডের ধাপ",
+      "easy_step_of": "ধাপ {{current}} / {{total}}",
+      "easy_no_settings": "এই ধাপে কোনো সেটিং নেই।",
+      "easy_configs": "এই ধাপে প্রয়োগ হওয়া কনফিগ",
+      "easy_fields_legend": "এই ধাপের সেটিংস (প্রিভিউ)",
+      "easy_empty_value": "খালি",
+      "easy_this_template": "এই টেমপ্লেট",
       "button_add_config": "কনফিগারেশন যোগ করুন",
       "button_add_setting": "সেটিং যোগ করুন",
       "button_add_step": "ধাপ যোগ করুন",
@@ -3621,14 +3633,14 @@
       "validation_settings_unique": "প্রতিটি সেটিং কী অবশ্যই অনন্য হতে হবে।",
       "missing_config_status_missing": "অনুপস্থিত",
       "missing_config_status_uploaded": "আপলোড হয়েছে",
-      "tab_general": "General",
-      "tab_review": "Review",
-      "review_help": "Check what the template holds, then save it.",
-      "tabs_label": "Template content",
-      "tab_has_errors": "Has problems",
-      "mode_label": "Edit mode",
-      "mode_desc": "Compose edits the template field by field; Raw edits its JSON.",
-      "raw_editor_help_compose": "Edit the complete template definition as JSON. Switching back to Compose validates the JSON and reloads it there."
+      "tab_general": "সাধারণ",
+      "tab_review": "পর্যালোচনা",
+      "review_help": "টেমপ্লেটে কী আছে দেখে নিন, তারপর সংরক্ষণ করুন।",
+      "tabs_label": "টেমপ্লেটের বিষয়বস্তু",
+      "tab_has_errors": "সমস্যা আছে",
+      "mode_label": "সম্পাদনা মোড",
+      "mode_desc": "Compose টেমপ্লেটটি ঘর ধরে ধরে সম্পাদনা করে; Raw এর JSON সম্পাদনা করে।",
+      "raw_editor_help_compose": "সম্পূর্ণ টেমপ্লেট সংজ্ঞা JSON হিসেবে সম্পাদনা করুন। Compose-এ ফিরে গেলে JSON যাচাই করা হয় এবং সেখানে আবার লোড হয়।"
     },
     "none": "কোন টেমপ্লেট নেই"
   },
@@ -3700,7 +3712,7 @@
       "template_not_found": "টেমপ্লেট {{clone_id}} পাওয়া যায়নি।",
       "user_is_read_only": "ব্যবহারকারী শুধুমাত্র পঠনযোগ্য",
       "error_deleting_template": "টেমপ্লেট {{template_id}} মুছতে ত্রুটি: {{message}}",
-      "redacted_cannot_be_saved": "A template holding redacted settings cannot be saved. Reload it with write access and try again."
+      "redacted_cannot_be_saved": "গোপন করা সেটিংস সহ কোনো টেমপ্লেট সংরক্ষণ করা যায় না। লেখার অনুমতিসহ এটি আবার লোড করে চেষ্টা করুন।"
     },
     "import": {
       "admin_only": "টেমপ্লেট আমদানি করা শুধুমাত্র অ্যাডমিনদের জন্য সীমাবদ্ধ",
@@ -3722,10 +3734,10 @@
     "open_template": "টেমপ্লেট খুলুন",
     "read_only": "শুধু পাঠযোগ্য",
     "search": "টেমপ্লেট খুঁজুন...",
-    "tab_installed": "Installed",
+    "tab_installed": "ইনস্টল করা",
     "type": {
-      "plugin": "Plugin",
-      "custom": "Custom"
+      "plugin": "প্লাগইন",
+      "custom": "কাস্টম"
     }
   },
   "theme": {
@@ -3771,21 +3783,21 @@
     "col_reason": "কারণ",
     "col_origin": "উৎস",
     "col_target": "লক্ষ্য",
-    "pause_live": "Pause live",
-    "resume_live": "Resume live",
-    "live": "Live",
-    "paused": "Paused",
-    "live_paused": "Live feed paused",
-    "live_resumed": "Live feed resumed",
-    "attacks_blocked": "Attacks blocked",
-    "last_24h": "Last 24 hours",
-    "top_country": "Top: {{name}}",
-    "target_caption": "{{count}} attacks blocked",
-    "reason_caption": "{{share}} of blocked requests",
-    "updated_just_now": "Updated just now",
-    "updated_seconds": "Updated {{count}} s ago",
-    "updated_minutes": "Updated {{count}} min ago",
-    "empty_list": "Nothing blocked in the last 24 hours"
+    "pause_live": "লাইভ বিরতি দিন",
+    "resume_live": "লাইভ আবার চালু করুন",
+    "live": "লাইভ",
+    "paused": "বিরতিতে",
+    "live_paused": "লাইভ ফিড বিরতিতে আছে",
+    "live_resumed": "লাইভ ফিড আবার চালু হয়েছে",
+    "attacks_blocked": "ব্লক করা আক্রমণ",
+    "last_24h": "গত ২৪ ঘণ্টা",
+    "top_country": "শীর্ষে: {{name}}",
+    "target_caption": "{{count}}টি আক্রমণ ব্লক করা হয়েছে",
+    "reason_caption": "ব্লক করা অনুরোধের {{share}}",
+    "updated_just_now": "এইমাত্র আপডেট হয়েছে",
+    "updated_seconds": "{{count}} সেকেন্ড আগে আপডেট হয়েছে",
+    "updated_minutes": "{{count}} মিনিট আগে আপডেট হয়েছে",
+    "empty_list": "গত ২৪ ঘণ্টায় কিছুই ব্লক হয়নি"
   },
   "toast": {
     "autoconf_disclaimer_bold": "যদি পরিষেবাটি সরানো হয় বা পুনরায় চালু করা হয়, আপনার UI কনফিগারেশন হারিয়ে যাবে।",
@@ -3853,7 +3865,7 @@
       "clone_workflow": "{{name}} ক্লোন করুন",
       "delete_workflow": "{{name}} মুছুন",
       "delete_certificate": "সার্টিফিকেট মুছুন",
-      "edit_ban": "Edit reason or expiration"
+      "edit_ban": "কারণ বা মেয়াদ সম্পাদনা করুন"
     },
     "cannot_delete_original_ban": "মূল নিষেধাজ্ঞা এন্ট্রি মুছতে পারে না।",
     "cannot_remove_disabled": "অপসারণ করা যাবে না কারণ এক বা একাধিক সেটিংস নিষ্ক্রিয়।",
@@ -3925,7 +3937,7 @@
       "view_template": "টেমপ্লেট {{template}} দেখুন",
       "edit_default_server": "ডিফল্ট সার্ভার সম্পাদনা করুন",
       "view_default_server": "ডিফল্ট সার্ভার দেখুন",
-      "configure_service": "Configure service {{service}}"
+      "configure_service": "পরিষেবা {{service}} কনফিগার করুন"
     },
     "modal": {
       "title": {
@@ -4009,7 +4021,7 @@
         "details": "ইনস্ট্যান্সের বিবরণ দেখান",
         "health": "ইনস্ট্যান্সের স্বাস্থ্য স্থিতি (চালু, বন্ধ, লোড হচ্ছে)",
         "hostname": "ইনস্ট্যান্সের হোস্টনাম বা URL",
-        "last_reload_error": "Last error the Instance gave when the scheduler asked it to reload",
+        "last_reload_error": "স্কিডিউলার রিলোড করতে বললে ইনস্ট্যান্স যে শেষ ত্রুটি দিয়েছে",
         "last_seen": "ইনস্ট্যান্স শেষবার দেখার তারিখ এবং সময়",
         "method": "ইনস্ট্যান্স তৈরির পদ্ধতি (যেমন ui, autoconf)",
         "name": "ব্যবহারকারী-সংজ্ঞায়িত বা স্বয়ংক্রিয়ভাবে তৈরি ইনস্ট্যান্সের নাম",
@@ -4064,8 +4076,8 @@
       },
       "select_rows_for_action": "একটি কার্যকলাপ সম্পাদন করতে অনুগ্রহ করে এক বা একাধিক সারি নির্বাচন করুন।",
       "services": {
-        "upstream": "The upstream pool attached to this service",
-        "certificate": "The certificate attached to this service",
+        "upstream": "এই পরিষেবার সঙ্গে সংযুক্ত আপস্ট্রিম পুল",
+        "certificate": "এই পরিষেবার সঙ্গে সংযুক্ত সার্টিফিকেট",
         "actions": "এই পরিষেবার জন্য উপলব্ধ কার্যকলাপ",
         "created": "পরিষেবা তৈরির তারিখ এবং সময়",
         "details": "পরিষেবার বিবরণ দেখান",
@@ -4076,7 +4088,7 @@
         "select_all": "সমস্ত পরিষেবা নির্বাচন করুন",
         "template": "পরিষেবা দ্বারা ব্যবহৃত টেমপ্লেট",
         "type": "পরিষেবার ধরণ (অনলাইন/খসড়া)",
-        "status": "Status of the Service (Online or Draft)"
+        "status": "পরিষেবার স্ট্যাটাস (অনলাইন বা খসড়া)"
       },
       "templates": {
         "actions": "এই টেমপ্লেটের জন্য উপলব্ধ ক্রিয়াগুলি",
@@ -4133,25 +4145,25 @@
     "prompt": "অনুগ্রহ করে আপনার TOTP কোড লিখুন।",
     "subtitle_security_key": "আপনার সিকিউরিটি কী দিয়ে পরিচয় নিশ্চিত করুন।",
     "or_use_security_key": "অথবা আপনার সিকিউরিটি কী ব্যবহার করুন",
-    "code_aria": "6-digit authentication code",
+    "code_aria": "৬-সংখ্যার অথেনটিকেশন কোড",
     "success": {
-      "security_key": "Security key verified"
+      "security_key": "সিকিউরিটি কী যাচাই হয়েছে"
     }
   },
   "certificates": {
-    "plugin_label": "Plugin",
+    "plugin_label": "প্লাগইন",
     "source_help": {
-      "letsencrypt": "Issued and renewed automatically through ACME.",
-      "customcert": "Uploaded by you and renewed by hand.",
-      "selfsigned": "Generated by BunkerWeb. Browsers do not trust it."
+      "letsencrypt": "ACME-এর মাধ্যমে স্বয়ংক্রিয়ভাবে ইস্যু ও নবায়ন করা হয়।",
+      "customcert": "আপনি আপলোড করেছেন এবং হাতে নবায়ন করতে হয়।",
+      "selfsigned": "BunkerWeb তৈরি করেছে। ব্রাউজার একে বিশ্বাস করে না।"
     },
     "action": {
-      "more": "More actions for {{name}}",
-      "renew": "Renew certificate",
-      "assign": "Assign to a service",
-      "download": "Download public chain"
+      "more": "{{name}}-এর আরও কার্যকলাপ",
+      "renew": "সার্টিফিকেট নবায়ন করুন",
+      "assign": "একটি পরিষেবায় বরাদ্দ করুন",
+      "download": "পাবলিক চেইন ডাউনলোড করুন"
     },
-    "acme_pro_note": "Scheduling ACME issuance from the inventory is available with BunkerWeb PRO. This form is a preview and cannot be submitted.",
+    "acme_pro_note": "ইনভেন্টরি থেকে ACME ইস্যু নির্ধারণ করা BunkerWeb PRO-তে উপলব্ধ। এই ফর্মটি একটি প্রিভিউ এবং জমা দেওয়া যায় না।",
     "acme_help": "এমন পরিষেবাগুলি নির্বাচন করুন যাদের বিদ্যমান সেটিংস ইতিমধ্যে Let's Encrypt সক্রিয় এবং কনফিগার করে। এই কাজটি শুধুমাত্র সেই কনফিগারেশন নির্ধারণ করে; শংসাপত্রের বিবরণ এবং চ্যালেঞ্জের ক্রেডেনশিয়াল এখানে প্রবেশ করানো হবে না।",
     "active": "সক্রিয় শংসাপত্র",
     "algorithm": "অ্যালগরিদম",
@@ -4294,33 +4306,33 @@
       "confirm_delete": "মুছে ফেলার জন্য সার্টিফিকেট: {{count}}টি। এটি পূর্বাবস্থায় ফেরানো যাবে না। চালিয়ে যাবেন?",
       "skipped": "এই কাজ করা যায় না এমন নির্বাচিত সার্টিফিকেট বাদ দেওয়া হয়েছে: {{skipped}}টি।"
     },
-    "new_certificate": "New certificate",
+    "new_certificate": "নতুন সার্টিফিকেট",
     "horizon": {
-      "title": "Expiry horizon",
-      "subtitle": "Certificates by time left",
-      "due": "Expired or due within 30 days",
-      "d14": "≤ 14 days",
-      "d30": "15 – 30 days",
-      "d60": "31 – 60 days",
-      "later": "> 60 days"
+      "title": "মেয়াদ শেষের সীমানা",
+      "subtitle": "অবশিষ্ট সময় অনুযায়ী সার্টিফিকেট",
+      "due": "মেয়াদোত্তীর্ণ বা ৩০ দিনের মধ্যে শেষ হবে",
+      "d14": "≤ ১৪ দিন",
+      "d30": "১৫ – ৩০ দিন",
+      "d60": "৩১ – ৬০ দিন",
+      "later": "> ৬০ দিন"
     },
     "key_types": {
-      "title": "Key types",
-      "subtitle": "Algorithm and size"
+      "title": "কী-র ধরন",
+      "subtitle": "অ্যালগরিদম ও আকার"
     }
   },
   "resource_groups": {
-    "kinds_values": "Kinds & values",
-    "add_kind": "Add kind",
-    "no_kinds": "No kind yet",
-    "no_kinds_help": "Add a kind to start filling values.",
-    "no_values_error": "Add at least one value before saving the group.",
-    "remove_kind": "Remove this kind",
-    "add_value": "Add value",
-    "add_values_placeholder": "Add values, comma-separated, then Enter",
-    "import_file_help": "Import values from a .txt or .csv file",
-    "remove_value": "Remove {{value}}",
-    "kind_used_by": "Used by {{plugins}}",
+    "kinds_values": "ধরন ও মান",
+    "add_kind": "ধরন যোগ করুন",
+    "no_kinds": "এখনও কোনো ধরন নেই",
+    "no_kinds_help": "মান পূরণ শুরু করতে একটি ধরন যোগ করুন।",
+    "no_values_error": "গ্রুপ সংরক্ষণের আগে কমপক্ষে একটি মান যোগ করুন।",
+    "remove_kind": "এই ধরনটি সরান",
+    "add_value": "মান যোগ করুন",
+    "add_values_placeholder": "কমা দিয়ে আলাদা করে মান যোগ করুন, তারপর Enter চাপুন",
+    "import_file_help": "একটি .txt বা .csv ফাইল থেকে মান ইমপোর্ট করুন",
+    "remove_value": "{{value}} সরান",
+    "kind_used_by": "{{plugins}} ব্যবহার করে",
     "add_entry": "এন্ট্রি যোগ করুন",
     "add_to_setting": "একটি রিসোর্স গ্রুপ যোগ করুন…",
     "add_values": "মান যোগ করুন",
@@ -4427,13 +4439,13 @@
     "all_kinds": "সব",
     "plugins_count": "{{count}}টি প্লাগইন",
     "plugins_count_plural": "{{count}}টি প্লাগইন",
-    "view_details": "View details",
-    "invalid_values_ip": "Not a valid IP value, not added: {{values}}",
-    "invalid_values_country": "Not a valid country value, not added: {{values}}",
-    "invalid_values_asn": "Not a valid ASN value, not added: {{values}}",
-    "invalid_values_rdns": "Not a valid reverse DNS value, not added: {{values}}",
-    "invalid_values_user_agent": "Not a valid user agent value, not added: {{values}}",
-    "invalid_values_uri": "Not a valid URI value, not added: {{values}}"
+    "view_details": "বিস্তারিত দেখুন",
+    "invalid_values_ip": "বৈধ IP মান নয়, যোগ করা হয়নি: {{values}}",
+    "invalid_values_country": "বৈধ দেশের মান নয়, যোগ করা হয়নি: {{values}}",
+    "invalid_values_asn": "বৈধ ASN মান নয়, যোগ করা হয়নি: {{values}}",
+    "invalid_values_rdns": "বৈধ রিভার্স DNS মান নয়, যোগ করা হয়নি: {{values}}",
+    "invalid_values_user_agent": "বৈধ ইউজার এজেন্ট মান নয়, যোগ করা হয়নি: {{values}}",
+    "invalid_values_uri": "বৈধ URI মান নয়, যোগ করা হয়নি: {{values}}"
   },
   "validation": {
     "default_field_name": "এই ক্ষেত্রটি",
@@ -4457,14 +4469,14 @@
     "server_name_not_unique": "সার্ভারের নামটি অনন্য নয়।",
     "server_name_proceed": "আপনি সেটআপ চালিয়ে যেতে পারেন।",
     "server_name_unique": "সার্ভারের নামটি অনন্য।",
-    "email_invalid": "Enter a valid email address.",
-    "server_name_check_unavailable": "The server name could not be checked from here.",
-    "server_name_named_not_unique": "Server name \"{{name}}\" is not unique.",
-    "server_name_not_checked": "Server name not checked"
+    "email_invalid": "একটি বৈধ ইমেইল ঠিকানা লিখুন।",
+    "server_name_check_unavailable": "এখান থেকে সার্ভারের নাম যাচাই করা যায়নি।",
+    "server_name_named_not_unique": "সার্ভারের নাম \"{{name}}\" অনন্য নয়।",
+    "server_name_not_checked": "সার্ভারের নাম যাচাই করা হয়নি"
   },
   "web_cache": {
-    "type": "Type",
-    "all_types": "All types",
+    "type": "ধরন",
+    "all_types": "সব ধরন",
     "available": "উপলব্ধ",
     "cache_state": "অবস্থা",
     "cached_files": "ক্যাশে করা ফাইল",
@@ -4525,27 +4537,25 @@
     "purge_a_url": "একটি URL-এর ক্যাশ মুছুন",
     "danger_zone": "বিপজ্জনক এলাকা",
     "purge_all_phrase": "সব পরিষ্কার করুন",
-    "instances": "Instances",
-    "instances_sub": "{{reporting}} of {{total}} reporting",
-    "instances_search": "Search instance, host or path",
-    "all_states": "All states",
-    "instances_none": "No instance matches the search or the filter."
+    "instances": "ইনস্ট্যান্স",
+    "instances_sub": "{{total}}-এর মধ্যে {{reporting}}টি রিপোর্ট করছে",
+    "instances_search": "ইনস্ট্যান্স, হোস্ট বা পাথ খুঁজুন",
+    "all_states": "সব অবস্থা",
+    "instances_none": "কোনো ইনস্ট্যান্স অনুসন্ধান বা ফিল্টারের সঙ্গে মেলে না।"
   },
   "compose": {
     "svc": {
-      "active": "Active",
-      "overridden": "Overridden",
-      "inherit": "Inherit",
-      "active_tip": "{{count}} services run this plugin",
-      "overridden_tip": "{{count}} services saved their own values for this plugin",
-      "inherit_tip": "{{count}} services use every global value for this plugin",
-      "global_only": "Global only",
-      "global_only_tip": "This plugin has settings in Global settings only, so no service can override it."
+      "inherit": "ইনহেরিট",
+      "active_tip": "{{count}}টি পরিষেবা এই প্লাগইন চালায়",
+      "overridden_tip": "{{count}}টি পরিষেবা এই প্লাগইনের জন্য নিজস্ব মান সংরক্ষণ করেছে",
+      "inherit_tip": "{{count}}টি পরিষেবা এই প্লাগইনের প্রতিটি গ্লোবাল মান ব্যবহার করে",
+      "global_only": "শুধু গ্লোবাল",
+      "global_only_tip": "এই প্লাগইনের সেটিংস শুধু গ্লোবাল সেটিংসে আছে, তাই কোনো পরিষেবা এটি ওভাররাইড করতে পারে না।"
     },
     "template": {
-      "none": "No template",
-      "tip": "Values set by the {{name}} template",
-      "tip_many": "Values set by {{names}}; {{name}} is applied last"
+      "none": "কোনো টেমপ্লেট নেই",
+      "tip": "{{name}} টেমপ্লেট দ্বারা নির্ধারিত মান",
+      "tip_many": "{{names}} দ্বারা নির্ধারিত মান; {{name}} সবশেষে প্রয়োগ হয়"
     },
     "always_on": "সবসময় চালু",
     "count": "{{on}} সক্রিয় · {{total}} উপলব্ধ · {{locked}} লক করা",
@@ -4554,7 +4564,7 @@
       "all": "সব",
       "changed": "পরিবর্তিত",
       "on": "হ্যাঁ",
-      "all_types": "All types"
+      "all_types": "সব ধরন"
     },
     "locked": "এখানে কোনো নিয়ন্ত্রণ নেই",
     "provenance": {
@@ -4571,22 +4581,22 @@
     "show_more": "{{count}} বেশি দেখান",
     "unavailable": "প্লাগইন তালিকা লোড করা যায়নি, তাই এই পৃষ্ঠাটি নিরাপদে সম্পাদনা করা সম্ভব নয়। API এর উত্তর পাওয়ার পরে একবার রিফ্রেশ করুন।",
     "tile": {
-      "plugins_cap": "With a setting that applies here",
-      "enabled_global": "Enabled globally",
-      "enabled_cap": "Including always-on plugins",
-      "disabled_global": "Disabled globally",
-      "disabled_cap_global": "Can still be on per service",
-      "disabled_cap": "Not running for this service",
-      "services_cap": "Configured on this instance",
-      "overridden": "Overridden",
-      "overridden_cap": "Not at the plugin default"
+      "plugins_cap": "এখানে প্রযোজ্য সেটিং আছে এমন",
+      "enabled_global": "গ্লোবালি সক্রিয়",
+      "enabled_cap": "সবসময় চালু থাকা প্লাগইনসহ",
+      "disabled_global": "গ্লোবালি নিষ্ক্রিয়",
+      "disabled_cap_global": "প্রতিটি পরিষেবায় আলাদাভাবে চালু করা যায়",
+      "disabled_cap": "এই পরিষেবার জন্য চলছে না",
+      "services_cap": "এই ইনস্ট্যান্সে কনফিগার করা",
+      "overridden": "ওভাররাইড করা",
+      "overridden_cap": "প্লাগইনের ডিফল্টে নেই"
     },
     "col": {
-      "settings": "Settings",
-      "template": "Template",
-      "services": "Services",
-      "value": "Value",
-      "origin": "Origin"
+      "settings": "সেটিংস",
+      "template": "টেমপ্লেট",
+      "services": "পরিষেবা",
+      "value": "মান",
+      "origin": "উৎস"
     }
   },
   "redirects": {
@@ -4665,14 +4675,13 @@
     "services_count_plural": "{{count}}টি পরিষেবা",
     "services_title": "এই রিডাইরেক্ট ব্যবহার করা পরিষেবা",
     "to_url_help": "সম্পূর্ণ http:// বা https:// URL। আপেক্ষিক লক্ষ্য সমর্থিত নয়।",
-    "filter_attached": "Attached to a service"
+    "filter_attached": "কোনো পরিষেবার সঙ্গে যুক্ত"
   },
   "upstreams": {
     "add_server": "সার্ভার যোগ করুন",
     "all": "সব",
     "attach": "সংযুক্ত করুন",
     "attach_copy": "{{name}} ({{servers}}) এক বা একাধিক পরিষেবাতে সংযুক্ত করুন।",
-    "backend_ssl": "TLS ব্যবহার করে সার্ভারের সাথে কথা বলুন (https:// / grpcs://)",
     "balancing": {
       "ip_hash": "IP হ্যাশ — একই ক্লায়েন্ট, একই ব্যাকএন্ড",
       "least_conn": "সবচেয়ে কম সংযোগ",
@@ -4745,7 +4754,7 @@
       "method_must_be_one_of": "পদ্ধতি অবশ্যই {{value}}-এর একটি হতে হবে",
       "keepalive_must_be_positive_whole_number": "keepalive সংখ্যা অবশ্যই একটি ধনাত্মক পূর্ণসংখ্যা হতে হবে",
       "at_least_one_service_required": "অন্তত একটি পরিষেবা প্রয়োজন",
-      "port_must_be_valid": "The port of {{host}} must be a whole number from 1 to 65535"
+      "port_must_be_valid": "{{host}}-এর পোর্ট 1 থেকে 65535-এর মধ্যে একটি পূর্ণসংখ্যা হতে হবে"
     },
     "all_protocols": "সব প্রোটোকল",
     "all_tls": "সব TLS সেটিংস",
@@ -4775,21 +4784,20 @@
     "tls_no": "এনক্রিপশন ছাড়া",
     "tls_yes": "TLS",
     "tls_state": {
-      "http": "Plain HTTP: traffic to the servers is not encrypted. Pick HTTPS to encrypt it.",
-      "https": "HTTPS: traffic to the servers is encrypted.",
-      "grpc": "Plain gRPC: traffic to the servers is not encrypted. Pick gRPCs to encrypt it.",
-      "grpcs": "gRPCs: traffic to the servers is encrypted.",
-      "stream": "Stream: the pool relays raw TCP/UDP connections, so there is no TLS choice here."
+      "http": "সাধারণ HTTP: সার্ভারগুলোর সঙ্গে ট্রাফিক এনক্রিপ্ট করা নয়। এনক্রিপ্ট করতে HTTPS বেছে নিন।",
+      "https": "HTTPS: সার্ভারগুলোর সঙ্গে ট্রাফিক এনক্রিপ্ট করা।",
+      "grpc": "সাধারণ gRPC: সার্ভারগুলোর সঙ্গে ট্রাফিক এনক্রিপ্ট করা নয়। এনক্রিপ্ট করতে gRPCs বেছে নিন।",
+      "grpcs": "gRPCs: সার্ভারগুলোর সঙ্গে ট্রাফিক এনক্রিপ্ট করা।",
+      "stream": "স্ট্রিম: পুলটি কাঁচা TCP/UDP সংযোগ রিলে করে, তাই এখানে TLS-এর কোনো পছন্দ নেই।"
     },
-    "server_address": "Server address",
-    "server_port": "Port",
-    "server_address_help": "Enter a hostname or an IP address, without scheme or port, for example 10.0.4.17, app.internal or [2001:db8::1]. The port goes in the next field."
+    "server_address": "সার্ভারের ঠিকানা",
+    "server_port": "পোর্ট",
+    "server_address_help": "স্কিম বা পোর্ট ছাড়া একটি হোস্টনাম বা IP ঠিকানা দিন, যেমন 10.0.4.17, app.internal বা [2001:db8::1]। পোর্ট পরের ক্ষেত্রে যায়।"
   },
   "workflows": {
     "panel": {
-      "emptyHint": "Click a rule card; its conditions and action open here.",
-      "emptyTitle": "Select a rule to edit it",
-      "emptyBody": "Click a rule card on the left; its conditions and action open here."
+      "emptyHint": "একটি রুল কার্ডে ক্লিক করুন; এর শর্ত ও অ্যাকশন এখানে খুলবে।",
+      "emptyTitle": "সম্পাদনা করতে একটি রুল বেছে নিন"
     },
     "act_block": "ব্লক করুন",
     "act_challenge": "চ্যালেঞ্জ",
@@ -4843,7 +4851,7 @@
       "moreActionsForRule": "নিয়ম {{n}}-এর জন্য আরও কার্যক্রম",
       "ruleCard": "নিয়ম {{n}} / {{total}} — {{name}}",
       "ruleTools": "নিয়ম {{n}}-এর কাজ",
-      "deleteRule": "Delete rule {{n}}"
+      "deleteRule": "নিয়ম {{n}} মুছুন"
     },
     "attach": "পরিষেবার সাথে যুক্ত করুন",
     "attach_help": "নিয়মগুলি শুধুমাত্র সেই পরিষেবাগুলিতে প্রয়োগ করা হয় যেগুলিতে একটি ওয়ার্কফ্লো যুক্ত করা হয়েছে।",
@@ -5155,9 +5163,9 @@
       "services_title": "{{name}}-এর সাথে সংযুক্ত পরিষেবা",
       "services_help": "বিচ্ছিন্ন করলে শুধু ওই পরিষেবা থেকে এই ওয়ার্কফ্লো সরানো হয়। ওয়ার্কফ্লো এবং এর নিয়মগুলি থেকে যায়।",
       "services_none": "এই ওয়ার্কফ্লো কোনো পরিষেবার সাথে সংযুক্ত নয়।",
-      "service_chip": "{{count}} service",
-      "service_chip_plural": "{{count}} services",
-      "attach_open": "Not attached: attach {{name}} to services"
+      "service_chip": "{{count}}টি পরিষেবা",
+      "service_chip_plural": "{{count}}টি পরিষেবা",
+      "attach_open": "যুক্ত নয়: {{name}} পরিষেবাগুলোর সঙ্গে যুক্ত করুন"
     },
     "shell": {
       "tabs_label": "ওয়ার্কফ্লোর দৃশ্য",
@@ -5200,9 +5208,9 @@
       "n_of_m": "{{total}}টি নিয়মের মধ্যে {{shown}}টি",
       "reorder_paused": "ফিল্টার কোনো নিয়ম লুকিয়ে রাখলে ক্রম পরিবর্তন স্থগিত থাকে।",
       "no_match": "এই ফিল্টারগুলোর সাথে কোনো নিয়ম মেলে না",
-      "jump": "Jump in the rule list",
-      "first_rule": "Go to the first rule",
-      "last_rule": "Go to the last rule"
+      "jump": "নিয়মের তালিকায় যান",
+      "first_rule": "প্রথম নিয়মে যান",
+      "last_rule": "শেষ নিয়মে যান"
     },
     "inspector": {
       "apply": "প্রয়োগ করুন",
@@ -5280,8 +5288,8 @@
         "template": "টেমপ্লেট",
         "upstream": "আপস্ট্রিম",
         "workflow": "ওয়ার্কফ্লো",
-        "all": "All",
-        "plugin": "Plugins"
+        "all": "সব",
+        "plugin": "প্লাগইন"
       },
       "match_path": "পাথ",
       "none": "কোনোটি সংযুক্ত নয়",
@@ -5312,8 +5320,8 @@
       "confirm_detach_upstream": "এই আপস্ট্রিমটি {{service}} থেকে আলাদা করবেন?",
       "confirm_detach_workflow": "এই ওয়ার্কফ্লোটি {{service}} থেকে আলাদা করবেন?",
       "confirm_detach_template": "এই টেমপ্লেটটি {{service}} থেকে আলাদা করবেন?",
-      "confirm_detach_plugin": "Disable {{plugin}} on {{service}}? The page is saved with it, with any other unsaved change.",
-      "confirm_detach_redirects": "Detach the selected redirects ({{count}}) from {{service}}?"
+      "confirm_detach_plugin": "{{service}}-এ {{plugin}} নিষ্ক্রিয় করবেন? পৃষ্ঠাটি এর সঙ্গে সংরক্ষণ করা হয়, সঙ্গে অন্য কোনো সংরক্ষণ না করা পরিবর্তনও।",
+      "confirm_detach_redirects": "{{service}} থেকে নির্বাচিত রিডাইরেক্টগুলো ({{count}}) আলাদা করবেন?"
     },
     "default_server": {
       "certificate": {
@@ -5330,234 +5338,234 @@
       "standard": "স্ট্যান্ডার্ড",
       "title": "সার্ভিস মোড",
       "reason": {
-        "not_allowed": "{{setting}} cannot be set on a redirect-only service.",
-        "only_value": "{{setting}} is set to {{value}}; a redirect-only service needs {{allowed}}.",
-        "default_not_allowed": "{{setting}} defaults to {{value}}, which a redirect-only service cannot use.",
-        "no_target": "No redirect target is set (REDIRECT_TO).",
-        "custom_configs": "Custom configurations attached: {{count}}.",
-        "attachment_upstream": "An attached upstream is not allowed on a redirect-only service.",
-        "attachment_workflow": "An attached workflow is not allowed on a redirect-only service.",
-        "attachment_other": "An attached resource of type “{{kind}}” is not allowed on a redirect-only service."
+        "not_allowed": "রিডাইরেক্ট-শুধু পরিষেবায় {{setting}} সেট করা যায় না।",
+        "only_value": "{{setting}} {{value}} এ সেট করা আছে; রিডাইরেক্ট-শুধু পরিষেবায় {{allowed}} লাগে।",
+        "default_not_allowed": "{{setting}}-এর ডিফল্ট {{value}}, যা রিডাইরেক্ট-শুধু পরিষেবা ব্যবহার করতে পারে না।",
+        "no_target": "কোনো রিডাইরেক্ট লক্ষ্য সেট করা নেই (REDIRECT_TO)।",
+        "custom_configs": "কাস্টম কনফিগারেশন যুক্ত আছে: {{count}}টি।",
+        "attachment_upstream": "রিডাইরেক্ট-শুধু পরিষেবায় যুক্ত আপস্ট্রিম অনুমোদিত নয়।",
+        "attachment_workflow": "রিডাইরেক্ট-শুধু পরিষেবায় যুক্ত ওয়ার্কফ্লো অনুমোদিত নয়।",
+        "attachment_other": "রিডাইরেক্ট-শুধু পরিষেবায় “{{kind}}” ধরনের যুক্ত রিসোর্স অনুমোদিত নয়।"
       }
     },
     "config": {
-      "tabs_label": "Service configuration",
+      "tabs_label": "পরিষেবার কনফিগারেশন",
       "tab": {
-        "plugins": "Plugins",
-        "template": "Template",
-        "attachments": "Attachments",
-        "order": "Execution order"
+        "plugins": "প্লাগইন",
+        "template": "টেমপ্লেট",
+        "attachments": "সংযুক্তি",
+        "order": "কার্যকর হওয়ার ক্রম"
       },
-      "unsaved": "Unsaved",
-      "move_to_draft": "Move to draft",
-      "put_online": "Put online",
-      "confirm_draft": "Move {{service}} to draft? A draft receives no traffic until it is put online again.",
-      "confirm_online": "Put {{service}} online? It starts answering requests once the configuration is applied.",
-      "mode_help": "A redirect-only service does nothing but redirect: no reverse proxy, no file serving, no custom NGINX snippet, no template and no attached upstream or workflow. The declaration is explicit and is never inferred from the redirect settings.",
-      "mode_why": "Why it cannot be declared now ({{count}})",
-      "mode_desc_compose": "Turn plugins on or off for this service.",
-      "mode_desc_easy": "Guided steps from the templates of this service. A value you change is saved as an override of this service.",
-      "mode_desc_raw": "One KEY=value per line, applied to this service.",
+      "unsaved": "অসংরক্ষিত",
+      "move_to_draft": "খসড়ায় নিন",
+      "put_online": "অনলাইনে আনুন",
+      "confirm_draft": "{{service}} খসড়ায় নেবেন? আবার অনলাইনে না আনা পর্যন্ত খসড়া কোনো ট্রাফিক পায় না।",
+      "confirm_online": "{{service}} অনলাইনে আনবেন? কনফিগারেশন প্রয়োগ হওয়ার পর এটি অনুরোধের সাড়া দিতে শুরু করে।",
+      "mode_help": "রিডাইরেক্ট-শুধু পরিষেবা রিডাইরেক্ট করা ছাড়া আর কিছু করে না: কোনো রিভার্স প্রক্সি নেই, ফাইল সার্ভ করা নেই, কাস্টম NGINX স্নিপেট নেই, টেমপ্লেট নেই এবং যুক্ত আপস্ট্রিম বা ওয়ার্কফ্লো নেই। ঘোষণাটি স্পষ্ট এবং রিডাইরেক্ট সেটিংস থেকে কখনও অনুমান করা হয় না।",
+      "mode_why": "এখন কেন ঘোষণা করা যায় না ({{count}})",
+      "mode_desc_compose": "এই পরিষেবার জন্য প্লাগইন চালু বা বন্ধ করুন।",
+      "mode_desc_easy": "এই পরিষেবার টেমপ্লেট থেকে নির্দেশিত ধাপ। আপনি যে মান বদলান তা এই পরিষেবার ওভাররাইড হিসেবে সংরক্ষিত হয়।",
+      "mode_desc_raw": "প্রতি লাইনে একটি KEY=value, এই পরিষেবায় প্রযোজ্য।",
       "template": {
-        "title": "Template layers",
-        "sub": "Applied on Save, in order: a later layer overrides an earlier one.",
-        "add_layer": "Add a layer",
-        "start_title": "Plugin defaults",
-        "start_sub": "Global settings and plugin defaults, before any layer.",
-        "end_title": "This service’s own values",
-        "end_sub": "Settings set on the service win over every layer.",
-        "settings_count": "{{count}} settings",
-        "overridden": "Overridden",
-        "wins": "Wins",
-        "new": "New",
-        "empty_title": "No template layer",
-        "empty_text": "Add a layer to start from a template.",
-        "empty_locked": "This service uses the plugin defaults and its own values.",
-        "legend_order": "Top to bottom: each layer is applied after the one above",
-        "legend_override": "Overridden: a later layer sets some of the same settings"
+        "title": "টেমপ্লেট স্তর",
+        "sub": "সংরক্ষণের সময় ক্রমানুসারে প্রয়োগ হয়: পরের স্তর আগেরটিকে ওভাররাইড করে।",
+        "add_layer": "একটি স্তর যোগ করুন",
+        "start_title": "প্লাগইনের ডিফল্ট",
+        "start_sub": "কোনো স্তরের আগে গ্লোবাল সেটিংস ও প্লাগইনের ডিফল্ট।",
+        "end_title": "এই পরিষেবার নিজস্ব মান",
+        "end_sub": "পরিষেবায় সেট করা সেটিংস প্রতিটি স্তরের ওপর প্রাধান্য পায়।",
+        "settings_count": "{{count}}টি সেটিংস",
+        "overridden": "ওভাররাইড করা",
+        "wins": "প্রাধান্য পায়",
+        "new": "নতুন",
+        "empty_title": "কোনো টেমপ্লেট স্তর নেই",
+        "empty_text": "টেমপ্লেট থেকে শুরু করতে একটি স্তর যোগ করুন।",
+        "empty_locked": "এই পরিষেবা প্লাগইনের ডিফল্ট এবং নিজস্ব মান ব্যবহার করে।",
+        "legend_order": "উপর থেকে নিচে: প্রতিটি স্তর তার ওপরের স্তরের পর প্রয়োগ হয়",
+        "legend_override": "ওভাররাইড করা: পরের কোনো স্তর একই কিছু সেটিং সেট করে"
       },
       "attach": {
-        "intro": "Changes here apply to {{service}} right away; each resource is edited on its own page.",
+        "intro": "এখানকার পরিবর্তন {{service}}-এ সঙ্গে সঙ্গে প্রযোজ্য হয়; প্রতিটি রিসোর্স নিজস্ব পৃষ্ঠায় সম্পাদনা করা হয়।",
         "sub": {
-          "upstream": "One per path",
-          "redirect": "Several redirects",
-          "certificate": "The certificate served for this service",
-          "workflow": "Several, in evaluation order",
-          "all": "Everything this service uses",
-          "plugin": "Enabled on this service"
+          "upstream": "প্রতি পাথে একটি",
+          "redirect": "একাধিক রিডাইরেক্ট",
+          "certificate": "এই পরিষেবার জন্য প্রদত্ত সার্টিফিকেট",
+          "workflow": "একাধিক, মূল্যায়নের ক্রমে",
+          "all": "এই পরিষেবা যা যা ব্যবহার করে",
+          "plugin": "এই পরিষেবায় সক্রিয়"
         },
         "empty": {
-          "upstream": "Requests are served from the local files of the service.",
-          "redirect": "No path of this service redirects elsewhere.",
-          "certificate": "No certificate from the inventory is attached to this service.",
-          "workflow": "No workflow evaluates the requests of this service.",
-          "all": "Attach an upstream, a certificate or a workflow, or enable a plugin on this service.",
-          "plugin": "No plugin is enabled on this service."
+          "upstream": "অনুরোধগুলো পরিষেবার স্থানীয় ফাইল থেকে সার্ভ করা হয়।",
+          "redirect": "এই পরিষেবার কোনো পাথ অন্য কোথাও রিডাইরেক্ট করে না।",
+          "certificate": "তালিকা থেকে কোনো সার্টিফিকেট এই পরিষেবার সঙ্গে যুক্ত নেই।",
+          "workflow": "কোনো ওয়ার্কফ্লো এই পরিষেবার অনুরোধ মূল্যায়ন করে না।",
+          "all": "একটি আপস্ট্রিম, সার্টিফিকেট বা ওয়ার্কফ্লো সংযুক্ত করুন, অথবা এই পরিষেবায় একটি প্লাগইন সক্রিয় করুন।",
+          "plugin": "এই পরিষেবায় কোনো প্লাগইন সক্রিয় নেই।"
         },
         "col": {
-          "servers": "Servers",
-          "from": "From",
-          "to": "To",
-          "source": "Source",
-          "expires": "Expires",
-          "rules": "Rules",
-          "resource": "Resource",
-          "details": "Details",
-          "plugin": "Plugin"
+          "servers": "সার্ভার",
+          "from": "উৎস",
+          "to": "গন্তব্য",
+          "source": "উৎস",
+          "expires": "মেয়াদ শেষ",
+          "rules": "নিয়ম",
+          "resource": "রিসোর্স",
+          "details": "বিবরণ",
+          "plugin": "প্লাগইন"
         },
         "kind": {
-          "upstream": "Upstream",
-          "redirect": "Redirect",
-          "certificate": "Certificate",
-          "workflow": "Workflow",
-          "plugin": "Plugin"
+          "upstream": "আপস্ট্রিম",
+          "redirect": "রিডাইরেক্ট",
+          "certificate": "সার্টিফিকেট",
+          "workflow": "ওয়ার্কফ্লো",
+          "plugin": "প্লাগইন"
         },
-        "expires_on": "expires {{date}}",
-        "rules_count": "{{count}} rules",
-        "plugin_unavailable": "The plugin list could not be read from this page.",
-        "plugin_settings": "Settings of {{name}}",
-        "plugin_detach": "Detach {{name}}: disable it on this service",
-        "plugin_enabled": "Enabled",
+        "expires_on": "মেয়াদ শেষ {{date}}",
+        "rules_count": "{{count}}টি রুল",
+        "plugin_unavailable": "এই পৃষ্ঠা থেকে প্লাগইনের তালিকা পড়া যায়নি।",
+        "plugin_settings": "{{name}}-এর সেটিংস",
+        "plugin_detach": "{{name}} আলাদা করুন: এই পরিষেবায় এটি নিষ্ক্রিয় করুন",
+        "plugin_enabled": "সক্রিয়",
         "rd": {
-          "search": "Search redirects…",
-          "all_codes": "All status codes",
-          "detach_selected": "Detach selected ({{count}})",
-          "select_all": "Select all redirects",
-          "select_one": "Select {{name}}",
-          "no_match": "No redirect matches",
-          "no_match_hint": "Change the search or the filter.",
-          "previous": "Previous page",
-          "next": "Next page",
-          "page": "Page {{page}} of {{pages}}"
+          "search": "রিডাইরেক্ট খুঁজুন…",
+          "all_codes": "সব স্ট্যাটাস কোড",
+          "detach_selected": "নির্বাচিতগুলো আলাদা করুন ({{count}})",
+          "select_all": "সব রিডাইরেক্ট নির্বাচন করুন",
+          "select_one": "{{name}} নির্বাচন করুন",
+          "no_match": "কোনো রিডাইরেক্ট মেলেনি",
+          "no_match_hint": "অনুসন্ধান বা ফিল্টার বদলান।",
+          "previous": "পূর্ববর্তী পৃষ্ঠা",
+          "next": "পরবর্তী পৃষ্ঠা",
+          "page": "পৃষ্ঠা {{page}} / {{pages}}"
         }
       },
       "order": {
-        "sub": "Top to bottom. Listed plugins run first, then the others in their default order.",
-        "phase_label": "Phase",
+        "sub": "উপর থেকে নিচে। তালিকাভুক্ত প্লাগইন আগে চলে, তারপর বাকিগুলো তাদের ডিফল্ট ক্রমে।",
+        "phase_label": "ফেজ",
         "phase": {
-          "set": "Set",
-          "access": "Access",
-          "ssl_certificate": "SSL certificate",
-          "headers": "Header",
-          "log": "Log",
-          "preread": "Preread",
-          "log_stream": "Log (stream)"
+          "set": "সেট",
+          "access": "অ্যাক্সেস",
+          "ssl_certificate": "SSL সার্টিফিকেট",
+          "headers": "হেডার",
+          "log": "লগ",
+          "preread": "প্রিরিড",
+          "log_stream": "লগ (স্ট্রিম)"
         },
         "phase_sub": {
-          "set": "Runs first on every request, before any access decision.",
-          "access": "Decides whether the request is allowed.",
-          "ssl_certificate": "Picks the certificate during the TLS handshake. The first plugin that has one serves it.",
-          "headers": "Edits the response headers before they are sent.",
-          "log": "Runs after the response is sent: counters, bans, reports.",
-          "preread": "Decides whether the connection is allowed, before it is proxied.",
-          "log_stream": "Runs after the connection ends: counters, bans, reports."
+          "set": "প্রতিটি অনুরোধে সবার আগে চলে, কোনো অ্যাক্সেস সিদ্ধান্তের আগে।",
+          "access": "অনুরোধটি অনুমোদিত কি না তা ঠিক করে।",
+          "ssl_certificate": "TLS হ্যান্ডশেকের সময় সার্টিফিকেট বেছে নেয়। যে প্রথম প্লাগইনের কাছে সার্টিফিকেট থাকে সেটিই তা সার্ভ করে।",
+          "headers": "রেসপন্স হেডার পাঠানোর আগে সেগুলো সম্পাদনা করে।",
+          "log": "রেসপন্স পাঠানোর পর চলে: কাউন্টার, নিষেধাজ্ঞা, রিপোর্ট।",
+          "preread": "সংযোগ প্রক্সি করার আগে সেটি অনুমোদিত কি না তা ঠিক করে।",
+          "log_stream": "সংযোগ শেষ হওয়ার পর চলে: কাউন্টার, নিষেধাজ্ঞা, রিপোর্ট।"
         },
-        "use_default": "Use default order",
-        "setting": "Setting",
-        "on_save": "is updated on save",
-        "custom": "Custom",
-        "default": "Default",
-        "locked": "This order is set by another method than the web UI, so it is shown read-only here.",
-        "start_title": "Every request to this service",
-        "end_title": "Phase done",
-        "end_sub": "The next phase runs, or the response goes to the client.",
-        "legend_order": "Top to bottom, for every request of this phase",
-        "legend_rest": "Plugins not in the setting run after, in their default order",
-        "legend_skipped": "Skipped: not running on this service",
-        "skipped": "Skipped",
-        "skipped_tip": "Not running on this service, so this phase skips it.",
-        "add": "Add to the order",
-        "up": "Run earlier",
-        "down": "Run later",
-        "remove": "Remove from the order",
-        "runs_after": "Runs after the listed plugins",
-        "declared": "Default position",
-        "moved": "Default position {{position}}, moved here",
-        "added": "Added to the default list",
-        "unordered": "Not in the setting: these run after, in their default order",
-        "unavailable": "The execution order could not be read for this service."
+        "use_default": "ডিফল্ট ক্রম ব্যবহার করুন",
+        "setting": "সেটিং",
+        "on_save": "সংরক্ষণের সময় আপডেট হয়",
+        "custom": "কাস্টম",
+        "default": "ডিফল্ট",
+        "locked": "এই ক্রম ওয়েব UI ছাড়া অন্য পদ্ধতিতে সেট করা হয়েছে, তাই এখানে শুধু পড়া যায়।",
+        "start_title": "এই পরিষেবার প্রতিটি অনুরোধ",
+        "end_title": "ধাপ সম্পন্ন",
+        "end_sub": "পরবর্তী ধাপ চলে, অথবা রেসপন্স ক্লায়েন্টের কাছে যায়।",
+        "legend_order": "উপর থেকে নিচে, এই ধাপের প্রতিটি অনুরোধের জন্য",
+        "legend_rest": "সেটিংয়ে না থাকা প্লাগইন পরে চলে, তাদের ডিফল্ট ক্রমে",
+        "legend_skipped": "বাদ: এই পরিষেবায় চলছে না",
+        "skipped": "বাদ",
+        "skipped_tip": "এই পরিষেবায় চলছে না, তাই এই ধাপ এটি বাদ দেয়।",
+        "add": "ক্রমে যোগ করুন",
+        "up": "আগে চালান",
+        "down": "পরে চালান",
+        "remove": "ক্রম থেকে সরান",
+        "runs_after": "তালিকাভুক্ত প্লাগইনের পর চলে",
+        "declared": "ডিফল্ট অবস্থান",
+        "moved": "ডিফল্ট অবস্থান {{position}}, এখানে সরানো হয়েছে",
+        "added": "ডিফল্ট তালিকায় যোগ করা হয়েছে",
+        "unordered": "সেটিংয়ে নেই: এগুলো পরে চলে, তাদের ডিফল্ট ক্রমে",
+        "unavailable": "এই পরিষেবার কার্যকর হওয়ার ক্রম পড়া যায়নি।"
       },
       "secmode": {
-        "locked": "SECURITY_MODE is set by another method than the web UI, so it cannot be changed here.",
-        "to_detect": "Detect mode",
-        "to_block": "Block mode",
-        "title_detect": "Switch to Detect mode?",
-        "title_block": "Switch back to Block mode?",
-        "lead_detect": "{{service}} keeps inspecting every request, but nothing is denied: the requests the security plugins flag are let through and logged.",
-        "lead_block": "{{service}} denies again the requests the security plugins flag.",
-        "detect_inspects": "The security plugins still evaluate every request.",
-        "detect_passes": "A request that would be blocked reaches the service instead, and is logged.",
-        "detect_warning": "Attacks are not stopped while the service stays in this mode.",
-        "block_denies": "Flagged requests are denied, challenged or banned again, as the plugins are set.",
-        "confirm_detect": "Switch to Detect",
-        "confirm_block": "Switch to Block",
-        "note_detect": "Sets SECURITY_MODE to detect for this service only; other services keep their own mode. The page is saved with it, so any other unsaved change on it is saved too.",
-        "note_block": "Sets SECURITY_MODE to block for this service only; other services keep their own mode. The page is saved with it, so any other unsaved change on it is saved too."
+        "locked": "SECURITY_MODE ওয়েব UI ছাড়া অন্য পদ্ধতিতে সেট করা, তাই এখানে বদলানো যায় না।",
+        "to_detect": "ডিটেক্ট মোড",
+        "to_block": "ব্লক মোড",
+        "title_detect": "ডিটেক্ট মোডে যাবেন?",
+        "title_block": "ব্লক মোডে ফিরবেন?",
+        "lead_detect": "{{service}} প্রতিটি অনুরোধ পরীক্ষা করা চালিয়ে যায়, কিন্তু কিছুই প্রত্যাখ্যান করা হয় না: নিরাপত্তা প্লাগইন যে অনুরোধগুলো চিহ্নিত করে সেগুলো ঢুকতে দেওয়া হয় এবং লগ করা হয়।",
+        "lead_block": "{{service}} নিরাপত্তা প্লাগইন যে অনুরোধগুলো চিহ্নিত করে সেগুলো আবার প্রত্যাখ্যান করে।",
+        "detect_inspects": "নিরাপত্তা প্লাগইনগুলো এখনও প্রতিটি অনুরোধ মূল্যায়ন করে।",
+        "detect_passes": "যে অনুরোধ ব্লক হতো তা তার বদলে পরিষেবায় পৌঁছায় এবং লগ করা হয়।",
+        "detect_warning": "পরিষেবাটি এই মোডে থাকলে আক্রমণ থামানো হয় না।",
+        "block_denies": "প্লাগইনের সেটিং অনুযায়ী চিহ্নিত অনুরোধ আবার প্রত্যাখ্যান, চ্যালেঞ্জ বা নিষিদ্ধ করা হয়।",
+        "confirm_detect": "ডিটেক্টে যান",
+        "confirm_block": "ব্লকে যান",
+        "note_detect": "শুধু এই পরিষেবার জন্য SECURITY_MODE detect সেট করে; অন্য পরিষেবাগুলো নিজেদের মোড রাখে। পৃষ্ঠাটি এর সঙ্গে সংরক্ষিত হয়, তাই এতে সংরক্ষণ না করা অন্য পরিবর্তনও সংরক্ষিত হয়।",
+        "note_block": "শুধু এই পরিষেবার জন্য SECURITY_MODE block সেট করে; অন্য পরিষেবাগুলো নিজেদের মোড রাখে। পৃষ্ঠাটি এর সঙ্গে সংরক্ষিত হয়, তাই এতে সংরক্ষণ না করা অন্য পরিবর্তনও সংরক্ষিত হয়।"
       },
-      "mode_about": "About service modes",
+      "mode_about": "পরিষেবার মোড সম্পর্কে",
       "drawer": {
-        "details": "Show the details of {{name}}",
-        "region": "Details of the template layer",
-        "close": "Close the details",
-        "position": "Position",
-        "position_value": "{{position}} of {{total}}",
-        "settings": "Settings",
-        "applied": "Applied",
-        "applied_first": "First, right after the plugin defaults",
-        "applied_after": "After {{name}}",
-        "overridden": "Overridden",
-        "overridden_by": "Some settings are set again by {{names}}",
-        "overridden_none": "Nothing: no later layer sets the same settings",
-        "wins": "Wins over",
-        "wins_over": "{{names}}, on the settings they share",
-        "wins_none": "Shares no setting with an earlier layer",
-        "shared": "Shared settings",
-        "col_layer": "Layer",
-        "col_shared": "Shared",
-        "col_wins": "Wins",
-        "this_layer": "This layer",
-        "alone": "The only layer: nothing overrides it."
+        "details": "{{name}}-এর বিবরণ দেখান",
+        "region": "টেমপ্লেট স্তরের বিবরণ",
+        "close": "বিবরণ বন্ধ করুন",
+        "position": "অবস্থান",
+        "position_value": "{{total}}-এর মধ্যে {{position}}",
+        "settings": "সেটিংস",
+        "applied": "প্রয়োগ করা",
+        "applied_first": "প্রথমে, প্লাগইনের ডিফল্টের ঠিক পরে",
+        "applied_after": "{{name}}-এর পরে",
+        "overridden": "ওভাররাইড করা",
+        "overridden_by": "কিছু সেটিং {{names}} আবার সেট করেছে",
+        "overridden_none": "কিছু নয়: কোনো পরবর্তী স্তর একই সেটিং সেট করে না",
+        "wins": "যার উপরে প্রাধান্য পায়",
+        "wins_over": "{{names}}, যে সেটিংসগুলো তারা ভাগ করে নেয় তাতে",
+        "wins_none": "আগের কোনো স্তরের সঙ্গে কোনো সেটিং ভাগ করে না",
+        "shared": "ভাগ করা সেটিংস",
+        "col_layer": "স্তর",
+        "col_shared": "ভাগ করা",
+        "col_wins": "প্রাধান্য পায়",
+        "this_layer": "এই স্তর",
+        "alone": "একমাত্র স্তর: কিছুই এটিকে ওভাররাইড করে না।"
       },
       "servers": {
-        "title": "Servers of {{name}}",
-        "col_host": "Host",
-        "col_weight": "Weight",
-        "col_role": "Role",
-        "role_active": "Active",
-        "role_backup": "Backup",
-        "role_down": "Down",
-        "none": "No server"
+        "title": "{{name}}-এর সার্ভার",
+        "col_host": "হোস্ট",
+        "col_weight": "ওজন",
+        "col_role": "ভূমিকা",
+        "role_active": "সক্রিয়",
+        "role_backup": "ব্যাকআপ",
+        "role_down": "বন্ধ",
+        "none": "কোনো সার্ভার নেই"
       }
     },
     "easy": {
-      "template_label": "Template",
-      "template_hint": "{{count}} templates on this service, in the order they apply",
-      "steps_label": "Easy mode steps",
-      "step_of": "Step {{current}} of {{total}}",
-      "step_announce": "Step {{current}} of {{total}}: {{title}}",
-      "free_step": "Not in a step",
-      "free_step_sub": "Settings {{template}} applies outside its steps.",
-      "settings_one": "1 setting",
-      "settings_other": "{{count}} settings",
-      "changed_count": "{{count}} changed",
-      "tag_set": "Set by {{template}}",
-      "tag_wins": "Overrides {{template}}",
-      "tag_wins_many": "Overrides {{count}} templates",
-      "tag_later": "Overridden by {{template}}",
-      "tag_default": "Plugin default",
-      "tag_own": "Overridden",
-      "own_title": "This service replaces the value the templates give ({{value}}).",
-      "tag_value_title": "The templates give {{value}}",
-      "empty_value": "an empty value",
-      "reset": "Reset to template",
-      "reset_aria": "Reset {{setting}} to the template value",
-      "reset_done": "{{setting}} is back to the template value.",
-      "file_note": "This setting holds a whole file. Edit it in Compose or Raw.",
-      "configs_note": "This step also carries custom configs, which Easy mode does not edit.",
-      "configs_link": "Open the Configs page",
-      "invalid": "{{setting}} has a value the setting does not accept.",
-      "unavailable_no_template": "Easy mode builds on the steps of a template. This service has none: add one in the Template tab, or use Compose or Raw.",
-      "unavailable_no_steps": "The templates of this service have no steps. Use Compose or Raw to change its settings."
+      "template_label": "টেমপ্লেট",
+      "template_hint": "এই পরিষেবায় {{count}}টি টেমপ্লেট, প্রয়োগের ক্রমে",
+      "steps_label": "সহজ মোডের ধাপ",
+      "step_of": "ধাপ {{current}} / {{total}}",
+      "step_announce": "ধাপ {{current}} / {{total}}: {{title}}",
+      "free_step": "কোনো ধাপে নেই",
+      "free_step_sub": "{{template}} যে সেটিংস তার ধাপের বাইরে প্রয়োগ করে।",
+      "settings_one": "1টি সেটিং",
+      "settings_other": "{{count}}টি সেটিং",
+      "changed_count": "{{count}}টি বদলেছে",
+      "tag_set": "{{template}} দ্বারা সেট করা",
+      "tag_wins": "{{template}} ওভাররাইড করে",
+      "tag_wins_many": "{{count}}টি টেমপ্লেট ওভাররাইড করে",
+      "tag_later": "{{template}} দ্বারা ওভাররাইড করা",
+      "tag_default": "প্লাগইনের ডিফল্ট",
+      "tag_own": "ওভাররাইড করা",
+      "own_title": "এই পরিষেবা টেমপ্লেটগুলোর দেওয়া মান ({{value}}) প্রতিস্থাপন করে।",
+      "tag_value_title": "টেমপ্লেটগুলো {{value}} দেয়",
+      "empty_value": "একটি খালি মান",
+      "reset": "টেমপ্লেটের মানে ফেরান",
+      "reset_aria": "{{setting}} টেমপ্লেটের মানে ফেরান",
+      "reset_done": "{{setting}} টেমপ্লেটের মানে ফিরে এসেছে।",
+      "file_note": "এই সেটিংয়ে একটি পুরো ফাইল আছে। Compose বা Raw মোডে এটি সম্পাদনা করুন।",
+      "configs_note": "এই ধাপে কাস্টম কনফিগও আছে, যা সহজ মোড সম্পাদনা করে না।",
+      "configs_link": "কনফিগ পৃষ্ঠা খুলুন",
+      "invalid": "{{setting}}-এ এমন একটি মান আছে যা সেটিংটি গ্রহণ করে না।",
+      "unavailable_no_template": "সহজ মোড একটি টেমপ্লেটের ধাপের উপর নির্ভর করে। এই পরিষেবার কোনো টেমপ্লেট নেই: টেমপ্লেট ট্যাবে একটি যোগ করুন, অথবা Compose বা Raw ব্যবহার করুন।",
+      "unavailable_no_steps": "এই পরিষেবার টেমপ্লেটগুলোর কোনো ধাপ নেই। এর সেটিংস বদলাতে Compose বা Raw ব্যবহার করুন।"
     }
   },
   "onboarding": {
@@ -5604,12 +5612,12 @@
     "title": "শুরু করুন"
   },
   "timings": {
-    "per_request": "Per request",
-    "per_request_help": "Average time the plugin adds to each request in this phase: its total time divided by the requests measured.",
-    "runs": "Runs",
-    "runs_all": "All",
-    "runs_request": "Once per request",
-    "runs_other": "Startup, timer or API",
+    "per_request": "প্রতি অনুরোধে",
+    "per_request_help": "এই ফেজে প্লাগইন প্রতিটি অনুরোধে গড়ে যে সময় যোগ করে: এর মোট সময়কে পরিমাপ করা অনুরোধের সংখ্যা দিয়ে ভাগ করা।",
+    "runs": "রান",
+    "runs_all": "সব",
+    "runs_request": "প্রতি অনুরোধে একবার",
+    "runs_other": "স্টার্টআপ, টাইমার বা API",
     "subtitle": "প্রতিটি অনুরোধ পর্যায়ে প্রতিটি প্লাগইনের সময়, সব ইনস্ট্যান্স থেকে সরাসরি পড়ে একত্র করা হয়।",
     "volatile": "সময়গুলো প্রতিটি ইনস্ট্যান্সের শেয়ার্ড মেমরিতে থাকে এবং চাহিদামতো পড়া হয় — সংরক্ষণ করা হয় না, আর ইনস্ট্যান্স পুনরায় চালু হলে শূন্য হয়।",
     "partial": "কিছু ইনস্ট্যান্স সাড়া দেয়নি। নিচের পরিসংখ্যানে শুধু সাড়া দেওয়া ইনস্ট্যান্সগুলো আছে।",
@@ -5643,14 +5651,14 @@
     "no_share": "অনুপাত নেই",
     "no_match": "এই ফিল্টারগুলোর সাথে কোনো সময়ের রেকর্ড মেলে না",
     "no_share_hint": "এই ধাপটি প্রতিটি অনুরোধে একবার করে চলে না, তাই এর অনুপাত নেই।",
-    "slowest": "Slowest plugins",
-    "slowest_sub": "Mean time added to one request",
-    "per_request_us": "Microseconds per request",
-    "filters": "Filters",
-    "all_plugins": "All plugins",
-    "min_mean": "Minimum mean (µs)",
-    "min_calls": "Minimum calls",
-    "filters_reset": "Reset"
+    "slowest": "সবচেয়ে ধীর প্লাগইন",
+    "slowest_sub": "একটি অনুরোধে যোগ হওয়া গড় সময়",
+    "per_request_us": "প্রতি অনুরোধে মাইক্রোসেকেন্ড",
+    "filters": "ফিল্টার",
+    "all_plugins": "সব প্লাগইন",
+    "min_mean": "ন্যূনতম গড় (µs)",
+    "min_calls": "ন্যূনতম কল",
+    "filters_reset": "রিসেট"
   },
   "whatsnew": {
     "missing_action": "GitHub-এ চেঞ্জলগ খুলুন",
@@ -5722,8 +5730,8 @@
         "help": "ব্যবহারের জন্য রিজলভারের DNS ঠিকানা।"
       },
       "DNS_FAILURE_CACHE_TIME": {
-        "label": "DNS failure cache time",
-        "help": "Time in seconds (1 to 3600) during which a failed DNS lookup (timeout, SERVFAIL, REFUSED) is remembered before it is sent again. A remembered failure is never treated as a missing record."
+        "label": "DNS ব্যর্থতা ক্যাশের সময়",
+        "help": "সেকেন্ডে সময় (১ থেকে ৩৬০০), যে সময় ধরে ব্যর্থ DNS লুকআপ (টাইমআউট, SERVFAIL, REFUSED) আবার পাঠানোর আগে মনে রাখা হয়। মনে রাখা ব্যর্থতাকে কখনও রেকর্ড না থাকা হিসেবে ধরা হয় না।"
       },
       "CLIENT_BODY_TIMEOUT": {
         "label": "ক্লায়েন্ট বডি টাইমআউট",
@@ -6006,13 +6014,13 @@
     "leave_message": "আপনার অসংরক্ষিত পরিবর্তন হারিয়ে যাবে।",
     "leave": "সংরক্ষণ না করে চলে যান",
     "stay": "সম্পাদনা চালিয়ে যান",
-    "range_info": "{{range}} of {{total}}",
-    "per_page": "_MENU_ per page",
-    "first_page": "First page",
-    "previous_page": "Previous page",
-    "next_page": "Next page",
-    "last_page": "Last page",
-    "more_actions": "More actions"
+    "range_info": "{{total}}-এর মধ্যে {{range}}",
+    "per_page": "প্রতি পৃষ্ঠায় _MENU_",
+    "first_page": "প্রথম পৃষ্ঠা",
+    "previous_page": "আগের পৃষ্ঠা",
+    "next_page": "পরের পৃষ্ঠা",
+    "last_page": "শেষ পৃষ্ঠা",
+    "more_actions": "আরও কাজ"
   },
   "shell": {
     "skip_to_content": "মূল বিষয়বস্তুতে যান",
@@ -6038,7 +6046,7 @@
     },
     "contrast": {
       "toggle": "উচ্চ বৈপরীত্য",
-      "tooltip": "High contrast (accessibility)"
+      "tooltip": "উচ্চ কনট্রাস্ট (অ্যাক্সেসিবিলিটি)"
     },
     "density": {
       "toggle": "ঘন বিন্যাস"
@@ -6061,17 +6069,17 @@
       "group_yesterday": "গতকাল",
       "group_earlier": "আগের",
       "none_unread": "কোনো অপঠিত বিজ্ঞপ্তি নেই।",
-      "search": "Search notifications",
-      "type_label": "Notification type",
-      "type_all": "All types",
-      "no_match": "No notification matches. Try another word or type."
+      "search": "বিজ্ঞপ্তি খুঁজুন",
+      "type_label": "বিজ্ঞপ্তির ধরন",
+      "type_all": "সব ধরন",
+      "no_match": "কোনো বিজ্ঞপ্তি মেলেনি। অন্য শব্দ বা ধরন চেষ্টা করুন।"
     },
     "top_navigation": "উপরের বার",
     "read_only": {
-      "badge": "Read-only",
-      "title": "Read-only access",
-      "user": "Your account can browse everything, but it cannot save changes.",
-      "database": "The database is read-only: changes cannot be saved."
+      "badge": "শুধু পঠনযোগ্য",
+      "title": "শুধু পঠনযোগ্য অ্যাক্সেস",
+      "user": "আপনার অ্যাকাউন্ট সবকিছু দেখতে পারে, কিন্তু পরিবর্তন সংরক্ষণ করতে পারে না।",
+      "database": "ডাটাবেস শুধু পঠনযোগ্য: পরিবর্তন সংরক্ষণ করা যায় না।"
     }
   },
   "settings_page": {
@@ -6099,23 +6107,23 @@
     "groups_link_hint": "IP ঠিকানা, নেটওয়ার্ক ও দেশের পুনর্ব্যবহারযোগ্য তালিকা, যা এই প্লাগইনের সেটিংস থেকে উল্লেখ করা যায়।",
     "reload_alert_title": "পরিবর্তনের ফলে ইনস্ট্যান্স পুনরায় লোড হয়।",
     "reload_alert_body": "সংরক্ষণ করলেই শিডিউলার আপনার ইনস্ট্যান্সগুলোতে কনফিগারেশন আবার প্রয়োগ করে।",
-    "mode_desc_compose": "Turn plugins on or off for all services.",
-    "mode_desc_raw": "One KEY=value per line, applied to all services.",
-    "count_one": "{{count}} setting"
+    "mode_desc_compose": "সব পরিষেবার জন্য প্লাগইন চালু বা বন্ধ করুন।",
+    "mode_desc_raw": "প্রতি লাইনে একটি KEY=value, সব পরিষেবায় প্রযোজ্য।",
+    "count_one": "{{count}}টি সেটিং"
   },
   "raw_page": {
-    "tile_problems_cap_ok": "Ready to save",
-    "tile_problems_cap_bad": "Fix them before saving",
-    "problems": "{{count}} problems to fix before saving.",
-    "problems_one": "{{count}} problem to fix before saving.",
-    "problem_line": "Line {{line}}",
-    "problem_unknown": "Unknown setting {{key}}",
-    "problem_not_pair": "Missing = between the key and the value",
-    "problem_duplicate": "{{key}} is already set on line {{first}}",
-    "problem_more": "...and {{count}} more",
-    "save_blocked": "Fix the problems first",
+    "tile_problems_cap_ok": "সংরক্ষণের জন্য প্রস্তুত",
+    "tile_problems_cap_bad": "সংরক্ষণের আগে এগুলো ঠিক করুন",
+    "problems": "সংরক্ষণের আগে ঠিক করার মতো {{count}}টি সমস্যা।",
+    "problems_one": "সংরক্ষণের আগে ঠিক করার মতো {{count}}টি সমস্যা।",
+    "problem_line": "লাইন {{line}}",
+    "problem_unknown": "অজানা সেটিং {{key}}",
+    "problem_not_pair": "কী ও মানের মাঝে = অনুপস্থিত",
+    "problem_duplicate": "{{key}} ইতিমধ্যে লাইন {{first}}-এ সেট করা আছে",
+    "problem_more": "...এবং আরও {{count}}টি",
+    "save_blocked": "আগে সমস্যাগুলো ঠিক করুন",
     "hit_count": "{{current}} / {{total}}",
-    "hit_none": "No match",
+    "hit_none": "কিছু মেলেনি",
     "tiles_label": "কাঁচা কনফিগারেশনের সারাংশ",
     "tile_settings": "সেটিংস",
     "tile_plugins": "প্লাগইন",
@@ -6125,9 +6133,9 @@
     "search_label": "কাঁচা কনফিগারেশন খুঁজুন",
     "search_prev": "আগের মিল",
     "search_next": "পরের মিল",
-    "tile_settings_cap": "Available in this editor",
-    "tile_plugins_cap": "With at least one setting",
-    "tile_modified_cap": "Differ from the default"
+    "tile_settings_cap": "এই এডিটরে উপলব্ধ",
+    "tile_plugins_cap": "অন্তত একটি সেটিংসহ",
+    "tile_modified_cap": "ডিফল্ট থেকে আলাদা"
   },
   "tables": {
     "top": {
@@ -6144,9 +6152,9 @@
       "two_factor_no_recovery_codes": "দ্বি-স্তর যাচাইকরণ সক্রিয় আছে কিন্তু কোনো পুনরুদ্ধার কোড উপলব্ধ নেই, অনুগ্রহ করে সেগুলো রিফ্রেশ করুন:",
       "failover_configuration_error": "সর্বশেষ পরিবর্তনগুলি প্রয়োগ করা যায়নি কারণ এটি NGINX-এ একটি কনফিগারেশন ত্রুটি তৈরি করে, আরও তথ্যের জন্য অনুগ্রহ করে BunkerWeb-এর লগ দেখুন। কনফিগারেশনটি সর্বশেষ কার্যকর অবস্থায় ফিরে গেছে।",
       "failover_message": "ফেইলওভার বার্তা:",
-      "failover_reload_unconfirmed": "NGINX did not confirm the last reload in time. The instance may be under heavy load: BunkerWeb checks again automatically. If this message stays, check BunkerWeb's logs for more information.",
-      "failover_reload_deferred": "NGINX could not start the last reload on an instance, so the last changes are not applied yet. BunkerWeb tries again automatically; the reason is below.",
-      "change_still_applying": "The change is saved and BunkerWeb is still applying it. If it fails, the error shows on the next page you open."
+      "failover_reload_unconfirmed": "NGINX সময়মতো শেষ রিলোড নিশ্চিত করেনি। ইনস্ট্যান্সের উপর হয়তো অনেক চাপ আছে: BunkerWeb স্বয়ংক্রিয়ভাবে আবার পরীক্ষা করে। এই বার্তা থেকে গেলে আরও তথ্যের জন্য BunkerWeb-এর লগ দেখুন।",
+      "failover_reload_deferred": "NGINX একটি ইনস্ট্যান্সে শেষ রিলোড শুরু করতে পারেনি, তাই শেষ পরিবর্তনগুলি এখনও প্রয়োগ হয়নি। BunkerWeb স্বয়ংক্রিয়ভাবে আবার চেষ্টা করে; কারণ নিচে দেওয়া আছে।",
+      "change_still_applying": "পরিবর্তনটি সংরক্ষিত হয়েছে এবং BunkerWeb এখনও এটি প্রয়োগ করছে। ব্যর্থ হলে, আপনি পরবর্তী যে পৃষ্ঠা খুলবেন সেখানে ত্রুটি দেখানো হবে।"
     }
   },
   "letsencrypt": {
@@ -6340,51 +6348,51 @@
     }
   },
   "charts": {
-    "details": "Details",
-    "others": "others",
+    "details": "বিবরণ",
+    "others": "অন্যান্য",
     "legend": {
-      "item": "Item",
-      "value": "Value"
+      "item": "আইটেম",
+      "value": "মান"
     },
     "rank": {
-      "top_n": "Top {{n}}",
-      "rows_shown": "Rows shown"
+      "top_n": "শীর্ষ {{n}}",
+      "rows_shown": "দেখানো সারি"
     },
     "modal": {
-      "search": "Search…",
-      "count": "{{count}} items",
-      "no_match": "No matching rows"
+      "search": "অনুসন্ধান…",
+      "count": "{{count}}টি আইটেম",
+      "no_match": "কোনো সারি মেলেনি"
     },
     "pager": {
-      "range": "{{from}}–{{to}} of {{total}}",
-      "previous": "Previous page",
-      "next": "Next page"
+      "range": "{{total}}-এর মধ্যে {{from}}–{{to}}",
+      "previous": "আগের পৃষ্ঠা",
+      "next": "পরের পৃষ্ঠা"
     },
     "toolbar": {
-      "menu": "Chart menu",
-      "export_svg": "Download SVG",
-      "export_png": "Download PNG",
-      "export_csv": "Download CSV"
+      "menu": "চার্ট মেনু",
+      "export_svg": "SVG ডাউনলোড করুন",
+      "export_png": "PNG ডাউনলোড করুন",
+      "export_csv": "CSV ডাউনলোড করুন"
     }
   },
   "states": {
     "empty": {
-      "chart": "The chart fills in once traffic is recorded.",
-      "items": "Items appear here as soon as BunkerWeb records them."
+      "chart": "ট্রাফিক রেকর্ড হলে চার্টটি পূর্ণ হবে।",
+      "items": "BunkerWeb রেকর্ড করার সঙ্গে সঙ্গে আইটেমগুলো এখানে দেখা যাবে।"
     },
-    "unknown_aria": "Unknown, no data yet",
-    "nothing_recorded": "Nothing recorded yet"
+    "unknown_aria": "অজানা, এখনও কোনো ডেটা নেই",
+    "nothing_recorded": "এখনও কিছু রেকর্ড হয়নি"
   },
   "raw": {
     "invalid_lines": {
-      "duplicate": "Line {{line}}: {{key}} is already set on line {{first}}",
-      "title": "Nothing was saved. Fix these lines first:",
-      "not_pair": "Line {{line}}: not in KEY=value form",
-      "unknown_setting": "Line {{line}}: {{key}} is not a known setting",
-      "more": "...and {{count}} more"
+      "duplicate": "লাইন {{line}}: {{key}} ইতিমধ্যে লাইন {{first}}-এ সেট করা আছে",
+      "title": "কিছুই সংরক্ষিত হয়নি। আগে এই লাইনগুলো ঠিক করুন:",
+      "not_pair": "লাইন {{line}}: KEY=value আকারে নয়",
+      "unknown_setting": "লাইন {{line}}: {{key}} একটি পরিচিত সেটিং নয়",
+      "more": "...এবং আরও {{count}}টি"
     }
   },
   "resources": {
-    "delete_attached_tip": "Attached to a service: detach it from every service before deleting it."
+    "delete_attached_tip": "একটি পরিষেবার সঙ্গে যুক্ত: মুছে ফেলার আগে প্রতিটি পরিষেবা থেকে এটি বিচ্ছিন্ন করুন।"
   }
 }

@@ -365,43 +365,43 @@ msgid "bans.crowdsec.warning.unavailable"
 msgstr "無法使用，結果將不完整：%(list)s"
 
 msgid "bans.edit.current"
-msgstr "Currently:"
+msgstr "目前："
 
 msgid "bans.edit.expiration"
-msgstr "Expiration"
+msgstr "到期時間"
 
 msgid "bans.edit.keep_current"
-msgstr "Keep current"
+msgstr "保持目前設定"
 
 msgid "bans.edit.lead_prefix"
-msgstr "Ban on"
+msgstr "封鎖對象："
 
 msgid "bans.edit.lead_suffix"
-msgstr "Changes apply on every instance."
+msgstr "變更會套用至所有執行個體。"
 
 msgid "bans.edit.reason_help"
-msgstr "Shown in the Bans table and in reports."
+msgstr "顯示於封鎖表格與報告中。"
 
 msgid "bans.edit.submit"
-msgstr "Save"
+msgstr "儲存"
 
 msgid "bans.edit.title"
-msgstr "Edit ban"
+msgstr "編輯封鎖"
 
 msgid "bans.empty.countries_text"
-msgstr "Bans whose IP has a known location are counted by country."
+msgstr "IP 位置已知的封鎖會依國家/地區統計。"
 
 msgid "bans.empty.reasons_text"
-msgstr "Each ban is counted under the rule or plugin that triggered it."
+msgstr "每筆封鎖都會歸入觸發它的規則或外掛程式。"
 
 msgid "bans.empty.title"
-msgstr "No active bans"
+msgstr "沒有有效封鎖"
 
 msgid "bans.flash.ban_failed"
 msgstr "封鎖 %(ip)s 失敗：%(error)s"
 
 msgid "bans.flash.ban_not_found"
-msgstr "No active ban found for %(ip)s."
+msgstr "找不到 %(ip)s 的有效封鎖。"
 
 msgid "bans.flash.ban_success"
 msgstr "已成功封鎖 %(ip)s。"
@@ -410,7 +410,7 @@ msgid "bans.flash.custom_end_date_in_past"
 msgstr "%(ip)s 的自訂封鎖結束日期必須在未來"
 
 msgid "bans.flash.edit_lease_refused"
-msgstr "%(ip)s is a CrowdSec lease and cannot be edited."
+msgstr "%(ip)s 是 CrowdSec 租約，無法編輯。"
 
 msgid "bans.flash.invalid_ban_selection_mode"
 msgstr "封鎖選取模式無效。"
@@ -523,68 +523,65 @@ msgstr "自動重新整理已開啟，每 10 秒執行一次。"
 msgid "bans.live.updated"
 msgstr "封鎖已更新：新增 %(added)s 筆，過期 %(removed)s 筆。"
 
-msgid "bans.page.clear_all"
-msgstr "全部清除"
-
 msgid "bans.page.import"
 msgstr "匯入"
 
 msgid "bans.page.unban_all"
-msgstr "Unban all"
+msgstr "全部解除封鎖"
 
 msgid "bans.permanent_warning"
-msgstr "Permanent ban: it never expires and must be removed by hand."
+msgstr "永久封鎖：不會到期，必須手動移除。"
 
 msgid "bans.scope_menu.all"
-msgstr "All scopes"
+msgstr "所有範圍"
 
 msgid "bans.scope_menu.aria"
-msgstr "Scope: %(hint)s"
+msgstr "範圍：%(hint)s"
 
 msgid "bans.scope_menu.global"
-msgstr "Global"
+msgstr "全域"
 
 msgid "bans.scope_menu.hint_all"
-msgstr "all bans"
+msgstr "所有封鎖"
 
 msgid "bans.scope_menu.hint_global"
-msgstr "global bans only"
+msgstr "僅全域封鎖"
 
 msgid "bans.scope_menu.hint_services"
-msgstr "service bans only"
+msgstr "僅服務封鎖"
 
 msgid "bans.scope_menu.services"
-msgstr "Services"
+msgstr "服務"
 
 msgid "bans.scope_menu.showing"
-msgstr "Showing %(hint)s."
+msgstr "目前顯示：%(hint)s。"
 
 msgid "bans.stats.card.by_country"
-msgstr "Bans by country"
+msgstr "依國家/地區統計封鎖"
 
 msgid "bans.stats.card.by_country_subtitle"
-msgstr "Origin of active bans"
+msgstr "有效封鎖的來源"
 
 msgid "bans.stats.card.by_reason"
 msgstr "依原因統計封鎖"
 
 msgid "bans.stats.card.by_reason_subtitle"
-msgstr "Share of active bans"
+msgstr "有效封鎖占比"
 
 msgid "bans.stats.card.time_left"
-msgstr "Time left"
+msgstr "剩餘時間"
 
 msgid "bans.stats.card.time_left_subtitle"
-msgstr "Active bans by remaining duration"
+msgstr "依剩餘時長統計有效封鎖"
 
 msgid "bans.stats.center.active"
-msgstr "active bans"
+msgstr "有效封鎖"
 
 msgid "bans.stats.center.countries"
-msgstr "countries"
+msgstr "國家/地區"
 
 msgid "bans.stats.head.bans"
-msgstr "Bans"
+msgstr "封鎖"
 
 msgid "bans.stats.reasons.head_reason"
 msgstr "原因"
@@ -602,7 +599,7 @@ msgid "bans.stats.tile.countries"
 msgstr "國家/地區"
 
 msgid "bans.stats.tile.countries_caption"
-msgstr "Top: %(list)s"
+msgstr "前幾名：%(list)s"
 
 msgid "bans.stats.tile.expiring"
 msgstr "≤ 1 小時後到期"
@@ -611,73 +608,73 @@ msgid "bans.stats.tile.expiring_caption"
 msgstr "自動輪替"
 
 msgid "bans.stats.tile.global"
-msgstr "Global scope"
+msgstr "全域範圍"
 
 msgid "bans.stats.tile.global_caption"
-msgstr "%(count)s on one service"
+msgstr "單一服務上有 %(count)s 筆"
 
 msgid "bans.stats.tile.manual"
-msgstr "Manual"
+msgstr "手動"
 
 msgid "bans.stats.tile.manual_caption"
-msgstr "Added by an admin"
+msgstr "由管理員新增"
 
 msgid "bans.stats.tile.permanent"
 msgstr "永久封鎖"
 
 msgid "bans.stats.tile.permanent_caption"
-msgstr "Never expire on their own"
+msgstr "不會自行到期"
 
 msgid "bans.stats.tile.single_ips"
-msgstr "Single IPs"
+msgstr "單一 IP"
 
 msgid "bans.stats.tile.single_ips_caption"
 msgstr "IPv4 %(v4)s · IPv6 %(v6)s"
 
 msgid "bans.stats.tile.top_reason"
-msgstr "Top reason"
+msgstr "主要原因"
 
 msgid "bans.stats.tile.top_reason_caption"
-msgstr "%(reason)s · %(count)s of %(total)s"
+msgstr "%(reason)s · 共 %(total)s 筆中的 %(count)s 筆"
 
 msgid "bans.stats.time_left.gt_7d"
-msgstr "> 7 d"
+msgstr "> 7 天"
 
 msgid "bans.stats.time_left.le_1h"
-msgstr "≤ 1 h"
+msgstr "≤ 1 小時"
 
 msgid "bans.stats.time_left.le_24h"
-msgstr "1 – 24 h"
+msgstr "1 – 24 小時"
 
 msgid "bans.stats.time_left.le_7d"
-msgstr "1 – 7 d"
+msgstr "1 – 7 天"
 
 msgid "bans.stats.time_left.permanent"
-msgstr "Permanent"
+msgstr "永久"
 
 msgid "bans.stats.time_left.soon"
-msgstr "lift within 1 h"
+msgstr "1 小時內解除"
 
 msgid "bans.subtitle"
 msgstr "跨您所有 BunkerWeb 執行個體的封鎖 IP 位址 — 建立、移除或調整封鎖期限。"
 
 msgid "bans.tab.active"
-msgstr "Active bans"
+msgstr "有效封鎖"
 
 msgid "bans.tab.trends"
-msgstr "Trends"
+msgstr "趨勢"
 
 msgid "bans.unban_all.confirm"
-msgstr "Unban all"
+msgstr "全部解除封鎖"
 
 msgid "bans.unban_all.message"
-msgstr "This removes every ban, on every service and instance. A CrowdSec ban is unbanned from its own row."
+msgstr "這會移除所有服務和執行個體上的全部封鎖。CrowdSec 封鎖需在其所屬列中單獨解除。"
 
 msgid "bans.unban_all.phrase"
-msgstr "unban all"
+msgstr "全部解除封鎖"
 
 msgid "bans.unban_all.title"
-msgstr "Unban all clients"
+msgstr "解除所有用戶端的封鎖"
 
 msgid "breadcrumb.about"
 msgstr "關於"
@@ -851,10 +848,7 @@ msgid "button.copy_visible"
 msgstr "複製可見部分"
 
 msgid "button.create"
-msgstr "Create"
-
-msgid "button.create_and_customize"
-msgstr "Create and customize"
+msgstr "建立"
 
 msgid "button.create_config"
 msgstr "建立自訂設定"
@@ -965,7 +959,7 @@ msgid "button.need_help"
 msgstr "需要協助？"
 
 msgid "button.new_service"
-msgstr "New service"
+msgstr "新增服務"
 
 msgid "button.news"
 msgstr "新聞"
@@ -1073,7 +1067,7 @@ msgid "button.sign_in_with_passkey"
 msgstr "使用密碼金鑰登入"
 
 msgid "button.signing_in"
-msgstr "Signing in…"
+msgstr "正在登入…"
 
 msgid "button.stop"
 msgstr "停止"
@@ -1091,7 +1085,7 @@ msgid "button.unban_all_filtered"
 msgstr "解除所有相符的封鎖"
 
 msgid "button.undo"
-msgstr "Undo"
+msgstr "復原"
 
 msgid "button.update_duration"
 msgstr "更新封鎖期限"
@@ -1103,7 +1097,7 @@ msgid "button.update_key"
 msgstr "更新金鑰"
 
 msgid "button.update_password"
-msgstr "Update password"
+msgstr "更新密碼"
 
 msgid "button.upload_photo"
 msgstr "上傳新相片"
@@ -1118,7 +1112,7 @@ msgid "button.verify"
 msgstr "驗證"
 
 msgid "button.verifying"
-msgstr "Verifying…"
+msgstr "正在驗證…"
 
 msgid "button.view"
 msgstr "檢視"
@@ -1136,25 +1130,25 @@ msgid "button.wrap"
 msgstr "換行"
 
 msgid "cache.age.fresh"
-msgstr "fresh (< 24 h)"
+msgstr "最新（< 24 小時）"
 
 msgid "cache.age.gt_7d"
-msgstr "> 7 d"
+msgstr "> 7 天"
 
 msgid "cache.age.lt_1h"
-msgstr "< 1 h"
+msgstr "< 1 小時"
 
 msgid "cache.age.lt_24h"
-msgstr "1 – 24 h"
+msgstr "1 – 24 小時"
 
 msgid "cache.age.lt_7d"
-msgstr "1 – 7 d"
+msgstr "1 – 7 天"
 
 msgid "cache.card.age"
-msgstr "File age"
+msgstr "檔案存留時間"
 
 msgid "cache.card.age_sub"
-msgstr "Time since last refresh"
+msgstr "自上次重新整理後經過的時間"
 
 msgid "cache.flash.api_unavailable"
 msgstr "API 無法使用：%(message)s"
@@ -1196,7 +1190,7 @@ msgid "cache.kpi_per_service"
 msgstr "依服務"
 
 msgid "cache.scope_global_tip"
-msgstr "Cached for every service, not tied to a single server."
+msgstr "對所有服務快取，不限於單一伺服器。"
 
 msgid "cache.subtitle"
 msgstr "由排程工作產生的快取檔案（封鎖清單、GeoIP 資料庫等）— 可依服務與外掛程式檢視、下載或刪除。"
@@ -1208,19 +1202,19 @@ msgid "certificates.acme_help"
 msgstr "選擇已啟用且設定 Let's Encrypt 的現有設定的服務。此操作僅排程設定；憑證細節和挑戰憑證在此處不會輸入。"
 
 msgid "certificates.acme_pro_note"
-msgstr "Scheduling ACME issuance from the inventory is available with BunkerWeb PRO. This form is a preview and cannot be submitted."
+msgstr "從清單排程 ACME 簽發為 BunkerWeb PRO 的功能。此表單僅供預覽，無法送出。"
 
 msgid "certificates.action.assign"
-msgstr "Assign to a service"
+msgstr "指派給服務"
 
 msgid "certificates.action.download"
-msgstr "Download public chain"
+msgstr "下載公開憑證鏈"
 
 msgid "certificates.action.more"
-msgstr "More actions for %(name)s"
+msgstr "%(name)s 的更多操作"
 
 msgid "certificates.action.renew"
-msgstr "Renew certificate"
+msgstr "更新憑證"
 
 msgid "certificates.active"
 msgstr "活躍憑證"
@@ -1454,25 +1448,25 @@ msgid "certificates.flash.validity_whole_number"
 msgstr "有效期限必須是整數天"
 
 msgid "certificates.horizon.d14"
-msgstr "≤ 14 days"
+msgstr "≤ 14 天"
 
 msgid "certificates.horizon.d30"
-msgstr "15 – 30 days"
+msgstr "15 – 30 天"
 
 msgid "certificates.horizon.d60"
-msgstr "31 – 60 days"
+msgstr "31 – 60 天"
 
 msgid "certificates.horizon.due"
-msgstr "Expired or due within 30 days"
+msgstr "已到期或 30 天內到期"
 
 msgid "certificates.horizon.later"
-msgstr "> 60 days"
+msgstr "> 60 天"
 
 msgid "certificates.horizon.subtitle"
-msgstr "Certificates by time left"
+msgstr "依剩餘時間統計憑證"
 
 msgid "certificates.horizon.title"
-msgstr "Expiry horizon"
+msgstr "到期概況"
 
 msgid "certificates.issuer"
 msgstr "發行者"
@@ -1490,10 +1484,10 @@ msgid "certificates.key_limit"
 msgstr "最多 1 MiB；靜態加密且無法下載"
 
 msgid "certificates.key_types.subtitle"
-msgstr "Algorithm and size"
+msgstr "演算法與大小"
 
 msgid "certificates.key_types.title"
-msgstr "Key types"
+msgstr "金鑰類型"
 
 msgid "certificates.last_error"
 msgstr "上次錯誤"
@@ -1505,7 +1499,7 @@ msgid "certificates.managed"
 msgstr "管理憑證"
 
 msgid "certificates.new_certificate"
-msgstr "New certificate"
+msgstr "新增憑證"
 
 msgid "certificates.new_selfsigned"
 msgstr "新的自簽憑證"
@@ -1544,7 +1538,7 @@ msgid "certificates.pem_private_key"
 msgstr "PEM 私密金鑰"
 
 msgid "certificates.plugin_label"
-msgstr "Plugin"
+msgstr "外掛程式"
 
 msgid "certificates.primary"
 msgstr "主要分配"
@@ -1601,13 +1595,13 @@ msgid "certificates.source.selfsigned"
 msgstr "自簽憑證"
 
 msgid "certificates.source_help.customcert"
-msgstr "Uploaded by you and renewed by hand."
+msgstr "由您上傳並手動更新。"
 
 msgid "certificates.source_help.letsencrypt"
-msgstr "Issued and renewed automatically through ACME."
+msgstr "透過 ACME 自動簽發與更新。"
 
 msgid "certificates.source_help.selfsigned"
-msgstr "Generated by BunkerWeb. Browsers do not trust it."
+msgstr "由 BunkerWeb 產生。瀏覽器不信任此憑證。"
 
 msgid "certificates.source_label"
 msgstr "來源"
@@ -1664,70 +1658,70 @@ msgid "certificates.valid_to"
 msgstr "到...結束有效"
 
 msgid "charts.details"
-msgstr "Details"
+msgstr "詳細資料"
 
 msgid "charts.legend.item"
-msgstr "Item"
+msgstr "項目"
 
 msgid "charts.legend.value"
-msgstr "Value"
+msgstr "值"
 
 msgid "charts.modal.count"
-msgstr "%(count)s items"
+msgstr "%(count)s 個項目"
 
 msgid "charts.modal.no_match"
-msgstr "No matching rows"
+msgstr "沒有符合的列"
 
 msgid "charts.modal.search"
-msgstr "Search…"
+msgstr "搜尋…"
 
 msgid "charts.others"
-msgstr "others"
+msgstr "其他"
 
 msgid "charts.pager.next"
-msgstr "Next page"
+msgstr "下一頁"
 
 msgid "charts.pager.previous"
-msgstr "Previous page"
+msgstr "上一頁"
 
 msgid "charts.pager.range"
-msgstr "%(from)s–%(to)s of %(total)s"
+msgstr "第 %(from)s–%(to)s 筆，共 %(total)s 筆"
 
 msgid "charts.rank.rows_shown"
-msgstr "Rows shown"
+msgstr "顯示列數"
 
 msgid "charts.rank.top_n"
-msgstr "Top %(n)s"
+msgstr "前 %(n)s 名"
 
 msgid "charts.toolbar.export_csv"
-msgstr "Download CSV"
+msgstr "下載 CSV"
 
 msgid "charts.toolbar.export_png"
-msgstr "Download PNG"
+msgstr "下載 PNG"
 
 msgid "charts.toolbar.export_svg"
-msgstr "Download SVG"
+msgstr "下載 SVG"
 
 msgid "charts.toolbar.menu"
-msgstr "Chart menu"
+msgstr "圖表選單"
 
 msgid "compose.always_on"
 msgstr "永遠開啟"
 
 msgid "compose.col.origin"
-msgstr "Origin"
+msgstr "來源"
 
 msgid "compose.col.services"
-msgstr "Services"
+msgstr "服務"
 
 msgid "compose.col.settings"
-msgstr "Settings"
+msgstr "設定"
 
 msgid "compose.col.template"
-msgstr "Template"
+msgstr "範本"
 
 msgid "compose.col.value"
-msgstr "Value"
+msgstr "值"
 
 msgid "compose.count"
 msgstr "%(on)s 已啟用 · %(total)s 停用 · %(locked)s 鎖定"
@@ -1739,7 +1733,7 @@ msgid "compose.filter.all"
 msgstr "全部"
 
 msgid "compose.filter.all_types"
-msgstr "All types"
+msgstr "所有類型"
 
 msgid "compose.filter.changed"
 msgstr "已變更"
@@ -1780,68 +1774,89 @@ msgstr "設定一個值…"
 msgid "compose.show_more"
 msgstr "顯示更多 %(count)s"
 
-msgid "compose.svc.active"
-msgstr "Active"
-
 msgid "compose.svc.active_tip"
-msgstr "%(count)s services run this plugin"
+msgstr "%(count)s 個服務正在執行此外掛程式"
 
 msgid "compose.svc.global_only"
-msgstr "Global only"
+msgstr "僅限全域"
 
 msgid "compose.svc.global_only_tip"
-msgstr "This plugin has settings in Global settings only, so no service can override it."
+msgstr "此外掛程式的設定僅存在於全域設定中，因此沒有服務可以覆寫。"
 
 msgid "compose.svc.inherit"
-msgstr "Inherit"
+msgstr "繼承"
 
 msgid "compose.svc.inherit_tip"
-msgstr "%(count)s services use every global value for this plugin"
-
-msgid "compose.svc.overridden"
-msgstr "Overridden"
+msgstr "%(count)s 個服務完全沿用此外掛程式的全域值"
 
 msgid "compose.svc.overridden_tip"
-msgstr "%(count)s services saved their own values for this plugin"
+msgstr "%(count)s 個服務為此外掛程式儲存了自己的值"
 
 msgid "compose.template.none"
-msgstr "No template"
+msgstr "沒有範本"
 
 msgid "compose.template.tip"
-msgstr "Values set by the %(name)s template"
+msgstr "由 %(name)s 範本設定的值"
 
 msgid "compose.template.tip_many"
-msgstr "Values set by %(names)s; %(name)s is applied last"
+msgstr "由 %(names)s 設定的值；%(name)s 最後套用"
 
 msgid "compose.tile.disabled_cap"
-msgstr "Not running for this service"
+msgstr "未在此服務上執行"
 
 msgid "compose.tile.disabled_cap_global"
-msgstr "Can still be on per service"
+msgstr "仍可依服務個別啟用"
 
 msgid "compose.tile.disabled_global"
-msgstr "Disabled globally"
+msgstr "全域停用"
 
 msgid "compose.tile.enabled_cap"
-msgstr "Including always-on plugins"
+msgstr "包含永遠啟用的外掛程式"
 
 msgid "compose.tile.enabled_global"
-msgstr "Enabled globally"
+msgstr "全域啟用"
 
 msgid "compose.tile.overridden"
-msgstr "Overridden"
+msgstr "已覆寫"
 
 msgid "compose.tile.overridden_cap"
-msgstr "Not at the plugin default"
+msgstr "與外掛程式預設值不同"
 
 msgid "compose.tile.plugins_cap"
-msgstr "With a setting that applies here"
+msgstr "有適用於此處的設定"
 
 msgid "compose.tile.services_cap"
-msgstr "Configured on this instance"
+msgstr "已在此執行個體上設定"
 
 msgid "compose.unavailable"
 msgstr "外掛程式列表無法載入，因此此頁面無法安全編輯。 重新載入後 API 回覆。"
+
+msgid "config_check.flash.greylist_without_entries"
+msgstr "未啟用 USE_GREYLIST：沒有項目的灰名單會拒絕所有請求，包括您自己的請求。請至少新增一個 GREYLIST_IP、GREYLIST_RDNS、GREYLIST_ASN、GREYLIST_USER_AGENT 或 GREYLIST_URI 值（或用於下載的 *_URLS 來源）並儲存，然後再啟用灰名單。"
+
+msgid "config_check.flash.invalid_regex"
+msgstr "設定 %(setting)s 的正規表示式無效：%(regex)s。已略過正規表示式檢查：%(error)s"
+
+msgid "config_check.flash.server_name_empty"
+msgstr "服務的伺服器名稱不能為空。"
+
+msgid "config_check.flash.template_layer_position"
+msgstr "第 %(position)s 位的「%(layer)s」"
+
+msgid "config_check.flash.template_unknown"
+msgstr "變數 %(key)s 指定了未知的範本：%(templates)s，已忽略此變更。"
+
+msgid "config_check.flash.value_has_newline"
+msgstr "%(key)s 的值包含換行字元。"
+
+msgid "config_check.flash.variable_managed_by"
+msgstr "變數 %(key)s 由 %(method)s 方式管理，無法編輯，已忽略。"
+
+msgid "config_check.flash.variable_not_editable_ignored"
+msgstr "變數 %(key)s 無法編輯，已忽略。"
+
+msgid "config_check.flash.variable_not_valid"
+msgstr "變數 %(key)s 無效。"
 
 msgid "configs.console.all_scopes"
 msgstr "所有範圍"
@@ -1937,13 +1952,13 @@ msgid "configs.console.view"
 msgstr "檢視設定"
 
 msgid "configs.empty.import"
-msgstr "Import"
+msgstr "匯入"
 
 msgid "configs.empty.text"
-msgstr "Custom configs add NGINX or ModSecurity snippets to every service or to one of them."
+msgstr "自訂設定可為所有服務或其中一個服務加入 NGINX 或 ModSecurity 程式碼片段。"
 
 msgid "configs.empty.title"
-msgstr "No custom configs yet"
+msgstr "尚無自訂設定"
 
 msgid "configs.flash.all_selected_custom_configs_could_not"
 msgstr "所有選取的自訂設定皆找不到、不是 UI/API 自訂設定，或已被轉換。"
@@ -3383,7 +3398,7 @@ msgid "dashboard.chart.blocking_status.time"
 msgstr "時間"
 
 msgid "dashboard.chart.blocking_status.title"
-msgstr "Blocking history"
+msgstr "封鎖歷程"
 
 msgid "dashboard.chart.legend.count"
 msgstr "數量"
@@ -3398,16 +3413,16 @@ msgid "dashboard.chart.request_status.blocked"
 msgstr "已封鎖的請求"
 
 msgid "dashboard.chart.request_status.class_2xx"
-msgstr "%(code)s Success"
+msgstr "%(code)s 成功"
 
 msgid "dashboard.chart.request_status.class_3xx"
-msgstr "%(code)s Redirect"
+msgstr "%(code)s 重導向"
 
 msgid "dashboard.chart.request_status.class_4xx"
-msgstr "%(code)s Client Error"
+msgstr "%(code)s 用戶端錯誤"
 
 msgid "dashboard.chart.request_status.class_5xx"
-msgstr "%(code)s Server Error"
+msgstr "%(code)s 伺服器錯誤"
 
 msgid "dashboard.chart.request_status.class_other"
 msgstr "HTTP %(code)s"
@@ -3416,19 +3431,19 @@ msgid "dashboard.chart.request_status.http_200"
 msgstr "200 OK"
 
 msgid "dashboard.chart.request_status.http_301"
-msgstr "301 Moved"
+msgstr "301 已移動"
 
 msgid "dashboard.chart.request_status.http_302"
-msgstr "302 Redirect"
+msgstr "302 重導向"
 
 msgid "dashboard.chart.request_status.http_304"
 msgstr "304 未修改"
 
 msgid "dashboard.chart.request_status.http_401"
-msgstr "401 Unauthorized"
+msgstr "401 未授權"
 
 msgid "dashboard.chart.request_status.http_403"
-msgstr "403 Blocked"
+msgstr "403 已封鎖"
 
 msgid "dashboard.chart.request_status.http_404"
 msgstr "404 找不到"
@@ -3443,7 +3458,7 @@ msgid "dashboard.chart.timeseries.series"
 msgstr "已封鎖"
 
 msgid "dashboard.chart.timeseries.title"
-msgstr "Blocked requests (selected range)"
+msgstr "已封鎖的請求（所選範圍）"
 
 msgid "dashboard.chart.tooltip.blocked_one"
 msgstr "已封鎖 %(count)s 次"
@@ -3515,13 +3530,13 @@ msgid "dashboard.status.free_plan"
 msgstr "免費方案"
 
 msgid "dashboard.status.open_source_edition"
-msgstr "Open-source edition"
+msgstr "開放原始碼版本"
 
 msgid "dashboard.status.renews"
 msgstr "續訂"
 
 msgid "dashboard.status.see_pro_plans"
-msgstr "See PRO plans"
+msgstr "檢視 PRO 方案"
 
 msgid "dashboard.status.services_licensed"
 msgstr "%(count)s 服務已授權"
@@ -4085,7 +4100,7 @@ msgid "error.ban_update_failed"
 msgstr "更新封鎖期限失敗。請再試一次。"
 
 msgid "error.config_task_lost"
-msgstr "Your last change was not saved: the task applying it was interrupted. Check the page and try again."
+msgstr "您的上一次變更未儲存：套用該變更的工作已中斷。請檢查頁面後再試一次。"
 
 msgid "error.passkey_registration_failed"
 msgstr "無法註冊此密碼金鑰。請再試一次。"
@@ -4205,7 +4220,7 @@ msgid "footer.support"
 msgstr "支援"
 
 msgid "form.aria.show_password"
-msgstr "Show password"
+msgstr "顯示密碼"
 
 msgid "form.checkbox.include_attached_configs"
 msgstr "包含附加的自訂設定"
@@ -5063,34 +5078,34 @@ msgid "instances.flash.no_instance_selected"
 msgstr "未選取任何執行個體。"
 
 msgid "instances.fleet.last_seen.subtitle"
-msgstr "Time since each instance last reported"
+msgstr "自各執行個體上次回報後經過的時間"
 
 msgid "instances.fleet.last_seen.title"
-msgstr "Last seen"
+msgstr "最後出現"
 
 msgid "instances.fleet.last_seen.within"
-msgstr "of %(total)s within 30 s"
+msgstr "共 %(total)s 個中，30 秒內"
 
 msgid "instances.fleet.seen.gt1h"
-msgstr "> 1 h"
+msgstr "> 1 小時"
 
 msgid "instances.fleet.seen.lt1h"
-msgstr "5 min – 1 h"
+msgstr "5 分鐘 – 1 小時"
 
 msgid "instances.fleet.seen.lt30"
-msgstr "< 30 s"
+msgstr "< 30 秒"
 
 msgid "instances.fleet.seen.lt5m"
-msgstr "30 s – 5 min"
+msgstr "30 秒 – 5 分鐘"
 
 msgid "instances.fleet.seen.never"
-msgstr "Never"
+msgstr "從未"
 
 msgid "instances.fleet.types.subtitle"
-msgstr "How each instance is deployed"
+msgstr "各執行個體的部署方式"
 
 msgid "instances.fleet.types.title"
-msgstr "Integration types"
+msgstr "整合類型"
 
 msgid "instances.loading"
 msgstr "正在載入"
@@ -5135,22 +5150,22 @@ msgid "job.history.success"
 msgstr "成功"
 
 msgid "jobs.card.failures"
-msgstr "Failures"
+msgstr "失敗"
 
 msgid "jobs.card.failures_details"
-msgstr "Failed runs"
+msgstr "失敗的執行"
 
 msgid "jobs.card.failures_sub"
-msgstr "Failed runs per day · last 7 days"
+msgstr "每日失敗的執行 · 最近 7 天"
 
 msgid "jobs.card.runs"
-msgstr "Runs"
+msgstr "執行"
 
 msgid "jobs.card.runs_center"
-msgstr "success"
+msgstr "成功"
 
 msgid "jobs.card.runs_sub"
-msgstr "By outcome · recorded runs"
+msgstr "依結果 · 已記錄的執行"
 
 msgid "jobs.card.sub"
 msgstr "由排程器依各自的時間間隔執行，也可隨需執行"
@@ -5177,10 +5192,10 @@ msgid "jobs.flash.no_jobs_selected"
 msgstr "未選取任何工作。"
 
 msgid "jobs.run_confirm.text"
-msgstr "The scheduler runs these jobs in the background:"
+msgstr "排程器會在背景執行這些工作："
 
 msgid "jobs.run_confirm.title"
-msgstr "Run now"
+msgstr "立即執行"
 
 msgid "jobs.subtitle"
 msgstr "由 BunkerWeb 計劃器執行，包括排程和一次性任務 — 追蹤其狀態並按需執行。"
@@ -5189,7 +5204,7 @@ msgid "jobs.tile.async"
 msgstr "非同步"
 
 msgid "jobs.tile.failed_caption"
-msgstr "See the run history"
+msgstr "查看執行歷程"
 
 msgid "jobs.tile.failed_last_run"
 msgstr "上次執行失敗"
@@ -5198,16 +5213,16 @@ msgid "jobs.tile.reload_required"
 msgstr "需要重新載入"
 
 msgid "jobs.tile.success"
-msgstr "Successful runs"
+msgstr "成功的執行"
 
 msgid "jobs.tile.success_caption"
-msgstr "%(pct)s%% of %(runs)s recorded runs"
+msgstr "已記錄的 %(runs)s 次執行中占 %(pct)s%%"
 
 msgid "jobs.tile.total"
 msgstr "總任務數"
 
 msgid "jobs.tile.total_caption"
-msgstr "Across %(count)s plugins"
+msgstr "涵蓋 %(count)s 個外掛程式"
 
 msgid "legend.locked_settings_annotation"
 msgstr "已鎖定 (%(method)s)"
@@ -5345,7 +5360,7 @@ msgid "loading.jobs.run_other"
 msgstr "正在執行所選任務的外掛程式：%(jobs)s"
 
 msgid "loading.login.signed_in"
-msgstr "Signed in. Redirecting..."
+msgstr "已登入。正在重新導向..."
 
 msgid "loading.plugins.delete_one"
 msgstr "正在刪除外掛程式：%(plugins)s"
@@ -5420,10 +5435,10 @@ msgid "loading.services.save_template"
 msgstr "正在儲存服務 %(service)s 的範本設定"
 
 msgid "loading.totp.security_key_verified"
-msgstr "Security key verified. Redirecting..."
+msgstr "安全金鑰已驗證。正在重新導向..."
 
 msgid "loading.totp.verified"
-msgstr "Code verified. Redirecting..."
+msgstr "代碼已驗證。正在重新導向..."
 
 msgid "login.flash.couldn_t_log_please_try_again"
 msgstr "無法為您登入，請再試一次"
@@ -5453,7 +5468,7 @@ msgid "login.subtitle"
 msgstr "登入您的 BunkerWeb 帳戶"
 
 msgid "login.success.passkey"
-msgstr "Signed in with a passkey"
+msgstr "已使用密碼金鑰登入"
 
 msgid "login.title"
 msgstr "登入"
@@ -5477,7 +5492,7 @@ msgid "logs.filter_levels"
 msgstr "等級"
 
 msgid "logs.flash.admin_only"
-msgstr "The logs are restricted to administrators"
+msgstr "日誌僅限管理員存取"
 
 msgid "logs.flash.invalid_file_path"
 msgstr "檔案路徑無效"
@@ -5531,7 +5546,7 @@ msgid "logs.live_title"
 msgstr "即時記錄"
 
 msgid "logs.live_trimmed_notice"
-msgstr "%(count)s older lines dropped; showing the latest %(limit)s lines. Select a file to view or download older logs."
+msgstr "已捨棄 %(count)s 行較舊的記錄；目前顯示最新的 %(limit)s 行。請選取檔案以檢視或下載較舊的日誌。"
 
 msgid "logs.main_logs"
 msgstr "主要日誌"
@@ -5549,16 +5564,16 @@ msgid "logs.no_log_files"
 msgstr "沒有任何記錄檔案可顯示，請參閱文件以獲取更多關於如何啟用記錄的資訊。"
 
 msgid "logs.order_newest"
-msgstr "Newest first"
+msgstr "最新優先"
 
 msgid "logs.order_oldest"
-msgstr "Oldest first"
+msgstr "最舊優先"
 
 msgid "logs.order_tip_newest"
-msgstr "Oldest first: new lines arrive at the bottom. Click for newest first."
+msgstr "最舊優先：新的行會出現在底部。點擊可改為最新優先。"
 
 msgid "logs.order_tip_oldest"
-msgstr "Newest first: new lines arrive at the top. Click for oldest first."
+msgstr "最新優先：新的行會出現在頂部。點擊可改為最舊優先。"
 
 msgid "logs.pause"
 msgstr "暫停"
@@ -5585,7 +5600,7 @@ msgid "logs.trimmed_notice"
 msgstr "--- 為了效能，已移除 %(count)s 筆較舊的日誌行 ---"
 
 msgid "main.flash.change_still_applying"
-msgstr "The change is saved and BunkerWeb is still applying it. If it fails, the error shows on the next page you open."
+msgstr "變更已儲存，BunkerWeb 仍在套用中。若失敗，錯誤會顯示在您下次開啟的頁面上。"
 
 msgid "main.flash.database_connection_read_only_mode_no"
 msgstr "資料庫連線處於唯讀模式：無法進行任何修改。"
@@ -5597,10 +5612,10 @@ msgid "main.flash.failover_message"
 msgstr "容錯移轉訊息："
 
 msgid "main.flash.failover_reload_deferred"
-msgstr "NGINX could not start the last reload on an instance, so the last changes are not applied yet. BunkerWeb tries again automatically; the reason is below."
+msgstr "NGINX 無法在某個執行個體上啟動最近一次重新載入，因此最近的變更尚未套用。BunkerWeb 會自動重試，原因如下。"
 
 msgid "main.flash.failover_reload_unconfirmed"
-msgstr "NGINX did not confirm the last reload in time. The instance may be under heavy load: BunkerWeb checks again automatically. If this message stays, check BunkerWeb's logs for more information."
+msgstr "NGINX 未在時限內確認最近一次重新載入。執行個體可能負載過高，BunkerWeb 會自動再次檢查。若此訊息持續出現，請查看 BunkerWeb 的日誌以取得更多資訊。"
 
 msgid "main.flash.forced_status_reloaded"
 msgstr "已強制重新載入狀態"
@@ -6014,7 +6029,7 @@ msgid "navigation.plugin_insights"
 msgstr "外掛程式深入分析"
 
 msgid "navigation.plugin_usage"
-msgstr "Plugins usage"
+msgstr "外掛程式使用情況"
 
 msgid "navigation.plugins"
 msgstr "外掛程式"
@@ -6203,25 +6218,25 @@ msgid "plan.pro"
 msgstr "PRO"
 
 msgid "plugin.page.column.ban_scope"
-msgstr "Ban scope"
+msgstr "封鎖範圍"
 
 msgid "plugin.page.column.ban_time"
-msgstr "Ban time"
+msgstr "封鎖時間"
 
 msgid "plugin.page.column.code"
-msgstr "Code"
+msgstr "代碼"
 
 msgid "plugin.page.column.count"
-msgstr "Count"
+msgstr "次數"
 
 msgid "plugin.page.column.count_time"
-msgstr "Count time"
+msgstr "計數時間"
 
 msgid "plugin.page.column.country"
-msgstr "Country"
+msgstr "國家/地區"
 
 msgid "plugin.page.column.date"
-msgstr "Date"
+msgstr "日期"
 
 msgid "plugin.page.column.id"
 msgstr "ID"
@@ -6230,28 +6245,28 @@ msgid "plugin.page.column.ip"
 msgstr "IP"
 
 msgid "plugin.page.column.method"
-msgstr "Method"
+msgstr "方法"
 
 msgid "plugin.page.column.port"
-msgstr "Port"
+msgstr "連接埠"
 
 msgid "plugin.page.column.reason"
-msgstr "Reason"
+msgstr "原因"
 
 msgid "plugin.page.column.security_mode"
-msgstr "Security mode"
+msgstr "安全模式"
 
 msgid "plugin.page.column.server_name"
-msgstr "Server name"
+msgstr "伺服器名稱"
 
 msgid "plugin.page.column.status"
-msgstr "Status"
+msgstr "狀態"
 
 msgid "plugin.page.column.success"
-msgstr "Success"
+msgstr "成功"
 
 msgid "plugin.page.column.threshold"
-msgstr "Threshold"
+msgstr "門檻"
 
 msgid "plugin.page.column.uri"
 msgstr "URI"
@@ -6260,7 +6275,7 @@ msgid "plugin.page.column.url"
 msgstr "URL"
 
 msgid "plugin.page.column.username"
-msgstr "Username"
+msgstr "使用者名稱"
 
 msgid "plugin.page.empty.deactivated_heading"
 msgstr "此外掛程式未在任何地方使用"
@@ -6281,13 +6296,13 @@ msgid "plugin.page.empty.restricted_title"
 msgstr "僅限管理員"
 
 msgid "plugin.page.empty.top_countries"
-msgstr "Countries appear here once requests from them are blocked."
+msgstr "來自這些國家/地區的請求被封鎖後，就會顯示在此處。"
 
 msgid "plugin.page.empty.top_ips"
-msgstr "Addresses appear here once requests from them are blocked."
+msgstr "來自這些位址的請求被封鎖後，就會顯示在此處。"
 
 msgid "plugin.page.empty.top_urls"
-msgstr "Paths appear here once requests to them are blocked."
+msgstr "前往這些路徑的請求被封鎖後，就會顯示在此處。"
 
 msgid "plugin.page.status.deactivated"
 msgstr "外掛程式已停用；因此，沒有可用資訊。"
@@ -6326,319 +6341,319 @@ msgid "plugin.type.ui"
 msgstr "UI"
 
 msgid "plugin_usage.badge.draft"
-msgstr "Draft"
+msgstr "草稿"
 
 msgid "plugin_usage.badge.global"
-msgstr "Global"
+msgstr "全域"
 
 msgid "plugin_usage.badge.inherit"
-msgstr "Inherit"
+msgstr "繼承"
 
 msgid "plugin_usage.badge.inherit_tip"
-msgstr "This service uses every global value of this plugin"
+msgstr "此服務完全沿用此外掛程式的全域值"
 
 msgid "plugin_usage.badge.overridden"
-msgstr "Overridden"
+msgstr "已覆寫"
 
 msgid "plugin_usage.badge.overridden_tip"
-msgstr "This service saved its own values for some settings"
+msgstr "此服務為部分設定儲存了自己的值"
 
 msgid "plugin_usage.badge.own_onoff"
-msgstr "Own on/off"
+msgstr "自有開關"
 
 msgid "plugin_usage.badge.own_onoff_tip"
-msgstr "This service saved its own on/off value: it ignores changes to the global one"
+msgstr "此服務儲存了自己的開關值，因此不受全域值變更影響"
 
 msgid "plugin_usage.col.actions"
-msgstr "Actions"
+msgstr "操作"
 
 msgid "plugin_usage.col.active"
-msgstr "Is active"
+msgstr "是否啟用"
 
 msgid "plugin_usage.col.active_services"
-msgstr "Active services"
+msgstr "啟用中的服務"
 
 msgid "plugin_usage.col.inherit_services"
-msgstr "Inherit services"
+msgstr "繼承的服務"
 
 msgid "plugin_usage.col.overridden_services"
-msgstr "Overridden services"
+msgstr "已覆寫的服務"
 
 msgid "plugin_usage.col.plugin"
-msgstr "Plugin"
+msgstr "外掛程式"
 
 msgid "plugin_usage.col.service"
-msgstr "Service"
+msgstr "服務"
 
 msgid "plugin_usage.col.settings"
-msgstr "Settings"
+msgstr "設定"
 
 msgid "plugin_usage.col.template"
-msgstr "Template"
+msgstr "範本"
 
 msgid "plugin_usage.col.type"
-msgstr "Type"
+msgstr "類型"
 
 msgid "plugin_usage.dot.always"
-msgstr "Always on"
+msgstr "永遠啟用"
 
 msgid "plugin_usage.dot.off"
-msgstr "Disabled globally"
+msgstr "全域停用"
 
 msgid "plugin_usage.dot.on"
-msgstr "Enabled globally"
+msgstr "全域啟用"
 
 msgid "plugin_usage.empty.no_services"
-msgstr "There is no service yet"
+msgstr "目前還沒有服務"
 
 msgid "plugin_usage.empty.plugins"
-msgstr "No plugin matches these filters"
+msgstr "沒有符合這些篩選條件的外掛程式"
 
 msgid "plugin_usage.empty.services"
-msgstr "No service matches these filters"
+msgstr "沒有符合這些篩選條件的服務"
 
 msgid "plugin_usage.filters.active"
-msgstr "Filters, %(count)s active"
+msgstr "篩選器，已啟用 %(count)s 個"
 
 msgid "plugin_usage.filters.any"
-msgstr "Any"
+msgstr "不限"
 
 msgid "plugin_usage.filters.apply"
-msgstr "Filter"
+msgstr "篩選"
 
 msgid "plugin_usage.filters.button"
-msgstr "Filters"
+msgstr "篩選器"
 
 msgid "plugin_usage.filters.is_active"
-msgstr "Is active"
+msgstr "是否啟用"
 
 msgid "plugin_usage.filters.onoff"
-msgstr "On/off"
+msgstr "開/關"
 
 msgid "plugin_usage.filters.reset"
-msgstr "Reset"
+msgstr "重設"
 
 msgid "plugin_usage.filters.services"
-msgstr "Services"
+msgstr "服務"
 
 msgid "plugin_usage.filters.settings"
-msgstr "Settings"
+msgstr "設定"
 
 msgid "plugin_usage.filters.state"
-msgstr "State"
+msgstr "狀態"
 
 msgid "plugin_usage.filters.type"
-msgstr "Type"
+msgstr "類型"
 
 msgid "plugin_usage.flash.fetch_failed"
-msgstr "Could not load the services and their settings from the API."
+msgstr "無法從 API 載入服務及其設定。"
 
 msgid "plugin_usage.global.active_tip"
-msgstr "%(active)s services run %(plugin)s, %(disabled)s do not"
+msgstr "%(active)s 個服務執行 %(plugin)s，%(disabled)s 個未執行"
 
 msgid "plugin_usage.global.caption"
-msgstr "Plugins and their global state"
+msgstr "外掛程式及其全域狀態"
 
 msgid "plugin_usage.global.title"
-msgstr "Plugins"
+msgstr "外掛程式"
 
 msgid "plugin_usage.head.all_global"
-msgstr "Every setting of %(plugin)s is global: it applies to all %(count)s services and cannot be changed per service."
+msgstr "%(plugin)s 的所有設定皆為全域設定：套用於全部 %(count)s 個服務，無法依服務個別變更。"
 
 msgid "plugin_usage.head.global_settings"
-msgstr "Global settings"
+msgstr "全域設定"
 
 msgid "plugin_usage.lead.global"
-msgstr "Every plugin with its global state, and how many services run it, override it or inherit it."
+msgstr "列出每個外掛程式的全域狀態，以及有多少服務執行、覆寫或繼承它。"
 
 msgid "plugin_usage.lead.services"
-msgstr "Pick a plugin to see, per service, whether it follows the global values or holds its own."
+msgstr "選擇一個外掛程式，即可依服務查看它是沿用全域值還是擁有自己的值。"
 
 msgid "plugin_usage.legend.global"
-msgstr "cannot be set per service"
+msgstr "無法依服務設定"
 
 msgid "plugin_usage.legend.inherit"
-msgstr "global values"
+msgstr "全域值"
 
 msgid "plugin_usage.legend.intro"
-msgstr "Plugins are set globally."
+msgstr "外掛程式以全域方式設定。"
 
 msgid "plugin_usage.legend.over"
-msgstr "own values on a service"
+msgstr "服務自有的值"
 
 msgid "plugin_usage.list.count"
-msgstr "%(count)s plugins"
+msgstr "%(count)s 個外掛程式"
 
 msgid "plugin_usage.list.empty"
-msgstr "No plugin matches."
+msgstr "沒有符合的外掛程式。"
 
 msgid "plugin_usage.list.label"
-msgstr "Plugins"
+msgstr "外掛程式"
 
 msgid "plugin_usage.list.title"
-msgstr "Plugins"
+msgstr "外掛程式"
 
 msgid "plugin_usage.opt.all_inherit"
-msgstr "All inherit"
+msgstr "全部繼承"
 
 msgid "plugin_usage.opt.always_on"
-msgstr "Always on"
+msgstr "永遠啟用"
 
 msgid "plugin_usage.opt.community"
-msgstr "Community"
+msgstr "社群"
 
 msgid "plugin_usage.opt.disabled"
-msgstr "Disabled"
+msgstr "停用"
 
 msgid "plugin_usage.opt.enabled"
-msgstr "Enabled"
+msgstr "啟用"
 
 msgid "plugin_usage.opt.global_only"
-msgstr "Global only"
+msgstr "僅限全域"
 
 msgid "plugin_usage.opt.has_overrides"
-msgstr "Has overrides"
+msgstr "有覆寫"
 
 msgid "plugin_usage.paging.label"
-msgstr "Pages"
+msgstr "頁面"
 
 msgid "plugin_usage.paging.next"
-msgstr "Next page"
+msgstr "下一頁"
 
 msgid "plugin_usage.paging.none_plugins"
-msgstr "0 plugins"
+msgstr "0 個外掛程式"
 
 msgid "plugin_usage.paging.none_services"
-msgstr "0 services"
+msgstr "0 個服務"
 
 msgid "plugin_usage.paging.page"
-msgstr "Page %(page)s of %(pages)s"
+msgstr "第 %(page)s 頁，共 %(pages)s 頁"
 
 msgid "plugin_usage.paging.per_page"
-msgstr "Rows per page"
+msgstr "每頁列數"
 
 msgid "plugin_usage.paging.previous"
-msgstr "Previous page"
+msgstr "上一頁"
 
 msgid "plugin_usage.paging.range"
-msgstr "%(first)s–%(last)s of %(total)s"
+msgstr "第 %(first)s–%(last)s 筆，共 %(total)s 筆"
 
 msgid "plugin_usage.rail.inherit"
-msgstr "%(count)s inherit"
+msgstr "%(count)s 個繼承"
 
 msgid "plugin_usage.rail.overridden"
-msgstr "%(count)s overridden"
+msgstr "%(count)s 個已覆寫"
 
 msgid "plugin_usage.row.configure"
-msgstr "Configure %(plugin)s on %(service)s"
+msgstr "在 %(service)s 上設定 %(plugin)s"
 
 msgid "plugin_usage.row.configure_global"
-msgstr "Configure the global settings of %(plugin)s"
+msgstr "設定 %(plugin)s 的全域設定"
 
 msgid "plugin_usage.row.configure_global_tip"
-msgstr "Global settings"
+msgstr "全域設定"
 
 msgid "plugin_usage.row.configure_tip"
-msgstr "Configure on this service"
+msgstr "在此服務上設定"
 
 msgid "plugin_usage.row.no_template"
-msgstr "No template"
+msgstr "沒有範本"
 
 msgid "plugin_usage.row.view_services"
-msgstr "View the services that use %(plugin)s"
+msgstr "檢視使用 %(plugin)s 的服務"
 
 msgid "plugin_usage.row.view_services_tip"
-msgstr "Services"
+msgstr "服務"
 
 msgid "plugin_usage.search.plugins"
-msgstr "Search plugins…"
+msgstr "搜尋外掛程式…"
 
 msgid "plugin_usage.search.plugins_label"
-msgstr "Search plugins"
+msgstr "搜尋外掛程式"
 
 msgid "plugin_usage.search.services"
-msgstr "Search services…"
+msgstr "搜尋服務…"
 
 msgid "plugin_usage.search.services_label"
-msgstr "Search services"
+msgstr "搜尋服務"
 
 msgid "plugin_usage.state.disabled_globally"
-msgstr "Disabled globally"
+msgstr "全域停用"
 
 msgid "plugin_usage.state.enabled_globally"
-msgstr "Enabled globally"
+msgstr "全域啟用"
 
 msgid "plugin_usage.stats.disabled"
-msgstr "Disabled globally"
+msgstr "全域停用"
 
 msgid "plugin_usage.stats.disabled_cap"
-msgstr "Can still be on for a service"
+msgstr "仍可為個別服務啟用"
 
 msgid "plugin_usage.stats.disabled_services"
-msgstr "Disabled"
+msgstr "停用"
 
 msgid "plugin_usage.stats.disabled_services_cap"
-msgstr "Not running %(plugin)s"
+msgstr "未執行 %(plugin)s"
 
 msgid "plugin_usage.stats.enabled"
-msgstr "Enabled globally"
+msgstr "全域啟用"
 
 msgid "plugin_usage.stats.enabled_cap"
-msgstr "Including always-on plugins"
+msgstr "包含永遠啟用的外掛程式"
 
 msgid "plugin_usage.stats.overridden"
-msgstr "Overridden"
+msgstr "已覆寫"
 
 msgid "plugin_usage.stats.overridden_cap"
-msgstr "Saved their own values"
+msgstr "已儲存自己的值"
 
 msgid "plugin_usage.stats.own"
-msgstr "Own on/off"
+msgstr "自有開關"
 
 msgid "plugin_usage.stats.own_cap"
-msgstr "Ignore the global on/off"
+msgstr "忽略全域開關"
 
 msgid "plugin_usage.stats.plugins"
-msgstr "Plugins"
+msgstr "外掛程式"
 
 msgid "plugin_usage.stats.plugins_cap"
-msgstr "Installed on this instance"
+msgstr "已安裝於此執行個體"
 
 msgid "plugin_usage.stats.quick"
-msgstr "Quick filters"
+msgstr "快速篩選"
 
 msgid "plugin_usage.stats.services"
-msgstr "Services"
+msgstr "服務"
 
 msgid "plugin_usage.stats.services_cap"
-msgstr "Counted in the active, overridden and inherit columns"
+msgstr "計入「啟用」「覆寫」「繼承」欄"
 
 msgid "plugin_usage.stats.totals"
-msgstr "Totals"
+msgstr "總計"
 
 msgid "plugin_usage.table.caption"
-msgstr "Services using %(plugin)s"
+msgstr "使用 %(plugin)s 的服務"
 
 msgid "plugin_usage.table.subtitle"
-msgstr "How each service uses %(plugin)s"
+msgstr "各服務如何使用 %(plugin)s"
 
 msgid "plugin_usage.table.title"
-msgstr "Services"
+msgstr "服務"
 
 msgid "plugin_usage.table.total"
-msgstr "%(count)s services"
+msgstr "%(count)s 個服務"
 
 msgid "plugin_usage.table.total_tip"
-msgstr "%(active)s of %(total)s services run %(plugin)s"
+msgstr "%(total)s 個服務中有 %(active)s 個執行 %(plugin)s"
 
 msgid "plugin_usage.tabs.global"
-msgstr "Global"
+msgstr "全域"
 
 msgid "plugin_usage.tabs.label"
-msgstr "Usage view"
+msgstr "使用情況檢視"
 
 msgid "plugin_usage.tabs.services"
-msgstr "Services"
+msgstr "服務"
 
 msgid "plugins.card.configure"
 msgstr "設定 %(name)s"
@@ -6941,28 +6956,28 @@ msgid "plugins.tier.core"
 msgstr "CORE 外掛程式"
 
 msgid "plugins.tier.external"
-msgstr "External plugin"
+msgstr "外部外掛程式"
 
 msgid "plugins.tier.pro"
 msgstr "PRO 外掛程式"
 
 msgid "plugins.upload.browse_marketplace"
-msgstr "Browse marketplace"
+msgstr "瀏覽市集"
 
 msgid "plugins.upload.from_file"
-msgstr "From a file"
+msgstr "從檔案"
 
 msgid "plugins.upload.from_url"
-msgstr "From a URL"
+msgstr "從 URL"
 
 msgid "plugins.upload.menu"
-msgstr "Upload"
+msgstr "上傳"
 
 msgid "plugins.upload.menu_label"
-msgstr "Upload plugins"
+msgstr "上傳外掛程式"
 
 msgid "plugins.upload.url_unavailable"
-msgstr "Not available yet: installing from a URL needs a server-side download with safety checks."
+msgstr "目前無法使用：從 URL 安裝需要具備安全檢查的伺服端下載。"
 
 msgid "pro.alert.overlapped_1"
 msgstr "您的啟用服務數量超出授權允許的範圍！"
@@ -7130,7 +7145,7 @@ msgid "profile.card.title.coming_soon"
 msgstr "即將推出"
 
 msgid "profile.card.title.danger_zone"
-msgstr "Danger zone"
+msgstr "危險區域"
 
 msgid "profile.card.title.edit_profile"
 msgstr "編輯個人資料"
@@ -7139,7 +7154,7 @@ msgid "profile.card.title.passkeys"
 msgstr "密碼金鑰"
 
 msgid "profile.card.title.preferences"
-msgstr "Preferences"
+msgstr "偏好設定"
 
 msgid "profile.card.title.refresh_recovery_codes"
 msgstr "重新整理恢復碼"
@@ -7148,13 +7163,13 @@ msgid "profile.card.title.sessions"
 msgstr "工作階段"
 
 msgid "profile.danger.delete"
-msgstr "Delete account"
+msgstr "刪除帳戶"
 
 msgid "profile.danger.owner_reason"
-msgstr "The owner account cannot be deleted: it carries the super-admin role. Transfer ownership first."
+msgstr "擁有者帳戶具有超級管理員角色，無法刪除。請先轉移擁有權。"
 
 msgid "profile.danger.unavailable_reason"
-msgstr "Deleting your own account is not available yet. Ask an owner to remove it."
+msgstr "目前尚無法刪除自己的帳戶。請洽擁有者協助移除。"
 
 msgid "profile.flash.couldn_t_delete_passkey"
 msgstr "無法刪除密碼金鑰：%(message)s"
@@ -7175,7 +7190,7 @@ msgid "profile.flash.couldn_t_revoke_other_sessions"
 msgstr "無法撤銷其他工作階段：%(err)s"
 
 msgid "profile.flash.couldn_t_revoke_session"
-msgstr "Couldn't revoke the session: %(err)s"
+msgstr "無法撤銷工作階段：%(err)s"
 
 msgid "profile.flash.couldn_t_update_user"
 msgstr "無法更新%(value)s使用者：%(message)s"
@@ -7190,7 +7205,7 @@ msgid "profile.flash.email_too_long_must_less_than"
 msgstr "電子郵件過長。必須少於 256 個字元。"
 
 msgid "profile.flash.email_updated"
-msgstr "Your email address has been saved."
+msgstr "您的電子郵件地址已儲存。"
 
 msgid "profile.flash.missing_current_password_parameter_profile_edit"
 msgstr "/profile/edit 上缺少 current password 參數。"
@@ -7214,7 +7229,7 @@ msgid "profile.flash.missing_new_password_confirm_parameter_profile"
 msgstr "/profile/edit 上缺少 new password confirm 參數。"
 
 msgid "profile.flash.missing_parameters_profile_revoke_session"
-msgstr "Missing parameters on /profile/revoke-session."
+msgstr "/profile/revoke-session 缺少參數。"
 
 msgid "profile.flash.missing_parameters_profile_webauthn_delete"
 msgstr "/profile/webauthn/delete 上缺少參數。"
@@ -7265,10 +7280,10 @@ msgid "profile.flash.recovery_codes_have_successfully_refreshed_old"
 msgstr "復原碼已成功重新整理。舊的復原碼不再有效。"
 
 msgid "profile.flash.session_has_successfully_revoked"
-msgstr "The session has been successfully revoked."
+msgstr "工作階段已成功撤銷。"
 
 msgid "profile.flash.session_not_found"
-msgstr "That session does not exist or is the one you are using."
+msgstr "該工作階段不存在，或是您目前使用的工作階段。"
 
 msgid "profile.flash.theme_invalid"
 msgstr "佈景主題無效。"
@@ -7298,13 +7313,13 @@ msgid "profile.help.photo_extensions"
 msgstr "允許的格式：JPG、GIF 或 PNG。最大大小：800KB。"
 
 msgid "profile.modal.body.revoke_session_confirm"
-msgstr "This device is signed out right away and unsaved changes on it are lost. Enter your password to confirm."
+msgstr "此裝置會立即登出，裝置上未儲存的變更將會遺失。請輸入密碼以確認。"
 
 msgid "profile.modal.body.wipe_sessions_confirm"
 msgstr "這會立即登出您帳戶上所有其他目前使用中的工作階段。請輸入您的密碼以確認。"
 
 msgid "profile.modal.title.revoke_session"
-msgstr "Revoke session?"
+msgstr "撤銷工作階段？"
 
 msgid "profile.modal.title.wipe_sessions"
 msgstr "清除其他會話？"
@@ -7328,64 +7343,64 @@ msgid "profile.passkey.unsupported"
 msgstr "此瀏覽器不支援密碼金鑰。"
 
 msgid "profile.password.strength_line_fair"
-msgstr "Strength: Fair"
+msgstr "強度：普通"
 
 msgid "profile.password.strength_line_good"
-msgstr "Strength: Good"
+msgstr "強度：良好"
 
 msgid "profile.password.strength_line_strong"
-msgstr "Strength: Strong"
+msgstr "強度：強"
 
 msgid "profile.password.strength_line_too_short"
-msgstr "Strength: Too short"
+msgstr "強度：太短"
 
 msgid "profile.password.strength_line_weak"
-msgstr "Strength: Weak"
+msgstr "強度：弱"
 
 msgid "profile.pref.auto"
-msgstr "Auto"
+msgstr "自動"
 
 msgid "profile.pref.countries"
-msgstr "Countries"
+msgstr "國家/地區"
 
 msgid "profile.pref.countries_code"
-msgstr "Code"
+msgstr "代碼"
 
 msgid "profile.pref.countries_flag"
-msgstr "Flag"
+msgstr "旗幟"
 
 msgid "profile.pref.countries_help"
-msgstr "How a country shows in tables, maps and lists, for example:"
+msgstr "國家/地區在表格、地圖與清單中的顯示方式，例如："
 
 msgid "profile.pref.editor"
-msgstr "Code editors and logs"
+msgstr "程式碼編輯器與日誌"
 
 msgid "profile.pref.editor_help"
-msgstr "Custom configs, raw configuration, other editors and log viewers. Auto follows the theme."
+msgstr "適用於自訂設定、原始設定、其他編輯器與日誌檢視器。「自動」會跟隨主題。"
 
 msgid "profile.pref.language"
-msgstr "Language"
+msgstr "語言"
 
 msgid "profile.pref.language_help"
-msgstr "Language of the interface."
+msgstr "介面語言。"
 
 msgid "profile.pref.not_saved"
-msgstr "This could not be saved."
+msgstr "無法儲存。"
 
 msgid "profile.pref.saved"
-msgstr "Preference saved."
+msgstr "偏好設定已儲存。"
 
 msgid "profile.pref.theme"
-msgstr "Theme"
+msgstr "主題"
 
 msgid "profile.pref.theme_help"
-msgstr "Light, dark, or as the system is set."
+msgstr "淺色、深色，或跟隨系統設定。"
 
 msgid "profile.recovery.hidden_code"
-msgstr "Recovery code, hidden"
+msgstr "恢復碼（已隱藏）"
 
 msgid "profile.session.actions"
-msgstr "Actions"
+msgstr "操作"
 
 msgid "profile.session.browser"
 msgstr "瀏覽器"
@@ -7415,10 +7430,10 @@ msgid "profile.session.recent_title"
 msgstr "最近的工作階段"
 
 msgid "profile.session.revoke"
-msgstr "Revoke"
+msgstr "撤銷"
 
 msgid "profile.session.revoke_button"
-msgstr "Revoke session"
+msgstr "撤銷工作階段"
 
 msgid "profile.session.title"
 msgstr "工作階段"
@@ -7433,7 +7448,7 @@ msgid "profile.tab.profile"
 msgstr "個人資料"
 
 msgid "profile.tab.section"
-msgstr "Section"
+msgstr "區段"
 
 msgid "profile.tab.security"
 msgstr "安全性"
@@ -7445,16 +7460,16 @@ msgid "profile.title"
 msgstr "您的個人資料"
 
 msgid "range_picker.1h"
-msgstr "1 h"
+msgstr "1 小時"
 
 msgid "range_picker.24h"
-msgstr "24 h"
+msgstr "24 小時"
 
 msgid "range_picker.30d"
-msgstr "30 d"
+msgstr "30 天"
 
 msgid "range_picker.7d"
-msgstr "7 d"
+msgstr "7 天"
 
 msgid "range_picker.aria_label"
 msgstr "時間範圍"
@@ -7463,19 +7478,19 @@ msgid "range_picker.custom"
 msgstr "自訂"
 
 msgid "raw.invalid_lines.duplicate"
-msgstr "Line %(line)s: %(key)s is already set on line %(first)s"
+msgstr "第 %(line)s 行：%(key)s 已在第 %(first)s 行設定"
 
 msgid "raw.invalid_lines.more"
-msgstr "...and %(count)s more"
+msgstr "...還有 %(count)s 項"
 
 msgid "raw.invalid_lines.not_pair"
-msgstr "Line %(line)s: not in KEY=value form"
+msgstr "第 %(line)s 行：不是 KEY=value 格式"
 
 msgid "raw.invalid_lines.title"
-msgstr "Nothing was saved. Fix these lines first:"
+msgstr "未儲存任何內容。請先修正下列行："
 
 msgid "raw.invalid_lines.unknown_setting"
-msgstr "Line %(line)s: %(key)s is not a known setting"
+msgstr "第 %(line)s 行：%(key)s 不是已知的設定"
 
 msgid "raw_drafts.cannot_be_draft"
 msgstr "設定 %(setting)s 無法設為草稿。"
@@ -7514,31 +7529,31 @@ msgid "raw_page.hit_count"
 msgstr "%(current)s / %(total)s"
 
 msgid "raw_page.hit_none"
-msgstr "No match"
+msgstr "沒有相符項目"
 
 msgid "raw_page.problem_duplicate"
-msgstr "%(key)s is already set on line %(first)s"
+msgstr "%(key)s 已在第 %(first)s 行設定"
 
 msgid "raw_page.problem_line"
-msgstr "Line %(line)s"
+msgstr "第 %(line)s 行"
 
 msgid "raw_page.problem_more"
-msgstr "...and %(count)s more"
+msgstr "...另有 %(count)s 項"
 
 msgid "raw_page.problem_not_pair"
-msgstr "Missing = between the key and the value"
+msgstr "鍵與值之間缺少 ="
 
 msgid "raw_page.problem_unknown"
-msgstr "Unknown setting %(key)s"
+msgstr "未知的設定 %(key)s"
 
 msgid "raw_page.problems"
-msgstr "%(count)s problems to fix before saving."
+msgstr "儲存前需修正 %(count)s 個問題。"
 
 msgid "raw_page.problems_one"
-msgstr "%(count)s problem to fix before saving."
+msgstr "儲存前需修正 %(count)s 個問題。"
 
 msgid "raw_page.save_blocked"
-msgstr "Fix the problems first"
+msgstr "請先修正問題"
 
 msgid "raw_page.search"
 msgstr "搜尋…"
@@ -7556,28 +7571,28 @@ msgid "raw_page.tile_modified"
 msgstr "已修改"
 
 msgid "raw_page.tile_modified_cap"
-msgstr "Differ from the default"
+msgstr "與預設值不同"
 
 msgid "raw_page.tile_plugins"
 msgstr "外掛程式"
 
 msgid "raw_page.tile_plugins_cap"
-msgstr "With at least one setting"
+msgstr "至少有一項設定"
 
 msgid "raw_page.tile_problems"
 msgstr "問題"
 
 msgid "raw_page.tile_problems_cap_bad"
-msgstr "Fix them before saving"
+msgstr "儲存前請先修正"
 
 msgid "raw_page.tile_problems_cap_ok"
-msgstr "Ready to save"
+msgstr "可以儲存"
 
 msgid "raw_page.tile_settings"
 msgstr "設定"
 
 msgid "raw_page.tile_settings_cap"
-msgstr "Available in this editor"
+msgstr "可在此編輯器中使用"
 
 msgid "raw_page.tiles_label"
 msgstr "原始設定摘要"
@@ -7660,7 +7675,7 @@ msgid "redirects.err.invalid_to_url"
 msgstr "目標必須是完整的 http:// 或 https:// URL。"
 
 msgid "redirects.filter_attached"
-msgstr "Attached to a service"
+msgstr "已連結至服務"
 
 msgid "redirects.flash.at_least_one_service_required"
 msgstr "至少需要一項服務"
@@ -7827,7 +7842,7 @@ msgid "reports.bad_behavior_url"
 msgstr "URL"
 
 msgid "reports.card.attack_families.sub"
-msgstr "Share of top rule fires"
+msgstr "主要規則觸發占比"
 
 msgid "reports.card.attack_families.title"
 msgstr "攻擊類型"
@@ -7836,13 +7851,13 @@ msgid "reports.card.recent.title"
 msgstr "最近事件"
 
 msgid "reports.card.rules_share.sub"
-msgstr "Share of ModSecurity rule fires"
+msgstr "ModSecurity 規則觸發占比"
 
 msgid "reports.card.rules_share.title"
-msgstr "Rules share"
+msgstr "規則占比"
 
 msgid "reports.card.top_asn.sub"
-msgstr "Share of blocked requests"
+msgstr "已封鎖請求占比"
 
 msgid "reports.card.top_asn.title"
 msgstr "主要攻擊來源 ASN"
@@ -7854,13 +7869,13 @@ msgid "reports.card.top_rules.title"
 msgstr "觸發次數最多的 ModSecurity 規則"
 
 msgid "reports.chart.incidents.sub"
-msgstr "Blocked requests per hour"
+msgstr "每小時已封鎖的請求"
 
 msgid "reports.chart.timeseries.series"
 msgstr "已封鎖"
 
 msgid "reports.chart.timeseries.title"
-msgstr "Incidents over time"
+msgstr "事件隨時間變化"
 
 msgid "reports.crowdsec.source_appsec"
 msgstr "AppSec 檢查"
@@ -7875,55 +7890,55 @@ msgid "reports.crowdsec.technical_details"
 msgstr "技術詳情"
 
 msgid "reports.empty.asns"
-msgstr "No offender ASN in this period"
+msgstr "此期間沒有攻擊來源 ASN"
 
 msgid "reports.empty.chart"
-msgstr "Nothing blocked in this period"
+msgstr "此期間沒有被封鎖的項目"
 
 msgid "reports.empty.families"
-msgstr "No known attack family in this period"
+msgstr "此期間沒有已知的攻擊類型"
 
 msgid "reports.empty.incidents"
-msgstr "No incident in this period"
+msgstr "此期間沒有事件"
 
 msgid "reports.empty.rules"
-msgstr "No rule fired in this period"
+msgstr "此期間沒有觸發任何規則"
 
 msgid "reports.family.anomaly"
-msgstr "Anomaly score"
+msgstr "異常分數"
 
 msgid "reports.family.generic"
-msgstr "Generic application attack"
+msgstr "一般應用程式攻擊"
 
 msgid "reports.family.java"
-msgstr "Java attack"
+msgstr "Java 攻擊"
 
 msgid "reports.family.leakage"
-msgstr "Data leakage"
+msgstr "資料外洩"
 
 msgid "reports.family.lfi"
-msgstr "Path traversal / LFI"
+msgstr "路徑遍歷 / LFI"
 
 msgid "reports.family.method"
-msgstr "Method enforcement"
+msgstr "方法強制限制"
 
 msgid "reports.family.php"
-msgstr "PHP injection"
+msgstr "PHP 注入"
 
 msgid "reports.family.protocol"
-msgstr "HTTP protocol violation"
+msgstr "HTTP 通訊協定違規"
 
 msgid "reports.family.rfi"
-msgstr "Remote file inclusion"
+msgstr "遠端檔案包含"
 
 msgid "reports.family.scanner"
-msgstr "Scanner detection"
+msgstr "掃描器偵測"
 
 msgid "reports.family.session"
-msgstr "Session fixation"
+msgstr "工作階段固定"
 
 msgid "reports.family.xss"
-msgstr "Cross-site scripting (XSS)"
+msgstr "跨站指令碼（XSS）"
 
 msgid "reports.live.off"
 msgstr "自動重新整理已暫停。"
@@ -7983,13 +7998,13 @@ msgid "reports.table.blocks"
 msgstr "封鎖次數"
 
 msgid "reports.table.category"
-msgstr "Category"
+msgstr "類別"
 
 msgid "reports.table.country"
 msgstr "國家/地區"
 
 msgid "reports.table.family"
-msgstr "Family"
+msgstr "類型"
 
 msgid "reports.table.fires"
 msgstr "觸發次數"
@@ -7998,13 +8013,13 @@ msgid "reports.table.ip"
 msgstr "IP"
 
 msgid "reports.table.last_seen"
-msgstr "Last seen"
+msgstr "最後出現"
 
 msgid "reports.table.rule"
 msgstr "規則"
 
 msgid "reports.table.top_reason"
-msgstr "Top reason"
+msgstr "主要原因"
 
 msgid "reports.table.top_rule"
 msgstr "最常觸發的規則"
@@ -8079,19 +8094,19 @@ msgid "resource_groups.add_entry"
 msgstr "新增"
 
 msgid "resource_groups.add_kind"
-msgstr "Add kind"
+msgstr "新增類型"
 
 msgid "resource_groups.add_to_setting"
 msgstr "新增資源群組…"
 
 msgid "resource_groups.add_value"
-msgstr "Add value"
+msgstr "新增值"
 
 msgid "resource_groups.add_values"
 msgstr "新增值"
 
 msgid "resource_groups.add_values_placeholder"
-msgstr "Add values, comma-separated, then Enter"
+msgstr "以逗號分隔新增多個值，然後按 Enter"
 
 msgid "resource_groups.alias"
 msgstr "別名"
@@ -8217,28 +8232,28 @@ msgid "resource_groups.import_file"
 msgstr "TXT/CSV"
 
 msgid "resource_groups.import_file_help"
-msgstr "Import values from a .txt or .csv file"
+msgstr "從 .txt 或 .csv 檔案匯入值"
 
 msgid "resource_groups.import_size"
 msgstr "TXT/CSV 匯入限制為 256 KiB。"
 
 msgid "resource_groups.invalid_values_asn"
-msgstr "Not a valid ASN value, not added: %(values)s"
+msgstr "不是有效的 ASN 值，未加入：%(values)s"
 
 msgid "resource_groups.invalid_values_country"
-msgstr "Not a valid country value, not added: %(values)s"
+msgstr "不是有效的國家/地區值，未加入：%(values)s"
 
 msgid "resource_groups.invalid_values_ip"
-msgstr "Not a valid IP value, not added: %(values)s"
+msgstr "不是有效的 IP 值，未加入：%(values)s"
 
 msgid "resource_groups.invalid_values_rdns"
-msgstr "Not a valid reverse DNS value, not added: %(values)s"
+msgstr "不是有效的反向 DNS 值，未加入：%(values)s"
 
 msgid "resource_groups.invalid_values_uri"
-msgstr "Not a valid URI value, not added: %(values)s"
+msgstr "不是有效的 URI 值，未加入：%(values)s"
 
 msgid "resource_groups.invalid_values_user_agent"
-msgstr "Not a valid user agent value, not added: %(values)s"
+msgstr "不是有效的使用者代理值，未加入：%(values)s"
 
 msgid "resource_groups.kind"
 msgstr "種類"
@@ -8262,13 +8277,13 @@ msgid "resource_groups.kind_label.user_agent"
 msgstr "使用者代理"
 
 msgid "resource_groups.kind_used_by"
-msgstr "Used by %(plugins)s"
+msgstr "使用者：%(plugins)s"
 
 msgid "resource_groups.kinds"
 msgstr "種類"
 
 msgid "resource_groups.kinds_values"
-msgstr "Kinds & values"
+msgstr "類型與值"
 
 msgid "resource_groups.loading_references"
 msgstr "正在載入參考資料..."
@@ -8304,10 +8319,10 @@ msgid "resource_groups.no_entries_help"
 msgstr "個別新增項目或使用下方批次匯入功能。"
 
 msgid "resource_groups.no_kinds"
-msgstr "No kind yet"
+msgstr "尚無類型"
 
 msgid "resource_groups.no_kinds_help"
-msgstr "Add a kind to start filling values."
+msgstr "新增類型即可開始填入值。"
 
 msgid "resource_groups.no_references"
 msgstr "沒有參考資料"
@@ -8316,7 +8331,7 @@ msgid "resource_groups.no_value_match"
 msgstr "沒有符合此篩選條件的值。"
 
 msgid "resource_groups.no_values_error"
-msgstr "Add at least one value before saving the group."
+msgstr "儲存群組前請至少新增一個值。"
 
 msgid "resource_groups.origin"
 msgstr "來源"
@@ -8368,10 +8383,10 @@ msgid "resource_groups.references_error"
 msgstr "無法載入參考資料"
 
 msgid "resource_groups.remove_kind"
-msgstr "Remove this kind"
+msgstr "移除此類型"
 
 msgid "resource_groups.remove_value"
-msgstr "Remove %(value)s"
+msgstr "移除 %(value)s"
 
 msgid "resource_groups.save"
 msgstr "儲存群組"
@@ -8410,13 +8425,13 @@ msgid "resource_groups.values_title"
 msgstr "%(name)s 的值"
 
 msgid "resource_groups.view_details"
-msgstr "View details"
+msgstr "檢視詳細資料"
 
 msgid "resource_groups.view_values_of"
 msgstr "檢視 %(name)s 的值"
 
 msgid "resources.delete_attached_tip"
-msgstr "Attached to a service: detach it from every service before deleting it."
+msgstr "已連結至服務：刪除前請先從所有服務取消連結。"
 
 msgid "scope.all_services"
 msgstr "所有服務"
@@ -8614,481 +8629,481 @@ msgid "security_mode.detect"
 msgstr "偵測"
 
 msgid "service.config.attach.col.details"
-msgstr "Details"
+msgstr "詳細資料"
 
 msgid "service.config.attach.col.expires"
-msgstr "Expires"
+msgstr "到期時間"
 
 msgid "service.config.attach.col.from"
-msgstr "From"
+msgstr "來源"
 
 msgid "service.config.attach.col.plugin"
-msgstr "Plugin"
+msgstr "外掛程式"
 
 msgid "service.config.attach.col.resource"
-msgstr "Resource"
+msgstr "資源"
 
 msgid "service.config.attach.col.rules"
-msgstr "Rules"
+msgstr "規則"
 
 msgid "service.config.attach.col.servers"
-msgstr "Servers"
+msgstr "伺服器"
 
 msgid "service.config.attach.col.source"
-msgstr "Source"
+msgstr "來源"
 
 msgid "service.config.attach.col.to"
-msgstr "To"
+msgstr "目標"
 
 msgid "service.config.attach.empty.all"
-msgstr "Attach an upstream, a certificate or a workflow, or enable a plugin on this service."
+msgstr "連結上游、憑證或工作流程，或在此服務上啟用外掛程式。"
 
 msgid "service.config.attach.empty.certificate"
-msgstr "No certificate from the inventory is attached to this service."
+msgstr "此服務未附加清冊中的任何憑證。"
 
 msgid "service.config.attach.empty.plugin"
-msgstr "No plugin is enabled on this service."
+msgstr "此服務上沒有已啟用的外掛程式。"
 
 msgid "service.config.attach.empty.redirect"
-msgstr "No path of this service redirects elsewhere."
+msgstr "此服務沒有任何路徑會重新導向到其他位置。"
 
 msgid "service.config.attach.empty.upstream"
-msgstr "Requests are served from the local files of the service."
+msgstr "請求由服務的本機檔案提供。"
 
 msgid "service.config.attach.empty.workflow"
-msgstr "No workflow evaluates the requests of this service."
+msgstr "沒有工作流程會評估此服務的請求。"
 
 msgid "service.config.attach.expires_on"
-msgstr "expires %(date)s"
+msgstr "%(date)s 到期"
 
 msgid "service.config.attach.intro"
-msgstr "Changes here apply to %(service)s right away; each resource is edited on its own page."
+msgstr "在此所做的變更會立即套用至 %(service)s；各項資源須在其專屬頁面上編輯。"
 
 msgid "service.config.attach.kind.certificate"
-msgstr "Certificate"
+msgstr "憑證"
 
 msgid "service.config.attach.kind.plugin"
-msgstr "Plugin"
+msgstr "外掛程式"
 
 msgid "service.config.attach.kind.redirect"
-msgstr "Redirect"
+msgstr "重導向"
 
 msgid "service.config.attach.kind.upstream"
-msgstr "Upstream"
+msgstr "上游"
 
 msgid "service.config.attach.kind.workflow"
-msgstr "Workflow"
+msgstr "工作流程"
 
 msgid "service.config.attach.plugin_detach"
-msgstr "Detach %(name)s: disable it on this service"
+msgstr "取消連結 %(name)s：在此服務上停用它"
 
 msgid "service.config.attach.plugin_enabled"
-msgstr "Enabled"
+msgstr "已啟用"
 
 msgid "service.config.attach.plugin_settings"
-msgstr "Settings of %(name)s"
+msgstr "%(name)s 的設定"
 
 msgid "service.config.attach.plugin_unavailable"
-msgstr "The plugin list could not be read from this page."
+msgstr "無法從此頁面讀取外掛程式清單。"
 
 msgid "service.config.attach.rd.all_codes"
-msgstr "All status codes"
+msgstr "所有狀態碼"
 
 msgid "service.config.attach.rd.detach_selected"
-msgstr "Detach selected (%(count)s)"
+msgstr "取消連結所選項目（%(count)s）"
 
 msgid "service.config.attach.rd.next"
-msgstr "Next page"
+msgstr "下一頁"
 
 msgid "service.config.attach.rd.no_match"
-msgstr "No redirect matches"
+msgstr "沒有符合的重導向"
 
 msgid "service.config.attach.rd.no_match_hint"
-msgstr "Change the search or the filter."
+msgstr "請變更搜尋或篩選條件。"
 
 msgid "service.config.attach.rd.page"
-msgstr "Page %(page)s of %(pages)s"
+msgstr "第 %(page)s 頁，共 %(pages)s 頁"
 
 msgid "service.config.attach.rd.previous"
-msgstr "Previous page"
+msgstr "上一頁"
 
 msgid "service.config.attach.rd.search"
-msgstr "Search redirects…"
+msgstr "搜尋重導向…"
 
 msgid "service.config.attach.rd.select_all"
-msgstr "Select all redirects"
+msgstr "選取所有重導向"
 
 msgid "service.config.attach.rd.select_one"
-msgstr "Select %(name)s"
+msgstr "選取 %(name)s"
 
 msgid "service.config.attach.rules_count"
-msgstr "%(count)s rules"
+msgstr "%(count)s 條規則"
 
 msgid "service.config.attach.sub.all"
-msgstr "Everything this service uses"
+msgstr "此服務使用的所有項目"
 
 msgid "service.config.attach.sub.certificate"
-msgstr "The certificate served for this service"
+msgstr "此服務所使用的憑證"
 
 msgid "service.config.attach.sub.plugin"
-msgstr "Enabled on this service"
+msgstr "已在此服務上啟用"
 
 msgid "service.config.attach.sub.redirect"
-msgstr "Several redirects"
+msgstr "可有多個重導向"
 
 msgid "service.config.attach.sub.upstream"
-msgstr "One per path"
+msgstr "每個路徑一個"
 
 msgid "service.config.attach.sub.workflow"
-msgstr "Several, in evaluation order"
+msgstr "可有多個，依評估順序"
 
 msgid "service.config.confirm_draft"
-msgstr "Move %(service)s to draft? A draft receives no traffic until it is put online again."
+msgstr "要將 %(service)s 移至草稿嗎？草稿在重新上線之前不會接收任何流量。"
 
 msgid "service.config.confirm_online"
-msgstr "Put %(service)s online? It starts answering requests once the configuration is applied."
+msgstr "要讓 %(service)s 上線嗎？設定套用後，它就會開始回應請求。"
 
 msgid "service.config.drawer.alone"
-msgstr "The only layer: nothing overrides it."
+msgstr "唯一的圖層：沒有任何項目會覆寫它。"
 
 msgid "service.config.drawer.applied"
-msgstr "Applied"
+msgstr "已套用"
 
 msgid "service.config.drawer.applied_after"
-msgstr "After %(name)s"
+msgstr "在 %(name)s 之後"
 
 msgid "service.config.drawer.applied_first"
-msgstr "First, right after the plugin defaults"
+msgstr "最先套用，緊接在外掛程式預設值之後"
 
 msgid "service.config.drawer.close"
-msgstr "Close the details"
+msgstr "關閉詳細資料"
 
 msgid "service.config.drawer.col_layer"
-msgstr "Layer"
+msgstr "圖層"
 
 msgid "service.config.drawer.col_shared"
-msgstr "Shared"
+msgstr "共用"
 
 msgid "service.config.drawer.col_wins"
-msgstr "Wins"
+msgstr "生效"
 
 msgid "service.config.drawer.details"
-msgstr "Show the details of %(name)s"
+msgstr "顯示 %(name)s 的詳細資料"
 
 msgid "service.config.drawer.overridden"
-msgstr "Overridden"
+msgstr "已覆寫"
 
 msgid "service.config.drawer.overridden_by"
-msgstr "Some settings are set again by %(names)s"
+msgstr "部分設定會被 %(names)s 再次設定"
 
 msgid "service.config.drawer.overridden_none"
-msgstr "Nothing: no later layer sets the same settings"
+msgstr "無：之後的圖層沒有設定相同的項目"
 
 msgid "service.config.drawer.position"
-msgstr "Position"
+msgstr "位置"
 
 msgid "service.config.drawer.position_value"
-msgstr "%(position)s of %(total)s"
+msgstr "第 %(position)s 個，共 %(total)s 個"
 
 msgid "service.config.drawer.region"
-msgstr "Details of the template layer"
+msgstr "範本圖層的詳細資料"
 
 msgid "service.config.drawer.settings"
-msgstr "Settings"
+msgstr "設定"
 
 msgid "service.config.drawer.shared"
-msgstr "Shared settings"
+msgstr "共用設定"
 
 msgid "service.config.drawer.this_layer"
-msgstr "This layer"
+msgstr "此圖層"
 
 msgid "service.config.drawer.wins"
-msgstr "Wins over"
+msgstr "優先於"
 
 msgid "service.config.drawer.wins_none"
-msgstr "Shares no setting with an earlier layer"
+msgstr "與先前的圖層沒有共用的設定"
 
 msgid "service.config.drawer.wins_over"
-msgstr "%(names)s, on the settings they share"
+msgstr "%(names)s，限於共用的設定"
 
 msgid "service.config.mode_about"
-msgstr "About service modes"
+msgstr "關於服務模式"
 
 msgid "service.config.mode_desc_compose"
-msgstr "Turn plugins on or off for this service."
+msgstr "為此服務啟用或停用外掛程式。"
 
 msgid "service.config.mode_desc_easy"
-msgstr "Guided steps from the templates of this service. A value you change is saved as an override of this service."
+msgstr "依此服務範本提供的引導步驟。變更的值會儲存為此服務的覆寫值。"
 
 msgid "service.config.mode_desc_raw"
-msgstr "One KEY=value per line, applied to this service."
+msgstr "每行一個 KEY=value，套用至此服務。"
 
 msgid "service.config.mode_help"
-msgstr "A redirect-only service does nothing but redirect: no reverse proxy, no file serving, no custom NGINX snippet, no template and no attached upstream or workflow. The declaration is explicit and is never inferred from the redirect settings."
+msgstr "僅重新導向的服務只做重新導向：沒有反向代理、不提供檔案、沒有自訂 NGINX 程式碼片段、沒有範本，也沒有附加的上游或工作流程。此宣告必須明確指定，絕不會從重新導向設定推斷。"
 
 msgid "service.config.mode_why"
-msgstr "Why it cannot be declared now (%(count)s)"
+msgstr "目前無法宣告的原因 (%(count)s)"
 
 msgid "service.config.move_to_draft"
-msgstr "Move to draft"
+msgstr "移至草稿"
 
 msgid "service.config.order.add"
-msgstr "Add to the order"
+msgstr "加入順序"
 
 msgid "service.config.order.added"
-msgstr "Added to the default list"
+msgstr "已加入預設清單"
 
 msgid "service.config.order.custom"
-msgstr "Custom"
+msgstr "自訂"
 
 msgid "service.config.order.declared"
-msgstr "Default position"
+msgstr "預設位置"
 
 msgid "service.config.order.default"
-msgstr "Default"
+msgstr "預設"
 
 msgid "service.config.order.down"
-msgstr "Run later"
+msgstr "延後執行"
 
 msgid "service.config.order.end_sub"
-msgstr "The next phase runs, or the response goes to the client."
+msgstr "接著執行下一個階段，或將回應傳送給用戶端。"
 
 msgid "service.config.order.end_title"
-msgstr "Phase done"
+msgstr "階段完成"
 
 msgid "service.config.order.legend_order"
-msgstr "Top to bottom, for every request of this phase"
+msgstr "由上到下，適用於此階段的每個請求"
 
 msgid "service.config.order.legend_rest"
-msgstr "Plugins not in the setting run after, in their default order"
+msgstr "未列入設定的外掛程式會隨後依預設順序執行"
 
 msgid "service.config.order.legend_skipped"
-msgstr "Skipped: not running on this service"
+msgstr "已略過：未在此服務上執行"
 
 msgid "service.config.order.locked"
-msgstr "This order is set by another method than the web UI, so it is shown read-only here."
+msgstr "此順序是由 Web UI 以外的方式設定的，因此在此僅供唯讀顯示。"
 
 msgid "service.config.order.moved"
-msgstr "Default position %(position)s, moved here"
+msgstr "預設位置為 %(position)s，已移至此處"
 
 msgid "service.config.order.on_save"
-msgstr "is updated on save"
+msgstr "會在儲存時更新"
 
 msgid "service.config.order.phase.access"
-msgstr "Access"
+msgstr "存取"
 
 msgid "service.config.order.phase.headers"
-msgstr "Header"
+msgstr "標頭"
 
 msgid "service.config.order.phase.log"
-msgstr "Log"
+msgstr "記錄"
 
 msgid "service.config.order.phase.log_stream"
-msgstr "Log (stream)"
+msgstr "記錄（串流）"
 
 msgid "service.config.order.phase.preread"
-msgstr "Preread"
+msgstr "預讀取"
 
 msgid "service.config.order.phase.set"
-msgstr "Set"
+msgstr "設定"
 
 msgid "service.config.order.phase.ssl_certificate"
-msgstr "SSL certificate"
+msgstr "SSL 憑證"
 
 msgid "service.config.order.phase_label"
-msgstr "Phase"
+msgstr "階段"
 
 msgid "service.config.order.phase_sub.access"
-msgstr "Decides whether the request is allowed."
+msgstr "決定是否允許該請求。"
 
 msgid "service.config.order.phase_sub.headers"
-msgstr "Edits the response headers before they are sent."
+msgstr "在傳送回應標頭之前編輯標頭。"
 
 msgid "service.config.order.phase_sub.log"
-msgstr "Runs after the response is sent: counters, bans, reports."
+msgstr "在回應送出後執行：計數器、封鎖、報告。"
 
 msgid "service.config.order.phase_sub.log_stream"
-msgstr "Runs after the connection ends: counters, bans, reports."
+msgstr "在連線結束後執行：計數器、封鎖、報告。"
 
 msgid "service.config.order.phase_sub.preread"
-msgstr "Decides whether the connection is allowed, before it is proxied."
+msgstr "在代理連線之前決定是否允許該連線。"
 
 msgid "service.config.order.phase_sub.set"
-msgstr "Runs first on every request, before any access decision."
+msgstr "在每個請求上最先執行，早於任何存取決策。"
 
 msgid "service.config.order.phase_sub.ssl_certificate"
-msgstr "Picks the certificate during the TLS handshake. The first plugin that has one serves it."
+msgstr "在 TLS 交握期間選擇憑證。第一個擁有憑證的外掛程式會提供它。"
 
 msgid "service.config.order.remove"
-msgstr "Remove from the order"
+msgstr "從順序中移除"
 
 msgid "service.config.order.runs_after"
-msgstr "Runs after the listed plugins"
+msgstr "在列出的外掛程式之後執行"
 
 msgid "service.config.order.setting"
-msgstr "Setting"
+msgstr "設定"
 
 msgid "service.config.order.skipped"
-msgstr "Skipped"
+msgstr "已略過"
 
 msgid "service.config.order.skipped_tip"
-msgstr "Not running on this service, so this phase skips it."
+msgstr "未在此服務上執行，因此此階段會略過它。"
 
 msgid "service.config.order.start_title"
-msgstr "Every request to this service"
+msgstr "傳送到此服務的每個請求"
 
 msgid "service.config.order.sub"
-msgstr "Top to bottom. Listed plugins run first, then the others in their default order."
+msgstr "由上到下。列出的外掛程式先執行，其餘的依預設順序執行。"
 
 msgid "service.config.order.unavailable"
-msgstr "The execution order could not be read for this service."
+msgstr "無法讀取此服務的執行順序。"
 
 msgid "service.config.order.unordered"
-msgstr "Not in the setting: these run after, in their default order"
+msgstr "未列入設定：這些會隨後依預設順序執行"
 
 msgid "service.config.order.up"
-msgstr "Run earlier"
+msgstr "提前執行"
 
 msgid "service.config.order.use_default"
-msgstr "Use default order"
+msgstr "使用預設順序"
 
 msgid "service.config.put_online"
-msgstr "Put online"
+msgstr "上線"
 
 msgid "service.config.secmode.block_denies"
-msgstr "Flagged requests are denied, challenged or banned again, as the plugins are set."
+msgstr "依外掛程式的設定，被標記的請求會遭拒絕、挑戰或再次封鎖。"
 
 msgid "service.config.secmode.confirm_block"
-msgstr "Switch to Block"
+msgstr "切換為封鎖"
 
 msgid "service.config.secmode.confirm_detect"
-msgstr "Switch to Detect"
+msgstr "切換為偵測"
 
 msgid "service.config.secmode.detect_inspects"
-msgstr "The security plugins still evaluate every request."
+msgstr "安全外掛程式仍會評估每個請求。"
 
 msgid "service.config.secmode.detect_passes"
-msgstr "A request that would be blocked reaches the service instead, and is logged."
+msgstr "原本會被封鎖的請求改為送達服務，並會被記錄。"
 
 msgid "service.config.secmode.detect_warning"
-msgstr "Attacks are not stopped while the service stays in this mode."
+msgstr "服務處於此模式時，攻擊不會被阻擋。"
 
 msgid "service.config.secmode.lead_block"
-msgstr "%(service)s denies again the requests the security plugins flag."
+msgstr "%(service)s 會再次拒絕被安全外掛程式標記的請求。"
 
 msgid "service.config.secmode.lead_detect"
-msgstr "%(service)s keeps inspecting every request, but nothing is denied: the requests the security plugins flag are let through and logged."
+msgstr "%(service)s 仍會檢查每個請求，但不會拒絕任何請求：被安全外掛程式標記的請求會放行並記錄。"
 
 msgid "service.config.secmode.locked"
-msgstr "SECURITY_MODE is set by another method than the web UI, so it cannot be changed here."
+msgstr "SECURITY_MODE 是透過網頁介面以外的方式設定，因此無法在此變更。"
 
 msgid "service.config.secmode.note_block"
-msgstr "Sets SECURITY_MODE to block for this service only; other services keep their own mode. The page is saved with it, so any other unsaved change on it is saved too."
+msgstr "僅將此服務的 SECURITY_MODE 設為 block；其他服務維持各自的模式。頁面會一併儲存，因此頁面上其他未儲存的變更也會被儲存。"
 
 msgid "service.config.secmode.note_detect"
-msgstr "Sets SECURITY_MODE to detect for this service only; other services keep their own mode. The page is saved with it, so any other unsaved change on it is saved too."
+msgstr "僅將此服務的 SECURITY_MODE 設為 detect；其他服務維持各自的模式。頁面會一併儲存，因此頁面上其他未儲存的變更也會被儲存。"
 
 msgid "service.config.secmode.title_block"
-msgstr "Switch back to Block mode?"
+msgstr "切換回封鎖模式？"
 
 msgid "service.config.secmode.title_detect"
-msgstr "Switch to Detect mode?"
+msgstr "切換為偵測模式？"
 
 msgid "service.config.secmode.to_block"
-msgstr "Block mode"
+msgstr "封鎖模式"
 
 msgid "service.config.secmode.to_detect"
-msgstr "Detect mode"
+msgstr "偵測模式"
 
 msgid "service.config.servers.col_host"
-msgstr "Host"
+msgstr "主機"
 
 msgid "service.config.servers.col_role"
-msgstr "Role"
+msgstr "角色"
 
 msgid "service.config.servers.col_weight"
-msgstr "Weight"
+msgstr "權重"
 
 msgid "service.config.servers.none"
-msgstr "No server"
+msgstr "沒有伺服器"
 
 msgid "service.config.servers.role_active"
-msgstr "Active"
+msgstr "啟用中"
 
 msgid "service.config.servers.role_backup"
-msgstr "Backup"
+msgstr "備份"
 
 msgid "service.config.servers.role_down"
-msgstr "Down"
+msgstr "已停止"
 
 msgid "service.config.servers.title"
-msgstr "Servers of %(name)s"
+msgstr "%(name)s 的伺服器"
 
 msgid "service.config.tab.attachments"
-msgstr "Attachments"
+msgstr "已連結的資源"
 
 msgid "service.config.tab.order"
-msgstr "Execution order"
+msgstr "執行順序"
 
 msgid "service.config.tab.plugins"
-msgstr "Plugins"
+msgstr "外掛程式"
 
 msgid "service.config.tab.template"
-msgstr "Template"
+msgstr "範本"
 
 msgid "service.config.tabs_label"
-msgstr "Service configuration"
+msgstr "服務設定"
 
 msgid "service.config.template.add_layer"
-msgstr "Add a layer"
+msgstr "新增圖層"
 
 msgid "service.config.template.empty_locked"
-msgstr "This service uses the plugin defaults and its own values."
+msgstr "此服務使用外掛程式預設值及自身的值。"
 
 msgid "service.config.template.empty_text"
-msgstr "Add a layer to start from a template."
+msgstr "新增圖層即可從範本開始。"
 
 msgid "service.config.template.empty_title"
-msgstr "No template layer"
+msgstr "沒有範本圖層"
 
 msgid "service.config.template.end_sub"
-msgstr "Settings set on the service win over every layer."
+msgstr "在服務上設定的值優先於所有圖層。"
 
 msgid "service.config.template.end_title"
-msgstr "This service’s own values"
+msgstr "此服務自身的值"
 
 msgid "service.config.template.legend_order"
-msgstr "Top to bottom: each layer is applied after the one above"
+msgstr "由上到下：每個圖層都在上一個圖層之後套用"
 
 msgid "service.config.template.legend_override"
-msgstr "Overridden: a later layer sets some of the same settings"
+msgstr "已覆寫：後面的圖層設定了部分相同的設定"
 
 msgid "service.config.template.new"
-msgstr "New"
+msgstr "新增"
 
 msgid "service.config.template.overridden"
-msgstr "Overridden"
+msgstr "已覆寫"
 
 msgid "service.config.template.settings_count"
-msgstr "%(count)s settings"
+msgstr "%(count)s 項設定"
 
 msgid "service.config.template.start_sub"
-msgstr "Global settings and plugin defaults, before any layer."
+msgstr "在套用任何圖層之前的全域設定與外掛程式預設值。"
 
 msgid "service.config.template.start_title"
-msgstr "Plugin defaults"
+msgstr "外掛程式預設值"
 
 msgid "service.config.template.sub"
-msgstr "Applied on Save, in order: a later layer overrides an earlier one."
+msgstr "儲存時依序套用：後面的圖層會覆寫前面的圖層。"
 
 msgid "service.config.template.title"
-msgstr "Template layers"
+msgstr "範本圖層"
 
 msgid "service.config.template.wins"
-msgstr "Wins"
+msgstr "生效"
 
 msgid "service.config.unsaved"
-msgstr "Unsaved"
+msgstr "未儲存"
 
 msgid "service.default_server.certificate.action"
 msgstr "編輯憑證覆寫"
@@ -9109,112 +9124,112 @@ msgid "service.default_server.single_site"
 msgstr "當 MULTISITE 設為 yes 時,預設伺服器會變成可設定;在單站台模式下,它會保留內建行為,並回應與任何已設定服務都不相符的請求。"
 
 msgid "service.easy.changed_count"
-msgstr "%(count)s changed"
+msgstr "已變更 %(count)s 項"
 
 msgid "service.easy.configs_link"
-msgstr "Open the Configs page"
+msgstr "開啟設定頁面"
 
 msgid "service.easy.configs_note"
-msgstr "This step also carries custom configs, which Easy mode does not edit."
+msgstr "此步驟還包含簡易模式無法編輯的自訂設定。"
 
 msgid "service.easy.empty_value"
-msgstr "an empty value"
+msgstr "空值"
 
 msgid "service.easy.file_note"
-msgstr "This setting holds a whole file. Edit it in Compose or Raw."
+msgstr "此設定的值為整個檔案。請在「撰寫」或「原始」模式中編輯。"
 
 msgid "service.easy.free_step"
-msgstr "Not in a step"
+msgstr "不屬於任何步驟"
 
 msgid "service.easy.free_step_sub"
-msgstr "Settings %(template)s applies outside its steps."
+msgstr "%(template)s 在步驟之外套用的設定。"
 
 msgid "service.easy.invalid"
-msgstr "%(setting)s has a value the setting does not accept."
+msgstr "%(setting)s 的值不被此設定接受。"
 
 msgid "service.easy.own_title"
-msgstr "This service replaces the value the templates give (%(value)s)."
+msgstr "此服務取代了範本提供的值（%(value)s）。"
 
 msgid "service.easy.reset"
-msgstr "Reset to template"
+msgstr "重設為範本值"
 
 msgid "service.easy.reset_aria"
-msgstr "Reset %(setting)s to the template value"
+msgstr "將 %(setting)s 重設為範本值"
 
 msgid "service.easy.reset_done"
-msgstr "%(setting)s is back to the template value."
+msgstr "%(setting)s 已恢復為範本值。"
 
 msgid "service.easy.settings_one"
-msgstr "1 setting"
+msgstr "1 項設定"
 
 msgid "service.easy.settings_other"
-msgstr "%(count)s settings"
+msgstr "%(count)s 項設定"
 
 msgid "service.easy.step_announce"
-msgstr "Step %(current)s of %(total)s: %(title)s"
+msgstr "第 %(current)s 步，共 %(total)s 步：%(title)s"
 
 msgid "service.easy.step_of"
-msgstr "Step %(current)s of %(total)s"
+msgstr "第 %(current)s 步，共 %(total)s 步"
 
 msgid "service.easy.steps_label"
-msgstr "Easy mode steps"
+msgstr "簡易模式步驟"
 
 msgid "service.easy.tag_default"
-msgstr "Plugin default"
+msgstr "外掛程式預設值"
 
 msgid "service.easy.tag_later"
-msgstr "Overridden by %(template)s"
+msgstr "被 %(template)s 覆寫"
 
 msgid "service.easy.tag_own"
-msgstr "Overridden"
+msgstr "已覆寫"
 
 msgid "service.easy.tag_set"
-msgstr "Set by %(template)s"
+msgstr "由 %(template)s 設定"
 
 msgid "service.easy.tag_value_title"
-msgstr "The templates give %(value)s"
+msgstr "範本提供的值為 %(value)s"
 
 msgid "service.easy.tag_wins"
-msgstr "Overrides %(template)s"
+msgstr "覆寫 %(template)s"
 
 msgid "service.easy.tag_wins_many"
-msgstr "Overrides %(count)s templates"
+msgstr "覆寫 %(count)s 個範本"
 
 msgid "service.easy.template_hint"
-msgstr "%(count)s templates on this service, in the order they apply"
+msgstr "此服務有 %(count)s 個範本，依套用順序排列"
 
 msgid "service.easy.template_label"
-msgstr "Template"
+msgstr "範本"
 
 msgid "service.easy.unavailable_no_steps"
-msgstr "The templates of this service have no steps. Use Compose or Raw to change its settings."
+msgstr "此服務的範本沒有任何步驟。請使用「撰寫」或「原始」模式變更其設定。"
 
 msgid "service.easy.unavailable_no_template"
-msgstr "Easy mode builds on the steps of a template. This service has none: add one in the Template tab, or use Compose or Raw."
+msgstr "簡易模式以範本的步驟為基礎，而此服務沒有範本：請在「範本」分頁新增，或使用「撰寫」或「原始」模式。"
 
 msgid "service.mode.reason.attachment_other"
-msgstr "An attached resource of type “%(kind)s” is not allowed on a redirect-only service."
+msgstr "僅重新導向的服務不允許附加「%(kind)s」類型的資源。"
 
 msgid "service.mode.reason.attachment_upstream"
-msgstr "An attached upstream is not allowed on a redirect-only service."
+msgstr "僅重新導向的服務不允許附加上游。"
 
 msgid "service.mode.reason.attachment_workflow"
-msgstr "An attached workflow is not allowed on a redirect-only service."
+msgstr "僅重新導向的服務不允許附加工作流程。"
 
 msgid "service.mode.reason.custom_configs"
-msgstr "Custom configurations attached: %(count)s."
+msgstr "已附加的自訂設定：%(count)s 個。"
 
 msgid "service.mode.reason.default_not_allowed"
-msgstr "%(setting)s defaults to %(value)s, which a redirect-only service cannot use."
+msgstr "%(setting)s 的預設值為 %(value)s，僅重新導向的服務無法使用。"
 
 msgid "service.mode.reason.no_target"
-msgstr "No redirect target is set (REDIRECT_TO)."
+msgstr "未設定重新導向目標 (REDIRECT_TO)。"
 
 msgid "service.mode.reason.not_allowed"
-msgstr "%(setting)s cannot be set on a redirect-only service."
+msgstr "僅重新導向的服務無法設定 %(setting)s。"
 
 msgid "service.mode.reason.only_value"
-msgstr "%(setting)s is set to %(value)s; a redirect-only service needs %(allowed)s."
+msgstr "%(setting)s 設為 %(value)s；僅重新導向的服務需要 %(allowed)s。"
 
 msgid "service.mode.redirect_only"
 msgstr "僅重新導向"
@@ -9235,13 +9250,13 @@ msgid "service.resources.confirm_detach_certificate"
 msgstr "是否要將此憑證從 %(service)s 取消連結？"
 
 msgid "service.resources.confirm_detach_plugin"
-msgstr "Disable %(plugin)s on %(service)s? The page is saved with it, with any other unsaved change."
+msgstr "要在 %(service)s 上停用 %(plugin)s 嗎？頁面會連同其他未儲存的變更一併儲存。"
 
 msgid "service.resources.confirm_detach_redirect"
 msgstr "是否要將此重導向從 %(service)s 取消連結？"
 
 msgid "service.resources.confirm_detach_redirects"
-msgstr "Detach the selected redirects (%(count)s) from %(service)s?"
+msgstr "要將所選的重導向（%(count)s 個）從 %(service)s 取消連結嗎？"
 
 msgid "service.resources.confirm_detach_template"
 msgstr "是否要將此範本從 %(service)s 取消連結？"
@@ -9274,13 +9289,13 @@ msgid "service.resources.detach"
 msgstr "解除"
 
 msgid "service.resources.family.all"
-msgstr "All"
+msgstr "全部"
 
 msgid "service.resources.family.certificate"
 msgstr "憑證"
 
 msgid "service.resources.family.plugin"
-msgstr "Plugins"
+msgstr "外掛程式"
 
 msgid "service.resources.family.redirect"
 msgstr "重導向"
@@ -9433,7 +9448,7 @@ msgid "services.flash.do_not_have_permission_change_service"
 msgstr "您沒有變更服務模式的權限"
 
 msgid "services.flash.export_redacted_cannot_be_imported"
-msgstr "The export contains redacted settings and cannot be imported."
+msgstr "匯出內容包含已遮蔽的設定，無法匯入。"
 
 msgid "services.flash.failed_delete_drafted_autoconf_service"
 msgstr "刪除草稿 autoconf 服務 %(service_id)s 失敗：%(message)s"
@@ -9486,11 +9501,14 @@ msgstr "未上傳服務檔案。"
 msgid "services.flash.no_services_selected"
 msgstr "未選取任何服務。"
 
+msgid "services.flash.original_name_missing"
+msgstr "由於未提供原始名稱，服務未儲存。"
+
 msgid "services.flash.plugin_does_not_apply_default_server"
 msgstr "此外掛程式不適用於預設伺服器"
 
 msgid "services.flash.raw_repeated_settings"
-msgstr "Nothing was saved: these settings are set more than once with different values: %(settings)s. Keep one line for each."
+msgstr "未儲存任何內容：以下設定被以不同的值設定了多次：%(settings)s。請每項設定只保留一行。"
 
 msgid "services.flash.refusing_extract_archive_uncompressed_size_exceeds"
 msgstr "拒絕解壓縮封存檔：解壓縮後大小超過安全限制。"
@@ -9552,6 +9570,9 @@ msgstr "服務 %(service)s 現已宣告為「僅重新導向」。"
 msgid "services.flash.service_now_declared_standard"
 msgstr "服務 %(service)s 現已宣告為「標準」。"
 
+msgid "services.flash.service_prefix_conflict"
+msgstr "服務 ID %(name)s 與 %(other)s 共用同一個設定前綴"
+
 msgid "services.flash.service_will_not_deleted"
 msgstr "服務 %(non_deletable_service)s 不是 UI/API 服務，不會被刪除。"
 
@@ -9583,58 +9604,55 @@ msgid "services.flash.uploaded_file_not_valid_zip_archive"
 msgstr "上傳的檔案不是有效的 zip 封存檔。"
 
 msgid "services.link.open_certificate"
-msgstr "Open certificate · %(name)s"
+msgstr "開啟憑證 · %(name)s"
 
 msgid "services.link.open_upstream"
-msgstr "Open upstream · %(name)s"
+msgstr "開啟上游 · %(name)s"
 
 msgid "services.new.core_templates"
-msgstr "BunkerWeb templates"
-
-msgid "services.new.customize"
-msgstr "Customize the template now"
+msgstr "BunkerWeb 範本"
 
 msgid "services.new.customize_desc"
-msgstr "Opens the service configuration right after creation, to adjust its settings before it goes online."
+msgstr "建立後立即開啟服務設定，讓您在服務上線前調整各項設定。"
 
 msgid "services.new.draft_note"
-msgstr "The service is created as a draft: it receives no traffic until you put it online."
+msgstr "服務會以草稿建立：在您將其上線之前，不會接收任何流量。"
 
 msgid "services.new.error_empty"
-msgstr "Enter the domain the service answers to."
+msgstr "請輸入服務要回應的網域。"
 
 msgid "services.new.error_invalid"
-msgstr "%(name)s is not a valid server name, for example app.example.com."
+msgstr "%(name)s 不是有效的伺服器名稱，例如 app.example.com。"
 
 msgid "services.new.error_taken"
-msgstr "%(name)s is already a service. Pick another name."
+msgstr "%(name)s 已是現有的服務。請選擇其他名稱。"
 
 msgid "services.new.installed_templates"
-msgstr "Installed templates"
+msgstr "已安裝的範本"
 
 msgid "services.new.lead"
-msgstr "Name the service and pick the template it starts from."
+msgstr "為服務命名，並選擇作為起點的範本。"
 
 msgid "services.new.name_hint"
-msgstr "One or more domains, separated by spaces. The first one names the service."
+msgstr "一個或多個網域，以空格分隔。第一個網域會作為服務名稱。"
 
 msgid "services.new.template_desc.api"
-msgstr "Basic settings when using BunkerWeb's API."
+msgstr "使用 BunkerWeb API 時的基本設定。"
 
 msgid "services.new.template_desc.high"
-msgstr "Advanced security level with focus on robust security measures and comprehensive protection."
+msgstr "進階安全等級，著重於強健的安全措施與全面的防護。"
 
 msgid "services.new.template_desc.low"
-msgstr "Basic security level that provides essential settings for web application protection."
+msgstr "基本安全等級，提供保護網頁應用程式所需的基本設定。"
 
 msgid "services.new.template_desc.medium"
-msgstr "Balanced security level that offers a mix of security features and performance optimizations."
+msgstr "平衡的安全等級，兼顧安全功能與效能最佳化。"
 
 msgid "services.new.template_desc.none"
-msgstr "Default values and global settings only."
+msgstr "僅使用預設值與全域設定。"
 
 msgid "services.new.title"
-msgstr "New service"
+msgstr "新增服務"
 
 msgid "services.online"
 msgstr "線上"
@@ -9649,22 +9667,22 @@ msgid "services.with_configs"
 msgstr "使用自訂設定"
 
 msgid "services.wizard.actions.create"
-msgstr "Create draft"
+msgstr "建立草稿"
 
 msgid "services.wizard.actions.creating"
-msgstr "Creating…"
+msgstr "正在建立…"
 
 msgid "services.wizard.cert.auto"
-msgstr "Automatic"
+msgstr "自動"
 
 msgid "services.wizard.cert.auto_desc"
-msgstr "A certificate for the server names, issued and renewed automatically by the Let's Encrypt plugin."
+msgstr "為伺服器名稱簽發的憑證，由 Let's Encrypt 外掛程式自動簽發與更新。"
 
 msgid "services.wizard.cert.auto_note"
-msgstr "Requested for %(names)s on the first request after the service is put online."
+msgstr "服務上線後，會在第一次請求時為 %(names)s 申請。"
 
 msgid "services.wizard.cert.ca"
-msgstr "Certificate authority"
+msgstr "憑證授權單位"
 
 msgid "services.wizard.cert.ca_letsencrypt"
 msgstr "Let's Encrypt"
@@ -9673,388 +9691,388 @@ msgid "services.wizard.cert.ca_zerossl"
 msgstr "ZeroSSL"
 
 msgid "services.wizard.cert.choice"
-msgstr "Certificate choice"
+msgstr "憑證選擇"
 
 msgid "services.wizard.cert.covers_all"
-msgstr "Covers every server name of this service."
+msgstr "涵蓋此服務的所有伺服器名稱。"
 
 msgid "services.wizard.cert.covers_none"
-msgstr "This certificate covers none of the server names."
+msgstr "此憑證不涵蓋任何伺服器名稱。"
 
 msgid "services.wizard.cert.covers_some"
-msgstr "Not covered: %(names)s. Clients get a certificate error for them."
+msgstr "未涵蓋：%(names)s。用戶端連線這些名稱時會出現憑證錯誤。"
 
 msgid "services.wizard.cert.custom"
-msgstr "Upload"
+msgstr "上傳"
 
 msgid "services.wizard.cert.custom_desc"
-msgstr "Paste or choose your PEM certificate and its private key. It is saved in Certificates and attached to this service."
+msgstr "貼上或選擇您的 PEM 憑證及其私密金鑰。它會儲存於「憑證」中，並連結到此服務。"
 
 msgid "services.wizard.cert.err_key"
-msgstr "Paste a PEM private key."
+msgstr "請貼上 PEM 私密金鑰。"
 
 msgid "services.wizard.cert.err_name"
-msgstr "Name the certificate."
+msgstr "請為憑證命名。"
 
 msgid "services.wizard.cert.err_pem"
-msgstr "Paste a PEM certificate."
+msgstr "請貼上 PEM 憑證。"
 
 msgid "services.wizard.cert.err_pick"
-msgstr "Pick a certificate."
+msgstr "請選擇憑證。"
 
 msgid "services.wizard.cert.existing"
-msgstr "Existing"
+msgstr "現有"
 
 msgid "services.wizard.cert.existing_desc"
-msgstr "Attach a certificate that is already in Certificates, a wildcard for example. It stays shared with the services already using it."
+msgstr "連結「憑證」中已有的憑證，例如萬用字元憑證。它會繼續與已在使用的服務共用。"
 
 msgid "services.wizard.cert.expires"
-msgstr "expires %(date)s"
+msgstr "%(date)s 到期"
 
 msgid "services.wizard.cert.file"
-msgstr "Choose a file"
+msgstr "選擇檔案"
 
 msgid "services.wizard.cert.key"
-msgstr "PEM private key"
+msgstr "PEM 私密金鑰"
 
 msgid "services.wizard.cert.key_hint"
-msgstr "Must match the certificate. Encrypted keys are not supported."
+msgstr "必須與憑證相符。不支援加密的金鑰。"
 
 msgid "services.wizard.cert.lead"
-msgstr "Choose the certificate this service serves. Attaching one shares it, nothing is copied. Change or detach it later in the Attachments tab of the service."
+msgstr "選擇此服務要使用的憑證。連結憑證是共用，不會複製。之後可在服務的「已連結的資源」分頁中變更或取消連結。"
 
 msgid "services.wizard.cert.name"
-msgstr "Certificate name"
+msgstr "憑證名稱"
 
 msgid "services.wizard.cert.name_hint"
-msgstr "How it appears in Certificates."
+msgstr "在「憑證」中顯示的名稱。"
 
 msgid "services.wizard.cert.none"
-msgstr "None"
+msgstr "無"
 
 msgid "services.wizard.cert.none_desc"
-msgstr "The service answers over HTTP only until you attach a certificate."
+msgstr "連結憑證之前，服務僅以 HTTP 回應。"
 
 msgid "services.wizard.cert.none_exist"
-msgstr "No certificate exists yet. Upload one, or choose the automatic certificate."
+msgstr "目前還沒有任何憑證。請上傳一個，或選擇自動憑證。"
 
 msgid "services.wizard.cert.pem"
-msgstr "PEM certificate or chain"
+msgstr "PEM 憑證或憑證鏈"
 
 msgid "services.wizard.cert.pem_hint"
-msgstr "Include the intermediate certificates after the certificate."
+msgstr "請在憑證之後附上中繼憑證。"
 
 msgid "services.wizard.cert.pick"
-msgstr "Certificate"
+msgstr "憑證"
 
 msgid "services.wizard.cert.pick_placeholder"
-msgstr "Choose a certificate…"
+msgstr "選擇憑證…"
 
 msgid "services.wizard.cert.staging"
-msgstr "Use the Let's Encrypt staging environment"
+msgstr "使用 Let's Encrypt 測試環境"
 
 msgid "services.wizard.cert.staging_desc"
-msgstr "Untrusted test certificates with higher rate limits, for a service you are still setting up."
+msgstr "不受信任的測試憑證，速率限制較寬鬆，適用於仍在設定中的服務。"
 
 msgid "services.wizard.cert.status.expired"
-msgstr "Expired"
+msgstr "已過期"
 
 msgid "services.wizard.cert.status.expiring_soon"
-msgstr "Expiring soon"
+msgstr "即將到期"
 
 msgid "services.wizard.cert.status.not_yet_valid"
-msgstr "Not yet valid"
+msgstr "尚未生效"
 
 msgid "services.wizard.cert.status.revoked"
-msgstr "Revoked"
+msgstr "已撤銷"
 
 msgid "services.wizard.cert.status.valid"
-msgstr "Valid"
+msgstr "有效"
 
 msgid "services.wizard.cert.suggest"
-msgstr "%(name)s covers %(names)s."
+msgstr "%(name)s 涵蓋 %(names)s。"
 
 msgid "services.wizard.cert.suggest_use"
-msgstr "Attach this one"
+msgstr "連結此憑證"
 
 msgid "services.wizard.cert.the_names"
-msgstr "the server names"
+msgstr "伺服器名稱"
 
 msgid "services.wizard.created.text"
-msgstr "%(name)s was created as a draft. It receives no traffic until you put it online."
+msgstr "已將 %(name)s 建立為草稿。在您將其上線之前，不會收到任何流量。"
 
 msgid "services.wizard.lead"
-msgstr "Create a service in four steps. It starts as a draft: it receives no traffic until you put it online."
+msgstr "分四個步驟建立服務。它會先以草稿開始，在您將其上線之前不會收到任何流量。"
 
 msgid "services.wizard.list_unavailable"
-msgstr "This list could not be loaded. Create the service now and attach it from its page."
+msgstr "無法載入此清單。請先建立服務，再從其頁面連結。"
 
 msgid "services.wizard.redirect.empty"
-msgstr "No redirect exists yet."
+msgstr "目前還沒有重導向。"
 
 msgid "services.wizard.redirect.help"
-msgstr "Each redirect sends a path to another URL. With an upstream, the other paths still reach it."
+msgstr "每個重導向會將一個路徑導向另一個 URL。若有上游，其餘路徑仍會送往上游。"
 
 msgid "services.wizard.redirect.legend"
-msgstr "Redirects"
+msgstr "重導向"
 
 msgid "services.wizard.redirect.manage"
-msgstr "Manage redirects"
+msgstr "管理重導向"
 
 msgid "services.wizard.redirect.search"
-msgstr "Search redirects"
+msgstr "搜尋重導向"
 
 msgid "services.wizard.result.back"
-msgstr "Back to the services"
+msgstr "返回服務清單"
 
 msgid "services.wizard.result.finish_attachments"
-msgstr "Finish in the Attachments tab of the service."
+msgstr "請在服務的「已連結的資源」分頁完成設定。"
 
 msgid "services.wizard.result.finish_template"
-msgstr "Finish in the Template tab of the service."
+msgstr "請在服務的「範本」分頁完成設定。"
 
 msgid "services.wizard.result.http"
-msgstr "The server answered %(code)s."
+msgstr "伺服器回應了 %(code)s。"
 
 msgid "services.wizard.result.network"
-msgstr "The request did not complete, so it is not known whether the service was created. Check the services list before trying again."
+msgstr "請求未完成，因此不確定服務是否已建立。重試前請先查看服務清單。"
 
 msgid "services.wizard.result.open"
-msgstr "Open %(name)s"
+msgstr "開啟 %(name)s"
 
 msgid "services.wizard.result.partial_lead"
-msgstr "The draft exists and receives no traffic. Finish the setup from its page."
+msgstr "草稿已建立，且不會收到任何流量。請從其頁面完成設定。"
 
 msgid "services.wizard.result.partial_title"
-msgstr "%(name)s was created as a draft, but part of its setup is missing"
+msgstr "已將 %(name)s 建立為草稿，但部分設定缺失"
 
 msgid "services.wizard.result.refused"
-msgstr "The service was not created: %(message)s"
+msgstr "服務未建立：%(message)s"
 
 msgid "services.wizard.result.stale"
-msgstr "The configuration changed while you were filling this page. Nothing was created. Check the page and create the service again."
+msgstr "您填寫此頁面期間設定已變更，未建立任何項目。請檢查頁面後重新建立服務。"
 
 msgid "services.wizard.result.state.done"
-msgstr "done"
+msgstr "完成"
 
 msgid "services.wizard.result.state.failed"
-msgstr "failed"
+msgstr "失敗"
 
 msgid "services.wizard.result.state.skipped"
-msgstr "not done"
+msgstr "未完成"
 
 msgid "services.wizard.result.unavailable"
-msgstr "The API did not answer. Nothing was created. Try again."
+msgstr "API 沒有回應，未建立任何項目。請再試一次。"
 
 msgid "services.wizard.result.what.certificate"
-msgstr "Attach the certificate %(target)s"
+msgstr "連結憑證 %(target)s"
 
 msgid "services.wizard.result.what.redirect"
-msgstr "Attach the redirect %(target)s"
+msgstr "連結重導向 %(target)s"
 
 msgid "services.wizard.result.what.service"
-msgstr "Create the draft %(target)s"
+msgstr "建立草稿 %(target)s"
 
 msgid "services.wizard.result.what.templates"
-msgstr "Apply the template layers %(target)s"
+msgstr "套用範本圖層 %(target)s"
 
 msgid "services.wizard.result.what.upstream"
-msgstr "Attach the upstream %(target)s"
+msgstr "連結上游 %(target)s"
 
 msgid "services.wizard.review.cert_auto"
-msgstr "%(authority)s, requested once online"
+msgstr "%(authority)s，上線後申請一次"
 
 msgid "services.wizard.review.cert_auto_staging"
-msgstr "%(authority)s (staging), requested once online"
+msgstr "%(authority)s（測試環境），上線後申請一次"
 
 msgid "services.wizard.review.cert_custom"
-msgstr "Upload %(name)s"
+msgstr "上傳 %(name)s"
 
 msgid "services.wizard.review.cert_existing"
-msgstr "Attach %(name)s"
+msgstr "連結 %(name)s"
 
 msgid "services.wizard.review.cert_none"
-msgstr "None: HTTP only until a certificate is attached"
+msgstr "無：連結憑證之前僅使用 HTTP"
 
 msgid "services.wizard.review.destination"
-msgstr "Destination"
+msgstr "目的地"
 
 msgid "services.wizard.review.edit"
-msgstr "Edit"
+msgstr "編輯"
 
 msgid "services.wizard.review.edit_named"
-msgstr "Edit: %(name)s"
+msgstr "編輯：%(name)s"
 
 msgid "services.wizard.review.layers"
-msgstr "Template layers, in the order they apply"
+msgstr "範本圖層，依套用順序排列"
 
 msgid "services.wizard.review.lead"
-msgstr "Check the service, then create it."
+msgstr "請檢查服務內容，然後建立。"
 
 msgid "services.wizard.review.names"
-msgstr "Server names"
+msgstr "伺服器名稱"
 
 msgid "services.wizard.review.none"
-msgstr "None"
+msgstr "無"
 
 msgid "services.wizard.review.opens_compose"
-msgstr "Once created, the draft opens in Compose."
+msgstr "建立後，草稿會在「撰寫」模式中開啟。"
 
 msgid "services.wizard.review.opens_easy"
-msgstr "Once created, the draft opens in Easy mode on the steps of the templates you picked."
+msgstr "建立後，草稿會在簡易模式中開啟，並顯示您所選範本的步驟。"
 
 msgid "services.wizard.review.state"
-msgstr "State"
+msgstr "狀態"
 
 msgid "services.wizard.review.state_draft"
-msgstr "No traffic until you put it online"
+msgstr "上線之前沒有流量"
 
 msgid "services.wizard.service.lead"
-msgstr "The domains the service answers to, then where its requests go."
+msgstr "服務回應的網域，以及請求的去向。"
 
 msgid "services.wizard.step.certificate"
-msgstr "Certificate"
+msgstr "憑證"
 
 msgid "services.wizard.step.review"
-msgstr "Review"
+msgstr "檢閱"
 
 msgid "services.wizard.step.service"
-msgstr "Service"
+msgstr "服務"
 
 msgid "services.wizard.step.templates"
-msgstr "Templates"
+msgstr "範本"
 
 msgid "services.wizard.step_needs_attention"
-msgstr "needs attention"
+msgstr "需要注意"
 
 msgid "services.wizard.step_of"
-msgstr "Step %(current)s of %(total)s: %(name)s"
+msgstr "第 %(current)s 步，共 %(total)s 步：%(name)s"
 
 msgid "services.wizard.steps_label"
-msgstr "New service steps"
+msgstr "新增服務步驟"
 
 msgid "services.wizard.sub.certificate"
-msgstr "Certificate"
+msgstr "憑證"
 
 msgid "services.wizard.sub.layer_one"
-msgstr "%(count)s layer"
+msgstr "%(count)s 個圖層"
 
 msgid "services.wizard.sub.layer_other"
-msgstr "%(count)s layers"
+msgstr "%(count)s 個圖層"
 
 msgid "services.wizard.sub.review"
-msgstr "Check and create"
+msgstr "檢查並建立"
 
 msgid "services.wizard.sub.service"
-msgstr "Name and destination"
+msgstr "名稱與目的地"
 
 msgid "services.wizard.sub.templates"
-msgstr "No template"
+msgstr "沒有範本"
 
 msgid "services.wizard.templates.add"
-msgstr "Add a layer"
+msgstr "新增圖層"
 
 msgid "services.wizard.templates.add_named"
-msgstr "Add %(name)s"
+msgstr "新增 %(name)s"
 
 msgid "services.wizard.templates.add_one"
-msgstr "Add"
+msgstr "新增"
 
 msgid "services.wizard.templates.added"
-msgstr "%(name)s added as layer %(position)s"
+msgstr "已將 %(name)s 新增為第 %(position)s 層"
 
 msgid "services.wizard.templates.available_label"
-msgstr "Templates you can add"
+msgstr "可新增的範本"
 
 msgid "services.wizard.templates.base"
-msgstr "Plugin defaults and global settings, first"
+msgstr "外掛程式預設值與全域設定最先套用"
 
 msgid "services.wizard.templates.down"
-msgstr "Move %(name)s down (applied later)"
+msgstr "將 %(name)s 下移（較晚套用）"
 
 msgid "services.wizard.templates.empty"
-msgstr "No template: the service starts from the global settings."
+msgstr "沒有範本：服務從全域設定開始。"
 
 msgid "services.wizard.templates.layers_label"
-msgstr "Template layers, in the order they apply"
+msgstr "範本圖層，依套用順序排列"
 
 msgid "services.wizard.templates.lead"
-msgstr "Templates are layers of settings. They apply in list order: a later layer overrides an earlier one, and the service's own values win over every layer. Nothing is applied that is not in this list."
+msgstr "範本是設定的圖層，依清單順序套用：較後的圖層會覆寫較前的圖層，而服務自身的值優先於所有圖層。不在此清單中的項目都不會套用。"
 
 msgid "services.wizard.templates.moved"
-msgstr "%(name)s moved to position %(position)s"
+msgstr "已將 %(name)s 移到第 %(position)s 個位置"
 
 msgid "services.wizard.templates.none_available"
-msgstr "Every template is already a layer."
+msgstr "所有範本都已加入為圖層。"
 
 msgid "services.wizard.templates.own"
-msgstr "The service's own values, last: they win over every layer"
+msgstr "最後是服務自身的值，優先於所有圖層"
 
 msgid "services.wizard.templates.remove"
-msgstr "Remove %(name)s"
+msgstr "移除 %(name)s"
 
 msgid "services.wizard.templates.removed"
-msgstr "%(name)s removed"
+msgstr "已移除 %(name)s"
 
 msgid "services.wizard.templates.search"
-msgstr "Search templates"
+msgstr "搜尋範本"
 
 msgid "services.wizard.templates.settings_one"
-msgstr "%(count)s setting"
+msgstr "%(count)s 項設定"
 
 msgid "services.wizard.templates.settings_other"
-msgstr "%(count)s settings"
+msgstr "%(count)s 項設定"
 
 msgid "services.wizard.templates.steps_one"
-msgstr "%(count)s step"
+msgstr "%(count)s 個步驟"
 
 msgid "services.wizard.templates.steps_other"
-msgstr "%(count)s steps"
+msgstr "%(count)s 個步驟"
 
 msgid "services.wizard.templates.suggest"
-msgstr "Not sure where to start?"
+msgstr "不確定從哪裡開始？"
 
 msgid "services.wizard.templates.up"
-msgstr "Move %(name)s up (applied earlier)"
+msgstr "將 %(name)s 上移（較早套用）"
 
 msgid "services.wizard.templates.use_one"
-msgstr "Use %(name)s"
+msgstr "使用 %(name)s"
 
 msgid "services.wizard.templates.wins"
-msgstr "Applied last"
+msgstr "最後套用"
 
 msgid "services.wizard.templates.wins_title"
-msgstr "Applied last: it wins where layers set the same setting."
+msgstr "最後套用：當多個圖層設定相同項目時，以此為準。"
 
 msgid "services.wizard.upstream.help"
-msgstr "Requests are proxied to it, on /. Pick one that already exists, or none."
+msgstr "請求會在 / 上被代理到它。請選擇已存在的上游，或不選。"
 
 msgid "services.wizard.upstream.legend"
-msgstr "Upstream"
+msgstr "上游"
 
 msgid "services.wizard.upstream.manage"
-msgstr "Manage upstreams"
+msgstr "管理上游"
 
 msgid "services.wizard.upstream.none"
-msgstr "No upstream"
+msgstr "無上游"
 
 msgid "services.wizard.upstream.search"
-msgstr "Search upstreams"
+msgstr "搜尋上游"
 
 msgid "services.wizard.upstream.servers_one"
-msgstr "%(count)s server"
+msgstr "%(count)s 個伺服器"
 
 msgid "services.wizard.upstream.servers_other"
-msgstr "%(count)s servers"
+msgstr "%(count)s 個伺服器"
 
 msgid "services.wizard.upstream.services_one"
-msgstr "%(count)s service"
+msgstr "%(count)s 個服務"
 
 msgid "services.wizard.upstream.services_other"
-msgstr "%(count)s services"
+msgstr "%(count)s 個服務"
 
 msgid "services.wizard.upstream.unused"
-msgstr "Not attached"
+msgstr "未連結"
 
 msgid "settings.access_control.blacklist.community.description"
 msgstr "在 BunkerWeb 之外維護並自動為您更新的精選清單。它們與下方項目採用相同的比對方式。"
@@ -10333,7 +10351,7 @@ msgid "settings.headers.csp.description"
 msgstr "以 Content-Security-Policy 傳送的政策。錯誤的指令會在伺服器端毫無跡象的情況下破壞網站自身的指令碼,因此先使用僅報告模式才是安全的做法。"
 
 msgid "settings.headers.csp.title"
-msgstr "Content Security Policy"
+msgstr "內容安全政策 (CSP)"
 
 msgid "settings.headers.notice.csp_report_only"
 msgstr "僅報告模式已啟用:政策會以 Content-Security-Policy-Report-Only 的形式送出,因此違規會被回報,但不會封鎖任何內容。關閉此選項即可強制執行。"
@@ -10351,7 +10369,7 @@ msgid "settings.headers.permissions.description"
 msgstr "此網站可使用哪些瀏覽器功能,以逗號分隔的 feature=(allowlist) 子句清單表示。若某項目留空為 (),即會為所有人(包括您自己的頁面)停用該 API。"
 
 msgid "settings.headers.permissions.title"
-msgstr "Permissions Policy"
+msgstr "權限政策 (Permissions Policy)"
 
 msgid "settings.headers.transport.description"
 msgstr "Strict-Transport-Security 標頭。僅透過 HTTPS 傳送。"
@@ -10381,7 +10399,7 @@ msgid "settings.modsecurity.crs.description"
 msgstr "BunkerWeb 載入在 ModSecurity 之上的共用規則集。版本 4 是目前版本;版本 3 則保留給仍依賴其規則識別碼的服務使用。"
 
 msgid "settings.modsecurity.crs.title"
-msgstr "OWASP Core Rule Set"
+msgstr "OWASP 核心規則集 (CRS)"
 
 msgid "settings.modsecurity.crs_plugins.description"
 msgstr "為 Core Rule Set 發佈的規則套件,會在啟動時下載並安裝。請提供外掛程式名稱、名稱/標籤,或網址。"
@@ -10471,7 +10489,7 @@ msgid "settings_page.count_filtered"
 msgstr "共 %(total)s 項設定，顯示 %(shown)s 項"
 
 msgid "settings_page.count_one"
-msgstr "%(count)s setting"
+msgstr "%(count)s 項設定"
 
 msgid "settings_page.groups_link"
 msgstr "管理資源群組"
@@ -10480,10 +10498,10 @@ msgid "settings_page.groups_link_hint"
 msgstr "可重複使用的 IP、網路與國家清單，此外掛程式的設定可參照這些清單。"
 
 msgid "settings_page.mode_desc_compose"
-msgstr "Turn plugins on or off for all services."
+msgstr "為所有服務啟用或停用外掛程式。"
 
 msgid "settings_page.mode_desc_raw"
-msgstr "One KEY=value per line, applied to all services."
+msgstr "每行一個 KEY=value，套用至所有服務。"
 
 msgid "settings_page.no_match"
 msgstr "沒有符合搜尋條件的設定。"
@@ -10558,7 +10576,7 @@ msgid "setup.file.read_error"
 msgstr "讀取檔案時發生錯誤"
 
 msgid "setup.flash.admin_email_invalid"
-msgstr "The admin email is not a valid email address."
+msgstr "管理員電子郵件不是有效的電子郵件地址。"
 
 msgid "setup.flash.admin_email_too_long_must_less"
 msgstr "管理員電子郵件過長。必須少於 256 個字元。"
@@ -10594,7 +10612,7 @@ msgid "setup.flash.hostname_not_valid"
 msgstr "主機名稱無效。"
 
 msgid "setup.flash.license_key_invalid"
-msgstr "The PRO license key is not valid."
+msgstr "PRO 授權金鑰無效。"
 
 msgid "setup.flash.missing_either_one_following_parameters"
 msgstr "缺少以下參數中的任一個：%(value)s。"
@@ -10675,7 +10693,7 @@ msgid "setup.step3.label.pro_benefits"
 msgstr "PRO 方案優勢"
 
 msgid "setup.step3.no_license_yet"
-msgstr "Don't have a license yet?"
+msgstr "還沒有授權嗎？"
 
 msgid "setup.step3.pro_benefit_1_description"
 msgstr "解鎖所有進階功能，包括強化的安全性、效能和管理工具。"
@@ -10741,7 +10759,7 @@ msgid "shell.contrast.toggle"
 msgstr "高對比"
 
 msgid "shell.contrast.tooltip"
-msgstr "High contrast (accessibility)"
+msgstr "高對比（無障礙）"
 
 msgid "shell.density.toggle"
 msgstr "精簡密度"
@@ -10774,13 +10792,13 @@ msgid "shell.notifications.mark_read"
 msgstr "標示為已讀"
 
 msgid "shell.notifications.no_match"
-msgstr "No notification matches. Try another word or type."
+msgstr "沒有符合的通知。請嘗試其他關鍵字或類型。"
 
 msgid "shell.notifications.none_unread"
 msgstr "沒有未讀通知。"
 
 msgid "shell.notifications.search"
-msgstr "Search notifications"
+msgstr "搜尋通知"
 
 msgid "shell.notifications.tab_all"
 msgstr "全部"
@@ -10792,10 +10810,10 @@ msgid "shell.notifications.title"
 msgstr "通知"
 
 msgid "shell.notifications.type_all"
-msgstr "All types"
+msgstr "所有類型"
 
 msgid "shell.notifications.type_label"
-msgstr "Notification type"
+msgstr "通知類型"
 
 msgid "shell.notifications.unread_count"
 msgstr "未讀：%(count)s 則"
@@ -10804,16 +10822,16 @@ msgid "shell.notifications.unread_prefix"
 msgstr "未讀："
 
 msgid "shell.read_only.badge"
-msgstr "Read-only"
+msgstr "唯讀"
 
 msgid "shell.read_only.database"
-msgstr "The database is read-only: changes cannot be saved."
+msgstr "資料庫為唯讀：無法儲存變更。"
 
 msgid "shell.read_only.title"
-msgstr "Read-only access"
+msgstr "唯讀存取"
 
 msgid "shell.read_only.user"
-msgstr "Your account can browse everything, but it cannot save changes."
+msgstr "您的帳戶可以瀏覽所有內容，但無法儲存變更。"
 
 msgid "shell.search.kind_page"
 msgstr "頁面"
@@ -10858,16 +10876,16 @@ msgid "shell.top_navigation"
 msgstr "頂端列"
 
 msgid "states.empty.chart"
-msgstr "The chart fills in once traffic is recorded."
+msgstr "記錄到流量後，圖表就會顯示內容。"
 
 msgid "states.empty.items"
-msgstr "Items appear here as soon as BunkerWeb records them."
+msgstr "BunkerWeb 一有記錄，項目就會顯示在此處。"
 
 msgid "states.nothing_recorded"
-msgstr "Nothing recorded yet"
+msgstr "尚無任何記錄"
 
 msgid "states.unknown_aria"
-msgstr "Unknown, no data yet"
+msgstr "未知，尚無資料"
 
 msgid "status.active"
 msgstr "啟用中"
@@ -11041,7 +11059,7 @@ msgid "status.plugin_page.status.not_available"
 msgstr "外掛程式頁面在 Beta 階段尚不可用。"
 
 msgid "status.redirecting"
-msgstr "Redirecting…"
+msgstr "正在重新導向…"
 
 msgid "status.reverse_proxy_configured"
 msgstr "Web 介面已設定反向代理。請繼續下一步。"
@@ -11089,19 +11107,19 @@ msgid "support.attach_title"
 msgstr "要附加的診斷資訊"
 
 msgid "support.button.open_docs"
-msgstr "Open docs"
+msgstr "開啟文件"
 
 msgid "support.card.community.title"
 msgstr "社群"
 
 msgid "support.card.contact.form"
-msgstr "Contact form"
+msgstr "聯絡表單"
 
 msgid "support.card.contact.help"
-msgstr "Questions about a PRO license, an order or a deployment: write to the Bunkerity team."
+msgstr "關於 PRO 授權、訂單或部署的問題，請寫信給 Bunkerity 團隊。"
 
 msgid "support.card.contact.title"
-msgstr "Contact the team"
+msgstr "聯絡團隊"
 
 msgid "support.card.docs.title"
 msgstr "文件"
@@ -11188,7 +11206,7 @@ msgid "table.header.bytes_sent"
 msgstr "傳送位元組"
 
 msgid "table.header.certificate"
-msgstr "Certificate"
+msgstr "憑證"
 
 msgid "table.header.checksum"
 msgstr "校驗和"
@@ -11242,7 +11260,7 @@ msgid "table.header.job_name"
 msgstr "任務名稱"
 
 msgid "table.header.last_reload_error"
-msgstr "Last reload error"
+msgstr "上次重新載入錯誤"
 
 msgid "table.header.last_run"
 msgstr "上次執行"
@@ -11323,7 +11341,7 @@ msgid "table.header.type"
 msgstr "類型"
 
 msgid "table.header.upstream"
-msgstr "Upstream"
+msgstr "上游"
 
 msgid "table.header.url"
 msgstr "URL"
@@ -11362,10 +11380,10 @@ msgid "table_system.filters"
 msgstr "篩選條件"
 
 msgid "table_system.first_page"
-msgstr "First page"
+msgstr "第一頁"
 
 msgid "table_system.last_page"
-msgstr "Last page"
+msgstr "最後一頁"
 
 msgid "table_system.leave"
 msgstr "不儲存並離開"
@@ -11377,22 +11395,22 @@ msgid "table_system.leave_title"
 msgstr "不儲存就離開？"
 
 msgid "table_system.more_actions"
-msgstr "More actions"
+msgstr "更多動作"
 
 msgid "table_system.multiple_actions"
 msgstr "所選項目的批次操作"
 
 msgid "table_system.next_page"
-msgstr "Next page"
+msgstr "下一頁"
 
 msgid "table_system.per_page"
-msgstr "_MENU_ per page"
+msgstr "每頁 _MENU_ 筆"
 
 msgid "table_system.previous_page"
-msgstr "Previous page"
+msgstr "上一頁"
 
 msgid "table_system.range_info"
-msgstr "%(range)s of %(total)s"
+msgstr "第 %(range)s 筆，共 %(total)s 筆"
 
 msgid "table_system.show_all"
 msgstr "顯示全部"
@@ -11416,13 +11434,13 @@ msgid "tables.top.share"
 msgstr "占比"
 
 msgid "template.editor.autosave_at"
-msgstr "Autosaved every 10 s · last save %(time)s"
+msgstr "每 10 秒自動儲存 · 上次儲存於 %(time)s"
 
 msgid "template.editor.autosave_idle"
-msgstr "Autosaved every 10 s · nothing to save yet"
+msgstr "每 10 秒自動儲存 · 目前沒有需要儲存的內容"
 
 msgid "template.editor.autosave_paused"
-msgstr "Autosave paused: restore or discard the draft."
+msgstr "自動儲存已暫停：請還原或捨棄草稿。"
 
 msgid "template.editor.button_add_config"
 msgstr "新增設定檔"
@@ -11452,16 +11470,16 @@ msgid "template.editor.configs_help"
 msgstr "為此範本附加選用的自訂設定片段。"
 
 msgid "template.editor.confirm_ok"
-msgstr "Confirm"
+msgstr "確認"
 
 msgid "template.editor.confirm_remove_defaults"
-msgstr "These settings hold their plugin default value, so the template adds nothing by setting them. Remove them from the template?"
+msgstr "這些設定的值與外掛程式預設值相同，因此範本設定它們不會有任何作用。要從範本中移除嗎？"
 
 msgid "template.editor.confirm_reset_all"
-msgstr "Put every setting back to its plugin default value? The values you typed are replaced."
+msgstr "要將所有設定恢復為外掛程式預設值嗎？您輸入的值將被取代。"
 
 msgid "template.editor.confirm_title"
-msgstr "Please confirm"
+msgstr "請確認"
 
 msgid "template.editor.delete_step_confirm"
 msgstr "您確定要刪除此步驟嗎？"
@@ -11473,61 +11491,61 @@ msgid "template.editor.details_help"
 msgstr "設定此範本的基本資訊。"
 
 msgid "template.editor.draft_discard"
-msgstr "Discard draft"
+msgstr "捨棄草稿"
 
 msgid "template.editor.draft_kept"
-msgstr "Kept in this browser"
+msgstr "保留於此瀏覽器"
 
 msgid "template.editor.draft_lead"
-msgstr "A template you did not save was kept in this browser. Restore it to go on where you left off, or discard it."
+msgstr "此瀏覽器中保留了一份您未儲存的範本。可還原後繼續編輯，或將其捨棄。"
 
 msgid "template.editor.draft_not_kept"
-msgstr "A draft never keeps the body of a custom config or the value of a password setting."
+msgstr "草稿不會保留自訂設定的內容，也不會保留密碼設定的值。"
 
 msgid "template.editor.draft_restore"
-msgstr "Restore draft"
+msgstr "還原草稿"
 
 msgid "template.editor.draft_restored"
-msgstr "Draft restored."
+msgstr "草稿已還原。"
 
 msgid "template.editor.draft_restored_partial"
-msgstr "Draft restored. Config bodies and secret values are never kept in a draft: fill in the ones that are empty."
+msgstr "草稿已還原。設定內容與機密值不會保留在草稿中：請填寫空白的項目。"
 
 msgid "template.editor.draft_title"
-msgstr "Restore your unsaved draft?"
+msgstr "要還原未儲存的草稿嗎？"
 
 msgid "template.editor.drag_handle"
 msgstr "拖曳以重新排序"
 
 msgid "template.editor.easy_configs"
-msgstr "Configs applied in this step"
+msgstr "此步驟套用的設定"
 
 msgid "template.editor.easy_empty"
-msgstr "No step yet. Add steps in the Steps tab: the Easy mode shows them to people who create a service with this template."
+msgstr "還沒有步驟。請在「步驟」分頁新增：簡易模式會將其顯示給使用此範本建立服務的人。"
 
 msgid "template.editor.easy_empty_value"
-msgstr "empty"
+msgstr "空"
 
 msgid "template.editor.easy_fields_legend"
-msgstr "Settings of this step (preview)"
+msgstr "此步驟的設定（預覽）"
 
 msgid "template.editor.easy_free_sub"
-msgstr "Settings the template sets outside a step, shown last."
+msgstr "範本在步驟之外設定的項目，顯示於最後。"
 
 msgid "template.editor.easy_no_settings"
-msgstr "This step holds no setting."
+msgstr "此步驟沒有任何設定。"
 
 msgid "template.editor.easy_note"
-msgstr "What people see in the Easy mode when they create a service with this template. The fields are not editable here."
+msgstr "這是使用此範本建立服務時，人們在簡易模式中看到的畫面。此處的欄位無法編輯。"
 
 msgid "template.editor.easy_step_of"
-msgstr "Step %(current)s of %(total)s"
+msgstr "第 %(current)s 步，共 %(total)s 步"
 
 msgid "template.editor.easy_steps_label"
-msgstr "Steps of the Easy mode"
+msgstr "簡易模式的步驟"
 
 msgid "template.editor.easy_this_template"
-msgstr "This template"
+msgstr "此範本"
 
 msgid "template.editor.empty_configs"
 msgstr "尚無自訂設定。"
@@ -11635,10 +11653,10 @@ msgid "template.editor.missing_configs_upload_success"
 msgstr "成功上傳 %(count)s 個設定檔"
 
 msgid "template.editor.mode_desc"
-msgstr "Compose edits the template field by field; Raw edits its JSON."
+msgstr "「撰寫」模式逐欄位編輯範本；「原始」模式則編輯其 JSON。"
 
 msgid "template.editor.mode_label"
-msgstr "Edit mode"
+msgstr "編輯模式"
 
 msgid "template.editor.multiselect_placeholder"
 msgstr "選擇選項"
@@ -11689,31 +11707,31 @@ msgid "template.editor.placeholder_template_name"
 msgstr "我的範本"
 
 msgid "template.editor.plugin_has_errors"
-msgstr "Has invalid values"
+msgstr "含有無效的值"
 
 msgid "template.editor.plugin_other"
-msgstr "Other"
+msgstr "其他"
 
 msgid "template.editor.plugins_all"
-msgstr "All settings"
+msgstr "所有設定"
 
 msgid "template.editor.plugins_label"
-msgstr "Plugins of this template"
+msgstr "此範本的外掛程式"
 
 msgid "template.editor.problems_one"
-msgstr "1 problem to fix before saving"
+msgstr "儲存前需修正 1 個問題"
 
 msgid "template.editor.problems_other"
-msgstr "%(count)s problems to fix before saving"
+msgstr "儲存前需修正 %(count)s 個問題"
 
 msgid "template.editor.quick_add_label"
-msgstr "Add a setting"
+msgstr "新增設定"
 
 msgid "template.editor.quick_add_none"
-msgstr "No setting matches."
+msgstr "沒有符合的設定。"
 
 msgid "template.editor.quick_add_placeholder"
-msgstr "Add a setting: search any key or plugin…"
+msgstr "新增設定：搜尋任何鍵或外掛程式…"
 
 msgid "template.editor.raw_configs_browse"
 msgstr "瀏覽檔案"
@@ -11761,7 +11779,7 @@ msgid "template.editor.raw_editor_help"
 msgstr "將完整的範本定義編輯為 JSON。切換回簡易模式會驗證並重新載入視覺化編輯器。"
 
 msgid "template.editor.raw_editor_help_compose"
-msgstr "Edit the complete template definition as JSON. Switching back to Compose validates the JSON and reloads it there."
+msgstr "以 JSON 編輯完整的範本定義。切換回「撰寫」模式時，會驗證 JSON 並在該模式中重新載入。"
 
 msgid "template.editor.raw_editor_import_success"
 msgstr "範本 JSON 成功匯入。"
@@ -11857,19 +11875,19 @@ msgid "template.editor.readonly_user"
 msgstr "您具有唯讀權限。請聯絡管理員以申請寫入權限。"
 
 msgid "template.editor.remove_defaults"
-msgstr "Remove defaults"
+msgstr "移除預設值"
 
 msgid "template.editor.reset_all"
-msgstr "Reset all"
+msgstr "全部重設"
 
 msgid "template.editor.review_easy"
-msgstr "Easy mode"
+msgstr "簡易模式"
 
 msgid "template.editor.review_help"
-msgstr "Check what the template holds, then save it."
+msgstr "檢查範本內容後再儲存。"
 
 msgid "template.editor.review_view_label"
-msgstr "Review view"
+msgstr "檢閱檢視"
 
 msgid "template.editor.select_config_placeholder"
 msgstr "選擇一個設定檔"
@@ -11950,10 +11968,10 @@ msgid "template.editor.setting_selector_search_placeholder"
 msgstr "依標籤、鍵或外掛程式搜尋"
 
 msgid "template.editor.setting_step_label"
-msgstr "Step"
+msgstr "步驟"
 
 msgid "template.editor.setting_step_none"
-msgstr "Not in a step"
+msgstr "不屬於任何步驟"
 
 msgid "template.editor.setting_toggle_enabled"
 msgstr "已啟用"
@@ -11986,22 +12004,22 @@ msgid "template.editor.steps"
 msgstr "步驟"
 
 msgid "template.editor.steps_find_count"
-msgstr "%(count)s of %(total)s steps match"
+msgstr "%(total)s 個步驟中有 %(count)s 個符合"
 
 msgid "template.editor.steps_find_label"
-msgstr "Find in the steps"
+msgstr "在步驟中尋找"
 
 msgid "template.editor.steps_find_placeholder"
-msgstr "Find a setting or config in the steps…"
+msgstr "在步驟中尋找設定或自訂設定…"
 
 msgid "template.editor.steps_help"
 msgstr "將設定組織成引導式步驟。選擇每個步驟包含哪些設定或設定檔。"
 
 msgid "template.editor.steps_undo"
-msgstr "Undo"
+msgstr "復原"
 
 msgid "template.editor.steps_undone"
-msgstr "Step change undone."
+msgstr "已復原步驟變更。"
 
 msgid "template.editor.summary_clone_info"
 msgstr "目前從 %(template)s 複製。"
@@ -12049,31 +12067,31 @@ msgid "template.editor.summary_metadata_updated"
 msgstr "最後更新"
 
 msgid "template.editor.tab_general"
-msgstr "General"
+msgstr "一般"
 
 msgid "template.editor.tab_has_errors"
-msgstr "Has problems"
+msgstr "有問題"
 
 msgid "template.editor.tab_review"
-msgstr "Review"
+msgstr "檢閱"
 
 msgid "template.editor.tabs_label"
-msgstr "Template content"
+msgstr "範本內容"
 
 msgid "template.editor.unassigned_assign"
-msgstr "Move"
+msgstr "移動"
 
 msgid "template.editor.unassigned_assign_to"
-msgstr "Move the ticked ones to"
+msgstr "將勾選的項目移至"
 
 msgid "template.editor.unassigned_help"
-msgstr "These settings and configs are shown last in the Easy mode, outside any step. Tick some and move them into a step."
+msgstr "這些設定與自訂設定會在簡易模式中顯示於最後，不屬於任何步驟。勾選其中一些，將它們移入某個步驟。"
 
 msgid "template.editor.unassigned_pick_step"
-msgstr "Choose a step"
+msgstr "選擇步驟"
 
 msgid "template.editor.unassigned_title"
-msgstr "Not in any step"
+msgstr "不屬於任何步驟"
 
 msgid "template.editor.validation_config_name_required"
 msgstr "定義設定檔時必須指定名稱。"
@@ -12217,7 +12235,7 @@ msgid "templates.flash.no_templates_selected_deletion"
 msgstr "未選取要刪除的範本。"
 
 msgid "templates.flash.redacted_cannot_be_saved"
-msgstr "A template holding redacted settings cannot be saved. Reload it with write access and try again."
+msgstr "含有已遮蔽設定的範本無法儲存。請以寫入權限重新載入後再試一次。"
 
 msgid "templates.flash.replaced"
 msgstr "範本 %(template)s 已取代。"
@@ -12259,7 +12277,7 @@ msgid "templates.gallery.select"
 msgstr "選取"
 
 msgid "templates.gallery.svc_suffix"
-msgstr "svc"
+msgstr "服務"
 
 msgid "templates.import.admin_only"
 msgstr "匯入範本僅限管理員操作"
@@ -12316,7 +12334,7 @@ msgid "templates.subtitle"
 msgstr "可重複使用的服務設定範本 — 包含設定、步驟和自訂設定，然後建立、複製或刪除。"
 
 msgid "templates.tab_installed"
-msgstr "Installed"
+msgstr "已安裝"
 
 msgid "templates.tag.config"
 msgstr "自訂組態：%(name)s"
@@ -12331,10 +12349,10 @@ msgid "templates.title"
 msgstr "服務範本"
 
 msgid "templates.type.custom"
-msgstr "Custom"
+msgstr "自訂"
 
 msgid "templates.type.plugin"
-msgstr "Plugin"
+msgstr "外掛程式"
 
 msgid "theme.dark"
 msgstr "深色"
@@ -12349,7 +12367,7 @@ msgid "threatmap.attacks_24h"
 msgstr "過去 24 小時已封鎖"
 
 msgid "threatmap.attacks_blocked"
-msgstr "Attacks blocked"
+msgstr "已封鎖的攻擊"
 
 msgid "threatmap.attacks_today"
 msgstr "今日攻擊"
@@ -12388,7 +12406,7 @@ msgid "threatmap.empty_help"
 msgstr "可能是過去 24 小時內沒有請求被封鎖，也可能是報告尚未收集。"
 
 msgid "threatmap.empty_list"
-msgstr "Nothing blocked in the last 24 hours"
+msgstr "最近 24 小時內沒有被封鎖的項目"
 
 msgid "threatmap.empty_title"
 msgstr "此時間範圍內沒有封鎖紀錄"
@@ -12409,16 +12427,16 @@ msgid "threatmap.fullscreen"
 msgstr "全螢幕"
 
 msgid "threatmap.last_24h"
-msgstr "Last 24 hours"
+msgstr "最近 24 小時"
 
 msgid "threatmap.live"
-msgstr "Live"
+msgstr "即時"
 
 msgid "threatmap.live_paused"
-msgstr "Live feed paused"
+msgstr "即時動態已暫停"
 
 msgid "threatmap.live_resumed"
-msgstr "Live feed resumed"
+msgstr "即時動態已繼續"
 
 msgid "threatmap.map_sub"
 msgstr "弧線表示來源國家/地區，而非精確位置"
@@ -12436,16 +12454,16 @@ msgid "threatmap.open_live"
 msgstr "即時檢視"
 
 msgid "threatmap.pause_live"
-msgstr "Pause live"
+msgstr "暫停即時更新"
 
 msgid "threatmap.paused"
-msgstr "Paused"
+msgstr "已暫停"
 
 msgid "threatmap.reason_caption"
-msgstr "%(share)s of blocked requests"
+msgstr "占已封鎖請求的 %(share)s"
 
 msgid "threatmap.resume_live"
-msgstr "Resume live"
+msgstr "繼續即時更新"
 
 msgid "threatmap.rolling_window"
 msgstr "滾動時間視窗，約每 30 秒重新整理"
@@ -12463,7 +12481,7 @@ msgid "threatmap.subtitle"
 msgstr "過去 24 小時內您的執行個體所封鎖流量的來源。"
 
 msgid "threatmap.target_caption"
-msgstr "%(count)s attacks blocked"
+msgstr "已封鎖 %(count)s 次攻擊"
 
 msgid "threatmap.ticker_caption"
 msgstr "最近封鎖的請求"
@@ -12472,7 +12490,7 @@ msgid "threatmap.ticker_title"
 msgstr "即時事件"
 
 msgid "threatmap.top_country"
-msgstr "Top: %(name)s"
+msgstr "第一名：%(name)s"
 
 msgid "threatmap.top_origins"
 msgstr "主要來源"
@@ -12493,19 +12511,19 @@ msgid "threatmap.updated"
 msgstr "更新於"
 
 msgid "threatmap.updated_just_now"
-msgstr "Updated just now"
+msgstr "剛剛更新"
 
 msgid "threatmap.updated_minutes"
-msgstr "Updated %(count)s min ago"
+msgstr "%(count)s 分鐘前更新"
 
 msgid "threatmap.updated_seconds"
-msgstr "Updated %(count)s s ago"
+msgstr "%(count)s 秒前更新"
 
 msgid "timings.all_phases"
 msgstr "所有階段"
 
 msgid "timings.all_plugins"
-msgstr "All plugins"
+msgstr "所有外掛程式"
 
 msgid "timings.calls"
 msgstr "呼叫次數"
@@ -12526,10 +12544,10 @@ msgid "timings.export_csv"
 msgstr "匯出 CSV"
 
 msgid "timings.filters"
-msgstr "Filters"
+msgstr "篩選"
 
 msgid "timings.filters_reset"
-msgstr "Reset"
+msgstr "重設"
 
 msgid "timings.flash.error_fetching_plugin_timings"
 msgstr "取得外掛程式耗時時發生錯誤：%(message)s"
@@ -12547,10 +12565,10 @@ msgid "timings.mean_request"
 msgstr "平均請求時間"
 
 msgid "timings.min_calls"
-msgstr "Minimum calls"
+msgstr "最少呼叫次數"
 
 msgid "timings.min_mean"
-msgstr "Minimum mean (µs)"
+msgstr "最小平均值 (µs)"
 
 msgid "timings.no_match"
 msgstr "沒有符合這些篩選條件的耗時紀錄"
@@ -12565,13 +12583,13 @@ msgid "timings.partial"
 msgstr "部分執行個體沒有回應。以下資料僅涵蓋有回應的執行個體。"
 
 msgid "timings.per_request"
-msgstr "Per request"
+msgstr "每個請求"
 
 msgid "timings.per_request_help"
-msgstr "Average time the plugin adds to each request in this phase: its total time divided by the requests measured."
+msgstr "外掛程式在此階段為每個請求增加的平均時間：其總時間除以所測量的請求數。"
 
 msgid "timings.per_request_us"
-msgstr "Microseconds per request"
+msgstr "每個請求的微秒數"
 
 msgid "timings.phase"
 msgstr "階段"
@@ -12592,16 +12610,16 @@ msgid "timings.requests_measured"
 msgstr "已量測的請求"
 
 msgid "timings.runs"
-msgstr "Runs"
+msgstr "執行"
 
 msgid "timings.runs_all"
-msgstr "All"
+msgstr "全部"
 
 msgid "timings.runs_other"
-msgstr "Startup, timer or API"
+msgstr "啟動、計時器或 API"
 
 msgid "timings.runs_request"
-msgstr "Once per request"
+msgstr "每個請求一次"
 
 msgid "timings.search_placeholder"
 msgstr "搜尋外掛程式或階段…"
@@ -12613,10 +12631,10 @@ msgid "timings.share_help"
 msgstr "占比是外掛程式總時間相對於請求總時間的比例。不是每個請求執行一次的階段（worker 啟動、背景計時器和內部 API）沒有占比，並顯示破折號。"
 
 msgid "timings.slowest"
-msgstr "Slowest plugins"
+msgstr "最慢的外掛程式"
 
 msgid "timings.slowest_sub"
-msgstr "Mean time added to one request"
+msgstr "每個請求增加的平均時間"
 
 msgid "timings.subtitle"
 msgstr "每個外掛程式在各個請求階段所需的時間，從所有執行個體即時讀取並合併。"
@@ -12751,7 +12769,7 @@ msgid "tooltip.button.delete_workflow"
 msgstr "刪除 %(name)s"
 
 msgid "tooltip.button.edit_ban"
-msgstr "Edit reason or expiration"
+msgstr "編輯原因或到期時間"
 
 msgid "tooltip.button.edit_redirect"
 msgstr "編輯 %(name)s"
@@ -12997,7 +13015,7 @@ msgid "tooltip.link.clone_template"
 msgstr "複製範本 %(template)s"
 
 msgid "tooltip.link.configure_service"
-msgstr "Configure service %(service)s"
+msgstr "設定服務 %(service)s"
 
 msgid "tooltip.link.download_file"
 msgstr "下載 %(filename)s"
@@ -13228,7 +13246,7 @@ msgid "tooltip.table.instances.hostname"
 msgstr "執行個體的主機名稱或 URL"
 
 msgid "tooltip.table.instances.last_reload_error"
-msgstr "Last error the Instance gave when the scheduler asked it to reload"
+msgstr "排程器要求重新載入時，執行個體回報的最後一個錯誤"
 
 msgid "tooltip.table.instances.last_seen"
 msgstr "執行個體最後出現的日期和時間"
@@ -13372,7 +13390,7 @@ msgid "tooltip.table.services.actions"
 msgstr "此服務可用的操作"
 
 msgid "tooltip.table.services.certificate"
-msgstr "The certificate attached to this service"
+msgstr "連結到此服務的憑證"
 
 msgid "tooltip.table.services.created"
 msgstr "服務建立的日期和時間"
@@ -13396,7 +13414,7 @@ msgid "tooltip.table.services.select_all"
 msgstr "選擇所有服務"
 
 msgid "tooltip.table.services.status"
-msgstr "Status of the Service (Online or Draft)"
+msgstr "服務狀態（線上或草稿）"
 
 msgid "tooltip.table.services.template"
 msgstr "服務使用的範本"
@@ -13405,7 +13423,7 @@ msgid "tooltip.table.services.type"
 msgstr "服務類型 (線上/草稿)"
 
 msgid "tooltip.table.services.upstream"
-msgstr "The upstream pool attached to this service"
+msgstr "連結到此服務的上游集區"
 
 msgid "tooltip.table.templates.actions"
 msgstr "此範本可用的操作"
@@ -13507,7 +13525,7 @@ msgid "totp.cant_access"
 msgstr "無法使用您的驗證器嗎？"
 
 msgid "totp.code_aria"
-msgstr "6-digit authentication code"
+msgstr "6 位數驗證碼"
 
 msgid "totp.flash.database_read_only_recovery_code_used"
 msgstr "資料庫為唯讀，您使用的復原碼仍然有效。"
@@ -13540,7 +13558,7 @@ msgid "totp.subtitle_security_key"
 msgstr "請使用安全金鑰確認您的身分。"
 
 msgid "totp.success.security_key"
-msgstr "Security key verified"
+msgstr "安全金鑰已驗證"
 
 msgid "totp.title"
 msgstr "雙重驗證"
@@ -13562,9 +13580,6 @@ msgstr "連結"
 
 msgid "upstreams.attach_copy"
 msgstr "將 %(name)s (%(servers)s) 連結至一個或多個服務。"
-
-msgid "upstreams.backend_ssl"
-msgstr "與伺服器進行 TLS 訊息交換 (https:// / grpcs://)"
 
 msgid "upstreams.balancing.ip_hash"
 msgstr "IP 雜項 — 同一客戶端、同一後端"
@@ -13650,7 +13665,7 @@ msgid "upstreams.flash.name_required"
 msgstr "上游名稱為必填"
 
 msgid "upstreams.flash.port_must_be_valid"
-msgstr "The port of %(host)s must be a whole number from 1 to 65535"
+msgstr "%(host)s 的連接埠必須是 1 到 65535 之間的整數"
 
 msgid "upstreams.flash.protocol_must_be_one_of"
 msgstr "通訊協定必須是 %(value)s 之一"
@@ -13784,10 +13799,10 @@ msgid "upstreams.search"
 msgstr "搜尋名稱、描述或伺服器..."
 
 msgid "upstreams.server_address"
-msgstr "Server address"
+msgstr "伺服器位址"
 
 msgid "upstreams.server_address_help"
-msgstr "Enter a hostname or an IP address, without scheme or port, for example 10.0.4.17, app.internal or [2001:db8::1]. The port goes in the next field."
+msgstr "請輸入主機名稱或 IP 位址，不含通訊協定與連接埠，例如 10.0.4.17、app.internal 或 [2001:db8::1]。連接埠請填在下一個欄位。"
 
 msgid "upstreams.server_fail_timeout"
 msgstr "失敗逾時"
@@ -13799,7 +13814,7 @@ msgid "upstreams.server_max_fails"
 msgstr "最大失敗次數"
 
 msgid "upstreams.server_port"
-msgstr "Port"
+msgstr "連接埠"
 
 msgid "upstreams.server_role"
 msgstr "角色"
@@ -13839,19 +13854,19 @@ msgid "upstreams.tls_no"
 msgstr "明文"
 
 msgid "upstreams.tls_state.grpc"
-msgstr "Plain gRPC: traffic to the servers is not encrypted. Pick gRPCs to encrypt it."
+msgstr "純 gRPC：與伺服器之間的流量未加密。請選擇 gRPCs 以加密。"
 
 msgid "upstreams.tls_state.grpcs"
-msgstr "gRPCs: traffic to the servers is encrypted."
+msgstr "gRPCs：與伺服器之間的流量已加密。"
 
 msgid "upstreams.tls_state.http"
-msgstr "Plain HTTP: traffic to the servers is not encrypted. Pick HTTPS to encrypt it."
+msgstr "純 HTTP：與伺服器之間的流量未加密。請選擇 HTTPS 以加密。"
 
 msgid "upstreams.tls_state.https"
-msgstr "HTTPS: traffic to the servers is encrypted."
+msgstr "HTTPS：與伺服器之間的流量已加密。"
 
 msgid "upstreams.tls_state.stream"
-msgstr "Stream: the pool relays raw TCP/UDP connections, so there is no TLS choice here."
+msgstr "串流：集區會轉送原始 TCP/UDP 連線，因此這裡沒有 TLS 選項。"
 
 msgid "upstreams.tls_yes"
 msgstr "TLS"
@@ -13881,7 +13896,7 @@ msgid "validation.dns_challenge_field_required"
 msgstr "使用 DNS 挑戰時，此欄位為必填。"
 
 msgid "validation.email_invalid"
-msgstr "Enter a valid email address."
+msgstr "請輸入有效的電子郵件地址。"
 
 msgid "validation.invalid_date"
 msgstr "無效日期"
@@ -13914,7 +13929,7 @@ msgid "validation.server_name_check_failed"
 msgstr "伺服器名稱檢查失敗"
 
 msgid "validation.server_name_check_unavailable"
-msgstr "The server name could not be checked from here."
+msgstr "無法從這裡檢查伺服器名稱。"
 
 msgid "validation.server_name_choose_different"
 msgstr "請選擇其他伺服器名稱。"
@@ -13923,10 +13938,10 @@ msgid "validation.server_name_invalid"
 msgstr "伺服器名稱無效。"
 
 msgid "validation.server_name_named_not_unique"
-msgstr "Server name \"%(name)s\" is not unique."
+msgstr "伺服器名稱「%(name)s」不是唯一的。"
 
 msgid "validation.server_name_not_checked"
-msgstr "Server name not checked"
+msgstr "未檢查伺服器名稱"
 
 msgid "validation.server_name_not_unique"
 msgstr "伺服器名稱不唯一。"
@@ -13944,10 +13959,10 @@ msgid "validation.zerossl_email_or_api_key_required"
 msgstr "ZeroSSL 需要電子郵件或 ZeroSSL API 金鑰。"
 
 msgid "web_cache.all_states"
-msgstr "All states"
+msgstr "所有狀態"
 
 msgid "web_cache.all_types"
-msgstr "All types"
+msgstr "所有類型"
 
 msgid "web_cache.available"
 msgstr "可用"
@@ -14022,16 +14037,16 @@ msgid "web_cache.instance"
 msgstr "執行個體"
 
 msgid "web_cache.instances"
-msgstr "Instances"
+msgstr "執行個體"
 
 msgid "web_cache.instances_none"
-msgstr "No instance matches the search or the filter."
+msgstr "沒有符合搜尋或篩選條件的執行個體。"
 
 msgid "web_cache.instances_search"
-msgstr "Search instance, host or path"
+msgstr "搜尋執行個體、主機或路徑"
 
 msgid "web_cache.instances_sub"
-msgstr "%(reporting)s of %(total)s reporting"
+msgstr "%(total)s 個中有 %(reporting)s 個正在回報"
 
 msgid "web_cache.invalidate"
 msgstr "使快取失效"
@@ -14130,7 +14145,7 @@ msgid "web_cache.subtitle"
 msgstr "反向代理快取狀態，匯總命中率指標和即時清除控制。"
 
 msgid "web_cache.type"
-msgstr "Type"
+msgstr "類型"
 
 msgid "whatsnew.missing_action"
 msgstr "在 GitHub 上開啟變更日誌"
@@ -14229,7 +14244,7 @@ msgid "workflows.aria.crowdsecField"
 msgstr "CrowdSec 事實"
 
 msgid "workflows.aria.deleteRule"
-msgstr "Delete rule %(n)s"
+msgstr "刪除規則 %(n)s"
 
 msgid "workflows.aria.denyStatus"
 msgstr "拒絕狀態碼"
@@ -14675,20 +14690,17 @@ msgstr "尚未驗證"
 msgid "workflows.order_help"
 msgstr "規則會按順序評估，且第一個匹配的規則會生效。具有速率閾值的規則只有在閾值超過時才會匹配，因此較低的規則可以捕獲閾值以下的流量。"
 
-msgid "workflows.panel.emptyBody"
-msgstr "Click a rule card on the left; its conditions and action open here."
-
 msgid "workflows.panel.emptyHint"
-msgstr "Click a rule card; its conditions and action open here."
+msgstr "請點擊規則卡片，其條件與動作會在此開啟。"
 
 msgid "workflows.panel.emptyTitle"
-msgstr "Select a rule to edit it"
+msgstr "選擇要編輯的規則"
 
 msgid "workflows.port.active_rules"
 msgstr "%(count)s 條生效中"
 
 msgid "workflows.port.attach_open"
-msgstr "Not attached: attach %(name)s to services"
+msgstr "未連結：請將 %(name)s 連結至服務"
 
 msgid "workflows.port.attachment"
 msgstr "關聯狀態"
@@ -14744,7 +14756,7 @@ msgstr "選取工作流程"
 #. plural pair; 1 form(s) for zh_Hant, singular in slot 0
 msgid "workflows.port.service_chip"
 msgid_plural "workflows.port.service_chip_plural"
-msgstr[0] "%(count)s service"
+msgstr[0] "%(count)s 個服務"
 
 msgid "workflows.port.services_count"
 msgstr "服務：%(count)s"
@@ -15209,16 +15221,16 @@ msgid "workflows.toolbar.filters"
 msgstr "篩選條件"
 
 msgid "workflows.toolbar.first_rule"
-msgstr "Go to the first rule"
+msgstr "前往第一條規則"
 
 msgid "workflows.toolbar.full_height"
 msgstr "完整高度"
 
 msgid "workflows.toolbar.jump"
-msgstr "Jump in the rule list"
+msgstr "在規則清單中跳轉"
 
 msgid "workflows.toolbar.last_rule"
-msgstr "Go to the last rule"
+msgstr "前往最後一條規則"
 
 msgid "workflows.toolbar.limit_height"
 msgstr "限制高度"

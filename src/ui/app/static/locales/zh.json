@@ -1,149 +1,162 @@
 {
+  "config_check": {
+    "flash": {
+      "variable_not_editable_ignored": "变量 {{key}} 不可编辑，已忽略。",
+      "variable_not_valid": "变量 {{key}} 无效。",
+      "variable_managed_by": "变量 {{key}} 由 {{method}} 方式管理，不可编辑，已忽略。",
+      "server_name_empty": "服务的服务器名称不能为空。",
+      "template_unknown": "变量 {{key}} 指定了未知的模板：{{templates}}，已忽略此更改。",
+      "template_layer_position": "第 {{position}} 位的“{{layer}}”",
+      "value_has_newline": "{{key}} 的值包含换行符。",
+      "invalid_regex": "设置 {{setting}} 的正则表达式无效：{{regex}}。已跳过正则表达式检查：{{error}}",
+      "greylist_without_entries": "未启用 USE_GREYLIST：没有条目的灰名单会拒绝所有请求，包括您自己的请求。请至少添加一个 GREYLIST_IP、GREYLIST_RDNS、GREYLIST_ASN、GREYLIST_USER_AGENT 或 GREYLIST_URI 值（或用于下载的 *_URLS 来源）并保存，然后再启用灰名单。"
+    }
+  },
   "plugin_usage": {
     "flash": {
-      "fetch_failed": "Could not load the services and their settings from the API."
+      "fetch_failed": "无法从 API 加载服务及其设置。"
     },
     "lead": {
-      "services": "Pick a plugin to see, per service, whether it follows the global values or holds its own.",
-      "global": "Every plugin with its global state, and how many services run it, override it or inherit it."
+      "services": "选择一个插件，即可按服务查看它是沿用全局值还是拥有自己的值。",
+      "global": "列出每个插件的全局状态，以及有多少服务运行、覆盖或继承它。"
     },
     "tabs": {
-      "label": "Usage view",
-      "services": "Services",
-      "global": "Global"
+      "label": "使用情况视图",
+      "services": "服务",
+      "global": "全局"
     },
     "legend": {
-      "intro": "Plugins are set globally.",
-      "over": "own values on a service",
-      "inherit": "global values",
-      "global": "cannot be set per service"
+      "intro": "插件以全局方式设置。",
+      "over": "服务自有的值",
+      "inherit": "全局值",
+      "global": "无法按服务设置"
     },
     "badge": {
-      "overridden": "Overridden",
-      "overridden_tip": "This service saved its own values for some settings",
-      "inherit": "Inherit",
-      "inherit_tip": "This service uses every global value of this plugin",
-      "global": "Global",
-      "own_onoff": "Own on/off",
-      "own_onoff_tip": "This service saved its own on/off value: it ignores changes to the global one",
-      "draft": "Draft"
+      "overridden": "已覆盖",
+      "overridden_tip": "此服务为部分设置保存了自己的值",
+      "inherit": "继承",
+      "inherit_tip": "此服务完全沿用此插件的全局值",
+      "global": "全局",
+      "own_onoff": "自有开关",
+      "own_onoff_tip": "此服务保存了自己的开关值，因此不受全局值更改影响",
+      "draft": "草稿"
     },
     "state": {
-      "enabled_globally": "Enabled globally",
-      "disabled_globally": "Disabled globally"
+      "enabled_globally": "全局启用",
+      "disabled_globally": "全局禁用"
     },
     "dot": {
-      "on": "Enabled globally",
-      "off": "Disabled globally",
-      "always": "Always on"
+      "on": "全局启用",
+      "off": "全局禁用",
+      "always": "始终启用"
     },
     "stats": {
-      "totals": "Totals",
-      "quick": "Quick filters",
-      "plugins": "Plugins",
-      "plugins_cap": "Installed on this instance",
-      "enabled": "Enabled globally",
-      "enabled_cap": "Including always-on plugins",
-      "disabled": "Disabled globally",
-      "disabled_cap": "Can still be on for a service",
-      "services": "Services",
-      "services_cap": "Counted in the active, overridden and inherit columns",
-      "overridden": "Overridden",
-      "overridden_cap": "Saved their own values",
-      "own": "Own on/off",
-      "own_cap": "Ignore the global on/off",
-      "disabled_services": "Disabled",
-      "disabled_services_cap": "Not running {{plugin}}"
+      "totals": "总计",
+      "quick": "快速筛选",
+      "plugins": "插件",
+      "plugins_cap": "已安装在此实例上",
+      "enabled": "全局启用",
+      "enabled_cap": "包含始终启用的插件",
+      "disabled": "全局禁用",
+      "disabled_cap": "仍可为单个服务启用",
+      "services": "服务",
+      "services_cap": "计入“启用”“覆盖”“继承”列",
+      "overridden": "已覆盖",
+      "overridden_cap": "已保存自己的值",
+      "own": "自有开关",
+      "own_cap": "忽略全局开关",
+      "disabled_services": "禁用",
+      "disabled_services_cap": "未运行 {{plugin}}"
     },
     "list": {
-      "label": "Plugins",
-      "title": "Plugins",
-      "count": "{{count}} plugins",
-      "empty": "No plugin matches."
+      "label": "插件",
+      "title": "插件",
+      "count": "{{count}} 个插件",
+      "empty": "没有匹配的插件。"
     },
     "rail": {
-      "overridden": "{{count}} overridden",
-      "inherit": "{{count}} inherit"
+      "overridden": "{{count}} 个已覆盖",
+      "inherit": "{{count}} 个继承"
     },
     "search": {
-      "plugins": "Search plugins…",
-      "plugins_label": "Search plugins",
-      "services": "Search services…",
-      "services_label": "Search services"
+      "plugins": "搜索插件…",
+      "plugins_label": "搜索插件",
+      "services": "搜索服务…",
+      "services_label": "搜索服务"
     },
     "head": {
-      "global_settings": "Global settings",
-      "all_global": "Every setting of {{plugin}} is global: it applies to all {{count}} services and cannot be changed per service."
+      "global_settings": "全局设置",
+      "all_global": "{{plugin}} 的所有设置均为全局设置：应用于全部 {{count}} 个服务，无法按服务单独更改。"
     },
     "table": {
-      "title": "Services",
-      "subtitle": "How each service uses {{plugin}}",
-      "total": "{{count}} services",
-      "total_tip": "{{active}} of {{total}} services run {{plugin}}",
-      "caption": "Services using {{plugin}}"
+      "title": "服务",
+      "subtitle": "各服务如何使用 {{plugin}}",
+      "total": "{{count}} 个服务",
+      "total_tip": "{{total}} 个服务中有 {{active}} 个运行 {{plugin}}",
+      "caption": "使用 {{plugin}} 的服务"
     },
     "global": {
-      "title": "Plugins",
-      "caption": "Plugins and their global state",
-      "active_tip": "{{active}} services run {{plugin}}, {{disabled}} do not"
+      "title": "插件",
+      "caption": "插件及其全局状态",
+      "active_tip": "{{active}} 个服务运行 {{plugin}}，{{disabled}} 个未运行"
     },
     "col": {
-      "service": "Service",
-      "active": "Is active",
-      "settings": "Settings",
-      "template": "Template",
-      "actions": "Actions",
-      "type": "Type",
-      "plugin": "Plugin",
-      "active_services": "Active services",
-      "overridden_services": "Overridden services",
-      "inherit_services": "Inherit services"
+      "service": "服务",
+      "active": "是否启用",
+      "settings": "设置",
+      "template": "模板",
+      "actions": "操作",
+      "type": "类型",
+      "plugin": "插件",
+      "active_services": "启用的服务",
+      "overridden_services": "已覆盖的服务",
+      "inherit_services": "继承的服务"
     },
     "row": {
-      "configure": "Configure {{plugin}} on {{service}}",
-      "configure_tip": "Configure on this service",
-      "configure_global": "Configure the global settings of {{plugin}}",
-      "configure_global_tip": "Global settings",
-      "view_services": "View the services that use {{plugin}}",
-      "view_services_tip": "Services",
-      "no_template": "No template"
+      "configure": "在 {{service}} 上配置 {{plugin}}",
+      "configure_tip": "在此服务上配置",
+      "configure_global": "配置 {{plugin}} 的全局设置",
+      "configure_global_tip": "全局设置",
+      "view_services": "查看使用 {{plugin}} 的服务",
+      "view_services_tip": "服务",
+      "no_template": "无模板"
     },
     "filters": {
-      "is_active": "Is active",
-      "button": "Filters",
-      "active": "Filters, {{count}} active",
-      "any": "Any",
-      "apply": "Filter",
-      "reset": "Reset",
-      "settings": "Settings",
-      "onoff": "On/off",
-      "state": "State",
-      "type": "Type",
-      "services": "Services"
+      "is_active": "是否启用",
+      "button": "过滤器",
+      "active": "过滤器，已启用 {{count}} 个",
+      "any": "不限",
+      "apply": "筛选",
+      "reset": "重置",
+      "settings": "设置",
+      "onoff": "开/关",
+      "state": "状态",
+      "type": "类型",
+      "services": "服务"
     },
     "opt": {
-      "enabled": "Enabled",
-      "disabled": "Disabled",
-      "always_on": "Always on",
-      "community": "Community",
-      "has_overrides": "Has overrides",
-      "all_inherit": "All inherit",
-      "global_only": "Global only"
+      "enabled": "启用",
+      "disabled": "禁用",
+      "always_on": "始终启用",
+      "community": "社区",
+      "has_overrides": "有覆盖",
+      "all_inherit": "全部继承",
+      "global_only": "仅限全局"
     },
     "paging": {
-      "label": "Pages",
-      "range": "{{first}}–{{last}} of {{total}}",
-      "none_services": "0 services",
-      "none_plugins": "0 plugins",
-      "per_page": "Rows per page",
-      "page": "Page {{page}} of {{pages}}",
-      "previous": "Previous page",
-      "next": "Next page"
+      "label": "页面",
+      "range": "第 {{first}}–{{last}} 条，共 {{total}} 条",
+      "none_services": "0 个服务",
+      "none_plugins": "0 个插件",
+      "per_page": "每页行数",
+      "page": "第 {{page}} 页，共 {{pages}} 页",
+      "previous": "上一页",
+      "next": "下一页"
     },
     "empty": {
-      "services": "No service matches these filters",
-      "no_services": "There is no service yet",
-      "plugins": "No plugin matches these filters"
+      "services": "没有符合这些过滤条件的服务",
+      "no_services": "目前还没有服务",
+      "plugins": "没有符合这些过滤条件的插件"
     }
   },
   "about": {
@@ -270,20 +283,20 @@
   },
   "bans": {
     "unban_all": {
-      "title": "Unban all clients",
-      "message": "This removes every ban, on every service and instance. A CrowdSec ban is unbanned from its own row.",
-      "phrase": "unban all",
-      "confirm": "Unban all"
+      "title": "解除所有客户端的封禁",
+      "message": "这会移除所有服务和实例上的全部封禁。CrowdSec 封禁需在其所在行中单独解除。",
+      "phrase": "全部解禁",
+      "confirm": "全部解禁"
     },
     "scope_menu": {
-      "all": "All scopes",
-      "global": "Global",
-      "services": "Services",
-      "hint_all": "all bans",
-      "hint_global": "global bans only",
-      "hint_services": "service bans only",
-      "aria": "Scope: {{hint}}",
-      "showing": "Showing {{hint}}."
+      "all": "所有范围",
+      "global": "全局",
+      "services": "服务",
+      "hint_all": "所有封禁",
+      "hint_global": "仅全局封禁",
+      "hint_services": "仅服务封禁",
+      "aria": "范围：{{hint}}",
+      "showing": "当前显示：{{hint}}。"
     },
     "chart": {
       "timeseries": {
@@ -297,11 +310,11 @@
     "stats": {
       "card": {
         "by_reason": "按原因统计封禁",
-        "by_reason_subtitle": "Share of active bans",
-        "by_country": "Bans by country",
-        "by_country_subtitle": "Origin of active bans",
-        "time_left": "Time left",
-        "time_left_subtitle": "Active bans by remaining duration"
+        "by_reason_subtitle": "有效封禁占比",
+        "by_country": "按国家/地区统计封禁",
+        "by_country_subtitle": "有效封禁的来源",
+        "time_left": "剩余时间",
+        "time_left_subtitle": "按剩余时长统计有效封禁"
       },
       "tile": {
         "active": "有效封禁",
@@ -310,35 +323,35 @@
         "expiring": "≤ 1 小时后失效",
         "expiring_caption": "自动轮换",
         "permanent": "永久封禁",
-        "global": "Global scope",
-        "global_caption": "{{count}} on one service",
-        "manual": "Manual",
-        "manual_caption": "Added by an admin",
-        "top_reason": "Top reason",
-        "top_reason_caption": "{{reason}} · {{count}} of {{total}}",
-        "single_ips": "Single IPs",
+        "global": "全局范围",
+        "global_caption": "单个服务上有 {{count}} 条",
+        "manual": "手动",
+        "manual_caption": "由管理员添加",
+        "top_reason": "主要原因",
+        "top_reason_caption": "{{reason}} · 共 {{total}} 条中的 {{count}} 条",
+        "single_ips": "单个 IP",
         "single_ips_caption": "IPv4 {{v4}} · IPv6 {{v6}}",
-        "countries_caption": "Top: {{list}}",
-        "permanent_caption": "Never expire on their own"
+        "countries_caption": "前几名：{{list}}",
+        "permanent_caption": "不会自行到期"
       },
       "reasons": {
         "head_reason": "原因",
         "meta": "{{count}} 条生效中的封禁"
       },
       "center": {
-        "active": "active bans",
-        "countries": "countries"
+        "active": "有效封禁",
+        "countries": "国家/地区"
       },
       "head": {
-        "bans": "Bans"
+        "bans": "封禁"
       },
       "time_left": {
-        "le_1h": "≤ 1 h",
-        "le_24h": "1 – 24 h",
-        "le_7d": "1 – 7 d",
-        "gt_7d": "> 7 d",
-        "permanent": "Permanent",
-        "soon": "lift within 1 h"
+        "le_1h": "≤ 1 小时",
+        "le_24h": "1 – 24 小时",
+        "le_7d": "1 – 7 天",
+        "gt_7d": "> 7 天",
+        "permanent": "永久",
+        "soon": "1 小时内解除"
       }
     },
     "flash": {
@@ -371,8 +384,8 @@
       "invalid_filtered_ban_source": "已筛选的封禁来源无效。",
       "unban_crowdsec_needs_review": "此 IP 被 CrowdSec 封禁拦截。请在表格中该 IP 所在行解除封禁，该行会显示将被删除的 CrowdSec 决策。",
       "unban_crowdsec_forbidden": "权限被拒绝。解除 CrowdSec 封禁需要在每个相关的 CrowdSec 连接上拥有 ban_delete 和 crowdsec_delete 权限。",
-      "edit_lease_refused": "{{ip}} is a CrowdSec lease and cannot be edited.",
-      "ban_not_found": "No active ban found for {{ip}}."
+      "edit_lease_refused": "{{ip}} 是 CrowdSec 租约，无法编辑。",
+      "ban_not_found": "未找到 {{ip}} 的有效封禁。"
     },
     "kind": {
       "crowdsec_lease": "CrowdSec 租约"
@@ -395,8 +408,7 @@
       }
     },
     "page": {
-      "unban_all": "Unban all",
-      "clear_all": "全部清除",
+      "unban_all": "全部解禁",
       "import": "导入"
     },
     "clear_all": {
@@ -420,24 +432,24 @@
       "updated": "封禁已更新：新增 {{added}} 条，过期 {{removed}} 条。"
     },
     "tab": {
-      "active": "Active bans",
-      "trends": "Trends"
+      "active": "有效封禁",
+      "trends": "趋势"
     },
     "empty": {
-      "title": "No active bans",
-      "reasons_text": "Each ban is counted under the rule or plugin that triggered it.",
-      "countries_text": "Bans whose IP has a known location are counted by country."
+      "title": "没有有效封禁",
+      "reasons_text": "每条封禁都会归入触发它的规则或插件。",
+      "countries_text": "IP 位置已知的封禁会按国家/地区统计。"
     },
-    "permanent_warning": "Permanent ban: it never expires and must be removed by hand.",
+    "permanent_warning": "永久封禁：不会过期，必须手动移除。",
     "edit": {
-      "title": "Edit ban",
-      "lead_prefix": "Ban on",
-      "lead_suffix": "Changes apply on every instance.",
-      "reason_help": "Shown in the Bans table and in reports.",
-      "expiration": "Expiration",
-      "keep_current": "Keep current",
-      "current": "Currently:",
-      "submit": "Save"
+      "title": "编辑封禁",
+      "lead_prefix": "封禁对象：",
+      "lead_suffix": "更改会应用到所有实例。",
+      "reason_help": "显示在封禁表格和报告中。",
+      "expiration": "到期时间",
+      "keep_current": "保持当前设置",
+      "current": "当前：",
+      "submit": "保存"
     }
   },
   "breadcrumb": {
@@ -588,16 +600,15 @@
     "service_mode_standard": "恢复为标准模式",
     "service_mode_redirect_only": "声明为仅重定向",
     "confirm_service_mode": "确认",
-    "signing_in": "Signing in…",
-    "verifying": "Verifying…",
-    "update_password": "Update password",
-    "new_service": "New service",
-    "create": "Create",
-    "create_and_customize": "Create and customize",
-    "undo": "Undo"
+    "signing_in": "正在登录…",
+    "verifying": "正在验证…",
+    "update_password": "更新密码",
+    "new_service": "新建服务",
+    "create": "创建",
+    "undo": "撤销"
   },
   "cache": {
-    "scope_global_tip": "Cached for every service, not tied to a single server.",
+    "scope_global_tip": "对所有服务缓存，不限于单个服务器。",
     "kpi_files": "文件",
     "kpi_per_service": "按服务",
     "subtitle": "由计划任务生成的缓存文件（黑名单、GeoIP 数据库等） — 针对每个服务和插件进行检查、下载或删除。",
@@ -616,15 +627,15 @@
       "no_cache_files_selected": "未选择任何缓存文件"
     },
     "card": {
-      "age": "File age",
-      "age_sub": "Time since last refresh"
+      "age": "文件存留时间",
+      "age_sub": "自上次刷新后经过的时间"
     },
     "age": {
-      "lt_1h": "< 1 h",
-      "lt_24h": "1 – 24 h",
-      "lt_7d": "1 – 7 d",
-      "gt_7d": "> 7 d",
-      "fresh": "fresh (< 24 h)"
+      "lt_1h": "< 1 小时",
+      "lt_24h": "1 – 24 小时",
+      "lt_7d": "1 – 7 天",
+      "gt_7d": "> 7 天",
+      "fresh": "最新（< 24 小时）"
     }
   },
   "configs": {
@@ -719,9 +730,9 @@
       "editor_title": "配置内容"
     },
     "empty": {
-      "title": "No custom configs yet",
-      "text": "Custom configs add NGINX or ModSecurity snippets to every service or to one of them.",
-      "import": "Import"
+      "title": "暂无自定义配置",
+      "text": "自定义配置可为所有服务或其中一个服务添加 NGINX 或 ModSecurity 代码片段。",
+      "import": "导入"
     }
   },
   "country": {
@@ -1038,7 +1049,7 @@
         "count": "数量",
         "subtitle": "随时间变化的被阻止请求",
         "time": "时间",
-        "title": "Blocking history"
+        "title": "封禁历史"
       },
       "request_status": {
         "blocked": "被阻止的请求",
@@ -1047,14 +1058,14 @@
         "http_404": "404 未找到",
         "http_429": "429 请求速率受限",
         "http_200": "200 OK",
-        "http_301": "301 Moved",
-        "http_302": "302 Redirect",
-        "http_401": "401 Unauthorized",
-        "http_403": "403 Blocked",
-        "class_5xx": "{{code}} Server Error",
-        "class_4xx": "{{code}} Client Error",
-        "class_3xx": "{{code}} Redirect",
-        "class_2xx": "{{code}} Success",
+        "http_301": "301 已移动",
+        "http_302": "302 重定向",
+        "http_401": "401 未授权",
+        "http_403": "403 已拦截",
+        "class_5xx": "{{code}} 服务器错误",
+        "class_4xx": "{{code}} 客户端错误",
+        "class_3xx": "{{code}} 重定向",
+        "class_2xx": "{{code}} 成功",
         "class_other": "HTTP {{code}}"
       },
       "top_blocked_ips": {
@@ -1068,7 +1079,7 @@
       },
       "timeseries": {
         "series": "已拦截",
-        "title": "Blocked requests (selected range)"
+        "title": "被拦截的请求（所选范围）"
       },
       "tooltip": {
         "blocked_one": "已拦截 {{count}} 次",
@@ -1110,8 +1121,8 @@
       "services_licensed": "{{count}} 服务已授权",
       "trend_vs_prev": "与前次比较",
       "vs_prev": "与前次比较",
-      "open_source_edition": "Open-source edition",
-      "see_pro_plans": "See PRO plans"
+      "open_source_edition": "开源版",
+      "see_pro_plans": "查看 PRO 方案"
     },
     "panel": {
       "timeseries_sub": "所选范围",
@@ -1362,7 +1373,7 @@
     "report_identifier_missing": "缺少报告标识符",
     "security_key_verification_failed": "无法验证安全密钥。请重试。",
     "webauthn_request_failed": "安全密钥请求失败。请重试。",
-    "config_task_lost": "Your last change was not saved: the task applying it was interrupted. Check the page and try again."
+    "config_task_lost": "您的上一次更改未保存：应用该更改的任务已中断。请检查页面后重试。"
   },
   "flash": {
     "check_jobs_for_details": "请查看任务页面以获取详情。",
@@ -1512,7 +1523,7 @@
       "password_uppercase": "密码必须至少包含 1 个大写字母。"
     },
     "aria": {
-      "show_password": "Show password"
+      "show_password": "显示密码"
     }
   },
   "input_list": {
@@ -1566,20 +1577,20 @@
     },
     "fleet": {
       "last_seen": {
-        "title": "Last seen",
-        "subtitle": "Time since each instance last reported",
-        "within": "of {{total}} within 30 s"
+        "title": "最后出现",
+        "subtitle": "自各实例上次上报后经过的时间",
+        "within": "共 {{total}} 个中，30 秒内"
       },
       "seen": {
-        "lt30": "< 30 s",
-        "lt5m": "30 s – 5 min",
-        "lt1h": "5 min – 1 h",
-        "gt1h": "> 1 h",
-        "never": "Never"
+        "lt30": "< 30 秒",
+        "lt5m": "30 秒 – 5 分钟",
+        "lt1h": "5 分钟 – 1 小时",
+        "gt1h": "> 1 小时",
+        "never": "从未"
       },
       "types": {
-        "title": "Integration types",
-        "subtitle": "How each instance is deployed"
+        "title": "集成类型",
+        "subtitle": "各实例的部署方式"
       }
     }
   },
@@ -1606,10 +1617,10 @@
       "failed_last_run": "上次运行失败",
       "reload_required": "需要重新加载",
       "total": "总任务数",
-      "total_caption": "Across {{count}} plugins",
-      "success": "Successful runs",
-      "success_caption": "{{pct}}% of {{runs}} recorded runs",
-      "failed_caption": "See the run history"
+      "total_caption": "涵盖 {{count}} 个插件",
+      "success": "成功的运行",
+      "success_caption": "已记录的 {{runs}} 次运行中占 {{pct}}%",
+      "failed_caption": "查看运行历史"
     },
     "flash": {
       "job_plugins_will_run_background_by": "任务的插件将由调度器在后台运行。",
@@ -1622,16 +1633,16 @@
     "card": {
       "title": "计划任务",
       "sub": "由调度器按各自的时间间隔运行，也可按需运行",
-      "runs": "Runs",
-      "runs_sub": "By outcome · recorded runs",
-      "runs_center": "success",
-      "failures": "Failures",
-      "failures_sub": "Failed runs per day · last 7 days",
-      "failures_details": "Failed runs"
+      "runs": "运行",
+      "runs_sub": "按结果 · 已记录的运行",
+      "runs_center": "成功",
+      "failures": "失败",
+      "failures_sub": "每日失败的运行 · 最近 7 天",
+      "failures_details": "失败的运行"
     },
     "run_confirm": {
-      "title": "Run now",
-      "text": "The scheduler runs these jobs in the background:"
+      "title": "立即运行",
+      "text": "调度器会在后台运行这些任务："
     }
   },
   "legend": {
@@ -1723,11 +1734,11 @@
       "save_template": "正在保存服务 {{service}} 的模板设置"
     },
     "totp": {
-      "security_key_verified": "Security key verified. Redirecting...",
-      "verified": "Code verified. Redirecting..."
+      "security_key_verified": "安全密钥已验证。正在重定向...",
+      "verified": "代码已验证。正在重定向..."
     },
     "login": {
-      "signed_in": "Signed in. Redirecting..."
+      "signed_in": "已登录。正在重定向..."
     }
   },
   "login": {
@@ -1744,14 +1755,14 @@
     "notice_session_expired": "您的会话在更改保存前已结束，因此未做任何更改。请登录后重试。",
     "notice_session_timeout": "您的会话已达到时间上限，因此已退出登录。请登录以继续。",
     "success": {
-      "passkey": "Signed in with a passkey"
+      "passkey": "已使用通行密钥登录"
     }
   },
   "logs": {
-    "order_oldest": "Oldest first",
-    "order_newest": "Newest first",
-    "order_tip_newest": "Oldest first: new lines arrive at the bottom. Click for newest first.",
-    "order_tip_oldest": "Newest first: new lines arrive at the top. Click for oldest first.",
+    "order_oldest": "最旧优先",
+    "order_newest": "最新优先",
+    "order_tip_newest": "最旧优先：新行出现在底部。点击可切换为最新优先。",
+    "order_tip_oldest": "最新优先：新行出现在顶部。点击可切换为最旧优先。",
     "annotation_error": "错误",
     "annotation_warning": "警告",
     "filter_levels": "级别",
@@ -1777,7 +1788,7 @@
     "flash": {
       "no_such_file": "没有此文件",
       "invalid_file_path": "文件路径无效",
-      "admin_only": "The logs are restricted to administrators"
+      "admin_only": "日志仅限管理员访问"
     },
     "all_sources": "所有来源（实时）",
     "collapse": "折叠",
@@ -1791,7 +1802,7 @@
     "resume": "继续",
     "tailing_sources": "正在跟踪 · {{count}} 个来源",
     "taller": "增高",
-    "live_trimmed_notice": "{{count}} older lines dropped; showing the latest {{limit}} lines. Select a file to view or download older logs."
+    "live_trimmed_notice": "已丢弃 {{count}} 行较旧的日志；当前显示最新的 {{limit}} 行。请选择文件以查看或下载较旧的日志。"
   },
   "modal": {
     "body": {
@@ -1923,7 +1934,7 @@
     }
   },
   "navigation": {
-    "plugin_usage": "Plugins usage",
+    "plugin_usage": "插件使用情况",
     "about": "关于",
     "bans": "封禁",
     "cache": "缓存",
@@ -2008,31 +2019,31 @@
         "no_content_title": "暂无内容可显示",
         "global_settings": "全局设置",
         "deactivated_heading": "此插件未在任何地方使用",
-        "top_ips": "Addresses appear here once requests from them are blocked.",
-        "top_countries": "Countries appear here once requests from them are blocked.",
-        "top_urls": "Paths appear here once requests to them are blocked."
+        "top_ips": "来自这些地址的请求被拦截后，就会显示在此处。",
+        "top_countries": "来自这些国家/地区的请求被拦截后，就会显示在此处。",
+        "top_urls": "访问这些路径的请求被拦截后，就会显示在此处。"
       },
       "column": {
-        "code": "Code",
-        "count": "Count",
+        "code": "代码",
+        "count": "次数",
         "ip": "IP",
         "url": "URL",
         "uri": "URI",
         "id": "ID",
-        "date": "Date",
-        "country": "Country",
-        "server_name": "Server name",
-        "method": "Method",
-        "status": "Status",
-        "security_mode": "Security mode",
-        "ban_scope": "Ban scope",
-        "ban_time": "Ban time",
-        "threshold": "Threshold",
-        "count_time": "Count time",
-        "username": "Username",
-        "success": "Success",
-        "reason": "Reason",
-        "port": "Port"
+        "date": "日期",
+        "country": "国家/地区",
+        "server_name": "服务器名称",
+        "method": "方法",
+        "status": "状态",
+        "security_mode": "安全模式",
+        "ban_scope": "封禁范围",
+        "ban_time": "封禁时间",
+        "threshold": "阈值",
+        "count_time": "计数时间",
+        "username": "用户名",
+        "success": "成功",
+        "reason": "原因",
+        "port": "端口"
       }
     },
     "type": {
@@ -2045,12 +2056,12 @@
   },
   "plugins": {
     "upload": {
-      "menu": "Upload",
-      "menu_label": "Upload plugins",
-      "from_file": "From a file",
-      "from_url": "From a URL",
-      "url_unavailable": "Not available yet: installing from a URL needs a server-side download with safety checks.",
-      "browse_marketplace": "Browse marketplace"
+      "menu": "上传",
+      "menu_label": "上传插件",
+      "from_file": "从文件",
+      "from_url": "从 URL",
+      "url_unavailable": "暂不可用：从 URL 安装需要带有安全检查的服务器端下载。",
+      "browse_marketplace": "浏览市场"
     },
     "flash": {
       "invalid_archive": "该文件不是有效的插件压缩包（.zip、.tar.gz 或 .tar.xz）。",
@@ -2162,7 +2173,7 @@
       "core": "CORE 插件",
       "pro": "PRO 插件",
       "community": "社区插件",
-      "external": "External plugin"
+      "external": "外部插件"
     },
     "card": {
       "configure": "配置 {{name}}",
@@ -2240,27 +2251,27 @@
   },
   "profile": {
     "pref": {
-      "theme": "Theme",
-      "theme_help": "Light, dark, or as the system is set.",
-      "editor": "Code editors and logs",
-      "editor_help": "Custom configs, raw configuration, other editors and log viewers. Auto follows the theme.",
-      "auto": "Auto",
-      "language": "Language",
-      "language_help": "Language of the interface.",
-      "countries": "Countries",
-      "countries_help": "How a country shows in tables, maps and lists, for example:",
-      "countries_code": "Code",
-      "countries_flag": "Flag",
-      "saved": "Preference saved.",
-      "not_saved": "This could not be saved."
+      "theme": "主题",
+      "theme_help": "浅色、深色，或跟随系统设置。",
+      "editor": "代码编辑器和日志",
+      "editor_help": "适用于自定义配置、原始配置、其他编辑器和日志查看器。“自动”跟随主题。",
+      "auto": "自动",
+      "language": "语言",
+      "language_help": "界面语言。",
+      "countries": "国家/地区",
+      "countries_help": "国家/地区在表格、地图和列表中的显示方式，例如：",
+      "countries_code": "代码",
+      "countries_flag": "旗帜",
+      "saved": "偏好设置已保存。",
+      "not_saved": "无法保存。"
     },
     "danger": {
-      "delete": "Delete account",
-      "owner_reason": "The owner account cannot be deleted: it carries the super-admin role. Transfer ownership first.",
-      "unavailable_reason": "Deleting your own account is not available yet. Ask an owner to remove it."
+      "delete": "删除账户",
+      "owner_reason": "所有者账户具有超级管理员角色，无法删除。请先转移所有权。",
+      "unavailable_reason": "暂不支持删除自己的账户。请让所有者将其移除。"
     },
     "recovery": {
-      "hidden_code": "Recovery code, hidden"
+      "hidden_code": "恢复码（已隐藏）"
     },
     "2fa": {
       "disable_title": "禁用 2FA",
@@ -2276,8 +2287,8 @@
     "card": {
       "coming_soon": "即将推出",
       "title": {
-        "preferences": "Preferences",
-        "danger_zone": "Danger zone",
+        "preferences": "偏好设置",
+        "danger_zone": "危险区域",
         "2fa": "双因素身份验证 (2FA)",
         "change_password": "更改密码",
         "change_theme": "更改主题",
@@ -2293,11 +2304,11 @@
     },
     "modal": {
       "body": {
-        "revoke_session_confirm": "This device is signed out right away and unsaved changes on it are lost. Enter your password to confirm.",
+        "revoke_session_confirm": "此设备会立即退出登录，设备上未保存的更改将丢失。请输入密码以确认。",
         "wipe_sessions_confirm": "这会立即注销您帐户上的所有其他活动会话。 输入您的密码以确认。"
       },
       "title": {
-        "revoke_session": "Revoke session?",
+        "revoke_session": "撤销会话？",
         "wipe_sessions": "注销其他活动会话？"
       }
     },
@@ -2310,9 +2321,9 @@
       "unsupported": "此浏览器不支持通行密钥。"
     },
     "session": {
-      "actions": "Actions",
-      "revoke": "Revoke",
-      "revoke_button": "Revoke session",
+      "actions": "操作",
+      "revoke": "撤销",
+      "revoke_button": "撤销会话",
       "browser": "浏览器",
       "creation_date": "创建日期",
       "current_session": "当前会话",
@@ -2330,13 +2341,13 @@
       "profile": "个人资料",
       "security": "安全",
       "sessions": "会话",
-      "section": "Section"
+      "section": "部分"
     },
     "flash": {
-      "missing_parameters_profile_revoke_session": "Missing parameters on /profile/revoke-session.",
-      "session_not_found": "That session does not exist or is the one you are using.",
-      "couldn_t_revoke_session": "Couldn't revoke the session: {{err}}",
-      "session_has_successfully_revoked": "The session has been successfully revoked.",
+      "missing_parameters_profile_revoke_session": "/profile/revoke-session 缺少参数。",
+      "session_not_found": "该会话不存在，或是您当前使用的会话。",
+      "couldn_t_revoke_session": "无法撤销会话：{{err}}",
+      "session_has_successfully_revoked": "会话已成功撤销。",
       "passkey_has_successfully_deleted": "通行密钥已成功删除。",
       "couldn_t_delete_passkey": "无法删除通行密钥：{{message}}",
       "current_password_incorrect": "当前密码不正确。",
@@ -2378,22 +2389,22 @@
       "missing_current_password_parameter_profile_totp_3": "/profile/totp-enable 上缺少 current password 参数。",
       "missing_current_password_parameter_profile_totp_2": "/profile/totp-disable 上缺少 current password 参数。",
       "missing_current_password_parameter_profile_totp": "/profile/totp-refresh 上缺少 current password 参数。",
-      "email_updated": "Your email address has been saved."
+      "email_updated": "您的电子邮件地址已保存。"
     },
     "title": "您的个人资料",
     "password": {
-      "strength_line_too_short": "Strength: Too short",
-      "strength_line_weak": "Strength: Weak",
-      "strength_line_fair": "Strength: Fair",
-      "strength_line_good": "Strength: Good",
-      "strength_line_strong": "Strength: Strong"
+      "strength_line_too_short": "强度：太短",
+      "strength_line_weak": "强度：弱",
+      "strength_line_fair": "强度：一般",
+      "strength_line_good": "强度：良好",
+      "strength_line_strong": "强度：强"
     }
   },
   "range_picker": {
-    "1h": "1 h",
-    "24h": "24 h",
-    "30d": "30 d",
-    "7d": "7 d",
+    "1h": "1 小时",
+    "24h": "24 小时",
+    "30d": "30 天",
+    "7d": "7 天",
     "aria_label": "时间范围",
     "custom": "自定义"
   },
@@ -2411,14 +2422,14 @@
     "card": {
       "attack_families": {
         "title": "攻击类型",
-        "sub": "Share of top rule fires"
+        "sub": "主要规则触发占比"
       },
       "recent": {
         "title": "最近事件"
       },
       "top_asn": {
         "title": "主要攻击来源 ASN",
-        "sub": "Share of blocked requests"
+        "sub": "被拦截请求占比"
       },
       "top_offenders": {
         "title": "主要攻击者"
@@ -2427,17 +2438,17 @@
         "title": "触发最多的ModSecurity规则"
       },
       "rules_share": {
-        "title": "Rules share",
-        "sub": "Share of ModSecurity rule fires"
+        "title": "规则占比",
+        "sub": "ModSecurity 规则触发占比"
       }
     },
     "chart": {
       "timeseries": {
         "series": "已阻止",
-        "title": "Incidents over time"
+        "title": "事件随时间变化"
       },
       "incidents": {
-        "sub": "Blocked requests per hour"
+        "sub": "每小时被拦截的请求"
       }
     },
     "security_incident": "安全事件",
@@ -2457,10 +2468,10 @@
       "ip": "IP",
       "rule": "规则",
       "top_rule": "最常触发的规则",
-      "top_reason": "Top reason",
-      "last_seen": "Last seen",
-      "category": "Category",
-      "family": "Family"
+      "top_reason": "主要原因",
+      "last_seen": "最后出现",
+      "category": "类别",
+      "family": "类型"
     },
     "tile": {
       "asns": "主要攻击来源 ASN",
@@ -2498,25 +2509,25 @@
     "bad_behavior_stored_events": "已存储的事件",
     "bad_behavior_evidence_missing": "封禁证据已不可用。",
     "empty": {
-      "chart": "Nothing blocked in this period",
-      "incidents": "No incident in this period",
-      "asns": "No offender ASN in this period",
-      "rules": "No rule fired in this period",
-      "families": "No known attack family in this period"
+      "chart": "此期间没有被拦截的项目",
+      "incidents": "此期间没有事件",
+      "asns": "此期间没有攻击来源 ASN",
+      "rules": "此期间没有触发任何规则",
+      "families": "此期间没有已知的攻击类型"
     },
     "family": {
-      "xss": "Cross-site scripting (XSS)",
-      "lfi": "Path traversal / LFI",
-      "rfi": "Remote file inclusion",
-      "php": "PHP injection",
-      "generic": "Generic application attack",
-      "java": "Java attack",
-      "session": "Session fixation",
-      "scanner": "Scanner detection",
-      "protocol": "HTTP protocol violation",
-      "method": "Method enforcement",
-      "leakage": "Data leakage",
-      "anomaly": "Anomaly score"
+      "xss": "跨站脚本（XSS）",
+      "lfi": "路径遍历 / LFI",
+      "rfi": "远程文件包含",
+      "php": "PHP 注入",
+      "generic": "通用应用程序攻击",
+      "java": "Java 攻击",
+      "session": "会话固定",
+      "scanner": "扫描器检测",
+      "protocol": "HTTP 协议违规",
+      "method": "方法强制限制",
+      "leakage": "数据泄露",
+      "anomaly": "异常评分"
     }
   },
   "scope": {
@@ -2592,11 +2603,13 @@
   },
   "services": {
     "link": {
-      "open_upstream": "Open upstream · {{name}}",
-      "open_certificate": "Open certificate · {{name}}"
+      "open_upstream": "打开上游 · {{name}}",
+      "open_certificate": "打开证书 · {{name}}"
     },
     "draft": "草稿服务",
     "flash": {
+      "original_name_missing": "由于未提供原始名称，服务未保存。",
+      "service_prefix_conflict": "服务 ID {{name}} 与 {{other}} 共用同一个设置前缀",
       "resource_attach_failed": "无法附加：{{error}}",
       "resource_attach_refused": "无法附加：{{error}}",
       "resource_attached": "资源已附加到 {{service}}。",
@@ -2669,197 +2682,196 @@
       "configuration_created_with_refusals": "已创建服务 {{service}} 的配置，但有 {{refused_count}} 个值被拒绝。",
       "configuration_saved_with_refusals": "已保存服务 {{service}} 的配置，但有 {{refused_count}} 个值被拒绝。",
       "default_server_type_refused": "无法在保留服务 {{default_server_id}} 上设置 SERVER_TYPE：它没有自己的服务器块可供切换。它的 HTTP 部分就是默认服务器块本身，它的 stream 部分则是 DEFAULT_SERVER_STREAM_PORTS 设置。",
-      "raw_repeated_settings": "Nothing was saved: these settings are set more than once with different values: {{settings}}. Keep one line for each.",
-      "export_redacted_cannot_be_imported": "The export contains redacted settings and cannot be imported."
+      "raw_repeated_settings": "未保存任何内容：以下设置被以不同的值设置了多次：{{settings}}。请每项设置只保留一行。",
+      "export_redacted_cannot_be_imported": "导出内容包含已脱敏的设置，无法导入。"
     },
     "online": "在线",
     "subtitle": "管理使用 BunkerWeb 保护的多站点服务：创建、编辑、转换为草稿或删除它们。",
     "total": "总服务",
     "with_configs": "带有自定义配置",
     "new": {
-      "title": "New service",
-      "lead": "Name the service and pick the template it starts from.",
-      "name_hint": "One or more domains, separated by spaces. The first one names the service.",
-      "core_templates": "BunkerWeb templates",
-      "installed_templates": "Installed templates",
+      "title": "新建服务",
+      "lead": "为服务命名，并选择作为起点的模板。",
+      "name_hint": "一个或多个域名，以空格分隔。第一个域名将作为服务名称。",
+      "core_templates": "BunkerWeb 模板",
+      "installed_templates": "已安装的模板",
       "template_desc": {
-        "none": "Default values and global settings only.",
-        "low": "Basic security level that provides essential settings for web application protection.",
-        "medium": "Balanced security level that offers a mix of security features and performance optimizations.",
-        "high": "Advanced security level with focus on robust security measures and comprehensive protection.",
-        "api": "Basic settings when using BunkerWeb's API."
+        "none": "仅使用默认值和全局设置。",
+        "low": "基本安全级别，提供保护 Web 应用程序所需的基本设置。",
+        "medium": "均衡的安全级别，兼顾安全功能与性能优化。",
+        "high": "高级安全级别，注重强大的安全措施和全面的防护。",
+        "api": "使用 BunkerWeb API 时的基本设置。"
       },
-      "customize": "Customize the template now",
-      "customize_desc": "Opens the service configuration right after creation, to adjust its settings before it goes online.",
-      "draft_note": "The service is created as a draft: it receives no traffic until you put it online.",
-      "error_empty": "Enter the domain the service answers to.",
-      "error_invalid": "{{name}} is not a valid server name, for example app.example.com.",
-      "error_taken": "{{name}} is already a service. Pick another name."
+      "customize_desc": "创建后立即打开服务配置，以便在服务上线前调整各项设置。",
+      "draft_note": "服务将以草稿创建：在您将其上线之前，不会接收任何流量。",
+      "error_empty": "请输入服务要响应的域名。",
+      "error_invalid": "{{name}} 不是有效的服务器名称，例如 app.example.com。",
+      "error_taken": "{{name}} 已是现有的服务。请选择其他名称。"
     },
     "wizard": {
-      "lead": "Create a service in four steps. It starts as a draft: it receives no traffic until you put it online.",
-      "steps_label": "New service steps",
-      "step_needs_attention": "needs attention",
-      "step_of": "Step {{current}} of {{total}}: {{name}}",
-      "list_unavailable": "This list could not be loaded. Create the service now and attach it from its page.",
+      "lead": "分四个步骤创建服务。它会先以草稿开始，在您将其上线之前不会收到任何流量。",
+      "steps_label": "新建服务步骤",
+      "step_needs_attention": "需要注意",
+      "step_of": "第 {{current}} 步，共 {{total}} 步：{{name}}",
+      "list_unavailable": "无法加载此列表。请先创建服务，再从其页面附加。",
       "step": {
-        "service": "Service",
-        "templates": "Templates",
-        "certificate": "Certificate",
-        "review": "Review"
+        "service": "服务",
+        "templates": "模板",
+        "certificate": "证书",
+        "review": "审阅"
       },
       "sub": {
-        "service": "Name and destination",
-        "templates": "No template",
-        "certificate": "Certificate",
-        "review": "Check and create",
-        "layer_one": "{{count}} layer",
-        "layer_other": "{{count}} layers"
+        "service": "名称和目标",
+        "templates": "无模板",
+        "certificate": "证书",
+        "review": "检查并创建",
+        "layer_one": "{{count}} 个图层",
+        "layer_other": "{{count}} 个图层"
       },
       "service": {
-        "lead": "The domains the service answers to, then where its requests go."
+        "lead": "服务响应的域名，以及请求的去向。"
       },
       "upstream": {
-        "legend": "Upstream",
-        "help": "Requests are proxied to it, on /. Pick one that already exists, or none.",
-        "manage": "Manage upstreams",
-        "search": "Search upstreams",
-        "none": "No upstream",
-        "unused": "Not attached",
-        "servers_one": "{{count}} server",
-        "servers_other": "{{count}} servers",
-        "services_one": "{{count}} service",
-        "services_other": "{{count}} services"
+        "legend": "上游",
+        "help": "请求会在 / 上被代理到它。请选择已存在的上游，或不选。",
+        "manage": "管理上游",
+        "search": "搜索上游",
+        "none": "无上游",
+        "unused": "未附加",
+        "servers_one": "{{count}} 个服务器",
+        "servers_other": "{{count}} 个服务器",
+        "services_one": "{{count}} 个服务",
+        "services_other": "{{count}} 个服务"
       },
       "redirect": {
-        "legend": "Redirects",
-        "help": "Each redirect sends a path to another URL. With an upstream, the other paths still reach it.",
-        "manage": "Manage redirects",
-        "search": "Search redirects",
-        "empty": "No redirect exists yet."
+        "legend": "重定向",
+        "help": "每个重定向会将一个路径指向另一个 URL。若有上游，其余路径仍会发往上游。",
+        "manage": "管理重定向",
+        "search": "搜索重定向",
+        "empty": "目前还没有重定向。"
       },
       "templates": {
-        "lead": "Templates are layers of settings. They apply in list order: a later layer overrides an earlier one, and the service's own values win over every layer. Nothing is applied that is not in this list.",
-        "layers_label": "Template layers, in the order they apply",
-        "base": "Plugin defaults and global settings, first",
-        "own": "The service's own values, last: they win over every layer",
-        "empty": "No template: the service starts from the global settings.",
-        "add": "Add a layer",
-        "add_one": "Add",
-        "add_named": "Add {{name}}",
-        "suggest": "Not sure where to start?",
-        "use_one": "Use {{name}}",
-        "search": "Search templates",
-        "available_label": "Templates you can add",
-        "none_available": "Every template is already a layer.",
-        "settings_one": "{{count}} setting",
-        "settings_other": "{{count}} settings",
-        "steps_one": "{{count}} step",
-        "steps_other": "{{count}} steps",
-        "up": "Move {{name}} up (applied earlier)",
-        "down": "Move {{name}} down (applied later)",
-        "remove": "Remove {{name}}",
-        "wins": "Applied last",
-        "wins_title": "Applied last: it wins where layers set the same setting.",
-        "added": "{{name}} added as layer {{position}}",
-        "removed": "{{name}} removed",
-        "moved": "{{name}} moved to position {{position}}"
+        "lead": "模板是设置的图层，按列表顺序应用：靠后的图层会覆盖靠前的图层，而服务自身的值优先于所有图层。不在此列表中的内容都不会应用。",
+        "layers_label": "模板图层，按应用顺序排列",
+        "base": "插件默认值和全局设置最先应用",
+        "own": "最后是服务自身的值，优先于所有图层",
+        "empty": "没有模板：服务从全局设置开始。",
+        "add": "添加图层",
+        "add_one": "添加",
+        "add_named": "添加 {{name}}",
+        "suggest": "不确定从哪里开始？",
+        "use_one": "使用 {{name}}",
+        "search": "搜索模板",
+        "available_label": "可添加的模板",
+        "none_available": "所有模板都已添加为图层。",
+        "settings_one": "{{count}} 项设置",
+        "settings_other": "{{count}} 项设置",
+        "steps_one": "{{count}} 个步骤",
+        "steps_other": "{{count}} 个步骤",
+        "up": "将 {{name}} 上移（较早应用）",
+        "down": "将 {{name}} 下移（较晚应用）",
+        "remove": "移除 {{name}}",
+        "wins": "最后应用",
+        "wins_title": "最后应用：当多个图层设置相同项时，以此为准。",
+        "added": "已将 {{name}} 添加为第 {{position}} 层",
+        "removed": "已移除 {{name}}",
+        "moved": "已将 {{name}} 移到第 {{position}} 个位置"
       },
       "cert": {
-        "lead": "Choose the certificate this service serves. Attaching one shares it, nothing is copied. Change or detach it later in the Attachments tab of the service.",
-        "choice": "Certificate choice",
-        "existing": "Existing",
-        "auto": "Automatic",
-        "custom": "Upload",
-        "none": "None",
-        "existing_desc": "Attach a certificate that is already in Certificates, a wildcard for example. It stays shared with the services already using it.",
-        "auto_desc": "A certificate for the server names, issued and renewed automatically by the Let's Encrypt plugin.",
-        "custom_desc": "Paste or choose your PEM certificate and its private key. It is saved in Certificates and attached to this service.",
-        "none_desc": "The service answers over HTTP only until you attach a certificate.",
-        "pick": "Certificate",
-        "pick_placeholder": "Choose a certificate…",
-        "none_exist": "No certificate exists yet. Upload one, or choose the automatic certificate.",
-        "expires": "expires {{date}}",
+        "lead": "选择此服务要使用的证书。附加证书是共享，不会复制。之后可在服务的“附加资源”选项卡中更改或取消附加。",
+        "choice": "证书选择",
+        "existing": "现有",
+        "auto": "自动",
+        "custom": "上传",
+        "none": "无",
+        "existing_desc": "附加“证书”中已有的证书，例如通配符证书。它会继续与已在使用的服务共享。",
+        "auto_desc": "为服务器名称签发的证书，由 Let's Encrypt 插件自动签发和续订。",
+        "custom_desc": "粘贴或选择您的 PEM 证书及其私钥。它会保存到“证书”中，并附加到此服务。",
+        "none_desc": "附加证书之前，服务仅以 HTTP 响应。",
+        "pick": "证书",
+        "pick_placeholder": "选择证书…",
+        "none_exist": "目前还没有任何证书。请上传一个，或选择自动证书。",
+        "expires": "{{date}} 到期",
         "status": {
-          "valid": "Valid",
-          "expiring_soon": "Expiring soon",
-          "expired": "Expired",
-          "revoked": "Revoked",
-          "not_yet_valid": "Not yet valid"
+          "valid": "有效",
+          "expiring_soon": "即将到期",
+          "expired": "已过期",
+          "revoked": "已撤销",
+          "not_yet_valid": "尚未生效"
         },
-        "suggest": "{{name}} covers {{names}}.",
-        "suggest_use": "Attach this one",
-        "covers_all": "Covers every server name of this service.",
-        "covers_none": "This certificate covers none of the server names.",
-        "covers_some": "Not covered: {{names}}. Clients get a certificate error for them.",
-        "ca": "Certificate authority",
-        "staging": "Use the Let's Encrypt staging environment",
-        "staging_desc": "Untrusted test certificates with higher rate limits, for a service you are still setting up.",
-        "auto_note": "Requested for {{names}} on the first request after the service is put online.",
-        "the_names": "the server names",
-        "name": "Certificate name",
-        "name_hint": "How it appears in Certificates.",
-        "pem": "PEM certificate or chain",
-        "pem_hint": "Include the intermediate certificates after the certificate.",
-        "key": "PEM private key",
-        "key_hint": "Must match the certificate. Encrypted keys are not supported.",
-        "file": "Choose a file",
-        "err_pick": "Pick a certificate.",
-        "err_name": "Name the certificate.",
-        "err_pem": "Paste a PEM certificate.",
-        "err_key": "Paste a PEM private key.",
+        "suggest": "{{name}} 涵盖 {{names}}。",
+        "suggest_use": "附加此证书",
+        "covers_all": "涵盖此服务的所有服务器名称。",
+        "covers_none": "此证书不涵盖任何服务器名称。",
+        "covers_some": "未涵盖：{{names}}。客户端访问这些名称时会出现证书错误。",
+        "ca": "证书颁发机构",
+        "staging": "使用 Let's Encrypt 测试环境",
+        "staging_desc": "不受信任的测试证书，速率限制更宽松，适用于仍在设置中的服务。",
+        "auto_note": "服务上线后，会在第一次请求时为 {{names}} 申请。",
+        "the_names": "服务器名称",
+        "name": "证书名称",
+        "name_hint": "在“证书”中显示的名称。",
+        "pem": "PEM 证书或证书链",
+        "pem_hint": "请在证书之后附上中间证书。",
+        "key": "PEM 私钥",
+        "key_hint": "必须与证书匹配。不支持加密的私钥。",
+        "file": "选择文件",
+        "err_pick": "请选择证书。",
+        "err_name": "请为证书命名。",
+        "err_pem": "请粘贴 PEM 证书。",
+        "err_key": "请粘贴 PEM 私钥。",
         "ca_letsencrypt": "Let's Encrypt",
         "ca_zerossl": "ZeroSSL"
       },
       "review": {
-        "lead": "Check the service, then create it.",
-        "edit": "Edit",
-        "edit_named": "Edit: {{name}}",
-        "names": "Server names",
-        "destination": "Destination",
-        "none": "None",
-        "layers": "Template layers, in the order they apply",
-        "cert_existing": "Attach {{name}}",
-        "cert_auto": "{{authority}}, requested once online",
-        "cert_auto_staging": "{{authority}} (staging), requested once online",
-        "cert_custom": "Upload {{name}}",
-        "cert_none": "None: HTTP only until a certificate is attached",
-        "state": "State",
-        "state_draft": "No traffic until you put it online",
-        "opens_easy": "Once created, the draft opens in Easy mode on the steps of the templates you picked.",
-        "opens_compose": "Once created, the draft opens in Compose."
+        "lead": "请检查服务内容，然后创建。",
+        "edit": "编辑",
+        "edit_named": "编辑：{{name}}",
+        "names": "服务器名称",
+        "destination": "目标",
+        "none": "无",
+        "layers": "模板图层，按应用顺序排列",
+        "cert_existing": "附加 {{name}}",
+        "cert_auto": "{{authority}}，上线后申请一次",
+        "cert_auto_staging": "{{authority}}（测试环境），上线后申请一次",
+        "cert_custom": "上传 {{name}}",
+        "cert_none": "无：附加证书之前仅使用 HTTP",
+        "state": "状态",
+        "state_draft": "上线之前没有流量",
+        "opens_easy": "创建后，草稿会在简单模式中打开，并显示您所选模板的步骤。",
+        "opens_compose": "创建后，草稿会在“撰写”模式中打开。"
       },
       "actions": {
-        "create": "Create draft",
-        "creating": "Creating…"
+        "create": "创建草稿",
+        "creating": "正在创建…"
       },
       "result": {
-        "stale": "The configuration changed while you were filling this page. Nothing was created. Check the page and create the service again.",
-        "unavailable": "The API did not answer. Nothing was created. Try again.",
-        "refused": "The service was not created: {{message}}",
-        "http": "The server answered {{code}}.",
-        "network": "The request did not complete, so it is not known whether the service was created. Check the services list before trying again.",
-        "partial_title": "{{name}} was created as a draft, but part of its setup is missing",
-        "partial_lead": "The draft exists and receives no traffic. Finish the setup from its page.",
+        "stale": "您填写此页面期间配置已更改，未创建任何内容。请检查页面后重新创建服务。",
+        "unavailable": "API 没有响应，未创建任何内容。请重试。",
+        "refused": "服务未创建：{{message}}",
+        "http": "服务器返回了 {{code}}。",
+        "network": "请求未完成，因此无法确定服务是否已创建。重试前请先查看服务列表。",
+        "partial_title": "已将 {{name}} 创建为草稿，但部分设置缺失",
+        "partial_lead": "草稿已创建，且不会收到任何流量。请从其页面完成设置。",
         "what": {
-          "service": "Create the draft {{target}}",
-          "upstream": "Attach the upstream {{target}}",
-          "redirect": "Attach the redirect {{target}}",
-          "certificate": "Attach the certificate {{target}}",
-          "templates": "Apply the template layers {{target}}"
+          "service": "创建草稿 {{target}}",
+          "upstream": "附加上游 {{target}}",
+          "redirect": "附加重定向 {{target}}",
+          "certificate": "附加证书 {{target}}",
+          "templates": "应用模板图层 {{target}}"
         },
         "state": {
-          "done": "done",
-          "failed": "failed",
-          "skipped": "not done"
+          "done": "完成",
+          "failed": "失败",
+          "skipped": "未完成"
         },
-        "finish_attachments": "Finish in the Attachments tab of the service.",
-        "finish_template": "Finish in the Template tab of the service.",
-        "open": "Open {{name}}",
-        "back": "Back to the services"
+        "finish_attachments": "请在服务的“附加资源”选项卡中完成设置。",
+        "finish_template": "请在服务的“模板”选项卡中完成设置。",
+        "open": "打开 {{name}}",
+        "back": "返回服务列表"
       },
       "created": {
-        "text": "{{name}} was created as a draft. It receives no traffic until you put it online."
+        "text": "已将 {{name}} 创建为草稿。在您将其上线之前，不会收到任何流量。"
       }
     }
   },
@@ -3029,7 +3041,7 @@
         "description": "ModSecurity 是否加载,以及在规则匹配时它会执行的操作。"
       },
       "crs": {
-        "title": "OWASP Core Rule Set",
+        "title": "OWASP 核心规则集 (CRS)",
         "description": "BunkerWeb 加载在 ModSecurity 之上的共享规则集。版本 4 是当前版本;版本 3 则为仍依赖其规则 ID 的服务保留。"
       },
       "crs_plugins": {
@@ -3069,11 +3081,11 @@
     },
     "headers": {
       "csp": {
-        "title": "Content Security Policy",
+        "title": "内容安全策略 (CSP)",
         "description": "以 Content-Security-Policy 形式发送的策略。错误的指令会在服务器端毫无迹象的情况下破坏网站自身的脚本,因此先使用仅报告模式才是安全的做法。"
       },
       "permissions": {
-        "title": "Permissions Policy",
+        "title": "权限策略 (Permissions Policy)",
         "description": "此网站可以使用哪些浏览器功能,以逗号分隔的 feature=(allowlist) 子句列表表示。留空为 () 的条目会为所有人(包括您自己的页面)禁用该 API。"
       },
       "transport": {
@@ -3154,7 +3166,7 @@
       "title": "升级到 PRO",
       "activate_title": "激活许可证",
       "activation_note": "完成设置后将激活许可证。",
-      "no_license_yet": "Don't have a license yet?"
+      "no_license_yet": "还没有许可证吗？"
     },
     "step4": {
       "label": {
@@ -3188,8 +3200,8 @@
       "admin_email_too_long_must_less": "管理员电子邮件过长。必须少于 256 个字符。",
       "admin_username_too_long_must_less": "管理员用户名过长。必须少于 256 个字符。",
       "missing_either_one_following_parameters": "缺少以下参数中的任意一个：{{value}}。",
-      "admin_email_invalid": "The admin email is not a valid email address.",
-      "license_key_invalid": "The PRO license key is not valid."
+      "admin_email_invalid": "管理员电子邮件不是有效的电子邮件地址。",
+      "license_key_invalid": "PRO 许可证密钥无效。"
     },
     "stepper_label": "设置步骤",
     "complete": "完成设置",
@@ -3278,7 +3290,7 @@
     "deferred": "已推迟",
     "deferred_tooltip": "交付已推迟:{{reason}}",
     "uploaded": "已上传",
-    "redirecting": "Redirecting…"
+    "redirecting": "正在重定向…"
   },
   "step": {
     "next": "下一步",
@@ -3309,9 +3321,9 @@
         "title": "社区"
       },
       "contact": {
-        "title": "Contact the team",
-        "help": "Questions about a PRO license, an order or a deployment: write to the Bunkerity team.",
-        "form": "Contact form"
+        "title": "联系团队",
+        "help": "关于 PRO 许可证、订单或部署的问题，请写信给 Bunkerity 团队。",
+        "form": "联系表单"
       }
     },
     "subtitle": "下载调试日志，提取您的配置，并向 BunkerWeb 团队寻求帮助。",
@@ -3333,7 +3345,7 @@
     "attach_title": "待附加的诊断信息",
     "attach_help": "用于支持请求的导出文件。需要写入权限，且会隐去机密信息。",
     "button": {
-      "open_docs": "Open docs"
+      "open_docs": "打开文档"
     }
   },
   "tab": {
@@ -3342,8 +3354,8 @@
   },
   "table": {
     "header": {
-      "upstream": "Upstream",
-      "certificate": "Certificate",
+      "upstream": "上游",
+      "certificate": "证书",
       "actions": "操作",
       "active": "启用",
       "async": "异步",
@@ -3366,7 +3378,7 @@
       "interval": "间隔",
       "ip_address": "IP 地址",
       "job_name": "任务名称",
-      "last_reload_error": "Last reload error",
+      "last_reload_error": "上次重新加载错误",
       "last_run": "上次运行",
       "last_seen": "最后出现",
       "last_update": "最后更新",
@@ -3401,56 +3413,56 @@
   },
   "template": {
     "editor": {
-      "review_easy": "Easy mode",
-      "autosave_idle": "Autosaved every 10 s · nothing to save yet",
-      "autosave_at": "Autosaved every 10 s · last save {{time}}",
-      "autosave_paused": "Autosave paused: restore or discard the draft.",
-      "quick_add_label": "Add a setting",
-      "quick_add_placeholder": "Add a setting: search any key or plugin…",
-      "quick_add_none": "No setting matches.",
-      "remove_defaults": "Remove defaults",
-      "reset_all": "Reset all",
-      "plugins_label": "Plugins of this template",
-      "plugins_all": "All settings",
-      "plugin_other": "Other",
-      "plugin_has_errors": "Has invalid values",
-      "setting_step_label": "Step",
-      "setting_step_none": "Not in a step",
-      "steps_find_label": "Find in the steps",
-      "steps_find_placeholder": "Find a setting or config in the steps…",
-      "steps_find_count": "{{count}} of {{total}} steps match",
-      "steps_undo": "Undo",
-      "steps_undone": "Step change undone.",
-      "unassigned_title": "Not in any step",
-      "unassigned_help": "These settings and configs are shown last in the Easy mode, outside any step. Tick some and move them into a step.",
-      "unassigned_assign_to": "Move the ticked ones to",
-      "unassigned_assign": "Move",
-      "unassigned_pick_step": "Choose a step",
-      "review_view_label": "Review view",
-      "problems_one": "1 problem to fix before saving",
-      "problems_other": "{{count}} problems to fix before saving",
-      "draft_title": "Restore your unsaved draft?",
-      "draft_lead": "A template you did not save was kept in this browser. Restore it to go on where you left off, or discard it.",
-      "draft_not_kept": "A draft never keeps the body of a custom config or the value of a password setting.",
-      "draft_discard": "Discard draft",
-      "draft_restore": "Restore draft",
-      "draft_kept": "Kept in this browser",
-      "draft_restored": "Draft restored.",
-      "draft_restored_partial": "Draft restored. Config bodies and secret values are never kept in a draft: fill in the ones that are empty.",
-      "confirm_title": "Please confirm",
-      "confirm_ok": "Confirm",
-      "confirm_remove_defaults": "These settings hold their plugin default value, so the template adds nothing by setting them. Remove them from the template?",
-      "confirm_reset_all": "Put every setting back to its plugin default value? The values you typed are replaced.",
-      "easy_note": "What people see in the Easy mode when they create a service with this template. The fields are not editable here.",
-      "easy_empty": "No step yet. Add steps in the Steps tab: the Easy mode shows them to people who create a service with this template.",
-      "easy_free_sub": "Settings the template sets outside a step, shown last.",
-      "easy_steps_label": "Steps of the Easy mode",
-      "easy_step_of": "Step {{current}} of {{total}}",
-      "easy_no_settings": "This step holds no setting.",
-      "easy_configs": "Configs applied in this step",
-      "easy_fields_legend": "Settings of this step (preview)",
-      "easy_empty_value": "empty",
-      "easy_this_template": "This template",
+      "review_easy": "简单模式",
+      "autosave_idle": "每 10 秒自动保存 · 目前没有需要保存的内容",
+      "autosave_at": "每 10 秒自动保存 · 上次保存于 {{time}}",
+      "autosave_paused": "自动保存已暂停：请恢复或丢弃草稿。",
+      "quick_add_label": "添加设置",
+      "quick_add_placeholder": "添加设置：搜索任意键或插件…",
+      "quick_add_none": "没有匹配的设置。",
+      "remove_defaults": "移除默认值",
+      "reset_all": "全部重置",
+      "plugins_label": "此模板的插件",
+      "plugins_all": "所有设置",
+      "plugin_other": "其他",
+      "plugin_has_errors": "含有无效的值",
+      "setting_step_label": "步骤",
+      "setting_step_none": "不属于任何步骤",
+      "steps_find_label": "在步骤中查找",
+      "steps_find_placeholder": "在步骤中查找设置或配置…",
+      "steps_find_count": "{{total}} 个步骤中有 {{count}} 个匹配",
+      "steps_undo": "撤销",
+      "steps_undone": "已撤销步骤更改。",
+      "unassigned_title": "不属于任何步骤",
+      "unassigned_help": "这些设置和配置会在简单模式中显示在最后，不属于任何步骤。勾选其中一些，将它们移入某个步骤。",
+      "unassigned_assign_to": "将勾选的项移至",
+      "unassigned_assign": "移动",
+      "unassigned_pick_step": "选择步骤",
+      "review_view_label": "审阅视图",
+      "problems_one": "保存前需修复 1 个问题",
+      "problems_other": "保存前需修复 {{count}} 个问题",
+      "draft_title": "要恢复未保存的草稿吗？",
+      "draft_lead": "此浏览器中保留了一份您未保存的模板。可恢复后继续编辑，或将其丢弃。",
+      "draft_not_kept": "草稿不会保留自定义配置的内容，也不会保留密码设置的值。",
+      "draft_discard": "丢弃草稿",
+      "draft_restore": "恢复草稿",
+      "draft_kept": "保留在此浏览器中",
+      "draft_restored": "草稿已恢复。",
+      "draft_restored_partial": "草稿已恢复。配置内容和机密值不会保留在草稿中：请填写空白的项。",
+      "confirm_title": "请确认",
+      "confirm_ok": "确认",
+      "confirm_remove_defaults": "这些设置的值与插件默认值相同，因此模板设置它们不会有任何作用。要从模板中移除吗？",
+      "confirm_reset_all": "要将所有设置恢复为插件默认值吗？您输入的值将被替换。",
+      "easy_note": "这是使用此模板创建服务时，人们在简单模式中看到的界面。此处的字段无法编辑。",
+      "easy_empty": "还没有步骤。请在“步骤”选项卡中添加：简单模式会将其显示给使用此模板创建服务的人。",
+      "easy_free_sub": "模板在步骤之外设置的项，显示在最后。",
+      "easy_steps_label": "简单模式的步骤",
+      "easy_step_of": "第 {{current}} 步，共 {{total}} 步",
+      "easy_no_settings": "此步骤没有任何设置。",
+      "easy_configs": "此步骤应用的配置",
+      "easy_fields_legend": "此步骤的设置（预览）",
+      "easy_empty_value": "空",
+      "easy_this_template": "此模板",
       "button_add_config": "添加配置",
       "button_add_setting": "添加设置",
       "button_add_step": "添加步骤",
@@ -3621,14 +3633,14 @@
       "validation_settings_unique": "每个设置键必须唯一。",
       "missing_config_status_missing": "缺失",
       "missing_config_status_uploaded": "已上传",
-      "tab_general": "General",
-      "tab_review": "Review",
-      "review_help": "Check what the template holds, then save it.",
-      "tabs_label": "Template content",
-      "tab_has_errors": "Has problems",
-      "mode_label": "Edit mode",
-      "mode_desc": "Compose edits the template field by field; Raw edits its JSON.",
-      "raw_editor_help_compose": "Edit the complete template definition as JSON. Switching back to Compose validates the JSON and reloads it there."
+      "tab_general": "常规",
+      "tab_review": "审阅",
+      "review_help": "检查模板内容后再保存。",
+      "tabs_label": "模板内容",
+      "tab_has_errors": "有问题",
+      "mode_label": "编辑模式",
+      "mode_desc": "“撰写”模式逐字段编辑模板；“原始”模式则编辑其 JSON。",
+      "raw_editor_help_compose": "以 JSON 编辑完整的模板定义。切换回“撰写”模式时，会验证 JSON 并在该模式中重新加载。"
     },
     "none": "无模板"
   },
@@ -3639,7 +3651,7 @@
       "empty_message": "创建首个模板，将设置、步骤和自定义配置组合起来以便复用。",
       "empty_title": "暂无模板",
       "select": "选择",
-      "svc_suffix": "svc"
+      "svc_suffix": "服务"
     },
     "name": {
       "api": "API",
@@ -3700,7 +3712,7 @@
       "template_not_found": "未找到模板 {{clone_id}}。",
       "user_is_read_only": "用户为只读",
       "error_deleting_template": "删除模板 {{template_id}} 时出错：{{message}}",
-      "redacted_cannot_be_saved": "A template holding redacted settings cannot be saved. Reload it with write access and try again."
+      "redacted_cannot_be_saved": "包含已脱敏设置的模板无法保存。请以写入权限重新加载后重试。"
     },
     "import": {
       "admin_only": "导入模板仅限管理员操作",
@@ -3722,10 +3734,10 @@
     "open_template": "打开模板",
     "read_only": "只读",
     "search": "搜索模板...",
-    "tab_installed": "Installed",
+    "tab_installed": "已安装",
     "type": {
-      "plugin": "Plugin",
-      "custom": "Custom"
+      "plugin": "插件",
+      "custom": "自定义"
     }
   },
   "theme": {
@@ -3771,21 +3783,21 @@
     "col_reason": "原因",
     "col_origin": "来源",
     "col_target": "目标",
-    "pause_live": "Pause live",
-    "resume_live": "Resume live",
-    "live": "Live",
-    "paused": "Paused",
-    "live_paused": "Live feed paused",
-    "live_resumed": "Live feed resumed",
-    "attacks_blocked": "Attacks blocked",
-    "last_24h": "Last 24 hours",
-    "top_country": "Top: {{name}}",
-    "target_caption": "{{count}} attacks blocked",
-    "reason_caption": "{{share}} of blocked requests",
-    "updated_just_now": "Updated just now",
-    "updated_seconds": "Updated {{count}} s ago",
-    "updated_minutes": "Updated {{count}} min ago",
-    "empty_list": "Nothing blocked in the last 24 hours"
+    "pause_live": "暂停实时更新",
+    "resume_live": "恢复实时更新",
+    "live": "实时",
+    "paused": "已暂停",
+    "live_paused": "实时动态已暂停",
+    "live_resumed": "实时动态已恢复",
+    "attacks_blocked": "已拦截的攻击",
+    "last_24h": "最近 24 小时",
+    "top_country": "第一名：{{name}}",
+    "target_caption": "已拦截 {{count}} 次攻击",
+    "reason_caption": "占被拦截请求的 {{share}}",
+    "updated_just_now": "刚刚更新",
+    "updated_seconds": "{{count}} 秒前更新",
+    "updated_minutes": "{{count}} 分钟前更新",
+    "empty_list": "最近 24 小时内没有被拦截的项目"
   },
   "toast": {
     "autoconf_disclaimer_bold": "如果服务被移除或重启，您的 UI 配置将会丢失。",
@@ -3853,7 +3865,7 @@
       "clone_workflow": "克隆 {{name}}",
       "delete_workflow": "删除 {{name}}",
       "delete_certificate": "删除证书",
-      "edit_ban": "Edit reason or expiration"
+      "edit_ban": "编辑原因或过期时间"
     },
     "cannot_delete_original_ban": "无法删除原始封禁条目。",
     "cannot_remove_disabled": "无法移除，因为一个或多个设置被禁用。",
@@ -3925,7 +3937,7 @@
       "view_template": "查看模板 {{template}}",
       "edit_default_server": "编辑默认服务器",
       "view_default_server": "查看默认服务器",
-      "configure_service": "Configure service {{service}}"
+      "configure_service": "配置服务 {{service}}"
     },
     "modal": {
       "title": {
@@ -4009,7 +4021,7 @@
         "details": "显示实例详情",
         "health": "实例的健康状况（运行中、已停止、加载中）",
         "hostname": "实例的主机名或 URL",
-        "last_reload_error": "Last error the Instance gave when the scheduler asked it to reload",
+        "last_reload_error": "调度器要求重新加载时，实例返回的最后一个错误",
         "last_seen": "实例最后出现的日期和时间",
         "method": "实例的创建方法（例如，ui, autoconf）",
         "name": "用户定义或自动生成的实例名称",
@@ -4064,8 +4076,8 @@
       },
       "select_rows_for_action": "请选择一行或多行以执行操作。",
       "services": {
-        "upstream": "The upstream pool attached to this service",
-        "certificate": "The certificate attached to this service",
+        "upstream": "附加到此服务的上游池",
+        "certificate": "附加到此服务的证书",
         "actions": "此服务可用的操作",
         "created": "服务创建的日期和时间",
         "details": "显示服务详情",
@@ -4076,7 +4088,7 @@
         "select_all": "选择所有服务",
         "template": "服务使用的模板",
         "type": "服务类型（在线/草稿）",
-        "status": "Status of the Service (Online or Draft)"
+        "status": "服务状态（在线或草稿）"
       },
       "templates": {
         "actions": "此模板可用的操作",
@@ -4133,25 +4145,25 @@
     "prompt": "请输入您的 TOTP 代码。",
     "subtitle_security_key": "请使用安全密钥确认您的身份。",
     "or_use_security_key": "或使用您的安全密钥",
-    "code_aria": "6-digit authentication code",
+    "code_aria": "6 位验证码",
     "success": {
-      "security_key": "Security key verified"
+      "security_key": "安全密钥已验证"
     }
   },
   "certificates": {
-    "plugin_label": "Plugin",
+    "plugin_label": "插件",
     "source_help": {
-      "letsencrypt": "Issued and renewed automatically through ACME.",
-      "customcert": "Uploaded by you and renewed by hand.",
-      "selfsigned": "Generated by BunkerWeb. Browsers do not trust it."
+      "letsencrypt": "通过 ACME 自动签发和续订。",
+      "customcert": "由您上传并手动续订。",
+      "selfsigned": "由 BunkerWeb 生成。浏览器不信任此证书。"
     },
     "action": {
-      "more": "More actions for {{name}}",
-      "renew": "Renew certificate",
-      "assign": "Assign to a service",
-      "download": "Download public chain"
+      "more": "{{name}} 的更多操作",
+      "renew": "续订证书",
+      "assign": "分配给服务",
+      "download": "下载公开证书链"
     },
-    "acme_pro_note": "Scheduling ACME issuance from the inventory is available with BunkerWeb PRO. This form is a preview and cannot be submitted.",
+    "acme_pro_note": "从清单计划 ACME 签发为 BunkerWeb PRO 的功能。此表单仅供预览，无法提交。",
     "acme_help": "选择已启用并配置 Let's Encrypt 的现有设置的服务。此操作仅安排该配置；证书详情和挑战凭据在此处未输入。",
     "active": "活动证书",
     "algorithm": "算法",
@@ -4294,33 +4306,33 @@
       "confirm_delete": "待删除的证书：{{count}} 个。此操作无法撤销。是否继续？",
       "skipped": "已跳过无法执行此操作的所选证书：{{skipped}} 个。"
     },
-    "new_certificate": "New certificate",
+    "new_certificate": "新建证书",
     "horizon": {
-      "title": "Expiry horizon",
-      "subtitle": "Certificates by time left",
-      "due": "Expired or due within 30 days",
-      "d14": "≤ 14 days",
-      "d30": "15 – 30 days",
-      "d60": "31 – 60 days",
-      "later": "> 60 days"
+      "title": "到期概览",
+      "subtitle": "按剩余时间统计证书",
+      "due": "已过期或 30 天内到期",
+      "d14": "≤ 14 天",
+      "d30": "15 – 30 天",
+      "d60": "31 – 60 天",
+      "later": "> 60 天"
     },
     "key_types": {
-      "title": "Key types",
-      "subtitle": "Algorithm and size"
+      "title": "密钥类型",
+      "subtitle": "算法和大小"
     }
   },
   "resource_groups": {
-    "kinds_values": "Kinds & values",
-    "add_kind": "Add kind",
-    "no_kinds": "No kind yet",
-    "no_kinds_help": "Add a kind to start filling values.",
-    "no_values_error": "Add at least one value before saving the group.",
-    "remove_kind": "Remove this kind",
-    "add_value": "Add value",
-    "add_values_placeholder": "Add values, comma-separated, then Enter",
-    "import_file_help": "Import values from a .txt or .csv file",
-    "remove_value": "Remove {{value}}",
-    "kind_used_by": "Used by {{plugins}}",
+    "kinds_values": "类型和值",
+    "add_kind": "添加类型",
+    "no_kinds": "暂无类型",
+    "no_kinds_help": "添加类型即可开始填写值。",
+    "no_values_error": "保存组之前请至少添加一个值。",
+    "remove_kind": "移除此类型",
+    "add_value": "添加值",
+    "add_values_placeholder": "添加值，以逗号分隔，然后按 Enter",
+    "import_file_help": "从 .txt 或 .csv 文件导入值",
+    "remove_value": "移除 {{value}}",
+    "kind_used_by": "使用者：{{plugins}}",
     "add_entry": "添加条目",
     "add_to_setting": "添加资源组…",
     "add_values": "添加值",
@@ -4427,13 +4439,13 @@
     "all_kinds": "全部",
     "plugins_count": "{{count}} 个插件",
     "plugins_count_plural": "{{count}} 个插件",
-    "view_details": "View details",
-    "invalid_values_ip": "Not a valid IP value, not added: {{values}}",
-    "invalid_values_country": "Not a valid country value, not added: {{values}}",
-    "invalid_values_asn": "Not a valid ASN value, not added: {{values}}",
-    "invalid_values_rdns": "Not a valid reverse DNS value, not added: {{values}}",
-    "invalid_values_user_agent": "Not a valid user agent value, not added: {{values}}",
-    "invalid_values_uri": "Not a valid URI value, not added: {{values}}"
+    "view_details": "查看详情",
+    "invalid_values_ip": "不是有效的 IP 值，未添加：{{values}}",
+    "invalid_values_country": "不是有效的国家/地区值，未添加：{{values}}",
+    "invalid_values_asn": "不是有效的 ASN 值，未添加：{{values}}",
+    "invalid_values_rdns": "不是有效的反向 DNS 值，未添加：{{values}}",
+    "invalid_values_user_agent": "不是有效的 User-Agent 值，未添加：{{values}}",
+    "invalid_values_uri": "不是有效的 URI 值，未添加：{{values}}"
   },
   "validation": {
     "default_field_name": "此字段",
@@ -4457,14 +4469,14 @@
     "server_name_not_unique": "服务器名称不唯一。",
     "server_name_proceed": "您可以继续进行设置。",
     "server_name_unique": "服务器名称唯一。",
-    "email_invalid": "Enter a valid email address.",
-    "server_name_check_unavailable": "The server name could not be checked from here.",
-    "server_name_named_not_unique": "Server name \"{{name}}\" is not unique.",
-    "server_name_not_checked": "Server name not checked"
+    "email_invalid": "请输入有效的电子邮件地址。",
+    "server_name_check_unavailable": "无法在此处检查服务器名称。",
+    "server_name_named_not_unique": "服务器名称“{{name}}”不是唯一的。",
+    "server_name_not_checked": "未检查服务器名称"
   },
   "web_cache": {
-    "type": "Type",
-    "all_types": "All types",
+    "type": "类型",
+    "all_types": "所有类型",
     "available": "可用",
     "cache_state": "状态",
     "cached_files": "缓存文件",
@@ -4525,27 +4537,25 @@
     "purge_a_url": "清除某个 URL 的缓存",
     "danger_zone": "危险区域",
     "purge_all_phrase": "全部清理",
-    "instances": "Instances",
-    "instances_sub": "{{reporting}} of {{total}} reporting",
-    "instances_search": "Search instance, host or path",
-    "all_states": "All states",
-    "instances_none": "No instance matches the search or the filter."
+    "instances": "实例",
+    "instances_sub": "{{total}} 个中有 {{reporting}} 个正在上报",
+    "instances_search": "搜索实例、主机或路径",
+    "all_states": "所有状态",
+    "instances_none": "没有符合搜索或筛选条件的实例。"
   },
   "compose": {
     "svc": {
-      "active": "Active",
-      "overridden": "Overridden",
-      "inherit": "Inherit",
-      "active_tip": "{{count}} services run this plugin",
-      "overridden_tip": "{{count}} services saved their own values for this plugin",
-      "inherit_tip": "{{count}} services use every global value for this plugin",
-      "global_only": "Global only",
-      "global_only_tip": "This plugin has settings in Global settings only, so no service can override it."
+      "inherit": "继承",
+      "active_tip": "{{count}} 个服务正在运行此插件",
+      "overridden_tip": "{{count}} 个服务为此插件保存了自己的值",
+      "inherit_tip": "{{count}} 个服务完全沿用此插件的全局值",
+      "global_only": "仅限全局",
+      "global_only_tip": "此插件的设置仅存在于全局设置中，因此没有服务可以覆盖。"
     },
     "template": {
-      "none": "No template",
-      "tip": "Values set by the {{name}} template",
-      "tip_many": "Values set by {{names}}; {{name}} is applied last"
+      "none": "无模板",
+      "tip": "由 {{name}} 模板设置的值",
+      "tip_many": "由 {{names}} 设置的值；{{name}} 最后应用"
     },
     "always_on": "始终开启",
     "count": "{{on}} 已启用 · {{total}} 可用 · {{locked}} 已锁定",
@@ -4554,7 +4564,7 @@
       "all": "全部",
       "changed": "已更改",
       "on": "开启",
-      "all_types": "All types"
+      "all_types": "所有类型"
     },
     "locked": "此处无控制",
     "provenance": {
@@ -4571,22 +4581,22 @@
     "show_more": "显示更多 {{count}}",
     "unavailable": "插件列表无法加载，因此此页面无法安全编辑。 等待 API 响应后重新加载。",
     "tile": {
-      "plugins_cap": "With a setting that applies here",
-      "enabled_global": "Enabled globally",
-      "enabled_cap": "Including always-on plugins",
-      "disabled_global": "Disabled globally",
-      "disabled_cap_global": "Can still be on per service",
-      "disabled_cap": "Not running for this service",
-      "services_cap": "Configured on this instance",
-      "overridden": "Overridden",
-      "overridden_cap": "Not at the plugin default"
+      "plugins_cap": "有适用于此处的设置",
+      "enabled_global": "全局启用",
+      "enabled_cap": "包含始终启用的插件",
+      "disabled_global": "全局禁用",
+      "disabled_cap_global": "仍可按服务单独启用",
+      "disabled_cap": "未在此服务上运行",
+      "services_cap": "已在此实例上配置",
+      "overridden": "已覆盖",
+      "overridden_cap": "与插件默认值不同"
     },
     "col": {
-      "settings": "Settings",
-      "template": "Template",
-      "services": "Services",
-      "value": "Value",
-      "origin": "Origin"
+      "settings": "设置",
+      "template": "模板",
+      "services": "服务",
+      "value": "值",
+      "origin": "来源"
     }
   },
   "redirects": {
@@ -4665,14 +4675,13 @@
     "services_count_plural": "{{count}} 个服务",
     "services_title": "使用此重定向的服务",
     "to_url_help": "完整的 http:// 或 https:// URL。不支持相对目标地址。",
-    "filter_attached": "Attached to a service"
+    "filter_attached": "已附加到服务"
   },
   "upstreams": {
     "add_server": "添加服务器",
     "all": "全部",
     "attach": "附加",
     "attach_copy": "将 {{name}} ({{servers}}) 附加到一个或多个服务。",
-    "backend_ssl": "与服务器进行 TLS 通信（https:// / grpcs://）",
     "balancing": {
       "ip_hash": "1 IP 哈希 — 相同客户端，相同后端",
       "least_conn": "最少连接",
@@ -4745,7 +4754,7 @@
       "method_must_be_one_of": "方法必须是 {{value}} 之一",
       "keepalive_must_be_positive_whole_number": "keepalive 数量必须是正整数",
       "at_least_one_service_required": "至少需要一个服务",
-      "port_must_be_valid": "The port of {{host}} must be a whole number from 1 to 65535"
+      "port_must_be_valid": "{{host}} 的端口必须是 1 到 65535 之间的整数"
     },
     "all_protocols": "所有协议",
     "all_tls": "所有 TLS 设置",
@@ -4775,21 +4784,20 @@
     "tls_no": "明文",
     "tls_yes": "TLS",
     "tls_state": {
-      "http": "Plain HTTP: traffic to the servers is not encrypted. Pick HTTPS to encrypt it.",
-      "https": "HTTPS: traffic to the servers is encrypted.",
-      "grpc": "Plain gRPC: traffic to the servers is not encrypted. Pick gRPCs to encrypt it.",
-      "grpcs": "gRPCs: traffic to the servers is encrypted.",
-      "stream": "Stream: the pool relays raw TCP/UDP connections, so there is no TLS choice here."
+      "http": "纯 HTTP：与服务器之间的流量未加密。请选择 HTTPS 以加密。",
+      "https": "HTTPS：与服务器之间的流量已加密。",
+      "grpc": "纯 gRPC：与服务器之间的流量未加密。请选择 gRPCs 以加密。",
+      "grpcs": "gRPCs：与服务器之间的流量已加密。",
+      "stream": "流：池会转发原始 TCP/UDP 连接，因此这里没有 TLS 选项。"
     },
-    "server_address": "Server address",
-    "server_port": "Port",
-    "server_address_help": "Enter a hostname or an IP address, without scheme or port, for example 10.0.4.17, app.internal or [2001:db8::1]. The port goes in the next field."
+    "server_address": "服务器地址",
+    "server_port": "端口",
+    "server_address_help": "请输入主机名或 IP 地址，不含协议和端口，例如 10.0.4.17、app.internal 或 [2001:db8::1]。端口请填在下一个字段。"
   },
   "workflows": {
     "panel": {
-      "emptyHint": "Click a rule card; its conditions and action open here.",
-      "emptyTitle": "Select a rule to edit it",
-      "emptyBody": "Click a rule card on the left; its conditions and action open here."
+      "emptyHint": "请点击规则卡片，其条件和动作会在此打开。",
+      "emptyTitle": "选择要编辑的规则"
     },
     "act_block": "阻止",
     "act_challenge": "质询",
@@ -4843,7 +4851,7 @@
       "moreActionsForRule": "规则 {{n}} 的更多操作",
       "ruleCard": "规则 {{n}}/{{total}} — {{name}}",
       "ruleTools": "规则 {{n}} 的操作",
-      "deleteRule": "Delete rule {{n}}"
+      "deleteRule": "删除规则 {{n}}"
     },
     "attach": "附加到服务",
     "attach_help": "规则仅在工作流程附加到的服务上执行。",
@@ -5155,9 +5163,9 @@
       "services_title": "与 {{name}} 关联的服务",
       "services_help": "解除关联只会从该服务移除此工作流程。工作流程及其规则会保留。",
       "services_none": "此工作流程未与任何服务关联。",
-      "service_chip": "{{count}} service",
-      "service_chip_plural": "{{count}} services",
-      "attach_open": "Not attached: attach {{name}} to services"
+      "service_chip": "{{count}} 个服务",
+      "service_chip_plural": "{{count}} 个服务",
+      "attach_open": "未附加：请将 {{name}} 附加到服务"
     },
     "shell": {
       "tabs_label": "工作流程视图",
@@ -5200,9 +5208,9 @@
       "n_of_m": "{{total}} 条规则中的 {{shown}} 条",
       "reorder_paused": "筛选条件隐藏规则时，暂停调整顺序。",
       "no_match": "没有符合这些筛选条件的规则",
-      "jump": "Jump in the rule list",
-      "first_rule": "Go to the first rule",
-      "last_rule": "Go to the last rule"
+      "jump": "在规则列表中跳转",
+      "first_rule": "转到第一条规则",
+      "last_rule": "转到最后一条规则"
     },
     "inspector": {
       "apply": "应用",
@@ -5280,8 +5288,8 @@
         "template": "模板",
         "upstream": "上游",
         "workflow": "工作流程",
-        "all": "All",
-        "plugin": "Plugins"
+        "all": "全部",
+        "plugin": "插件"
       },
       "match_path": "路径",
       "none": "未附加",
@@ -5312,8 +5320,8 @@
       "confirm_detach_upstream": "是否将此上游从 {{service}} 分离？",
       "confirm_detach_workflow": "是否将此工作流程从 {{service}} 分离？",
       "confirm_detach_template": "是否将此模板从 {{service}} 分离？",
-      "confirm_detach_plugin": "Disable {{plugin}} on {{service}}? The page is saved with it, with any other unsaved change.",
-      "confirm_detach_redirects": "Detach the selected redirects ({{count}}) from {{service}}?"
+      "confirm_detach_plugin": "要在 {{service}} 上禁用 {{plugin}} 吗？页面会连同其他未保存的更改一并保存。",
+      "confirm_detach_redirects": "要将所选的重定向（{{count}} 个）从 {{service}} 取消附加吗？"
     },
     "default_server": {
       "certificate": {
@@ -5330,234 +5338,234 @@
       "standard": "标准",
       "title": "服务模式",
       "reason": {
-        "not_allowed": "{{setting}} cannot be set on a redirect-only service.",
-        "only_value": "{{setting}} is set to {{value}}; a redirect-only service needs {{allowed}}.",
-        "default_not_allowed": "{{setting}} defaults to {{value}}, which a redirect-only service cannot use.",
-        "no_target": "No redirect target is set (REDIRECT_TO).",
-        "custom_configs": "Custom configurations attached: {{count}}.",
-        "attachment_upstream": "An attached upstream is not allowed on a redirect-only service.",
-        "attachment_workflow": "An attached workflow is not allowed on a redirect-only service.",
-        "attachment_other": "An attached resource of type “{{kind}}” is not allowed on a redirect-only service."
+        "not_allowed": "仅重定向的服务无法设置 {{setting}}。",
+        "only_value": "{{setting}} 设置为 {{value}}；仅重定向的服务需要 {{allowed}}。",
+        "default_not_allowed": "{{setting}} 的默认值为 {{value}}，仅重定向的服务无法使用。",
+        "no_target": "未设置重定向目标 (REDIRECT_TO)。",
+        "custom_configs": "已附加的自定义配置：{{count}} 个。",
+        "attachment_upstream": "仅重定向的服务不允许附加上游。",
+        "attachment_workflow": "仅重定向的服务不允许附加工作流程。",
+        "attachment_other": "仅重定向的服务不允许附加“{{kind}}”类型的资源。"
       }
     },
     "config": {
-      "tabs_label": "Service configuration",
+      "tabs_label": "服务配置",
       "tab": {
-        "plugins": "Plugins",
-        "template": "Template",
-        "attachments": "Attachments",
-        "order": "Execution order"
+        "plugins": "插件",
+        "template": "模板",
+        "attachments": "附加资源",
+        "order": "执行顺序"
       },
-      "unsaved": "Unsaved",
-      "move_to_draft": "Move to draft",
-      "put_online": "Put online",
-      "confirm_draft": "Move {{service}} to draft? A draft receives no traffic until it is put online again.",
-      "confirm_online": "Put {{service}} online? It starts answering requests once the configuration is applied.",
-      "mode_help": "A redirect-only service does nothing but redirect: no reverse proxy, no file serving, no custom NGINX snippet, no template and no attached upstream or workflow. The declaration is explicit and is never inferred from the redirect settings.",
-      "mode_why": "Why it cannot be declared now ({{count}})",
-      "mode_desc_compose": "Turn plugins on or off for this service.",
-      "mode_desc_easy": "Guided steps from the templates of this service. A value you change is saved as an override of this service.",
-      "mode_desc_raw": "One KEY=value per line, applied to this service.",
+      "unsaved": "未保存",
+      "move_to_draft": "移至草稿",
+      "put_online": "上线",
+      "confirm_draft": "要将 {{service}} 移至草稿吗？草稿在重新上线之前不会接收任何流量。",
+      "confirm_online": "要让 {{service}} 上线吗？配置应用后，它就会开始响应请求。",
+      "mode_help": "仅重定向的服务只做重定向：没有反向代理、不提供文件、没有自定义 NGINX 代码片段、没有模板，也没有附加的上游或工作流程。该声明必须明确指定，绝不会从重定向设置中推断。",
+      "mode_why": "目前无法声明的原因 ({{count}})",
+      "mode_desc_compose": "为此服务启用或禁用插件。",
+      "mode_desc_easy": "依据此服务模板提供的引导步骤。更改的值会保存为此服务的覆盖值。",
+      "mode_desc_raw": "每行一个 KEY=value，应用到此服务。",
       "template": {
-        "title": "Template layers",
-        "sub": "Applied on Save, in order: a later layer overrides an earlier one.",
-        "add_layer": "Add a layer",
-        "start_title": "Plugin defaults",
-        "start_sub": "Global settings and plugin defaults, before any layer.",
-        "end_title": "This service’s own values",
-        "end_sub": "Settings set on the service win over every layer.",
-        "settings_count": "{{count}} settings",
-        "overridden": "Overridden",
-        "wins": "Wins",
-        "new": "New",
-        "empty_title": "No template layer",
-        "empty_text": "Add a layer to start from a template.",
-        "empty_locked": "This service uses the plugin defaults and its own values.",
-        "legend_order": "Top to bottom: each layer is applied after the one above",
-        "legend_override": "Overridden: a later layer sets some of the same settings"
+        "title": "模板图层",
+        "sub": "保存时按顺序应用：后面的图层会覆盖前面的图层。",
+        "add_layer": "添加图层",
+        "start_title": "插件默认值",
+        "start_sub": "应用任何图层之前的全局设置和插件默认值。",
+        "end_title": "此服务自身的值",
+        "end_sub": "在服务上设置的值优先于所有图层。",
+        "settings_count": "{{count}} 项设置",
+        "overridden": "已覆盖",
+        "wins": "生效",
+        "new": "新增",
+        "empty_title": "没有模板图层",
+        "empty_text": "添加图层即可从模板开始。",
+        "empty_locked": "此服务使用插件默认值及自身的值。",
+        "legend_order": "从上到下：每个图层都在上一个图层之后应用",
+        "legend_override": "已覆盖：后面的图层设置了部分相同的设置"
       },
       "attach": {
-        "intro": "Changes here apply to {{service}} right away; each resource is edited on its own page.",
+        "intro": "在此所做的更改会立即应用到 {{service}}；各项资源须在其专属页面上编辑。",
         "sub": {
-          "upstream": "One per path",
-          "redirect": "Several redirects",
-          "certificate": "The certificate served for this service",
-          "workflow": "Several, in evaluation order",
-          "all": "Everything this service uses",
-          "plugin": "Enabled on this service"
+          "upstream": "每个路径一个",
+          "redirect": "可有多个重定向",
+          "certificate": "此服务所使用的证书",
+          "workflow": "可有多个，按评估顺序",
+          "all": "此服务使用的所有项目",
+          "plugin": "已在此服务上启用"
         },
         "empty": {
-          "upstream": "Requests are served from the local files of the service.",
-          "redirect": "No path of this service redirects elsewhere.",
-          "certificate": "No certificate from the inventory is attached to this service.",
-          "workflow": "No workflow evaluates the requests of this service.",
-          "all": "Attach an upstream, a certificate or a workflow, or enable a plugin on this service.",
-          "plugin": "No plugin is enabled on this service."
+          "upstream": "请求由服务的本地文件提供。",
+          "redirect": "此服务没有任何路径会重定向到其他位置。",
+          "certificate": "此服务未附加清单中的任何证书。",
+          "workflow": "没有工作流程会评估此服务的请求。",
+          "all": "附加上游、证书或工作流程，或在此服务上启用插件。",
+          "plugin": "此服务上没有已启用的插件。"
         },
         "col": {
-          "servers": "Servers",
-          "from": "From",
-          "to": "To",
-          "source": "Source",
-          "expires": "Expires",
-          "rules": "Rules",
-          "resource": "Resource",
-          "details": "Details",
-          "plugin": "Plugin"
+          "servers": "服务器",
+          "from": "来源",
+          "to": "目标",
+          "source": "来源",
+          "expires": "过期时间",
+          "rules": "规则",
+          "resource": "资源",
+          "details": "详细信息",
+          "plugin": "插件"
         },
         "kind": {
-          "upstream": "Upstream",
-          "redirect": "Redirect",
-          "certificate": "Certificate",
-          "workflow": "Workflow",
-          "plugin": "Plugin"
+          "upstream": "上游",
+          "redirect": "重定向",
+          "certificate": "证书",
+          "workflow": "工作流程",
+          "plugin": "插件"
         },
-        "expires_on": "expires {{date}}",
-        "rules_count": "{{count}} rules",
-        "plugin_unavailable": "The plugin list could not be read from this page.",
-        "plugin_settings": "Settings of {{name}}",
-        "plugin_detach": "Detach {{name}}: disable it on this service",
-        "plugin_enabled": "Enabled",
+        "expires_on": "{{date}} 到期",
+        "rules_count": "{{count}} 条规则",
+        "plugin_unavailable": "无法从此页面读取插件列表。",
+        "plugin_settings": "{{name}} 的设置",
+        "plugin_detach": "取消附加 {{name}}：在此服务上禁用它",
+        "plugin_enabled": "已启用",
         "rd": {
-          "search": "Search redirects…",
-          "all_codes": "All status codes",
-          "detach_selected": "Detach selected ({{count}})",
-          "select_all": "Select all redirects",
-          "select_one": "Select {{name}}",
-          "no_match": "No redirect matches",
-          "no_match_hint": "Change the search or the filter.",
-          "previous": "Previous page",
-          "next": "Next page",
-          "page": "Page {{page}} of {{pages}}"
+          "search": "搜索重定向…",
+          "all_codes": "所有状态码",
+          "detach_selected": "取消附加所选项（{{count}}）",
+          "select_all": "选择所有重定向",
+          "select_one": "选择 {{name}}",
+          "no_match": "没有匹配的重定向",
+          "no_match_hint": "请更改搜索或过滤条件。",
+          "previous": "上一页",
+          "next": "下一页",
+          "page": "第 {{page}} 页，共 {{pages}} 页"
         }
       },
       "order": {
-        "sub": "Top to bottom. Listed plugins run first, then the others in their default order.",
-        "phase_label": "Phase",
+        "sub": "从上到下。列出的插件先运行，其余的按默认顺序运行。",
+        "phase_label": "阶段",
         "phase": {
-          "set": "Set",
-          "access": "Access",
-          "ssl_certificate": "SSL certificate",
-          "headers": "Header",
-          "log": "Log",
-          "preread": "Preread",
-          "log_stream": "Log (stream)"
+          "set": "设置",
+          "access": "访问",
+          "ssl_certificate": "SSL 证书",
+          "headers": "标头",
+          "log": "日志",
+          "preread": "预读取",
+          "log_stream": "日志（流）"
         },
         "phase_sub": {
-          "set": "Runs first on every request, before any access decision.",
-          "access": "Decides whether the request is allowed.",
-          "ssl_certificate": "Picks the certificate during the TLS handshake. The first plugin that has one serves it.",
-          "headers": "Edits the response headers before they are sent.",
-          "log": "Runs after the response is sent: counters, bans, reports.",
-          "preread": "Decides whether the connection is allowed, before it is proxied.",
-          "log_stream": "Runs after the connection ends: counters, bans, reports."
+          "set": "在每个请求上最先运行，早于任何访问决策。",
+          "access": "决定是否允许该请求。",
+          "ssl_certificate": "在 TLS 握手期间选择证书。第一个拥有证书的插件会提供它。",
+          "headers": "在发送响应头之前编辑响应头。",
+          "log": "在响应发送后运行：计数器、封禁、报告。",
+          "preread": "在代理连接之前决定是否允许该连接。",
+          "log_stream": "在连接结束后运行：计数器、封禁、报告。"
         },
-        "use_default": "Use default order",
-        "setting": "Setting",
-        "on_save": "is updated on save",
-        "custom": "Custom",
-        "default": "Default",
-        "locked": "This order is set by another method than the web UI, so it is shown read-only here.",
-        "start_title": "Every request to this service",
-        "end_title": "Phase done",
-        "end_sub": "The next phase runs, or the response goes to the client.",
-        "legend_order": "Top to bottom, for every request of this phase",
-        "legend_rest": "Plugins not in the setting run after, in their default order",
-        "legend_skipped": "Skipped: not running on this service",
-        "skipped": "Skipped",
-        "skipped_tip": "Not running on this service, so this phase skips it.",
-        "add": "Add to the order",
-        "up": "Run earlier",
-        "down": "Run later",
-        "remove": "Remove from the order",
-        "runs_after": "Runs after the listed plugins",
-        "declared": "Default position",
-        "moved": "Default position {{position}}, moved here",
-        "added": "Added to the default list",
-        "unordered": "Not in the setting: these run after, in their default order",
-        "unavailable": "The execution order could not be read for this service."
+        "use_default": "使用默认顺序",
+        "setting": "设置",
+        "on_save": "会在保存时更新",
+        "custom": "自定义",
+        "default": "默认",
+        "locked": "此顺序是由 Web UI 以外的方式设置的，因此在此仅以只读方式显示。",
+        "start_title": "发往此服务的每个请求",
+        "end_title": "阶段完成",
+        "end_sub": "接着运行下一个阶段，或将响应发送给客户端。",
+        "legend_order": "从上到下，适用于此阶段的每个请求",
+        "legend_rest": "未列入设置的插件会随后按默认顺序运行",
+        "legend_skipped": "已跳过：未在此服务上运行",
+        "skipped": "已跳过",
+        "skipped_tip": "未在此服务上运行，因此此阶段会跳过它。",
+        "add": "加入顺序",
+        "up": "提前运行",
+        "down": "延后运行",
+        "remove": "从顺序中移除",
+        "runs_after": "在列出的插件之后运行",
+        "declared": "默认位置",
+        "moved": "默认位置为 {{position}}，已移到此处",
+        "added": "已加入默认列表",
+        "unordered": "未列入设置：这些会随后按默认顺序运行",
+        "unavailable": "无法读取此服务的执行顺序。"
       },
       "secmode": {
-        "locked": "SECURITY_MODE is set by another method than the web UI, so it cannot be changed here.",
-        "to_detect": "Detect mode",
-        "to_block": "Block mode",
-        "title_detect": "Switch to Detect mode?",
-        "title_block": "Switch back to Block mode?",
-        "lead_detect": "{{service}} keeps inspecting every request, but nothing is denied: the requests the security plugins flag are let through and logged.",
-        "lead_block": "{{service}} denies again the requests the security plugins flag.",
-        "detect_inspects": "The security plugins still evaluate every request.",
-        "detect_passes": "A request that would be blocked reaches the service instead, and is logged.",
-        "detect_warning": "Attacks are not stopped while the service stays in this mode.",
-        "block_denies": "Flagged requests are denied, challenged or banned again, as the plugins are set.",
-        "confirm_detect": "Switch to Detect",
-        "confirm_block": "Switch to Block",
-        "note_detect": "Sets SECURITY_MODE to detect for this service only; other services keep their own mode. The page is saved with it, so any other unsaved change on it is saved too.",
-        "note_block": "Sets SECURITY_MODE to block for this service only; other services keep their own mode. The page is saved with it, so any other unsaved change on it is saved too."
+        "locked": "SECURITY_MODE 是通过 Web 界面以外的方式设置的，因此无法在此更改。",
+        "to_detect": "检测模式",
+        "to_block": "阻止模式",
+        "title_detect": "切换为检测模式？",
+        "title_block": "切换回阻止模式？",
+        "lead_detect": "{{service}} 仍会检查每个请求，但不会拒绝任何请求：被安全插件标记的请求会放行并记录。",
+        "lead_block": "{{service}} 会再次拒绝被安全插件标记的请求。",
+        "detect_inspects": "安全插件仍会评估每个请求。",
+        "detect_passes": "原本会被阻止的请求改为到达服务，并会被记录。",
+        "detect_warning": "服务处于此模式时，攻击不会被阻止。",
+        "block_denies": "按插件的设置，被标记的请求会被拒绝、质询或再次封禁。",
+        "confirm_detect": "切换为检测",
+        "confirm_block": "切换为阻止",
+        "note_detect": "仅将此服务的 SECURITY_MODE 设为 detect；其他服务保持各自的模式。页面会一并保存，因此页面上其他未保存的更改也会被保存。",
+        "note_block": "仅将此服务的 SECURITY_MODE 设为 block；其他服务保持各自的模式。页面会一并保存，因此页面上其他未保存的更改也会被保存。"
       },
-      "mode_about": "About service modes",
+      "mode_about": "关于服务模式",
       "drawer": {
-        "details": "Show the details of {{name}}",
-        "region": "Details of the template layer",
-        "close": "Close the details",
-        "position": "Position",
-        "position_value": "{{position}} of {{total}}",
-        "settings": "Settings",
-        "applied": "Applied",
-        "applied_first": "First, right after the plugin defaults",
-        "applied_after": "After {{name}}",
-        "overridden": "Overridden",
-        "overridden_by": "Some settings are set again by {{names}}",
-        "overridden_none": "Nothing: no later layer sets the same settings",
-        "wins": "Wins over",
-        "wins_over": "{{names}}, on the settings they share",
-        "wins_none": "Shares no setting with an earlier layer",
-        "shared": "Shared settings",
-        "col_layer": "Layer",
-        "col_shared": "Shared",
-        "col_wins": "Wins",
-        "this_layer": "This layer",
-        "alone": "The only layer: nothing overrides it."
+        "details": "显示 {{name}} 的详细信息",
+        "region": "模板图层的详细信息",
+        "close": "关闭详细信息",
+        "position": "位置",
+        "position_value": "第 {{position}} 个，共 {{total}} 个",
+        "settings": "设置",
+        "applied": "已应用",
+        "applied_first": "最先应用，紧接在插件默认值之后",
+        "applied_after": "在 {{name}} 之后",
+        "overridden": "已覆盖",
+        "overridden_by": "部分设置会被 {{names}} 再次设置",
+        "overridden_none": "无：之后的图层没有设置相同的项",
+        "wins": "优先于",
+        "wins_over": "{{names}}，限于共享的设置",
+        "wins_none": "与之前的图层没有共享的设置",
+        "shared": "共享设置",
+        "col_layer": "图层",
+        "col_shared": "共享",
+        "col_wins": "生效",
+        "this_layer": "此图层",
+        "alone": "唯一的图层：没有任何项会覆盖它。"
       },
       "servers": {
-        "title": "Servers of {{name}}",
-        "col_host": "Host",
-        "col_weight": "Weight",
-        "col_role": "Role",
-        "role_active": "Active",
-        "role_backup": "Backup",
-        "role_down": "Down",
-        "none": "No server"
+        "title": "{{name}} 的服务器",
+        "col_host": "主机",
+        "col_weight": "权重",
+        "col_role": "角色",
+        "role_active": "启用",
+        "role_backup": "备份",
+        "role_down": "已停止",
+        "none": "没有服务器"
       }
     },
     "easy": {
-      "template_label": "Template",
-      "template_hint": "{{count}} templates on this service, in the order they apply",
-      "steps_label": "Easy mode steps",
-      "step_of": "Step {{current}} of {{total}}",
-      "step_announce": "Step {{current}} of {{total}}: {{title}}",
-      "free_step": "Not in a step",
-      "free_step_sub": "Settings {{template}} applies outside its steps.",
-      "settings_one": "1 setting",
-      "settings_other": "{{count}} settings",
-      "changed_count": "{{count}} changed",
-      "tag_set": "Set by {{template}}",
-      "tag_wins": "Overrides {{template}}",
-      "tag_wins_many": "Overrides {{count}} templates",
-      "tag_later": "Overridden by {{template}}",
-      "tag_default": "Plugin default",
-      "tag_own": "Overridden",
-      "own_title": "This service replaces the value the templates give ({{value}}).",
-      "tag_value_title": "The templates give {{value}}",
-      "empty_value": "an empty value",
-      "reset": "Reset to template",
-      "reset_aria": "Reset {{setting}} to the template value",
-      "reset_done": "{{setting}} is back to the template value.",
-      "file_note": "This setting holds a whole file. Edit it in Compose or Raw.",
-      "configs_note": "This step also carries custom configs, which Easy mode does not edit.",
-      "configs_link": "Open the Configs page",
-      "invalid": "{{setting}} has a value the setting does not accept.",
-      "unavailable_no_template": "Easy mode builds on the steps of a template. This service has none: add one in the Template tab, or use Compose or Raw.",
-      "unavailable_no_steps": "The templates of this service have no steps. Use Compose or Raw to change its settings."
+      "template_label": "模板",
+      "template_hint": "此服务有 {{count}} 个模板，按应用顺序排列",
+      "steps_label": "简单模式步骤",
+      "step_of": "第 {{current}} 步，共 {{total}} 步",
+      "step_announce": "第 {{current}} 步，共 {{total}} 步：{{title}}",
+      "free_step": "不属于任何步骤",
+      "free_step_sub": "{{template}} 在步骤之外应用的设置。",
+      "settings_one": "1 项设置",
+      "settings_other": "{{count}} 项设置",
+      "changed_count": "已更改 {{count}} 项",
+      "tag_set": "由 {{template}} 设置",
+      "tag_wins": "覆盖 {{template}}",
+      "tag_wins_many": "覆盖 {{count}} 个模板",
+      "tag_later": "被 {{template}} 覆盖",
+      "tag_default": "插件默认值",
+      "tag_own": "已覆盖",
+      "own_title": "此服务替换了模板提供的值（{{value}}）。",
+      "tag_value_title": "模板提供的值为 {{value}}",
+      "empty_value": "空值",
+      "reset": "重置为模板值",
+      "reset_aria": "将 {{setting}} 重置为模板值",
+      "reset_done": "{{setting}} 已恢复为模板值。",
+      "file_note": "此设置的值为整个文件。请在“撰写”或“原始”模式中编辑。",
+      "configs_note": "此步骤还包含简单模式无法编辑的自定义配置。",
+      "configs_link": "打开配置页面",
+      "invalid": "{{setting}} 的值不被此设置接受。",
+      "unavailable_no_template": "简单模式以模板的步骤为基础，而此服务没有模板：请在“模板”选项卡中添加，或使用“撰写”或“原始”模式。",
+      "unavailable_no_steps": "此服务的模板没有任何步骤。请使用“撰写”或“原始”模式更改其设置。"
     }
   },
   "onboarding": {
@@ -5604,12 +5612,12 @@
     "title": "开始使用"
   },
   "timings": {
-    "per_request": "Per request",
-    "per_request_help": "Average time the plugin adds to each request in this phase: its total time divided by the requests measured.",
-    "runs": "Runs",
-    "runs_all": "All",
-    "runs_request": "Once per request",
-    "runs_other": "Startup, timer or API",
+    "per_request": "每个请求",
+    "per_request_help": "插件在此阶段为每个请求增加的平均时间：其总时间除以所测量的请求数。",
+    "runs": "运行",
+    "runs_all": "全部",
+    "runs_request": "每个请求一次",
+    "runs_other": "启动、定时器或 API",
     "subtitle": "每个插件在各请求阶段所需的时间，从所有实例实时读取并合并。",
     "volatile": "执行时间保存在各实例的共享内存中并按需读取；不会持久存储，实例重启时会重置。",
     "partial": "部分实例没有响应。以下数据仅涵盖已响应的实例。",
@@ -5643,14 +5651,14 @@
     "no_share": "无占比",
     "no_match": "没有符合这些筛选条件的耗时记录",
     "no_share_hint": "此阶段并非每个请求运行一次，因此没有占比。",
-    "slowest": "Slowest plugins",
-    "slowest_sub": "Mean time added to one request",
-    "per_request_us": "Microseconds per request",
-    "filters": "Filters",
-    "all_plugins": "All plugins",
-    "min_mean": "Minimum mean (µs)",
-    "min_calls": "Minimum calls",
-    "filters_reset": "Reset"
+    "slowest": "最慢的插件",
+    "slowest_sub": "每个请求增加的平均时间",
+    "per_request_us": "每个请求的微秒数",
+    "filters": "筛选",
+    "all_plugins": "所有插件",
+    "min_mean": "最小平均值 (µs)",
+    "min_calls": "最少调用次数",
+    "filters_reset": "重置"
   },
   "whatsnew": {
     "missing_action": "在 GitHub 上打开变更日志",
@@ -6006,13 +6014,13 @@
     "leave_message": "未保存的更改将丢失。",
     "leave": "不保存并离开",
     "stay": "继续编辑",
-    "range_info": "{{range}} of {{total}}",
-    "per_page": "_MENU_ per page",
-    "first_page": "First page",
-    "previous_page": "Previous page",
-    "next_page": "Next page",
-    "last_page": "Last page",
-    "more_actions": "More actions"
+    "range_info": "第 {{range}} 条，共 {{total}} 条",
+    "per_page": "每页 _MENU_ 条",
+    "first_page": "第一页",
+    "previous_page": "上一页",
+    "next_page": "下一页",
+    "last_page": "最后一页",
+    "more_actions": "更多操作"
   },
   "shell": {
     "skip_to_content": "跳至主要内容",
@@ -6038,7 +6046,7 @@
     },
     "contrast": {
       "toggle": "高对比度",
-      "tooltip": "High contrast (accessibility)"
+      "tooltip": "高对比度（无障碍）"
     },
     "density": {
       "toggle": "紧凑密度"
@@ -6061,17 +6069,17 @@
       "group_yesterday": "昨天",
       "group_earlier": "更早",
       "none_unread": "没有未读通知。",
-      "search": "Search notifications",
-      "type_label": "Notification type",
-      "type_all": "All types",
-      "no_match": "No notification matches. Try another word or type."
+      "search": "搜索通知",
+      "type_label": "通知类型",
+      "type_all": "所有类型",
+      "no_match": "没有匹配的通知。请尝试其他关键词或类型。"
     },
     "top_navigation": "顶部栏",
     "read_only": {
-      "badge": "Read-only",
-      "title": "Read-only access",
-      "user": "Your account can browse everything, but it cannot save changes.",
-      "database": "The database is read-only: changes cannot be saved."
+      "badge": "只读",
+      "title": "只读访问",
+      "user": "您的账户可以浏览所有内容，但无法保存更改。",
+      "database": "数据库为只读：无法保存更改。"
     }
   },
   "settings_page": {
@@ -6099,23 +6107,23 @@
     "groups_link_hint": "可重复使用的 IP、网络和国家/地区列表，此插件的设置可引用这些列表。",
     "reload_alert_title": "更改将触发实例重新加载。",
     "reload_alert_body": "保存后，调度器会将配置重新应用到您的实例。",
-    "mode_desc_compose": "Turn plugins on or off for all services.",
-    "mode_desc_raw": "One KEY=value per line, applied to all services.",
-    "count_one": "{{count}} setting"
+    "mode_desc_compose": "为所有服务启用或禁用插件。",
+    "mode_desc_raw": "每行一个 KEY=value，应用到所有服务。",
+    "count_one": "{{count}} 项设置"
   },
   "raw_page": {
-    "tile_problems_cap_ok": "Ready to save",
-    "tile_problems_cap_bad": "Fix them before saving",
-    "problems": "{{count}} problems to fix before saving.",
-    "problems_one": "{{count}} problem to fix before saving.",
-    "problem_line": "Line {{line}}",
-    "problem_unknown": "Unknown setting {{key}}",
-    "problem_not_pair": "Missing = between the key and the value",
-    "problem_duplicate": "{{key}} is already set on line {{first}}",
-    "problem_more": "...and {{count}} more",
-    "save_blocked": "Fix the problems first",
+    "tile_problems_cap_ok": "可以保存",
+    "tile_problems_cap_bad": "保存前请先修复",
+    "problems": "保存前需修复 {{count}} 个问题。",
+    "problems_one": "保存前需修复 {{count}} 个问题。",
+    "problem_line": "第 {{line}} 行",
+    "problem_unknown": "未知设置 {{key}}",
+    "problem_not_pair": "键与值之间缺少 =",
+    "problem_duplicate": "{{key}} 已在第 {{first}} 行设置",
+    "problem_more": "...另有 {{count}} 项",
+    "save_blocked": "请先修复问题",
     "hit_count": "{{current}} / {{total}}",
-    "hit_none": "No match",
+    "hit_none": "无匹配项",
     "tiles_label": "原始配置摘要",
     "tile_settings": "设置",
     "tile_plugins": "插件",
@@ -6125,9 +6133,9 @@
     "search_label": "搜索原始配置",
     "search_prev": "上一个匹配项",
     "search_next": "下一个匹配项",
-    "tile_settings_cap": "Available in this editor",
-    "tile_plugins_cap": "With at least one setting",
-    "tile_modified_cap": "Differ from the default"
+    "tile_settings_cap": "可在此编辑器中使用",
+    "tile_plugins_cap": "至少有一项设置",
+    "tile_modified_cap": "与默认值不同"
   },
   "tables": {
     "top": {
@@ -6144,9 +6152,9 @@
       "two_factor_no_recovery_codes": "双重验证已启用，但没有可用的恢复代码，请刷新它们：",
       "failover_configuration_error": "最近的更改无法应用，因为它会在 NGINX 上产生配置错误，请查看 BunkerWeb 的日志以获取更多信息。配置已回退到上一个可用版本。",
       "failover_message": "故障切换消息：",
-      "failover_reload_unconfirmed": "NGINX did not confirm the last reload in time. The instance may be under heavy load: BunkerWeb checks again automatically. If this message stays, check BunkerWeb's logs for more information.",
-      "failover_reload_deferred": "NGINX could not start the last reload on an instance, so the last changes are not applied yet. BunkerWeb tries again automatically; the reason is below.",
-      "change_still_applying": "The change is saved and BunkerWeb is still applying it. If it fails, the error shows on the next page you open."
+      "failover_reload_unconfirmed": "NGINX 未在规定时间内确认最近一次重新加载。实例可能负载过高，BunkerWeb 会自动再次检查。如果此消息持续出现，请查看 BunkerWeb 的日志以获取更多信息。",
+      "failover_reload_deferred": "NGINX 无法在某个实例上启动最近一次重新加载，因此最近的更改尚未应用。BunkerWeb 会自动重试，原因见下方。",
+      "change_still_applying": "更改已保存，BunkerWeb 仍在应用中。若失败，错误会显示在您下次打开的页面上。"
     }
   },
   "letsencrypt": {
@@ -6340,51 +6348,51 @@
     }
   },
   "charts": {
-    "details": "Details",
-    "others": "others",
+    "details": "详细信息",
+    "others": "其他",
     "legend": {
-      "item": "Item",
-      "value": "Value"
+      "item": "项目",
+      "value": "值"
     },
     "rank": {
-      "top_n": "Top {{n}}",
-      "rows_shown": "Rows shown"
+      "top_n": "前 {{n}} 名",
+      "rows_shown": "显示行数"
     },
     "modal": {
-      "search": "Search…",
-      "count": "{{count}} items",
-      "no_match": "No matching rows"
+      "search": "搜索…",
+      "count": "{{count}} 个项目",
+      "no_match": "没有匹配的行"
     },
     "pager": {
-      "range": "{{from}}–{{to}} of {{total}}",
-      "previous": "Previous page",
-      "next": "Next page"
+      "range": "第 {{from}}–{{to}} 条，共 {{total}} 条",
+      "previous": "上一页",
+      "next": "下一页"
     },
     "toolbar": {
-      "menu": "Chart menu",
-      "export_svg": "Download SVG",
-      "export_png": "Download PNG",
-      "export_csv": "Download CSV"
+      "menu": "图表菜单",
+      "export_svg": "下载 SVG",
+      "export_png": "下载 PNG",
+      "export_csv": "下载 CSV"
     }
   },
   "states": {
     "empty": {
-      "chart": "The chart fills in once traffic is recorded.",
-      "items": "Items appear here as soon as BunkerWeb records them."
+      "chart": "记录到流量后，图表就会显示内容。",
+      "items": "BunkerWeb 一有记录，项目就会显示在此处。"
     },
-    "unknown_aria": "Unknown, no data yet",
-    "nothing_recorded": "Nothing recorded yet"
+    "unknown_aria": "未知，暂无数据",
+    "nothing_recorded": "暂无任何记录"
   },
   "raw": {
     "invalid_lines": {
-      "duplicate": "Line {{line}}: {{key}} is already set on line {{first}}",
-      "title": "Nothing was saved. Fix these lines first:",
-      "not_pair": "Line {{line}}: not in KEY=value form",
-      "unknown_setting": "Line {{line}}: {{key}} is not a known setting",
-      "more": "...and {{count}} more"
+      "duplicate": "第 {{line}} 行：{{key}} 已在第 {{first}} 行设置",
+      "title": "未保存任何内容。请先修正以下行：",
+      "not_pair": "第 {{line}} 行：不是 KEY=value 格式",
+      "unknown_setting": "第 {{line}} 行：{{key}} 不是已知的设置",
+      "more": "...还有 {{count}} 项"
     }
   },
   "resources": {
-    "delete_attached_tip": "Attached to a service: detach it from every service before deleting it."
+    "delete_attached_tip": "已附加到服务：删除前请先从所有服务取消附加。"
   }
 }

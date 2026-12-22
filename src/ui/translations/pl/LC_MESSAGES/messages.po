@@ -365,43 +365,43 @@ msgid "bans.crowdsec.warning.unavailable"
 msgstr "Niedostępne, wynik będzie częściowy: %(list)s"
 
 msgid "bans.edit.current"
-msgstr "Currently:"
+msgstr "Obecnie:"
 
 msgid "bans.edit.expiration"
-msgstr "Expiration"
+msgstr "Wygaśnięcie"
 
 msgid "bans.edit.keep_current"
-msgstr "Keep current"
+msgstr "Zachowaj bieżące"
 
 msgid "bans.edit.lead_prefix"
-msgstr "Ban on"
+msgstr "Blokada dla"
 
 msgid "bans.edit.lead_suffix"
-msgstr "Changes apply on every instance."
+msgstr "Zmiany obowiązują na każdej instancji."
 
 msgid "bans.edit.reason_help"
-msgstr "Shown in the Bans table and in reports."
+msgstr "Widoczny w tabeli blokad i w raportach."
 
 msgid "bans.edit.submit"
-msgstr "Save"
+msgstr "Zapisz"
 
 msgid "bans.edit.title"
-msgstr "Edit ban"
+msgstr "Edytuj blokadę"
 
 msgid "bans.empty.countries_text"
-msgstr "Bans whose IP has a known location are counted by country."
+msgstr "Blokady, których adres IP ma znaną lokalizację, są liczone według kraju."
 
 msgid "bans.empty.reasons_text"
-msgstr "Each ban is counted under the rule or plugin that triggered it."
+msgstr "Każda blokada jest liczona w ramach reguły lub wtyczki, która ją wywołała."
 
 msgid "bans.empty.title"
-msgstr "No active bans"
+msgstr "Brak aktywnych blokad"
 
 msgid "bans.flash.ban_failed"
 msgstr "Nie udało się zablokować %(ip)s: %(error)s"
 
 msgid "bans.flash.ban_not_found"
-msgstr "No active ban found for %(ip)s."
+msgstr "Nie znaleziono aktywnej blokady dla %(ip)s."
 
 msgid "bans.flash.ban_success"
 msgstr "Pomyślnie zablokowano %(ip)s."
@@ -410,7 +410,7 @@ msgid "bans.flash.custom_end_date_in_past"
 msgstr "Niestandardowa data zakończenia blokady dla %(ip)s musi być w przyszłości"
 
 msgid "bans.flash.edit_lease_refused"
-msgstr "%(ip)s is a CrowdSec lease and cannot be edited."
+msgstr "%(ip)s to dzierżawa CrowdSec i nie można jej edytować."
 
 msgid "bans.flash.invalid_ban_selection_mode"
 msgstr "Nieprawidłowy tryb wyboru blokad."
@@ -523,68 +523,65 @@ msgstr "Automatyczne odświeżanie włączone, co 10 sekund."
 msgid "bans.live.updated"
 msgstr "Zaktualizowano blokady: nowe: %(added)s, wygasłe: %(removed)s."
 
-msgid "bans.page.clear_all"
-msgstr "Wyczyść wszystkie"
-
 msgid "bans.page.import"
 msgstr "Importuj"
 
 msgid "bans.page.unban_all"
-msgstr "Unban all"
+msgstr "Odblokuj wszystkich"
 
 msgid "bans.permanent_warning"
-msgstr "Permanent ban: it never expires and must be removed by hand."
+msgstr "Blokada stała: nigdy nie wygasa i trzeba ją usunąć ręcznie."
 
 msgid "bans.scope_menu.all"
-msgstr "All scopes"
+msgstr "Wszystkie zasięgi"
 
 msgid "bans.scope_menu.aria"
-msgstr "Scope: %(hint)s"
+msgstr "Zasięg: %(hint)s"
 
 msgid "bans.scope_menu.global"
-msgstr "Global"
+msgstr "Globalne"
 
 msgid "bans.scope_menu.hint_all"
-msgstr "all bans"
+msgstr "wszystkie blokady"
 
 msgid "bans.scope_menu.hint_global"
-msgstr "global bans only"
+msgstr "tylko blokady globalne"
 
 msgid "bans.scope_menu.hint_services"
-msgstr "service bans only"
+msgstr "tylko blokady usług"
 
 msgid "bans.scope_menu.services"
-msgstr "Services"
+msgstr "Usługi"
 
 msgid "bans.scope_menu.showing"
-msgstr "Showing %(hint)s."
+msgstr "Wyświetlane: %(hint)s."
 
 msgid "bans.stats.card.by_country"
-msgstr "Bans by country"
+msgstr "Blokady według kraju"
 
 msgid "bans.stats.card.by_country_subtitle"
-msgstr "Origin of active bans"
+msgstr "Pochodzenie aktywnych blokad"
 
 msgid "bans.stats.card.by_reason"
 msgstr "Blokady według przyczyny"
 
 msgid "bans.stats.card.by_reason_subtitle"
-msgstr "Share of active bans"
+msgstr "Udział aktywnych blokad"
 
 msgid "bans.stats.card.time_left"
-msgstr "Time left"
+msgstr "Pozostały czas"
 
 msgid "bans.stats.card.time_left_subtitle"
-msgstr "Active bans by remaining duration"
+msgstr "Aktywne blokady według pozostałego czasu trwania"
 
 msgid "bans.stats.center.active"
-msgstr "active bans"
+msgstr "aktywnych blokad"
 
 msgid "bans.stats.center.countries"
-msgstr "countries"
+msgstr "krajów"
 
 msgid "bans.stats.head.bans"
-msgstr "Bans"
+msgstr "Blokady"
 
 msgid "bans.stats.reasons.head_reason"
 msgstr "Powód"
@@ -602,7 +599,7 @@ msgid "bans.stats.tile.countries"
 msgstr "Kraje"
 
 msgid "bans.stats.tile.countries_caption"
-msgstr "Top: %(list)s"
+msgstr "Najwięcej: %(list)s"
 
 msgid "bans.stats.tile.expiring"
 msgstr "Wygasają w ≤ 1 h"
@@ -611,73 +608,73 @@ msgid "bans.stats.tile.expiring_caption"
 msgstr "Automatyczna rotacja"
 
 msgid "bans.stats.tile.global"
-msgstr "Global scope"
+msgstr "Zasięg globalny"
 
 msgid "bans.stats.tile.global_caption"
-msgstr "%(count)s on one service"
+msgstr "%(count)s dla jednej usługi"
 
 msgid "bans.stats.tile.manual"
-msgstr "Manual"
+msgstr "Ręczne"
 
 msgid "bans.stats.tile.manual_caption"
-msgstr "Added by an admin"
+msgstr "Dodane przez administratora"
 
 msgid "bans.stats.tile.permanent"
 msgstr "Stałe blokady"
 
 msgid "bans.stats.tile.permanent_caption"
-msgstr "Never expire on their own"
+msgstr "Nigdy nie wygasają samoczynnie"
 
 msgid "bans.stats.tile.single_ips"
-msgstr "Single IPs"
+msgstr "Pojedyncze adresy IP"
 
 msgid "bans.stats.tile.single_ips_caption"
 msgstr "IPv4 %(v4)s · IPv6 %(v6)s"
 
 msgid "bans.stats.tile.top_reason"
-msgstr "Top reason"
+msgstr "Główny powód"
 
 msgid "bans.stats.tile.top_reason_caption"
-msgstr "%(reason)s · %(count)s of %(total)s"
+msgstr "%(reason)s · %(count)s z %(total)s"
 
 msgid "bans.stats.time_left.gt_7d"
-msgstr "> 7 d"
+msgstr "> 7 dn."
 
 msgid "bans.stats.time_left.le_1h"
-msgstr "≤ 1 h"
+msgstr "≤ 1 godz."
 
 msgid "bans.stats.time_left.le_24h"
-msgstr "1 – 24 h"
+msgstr "1 – 24 godz."
 
 msgid "bans.stats.time_left.le_7d"
-msgstr "1 – 7 d"
+msgstr "1 – 7 dn."
 
 msgid "bans.stats.time_left.permanent"
-msgstr "Permanent"
+msgstr "Stała"
 
 msgid "bans.stats.time_left.soon"
-msgstr "lift within 1 h"
+msgstr "wygasną w ciągu 1 godz."
 
 msgid "bans.subtitle"
 msgstr "Zablokowane adresy IP w Twoich instancjach BunkerWeb — dodawaj, usuwaj lub dostosowuj okres blokady."
 
 msgid "bans.tab.active"
-msgstr "Active bans"
+msgstr "Aktywne blokady"
 
 msgid "bans.tab.trends"
-msgstr "Trends"
+msgstr "Trendy"
 
 msgid "bans.unban_all.confirm"
-msgstr "Unban all"
+msgstr "Odblokuj wszystkich"
 
 msgid "bans.unban_all.message"
-msgstr "This removes every ban, on every service and instance. A CrowdSec ban is unbanned from its own row."
+msgstr "Usuwa to każdą blokadę, w każdej usłudze i instancji. Blokadę CrowdSec odblokowuje się z jej własnego wiersza."
 
 msgid "bans.unban_all.phrase"
-msgstr "unban all"
+msgstr "odblokuj wszystkich"
 
 msgid "bans.unban_all.title"
-msgstr "Unban all clients"
+msgstr "Odblokuj wszystkich klientów"
 
 msgid "breadcrumb.about"
 msgstr "O nas"
@@ -851,10 +848,7 @@ msgid "button.copy_visible"
 msgstr "Kopiuj widoczne"
 
 msgid "button.create"
-msgstr "Create"
-
-msgid "button.create_and_customize"
-msgstr "Create and customize"
+msgstr "Utwórz"
 
 msgid "button.create_config"
 msgstr "Utwórz niestandardową konfigurację"
@@ -965,7 +959,7 @@ msgid "button.need_help"
 msgstr "Potrzebujesz pomocy?"
 
 msgid "button.new_service"
-msgstr "New service"
+msgstr "Nowa usługa"
 
 msgid "button.news"
 msgstr "Aktualności"
@@ -1073,7 +1067,7 @@ msgid "button.sign_in_with_passkey"
 msgstr "Zaloguj się kluczem dostępu"
 
 msgid "button.signing_in"
-msgstr "Signing in…"
+msgstr "Logowanie…"
 
 msgid "button.stop"
 msgstr "Zatrzymaj"
@@ -1091,7 +1085,7 @@ msgid "button.unban_all_filtered"
 msgstr "Cofnij wszystkie pasujące blokady"
 
 msgid "button.undo"
-msgstr "Undo"
+msgstr "Cofnij"
 
 msgid "button.update_duration"
 msgstr "Aktualizacja czasu trwania blokady"
@@ -1103,7 +1097,7 @@ msgid "button.update_key"
 msgstr "Aktualizuj klucz"
 
 msgid "button.update_password"
-msgstr "Update password"
+msgstr "Zmień hasło"
 
 msgid "button.upload_photo"
 msgstr "Prześlij nowe zdjęcie"
@@ -1118,7 +1112,7 @@ msgid "button.verify"
 msgstr "Zweryfikuj"
 
 msgid "button.verifying"
-msgstr "Verifying…"
+msgstr "Weryfikowanie…"
 
 msgid "button.view"
 msgstr "Wyświetl"
@@ -1136,25 +1130,25 @@ msgid "button.wrap"
 msgstr "Zawijaj"
 
 msgid "cache.age.fresh"
-msgstr "fresh (< 24 h)"
+msgstr "świeże (< 24 godz.)"
 
 msgid "cache.age.gt_7d"
-msgstr "> 7 d"
+msgstr "> 7 dn."
 
 msgid "cache.age.lt_1h"
-msgstr "< 1 h"
+msgstr "< 1 godz."
 
 msgid "cache.age.lt_24h"
-msgstr "1 – 24 h"
+msgstr "1 – 24 godz."
 
 msgid "cache.age.lt_7d"
-msgstr "1 – 7 d"
+msgstr "1 – 7 dn."
 
 msgid "cache.card.age"
-msgstr "File age"
+msgstr "Wiek pliku"
 
 msgid "cache.card.age_sub"
-msgstr "Time since last refresh"
+msgstr "Czas od ostatniego odświeżenia"
 
 msgid "cache.flash.api_unavailable"
 msgstr "API niedostępne: %(message)s"
@@ -1196,7 +1190,7 @@ msgid "cache.kpi_per_service"
 msgstr "Na usługę"
 
 msgid "cache.scope_global_tip"
-msgstr "Cached for every service, not tied to a single server."
+msgstr "Przechowywane dla każdej usługi, niepowiązane z jednym serwerem."
 
 msgid "cache.subtitle"
 msgstr "Pliki cache generowane przez zadania zaplanowane (listy blokujące, bazy GeoIP i inne) — sprawdzaj, pobieraj lub usuwaj je dla każdego serwisu i wtyczki."
@@ -1208,19 +1202,19 @@ msgid "certificates.acme_help"
 msgstr "Wybierz usługi, których istniejące ustawienia już umożliwiają i konfigurują Let's Encrypt. Ta akcja tylko planuje tę konfigurację; szczegóły certyfikatu i dane uwierzytelniające nie są wprowadzane tutaj."
 
 msgid "certificates.acme_pro_note"
-msgstr "Scheduling ACME issuance from the inventory is available with BunkerWeb PRO. This form is a preview and cannot be submitted."
+msgstr "Planowanie wystawiania ACME z poziomu inwentarza jest dostępne w BunkerWeb PRO. Ten formularz to podgląd i nie można go wysłać."
 
 msgid "certificates.action.assign"
-msgstr "Assign to a service"
+msgstr "Przypisz do usługi"
 
 msgid "certificates.action.download"
-msgstr "Download public chain"
+msgstr "Pobierz łańcuch publiczny"
 
 msgid "certificates.action.more"
-msgstr "More actions for %(name)s"
+msgstr "Więcej akcji dla %(name)s"
 
 msgid "certificates.action.renew"
-msgstr "Renew certificate"
+msgstr "Odnów certyfikat"
 
 msgid "certificates.active"
 msgstr "Aktywne certyfikaty"
@@ -1454,25 +1448,25 @@ msgid "certificates.flash.validity_whole_number"
 msgstr "Okres ważności musi być liczbą całkowitą dni"
 
 msgid "certificates.horizon.d14"
-msgstr "≤ 14 days"
+msgstr "≤ 14 dni"
 
 msgid "certificates.horizon.d30"
-msgstr "15 – 30 days"
+msgstr "15 – 30 dni"
 
 msgid "certificates.horizon.d60"
-msgstr "31 – 60 days"
+msgstr "31 – 60 dni"
 
 msgid "certificates.horizon.due"
-msgstr "Expired or due within 30 days"
+msgstr "Wygasłe lub wygasające w ciągu 30 dni"
 
 msgid "certificates.horizon.later"
-msgstr "> 60 days"
+msgstr "> 60 dni"
 
 msgid "certificates.horizon.subtitle"
-msgstr "Certificates by time left"
+msgstr "Certyfikaty według pozostałego czasu ważności"
 
 msgid "certificates.horizon.title"
-msgstr "Expiry horizon"
+msgstr "Horyzont wygaśnięcia"
 
 msgid "certificates.issuer"
 msgstr "Emitent"
@@ -1490,10 +1484,10 @@ msgid "certificates.key_limit"
 msgstr "Maksymalnie 1 MiB; szyfrowane w spoczynku i nigdy nie pobierane"
 
 msgid "certificates.key_types.subtitle"
-msgstr "Algorithm and size"
+msgstr "Algorytm i rozmiar"
 
 msgid "certificates.key_types.title"
-msgstr "Key types"
+msgstr "Typy kluczy"
 
 msgid "certificates.last_error"
 msgstr "Ostatny błąd"
@@ -1505,7 +1499,7 @@ msgid "certificates.managed"
 msgstr "Certyfikaty zarządzane"
 
 msgid "certificates.new_certificate"
-msgstr "New certificate"
+msgstr "Nowy certyfikat"
 
 msgid "certificates.new_selfsigned"
 msgstr "Nowy certyfikat samodzielnie podpisany"
@@ -1544,7 +1538,7 @@ msgid "certificates.pem_private_key"
 msgstr "Klucz prywatny PEM"
 
 msgid "certificates.plugin_label"
-msgstr "Plugin"
+msgstr "Wtyczka"
 
 msgid "certificates.primary"
 msgstr "Główna przypisanie"
@@ -1601,13 +1595,13 @@ msgid "certificates.source.selfsigned"
 msgstr "Samopodpisany"
 
 msgid "certificates.source_help.customcert"
-msgstr "Uploaded by you and renewed by hand."
+msgstr "Przesłany przez Ciebie i odnawiany ręcznie."
 
 msgid "certificates.source_help.letsencrypt"
-msgstr "Issued and renewed automatically through ACME."
+msgstr "Wystawiany i odnawiany automatycznie przez ACME."
 
 msgid "certificates.source_help.selfsigned"
-msgstr "Generated by BunkerWeb. Browsers do not trust it."
+msgstr "Wygenerowany przez BunkerWeb. Przeglądarki mu nie ufają."
 
 msgid "certificates.source_label"
 msgstr "Źródło"
@@ -1664,70 +1658,70 @@ msgid "certificates.valid_to"
 msgstr "Ważny do"
 
 msgid "charts.details"
-msgstr "Details"
+msgstr "Szczegóły"
 
 msgid "charts.legend.item"
-msgstr "Item"
+msgstr "Element"
 
 msgid "charts.legend.value"
-msgstr "Value"
+msgstr "Wartość"
 
 msgid "charts.modal.count"
-msgstr "%(count)s items"
+msgstr "Liczba elementów: %(count)s"
 
 msgid "charts.modal.no_match"
-msgstr "No matching rows"
+msgstr "Brak pasujących wierszy"
 
 msgid "charts.modal.search"
-msgstr "Search…"
+msgstr "Szukaj…"
 
 msgid "charts.others"
-msgstr "others"
+msgstr "pozostałe"
 
 msgid "charts.pager.next"
-msgstr "Next page"
+msgstr "Następna strona"
 
 msgid "charts.pager.previous"
-msgstr "Previous page"
+msgstr "Poprzednia strona"
 
 msgid "charts.pager.range"
-msgstr "%(from)s–%(to)s of %(total)s"
+msgstr "%(from)s–%(to)s z %(total)s"
 
 msgid "charts.rank.rows_shown"
-msgstr "Rows shown"
+msgstr "Wyświetlane wiersze"
 
 msgid "charts.rank.top_n"
 msgstr "Top %(n)s"
 
 msgid "charts.toolbar.export_csv"
-msgstr "Download CSV"
+msgstr "Pobierz CSV"
 
 msgid "charts.toolbar.export_png"
-msgstr "Download PNG"
+msgstr "Pobierz PNG"
 
 msgid "charts.toolbar.export_svg"
-msgstr "Download SVG"
+msgstr "Pobierz SVG"
 
 msgid "charts.toolbar.menu"
-msgstr "Chart menu"
+msgstr "Menu wykresu"
 
 msgid "compose.always_on"
 msgstr "Zawsze włączone"
 
 msgid "compose.col.origin"
-msgstr "Origin"
+msgstr "Źródło"
 
 msgid "compose.col.services"
-msgstr "Services"
+msgstr "Usługi"
 
 msgid "compose.col.settings"
-msgstr "Settings"
+msgstr "Ustawienia"
 
 msgid "compose.col.template"
-msgstr "Template"
+msgstr "Szablon"
 
 msgid "compose.col.value"
-msgstr "Value"
+msgstr "Wartość"
 
 msgid "compose.count"
 msgstr "%(on)s aktywna · %(total)s dostępna · %(locked)s zablokowana"
@@ -1739,7 +1733,7 @@ msgid "compose.filter.all"
 msgstr "Wszystkie"
 
 msgid "compose.filter.all_types"
-msgstr "All types"
+msgstr "Wszystkie typy"
 
 msgid "compose.filter.changed"
 msgstr "Zmiana"
@@ -1780,68 +1774,89 @@ msgstr "Ustaw wartość…"
 msgid "compose.show_more"
 msgstr "Pokaż więcej %(count)s"
 
-msgid "compose.svc.active"
-msgstr "Active"
-
 msgid "compose.svc.active_tip"
-msgstr "%(count)s services run this plugin"
+msgstr "Usługi uruchamiające tę wtyczkę: %(count)s"
 
 msgid "compose.svc.global_only"
-msgstr "Global only"
+msgstr "Tylko globalne"
 
 msgid "compose.svc.global_only_tip"
-msgstr "This plugin has settings in Global settings only, so no service can override it."
+msgstr "Ta wtyczka ma ustawienia wyłącznie w ustawieniach globalnych, więc żadna usługa nie może jej nadpisać."
 
 msgid "compose.svc.inherit"
-msgstr "Inherit"
+msgstr "Dziedziczące"
 
 msgid "compose.svc.inherit_tip"
-msgstr "%(count)s services use every global value for this plugin"
-
-msgid "compose.svc.overridden"
-msgstr "Overridden"
+msgstr "Usługi używające wszystkich wartości globalnych tej wtyczki: %(count)s"
 
 msgid "compose.svc.overridden_tip"
-msgstr "%(count)s services saved their own values for this plugin"
+msgstr "Usługi, które zapisały własne wartości tej wtyczki: %(count)s"
 
 msgid "compose.template.none"
-msgstr "No template"
+msgstr "Brak szablonu"
 
 msgid "compose.template.tip"
-msgstr "Values set by the %(name)s template"
+msgstr "Wartości ustawione przez szablon %(name)s"
 
 msgid "compose.template.tip_many"
-msgstr "Values set by %(names)s; %(name)s is applied last"
+msgstr "Wartości ustawione przez %(names)s; %(name)s jest stosowany jako ostatni"
 
 msgid "compose.tile.disabled_cap"
-msgstr "Not running for this service"
+msgstr "Nie działa dla tej usługi"
 
 msgid "compose.tile.disabled_cap_global"
-msgstr "Can still be on per service"
+msgstr "Nadal można włączyć dla poszczególnych usług"
 
 msgid "compose.tile.disabled_global"
-msgstr "Disabled globally"
+msgstr "Wyłączone globalnie"
 
 msgid "compose.tile.enabled_cap"
-msgstr "Including always-on plugins"
+msgstr "W tym wtyczki włączone na stałe"
 
 msgid "compose.tile.enabled_global"
-msgstr "Enabled globally"
+msgstr "Włączone globalnie"
 
 msgid "compose.tile.overridden"
-msgstr "Overridden"
+msgstr "Nadpisane"
 
 msgid "compose.tile.overridden_cap"
-msgstr "Not at the plugin default"
+msgstr "Inne niż domyślne ustawienie wtyczki"
 
 msgid "compose.tile.plugins_cap"
-msgstr "With a setting that applies here"
+msgstr "Z ustawieniem, które ma tu zastosowanie"
 
 msgid "compose.tile.services_cap"
-msgstr "Configured on this instance"
+msgstr "Skonfigurowane na tej instancji"
 
 msgid "compose.unavailable"
 msgstr "Lista wtyczek nie mogła zostać załadowana, więc ta strona nie może być bezpiecznie edytowana. Ponów ładowanie po odpowiedzi API."
+
+msgid "config_check.flash.greylist_without_entries"
+msgstr "Nie włączono USE_GREYLIST: szara lista bez wpisów odrzuca wszystkie żądania, także Twoje. Dodaj co najmniej jedną wartość GREYLIST_IP, GREYLIST_RDNS, GREYLIST_ASN, GREYLIST_USER_AGENT lub GREYLIST_URI (albo źródło *_URLS do jej pobrania), zapisz, a następnie włącz szarą listę."
+
+msgid "config_check.flash.invalid_regex"
+msgstr "Nieprawidłowe wyrażenie regularne dla ustawienia %(setting)s: %(regex)s. Pominięto sprawdzanie wyrażeniem regularnym: %(error)s"
+
+msgid "config_check.flash.server_name_empty"
+msgstr "Nazwa serwera usługi nie może być pusta."
+
+msgid "config_check.flash.template_layer_position"
+msgstr "„%(layer)s” na pozycji %(position)s"
+
+msgid "config_check.flash.template_unknown"
+msgstr "Zmienna %(key)s wskazuje nieznane szablony: %(templates)s, zmiana została zignorowana."
+
+msgid "config_check.flash.value_has_newline"
+msgstr "Wartość %(key)s zawiera znak nowego wiersza."
+
+msgid "config_check.flash.variable_managed_by"
+msgstr "Zmienna %(key)s nie jest edytowalna, ponieważ jest zarządzana przez metodę %(method)s, i została zignorowana."
+
+msgid "config_check.flash.variable_not_editable_ignored"
+msgstr "Zmienna %(key)s nie jest edytowalna i została zignorowana."
+
+msgid "config_check.flash.variable_not_valid"
+msgstr "Zmienna %(key)s jest nieprawidłowa."
 
 msgid "configs.console.all_scopes"
 msgstr "Wszystkie zakresy"
@@ -1937,13 +1952,13 @@ msgid "configs.console.view"
 msgstr "Wyświetl konfigurację"
 
 msgid "configs.empty.import"
-msgstr "Import"
+msgstr "Importuj"
 
 msgid "configs.empty.text"
-msgstr "Custom configs add NGINX or ModSecurity snippets to every service or to one of them."
+msgstr "Niestandardowe konfiguracje dodają fragmenty NGINX lub ModSecurity do każdej usługi albo do jednej z nich."
 
 msgid "configs.empty.title"
-msgstr "No custom configs yet"
+msgstr "Brak niestandardowych konfiguracji"
 
 msgid "configs.flash.all_selected_custom_configs_could_not"
 msgstr "Wszystkich wybranych konfiguracji niestandardowych nie znaleziono, nie są one konfiguracjami UI/API lub zostały już przekonwertowane."
@@ -2870,7 +2885,7 @@ msgid "country.ZW"
 msgstr "Zimbabwe"
 
 msgid "country.not_applicable"
-msgstr "N/A"
+msgstr "Nie dotyczy"
 
 msgid "crowdsec.alert.id"
 msgstr "ID alertu"
@@ -3383,7 +3398,7 @@ msgid "dashboard.chart.blocking_status.time"
 msgstr "Czas"
 
 msgid "dashboard.chart.blocking_status.title"
-msgstr "Blocking history"
+msgstr "Historia blokowania"
 
 msgid "dashboard.chart.legend.count"
 msgstr "Liczba"
@@ -3398,16 +3413,16 @@ msgid "dashboard.chart.request_status.blocked"
 msgstr "Zablokowane żądania"
 
 msgid "dashboard.chart.request_status.class_2xx"
-msgstr "%(code)s Success"
+msgstr "%(code)s Sukces"
 
 msgid "dashboard.chart.request_status.class_3xx"
-msgstr "%(code)s Redirect"
+msgstr "%(code)s Przekierowanie"
 
 msgid "dashboard.chart.request_status.class_4xx"
-msgstr "%(code)s Client Error"
+msgstr "%(code)s Błąd klienta"
 
 msgid "dashboard.chart.request_status.class_5xx"
-msgstr "%(code)s Server Error"
+msgstr "%(code)s Błąd serwera"
 
 msgid "dashboard.chart.request_status.class_other"
 msgstr "HTTP %(code)s"
@@ -3416,19 +3431,19 @@ msgid "dashboard.chart.request_status.http_200"
 msgstr "200 OK"
 
 msgid "dashboard.chart.request_status.http_301"
-msgstr "301 Moved"
+msgstr "301 Przeniesiono"
 
 msgid "dashboard.chart.request_status.http_302"
-msgstr "302 Redirect"
+msgstr "302 Przekierowanie"
 
 msgid "dashboard.chart.request_status.http_304"
 msgstr "304 Nie zmodyfikowano"
 
 msgid "dashboard.chart.request_status.http_401"
-msgstr "401 Unauthorized"
+msgstr "401 Brak autoryzacji"
 
 msgid "dashboard.chart.request_status.http_403"
-msgstr "403 Blocked"
+msgstr "403 Zablokowano"
 
 msgid "dashboard.chart.request_status.http_404"
 msgstr "404 Nie znaleziono"
@@ -3443,7 +3458,7 @@ msgid "dashboard.chart.timeseries.series"
 msgstr "Zablokowane"
 
 msgid "dashboard.chart.timeseries.title"
-msgstr "Blocked requests (selected range)"
+msgstr "Zablokowane żądania (wybrany zakres)"
 
 msgid "dashboard.chart.tooltip.blocked_one"
 msgstr "Zablokowano: %(count)s"
@@ -3515,13 +3530,13 @@ msgid "dashboard.status.free_plan"
 msgstr "Plan darmowy"
 
 msgid "dashboard.status.open_source_edition"
-msgstr "Open-source edition"
+msgstr "Wydanie open source"
 
 msgid "dashboard.status.renews"
 msgstr "Rozszerza"
 
 msgid "dashboard.status.see_pro_plans"
-msgstr "See PRO plans"
+msgstr "Zobacz plany PRO"
 
 msgid "dashboard.status.services_licensed"
 msgstr "Licencjonowane usługi: %(count)s"
@@ -4085,7 +4100,7 @@ msgid "error.ban_update_failed"
 msgstr "Nie udało się zaktualizować czasu trwania blokady. Spróbuj ponownie."
 
 msgid "error.config_task_lost"
-msgstr "Your last change was not saved: the task applying it was interrupted. Check the page and try again."
+msgstr "Ostatnia zmiana nie została zapisana: zadanie ją stosujące zostało przerwane. Sprawdź stronę i spróbuj ponownie."
 
 msgid "error.passkey_registration_failed"
 msgstr "Nie udało się zarejestrować tego klucza dostępu. Spróbuj ponownie."
@@ -4163,7 +4178,7 @@ msgid "flash.last_configuration_change_failed"
 msgstr "Ostatniej zmiany konfiguracji nie udało się zastosować."
 
 msgid "flash.message"
-msgstr "Info"
+msgstr "Informacja"
 
 msgid "flash.plugin_not_found"
 msgstr "Nie znaleziono wtyczki"
@@ -4205,7 +4220,7 @@ msgid "footer.support"
 msgstr "Wsparcie"
 
 msgid "form.aria.show_password"
-msgstr "Show password"
+msgstr "Pokaż hasło"
 
 msgid "form.checkbox.include_attached_configs"
 msgstr "Dołącz powiązane konfiguracje niestandardowe"
@@ -4466,7 +4481,7 @@ msgid "form.placeholder.2fa_or_recovery"
 msgstr "Wprowadź kod lub kod odzyskiwania"
 
 msgid "form.placeholder.config_name"
-msgstr "my-custom-config"
+msgstr "moja-konfiguracja"
 
 msgid "form.placeholder.current_password"
 msgstr "Aktualne hasło"
@@ -4643,10 +4658,10 @@ msgid "general.settings.DATASTORE_MEMORY_SIZE.label"
 msgstr "Rozmiar pamięci datastore"
 
 msgid "general.settings.DNS_FAILURE_CACHE_TIME.help"
-msgstr "Time in seconds (1 to 3600) during which a failed DNS lookup (timeout, SERVFAIL, REFUSED) is remembered before it is sent again. A remembered failure is never treated as a missing record."
+msgstr "Czas w sekundach (od 1 do 3600), przez jaki nieudane zapytanie DNS (przekroczenie czasu, SERVFAIL, REFUSED) jest zapamiętywane, zanim zostanie wysłane ponownie. Zapamiętany błąd nigdy nie jest traktowany jako brak rekordu."
 
 msgid "general.settings.DNS_FAILURE_CACHE_TIME.label"
-msgstr "DNS failure cache time"
+msgstr "Czas przechowywania błędów DNS w pamięci podręcznej"
 
 msgid "general.settings.DNS_RESOLVERS.help"
 msgstr "Adresy DNS resolwerów do użycia."
@@ -5063,19 +5078,19 @@ msgid "instances.flash.no_instance_selected"
 msgstr "Nie wybrano żadnej instancji."
 
 msgid "instances.fleet.last_seen.subtitle"
-msgstr "Time since each instance last reported"
+msgstr "Czas od ostatniego raportu każdej instancji"
 
 msgid "instances.fleet.last_seen.title"
-msgstr "Last seen"
+msgstr "Ostatnio widziane"
 
 msgid "instances.fleet.last_seen.within"
-msgstr "of %(total)s within 30 s"
+msgstr "z %(total)s w ciągu 30 s"
 
 msgid "instances.fleet.seen.gt1h"
-msgstr "> 1 h"
+msgstr "> 1 godz."
 
 msgid "instances.fleet.seen.lt1h"
-msgstr "5 min – 1 h"
+msgstr "5 min – 1 godz."
 
 msgid "instances.fleet.seen.lt30"
 msgstr "< 30 s"
@@ -5084,13 +5099,13 @@ msgid "instances.fleet.seen.lt5m"
 msgstr "30 s – 5 min"
 
 msgid "instances.fleet.seen.never"
-msgstr "Never"
+msgstr "Nigdy"
 
 msgid "instances.fleet.types.subtitle"
-msgstr "How each instance is deployed"
+msgstr "Sposób wdrożenia każdej instancji"
 
 msgid "instances.fleet.types.title"
-msgstr "Integration types"
+msgstr "Typy integracji"
 
 msgid "instances.loading"
 msgstr "Ładowanie"
@@ -5135,22 +5150,22 @@ msgid "job.history.success"
 msgstr "Sukces"
 
 msgid "jobs.card.failures"
-msgstr "Failures"
+msgstr "Błędy"
 
 msgid "jobs.card.failures_details"
-msgstr "Failed runs"
+msgstr "Nieudane uruchomienia"
 
 msgid "jobs.card.failures_sub"
-msgstr "Failed runs per day · last 7 days"
+msgstr "Nieudane uruchomienia dziennie · ostatnie 7 dni"
 
 msgid "jobs.card.runs"
-msgstr "Runs"
+msgstr "Uruchomienia"
 
 msgid "jobs.card.runs_center"
-msgstr "success"
+msgstr "sukces"
 
 msgid "jobs.card.runs_sub"
-msgstr "By outcome · recorded runs"
+msgstr "Według wyniku · zapisane uruchomienia"
 
 msgid "jobs.card.sub"
 msgstr "Uruchamiane przez harmonogram w określonych odstępach lub na żądanie"
@@ -5177,10 +5192,10 @@ msgid "jobs.flash.no_jobs_selected"
 msgstr "Nie wybrano żadnych zadań."
 
 msgid "jobs.run_confirm.text"
-msgstr "The scheduler runs these jobs in the background:"
+msgstr "Harmonogram uruchamia te zadania w tle:"
 
 msgid "jobs.run_confirm.title"
-msgstr "Run now"
+msgstr "Uruchom teraz"
 
 msgid "jobs.subtitle"
 msgstr "Zaplanowane i jednorazowe zadania wykonywane przez planer BunkerWeb — śledź ich status i uruchamiaj je na żądanie."
@@ -5189,7 +5204,7 @@ msgid "jobs.tile.async"
 msgstr "Asynchroniczne"
 
 msgid "jobs.tile.failed_caption"
-msgstr "See the run history"
+msgstr "Zobacz historię uruchomień"
 
 msgid "jobs.tile.failed_last_run"
 msgstr "Ostatnie uruchomienie zakończyło się niepowodzeniem"
@@ -5198,16 +5213,16 @@ msgid "jobs.tile.reload_required"
 msgstr "Wymagane przeładowanie"
 
 msgid "jobs.tile.success"
-msgstr "Successful runs"
+msgstr "Udane uruchomienia"
 
 msgid "jobs.tile.success_caption"
-msgstr "%(pct)s%% of %(runs)s recorded runs"
+msgstr "%(pct)s%% z %(runs)s zapisanych uruchomień"
 
 msgid "jobs.tile.total"
 msgstr "Całkowita liczba zadań"
 
 msgid "jobs.tile.total_caption"
-msgstr "Across %(count)s plugins"
+msgstr "W %(count)s wtyczkach"
 
 msgid "legend.locked_settings_annotation"
 msgstr "Zablokowane (%(method)s)"
@@ -5345,7 +5360,7 @@ msgid "loading.jobs.run_other"
 msgstr "Uruchamianie wtyczek wybranych zadań: %(jobs)s"
 
 msgid "loading.login.signed_in"
-msgstr "Signed in. Redirecting..."
+msgstr "Zalogowano. Przekierowywanie..."
 
 msgid "loading.plugins.delete_one"
 msgstr "Usuwanie wtyczki: %(plugins)s"
@@ -5420,10 +5435,10 @@ msgid "loading.services.save_template"
 msgstr "Zapisywanie ustawień szablonu dla usługi %(service)s"
 
 msgid "loading.totp.security_key_verified"
-msgstr "Security key verified. Redirecting..."
+msgstr "Klucz bezpieczeństwa zweryfikowany. Przekierowywanie..."
 
 msgid "loading.totp.verified"
-msgstr "Code verified. Redirecting..."
+msgstr "Kod zweryfikowany. Przekierowywanie..."
 
 msgid "login.flash.couldn_t_log_please_try_again"
 msgstr "Nie udało się zalogować, spróbuj ponownie"
@@ -5453,7 +5468,7 @@ msgid "login.subtitle"
 msgstr "Zaloguj się do swojego konta BunkerWeb"
 
 msgid "login.success.passkey"
-msgstr "Signed in with a passkey"
+msgstr "Zalogowano za pomocą klucza dostępu"
 
 msgid "login.title"
 msgstr "Zaloguj się"
@@ -5477,7 +5492,7 @@ msgid "logs.filter_levels"
 msgstr "Poziomy"
 
 msgid "logs.flash.admin_only"
-msgstr "The logs are restricted to administrators"
+msgstr "Logi są dostępne tylko dla administratorów"
 
 msgid "logs.flash.invalid_file_path"
 msgstr "Nieprawidłowa ścieżka pliku"
@@ -5501,7 +5516,7 @@ msgid "logs.level_critical"
 msgstr "Krytyczny"
 
 msgid "logs.level_debug"
-msgstr "Debug"
+msgstr "Debugowanie"
 
 msgid "logs.level_error"
 msgstr "Błąd"
@@ -5510,7 +5525,7 @@ msgid "logs.level_errors_only"
 msgstr "Tylko błędy"
 
 msgid "logs.level_info"
-msgstr "Info"
+msgstr "Informacje"
 
 msgid "logs.level_notice"
 msgstr "Powiadomienie"
@@ -5531,7 +5546,7 @@ msgid "logs.live_title"
 msgstr "Dzienniki na żywo"
 
 msgid "logs.live_trimmed_notice"
-msgstr "%(count)s older lines dropped; showing the latest %(limit)s lines. Select a file to view or download older logs."
+msgstr "Usunięto %(count)s starszych wierszy; wyświetlane są ostatnie wiersze (limit: %(limit)s). Wybierz plik, aby wyświetlić lub pobrać starsze logi."
 
 msgid "logs.main_logs"
 msgstr "Główne logi"
@@ -5549,16 +5564,16 @@ msgid "logs.no_log_files"
 msgstr "Brak plików log do wyświetlenia, sprawdź dokumentację, aby uzyskać więcej informacji na temat włączania logowania"
 
 msgid "logs.order_newest"
-msgstr "Newest first"
+msgstr "Najnowsze najpierw"
 
 msgid "logs.order_oldest"
-msgstr "Oldest first"
+msgstr "Najstarsze najpierw"
 
 msgid "logs.order_tip_newest"
-msgstr "Oldest first: new lines arrive at the bottom. Click for newest first."
+msgstr "Najstarsze najpierw: nowe linie pojawiają się na dole. Kliknij, aby zobaczyć najnowsze najpierw."
 
 msgid "logs.order_tip_oldest"
-msgstr "Newest first: new lines arrive at the top. Click for oldest first."
+msgstr "Najnowsze najpierw: nowe linie pojawiają się na górze. Kliknij, aby zobaczyć najstarsze najpierw."
 
 msgid "logs.pause"
 msgstr "Wstrzymaj"
@@ -5585,7 +5600,7 @@ msgid "logs.trimmed_notice"
 msgstr "--- %(count)s starsze wpisy logów zostały usunięte ze względu na wydajność ---"
 
 msgid "main.flash.change_still_applying"
-msgstr "The change is saved and BunkerWeb is still applying it. If it fails, the error shows on the next page you open."
+msgstr "Zmiana została zapisana, a BunkerWeb nadal ją stosuje. Jeśli się nie powiedzie, błąd pojawi się na następnej otwartej stronie."
 
 msgid "main.flash.database_connection_read_only_mode_no"
 msgstr "Połączenie z bazą danych jest w trybie tylko do odczytu: żadne modyfikacje nie są możliwe."
@@ -5597,10 +5612,10 @@ msgid "main.flash.failover_message"
 msgstr "Komunikat awarii:"
 
 msgid "main.flash.failover_reload_deferred"
-msgstr "NGINX could not start the last reload on an instance, so the last changes are not applied yet. BunkerWeb tries again automatically; the reason is below."
+msgstr "NGINX nie mógł rozpocząć ostatniego przeładowania na jednej z instancji, więc ostatnie zmiany nie zostały jeszcze zastosowane. BunkerWeb automatycznie próbuje ponownie; przyczyna jest poniżej."
 
 msgid "main.flash.failover_reload_unconfirmed"
-msgstr "NGINX did not confirm the last reload in time. The instance may be under heavy load: BunkerWeb checks again automatically. If this message stays, check BunkerWeb's logs for more information."
+msgstr "NGINX nie potwierdził ostatniego przeładowania na czas. Instancja może być mocno obciążona: BunkerWeb sprawdzi to ponownie automatycznie. Jeśli ten komunikat nie znika, sprawdź logi BunkerWeb, aby uzyskać więcej informacji."
 
 msgid "main.flash.forced_status_reloaded"
 msgstr "Wymuszono ponowne wczytanie statusu"
@@ -6026,7 +6041,7 @@ msgid "navigation.plugin_insights"
 msgstr "Dane wtyczek"
 
 msgid "navigation.plugin_usage"
-msgstr "Plugins usage"
+msgstr "Użycie wtyczek"
 
 msgid "navigation.plugins"
 msgstr "Wtyczki"
@@ -6215,25 +6230,25 @@ msgid "plan.pro"
 msgstr "PRO"
 
 msgid "plugin.page.column.ban_scope"
-msgstr "Ban scope"
+msgstr "Zasięg blokady"
 
 msgid "plugin.page.column.ban_time"
-msgstr "Ban time"
+msgstr "Czas blokady"
 
 msgid "plugin.page.column.code"
-msgstr "Code"
+msgstr "Kod"
 
 msgid "plugin.page.column.count"
-msgstr "Count"
+msgstr "Liczba"
 
 msgid "plugin.page.column.count_time"
-msgstr "Count time"
+msgstr "Okno zliczania"
 
 msgid "plugin.page.column.country"
-msgstr "Country"
+msgstr "Kraj"
 
 msgid "plugin.page.column.date"
-msgstr "Date"
+msgstr "Data"
 
 msgid "plugin.page.column.id"
 msgstr "ID"
@@ -6242,28 +6257,28 @@ msgid "plugin.page.column.ip"
 msgstr "IP"
 
 msgid "plugin.page.column.method"
-msgstr "Method"
+msgstr "Metoda"
 
 msgid "plugin.page.column.port"
 msgstr "Port"
 
 msgid "plugin.page.column.reason"
-msgstr "Reason"
+msgstr "Powód"
 
 msgid "plugin.page.column.security_mode"
-msgstr "Security mode"
+msgstr "Tryb bezpieczeństwa"
 
 msgid "plugin.page.column.server_name"
-msgstr "Server name"
+msgstr "Nazwa serwera"
 
 msgid "plugin.page.column.status"
 msgstr "Status"
 
 msgid "plugin.page.column.success"
-msgstr "Success"
+msgstr "Sukces"
 
 msgid "plugin.page.column.threshold"
-msgstr "Threshold"
+msgstr "Próg"
 
 msgid "plugin.page.column.uri"
 msgstr "URI"
@@ -6272,7 +6287,7 @@ msgid "plugin.page.column.url"
 msgstr "URL"
 
 msgid "plugin.page.column.username"
-msgstr "Username"
+msgstr "Nazwa użytkownika"
 
 msgid "plugin.page.empty.deactivated_heading"
 msgstr "Ta wtyczka nie jest nigdzie używana"
@@ -6293,13 +6308,13 @@ msgid "plugin.page.empty.restricted_title"
 msgstr "Tylko dla administratorów"
 
 msgid "plugin.page.empty.top_countries"
-msgstr "Countries appear here once requests from them are blocked."
+msgstr "Kraje pojawią się tutaj, gdy żądania z nich zostaną zablokowane."
 
 msgid "plugin.page.empty.top_ips"
-msgstr "Addresses appear here once requests from them are blocked."
+msgstr "Adresy pojawią się tutaj, gdy żądania z nich zostaną zablokowane."
 
 msgid "plugin.page.empty.top_urls"
-msgstr "Paths appear here once requests to them are blocked."
+msgstr "Ścieżki pojawią się tutaj, gdy żądania do nich zostaną zablokowane."
 
 msgid "plugin.page.status.deactivated"
 msgstr "Wtyczka jest wyłączona, dlatego nie są dostępne żadne informacje."
@@ -6338,319 +6353,319 @@ msgid "plugin.type.ui"
 msgstr "UI"
 
 msgid "plugin_usage.badge.draft"
-msgstr "Draft"
+msgstr "Szkic"
 
 msgid "plugin_usage.badge.global"
-msgstr "Global"
+msgstr "Globalne"
 
 msgid "plugin_usage.badge.inherit"
-msgstr "Inherit"
+msgstr "Dziedziczy"
 
 msgid "plugin_usage.badge.inherit_tip"
-msgstr "This service uses every global value of this plugin"
+msgstr "Ta usługa używa wszystkich wartości globalnych tej wtyczki"
 
 msgid "plugin_usage.badge.overridden"
-msgstr "Overridden"
+msgstr "Nadpisane"
 
 msgid "plugin_usage.badge.overridden_tip"
-msgstr "This service saved its own values for some settings"
+msgstr "Ta usługa zapisała własne wartości części ustawień"
 
 msgid "plugin_usage.badge.own_onoff"
-msgstr "Own on/off"
+msgstr "Własne wł./wył."
 
 msgid "plugin_usage.badge.own_onoff_tip"
-msgstr "This service saved its own on/off value: it ignores changes to the global one"
+msgstr "Ta usługa zapisała własną wartość wł./wył.: ignoruje zmiany wartości globalnej"
 
 msgid "plugin_usage.col.actions"
-msgstr "Actions"
+msgstr "Akcje"
 
 msgid "plugin_usage.col.active"
-msgstr "Is active"
+msgstr "Aktywna"
 
 msgid "plugin_usage.col.active_services"
-msgstr "Active services"
+msgstr "Aktywne usługi"
 
 msgid "plugin_usage.col.inherit_services"
-msgstr "Inherit services"
+msgstr "Usługi dziedziczące"
 
 msgid "plugin_usage.col.overridden_services"
-msgstr "Overridden services"
+msgstr "Usługi z nadpisaniem"
 
 msgid "plugin_usage.col.plugin"
-msgstr "Plugin"
+msgstr "Wtyczka"
 
 msgid "plugin_usage.col.service"
-msgstr "Service"
+msgstr "Usługa"
 
 msgid "plugin_usage.col.settings"
-msgstr "Settings"
+msgstr "Ustawienia"
 
 msgid "plugin_usage.col.template"
-msgstr "Template"
+msgstr "Szablon"
 
 msgid "plugin_usage.col.type"
-msgstr "Type"
+msgstr "Typ"
 
 msgid "plugin_usage.dot.always"
-msgstr "Always on"
+msgstr "Zawsze włączona"
 
 msgid "plugin_usage.dot.off"
-msgstr "Disabled globally"
+msgstr "Wyłączona globalnie"
 
 msgid "plugin_usage.dot.on"
-msgstr "Enabled globally"
+msgstr "Włączona globalnie"
 
 msgid "plugin_usage.empty.no_services"
-msgstr "There is no service yet"
+msgstr "Nie ma jeszcze żadnej usługi"
 
 msgid "plugin_usage.empty.plugins"
-msgstr "No plugin matches these filters"
+msgstr "Żadna wtyczka nie pasuje do tych filtrów"
 
 msgid "plugin_usage.empty.services"
-msgstr "No service matches these filters"
+msgstr "Żadna usługa nie pasuje do tych filtrów"
 
 msgid "plugin_usage.filters.active"
-msgstr "Filters, %(count)s active"
+msgstr "Filtry, aktywne: %(count)s"
 
 msgid "plugin_usage.filters.any"
-msgstr "Any"
+msgstr "Dowolne"
 
 msgid "plugin_usage.filters.apply"
-msgstr "Filter"
+msgstr "Filtruj"
 
 msgid "plugin_usage.filters.button"
-msgstr "Filters"
+msgstr "Filtry"
 
 msgid "plugin_usage.filters.is_active"
-msgstr "Is active"
+msgstr "Jest aktywna"
 
 msgid "plugin_usage.filters.onoff"
-msgstr "On/off"
+msgstr "Wł./wył."
 
 msgid "plugin_usage.filters.reset"
-msgstr "Reset"
+msgstr "Resetuj"
 
 msgid "plugin_usage.filters.services"
-msgstr "Services"
+msgstr "Usługi"
 
 msgid "plugin_usage.filters.settings"
-msgstr "Settings"
+msgstr "Ustawienia"
 
 msgid "plugin_usage.filters.state"
-msgstr "State"
+msgstr "Stan"
 
 msgid "plugin_usage.filters.type"
-msgstr "Type"
+msgstr "Typ"
 
 msgid "plugin_usage.flash.fetch_failed"
-msgstr "Could not load the services and their settings from the API."
+msgstr "Nie udało się wczytać usług i ich ustawień z API."
 
 msgid "plugin_usage.global.active_tip"
-msgstr "%(active)s services run %(plugin)s, %(disabled)s do not"
+msgstr "%(active)s usług uruchamia %(plugin)s, %(disabled)s nie"
 
 msgid "plugin_usage.global.caption"
-msgstr "Plugins and their global state"
+msgstr "Wtyczki i ich stan globalny"
 
 msgid "plugin_usage.global.title"
-msgstr "Plugins"
+msgstr "Wtyczki"
 
 msgid "plugin_usage.head.all_global"
-msgstr "Every setting of %(plugin)s is global: it applies to all %(count)s services and cannot be changed per service."
+msgstr "Każde ustawienie wtyczki %(plugin)s jest globalne: dotyczy wszystkich usług (%(count)s) i nie można go zmienić dla pojedynczej usługi."
 
 msgid "plugin_usage.head.global_settings"
-msgstr "Global settings"
+msgstr "Ustawienia globalne"
 
 msgid "plugin_usage.lead.global"
-msgstr "Every plugin with its global state, and how many services run it, override it or inherit it."
+msgstr "Każda wtyczka z jej stanem globalnym oraz liczbą usług, które ją uruchamiają, nadpisują lub dziedziczą."
 
 msgid "plugin_usage.lead.services"
-msgstr "Pick a plugin to see, per service, whether it follows the global values or holds its own."
+msgstr "Wybierz wtyczkę, aby zobaczyć dla każdej usługi, czy korzysta z wartości globalnych, czy ma własne."
 
 msgid "plugin_usage.legend.global"
-msgstr "cannot be set per service"
+msgstr "nie można ustawić dla usługi"
 
 msgid "plugin_usage.legend.inherit"
-msgstr "global values"
+msgstr "wartości globalne"
 
 msgid "plugin_usage.legend.intro"
-msgstr "Plugins are set globally."
+msgstr "Wtyczki są ustawiane globalnie."
 
 msgid "plugin_usage.legend.over"
-msgstr "own values on a service"
+msgstr "własne wartości w usłudze"
 
 msgid "plugin_usage.list.count"
-msgstr "%(count)s plugins"
+msgstr "Wtyczki: %(count)s"
 
 msgid "plugin_usage.list.empty"
-msgstr "No plugin matches."
+msgstr "Brak pasujących wtyczek."
 
 msgid "plugin_usage.list.label"
-msgstr "Plugins"
+msgstr "Wtyczki"
 
 msgid "plugin_usage.list.title"
-msgstr "Plugins"
+msgstr "Wtyczki"
 
 msgid "plugin_usage.opt.all_inherit"
-msgstr "All inherit"
+msgstr "Wszystkie dziedziczą"
 
 msgid "plugin_usage.opt.always_on"
-msgstr "Always on"
+msgstr "Zawsze włączone"
 
 msgid "plugin_usage.opt.community"
-msgstr "Community"
+msgstr "Społeczność"
 
 msgid "plugin_usage.opt.disabled"
-msgstr "Disabled"
+msgstr "Wyłączone"
 
 msgid "plugin_usage.opt.enabled"
-msgstr "Enabled"
+msgstr "Włączone"
 
 msgid "plugin_usage.opt.global_only"
-msgstr "Global only"
+msgstr "Tylko globalne"
 
 msgid "plugin_usage.opt.has_overrides"
-msgstr "Has overrides"
+msgstr "Mają nadpisania"
 
 msgid "plugin_usage.paging.label"
-msgstr "Pages"
+msgstr "Strony"
 
 msgid "plugin_usage.paging.next"
-msgstr "Next page"
+msgstr "Następna strona"
 
 msgid "plugin_usage.paging.none_plugins"
-msgstr "0 plugins"
+msgstr "0 wtyczek"
 
 msgid "plugin_usage.paging.none_services"
-msgstr "0 services"
+msgstr "0 usług"
 
 msgid "plugin_usage.paging.page"
-msgstr "Page %(page)s of %(pages)s"
+msgstr "Strona %(page)s z %(pages)s"
 
 msgid "plugin_usage.paging.per_page"
-msgstr "Rows per page"
+msgstr "Wierszy na stronę"
 
 msgid "plugin_usage.paging.previous"
-msgstr "Previous page"
+msgstr "Poprzednia strona"
 
 msgid "plugin_usage.paging.range"
-msgstr "%(first)s–%(last)s of %(total)s"
+msgstr "%(first)s–%(last)s z %(total)s"
 
 msgid "plugin_usage.rail.inherit"
-msgstr "%(count)s inherit"
+msgstr "Dziedziczy: %(count)s"
 
 msgid "plugin_usage.rail.overridden"
-msgstr "%(count)s overridden"
+msgstr "Nadpisane: %(count)s"
 
 msgid "plugin_usage.row.configure"
-msgstr "Configure %(plugin)s on %(service)s"
+msgstr "Skonfiguruj %(plugin)s w usłudze %(service)s"
 
 msgid "plugin_usage.row.configure_global"
-msgstr "Configure the global settings of %(plugin)s"
+msgstr "Skonfiguruj ustawienia globalne wtyczki %(plugin)s"
 
 msgid "plugin_usage.row.configure_global_tip"
-msgstr "Global settings"
+msgstr "Ustawienia globalne"
 
 msgid "plugin_usage.row.configure_tip"
-msgstr "Configure on this service"
+msgstr "Skonfiguruj w tej usłudze"
 
 msgid "plugin_usage.row.no_template"
-msgstr "No template"
+msgstr "Brak szablonu"
 
 msgid "plugin_usage.row.view_services"
-msgstr "View the services that use %(plugin)s"
+msgstr "Pokaż usługi używające %(plugin)s"
 
 msgid "plugin_usage.row.view_services_tip"
-msgstr "Services"
+msgstr "Usługi"
 
 msgid "plugin_usage.search.plugins"
-msgstr "Search plugins…"
+msgstr "Szukaj wtyczek…"
 
 msgid "plugin_usage.search.plugins_label"
-msgstr "Search plugins"
+msgstr "Szukaj wtyczek"
 
 msgid "plugin_usage.search.services"
-msgstr "Search services…"
+msgstr "Szukaj usług…"
 
 msgid "plugin_usage.search.services_label"
-msgstr "Search services"
+msgstr "Szukaj usług"
 
 msgid "plugin_usage.state.disabled_globally"
-msgstr "Disabled globally"
+msgstr "Wyłączona globalnie"
 
 msgid "plugin_usage.state.enabled_globally"
-msgstr "Enabled globally"
+msgstr "Włączona globalnie"
 
 msgid "plugin_usage.stats.disabled"
-msgstr "Disabled globally"
+msgstr "Wyłączone globalnie"
 
 msgid "plugin_usage.stats.disabled_cap"
-msgstr "Can still be on for a service"
+msgstr "Nadal mogą być włączone dla usługi"
 
 msgid "plugin_usage.stats.disabled_services"
-msgstr "Disabled"
+msgstr "Wyłączone"
 
 msgid "plugin_usage.stats.disabled_services_cap"
-msgstr "Not running %(plugin)s"
+msgstr "Nie uruchamiają %(plugin)s"
 
 msgid "plugin_usage.stats.enabled"
-msgstr "Enabled globally"
+msgstr "Włączone globalnie"
 
 msgid "plugin_usage.stats.enabled_cap"
-msgstr "Including always-on plugins"
+msgstr "Wraz z wtyczkami zawsze włączonymi"
 
 msgid "plugin_usage.stats.overridden"
-msgstr "Overridden"
+msgstr "Nadpisane"
 
 msgid "plugin_usage.stats.overridden_cap"
-msgstr "Saved their own values"
+msgstr "Zapisały własne wartości"
 
 msgid "plugin_usage.stats.own"
-msgstr "Own on/off"
+msgstr "Własne wł./wył."
 
 msgid "plugin_usage.stats.own_cap"
-msgstr "Ignore the global on/off"
+msgstr "Ignorują globalne wł./wył."
 
 msgid "plugin_usage.stats.plugins"
-msgstr "Plugins"
+msgstr "Wtyczki"
 
 msgid "plugin_usage.stats.plugins_cap"
-msgstr "Installed on this instance"
+msgstr "Zainstalowane w tej instancji"
 
 msgid "plugin_usage.stats.quick"
-msgstr "Quick filters"
+msgstr "Szybkie filtry"
 
 msgid "plugin_usage.stats.services"
-msgstr "Services"
+msgstr "Usługi"
 
 msgid "plugin_usage.stats.services_cap"
-msgstr "Counted in the active, overridden and inherit columns"
+msgstr "Liczone w kolumnach aktywnych, nadpisanych i dziedziczących"
 
 msgid "plugin_usage.stats.totals"
-msgstr "Totals"
+msgstr "Podsumowanie"
 
 msgid "plugin_usage.table.caption"
-msgstr "Services using %(plugin)s"
+msgstr "Usługi używające %(plugin)s"
 
 msgid "plugin_usage.table.subtitle"
-msgstr "How each service uses %(plugin)s"
+msgstr "Jak każda usługa korzysta z %(plugin)s"
 
 msgid "plugin_usage.table.title"
-msgstr "Services"
+msgstr "Usługi"
 
 msgid "plugin_usage.table.total"
-msgstr "%(count)s services"
+msgstr "Usługi: %(count)s"
 
 msgid "plugin_usage.table.total_tip"
-msgstr "%(active)s of %(total)s services run %(plugin)s"
+msgstr "%(active)s z %(total)s usług uruchamia %(plugin)s"
 
 msgid "plugin_usage.tabs.global"
-msgstr "Global"
+msgstr "Globalne"
 
 msgid "plugin_usage.tabs.label"
-msgstr "Usage view"
+msgstr "Widok użycia"
 
 msgid "plugin_usage.tabs.services"
-msgstr "Services"
+msgstr "Usługi"
 
 msgid "plugins.card.configure"
 msgstr "Skonfiguruj %(name)s"
@@ -6953,28 +6968,28 @@ msgid "plugins.tier.core"
 msgstr "Wtyczka podstawowa"
 
 msgid "plugins.tier.external"
-msgstr "External plugin"
+msgstr "Wtyczka zewnętrzna"
 
 msgid "plugins.tier.pro"
 msgstr "Wtyczka PRO"
 
 msgid "plugins.upload.browse_marketplace"
-msgstr "Browse marketplace"
+msgstr "Przeglądaj marketplace"
 
 msgid "plugins.upload.from_file"
-msgstr "From a file"
+msgstr "Z pliku"
 
 msgid "plugins.upload.from_url"
-msgstr "From a URL"
+msgstr "Z adresu URL"
 
 msgid "plugins.upload.menu"
-msgstr "Upload"
+msgstr "Wgraj"
 
 msgid "plugins.upload.menu_label"
-msgstr "Upload plugins"
+msgstr "Wgraj wtyczki"
 
 msgid "plugins.upload.url_unavailable"
-msgstr "Not available yet: installing from a URL needs a server-side download with safety checks."
+msgstr "Jeszcze niedostępne: instalacja z adresu URL wymaga pobrania po stronie serwera wraz z kontrolami bezpieczeństwa."
 
 msgid "pro.alert.overlapped_1"
 msgstr "Masz więcej aktywnych usług niż pozwala na to Twoja licencja!"
@@ -7142,7 +7157,7 @@ msgid "profile.card.title.coming_soon"
 msgstr "Wkrótce"
 
 msgid "profile.card.title.danger_zone"
-msgstr "Danger zone"
+msgstr "Strefa zagrożenia"
 
 msgid "profile.card.title.edit_profile"
 msgstr "Edytuj profil"
@@ -7151,7 +7166,7 @@ msgid "profile.card.title.passkeys"
 msgstr "Klucze dostępu"
 
 msgid "profile.card.title.preferences"
-msgstr "Preferences"
+msgstr "Preferencje"
 
 msgid "profile.card.title.refresh_recovery_codes"
 msgstr "Odśwież kody odzyskiwania"
@@ -7160,13 +7175,13 @@ msgid "profile.card.title.sessions"
 msgstr "Sesje"
 
 msgid "profile.danger.delete"
-msgstr "Delete account"
+msgstr "Usuń konto"
 
 msgid "profile.danger.owner_reason"
-msgstr "The owner account cannot be deleted: it carries the super-admin role. Transfer ownership first."
+msgstr "Konta właściciela nie można usunąć: ma rolę superadministratora. Najpierw przekaż własność."
 
 msgid "profile.danger.unavailable_reason"
-msgstr "Deleting your own account is not available yet. Ask an owner to remove it."
+msgstr "Usuwanie własnego konta nie jest jeszcze dostępne. Poproś właściciela o jego usunięcie."
 
 msgid "profile.flash.couldn_t_delete_passkey"
 msgstr "Nie udało się usunąć klucza dostępu: %(message)s"
@@ -7187,7 +7202,7 @@ msgid "profile.flash.couldn_t_revoke_other_sessions"
 msgstr "Nie udało się unieważnić innych sesji: %(err)s"
 
 msgid "profile.flash.couldn_t_revoke_session"
-msgstr "Couldn't revoke the session: %(err)s"
+msgstr "Nie udało się unieważnić sesji: %(err)s"
 
 msgid "profile.flash.couldn_t_update_user"
 msgstr "Nie udało się zaktualizować użytkownika %(value)s: %(message)s"
@@ -7202,7 +7217,7 @@ msgid "profile.flash.email_too_long_must_less_than"
 msgstr "Adres e-mail jest za długi. Musi mieć mniej niż 256 znaków."
 
 msgid "profile.flash.email_updated"
-msgstr "Your email address has been saved."
+msgstr "Twój adres e-mail został zapisany."
 
 msgid "profile.flash.missing_current_password_parameter_profile_edit"
 msgstr "Brak parametru current password w /profile/edit."
@@ -7226,7 +7241,7 @@ msgid "profile.flash.missing_new_password_confirm_parameter_profile"
 msgstr "Brak parametru new password confirm w /profile/edit."
 
 msgid "profile.flash.missing_parameters_profile_revoke_session"
-msgstr "Missing parameters on /profile/revoke-session."
+msgstr "Brak parametrów w /profile/revoke-session."
 
 msgid "profile.flash.missing_parameters_profile_webauthn_delete"
 msgstr "Brak parametrów w /profile/webauthn/delete."
@@ -7277,10 +7292,10 @@ msgid "profile.flash.recovery_codes_have_successfully_refreshed_old"
 msgstr "Kody odzyskiwania zostały pomyślnie odświeżone. Stare kody nie są już ważne."
 
 msgid "profile.flash.session_has_successfully_revoked"
-msgstr "The session has been successfully revoked."
+msgstr "Sesja została pomyślnie unieważniona."
 
 msgid "profile.flash.session_not_found"
-msgstr "That session does not exist or is the one you are using."
+msgstr "Ta sesja nie istnieje albo jest tą, której używasz."
 
 msgid "profile.flash.theme_invalid"
 msgstr "Motyw jest nieprawidłowy."
@@ -7310,13 +7325,13 @@ msgid "profile.help.photo_extensions"
 msgstr "Dopuszczalne formaty: JPG, GIF lub PNG. Maksymalny rozmiar: 800 KB."
 
 msgid "profile.modal.body.revoke_session_confirm"
-msgstr "This device is signed out right away and unsaved changes on it are lost. Enter your password to confirm."
+msgstr "To urządzenie zostanie od razu wylogowane, a niezapisane zmiany na nim przepadną. Wpisz hasło, aby potwierdzić."
 
 msgid "profile.modal.body.wipe_sessions_confirm"
 msgstr "Natychmiast kończy działanie wszystkich aktywnych sesji na Twoim koncie. Wprowadź hasło, aby potwierdzić."
 
 msgid "profile.modal.title.revoke_session"
-msgstr "Revoke session?"
+msgstr "Unieważnić sesję?"
 
 msgid "profile.modal.title.wipe_sessions"
 msgstr "Zakończyć pozostałe sesje?"
@@ -7340,64 +7355,64 @@ msgid "profile.passkey.unsupported"
 msgstr "Ta przeglądarka nie obsługuje kluczy dostępu."
 
 msgid "profile.password.strength_line_fair"
-msgstr "Strength: Fair"
+msgstr "Siła: średnia"
 
 msgid "profile.password.strength_line_good"
-msgstr "Strength: Good"
+msgstr "Siła: dobra"
 
 msgid "profile.password.strength_line_strong"
-msgstr "Strength: Strong"
+msgstr "Siła: wysoka"
 
 msgid "profile.password.strength_line_too_short"
-msgstr "Strength: Too short"
+msgstr "Siła: zbyt krótkie"
 
 msgid "profile.password.strength_line_weak"
-msgstr "Strength: Weak"
+msgstr "Siła: słaba"
 
 msgid "profile.pref.auto"
-msgstr "Auto"
+msgstr "Automatycznie"
 
 msgid "profile.pref.countries"
-msgstr "Countries"
+msgstr "Kraje"
 
 msgid "profile.pref.countries_code"
-msgstr "Code"
+msgstr "Kod"
 
 msgid "profile.pref.countries_flag"
-msgstr "Flag"
+msgstr "Flaga"
 
 msgid "profile.pref.countries_help"
-msgstr "How a country shows in tables, maps and lists, for example:"
+msgstr "Sposób wyświetlania kraju w tabelach, na mapach i na listach, na przykład:"
 
 msgid "profile.pref.editor"
-msgstr "Code editors and logs"
+msgstr "Edytory kodu i logi"
 
 msgid "profile.pref.editor_help"
-msgstr "Custom configs, raw configuration, other editors and log viewers. Auto follows the theme."
+msgstr "Konfiguracje niestandardowe, konfiguracja surowa, inne edytory i przeglądarki logów. Auto podąża za motywem."
 
 msgid "profile.pref.language"
-msgstr "Language"
+msgstr "Język"
 
 msgid "profile.pref.language_help"
-msgstr "Language of the interface."
+msgstr "Język interfejsu."
 
 msgid "profile.pref.not_saved"
-msgstr "This could not be saved."
+msgstr "Nie udało się tego zapisać."
 
 msgid "profile.pref.saved"
-msgstr "Preference saved."
+msgstr "Zapisano preferencję."
 
 msgid "profile.pref.theme"
-msgstr "Theme"
+msgstr "Motyw"
 
 msgid "profile.pref.theme_help"
-msgstr "Light, dark, or as the system is set."
+msgstr "Jasny, ciemny lub zgodny z ustawieniem systemu."
 
 msgid "profile.recovery.hidden_code"
-msgstr "Recovery code, hidden"
+msgstr "Kod odzyskiwania, ukryty"
 
 msgid "profile.session.actions"
-msgstr "Actions"
+msgstr "Akcje"
 
 msgid "profile.session.browser"
 msgstr "Przeglądarka"
@@ -7427,10 +7442,10 @@ msgid "profile.session.recent_title"
 msgstr "Ostatnie sesje"
 
 msgid "profile.session.revoke"
-msgstr "Revoke"
+msgstr "Unieważnij"
 
 msgid "profile.session.revoke_button"
-msgstr "Revoke session"
+msgstr "Unieważnij sesję"
 
 msgid "profile.session.title"
 msgstr "Sesja"
@@ -7445,7 +7460,7 @@ msgid "profile.tab.profile"
 msgstr "Profil"
 
 msgid "profile.tab.section"
-msgstr "Section"
+msgstr "Sekcja"
 
 msgid "profile.tab.security"
 msgstr "Bezpieczeństwo"
@@ -7457,16 +7472,16 @@ msgid "profile.title"
 msgstr "Twój profil"
 
 msgid "range_picker.1h"
-msgstr "1 h"
+msgstr "1 godz."
 
 msgid "range_picker.24h"
-msgstr "24 h"
+msgstr "24 godz."
 
 msgid "range_picker.30d"
-msgstr "30 d"
+msgstr "30 dn."
 
 msgid "range_picker.7d"
-msgstr "7 d"
+msgstr "7 dn."
 
 msgid "range_picker.aria_label"
 msgstr "Zakres czasu"
@@ -7475,19 +7490,19 @@ msgid "range_picker.custom"
 msgstr "Niestandardowe"
 
 msgid "raw.invalid_lines.duplicate"
-msgstr "Line %(line)s: %(key)s is already set on line %(first)s"
+msgstr "Wiersz %(line)s: %(key)s jest już ustawione w wierszu %(first)s"
 
 msgid "raw.invalid_lines.more"
-msgstr "...and %(count)s more"
+msgstr "...i %(count)s więcej"
 
 msgid "raw.invalid_lines.not_pair"
-msgstr "Line %(line)s: not in KEY=value form"
+msgstr "Wiersz %(line)s: nie ma postaci KLUCZ=wartość"
 
 msgid "raw.invalid_lines.title"
-msgstr "Nothing was saved. Fix these lines first:"
+msgstr "Nic nie zostało zapisane. Najpierw popraw te wiersze:"
 
 msgid "raw.invalid_lines.unknown_setting"
-msgstr "Line %(line)s: %(key)s is not a known setting"
+msgstr "Wiersz %(line)s: %(key)s nie jest znanym ustawieniem"
 
 msgid "raw_drafts.cannot_be_draft"
 msgstr "Ustawienia %(setting)s nie można zmienić w wersję roboczą."
@@ -7526,31 +7541,31 @@ msgid "raw_page.hit_count"
 msgstr "%(current)s / %(total)s"
 
 msgid "raw_page.hit_none"
-msgstr "No match"
+msgstr "Brak dopasowań"
 
 msgid "raw_page.problem_duplicate"
-msgstr "%(key)s is already set on line %(first)s"
+msgstr "%(key)s jest już ustawione w wierszu %(first)s"
 
 msgid "raw_page.problem_line"
-msgstr "Line %(line)s"
+msgstr "Wiersz %(line)s"
 
 msgid "raw_page.problem_more"
-msgstr "...and %(count)s more"
+msgstr "…i jeszcze %(count)s"
 
 msgid "raw_page.problem_not_pair"
-msgstr "Missing = between the key and the value"
+msgstr "Brak znaku = między kluczem a wartością"
 
 msgid "raw_page.problem_unknown"
-msgstr "Unknown setting %(key)s"
+msgstr "Nieznane ustawienie %(key)s"
 
 msgid "raw_page.problems"
-msgstr "%(count)s problems to fix before saving."
+msgstr "Problemy do naprawienia przed zapisem: %(count)s."
 
 msgid "raw_page.problems_one"
-msgstr "%(count)s problem to fix before saving."
+msgstr "%(count)s problem do naprawienia przed zapisem."
 
 msgid "raw_page.save_blocked"
-msgstr "Fix the problems first"
+msgstr "Najpierw napraw problemy"
 
 msgid "raw_page.search"
 msgstr "Szukaj…"
@@ -7568,28 +7583,28 @@ msgid "raw_page.tile_modified"
 msgstr "Zmodyfikowane"
 
 msgid "raw_page.tile_modified_cap"
-msgstr "Differ from the default"
+msgstr "Różnią się od domyślnych"
 
 msgid "raw_page.tile_plugins"
 msgstr "Wtyczki"
 
 msgid "raw_page.tile_plugins_cap"
-msgstr "With at least one setting"
+msgstr "Z co najmniej jednym ustawieniem"
 
 msgid "raw_page.tile_problems"
 msgstr "Problemy"
 
 msgid "raw_page.tile_problems_cap_bad"
-msgstr "Fix them before saving"
+msgstr "Napraw je przed zapisem"
 
 msgid "raw_page.tile_problems_cap_ok"
-msgstr "Ready to save"
+msgstr "Gotowe do zapisu"
 
 msgid "raw_page.tile_settings"
 msgstr "Ustawienia"
 
 msgid "raw_page.tile_settings_cap"
-msgstr "Available in this editor"
+msgstr "Dostępne w tym edytorze"
 
 msgid "raw_page.tiles_label"
 msgstr "Podsumowanie surowej konfiguracji"
@@ -7674,7 +7689,7 @@ msgid "redirects.err.invalid_to_url"
 msgstr "Cel musi być pełnym adresem URL http:// lub https://."
 
 msgid "redirects.filter_attached"
-msgstr "Attached to a service"
+msgstr "Przypisane do usługi"
 
 msgid "redirects.flash.at_least_one_service_required"
 msgstr "Wymagana jest co najmniej jedna usługa"
@@ -7843,7 +7858,7 @@ msgid "reports.bad_behavior_url"
 msgstr "URL"
 
 msgid "reports.card.attack_families.sub"
-msgstr "Share of top rule fires"
+msgstr "Udział najczęściej uruchamianych reguł"
 
 msgid "reports.card.attack_families.title"
 msgstr "Rodziny ataków"
@@ -7852,13 +7867,13 @@ msgid "reports.card.recent.title"
 msgstr "Najnowsze incydenty"
 
 msgid "reports.card.rules_share.sub"
-msgstr "Share of ModSecurity rule fires"
+msgstr "Udział uruchomień reguł ModSecurity"
 
 msgid "reports.card.rules_share.title"
-msgstr "Rules share"
+msgstr "Udział reguł"
 
 msgid "reports.card.top_asn.sub"
-msgstr "Share of blocked requests"
+msgstr "Udział zablokowanych żądań"
 
 msgid "reports.card.top_asn.title"
 msgstr "Najważniejsze ASNs"
@@ -7870,13 +7885,13 @@ msgid "reports.card.top_rules.title"
 msgstr "Najczęściej aktywowane reguły ModSecurity"
 
 msgid "reports.chart.incidents.sub"
-msgstr "Blocked requests per hour"
+msgstr "Zablokowane żądania na godzinę"
 
 msgid "reports.chart.timeseries.series"
 msgstr "Zablokowane"
 
 msgid "reports.chart.timeseries.title"
-msgstr "Incidents over time"
+msgstr "Incydenty w czasie"
 
 msgid "reports.crowdsec.source_appsec"
 msgstr "Inspekcja AppSec"
@@ -7891,52 +7906,52 @@ msgid "reports.crowdsec.technical_details"
 msgstr "Szczegóły techniczne"
 
 msgid "reports.empty.asns"
-msgstr "No offender ASN in this period"
+msgstr "Brak ASN sprawców w tym okresie"
 
 msgid "reports.empty.chart"
-msgstr "Nothing blocked in this period"
+msgstr "Nic nie zablokowano w tym okresie"
 
 msgid "reports.empty.families"
-msgstr "No known attack family in this period"
+msgstr "Brak znanej rodziny ataków w tym okresie"
 
 msgid "reports.empty.incidents"
-msgstr "No incident in this period"
+msgstr "Brak incydentów w tym okresie"
 
 msgid "reports.empty.rules"
-msgstr "No rule fired in this period"
+msgstr "Żadna reguła nie zadziałała w tym okresie"
 
 msgid "reports.family.anomaly"
-msgstr "Anomaly score"
+msgstr "Wynik anomalii"
 
 msgid "reports.family.generic"
-msgstr "Generic application attack"
+msgstr "Ogólny atak na aplikację"
 
 msgid "reports.family.java"
-msgstr "Java attack"
+msgstr "Atak na Javę"
 
 msgid "reports.family.leakage"
-msgstr "Data leakage"
+msgstr "Wyciek danych"
 
 msgid "reports.family.lfi"
-msgstr "Path traversal / LFI"
+msgstr "Przechodzenie po ścieżkach / LFI"
 
 msgid "reports.family.method"
-msgstr "Method enforcement"
+msgstr "Wymuszanie metod"
 
 msgid "reports.family.php"
-msgstr "PHP injection"
+msgstr "Wstrzykiwanie PHP"
 
 msgid "reports.family.protocol"
-msgstr "HTTP protocol violation"
+msgstr "Naruszenie protokołu HTTP"
 
 msgid "reports.family.rfi"
-msgstr "Remote file inclusion"
+msgstr "Zdalne dołączanie plików"
 
 msgid "reports.family.scanner"
-msgstr "Scanner detection"
+msgstr "Wykrywanie skanerów"
 
 msgid "reports.family.session"
-msgstr "Session fixation"
+msgstr "Przejęcie identyfikatora sesji"
 
 msgid "reports.family.xss"
 msgstr "Cross-site scripting (XSS)"
@@ -7999,13 +8014,13 @@ msgid "reports.table.blocks"
 msgstr "Blokady"
 
 msgid "reports.table.category"
-msgstr "Category"
+msgstr "Kategoria"
 
 msgid "reports.table.country"
 msgstr "Kraj"
 
 msgid "reports.table.family"
-msgstr "Family"
+msgstr "Rodzina"
 
 msgid "reports.table.fires"
 msgstr "Aktywacje"
@@ -8014,13 +8029,13 @@ msgid "reports.table.ip"
 msgstr "IP"
 
 msgid "reports.table.last_seen"
-msgstr "Last seen"
+msgstr "Ostatnio widziane"
 
 msgid "reports.table.rule"
 msgstr "Reguła"
 
 msgid "reports.table.top_reason"
-msgstr "Top reason"
+msgstr "Główny powód"
 
 msgid "reports.table.top_rule"
 msgstr "Najważniejsza reguła"
@@ -8095,19 +8110,19 @@ msgid "resource_groups.add_entry"
 msgstr "Dodaj wpis"
 
 msgid "resource_groups.add_kind"
-msgstr "Add kind"
+msgstr "Dodaj rodzaj"
 
 msgid "resource_groups.add_to_setting"
 msgstr "Dodaj grupę zasobów…"
 
 msgid "resource_groups.add_value"
-msgstr "Add value"
+msgstr "Dodaj wartość"
 
 msgid "resource_groups.add_values"
 msgstr "Dodaj wartości"
 
 msgid "resource_groups.add_values_placeholder"
-msgstr "Add values, comma-separated, then Enter"
+msgstr "Dodaj wartości oddzielone przecinkami, a potem naciśnij Enter"
 
 msgid "resource_groups.alias"
 msgstr "Alias"
@@ -8233,28 +8248,28 @@ msgid "resource_groups.import_file"
 msgstr "TXT/CSV"
 
 msgid "resource_groups.import_file_help"
-msgstr "Import values from a .txt or .csv file"
+msgstr "Zaimportuj wartości z pliku .txt lub .csv"
 
 msgid "resource_groups.import_size"
 msgstr "Importy TXT/CSV są ograniczone do 256 KiB."
 
 msgid "resource_groups.invalid_values_asn"
-msgstr "Not a valid ASN value, not added: %(values)s"
+msgstr "Nieprawidłowa wartość ASN, nie dodano: %(values)s"
 
 msgid "resource_groups.invalid_values_country"
-msgstr "Not a valid country value, not added: %(values)s"
+msgstr "Nieprawidłowa wartość kraju, nie dodano: %(values)s"
 
 msgid "resource_groups.invalid_values_ip"
-msgstr "Not a valid IP value, not added: %(values)s"
+msgstr "Nieprawidłowa wartość IP, nie dodano: %(values)s"
 
 msgid "resource_groups.invalid_values_rdns"
-msgstr "Not a valid reverse DNS value, not added: %(values)s"
+msgstr "Nieprawidłowa wartość odwrotnego DNS, nie dodano: %(values)s"
 
 msgid "resource_groups.invalid_values_uri"
-msgstr "Not a valid URI value, not added: %(values)s"
+msgstr "Nieprawidłowa wartość URI, nie dodano: %(values)s"
 
 msgid "resource_groups.invalid_values_user_agent"
-msgstr "Not a valid user agent value, not added: %(values)s"
+msgstr "Nieprawidłowa wartość User-Agent, nie dodano: %(values)s"
 
 msgid "resource_groups.kind"
 msgstr "Typ"
@@ -8275,16 +8290,16 @@ msgid "resource_groups.kind_label.uri"
 msgstr "URI"
 
 msgid "resource_groups.kind_label.user_agent"
-msgstr "User agent"
+msgstr "User-Agent"
 
 msgid "resource_groups.kind_used_by"
-msgstr "Used by %(plugins)s"
+msgstr "Używane przez: %(plugins)s"
 
 msgid "resource_groups.kinds"
 msgstr "Typy"
 
 msgid "resource_groups.kinds_values"
-msgstr "Kinds & values"
+msgstr "Rodzaje i wartości"
 
 msgid "resource_groups.loading_references"
 msgstr "Wczytywanie referencji..."
@@ -8326,10 +8341,10 @@ msgid "resource_groups.no_entries_help"
 msgstr "Dodaj wpisy pojedynczo lub użyj narzędzia do importu masowego poniżej."
 
 msgid "resource_groups.no_kinds"
-msgstr "No kind yet"
+msgstr "Brak rodzajów"
 
 msgid "resource_groups.no_kinds_help"
-msgstr "Add a kind to start filling values."
+msgstr "Dodaj rodzaj, aby zacząć wpisywać wartości."
 
 msgid "resource_groups.no_references"
 msgstr "Brak referencji"
@@ -8338,7 +8353,7 @@ msgid "resource_groups.no_value_match"
 msgstr "Żadna wartość nie pasuje do tego filtra."
 
 msgid "resource_groups.no_values_error"
-msgstr "Add at least one value before saving the group."
+msgstr "Dodaj co najmniej jedną wartość przed zapisaniem grupy."
 
 msgid "resource_groups.origin"
 msgstr "Pochodzenie"
@@ -8394,10 +8409,10 @@ msgid "resource_groups.references_error"
 msgstr "Nie udało się załadować referencji"
 
 msgid "resource_groups.remove_kind"
-msgstr "Remove this kind"
+msgstr "Usuń ten rodzaj"
 
 msgid "resource_groups.remove_value"
-msgstr "Remove %(value)s"
+msgstr "Usuń %(value)s"
 
 msgid "resource_groups.save"
 msgstr "Zapisz grupę"
@@ -8436,13 +8451,13 @@ msgid "resource_groups.values_title"
 msgstr "Wartości %(name)s"
 
 msgid "resource_groups.view_details"
-msgstr "View details"
+msgstr "Zobacz szczegóły"
 
 msgid "resource_groups.view_values_of"
 msgstr "Wyświetl wartości %(name)s"
 
 msgid "resources.delete_attached_tip"
-msgstr "Attached to a service: detach it from every service before deleting it."
+msgstr "Przypisane do usługi: przed usunięciem odłącz je od każdej usługi."
 
 msgid "scope.all_services"
 msgstr "Wszystkie usługi"
@@ -8640,277 +8655,277 @@ msgid "security_mode.detect"
 msgstr "Wykryj"
 
 msgid "service.config.attach.col.details"
-msgstr "Details"
+msgstr "Szczegóły"
 
 msgid "service.config.attach.col.expires"
-msgstr "Expires"
+msgstr "Wygasa"
 
 msgid "service.config.attach.col.from"
-msgstr "From"
+msgstr "Z"
 
 msgid "service.config.attach.col.plugin"
-msgstr "Plugin"
+msgstr "Wtyczka"
 
 msgid "service.config.attach.col.resource"
-msgstr "Resource"
+msgstr "Zasób"
 
 msgid "service.config.attach.col.rules"
-msgstr "Rules"
+msgstr "Reguły"
 
 msgid "service.config.attach.col.servers"
-msgstr "Servers"
+msgstr "Serwery"
 
 msgid "service.config.attach.col.source"
-msgstr "Source"
+msgstr "Źródło"
 
 msgid "service.config.attach.col.to"
-msgstr "To"
+msgstr "Do"
 
 msgid "service.config.attach.empty.all"
-msgstr "Attach an upstream, a certificate or a workflow, or enable a plugin on this service."
+msgstr "Dołącz upstream, certyfikat lub przepływ pracy albo włącz wtyczkę w tej usłudze."
 
 msgid "service.config.attach.empty.certificate"
-msgstr "No certificate from the inventory is attached to this service."
+msgstr "Do tej usługi nie jest przypisany żaden certyfikat z inwentarza."
 
 msgid "service.config.attach.empty.plugin"
-msgstr "No plugin is enabled on this service."
+msgstr "W tej usłudze nie jest włączona żadna wtyczka."
 
 msgid "service.config.attach.empty.redirect"
-msgstr "No path of this service redirects elsewhere."
+msgstr "Żadna ścieżka tej usługi nie przekierowuje gdzie indziej."
 
 msgid "service.config.attach.empty.upstream"
-msgstr "Requests are served from the local files of the service."
+msgstr "Żądania są obsługiwane z lokalnych plików usługi."
 
 msgid "service.config.attach.empty.workflow"
-msgstr "No workflow evaluates the requests of this service."
+msgstr "Żaden przepływ pracy nie ocenia żądań tej usługi."
 
 msgid "service.config.attach.expires_on"
-msgstr "expires %(date)s"
+msgstr "wygasa %(date)s"
 
 msgid "service.config.attach.intro"
-msgstr "Changes here apply to %(service)s right away; each resource is edited on its own page."
+msgstr "Zmiany wprowadzone tutaj działają od razu dla %(service)s; każdy zasób edytuje się na jego własnej stronie."
 
 msgid "service.config.attach.kind.certificate"
-msgstr "Certificate"
+msgstr "Certyfikat"
 
 msgid "service.config.attach.kind.plugin"
-msgstr "Plugin"
+msgstr "Wtyczka"
 
 msgid "service.config.attach.kind.redirect"
-msgstr "Redirect"
+msgstr "Przekierowanie"
 
 msgid "service.config.attach.kind.upstream"
 msgstr "Upstream"
 
 msgid "service.config.attach.kind.workflow"
-msgstr "Workflow"
+msgstr "Przepływ pracy"
 
 msgid "service.config.attach.plugin_detach"
-msgstr "Detach %(name)s: disable it on this service"
+msgstr "Odłącz %(name)s: wyłącz ją w tej usłudze"
 
 msgid "service.config.attach.plugin_enabled"
-msgstr "Enabled"
+msgstr "Włączona"
 
 msgid "service.config.attach.plugin_settings"
-msgstr "Settings of %(name)s"
+msgstr "Ustawienia %(name)s"
 
 msgid "service.config.attach.plugin_unavailable"
-msgstr "The plugin list could not be read from this page."
+msgstr "Nie udało się odczytać listy wtyczek z tej strony."
 
 msgid "service.config.attach.rd.all_codes"
-msgstr "All status codes"
+msgstr "Wszystkie kody statusu"
 
 msgid "service.config.attach.rd.detach_selected"
-msgstr "Detach selected (%(count)s)"
+msgstr "Odłącz zaznaczone (%(count)s)"
 
 msgid "service.config.attach.rd.next"
-msgstr "Next page"
+msgstr "Następna strona"
 
 msgid "service.config.attach.rd.no_match"
-msgstr "No redirect matches"
+msgstr "Żadne przekierowanie nie pasuje"
 
 msgid "service.config.attach.rd.no_match_hint"
-msgstr "Change the search or the filter."
+msgstr "Zmień wyszukiwanie lub filtr."
 
 msgid "service.config.attach.rd.page"
-msgstr "Page %(page)s of %(pages)s"
+msgstr "Strona %(page)s z %(pages)s"
 
 msgid "service.config.attach.rd.previous"
-msgstr "Previous page"
+msgstr "Poprzednia strona"
 
 msgid "service.config.attach.rd.search"
-msgstr "Search redirects…"
+msgstr "Szukaj przekierowań…"
 
 msgid "service.config.attach.rd.select_all"
-msgstr "Select all redirects"
+msgstr "Zaznacz wszystkie przekierowania"
 
 msgid "service.config.attach.rd.select_one"
-msgstr "Select %(name)s"
+msgstr "Zaznacz %(name)s"
 
 msgid "service.config.attach.rules_count"
-msgstr "%(count)s rules"
+msgstr "Reguły: %(count)s"
 
 msgid "service.config.attach.sub.all"
-msgstr "Everything this service uses"
+msgstr "Wszystko, czego używa ta usługa"
 
 msgid "service.config.attach.sub.certificate"
-msgstr "The certificate served for this service"
+msgstr "Certyfikat udostępniany dla tej usługi"
 
 msgid "service.config.attach.sub.plugin"
-msgstr "Enabled on this service"
+msgstr "Włączone w tej usłudze"
 
 msgid "service.config.attach.sub.redirect"
-msgstr "Several redirects"
+msgstr "Kilka przekierowań"
 
 msgid "service.config.attach.sub.upstream"
-msgstr "One per path"
+msgstr "Jeden na ścieżkę"
 
 msgid "service.config.attach.sub.workflow"
-msgstr "Several, in evaluation order"
+msgstr "Kilka, w kolejności oceny"
 
 msgid "service.config.confirm_draft"
-msgstr "Move %(service)s to draft? A draft receives no traffic until it is put online again."
+msgstr "Zamienić %(service)s na szkic? Szkic nie otrzymuje ruchu, dopóki nie zostanie ponownie uruchomiony online."
 
 msgid "service.config.confirm_online"
-msgstr "Put %(service)s online? It starts answering requests once the configuration is applied."
+msgstr "Uruchomić %(service)s online? Zacznie odpowiadać na żądania po zastosowaniu konfiguracji."
 
 msgid "service.config.drawer.alone"
-msgstr "The only layer: nothing overrides it."
+msgstr "Jedyna warstwa: nic jej nie nadpisuje."
 
 msgid "service.config.drawer.applied"
-msgstr "Applied"
+msgstr "Zastosowana"
 
 msgid "service.config.drawer.applied_after"
-msgstr "After %(name)s"
+msgstr "Po %(name)s"
 
 msgid "service.config.drawer.applied_first"
-msgstr "First, right after the plugin defaults"
+msgstr "Jako pierwsza, zaraz po wartościach domyślnych wtyczek"
 
 msgid "service.config.drawer.close"
-msgstr "Close the details"
+msgstr "Zamknij szczegóły"
 
 msgid "service.config.drawer.col_layer"
-msgstr "Layer"
+msgstr "Warstwa"
 
 msgid "service.config.drawer.col_shared"
-msgstr "Shared"
+msgstr "Wspólne"
 
 msgid "service.config.drawer.col_wins"
-msgstr "Wins"
+msgstr "Wygrywa"
 
 msgid "service.config.drawer.details"
-msgstr "Show the details of %(name)s"
+msgstr "Pokaż szczegóły %(name)s"
 
 msgid "service.config.drawer.overridden"
-msgstr "Overridden"
+msgstr "Nadpisana"
 
 msgid "service.config.drawer.overridden_by"
-msgstr "Some settings are set again by %(names)s"
+msgstr "Część ustawień jest ustawiana ponownie przez %(names)s"
 
 msgid "service.config.drawer.overridden_none"
-msgstr "Nothing: no later layer sets the same settings"
+msgstr "Nic: żadna późniejsza warstwa nie ustawia tych samych ustawień"
 
 msgid "service.config.drawer.position"
-msgstr "Position"
+msgstr "Pozycja"
 
 msgid "service.config.drawer.position_value"
-msgstr "%(position)s of %(total)s"
+msgstr "%(position)s z %(total)s"
 
 msgid "service.config.drawer.region"
-msgstr "Details of the template layer"
+msgstr "Szczegóły warstwy szablonu"
 
 msgid "service.config.drawer.settings"
-msgstr "Settings"
+msgstr "Ustawienia"
 
 msgid "service.config.drawer.shared"
-msgstr "Shared settings"
+msgstr "Ustawienia wspólne"
 
 msgid "service.config.drawer.this_layer"
-msgstr "This layer"
+msgstr "Ta warstwa"
 
 msgid "service.config.drawer.wins"
-msgstr "Wins over"
+msgstr "Ma pierwszeństwo przed"
 
 msgid "service.config.drawer.wins_none"
-msgstr "Shares no setting with an earlier layer"
+msgstr "Nie ma wspólnych ustawień z wcześniejszą warstwą"
 
 msgid "service.config.drawer.wins_over"
-msgstr "%(names)s, on the settings they share"
+msgstr "%(names)s, w ustawieniach wspólnych"
 
 msgid "service.config.mode_about"
-msgstr "About service modes"
+msgstr "O trybach usługi"
 
 msgid "service.config.mode_desc_compose"
-msgstr "Turn plugins on or off for this service."
+msgstr "Włączaj lub wyłączaj wtyczki dla tej usługi."
 
 msgid "service.config.mode_desc_easy"
-msgstr "Guided steps from the templates of this service. A value you change is saved as an override of this service."
+msgstr "Kroki z szablonów tej usługi. Zmieniona wartość jest zapisywana jako nadpisanie tej usługi."
 
 msgid "service.config.mode_desc_raw"
-msgstr "One KEY=value per line, applied to this service."
+msgstr "Jedna para KLUCZ=wartość w wierszu, stosowana do tej usługi."
 
 msgid "service.config.mode_help"
-msgstr "A redirect-only service does nothing but redirect: no reverse proxy, no file serving, no custom NGINX snippet, no template and no attached upstream or workflow. The declaration is explicit and is never inferred from the redirect settings."
+msgstr "Usługa tylko z przekierowaniem nie robi nic poza przekierowywaniem: bez zwrotnego proxy, bez serwowania plików, bez niestandardowego fragmentu NGINX, bez szablonu i bez przypisanego upstreamu czy przepływu pracy. Deklaracja jest jawna i nigdy nie jest wywnioskowana z ustawień przekierowania."
 
 msgid "service.config.mode_why"
-msgstr "Why it cannot be declared now (%(count)s)"
+msgstr "Dlaczego nie można jej teraz zadeklarować (%(count)s)"
 
 msgid "service.config.move_to_draft"
-msgstr "Move to draft"
+msgstr "Zamień na szkic"
 
 msgid "service.config.order.add"
-msgstr "Add to the order"
+msgstr "Dodaj do kolejności"
 
 msgid "service.config.order.added"
-msgstr "Added to the default list"
+msgstr "Dodano do listy domyślnej"
 
 msgid "service.config.order.custom"
-msgstr "Custom"
+msgstr "Niestandardowa"
 
 msgid "service.config.order.declared"
-msgstr "Default position"
+msgstr "Pozycja domyślna"
 
 msgid "service.config.order.default"
-msgstr "Default"
+msgstr "Domyślna"
 
 msgid "service.config.order.down"
-msgstr "Run later"
+msgstr "Uruchom później"
 
 msgid "service.config.order.end_sub"
-msgstr "The next phase runs, or the response goes to the client."
+msgstr "Uruchamia się następna faza albo odpowiedź trafia do klienta."
 
 msgid "service.config.order.end_title"
-msgstr "Phase done"
+msgstr "Faza zakończona"
 
 msgid "service.config.order.legend_order"
-msgstr "Top to bottom, for every request of this phase"
+msgstr "Od góry do dołu, dla każdego żądania w tej fazie"
 
 msgid "service.config.order.legend_rest"
-msgstr "Plugins not in the setting run after, in their default order"
+msgstr "Wtyczki spoza ustawienia uruchamiają się potem, w swojej domyślnej kolejności"
 
 msgid "service.config.order.legend_skipped"
-msgstr "Skipped: not running on this service"
+msgstr "Pominięte: nie działają w tej usłudze"
 
 msgid "service.config.order.locked"
-msgstr "This order is set by another method than the web UI, so it is shown read-only here."
+msgstr "Ta kolejność jest ustawiona inną metodą niż interfejs webowy, dlatego jest tu tylko do odczytu."
 
 msgid "service.config.order.moved"
-msgstr "Default position %(position)s, moved here"
+msgstr "Pozycja domyślna %(position)s, przeniesiona tutaj"
 
 msgid "service.config.order.on_save"
-msgstr "is updated on save"
+msgstr "zostanie zaktualizowane przy zapisie"
 
 msgid "service.config.order.phase.access"
-msgstr "Access"
+msgstr "Dostęp"
 
 msgid "service.config.order.phase.headers"
-msgstr "Header"
+msgstr "Nagłówki"
 
 msgid "service.config.order.phase.log"
 msgstr "Log"
 
 msgid "service.config.order.phase.log_stream"
-msgstr "Log (stream)"
+msgstr "Log (strumień)"
 
 msgid "service.config.order.phase.preread"
 msgstr "Preread"
@@ -8919,202 +8934,202 @@ msgid "service.config.order.phase.set"
 msgstr "Set"
 
 msgid "service.config.order.phase.ssl_certificate"
-msgstr "SSL certificate"
+msgstr "Certyfikat SSL"
 
 msgid "service.config.order.phase_label"
-msgstr "Phase"
+msgstr "Faza"
 
 msgid "service.config.order.phase_sub.access"
-msgstr "Decides whether the request is allowed."
+msgstr "Decyduje, czy żądanie jest dozwolone."
 
 msgid "service.config.order.phase_sub.headers"
-msgstr "Edits the response headers before they are sent."
+msgstr "Edytuje nagłówki odpowiedzi przed ich wysłaniem."
 
 msgid "service.config.order.phase_sub.log"
-msgstr "Runs after the response is sent: counters, bans, reports."
+msgstr "Działa po wysłaniu odpowiedzi: liczniki, blokady, raporty."
 
 msgid "service.config.order.phase_sub.log_stream"
-msgstr "Runs after the connection ends: counters, bans, reports."
+msgstr "Działa po zakończeniu połączenia: liczniki, blokady, raporty."
 
 msgid "service.config.order.phase_sub.preread"
-msgstr "Decides whether the connection is allowed, before it is proxied."
+msgstr "Decyduje, czy połączenie jest dozwolone, zanim zostanie przekazane przez proxy."
 
 msgid "service.config.order.phase_sub.set"
-msgstr "Runs first on every request, before any access decision."
+msgstr "Działa jako pierwsza przy każdym żądaniu, przed jakąkolwiek decyzją o dostępie."
 
 msgid "service.config.order.phase_sub.ssl_certificate"
-msgstr "Picks the certificate during the TLS handshake. The first plugin that has one serves it."
+msgstr "Wybiera certyfikat podczas uzgadniania TLS. Udostępnia go pierwsza wtyczka, która go ma."
 
 msgid "service.config.order.remove"
-msgstr "Remove from the order"
+msgstr "Usuń z kolejności"
 
 msgid "service.config.order.runs_after"
-msgstr "Runs after the listed plugins"
+msgstr "Uruchamia się po wymienionych wtyczkach"
 
 msgid "service.config.order.setting"
-msgstr "Setting"
+msgstr "Ustawienie"
 
 msgid "service.config.order.skipped"
-msgstr "Skipped"
+msgstr "Pominięta"
 
 msgid "service.config.order.skipped_tip"
-msgstr "Not running on this service, so this phase skips it."
+msgstr "Nie działa w tej usłudze, więc ta faza ją pomija."
 
 msgid "service.config.order.start_title"
-msgstr "Every request to this service"
+msgstr "Każde żądanie do tej usługi"
 
 msgid "service.config.order.sub"
-msgstr "Top to bottom. Listed plugins run first, then the others in their default order."
+msgstr "Od góry do dołu. Najpierw uruchamiają się wymienione wtyczki, potem pozostałe w swojej domyślnej kolejności."
 
 msgid "service.config.order.unavailable"
-msgstr "The execution order could not be read for this service."
+msgstr "Nie udało się odczytać kolejności wykonywania dla tej usługi."
 
 msgid "service.config.order.unordered"
-msgstr "Not in the setting: these run after, in their default order"
+msgstr "Spoza ustawienia: uruchamiają się potem, w swojej domyślnej kolejności"
 
 msgid "service.config.order.up"
-msgstr "Run earlier"
+msgstr "Uruchom wcześniej"
 
 msgid "service.config.order.use_default"
-msgstr "Use default order"
+msgstr "Użyj kolejności domyślnej"
 
 msgid "service.config.put_online"
-msgstr "Put online"
+msgstr "Uruchom online"
 
 msgid "service.config.secmode.block_denies"
-msgstr "Flagged requests are denied, challenged or banned again, as the plugins are set."
+msgstr "Oznaczone żądania są ponownie odrzucane, kwestionowane lub banowane, zgodnie z ustawieniami wtyczek."
 
 msgid "service.config.secmode.confirm_block"
-msgstr "Switch to Block"
+msgstr "Przełącz na blokowanie"
 
 msgid "service.config.secmode.confirm_detect"
-msgstr "Switch to Detect"
+msgstr "Przełącz na wykrywanie"
 
 msgid "service.config.secmode.detect_inspects"
-msgstr "The security plugins still evaluate every request."
+msgstr "Wtyczki bezpieczeństwa nadal oceniają każde żądanie."
 
 msgid "service.config.secmode.detect_passes"
-msgstr "A request that would be blocked reaches the service instead, and is logged."
+msgstr "Żądanie, które zostałoby zablokowane, trafia do usługi i jest logowane."
 
 msgid "service.config.secmode.detect_warning"
-msgstr "Attacks are not stopped while the service stays in this mode."
+msgstr "Ataki nie są zatrzymywane, dopóki usługa pozostaje w tym trybie."
 
 msgid "service.config.secmode.lead_block"
-msgstr "%(service)s denies again the requests the security plugins flag."
+msgstr "%(service)s ponownie odrzuca żądania oznaczone przez wtyczki bezpieczeństwa."
 
 msgid "service.config.secmode.lead_detect"
-msgstr "%(service)s keeps inspecting every request, but nothing is denied: the requests the security plugins flag are let through and logged."
+msgstr "%(service)s nadal sprawdza każde żądanie, ale nic nie jest odrzucane: żądania oznaczone przez wtyczki bezpieczeństwa są przepuszczane i logowane."
 
 msgid "service.config.secmode.locked"
-msgstr "SECURITY_MODE is set by another method than the web UI, so it cannot be changed here."
+msgstr "SECURITY_MODE jest ustawione inną metodą niż interfejs webowy, więc nie można go tu zmienić."
 
 msgid "service.config.secmode.note_block"
-msgstr "Sets SECURITY_MODE to block for this service only; other services keep their own mode. The page is saved with it, so any other unsaved change on it is saved too."
+msgstr "Ustawia SECURITY_MODE na block tylko dla tej usługi; pozostałe usługi zachowują własny tryb. Strona zostanie zapisana razem z tą zmianą, więc zapisane będą też wszystkie inne niezapisane zmiany na niej."
 
 msgid "service.config.secmode.note_detect"
-msgstr "Sets SECURITY_MODE to detect for this service only; other services keep their own mode. The page is saved with it, so any other unsaved change on it is saved too."
+msgstr "Ustawia SECURITY_MODE na detect tylko dla tej usługi; pozostałe usługi zachowują własny tryb. Strona zostanie zapisana razem z tą zmianą, więc zapisane będą też wszystkie inne niezapisane zmiany na niej."
 
 msgid "service.config.secmode.title_block"
-msgstr "Switch back to Block mode?"
+msgstr "Wrócić do trybu blokowania?"
 
 msgid "service.config.secmode.title_detect"
-msgstr "Switch to Detect mode?"
+msgstr "Przełączyć na tryb wykrywania?"
 
 msgid "service.config.secmode.to_block"
-msgstr "Block mode"
+msgstr "Tryb blokowania"
 
 msgid "service.config.secmode.to_detect"
-msgstr "Detect mode"
+msgstr "Tryb wykrywania"
 
 msgid "service.config.servers.col_host"
 msgstr "Host"
 
 msgid "service.config.servers.col_role"
-msgstr "Role"
+msgstr "Rola"
 
 msgid "service.config.servers.col_weight"
-msgstr "Weight"
+msgstr "Waga"
 
 msgid "service.config.servers.none"
-msgstr "No server"
+msgstr "Brak serwera"
 
 msgid "service.config.servers.role_active"
-msgstr "Active"
+msgstr "Aktywny"
 
 msgid "service.config.servers.role_backup"
-msgstr "Backup"
+msgstr "Zapasowy"
 
 msgid "service.config.servers.role_down"
-msgstr "Down"
+msgstr "Wyłączony"
 
 msgid "service.config.servers.title"
-msgstr "Servers of %(name)s"
+msgstr "Serwery %(name)s"
 
 msgid "service.config.tab.attachments"
-msgstr "Attachments"
+msgstr "Załączniki"
 
 msgid "service.config.tab.order"
-msgstr "Execution order"
+msgstr "Kolejność wykonywania"
 
 msgid "service.config.tab.plugins"
-msgstr "Plugins"
+msgstr "Wtyczki"
 
 msgid "service.config.tab.template"
-msgstr "Template"
+msgstr "Szablon"
 
 msgid "service.config.tabs_label"
-msgstr "Service configuration"
+msgstr "Konfiguracja usługi"
 
 msgid "service.config.template.add_layer"
-msgstr "Add a layer"
+msgstr "Dodaj warstwę"
 
 msgid "service.config.template.empty_locked"
-msgstr "This service uses the plugin defaults and its own values."
+msgstr "Ta usługa używa domyślnych ustawień wtyczek i własnych wartości."
 
 msgid "service.config.template.empty_text"
-msgstr "Add a layer to start from a template."
+msgstr "Dodaj warstwę, aby zacząć od szablonu."
 
 msgid "service.config.template.empty_title"
-msgstr "No template layer"
+msgstr "Brak warstwy szablonu"
 
 msgid "service.config.template.end_sub"
-msgstr "Settings set on the service win over every layer."
+msgstr "Ustawienia zdefiniowane w usłudze mają pierwszeństwo przed każdą warstwą."
 
 msgid "service.config.template.end_title"
-msgstr "This service’s own values"
+msgstr "Własne wartości tej usługi"
 
 msgid "service.config.template.legend_order"
-msgstr "Top to bottom: each layer is applied after the one above"
+msgstr "Od góry do dołu: każda warstwa jest stosowana po poprzedniej"
 
 msgid "service.config.template.legend_override"
-msgstr "Overridden: a later layer sets some of the same settings"
+msgstr "Nadpisana: późniejsza warstwa ustawia część tych samych ustawień"
 
 msgid "service.config.template.new"
-msgstr "New"
+msgstr "Nowa"
 
 msgid "service.config.template.overridden"
-msgstr "Overridden"
+msgstr "Nadpisana"
 
 msgid "service.config.template.settings_count"
-msgstr "%(count)s settings"
+msgstr "Liczba ustawień: %(count)s"
 
 msgid "service.config.template.start_sub"
-msgstr "Global settings and plugin defaults, before any layer."
+msgstr "Ustawienia globalne i domyślne ustawienia wtyczek, przed jakąkolwiek warstwą."
 
 msgid "service.config.template.start_title"
-msgstr "Plugin defaults"
+msgstr "Domyślne ustawienia wtyczek"
 
 msgid "service.config.template.sub"
-msgstr "Applied on Save, in order: a later layer overrides an earlier one."
+msgstr "Stosowane przy zapisie, po kolei: późniejsza warstwa nadpisuje wcześniejszą."
 
 msgid "service.config.template.title"
-msgstr "Template layers"
+msgstr "Warstwy szablonu"
 
 msgid "service.config.template.wins"
-msgstr "Wins"
+msgstr "Wygrywa"
 
 msgid "service.config.unsaved"
-msgstr "Unsaved"
+msgstr "Niezapisane"
 
 msgid "service.default_server.certificate.action"
 msgstr "Edytuj zastąpienie certyfikatu"
@@ -9135,112 +9150,112 @@ msgid "service.default_server.single_site"
 msgstr "Serwer domyślny staje się konfigurowalny, gdy MULTISITE jest ustawiony na yes; w trybie jednej witryny zachowuje swoje wbudowane zachowanie i odpowiada na żądania niezgodne z żadną skonfigurowaną usługą."
 
 msgid "service.easy.changed_count"
-msgstr "%(count)s changed"
+msgstr "Zmienione: %(count)s"
 
 msgid "service.easy.configs_link"
-msgstr "Open the Configs page"
+msgstr "Otwórz stronę Konfiguracje"
 
 msgid "service.easy.configs_note"
-msgstr "This step also carries custom configs, which Easy mode does not edit."
+msgstr "Ten krok zawiera także konfiguracje niestandardowe, których tryb łatwy nie edytuje."
 
 msgid "service.easy.empty_value"
-msgstr "an empty value"
+msgstr "pusta wartość"
 
 msgid "service.easy.file_note"
-msgstr "This setting holds a whole file. Edit it in Compose or Raw."
+msgstr "To ustawienie zawiera cały plik. Edytuj je w trybie Compose lub Raw."
 
 msgid "service.easy.free_step"
-msgstr "Not in a step"
+msgstr "Poza krokiem"
 
 msgid "service.easy.free_step_sub"
-msgstr "Settings %(template)s applies outside its steps."
+msgstr "Ustawienia, które %(template)s stosuje poza swoimi krokami."
 
 msgid "service.easy.invalid"
-msgstr "%(setting)s has a value the setting does not accept."
+msgstr "%(setting)s ma wartość, której to ustawienie nie akceptuje."
 
 msgid "service.easy.own_title"
-msgstr "This service replaces the value the templates give (%(value)s)."
+msgstr "Ta usługa zastępuje wartość nadaną przez szablony (%(value)s)."
 
 msgid "service.easy.reset"
-msgstr "Reset to template"
+msgstr "Przywróć wartość z szablonu"
 
 msgid "service.easy.reset_aria"
-msgstr "Reset %(setting)s to the template value"
+msgstr "Przywróć dla %(setting)s wartość z szablonu"
 
 msgid "service.easy.reset_done"
-msgstr "%(setting)s is back to the template value."
+msgstr "%(setting)s ma znów wartość z szablonu."
 
 msgid "service.easy.settings_one"
-msgstr "1 setting"
+msgstr "1 ustawienie"
 
 msgid "service.easy.settings_other"
-msgstr "%(count)s settings"
+msgstr "Ustawienia: %(count)s"
 
 msgid "service.easy.step_announce"
-msgstr "Step %(current)s of %(total)s: %(title)s"
+msgstr "Krok %(current)s z %(total)s: %(title)s"
 
 msgid "service.easy.step_of"
-msgstr "Step %(current)s of %(total)s"
+msgstr "Krok %(current)s z %(total)s"
 
 msgid "service.easy.steps_label"
-msgstr "Easy mode steps"
+msgstr "Kroki trybu łatwego"
 
 msgid "service.easy.tag_default"
-msgstr "Plugin default"
+msgstr "Wartość domyślna wtyczki"
 
 msgid "service.easy.tag_later"
-msgstr "Overridden by %(template)s"
+msgstr "Nadpisane przez %(template)s"
 
 msgid "service.easy.tag_own"
-msgstr "Overridden"
+msgstr "Nadpisane"
 
 msgid "service.easy.tag_set"
-msgstr "Set by %(template)s"
+msgstr "Ustawione przez %(template)s"
 
 msgid "service.easy.tag_value_title"
-msgstr "The templates give %(value)s"
+msgstr "Szablony nadają wartość %(value)s"
 
 msgid "service.easy.tag_wins"
-msgstr "Overrides %(template)s"
+msgstr "Nadpisuje %(template)s"
 
 msgid "service.easy.tag_wins_many"
-msgstr "Overrides %(count)s templates"
+msgstr "Nadpisuje szablony: %(count)s"
 
 msgid "service.easy.template_hint"
-msgstr "%(count)s templates on this service, in the order they apply"
+msgstr "Szablony w tej usłudze: %(count)s, w kolejności stosowania"
 
 msgid "service.easy.template_label"
-msgstr "Template"
+msgstr "Szablon"
 
 msgid "service.easy.unavailable_no_steps"
-msgstr "The templates of this service have no steps. Use Compose or Raw to change its settings."
+msgstr "Szablony tej usługi nie mają kroków. Użyj trybu Compose lub Raw, aby zmienić jej ustawienia."
 
 msgid "service.easy.unavailable_no_template"
-msgstr "Easy mode builds on the steps of a template. This service has none: add one in the Template tab, or use Compose or Raw."
+msgstr "Tryb łatwy opiera się na krokach szablonu. Ta usługa nie ma żadnego: dodaj szablon na karcie Szablon albo użyj trybu Compose lub Raw."
 
 msgid "service.mode.reason.attachment_other"
-msgstr "An attached resource of type “%(kind)s” is not allowed on a redirect-only service."
+msgstr "Przypisany zasób typu „%(kind)s” nie jest dozwolony w usłudze tylko z przekierowaniem."
 
 msgid "service.mode.reason.attachment_upstream"
-msgstr "An attached upstream is not allowed on a redirect-only service."
+msgstr "Przypisany upstream nie jest dozwolony w usłudze tylko z przekierowaniem."
 
 msgid "service.mode.reason.attachment_workflow"
-msgstr "An attached workflow is not allowed on a redirect-only service."
+msgstr "Przypisany przepływ pracy nie jest dozwolony w usłudze tylko z przekierowaniem."
 
 msgid "service.mode.reason.custom_configs"
-msgstr "Custom configurations attached: %(count)s."
+msgstr "Przypisane konfiguracje niestandardowe: %(count)s."
 
 msgid "service.mode.reason.default_not_allowed"
-msgstr "%(setting)s defaults to %(value)s, which a redirect-only service cannot use."
+msgstr "%(setting)s ma domyślnie wartość %(value)s, której usługa tylko z przekierowaniem nie może używać."
 
 msgid "service.mode.reason.no_target"
-msgstr "No redirect target is set (REDIRECT_TO)."
+msgstr "Nie ustawiono celu przekierowania (REDIRECT_TO)."
 
 msgid "service.mode.reason.not_allowed"
-msgstr "%(setting)s cannot be set on a redirect-only service."
+msgstr "Nie można ustawić %(setting)s w usłudze tylko z przekierowaniem."
 
 msgid "service.mode.reason.only_value"
-msgstr "%(setting)s is set to %(value)s; a redirect-only service needs %(allowed)s."
+msgstr "%(setting)s ma wartość %(value)s; usługa tylko z przekierowaniem wymaga %(allowed)s."
 
 msgid "service.mode.redirect_only"
 msgstr "Tylko przekierowanie"
@@ -9261,13 +9276,13 @@ msgid "service.resources.confirm_detach_certificate"
 msgstr "Odłączyć ten certyfikat od %(service)s?"
 
 msgid "service.resources.confirm_detach_plugin"
-msgstr "Disable %(plugin)s on %(service)s? The page is saved with it, with any other unsaved change."
+msgstr "Wyłączyć %(plugin)s w usłudze %(service)s? Strona zostanie zapisana razem z tą zmianą i wszystkimi innymi niezapisanymi zmianami."
 
 msgid "service.resources.confirm_detach_redirect"
 msgstr "Odłączyć to przekierowanie od %(service)s?"
 
 msgid "service.resources.confirm_detach_redirects"
-msgstr "Detach the selected redirects (%(count)s) from %(service)s?"
+msgstr "Odłączyć zaznaczone przekierowania (%(count)s) od %(service)s?"
 
 msgid "service.resources.confirm_detach_template"
 msgstr "Odłączyć ten szablon od %(service)s?"
@@ -9300,13 +9315,13 @@ msgid "service.resources.detach"
 msgstr "Odłącz"
 
 msgid "service.resources.family.all"
-msgstr "All"
+msgstr "Wszystkie"
 
 msgid "service.resources.family.certificate"
 msgstr "Certyfikaty"
 
 msgid "service.resources.family.plugin"
-msgstr "Plugins"
+msgstr "Wtyczki"
 
 msgid "service.resources.family.redirect"
 msgstr "Przekierowania"
@@ -9459,7 +9474,7 @@ msgid "services.flash.do_not_have_permission_change_service"
 msgstr "Nie masz uprawnień do zmiany trybu usługi"
 
 msgid "services.flash.export_redacted_cannot_be_imported"
-msgstr "The export contains redacted settings and cannot be imported."
+msgstr "Eksport zawiera zredagowane ustawienia i nie można go zaimportować."
 
 msgid "services.flash.failed_delete_drafted_autoconf_service"
 msgstr "Nie udało się usunąć szkicu usługi autoconf %(service_id)s: %(message)s"
@@ -9512,11 +9527,14 @@ msgstr "Nie przesłano pliku usług."
 msgid "services.flash.no_services_selected"
 msgstr "Nie wybrano żadnych usług."
 
+msgid "services.flash.original_name_missing"
+msgstr "Usługa nie została zapisana, ponieważ nie podano jej pierwotnej nazwy."
+
 msgid "services.flash.plugin_does_not_apply_default_server"
 msgstr "Ta wtyczka nie ma zastosowania do serwera domyślnego"
 
 msgid "services.flash.raw_repeated_settings"
-msgstr "Nothing was saved: these settings are set more than once with different values: %(settings)s. Keep one line for each."
+msgstr "Nic nie zostało zapisane: te ustawienia są podane więcej niż raz z różnymi wartościami: %(settings)s. Zostaw po jednym wierszu dla każdego."
 
 msgid "services.flash.refusing_extract_archive_uncompressed_size_exceeds"
 msgstr "Odmowa rozpakowania archiwum: nieskompresowany rozmiar przekracza limit bezpieczeństwa."
@@ -9578,6 +9596,9 @@ msgstr "Usługa %(service)s została teraz zadeklarowana jako „tylko przekiero
 msgid "services.flash.service_now_declared_standard"
 msgstr "Usługa %(service)s została teraz zadeklarowana jako „standardowa”."
 
+msgid "services.flash.service_prefix_conflict"
+msgstr "Identyfikatory usług %(name)s i %(other)s mają wspólny prefiks ustawień"
+
 msgid "services.flash.service_will_not_deleted"
 msgstr "Usługa %(non_deletable_service)s nie jest usługą UI/API i nie zostanie usunięta."
 
@@ -9609,58 +9630,55 @@ msgid "services.flash.uploaded_file_not_valid_zip_archive"
 msgstr "Przesłany plik nie jest prawidłowym archiwum zip."
 
 msgid "services.link.open_certificate"
-msgstr "Open certificate · %(name)s"
+msgstr "Otwórz certyfikat · %(name)s"
 
 msgid "services.link.open_upstream"
-msgstr "Open upstream · %(name)s"
+msgstr "Otwórz upstream · %(name)s"
 
 msgid "services.new.core_templates"
-msgstr "BunkerWeb templates"
-
-msgid "services.new.customize"
-msgstr "Customize the template now"
+msgstr "Szablony BunkerWeb"
 
 msgid "services.new.customize_desc"
-msgstr "Opens the service configuration right after creation, to adjust its settings before it goes online."
+msgstr "Otwiera konfigurację usługi zaraz po utworzeniu, aby dopasować jej ustawienia, zanim trafi online."
 
 msgid "services.new.draft_note"
-msgstr "The service is created as a draft: it receives no traffic until you put it online."
+msgstr "Usługa jest tworzona jako szkic: nie otrzymuje ruchu, dopóki jej nie uruchomisz online."
 
 msgid "services.new.error_empty"
-msgstr "Enter the domain the service answers to."
+msgstr "Wpisz domenę, na którą odpowiada usługa."
 
 msgid "services.new.error_invalid"
-msgstr "%(name)s is not a valid server name, for example app.example.com."
+msgstr "%(name)s nie jest prawidłową nazwą serwera, na przykład app.example.com."
 
 msgid "services.new.error_taken"
-msgstr "%(name)s is already a service. Pick another name."
+msgstr "%(name)s jest już usługą. Wybierz inną nazwę."
 
 msgid "services.new.installed_templates"
-msgstr "Installed templates"
+msgstr "Zainstalowane szablony"
 
 msgid "services.new.lead"
-msgstr "Name the service and pick the template it starts from."
+msgstr "Nazwij usługę i wybierz szablon, od którego ma zacząć."
 
 msgid "services.new.name_hint"
-msgstr "One or more domains, separated by spaces. The first one names the service."
+msgstr "Jedna lub więcej domen, oddzielonych spacjami. Pierwsza nadaje nazwę usłudze."
 
 msgid "services.new.template_desc.api"
-msgstr "Basic settings when using BunkerWeb's API."
+msgstr "Podstawowe ustawienia przy korzystaniu z API BunkerWeb."
 
 msgid "services.new.template_desc.high"
-msgstr "Advanced security level with focus on robust security measures and comprehensive protection."
+msgstr "Zaawansowany poziom bezpieczeństwa, nastawiony na solidne zabezpieczenia i kompleksową ochronę."
 
 msgid "services.new.template_desc.low"
-msgstr "Basic security level that provides essential settings for web application protection."
+msgstr "Podstawowy poziom bezpieczeństwa z ustawieniami niezbędnymi do ochrony aplikacji webowej."
 
 msgid "services.new.template_desc.medium"
-msgstr "Balanced security level that offers a mix of security features and performance optimizations."
+msgstr "Zrównoważony poziom bezpieczeństwa, łączący funkcje ochronne z optymalizacjami wydajności."
 
 msgid "services.new.template_desc.none"
-msgstr "Default values and global settings only."
+msgstr "Tylko wartości domyślne i ustawienia globalne."
 
 msgid "services.new.title"
-msgstr "New service"
+msgstr "Nowa usługa"
 
 msgid "services.online"
 msgstr "Online"
@@ -9675,22 +9693,22 @@ msgid "services.with_configs"
 msgstr "Z niestandardowymi konfiguracjami"
 
 msgid "services.wizard.actions.create"
-msgstr "Create draft"
+msgstr "Utwórz szkic"
 
 msgid "services.wizard.actions.creating"
-msgstr "Creating…"
+msgstr "Tworzenie…"
 
 msgid "services.wizard.cert.auto"
-msgstr "Automatic"
+msgstr "Automatyczny"
 
 msgid "services.wizard.cert.auto_desc"
-msgstr "A certificate for the server names, issued and renewed automatically by the Let's Encrypt plugin."
+msgstr "Certyfikat dla nazw serwera, wystawiany i odnawiany automatycznie przez wtyczkę Let's Encrypt."
 
 msgid "services.wizard.cert.auto_note"
-msgstr "Requested for %(names)s on the first request after the service is put online."
+msgstr "Zostanie zażądany dla %(names)s przy pierwszym żądaniu po uruchomieniu usługi online."
 
 msgid "services.wizard.cert.ca"
-msgstr "Certificate authority"
+msgstr "Urząd certyfikacji"
 
 msgid "services.wizard.cert.ca_letsencrypt"
 msgstr "Let's Encrypt"
@@ -9699,388 +9717,388 @@ msgid "services.wizard.cert.ca_zerossl"
 msgstr "ZeroSSL"
 
 msgid "services.wizard.cert.choice"
-msgstr "Certificate choice"
+msgstr "Wybór certyfikatu"
 
 msgid "services.wizard.cert.covers_all"
-msgstr "Covers every server name of this service."
+msgstr "Obejmuje każdą nazwę serwera tej usługi."
 
 msgid "services.wizard.cert.covers_none"
-msgstr "This certificate covers none of the server names."
+msgstr "Ten certyfikat nie obejmuje żadnej z nazw serwera."
 
 msgid "services.wizard.cert.covers_some"
-msgstr "Not covered: %(names)s. Clients get a certificate error for them."
+msgstr "Nieobjęte: %(names)s. Klienci dostaną dla nich błąd certyfikatu."
 
 msgid "services.wizard.cert.custom"
-msgstr "Upload"
+msgstr "Prześlij"
 
 msgid "services.wizard.cert.custom_desc"
-msgstr "Paste or choose your PEM certificate and its private key. It is saved in Certificates and attached to this service."
+msgstr "Wklej lub wybierz swój certyfikat PEM i jego klucz prywatny. Zostanie zapisany w Certyfikatach i dołączony do tej usługi."
 
 msgid "services.wizard.cert.err_key"
-msgstr "Paste a PEM private key."
+msgstr "Wklej klucz prywatny PEM."
 
 msgid "services.wizard.cert.err_name"
-msgstr "Name the certificate."
+msgstr "Nazwij certyfikat."
 
 msgid "services.wizard.cert.err_pem"
-msgstr "Paste a PEM certificate."
+msgstr "Wklej certyfikat PEM."
 
 msgid "services.wizard.cert.err_pick"
-msgstr "Pick a certificate."
+msgstr "Wybierz certyfikat."
 
 msgid "services.wizard.cert.existing"
-msgstr "Existing"
+msgstr "Istniejący"
 
 msgid "services.wizard.cert.existing_desc"
-msgstr "Attach a certificate that is already in Certificates, a wildcard for example. It stays shared with the services already using it."
+msgstr "Dołącz certyfikat, który już jest w Certyfikatach, na przykład wildcard. Pozostaje współdzielony z usługami, które już go używają."
 
 msgid "services.wizard.cert.expires"
-msgstr "expires %(date)s"
+msgstr "wygasa %(date)s"
 
 msgid "services.wizard.cert.file"
-msgstr "Choose a file"
+msgstr "Wybierz plik"
 
 msgid "services.wizard.cert.key"
-msgstr "PEM private key"
+msgstr "Klucz prywatny PEM"
 
 msgid "services.wizard.cert.key_hint"
-msgstr "Must match the certificate. Encrypted keys are not supported."
+msgstr "Musi pasować do certyfikatu. Zaszyfrowane klucze nie są obsługiwane."
 
 msgid "services.wizard.cert.lead"
-msgstr "Choose the certificate this service serves. Attaching one shares it, nothing is copied. Change or detach it later in the Attachments tab of the service."
+msgstr "Wybierz certyfikat, który obsługuje ta usługa. Dołączenie go udostępnia go wspólnie, nic nie jest kopiowane. Zmienisz go lub odłączysz później na karcie Dołączenia usługi."
 
 msgid "services.wizard.cert.name"
-msgstr "Certificate name"
+msgstr "Nazwa certyfikatu"
 
 msgid "services.wizard.cert.name_hint"
-msgstr "How it appears in Certificates."
+msgstr "Tak będzie widoczny w Certyfikatach."
 
 msgid "services.wizard.cert.none"
-msgstr "None"
+msgstr "Brak"
 
 msgid "services.wizard.cert.none_desc"
-msgstr "The service answers over HTTP only until you attach a certificate."
+msgstr "Usługa odpowiada wyłącznie przez HTTP, dopóki nie dołączysz certyfikatu."
 
 msgid "services.wizard.cert.none_exist"
-msgstr "No certificate exists yet. Upload one, or choose the automatic certificate."
+msgstr "Nie ma jeszcze żadnego certyfikatu. Prześlij go albo wybierz certyfikat automatyczny."
 
 msgid "services.wizard.cert.pem"
-msgstr "PEM certificate or chain"
+msgstr "Certyfikat lub łańcuch PEM"
 
 msgid "services.wizard.cert.pem_hint"
-msgstr "Include the intermediate certificates after the certificate."
+msgstr "Dołącz certyfikaty pośrednie po certyfikacie."
 
 msgid "services.wizard.cert.pick"
-msgstr "Certificate"
+msgstr "Certyfikat"
 
 msgid "services.wizard.cert.pick_placeholder"
-msgstr "Choose a certificate…"
+msgstr "Wybierz certyfikat…"
 
 msgid "services.wizard.cert.staging"
-msgstr "Use the Let's Encrypt staging environment"
+msgstr "Użyj środowiska testowego (staging) Let's Encrypt"
 
 msgid "services.wizard.cert.staging_desc"
-msgstr "Untrusted test certificates with higher rate limits, for a service you are still setting up."
+msgstr "Niezaufane certyfikaty testowe z wyższymi limitami żądań, dla usługi, którą dopiero konfigurujesz."
 
 msgid "services.wizard.cert.status.expired"
-msgstr "Expired"
+msgstr "Wygasły"
 
 msgid "services.wizard.cert.status.expiring_soon"
-msgstr "Expiring soon"
+msgstr "Wkrótce wygasa"
 
 msgid "services.wizard.cert.status.not_yet_valid"
-msgstr "Not yet valid"
+msgstr "Jeszcze nieważny"
 
 msgid "services.wizard.cert.status.revoked"
-msgstr "Revoked"
+msgstr "Unieważniony"
 
 msgid "services.wizard.cert.status.valid"
-msgstr "Valid"
+msgstr "Ważny"
 
 msgid "services.wizard.cert.suggest"
-msgstr "%(name)s covers %(names)s."
+msgstr "%(name)s obejmuje: %(names)s."
 
 msgid "services.wizard.cert.suggest_use"
-msgstr "Attach this one"
+msgstr "Dołącz ten"
 
 msgid "services.wizard.cert.the_names"
-msgstr "the server names"
+msgstr "nazw serwera"
 
 msgid "services.wizard.created.text"
-msgstr "%(name)s was created as a draft. It receives no traffic until you put it online."
+msgstr "%(name)s utworzono jako szkic. Nie otrzymuje ruchu, dopóki nie uruchomisz go online."
 
 msgid "services.wizard.lead"
-msgstr "Create a service in four steps. It starts as a draft: it receives no traffic until you put it online."
+msgstr "Utwórz usługę w czterech krokach. Zaczyna jako szkic: nie otrzymuje ruchu, dopóki jej nie uruchomisz online."
 
 msgid "services.wizard.list_unavailable"
-msgstr "This list could not be loaded. Create the service now and attach it from its page."
+msgstr "Nie udało się wczytać tej listy. Utwórz usługę teraz i dołącz ją ze strony usługi."
 
 msgid "services.wizard.redirect.empty"
-msgstr "No redirect exists yet."
+msgstr "Nie ma jeszcze żadnego przekierowania."
 
 msgid "services.wizard.redirect.help"
-msgstr "Each redirect sends a path to another URL. With an upstream, the other paths still reach it."
+msgstr "Każde przekierowanie kieruje ścieżkę na inny adres URL. Przy upstreamie pozostałe ścieżki nadal do niego trafiają."
 
 msgid "services.wizard.redirect.legend"
-msgstr "Redirects"
+msgstr "Przekierowania"
 
 msgid "services.wizard.redirect.manage"
-msgstr "Manage redirects"
+msgstr "Zarządzaj przekierowaniami"
 
 msgid "services.wizard.redirect.search"
-msgstr "Search redirects"
+msgstr "Szukaj przekierowań"
 
 msgid "services.wizard.result.back"
-msgstr "Back to the services"
+msgstr "Wróć do usług"
 
 msgid "services.wizard.result.finish_attachments"
-msgstr "Finish in the Attachments tab of the service."
+msgstr "Dokończ na karcie Dołączenia usługi."
 
 msgid "services.wizard.result.finish_template"
-msgstr "Finish in the Template tab of the service."
+msgstr "Dokończ na karcie Szablon usługi."
 
 msgid "services.wizard.result.http"
-msgstr "The server answered %(code)s."
+msgstr "Serwer odpowiedział kodem %(code)s."
 
 msgid "services.wizard.result.network"
-msgstr "The request did not complete, so it is not known whether the service was created. Check the services list before trying again."
+msgstr "Żądanie nie zostało ukończone, więc nie wiadomo, czy usługa została utworzona. Sprawdź listę usług, zanim spróbujesz ponownie."
 
 msgid "services.wizard.result.open"
-msgstr "Open %(name)s"
+msgstr "Otwórz %(name)s"
 
 msgid "services.wizard.result.partial_lead"
-msgstr "The draft exists and receives no traffic. Finish the setup from its page."
+msgstr "Szkic istnieje i nie otrzymuje ruchu. Dokończ konfigurację na jego stronie."
 
 msgid "services.wizard.result.partial_title"
-msgstr "%(name)s was created as a draft, but part of its setup is missing"
+msgstr "%(name)s utworzono jako szkic, ale część jego konfiguracji brakuje"
 
 msgid "services.wizard.result.refused"
-msgstr "The service was not created: %(message)s"
+msgstr "Usługa nie została utworzona: %(message)s"
 
 msgid "services.wizard.result.stale"
-msgstr "The configuration changed while you were filling this page. Nothing was created. Check the page and create the service again."
+msgstr "Konfiguracja zmieniła się, gdy wypełniałeś tę stronę. Nic nie zostało utworzone. Sprawdź stronę i utwórz usługę ponownie."
 
 msgid "services.wizard.result.state.done"
-msgstr "done"
+msgstr "wykonano"
 
 msgid "services.wizard.result.state.failed"
-msgstr "failed"
+msgstr "niepowodzenie"
 
 msgid "services.wizard.result.state.skipped"
-msgstr "not done"
+msgstr "niewykonano"
 
 msgid "services.wizard.result.unavailable"
-msgstr "The API did not answer. Nothing was created. Try again."
+msgstr "API nie odpowiedziało. Nic nie zostało utworzone. Spróbuj ponownie."
 
 msgid "services.wizard.result.what.certificate"
-msgstr "Attach the certificate %(target)s"
+msgstr "Dołącz certyfikat %(target)s"
 
 msgid "services.wizard.result.what.redirect"
-msgstr "Attach the redirect %(target)s"
+msgstr "Dołącz przekierowanie %(target)s"
 
 msgid "services.wizard.result.what.service"
-msgstr "Create the draft %(target)s"
+msgstr "Utwórz szkic %(target)s"
 
 msgid "services.wizard.result.what.templates"
-msgstr "Apply the template layers %(target)s"
+msgstr "Zastosuj warstwy szablonów %(target)s"
 
 msgid "services.wizard.result.what.upstream"
-msgstr "Attach the upstream %(target)s"
+msgstr "Dołącz upstream %(target)s"
 
 msgid "services.wizard.review.cert_auto"
-msgstr "%(authority)s, requested once online"
+msgstr "%(authority)s, zażądany po uruchomieniu online"
 
 msgid "services.wizard.review.cert_auto_staging"
-msgstr "%(authority)s (staging), requested once online"
+msgstr "%(authority)s (staging), zażądany po uruchomieniu online"
 
 msgid "services.wizard.review.cert_custom"
-msgstr "Upload %(name)s"
+msgstr "Prześlij %(name)s"
 
 msgid "services.wizard.review.cert_existing"
-msgstr "Attach %(name)s"
+msgstr "Dołącz %(name)s"
 
 msgid "services.wizard.review.cert_none"
-msgstr "None: HTTP only until a certificate is attached"
+msgstr "Brak: tylko HTTP do czasu dołączenia certyfikatu"
 
 msgid "services.wizard.review.destination"
-msgstr "Destination"
+msgstr "Cel"
 
 msgid "services.wizard.review.edit"
-msgstr "Edit"
+msgstr "Edytuj"
 
 msgid "services.wizard.review.edit_named"
-msgstr "Edit: %(name)s"
+msgstr "Edytuj: %(name)s"
 
 msgid "services.wizard.review.layers"
-msgstr "Template layers, in the order they apply"
+msgstr "Warstwy szablonów w kolejności stosowania"
 
 msgid "services.wizard.review.lead"
-msgstr "Check the service, then create it."
+msgstr "Sprawdź usługę, a potem ją utwórz."
 
 msgid "services.wizard.review.names"
-msgstr "Server names"
+msgstr "Nazwy serwera"
 
 msgid "services.wizard.review.none"
-msgstr "None"
+msgstr "Brak"
 
 msgid "services.wizard.review.opens_compose"
-msgstr "Once created, the draft opens in Compose."
+msgstr "Po utworzeniu szkic otwiera się w trybie Compose."
 
 msgid "services.wizard.review.opens_easy"
-msgstr "Once created, the draft opens in Easy mode on the steps of the templates you picked."
+msgstr "Po utworzeniu szkic otwiera się w trybie łatwym, na krokach wybranych szablonów."
 
 msgid "services.wizard.review.state"
-msgstr "State"
+msgstr "Stan"
 
 msgid "services.wizard.review.state_draft"
-msgstr "No traffic until you put it online"
+msgstr "Brak ruchu, dopóki nie uruchomisz online"
 
 msgid "services.wizard.service.lead"
-msgstr "The domains the service answers to, then where its requests go."
+msgstr "Domeny, na które odpowiada usługa, a następnie miejsce, do którego trafiają jej żądania."
 
 msgid "services.wizard.step.certificate"
-msgstr "Certificate"
+msgstr "Certyfikat"
 
 msgid "services.wizard.step.review"
-msgstr "Review"
+msgstr "Podsumowanie"
 
 msgid "services.wizard.step.service"
-msgstr "Service"
+msgstr "Usługa"
 
 msgid "services.wizard.step.templates"
-msgstr "Templates"
+msgstr "Szablony"
 
 msgid "services.wizard.step_needs_attention"
-msgstr "needs attention"
+msgstr "wymaga uwagi"
 
 msgid "services.wizard.step_of"
-msgstr "Step %(current)s of %(total)s: %(name)s"
+msgstr "Krok %(current)s z %(total)s: %(name)s"
 
 msgid "services.wizard.steps_label"
-msgstr "New service steps"
+msgstr "Kroki nowej usługi"
 
 msgid "services.wizard.sub.certificate"
-msgstr "Certificate"
+msgstr "Certyfikat"
 
 msgid "services.wizard.sub.layer_one"
-msgstr "%(count)s layer"
+msgstr "%(count)s warstwa"
 
 msgid "services.wizard.sub.layer_other"
-msgstr "%(count)s layers"
+msgstr "Warstwy: %(count)s"
 
 msgid "services.wizard.sub.review"
-msgstr "Check and create"
+msgstr "Sprawdź i utwórz"
 
 msgid "services.wizard.sub.service"
-msgstr "Name and destination"
+msgstr "Nazwa i cel"
 
 msgid "services.wizard.sub.templates"
-msgstr "No template"
+msgstr "Brak szablonu"
 
 msgid "services.wizard.templates.add"
-msgstr "Add a layer"
+msgstr "Dodaj warstwę"
 
 msgid "services.wizard.templates.add_named"
-msgstr "Add %(name)s"
+msgstr "Dodaj %(name)s"
 
 msgid "services.wizard.templates.add_one"
-msgstr "Add"
+msgstr "Dodaj"
 
 msgid "services.wizard.templates.added"
-msgstr "%(name)s added as layer %(position)s"
+msgstr "%(name)s dodano jako warstwę %(position)s"
 
 msgid "services.wizard.templates.available_label"
-msgstr "Templates you can add"
+msgstr "Szablony, które możesz dodać"
 
 msgid "services.wizard.templates.base"
-msgstr "Plugin defaults and global settings, first"
+msgstr "Najpierw wartości domyślne wtyczek i ustawienia globalne"
 
 msgid "services.wizard.templates.down"
-msgstr "Move %(name)s down (applied later)"
+msgstr "Przesuń %(name)s w dół (stosowany później)"
 
 msgid "services.wizard.templates.empty"
-msgstr "No template: the service starts from the global settings."
+msgstr "Brak szablonu: usługa zaczyna od ustawień globalnych."
 
 msgid "services.wizard.templates.layers_label"
-msgstr "Template layers, in the order they apply"
+msgstr "Warstwy szablonów w kolejności stosowania"
 
 msgid "services.wizard.templates.lead"
-msgstr "Templates are layers of settings. They apply in list order: a later layer overrides an earlier one, and the service's own values win over every layer. Nothing is applied that is not in this list."
+msgstr "Szablony to warstwy ustawień. Stosuje się je w kolejności z listy: późniejsza warstwa nadpisuje wcześniejszą, a własne wartości usługi mają pierwszeństwo przed każdą warstwą. Nic spoza tej listy nie jest stosowane."
 
 msgid "services.wizard.templates.moved"
-msgstr "%(name)s moved to position %(position)s"
+msgstr "%(name)s przeniesiono na pozycję %(position)s"
 
 msgid "services.wizard.templates.none_available"
-msgstr "Every template is already a layer."
+msgstr "Każdy szablon jest już warstwą."
 
 msgid "services.wizard.templates.own"
-msgstr "The service's own values, last: they win over every layer"
+msgstr "Na końcu własne wartości usługi: mają pierwszeństwo przed każdą warstwą"
 
 msgid "services.wizard.templates.remove"
-msgstr "Remove %(name)s"
+msgstr "Usuń %(name)s"
 
 msgid "services.wizard.templates.removed"
-msgstr "%(name)s removed"
+msgstr "Usunięto %(name)s"
 
 msgid "services.wizard.templates.search"
-msgstr "Search templates"
+msgstr "Szukaj szablonów"
 
 msgid "services.wizard.templates.settings_one"
-msgstr "%(count)s setting"
+msgstr "%(count)s ustawienie"
 
 msgid "services.wizard.templates.settings_other"
-msgstr "%(count)s settings"
+msgstr "Ustawienia: %(count)s"
 
 msgid "services.wizard.templates.steps_one"
-msgstr "%(count)s step"
+msgstr "%(count)s krok"
 
 msgid "services.wizard.templates.steps_other"
-msgstr "%(count)s steps"
+msgstr "Kroki: %(count)s"
 
 msgid "services.wizard.templates.suggest"
-msgstr "Not sure where to start?"
+msgstr "Nie wiesz, od czego zacząć?"
 
 msgid "services.wizard.templates.up"
-msgstr "Move %(name)s up (applied earlier)"
+msgstr "Przesuń %(name)s w górę (stosowany wcześniej)"
 
 msgid "services.wizard.templates.use_one"
-msgstr "Use %(name)s"
+msgstr "Użyj %(name)s"
 
 msgid "services.wizard.templates.wins"
-msgstr "Applied last"
+msgstr "Stosowany jako ostatni"
 
 msgid "services.wizard.templates.wins_title"
-msgstr "Applied last: it wins where layers set the same setting."
+msgstr "Stosowany jako ostatni: ma pierwszeństwo tam, gdzie warstwy ustawiają to samo ustawienie."
 
 msgid "services.wizard.upstream.help"
-msgstr "Requests are proxied to it, on /. Pick one that already exists, or none."
+msgstr "Żądania są do niego przekazywane przez proxy, na ścieżce /. Wybierz istniejący albo żaden."
 
 msgid "services.wizard.upstream.legend"
 msgstr "Upstream"
 
 msgid "services.wizard.upstream.manage"
-msgstr "Manage upstreams"
+msgstr "Zarządzaj upstreamami"
 
 msgid "services.wizard.upstream.none"
-msgstr "No upstream"
+msgstr "Brak upstreamu"
 
 msgid "services.wizard.upstream.search"
-msgstr "Search upstreams"
+msgstr "Szukaj upstreamów"
 
 msgid "services.wizard.upstream.servers_one"
-msgstr "%(count)s server"
+msgstr "%(count)s serwer"
 
 msgid "services.wizard.upstream.servers_other"
-msgstr "%(count)s servers"
+msgstr "Serwery: %(count)s"
 
 msgid "services.wizard.upstream.services_one"
-msgstr "%(count)s service"
+msgstr "%(count)s usługa"
 
 msgid "services.wizard.upstream.services_other"
-msgstr "%(count)s services"
+msgstr "Usługi: %(count)s"
 
 msgid "services.wizard.upstream.unused"
-msgstr "Not attached"
+msgstr "Niedołączony"
 
 msgid "settings.access_control.blacklist.community.description"
 msgstr "Wyselekcjonowane listy utrzymywane poza BunkerWeb i odświeżane automatycznie. Zasilają to samo dopasowywanie co poniższe wpisy."
@@ -10497,7 +10515,7 @@ msgid "settings_page.count_filtered"
 msgstr "Ustawienia: %(shown)s z %(total)s"
 
 msgid "settings_page.count_one"
-msgstr "%(count)s setting"
+msgstr "%(count)s ustawienie"
 
 msgid "settings_page.groups_link"
 msgstr "Zarządzaj grupami zasobów"
@@ -10506,10 +10524,10 @@ msgid "settings_page.groups_link_hint"
 msgstr "Wielokrotnego użytku listy adresów IP, sieci i krajów, do których mogą odwoływać się ustawienia tej wtyczki."
 
 msgid "settings_page.mode_desc_compose"
-msgstr "Turn plugins on or off for all services."
+msgstr "Włączaj lub wyłączaj wtyczki dla wszystkich usług."
 
 msgid "settings_page.mode_desc_raw"
-msgstr "One KEY=value per line, applied to all services."
+msgstr "Jedna para KLUCZ=wartość w wierszu, stosowana do wszystkich usług."
 
 msgid "settings_page.no_match"
 msgstr "Żadne ustawienie nie pasuje do wyszukiwania."
@@ -10584,7 +10602,7 @@ msgid "setup.file.read_error"
 msgstr "Błąd odczytu pliku"
 
 msgid "setup.flash.admin_email_invalid"
-msgstr "The admin email is not a valid email address."
+msgstr "E-mail administratora nie jest prawidłowym adresem e-mail."
 
 msgid "setup.flash.admin_email_too_long_must_less"
 msgstr "Adres e-mail administratora jest za długi. Musi mieć mniej niż 256 znaków."
@@ -10620,7 +10638,7 @@ msgid "setup.flash.hostname_not_valid"
 msgstr "Nazwa hosta jest nieprawidłowa."
 
 msgid "setup.flash.license_key_invalid"
-msgstr "The PRO license key is not valid."
+msgstr "Klucz licencji PRO jest nieprawidłowy."
 
 msgid "setup.flash.missing_either_one_following_parameters"
 msgstr "Brak jednego z następujących parametrów: %(value)s."
@@ -10701,7 +10719,7 @@ msgid "setup.step3.label.pro_benefits"
 msgstr "Zalety PRO"
 
 msgid "setup.step3.no_license_yet"
-msgstr "Don't have a license yet?"
+msgstr "Nie masz jeszcze licencji?"
 
 msgid "setup.step3.pro_benefit_1_description"
 msgstr "Odblokuj wszystkie zaawansowane funkcje, w tym ulepszone zabezpieczenia, wydajność i narzędzia do zarządzania."
@@ -10767,7 +10785,7 @@ msgid "shell.contrast.toggle"
 msgstr "Wysoki kontrast"
 
 msgid "shell.contrast.tooltip"
-msgstr "High contrast (accessibility)"
+msgstr "Wysoki kontrast (dostępność)"
 
 msgid "shell.density.toggle"
 msgstr "Układ kompaktowy"
@@ -10800,13 +10818,13 @@ msgid "shell.notifications.mark_read"
 msgstr "Oznacz jako przeczytane"
 
 msgid "shell.notifications.no_match"
-msgstr "No notification matches. Try another word or type."
+msgstr "Brak pasujących powiadomień. Spróbuj innego słowa lub typu."
 
 msgid "shell.notifications.none_unread"
 msgstr "Brak nieprzeczytanych powiadomień."
 
 msgid "shell.notifications.search"
-msgstr "Search notifications"
+msgstr "Szukaj powiadomień"
 
 msgid "shell.notifications.tab_all"
 msgstr "Wszystkie"
@@ -10818,10 +10836,10 @@ msgid "shell.notifications.title"
 msgstr "Powiadomienia"
 
 msgid "shell.notifications.type_all"
-msgstr "All types"
+msgstr "Wszystkie typy"
 
 msgid "shell.notifications.type_label"
-msgstr "Notification type"
+msgstr "Typ powiadomienia"
 
 msgid "shell.notifications.unread_count"
 msgstr "Nieprzeczytane: %(count)s"
@@ -10830,16 +10848,16 @@ msgid "shell.notifications.unread_prefix"
 msgstr "Nieprzeczytane:"
 
 msgid "shell.read_only.badge"
-msgstr "Read-only"
+msgstr "Tylko do odczytu"
 
 msgid "shell.read_only.database"
-msgstr "The database is read-only: changes cannot be saved."
+msgstr "Baza danych jest tylko do odczytu: nie można zapisać zmian."
 
 msgid "shell.read_only.title"
-msgstr "Read-only access"
+msgstr "Dostęp tylko do odczytu"
 
 msgid "shell.read_only.user"
-msgstr "Your account can browse everything, but it cannot save changes."
+msgstr "Twoje konto może przeglądać wszystko, ale nie może zapisywać zmian."
 
 msgid "shell.search.kind_page"
 msgstr "Strona"
@@ -10884,16 +10902,16 @@ msgid "shell.top_navigation"
 msgstr "Górny pasek"
 
 msgid "states.empty.chart"
-msgstr "The chart fills in once traffic is recorded."
+msgstr "Wykres wypełni się, gdy zostanie zarejestrowany ruch."
 
 msgid "states.empty.items"
-msgstr "Items appear here as soon as BunkerWeb records them."
+msgstr "Elementy pojawią się tutaj, gdy tylko BunkerWeb je zarejestruje."
 
 msgid "states.nothing_recorded"
-msgstr "Nothing recorded yet"
+msgstr "Nic jeszcze nie zarejestrowano"
 
 msgid "states.unknown_aria"
-msgstr "Unknown, no data yet"
+msgstr "Nieznane, brak jeszcze danych"
 
 msgid "status.active"
 msgstr "Aktywne"
@@ -11067,7 +11085,7 @@ msgid "status.plugin_page.status.not_available"
 msgstr "Strona wtyczki nie jest jeszcze dostępna w fazie beta."
 
 msgid "status.redirecting"
-msgstr "Redirecting…"
+msgstr "Przekierowywanie…"
 
 msgid "status.reverse_proxy_configured"
 msgstr "Odwrotny serwer proxy jest już skonfigurowany dla interfejsu internetowego. Przejdź do następnego kroku."
@@ -11115,19 +11133,19 @@ msgid "support.attach_title"
 msgstr "Dane diagnostyczne do załączenia"
 
 msgid "support.button.open_docs"
-msgstr "Open docs"
+msgstr "Otwórz dokumentację"
 
 msgid "support.card.community.title"
 msgstr "Społeczność"
 
 msgid "support.card.contact.form"
-msgstr "Contact form"
+msgstr "Formularz kontaktowy"
 
 msgid "support.card.contact.help"
-msgstr "Questions about a PRO license, an order or a deployment: write to the Bunkerity team."
+msgstr "Pytania o licencję PRO, zamówienie lub wdrożenie: napisz do zespołu Bunkerity."
 
 msgid "support.card.contact.title"
-msgstr "Contact the team"
+msgstr "Skontaktuj się z zespołem"
 
 msgid "support.card.docs.title"
 msgstr "Dokumentacja"
@@ -11214,7 +11232,7 @@ msgid "table.header.bytes_sent"
 msgstr "Bajty wysłane"
 
 msgid "table.header.certificate"
-msgstr "Certificate"
+msgstr "Certyfikat"
 
 msgid "table.header.checksum"
 msgstr "Suma kontrolna"
@@ -11268,7 +11286,7 @@ msgid "table.header.job_name"
 msgstr "Nazwa zadania"
 
 msgid "table.header.last_reload_error"
-msgstr "Last reload error"
+msgstr "Ostatni błąd przeładowania"
 
 msgid "table.header.last_run"
 msgstr "Ostatnie uruchomienie"
@@ -11388,10 +11406,10 @@ msgid "table_system.filters"
 msgstr "Filtry"
 
 msgid "table_system.first_page"
-msgstr "First page"
+msgstr "Pierwsza strona"
 
 msgid "table_system.last_page"
-msgstr "Last page"
+msgstr "Ostatnia strona"
 
 msgid "table_system.leave"
 msgstr "Opuść bez zapisywania"
@@ -11403,22 +11421,22 @@ msgid "table_system.leave_title"
 msgstr "Opuścić bez zapisywania?"
 
 msgid "table_system.more_actions"
-msgstr "More actions"
+msgstr "Więcej akcji"
 
 msgid "table_system.multiple_actions"
 msgstr "Wiele działań dla zaznaczonych elementów"
 
 msgid "table_system.next_page"
-msgstr "Next page"
+msgstr "Następna strona"
 
 msgid "table_system.per_page"
-msgstr "_MENU_ per page"
+msgstr "_MENU_ na stronę"
 
 msgid "table_system.previous_page"
-msgstr "Previous page"
+msgstr "Poprzednia strona"
 
 msgid "table_system.range_info"
-msgstr "%(range)s of %(total)s"
+msgstr "%(range)s z %(total)s"
 
 msgid "table_system.show_all"
 msgstr "Pokaż wszystkie"
@@ -11442,13 +11460,13 @@ msgid "tables.top.share"
 msgstr "Udział"
 
 msgid "template.editor.autosave_at"
-msgstr "Autosaved every 10 s · last save %(time)s"
+msgstr "Autozapis co 10 s · ostatni zapis %(time)s"
 
 msgid "template.editor.autosave_idle"
-msgstr "Autosaved every 10 s · nothing to save yet"
+msgstr "Autozapis co 10 s · nie ma jeszcze nic do zapisania"
 
 msgid "template.editor.autosave_paused"
-msgstr "Autosave paused: restore or discard the draft."
+msgstr "Autozapis wstrzymany: przywróć lub odrzuć szkic."
 
 msgid "template.editor.button_add_config"
 msgstr "Dodaj konfigurację"
@@ -11478,16 +11496,16 @@ msgid "template.editor.configs_help"
 msgstr "Dołącz opcjonalne fragmenty konfiguracji niestandardowej do tego szablonu."
 
 msgid "template.editor.confirm_ok"
-msgstr "Confirm"
+msgstr "Potwierdź"
 
 msgid "template.editor.confirm_remove_defaults"
-msgstr "These settings hold their plugin default value, so the template adds nothing by setting them. Remove them from the template?"
+msgstr "Te ustawienia mają domyślną wartość wtyczki, więc ustawianie ich niczego nie dodaje do szablonu. Usunąć je z szablonu?"
 
 msgid "template.editor.confirm_reset_all"
-msgstr "Put every setting back to its plugin default value? The values you typed are replaced."
+msgstr "Przywrócić każdemu ustawieniu domyślną wartość wtyczki? Wpisane wartości zostaną zastąpione."
 
 msgid "template.editor.confirm_title"
-msgstr "Please confirm"
+msgstr "Potwierdź"
 
 msgid "template.editor.delete_step_confirm"
 msgstr "Czy na pewno chcesz usunąć ten krok?"
@@ -11499,61 +11517,61 @@ msgid "template.editor.details_help"
 msgstr "Ustaw podstawowe informacje dla tego szablonu."
 
 msgid "template.editor.draft_discard"
-msgstr "Discard draft"
+msgstr "Odrzuć szkic"
 
 msgid "template.editor.draft_kept"
-msgstr "Kept in this browser"
+msgstr "Zachowany w tej przeglądarce"
 
 msgid "template.editor.draft_lead"
-msgstr "A template you did not save was kept in this browser. Restore it to go on where you left off, or discard it."
+msgstr "W tej przeglądarce zachował się szablon, którego nie zapisano. Przywróć go, aby kontynuować od miejsca, w którym skończono, albo odrzuć."
 
 msgid "template.editor.draft_not_kept"
-msgstr "A draft never keeps the body of a custom config or the value of a password setting."
+msgstr "Szkic nigdy nie zachowuje treści konfiguracji niestandardowej ani wartości ustawienia hasła."
 
 msgid "template.editor.draft_restore"
-msgstr "Restore draft"
+msgstr "Przywróć szkic"
 
 msgid "template.editor.draft_restored"
-msgstr "Draft restored."
+msgstr "Szkic przywrócony."
 
 msgid "template.editor.draft_restored_partial"
-msgstr "Draft restored. Config bodies and secret values are never kept in a draft: fill in the ones that are empty."
+msgstr "Szkic przywrócony. Treści konfiguracji i wartości sekretów nigdy nie są zachowywane w szkicu: uzupełnij puste."
 
 msgid "template.editor.draft_title"
-msgstr "Restore your unsaved draft?"
+msgstr "Przywrócić niezapisany szkic?"
 
 msgid "template.editor.drag_handle"
 msgstr "Przeciągnij, aby zmienić kolejność"
 
 msgid "template.editor.easy_configs"
-msgstr "Configs applied in this step"
+msgstr "Konfiguracje stosowane w tym kroku"
 
 msgid "template.editor.easy_empty"
-msgstr "No step yet. Add steps in the Steps tab: the Easy mode shows them to people who create a service with this template."
+msgstr "Nie ma jeszcze kroków. Dodaj kroki na karcie Kroki: tryb łatwy pokazuje je osobom tworzącym usługę z tym szablonem."
 
 msgid "template.editor.easy_empty_value"
-msgstr "empty"
+msgstr "puste"
 
 msgid "template.editor.easy_fields_legend"
-msgstr "Settings of this step (preview)"
+msgstr "Ustawienia tego kroku (podgląd)"
 
 msgid "template.editor.easy_free_sub"
-msgstr "Settings the template sets outside a step, shown last."
+msgstr "Ustawienia, które szablon ustawia poza krokiem, pokazane na końcu."
 
 msgid "template.editor.easy_no_settings"
-msgstr "This step holds no setting."
+msgstr "Ten krok nie zawiera żadnego ustawienia."
 
 msgid "template.editor.easy_note"
-msgstr "What people see in the Easy mode when they create a service with this template. The fields are not editable here."
+msgstr "To, co zobaczą osoby w trybie łatwym, tworząc usługę z tym szablonem. Pól nie można tu edytować."
 
 msgid "template.editor.easy_step_of"
-msgstr "Step %(current)s of %(total)s"
+msgstr "Krok %(current)s z %(total)s"
 
 msgid "template.editor.easy_steps_label"
-msgstr "Steps of the Easy mode"
+msgstr "Kroki trybu łatwego"
 
 msgid "template.editor.easy_this_template"
-msgstr "This template"
+msgstr "Ten szablon"
 
 msgid "template.editor.empty_configs"
 msgstr "Brak niestandardowych konfiguracji."
@@ -11661,10 +11679,10 @@ msgid "template.editor.missing_configs_upload_success"
 msgstr "Pomyślnie przesłane pliki konfiguracyjne: %(count)s"
 
 msgid "template.editor.mode_desc"
-msgstr "Compose edits the template field by field; Raw edits its JSON."
+msgstr "Tryb Compose edytuje szablon pole po polu; tryb Raw edytuje jego JSON."
 
 msgid "template.editor.mode_label"
-msgstr "Edit mode"
+msgstr "Tryb edycji"
 
 msgid "template.editor.multiselect_placeholder"
 msgstr "Wybierz opcje"
@@ -11715,31 +11733,31 @@ msgid "template.editor.placeholder_template_name"
 msgstr "Mój szablon"
 
 msgid "template.editor.plugin_has_errors"
-msgstr "Has invalid values"
+msgstr "Ma nieprawidłowe wartości"
 
 msgid "template.editor.plugin_other"
-msgstr "Other"
+msgstr "Inne"
 
 msgid "template.editor.plugins_all"
-msgstr "All settings"
+msgstr "Wszystkie ustawienia"
 
 msgid "template.editor.plugins_label"
-msgstr "Plugins of this template"
+msgstr "Wtyczki tego szablonu"
 
 msgid "template.editor.problems_one"
-msgstr "1 problem to fix before saving"
+msgstr "1 problem do naprawienia przed zapisem"
 
 msgid "template.editor.problems_other"
-msgstr "%(count)s problems to fix before saving"
+msgstr "Problemy do naprawienia przed zapisem: %(count)s"
 
 msgid "template.editor.quick_add_label"
-msgstr "Add a setting"
+msgstr "Dodaj ustawienie"
 
 msgid "template.editor.quick_add_none"
-msgstr "No setting matches."
+msgstr "Żadne ustawienie nie pasuje."
 
 msgid "template.editor.quick_add_placeholder"
-msgstr "Add a setting: search any key or plugin…"
+msgstr "Dodaj ustawienie: szukaj dowolnego klucza lub wtyczki…"
 
 msgid "template.editor.raw_configs_browse"
 msgstr "Przeglądaj pliki"
@@ -11787,7 +11805,7 @@ msgid "template.editor.raw_editor_help"
 msgstr "Edytuj pełną definicję szablonu jako JSON. Powrót do trybu Łatwego waliduje i ponownie ładuje edytor wizualny."
 
 msgid "template.editor.raw_editor_help_compose"
-msgstr "Edit the complete template definition as JSON. Switching back to Compose validates the JSON and reloads it there."
+msgstr "Edytuj pełną definicję szablonu jako JSON. Powrót do trybu Compose sprawdza JSON i ładuje go tam ponownie."
 
 msgid "template.editor.raw_editor_import_success"
 msgstr "Szablon JSON zaimportowany pomyślnie."
@@ -11883,19 +11901,19 @@ msgid "template.editor.readonly_user"
 msgstr "Masz uprawnienia tylko do odczytu. Skontaktuj się z administratorem, aby poprosić o dostęp do zapisu."
 
 msgid "template.editor.remove_defaults"
-msgstr "Remove defaults"
+msgstr "Usuń wartości domyślne"
 
 msgid "template.editor.reset_all"
-msgstr "Reset all"
+msgstr "Resetuj wszystko"
 
 msgid "template.editor.review_easy"
-msgstr "Easy mode"
+msgstr "Tryb łatwy"
 
 msgid "template.editor.review_help"
-msgstr "Check what the template holds, then save it."
+msgstr "Sprawdź zawartość szablonu, a następnie go zapisz."
 
 msgid "template.editor.review_view_label"
-msgstr "Review view"
+msgstr "Widok podsumowania"
 
 msgid "template.editor.select_config_placeholder"
 msgstr "Wybierz konfigurację"
@@ -11976,10 +11994,10 @@ msgid "template.editor.setting_selector_search_placeholder"
 msgstr "Wyszukiwanie według etykiety, klucza lub wtyczki"
 
 msgid "template.editor.setting_step_label"
-msgstr "Step"
+msgstr "Krok"
 
 msgid "template.editor.setting_step_none"
-msgstr "Not in a step"
+msgstr "Poza krokiem"
 
 msgid "template.editor.setting_toggle_enabled"
 msgstr "Włączone"
@@ -12012,22 +12030,22 @@ msgid "template.editor.steps"
 msgstr "Kroki"
 
 msgid "template.editor.steps_find_count"
-msgstr "%(count)s of %(total)s steps match"
+msgstr "Pasujące kroki: %(count)s z %(total)s"
 
 msgid "template.editor.steps_find_label"
-msgstr "Find in the steps"
+msgstr "Szukaj w krokach"
 
 msgid "template.editor.steps_find_placeholder"
-msgstr "Find a setting or config in the steps…"
+msgstr "Znajdź ustawienie lub konfigurację w krokach…"
 
 msgid "template.editor.steps_help"
 msgstr "Uporządkuj ustawienia w przewodniku krok po kroku. Wybierz, które ustawienia lub konfiguracje należą do każdego kroku."
 
 msgid "template.editor.steps_undo"
-msgstr "Undo"
+msgstr "Cofnij"
 
 msgid "template.editor.steps_undone"
-msgstr "Step change undone."
+msgstr "Cofnięto zmianę kroku."
 
 msgid "template.editor.summary_clone_info"
 msgstr "Obecnie klonowanie z %(template)s."
@@ -12075,31 +12093,31 @@ msgid "template.editor.summary_metadata_updated"
 msgstr "Ostatnia aktualizacja"
 
 msgid "template.editor.tab_general"
-msgstr "General"
+msgstr "Ogólne"
 
 msgid "template.editor.tab_has_errors"
-msgstr "Has problems"
+msgstr "Ma problemy"
 
 msgid "template.editor.tab_review"
-msgstr "Review"
+msgstr "Przegląd"
 
 msgid "template.editor.tabs_label"
-msgstr "Template content"
+msgstr "Zawartość szablonu"
 
 msgid "template.editor.unassigned_assign"
-msgstr "Move"
+msgstr "Przenieś"
 
 msgid "template.editor.unassigned_assign_to"
-msgstr "Move the ticked ones to"
+msgstr "Przenieś zaznaczone do"
 
 msgid "template.editor.unassigned_help"
-msgstr "These settings and configs are shown last in the Easy mode, outside any step. Tick some and move them into a step."
+msgstr "Te ustawienia i konfiguracje są pokazywane na końcu w trybie łatwym, poza krokami. Zaznacz wybrane i przenieś je do kroku."
 
 msgid "template.editor.unassigned_pick_step"
-msgstr "Choose a step"
+msgstr "Wybierz krok"
 
 msgid "template.editor.unassigned_title"
-msgstr "Not in any step"
+msgstr "Poza jakimkolwiek krokiem"
 
 msgid "template.editor.validation_config_name_required"
 msgstr "Nazwa konfiguracji jest wymagana, gdy definiowana jest konfiguracja."
@@ -12243,7 +12261,7 @@ msgid "templates.flash.no_templates_selected_deletion"
 msgstr "Nie wybrano żadnych szablonów do usunięcia."
 
 msgid "templates.flash.redacted_cannot_be_saved"
-msgstr "A template holding redacted settings cannot be saved. Reload it with write access and try again."
+msgstr "Szablonu zawierającego zredagowane ustawienia nie można zapisać. Wczytaj go ponownie z prawem zapisu i spróbuj jeszcze raz."
 
 msgid "templates.flash.replaced"
 msgstr "Szablon %(template)s zastąpiony."
@@ -12285,7 +12303,7 @@ msgid "templates.gallery.select"
 msgstr "Wybierz"
 
 msgid "templates.gallery.svc_suffix"
-msgstr "svc"
+msgstr "usł."
 
 msgid "templates.import.admin_only"
 msgstr "Importowanie szablonów jest ograniczone do administratorów"
@@ -12342,7 +12360,7 @@ msgid "templates.subtitle"
 msgstr "Ponowne użycie szablonów konfiguracji dla swoich usług — grupowanie ustawień, kroków i niestandardowych konfiguracji, a następnie twórz, kopiuj lub usuwaj je."
 
 msgid "templates.tab_installed"
-msgstr "Installed"
+msgstr "Zainstalowane"
 
 msgid "templates.tag.config"
 msgstr "Konfiguracja niestandardowa: %(name)s"
@@ -12357,10 +12375,10 @@ msgid "templates.title"
 msgstr "Szablony usług"
 
 msgid "templates.type.custom"
-msgstr "Custom"
+msgstr "Niestandardowy"
 
 msgid "templates.type.plugin"
-msgstr "Plugin"
+msgstr "Wtyczka"
 
 msgid "theme.dark"
 msgstr "Ciemny"
@@ -12369,13 +12387,13 @@ msgid "theme.light"
 msgstr "Jasny"
 
 msgid "theme.system"
-msgstr "System"
+msgstr "Systemowy"
 
 msgid "threatmap.attacks_24h"
 msgstr "Zablokowane, ostatnie 24 godziny"
 
 msgid "threatmap.attacks_blocked"
-msgstr "Attacks blocked"
+msgstr "Zablokowane ataki"
 
 msgid "threatmap.attacks_today"
 msgstr "Ataki dzisiaj"
@@ -12414,7 +12432,7 @@ msgid "threatmap.empty_help"
 msgstr "Albo w ciągu ostatnich 24 godzin nie zablokowano żadnego żądania, albo raporty nie zostały jeszcze pobrane."
 
 msgid "threatmap.empty_list"
-msgstr "Nothing blocked in the last 24 hours"
+msgstr "Nic nie zablokowano w ciągu ostatnich 24 godzin"
 
 msgid "threatmap.empty_title"
 msgstr "Nic nie zablokowano w tym oknie"
@@ -12435,16 +12453,16 @@ msgid "threatmap.fullscreen"
 msgstr "Pełny ekran"
 
 msgid "threatmap.last_24h"
-msgstr "Last 24 hours"
+msgstr "Ostatnie 24 godziny"
 
 msgid "threatmap.live"
-msgstr "Live"
+msgstr "Na żywo"
 
 msgid "threatmap.live_paused"
-msgstr "Live feed paused"
+msgstr "Kanał na żywo wstrzymany"
 
 msgid "threatmap.live_resumed"
-msgstr "Live feed resumed"
+msgstr "Kanał na żywo wznowiony"
 
 msgid "threatmap.map_sub"
 msgstr "Łuki pokazują kraj pochodzenia, a nie dokładną lokalizację"
@@ -12462,16 +12480,16 @@ msgid "threatmap.open_live"
 msgstr "Widok na żywo"
 
 msgid "threatmap.pause_live"
-msgstr "Pause live"
+msgstr "Wstrzymaj na żywo"
 
 msgid "threatmap.paused"
-msgstr "Paused"
+msgstr "Wstrzymano"
 
 msgid "threatmap.reason_caption"
-msgstr "%(share)s of blocked requests"
+msgstr "%(share)s zablokowanych żądań"
 
 msgid "threatmap.resume_live"
-msgstr "Resume live"
+msgstr "Wznów na żywo"
 
 msgid "threatmap.rolling_window"
 msgstr "Ruchome okno, odświeżane co około 30 s"
@@ -12489,7 +12507,7 @@ msgid "threatmap.subtitle"
 msgstr "Skąd pochodził ruch zablokowany przez Twoje instancje w ciągu ostatnich 24 godzin."
 
 msgid "threatmap.target_caption"
-msgstr "%(count)s attacks blocked"
+msgstr "Zablokowane ataki: %(count)s"
 
 msgid "threatmap.ticker_caption"
 msgstr "Ostatnio zablokowane żądania"
@@ -12498,7 +12516,7 @@ msgid "threatmap.ticker_title"
 msgstr "Zdarzenia na żywo"
 
 msgid "threatmap.top_country"
-msgstr "Top: %(name)s"
+msgstr "Najwięcej: %(name)s"
 
 msgid "threatmap.top_origins"
 msgstr "Główne źródła"
@@ -12519,19 +12537,19 @@ msgid "threatmap.updated"
 msgstr "Zaktualizowano"
 
 msgid "threatmap.updated_just_now"
-msgstr "Updated just now"
+msgstr "Zaktualizowano przed chwilą"
 
 msgid "threatmap.updated_minutes"
-msgstr "Updated %(count)s min ago"
+msgstr "Zaktualizowano %(count)s min temu"
 
 msgid "threatmap.updated_seconds"
-msgstr "Updated %(count)s s ago"
+msgstr "Zaktualizowano %(count)s s temu"
 
 msgid "timings.all_phases"
 msgstr "Wszystkie fazy"
 
 msgid "timings.all_plugins"
-msgstr "All plugins"
+msgstr "Wszystkie wtyczki"
 
 msgid "timings.calls"
 msgstr "Wywołania"
@@ -12552,10 +12570,10 @@ msgid "timings.export_csv"
 msgstr "Eksportuj CSV"
 
 msgid "timings.filters"
-msgstr "Filters"
+msgstr "Filtry"
 
 msgid "timings.filters_reset"
-msgstr "Reset"
+msgstr "Resetuj"
 
 msgid "timings.flash.error_fetching_plugin_timings"
 msgstr "Błąd podczas pobierania czasów wtyczek: %(message)s"
@@ -12573,10 +12591,10 @@ msgid "timings.mean_request"
 msgstr "Średnie żądanie"
 
 msgid "timings.min_calls"
-msgstr "Minimum calls"
+msgstr "Minimalna liczba wywołań"
 
 msgid "timings.min_mean"
-msgstr "Minimum mean (µs)"
+msgstr "Minimalna średnia (µs)"
 
 msgid "timings.no_match"
 msgstr "Żaden pomiar czasu nie pasuje do tych filtrów"
@@ -12591,13 +12609,13 @@ msgid "timings.partial"
 msgstr "Niektóre instancje nie odpowiedziały. Poniższe dane obejmują te, które odpowiedziały."
 
 msgid "timings.per_request"
-msgstr "Per request"
+msgstr "Na żądanie"
 
 msgid "timings.per_request_help"
-msgstr "Average time the plugin adds to each request in this phase: its total time divided by the requests measured."
+msgstr "Średni czas, jaki wtyczka dodaje do każdego żądania w tej fazie: jej całkowity czas podzielony przez liczbę zmierzonych żądań."
 
 msgid "timings.per_request_us"
-msgstr "Microseconds per request"
+msgstr "Mikrosekundy na żądanie"
 
 msgid "timings.phase"
 msgstr "Faza"
@@ -12618,16 +12636,16 @@ msgid "timings.requests_measured"
 msgstr "Zmierzone żądania"
 
 msgid "timings.runs"
-msgstr "Runs"
+msgstr "Uruchomienia"
 
 msgid "timings.runs_all"
-msgstr "All"
+msgstr "Wszystkie"
 
 msgid "timings.runs_other"
-msgstr "Startup, timer or API"
+msgstr "Start, timer lub API"
 
 msgid "timings.runs_request"
-msgstr "Once per request"
+msgstr "Raz na żądanie"
 
 msgid "timings.search_placeholder"
 msgstr "Szukaj wtyczki lub fazy…"
@@ -12639,10 +12657,10 @@ msgid "timings.share_help"
 msgstr "Udział to łączny czas wtyczki względem całkowitego czasu żądania. Fazy, które nie działają raz na żądanie — uruchomienie workera, timer działający w tle i wewnętrzne API — nie mają udziału i pokazują kreskę."
 
 msgid "timings.slowest"
-msgstr "Slowest plugins"
+msgstr "Najwolniejsze wtyczki"
 
 msgid "timings.slowest_sub"
-msgstr "Mean time added to one request"
+msgstr "Średni czas dodawany do jednego żądania"
 
 msgid "timings.subtitle"
 msgstr "Czas działania każdej wtyczki w poszczególnych fazach żądania, odczytywany na żywo ze wszystkich instancji i scalany."
@@ -12777,7 +12795,7 @@ msgid "tooltip.button.delete_workflow"
 msgstr "Usuń %(name)s"
 
 msgid "tooltip.button.edit_ban"
-msgstr "Edit reason or expiration"
+msgstr "Edytuj powód lub wygaśnięcie"
 
 msgid "tooltip.button.edit_redirect"
 msgstr "Edytuj %(name)s"
@@ -13023,7 +13041,7 @@ msgid "tooltip.link.clone_template"
 msgstr "Sklonuj szablon %(template)s"
 
 msgid "tooltip.link.configure_service"
-msgstr "Configure service %(service)s"
+msgstr "Skonfiguruj usługę %(service)s"
 
 msgid "tooltip.link.download_file"
 msgstr "Pobierz %(filename)s"
@@ -13254,7 +13272,7 @@ msgid "tooltip.table.instances.hostname"
 msgstr "Nazwa hosta lub adres URL instancji"
 
 msgid "tooltip.table.instances.last_reload_error"
-msgstr "Last error the Instance gave when the scheduler asked it to reload"
+msgstr "Ostatni błąd zgłoszony przez instancję, gdy scheduler poprosił ją o przeładowanie"
 
 msgid "tooltip.table.instances.last_seen"
 msgstr "Data i godzina ostatniego widzenia instancji"
@@ -13398,7 +13416,7 @@ msgid "tooltip.table.services.actions"
 msgstr "Dostępne działania dla tej usługi"
 
 msgid "tooltip.table.services.certificate"
-msgstr "The certificate attached to this service"
+msgstr "Certyfikat dołączony do tej usługi"
 
 msgid "tooltip.table.services.created"
 msgstr "Data i godzina utworzenia Usługi"
@@ -13422,7 +13440,7 @@ msgid "tooltip.table.services.select_all"
 msgstr "Wybierz wszystkie usługi"
 
 msgid "tooltip.table.services.status"
-msgstr "Status of the Service (Online or Draft)"
+msgstr "Stan usługi (Online lub Szkic)"
 
 msgid "tooltip.table.services.template"
 msgstr "Szablon używany przez Usługę"
@@ -13431,7 +13449,7 @@ msgid "tooltip.table.services.type"
 msgstr "Typ usługi (Online/Szkic)"
 
 msgid "tooltip.table.services.upstream"
-msgstr "The upstream pool attached to this service"
+msgstr "Pula upstream dołączona do tej usługi"
 
 msgid "tooltip.table.templates.actions"
 msgstr "Dostępne działania dla tego szablonu"
@@ -13533,7 +13551,7 @@ msgid "totp.cant_access"
 msgstr "Nie możesz uzyskać dostępu do swojego kodu uwierzytelniania?"
 
 msgid "totp.code_aria"
-msgstr "6-digit authentication code"
+msgstr "6-cyfrowy kod uwierzytelniający"
 
 msgid "totp.flash.database_read_only_recovery_code_used"
 msgstr "Baza danych jest w trybie tylko do odczytu, użyty kod odzyskiwania pozostaje ważny."
@@ -13566,7 +13584,7 @@ msgid "totp.subtitle_security_key"
 msgstr "Potwierdź swoją tożsamość kluczem bezpieczeństwa."
 
 msgid "totp.success.security_key"
-msgstr "Security key verified"
+msgstr "Klucz bezpieczeństwa zweryfikowany"
 
 msgid "totp.title"
 msgstr "Dwustopniowa"
@@ -13588,9 +13606,6 @@ msgstr "Dołącz"
 
 msgid "upstreams.attach_copy"
 msgstr "Dołącz %(name)s (%(servers)s) do jednej lub więcej usług."
-
-msgid "upstreams.backend_ssl"
-msgstr "Skonfiguruj TLS dla serwerów (https:// / grpcs://)"
 
 msgid "upstreams.balancing.ip_hash"
 msgstr "IP - hash — ten sam klient, ten sam backend"
@@ -13678,7 +13693,7 @@ msgid "upstreams.flash.name_required"
 msgstr "Nazwa upstreamu jest wymagana"
 
 msgid "upstreams.flash.port_must_be_valid"
-msgstr "The port of %(host)s must be a whole number from 1 to 65535"
+msgstr "Port hosta %(host)s musi być liczbą całkowitą od 1 do 65535"
 
 msgid "upstreams.flash.protocol_must_be_one_of"
 msgstr "Protokół musi być jednym z %(value)s"
@@ -13814,10 +13829,10 @@ msgid "upstreams.search"
 msgstr "Wyszukaj nazwę, opis lub serwer..."
 
 msgid "upstreams.server_address"
-msgstr "Server address"
+msgstr "Adres serwera"
 
 msgid "upstreams.server_address_help"
-msgstr "Enter a hostname or an IP address, without scheme or port, for example 10.0.4.17, app.internal or [2001:db8::1]. The port goes in the next field."
+msgstr "Podaj nazwę hosta lub adres IP, bez schematu i portu, na przykład 10.0.4.17, app.internal lub [2001:db8::1]. Port wpisz w następnym polu."
 
 msgid "upstreams.server_fail_timeout"
 msgstr "Czas wyczerpania"
@@ -13873,19 +13888,19 @@ msgid "upstreams.tls_no"
 msgstr "Bez szyfrowania"
 
 msgid "upstreams.tls_state.grpc"
-msgstr "Plain gRPC: traffic to the servers is not encrypted. Pick gRPCs to encrypt it."
+msgstr "Zwykły gRPC: ruch do serwerów nie jest szyfrowany. Wybierz gRPCs, aby go zaszyfrować."
 
 msgid "upstreams.tls_state.grpcs"
-msgstr "gRPCs: traffic to the servers is encrypted."
+msgstr "gRPCs: ruch do serwerów jest szyfrowany."
 
 msgid "upstreams.tls_state.http"
-msgstr "Plain HTTP: traffic to the servers is not encrypted. Pick HTTPS to encrypt it."
+msgstr "Zwykły HTTP: ruch do serwerów nie jest szyfrowany. Wybierz HTTPS, aby go zaszyfrować."
 
 msgid "upstreams.tls_state.https"
-msgstr "HTTPS: traffic to the servers is encrypted."
+msgstr "HTTPS: ruch do serwerów jest szyfrowany."
 
 msgid "upstreams.tls_state.stream"
-msgstr "Stream: the pool relays raw TCP/UDP connections, so there is no TLS choice here."
+msgstr "Stream: pula przekazuje surowe połączenia TCP/UDP, więc nie ma tu wyboru TLS."
 
 msgid "upstreams.tls_yes"
 msgstr "TLS"
@@ -13915,7 +13930,7 @@ msgid "validation.dns_challenge_field_required"
 msgstr "To pole jest wymagane podczas korzystania z wyzwania DNS."
 
 msgid "validation.email_invalid"
-msgstr "Enter a valid email address."
+msgstr "Podaj prawidłowy adres e-mail."
 
 msgid "validation.invalid_date"
 msgstr "Nieprawidłowa data"
@@ -13948,7 +13963,7 @@ msgid "validation.server_name_check_failed"
 msgstr "Sprawdzanie nazwy serwera nie powiodło się"
 
 msgid "validation.server_name_check_unavailable"
-msgstr "The server name could not be checked from here."
+msgstr "Nie można stąd sprawdzić nazwy serwera."
 
 msgid "validation.server_name_choose_different"
 msgstr "Wybierz inną nazwę serwera."
@@ -13957,10 +13972,10 @@ msgid "validation.server_name_invalid"
 msgstr "Nieprawidłowa nazwa serwera."
 
 msgid "validation.server_name_named_not_unique"
-msgstr "Server name \"%(name)s\" is not unique."
+msgstr "Nazwa serwera \"%(name)s\" nie jest unikalna."
 
 msgid "validation.server_name_not_checked"
-msgstr "Server name not checked"
+msgstr "Nazwa serwera nie została sprawdzona"
 
 msgid "validation.server_name_not_unique"
 msgstr "Nazwa serwera nie jest unikalna."
@@ -13978,10 +13993,10 @@ msgid "validation.zerossl_email_or_api_key_required"
 msgstr "ZeroSSL wymaga adresu e-mail lub klucza API ZeroSSL."
 
 msgid "web_cache.all_states"
-msgstr "All states"
+msgstr "Wszystkie stany"
 
 msgid "web_cache.all_types"
-msgstr "All types"
+msgstr "Wszystkie typy"
 
 msgid "web_cache.available"
 msgstr "Dostępne"
@@ -14056,16 +14071,16 @@ msgid "web_cache.instance"
 msgstr "Instancja"
 
 msgid "web_cache.instances"
-msgstr "Instances"
+msgstr "Instancje"
 
 msgid "web_cache.instances_none"
-msgstr "No instance matches the search or the filter."
+msgstr "Żadna instancja nie pasuje do wyszukiwania lub filtra."
 
 msgid "web_cache.instances_search"
-msgstr "Search instance, host or path"
+msgstr "Szukaj instancji, hosta lub ścieżki"
 
 msgid "web_cache.instances_sub"
-msgstr "%(reporting)s of %(total)s reporting"
+msgstr "Raportuje %(reporting)s z %(total)s"
 
 msgid "web_cache.invalidate"
 msgstr "Unieważnij"
@@ -14164,7 +14179,7 @@ msgid "web_cache.subtitle"
 msgstr "Status pamięci podręcznej reverse-proxy, agregowane metryki trafień i natychmiastowe kontrole czyszczenia."
 
 msgid "web_cache.type"
-msgstr "Type"
+msgstr "Typ"
 
 msgid "whatsnew.missing_action"
 msgstr "Otwórz dziennik zmian na GitHubie"
@@ -14263,7 +14278,7 @@ msgid "workflows.aria.crowdsecField"
 msgstr "Fakt CrowdSec"
 
 msgid "workflows.aria.deleteRule"
-msgstr "Delete rule %(n)s"
+msgstr "Usuń regułę %(n)s"
 
 msgid "workflows.aria.denyStatus"
 msgstr "Kod odmowy"
@@ -14709,20 +14724,17 @@ msgstr "Jeszcze nie zweryfikowano"
 msgid "workflows.order_help"
 msgstr "Reguły są oceniane w kolejności i pierwsza, która pasuje, wygrywa. Reguła z progiem nie pasuje, dopóki próg nie zostanie przekroczony, więc niższa reguła może przechwycić ruch poniżej niej."
 
-msgid "workflows.panel.emptyBody"
-msgstr "Click a rule card on the left; its conditions and action open here."
-
 msgid "workflows.panel.emptyHint"
-msgstr "Click a rule card; its conditions and action open here."
+msgstr "Kliknij kartę reguły; jej warunki i akcja otworzą się tutaj."
 
 msgid "workflows.panel.emptyTitle"
-msgstr "Select a rule to edit it"
+msgstr "Wybierz regułę, aby ją edytować"
 
 msgid "workflows.port.active_rules"
 msgstr "Aktywne: %(count)s"
 
 msgid "workflows.port.attach_open"
-msgstr "Not attached: attach %(name)s to services"
+msgstr "Nie przypisano: przypisz %(name)s do usług"
 
 msgid "workflows.port.attachment"
 msgstr "Dołączenie"
@@ -14778,9 +14790,9 @@ msgstr "Zaznacz przepływy pracy"
 #. plural pair; 3 form(s) for pl, singular in slot 0
 msgid "workflows.port.service_chip"
 msgid_plural "workflows.port.service_chip_plural"
-msgstr[0] "%(count)s service"
-msgstr[1] "%(count)s services"
-msgstr[2] "%(count)s services"
+msgstr[0] "%(count)s usługa"
+msgstr[1] "Usługi: %(count)s"
+msgstr[2] "Usługi: %(count)s"
 
 msgid "workflows.port.services_count"
 msgstr "Usługi: %(count)s"
@@ -15245,16 +15257,16 @@ msgid "workflows.toolbar.filters"
 msgstr "Filtry"
 
 msgid "workflows.toolbar.first_rule"
-msgstr "Go to the first rule"
+msgstr "Przejdź do pierwszej reguły"
 
 msgid "workflows.toolbar.full_height"
 msgstr "Pełna wysokość"
 
 msgid "workflows.toolbar.jump"
-msgstr "Jump in the rule list"
+msgstr "Przejdź na liście reguł"
 
 msgid "workflows.toolbar.last_rule"
-msgstr "Go to the last rule"
+msgstr "Przejdź do ostatniej reguły"
 
 msgid "workflows.toolbar.limit_height"
 msgstr "Ogranicz wysokość"

@@ -365,43 +365,43 @@ msgid "bans.crowdsec.warning.unavailable"
 msgstr "Kullanılamıyor, sonuç kısmi olacak: %(list)s"
 
 msgid "bans.edit.current"
-msgstr "Currently:"
+msgstr "Şu an:"
 
 msgid "bans.edit.expiration"
-msgstr "Expiration"
+msgstr "Sona erme"
 
 msgid "bans.edit.keep_current"
-msgstr "Keep current"
+msgstr "Mevcut olanı koru"
 
 msgid "bans.edit.lead_prefix"
-msgstr "Ban on"
+msgstr "Yasaklama:"
 
 msgid "bans.edit.lead_suffix"
-msgstr "Changes apply on every instance."
+msgstr "Değişiklikler her örnekte uygulanır."
 
 msgid "bans.edit.reason_help"
-msgstr "Shown in the Bans table and in reports."
+msgstr "Yasaklamalar tablosunda ve raporlarda gösterilir."
 
 msgid "bans.edit.submit"
-msgstr "Save"
+msgstr "Kaydet"
 
 msgid "bans.edit.title"
-msgstr "Edit ban"
+msgstr "Yasaklamayı düzenle"
 
 msgid "bans.empty.countries_text"
-msgstr "Bans whose IP has a known location are counted by country."
+msgstr "IP adresinin konumu bilinen yasaklamalar ülkeye göre sayılır."
 
 msgid "bans.empty.reasons_text"
-msgstr "Each ban is counted under the rule or plugin that triggered it."
+msgstr "Her yasaklama, onu tetikleyen kural veya eklenti altında sayılır."
 
 msgid "bans.empty.title"
-msgstr "No active bans"
+msgstr "Etkin yasaklama yok"
 
 msgid "bans.flash.ban_failed"
 msgstr "%(ip)s yasaklanamadı: %(error)s"
 
 msgid "bans.flash.ban_not_found"
-msgstr "No active ban found for %(ip)s."
+msgstr "%(ip)s için etkin yasaklama bulunamadı."
 
 msgid "bans.flash.ban_success"
 msgstr "%(ip)s başarıyla yasaklandı."
@@ -410,7 +410,7 @@ msgid "bans.flash.custom_end_date_in_past"
 msgstr "%(ip)s için özel yasaklama bitiş tarihi gelecekte olmalıdır"
 
 msgid "bans.flash.edit_lease_refused"
-msgstr "%(ip)s is a CrowdSec lease and cannot be edited."
+msgstr "%(ip)s bir CrowdSec kaydıdır (lease) ve düzenlenemez."
 
 msgid "bans.flash.invalid_ban_selection_mode"
 msgstr "Geçersiz yasaklama seçim modu."
@@ -523,68 +523,65 @@ msgstr "Otomatik yenileme açık, her 10 saniyede bir."
 msgid "bans.live.updated"
 msgstr "Yasaklamalar güncellendi: %(added)s yeni, %(removed)s süresi dolmuş."
 
-msgid "bans.page.clear_all"
-msgstr "Tümünü temizle"
-
 msgid "bans.page.import"
 msgstr "İçe aktar"
 
 msgid "bans.page.unban_all"
-msgstr "Unban all"
+msgstr "Tümünün yasağını kaldır"
 
 msgid "bans.permanent_warning"
-msgstr "Permanent ban: it never expires and must be removed by hand."
+msgstr "Kalıcı yasaklama: asla sona ermez ve elle kaldırılmalıdır."
 
 msgid "bans.scope_menu.all"
-msgstr "All scopes"
+msgstr "Tüm kapsamlar"
 
 msgid "bans.scope_menu.aria"
-msgstr "Scope: %(hint)s"
+msgstr "Kapsam: %(hint)s"
 
 msgid "bans.scope_menu.global"
-msgstr "Global"
+msgstr "Genel"
 
 msgid "bans.scope_menu.hint_all"
-msgstr "all bans"
+msgstr "tüm yasaklamalar"
 
 msgid "bans.scope_menu.hint_global"
-msgstr "global bans only"
+msgstr "yalnızca genel yasaklamalar"
 
 msgid "bans.scope_menu.hint_services"
-msgstr "service bans only"
+msgstr "yalnızca servis yasaklamaları"
 
 msgid "bans.scope_menu.services"
-msgstr "Services"
+msgstr "Servisler"
 
 msgid "bans.scope_menu.showing"
-msgstr "Showing %(hint)s."
+msgstr "Gösterilen: %(hint)s."
 
 msgid "bans.stats.card.by_country"
-msgstr "Bans by country"
+msgstr "Ülkeye göre yasaklamalar"
 
 msgid "bans.stats.card.by_country_subtitle"
-msgstr "Origin of active bans"
+msgstr "Etkin yasaklamaların kaynağı"
 
 msgid "bans.stats.card.by_reason"
 msgstr "Nedene göre yasaklar"
 
 msgid "bans.stats.card.by_reason_subtitle"
-msgstr "Share of active bans"
+msgstr "Etkin yasaklamaların payı"
 
 msgid "bans.stats.card.time_left"
-msgstr "Time left"
+msgstr "Kalan süre"
 
 msgid "bans.stats.card.time_left_subtitle"
-msgstr "Active bans by remaining duration"
+msgstr "Kalan süreye göre etkin yasaklamalar"
 
 msgid "bans.stats.center.active"
-msgstr "active bans"
+msgstr "etkin yasaklama"
 
 msgid "bans.stats.center.countries"
-msgstr "countries"
+msgstr "ülke"
 
 msgid "bans.stats.head.bans"
-msgstr "Bans"
+msgstr "Yasaklamalar"
 
 msgid "bans.stats.reasons.head_reason"
 msgstr "Neden"
@@ -602,7 +599,7 @@ msgid "bans.stats.tile.countries"
 msgstr "Ülkeler"
 
 msgid "bans.stats.tile.countries_caption"
-msgstr "Top: %(list)s"
+msgstr "En çok: %(list)s"
 
 msgid "bans.stats.tile.expiring"
 msgstr "≤ 1 saatte sona eren"
@@ -611,73 +608,73 @@ msgid "bans.stats.tile.expiring_caption"
 msgstr "Otomatik dönüşümlü"
 
 msgid "bans.stats.tile.global"
-msgstr "Global scope"
+msgstr "Genel kapsam"
 
 msgid "bans.stats.tile.global_caption"
-msgstr "%(count)s on one service"
+msgstr "Tek bir servis için %(count)s"
 
 msgid "bans.stats.tile.manual"
-msgstr "Manual"
+msgstr "Elle"
 
 msgid "bans.stats.tile.manual_caption"
-msgstr "Added by an admin"
+msgstr "Yönetici tarafından eklendi"
 
 msgid "bans.stats.tile.permanent"
 msgstr "Kalıcı yasaklar"
 
 msgid "bans.stats.tile.permanent_caption"
-msgstr "Never expire on their own"
+msgstr "Kendiliğinden sona ermez"
 
 msgid "bans.stats.tile.single_ips"
-msgstr "Single IPs"
+msgstr "Tekil IP'ler"
 
 msgid "bans.stats.tile.single_ips_caption"
 msgstr "IPv4 %(v4)s · IPv6 %(v6)s"
 
 msgid "bans.stats.tile.top_reason"
-msgstr "Top reason"
+msgstr "En sık neden"
 
 msgid "bans.stats.tile.top_reason_caption"
-msgstr "%(reason)s · %(count)s of %(total)s"
+msgstr "%(reason)s · %(total)s içinde %(count)s"
 
 msgid "bans.stats.time_left.gt_7d"
-msgstr "> 7 d"
+msgstr "> 7 g"
 
 msgid "bans.stats.time_left.le_1h"
-msgstr "≤ 1 h"
+msgstr "≤ 1 sa"
 
 msgid "bans.stats.time_left.le_24h"
-msgstr "1 – 24 h"
+msgstr "1 – 24 sa"
 
 msgid "bans.stats.time_left.le_7d"
-msgstr "1 – 7 d"
+msgstr "1 – 7 g"
 
 msgid "bans.stats.time_left.permanent"
-msgstr "Permanent"
+msgstr "Kalıcı"
 
 msgid "bans.stats.time_left.soon"
-msgstr "lift within 1 h"
+msgstr "1 saat içinde kalkacak"
 
 msgid "bans.subtitle"
 msgstr "BunkerWeb örneklerinizdeki engellenmiş IP adresleri — engelleme sürelerini ekleyin, kaldırın veya ayarlayın."
 
 msgid "bans.tab.active"
-msgstr "Active bans"
+msgstr "Etkin yasaklamalar"
 
 msgid "bans.tab.trends"
-msgstr "Trends"
+msgstr "Eğilimler"
 
 msgid "bans.unban_all.confirm"
-msgstr "Unban all"
+msgstr "Tümünün yasağını kaldır"
 
 msgid "bans.unban_all.message"
-msgstr "This removes every ban, on every service and instance. A CrowdSec ban is unbanned from its own row."
+msgstr "Bu işlem, tüm servislerdeki ve örneklerdeki her yasağı kaldırır. Bir CrowdSec yasağı kendi satırından kaldırılır."
 
 msgid "bans.unban_all.phrase"
-msgstr "unban all"
+msgstr "tümünün yasağını kaldır"
 
 msgid "bans.unban_all.title"
-msgstr "Unban all clients"
+msgstr "Tüm istemcilerin yasağını kaldır"
 
 msgid "breadcrumb.about"
 msgstr "Hakkında"
@@ -851,10 +848,7 @@ msgid "button.copy_visible"
 msgstr "Görüneni Kopyala"
 
 msgid "button.create"
-msgstr "Create"
-
-msgid "button.create_and_customize"
-msgstr "Create and customize"
+msgstr "Oluştur"
 
 msgid "button.create_config"
 msgstr "Özel Yapılandırma Oluştur"
@@ -965,7 +959,7 @@ msgid "button.need_help"
 msgstr "Yardıma mı ihtiyacınız var?"
 
 msgid "button.new_service"
-msgstr "New service"
+msgstr "Yeni servis"
 
 msgid "button.news"
 msgstr "Haberler"
@@ -1073,7 +1067,7 @@ msgid "button.sign_in_with_passkey"
 msgstr "Parola anahtarıyla giriş yap"
 
 msgid "button.signing_in"
-msgstr "Signing in…"
+msgstr "Giriş yapılıyor…"
 
 msgid "button.stop"
 msgstr "Durdur"
@@ -1091,7 +1085,7 @@ msgid "button.unban_all_filtered"
 msgstr "Eşleşen tüm yasakları kaldır"
 
 msgid "button.undo"
-msgstr "Undo"
+msgstr "Geri al"
 
 msgid "button.update_duration"
 msgstr "Yasaklama Süresini Güncelle"
@@ -1103,7 +1097,7 @@ msgid "button.update_key"
 msgstr "Anahtarı Güncelle"
 
 msgid "button.update_password"
-msgstr "Update password"
+msgstr "Parolayı güncelle"
 
 msgid "button.upload_photo"
 msgstr "Yeni Fotoğraf Yükle"
@@ -1118,7 +1112,7 @@ msgid "button.verify"
 msgstr "Doğrula"
 
 msgid "button.verifying"
-msgstr "Verifying…"
+msgstr "Doğrulanıyor…"
 
 msgid "button.view"
 msgstr "Görüntüle"
@@ -1136,25 +1130,25 @@ msgid "button.wrap"
 msgstr "Kaydır"
 
 msgid "cache.age.fresh"
-msgstr "fresh (< 24 h)"
+msgstr "güncel (< 24 sa)"
 
 msgid "cache.age.gt_7d"
-msgstr "> 7 d"
+msgstr "> 7 g"
 
 msgid "cache.age.lt_1h"
-msgstr "< 1 h"
+msgstr "< 1 sa"
 
 msgid "cache.age.lt_24h"
-msgstr "1 – 24 h"
+msgstr "1 – 24 sa"
 
 msgid "cache.age.lt_7d"
-msgstr "1 – 7 d"
+msgstr "1 – 7 g"
 
 msgid "cache.card.age"
-msgstr "File age"
+msgstr "Dosya yaşı"
 
 msgid "cache.card.age_sub"
-msgstr "Time since last refresh"
+msgstr "Son yenilemeden bu yana geçen süre"
 
 msgid "cache.flash.api_unavailable"
 msgstr "API kullanılamıyor: %(message)s"
@@ -1196,7 +1190,7 @@ msgid "cache.kpi_per_service"
 msgstr "Hizmet başına"
 
 msgid "cache.scope_global_tip"
-msgstr "Cached for every service, not tied to a single server."
+msgstr "Her servis için önbelleğe alınır, tek bir sunucuya bağlı değildir."
 
 msgid "cache.subtitle"
 msgstr "Planlı işler tarafından oluşturulan önbellek dosyaları (blok listeleri, GeoIP veritabanları ve daha fazlası) — hizmet ve eklenti başına inceleyin, indirin veya silin."
@@ -1208,19 +1202,19 @@ msgid "certificates.acme_help"
 msgstr "Mevcut ayarlarınız zaten Let's Encrypt'i etkinleştiriyor ve yapılandırıyor olan hizmetleri seçin. Bu işlem yalnızca bu yapılandırmayı planlar; sertifika ayrıntıları ve meydan okuma kimlik bilgileri burada girilmez."
 
 msgid "certificates.acme_pro_note"
-msgstr "Scheduling ACME issuance from the inventory is available with BunkerWeb PRO. This form is a preview and cannot be submitted."
+msgstr "Envanterden ACME sertifika verme zamanlaması BunkerWeb PRO ile kullanılabilir. Bu form bir önizlemedir ve gönderilemez."
 
 msgid "certificates.action.assign"
-msgstr "Assign to a service"
+msgstr "Bir servise ata"
 
 msgid "certificates.action.download"
-msgstr "Download public chain"
+msgstr "Genel zinciri indir"
 
 msgid "certificates.action.more"
-msgstr "More actions for %(name)s"
+msgstr "%(name)s için diğer işlemler"
 
 msgid "certificates.action.renew"
-msgstr "Renew certificate"
+msgstr "Sertifikayı yenile"
 
 msgid "certificates.active"
 msgstr "Aktif sertifikalar"
@@ -1454,25 +1448,25 @@ msgid "certificates.flash.validity_whole_number"
 msgstr "Geçerlilik süresi tam gün sayısı olmalıdır"
 
 msgid "certificates.horizon.d14"
-msgstr "≤ 14 days"
+msgstr "≤ 14 gün"
 
 msgid "certificates.horizon.d30"
-msgstr "15 – 30 days"
+msgstr "15 – 30 gün"
 
 msgid "certificates.horizon.d60"
-msgstr "31 – 60 days"
+msgstr "31 – 60 gün"
 
 msgid "certificates.horizon.due"
-msgstr "Expired or due within 30 days"
+msgstr "Süresi dolmuş veya 30 gün içinde dolacak"
 
 msgid "certificates.horizon.later"
-msgstr "> 60 days"
+msgstr "> 60 gün"
 
 msgid "certificates.horizon.subtitle"
-msgstr "Certificates by time left"
+msgstr "Kalan süreye göre sertifikalar"
 
 msgid "certificates.horizon.title"
-msgstr "Expiry horizon"
+msgstr "Sona erme ufku"
 
 msgid "certificates.issuer"
 msgstr "Düzenleyen"
@@ -1490,10 +1484,10 @@ msgid "certificates.key_limit"
 msgstr "Maksimum 1 MiB; dinlenme halindeyken şifrelenmiş ve indirilemez"
 
 msgid "certificates.key_types.subtitle"
-msgstr "Algorithm and size"
+msgstr "Algoritma ve boyut"
 
 msgid "certificates.key_types.title"
-msgstr "Key types"
+msgstr "Anahtar türleri"
 
 msgid "certificates.last_error"
 msgstr "Son hata"
@@ -1505,7 +1499,7 @@ msgid "certificates.managed"
 msgstr "Yönetilen sertifikalar"
 
 msgid "certificates.new_certificate"
-msgstr "New certificate"
+msgstr "Yeni sertifika"
 
 msgid "certificates.new_selfsigned"
 msgstr "Yeni kend imzalanmış sertifika"
@@ -1544,7 +1538,7 @@ msgid "certificates.pem_private_key"
 msgstr "PEM özel anahtar"
 
 msgid "certificates.plugin_label"
-msgstr "Plugin"
+msgstr "Eklenti"
 
 msgid "certificates.primary"
 msgstr "Ana atama"
@@ -1601,13 +1595,13 @@ msgid "certificates.source.selfsigned"
 msgstr "Kendinden imzalı"
 
 msgid "certificates.source_help.customcert"
-msgstr "Uploaded by you and renewed by hand."
+msgstr "Sizin yüklediğiniz, elle yenilenen sertifika."
 
 msgid "certificates.source_help.letsencrypt"
-msgstr "Issued and renewed automatically through ACME."
+msgstr "ACME üzerinden otomatik olarak verilir ve yenilenir."
 
 msgid "certificates.source_help.selfsigned"
-msgstr "Generated by BunkerWeb. Browsers do not trust it."
+msgstr "BunkerWeb tarafından oluşturulur. Tarayıcılar ona güvenmez."
 
 msgid "certificates.source_label"
 msgstr "Kaynak"
@@ -1664,70 +1658,70 @@ msgid "certificates.valid_to"
 msgstr "Şu tarihe kadar geçerli"
 
 msgid "charts.details"
-msgstr "Details"
+msgstr "Ayrıntılar"
 
 msgid "charts.legend.item"
-msgstr "Item"
+msgstr "Öğe"
 
 msgid "charts.legend.value"
-msgstr "Value"
+msgstr "Değer"
 
 msgid "charts.modal.count"
-msgstr "%(count)s items"
+msgstr "%(count)s öğe"
 
 msgid "charts.modal.no_match"
-msgstr "No matching rows"
+msgstr "Eşleşen satır yok"
 
 msgid "charts.modal.search"
-msgstr "Search…"
+msgstr "Ara…"
 
 msgid "charts.others"
-msgstr "others"
+msgstr "diğerleri"
 
 msgid "charts.pager.next"
-msgstr "Next page"
+msgstr "Sonraki sayfa"
 
 msgid "charts.pager.previous"
-msgstr "Previous page"
+msgstr "Önceki sayfa"
 
 msgid "charts.pager.range"
-msgstr "%(from)s–%(to)s of %(total)s"
+msgstr "%(from)s–%(to)s / %(total)s"
 
 msgid "charts.rank.rows_shown"
-msgstr "Rows shown"
+msgstr "Gösterilen satır"
 
 msgid "charts.rank.top_n"
-msgstr "Top %(n)s"
+msgstr "İlk %(n)s"
 
 msgid "charts.toolbar.export_csv"
-msgstr "Download CSV"
+msgstr "CSV indir"
 
 msgid "charts.toolbar.export_png"
-msgstr "Download PNG"
+msgstr "PNG indir"
 
 msgid "charts.toolbar.export_svg"
-msgstr "Download SVG"
+msgstr "SVG indir"
 
 msgid "charts.toolbar.menu"
-msgstr "Chart menu"
+msgstr "Grafik menüsü"
 
 msgid "compose.always_on"
 msgstr "Her zaman açık"
 
 msgid "compose.col.origin"
-msgstr "Origin"
+msgstr "Kaynak"
 
 msgid "compose.col.services"
-msgstr "Services"
+msgstr "Servisler"
 
 msgid "compose.col.settings"
-msgstr "Settings"
+msgstr "Ayarlar"
 
 msgid "compose.col.template"
-msgstr "Template"
+msgstr "Şablon"
 
 msgid "compose.col.value"
-msgstr "Value"
+msgstr "Değer"
 
 msgid "compose.count"
 msgstr "%(on)s etkin · %(total)s kullanılabilir · %(locked)s kilitli"
@@ -1739,7 +1733,7 @@ msgid "compose.filter.all"
 msgstr "Tümü"
 
 msgid "compose.filter.all_types"
-msgstr "All types"
+msgstr "Tüm türler"
 
 msgid "compose.filter.changed"
 msgstr "Değişti"
@@ -1780,68 +1774,89 @@ msgstr "Bir değer belirle…"
 msgid "compose.show_more"
 msgstr "%(count)s tane daha göster"
 
-msgid "compose.svc.active"
-msgstr "Active"
-
 msgid "compose.svc.active_tip"
-msgstr "%(count)s services run this plugin"
+msgstr "Bu eklentiyi çalıştıran servis sayısı: %(count)s"
 
 msgid "compose.svc.global_only"
-msgstr "Global only"
+msgstr "Yalnızca genel"
 
 msgid "compose.svc.global_only_tip"
-msgstr "This plugin has settings in Global settings only, so no service can override it."
+msgstr "Bu eklentinin ayarları yalnızca Genel ayarlar içindedir, bu yüzden hiçbir servis onu geçersiz kılamaz."
 
 msgid "compose.svc.inherit"
-msgstr "Inherit"
+msgstr "Devralan"
 
 msgid "compose.svc.inherit_tip"
-msgstr "%(count)s services use every global value for this plugin"
-
-msgid "compose.svc.overridden"
-msgstr "Overridden"
+msgstr "Bu eklentinin tüm genel değerlerini kullanan servis sayısı: %(count)s"
 
 msgid "compose.svc.overridden_tip"
-msgstr "%(count)s services saved their own values for this plugin"
+msgstr "Bu eklenti için kendi değerlerini kaydeden servis sayısı: %(count)s"
 
 msgid "compose.template.none"
-msgstr "No template"
+msgstr "Şablon yok"
 
 msgid "compose.template.tip"
-msgstr "Values set by the %(name)s template"
+msgstr "%(name)s şablonunun belirlediği değerler"
 
 msgid "compose.template.tip_many"
-msgstr "Values set by %(names)s; %(name)s is applied last"
+msgstr "%(names)s tarafından belirlenen değerler; %(name)s en son uygulanır"
 
 msgid "compose.tile.disabled_cap"
-msgstr "Not running for this service"
+msgstr "Bu servis için çalışmıyor"
 
 msgid "compose.tile.disabled_cap_global"
-msgstr "Can still be on per service"
+msgstr "Servis bazında yine de açılabilir"
 
 msgid "compose.tile.disabled_global"
-msgstr "Disabled globally"
+msgstr "Genel olarak kapalı"
 
 msgid "compose.tile.enabled_cap"
-msgstr "Including always-on plugins"
+msgstr "Her zaman açık eklentiler dahil"
 
 msgid "compose.tile.enabled_global"
-msgstr "Enabled globally"
+msgstr "Genel olarak açık"
 
 msgid "compose.tile.overridden"
-msgstr "Overridden"
+msgstr "Geçersiz kılındı"
 
 msgid "compose.tile.overridden_cap"
-msgstr "Not at the plugin default"
+msgstr "Eklentinin varsayılanında değil"
 
 msgid "compose.tile.plugins_cap"
-msgstr "With a setting that applies here"
+msgstr "Burada geçerli bir ayarı olan"
 
 msgid "compose.tile.services_cap"
-msgstr "Configured on this instance"
+msgstr "Bu örnekte yapılandırılmış"
 
 msgid "compose.unavailable"
 msgstr "Eklenti listesi yüklenemedi, bu nedenle bu sayfa güvenli bir şekilde düzenlenemez. API yanıtını bekleyin."
+
+msgid "config_check.flash.greylist_without_entries"
+msgstr "USE_GREYLIST etkinleştirilmedi: girdisi olmayan bir gri liste, sizinkiler dahil tüm istekleri reddeder. En az bir GREYLIST_IP, GREYLIST_RDNS, GREYLIST_ASN, GREYLIST_USER_AGENT veya GREYLIST_URI değeri (ya da indirilecek bir *_URLS kaynağı) ekleyip kaydedin, ardından gri listeyi etkinleştirin."
+
+msgid "config_check.flash.invalid_regex"
+msgstr "%(setting)s ayarı için geçersiz düzenli ifade: %(regex)s. Düzenli ifade denetimi yok sayılıyor: %(error)s"
+
+msgid "config_check.flash.server_name_empty"
+msgstr "Bir hizmetin sunucu adı boş olamaz."
+
+msgid "config_check.flash.template_layer_position"
+msgstr "%(position)s. konumda “%(layer)s”"
+
+msgid "config_check.flash.template_unknown"
+msgstr "%(key)s değişkeni bilinmeyen şablonları belirtiyor: %(templates)s, değişiklik yok sayılıyor."
+
+msgid "config_check.flash.value_has_newline"
+msgstr "%(key)s değeri bir satır sonu içeriyor."
+
+msgid "config_check.flash.variable_managed_by"
+msgstr "%(key)s değişkeni %(method)s yöntemi tarafından yönetildiği için düzenlenemez, yok sayılıyor."
+
+msgid "config_check.flash.variable_not_editable_ignored"
+msgstr "%(key)s değişkeni düzenlenemez, yok sayılıyor."
+
+msgid "config_check.flash.variable_not_valid"
+msgstr "%(key)s değişkeni geçerli değil."
 
 msgid "configs.console.all_scopes"
 msgstr "Tüm kapsamlar"
@@ -1937,13 +1952,13 @@ msgid "configs.console.view"
 msgstr "Yapılandırmayı görüntüle"
 
 msgid "configs.empty.import"
-msgstr "Import"
+msgstr "İçe aktar"
 
 msgid "configs.empty.text"
-msgstr "Custom configs add NGINX or ModSecurity snippets to every service or to one of them."
+msgstr "Özel yapılandırmalar, tüm servislere veya yalnızca birine NGINX ya da ModSecurity parçacıkları ekler."
 
 msgid "configs.empty.title"
-msgstr "No custom configs yet"
+msgstr "Henüz özel yapılandırma yok"
 
 msgid "configs.flash.all_selected_custom_configs_could_not"
 msgstr "Seçilen tüm özel yapılandırmalar bulunamadı, UI/API özel yapılandırması değil veya zaten dönüştürüldü."
@@ -2780,7 +2795,7 @@ msgid "country.TK"
 msgstr "Tokelau"
 
 msgid "country.TL"
-msgstr "Timor-Leste"
+msgstr "Doğu Timor"
 
 msgid "country.TM"
 msgstr "Türkmenistan"
@@ -2870,7 +2885,7 @@ msgid "country.ZW"
 msgstr "Zimbabve"
 
 msgid "country.not_applicable"
-msgstr "N/A"
+msgstr "Geçerli değil"
 
 msgid "crowdsec.alert.id"
 msgstr "Uyarı kimliği"
@@ -3383,7 +3398,7 @@ msgid "dashboard.chart.blocking_status.time"
 msgstr "Zaman"
 
 msgid "dashboard.chart.blocking_status.title"
-msgstr "Blocking history"
+msgstr "Engelleme geçmişi"
 
 msgid "dashboard.chart.legend.count"
 msgstr "Sayı"
@@ -3398,16 +3413,16 @@ msgid "dashboard.chart.request_status.blocked"
 msgstr "Engellenen İstekler"
 
 msgid "dashboard.chart.request_status.class_2xx"
-msgstr "%(code)s Success"
+msgstr "%(code)s Başarılı"
 
 msgid "dashboard.chart.request_status.class_3xx"
-msgstr "%(code)s Redirect"
+msgstr "%(code)s Yönlendirme"
 
 msgid "dashboard.chart.request_status.class_4xx"
-msgstr "%(code)s Client Error"
+msgstr "%(code)s İstemci Hatası"
 
 msgid "dashboard.chart.request_status.class_5xx"
-msgstr "%(code)s Server Error"
+msgstr "%(code)s Sunucu Hatası"
 
 msgid "dashboard.chart.request_status.class_other"
 msgstr "HTTP %(code)s"
@@ -3416,19 +3431,19 @@ msgid "dashboard.chart.request_status.http_200"
 msgstr "200 OK"
 
 msgid "dashboard.chart.request_status.http_301"
-msgstr "301 Moved"
+msgstr "301 Taşındı"
 
 msgid "dashboard.chart.request_status.http_302"
-msgstr "302 Redirect"
+msgstr "302 Yönlendirme"
 
 msgid "dashboard.chart.request_status.http_304"
 msgstr "304 Değiştirilmedi"
 
 msgid "dashboard.chart.request_status.http_401"
-msgstr "401 Unauthorized"
+msgstr "401 Yetkisiz"
 
 msgid "dashboard.chart.request_status.http_403"
-msgstr "403 Blocked"
+msgstr "403 Engellendi"
 
 msgid "dashboard.chart.request_status.http_404"
 msgstr "404 Bulunamadı"
@@ -3443,7 +3458,7 @@ msgid "dashboard.chart.timeseries.series"
 msgstr "Engellendi"
 
 msgid "dashboard.chart.timeseries.title"
-msgstr "Blocked requests (selected range)"
+msgstr "Engellenen istekler (seçili aralık)"
 
 msgid "dashboard.chart.tooltip.blocked_one"
 msgstr "%(count)s engellendi"
@@ -3515,13 +3530,13 @@ msgid "dashboard.status.free_plan"
 msgstr "Ücretsiz plan"
 
 msgid "dashboard.status.open_source_edition"
-msgstr "Open-source edition"
+msgstr "Açık kaynak sürümü"
 
 msgid "dashboard.status.renews"
 msgstr "Yenile"
 
 msgid "dashboard.status.see_pro_plans"
-msgstr "See PRO plans"
+msgstr "PRO planlarını gör"
 
 msgid "dashboard.status.services_licensed"
 msgstr "Lisanslı servis: %(count)s"
@@ -4085,7 +4100,7 @@ msgid "error.ban_update_failed"
 msgstr "Yasaklama süresi güncellenemedi. Lütfen tekrar deneyin."
 
 msgid "error.config_task_lost"
-msgstr "Your last change was not saved: the task applying it was interrupted. Check the page and try again."
+msgstr "Son değişiklik kaydedilmedi: onu uygulayan görev kesintiye uğradı. Sayfayı kontrol edip yeniden deneyin."
 
 msgid "error.passkey_registration_failed"
 msgstr "Bu parola anahtarı kaydedilemedi. Tekrar deneyin."
@@ -4205,7 +4220,7 @@ msgid "footer.support"
 msgstr "Destek"
 
 msgid "form.aria.show_password"
-msgstr "Show password"
+msgstr "Parolayı göster"
 
 msgid "form.checkbox.include_attached_configs"
 msgstr "Ekli özel yapılandırmaları dahil et"
@@ -4643,10 +4658,10 @@ msgid "general.settings.DATASTORE_MEMORY_SIZE.label"
 msgstr "Datastore Bellek Boyutu"
 
 msgid "general.settings.DNS_FAILURE_CACHE_TIME.help"
-msgstr "Time in seconds (1 to 3600) during which a failed DNS lookup (timeout, SERVFAIL, REFUSED) is remembered before it is sent again. A remembered failure is never treated as a missing record."
+msgstr "Başarısız bir DNS sorgusunun (zaman aşımı, SERVFAIL, REFUSED) yeniden gönderilmeden önce hatırlandığı süre, saniye cinsinden (1 ile 3600 arası). Hatırlanan bir hata hiçbir zaman eksik kayıt olarak değerlendirilmez."
 
 msgid "general.settings.DNS_FAILURE_CACHE_TIME.label"
-msgstr "DNS failure cache time"
+msgstr "DNS hatası önbellek süresi"
 
 msgid "general.settings.DNS_RESOLVERS.help"
 msgstr "Kullanılacak çözümleyicilerin DNS adresleri."
@@ -5063,34 +5078,34 @@ msgid "instances.flash.no_instance_selected"
 msgstr "Hiçbir örnek seçilmedi."
 
 msgid "instances.fleet.last_seen.subtitle"
-msgstr "Time since each instance last reported"
+msgstr "Her örneğin son rapordan bu yana geçen süresi"
 
 msgid "instances.fleet.last_seen.title"
-msgstr "Last seen"
+msgstr "Son görülme"
 
 msgid "instances.fleet.last_seen.within"
-msgstr "of %(total)s within 30 s"
+msgstr "%(total)s örnekten 30 sn içinde"
 
 msgid "instances.fleet.seen.gt1h"
-msgstr "> 1 h"
+msgstr "> 1 sa"
 
 msgid "instances.fleet.seen.lt1h"
-msgstr "5 min – 1 h"
+msgstr "5 dk – 1 sa"
 
 msgid "instances.fleet.seen.lt30"
-msgstr "< 30 s"
+msgstr "< 30 sn"
 
 msgid "instances.fleet.seen.lt5m"
-msgstr "30 s – 5 min"
+msgstr "30 sn – 5 dk"
 
 msgid "instances.fleet.seen.never"
-msgstr "Never"
+msgstr "Hiç"
 
 msgid "instances.fleet.types.subtitle"
-msgstr "How each instance is deployed"
+msgstr "Her örneğin nasıl dağıtıldığı"
 
 msgid "instances.fleet.types.title"
-msgstr "Integration types"
+msgstr "Entegrasyon türleri"
 
 msgid "instances.loading"
 msgstr "Yükleniyor"
@@ -5135,22 +5150,22 @@ msgid "job.history.success"
 msgstr "Başarılı"
 
 msgid "jobs.card.failures"
-msgstr "Failures"
+msgstr "Hatalar"
 
 msgid "jobs.card.failures_details"
-msgstr "Failed runs"
+msgstr "Başarısız çalıştırmalar"
 
 msgid "jobs.card.failures_sub"
-msgstr "Failed runs per day · last 7 days"
+msgstr "Günlük başarısız çalıştırmalar · son 7 gün"
 
 msgid "jobs.card.runs"
-msgstr "Runs"
+msgstr "Çalıştırmalar"
 
 msgid "jobs.card.runs_center"
-msgstr "success"
+msgstr "başarılı"
 
 msgid "jobs.card.runs_sub"
-msgstr "By outcome · recorded runs"
+msgstr "Sonuca göre · kaydedilen çalıştırmalar"
 
 msgid "jobs.card.sub"
 msgstr "Zamanlayıcı tarafından kendi aralıklarında veya isteğe bağlı çalıştırılır"
@@ -5177,10 +5192,10 @@ msgid "jobs.flash.no_jobs_selected"
 msgstr "Hiç iş seçilmedi."
 
 msgid "jobs.run_confirm.text"
-msgstr "The scheduler runs these jobs in the background:"
+msgstr "Zamanlayıcı bu işleri arka planda çalıştırır:"
 
 msgid "jobs.run_confirm.title"
-msgstr "Run now"
+msgstr "Şimdi çalıştır"
 
 msgid "jobs.subtitle"
 msgstr "BunkerWeb zamanlayıcısı tarafından çalıştırılan planlı ve tek seferlik görevler — durumlarını izleyin ve gerektiğinde çalıştırın."
@@ -5189,7 +5204,7 @@ msgid "jobs.tile.async"
 msgstr "Asenkron"
 
 msgid "jobs.tile.failed_caption"
-msgstr "See the run history"
+msgstr "Çalıştırma geçmişine bak"
 
 msgid "jobs.tile.failed_last_run"
 msgstr "Son çalıştırma başarısız"
@@ -5198,16 +5213,16 @@ msgid "jobs.tile.reload_required"
 msgstr "Yeniden yükleme gerekiyor"
 
 msgid "jobs.tile.success"
-msgstr "Successful runs"
+msgstr "Başarılı çalıştırmalar"
 
 msgid "jobs.tile.success_caption"
-msgstr "%(pct)s%% of %(runs)s recorded runs"
+msgstr "Kaydedilen %(runs)s çalıştırmanın %%%(pct)s kadarı"
 
 msgid "jobs.tile.total"
 msgstr "Toplam işler"
 
 msgid "jobs.tile.total_caption"
-msgstr "Across %(count)s plugins"
+msgstr "%(count)s eklentide"
 
 msgid "legend.locked_settings_annotation"
 msgstr "Kilitli (%(method)s)"
@@ -5345,7 +5360,7 @@ msgid "loading.jobs.run_other"
 msgstr "Seçilen işlerin eklentileri çalıştırılıyor: %(jobs)s"
 
 msgid "loading.login.signed_in"
-msgstr "Signed in. Redirecting..."
+msgstr "Giriş yapıldı. Yönlendiriliyor..."
 
 msgid "loading.plugins.delete_one"
 msgstr "Eklenti siliniyor: %(plugins)s"
@@ -5420,10 +5435,10 @@ msgid "loading.services.save_template"
 msgstr "%(service)s servisi için şablon ayarları kaydediliyor"
 
 msgid "loading.totp.security_key_verified"
-msgstr "Security key verified. Redirecting..."
+msgstr "Güvenlik anahtarı doğrulandı. Yönlendiriliyor..."
 
 msgid "loading.totp.verified"
-msgstr "Code verified. Redirecting..."
+msgstr "Kod doğrulandı. Yönlendiriliyor..."
 
 msgid "login.flash.couldn_t_log_please_try_again"
 msgstr "Giriş yapılamadı, lütfen tekrar deneyin"
@@ -5453,7 +5468,7 @@ msgid "login.subtitle"
 msgstr "BunkerWeb hesabınıza giriş yapın"
 
 msgid "login.success.passkey"
-msgstr "Signed in with a passkey"
+msgstr "Parola anahtarıyla giriş yapıldı"
 
 msgid "login.title"
 msgstr "Giriş Yap"
@@ -5477,7 +5492,7 @@ msgid "logs.filter_levels"
 msgstr "Seviyeler"
 
 msgid "logs.flash.admin_only"
-msgstr "The logs are restricted to administrators"
+msgstr "Günlükler yalnızca yöneticilere açıktır"
 
 msgid "logs.flash.invalid_file_path"
 msgstr "Geçersiz dosya yolu"
@@ -5531,7 +5546,7 @@ msgid "logs.live_title"
 msgstr "Canlı günlükler"
 
 msgid "logs.live_trimmed_notice"
-msgstr "%(count)s older lines dropped; showing the latest %(limit)s lines. Select a file to view or download older logs."
+msgstr "%(count)s eski satır atıldı; en son %(limit)s satır gösteriliyor. Daha eski günlükleri görüntülemek veya indirmek için bir dosya seçin."
 
 msgid "logs.main_logs"
 msgstr "Ana Günlükler"
@@ -5549,16 +5564,16 @@ msgid "logs.no_log_files"
 msgstr "Görüntülemek için hiçbir günlük dosyası yok, daha fazla bilgi için belgeleri kontrol edin."
 
 msgid "logs.order_newest"
-msgstr "Newest first"
+msgstr "Önce en yeniler"
 
 msgid "logs.order_oldest"
-msgstr "Oldest first"
+msgstr "Önce en eskiler"
 
 msgid "logs.order_tip_newest"
-msgstr "Oldest first: new lines arrive at the bottom. Click for newest first."
+msgstr "Önce en eskiler: yeni satırlar altta görünür. Önce en yenileri görmek için tıklayın."
 
 msgid "logs.order_tip_oldest"
-msgstr "Newest first: new lines arrive at the top. Click for oldest first."
+msgstr "Önce en yeniler: yeni satırlar üstte görünür. Önce en eskileri görmek için tıklayın."
 
 msgid "logs.pause"
 msgstr "Duraklat"
@@ -5585,7 +5600,7 @@ msgid "logs.trimmed_notice"
 msgstr "--- Performans için %(count)s eski günlük satırı kaldırıldı ---"
 
 msgid "main.flash.change_still_applying"
-msgstr "The change is saved and BunkerWeb is still applying it. If it fails, the error shows on the next page you open."
+msgstr "Değişiklik kaydedildi ve BunkerWeb hâlâ uyguluyor. Başarısız olursa hata, açacağınız bir sonraki sayfada görünür."
 
 msgid "main.flash.database_connection_read_only_mode_no"
 msgstr "Veritabanı bağlantısı salt okunur modda: değişiklik yapılamaz."
@@ -5597,10 +5612,10 @@ msgid "main.flash.failover_message"
 msgstr "Yedekleme Mesajı:"
 
 msgid "main.flash.failover_reload_deferred"
-msgstr "NGINX could not start the last reload on an instance, so the last changes are not applied yet. BunkerWeb tries again automatically; the reason is below."
+msgstr "NGINX bir örnekte son yeniden yüklemeyi başlatamadı, bu yüzden son değişiklikler henüz uygulanmadı. BunkerWeb otomatik olarak yeniden dener; neden aşağıda."
 
 msgid "main.flash.failover_reload_unconfirmed"
-msgstr "NGINX did not confirm the last reload in time. The instance may be under heavy load: BunkerWeb checks again automatically. If this message stays, check BunkerWeb's logs for more information."
+msgstr "NGINX son yeniden yüklemeyi zamanında onaylamadı. Örnek yoğun yük altında olabilir: BunkerWeb otomatik olarak yeniden kontrol eder. Bu mesaj kalıcı olursa daha fazla bilgi için BunkerWeb günlüklerine bakın."
 
 msgid "main.flash.forced_status_reloaded"
 msgstr "Durum yeniden yüklenmeye zorlandı"
@@ -6014,7 +6029,7 @@ msgid "navigation.plugin_insights"
 msgstr "Eklenti bilgileri"
 
 msgid "navigation.plugin_usage"
-msgstr "Plugins usage"
+msgstr "Eklenti kullanımı"
 
 msgid "navigation.plugins"
 msgstr "Eklentiler"
@@ -6203,25 +6218,25 @@ msgid "plan.pro"
 msgstr "PRO"
 
 msgid "plugin.page.column.ban_scope"
-msgstr "Ban scope"
+msgstr "Yasaklama kapsamı"
 
 msgid "plugin.page.column.ban_time"
-msgstr "Ban time"
+msgstr "Yasaklama süresi"
 
 msgid "plugin.page.column.code"
-msgstr "Code"
+msgstr "Kod"
 
 msgid "plugin.page.column.count"
-msgstr "Count"
+msgstr "Sayı"
 
 msgid "plugin.page.column.count_time"
-msgstr "Count time"
+msgstr "Sayım süresi"
 
 msgid "plugin.page.column.country"
-msgstr "Country"
+msgstr "Ülke"
 
 msgid "plugin.page.column.date"
-msgstr "Date"
+msgstr "Tarih"
 
 msgid "plugin.page.column.id"
 msgstr "ID"
@@ -6230,28 +6245,28 @@ msgid "plugin.page.column.ip"
 msgstr "IP"
 
 msgid "plugin.page.column.method"
-msgstr "Method"
+msgstr "Yöntem"
 
 msgid "plugin.page.column.port"
 msgstr "Port"
 
 msgid "plugin.page.column.reason"
-msgstr "Reason"
+msgstr "Neden"
 
 msgid "plugin.page.column.security_mode"
-msgstr "Security mode"
+msgstr "Güvenlik modu"
 
 msgid "plugin.page.column.server_name"
-msgstr "Server name"
+msgstr "Sunucu adı"
 
 msgid "plugin.page.column.status"
-msgstr "Status"
+msgstr "Durum"
 
 msgid "plugin.page.column.success"
-msgstr "Success"
+msgstr "Başarılı"
 
 msgid "plugin.page.column.threshold"
-msgstr "Threshold"
+msgstr "Eşik"
 
 msgid "plugin.page.column.uri"
 msgstr "URI"
@@ -6260,7 +6275,7 @@ msgid "plugin.page.column.url"
 msgstr "URL"
 
 msgid "plugin.page.column.username"
-msgstr "Username"
+msgstr "Kullanıcı adı"
 
 msgid "plugin.page.empty.deactivated_heading"
 msgstr "Bu eklenti hiçbir yerde kullanılmıyor"
@@ -6281,13 +6296,13 @@ msgid "plugin.page.empty.restricted_title"
 msgstr "Yalnızca yöneticiler"
 
 msgid "plugin.page.empty.top_countries"
-msgstr "Countries appear here once requests from them are blocked."
+msgstr "Ülkelerden gelen istekler engellendiğinde burada görünür."
 
 msgid "plugin.page.empty.top_ips"
-msgstr "Addresses appear here once requests from them are blocked."
+msgstr "Adreslerden gelen istekler engellendiğinde burada görünür."
 
 msgid "plugin.page.empty.top_urls"
-msgstr "Paths appear here once requests to them are blocked."
+msgstr "Yollara yapılan istekler engellendiğinde burada görünür."
 
 msgid "plugin.page.status.deactivated"
 msgstr "Eklenti devre dışı; bu nedenle bilgi mevcut değil."
@@ -6326,319 +6341,319 @@ msgid "plugin.type.ui"
 msgstr "UI"
 
 msgid "plugin_usage.badge.draft"
-msgstr "Draft"
+msgstr "Taslak"
 
 msgid "plugin_usage.badge.global"
-msgstr "Global"
+msgstr "Genel"
 
 msgid "plugin_usage.badge.inherit"
-msgstr "Inherit"
+msgstr "Devralır"
 
 msgid "plugin_usage.badge.inherit_tip"
-msgstr "This service uses every global value of this plugin"
+msgstr "Bu servis, bu eklentinin tüm genel değerlerini kullanır"
 
 msgid "plugin_usage.badge.overridden"
-msgstr "Overridden"
+msgstr "Geçersiz kılındı"
 
 msgid "plugin_usage.badge.overridden_tip"
-msgstr "This service saved its own values for some settings"
+msgstr "Bu servis bazı ayarlar için kendi değerlerini kaydetti"
 
 msgid "plugin_usage.badge.own_onoff"
-msgstr "Own on/off"
+msgstr "Kendi açık/kapalı"
 
 msgid "plugin_usage.badge.own_onoff_tip"
-msgstr "This service saved its own on/off value: it ignores changes to the global one"
+msgstr "Bu servis kendi açık/kapalı değerini kaydetti: genel değerdeki değişiklikleri yok sayar"
 
 msgid "plugin_usage.col.actions"
-msgstr "Actions"
+msgstr "İşlemler"
 
 msgid "plugin_usage.col.active"
-msgstr "Is active"
+msgstr "Etkin"
 
 msgid "plugin_usage.col.active_services"
-msgstr "Active services"
+msgstr "Etkin servisler"
 
 msgid "plugin_usage.col.inherit_services"
-msgstr "Inherit services"
+msgstr "Devralan servisler"
 
 msgid "plugin_usage.col.overridden_services"
-msgstr "Overridden services"
+msgstr "Geçersiz kılan servisler"
 
 msgid "plugin_usage.col.plugin"
-msgstr "Plugin"
+msgstr "Eklenti"
 
 msgid "plugin_usage.col.service"
-msgstr "Service"
+msgstr "Servis"
 
 msgid "plugin_usage.col.settings"
-msgstr "Settings"
+msgstr "Ayarlar"
 
 msgid "plugin_usage.col.template"
-msgstr "Template"
+msgstr "Şablon"
 
 msgid "plugin_usage.col.type"
-msgstr "Type"
+msgstr "Tür"
 
 msgid "plugin_usage.dot.always"
-msgstr "Always on"
+msgstr "Her zaman açık"
 
 msgid "plugin_usage.dot.off"
-msgstr "Disabled globally"
+msgstr "Genel olarak kapalı"
 
 msgid "plugin_usage.dot.on"
-msgstr "Enabled globally"
+msgstr "Genel olarak açık"
 
 msgid "plugin_usage.empty.no_services"
-msgstr "There is no service yet"
+msgstr "Henüz servis yok"
 
 msgid "plugin_usage.empty.plugins"
-msgstr "No plugin matches these filters"
+msgstr "Hiçbir eklenti bu filtrelerle eşleşmiyor"
 
 msgid "plugin_usage.empty.services"
-msgstr "No service matches these filters"
+msgstr "Hiçbir servis bu filtrelerle eşleşmiyor"
 
 msgid "plugin_usage.filters.active"
-msgstr "Filters, %(count)s active"
+msgstr "Filtreler, %(count)s etkin"
 
 msgid "plugin_usage.filters.any"
-msgstr "Any"
+msgstr "Herhangi"
 
 msgid "plugin_usage.filters.apply"
-msgstr "Filter"
+msgstr "Filtrele"
 
 msgid "plugin_usage.filters.button"
-msgstr "Filters"
+msgstr "Filtreler"
 
 msgid "plugin_usage.filters.is_active"
-msgstr "Is active"
+msgstr "Etkin"
 
 msgid "plugin_usage.filters.onoff"
-msgstr "On/off"
+msgstr "Açık/kapalı"
 
 msgid "plugin_usage.filters.reset"
-msgstr "Reset"
+msgstr "Sıfırla"
 
 msgid "plugin_usage.filters.services"
-msgstr "Services"
+msgstr "Servisler"
 
 msgid "plugin_usage.filters.settings"
-msgstr "Settings"
+msgstr "Ayarlar"
 
 msgid "plugin_usage.filters.state"
-msgstr "State"
+msgstr "Durum"
 
 msgid "plugin_usage.filters.type"
-msgstr "Type"
+msgstr "Tür"
 
 msgid "plugin_usage.flash.fetch_failed"
-msgstr "Could not load the services and their settings from the API."
+msgstr "Servisler ve ayarları API'den yüklenemedi."
 
 msgid "plugin_usage.global.active_tip"
-msgstr "%(active)s services run %(plugin)s, %(disabled)s do not"
+msgstr "%(plugin)s eklentisini %(active)s servis çalıştırıyor, %(disabled)s servis çalıştırmıyor"
 
 msgid "plugin_usage.global.caption"
-msgstr "Plugins and their global state"
+msgstr "Eklentiler ve genel durumları"
 
 msgid "plugin_usage.global.title"
-msgstr "Plugins"
+msgstr "Eklentiler"
 
 msgid "plugin_usage.head.all_global"
-msgstr "Every setting of %(plugin)s is global: it applies to all %(count)s services and cannot be changed per service."
+msgstr "%(plugin)s eklentisinin her ayarı geneldir: %(count)s servisin tümüne uygulanır ve servis başına değiştirilemez."
 
 msgid "plugin_usage.head.global_settings"
-msgstr "Global settings"
+msgstr "Genel ayarlar"
 
 msgid "plugin_usage.lead.global"
-msgstr "Every plugin with its global state, and how many services run it, override it or inherit it."
+msgstr "Her eklenti, genel durumu ve onu çalıştıran, geçersiz kılan veya devralan servis sayısıyla birlikte."
 
 msgid "plugin_usage.lead.services"
-msgstr "Pick a plugin to see, per service, whether it follows the global values or holds its own."
+msgstr "Bir eklenti seçin; her servis için genel değerleri mi izlediğini yoksa kendi değerlerine mi sahip olduğunu görün."
 
 msgid "plugin_usage.legend.global"
-msgstr "cannot be set per service"
+msgstr "servis başına ayarlanamaz"
 
 msgid "plugin_usage.legend.inherit"
-msgstr "global values"
+msgstr "genel değerler"
 
 msgid "plugin_usage.legend.intro"
-msgstr "Plugins are set globally."
+msgstr "Eklentiler genel olarak ayarlanır."
 
 msgid "plugin_usage.legend.over"
-msgstr "own values on a service"
+msgstr "serviste kendi değerleri"
 
 msgid "plugin_usage.list.count"
-msgstr "%(count)s plugins"
+msgstr "%(count)s eklenti"
 
 msgid "plugin_usage.list.empty"
-msgstr "No plugin matches."
+msgstr "Eşleşen eklenti yok."
 
 msgid "plugin_usage.list.label"
-msgstr "Plugins"
+msgstr "Eklentiler"
 
 msgid "plugin_usage.list.title"
-msgstr "Plugins"
+msgstr "Eklentiler"
 
 msgid "plugin_usage.opt.all_inherit"
-msgstr "All inherit"
+msgstr "Tümü devralır"
 
 msgid "plugin_usage.opt.always_on"
-msgstr "Always on"
+msgstr "Her zaman açık"
 
 msgid "plugin_usage.opt.community"
-msgstr "Community"
+msgstr "Topluluk"
 
 msgid "plugin_usage.opt.disabled"
-msgstr "Disabled"
+msgstr "Kapalı"
 
 msgid "plugin_usage.opt.enabled"
-msgstr "Enabled"
+msgstr "Açık"
 
 msgid "plugin_usage.opt.global_only"
-msgstr "Global only"
+msgstr "Yalnızca genel"
 
 msgid "plugin_usage.opt.has_overrides"
-msgstr "Has overrides"
+msgstr "Geçersiz kılma var"
 
 msgid "plugin_usage.paging.label"
-msgstr "Pages"
+msgstr "Sayfalar"
 
 msgid "plugin_usage.paging.next"
-msgstr "Next page"
+msgstr "Sonraki sayfa"
 
 msgid "plugin_usage.paging.none_plugins"
-msgstr "0 plugins"
+msgstr "0 eklenti"
 
 msgid "plugin_usage.paging.none_services"
-msgstr "0 services"
+msgstr "0 servis"
 
 msgid "plugin_usage.paging.page"
-msgstr "Page %(page)s of %(pages)s"
+msgstr "Sayfa %(page)s / %(pages)s"
 
 msgid "plugin_usage.paging.per_page"
-msgstr "Rows per page"
+msgstr "Sayfa başına satır"
 
 msgid "plugin_usage.paging.previous"
-msgstr "Previous page"
+msgstr "Önceki sayfa"
 
 msgid "plugin_usage.paging.range"
-msgstr "%(first)s–%(last)s of %(total)s"
+msgstr "%(first)s–%(last)s / %(total)s"
 
 msgid "plugin_usage.rail.inherit"
-msgstr "%(count)s inherit"
+msgstr "Devralan: %(count)s"
 
 msgid "plugin_usage.rail.overridden"
-msgstr "%(count)s overridden"
+msgstr "Geçersiz kılınan: %(count)s"
 
 msgid "plugin_usage.row.configure"
-msgstr "Configure %(plugin)s on %(service)s"
+msgstr "%(service)s servisinde %(plugin)s eklentisini yapılandır"
 
 msgid "plugin_usage.row.configure_global"
-msgstr "Configure the global settings of %(plugin)s"
+msgstr "%(plugin)s eklentisinin genel ayarlarını yapılandır"
 
 msgid "plugin_usage.row.configure_global_tip"
-msgstr "Global settings"
+msgstr "Genel ayarlar"
 
 msgid "plugin_usage.row.configure_tip"
-msgstr "Configure on this service"
+msgstr "Bu serviste yapılandır"
 
 msgid "plugin_usage.row.no_template"
-msgstr "No template"
+msgstr "Şablon yok"
 
 msgid "plugin_usage.row.view_services"
-msgstr "View the services that use %(plugin)s"
+msgstr "%(plugin)s kullanan servisleri göster"
 
 msgid "plugin_usage.row.view_services_tip"
-msgstr "Services"
+msgstr "Servisler"
 
 msgid "plugin_usage.search.plugins"
-msgstr "Search plugins…"
+msgstr "Eklenti ara…"
 
 msgid "plugin_usage.search.plugins_label"
-msgstr "Search plugins"
+msgstr "Eklenti ara"
 
 msgid "plugin_usage.search.services"
-msgstr "Search services…"
+msgstr "Servis ara…"
 
 msgid "plugin_usage.search.services_label"
-msgstr "Search services"
+msgstr "Servis ara"
 
 msgid "plugin_usage.state.disabled_globally"
-msgstr "Disabled globally"
+msgstr "Genel olarak kapalı"
 
 msgid "plugin_usage.state.enabled_globally"
-msgstr "Enabled globally"
+msgstr "Genel olarak açık"
 
 msgid "plugin_usage.stats.disabled"
-msgstr "Disabled globally"
+msgstr "Genel olarak kapalı"
 
 msgid "plugin_usage.stats.disabled_cap"
-msgstr "Can still be on for a service"
+msgstr "Bir servis için yine de açık olabilir"
 
 msgid "plugin_usage.stats.disabled_services"
-msgstr "Disabled"
+msgstr "Kapalı"
 
 msgid "plugin_usage.stats.disabled_services_cap"
-msgstr "Not running %(plugin)s"
+msgstr "%(plugin)s çalıştırmıyor"
 
 msgid "plugin_usage.stats.enabled"
-msgstr "Enabled globally"
+msgstr "Genel olarak açık"
 
 msgid "plugin_usage.stats.enabled_cap"
-msgstr "Including always-on plugins"
+msgstr "Her zaman açık eklentiler dahil"
 
 msgid "plugin_usage.stats.overridden"
-msgstr "Overridden"
+msgstr "Geçersiz kılanlar"
 
 msgid "plugin_usage.stats.overridden_cap"
-msgstr "Saved their own values"
+msgstr "Kendi değerlerini kaydetti"
 
 msgid "plugin_usage.stats.own"
-msgstr "Own on/off"
+msgstr "Kendi açık/kapalı"
 
 msgid "plugin_usage.stats.own_cap"
-msgstr "Ignore the global on/off"
+msgstr "Genel açık/kapalı değerini yok sayar"
 
 msgid "plugin_usage.stats.plugins"
-msgstr "Plugins"
+msgstr "Eklentiler"
 
 msgid "plugin_usage.stats.plugins_cap"
-msgstr "Installed on this instance"
+msgstr "Bu örnekte yüklü"
 
 msgid "plugin_usage.stats.quick"
-msgstr "Quick filters"
+msgstr "Hızlı filtreler"
 
 msgid "plugin_usage.stats.services"
-msgstr "Services"
+msgstr "Servisler"
 
 msgid "plugin_usage.stats.services_cap"
-msgstr "Counted in the active, overridden and inherit columns"
+msgstr "Etkin, geçersiz kılan ve devralan sütunlarında sayılır"
 
 msgid "plugin_usage.stats.totals"
-msgstr "Totals"
+msgstr "Toplamlar"
 
 msgid "plugin_usage.table.caption"
-msgstr "Services using %(plugin)s"
+msgstr "%(plugin)s kullanan servisler"
 
 msgid "plugin_usage.table.subtitle"
-msgstr "How each service uses %(plugin)s"
+msgstr "Her servisin %(plugin)s eklentisini nasıl kullandığı"
 
 msgid "plugin_usage.table.title"
-msgstr "Services"
+msgstr "Servisler"
 
 msgid "plugin_usage.table.total"
-msgstr "%(count)s services"
+msgstr "%(count)s servis"
 
 msgid "plugin_usage.table.total_tip"
-msgstr "%(active)s of %(total)s services run %(plugin)s"
+msgstr "%(total)s servisten %(active)s tanesi %(plugin)s çalıştırıyor"
 
 msgid "plugin_usage.tabs.global"
-msgstr "Global"
+msgstr "Genel"
 
 msgid "plugin_usage.tabs.label"
-msgstr "Usage view"
+msgstr "Kullanım görünümü"
 
 msgid "plugin_usage.tabs.services"
-msgstr "Services"
+msgstr "Servisler"
 
 msgid "plugins.card.configure"
 msgstr "%(name)s eklentisini yapılandır"
@@ -6941,28 +6956,28 @@ msgid "plugins.tier.core"
 msgstr "Çekirdek eklenti"
 
 msgid "plugins.tier.external"
-msgstr "External plugin"
+msgstr "Harici eklenti"
 
 msgid "plugins.tier.pro"
 msgstr "PRO eklentisi"
 
 msgid "plugins.upload.browse_marketplace"
-msgstr "Browse marketplace"
+msgstr "Marketplace'e göz at"
 
 msgid "plugins.upload.from_file"
-msgstr "From a file"
+msgstr "Dosyadan"
 
 msgid "plugins.upload.from_url"
-msgstr "From a URL"
+msgstr "URL'den"
 
 msgid "plugins.upload.menu"
-msgstr "Upload"
+msgstr "Yükle"
 
 msgid "plugins.upload.menu_label"
-msgstr "Upload plugins"
+msgstr "Eklenti yükle"
 
 msgid "plugins.upload.url_unavailable"
-msgstr "Not available yet: installing from a URL needs a server-side download with safety checks."
+msgstr "Henüz kullanılamıyor: URL'den kurulum, güvenlik denetimli sunucu tarafı indirme gerektirir."
 
 msgid "pro.alert.overlapped_1"
 msgstr "Lisansınızın izin verdiğinden daha fazla aktif servise sahipsiniz!"
@@ -7130,7 +7145,7 @@ msgid "profile.card.title.coming_soon"
 msgstr "Çok Yakında"
 
 msgid "profile.card.title.danger_zone"
-msgstr "Danger zone"
+msgstr "Tehlikeli bölge"
 
 msgid "profile.card.title.edit_profile"
 msgstr "Profili Düzenle"
@@ -7139,7 +7154,7 @@ msgid "profile.card.title.passkeys"
 msgstr "Parola anahtarları"
 
 msgid "profile.card.title.preferences"
-msgstr "Preferences"
+msgstr "Tercihler"
 
 msgid "profile.card.title.refresh_recovery_codes"
 msgstr "Kurtarma Kodlarını Yenile"
@@ -7148,13 +7163,13 @@ msgid "profile.card.title.sessions"
 msgstr "Oturumlar"
 
 msgid "profile.danger.delete"
-msgstr "Delete account"
+msgstr "Hesabı sil"
 
 msgid "profile.danger.owner_reason"
-msgstr "The owner account cannot be deleted: it carries the super-admin role. Transfer ownership first."
+msgstr "Sahip hesabı silinemez: süper yönetici rolüne sahiptir. Önce sahipliği devredin."
 
 msgid "profile.danger.unavailable_reason"
-msgstr "Deleting your own account is not available yet. Ask an owner to remove it."
+msgstr "Kendi hesabınızı silme henüz kullanılamıyor. Bir sahipten hesabı kaldırmasını isteyin."
 
 msgid "profile.flash.couldn_t_delete_passkey"
 msgstr "Geçiş anahtarı silinemedi: %(message)s"
@@ -7175,7 +7190,7 @@ msgid "profile.flash.couldn_t_revoke_other_sessions"
 msgstr "Diğer oturumlar iptal edilemedi: %(err)s"
 
 msgid "profile.flash.couldn_t_revoke_session"
-msgstr "Couldn't revoke the session: %(err)s"
+msgstr "Oturum iptal edilemedi: %(err)s"
 
 msgid "profile.flash.couldn_t_update_user"
 msgstr "%(value)s kullanıcısı güncellenemedi: %(message)s"
@@ -7190,7 +7205,7 @@ msgid "profile.flash.email_too_long_must_less_than"
 msgstr "E-posta çok uzun. 256 karakterden az olmalıdır."
 
 msgid "profile.flash.email_updated"
-msgstr "Your email address has been saved."
+msgstr "E-posta adresiniz kaydedildi."
 
 msgid "profile.flash.missing_current_password_parameter_profile_edit"
 msgstr "/profile/edit üzerinde current password parametresi eksik."
@@ -7214,7 +7229,7 @@ msgid "profile.flash.missing_new_password_confirm_parameter_profile"
 msgstr "/profile/edit üzerinde new password confirm parametresi eksik."
 
 msgid "profile.flash.missing_parameters_profile_revoke_session"
-msgstr "Missing parameters on /profile/revoke-session."
+msgstr "/profile/revoke-session üzerinde parametreler eksik."
 
 msgid "profile.flash.missing_parameters_profile_webauthn_delete"
 msgstr "/profile/webauthn/delete üzerinde parametreler eksik."
@@ -7265,10 +7280,10 @@ msgid "profile.flash.recovery_codes_have_successfully_refreshed_old"
 msgstr "Kurtarma kodları başarıyla yenilendi. Eski kodlar artık geçerli değil."
 
 msgid "profile.flash.session_has_successfully_revoked"
-msgstr "The session has been successfully revoked."
+msgstr "Oturum başarıyla iptal edildi."
 
 msgid "profile.flash.session_not_found"
-msgstr "That session does not exist or is the one you are using."
+msgstr "Bu oturum yok ya da şu an kullandığınız oturumdur."
 
 msgid "profile.flash.theme_invalid"
 msgstr "Tema geçersiz."
@@ -7298,13 +7313,13 @@ msgid "profile.help.photo_extensions"
 msgstr "İzin verilen JPG, GIF veya PNG. Maksimum boyut: 800KB."
 
 msgid "profile.modal.body.revoke_session_confirm"
-msgstr "This device is signed out right away and unsaved changes on it are lost. Enter your password to confirm."
+msgstr "Bu cihazın oturumu hemen kapatılır ve üzerindeki kaydedilmemiş değişiklikler kaybolur. Onaylamak için parolanızı girin."
 
 msgid "profile.modal.body.wipe_sessions_confirm"
 msgstr "Bu, hesabınızdaki her diğer aktif oturumu anında kapatır. Onaylamak için şifrenizi girin."
 
 msgid "profile.modal.title.revoke_session"
-msgstr "Revoke session?"
+msgstr "Oturum iptal edilsin mi?"
 
 msgid "profile.modal.title.wipe_sessions"
 msgstr "Diğer oturumları sil?"
@@ -7328,64 +7343,64 @@ msgid "profile.passkey.unsupported"
 msgstr "Bu tarayıcı parola anahtarlarını desteklemiyor."
 
 msgid "profile.password.strength_line_fair"
-msgstr "Strength: Fair"
+msgstr "Güç: Orta"
 
 msgid "profile.password.strength_line_good"
-msgstr "Strength: Good"
+msgstr "Güç: İyi"
 
 msgid "profile.password.strength_line_strong"
-msgstr "Strength: Strong"
+msgstr "Güç: Güçlü"
 
 msgid "profile.password.strength_line_too_short"
-msgstr "Strength: Too short"
+msgstr "Güç: Çok kısa"
 
 msgid "profile.password.strength_line_weak"
-msgstr "Strength: Weak"
+msgstr "Güç: Zayıf"
 
 msgid "profile.pref.auto"
-msgstr "Auto"
+msgstr "Otomatik"
 
 msgid "profile.pref.countries"
-msgstr "Countries"
+msgstr "Ülkeler"
 
 msgid "profile.pref.countries_code"
-msgstr "Code"
+msgstr "Kod"
 
 msgid "profile.pref.countries_flag"
-msgstr "Flag"
+msgstr "Bayrak"
 
 msgid "profile.pref.countries_help"
-msgstr "How a country shows in tables, maps and lists, for example:"
+msgstr "Bir ülkenin tablolarda, haritalarda ve listelerde nasıl görüneceği, örneğin:"
 
 msgid "profile.pref.editor"
-msgstr "Code editors and logs"
+msgstr "Kod düzenleyiciler ve günlükler"
 
 msgid "profile.pref.editor_help"
-msgstr "Custom configs, raw configuration, other editors and log viewers. Auto follows the theme."
+msgstr "Özel yapılandırmalar, ham yapılandırma, diğer düzenleyiciler ve günlük görüntüleyiciler. Otomatik, temayı izler."
 
 msgid "profile.pref.language"
-msgstr "Language"
+msgstr "Dil"
 
 msgid "profile.pref.language_help"
-msgstr "Language of the interface."
+msgstr "Arayüz dili."
 
 msgid "profile.pref.not_saved"
-msgstr "This could not be saved."
+msgstr "Bu kaydedilemedi."
 
 msgid "profile.pref.saved"
-msgstr "Preference saved."
+msgstr "Tercih kaydedildi."
 
 msgid "profile.pref.theme"
-msgstr "Theme"
+msgstr "Tema"
 
 msgid "profile.pref.theme_help"
-msgstr "Light, dark, or as the system is set."
+msgstr "Açık, koyu veya sistem ayarına göre."
 
 msgid "profile.recovery.hidden_code"
-msgstr "Recovery code, hidden"
+msgstr "Kurtarma kodu, gizli"
 
 msgid "profile.session.actions"
-msgstr "Actions"
+msgstr "İşlemler"
 
 msgid "profile.session.browser"
 msgstr "Tarayıcı"
@@ -7415,10 +7430,10 @@ msgid "profile.session.recent_title"
 msgstr "Son oturumlar"
 
 msgid "profile.session.revoke"
-msgstr "Revoke"
+msgstr "İptal et"
 
 msgid "profile.session.revoke_button"
-msgstr "Revoke session"
+msgstr "Oturumu iptal et"
 
 msgid "profile.session.title"
 msgstr "Oturum"
@@ -7433,7 +7448,7 @@ msgid "profile.tab.profile"
 msgstr "Profil"
 
 msgid "profile.tab.section"
-msgstr "Section"
+msgstr "Bölüm"
 
 msgid "profile.tab.security"
 msgstr "Güvenlik"
@@ -7445,16 +7460,16 @@ msgid "profile.title"
 msgstr "Profiliniz"
 
 msgid "range_picker.1h"
-msgstr "1 h"
+msgstr "1 sa"
 
 msgid "range_picker.24h"
-msgstr "24 h"
+msgstr "24 sa"
 
 msgid "range_picker.30d"
-msgstr "30 d"
+msgstr "30 g"
 
 msgid "range_picker.7d"
-msgstr "7 d"
+msgstr "7 g"
 
 msgid "range_picker.aria_label"
 msgstr "Zaman aralığı"
@@ -7463,19 +7478,19 @@ msgid "range_picker.custom"
 msgstr "Özel"
 
 msgid "raw.invalid_lines.duplicate"
-msgstr "Line %(line)s: %(key)s is already set on line %(first)s"
+msgstr "Satır %(line)s: %(key)s zaten %(first)s. satırda ayarlanmış"
 
 msgid "raw.invalid_lines.more"
-msgstr "...and %(count)s more"
+msgstr "...ve %(count)s tane daha"
 
 msgid "raw.invalid_lines.not_pair"
-msgstr "Line %(line)s: not in KEY=value form"
+msgstr "Satır %(line)s: ANAHTAR=değer biçiminde değil"
 
 msgid "raw.invalid_lines.title"
-msgstr "Nothing was saved. Fix these lines first:"
+msgstr "Hiçbir şey kaydedilmedi. Önce bu satırları düzeltin:"
 
 msgid "raw.invalid_lines.unknown_setting"
-msgstr "Line %(line)s: %(key)s is not a known setting"
+msgstr "Satır %(line)s: %(key)s bilinen bir ayar değil"
 
 msgid "raw_drafts.cannot_be_draft"
 msgstr "%(setting)s ayarı taslak yapılamaz."
@@ -7514,31 +7529,31 @@ msgid "raw_page.hit_count"
 msgstr "%(current)s / %(total)s"
 
 msgid "raw_page.hit_none"
-msgstr "No match"
+msgstr "Eşleşme yok"
 
 msgid "raw_page.problem_duplicate"
-msgstr "%(key)s is already set on line %(first)s"
+msgstr "%(key)s zaten %(first)s. satırda ayarlanmış"
 
 msgid "raw_page.problem_line"
-msgstr "Line %(line)s"
+msgstr "Satır %(line)s"
 
 msgid "raw_page.problem_more"
-msgstr "...and %(count)s more"
+msgstr "…ve %(count)s tane daha"
 
 msgid "raw_page.problem_not_pair"
-msgstr "Missing = between the key and the value"
+msgstr "Anahtar ile değer arasında = eksik"
 
 msgid "raw_page.problem_unknown"
-msgstr "Unknown setting %(key)s"
+msgstr "Bilinmeyen ayar %(key)s"
 
 msgid "raw_page.problems"
-msgstr "%(count)s problems to fix before saving."
+msgstr "Kaydetmeden önce düzeltilecek %(count)s sorun var."
 
 msgid "raw_page.problems_one"
-msgstr "%(count)s problem to fix before saving."
+msgstr "Kaydetmeden önce düzeltilecek %(count)s sorun var."
 
 msgid "raw_page.save_blocked"
-msgstr "Fix the problems first"
+msgstr "Önce sorunları düzeltin"
 
 msgid "raw_page.search"
 msgstr "Ara…"
@@ -7556,28 +7571,28 @@ msgid "raw_page.tile_modified"
 msgstr "Değiştirilen"
 
 msgid "raw_page.tile_modified_cap"
-msgstr "Differ from the default"
+msgstr "Varsayılandan farklı"
 
 msgid "raw_page.tile_plugins"
 msgstr "Eklentiler"
 
 msgid "raw_page.tile_plugins_cap"
-msgstr "With at least one setting"
+msgstr "En az bir ayarı olan"
 
 msgid "raw_page.tile_problems"
 msgstr "Sorunlar"
 
 msgid "raw_page.tile_problems_cap_bad"
-msgstr "Fix them before saving"
+msgstr "Kaydetmeden önce düzeltin"
 
 msgid "raw_page.tile_problems_cap_ok"
-msgstr "Ready to save"
+msgstr "Kaydetmeye hazır"
 
 msgid "raw_page.tile_settings"
 msgstr "Ayarlar"
 
 msgid "raw_page.tile_settings_cap"
-msgstr "Available in this editor"
+msgstr "Bu düzenleyicide kullanılabilir"
 
 msgid "raw_page.tiles_label"
 msgstr "Ham yapılandırma özeti"
@@ -7660,7 +7675,7 @@ msgid "redirects.err.invalid_to_url"
 msgstr "Hedef, tam bir http:// veya https:// URL'si olmalıdır."
 
 msgid "redirects.filter_attached"
-msgstr "Attached to a service"
+msgstr "Bir servise bağlı"
 
 msgid "redirects.flash.at_least_one_service_required"
 msgstr "En az bir servis gereklidir"
@@ -7827,7 +7842,7 @@ msgid "reports.bad_behavior_url"
 msgstr "URL"
 
 msgid "reports.card.attack_families.sub"
-msgstr "Share of top rule fires"
+msgstr "En çok tetiklenen kuralların payı"
 
 msgid "reports.card.attack_families.title"
 msgstr "Saldırı aileleri"
@@ -7836,13 +7851,13 @@ msgid "reports.card.recent.title"
 msgstr "En son olaylar"
 
 msgid "reports.card.rules_share.sub"
-msgstr "Share of ModSecurity rule fires"
+msgstr "ModSecurity kural tetiklemelerinin payı"
 
 msgid "reports.card.rules_share.title"
-msgstr "Rules share"
+msgstr "Kural payı"
 
 msgid "reports.card.top_asn.sub"
-msgstr "Share of blocked requests"
+msgstr "Engellenen isteklerin payı"
 
 msgid "reports.card.top_asn.title"
 msgstr "En üstteki ASN'ler"
@@ -7854,13 +7869,13 @@ msgid "reports.card.top_rules.title"
 msgstr "En çok tetiklenen ModSecurity kuralları"
 
 msgid "reports.chart.incidents.sub"
-msgstr "Blocked requests per hour"
+msgstr "Saatte engellenen istekler"
 
 msgid "reports.chart.timeseries.series"
 msgstr "Engellendi"
 
 msgid "reports.chart.timeseries.title"
-msgstr "Incidents over time"
+msgstr "Zaman içinde olaylar"
 
 msgid "reports.crowdsec.source_appsec"
 msgstr "AppSec denetimi"
@@ -7875,55 +7890,55 @@ msgid "reports.crowdsec.technical_details"
 msgstr "Teknik ayrıntılar"
 
 msgid "reports.empty.asns"
-msgstr "No offender ASN in this period"
+msgstr "Bu dönemde saldırgan ASN yok"
 
 msgid "reports.empty.chart"
-msgstr "Nothing blocked in this period"
+msgstr "Bu dönemde engellenen bir şey yok"
 
 msgid "reports.empty.families"
-msgstr "No known attack family in this period"
+msgstr "Bu dönemde bilinen saldırı ailesi yok"
 
 msgid "reports.empty.incidents"
-msgstr "No incident in this period"
+msgstr "Bu dönemde olay yok"
 
 msgid "reports.empty.rules"
-msgstr "No rule fired in this period"
+msgstr "Bu dönemde tetiklenen kural yok"
 
 msgid "reports.family.anomaly"
-msgstr "Anomaly score"
+msgstr "Anomali puanı"
 
 msgid "reports.family.generic"
-msgstr "Generic application attack"
+msgstr "Genel uygulama saldırısı"
 
 msgid "reports.family.java"
-msgstr "Java attack"
+msgstr "Java saldırısı"
 
 msgid "reports.family.leakage"
-msgstr "Data leakage"
+msgstr "Veri sızıntısı"
 
 msgid "reports.family.lfi"
-msgstr "Path traversal / LFI"
+msgstr "Yol geçişi / LFI"
 
 msgid "reports.family.method"
-msgstr "Method enforcement"
+msgstr "Yöntem denetimi"
 
 msgid "reports.family.php"
-msgstr "PHP injection"
+msgstr "PHP enjeksiyonu"
 
 msgid "reports.family.protocol"
-msgstr "HTTP protocol violation"
+msgstr "HTTP protokol ihlali"
 
 msgid "reports.family.rfi"
-msgstr "Remote file inclusion"
+msgstr "Uzak dosya ekleme"
 
 msgid "reports.family.scanner"
-msgstr "Scanner detection"
+msgstr "Tarayıcı tespiti"
 
 msgid "reports.family.session"
-msgstr "Session fixation"
+msgstr "Oturum sabitleme"
 
 msgid "reports.family.xss"
-msgstr "Cross-site scripting (XSS)"
+msgstr "Siteler arası betik çalıştırma (XSS)"
 
 msgid "reports.live.off"
 msgstr "Otomatik yenileme duraklatıldı."
@@ -7983,13 +7998,13 @@ msgid "reports.table.blocks"
 msgstr "Engellemeler"
 
 msgid "reports.table.category"
-msgstr "Category"
+msgstr "Kategori"
 
 msgid "reports.table.country"
 msgstr "Ülke"
 
 msgid "reports.table.family"
-msgstr "Family"
+msgstr "Aile"
 
 msgid "reports.table.fires"
 msgstr "Tetiklemeler"
@@ -7998,13 +8013,13 @@ msgid "reports.table.ip"
 msgstr "IP"
 
 msgid "reports.table.last_seen"
-msgstr "Last seen"
+msgstr "Son görülme"
 
 msgid "reports.table.rule"
 msgstr "Kural"
 
 msgid "reports.table.top_reason"
-msgstr "Top reason"
+msgstr "En sık neden"
 
 msgid "reports.table.top_rule"
 msgstr "En üstteki kural"
@@ -8079,19 +8094,19 @@ msgid "resource_groups.add_entry"
 msgstr "Ekle"
 
 msgid "resource_groups.add_kind"
-msgstr "Add kind"
+msgstr "Tür ekle"
 
 msgid "resource_groups.add_to_setting"
 msgstr "Bir kaynak grubu ekle…"
 
 msgid "resource_groups.add_value"
-msgstr "Add value"
+msgstr "Değer ekle"
 
 msgid "resource_groups.add_values"
 msgstr "Değerleri ekle"
 
 msgid "resource_groups.add_values_placeholder"
-msgstr "Add values, comma-separated, then Enter"
+msgstr "Değerleri virgülle ayırarak ekleyin, sonra Enter'a basın"
 
 msgid "resource_groups.alias"
 msgstr "Takma ad"
@@ -8217,28 +8232,28 @@ msgid "resource_groups.import_file"
 msgstr "TXT/CSV"
 
 msgid "resource_groups.import_file_help"
-msgstr "Import values from a .txt or .csv file"
+msgstr "Değerleri bir .txt veya .csv dosyasından içe aktar"
 
 msgid "resource_groups.import_size"
 msgstr "TXT/CSV importları 256 KiB ile sınırlıdır."
 
 msgid "resource_groups.invalid_values_asn"
-msgstr "Not a valid ASN value, not added: %(values)s"
+msgstr "Geçerli bir ASN değeri değil, eklenmedi: %(values)s"
 
 msgid "resource_groups.invalid_values_country"
-msgstr "Not a valid country value, not added: %(values)s"
+msgstr "Geçerli bir ülke değeri değil, eklenmedi: %(values)s"
 
 msgid "resource_groups.invalid_values_ip"
-msgstr "Not a valid IP value, not added: %(values)s"
+msgstr "Geçerli bir IP değeri değil, eklenmedi: %(values)s"
 
 msgid "resource_groups.invalid_values_rdns"
-msgstr "Not a valid reverse DNS value, not added: %(values)s"
+msgstr "Geçerli bir ters DNS değeri değil, eklenmedi: %(values)s"
 
 msgid "resource_groups.invalid_values_uri"
-msgstr "Not a valid URI value, not added: %(values)s"
+msgstr "Geçerli bir URI değeri değil, eklenmedi: %(values)s"
 
 msgid "resource_groups.invalid_values_user_agent"
-msgstr "Not a valid user agent value, not added: %(values)s"
+msgstr "Geçerli bir User-Agent değeri değil, eklenmedi: %(values)s"
 
 msgid "resource_groups.kind"
 msgstr "Tür"
@@ -8262,13 +8277,13 @@ msgid "resource_groups.kind_label.user_agent"
 msgstr "Kullanıcı aracısı"
 
 msgid "resource_groups.kind_used_by"
-msgstr "Used by %(plugins)s"
+msgstr "Kullanan: %(plugins)s"
 
 msgid "resource_groups.kinds"
 msgstr "Türler"
 
 msgid "resource_groups.kinds_values"
-msgstr "Kinds & values"
+msgstr "Türler ve değerler"
 
 msgid "resource_groups.loading_references"
 msgstr "Referanslar yükleniyor..."
@@ -8304,10 +8319,10 @@ msgid "resource_groups.no_entries_help"
 msgstr "Girdileri tek tek ekleyin veya aşağıdaki toplu içe aktarma aracını kullanın."
 
 msgid "resource_groups.no_kinds"
-msgstr "No kind yet"
+msgstr "Henüz tür yok"
 
 msgid "resource_groups.no_kinds_help"
-msgstr "Add a kind to start filling values."
+msgstr "Değer girmeye başlamak için bir tür ekleyin."
 
 msgid "resource_groups.no_references"
 msgstr "Referans yok"
@@ -8316,7 +8331,7 @@ msgid "resource_groups.no_value_match"
 msgstr "Bu filtreyle eşleşen değer yok."
 
 msgid "resource_groups.no_values_error"
-msgstr "Add at least one value before saving the group."
+msgstr "Grubu kaydetmeden önce en az bir değer ekleyin."
 
 msgid "resource_groups.origin"
 msgstr "Kaynak"
@@ -8368,10 +8383,10 @@ msgid "resource_groups.references_error"
 msgstr "Referanslar yüklenemedi"
 
 msgid "resource_groups.remove_kind"
-msgstr "Remove this kind"
+msgstr "Bu türü kaldır"
 
 msgid "resource_groups.remove_value"
-msgstr "Remove %(value)s"
+msgstr "%(value)s değerini kaldır"
 
 msgid "resource_groups.save"
 msgstr "Grup kaydet"
@@ -8410,13 +8425,13 @@ msgid "resource_groups.values_title"
 msgstr "%(name)s değerleri"
 
 msgid "resource_groups.view_details"
-msgstr "View details"
+msgstr "Ayrıntıları gör"
 
 msgid "resource_groups.view_values_of"
 msgstr "%(name)s değerlerini görüntüle"
 
 msgid "resources.delete_attached_tip"
-msgstr "Attached to a service: detach it from every service before deleting it."
+msgstr "Bir servise bağlı: silmeden önce tüm servislerden ayırın."
 
 msgid "scope.all_services"
 msgstr "Tüm Servisler"
@@ -8614,277 +8629,277 @@ msgid "security_mode.detect"
 msgstr "Tespit Et"
 
 msgid "service.config.attach.col.details"
-msgstr "Details"
+msgstr "Ayrıntılar"
 
 msgid "service.config.attach.col.expires"
-msgstr "Expires"
+msgstr "Sona erme"
 
 msgid "service.config.attach.col.from"
-msgstr "From"
+msgstr "Kaynak"
 
 msgid "service.config.attach.col.plugin"
-msgstr "Plugin"
+msgstr "Eklenti"
 
 msgid "service.config.attach.col.resource"
-msgstr "Resource"
+msgstr "Kaynak"
 
 msgid "service.config.attach.col.rules"
-msgstr "Rules"
+msgstr "Kurallar"
 
 msgid "service.config.attach.col.servers"
-msgstr "Servers"
+msgstr "Sunucular"
 
 msgid "service.config.attach.col.source"
-msgstr "Source"
+msgstr "Kaynak"
 
 msgid "service.config.attach.col.to"
-msgstr "To"
+msgstr "Hedef"
 
 msgid "service.config.attach.empty.all"
-msgstr "Attach an upstream, a certificate or a workflow, or enable a plugin on this service."
+msgstr "Bu servise bir upstream, sertifika veya iş akışı bağlayın ya da bir eklentiyi etkinleştirin."
 
 msgid "service.config.attach.empty.certificate"
-msgstr "No certificate from the inventory is attached to this service."
+msgstr "Bu servise envanterden bağlı sertifika yok."
 
 msgid "service.config.attach.empty.plugin"
-msgstr "No plugin is enabled on this service."
+msgstr "Bu serviste hiçbir eklenti etkin değil."
 
 msgid "service.config.attach.empty.redirect"
-msgstr "No path of this service redirects elsewhere."
+msgstr "Bu servisin hiçbir yolu başka bir yere yönlendirmiyor."
 
 msgid "service.config.attach.empty.upstream"
-msgstr "Requests are served from the local files of the service."
+msgstr "İstekler servisin yerel dosyalarından sunuluyor."
 
 msgid "service.config.attach.empty.workflow"
-msgstr "No workflow evaluates the requests of this service."
+msgstr "Hiçbir iş akışı bu servisin isteklerini değerlendirmiyor."
 
 msgid "service.config.attach.expires_on"
-msgstr "expires %(date)s"
+msgstr "son kullanma: %(date)s"
 
 msgid "service.config.attach.intro"
-msgstr "Changes here apply to %(service)s right away; each resource is edited on its own page."
+msgstr "Buradaki değişiklikler %(service)s için hemen uygulanır; her kaynak kendi sayfasında düzenlenir."
 
 msgid "service.config.attach.kind.certificate"
-msgstr "Certificate"
+msgstr "Sertifika"
 
 msgid "service.config.attach.kind.plugin"
-msgstr "Plugin"
+msgstr "Eklenti"
 
 msgid "service.config.attach.kind.redirect"
-msgstr "Redirect"
+msgstr "Yönlendirme"
 
 msgid "service.config.attach.kind.upstream"
 msgstr "Upstream"
 
 msgid "service.config.attach.kind.workflow"
-msgstr "Workflow"
+msgstr "İş akışı"
 
 msgid "service.config.attach.plugin_detach"
-msgstr "Detach %(name)s: disable it on this service"
+msgstr "%(name)s eklentisini ayır: bu serviste devre dışı bırak"
 
 msgid "service.config.attach.plugin_enabled"
-msgstr "Enabled"
+msgstr "Etkin"
 
 msgid "service.config.attach.plugin_settings"
-msgstr "Settings of %(name)s"
+msgstr "%(name)s ayarları"
 
 msgid "service.config.attach.plugin_unavailable"
-msgstr "The plugin list could not be read from this page."
+msgstr "Eklenti listesi bu sayfadan okunamadı."
 
 msgid "service.config.attach.rd.all_codes"
-msgstr "All status codes"
+msgstr "Tüm durum kodları"
 
 msgid "service.config.attach.rd.detach_selected"
-msgstr "Detach selected (%(count)s)"
+msgstr "Seçilenleri ayır (%(count)s)"
 
 msgid "service.config.attach.rd.next"
-msgstr "Next page"
+msgstr "Sonraki sayfa"
 
 msgid "service.config.attach.rd.no_match"
-msgstr "No redirect matches"
+msgstr "Eşleşen yönlendirme yok"
 
 msgid "service.config.attach.rd.no_match_hint"
-msgstr "Change the search or the filter."
+msgstr "Aramayı veya filtreyi değiştirin."
 
 msgid "service.config.attach.rd.page"
-msgstr "Page %(page)s of %(pages)s"
+msgstr "Sayfa %(page)s / %(pages)s"
 
 msgid "service.config.attach.rd.previous"
-msgstr "Previous page"
+msgstr "Önceki sayfa"
 
 msgid "service.config.attach.rd.search"
-msgstr "Search redirects…"
+msgstr "Yönlendirme ara…"
 
 msgid "service.config.attach.rd.select_all"
-msgstr "Select all redirects"
+msgstr "Tüm yönlendirmeleri seç"
 
 msgid "service.config.attach.rd.select_one"
-msgstr "Select %(name)s"
+msgstr "%(name)s öğesini seç"
 
 msgid "service.config.attach.rules_count"
-msgstr "%(count)s rules"
+msgstr "%(count)s kural"
 
 msgid "service.config.attach.sub.all"
-msgstr "Everything this service uses"
+msgstr "Bu servisin kullandığı her şey"
 
 msgid "service.config.attach.sub.certificate"
-msgstr "The certificate served for this service"
+msgstr "Bu servis için sunulan sertifika"
 
 msgid "service.config.attach.sub.plugin"
-msgstr "Enabled on this service"
+msgstr "Bu serviste etkin"
 
 msgid "service.config.attach.sub.redirect"
-msgstr "Several redirects"
+msgstr "Birden fazla yönlendirme"
 
 msgid "service.config.attach.sub.upstream"
-msgstr "One per path"
+msgstr "Yol başına bir tane"
 
 msgid "service.config.attach.sub.workflow"
-msgstr "Several, in evaluation order"
+msgstr "Birden fazla, değerlendirme sırasına göre"
 
 msgid "service.config.confirm_draft"
-msgstr "Move %(service)s to draft? A draft receives no traffic until it is put online again."
+msgstr "%(service)s taslağa alınsın mı? Taslak, yeniden çevrimiçi yapılana kadar trafik almaz."
 
 msgid "service.config.confirm_online"
-msgstr "Put %(service)s online? It starts answering requests once the configuration is applied."
+msgstr "%(service)s çevrimiçi yapılsın mı? Yapılandırma uygulandıktan sonra isteklere yanıt vermeye başlar."
 
 msgid "service.config.drawer.alone"
-msgstr "The only layer: nothing overrides it."
+msgstr "Tek katman: hiçbir şey onu geçersiz kılmıyor."
 
 msgid "service.config.drawer.applied"
-msgstr "Applied"
+msgstr "Uygulanma"
 
 msgid "service.config.drawer.applied_after"
-msgstr "After %(name)s"
+msgstr "%(name)s sonrasında"
 
 msgid "service.config.drawer.applied_first"
-msgstr "First, right after the plugin defaults"
+msgstr "İlk olarak, eklenti varsayılanlarından hemen sonra"
 
 msgid "service.config.drawer.close"
-msgstr "Close the details"
+msgstr "Ayrıntıları kapat"
 
 msgid "service.config.drawer.col_layer"
-msgstr "Layer"
+msgstr "Katman"
 
 msgid "service.config.drawer.col_shared"
-msgstr "Shared"
+msgstr "Ortak"
 
 msgid "service.config.drawer.col_wins"
-msgstr "Wins"
+msgstr "Kazanan"
 
 msgid "service.config.drawer.details"
-msgstr "Show the details of %(name)s"
+msgstr "%(name)s ayrıntılarını göster"
 
 msgid "service.config.drawer.overridden"
-msgstr "Overridden"
+msgstr "Geçersiz kılınma"
 
 msgid "service.config.drawer.overridden_by"
-msgstr "Some settings are set again by %(names)s"
+msgstr "Bazı ayarları %(names)s yeniden belirliyor"
 
 msgid "service.config.drawer.overridden_none"
-msgstr "Nothing: no later layer sets the same settings"
+msgstr "Hiçbiri: sonraki hiçbir katman aynı ayarları belirlemiyor"
 
 msgid "service.config.drawer.position"
-msgstr "Position"
+msgstr "Sıra"
 
 msgid "service.config.drawer.position_value"
-msgstr "%(position)s of %(total)s"
+msgstr "%(position)s / %(total)s"
 
 msgid "service.config.drawer.region"
-msgstr "Details of the template layer"
+msgstr "Şablon katmanı ayrıntıları"
 
 msgid "service.config.drawer.settings"
-msgstr "Settings"
+msgstr "Ayarlar"
 
 msgid "service.config.drawer.shared"
-msgstr "Shared settings"
+msgstr "Ortak ayarlar"
 
 msgid "service.config.drawer.this_layer"
-msgstr "This layer"
+msgstr "Bu katman"
 
 msgid "service.config.drawer.wins"
-msgstr "Wins over"
+msgstr "Şunların önüne geçer"
 
 msgid "service.config.drawer.wins_none"
-msgstr "Shares no setting with an earlier layer"
+msgstr "Daha önceki bir katmanla ortak ayarı yok"
 
 msgid "service.config.drawer.wins_over"
-msgstr "%(names)s, on the settings they share"
+msgstr "%(names)s, ortak ayarlarda"
 
 msgid "service.config.mode_about"
-msgstr "About service modes"
+msgstr "Servis modları hakkında"
 
 msgid "service.config.mode_desc_compose"
-msgstr "Turn plugins on or off for this service."
+msgstr "Bu servis için eklentileri açın veya kapatın."
 
 msgid "service.config.mode_desc_easy"
-msgstr "Guided steps from the templates of this service. A value you change is saved as an override of this service."
+msgstr "Bu servisin şablonlarından yönlendirmeli adımlar. Değiştirdiğiniz bir değer, bu servisin geçersiz kılması olarak kaydedilir."
 
 msgid "service.config.mode_desc_raw"
-msgstr "One KEY=value per line, applied to this service."
+msgstr "Her satırda bir ANAHTAR=değer, bu servise uygulanır."
 
 msgid "service.config.mode_help"
-msgstr "A redirect-only service does nothing but redirect: no reverse proxy, no file serving, no custom NGINX snippet, no template and no attached upstream or workflow. The declaration is explicit and is never inferred from the redirect settings."
+msgstr "Yalnızca yönlendirme yapan bir servis yönlendirmeden başka bir şey yapmaz: ters proxy, dosya sunumu, özel NGINX parçacığı, şablon, bağlı upstream veya iş akışı olmaz. Bildirim açıkça yapılır ve yönlendirme ayarlarından asla çıkarsanmaz."
 
 msgid "service.config.mode_why"
-msgstr "Why it cannot be declared now (%(count)s)"
+msgstr "Şu anda neden bildirilemiyor (%(count)s)"
 
 msgid "service.config.move_to_draft"
-msgstr "Move to draft"
+msgstr "Taslağa al"
 
 msgid "service.config.order.add"
-msgstr "Add to the order"
+msgstr "Sıraya ekle"
 
 msgid "service.config.order.added"
-msgstr "Added to the default list"
+msgstr "Varsayılan listeye eklendi"
 
 msgid "service.config.order.custom"
-msgstr "Custom"
+msgstr "Özel"
 
 msgid "service.config.order.declared"
-msgstr "Default position"
+msgstr "Varsayılan konum"
 
 msgid "service.config.order.default"
-msgstr "Default"
+msgstr "Varsayılan"
 
 msgid "service.config.order.down"
-msgstr "Run later"
+msgstr "Daha geç çalıştır"
 
 msgid "service.config.order.end_sub"
-msgstr "The next phase runs, or the response goes to the client."
+msgstr "Sonraki aşama çalışır veya yanıt istemciye gider."
 
 msgid "service.config.order.end_title"
-msgstr "Phase done"
+msgstr "Aşama tamamlandı"
 
 msgid "service.config.order.legend_order"
-msgstr "Top to bottom, for every request of this phase"
+msgstr "Yukarıdan aşağıya, bu aşamadaki her istek için"
 
 msgid "service.config.order.legend_rest"
-msgstr "Plugins not in the setting run after, in their default order"
+msgstr "Ayarda olmayan eklentiler sonra, varsayılan sıralarıyla çalışır"
 
 msgid "service.config.order.legend_skipped"
-msgstr "Skipped: not running on this service"
+msgstr "Atlandı: bu serviste çalışmıyor"
 
 msgid "service.config.order.locked"
-msgstr "This order is set by another method than the web UI, so it is shown read-only here."
+msgstr "Bu sıra web arayüzü dışında bir yöntemle ayarlanmış, bu yüzden burada salt okunur gösteriliyor."
 
 msgid "service.config.order.moved"
-msgstr "Default position %(position)s, moved here"
+msgstr "Varsayılan konum %(position)s, buraya taşındı"
 
 msgid "service.config.order.on_save"
-msgstr "is updated on save"
+msgstr "kaydedildiğinde güncellenir"
 
 msgid "service.config.order.phase.access"
-msgstr "Access"
+msgstr "Erişim"
 
 msgid "service.config.order.phase.headers"
-msgstr "Header"
+msgstr "Başlıklar"
 
 msgid "service.config.order.phase.log"
-msgstr "Log"
+msgstr "Günlük"
 
 msgid "service.config.order.phase.log_stream"
-msgstr "Log (stream)"
+msgstr "Günlük (stream)"
 
 msgid "service.config.order.phase.preread"
 msgstr "Preread"
@@ -8893,202 +8908,202 @@ msgid "service.config.order.phase.set"
 msgstr "Set"
 
 msgid "service.config.order.phase.ssl_certificate"
-msgstr "SSL certificate"
+msgstr "SSL sertifikası"
 
 msgid "service.config.order.phase_label"
-msgstr "Phase"
+msgstr "Aşama"
 
 msgid "service.config.order.phase_sub.access"
-msgstr "Decides whether the request is allowed."
+msgstr "İsteğe izin verilip verilmeyeceğine karar verir."
 
 msgid "service.config.order.phase_sub.headers"
-msgstr "Edits the response headers before they are sent."
+msgstr "Yanıt başlıklarını gönderilmeden önce düzenler."
 
 msgid "service.config.order.phase_sub.log"
-msgstr "Runs after the response is sent: counters, bans, reports."
+msgstr "Yanıt gönderildikten sonra çalışır: sayaçlar, yasaklamalar, raporlar."
 
 msgid "service.config.order.phase_sub.log_stream"
-msgstr "Runs after the connection ends: counters, bans, reports."
+msgstr "Bağlantı sona erdikten sonra çalışır: sayaçlar, yasaklamalar, raporlar."
 
 msgid "service.config.order.phase_sub.preread"
-msgstr "Decides whether the connection is allowed, before it is proxied."
+msgstr "Bağlantı proxy üzerinden iletilmeden önce izin verilip verilmeyeceğine karar verir."
 
 msgid "service.config.order.phase_sub.set"
-msgstr "Runs first on every request, before any access decision."
+msgstr "Her istekte, herhangi bir erişim kararından önce ilk olarak çalışır."
 
 msgid "service.config.order.phase_sub.ssl_certificate"
-msgstr "Picks the certificate during the TLS handshake. The first plugin that has one serves it."
+msgstr "TLS el sıkışması sırasında sertifikayı seçer. Sertifikası olan ilk eklenti onu sunar."
 
 msgid "service.config.order.remove"
-msgstr "Remove from the order"
+msgstr "Sıradan kaldır"
 
 msgid "service.config.order.runs_after"
-msgstr "Runs after the listed plugins"
+msgstr "Listelenen eklentilerden sonra çalışır"
 
 msgid "service.config.order.setting"
-msgstr "Setting"
+msgstr "Ayar"
 
 msgid "service.config.order.skipped"
-msgstr "Skipped"
+msgstr "Atlandı"
 
 msgid "service.config.order.skipped_tip"
-msgstr "Not running on this service, so this phase skips it."
+msgstr "Bu serviste çalışmıyor, bu yüzden bu aşama onu atlıyor."
 
 msgid "service.config.order.start_title"
-msgstr "Every request to this service"
+msgstr "Bu servise gelen her istek"
 
 msgid "service.config.order.sub"
-msgstr "Top to bottom. Listed plugins run first, then the others in their default order."
+msgstr "Yukarıdan aşağıya. Önce listelenen eklentiler, sonra diğerleri varsayılan sıralarıyla çalışır."
 
 msgid "service.config.order.unavailable"
-msgstr "The execution order could not be read for this service."
+msgstr "Bu servis için çalıştırma sırası okunamadı."
 
 msgid "service.config.order.unordered"
-msgstr "Not in the setting: these run after, in their default order"
+msgstr "Ayarda yok: bunlar sonra, varsayılan sıralarıyla çalışır"
 
 msgid "service.config.order.up"
-msgstr "Run earlier"
+msgstr "Daha erken çalıştır"
 
 msgid "service.config.order.use_default"
-msgstr "Use default order"
+msgstr "Varsayılan sırayı kullan"
 
 msgid "service.config.put_online"
-msgstr "Put online"
+msgstr "Çevrimiçi yap"
 
 msgid "service.config.secmode.block_denies"
-msgstr "Flagged requests are denied, challenged or banned again, as the plugins are set."
+msgstr "İşaretlenen istekler, eklentilerin ayarına göre yeniden reddedilir, doğrulamaya yönlendirilir veya yasaklanır."
 
 msgid "service.config.secmode.confirm_block"
-msgstr "Switch to Block"
+msgstr "Engellemeye geç"
 
 msgid "service.config.secmode.confirm_detect"
-msgstr "Switch to Detect"
+msgstr "Algılamaya geç"
 
 msgid "service.config.secmode.detect_inspects"
-msgstr "The security plugins still evaluate every request."
+msgstr "Güvenlik eklentileri her isteği değerlendirmeye devam eder."
 
 msgid "service.config.secmode.detect_passes"
-msgstr "A request that would be blocked reaches the service instead, and is logged."
+msgstr "Engellenecek bir istek bunun yerine servise ulaşır ve günlüğe kaydedilir."
 
 msgid "service.config.secmode.detect_warning"
-msgstr "Attacks are not stopped while the service stays in this mode."
+msgstr "Servis bu modda kaldığı sürece saldırılar durdurulmaz."
 
 msgid "service.config.secmode.lead_block"
-msgstr "%(service)s denies again the requests the security plugins flag."
+msgstr "%(service)s güvenlik eklentilerinin işaretlediği istekleri yeniden reddeder."
 
 msgid "service.config.secmode.lead_detect"
-msgstr "%(service)s keeps inspecting every request, but nothing is denied: the requests the security plugins flag are let through and logged."
+msgstr "%(service)s her isteği incelemeye devam eder, ancak hiçbir şey reddedilmez: güvenlik eklentilerinin işaretlediği istekler geçirilir ve günlüğe kaydedilir."
 
 msgid "service.config.secmode.locked"
-msgstr "SECURITY_MODE is set by another method than the web UI, so it cannot be changed here."
+msgstr "SECURITY_MODE web arayüzü dışında bir yöntemle ayarlanmış, bu yüzden burada değiştirilemez."
 
 msgid "service.config.secmode.note_block"
-msgstr "Sets SECURITY_MODE to block for this service only; other services keep their own mode. The page is saved with it, so any other unsaved change on it is saved too."
+msgstr "SECURITY_MODE değerini yalnızca bu servis için block yapar; diğer servisler kendi modunu korur. Sayfa bu değişiklikle birlikte kaydedilir, bu yüzden sayfadaki kaydedilmemiş diğer değişiklikler de kaydedilir."
 
 msgid "service.config.secmode.note_detect"
-msgstr "Sets SECURITY_MODE to detect for this service only; other services keep their own mode. The page is saved with it, so any other unsaved change on it is saved too."
+msgstr "SECURITY_MODE değerini yalnızca bu servis için detect yapar; diğer servisler kendi modunu korur. Sayfa bu değişiklikle birlikte kaydedilir, bu yüzden sayfadaki kaydedilmemiş diğer değişiklikler de kaydedilir."
 
 msgid "service.config.secmode.title_block"
-msgstr "Switch back to Block mode?"
+msgstr "Engelleme moduna dönülsün mü?"
 
 msgid "service.config.secmode.title_detect"
-msgstr "Switch to Detect mode?"
+msgstr "Algılama moduna geçilsin mi?"
 
 msgid "service.config.secmode.to_block"
-msgstr "Block mode"
+msgstr "Engelleme modu"
 
 msgid "service.config.secmode.to_detect"
-msgstr "Detect mode"
+msgstr "Algılama modu"
 
 msgid "service.config.servers.col_host"
-msgstr "Host"
+msgstr "Ana makine"
 
 msgid "service.config.servers.col_role"
-msgstr "Role"
+msgstr "Rol"
 
 msgid "service.config.servers.col_weight"
-msgstr "Weight"
+msgstr "Ağırlık"
 
 msgid "service.config.servers.none"
-msgstr "No server"
+msgstr "Sunucu yok"
 
 msgid "service.config.servers.role_active"
-msgstr "Active"
+msgstr "Etkin"
 
 msgid "service.config.servers.role_backup"
-msgstr "Backup"
+msgstr "Yedek"
 
 msgid "service.config.servers.role_down"
-msgstr "Down"
+msgstr "Kapalı"
 
 msgid "service.config.servers.title"
-msgstr "Servers of %(name)s"
+msgstr "%(name)s sunucuları"
 
 msgid "service.config.tab.attachments"
-msgstr "Attachments"
+msgstr "Eklemeler"
 
 msgid "service.config.tab.order"
-msgstr "Execution order"
+msgstr "Çalıştırma sırası"
 
 msgid "service.config.tab.plugins"
-msgstr "Plugins"
+msgstr "Eklentiler"
 
 msgid "service.config.tab.template"
-msgstr "Template"
+msgstr "Şablon"
 
 msgid "service.config.tabs_label"
-msgstr "Service configuration"
+msgstr "Servis yapılandırması"
 
 msgid "service.config.template.add_layer"
-msgstr "Add a layer"
+msgstr "Katman ekle"
 
 msgid "service.config.template.empty_locked"
-msgstr "This service uses the plugin defaults and its own values."
+msgstr "Bu servis eklenti varsayılanlarını ve kendi değerlerini kullanıyor."
 
 msgid "service.config.template.empty_text"
-msgstr "Add a layer to start from a template."
+msgstr "Bir şablondan başlamak için katman ekleyin."
 
 msgid "service.config.template.empty_title"
-msgstr "No template layer"
+msgstr "Şablon katmanı yok"
 
 msgid "service.config.template.end_sub"
-msgstr "Settings set on the service win over every layer."
+msgstr "Serviste ayarlanan değerler her katmandan önceliklidir."
 
 msgid "service.config.template.end_title"
-msgstr "This service’s own values"
+msgstr "Bu servisin kendi değerleri"
 
 msgid "service.config.template.legend_order"
-msgstr "Top to bottom: each layer is applied after the one above"
+msgstr "Yukarıdan aşağıya: her katman bir üsttekinden sonra uygulanır"
 
 msgid "service.config.template.legend_override"
-msgstr "Overridden: a later layer sets some of the same settings"
+msgstr "Geçersiz kılındı: sonraki bir katman aynı ayarlardan bazılarını belirliyor"
 
 msgid "service.config.template.new"
-msgstr "New"
+msgstr "Yeni"
 
 msgid "service.config.template.overridden"
-msgstr "Overridden"
+msgstr "Geçersiz kılındı"
 
 msgid "service.config.template.settings_count"
-msgstr "%(count)s settings"
+msgstr "%(count)s ayar"
 
 msgid "service.config.template.start_sub"
-msgstr "Global settings and plugin defaults, before any layer."
+msgstr "Herhangi bir katmandan önce genel ayarlar ve eklenti varsayılanları."
 
 msgid "service.config.template.start_title"
-msgstr "Plugin defaults"
+msgstr "Eklenti varsayılanları"
 
 msgid "service.config.template.sub"
-msgstr "Applied on Save, in order: a later layer overrides an earlier one."
+msgstr "Kaydederken sırayla uygulanır: sonraki katman öncekini geçersiz kılar."
 
 msgid "service.config.template.title"
-msgstr "Template layers"
+msgstr "Şablon katmanları"
 
 msgid "service.config.template.wins"
-msgstr "Wins"
+msgstr "Öncelikli"
 
 msgid "service.config.unsaved"
-msgstr "Unsaved"
+msgstr "Kaydedilmedi"
 
 msgid "service.default_server.certificate.action"
 msgstr "Sertifika geçersiz kılmasını düzenle"
@@ -9109,112 +9124,112 @@ msgid "service.default_server.single_site"
 msgstr "MULTISITE yes olarak ayarlandığında varsayılan sunucu yapılandırılabilir hâle gelir; tek site modunda yerleşik davranışını korur ve yapılandırılmış herhangi bir hizmetle eşleşmeyen istekleri yanıtlar."
 
 msgid "service.easy.changed_count"
-msgstr "%(count)s changed"
+msgstr "%(count)s değişti"
 
 msgid "service.easy.configs_link"
-msgstr "Open the Configs page"
+msgstr "Yapılandırmalar sayfasını aç"
 
 msgid "service.easy.configs_note"
-msgstr "This step also carries custom configs, which Easy mode does not edit."
+msgstr "Bu adım ayrıca Kolay modun düzenlemediği özel yapılandırmalar da içerir."
 
 msgid "service.easy.empty_value"
-msgstr "an empty value"
+msgstr "boş bir değer"
 
 msgid "service.easy.file_note"
-msgstr "This setting holds a whole file. Edit it in Compose or Raw."
+msgstr "Bu ayar tam bir dosya içerir. Compose veya Raw modunda düzenleyin."
 
 msgid "service.easy.free_step"
-msgstr "Not in a step"
+msgstr "Bir adımda değil"
 
 msgid "service.easy.free_step_sub"
-msgstr "Settings %(template)s applies outside its steps."
+msgstr "%(template)s şablonunun adımları dışında uyguladığı ayarlar."
 
 msgid "service.easy.invalid"
-msgstr "%(setting)s has a value the setting does not accept."
+msgstr "%(setting)s ayarının değeri, ayarın kabul etmediği bir değer."
 
 msgid "service.easy.own_title"
-msgstr "This service replaces the value the templates give (%(value)s)."
+msgstr "Bu servis, şablonların verdiği değeri (%(value)s) değiştiriyor."
 
 msgid "service.easy.reset"
-msgstr "Reset to template"
+msgstr "Şablona sıfırla"
 
 msgid "service.easy.reset_aria"
-msgstr "Reset %(setting)s to the template value"
+msgstr "%(setting)s ayarını şablon değerine sıfırla"
 
 msgid "service.easy.reset_done"
-msgstr "%(setting)s is back to the template value."
+msgstr "%(setting)s yeniden şablon değerine döndü."
 
 msgid "service.easy.settings_one"
-msgstr "1 setting"
+msgstr "1 ayar"
 
 msgid "service.easy.settings_other"
-msgstr "%(count)s settings"
+msgstr "%(count)s ayar"
 
 msgid "service.easy.step_announce"
-msgstr "Step %(current)s of %(total)s: %(title)s"
+msgstr "Adım %(current)s / %(total)s: %(title)s"
 
 msgid "service.easy.step_of"
-msgstr "Step %(current)s of %(total)s"
+msgstr "Adım %(current)s / %(total)s"
 
 msgid "service.easy.steps_label"
-msgstr "Easy mode steps"
+msgstr "Kolay mod adımları"
 
 msgid "service.easy.tag_default"
-msgstr "Plugin default"
+msgstr "Eklenti varsayılanı"
 
 msgid "service.easy.tag_later"
-msgstr "Overridden by %(template)s"
+msgstr "%(template)s tarafından geçersiz kılındı"
 
 msgid "service.easy.tag_own"
-msgstr "Overridden"
+msgstr "Geçersiz kılındı"
 
 msgid "service.easy.tag_set"
-msgstr "Set by %(template)s"
+msgstr "%(template)s tarafından belirlendi"
 
 msgid "service.easy.tag_value_title"
-msgstr "The templates give %(value)s"
+msgstr "Şablonlar %(value)s değerini veriyor"
 
 msgid "service.easy.tag_wins"
-msgstr "Overrides %(template)s"
+msgstr "%(template)s şablonunu geçersiz kılar"
 
 msgid "service.easy.tag_wins_many"
-msgstr "Overrides %(count)s templates"
+msgstr "%(count)s şablonu geçersiz kılar"
 
 msgid "service.easy.template_hint"
-msgstr "%(count)s templates on this service, in the order they apply"
+msgstr "Bu servisteki şablonlar: %(count)s, uygulanma sırasıyla"
 
 msgid "service.easy.template_label"
-msgstr "Template"
+msgstr "Şablon"
 
 msgid "service.easy.unavailable_no_steps"
-msgstr "The templates of this service have no steps. Use Compose or Raw to change its settings."
+msgstr "Bu servisin şablonlarında adım yok. Ayarlarını değiştirmek için Compose veya Raw modunu kullanın."
 
 msgid "service.easy.unavailable_no_template"
-msgstr "Easy mode builds on the steps of a template. This service has none: add one in the Template tab, or use Compose or Raw."
+msgstr "Kolay mod bir şablonun adımlarına dayanır. Bu servisin hiç şablonu yok: Şablon sekmesinden bir şablon ekleyin ya da Compose veya Raw modunu kullanın."
 
 msgid "service.mode.reason.attachment_other"
-msgstr "An attached resource of type “%(kind)s” is not allowed on a redirect-only service."
+msgstr "“%(kind)s” türünde bağlı bir kaynağa yalnızca yönlendirme yapan serviste izin verilmez."
 
 msgid "service.mode.reason.attachment_upstream"
-msgstr "An attached upstream is not allowed on a redirect-only service."
+msgstr "Bağlı bir upstream sunucusuna yalnızca yönlendirme yapan serviste izin verilmez."
 
 msgid "service.mode.reason.attachment_workflow"
-msgstr "An attached workflow is not allowed on a redirect-only service."
+msgstr "Bağlı bir iş akışına yalnızca yönlendirme yapan serviste izin verilmez."
 
 msgid "service.mode.reason.custom_configs"
-msgstr "Custom configurations attached: %(count)s."
+msgstr "Bağlı özel yapılandırma sayısı: %(count)s."
 
 msgid "service.mode.reason.default_not_allowed"
-msgstr "%(setting)s defaults to %(value)s, which a redirect-only service cannot use."
+msgstr "%(setting)s varsayılan olarak %(value)s değerini taşır; yalnızca yönlendirme yapan servis bunu kullanamaz."
 
 msgid "service.mode.reason.no_target"
-msgstr "No redirect target is set (REDIRECT_TO)."
+msgstr "Yönlendirme hedefi ayarlanmamış (REDIRECT_TO)."
 
 msgid "service.mode.reason.not_allowed"
-msgstr "%(setting)s cannot be set on a redirect-only service."
+msgstr "%(setting)s yalnızca yönlendirme yapan serviste ayarlanamaz."
 
 msgid "service.mode.reason.only_value"
-msgstr "%(setting)s is set to %(value)s; a redirect-only service needs %(allowed)s."
+msgstr "%(setting)s değeri %(value)s; yalnızca yönlendirme yapan servis için %(allowed)s gerekir."
 
 msgid "service.mode.redirect_only"
 msgstr "Yalnızca yönlendirme"
@@ -9235,13 +9250,13 @@ msgid "service.resources.confirm_detach_certificate"
 msgstr "Bu sertifika %(service)s servisinden ayrılsın mı?"
 
 msgid "service.resources.confirm_detach_plugin"
-msgstr "Disable %(plugin)s on %(service)s? The page is saved with it, with any other unsaved change."
+msgstr "%(plugin)s, %(service)s servisinde devre dışı bırakılsın mı? Sayfa, bu değişiklikle ve kaydedilmemiş diğer değişikliklerle birlikte kaydedilir."
 
 msgid "service.resources.confirm_detach_redirect"
 msgstr "Bu yönlendirme %(service)s servisinden ayrılsın mı?"
 
 msgid "service.resources.confirm_detach_redirects"
-msgstr "Detach the selected redirects (%(count)s) from %(service)s?"
+msgstr "Seçili yönlendirmeler (%(count)s) %(service)s servisinden ayrılsın mı?"
 
 msgid "service.resources.confirm_detach_template"
 msgstr "Bu şablon %(service)s servisinden ayrılsın mı?"
@@ -9274,13 +9289,13 @@ msgid "service.resources.detach"
 msgstr "Ayır"
 
 msgid "service.resources.family.all"
-msgstr "All"
+msgstr "Tümü"
 
 msgid "service.resources.family.certificate"
 msgstr "Sertifikalar"
 
 msgid "service.resources.family.plugin"
-msgstr "Plugins"
+msgstr "Eklentiler"
 
 msgid "service.resources.family.redirect"
 msgstr "Yönlendirmeler"
@@ -9433,7 +9448,7 @@ msgid "services.flash.do_not_have_permission_change_service"
 msgstr "Bir servisin modunu değiştirme izniniz yok"
 
 msgid "services.flash.export_redacted_cannot_be_imported"
-msgstr "The export contains redacted settings and cannot be imported."
+msgstr "Dışa aktarım gizlenmiş ayarlar içeriyor ve içe aktarılamaz."
 
 msgid "services.flash.failed_delete_drafted_autoconf_service"
 msgstr "Taslak autoconf servisi %(service_id)s silinemedi: %(message)s"
@@ -9486,11 +9501,14 @@ msgstr "Servis dosyası yüklenmedi."
 msgid "services.flash.no_services_selected"
 msgstr "Hiç servis seçilmedi."
 
+msgid "services.flash.original_name_missing"
+msgstr "Hizmet, özgün adı belirtilmediği için kaydedilmedi."
+
 msgid "services.flash.plugin_does_not_apply_default_server"
 msgstr "Bu eklenti varsayılan sunucuya uygulanmaz"
 
 msgid "services.flash.raw_repeated_settings"
-msgstr "Nothing was saved: these settings are set more than once with different values: %(settings)s. Keep one line for each."
+msgstr "Hiçbir şey kaydedilmedi: bu ayarlar farklı değerlerle birden fazla kez tanımlanmış: %(settings)s. Her biri için tek satır bırakın."
 
 msgid "services.flash.refusing_extract_archive_uncompressed_size_exceeds"
 msgstr "Arşiv çıkarma reddediliyor: sıkıştırılmamış boyut güvenlik sınırını aşıyor."
@@ -9552,6 +9570,9 @@ msgstr "%(service)s servisi artık \"yalnızca yönlendirme\" olarak tanımland�
 msgid "services.flash.service_now_declared_standard"
 msgstr "%(service)s servisi artık \"standart\" olarak tanımlandı."
 
+msgid "services.flash.service_prefix_conflict"
+msgstr "%(name)s ve %(other)s hizmet kimlikleri aynı ayar önekini paylaşıyor"
+
 msgid "services.flash.service_will_not_deleted"
 msgstr "%(non_deletable_service)s servisi bir UI/API servisi değildir ve silinmeyecektir."
 
@@ -9583,58 +9604,55 @@ msgid "services.flash.uploaded_file_not_valid_zip_archive"
 msgstr "Yüklenen dosya geçerli bir zip arşivi değil."
 
 msgid "services.link.open_certificate"
-msgstr "Open certificate · %(name)s"
+msgstr "Sertifikayı aç · %(name)s"
 
 msgid "services.link.open_upstream"
-msgstr "Open upstream · %(name)s"
+msgstr "Upstream'i aç · %(name)s"
 
 msgid "services.new.core_templates"
-msgstr "BunkerWeb templates"
-
-msgid "services.new.customize"
-msgstr "Customize the template now"
+msgstr "BunkerWeb şablonları"
 
 msgid "services.new.customize_desc"
-msgstr "Opens the service configuration right after creation, to adjust its settings before it goes online."
+msgstr "Oluşturduktan hemen sonra servis yapılandırmasını açar; servis çevrimiçi olmadan önce ayarlarını düzenleyebilirsiniz."
 
 msgid "services.new.draft_note"
-msgstr "The service is created as a draft: it receives no traffic until you put it online."
+msgstr "Servis taslak olarak oluşturulur: siz çevrimiçi yapana kadar trafik almaz."
 
 msgid "services.new.error_empty"
-msgstr "Enter the domain the service answers to."
+msgstr "Servisin yanıt vereceği alan adını girin."
 
 msgid "services.new.error_invalid"
-msgstr "%(name)s is not a valid server name, for example app.example.com."
+msgstr "%(name)s geçerli bir sunucu adı değil, örneğin app.example.com."
 
 msgid "services.new.error_taken"
-msgstr "%(name)s is already a service. Pick another name."
+msgstr "%(name)s zaten bir servis. Başka bir ad seçin."
 
 msgid "services.new.installed_templates"
-msgstr "Installed templates"
+msgstr "Yüklü şablonlar"
 
 msgid "services.new.lead"
-msgstr "Name the service and pick the template it starts from."
+msgstr "Servise bir ad verin ve başlangıç şablonunu seçin."
 
 msgid "services.new.name_hint"
-msgstr "One or more domains, separated by spaces. The first one names the service."
+msgstr "Boşlukla ayrılmış bir veya daha fazla alan adı. İlki servisin adını belirler."
 
 msgid "services.new.template_desc.api"
-msgstr "Basic settings when using BunkerWeb's API."
+msgstr "BunkerWeb API'si kullanılırken temel ayarlar."
 
 msgid "services.new.template_desc.high"
-msgstr "Advanced security level with focus on robust security measures and comprehensive protection."
+msgstr "Sağlam güvenlik önlemlerine ve kapsamlı korumaya odaklanan gelişmiş güvenlik düzeyi."
 
 msgid "services.new.template_desc.low"
-msgstr "Basic security level that provides essential settings for web application protection."
+msgstr "Web uygulaması koruması için temel ayarları sağlayan temel güvenlik düzeyi."
 
 msgid "services.new.template_desc.medium"
-msgstr "Balanced security level that offers a mix of security features and performance optimizations."
+msgstr "Güvenlik özellikleri ile performans optimizasyonlarını dengeleyen orta güvenlik düzeyi."
 
 msgid "services.new.template_desc.none"
-msgstr "Default values and global settings only."
+msgstr "Yalnızca varsayılan değerler ve genel ayarlar."
 
 msgid "services.new.title"
-msgstr "New service"
+msgstr "Yeni servis"
 
 msgid "services.online"
 msgstr "Çevrimiçi"
@@ -9649,22 +9667,22 @@ msgid "services.with_configs"
 msgstr "Özel yapılandırmalarla"
 
 msgid "services.wizard.actions.create"
-msgstr "Create draft"
+msgstr "Taslak oluştur"
 
 msgid "services.wizard.actions.creating"
-msgstr "Creating…"
+msgstr "Oluşturuluyor…"
 
 msgid "services.wizard.cert.auto"
-msgstr "Automatic"
+msgstr "Otomatik"
 
 msgid "services.wizard.cert.auto_desc"
-msgstr "A certificate for the server names, issued and renewed automatically by the Let's Encrypt plugin."
+msgstr "Sunucu adları için, Let's Encrypt eklentisi tarafından otomatik olarak verilen ve yenilenen sertifika."
 
 msgid "services.wizard.cert.auto_note"
-msgstr "Requested for %(names)s on the first request after the service is put online."
+msgstr "Servis çevrimiçi yapıldıktan sonra ilk istekte %(names)s için talep edilir."
 
 msgid "services.wizard.cert.ca"
-msgstr "Certificate authority"
+msgstr "Sertifika yetkilisi"
 
 msgid "services.wizard.cert.ca_letsencrypt"
 msgstr "Let's Encrypt"
@@ -9673,388 +9691,388 @@ msgid "services.wizard.cert.ca_zerossl"
 msgstr "ZeroSSL"
 
 msgid "services.wizard.cert.choice"
-msgstr "Certificate choice"
+msgstr "Sertifika seçimi"
 
 msgid "services.wizard.cert.covers_all"
-msgstr "Covers every server name of this service."
+msgstr "Bu servisin tüm sunucu adlarını kapsıyor."
 
 msgid "services.wizard.cert.covers_none"
-msgstr "This certificate covers none of the server names."
+msgstr "Bu sertifika sunucu adlarının hiçbirini kapsamıyor."
 
 msgid "services.wizard.cert.covers_some"
-msgstr "Not covered: %(names)s. Clients get a certificate error for them."
+msgstr "Kapsanmayanlar: %(names)s. İstemciler bunlar için sertifika hatası alır."
 
 msgid "services.wizard.cert.custom"
-msgstr "Upload"
+msgstr "Yükle"
 
 msgid "services.wizard.cert.custom_desc"
-msgstr "Paste or choose your PEM certificate and its private key. It is saved in Certificates and attached to this service."
+msgstr "PEM sertifikanızı ve özel anahtarını yapıştırın veya seçin. Sertifikalar bölümüne kaydedilir ve bu servise bağlanır."
 
 msgid "services.wizard.cert.err_key"
-msgstr "Paste a PEM private key."
+msgstr "Bir PEM özel anahtarı yapıştırın."
 
 msgid "services.wizard.cert.err_name"
-msgstr "Name the certificate."
+msgstr "Sertifikaya bir ad verin."
 
 msgid "services.wizard.cert.err_pem"
-msgstr "Paste a PEM certificate."
+msgstr "Bir PEM sertifikası yapıştırın."
 
 msgid "services.wizard.cert.err_pick"
-msgstr "Pick a certificate."
+msgstr "Bir sertifika seçin."
 
 msgid "services.wizard.cert.existing"
-msgstr "Existing"
+msgstr "Mevcut"
 
 msgid "services.wizard.cert.existing_desc"
-msgstr "Attach a certificate that is already in Certificates, a wildcard for example. It stays shared with the services already using it."
+msgstr "Sertifikalar bölümünde zaten bulunan bir sertifikayı bağlayın, örneğin bir wildcard. Onu zaten kullanan servislerle paylaşılmaya devam eder."
 
 msgid "services.wizard.cert.expires"
-msgstr "expires %(date)s"
+msgstr "son kullanma: %(date)s"
 
 msgid "services.wizard.cert.file"
-msgstr "Choose a file"
+msgstr "Dosya seç"
 
 msgid "services.wizard.cert.key"
-msgstr "PEM private key"
+msgstr "PEM özel anahtarı"
 
 msgid "services.wizard.cert.key_hint"
-msgstr "Must match the certificate. Encrypted keys are not supported."
+msgstr "Sertifikayla eşleşmelidir. Şifreli anahtarlar desteklenmez."
 
 msgid "services.wizard.cert.lead"
-msgstr "Choose the certificate this service serves. Attaching one shares it, nothing is copied. Change or detach it later in the Attachments tab of the service."
+msgstr "Bu servisin kullanacağı sertifikayı seçin. Bağlamak sertifikayı paylaşır, hiçbir şey kopyalanmaz. Sertifikayı daha sonra servisin Bağlantılar sekmesinden değiştirebilir veya ayırabilirsiniz."
 
 msgid "services.wizard.cert.name"
-msgstr "Certificate name"
+msgstr "Sertifika adı"
 
 msgid "services.wizard.cert.name_hint"
-msgstr "How it appears in Certificates."
+msgstr "Sertifikalar bölümünde bu şekilde görünür."
 
 msgid "services.wizard.cert.none"
-msgstr "None"
+msgstr "Yok"
 
 msgid "services.wizard.cert.none_desc"
-msgstr "The service answers over HTTP only until you attach a certificate."
+msgstr "Bir sertifika bağlayana kadar servis yalnızca HTTP üzerinden yanıt verir."
 
 msgid "services.wizard.cert.none_exist"
-msgstr "No certificate exists yet. Upload one, or choose the automatic certificate."
+msgstr "Henüz sertifika yok. Bir tane yükleyin ya da otomatik sertifikayı seçin."
 
 msgid "services.wizard.cert.pem"
-msgstr "PEM certificate or chain"
+msgstr "PEM sertifikası veya zinciri"
 
 msgid "services.wizard.cert.pem_hint"
-msgstr "Include the intermediate certificates after the certificate."
+msgstr "Ara sertifikaları sertifikadan sonra ekleyin."
 
 msgid "services.wizard.cert.pick"
-msgstr "Certificate"
+msgstr "Sertifika"
 
 msgid "services.wizard.cert.pick_placeholder"
-msgstr "Choose a certificate…"
+msgstr "Bir sertifika seçin…"
 
 msgid "services.wizard.cert.staging"
-msgstr "Use the Let's Encrypt staging environment"
+msgstr "Let's Encrypt staging ortamını kullan"
 
 msgid "services.wizard.cert.staging_desc"
-msgstr "Untrusted test certificates with higher rate limits, for a service you are still setting up."
+msgstr "Daha yüksek istek sınırlarına sahip, güvenilmeyen test sertifikaları; henüz kurmakta olduğunuz bir servis için."
 
 msgid "services.wizard.cert.status.expired"
-msgstr "Expired"
+msgstr "Süresi doldu"
 
 msgid "services.wizard.cert.status.expiring_soon"
-msgstr "Expiring soon"
+msgstr "Yakında sona eriyor"
 
 msgid "services.wizard.cert.status.not_yet_valid"
-msgstr "Not yet valid"
+msgstr "Henüz geçerli değil"
 
 msgid "services.wizard.cert.status.revoked"
-msgstr "Revoked"
+msgstr "İptal edildi"
 
 msgid "services.wizard.cert.status.valid"
-msgstr "Valid"
+msgstr "Geçerli"
 
 msgid "services.wizard.cert.suggest"
-msgstr "%(name)s covers %(names)s."
+msgstr "%(name)s şunları kapsıyor: %(names)s."
 
 msgid "services.wizard.cert.suggest_use"
-msgstr "Attach this one"
+msgstr "Bunu bağla"
 
 msgid "services.wizard.cert.the_names"
-msgstr "the server names"
+msgstr "sunucu adları"
 
 msgid "services.wizard.created.text"
-msgstr "%(name)s was created as a draft. It receives no traffic until you put it online."
+msgstr "%(name)s taslak olarak oluşturuldu. Çevrimiçi yapana kadar trafik almaz."
 
 msgid "services.wizard.lead"
-msgstr "Create a service in four steps. It starts as a draft: it receives no traffic until you put it online."
+msgstr "Dört adımda bir servis oluşturun. Taslak olarak başlar: çevrimiçi yapana kadar trafik almaz."
 
 msgid "services.wizard.list_unavailable"
-msgstr "This list could not be loaded. Create the service now and attach it from its page."
+msgstr "Bu liste yüklenemedi. Servisi şimdi oluşturun ve sayfasından bağlayın."
 
 msgid "services.wizard.redirect.empty"
-msgstr "No redirect exists yet."
+msgstr "Henüz yönlendirme yok."
 
 msgid "services.wizard.redirect.help"
-msgstr "Each redirect sends a path to another URL. With an upstream, the other paths still reach it."
+msgstr "Her yönlendirme bir yolu başka bir URL'ye gönderir. Bir upstream varsa diğer yollar yine ona ulaşır."
 
 msgid "services.wizard.redirect.legend"
-msgstr "Redirects"
+msgstr "Yönlendirmeler"
 
 msgid "services.wizard.redirect.manage"
-msgstr "Manage redirects"
+msgstr "Yönlendirmeleri yönet"
 
 msgid "services.wizard.redirect.search"
-msgstr "Search redirects"
+msgstr "Yönlendirme ara"
 
 msgid "services.wizard.result.back"
-msgstr "Back to the services"
+msgstr "Servislere dön"
 
 msgid "services.wizard.result.finish_attachments"
-msgstr "Finish in the Attachments tab of the service."
+msgstr "Servisin Bağlantılar sekmesinde tamamlayın."
 
 msgid "services.wizard.result.finish_template"
-msgstr "Finish in the Template tab of the service."
+msgstr "Servisin Şablon sekmesinde tamamlayın."
 
 msgid "services.wizard.result.http"
-msgstr "The server answered %(code)s."
+msgstr "Sunucu %(code)s yanıtı verdi."
 
 msgid "services.wizard.result.network"
-msgstr "The request did not complete, so it is not known whether the service was created. Check the services list before trying again."
+msgstr "İstek tamamlanmadı, bu yüzden servisin oluşturulup oluşturulmadığı bilinmiyor. Yeniden denemeden önce servis listesini kontrol edin."
 
 msgid "services.wizard.result.open"
-msgstr "Open %(name)s"
+msgstr "%(name)s aç"
 
 msgid "services.wizard.result.partial_lead"
-msgstr "The draft exists and receives no traffic. Finish the setup from its page."
+msgstr "Taslak mevcut ve trafik almıyor. Kurulumu sayfasından tamamlayın."
 
 msgid "services.wizard.result.partial_title"
-msgstr "%(name)s was created as a draft, but part of its setup is missing"
+msgstr "%(name)s taslak olarak oluşturuldu, ancak kurulumunun bir kısmı eksik"
 
 msgid "services.wizard.result.refused"
-msgstr "The service was not created: %(message)s"
+msgstr "Servis oluşturulmadı: %(message)s"
 
 msgid "services.wizard.result.stale"
-msgstr "The configuration changed while you were filling this page. Nothing was created. Check the page and create the service again."
+msgstr "Bu sayfayı doldururken yapılandırma değişti. Hiçbir şey oluşturulmadı. Sayfayı kontrol edin ve servisi yeniden oluşturun."
 
 msgid "services.wizard.result.state.done"
-msgstr "done"
+msgstr "tamamlandı"
 
 msgid "services.wizard.result.state.failed"
-msgstr "failed"
+msgstr "başarısız"
 
 msgid "services.wizard.result.state.skipped"
-msgstr "not done"
+msgstr "yapılmadı"
 
 msgid "services.wizard.result.unavailable"
-msgstr "The API did not answer. Nothing was created. Try again."
+msgstr "API yanıt vermedi. Hiçbir şey oluşturulmadı. Yeniden deneyin."
 
 msgid "services.wizard.result.what.certificate"
-msgstr "Attach the certificate %(target)s"
+msgstr "%(target)s sertifikasını bağla"
 
 msgid "services.wizard.result.what.redirect"
-msgstr "Attach the redirect %(target)s"
+msgstr "%(target)s yönlendirmesini bağla"
 
 msgid "services.wizard.result.what.service"
-msgstr "Create the draft %(target)s"
+msgstr "%(target)s taslağını oluştur"
 
 msgid "services.wizard.result.what.templates"
-msgstr "Apply the template layers %(target)s"
+msgstr "%(target)s şablon katmanlarını uygula"
 
 msgid "services.wizard.result.what.upstream"
-msgstr "Attach the upstream %(target)s"
+msgstr "%(target)s upstream'ini bağla"
 
 msgid "services.wizard.review.cert_auto"
-msgstr "%(authority)s, requested once online"
+msgstr "%(authority)s, çevrimiçi olunca talep edilir"
 
 msgid "services.wizard.review.cert_auto_staging"
-msgstr "%(authority)s (staging), requested once online"
+msgstr "%(authority)s (staging), çevrimiçi olunca talep edilir"
 
 msgid "services.wizard.review.cert_custom"
-msgstr "Upload %(name)s"
+msgstr "%(name)s yükle"
 
 msgid "services.wizard.review.cert_existing"
-msgstr "Attach %(name)s"
+msgstr "%(name)s bağla"
 
 msgid "services.wizard.review.cert_none"
-msgstr "None: HTTP only until a certificate is attached"
+msgstr "Yok: bir sertifika bağlanana kadar yalnızca HTTP"
 
 msgid "services.wizard.review.destination"
-msgstr "Destination"
+msgstr "Hedef"
 
 msgid "services.wizard.review.edit"
-msgstr "Edit"
+msgstr "Düzenle"
 
 msgid "services.wizard.review.edit_named"
-msgstr "Edit: %(name)s"
+msgstr "Düzenle: %(name)s"
 
 msgid "services.wizard.review.layers"
-msgstr "Template layers, in the order they apply"
+msgstr "Şablon katmanları, uygulanma sırasıyla"
 
 msgid "services.wizard.review.lead"
-msgstr "Check the service, then create it."
+msgstr "Servisi kontrol edin, sonra oluşturun."
 
 msgid "services.wizard.review.names"
-msgstr "Server names"
+msgstr "Sunucu adları"
 
 msgid "services.wizard.review.none"
-msgstr "None"
+msgstr "Yok"
 
 msgid "services.wizard.review.opens_compose"
-msgstr "Once created, the draft opens in Compose."
+msgstr "Oluşturulduktan sonra taslak Compose modunda açılır."
 
 msgid "services.wizard.review.opens_easy"
-msgstr "Once created, the draft opens in Easy mode on the steps of the templates you picked."
+msgstr "Oluşturulduktan sonra taslak, seçtiğiniz şablonların adımlarıyla Kolay modda açılır."
 
 msgid "services.wizard.review.state"
-msgstr "State"
+msgstr "Durum"
 
 msgid "services.wizard.review.state_draft"
-msgstr "No traffic until you put it online"
+msgstr "Çevrimiçi yapana kadar trafik yok"
 
 msgid "services.wizard.service.lead"
-msgstr "The domains the service answers to, then where its requests go."
+msgstr "Servisin yanıt verdiği alan adları ve isteklerinin gideceği yer."
 
 msgid "services.wizard.step.certificate"
-msgstr "Certificate"
+msgstr "Sertifika"
 
 msgid "services.wizard.step.review"
-msgstr "Review"
+msgstr "Gözden geçir"
 
 msgid "services.wizard.step.service"
-msgstr "Service"
+msgstr "Servis"
 
 msgid "services.wizard.step.templates"
-msgstr "Templates"
+msgstr "Şablonlar"
 
 msgid "services.wizard.step_needs_attention"
-msgstr "needs attention"
+msgstr "dikkat gerekiyor"
 
 msgid "services.wizard.step_of"
-msgstr "Step %(current)s of %(total)s: %(name)s"
+msgstr "Adım %(current)s / %(total)s: %(name)s"
 
 msgid "services.wizard.steps_label"
-msgstr "New service steps"
+msgstr "Yeni servis adımları"
 
 msgid "services.wizard.sub.certificate"
-msgstr "Certificate"
+msgstr "Sertifika"
 
 msgid "services.wizard.sub.layer_one"
-msgstr "%(count)s layer"
+msgstr "%(count)s katman"
 
 msgid "services.wizard.sub.layer_other"
-msgstr "%(count)s layers"
+msgstr "%(count)s katman"
 
 msgid "services.wizard.sub.review"
-msgstr "Check and create"
+msgstr "Kontrol et ve oluştur"
 
 msgid "services.wizard.sub.service"
-msgstr "Name and destination"
+msgstr "Ad ve hedef"
 
 msgid "services.wizard.sub.templates"
-msgstr "No template"
+msgstr "Şablon yok"
 
 msgid "services.wizard.templates.add"
-msgstr "Add a layer"
+msgstr "Katman ekle"
 
 msgid "services.wizard.templates.add_named"
-msgstr "Add %(name)s"
+msgstr "%(name)s ekle"
 
 msgid "services.wizard.templates.add_one"
-msgstr "Add"
+msgstr "Ekle"
 
 msgid "services.wizard.templates.added"
-msgstr "%(name)s added as layer %(position)s"
+msgstr "%(name)s, %(position)s. katman olarak eklendi"
 
 msgid "services.wizard.templates.available_label"
-msgstr "Templates you can add"
+msgstr "Eklenebilecek şablonlar"
 
 msgid "services.wizard.templates.base"
-msgstr "Plugin defaults and global settings, first"
+msgstr "Önce eklenti varsayılanları ve genel ayarlar"
 
 msgid "services.wizard.templates.down"
-msgstr "Move %(name)s down (applied later)"
+msgstr "%(name)s öğesini aşağı taşı (daha sonra uygulanır)"
 
 msgid "services.wizard.templates.empty"
-msgstr "No template: the service starts from the global settings."
+msgstr "Şablon yok: servis genel ayarlardan başlar."
 
 msgid "services.wizard.templates.layers_label"
-msgstr "Template layers, in the order they apply"
+msgstr "Şablon katmanları, uygulanma sırasıyla"
 
 msgid "services.wizard.templates.lead"
-msgstr "Templates are layers of settings. They apply in list order: a later layer overrides an earlier one, and the service's own values win over every layer. Nothing is applied that is not in this list."
+msgstr "Şablonlar ayar katmanlarıdır. Liste sırasıyla uygulanırlar: sonraki katman öncekini geçersiz kılar, servisin kendi değerleri ise her katmanın önüne geçer. Bu listede olmayan hiçbir şey uygulanmaz."
 
 msgid "services.wizard.templates.moved"
-msgstr "%(name)s moved to position %(position)s"
+msgstr "%(name)s, %(position)s. sıraya taşındı"
 
 msgid "services.wizard.templates.none_available"
-msgstr "Every template is already a layer."
+msgstr "Her şablon zaten bir katman."
 
 msgid "services.wizard.templates.own"
-msgstr "The service's own values, last: they win over every layer"
+msgstr "En sonda servisin kendi değerleri: her katmanın önüne geçerler"
 
 msgid "services.wizard.templates.remove"
-msgstr "Remove %(name)s"
+msgstr "%(name)s öğesini kaldır"
 
 msgid "services.wizard.templates.removed"
-msgstr "%(name)s removed"
+msgstr "%(name)s kaldırıldı"
 
 msgid "services.wizard.templates.search"
-msgstr "Search templates"
+msgstr "Şablon ara"
 
 msgid "services.wizard.templates.settings_one"
-msgstr "%(count)s setting"
+msgstr "%(count)s ayar"
 
 msgid "services.wizard.templates.settings_other"
-msgstr "%(count)s settings"
+msgstr "%(count)s ayar"
 
 msgid "services.wizard.templates.steps_one"
-msgstr "%(count)s step"
+msgstr "%(count)s adım"
 
 msgid "services.wizard.templates.steps_other"
-msgstr "%(count)s steps"
+msgstr "%(count)s adım"
 
 msgid "services.wizard.templates.suggest"
-msgstr "Not sure where to start?"
+msgstr "Nereden başlayacağınızı bilmiyor musunuz?"
 
 msgid "services.wizard.templates.up"
-msgstr "Move %(name)s up (applied earlier)"
+msgstr "%(name)s öğesini yukarı taşı (daha önce uygulanır)"
 
 msgid "services.wizard.templates.use_one"
-msgstr "Use %(name)s"
+msgstr "%(name)s kullan"
 
 msgid "services.wizard.templates.wins"
-msgstr "Applied last"
+msgstr "En son uygulanır"
 
 msgid "services.wizard.templates.wins_title"
-msgstr "Applied last: it wins where layers set the same setting."
+msgstr "En son uygulanır: katmanların aynı ayarı belirlediği yerde o kazanır."
 
 msgid "services.wizard.upstream.help"
-msgstr "Requests are proxied to it, on /. Pick one that already exists, or none."
+msgstr "İstekler / üzerinden ona proxy ile iletilir. Var olan birini seçin ya da hiçbirini seçmeyin."
 
 msgid "services.wizard.upstream.legend"
 msgstr "Upstream"
 
 msgid "services.wizard.upstream.manage"
-msgstr "Manage upstreams"
+msgstr "Upstream'leri yönet"
 
 msgid "services.wizard.upstream.none"
-msgstr "No upstream"
+msgstr "Upstream yok"
 
 msgid "services.wizard.upstream.search"
-msgstr "Search upstreams"
+msgstr "Upstream ara"
 
 msgid "services.wizard.upstream.servers_one"
-msgstr "%(count)s server"
+msgstr "%(count)s sunucu"
 
 msgid "services.wizard.upstream.servers_other"
-msgstr "%(count)s servers"
+msgstr "%(count)s sunucu"
 
 msgid "services.wizard.upstream.services_one"
-msgstr "%(count)s service"
+msgstr "%(count)s servis"
 
 msgid "services.wizard.upstream.services_other"
-msgstr "%(count)s services"
+msgstr "%(count)s servis"
 
 msgid "services.wizard.upstream.unused"
-msgstr "Not attached"
+msgstr "Bağlı değil"
 
 msgid "settings.access_control.blacklist.community.description"
 msgstr "BunkerWeb dışında tutulan ve sizin için otomatik yenilenen seçilmiş listeler. Aşağıdaki girişlerle aynı eşleştirmeyi besler."
@@ -10471,7 +10489,7 @@ msgid "settings_page.count_filtered"
 msgstr "%(total)s ayardan %(shown)s tanesi"
 
 msgid "settings_page.count_one"
-msgstr "%(count)s setting"
+msgstr "%(count)s ayar"
 
 msgid "settings_page.groups_link"
 msgstr "Kaynak gruplarını yönet"
@@ -10480,10 +10498,10 @@ msgid "settings_page.groups_link_hint"
 msgstr "Bu eklentinin ayarlarının başvurabileceği yeniden kullanılabilir IP, ağ ve ülke listeleri."
 
 msgid "settings_page.mode_desc_compose"
-msgstr "Turn plugins on or off for all services."
+msgstr "Tüm servisler için eklentileri açın veya kapatın."
 
 msgid "settings_page.mode_desc_raw"
-msgstr "One KEY=value per line, applied to all services."
+msgstr "Her satırda bir ANAHTAR=değer, tüm servislere uygulanır."
 
 msgid "settings_page.no_match"
 msgstr "Aramanızla eşleşen ayar yok."
@@ -10558,7 +10576,7 @@ msgid "setup.file.read_error"
 msgstr "Dosya okunurken hata oluştu"
 
 msgid "setup.flash.admin_email_invalid"
-msgstr "The admin email is not a valid email address."
+msgstr "Yönetici e-postası geçerli bir e-posta adresi değil."
 
 msgid "setup.flash.admin_email_too_long_must_less"
 msgstr "Yönetici e-postası çok uzun. 256 karakterden az olmalıdır."
@@ -10594,7 +10612,7 @@ msgid "setup.flash.hostname_not_valid"
 msgstr "Ana bilgisayar adı geçerli değil."
 
 msgid "setup.flash.license_key_invalid"
-msgstr "The PRO license key is not valid."
+msgstr "PRO lisans anahtarı geçerli değil."
 
 msgid "setup.flash.missing_either_one_following_parameters"
 msgstr "Aşağıdaki parametrelerden biri eksik: %(value)s."
@@ -10675,7 +10693,7 @@ msgid "setup.step3.label.pro_benefits"
 msgstr "PRO Avantajları"
 
 msgid "setup.step3.no_license_yet"
-msgstr "Don't have a license yet?"
+msgstr "Henüz lisansınız yok mu?"
 
 msgid "setup.step3.pro_benefit_1_description"
 msgstr "Gelişmiş güvenlik, performans ve yönetim araçları dahil tüm gelişmiş özelliklerin kilidini açın."
@@ -10741,7 +10759,7 @@ msgid "shell.contrast.toggle"
 msgstr "Yüksek kontrast"
 
 msgid "shell.contrast.tooltip"
-msgstr "High contrast (accessibility)"
+msgstr "Yüksek karşıtlık (erişilebilirlik)"
 
 msgid "shell.density.toggle"
 msgstr "Sıkışık yerleşim"
@@ -10774,13 +10792,13 @@ msgid "shell.notifications.mark_read"
 msgstr "Okundu işaretle"
 
 msgid "shell.notifications.no_match"
-msgstr "No notification matches. Try another word or type."
+msgstr "Eşleşen bildirim yok. Başka bir sözcük veya tür deneyin."
 
 msgid "shell.notifications.none_unread"
 msgstr "Okunmamış bildirim yok."
 
 msgid "shell.notifications.search"
-msgstr "Search notifications"
+msgstr "Bildirimlerde ara"
 
 msgid "shell.notifications.tab_all"
 msgstr "Tümü"
@@ -10792,10 +10810,10 @@ msgid "shell.notifications.title"
 msgstr "Bildirimler"
 
 msgid "shell.notifications.type_all"
-msgstr "All types"
+msgstr "Tüm türler"
 
 msgid "shell.notifications.type_label"
-msgstr "Notification type"
+msgstr "Bildirim türü"
 
 msgid "shell.notifications.unread_count"
 msgstr "Okunmamış: %(count)s"
@@ -10804,16 +10822,16 @@ msgid "shell.notifications.unread_prefix"
 msgstr "Okunmamış:"
 
 msgid "shell.read_only.badge"
-msgstr "Read-only"
+msgstr "Salt okunur"
 
 msgid "shell.read_only.database"
-msgstr "The database is read-only: changes cannot be saved."
+msgstr "Veritabanı salt okunur: değişiklikler kaydedilemez."
 
 msgid "shell.read_only.title"
-msgstr "Read-only access"
+msgstr "Salt okunur erişim"
 
 msgid "shell.read_only.user"
-msgstr "Your account can browse everything, but it cannot save changes."
+msgstr "Hesabınız her şeye göz atabilir ancak değişiklikleri kaydedemez."
 
 msgid "shell.search.kind_page"
 msgstr "Sayfa"
@@ -10858,16 +10876,16 @@ msgid "shell.top_navigation"
 msgstr "Üst çubuk"
 
 msgid "states.empty.chart"
-msgstr "The chart fills in once traffic is recorded."
+msgstr "Grafik, trafik kaydedildikçe dolar."
 
 msgid "states.empty.items"
-msgstr "Items appear here as soon as BunkerWeb records them."
+msgstr "Öğeler, BunkerWeb kaydeder kaydetmez burada görünür."
 
 msgid "states.nothing_recorded"
-msgstr "Nothing recorded yet"
+msgstr "Henüz kayıt yok"
 
 msgid "states.unknown_aria"
-msgstr "Unknown, no data yet"
+msgstr "Bilinmiyor, henüz veri yok"
 
 msgid "status.active"
 msgstr "Aktif"
@@ -11041,7 +11059,7 @@ msgid "status.plugin_page.status.not_available"
 msgstr "Eklenti sayfası beta aşamasında henüz mevcut değil."
 
 msgid "status.redirecting"
-msgstr "Redirecting…"
+msgstr "Yönlendiriliyor…"
 
 msgid "status.reverse_proxy_configured"
 msgstr "Web arayüzü için bir ters proxy zaten yapılandırılmış. Lütfen bir sonraki adıma geçin."
@@ -11089,19 +11107,19 @@ msgid "support.attach_title"
 msgstr "Eklenecek tanılama bilgileri"
 
 msgid "support.button.open_docs"
-msgstr "Open docs"
+msgstr "Belgeleri aç"
 
 msgid "support.card.community.title"
 msgstr "Topluluk"
 
 msgid "support.card.contact.form"
-msgstr "Contact form"
+msgstr "İletişim formu"
 
 msgid "support.card.contact.help"
-msgstr "Questions about a PRO license, an order or a deployment: write to the Bunkerity team."
+msgstr "PRO lisansı, sipariş veya dağıtım hakkındaki sorularınız için Bunkerity ekibine yazın."
 
 msgid "support.card.contact.title"
-msgstr "Contact the team"
+msgstr "Ekiple iletişime geçin"
 
 msgid "support.card.docs.title"
 msgstr "Belgeler"
@@ -11188,7 +11206,7 @@ msgid "table.header.bytes_sent"
 msgstr "Gönderilen Bayt"
 
 msgid "table.header.certificate"
-msgstr "Certificate"
+msgstr "Sertifika"
 
 msgid "table.header.checksum"
 msgstr "Sağlama"
@@ -11242,7 +11260,7 @@ msgid "table.header.job_name"
 msgstr "İş Adı"
 
 msgid "table.header.last_reload_error"
-msgstr "Last reload error"
+msgstr "Son yeniden yükleme hatası"
 
 msgid "table.header.last_run"
 msgstr "Son Çalıştırma"
@@ -11362,10 +11380,10 @@ msgid "table_system.filters"
 msgstr "Filtreler"
 
 msgid "table_system.first_page"
-msgstr "First page"
+msgstr "İlk sayfa"
 
 msgid "table_system.last_page"
-msgstr "Last page"
+msgstr "Son sayfa"
 
 msgid "table_system.leave"
 msgstr "Kaydetmeden çık"
@@ -11377,22 +11395,22 @@ msgid "table_system.leave_title"
 msgstr "Kaydetmeden çıkılsın mı?"
 
 msgid "table_system.more_actions"
-msgstr "More actions"
+msgstr "Diğer eylemler"
 
 msgid "table_system.multiple_actions"
 msgstr "Seçili öğeler için birden çok işlem"
 
 msgid "table_system.next_page"
-msgstr "Next page"
+msgstr "Sonraki sayfa"
 
 msgid "table_system.per_page"
-msgstr "_MENU_ per page"
+msgstr "Sayfa başına _MENU_"
 
 msgid "table_system.previous_page"
-msgstr "Previous page"
+msgstr "Önceki sayfa"
 
 msgid "table_system.range_info"
-msgstr "%(range)s of %(total)s"
+msgstr "%(range)s / %(total)s"
 
 msgid "table_system.show_all"
 msgstr "Tümünü göster"
@@ -11416,13 +11434,13 @@ msgid "tables.top.share"
 msgstr "Pay"
 
 msgid "template.editor.autosave_at"
-msgstr "Autosaved every 10 s · last save %(time)s"
+msgstr "Her 10 sn'de otomatik kayıt · son kayıt %(time)s"
 
 msgid "template.editor.autosave_idle"
-msgstr "Autosaved every 10 s · nothing to save yet"
+msgstr "Her 10 sn'de otomatik kayıt · henüz kaydedilecek bir şey yok"
 
 msgid "template.editor.autosave_paused"
-msgstr "Autosave paused: restore or discard the draft."
+msgstr "Otomatik kayıt duraklatıldı: taslağı geri yükleyin veya silin."
 
 msgid "template.editor.button_add_config"
 msgstr "Yapılandırma ekle"
@@ -11452,16 +11470,16 @@ msgid "template.editor.configs_help"
 msgstr "Bu şablona isteğe bağlı özel yapılandırma parçacıkları ekleyin."
 
 msgid "template.editor.confirm_ok"
-msgstr "Confirm"
+msgstr "Onayla"
 
 msgid "template.editor.confirm_remove_defaults"
-msgstr "These settings hold their plugin default value, so the template adds nothing by setting them. Remove them from the template?"
+msgstr "Bu ayarlar eklentinin varsayılan değerini taşıyor, bu yüzden onları belirlemek şablona bir şey katmaz. Şablondan kaldırılsın mı?"
 
 msgid "template.editor.confirm_reset_all"
-msgstr "Put every setting back to its plugin default value? The values you typed are replaced."
+msgstr "Her ayar eklentinin varsayılan değerine döndürülsün mü? Yazdığınız değerlerin yerine varsayılanlar gelir."
 
 msgid "template.editor.confirm_title"
-msgstr "Please confirm"
+msgstr "Lütfen onaylayın"
 
 msgid "template.editor.delete_step_confirm"
 msgstr "Bu adımı silmek istediğinizden emin misiniz?"
@@ -11473,61 +11491,61 @@ msgid "template.editor.details_help"
 msgstr "Bu şablon için temel bilgileri ayarlayın."
 
 msgid "template.editor.draft_discard"
-msgstr "Discard draft"
+msgstr "Taslağı sil"
 
 msgid "template.editor.draft_kept"
-msgstr "Kept in this browser"
+msgstr "Bu tarayıcıda saklandı"
 
 msgid "template.editor.draft_lead"
-msgstr "A template you did not save was kept in this browser. Restore it to go on where you left off, or discard it."
+msgstr "Kaydetmediğiniz bir şablon bu tarayıcıda saklandı. Kaldığınız yerden devam etmek için geri yükleyin ya da silin."
 
 msgid "template.editor.draft_not_kept"
-msgstr "A draft never keeps the body of a custom config or the value of a password setting."
+msgstr "Taslak, özel yapılandırmanın gövdesini veya parola ayarının değerini asla saklamaz."
 
 msgid "template.editor.draft_restore"
-msgstr "Restore draft"
+msgstr "Taslağı geri yükle"
 
 msgid "template.editor.draft_restored"
-msgstr "Draft restored."
+msgstr "Taslak geri yüklendi."
 
 msgid "template.editor.draft_restored_partial"
-msgstr "Draft restored. Config bodies and secret values are never kept in a draft: fill in the ones that are empty."
+msgstr "Taslak geri yüklendi. Yapılandırma gövdeleri ve gizli değerler taslakta asla saklanmaz: boş olanları doldurun."
 
 msgid "template.editor.draft_title"
-msgstr "Restore your unsaved draft?"
+msgstr "Kaydedilmemiş taslak geri yüklensin mi?"
 
 msgid "template.editor.drag_handle"
 msgstr "Sıralamak için sürükleyin"
 
 msgid "template.editor.easy_configs"
-msgstr "Configs applied in this step"
+msgstr "Bu adımda uygulanan yapılandırmalar"
 
 msgid "template.editor.easy_empty"
-msgstr "No step yet. Add steps in the Steps tab: the Easy mode shows them to people who create a service with this template."
+msgstr "Henüz adım yok. Adımlar sekmesinden adım ekleyin: Kolay mod, bu şablonla servis oluşturan kişilere onları gösterir."
 
 msgid "template.editor.easy_empty_value"
-msgstr "empty"
+msgstr "boş"
 
 msgid "template.editor.easy_fields_legend"
-msgstr "Settings of this step (preview)"
+msgstr "Bu adımın ayarları (önizleme)"
 
 msgid "template.editor.easy_free_sub"
-msgstr "Settings the template sets outside a step, shown last."
+msgstr "Şablonun bir adımın dışında belirlediği ayarlar, en sonda gösterilir."
 
 msgid "template.editor.easy_no_settings"
-msgstr "This step holds no setting."
+msgstr "Bu adımda ayar yok."
 
 msgid "template.editor.easy_note"
-msgstr "What people see in the Easy mode when they create a service with this template. The fields are not editable here."
+msgstr "Bu şablonla servis oluşturan kişilerin Kolay modda göreceği görünüm. Alanlar burada düzenlenemez."
 
 msgid "template.editor.easy_step_of"
-msgstr "Step %(current)s of %(total)s"
+msgstr "Adım %(current)s / %(total)s"
 
 msgid "template.editor.easy_steps_label"
-msgstr "Steps of the Easy mode"
+msgstr "Kolay mod adımları"
 
 msgid "template.editor.easy_this_template"
-msgstr "This template"
+msgstr "Bu şablon"
 
 msgid "template.editor.empty_configs"
 msgstr "Henüz özel yapılandırma yok."
@@ -11635,10 +11653,10 @@ msgid "template.editor.missing_configs_upload_success"
 msgstr "%(count)s yapılandırma dosyası başarıyla yüklendi"
 
 msgid "template.editor.mode_desc"
-msgstr "Compose edits the template field by field; Raw edits its JSON."
+msgstr "Compose şablonu alan alan düzenler; Raw JSON'unu düzenler."
 
 msgid "template.editor.mode_label"
-msgstr "Edit mode"
+msgstr "Düzenleme modu"
 
 msgid "template.editor.multiselect_placeholder"
 msgstr "Seçenekleri belirleyin"
@@ -11689,31 +11707,31 @@ msgid "template.editor.placeholder_template_name"
 msgstr "Benim şablonum"
 
 msgid "template.editor.plugin_has_errors"
-msgstr "Has invalid values"
+msgstr "Geçersiz değerler var"
 
 msgid "template.editor.plugin_other"
-msgstr "Other"
+msgstr "Diğer"
 
 msgid "template.editor.plugins_all"
-msgstr "All settings"
+msgstr "Tüm ayarlar"
 
 msgid "template.editor.plugins_label"
-msgstr "Plugins of this template"
+msgstr "Bu şablonun eklentileri"
 
 msgid "template.editor.problems_one"
-msgstr "1 problem to fix before saving"
+msgstr "Kaydetmeden önce düzeltilecek 1 sorun"
 
 msgid "template.editor.problems_other"
-msgstr "%(count)s problems to fix before saving"
+msgstr "Kaydetmeden önce düzeltilecek %(count)s sorun"
 
 msgid "template.editor.quick_add_label"
-msgstr "Add a setting"
+msgstr "Ayar ekle"
 
 msgid "template.editor.quick_add_none"
-msgstr "No setting matches."
+msgstr "Eşleşen ayar yok."
 
 msgid "template.editor.quick_add_placeholder"
-msgstr "Add a setting: search any key or plugin…"
+msgstr "Ayar ekle: herhangi bir anahtarı veya eklentiyi arayın…"
 
 msgid "template.editor.raw_configs_browse"
 msgstr "Dosya seç"
@@ -11761,7 +11779,7 @@ msgid "template.editor.raw_editor_help"
 msgstr "Ham şablon JSON'ını düzenleyin. Doğrulama otomatik olarak gerçekleştirilir."
 
 msgid "template.editor.raw_editor_help_compose"
-msgstr "Edit the complete template definition as JSON. Switching back to Compose validates the JSON and reloads it there."
+msgstr "Şablon tanımının tamamını JSON olarak düzenleyin. Compose'a dönmek JSON'u doğrular ve orada yeniden yükler."
 
 msgid "template.editor.raw_editor_import_success"
 msgstr "Şablon JSON'u başarıyla içe aktarıldı."
@@ -11857,19 +11875,19 @@ msgid "template.editor.readonly_user"
 msgstr "Yalnızca okuma izniniz var. Yazma erişimi istemek için bir yöneticiyle iletişime geçin."
 
 msgid "template.editor.remove_defaults"
-msgstr "Remove defaults"
+msgstr "Varsayılanları kaldır"
 
 msgid "template.editor.reset_all"
-msgstr "Reset all"
+msgstr "Tümünü sıfırla"
 
 msgid "template.editor.review_easy"
-msgstr "Easy mode"
+msgstr "Kolay mod"
 
 msgid "template.editor.review_help"
-msgstr "Check what the template holds, then save it."
+msgstr "Şablonun içeriğini kontrol edin, ardından kaydedin."
 
 msgid "template.editor.review_view_label"
-msgstr "Review view"
+msgstr "Gözden geçirme görünümü"
 
 msgid "template.editor.select_config_placeholder"
 msgstr "Bir yapılandırma seçin"
@@ -11950,10 +11968,10 @@ msgid "template.editor.setting_selector_search_placeholder"
 msgstr "Etiket, anahtar veya eklentiye göre ara"
 
 msgid "template.editor.setting_step_label"
-msgstr "Step"
+msgstr "Adım"
 
 msgid "template.editor.setting_step_none"
-msgstr "Not in a step"
+msgstr "Bir adımda değil"
 
 msgid "template.editor.setting_toggle_enabled"
 msgstr "Etkin"
@@ -11986,22 +12004,22 @@ msgid "template.editor.steps"
 msgstr "Adımlar"
 
 msgid "template.editor.steps_find_count"
-msgstr "%(count)s of %(total)s steps match"
+msgstr "%(total)s adımdan %(count)s tanesi eşleşiyor"
 
 msgid "template.editor.steps_find_label"
-msgstr "Find in the steps"
+msgstr "Adımlarda ara"
 
 msgid "template.editor.steps_find_placeholder"
-msgstr "Find a setting or config in the steps…"
+msgstr "Adımlarda bir ayar veya yapılandırma bulun…"
 
 msgid "template.editor.steps_help"
 msgstr "Ayarları rehberli adımlar halinde düzenleyin. Her adıma hangi ayarların veya yapılandırmaların ait olduğunu seçin."
 
 msgid "template.editor.steps_undo"
-msgstr "Undo"
+msgstr "Geri al"
 
 msgid "template.editor.steps_undone"
-msgstr "Step change undone."
+msgstr "Adım değişikliği geri alındı."
 
 msgid "template.editor.summary_clone_info"
 msgstr "Şu anda %(template)s şablonundan kopyalanıyor."
@@ -12049,31 +12067,31 @@ msgid "template.editor.summary_metadata_updated"
 msgstr "Son güncelleme"
 
 msgid "template.editor.tab_general"
-msgstr "General"
+msgstr "Genel"
 
 msgid "template.editor.tab_has_errors"
-msgstr "Has problems"
+msgstr "Sorunlar var"
 
 msgid "template.editor.tab_review"
-msgstr "Review"
+msgstr "Gözden geçir"
 
 msgid "template.editor.tabs_label"
-msgstr "Template content"
+msgstr "Şablon içeriği"
 
 msgid "template.editor.unassigned_assign"
-msgstr "Move"
+msgstr "Taşı"
 
 msgid "template.editor.unassigned_assign_to"
-msgstr "Move the ticked ones to"
+msgstr "İşaretlenenleri şuraya taşı"
 
 msgid "template.editor.unassigned_help"
-msgstr "These settings and configs are shown last in the Easy mode, outside any step. Tick some and move them into a step."
+msgstr "Bu ayarlar ve yapılandırmalar Kolay modda en sonda, adımların dışında gösterilir. Bazılarını işaretleyin ve bir adıma taşıyın."
 
 msgid "template.editor.unassigned_pick_step"
-msgstr "Choose a step"
+msgstr "Bir adım seçin"
 
 msgid "template.editor.unassigned_title"
-msgstr "Not in any step"
+msgstr "Hiçbir adımda değil"
 
 msgid "template.editor.validation_config_name_required"
 msgstr "Bir yapılandırma tanımlandığında yapılandırma adı gereklidir."
@@ -12217,7 +12235,7 @@ msgid "templates.flash.no_templates_selected_deletion"
 msgstr "Silmek için hiç şablon seçilmedi."
 
 msgid "templates.flash.redacted_cannot_be_saved"
-msgstr "A template holding redacted settings cannot be saved. Reload it with write access and try again."
+msgstr "Gizlenmiş ayarlar içeren bir şablon kaydedilemez. Yazma erişimiyle yeniden yükleyin ve tekrar deneyin."
 
 msgid "templates.flash.replaced"
 msgstr "%(template)s şablonu değiştirildi."
@@ -12259,7 +12277,7 @@ msgid "templates.gallery.select"
 msgstr "Seç"
 
 msgid "templates.gallery.svc_suffix"
-msgstr "svc"
+msgstr "srv."
 
 msgid "templates.import.admin_only"
 msgstr "Şablon içe aktarma yöneticilerle sınırlıdır"
@@ -12316,7 +12334,7 @@ msgid "templates.subtitle"
 msgstr "Hizmetleriniz için yeniden kullanılabilir yapılandırma şablonları — ayarları, adımları ve özel yapılandırmaları bir araya getirin, ardından oluşturun, kopyalayın veya silin."
 
 msgid "templates.tab_installed"
-msgstr "Installed"
+msgstr "Yüklü"
 
 msgid "templates.tag.config"
 msgstr "Özel yapılandırma: %(name)s"
@@ -12331,10 +12349,10 @@ msgid "templates.title"
 msgstr "Hizmet şablonları"
 
 msgid "templates.type.custom"
-msgstr "Custom"
+msgstr "Özel"
 
 msgid "templates.type.plugin"
-msgstr "Plugin"
+msgstr "Eklenti"
 
 msgid "theme.dark"
 msgstr "Koyu"
@@ -12349,7 +12367,7 @@ msgid "threatmap.attacks_24h"
 msgstr "Son 24 saatte engellenenler"
 
 msgid "threatmap.attacks_blocked"
-msgstr "Attacks blocked"
+msgstr "Engellenen saldırılar"
 
 msgid "threatmap.attacks_today"
 msgstr "Bugünkü saldırılar"
@@ -12388,7 +12406,7 @@ msgid "threatmap.empty_help"
 msgstr "Ya son 24 saatte hiçbir istek engellenmedi ya da raporlar henüz toplanmadı."
 
 msgid "threatmap.empty_list"
-msgstr "Nothing blocked in the last 24 hours"
+msgstr "Son 24 saatte engellenen bir şey yok"
 
 msgid "threatmap.empty_title"
 msgstr "Bu aralıkta hiçbir şey engellenmedi"
@@ -12409,16 +12427,16 @@ msgid "threatmap.fullscreen"
 msgstr "Tam ekran"
 
 msgid "threatmap.last_24h"
-msgstr "Last 24 hours"
+msgstr "Son 24 saat"
 
 msgid "threatmap.live"
-msgstr "Live"
+msgstr "Canlı"
 
 msgid "threatmap.live_paused"
-msgstr "Live feed paused"
+msgstr "Canlı akış duraklatıldı"
 
 msgid "threatmap.live_resumed"
-msgstr "Live feed resumed"
+msgstr "Canlı akış sürdürüldü"
 
 msgid "threatmap.map_sub"
 msgstr "Yaylar kesin bir konumu değil, kaynak ülkeyi gösterir"
@@ -12436,16 +12454,16 @@ msgid "threatmap.open_live"
 msgstr "Canlı görünüm"
 
 msgid "threatmap.pause_live"
-msgstr "Pause live"
+msgstr "Canlı akışı duraklat"
 
 msgid "threatmap.paused"
-msgstr "Paused"
+msgstr "Duraklatıldı"
 
 msgid "threatmap.reason_caption"
-msgstr "%(share)s of blocked requests"
+msgstr "Engellenen isteklerin %(share)s kadarı"
 
 msgid "threatmap.resume_live"
-msgstr "Resume live"
+msgstr "Canlı akışı sürdür"
 
 msgid "threatmap.rolling_window"
 msgstr "Kayan pencere, yaklaşık her 30 saniyede yenilenir"
@@ -12463,7 +12481,7 @@ msgid "threatmap.subtitle"
 msgstr "Örneklerinizin son 24 saatte engellediği trafiğin nereden geldiği."
 
 msgid "threatmap.target_caption"
-msgstr "%(count)s attacks blocked"
+msgstr "%(count)s saldırı engellendi"
 
 msgid "threatmap.ticker_caption"
 msgstr "En son engellenen istekler"
@@ -12472,7 +12490,7 @@ msgid "threatmap.ticker_title"
 msgstr "Canlı olaylar"
 
 msgid "threatmap.top_country"
-msgstr "Top: %(name)s"
+msgstr "En çok: %(name)s"
 
 msgid "threatmap.top_origins"
 msgstr "Başlıca kaynaklar"
@@ -12493,19 +12511,19 @@ msgid "threatmap.updated"
 msgstr "Güncellendi"
 
 msgid "threatmap.updated_just_now"
-msgstr "Updated just now"
+msgstr "Az önce güncellendi"
 
 msgid "threatmap.updated_minutes"
-msgstr "Updated %(count)s min ago"
+msgstr "%(count)s dk önce güncellendi"
 
 msgid "threatmap.updated_seconds"
-msgstr "Updated %(count)s s ago"
+msgstr "%(count)s sn önce güncellendi"
 
 msgid "timings.all_phases"
 msgstr "Tüm aşamalar"
 
 msgid "timings.all_plugins"
-msgstr "All plugins"
+msgstr "Tüm eklentiler"
 
 msgid "timings.calls"
 msgstr "Çağrılar"
@@ -12526,10 +12544,10 @@ msgid "timings.export_csv"
 msgstr "CSV dışa aktar"
 
 msgid "timings.filters"
-msgstr "Filters"
+msgstr "Filtreler"
 
 msgid "timings.filters_reset"
-msgstr "Reset"
+msgstr "Sıfırla"
 
 msgid "timings.flash.error_fetching_plugin_timings"
 msgstr "Eklenti zamanlamaları alınırken hata oluştu: %(message)s"
@@ -12547,10 +12565,10 @@ msgid "timings.mean_request"
 msgstr "Ortalama istek"
 
 msgid "timings.min_calls"
-msgstr "Minimum calls"
+msgstr "Asgari çağrı sayısı"
 
 msgid "timings.min_mean"
-msgstr "Minimum mean (µs)"
+msgstr "Asgari ortalama (µs)"
 
 msgid "timings.no_match"
 msgstr "Bu filtrelerle eşleşen süre yok"
@@ -12565,13 +12583,13 @@ msgid "timings.partial"
 msgstr "Bazı örnekler yanıt vermedi. Aşağıdaki rakamlar yanıt verenleri kapsar."
 
 msgid "timings.per_request"
-msgstr "Per request"
+msgstr "İstek başına"
 
 msgid "timings.per_request_help"
-msgstr "Average time the plugin adds to each request in this phase: its total time divided by the requests measured."
+msgstr "Eklentinin bu aşamada her isteğe eklediği ortalama süre: toplam süresinin ölçülen istek sayısına bölünmesi."
 
 msgid "timings.per_request_us"
-msgstr "Microseconds per request"
+msgstr "İstek başına mikrosaniye"
 
 msgid "timings.phase"
 msgstr "Aşama"
@@ -12592,16 +12610,16 @@ msgid "timings.requests_measured"
 msgstr "Ölçülen istekler"
 
 msgid "timings.runs"
-msgstr "Runs"
+msgstr "Çalıştırmalar"
 
 msgid "timings.runs_all"
-msgstr "All"
+msgstr "Tümü"
 
 msgid "timings.runs_other"
-msgstr "Startup, timer or API"
+msgstr "Başlangıç, zamanlayıcı veya API"
 
 msgid "timings.runs_request"
-msgstr "Once per request"
+msgstr "İstek başına bir kez"
 
 msgid "timings.search_placeholder"
 msgstr "Eklenti veya aşama ara…"
@@ -12613,10 +12631,10 @@ msgid "timings.share_help"
 msgstr "Pay, eklentinin toplam süresinin toplam istek süresine oranıdır. İstek başına bir kez çalışmayan aşamaların — worker başlatma, arka plan zamanlayıcısı ve dahili API — payı yoktur ve çizgi gösterilir."
 
 msgid "timings.slowest"
-msgstr "Slowest plugins"
+msgstr "En yavaş eklentiler"
 
 msgid "timings.slowest_sub"
-msgstr "Mean time added to one request"
+msgstr "Bir isteğe eklenen ortalama süre"
 
 msgid "timings.subtitle"
 msgstr "Her eklentinin her istek aşamasında harcadığı süre, tüm örneklerden canlı okunup birleştirilir."
@@ -12751,7 +12769,7 @@ msgid "tooltip.button.delete_workflow"
 msgstr "%(name)s'i sil"
 
 msgid "tooltip.button.edit_ban"
-msgstr "Edit reason or expiration"
+msgstr "Nedeni veya sona erme zamanını düzenle"
 
 msgid "tooltip.button.edit_redirect"
 msgstr "%(name)s'i düzenle"
@@ -12997,7 +13015,7 @@ msgid "tooltip.link.clone_template"
 msgstr "%(template)s Şablonunu Klonla"
 
 msgid "tooltip.link.configure_service"
-msgstr "Configure service %(service)s"
+msgstr "%(service)s servisini yapılandır"
 
 msgid "tooltip.link.download_file"
 msgstr "%(filename)s İndir"
@@ -13228,7 +13246,7 @@ msgid "tooltip.table.instances.hostname"
 msgstr "Örneğin Ana Bilgisayar Adı veya URL'si"
 
 msgid "tooltip.table.instances.last_reload_error"
-msgstr "Last error the Instance gave when the scheduler asked it to reload"
+msgstr "Zamanlayıcı yeniden yükleme istediğinde örneğin verdiği son hata"
 
 msgid "tooltip.table.instances.last_seen"
 msgstr "Örneğin en son görüldüğü tarih ve saat"
@@ -13372,7 +13390,7 @@ msgid "tooltip.table.services.actions"
 msgstr "Bu Servis için mevcut aksiyonlar"
 
 msgid "tooltip.table.services.certificate"
-msgstr "The certificate attached to this service"
+msgstr "Bu servise bağlı sertifika"
 
 msgid "tooltip.table.services.created"
 msgstr "Servisin oluşturulduğu tarih ve saat"
@@ -13396,7 +13414,7 @@ msgid "tooltip.table.services.select_all"
 msgstr "Tüm Servisleri Seç"
 
 msgid "tooltip.table.services.status"
-msgstr "Status of the Service (Online or Draft)"
+msgstr "Servisin durumu (Çevrimiçi veya Taslak)"
 
 msgid "tooltip.table.services.template"
 msgstr "Hizmet tarafından kullanılan şablon"
@@ -13405,7 +13423,7 @@ msgid "tooltip.table.services.type"
 msgstr "Servis Türü (Çevrimiçi/Taslak)"
 
 msgid "tooltip.table.services.upstream"
-msgstr "The upstream pool attached to this service"
+msgstr "Bu servise bağlı upstream havuzu"
 
 msgid "tooltip.table.templates.actions"
 msgstr "Bu Şablon için mevcut işlemler"
@@ -13507,7 +13525,7 @@ msgid "totp.cant_access"
 msgstr "Kimlik doğrulama kodunuza erişemiyor musunuz?"
 
 msgid "totp.code_aria"
-msgstr "6-digit authentication code"
+msgstr "6 haneli doğrulama kodu"
 
 msgid "totp.flash.database_read_only_recovery_code_used"
 msgstr "Veritabanı salt okunur, kullandığınız kurtarma kodu geçerli kalır."
@@ -13540,7 +13558,7 @@ msgid "totp.subtitle_security_key"
 msgstr "Güvenlik anahtarınızla kimliğinizi doğrulayın."
 
 msgid "totp.success.security_key"
-msgstr "Security key verified"
+msgstr "Güvenlik anahtarı doğrulandı"
 
 msgid "totp.title"
 msgstr "İki Faktörlü Kimlik Doğrulama"
@@ -13562,9 +13580,6 @@ msgstr "Bağla"
 
 msgid "upstreams.attach_copy"
 msgstr "%(name)s (%(servers)s) upstream'ini bir veya daha fazla hizmete bağla."
-
-msgid "upstreams.backend_ssl"
-msgstr "TLS ile sunucularla (https:// / grpcs://) konuş"
 
 msgid "upstreams.balancing.ip_hash"
 msgstr "IP hash — aynı istemci, aynı arka uç"
@@ -13650,7 +13665,7 @@ msgid "upstreams.flash.name_required"
 msgstr "Upstream adı gereklidir"
 
 msgid "upstreams.flash.port_must_be_valid"
-msgstr "The port of %(host)s must be a whole number from 1 to 65535"
+msgstr "%(host)s bağlantı noktası 1 ile 65535 arasında bir tam sayı olmalıdır"
 
 msgid "upstreams.flash.protocol_must_be_one_of"
 msgstr "Protokol şunlardan biri olmalıdır: %(value)s"
@@ -13784,10 +13799,10 @@ msgid "upstreams.search"
 msgstr "Ad, açıklama veya sunucu'yu arayın..."
 
 msgid "upstreams.server_address"
-msgstr "Server address"
+msgstr "Sunucu adresi"
 
 msgid "upstreams.server_address_help"
-msgstr "Enter a hostname or an IP address, without scheme or port, for example 10.0.4.17, app.internal or [2001:db8::1]. The port goes in the next field."
+msgstr "Şema ve bağlantı noktası olmadan bir ana makine adı veya IP adresi girin, örneğin 10.0.4.17, app.internal ya da [2001:db8::1]. Bağlantı noktası sonraki alana yazılır."
 
 msgid "upstreams.server_fail_timeout"
 msgstr "Başarısızlık zaman aşımı"
@@ -13839,19 +13854,19 @@ msgid "upstreams.tls_no"
 msgstr "Şifresiz"
 
 msgid "upstreams.tls_state.grpc"
-msgstr "Plain gRPC: traffic to the servers is not encrypted. Pick gRPCs to encrypt it."
+msgstr "Düz gRPC: sunuculara giden trafik şifrelenmez. Şifrelemek için gRPCs seçin."
 
 msgid "upstreams.tls_state.grpcs"
-msgstr "gRPCs: traffic to the servers is encrypted."
+msgstr "gRPCs: sunuculara giden trafik şifrelenir."
 
 msgid "upstreams.tls_state.http"
-msgstr "Plain HTTP: traffic to the servers is not encrypted. Pick HTTPS to encrypt it."
+msgstr "Düz HTTP: sunuculara giden trafik şifrelenmez. Şifrelemek için HTTPS seçin."
 
 msgid "upstreams.tls_state.https"
-msgstr "HTTPS: traffic to the servers is encrypted."
+msgstr "HTTPS: sunuculara giden trafik şifrelenir."
 
 msgid "upstreams.tls_state.stream"
-msgstr "Stream: the pool relays raw TCP/UDP connections, so there is no TLS choice here."
+msgstr "Stream: havuz ham TCP/UDP bağlantılarını aktarır, bu yüzden burada TLS seçimi yok."
 
 msgid "upstreams.tls_yes"
 msgstr "TLS"
@@ -13881,7 +13896,7 @@ msgid "validation.dns_challenge_field_required"
 msgstr "DNS doğrulaması kullanılırken bu alan zorunludur."
 
 msgid "validation.email_invalid"
-msgstr "Enter a valid email address."
+msgstr "Geçerli bir e-posta adresi girin."
 
 msgid "validation.invalid_date"
 msgstr "Geçersiz tarih"
@@ -13914,7 +13929,7 @@ msgid "validation.server_name_check_failed"
 msgstr "Sunucu adı denetimi başarısız oldu"
 
 msgid "validation.server_name_check_unavailable"
-msgstr "The server name could not be checked from here."
+msgstr "Sunucu adı buradan kontrol edilemedi."
 
 msgid "validation.server_name_choose_different"
 msgstr "Farklı bir sunucu adı seçin."
@@ -13923,10 +13938,10 @@ msgid "validation.server_name_invalid"
 msgstr "Geçersiz sunucu adı."
 
 msgid "validation.server_name_named_not_unique"
-msgstr "Server name \"%(name)s\" is not unique."
+msgstr "\"%(name)s\" sunucu adı benzersiz değil."
 
 msgid "validation.server_name_not_checked"
-msgstr "Server name not checked"
+msgstr "Sunucu adı kontrol edilmedi"
 
 msgid "validation.server_name_not_unique"
 msgstr "Sunucu adı benzersiz değil."
@@ -13944,10 +13959,10 @@ msgid "validation.zerossl_email_or_api_key_required"
 msgstr "ZeroSSL için e-posta veya ZeroSSL API anahtarından biri gereklidir."
 
 msgid "web_cache.all_states"
-msgstr "All states"
+msgstr "Tüm durumlar"
 
 msgid "web_cache.all_types"
-msgstr "All types"
+msgstr "Tüm türler"
 
 msgid "web_cache.available"
 msgstr "Mevcut"
@@ -14022,16 +14037,16 @@ msgid "web_cache.instance"
 msgstr "Örnek"
 
 msgid "web_cache.instances"
-msgstr "Instances"
+msgstr "Örnekler"
 
 msgid "web_cache.instances_none"
-msgstr "No instance matches the search or the filter."
+msgstr "Aramaya veya filtreye uyan örnek yok."
 
 msgid "web_cache.instances_search"
-msgstr "Search instance, host or path"
+msgstr "Örnek, ana makine veya yol ara"
 
 msgid "web_cache.instances_sub"
-msgstr "%(reporting)s of %(total)s reporting"
+msgstr "%(total)s örnekten %(reporting)s tanesi rapor veriyor"
 
 msgid "web_cache.invalidate"
 msgstr "Geçersiz kıl"
@@ -14130,7 +14145,7 @@ msgid "web_cache.subtitle"
 msgstr "Ters proxy önbelleği durumu, toplu olarak isabet oran metrikleri ve anında temizleme kontrolleri."
 
 msgid "web_cache.type"
-msgstr "Type"
+msgstr "Tür"
 
 msgid "whatsnew.missing_action"
 msgstr "Değişiklik günlüğünü GitHub'da aç"
@@ -14229,7 +14244,7 @@ msgid "workflows.aria.crowdsecField"
 msgstr "CrowdSec verisi"
 
 msgid "workflows.aria.deleteRule"
-msgstr "Delete rule %(n)s"
+msgstr "%(n)s. kuralı sil"
 
 msgid "workflows.aria.denyStatus"
 msgstr "Reddetme durumu"
@@ -14675,20 +14690,17 @@ msgstr "Henüz doğrulanmadı"
 msgid "workflows.order_help"
 msgstr "Kurallar sırayla değerlendirilir ve eşleşen ilk kural kazanır. Bir hız eşiğine sahip bir kural, eşik aşıldığında yalnızca bir kez eşleşir, bu nedenle daha düşük bir kural, eşiğinin altında trafiği yakalayabilir."
 
-msgid "workflows.panel.emptyBody"
-msgstr "Click a rule card on the left; its conditions and action open here."
-
 msgid "workflows.panel.emptyHint"
-msgstr "Click a rule card; its conditions and action open here."
+msgstr "Bir kural kartına tıklayın; koşulları ve eylemi burada açılır."
 
 msgid "workflows.panel.emptyTitle"
-msgstr "Select a rule to edit it"
+msgstr "Düzenlemek için bir kural seçin"
 
 msgid "workflows.port.active_rules"
 msgstr "%(count)s etkin"
 
 msgid "workflows.port.attach_open"
-msgstr "Not attached: attach %(name)s to services"
+msgstr "Bağlı değil: %(name)s öğesini servislere bağlayın"
 
 msgid "workflows.port.attachment"
 msgstr "Bağlantı"
@@ -14744,7 +14756,7 @@ msgstr "İş akışlarını seç"
 #. plural pair; 1 form(s) for tr, singular in slot 0
 msgid "workflows.port.service_chip"
 msgid_plural "workflows.port.service_chip_plural"
-msgstr[0] "%(count)s service"
+msgstr[0] "%(count)s servis"
 
 msgid "workflows.port.services_count"
 msgstr "Servisler: %(count)s"
@@ -15209,16 +15221,16 @@ msgid "workflows.toolbar.filters"
 msgstr "Filtreler"
 
 msgid "workflows.toolbar.first_rule"
-msgstr "Go to the first rule"
+msgstr "İlk kurala git"
 
 msgid "workflows.toolbar.full_height"
 msgstr "Tam yükseklik"
 
 msgid "workflows.toolbar.jump"
-msgstr "Jump in the rule list"
+msgstr "Kural listesinde atla"
 
 msgid "workflows.toolbar.last_rule"
-msgstr "Go to the last rule"
+msgstr "Son kurala git"
 
 msgid "workflows.toolbar.limit_height"
 msgstr "Yüksekliği sınırla"

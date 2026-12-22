@@ -1,4 +1,17 @@
 {
+  "config_check": {
+    "flash": {
+      "variable_not_editable_ignored": "Variable {{key}} is not editable, ignoring it.",
+      "variable_not_valid": "Variable {{key}} is not valid.",
+      "variable_managed_by": "Variable {{key}} is not editable as it is managed by the {{method}}, ignoring it.",
+      "server_name_empty": "The server name of a service can't be empty.",
+      "template_unknown": "Variable {{key}} names unknown templates: {{templates}}, ignoring the change.",
+      "template_layer_position": "\"{{layer}}\" at position {{position}}",
+      "value_has_newline": "Value of {{key}} contains a newline.",
+      "invalid_regex": "Invalid regex for setting {{setting}}: {{regex}}. Ignoring regex check: {{error}}",
+      "greylist_without_entries": "USE_GREYLIST was not enabled: a greylist with no entries denies every request, including yours. Add at least one GREYLIST_IP, GREYLIST_RDNS, GREYLIST_ASN, GREYLIST_USER_AGENT or GREYLIST_URI value (or a *_URLS source to download one) and save, then enable the greylist."
+    }
+  },
   "plugin_usage": {
     "flash": {
       "fetch_failed": "Could not load the services and their settings from the API."
@@ -396,7 +409,6 @@
     },
     "page": {
       "unban_all": "Unban all",
-      "clear_all": "Clear all",
       "import": "Import"
     },
     "clear_all": {
@@ -593,7 +605,6 @@
     "update_password": "Update password",
     "new_service": "New service",
     "create": "Create",
-    "create_and_customize": "Create and customize",
     "undo": "Undo"
   },
   "cache": {
@@ -629,8 +640,6 @@
   },
   "compose": {
     "svc": {
-      "active": "Active",
-      "overridden": "Overridden",
       "inherit": "Inherit",
       "active_tip": "{{count}} services run this plugin",
       "overridden_tip": "{{count}} services saved their own values for this plugin",
@@ -3392,6 +3401,8 @@
     },
     "draft": "Draft services",
     "flash": {
+      "original_name_missing": "The service was not saved because its original name was not provided.",
+      "service_prefix_conflict": "Service IDs {{name}} and {{other}} share a settings prefix",
       "resource_attach_failed": "Could not attach: {{error}}",
       "resource_attach_refused": "Cannot attach: {{error}}",
       "resource_attached": "Resource attached to {{service}}.",
@@ -3484,7 +3495,6 @@
         "high": "Advanced security level with focus on robust security measures and comprehensive protection.",
         "api": "Basic settings when using BunkerWeb's API."
       },
-      "customize": "Customize the template now",
       "customize_desc": "Opens the service configuration right after creation, to adjust its settings before it goes online.",
       "draft_note": "The service is created as a draft: it receives no traffic until you put it online.",
       "error_empty": "Enter the domain the service answers to.",
@@ -5016,7 +5026,6 @@
     "all": "All",
     "attach": "Attach",
     "attach_copy": "Attach {{name}} ({{servers}}) to one or more services.",
-    "backend_ssl": "Talk TLS to the servers (https:// / grpcs://)",
     "balancing": {
       "ip_hash": "IP hash — same client, same backend",
       "least_conn": "Least connections",
@@ -5132,8 +5141,7 @@
   "workflows": {
     "panel": {
       "emptyHint": "Click a rule card; its conditions and action open here.",
-      "emptyTitle": "Select a rule to edit it",
-      "emptyBody": "Click a rule card on the left; its conditions and action open here."
+      "emptyTitle": "Select a rule to edit it"
     },
     "act_block": "Block",
     "act_challenge": "Challenge",

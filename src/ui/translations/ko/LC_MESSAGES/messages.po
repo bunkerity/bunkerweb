@@ -365,43 +365,43 @@ msgid "bans.crowdsec.warning.unavailable"
 msgstr "사용할 수 없음, 결과가 일부만 반영됩니다: %(list)s"
 
 msgid "bans.edit.current"
-msgstr "Currently:"
+msgstr "현재:"
 
 msgid "bans.edit.expiration"
-msgstr "Expiration"
+msgstr "만료"
 
 msgid "bans.edit.keep_current"
-msgstr "Keep current"
+msgstr "현재 값 유지"
 
 msgid "bans.edit.lead_prefix"
-msgstr "Ban on"
+msgstr "대상 차단:"
 
 msgid "bans.edit.lead_suffix"
-msgstr "Changes apply on every instance."
+msgstr "변경 사항은 모든 인스턴스에 적용됩니다."
 
 msgid "bans.edit.reason_help"
-msgstr "Shown in the Bans table and in reports."
+msgstr "차단 목록과 보고서에 표시됩니다."
 
 msgid "bans.edit.submit"
-msgstr "Save"
+msgstr "저장"
 
 msgid "bans.edit.title"
-msgstr "Edit ban"
+msgstr "차단 편집"
 
 msgid "bans.empty.countries_text"
-msgstr "Bans whose IP has a known location are counted by country."
+msgstr "IP의 위치를 알 수 있는 차단은 국가별로 집계됩니다."
 
 msgid "bans.empty.reasons_text"
-msgstr "Each ban is counted under the rule or plugin that triggered it."
+msgstr "각 차단은 이를 발생시킨 규칙 또는 플러그인별로 집계됩니다."
 
 msgid "bans.empty.title"
-msgstr "No active bans"
+msgstr "활성 차단 없음"
 
 msgid "bans.flash.ban_failed"
 msgstr "%(ip)s 차단에 실패했습니다: %(error)s"
 
 msgid "bans.flash.ban_not_found"
-msgstr "No active ban found for %(ip)s."
+msgstr "%(ip)s에 대한 활성 차단을 찾을 수 없습니다."
 
 msgid "bans.flash.ban_success"
 msgstr "%(ip)s을(를) 차단했습니다."
@@ -410,7 +410,7 @@ msgid "bans.flash.custom_end_date_in_past"
 msgstr "%(ip)s의 사용자 지정 차단 종료 날짜는 미래여야 합니다"
 
 msgid "bans.flash.edit_lease_refused"
-msgstr "%(ip)s is a CrowdSec lease and cannot be edited."
+msgstr "%(ip)s은(는) CrowdSec 임대이므로 편집할 수 없습니다."
 
 msgid "bans.flash.invalid_ban_selection_mode"
 msgstr "잘못된 차단 선택 모드입니다."
@@ -523,68 +523,65 @@ msgstr "자동 새로고침 켜짐, 10초마다 갱신합니다."
 msgid "bans.live.updated"
 msgstr "차단 갱신: 신규 %(added)s개, 만료 %(removed)s개."
 
-msgid "bans.page.clear_all"
-msgstr "모두 해제"
-
 msgid "bans.page.import"
 msgstr "가져오기"
 
 msgid "bans.page.unban_all"
-msgstr "Unban all"
+msgstr "모두 차단 해제"
 
 msgid "bans.permanent_warning"
-msgstr "Permanent ban: it never expires and must be removed by hand."
+msgstr "영구 차단: 만료되지 않으므로 직접 제거해야 합니다."
 
 msgid "bans.scope_menu.all"
-msgstr "All scopes"
+msgstr "모든 범위"
 
 msgid "bans.scope_menu.aria"
-msgstr "Scope: %(hint)s"
+msgstr "범위: %(hint)s"
 
 msgid "bans.scope_menu.global"
-msgstr "Global"
+msgstr "전역"
 
 msgid "bans.scope_menu.hint_all"
-msgstr "all bans"
+msgstr "모든 차단"
 
 msgid "bans.scope_menu.hint_global"
-msgstr "global bans only"
+msgstr "전역 차단만"
 
 msgid "bans.scope_menu.hint_services"
-msgstr "service bans only"
+msgstr "서비스 차단만"
 
 msgid "bans.scope_menu.services"
-msgstr "Services"
+msgstr "서비스"
 
 msgid "bans.scope_menu.showing"
-msgstr "Showing %(hint)s."
+msgstr "표시 중: %(hint)s."
 
 msgid "bans.stats.card.by_country"
-msgstr "Bans by country"
+msgstr "국가별 차단"
 
 msgid "bans.stats.card.by_country_subtitle"
-msgstr "Origin of active bans"
+msgstr "활성 차단의 출처"
 
 msgid "bans.stats.card.by_reason"
 msgstr "사유별 차단"
 
 msgid "bans.stats.card.by_reason_subtitle"
-msgstr "Share of active bans"
+msgstr "활성 차단 비율"
 
 msgid "bans.stats.card.time_left"
-msgstr "Time left"
+msgstr "남은 시간"
 
 msgid "bans.stats.card.time_left_subtitle"
-msgstr "Active bans by remaining duration"
+msgstr "남은 기간별 활성 차단"
 
 msgid "bans.stats.center.active"
-msgstr "active bans"
+msgstr "활성 차단"
 
 msgid "bans.stats.center.countries"
-msgstr "countries"
+msgstr "국가"
 
 msgid "bans.stats.head.bans"
-msgstr "Bans"
+msgstr "차단"
 
 msgid "bans.stats.reasons.head_reason"
 msgstr "사유"
@@ -602,7 +599,7 @@ msgid "bans.stats.tile.countries"
 msgstr "국가"
 
 msgid "bans.stats.tile.countries_caption"
-msgstr "Top: %(list)s"
+msgstr "상위: %(list)s"
 
 msgid "bans.stats.tile.expiring"
 msgstr "≤ 1시간 후 만료"
@@ -611,73 +608,73 @@ msgid "bans.stats.tile.expiring_caption"
 msgstr "자동 순환"
 
 msgid "bans.stats.tile.global"
-msgstr "Global scope"
+msgstr "전역 범위"
 
 msgid "bans.stats.tile.global_caption"
-msgstr "%(count)s on one service"
+msgstr "단일 서비스에 %(count)s건"
 
 msgid "bans.stats.tile.manual"
-msgstr "Manual"
+msgstr "수동"
 
 msgid "bans.stats.tile.manual_caption"
-msgstr "Added by an admin"
+msgstr "관리자가 추가함"
 
 msgid "bans.stats.tile.permanent"
 msgstr "영구 차단"
 
 msgid "bans.stats.tile.permanent_caption"
-msgstr "Never expire on their own"
+msgstr "자동으로 만료되지 않음"
 
 msgid "bans.stats.tile.single_ips"
-msgstr "Single IPs"
+msgstr "단일 IP"
 
 msgid "bans.stats.tile.single_ips_caption"
 msgstr "IPv4 %(v4)s · IPv6 %(v6)s"
 
 msgid "bans.stats.tile.top_reason"
-msgstr "Top reason"
+msgstr "주요 사유"
 
 msgid "bans.stats.tile.top_reason_caption"
-msgstr "%(reason)s · %(count)s of %(total)s"
+msgstr "%(reason)s · 전체 %(total)s건 중 %(count)s건"
 
 msgid "bans.stats.time_left.gt_7d"
-msgstr "> 7 d"
+msgstr "7일 초과"
 
 msgid "bans.stats.time_left.le_1h"
-msgstr "≤ 1 h"
+msgstr "≤ 1시간"
 
 msgid "bans.stats.time_left.le_24h"
-msgstr "1 – 24 h"
+msgstr "1 – 24시간"
 
 msgid "bans.stats.time_left.le_7d"
-msgstr "1 – 7 d"
+msgstr "1~7일"
 
 msgid "bans.stats.time_left.permanent"
-msgstr "Permanent"
+msgstr "영구"
 
 msgid "bans.stats.time_left.soon"
-msgstr "lift within 1 h"
+msgstr "1시간 이내 해제"
 
 msgid "bans.subtitle"
 msgstr "BunkerWeb 인스턴스 전반에 걸쳐 차단된 IP 주소 — 차단 기간을 추가, 제거 또는 조정합니다."
 
 msgid "bans.tab.active"
-msgstr "Active bans"
+msgstr "활성 차단"
 
 msgid "bans.tab.trends"
-msgstr "Trends"
+msgstr "추이"
 
 msgid "bans.unban_all.confirm"
-msgstr "Unban all"
+msgstr "모두 차단 해제"
 
 msgid "bans.unban_all.message"
-msgstr "This removes every ban, on every service and instance. A CrowdSec ban is unbanned from its own row."
+msgstr "모든 서비스와 인스턴스의 차단을 전부 제거합니다. CrowdSec 차단은 해당 행에서 개별적으로 해제합니다."
 
 msgid "bans.unban_all.phrase"
-msgstr "unban all"
+msgstr "모두 차단 해제"
 
 msgid "bans.unban_all.title"
-msgstr "Unban all clients"
+msgstr "모든 클라이언트 차단 해제"
 
 msgid "breadcrumb.about"
 msgstr "정보"
@@ -851,10 +848,7 @@ msgid "button.copy_visible"
 msgstr "보이는 데이터 복사"
 
 msgid "button.create"
-msgstr "Create"
-
-msgid "button.create_and_customize"
-msgstr "Create and customize"
+msgstr "생성"
 
 msgid "button.create_config"
 msgstr "사용자 정의 설정 생성"
@@ -965,7 +959,7 @@ msgid "button.need_help"
 msgstr "도움이 필요하신가요?"
 
 msgid "button.new_service"
-msgstr "New service"
+msgstr "새 서비스"
 
 msgid "button.news"
 msgstr "소식"
@@ -1073,7 +1067,7 @@ msgid "button.sign_in_with_passkey"
 msgstr "패스키로 로그인"
 
 msgid "button.signing_in"
-msgstr "Signing in…"
+msgstr "로그인 중…"
 
 msgid "button.stop"
 msgstr "중지"
@@ -1091,7 +1085,7 @@ msgid "button.unban_all_filtered"
 msgstr "일치하는 모든 차단 해제"
 
 msgid "button.undo"
-msgstr "Undo"
+msgstr "실행 취소"
 
 msgid "button.update_duration"
 msgstr "차단 기간 업데이트"
@@ -1103,7 +1097,7 @@ msgid "button.update_key"
 msgstr "키 업데이트"
 
 msgid "button.update_password"
-msgstr "Update password"
+msgstr "비밀번호 변경"
 
 msgid "button.upload_photo"
 msgstr "새 사진 업로드"
@@ -1118,7 +1112,7 @@ msgid "button.verify"
 msgstr "확인"
 
 msgid "button.verifying"
-msgstr "Verifying…"
+msgstr "확인 중…"
 
 msgid "button.view"
 msgstr "보기"
@@ -1136,25 +1130,25 @@ msgid "button.wrap"
 msgstr "줄 바꿈"
 
 msgid "cache.age.fresh"
-msgstr "fresh (< 24 h)"
+msgstr "최신 (24시간 미만)"
 
 msgid "cache.age.gt_7d"
-msgstr "> 7 d"
+msgstr "7일 초과"
 
 msgid "cache.age.lt_1h"
-msgstr "< 1 h"
+msgstr "< 1시간"
 
 msgid "cache.age.lt_24h"
-msgstr "1 – 24 h"
+msgstr "1 – 24시간"
 
 msgid "cache.age.lt_7d"
-msgstr "1 – 7 d"
+msgstr "1~7일"
 
 msgid "cache.card.age"
-msgstr "File age"
+msgstr "파일 사용 기간"
 
 msgid "cache.card.age_sub"
-msgstr "Time since last refresh"
+msgstr "마지막 갱신 이후 경과 시간"
 
 msgid "cache.flash.api_unavailable"
 msgstr "API를 사용할 수 없습니다: %(message)s"
@@ -1196,7 +1190,7 @@ msgid "cache.kpi_per_service"
 msgstr "서비스별"
 
 msgid "cache.scope_global_tip"
-msgstr "Cached for every service, not tied to a single server."
+msgstr "특정 서버에 한정되지 않고 모든 서비스에 대해 캐시됩니다."
 
 msgid "cache.subtitle"
 msgstr "스케줄된 작업에 의해 생성된 캐시 파일(블랙리스트, GeoIP 데이터베이스 등) — 서비스 및 플러그인별로 검사, 다운로드 또는 삭제합니다."
@@ -1208,19 +1202,19 @@ msgid "certificates.acme_help"
 msgstr "기존 설정이 Let's Encrypt를 활성화하고 구성하는 서비스 중에서 선택합니다. 이 작업은 해당 설정을 예약하는 것만입니다. 인증서 세부 정보 및 도전 인증 자격 증명은 여기에 입력되지 않습니다."
 
 msgid "certificates.acme_pro_note"
-msgstr "Scheduling ACME issuance from the inventory is available with BunkerWeb PRO. This form is a preview and cannot be submitted."
+msgstr "인벤토리에서 ACME 발급을 예약하는 기능은 BunkerWeb PRO에서 사용할 수 있습니다. 이 양식은 미리 보기이며 제출할 수 없습니다."
 
 msgid "certificates.action.assign"
-msgstr "Assign to a service"
+msgstr "서비스에 할당"
 
 msgid "certificates.action.download"
-msgstr "Download public chain"
+msgstr "공개 체인 다운로드"
 
 msgid "certificates.action.more"
-msgstr "More actions for %(name)s"
+msgstr "%(name)s에 대한 추가 작업"
 
 msgid "certificates.action.renew"
-msgstr "Renew certificate"
+msgstr "인증서 갱신"
 
 msgid "certificates.active"
 msgstr "활성 인증서"
@@ -1454,25 +1448,25 @@ msgid "certificates.flash.validity_whole_number"
 msgstr "유효 기간은 정수 일수여야 합니다"
 
 msgid "certificates.horizon.d14"
-msgstr "≤ 14 days"
+msgstr "14일 이하"
 
 msgid "certificates.horizon.d30"
-msgstr "15 – 30 days"
+msgstr "15~30일"
 
 msgid "certificates.horizon.d60"
-msgstr "31 – 60 days"
+msgstr "31~60일"
 
 msgid "certificates.horizon.due"
-msgstr "Expired or due within 30 days"
+msgstr "만료되었거나 30일 이내 만료"
 
 msgid "certificates.horizon.later"
-msgstr "> 60 days"
+msgstr "60일 초과"
 
 msgid "certificates.horizon.subtitle"
-msgstr "Certificates by time left"
+msgstr "남은 기간별 인증서"
 
 msgid "certificates.horizon.title"
-msgstr "Expiry horizon"
+msgstr "만료 전망"
 
 msgid "certificates.issuer"
 msgstr "발급 기관"
@@ -1490,10 +1484,10 @@ msgid "certificates.key_limit"
 msgstr "최대 1 MiB. 저장 시 암호화되며 다운로드할 수 없습니다."
 
 msgid "certificates.key_types.subtitle"
-msgstr "Algorithm and size"
+msgstr "알고리즘 및 크기"
 
 msgid "certificates.key_types.title"
-msgstr "Key types"
+msgstr "키 유형"
 
 msgid "certificates.last_error"
 msgstr "마지막 오류"
@@ -1505,7 +1499,7 @@ msgid "certificates.managed"
 msgstr "관리되는 인증서"
 
 msgid "certificates.new_certificate"
-msgstr "New certificate"
+msgstr "새 인증서"
 
 msgid "certificates.new_selfsigned"
 msgstr "새 자체 서명 인증서"
@@ -1544,7 +1538,7 @@ msgid "certificates.pem_private_key"
 msgstr "PEM 개인 키"
 
 msgid "certificates.plugin_label"
-msgstr "Plugin"
+msgstr "플러그인"
 
 msgid "certificates.primary"
 msgstr "주요 할당"
@@ -1601,13 +1595,13 @@ msgid "certificates.source.selfsigned"
 msgstr "자체 서명"
 
 msgid "certificates.source_help.customcert"
-msgstr "Uploaded by you and renewed by hand."
+msgstr "직접 업로드하고 수동으로 갱신합니다."
 
 msgid "certificates.source_help.letsencrypt"
-msgstr "Issued and renewed automatically through ACME."
+msgstr "ACME를 통해 자동으로 발급 및 갱신됩니다."
 
 msgid "certificates.source_help.selfsigned"
-msgstr "Generated by BunkerWeb. Browsers do not trust it."
+msgstr "BunkerWeb이 생성합니다. 브라우저에서 신뢰하지 않습니다."
 
 msgid "certificates.source_label"
 msgstr "출처"
@@ -1664,70 +1658,70 @@ msgid "certificates.valid_to"
 msgstr "유효 종료일"
 
 msgid "charts.details"
-msgstr "Details"
+msgstr "상세 정보"
 
 msgid "charts.legend.item"
-msgstr "Item"
+msgstr "항목"
 
 msgid "charts.legend.value"
-msgstr "Value"
+msgstr "값"
 
 msgid "charts.modal.count"
-msgstr "%(count)s items"
+msgstr "항목 %(count)s개"
 
 msgid "charts.modal.no_match"
-msgstr "No matching rows"
+msgstr "일치하는 행이 없습니다"
 
 msgid "charts.modal.search"
-msgstr "Search…"
+msgstr "검색…"
 
 msgid "charts.others"
-msgstr "others"
+msgstr "기타"
 
 msgid "charts.pager.next"
-msgstr "Next page"
+msgstr "다음 페이지"
 
 msgid "charts.pager.previous"
-msgstr "Previous page"
+msgstr "이전 페이지"
 
 msgid "charts.pager.range"
-msgstr "%(from)s–%(to)s of %(total)s"
+msgstr "전체 %(total)s 중 %(from)s–%(to)s"
 
 msgid "charts.rank.rows_shown"
-msgstr "Rows shown"
+msgstr "표시할 행 수"
 
 msgid "charts.rank.top_n"
-msgstr "Top %(n)s"
+msgstr "상위 %(n)s개"
 
 msgid "charts.toolbar.export_csv"
-msgstr "Download CSV"
+msgstr "CSV 다운로드"
 
 msgid "charts.toolbar.export_png"
-msgstr "Download PNG"
+msgstr "PNG 다운로드"
 
 msgid "charts.toolbar.export_svg"
-msgstr "Download SVG"
+msgstr "SVG 다운로드"
 
 msgid "charts.toolbar.menu"
-msgstr "Chart menu"
+msgstr "차트 메뉴"
 
 msgid "compose.always_on"
 msgstr "항상 켜짐"
 
 msgid "compose.col.origin"
-msgstr "Origin"
+msgstr "출처"
 
 msgid "compose.col.services"
-msgstr "Services"
+msgstr "서비스"
 
 msgid "compose.col.settings"
-msgstr "Settings"
+msgstr "설정"
 
 msgid "compose.col.template"
-msgstr "Template"
+msgstr "템플릿"
 
 msgid "compose.col.value"
-msgstr "Value"
+msgstr "값"
 
 msgid "compose.count"
 msgstr "%(on)s 활성화됨 · %(total)s 사용 가능 · %(locked)s 잠김"
@@ -1739,7 +1733,7 @@ msgid "compose.filter.all"
 msgstr "전체"
 
 msgid "compose.filter.all_types"
-msgstr "All types"
+msgstr "모든 유형"
 
 msgid "compose.filter.changed"
 msgstr "변경됨"
@@ -1780,68 +1774,89 @@ msgstr "값을 설정하세요…"
 msgid "compose.show_more"
 msgstr "%(count)s 더 보기"
 
-msgid "compose.svc.active"
-msgstr "Active"
-
 msgid "compose.svc.active_tip"
-msgstr "%(count)s services run this plugin"
+msgstr "%(count)s개 서비스가 이 플러그인을 실행합니다"
 
 msgid "compose.svc.global_only"
-msgstr "Global only"
+msgstr "전역 전용"
 
 msgid "compose.svc.global_only_tip"
-msgstr "This plugin has settings in Global settings only, so no service can override it."
+msgstr "이 플러그인의 설정은 전역 설정에만 있으므로 어떤 서비스에서도 재정의할 수 없습니다."
 
 msgid "compose.svc.inherit"
-msgstr "Inherit"
+msgstr "상속"
 
 msgid "compose.svc.inherit_tip"
-msgstr "%(count)s services use every global value for this plugin"
-
-msgid "compose.svc.overridden"
-msgstr "Overridden"
+msgstr "%(count)s개 서비스가 이 플러그인의 전역 값을 모두 그대로 사용합니다"
 
 msgid "compose.svc.overridden_tip"
-msgstr "%(count)s services saved their own values for this plugin"
+msgstr "%(count)s개 서비스가 이 플러그인에 자체 값을 저장했습니다"
 
 msgid "compose.template.none"
-msgstr "No template"
+msgstr "템플릿 없음"
 
 msgid "compose.template.tip"
-msgstr "Values set by the %(name)s template"
+msgstr "%(name)s 템플릿이 설정한 값"
 
 msgid "compose.template.tip_many"
-msgstr "Values set by %(names)s; %(name)s is applied last"
+msgstr "%(names)s이(가) 설정한 값. %(name)s이(가) 마지막에 적용됩니다"
 
 msgid "compose.tile.disabled_cap"
-msgstr "Not running for this service"
+msgstr "이 서비스에서 실행되지 않음"
 
 msgid "compose.tile.disabled_cap_global"
-msgstr "Can still be on per service"
+msgstr "서비스별로는 켤 수 있음"
 
 msgid "compose.tile.disabled_global"
-msgstr "Disabled globally"
+msgstr "전역 비활성화"
 
 msgid "compose.tile.enabled_cap"
-msgstr "Including always-on plugins"
+msgstr "항상 켜져 있는 플러그인 포함"
 
 msgid "compose.tile.enabled_global"
-msgstr "Enabled globally"
+msgstr "전역 활성화"
 
 msgid "compose.tile.overridden"
-msgstr "Overridden"
+msgstr "재정의됨"
 
 msgid "compose.tile.overridden_cap"
-msgstr "Not at the plugin default"
+msgstr "플러그인 기본값이 아님"
 
 msgid "compose.tile.plugins_cap"
-msgstr "With a setting that applies here"
+msgstr "여기에 적용되는 설정이 있음"
 
 msgid "compose.tile.services_cap"
-msgstr "Configured on this instance"
+msgstr "이 인스턴스에 구성됨"
 
 msgid "compose.unavailable"
 msgstr "플러그인 목록을 로드할 수 없으므로 이 페이지를 안전하게 수정할 수 없습니다. API에 답변하면 다시 로드하세요."
+
+msgid "config_check.flash.greylist_without_entries"
+msgstr "USE_GREYLIST가 활성화되지 않았습니다. 항목이 없는 그레이리스트는 본인의 요청을 포함한 모든 요청을 거부합니다. GREYLIST_IP, GREYLIST_RDNS, GREYLIST_ASN, GREYLIST_USER_AGENT 또는 GREYLIST_URI 값(또는 값을 내려받을 *_URLS 소스)을 하나 이상 추가하고 저장한 다음 그레이리스트를 활성화하세요."
+
+msgid "config_check.flash.invalid_regex"
+msgstr "설정 %(setting)s의 정규식이 잘못되었습니다: %(regex)s. 정규식 검사를 건너뜁니다: %(error)s"
+
+msgid "config_check.flash.server_name_empty"
+msgstr "서비스의 서버 이름은 비워 둘 수 없습니다."
+
+msgid "config_check.flash.template_layer_position"
+msgstr "%(position)s번째 위치의 “%(layer)s”"
+
+msgid "config_check.flash.template_unknown"
+msgstr "변수 %(key)s이(가) 알 수 없는 템플릿을 지정합니다: %(templates)s. 변경을 무시합니다."
+
+msgid "config_check.flash.value_has_newline"
+msgstr "%(key)s의 값에 줄바꿈이 포함되어 있습니다."
+
+msgid "config_check.flash.variable_managed_by"
+msgstr "변수 %(key)s은(는) %(method)s 방식으로 관리되므로 편집할 수 없어 무시합니다."
+
+msgid "config_check.flash.variable_not_editable_ignored"
+msgstr "변수 %(key)s은(는) 편집할 수 없으므로 무시합니다."
+
+msgid "config_check.flash.variable_not_valid"
+msgstr "변수 %(key)s이(가) 유효하지 않습니다."
 
 msgid "configs.console.all_scopes"
 msgstr "모든 범위"
@@ -1937,13 +1952,13 @@ msgid "configs.console.view"
 msgstr "설정 보기"
 
 msgid "configs.empty.import"
-msgstr "Import"
+msgstr "가져오기"
 
 msgid "configs.empty.text"
-msgstr "Custom configs add NGINX or ModSecurity snippets to every service or to one of them."
+msgstr "사용자 지정 설정은 모든 서비스 또는 특정 서비스에 NGINX나 ModSecurity 스니펫을 추가합니다."
 
 msgid "configs.empty.title"
-msgstr "No custom configs yet"
+msgstr "사용자 지정 설정이 아직 없습니다"
 
 msgid "configs.flash.all_selected_custom_configs_could_not"
 msgstr "선택한 모든 사용자 지정 설정을 찾을 수 없거나, UI/API 사용자 지정 설정이 아니거나, 이미 변환되었습니다."
@@ -3383,7 +3398,7 @@ msgid "dashboard.chart.blocking_status.time"
 msgstr "시간"
 
 msgid "dashboard.chart.blocking_status.title"
-msgstr "Blocking history"
+msgstr "차단 이력"
 
 msgid "dashboard.chart.legend.count"
 msgstr "개수"
@@ -3398,16 +3413,16 @@ msgid "dashboard.chart.request_status.blocked"
 msgstr "차단된 요청"
 
 msgid "dashboard.chart.request_status.class_2xx"
-msgstr "%(code)s Success"
+msgstr "%(code)s 성공"
 
 msgid "dashboard.chart.request_status.class_3xx"
-msgstr "%(code)s Redirect"
+msgstr "%(code)s 리디렉션"
 
 msgid "dashboard.chart.request_status.class_4xx"
-msgstr "%(code)s Client Error"
+msgstr "%(code)s 클라이언트 오류"
 
 msgid "dashboard.chart.request_status.class_5xx"
-msgstr "%(code)s Server Error"
+msgstr "%(code)s 서버 오류"
 
 msgid "dashboard.chart.request_status.class_other"
 msgstr "HTTP %(code)s"
@@ -3416,19 +3431,19 @@ msgid "dashboard.chart.request_status.http_200"
 msgstr "200 OK"
 
 msgid "dashboard.chart.request_status.http_301"
-msgstr "301 Moved"
+msgstr "301 영구 이동"
 
 msgid "dashboard.chart.request_status.http_302"
-msgstr "302 Redirect"
+msgstr "302 리디렉션"
 
 msgid "dashboard.chart.request_status.http_304"
 msgstr "304 수정되지 않음"
 
 msgid "dashboard.chart.request_status.http_401"
-msgstr "401 Unauthorized"
+msgstr "401 인증 필요"
 
 msgid "dashboard.chart.request_status.http_403"
-msgstr "403 Blocked"
+msgstr "403 차단됨"
 
 msgid "dashboard.chart.request_status.http_404"
 msgstr "404 찾을 수 없음"
@@ -3443,7 +3458,7 @@ msgid "dashboard.chart.timeseries.series"
 msgstr "차단됨"
 
 msgid "dashboard.chart.timeseries.title"
-msgstr "Blocked requests (selected range)"
+msgstr "차단된 요청 (선택한 기간)"
 
 msgid "dashboard.chart.tooltip.blocked_one"
 msgstr "%(count)s개 차단됨"
@@ -3515,13 +3530,13 @@ msgid "dashboard.status.free_plan"
 msgstr "무료 플랜"
 
 msgid "dashboard.status.open_source_edition"
-msgstr "Open-source edition"
+msgstr "오픈 소스 에디션"
 
 msgid "dashboard.status.renews"
 msgstr "갱신"
 
 msgid "dashboard.status.see_pro_plans"
-msgstr "See PRO plans"
+msgstr "PRO 요금제 보기"
 
 msgid "dashboard.status.services_licensed"
 msgstr "%(count)s 서비스 라이선스"
@@ -4085,7 +4100,7 @@ msgid "error.ban_update_failed"
 msgstr "차단 기간 업데이트 실패. 다시 시도해 주세요."
 
 msgid "error.config_task_lost"
-msgstr "Your last change was not saved: the task applying it was interrupted. Check the page and try again."
+msgstr "마지막 변경 사항이 저장되지 않았습니다. 변경을 적용하던 작업이 중단되었습니다. 페이지를 확인한 후 다시 시도하세요."
 
 msgid "error.passkey_registration_failed"
 msgstr "이 패스키를 등록할 수 없습니다. 다시 시도해 주세요."
@@ -4205,7 +4220,7 @@ msgid "footer.support"
 msgstr "기술 지원"
 
 msgid "form.aria.show_password"
-msgstr "Show password"
+msgstr "비밀번호 표시"
 
 msgid "form.checkbox.include_attached_configs"
 msgstr "첨부된 사용자 지정 설정 포함"
@@ -4643,10 +4658,10 @@ msgid "general.settings.DATASTORE_MEMORY_SIZE.label"
 msgstr "Datastore 메모리 크기"
 
 msgid "general.settings.DNS_FAILURE_CACHE_TIME.help"
-msgstr "Time in seconds (1 to 3600) during which a failed DNS lookup (timeout, SERVFAIL, REFUSED) is remembered before it is sent again. A remembered failure is never treated as a missing record."
+msgstr "실패한 DNS 조회(시간 초과, SERVFAIL, REFUSED)를 다시 전송하기 전까지 기억해 두는 시간(초, 1~3600)입니다. 기억된 실패는 레코드가 없는 것으로 취급되지 않습니다."
 
 msgid "general.settings.DNS_FAILURE_CACHE_TIME.label"
-msgstr "DNS failure cache time"
+msgstr "DNS 실패 캐시 시간"
 
 msgid "general.settings.DNS_RESOLVERS.help"
 msgstr "사용할 리졸버의 DNS 주소."
@@ -5063,34 +5078,34 @@ msgid "instances.flash.no_instance_selected"
 msgstr "선택된 인스턴스가 없습니다."
 
 msgid "instances.fleet.last_seen.subtitle"
-msgstr "Time since each instance last reported"
+msgstr "각 인스턴스가 마지막으로 보고한 이후 경과 시간"
 
 msgid "instances.fleet.last_seen.title"
-msgstr "Last seen"
+msgstr "마지막 감지"
 
 msgid "instances.fleet.last_seen.within"
-msgstr "of %(total)s within 30 s"
+msgstr "전체 %(total)s개 중 30초 이내"
 
 msgid "instances.fleet.seen.gt1h"
-msgstr "> 1 h"
+msgstr "> 1시간"
 
 msgid "instances.fleet.seen.lt1h"
-msgstr "5 min – 1 h"
+msgstr "5분 – 1시간"
 
 msgid "instances.fleet.seen.lt30"
-msgstr "< 30 s"
+msgstr "< 30초"
 
 msgid "instances.fleet.seen.lt5m"
-msgstr "30 s – 5 min"
+msgstr "30초 – 5분"
 
 msgid "instances.fleet.seen.never"
-msgstr "Never"
+msgstr "없음"
 
 msgid "instances.fleet.types.subtitle"
-msgstr "How each instance is deployed"
+msgstr "각 인스턴스의 배포 방식"
 
 msgid "instances.fleet.types.title"
-msgstr "Integration types"
+msgstr "통합 유형"
 
 msgid "instances.loading"
 msgstr "로딩 중"
@@ -5135,22 +5150,22 @@ msgid "job.history.success"
 msgstr "성공"
 
 msgid "jobs.card.failures"
-msgstr "Failures"
+msgstr "실패"
 
 msgid "jobs.card.failures_details"
-msgstr "Failed runs"
+msgstr "실패한 실행"
 
 msgid "jobs.card.failures_sub"
-msgstr "Failed runs per day · last 7 days"
+msgstr "일별 실패한 실행 · 최근 7일"
 
 msgid "jobs.card.runs"
-msgstr "Runs"
+msgstr "실행"
 
 msgid "jobs.card.runs_center"
-msgstr "success"
+msgstr "성공"
 
 msgid "jobs.card.runs_sub"
-msgstr "By outcome · recorded runs"
+msgstr "결과별 · 기록된 실행"
 
 msgid "jobs.card.sub"
 msgstr "스케줄러가 각 작업의 주기에 따라 실행하거나 요청 시 실행합니다"
@@ -5177,10 +5192,10 @@ msgid "jobs.flash.no_jobs_selected"
 msgstr "선택된 작업이 없습니다."
 
 msgid "jobs.run_confirm.text"
-msgstr "The scheduler runs these jobs in the background:"
+msgstr "스케줄러가 다음 작업을 백그라운드에서 실행합니다:"
 
 msgid "jobs.run_confirm.title"
-msgstr "Run now"
+msgstr "지금 실행"
 
 msgid "jobs.subtitle"
 msgstr "BunkerWeb 스케줄러가 실행하는 예약 작업 및 일회성 작업 — 상태를 추적하고 필요할 때 실행합니다."
@@ -5189,7 +5204,7 @@ msgid "jobs.tile.async"
 msgstr "비동기"
 
 msgid "jobs.tile.failed_caption"
-msgstr "See the run history"
+msgstr "실행 이력 보기"
 
 msgid "jobs.tile.failed_last_run"
 msgstr "마지막 실행 실패"
@@ -5198,16 +5213,16 @@ msgid "jobs.tile.reload_required"
 msgstr "다시 로드 필요"
 
 msgid "jobs.tile.success"
-msgstr "Successful runs"
+msgstr "성공한 실행"
 
 msgid "jobs.tile.success_caption"
-msgstr "%(pct)s%% of %(runs)s recorded runs"
+msgstr "기록된 실행 %(runs)s회 중 %(pct)s%%"
 
 msgid "jobs.tile.total"
 msgstr "총 작업 수"
 
 msgid "jobs.tile.total_caption"
-msgstr "Across %(count)s plugins"
+msgstr "플러그인 %(count)s개 전체"
 
 msgid "legend.locked_settings_annotation"
 msgstr "잠금됨 (%(method)s)"
@@ -5345,7 +5360,7 @@ msgid "loading.jobs.run_other"
 msgstr "선택한 작업의 플러그인 실행 중: %(jobs)s"
 
 msgid "loading.login.signed_in"
-msgstr "Signed in. Redirecting..."
+msgstr "로그인했습니다. 이동하는 중..."
 
 msgid "loading.plugins.delete_one"
 msgstr "플러그인 삭제 중: %(plugins)s"
@@ -5420,10 +5435,10 @@ msgid "loading.services.save_template"
 msgstr "서비스 %(service)s의 템플릿 설정 저장 중"
 
 msgid "loading.totp.security_key_verified"
-msgstr "Security key verified. Redirecting..."
+msgstr "보안 키를 확인했습니다. 이동하는 중..."
 
 msgid "loading.totp.verified"
-msgstr "Code verified. Redirecting..."
+msgstr "코드를 확인했습니다. 이동하는 중..."
 
 msgid "login.flash.couldn_t_log_please_try_again"
 msgstr "로그인하지 못했습니다. 다시 시도해 주세요"
@@ -5453,7 +5468,7 @@ msgid "login.subtitle"
 msgstr "BunkerWeb 계정에 로그인"
 
 msgid "login.success.passkey"
-msgstr "Signed in with a passkey"
+msgstr "패스키로 로그인했습니다"
 
 msgid "login.title"
 msgstr "로그인"
@@ -5477,7 +5492,7 @@ msgid "logs.filter_levels"
 msgstr "수준"
 
 msgid "logs.flash.admin_only"
-msgstr "The logs are restricted to administrators"
+msgstr "로그는 관리자만 볼 수 있습니다"
 
 msgid "logs.flash.invalid_file_path"
 msgstr "잘못된 파일 경로입니다"
@@ -5531,7 +5546,7 @@ msgid "logs.live_title"
 msgstr "실시간 로그"
 
 msgid "logs.live_trimmed_notice"
-msgstr "%(count)s older lines dropped; showing the latest %(limit)s lines. Select a file to view or download older logs."
+msgstr "이전 로그 %(count)s줄이 삭제되었으며 최신 %(limit)s줄을 표시합니다. 이전 로그를 보거나 다운로드하려면 파일을 선택하세요."
 
 msgid "logs.main_logs"
 msgstr "기본 로그"
@@ -5549,16 +5564,16 @@ msgid "logs.no_log_files"
 msgstr "표시할 로그 파일이 없습니다. 자세한 내용은 로그 활성화 방법에 대한 문서를 참조하십시오."
 
 msgid "logs.order_newest"
-msgstr "Newest first"
+msgstr "최신순"
 
 msgid "logs.order_oldest"
-msgstr "Oldest first"
+msgstr "오래된 순"
 
 msgid "logs.order_tip_newest"
-msgstr "Oldest first: new lines arrive at the bottom. Click for newest first."
+msgstr "오래된 순: 새 줄이 맨 아래에 추가됩니다. 클릭하면 최신순으로 바뀝니다."
 
 msgid "logs.order_tip_oldest"
-msgstr "Newest first: new lines arrive at the top. Click for oldest first."
+msgstr "최신순: 새 줄이 맨 위에 추가됩니다. 클릭하면 오래된 순으로 바뀝니다."
 
 msgid "logs.pause"
 msgstr "일시 정지"
@@ -5585,7 +5600,7 @@ msgid "logs.trimmed_notice"
 msgstr "--- 성능을 위해 %(count)s개의 오래된 로그 라인을 제거했습니다 ---"
 
 msgid "main.flash.change_still_applying"
-msgstr "The change is saved and BunkerWeb is still applying it. If it fails, the error shows on the next page you open."
+msgstr "변경 사항은 저장되었으며 BunkerWeb이 아직 적용 중입니다. 적용에 실패하면 다음에 여는 페이지에 오류가 표시됩니다."
 
 msgid "main.flash.database_connection_read_only_mode_no"
 msgstr "데이터베이스 연결이 읽기 전용 모드입니다: 수정이 불가능합니다."
@@ -5597,10 +5612,10 @@ msgid "main.flash.failover_message"
 msgstr "장애 조치 메시지:"
 
 msgid "main.flash.failover_reload_deferred"
-msgstr "NGINX could not start the last reload on an instance, so the last changes are not applied yet. BunkerWeb tries again automatically; the reason is below."
+msgstr "NGINX가 인스턴스에서 마지막 리로드를 시작하지 못해 마지막 변경 사항이 아직 적용되지 않았습니다. BunkerWeb이 자동으로 다시 시도하며, 원인은 아래에 표시됩니다."
 
 msgid "main.flash.failover_reload_unconfirmed"
-msgstr "NGINX did not confirm the last reload in time. The instance may be under heavy load: BunkerWeb checks again automatically. If this message stays, check BunkerWeb's logs for more information."
+msgstr "NGINX가 마지막 리로드를 제때 확인하지 않았습니다. 인스턴스에 부하가 많을 수 있으며, BunkerWeb이 자동으로 다시 확인합니다. 이 메시지가 계속 표시되면 BunkerWeb 로그에서 자세한 정보를 확인하세요."
 
 msgid "main.flash.forced_status_reloaded"
 msgstr "상태를 강제로 다시 로드했습니다"
@@ -6014,7 +6029,7 @@ msgid "navigation.plugin_insights"
 msgstr "플러그인 정보"
 
 msgid "navigation.plugin_usage"
-msgstr "Plugins usage"
+msgstr "플러그인 사용 현황"
 
 msgid "navigation.plugins"
 msgstr "플러그인"
@@ -6203,25 +6218,25 @@ msgid "plan.pro"
 msgstr "PRO"
 
 msgid "plugin.page.column.ban_scope"
-msgstr "Ban scope"
+msgstr "차단 범위"
 
 msgid "plugin.page.column.ban_time"
-msgstr "Ban time"
+msgstr "차단 시간"
 
 msgid "plugin.page.column.code"
-msgstr "Code"
+msgstr "코드"
 
 msgid "plugin.page.column.count"
-msgstr "Count"
+msgstr "횟수"
 
 msgid "plugin.page.column.count_time"
-msgstr "Count time"
+msgstr "집계 시간"
 
 msgid "plugin.page.column.country"
-msgstr "Country"
+msgstr "국가"
 
 msgid "plugin.page.column.date"
-msgstr "Date"
+msgstr "날짜"
 
 msgid "plugin.page.column.id"
 msgstr "ID"
@@ -6230,28 +6245,28 @@ msgid "plugin.page.column.ip"
 msgstr "IP"
 
 msgid "plugin.page.column.method"
-msgstr "Method"
+msgstr "방식"
 
 msgid "plugin.page.column.port"
-msgstr "Port"
+msgstr "포트"
 
 msgid "plugin.page.column.reason"
-msgstr "Reason"
+msgstr "사유"
 
 msgid "plugin.page.column.security_mode"
-msgstr "Security mode"
+msgstr "보안 모드"
 
 msgid "plugin.page.column.server_name"
-msgstr "Server name"
+msgstr "서버 이름"
 
 msgid "plugin.page.column.status"
-msgstr "Status"
+msgstr "상태"
 
 msgid "plugin.page.column.success"
-msgstr "Success"
+msgstr "성공"
 
 msgid "plugin.page.column.threshold"
-msgstr "Threshold"
+msgstr "임계값"
 
 msgid "plugin.page.column.uri"
 msgstr "URI"
@@ -6260,7 +6275,7 @@ msgid "plugin.page.column.url"
 msgstr "URL"
 
 msgid "plugin.page.column.username"
-msgstr "Username"
+msgstr "사용자 이름"
 
 msgid "plugin.page.empty.deactivated_heading"
 msgstr "이 플러그인은 어디에서도 사용되지 않습니다"
@@ -6281,13 +6296,13 @@ msgid "plugin.page.empty.restricted_title"
 msgstr "관리자 전용"
 
 msgid "plugin.page.empty.top_countries"
-msgstr "Countries appear here once requests from them are blocked."
+msgstr "해당 국가의 요청이 차단되면 여기에 표시됩니다."
 
 msgid "plugin.page.empty.top_ips"
-msgstr "Addresses appear here once requests from them are blocked."
+msgstr "해당 주소의 요청이 차단되면 여기에 표시됩니다."
 
 msgid "plugin.page.empty.top_urls"
-msgstr "Paths appear here once requests to them are blocked."
+msgstr "해당 경로로 향하는 요청이 차단되면 여기에 표시됩니다."
 
 msgid "plugin.page.status.deactivated"
 msgstr "플러그인이 비활성화되어 정보를 표시할 수 없습니다."
@@ -6326,319 +6341,319 @@ msgid "plugin.type.ui"
 msgstr "UI"
 
 msgid "plugin_usage.badge.draft"
-msgstr "Draft"
+msgstr "초안"
 
 msgid "plugin_usage.badge.global"
-msgstr "Global"
+msgstr "전역"
 
 msgid "plugin_usage.badge.inherit"
-msgstr "Inherit"
+msgstr "상속"
 
 msgid "plugin_usage.badge.inherit_tip"
-msgstr "This service uses every global value of this plugin"
+msgstr "이 서비스는 이 플러그인의 전역 값을 모두 그대로 사용합니다"
 
 msgid "plugin_usage.badge.overridden"
-msgstr "Overridden"
+msgstr "재정의됨"
 
 msgid "plugin_usage.badge.overridden_tip"
-msgstr "This service saved its own values for some settings"
+msgstr "이 서비스는 일부 설정에 자체 값을 저장했습니다"
 
 msgid "plugin_usage.badge.own_onoff"
-msgstr "Own on/off"
+msgstr "자체 켜기/끄기"
 
 msgid "plugin_usage.badge.own_onoff_tip"
-msgstr "This service saved its own on/off value: it ignores changes to the global one"
+msgstr "이 서비스는 자체 켜기/끄기 값을 저장했으므로 전역 값의 변경을 무시합니다"
 
 msgid "plugin_usage.col.actions"
-msgstr "Actions"
+msgstr "작업"
 
 msgid "plugin_usage.col.active"
-msgstr "Is active"
+msgstr "활성 여부"
 
 msgid "plugin_usage.col.active_services"
-msgstr "Active services"
+msgstr "활성 서비스"
 
 msgid "plugin_usage.col.inherit_services"
-msgstr "Inherit services"
+msgstr "상속 서비스"
 
 msgid "plugin_usage.col.overridden_services"
-msgstr "Overridden services"
+msgstr "재정의한 서비스"
 
 msgid "plugin_usage.col.plugin"
-msgstr "Plugin"
+msgstr "플러그인"
 
 msgid "plugin_usage.col.service"
-msgstr "Service"
+msgstr "서비스"
 
 msgid "plugin_usage.col.settings"
-msgstr "Settings"
+msgstr "설정"
 
 msgid "plugin_usage.col.template"
-msgstr "Template"
+msgstr "템플릿"
 
 msgid "plugin_usage.col.type"
-msgstr "Type"
+msgstr "유형"
 
 msgid "plugin_usage.dot.always"
-msgstr "Always on"
+msgstr "항상 켜짐"
 
 msgid "plugin_usage.dot.off"
-msgstr "Disabled globally"
+msgstr "전역 비활성화"
 
 msgid "plugin_usage.dot.on"
-msgstr "Enabled globally"
+msgstr "전역 활성화"
 
 msgid "plugin_usage.empty.no_services"
-msgstr "There is no service yet"
+msgstr "아직 서비스가 없습니다"
 
 msgid "plugin_usage.empty.plugins"
-msgstr "No plugin matches these filters"
+msgstr "이 필터와 일치하는 플러그인이 없습니다"
 
 msgid "plugin_usage.empty.services"
-msgstr "No service matches these filters"
+msgstr "이 필터와 일치하는 서비스가 없습니다"
 
 msgid "plugin_usage.filters.active"
-msgstr "Filters, %(count)s active"
+msgstr "필터, %(count)s개 적용 중"
 
 msgid "plugin_usage.filters.any"
-msgstr "Any"
+msgstr "전체"
 
 msgid "plugin_usage.filters.apply"
-msgstr "Filter"
+msgstr "필터 적용"
 
 msgid "plugin_usage.filters.button"
-msgstr "Filters"
+msgstr "필터"
 
 msgid "plugin_usage.filters.is_active"
-msgstr "Is active"
+msgstr "활성 여부"
 
 msgid "plugin_usage.filters.onoff"
-msgstr "On/off"
+msgstr "켜기/끄기"
 
 msgid "plugin_usage.filters.reset"
-msgstr "Reset"
+msgstr "초기화"
 
 msgid "plugin_usage.filters.services"
-msgstr "Services"
+msgstr "서비스"
 
 msgid "plugin_usage.filters.settings"
-msgstr "Settings"
+msgstr "설정"
 
 msgid "plugin_usage.filters.state"
-msgstr "State"
+msgstr "상태"
 
 msgid "plugin_usage.filters.type"
-msgstr "Type"
+msgstr "유형"
 
 msgid "plugin_usage.flash.fetch_failed"
-msgstr "Could not load the services and their settings from the API."
+msgstr "API에서 서비스와 해당 설정을 불러오지 못했습니다."
 
 msgid "plugin_usage.global.active_tip"
-msgstr "%(active)s services run %(plugin)s, %(disabled)s do not"
+msgstr "%(active)s개 서비스가 %(plugin)s을(를) 실행하고, %(disabled)s개는 실행하지 않습니다"
 
 msgid "plugin_usage.global.caption"
-msgstr "Plugins and their global state"
+msgstr "플러그인과 전역 상태"
 
 msgid "plugin_usage.global.title"
-msgstr "Plugins"
+msgstr "플러그인"
 
 msgid "plugin_usage.head.all_global"
-msgstr "Every setting of %(plugin)s is global: it applies to all %(count)s services and cannot be changed per service."
+msgstr "%(plugin)s의 모든 설정은 전역입니다. %(count)s개 서비스 전체에 적용되며 서비스별로 변경할 수 없습니다."
 
 msgid "plugin_usage.head.global_settings"
-msgstr "Global settings"
+msgstr "전역 설정"
 
 msgid "plugin_usage.lead.global"
-msgstr "Every plugin with its global state, and how many services run it, override it or inherit it."
+msgstr "모든 플러그인의 전역 상태와, 이를 실행하거나 재정의하거나 상속하는 서비스 수를 보여 줍니다."
 
 msgid "plugin_usage.lead.services"
-msgstr "Pick a plugin to see, per service, whether it follows the global values or holds its own."
+msgstr "플러그인을 선택하면 서비스별로 전역 값을 따르는지 자체 값을 가지는지 확인할 수 있습니다."
 
 msgid "plugin_usage.legend.global"
-msgstr "cannot be set per service"
+msgstr "서비스별로 설정할 수 없음"
 
 msgid "plugin_usage.legend.inherit"
-msgstr "global values"
+msgstr "전역 값"
 
 msgid "plugin_usage.legend.intro"
-msgstr "Plugins are set globally."
+msgstr "플러그인은 전역으로 설정됩니다."
 
 msgid "plugin_usage.legend.over"
-msgstr "own values on a service"
+msgstr "서비스의 자체 값"
 
 msgid "plugin_usage.list.count"
-msgstr "%(count)s plugins"
+msgstr "플러그인 %(count)s개"
 
 msgid "plugin_usage.list.empty"
-msgstr "No plugin matches."
+msgstr "일치하는 플러그인이 없습니다."
 
 msgid "plugin_usage.list.label"
-msgstr "Plugins"
+msgstr "플러그인"
 
 msgid "plugin_usage.list.title"
-msgstr "Plugins"
+msgstr "플러그인"
 
 msgid "plugin_usage.opt.all_inherit"
-msgstr "All inherit"
+msgstr "모두 상속"
 
 msgid "plugin_usage.opt.always_on"
-msgstr "Always on"
+msgstr "항상 켜짐"
 
 msgid "plugin_usage.opt.community"
-msgstr "Community"
+msgstr "커뮤니티"
 
 msgid "plugin_usage.opt.disabled"
-msgstr "Disabled"
+msgstr "비활성화"
 
 msgid "plugin_usage.opt.enabled"
-msgstr "Enabled"
+msgstr "활성화"
 
 msgid "plugin_usage.opt.global_only"
-msgstr "Global only"
+msgstr "전역 전용"
 
 msgid "plugin_usage.opt.has_overrides"
-msgstr "Has overrides"
+msgstr "재정의 있음"
 
 msgid "plugin_usage.paging.label"
-msgstr "Pages"
+msgstr "페이지"
 
 msgid "plugin_usage.paging.next"
-msgstr "Next page"
+msgstr "다음 페이지"
 
 msgid "plugin_usage.paging.none_plugins"
-msgstr "0 plugins"
+msgstr "플러그인 0개"
 
 msgid "plugin_usage.paging.none_services"
-msgstr "0 services"
+msgstr "서비스 0개"
 
 msgid "plugin_usage.paging.page"
-msgstr "Page %(page)s of %(pages)s"
+msgstr "%(pages)s페이지 중 %(page)s페이지"
 
 msgid "plugin_usage.paging.per_page"
-msgstr "Rows per page"
+msgstr "페이지당 행 수"
 
 msgid "plugin_usage.paging.previous"
-msgstr "Previous page"
+msgstr "이전 페이지"
 
 msgid "plugin_usage.paging.range"
-msgstr "%(first)s–%(last)s of %(total)s"
+msgstr "전체 %(total)s개 중 %(first)s–%(last)s"
 
 msgid "plugin_usage.rail.inherit"
-msgstr "%(count)s inherit"
+msgstr "상속 %(count)s개"
 
 msgid "plugin_usage.rail.overridden"
-msgstr "%(count)s overridden"
+msgstr "재정의 %(count)s개"
 
 msgid "plugin_usage.row.configure"
-msgstr "Configure %(plugin)s on %(service)s"
+msgstr "%(service)s에서 %(plugin)s 구성"
 
 msgid "plugin_usage.row.configure_global"
-msgstr "Configure the global settings of %(plugin)s"
+msgstr "%(plugin)s의 전역 설정 구성"
 
 msgid "plugin_usage.row.configure_global_tip"
-msgstr "Global settings"
+msgstr "전역 설정"
 
 msgid "plugin_usage.row.configure_tip"
-msgstr "Configure on this service"
+msgstr "이 서비스에서 구성"
 
 msgid "plugin_usage.row.no_template"
-msgstr "No template"
+msgstr "템플릿 없음"
 
 msgid "plugin_usage.row.view_services"
-msgstr "View the services that use %(plugin)s"
+msgstr "%(plugin)s을(를) 사용하는 서비스 보기"
 
 msgid "plugin_usage.row.view_services_tip"
-msgstr "Services"
+msgstr "서비스"
 
 msgid "plugin_usage.search.plugins"
-msgstr "Search plugins…"
+msgstr "플러그인 검색…"
 
 msgid "plugin_usage.search.plugins_label"
-msgstr "Search plugins"
+msgstr "플러그인 검색"
 
 msgid "plugin_usage.search.services"
-msgstr "Search services…"
+msgstr "서비스 검색…"
 
 msgid "plugin_usage.search.services_label"
-msgstr "Search services"
+msgstr "서비스 검색"
 
 msgid "plugin_usage.state.disabled_globally"
-msgstr "Disabled globally"
+msgstr "전역 비활성화"
 
 msgid "plugin_usage.state.enabled_globally"
-msgstr "Enabled globally"
+msgstr "전역 활성화"
 
 msgid "plugin_usage.stats.disabled"
-msgstr "Disabled globally"
+msgstr "전역 비활성화"
 
 msgid "plugin_usage.stats.disabled_cap"
-msgstr "Can still be on for a service"
+msgstr "서비스에서는 여전히 켤 수 있음"
 
 msgid "plugin_usage.stats.disabled_services"
-msgstr "Disabled"
+msgstr "비활성"
 
 msgid "plugin_usage.stats.disabled_services_cap"
-msgstr "Not running %(plugin)s"
+msgstr "%(plugin)s을(를) 실행하지 않음"
 
 msgid "plugin_usage.stats.enabled"
-msgstr "Enabled globally"
+msgstr "전역 활성화"
 
 msgid "plugin_usage.stats.enabled_cap"
-msgstr "Including always-on plugins"
+msgstr "항상 켜져 있는 플러그인 포함"
 
 msgid "plugin_usage.stats.overridden"
-msgstr "Overridden"
+msgstr "재정의됨"
 
 msgid "plugin_usage.stats.overridden_cap"
-msgstr "Saved their own values"
+msgstr "자체 값을 저장함"
 
 msgid "plugin_usage.stats.own"
-msgstr "Own on/off"
+msgstr "자체 켜기/끄기"
 
 msgid "plugin_usage.stats.own_cap"
-msgstr "Ignore the global on/off"
+msgstr "전역 켜기/끄기를 무시함"
 
 msgid "plugin_usage.stats.plugins"
-msgstr "Plugins"
+msgstr "플러그인"
 
 msgid "plugin_usage.stats.plugins_cap"
-msgstr "Installed on this instance"
+msgstr "이 인스턴스에 설치됨"
 
 msgid "plugin_usage.stats.quick"
-msgstr "Quick filters"
+msgstr "빠른 필터"
 
 msgid "plugin_usage.stats.services"
-msgstr "Services"
+msgstr "서비스"
 
 msgid "plugin_usage.stats.services_cap"
-msgstr "Counted in the active, overridden and inherit columns"
+msgstr "활성, 재정의, 상속 열에 집계됩니다"
 
 msgid "plugin_usage.stats.totals"
-msgstr "Totals"
+msgstr "합계"
 
 msgid "plugin_usage.table.caption"
-msgstr "Services using %(plugin)s"
+msgstr "%(plugin)s을(를) 사용하는 서비스"
 
 msgid "plugin_usage.table.subtitle"
-msgstr "How each service uses %(plugin)s"
+msgstr "각 서비스가 %(plugin)s을(를) 사용하는 방식"
 
 msgid "plugin_usage.table.title"
-msgstr "Services"
+msgstr "서비스"
 
 msgid "plugin_usage.table.total"
-msgstr "%(count)s services"
+msgstr "서비스 %(count)s개"
 
 msgid "plugin_usage.table.total_tip"
-msgstr "%(active)s of %(total)s services run %(plugin)s"
+msgstr "%(total)s개 서비스 중 %(active)s개가 %(plugin)s을(를) 실행합니다"
 
 msgid "plugin_usage.tabs.global"
-msgstr "Global"
+msgstr "전역"
 
 msgid "plugin_usage.tabs.label"
-msgstr "Usage view"
+msgstr "사용 현황 보기"
 
 msgid "plugin_usage.tabs.services"
-msgstr "Services"
+msgstr "서비스"
 
 msgid "plugins.card.configure"
 msgstr "%(name)s 설정"
@@ -6941,28 +6956,28 @@ msgid "plugins.tier.core"
 msgstr "핵심 플러그인"
 
 msgid "plugins.tier.external"
-msgstr "External plugin"
+msgstr "외부 플러그인"
 
 msgid "plugins.tier.pro"
 msgstr "PRO 플러그인"
 
 msgid "plugins.upload.browse_marketplace"
-msgstr "Browse marketplace"
+msgstr "마켓플레이스 둘러보기"
 
 msgid "plugins.upload.from_file"
-msgstr "From a file"
+msgstr "파일에서"
 
 msgid "plugins.upload.from_url"
-msgstr "From a URL"
+msgstr "URL에서"
 
 msgid "plugins.upload.menu"
-msgstr "Upload"
+msgstr "업로드"
 
 msgid "plugins.upload.menu_label"
-msgstr "Upload plugins"
+msgstr "플러그인 업로드"
 
 msgid "plugins.upload.url_unavailable"
-msgstr "Not available yet: installing from a URL needs a server-side download with safety checks."
+msgstr "아직 사용할 수 없습니다. URL에서 설치하려면 안전 검사를 포함한 서버 측 다운로드가 필요합니다."
 
 msgid "pro.alert.overlapped_1"
 msgstr "라이선스에서 허용하는 것보다 많은 서비스가 활성화되어 있습니다!"
@@ -7130,7 +7145,7 @@ msgid "profile.card.title.coming_soon"
 msgstr "준비 중"
 
 msgid "profile.card.title.danger_zone"
-msgstr "Danger zone"
+msgstr "위험 영역"
 
 msgid "profile.card.title.edit_profile"
 msgstr "프로필 수정"
@@ -7139,7 +7154,7 @@ msgid "profile.card.title.passkeys"
 msgstr "패스키"
 
 msgid "profile.card.title.preferences"
-msgstr "Preferences"
+msgstr "환경설정"
 
 msgid "profile.card.title.refresh_recovery_codes"
 msgstr "복구 코드 갱신"
@@ -7148,13 +7163,13 @@ msgid "profile.card.title.sessions"
 msgstr "세션"
 
 msgid "profile.danger.delete"
-msgstr "Delete account"
+msgstr "계정 삭제"
 
 msgid "profile.danger.owner_reason"
-msgstr "The owner account cannot be deleted: it carries the super-admin role. Transfer ownership first."
+msgstr "소유자 계정은 최고 관리자 역할을 가지고 있어 삭제할 수 없습니다. 먼저 소유권을 이전하세요."
 
 msgid "profile.danger.unavailable_reason"
-msgstr "Deleting your own account is not available yet. Ask an owner to remove it."
+msgstr "본인 계정 삭제는 아직 지원되지 않습니다. 소유자에게 삭제를 요청하세요."
 
 msgid "profile.flash.couldn_t_delete_passkey"
 msgstr "패스키를 삭제하지 못했습니다: %(message)s"
@@ -7175,7 +7190,7 @@ msgid "profile.flash.couldn_t_revoke_other_sessions"
 msgstr "다른 세션을 취소하지 못했습니다: %(err)s"
 
 msgid "profile.flash.couldn_t_revoke_session"
-msgstr "Couldn't revoke the session: %(err)s"
+msgstr "세션을 취소하지 못했습니다: %(err)s"
 
 msgid "profile.flash.couldn_t_update_user"
 msgstr "%(value)s 사용자를 업데이트하지 못했습니다: %(message)s"
@@ -7190,7 +7205,7 @@ msgid "profile.flash.email_too_long_must_less_than"
 msgstr "이메일이 너무 깁니다. 256자 미만이어야 합니다."
 
 msgid "profile.flash.email_updated"
-msgstr "Your email address has been saved."
+msgstr "이메일 주소를 저장했습니다."
 
 msgid "profile.flash.missing_current_password_parameter_profile_edit"
 msgstr "/profile/edit의 current password 매개변수가 없습니다."
@@ -7214,7 +7229,7 @@ msgid "profile.flash.missing_new_password_confirm_parameter_profile"
 msgstr "/profile/edit의 new password confirm 매개변수가 없습니다."
 
 msgid "profile.flash.missing_parameters_profile_revoke_session"
-msgstr "Missing parameters on /profile/revoke-session."
+msgstr "/profile/revoke-session에 매개변수가 누락되었습니다."
 
 msgid "profile.flash.missing_parameters_profile_webauthn_delete"
 msgstr "/profile/webauthn/delete의 매개변수가 없습니다."
@@ -7265,10 +7280,10 @@ msgid "profile.flash.recovery_codes_have_successfully_refreshed_old"
 msgstr "복구 코드가 성공적으로 새로고침되었습니다. 이전 코드는 더 이상 유효하지 않습니다."
 
 msgid "profile.flash.session_has_successfully_revoked"
-msgstr "The session has been successfully revoked."
+msgstr "세션이 취소되었습니다."
 
 msgid "profile.flash.session_not_found"
-msgstr "That session does not exist or is the one you are using."
+msgstr "해당 세션이 없거나 현재 사용 중인 세션입니다."
 
 msgid "profile.flash.theme_invalid"
 msgstr "테마가 잘못되었습니다."
@@ -7298,13 +7313,13 @@ msgid "profile.help.photo_extensions"
 msgstr "JPG, GIF, PNG 파일만 허용됩니다. 최대 크기: 800KB."
 
 msgid "profile.modal.body.revoke_session_confirm"
-msgstr "This device is signed out right away and unsaved changes on it are lost. Enter your password to confirm."
+msgstr "이 기기는 즉시 로그아웃되며 저장하지 않은 변경 사항은 사라집니다. 확인하려면 비밀번호를 입력하세요."
 
 msgid "profile.modal.body.wipe_sessions_confirm"
 msgstr "이것은 계정의 모든 활성 세션을 즉시 로그아웃합니다. 확인을 위해 비밀번호를 입력하세요."
 
 msgid "profile.modal.title.revoke_session"
-msgstr "Revoke session?"
+msgstr "세션을 취소할까요?"
 
 msgid "profile.modal.title.wipe_sessions"
 msgstr "다른 세션에서 로그아웃할까요?"
@@ -7328,64 +7343,64 @@ msgid "profile.passkey.unsupported"
 msgstr "이 브라우저는 패스키를 지원하지 않습니다."
 
 msgid "profile.password.strength_line_fair"
-msgstr "Strength: Fair"
+msgstr "강도: 보통"
 
 msgid "profile.password.strength_line_good"
-msgstr "Strength: Good"
+msgstr "강도: 좋음"
 
 msgid "profile.password.strength_line_strong"
-msgstr "Strength: Strong"
+msgstr "강도: 강함"
 
 msgid "profile.password.strength_line_too_short"
-msgstr "Strength: Too short"
+msgstr "강도: 너무 짧음"
 
 msgid "profile.password.strength_line_weak"
-msgstr "Strength: Weak"
+msgstr "강도: 약함"
 
 msgid "profile.pref.auto"
-msgstr "Auto"
+msgstr "자동"
 
 msgid "profile.pref.countries"
-msgstr "Countries"
+msgstr "국가"
 
 msgid "profile.pref.countries_code"
-msgstr "Code"
+msgstr "코드"
 
 msgid "profile.pref.countries_flag"
-msgstr "Flag"
+msgstr "국기"
 
 msgid "profile.pref.countries_help"
-msgstr "How a country shows in tables, maps and lists, for example:"
+msgstr "표, 지도, 목록에서 국가가 표시되는 방식입니다. 예:"
 
 msgid "profile.pref.editor"
-msgstr "Code editors and logs"
+msgstr "코드 편집기 및 로그"
 
 msgid "profile.pref.editor_help"
-msgstr "Custom configs, raw configuration, other editors and log viewers. Auto follows the theme."
+msgstr "사용자 지정 설정, 원시 설정, 기타 편집기와 로그 뷰어에 적용됩니다. 자동은 테마를 따릅니다."
 
 msgid "profile.pref.language"
-msgstr "Language"
+msgstr "언어"
 
 msgid "profile.pref.language_help"
-msgstr "Language of the interface."
+msgstr "인터페이스 언어입니다."
 
 msgid "profile.pref.not_saved"
-msgstr "This could not be saved."
+msgstr "저장하지 못했습니다."
 
 msgid "profile.pref.saved"
-msgstr "Preference saved."
+msgstr "환경설정이 저장되었습니다."
 
 msgid "profile.pref.theme"
-msgstr "Theme"
+msgstr "테마"
 
 msgid "profile.pref.theme_help"
-msgstr "Light, dark, or as the system is set."
+msgstr "라이트, 다크 또는 시스템 설정을 따릅니다."
 
 msgid "profile.recovery.hidden_code"
-msgstr "Recovery code, hidden"
+msgstr "복구 코드(숨김)"
 
 msgid "profile.session.actions"
-msgstr "Actions"
+msgstr "작업"
 
 msgid "profile.session.browser"
 msgstr "브라우저"
@@ -7415,10 +7430,10 @@ msgid "profile.session.recent_title"
 msgstr "최근 세션"
 
 msgid "profile.session.revoke"
-msgstr "Revoke"
+msgstr "취소"
 
 msgid "profile.session.revoke_button"
-msgstr "Revoke session"
+msgstr "세션 취소"
 
 msgid "profile.session.title"
 msgstr "세션"
@@ -7433,7 +7448,7 @@ msgid "profile.tab.profile"
 msgstr "프로필"
 
 msgid "profile.tab.section"
-msgstr "Section"
+msgstr "섹션"
 
 msgid "profile.tab.security"
 msgstr "보안"
@@ -7445,16 +7460,16 @@ msgid "profile.title"
 msgstr "내 프로필"
 
 msgid "range_picker.1h"
-msgstr "1 h"
+msgstr "1시간"
 
 msgid "range_picker.24h"
-msgstr "24 h"
+msgstr "24시간"
 
 msgid "range_picker.30d"
-msgstr "30 d"
+msgstr "30일"
 
 msgid "range_picker.7d"
-msgstr "7 d"
+msgstr "7일"
 
 msgid "range_picker.aria_label"
 msgstr "시간 범위"
@@ -7463,19 +7478,19 @@ msgid "range_picker.custom"
 msgstr "사용자 정의"
 
 msgid "raw.invalid_lines.duplicate"
-msgstr "Line %(line)s: %(key)s is already set on line %(first)s"
+msgstr "%(line)s번째 줄: %(key)s은(는) 이미 %(first)s번째 줄에서 설정되었습니다"
 
 msgid "raw.invalid_lines.more"
-msgstr "...and %(count)s more"
+msgstr "...외 %(count)s개"
 
 msgid "raw.invalid_lines.not_pair"
-msgstr "Line %(line)s: not in KEY=value form"
+msgstr "%(line)s번째 줄: KEY=value 형식이 아닙니다"
 
 msgid "raw.invalid_lines.title"
-msgstr "Nothing was saved. Fix these lines first:"
+msgstr "저장된 내용이 없습니다. 먼저 다음 줄을 수정하세요:"
 
 msgid "raw.invalid_lines.unknown_setting"
-msgstr "Line %(line)s: %(key)s is not a known setting"
+msgstr "%(line)s번째 줄: %(key)s은(는) 알려진 설정이 아닙니다"
 
 msgid "raw_drafts.cannot_be_draft"
 msgstr "%(setting)s 설정은 초안으로 만들 수 없습니다."
@@ -7514,31 +7529,31 @@ msgid "raw_page.hit_count"
 msgstr "%(current)s / %(total)s"
 
 msgid "raw_page.hit_none"
-msgstr "No match"
+msgstr "일치 항목 없음"
 
 msgid "raw_page.problem_duplicate"
-msgstr "%(key)s is already set on line %(first)s"
+msgstr "%(key)s은(는) 이미 %(first)s번째 줄에서 설정되었습니다"
 
 msgid "raw_page.problem_line"
-msgstr "Line %(line)s"
+msgstr "%(line)s번째 줄"
 
 msgid "raw_page.problem_more"
-msgstr "...and %(count)s more"
+msgstr "...외 %(count)s개"
 
 msgid "raw_page.problem_not_pair"
-msgstr "Missing = between the key and the value"
+msgstr "키와 값 사이에 =가 없습니다"
 
 msgid "raw_page.problem_unknown"
-msgstr "Unknown setting %(key)s"
+msgstr "알 수 없는 설정 %(key)s"
 
 msgid "raw_page.problems"
-msgstr "%(count)s problems to fix before saving."
+msgstr "저장하기 전에 수정해야 할 문제 %(count)s개."
 
 msgid "raw_page.problems_one"
-msgstr "%(count)s problem to fix before saving."
+msgstr "저장하기 전에 수정해야 할 문제 %(count)s개."
 
 msgid "raw_page.save_blocked"
-msgstr "Fix the problems first"
+msgstr "먼저 문제를 해결하세요"
 
 msgid "raw_page.search"
 msgstr "검색…"
@@ -7556,28 +7571,28 @@ msgid "raw_page.tile_modified"
 msgstr "수정됨"
 
 msgid "raw_page.tile_modified_cap"
-msgstr "Differ from the default"
+msgstr "기본값과 다름"
 
 msgid "raw_page.tile_plugins"
 msgstr "플러그인"
 
 msgid "raw_page.tile_plugins_cap"
-msgstr "With at least one setting"
+msgstr "설정이 하나 이상 있음"
 
 msgid "raw_page.tile_problems"
 msgstr "문제"
 
 msgid "raw_page.tile_problems_cap_bad"
-msgstr "Fix them before saving"
+msgstr "저장하기 전에 해결하세요"
 
 msgid "raw_page.tile_problems_cap_ok"
-msgstr "Ready to save"
+msgstr "저장할 준비 완료"
 
 msgid "raw_page.tile_settings"
 msgstr "세팅"
 
 msgid "raw_page.tile_settings_cap"
-msgstr "Available in this editor"
+msgstr "이 편집기에서 사용 가능"
 
 msgid "raw_page.tiles_label"
 msgstr "원시 구성 요약"
@@ -7660,7 +7675,7 @@ msgid "redirects.err.invalid_to_url"
 msgstr "대상은 완전한 http:// 또는 https:// URL이어야 합니다."
 
 msgid "redirects.filter_attached"
-msgstr "Attached to a service"
+msgstr "서비스에 연결됨"
 
 msgid "redirects.flash.at_least_one_service_required"
 msgstr "최소 하나의 서비스가 필요합니다"
@@ -7827,7 +7842,7 @@ msgid "reports.bad_behavior_url"
 msgstr "URL"
 
 msgid "reports.card.attack_families.sub"
-msgstr "Share of top rule fires"
+msgstr "상위 규칙 발동 비율"
 
 msgid "reports.card.attack_families.title"
 msgstr "공격 유형"
@@ -7836,13 +7851,13 @@ msgid "reports.card.recent.title"
 msgstr "최근 발생"
 
 msgid "reports.card.rules_share.sub"
-msgstr "Share of ModSecurity rule fires"
+msgstr "ModSecurity 규칙 발동 비율"
 
 msgid "reports.card.rules_share.title"
-msgstr "Rules share"
+msgstr "규칙 비율"
 
 msgid "reports.card.top_asn.sub"
-msgstr "Share of blocked requests"
+msgstr "차단된 요청 비율"
 
 msgid "reports.card.top_asn.title"
 msgstr "주요 공격자 ASN"
@@ -7854,13 +7869,13 @@ msgid "reports.card.top_rules.title"
 msgstr "가장 많이 발생한 ModSecurity 규칙"
 
 msgid "reports.chart.incidents.sub"
-msgstr "Blocked requests per hour"
+msgstr "시간당 차단된 요청"
 
 msgid "reports.chart.timeseries.series"
 msgstr "차단됨"
 
 msgid "reports.chart.timeseries.title"
-msgstr "Incidents over time"
+msgstr "시간별 인시던트"
 
 msgid "reports.crowdsec.source_appsec"
 msgstr "AppSec 검사"
@@ -7875,55 +7890,55 @@ msgid "reports.crowdsec.technical_details"
 msgstr "기술 세부 정보"
 
 msgid "reports.empty.asns"
-msgstr "No offender ASN in this period"
+msgstr "이 기간에 공격 ASN이 없습니다"
 
 msgid "reports.empty.chart"
-msgstr "Nothing blocked in this period"
+msgstr "이 기간에 차단된 항목이 없습니다"
 
 msgid "reports.empty.families"
-msgstr "No known attack family in this period"
+msgstr "이 기간에 알려진 공격 유형이 없습니다"
 
 msgid "reports.empty.incidents"
-msgstr "No incident in this period"
+msgstr "이 기간에 인시던트가 없습니다"
 
 msgid "reports.empty.rules"
-msgstr "No rule fired in this period"
+msgstr "이 기간에 발동된 규칙이 없습니다"
 
 msgid "reports.family.anomaly"
-msgstr "Anomaly score"
+msgstr "이상 점수"
 
 msgid "reports.family.generic"
-msgstr "Generic application attack"
+msgstr "일반 애플리케이션 공격"
 
 msgid "reports.family.java"
-msgstr "Java attack"
+msgstr "Java 공격"
 
 msgid "reports.family.leakage"
-msgstr "Data leakage"
+msgstr "데이터 유출"
 
 msgid "reports.family.lfi"
-msgstr "Path traversal / LFI"
+msgstr "경로 순회 / LFI"
 
 msgid "reports.family.method"
-msgstr "Method enforcement"
+msgstr "메서드 강제"
 
 msgid "reports.family.php"
-msgstr "PHP injection"
+msgstr "PHP 인젝션"
 
 msgid "reports.family.protocol"
-msgstr "HTTP protocol violation"
+msgstr "HTTP 프로토콜 위반"
 
 msgid "reports.family.rfi"
-msgstr "Remote file inclusion"
+msgstr "원격 파일 포함"
 
 msgid "reports.family.scanner"
-msgstr "Scanner detection"
+msgstr "스캐너 탐지"
 
 msgid "reports.family.session"
-msgstr "Session fixation"
+msgstr "세션 고정"
 
 msgid "reports.family.xss"
-msgstr "Cross-site scripting (XSS)"
+msgstr "크로스 사이트 스크립팅(XSS)"
 
 msgid "reports.live.off"
 msgstr "자동 새로고침이 일시 중지되었습니다."
@@ -7983,13 +7998,13 @@ msgid "reports.table.blocks"
 msgstr "차단"
 
 msgid "reports.table.category"
-msgstr "Category"
+msgstr "범주"
 
 msgid "reports.table.country"
 msgstr "국가"
 
 msgid "reports.table.family"
-msgstr "Family"
+msgstr "유형"
 
 msgid "reports.table.fires"
 msgstr "발동"
@@ -7998,13 +8013,13 @@ msgid "reports.table.ip"
 msgstr "IP"
 
 msgid "reports.table.last_seen"
-msgstr "Last seen"
+msgstr "마지막 감지"
 
 msgid "reports.table.rule"
 msgstr "규칙"
 
 msgid "reports.table.top_reason"
-msgstr "Top reason"
+msgstr "주요 사유"
 
 msgid "reports.table.top_rule"
 msgstr "가장 많이 탐지된 규칙"
@@ -8079,19 +8094,19 @@ msgid "resource_groups.add_entry"
 msgstr "항목 추가"
 
 msgid "resource_groups.add_kind"
-msgstr "Add kind"
+msgstr "종류 추가"
 
 msgid "resource_groups.add_to_setting"
 msgstr "리소스 그룹 추가…"
 
 msgid "resource_groups.add_value"
-msgstr "Add value"
+msgstr "값 추가"
 
 msgid "resource_groups.add_values"
 msgstr "값 추가"
 
 msgid "resource_groups.add_values_placeholder"
-msgstr "Add values, comma-separated, then Enter"
+msgstr "값을 쉼표로 구분해 추가한 뒤 Enter를 누르세요"
 
 msgid "resource_groups.alias"
 msgstr "별칭"
@@ -8217,28 +8232,28 @@ msgid "resource_groups.import_file"
 msgstr "TXT/CSV"
 
 msgid "resource_groups.import_file_help"
-msgstr "Import values from a .txt or .csv file"
+msgstr ".txt 또는 .csv 파일에서 값 가져오기"
 
 msgid "resource_groups.import_size"
 msgstr "TXT/CSV 가져오기는 256 KiB로 제한됩니다."
 
 msgid "resource_groups.invalid_values_asn"
-msgstr "Not a valid ASN value, not added: %(values)s"
+msgstr "올바른 ASN 값이 아니므로 추가되지 않았습니다: %(values)s"
 
 msgid "resource_groups.invalid_values_country"
-msgstr "Not a valid country value, not added: %(values)s"
+msgstr "올바른 국가 값이 아니므로 추가되지 않았습니다: %(values)s"
 
 msgid "resource_groups.invalid_values_ip"
-msgstr "Not a valid IP value, not added: %(values)s"
+msgstr "올바른 IP 값이 아니므로 추가되지 않았습니다: %(values)s"
 
 msgid "resource_groups.invalid_values_rdns"
-msgstr "Not a valid reverse DNS value, not added: %(values)s"
+msgstr "올바른 역방향 DNS 값이 아니므로 추가되지 않았습니다: %(values)s"
 
 msgid "resource_groups.invalid_values_uri"
-msgstr "Not a valid URI value, not added: %(values)s"
+msgstr "올바른 URI 값이 아니므로 추가되지 않았습니다: %(values)s"
 
 msgid "resource_groups.invalid_values_user_agent"
-msgstr "Not a valid user agent value, not added: %(values)s"
+msgstr "올바른 사용자 에이전트 값이 아니므로 추가되지 않았습니다: %(values)s"
 
 msgid "resource_groups.kind"
 msgstr "종류"
@@ -8262,13 +8277,13 @@ msgid "resource_groups.kind_label.user_agent"
 msgstr "사용자 에이전트"
 
 msgid "resource_groups.kind_used_by"
-msgstr "Used by %(plugins)s"
+msgstr "사용 플러그인: %(plugins)s"
 
 msgid "resource_groups.kinds"
 msgstr "종류"
 
 msgid "resource_groups.kinds_values"
-msgstr "Kinds & values"
+msgstr "종류 및 값"
 
 msgid "resource_groups.loading_references"
 msgstr "참조 로딩 중..."
@@ -8304,10 +8319,10 @@ msgid "resource_groups.no_entries_help"
 msgstr "개별적으로 항목을 추가하거나 아래 대량 가져오기 기능을 사용하십시오."
 
 msgid "resource_groups.no_kinds"
-msgstr "No kind yet"
+msgstr "아직 종류가 없습니다"
 
 msgid "resource_groups.no_kinds_help"
-msgstr "Add a kind to start filling values."
+msgstr "종류를 추가해 값을 채우기 시작하세요."
 
 msgid "resource_groups.no_references"
 msgstr "참조 없음"
@@ -8316,7 +8331,7 @@ msgid "resource_groups.no_value_match"
 msgstr "이 필터와 일치하는 값이 없습니다."
 
 msgid "resource_groups.no_values_error"
-msgstr "Add at least one value before saving the group."
+msgstr "그룹을 저장하기 전에 값을 하나 이상 추가하세요."
 
 msgid "resource_groups.origin"
 msgstr "출처"
@@ -8368,10 +8383,10 @@ msgid "resource_groups.references_error"
 msgstr "참조 로드 실패"
 
 msgid "resource_groups.remove_kind"
-msgstr "Remove this kind"
+msgstr "이 종류 제거"
 
 msgid "resource_groups.remove_value"
-msgstr "Remove %(value)s"
+msgstr "%(value)s 제거"
 
 msgid "resource_groups.save"
 msgstr "그룹 저장"
@@ -8410,13 +8425,13 @@ msgid "resource_groups.values_title"
 msgstr "%(name)s의 값"
 
 msgid "resource_groups.view_details"
-msgstr "View details"
+msgstr "세부정보 보기"
 
 msgid "resource_groups.view_values_of"
 msgstr "%(name)s의 값 보기"
 
 msgid "resources.delete_attached_tip"
-msgstr "Attached to a service: detach it from every service before deleting it."
+msgstr "서비스에 연결되어 있습니다. 삭제하기 전에 모든 서비스에서 연결을 해제하세요."
 
 msgid "scope.all_services"
 msgstr "모든 서비스"
@@ -8614,481 +8629,481 @@ msgid "security_mode.detect"
 msgstr "탐지"
 
 msgid "service.config.attach.col.details"
-msgstr "Details"
+msgstr "상세 정보"
 
 msgid "service.config.attach.col.expires"
-msgstr "Expires"
+msgstr "만료"
 
 msgid "service.config.attach.col.from"
-msgstr "From"
+msgstr "원본"
 
 msgid "service.config.attach.col.plugin"
-msgstr "Plugin"
+msgstr "플러그인"
 
 msgid "service.config.attach.col.resource"
-msgstr "Resource"
+msgstr "리소스"
 
 msgid "service.config.attach.col.rules"
-msgstr "Rules"
+msgstr "규칙"
 
 msgid "service.config.attach.col.servers"
-msgstr "Servers"
+msgstr "서버"
 
 msgid "service.config.attach.col.source"
-msgstr "Source"
+msgstr "소스"
 
 msgid "service.config.attach.col.to"
-msgstr "To"
+msgstr "대상"
 
 msgid "service.config.attach.empty.all"
-msgstr "Attach an upstream, a certificate or a workflow, or enable a plugin on this service."
+msgstr "업스트림, 인증서 또는 워크플로우를 연결하거나, 이 서비스에서 플러그인을 활성화하세요."
 
 msgid "service.config.attach.empty.certificate"
-msgstr "No certificate from the inventory is attached to this service."
+msgstr "인벤토리의 인증서가 이 서비스에 연결되어 있지 않습니다."
 
 msgid "service.config.attach.empty.plugin"
-msgstr "No plugin is enabled on this service."
+msgstr "이 서비스에서 활성화된 플러그인이 없습니다."
 
 msgid "service.config.attach.empty.redirect"
-msgstr "No path of this service redirects elsewhere."
+msgstr "이 서비스의 어떤 경로도 다른 곳으로 리디렉션하지 않습니다."
 
 msgid "service.config.attach.empty.upstream"
-msgstr "Requests are served from the local files of the service."
+msgstr "요청은 서비스의 로컬 파일에서 제공됩니다."
 
 msgid "service.config.attach.empty.workflow"
-msgstr "No workflow evaluates the requests of this service."
+msgstr "이 서비스의 요청을 평가하는 워크플로가 없습니다."
 
 msgid "service.config.attach.expires_on"
-msgstr "expires %(date)s"
+msgstr "%(date)s 만료"
 
 msgid "service.config.attach.intro"
-msgstr "Changes here apply to %(service)s right away; each resource is edited on its own page."
+msgstr "여기서 변경한 내용은 %(service)s에 즉시 적용되며, 각 리소스는 해당 페이지에서 편집합니다."
 
 msgid "service.config.attach.kind.certificate"
-msgstr "Certificate"
+msgstr "인증서"
 
 msgid "service.config.attach.kind.plugin"
-msgstr "Plugin"
+msgstr "플러그인"
 
 msgid "service.config.attach.kind.redirect"
-msgstr "Redirect"
+msgstr "리디렉션"
 
 msgid "service.config.attach.kind.upstream"
-msgstr "Upstream"
+msgstr "업스트림"
 
 msgid "service.config.attach.kind.workflow"
-msgstr "Workflow"
+msgstr "워크플로우"
 
 msgid "service.config.attach.plugin_detach"
-msgstr "Detach %(name)s: disable it on this service"
+msgstr "%(name)s 연결 해제: 이 서비스에서 비활성화합니다"
 
 msgid "service.config.attach.plugin_enabled"
-msgstr "Enabled"
+msgstr "활성화됨"
 
 msgid "service.config.attach.plugin_settings"
-msgstr "Settings of %(name)s"
+msgstr "%(name)s 설정"
 
 msgid "service.config.attach.plugin_unavailable"
-msgstr "The plugin list could not be read from this page."
+msgstr "이 페이지에서 플러그인 목록을 읽을 수 없습니다."
 
 msgid "service.config.attach.rd.all_codes"
-msgstr "All status codes"
+msgstr "모든 상태 코드"
 
 msgid "service.config.attach.rd.detach_selected"
-msgstr "Detach selected (%(count)s)"
+msgstr "선택 항목 연결 해제(%(count)s)"
 
 msgid "service.config.attach.rd.next"
-msgstr "Next page"
+msgstr "다음 페이지"
 
 msgid "service.config.attach.rd.no_match"
-msgstr "No redirect matches"
+msgstr "일치하는 리디렉션이 없습니다"
 
 msgid "service.config.attach.rd.no_match_hint"
-msgstr "Change the search or the filter."
+msgstr "검색어나 필터를 변경하세요."
 
 msgid "service.config.attach.rd.page"
-msgstr "Page %(page)s of %(pages)s"
+msgstr "%(pages)s페이지 중 %(page)s페이지"
 
 msgid "service.config.attach.rd.previous"
-msgstr "Previous page"
+msgstr "이전 페이지"
 
 msgid "service.config.attach.rd.search"
-msgstr "Search redirects…"
+msgstr "리디렉션 검색…"
 
 msgid "service.config.attach.rd.select_all"
-msgstr "Select all redirects"
+msgstr "모든 리디렉션 선택"
 
 msgid "service.config.attach.rd.select_one"
-msgstr "Select %(name)s"
+msgstr "%(name)s 선택"
 
 msgid "service.config.attach.rules_count"
-msgstr "%(count)s rules"
+msgstr "규칙 %(count)s개"
 
 msgid "service.config.attach.sub.all"
-msgstr "Everything this service uses"
+msgstr "이 서비스가 사용하는 모든 항목"
 
 msgid "service.config.attach.sub.certificate"
-msgstr "The certificate served for this service"
+msgstr "이 서비스에 제공되는 인증서"
 
 msgid "service.config.attach.sub.plugin"
-msgstr "Enabled on this service"
+msgstr "이 서비스에서 활성화됨"
 
 msgid "service.config.attach.sub.redirect"
-msgstr "Several redirects"
+msgstr "여러 리디렉션"
 
 msgid "service.config.attach.sub.upstream"
-msgstr "One per path"
+msgstr "경로당 하나"
 
 msgid "service.config.attach.sub.workflow"
-msgstr "Several, in evaluation order"
+msgstr "여러 개, 평가 순서대로"
 
 msgid "service.config.confirm_draft"
-msgstr "Move %(service)s to draft? A draft receives no traffic until it is put online again."
+msgstr "%(service)s을(를) 초안으로 이동할까요? 초안은 다시 온라인으로 전환하기 전까지 트래픽을 받지 않습니다."
 
 msgid "service.config.confirm_online"
-msgstr "Put %(service)s online? It starts answering requests once the configuration is applied."
+msgstr "%(service)s을(를) 온라인으로 전환할까요? 설정이 적용되면 요청에 응답하기 시작합니다."
 
 msgid "service.config.drawer.alone"
-msgstr "The only layer: nothing overrides it."
+msgstr "유일한 레이어이며 이를 재정의하는 것은 없습니다."
 
 msgid "service.config.drawer.applied"
-msgstr "Applied"
+msgstr "적용됨"
 
 msgid "service.config.drawer.applied_after"
-msgstr "After %(name)s"
+msgstr "%(name)s 다음"
 
 msgid "service.config.drawer.applied_first"
-msgstr "First, right after the plugin defaults"
+msgstr "플러그인 기본값 바로 다음, 가장 먼저"
 
 msgid "service.config.drawer.close"
-msgstr "Close the details"
+msgstr "상세 정보 닫기"
 
 msgid "service.config.drawer.col_layer"
-msgstr "Layer"
+msgstr "레이어"
 
 msgid "service.config.drawer.col_shared"
-msgstr "Shared"
+msgstr "공유"
 
 msgid "service.config.drawer.col_wins"
-msgstr "Wins"
+msgstr "우선 적용"
 
 msgid "service.config.drawer.details"
-msgstr "Show the details of %(name)s"
+msgstr "%(name)s 상세 정보 표시"
 
 msgid "service.config.drawer.overridden"
-msgstr "Overridden"
+msgstr "재정의됨"
 
 msgid "service.config.drawer.overridden_by"
-msgstr "Some settings are set again by %(names)s"
+msgstr "일부 설정이 %(names)s에 의해 다시 설정됩니다"
 
 msgid "service.config.drawer.overridden_none"
-msgstr "Nothing: no later layer sets the same settings"
+msgstr "없음: 이후 레이어가 같은 설정을 지정하지 않습니다"
 
 msgid "service.config.drawer.position"
-msgstr "Position"
+msgstr "위치"
 
 msgid "service.config.drawer.position_value"
-msgstr "%(position)s of %(total)s"
+msgstr "%(total)s개 중 %(position)s번째"
 
 msgid "service.config.drawer.region"
-msgstr "Details of the template layer"
+msgstr "템플릿 레이어 상세 정보"
 
 msgid "service.config.drawer.settings"
-msgstr "Settings"
+msgstr "설정"
 
 msgid "service.config.drawer.shared"
-msgstr "Shared settings"
+msgstr "공유 설정"
 
 msgid "service.config.drawer.this_layer"
-msgstr "This layer"
+msgstr "이 레이어"
 
 msgid "service.config.drawer.wins"
-msgstr "Wins over"
+msgstr "우선 적용 대상"
 
 msgid "service.config.drawer.wins_none"
-msgstr "Shares no setting with an earlier layer"
+msgstr "이전 레이어와 공유하는 설정이 없습니다"
 
 msgid "service.config.drawer.wins_over"
-msgstr "%(names)s, on the settings they share"
+msgstr "%(names)s, 공유하는 설정에 한해"
 
 msgid "service.config.mode_about"
-msgstr "About service modes"
+msgstr "서비스 모드 안내"
 
 msgid "service.config.mode_desc_compose"
-msgstr "Turn plugins on or off for this service."
+msgstr "이 서비스의 플러그인을 켜거나 끕니다."
 
 msgid "service.config.mode_desc_easy"
-msgstr "Guided steps from the templates of this service. A value you change is saved as an override of this service."
+msgstr "이 서비스의 템플릿으로 구성된 단계별 안내입니다. 값을 변경하면 이 서비스의 재정의 값으로 저장됩니다."
 
 msgid "service.config.mode_desc_raw"
-msgstr "One KEY=value per line, applied to this service."
+msgstr "한 줄에 KEY=value 하나씩, 이 서비스에 적용됩니다."
 
 msgid "service.config.mode_help"
-msgstr "A redirect-only service does nothing but redirect: no reverse proxy, no file serving, no custom NGINX snippet, no template and no attached upstream or workflow. The declaration is explicit and is never inferred from the redirect settings."
+msgstr "리디렉션 전용 서비스는 리디렉션만 수행합니다. 리버스 프록시, 파일 제공, 사용자 지정 NGINX 스니펫, 템플릿, 연결된 업스트림이나 워크플로가 없습니다. 선언은 명시적으로 하며 리디렉션 설정으로부터 추론하지 않습니다."
 
 msgid "service.config.mode_why"
-msgstr "Why it cannot be declared now (%(count)s)"
+msgstr "지금 선언할 수 없는 이유 (%(count)s)"
 
 msgid "service.config.move_to_draft"
-msgstr "Move to draft"
+msgstr "초안으로 이동"
 
 msgid "service.config.order.add"
-msgstr "Add to the order"
+msgstr "순서에 추가"
 
 msgid "service.config.order.added"
-msgstr "Added to the default list"
+msgstr "기본 목록에 추가됨"
 
 msgid "service.config.order.custom"
-msgstr "Custom"
+msgstr "사용자 지정"
 
 msgid "service.config.order.declared"
-msgstr "Default position"
+msgstr "기본 위치"
 
 msgid "service.config.order.default"
-msgstr "Default"
+msgstr "기본"
 
 msgid "service.config.order.down"
-msgstr "Run later"
+msgstr "더 나중에 실행"
 
 msgid "service.config.order.end_sub"
-msgstr "The next phase runs, or the response goes to the client."
+msgstr "다음 단계가 실행되거나 응답이 클라이언트로 전송됩니다."
 
 msgid "service.config.order.end_title"
-msgstr "Phase done"
+msgstr "단계 완료"
 
 msgid "service.config.order.legend_order"
-msgstr "Top to bottom, for every request of this phase"
+msgstr "위에서 아래로, 이 단계의 모든 요청에 적용됩니다"
 
 msgid "service.config.order.legend_rest"
-msgstr "Plugins not in the setting run after, in their default order"
+msgstr "설정에 없는 플러그인은 이후에 기본 순서대로 실행됩니다"
 
 msgid "service.config.order.legend_skipped"
-msgstr "Skipped: not running on this service"
+msgstr "건너뜀: 이 서비스에서 실행되지 않음"
 
 msgid "service.config.order.locked"
-msgstr "This order is set by another method than the web UI, so it is shown read-only here."
+msgstr "이 순서는 웹 UI가 아닌 다른 방법으로 설정되어 있어 여기서는 읽기 전용으로 표시됩니다."
 
 msgid "service.config.order.moved"
-msgstr "Default position %(position)s, moved here"
+msgstr "기본 위치 %(position)s, 여기로 이동됨"
 
 msgid "service.config.order.on_save"
-msgstr "is updated on save"
+msgstr "저장 시 업데이트됩니다"
 
 msgid "service.config.order.phase.access"
-msgstr "Access"
+msgstr "액세스"
 
 msgid "service.config.order.phase.headers"
-msgstr "Header"
+msgstr "헤더"
 
 msgid "service.config.order.phase.log"
-msgstr "Log"
+msgstr "로그"
 
 msgid "service.config.order.phase.log_stream"
-msgstr "Log (stream)"
+msgstr "로그 (스트림)"
 
 msgid "service.config.order.phase.preread"
-msgstr "Preread"
+msgstr "사전 읽기"
 
 msgid "service.config.order.phase.set"
-msgstr "Set"
+msgstr "설정"
 
 msgid "service.config.order.phase.ssl_certificate"
-msgstr "SSL certificate"
+msgstr "SSL 인증서"
 
 msgid "service.config.order.phase_label"
-msgstr "Phase"
+msgstr "단계"
 
 msgid "service.config.order.phase_sub.access"
-msgstr "Decides whether the request is allowed."
+msgstr "요청을 허용할지 결정합니다."
 
 msgid "service.config.order.phase_sub.headers"
-msgstr "Edits the response headers before they are sent."
+msgstr "응답 헤더를 전송하기 전에 수정합니다."
 
 msgid "service.config.order.phase_sub.log"
-msgstr "Runs after the response is sent: counters, bans, reports."
+msgstr "응답을 전송한 후 실행됩니다: 카운터, 차단, 보고서."
 
 msgid "service.config.order.phase_sub.log_stream"
-msgstr "Runs after the connection ends: counters, bans, reports."
+msgstr "연결이 끝난 후 실행됩니다: 카운터, 차단, 보고서."
 
 msgid "service.config.order.phase_sub.preread"
-msgstr "Decides whether the connection is allowed, before it is proxied."
+msgstr "연결을 프록시하기 전에 허용할지 결정합니다."
 
 msgid "service.config.order.phase_sub.set"
-msgstr "Runs first on every request, before any access decision."
+msgstr "모든 요청에서 액세스 결정보다 먼저 가장 먼저 실행됩니다."
 
 msgid "service.config.order.phase_sub.ssl_certificate"
-msgstr "Picks the certificate during the TLS handshake. The first plugin that has one serves it."
+msgstr "TLS 핸드셰이크 중 인증서를 선택합니다. 인증서가 있는 첫 번째 플러그인이 이를 제공합니다."
 
 msgid "service.config.order.remove"
-msgstr "Remove from the order"
+msgstr "순서에서 제거"
 
 msgid "service.config.order.runs_after"
-msgstr "Runs after the listed plugins"
+msgstr "나열된 플러그인 다음에 실행됩니다"
 
 msgid "service.config.order.setting"
-msgstr "Setting"
+msgstr "설정"
 
 msgid "service.config.order.skipped"
-msgstr "Skipped"
+msgstr "건너뜀"
 
 msgid "service.config.order.skipped_tip"
-msgstr "Not running on this service, so this phase skips it."
+msgstr "이 서비스에서 실행되지 않으므로 이 단계에서 건너뜁니다."
 
 msgid "service.config.order.start_title"
-msgstr "Every request to this service"
+msgstr "이 서비스로 향하는 모든 요청"
 
 msgid "service.config.order.sub"
-msgstr "Top to bottom. Listed plugins run first, then the others in their default order."
+msgstr "위에서 아래 순서입니다. 나열된 플러그인이 먼저 실행되고, 나머지는 기본 순서대로 실행됩니다."
 
 msgid "service.config.order.unavailable"
-msgstr "The execution order could not be read for this service."
+msgstr "이 서비스의 실행 순서를 읽을 수 없습니다."
 
 msgid "service.config.order.unordered"
-msgstr "Not in the setting: these run after, in their default order"
+msgstr "설정에 없음: 이후에 기본 순서대로 실행됩니다"
 
 msgid "service.config.order.up"
-msgstr "Run earlier"
+msgstr "더 일찍 실행"
 
 msgid "service.config.order.use_default"
-msgstr "Use default order"
+msgstr "기본 순서 사용"
 
 msgid "service.config.put_online"
-msgstr "Put online"
+msgstr "온라인으로 전환"
 
 msgid "service.config.secmode.block_denies"
-msgstr "Flagged requests are denied, challenged or banned again, as the plugins are set."
+msgstr "플러그인 설정에 따라 탐지된 요청은 거부되거나, 챌린지가 적용되거나, 다시 차단됩니다."
 
 msgid "service.config.secmode.confirm_block"
-msgstr "Switch to Block"
+msgstr "차단으로 전환"
 
 msgid "service.config.secmode.confirm_detect"
-msgstr "Switch to Detect"
+msgstr "탐지로 전환"
 
 msgid "service.config.secmode.detect_inspects"
-msgstr "The security plugins still evaluate every request."
+msgstr "보안 플러그인은 계속 모든 요청을 평가합니다."
 
 msgid "service.config.secmode.detect_passes"
-msgstr "A request that would be blocked reaches the service instead, and is logged."
+msgstr "차단될 요청이 대신 서비스에 도달하며, 기록됩니다."
 
 msgid "service.config.secmode.detect_warning"
-msgstr "Attacks are not stopped while the service stays in this mode."
+msgstr "서비스가 이 모드인 동안에는 공격이 차단되지 않습니다."
 
 msgid "service.config.secmode.lead_block"
-msgstr "%(service)s denies again the requests the security plugins flag."
+msgstr "%(service)s이(가) 보안 플러그인이 탐지한 요청을 다시 거부합니다."
 
 msgid "service.config.secmode.lead_detect"
-msgstr "%(service)s keeps inspecting every request, but nothing is denied: the requests the security plugins flag are let through and logged."
+msgstr "%(service)s은(는) 계속 모든 요청을 검사하지만 거부하지는 않습니다. 보안 플러그인이 탐지한 요청도 통과시키고 기록합니다."
 
 msgid "service.config.secmode.locked"
-msgstr "SECURITY_MODE is set by another method than the web UI, so it cannot be changed here."
+msgstr "SECURITY_MODE가 웹 UI가 아닌 다른 방법으로 설정되어 있어 여기서 변경할 수 없습니다."
 
 msgid "service.config.secmode.note_block"
-msgstr "Sets SECURITY_MODE to block for this service only; other services keep their own mode. The page is saved with it, so any other unsaved change on it is saved too."
+msgstr "이 서비스에만 SECURITY_MODE를 block으로 설정하며, 다른 서비스는 각자의 모드를 유지합니다. 페이지도 함께 저장되므로 저장하지 않은 다른 변경 사항도 저장됩니다."
 
 msgid "service.config.secmode.note_detect"
-msgstr "Sets SECURITY_MODE to detect for this service only; other services keep their own mode. The page is saved with it, so any other unsaved change on it is saved too."
+msgstr "이 서비스에만 SECURITY_MODE를 detect로 설정하며, 다른 서비스는 각자의 모드를 유지합니다. 페이지도 함께 저장되므로 저장하지 않은 다른 변경 사항도 저장됩니다."
 
 msgid "service.config.secmode.title_block"
-msgstr "Switch back to Block mode?"
+msgstr "차단 모드로 되돌릴까요?"
 
 msgid "service.config.secmode.title_detect"
-msgstr "Switch to Detect mode?"
+msgstr "탐지 모드로 전환할까요?"
 
 msgid "service.config.secmode.to_block"
-msgstr "Block mode"
+msgstr "차단 모드"
 
 msgid "service.config.secmode.to_detect"
-msgstr "Detect mode"
+msgstr "탐지 모드"
 
 msgid "service.config.servers.col_host"
-msgstr "Host"
+msgstr "호스트"
 
 msgid "service.config.servers.col_role"
-msgstr "Role"
+msgstr "역할"
 
 msgid "service.config.servers.col_weight"
-msgstr "Weight"
+msgstr "가중치"
 
 msgid "service.config.servers.none"
-msgstr "No server"
+msgstr "서버 없음"
 
 msgid "service.config.servers.role_active"
-msgstr "Active"
+msgstr "활성"
 
 msgid "service.config.servers.role_backup"
-msgstr "Backup"
+msgstr "백업"
 
 msgid "service.config.servers.role_down"
-msgstr "Down"
+msgstr "중지됨"
 
 msgid "service.config.servers.title"
-msgstr "Servers of %(name)s"
+msgstr "%(name)s의 서버"
 
 msgid "service.config.tab.attachments"
-msgstr "Attachments"
+msgstr "연결된 리소스"
 
 msgid "service.config.tab.order"
-msgstr "Execution order"
+msgstr "실행 순서"
 
 msgid "service.config.tab.plugins"
-msgstr "Plugins"
+msgstr "플러그인"
 
 msgid "service.config.tab.template"
-msgstr "Template"
+msgstr "템플릿"
 
 msgid "service.config.tabs_label"
-msgstr "Service configuration"
+msgstr "서비스 설정"
 
 msgid "service.config.template.add_layer"
-msgstr "Add a layer"
+msgstr "레이어 추가"
 
 msgid "service.config.template.empty_locked"
-msgstr "This service uses the plugin defaults and its own values."
+msgstr "이 서비스는 플러그인 기본값과 자체 값을 사용합니다."
 
 msgid "service.config.template.empty_text"
-msgstr "Add a layer to start from a template."
+msgstr "레이어를 추가해 템플릿에서 시작하세요."
 
 msgid "service.config.template.empty_title"
-msgstr "No template layer"
+msgstr "템플릿 레이어 없음"
 
 msgid "service.config.template.end_sub"
-msgstr "Settings set on the service win over every layer."
+msgstr "서비스에 직접 지정한 설정이 모든 레이어보다 우선합니다."
 
 msgid "service.config.template.end_title"
-msgstr "This service’s own values"
+msgstr "이 서비스의 고유 값"
 
 msgid "service.config.template.legend_order"
-msgstr "Top to bottom: each layer is applied after the one above"
+msgstr "위에서 아래로: 각 레이어는 바로 위 레이어 다음에 적용됩니다"
 
 msgid "service.config.template.legend_override"
-msgstr "Overridden: a later layer sets some of the same settings"
+msgstr "재정의됨: 이후 레이어가 같은 설정 일부를 지정합니다"
 
 msgid "service.config.template.new"
-msgstr "New"
+msgstr "새로 추가"
 
 msgid "service.config.template.overridden"
-msgstr "Overridden"
+msgstr "재정의됨"
 
 msgid "service.config.template.settings_count"
-msgstr "%(count)s settings"
+msgstr "설정 %(count)s개"
 
 msgid "service.config.template.start_sub"
-msgstr "Global settings and plugin defaults, before any layer."
+msgstr "레이어를 적용하기 전의 전역 설정과 플러그인 기본값입니다."
 
 msgid "service.config.template.start_title"
-msgstr "Plugin defaults"
+msgstr "플러그인 기본값"
 
 msgid "service.config.template.sub"
-msgstr "Applied on Save, in order: a later layer overrides an earlier one."
+msgstr "저장 시 순서대로 적용됩니다. 나중 레이어가 이전 레이어를 재정의합니다."
 
 msgid "service.config.template.title"
-msgstr "Template layers"
+msgstr "템플릿 레이어"
 
 msgid "service.config.template.wins"
-msgstr "Wins"
+msgstr "우선 적용"
 
 msgid "service.config.unsaved"
-msgstr "Unsaved"
+msgstr "저장되지 않음"
 
 msgid "service.default_server.certificate.action"
 msgstr "인증서 재정의 편집"
@@ -9109,112 +9124,112 @@ msgid "service.default_server.single_site"
 msgstr "MULTISITE가 yes로 설정되면 기본 서버를 구성할 수 있게 됩니다. 단일 사이트 모드에서는 내장된 동작을 유지하며 구성된 서비스와 일치하지 않는 요청에 응답합니다."
 
 msgid "service.easy.changed_count"
-msgstr "%(count)s changed"
+msgstr "%(count)s개 변경됨"
 
 msgid "service.easy.configs_link"
-msgstr "Open the Configs page"
+msgstr "설정 페이지 열기"
 
 msgid "service.easy.configs_note"
-msgstr "This step also carries custom configs, which Easy mode does not edit."
+msgstr "이 단계에는 간편 모드에서 편집할 수 없는 사용자 지정 설정도 포함되어 있습니다."
 
 msgid "service.easy.empty_value"
-msgstr "an empty value"
+msgstr "빈 값"
 
 msgid "service.easy.file_note"
-msgstr "This setting holds a whole file. Edit it in Compose or Raw."
+msgstr "이 설정은 파일 전체를 값으로 가집니다. 작성 또는 원시 모드에서 편집하세요."
 
 msgid "service.easy.free_step"
-msgstr "Not in a step"
+msgstr "단계에 속하지 않음"
 
 msgid "service.easy.free_step_sub"
-msgstr "Settings %(template)s applies outside its steps."
+msgstr "%(template)s이(가) 단계 밖에서 적용하는 설정입니다."
 
 msgid "service.easy.invalid"
-msgstr "%(setting)s has a value the setting does not accept."
+msgstr "%(setting)s에 설정이 허용하지 않는 값이 들어 있습니다."
 
 msgid "service.easy.own_title"
-msgstr "This service replaces the value the templates give (%(value)s)."
+msgstr "이 서비스가 템플릿에서 지정한 값(%(value)s)을 대체합니다."
 
 msgid "service.easy.reset"
-msgstr "Reset to template"
+msgstr "템플릿 값으로 초기화"
 
 msgid "service.easy.reset_aria"
-msgstr "Reset %(setting)s to the template value"
+msgstr "%(setting)s을(를) 템플릿 값으로 초기화"
 
 msgid "service.easy.reset_done"
-msgstr "%(setting)s is back to the template value."
+msgstr "%(setting)s이(가) 템플릿 값으로 돌아갔습니다."
 
 msgid "service.easy.settings_one"
-msgstr "1 setting"
+msgstr "설정 1개"
 
 msgid "service.easy.settings_other"
-msgstr "%(count)s settings"
+msgstr "설정 %(count)s개"
 
 msgid "service.easy.step_announce"
-msgstr "Step %(current)s of %(total)s: %(title)s"
+msgstr "%(total)s단계 중 %(current)s단계: %(title)s"
 
 msgid "service.easy.step_of"
-msgstr "Step %(current)s of %(total)s"
+msgstr "%(total)s단계 중 %(current)s단계"
 
 msgid "service.easy.steps_label"
-msgstr "Easy mode steps"
+msgstr "간편 모드 단계"
 
 msgid "service.easy.tag_default"
-msgstr "Plugin default"
+msgstr "플러그인 기본값"
 
 msgid "service.easy.tag_later"
-msgstr "Overridden by %(template)s"
+msgstr "%(template)s이(가) 재정의함"
 
 msgid "service.easy.tag_own"
-msgstr "Overridden"
+msgstr "재정의됨"
 
 msgid "service.easy.tag_set"
-msgstr "Set by %(template)s"
+msgstr "%(template)s이(가) 설정함"
 
 msgid "service.easy.tag_value_title"
-msgstr "The templates give %(value)s"
+msgstr "템플릿이 지정한 값: %(value)s"
 
 msgid "service.easy.tag_wins"
-msgstr "Overrides %(template)s"
+msgstr "%(template)s을(를) 재정의함"
 
 msgid "service.easy.tag_wins_many"
-msgstr "Overrides %(count)s templates"
+msgstr "템플릿 %(count)s개를 재정의함"
 
 msgid "service.easy.template_hint"
-msgstr "%(count)s templates on this service, in the order they apply"
+msgstr "이 서비스의 템플릿 %(count)s개, 적용되는 순서대로"
 
 msgid "service.easy.template_label"
-msgstr "Template"
+msgstr "템플릿"
 
 msgid "service.easy.unavailable_no_steps"
-msgstr "The templates of this service have no steps. Use Compose or Raw to change its settings."
+msgstr "이 서비스의 템플릿에는 단계가 없습니다. 설정을 변경하려면 작성 또는 원시 모드를 사용하세요."
 
 msgid "service.easy.unavailable_no_template"
-msgstr "Easy mode builds on the steps of a template. This service has none: add one in the Template tab, or use Compose or Raw."
+msgstr "간편 모드는 템플릿의 단계를 기반으로 합니다. 이 서비스에는 템플릿이 없습니다. 템플릿 탭에서 추가하거나 작성 또는 원시 모드를 사용하세요."
 
 msgid "service.mode.reason.attachment_other"
-msgstr "An attached resource of type “%(kind)s” is not allowed on a redirect-only service."
+msgstr "리디렉션 전용 서비스에는 “%(kind)s” 유형의 리소스를 연결할 수 없습니다."
 
 msgid "service.mode.reason.attachment_upstream"
-msgstr "An attached upstream is not allowed on a redirect-only service."
+msgstr "리디렉션 전용 서비스에는 업스트림을 연결할 수 없습니다."
 
 msgid "service.mode.reason.attachment_workflow"
-msgstr "An attached workflow is not allowed on a redirect-only service."
+msgstr "리디렉션 전용 서비스에는 워크플로를 연결할 수 없습니다."
 
 msgid "service.mode.reason.custom_configs"
-msgstr "Custom configurations attached: %(count)s."
+msgstr "연결된 사용자 지정 설정: %(count)s개."
 
 msgid "service.mode.reason.default_not_allowed"
-msgstr "%(setting)s defaults to %(value)s, which a redirect-only service cannot use."
+msgstr "%(setting)s의 기본값은 %(value)s이며, 리디렉션 전용 서비스에서는 사용할 수 없습니다."
 
 msgid "service.mode.reason.no_target"
-msgstr "No redirect target is set (REDIRECT_TO)."
+msgstr "리디렉션 대상이 설정되지 않았습니다 (REDIRECT_TO)."
 
 msgid "service.mode.reason.not_allowed"
-msgstr "%(setting)s cannot be set on a redirect-only service."
+msgstr "리디렉션 전용 서비스에서는 %(setting)s을(를) 설정할 수 없습니다."
 
 msgid "service.mode.reason.only_value"
-msgstr "%(setting)s is set to %(value)s; a redirect-only service needs %(allowed)s."
+msgstr "%(setting)s이(가) %(value)s(으)로 설정되어 있습니다. 리디렉션 전용 서비스에는 %(allowed)s이(가) 필요합니다."
 
 msgid "service.mode.redirect_only"
 msgstr "리디렉션 전용"
@@ -9235,13 +9250,13 @@ msgid "service.resources.confirm_detach_certificate"
 msgstr "%(service)s에서 이 인증서를 분리하시겠습니까?"
 
 msgid "service.resources.confirm_detach_plugin"
-msgstr "Disable %(plugin)s on %(service)s? The page is saved with it, with any other unsaved change."
+msgstr "%(service)s에서 %(plugin)s을(를) 비활성화할까요? 저장하지 않은 다른 변경 사항과 함께 페이지가 저장됩니다."
 
 msgid "service.resources.confirm_detach_redirect"
 msgstr "%(service)s에서 이 리디렉션을 분리하시겠습니까?"
 
 msgid "service.resources.confirm_detach_redirects"
-msgstr "Detach the selected redirects (%(count)s) from %(service)s?"
+msgstr "선택한 리디렉션(%(count)s개)을 %(service)s에서 연결 해제할까요?"
 
 msgid "service.resources.confirm_detach_template"
 msgstr "%(service)s에서 이 템플릿을 분리하시겠습니까?"
@@ -9274,13 +9289,13 @@ msgid "service.resources.detach"
 msgstr "분리"
 
 msgid "service.resources.family.all"
-msgstr "All"
+msgstr "전체"
 
 msgid "service.resources.family.certificate"
 msgstr "인증서"
 
 msgid "service.resources.family.plugin"
-msgstr "Plugins"
+msgstr "플러그인"
 
 msgid "service.resources.family.redirect"
 msgstr "리디렉션"
@@ -9433,7 +9448,7 @@ msgid "services.flash.do_not_have_permission_change_service"
 msgstr "서비스 모드를 변경할 권한이 없습니다"
 
 msgid "services.flash.export_redacted_cannot_be_imported"
-msgstr "The export contains redacted settings and cannot be imported."
+msgstr "내보내기에 가려진(redacted) 설정이 포함되어 있어 가져올 수 없습니다."
 
 msgid "services.flash.failed_delete_drafted_autoconf_service"
 msgstr "초안 자동 구성 서비스 %(service_id)s 삭제에 실패했습니다: %(message)s"
@@ -9486,11 +9501,14 @@ msgstr "서비스 파일이 업로드되지 않았습니다."
 msgid "services.flash.no_services_selected"
 msgstr "선택된 서비스가 없습니다."
 
+msgid "services.flash.original_name_missing"
+msgstr "원래 이름이 제공되지 않아 서비스가 저장되지 않았습니다."
+
 msgid "services.flash.plugin_does_not_apply_default_server"
 msgstr "이 플러그인은 기본 서버에 적용되지 않습니다"
 
 msgid "services.flash.raw_repeated_settings"
-msgstr "Nothing was saved: these settings are set more than once with different values: %(settings)s. Keep one line for each."
+msgstr "저장된 내용이 없습니다. 다음 설정이 서로 다른 값으로 두 번 이상 지정되어 있습니다: %(settings)s. 설정마다 한 줄만 남기세요."
 
 msgid "services.flash.refusing_extract_archive_uncompressed_size_exceeds"
 msgstr "아카이브 추출을 거부합니다: 압축 해제 크기가 안전 제한을 초과합니다."
@@ -9552,6 +9570,9 @@ msgstr "서비스 %(service)s이(가) 이제 \"리디렉션 전용\"으로 선�
 msgid "services.flash.service_now_declared_standard"
 msgstr "서비스 %(service)s이(가) 이제 \"표준\"으로 선언되었습니다."
 
+msgid "services.flash.service_prefix_conflict"
+msgstr "서비스 ID %(name)s와(과) %(other)s이(가) 설정 접두사를 공유합니다"
+
 msgid "services.flash.service_will_not_deleted"
 msgstr "서비스 %(non_deletable_service)s은(는) UI/API 서비스가 아니므로 삭제되지 않습니다."
 
@@ -9583,58 +9604,55 @@ msgid "services.flash.uploaded_file_not_valid_zip_archive"
 msgstr "업로드된 파일이 유효한 zip 아카이브가 아닙니다."
 
 msgid "services.link.open_certificate"
-msgstr "Open certificate · %(name)s"
+msgstr "인증서 열기 · %(name)s"
 
 msgid "services.link.open_upstream"
-msgstr "Open upstream · %(name)s"
+msgstr "업스트림 열기 · %(name)s"
 
 msgid "services.new.core_templates"
-msgstr "BunkerWeb templates"
-
-msgid "services.new.customize"
-msgstr "Customize the template now"
+msgstr "BunkerWeb 템플릿"
 
 msgid "services.new.customize_desc"
-msgstr "Opens the service configuration right after creation, to adjust its settings before it goes online."
+msgstr "생성 직후 서비스 설정 화면을 열어, 온라인이 되기 전에 설정을 조정할 수 있습니다."
 
 msgid "services.new.draft_note"
-msgstr "The service is created as a draft: it receives no traffic until you put it online."
+msgstr "서비스는 초안으로 생성되며, 온라인으로 전환하기 전까지 트래픽을 받지 않습니다."
 
 msgid "services.new.error_empty"
-msgstr "Enter the domain the service answers to."
+msgstr "서비스가 응답할 도메인을 입력하세요."
 
 msgid "services.new.error_invalid"
-msgstr "%(name)s is not a valid server name, for example app.example.com."
+msgstr "%(name)s은(는) 올바른 서버 이름이 아닙니다. 예: app.example.com"
 
 msgid "services.new.error_taken"
-msgstr "%(name)s is already a service. Pick another name."
+msgstr "%(name)s은(는) 이미 존재하는 서비스입니다. 다른 이름을 선택하세요."
 
 msgid "services.new.installed_templates"
-msgstr "Installed templates"
+msgstr "설치된 템플릿"
 
 msgid "services.new.lead"
-msgstr "Name the service and pick the template it starts from."
+msgstr "서비스 이름을 정하고 시작할 템플릿을 선택하세요."
 
 msgid "services.new.name_hint"
-msgstr "One or more domains, separated by spaces. The first one names the service."
+msgstr "하나 이상의 도메인을 공백으로 구분해 입력하세요. 첫 번째 도메인이 서비스 이름이 됩니다."
 
 msgid "services.new.template_desc.api"
-msgstr "Basic settings when using BunkerWeb's API."
+msgstr "BunkerWeb API를 사용할 때의 기본 설정입니다."
 
 msgid "services.new.template_desc.high"
-msgstr "Advanced security level with focus on robust security measures and comprehensive protection."
+msgstr "강력한 보안 조치와 포괄적인 보호에 중점을 둔 고급 보안 수준입니다."
 
 msgid "services.new.template_desc.low"
-msgstr "Basic security level that provides essential settings for web application protection."
+msgstr "웹 애플리케이션 보호에 필요한 기본 설정을 제공하는 기본 보안 수준입니다."
 
 msgid "services.new.template_desc.medium"
-msgstr "Balanced security level that offers a mix of security features and performance optimizations."
+msgstr "보안 기능과 성능 최적화를 균형 있게 갖춘 중간 보안 수준입니다."
 
 msgid "services.new.template_desc.none"
-msgstr "Default values and global settings only."
+msgstr "기본값과 전역 설정만 사용합니다."
 
 msgid "services.new.title"
-msgstr "New service"
+msgstr "새 서비스"
 
 msgid "services.online"
 msgstr "온라인"
@@ -9649,22 +9667,22 @@ msgid "services.with_configs"
 msgstr "사용자 정의 설정과 함께"
 
 msgid "services.wizard.actions.create"
-msgstr "Create draft"
+msgstr "초안 생성"
 
 msgid "services.wizard.actions.creating"
-msgstr "Creating…"
+msgstr "생성 중…"
 
 msgid "services.wizard.cert.auto"
-msgstr "Automatic"
+msgstr "자동"
 
 msgid "services.wizard.cert.auto_desc"
-msgstr "A certificate for the server names, issued and renewed automatically by the Let's Encrypt plugin."
+msgstr "서버 이름에 대한 인증서를 Let's Encrypt 플러그인이 자동으로 발급하고 갱신합니다."
 
 msgid "services.wizard.cert.auto_note"
-msgstr "Requested for %(names)s on the first request after the service is put online."
+msgstr "서비스가 온라인이 된 후 첫 요청 시 %(names)s에 대해 요청됩니다."
 
 msgid "services.wizard.cert.ca"
-msgstr "Certificate authority"
+msgstr "인증 기관"
 
 msgid "services.wizard.cert.ca_letsencrypt"
 msgstr "Let's Encrypt"
@@ -9673,388 +9691,388 @@ msgid "services.wizard.cert.ca_zerossl"
 msgstr "ZeroSSL"
 
 msgid "services.wizard.cert.choice"
-msgstr "Certificate choice"
+msgstr "인증서 선택"
 
 msgid "services.wizard.cert.covers_all"
-msgstr "Covers every server name of this service."
+msgstr "이 서비스의 모든 서버 이름을 포함합니다."
 
 msgid "services.wizard.cert.covers_none"
-msgstr "This certificate covers none of the server names."
+msgstr "이 인증서는 어떤 서버 이름도 포함하지 않습니다."
 
 msgid "services.wizard.cert.covers_some"
-msgstr "Not covered: %(names)s. Clients get a certificate error for them."
+msgstr "포함되지 않음: %(names)s. 해당 이름으로 접속하는 클라이언트에는 인증서 오류가 표시됩니다."
 
 msgid "services.wizard.cert.custom"
-msgstr "Upload"
+msgstr "업로드"
 
 msgid "services.wizard.cert.custom_desc"
-msgstr "Paste or choose your PEM certificate and its private key. It is saved in Certificates and attached to this service."
+msgstr "PEM 인증서와 개인 키를 붙여넣거나 선택하세요. 인증서 메뉴에 저장되고 이 서비스에 연결됩니다."
 
 msgid "services.wizard.cert.err_key"
-msgstr "Paste a PEM private key."
+msgstr "PEM 개인 키를 붙여넣으세요."
 
 msgid "services.wizard.cert.err_name"
-msgstr "Name the certificate."
+msgstr "인증서 이름을 입력하세요."
 
 msgid "services.wizard.cert.err_pem"
-msgstr "Paste a PEM certificate."
+msgstr "PEM 인증서를 붙여넣으세요."
 
 msgid "services.wizard.cert.err_pick"
-msgstr "Pick a certificate."
+msgstr "인증서를 선택하세요."
 
 msgid "services.wizard.cert.existing"
-msgstr "Existing"
+msgstr "기존 인증서"
 
 msgid "services.wizard.cert.existing_desc"
-msgstr "Attach a certificate that is already in Certificates, a wildcard for example. It stays shared with the services already using it."
+msgstr "이미 인증서 메뉴에 있는 인증서(예: 와일드카드 인증서)를 연결합니다. 이미 사용 중인 서비스와 계속 공유됩니다."
 
 msgid "services.wizard.cert.expires"
-msgstr "expires %(date)s"
+msgstr "%(date)s 만료"
 
 msgid "services.wizard.cert.file"
-msgstr "Choose a file"
+msgstr "파일 선택"
 
 msgid "services.wizard.cert.key"
-msgstr "PEM private key"
+msgstr "PEM 개인 키"
 
 msgid "services.wizard.cert.key_hint"
-msgstr "Must match the certificate. Encrypted keys are not supported."
+msgstr "인증서와 일치해야 합니다. 암호화된 키는 지원되지 않습니다."
 
 msgid "services.wizard.cert.lead"
-msgstr "Choose the certificate this service serves. Attaching one shares it, nothing is copied. Change or detach it later in the Attachments tab of the service."
+msgstr "이 서비스가 제공할 인증서를 선택하세요. 인증서를 연결하면 복사되지 않고 공유됩니다. 나중에 서비스의 연결된 리소스 탭에서 변경하거나 연결 해제할 수 있습니다."
 
 msgid "services.wizard.cert.name"
-msgstr "Certificate name"
+msgstr "인증서 이름"
 
 msgid "services.wizard.cert.name_hint"
-msgstr "How it appears in Certificates."
+msgstr "인증서 메뉴에 표시되는 이름입니다."
 
 msgid "services.wizard.cert.none"
-msgstr "None"
+msgstr "없음"
 
 msgid "services.wizard.cert.none_desc"
-msgstr "The service answers over HTTP only until you attach a certificate."
+msgstr "인증서를 연결하기 전까지 서비스는 HTTP로만 응답합니다."
 
 msgid "services.wizard.cert.none_exist"
-msgstr "No certificate exists yet. Upload one, or choose the automatic certificate."
+msgstr "아직 인증서가 없습니다. 인증서를 업로드하거나 자동 인증서를 선택하세요."
 
 msgid "services.wizard.cert.pem"
-msgstr "PEM certificate or chain"
+msgstr "PEM 인증서 또는 체인"
 
 msgid "services.wizard.cert.pem_hint"
-msgstr "Include the intermediate certificates after the certificate."
+msgstr "인증서 뒤에 중간 인증서를 포함하세요."
 
 msgid "services.wizard.cert.pick"
-msgstr "Certificate"
+msgstr "인증서"
 
 msgid "services.wizard.cert.pick_placeholder"
-msgstr "Choose a certificate…"
+msgstr "인증서를 선택하세요…"
 
 msgid "services.wizard.cert.staging"
-msgstr "Use the Let's Encrypt staging environment"
+msgstr "Let's Encrypt 스테이징 환경 사용"
 
 msgid "services.wizard.cert.staging_desc"
-msgstr "Untrusted test certificates with higher rate limits, for a service you are still setting up."
+msgstr "신뢰되지 않는 테스트 인증서로, 속도 제한이 더 높아 아직 설정 중인 서비스에 적합합니다."
 
 msgid "services.wizard.cert.status.expired"
-msgstr "Expired"
+msgstr "만료됨"
 
 msgid "services.wizard.cert.status.expiring_soon"
-msgstr "Expiring soon"
+msgstr "곧 만료"
 
 msgid "services.wizard.cert.status.not_yet_valid"
-msgstr "Not yet valid"
+msgstr "아직 유효하지 않음"
 
 msgid "services.wizard.cert.status.revoked"
-msgstr "Revoked"
+msgstr "폐기됨"
 
 msgid "services.wizard.cert.status.valid"
-msgstr "Valid"
+msgstr "유효"
 
 msgid "services.wizard.cert.suggest"
-msgstr "%(name)s covers %(names)s."
+msgstr "%(name)s이(가) %(names)s을(를) 포함합니다."
 
 msgid "services.wizard.cert.suggest_use"
-msgstr "Attach this one"
+msgstr "이 인증서 연결"
 
 msgid "services.wizard.cert.the_names"
-msgstr "the server names"
+msgstr "서버 이름"
 
 msgid "services.wizard.created.text"
-msgstr "%(name)s was created as a draft. It receives no traffic until you put it online."
+msgstr "%(name)s이(가) 초안으로 생성되었습니다. 온라인으로 전환하기 전까지는 트래픽을 받지 않습니다."
 
 msgid "services.wizard.lead"
-msgstr "Create a service in four steps. It starts as a draft: it receives no traffic until you put it online."
+msgstr "네 단계로 서비스를 만듭니다. 초안으로 시작하며, 온라인으로 전환하기 전까지는 트래픽을 받지 않습니다."
 
 msgid "services.wizard.list_unavailable"
-msgstr "This list could not be loaded. Create the service now and attach it from its page."
+msgstr "이 목록을 불러오지 못했습니다. 지금 서비스를 생성한 뒤 서비스 페이지에서 연결하세요."
 
 msgid "services.wizard.redirect.empty"
-msgstr "No redirect exists yet."
+msgstr "아직 리디렉션이 없습니다."
 
 msgid "services.wizard.redirect.help"
-msgstr "Each redirect sends a path to another URL. With an upstream, the other paths still reach it."
+msgstr "각 리디렉션은 한 경로를 다른 URL로 보냅니다. 업스트림이 있으면 나머지 경로는 계속 업스트림으로 전달됩니다."
 
 msgid "services.wizard.redirect.legend"
-msgstr "Redirects"
+msgstr "리디렉션"
 
 msgid "services.wizard.redirect.manage"
-msgstr "Manage redirects"
+msgstr "리디렉션 관리"
 
 msgid "services.wizard.redirect.search"
-msgstr "Search redirects"
+msgstr "리디렉션 검색"
 
 msgid "services.wizard.result.back"
-msgstr "Back to the services"
+msgstr "서비스 목록으로 돌아가기"
 
 msgid "services.wizard.result.finish_attachments"
-msgstr "Finish in the Attachments tab of the service."
+msgstr "서비스의 연결된 리소스 탭에서 마무리하세요."
 
 msgid "services.wizard.result.finish_template"
-msgstr "Finish in the Template tab of the service."
+msgstr "서비스의 템플릿 탭에서 마무리하세요."
 
 msgid "services.wizard.result.http"
-msgstr "The server answered %(code)s."
+msgstr "서버가 %(code)s(으)로 응답했습니다."
 
 msgid "services.wizard.result.network"
-msgstr "The request did not complete, so it is not known whether the service was created. Check the services list before trying again."
+msgstr "요청이 완료되지 않아 서비스가 생성되었는지 알 수 없습니다. 다시 시도하기 전에 서비스 목록을 확인하세요."
 
 msgid "services.wizard.result.open"
-msgstr "Open %(name)s"
+msgstr "%(name)s 열기"
 
 msgid "services.wizard.result.partial_lead"
-msgstr "The draft exists and receives no traffic. Finish the setup from its page."
+msgstr "초안은 만들어졌으며 트래픽을 받지 않습니다. 서비스 페이지에서 설정을 마무리하세요."
 
 msgid "services.wizard.result.partial_title"
-msgstr "%(name)s was created as a draft, but part of its setup is missing"
+msgstr "%(name)s이(가) 초안으로 생성되었지만 설정의 일부가 누락되었습니다"
 
 msgid "services.wizard.result.refused"
-msgstr "The service was not created: %(message)s"
+msgstr "서비스가 생성되지 않았습니다: %(message)s"
 
 msgid "services.wizard.result.stale"
-msgstr "The configuration changed while you were filling this page. Nothing was created. Check the page and create the service again."
+msgstr "이 페이지를 작성하는 동안 구성이 변경되었습니다. 아무것도 생성되지 않았습니다. 페이지를 확인한 뒤 서비스를 다시 생성하세요."
 
 msgid "services.wizard.result.state.done"
-msgstr "done"
+msgstr "완료"
 
 msgid "services.wizard.result.state.failed"
-msgstr "failed"
+msgstr "실패"
 
 msgid "services.wizard.result.state.skipped"
-msgstr "not done"
+msgstr "미완료"
 
 msgid "services.wizard.result.unavailable"
-msgstr "The API did not answer. Nothing was created. Try again."
+msgstr "API가 응답하지 않았습니다. 아무것도 생성되지 않았습니다. 다시 시도하세요."
 
 msgid "services.wizard.result.what.certificate"
-msgstr "Attach the certificate %(target)s"
+msgstr "인증서 %(target)s 연결"
 
 msgid "services.wizard.result.what.redirect"
-msgstr "Attach the redirect %(target)s"
+msgstr "리디렉션 %(target)s 연결"
 
 msgid "services.wizard.result.what.service"
-msgstr "Create the draft %(target)s"
+msgstr "초안 %(target)s 생성"
 
 msgid "services.wizard.result.what.templates"
-msgstr "Apply the template layers %(target)s"
+msgstr "템플릿 레이어 %(target)s 적용"
 
 msgid "services.wizard.result.what.upstream"
-msgstr "Attach the upstream %(target)s"
+msgstr "업스트림 %(target)s 연결"
 
 msgid "services.wizard.review.cert_auto"
-msgstr "%(authority)s, requested once online"
+msgstr "%(authority)s, 온라인 전환 후 한 번 요청"
 
 msgid "services.wizard.review.cert_auto_staging"
-msgstr "%(authority)s (staging), requested once online"
+msgstr "%(authority)s(스테이징), 온라인 전환 후 한 번 요청"
 
 msgid "services.wizard.review.cert_custom"
-msgstr "Upload %(name)s"
+msgstr "%(name)s 업로드"
 
 msgid "services.wizard.review.cert_existing"
-msgstr "Attach %(name)s"
+msgstr "%(name)s 연결"
 
 msgid "services.wizard.review.cert_none"
-msgstr "None: HTTP only until a certificate is attached"
+msgstr "없음: 인증서를 연결하기 전까지 HTTP만 사용"
 
 msgid "services.wizard.review.destination"
-msgstr "Destination"
+msgstr "대상"
 
 msgid "services.wizard.review.edit"
-msgstr "Edit"
+msgstr "편집"
 
 msgid "services.wizard.review.edit_named"
-msgstr "Edit: %(name)s"
+msgstr "편집: %(name)s"
 
 msgid "services.wizard.review.layers"
-msgstr "Template layers, in the order they apply"
+msgstr "템플릿 레이어, 적용되는 순서대로"
 
 msgid "services.wizard.review.lead"
-msgstr "Check the service, then create it."
+msgstr "서비스를 확인한 뒤 생성하세요."
 
 msgid "services.wizard.review.names"
-msgstr "Server names"
+msgstr "서버 이름"
 
 msgid "services.wizard.review.none"
-msgstr "None"
+msgstr "없음"
 
 msgid "services.wizard.review.opens_compose"
-msgstr "Once created, the draft opens in Compose."
+msgstr "생성하면 초안이 작성 모드에서 열립니다."
 
 msgid "services.wizard.review.opens_easy"
-msgstr "Once created, the draft opens in Easy mode on the steps of the templates you picked."
+msgstr "생성하면 초안이 선택한 템플릿의 단계로 구성된 간편 모드에서 열립니다."
 
 msgid "services.wizard.review.state"
-msgstr "State"
+msgstr "상태"
 
 msgid "services.wizard.review.state_draft"
-msgstr "No traffic until you put it online"
+msgstr "온라인으로 전환하기 전까지 트래픽 없음"
 
 msgid "services.wizard.service.lead"
-msgstr "The domains the service answers to, then where its requests go."
+msgstr "서비스가 응답할 도메인과, 요청이 전달될 대상을 지정합니다."
 
 msgid "services.wizard.step.certificate"
-msgstr "Certificate"
+msgstr "인증서"
 
 msgid "services.wizard.step.review"
-msgstr "Review"
+msgstr "검토"
 
 msgid "services.wizard.step.service"
-msgstr "Service"
+msgstr "서비스"
 
 msgid "services.wizard.step.templates"
-msgstr "Templates"
+msgstr "템플릿"
 
 msgid "services.wizard.step_needs_attention"
-msgstr "needs attention"
+msgstr "확인 필요"
 
 msgid "services.wizard.step_of"
-msgstr "Step %(current)s of %(total)s: %(name)s"
+msgstr "%(total)s단계 중 %(current)s단계: %(name)s"
 
 msgid "services.wizard.steps_label"
-msgstr "New service steps"
+msgstr "새 서비스 단계"
 
 msgid "services.wizard.sub.certificate"
-msgstr "Certificate"
+msgstr "인증서"
 
 msgid "services.wizard.sub.layer_one"
-msgstr "%(count)s layer"
+msgstr "레이어 %(count)s개"
 
 msgid "services.wizard.sub.layer_other"
-msgstr "%(count)s layers"
+msgstr "레이어 %(count)s개"
 
 msgid "services.wizard.sub.review"
-msgstr "Check and create"
+msgstr "확인 및 생성"
 
 msgid "services.wizard.sub.service"
-msgstr "Name and destination"
+msgstr "이름과 대상"
 
 msgid "services.wizard.sub.templates"
-msgstr "No template"
+msgstr "템플릿 없음"
 
 msgid "services.wizard.templates.add"
-msgstr "Add a layer"
+msgstr "레이어 추가"
 
 msgid "services.wizard.templates.add_named"
-msgstr "Add %(name)s"
+msgstr "%(name)s 추가"
 
 msgid "services.wizard.templates.add_one"
-msgstr "Add"
+msgstr "추가"
 
 msgid "services.wizard.templates.added"
-msgstr "%(name)s added as layer %(position)s"
+msgstr "%(name)s을(를) %(position)s번째 레이어로 추가했습니다"
 
 msgid "services.wizard.templates.available_label"
-msgstr "Templates you can add"
+msgstr "추가할 수 있는 템플릿"
 
 msgid "services.wizard.templates.base"
-msgstr "Plugin defaults and global settings, first"
+msgstr "플러그인 기본값과 전역 설정이 가장 먼저 적용됩니다"
 
 msgid "services.wizard.templates.down"
-msgstr "Move %(name)s down (applied later)"
+msgstr "%(name)s을(를) 아래로 이동(나중에 적용)"
 
 msgid "services.wizard.templates.empty"
-msgstr "No template: the service starts from the global settings."
+msgstr "템플릿 없음: 서비스는 전역 설정에서 시작합니다."
 
 msgid "services.wizard.templates.layers_label"
-msgstr "Template layers, in the order they apply"
+msgstr "템플릿 레이어, 적용되는 순서대로"
 
 msgid "services.wizard.templates.lead"
-msgstr "Templates are layers of settings. They apply in list order: a later layer overrides an earlier one, and the service's own values win over every layer. Nothing is applied that is not in this list."
+msgstr "템플릿은 설정의 레이어입니다. 목록 순서대로 적용되며, 나중 레이어가 이전 레이어를 재정의하고 서비스 자체 값은 모든 레이어보다 우선합니다. 이 목록에 없는 것은 적용되지 않습니다."
 
 msgid "services.wizard.templates.moved"
-msgstr "%(name)s moved to position %(position)s"
+msgstr "%(name)s을(를) %(position)s번째로 이동했습니다"
 
 msgid "services.wizard.templates.none_available"
-msgstr "Every template is already a layer."
+msgstr "모든 템플릿이 이미 레이어로 추가되어 있습니다."
 
 msgid "services.wizard.templates.own"
-msgstr "The service's own values, last: they win over every layer"
+msgstr "마지막으로 서비스 자체 값이 적용되며, 모든 레이어보다 우선합니다"
 
 msgid "services.wizard.templates.remove"
-msgstr "Remove %(name)s"
+msgstr "%(name)s 제거"
 
 msgid "services.wizard.templates.removed"
-msgstr "%(name)s removed"
+msgstr "%(name)s을(를) 제거했습니다"
 
 msgid "services.wizard.templates.search"
-msgstr "Search templates"
+msgstr "템플릿 검색"
 
 msgid "services.wizard.templates.settings_one"
-msgstr "%(count)s setting"
+msgstr "설정 %(count)s개"
 
 msgid "services.wizard.templates.settings_other"
-msgstr "%(count)s settings"
+msgstr "설정 %(count)s개"
 
 msgid "services.wizard.templates.steps_one"
-msgstr "%(count)s step"
+msgstr "%(count)s단계"
 
 msgid "services.wizard.templates.steps_other"
-msgstr "%(count)s steps"
+msgstr "%(count)s단계"
 
 msgid "services.wizard.templates.suggest"
-msgstr "Not sure where to start?"
+msgstr "어디서 시작할지 모르겠나요?"
 
 msgid "services.wizard.templates.up"
-msgstr "Move %(name)s up (applied earlier)"
+msgstr "%(name)s을(를) 위로 이동(먼저 적용)"
 
 msgid "services.wizard.templates.use_one"
-msgstr "Use %(name)s"
+msgstr "%(name)s 사용"
 
 msgid "services.wizard.templates.wins"
-msgstr "Applied last"
+msgstr "마지막에 적용"
 
 msgid "services.wizard.templates.wins_title"
-msgstr "Applied last: it wins where layers set the same setting."
+msgstr "마지막에 적용됨: 레이어가 같은 설정을 지정하면 이 값이 우선합니다."
 
 msgid "services.wizard.upstream.help"
-msgstr "Requests are proxied to it, on /. Pick one that already exists, or none."
+msgstr "요청은 /에서 이 업스트림으로 프록시됩니다. 이미 있는 업스트림을 선택하거나 선택하지 않을 수 있습니다."
 
 msgid "services.wizard.upstream.legend"
-msgstr "Upstream"
+msgstr "업스트림"
 
 msgid "services.wizard.upstream.manage"
-msgstr "Manage upstreams"
+msgstr "업스트림 관리"
 
 msgid "services.wizard.upstream.none"
-msgstr "No upstream"
+msgstr "업스트림 없음"
 
 msgid "services.wizard.upstream.search"
-msgstr "Search upstreams"
+msgstr "업스트림 검색"
 
 msgid "services.wizard.upstream.servers_one"
-msgstr "%(count)s server"
+msgstr "서버 %(count)s개"
 
 msgid "services.wizard.upstream.servers_other"
-msgstr "%(count)s servers"
+msgstr "서버 %(count)s개"
 
 msgid "services.wizard.upstream.services_one"
-msgstr "%(count)s service"
+msgstr "서비스 %(count)s개"
 
 msgid "services.wizard.upstream.services_other"
-msgstr "%(count)s services"
+msgstr "서비스 %(count)s개"
 
 msgid "services.wizard.upstream.unused"
-msgstr "Not attached"
+msgstr "연결되지 않음"
 
 msgid "settings.access_control.blacklist.community.description"
 msgstr "BunkerWeb 외부에서 관리되고 자동으로 갱신되는 큐레이션된 목록입니다. 아래 항목과 동일한 방식으로 매칭에 반영됩니다."
@@ -10333,7 +10351,7 @@ msgid "settings.headers.csp.description"
 msgstr "Content-Security-Policy로 전송되는 정책입니다. 잘못된 지시문은 서버 측에서 아무런 표시 없이 사이트 자체 스크립트를 깨뜨리므로, 먼저 report-only로 적용하는 것이 안전한 순서입니다."
 
 msgid "settings.headers.csp.title"
-msgstr "Content Security Policy"
+msgstr "콘텐츠 보안 정책(CSP)"
 
 msgid "settings.headers.notice.csp_report_only"
 msgstr "Report-only가 활성화되어 있습니다: 정책이 Content-Security-Policy-Report-Only로 전송되므로 위반 사항은 보고되지만 아무것도 차단되지 않습니다. 강제 적용하려면 이를 끄세요."
@@ -10351,7 +10369,7 @@ msgid "settings.headers.permissions.description"
 msgstr "이 사이트가 사용할 수 있는 브라우저 기능을, feature=(allowlist) 절을 쉼표로 구분한 목록으로 지정합니다. ()로 남겨둔 항목은 자체 페이지를 포함해 모든 사람에게 해당 API를 비활성화합니다."
 
 msgid "settings.headers.permissions.title"
-msgstr "Permissions Policy"
+msgstr "권한 정책(Permissions Policy)"
 
 msgid "settings.headers.transport.description"
 msgstr "Strict-Transport-Security 헤더입니다. HTTPS를 통해서만 전송됩니다."
@@ -10381,7 +10399,7 @@ msgid "settings.modsecurity.crs.description"
 msgstr "ModSecurity 위에 BunkerWeb이 로드하는 공유 규칙 세트입니다. 버전 4가 현재 버전이며, 버전 3은 여전히 해당 규칙 ID에 의존하는 서비스를 위해 유지됩니다."
 
 msgid "settings.modsecurity.crs.title"
-msgstr "OWASP Core Rule Set"
+msgstr "OWASP 핵심 규칙 집합(CRS)"
 
 msgid "settings.modsecurity.crs_plugins.description"
 msgstr "Core Rule Set용으로 게시된 규칙 팩으로, 시작 시 다운로드되어 설치됩니다. 플러그인 이름, 이름/태그 또는 URL을 입력하세요."
@@ -10471,7 +10489,7 @@ msgid "settings_page.count_filtered"
 msgstr "세팅 %(total)s개 중 %(shown)s개"
 
 msgid "settings_page.count_one"
-msgstr "%(count)s setting"
+msgstr "설정 %(count)s개"
 
 msgid "settings_page.groups_link"
 msgstr "리소스 그룹 관리"
@@ -10480,10 +10498,10 @@ msgid "settings_page.groups_link_hint"
 msgstr "이 플러그인의 세팅에서 참조할 수 있는 재사용 가능한 IP, 네트워크 및 국가 목록입니다."
 
 msgid "settings_page.mode_desc_compose"
-msgstr "Turn plugins on or off for all services."
+msgstr "모든 서비스의 플러그인을 켜거나 끕니다."
 
 msgid "settings_page.mode_desc_raw"
-msgstr "One KEY=value per line, applied to all services."
+msgstr "한 줄에 KEY=value 하나씩, 모든 서비스에 적용됩니다."
 
 msgid "settings_page.no_match"
 msgstr "검색과 일치하는 세팅이 없습니다."
@@ -10558,7 +10576,7 @@ msgid "setup.file.read_error"
 msgstr "파일을 읽는 중 오류 발생"
 
 msgid "setup.flash.admin_email_invalid"
-msgstr "The admin email is not a valid email address."
+msgstr "관리자 이메일이 올바른 이메일 주소가 아닙니다."
 
 msgid "setup.flash.admin_email_too_long_must_less"
 msgstr "관리자 이메일이 너무 깁니다. 256자 미만이어야 합니다."
@@ -10594,7 +10612,7 @@ msgid "setup.flash.hostname_not_valid"
 msgstr "호스트 이름이 잘못되었습니다."
 
 msgid "setup.flash.license_key_invalid"
-msgstr "The PRO license key is not valid."
+msgstr "PRO 라이선스 키가 올바르지 않습니다."
 
 msgid "setup.flash.missing_either_one_following_parameters"
 msgstr "다음 매개변수 중 하나가 없습니다: %(value)s."
@@ -10675,7 +10693,7 @@ msgid "setup.step3.label.pro_benefits"
 msgstr "PRO 혜택"
 
 msgid "setup.step3.no_license_yet"
-msgstr "Don't have a license yet?"
+msgstr "아직 라이선스가 없으신가요?"
 
 msgid "setup.step3.pro_benefit_1_description"
 msgstr "강화된 보안, 성능 및 관리 도구를 포함한 모든 고급 기능이 제공됩니다."
@@ -10741,7 +10759,7 @@ msgid "shell.contrast.toggle"
 msgstr "고대비"
 
 msgid "shell.contrast.tooltip"
-msgstr "High contrast (accessibility)"
+msgstr "고대비 (접근성)"
 
 msgid "shell.density.toggle"
 msgstr "조밀한 배치"
@@ -10774,13 +10792,13 @@ msgid "shell.notifications.mark_read"
 msgstr "읽음으로 표시"
 
 msgid "shell.notifications.no_match"
-msgstr "No notification matches. Try another word or type."
+msgstr "일치하는 알림이 없습니다. 다른 단어나 유형을 시도해 보세요."
 
 msgid "shell.notifications.none_unread"
 msgstr "읽지 않은 알림이 없습니다."
 
 msgid "shell.notifications.search"
-msgstr "Search notifications"
+msgstr "알림 검색"
 
 msgid "shell.notifications.tab_all"
 msgstr "모두"
@@ -10792,10 +10810,10 @@ msgid "shell.notifications.title"
 msgstr "알림"
 
 msgid "shell.notifications.type_all"
-msgstr "All types"
+msgstr "모든 유형"
 
 msgid "shell.notifications.type_label"
-msgstr "Notification type"
+msgstr "알림 유형"
 
 msgid "shell.notifications.unread_count"
 msgstr "읽지 않음: %(count)s개"
@@ -10804,16 +10822,16 @@ msgid "shell.notifications.unread_prefix"
 msgstr "읽지 않음:"
 
 msgid "shell.read_only.badge"
-msgstr "Read-only"
+msgstr "읽기 전용"
 
 msgid "shell.read_only.database"
-msgstr "The database is read-only: changes cannot be saved."
+msgstr "데이터베이스가 읽기 전용이므로 변경 사항을 저장할 수 없습니다."
 
 msgid "shell.read_only.title"
-msgstr "Read-only access"
+msgstr "읽기 전용 액세스"
 
 msgid "shell.read_only.user"
-msgstr "Your account can browse everything, but it cannot save changes."
+msgstr "계정으로 모든 내용을 볼 수 있지만 변경 사항은 저장할 수 없습니다."
 
 msgid "shell.search.kind_page"
 msgstr "페이지"
@@ -10858,16 +10876,16 @@ msgid "shell.top_navigation"
 msgstr "상단 바"
 
 msgid "states.empty.chart"
-msgstr "The chart fills in once traffic is recorded."
+msgstr "트래픽이 기록되면 차트가 채워집니다."
 
 msgid "states.empty.items"
-msgstr "Items appear here as soon as BunkerWeb records them."
+msgstr "BunkerWeb이 기록하는 즉시 항목이 여기에 표시됩니다."
 
 msgid "states.nothing_recorded"
-msgstr "Nothing recorded yet"
+msgstr "아직 기록된 내용이 없습니다"
 
 msgid "states.unknown_aria"
-msgstr "Unknown, no data yet"
+msgstr "알 수 없음, 아직 데이터 없음"
 
 msgid "status.active"
 msgstr "활성"
@@ -11041,7 +11059,7 @@ msgid "status.plugin_page.status.not_available"
 msgstr "베타 단계에서는 플러그인 페이지를 사용할 수 없습니다."
 
 msgid "status.redirecting"
-msgstr "Redirecting…"
+msgstr "이동하는 중…"
 
 msgid "status.reverse_proxy_configured"
 msgstr "웹 인터페이스용 리버스 프록시가 이미 설정되어 있습니다. 다음 단계로 진행하세요."
@@ -11089,19 +11107,19 @@ msgid "support.attach_title"
 msgstr "첨부할 진단 정보"
 
 msgid "support.button.open_docs"
-msgstr "Open docs"
+msgstr "문서 열기"
 
 msgid "support.card.community.title"
 msgstr "커뮤니티"
 
 msgid "support.card.contact.form"
-msgstr "Contact form"
+msgstr "문의 양식"
 
 msgid "support.card.contact.help"
-msgstr "Questions about a PRO license, an order or a deployment: write to the Bunkerity team."
+msgstr "PRO 라이선스, 주문 또는 배포에 관한 문의는 Bunkerity 팀에 보내 주세요."
 
 msgid "support.card.contact.title"
-msgstr "Contact the team"
+msgstr "팀에 문의"
 
 msgid "support.card.docs.title"
 msgstr "문서"
@@ -11188,7 +11206,7 @@ msgid "table.header.bytes_sent"
 msgstr "보낸 바이트"
 
 msgid "table.header.certificate"
-msgstr "Certificate"
+msgstr "인증서"
 
 msgid "table.header.checksum"
 msgstr "체크섬"
@@ -11242,7 +11260,7 @@ msgid "table.header.job_name"
 msgstr "작업 이름"
 
 msgid "table.header.last_reload_error"
-msgstr "Last reload error"
+msgstr "마지막 리로드 오류"
 
 msgid "table.header.last_run"
 msgstr "마지막 실행"
@@ -11323,7 +11341,7 @@ msgid "table.header.type"
 msgstr "유형"
 
 msgid "table.header.upstream"
-msgstr "Upstream"
+msgstr "업스트림"
 
 msgid "table.header.url"
 msgstr "URL"
@@ -11362,10 +11380,10 @@ msgid "table_system.filters"
 msgstr "필터"
 
 msgid "table_system.first_page"
-msgstr "First page"
+msgstr "첫 페이지"
 
 msgid "table_system.last_page"
-msgstr "Last page"
+msgstr "마지막 페이지"
 
 msgid "table_system.leave"
 msgstr "저장하지 않고 나가기"
@@ -11377,22 +11395,22 @@ msgid "table_system.leave_title"
 msgstr "저장하지 않고 나가시겠습니까?"
 
 msgid "table_system.more_actions"
-msgstr "More actions"
+msgstr "더 많은 작업"
 
 msgid "table_system.multiple_actions"
 msgstr "선택한 항목에 대한 여러 작업"
 
 msgid "table_system.next_page"
-msgstr "Next page"
+msgstr "다음 페이지"
 
 msgid "table_system.per_page"
-msgstr "_MENU_ per page"
+msgstr "페이지당 _MENU_개"
 
 msgid "table_system.previous_page"
-msgstr "Previous page"
+msgstr "이전 페이지"
 
 msgid "table_system.range_info"
-msgstr "%(range)s of %(total)s"
+msgstr "전체 %(total)s 중 %(range)s"
 
 msgid "table_system.show_all"
 msgstr "모두 표시"
@@ -11416,13 +11434,13 @@ msgid "tables.top.share"
 msgstr "비율"
 
 msgid "template.editor.autosave_at"
-msgstr "Autosaved every 10 s · last save %(time)s"
+msgstr "10초마다 자동 저장 · 마지막 저장 %(time)s"
 
 msgid "template.editor.autosave_idle"
-msgstr "Autosaved every 10 s · nothing to save yet"
+msgstr "10초마다 자동 저장 · 아직 저장할 내용 없음"
 
 msgid "template.editor.autosave_paused"
-msgstr "Autosave paused: restore or discard the draft."
+msgstr "자동 저장 일시 중지됨: 초안을 복원하거나 삭제하세요."
 
 msgid "template.editor.button_add_config"
 msgstr "설정 추가"
@@ -11452,16 +11470,16 @@ msgid "template.editor.configs_help"
 msgstr "이 템플릿에 선택적 사용자 정의 설정 코드 조각을 첨부합니다."
 
 msgid "template.editor.confirm_ok"
-msgstr "Confirm"
+msgstr "확인"
 
 msgid "template.editor.confirm_remove_defaults"
-msgstr "These settings hold their plugin default value, so the template adds nothing by setting them. Remove them from the template?"
+msgstr "이 설정들은 플러그인 기본값을 그대로 가지고 있어 템플릿에서 지정해도 달라지는 것이 없습니다. 템플릿에서 제거할까요?"
 
 msgid "template.editor.confirm_reset_all"
-msgstr "Put every setting back to its plugin default value? The values you typed are replaced."
+msgstr "모든 설정을 플러그인 기본값으로 되돌릴까요? 입력한 값은 대체됩니다."
 
 msgid "template.editor.confirm_title"
-msgstr "Please confirm"
+msgstr "확인해 주세요"
 
 msgid "template.editor.delete_step_confirm"
 msgstr "이 단계를 삭제하시겠습니까?"
@@ -11473,61 +11491,61 @@ msgid "template.editor.details_help"
 msgstr "이 템플릿의 기본 정보를 설정합니다."
 
 msgid "template.editor.draft_discard"
-msgstr "Discard draft"
+msgstr "초안 삭제"
 
 msgid "template.editor.draft_kept"
-msgstr "Kept in this browser"
+msgstr "이 브라우저에 보관됨"
 
 msgid "template.editor.draft_lead"
-msgstr "A template you did not save was kept in this browser. Restore it to go on where you left off, or discard it."
+msgstr "저장하지 않은 템플릿이 이 브라우저에 보관되어 있습니다. 복원하여 이어서 작업하거나 삭제하세요."
 
 msgid "template.editor.draft_not_kept"
-msgstr "A draft never keeps the body of a custom config or the value of a password setting."
+msgstr "초안에는 사용자 지정 설정의 본문과 비밀번호 설정의 값이 보관되지 않습니다."
 
 msgid "template.editor.draft_restore"
-msgstr "Restore draft"
+msgstr "초안 복원"
 
 msgid "template.editor.draft_restored"
-msgstr "Draft restored."
+msgstr "초안을 복원했습니다."
 
 msgid "template.editor.draft_restored_partial"
-msgstr "Draft restored. Config bodies and secret values are never kept in a draft: fill in the ones that are empty."
+msgstr "초안을 복원했습니다. 설정 본문과 비밀 값은 초안에 보관되지 않으므로 비어 있는 항목을 채워 주세요."
 
 msgid "template.editor.draft_title"
-msgstr "Restore your unsaved draft?"
+msgstr "저장하지 않은 초안을 복원할까요?"
 
 msgid "template.editor.drag_handle"
 msgstr "드래그하여 순서 변경"
 
 msgid "template.editor.easy_configs"
-msgstr "Configs applied in this step"
+msgstr "이 단계에서 적용되는 설정"
 
 msgid "template.editor.easy_empty"
-msgstr "No step yet. Add steps in the Steps tab: the Easy mode shows them to people who create a service with this template."
+msgstr "아직 단계가 없습니다. 단계 탭에서 단계를 추가하세요. 이 템플릿으로 서비스를 만드는 사용자에게 간편 모드에서 표시됩니다."
 
 msgid "template.editor.easy_empty_value"
-msgstr "empty"
+msgstr "비어 있음"
 
 msgid "template.editor.easy_fields_legend"
-msgstr "Settings of this step (preview)"
+msgstr "이 단계의 설정(미리 보기)"
 
 msgid "template.editor.easy_free_sub"
-msgstr "Settings the template sets outside a step, shown last."
+msgstr "템플릿이 단계 밖에서 지정한 설정이며 마지막에 표시됩니다."
 
 msgid "template.editor.easy_no_settings"
-msgstr "This step holds no setting."
+msgstr "이 단계에는 설정이 없습니다."
 
 msgid "template.editor.easy_note"
-msgstr "What people see in the Easy mode when they create a service with this template. The fields are not editable here."
+msgstr "이 템플릿으로 서비스를 만들 때 간편 모드에서 사용자에게 표시되는 화면입니다. 여기서는 필드를 편집할 수 없습니다."
 
 msgid "template.editor.easy_step_of"
-msgstr "Step %(current)s of %(total)s"
+msgstr "%(total)s단계 중 %(current)s단계"
 
 msgid "template.editor.easy_steps_label"
-msgstr "Steps of the Easy mode"
+msgstr "간편 모드의 단계"
 
 msgid "template.editor.easy_this_template"
-msgstr "This template"
+msgstr "이 템플릿"
 
 msgid "template.editor.empty_configs"
 msgstr "추가된 사용자 정의 설정이 없습니다."
@@ -11635,10 +11653,10 @@ msgid "template.editor.missing_configs_upload_success"
 msgstr "%(count)s개의 설정 파일이 성공적으로 업로드되었습니다"
 
 msgid "template.editor.mode_desc"
-msgstr "Compose edits the template field by field; Raw edits its JSON."
+msgstr "작성 모드는 템플릿을 필드별로 편집하고, 원시 모드는 JSON으로 편집합니다."
 
 msgid "template.editor.mode_label"
-msgstr "Edit mode"
+msgstr "편집 모드"
 
 msgid "template.editor.multiselect_placeholder"
 msgstr "옵션 선택"
@@ -11689,31 +11707,31 @@ msgid "template.editor.placeholder_template_name"
 msgstr "나의 템플릿"
 
 msgid "template.editor.plugin_has_errors"
-msgstr "Has invalid values"
+msgstr "잘못된 값이 있음"
 
 msgid "template.editor.plugin_other"
-msgstr "Other"
+msgstr "기타"
 
 msgid "template.editor.plugins_all"
-msgstr "All settings"
+msgstr "모든 설정"
 
 msgid "template.editor.plugins_label"
-msgstr "Plugins of this template"
+msgstr "이 템플릿의 플러그인"
 
 msgid "template.editor.problems_one"
-msgstr "1 problem to fix before saving"
+msgstr "저장하기 전에 수정해야 할 문제 1개"
 
 msgid "template.editor.problems_other"
-msgstr "%(count)s problems to fix before saving"
+msgstr "저장하기 전에 수정해야 할 문제 %(count)s개"
 
 msgid "template.editor.quick_add_label"
-msgstr "Add a setting"
+msgstr "설정 추가"
 
 msgid "template.editor.quick_add_none"
-msgstr "No setting matches."
+msgstr "일치하는 설정이 없습니다."
 
 msgid "template.editor.quick_add_placeholder"
-msgstr "Add a setting: search any key or plugin…"
+msgstr "설정 추가: 키나 플러그인을 검색하세요…"
 
 msgid "template.editor.raw_configs_browse"
 msgstr "파일 찾기"
@@ -11761,7 +11779,7 @@ msgid "template.editor.raw_editor_help"
 msgstr "전체 템플릿 정의를 JSON으로 편집합니다. 간편 모드로 돌아가면 시각적 에디터가 유효성 검사 후 다시 로드됩니다."
 
 msgid "template.editor.raw_editor_help_compose"
-msgstr "Edit the complete template definition as JSON. Switching back to Compose validates the JSON and reloads it there."
+msgstr "템플릿 전체 정의를 JSON으로 편집합니다. 작성 모드로 다시 전환하면 JSON을 검증한 뒤 해당 모드에서 다시 불러옵니다."
 
 msgid "template.editor.raw_editor_import_success"
 msgstr "템플릿 JSON을 성공적으로 가져왔습니다."
@@ -11857,19 +11875,19 @@ msgid "template.editor.readonly_user"
 msgstr "읽기 전용 권한을 가지고 있습니다. 쓰기 권한은 관리자에게 문의하세요."
 
 msgid "template.editor.remove_defaults"
-msgstr "Remove defaults"
+msgstr "기본값 제거"
 
 msgid "template.editor.reset_all"
-msgstr "Reset all"
+msgstr "모두 초기화"
 
 msgid "template.editor.review_easy"
-msgstr "Easy mode"
+msgstr "간편 모드"
 
 msgid "template.editor.review_help"
-msgstr "Check what the template holds, then save it."
+msgstr "템플릿 내용을 확인한 후 저장하세요."
 
 msgid "template.editor.review_view_label"
-msgstr "Review view"
+msgstr "검토 보기"
 
 msgid "template.editor.select_config_placeholder"
 msgstr "설정 선택"
@@ -11950,10 +11968,10 @@ msgid "template.editor.setting_selector_search_placeholder"
 msgstr "레이블, 키 또는 플러그인으로 검색"
 
 msgid "template.editor.setting_step_label"
-msgstr "Step"
+msgstr "단계"
 
 msgid "template.editor.setting_step_none"
-msgstr "Not in a step"
+msgstr "단계에 속하지 않음"
 
 msgid "template.editor.setting_toggle_enabled"
 msgstr "활성화됨"
@@ -11986,22 +12004,22 @@ msgid "template.editor.steps"
 msgstr "단계"
 
 msgid "template.editor.steps_find_count"
-msgstr "%(count)s of %(total)s steps match"
+msgstr "%(total)s개 단계 중 %(count)s개 일치"
 
 msgid "template.editor.steps_find_label"
-msgstr "Find in the steps"
+msgstr "단계에서 찾기"
 
 msgid "template.editor.steps_find_placeholder"
-msgstr "Find a setting or config in the steps…"
+msgstr "단계에서 설정이나 구성 찾기…"
 
 msgid "template.editor.steps_help"
 msgstr "세팅을 안내 단계별로 구성합니다. 각 단계에 포함될 세팅이나 설정을 선택하세요."
 
 msgid "template.editor.steps_undo"
-msgstr "Undo"
+msgstr "실행 취소"
 
 msgid "template.editor.steps_undone"
-msgstr "Step change undone."
+msgstr "단계 변경을 취소했습니다."
 
 msgid "template.editor.summary_clone_info"
 msgstr "현재 %(template)s에서 복제 중입니다."
@@ -12049,31 +12067,31 @@ msgid "template.editor.summary_metadata_updated"
 msgstr "마지막 업데이트"
 
 msgid "template.editor.tab_general"
-msgstr "General"
+msgstr "일반"
 
 msgid "template.editor.tab_has_errors"
-msgstr "Has problems"
+msgstr "문제 있음"
 
 msgid "template.editor.tab_review"
-msgstr "Review"
+msgstr "검토"
 
 msgid "template.editor.tabs_label"
-msgstr "Template content"
+msgstr "템플릿 내용"
 
 msgid "template.editor.unassigned_assign"
-msgstr "Move"
+msgstr "이동"
 
 msgid "template.editor.unassigned_assign_to"
-msgstr "Move the ticked ones to"
+msgstr "선택한 항목을 다음으로 이동"
 
 msgid "template.editor.unassigned_help"
-msgstr "These settings and configs are shown last in the Easy mode, outside any step. Tick some and move them into a step."
+msgstr "이 설정과 구성은 간편 모드에서 어떤 단계에도 속하지 않은 채 마지막에 표시됩니다. 일부를 선택해 단계로 옮기세요."
 
 msgid "template.editor.unassigned_pick_step"
-msgstr "Choose a step"
+msgstr "단계 선택"
 
 msgid "template.editor.unassigned_title"
-msgstr "Not in any step"
+msgstr "어떤 단계에도 속하지 않음"
 
 msgid "template.editor.validation_config_name_required"
 msgstr "설정이 정의된 경우 설정 이름은 필수입니다."
@@ -12217,7 +12235,7 @@ msgid "templates.flash.no_templates_selected_deletion"
 msgstr "삭제할 템플릿이 선택되지 않았습니다."
 
 msgid "templates.flash.redacted_cannot_be_saved"
-msgstr "A template holding redacted settings cannot be saved. Reload it with write access and try again."
+msgstr "가려진(redacted) 설정이 포함된 템플릿은 저장할 수 없습니다. 쓰기 권한으로 다시 불러온 뒤 시도하세요."
 
 msgid "templates.flash.replaced"
 msgstr "템플릿 %(template)s이(가) 교체되었습니다."
@@ -12259,7 +12277,7 @@ msgid "templates.gallery.select"
 msgstr "선택"
 
 msgid "templates.gallery.svc_suffix"
-msgstr "svc"
+msgstr "서비스"
 
 msgid "templates.import.admin_only"
 msgstr "템플릿 가져오기는 관리자만 가능합니다"
@@ -12316,7 +12334,7 @@ msgid "templates.subtitle"
 msgstr "서비스용 재사용 가능한 설정 템플릿 — 설정, 단계 및 사용자 정의 설정을 묶어 생성, 복제 또는 삭제합니다."
 
 msgid "templates.tab_installed"
-msgstr "Installed"
+msgstr "설치됨"
 
 msgid "templates.tag.config"
 msgstr "사용자 지정 구성: %(name)s"
@@ -12331,10 +12349,10 @@ msgid "templates.title"
 msgstr "서비스 템플릿"
 
 msgid "templates.type.custom"
-msgstr "Custom"
+msgstr "사용자 지정"
 
 msgid "templates.type.plugin"
-msgstr "Plugin"
+msgstr "플러그인"
 
 msgid "theme.dark"
 msgstr "어둡게"
@@ -12349,7 +12367,7 @@ msgid "threatmap.attacks_24h"
 msgstr "최근 24시간 차단 수"
 
 msgid "threatmap.attacks_blocked"
-msgstr "Attacks blocked"
+msgstr "차단된 공격"
 
 msgid "threatmap.attacks_today"
 msgstr "오늘의 공격"
@@ -12388,7 +12406,7 @@ msgid "threatmap.empty_help"
 msgstr "지난 24시간 동안 차단된 요청이 없거나, 보고서가 아직 수집되지 않았습니다."
 
 msgid "threatmap.empty_list"
-msgstr "Nothing blocked in the last 24 hours"
+msgstr "최근 24시간 동안 차단된 항목이 없습니다"
 
 msgid "threatmap.empty_title"
 msgstr "이 기간에 차단된 것이 없습니다"
@@ -12409,16 +12427,16 @@ msgid "threatmap.fullscreen"
 msgstr "전체 화면"
 
 msgid "threatmap.last_24h"
-msgstr "Last 24 hours"
+msgstr "최근 24시간"
 
 msgid "threatmap.live"
-msgstr "Live"
+msgstr "실시간"
 
 msgid "threatmap.live_paused"
-msgstr "Live feed paused"
+msgstr "실시간 피드가 일시정지되었습니다"
 
 msgid "threatmap.live_resumed"
-msgstr "Live feed resumed"
+msgstr "실시간 피드가 재개되었습니다"
 
 msgid "threatmap.map_sub"
 msgstr "호는 정확한 위치가 아니라 출처 국가를 나타냅니다"
@@ -12436,16 +12454,16 @@ msgid "threatmap.open_live"
 msgstr "실시간 보기"
 
 msgid "threatmap.pause_live"
-msgstr "Pause live"
+msgstr "실시간 일시정지"
 
 msgid "threatmap.paused"
-msgstr "Paused"
+msgstr "일시정지됨"
 
 msgid "threatmap.reason_caption"
-msgstr "%(share)s of blocked requests"
+msgstr "차단된 요청의 %(share)s"
 
 msgid "threatmap.resume_live"
-msgstr "Resume live"
+msgstr "실시간 재개"
 
 msgid "threatmap.rolling_window"
 msgstr "이동 시간 창, 약 30초마다 갱신"
@@ -12463,7 +12481,7 @@ msgid "threatmap.subtitle"
 msgstr "지난 24시간 동안 인스턴스가 차단한 트래픽의 출처입니다."
 
 msgid "threatmap.target_caption"
-msgstr "%(count)s attacks blocked"
+msgstr "공격 %(count)s건 차단됨"
 
 msgid "threatmap.ticker_caption"
 msgstr "최근 차단된 요청"
@@ -12472,7 +12490,7 @@ msgid "threatmap.ticker_title"
 msgstr "실시간 이벤트"
 
 msgid "threatmap.top_country"
-msgstr "Top: %(name)s"
+msgstr "상위: %(name)s"
 
 msgid "threatmap.top_origins"
 msgstr "주요 출처"
@@ -12493,19 +12511,19 @@ msgid "threatmap.updated"
 msgstr "업데이트됨"
 
 msgid "threatmap.updated_just_now"
-msgstr "Updated just now"
+msgstr "방금 업데이트됨"
 
 msgid "threatmap.updated_minutes"
-msgstr "Updated %(count)s min ago"
+msgstr "%(count)s분 전 업데이트됨"
 
 msgid "threatmap.updated_seconds"
-msgstr "Updated %(count)s s ago"
+msgstr "%(count)s초 전 업데이트됨"
 
 msgid "timings.all_phases"
 msgstr "모든 단계"
 
 msgid "timings.all_plugins"
-msgstr "All plugins"
+msgstr "모든 플러그인"
 
 msgid "timings.calls"
 msgstr "호출 수"
@@ -12526,10 +12544,10 @@ msgid "timings.export_csv"
 msgstr "CSV 내보내기"
 
 msgid "timings.filters"
-msgstr "Filters"
+msgstr "필터"
 
 msgid "timings.filters_reset"
-msgstr "Reset"
+msgstr "초기화"
 
 msgid "timings.flash.error_fetching_plugin_timings"
 msgstr "플러그인 타이밍을 가져오는 중 오류 발생: %(message)s"
@@ -12547,10 +12565,10 @@ msgid "timings.mean_request"
 msgstr "평균 요청 시간"
 
 msgid "timings.min_calls"
-msgstr "Minimum calls"
+msgstr "최소 호출 수"
 
 msgid "timings.min_mean"
-msgstr "Minimum mean (µs)"
+msgstr "최소 평균 (µs)"
 
 msgid "timings.no_match"
 msgstr "이 필터와 일치하는 시간 데이터가 없습니다"
@@ -12565,13 +12583,13 @@ msgid "timings.partial"
 msgstr "일부 인스턴스가 응답하지 않았습니다. 아래 수치는 응답한 인스턴스만 포함합니다."
 
 msgid "timings.per_request"
-msgstr "Per request"
+msgstr "요청당"
 
 msgid "timings.per_request_help"
-msgstr "Average time the plugin adds to each request in this phase: its total time divided by the requests measured."
+msgstr "이 단계에서 플러그인이 각 요청에 추가하는 평균 시간입니다. 전체 시간을 측정된 요청 수로 나눈 값입니다."
 
 msgid "timings.per_request_us"
-msgstr "Microseconds per request"
+msgstr "요청당 마이크로초"
 
 msgid "timings.phase"
 msgstr "단계"
@@ -12592,16 +12610,16 @@ msgid "timings.requests_measured"
 msgstr "측정된 요청 수"
 
 msgid "timings.runs"
-msgstr "Runs"
+msgstr "실행"
 
 msgid "timings.runs_all"
-msgstr "All"
+msgstr "전체"
 
 msgid "timings.runs_other"
-msgstr "Startup, timer or API"
+msgstr "시작, 타이머 또는 API"
 
 msgid "timings.runs_request"
-msgstr "Once per request"
+msgstr "요청당 한 번"
 
 msgid "timings.search_placeholder"
 msgstr "플러그인 또는 단계 검색…"
@@ -12613,10 +12631,10 @@ msgid "timings.share_help"
 msgstr "비율은 전체 요청 시간에서 플러그인의 총 시간이 차지하는 비중입니다. 요청마다 한 번 실행되지 않는 단계인 워커 시작, 백그라운드 타이머, 내부 API에는 비율이 없으며 대시가 표시됩니다."
 
 msgid "timings.slowest"
-msgstr "Slowest plugins"
+msgstr "가장 느린 플러그인"
 
 msgid "timings.slowest_sub"
-msgstr "Mean time added to one request"
+msgstr "요청 하나에 추가되는 평균 시간"
 
 msgid "timings.subtitle"
 msgstr "각 요청 단계에서 플러그인별 소요 시간을 모든 인스턴스에서 실시간으로 읽어 통합합니다."
@@ -12751,7 +12769,7 @@ msgid "tooltip.button.delete_workflow"
 msgstr "%(name)s 삭제"
 
 msgid "tooltip.button.edit_ban"
-msgstr "Edit reason or expiration"
+msgstr "사유 또는 만료 시간 편집"
 
 msgid "tooltip.button.edit_redirect"
 msgstr "%(name)s 편집"
@@ -12997,7 +13015,7 @@ msgid "tooltip.link.clone_template"
 msgstr "템플릿 %(template)s 복제"
 
 msgid "tooltip.link.configure_service"
-msgstr "Configure service %(service)s"
+msgstr "서비스 %(service)s 설정"
 
 msgid "tooltip.link.download_file"
 msgstr "%(filename)s 다운로드"
@@ -13228,7 +13246,7 @@ msgid "tooltip.table.instances.hostname"
 msgstr "인스턴스 호스트 이름 또는 URL"
 
 msgid "tooltip.table.instances.last_reload_error"
-msgstr "Last error the Instance gave when the scheduler asked it to reload"
+msgstr "스케줄러가 리로드를 요청했을 때 인스턴스가 반환한 마지막 오류"
 
 msgid "tooltip.table.instances.last_seen"
 msgstr "인스턴스가 마지막으로 감지된 날짜 및 시간"
@@ -13372,7 +13390,7 @@ msgid "tooltip.table.services.actions"
 msgstr "이 서비스에 사용 가능한 작업"
 
 msgid "tooltip.table.services.certificate"
-msgstr "The certificate attached to this service"
+msgstr "이 서비스에 연결된 인증서"
 
 msgid "tooltip.table.services.created"
 msgstr "서비스 생성 날짜 및 시간"
@@ -13396,7 +13414,7 @@ msgid "tooltip.table.services.select_all"
 msgstr "모든 서비스 선택"
 
 msgid "tooltip.table.services.status"
-msgstr "Status of the Service (Online or Draft)"
+msgstr "서비스 상태 (온라인 또는 초안)"
 
 msgid "tooltip.table.services.template"
 msgstr "서비스에서 사용하는 템플릿"
@@ -13405,7 +13423,7 @@ msgid "tooltip.table.services.type"
 msgstr "서비스 유형 (온라인/초안)"
 
 msgid "tooltip.table.services.upstream"
-msgstr "The upstream pool attached to this service"
+msgstr "이 서비스에 연결된 업스트림 풀"
 
 msgid "tooltip.table.templates.actions"
 msgstr "이 템플릿에 사용 가능한 작업"
@@ -13507,7 +13525,7 @@ msgid "totp.cant_access"
 msgstr "인증 코드를 사용할 수 없으신가요?"
 
 msgid "totp.code_aria"
-msgstr "6-digit authentication code"
+msgstr "6자리 인증 코드"
 
 msgid "totp.flash.database_read_only_recovery_code_used"
 msgstr "데이터베이스가 읽기 전용 모드이므로 사용한 복구 코드는 계속 유효합니다."
@@ -13540,7 +13558,7 @@ msgid "totp.subtitle_security_key"
 msgstr "보안 키로 본인임을 확인하세요."
 
 msgid "totp.success.security_key"
-msgstr "Security key verified"
+msgstr "보안 키를 확인했습니다"
 
 msgid "totp.title"
 msgstr "이중 인증"
@@ -13562,9 +13580,6 @@ msgstr "연결"
 
 msgid "upstreams.attach_copy"
 msgstr "%(name)s (%(servers)s)를 하나 이상의 서비스에 추가합니다."
-
-msgid "upstreams.backend_ssl"
-msgstr "서버와 TLS로 통신합니다(https:// / grpcs://)."
 
 msgid "upstreams.balancing.ip_hash"
 msgstr "IP 해시 — 동일한 클라이언트, 동일한 백엔드"
@@ -13650,7 +13665,7 @@ msgid "upstreams.flash.name_required"
 msgstr "업스트림 이름은 필수입니다"
 
 msgid "upstreams.flash.port_must_be_valid"
-msgstr "The port of %(host)s must be a whole number from 1 to 65535"
+msgstr "%(host)s의 포트는 1에서 65535 사이의 정수여야 합니다"
 
 msgid "upstreams.flash.protocol_must_be_one_of"
 msgstr "프로토콜은 %(value)s 중 하나여야 합니다"
@@ -13784,10 +13799,10 @@ msgid "upstreams.search"
 msgstr "이름, 설명 또는 서버 검색..."
 
 msgid "upstreams.server_address"
-msgstr "Server address"
+msgstr "서버 주소"
 
 msgid "upstreams.server_address_help"
-msgstr "Enter a hostname or an IP address, without scheme or port, for example 10.0.4.17, app.internal or [2001:db8::1]. The port goes in the next field."
+msgstr "스킴과 포트 없이 호스트 이름이나 IP 주소를 입력하세요. 예: 10.0.4.17, app.internal, [2001:db8::1]. 포트는 다음 필드에 입력합니다."
 
 msgid "upstreams.server_fail_timeout"
 msgstr "실패 시간 초과"
@@ -13799,7 +13814,7 @@ msgid "upstreams.server_max_fails"
 msgstr "최대 실패 횟수"
 
 msgid "upstreams.server_port"
-msgstr "Port"
+msgstr "포트"
 
 msgid "upstreams.server_role"
 msgstr "역할"
@@ -13839,19 +13854,19 @@ msgid "upstreams.tls_no"
 msgstr "암호화 없음"
 
 msgid "upstreams.tls_state.grpc"
-msgstr "Plain gRPC: traffic to the servers is not encrypted. Pick gRPCs to encrypt it."
+msgstr "일반 gRPC: 서버로 가는 트래픽이 암호화되지 않습니다. 암호화하려면 gRPCs를 선택하세요."
 
 msgid "upstreams.tls_state.grpcs"
-msgstr "gRPCs: traffic to the servers is encrypted."
+msgstr "gRPCs: 서버로 가는 트래픽이 암호화됩니다."
 
 msgid "upstreams.tls_state.http"
-msgstr "Plain HTTP: traffic to the servers is not encrypted. Pick HTTPS to encrypt it."
+msgstr "일반 HTTP: 서버로 가는 트래픽이 암호화되지 않습니다. 암호화하려면 HTTPS를 선택하세요."
 
 msgid "upstreams.tls_state.https"
-msgstr "HTTPS: traffic to the servers is encrypted."
+msgstr "HTTPS: 서버로 가는 트래픽이 암호화됩니다."
 
 msgid "upstreams.tls_state.stream"
-msgstr "Stream: the pool relays raw TCP/UDP connections, so there is no TLS choice here."
+msgstr "스트림: 풀이 원시 TCP/UDP 연결을 중계하므로 여기서는 TLS를 선택할 수 없습니다."
 
 msgid "upstreams.tls_yes"
 msgstr "TLS"
@@ -13881,7 +13896,7 @@ msgid "validation.dns_challenge_field_required"
 msgstr "DNS 챌린지를 사용할 때 이 필드는 필수입니다."
 
 msgid "validation.email_invalid"
-msgstr "Enter a valid email address."
+msgstr "올바른 이메일 주소를 입력하세요."
 
 msgid "validation.invalid_date"
 msgstr "유효하지 않은 날짜입니다."
@@ -13914,7 +13929,7 @@ msgid "validation.server_name_check_failed"
 msgstr "서버 이름 확인 실패"
 
 msgid "validation.server_name_check_unavailable"
-msgstr "The server name could not be checked from here."
+msgstr "여기서는 서버 이름을 확인할 수 없습니다."
 
 msgid "validation.server_name_choose_different"
 msgstr "다른 서버 이름을 선택하세요."
@@ -13923,10 +13938,10 @@ msgid "validation.server_name_invalid"
 msgstr "유효하지 않은 서버 이름입니다."
 
 msgid "validation.server_name_named_not_unique"
-msgstr "Server name \"%(name)s\" is not unique."
+msgstr "서버 이름 \"%(name)s\"이(가) 고유하지 않습니다."
 
 msgid "validation.server_name_not_checked"
-msgstr "Server name not checked"
+msgstr "서버 이름을 확인하지 않음"
 
 msgid "validation.server_name_not_unique"
 msgstr "서버 이름이 고유하지 않습니다."
@@ -13944,10 +13959,10 @@ msgid "validation.zerossl_email_or_api_key_required"
 msgstr "ZeroSSL은 이메일 또는 ZeroSSL API 키가 필요합니다."
 
 msgid "web_cache.all_states"
-msgstr "All states"
+msgstr "모든 상태"
 
 msgid "web_cache.all_types"
-msgstr "All types"
+msgstr "모든 유형"
 
 msgid "web_cache.available"
 msgstr "사용 가능"
@@ -14022,16 +14037,16 @@ msgid "web_cache.instance"
 msgstr "인스턴스"
 
 msgid "web_cache.instances"
-msgstr "Instances"
+msgstr "인스턴스"
 
 msgid "web_cache.instances_none"
-msgstr "No instance matches the search or the filter."
+msgstr "검색어 또는 필터와 일치하는 인스턴스가 없습니다."
 
 msgid "web_cache.instances_search"
-msgstr "Search instance, host or path"
+msgstr "인스턴스, 호스트 또는 경로 검색"
 
 msgid "web_cache.instances_sub"
-msgstr "%(reporting)s of %(total)s reporting"
+msgstr "%(total)s개 중 %(reporting)s개 보고 중"
 
 msgid "web_cache.invalidate"
 msgstr "무효화"
@@ -14130,7 +14145,7 @@ msgid "web_cache.subtitle"
 msgstr "역방향 프록시 캐시 상태, 집계된 히트율 메트릭 및 즉시 삭제 제어."
 
 msgid "web_cache.type"
-msgstr "Type"
+msgstr "유형"
 
 msgid "whatsnew.missing_action"
 msgstr "GitHub에서 변경 로그 열기"
@@ -14229,7 +14244,7 @@ msgid "workflows.aria.crowdsecField"
 msgstr "CrowdSec 사실"
 
 msgid "workflows.aria.deleteRule"
-msgstr "Delete rule %(n)s"
+msgstr "규칙 %(n)s 삭제"
 
 msgid "workflows.aria.denyStatus"
 msgstr "거부 상태 코드"
@@ -14675,20 +14690,17 @@ msgstr "아직 검증되지 않음"
 msgid "workflows.order_help"
 msgstr "규칙은 순서대로 평가되며 처음 일치한 규칙이 적용됩니다. 요청률 임계값이 있는 규칙은 임계값을 초과한 뒤에만 일치하므로, 아래쪽 규칙이 임계값 미만의 트래픽을 처리할 수 있습니다."
 
-msgid "workflows.panel.emptyBody"
-msgstr "Click a rule card on the left; its conditions and action open here."
-
 msgid "workflows.panel.emptyHint"
-msgstr "Click a rule card; its conditions and action open here."
+msgstr "규칙 카드를 클릭하세요. 조건과 동작이 여기에 열립니다."
 
 msgid "workflows.panel.emptyTitle"
-msgstr "Select a rule to edit it"
+msgstr "편집할 규칙을 선택하세요"
 
 msgid "workflows.port.active_rules"
 msgstr "활성 %(count)s개"
 
 msgid "workflows.port.attach_open"
-msgstr "Not attached: attach %(name)s to services"
+msgstr "연결되지 않음: %(name)s을(를) 서비스에 연결하세요"
 
 msgid "workflows.port.attachment"
 msgstr "연결"
@@ -14744,7 +14756,7 @@ msgstr "워크플로우 선택"
 #. plural pair; 1 form(s) for ko, singular in slot 0
 msgid "workflows.port.service_chip"
 msgid_plural "workflows.port.service_chip_plural"
-msgstr[0] "%(count)s service"
+msgstr[0] "서비스 %(count)s개"
 
 msgid "workflows.port.services_count"
 msgstr "서비스: %(count)s"
@@ -15209,16 +15221,16 @@ msgid "workflows.toolbar.filters"
 msgstr "필터"
 
 msgid "workflows.toolbar.first_rule"
-msgstr "Go to the first rule"
+msgstr "첫 번째 규칙으로 이동"
 
 msgid "workflows.toolbar.full_height"
 msgstr "전체 높이"
 
 msgid "workflows.toolbar.jump"
-msgstr "Jump in the rule list"
+msgstr "규칙 목록에서 이동"
 
 msgid "workflows.toolbar.last_rule"
-msgstr "Go to the last rule"
+msgstr "마지막 규칙으로 이동"
 
 msgid "workflows.toolbar.limit_height"
 msgstr "높이 제한"

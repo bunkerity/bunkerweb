@@ -1,149 +1,162 @@
 {
+  "config_check": {
+    "flash": {
+      "variable_not_editable_ignored": "Переменная {{key}} недоступна для изменения и игнорируется.",
+      "variable_not_valid": "Переменная {{key}} недопустима.",
+      "variable_managed_by": "Переменная {{key}} недоступна для изменения, так как управляется методом {{method}}, и игнорируется.",
+      "server_name_empty": "Имя сервера сервиса не может быть пустым.",
+      "template_unknown": "Переменная {{key}} ссылается на неизвестные шаблоны: {{templates}}, изменение игнорируется.",
+      "template_layer_position": "«{{layer}}» на позиции {{position}}",
+      "value_has_newline": "Значение {{key}} содержит перевод строки.",
+      "invalid_regex": "Недопустимое регулярное выражение для параметра {{setting}}: {{regex}}. Проверка по регулярному выражению пропущена: {{error}}",
+      "greylist_without_entries": "USE_GREYLIST не включён: серый список без записей отклоняет все запросы, включая ваши. Добавьте хотя бы одно значение GREYLIST_IP, GREYLIST_RDNS, GREYLIST_ASN, GREYLIST_USER_AGENT или GREYLIST_URI (или источник *_URLS для его загрузки), сохраните, а затем включите серый список."
+    }
+  },
   "plugin_usage": {
     "flash": {
-      "fetch_failed": "Could not load the services and their settings from the API."
+      "fetch_failed": "Не удалось загрузить сервисы и их настройки из API."
     },
     "lead": {
-      "services": "Pick a plugin to see, per service, whether it follows the global values or holds its own.",
-      "global": "Every plugin with its global state, and how many services run it, override it or inherit it."
+      "services": "Выберите плагин, чтобы увидеть для каждого сервиса, использует он глобальные значения или имеет собственные.",
+      "global": "Каждый плагин с его глобальным состоянием и числом сервисов, которые его запускают, переопределяют или наследуют."
     },
     "tabs": {
-      "label": "Usage view",
-      "services": "Services",
-      "global": "Global"
+      "label": "Вид использования",
+      "services": "Сервисы",
+      "global": "Глобальные"
     },
     "legend": {
-      "intro": "Plugins are set globally.",
-      "over": "own values on a service",
-      "inherit": "global values",
-      "global": "cannot be set per service"
+      "intro": "Плагины настраиваются глобально.",
+      "over": "собственные значения в сервисе",
+      "inherit": "глобальные значения",
+      "global": "нельзя задать для сервиса"
     },
     "badge": {
-      "overridden": "Overridden",
-      "overridden_tip": "This service saved its own values for some settings",
-      "inherit": "Inherit",
-      "inherit_tip": "This service uses every global value of this plugin",
-      "global": "Global",
-      "own_onoff": "Own on/off",
-      "own_onoff_tip": "This service saved its own on/off value: it ignores changes to the global one",
-      "draft": "Draft"
+      "overridden": "Переопределено",
+      "overridden_tip": "Этот сервис сохранил собственные значения для части настроек",
+      "inherit": "Наследует",
+      "inherit_tip": "Этот сервис использует все глобальные значения этого плагина",
+      "global": "Глобальный",
+      "own_onoff": "Свой вкл./выкл.",
+      "own_onoff_tip": "Этот сервис сохранил собственное значение вкл./выкл.: он игнорирует изменения глобального",
+      "draft": "Черновик"
     },
     "state": {
-      "enabled_globally": "Enabled globally",
-      "disabled_globally": "Disabled globally"
+      "enabled_globally": "Включён глобально",
+      "disabled_globally": "Отключён глобально"
     },
     "dot": {
-      "on": "Enabled globally",
-      "off": "Disabled globally",
-      "always": "Always on"
+      "on": "Включён глобально",
+      "off": "Отключён глобально",
+      "always": "Всегда включён"
     },
     "stats": {
-      "totals": "Totals",
-      "quick": "Quick filters",
-      "plugins": "Plugins",
-      "plugins_cap": "Installed on this instance",
-      "enabled": "Enabled globally",
-      "enabled_cap": "Including always-on plugins",
-      "disabled": "Disabled globally",
-      "disabled_cap": "Can still be on for a service",
-      "services": "Services",
-      "services_cap": "Counted in the active, overridden and inherit columns",
-      "overridden": "Overridden",
-      "overridden_cap": "Saved their own values",
-      "own": "Own on/off",
-      "own_cap": "Ignore the global on/off",
-      "disabled_services": "Disabled",
-      "disabled_services_cap": "Not running {{plugin}}"
+      "totals": "Итоги",
+      "quick": "Быстрые фильтры",
+      "plugins": "Плагины",
+      "plugins_cap": "Установлены в этом экземпляре",
+      "enabled": "Включены глобально",
+      "enabled_cap": "Включая всегда включённые плагины",
+      "disabled": "Отключены глобально",
+      "disabled_cap": "Всё ещё могут быть включены для сервиса",
+      "services": "Сервисы",
+      "services_cap": "Учитываются в столбцах «активные», «переопределённые» и «наследующие»",
+      "overridden": "Переопределённые",
+      "overridden_cap": "Сохранили собственные значения",
+      "own": "Свой вкл./выкл.",
+      "own_cap": "Игнорируют глобальное вкл./выкл.",
+      "disabled_services": "Отключённые",
+      "disabled_services_cap": "Не запускают {{plugin}}"
     },
     "list": {
-      "label": "Plugins",
-      "title": "Plugins",
-      "count": "{{count}} plugins",
-      "empty": "No plugin matches."
+      "label": "Плагины",
+      "title": "Плагины",
+      "count": "Плагинов: {{count}}",
+      "empty": "Нет подходящих плагинов."
     },
     "rail": {
-      "overridden": "{{count}} overridden",
-      "inherit": "{{count}} inherit"
+      "overridden": "Переопределено: {{count}}",
+      "inherit": "Наследуют: {{count}}"
     },
     "search": {
-      "plugins": "Search plugins…",
-      "plugins_label": "Search plugins",
-      "services": "Search services…",
-      "services_label": "Search services"
+      "plugins": "Поиск плагинов…",
+      "plugins_label": "Поиск плагинов",
+      "services": "Поиск сервисов…",
+      "services_label": "Поиск сервисов"
     },
     "head": {
-      "global_settings": "Global settings",
-      "all_global": "Every setting of {{plugin}} is global: it applies to all {{count}} services and cannot be changed per service."
+      "global_settings": "Глобальные настройки",
+      "all_global": "Все настройки плагина {{plugin}} глобальные: они применяются ко всем сервисам ({{count}}) и не могут быть изменены для отдельного сервиса."
     },
     "table": {
-      "title": "Services",
-      "subtitle": "How each service uses {{plugin}}",
-      "total": "{{count}} services",
-      "total_tip": "{{active}} of {{total}} services run {{plugin}}",
-      "caption": "Services using {{plugin}}"
+      "title": "Сервисы",
+      "subtitle": "Как каждый сервис использует {{plugin}}",
+      "total": "Сервисов: {{count}}",
+      "total_tip": "{{active}} из {{total}} сервисов запускают {{plugin}}",
+      "caption": "Сервисы, использующие {{plugin}}"
     },
     "global": {
-      "title": "Plugins",
-      "caption": "Plugins and their global state",
-      "active_tip": "{{active}} services run {{plugin}}, {{disabled}} do not"
+      "title": "Плагины",
+      "caption": "Плагины и их глобальное состояние",
+      "active_tip": "{{plugin}} запускают сервисы: {{active}}, не запускают: {{disabled}}"
     },
     "col": {
-      "service": "Service",
-      "active": "Is active",
-      "settings": "Settings",
-      "template": "Template",
-      "actions": "Actions",
-      "type": "Type",
-      "plugin": "Plugin",
-      "active_services": "Active services",
-      "overridden_services": "Overridden services",
-      "inherit_services": "Inherit services"
+      "service": "Сервис",
+      "active": "Активен",
+      "settings": "Настройки",
+      "template": "Шаблон",
+      "actions": "Действия",
+      "type": "Тип",
+      "plugin": "Плагин",
+      "active_services": "Активные сервисы",
+      "overridden_services": "Переопределяющие сервисы",
+      "inherit_services": "Наследующие сервисы"
     },
     "row": {
-      "configure": "Configure {{plugin}} on {{service}}",
-      "configure_tip": "Configure on this service",
-      "configure_global": "Configure the global settings of {{plugin}}",
-      "configure_global_tip": "Global settings",
-      "view_services": "View the services that use {{plugin}}",
-      "view_services_tip": "Services",
-      "no_template": "No template"
+      "configure": "Настроить {{plugin}} для сервиса {{service}}",
+      "configure_tip": "Настроить для этого сервиса",
+      "configure_global": "Настроить глобальные настройки плагина {{plugin}}",
+      "configure_global_tip": "Глобальные настройки",
+      "view_services": "Показать сервисы, использующие {{plugin}}",
+      "view_services_tip": "Сервисы",
+      "no_template": "Без шаблона"
     },
     "filters": {
-      "is_active": "Is active",
-      "button": "Filters",
-      "active": "Filters, {{count}} active",
-      "any": "Any",
-      "apply": "Filter",
-      "reset": "Reset",
-      "settings": "Settings",
-      "onoff": "On/off",
-      "state": "State",
-      "type": "Type",
-      "services": "Services"
+      "is_active": "Активен",
+      "button": "Фильтры",
+      "active": "Фильтры, активных: {{count}}",
+      "any": "Любой",
+      "apply": "Применить",
+      "reset": "Сбросить",
+      "settings": "Настройки",
+      "onoff": "Вкл./выкл.",
+      "state": "Состояние",
+      "type": "Тип",
+      "services": "Сервисы"
     },
     "opt": {
-      "enabled": "Enabled",
-      "disabled": "Disabled",
-      "always_on": "Always on",
-      "community": "Community",
-      "has_overrides": "Has overrides",
-      "all_inherit": "All inherit",
-      "global_only": "Global only"
+      "enabled": "Включено",
+      "disabled": "Отключено",
+      "always_on": "Всегда включено",
+      "community": "Сообщество",
+      "has_overrides": "Есть переопределения",
+      "all_inherit": "Все наследуют",
+      "global_only": "Только глобальные"
     },
     "paging": {
-      "label": "Pages",
-      "range": "{{first}}–{{last}} of {{total}}",
-      "none_services": "0 services",
-      "none_plugins": "0 plugins",
-      "per_page": "Rows per page",
-      "page": "Page {{page}} of {{pages}}",
-      "previous": "Previous page",
-      "next": "Next page"
+      "label": "Страницы",
+      "range": "{{first}}–{{last}} из {{total}}",
+      "none_services": "0 сервисов",
+      "none_plugins": "0 плагинов",
+      "per_page": "Строк на странице",
+      "page": "Страница {{page}} из {{pages}}",
+      "previous": "Предыдущая страница",
+      "next": "Следующая страница"
     },
     "empty": {
-      "services": "No service matches these filters",
-      "no_services": "There is no service yet",
-      "plugins": "No plugin matches these filters"
+      "services": "Ни один сервис не соответствует этим фильтрам",
+      "no_services": "Сервисов пока нет",
+      "plugins": "Ни один плагин не соответствует этим фильтрам"
     }
   },
   "about": {
@@ -270,20 +283,20 @@
   },
   "bans": {
     "unban_all": {
-      "title": "Unban all clients",
-      "message": "This removes every ban, on every service and instance. A CrowdSec ban is unbanned from its own row.",
-      "phrase": "unban all",
-      "confirm": "Unban all"
+      "title": "Разблокировать всех клиентов",
+      "message": "Это снимает каждый бан во всех сервисах и экземплярах. Бан CrowdSec снимается из его собственной строки.",
+      "phrase": "разблокировать всех",
+      "confirm": "Разблокировать всех"
     },
     "scope_menu": {
-      "all": "All scopes",
-      "global": "Global",
-      "services": "Services",
-      "hint_all": "all bans",
-      "hint_global": "global bans only",
-      "hint_services": "service bans only",
-      "aria": "Scope: {{hint}}",
-      "showing": "Showing {{hint}}."
+      "all": "Все области",
+      "global": "Глобальные",
+      "services": "Сервисы",
+      "hint_all": "все баны",
+      "hint_global": "только глобальные баны",
+      "hint_services": "только баны сервисов",
+      "aria": "Область: {{hint}}",
+      "showing": "Показано: {{hint}}."
     },
     "chart": {
       "timeseries": {
@@ -297,11 +310,11 @@
     "stats": {
       "card": {
         "by_reason": "Блокировки по причине",
-        "by_reason_subtitle": "Share of active bans",
-        "by_country": "Bans by country",
-        "by_country_subtitle": "Origin of active bans",
-        "time_left": "Time left",
-        "time_left_subtitle": "Active bans by remaining duration"
+        "by_reason_subtitle": "Доля активных банов",
+        "by_country": "Баны по странам",
+        "by_country_subtitle": "Происхождение активных банов",
+        "time_left": "Оставшееся время",
+        "time_left_subtitle": "Активные баны по оставшейся длительности"
       },
       "tile": {
         "active": "Активные блокировки",
@@ -310,35 +323,35 @@
         "expiring": "Истекают через ≤ 1 ч",
         "expiring_caption": "Автоматическая ротация",
         "permanent": "Постоянные блокировки",
-        "global": "Global scope",
-        "global_caption": "{{count}} on one service",
-        "manual": "Manual",
-        "manual_caption": "Added by an admin",
-        "top_reason": "Top reason",
-        "top_reason_caption": "{{reason}} · {{count}} of {{total}}",
-        "single_ips": "Single IPs",
+        "global": "Глобальная область",
+        "global_caption": "{{count}} для одного сервиса",
+        "manual": "Вручную",
+        "manual_caption": "Добавлены администратором",
+        "top_reason": "Главная причина",
+        "top_reason_caption": "{{reason}} · {{count}} из {{total}}",
+        "single_ips": "Отдельные IP",
         "single_ips_caption": "IPv4 {{v4}} · IPv6 {{v6}}",
-        "countries_caption": "Top: {{list}}",
-        "permanent_caption": "Never expire on their own"
+        "countries_caption": "Топ: {{list}}",
+        "permanent_caption": "Сами не истекают"
       },
       "reasons": {
         "head_reason": "Причина",
         "meta": "Активных банов: {{count}}"
       },
       "center": {
-        "active": "active bans",
-        "countries": "countries"
+        "active": "активных банов",
+        "countries": "стран"
       },
       "head": {
-        "bans": "Bans"
+        "bans": "Баны"
       },
       "time_left": {
-        "le_1h": "≤ 1 h",
-        "le_24h": "1 – 24 h",
-        "le_7d": "1 – 7 d",
-        "gt_7d": "> 7 d",
-        "permanent": "Permanent",
-        "soon": "lift within 1 h"
+        "le_1h": "≤ 1 ч",
+        "le_24h": "1 – 24 ч",
+        "le_7d": "1 – 7 дн.",
+        "gt_7d": "> 7 дн.",
+        "permanent": "Постоянный",
+        "soon": "снимутся в течение 1 ч"
       }
     },
     "flash": {
@@ -371,8 +384,8 @@
       "invalid_filtered_ban_source": "Неверный отфильтрованный источник бана.",
       "unban_crowdsec_needs_review": "этот IP заблокирован блокировкой CrowdSec. Разбаньте его из его строки в таблице, где показаны решения CrowdSec, которые будут удалены.",
       "unban_crowdsec_forbidden": "Доступ запрещён. Для снятия блокировки CrowdSec нужны ban_delete и crowdsec_delete для каждого затронутого подключения CrowdSec.",
-      "edit_lease_refused": "{{ip}} is a CrowdSec lease and cannot be edited.",
-      "ban_not_found": "No active ban found for {{ip}}."
+      "edit_lease_refused": "{{ip}} — запись аренды CrowdSec, её нельзя изменить.",
+      "ban_not_found": "Активный бан для {{ip}} не найден."
     },
     "kind": {
       "crowdsec_lease": "Аренда CrowdSec"
@@ -395,8 +408,7 @@
       }
     },
     "page": {
-      "unban_all": "Unban all",
-      "clear_all": "Очистить все",
+      "unban_all": "Разблокировать всех",
       "import": "Импорт"
     },
     "clear_all": {
@@ -420,24 +432,24 @@
       "updated": "Баны обновлены: новых {{added}}, истекших {{removed}}."
     },
     "tab": {
-      "active": "Active bans",
-      "trends": "Trends"
+      "active": "Активные баны",
+      "trends": "Тренды"
     },
     "empty": {
-      "title": "No active bans",
-      "reasons_text": "Each ban is counted under the rule or plugin that triggered it.",
-      "countries_text": "Bans whose IP has a known location are counted by country."
+      "title": "Нет активных банов",
+      "reasons_text": "Каждый бан учитывается по правилу или плагину, который его вызвал.",
+      "countries_text": "Баны, для IP-адреса которых известно местоположение, учитываются по странам."
     },
-    "permanent_warning": "Permanent ban: it never expires and must be removed by hand.",
+    "permanent_warning": "Бессрочный бан: он никогда не истекает и должен быть снят вручную.",
     "edit": {
-      "title": "Edit ban",
-      "lead_prefix": "Ban on",
-      "lead_suffix": "Changes apply on every instance.",
-      "reason_help": "Shown in the Bans table and in reports.",
-      "expiration": "Expiration",
-      "keep_current": "Keep current",
-      "current": "Currently:",
-      "submit": "Save"
+      "title": "Изменить бан",
+      "lead_prefix": "Бан для",
+      "lead_suffix": "Изменения применяются на каждом экземпляре.",
+      "reason_help": "Отображается в таблице банов и в отчётах.",
+      "expiration": "Срок действия",
+      "keep_current": "Оставить текущее",
+      "current": "Сейчас:",
+      "submit": "Сохранить"
     }
   },
   "breadcrumb": {
@@ -588,16 +600,15 @@
     "service_mode_standard": "Вернуть стандартный режим",
     "service_mode_redirect_only": "Объявить «только перенаправление»",
     "confirm_service_mode": "Подтвердить",
-    "signing_in": "Signing in…",
-    "verifying": "Verifying…",
-    "update_password": "Update password",
-    "new_service": "New service",
-    "create": "Create",
-    "create_and_customize": "Create and customize",
-    "undo": "Undo"
+    "signing_in": "Вход…",
+    "verifying": "Проверка…",
+    "update_password": "Обновить пароль",
+    "new_service": "Новый сервис",
+    "create": "Создать",
+    "undo": "Отменить"
   },
   "cache": {
-    "scope_global_tip": "Cached for every service, not tied to a single server.",
+    "scope_global_tip": "Кэшируется для каждого сервиса, не привязано к одному серверу.",
     "kpi_files": "Файлы",
     "kpi_per_service": "По службам",
     "subtitle": "Кэшированные файлы, созданные запланированными задачами (блоки, базы данных GeoIP и т.д.) — просматривайте, скачивайте или удаляйте их для каждого сервиса и плагина.",
@@ -616,32 +627,30 @@
       "no_cache_files_selected": "Файлы кэша не выбраны"
     },
     "card": {
-      "age": "File age",
-      "age_sub": "Time since last refresh"
+      "age": "Возраст файла",
+      "age_sub": "Время с последнего обновления"
     },
     "age": {
-      "lt_1h": "< 1 h",
-      "lt_24h": "1 – 24 h",
-      "lt_7d": "1 – 7 d",
-      "gt_7d": "> 7 d",
-      "fresh": "fresh (< 24 h)"
+      "lt_1h": "< 1 ч",
+      "lt_24h": "1 – 24 ч",
+      "lt_7d": "1 – 7 дн.",
+      "gt_7d": "> 7 дн.",
+      "fresh": "свежие (< 24 ч)"
     }
   },
   "compose": {
     "svc": {
-      "active": "Active",
-      "overridden": "Overridden",
-      "inherit": "Inherit",
-      "active_tip": "{{count}} services run this plugin",
-      "overridden_tip": "{{count}} services saved their own values for this plugin",
-      "inherit_tip": "{{count}} services use every global value for this plugin",
-      "global_only": "Global only",
-      "global_only_tip": "This plugin has settings in Global settings only, so no service can override it."
+      "inherit": "Наследующие",
+      "active_tip": "Сервисов, запускающих этот плагин: {{count}}",
+      "overridden_tip": "Сервисов, сохранивших собственные значения для этого плагина: {{count}}",
+      "inherit_tip": "Сервисов, использующих все глобальные значения этого плагина: {{count}}",
+      "global_only": "Только глобальные",
+      "global_only_tip": "У этого плагина есть настройки только в глобальных настройках, поэтому ни один сервис не может его переопределить."
     },
     "template": {
-      "none": "No template",
-      "tip": "Values set by the {{name}} template",
-      "tip_many": "Values set by {{names}}; {{name}} is applied last"
+      "none": "Без шаблона",
+      "tip": "Значения, заданные шаблоном {{name}}",
+      "tip_many": "Значения, заданные шаблонами {{names}}; {{name}} применяется последним"
     },
     "always_on": "Всегда включено",
     "count": "Активно: {{on}} · доступно: {{total}} · заблокировано: {{locked}}",
@@ -650,7 +659,7 @@
       "all": "Все",
       "changed": "Изменено",
       "on": "Включено",
-      "all_types": "All types"
+      "all_types": "Все типы"
     },
     "locked": "Нет контроля здесь",
     "provenance": {
@@ -667,22 +676,22 @@
     "show_more": "Показать ещё ({{count}})",
     "unavailable": "Список плагинов не удалось загрузить, поэтому эту страницу нельзя безопасно редактировать. Обновите после ответа API.",
     "tile": {
-      "plugins_cap": "With a setting that applies here",
-      "enabled_global": "Enabled globally",
-      "enabled_cap": "Including always-on plugins",
-      "disabled_global": "Disabled globally",
-      "disabled_cap_global": "Can still be on per service",
-      "disabled_cap": "Not running for this service",
-      "services_cap": "Configured on this instance",
-      "overridden": "Overridden",
-      "overridden_cap": "Not at the plugin default"
+      "plugins_cap": "С настройкой, которая действует здесь",
+      "enabled_global": "Включено глобально",
+      "enabled_cap": "Включая всегда включённые плагины",
+      "disabled_global": "Отключено глобально",
+      "disabled_cap_global": "Всё ещё можно включить для отдельного сервиса",
+      "disabled_cap": "Не работает для этого сервиса",
+      "services_cap": "Настроено на этом экземпляре",
+      "overridden": "Переопределено",
+      "overridden_cap": "Не по умолчанию для плагина"
     },
     "col": {
-      "settings": "Settings",
-      "template": "Template",
-      "services": "Services",
-      "value": "Value",
-      "origin": "Origin"
+      "settings": "Настройки",
+      "template": "Шаблон",
+      "services": "Сервисы",
+      "value": "Значение",
+      "origin": "Источник"
     }
   },
   "configs": {
@@ -777,9 +786,9 @@
       "editor_title": "Содержимое конфигурации"
     },
     "empty": {
-      "title": "No custom configs yet",
-      "text": "Custom configs add NGINX or ModSecurity snippets to every service or to one of them.",
-      "import": "Import"
+      "title": "Пользовательских конфигураций пока нет",
+      "text": "Пользовательские конфигурации добавляют фрагменты NGINX или ModSecurity ко всем сервисам или к одному из них.",
+      "import": "Импорт"
     }
   },
   "country": {
@@ -1096,7 +1105,7 @@
         "count": "Количество",
         "subtitle": "Заблокированные запросы с течением времени",
         "time": "Время",
-        "title": "Blocking history"
+        "title": "История блокировок"
       },
       "request_status": {
         "blocked": "Заблокированные запросы",
@@ -1105,19 +1114,19 @@
         "http_404": "404 Не найдено",
         "http_429": "429 Частота запросов ограничена",
         "http_200": "200 OK",
-        "http_301": "301 Moved",
-        "http_302": "302 Redirect",
-        "http_401": "401 Unauthorized",
-        "http_403": "403 Blocked",
-        "class_5xx": "{{code}} Server Error",
-        "class_4xx": "{{code}} Client Error",
-        "class_3xx": "{{code}} Redirect",
-        "class_2xx": "{{code}} Success",
+        "http_301": "301 Перемещён",
+        "http_302": "302 Перенаправление",
+        "http_401": "401 Не авторизован",
+        "http_403": "403 Заблокировано",
+        "class_5xx": "{{code}} Ошибка сервера",
+        "class_4xx": "{{code}} Ошибка клиента",
+        "class_3xx": "{{code}} Перенаправление",
+        "class_2xx": "{{code}} Успех",
         "class_other": "HTTP {{code}}"
       },
       "timeseries": {
         "series": "Заблокировано",
-        "title": "Blocked requests (selected range)"
+        "title": "Заблокированные запросы (выбранный период)"
       },
       "tooltip": {
         "blocked_one": "Заблокировано: {{count}}",
@@ -1155,8 +1164,8 @@
       "services_licensed": "Лицензировано сервисов: {{count}}",
       "trend_vs_prev": "по сравнению с предыдущим",
       "vs_prev": "по сравнению с предыдущим",
-      "open_source_edition": "Open-source edition",
-      "see_pro_plans": "See PRO plans"
+      "open_source_edition": "Версия с открытым исходным кодом",
+      "see_pro_plans": "Тарифы PRO"
     },
     "tile": {
       "bans_active": "Активные блокировки",
@@ -1420,7 +1429,7 @@
     "report_identifier_missing": "Отсутствует идентификатор отчёта",
     "security_key_verification_failed": "Не удалось проверить ключ безопасности. Повторите попытку.",
     "webauthn_request_failed": "Запрос ключа безопасности завершился ошибкой. Повторите попытку.",
-    "config_task_lost": "Your last change was not saved: the task applying it was interrupted. Check the page and try again."
+    "config_task_lost": "Последнее изменение не сохранено: применявшая его задача была прервана. Проверьте страницу и повторите попытку."
   },
   "flash": {
     "check_jobs_for_details": "Подробности см. на странице «Задачи».",
@@ -1497,7 +1506,7 @@
       "dns_credential_items": "Элементы учетных данных DNS Let's Encrypt",
       "dns_propagation": "Задержка распространения DNS",
       "dns_provider": "DNS-провайдер",
-      "email": "Email",
+      "email": "Эл. почта",
       "email_for_lets_encrypt": "Email для Let's Encrypt",
       "end_date": "Дата окончания",
       "hostname": "Имя хоста",
@@ -1570,7 +1579,7 @@
       "password_uppercase": "Пароль должен содержать не менее 1 заглавной буквы."
     },
     "aria": {
-      "show_password": "Show password"
+      "show_password": "Показать пароль"
     }
   },
   "input_list": {
@@ -1624,20 +1633,20 @@
     },
     "fleet": {
       "last_seen": {
-        "title": "Last seen",
-        "subtitle": "Time since each instance last reported",
-        "within": "of {{total}} within 30 s"
+        "title": "Последняя активность",
+        "subtitle": "Время с последнего отчёта каждого экземпляра",
+        "within": "из {{total}} за 30 с"
       },
       "seen": {
-        "lt30": "< 30 s",
-        "lt5m": "30 s – 5 min",
-        "lt1h": "5 min – 1 h",
-        "gt1h": "> 1 h",
-        "never": "Never"
+        "lt30": "< 30 с",
+        "lt5m": "30 с – 5 мин",
+        "lt1h": "5 мин – 1 ч",
+        "gt1h": "> 1 ч",
+        "never": "Никогда"
       },
       "types": {
-        "title": "Integration types",
-        "subtitle": "How each instance is deployed"
+        "title": "Типы интеграции",
+        "subtitle": "Как развёрнут каждый экземпляр"
       }
     }
   },
@@ -1664,10 +1673,10 @@
       "failed_last_run": "Последний запуск завершился неудачно",
       "reload_required": "Требуется перезагрузка",
       "total": "Общее количество задач",
-      "total_caption": "Across {{count}} plugins",
-      "success": "Successful runs",
-      "success_caption": "{{pct}}% of {{runs}} recorded runs",
-      "failed_caption": "See the run history"
+      "total_caption": "По плагинам: {{count}}",
+      "success": "Успешные запуски",
+      "success_caption": "{{pct}}% из {{runs}} записанных запусков",
+      "failed_caption": "Открыть историю запусков"
     },
     "flash": {
       "job_plugins_will_run_background_by": "Плагины задачи будут выполнены планировщиком в фоновом режиме.",
@@ -1680,16 +1689,16 @@
     "card": {
       "title": "Запланированные задачи",
       "sub": "Запускаются планировщиком с заданным для каждой задачи интервалом или по запросу",
-      "runs": "Runs",
-      "runs_sub": "By outcome · recorded runs",
-      "runs_center": "success",
-      "failures": "Failures",
-      "failures_sub": "Failed runs per day · last 7 days",
-      "failures_details": "Failed runs"
+      "runs": "Запуски",
+      "runs_sub": "По результату · записанные запуски",
+      "runs_center": "успешно",
+      "failures": "Сбои",
+      "failures_sub": "Неудачные запуски по дням · последние 7 дней",
+      "failures_details": "Неудачные запуски"
     },
     "run_confirm": {
-      "title": "Run now",
-      "text": "The scheduler runs these jobs in the background:"
+      "title": "Запустить сейчас",
+      "text": "Планировщик выполняет эти задачи в фоновом режиме:"
     }
   },
   "legend": {
@@ -1781,11 +1790,11 @@
       "save_template": "Сохранение настроек шаблона для сервиса {{service}}"
     },
     "totp": {
-      "security_key_verified": "Security key verified. Redirecting...",
-      "verified": "Code verified. Redirecting..."
+      "security_key_verified": "Ключ безопасности подтверждён. Перенаправление...",
+      "verified": "Код подтверждён. Перенаправление..."
     },
     "login": {
-      "signed_in": "Signed in. Redirecting..."
+      "signed_in": "Вход выполнен. Перенаправление..."
     }
   },
   "login": {
@@ -1802,14 +1811,14 @@
       "throttle_unavailable": "Вход временно недоступен, повторите попытку чуть позже."
     },
     "success": {
-      "passkey": "Signed in with a passkey"
+      "passkey": "Вход выполнен с помощью ключа доступа"
     }
   },
   "logs": {
-    "order_oldest": "Oldest first",
-    "order_newest": "Newest first",
-    "order_tip_newest": "Oldest first: new lines arrive at the bottom. Click for newest first.",
-    "order_tip_oldest": "Newest first: new lines arrive at the top. Click for oldest first.",
+    "order_oldest": "Сначала старые",
+    "order_newest": "Сначала новые",
+    "order_tip_newest": "Сначала старые: новые строки появляются внизу. Нажмите, чтобы показывать сначала новые.",
+    "order_tip_oldest": "Сначала новые: новые строки появляются вверху. Нажмите, чтобы показывать сначала старые.",
     "all_sources": "Все источники (в реальном времени)",
     "annotation_error": "Ошибка",
     "annotation_warning": "Предупреждение",
@@ -1847,9 +1856,9 @@
     "flash": {
       "no_such_file": "Такого файла не существует",
       "invalid_file_path": "Неверный путь к файлу",
-      "admin_only": "The logs are restricted to administrators"
+      "admin_only": "Журналы доступны только администраторам"
     },
-    "live_trimmed_notice": "{{count}} older lines dropped; showing the latest {{limit}} lines. Select a file to view or download older logs."
+    "live_trimmed_notice": "Удалено старых строк: {{count}}; показаны последние строки (лимит: {{limit}}). Выберите файл, чтобы просмотреть или скачать более старые журналы."
   },
   "modal": {
     "body": {
@@ -1981,7 +1990,7 @@
     }
   },
   "navigation": {
-    "plugin_usage": "Plugins usage",
+    "plugin_usage": "Использование плагинов",
     "about": "О программе",
     "bans": "Баны",
     "cache": "Кэш",
@@ -2109,30 +2118,30 @@
         "no_content_title": "Пока нечего показывать",
         "global_settings": "Глобальные настройки",
         "deactivated_heading": "Этот плагин нигде не используется",
-        "top_ips": "Addresses appear here once requests from them are blocked.",
-        "top_countries": "Countries appear here once requests from them are blocked.",
-        "top_urls": "Paths appear here once requests to them are blocked."
+        "top_ips": "Адреса появятся здесь, когда запросы с них будут заблокированы.",
+        "top_countries": "Страны появятся здесь, когда запросы из них будут заблокированы.",
+        "top_urls": "Пути появятся здесь, когда запросы к ним будут заблокированы."
       },
       "column": {
-        "code": "Code",
-        "count": "Count",
+        "code": "Код",
+        "count": "Количество",
         "ip": "IP",
         "url": "URL",
         "uri": "URI",
         "id": "ID",
-        "date": "Date",
-        "country": "Country",
-        "server_name": "Server name",
-        "method": "Method",
-        "status": "Status",
-        "security_mode": "Security mode",
-        "ban_scope": "Ban scope",
-        "ban_time": "Ban time",
-        "threshold": "Threshold",
-        "count_time": "Count time",
-        "username": "Username",
-        "success": "Success",
-        "reason": "Reason",
+        "date": "Дата",
+        "country": "Страна",
+        "server_name": "Имя сервера",
+        "method": "Метод",
+        "status": "Статус",
+        "security_mode": "Режим безопасности",
+        "ban_scope": "Область бана",
+        "ban_time": "Срок бана",
+        "threshold": "Порог",
+        "count_time": "Окно подсчёта",
+        "username": "Имя пользователя",
+        "success": "Успех",
+        "reason": "Причина",
         "port": "Port"
       }
     },
@@ -2146,12 +2155,12 @@
   },
   "plugins": {
     "upload": {
-      "menu": "Upload",
-      "menu_label": "Upload plugins",
-      "from_file": "From a file",
-      "from_url": "From a URL",
-      "url_unavailable": "Not available yet: installing from a URL needs a server-side download with safety checks.",
-      "browse_marketplace": "Browse marketplace"
+      "menu": "Загрузить",
+      "menu_label": "Загрузить плагины",
+      "from_file": "Из файла",
+      "from_url": "По URL",
+      "url_unavailable": "Пока недоступно: для установки по URL нужна загрузка на стороне сервера с проверками безопасности.",
+      "browse_marketplace": "Открыть маркетплейс"
     },
     "flash": {
       "invalid_archive": "Файл не является допустимым архивом плагина (.zip, .tar.gz или .tar.xz).",
@@ -2263,7 +2272,7 @@
       "core": "Основной плагин",
       "pro": "Плагин PRO",
       "community": "Плагин сообщества",
-      "external": "External plugin"
+      "external": "Внешний плагин"
     },
     "card": {
       "configure": "Настроить {{name}}",
@@ -2341,27 +2350,27 @@
   },
   "profile": {
     "pref": {
-      "theme": "Theme",
-      "theme_help": "Light, dark, or as the system is set.",
-      "editor": "Code editors and logs",
-      "editor_help": "Custom configs, raw configuration, other editors and log viewers. Auto follows the theme.",
-      "auto": "Auto",
-      "language": "Language",
-      "language_help": "Language of the interface.",
-      "countries": "Countries",
-      "countries_help": "How a country shows in tables, maps and lists, for example:",
-      "countries_code": "Code",
-      "countries_flag": "Flag",
-      "saved": "Preference saved.",
-      "not_saved": "This could not be saved."
+      "theme": "Тема",
+      "theme_help": "Светлая, тёмная или как задано в системе.",
+      "editor": "Редакторы кода и журналы",
+      "editor_help": "Пользовательские конфигурации, исходная конфигурация, другие редакторы и просмотр журналов. «Авто» следует теме.",
+      "auto": "Авто",
+      "language": "Язык",
+      "language_help": "Язык интерфейса.",
+      "countries": "Страны",
+      "countries_help": "Как страна отображается в таблицах, на картах и в списках, например:",
+      "countries_code": "Код",
+      "countries_flag": "Флаг",
+      "saved": "Настройка сохранена.",
+      "not_saved": "Не удалось сохранить."
     },
     "danger": {
-      "delete": "Delete account",
-      "owner_reason": "The owner account cannot be deleted: it carries the super-admin role. Transfer ownership first.",
-      "unavailable_reason": "Deleting your own account is not available yet. Ask an owner to remove it."
+      "delete": "Удалить аккаунт",
+      "owner_reason": "Аккаунт владельца удалить нельзя: у него роль суперадминистратора. Сначала передайте владение.",
+      "unavailable_reason": "Удаление собственного аккаунта пока недоступно. Попросите владельца удалить его."
     },
     "recovery": {
-      "hidden_code": "Recovery code, hidden"
+      "hidden_code": "Код восстановления, скрыт"
     },
     "2fa": {
       "disable_title": "Отключить 2FA",
@@ -2377,8 +2386,8 @@
     "card": {
       "coming_soon": "Скоро",
       "title": {
-        "preferences": "Preferences",
-        "danger_zone": "Danger zone",
+        "preferences": "Предпочтения",
+        "danger_zone": "Опасная зона",
         "2fa": "Двухфакторная аутентификация (2FA)",
         "change_password": "Изменить пароль",
         "change_theme": "Изменить тему",
@@ -2394,11 +2403,11 @@
     },
     "modal": {
       "body": {
-        "revoke_session_confirm": "This device is signed out right away and unsaved changes on it are lost. Enter your password to confirm.",
+        "revoke_session_confirm": "Это устройство будет сразу отключено, а несохранённые изменения на нём будут потеряны. Введите пароль для подтверждения.",
         "wipe_sessions_confirm": "Это немедленно завершит работу всех остальных активных сессий в вашей учетной записи. Введите свой пароль для подтверждения."
       },
       "title": {
-        "revoke_session": "Revoke session?",
+        "revoke_session": "Отозвать сеанс?",
         "wipe_sessions": "Завершить остальные активные сессии?"
       }
     },
@@ -2411,9 +2420,9 @@
       "unsupported": "Этот браузер не поддерживает ключи доступа."
     },
     "session": {
-      "actions": "Actions",
-      "revoke": "Revoke",
-      "revoke_button": "Revoke session",
+      "actions": "Действия",
+      "revoke": "Отозвать",
+      "revoke_button": "Отозвать сеанс",
       "browser": "Браузер",
       "creation_date": "Дата создания",
       "current_session": "Текущая сессия",
@@ -2431,13 +2440,13 @@
       "profile": "Профиль",
       "security": "Безопасность",
       "sessions": "Сессии",
-      "section": "Section"
+      "section": "Раздел"
     },
     "flash": {
-      "missing_parameters_profile_revoke_session": "Missing parameters on /profile/revoke-session.",
-      "session_not_found": "That session does not exist or is the one you are using.",
-      "couldn_t_revoke_session": "Couldn't revoke the session: {{err}}",
-      "session_has_successfully_revoked": "The session has been successfully revoked.",
+      "missing_parameters_profile_revoke_session": "Отсутствуют параметры в /profile/revoke-session.",
+      "session_not_found": "Этот сеанс не существует или это тот, которым вы пользуетесь.",
+      "couldn_t_revoke_session": "Не удалось отозвать сеанс: {{err}}",
+      "session_has_successfully_revoked": "Сеанс успешно отозван.",
       "passkey_has_successfully_deleted": "Ключ доступа успешно удалён.",
       "couldn_t_delete_passkey": "Не удалось удалить ключ доступа: {{message}}",
       "current_password_incorrect": "Текущий пароль неверен.",
@@ -2479,39 +2488,39 @@
       "missing_current_password_parameter_profile_totp_3": "Отсутствует параметр current password в /profile/totp-enable.",
       "missing_current_password_parameter_profile_totp_2": "Отсутствует параметр current password в /profile/totp-disable.",
       "missing_current_password_parameter_profile_totp": "Отсутствует параметр current password в /profile/totp-refresh.",
-      "email_updated": "Your email address has been saved."
+      "email_updated": "Ваш адрес электронной почты сохранён."
     },
     "title": "Ваш профиль",
     "password": {
-      "strength_line_too_short": "Strength: Too short",
-      "strength_line_weak": "Strength: Weak",
-      "strength_line_fair": "Strength: Fair",
-      "strength_line_good": "Strength: Good",
-      "strength_line_strong": "Strength: Strong"
+      "strength_line_too_short": "Надёжность: слишком короткий",
+      "strength_line_weak": "Надёжность: низкая",
+      "strength_line_fair": "Надёжность: средняя",
+      "strength_line_good": "Надёжность: хорошая",
+      "strength_line_strong": "Надёжность: высокая"
     }
   },
   "range_picker": {
-    "1h": "1 h",
-    "24h": "24 h",
-    "30d": "30 d",
-    "7d": "7 d",
+    "1h": "1 ч",
+    "24h": "24 ч",
+    "30d": "30 дн.",
+    "7d": "7 дн.",
     "aria_label": "Диапазон времени",
     "custom": "Пользовательский"
   },
   "certificates": {
-    "plugin_label": "Plugin",
+    "plugin_label": "Плагин",
     "source_help": {
-      "letsencrypt": "Issued and renewed automatically through ACME.",
-      "customcert": "Uploaded by you and renewed by hand.",
-      "selfsigned": "Generated by BunkerWeb. Browsers do not trust it."
+      "letsencrypt": "Выпускается и продлевается автоматически через ACME.",
+      "customcert": "Загружен вами и продлевается вручную.",
+      "selfsigned": "Создан BunkerWeb. Браузеры ему не доверяют."
     },
     "action": {
-      "more": "More actions for {{name}}",
-      "renew": "Renew certificate",
-      "assign": "Assign to a service",
-      "download": "Download public chain"
+      "more": "Другие действия для {{name}}",
+      "renew": "Продлить сертификат",
+      "assign": "Назначить сервису",
+      "download": "Скачать публичную цепочку"
     },
-    "acme_pro_note": "Scheduling ACME issuance from the inventory is available with BunkerWeb PRO. This form is a preview and cannot be submitted.",
+    "acme_pro_note": "Планирование выпуска ACME из списка доступно в BunkerWeb PRO. Эта форма — предварительный просмотр, её нельзя отправить.",
     "acme_help": "Выбрать сервисы, для которых существующие настройки уже позволяют и настраивают Let's Encrypt. Это действие только планирует эту конфигурацию; детали сертификата и учетные данные для проверки не вводятся здесь.",
     "active": "Активные сертификаты",
     "algorithm": "Алгоритм",
@@ -2654,19 +2663,19 @@
       "confirm_delete": "Сертификатов к удалению: {{count}}. Это действие нельзя отменить. Продолжить?",
       "skipped": "Выбранных сертификатов, не поддерживающих это действие, пропущено: {{skipped}}."
     },
-    "new_certificate": "New certificate",
+    "new_certificate": "Новый сертификат",
     "horizon": {
-      "title": "Expiry horizon",
-      "subtitle": "Certificates by time left",
-      "due": "Expired or due within 30 days",
-      "d14": "≤ 14 days",
-      "d30": "15 – 30 days",
-      "d60": "31 – 60 days",
-      "later": "> 60 days"
+      "title": "Горизонт истечения",
+      "subtitle": "Сертификаты по оставшемуся сроку действия",
+      "due": "Истекли или истекают в течение 30 дней",
+      "d14": "≤ 14 дней",
+      "d30": "15 – 30 дней",
+      "d60": "31 – 60 дней",
+      "later": "> 60 дней"
     },
     "key_types": {
-      "title": "Key types",
-      "subtitle": "Algorithm and size"
+      "title": "Типы ключей",
+      "subtitle": "Алгоритм и размер"
     }
   },
   "crowdsec": {
@@ -2900,8 +2909,8 @@
         "help": "Адреса DNS-резолверов для использования."
       },
       "DNS_FAILURE_CACHE_TIME": {
-        "label": "DNS failure cache time",
-        "help": "Time in seconds (1 to 3600) during which a failed DNS lookup (timeout, SERVFAIL, REFUSED) is remembered before it is sent again. A remembered failure is never treated as a missing record."
+        "label": "Время кэширования ошибок DNS",
+        "help": "Время в секундах (от 1 до 3600), в течение которого неудачный DNS-запрос (тайм-аут, SERVFAIL, REFUSED) хранится в памяти, прежде чем будет отправлен снова. Сохранённая ошибка никогда не считается отсутствием записи."
       },
       "CLIENT_BODY_TIMEOUT": {
         "label": "Таймаут тела запроса клиента",
@@ -3168,9 +3177,9 @@
       "two_factor_no_recovery_codes": "Двухфакторная аутентификация включена, но коды восстановления недоступны, обновите их:",
       "failover_configuration_error": "Последние изменения не удалось применить, так как они создают ошибку конфигурации NGINX. Проверьте журналы BunkerWeb для получения дополнительной информации. Конфигурация вернулась к последней рабочей версии.",
       "failover_message": "Сообщение об отказе:",
-      "failover_reload_unconfirmed": "NGINX did not confirm the last reload in time. The instance may be under heavy load: BunkerWeb checks again automatically. If this message stays, check BunkerWeb's logs for more information.",
-      "failover_reload_deferred": "NGINX could not start the last reload on an instance, so the last changes are not applied yet. BunkerWeb tries again automatically; the reason is below.",
-      "change_still_applying": "The change is saved and BunkerWeb is still applying it. If it fails, the error shows on the next page you open."
+      "failover_reload_unconfirmed": "NGINX не подтвердил последнюю перезагрузку вовремя. Экземпляр может быть сильно загружен: BunkerWeb проверит ещё раз автоматически. Если сообщение не исчезает, посмотрите журналы BunkerWeb для получения подробностей.",
+      "failover_reload_deferred": "NGINX не смог начать последнюю перезагрузку на одном из экземпляров, поэтому последние изменения ещё не применены. BunkerWeb автоматически повторяет попытку; причина указана ниже.",
+      "change_still_applying": "Изменение сохранено, BunkerWeb всё ещё применяет его. Если применить не удастся, ошибка появится на следующей открытой странице."
     }
   },
   "letsencrypt": {
@@ -3206,14 +3215,14 @@
     "card": {
       "attack_families": {
         "title": "Семейства атак",
-        "sub": "Share of top rule fires"
+        "sub": "Доля главных сработавших правил"
       },
       "recent": {
         "title": "Последние инциденты"
       },
       "top_asn": {
         "title": "Топ ASNs",
-        "sub": "Share of blocked requests"
+        "sub": "Доля заблокированных запросов"
       },
       "top_offenders": {
         "title": "Топ злоумышленников"
@@ -3222,17 +3231,17 @@
         "title": "Топ срабатывающих правил ModSecurity"
       },
       "rules_share": {
-        "title": "Rules share",
-        "sub": "Share of ModSecurity rule fires"
+        "title": "Доля правил",
+        "sub": "Доля срабатываний правил ModSecurity"
       }
     },
     "chart": {
       "timeseries": {
         "series": "Заблокировано",
-        "title": "Incidents over time"
+        "title": "Инциденты во времени"
       },
       "incidents": {
-        "sub": "Blocked requests per hour"
+        "sub": "Заблокированные запросы в час"
       }
     },
     "security_incident": "Инцидент безопасности",
@@ -3252,10 +3261,10 @@
       "ip": "IP",
       "rule": "Правило",
       "top_rule": "Топ правила",
-      "top_reason": "Top reason",
-      "last_seen": "Last seen",
-      "category": "Category",
-      "family": "Family"
+      "top_reason": "Главная причина",
+      "last_seen": "Последняя активность",
+      "category": "Категория",
+      "family": "Семейство"
     },
     "tile": {
       "asns": "Топ ASNs",
@@ -3293,25 +3302,25 @@
     "bad_behavior_stored_events": "Сохранённые события",
     "bad_behavior_evidence_missing": "Доказательства для бана больше недоступны.",
     "empty": {
-      "chart": "Nothing blocked in this period",
-      "incidents": "No incident in this period",
-      "asns": "No offender ASN in this period",
-      "rules": "No rule fired in this period",
-      "families": "No known attack family in this period"
+      "chart": "За этот период ничего не заблокировано",
+      "incidents": "Нет инцидентов за этот период",
+      "asns": "Нет ASN нарушителей за этот период",
+      "rules": "За этот период не сработало ни одного правила",
+      "families": "Нет известных семейств атак за этот период"
     },
     "family": {
-      "xss": "Cross-site scripting (XSS)",
-      "lfi": "Path traversal / LFI",
-      "rfi": "Remote file inclusion",
-      "php": "PHP injection",
-      "generic": "Generic application attack",
-      "java": "Java attack",
-      "session": "Session fixation",
-      "scanner": "Scanner detection",
-      "protocol": "HTTP protocol violation",
-      "method": "Method enforcement",
-      "leakage": "Data leakage",
-      "anomaly": "Anomaly score"
+      "xss": "Межсайтовый скриптинг (XSS)",
+      "lfi": "Обход пути / LFI",
+      "rfi": "Удалённое включение файлов",
+      "php": "Внедрение PHP",
+      "generic": "Общая атака на приложение",
+      "java": "Атака на Java",
+      "session": "Фиксация сессии",
+      "scanner": "Обнаружение сканеров",
+      "protocol": "Нарушение протокола HTTP",
+      "method": "Контроль методов",
+      "leakage": "Утечка данных",
+      "anomaly": "Оценка аномальности"
     }
   },
   "scope": {
@@ -3387,11 +3396,13 @@
   },
   "services": {
     "link": {
-      "open_upstream": "Open upstream · {{name}}",
-      "open_certificate": "Open certificate · {{name}}"
+      "open_upstream": "Открыть апстрим · {{name}}",
+      "open_certificate": "Открыть сертификат · {{name}}"
     },
     "draft": "Черновики сервисов",
     "flash": {
+      "original_name_missing": "Сервис не сохранён, так как не указано его исходное имя.",
+      "service_prefix_conflict": "Идентификаторы сервисов {{name}} и {{other}} имеют общий префикс параметров",
       "resource_attach_failed": "Не удалось прикрепить: {{error}}",
       "resource_attach_refused": "Невозможно прикрепить: {{error}}",
       "resource_attached": "Ресурс прикреплён к {{service}}.",
@@ -3464,197 +3475,196 @@
       "configuration_created_with_refusals": "Конфигурация сервиса {{service}} создана, но {{refused_count}} значений было отклонено.",
       "configuration_saved_with_refusals": "Конфигурация сервиса {{service}} сохранена, но {{refused_count}} значений было отклонено.",
       "default_server_type_refused": "SERVER_TYPE нельзя задать для зарезервированного сервиса {{default_server_id}}: у него нет собственного серверного блока для переключения. Его HTTP-часть — это сам блок сервера по умолчанию, а его stream-часть — настройка DEFAULT_SERVER_STREAM_PORTS.",
-      "raw_repeated_settings": "Nothing was saved: these settings are set more than once with different values: {{settings}}. Keep one line for each.",
-      "export_redacted_cannot_be_imported": "The export contains redacted settings and cannot be imported."
+      "raw_repeated_settings": "Ничего не сохранено: эти настройки заданы несколько раз с разными значениями: {{settings}}. Оставьте по одной строке для каждой.",
+      "export_redacted_cannot_be_imported": "Экспорт содержит скрытые настройки и не может быть импортирован."
     },
     "online": "В сети",
     "subtitle": "Управление многосайтовыми сервисами, защищенными BunkerWeb: создавать, редактировать, переводить в черновик или удалять их.",
     "total": "Все сервисы",
     "with_configs": "С пользовательскими настройками",
     "new": {
-      "title": "New service",
-      "lead": "Name the service and pick the template it starts from.",
-      "name_hint": "One or more domains, separated by spaces. The first one names the service.",
-      "core_templates": "BunkerWeb templates",
-      "installed_templates": "Installed templates",
+      "title": "Новый сервис",
+      "lead": "Назовите сервис и выберите шаблон, с которого он начнёт.",
+      "name_hint": "Один или несколько доменов через пробел. Первый задаёт имя сервиса.",
+      "core_templates": "Шаблоны BunkerWeb",
+      "installed_templates": "Установленные шаблоны",
       "template_desc": {
-        "none": "Default values and global settings only.",
-        "low": "Basic security level that provides essential settings for web application protection.",
-        "medium": "Balanced security level that offers a mix of security features and performance optimizations.",
-        "high": "Advanced security level with focus on robust security measures and comprehensive protection.",
-        "api": "Basic settings when using BunkerWeb's API."
+        "none": "Только значения по умолчанию и глобальные настройки.",
+        "low": "Базовый уровень безопасности с основными настройками для защиты веб-приложения.",
+        "medium": "Сбалансированный уровень безопасности: сочетание защитных функций и оптимизаций производительности.",
+        "high": "Расширенный уровень безопасности с упором на надёжные меры защиты и всестороннюю защиту.",
+        "api": "Базовые настройки при работе через API BunkerWeb."
       },
-      "customize": "Customize the template now",
-      "customize_desc": "Opens the service configuration right after creation, to adjust its settings before it goes online.",
-      "draft_note": "The service is created as a draft: it receives no traffic until you put it online.",
-      "error_empty": "Enter the domain the service answers to.",
-      "error_invalid": "{{name}} is not a valid server name, for example app.example.com.",
-      "error_taken": "{{name}} is already a service. Pick another name."
+      "customize_desc": "Открывает конфигурацию сервиса сразу после создания, чтобы изменить его настройки до вывода в онлайн.",
+      "draft_note": "Сервис создаётся как черновик: он не получает трафик, пока вы не выведете его в онлайн.",
+      "error_empty": "Введите домен, на который отвечает сервис.",
+      "error_invalid": "{{name}} — недопустимое имя сервера, например app.example.com.",
+      "error_taken": "{{name}} уже существует как сервис. Выберите другое имя."
     },
     "wizard": {
-      "lead": "Create a service in four steps. It starts as a draft: it receives no traffic until you put it online.",
-      "steps_label": "New service steps",
-      "step_needs_attention": "needs attention",
-      "step_of": "Step {{current}} of {{total}}: {{name}}",
-      "list_unavailable": "This list could not be loaded. Create the service now and attach it from its page.",
+      "lead": "Создайте сервис за четыре шага. Он начинает как черновик и не получает трафик, пока вы не переведёте его в онлайн.",
+      "steps_label": "Шаги создания сервиса",
+      "step_needs_attention": "требует внимания",
+      "step_of": "Шаг {{current}} из {{total}}: {{name}}",
+      "list_unavailable": "Не удалось загрузить этот список. Создайте сервис сейчас и подключите его на странице сервиса.",
       "step": {
-        "service": "Service",
-        "templates": "Templates",
-        "certificate": "Certificate",
-        "review": "Review"
+        "service": "Сервис",
+        "templates": "Шаблоны",
+        "certificate": "Сертификат",
+        "review": "Проверка"
       },
       "sub": {
-        "service": "Name and destination",
-        "templates": "No template",
-        "certificate": "Certificate",
-        "review": "Check and create",
-        "layer_one": "{{count}} layer",
-        "layer_other": "{{count}} layers"
+        "service": "Имя и назначение",
+        "templates": "Без шаблона",
+        "certificate": "Сертификат",
+        "review": "Проверить и создать",
+        "layer_one": "{{count}} слой",
+        "layer_other": "Слоёв: {{count}}"
       },
       "service": {
-        "lead": "The domains the service answers to, then where its requests go."
+        "lead": "Домены, на которые отвечает сервис, и куда направляются его запросы."
       },
       "upstream": {
-        "legend": "Upstream",
-        "help": "Requests are proxied to it, on /. Pick one that already exists, or none.",
-        "manage": "Manage upstreams",
-        "search": "Search upstreams",
-        "none": "No upstream",
-        "unused": "Not attached",
-        "servers_one": "{{count}} server",
-        "servers_other": "{{count}} servers",
-        "services_one": "{{count}} service",
-        "services_other": "{{count}} services"
+        "legend": "Апстрим",
+        "help": "Запросы проксируются на него по пути /. Выберите существующий или не выбирайте ничего.",
+        "manage": "Управление апстримами",
+        "search": "Поиск апстримов",
+        "none": "Без апстрима",
+        "unused": "Не подключён",
+        "servers_one": "{{count}} сервер",
+        "servers_other": "Серверов: {{count}}",
+        "services_one": "{{count}} сервис",
+        "services_other": "Сервисов: {{count}}"
       },
       "redirect": {
-        "legend": "Redirects",
-        "help": "Each redirect sends a path to another URL. With an upstream, the other paths still reach it.",
-        "manage": "Manage redirects",
-        "search": "Search redirects",
-        "empty": "No redirect exists yet."
+        "legend": "Перенаправления",
+        "help": "Каждое перенаправление отправляет путь на другой URL. При наличии апстрима остальные пути по-прежнему идут на него.",
+        "manage": "Управление перенаправлениями",
+        "search": "Поиск перенаправлений",
+        "empty": "Перенаправлений пока нет."
       },
       "templates": {
-        "lead": "Templates are layers of settings. They apply in list order: a later layer overrides an earlier one, and the service's own values win over every layer. Nothing is applied that is not in this list.",
-        "layers_label": "Template layers, in the order they apply",
-        "base": "Plugin defaults and global settings, first",
-        "own": "The service's own values, last: they win over every layer",
-        "empty": "No template: the service starts from the global settings.",
-        "add": "Add a layer",
-        "add_one": "Add",
-        "add_named": "Add {{name}}",
-        "suggest": "Not sure where to start?",
-        "use_one": "Use {{name}}",
-        "search": "Search templates",
-        "available_label": "Templates you can add",
-        "none_available": "Every template is already a layer.",
-        "settings_one": "{{count}} setting",
-        "settings_other": "{{count}} settings",
-        "steps_one": "{{count}} step",
-        "steps_other": "{{count}} steps",
-        "up": "Move {{name}} up (applied earlier)",
-        "down": "Move {{name}} down (applied later)",
-        "remove": "Remove {{name}}",
-        "wins": "Applied last",
-        "wins_title": "Applied last: it wins where layers set the same setting.",
-        "added": "{{name}} added as layer {{position}}",
-        "removed": "{{name}} removed",
-        "moved": "{{name}} moved to position {{position}}"
+        "lead": "Шаблоны — это слои настроек. Они применяются в порядке списка: более поздний слой переопределяет более ранний, а собственные значения сервиса имеют приоритет над любым слоем. Ничего, чего нет в этом списке, не применяется.",
+        "layers_label": "Слои шаблонов в порядке применения",
+        "base": "Сначала значения плагинов по умолчанию и глобальные настройки",
+        "own": "В конце собственные значения сервиса: они приоритетнее любого слоя",
+        "empty": "Без шаблона: сервис начинает с глобальных настроек.",
+        "add": "Добавить слой",
+        "add_one": "Добавить",
+        "add_named": "Добавить {{name}}",
+        "suggest": "Не знаете, с чего начать?",
+        "use_one": "Использовать {{name}}",
+        "search": "Поиск шаблонов",
+        "available_label": "Шаблоны, которые можно добавить",
+        "none_available": "Каждый шаблон уже является слоем.",
+        "settings_one": "{{count}} настройка",
+        "settings_other": "Настроек: {{count}}",
+        "steps_one": "{{count}} шаг",
+        "steps_other": "Шагов: {{count}}",
+        "up": "Переместить {{name}} вверх (применяется раньше)",
+        "down": "Переместить {{name}} вниз (применяется позже)",
+        "remove": "Удалить {{name}}",
+        "wins": "Применяется последним",
+        "wins_title": "Применяется последним: имеет приоритет там, где слои задают одну и ту же настройку.",
+        "added": "{{name}} добавлен как слой {{position}}",
+        "removed": "{{name}} удалён",
+        "moved": "{{name}} перемещён на позицию {{position}}"
       },
       "cert": {
-        "lead": "Choose the certificate this service serves. Attaching one shares it, nothing is copied. Change or detach it later in the Attachments tab of the service.",
-        "choice": "Certificate choice",
-        "existing": "Existing",
-        "auto": "Automatic",
-        "custom": "Upload",
-        "none": "None",
-        "existing_desc": "Attach a certificate that is already in Certificates, a wildcard for example. It stays shared with the services already using it.",
-        "auto_desc": "A certificate for the server names, issued and renewed automatically by the Let's Encrypt plugin.",
-        "custom_desc": "Paste or choose your PEM certificate and its private key. It is saved in Certificates and attached to this service.",
-        "none_desc": "The service answers over HTTP only until you attach a certificate.",
-        "pick": "Certificate",
-        "pick_placeholder": "Choose a certificate…",
-        "none_exist": "No certificate exists yet. Upload one, or choose the automatic certificate.",
-        "expires": "expires {{date}}",
+        "lead": "Выберите сертификат, который использует этот сервис. Подключение делает его общим, ничего не копируется. Изменить или отключить его можно позже на вкладке «Подключения» сервиса.",
+        "choice": "Выбор сертификата",
+        "existing": "Существующий",
+        "auto": "Автоматический",
+        "custom": "Загрузить",
+        "none": "Нет",
+        "existing_desc": "Подключите сертификат, который уже есть в разделе «Сертификаты», например wildcard. Он остаётся общим с сервисами, которые его уже используют.",
+        "auto_desc": "Сертификат для имён сервера, выпускаемый и автоматически продлеваемый плагином Let's Encrypt.",
+        "custom_desc": "Вставьте или выберите свой PEM-сертификат и его закрытый ключ. Он сохраняется в разделе «Сертификаты» и подключается к этому сервису.",
+        "none_desc": "Сервис отвечает только по HTTP, пока вы не подключите сертификат.",
+        "pick": "Сертификат",
+        "pick_placeholder": "Выберите сертификат…",
+        "none_exist": "Сертификатов пока нет. Загрузите его или выберите автоматический сертификат.",
+        "expires": "истекает {{date}}",
         "status": {
-          "valid": "Valid",
-          "expiring_soon": "Expiring soon",
-          "expired": "Expired",
-          "revoked": "Revoked",
-          "not_yet_valid": "Not yet valid"
+          "valid": "Действителен",
+          "expiring_soon": "Скоро истекает",
+          "expired": "Истёк",
+          "revoked": "Отозван",
+          "not_yet_valid": "Ещё не действителен"
         },
-        "suggest": "{{name}} covers {{names}}.",
-        "suggest_use": "Attach this one",
-        "covers_all": "Covers every server name of this service.",
-        "covers_none": "This certificate covers none of the server names.",
-        "covers_some": "Not covered: {{names}}. Clients get a certificate error for them.",
-        "ca": "Certificate authority",
-        "staging": "Use the Let's Encrypt staging environment",
-        "staging_desc": "Untrusted test certificates with higher rate limits, for a service you are still setting up.",
-        "auto_note": "Requested for {{names}} on the first request after the service is put online.",
-        "the_names": "the server names",
-        "name": "Certificate name",
-        "name_hint": "How it appears in Certificates.",
-        "pem": "PEM certificate or chain",
-        "pem_hint": "Include the intermediate certificates after the certificate.",
-        "key": "PEM private key",
-        "key_hint": "Must match the certificate. Encrypted keys are not supported.",
-        "file": "Choose a file",
-        "err_pick": "Pick a certificate.",
-        "err_name": "Name the certificate.",
-        "err_pem": "Paste a PEM certificate.",
-        "err_key": "Paste a PEM private key.",
+        "suggest": "{{name}} охватывает: {{names}}.",
+        "suggest_use": "Подключить этот",
+        "covers_all": "Охватывает все имена сервера этого сервиса.",
+        "covers_none": "Этот сертификат не охватывает ни одного из имён сервера.",
+        "covers_some": "Не охвачены: {{names}}. Клиенты получат для них ошибку сертификата.",
+        "ca": "Центр сертификации",
+        "staging": "Использовать тестовое окружение (staging) Let's Encrypt",
+        "staging_desc": "Недоверенные тестовые сертификаты с более высокими лимитами запросов, для сервиса, который вы ещё настраиваете.",
+        "auto_note": "Будет запрошен для {{names}} при первом запросе после перевода сервиса в онлайн.",
+        "the_names": "имён сервера",
+        "name": "Имя сертификата",
+        "name_hint": "Так он будет отображаться в разделе «Сертификаты».",
+        "pem": "PEM-сертификат или цепочка",
+        "pem_hint": "Добавьте промежуточные сертификаты после сертификата.",
+        "key": "Закрытый ключ PEM",
+        "key_hint": "Должен соответствовать сертификату. Зашифрованные ключи не поддерживаются.",
+        "file": "Выбрать файл",
+        "err_pick": "Выберите сертификат.",
+        "err_name": "Задайте имя сертификата.",
+        "err_pem": "Вставьте PEM-сертификат.",
+        "err_key": "Вставьте закрытый ключ PEM.",
         "ca_letsencrypt": "Let's Encrypt",
         "ca_zerossl": "ZeroSSL"
       },
       "review": {
-        "lead": "Check the service, then create it.",
-        "edit": "Edit",
-        "edit_named": "Edit: {{name}}",
-        "names": "Server names",
-        "destination": "Destination",
-        "none": "None",
-        "layers": "Template layers, in the order they apply",
-        "cert_existing": "Attach {{name}}",
-        "cert_auto": "{{authority}}, requested once online",
-        "cert_auto_staging": "{{authority}} (staging), requested once online",
-        "cert_custom": "Upload {{name}}",
-        "cert_none": "None: HTTP only until a certificate is attached",
-        "state": "State",
-        "state_draft": "No traffic until you put it online",
-        "opens_easy": "Once created, the draft opens in Easy mode on the steps of the templates you picked.",
-        "opens_compose": "Once created, the draft opens in Compose."
+        "lead": "Проверьте сервис, затем создайте его.",
+        "edit": "Изменить",
+        "edit_named": "Изменить: {{name}}",
+        "names": "Имена сервера",
+        "destination": "Назначение",
+        "none": "Нет",
+        "layers": "Слои шаблонов в порядке применения",
+        "cert_existing": "Подключить {{name}}",
+        "cert_auto": "{{authority}}, запрашивается после перевода в онлайн",
+        "cert_auto_staging": "{{authority}} (staging), запрашивается после перевода в онлайн",
+        "cert_custom": "Загрузить {{name}}",
+        "cert_none": "Нет: только HTTP, пока не подключён сертификат",
+        "state": "Состояние",
+        "state_draft": "Нет трафика, пока вы не переведёте в онлайн",
+        "opens_easy": "После создания черновик откроется в простом режиме, на шагах выбранных шаблонов.",
+        "opens_compose": "После создания черновик откроется в режиме Compose."
       },
       "actions": {
-        "create": "Create draft",
-        "creating": "Creating…"
+        "create": "Создать черновик",
+        "creating": "Создание…"
       },
       "result": {
-        "stale": "The configuration changed while you were filling this page. Nothing was created. Check the page and create the service again.",
-        "unavailable": "The API did not answer. Nothing was created. Try again.",
-        "refused": "The service was not created: {{message}}",
-        "http": "The server answered {{code}}.",
-        "network": "The request did not complete, so it is not known whether the service was created. Check the services list before trying again.",
-        "partial_title": "{{name}} was created as a draft, but part of its setup is missing",
-        "partial_lead": "The draft exists and receives no traffic. Finish the setup from its page.",
+        "stale": "Конфигурация изменилась, пока вы заполняли эту страницу. Ничего не создано. Проверьте страницу и создайте сервис заново.",
+        "unavailable": "API не ответил. Ничего не создано. Повторите попытку.",
+        "refused": "Сервис не создан: {{message}}",
+        "http": "Сервер ответил кодом {{code}}.",
+        "network": "Запрос не завершился, поэтому неизвестно, создан ли сервис. Проверьте список сервисов, прежде чем повторять.",
+        "partial_title": "{{name}} создан как черновик, но часть его настройки отсутствует",
+        "partial_lead": "Черновик существует и не получает трафик. Завершите настройку на его странице.",
         "what": {
-          "service": "Create the draft {{target}}",
-          "upstream": "Attach the upstream {{target}}",
-          "redirect": "Attach the redirect {{target}}",
-          "certificate": "Attach the certificate {{target}}",
-          "templates": "Apply the template layers {{target}}"
+          "service": "Создать черновик {{target}}",
+          "upstream": "Подключить апстрим {{target}}",
+          "redirect": "Подключить перенаправление {{target}}",
+          "certificate": "Подключить сертификат {{target}}",
+          "templates": "Применить слои шаблонов {{target}}"
         },
         "state": {
-          "done": "done",
-          "failed": "failed",
-          "skipped": "not done"
+          "done": "выполнено",
+          "failed": "не удалось",
+          "skipped": "не выполнено"
         },
-        "finish_attachments": "Finish in the Attachments tab of the service.",
-        "finish_template": "Finish in the Template tab of the service.",
-        "open": "Open {{name}}",
-        "back": "Back to the services"
+        "finish_attachments": "Завершите на вкладке «Подключения» сервиса.",
+        "finish_template": "Завершите на вкладке «Шаблон» сервиса.",
+        "open": "Открыть {{name}}",
+        "back": "Назад к сервисам"
       },
       "created": {
-        "text": "{{name}} was created as a draft. It receives no traffic until you put it online."
+        "text": "{{name}} создан как черновик. Он не получает трафик, пока вы не переведёте его в онлайн."
       }
     }
   },
@@ -3949,7 +3959,7 @@
       "title": "Обновить до PRO",
       "activate_title": "Активировать лицензию",
       "activation_note": "Лицензия будет активирована после завершения настройки.",
-      "no_license_yet": "Don't have a license yet?"
+      "no_license_yet": "Ещё нет лицензии?"
     },
     "step4": {
       "label": {
@@ -3983,8 +3993,8 @@
       "admin_email_too_long_must_less": "Адрес электронной почты администратора слишком длинный. Он должен содержать менее 256 символов.",
       "admin_username_too_long_must_less": "Имя пользователя администратора слишком длинное. Оно должно содержать менее 256 символов.",
       "missing_either_one_following_parameters": "Отсутствует один из следующих параметров: {{value}}.",
-      "admin_email_invalid": "The admin email is not a valid email address.",
-      "license_key_invalid": "The PRO license key is not valid."
+      "admin_email_invalid": "Адрес электронной почты администратора недействителен.",
+      "license_key_invalid": "Лицензионный ключ PRO недействителен."
     },
     "stepper_label": "Этапы настройки",
     "complete": "Завершить настройку",
@@ -4073,7 +4083,7 @@
     "deferred": "Отложено",
     "deferred_tooltip": "Доставка отложена: {{reason}}",
     "uploaded": "Загружено",
-    "redirecting": "Redirecting…"
+    "redirecting": "Перенаправление…"
   },
   "step": {
     "next": "Далее",
@@ -4104,9 +4114,9 @@
         "title": "Сообщество"
       },
       "contact": {
-        "title": "Contact the team",
-        "help": "Questions about a PRO license, an order or a deployment: write to the Bunkerity team.",
-        "form": "Contact form"
+        "title": "Связаться с командой",
+        "help": "Вопросы о лицензии PRO, заказе или развёртывании: напишите команде Bunkerity.",
+        "form": "Форма обратной связи"
       }
     },
     "subtitle": "Скачать логи отладки, извлечь конфигурацию и получить помощь от команды BunkerWeb.",
@@ -4128,7 +4138,7 @@
     "attach_title": "Диагностика для вложения",
     "attach_help": "Экспорты для обращения в поддержку. Требуют права на запись и скрывают секретные данные.",
     "button": {
-      "open_docs": "Open docs"
+      "open_docs": "Открыть документацию"
     }
   },
   "tab": {
@@ -4137,8 +4147,8 @@
   },
   "table": {
     "header": {
-      "upstream": "Upstream",
-      "certificate": "Certificate",
+      "upstream": "Апстрим",
+      "certificate": "Сертификат",
       "actions": "Действия",
       "active": "Активный",
       "async": "Асинхронный",
@@ -4161,7 +4171,7 @@
       "interval": "Интервал",
       "ip_address": "IP-адрес",
       "job_name": "Имя задачи",
-      "last_reload_error": "Last reload error",
+      "last_reload_error": "Последняя ошибка перезагрузки",
       "last_run": "Последний запуск",
       "last_seen": "Последний раз замечен",
       "last_update": "Последнее обновление",
@@ -4196,56 +4206,56 @@
   },
   "template": {
     "editor": {
-      "review_easy": "Easy mode",
-      "autosave_idle": "Autosaved every 10 s · nothing to save yet",
-      "autosave_at": "Autosaved every 10 s · last save {{time}}",
-      "autosave_paused": "Autosave paused: restore or discard the draft.",
-      "quick_add_label": "Add a setting",
-      "quick_add_placeholder": "Add a setting: search any key or plugin…",
-      "quick_add_none": "No setting matches.",
-      "remove_defaults": "Remove defaults",
-      "reset_all": "Reset all",
-      "plugins_label": "Plugins of this template",
-      "plugins_all": "All settings",
-      "plugin_other": "Other",
-      "plugin_has_errors": "Has invalid values",
-      "setting_step_label": "Step",
-      "setting_step_none": "Not in a step",
-      "steps_find_label": "Find in the steps",
-      "steps_find_placeholder": "Find a setting or config in the steps…",
-      "steps_find_count": "{{count}} of {{total}} steps match",
-      "steps_undo": "Undo",
-      "steps_undone": "Step change undone.",
-      "unassigned_title": "Not in any step",
-      "unassigned_help": "These settings and configs are shown last in the Easy mode, outside any step. Tick some and move them into a step.",
-      "unassigned_assign_to": "Move the ticked ones to",
-      "unassigned_assign": "Move",
-      "unassigned_pick_step": "Choose a step",
-      "review_view_label": "Review view",
-      "problems_one": "1 problem to fix before saving",
-      "problems_other": "{{count}} problems to fix before saving",
-      "draft_title": "Restore your unsaved draft?",
-      "draft_lead": "A template you did not save was kept in this browser. Restore it to go on where you left off, or discard it.",
-      "draft_not_kept": "A draft never keeps the body of a custom config or the value of a password setting.",
-      "draft_discard": "Discard draft",
-      "draft_restore": "Restore draft",
-      "draft_kept": "Kept in this browser",
-      "draft_restored": "Draft restored.",
-      "draft_restored_partial": "Draft restored. Config bodies and secret values are never kept in a draft: fill in the ones that are empty.",
-      "confirm_title": "Please confirm",
-      "confirm_ok": "Confirm",
-      "confirm_remove_defaults": "These settings hold their plugin default value, so the template adds nothing by setting them. Remove them from the template?",
-      "confirm_reset_all": "Put every setting back to its plugin default value? The values you typed are replaced.",
-      "easy_note": "What people see in the Easy mode when they create a service with this template. The fields are not editable here.",
-      "easy_empty": "No step yet. Add steps in the Steps tab: the Easy mode shows them to people who create a service with this template.",
-      "easy_free_sub": "Settings the template sets outside a step, shown last.",
-      "easy_steps_label": "Steps of the Easy mode",
-      "easy_step_of": "Step {{current}} of {{total}}",
-      "easy_no_settings": "This step holds no setting.",
-      "easy_configs": "Configs applied in this step",
-      "easy_fields_legend": "Settings of this step (preview)",
-      "easy_empty_value": "empty",
-      "easy_this_template": "This template",
+      "review_easy": "Простой режим",
+      "autosave_idle": "Автосохранение каждые 10 с · сохранять пока нечего",
+      "autosave_at": "Автосохранение каждые 10 с · последнее сохранение {{time}}",
+      "autosave_paused": "Автосохранение приостановлено: восстановите или отбросьте черновик.",
+      "quick_add_label": "Добавить настройку",
+      "quick_add_placeholder": "Добавить настройку: найдите любой ключ или плагин…",
+      "quick_add_none": "Нет подходящих настроек.",
+      "remove_defaults": "Удалить значения по умолчанию",
+      "reset_all": "Сбросить всё",
+      "plugins_label": "Плагины этого шаблона",
+      "plugins_all": "Все настройки",
+      "plugin_other": "Другое",
+      "plugin_has_errors": "Есть недопустимые значения",
+      "setting_step_label": "Шаг",
+      "setting_step_none": "Не входит в шаг",
+      "steps_find_label": "Поиск по шагам",
+      "steps_find_placeholder": "Найти настройку или конфигурацию в шагах…",
+      "steps_find_count": "Подходящих шагов: {{count}} из {{total}}",
+      "steps_undo": "Отменить",
+      "steps_undone": "Изменение шага отменено.",
+      "unassigned_title": "Вне каких-либо шагов",
+      "unassigned_help": "Эти настройки и конфигурации показываются в простом режиме последними, вне шагов. Отметьте нужные и переместите их в шаг.",
+      "unassigned_assign_to": "Переместить отмеченные в",
+      "unassigned_assign": "Переместить",
+      "unassigned_pick_step": "Выберите шаг",
+      "review_view_label": "Вид проверки",
+      "problems_one": "1 проблему нужно исправить перед сохранением",
+      "problems_other": "Проблем, которые нужно исправить перед сохранением: {{count}}",
+      "draft_title": "Восстановить несохранённый черновик?",
+      "draft_lead": "В этом браузере сохранился шаблон, который вы не сохранили. Восстановите его, чтобы продолжить с того же места, или отбросьте.",
+      "draft_not_kept": "Черновик никогда не сохраняет тело пользовательской конфигурации и значение настройки пароля.",
+      "draft_discard": "Отбросить черновик",
+      "draft_restore": "Восстановить черновик",
+      "draft_kept": "Сохранён в этом браузере",
+      "draft_restored": "Черновик восстановлен.",
+      "draft_restored_partial": "Черновик восстановлен. Тела конфигураций и секретные значения никогда не сохраняются в черновике: заполните пустые.",
+      "confirm_title": "Подтвердите",
+      "confirm_ok": "Подтвердить",
+      "confirm_remove_defaults": "Эти настройки имеют значение плагина по умолчанию, поэтому их задание ничего не добавляет шаблону. Удалить их из шаблона?",
+      "confirm_reset_all": "Вернуть каждой настройке значение плагина по умолчанию? Введённые вами значения будут заменены.",
+      "easy_note": "То, что увидят пользователи в простом режиме при создании сервиса с этим шаблоном. Поля здесь не редактируются.",
+      "easy_empty": "Шагов пока нет. Добавьте шаги на вкладке «Шаги»: простой режим показывает их тем, кто создаёт сервис с этим шаблоном.",
+      "easy_free_sub": "Настройки, которые шаблон задаёт вне шагов, показаны последними.",
+      "easy_steps_label": "Шаги простого режима",
+      "easy_step_of": "Шаг {{current}} из {{total}}",
+      "easy_no_settings": "В этом шаге нет настроек.",
+      "easy_configs": "Конфигурации, применяемые на этом шаге",
+      "easy_fields_legend": "Настройки этого шага (предпросмотр)",
+      "easy_empty_value": "пусто",
+      "easy_this_template": "Этот шаблон",
       "button_add_config": "Добавить конфигурацию",
       "button_add_setting": "Добавить настройку",
       "button_add_step": "Добавить шаг",
@@ -4416,14 +4426,14 @@
       "validation_settings_unique": "Каждый ключ настройки должен быть уникальным.",
       "missing_config_status_missing": "Отсутствует",
       "missing_config_status_uploaded": "Загружено",
-      "tab_general": "General",
-      "tab_review": "Review",
-      "review_help": "Check what the template holds, then save it.",
-      "tabs_label": "Template content",
-      "tab_has_errors": "Has problems",
-      "mode_label": "Edit mode",
-      "mode_desc": "Compose edits the template field by field; Raw edits its JSON.",
-      "raw_editor_help_compose": "Edit the complete template definition as JSON. Switching back to Compose validates the JSON and reloads it there."
+      "tab_general": "Общие",
+      "tab_review": "Проверка",
+      "review_help": "Проверьте содержимое шаблона, затем сохраните его.",
+      "tabs_label": "Содержимое шаблона",
+      "tab_has_errors": "Есть проблемы",
+      "mode_label": "Режим редактирования",
+      "mode_desc": "Compose редактирует шаблон по полям; Raw редактирует его JSON.",
+      "raw_editor_help_compose": "Редактируйте полное описание шаблона в виде JSON. При возврате в Compose JSON проверяется и загружается туда заново."
     },
     "none": "Нет шаблона"
   },
@@ -4433,7 +4443,7 @@
       "empty_message": "Создайте первый шаблон, чтобы объединить настройки, шаги и пользовательские конфигурации для повторного использования.",
       "empty_title": "Шаблонов пока нет",
       "select": "Выбрать",
-      "svc_suffix": "svc"
+      "svc_suffix": "сервис."
     },
     "name": {
       "api": "API",
@@ -4495,7 +4505,7 @@
       "template_not_found": "Шаблон {{clone_id}} не найден.",
       "user_is_read_only": "Пользователь доступен только для чтения",
       "error_deleting_template": "Ошибка при удалении шаблона {{template_id}}: {{message}}",
-      "redacted_cannot_be_saved": "A template holding redacted settings cannot be saved. Reload it with write access and try again."
+      "redacted_cannot_be_saved": "Шаблон со скрытыми настройками сохранить нельзя. Загрузите его заново с правом записи и повторите."
     },
     "import": {
       "admin_only": "Импорт шаблонов доступен только администраторам",
@@ -4517,10 +4527,10 @@
     "open_template": "Открыть шаблон",
     "read_only": "Только чтение",
     "search": "Поиск шаблонов...",
-    "tab_installed": "Installed",
+    "tab_installed": "Установленные",
     "type": {
-      "plugin": "Plugin",
-      "custom": "Custom"
+      "plugin": "Плагин",
+      "custom": "Пользовательский"
     }
   },
   "theme": {
@@ -4566,21 +4576,21 @@
     "col_reason": "Причина",
     "col_origin": "Источник",
     "col_target": "Цель",
-    "pause_live": "Pause live",
-    "resume_live": "Resume live",
-    "live": "Live",
-    "paused": "Paused",
-    "live_paused": "Live feed paused",
-    "live_resumed": "Live feed resumed",
-    "attacks_blocked": "Attacks blocked",
-    "last_24h": "Last 24 hours",
-    "top_country": "Top: {{name}}",
-    "target_caption": "{{count}} attacks blocked",
-    "reason_caption": "{{share}} of blocked requests",
-    "updated_just_now": "Updated just now",
-    "updated_seconds": "Updated {{count}} s ago",
-    "updated_minutes": "Updated {{count}} min ago",
-    "empty_list": "Nothing blocked in the last 24 hours"
+    "pause_live": "Приостановить поток",
+    "resume_live": "Возобновить поток",
+    "live": "В реальном времени",
+    "paused": "Приостановлено",
+    "live_paused": "Поток в реальном времени приостановлен",
+    "live_resumed": "Поток в реальном времени возобновлён",
+    "attacks_blocked": "Заблокировано атак",
+    "last_24h": "Последние 24 часа",
+    "top_country": "Топ: {{name}}",
+    "target_caption": "Заблокировано атак: {{count}}",
+    "reason_caption": "{{share}} заблокированных запросов",
+    "updated_just_now": "Обновлено только что",
+    "updated_seconds": "Обновлено {{count}} с назад",
+    "updated_minutes": "Обновлено {{count}} мин назад",
+    "empty_list": "За последние 24 часа ничего не заблокировано"
   },
   "toast": {
     "autoconf_disclaimer_bold": "Если сервис будет удален или перезапущен, ваша конфигурация UI будет потеряна.",
@@ -4648,7 +4658,7 @@
       "clone_workflow": "Клонировать {{name}}",
       "delete_workflow": "Удалить {{name}}",
       "delete_certificate": "Удалить сертификат",
-      "edit_ban": "Edit reason or expiration"
+      "edit_ban": "Изменить причину или срок действия"
     },
     "cannot_delete_original_ban": "Невозможно удалить исходную запись бана.",
     "cannot_remove_disabled": "Невозможно удалить, так как одна или несколько настроек отключены.",
@@ -4720,7 +4730,7 @@
       "manage_activation": "Управление активацией {{name}} в глобальных настройках",
       "view_default_server": "Просмотреть сервер по умолчанию",
       "edit_default_server": "Изменить сервер по умолчанию",
-      "configure_service": "Configure service {{service}}"
+      "configure_service": "Настроить сервис {{service}}"
     },
     "modal": {
       "title": {
@@ -4804,7 +4814,7 @@
         "details": "Показать детали экземпляра",
         "health": "Состояние здоровья экземпляра (Работает, Остановлен, Загрузка)",
         "hostname": "Имя хоста или URL экземпляра",
-        "last_reload_error": "Last error the Instance gave when the scheduler asked it to reload",
+        "last_reload_error": "Последняя ошибка, которую вернул экземпляр, когда планировщик запросил у него перезагрузку",
         "last_seen": "Дата и время последнего обнаружения экземпляра",
         "method": "Метод создания экземпляра (например, ui, autoconf)",
         "name": "Определенное пользователем или автоматически сгенерированное имя экземпляра",
@@ -4859,8 +4869,8 @@
       },
       "select_rows_for_action": "Пожалуйста, выберите одну или несколько строк для выполнения действия.",
       "services": {
-        "upstream": "The upstream pool attached to this service",
-        "certificate": "The certificate attached to this service",
+        "upstream": "Пул апстрима, подключённый к этому сервису",
+        "certificate": "Сертификат, подключённый к этому сервису",
         "actions": "Действия, доступные для этого сервиса",
         "created": "Дата и время создания сервиса",
         "details": "Показать детали сервиса",
@@ -4871,7 +4881,7 @@
         "select_all": "Выбрать все Сервисы",
         "template": "Шаблон, используемый Сервисом",
         "type": "Тип Сервиса (Онлайн/Черновик)",
-        "status": "Status of the Service (Online or Draft)"
+        "status": "Статус сервиса (В сети или Черновик)"
       },
       "templates": {
         "actions": "Доступные действия для этого Шаблона",
@@ -4928,9 +4938,9 @@
       "token_invalid": "Токен недействителен.",
       "no_token_provided_totp": "Не указан токен в /totp."
     },
-    "code_aria": "6-digit authentication code",
+    "code_aria": "6-значный код аутентификации",
     "success": {
-      "security_key": "Security key verified"
+      "security_key": "Ключ безопасности подтверждён"
     }
   },
   "redirects": {
@@ -5009,14 +5019,13 @@
     "services_count_plural": "Сервисов: {{count}}",
     "services_title": "Сервисы, использующие это перенаправление",
     "to_url_help": "Полный URL с http:// или https://. Относительные адреса назначения не поддерживаются.",
-    "filter_attached": "Attached to a service"
+    "filter_attached": "Привязаны к сервису"
   },
   "upstreams": {
     "add_server": "Добавить сервер",
     "all": "Все",
     "attach": "Прикрепить",
     "attach_copy": "Прикрепите {{name}} ({{servers}}) к одному или нескольким сервисам.",
-    "backend_ssl": "Общаться с серверами (https:// / grpcs://) с помощью TLS",
     "balancing": {
       "ip_hash": "Хэш IP — один и тот же клиент, один и тот же бэкенд",
       "least_conn": "Наименьшее количество соединений",
@@ -5089,7 +5098,7 @@
       "method_must_be_one_of": "Метод должен быть одним из {{value}}",
       "keepalive_must_be_positive_whole_number": "Число keepalive должно быть положительным целым числом",
       "at_least_one_service_required": "Требуется как минимум один сервис",
-      "port_must_be_valid": "The port of {{host}} must be a whole number from 1 to 65535"
+      "port_must_be_valid": "Порт {{host}} должен быть целым числом от 1 до 65535"
     },
     "all_protocols": "Все протоколы",
     "all_tls": "Все настройки TLS",
@@ -5119,21 +5128,20 @@
     "tls_no": "Без шифрования",
     "tls_yes": "TLS",
     "tls_state": {
-      "http": "Plain HTTP: traffic to the servers is not encrypted. Pick HTTPS to encrypt it.",
-      "https": "HTTPS: traffic to the servers is encrypted.",
-      "grpc": "Plain gRPC: traffic to the servers is not encrypted. Pick gRPCs to encrypt it.",
-      "grpcs": "gRPCs: traffic to the servers is encrypted.",
-      "stream": "Stream: the pool relays raw TCP/UDP connections, so there is no TLS choice here."
+      "http": "Обычный HTTP: трафик к серверам не шифруется. Выберите HTTPS, чтобы зашифровать его.",
+      "https": "HTTPS: трафик к серверам шифруется.",
+      "grpc": "Обычный gRPC: трафик к серверам не шифруется. Выберите gRPCs, чтобы зашифровать его.",
+      "grpcs": "gRPCs: трафик к серверам шифруется.",
+      "stream": "Stream: пул ретранслирует сырые TCP/UDP-соединения, поэтому выбора TLS здесь нет."
     },
-    "server_address": "Server address",
+    "server_address": "Адрес сервера",
     "server_port": "Port",
-    "server_address_help": "Enter a hostname or an IP address, without scheme or port, for example 10.0.4.17, app.internal or [2001:db8::1]. The port goes in the next field."
+    "server_address_help": "Введите имя хоста или IP-адрес без схемы и порта, например 10.0.4.17, app.internal или [2001:db8::1]. Порт указывается в следующем поле."
   },
   "workflows": {
     "panel": {
-      "emptyHint": "Click a rule card; its conditions and action open here.",
-      "emptyTitle": "Select a rule to edit it",
-      "emptyBody": "Click a rule card on the left; its conditions and action open here."
+      "emptyHint": "Нажмите на карточку правила; его условия и действие откроются здесь.",
+      "emptyTitle": "Выберите правило, чтобы изменить его"
     },
     "act_block": "Заблокировать",
     "act_challenge": "Проверка",
@@ -5187,7 +5195,7 @@
       "moreActionsForRule": "Дополнительные действия для правила {{n}}",
       "ruleCard": "Правило {{n}} из {{total}} — {{name}}",
       "ruleTools": "Действия для правила {{n}}",
-      "deleteRule": "Delete rule {{n}}"
+      "deleteRule": "Удалить правило {{n}}"
     },
     "attach": "Прикрепить к сервисам",
     "attach_help": "Правила применяются только к тем сервисам, к которым прикреплен рабочий процесс.",
@@ -5505,9 +5513,9 @@
       "services_title": "Сервисы, подключённые к {{name}}",
       "services_help": "Отключение удаляет этот рабочий процесс только из данного сервиса. Сам рабочий процесс и его правила сохраняются.",
       "services_none": "Этот рабочий процесс не подключён ни к одному сервису.",
-      "service_chip": "{{count}} service",
-      "service_chip_plural": "{{count}} services",
-      "attach_open": "Not attached: attach {{name}} to services"
+      "service_chip": "{{count}} сервис",
+      "service_chip_plural": "Сервисов: {{count}}",
+      "attach_open": "Не привязан: привяжите {{name}} к сервисам"
     },
     "shell": {
       "tabs_label": "Представление рабочих процессов",
@@ -5550,9 +5558,9 @@
       "n_of_m": "Правил: {{shown}} из {{total}}",
       "reorder_paused": "Изменение порядка приостановлено, пока фильтр скрывает правила.",
       "no_match": "Нет правил, соответствующих этим фильтрам",
-      "jump": "Jump in the rule list",
-      "first_rule": "Go to the first rule",
-      "last_rule": "Go to the last rule"
+      "jump": "Перейти по списку правил",
+      "first_rule": "Перейти к первому правилу",
+      "last_rule": "Перейти к последнему правилу"
     },
     "inspector": {
       "apply": "Применить",
@@ -5607,17 +5615,17 @@
     "unordered": "Не указана позиция в фазе {{phase}}; он выполняется после упорядоченных плагинов, в алфавитном порядке."
   },
   "resource_groups": {
-    "kinds_values": "Kinds & values",
-    "add_kind": "Add kind",
-    "no_kinds": "No kind yet",
-    "no_kinds_help": "Add a kind to start filling values.",
-    "no_values_error": "Add at least one value before saving the group.",
-    "remove_kind": "Remove this kind",
-    "add_value": "Add value",
-    "add_values_placeholder": "Add values, comma-separated, then Enter",
-    "import_file_help": "Import values from a .txt or .csv file",
-    "remove_value": "Remove {{value}}",
-    "kind_used_by": "Used by {{plugins}}",
+    "kinds_values": "Виды и значения",
+    "add_kind": "Добавить вид",
+    "no_kinds": "Видов пока нет",
+    "no_kinds_help": "Добавьте вид, чтобы начать вводить значения.",
+    "no_values_error": "Добавьте хотя бы одно значение перед сохранением группы.",
+    "remove_kind": "Удалить этот вид",
+    "add_value": "Добавить значение",
+    "add_values_placeholder": "Добавьте значения через запятую и нажмите Enter",
+    "import_file_help": "Импортировать значения из файла .txt или .csv",
+    "remove_value": "Удалить {{value}}",
+    "kind_used_by": "Используется: {{plugins}}",
     "add_entry": "Добавить запись",
     "add_to_setting": "Добавить группу ресурсов…",
     "add_values": "Добавить значения",
@@ -5724,13 +5732,13 @@
     "all_kinds": "Все",
     "plugins_count": "{{count}} плагин",
     "plugins_count_plural": "Плагинов: {{count}}",
-    "view_details": "View details",
-    "invalid_values_ip": "Not a valid IP value, not added: {{values}}",
-    "invalid_values_country": "Not a valid country value, not added: {{values}}",
-    "invalid_values_asn": "Not a valid ASN value, not added: {{values}}",
-    "invalid_values_rdns": "Not a valid reverse DNS value, not added: {{values}}",
-    "invalid_values_user_agent": "Not a valid user agent value, not added: {{values}}",
-    "invalid_values_uri": "Not a valid URI value, not added: {{values}}"
+    "view_details": "Подробнее",
+    "invalid_values_ip": "Недопустимое значение IP, не добавлено: {{values}}",
+    "invalid_values_country": "Недопустимое значение страны, не добавлено: {{values}}",
+    "invalid_values_asn": "Недопустимое значение ASN, не добавлено: {{values}}",
+    "invalid_values_rdns": "Недопустимое значение обратного DNS, не добавлено: {{values}}",
+    "invalid_values_user_agent": "Недопустимое значение User-Agent, не добавлено: {{values}}",
+    "invalid_values_uri": "Недопустимое значение URI, не добавлено: {{values}}"
   },
   "validation": {
     "default_field_name": "Это поле",
@@ -5754,14 +5762,14 @@
     "server_name_not_unique": "Имя сервера не уникально.",
     "server_name_proceed": "Можно продолжить настройку.",
     "server_name_unique": "Имя сервера уникально.",
-    "email_invalid": "Enter a valid email address.",
-    "server_name_check_unavailable": "The server name could not be checked from here.",
-    "server_name_named_not_unique": "Server name \"{{name}}\" is not unique.",
-    "server_name_not_checked": "Server name not checked"
+    "email_invalid": "Введите действительный адрес электронной почты.",
+    "server_name_check_unavailable": "Не удалось проверить имя сервера отсюда.",
+    "server_name_named_not_unique": "Имя сервера «{{name}}» не уникально.",
+    "server_name_not_checked": "Имя сервера не проверено"
   },
   "web_cache": {
-    "type": "Type",
-    "all_types": "All types",
+    "type": "Тип",
+    "all_types": "Все типы",
     "available": "Доступно",
     "cache_state": "Состояние",
     "cached_files": "Кэшированные файлы",
@@ -5822,11 +5830,11 @@
     "purge_a_url": "Очистить URL",
     "danger_zone": "Опасная зона",
     "purge_all_phrase": "удалить все",
-    "instances": "Instances",
-    "instances_sub": "{{reporting}} of {{total}} reporting",
-    "instances_search": "Search instance, host or path",
-    "all_states": "All states",
-    "instances_none": "No instance matches the search or the filter."
+    "instances": "Экземпляры",
+    "instances_sub": "Отчитались {{reporting}} из {{total}}",
+    "instances_search": "Поиск экземпляра, хоста или пути",
+    "all_states": "Все состояния",
+    "instances_none": "Ни один экземпляр не соответствует поиску или фильтру."
   },
   "service": {
     "default_server": {
@@ -5844,14 +5852,14 @@
       "standard": "Стандартный",
       "title": "Режим сервиса",
       "reason": {
-        "not_allowed": "{{setting}} cannot be set on a redirect-only service.",
-        "only_value": "{{setting}} is set to {{value}}; a redirect-only service needs {{allowed}}.",
-        "default_not_allowed": "{{setting}} defaults to {{value}}, which a redirect-only service cannot use.",
-        "no_target": "No redirect target is set (REDIRECT_TO).",
-        "custom_configs": "Custom configurations attached: {{count}}.",
-        "attachment_upstream": "An attached upstream is not allowed on a redirect-only service.",
-        "attachment_workflow": "An attached workflow is not allowed on a redirect-only service.",
-        "attachment_other": "An attached resource of type “{{kind}}” is not allowed on a redirect-only service."
+        "not_allowed": "Настройку {{setting}} нельзя задавать в сервисе «только перенаправление».",
+        "only_value": "{{setting}} имеет значение {{value}}; для сервиса «только перенаправление» нужно {{allowed}}.",
+        "default_not_allowed": "Значение {{setting}} по умолчанию — {{value}}, и сервис «только перенаправление» не может его использовать.",
+        "no_target": "Не задана цель перенаправления (REDIRECT_TO).",
+        "custom_configs": "Привязано пользовательских конфигураций: {{count}}.",
+        "attachment_upstream": "Привязанный апстрим не допускается в сервисе «только перенаправление».",
+        "attachment_workflow": "Привязанный рабочий процесс не допускается в сервисе «только перенаправление».",
+        "attachment_other": "Привязанный ресурс типа «{{kind}}» не допускается в сервисе «только перенаправление»."
       }
     },
     "resources": {
@@ -5871,8 +5879,8 @@
         "template": "Шаблон",
         "upstream": "Апстримы",
         "workflow": "Рабочие процессы",
-        "all": "All",
-        "plugin": "Plugins"
+        "all": "Все",
+        "plugin": "Плагины"
       },
       "match_path": "Путь",
       "none": "Ничего не прикреплено",
@@ -5903,236 +5911,236 @@
       "confirm_detach_upstream": "Открепить этот апстрим от {{service}}?",
       "confirm_detach_workflow": "Открепить этот рабочий процесс от {{service}}?",
       "confirm_detach_template": "Открепить этот шаблон от {{service}}?",
-      "confirm_detach_plugin": "Disable {{plugin}} on {{service}}? The page is saved with it, with any other unsaved change.",
-      "confirm_detach_redirects": "Detach the selected redirects ({{count}}) from {{service}}?"
+      "confirm_detach_plugin": "Отключить {{plugin}} для сервиса {{service}}? Страница будет сохранена вместе с этим изменением и любыми другими несохранёнными изменениями.",
+      "confirm_detach_redirects": "Открепить выбранные перенаправления ({{count}}) от {{service}}?"
     },
     "config": {
-      "tabs_label": "Service configuration",
+      "tabs_label": "Конфигурация сервиса",
       "tab": {
-        "plugins": "Plugins",
-        "template": "Template",
-        "attachments": "Attachments",
-        "order": "Execution order"
+        "plugins": "Плагины",
+        "template": "Шаблон",
+        "attachments": "Привязки",
+        "order": "Порядок выполнения"
       },
-      "unsaved": "Unsaved",
-      "move_to_draft": "Move to draft",
-      "put_online": "Put online",
-      "confirm_draft": "Move {{service}} to draft? A draft receives no traffic until it is put online again.",
-      "confirm_online": "Put {{service}} online? It starts answering requests once the configuration is applied.",
-      "mode_help": "A redirect-only service does nothing but redirect: no reverse proxy, no file serving, no custom NGINX snippet, no template and no attached upstream or workflow. The declaration is explicit and is never inferred from the redirect settings.",
-      "mode_why": "Why it cannot be declared now ({{count}})",
-      "mode_desc_compose": "Turn plugins on or off for this service.",
-      "mode_desc_easy": "Guided steps from the templates of this service. A value you change is saved as an override of this service.",
-      "mode_desc_raw": "One KEY=value per line, applied to this service.",
+      "unsaved": "Не сохранено",
+      "move_to_draft": "Перевести в черновик",
+      "put_online": "Вывести в онлайн",
+      "confirm_draft": "Перевести {{service}} в черновик? Черновик не получает трафик, пока его снова не выведут в онлайн.",
+      "confirm_online": "Вывести {{service}} в онлайн? Он начнёт отвечать на запросы после применения конфигурации.",
+      "mode_help": "Сервис «только перенаправление» занимается только перенаправлением: без обратного прокси, без раздачи файлов, без пользовательского фрагмента NGINX, без шаблона и без привязанного апстрима или рабочего процесса. Объявление задаётся явно и никогда не выводится из настроек перенаправления.",
+      "mode_why": "Почему его сейчас нельзя объявить ({{count}})",
+      "mode_desc_compose": "Включайте и отключайте плагины для этого сервиса.",
+      "mode_desc_easy": "Пошаговый режим по шаблонам этого сервиса. Изменённое значение сохраняется как переопределение для этого сервиса.",
+      "mode_desc_raw": "Одна пара КЛЮЧ=значение на строку, применяется к этому сервису.",
       "template": {
-        "title": "Template layers",
-        "sub": "Applied on Save, in order: a later layer overrides an earlier one.",
-        "add_layer": "Add a layer",
-        "start_title": "Plugin defaults",
-        "start_sub": "Global settings and plugin defaults, before any layer.",
-        "end_title": "This service’s own values",
-        "end_sub": "Settings set on the service win over every layer.",
-        "settings_count": "{{count}} settings",
-        "overridden": "Overridden",
-        "wins": "Wins",
-        "new": "New",
-        "empty_title": "No template layer",
-        "empty_text": "Add a layer to start from a template.",
-        "empty_locked": "This service uses the plugin defaults and its own values.",
-        "legend_order": "Top to bottom: each layer is applied after the one above",
-        "legend_override": "Overridden: a later layer sets some of the same settings"
+        "title": "Слои шаблона",
+        "sub": "Применяются при сохранении по порядку: более поздний слой переопределяет более ранний.",
+        "add_layer": "Добавить слой",
+        "start_title": "Значения плагинов по умолчанию",
+        "start_sub": "Глобальные настройки и значения плагинов по умолчанию, до любого слоя.",
+        "end_title": "Собственные значения этого сервиса",
+        "end_sub": "Настройки, заданные в самом сервисе, имеют приоритет над любым слоем.",
+        "settings_count": "Настроек: {{count}}",
+        "overridden": "Переопределён",
+        "wins": "Приоритет",
+        "new": "Новый",
+        "empty_title": "Нет слоя шаблона",
+        "empty_text": "Добавьте слой, чтобы начать с шаблона.",
+        "empty_locked": "Этот сервис использует значения плагинов по умолчанию и собственные значения.",
+        "legend_order": "Сверху вниз: каждый слой применяется после предыдущего",
+        "legend_override": "Переопределён: более поздний слой задаёт часть тех же настроек"
       },
       "attach": {
-        "intro": "Changes here apply to {{service}} right away; each resource is edited on its own page.",
+        "intro": "Изменения здесь сразу применяются к {{service}}; каждый ресурс редактируется на своей странице.",
         "sub": {
-          "upstream": "One per path",
-          "redirect": "Several redirects",
-          "certificate": "The certificate served for this service",
-          "workflow": "Several, in evaluation order",
-          "all": "Everything this service uses",
-          "plugin": "Enabled on this service"
+          "upstream": "По одному на путь",
+          "redirect": "Несколько перенаправлений",
+          "certificate": "Сертификат, который используется для этого сервиса",
+          "workflow": "Несколько, в порядке выполнения",
+          "all": "Всё, что использует этот сервис",
+          "plugin": "Включены для этого сервиса"
         },
         "empty": {
-          "upstream": "Requests are served from the local files of the service.",
-          "redirect": "No path of this service redirects elsewhere.",
-          "certificate": "No certificate from the inventory is attached to this service.",
-          "workflow": "No workflow evaluates the requests of this service.",
-          "all": "Attach an upstream, a certificate or a workflow, or enable a plugin on this service.",
-          "plugin": "No plugin is enabled on this service."
+          "upstream": "Запросы обслуживаются из локальных файлов сервиса.",
+          "redirect": "Ни один путь этого сервиса не перенаправляет в другое место.",
+          "certificate": "К этому сервису не привязан ни один сертификат из реестра.",
+          "workflow": "Ни один рабочий процесс не обрабатывает запросы этого сервиса.",
+          "all": "Подключите апстрим, сертификат или рабочий процесс либо включите плагин для этого сервиса.",
+          "plugin": "Для этого сервиса не включён ни один плагин."
         },
         "col": {
-          "servers": "Servers",
-          "from": "From",
-          "to": "To",
-          "source": "Source",
-          "expires": "Expires",
-          "rules": "Rules",
-          "resource": "Resource",
-          "details": "Details",
-          "plugin": "Plugin"
+          "servers": "Серверы",
+          "from": "Откуда",
+          "to": "Куда",
+          "source": "Источник",
+          "expires": "Истекает",
+          "rules": "Правила",
+          "resource": "Ресурс",
+          "details": "Подробности",
+          "plugin": "Плагин"
         },
         "kind": {
-          "upstream": "Upstream",
-          "redirect": "Redirect",
-          "certificate": "Certificate",
-          "workflow": "Workflow",
-          "plugin": "Plugin"
+          "upstream": "Апстрим",
+          "redirect": "Перенаправление",
+          "certificate": "Сертификат",
+          "workflow": "Рабочий процесс",
+          "plugin": "Плагин"
         },
-        "expires_on": "expires {{date}}",
-        "rules_count": "{{count}} rules",
-        "plugin_unavailable": "The plugin list could not be read from this page.",
-        "plugin_settings": "Settings of {{name}}",
-        "plugin_detach": "Detach {{name}}: disable it on this service",
-        "plugin_enabled": "Enabled",
+        "expires_on": "истекает {{date}}",
+        "rules_count": "Правил: {{count}}",
+        "plugin_unavailable": "Не удалось прочитать список плагинов с этой страницы.",
+        "plugin_settings": "Настройки {{name}}",
+        "plugin_detach": "Открепить {{name}}: отключить его для этого сервиса",
+        "plugin_enabled": "Включён",
         "rd": {
-          "search": "Search redirects…",
-          "all_codes": "All status codes",
-          "detach_selected": "Detach selected ({{count}})",
-          "select_all": "Select all redirects",
-          "select_one": "Select {{name}}",
-          "no_match": "No redirect matches",
-          "no_match_hint": "Change the search or the filter.",
-          "previous": "Previous page",
-          "next": "Next page",
-          "page": "Page {{page}} of {{pages}}"
+          "search": "Поиск перенаправлений…",
+          "all_codes": "Все коды состояния",
+          "detach_selected": "Открепить выбранные ({{count}})",
+          "select_all": "Выбрать все перенаправления",
+          "select_one": "Выбрать {{name}}",
+          "no_match": "Нет подходящих перенаправлений",
+          "no_match_hint": "Измените поиск или фильтр.",
+          "previous": "Предыдущая страница",
+          "next": "Следующая страница",
+          "page": "Страница {{page}} из {{pages}}"
         }
       },
       "order": {
-        "sub": "Top to bottom. Listed plugins run first, then the others in their default order.",
-        "phase_label": "Phase",
+        "sub": "Сверху вниз. Сначала выполняются перечисленные плагины, затем остальные в порядке по умолчанию.",
+        "phase_label": "Фаза",
         "phase": {
           "set": "Set",
-          "access": "Access",
-          "ssl_certificate": "SSL certificate",
-          "headers": "Header",
-          "log": "Log",
+          "access": "Доступ",
+          "ssl_certificate": "SSL-сертификат",
+          "headers": "Заголовки",
+          "log": "Журнал",
           "preread": "Preread",
-          "log_stream": "Log (stream)"
+          "log_stream": "Журнал (stream)"
         },
         "phase_sub": {
-          "set": "Runs first on every request, before any access decision.",
-          "access": "Decides whether the request is allowed.",
-          "ssl_certificate": "Picks the certificate during the TLS handshake. The first plugin that has one serves it.",
-          "headers": "Edits the response headers before they are sent.",
-          "log": "Runs after the response is sent: counters, bans, reports.",
-          "preread": "Decides whether the connection is allowed, before it is proxied.",
-          "log_stream": "Runs after the connection ends: counters, bans, reports."
+          "set": "Выполняется первой для каждого запроса, до любого решения о доступе.",
+          "access": "Решает, разрешён ли запрос.",
+          "ssl_certificate": "Выбирает сертификат при TLS-рукопожатии. Его выдаёт первый плагин, у которого он есть.",
+          "headers": "Изменяет заголовки ответа перед отправкой.",
+          "log": "Выполняется после отправки ответа: счётчики, баны, отчёты.",
+          "preread": "Решает, разрешено ли соединение, до его проксирования.",
+          "log_stream": "Выполняется после завершения соединения: счётчики, баны, отчёты."
         },
-        "use_default": "Use default order",
-        "setting": "Setting",
-        "on_save": "is updated on save",
-        "custom": "Custom",
-        "default": "Default",
-        "locked": "This order is set by another method than the web UI, so it is shown read-only here.",
-        "start_title": "Every request to this service",
-        "end_title": "Phase done",
-        "end_sub": "The next phase runs, or the response goes to the client.",
-        "legend_order": "Top to bottom, for every request of this phase",
-        "legend_rest": "Plugins not in the setting run after, in their default order",
-        "legend_skipped": "Skipped: not running on this service",
-        "skipped": "Skipped",
-        "skipped_tip": "Not running on this service, so this phase skips it.",
-        "add": "Add to the order",
-        "up": "Run earlier",
-        "down": "Run later",
-        "remove": "Remove from the order",
-        "runs_after": "Runs after the listed plugins",
-        "declared": "Default position",
-        "moved": "Default position {{position}}, moved here",
-        "added": "Added to the default list",
-        "unordered": "Not in the setting: these run after, in their default order",
-        "unavailable": "The execution order could not be read for this service."
+        "use_default": "Порядок по умолчанию",
+        "setting": "Настройка",
+        "on_save": "обновится при сохранении",
+        "custom": "Свой",
+        "default": "По умолчанию",
+        "locked": "Этот порядок задан не через веб-интерфейс, поэтому здесь он доступен только для чтения.",
+        "start_title": "Каждый запрос к этому сервису",
+        "end_title": "Фаза завершена",
+        "end_sub": "Выполняется следующая фаза, или ответ уходит клиенту.",
+        "legend_order": "Сверху вниз, для каждого запроса этой фазы",
+        "legend_rest": "Плагины, которых нет в настройке, выполняются после, в порядке по умолчанию",
+        "legend_skipped": "Пропущен: не работает на этом сервисе",
+        "skipped": "Пропущен",
+        "skipped_tip": "Не работает на этом сервисе, поэтому эта фаза его пропускает.",
+        "add": "Добавить в порядок",
+        "up": "Выполнять раньше",
+        "down": "Выполнять позже",
+        "remove": "Убрать из порядка",
+        "runs_after": "Выполняется после перечисленных плагинов",
+        "declared": "Позиция по умолчанию",
+        "moved": "Позиция по умолчанию {{position}}, перемещён сюда",
+        "added": "Добавлено в список по умолчанию",
+        "unordered": "Нет в настройке: выполняются после, в порядке по умолчанию",
+        "unavailable": "Не удалось прочитать порядок выполнения для этого сервиса."
       },
       "secmode": {
-        "locked": "SECURITY_MODE is set by another method than the web UI, so it cannot be changed here.",
-        "to_detect": "Detect mode",
-        "to_block": "Block mode",
-        "title_detect": "Switch to Detect mode?",
-        "title_block": "Switch back to Block mode?",
-        "lead_detect": "{{service}} keeps inspecting every request, but nothing is denied: the requests the security plugins flag are let through and logged.",
-        "lead_block": "{{service}} denies again the requests the security plugins flag.",
-        "detect_inspects": "The security plugins still evaluate every request.",
-        "detect_passes": "A request that would be blocked reaches the service instead, and is logged.",
-        "detect_warning": "Attacks are not stopped while the service stays in this mode.",
-        "block_denies": "Flagged requests are denied, challenged or banned again, as the plugins are set.",
-        "confirm_detect": "Switch to Detect",
-        "confirm_block": "Switch to Block",
-        "note_detect": "Sets SECURITY_MODE to detect for this service only; other services keep their own mode. The page is saved with it, so any other unsaved change on it is saved too.",
-        "note_block": "Sets SECURITY_MODE to block for this service only; other services keep their own mode. The page is saved with it, so any other unsaved change on it is saved too."
+        "locked": "SECURITY_MODE задан не через веб-интерфейс, поэтому изменить его здесь нельзя.",
+        "to_detect": "Режим обнаружения",
+        "to_block": "Режим блокировки",
+        "title_detect": "Переключить в режим обнаружения?",
+        "title_block": "Вернуться в режим блокировки?",
+        "lead_detect": "{{service}} по-прежнему проверяет каждый запрос, но ничего не отклоняется: запросы, помеченные плагинами безопасности, пропускаются и записываются в журнал.",
+        "lead_block": "{{service}} снова отклоняет запросы, помеченные плагинами безопасности.",
+        "detect_inspects": "Плагины безопасности по-прежнему оценивают каждый запрос.",
+        "detect_passes": "Запрос, который был бы заблокирован, доходит до сервиса и записывается в журнал.",
+        "detect_warning": "Атаки не останавливаются, пока сервис остаётся в этом режиме.",
+        "block_denies": "Помеченные запросы снова отклоняются, проверяются или банятся — в зависимости от настроек плагинов.",
+        "confirm_detect": "Переключить на обнаружение",
+        "confirm_block": "Переключить на блокировку",
+        "note_detect": "Устанавливает SECURITY_MODE в detect только для этого сервиса; остальные сервисы сохраняют свой режим. Страница сохраняется вместе с этим изменением, поэтому любые другие несохранённые изменения на ней тоже будут сохранены.",
+        "note_block": "Устанавливает SECURITY_MODE в block только для этого сервиса; остальные сервисы сохраняют свой режим. Страница сохраняется вместе с этим изменением, поэтому любые другие несохранённые изменения на ней тоже будут сохранены."
       },
-      "mode_about": "About service modes",
+      "mode_about": "О режимах сервиса",
       "drawer": {
-        "details": "Show the details of {{name}}",
-        "region": "Details of the template layer",
-        "close": "Close the details",
-        "position": "Position",
-        "position_value": "{{position}} of {{total}}",
-        "settings": "Settings",
-        "applied": "Applied",
-        "applied_first": "First, right after the plugin defaults",
-        "applied_after": "After {{name}}",
-        "overridden": "Overridden",
-        "overridden_by": "Some settings are set again by {{names}}",
-        "overridden_none": "Nothing: no later layer sets the same settings",
-        "wins": "Wins over",
-        "wins_over": "{{names}}, on the settings they share",
-        "wins_none": "Shares no setting with an earlier layer",
-        "shared": "Shared settings",
-        "col_layer": "Layer",
-        "col_shared": "Shared",
-        "col_wins": "Wins",
-        "this_layer": "This layer",
-        "alone": "The only layer: nothing overrides it."
+        "details": "Показать сведения о {{name}}",
+        "region": "Сведения о слое шаблона",
+        "close": "Закрыть сведения",
+        "position": "Позиция",
+        "position_value": "{{position}} из {{total}}",
+        "settings": "Настройки",
+        "applied": "Применяется",
+        "applied_first": "Первым, сразу после значений плагинов по умолчанию",
+        "applied_after": "После {{name}}",
+        "overridden": "Переопределяется",
+        "overridden_by": "Часть настроек задаётся снова в {{names}}",
+        "overridden_none": "Ничего: ни один более поздний слой не задаёт те же настройки",
+        "wins": "Приоритетнее, чем",
+        "wins_over": "{{names}}, по общим настройкам",
+        "wins_none": "Нет общих настроек с более ранним слоем",
+        "shared": "Общие настройки",
+        "col_layer": "Слой",
+        "col_shared": "Общие",
+        "col_wins": "Приоритет",
+        "this_layer": "Этот слой",
+        "alone": "Единственный слой: ничто его не переопределяет."
       },
       "servers": {
-        "title": "Servers of {{name}}",
-        "col_host": "Host",
-        "col_weight": "Weight",
-        "col_role": "Role",
-        "role_active": "Active",
-        "role_backup": "Backup",
-        "role_down": "Down",
-        "none": "No server"
+        "title": "Серверы {{name}}",
+        "col_host": "Хост",
+        "col_weight": "Вес",
+        "col_role": "Роль",
+        "role_active": "Активный",
+        "role_backup": "Резервный",
+        "role_down": "Отключён",
+        "none": "Нет сервера"
       }
     },
     "easy": {
-      "template_label": "Template",
-      "template_hint": "{{count}} templates on this service, in the order they apply",
-      "steps_label": "Easy mode steps",
-      "step_of": "Step {{current}} of {{total}}",
-      "step_announce": "Step {{current}} of {{total}}: {{title}}",
-      "free_step": "Not in a step",
-      "free_step_sub": "Settings {{template}} applies outside its steps.",
-      "settings_one": "1 setting",
-      "settings_other": "{{count}} settings",
-      "changed_count": "{{count}} changed",
-      "tag_set": "Set by {{template}}",
-      "tag_wins": "Overrides {{template}}",
-      "tag_wins_many": "Overrides {{count}} templates",
-      "tag_later": "Overridden by {{template}}",
-      "tag_default": "Plugin default",
-      "tag_own": "Overridden",
-      "own_title": "This service replaces the value the templates give ({{value}}).",
-      "tag_value_title": "The templates give {{value}}",
-      "empty_value": "an empty value",
-      "reset": "Reset to template",
-      "reset_aria": "Reset {{setting}} to the template value",
-      "reset_done": "{{setting}} is back to the template value.",
-      "file_note": "This setting holds a whole file. Edit it in Compose or Raw.",
-      "configs_note": "This step also carries custom configs, which Easy mode does not edit.",
-      "configs_link": "Open the Configs page",
-      "invalid": "{{setting}} has a value the setting does not accept.",
-      "unavailable_no_template": "Easy mode builds on the steps of a template. This service has none: add one in the Template tab, or use Compose or Raw.",
-      "unavailable_no_steps": "The templates of this service have no steps. Use Compose or Raw to change its settings."
+      "template_label": "Шаблон",
+      "template_hint": "Шаблонов у этого сервиса: {{count}}, в порядке применения",
+      "steps_label": "Шаги простого режима",
+      "step_of": "Шаг {{current}} из {{total}}",
+      "step_announce": "Шаг {{current}} из {{total}}: {{title}}",
+      "free_step": "Вне шага",
+      "free_step_sub": "Настройки, которые {{template}} применяет вне своих шагов.",
+      "settings_one": "1 настройка",
+      "settings_other": "Настроек: {{count}}",
+      "changed_count": "Изменено: {{count}}",
+      "tag_set": "Задано шаблоном {{template}}",
+      "tag_wins": "Переопределяет {{template}}",
+      "tag_wins_many": "Переопределяет шаблонов: {{count}}",
+      "tag_later": "Переопределено шаблоном {{template}}",
+      "tag_default": "Значение плагина по умолчанию",
+      "tag_own": "Переопределено",
+      "own_title": "Этот сервис заменяет значение, заданное шаблонами ({{value}}).",
+      "tag_value_title": "Шаблоны задают значение {{value}}",
+      "empty_value": "пустое значение",
+      "reset": "Вернуть значение шаблона",
+      "reset_aria": "Вернуть для {{setting}} значение шаблона",
+      "reset_done": "{{setting}} снова имеет значение шаблона.",
+      "file_note": "Эта настройка содержит целый файл. Редактируйте её в режиме Compose или Raw.",
+      "configs_note": "Этот шаг также содержит пользовательские конфигурации, которые простой режим не редактирует.",
+      "configs_link": "Открыть страницу «Конфигурации»",
+      "invalid": "У {{setting}} значение, которое эта настройка не принимает.",
+      "unavailable_no_template": "Простой режим строится на шагах шаблона. У этого сервиса их нет: добавьте шаблон на вкладке «Шаблон» или используйте режим Compose или Raw.",
+      "unavailable_no_steps": "У шаблонов этого сервиса нет шагов. Используйте режим Compose или Raw, чтобы изменить её настройки."
     }
   },
   "timings": {
-    "per_request": "Per request",
-    "per_request_help": "Average time the plugin adds to each request in this phase: its total time divided by the requests measured.",
-    "runs": "Runs",
-    "runs_all": "All",
-    "runs_request": "Once per request",
-    "runs_other": "Startup, timer or API",
+    "per_request": "На запрос",
+    "per_request_help": "Среднее время, которое плагин добавляет к каждому запросу в этой фазе: его общее время, делённое на число измеренных запросов.",
+    "runs": "Запуски",
+    "runs_all": "Все",
+    "runs_request": "Один раз на запрос",
+    "runs_other": "Запуск, таймер или API",
     "subtitle": "Время работы каждого плагина на каждой фазе запроса, полученное в реальном времени со всех экземпляров и объединённое.",
     "volatile": "Значения находятся в общей памяти каждого экземпляра и считываются по запросу — они не сохраняются и сбрасываются при перезапуске экземпляра.",
     "partial": "Некоторые экземпляры не ответили. Ниже учтены только ответившие.",
@@ -6166,14 +6174,14 @@
     "no_share": "Нет доли",
     "no_match": "Нет замеров, соответствующих этим фильтрам",
     "no_share_hint": "Эта фаза не выполняется один раз на запрос, поэтому у нее нет доли.",
-    "slowest": "Slowest plugins",
-    "slowest_sub": "Mean time added to one request",
-    "per_request_us": "Microseconds per request",
-    "filters": "Filters",
-    "all_plugins": "All plugins",
-    "min_mean": "Minimum mean (µs)",
-    "min_calls": "Minimum calls",
-    "filters_reset": "Reset"
+    "slowest": "Самые медленные плагины",
+    "slowest_sub": "Среднее время, добавляемое к одному запросу",
+    "per_request_us": "Микросекунд на запрос",
+    "filters": "Фильтры",
+    "all_plugins": "Все плагины",
+    "min_mean": "Минимальное среднее (мкс)",
+    "min_calls": "Минимум вызовов",
+    "filters_reset": "Сбросить"
   },
   "whatsnew": {
     "missing_action": "Открыть журнал изменений на GitHub",
@@ -6210,13 +6218,13 @@
     "leave_message": "Несохраненные изменения будут потеряны.",
     "leave": "Выйти без сохранения",
     "stay": "Продолжить редактирование",
-    "range_info": "{{range}} of {{total}}",
-    "per_page": "_MENU_ per page",
-    "first_page": "First page",
-    "previous_page": "Previous page",
-    "next_page": "Next page",
-    "last_page": "Last page",
-    "more_actions": "More actions"
+    "range_info": "{{range}} из {{total}}",
+    "per_page": "_MENU_ на странице",
+    "first_page": "Первая страница",
+    "previous_page": "Предыдущая страница",
+    "next_page": "Следующая страница",
+    "last_page": "Последняя страница",
+    "more_actions": "Другие действия"
   },
   "shell": {
     "skip_to_content": "Перейти к основному содержимому",
@@ -6242,7 +6250,7 @@
     },
     "contrast": {
       "toggle": "Высокая контрастность",
-      "tooltip": "High contrast (accessibility)"
+      "tooltip": "Высокая контрастность (доступность)"
     },
     "density": {
       "toggle": "Компактное отображение"
@@ -6265,17 +6273,17 @@
       "group_yesterday": "Вчера",
       "group_earlier": "Ранее",
       "none_unread": "Нет непрочитанных уведомлений.",
-      "search": "Search notifications",
-      "type_label": "Notification type",
-      "type_all": "All types",
-      "no_match": "No notification matches. Try another word or type."
+      "search": "Поиск уведомлений",
+      "type_label": "Тип уведомления",
+      "type_all": "Все типы",
+      "no_match": "Нет подходящих уведомлений. Попробуйте другое слово или тип."
     },
     "top_navigation": "Верхняя панель",
     "read_only": {
-      "badge": "Read-only",
-      "title": "Read-only access",
-      "user": "Your account can browse everything, but it cannot save changes.",
-      "database": "The database is read-only: changes cannot be saved."
+      "badge": "Только чтение",
+      "title": "Доступ только для чтения",
+      "user": "Ваша учётная запись может просматривать всё, но не может сохранять изменения.",
+      "database": "База данных доступна только для чтения: изменения сохранить нельзя."
     }
   },
   "settings_page": {
@@ -6303,23 +6311,23 @@
     "groups_link_hint": "Повторно используемые списки IP-адресов, сетей и стран, на которые могут ссылаться настройки этого плагина.",
     "reload_alert_title": "Изменения вызывают перезагрузку конфигурации экземпляров.",
     "reload_alert_body": "После сохранения планировщик повторно применит конфигурацию к вашим экземплярам.",
-    "mode_desc_compose": "Turn plugins on or off for all services.",
-    "mode_desc_raw": "One KEY=value per line, applied to all services.",
-    "count_one": "{{count}} setting"
+    "mode_desc_compose": "Включайте и отключайте плагины для всех сервисов.",
+    "mode_desc_raw": "Одна пара КЛЮЧ=значение на строку, применяется ко всем сервисам.",
+    "count_one": "Настроек: {{count}}"
   },
   "raw_page": {
-    "tile_problems_cap_ok": "Ready to save",
-    "tile_problems_cap_bad": "Fix them before saving",
-    "problems": "{{count}} problems to fix before saving.",
-    "problems_one": "{{count}} problem to fix before saving.",
-    "problem_line": "Line {{line}}",
-    "problem_unknown": "Unknown setting {{key}}",
-    "problem_not_pair": "Missing = between the key and the value",
-    "problem_duplicate": "{{key}} is already set on line {{first}}",
-    "problem_more": "...and {{count}} more",
-    "save_blocked": "Fix the problems first",
+    "tile_problems_cap_ok": "Готово к сохранению",
+    "tile_problems_cap_bad": "Исправьте их перед сохранением",
+    "problems": "Проблем, которые нужно исправить перед сохранением: {{count}}.",
+    "problems_one": "{{count}} проблему нужно исправить перед сохранением.",
+    "problem_line": "Строка {{line}}",
+    "problem_unknown": "Неизвестная настройка {{key}}",
+    "problem_not_pair": "Нет знака = между ключом и значением",
+    "problem_duplicate": "{{key}} уже задан в строке {{first}}",
+    "problem_more": "…и ещё {{count}}",
+    "save_blocked": "Сначала исправьте проблемы",
     "hit_count": "{{current}} / {{total}}",
-    "hit_none": "No match",
+    "hit_none": "Нет совпадений",
     "tiles_label": "Сводка исходной конфигурации",
     "tile_settings": "Настройки",
     "tile_plugins": "Плагины",
@@ -6329,9 +6337,9 @@
     "search_label": "Поиск в исходной конфигурации",
     "search_prev": "Предыдущее совпадение",
     "search_next": "Следующее совпадение",
-    "tile_settings_cap": "Available in this editor",
-    "tile_plugins_cap": "With at least one setting",
-    "tile_modified_cap": "Differ from the default"
+    "tile_settings_cap": "Доступны в этом редакторе",
+    "tile_plugins_cap": "Хотя бы с одной настройкой",
+    "tile_modified_cap": "Отличаются от значений по умолчанию"
   },
   "tables": {
     "top": {
@@ -6340,51 +6348,51 @@
     }
   },
   "charts": {
-    "details": "Details",
-    "others": "others",
+    "details": "Подробности",
+    "others": "прочие",
     "legend": {
-      "item": "Item",
-      "value": "Value"
+      "item": "Элемент",
+      "value": "Значение"
     },
     "rank": {
-      "top_n": "Top {{n}}",
-      "rows_shown": "Rows shown"
+      "top_n": "Топ {{n}}",
+      "rows_shown": "Показано строк"
     },
     "modal": {
-      "search": "Search…",
-      "count": "{{count}} items",
-      "no_match": "No matching rows"
+      "search": "Поиск…",
+      "count": "Элементов: {{count}}",
+      "no_match": "Нет подходящих строк"
     },
     "pager": {
-      "range": "{{from}}–{{to}} of {{total}}",
-      "previous": "Previous page",
-      "next": "Next page"
+      "range": "{{from}}–{{to}} из {{total}}",
+      "previous": "Предыдущая страница",
+      "next": "Следующая страница"
     },
     "toolbar": {
-      "menu": "Chart menu",
-      "export_svg": "Download SVG",
-      "export_png": "Download PNG",
-      "export_csv": "Download CSV"
+      "menu": "Меню графика",
+      "export_svg": "Скачать SVG",
+      "export_png": "Скачать PNG",
+      "export_csv": "Скачать CSV"
     }
   },
   "states": {
     "empty": {
-      "chart": "The chart fills in once traffic is recorded.",
-      "items": "Items appear here as soon as BunkerWeb records them."
+      "chart": "График заполнится, когда будет записан трафик.",
+      "items": "Элементы появятся здесь, как только BunkerWeb их запишет."
     },
-    "unknown_aria": "Unknown, no data yet",
-    "nothing_recorded": "Nothing recorded yet"
+    "unknown_aria": "Неизвестно, данных пока нет",
+    "nothing_recorded": "Пока ничего не записано"
   },
   "raw": {
     "invalid_lines": {
-      "duplicate": "Line {{line}}: {{key}} is already set on line {{first}}",
-      "title": "Nothing was saved. Fix these lines first:",
-      "not_pair": "Line {{line}}: not in KEY=value form",
-      "unknown_setting": "Line {{line}}: {{key}} is not a known setting",
-      "more": "...and {{count}} more"
+      "duplicate": "Строка {{line}}: {{key}} уже задан в строке {{first}}",
+      "title": "Ничего не сохранено. Сначала исправьте эти строки:",
+      "not_pair": "Строка {{line}}: не в формате КЛЮЧ=значение",
+      "unknown_setting": "Строка {{line}}: {{key}} — неизвестная настройка",
+      "more": "...и ещё {{count}}"
     }
   },
   "resources": {
-    "delete_attached_tip": "Attached to a service: detach it from every service before deleting it."
+    "delete_attached_tip": "Привязан к сервису: перед удалением отвяжите его от каждого сервиса."
   }
 }

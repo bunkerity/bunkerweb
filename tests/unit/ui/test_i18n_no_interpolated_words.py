@@ -53,6 +53,7 @@ ALLOWED = {
     ("status.deferred_tooltip", "reason"): "server message",
     ("templates.import.refused", "reason"): "parser message",
     ("compose.provenance.managed", "method"): "method id",
+    ("config_check.flash.variable_managed_by", "method"): "method id",
     ("legend.locked_settings_annotation", "method"): "method id",
     ("raw_drafts.locked_by_method", "method"): "method id",
     ("status.template_in_use", "method"): "method id",

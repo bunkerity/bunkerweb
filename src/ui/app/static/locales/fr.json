@@ -1,149 +1,162 @@
 {
+  "config_check": {
+    "flash": {
+      "variable_not_editable_ignored": "La variable {{key}} n'est pas modifiable, elle est ignorée.",
+      "variable_not_valid": "La variable {{key}} n'est pas valide.",
+      "variable_managed_by": "La variable {{key}} n'est pas modifiable car elle est gérée par la méthode {{method}}, elle est ignorée.",
+      "server_name_empty": "Le nom de serveur d'un service ne peut pas être vide.",
+      "template_unknown": "La variable {{key}} désigne des modèles inconnus : {{templates}}, la modification est ignorée.",
+      "template_layer_position": "« {{layer}} » à la position {{position}}",
+      "value_has_newline": "La valeur de {{key}} contient un saut de ligne.",
+      "invalid_regex": "Expression régulière invalide pour le paramètre {{setting}} : {{regex}}. La vérification par expression régulière est ignorée : {{error}}",
+      "greylist_without_entries": "USE_GREYLIST n'a pas été activé : une liste grise sans entrée refuse toutes les requêtes, y compris les vôtres. Ajoutez au moins une valeur GREYLIST_IP, GREYLIST_RDNS, GREYLIST_ASN, GREYLIST_USER_AGENT ou GREYLIST_URI (ou une source *_URLS pour en télécharger une) puis enregistrez, et activez ensuite la liste grise."
+    }
+  },
   "plugin_usage": {
     "flash": {
-      "fetch_failed": "Could not load the services and their settings from the API."
+      "fetch_failed": "Impossible de charger les services et leurs paramètres depuis l'API."
     },
     "lead": {
-      "services": "Pick a plugin to see, per service, whether it follows the global values or holds its own.",
-      "global": "Every plugin with its global state, and how many services run it, override it or inherit it."
+      "services": "Choisissez un plugin pour voir, service par service, s'il suit les valeurs globales ou s'il a les siennes.",
+      "global": "Chaque plugin avec son état global, et le nombre de services qui l'exécutent, le remplacent ou en héritent."
     },
     "tabs": {
-      "label": "Usage view",
+      "label": "Vue d'utilisation",
       "services": "Services",
       "global": "Global"
     },
     "legend": {
-      "intro": "Plugins are set globally.",
-      "over": "own values on a service",
-      "inherit": "global values",
-      "global": "cannot be set per service"
+      "intro": "Les plugins se configurent globalement.",
+      "over": "valeurs propres à un service",
+      "inherit": "valeurs globales",
+      "global": "non configurable par service"
     },
     "badge": {
-      "overridden": "Overridden",
-      "overridden_tip": "This service saved its own values for some settings",
-      "inherit": "Inherit",
-      "inherit_tip": "This service uses every global value of this plugin",
+      "overridden": "Modifié",
+      "overridden_tip": "Ce service a enregistré ses propres valeurs pour certains paramètres",
+      "inherit": "Hérité",
+      "inherit_tip": "Ce service utilise toutes les valeurs globales de ce plugin",
       "global": "Global",
-      "own_onoff": "Own on/off",
-      "own_onoff_tip": "This service saved its own on/off value: it ignores changes to the global one",
-      "draft": "Draft"
+      "own_onoff": "Activation propre",
+      "own_onoff_tip": "Ce service a enregistré sa propre valeur d'activation : il ignore les changements de la valeur globale",
+      "draft": "Brouillon"
     },
     "state": {
-      "enabled_globally": "Enabled globally",
-      "disabled_globally": "Disabled globally"
+      "enabled_globally": "Activé globalement",
+      "disabled_globally": "Désactivé globalement"
     },
     "dot": {
-      "on": "Enabled globally",
-      "off": "Disabled globally",
-      "always": "Always on"
+      "on": "Activé globalement",
+      "off": "Désactivé globalement",
+      "always": "Toujours actif"
     },
     "stats": {
-      "totals": "Totals",
-      "quick": "Quick filters",
+      "totals": "Totaux",
+      "quick": "Filtres rapides",
       "plugins": "Plugins",
-      "plugins_cap": "Installed on this instance",
-      "enabled": "Enabled globally",
-      "enabled_cap": "Including always-on plugins",
-      "disabled": "Disabled globally",
-      "disabled_cap": "Can still be on for a service",
+      "plugins_cap": "Installés sur cette instance",
+      "enabled": "Activés globalement",
+      "enabled_cap": "Y compris les plugins toujours actifs",
+      "disabled": "Désactivés globalement",
+      "disabled_cap": "Peuvent rester actifs pour un service",
       "services": "Services",
-      "services_cap": "Counted in the active, overridden and inherit columns",
-      "overridden": "Overridden",
-      "overridden_cap": "Saved their own values",
-      "own": "Own on/off",
-      "own_cap": "Ignore the global on/off",
-      "disabled_services": "Disabled",
-      "disabled_services_cap": "Not running {{plugin}}"
+      "services_cap": "Comptés dans les colonnes actifs, modifiés et héritant",
+      "overridden": "Modifiés",
+      "overridden_cap": "Ont enregistré leurs propres valeurs",
+      "own": "Activation propre",
+      "own_cap": "Ignorent l'activation globale",
+      "disabled_services": "Désactivés",
+      "disabled_services_cap": "N'exécutent pas {{plugin}}"
     },
     "list": {
       "label": "Plugins",
       "title": "Plugins",
       "count": "{{count}} plugins",
-      "empty": "No plugin matches."
+      "empty": "Aucun plugin ne correspond."
     },
     "rail": {
-      "overridden": "{{count}} overridden",
-      "inherit": "{{count}} inherit"
+      "overridden": "{{count}} modifiés",
+      "inherit": "{{count}} héritent"
     },
     "search": {
-      "plugins": "Search plugins…",
-      "plugins_label": "Search plugins",
-      "services": "Search services…",
-      "services_label": "Search services"
+      "plugins": "Rechercher des plugins…",
+      "plugins_label": "Rechercher des plugins",
+      "services": "Rechercher des services…",
+      "services_label": "Rechercher des services"
     },
     "head": {
-      "global_settings": "Global settings",
-      "all_global": "Every setting of {{plugin}} is global: it applies to all {{count}} services and cannot be changed per service."
+      "global_settings": "Paramètres globaux",
+      "all_global": "Tous les paramètres de {{plugin}} sont globaux : ils s'appliquent aux {{count}} services et ne peuvent pas être modifiés par service."
     },
     "table": {
       "title": "Services",
-      "subtitle": "How each service uses {{plugin}}",
+      "subtitle": "Comment chaque service utilise {{plugin}}",
       "total": "{{count}} services",
-      "total_tip": "{{active}} of {{total}} services run {{plugin}}",
-      "caption": "Services using {{plugin}}"
+      "total_tip": "{{active}} services sur {{total}} exécutent {{plugin}}",
+      "caption": "Services utilisant {{plugin}}"
     },
     "global": {
       "title": "Plugins",
-      "caption": "Plugins and their global state",
-      "active_tip": "{{active}} services run {{plugin}}, {{disabled}} do not"
+      "caption": "Plugins et leur état global",
+      "active_tip": "{{active}} services exécutent {{plugin}}, {{disabled}} non"
     },
     "col": {
       "service": "Service",
-      "active": "Is active",
-      "settings": "Settings",
-      "template": "Template",
+      "active": "Actif",
+      "settings": "Paramètres",
+      "template": "Modèle",
       "actions": "Actions",
       "type": "Type",
       "plugin": "Plugin",
-      "active_services": "Active services",
-      "overridden_services": "Overridden services",
-      "inherit_services": "Inherit services"
+      "active_services": "Services actifs",
+      "overridden_services": "Services modifiés",
+      "inherit_services": "Services héritant"
     },
     "row": {
-      "configure": "Configure {{plugin}} on {{service}}",
-      "configure_tip": "Configure on this service",
-      "configure_global": "Configure the global settings of {{plugin}}",
-      "configure_global_tip": "Global settings",
-      "view_services": "View the services that use {{plugin}}",
+      "configure": "Configurer {{plugin}} sur {{service}}",
+      "configure_tip": "Configurer sur ce service",
+      "configure_global": "Configurer les paramètres globaux de {{plugin}}",
+      "configure_global_tip": "Paramètres globaux",
+      "view_services": "Afficher les services qui utilisent {{plugin}}",
       "view_services_tip": "Services",
-      "no_template": "No template"
+      "no_template": "Aucun modèle"
     },
     "filters": {
-      "is_active": "Is active",
-      "button": "Filters",
-      "active": "Filters, {{count}} active",
-      "any": "Any",
-      "apply": "Filter",
-      "reset": "Reset",
-      "settings": "Settings",
-      "onoff": "On/off",
-      "state": "State",
+      "is_active": "Actif",
+      "button": "Filtres",
+      "active": "Filtres actifs : {{count}}",
+      "any": "Tous",
+      "apply": "Filtrer",
+      "reset": "Réinitialiser",
+      "settings": "Paramètres",
+      "onoff": "Activation",
+      "state": "État",
       "type": "Type",
       "services": "Services"
     },
     "opt": {
-      "enabled": "Enabled",
-      "disabled": "Disabled",
-      "always_on": "Always on",
-      "community": "Community",
-      "has_overrides": "Has overrides",
-      "all_inherit": "All inherit",
-      "global_only": "Global only"
+      "enabled": "Activé",
+      "disabled": "Désactivé",
+      "always_on": "Toujours actif",
+      "community": "Communauté",
+      "has_overrides": "Avec valeurs propres",
+      "all_inherit": "Tous héritent",
+      "global_only": "Global uniquement"
     },
     "paging": {
       "label": "Pages",
-      "range": "{{first}}–{{last}} of {{total}}",
-      "none_services": "0 services",
-      "none_plugins": "0 plugins",
-      "per_page": "Rows per page",
-      "page": "Page {{page}} of {{pages}}",
-      "previous": "Previous page",
-      "next": "Next page"
+      "range": "{{first}}–{{last}} sur {{total}}",
+      "none_services": "0 service",
+      "none_plugins": "0 plugin",
+      "per_page": "Lignes par page",
+      "page": "Page {{page}} sur {{pages}}",
+      "previous": "Page précédente",
+      "next": "Page suivante"
     },
     "empty": {
-      "services": "No service matches these filters",
-      "no_services": "There is no service yet",
-      "plugins": "No plugin matches these filters"
+      "services": "Aucun service ne correspond à ces filtres",
+      "no_services": "Aucun service pour le moment",
+      "plugins": "Aucun plugin ne correspond à ces filtres"
     }
   },
   "about": {
@@ -270,20 +283,20 @@
   },
   "bans": {
     "unban_all": {
-      "title": "Unban all clients",
-      "message": "This removes every ban, on every service and instance. A CrowdSec ban is unbanned from its own row.",
-      "phrase": "unban all",
-      "confirm": "Unban all"
+      "title": "Débannir tous les clients",
+      "message": "Cette action supprime tous les bannissements, sur chaque service et chaque instance. Un bannissement CrowdSec se débannit depuis sa propre ligne.",
+      "phrase": "tout débannir",
+      "confirm": "Tout débannir"
     },
     "scope_menu": {
-      "all": "All scopes",
+      "all": "Toutes les portées",
       "global": "Global",
       "services": "Services",
-      "hint_all": "all bans",
-      "hint_global": "global bans only",
-      "hint_services": "service bans only",
-      "aria": "Scope: {{hint}}",
-      "showing": "Showing {{hint}}."
+      "hint_all": "tous les bannissements",
+      "hint_global": "bannissements globaux uniquement",
+      "hint_services": "bannissements de service uniquement",
+      "aria": "Portée : {{hint}}",
+      "showing": "Affichage : {{hint}}."
     },
     "chart": {
       "timeseries": {
@@ -395,8 +408,7 @@
       }
     },
     "page": {
-      "unban_all": "Unban all",
-      "clear_all": "Tout effacer",
+      "unban_all": "Tout débannir",
       "import": "Importer"
     },
     "clear_all": {
@@ -516,7 +528,7 @@
     "follow": "Suivre",
     "force_check": "Forcer la vérification",
     "force_update": "Forcer la mise à jour",
-    "github_stars": "Stars",
+    "github_stars": "Étoiles",
     "go_back": "Retour",
     "hide": "Masquer",
     "history": "Historique",
@@ -593,11 +605,10 @@
     "update_password": "Modifier le mot de passe",
     "new_service": "Nouveau service",
     "create": "Créer",
-    "create_and_customize": "Créer et personnaliser",
     "undo": "Annuler"
   },
   "cache": {
-    "scope_global_tip": "Cached for every service, not tied to a single server.",
+    "scope_global_tip": "Mis en cache pour tous les services, sans lien avec un serveur en particulier.",
     "kpi_files": "Fichiers",
     "kpi_per_service": "Par service",
     "subtitle": "Fichiers de cache générés par les tâches planifiées (listes noires, bases de données GeoIP, etc.) — inspectez, téléchargez ou supprimez-les par service et plugin.",
@@ -629,19 +640,17 @@
   },
   "compose": {
     "svc": {
-      "active": "Active",
-      "overridden": "Overridden",
-      "inherit": "Inherit",
-      "active_tip": "{{count}} services run this plugin",
-      "overridden_tip": "{{count}} services saved their own values for this plugin",
-      "inherit_tip": "{{count}} services use every global value for this plugin",
-      "global_only": "Global only",
-      "global_only_tip": "This plugin has settings in Global settings only, so no service can override it."
+      "inherit": "Hérité",
+      "active_tip": "{{count}} services exécutent ce plugin",
+      "overridden_tip": "{{count}} services ont enregistré leurs propres valeurs pour ce plugin",
+      "inherit_tip": "{{count}} services utilisent toutes les valeurs globales de ce plugin",
+      "global_only": "Global uniquement",
+      "global_only_tip": "Ce plugin n'a de paramètres que dans les paramètres globaux, aucun service ne peut donc les remplacer."
     },
     "template": {
-      "none": "No template",
-      "tip": "Values set by the {{name}} template",
-      "tip_many": "Values set by {{names}}; {{name}} is applied last"
+      "none": "Aucun modèle",
+      "tip": "Valeurs définies par le modèle {{name}}",
+      "tip_many": "Valeurs définies par {{names}} ; {{name}} est appliqué en dernier"
     },
     "always_on": "Toujours actif",
     "count": "{{on}} sur · {{total}} disponible · {{locked}} verrouillé",
@@ -678,8 +687,8 @@
       "overridden_cap": "Différents de la valeur par défaut du plugin"
     },
     "col": {
-      "settings": "Settings",
-      "template": "Template",
+      "settings": "Paramètres",
+      "template": "Modèle",
       "services": "Services",
       "value": "Valeur",
       "origin": "Origine"
@@ -1806,10 +1815,10 @@
     }
   },
   "logs": {
-    "order_oldest": "Oldest first",
-    "order_newest": "Newest first",
-    "order_tip_newest": "Oldest first: new lines arrive at the bottom. Click for newest first.",
-    "order_tip_oldest": "Newest first: new lines arrive at the top. Click for oldest first.",
+    "order_oldest": "Plus anciens d'abord",
+    "order_newest": "Plus récents d'abord",
+    "order_tip_newest": "Plus anciens d'abord : les nouvelles lignes arrivent en bas. Cliquez pour afficher les plus récents d'abord.",
+    "order_tip_oldest": "Plus récents d'abord : les nouvelles lignes arrivent en haut. Cliquez pour afficher les plus anciens d'abord.",
     "all_sources": "Toutes les sources (en direct)",
     "annotation_error": "Erreur",
     "annotation_warning": "Avertissement",
@@ -1847,7 +1856,7 @@
     "flash": {
       "no_such_file": "Fichier introuvable",
       "invalid_file_path": "Chemin de fichier invalide",
-      "admin_only": "The logs are restricted to administrators"
+      "admin_only": "Les journaux sont réservés aux administrateurs"
     },
     "live_trimmed_notice": "{{count}} lignes anciennes écartées. Affichage des {{limit}} dernières lignes. Sélectionnez un fichier pour consulter ou télécharger les journaux plus anciens."
   },
@@ -1981,7 +1990,7 @@
     }
   },
   "navigation": {
-    "plugin_usage": "Plugins usage",
+    "plugin_usage": "Utilisation des plugins",
     "about": "À propos",
     "bans": "Bannissements",
     "cache": "Cache",
@@ -2146,12 +2155,12 @@
   },
   "plugins": {
     "upload": {
-      "menu": "Upload",
-      "menu_label": "Upload plugins",
-      "from_file": "From a file",
-      "from_url": "From a URL",
-      "url_unavailable": "Not available yet: installing from a URL needs a server-side download with safety checks.",
-      "browse_marketplace": "Browse marketplace"
+      "menu": "Téléverser",
+      "menu_label": "Téléverser des plugins",
+      "from_file": "Depuis un fichier",
+      "from_url": "Depuis une URL",
+      "url_unavailable": "Pas encore disponible : l'installation depuis une URL nécessite un téléchargement côté serveur avec des contrôles de sécurité.",
+      "browse_marketplace": "Parcourir le marketplace"
     },
     "flash": {
       "invalid_archive": "Le fichier n'est pas une archive de plugin valide (.zip, .tar.gz ou .tar.xz).",
@@ -2341,27 +2350,27 @@
   },
   "profile": {
     "pref": {
-      "theme": "Theme",
-      "theme_help": "Light, dark, or as the system is set.",
-      "editor": "Code editors and logs",
-      "editor_help": "Custom configs, raw configuration, other editors and log viewers. Auto follows the theme.",
-      "auto": "Auto",
-      "language": "Language",
-      "language_help": "Language of the interface.",
-      "countries": "Countries",
-      "countries_help": "How a country shows in tables, maps and lists, for example:",
+      "theme": "Thème",
+      "theme_help": "Clair, sombre ou selon le réglage du système.",
+      "editor": "Éditeurs de code et journaux",
+      "editor_help": "Configurations personnalisées, configuration brute, autres éditeurs et visionneuses de journaux. Automatique suit le thème.",
+      "auto": "Automatique",
+      "language": "Langue",
+      "language_help": "Langue de l'interface.",
+      "countries": "Pays",
+      "countries_help": "Façon dont un pays s'affiche dans les tableaux, les cartes et les listes, par exemple :",
       "countries_code": "Code",
-      "countries_flag": "Flag",
-      "saved": "Preference saved.",
-      "not_saved": "This could not be saved."
+      "countries_flag": "Drapeau",
+      "saved": "Préférence enregistrée.",
+      "not_saved": "Impossible d'enregistrer."
     },
     "danger": {
-      "delete": "Delete account",
-      "owner_reason": "The owner account cannot be deleted: it carries the super-admin role. Transfer ownership first.",
-      "unavailable_reason": "Deleting your own account is not available yet. Ask an owner to remove it."
+      "delete": "Supprimer le compte",
+      "owner_reason": "Le compte propriétaire ne peut pas être supprimé : il porte le rôle de super-administrateur. Transférez d'abord la propriété.",
+      "unavailable_reason": "La suppression de votre propre compte n'est pas encore disponible. Demandez à un propriétaire de le supprimer."
     },
     "recovery": {
-      "hidden_code": "Recovery code, hidden"
+      "hidden_code": "Code de récupération, masqué"
     },
     "2fa": {
       "disable_title": "Désactiver 2FA",
@@ -2377,8 +2386,8 @@
     "card": {
       "coming_soon": "Bientôt disponible",
       "title": {
-        "preferences": "Preferences",
-        "danger_zone": "Danger zone",
+        "preferences": "Préférences",
+        "danger_zone": "Zone dangereuse",
         "2fa": "Authentification à deux facteurs (2FA)",
         "change_password": "Changer le mot de passe",
         "change_theme": "Changer le thème",
@@ -2394,11 +2403,11 @@
     },
     "modal": {
       "body": {
-        "revoke_session_confirm": "This device is signed out right away and unsaved changes on it are lost. Enter your password to confirm.",
+        "revoke_session_confirm": "Cet appareil est déconnecté immédiatement et les modifications non enregistrées sont perdues. Saisissez votre mot de passe pour confirmer.",
         "wipe_sessions_confirm": "Cette action ferme immédiatement toutes les autres sessions actives de votre compte. Saisissez votre mot de passe pour confirmer."
       },
       "title": {
-        "revoke_session": "Revoke session?",
+        "revoke_session": "Révoquer la session ?",
         "wipe_sessions": "Effacer les autres sessions ?"
       }
     },
@@ -2412,8 +2421,8 @@
     },
     "session": {
       "actions": "Actions",
-      "revoke": "Revoke",
-      "revoke_button": "Revoke session",
+      "revoke": "Révoquer",
+      "revoke_button": "Révoquer la session",
       "browser": "Navigateur",
       "creation_date": "Date de création",
       "current_session": "Session actuelle",
@@ -2434,10 +2443,10 @@
       "section": "Section"
     },
     "flash": {
-      "missing_parameters_profile_revoke_session": "Missing parameters on /profile/revoke-session.",
-      "session_not_found": "That session does not exist or is the one you are using.",
-      "couldn_t_revoke_session": "Couldn't revoke the session: {{err}}",
-      "session_has_successfully_revoked": "The session has been successfully revoked.",
+      "missing_parameters_profile_revoke_session": "Paramètres manquants sur /profile/revoke-session.",
+      "session_not_found": "Cette session n'existe pas ou c'est celle que vous utilisez.",
+      "couldn_t_revoke_session": "Impossible de révoquer la session : {{err}}",
+      "session_has_successfully_revoked": "La session a été révoquée avec succès.",
       "passkey_has_successfully_deleted": "La clé d'accès a été supprimée avec succès.",
       "couldn_t_delete_passkey": "Impossible de supprimer la clé d'accès : {{message}}",
       "current_password_incorrect": "Le mot de passe actuel est incorrect.",
@@ -2693,11 +2702,13 @@
   },
   "services": {
     "link": {
-      "open_upstream": "Open upstream · {{name}}",
-      "open_certificate": "Open certificate · {{name}}"
+      "open_upstream": "Ouvrir l'upstream · {{name}}",
+      "open_certificate": "Ouvrir le certificat · {{name}}"
     },
     "draft": "Services en brouillon",
     "flash": {
+      "original_name_missing": "Le service n'a pas été enregistré car son nom d'origine n'a pas été fourni.",
+      "service_prefix_conflict": "Les identifiants de service {{name}} et {{other}} partagent un préfixe de paramètres",
       "resource_attach_failed": "Impossible d'attacher : {{error}}",
       "resource_attach_refused": "Attachement impossible : {{error}}",
       "resource_attached": "Ressource attachée à {{service}}.",
@@ -2771,7 +2782,7 @@
       "configuration_saved_with_refusals": "La configuration du service {{service}} a été enregistrée, mais {{refused_count}} valeurs ont été refusées.",
       "default_server_type_refused": "SERVER_TYPE ne peut pas être défini sur le service réservé {{default_server_id}} : il n'a pas de bloc serveur propre à basculer. Sa moitié HTTP est le bloc serveur par défaut lui-même, et sa moitié stream est le paramètre DEFAULT_SERVER_STREAM_PORTS.",
       "raw_repeated_settings": "Rien n’a été enregistré. Ces paramètres sont définis plusieurs fois avec des valeurs différentes : {{settings}}. Gardez une ligne par paramètre.",
-      "export_redacted_cannot_be_imported": "The export contains redacted settings and cannot be imported."
+      "export_redacted_cannot_be_imported": "L'export contient des paramètres masqués et ne peut pas être importé."
     },
     "online": "En ligne",
     "subtitle": "Gérez les services multisites protégés par BunkerWeb : créez-les, modifiez-les, passez-les en brouillon ou supprimez-les.",
@@ -2790,7 +2801,6 @@
         "high": "Niveau de sécurité avancé avec des mesures renforcées pour une protection complète.",
         "api": "Paramètres de base pour utiliser l’API de BunkerWeb."
       },
-      "customize": "Personnaliser le modèle maintenant",
       "customize_desc": "Ouvre la configuration du service dès sa création pour ajuster ses paramètres avant sa mise en ligne.",
       "draft_note": "Le service est créé en brouillon. Il ne reçoit aucun trafic avant sa mise en ligne.",
       "error_empty": "Saisissez le domaine auquel le service répond.",
@@ -2798,169 +2808,169 @@
       "error_taken": "Le service {{name}} existe déjà. Choisissez un autre nom."
     },
     "wizard": {
-      "lead": "Create a service in four steps. It starts as a draft: it receives no traffic until you put it online.",
-      "steps_label": "New service steps",
-      "step_needs_attention": "needs attention",
-      "step_of": "Step {{current}} of {{total}}: {{name}}",
-      "list_unavailable": "This list could not be loaded. Create the service now and attach it from its page.",
+      "lead": "Créez un service en quatre étapes. Il démarre en brouillon : il ne reçoit aucun trafic tant que vous ne le mettez pas en ligne.",
+      "steps_label": "Étapes du nouveau service",
+      "step_needs_attention": "nécessite votre attention",
+      "step_of": "Étape {{current}} sur {{total}} : {{name}}",
+      "list_unavailable": "Cette liste n'a pas pu être chargée. Créez le service maintenant et attachez-la depuis sa page.",
       "step": {
         "service": "Service",
-        "templates": "Templates",
-        "certificate": "Certificate",
-        "review": "Review"
+        "templates": "Modèles",
+        "certificate": "Certificat",
+        "review": "Vérification"
       },
       "sub": {
-        "service": "Name and destination",
-        "templates": "No template",
-        "certificate": "Certificate",
-        "review": "Check and create",
-        "layer_one": "{{count}} layer",
-        "layer_other": "{{count}} layers"
+        "service": "Nom et destination",
+        "templates": "Aucun modèle",
+        "certificate": "Certificat",
+        "review": "Vérifier et créer",
+        "layer_one": "{{count}} couche",
+        "layer_other": "{{count}} couches"
       },
       "service": {
-        "lead": "The domains the service answers to, then where its requests go."
+        "lead": "Les domaines auxquels le service répond, puis la destination de ses requêtes."
       },
       "upstream": {
         "legend": "Upstream",
-        "help": "Requests are proxied to it, on /. Pick one that already exists, or none.",
-        "manage": "Manage upstreams",
-        "search": "Search upstreams",
-        "none": "No upstream",
-        "unused": "Not attached",
-        "servers_one": "{{count}} server",
-        "servers_other": "{{count}} servers",
+        "help": "Les requêtes lui sont transmises, sur /. Choisissez-en un qui existe déjà, ou aucun.",
+        "manage": "Gérer les upstreams",
+        "search": "Rechercher des upstreams",
+        "none": "Aucun upstream",
+        "unused": "Non attaché",
+        "servers_one": "{{count}} serveur",
+        "servers_other": "{{count}} serveurs",
         "services_one": "{{count}} service",
         "services_other": "{{count}} services"
       },
       "redirect": {
-        "legend": "Redirects",
-        "help": "Each redirect sends a path to another URL. With an upstream, the other paths still reach it.",
-        "manage": "Manage redirects",
-        "search": "Search redirects",
-        "empty": "No redirect exists yet."
+        "legend": "Redirections",
+        "help": "Chaque redirection envoie un chemin vers une autre URL. Avec un upstream, les autres chemins l'atteignent toujours.",
+        "manage": "Gérer les redirections",
+        "search": "Rechercher des redirections",
+        "empty": "Aucune redirection pour le moment."
       },
       "templates": {
-        "lead": "Templates are layers of settings. They apply in list order: a later layer overrides an earlier one, and the service's own values win over every layer. Nothing is applied that is not in this list.",
-        "layers_label": "Template layers, in the order they apply",
-        "base": "Plugin defaults and global settings, first",
-        "own": "The service's own values, last: they win over every layer",
-        "empty": "No template: the service starts from the global settings.",
-        "add": "Add a layer",
-        "add_one": "Add",
-        "add_named": "Add {{name}}",
-        "suggest": "Not sure where to start?",
-        "use_one": "Use {{name}}",
-        "search": "Search templates",
-        "available_label": "Templates you can add",
-        "none_available": "Every template is already a layer.",
-        "settings_one": "{{count}} setting",
-        "settings_other": "{{count}} settings",
-        "steps_one": "{{count}} step",
-        "steps_other": "{{count}} steps",
-        "up": "Move {{name}} up (applied earlier)",
-        "down": "Move {{name}} down (applied later)",
-        "remove": "Remove {{name}}",
-        "wins": "Applied last",
-        "wins_title": "Applied last: it wins where layers set the same setting.",
-        "added": "{{name}} added as layer {{position}}",
-        "removed": "{{name}} removed",
-        "moved": "{{name}} moved to position {{position}}"
+        "lead": "Les modèles sont des couches de paramètres. Ils s'appliquent dans l'ordre de la liste : une couche ultérieure remplace une couche antérieure, et les valeurs propres au service priment sur toutes les couches. Rien n'est appliqué qui ne figure pas dans cette liste.",
+        "layers_label": "Couches de modèle, dans l'ordre où elles s'appliquent",
+        "base": "Valeurs par défaut des plugins et paramètres globaux, en premier",
+        "own": "Les valeurs propres au service, en dernier : elles priment sur toutes les couches",
+        "empty": "Aucun modèle : le service part des paramètres globaux.",
+        "add": "Ajouter une couche",
+        "add_one": "Ajouter",
+        "add_named": "Ajouter {{name}}",
+        "suggest": "Vous ne savez pas par où commencer ?",
+        "use_one": "Utiliser {{name}}",
+        "search": "Rechercher des modèles",
+        "available_label": "Modèles que vous pouvez ajouter",
+        "none_available": "Chaque modèle est déjà une couche.",
+        "settings_one": "{{count}} paramètre",
+        "settings_other": "{{count}} paramètres",
+        "steps_one": "{{count}} étape",
+        "steps_other": "{{count}} étapes",
+        "up": "Monter {{name}} (appliqué plus tôt)",
+        "down": "Descendre {{name}} (appliqué plus tard)",
+        "remove": "Retirer {{name}}",
+        "wins": "Appliqué en dernier",
+        "wins_title": "Appliqué en dernier : il l'emporte là où des couches définissent le même paramètre.",
+        "added": "{{name}} ajouté comme couche {{position}}",
+        "removed": "{{name}} retiré",
+        "moved": "{{name}} déplacé à la position {{position}}"
       },
       "cert": {
-        "lead": "Choose the certificate this service serves. Attaching one shares it, nothing is copied. Change or detach it later in the Attachments tab of the service.",
-        "choice": "Certificate choice",
-        "existing": "Existing",
-        "auto": "Automatic",
-        "custom": "Upload",
-        "none": "None",
-        "existing_desc": "Attach a certificate that is already in Certificates, a wildcard for example. It stays shared with the services already using it.",
-        "auto_desc": "A certificate for the server names, issued and renewed automatically by the Let's Encrypt plugin.",
-        "custom_desc": "Paste or choose your PEM certificate and its private key. It is saved in Certificates and attached to this service.",
-        "none_desc": "The service answers over HTTP only until you attach a certificate.",
-        "pick": "Certificate",
-        "pick_placeholder": "Choose a certificate…",
-        "none_exist": "No certificate exists yet. Upload one, or choose the automatic certificate.",
-        "expires": "expires {{date}}",
+        "lead": "Choisissez le certificat que ce service présente. L'attacher le partage, rien n'est copié. Changez-le ou détachez-le plus tard dans l'onglet Ressources associées du service.",
+        "choice": "Choix du certificat",
+        "existing": "Existant",
+        "auto": "Automatique",
+        "custom": "Téléverser",
+        "none": "Aucun",
+        "existing_desc": "Attachez un certificat déjà présent dans Certificats, un certificat wildcard par exemple. Il reste partagé avec les services qui l'utilisent déjà.",
+        "auto_desc": "Un certificat pour les noms de serveur, émis et renouvelé automatiquement par le plugin Let's Encrypt.",
+        "custom_desc": "Collez ou choisissez votre certificat PEM et sa clé privée. Il est enregistré dans Certificats et attaché à ce service.",
+        "none_desc": "Le service ne répond qu'en HTTP tant que vous n'avez pas attaché de certificat.",
+        "pick": "Certificat",
+        "pick_placeholder": "Choisir un certificat…",
+        "none_exist": "Aucun certificat n'existe pour le moment. Téléversez-en un, ou choisissez le certificat automatique.",
+        "expires": "expire le {{date}}",
         "status": {
-          "valid": "Valid",
-          "expiring_soon": "Expiring soon",
-          "expired": "Expired",
-          "revoked": "Revoked",
-          "not_yet_valid": "Not yet valid"
+          "valid": "Valide",
+          "expiring_soon": "Va expirer bientôt",
+          "expired": "Expiré",
+          "revoked": "Révoqué",
+          "not_yet_valid": "Pas encore valide"
         },
-        "suggest": "{{name}} covers {{names}}.",
-        "suggest_use": "Attach this one",
-        "covers_all": "Covers every server name of this service.",
-        "covers_none": "This certificate covers none of the server names.",
-        "covers_some": "Not covered: {{names}}. Clients get a certificate error for them.",
-        "ca": "Certificate authority",
-        "staging": "Use the Let's Encrypt staging environment",
-        "staging_desc": "Untrusted test certificates with higher rate limits, for a service you are still setting up.",
-        "auto_note": "Requested for {{names}} on the first request after the service is put online.",
-        "the_names": "the server names",
-        "name": "Certificate name",
-        "name_hint": "How it appears in Certificates.",
-        "pem": "PEM certificate or chain",
-        "pem_hint": "Include the intermediate certificates after the certificate.",
-        "key": "PEM private key",
-        "key_hint": "Must match the certificate. Encrypted keys are not supported.",
-        "file": "Choose a file",
-        "err_pick": "Pick a certificate.",
-        "err_name": "Name the certificate.",
-        "err_pem": "Paste a PEM certificate.",
-        "err_key": "Paste a PEM private key.",
+        "suggest": "{{name}} couvre {{names}}.",
+        "suggest_use": "Attacher celui-ci",
+        "covers_all": "Couvre tous les noms de serveur de ce service.",
+        "covers_none": "Ce certificat ne couvre aucun des noms de serveur.",
+        "covers_some": "Non couverts : {{names}}. Les clients obtiennent une erreur de certificat pour ceux-ci.",
+        "ca": "Autorité de certification",
+        "staging": "Utiliser l'environnement de test (staging) de Let's Encrypt",
+        "staging_desc": "Certificats de test non approuvés, avec des limites de débit plus élevées, pour un service que vous êtes encore en train de configurer.",
+        "auto_note": "Demandé pour {{names}} à la première requête, une fois le service mis en ligne.",
+        "the_names": "les noms de serveur",
+        "name": "Nom du certificat",
+        "name_hint": "Comment il apparaît dans Certificats.",
+        "pem": "Certificat ou chaîne PEM",
+        "pem_hint": "Placez les certificats intermédiaires après le certificat.",
+        "key": "Clé privée PEM",
+        "key_hint": "Doit correspondre au certificat. Les clés chiffrées ne sont pas prises en charge.",
+        "file": "Choisir un fichier",
+        "err_pick": "Choisissez un certificat.",
+        "err_name": "Donnez un nom au certificat.",
+        "err_pem": "Collez un certificat PEM.",
+        "err_key": "Collez une clé privée PEM.",
         "ca_letsencrypt": "Let's Encrypt",
         "ca_zerossl": "ZeroSSL"
       },
       "review": {
-        "lead": "Check the service, then create it.",
-        "edit": "Edit",
-        "edit_named": "Edit: {{name}}",
-        "names": "Server names",
+        "lead": "Vérifiez le service, puis créez-le.",
+        "edit": "Modifier",
+        "edit_named": "Modifier : {{name}}",
+        "names": "Noms de serveur",
         "destination": "Destination",
-        "none": "None",
-        "layers": "Template layers, in the order they apply",
-        "cert_existing": "Attach {{name}}",
-        "cert_auto": "{{authority}}, requested once online",
-        "cert_auto_staging": "{{authority}} (staging), requested once online",
-        "cert_custom": "Upload {{name}}",
-        "cert_none": "None: HTTP only until a certificate is attached",
-        "state": "State",
-        "state_draft": "No traffic until you put it online",
-        "opens_easy": "Once created, the draft opens in Easy mode on the steps of the templates you picked.",
-        "opens_compose": "Once created, the draft opens in Compose."
+        "none": "Aucun",
+        "layers": "Couches de modèle, dans l'ordre où elles s'appliquent",
+        "cert_existing": "Attacher {{name}}",
+        "cert_auto": "{{authority}}, demandé une fois le service en ligne",
+        "cert_auto_staging": "{{authority}} (staging), demandé une fois le service en ligne",
+        "cert_custom": "Téléverser {{name}}",
+        "cert_none": "Aucun : HTTP uniquement tant qu'aucun certificat n'est attaché",
+        "state": "État",
+        "state_draft": "Aucun trafic tant que vous ne le mettez pas en ligne",
+        "opens_easy": "Une fois créé, le brouillon s'ouvre en mode Facile sur les étapes des modèles choisis.",
+        "opens_compose": "Une fois créé, le brouillon s'ouvre dans Composer."
       },
       "actions": {
-        "create": "Create draft",
-        "creating": "Creating…"
+        "create": "Créer le brouillon",
+        "creating": "Création…"
       },
       "result": {
-        "stale": "The configuration changed while you were filling this page. Nothing was created. Check the page and create the service again.",
-        "unavailable": "The API did not answer. Nothing was created. Try again.",
-        "refused": "The service was not created: {{message}}",
-        "http": "The server answered {{code}}.",
-        "network": "The request did not complete, so it is not known whether the service was created. Check the services list before trying again.",
-        "partial_title": "{{name}} was created as a draft, but part of its setup is missing",
-        "partial_lead": "The draft exists and receives no traffic. Finish the setup from its page.",
+        "stale": "La configuration a changé pendant que vous remplissiez cette page. Rien n'a été créé. Vérifiez la page et créez à nouveau le service.",
+        "unavailable": "L'API n'a pas répondu. Rien n'a été créé. Réessayez.",
+        "refused": "Le service n'a pas été créé : {{message}}",
+        "http": "Le serveur a répondu {{code}}.",
+        "network": "La requête ne s'est pas terminée, on ne sait donc pas si le service a été créé. Vérifiez la liste des services avant de réessayer.",
+        "partial_title": "{{name}} a été créé en brouillon, mais une partie de sa configuration est manquante",
+        "partial_lead": "Le brouillon existe et ne reçoit aucun trafic. Terminez la configuration depuis sa page.",
         "what": {
-          "service": "Create the draft {{target}}",
-          "upstream": "Attach the upstream {{target}}",
-          "redirect": "Attach the redirect {{target}}",
-          "certificate": "Attach the certificate {{target}}",
-          "templates": "Apply the template layers {{target}}"
+          "service": "Créer le brouillon {{target}}",
+          "upstream": "Attacher l'upstream {{target}}",
+          "redirect": "Attacher la redirection {{target}}",
+          "certificate": "Attacher le certificat {{target}}",
+          "templates": "Appliquer les couches de modèle {{target}}"
         },
         "state": {
-          "done": "done",
-          "failed": "failed",
-          "skipped": "not done"
+          "done": "fait",
+          "failed": "échoué",
+          "skipped": "non fait"
         },
-        "finish_attachments": "Finish in the Attachments tab of the service.",
-        "finish_template": "Finish in the Template tab of the service.",
-        "open": "Open {{name}}",
-        "back": "Back to the services"
+        "finish_attachments": "Terminez dans l'onglet Ressources associées du service.",
+        "finish_template": "Terminez dans l'onglet Modèle du service.",
+        "open": "Ouvrir {{name}}",
+        "back": "Retour aux services"
       },
       "created": {
-        "text": "{{name}} was created as a draft. It receives no traffic until you put it online."
+        "text": "{{name}} a été créé en brouillon. Il ne reçoit aucun trafic tant que vous ne le mettez pas en ligne."
       }
     }
   },
@@ -3040,8 +3050,8 @@
         "title": "Ordre de décision",
         "description": "Par défaut, chaque requête traverse ces quatre vérifications dans cet ordre, et la première qui décide, décide. Une correspondance dans la liste blanche met fin au parcours immédiatement : la requête est autorisée et les trois vérifications suivantes ne s'exécutent jamais. L'ordre lui-même est configurable par service, via PLUGINS_ORDER_ACCESS et PLUGINS_ORDER_PREREAD.",
         "current": "page actuelle",
-        "on": "On",
-        "off": "Off"
+        "on": "Activé",
+        "off": "Désactivé"
       },
       "stage": {
         "whitelist": "Liste blanche",
@@ -3108,10 +3118,10 @@
       "rules": {
         "title": "Règles composites",
         "description": "Une règle correspond uniquement lorsque chacun de ses termes correspond. Les règles sont vérifiées aux côtés des listes ci-dessus, et un client correspondant à l'une d'elles correspond à cette étape. Les valeurs peuvent être un groupe de ressources, écrit @nom.",
-        "rule": "Rule",
+        "rule": "Règle",
         "add_term": "Ajouter un terme",
         "remove_term": "Supprimer ce terme",
-        "negate": "NOT",
+        "negate": "NON",
         "negate_help": "Inverser ce terme : la règle correspond lorsque le terme NE correspond PAS.",
         "kind": "Ce à quoi ce terme correspond",
         "value": "Valeur, ou @groupe",
@@ -3126,7 +3136,7 @@
     },
     "modsecurity": {
       "engine": {
-        "title": "Engine",
+        "title": "Moteur",
         "description": "Si ModSecurity est chargé ou non, et ce qu'il fait lors d'une correspondance de règle."
       },
       "crs": {
@@ -3502,56 +3512,56 @@
   },
   "template": {
     "editor": {
-      "review_easy": "Easy mode",
-      "autosave_idle": "Autosaved every 10 s · nothing to save yet",
-      "autosave_at": "Autosaved every 10 s · last save {{time}}",
-      "autosave_paused": "Autosave paused: restore or discard the draft.",
-      "quick_add_label": "Add a setting",
-      "quick_add_placeholder": "Add a setting: search any key or plugin…",
-      "quick_add_none": "No setting matches.",
-      "remove_defaults": "Remove defaults",
-      "reset_all": "Reset all",
-      "plugins_label": "Plugins of this template",
-      "plugins_all": "All settings",
-      "plugin_other": "Other",
-      "plugin_has_errors": "Has invalid values",
-      "setting_step_label": "Step",
-      "setting_step_none": "Not in a step",
-      "steps_find_label": "Find in the steps",
-      "steps_find_placeholder": "Find a setting or config in the steps…",
-      "steps_find_count": "{{count}} of {{total}} steps match",
-      "steps_undo": "Undo",
-      "steps_undone": "Step change undone.",
-      "unassigned_title": "Not in any step",
-      "unassigned_help": "These settings and configs are shown last in the Easy mode, outside any step. Tick some and move them into a step.",
-      "unassigned_assign_to": "Move the ticked ones to",
-      "unassigned_assign": "Move",
-      "unassigned_pick_step": "Choose a step",
-      "review_view_label": "Review view",
-      "problems_one": "1 problem to fix before saving",
-      "problems_other": "{{count}} problems to fix before saving",
-      "draft_title": "Restore your unsaved draft?",
-      "draft_lead": "A template you did not save was kept in this browser. Restore it to go on where you left off, or discard it.",
-      "draft_not_kept": "A draft never keeps the body of a custom config or the value of a password setting.",
-      "draft_discard": "Discard draft",
-      "draft_restore": "Restore draft",
-      "draft_kept": "Kept in this browser",
-      "draft_restored": "Draft restored.",
-      "draft_restored_partial": "Draft restored. Config bodies and secret values are never kept in a draft: fill in the ones that are empty.",
-      "confirm_title": "Please confirm",
-      "confirm_ok": "Confirm",
-      "confirm_remove_defaults": "These settings hold their plugin default value, so the template adds nothing by setting them. Remove them from the template?",
-      "confirm_reset_all": "Put every setting back to its plugin default value? The values you typed are replaced.",
-      "easy_note": "What people see in the Easy mode when they create a service with this template. The fields are not editable here.",
-      "easy_empty": "No step yet. Add steps in the Steps tab: the Easy mode shows them to people who create a service with this template.",
-      "easy_free_sub": "Settings the template sets outside a step, shown last.",
-      "easy_steps_label": "Steps of the Easy mode",
-      "easy_step_of": "Step {{current}} of {{total}}",
-      "easy_no_settings": "This step holds no setting.",
-      "easy_configs": "Configs applied in this step",
-      "easy_fields_legend": "Settings of this step (preview)",
-      "easy_empty_value": "empty",
-      "easy_this_template": "This template",
+      "review_easy": "Mode Facile",
+      "autosave_idle": "Enregistrement automatique toutes les 10 s · rien à enregistrer pour le moment",
+      "autosave_at": "Enregistrement automatique toutes les 10 s · dernier enregistrement {{time}}",
+      "autosave_paused": "Enregistrement automatique en pause : restaurez ou supprimez le brouillon.",
+      "quick_add_label": "Ajouter un paramètre",
+      "quick_add_placeholder": "Ajouter un paramètre : rechercher une clé ou un plugin…",
+      "quick_add_none": "Aucun paramètre ne correspond.",
+      "remove_defaults": "Retirer les valeurs par défaut",
+      "reset_all": "Tout réinitialiser",
+      "plugins_label": "Plugins de ce modèle",
+      "plugins_all": "Tous les paramètres",
+      "plugin_other": "Autres",
+      "plugin_has_errors": "Contient des valeurs invalides",
+      "setting_step_label": "Étape",
+      "setting_step_none": "Hors étape",
+      "steps_find_label": "Rechercher dans les étapes",
+      "steps_find_placeholder": "Rechercher un paramètre ou une configuration dans les étapes…",
+      "steps_find_count": "{{count}} étapes sur {{total}} correspondent",
+      "steps_undo": "Annuler",
+      "steps_undone": "Modification d'étape annulée.",
+      "unassigned_title": "Dans aucune étape",
+      "unassigned_help": "Ces paramètres et configurations s'affichent en dernier en mode Facile, hors de toute étape. Cochez-en quelques-uns et déplacez-les dans une étape.",
+      "unassigned_assign_to": "Déplacer la sélection vers",
+      "unassigned_assign": "Déplacer",
+      "unassigned_pick_step": "Choisir une étape",
+      "review_view_label": "Vue de vérification",
+      "problems_one": "1 problème à corriger avant d'enregistrer",
+      "problems_other": "{{count}} problèmes à corriger avant d'enregistrer",
+      "draft_title": "Restaurer votre brouillon non enregistré ?",
+      "draft_lead": "Un modèle non enregistré a été conservé dans ce navigateur. Restaurez-le pour reprendre là où vous vous étiez arrêté, ou supprimez-le.",
+      "draft_not_kept": "Un brouillon ne conserve jamais le contenu d'une configuration personnalisée ni la valeur d'un paramètre de mot de passe.",
+      "draft_discard": "Supprimer le brouillon",
+      "draft_restore": "Restaurer le brouillon",
+      "draft_kept": "Conservé dans ce navigateur",
+      "draft_restored": "Brouillon restauré.",
+      "draft_restored_partial": "Brouillon restauré. Le contenu des configurations et les valeurs secrètes ne sont jamais conservés dans un brouillon : renseignez ceux qui sont vides.",
+      "confirm_title": "Veuillez confirmer",
+      "confirm_ok": "Confirmer",
+      "confirm_remove_defaults": "Ces paramètres ont leur valeur par défaut du plugin : le modèle n'apporte rien en les définissant. Les retirer du modèle ?",
+      "confirm_reset_all": "Remettre tous les paramètres à leur valeur par défaut du plugin ? Les valeurs saisies sont remplacées.",
+      "easy_note": "Ce que les utilisateurs voient en mode Facile lorsqu'ils créent un service avec ce modèle. Les champs ne sont pas modifiables ici.",
+      "easy_empty": "Aucune étape pour le moment. Ajoutez des étapes dans l'onglet Étapes : le mode Facile les montre aux personnes qui créent un service avec ce modèle.",
+      "easy_free_sub": "Paramètres que le modèle définit en dehors d'une étape, affichés en dernier.",
+      "easy_steps_label": "Étapes du mode Facile",
+      "easy_step_of": "Étape {{current}} sur {{total}}",
+      "easy_no_settings": "Cette étape ne contient aucun paramètre.",
+      "easy_configs": "Configurations appliquées dans cette étape",
+      "easy_fields_legend": "Paramètres de cette étape (aperçu)",
+      "easy_empty_value": "vide",
+      "easy_this_template": "Ce modèle",
       "button_add_config": "Ajouter une configuration",
       "button_add_setting": "Ajouter un paramètre",
       "button_add_step": "Ajouter une étape",
@@ -3801,7 +3811,7 @@
       "template_not_found": "Modèle {{clone_id}} introuvable.",
       "user_is_read_only": "L'utilisateur est en lecture seule",
       "error_deleting_template": "Erreur lors de la suppression du modèle {{template_id}} : {{message}}",
-      "redacted_cannot_be_saved": "A template holding redacted settings cannot be saved. Reload it with write access and try again."
+      "redacted_cannot_be_saved": "Un modèle contenant des paramètres masqués ne peut pas être enregistré. Rechargez-le avec un accès en écriture et réessayez."
     },
     "import": {
       "admin_only": "L'importation de modèles est réservée aux administrateurs",
@@ -3832,7 +3842,7 @@
   "theme": {
     "dark": "Sombre",
     "light": "Clair",
-    "system": "System"
+    "system": "Système"
   },
   "threatmap": {
     "exit_fullscreen": "Quitter le plein écran",
@@ -4165,8 +4175,8 @@
       },
       "select_rows_for_action": "Veuillez sélectionner une ou plusieurs lignes pour effectuer une action.",
       "services": {
-        "upstream": "The upstream pool attached to this service",
-        "certificate": "The certificate attached to this service",
+        "upstream": "Le pool upstream attaché à ce service",
+        "certificate": "Le certificat attaché à ce service",
         "actions": "Actions disponibles pour ce service",
         "created": "Date et heure de création du service",
         "details": "Afficher les détails du service",
@@ -4242,17 +4252,17 @@
   "certificates": {
     "plugin_label": "Plugin",
     "source_help": {
-      "letsencrypt": "Issued and renewed automatically through ACME.",
-      "customcert": "Uploaded by you and renewed by hand.",
-      "selfsigned": "Generated by BunkerWeb. Browsers do not trust it."
+      "letsencrypt": "Émis et renouvelé automatiquement via ACME.",
+      "customcert": "Téléversé par vos soins et renouvelé manuellement.",
+      "selfsigned": "Généré par BunkerWeb. Les navigateurs ne lui font pas confiance."
     },
     "action": {
-      "more": "More actions for {{name}}",
-      "renew": "Renew certificate",
-      "assign": "Assign to a service",
-      "download": "Download public chain"
+      "more": "Plus d'actions pour {{name}}",
+      "renew": "Renouveler le certificat",
+      "assign": "Affecter à un service",
+      "download": "Télécharger la chaîne de certificats publique"
     },
-    "acme_pro_note": "Scheduling ACME issuance from the inventory is available with BunkerWeb PRO. This form is a preview and cannot be submitted.",
+    "acme_pro_note": "La planification de l'émission ACME depuis l'inventaire est disponible avec BunkerWeb PRO. Ce formulaire est un aperçu et ne peut pas être soumis.",
     "acme_help": "Sélectionner les services dont les paramètres existants activent et configurent déjà Let's Encrypt. Cette action ne planifie que cette configuration ; les détails du certificat et les informations d'authentification ne sont pas saisies ici.",
     "active": "Certificats actifs",
     "algorithm": "Algorithme",
@@ -4493,7 +4503,6 @@
     "all": "Tous",
     "attach": "Associer",
     "attach_copy": "Associer {{name}} ({{servers}}) à un ou plusieurs services.",
-    "backend_ssl": "Utiliser TLS avec les serveurs (https:// / grpcs://)",
     "balancing": {
       "ip_hash": "Hachage IP — même client, même serveur backend",
       "least_conn": "Moins de connexions",
@@ -4566,7 +4575,7 @@
       "method_must_be_one_of": "La méthode doit être l'une des suivantes : {{value}}",
       "keepalive_must_be_positive_whole_number": "Le nombre keepalive doit être un entier positif",
       "at_least_one_service_required": "Au moins un service est requis",
-      "port_must_be_valid": "The port of {{host}} must be a whole number from 1 to 65535"
+      "port_must_be_valid": "Le port de {{host}} doit être un nombre entier de 1 à 65535"
     },
     "all_protocols": "Tous les protocoles",
     "all_tls": "Tous les paramètres TLS",
@@ -4596,21 +4605,20 @@
     "tls_no": "En clair",
     "tls_yes": "TLS",
     "tls_state": {
-      "http": "Plain HTTP: traffic to the servers is not encrypted. Pick HTTPS to encrypt it.",
-      "https": "HTTPS: traffic to the servers is encrypted.",
-      "grpc": "Plain gRPC: traffic to the servers is not encrypted. Pick gRPCs to encrypt it.",
-      "grpcs": "gRPCs: traffic to the servers is encrypted.",
-      "stream": "Stream: the pool relays raw TCP/UDP connections, so there is no TLS choice here."
+      "http": "HTTP simple : le trafic vers les serveurs n'est pas chiffré. Choisissez HTTPS pour le chiffrer.",
+      "https": "HTTPS : le trafic vers les serveurs est chiffré.",
+      "grpc": "gRPC simple : le trafic vers les serveurs n'est pas chiffré. Choisissez gRPCs pour le chiffrer.",
+      "grpcs": "gRPCs : le trafic vers les serveurs est chiffré.",
+      "stream": "Stream : le pool relaie des connexions TCP/UDP brutes, il n'y a donc pas de choix TLS ici."
     },
-    "server_address": "Server address",
+    "server_address": "Adresse du serveur",
     "server_port": "Port",
-    "server_address_help": "Enter a hostname or an IP address, without scheme or port, for example 10.0.4.17, app.internal or [2001:db8::1]. The port goes in the next field."
+    "server_address_help": "Saisissez un nom d'hôte ou une adresse IP, sans schéma ni port, par exemple 10.0.4.17, app.internal ou [2001:db8::1]. Le port se saisit dans le champ suivant."
   },
   "workflows": {
     "panel": {
-      "emptyHint": "Click a rule card; its conditions and action open here.",
-      "emptyTitle": "Select a rule to edit it",
-      "emptyBody": "Click a rule card on the left; its conditions and action open here."
+      "emptyHint": "Cliquez sur une carte de règle ; ses conditions et son action s'ouvrent ici.",
+      "emptyTitle": "Sélectionnez une règle pour la modifier"
     },
     "act_block": "Bloquer",
     "act_challenge": "Défi",
@@ -5084,17 +5092,17 @@
     "unordered": "Aucune position déclarée dans la phase {{phase}} ; elle s'exécute après les plugins ordonnés, par ordre alphabétique."
   },
   "resource_groups": {
-    "kinds_values": "Kinds & values",
-    "add_kind": "Add kind",
-    "no_kinds": "No kind yet",
-    "no_kinds_help": "Add a kind to start filling values.",
-    "no_values_error": "Add at least one value before saving the group.",
-    "remove_kind": "Remove this kind",
-    "add_value": "Add value",
-    "add_values_placeholder": "Add values, comma-separated, then Enter",
-    "import_file_help": "Import values from a .txt or .csv file",
-    "remove_value": "Remove {{value}}",
-    "kind_used_by": "Used by {{plugins}}",
+    "kinds_values": "Types et valeurs",
+    "add_kind": "Ajouter un type",
+    "no_kinds": "Aucun type pour le moment",
+    "no_kinds_help": "Ajoutez un type pour commencer à saisir des valeurs.",
+    "no_values_error": "Ajoutez au moins une valeur avant d'enregistrer le groupe.",
+    "remove_kind": "Supprimer ce type",
+    "add_value": "Ajouter une valeur",
+    "add_values_placeholder": "Ajoutez des valeurs séparées par des virgules, puis Entrée",
+    "import_file_help": "Importer des valeurs depuis un fichier .txt ou .csv",
+    "remove_value": "Supprimer {{value}}",
+    "kind_used_by": "Utilisé par {{plugins}}",
     "add_entry": "Ajouter une entrée",
     "add_to_setting": "Ajouter un groupe de ressources…",
     "add_values": "Ajouter des valeurs",
@@ -5238,7 +5246,7 @@
   },
   "web_cache": {
     "type": "Type",
-    "all_types": "All types",
+    "all_types": "Tous les types",
     "available": "Disponibles",
     "cache_state": "État",
     "cached_files": "Fichiers mis en cache",
@@ -5348,14 +5356,14 @@
         "template": "Modèle",
         "upstream": "Upstreams",
         "workflow": "Flux de travail",
-        "all": "All",
+        "all": "Tous",
         "plugin": "Plugins"
       },
       "match_path": "Chemin",
       "none": "Aucun élément associé",
       "primary": "Certificat principal",
       "template": {
-        "add": "Add",
+        "add": "Ajouter",
         "add_label": "Modèle à ajouter comme couche",
         "adding": "Enregistrer applique {{names}}. De nombreux paramètres peuvent changer en même temps.",
         "move_down": "Exécuter ce modèle plus tard",
@@ -5380,8 +5388,8 @@
       "confirm_detach_upstream": "Détacher cet upstream de {{service}} ?",
       "confirm_detach_workflow": "Détacher ce flux de travail de {{service}} ?",
       "confirm_detach_template": "Détacher ce modèle de {{service}} ?",
-      "confirm_detach_plugin": "Disable {{plugin}} on {{service}}? The page is saved with it, with any other unsaved change.",
-      "confirm_detach_redirects": "Detach the selected redirects ({{count}}) from {{service}}?"
+      "confirm_detach_plugin": "Désactiver {{plugin}} sur {{service}} ? La page est enregistrée avec lui, ainsi que toute autre modification non enregistrée.",
+      "confirm_detach_redirects": "Détacher les redirections sélectionnées ({{count}}) de {{service}} ?"
     },
     "config": {
       "tabs_label": "Configuration du service",
@@ -5399,7 +5407,7 @@
       "mode_help": "Un service de redirection seule effectue uniquement des redirections. Il n’utilise ni proxy inverse, ni distribution de fichiers, ni directives NGINX personnalisées, ni modèle, ni upstream ou workflow associé. Ce mode doit être déclaré explicitement. Les paramètres de redirection ne l’activent jamais à eux seuls.",
       "mode_why": "Pourquoi la déclaration est impossible pour le moment ({{count}})",
       "mode_desc_compose": "Activez ou désactivez les plugins de ce service.",
-      "mode_desc_easy": "Guided steps from the templates of this service. A value you change is saved as an override of this service.",
+      "mode_desc_easy": "Étapes guidées issues des modèles de ce service. Une valeur modifiée est enregistrée comme valeur propre à ce service.",
       "mode_desc_raw": "Une paire CLÉ=valeur par ligne, appliquée à ce service.",
       "template": {
         "title": "Couches de modèles",
@@ -5426,16 +5434,16 @@
           "redirect": "Plusieurs redirections",
           "certificate": "Certificat présenté par ce service",
           "workflow": "Plusieurs, dans l’ordre d’évaluation",
-          "all": "Everything this service uses",
-          "plugin": "Enabled on this service"
+          "all": "Tout ce que ce service utilise",
+          "plugin": "Activés sur ce service"
         },
         "empty": {
           "upstream": "Les requêtes sont servies à partir des fichiers locaux du service.",
           "redirect": "Aucun chemin de ce service ne redirige ailleurs.",
           "certificate": "Aucun certificat de l’inventaire n’est associé à ce service.",
           "workflow": "Aucun workflow n’évalue les requêtes de ce service.",
-          "all": "Attach an upstream, a certificate or a workflow, or enable a plugin on this service.",
-          "plugin": "No plugin is enabled on this service."
+          "all": "Associez un upstream, un certificat ou un flux de travail, ou activez un plugin sur ce service.",
+          "plugin": "Aucun plugin n'est activé sur ce service."
         },
         "col": {
           "servers": "Serveurs",
@@ -5444,34 +5452,34 @@
           "source": "Source",
           "expires": "Expiration",
           "rules": "Règles",
-          "resource": "Resource",
-          "details": "Details",
+          "resource": "Ressource",
+          "details": "Détails",
           "plugin": "Plugin"
         },
         "kind": {
           "upstream": "Upstream",
-          "redirect": "Redirect",
-          "certificate": "Certificate",
-          "workflow": "Workflow",
+          "redirect": "Redirection",
+          "certificate": "Certificat",
+          "workflow": "Flux de travail",
           "plugin": "Plugin"
         },
-        "expires_on": "expires {{date}}",
-        "rules_count": "{{count}} rules",
-        "plugin_unavailable": "The plugin list could not be read from this page.",
-        "plugin_settings": "Settings of {{name}}",
-        "plugin_detach": "Detach {{name}}: disable it on this service",
-        "plugin_enabled": "Enabled",
+        "expires_on": "expire le {{date}}",
+        "rules_count": "{{count}} règles",
+        "plugin_unavailable": "La liste des plugins n'a pas pu être lue depuis cette page.",
+        "plugin_settings": "Paramètres de {{name}}",
+        "plugin_detach": "Détacher {{name}} : le désactiver sur ce service",
+        "plugin_enabled": "Activé",
         "rd": {
-          "search": "Search redirects…",
-          "all_codes": "All status codes",
-          "detach_selected": "Detach selected ({{count}})",
-          "select_all": "Select all redirects",
-          "select_one": "Select {{name}}",
-          "no_match": "No redirect matches",
-          "no_match_hint": "Change the search or the filter.",
-          "previous": "Previous page",
-          "next": "Next page",
-          "page": "Page {{page}} of {{pages}}"
+          "search": "Rechercher des redirections…",
+          "all_codes": "Tous les codes de statut",
+          "detach_selected": "Détacher la sélection ({{count}})",
+          "select_all": "Sélectionner toutes les redirections",
+          "select_one": "Sélectionner {{name}}",
+          "no_match": "Aucune redirection ne correspond",
+          "no_match_hint": "Modifiez la recherche ou le filtre.",
+          "previous": "Page précédente",
+          "next": "Page suivante",
+          "page": "Page {{page}} sur {{pages}}"
         }
       },
       "order": {
@@ -5521,95 +5529,95 @@
         "unavailable": "Impossible de lire l’ordre d’exécution de ce service."
       },
       "secmode": {
-        "locked": "SECURITY_MODE is set by another method than the web UI, so it cannot be changed here.",
-        "to_detect": "Detect mode",
-        "to_block": "Block mode",
-        "title_detect": "Switch to Detect mode?",
-        "title_block": "Switch back to Block mode?",
-        "lead_detect": "{{service}} keeps inspecting every request, but nothing is denied: the requests the security plugins flag are let through and logged.",
-        "lead_block": "{{service}} denies again the requests the security plugins flag.",
-        "detect_inspects": "The security plugins still evaluate every request.",
-        "detect_passes": "A request that would be blocked reaches the service instead, and is logged.",
-        "detect_warning": "Attacks are not stopped while the service stays in this mode.",
-        "block_denies": "Flagged requests are denied, challenged or banned again, as the plugins are set.",
-        "confirm_detect": "Switch to Detect",
-        "confirm_block": "Switch to Block",
-        "note_detect": "Sets SECURITY_MODE to detect for this service only; other services keep their own mode. The page is saved with it, so any other unsaved change on it is saved too.",
-        "note_block": "Sets SECURITY_MODE to block for this service only; other services keep their own mode. The page is saved with it, so any other unsaved change on it is saved too."
+        "locked": "SECURITY_MODE est défini par une autre méthode que l'interface web et ne peut donc pas être modifié ici.",
+        "to_detect": "Mode détection",
+        "to_block": "Mode blocage",
+        "title_detect": "Passer en mode détection ?",
+        "title_block": "Repasser en mode blocage ?",
+        "lead_detect": "{{service}} continue d'inspecter chaque requête, mais rien n'est refusé : les requêtes signalées par les plugins de sécurité sont laissées passer et journalisées.",
+        "lead_block": "{{service}} refuse de nouveau les requêtes signalées par les plugins de sécurité.",
+        "detect_inspects": "Les plugins de sécurité évaluent toujours chaque requête.",
+        "detect_passes": "Une requête qui serait bloquée atteint le service à la place, et est journalisée.",
+        "detect_warning": "Les attaques ne sont pas stoppées tant que le service reste dans ce mode.",
+        "block_denies": "Les requêtes signalées sont refusées, soumises à un défi ou bannies à nouveau, selon la configuration des plugins.",
+        "confirm_detect": "Passer en détection",
+        "confirm_block": "Passer en blocage",
+        "note_detect": "Définit SECURITY_MODE sur detect pour ce service uniquement ; les autres services gardent leur propre mode. La page est enregistrée avec lui, donc toute autre modification non enregistrée l'est aussi.",
+        "note_block": "Définit SECURITY_MODE sur block pour ce service uniquement ; les autres services gardent leur propre mode. La page est enregistrée avec lui, donc toute autre modification non enregistrée l'est aussi."
       },
-      "mode_about": "About service modes",
+      "mode_about": "À propos des modes de service",
       "drawer": {
-        "details": "Show the details of {{name}}",
-        "region": "Details of the template layer",
-        "close": "Close the details",
+        "details": "Afficher les détails de {{name}}",
+        "region": "Détails de la couche de modèle",
+        "close": "Fermer les détails",
         "position": "Position",
-        "position_value": "{{position}} of {{total}}",
-        "settings": "Settings",
-        "applied": "Applied",
-        "applied_first": "First, right after the plugin defaults",
-        "applied_after": "After {{name}}",
-        "overridden": "Overridden",
-        "overridden_by": "Some settings are set again by {{names}}",
-        "overridden_none": "Nothing: no later layer sets the same settings",
-        "wins": "Wins over",
-        "wins_over": "{{names}}, on the settings they share",
-        "wins_none": "Shares no setting with an earlier layer",
-        "shared": "Shared settings",
-        "col_layer": "Layer",
-        "col_shared": "Shared",
-        "col_wins": "Wins",
-        "this_layer": "This layer",
-        "alone": "The only layer: nothing overrides it."
+        "position_value": "{{position}} sur {{total}}",
+        "settings": "Paramètres",
+        "applied": "Appliqué",
+        "applied_first": "En premier, juste après les valeurs par défaut des plugins",
+        "applied_after": "Après {{name}}",
+        "overridden": "Modifié",
+        "overridden_by": "Certains paramètres sont redéfinis par {{names}}",
+        "overridden_none": "Aucun : aucune couche ultérieure ne définit les mêmes paramètres",
+        "wins": "Prioritaire sur",
+        "wins_over": "{{names}}, pour les paramètres qu'ils partagent",
+        "wins_none": "Ne partage aucun paramètre avec une couche antérieure",
+        "shared": "Paramètres partagés",
+        "col_layer": "Couche",
+        "col_shared": "Partagés",
+        "col_wins": "Prioritaire",
+        "this_layer": "Cette couche",
+        "alone": "La seule couche : rien ne la remplace."
       },
       "servers": {
-        "title": "Servers of {{name}}",
-        "col_host": "Host",
-        "col_weight": "Weight",
-        "col_role": "Role",
-        "role_active": "Active",
-        "role_backup": "Backup",
-        "role_down": "Down",
-        "none": "No server"
+        "title": "Serveurs de {{name}}",
+        "col_host": "Hôte",
+        "col_weight": "Poids",
+        "col_role": "Rôle",
+        "role_active": "Actif",
+        "role_backup": "Secours",
+        "role_down": "Hors service",
+        "none": "Aucun serveur"
       }
     },
     "easy": {
-      "template_label": "Template",
-      "template_hint": "{{count}} templates on this service, in the order they apply",
-      "steps_label": "Easy mode steps",
-      "step_of": "Step {{current}} of {{total}}",
-      "step_announce": "Step {{current}} of {{total}}: {{title}}",
-      "free_step": "Not in a step",
-      "free_step_sub": "Settings {{template}} applies outside its steps.",
-      "settings_one": "1 setting",
-      "settings_other": "{{count}} settings",
-      "changed_count": "{{count}} changed",
-      "tag_set": "Set by {{template}}",
-      "tag_wins": "Overrides {{template}}",
-      "tag_wins_many": "Overrides {{count}} templates",
-      "tag_later": "Overridden by {{template}}",
-      "tag_default": "Plugin default",
-      "tag_own": "Overridden",
-      "own_title": "This service replaces the value the templates give ({{value}}).",
-      "tag_value_title": "The templates give {{value}}",
-      "empty_value": "an empty value",
-      "reset": "Reset to template",
-      "reset_aria": "Reset {{setting}} to the template value",
-      "reset_done": "{{setting}} is back to the template value.",
-      "file_note": "This setting holds a whole file. Edit it in Compose or Raw.",
-      "configs_note": "This step also carries custom configs, which Easy mode does not edit.",
-      "configs_link": "Open the Configs page",
-      "invalid": "{{setting}} has a value the setting does not accept.",
-      "unavailable_no_template": "Easy mode builds on the steps of a template. This service has none: add one in the Template tab, or use Compose or Raw.",
-      "unavailable_no_steps": "The templates of this service have no steps. Use Compose or Raw to change its settings."
+      "template_label": "Modèle",
+      "template_hint": "{{count}} modèles sur ce service, dans l'ordre où ils s'appliquent",
+      "steps_label": "Étapes du mode Facile",
+      "step_of": "Étape {{current}} sur {{total}}",
+      "step_announce": "Étape {{current}} sur {{total}} : {{title}}",
+      "free_step": "Hors étape",
+      "free_step_sub": "Paramètres que {{template}} applique en dehors de ses étapes.",
+      "settings_one": "1 paramètre",
+      "settings_other": "{{count}} paramètres",
+      "changed_count": "Modifications : {{count}}",
+      "tag_set": "Défini par {{template}}",
+      "tag_wins": "Remplace {{template}}",
+      "tag_wins_many": "Remplace {{count}} modèles",
+      "tag_later": "Modifié par {{template}}",
+      "tag_default": "Valeur par défaut du plugin",
+      "tag_own": "Modifié",
+      "own_title": "Ce service remplace la valeur donnée par les modèles ({{value}}).",
+      "tag_value_title": "Les modèles donnent {{value}}",
+      "empty_value": "une valeur vide",
+      "reset": "Revenir à la valeur du modèle",
+      "reset_aria": "Rétablir {{setting}} à la valeur du modèle",
+      "reset_done": "{{setting}} est revenu à la valeur du modèle.",
+      "file_note": "Ce paramètre contient un fichier entier. Modifiez-le dans Composer ou Brut.",
+      "configs_note": "Cette étape contient aussi des configurations personnalisées, que le mode Facile ne modifie pas.",
+      "configs_link": "Ouvrir la page Configurations",
+      "invalid": "{{setting}} a une valeur que le paramètre n'accepte pas.",
+      "unavailable_no_template": "Le mode Facile s'appuie sur les étapes d'un modèle. Ce service n'en a aucun : ajoutez-en un dans l'onglet Modèle, ou utilisez Composer ou Brut.",
+      "unavailable_no_steps": "Les modèles de ce service n'ont pas d'étapes. Utilisez Composer ou Brut pour modifier ses paramètres."
     }
   },
   "timings": {
-    "per_request": "Per request",
-    "per_request_help": "Average time the plugin adds to each request in this phase: its total time divided by the requests measured.",
-    "runs": "Runs",
-    "runs_all": "All",
-    "runs_request": "Once per request",
-    "runs_other": "Startup, timer or API",
+    "per_request": "Par requête",
+    "per_request_help": "Temps moyen que le plugin ajoute à chaque requête dans cette phase : son temps total divisé par les requêtes mesurées.",
+    "runs": "Exécutions",
+    "runs_all": "Toutes",
+    "runs_request": "Une fois par requête",
+    "runs_other": "Démarrage, minuterie ou API",
     "subtitle": "Durée de chaque plugin à chaque phase de la requête, lue en direct sur toutes les instances puis fusionnée.",
     "volatile": "Les temps résident dans la mémoire partagée de chaque instance et sont lus à la demande — ils ne sont pas stockés et sont réinitialisés au redémarrage d’une instance.",
     "partial": "Certaines instances n’ont pas répondu. Les chiffres ci-dessous couvrent celles qui ont répondu.",
@@ -6275,18 +6283,18 @@
     "count_one": "{{count}} paramètre"
   },
   "raw_page": {
-    "tile_problems_cap_ok": "Ready to save",
-    "tile_problems_cap_bad": "Fix them before saving",
-    "problems": "{{count}} problems to fix before saving.",
-    "problems_one": "{{count}} problem to fix before saving.",
-    "problem_line": "Line {{line}}",
-    "problem_unknown": "Unknown setting {{key}}",
-    "problem_not_pair": "Missing = between the key and the value",
-    "problem_duplicate": "{{key}} is already set on line {{first}}",
-    "problem_more": "...and {{count}} more",
-    "save_blocked": "Fix the problems first",
+    "tile_problems_cap_ok": "Prêt à enregistrer",
+    "tile_problems_cap_bad": "À corriger avant d'enregistrer",
+    "problems": "{{count}} problèmes à corriger avant d'enregistrer.",
+    "problems_one": "{{count}} problème à corriger avant d'enregistrer.",
+    "problem_line": "Ligne {{line}}",
+    "problem_unknown": "Paramètre inconnu {{key}}",
+    "problem_not_pair": "Le = entre la clé et la valeur est manquant",
+    "problem_duplicate": "{{key}} est déjà défini à la ligne {{first}}",
+    "problem_more": "…et {{count}} de plus",
+    "save_blocked": "Corrigez d'abord les problèmes",
     "hit_count": "{{current}} / {{total}}",
-    "hit_none": "No match",
+    "hit_none": "Aucune correspondance",
     "tiles_label": "Résumé de la configuration brute",
     "tile_settings": "Paramètres",
     "tile_plugins": "Plugins",
@@ -6377,7 +6385,7 @@
   },
   "raw": {
     "invalid_lines": {
-      "duplicate": "Line {{line}}: {{key}} is already set on line {{first}}",
+      "duplicate": "Ligne {{line}} : {{key}} est déjà défini à la ligne {{first}}",
       "title": "Rien n’a été enregistré. Corrigez d’abord les lignes suivantes :",
       "not_pair": "Ligne {{line}} : format CLE=valeur attendu",
       "unknown_setting": "Ligne {{line}} : le paramètre {{key}} est inconnu",

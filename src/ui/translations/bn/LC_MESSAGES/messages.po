@@ -365,43 +365,43 @@ msgid "bans.crowdsec.warning.unavailable"
 msgstr "পাওয়া যাচ্ছে না, ফলাফল আংশিক হবে: %(list)s"
 
 msgid "bans.edit.current"
-msgstr "Currently:"
+msgstr "বর্তমানে:"
 
 msgid "bans.edit.expiration"
-msgstr "Expiration"
+msgstr "মেয়াদ শেষ"
 
 msgid "bans.edit.keep_current"
-msgstr "Keep current"
+msgstr "বর্তমানটি রাখুন"
 
 msgid "bans.edit.lead_prefix"
-msgstr "Ban on"
+msgstr "নিষেধাজ্ঞা:"
 
 msgid "bans.edit.lead_suffix"
-msgstr "Changes apply on every instance."
+msgstr "পরিবর্তনগুলো প্রতিটি ইনস্ট্যান্সে প্রযোজ্য হয়।"
 
 msgid "bans.edit.reason_help"
-msgstr "Shown in the Bans table and in reports."
+msgstr "নিষেধাজ্ঞার টেবিলে এবং রিপোর্টে দেখানো হয়।"
 
 msgid "bans.edit.submit"
-msgstr "Save"
+msgstr "সংরক্ষণ করুন"
 
 msgid "bans.edit.title"
-msgstr "Edit ban"
+msgstr "নিষেধাজ্ঞা সম্পাদনা"
 
 msgid "bans.empty.countries_text"
-msgstr "Bans whose IP has a known location are counted by country."
+msgstr "যেসব নিষেধাজ্ঞার IP-র অবস্থান জানা আছে, সেগুলো দেশ অনুযায়ী গণনা করা হয়।"
 
 msgid "bans.empty.reasons_text"
-msgstr "Each ban is counted under the rule or plugin that triggered it."
+msgstr "প্রতিটি নিষেধাজ্ঞা যে নিয়ম বা প্লাগইন ট্রিগার করেছে তার অধীনে গণনা করা হয়।"
 
 msgid "bans.empty.title"
-msgstr "No active bans"
+msgstr "কোনো সক্রিয় নিষেধাজ্ঞা নেই"
 
 msgid "bans.flash.ban_failed"
 msgstr "%(ip)s নিষিদ্ধ করা যায়নি: %(error)s"
 
 msgid "bans.flash.ban_not_found"
-msgstr "No active ban found for %(ip)s."
+msgstr "%(ip)s-এর জন্য কোনো সক্রিয় নিষেধাজ্ঞা পাওয়া যায়নি।"
 
 msgid "bans.flash.ban_success"
 msgstr "%(ip)s সফলভাবে নিষিদ্ধ করা হয়েছে।"
@@ -410,7 +410,7 @@ msgid "bans.flash.custom_end_date_in_past"
 msgstr "%(ip)s এর জন্য কাস্টম ব্যান সমাপ্তির তারিখ অবশ্যই ভবিষ্যতে হতে হবে"
 
 msgid "bans.flash.edit_lease_refused"
-msgstr "%(ip)s is a CrowdSec lease and cannot be edited."
+msgstr "%(ip)s একটি CrowdSec লিজ, এটি সম্পাদনা করা যায় না।"
 
 msgid "bans.flash.invalid_ban_selection_mode"
 msgstr "নিষেধাজ্ঞা নির্বাচন মোড অবৈধ।"
@@ -523,68 +523,65 @@ msgstr "স্বয়ংক্রিয় রিফ্রেশ চালু,
 msgid "bans.live.updated"
 msgstr "নিষেধাজ্ঞা আপডেট হয়েছে: %(added)sটি নতুন, %(removed)sটির মেয়াদ শেষ।"
 
-msgid "bans.page.clear_all"
-msgstr "সব মুছুন"
-
 msgid "bans.page.import"
 msgstr "আমদানি করুন"
 
 msgid "bans.page.unban_all"
-msgstr "Unban all"
+msgstr "সব নিষেধাজ্ঞা তুলুন"
 
 msgid "bans.permanent_warning"
-msgstr "Permanent ban: it never expires and must be removed by hand."
+msgstr "স্থায়ী নিষেধাজ্ঞা: এটি কখনও শেষ হয় না এবং হাতে সরাতে হবে।"
 
 msgid "bans.scope_menu.all"
-msgstr "All scopes"
+msgstr "সব পরিধি"
 
 msgid "bans.scope_menu.aria"
-msgstr "Scope: %(hint)s"
+msgstr "পরিধি: %(hint)s"
 
 msgid "bans.scope_menu.global"
-msgstr "Global"
+msgstr "গ্লোবাল"
 
 msgid "bans.scope_menu.hint_all"
-msgstr "all bans"
+msgstr "সব নিষেধাজ্ঞা"
 
 msgid "bans.scope_menu.hint_global"
-msgstr "global bans only"
+msgstr "শুধু গ্লোবাল নিষেধাজ্ঞা"
 
 msgid "bans.scope_menu.hint_services"
-msgstr "service bans only"
+msgstr "শুধু পরিষেবার নিষেধাজ্ঞা"
 
 msgid "bans.scope_menu.services"
-msgstr "Services"
+msgstr "পরিষেবা"
 
 msgid "bans.scope_menu.showing"
-msgstr "Showing %(hint)s."
+msgstr "দেখানো হচ্ছে: %(hint)s।"
 
 msgid "bans.stats.card.by_country"
-msgstr "Bans by country"
+msgstr "দেশ অনুযায়ী নিষেধাজ্ঞা"
 
 msgid "bans.stats.card.by_country_subtitle"
-msgstr "Origin of active bans"
+msgstr "সক্রিয় নিষেধাজ্ঞার উৎস"
 
 msgid "bans.stats.card.by_reason"
 msgstr "কারণ অনুযায়ী ব্লক"
 
 msgid "bans.stats.card.by_reason_subtitle"
-msgstr "Share of active bans"
+msgstr "সক্রিয় নিষেধাজ্ঞার অংশ"
 
 msgid "bans.stats.card.time_left"
-msgstr "Time left"
+msgstr "অবশিষ্ট সময়"
 
 msgid "bans.stats.card.time_left_subtitle"
-msgstr "Active bans by remaining duration"
+msgstr "অবশিষ্ট মেয়াদ অনুযায়ী সক্রিয় নিষেধাজ্ঞা"
 
 msgid "bans.stats.center.active"
-msgstr "active bans"
+msgstr "সক্রিয় নিষেধাজ্ঞা"
 
 msgid "bans.stats.center.countries"
-msgstr "countries"
+msgstr "দেশ"
 
 msgid "bans.stats.head.bans"
-msgstr "Bans"
+msgstr "নিষেধাজ্ঞা"
 
 msgid "bans.stats.reasons.head_reason"
 msgstr "কারণ"
@@ -602,7 +599,7 @@ msgid "bans.stats.tile.countries"
 msgstr "দেশসমূহ"
 
 msgid "bans.stats.tile.countries_caption"
-msgstr "Top: %(list)s"
+msgstr "শীর্ষে: %(list)s"
 
 msgid "bans.stats.tile.expiring"
 msgstr "≤ 1 ঘণ্টায় মেয়াদ শেষ"
@@ -611,73 +608,73 @@ msgid "bans.stats.tile.expiring_caption"
 msgstr "স্বয়ংক্রিয় পরিবর্তন"
 
 msgid "bans.stats.tile.global"
-msgstr "Global scope"
+msgstr "গ্লোবাল পরিসর"
 
 msgid "bans.stats.tile.global_caption"
-msgstr "%(count)s on one service"
+msgstr "একটি পরিষেবায় %(count)sটি"
 
 msgid "bans.stats.tile.manual"
-msgstr "Manual"
+msgstr "ম্যানুয়াল"
 
 msgid "bans.stats.tile.manual_caption"
-msgstr "Added by an admin"
+msgstr "অ্যাডমিন যোগ করেছেন"
 
 msgid "bans.stats.tile.permanent"
 msgstr "স্থায়ী ব্লক"
 
 msgid "bans.stats.tile.permanent_caption"
-msgstr "Never expire on their own"
+msgstr "নিজে থেকে কখনও শেষ হয় না"
 
 msgid "bans.stats.tile.single_ips"
-msgstr "Single IPs"
+msgstr "একক IP"
 
 msgid "bans.stats.tile.single_ips_caption"
 msgstr "IPv4 %(v4)s · IPv6 %(v6)s"
 
 msgid "bans.stats.tile.top_reason"
-msgstr "Top reason"
+msgstr "প্রধান কারণ"
 
 msgid "bans.stats.tile.top_reason_caption"
-msgstr "%(reason)s · %(count)s of %(total)s"
+msgstr "%(reason)s · %(total)s-এর মধ্যে %(count)s"
 
 msgid "bans.stats.time_left.gt_7d"
-msgstr "> 7 d"
+msgstr "> ৭ দিন"
 
 msgid "bans.stats.time_left.le_1h"
-msgstr "≤ 1 h"
+msgstr "≤ 1 ঘণ্টা"
 
 msgid "bans.stats.time_left.le_24h"
-msgstr "1 – 24 h"
+msgstr "1 – 24 ঘণ্টা"
 
 msgid "bans.stats.time_left.le_7d"
-msgstr "1 – 7 d"
+msgstr "১ – ৭ দিন"
 
 msgid "bans.stats.time_left.permanent"
-msgstr "Permanent"
+msgstr "স্থায়ী"
 
 msgid "bans.stats.time_left.soon"
-msgstr "lift within 1 h"
+msgstr "১ ঘণ্টার মধ্যে উঠে যাবে"
 
 msgid "bans.subtitle"
 msgstr "আপনার BunkerWeb ইনস্ট্যান্স জুড়ে নিষিদ্ধ IP ঠিকানা — যোগ, অপসারণ, অথবা নিষিদ্ধ সময়কাল পরিবর্তন করুন।"
 
 msgid "bans.tab.active"
-msgstr "Active bans"
+msgstr "সক্রিয় নিষেধাজ্ঞা"
 
 msgid "bans.tab.trends"
-msgstr "Trends"
+msgstr "প্রবণতা"
 
 msgid "bans.unban_all.confirm"
-msgstr "Unban all"
+msgstr "সব নিষেধাজ্ঞা তুলুন"
 
 msgid "bans.unban_all.message"
-msgstr "This removes every ban, on every service and instance. A CrowdSec ban is unbanned from its own row."
+msgstr "এটি প্রতিটি পরিষেবা ও ইনস্ট্যান্সের সব নিষেধাজ্ঞা সরিয়ে দেয়। CrowdSec-এর নিষেধাজ্ঞা তার নিজস্ব সারি থেকে তুলতে হয়।"
 
 msgid "bans.unban_all.phrase"
-msgstr "unban all"
+msgstr "সব নিষেধাজ্ঞা তুলুন"
 
 msgid "bans.unban_all.title"
-msgstr "Unban all clients"
+msgstr "সব ক্লায়েন্টের নিষেধাজ্ঞা তুলে নিন"
 
 msgid "breadcrumb.about"
 msgstr "সম্পর্কে"
@@ -851,10 +848,7 @@ msgid "button.copy_visible"
 msgstr "দৃশ্যমান কপি করুন"
 
 msgid "button.create"
-msgstr "Create"
-
-msgid "button.create_and_customize"
-msgstr "Create and customize"
+msgstr "তৈরি করুন"
 
 msgid "button.create_config"
 msgstr "কাস্টম কনফিগারেশন তৈরি করুন"
@@ -965,7 +959,7 @@ msgid "button.need_help"
 msgstr "সাহায্য প্রয়োজন?"
 
 msgid "button.new_service"
-msgstr "New service"
+msgstr "নতুন পরিষেবা"
 
 msgid "button.news"
 msgstr "সংবাদ"
@@ -1073,7 +1067,7 @@ msgid "button.sign_in_with_passkey"
 msgstr "পাসকি দিয়ে সাইন ইন করুন"
 
 msgid "button.signing_in"
-msgstr "Signing in…"
+msgstr "সাইন ইন হচ্ছে…"
 
 msgid "button.stop"
 msgstr "বন্ধ করুন"
@@ -1091,7 +1085,7 @@ msgid "button.unban_all_filtered"
 msgstr "সব মিলে যাওয়া ব্লক তুলে নিন"
 
 msgid "button.undo"
-msgstr "Undo"
+msgstr "পূর্বাবস্থায় ফেরান"
 
 msgid "button.update_duration"
 msgstr "নিষেধাজ্ঞার সময়কাল আপডেট করুন"
@@ -1103,7 +1097,7 @@ msgid "button.update_key"
 msgstr "কী আপডেট করুন"
 
 msgid "button.update_password"
-msgstr "Update password"
+msgstr "পাসওয়ার্ড আপডেট করুন"
 
 msgid "button.upload_photo"
 msgstr "নতুন ছবি আপলোড করুন"
@@ -1118,7 +1112,7 @@ msgid "button.verify"
 msgstr "যাচাই করুন"
 
 msgid "button.verifying"
-msgstr "Verifying…"
+msgstr "যাচাই করা হচ্ছে…"
 
 msgid "button.view"
 msgstr "দেখুন"
@@ -1136,25 +1130,25 @@ msgid "button.wrap"
 msgstr "মোড়ানো"
 
 msgid "cache.age.fresh"
-msgstr "fresh (< 24 h)"
+msgstr "সদ্য (< ২৪ ঘণ্টা)"
 
 msgid "cache.age.gt_7d"
-msgstr "> 7 d"
+msgstr "> ৭ দিন"
 
 msgid "cache.age.lt_1h"
-msgstr "< 1 h"
+msgstr "< 1 ঘণ্টা"
 
 msgid "cache.age.lt_24h"
-msgstr "1 – 24 h"
+msgstr "1 – 24 ঘণ্টা"
 
 msgid "cache.age.lt_7d"
-msgstr "1 – 7 d"
+msgstr "১ – ৭ দিন"
 
 msgid "cache.card.age"
-msgstr "File age"
+msgstr "ফাইলের বয়স"
 
 msgid "cache.card.age_sub"
-msgstr "Time since last refresh"
+msgstr "সর্বশেষ রিফ্রেশের পর থেকে সময়"
 
 msgid "cache.flash.api_unavailable"
 msgstr "API অনুপলব্ধ: %(message)s"
@@ -1196,7 +1190,7 @@ msgid "cache.kpi_per_service"
 msgstr "প্রতি পরিষেবা"
 
 msgid "cache.scope_global_tip"
-msgstr "Cached for every service, not tied to a single server."
+msgstr "প্রতিটি পরিষেবার জন্য ক্যাশ করা, কোনো একটি সার্ভারের সঙ্গে বাঁধা নয়।"
 
 msgid "cache.subtitle"
 msgstr "পরিকল্পিত কাজের দ্বারা তৈরি ক্যাশে ফাইল (ব্লকলিস্ট, জিওআইপি ডাটাবেস, এবং আরও) — প্রতিটি পরিষেবার জন্য এবং প্লাগিনের জন্য পরিদর্শন, ডাউনলোড, অথবা মুছে ফেলুন।"
@@ -1208,19 +1202,19 @@ msgid "certificates.acme_help"
 msgstr "এমন পরিষেবাগুলি নির্বাচন করুন যাদের বিদ্যমান সেটিংস ইতিমধ্যে Let's Encrypt সক্রিয় এবং কনফিগার করে। এই কাজটি শুধুমাত্র সেই কনফিগারেশন নির্ধারণ করে; শংসাপত্রের বিবরণ এবং চ্যালেঞ্জের ক্রেডেনশিয়াল এখানে প্রবেশ করানো হবে না।"
 
 msgid "certificates.acme_pro_note"
-msgstr "Scheduling ACME issuance from the inventory is available with BunkerWeb PRO. This form is a preview and cannot be submitted."
+msgstr "ইনভেন্টরি থেকে ACME ইস্যু নির্ধারণ করা BunkerWeb PRO-তে উপলব্ধ। এই ফর্মটি একটি প্রিভিউ এবং জমা দেওয়া যায় না।"
 
 msgid "certificates.action.assign"
-msgstr "Assign to a service"
+msgstr "একটি পরিষেবায় বরাদ্দ করুন"
 
 msgid "certificates.action.download"
-msgstr "Download public chain"
+msgstr "পাবলিক চেইন ডাউনলোড করুন"
 
 msgid "certificates.action.more"
-msgstr "More actions for %(name)s"
+msgstr "%(name)s-এর আরও কার্যকলাপ"
 
 msgid "certificates.action.renew"
-msgstr "Renew certificate"
+msgstr "সার্টিফিকেট নবায়ন করুন"
 
 msgid "certificates.active"
 msgstr "সক্রিয় শংসাপত্র"
@@ -1454,25 +1448,25 @@ msgid "certificates.flash.validity_whole_number"
 msgstr "মেয়াদ অবশ্যই দিনের একটি পূর্ণ সংখ্যা হতে হবে"
 
 msgid "certificates.horizon.d14"
-msgstr "≤ 14 days"
+msgstr "≤ ১৪ দিন"
 
 msgid "certificates.horizon.d30"
-msgstr "15 – 30 days"
+msgstr "১৫ – ৩০ দিন"
 
 msgid "certificates.horizon.d60"
-msgstr "31 – 60 days"
+msgstr "৩১ – ৬০ দিন"
 
 msgid "certificates.horizon.due"
-msgstr "Expired or due within 30 days"
+msgstr "মেয়াদোত্তীর্ণ বা ৩০ দিনের মধ্যে শেষ হবে"
 
 msgid "certificates.horizon.later"
-msgstr "> 60 days"
+msgstr "> ৬০ দিন"
 
 msgid "certificates.horizon.subtitle"
-msgstr "Certificates by time left"
+msgstr "অবশিষ্ট সময় অনুযায়ী সার্টিফিকেট"
 
 msgid "certificates.horizon.title"
-msgstr "Expiry horizon"
+msgstr "মেয়াদ শেষের সীমানা"
 
 msgid "certificates.issuer"
 msgstr "ইস্যুকারী"
@@ -1490,10 +1484,10 @@ msgid "certificates.key_limit"
 msgstr "সর্বোচ্চ 1 MiB; সংরক্ষিত অবস্থায় এনক্রিপ্ট করা এবং কখনো ডাউনলোড করা যাবে না"
 
 msgid "certificates.key_types.subtitle"
-msgstr "Algorithm and size"
+msgstr "অ্যালগরিদম ও আকার"
 
 msgid "certificates.key_types.title"
-msgstr "Key types"
+msgstr "কী-র ধরন"
 
 msgid "certificates.last_error"
 msgstr "শেষ ত্রুটি"
@@ -1505,7 +1499,7 @@ msgid "certificates.managed"
 msgstr "ব্যবস্থাপিত সার্টিফিকেট"
 
 msgid "certificates.new_certificate"
-msgstr "New certificate"
+msgstr "নতুন সার্টিফিকেট"
 
 msgid "certificates.new_selfsigned"
 msgstr "নতুন স্ব-স্বাক্ষরিত সার্টিফিকেট"
@@ -1544,7 +1538,7 @@ msgid "certificates.pem_private_key"
 msgstr "PEM প্রাইভেট কী"
 
 msgid "certificates.plugin_label"
-msgstr "Plugin"
+msgstr "প্লাগইন"
 
 msgid "certificates.primary"
 msgstr "প্রাথমিক অ্যাসাইনমেন্ট"
@@ -1601,13 +1595,13 @@ msgid "certificates.source.selfsigned"
 msgstr "নিজস্ব"
 
 msgid "certificates.source_help.customcert"
-msgstr "Uploaded by you and renewed by hand."
+msgstr "আপনি আপলোড করেছেন এবং হাতে নবায়ন করতে হয়।"
 
 msgid "certificates.source_help.letsencrypt"
-msgstr "Issued and renewed automatically through ACME."
+msgstr "ACME-এর মাধ্যমে স্বয়ংক্রিয়ভাবে ইস্যু ও নবায়ন করা হয়।"
 
 msgid "certificates.source_help.selfsigned"
-msgstr "Generated by BunkerWeb. Browsers do not trust it."
+msgstr "BunkerWeb তৈরি করেছে। ব্রাউজার একে বিশ্বাস করে না।"
 
 msgid "certificates.source_label"
 msgstr "উৎস"
@@ -1664,70 +1658,70 @@ msgid "certificates.valid_to"
 msgstr "পর্যন্ত বৈধ"
 
 msgid "charts.details"
-msgstr "Details"
+msgstr "বিবরণ"
 
 msgid "charts.legend.item"
-msgstr "Item"
+msgstr "আইটেম"
 
 msgid "charts.legend.value"
-msgstr "Value"
+msgstr "মান"
 
 msgid "charts.modal.count"
-msgstr "%(count)s items"
+msgstr "%(count)sটি আইটেম"
 
 msgid "charts.modal.no_match"
-msgstr "No matching rows"
+msgstr "কোনো সারি মেলেনি"
 
 msgid "charts.modal.search"
-msgstr "Search…"
+msgstr "অনুসন্ধান…"
 
 msgid "charts.others"
-msgstr "others"
+msgstr "অন্যান্য"
 
 msgid "charts.pager.next"
-msgstr "Next page"
+msgstr "পরের পৃষ্ঠা"
 
 msgid "charts.pager.previous"
-msgstr "Previous page"
+msgstr "আগের পৃষ্ঠা"
 
 msgid "charts.pager.range"
-msgstr "%(from)s–%(to)s of %(total)s"
+msgstr "%(total)s-এর মধ্যে %(from)s–%(to)s"
 
 msgid "charts.rank.rows_shown"
-msgstr "Rows shown"
+msgstr "দেখানো সারি"
 
 msgid "charts.rank.top_n"
-msgstr "Top %(n)s"
+msgstr "শীর্ষ %(n)s"
 
 msgid "charts.toolbar.export_csv"
-msgstr "Download CSV"
+msgstr "CSV ডাউনলোড করুন"
 
 msgid "charts.toolbar.export_png"
-msgstr "Download PNG"
+msgstr "PNG ডাউনলোড করুন"
 
 msgid "charts.toolbar.export_svg"
-msgstr "Download SVG"
+msgstr "SVG ডাউনলোড করুন"
 
 msgid "charts.toolbar.menu"
-msgstr "Chart menu"
+msgstr "চার্ট মেনু"
 
 msgid "compose.always_on"
 msgstr "সবসময় চালু"
 
 msgid "compose.col.origin"
-msgstr "Origin"
+msgstr "উৎস"
 
 msgid "compose.col.services"
-msgstr "Services"
+msgstr "পরিষেবা"
 
 msgid "compose.col.settings"
-msgstr "Settings"
+msgstr "সেটিংস"
 
 msgid "compose.col.template"
-msgstr "Template"
+msgstr "টেমপ্লেট"
 
 msgid "compose.col.value"
-msgstr "Value"
+msgstr "মান"
 
 msgid "compose.count"
 msgstr "%(on)s সক্রিয় · %(total)s উপলব্ধ · %(locked)s লক করা"
@@ -1739,7 +1733,7 @@ msgid "compose.filter.all"
 msgstr "সব"
 
 msgid "compose.filter.all_types"
-msgstr "All types"
+msgstr "সব ধরন"
 
 msgid "compose.filter.changed"
 msgstr "পরিবর্তিত"
@@ -1780,68 +1774,89 @@ msgstr "একটি মান সেট করুন…"
 msgid "compose.show_more"
 msgstr "%(count)s বেশি দেখান"
 
-msgid "compose.svc.active"
-msgstr "Active"
-
 msgid "compose.svc.active_tip"
-msgstr "%(count)s services run this plugin"
+msgstr "%(count)sটি পরিষেবা এই প্লাগইন চালায়"
 
 msgid "compose.svc.global_only"
-msgstr "Global only"
+msgstr "শুধু গ্লোবাল"
 
 msgid "compose.svc.global_only_tip"
-msgstr "This plugin has settings in Global settings only, so no service can override it."
+msgstr "এই প্লাগইনের সেটিংস শুধু গ্লোবাল সেটিংসে আছে, তাই কোনো পরিষেবা এটি ওভাররাইড করতে পারে না।"
 
 msgid "compose.svc.inherit"
-msgstr "Inherit"
+msgstr "ইনহেরিট"
 
 msgid "compose.svc.inherit_tip"
-msgstr "%(count)s services use every global value for this plugin"
-
-msgid "compose.svc.overridden"
-msgstr "Overridden"
+msgstr "%(count)sটি পরিষেবা এই প্লাগইনের প্রতিটি গ্লোবাল মান ব্যবহার করে"
 
 msgid "compose.svc.overridden_tip"
-msgstr "%(count)s services saved their own values for this plugin"
+msgstr "%(count)sটি পরিষেবা এই প্লাগইনের জন্য নিজস্ব মান সংরক্ষণ করেছে"
 
 msgid "compose.template.none"
-msgstr "No template"
+msgstr "কোনো টেমপ্লেট নেই"
 
 msgid "compose.template.tip"
-msgstr "Values set by the %(name)s template"
+msgstr "%(name)s টেমপ্লেট দ্বারা নির্ধারিত মান"
 
 msgid "compose.template.tip_many"
-msgstr "Values set by %(names)s; %(name)s is applied last"
+msgstr "%(names)s দ্বারা নির্ধারিত মান; %(name)s সবশেষে প্রয়োগ হয়"
 
 msgid "compose.tile.disabled_cap"
-msgstr "Not running for this service"
+msgstr "এই পরিষেবার জন্য চলছে না"
 
 msgid "compose.tile.disabled_cap_global"
-msgstr "Can still be on per service"
+msgstr "প্রতিটি পরিষেবায় আলাদাভাবে চালু করা যায়"
 
 msgid "compose.tile.disabled_global"
-msgstr "Disabled globally"
+msgstr "গ্লোবালি নিষ্ক্রিয়"
 
 msgid "compose.tile.enabled_cap"
-msgstr "Including always-on plugins"
+msgstr "সবসময় চালু থাকা প্লাগইনসহ"
 
 msgid "compose.tile.enabled_global"
-msgstr "Enabled globally"
+msgstr "গ্লোবালি সক্রিয়"
 
 msgid "compose.tile.overridden"
-msgstr "Overridden"
+msgstr "ওভাররাইড করা"
 
 msgid "compose.tile.overridden_cap"
-msgstr "Not at the plugin default"
+msgstr "প্লাগইনের ডিফল্টে নেই"
 
 msgid "compose.tile.plugins_cap"
-msgstr "With a setting that applies here"
+msgstr "এখানে প্রযোজ্য সেটিং আছে এমন"
 
 msgid "compose.tile.services_cap"
-msgstr "Configured on this instance"
+msgstr "এই ইনস্ট্যান্সে কনফিগার করা"
 
 msgid "compose.unavailable"
 msgstr "প্লাগইন তালিকা লোড করা যায়নি, তাই এই পৃষ্ঠাটি নিরাপদে সম্পাদনা করা সম্ভব নয়। API এর উত্তর পাওয়ার পরে একবার রিফ্রেশ করুন।"
+
+msgid "config_check.flash.greylist_without_entries"
+msgstr "USE_GREYLIST সক্রিয় করা হয়নি: কোনো এন্ট্রি ছাড়া গ্রেলিস্ট আপনার অনুরোধসহ সব অনুরোধ প্রত্যাখ্যান করে। অন্তত একটি GREYLIST_IP, GREYLIST_RDNS, GREYLIST_ASN, GREYLIST_USER_AGENT বা GREYLIST_URI মান (অথবা তা ডাউনলোড করার জন্য একটি *_URLS উৎস) যোগ করে সংরক্ষণ করুন, তারপর গ্রেলিস্ট সক্রিয় করুন।"
+
+msgid "config_check.flash.invalid_regex"
+msgstr "সেটিং %(setting)s-এর জন্য রেগুলার এক্সপ্রেশন অবৈধ: %(regex)s। রেগুলার এক্সপ্রেশন যাচাই এড়িয়ে যাওয়া হচ্ছে: %(error)s"
+
+msgid "config_check.flash.server_name_empty"
+msgstr "একটি পরিষেবার সার্ভারের নাম খালি থাকতে পারে না।"
+
+msgid "config_check.flash.template_layer_position"
+msgstr "অবস্থান %(position)s-এ “%(layer)s”"
+
+msgid "config_check.flash.template_unknown"
+msgstr "ভেরিয়েবল %(key)s অজানা টেমপ্লেটের নাম উল্লেখ করেছে: %(templates)s, পরিবর্তনটি উপেক্ষা করা হচ্ছে।"
+
+msgid "config_check.flash.value_has_newline"
+msgstr "%(key)s-এর মানে একটি নতুন লাইন আছে।"
+
+msgid "config_check.flash.variable_managed_by"
+msgstr "ভেরিয়েবল %(key)s সম্পাদনাযোগ্য নয় কারণ এটি %(method)s পদ্ধতিতে পরিচালিত হয়, এটি উপেক্ষা করা হচ্ছে।"
+
+msgid "config_check.flash.variable_not_editable_ignored"
+msgstr "ভেরিয়েবল %(key)s সম্পাদনাযোগ্য নয়, এটি উপেক্ষা করা হচ্ছে।"
+
+msgid "config_check.flash.variable_not_valid"
+msgstr "ভেরিয়েবল %(key)s বৈধ নয়।"
 
 msgid "configs.console.all_scopes"
 msgstr "সব পরিধি"
@@ -1937,13 +1952,13 @@ msgid "configs.console.view"
 msgstr "কনফিগারেশন দেখুন"
 
 msgid "configs.empty.import"
-msgstr "Import"
+msgstr "ইমপোর্ট"
 
 msgid "configs.empty.text"
-msgstr "Custom configs add NGINX or ModSecurity snippets to every service or to one of them."
+msgstr "কাস্টম কনফিগ সব পরিষেবায় বা কোনো একটিতে NGINX বা ModSecurity স্নিপেট যোগ করে।"
 
 msgid "configs.empty.title"
-msgstr "No custom configs yet"
+msgstr "এখনও কোনো কাস্টম কনফিগ নেই"
 
 msgid "configs.flash.all_selected_custom_configs_could_not"
 msgstr "সমস্ত নির্বাচিত কাস্টম কনফিগারেশন পাওয়া যায়নি, UI/API কাস্টম কনফিগারেশন নয়, অথবা ইতিমধ্যে রূপান্তরিত হয়েছে।"
@@ -3383,7 +3398,7 @@ msgid "dashboard.chart.blocking_status.time"
 msgstr "সময়"
 
 msgid "dashboard.chart.blocking_status.title"
-msgstr "Blocking history"
+msgstr "ব্লক করার ইতিহাস"
 
 msgid "dashboard.chart.legend.count"
 msgstr "সংখ্যা"
@@ -3398,16 +3413,16 @@ msgid "dashboard.chart.request_status.blocked"
 msgstr "অবরুদ্ধ অনুরোধ"
 
 msgid "dashboard.chart.request_status.class_2xx"
-msgstr "%(code)s Success"
+msgstr "%(code)s সফল"
 
 msgid "dashboard.chart.request_status.class_3xx"
-msgstr "%(code)s Redirect"
+msgstr "%(code)s রিডাইরেক্ট"
 
 msgid "dashboard.chart.request_status.class_4xx"
-msgstr "%(code)s Client Error"
+msgstr "%(code)s ক্লায়েন্ট ত্রুটি"
 
 msgid "dashboard.chart.request_status.class_5xx"
-msgstr "%(code)s Server Error"
+msgstr "%(code)s সার্ভার ত্রুটি"
 
 msgid "dashboard.chart.request_status.class_other"
 msgstr "HTTP %(code)s"
@@ -3416,19 +3431,19 @@ msgid "dashboard.chart.request_status.http_200"
 msgstr "200 OK"
 
 msgid "dashboard.chart.request_status.http_301"
-msgstr "301 Moved"
+msgstr "301 স্থানান্তরিত"
 
 msgid "dashboard.chart.request_status.http_302"
-msgstr "302 Redirect"
+msgstr "302 রিডাইরেক্ট"
 
 msgid "dashboard.chart.request_status.http_304"
 msgstr "304 পরিবর্তিত হয়নি"
 
 msgid "dashboard.chart.request_status.http_401"
-msgstr "401 Unauthorized"
+msgstr "401 অননুমোদিত"
 
 msgid "dashboard.chart.request_status.http_403"
-msgstr "403 Blocked"
+msgstr "403 ব্লক করা"
 
 msgid "dashboard.chart.request_status.http_404"
 msgstr "404 পাওয়া যায়নি"
@@ -3443,7 +3458,7 @@ msgid "dashboard.chart.timeseries.series"
 msgstr "ব্লক করা"
 
 msgid "dashboard.chart.timeseries.title"
-msgstr "Blocked requests (selected range)"
+msgstr "ব্লক করা অনুরোধ (নির্বাচিত সময়সীমা)"
 
 msgid "dashboard.chart.tooltip.blocked_one"
 msgstr "%(count)sটি ব্লক করা হয়েছে"
@@ -3515,13 +3530,13 @@ msgid "dashboard.status.free_plan"
 msgstr "ফ্রি প্ল্যান"
 
 msgid "dashboard.status.open_source_edition"
-msgstr "Open-source edition"
+msgstr "ওপেন-সোর্স সংস্করণ"
 
 msgid "dashboard.status.renews"
 msgstr "নবায়ন"
 
 msgid "dashboard.status.see_pro_plans"
-msgstr "See PRO plans"
+msgstr "PRO প্ল্যান দেখুন"
 
 msgid "dashboard.status.services_licensed"
 msgstr "%(count)s পরিষেবা লাইসেন্স করা"
@@ -4085,7 +4100,7 @@ msgid "error.ban_update_failed"
 msgstr "নিষেধাজ্ঞার সময়কাল আপডেট করতে ব্যর্থ। অনুগ্রহ করে আবার চেষ্টা করুন।"
 
 msgid "error.config_task_lost"
-msgstr "Your last change was not saved: the task applying it was interrupted. Check the page and try again."
+msgstr "আপনার শেষ পরিবর্তনটি সংরক্ষিত হয়নি: এটি প্রয়োগকারী টাস্কটি বাধাপ্রাপ্ত হয়েছে। পৃষ্ঠাটি দেখে আবার চেষ্টা করুন।"
 
 msgid "error.passkey_registration_failed"
 msgstr "এই পাসকি নিবন্ধন করা যায়নি। আবার চেষ্টা করুন।"
@@ -4205,7 +4220,7 @@ msgid "footer.support"
 msgstr "সমর্থন"
 
 msgid "form.aria.show_password"
-msgstr "Show password"
+msgstr "পাসওয়ার্ড দেখান"
 
 msgid "form.checkbox.include_attached_configs"
 msgstr "সংযুক্ত কাস্টম কনফিগারেশন অন্তর্ভুক্ত করুন"
@@ -4643,10 +4658,10 @@ msgid "general.settings.DATASTORE_MEMORY_SIZE.label"
 msgstr "Datastore মেমরি আকার"
 
 msgid "general.settings.DNS_FAILURE_CACHE_TIME.help"
-msgstr "Time in seconds (1 to 3600) during which a failed DNS lookup (timeout, SERVFAIL, REFUSED) is remembered before it is sent again. A remembered failure is never treated as a missing record."
+msgstr "সেকেন্ডে সময় (১ থেকে ৩৬০০), যে সময় ধরে ব্যর্থ DNS লুকআপ (টাইমআউট, SERVFAIL, REFUSED) আবার পাঠানোর আগে মনে রাখা হয়। মনে রাখা ব্যর্থতাকে কখনও রেকর্ড না থাকা হিসেবে ধরা হয় না।"
 
 msgid "general.settings.DNS_FAILURE_CACHE_TIME.label"
-msgstr "DNS failure cache time"
+msgstr "DNS ব্যর্থতা ক্যাশের সময়"
 
 msgid "general.settings.DNS_RESOLVERS.help"
 msgstr "ব্যবহারের জন্য রিজলভারের DNS ঠিকানা।"
@@ -5063,34 +5078,34 @@ msgid "instances.flash.no_instance_selected"
 msgstr "কোনো ইনস্ট্যান্স নির্বাচিত নয়।"
 
 msgid "instances.fleet.last_seen.subtitle"
-msgstr "Time since each instance last reported"
+msgstr "প্রতিটি ইনস্ট্যান্স সর্বশেষ রিপোর্ট করার পর থেকে সময়"
 
 msgid "instances.fleet.last_seen.title"
-msgstr "Last seen"
+msgstr "সর্বশেষ দেখা"
 
 msgid "instances.fleet.last_seen.within"
-msgstr "of %(total)s within 30 s"
+msgstr "%(total)s-এর মধ্যে ৩০ সেকেন্ডের ভেতরে"
 
 msgid "instances.fleet.seen.gt1h"
-msgstr "> 1 h"
+msgstr "> 1 ঘণ্টা"
 
 msgid "instances.fleet.seen.lt1h"
-msgstr "5 min – 1 h"
+msgstr "5 মিনিট – 1 ঘণ্টা"
 
 msgid "instances.fleet.seen.lt30"
-msgstr "< 30 s"
+msgstr "< 30 সে"
 
 msgid "instances.fleet.seen.lt5m"
-msgstr "30 s – 5 min"
+msgstr "30 সে – 5 মিনিট"
 
 msgid "instances.fleet.seen.never"
-msgstr "Never"
+msgstr "কখনও না"
 
 msgid "instances.fleet.types.subtitle"
-msgstr "How each instance is deployed"
+msgstr "প্রতিটি ইনস্ট্যান্স কীভাবে ডিপ্লয় করা হয়েছে"
 
 msgid "instances.fleet.types.title"
-msgstr "Integration types"
+msgstr "ইন্টিগ্রেশনের ধরন"
 
 msgid "instances.loading"
 msgstr "লোড হচ্ছে"
@@ -5135,22 +5150,22 @@ msgid "job.history.success"
 msgstr "সফল"
 
 msgid "jobs.card.failures"
-msgstr "Failures"
+msgstr "ব্যর্থতা"
 
 msgid "jobs.card.failures_details"
-msgstr "Failed runs"
+msgstr "ব্যর্থ রান"
 
 msgid "jobs.card.failures_sub"
-msgstr "Failed runs per day · last 7 days"
+msgstr "প্রতিদিন ব্যর্থ রান · গত ৭ দিন"
 
 msgid "jobs.card.runs"
-msgstr "Runs"
+msgstr "রান"
 
 msgid "jobs.card.runs_center"
-msgstr "success"
+msgstr "সফল"
 
 msgid "jobs.card.runs_sub"
-msgstr "By outcome · recorded runs"
+msgstr "ফলাফল অনুযায়ী · রেকর্ড করা রান"
 
 msgid "jobs.card.sub"
 msgstr "শিডিউলার নিজ নিজ বিরতিতে বা চাহিদা অনুযায়ী চালায়"
@@ -5177,10 +5192,10 @@ msgid "jobs.flash.no_jobs_selected"
 msgstr "কোনো কার্য নির্বাচিত হয়নি।"
 
 msgid "jobs.run_confirm.text"
-msgstr "The scheduler runs these jobs in the background:"
+msgstr "শিডিউলার এই জবগুলো ব্যাকগ্রাউন্ডে চালায়:"
 
 msgid "jobs.run_confirm.title"
-msgstr "Run now"
+msgstr "এখনই চালান"
 
 msgid "jobs.subtitle"
 msgstr "BunkerWeb শিডিউলার দ্বারা চালানো সময়সূচী এবং এককালীন কাজ — তাদের অবস্থা ট্র্যাক করুন এবং প্রয়োজন অনুযায়ী চালান।"
@@ -5189,7 +5204,7 @@ msgid "jobs.tile.async"
 msgstr "অসিঙ্ক্রোনাস"
 
 msgid "jobs.tile.failed_caption"
-msgstr "See the run history"
+msgstr "রানের ইতিহাস দেখুন"
 
 msgid "jobs.tile.failed_last_run"
 msgstr "শেষবার চালানো ব্যর্থ"
@@ -5198,16 +5213,16 @@ msgid "jobs.tile.reload_required"
 msgstr "রিফ্রেশ প্রয়োজন"
 
 msgid "jobs.tile.success"
-msgstr "Successful runs"
+msgstr "সফল রান"
 
 msgid "jobs.tile.success_caption"
-msgstr "%(pct)s%% of %(runs)s recorded runs"
+msgstr "রেকর্ড করা %(runs)sটি রানের %(pct)s%%"
 
 msgid "jobs.tile.total"
 msgstr "মোট কাজ"
 
 msgid "jobs.tile.total_caption"
-msgstr "Across %(count)s plugins"
+msgstr "%(count)sটি প্লাগইন জুড়ে"
 
 msgid "legend.locked_settings_annotation"
 msgstr "লক করা হয়েছে (%(method)s)"
@@ -5345,7 +5360,7 @@ msgid "loading.jobs.run_other"
 msgstr "নির্বাচিত কার্যগুলোর প্লাগইন চালানো হচ্ছে: %(jobs)s"
 
 msgid "loading.login.signed_in"
-msgstr "Signed in. Redirecting..."
+msgstr "সাইন ইন হয়েছে। রিডাইরেক্ট করা হচ্ছে..."
 
 msgid "loading.plugins.delete_one"
 msgstr "প্লাগইন মুছে ফেলা হচ্ছে: %(plugins)s"
@@ -5420,10 +5435,10 @@ msgid "loading.services.save_template"
 msgstr "পরিষেবা %(service)s-এর জন্য টেমপ্লেট সেটিংস সংরক্ষণ করা হচ্ছে"
 
 msgid "loading.totp.security_key_verified"
-msgstr "Security key verified. Redirecting..."
+msgstr "সিকিউরিটি কী যাচাই হয়েছে। রিডাইরেক্ট করা হচ্ছে..."
 
 msgid "loading.totp.verified"
-msgstr "Code verified. Redirecting..."
+msgstr "কোড যাচাই হয়েছে। রিডাইরেক্ট করা হচ্ছে..."
 
 msgid "login.flash.couldn_t_log_please_try_again"
 msgstr "আপনাকে লগ ইন করানো যায়নি, অনুগ্রহ করে আবার চেষ্টা করুন"
@@ -5453,7 +5468,7 @@ msgid "login.subtitle"
 msgstr "আপনার BunkerWeb অ্যাকাউন্টে সাইন ইন করুন"
 
 msgid "login.success.passkey"
-msgstr "Signed in with a passkey"
+msgstr "পাসকি দিয়ে সাইন ইন হয়েছে"
 
 msgid "login.title"
 msgstr "লগইন করুন"
@@ -5477,7 +5492,7 @@ msgid "logs.filter_levels"
 msgstr "স্তর"
 
 msgid "logs.flash.admin_only"
-msgstr "The logs are restricted to administrators"
+msgstr "লগ শুধু প্রশাসকদের জন্য সীমাবদ্ধ"
 
 msgid "logs.flash.invalid_file_path"
 msgstr "ফাইল পাথ অবৈধ"
@@ -5531,7 +5546,7 @@ msgid "logs.live_title"
 msgstr "সরাসরি লগ"
 
 msgid "logs.live_trimmed_notice"
-msgstr "%(count)s older lines dropped; showing the latest %(limit)s lines. Select a file to view or download older logs."
+msgstr "%(count)sটি পুরোনো লাইন বাদ দেওয়া হয়েছে; সর্বশেষ %(limit)sটি লাইন দেখানো হচ্ছে। পুরোনো লগ দেখতে বা ডাউনলোড করতে একটি ফাইল নির্বাচন করুন।"
 
 msgid "logs.main_logs"
 msgstr "প্রধান লগ"
@@ -5549,16 +5564,16 @@ msgid "logs.no_log_files"
 msgstr "কোনো লগ ফাইল প্রদর্শনের জন্য উপলব্ধ নয়, আরও তথ্যের জন্য ডকুমেন্টেশন দেখুন যে কীভাবে লগিং সক্ষম করতে হয়"
 
 msgid "logs.order_newest"
-msgstr "Newest first"
+msgstr "নতুন আগে"
 
 msgid "logs.order_oldest"
-msgstr "Oldest first"
+msgstr "পুরোনো আগে"
 
 msgid "logs.order_tip_newest"
-msgstr "Oldest first: new lines arrive at the bottom. Click for newest first."
+msgstr "পুরোনো আগে: নতুন লাইন নিচে আসে। নতুন আগে দেখতে ক্লিক করুন।"
 
 msgid "logs.order_tip_oldest"
-msgstr "Newest first: new lines arrive at the top. Click for oldest first."
+msgstr "নতুন আগে: নতুন লাইন উপরে আসে। পুরোনো আগে দেখতে ক্লিক করুন।"
 
 msgid "logs.pause"
 msgstr "বিরতি"
@@ -5585,7 +5600,7 @@ msgid "logs.trimmed_notice"
 msgstr "--- %(count)s পুরানো লগ লাইন পারফরম্যান্সের জন্য সরানো হয়েছে ---"
 
 msgid "main.flash.change_still_applying"
-msgstr "The change is saved and BunkerWeb is still applying it. If it fails, the error shows on the next page you open."
+msgstr "পরিবর্তনটি সংরক্ষিত হয়েছে এবং BunkerWeb এখনও এটি প্রয়োগ করছে। ব্যর্থ হলে, আপনি পরবর্তী যে পৃষ্ঠা খুলবেন সেখানে ত্রুটি দেখানো হবে।"
 
 msgid "main.flash.database_connection_read_only_mode_no"
 msgstr "ডাটাবেস সংযোগ শুধুমাত্র পঠন মোডে রয়েছে: কোনো পরিবর্তন সম্ভব নয়।"
@@ -5597,10 +5612,10 @@ msgid "main.flash.failover_message"
 msgstr "ফেইলওভার বার্তা:"
 
 msgid "main.flash.failover_reload_deferred"
-msgstr "NGINX could not start the last reload on an instance, so the last changes are not applied yet. BunkerWeb tries again automatically; the reason is below."
+msgstr "NGINX একটি ইনস্ট্যান্সে শেষ রিলোড শুরু করতে পারেনি, তাই শেষ পরিবর্তনগুলি এখনও প্রয়োগ হয়নি। BunkerWeb স্বয়ংক্রিয়ভাবে আবার চেষ্টা করে; কারণ নিচে দেওয়া আছে।"
 
 msgid "main.flash.failover_reload_unconfirmed"
-msgstr "NGINX did not confirm the last reload in time. The instance may be under heavy load: BunkerWeb checks again automatically. If this message stays, check BunkerWeb's logs for more information."
+msgstr "NGINX সময়মতো শেষ রিলোড নিশ্চিত করেনি। ইনস্ট্যান্সের উপর হয়তো অনেক চাপ আছে: BunkerWeb স্বয়ংক্রিয়ভাবে আবার পরীক্ষা করে। এই বার্তা থেকে গেলে আরও তথ্যের জন্য BunkerWeb-এর লগ দেখুন।"
 
 msgid "main.flash.forced_status_reloaded"
 msgstr "অবস্থা জোরপূর্বক রিলোড করা হয়েছে"
@@ -5960,7 +5975,7 @@ msgid "navigation.edition_community"
 msgstr "কমিউনিটি"
 
 msgid "navigation.edition_pro"
-msgstr "Pro"
+msgstr "প্রো"
 
 msgid "navigation.extra_pages"
 msgstr "অতিরিক্ত পৃষ্ঠা"
@@ -6020,7 +6035,7 @@ msgid "navigation.plugin_insights"
 msgstr "প্লাগইনের অন্তর্দৃষ্টি"
 
 msgid "navigation.plugin_usage"
-msgstr "Plugins usage"
+msgstr "প্লাগইন ব্যবহার"
 
 msgid "navigation.plugins"
 msgstr "প্লাগইন"
@@ -6209,55 +6224,55 @@ msgid "plan.pro"
 msgstr "প্রো"
 
 msgid "plugin.page.column.ban_scope"
-msgstr "Ban scope"
+msgstr "নিষেধাজ্ঞার পরিসর"
 
 msgid "plugin.page.column.ban_time"
-msgstr "Ban time"
+msgstr "নিষেধাজ্ঞার সময়"
 
 msgid "plugin.page.column.code"
-msgstr "Code"
+msgstr "কোড"
 
 msgid "plugin.page.column.count"
-msgstr "Count"
+msgstr "সংখ্যা"
 
 msgid "plugin.page.column.count_time"
-msgstr "Count time"
+msgstr "গণনার সময়"
 
 msgid "plugin.page.column.country"
-msgstr "Country"
+msgstr "দেশ"
 
 msgid "plugin.page.column.date"
-msgstr "Date"
+msgstr "তারিখ"
 
 msgid "plugin.page.column.id"
-msgstr "ID"
+msgstr "আইডি"
 
 msgid "plugin.page.column.ip"
 msgstr "IP"
 
 msgid "plugin.page.column.method"
-msgstr "Method"
+msgstr "মেথড"
 
 msgid "plugin.page.column.port"
-msgstr "Port"
+msgstr "পোর্ট"
 
 msgid "plugin.page.column.reason"
-msgstr "Reason"
+msgstr "কারণ"
 
 msgid "plugin.page.column.security_mode"
-msgstr "Security mode"
+msgstr "নিরাপত্তা মোড"
 
 msgid "plugin.page.column.server_name"
-msgstr "Server name"
+msgstr "সার্ভারের নাম"
 
 msgid "plugin.page.column.status"
-msgstr "Status"
+msgstr "অবস্থা"
 
 msgid "plugin.page.column.success"
-msgstr "Success"
+msgstr "সফল"
 
 msgid "plugin.page.column.threshold"
-msgstr "Threshold"
+msgstr "সীমা"
 
 msgid "plugin.page.column.uri"
 msgstr "URI"
@@ -6266,7 +6281,7 @@ msgid "plugin.page.column.url"
 msgstr "URL"
 
 msgid "plugin.page.column.username"
-msgstr "Username"
+msgstr "ব্যবহারকারীর নাম"
 
 msgid "plugin.page.empty.deactivated_heading"
 msgstr "এই প্লাগইন কোথাও ব্যবহার হচ্ছে না"
@@ -6287,13 +6302,13 @@ msgid "plugin.page.empty.restricted_title"
 msgstr "শুধু প্রশাসকদের জন্য"
 
 msgid "plugin.page.empty.top_countries"
-msgstr "Countries appear here once requests from them are blocked."
+msgstr "এই দেশগুলো থেকে আসা অনুরোধ ব্লক হলে এখানে দেখা যাবে।"
 
 msgid "plugin.page.empty.top_ips"
-msgstr "Addresses appear here once requests from them are blocked."
+msgstr "এই ঠিকানাগুলো থেকে আসা অনুরোধ ব্লক হলে এখানে দেখা যাবে।"
 
 msgid "plugin.page.empty.top_urls"
-msgstr "Paths appear here once requests to them are blocked."
+msgstr "এই পাথগুলোতে আসা অনুরোধ ব্লক হলে এখানে দেখা যাবে।"
 
 msgid "plugin.page.status.deactivated"
 msgstr "প্লাগইনটি নিষ্ক্রিয় করা হয়েছে; তাই, কোনো তথ্য উপলব্ধ নেই।"
@@ -6332,319 +6347,319 @@ msgid "plugin.type.ui"
 msgstr "UI"
 
 msgid "plugin_usage.badge.draft"
-msgstr "Draft"
+msgstr "খসড়া"
 
 msgid "plugin_usage.badge.global"
-msgstr "Global"
+msgstr "গ্লোবাল"
 
 msgid "plugin_usage.badge.inherit"
-msgstr "Inherit"
+msgstr "ইনহেরিট"
 
 msgid "plugin_usage.badge.inherit_tip"
-msgstr "This service uses every global value of this plugin"
+msgstr "এই পরিষেবা এই প্লাগইনের প্রতিটি গ্লোবাল মান ব্যবহার করে"
 
 msgid "plugin_usage.badge.overridden"
-msgstr "Overridden"
+msgstr "ওভাররাইড করা"
 
 msgid "plugin_usage.badge.overridden_tip"
-msgstr "This service saved its own values for some settings"
+msgstr "এই পরিষেবা কিছু সেটিংয়ের জন্য নিজস্ব মান সংরক্ষণ করেছে"
 
 msgid "plugin_usage.badge.own_onoff"
-msgstr "Own on/off"
+msgstr "নিজস্ব চালু/বন্ধ"
 
 msgid "plugin_usage.badge.own_onoff_tip"
-msgstr "This service saved its own on/off value: it ignores changes to the global one"
+msgstr "এই পরিষেবা নিজস্ব চালু/বন্ধ মান সংরক্ষণ করেছে: গ্লোবাল মানের পরিবর্তন এটি উপেক্ষা করে"
 
 msgid "plugin_usage.col.actions"
-msgstr "Actions"
+msgstr "কার্যকলাপ"
 
 msgid "plugin_usage.col.active"
-msgstr "Is active"
+msgstr "সক্রিয়"
 
 msgid "plugin_usage.col.active_services"
-msgstr "Active services"
+msgstr "সক্রিয় পরিষেবা"
 
 msgid "plugin_usage.col.inherit_services"
-msgstr "Inherit services"
+msgstr "ইনহেরিট পরিষেবা"
 
 msgid "plugin_usage.col.overridden_services"
-msgstr "Overridden services"
+msgstr "ওভাররাইড করা পরিষেবা"
 
 msgid "plugin_usage.col.plugin"
-msgstr "Plugin"
+msgstr "প্লাগইন"
 
 msgid "plugin_usage.col.service"
-msgstr "Service"
+msgstr "পরিষেবা"
 
 msgid "plugin_usage.col.settings"
-msgstr "Settings"
+msgstr "সেটিংস"
 
 msgid "plugin_usage.col.template"
-msgstr "Template"
+msgstr "টেমপ্লেট"
 
 msgid "plugin_usage.col.type"
-msgstr "Type"
+msgstr "ধরন"
 
 msgid "plugin_usage.dot.always"
-msgstr "Always on"
+msgstr "সবসময় চালু"
 
 msgid "plugin_usage.dot.off"
-msgstr "Disabled globally"
+msgstr "গ্লোবালভাবে নিষ্ক্রিয়"
 
 msgid "plugin_usage.dot.on"
-msgstr "Enabled globally"
+msgstr "গ্লোবালভাবে সক্রিয়"
 
 msgid "plugin_usage.empty.no_services"
-msgstr "There is no service yet"
+msgstr "এখনও কোনো পরিষেবা নেই"
 
 msgid "plugin_usage.empty.plugins"
-msgstr "No plugin matches these filters"
+msgstr "এই ফিল্টারগুলির সঙ্গে কোনো প্লাগইন মেলেনি"
 
 msgid "plugin_usage.empty.services"
-msgstr "No service matches these filters"
+msgstr "এই ফিল্টারগুলির সঙ্গে কোনো পরিষেবা মেলেনি"
 
 msgid "plugin_usage.filters.active"
-msgstr "Filters, %(count)s active"
+msgstr "ফিল্টার, %(count)sটি সক্রিয়"
 
 msgid "plugin_usage.filters.any"
-msgstr "Any"
+msgstr "যেকোনো"
 
 msgid "plugin_usage.filters.apply"
-msgstr "Filter"
+msgstr "ফিল্টার করুন"
 
 msgid "plugin_usage.filters.button"
-msgstr "Filters"
+msgstr "ফিল্টার"
 
 msgid "plugin_usage.filters.is_active"
-msgstr "Is active"
+msgstr "সক্রিয়"
 
 msgid "plugin_usage.filters.onoff"
-msgstr "On/off"
+msgstr "চালু/বন্ধ"
 
 msgid "plugin_usage.filters.reset"
-msgstr "Reset"
+msgstr "রিসেট করুন"
 
 msgid "plugin_usage.filters.services"
-msgstr "Services"
+msgstr "পরিষেবা"
 
 msgid "plugin_usage.filters.settings"
-msgstr "Settings"
+msgstr "সেটিংস"
 
 msgid "plugin_usage.filters.state"
-msgstr "State"
+msgstr "অবস্থা"
 
 msgid "plugin_usage.filters.type"
-msgstr "Type"
+msgstr "ধরন"
 
 msgid "plugin_usage.flash.fetch_failed"
-msgstr "Could not load the services and their settings from the API."
+msgstr "API থেকে পরিষেবা ও তাদের সেটিংস লোড করা যায়নি।"
 
 msgid "plugin_usage.global.active_tip"
-msgstr "%(active)s services run %(plugin)s, %(disabled)s do not"
+msgstr "%(active)sটি পরিষেবা %(plugin)s চালায়, %(disabled)sটি চালায় না"
 
 msgid "plugin_usage.global.caption"
-msgstr "Plugins and their global state"
+msgstr "প্লাগইন ও তাদের গ্লোবাল অবস্থা"
 
 msgid "plugin_usage.global.title"
-msgstr "Plugins"
+msgstr "প্লাগইন"
 
 msgid "plugin_usage.head.all_global"
-msgstr "Every setting of %(plugin)s is global: it applies to all %(count)s services and cannot be changed per service."
+msgstr "%(plugin)s-এর প্রতিটি সেটিং গ্লোবাল: এটি সব %(count)sটি পরিষেবায় প্রযোজ্য এবং পরিষেবা অনুযায়ী বদলানো যায় না।"
 
 msgid "plugin_usage.head.global_settings"
-msgstr "Global settings"
+msgstr "গ্লোবাল সেটিংস"
 
 msgid "plugin_usage.lead.global"
-msgstr "Every plugin with its global state, and how many services run it, override it or inherit it."
+msgstr "প্রতিটি প্লাগইনের গ্লোবাল অবস্থা এবং কতগুলি পরিষেবা সেটি চালায়, ওভাররাইড করে বা উত্তরাধিকারসূত্রে নেয়।"
 
 msgid "plugin_usage.lead.services"
-msgstr "Pick a plugin to see, per service, whether it follows the global values or holds its own."
+msgstr "একটি প্লাগইন বেছে নিন; প্রতিটি পরিষেবা গ্লোবাল মান অনুসরণ করছে নাকি নিজের মান রেখেছে, তা দেখুন।"
 
 msgid "plugin_usage.legend.global"
-msgstr "cannot be set per service"
+msgstr "পরিষেবা অনুযায়ী সেট করা যায় না"
 
 msgid "plugin_usage.legend.inherit"
-msgstr "global values"
+msgstr "গ্লোবাল মান"
 
 msgid "plugin_usage.legend.intro"
-msgstr "Plugins are set globally."
+msgstr "প্লাগইন গ্লোবালভাবে সেট করা হয়।"
 
 msgid "plugin_usage.legend.over"
-msgstr "own values on a service"
+msgstr "পরিষেবার নিজস্ব মান"
 
 msgid "plugin_usage.list.count"
-msgstr "%(count)s plugins"
+msgstr "%(count)sটি প্লাগইন"
 
 msgid "plugin_usage.list.empty"
-msgstr "No plugin matches."
+msgstr "কোনো প্লাগইন মেলেনি।"
 
 msgid "plugin_usage.list.label"
-msgstr "Plugins"
+msgstr "প্লাগইন"
 
 msgid "plugin_usage.list.title"
-msgstr "Plugins"
+msgstr "প্লাগইন"
 
 msgid "plugin_usage.opt.all_inherit"
-msgstr "All inherit"
+msgstr "সবই ইনহেরিট"
 
 msgid "plugin_usage.opt.always_on"
-msgstr "Always on"
+msgstr "সবসময় চালু"
 
 msgid "plugin_usage.opt.community"
-msgstr "Community"
+msgstr "কমিউনিটি"
 
 msgid "plugin_usage.opt.disabled"
-msgstr "Disabled"
+msgstr "নিষ্ক্রিয়"
 
 msgid "plugin_usage.opt.enabled"
-msgstr "Enabled"
+msgstr "সক্রিয়"
 
 msgid "plugin_usage.opt.global_only"
-msgstr "Global only"
+msgstr "শুধু গ্লোবাল"
 
 msgid "plugin_usage.opt.has_overrides"
-msgstr "Has overrides"
+msgstr "ওভাররাইড আছে"
 
 msgid "plugin_usage.paging.label"
-msgstr "Pages"
+msgstr "পৃষ্ঠাসমূহ"
 
 msgid "plugin_usage.paging.next"
-msgstr "Next page"
+msgstr "পরবর্তী পৃষ্ঠা"
 
 msgid "plugin_usage.paging.none_plugins"
-msgstr "0 plugins"
+msgstr "০টি প্লাগইন"
 
 msgid "plugin_usage.paging.none_services"
-msgstr "0 services"
+msgstr "০টি পরিষেবা"
 
 msgid "plugin_usage.paging.page"
-msgstr "Page %(page)s of %(pages)s"
+msgstr "পৃষ্ঠা %(page)s / %(pages)s"
 
 msgid "plugin_usage.paging.per_page"
-msgstr "Rows per page"
+msgstr "প্রতি পৃষ্ঠায় সারি"
 
 msgid "plugin_usage.paging.previous"
-msgstr "Previous page"
+msgstr "পূর্ববর্তী পৃষ্ঠা"
 
 msgid "plugin_usage.paging.range"
-msgstr "%(first)s–%(last)s of %(total)s"
+msgstr "%(total)s-এর মধ্যে %(first)s–%(last)s"
 
 msgid "plugin_usage.rail.inherit"
-msgstr "%(count)s inherit"
+msgstr "%(count)sটি ইনহেরিট"
 
 msgid "plugin_usage.rail.overridden"
-msgstr "%(count)s overridden"
+msgstr "%(count)sটি ওভাররাইড করা"
 
 msgid "plugin_usage.row.configure"
-msgstr "Configure %(plugin)s on %(service)s"
+msgstr "%(service)s-এ %(plugin)s কনফিগার করুন"
 
 msgid "plugin_usage.row.configure_global"
-msgstr "Configure the global settings of %(plugin)s"
+msgstr "%(plugin)s-এর গ্লোবাল সেটিংস কনফিগার করুন"
 
 msgid "plugin_usage.row.configure_global_tip"
-msgstr "Global settings"
+msgstr "গ্লোবাল সেটিংস"
 
 msgid "plugin_usage.row.configure_tip"
-msgstr "Configure on this service"
+msgstr "এই পরিষেবায় কনফিগার করুন"
 
 msgid "plugin_usage.row.no_template"
-msgstr "No template"
+msgstr "কোনো টেমপ্লেট নেই"
 
 msgid "plugin_usage.row.view_services"
-msgstr "View the services that use %(plugin)s"
+msgstr "%(plugin)s ব্যবহারকারী পরিষেবাগুলি দেখুন"
 
 msgid "plugin_usage.row.view_services_tip"
-msgstr "Services"
+msgstr "পরিষেবা"
 
 msgid "plugin_usage.search.plugins"
-msgstr "Search plugins…"
+msgstr "প্লাগইন খুঁজুন…"
 
 msgid "plugin_usage.search.plugins_label"
-msgstr "Search plugins"
+msgstr "প্লাগইন খুঁজুন"
 
 msgid "plugin_usage.search.services"
-msgstr "Search services…"
+msgstr "পরিষেবা খুঁজুন…"
 
 msgid "plugin_usage.search.services_label"
-msgstr "Search services"
+msgstr "পরিষেবা খুঁজুন"
 
 msgid "plugin_usage.state.disabled_globally"
-msgstr "Disabled globally"
+msgstr "গ্লোবালভাবে নিষ্ক্রিয়"
 
 msgid "plugin_usage.state.enabled_globally"
-msgstr "Enabled globally"
+msgstr "গ্লোবালভাবে সক্রিয়"
 
 msgid "plugin_usage.stats.disabled"
-msgstr "Disabled globally"
+msgstr "গ্লোবালভাবে নিষ্ক্রিয়"
 
 msgid "plugin_usage.stats.disabled_cap"
-msgstr "Can still be on for a service"
+msgstr "তবুও কোনো পরিষেবার জন্য চালু থাকতে পারে"
 
 msgid "plugin_usage.stats.disabled_services"
-msgstr "Disabled"
+msgstr "নিষ্ক্রিয়"
 
 msgid "plugin_usage.stats.disabled_services_cap"
-msgstr "Not running %(plugin)s"
+msgstr "%(plugin)s চালু নেই"
 
 msgid "plugin_usage.stats.enabled"
-msgstr "Enabled globally"
+msgstr "গ্লোবালভাবে সক্রিয়"
 
 msgid "plugin_usage.stats.enabled_cap"
-msgstr "Including always-on plugins"
+msgstr "সবসময় চালু প্লাগইন সহ"
 
 msgid "plugin_usage.stats.overridden"
-msgstr "Overridden"
+msgstr "ওভাররাইড করা"
 
 msgid "plugin_usage.stats.overridden_cap"
-msgstr "Saved their own values"
+msgstr "নিজস্ব মান সংরক্ষণ করেছে"
 
 msgid "plugin_usage.stats.own"
-msgstr "Own on/off"
+msgstr "নিজস্ব চালু/বন্ধ"
 
 msgid "plugin_usage.stats.own_cap"
-msgstr "Ignore the global on/off"
+msgstr "গ্লোবাল চালু/বন্ধ উপেক্ষা করে"
 
 msgid "plugin_usage.stats.plugins"
-msgstr "Plugins"
+msgstr "প্লাগইন"
 
 msgid "plugin_usage.stats.plugins_cap"
-msgstr "Installed on this instance"
+msgstr "এই ইনস্ট্যান্সে ইনস্টল করা"
 
 msgid "plugin_usage.stats.quick"
-msgstr "Quick filters"
+msgstr "দ্রুত ফিল্টার"
 
 msgid "plugin_usage.stats.services"
-msgstr "Services"
+msgstr "পরিষেবা"
 
 msgid "plugin_usage.stats.services_cap"
-msgstr "Counted in the active, overridden and inherit columns"
+msgstr "সক্রিয়, ওভাররাইড করা ও ইনহেরিট কলামে গণনা করা হয়েছে"
 
 msgid "plugin_usage.stats.totals"
-msgstr "Totals"
+msgstr "মোট"
 
 msgid "plugin_usage.table.caption"
-msgstr "Services using %(plugin)s"
+msgstr "%(plugin)s ব্যবহারকারী পরিষেবা"
 
 msgid "plugin_usage.table.subtitle"
-msgstr "How each service uses %(plugin)s"
+msgstr "প্রতিটি পরিষেবা %(plugin)s কীভাবে ব্যবহার করে"
 
 msgid "plugin_usage.table.title"
-msgstr "Services"
+msgstr "পরিষেবা"
 
 msgid "plugin_usage.table.total"
-msgstr "%(count)s services"
+msgstr "%(count)sটি পরিষেবা"
 
 msgid "plugin_usage.table.total_tip"
-msgstr "%(active)s of %(total)s services run %(plugin)s"
+msgstr "%(total)sটির মধ্যে %(active)sটি পরিষেবা %(plugin)s চালায়"
 
 msgid "plugin_usage.tabs.global"
-msgstr "Global"
+msgstr "গ্লোবাল"
 
 msgid "plugin_usage.tabs.label"
-msgstr "Usage view"
+msgstr "ব্যবহারের ভিউ"
 
 msgid "plugin_usage.tabs.services"
-msgstr "Services"
+msgstr "পরিষেবা"
 
 msgid "plugins.card.configure"
 msgstr "%(name)s কনফিগার করুন"
@@ -6947,28 +6962,28 @@ msgid "plugins.tier.core"
 msgstr "CORE প্লাগইন"
 
 msgid "plugins.tier.external"
-msgstr "External plugin"
+msgstr "এক্সটার্নাল প্লাগইন"
 
 msgid "plugins.tier.pro"
 msgstr "PRO প্লাগইন"
 
 msgid "plugins.upload.browse_marketplace"
-msgstr "Browse marketplace"
+msgstr "মার্কেটপ্লেস ব্রাউজ করুন"
 
 msgid "plugins.upload.from_file"
-msgstr "From a file"
+msgstr "ফাইল থেকে"
 
 msgid "plugins.upload.from_url"
-msgstr "From a URL"
+msgstr "URL থেকে"
 
 msgid "plugins.upload.menu"
-msgstr "Upload"
+msgstr "আপলোড"
 
 msgid "plugins.upload.menu_label"
-msgstr "Upload plugins"
+msgstr "প্লাগইন আপলোড করুন"
 
 msgid "plugins.upload.url_unavailable"
-msgstr "Not available yet: installing from a URL needs a server-side download with safety checks."
+msgstr "এখনও উপলব্ধ নয়: URL থেকে ইনস্টল করতে নিরাপত্তা যাচাইসহ সার্ভার-পক্ষের ডাউনলোড দরকার।"
 
 msgid "pro.alert.overlapped_1"
 msgstr "আপনার লাইসেন্সের অনুমতির চেয়ে বেশি সক্রিয় পরিষেবা রয়েছে!"
@@ -7136,7 +7151,7 @@ msgid "profile.card.title.coming_soon"
 msgstr "শীঘ্রই আসছে"
 
 msgid "profile.card.title.danger_zone"
-msgstr "Danger zone"
+msgstr "বিপজ্জনক অঞ্চল"
 
 msgid "profile.card.title.edit_profile"
 msgstr "প্রোফাইল সম্পাদনা করুন"
@@ -7145,7 +7160,7 @@ msgid "profile.card.title.passkeys"
 msgstr "পাসকি"
 
 msgid "profile.card.title.preferences"
-msgstr "Preferences"
+msgstr "পছন্দসমূহ"
 
 msgid "profile.card.title.refresh_recovery_codes"
 msgstr "পুনরুদ্ধার কোড রিফ্রেশ করুন"
@@ -7154,13 +7169,13 @@ msgid "profile.card.title.sessions"
 msgstr "সেশন"
 
 msgid "profile.danger.delete"
-msgstr "Delete account"
+msgstr "অ্যাকাউন্ট মুছুন"
 
 msgid "profile.danger.owner_reason"
-msgstr "The owner account cannot be deleted: it carries the super-admin role. Transfer ownership first."
+msgstr "মালিকের অ্যাকাউন্ট মোছা যায় না: এতে সুপার-অ্যাডমিন ভূমিকা আছে। আগে মালিকানা হস্তান্তর করুন।"
 
 msgid "profile.danger.unavailable_reason"
-msgstr "Deleting your own account is not available yet. Ask an owner to remove it."
+msgstr "নিজের অ্যাকাউন্ট মোছা এখনও উপলব্ধ নয়। একজন মালিককে এটি সরাতে বলুন।"
 
 msgid "profile.flash.couldn_t_delete_passkey"
 msgstr "পাসকি মুছে ফেলা যায়নি: %(message)s"
@@ -7181,7 +7196,7 @@ msgid "profile.flash.couldn_t_revoke_other_sessions"
 msgstr "অন্যান্য সেশন প্রত্যাহার করা যায়নি: %(err)s"
 
 msgid "profile.flash.couldn_t_revoke_session"
-msgstr "Couldn't revoke the session: %(err)s"
+msgstr "সেশন প্রত্যাহার করা যায়নি: %(err)s"
 
 msgid "profile.flash.couldn_t_update_user"
 msgstr "%(value)s ব্যবহারকারী আপডেট করা যায়নি: %(message)s"
@@ -7196,7 +7211,7 @@ msgid "profile.flash.email_too_long_must_less_than"
 msgstr "ইমেইলটি অনেক দীর্ঘ। এটি অবশ্যই 256 অক্ষরের কম হতে হবে।"
 
 msgid "profile.flash.email_updated"
-msgstr "Your email address has been saved."
+msgstr "আপনার ইমেইল ঠিকানা সংরক্ষিত হয়েছে।"
 
 msgid "profile.flash.missing_current_password_parameter_profile_edit"
 msgstr "/profile/edit-এ current password প্যারামিটার অনুপস্থিত।"
@@ -7220,7 +7235,7 @@ msgid "profile.flash.missing_new_password_confirm_parameter_profile"
 msgstr "/profile/edit-এ new password confirm প্যারামিটার অনুপস্থিত।"
 
 msgid "profile.flash.missing_parameters_profile_revoke_session"
-msgstr "Missing parameters on /profile/revoke-session."
+msgstr "/profile/revoke-session-এ প্যারামিটার অনুপস্থিত।"
 
 msgid "profile.flash.missing_parameters_profile_webauthn_delete"
 msgstr "/profile/webauthn/delete-এ প্যারামিটার অনুপস্থিত।"
@@ -7271,10 +7286,10 @@ msgid "profile.flash.recovery_codes_have_successfully_refreshed_old"
 msgstr "পুনরুদ্ধার কোডগুলো সফলভাবে রিফ্রেশ করা হয়েছে। পুরনো কোডগুলো আর বৈধ নয়।"
 
 msgid "profile.flash.session_has_successfully_revoked"
-msgstr "The session has been successfully revoked."
+msgstr "সেশন সফলভাবে প্রত্যাহার করা হয়েছে।"
 
 msgid "profile.flash.session_not_found"
-msgstr "That session does not exist or is the one you are using."
+msgstr "সেই সেশনটি নেই, অথবা এটি আপনি এখন যেটি ব্যবহার করছেন সেটিই।"
 
 msgid "profile.flash.theme_invalid"
 msgstr "থিম অবৈধ।"
@@ -7304,13 +7319,13 @@ msgid "profile.help.photo_extensions"
 msgstr "অনুমোদিত JPG, GIF, বা PNG। সর্বোচ্চ আকার: 800KB।"
 
 msgid "profile.modal.body.revoke_session_confirm"
-msgstr "This device is signed out right away and unsaved changes on it are lost. Enter your password to confirm."
+msgstr "এই ডিভাইসটি এখনই সাইন আউট হবে এবং এতে সংরক্ষণ না করা পরিবর্তনগুলি হারিয়ে যাবে। নিশ্চিত করতে আপনার পাসওয়ার্ড দিন।"
 
 msgid "profile.modal.body.wipe_sessions_confirm"
 msgstr "এটি আপনার অ্যাকাউন্টের প্রতিটি অন্যান্য সক্রিয় সেশনকে অবিলম্বে লগ আউট করে। নিশ্চিত করতে আপনার পাসওয়ার্ড লিখুন।"
 
 msgid "profile.modal.title.revoke_session"
-msgstr "Revoke session?"
+msgstr "সেশন প্রত্যাহার করবেন?"
 
 msgid "profile.modal.title.wipe_sessions"
 msgstr "অন্যান্য সেশনগুলি মুছে ফেলুন?"
@@ -7334,64 +7349,64 @@ msgid "profile.passkey.unsupported"
 msgstr "এই ব্রাউজার পাসকি সমর্থন করে না।"
 
 msgid "profile.password.strength_line_fair"
-msgstr "Strength: Fair"
+msgstr "শক্তি: মোটামুটি"
 
 msgid "profile.password.strength_line_good"
-msgstr "Strength: Good"
+msgstr "শক্তি: ভালো"
 
 msgid "profile.password.strength_line_strong"
-msgstr "Strength: Strong"
+msgstr "শক্তি: শক্তিশালী"
 
 msgid "profile.password.strength_line_too_short"
-msgstr "Strength: Too short"
+msgstr "শক্তি: খুব ছোট"
 
 msgid "profile.password.strength_line_weak"
-msgstr "Strength: Weak"
+msgstr "শক্তি: দুর্বল"
 
 msgid "profile.pref.auto"
-msgstr "Auto"
+msgstr "স্বয়ংক্রিয়"
 
 msgid "profile.pref.countries"
-msgstr "Countries"
+msgstr "দেশ"
 
 msgid "profile.pref.countries_code"
-msgstr "Code"
+msgstr "কোড"
 
 msgid "profile.pref.countries_flag"
-msgstr "Flag"
+msgstr "পতাকা"
 
 msgid "profile.pref.countries_help"
-msgstr "How a country shows in tables, maps and lists, for example:"
+msgstr "টেবিল, মানচিত্র ও তালিকায় একটি দেশ কীভাবে দেখানো হবে, যেমন:"
 
 msgid "profile.pref.editor"
-msgstr "Code editors and logs"
+msgstr "কোড এডিটর ও লগ"
 
 msgid "profile.pref.editor_help"
-msgstr "Custom configs, raw configuration, other editors and log viewers. Auto follows the theme."
+msgstr "কাস্টম কনফিগ, কাঁচা কনফিগারেশন, অন্যান্য এডিটর ও লগ ভিউয়ার। স্বয়ংক্রিয় থিম অনুসরণ করে।"
 
 msgid "profile.pref.language"
-msgstr "Language"
+msgstr "ভাষা"
 
 msgid "profile.pref.language_help"
-msgstr "Language of the interface."
+msgstr "ইন্টারফেসের ভাষা।"
 
 msgid "profile.pref.not_saved"
-msgstr "This could not be saved."
+msgstr "এটি সংরক্ষণ করা যায়নি।"
 
 msgid "profile.pref.saved"
-msgstr "Preference saved."
+msgstr "পছন্দ সংরক্ষিত হয়েছে।"
 
 msgid "profile.pref.theme"
-msgstr "Theme"
+msgstr "থিম"
 
 msgid "profile.pref.theme_help"
-msgstr "Light, dark, or as the system is set."
+msgstr "হালকা, গাঢ়, অথবা সিস্টেমের সেটিং অনুযায়ী।"
 
 msgid "profile.recovery.hidden_code"
-msgstr "Recovery code, hidden"
+msgstr "রিকভারি কোড, লুকানো"
 
 msgid "profile.session.actions"
-msgstr "Actions"
+msgstr "কার্যকলাপ"
 
 msgid "profile.session.browser"
 msgstr "ব্রাউজার"
@@ -7421,10 +7436,10 @@ msgid "profile.session.recent_title"
 msgstr "সাম্প্রতিক সেশন"
 
 msgid "profile.session.revoke"
-msgstr "Revoke"
+msgstr "প্রত্যাহার করুন"
 
 msgid "profile.session.revoke_button"
-msgstr "Revoke session"
+msgstr "সেশন প্রত্যাহার করুন"
 
 msgid "profile.session.title"
 msgstr "সেশন"
@@ -7439,7 +7454,7 @@ msgid "profile.tab.profile"
 msgstr "প্রোফাইল"
 
 msgid "profile.tab.section"
-msgstr "Section"
+msgstr "বিভাগ"
 
 msgid "profile.tab.security"
 msgstr "নিরাপত্তা"
@@ -7451,16 +7466,16 @@ msgid "profile.title"
 msgstr "আপনার প্রোফাইল"
 
 msgid "range_picker.1h"
-msgstr "1 h"
+msgstr "1 ঘণ্টা"
 
 msgid "range_picker.24h"
-msgstr "24 h"
+msgstr "24 ঘণ্টা"
 
 msgid "range_picker.30d"
-msgstr "30 d"
+msgstr "৩০ দিন"
 
 msgid "range_picker.7d"
-msgstr "7 d"
+msgstr "৭ দিন"
 
 msgid "range_picker.aria_label"
 msgstr "সময়সীমা"
@@ -7469,19 +7484,19 @@ msgid "range_picker.custom"
 msgstr "কাস্টম"
 
 msgid "raw.invalid_lines.duplicate"
-msgstr "Line %(line)s: %(key)s is already set on line %(first)s"
+msgstr "লাইন %(line)s: %(key)s ইতিমধ্যে লাইন %(first)s-এ সেট করা আছে"
 
 msgid "raw.invalid_lines.more"
-msgstr "...and %(count)s more"
+msgstr "...এবং আরও %(count)sটি"
 
 msgid "raw.invalid_lines.not_pair"
-msgstr "Line %(line)s: not in KEY=value form"
+msgstr "লাইন %(line)s: KEY=value আকারে নয়"
 
 msgid "raw.invalid_lines.title"
-msgstr "Nothing was saved. Fix these lines first:"
+msgstr "কিছুই সংরক্ষিত হয়নি। আগে এই লাইনগুলো ঠিক করুন:"
 
 msgid "raw.invalid_lines.unknown_setting"
-msgstr "Line %(line)s: %(key)s is not a known setting"
+msgstr "লাইন %(line)s: %(key)s একটি পরিচিত সেটিং নয়"
 
 msgid "raw_drafts.cannot_be_draft"
 msgstr "%(setting)s সেটিংকে ড্রাফ্ট করা যাবে না।"
@@ -7520,31 +7535,31 @@ msgid "raw_page.hit_count"
 msgstr "%(current)s / %(total)s"
 
 msgid "raw_page.hit_none"
-msgstr "No match"
+msgstr "কিছু মেলেনি"
 
 msgid "raw_page.problem_duplicate"
-msgstr "%(key)s is already set on line %(first)s"
+msgstr "%(key)s ইতিমধ্যে লাইন %(first)s-এ সেট করা আছে"
 
 msgid "raw_page.problem_line"
-msgstr "Line %(line)s"
+msgstr "লাইন %(line)s"
 
 msgid "raw_page.problem_more"
-msgstr "...and %(count)s more"
+msgstr "...এবং আরও %(count)sটি"
 
 msgid "raw_page.problem_not_pair"
-msgstr "Missing = between the key and the value"
+msgstr "কী ও মানের মাঝে = অনুপস্থিত"
 
 msgid "raw_page.problem_unknown"
-msgstr "Unknown setting %(key)s"
+msgstr "অজানা সেটিং %(key)s"
 
 msgid "raw_page.problems"
-msgstr "%(count)s problems to fix before saving."
+msgstr "সংরক্ষণের আগে ঠিক করার মতো %(count)sটি সমস্যা।"
 
 msgid "raw_page.problems_one"
-msgstr "%(count)s problem to fix before saving."
+msgstr "সংরক্ষণের আগে ঠিক করার মতো %(count)sটি সমস্যা।"
 
 msgid "raw_page.save_blocked"
-msgstr "Fix the problems first"
+msgstr "আগে সমস্যাগুলো ঠিক করুন"
 
 msgid "raw_page.search"
 msgstr "খুঁজুন…"
@@ -7562,28 +7577,28 @@ msgid "raw_page.tile_modified"
 msgstr "পরিবর্তিত"
 
 msgid "raw_page.tile_modified_cap"
-msgstr "Differ from the default"
+msgstr "ডিফল্ট থেকে আলাদা"
 
 msgid "raw_page.tile_plugins"
 msgstr "প্লাগইন"
 
 msgid "raw_page.tile_plugins_cap"
-msgstr "With at least one setting"
+msgstr "অন্তত একটি সেটিংসহ"
 
 msgid "raw_page.tile_problems"
 msgstr "সমস্যা"
 
 msgid "raw_page.tile_problems_cap_bad"
-msgstr "Fix them before saving"
+msgstr "সংরক্ষণের আগে এগুলো ঠিক করুন"
 
 msgid "raw_page.tile_problems_cap_ok"
-msgstr "Ready to save"
+msgstr "সংরক্ষণের জন্য প্রস্তুত"
 
 msgid "raw_page.tile_settings"
 msgstr "সেটিংস"
 
 msgid "raw_page.tile_settings_cap"
-msgstr "Available in this editor"
+msgstr "এই এডিটরে উপলব্ধ"
 
 msgid "raw_page.tiles_label"
 msgstr "কাঁচা কনফিগারেশনের সারাংশ"
@@ -7667,7 +7682,7 @@ msgid "redirects.err.invalid_to_url"
 msgstr "টার্গেট অবশ্যই একটি সম্পূর্ণ http:// বা https:// URL হতে হবে।"
 
 msgid "redirects.filter_attached"
-msgstr "Attached to a service"
+msgstr "কোনো পরিষেবার সঙ্গে যুক্ত"
 
 msgid "redirects.flash.at_least_one_service_required"
 msgstr "অন্তত একটি পরিষেবা প্রয়োজন"
@@ -7835,7 +7850,7 @@ msgid "reports.bad_behavior_url"
 msgstr "URL"
 
 msgid "reports.card.attack_families.sub"
-msgstr "Share of top rule fires"
+msgstr "শীর্ষ নিয়ম ট্রিগারের অংশ"
 
 msgid "reports.card.attack_families.title"
 msgstr "আক্রমণ পরিবার"
@@ -7844,13 +7859,13 @@ msgid "reports.card.recent.title"
 msgstr "সর্বশেষ ঘটনা"
 
 msgid "reports.card.rules_share.sub"
-msgstr "Share of ModSecurity rule fires"
+msgstr "ModSecurity নিয়ম ট্রিগারের অংশ"
 
 msgid "reports.card.rules_share.title"
-msgstr "Rules share"
+msgstr "নিয়মের অংশ"
 
 msgid "reports.card.top_asn.sub"
-msgstr "Share of blocked requests"
+msgstr "ব্লক করা অনুরোধের অংশ"
 
 msgid "reports.card.top_asn.title"
 msgstr "শীর্ষ ASN"
@@ -7862,13 +7877,13 @@ msgid "reports.card.top_rules.title"
 msgstr "শীর্ষ ModSecurity নিয়মগুলি সক্রিয়"
 
 msgid "reports.chart.incidents.sub"
-msgstr "Blocked requests per hour"
+msgstr "প্রতি ঘণ্টায় ব্লক করা অনুরোধ"
 
 msgid "reports.chart.timeseries.series"
 msgstr "ব্লক করা"
 
 msgid "reports.chart.timeseries.title"
-msgstr "Incidents over time"
+msgstr "সময়ের সাথে ঘটনা"
 
 msgid "reports.crowdsec.source_appsec"
 msgstr "AppSec পরিদর্শন"
@@ -7883,55 +7898,55 @@ msgid "reports.crowdsec.technical_details"
 msgstr "প্রযুক্তিগত বিবরণ"
 
 msgid "reports.empty.asns"
-msgstr "No offender ASN in this period"
+msgstr "এই সময়কালে কোনো আক্রমণকারী ASN নেই"
 
 msgid "reports.empty.chart"
-msgstr "Nothing blocked in this period"
+msgstr "এই সময়কালে কিছুই ব্লক হয়নি"
 
 msgid "reports.empty.families"
-msgstr "No known attack family in this period"
+msgstr "এই সময়কালে কোনো পরিচিত আক্রমণ পরিবার নেই"
 
 msgid "reports.empty.incidents"
-msgstr "No incident in this period"
+msgstr "এই সময়কালে কোনো ঘটনা নেই"
 
 msgid "reports.empty.rules"
-msgstr "No rule fired in this period"
+msgstr "এই সময়কালে কোনো নিয়ম ট্রিগার হয়নি"
 
 msgid "reports.family.anomaly"
-msgstr "Anomaly score"
+msgstr "অ্যানোমালি স্কোর"
 
 msgid "reports.family.generic"
-msgstr "Generic application attack"
+msgstr "সাধারণ অ্যাপ্লিকেশন আক্রমণ"
 
 msgid "reports.family.java"
-msgstr "Java attack"
+msgstr "Java আক্রমণ"
 
 msgid "reports.family.leakage"
-msgstr "Data leakage"
+msgstr "ডেটা ফাঁস"
 
 msgid "reports.family.lfi"
-msgstr "Path traversal / LFI"
+msgstr "পাথ ট্রাভার্সাল / LFI"
 
 msgid "reports.family.method"
-msgstr "Method enforcement"
+msgstr "মেথড প্রয়োগ"
 
 msgid "reports.family.php"
-msgstr "PHP injection"
+msgstr "PHP ইনজেকশন"
 
 msgid "reports.family.protocol"
-msgstr "HTTP protocol violation"
+msgstr "HTTP প্রোটোকল লঙ্ঘন"
 
 msgid "reports.family.rfi"
-msgstr "Remote file inclusion"
+msgstr "রিমোট ফাইল ইনক্লুশন"
 
 msgid "reports.family.scanner"
-msgstr "Scanner detection"
+msgstr "স্ক্যানার শনাক্তকরণ"
 
 msgid "reports.family.session"
-msgstr "Session fixation"
+msgstr "সেশন ফিক্সেশন"
 
 msgid "reports.family.xss"
-msgstr "Cross-site scripting (XSS)"
+msgstr "ক্রস-সাইট স্ক্রিপ্টিং (XSS)"
 
 msgid "reports.live.off"
 msgstr "স্বয়ংক্রিয় রিফ্রেশ স্থগিত।"
@@ -7991,13 +8006,13 @@ msgid "reports.table.blocks"
 msgstr "ব্লক"
 
 msgid "reports.table.category"
-msgstr "Category"
+msgstr "বিভাগ"
 
 msgid "reports.table.country"
 msgstr "দেশ"
 
 msgid "reports.table.family"
-msgstr "Family"
+msgstr "পরিবার"
 
 msgid "reports.table.fires"
 msgstr "ফায়ার"
@@ -8006,13 +8021,13 @@ msgid "reports.table.ip"
 msgstr "আইপি"
 
 msgid "reports.table.last_seen"
-msgstr "Last seen"
+msgstr "সর্বশেষ দেখা"
 
 msgid "reports.table.rule"
 msgstr "নিয়ম"
 
 msgid "reports.table.top_reason"
-msgstr "Top reason"
+msgstr "প্রধান কারণ"
 
 msgid "reports.table.top_rule"
 msgstr "শীর্ষ নিয়ম"
@@ -8087,19 +8102,19 @@ msgid "resource_groups.add_entry"
 msgstr "এন্ট্রি যোগ করুন"
 
 msgid "resource_groups.add_kind"
-msgstr "Add kind"
+msgstr "ধরন যোগ করুন"
 
 msgid "resource_groups.add_to_setting"
 msgstr "একটি রিসোর্স গ্রুপ যোগ করুন…"
 
 msgid "resource_groups.add_value"
-msgstr "Add value"
+msgstr "মান যোগ করুন"
 
 msgid "resource_groups.add_values"
 msgstr "মান যোগ করুন"
 
 msgid "resource_groups.add_values_placeholder"
-msgstr "Add values, comma-separated, then Enter"
+msgstr "কমা দিয়ে আলাদা করে মান যোগ করুন, তারপর Enter চাপুন"
 
 msgid "resource_groups.alias"
 msgstr "অ্যালিয়াস"
@@ -8225,28 +8240,28 @@ msgid "resource_groups.import_file"
 msgstr "TXT/CSV"
 
 msgid "resource_groups.import_file_help"
-msgstr "Import values from a .txt or .csv file"
+msgstr "একটি .txt বা .csv ফাইল থেকে মান ইমপোর্ট করুন"
 
 msgid "resource_groups.import_size"
 msgstr "TXT/CSV ইম্পোর্ট 256 KiB পর্যন্ত সীমাবদ্ধ।"
 
 msgid "resource_groups.invalid_values_asn"
-msgstr "Not a valid ASN value, not added: %(values)s"
+msgstr "বৈধ ASN মান নয়, যোগ করা হয়নি: %(values)s"
 
 msgid "resource_groups.invalid_values_country"
-msgstr "Not a valid country value, not added: %(values)s"
+msgstr "বৈধ দেশের মান নয়, যোগ করা হয়নি: %(values)s"
 
 msgid "resource_groups.invalid_values_ip"
-msgstr "Not a valid IP value, not added: %(values)s"
+msgstr "বৈধ IP মান নয়, যোগ করা হয়নি: %(values)s"
 
 msgid "resource_groups.invalid_values_rdns"
-msgstr "Not a valid reverse DNS value, not added: %(values)s"
+msgstr "বৈধ রিভার্স DNS মান নয়, যোগ করা হয়নি: %(values)s"
 
 msgid "resource_groups.invalid_values_uri"
-msgstr "Not a valid URI value, not added: %(values)s"
+msgstr "বৈধ URI মান নয়, যোগ করা হয়নি: %(values)s"
 
 msgid "resource_groups.invalid_values_user_agent"
-msgstr "Not a valid user agent value, not added: %(values)s"
+msgstr "বৈধ ইউজার এজেন্ট মান নয়, যোগ করা হয়নি: %(values)s"
 
 msgid "resource_groups.kind"
 msgstr "প্রকার"
@@ -8270,13 +8285,13 @@ msgid "resource_groups.kind_label.user_agent"
 msgstr "ইউজার এজেন্ট"
 
 msgid "resource_groups.kind_used_by"
-msgstr "Used by %(plugins)s"
+msgstr "%(plugins)s ব্যবহার করে"
 
 msgid "resource_groups.kinds"
 msgstr "প্রকারসমূহ"
 
 msgid "resource_groups.kinds_values"
-msgstr "Kinds & values"
+msgstr "ধরন ও মান"
 
 msgid "resource_groups.loading_references"
 msgstr "রেফারেন্স লোড হচ্ছে..."
@@ -8315,10 +8330,10 @@ msgid "resource_groups.no_entries_help"
 msgstr "এন্ট্রিগুলো আলাদাভাবে যোগ করুন অথবা নিচের বাল্ক ইম্পোর্টার ব্যবহার করুন।"
 
 msgid "resource_groups.no_kinds"
-msgstr "No kind yet"
+msgstr "এখনও কোনো ধরন নেই"
 
 msgid "resource_groups.no_kinds_help"
-msgstr "Add a kind to start filling values."
+msgstr "মান পূরণ শুরু করতে একটি ধরন যোগ করুন।"
 
 msgid "resource_groups.no_references"
 msgstr "কোন রেফারেন্স নেই"
@@ -8327,7 +8342,7 @@ msgid "resource_groups.no_value_match"
 msgstr "এই ফিল্টারের সাথে কোনো মান মেলে না।"
 
 msgid "resource_groups.no_values_error"
-msgstr "Add at least one value before saving the group."
+msgstr "গ্রুপ সংরক্ষণের আগে কমপক্ষে একটি মান যোগ করুন।"
 
 msgid "resource_groups.origin"
 msgstr "উৎস"
@@ -8381,10 +8396,10 @@ msgid "resource_groups.references_error"
 msgstr "রেফারেন্স লোড করা যায়নি"
 
 msgid "resource_groups.remove_kind"
-msgstr "Remove this kind"
+msgstr "এই ধরনটি সরান"
 
 msgid "resource_groups.remove_value"
-msgstr "Remove %(value)s"
+msgstr "%(value)s সরান"
 
 msgid "resource_groups.save"
 msgstr "গ্রুপ সেভ করুন"
@@ -8423,13 +8438,13 @@ msgid "resource_groups.values_title"
 msgstr "%(name)s-এর মান"
 
 msgid "resource_groups.view_details"
-msgstr "View details"
+msgstr "বিস্তারিত দেখুন"
 
 msgid "resource_groups.view_values_of"
 msgstr "%(name)s-এর মান দেখুন"
 
 msgid "resources.delete_attached_tip"
-msgstr "Attached to a service: detach it from every service before deleting it."
+msgstr "একটি পরিষেবার সঙ্গে যুক্ত: মুছে ফেলার আগে প্রতিটি পরিষেবা থেকে এটি বিচ্ছিন্ন করুন।"
 
 msgid "scope.all_services"
 msgstr "সকল পরিষেবা"
@@ -8627,481 +8642,481 @@ msgid "security_mode.detect"
 msgstr "সনাক্ত"
 
 msgid "service.config.attach.col.details"
-msgstr "Details"
+msgstr "বিবরণ"
 
 msgid "service.config.attach.col.expires"
-msgstr "Expires"
+msgstr "মেয়াদ শেষ"
 
 msgid "service.config.attach.col.from"
-msgstr "From"
+msgstr "উৎস"
 
 msgid "service.config.attach.col.plugin"
-msgstr "Plugin"
+msgstr "প্লাগইন"
 
 msgid "service.config.attach.col.resource"
-msgstr "Resource"
+msgstr "রিসোর্স"
 
 msgid "service.config.attach.col.rules"
-msgstr "Rules"
+msgstr "নিয়ম"
 
 msgid "service.config.attach.col.servers"
-msgstr "Servers"
+msgstr "সার্ভার"
 
 msgid "service.config.attach.col.source"
-msgstr "Source"
+msgstr "উৎস"
 
 msgid "service.config.attach.col.to"
-msgstr "To"
+msgstr "গন্তব্য"
 
 msgid "service.config.attach.empty.all"
-msgstr "Attach an upstream, a certificate or a workflow, or enable a plugin on this service."
+msgstr "একটি আপস্ট্রিম, সার্টিফিকেট বা ওয়ার্কফ্লো সংযুক্ত করুন, অথবা এই পরিষেবায় একটি প্লাগইন সক্রিয় করুন।"
 
 msgid "service.config.attach.empty.certificate"
-msgstr "No certificate from the inventory is attached to this service."
+msgstr "তালিকা থেকে কোনো সার্টিফিকেট এই পরিষেবার সঙ্গে যুক্ত নেই।"
 
 msgid "service.config.attach.empty.plugin"
-msgstr "No plugin is enabled on this service."
+msgstr "এই পরিষেবায় কোনো প্লাগইন সক্রিয় নেই।"
 
 msgid "service.config.attach.empty.redirect"
-msgstr "No path of this service redirects elsewhere."
+msgstr "এই পরিষেবার কোনো পাথ অন্য কোথাও রিডাইরেক্ট করে না।"
 
 msgid "service.config.attach.empty.upstream"
-msgstr "Requests are served from the local files of the service."
+msgstr "অনুরোধগুলো পরিষেবার স্থানীয় ফাইল থেকে সার্ভ করা হয়।"
 
 msgid "service.config.attach.empty.workflow"
-msgstr "No workflow evaluates the requests of this service."
+msgstr "কোনো ওয়ার্কফ্লো এই পরিষেবার অনুরোধ মূল্যায়ন করে না।"
 
 msgid "service.config.attach.expires_on"
-msgstr "expires %(date)s"
+msgstr "মেয়াদ শেষ %(date)s"
 
 msgid "service.config.attach.intro"
-msgstr "Changes here apply to %(service)s right away; each resource is edited on its own page."
+msgstr "এখানকার পরিবর্তন %(service)s-এ সঙ্গে সঙ্গে প্রযোজ্য হয়; প্রতিটি রিসোর্স নিজস্ব পৃষ্ঠায় সম্পাদনা করা হয়।"
 
 msgid "service.config.attach.kind.certificate"
-msgstr "Certificate"
+msgstr "সার্টিফিকেট"
 
 msgid "service.config.attach.kind.plugin"
-msgstr "Plugin"
+msgstr "প্লাগইন"
 
 msgid "service.config.attach.kind.redirect"
-msgstr "Redirect"
+msgstr "রিডাইরেক্ট"
 
 msgid "service.config.attach.kind.upstream"
-msgstr "Upstream"
+msgstr "আপস্ট্রিম"
 
 msgid "service.config.attach.kind.workflow"
-msgstr "Workflow"
+msgstr "ওয়ার্কফ্লো"
 
 msgid "service.config.attach.plugin_detach"
-msgstr "Detach %(name)s: disable it on this service"
+msgstr "%(name)s আলাদা করুন: এই পরিষেবায় এটি নিষ্ক্রিয় করুন"
 
 msgid "service.config.attach.plugin_enabled"
-msgstr "Enabled"
+msgstr "সক্রিয়"
 
 msgid "service.config.attach.plugin_settings"
-msgstr "Settings of %(name)s"
+msgstr "%(name)s-এর সেটিংস"
 
 msgid "service.config.attach.plugin_unavailable"
-msgstr "The plugin list could not be read from this page."
+msgstr "এই পৃষ্ঠা থেকে প্লাগইনের তালিকা পড়া যায়নি।"
 
 msgid "service.config.attach.rd.all_codes"
-msgstr "All status codes"
+msgstr "সব স্ট্যাটাস কোড"
 
 msgid "service.config.attach.rd.detach_selected"
-msgstr "Detach selected (%(count)s)"
+msgstr "নির্বাচিতগুলো আলাদা করুন (%(count)s)"
 
 msgid "service.config.attach.rd.next"
-msgstr "Next page"
+msgstr "পরবর্তী পৃষ্ঠা"
 
 msgid "service.config.attach.rd.no_match"
-msgstr "No redirect matches"
+msgstr "কোনো রিডাইরেক্ট মেলেনি"
 
 msgid "service.config.attach.rd.no_match_hint"
-msgstr "Change the search or the filter."
+msgstr "অনুসন্ধান বা ফিল্টার বদলান।"
 
 msgid "service.config.attach.rd.page"
-msgstr "Page %(page)s of %(pages)s"
+msgstr "পৃষ্ঠা %(page)s / %(pages)s"
 
 msgid "service.config.attach.rd.previous"
-msgstr "Previous page"
+msgstr "পূর্ববর্তী পৃষ্ঠা"
 
 msgid "service.config.attach.rd.search"
-msgstr "Search redirects…"
+msgstr "রিডাইরেক্ট খুঁজুন…"
 
 msgid "service.config.attach.rd.select_all"
-msgstr "Select all redirects"
+msgstr "সব রিডাইরেক্ট নির্বাচন করুন"
 
 msgid "service.config.attach.rd.select_one"
-msgstr "Select %(name)s"
+msgstr "%(name)s নির্বাচন করুন"
 
 msgid "service.config.attach.rules_count"
-msgstr "%(count)s rules"
+msgstr "%(count)sটি রুল"
 
 msgid "service.config.attach.sub.all"
-msgstr "Everything this service uses"
+msgstr "এই পরিষেবা যা যা ব্যবহার করে"
 
 msgid "service.config.attach.sub.certificate"
-msgstr "The certificate served for this service"
+msgstr "এই পরিষেবার জন্য প্রদত্ত সার্টিফিকেট"
 
 msgid "service.config.attach.sub.plugin"
-msgstr "Enabled on this service"
+msgstr "এই পরিষেবায় সক্রিয়"
 
 msgid "service.config.attach.sub.redirect"
-msgstr "Several redirects"
+msgstr "একাধিক রিডাইরেক্ট"
 
 msgid "service.config.attach.sub.upstream"
-msgstr "One per path"
+msgstr "প্রতি পাথে একটি"
 
 msgid "service.config.attach.sub.workflow"
-msgstr "Several, in evaluation order"
+msgstr "একাধিক, মূল্যায়নের ক্রমে"
 
 msgid "service.config.confirm_draft"
-msgstr "Move %(service)s to draft? A draft receives no traffic until it is put online again."
+msgstr "%(service)s খসড়ায় নেবেন? আবার অনলাইনে না আনা পর্যন্ত খসড়া কোনো ট্রাফিক পায় না।"
 
 msgid "service.config.confirm_online"
-msgstr "Put %(service)s online? It starts answering requests once the configuration is applied."
+msgstr "%(service)s অনলাইনে আনবেন? কনফিগারেশন প্রয়োগ হওয়ার পর এটি অনুরোধের সাড়া দিতে শুরু করে।"
 
 msgid "service.config.drawer.alone"
-msgstr "The only layer: nothing overrides it."
+msgstr "একমাত্র স্তর: কিছুই এটিকে ওভাররাইড করে না।"
 
 msgid "service.config.drawer.applied"
-msgstr "Applied"
+msgstr "প্রয়োগ করা"
 
 msgid "service.config.drawer.applied_after"
-msgstr "After %(name)s"
+msgstr "%(name)s-এর পরে"
 
 msgid "service.config.drawer.applied_first"
-msgstr "First, right after the plugin defaults"
+msgstr "প্রথমে, প্লাগইনের ডিফল্টের ঠিক পরে"
 
 msgid "service.config.drawer.close"
-msgstr "Close the details"
+msgstr "বিবরণ বন্ধ করুন"
 
 msgid "service.config.drawer.col_layer"
-msgstr "Layer"
+msgstr "স্তর"
 
 msgid "service.config.drawer.col_shared"
-msgstr "Shared"
+msgstr "ভাগ করা"
 
 msgid "service.config.drawer.col_wins"
-msgstr "Wins"
+msgstr "প্রাধান্য পায়"
 
 msgid "service.config.drawer.details"
-msgstr "Show the details of %(name)s"
+msgstr "%(name)s-এর বিবরণ দেখান"
 
 msgid "service.config.drawer.overridden"
-msgstr "Overridden"
+msgstr "ওভাররাইড করা"
 
 msgid "service.config.drawer.overridden_by"
-msgstr "Some settings are set again by %(names)s"
+msgstr "কিছু সেটিং %(names)s আবার সেট করেছে"
 
 msgid "service.config.drawer.overridden_none"
-msgstr "Nothing: no later layer sets the same settings"
+msgstr "কিছু নয়: কোনো পরবর্তী স্তর একই সেটিং সেট করে না"
 
 msgid "service.config.drawer.position"
-msgstr "Position"
+msgstr "অবস্থান"
 
 msgid "service.config.drawer.position_value"
-msgstr "%(position)s of %(total)s"
+msgstr "%(total)s-এর মধ্যে %(position)s"
 
 msgid "service.config.drawer.region"
-msgstr "Details of the template layer"
+msgstr "টেমপ্লেট স্তরের বিবরণ"
 
 msgid "service.config.drawer.settings"
-msgstr "Settings"
+msgstr "সেটিংস"
 
 msgid "service.config.drawer.shared"
-msgstr "Shared settings"
+msgstr "ভাগ করা সেটিংস"
 
 msgid "service.config.drawer.this_layer"
-msgstr "This layer"
+msgstr "এই স্তর"
 
 msgid "service.config.drawer.wins"
-msgstr "Wins over"
+msgstr "যার উপরে প্রাধান্য পায়"
 
 msgid "service.config.drawer.wins_none"
-msgstr "Shares no setting with an earlier layer"
+msgstr "আগের কোনো স্তরের সঙ্গে কোনো সেটিং ভাগ করে না"
 
 msgid "service.config.drawer.wins_over"
-msgstr "%(names)s, on the settings they share"
+msgstr "%(names)s, যে সেটিংসগুলো তারা ভাগ করে নেয় তাতে"
 
 msgid "service.config.mode_about"
-msgstr "About service modes"
+msgstr "পরিষেবার মোড সম্পর্কে"
 
 msgid "service.config.mode_desc_compose"
-msgstr "Turn plugins on or off for this service."
+msgstr "এই পরিষেবার জন্য প্লাগইন চালু বা বন্ধ করুন।"
 
 msgid "service.config.mode_desc_easy"
-msgstr "Guided steps from the templates of this service. A value you change is saved as an override of this service."
+msgstr "এই পরিষেবার টেমপ্লেট থেকে নির্দেশিত ধাপ। আপনি যে মান বদলান তা এই পরিষেবার ওভাররাইড হিসেবে সংরক্ষিত হয়।"
 
 msgid "service.config.mode_desc_raw"
-msgstr "One KEY=value per line, applied to this service."
+msgstr "প্রতি লাইনে একটি KEY=value, এই পরিষেবায় প্রযোজ্য।"
 
 msgid "service.config.mode_help"
-msgstr "A redirect-only service does nothing but redirect: no reverse proxy, no file serving, no custom NGINX snippet, no template and no attached upstream or workflow. The declaration is explicit and is never inferred from the redirect settings."
+msgstr "রিডাইরেক্ট-শুধু পরিষেবা রিডাইরেক্ট করা ছাড়া আর কিছু করে না: কোনো রিভার্স প্রক্সি নেই, ফাইল সার্ভ করা নেই, কাস্টম NGINX স্নিপেট নেই, টেমপ্লেট নেই এবং যুক্ত আপস্ট্রিম বা ওয়ার্কফ্লো নেই। ঘোষণাটি স্পষ্ট এবং রিডাইরেক্ট সেটিংস থেকে কখনও অনুমান করা হয় না।"
 
 msgid "service.config.mode_why"
-msgstr "Why it cannot be declared now (%(count)s)"
+msgstr "এখন কেন ঘোষণা করা যায় না (%(count)s)"
 
 msgid "service.config.move_to_draft"
-msgstr "Move to draft"
+msgstr "খসড়ায় নিন"
 
 msgid "service.config.order.add"
-msgstr "Add to the order"
+msgstr "ক্রমে যোগ করুন"
 
 msgid "service.config.order.added"
-msgstr "Added to the default list"
+msgstr "ডিফল্ট তালিকায় যোগ করা হয়েছে"
 
 msgid "service.config.order.custom"
-msgstr "Custom"
+msgstr "কাস্টম"
 
 msgid "service.config.order.declared"
-msgstr "Default position"
+msgstr "ডিফল্ট অবস্থান"
 
 msgid "service.config.order.default"
-msgstr "Default"
+msgstr "ডিফল্ট"
 
 msgid "service.config.order.down"
-msgstr "Run later"
+msgstr "পরে চালান"
 
 msgid "service.config.order.end_sub"
-msgstr "The next phase runs, or the response goes to the client."
+msgstr "পরবর্তী ধাপ চলে, অথবা রেসপন্স ক্লায়েন্টের কাছে যায়।"
 
 msgid "service.config.order.end_title"
-msgstr "Phase done"
+msgstr "ধাপ সম্পন্ন"
 
 msgid "service.config.order.legend_order"
-msgstr "Top to bottom, for every request of this phase"
+msgstr "উপর থেকে নিচে, এই ধাপের প্রতিটি অনুরোধের জন্য"
 
 msgid "service.config.order.legend_rest"
-msgstr "Plugins not in the setting run after, in their default order"
+msgstr "সেটিংয়ে না থাকা প্লাগইন পরে চলে, তাদের ডিফল্ট ক্রমে"
 
 msgid "service.config.order.legend_skipped"
-msgstr "Skipped: not running on this service"
+msgstr "বাদ: এই পরিষেবায় চলছে না"
 
 msgid "service.config.order.locked"
-msgstr "This order is set by another method than the web UI, so it is shown read-only here."
+msgstr "এই ক্রম ওয়েব UI ছাড়া অন্য পদ্ধতিতে সেট করা হয়েছে, তাই এখানে শুধু পড়া যায়।"
 
 msgid "service.config.order.moved"
-msgstr "Default position %(position)s, moved here"
+msgstr "ডিফল্ট অবস্থান %(position)s, এখানে সরানো হয়েছে"
 
 msgid "service.config.order.on_save"
-msgstr "is updated on save"
+msgstr "সংরক্ষণের সময় আপডেট হয়"
 
 msgid "service.config.order.phase.access"
-msgstr "Access"
+msgstr "অ্যাক্সেস"
 
 msgid "service.config.order.phase.headers"
-msgstr "Header"
+msgstr "হেডার"
 
 msgid "service.config.order.phase.log"
-msgstr "Log"
+msgstr "লগ"
 
 msgid "service.config.order.phase.log_stream"
-msgstr "Log (stream)"
+msgstr "লগ (স্ট্রিম)"
 
 msgid "service.config.order.phase.preread"
-msgstr "Preread"
+msgstr "প্রিরিড"
 
 msgid "service.config.order.phase.set"
-msgstr "Set"
+msgstr "সেট"
 
 msgid "service.config.order.phase.ssl_certificate"
-msgstr "SSL certificate"
+msgstr "SSL সার্টিফিকেট"
 
 msgid "service.config.order.phase_label"
-msgstr "Phase"
+msgstr "ফেজ"
 
 msgid "service.config.order.phase_sub.access"
-msgstr "Decides whether the request is allowed."
+msgstr "অনুরোধটি অনুমোদিত কি না তা ঠিক করে।"
 
 msgid "service.config.order.phase_sub.headers"
-msgstr "Edits the response headers before they are sent."
+msgstr "রেসপন্স হেডার পাঠানোর আগে সেগুলো সম্পাদনা করে।"
 
 msgid "service.config.order.phase_sub.log"
-msgstr "Runs after the response is sent: counters, bans, reports."
+msgstr "রেসপন্স পাঠানোর পর চলে: কাউন্টার, নিষেধাজ্ঞা, রিপোর্ট।"
 
 msgid "service.config.order.phase_sub.log_stream"
-msgstr "Runs after the connection ends: counters, bans, reports."
+msgstr "সংযোগ শেষ হওয়ার পর চলে: কাউন্টার, নিষেধাজ্ঞা, রিপোর্ট।"
 
 msgid "service.config.order.phase_sub.preread"
-msgstr "Decides whether the connection is allowed, before it is proxied."
+msgstr "সংযোগ প্রক্সি করার আগে সেটি অনুমোদিত কি না তা ঠিক করে।"
 
 msgid "service.config.order.phase_sub.set"
-msgstr "Runs first on every request, before any access decision."
+msgstr "প্রতিটি অনুরোধে সবার আগে চলে, কোনো অ্যাক্সেস সিদ্ধান্তের আগে।"
 
 msgid "service.config.order.phase_sub.ssl_certificate"
-msgstr "Picks the certificate during the TLS handshake. The first plugin that has one serves it."
+msgstr "TLS হ্যান্ডশেকের সময় সার্টিফিকেট বেছে নেয়। যে প্রথম প্লাগইনের কাছে সার্টিফিকেট থাকে সেটিই তা সার্ভ করে।"
 
 msgid "service.config.order.remove"
-msgstr "Remove from the order"
+msgstr "ক্রম থেকে সরান"
 
 msgid "service.config.order.runs_after"
-msgstr "Runs after the listed plugins"
+msgstr "তালিকাভুক্ত প্লাগইনের পর চলে"
 
 msgid "service.config.order.setting"
-msgstr "Setting"
+msgstr "সেটিং"
 
 msgid "service.config.order.skipped"
-msgstr "Skipped"
+msgstr "বাদ"
 
 msgid "service.config.order.skipped_tip"
-msgstr "Not running on this service, so this phase skips it."
+msgstr "এই পরিষেবায় চলছে না, তাই এই ধাপ এটি বাদ দেয়।"
 
 msgid "service.config.order.start_title"
-msgstr "Every request to this service"
+msgstr "এই পরিষেবার প্রতিটি অনুরোধ"
 
 msgid "service.config.order.sub"
-msgstr "Top to bottom. Listed plugins run first, then the others in their default order."
+msgstr "উপর থেকে নিচে। তালিকাভুক্ত প্লাগইন আগে চলে, তারপর বাকিগুলো তাদের ডিফল্ট ক্রমে।"
 
 msgid "service.config.order.unavailable"
-msgstr "The execution order could not be read for this service."
+msgstr "এই পরিষেবার কার্যকর হওয়ার ক্রম পড়া যায়নি।"
 
 msgid "service.config.order.unordered"
-msgstr "Not in the setting: these run after, in their default order"
+msgstr "সেটিংয়ে নেই: এগুলো পরে চলে, তাদের ডিফল্ট ক্রমে"
 
 msgid "service.config.order.up"
-msgstr "Run earlier"
+msgstr "আগে চালান"
 
 msgid "service.config.order.use_default"
-msgstr "Use default order"
+msgstr "ডিফল্ট ক্রম ব্যবহার করুন"
 
 msgid "service.config.put_online"
-msgstr "Put online"
+msgstr "অনলাইনে আনুন"
 
 msgid "service.config.secmode.block_denies"
-msgstr "Flagged requests are denied, challenged or banned again, as the plugins are set."
+msgstr "প্লাগইনের সেটিং অনুযায়ী চিহ্নিত অনুরোধ আবার প্রত্যাখ্যান, চ্যালেঞ্জ বা নিষিদ্ধ করা হয়।"
 
 msgid "service.config.secmode.confirm_block"
-msgstr "Switch to Block"
+msgstr "ব্লকে যান"
 
 msgid "service.config.secmode.confirm_detect"
-msgstr "Switch to Detect"
+msgstr "ডিটেক্টে যান"
 
 msgid "service.config.secmode.detect_inspects"
-msgstr "The security plugins still evaluate every request."
+msgstr "নিরাপত্তা প্লাগইনগুলো এখনও প্রতিটি অনুরোধ মূল্যায়ন করে।"
 
 msgid "service.config.secmode.detect_passes"
-msgstr "A request that would be blocked reaches the service instead, and is logged."
+msgstr "যে অনুরোধ ব্লক হতো তা তার বদলে পরিষেবায় পৌঁছায় এবং লগ করা হয়।"
 
 msgid "service.config.secmode.detect_warning"
-msgstr "Attacks are not stopped while the service stays in this mode."
+msgstr "পরিষেবাটি এই মোডে থাকলে আক্রমণ থামানো হয় না।"
 
 msgid "service.config.secmode.lead_block"
-msgstr "%(service)s denies again the requests the security plugins flag."
+msgstr "%(service)s নিরাপত্তা প্লাগইন যে অনুরোধগুলো চিহ্নিত করে সেগুলো আবার প্রত্যাখ্যান করে।"
 
 msgid "service.config.secmode.lead_detect"
-msgstr "%(service)s keeps inspecting every request, but nothing is denied: the requests the security plugins flag are let through and logged."
+msgstr "%(service)s প্রতিটি অনুরোধ পরীক্ষা করা চালিয়ে যায়, কিন্তু কিছুই প্রত্যাখ্যান করা হয় না: নিরাপত্তা প্লাগইন যে অনুরোধগুলো চিহ্নিত করে সেগুলো ঢুকতে দেওয়া হয় এবং লগ করা হয়।"
 
 msgid "service.config.secmode.locked"
-msgstr "SECURITY_MODE is set by another method than the web UI, so it cannot be changed here."
+msgstr "SECURITY_MODE ওয়েব UI ছাড়া অন্য পদ্ধতিতে সেট করা, তাই এখানে বদলানো যায় না।"
 
 msgid "service.config.secmode.note_block"
-msgstr "Sets SECURITY_MODE to block for this service only; other services keep their own mode. The page is saved with it, so any other unsaved change on it is saved too."
+msgstr "শুধু এই পরিষেবার জন্য SECURITY_MODE block সেট করে; অন্য পরিষেবাগুলো নিজেদের মোড রাখে। পৃষ্ঠাটি এর সঙ্গে সংরক্ষিত হয়, তাই এতে সংরক্ষণ না করা অন্য পরিবর্তনও সংরক্ষিত হয়।"
 
 msgid "service.config.secmode.note_detect"
-msgstr "Sets SECURITY_MODE to detect for this service only; other services keep their own mode. The page is saved with it, so any other unsaved change on it is saved too."
+msgstr "শুধু এই পরিষেবার জন্য SECURITY_MODE detect সেট করে; অন্য পরিষেবাগুলো নিজেদের মোড রাখে। পৃষ্ঠাটি এর সঙ্গে সংরক্ষিত হয়, তাই এতে সংরক্ষণ না করা অন্য পরিবর্তনও সংরক্ষিত হয়।"
 
 msgid "service.config.secmode.title_block"
-msgstr "Switch back to Block mode?"
+msgstr "ব্লক মোডে ফিরবেন?"
 
 msgid "service.config.secmode.title_detect"
-msgstr "Switch to Detect mode?"
+msgstr "ডিটেক্ট মোডে যাবেন?"
 
 msgid "service.config.secmode.to_block"
-msgstr "Block mode"
+msgstr "ব্লক মোড"
 
 msgid "service.config.secmode.to_detect"
-msgstr "Detect mode"
+msgstr "ডিটেক্ট মোড"
 
 msgid "service.config.servers.col_host"
-msgstr "Host"
+msgstr "হোস্ট"
 
 msgid "service.config.servers.col_role"
-msgstr "Role"
+msgstr "ভূমিকা"
 
 msgid "service.config.servers.col_weight"
-msgstr "Weight"
+msgstr "ওজন"
 
 msgid "service.config.servers.none"
-msgstr "No server"
+msgstr "কোনো সার্ভার নেই"
 
 msgid "service.config.servers.role_active"
-msgstr "Active"
+msgstr "সক্রিয়"
 
 msgid "service.config.servers.role_backup"
-msgstr "Backup"
+msgstr "ব্যাকআপ"
 
 msgid "service.config.servers.role_down"
-msgstr "Down"
+msgstr "বন্ধ"
 
 msgid "service.config.servers.title"
-msgstr "Servers of %(name)s"
+msgstr "%(name)s-এর সার্ভার"
 
 msgid "service.config.tab.attachments"
-msgstr "Attachments"
+msgstr "সংযুক্তি"
 
 msgid "service.config.tab.order"
-msgstr "Execution order"
+msgstr "কার্যকর হওয়ার ক্রম"
 
 msgid "service.config.tab.plugins"
-msgstr "Plugins"
+msgstr "প্লাগইন"
 
 msgid "service.config.tab.template"
-msgstr "Template"
+msgstr "টেমপ্লেট"
 
 msgid "service.config.tabs_label"
-msgstr "Service configuration"
+msgstr "পরিষেবার কনফিগারেশন"
 
 msgid "service.config.template.add_layer"
-msgstr "Add a layer"
+msgstr "একটি স্তর যোগ করুন"
 
 msgid "service.config.template.empty_locked"
-msgstr "This service uses the plugin defaults and its own values."
+msgstr "এই পরিষেবা প্লাগইনের ডিফল্ট এবং নিজস্ব মান ব্যবহার করে।"
 
 msgid "service.config.template.empty_text"
-msgstr "Add a layer to start from a template."
+msgstr "টেমপ্লেট থেকে শুরু করতে একটি স্তর যোগ করুন।"
 
 msgid "service.config.template.empty_title"
-msgstr "No template layer"
+msgstr "কোনো টেমপ্লেট স্তর নেই"
 
 msgid "service.config.template.end_sub"
-msgstr "Settings set on the service win over every layer."
+msgstr "পরিষেবায় সেট করা সেটিংস প্রতিটি স্তরের ওপর প্রাধান্য পায়।"
 
 msgid "service.config.template.end_title"
-msgstr "This service’s own values"
+msgstr "এই পরিষেবার নিজস্ব মান"
 
 msgid "service.config.template.legend_order"
-msgstr "Top to bottom: each layer is applied after the one above"
+msgstr "উপর থেকে নিচে: প্রতিটি স্তর তার ওপরের স্তরের পর প্রয়োগ হয়"
 
 msgid "service.config.template.legend_override"
-msgstr "Overridden: a later layer sets some of the same settings"
+msgstr "ওভাররাইড করা: পরের কোনো স্তর একই কিছু সেটিং সেট করে"
 
 msgid "service.config.template.new"
-msgstr "New"
+msgstr "নতুন"
 
 msgid "service.config.template.overridden"
-msgstr "Overridden"
+msgstr "ওভাররাইড করা"
 
 msgid "service.config.template.settings_count"
-msgstr "%(count)s settings"
+msgstr "%(count)sটি সেটিংস"
 
 msgid "service.config.template.start_sub"
-msgstr "Global settings and plugin defaults, before any layer."
+msgstr "কোনো স্তরের আগে গ্লোবাল সেটিংস ও প্লাগইনের ডিফল্ট।"
 
 msgid "service.config.template.start_title"
-msgstr "Plugin defaults"
+msgstr "প্লাগইনের ডিফল্ট"
 
 msgid "service.config.template.sub"
-msgstr "Applied on Save, in order: a later layer overrides an earlier one."
+msgstr "সংরক্ষণের সময় ক্রমানুসারে প্রয়োগ হয়: পরের স্তর আগেরটিকে ওভাররাইড করে।"
 
 msgid "service.config.template.title"
-msgstr "Template layers"
+msgstr "টেমপ্লেট স্তর"
 
 msgid "service.config.template.wins"
-msgstr "Wins"
+msgstr "প্রাধান্য পায়"
 
 msgid "service.config.unsaved"
-msgstr "Unsaved"
+msgstr "অসংরক্ষিত"
 
 msgid "service.default_server.certificate.action"
 msgstr "সার্টিফিকেট ওভাররাইড সম্পাদনা করুন"
@@ -9122,112 +9137,112 @@ msgid "service.default_server.single_site"
 msgstr "MULTISITE yes-এ সেট করা হলে ডিফল্ট সার্ভার কনফিগারযোগ্য হয়ে যায়; সিঙ্গেল-সাইট মোডে এটি তার বিল্ট-ইন আচরণ বজায় রাখে এবং যেসব রিকোয়েস্ট কোনো কনফিগার করা সার্ভিসের সাথে মেলে না তাদের সাড়া দেয়।"
 
 msgid "service.easy.changed_count"
-msgstr "%(count)s changed"
+msgstr "%(count)sটি বদলেছে"
 
 msgid "service.easy.configs_link"
-msgstr "Open the Configs page"
+msgstr "কনফিগ পৃষ্ঠা খুলুন"
 
 msgid "service.easy.configs_note"
-msgstr "This step also carries custom configs, which Easy mode does not edit."
+msgstr "এই ধাপে কাস্টম কনফিগও আছে, যা সহজ মোড সম্পাদনা করে না।"
 
 msgid "service.easy.empty_value"
-msgstr "an empty value"
+msgstr "একটি খালি মান"
 
 msgid "service.easy.file_note"
-msgstr "This setting holds a whole file. Edit it in Compose or Raw."
+msgstr "এই সেটিংয়ে একটি পুরো ফাইল আছে। Compose বা Raw মোডে এটি সম্পাদনা করুন।"
 
 msgid "service.easy.free_step"
-msgstr "Not in a step"
+msgstr "কোনো ধাপে নেই"
 
 msgid "service.easy.free_step_sub"
-msgstr "Settings %(template)s applies outside its steps."
+msgstr "%(template)s যে সেটিংস তার ধাপের বাইরে প্রয়োগ করে।"
 
 msgid "service.easy.invalid"
-msgstr "%(setting)s has a value the setting does not accept."
+msgstr "%(setting)s-এ এমন একটি মান আছে যা সেটিংটি গ্রহণ করে না।"
 
 msgid "service.easy.own_title"
-msgstr "This service replaces the value the templates give (%(value)s)."
+msgstr "এই পরিষেবা টেমপ্লেটগুলোর দেওয়া মান (%(value)s) প্রতিস্থাপন করে।"
 
 msgid "service.easy.reset"
-msgstr "Reset to template"
+msgstr "টেমপ্লেটের মানে ফেরান"
 
 msgid "service.easy.reset_aria"
-msgstr "Reset %(setting)s to the template value"
+msgstr "%(setting)s টেমপ্লেটের মানে ফেরান"
 
 msgid "service.easy.reset_done"
-msgstr "%(setting)s is back to the template value."
+msgstr "%(setting)s টেমপ্লেটের মানে ফিরে এসেছে।"
 
 msgid "service.easy.settings_one"
-msgstr "1 setting"
+msgstr "1টি সেটিং"
 
 msgid "service.easy.settings_other"
-msgstr "%(count)s settings"
+msgstr "%(count)sটি সেটিং"
 
 msgid "service.easy.step_announce"
-msgstr "Step %(current)s of %(total)s: %(title)s"
+msgstr "ধাপ %(current)s / %(total)s: %(title)s"
 
 msgid "service.easy.step_of"
-msgstr "Step %(current)s of %(total)s"
+msgstr "ধাপ %(current)s / %(total)s"
 
 msgid "service.easy.steps_label"
-msgstr "Easy mode steps"
+msgstr "সহজ মোডের ধাপ"
 
 msgid "service.easy.tag_default"
-msgstr "Plugin default"
+msgstr "প্লাগইনের ডিফল্ট"
 
 msgid "service.easy.tag_later"
-msgstr "Overridden by %(template)s"
+msgstr "%(template)s দ্বারা ওভাররাইড করা"
 
 msgid "service.easy.tag_own"
-msgstr "Overridden"
+msgstr "ওভাররাইড করা"
 
 msgid "service.easy.tag_set"
-msgstr "Set by %(template)s"
+msgstr "%(template)s দ্বারা সেট করা"
 
 msgid "service.easy.tag_value_title"
-msgstr "The templates give %(value)s"
+msgstr "টেমপ্লেটগুলো %(value)s দেয়"
 
 msgid "service.easy.tag_wins"
-msgstr "Overrides %(template)s"
+msgstr "%(template)s ওভাররাইড করে"
 
 msgid "service.easy.tag_wins_many"
-msgstr "Overrides %(count)s templates"
+msgstr "%(count)sটি টেমপ্লেট ওভাররাইড করে"
 
 msgid "service.easy.template_hint"
-msgstr "%(count)s templates on this service, in the order they apply"
+msgstr "এই পরিষেবায় %(count)sটি টেমপ্লেট, প্রয়োগের ক্রমে"
 
 msgid "service.easy.template_label"
-msgstr "Template"
+msgstr "টেমপ্লেট"
 
 msgid "service.easy.unavailable_no_steps"
-msgstr "The templates of this service have no steps. Use Compose or Raw to change its settings."
+msgstr "এই পরিষেবার টেমপ্লেটগুলোর কোনো ধাপ নেই। এর সেটিংস বদলাতে Compose বা Raw ব্যবহার করুন।"
 
 msgid "service.easy.unavailable_no_template"
-msgstr "Easy mode builds on the steps of a template. This service has none: add one in the Template tab, or use Compose or Raw."
+msgstr "সহজ মোড একটি টেমপ্লেটের ধাপের উপর নির্ভর করে। এই পরিষেবার কোনো টেমপ্লেট নেই: টেমপ্লেট ট্যাবে একটি যোগ করুন, অথবা Compose বা Raw ব্যবহার করুন।"
 
 msgid "service.mode.reason.attachment_other"
-msgstr "An attached resource of type “%(kind)s” is not allowed on a redirect-only service."
+msgstr "রিডাইরেক্ট-শুধু পরিষেবায় “%(kind)s” ধরনের যুক্ত রিসোর্স অনুমোদিত নয়।"
 
 msgid "service.mode.reason.attachment_upstream"
-msgstr "An attached upstream is not allowed on a redirect-only service."
+msgstr "রিডাইরেক্ট-শুধু পরিষেবায় যুক্ত আপস্ট্রিম অনুমোদিত নয়।"
 
 msgid "service.mode.reason.attachment_workflow"
-msgstr "An attached workflow is not allowed on a redirect-only service."
+msgstr "রিডাইরেক্ট-শুধু পরিষেবায় যুক্ত ওয়ার্কফ্লো অনুমোদিত নয়।"
 
 msgid "service.mode.reason.custom_configs"
-msgstr "Custom configurations attached: %(count)s."
+msgstr "কাস্টম কনফিগারেশন যুক্ত আছে: %(count)sটি।"
 
 msgid "service.mode.reason.default_not_allowed"
-msgstr "%(setting)s defaults to %(value)s, which a redirect-only service cannot use."
+msgstr "%(setting)s-এর ডিফল্ট %(value)s, যা রিডাইরেক্ট-শুধু পরিষেবা ব্যবহার করতে পারে না।"
 
 msgid "service.mode.reason.no_target"
-msgstr "No redirect target is set (REDIRECT_TO)."
+msgstr "কোনো রিডাইরেক্ট লক্ষ্য সেট করা নেই (REDIRECT_TO)।"
 
 msgid "service.mode.reason.not_allowed"
-msgstr "%(setting)s cannot be set on a redirect-only service."
+msgstr "রিডাইরেক্ট-শুধু পরিষেবায় %(setting)s সেট করা যায় না।"
 
 msgid "service.mode.reason.only_value"
-msgstr "%(setting)s is set to %(value)s; a redirect-only service needs %(allowed)s."
+msgstr "%(setting)s %(value)s এ সেট করা আছে; রিডাইরেক্ট-শুধু পরিষেবায় %(allowed)s লাগে।"
 
 msgid "service.mode.redirect_only"
 msgstr "শুধু রিডাইরেক্ট"
@@ -9248,13 +9263,13 @@ msgid "service.resources.confirm_detach_certificate"
 msgstr "এই সার্টিফিকেটটি %(service)s থেকে আলাদা করবেন?"
 
 msgid "service.resources.confirm_detach_plugin"
-msgstr "Disable %(plugin)s on %(service)s? The page is saved with it, with any other unsaved change."
+msgstr "%(service)s-এ %(plugin)s নিষ্ক্রিয় করবেন? পৃষ্ঠাটি এর সঙ্গে সংরক্ষণ করা হয়, সঙ্গে অন্য কোনো সংরক্ষণ না করা পরিবর্তনও।"
 
 msgid "service.resources.confirm_detach_redirect"
 msgstr "এই রিডাইরেক্টটি %(service)s থেকে আলাদা করবেন?"
 
 msgid "service.resources.confirm_detach_redirects"
-msgstr "Detach the selected redirects (%(count)s) from %(service)s?"
+msgstr "%(service)s থেকে নির্বাচিত রিডাইরেক্টগুলো (%(count)s) আলাদা করবেন?"
 
 msgid "service.resources.confirm_detach_template"
 msgstr "এই টেমপ্লেটটি %(service)s থেকে আলাদা করবেন?"
@@ -9287,13 +9302,13 @@ msgid "service.resources.detach"
 msgstr "আলাদা করুন"
 
 msgid "service.resources.family.all"
-msgstr "All"
+msgstr "সব"
 
 msgid "service.resources.family.certificate"
 msgstr "সার্টিফিকেট"
 
 msgid "service.resources.family.plugin"
-msgstr "Plugins"
+msgstr "প্লাগইন"
 
 msgid "service.resources.family.redirect"
 msgstr "রিডাইরেক্টসমূহ"
@@ -9446,7 +9461,7 @@ msgid "services.flash.do_not_have_permission_change_service"
 msgstr "আপনার পরিষেবার মোড পরিবর্তন করার অনুমতি নেই"
 
 msgid "services.flash.export_redacted_cannot_be_imported"
-msgstr "The export contains redacted settings and cannot be imported."
+msgstr "এক্সপোর্টে গোপন করা সেটিংস আছে, তাই এটি ইমপোর্ট করা যায় না।"
 
 msgid "services.flash.failed_delete_drafted_autoconf_service"
 msgstr "খসড়া autoconf পরিষেবা %(service_id)s মুছতে ব্যর্থ: %(message)s"
@@ -9499,11 +9514,14 @@ msgstr "কোনো পরিষেবা ফাইল আপলোড কর�
 msgid "services.flash.no_services_selected"
 msgstr "কোনো পরিষেবা নির্বাচিত হয়নি।"
 
+msgid "services.flash.original_name_missing"
+msgstr "পরিষেবাটি সংরক্ষণ করা হয়নি কারণ এর মূল নাম দেওয়া হয়নি।"
+
 msgid "services.flash.plugin_does_not_apply_default_server"
 msgstr "এই প্লাগইনটি ডিফল্ট সার্ভারে প্রযোজ্য নয়"
 
 msgid "services.flash.raw_repeated_settings"
-msgstr "Nothing was saved: these settings are set more than once with different values: %(settings)s. Keep one line for each."
+msgstr "কিছুই সংরক্ষিত হয়নি: এই সেটিংসগুলো ভিন্ন মানে একাধিকবার দেওয়া হয়েছে: %(settings)s। প্রতিটির জন্য একটি লাইন রাখুন।"
 
 msgid "services.flash.refusing_extract_archive_uncompressed_size_exceeds"
 msgstr "আর্কাইভ এক্সট্র্যাক্ট করতে অস্বীকার: আনকমপ্রেসড আকার নিরাপত্তা সীমা অতিক্রম করে।"
@@ -9565,6 +9583,9 @@ msgstr "পরিষেবা %(service)s এখন \"শুধু রিডা�
 msgid "services.flash.service_now_declared_standard"
 msgstr "পরিষেবা %(service)s এখন \"স্ট্যান্ডার্ড\" হিসেবে ঘোষিত।"
 
+msgid "services.flash.service_prefix_conflict"
+msgstr "পরিষেবা আইডি %(name)s ও %(other)s একই সেটিংস প্রিফিক্স ভাগ করে"
+
 msgid "services.flash.service_will_not_deleted"
 msgstr "পরিষেবা %(non_deletable_service)s একটি UI/API পরিষেবা নয় এবং মুছে ফেলা হবে না।"
 
@@ -9596,58 +9617,55 @@ msgid "services.flash.uploaded_file_not_valid_zip_archive"
 msgstr "আপলোড করা ফাইলটি একটি বৈধ zip আর্কাইভ নয়।"
 
 msgid "services.link.open_certificate"
-msgstr "Open certificate · %(name)s"
+msgstr "সার্টিফিকেট খুলুন · %(name)s"
 
 msgid "services.link.open_upstream"
-msgstr "Open upstream · %(name)s"
+msgstr "আপস্ট্রিম খুলুন · %(name)s"
 
 msgid "services.new.core_templates"
-msgstr "BunkerWeb templates"
-
-msgid "services.new.customize"
-msgstr "Customize the template now"
+msgstr "BunkerWeb টেমপ্লেট"
 
 msgid "services.new.customize_desc"
-msgstr "Opens the service configuration right after creation, to adjust its settings before it goes online."
+msgstr "তৈরির ঠিক পরেই পরিষেবার কনফিগারেশন খোলে, যাতে অনলাইনে যাওয়ার আগে সেটিংস ঠিক করা যায়।"
 
 msgid "services.new.draft_note"
-msgstr "The service is created as a draft: it receives no traffic until you put it online."
+msgstr "পরিষেবাটি খসড়া হিসেবে তৈরি হয়: অনলাইনে না আনা পর্যন্ত এটি কোনো ট্রাফিক পায় না।"
 
 msgid "services.new.error_empty"
-msgstr "Enter the domain the service answers to."
+msgstr "পরিষেবাটি যে ডোমেইনের জন্য সাড়া দেবে সেটি লিখুন।"
 
 msgid "services.new.error_invalid"
-msgstr "%(name)s is not a valid server name, for example app.example.com."
+msgstr "%(name)s একটি বৈধ সার্ভারের নাম নয়, যেমন app.example.com।"
 
 msgid "services.new.error_taken"
-msgstr "%(name)s is already a service. Pick another name."
+msgstr "%(name)s ইতিমধ্যে একটি পরিষেবা। অন্য একটি নাম বেছে নিন।"
 
 msgid "services.new.installed_templates"
-msgstr "Installed templates"
+msgstr "ইনস্টল করা টেমপ্লেট"
 
 msgid "services.new.lead"
-msgstr "Name the service and pick the template it starts from."
+msgstr "পরিষেবার নাম দিন এবং যে টেমপ্লেট থেকে শুরু হবে সেটি বেছে নিন।"
 
 msgid "services.new.name_hint"
-msgstr "One or more domains, separated by spaces. The first one names the service."
+msgstr "এক বা একাধিক ডোমেইন, স্পেস দিয়ে আলাদা করা। প্রথমটি পরিষেবার নাম হবে।"
 
 msgid "services.new.template_desc.api"
-msgstr "Basic settings when using BunkerWeb's API."
+msgstr "BunkerWeb-এর API ব্যবহারের জন্য মৌলিক সেটিংস।"
 
 msgid "services.new.template_desc.high"
-msgstr "Advanced security level with focus on robust security measures and comprehensive protection."
+msgstr "উন্নত নিরাপত্তা স্তর, যা শক্তিশালী নিরাপত্তা ব্যবস্থা ও পূর্ণাঙ্গ সুরক্ষার ওপর জোর দেয়।"
 
 msgid "services.new.template_desc.low"
-msgstr "Basic security level that provides essential settings for web application protection."
+msgstr "মৌলিক নিরাপত্তা স্তর, যা ওয়েব অ্যাপ্লিকেশন সুরক্ষার জন্য প্রয়োজনীয় সেটিংস দেয়।"
 
 msgid "services.new.template_desc.medium"
-msgstr "Balanced security level that offers a mix of security features and performance optimizations."
+msgstr "ভারসাম্যপূর্ণ নিরাপত্তা স্তর, যা নিরাপত্তা বৈশিষ্ট্য ও কর্মক্ষমতা অপ্টিমাইজেশনের মিশ্রণ দেয়।"
 
 msgid "services.new.template_desc.none"
-msgstr "Default values and global settings only."
+msgstr "শুধু ডিফল্ট মান ও গ্লোবাল সেটিংস।"
 
 msgid "services.new.title"
-msgstr "New service"
+msgstr "নতুন পরিষেবা"
 
 msgid "services.online"
 msgstr "অনলাইন"
@@ -9662,22 +9680,22 @@ msgid "services.with_configs"
 msgstr "কাস্টম কনফিগারেশন সহ"
 
 msgid "services.wizard.actions.create"
-msgstr "Create draft"
+msgstr "খসড়া তৈরি করুন"
 
 msgid "services.wizard.actions.creating"
-msgstr "Creating…"
+msgstr "তৈরি করা হচ্ছে…"
 
 msgid "services.wizard.cert.auto"
-msgstr "Automatic"
+msgstr "স্বয়ংক্রিয়"
 
 msgid "services.wizard.cert.auto_desc"
-msgstr "A certificate for the server names, issued and renewed automatically by the Let's Encrypt plugin."
+msgstr "সার্ভারের নামগুলোর জন্য একটি সার্টিফিকেট, যা Let's Encrypt প্লাগইন স্বয়ংক্রিয়ভাবে ইস্যু ও নবায়ন করে।"
 
 msgid "services.wizard.cert.auto_note"
-msgstr "Requested for %(names)s on the first request after the service is put online."
+msgstr "পরিষেবা অনলাইনে আনার পর প্রথম অনুরোধে %(names)s-এর জন্য অনুরোধ করা হয়।"
 
 msgid "services.wizard.cert.ca"
-msgstr "Certificate authority"
+msgstr "সার্টিফিকেট কর্তৃপক্ষ"
 
 msgid "services.wizard.cert.ca_letsencrypt"
 msgstr "Let's Encrypt"
@@ -9686,388 +9704,388 @@ msgid "services.wizard.cert.ca_zerossl"
 msgstr "ZeroSSL"
 
 msgid "services.wizard.cert.choice"
-msgstr "Certificate choice"
+msgstr "সার্টিফিকেটের পছন্দ"
 
 msgid "services.wizard.cert.covers_all"
-msgstr "Covers every server name of this service."
+msgstr "এই পরিষেবার প্রতিটি সার্ভারের নাম কভার করে।"
 
 msgid "services.wizard.cert.covers_none"
-msgstr "This certificate covers none of the server names."
+msgstr "এই সার্টিফিকেট কোনো সার্ভারের নামই কভার করে না।"
 
 msgid "services.wizard.cert.covers_some"
-msgstr "Not covered: %(names)s. Clients get a certificate error for them."
+msgstr "কভার করা হয়নি: %(names)s। এগুলোর জন্য ক্লায়েন্ট সার্টিফিকেট ত্রুটি পাবে।"
 
 msgid "services.wizard.cert.custom"
-msgstr "Upload"
+msgstr "আপলোড"
 
 msgid "services.wizard.cert.custom_desc"
-msgstr "Paste or choose your PEM certificate and its private key. It is saved in Certificates and attached to this service."
+msgstr "আপনার PEM সার্টিফিকেট ও তার প্রাইভেট কী পেস্ট করুন বা বেছে নিন। এটি সার্টিফিকেট তালিকায় সংরক্ষিত হয় এবং এই পরিষেবার সঙ্গে সংযুক্ত হয়।"
 
 msgid "services.wizard.cert.err_key"
-msgstr "Paste a PEM private key."
+msgstr "একটি PEM প্রাইভেট কী পেস্ট করুন।"
 
 msgid "services.wizard.cert.err_name"
-msgstr "Name the certificate."
+msgstr "সার্টিফিকেটের একটি নাম দিন।"
 
 msgid "services.wizard.cert.err_pem"
-msgstr "Paste a PEM certificate."
+msgstr "একটি PEM সার্টিফিকেট পেস্ট করুন।"
 
 msgid "services.wizard.cert.err_pick"
-msgstr "Pick a certificate."
+msgstr "একটি সার্টিফিকেট বেছে নিন।"
 
 msgid "services.wizard.cert.existing"
-msgstr "Existing"
+msgstr "বিদ্যমান"
 
 msgid "services.wizard.cert.existing_desc"
-msgstr "Attach a certificate that is already in Certificates, a wildcard for example. It stays shared with the services already using it."
+msgstr "সার্টিফিকেট তালিকায় আগে থেকে থাকা একটি সার্টিফিকেট সংযুক্ত করুন, যেমন একটি ওয়াইল্ডকার্ড। যে পরিষেবাগুলো এটি ব্যবহার করছে তাদের সঙ্গে এটি শেয়ার করা থাকে।"
 
 msgid "services.wizard.cert.expires"
-msgstr "expires %(date)s"
+msgstr "মেয়াদ শেষ %(date)s"
 
 msgid "services.wizard.cert.file"
-msgstr "Choose a file"
+msgstr "একটি ফাইল বেছে নিন"
 
 msgid "services.wizard.cert.key"
-msgstr "PEM private key"
+msgstr "PEM প্রাইভেট কী"
 
 msgid "services.wizard.cert.key_hint"
-msgstr "Must match the certificate. Encrypted keys are not supported."
+msgstr "সার্টিফিকেটের সঙ্গে মিলতে হবে। এনক্রিপ্ট করা কী সমর্থিত নয়।"
 
 msgid "services.wizard.cert.lead"
-msgstr "Choose the certificate this service serves. Attaching one shares it, nothing is copied. Change or detach it later in the Attachments tab of the service."
+msgstr "এই পরিষেবা কোন সার্টিফিকেট ব্যবহার করবে তা বেছে নিন। সংযুক্ত করলে সেটি শেয়ার হয়, কিছু কপি হয় না। পরে পরিষেবার সংযুক্তি ট্যাবে এটি বদলাতে বা আলাদা করতে পারবেন।"
 
 msgid "services.wizard.cert.name"
-msgstr "Certificate name"
+msgstr "সার্টিফিকেটের নাম"
 
 msgid "services.wizard.cert.name_hint"
-msgstr "How it appears in Certificates."
+msgstr "সার্টিফিকেট তালিকায় এটি যেভাবে দেখায়।"
 
 msgid "services.wizard.cert.none"
-msgstr "None"
+msgstr "কিছু নয়"
 
 msgid "services.wizard.cert.none_desc"
-msgstr "The service answers over HTTP only until you attach a certificate."
+msgstr "সার্টিফিকেট সংযুক্ত না করা পর্যন্ত পরিষেবাটি শুধু HTTP-তে সাড়া দেয়।"
 
 msgid "services.wizard.cert.none_exist"
-msgstr "No certificate exists yet. Upload one, or choose the automatic certificate."
+msgstr "এখনও কোনো সার্টিফিকেট নেই। একটি আপলোড করুন, অথবা স্বয়ংক্রিয় সার্টিফিকেট বেছে নিন।"
 
 msgid "services.wizard.cert.pem"
-msgstr "PEM certificate or chain"
+msgstr "PEM সার্টিফিকেট বা চেইন"
 
 msgid "services.wizard.cert.pem_hint"
-msgstr "Include the intermediate certificates after the certificate."
+msgstr "সার্টিফিকেটের পরে ইন্টারমিডিয়েট সার্টিফিকেটগুলো যুক্ত করুন।"
 
 msgid "services.wizard.cert.pick"
-msgstr "Certificate"
+msgstr "সার্টিফিকেট"
 
 msgid "services.wizard.cert.pick_placeholder"
-msgstr "Choose a certificate…"
+msgstr "একটি সার্টিফিকেট বেছে নিন…"
 
 msgid "services.wizard.cert.staging"
-msgstr "Use the Let's Encrypt staging environment"
+msgstr "Let's Encrypt স্টেজিং এনভায়রনমেন্ট ব্যবহার করুন"
 
 msgid "services.wizard.cert.staging_desc"
-msgstr "Untrusted test certificates with higher rate limits, for a service you are still setting up."
+msgstr "অবিশ্বস্ত পরীক্ষামূলক সার্টিফিকেট, উচ্চতর রেট সীমাসহ, যে পরিষেবা এখনও সেট আপ করা হচ্ছে তার জন্য।"
 
 msgid "services.wizard.cert.status.expired"
-msgstr "Expired"
+msgstr "মেয়াদ উত্তীর্ণ"
 
 msgid "services.wizard.cert.status.expiring_soon"
-msgstr "Expiring soon"
+msgstr "শীঘ্রই মেয়াদ শেষ"
 
 msgid "services.wizard.cert.status.not_yet_valid"
-msgstr "Not yet valid"
+msgstr "এখনও বৈধ নয়"
 
 msgid "services.wizard.cert.status.revoked"
-msgstr "Revoked"
+msgstr "প্রত্যাহার করা"
 
 msgid "services.wizard.cert.status.valid"
-msgstr "Valid"
+msgstr "বৈধ"
 
 msgid "services.wizard.cert.suggest"
-msgstr "%(name)s covers %(names)s."
+msgstr "%(name)s %(names)s কভার করে।"
 
 msgid "services.wizard.cert.suggest_use"
-msgstr "Attach this one"
+msgstr "এটি সংযুক্ত করুন"
 
 msgid "services.wizard.cert.the_names"
-msgstr "the server names"
+msgstr "সার্ভারের নামগুলো"
 
 msgid "services.wizard.created.text"
-msgstr "%(name)s was created as a draft. It receives no traffic until you put it online."
+msgstr "%(name)s খসড়া হিসেবে তৈরি হয়েছে। অনলাইনে না আনা পর্যন্ত এটি কোনো ট্রাফিক পায় না।"
 
 msgid "services.wizard.lead"
-msgstr "Create a service in four steps. It starts as a draft: it receives no traffic until you put it online."
+msgstr "চারটি ধাপে একটি পরিষেবা তৈরি করুন। এটি খসড়া হিসেবে শুরু হয়: অনলাইনে না আনা পর্যন্ত এটি কোনো ট্রাফিক পায় না।"
 
 msgid "services.wizard.list_unavailable"
-msgstr "This list could not be loaded. Create the service now and attach it from its page."
+msgstr "এই তালিকা লোড করা যায়নি। এখনই পরিষেবাটি তৈরি করুন এবং এর পৃষ্ঠা থেকে সংযুক্ত করুন।"
 
 msgid "services.wizard.redirect.empty"
-msgstr "No redirect exists yet."
+msgstr "এখনও কোনো রিডাইরেক্ট নেই।"
 
 msgid "services.wizard.redirect.help"
-msgstr "Each redirect sends a path to another URL. With an upstream, the other paths still reach it."
+msgstr "প্রতিটি রিডাইরেক্ট একটি পথকে অন্য URL-এ পাঠায়। আপস্ট্রিম থাকলে বাকি পথগুলো তবুও সেখানে পৌঁছায়।"
 
 msgid "services.wizard.redirect.legend"
-msgstr "Redirects"
+msgstr "রিডাইরেক্ট"
 
 msgid "services.wizard.redirect.manage"
-msgstr "Manage redirects"
+msgstr "রিডাইরেক্ট পরিচালনা করুন"
 
 msgid "services.wizard.redirect.search"
-msgstr "Search redirects"
+msgstr "রিডাইরেক্ট খুঁজুন"
 
 msgid "services.wizard.result.back"
-msgstr "Back to the services"
+msgstr "পরিষেবাগুলোতে ফিরে যান"
 
 msgid "services.wizard.result.finish_attachments"
-msgstr "Finish in the Attachments tab of the service."
+msgstr "পরিষেবার সংযুক্তি ট্যাবে শেষ করুন।"
 
 msgid "services.wizard.result.finish_template"
-msgstr "Finish in the Template tab of the service."
+msgstr "পরিষেবার টেমপ্লেট ট্যাবে শেষ করুন।"
 
 msgid "services.wizard.result.http"
-msgstr "The server answered %(code)s."
+msgstr "সার্ভার %(code)s দিয়ে সাড়া দিয়েছে।"
 
 msgid "services.wizard.result.network"
-msgstr "The request did not complete, so it is not known whether the service was created. Check the services list before trying again."
+msgstr "অনুরোধটি সম্পূর্ণ হয়নি, তাই পরিষেবাটি তৈরি হয়েছে কি না তা জানা নেই। আবার চেষ্টা করার আগে পরিষেবার তালিকা দেখুন।"
 
 msgid "services.wizard.result.open"
-msgstr "Open %(name)s"
+msgstr "%(name)s খুলুন"
 
 msgid "services.wizard.result.partial_lead"
-msgstr "The draft exists and receives no traffic. Finish the setup from its page."
+msgstr "খসড়াটি আছে এবং কোনো ট্রাফিক পায় না। এর পৃষ্ঠা থেকে সেটআপ শেষ করুন।"
 
 msgid "services.wizard.result.partial_title"
-msgstr "%(name)s was created as a draft, but part of its setup is missing"
+msgstr "%(name)s খসড়া হিসেবে তৈরি হয়েছে, কিন্তু এর সেটআপের কিছু অংশ বাকি"
 
 msgid "services.wizard.result.refused"
-msgstr "The service was not created: %(message)s"
+msgstr "পরিষেবাটি তৈরি হয়নি: %(message)s"
 
 msgid "services.wizard.result.stale"
-msgstr "The configuration changed while you were filling this page. Nothing was created. Check the page and create the service again."
+msgstr "আপনি এই পৃষ্ঠা পূরণ করার সময় কনফিগারেশন বদলে গেছে। কিছুই তৈরি হয়নি। পৃষ্ঠাটি দেখে আবার পরিষেবাটি তৈরি করুন।"
 
 msgid "services.wizard.result.state.done"
-msgstr "done"
+msgstr "সম্পন্ন"
 
 msgid "services.wizard.result.state.failed"
-msgstr "failed"
+msgstr "ব্যর্থ"
 
 msgid "services.wizard.result.state.skipped"
-msgstr "not done"
+msgstr "করা হয়নি"
 
 msgid "services.wizard.result.unavailable"
-msgstr "The API did not answer. Nothing was created. Try again."
+msgstr "API সাড়া দেয়নি। কিছুই তৈরি হয়নি। আবার চেষ্টা করুন।"
 
 msgid "services.wizard.result.what.certificate"
-msgstr "Attach the certificate %(target)s"
+msgstr "সার্টিফিকেট %(target)s সংযুক্ত করুন"
 
 msgid "services.wizard.result.what.redirect"
-msgstr "Attach the redirect %(target)s"
+msgstr "রিডাইরেক্ট %(target)s সংযুক্ত করুন"
 
 msgid "services.wizard.result.what.service"
-msgstr "Create the draft %(target)s"
+msgstr "খসড়া %(target)s তৈরি করুন"
 
 msgid "services.wizard.result.what.templates"
-msgstr "Apply the template layers %(target)s"
+msgstr "টেমপ্লেটের স্তরগুলো %(target)s প্রয়োগ করুন"
 
 msgid "services.wizard.result.what.upstream"
-msgstr "Attach the upstream %(target)s"
+msgstr "আপস্ট্রিম %(target)s সংযুক্ত করুন"
 
 msgid "services.wizard.review.cert_auto"
-msgstr "%(authority)s, requested once online"
+msgstr "%(authority)s, অনলাইনে আসার পর অনুরোধ করা হবে"
 
 msgid "services.wizard.review.cert_auto_staging"
-msgstr "%(authority)s (staging), requested once online"
+msgstr "%(authority)s (স্টেজিং), অনলাইনে আসার পর অনুরোধ করা হবে"
 
 msgid "services.wizard.review.cert_custom"
-msgstr "Upload %(name)s"
+msgstr "%(name)s আপলোড করুন"
 
 msgid "services.wizard.review.cert_existing"
-msgstr "Attach %(name)s"
+msgstr "%(name)s সংযুক্ত করুন"
 
 msgid "services.wizard.review.cert_none"
-msgstr "None: HTTP only until a certificate is attached"
+msgstr "কিছু নয়: সার্টিফিকেট সংযুক্ত না করা পর্যন্ত শুধু HTTP"
 
 msgid "services.wizard.review.destination"
-msgstr "Destination"
+msgstr "গন্তব্য"
 
 msgid "services.wizard.review.edit"
-msgstr "Edit"
+msgstr "সম্পাদনা"
 
 msgid "services.wizard.review.edit_named"
-msgstr "Edit: %(name)s"
+msgstr "সম্পাদনা: %(name)s"
 
 msgid "services.wizard.review.layers"
-msgstr "Template layers, in the order they apply"
+msgstr "টেমপ্লেটের স্তর, প্রয়োগের ক্রমে"
 
 msgid "services.wizard.review.lead"
-msgstr "Check the service, then create it."
+msgstr "পরিষেবাটি যাচাই করুন, তারপর তৈরি করুন।"
 
 msgid "services.wizard.review.names"
-msgstr "Server names"
+msgstr "সার্ভারের নাম"
 
 msgid "services.wizard.review.none"
-msgstr "None"
+msgstr "কিছু নয়"
 
 msgid "services.wizard.review.opens_compose"
-msgstr "Once created, the draft opens in Compose."
+msgstr "তৈরি হওয়ার পর খসড়াটি Compose-এ খুলবে।"
 
 msgid "services.wizard.review.opens_easy"
-msgstr "Once created, the draft opens in Easy mode on the steps of the templates you picked."
+msgstr "তৈরি হওয়ার পর খসড়াটি আপনার বেছে নেওয়া টেমপ্লেটগুলোর ধাপসহ সহজ মোডে খুলবে।"
 
 msgid "services.wizard.review.state"
-msgstr "State"
+msgstr "অবস্থা"
 
 msgid "services.wizard.review.state_draft"
-msgstr "No traffic until you put it online"
+msgstr "অনলাইনে না আনা পর্যন্ত কোনো ট্রাফিক নেই"
 
 msgid "services.wizard.service.lead"
-msgstr "The domains the service answers to, then where its requests go."
+msgstr "যে ডোমেনগুলোর অনুরোধে পরিষেবাটি সাড়া দেয়, তারপর অনুরোধগুলো কোথায় যায়।"
 
 msgid "services.wizard.step.certificate"
-msgstr "Certificate"
+msgstr "সার্টিফিকেট"
 
 msgid "services.wizard.step.review"
-msgstr "Review"
+msgstr "পর্যালোচনা"
 
 msgid "services.wizard.step.service"
-msgstr "Service"
+msgstr "পরিষেবা"
 
 msgid "services.wizard.step.templates"
-msgstr "Templates"
+msgstr "টেমপ্লেট"
 
 msgid "services.wizard.step_needs_attention"
-msgstr "needs attention"
+msgstr "মনোযোগ দরকার"
 
 msgid "services.wizard.step_of"
-msgstr "Step %(current)s of %(total)s: %(name)s"
+msgstr "ধাপ %(current)s / %(total)s: %(name)s"
 
 msgid "services.wizard.steps_label"
-msgstr "New service steps"
+msgstr "নতুন পরিষেবার ধাপ"
 
 msgid "services.wizard.sub.certificate"
-msgstr "Certificate"
+msgstr "সার্টিফিকেট"
 
 msgid "services.wizard.sub.layer_one"
-msgstr "%(count)s layer"
+msgstr "%(count)sটি স্তর"
 
 msgid "services.wizard.sub.layer_other"
-msgstr "%(count)s layers"
+msgstr "%(count)sটি স্তর"
 
 msgid "services.wizard.sub.review"
-msgstr "Check and create"
+msgstr "যাচাই করুন ও তৈরি করুন"
 
 msgid "services.wizard.sub.service"
-msgstr "Name and destination"
+msgstr "নাম ও গন্তব্য"
 
 msgid "services.wizard.sub.templates"
-msgstr "No template"
+msgstr "কোনো টেমপ্লেট নেই"
 
 msgid "services.wizard.templates.add"
-msgstr "Add a layer"
+msgstr "একটি স্তর যোগ করুন"
 
 msgid "services.wizard.templates.add_named"
-msgstr "Add %(name)s"
+msgstr "%(name)s যোগ করুন"
 
 msgid "services.wizard.templates.add_one"
-msgstr "Add"
+msgstr "যোগ করুন"
 
 msgid "services.wizard.templates.added"
-msgstr "%(name)s added as layer %(position)s"
+msgstr "%(name)s স্তর %(position)s হিসেবে যোগ করা হয়েছে"
 
 msgid "services.wizard.templates.available_label"
-msgstr "Templates you can add"
+msgstr "যে টেমপ্লেটগুলো যোগ করা যায়"
 
 msgid "services.wizard.templates.base"
-msgstr "Plugin defaults and global settings, first"
+msgstr "প্লাগইনের ডিফল্ট ও গ্লোবাল সেটিংস, প্রথমে"
 
 msgid "services.wizard.templates.down"
-msgstr "Move %(name)s down (applied later)"
+msgstr "%(name)s নিচে সরান (পরে প্রয়োগ হবে)"
 
 msgid "services.wizard.templates.empty"
-msgstr "No template: the service starts from the global settings."
+msgstr "কোনো টেমপ্লেট নেই: পরিষেবাটি গ্লোবাল সেটিংস থেকে শুরু হয়।"
 
 msgid "services.wizard.templates.layers_label"
-msgstr "Template layers, in the order they apply"
+msgstr "টেমপ্লেটের স্তর, প্রয়োগের ক্রমে"
 
 msgid "services.wizard.templates.lead"
-msgstr "Templates are layers of settings. They apply in list order: a later layer overrides an earlier one, and the service's own values win over every layer. Nothing is applied that is not in this list."
+msgstr "টেমপ্লেট হলো সেটিংসের স্তর। এগুলো তালিকার ক্রমে প্রয়োগ হয়: পরের স্তর আগেরটিকে ওভাররাইড করে, আর পরিষেবার নিজস্ব মান প্রতিটি স্তরের উপরে প্রাধান্য পায়। এই তালিকায় নেই এমন কিছু প্রয়োগ করা হয় না।"
 
 msgid "services.wizard.templates.moved"
-msgstr "%(name)s moved to position %(position)s"
+msgstr "%(name)s অবস্থান %(position)s-এ সরানো হয়েছে"
 
 msgid "services.wizard.templates.none_available"
-msgstr "Every template is already a layer."
+msgstr "প্রতিটি টেমপ্লেট ইতিমধ্যে একটি স্তর।"
 
 msgid "services.wizard.templates.own"
-msgstr "The service's own values, last: they win over every layer"
+msgstr "পরিষেবার নিজস্ব মান, সবশেষে: এগুলো প্রতিটি স্তরের উপরে প্রাধান্য পায়"
 
 msgid "services.wizard.templates.remove"
-msgstr "Remove %(name)s"
+msgstr "%(name)s সরান"
 
 msgid "services.wizard.templates.removed"
-msgstr "%(name)s removed"
+msgstr "%(name)s সরানো হয়েছে"
 
 msgid "services.wizard.templates.search"
-msgstr "Search templates"
+msgstr "টেমপ্লেট খুঁজুন"
 
 msgid "services.wizard.templates.settings_one"
-msgstr "%(count)s setting"
+msgstr "%(count)sটি সেটিং"
 
 msgid "services.wizard.templates.settings_other"
-msgstr "%(count)s settings"
+msgstr "%(count)sটি সেটিং"
 
 msgid "services.wizard.templates.steps_one"
-msgstr "%(count)s step"
+msgstr "%(count)sটি ধাপ"
 
 msgid "services.wizard.templates.steps_other"
-msgstr "%(count)s steps"
+msgstr "%(count)sটি ধাপ"
 
 msgid "services.wizard.templates.suggest"
-msgstr "Not sure where to start?"
+msgstr "কোথা থেকে শুরু করবেন বুঝতে পারছেন না?"
 
 msgid "services.wizard.templates.up"
-msgstr "Move %(name)s up (applied earlier)"
+msgstr "%(name)s উপরে সরান (আগে প্রয়োগ হবে)"
 
 msgid "services.wizard.templates.use_one"
-msgstr "Use %(name)s"
+msgstr "%(name)s ব্যবহার করুন"
 
 msgid "services.wizard.templates.wins"
-msgstr "Applied last"
+msgstr "সবশেষে প্রয়োগ হয়"
 
 msgid "services.wizard.templates.wins_title"
-msgstr "Applied last: it wins where layers set the same setting."
+msgstr "সবশেষে প্রয়োগ হয়: একই সেটিং একাধিক স্তরে থাকলে এটিই প্রাধান্য পায়।"
 
 msgid "services.wizard.upstream.help"
-msgstr "Requests are proxied to it, on /. Pick one that already exists, or none."
+msgstr "অনুরোধগুলো / পথে এতে প্রক্সি করা হয়। একটি বিদ্যমান আপস্ট্রিম বেছে নিন, অথবা কোনোটিই নয়।"
 
 msgid "services.wizard.upstream.legend"
-msgstr "Upstream"
+msgstr "আপস্ট্রিম"
 
 msgid "services.wizard.upstream.manage"
-msgstr "Manage upstreams"
+msgstr "আপস্ট্রিম পরিচালনা করুন"
 
 msgid "services.wizard.upstream.none"
-msgstr "No upstream"
+msgstr "কোনো আপস্ট্রিম নেই"
 
 msgid "services.wizard.upstream.search"
-msgstr "Search upstreams"
+msgstr "আপস্ট্রিম খুঁজুন"
 
 msgid "services.wizard.upstream.servers_one"
-msgstr "%(count)s server"
+msgstr "%(count)sটি সার্ভার"
 
 msgid "services.wizard.upstream.servers_other"
-msgstr "%(count)s servers"
+msgstr "%(count)sটি সার্ভার"
 
 msgid "services.wizard.upstream.services_one"
-msgstr "%(count)s service"
+msgstr "%(count)sটি পরিষেবা"
 
 msgid "services.wizard.upstream.services_other"
-msgstr "%(count)s services"
+msgstr "%(count)sটি পরিষেবা"
 
 msgid "services.wizard.upstream.unused"
-msgstr "Not attached"
+msgstr "সংযুক্ত নয়"
 
 msgid "settings.access_control.blacklist.community.description"
 msgstr "BunkerWeb-এর বাইরে রক্ষণাবেক্ষণ করা এবং আপনার জন্য রিফ্রেশ করা কিউরেটেড তালিকা। এগুলো নিচের এন্ট্রিগুলোর মতোই মিলকরণে ব্যবহৃত হয়।"
@@ -10484,7 +10502,7 @@ msgid "settings_page.count_filtered"
 msgstr "%(total)sটি সেটিংসের মধ্যে %(shown)sটি"
 
 msgid "settings_page.count_one"
-msgstr "%(count)s setting"
+msgstr "%(count)sটি সেটিং"
 
 msgid "settings_page.groups_link"
 msgstr "সম্পদ গ্রুপ পরিচালনা করুন"
@@ -10493,10 +10511,10 @@ msgid "settings_page.groups_link_hint"
 msgstr "IP ঠিকানা, নেটওয়ার্ক ও দেশের পুনর্ব্যবহারযোগ্য তালিকা, যা এই প্লাগইনের সেটিংস থেকে উল্লেখ করা যায়।"
 
 msgid "settings_page.mode_desc_compose"
-msgstr "Turn plugins on or off for all services."
+msgstr "সব পরিষেবার জন্য প্লাগইন চালু বা বন্ধ করুন।"
 
 msgid "settings_page.mode_desc_raw"
-msgstr "One KEY=value per line, applied to all services."
+msgstr "প্রতি লাইনে একটি KEY=value, সব পরিষেবায় প্রযোজ্য।"
 
 msgid "settings_page.no_match"
 msgstr "আপনার অনুসন্ধানের সাথে কোনো সেটিং মেলে না।"
@@ -10571,7 +10589,7 @@ msgid "setup.file.read_error"
 msgstr "ফাইল পড়তে ত্রুটি"
 
 msgid "setup.flash.admin_email_invalid"
-msgstr "The admin email is not a valid email address."
+msgstr "অ্যাডমিন ইমেইলটি বৈধ ইমেইল ঠিকানা নয়।"
 
 msgid "setup.flash.admin_email_too_long_must_less"
 msgstr "অ্যাডমিন ইমেইল অনেক দীর্ঘ। এটি অবশ্যই 256 অক্ষরের কম হতে হবে।"
@@ -10607,7 +10625,7 @@ msgid "setup.flash.hostname_not_valid"
 msgstr "হোস্টনাম বৈধ নয়।"
 
 msgid "setup.flash.license_key_invalid"
-msgstr "The PRO license key is not valid."
+msgstr "PRO লাইসেন্স কী বৈধ নয়।"
 
 msgid "setup.flash.missing_either_one_following_parameters"
 msgstr "নিম্নলিখিত প্যারামিটারগুলির মধ্যে যেকোনো একটি অনুপস্থিত: %(value)s।"
@@ -10688,7 +10706,7 @@ msgid "setup.step3.label.pro_benefits"
 msgstr "PRO সুবিধা"
 
 msgid "setup.step3.no_license_yet"
-msgstr "Don't have a license yet?"
+msgstr "এখনও লাইসেন্স নেই?"
 
 msgid "setup.step3.pro_benefit_1_description"
 msgstr "বর্ধিত নিরাপত্তা, পারফরম্যান্স এবং ব্যবস্থাপনা সরঞ্জাম সহ সমস্ত উন্নত বৈশিষ্ট্য আনলক করুন।"
@@ -10754,7 +10772,7 @@ msgid "shell.contrast.toggle"
 msgstr "উচ্চ বৈপরীত্য"
 
 msgid "shell.contrast.tooltip"
-msgstr "High contrast (accessibility)"
+msgstr "উচ্চ কনট্রাস্ট (অ্যাক্সেসিবিলিটি)"
 
 msgid "shell.density.toggle"
 msgstr "ঘন বিন্যাস"
@@ -10787,13 +10805,13 @@ msgid "shell.notifications.mark_read"
 msgstr "পঠিত হিসেবে চিহ্নিত করুন"
 
 msgid "shell.notifications.no_match"
-msgstr "No notification matches. Try another word or type."
+msgstr "কোনো বিজ্ঞপ্তি মেলেনি। অন্য শব্দ বা ধরন চেষ্টা করুন।"
 
 msgid "shell.notifications.none_unread"
 msgstr "কোনো অপঠিত বিজ্ঞপ্তি নেই।"
 
 msgid "shell.notifications.search"
-msgstr "Search notifications"
+msgstr "বিজ্ঞপ্তি খুঁজুন"
 
 msgid "shell.notifications.tab_all"
 msgstr "সব"
@@ -10805,10 +10823,10 @@ msgid "shell.notifications.title"
 msgstr "বিজ্ঞপ্তি"
 
 msgid "shell.notifications.type_all"
-msgstr "All types"
+msgstr "সব ধরন"
 
 msgid "shell.notifications.type_label"
-msgstr "Notification type"
+msgstr "বিজ্ঞপ্তির ধরন"
 
 msgid "shell.notifications.unread_count"
 msgstr "অপঠিত: %(count)sটি"
@@ -10817,16 +10835,16 @@ msgid "shell.notifications.unread_prefix"
 msgstr "অপঠিত:"
 
 msgid "shell.read_only.badge"
-msgstr "Read-only"
+msgstr "শুধু পঠনযোগ্য"
 
 msgid "shell.read_only.database"
-msgstr "The database is read-only: changes cannot be saved."
+msgstr "ডাটাবেস শুধু পঠনযোগ্য: পরিবর্তন সংরক্ষণ করা যায় না।"
 
 msgid "shell.read_only.title"
-msgstr "Read-only access"
+msgstr "শুধু পঠনযোগ্য অ্যাক্সেস"
 
 msgid "shell.read_only.user"
-msgstr "Your account can browse everything, but it cannot save changes."
+msgstr "আপনার অ্যাকাউন্ট সবকিছু দেখতে পারে, কিন্তু পরিবর্তন সংরক্ষণ করতে পারে না।"
 
 msgid "shell.search.kind_page"
 msgstr "পৃষ্ঠা"
@@ -10871,16 +10889,16 @@ msgid "shell.top_navigation"
 msgstr "উপরের বার"
 
 msgid "states.empty.chart"
-msgstr "The chart fills in once traffic is recorded."
+msgstr "ট্রাফিক রেকর্ড হলে চার্টটি পূর্ণ হবে।"
 
 msgid "states.empty.items"
-msgstr "Items appear here as soon as BunkerWeb records them."
+msgstr "BunkerWeb রেকর্ড করার সঙ্গে সঙ্গে আইটেমগুলো এখানে দেখা যাবে।"
 
 msgid "states.nothing_recorded"
-msgstr "Nothing recorded yet"
+msgstr "এখনও কিছু রেকর্ড হয়নি"
 
 msgid "states.unknown_aria"
-msgstr "Unknown, no data yet"
+msgstr "অজানা, এখনও কোনো ডেটা নেই"
 
 msgid "status.active"
 msgstr "সক্রিয়"
@@ -11054,7 +11072,7 @@ msgid "status.plugin_page.status.not_available"
 msgstr "বিটা পর্যায়ে প্লাগইন পৃষ্ঠাটি এখনও উপলব্ধ নয়।"
 
 msgid "status.redirecting"
-msgstr "Redirecting…"
+msgstr "রিডাইরেক্ট করা হচ্ছে…"
 
 msgid "status.reverse_proxy_configured"
 msgstr "ওয়েব ইন্টারফেসের জন্য একটি রিভার্স প্রক্সি ইতিমধ্যে কনফিগার করা হয়েছে। অনুগ্রহ করে পরবর্তী ধাপে এগিয়ে যান।"
@@ -11102,19 +11120,19 @@ msgid "support.attach_title"
 msgstr "সংযুক্ত করার ডায়াগনস্টিক তথ্য"
 
 msgid "support.button.open_docs"
-msgstr "Open docs"
+msgstr "ডকুমেন্টেশন খুলুন"
 
 msgid "support.card.community.title"
 msgstr "কমিউনিটি"
 
 msgid "support.card.contact.form"
-msgstr "Contact form"
+msgstr "যোগাযোগ ফর্ম"
 
 msgid "support.card.contact.help"
-msgstr "Questions about a PRO license, an order or a deployment: write to the Bunkerity team."
+msgstr "PRO লাইসেন্স, অর্ডার বা ডিপ্লয়মেন্ট নিয়ে প্রশ্ন থাকলে Bunkerity টিমকে লিখুন।"
 
 msgid "support.card.contact.title"
-msgstr "Contact the team"
+msgstr "টিমের সঙ্গে যোগাযোগ করুন"
 
 msgid "support.card.docs.title"
 msgstr "ডকুমেন্টেশন"
@@ -11201,7 +11219,7 @@ msgid "table.header.bytes_sent"
 msgstr "প্রেরিত বাইট"
 
 msgid "table.header.certificate"
-msgstr "Certificate"
+msgstr "সার্টিফিকেট"
 
 msgid "table.header.checksum"
 msgstr "চেকসাম"
@@ -11255,7 +11273,7 @@ msgid "table.header.job_name"
 msgstr "কার্যের নাম"
 
 msgid "table.header.last_reload_error"
-msgstr "Last reload error"
+msgstr "শেষ রিলোড ত্রুটি"
 
 msgid "table.header.last_run"
 msgstr "শেষ রান"
@@ -11336,7 +11354,7 @@ msgid "table.header.type"
 msgstr "প্রকার"
 
 msgid "table.header.upstream"
-msgstr "Upstream"
+msgstr "আপস্ট্রিম"
 
 msgid "table.header.url"
 msgstr "URL"
@@ -11375,10 +11393,10 @@ msgid "table_system.filters"
 msgstr "ফিল্টার"
 
 msgid "table_system.first_page"
-msgstr "First page"
+msgstr "প্রথম পৃষ্ঠা"
 
 msgid "table_system.last_page"
-msgstr "Last page"
+msgstr "শেষ পৃষ্ঠা"
 
 msgid "table_system.leave"
 msgstr "সংরক্ষণ না করে চলে যান"
@@ -11390,22 +11408,22 @@ msgid "table_system.leave_title"
 msgstr "সংরক্ষণ না করে চলে যাবেন?"
 
 msgid "table_system.more_actions"
-msgstr "More actions"
+msgstr "আরও কাজ"
 
 msgid "table_system.multiple_actions"
 msgstr "নির্বাচিত আইটেমের জন্য একাধিক কাজ"
 
 msgid "table_system.next_page"
-msgstr "Next page"
+msgstr "পরের পৃষ্ঠা"
 
 msgid "table_system.per_page"
-msgstr "_MENU_ per page"
+msgstr "প্রতি পৃষ্ঠায় _MENU_"
 
 msgid "table_system.previous_page"
-msgstr "Previous page"
+msgstr "আগের পৃষ্ঠা"
 
 msgid "table_system.range_info"
-msgstr "%(range)s of %(total)s"
+msgstr "%(total)s-এর মধ্যে %(range)s"
 
 msgid "table_system.show_all"
 msgstr "সব দেখান"
@@ -11429,13 +11447,13 @@ msgid "tables.top.share"
 msgstr "অনুপাত"
 
 msgid "template.editor.autosave_at"
-msgstr "Autosaved every 10 s · last save %(time)s"
+msgstr "প্রতি 10 সেকেন্ডে স্বয়ংক্রিয় সংরক্ষণ · শেষ সংরক্ষণ %(time)s"
 
 msgid "template.editor.autosave_idle"
-msgstr "Autosaved every 10 s · nothing to save yet"
+msgstr "প্রতি 10 সেকেন্ডে স্বয়ংক্রিয় সংরক্ষণ · এখনও সংরক্ষণ করার কিছু নেই"
 
 msgid "template.editor.autosave_paused"
-msgstr "Autosave paused: restore or discard the draft."
+msgstr "স্বয়ংক্রিয় সংরক্ষণ বিরত: খসড়াটি পুনরুদ্ধার করুন বা বাতিল করুন।"
 
 msgid "template.editor.button_add_config"
 msgstr "কনফিগারেশন যোগ করুন"
@@ -11465,16 +11483,16 @@ msgid "template.editor.configs_help"
 msgstr "এই টেমপ্লেটে ঐচ্ছিক কাস্টম কনফিগারেশন স্নিপেট সংযুক্ত করুন।"
 
 msgid "template.editor.confirm_ok"
-msgstr "Confirm"
+msgstr "নিশ্চিত করুন"
 
 msgid "template.editor.confirm_remove_defaults"
-msgstr "These settings hold their plugin default value, so the template adds nothing by setting them. Remove them from the template?"
+msgstr "এই সেটিংসগুলো প্লাগইনের ডিফল্ট মান ধরে রেখেছে, তাই এগুলো সেট করে টেমপ্লেট নতুন কিছু যোগ করে না। এগুলো টেমপ্লেট থেকে সরাবেন?"
 
 msgid "template.editor.confirm_reset_all"
-msgstr "Put every setting back to its plugin default value? The values you typed are replaced."
+msgstr "প্রতিটি সেটিং প্লাগইনের ডিফল্ট মানে ফিরিয়ে দেবেন? আপনার লেখা মানগুলো প্রতিস্থাপিত হবে।"
 
 msgid "template.editor.confirm_title"
-msgstr "Please confirm"
+msgstr "অনুগ্রহ করে নিশ্চিত করুন"
 
 msgid "template.editor.delete_step_confirm"
 msgstr "আপনি কি নিশ্চিত যে আপনি এই ধাপটি মুছে ফেলতে চান?"
@@ -11486,61 +11504,61 @@ msgid "template.editor.details_help"
 msgstr "এই টেমপ্লেটের জন্য প্রাথমিক তথ্য সেট করুন।"
 
 msgid "template.editor.draft_discard"
-msgstr "Discard draft"
+msgstr "খসড়া বাতিল করুন"
 
 msgid "template.editor.draft_kept"
-msgstr "Kept in this browser"
+msgstr "এই ব্রাউজারে রাখা আছে"
 
 msgid "template.editor.draft_lead"
-msgstr "A template you did not save was kept in this browser. Restore it to go on where you left off, or discard it."
+msgstr "আপনার সংরক্ষণ না করা একটি টেমপ্লেট এই ব্রাউজারে রাখা আছে। যেখানে ছেড়েছিলেন সেখান থেকে চালিয়ে যেতে এটি পুনরুদ্ধার করুন, অথবা বাতিল করুন।"
 
 msgid "template.editor.draft_not_kept"
-msgstr "A draft never keeps the body of a custom config or the value of a password setting."
+msgstr "খসড়া কখনও কাস্টম কনফিগের বিষয়বস্তু বা পাসওয়ার্ড সেটিংয়ের মান রাখে না।"
 
 msgid "template.editor.draft_restore"
-msgstr "Restore draft"
+msgstr "খসড়া পুনরুদ্ধার করুন"
 
 msgid "template.editor.draft_restored"
-msgstr "Draft restored."
+msgstr "খসড়া পুনরুদ্ধার করা হয়েছে।"
 
 msgid "template.editor.draft_restored_partial"
-msgstr "Draft restored. Config bodies and secret values are never kept in a draft: fill in the ones that are empty."
+msgstr "খসড়া পুনরুদ্ধার করা হয়েছে। কনফিগের বিষয়বস্তু ও গোপন মান কখনও খসড়ায় রাখা হয় না: যেগুলো খালি, সেগুলো পূরণ করুন।"
 
 msgid "template.editor.draft_title"
-msgstr "Restore your unsaved draft?"
+msgstr "আপনার সংরক্ষণ না করা খসড়া পুনরুদ্ধার করবেন?"
 
 msgid "template.editor.drag_handle"
 msgstr "পুনরায় সাজাতে টেনে আনুন"
 
 msgid "template.editor.easy_configs"
-msgstr "Configs applied in this step"
+msgstr "এই ধাপে প্রয়োগ হওয়া কনফিগ"
 
 msgid "template.editor.easy_empty"
-msgstr "No step yet. Add steps in the Steps tab: the Easy mode shows them to people who create a service with this template."
+msgstr "এখনও কোনো ধাপ নেই। ধাপ ট্যাবে ধাপ যোগ করুন: এই টেমপ্লেট দিয়ে পরিষেবা তৈরি করা লোকদের সহজ মোড সেগুলো দেখায়।"
 
 msgid "template.editor.easy_empty_value"
-msgstr "empty"
+msgstr "খালি"
 
 msgid "template.editor.easy_fields_legend"
-msgstr "Settings of this step (preview)"
+msgstr "এই ধাপের সেটিংস (প্রিভিউ)"
 
 msgid "template.editor.easy_free_sub"
-msgstr "Settings the template sets outside a step, shown last."
+msgstr "টেমপ্লেট যে সেটিংস কোনো ধাপের বাইরে সেট করে, সবশেষে দেখানো হয়।"
 
 msgid "template.editor.easy_no_settings"
-msgstr "This step holds no setting."
+msgstr "এই ধাপে কোনো সেটিং নেই।"
 
 msgid "template.editor.easy_note"
-msgstr "What people see in the Easy mode when they create a service with this template. The fields are not editable here."
+msgstr "এই টেমপ্লেট দিয়ে পরিষেবা তৈরি করার সময় সহজ মোডে লোকে যা দেখে। ক্ষেত্রগুলো এখানে সম্পাদনাযোগ্য নয়।"
 
 msgid "template.editor.easy_step_of"
-msgstr "Step %(current)s of %(total)s"
+msgstr "ধাপ %(current)s / %(total)s"
 
 msgid "template.editor.easy_steps_label"
-msgstr "Steps of the Easy mode"
+msgstr "সহজ মোডের ধাপ"
 
 msgid "template.editor.easy_this_template"
-msgstr "This template"
+msgstr "এই টেমপ্লেট"
 
 msgid "template.editor.empty_configs"
 msgstr "এখনও কোন কাস্টম কনফিগারেশন নেই।"
@@ -11648,10 +11666,10 @@ msgid "template.editor.missing_configs_upload_success"
 msgstr "%(count)s টি কনফিগ ফাইল সফলভাবে আপলোড করা হয়েছে"
 
 msgid "template.editor.mode_desc"
-msgstr "Compose edits the template field by field; Raw edits its JSON."
+msgstr "Compose টেমপ্লেটটি ঘর ধরে ধরে সম্পাদনা করে; Raw এর JSON সম্পাদনা করে।"
 
 msgid "template.editor.mode_label"
-msgstr "Edit mode"
+msgstr "সম্পাদনা মোড"
 
 msgid "template.editor.multiselect_placeholder"
 msgstr "বিকল্পগুলি নির্বাচন করুন"
@@ -11702,31 +11720,31 @@ msgid "template.editor.placeholder_template_name"
 msgstr "আমার টেমপ্লেট"
 
 msgid "template.editor.plugin_has_errors"
-msgstr "Has invalid values"
+msgstr "অবৈধ মান আছে"
 
 msgid "template.editor.plugin_other"
-msgstr "Other"
+msgstr "অন্যান্য"
 
 msgid "template.editor.plugins_all"
-msgstr "All settings"
+msgstr "সব সেটিংস"
 
 msgid "template.editor.plugins_label"
-msgstr "Plugins of this template"
+msgstr "এই টেমপ্লেটের প্লাগইন"
 
 msgid "template.editor.problems_one"
-msgstr "1 problem to fix before saving"
+msgstr "সংরক্ষণের আগে ঠিক করার মতো 1টি সমস্যা"
 
 msgid "template.editor.problems_other"
-msgstr "%(count)s problems to fix before saving"
+msgstr "সংরক্ষণের আগে ঠিক করার মতো %(count)sটি সমস্যা"
 
 msgid "template.editor.quick_add_label"
-msgstr "Add a setting"
+msgstr "একটি সেটিং যোগ করুন"
 
 msgid "template.editor.quick_add_none"
-msgstr "No setting matches."
+msgstr "কোনো সেটিং মেলেনি।"
 
 msgid "template.editor.quick_add_placeholder"
-msgstr "Add a setting: search any key or plugin…"
+msgstr "একটি সেটিং যোগ করুন: যেকোনো কী বা প্লাগইন খুঁজুন…"
 
 msgid "template.editor.raw_configs_browse"
 msgstr "ফাইল ব্রাউজ করুন"
@@ -11774,7 +11792,7 @@ msgid "template.editor.raw_editor_help"
 msgstr "সম্পূর্ণ টেমপ্লেট সংজ্ঞা JSON হিসেবে সম্পাদনা করুন। ইজি মোডে ফিরে গেলে ভিজ্যুয়াল এডিটর যাচাই এবং পুনরায় লোড হবে।"
 
 msgid "template.editor.raw_editor_help_compose"
-msgstr "Edit the complete template definition as JSON. Switching back to Compose validates the JSON and reloads it there."
+msgstr "সম্পূর্ণ টেমপ্লেট সংজ্ঞা JSON হিসেবে সম্পাদনা করুন। Compose-এ ফিরে গেলে JSON যাচাই করা হয় এবং সেখানে আবার লোড হয়।"
 
 msgid "template.editor.raw_editor_import_success"
 msgstr "টেমপ্লেট JSON সফলভাবে আমদানি করা হয়েছে।"
@@ -11870,19 +11888,19 @@ msgid "template.editor.readonly_user"
 msgstr "আপনার শুধুমাত্র পঠনযোগ্য অনুমতি আছে। লেখার অনুমতি অনুরোধ করতে একজন প্রশাসকের সাথে যোগাযোগ করুন।"
 
 msgid "template.editor.remove_defaults"
-msgstr "Remove defaults"
+msgstr "ডিফল্ট সরান"
 
 msgid "template.editor.reset_all"
-msgstr "Reset all"
+msgstr "সব রিসেট করুন"
 
 msgid "template.editor.review_easy"
-msgstr "Easy mode"
+msgstr "সহজ মোড"
 
 msgid "template.editor.review_help"
-msgstr "Check what the template holds, then save it."
+msgstr "টেমপ্লেটে কী আছে দেখে নিন, তারপর সংরক্ষণ করুন।"
 
 msgid "template.editor.review_view_label"
-msgstr "Review view"
+msgstr "পর্যালোচনা ভিউ"
 
 msgid "template.editor.select_config_placeholder"
 msgstr "একটি কনফিগারেশন নির্বাচন করুন"
@@ -11963,10 +11981,10 @@ msgid "template.editor.setting_selector_search_placeholder"
 msgstr "লেবেল, কী বা প্লাগইন দ্বারা অনুসন্ধান করুন"
 
 msgid "template.editor.setting_step_label"
-msgstr "Step"
+msgstr "ধাপ"
 
 msgid "template.editor.setting_step_none"
-msgstr "Not in a step"
+msgstr "কোনো ধাপে নেই"
 
 msgid "template.editor.setting_toggle_enabled"
 msgstr "সক্ষম"
@@ -11999,22 +12017,22 @@ msgid "template.editor.steps"
 msgstr "ধাপ"
 
 msgid "template.editor.steps_find_count"
-msgstr "%(count)s of %(total)s steps match"
+msgstr "%(total)sটি ধাপের মধ্যে %(count)sটি মিলেছে"
 
 msgid "template.editor.steps_find_label"
-msgstr "Find in the steps"
+msgstr "ধাপগুলোতে খুঁজুন"
 
 msgid "template.editor.steps_find_placeholder"
-msgstr "Find a setting or config in the steps…"
+msgstr "ধাপগুলোতে একটি সেটিং বা কনফিগ খুঁজুন…"
 
 msgid "template.editor.steps_help"
 msgstr "নির্দেশিত ধাপে সেটিংস সংগঠিত করুন। প্রতিটি ধাপে কোন সেটিংস বা কনফিগারেশন থাকবে তা নির্বাচন করুন।"
 
 msgid "template.editor.steps_undo"
-msgstr "Undo"
+msgstr "পূর্বাবস্থায় ফেরান"
 
 msgid "template.editor.steps_undone"
-msgstr "Step change undone."
+msgstr "ধাপের পরিবর্তন পূর্বাবস্থায় ফেরানো হয়েছে।"
 
 msgid "template.editor.summary_clone_info"
 msgstr "বর্তমানে %(template)s থেকে ক্লোন করা হচ্ছে।"
@@ -12062,31 +12080,31 @@ msgid "template.editor.summary_metadata_updated"
 msgstr "শেষ আপডেট"
 
 msgid "template.editor.tab_general"
-msgstr "General"
+msgstr "সাধারণ"
 
 msgid "template.editor.tab_has_errors"
-msgstr "Has problems"
+msgstr "সমস্যা আছে"
 
 msgid "template.editor.tab_review"
-msgstr "Review"
+msgstr "পর্যালোচনা"
 
 msgid "template.editor.tabs_label"
-msgstr "Template content"
+msgstr "টেমপ্লেটের বিষয়বস্তু"
 
 msgid "template.editor.unassigned_assign"
-msgstr "Move"
+msgstr "সরান"
 
 msgid "template.editor.unassigned_assign_to"
-msgstr "Move the ticked ones to"
+msgstr "টিক দেওয়াগুলো সরান"
 
 msgid "template.editor.unassigned_help"
-msgstr "These settings and configs are shown last in the Easy mode, outside any step. Tick some and move them into a step."
+msgstr "এই সেটিংস ও কনফিগগুলো সহজ মোডে কোনো ধাপের বাইরে, সবশেষে দেখানো হয়। কয়েকটিতে টিক দিয়ে একটি ধাপে সরিয়ে নিন।"
 
 msgid "template.editor.unassigned_pick_step"
-msgstr "Choose a step"
+msgstr "একটি ধাপ বেছে নিন"
 
 msgid "template.editor.unassigned_title"
-msgstr "Not in any step"
+msgstr "কোনো ধাপে নেই"
 
 msgid "template.editor.validation_config_name_required"
 msgstr "কনফিগারেশন সংজ্ঞায়িত করার সময় কনফিগারেশনের নাম প্রয়োজন।"
@@ -12230,7 +12248,7 @@ msgid "templates.flash.no_templates_selected_deletion"
 msgstr "মুছে ফেলার জন্য কোনো টেমপ্লেট নির্বাচিত হয়নি।"
 
 msgid "templates.flash.redacted_cannot_be_saved"
-msgstr "A template holding redacted settings cannot be saved. Reload it with write access and try again."
+msgstr "গোপন করা সেটিংস সহ কোনো টেমপ্লেট সংরক্ষণ করা যায় না। লেখার অনুমতিসহ এটি আবার লোড করে চেষ্টা করুন।"
 
 msgid "templates.flash.replaced"
 msgstr "টেমপ্লেট %(template)s প্রতিস্থাপন করা হয়েছে।"
@@ -12329,7 +12347,7 @@ msgid "templates.subtitle"
 msgstr "আপনার পরিষেবাগুলির জন্য পুনরায় ব্যবহারযোগ্য কনফিগারেশন টেমপ্লেট — সেটিংস, পদক্ষেপ এবং কাস্টম কনফিগারেশন একত্রিত করুন, তারপর তৈরি করুন, ক্লোন করুন অথবা মুছে ফেলুন।"
 
 msgid "templates.tab_installed"
-msgstr "Installed"
+msgstr "ইনস্টল করা"
 
 msgid "templates.tag.config"
 msgstr "কাস্টম কনফিগ: %(name)s"
@@ -12344,10 +12362,10 @@ msgid "templates.title"
 msgstr "পরিষেবার টেমপ্লেট"
 
 msgid "templates.type.custom"
-msgstr "Custom"
+msgstr "কাস্টম"
 
 msgid "templates.type.plugin"
-msgstr "Plugin"
+msgstr "প্লাগইন"
 
 msgid "theme.dark"
 msgstr "ডার্ক"
@@ -12362,7 +12380,7 @@ msgid "threatmap.attacks_24h"
 msgstr "গত 24 ঘণ্টায় অবরুদ্ধ"
 
 msgid "threatmap.attacks_blocked"
-msgstr "Attacks blocked"
+msgstr "ব্লক করা আক্রমণ"
 
 msgid "threatmap.attacks_today"
 msgstr "আজকের আক্রমণ"
@@ -12401,7 +12419,7 @@ msgid "threatmap.empty_help"
 msgstr "হয় গত ২৪ ঘণ্টায় কোনো অনুরোধ ব্লক হয়নি, নয়তো রিপোর্ট এখনও সংগ্রহ করা হয়নি।"
 
 msgid "threatmap.empty_list"
-msgstr "Nothing blocked in the last 24 hours"
+msgstr "গত ২৪ ঘণ্টায় কিছুই ব্লক হয়নি"
 
 msgid "threatmap.empty_title"
 msgstr "এই সময়ে কিছুই ব্লক হয়নি"
@@ -12422,16 +12440,16 @@ msgid "threatmap.fullscreen"
 msgstr "পূর্ণ স্ক্রিন"
 
 msgid "threatmap.last_24h"
-msgstr "Last 24 hours"
+msgstr "গত ২৪ ঘণ্টা"
 
 msgid "threatmap.live"
-msgstr "Live"
+msgstr "লাইভ"
 
 msgid "threatmap.live_paused"
-msgstr "Live feed paused"
+msgstr "লাইভ ফিড বিরতিতে আছে"
 
 msgid "threatmap.live_resumed"
-msgstr "Live feed resumed"
+msgstr "লাইভ ফিড আবার চালু হয়েছে"
 
 msgid "threatmap.map_sub"
 msgstr "বক্ররেখাগুলো উৎস দেশ দেখায়, নির্দিষ্ট অবস্থান নয়"
@@ -12449,16 +12467,16 @@ msgid "threatmap.open_live"
 msgstr "লাইভ ভিউ"
 
 msgid "threatmap.pause_live"
-msgstr "Pause live"
+msgstr "লাইভ বিরতি দিন"
 
 msgid "threatmap.paused"
-msgstr "Paused"
+msgstr "বিরতিতে"
 
 msgid "threatmap.reason_caption"
-msgstr "%(share)s of blocked requests"
+msgstr "ব্লক করা অনুরোধের %(share)s"
 
 msgid "threatmap.resume_live"
-msgstr "Resume live"
+msgstr "লাইভ আবার চালু করুন"
 
 msgid "threatmap.rolling_window"
 msgstr "চলমান সময়সীমা, প্রায় প্রতি 30 সেকেন্ডে রিফ্রেশ হয়"
@@ -12476,7 +12494,7 @@ msgid "threatmap.subtitle"
 msgstr "গত ২৪ ঘণ্টায় আপনার ইনস্ট্যান্সগুলি যে ট্র্যাফিক ব্লক করেছে তা কোথা থেকে এসেছে।"
 
 msgid "threatmap.target_caption"
-msgstr "%(count)s attacks blocked"
+msgstr "%(count)sটি আক্রমণ ব্লক করা হয়েছে"
 
 msgid "threatmap.ticker_caption"
 msgstr "সাম্প্রতিকতম অবরুদ্ধ অনুরোধ"
@@ -12485,7 +12503,7 @@ msgid "threatmap.ticker_title"
 msgstr "লাইভ ইভেন্ট"
 
 msgid "threatmap.top_country"
-msgstr "Top: %(name)s"
+msgstr "শীর্ষে: %(name)s"
 
 msgid "threatmap.top_origins"
 msgstr "প্রধান উৎস"
@@ -12506,19 +12524,19 @@ msgid "threatmap.updated"
 msgstr "আপডেট হয়েছে"
 
 msgid "threatmap.updated_just_now"
-msgstr "Updated just now"
+msgstr "এইমাত্র আপডেট হয়েছে"
 
 msgid "threatmap.updated_minutes"
-msgstr "Updated %(count)s min ago"
+msgstr "%(count)s মিনিট আগে আপডেট হয়েছে"
 
 msgid "threatmap.updated_seconds"
-msgstr "Updated %(count)s s ago"
+msgstr "%(count)s সেকেন্ড আগে আপডেট হয়েছে"
 
 msgid "timings.all_phases"
 msgstr "সব ধাপ"
 
 msgid "timings.all_plugins"
-msgstr "All plugins"
+msgstr "সব প্লাগইন"
 
 msgid "timings.calls"
 msgstr "কল"
@@ -12539,10 +12557,10 @@ msgid "timings.export_csv"
 msgstr "CSV এক্সপোর্ট করুন"
 
 msgid "timings.filters"
-msgstr "Filters"
+msgstr "ফিল্টার"
 
 msgid "timings.filters_reset"
-msgstr "Reset"
+msgstr "রিসেট"
 
 msgid "timings.flash.error_fetching_plugin_timings"
 msgstr "প্লাগইন সময়কাল আনতে ত্রুটি: %(message)s"
@@ -12560,10 +12578,10 @@ msgid "timings.mean_request"
 msgstr "গড় অনুরোধ"
 
 msgid "timings.min_calls"
-msgstr "Minimum calls"
+msgstr "ন্যূনতম কল"
 
 msgid "timings.min_mean"
-msgstr "Minimum mean (µs)"
+msgstr "ন্যূনতম গড় (µs)"
 
 msgid "timings.no_match"
 msgstr "এই ফিল্টারগুলোর সাথে কোনো সময়ের রেকর্ড মেলে না"
@@ -12578,13 +12596,13 @@ msgid "timings.partial"
 msgstr "কিছু ইনস্ট্যান্স সাড়া দেয়নি। নিচের পরিসংখ্যানে শুধু সাড়া দেওয়া ইনস্ট্যান্সগুলো আছে।"
 
 msgid "timings.per_request"
-msgstr "Per request"
+msgstr "প্রতি অনুরোধে"
 
 msgid "timings.per_request_help"
-msgstr "Average time the plugin adds to each request in this phase: its total time divided by the requests measured."
+msgstr "এই ফেজে প্লাগইন প্রতিটি অনুরোধে গড়ে যে সময় যোগ করে: এর মোট সময়কে পরিমাপ করা অনুরোধের সংখ্যা দিয়ে ভাগ করা।"
 
 msgid "timings.per_request_us"
-msgstr "Microseconds per request"
+msgstr "প্রতি অনুরোধে মাইক্রোসেকেন্ড"
 
 msgid "timings.phase"
 msgstr "পর্যায়"
@@ -12605,16 +12623,16 @@ msgid "timings.requests_measured"
 msgstr "পরিমাপ করা অনুরোধ"
 
 msgid "timings.runs"
-msgstr "Runs"
+msgstr "রান"
 
 msgid "timings.runs_all"
-msgstr "All"
+msgstr "সব"
 
 msgid "timings.runs_other"
-msgstr "Startup, timer or API"
+msgstr "স্টার্টআপ, টাইমার বা API"
 
 msgid "timings.runs_request"
-msgstr "Once per request"
+msgstr "প্রতি অনুরোধে একবার"
 
 msgid "timings.search_placeholder"
 msgstr "প্লাগইন বা ধাপ খুঁজুন…"
@@ -12626,10 +12644,10 @@ msgid "timings.share_help"
 msgstr "শেয়ার হলো মোট অনুরোধ সময়ের তুলনায় প্লাগইনের মোট সময়। প্রতি অনুরোধে একবার চলে না এমন পর্যায় — ওয়ার্কার চালু হওয়া, ব্যাকগ্রাউন্ড টাইমার ও অভ্যন্তরীণ API —-এর শেয়ার নেই এবং ড্যাশ দেখায়।"
 
 msgid "timings.slowest"
-msgstr "Slowest plugins"
+msgstr "সবচেয়ে ধীর প্লাগইন"
 
 msgid "timings.slowest_sub"
-msgstr "Mean time added to one request"
+msgstr "একটি অনুরোধে যোগ হওয়া গড় সময়"
 
 msgid "timings.subtitle"
 msgstr "প্রতিটি অনুরোধ পর্যায়ে প্রতিটি প্লাগইনের সময়, সব ইনস্ট্যান্স থেকে সরাসরি পড়ে একত্র করা হয়।"
@@ -12764,7 +12782,7 @@ msgid "tooltip.button.delete_workflow"
 msgstr "%(name)s মুছুন"
 
 msgid "tooltip.button.edit_ban"
-msgstr "Edit reason or expiration"
+msgstr "কারণ বা মেয়াদ সম্পাদনা করুন"
 
 msgid "tooltip.button.edit_redirect"
 msgstr "%(name)s সম্পাদনা করুন"
@@ -13010,7 +13028,7 @@ msgid "tooltip.link.clone_template"
 msgstr "টেমপ্লেট %(template)s ক্লোন করুন"
 
 msgid "tooltip.link.configure_service"
-msgstr "Configure service %(service)s"
+msgstr "পরিষেবা %(service)s কনফিগার করুন"
 
 msgid "tooltip.link.download_file"
 msgstr "%(filename)s ডাউনলোড করুন"
@@ -13241,7 +13259,7 @@ msgid "tooltip.table.instances.hostname"
 msgstr "ইনস্ট্যান্সের হোস্টনাম বা URL"
 
 msgid "tooltip.table.instances.last_reload_error"
-msgstr "Last error the Instance gave when the scheduler asked it to reload"
+msgstr "স্কিডিউলার রিলোড করতে বললে ইনস্ট্যান্স যে শেষ ত্রুটি দিয়েছে"
 
 msgid "tooltip.table.instances.last_seen"
 msgstr "ইনস্ট্যান্স শেষবার দেখার তারিখ এবং সময়"
@@ -13385,7 +13403,7 @@ msgid "tooltip.table.services.actions"
 msgstr "এই পরিষেবার জন্য উপলব্ধ কার্যকলাপ"
 
 msgid "tooltip.table.services.certificate"
-msgstr "The certificate attached to this service"
+msgstr "এই পরিষেবার সঙ্গে সংযুক্ত সার্টিফিকেট"
 
 msgid "tooltip.table.services.created"
 msgstr "পরিষেবা তৈরির তারিখ এবং সময়"
@@ -13409,7 +13427,7 @@ msgid "tooltip.table.services.select_all"
 msgstr "সমস্ত পরিষেবা নির্বাচন করুন"
 
 msgid "tooltip.table.services.status"
-msgstr "Status of the Service (Online or Draft)"
+msgstr "পরিষেবার স্ট্যাটাস (অনলাইন বা খসড়া)"
 
 msgid "tooltip.table.services.template"
 msgstr "পরিষেবা দ্বারা ব্যবহৃত টেমপ্লেট"
@@ -13418,7 +13436,7 @@ msgid "tooltip.table.services.type"
 msgstr "পরিষেবার ধরণ (অনলাইন/খসড়া)"
 
 msgid "tooltip.table.services.upstream"
-msgstr "The upstream pool attached to this service"
+msgstr "এই পরিষেবার সঙ্গে সংযুক্ত আপস্ট্রিম পুল"
 
 msgid "tooltip.table.templates.actions"
 msgstr "এই টেমপ্লেটের জন্য উপলব্ধ ক্রিয়াগুলি"
@@ -13520,7 +13538,7 @@ msgid "totp.cant_access"
 msgstr "আপনার প্রমাণীকরণ কোড অ্যাক্সেস করতে পারছেন না?"
 
 msgid "totp.code_aria"
-msgstr "6-digit authentication code"
+msgstr "৬-সংখ্যার অথেনটিকেশন কোড"
 
 msgid "totp.flash.database_read_only_recovery_code_used"
 msgstr "ডাটাবেসটি শুধুমাত্র পঠনযোগ্য, আপনি ব্যবহার করা পুনরুদ্ধার কোডটি বৈধ থাকবে।"
@@ -13553,7 +13571,7 @@ msgid "totp.subtitle_security_key"
 msgstr "আপনার সিকিউরিটি কী দিয়ে পরিচয় নিশ্চিত করুন।"
 
 msgid "totp.success.security_key"
-msgstr "Security key verified"
+msgstr "সিকিউরিটি কী যাচাই হয়েছে"
 
 msgid "totp.title"
 msgstr "দ্বি-স্তর"
@@ -13575,9 +13593,6 @@ msgstr "সংযুক্ত করুন"
 
 msgid "upstreams.attach_copy"
 msgstr "%(name)s (%(servers)s) এক বা একাধিক পরিষেবাতে সংযুক্ত করুন।"
-
-msgid "upstreams.backend_ssl"
-msgstr "TLS ব্যবহার করে সার্ভারের সাথে কথা বলুন (https:// / grpcs://)"
 
 msgid "upstreams.balancing.ip_hash"
 msgstr "IP হ্যাশ — একই ক্লায়েন্ট, একই ব্যাকএন্ড"
@@ -13664,7 +13679,7 @@ msgid "upstreams.flash.name_required"
 msgstr "আপস্ট্রিম নাম আবশ্যক"
 
 msgid "upstreams.flash.port_must_be_valid"
-msgstr "The port of %(host)s must be a whole number from 1 to 65535"
+msgstr "%(host)s-এর পোর্ট 1 থেকে 65535-এর মধ্যে একটি পূর্ণসংখ্যা হতে হবে"
 
 msgid "upstreams.flash.protocol_must_be_one_of"
 msgstr "প্রোটোকল অবশ্যই %(value)s-এর একটি হতে হবে"
@@ -13799,10 +13814,10 @@ msgid "upstreams.search"
 msgstr "নাম, বর্ণনা বা সার্ভার অনুসন্ধান করুন..."
 
 msgid "upstreams.server_address"
-msgstr "Server address"
+msgstr "সার্ভারের ঠিকানা"
 
 msgid "upstreams.server_address_help"
-msgstr "Enter a hostname or an IP address, without scheme or port, for example 10.0.4.17, app.internal or [2001:db8::1]. The port goes in the next field."
+msgstr "স্কিম বা পোর্ট ছাড়া একটি হোস্টনাম বা IP ঠিকানা দিন, যেমন 10.0.4.17, app.internal বা [2001:db8::1]। পোর্ট পরের ক্ষেত্রে যায়।"
 
 msgid "upstreams.server_fail_timeout"
 msgstr "ব্যর্থতার সময়সীমা"
@@ -13814,7 +13829,7 @@ msgid "upstreams.server_max_fails"
 msgstr "সর্বোচ্চ ব্যর্থতা"
 
 msgid "upstreams.server_port"
-msgstr "Port"
+msgstr "পোর্ট"
 
 msgid "upstreams.server_role"
 msgstr "ভূমিকা"
@@ -13856,19 +13871,19 @@ msgid "upstreams.tls_no"
 msgstr "এনক্রিপশন ছাড়া"
 
 msgid "upstreams.tls_state.grpc"
-msgstr "Plain gRPC: traffic to the servers is not encrypted. Pick gRPCs to encrypt it."
+msgstr "সাধারণ gRPC: সার্ভারগুলোর সঙ্গে ট্রাফিক এনক্রিপ্ট করা নয়। এনক্রিপ্ট করতে gRPCs বেছে নিন।"
 
 msgid "upstreams.tls_state.grpcs"
-msgstr "gRPCs: traffic to the servers is encrypted."
+msgstr "gRPCs: সার্ভারগুলোর সঙ্গে ট্রাফিক এনক্রিপ্ট করা।"
 
 msgid "upstreams.tls_state.http"
-msgstr "Plain HTTP: traffic to the servers is not encrypted. Pick HTTPS to encrypt it."
+msgstr "সাধারণ HTTP: সার্ভারগুলোর সঙ্গে ট্রাফিক এনক্রিপ্ট করা নয়। এনক্রিপ্ট করতে HTTPS বেছে নিন।"
 
 msgid "upstreams.tls_state.https"
-msgstr "HTTPS: traffic to the servers is encrypted."
+msgstr "HTTPS: সার্ভারগুলোর সঙ্গে ট্রাফিক এনক্রিপ্ট করা।"
 
 msgid "upstreams.tls_state.stream"
-msgstr "Stream: the pool relays raw TCP/UDP connections, so there is no TLS choice here."
+msgstr "স্ট্রিম: পুলটি কাঁচা TCP/UDP সংযোগ রিলে করে, তাই এখানে TLS-এর কোনো পছন্দ নেই।"
 
 msgid "upstreams.tls_yes"
 msgstr "TLS"
@@ -13898,7 +13913,7 @@ msgid "validation.dns_challenge_field_required"
 msgstr "DNS চ্যালেঞ্জ ব্যবহার করলে এই ফিল্ডটি আবশ্যক।"
 
 msgid "validation.email_invalid"
-msgstr "Enter a valid email address."
+msgstr "একটি বৈধ ইমেইল ঠিকানা লিখুন।"
 
 msgid "validation.invalid_date"
 msgstr "অবৈধ তারিখ"
@@ -13931,7 +13946,7 @@ msgid "validation.server_name_check_failed"
 msgstr "সার্ভারের নাম যাচাই ব্যর্থ হয়েছে"
 
 msgid "validation.server_name_check_unavailable"
-msgstr "The server name could not be checked from here."
+msgstr "এখান থেকে সার্ভারের নাম যাচাই করা যায়নি।"
 
 msgid "validation.server_name_choose_different"
 msgstr "অন্য একটি সার্ভারের নাম বেছে নিন।"
@@ -13940,10 +13955,10 @@ msgid "validation.server_name_invalid"
 msgstr "সার্ভারের নাম বৈধ নয়।"
 
 msgid "validation.server_name_named_not_unique"
-msgstr "Server name \"%(name)s\" is not unique."
+msgstr "সার্ভারের নাম \"%(name)s\" অনন্য নয়।"
 
 msgid "validation.server_name_not_checked"
-msgstr "Server name not checked"
+msgstr "সার্ভারের নাম যাচাই করা হয়নি"
 
 msgid "validation.server_name_not_unique"
 msgstr "সার্ভারের নামটি অনন্য নয়।"
@@ -13961,10 +13976,10 @@ msgid "validation.zerossl_email_or_api_key_required"
 msgstr "ZeroSSL-এর জন্য একটি ইমেল বা ZeroSSL API কী-এর যেকোনো একটি প্রয়োজন।"
 
 msgid "web_cache.all_states"
-msgstr "All states"
+msgstr "সব অবস্থা"
 
 msgid "web_cache.all_types"
-msgstr "All types"
+msgstr "সব ধরন"
 
 msgid "web_cache.available"
 msgstr "উপলব্ধ"
@@ -14039,16 +14054,16 @@ msgid "web_cache.instance"
 msgstr "ইনস্ট্যান্স"
 
 msgid "web_cache.instances"
-msgstr "Instances"
+msgstr "ইনস্ট্যান্স"
 
 msgid "web_cache.instances_none"
-msgstr "No instance matches the search or the filter."
+msgstr "কোনো ইনস্ট্যান্স অনুসন্ধান বা ফিল্টারের সঙ্গে মেলে না।"
 
 msgid "web_cache.instances_search"
-msgstr "Search instance, host or path"
+msgstr "ইনস্ট্যান্স, হোস্ট বা পাথ খুঁজুন"
 
 msgid "web_cache.instances_sub"
-msgstr "%(reporting)s of %(total)s reporting"
+msgstr "%(total)s-এর মধ্যে %(reporting)sটি রিপোর্ট করছে"
 
 msgid "web_cache.invalidate"
 msgstr "অকার্যকর করুন"
@@ -14147,7 +14162,7 @@ msgid "web_cache.subtitle"
 msgstr "রিভার্স-প্রক্সি ক্যাশের অবস্থা, সম্মিলিত হিট-রেট মেট্রিক ও তাৎক্ষণিক মুছে ফেলার নিয়ন্ত্রণ।"
 
 msgid "web_cache.type"
-msgstr "Type"
+msgstr "ধরন"
 
 msgid "whatsnew.missing_action"
 msgstr "GitHub-এ চেঞ্জলগ খুলুন"
@@ -14246,7 +14261,7 @@ msgid "workflows.aria.crowdsecField"
 msgstr "CrowdSec ফ্যাক্ট"
 
 msgid "workflows.aria.deleteRule"
-msgstr "Delete rule %(n)s"
+msgstr "নিয়ম %(n)s মুছুন"
 
 msgid "workflows.aria.denyStatus"
 msgstr "প্রত্যাখ্যান স্ট্যাটাস"
@@ -14692,20 +14707,17 @@ msgstr "এখনো যাচাই করা হয়নি"
 msgid "workflows.order_help"
 msgstr "নিয়মগুলি ক্রমানুসারে মূল্যায়ন করা হয় এবং প্রথম যেটির সাথে মিলে যায় সেটি কার্যকর হবে। একটি হার থ্রেশহোল্ড সহ একটি নিয়ম শুধুমাত্র তখনই মিলে যায় যখন থ্রেশহোল্ড অতিক্রম করা হয়, তাই একটি নিম্ন নিয়মটি সেই ট্র্যাফিককে ধরতে পারে যা এটির নিচে রয়েছে।"
 
-msgid "workflows.panel.emptyBody"
-msgstr "Click a rule card on the left; its conditions and action open here."
-
 msgid "workflows.panel.emptyHint"
-msgstr "Click a rule card; its conditions and action open here."
+msgstr "একটি রুল কার্ডে ক্লিক করুন; এর শর্ত ও অ্যাকশন এখানে খুলবে।"
 
 msgid "workflows.panel.emptyTitle"
-msgstr "Select a rule to edit it"
+msgstr "সম্পাদনা করতে একটি রুল বেছে নিন"
 
 msgid "workflows.port.active_rules"
 msgstr "%(count)sটি সক্রিয়"
 
 msgid "workflows.port.attach_open"
-msgstr "Not attached: attach %(name)s to services"
+msgstr "যুক্ত নয়: %(name)s পরিষেবাগুলোর সঙ্গে যুক্ত করুন"
 
 msgid "workflows.port.attachment"
 msgstr "সংযুক্তি"
@@ -14761,8 +14773,8 @@ msgstr "ওয়ার্কফ্লো নির্বাচন করুন"
 #. plural pair; 2 form(s) for bn, singular in slot 0
 msgid "workflows.port.service_chip"
 msgid_plural "workflows.port.service_chip_plural"
-msgstr[0] "%(count)s service"
-msgstr[1] "%(count)s services"
+msgstr[0] "%(count)sটি পরিষেবা"
+msgstr[1] "%(count)sটি পরিষেবা"
 
 msgid "workflows.port.services_count"
 msgstr "পরিষেবা: %(count)s"
@@ -15227,16 +15239,16 @@ msgid "workflows.toolbar.filters"
 msgstr "ফিল্টার"
 
 msgid "workflows.toolbar.first_rule"
-msgstr "Go to the first rule"
+msgstr "প্রথম নিয়মে যান"
 
 msgid "workflows.toolbar.full_height"
 msgstr "পূর্ণ উচ্চতা"
 
 msgid "workflows.toolbar.jump"
-msgstr "Jump in the rule list"
+msgstr "নিয়মের তালিকায় যান"
 
 msgid "workflows.toolbar.last_rule"
-msgstr "Go to the last rule"
+msgstr "শেষ নিয়মে যান"
 
 msgid "workflows.toolbar.limit_height"
 msgstr "উচ্চতা সীমিত করুন"

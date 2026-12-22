@@ -523,9 +523,6 @@ msgstr "Auto-refresh on, every 10 seconds."
 msgid "bans.live.updated"
 msgstr "Bans updated: %(added)s new, %(removed)s expired."
 
-msgid "bans.page.clear_all"
-msgstr "Clear all"
-
 msgid "bans.page.import"
 msgstr "Import"
 
@@ -852,9 +849,6 @@ msgstr "Copy Visible"
 
 msgid "button.create"
 msgstr "Create"
-
-msgid "button.create_and_customize"
-msgstr "Create and customize"
 
 msgid "button.create_config"
 msgstr "Create custom config"
@@ -1780,9 +1774,6 @@ msgstr "Set a value…"
 msgid "compose.show_more"
 msgstr "Show %(count)s more"
 
-msgid "compose.svc.active"
-msgstr "Active"
-
 msgid "compose.svc.active_tip"
 msgstr "%(count)s services run this plugin"
 
@@ -1797,9 +1788,6 @@ msgstr "Inherit"
 
 msgid "compose.svc.inherit_tip"
 msgstr "%(count)s services use every global value for this plugin"
-
-msgid "compose.svc.overridden"
-msgstr "Overridden"
 
 msgid "compose.svc.overridden_tip"
 msgstr "%(count)s services saved their own values for this plugin"
@@ -1842,6 +1830,33 @@ msgstr "Configured on this instance"
 
 msgid "compose.unavailable"
 msgstr "The plugin list could not be loaded, so this page cannot be edited safely. Reload once the API answers."
+
+msgid "config_check.flash.greylist_without_entries"
+msgstr "USE_GREYLIST was not enabled: a greylist with no entries denies every request, including yours. Add at least one GREYLIST_IP, GREYLIST_RDNS, GREYLIST_ASN, GREYLIST_USER_AGENT or GREYLIST_URI value (or a *_URLS source to download one) and save, then enable the greylist."
+
+msgid "config_check.flash.invalid_regex"
+msgstr "Invalid regex for setting %(setting)s: %(regex)s. Ignoring regex check: %(error)s"
+
+msgid "config_check.flash.server_name_empty"
+msgstr "The server name of a service can't be empty."
+
+msgid "config_check.flash.template_layer_position"
+msgstr "\"%(layer)s\" at position %(position)s"
+
+msgid "config_check.flash.template_unknown"
+msgstr "Variable %(key)s names unknown templates: %(templates)s, ignoring the change."
+
+msgid "config_check.flash.value_has_newline"
+msgstr "Value of %(key)s contains a newline."
+
+msgid "config_check.flash.variable_managed_by"
+msgstr "Variable %(key)s is not editable as it is managed by the %(method)s, ignoring it."
+
+msgid "config_check.flash.variable_not_editable_ignored"
+msgstr "Variable %(key)s is not editable, ignoring it."
+
+msgid "config_check.flash.variable_not_valid"
+msgstr "Variable %(key)s is not valid."
 
 msgid "configs.console.all_scopes"
 msgstr "All scopes"
@@ -9499,6 +9514,9 @@ msgstr "No services file uploaded."
 msgid "services.flash.no_services_selected"
 msgstr "No services selected."
 
+msgid "services.flash.original_name_missing"
+msgstr "The service was not saved because its original name was not provided."
+
 msgid "services.flash.plugin_does_not_apply_default_server"
 msgstr "This plugin does not apply to the default server"
 
@@ -9565,6 +9583,9 @@ msgstr "Service %(service)s is now declared \"redirect only\"."
 msgid "services.flash.service_now_declared_standard"
 msgstr "Service %(service)s is now declared \"standard\"."
 
+msgid "services.flash.service_prefix_conflict"
+msgstr "Service IDs %(name)s and %(other)s share a settings prefix"
+
 msgid "services.flash.service_will_not_deleted"
 msgstr "Service %(non_deletable_service)s is not a UI/API service and will not be deleted."
 
@@ -9603,9 +9624,6 @@ msgstr "Open upstream · %(name)s"
 
 msgid "services.new.core_templates"
 msgstr "BunkerWeb templates"
-
-msgid "services.new.customize"
-msgstr "Customize the template now"
 
 msgid "services.new.customize_desc"
 msgstr "Opens the service configuration right after creation, to adjust its settings before it goes online."
@@ -13576,9 +13594,6 @@ msgstr "Attach"
 msgid "upstreams.attach_copy"
 msgstr "Attach %(name)s (%(servers)s) to one or more services."
 
-msgid "upstreams.backend_ssl"
-msgstr "Talk TLS to the servers (https:// / grpcs://)"
-
 msgid "upstreams.balancing.ip_hash"
 msgstr "IP hash — same client, same backend"
 
@@ -14691,9 +14706,6 @@ msgstr "Not validated yet"
 
 msgid "workflows.order_help"
 msgstr "Rules are evaluated in order and the first one that matches wins. A rule with a rate threshold only matches once the threshold is exceeded, so a lower rule can catch the traffic below it."
-
-msgid "workflows.panel.emptyBody"
-msgstr "Click a rule card on the left; its conditions and action open here."
 
 msgid "workflows.panel.emptyHint"
 msgstr "Click a rule card; its conditions and action open here."
