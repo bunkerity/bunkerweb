@@ -1,0 +1,43 @@
+tests/unit/fixtures/engines.py
+  s_f33bfdcd085f65::t_9c9eafac864e64 5,19
+tests/unit/db/test_db_ui_login_throttle.py
+  s_f33bfdcd085f65::t_f9e9f6c4ef1514 71-72
+tests/unit/db/test_upgrade_schema_parity.py
+  s_f33bfdcd085f65::t_2941b846b2db61 260-263,265-273,292-296
+  s_f33bfdcd085f65::t_f211358810c95d 231
+  s_f33bfdcd085f65::t_3d5e11c47dbbd5 229
+  s_f33bfdcd085f65::t_c492686e44eb06 264
+  s_f33bfdcd085f65::t_3ef8ed7b9d9a6e 227-228,582-584
+tests/unit/db/test_mysql_engine_id.py
+  s_f33bfdcd085f65::t_6db2beb876eff1 30,32
+  s_f33bfdcd085f65::t_c2ee21318bfe38 1-8,12-15,22-29,31,33-52
+  s_ef94a5036b4e5f::t_d7d797b56ec5d1 9-11,16-21
+tests/unit/README.md
+  s_f33bfdcd085f65::t_4c75b9db6b7232 65-80,99,107
+tests/unit/conftest.py
+  s_f33bfdcd085f65::t_9c9eafac864e64 7,50,59
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "001d7d908bf13420665fd3e50401f13a98212c15",
+  "prompts": {},
+  "sessions": {
+    "s_ef94a5036b4e5f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "04cdbbc3-6c04-406e-ace0-ad75e373fddc",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_f33bfdcd085f65": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "12652b2d-787a-4a36-9998-3cdaa54843c5",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
