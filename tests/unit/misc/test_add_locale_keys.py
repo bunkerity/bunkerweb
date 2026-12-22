@@ -172,3 +172,24 @@ def test_concurrent_processes_both_land(root):
         with path.open("rb") as handle:
             messages = GNUTranslations(handle)
         assert messages.gettext("page.first") == "first" and messages.gettext("page.second") == "second"
+
+
+def test_remove_previews_then_prunes_empty_parents_and_rebuilds_catalogs(root):
+    before = snapshot(root)
+    keys = {"page.title": "Title"}
+    preview = run(root, keys, "--remove", "--dry-run")
+    assert preview.returncode == 0, preview.stderr
+    assert preview.stdout.splitlines() == ["would remove page.title", "pin 2 -> 1"]
+    assert snapshot(root) == before
+
+    result = run(root, keys, "--remove")
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.splitlines() == ["removed page.title", "pin 2 -> 1"]
+    assert "len(pairs) == 1\n" in (root / PIN).read_text()
+    for path in (root / LOCALES).glob("*.json"):
+        assert json.loads(path.read_bytes()) == {"other": "Autre" if path.stem == "fr" else "Other"}
+    catalogs = list((root / TRANSLATIONS).glob("*/LC_MESSAGES/messages.mo"))
+    assert len(catalogs) == 19
+    for path in catalogs:
+        with path.open("rb") as handle:
+            assert GNUTranslations(handle).gettext("page.title") == "page.title"

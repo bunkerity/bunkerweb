@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Add a flat JSON object of dotted English keys to every UI locale and regenerate gettext."""
+"""Add or remove dotted English keys in every UI locale and regenerate gettext."""
 
 import ast
 import fcntl
@@ -29,7 +29,7 @@ LOCK_TIMEOUT = 600
 
 
 class InvalidKeys(ValueError):
-    """The input batch cannot be added as ordinary gettext messages."""
+    """The input batch cannot be processed as ordinary gettext messages."""
 
 
 @contextmanager
@@ -78,6 +78,15 @@ def insert(node, key, value, parts):
         return node
     # Prepending keeps even the previous last sibling's comma unchanged.
     return {name: insert({}, key, value, rest) if rest else value, **node}
+
+
+def delete_leaf(node, parts):
+    name, *rest = parts
+    if rest:
+        delete_leaf(node[name], rest)
+        if node[name]:
+            return
+    del node[name]
 
 
 def move_pin(test, tree, english, delta):
@@ -158,7 +167,7 @@ def publish(root, changes):
         rollback.pop_all()
 
 
-def update(root, keys, dry_run):
+def update(root, keys, dry_run, remove=False):
     paths = sorted((root / LOCALES).glob("*.json"))
     if {path.stem for path in paths} != SUPPORTED_LANGUAGE_CODES:
         raise RuntimeError("locale files do not match supported languages")
@@ -174,19 +183,23 @@ def update(root, keys, dry_run):
     conflicts = [key for key, value in keys.items() if key in english and english[key] != value]
     if conflicts:
         raise InvalidKeys("different English text: " + ", ".join(conflicts))
-    additions = {key: value for key, value in keys.items() if key not in english}
+    batch = {key: value for key, value in keys.items() if (key in english) == remove}
+    delta = -len(batch) if remove else len(batch)
     test = (root / PIN).read_bytes()
     tree = ast.parse(test, filename=str(PIN))
-    old, updated = move_pin(test, tree, english, len(additions))
+    old, updated = move_pin(test, tree, english, delta)
 
-    if additions:
-        validate(additions, english, tree)
+    if batch:
+        validate(batch, english, tree)
         changes = {}
         for code, data in locales.items():
             messages = dict(flatten(data))
             if messages.keys() != english.keys():
                 raise RuntimeError(f"{code}: keys differ from en.json")
-            for key, value in reversed(additions.items()):
+            for key, value in reversed(batch.items()):
+                if remove:
+                    delete_leaf(data, key.split("."))
+                    continue
                 data = insert(data, key, value, key.split("."))
                 if key.startswith(("navigation.", "breadcrumb.")):
                     other = ("navigation." if key.startswith("breadcrumb.") else "breadcrumb.") + key.split(".", 1)[1]
@@ -198,14 +211,16 @@ def update(root, keys, dry_run):
             changes[PIN] = updated
             publish(root, changes)
 
+    action = ("would remove" if dry_run else "removed") if remove else ("would add" if dry_run else "added")
     for key in keys:
-        print("skipped" if key in english else "would add" if dry_run else "added", key)
-    print(f"pin {old} -> {old + len(additions)}")
+        print(action if key in batch else "skipped", key)
+    print(f"pin {old} -> {old + delta}")
 
 
 def main() -> int:
     parser = ArgumentParser(description=__doc__)
-    parser.add_argument("keys", type=Path)
+    parser.add_argument("keys", type=Path, help="flat JSON object mapping dotted keys to English text")
+    parser.add_argument("--remove", action="store_true", help="remove matching entries and skip absent keys")
     parser.add_argument("--root", type=Path, default=REPO)
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
@@ -217,7 +232,7 @@ def main() -> int:
         if not isinstance(keys, dict):
             raise InvalidKeys("expected a flat JSON object")
         with locked(args.root, args.dry_run):
-            update(args.root, keys, args.dry_run)
+            update(args.root, keys, args.dry_run, args.remove)
     except (OSError, ValueError, SyntaxError, RuntimeError, subprocess.CalledProcessError) as exc:
         print(exc, file=sys.stderr)
         if isinstance(exc, TimeoutError):

@@ -32,6 +32,37 @@ The JSON is still the source because the browser reads it directly — `/locales
 as `window.BW_I18N`. Making the PO files the source means giving the browser a generated JSON, which
 is a swap worth making only once translators are actually editing PO.
 
+## Adding and removing keys
+
+`add_locale_keys.py` edits the JSON catalogs of every UI locale in one step, regenerates the gettext
+catalogs and moves the message count pinned in `tests/unit/ui/test_i18n_catalogs.py`. It takes a flat
+JSON object that maps dotted keys to their English text:
+
+```bash
+echo '{"example.new_key": "A new message"}' > keys.json
+.venv-unit/bin/python misc/dev/i18n/add_locale_keys.py --dry-run keys.json   # preview, writes nothing
+.venv-unit/bin/python misc/dev/i18n/add_locale_keys.py keys.json             # add the key to every locale
+.venv-unit/bin/python misc/dev/i18n/add_locale_keys.py --remove keys.json    # remove it again
+```
+
+The dry run of the first command prints:
+
+```text
+would add example.new_key
+pin 5100 -> 5101
+```
+
+An added key gets the English text in every locale, so translate it afterwards. With `--remove`, the
+object names the keys to delete and their current English text. A key that is not in `en.json` is
+skipped, a key whose English text differs from `en.json` stops the run (`different English text`),
+and a parent object left empty is removed with its last key. `--dry-run` with `--remove` prints
+`would remove <key>` and the new pin, so check it first.
+
+The tool takes its own lock (`.cache/locale-keys.lock`), so several writers can use it at once, and it
+only publishes when every file is ready. Run it with the unit-test venv's interpreter, for the reason
+given above. It refuses a key that would create or break a plural pair: those need a manual change of
+the catalog tests.
+
 ## Three things that are not obvious
 
 **The message id is the dotted key**, not the English text. 2338 × 18 strings are already
