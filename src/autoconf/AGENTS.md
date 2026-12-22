@@ -76,7 +76,7 @@ Docker and Swarm share one debounce/batch/apply loop, `Controller._run_event_loo
 
 ### API interaction
 
-- **Hybrid availability**: `_check_api_available()` checks `_api.readonly` before writes. An unreachable API drops into degraded mode (`_api_available = False`) — events keep being watched, `apply()` is skipped, recovery happens automatically on the next `ping()`.
+- **Hybrid availability**: `_check_api_available()` allows writes only when `_api.readonly_state()` returns `False`. A successful ping restores connectivity but cannot resolve an unknown read-only state. A failed ping puts Autoconf in degraded mode — events keep being watched and writes are skipped.
 - **Change signaling**: `checked_changes()` sets the metadata flags the Scheduler watches.
 - **Settings validation**: each setting extracted from a label goes through `validate_setting()` (`POST /global_settings/validate`).
 
@@ -102,6 +102,7 @@ Multi-stage Dockerfile; the final image runs as the `autoconf` user (UID 101). T
 
 ## Runtime Gotchas
 
+- **Keep service failures isolated.** `Controller.get_services()` skips malformed objects individually. `Config.__get_full_env()` validates each nonempty first `SERVER_NAME` token before adding it to the global list and skips invalid services, since one bad name can break NGINX configuration for every site. Let API errors propagate and abort the apply on a failed validation lookup, or a temporary failure could remove a valid service.
 - **Swarm: an instance service must be `mode: global`.** The controller refuses a replicated one. The registered hostname is `<service>.<NodeID>.<TaskID>`, which only resolves for a global service; a replicated service's tasks are `<service>.<slot>.<TaskID>` and unreachable from the control plane.
 - **Swarm: `bunkerweb.CUSTOM_CONF_*` labels are Docker-only and inert here.** The controller warns once per service; the Swarm route is a `docker config` object labelled `bunkerweb.CONFIG_TYPE`.
 - **Swarm: a task's `Status.State == "running"` is already gated on the container HEALTHCHECK** by swarmkit, in both directions. Do not add a container-inspect tier — it cannot work off-node anyway.

@@ -485,12 +485,7 @@ class Config:
         return success
 
     def _check_api_available(self) -> bool:
-        """Check if API is available and not readonly. Implements hybrid degraded mode.
-
-        The readonly property on BaseApiClient catches ApiUnavailableError internally
-        and returns True. So when readonly returns True, we ping() to distinguish
-        'DB is genuinely read-only' from 'API is unreachable'.
-        """
+        """Allow writes only when the API confirms it is writable."""
         if not self._api_available:
             try:
                 self._api.ping()
@@ -500,13 +495,15 @@ class Config:
                 self.__logger.warning("API is still unavailable, configuration will not be saved")
                 return False
 
-        if self._api.readonly:
-            # readonly returns True either because DB is read-only OR because API is unreachable.
-            # Use ping() to distinguish the two cases.
+        readonly = self._api.readonly_state()
+        if readonly is not False:
+            # A ping checks reachability but cannot confirm the database state.
             try:
                 self._api.ping()
-                # API is up but DB is genuinely read-only
-                self.__logger.error("API reports read-only mode, configuration will not be saved")
+                if readonly is None:
+                    self.__logger.error("Cannot determine API read-only state, configuration will not be saved")
+                else:
+                    self.__logger.error("API reports read-only mode, configuration will not be saved")
             except ApiUnavailableError:
                 # API is actually down — enter degraded mode
                 self._api_available = False

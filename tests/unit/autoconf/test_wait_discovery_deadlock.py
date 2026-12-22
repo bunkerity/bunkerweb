@@ -73,6 +73,9 @@ controller_module = _load_controller()
 class _Api:
     readonly = False
 
+    def readonly_state(self):
+        return self.readonly
+
     def __init__(self, metadata):
         self.metadata = metadata
         self.save_config = Mock(return_value=set())

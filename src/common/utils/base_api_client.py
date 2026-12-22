@@ -3,6 +3,7 @@ from contextvars import ContextVar
 from copy import deepcopy
 from logging import getLogger
 from time import perf_counter, time
+from typing import Optional
 
 from requests import Session
 from requests.adapters import HTTPAdapter
@@ -279,21 +280,37 @@ class BaseApiClient:
 
     # ── System ──────────────────────────────────────────────────────────
 
-    @property
-    def readonly(self) -> bool:
-        """Check if the database is in readonly mode. Cached with short TTL."""
+    def readonly_state(self) -> Optional[bool]:
+        """What the API says about the database: True (read-only), False (writable), None (cannot tell).
+
+        A probe that fails, whatever the reason (unreachable, a 5xx, a 401), says nothing about the
+        database, so it is "unknown" and is never cached: the next call asks again. Only a real
+        answer is memoised, for a short TTL.
+        """
         now = time()
         if self._readonly_cache is not None and (now - self._readonly_cache_time) < self._readonly_cache_ttl:
             return bool(self._readonly_cache)
 
         try:
             data = self._get("/system/readonly")
-            self._readonly_cache = bool(data.get("readonly", False))
         except (ApiClientError, ApiUnavailableError):
-            self._readonly_cache = True
+            self._readonly_cache = None
+            return None
 
+        self._readonly_cache = bool(data.get("readonly", False))
         self._readonly_cache_time = now
-        return bool(self._readonly_cache)
+        return self._readonly_cache
+
+    @property
+    def readonly(self) -> bool:
+        """Write guard: True when the database is read-only *or* when that cannot be told.
+
+        Refusing a write is the safe answer to "unknown" (a downgrade hold also reads as read-only here), but
+        it is not a statement about the database and it is not cached: see `readonly_state`. A caller that
+        must tell the two apart, or that loses work by skipping, uses `readonly_state`.
+        """
+        state = self.readonly_state()
+        return state is None or state
 
     def ping(self) -> dict:
         """Call GET /ping and return the response dict."""

@@ -1,4 +1,5 @@
 from base64 import b64decode
+from time import sleep
 from typing import Iterable, Optional, Tuple, Union
 
 from base_api_client import BaseApiClient, ApiClientError, ApiUnavailableError  # type: ignore  # noqa: F401
@@ -78,10 +79,38 @@ class SchedulerApiClient(BaseApiClient):
 
     # ── Metadata / Changes ──────────────────────────────────────────────
 
+    def readonly_state(self) -> Optional[bool]:
+        # Polled every tick, and a failed probe is "unknown": an API restart is retried by the caller,
+        # so it is a warning here, not an ERROR (see get_metadata).
+        with self.expect_errors():
+            return super().readonly_state()
+
+    def wait_readonly_state(self, attempts: int = 3, delay: float = 2.0, sleeper=sleep) -> Optional[bool]:
+        """`readonly_state`, re-probed up to `attempts` times, `delay` seconds apart, while the answer is unknown.
+
+        Returns True / False as soon as the API says, None when it never did within the bound. Use it where
+        skipping the work on a failed probe would lose it (config saver, job dispatch) and decide at the
+        call site what None means; the bound keeps a dead API from stalling the caller.
+        """
+        for attempt in range(max(attempts, 1)):
+            if attempt:
+                sleeper(delay)
+            state = self.readonly_state()
+            if state is not None:
+                return state
+        self._logger.warning(f"Could not tell whether the database is read-only: the API did not answer {attempts} read-only probes in a row")
+        return None
+
     def get_metadata(self) -> Union[str, dict]:
-        """Get all metadata. Returns dict on success, error string on failure."""
+        """Get all metadata. Returns dict on success, error string on failure.
+
+        The failure comes back as a string and every caller reports or retries it itself (the poll loop
+        gives up with its own ERROR after six consecutive failures), so the client logs it as a warning.
+        An API restarting under a live scheduler (package upgrade, `systemctl restart bunkerweb-api`) is not an error.
+        """
         try:
-            data = self._get("/metadata")
+            with self.expect_errors():
+                data = self._get("/metadata")
             return data.get("metadata", {})
         except (ApiClientError, ApiUnavailableError) as e:
             return e.message
