@@ -9,6 +9,10 @@
         "label": "Her zaman AppSec'e gönder",
         "help": "IP için bir karar olsa bile isteği AppSec Bileşenine gönder."
       },
+      "CROWDSEC_APPSEC_DROP_UNREADABLE_BODY": {
+        "label": "AppSec: okunamayan gövdeyi reddet",
+        "help": "Gövdesi okunamayan ve bu nedenle AppSec bileşeninin inceleyemediği bir isteği (lua-nginx-module 0.10.26 üzerinde content-length olmayan HTTP/2 veya HTTP/3, gRPC), gövdesiz göndermek yerine reddeder."
+      },
       "CROWDSEC_API": {
         "label": "CrowdSec API",
         "help": "CrowdSec API'sinin adresi."
@@ -16,6 +20,34 @@
       "CROWDSEC_API_KEY": {
         "label": "CrowdSec API anahtarı",
         "help": "cscli bouncer add ile verilen CrowdSec API anahtarı."
+      },
+      "CROWDSEC_API_SSL_VERIFY": {
+        "label": "CrowdSec API SSL doğrulaması",
+        "help": "CROWDSEC_API bir https URL'si olduğunda CrowdSec API'sinin TLS sertifikasını doğrular (yes veya no). CROWDSEC_APPSEC_SSL_VERIFY değerini izlemek için boş bırakın. Sertifika, BunkerWeb'in güvendiği bir CA tarafından imzalanmış olmalıdır."
+      },
+      "CROWDSEC_API_TLS_AUTH": {
+        "label": "CrowdSec API TLS istemci kimlik doğrulaması",
+        "help": "CrowdSec API'sine API anahtarı yerine bir TLS istemci sertifikasıyla (karşılıklı TLS) kimlik doğrular. https bir CROWDSEC_API ile aşağıdaki istemci sertifikası ve anahtarını gerektirir. AppSec bileşeni yine API anahtarını kullanır."
+      },
+      "CROWDSEC_API_TLS_CERT_PRIORITY": {
+        "label": "CrowdSec API istemci sertifikası önceliği",
+        "help": "CrowdSec API'sine sunulan istemci sertifikasının ve anahtarının kaynağı: dosya yolu veya base64/PEM verisi (file veya data)."
+      },
+      "CROWDSEC_API_TLS_CERT": {
+        "label": "CrowdSec API istemci sertifikası yolu",
+        "help": "CrowdSec API'sine sunulan PEM istemci sertifikasının yolu (öncelik 'file'; önbelleğe alıp dağıtan scheduler tarafından okunabilir olmalıdır). CROWDSEC_API_TLS_KEY gerektirir."
+      },
+      "CROWDSEC_API_TLS_CERT_DATA": {
+        "label": "CrowdSec API istemci sertifikası verisi (base64/düz metin)",
+        "help": "base64 veya düz metin PEM olarak istemci sertifikası (öncelik 'data')."
+      },
+      "CROWDSEC_API_TLS_KEY": {
+        "label": "CrowdSec API istemci anahtarı yolu",
+        "help": "CROWDSEC_API_TLS_CERT ile eşleşen PEM özel anahtarının yolu (öncelik 'file'; scheduler tarafından okunabilir olmalıdır). Anahtar şifreli olmamalıdır."
+      },
+      "CROWDSEC_API_TLS_KEY_DATA": {
+        "label": "CrowdSec API istemci anahtarı verisi (base64/düz metin)",
+        "help": "base64 veya düz metin PEM olarak istemci özel anahtarı (öncelik 'data')."
       },
       "CROWDSEC_APPSEC_CONNECT_TIMEOUT": {
         "label": "AppSec bağlantı zaman aşımı",
@@ -69,6 +101,14 @@
         "label": "CrowdSec hariç tutulan konumlar",
         "help": "Bouncing sırasında hariç tutulacak konumlar. Virgülle ayrılmış bir konum listesidir."
       },
+      "CROWDSEC_SCENARIOS_CONTAINING": {
+        "label": "İçeren CrowdSec senaryoları",
+        "help": "Yalnızca senaryosu, virgülle ayrılmış bu alt dizelerden birini içeren kararları uygular (örn. http-,wordpress). Eşleştirmeyi CrowdSec API'si yapar. Boşsa tüm kararlar uygulanır."
+      },
+      "CROWDSEC_SCENARIOS_NOT_CONTAINING": {
+        "label": "İçermeyen CrowdSec senaryoları",
+        "help": "Senaryosu, virgülle ayrılmış bu alt dizelerden birini içeren kararları yok sayar (örn. ssh-bf). Eşleştirmeyi CrowdSec API'si yapar. Boşsa hiçbiri yok sayılmaz."
+      },
       "CROWDSEC_MANAGEMENT_LOGIN": {
         "label": "CrowdSec yönetim girişi",
         "help": "Uyarı araştırması ve karar kaldırma için özel CrowdSec makine girişi. Salt okunur bouncer erişimi için boş bırakın."
@@ -85,6 +125,10 @@
         "label": "CrowdSec live istek zaman aşımı",
         "help": "Bouncer'ın CrowdSec yerel API'sini sorgulamak için yaptığı HTTP isteklerinin milisaniye cinsinden zaman aşımı. Zaman son eki kabul eder (ms, s, m, h, d, w, M, y); son eksiz sayı milisaniye olarak yorumlanır."
       },
+      "CROWDSEC_STREAM_REQUEST_TIMEOUT": {
+        "label": "CrowdSec stream istek zaman aşımı",
+        "help": "Stream modunda CrowdSec API'sinden kararları çeken isteklerin zaman aşımı. Bir zaman eki kabul eder (ms, s, m, h, d, w, M, y); eksiz bir sayı milisaniyedir."
+      },
       "CROWDSEC_UPDATE_FREQUENCY": {
         "label": "CrowdSec istek zaman aşımı",
         "help": "CrowdSec yerel API'sinden yeni/eski IP'leri çekmek için güncelleme sıklığı (saniye). Zaman son eki kabul eder (ms, s, m, h, d, w, M, y); son eksiz sayı saniye olarak yorumlanır."
@@ -92,6 +136,10 @@
       "CROWDSEC_BAN_REFRESH": {
         "label": "CrowdSec yasağı yenileme",
         "help": "CrowdSec engellerini, CrowdSec kararı sürdükçe yenilenen kısa BunkerWeb yasaklarına dönüştürür. Değer, CrowdSec'e yeniden sorulmadan önce bir yasağın en uzun süresidir. 0 özelliği kapatır. CROWDSEC_EXCLUDE_LOCATION tanımlı bir hizmet hiçbir zaman CrowdSec yasağı almaz. Zaman son eki kabul eder (ms, s, m, h, d, w, M, y); son eksiz sayı saniye olarak yorumlanır."
+      },
+      "CROWDSEC_USAGE_METRICS": {
+        "label": "CrowdSec kullanım metrikleri",
+        "help": "Kullanım metriklerini (kontrol edilen ve engellenen istekler, etkin kararlar, bouncer sürümü ve işletim sistemi) cscli metrics içinde görünmeleri için her 15 dakikada bir CrowdSec API'sine gönderir. Bunları yalnızca hizmetin CrowdSec API'si alır."
       },
       "USE_CROWDSEC": {
         "label": "CrowdSec kullan",

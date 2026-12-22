@@ -93,6 +93,8 @@ ngx.header = setmetatable({}, {
 })
 
 -- module-level constants and helpers of bouncer.lua the spliced bodies close over
+METHODS_WITH_BODY = { POST = true, PUT = true, PATCH = true, DELETE = true }
+BODY_CHUNK_SIZE = 65536
 DENY = "deny"
 REMEDIATION_API_KEY_HEADER = "x-api-key"
 APPSEC_API_KEY_HEADER = "x-crowdsec-appsec-api-key"
@@ -101,6 +103,7 @@ APPSEC_HOST_HEADER = "x-crowdsec-appsec-host"
 APPSEC_VERB_HEADER = "x-crowdsec-appsec-verb"
 APPSEC_URI_HEADER = "x-crowdsec-appsec-uri"
 APPSEC_USER_AGENT_HEADER = "x-crowdsec-appsec-user-agent"
+APPSEC_TRANSFER_ENCODING_HEADER = "x-crowdsec-appsec-transfer-encoding"
 
 bw_utils = { get_variable = function() return "100" end }
 bit = { bor = function(a, b) return a + b end }
@@ -333,7 +336,7 @@ def run(
     script = (
         preamble
         + "\n"
-        + HARNESS.replace("--@@GET_BODY@@", real_local("get_body", src))
+        + HARNESS.replace("--@@GET_BODY@@", "\n".join(real_local(name, src) for name in ("can_read_body", "get_appsec_body", "get_body")))
         .replace("--@@APPSEC_CHECK@@", real_csmod("AppSecCheck", src))
         .replace("--@@NAMESPACED_CACHE@@", real_local("namespaced_cache", src))
         .replace("--@@GET_REMEDIATION@@", real_local("get_remediation_http_request", src))

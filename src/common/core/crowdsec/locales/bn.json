@@ -22,6 +22,34 @@
         "label": "CrowdSec API কী",
         "help": "CrowdSec API-এর জন্য কী, যা cscli bouncer add দ্বারা প্রদত্ত।"
       },
+      "CROWDSEC_API_SSL_VERIFY": {
+        "label": "CrowdSec API SSL যাচাই",
+        "help": "CROWDSEC_API একটি https URL হলে CrowdSec API-এর TLS সনদ যাচাই করে (yes বা no)। CROWDSEC_APPSEC_SSL_VERIFY অনুসরণ করতে খালি রাখুন। সনদটি অবশ্যই BunkerWeb-এর বিশ্বস্ত কোনো CA থেকে হতে হবে।"
+      },
+      "CROWDSEC_API_TLS_AUTH": {
+        "label": "CrowdSec API TLS ক্লায়েন্ট প্রমাণীকরণ",
+        "help": "API কী-এর পরিবর্তে TLS ক্লায়েন্ট সনদ (মিউচুয়াল TLS) দিয়ে CrowdSec API-তে প্রমাণীকরণ করে। https CROWDSEC_API এবং নিচের ক্লায়েন্ট সনদ ও কী প্রয়োজন। AppSec কম্পোনেন্ট এখনও API কী ব্যবহার করে।"
+      },
+      "CROWDSEC_API_TLS_CERT_PRIORITY": {
+        "label": "CrowdSec API ক্লায়েন্ট সনদের অগ্রাধিকার",
+        "help": "CrowdSec API-কে দেখানো ক্লায়েন্ট সনদ ও কী-এর উৎস: ফাইলের পাথ বা base64/PEM ডেটা (file বা data)।"
+      },
+      "CROWDSEC_API_TLS_CERT": {
+        "label": "CrowdSec API ক্লায়েন্ট সনদের পাথ",
+        "help": "CrowdSec API-কে দেখানো PEM ক্লায়েন্ট সনদের পাথ (অগ্রাধিকার 'file'; যে scheduler এটি ক্যাশ ও বিতরণ করে সেটির পড়তে পারা প্রয়োজন)। CROWDSEC_API_TLS_KEY প্রয়োজন।"
+      },
+      "CROWDSEC_API_TLS_CERT_DATA": {
+        "label": "CrowdSec API ক্লায়েন্ট সনদের ডেটা (base64/সাধারণ টেক্সট)",
+        "help": "base64 বা সাধারণ টেক্সট PEM আকারে ক্লায়েন্ট সনদ (অগ্রাধিকার 'data')।"
+      },
+      "CROWDSEC_API_TLS_KEY": {
+        "label": "CrowdSec API ক্লায়েন্ট কী-এর পাথ",
+        "help": "CROWDSEC_API_TLS_CERT-এর সাথে মেলে এমন PEM প্রাইভেট কী-এর পাথ (অগ্রাধিকার 'file'; scheduler-এর পড়তে পারা প্রয়োজন)। কী এনক্রিপ্ট করা থাকা চলবে না।"
+      },
+      "CROWDSEC_API_TLS_KEY_DATA": {
+        "label": "CrowdSec API ক্লায়েন্ট কী-এর ডেটা (base64/সাধারণ টেক্সট)",
+        "help": "base64 বা সাধারণ টেক্সট PEM আকারে ক্লায়েন্ট প্রাইভেট কী (অগ্রাধিকার 'data')।"
+      },
       "CROWDSEC_MANAGEMENT_LOGIN": {
         "label": "CrowdSec ম্যানেজমেন্ট লগইন",
         "help": "অ্যালার্ট তদন্ত ও সিদ্ধান্ত অপসারণের জন্য নিবেদিত CrowdSec মেশিন লগইন। শুধুমাত্র-পঠন bouncer অ্যাক্সেসের জন্য খালি রাখুন।"
@@ -42,9 +70,21 @@
         "label": "CrowdSec লাইভ অনুরোধ টাইমআউট",
         "help": "bouncer দ্বারা CrowdSec local API-তে কোয়েরি করার জন্য করা HTTP অনুরোধের টাইমআউট মিলিসেকেন্ডে। সময়ের প্রত্যয় (ms, s, m, h, d, w, M, y) গ্রহণ করে; প্রত্যয় ছাড়া সংখ্যাটি মিলিসেকেন্ড হিসেবে ধরা হয়।"
       },
+      "CROWDSEC_STREAM_REQUEST_TIMEOUT": {
+        "label": "CrowdSec স্ট্রিম অনুরোধের টাইমআউট",
+        "help": "stream মোডে CrowdSec API থেকে সিদ্ধান্ত আনা অনুরোধগুলোর টাইমআউট। সময়ের প্রত্যয় (ms, s, m, h, d, w, M, y) গ্রহণ করে; প্রত্যয়হীন সংখ্যা মিলিসেকেন্ড।"
+      },
       "CROWDSEC_EXCLUDE_LOCATION": {
         "label": "CrowdSec বাদ দেওয়া লোকেশন",
         "help": "bouncing চলাকালীন বাদ দেওয়া লোকেশন। এটি কমা দিয়ে পৃথক লোকেশনের তালিকা।"
+      },
+      "CROWDSEC_SCENARIOS_CONTAINING": {
+        "label": "যে CrowdSec দৃশ্যপটগুলো ধারণ করে",
+        "help": "শুধু সেই সিদ্ধান্তগুলো কার্যকর করে যাদের দৃশ্যপটে কমা দিয়ে আলাদা করা এই সাবস্ট্রিংগুলোর একটি আছে (যেমন http-,wordpress)। মিলানোর কাজ CrowdSec API করে। খালি হলে সব সিদ্ধান্ত কার্যকর হয়।"
+      },
+      "CROWDSEC_SCENARIOS_NOT_CONTAINING": {
+        "label": "যে CrowdSec দৃশ্যপটগুলো ধারণ করে না",
+        "help": "যে সিদ্ধান্তগুলোর দৃশ্যপটে কমা দিয়ে আলাদা করা এই সাবস্ট্রিংগুলোর একটি আছে সেগুলো উপেক্ষা করে (যেমন ssh-bf)। মিলানোর কাজ CrowdSec API করে। খালি হলে কিছুই উপেক্ষা করা হয় না।"
       },
       "CROWDSEC_CAPTCHA_PROVIDER": {
         "label": "CrowdSec ক্যাপচা চ্যালেঞ্জ",
@@ -74,6 +114,10 @@
         "label": "CrowdSec ব্যান রিফ্রেশ",
         "help": "CrowdSec-এর ব্লককে ছোট BunkerWeb ব্যানে পরিণত করে, যা CrowdSec সিদ্ধান্ত বহাল থাকা পর্যন্ত নবায়ন হয়। মানটি হলো CrowdSec-কে আবার জিজ্ঞাসা করার আগে একটি ব্যান সর্বোচ্চ কতক্ষণ থাকবে। 0 হলে এটি বন্ধ থাকে। CROWDSEC_EXCLUDE_LOCATION সেট থাকা সার্ভিস কখনো CrowdSec ব্যান পায় না। সময়ের প্রত্যয় (ms, s, m, h, d, w, M, y) গ্রহণ করে; প্রত্যয় ছাড়া সংখ্যাটি সেকেন্ড হিসেবে ধরা হয়।"
       },
+      "CROWDSEC_USAGE_METRICS": {
+        "label": "CrowdSec ব্যবহার মেট্রিক",
+        "help": "প্রতি ১৫ মিনিটে ব্যবহার মেট্রিক (যাচাই ও ব্লক করা অনুরোধ, সক্রিয় সিদ্ধান্ত, bouncer সংস্করণ ও অপারেটিং সিস্টেম) CrowdSec API-তে পাঠায়, যাতে সেগুলো cscli metrics-এ দেখা যায়। শুধু সার্ভিসের CrowdSec API এগুলো পায়।"
+      },
       "CROWDSEC_APPSEC_URL": {
         "label": "AppSec URL",
         "help": "Application Security Component-এর URL।"
@@ -97,6 +141,10 @@
       "CROWDSEC_ALWAYS_SEND_TO_APPSEC": {
         "label": "সবসময় AppSec-এ পাঠান",
         "help": "IP-এর জন্য সিদ্ধান্ত থাকলেও অনুরোধ AppSec Component-এ পাঠান।"
+      },
+      "CROWDSEC_APPSEC_DROP_UNREADABLE_BODY": {
+        "label": "AppSec: পড়া যায় না এমন বডি প্রত্যাখ্যান",
+        "help": "যে অনুরোধের বডি পড়া যায় না এবং তাই AppSec কম্পোনেন্ট পরীক্ষা করতে পারে না (lua-nginx-module 0.10.26-এ content-length ছাড়া HTTP/2 বা HTTP/3, gRPC), সেটি বডি ছাড়া পাঠানোর বদলে প্রত্যাখ্যান করে।"
       },
       "CROWDSEC_APPSEC_SSL_VERIFY": {
         "label": "AppSec SSL যাচাই",

@@ -22,6 +22,34 @@
         "label": "CrowdSec API कुंजी",
         "help": "CrowdSec API के लिए कुंजी जो cscli bouncer add द्वारा दी जाती है।"
       },
+      "CROWDSEC_API_SSL_VERIFY": {
+        "label": "CrowdSec API SSL सत्यापन",
+        "help": "जब CROWDSEC_API एक https URL हो तब CrowdSec API का TLS प्रमाणपत्र सत्यापित करता है (yes या no)। CROWDSEC_APPSEC_SSL_VERIFY का पालन करने के लिए खाली छोड़ें। प्रमाणपत्र किसी ऐसे CA से जारी होना चाहिए जिस पर BunkerWeb भरोसा करता है।"
+      },
+      "CROWDSEC_API_TLS_AUTH": {
+        "label": "CrowdSec API TLS क्लाइंट प्रमाणीकरण",
+        "help": "API कुंजी के बजाय TLS क्लाइंट प्रमाणपत्र (म्यूचुअल TLS) से CrowdSec API में प्रमाणित होता है। https वाला CROWDSEC_API और नीचे का क्लाइंट प्रमाणपत्र व कुंजी आवश्यक हैं। AppSec घटक अब भी API कुंजी का उपयोग करता है।"
+      },
+      "CROWDSEC_API_TLS_CERT_PRIORITY": {
+        "label": "CrowdSec API क्लाइंट प्रमाणपत्र की प्राथमिकता",
+        "help": "CrowdSec API को प्रस्तुत किए जाने वाले क्लाइंट प्रमाणपत्र और कुंजी का स्रोत: फ़ाइल पथ या base64/PEM डेटा (file या data)।"
+      },
+      "CROWDSEC_API_TLS_CERT": {
+        "label": "CrowdSec API क्लाइंट प्रमाणपत्र का पथ",
+        "help": "CrowdSec API को प्रस्तुत किए जाने वाले PEM क्लाइंट प्रमाणपत्र का पथ (प्राथमिकता 'file'; इसे कैश और वितरित करने वाले scheduler द्वारा पढ़ा जा सकना चाहिए)। CROWDSEC_API_TLS_KEY आवश्यक है।"
+      },
+      "CROWDSEC_API_TLS_CERT_DATA": {
+        "label": "CrowdSec API क्लाइंट प्रमाणपत्र डेटा (base64/सादा पाठ)",
+        "help": "base64 या सादे पाठ PEM के रूप में क्लाइंट प्रमाणपत्र (प्राथमिकता 'data')।"
+      },
+      "CROWDSEC_API_TLS_KEY": {
+        "label": "CrowdSec API क्लाइंट कुंजी का पथ",
+        "help": "CROWDSEC_API_TLS_CERT से मेल खाती PEM निजी कुंजी का पथ (प्राथमिकता 'file'; scheduler द्वारा पढ़ा जा सकना चाहिए)। कुंजी एन्क्रिप्टेड नहीं होनी चाहिए।"
+      },
+      "CROWDSEC_API_TLS_KEY_DATA": {
+        "label": "CrowdSec API क्लाइंट कुंजी डेटा (base64/सादा पाठ)",
+        "help": "base64 या सादे पाठ PEM के रूप में क्लाइंट निजी कुंजी (प्राथमिकता 'data')।"
+      },
       "CROWDSEC_MANAGEMENT_LOGIN": {
         "label": "CrowdSec प्रबंधन लॉगिन",
         "help": "अलर्ट जाँच और निर्णय हटाने के लिए समर्पित CrowdSec मशीन लॉगिन। केवल-पठन bouncer एक्सेस के लिए खाली छोड़ दें।"
@@ -42,9 +70,21 @@
         "label": "CrowdSec लाइव अनुरोध टाइमआउट",
         "help": "bouncer द्वारा CrowdSec local API से पूछताछ के लिए किए गए HTTP अनुरोधों के लिए टाइमआउट मिलीसेकंड में। समय प्रत्यय (ms, s, m, h, d, w, M, y) स्वीकार किया जाता है; प्रत्यय के बिना संख्या मिलीसेकंड में मानी जाती है।"
       },
+      "CROWDSEC_STREAM_REQUEST_TIMEOUT": {
+        "label": "CrowdSec स्ट्रीम अनुरोध टाइमआउट",
+        "help": "stream मोड में CrowdSec API से निर्णय लाने वाले अनुरोधों का टाइमआउट। समय प्रत्यय (ms, s, m, h, d, w, M, y) स्वीकार करता है; बिना प्रत्यय की संख्या मिलीसेकंड है।"
+      },
       "CROWDSEC_EXCLUDE_LOCATION": {
         "label": "CrowdSec बहिष्कृत स्थान",
         "help": "bouncing के दौरान बहिष्कृत किए जाने वाले स्थान। यह कॉमा से अलग किए गए स्थानों की सूची है।"
+      },
+      "CROWDSEC_SCENARIOS_CONTAINING": {
+        "label": "जिन CrowdSec परिदृश्यों में शामिल है",
+        "help": "केवल वे निर्णय लागू करता है जिनके परिदृश्य में अल्पविराम से अलग किए गए इन उप-स्ट्रिंग में से कोई एक है (जैसे http-,wordpress)। मिलान CrowdSec API करता है। खाली होने पर सभी निर्णय लागू होते हैं।"
+      },
+      "CROWDSEC_SCENARIOS_NOT_CONTAINING": {
+        "label": "जिन CrowdSec परिदृश्यों में शामिल नहीं है",
+        "help": "उन निर्णयों को अनदेखा करता है जिनके परिदृश्य में अल्पविराम से अलग किए गए इन उप-स्ट्रिंग में से कोई एक है (जैसे ssh-bf)। मिलान CrowdSec API करता है। खाली होने पर किसी को अनदेखा नहीं किया जाता।"
       },
       "CROWDSEC_CAPTCHA_PROVIDER": {
         "label": "CrowdSec कैप्चा चुनौती",
@@ -74,6 +114,10 @@
         "label": "CrowdSec प्रतिबंध नवीनीकरण",
         "help": "CrowdSec के ब्लॉक को छोटे BunkerWeb प्रतिबंधों में बदलता है, जो CrowdSec का निर्णय रहने तक नवीनीकृत होते रहते हैं। मान वह अधिकतम अवधि है जिसके बाद CrowdSec से दोबारा पूछा जाता है। 0 इसे बंद कर देता है। CROWDSEC_EXCLUDE_LOCATION वाली सेवा को कभी CrowdSec प्रतिबंध नहीं मिलता। समय प्रत्यय (ms, s, m, h, d, w, M, y) स्वीकार किया जाता है; प्रत्यय के बिना संख्या सेकंड में मानी जाती है।"
       },
+      "CROWDSEC_USAGE_METRICS": {
+        "label": "CrowdSec उपयोग मेट्रिक्स",
+        "help": "हर 15 मिनट में उपयोग मेट्रिक्स (जाँचे गए और अवरुद्ध अनुरोध, सक्रिय निर्णय, bouncer संस्करण और ऑपरेटिंग सिस्टम) CrowdSec API को भेजता है, ताकि वे cscli metrics में दिखें। इन्हें केवल सेवा का CrowdSec API प्राप्त करता है।"
+      },
       "CROWDSEC_APPSEC_URL": {
         "label": "AppSec URL",
         "help": "Application Security Component का URL।"
@@ -97,6 +141,10 @@
       "CROWDSEC_ALWAYS_SEND_TO_APPSEC": {
         "label": "हमेशा AppSec को भेजें",
         "help": "IP के लिए निर्णय होने पर भी अनुरोध AppSec Component को भेजें।"
+      },
+      "CROWDSEC_APPSEC_DROP_UNREADABLE_BODY": {
+        "label": "AppSec: न पढ़ी जा सकने वाली बॉडी अस्वीकार करें",
+        "help": "ऐसे अनुरोध को अस्वीकार करता है जिसकी बॉडी पढ़ी नहीं जा सकती और जिसे इसलिए AppSec घटक जाँच नहीं सकता (lua-nginx-module 0.10.26 पर content-length के बिना HTTP/2 या HTTP/3, gRPC), उसे बॉडी के बिना भेजने के बजाय।"
       },
       "CROWDSEC_APPSEC_SSL_VERIFY": {
         "label": "AppSec SSL सत्यापन",

@@ -365,6 +365,14 @@ function crowdsec:init_workers()
 					completed = completed + 1
 				end
 			end
+			-- Usage metrics: one timer per worker, the workers elect the one that sends (see SetupMetrics)
+			if bouncer.SetupMetrics then
+				local ok, _, err = bouncer.SetupMetrics()
+				if ok == true and err then
+					-- Not a reason to fail the worker: the decisions do not depend on the metrics
+					self.logger:log(ERR, "error while setting up CrowdSec usage metrics : " .. tostring(err))
+				end
+			end
 		end
 	end
 

@@ -69,6 +69,23 @@ emit({{first=first,second=second,lookups=lookups(),keys=decision_keys()}})
         # Live records belong to the bootstrap namespace: they must never touch a published stream slot.
         assert out["keys"] and all(key.startswith("p|bootstrap_") for key in out["keys"])
 
+    def test_a_live_ip_scope_decision_with_a_cidr_value_denies(self, tmp_path):
+        """The Local API matches a CIDR value under the Ip scope as a range; the bouncer must enforce it."""
+        cidr = '[{"id":7,"scope":"Ip","value":"192.0.2.6/31","type":"ban","duration":"3600s"}]'
+        out = run(
+            tmp_path,
+            f"""
+{HELPERS}
+assert(boot()); body({to_lua(cidr)})
+local a=allowed('192.0.2.7')
+emit({{a=a,info=b.ConnectionInfo()}})
+""",
+            conf={"MODE": "live"},
+        )
+        assert out["a"]["kind"] == "ban" and out["a"]["allowed"] is False
+        assert out["a"]["evidence"]["matched_target"] == "192.0.2.6/31"
+        assert "last_sync_error" not in out["info"]
+
     def test_a_live_decision_is_capped_to_cache_expiration(self, tmp_path):
         out = run(
             tmp_path,

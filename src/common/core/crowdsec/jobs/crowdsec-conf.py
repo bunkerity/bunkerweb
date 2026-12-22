@@ -15,10 +15,12 @@ from common_utils import bytes_hash  # type: ignore
 from logger import getLogger  # type: ignore
 from jobs import Job  # type: ignore
 
-from crowdsec_conf_utils import get_services, render_variables
+from crowdsec_conf_utils import TLS_CERT_NAME, TLS_KEY_NAME, get_services, render_variables, resolve_tls_client
 
 LOGGER = getLogger("CROWDSEC")
 PLUGIN_PATH = Path(sep, "usr", "share", "bunkerweb", "core", "crowdsec")
+# Where the instances read what this job caches (the bouncer loads the files named in crowdsec.conf)
+CACHE_PATH = Path(sep, "var", "cache", "bunkerweb", "crowdsec")
 CONF_NAME = "crowdsec.conf"
 status = 0
 
@@ -36,7 +38,41 @@ try:
         template = Environment(loader=FileSystemLoader(PLUGIN_PATH.joinpath("misc"))).get_template(CONF_NAME)
 
         for service in services:
-            content = template.render(**render_variables(getenv, service)).encode()
+            label = service or "the whole instance"
+            tls_files = None
+            tls_changed = False
+            tls_client, tls_error = resolve_tls_client(getenv, service)
+            if tls_error:
+                # Rendered without paths: the bouncer then refuses to start for this service instead of
+                # quietly going back to the API key.
+                status = 2
+                LOGGER.error(f"TLS client authentication of the CrowdSec API for {label} is unusable : {tls_error}")
+            elif tls_client:
+                pair = {TLS_CERT_NAME: tls_client["cert"], TLS_KEY_NAME: tls_client["key"]}
+                cached = True
+                if any(bytes_hash(blob) != JOB.cache_hash(name, service_id=service) for name, blob in pair.items()):
+                    # One unit: a push between two separate writes would ship a new certificate with the old key (or the reverse)
+                    # and the bouncer's mTLS authentication to the Local API would fail on the instances.
+                    cached, err = JOB.cache_files(pair, service_id=service)
+                    if not cached:
+                        status = 2
+                        LOGGER.error(f"Error while caching {TLS_CERT_NAME} and {TLS_KEY_NAME} for {label} : {err}")
+                    else:
+                        tls_changed = True
+                if cached:
+                    tls_files = (str(CACHE_PATH.joinpath(service, TLS_CERT_NAME)), str(CACHE_PATH.joinpath(service, TLS_KEY_NAME)))
+
+            if not tls_client and not tls_error:
+                # The private key must not outlive the setting that asked for it
+                for name in (TLS_CERT_NAME, TLS_KEY_NAME):
+                    if JOB.job_path.joinpath(service, name).is_file():
+                        deleted, err = JOB.del_cache(name, service_id=service)
+                        if not deleted:
+                            LOGGER.warning(f"Couldn't remove stale {name} for {label} : {err}")
+                        elif status == 0:
+                            status = 1
+
+            content = template.render(**render_variables(getenv, service, tls_files)).encode()
 
             # Exiting 1 is the ONLY thing that ships these files. The worker pushes
             # /var/cache/bunkerweb to every instance and reloads them exactly when a job exits 1
@@ -48,13 +84,16 @@ try:
             # hourly downloaders it gets no second attempt to piggyback on another job's push.
             new_hash = bytes_hash(content)
             if new_hash == JOB.cache_hash(CONF_NAME, service_id=service):
-                LOGGER.info(f"{CONF_NAME} for {service or 'the whole instance'} is unchanged, reload is not needed")
+                LOGGER.info(f"{CONF_NAME} for {label} is unchanged, reload is not needed")
+                if tls_changed and status == 0:
+                    # A rotated certificate is read when the bouncer is built, so it needs the reload as well
+                    status = 1
                 continue
 
             cached, err = JOB.cache_file(CONF_NAME, content, service_id=service, checksum=new_hash)
             if not cached:
                 status = 2
-                LOGGER.error(f"Error while caching {CONF_NAME} file for {service or 'the whole instance'} : {err}")
+                LOGGER.error(f"Error while caching {CONF_NAME} file for {label} : {err}")
             elif status == 0:
                 status = 1
 
@@ -82,14 +121,15 @@ try:
                     stale.add(entry.name)
 
     for service in sorted(stale):
-        if JOB.job_path.joinpath(service, CONF_NAME).is_file():
-            deleted, err = JOB.del_cache(CONF_NAME, service_id=service)
-            if not deleted:
-                LOGGER.warning(f"Couldn't remove stale {CONF_NAME} for {service or 'the whole instance'} : {err}")
-            elif status == 0:
-                # A removal has to reach the instances too: until a push happens they keep the
-                # deleted configuration on disk and the bouncer keeps checking that service.
-                status = 1
+        for name in (CONF_NAME, TLS_CERT_NAME, TLS_KEY_NAME):
+            if JOB.job_path.joinpath(service, name).is_file():
+                deleted, err = JOB.del_cache(name, service_id=service)
+                if not deleted:
+                    LOGGER.warning(f"Couldn't remove stale {name} for {service or 'the whole instance'} : {err}")
+                elif status == 0:
+                    # A removal has to reach the instances too: until a push happens they keep the
+                    # deleted configuration on disk and the bouncer keeps checking that service.
+                    status = 1
 
     if not services:
         LOGGER.info("CrowdSec is not activated, skipping generation...")

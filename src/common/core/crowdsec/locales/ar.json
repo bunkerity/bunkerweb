@@ -22,6 +22,34 @@
         "label": "مفتاح واجهة برمجة تطبيقات CrowdSec",
         "help": "المفتاح الخاص بواجهة برمجة تطبيقات CrowdSec الذي يوفره الأمر cscli bouncer add."
       },
+      "CROWDSEC_API_SSL_VERIFY": {
+        "label": "التحقق من SSL لواجهة CrowdSec البرمجية",
+        "help": "يتحقق من شهادة TLS لواجهة CrowdSec البرمجية عندما يكون CROWDSEC_API عنوان https (yes أو no). اتركه فارغًا لاتباع CROWDSEC_APPSEC_SSL_VERIFY. يجب أن تكون الشهادة صادرة عن جهة إصدار يثق بها BunkerWeb."
+      },
+      "CROWDSEC_API_TLS_AUTH": {
+        "label": "مصادقة عميل TLS لواجهة CrowdSec البرمجية",
+        "help": "يصادق على واجهة CrowdSec البرمجية بشهادة عميل TLS (TLS المتبادل) بدلًا من مفتاح API. يتطلب CROWDSEC_API بعنوان https وشهادة العميل ومفتاحه أدناه. ما زال مكوّن AppSec يستخدم مفتاح API."
+      },
+      "CROWDSEC_API_TLS_CERT_PRIORITY": {
+        "label": "أولوية شهادة العميل لواجهة CrowdSec البرمجية",
+        "help": "مصدر شهادة العميل ومفتاحه المقدَّمين إلى واجهة CrowdSec البرمجية: مسار ملف أو بيانات base64/PEM (file أو data)."
+      },
+      "CROWDSEC_API_TLS_CERT": {
+        "label": "مسار شهادة العميل لواجهة CrowdSec البرمجية",
+        "help": "مسار شهادة العميل بصيغة PEM المقدَّمة إلى واجهة CrowdSec البرمجية (الأولوية 'file'، ويجب أن يستطيع scheduler قراءتها لأنه يخزنها مؤقتًا ويوزعها). يتطلب CROWDSEC_API_TLS_KEY."
+      },
+      "CROWDSEC_API_TLS_CERT_DATA": {
+        "label": "بيانات شهادة العميل لواجهة CrowdSec البرمجية (base64/نص عادي)",
+        "help": "شهادة العميل بصيغة base64 أو PEM نصًا عاديًا (الأولوية 'data')."
+      },
+      "CROWDSEC_API_TLS_KEY": {
+        "label": "مسار مفتاح العميل لواجهة CrowdSec البرمجية",
+        "help": "مسار المفتاح الخاص بصيغة PEM المطابق لـ CROWDSEC_API_TLS_CERT (الأولوية 'file'، ويجب أن يستطيع scheduler قراءته). يجب ألا يكون المفتاح مشفرًا."
+      },
+      "CROWDSEC_API_TLS_KEY_DATA": {
+        "label": "بيانات مفتاح العميل لواجهة CrowdSec البرمجية (base64/نص عادي)",
+        "help": "المفتاح الخاص للعميل بصيغة base64 أو PEM نصًا عاديًا (الأولوية 'data')."
+      },
       "CROWDSEC_MANAGEMENT_LOGIN": {
         "label": "تسجيل دخول إدارة CrowdSec",
         "help": "تسجيل دخول آلة CrowdSec مخصص للتحقيق في التنبيهات وإزالة القرارات. اتركه فارغًا للوصول عبر bouncer للقراءة فقط."
@@ -42,9 +70,21 @@
         "label": "مهلة طلب CrowdSec المباشر",
         "help": "المهلة بالمللي ثانية لطلبات HTTP التي يقوم بها bouncer للاستعلام عن CrowdSec local API. يقبل لاحقة زمنية (ms, s, m, h, d, w, M, y)؛ الرقم بدون لاحقة يُحتسب بالمللي ثانية."
       },
+      "CROWDSEC_STREAM_REQUEST_TIMEOUT": {
+        "label": "مهلة طلبات stream في CrowdSec",
+        "help": "مهلة الطلبات التي تجلب القرارات من واجهة CrowdSec البرمجية في وضع stream. تقبل لاحقة زمنية (ms, s, m, h, d, w, M, y)؛ الرقم بلا لاحقة يعني ميلي ثانية."
+      },
       "CROWDSEC_EXCLUDE_LOCATION": {
         "label": "استثناء مواقع CrowdSec",
         "help": "المواقع (locations) المراد استثناؤها أثناء bouncing. وهي قائمة مواقع مفصولة بفواصل."
+      },
+      "CROWDSEC_SCENARIOS_CONTAINING": {
+        "label": "سيناريوهات CrowdSec التي تحتوي",
+        "help": "ينفّذ فقط القرارات التي يحتوي سيناريوها على إحدى هذه السلاسل الفرعية، مفصولة بفواصل (مثال: http-,wordpress). تتم المطابقة بواسطة واجهة CrowdSec البرمجية. إذا ترك فارغًا تُنفَّذ كل القرارات."
+      },
+      "CROWDSEC_SCENARIOS_NOT_CONTAINING": {
+        "label": "سيناريوهات CrowdSec التي لا تحتوي",
+        "help": "يتجاهل القرارات التي يحتوي سيناريوها على إحدى هذه السلاسل الفرعية، مفصولة بفواصل (مثال: ssh-bf). تتم المطابقة بواسطة واجهة CrowdSec البرمجية. إذا ترك فارغًا لا يُتجاهل أي قرار."
       },
       "CROWDSEC_CAPTCHA_PROVIDER": {
         "label": "تحدي كابتشا CrowdSec",
@@ -74,6 +114,10 @@
         "label": "تحديث حظر CrowdSec",
         "help": "يحوّل حظر CrowdSec إلى حظر قصير في BunkerWeb يُجدَّد ما دام قرار CrowdSec ساريًا. القيمة هي أطول مدة يستمر فيها الحظر قبل سؤال CrowdSec من جديد. القيمة 0 تعطّله. لا تحصل أي خدمة تحدد CROWDSEC_EXCLUDE_LOCATION على حظر CrowdSec. يقبل لاحقة زمنية (ms, s, m, h, d, w, M, y)؛ الرقم بدون لاحقة يُحتسب بالثواني."
       },
+      "CROWDSEC_USAGE_METRICS": {
+        "label": "مقاييس استخدام CrowdSec",
+        "help": "يرسل مقاييس الاستخدام (الطلبات المفحوصة والمحظورة، والقرارات النشطة، وإصدار bouncer ونظام التشغيل) إلى واجهة CrowdSec البرمجية كل 15 دقيقة لتظهر في cscli metrics. لا تستلمها إلا واجهة CrowdSec البرمجية الخاصة بالخدمة."
+      },
       "CROWDSEC_APPSEC_URL": {
         "label": "رابط AppSec",
         "help": "رابط مكوّن الأمان التطبيقي (Application Security Component)."
@@ -97,6 +141,10 @@
       "CROWDSEC_ALWAYS_SEND_TO_APPSEC": {
         "label": "الإرسال دائمًا إلى AppSec",
         "help": "إرسال الطلب إلى مكوّن AppSec حتى لو كان هناك قرار بشأن عنوان IP."
+      },
+      "CROWDSEC_APPSEC_DROP_UNREADABLE_BODY": {
+        "label": "AppSec: رفض الجسم غير القابل للقراءة",
+        "help": "يرفض الطلب الذي يتعذر قراءة جسمه فلا يستطيع مكوّن AppSec فحصه (HTTP/2 أو HTTP/3 بلا content-length على lua-nginx-module 0.10.26، وgRPC)، بدلًا من إرساله بدون الجسم."
       },
       "CROWDSEC_APPSEC_SSL_VERIFY": {
         "label": "التحقق من SSL لـ AppSec",

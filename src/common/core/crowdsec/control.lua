@@ -181,11 +181,20 @@ function control.run(conf, _cache, action, params)
 		local deadline = now() + timeout / 1000
 		client:set_timeout(timeout)
 		local headers = { ["X-Api-Key"] = conf.API_KEY, ["Content-Type"] = "application/json" }
+		if conf.USE_TLS_AUTH then
+			-- The client certificate authenticates the bouncer, as it does for the bouncer's own requests.
+			headers["X-Api-Key"] = nil
+		end
 		if management then
 			headers = { Authorization = "Bearer " .. token, ["Content-Type"] = "application/json" }
 		end
 		-- CrowdSec's machine login rejects user agents with more than one slash.
 		headers["User-Agent"] = "crowdsec-bunkerweb-manager/1.0"
+		if conf.USE_TLS_AUTH and not conf.TLS_CLIENT_CERT_PARSED then
+			-- Unusable client certificate: refuse here rather than go on without it or with the API key
+			client:close()
+			return nil, "CrowdSec Local API client certificate is unusable"
+		end
 		local parsed = client:parse_uri(endpoint .. "/v1/" .. path, false)
 		if not parsed then
 			client:close()
@@ -202,9 +211,19 @@ function control.run(conf, _cache, action, params)
 			method = method,
 			headers = headers,
 			body = body and json.encode(body),
-			ssl_verify = true,
+			ssl_verify = conf.API_SSL_VERIFY ~= false,
 		}
-		local connected = client:connect(options)
+		local connected
+		if conf.USE_TLS_AUTH then
+			connected = require("crowdsec.tls_client").connect(
+				client,
+				options,
+				conf.TLS_CLIENT_CERT_PARSED,
+				conf.TLS_CLIENT_KEY_PARSED
+			)
+		else
+			connected = client:connect(options)
+		end
 		if not connected then
 			client:close()
 			return nil, "CrowdSec Local API is unreachable"

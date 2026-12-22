@@ -9,6 +9,10 @@
         "label": "Всегда отправлять в AppSec",
         "help": "Отправлять запрос в компонент AppSec, даже если для данного IP уже есть решение."
       },
+      "CROWDSEC_APPSEC_DROP_UNREADABLE_BODY": {
+        "label": "AppSec: отклонять нечитаемое тело",
+        "help": "Отклоняет запрос, тело которого невозможно прочитать и который поэтому не может проверить компонент AppSec (HTTP/2 или HTTP/3 без content-length в lua-nginx-module 0.10.26, gRPC), вместо отправки без тела."
+      },
       "CROWDSEC_API": {
         "label": "API CrowdSec",
         "help": "Адрес API CrowdSec."
@@ -16,6 +20,34 @@
       "CROWDSEC_API_KEY": {
         "label": "Ключ API CrowdSec",
         "help": "Ключ для API CrowdSec, полученный командой cscli bouncer add."
+      },
+      "CROWDSEC_API_SSL_VERIFY": {
+        "label": "Проверка SSL API CrowdSec",
+        "help": "Проверяет TLS-сертификат API CrowdSec, если CROWDSEC_API — это URL https (yes или no). Оставьте пустым, чтобы следовать CROWDSEC_APPSEC_SSL_VERIFY. Сертификат должен быть выдан центром сертификации, которому доверяет BunkerWeb."
+      },
+      "CROWDSEC_API_TLS_AUTH": {
+        "label": "Аутентификация клиента TLS в API CrowdSec",
+        "help": "Аутентифицируется в API CrowdSec клиентским сертификатом TLS (взаимный TLS) вместо ключа API. Требуется CROWDSEC_API с https, а также клиентские сертификат и ключ ниже. Компонент AppSec по-прежнему использует ключ API."
+      },
+      "CROWDSEC_API_TLS_CERT_PRIORITY": {
+        "label": "Приоритет клиентского сертификата API CrowdSec",
+        "help": "Источник клиентского сертификата и ключа, предъявляемых API CrowdSec: путь к файлу или данные base64/PEM (file или data)."
+      },
+      "CROWDSEC_API_TLS_CERT": {
+        "label": "Путь к клиентскому сертификату API CrowdSec",
+        "help": "Путь к клиентскому сертификату PEM, предъявляемому API CrowdSec (приоритет 'file'; должен читаться планировщиком scheduler, который кэширует и распространяет его). Требуется CROWDSEC_API_TLS_KEY."
+      },
+      "CROWDSEC_API_TLS_CERT_DATA": {
+        "label": "Данные клиентского сертификата API CrowdSec (base64/текст)",
+        "help": "Клиентский сертификат в base64 или в виде обычного текста PEM (приоритет 'data')."
+      },
+      "CROWDSEC_API_TLS_KEY": {
+        "label": "Путь к клиентскому ключу API CrowdSec",
+        "help": "Путь к закрытому ключу PEM, соответствующему CROWDSEC_API_TLS_CERT (приоритет 'file'; должен читаться планировщиком scheduler). Ключ не должен быть зашифрован."
+      },
+      "CROWDSEC_API_TLS_KEY_DATA": {
+        "label": "Данные клиентского ключа API CrowdSec (base64/текст)",
+        "help": "Клиентский закрытый ключ в base64 или в виде обычного текста PEM (приоритет 'data')."
       },
       "CROWDSEC_APPSEC_CONNECT_TIMEOUT": {
         "label": "Тайм-аут подключения AppSec",
@@ -69,6 +101,14 @@
         "label": "Исключённые локации CrowdSec",
         "help": "Локации, исключаемые при bouncing. Это список локаций, разделённых запятыми."
       },
+      "CROWDSEC_SCENARIOS_CONTAINING": {
+        "label": "Сценарии CrowdSec, содержащие",
+        "help": "Применяет только решения, сценарий которых содержит одну из этих подстрок, разделённых запятыми (например, http-,wordpress). Сопоставление выполняет API CrowdSec. Пусто: применяются все решения."
+      },
+      "CROWDSEC_SCENARIOS_NOT_CONTAINING": {
+        "label": "Сценарии CrowdSec, не содержащие",
+        "help": "Игнорирует решения, сценарий которых содержит одну из этих подстрок, разделённых запятыми (например, ssh-bf). Сопоставление выполняет API CrowdSec. Пусто: не игнорируется ни одно."
+      },
       "CROWDSEC_MANAGEMENT_LOGIN": {
         "label": "Логин управления CrowdSec",
         "help": "Выделенный логин управляющей машины CrowdSec для расследования оповещений и удаления решений. Оставьте пустым для доступа bouncer только на чтение."
@@ -85,6 +125,10 @@
         "label": "Тайм-аут live-запроса CrowdSec",
         "help": "Тайм-аут (в миллисекундах) для HTTP-запросов, выполняемых bouncer к локальному API CrowdSec. Принимает суффикс времени (ms, s, m, h, d, w, M, y); число без суффикса считается в миллисекундах."
       },
+      "CROWDSEC_STREAM_REQUEST_TIMEOUT": {
+        "label": "Тайм-аут запросов stream CrowdSec",
+        "help": "Тайм-аут запросов, получающих решения от API CrowdSec в режиме stream. Допускает суффикс времени (ms, s, m, h, d, w, M, y); число без суффикса — миллисекунды."
+      },
       "CROWDSEC_UPDATE_FREQUENCY": {
         "label": "Тайм-аут запроса CrowdSec",
         "help": "Частота обновления (в секундах) для получения новых/старых IP-адресов из локального API CrowdSec. Принимает суффикс времени (ms, s, m, h, d, w, M, y); число без суффикса считается в секундах."
@@ -92,6 +136,10 @@
       "CROWDSEC_BAN_REFRESH": {
         "label": "Обновление банов CrowdSec",
         "help": "Превращает блокировки CrowdSec в короткие баны BunkerWeb, которые продлеваются, пока действует решение CrowdSec. Значение — максимальная длительность бана до нового запроса к CrowdSec. 0 отключает функцию. Служба с CROWDSEC_EXCLUDE_LOCATION никогда не получает баны CrowdSec. Принимает суффикс времени (ms, s, m, h, d, w, M, y); число без суффикса считается в секундах."
+      },
+      "CROWDSEC_USAGE_METRICS": {
+        "label": "Метрики использования CrowdSec",
+        "help": "Каждые 15 минут отправляет в API CrowdSec метрики использования (проверенные и заблокированные запросы, активные решения, версия bouncer и операционная система), чтобы они отображались в cscli metrics. Их получает только API CrowdSec этой службы."
       },
       "USE_CROWDSEC": {
         "label": "Использовать CrowdSec",

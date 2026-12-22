@@ -22,6 +22,34 @@
         "label": "CrowdSec API 키",
         "help": "cscli bouncer add로 발급된 CrowdSec API 키입니다."
       },
+      "CROWDSEC_API_SSL_VERIFY": {
+        "label": "CrowdSec API SSL 검증",
+        "help": "CROWDSEC_API가 https URL일 때 CrowdSec API의 TLS 인증서를 검증합니다(yes 또는 no). 비워 두면 CROWDSEC_APPSEC_SSL_VERIFY를 따릅니다. 인증서는 BunkerWeb이 신뢰하는 CA에서 발급되어야 합니다."
+      },
+      "CROWDSEC_API_TLS_AUTH": {
+        "label": "CrowdSec API TLS 클라이언트 인증",
+        "help": "API 키 대신 TLS 클라이언트 인증서(상호 TLS)로 CrowdSec API에 인증합니다. https CROWDSEC_API와 아래의 클라이언트 인증서 및 키가 필요합니다. AppSec 구성 요소는 계속 API 키를 사용합니다."
+      },
+      "CROWDSEC_API_TLS_CERT_PRIORITY": {
+        "label": "CrowdSec API 클라이언트 인증서 우선순위",
+        "help": "CrowdSec API에 제시하는 클라이언트 인증서와 키의 출처: 파일 경로 또는 base64/PEM 데이터(file 또는 data)."
+      },
+      "CROWDSEC_API_TLS_CERT": {
+        "label": "CrowdSec API 클라이언트 인증서 경로",
+        "help": "CrowdSec API에 제시하는 PEM 클라이언트 인증서의 경로입니다(우선순위 'file', 이를 캐시하고 배포하는 scheduler가 읽을 수 있어야 함). CROWDSEC_API_TLS_KEY가 필요합니다."
+      },
+      "CROWDSEC_API_TLS_CERT_DATA": {
+        "label": "CrowdSec API 클라이언트 인증서 데이터(base64/일반 텍스트)",
+        "help": "base64 또는 일반 텍스트 PEM 형식의 클라이언트 인증서입니다(우선순위 'data')."
+      },
+      "CROWDSEC_API_TLS_KEY": {
+        "label": "CrowdSec API 클라이언트 키 경로",
+        "help": "CROWDSEC_API_TLS_CERT와 짝이 되는 PEM 개인 키의 경로입니다(우선순위 'file', scheduler가 읽을 수 있어야 함). 키는 암호화되어 있지 않아야 합니다."
+      },
+      "CROWDSEC_API_TLS_KEY_DATA": {
+        "label": "CrowdSec API 클라이언트 키 데이터(base64/일반 텍스트)",
+        "help": "base64 또는 일반 텍스트 PEM 형식의 클라이언트 개인 키입니다(우선순위 'data')."
+      },
       "CROWDSEC_MANAGEMENT_LOGIN": {
         "label": "CrowdSec 관리 로그인",
         "help": "경보 조사 및 결정 제거를 위한 전용 CrowdSec 머신 로그인입니다. 읽기 전용 bouncer 접근으로 두려면 비워 두십시오."
@@ -42,9 +70,21 @@
         "label": "CrowdSec live 요청 제한 시간",
         "help": "bouncer가 CrowdSec 로컬 API를 조회할 때 사용하는 HTTP 요청의 제한 시간(밀리초)입니다. 시간 접미사 (ms, s, m, h, d, w, M, y)를 사용할 수 있으며, 접미사가 없는 숫자는 밀리초 단위입니다."
       },
+      "CROWDSEC_STREAM_REQUEST_TIMEOUT": {
+        "label": "CrowdSec 스트림 요청 타임아웃",
+        "help": "stream 모드에서 CrowdSec API로부터 결정을 가져오는 요청의 타임아웃입니다. 시간 접미사(ms, s, m, h, d, w, M, y)를 사용할 수 있으며, 접미사 없는 숫자는 밀리초입니다."
+      },
       "CROWDSEC_EXCLUDE_LOCATION": {
         "label": "CrowdSec 제외 위치",
         "help": "차단(bouncing) 시 제외할 위치입니다. 쉼표로 구분된 위치 목록입니다."
+      },
+      "CROWDSEC_SCENARIOS_CONTAINING": {
+        "label": "포함하는 CrowdSec 시나리오",
+        "help": "시나리오가 쉼표로 구분된 이 부분 문자열 중 하나를 포함하는 결정만 적용합니다(예: http-,wordpress). 일치 여부는 CrowdSec API가 판단합니다. 비어 있으면 모든 결정을 적용합니다."
+      },
+      "CROWDSEC_SCENARIOS_NOT_CONTAINING": {
+        "label": "포함하지 않는 CrowdSec 시나리오",
+        "help": "시나리오가 쉼표로 구분된 이 부분 문자열 중 하나를 포함하는 결정을 무시합니다(예: ssh-bf). 일치 여부는 CrowdSec API가 판단합니다. 비어 있으면 무시하는 결정이 없습니다."
       },
       "CROWDSEC_CAPTCHA_PROVIDER": {
         "label": "CrowdSec 캡차 챌린지",
@@ -74,6 +114,10 @@
         "label": "CrowdSec 차단 갱신",
         "help": "CrowdSec 차단을 CrowdSec 결정이 유지되는 동안 갱신되는 짧은 BunkerWeb 차단으로 바꿉니다. 값은 CrowdSec에 다시 묻기 전까지 차단이 유지되는 최대 시간입니다. 0이면 비활성화됩니다. CROWDSEC_EXCLUDE_LOCATION이 설정된 서비스는 CrowdSec 차단을 받지 않습니다. 시간 접미사 (ms, s, m, h, d, w, M, y)를 사용할 수 있으며, 접미사가 없는 숫자는 초 단위입니다."
       },
+      "CROWDSEC_USAGE_METRICS": {
+        "label": "CrowdSec 사용량 메트릭",
+        "help": "사용량 메트릭(검사 및 차단된 요청, 활성 결정, bouncer 버전과 운영 체제)을 15분마다 CrowdSec API로 보내 cscli metrics에 표시되게 합니다. 해당 서비스의 CrowdSec API만 이를 받습니다."
+      },
       "CROWDSEC_APPSEC_URL": {
         "label": "AppSec URL",
         "help": "애플리케이션 보안 구성 요소(Application Security Component)의 URL입니다."
@@ -97,6 +141,10 @@
       "CROWDSEC_ALWAYS_SEND_TO_APPSEC": {
         "label": "항상 AppSec으로 전송",
         "help": "해당 IP에 대한 결정이 이미 있어도 요청을 항상 AppSec 구성 요소로 전송합니다."
+      },
+      "CROWDSEC_APPSEC_DROP_UNREADABLE_BODY": {
+        "label": "AppSec: 읽을 수 없는 본문 거부",
+        "help": "본문을 읽을 수 없어 AppSec 구성 요소가 검사할 수 없는 요청(lua-nginx-module 0.10.26에서 content-length가 없는 HTTP/2 또는 HTTP/3, gRPC)을 본문 없이 보내는 대신 거부합니다."
       },
       "CROWDSEC_APPSEC_SSL_VERIFY": {
         "label": "AppSec SSL 검증",

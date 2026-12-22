@@ -17,6 +17,7 @@ local challenge = require "crowdsec.lib.challenge"
 local flag = require "crowdsec.lib.flag"
 local utils = require "crowdsec.lib.utils"
 local ban = require "crowdsec.lib.ban"
+local metrics = require "crowdsec.lib.metrics"
 local url = require "crowdsec.lib.url"
 -- BunkerWeb local modification: pull MAX_HEADERS from BW config so
 -- ngx.req.get_headers() does not silently truncate at 100 when operators raise it.
@@ -35,6 +36,9 @@ runtime.remediations["2"] = "captcha"
 
 runtime.timer_started = false
 
+-- Usage metrics are sent to the Local API every 15 minutes (upstream METRICS_PERIOD).
+local METRICS_PERIOD = 900
+
 local csmod = {}
 
 local PASSTHROUGH = "passthrough"
@@ -46,6 +50,7 @@ local APPSEC_HOST_HEADER = "x-crowdsec-appsec-host"
 local APPSEC_VERB_HEADER = "x-crowdsec-appsec-verb"
 local APPSEC_URI_HEADER = "x-crowdsec-appsec-uri"
 local APPSEC_USER_AGENT_HEADER = "x-crowdsec-appsec-user-agent"
+local APPSEC_TRANSFER_ENCODING_HEADER = "x-crowdsec-appsec-transfer-encoding"
 local REMEDIATION_API_KEY_HEADER = 'x-api-key'
 
 -- BunkerWeb local modification: BunkerWeb loads one private copy of this module per
@@ -96,6 +101,43 @@ local function needs_startup()
     or not last or ngx.time() - last > math.max(300, 30 * runtime.conf["UPDATE_FREQUENCY"])
 end
 
+-- The request function of the Local API, defined below init: the usage metrics are given it when init builds them.
+local request_local_api
+
+-- Parse the PEM client certificate and private key used for mTLS to the Local API (upstream lua-cs-bouncer #126).
+-- resty.http wants the cdata objects ngx.ssl builds, not the file paths.
+local function load_client_certificate(cert_path, key_path)
+  if cert_path == nil or cert_path == "" then
+    return nil, nil, "TLS_CLIENT_CERT path is required when USE_TLS_AUTH is enabled"
+  end
+  if key_path == nil or key_path == "" then
+    return nil, nil, "TLS_CLIENT_KEY path is required when USE_TLS_AUTH is enabled"
+  end
+  local ssl = require "ngx.ssl"
+  local function read(path, what)
+    local handle, open_err = io.open(path, "r")
+    if not handle then
+      return nil, "Failed to open client " .. what .. " " .. path .. ": " .. tostring(open_err)
+    end
+    local data = handle:read("*a")
+    handle:close()
+    return data
+  end
+  local cert_pem, cert_err = read(cert_path, "certificate")
+  if not cert_pem then return nil, nil, cert_err end
+  local cert, parse_err = ssl.parse_pem_cert(cert_pem)
+  if not cert then
+    return nil, nil, "Failed to parse client certificate " .. cert_path .. ": " .. tostring(parse_err)
+  end
+  local key_pem, key_err = read(key_path, "private key")
+  if not key_pem then return nil, nil, key_err end
+  local key, key_parse_err = ssl.parse_pem_priv_key(key_pem)
+  if not key then
+    return nil, nil, "Failed to parse client private key " .. key_path .. ": " .. tostring(key_parse_err)
+  end
+  return cert, key, nil, cert_pem
+end
+
 -- init function
 -- BW local mod: shared prefix/policy and durable service bindings.
 function csmod.init(configFile, userAgent, cachePrefix, cacheFingerprint, configAliases)
@@ -103,6 +145,8 @@ function csmod.init(configFile, userAgent, cachePrefix, cacheFingerprint, config
   if conf == nil then
     return nil, err
   end
+  -- upstream lua-cs-bouncer #107: a trailing slash would put a double slash in front of every Local API path
+  conf["API_URL"] = (conf["API_URL"]:gsub("/+$", ""))
   runtime.conf = conf
   runtime.userAgent = userAgent
   runtime.cache = ngx.shared.crowdsec_cache
@@ -157,11 +201,49 @@ function csmod.init(configFile, userAgent, cachePrefix, cacheFingerprint, config
     table.insert(runtime.conf["EXCLUDE_LOCATION"], runtime.conf["REDIRECT_LOCATION"])
   end
 
+  -- API_SSL_VERIFY keeps following SSL_VERIFY, as it did before the switch existed.
+  local api_ssl_verify = runtime.conf["API_SSL_VERIFY"]
   if runtime.conf["SSL_VERIFY"] == "false" then
     runtime.conf["SSL_VERIFY"] = false
   else
     runtime.conf["SSL_VERIFY"] = true
   end
+  if api_ssl_verify == nil then
+    runtime.conf["API_SSL_VERIFY"] = runtime.conf["SSL_VERIFY"]
+  else
+    runtime.conf["API_SSL_VERIFY"] = api_ssl_verify ~= "false"
+  end
+
+  -- Upstream lua-cs-bouncer #126: authenticate to the Local API with a TLS client certificate.
+  -- Unusable material only disables the Local API side of this configuration, as an invalid AppSec endpoint only
+  -- disables AppSec: the Local API requests then fail like those to an unreachable Local API (and never fall back
+  -- to the API key), while AppSec keeps checking. An AppSec-only configuration has no Local API to load it for.
+  runtime.conf["USE_TLS_AUTH"] = runtime.conf["USE_TLS_AUTH"] == "true"
+  runtime.conf["TLS_AUTH_ERROR"] = nil
+  local credential = "key:" .. tostring(runtime.conf["API_KEY"])
+  if runtime.conf["USE_TLS_AUTH"] and runtime.conf["API_URL"] ~= "" then
+    local cert, key, tls_err, cert_pem = load_client_certificate(runtime.conf["TLS_CLIENT_CERT"], runtime.conf["TLS_CLIENT_KEY"])
+    if cert then
+      credential = "tls:" .. cert_pem
+      runtime.conf["TLS_CLIENT_CERT_PARSED"] = cert
+      runtime.conf["TLS_CLIENT_KEY_PARSED"] = key
+    else
+      runtime.conf["TLS_AUTH_ERROR"] = tls_err
+      ngx.log(ngx.ERR, "TLS client authentication to the Local API is unusable in ", configFile, " (", tostring(tls_err),
+        "): Local API requests of this configuration will fail, the API key is not used instead")
+    end
+  end
+
+  -- Upstream lua-cs-bouncer #80: usage metrics. They go to the Local API only, through the same authentication as
+  -- the decision queries. Services that authenticate the same way to the same Local API share one counter bucket, so
+  -- their counts add up across workers and one send per period reports them all.
+  runtime.conf["USAGE_METRICS"] = runtime.conf["USAGE_METRICS"] ~= "false"
+  runtime.metrics = nil
+  if runtime.conf["USAGE_METRICS"] and runtime.conf["API_URL"] ~= "" and not runtime.conf["TLS_AUTH_ERROR"] then
+    runtime.metrics = metrics.new(runtime.cache, userAgent, function(...) return request_local_api(...) end, cache_partition.hash(credential))
+  end
+
+  runtime.conf["APPSEC_DROP_UNREADABLE_BODY"] = runtime.conf["APPSEC_DROP_UNREADABLE_BODY"] == "true"
 
   if runtime.conf["ALWAYS_SEND_TO_APPSEC"] == "false" then
     runtime.conf["ALWAYS_SEND_TO_APPSEC"] = false
@@ -213,24 +295,59 @@ function csmod.validateCaptcha(captcha_res, remote_ip)
 end
 
 
-local function get_remediation_http_request(link, live)
+-- `opts` ({method, body, headers}) is for the usage metrics POST.
+local function get_remediation_http_request(link, live, opts)
+  opts = opts or {}
   local httpc = http.new()
   if runtime.conf['MODE'] == 'stream' and not live then
     httpc:set_timeout(runtime.conf['STREAM_REQUEST_TIMEOUT'])
   else
     httpc:set_timeout(runtime.conf['REQUEST_TIMEOUT'])
   end
-  local res, err = httpc:request_uri(link, {
-    method = "GET",
-    headers = {
+  local res, err
+  if runtime.conf["TLS_AUTH_ERROR"] then
+    -- Never the API key when the operator asked for the certificate
+    res, err = nil, "TLS client certificate is unusable: " .. tostring(runtime.conf["TLS_AUTH_ERROR"])
+  elseif runtime.conf["USE_TLS_AUTH"] then
+    -- The certificate authenticates the bouncer, as upstream lua-cs-bouncer #126 does: no API key header.
+    local headers = {
+      ['Connection'] = 'close',
+      ['User-Agent'] = runtime.userAgent
+    }
+    for name, value in pairs(opts.headers or {}) do headers[name] = value end
+    res, err = require("crowdsec.tls_client").request(httpc, link, {
+      method = opts.method or "GET",
+      body = opts.body,
+      headers = headers,
+    }, runtime.conf["API_SSL_VERIFY"], runtime.conf["TLS_CLIENT_CERT_PARSED"], runtime.conf["TLS_CLIENT_KEY_PARSED"])
+  else
+    local headers = {
       ['Connection'] = 'close',
       [REMEDIATION_API_KEY_HEADER] = runtime.conf["API_KEY"],
       ['User-Agent'] = runtime.userAgent
-    },
-    ssl_verify = runtime.conf["SSL_VERIFY"]
-  })
+    }
+    for name, value in pairs(opts.headers or {}) do headers[name] = value end
+    res, err = httpc:request_uri(link, {
+      method = opts.method or "GET",
+      body = opts.body,
+      headers = headers,
+      ssl_verify = runtime.conf["API_SSL_VERIFY"]
+    })
+  end
   httpc:close()
+  if not res then
+    -- The request error never reaches the sync status, which names no cause: keep it for TLS diagnosis.
+    ngx.log(ngx.DEBUG, "[Crowdsec] Local API request failed: " .. tostring(err))
+  end
   return res, err
+end
+
+request_local_api = get_remediation_http_request
+
+-- Local API query-string filters on the scenario of a decision (upstream lua-cs-bouncer #143).
+-- The Local API does the matching; both stay empty, so no filter, unless configured.
+local function scenario_filters()
+  return utils.scenario_filters(runtime.conf["SCENARIOS_CONTAINING"], runtime.conf["SCENARIOS_NOT_CONTAINING"])
 end
 
 -- A direct authenticated read: no decision cache, stream timer, remediation or
@@ -312,6 +429,13 @@ local function item_to_string(item, scope)
   return ip_version.."_"..ip_netmask.."_"..ip_network_address
 end
 
+-- BunkerWeb local modification: the Local API stores a CIDR value under the Ip scope and matches it as a range.
+local function decision_target(decision)
+  local scope = decision.scope
+  if scope:lower() == "ip" and decision.value:find("/", 1, true) then scope = "range" end
+  return item_to_string(decision.value, scope)
+end
+
 local function sync_status(err)
   -- Logging may evict optional metadata, never enforcement records.
   local status = runtime.metadata or runtime.cache
@@ -362,7 +486,7 @@ local function decode_decisions(body, stream)
           or not decision_cache.identity(decision) then return nil end
         local scope = decision.scope:lower()
         if scope == "ip" or scope == "range" then
-          if not item_to_string(decision.value, scope) then return nil end
+          if not decision_target(decision) then return nil end
           if (not stream or i == 1) and not decision_cache.duration(decision.duration) then return nil end
         end
       end
@@ -380,7 +504,7 @@ local function apply_decision(decision, deleted, key, max_ttl, generation, store
   if max_ttl then ttl = math.min(ttl, max_ttl) end
   local remediation = decision.type
   if remediation ~= "ban" and remediation ~= "captcha" then remediation = runtime.fallback end
-  local target = key or item_to_string(decision.value, scope)
+  local target = key or decision_target(decision)
   if checkpoint then
     local entries = checkpoint[target] or {}
     checkpoint[target] = entries
@@ -411,7 +535,7 @@ local function stream_query(premature)
       runtime.cache:delete("last_successful_full_sync")
     end
     runtime.cache:safe_set("last_refresh", ngx.time())
-    local res, err = get_remediation_http_request(runtime.conf["API_URL"] .. "/v1/decisions/stream?startup=" .. tostring(startup))
+    local res, err = get_remediation_http_request(runtime.conf["API_URL"] .. "/v1/decisions/stream?startup=" .. tostring(startup) .. scenario_filters())
     if err or not res then
       sync_status("Local API request failed")
     elseif res.status ~= 200 then
@@ -433,6 +557,7 @@ local function stream_query(premature)
           generation = runtime.cache:incr("v2_generation_counter", 1, 0)
           if generation then
             generation = runtime.fingerprint .. "|" .. generation .. ":" .. slot
+            if applied then runtime.decisions.clear_slot(slot) end
           else
             applied = false
           end
@@ -559,6 +684,10 @@ local function refresh_epoch(ip_key)
   return runtime.cache:get("refresh_epoch|" .. ip_key) or 0
 end
 
+-- The decision lookup; `recheck` is set when a live query asks again after a snapshot was published: such a call is
+-- part of the request that is already being counted.
+local lookup
+
 local function live_query(ip, bootstrap)
   -- A refresh_ip (and so an unban) that lands while the request below is in flight moves this epoch,
   -- and the answer that returns afterwards must not reach the decision cache or the checkpoint.
@@ -573,9 +702,9 @@ local function live_query(ip, bootstrap)
     sync_status(message)
     return true, nil, message, nil, true
   end
-  local res, err = get_remediation_http_request(runtime.conf["API_URL"] .. "/v1/decisions?ip=" .. ip, true)
+  local res, err = get_remediation_http_request(runtime.conf["API_URL"] .. "/v1/decisions?ip=" .. ip .. scenario_filters(), true)
   -- The full snapshot wins even when it was published during this live request.
-  if bootstrap and snapshot_ready() then return csmod.allowIp(ip) end
+  if bootstrap and snapshot_ready() then return lookup(ip, true) end
   if err or not res then
     return failed("Local API request failed")
   end
@@ -604,7 +733,7 @@ local function live_query(ip, bootstrap)
       end
       saved = runtime.enforcement.save(checkpoint)
     end)
-    if bootstrap and snapshot_ready() then return csmod.allowIp(ip) end
+    if bootstrap and snapshot_ready() then return lookup(ip, true) end
     if refresh_epoch(key) ~= epoch then return true, nil, "invalidated" end
     cacheable = locked == true
     if not locked or not saved then
@@ -648,13 +777,91 @@ local function live_query(ip, bootstrap)
   return remediation == nil, remediation, nil, evidence
 end
 
-local function get_body()
+local METHODS_WITH_BODY = {POST = true, PUT = true, PATCH = true, DELETE = true}
 
-  -- the LUA module requires a content-length header to read a body for HTTP 2/3 requests, although it's not mandatory.
-  -- This means that we will likely miss body, but AFAIK, there's no workaround for this.
-  -- do not even try to read the body if there's no content-length as the LUA API will throw an error
-  if ngx.req.http_version() >= 2 and ngx.var.http_content_length == nil then
-    ngx.log(ngx.DEBUG, "No content-length header in request")
+-- Chunk size when a file-backed request body is streamed to the AppSec (upstream lua-cs-bouncer #154).
+local BODY_CHUNK_SIZE = 65536
+
+-- Whether ngx.req.read_body() can be called on this request (upstream lua-cs-bouncer #163).
+-- The body of an HTTP/2 or HTTP/3 request without a content-length can not be read when
+--  * lua-nginx-module is 0.10.26, which throws for such requests (reverted in 0.10.27), or
+--  * it is gRPC, whose stream may stay open: read_body() would block until client_body_timeout.
+local function can_read_body()
+  if ngx.req.http_version() < 2 or ngx.var.http_content_length ~= nil then
+    return true
+  end
+  if ((ngx.config or {}).ngx_lua_version) == 10026 then
+    return false
+  end
+  local content_type = ngx.var.http_content_type
+  if content_type ~= nil and content_type:sub(1, 16):lower() == "application/grpc" then
+    return false
+  end
+  return true
+end
+
+-- The request body, to forward it to the AppSec (upstream lua-cs-bouncer #154).
+-- A body nginx kept in memory is returned as is. A body it buffered to a temporary file is returned as an
+-- iterator that lua-resty-http pumps chunk by chunk: it can be as large as client_max_body_size, and
+-- loading it whole would put it on the Lua heap.
+-- Returns the body (string, iterator or nil), the number of bytes the AppSec should expect, whether the
+-- request should have a body that could not be read, and a cleanup to call once the request is done.
+local function get_appsec_body()
+  if not can_read_body() then
+    ngx.log(ngx.DEBUG, "Cannot read the body of a HTTP/2+ request without content-length")
+    return nil, 0, METHODS_WITH_BODY[ngx.var.request_method] == true, nil
+  end
+  ngx.req.read_body()
+
+  local body = ngx.req.get_body_data()
+  if body ~= nil then
+    return body, #body, false, nil
+  end
+
+  -- the body did not fit in client_body_buffer_size and nginx buffered it to a temporary file
+  local bodyfile = ngx.req.get_body_file()
+  if bodyfile == nil then
+    return nil, 0, false, nil
+  end
+  -- From here on a body exists: any failure to read it is an unreadable body, so that
+  -- APPSEC_DROP_UNREADABLE_BODY applies instead of the request passing unchecked.
+  local fh, err = io.open(bodyfile, "rb")
+  if fh == nil then
+    ngx.log(ngx.ERR, "failed to open request body file " .. bodyfile .. ": " .. tostring(err))
+    return nil, 0, true, nil
+  end
+  -- the file holds the decoded body: its size is what the AppSec must expect, whatever the client announced
+  local size = fh:seek("end")
+  if size == nil then
+    fh:close()
+    ngx.log(ngx.ERR, "failed to get the size of request body file " .. bodyfile)
+    return nil, 0, true, nil
+  end
+  if fh:seek("set") == nil then
+    fh:close()
+    ngx.log(ngx.ERR, "failed to rewind request body file " .. bodyfile)
+    return nil, 0, true, nil
+  end
+  local closed = false
+  local function close_body()
+    if not closed then
+      closed = true
+      fh:close()
+    end
+  end
+  local function iterator()
+    if closed then return nil end
+    local chunk = fh:read(BODY_CHUNK_SIZE)
+    if chunk == nil then close_body() end
+    return chunk
+  end
+  return iterator, size, false, close_body
+end
+
+-- The whole body, to read the solution of a pending captcha. Never an iterator: the post arguments are parsed from it.
+local function get_body()
+  if not can_read_body() then
+    ngx.log(ngx.DEBUG, "Cannot read the body of a HTTP/2+ request without content-length")
     return nil
   end
   ngx.req.read_body()
@@ -697,7 +904,7 @@ function csmod.SetupStream()
   end
 end
 
-function csmod.allowIp(ip)
+lookup = function(ip, recheck)
   ip = ipaddr.key(ip)
   if runtime.conf == nil then
     return true, nil, "Configuration is bad, cannot run properly"
@@ -712,6 +919,9 @@ function csmod.allowIp(ip)
   local key = item_to_string(ip, "ip")
   if key == nil then
     return true, nil, "Check failed '" .. ip .. "' has no valid IP address"
+  end
+  if runtime.metrics and not recheck then
+    runtime.metrics:increment("processed", 1, {ip_type = key:match("^(ipv[46])_") or "unknown"})
   end
   local selected, evidence
   local live = runtime.conf["MODE"] == "live"
@@ -766,6 +976,71 @@ function csmod.allowIp(ip)
   return true, nil, nil
 end
 
+-- The origin of the decision that makes `remediation` apply, for the usage metrics (upstream t[2] of the decision)
+local function decision_origin(evidence, remediation)
+  for _, decision in ipairs(evidence and evidence.decisions or {}) do
+    if decision.remediation == remediation and type(decision.origin) == "string" then
+      if decision.origin == "lists" and type(decision.scenario) == "string" then
+        return "lists:" .. decision.scenario
+      end
+      return decision.origin
+    end
+  end
+  return "unknown"
+end
+
+function csmod.allowIp(ip)
+  local ok, remediation, err, evidence, reported = lookup(ip)
+  -- upstream counts a request as dropped once a decision applies to it
+  if runtime.metrics and ok == false and remediation ~= nil then
+    local key = item_to_string(ipaddr.key(ip), "ip")
+    runtime.metrics:increment("dropped", 1, {
+      ip_type = key and key:match("^(ipv[46])_") or "unknown", origin = decision_origin(evidence, remediation),
+    })
+  end
+  return ok, remediation, err, evidence, reported
+end
+
+--- Set up the timer that sends the usage metrics to the Local API (upstream csmod.SetupMetrics).
+--- Every worker starts one chain that fires every METRICS_PERIOD; the workers share the counters and elect the one
+--- that sends, so a period is reported once per Local API credential, whatever the number of workers or services.
+--- The first period only counts: nothing is sent before it has elapsed.
+local function worker_exiting() return ngx.worker.exiting and ngx.worker.exiting() end
+
+function csmod.SetupMetrics()
+  if not runtime.metrics then
+    return
+  end
+  if runtime.metrics_timer_started or worker_exiting() then
+    return
+  end
+  local function tick(premature)
+    if premature or worker_exiting() then
+      return
+    end
+    -- scheduled before the send, so a failure cannot end the chain
+    local ok, err = ngx.timer.at(METRICS_PERIOD, tick)
+    if not ok then
+      ngx.log(ngx.ERR, "Failed to create the metrics timer: " .. tostring(err))
+    end
+    local sent, send_err = pcall(runtime.metrics.send_if_due, runtime.metrics, runtime.conf["API_URL"], METRICS_PERIOD, function()
+      -- Counted from the decisions published under this Local API's cache prefix, whichever instance of the bucket
+      -- sends: a live-mode service sharing the Local API and the credential of a stream-mode one reports its gauge,
+      -- and a Local API with live services only has no published decisions, so no gauge.
+      runtime.metrics:set_active_decisions(runtime.decisions.active_counts())
+    end)
+    if not sent then
+      ngx.log(ngx.ERR, "Failed to send the metrics: " .. tostring(send_err))
+    end
+  end
+  local ok, err = ngx.timer.at(METRICS_PERIOD, tick)
+  if not ok then
+    return true, nil, "Failed to create the metrics timer: " .. tostring(err)
+  end
+  runtime.metrics_timer_started = true
+  ngx.log(ngx.DEBUG, "Metrics timer started in " .. tostring(METRICS_PERIOD) .. " seconds")
+end
+
 
 function csmod.AppSecCheck(ip)
   local httpc = http.new()
@@ -793,25 +1068,36 @@ function csmod.AppSecCheck(ip)
 
   local method = "GET"
 
-  local body = get_body()
+  local body, body_len, unreadable_body, close_body = get_appsec_body()
+  local dropped = unreadable_body and runtime.conf["APPSEC_DROP_UNREADABLE_BODY"]
   if body ~= nil then
-    if #body > 0 then
+    if body_len > 0 then
       method = "POST"
-      if headers["content-length"] == nil then
-        headers["content-length"] = tostring(#body)
+      -- announce what is really sent: a chunked body has no content-length, and lua-resty-http requires one
+      -- when the body is an iterator
+      headers["content-length"] = tostring(body_len)
+      -- upstream lua-cs-bouncer #140: nginx already de-chunked the body, so a transfer-encoding header would make
+      -- lua-resty-http frame it again. The AppSec still gets the original value.
+      if headers["transfer-encoding"] ~= nil then
+        headers[APPSEC_TRANSFER_ENCODING_HEADER] = headers["transfer-encoding"]
+        headers["transfer-encoding"] = nil
       end
     end
   else
     headers["content-length"] = nil
   end
 
-  local res, err = httpc:request_uri(runtime.conf["APPSEC_URL"], {
-    method = method,
-    headers = headers,
-    body = body,
-    ssl_verify = runtime.conf["SSL_VERIFY"],
-  })
-  httpc:close()
+  local res, err
+  if not dropped then
+    res, err = httpc:request_uri(runtime.conf["APPSEC_URL"], {
+      method = method,
+      headers = headers,
+      body = body,
+      ssl_verify = runtime.conf["SSL_VERIFY"],
+    })
+    httpc:close()
+  end
+  if close_body ~= nil then close_body() end
 
   local function finish(result_ok, action, status, response, failure, source)
     local observed = { at = ngx.time(), status = res and res.status or 0,
@@ -824,6 +1110,12 @@ function csmod.AppSecCheck(ip)
       decisions = decision_cache.array(), metadata_available = true,
       appsec = { status = observed.status, action = observed.action } }
     return result_ok, action, status, response, failure, evidence
+  end
+
+  if dropped then
+    -- upstream lua-cs-bouncer #141: the AppSec can not judge a body that was not read
+    ngx.log(ngx.WARN, "Dropping request because its body is unreadable and APPSEC_DROP_UNREADABLE_BODY is enabled")
+    return finish(false, runtime.conf["FALLBACK_REMEDIATION"], ngx.HTTP_FORBIDDEN, nil, nil, "failure_policy")
   end
 
   if err ~= nil or not res then
@@ -1200,7 +1492,7 @@ function csmod.RefreshIp(params)
       fetched = decision_cache.array()
       return
     end
-    local res, err = get_remediation_http_request(runtime.conf["API_URL"] .. "/v1/decisions?ip=" .. ip .. "&contains=true")
+    local res, err = get_remediation_http_request(runtime.conf["API_URL"] .. "/v1/decisions?ip=" .. ip .. "&contains=true" .. scenario_filters())
     if cancelled() then return end
     if err or not res then
       fetch_err, fetch_status = "Local API request failed", 502
@@ -1218,7 +1510,7 @@ function csmod.RefreshIp(params)
       if item and not seen[item] then seen[item] = true; keys[#keys + 1] = item end
     end
     for _, target in ipairs(covering_keys(ip_key)) do add(target) end
-    for _, decision in ipairs(fetched) do add(item_to_string(decision.value, decision.scope)) end
+    for _, decision in ipairs(fetched) do add(decision_target(decision)) end
     for _, item in ipairs(keys) do
       runtime.decisions.clear(item)
       runtime.bootstrap_decisions.clear(item)

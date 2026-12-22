@@ -22,6 +22,34 @@
         "label": "CrowdSec API 密钥",
         "help": "由 cscli bouncer add 生成的 CrowdSec API 密钥。"
       },
+      "CROWDSEC_API_SSL_VERIFY": {
+        "label": "CrowdSec API SSL 验证",
+        "help": "当 CROWDSEC_API 为 https URL 时，验证 CrowdSec API 的 TLS 证书（yes 或 no）。留空则遵循 CROWDSEC_APPSEC_SSL_VERIFY。证书必须由 BunkerWeb 信任的 CA 签发。"
+      },
+      "CROWDSEC_API_TLS_AUTH": {
+        "label": "CrowdSec API TLS 客户端认证",
+        "help": "使用 TLS 客户端证书（双向 TLS）而不是 API 密钥向 CrowdSec API 认证。需要 https 的 CROWDSEC_API 以及下方的客户端证书和密钥。AppSec 组件仍使用 API 密钥。"
+      },
+      "CROWDSEC_API_TLS_CERT_PRIORITY": {
+        "label": "CrowdSec API 客户端证书优先级",
+        "help": "提供给 CrowdSec API 的客户端证书和密钥的来源：文件路径或 base64/PEM 数据（file 或 data）。"
+      },
+      "CROWDSEC_API_TLS_CERT": {
+        "label": "CrowdSec API 客户端证书路径",
+        "help": "提供给 CrowdSec API 的 PEM 客户端证书路径（优先级 'file'，须可被缓存并分发它的 scheduler 读取）。需要 CROWDSEC_API_TLS_KEY。"
+      },
+      "CROWDSEC_API_TLS_CERT_DATA": {
+        "label": "CrowdSec API 客户端证书数据（base64/明文）",
+        "help": "base64 或明文 PEM 格式的客户端证书（优先级 'data'）。"
+      },
+      "CROWDSEC_API_TLS_KEY": {
+        "label": "CrowdSec API 客户端密钥路径",
+        "help": "与 CROWDSEC_API_TLS_CERT 匹配的 PEM 私钥路径（优先级 'file'，须可被 scheduler 读取）。私钥不能加密。"
+      },
+      "CROWDSEC_API_TLS_KEY_DATA": {
+        "label": "CrowdSec API 客户端密钥数据（base64/明文）",
+        "help": "base64 或明文 PEM 格式的客户端私钥（优先级 'data'）。"
+      },
       "CROWDSEC_MANAGEMENT_LOGIN": {
         "label": "CrowdSec 管理登录名",
         "help": "用于告警调查和移除决策的专用 CrowdSec 机器登录名。留空则仅具有只读的 bouncer 访问权限。"
@@ -42,9 +70,21 @@
         "label": "CrowdSec live 请求超时",
         "help": "bouncer 查询 CrowdSec 本地 API 时,HTTP 请求的超时时间(以毫秒为单位)。支持时间后缀(ms、s、m、h、d、w、M、y);无后缀的数字单位为毫秒。"
       },
+      "CROWDSEC_STREAM_REQUEST_TIMEOUT": {
+        "label": "CrowdSec 流请求超时",
+        "help": "stream 模式下从 CrowdSec API 拉取决策的请求的超时时间。支持时间后缀（ms、s、m、h、d、w、M、y）；不带后缀的数字表示毫秒。"
+      },
       "CROWDSEC_EXCLUDE_LOCATION": {
         "label": "CrowdSec 排除的位置",
         "help": "在执行 bouncing 时要排除的位置。这是一个以逗号分隔的位置列表。"
+      },
+      "CROWDSEC_SCENARIOS_CONTAINING": {
+        "label": "包含的 CrowdSec 场景",
+        "help": "仅执行场景包含以下任一子字符串（以逗号分隔，例如 http-,wordpress）的决策。匹配由 CrowdSec API 完成。留空则执行所有决策。"
+      },
+      "CROWDSEC_SCENARIOS_NOT_CONTAINING": {
+        "label": "不包含的 CrowdSec 场景",
+        "help": "忽略场景包含以下任一子字符串（以逗号分隔，例如 ssh-bf）的决策。匹配由 CrowdSec API 完成。留空则不忽略任何决策。"
       },
       "CROWDSEC_CAPTCHA_PROVIDER": {
         "label": "CrowdSec 验证码质询",
@@ -74,6 +114,10 @@
         "label": "CrowdSec 封禁续期",
         "help": "将 CrowdSec 的拦截转为短期 BunkerWeb 封禁,并在 CrowdSec 决策持续期间续期。该值是再次询问 CrowdSec 之前封禁最长持续的时间。0 表示禁用。设置了 CROWDSEC_EXCLUDE_LOCATION 的服务不会获得 CrowdSec 封禁。支持时间后缀(ms、s、m、h、d、w、M、y);无后缀的数字单位为秒。"
       },
+      "CROWDSEC_USAGE_METRICS": {
+        "label": "CrowdSec 使用指标",
+        "help": "每 15 分钟向 CrowdSec API 发送使用指标（已检查和已拦截的请求、活动决策、bouncer 版本和操作系统），使其显示在 cscli metrics 中。只有该服务的 CrowdSec API 会收到这些指标。"
+      },
       "CROWDSEC_APPSEC_URL": {
         "label": "AppSec URL",
         "help": "应用安全组件(Application Security Component)的 URL。"
@@ -97,6 +141,10 @@
       "CROWDSEC_ALWAYS_SEND_TO_APPSEC": {
         "label": "始终发送到 AppSec",
         "help": "即使该 IP 已有决策结果,也始终将请求发送到 AppSec 组件。"
+      },
+      "CROWDSEC_APPSEC_DROP_UNREADABLE_BODY": {
+        "label": "AppSec：拒绝无法读取的请求体",
+        "help": "拒绝请求体无法读取、因而 AppSec 组件无法检查的请求（lua-nginx-module 0.10.26 上不带 content-length 的 HTTP/2 或 HTTP/3、gRPC），而不是不带请求体发送它。"
       },
       "CROWDSEC_APPSEC_SSL_VERIFY": {
         "label": "AppSec SSL 验证",

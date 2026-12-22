@@ -22,6 +22,34 @@
         "label": "Chave de API do CrowdSec",
         "help": "Chave da API do CrowdSec fornecida por cscli bouncer add."
       },
+      "CROWDSEC_API_SSL_VERIFY": {
+        "label": "Verificação SSL da API do CrowdSec",
+        "help": "Verifica o certificado TLS da API do CrowdSec quando CROWDSEC_API é uma URL https (yes ou no). Deixe vazio para seguir CROWDSEC_APPSEC_SSL_VERIFY. O certificado precisa ser emitido por uma CA em que o BunkerWeb confie."
+      },
+      "CROWDSEC_API_TLS_AUTH": {
+        "label": "Autenticação de cliente TLS da API do CrowdSec",
+        "help": "Autentica-se na API do CrowdSec com um certificado de cliente TLS (TLS mútuo) em vez da chave de API. Requer um CROWDSEC_API https e o certificado e a chave de cliente abaixo. O componente AppSec continua usando a chave de API."
+      },
+      "CROWDSEC_API_TLS_CERT_PRIORITY": {
+        "label": "Prioridade do certificado de cliente da API do CrowdSec",
+        "help": "Origem do certificado e da chave de cliente apresentados à API do CrowdSec: caminho de arquivo ou dados base64/PEM (file ou data)."
+      },
+      "CROWDSEC_API_TLS_CERT": {
+        "label": "Caminho do certificado de cliente da API do CrowdSec",
+        "help": "Caminho do certificado de cliente PEM apresentado à API do CrowdSec (prioridade 'file', legível pelo scheduler, que o armazena em cache e o distribui). Requer CROWDSEC_API_TLS_KEY."
+      },
+      "CROWDSEC_API_TLS_CERT_DATA": {
+        "label": "Dados do certificado de cliente da API do CrowdSec (base64/texto)",
+        "help": "Certificado de cliente em base64 ou em PEM de texto simples (prioridade 'data')."
+      },
+      "CROWDSEC_API_TLS_KEY": {
+        "label": "Caminho da chave de cliente da API do CrowdSec",
+        "help": "Caminho da chave privada PEM correspondente a CROWDSEC_API_TLS_CERT (prioridade 'file', legível pelo scheduler). A chave não pode estar criptografada."
+      },
+      "CROWDSEC_API_TLS_KEY_DATA": {
+        "label": "Dados da chave de cliente da API do CrowdSec (base64/texto)",
+        "help": "Chave privada de cliente em base64 ou em PEM de texto simples (prioridade 'data')."
+      },
       "CROWDSEC_MANAGEMENT_LOGIN": {
         "label": "Login de gerenciamento do CrowdSec",
         "help": "Login de máquina dedicado do CrowdSec para investigação de alertas e remoção de decisões. Deixe vazio para acesso somente leitura do bouncer."
@@ -42,9 +70,21 @@
         "label": "Tempo limite da requisição live do CrowdSec",
         "help": "Tempo limite em milissegundos para as requisições HTTP feitas pelo bouncer para consultar a API local do CrowdSec. Aceita um sufixo de tempo (ms, s, m, h, d, w, M, y); um número sem sufixo é interpretado em milissegundos."
       },
+      "CROWDSEC_STREAM_REQUEST_TIMEOUT": {
+        "label": "Tempo limite das requisições stream do CrowdSec",
+        "help": "Tempo limite das requisições que obtêm decisões da API do CrowdSec no modo stream. Aceita um sufixo de tempo (ms, s, m, h, d, w, M, y); um número sem sufixo é em milissegundos."
+      },
       "CROWDSEC_EXCLUDE_LOCATION": {
         "label": "Localizações excluídas do CrowdSec",
         "help": "As localizações a excluir durante o bouncing. É uma lista de localizações, separadas por vírgulas."
+      },
+      "CROWDSEC_SCENARIOS_CONTAINING": {
+        "label": "Cenários do CrowdSec que contêm",
+        "help": "Aplica apenas as decisões cujo cenário contém uma destas substrings, separadas por vírgulas (ex. http-,wordpress). A correspondência é feita pela API do CrowdSec. Vazio: todas as decisões são aplicadas."
+      },
+      "CROWDSEC_SCENARIOS_NOT_CONTAINING": {
+        "label": "Cenários do CrowdSec que não contêm",
+        "help": "Ignora as decisões cujo cenário contém uma destas substrings, separadas por vírgulas (ex. ssh-bf). A correspondência é feita pela API do CrowdSec. Vazio: nenhuma é ignorada."
       },
       "CROWDSEC_CAPTCHA_PROVIDER": {
         "label": "Desafio de captcha do CrowdSec",
@@ -74,6 +114,10 @@
         "label": "Renovação de banimento CrowdSec",
         "help": "Transforma os bloqueios do CrowdSec em banimentos curtos do BunkerWeb, renovados enquanto a decisão do CrowdSec durar. O valor é o tempo máximo de um banimento antes de consultar o CrowdSec novamente. 0 desativa o recurso. Um serviço com CROWDSEC_EXCLUDE_LOCATION nunca recebe banimentos do CrowdSec. Aceita um sufixo de tempo (ms, s, m, h, d, w, M, y); um número sem sufixo é interpretado em segundos."
       },
+      "CROWDSEC_USAGE_METRICS": {
+        "label": "Métricas de uso do CrowdSec",
+        "help": "Envia métricas de uso (requisições verificadas e bloqueadas, decisões ativas, versão do bouncer e sistema operacional) à API do CrowdSec a cada 15 minutos, para que apareçam em cscli metrics. Somente a API do CrowdSec do serviço as recebe."
+      },
       "CROWDSEC_APPSEC_URL": {
         "label": "URL do AppSec",
         "help": "URL do Componente de Segurança de Aplicação (Application Security Component)."
@@ -97,6 +141,10 @@
       "CROWDSEC_ALWAYS_SEND_TO_APPSEC": {
         "label": "Sempre enviar ao AppSec",
         "help": "Envia a requisição ao Componente AppSec mesmo que já exista uma decisão para o IP."
+      },
+      "CROWDSEC_APPSEC_DROP_UNREADABLE_BODY": {
+        "label": "AppSec: recusar corpo ilegível",
+        "help": "Recusa uma requisição cujo corpo não pode ser lido e que, por isso, o componente AppSec não consegue inspecionar (HTTP/2 ou HTTP/3 sem content-length com lua-nginx-module 0.10.26, gRPC), em vez de enviá-la sem o corpo."
       },
       "CROWDSEC_APPSEC_SSL_VERIFY": {
         "label": "Verificação SSL do AppSec",

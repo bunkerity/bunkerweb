@@ -22,6 +22,34 @@
         "label": "CrowdSec API 金鑰",
         "help": "由 cscli bouncer add 產生的 CrowdSec API 金鑰。"
       },
+      "CROWDSEC_API_SSL_VERIFY": {
+        "label": "CrowdSec API SSL 驗證",
+        "help": "當 CROWDSEC_API 為 https URL 時，驗證 CrowdSec API 的 TLS 憑證（yes 或 no）。留空則遵循 CROWDSEC_APPSEC_SSL_VERIFY。憑證必須由 BunkerWeb 信任的 CA 簽發。"
+      },
+      "CROWDSEC_API_TLS_AUTH": {
+        "label": "CrowdSec API TLS 用戶端驗證",
+        "help": "使用 TLS 用戶端憑證（雙向 TLS）而非 API 金鑰向 CrowdSec API 驗證。需要 https 的 CROWDSEC_API 以及下方的用戶端憑證和金鑰。AppSec 元件仍使用 API 金鑰。"
+      },
+      "CROWDSEC_API_TLS_CERT_PRIORITY": {
+        "label": "CrowdSec API 用戶端憑證優先順序",
+        "help": "提供給 CrowdSec API 的用戶端憑證和金鑰的來源：檔案路徑或 base64/PEM 資料（file 或 data）。"
+      },
+      "CROWDSEC_API_TLS_CERT": {
+        "label": "CrowdSec API 用戶端憑證路徑",
+        "help": "提供給 CrowdSec API 的 PEM 用戶端憑證路徑（優先順序 'file'，須可被快取並分發它的 scheduler 讀取）。需要 CROWDSEC_API_TLS_KEY。"
+      },
+      "CROWDSEC_API_TLS_CERT_DATA": {
+        "label": "CrowdSec API 用戶端憑證資料（base64/純文字）",
+        "help": "base64 或純文字 PEM 格式的用戶端憑證（優先順序 'data'）。"
+      },
+      "CROWDSEC_API_TLS_KEY": {
+        "label": "CrowdSec API 用戶端金鑰路徑",
+        "help": "與 CROWDSEC_API_TLS_CERT 相符的 PEM 私密金鑰路徑（優先順序 'file'，須可被 scheduler 讀取）。金鑰不得加密。"
+      },
+      "CROWDSEC_API_TLS_KEY_DATA": {
+        "label": "CrowdSec API 用戶端金鑰資料（base64/純文字）",
+        "help": "base64 或純文字 PEM 格式的用戶端私密金鑰（優先順序 'data'）。"
+      },
       "CROWDSEC_MANAGEMENT_LOGIN": {
         "label": "CrowdSec 管理登入名稱",
         "help": "用於警示調查和移除決策的專用 CrowdSec 機器登入名稱。留空則僅具有唯讀的 bouncer 存取權限。"
@@ -42,9 +70,21 @@
         "label": "CrowdSec live 請求逾時",
         "help": "bouncer 查詢 CrowdSec 本地 API 時,HTTP 請求的逾時時間(以毫秒為單位)。支援時間後綴(ms、s、m、h、d、w、M、y);無後綴的數字單位為毫秒。"
       },
+      "CROWDSEC_STREAM_REQUEST_TIMEOUT": {
+        "label": "CrowdSec 串流請求逾時",
+        "help": "stream 模式下從 CrowdSec API 拉取決策的請求的逾時時間。支援時間後綴（ms、s、m、h、d、w、M、y）；不帶後綴的數字表示毫秒。"
+      },
       "CROWDSEC_EXCLUDE_LOCATION": {
         "label": "CrowdSec 排除的位置",
         "help": "在執行 bouncing 時要排除的位置。這是一個以逗號分隔的位置清單。"
+      },
+      "CROWDSEC_SCENARIOS_CONTAINING": {
+        "label": "包含的 CrowdSec 情境",
+        "help": "僅執行情境包含下列任一子字串（以逗號分隔，例如 http-,wordpress）的決策。比對由 CrowdSec API 完成。留空則執行所有決策。"
+      },
+      "CROWDSEC_SCENARIOS_NOT_CONTAINING": {
+        "label": "不包含的 CrowdSec 情境",
+        "help": "忽略情境包含下列任一子字串（以逗號分隔，例如 ssh-bf）的決策。比對由 CrowdSec API 完成。留空則不忽略任何決策。"
       },
       "CROWDSEC_CAPTCHA_PROVIDER": {
         "label": "CrowdSec 驗證碼質詢",
@@ -74,6 +114,10 @@
         "label": "CrowdSec 封鎖續期",
         "help": "將 CrowdSec 的封鎖轉為短期 BunkerWeb 封鎖,並在 CrowdSec 決策持續期間續期。此值是再次詢問 CrowdSec 之前封鎖最長持續的時間。0 表示停用。設有 CROWDSEC_EXCLUDE_LOCATION 的服務不會取得 CrowdSec 封鎖。支援時間後綴(ms、s、m、h、d、w、M、y);無後綴的數字單位為秒。"
       },
+      "CROWDSEC_USAGE_METRICS": {
+        "label": "CrowdSec 使用指標",
+        "help": "每 15 分鐘向 CrowdSec API 傳送使用指標（已檢查和已封鎖的請求、作用中的決策、bouncer 版本和作業系統），使其顯示在 cscli metrics 中。只有該服務的 CrowdSec API 會收到這些指標。"
+      },
       "CROWDSEC_APPSEC_URL": {
         "label": "AppSec URL",
         "help": "應用程式安全元件(Application Security Component)的 URL。"
@@ -97,6 +141,10 @@
       "CROWDSEC_ALWAYS_SEND_TO_APPSEC": {
         "label": "永遠傳送至 AppSec",
         "help": "即使該 IP 已有決策結果,也永遠將請求傳送至 AppSec 元件。"
+      },
+      "CROWDSEC_APPSEC_DROP_UNREADABLE_BODY": {
+        "label": "AppSec：拒絕無法讀取的請求本文",
+        "help": "拒絕請求本文無法讀取、因而 AppSec 元件無法檢查的請求（lua-nginx-module 0.10.26 上不帶 content-length 的 HTTP/2 或 HTTP/3、gRPC），而不是不帶本文傳送它。"
       },
       "CROWDSEC_APPSEC_SSL_VERIFY": {
         "label": "AppSec SSL 驗證",

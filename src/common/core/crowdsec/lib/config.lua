@@ -40,7 +40,7 @@ function config.loadConfig(file)
         return nil, "File ".. file .." doesn't exist"
     end
     local conf = {}
-    local valid_params = {'ENABLED', 'ENABLE_INTERNAL', 'API_URL', 'API_KEY', 'MANAGEMENT_LOGIN', 'MANAGEMENT_PASSWORD', 'BOUNCING_ON_TYPE', 'MODE', 'SECRET_KEY', 'SITE_KEY', 'BAN_TEMPLATE_PATH' ,'CAPTCHA_TEMPLATE_PATH', 'REDIRECT_LOCATION', 'RET_CODE', 'EXCLUDE_LOCATION', 'FALLBACK_REMEDIATION', 'CAPTCHA_PROVIDER', 'APPSEC_URL', 'APPSEC_FAILURE_ACTION', 'ALWAYS_SEND_TO_APPSEC', 'SSL_VERIFY'}
+    local valid_params = {'ENABLED', 'ENABLE_INTERNAL', 'API_URL', 'API_KEY', 'MANAGEMENT_LOGIN', 'MANAGEMENT_PASSWORD', 'BOUNCING_ON_TYPE', 'MODE', 'SECRET_KEY', 'SITE_KEY', 'BAN_TEMPLATE_PATH' ,'CAPTCHA_TEMPLATE_PATH', 'REDIRECT_LOCATION', 'RET_CODE', 'EXCLUDE_LOCATION', 'FALLBACK_REMEDIATION', 'CAPTCHA_PROVIDER', 'APPSEC_URL', 'APPSEC_FAILURE_ACTION', 'ALWAYS_SEND_TO_APPSEC', 'APPSEC_DROP_UNREADABLE_BODY', 'SSL_VERIFY', 'API_SSL_VERIFY', 'USAGE_METRICS', 'USE_TLS_AUTH', 'TLS_CLIENT_CERT', 'TLS_CLIENT_KEY', 'SCENARIOS_CONTAINING', 'SCENARIOS_NOT_CONTAINING'}
     local valid_int_params = {'CACHE_EXPIRATION', 'CACHE_SIZE', 'REQUEST_TIMEOUT', 'UPDATE_FREQUENCY', 'CAPTCHA_EXPIRATION', 'APPSEC_CONNECT_TIMEOUT', 'APPSEC_SEND_TIMEOUT', 'APPSEC_PROCESS_TIMEOUT', 'STREAM_REQUEST_TIMEOUT'}
     local valid_bouncing_on_type_values = {'ban', 'captcha', 'all'}
     local valid_truefalse_values = {'false', 'true'}
@@ -64,8 +64,15 @@ function config.loadConfig(file)
         ['APPSEC_PROCESS_TIMEOUT'] = 500,
         ['APPSEC_FAILURE_ACTION'] = "passthrough",
         ['SSL_VERIFY'] = "true",
+        -- API_SSL_VERIFY has no default on purpose: without it the Local API follows SSL_VERIFY (see bouncer.init).
         ['ALWAYS_SEND_TO_APPSEC'] = "false",
-
+        ['APPSEC_DROP_UNREADABLE_BODY'] = "false",
+        ['USAGE_METRICS'] = "true",
+        ['USE_TLS_AUTH'] = "false",
+        ['TLS_CLIENT_CERT'] = "",
+        ['TLS_CLIENT_KEY'] = "",
+        ['SCENARIOS_CONTAINING'] = "",
+        ['SCENARIOS_NOT_CONTAINING'] = "",
     }
     for line in io.lines(file) do
         local isOk = false
@@ -105,10 +112,25 @@ function config.loadConfig(file)
                     ngx.log(ngx.ERR, "unsupported value '" .. value .. "' for variable '" .. key .. "'. Using default value 'ban' instead")
                     value = "ban"
                 end
-            elseif key == "SSL_VERIFY" then
+            elseif key == "SSL_VERIFY" or key == "API_SSL_VERIFY" then
                 if not has_value(valid_truefalse_values, value) then
                     ngx.log(ngx.ERR, "unsupported value '" .. value .. "' for variable '" .. key .. "'. Using default value 'true' instead")
                     value = "true"
+                end
+            elseif key == "USAGE_METRICS" then
+                if not has_value(valid_truefalse_values, value) then
+                    ngx.log(ngx.ERR, "unsupported value '" .. value .. "' for variable '" .. key .. "'. Using default value 'true' instead")
+                    value = "true"
+                end
+            elseif key == "USE_TLS_AUTH" then
+                if not has_value(valid_truefalse_values, value) then
+                    ngx.log(ngx.ERR, "unsupported value '" .. value .. "' for variable '" .. key .. "'. Using default value 'false' instead")
+                    value = "false"
+                end
+            elseif key == "APPSEC_DROP_UNREADABLE_BODY" then
+                if not has_value(valid_truefalse_values, value) then
+                    ngx.log(ngx.ERR, "unsupported value '" .. value .. "' for variable '" .. key .. "'. Using default value 'false' instead")
+                    value = "false"
                 end
             elseif key == "MODE" then
                 if not has_value({'stream', 'live'}, value) then

@@ -9,6 +9,10 @@
         "label": "Selalu kirim ke AppSec",
         "help": "Kirim permintaan ke Komponen AppSec meskipun sudah ada keputusan untuk IP tersebut."
       },
+      "CROWDSEC_APPSEC_DROP_UNREADABLE_BODY": {
+        "label": "AppSec: tolak isi yang tak terbaca",
+        "help": "Menolak permintaan yang isinya tidak dapat dibaca sehingga tidak dapat diperiksa komponen AppSec (HTTP/2 atau HTTP/3 tanpa content-length pada lua-nginx-module 0.10.26, gRPC), alih-alih mengirimnya tanpa isi."
+      },
       "CROWDSEC_API": {
         "label": "API CrowdSec",
         "help": "Alamat API CrowdSec."
@@ -16,6 +20,34 @@
       "CROWDSEC_API_KEY": {
         "label": "Kunci API CrowdSec",
         "help": "Kunci untuk API CrowdSec yang diberikan oleh cscli bouncer add."
+      },
+      "CROWDSEC_API_SSL_VERIFY": {
+        "label": "Verifikasi SSL API CrowdSec",
+        "help": "Memverifikasi sertifikat TLS API CrowdSec saat CROWDSEC_API berupa URL https (yes atau no). Biarkan kosong untuk mengikuti CROWDSEC_APPSEC_SSL_VERIFY. Sertifikat harus ditandatangani oleh CA yang dipercaya BunkerWeb."
+      },
+      "CROWDSEC_API_TLS_AUTH": {
+        "label": "Autentikasi klien TLS API CrowdSec",
+        "help": "Mengautentikasi ke API CrowdSec dengan sertifikat klien TLS (TLS timbal balik) sebagai ganti kunci API. Membutuhkan CROWDSEC_API https serta sertifikat dan kunci klien di bawah. Komponen AppSec tetap memakai kunci API."
+      },
+      "CROWDSEC_API_TLS_CERT_PRIORITY": {
+        "label": "Prioritas sertifikat klien API CrowdSec",
+        "help": "Sumber sertifikat dan kunci klien yang diberikan ke API CrowdSec: jalur berkas atau data base64/PEM (file atau data)."
+      },
+      "CROWDSEC_API_TLS_CERT": {
+        "label": "Jalur sertifikat klien API CrowdSec",
+        "help": "Jalur sertifikat klien PEM yang diberikan ke API CrowdSec (prioritas 'file', dapat dibaca oleh scheduler, yang menyimpan dan mendistribusikannya). Membutuhkan CROWDSEC_API_TLS_KEY."
+      },
+      "CROWDSEC_API_TLS_CERT_DATA": {
+        "label": "Data sertifikat klien API CrowdSec (base64/teks)",
+        "help": "Sertifikat klien dalam base64 atau PEM teks biasa (prioritas 'data')."
+      },
+      "CROWDSEC_API_TLS_KEY": {
+        "label": "Jalur kunci klien API CrowdSec",
+        "help": "Jalur kunci privat PEM yang cocok dengan CROWDSEC_API_TLS_CERT (prioritas 'file', dapat dibaca oleh scheduler). Kunci tidak boleh dienkripsi."
+      },
+      "CROWDSEC_API_TLS_KEY_DATA": {
+        "label": "Data kunci klien API CrowdSec (base64/teks)",
+        "help": "Kunci privat klien dalam base64 atau PEM teks biasa (prioritas 'data')."
       },
       "CROWDSEC_APPSEC_CONNECT_TIMEOUT": {
         "label": "Timeout koneksi AppSec",
@@ -69,6 +101,14 @@
         "label": "Lokasi yang dikecualikan CrowdSec",
         "help": "Lokasi yang dikecualikan saat bouncing. Ini adalah daftar lokasi, dipisahkan dengan koma."
       },
+      "CROWDSEC_SCENARIOS_CONTAINING": {
+        "label": "Skenario CrowdSec yang mengandung",
+        "help": "Hanya menerapkan keputusan yang skenarionya mengandung salah satu substring ini, dipisahkan koma (mis. http-,wordpress). Pencocokan dilakukan oleh API CrowdSec. Kosong: semua keputusan diterapkan."
+      },
+      "CROWDSEC_SCENARIOS_NOT_CONTAINING": {
+        "label": "Skenario CrowdSec yang tidak mengandung",
+        "help": "Mengabaikan keputusan yang skenarionya mengandung salah satu substring ini, dipisahkan koma (mis. ssh-bf). Pencocokan dilakukan oleh API CrowdSec. Kosong: tidak ada yang diabaikan."
+      },
       "CROWDSEC_MANAGEMENT_LOGIN": {
         "label": "Login manajemen CrowdSec",
         "help": "Login mesin manajemen CrowdSec khusus untuk investigasi peringatan dan penghapusan keputusan. Biarkan kosong untuk akses bouncer hanya-baca."
@@ -85,6 +125,10 @@
         "label": "Timeout permintaan live CrowdSec",
         "help": "Timeout dalam milidetik untuk permintaan HTTP yang dilakukan bouncer untuk meminta API lokal CrowdSec. Menerima akhiran waktu (ms, s, m, h, d, w, M, y); angka tanpa akhiran dihitung dalam milidetik."
       },
+      "CROWDSEC_STREAM_REQUEST_TIMEOUT": {
+        "label": "Batas waktu permintaan stream CrowdSec",
+        "help": "Batas waktu permintaan yang mengambil keputusan dari API CrowdSec dalam mode stream. Menerima akhiran waktu (ms, s, m, h, d, w, M, y); angka tanpa akhiran dalam milidetik."
+      },
       "CROWDSEC_UPDATE_FREQUENCY": {
         "label": "Timeout permintaan CrowdSec",
         "help": "Frekuensi pembaruan, dalam detik, untuk menarik IP baru/lama dari API lokal CrowdSec. Menerima akhiran waktu (ms, s, m, h, d, w, M, y); angka tanpa akhiran dihitung dalam detik."
@@ -92,6 +136,10 @@
       "CROWDSEC_BAN_REFRESH": {
         "label": "Penyegaran blokir CrowdSec",
         "help": "Mengubah pemblokiran CrowdSec menjadi blokir singkat BunkerWeb yang diperbarui selama keputusan CrowdSec berlaku. Nilainya adalah durasi terlama sebuah blokir sebelum CrowdSec ditanya lagi. 0 menonaktifkannya. Layanan dengan CROWDSEC_EXCLUDE_LOCATION tidak pernah mendapat blokir CrowdSec. Menerima akhiran waktu (ms, s, m, h, d, w, M, y); angka tanpa akhiran dihitung dalam detik."
+      },
+      "CROWDSEC_USAGE_METRICS": {
+        "label": "Metrik penggunaan CrowdSec",
+        "help": "Mengirim metrik penggunaan (permintaan yang diperiksa dan diblokir, keputusan aktif, versi bouncer, dan sistem operasi) ke API CrowdSec setiap 15 menit agar tampil di cscli metrics. Hanya API CrowdSec milik layanan yang menerimanya."
       },
       "USE_CROWDSEC": {
         "label": "Gunakan CrowdSec",

@@ -58,7 +58,8 @@ def run(tmp_path, body, *, configs=None, enabled=True, setup=""):
     configs = configs or {"global": {}}
     files = {}
     for scope, options in configs.items():
-        conf = {"API_URL": "https://lapi.example", "API_KEY": "unit-key", "MODE": "stream", **options}
+        # the usage metrics have a timer of their own: these tests count the pollers
+        conf = {"API_URL": "https://lapi.example", "API_KEY": "unit-key", "MODE": "stream", "USAGE_METRICS": "false", **options}
         path = tmp_path / f"{scope}.conf"
         path.write_text("".join(f"{key}={value}\n" for key, value in conf.items()))
         files[f"/var/cache/bunkerweb/crowdsec/{'' if scope == 'global' else scope + '/'}crowdsec.conf"] = str(path)

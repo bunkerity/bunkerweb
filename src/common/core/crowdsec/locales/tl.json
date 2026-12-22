@@ -9,6 +9,10 @@
         "label": "Palaging Ipadala sa AppSec",
         "help": "Ipadala ang request sa AppSec Component kahit may desisyon na para sa IP."
       },
+      "CROWDSEC_APPSEC_DROP_UNREADABLE_BODY": {
+        "label": "AppSec: tanggihan ang hindi mabasang body",
+        "help": "Tinatanggihan ang request na hindi mabasa ang body kaya hindi ito masuri ng AppSec component (HTTP/2 o HTTP/3 na walang content-length sa lua-nginx-module 0.10.26, gRPC), sa halip na ipadala ito nang walang body."
+      },
       "CROWDSEC_API": {
         "label": "CrowdSec API",
         "help": "Address ng CrowdSec API."
@@ -16,6 +20,34 @@
       "CROWDSEC_API_KEY": {
         "label": "CrowdSec API Key",
         "help": "Key para sa CrowdSec API na ibinigay ng cscli bouncer add."
+      },
+      "CROWDSEC_API_SSL_VERIFY": {
+        "label": "SSL verify ng CrowdSec API",
+        "help": "Bine-verify ang TLS certificate ng CrowdSec API kapag https URL ang CROWDSEC_API (yes o no). Iwanang walang laman para sundin ang CROWDSEC_APPSEC_SSL_VERIFY. Dapat na-sign ang certificate ng CA na pinagkakatiwalaan ng BunkerWeb."
+      },
+      "CROWDSEC_API_TLS_AUTH": {
+        "label": "TLS client authentication ng CrowdSec API",
+        "help": "Nag-a-authenticate sa CrowdSec API gamit ang TLS client certificate (mutual TLS) sa halip na API key. Kailangan ng https na CROWDSEC_API at ang client certificate at key sa ibaba. Ang AppSec component ay gumagamit pa rin ng API key."
+      },
+      "CROWDSEC_API_TLS_CERT_PRIORITY": {
+        "label": "Priyoridad ng client certificate ng CrowdSec API",
+        "help": "Pinagmulan ng client certificate at key na ipinapakita sa CrowdSec API: path ng file o base64/PEM na data (file o data)."
+      },
+      "CROWDSEC_API_TLS_CERT": {
+        "label": "Path ng client certificate ng CrowdSec API",
+        "help": "Path ng PEM client certificate na ipinapakita sa CrowdSec API (priyoridad na 'file', dapat mabasa ng scheduler, na nagka-cache at namamahagi nito). Nangangailangan ng CROWDSEC_API_TLS_KEY."
+      },
+      "CROWDSEC_API_TLS_CERT_DATA": {
+        "label": "Data ng client certificate ng CrowdSec API (base64/plaintext)",
+        "help": "Client certificate bilang base64 o plaintext na PEM (priyoridad na 'data')."
+      },
+      "CROWDSEC_API_TLS_KEY": {
+        "label": "Path ng client key ng CrowdSec API",
+        "help": "Path ng PEM private key na tugma sa CROWDSEC_API_TLS_CERT (priyoridad na 'file', dapat mabasa ng scheduler). Hindi dapat naka-encrypt ang key."
+      },
+      "CROWDSEC_API_TLS_KEY_DATA": {
+        "label": "Data ng client key ng CrowdSec API (base64/plaintext)",
+        "help": "Client private key bilang base64 o plaintext na PEM (priyoridad na 'data')."
       },
       "CROWDSEC_APPSEC_CONNECT_TIMEOUT": {
         "label": "AppSec Connect Timeout",
@@ -69,6 +101,14 @@
         "label": "Hindi Isasamang Location ng CrowdSec",
         "help": "Ang mga location na hindi isasama habang nagba-bounce. Listahan ito ng mga location, na pinaghihiwalay ng comma."
       },
+      "CROWDSEC_SCENARIOS_CONTAINING": {
+        "label": "Mga scenario ng CrowdSec na naglalaman",
+        "help": "Ipatupad lang ang mga decision na ang scenario ay naglalaman ng isa sa mga substring na ito, na pinaghihiwalay ng kuwit (hal. http-,wordpress). Ang CrowdSec API ang gumagawa ng pagtutugma. Kapag walang laman, lahat ng decision ay ipinapatupad."
+      },
+      "CROWDSEC_SCENARIOS_NOT_CONTAINING": {
+        "label": "Mga scenario ng CrowdSec na hindi naglalaman",
+        "help": "Huwag pansinin ang mga decision na ang scenario ay naglalaman ng isa sa mga substring na ito, na pinaghihiwalay ng kuwit (hal. ssh-bf). Ang CrowdSec API ang gumagawa ng pagtutugma. Kapag walang laman, walang binabalewala."
+      },
       "CROWDSEC_MANAGEMENT_LOGIN": {
         "label": "Management Login ng CrowdSec",
         "help": "Dedicated na login ng CrowdSec machine para sa pag-imbestiga ng alert at pagtanggal ng desisyon. Iwanang blangko para sa read-only na access ng bouncer."
@@ -85,6 +125,10 @@
         "label": "Live Request Timeout ng CrowdSec",
         "help": "Timeout sa milliseconds para sa mga HTTP request na ginagawa ng bouncer para mag-query sa local API ng CrowdSec. Tumatanggap ng suffix ng oras (ms, s, m, h, d, w, M, y); ang numerong walang suffix ay itinuturing na millisecond."
       },
+      "CROWDSEC_STREAM_REQUEST_TIMEOUT": {
+        "label": "Timeout ng stream request ng CrowdSec",
+        "help": "Timeout para sa mga request na kumukuha ng mga decision mula sa CrowdSec API sa stream mode. Tumatanggap ng time suffix (ms, s, m, h, d, w, M, y); ang numerong walang suffix ay milliseconds."
+      },
       "CROWDSEC_UPDATE_FREQUENCY": {
         "label": "Request Timeout ng CrowdSec",
         "help": "Ang dalas ng update, sa segundo, para kunin ang bago/lumang IP mula sa local API ng CrowdSec. Tumatanggap ng suffix ng oras (ms, s, m, h, d, w, M, y); ang numerong walang suffix ay itinuturing na segundo."
@@ -92,6 +136,10 @@
       "CROWDSEC_BAN_REFRESH": {
         "label": "Pag-renew ng ban ng CrowdSec",
         "help": "Ginagawang maiikling ban ng BunkerWeb ang mga block ng CrowdSec, na nire-renew habang tumatagal ang desisyon ng CrowdSec. Ang halaga ay ang pinakamahabang tagal ng ban bago muling tanungin ang CrowdSec. Hindi ito pinapagana ng 0. Ang serbisyong may CROWDSEC_EXCLUDE_LOCATION ay hindi kailanman nakakakuha ng ban ng CrowdSec. Tumatanggap ng suffix ng oras (ms, s, m, h, d, w, M, y); ang numerong walang suffix ay itinuturing na segundo."
+      },
+      "CROWDSEC_USAGE_METRICS": {
+        "label": "Usage metrics ng CrowdSec",
+        "help": "Nagpapadala ng usage metrics (mga request na na-check at na-block, mga aktibong decision, bersyon ng bouncer at operating system) sa CrowdSec API tuwing 15 minuto, para lumabas ang mga ito sa cscli metrics. Ang CrowdSec API lang ng serbisyo ang tumatanggap ng mga ito."
       },
       "USE_CROWDSEC": {
         "label": "Gamitin ang CrowdSec",

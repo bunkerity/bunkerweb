@@ -131,9 +131,11 @@ package.loaded["resty.http"] = { new = function()
     end,
   }
 end }
-for _, name in ipairs({ "captcha", "challenge", "flag", "utils", "ban", "url", "template" }) do
+for _, name in ipairs({ "captcha", "challenge", "flag", "utils", "ban", "url", "template", "metrics" }) do
   package.loaded["crowdsec.lib." .. name] = package.loaded["crowdsec.lib." .. name] or {
     table_len = function(t) local n = 0 for _ in pairs(t) do n = n + 1 end return n end,
+    scenario_filters = function() return "" end,
+    new = function() return nil end,
     New = function() return nil end,
   }
 end

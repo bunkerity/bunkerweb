@@ -55,4 +55,83 @@ function M.table_len(table)
    return count
 end
 
+--- Build the scenario filter query string fragment for the decisions endpoints (upstream lua-cs-bouncer #143).
+--- Maps to the LAPI `scenarios_containing`/`scenarios_not_containing` filters, which match decisions whose scenario
+--- contains (or does not contain) any of the comma-separated values.
+--- @param scenarios_containing string: comma-separated substrings ("" or nil to disable)
+--- @param scenarios_not_containing string: comma-separated substrings ("" or nil to disable)
+--- @return string: query string fragment to append to a decisions URL ("" when no filter is set)
+function M.scenario_filters(scenarios_containing, scenarios_not_containing)
+  local filters = ""
+  if scenarios_containing ~= nil and scenarios_containing ~= "" then
+    filters = filters .. "&scenarios_containing=" .. ngx.escape_uri(scenarios_containing)
+  end
+  if scenarios_not_containing ~= nil and scenarios_not_containing ~= "" then
+    filters = filters .. "&scenarios_not_containing=" .. ngx.escape_uri(scenarios_not_containing)
+  end
+  return filters
+end
+
+function M.split_on_delimiter(str, delimiter)
+  if str == nil then
+    return nil
+  end
+
+  ngx.log(ngx.DEBUG, "split_on_delimiter: " .. str .. " using delimiter: " .. delimiter)
+
+  local result = {}
+  local pattern = "([^" .. delimiter .. "]+)"  -- Create a pattern to match between delimiters
+
+  for word in string.gmatch(str, pattern) do
+    table.insert(result, word)  -- Insert the split parts into the result table
+  end
+
+  return result  -- Return the split parts as a table
+end
+
+--- Convert a labels key, value table to a string.
+--- @param t table to convert.
+--- @return table ordered table
+function M.table_to_string(t)
+    local sorted_keys = {}
+
+    -- Collect all keys and sort them
+    for key in pairs(t) do
+      table.insert(sorted_keys, key)
+    end
+    table.sort(sorted_keys)
+
+    -- Build an ordered version of the table
+    local ret = ""
+    for  _, key in pairs(sorted_keys) do
+      ret = ret .. key .. "=" .. t[key] .. "&"
+      ngx.log(ngx.DEBUG, "label key=value:" .. key .. "=" .. t[key])
+    end
+
+    -- Convert ordered table to JSON string
+    return ret
+end
+
+--- Convert a string to a labels key, value table.
+--- @param str string to convert.
+--- @return table ordered table
+function M.string_to_table(str)
+  local t = {}
+  if str == nil then
+    return {}
+  end
+  local labels_string = M.split_on_delimiter(str, "&")
+  if labels_string == nil then
+    return {}
+  end
+  for _, v in pairs(labels_string) do
+    ngx.log(ngx.DEBUG, "dealing with:" .. v)
+    local label = M.split_on_delimiter(v, "=")
+    if label ~= nil and  #label == 2 then
+      t[label[1]] = label[2]
+    end
+  end
+  return t
+end
+
 return M
