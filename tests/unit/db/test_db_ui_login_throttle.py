@@ -68,7 +68,8 @@ class TestLock:
     def test_spread_out_failures_lock_for_the_full_lockout(self, db):
         _seed(db, 26, 23, 20, 17, 14)  # failures at minutes 0, 3, 6, 9 and 12; it is minute 26
 
-        assert 0 < _lock(db) <= 60  # the fifth locked until minute 27, although the first is 26 minutes old
+        # MySQL rounds the seeded timestamp to seconds (MariaDB truncates); ceil can add one second.
+        assert 0 < _lock(db) <= 60 + 1  # the fifth locked until minute 27, although the first is 26 minutes old
 
         _age(db, 2)  # minute 28
 

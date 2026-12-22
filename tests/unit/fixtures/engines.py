@@ -2,7 +2,7 @@
 
 Backs the multi-engine ``db`` fixture in ``conftest.py``. SQLite uses a temp file
 (pure ``sqlite://`` / ``:memory:`` is rejected by ``Database.DB_STRING_RX`` and would
-also break under the pool); PostgreSQL/MariaDB URIs come from env vars and point at the
+also break under the pool); PostgreSQL/MariaDB/MySQL URIs come from env vars and point at the
 throwaway containers in ``misc/dev/docker-compose.test-db.yml``.
 """
 
@@ -16,6 +16,7 @@ from sqlalchemy.pool import NullPool
 ENGINE_ENV = {
     "postgresql": "BW_TEST_PG_URI",
     "mariadb": "BW_TEST_MARIA_URI",
+    "mysql": "BW_TEST_MYSQL_URI",
 }
 
 _DEFAULT_PORT = {"postgresql": 5432, "mariadb": 3306, "mysql": 3306}

@@ -4,7 +4,7 @@ Responsibilities:
   * inject the ``src/common/db`` (+utils/api) directories onto ``sys.path`` before
     any test imports ``Database``/``model`` (bare-import layout);
   * expose a ``--db-engines`` option (default ``sqlite``) and parametrize the ``db``
-    fixture across the selected engines (SQLite / PostgreSQL / MariaDB);
+    fixture across the selected engines (SQLite / PostgreSQL / MariaDB / MySQL);
   * build a ready, schema-reset ``Database`` per test with per-test isolation;
   * keep the developer's shell env from perturbing tests.
 """
@@ -47,7 +47,7 @@ from fixtures.engines import reset_schema  # noqa: E402
 from fixtures.db_factory import resolve_uri  # noqa: E402
 
 DEFAULT_ENGINE = "sqlite"
-ALL_ENGINES = ("sqlite", "postgresql", "mariadb")
+ALL_ENGINES = ("sqlite", "postgresql", "mariadb", "mysql")
 
 
 # --- engine selection -------------------------------------------------------------
@@ -56,7 +56,7 @@ def pytest_addoption(parser):
         "--db-engines",
         action="store",
         default=None,
-        help="Comma-separated DB engines for DB tests: sqlite,postgresql,mariadb " "(default: sqlite). Overrides the BW_TEST_DB_ENGINES env var.",
+        help="Comma-separated DB engines for DB tests: sqlite,postgresql,mariadb,mysql " "(default: sqlite). Overrides the BW_TEST_DB_ENGINES env var.",
     )
 
 

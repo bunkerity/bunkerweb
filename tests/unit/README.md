@@ -62,6 +62,22 @@ docker compose -f misc/dev/docker-compose.test-db.yml down
 `--db-engines` overrides `BW_TEST_DB_ENGINES`. Unconfigured or unreachable optional engines
 are skipped.
 
+MySQL is its own engine id (`mysql`, URI in `BW_TEST_MYSQL_URI`), not a spelling of `mariadb`: the
+Alembic baseline-chain tests take their chain from the engine id (`mysql_versions` here,
+`mariadb_versions` for `mariadb`), and the MariaDB-only tests (`innodb_snapshot_isolation`) skip on it.
+`docker-compose.test-db.yml` has no MySQL service; start one yourself and add `mysql` to the list:
+
+```bash
+docker run -d --name bw-test-mysql --tmpfs /var/lib/mysql -e MYSQL_ROOT_PASSWORD=root \
+  -e MYSQL_USER=bw -e MYSQL_PASSWORD=bw -e MYSQL_DATABASE=bw_test -p 127.0.0.1:3308:3306 mysql:9
+docker exec bw-test-mysql mysql -uroot -proot -e "GRANT ALL ON *.* TO 'bw'@'%'"   # once the server answers
+export BW_TEST_MYSQL_URI=mysql://bw:bw@127.0.0.1:3308/bw_test
+.venv-unit/bin/pytest tests/unit/db tests/unit/backup --db-engines=mysql -ra
+```
+
+The backup tests need a client pair on `PATH` (`mysqldump` + `mysql`, or `mariadb-dump` + `mariadb`);
+a reachable engine without one fails, it does not skip.
+
 ## Layout
 
 | Path | Purpose |
@@ -80,7 +96,7 @@ are skipped.
 ## Conventions
 
 - Tests consuming `db`, `api_db`, or `ui_db` run once per selected engine.
-- SQLite uses a fresh temporary file per test. PostgreSQL and MariaDB reset the shared test
+- SQLite uses a fresh temporary file per test. PostgreSQL, MariaDB and MySQL reset the shared test
   schema because database methods commit internally.
 - Seeds remain foreign-key valid across every engine and use fixed timestamps where needed.
 - Database mutators return `""` on success or an error string unless their documented return
@@ -88,5 +104,5 @@ are skipped.
 - Expensive DB integration-style tests use `@pytest.mark.slow`; exclude them with
   `pytest -m 'not slow'` when a shorter feedback loop is enough.
 
-Only one matrix run may use a shared PostgreSQL or MariaDB database at a time. Concurrent
+Only one matrix run may use a shared PostgreSQL, MariaDB or MySQL database at a time. Concurrent
 schema resets can deadlock; use separate databases for parallel runs.

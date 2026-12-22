@@ -224,10 +224,11 @@ STARTING_POINTS = {
 # `.cache/wave19-2026-09-10/finding-ALB-pg-legacy-parity-drift.txt`. Until then the skip stays
 # explicit and says which of the two reasons applies -- it is never a silent engine skip.
 #
-# MariaDB runs, and it is the engine that pays for this variant: it is the only one that reports the
-# three drifts recorded in KNOWN_LEGACY_DRIFT below, because its chain alters those tables in place
+# MariaDB and MySQL run (MySQL 8.4 only: 9.x reserves the `external` column of the 1.5.0-beta `bw_plugins`, see
+# `_server_reserves_external`), and they are the engines that pay for this variant: they are the only ones that report the
+# three drifts recorded in KNOWN_LEGACY_DRIFT below, because their chains alter those tables in place
 # where the SQLite chain rebuilds them.
-START_ENGINES = {LEGACY_TAG: ("sqlite", "mariadb")}
+START_ENGINES = {LEGACY_TAG: ("sqlite", "mariadb", "mysql")}
 
 
 @pytest.fixture(params=sorted(STARTING_POINTS), ids=lambda tag: f"from-{tag}")
@@ -256,6 +257,20 @@ def baseline_start(request):
 _DESCRIPTIONS: dict = {}
 
 
+def _server_reserves_external(uri):
+    """True when this MySQL reserves `EXTERNAL` (9.x does, 8.4 does not).
+
+    The 1.5.0-beta schema has `bw_plugins.external`, which SQLAlchemy emits unquoted, so on such a
+    server the baseline cannot even be created: a limit of building it here, not a verdict on the chain.
+    """
+    engine = create_engine(uri)
+    try:
+        with engine.connect() as conn:
+            return bool(conn.execute(text("SELECT COUNT(*) FROM information_schema.KEYWORDS WHERE WORD = 'EXTERNAL' AND RESERVED = 1")).scalar())
+    finally:
+        engine.dispose()
+
+
 @pytest.fixture
 def upgraded_and_fresh(db_engine, tmp_path, monkeypatch, baseline_start):
     """The same engine described twice: upgraded from the baseline, then built fresh from the model.
@@ -274,6 +289,11 @@ def upgraded_and_fresh(db_engine, tmp_path, monkeypatch, baseline_start):
     if (db_engine, tag) in _DESCRIPTIONS:
         return _DESCRIPTIONS[(db_engine, tag)]
     uri = product_uri(db_engine, tmp_path)
+    if db_engine == "mysql" and tag == LEGACY_TAG and _server_reserves_external(uri):
+        pytest.skip(
+            f"the {tag} schema has a column named `external`, a reserved word on this MySQL (9.x): its baseline cannot be created here. "
+            f"Run this start on MySQL 8.4 (mysql:8.4)."
+        )
     monkeypatch.setenv("DATABASE_URI", uri)
     monkeypatch.chdir(ALEMBIC)
 
@@ -559,6 +579,9 @@ KNOWN_LEGACY_DRIFT = {
     # 1.8: re-apply NOT NULL to bw_template_custom_configs.step_id on an upgraded MariaDB.
     ("mariadb", "bw_template_custom_configs"): {"nullability": {("step_id", True, False)}},
 }
+# `mysql_versions` carries the same migrations, and the same three drifts were measured on MySQL 8.4.13 (the shapes
+# above, nothing more): they are one defect per dialect directory, so each fix in 1.8 deletes both entries.
+KNOWN_LEGACY_DRIFT.update({("mysql", table): record for (engine, table), record in list(KNOWN_LEGACY_DRIFT.items()) if engine == "mariadb"})
 
 
 def _recorded(db_engine, tag, dimension):
