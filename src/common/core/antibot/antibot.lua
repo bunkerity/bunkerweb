@@ -469,6 +469,55 @@ function antibot:set_challenge_reason()
 	}, self.ctx)
 end
 
+-- Which setting a provider cannot run without. Without its keys the challenge page renders and
+-- then fails for every visitor, so the request is denied up front and the log names the settings.
+local function provider_configured(mode, variables)
+	if
+		mode ~= "recaptcha"
+		and mode ~= "hcaptcha"
+		and mode ~= "turnstile"
+		and mode ~= "mcaptcha"
+		and mode ~= "capjs"
+	then
+		return true
+	end
+
+	local invalid = {}
+	local prefix = "ANTIBOT_" .. upper(mode) .. "_"
+	local function required(name)
+		local value = variables[name]
+		if type(value) ~= "string" or not value:find("%S") then
+			table.insert(invalid, name)
+		end
+	end
+
+	required(prefix .. "SITEKEY")
+	if mode == "recaptcha" then
+		if not tonumber(variables.ANTIBOT_RECAPTCHA_SCORE) then
+			table.insert(invalid, "ANTIBOT_RECAPTCHA_SCORE")
+		end
+		if variables.ANTIBOT_RECAPTCHA_CLASSIC == "yes" then
+			required(prefix .. "SECRET")
+		elseif variables.ANTIBOT_RECAPTCHA_CLASSIC == "no" then
+			required("ANTIBOT_RECAPTCHA_PROJECT_ID")
+			required("ANTIBOT_RECAPTCHA_API_KEY")
+		else
+			table.insert(invalid, "ANTIBOT_RECAPTCHA_CLASSIC")
+		end
+	else
+		required(prefix .. "SECRET")
+		if mode == "mcaptcha" then
+			required("ANTIBOT_MCAPTCHA_URL")
+		elseif mode == "capjs" then
+			required("ANTIBOT_CAPJS_FRONTEND_URL")
+		end
+	end
+	if #invalid > 0 then
+		return false, table.concat(invalid, ", ")
+	end
+	return true
+end
+
 function antibot:access()
 	-- Effective provider : an explicit workflow rule wins over the service setting, so a
 	-- service with USE_ANTIBOT=no still challenges when a policy says so.
@@ -549,6 +598,13 @@ function antibot:access()
 				end
 			end
 		end
+	end
+
+	local configured, invalid = provider_configured(self.provider, self.variables)
+	if not configured then
+		local message = "invalid or missing " .. upper(self.provider) .. " settings"
+		self.logger:log(ERR, message .. ": " .. invalid)
+		return self:ret(true, message, get_deny_status())
 	end
 
 	-- Get session data
