@@ -109,6 +109,16 @@ def suffix_key(base: str, index: int) -> str:
     return base if index == 0 else f"{base}_{index}"
 
 
+def _has_operand(path: str) -> bool:
+    """Whether the templates render a ``location`` for this path: they skip an empty operand.
+
+    An empty value and a bare modifier (``~``, ``^~ ``) have none, so they claim nothing. Spaces alone
+    are an operand, as in the templates.
+    """
+    parts = path.split(None, 1)
+    return len(parts) > 1 if parts and parts[0] in NGINX_LOCATION_MODIFIERS else bool(path)
+
+
 def _trigger_occupancy(config: Dict[str, Any], prefixes: List[str], trigger: str, path_setting: Optional[str]) -> Dict[int, str]:
     """``{suffix: path}`` for the locations one trigger setting renders for one server.
 
@@ -116,7 +126,8 @@ def _trigger_occupancy(config: Dict[str, Any], prefixes: List[str], trigger: str
     of a suffix are each resolved on their own, the way the templates read the merged per-service
     config: a later prefix overrides an earlier one *per key*, which is why the caller passes the
     prefixes least specific first. A global trigger with a service-only path therefore claims the
-    service path, and a service-level blank trigger disables the inherited rule.
+    service path, and a service-level blank trigger disables the inherited rule. A blank path
+    disables it just the same: the templates render no ``location`` for an empty operand.
     """
     triggers: Dict[int, Any] = {}
     for prefix in prefixes:
@@ -130,16 +141,22 @@ def _trigger_occupancy(config: Dict[str, Any], prefixes: List[str], trigger: str
             triggers[int(suffix[1:]) if suffix else 0] = value
     taken: Dict[int, str] = {}
     for index, value in triggers.items():
-        if not str(value or "").strip():
+        # The templates test ``value != ""``, so only the empty string is blank: a value of spaces still renders.
+        if value is None or str(value) == "":
             continue  # a server-specific blank disables the inherited location
         if path_setting is None:
             taken[index] = FIXED_LOCATION
             continue
-        # A blank path falls back to the inherited one, and to the root when no scope sets any.
+        # The path is read like the trigger: the last scope that sets the key wins, and an empty value
+        # is a value. It does not fall back to the inherited path, because the template reads the
+        # merged key as it is. Only a key no scope sets means the default, the root.
         path: Any = "/"
         for prefix in prefixes:
-            path = config.get(suffix_key(f"{prefix}{path_setting}", index)) or path
-        taken[index] = str(path)
+            scoped = config.get(suffix_key(f"{prefix}{path_setting}", index))
+            if scoped is not None:
+                path = scoped
+        if _has_operand(str(path)):
+            taken[index] = str(path)
     return taken
 
 

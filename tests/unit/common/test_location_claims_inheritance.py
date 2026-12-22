@@ -59,9 +59,10 @@ def test_a_service_blank_trigger_frees_the_path_it_inherited(label, trigger, pat
 
 
 @FAMILY
-def test_a_service_blank_path_falls_back_to_the_inherited_one(label, trigger, path, switch, target):
+def test_a_service_blank_path_hides_the_inherited_one(label, trigger, path, switch, target):
+    # the template reads the merged key as it is, and renders no location for an empty path
     config = {trigger: target, path: "/shared", **switch, **server({path: ""})}
-    assert claim_counts(config, MULTISITE) == {"/shared": [label]}
+    assert claim_counts(config, MULTISITE) == {}
 
 
 @FAMILY
