@@ -37,6 +37,8 @@ LIFTED = (
     "_materialize_cache_row",
     "_materialize_caches",
     "_push_one_kind",
+    "_sent",
+    "_host_of",
     "_captured_source",
     "_capture_kind",
     "INSTANCE_PUSH_TIMEOUT",
@@ -77,6 +79,8 @@ def _lift(tmp_path, **overrides):
         "cache_publication_lock": jobs.cache_publication_lock,
         "le_cache_write_lock": letsencrypt_consistency.le_cache_write_lock,
         "instance_state": instance_state,
+        "IGNORE_FAIL_SENDING_CONFIG": False,
+        "_UNREACHED": set(),
     }
     namespace.update(overrides)
     exec(compile(ast.fix_missing_locations(ast.Module(body=nodes, type_ignores=[])), str(SOURCE), "exec"), namespace)

@@ -63,6 +63,7 @@ def test_push_captured_uploads_the_candidate_from_a_capture_of_it(tmp_path):
         PRO_PLUGINS_PATH=tmp_path / "none",
         _write_atomic=lambda path, data: path.write_bytes(data),
         _build_api_caller=lambda instances: object(),
+        _UNREACHED=set(),
     )
     sent = []
     namespace["_push_one_kind"] = lambda caller, src, endpoint, capture_to=None: sent.append((Path(src), endpoint, capture_to)) or True
@@ -103,6 +104,8 @@ def test_failed_apply_never_replaces_accepted_output(tmp_path):
         states={},
         capture_dir=Path("."),
         status=0,
+        unreached_instances=[],
+        _tolerated_push_failures=lambda instances: [],
         sys_exit=lambda code: (_ for _ in ()).throw(SystemExit(code)),
     )
     import pytest
@@ -163,6 +166,8 @@ def test_failed_artifact_install_never_reloads_partial_tree():
         api_caller=object(),
         instances=[],
         rendered_path=Path("/private/render"),
+        unreached_instances=[],
+        _tolerated_push_failures=lambda instances: [],
         sys_exit=lambda code: (_ for _ in ()).throw(SystemExit(code)),
     )
     with pytest.raises(SystemExit) as failure:

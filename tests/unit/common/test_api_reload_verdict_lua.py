@@ -137,10 +137,10 @@ def test_the_shipped_handler_actually_acts_on_the_verdict():
     src = API_LUA.read_text(encoding="utf-8")
     # DEV-2b5: the body moved into `reload_locked` when POST /reload was made to TAKE the swap
     # lock instead of polling it (Criticos REQUIRED 1); the handler is now the lock wrapper.
-    handler = re.search(r"^local function reload_locked\(test_arg, started\).*?^end$", src, re.M | re.S)
+    handler = re.search(r"^local function reload_locked\(test_arg, started, answer_budget\).*?^end$", src, re.M | re.S)
     assert handler, "the POST /reload handler is gone from api.lua"
     body = handler.group(0)
-    assert "confirm_reload(token, started)" in body, "POST /reload no longer confirms the reload it signalled"
+    assert "confirm_reload(token, started, answer_budget)" in body, "POST /reload no longer confirms the reload it signalled"
     assert re.search(r"if not reloaded then.*?HTTP_INTERNAL_SERVER_ERROR", body, re.S), "an unconfirmed reload no longer answers an error"
 
 
@@ -152,12 +152,12 @@ def test_the_reloading_marker_is_created_before_the_signal():
     src = API_LUA.read_text(encoding="utf-8")
     # DEV-2b5: the body moved into `reload_locked` when POST /reload was made to TAKE the swap
     # lock instead of polling it (Criticos REQUIRED 1); the handler is now the lock wrapper.
-    handler = re.search(r"^local function reload_locked\(test_arg, started\).*?^end$", src, re.M | re.S)
+    handler = re.search(r"^local function reload_locked\(test_arg, started, answer_budget\).*?^end$", src, re.M | re.S)
     assert handler, "the POST /reload handler is gone from api.lua"
     body = handler.group(0)
     marker = body.find('open("/var/tmp/bunkerweb_reloading", "w")')
     hup = body.find('"HUP"')
-    confirm = body.find("= confirm_reload(token, started)")
+    confirm = body.find("= confirm_reload(token, started, answer_budget)")
     assert marker != -1 and hup != -1 and confirm != -1, "marker write, HUP signal or confirm_reload missing from the handler"
     assert marker < hup < confirm, "the reloading marker must be written before the HUP signal (its remover is the new cycle's worker init)"
 

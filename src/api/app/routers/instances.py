@@ -1,11 +1,13 @@
 from fastapi import APIRouter, Depends
 from fastapi.responses import JSONResponse
+from os import environ
 from secrets import token_urlsafe
 from typing import Optional, List
 
 from API import API  # type: ignore
 from ApiCaller import ApiCaller  # type: ignore
 from common_utils import parse_host  # type: ignore
+from job_env import reload_timeout  # type: ignore
 from reload_outcome import not_attempted_reasons, record_reload_responses  # type: ignore
 
 from ..auth.guard import guard
@@ -37,6 +39,20 @@ RELOAD_TIMEOUT = (5, 30)
 ROTATE_TIMEOUT = (5, 10)
 
 
+def _reload_read_timeout() -> tuple:
+    """The `(connect, read)` budget of a `/reload` send, sized like the worker's from the number of services (drafts included).
+
+    The read value is also declared to the instance (`?read_timeout=`), which sizes its `nginx -t` budget from it. It is an integer
+    computed here, never taken from the request. The UI client waits longer than the worst case of this (`app/api_client.py`).
+    """
+    try:
+        count = len(get_db().get_services(with_drafts=True))
+    except Exception as exc:
+        LOGGER.debug(f"Sizing the reload at its floor: the services could not be counted ({exc})")
+        count = 0
+    return reload_timeout(count, environ, RELOAD_TIMEOUT, LOGGER)
+
+
 def _reload_answer(ok: bool, responses) -> JSONResponse:
     """The answer to a management reload: still a 502 when it failed, now with the reason of a deferred reload.
 
@@ -66,7 +82,8 @@ def reload_config(test: bool = True, api_caller=Depends(get_instances_api_caller
     """
     test_arg = "yes" if test else "no"
     # The answers feed the UI's failover banner: a refusal raises it, an accepted reload clears it.
-    ok, responses = api_caller.send_to_apis("POST", f"/reload?test={test_arg}", timeout=RELOAD_TIMEOUT, response=True)
+    timeout = _reload_read_timeout()
+    ok, responses = api_caller.send_to_apis("POST", f"/reload?test={test_arg}&read_timeout={int(timeout[1])}", timeout=timeout, response=True)
     record_reload_responses(get_db(), responses, fleet=True, logger=LOGGER)
     return _reload_answer(ok, responses)
 
@@ -315,7 +332,8 @@ def reload_one(hostname: str, test: bool = True, api=Depends(get_api_for_hostnam
     # wait rather than a 502. The fleet endpoint above already goes through it; this one did not, so
     # a reload issued during a routine cache push reported a healthy instance as failed. `ret` is
     # True only when the call was sent AND answered 200, which is what this returned before.
-    ok, responses = ApiCaller([api]).send_to_apis("POST", f"/reload?test={test_arg}", timeout=RELOAD_TIMEOUT, response=True)
+    timeout = _reload_read_timeout()
+    ok, responses = ApiCaller([api]).send_to_apis("POST", f"/reload?test={test_arg}&read_timeout={int(timeout[1])}", timeout=timeout, response=True)
     # Not a fleet reload: only this host's entry may move, another host's refusal stands.
     record_reload_responses(get_db(), responses, fleet=False, logger=LOGGER)
     return _reload_answer(ok, responses)

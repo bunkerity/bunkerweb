@@ -42,7 +42,7 @@ def _run(apis, client=None):
 def test_the_reload_asks_for_the_answers_of_every_instance(db):
     apis = _apis(True, {"bw-1": OK})
     _run(apis)
-    apis.send_to_apis.assert_called_once_with("POST", "/reload?test=yes", timeout=(5, 30), response=True)
+    apis.send_to_apis.assert_called_once_with("POST", "/reload?test=yes&read_timeout=30", timeout=(5, 30), response=True)
 
 
 def test_a_refused_reload_is_recorded_and_the_job_still_fails_and_stays_owed(db):

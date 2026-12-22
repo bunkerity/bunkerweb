@@ -47,6 +47,43 @@ def _lua_seconds(name: str) -> int:
     return int(found.group(1))
 
 
+_RELOAD_SEND = re.compile(r'/reload\?test=\{\w+\}(?:&read_timeout=\{int\((\w+)\[1\]\)\})?"(?:, timeout=(\w+))?')
+
+
+def _reload_budget_flaws(source: str) -> list:
+    """What is wrong with how a caller sizes, sends and declares its `/reload` budget; empty when it is right.
+
+    Declaring `RELOAD_TIMEOUT` is not using it: drop the argument and the caller silently falls back to send_to_apis' own 10 s
+    default, which is the defect this module exists to catch. The declared budget is the FLOOR of the wait:
+    `reload_timeout(services, environ, RELOAD_TIMEOUT)` raises it for a large fleet or `RELOAD_MIN_TIMEOUT` (`job_env`), never
+    lowers it, so the margins asserted by the caller hold for it as the minimum. The computed pair is also DECLARED to the
+    instance (`&read_timeout=`), which derives its answer budget from it: the variable the send reads with and the variable
+    it declares must be the same one, and it must hold what `reload_timeout` returned, directly (`x = reload_timeout(...)`)
+    or through a helper whose `return` is that call (`x = _reload_read_timeout()`).
+    """
+    flaws = []
+    if not re.search(r"\breload_timeout\([^\n]*\bRELOAD_TIMEOUT\b", source):
+        flaws.append("RELOAD_TIMEOUT never reaches reload_timeout(...)")
+    sends = _RELOAD_SEND.findall(source)
+    if not sends:
+        flaws.append("no /reload send found")
+    for declared, read_with in sends:
+        if not declared or not read_with:
+            flaws.append("a /reload send drops its `&read_timeout=` or its `timeout=`")
+        elif declared != read_with:
+            flaws.append(f"a /reload send reads with `{read_with}` but declares `{declared}`")
+        elif not _holds_reload_timeout(source, read_with):
+            flaws.append(f"`{read_with}` is not what reload_timeout(...) returned")
+    return flaws
+
+
+def _holds_reload_timeout(source: str, name: str) -> bool:
+    if re.search(rf"\b{name} = reload_timeout\(", source):
+        return True
+    helpers = re.findall(rf"\b{name} = (\w+)\(\)", source)
+    return any(re.search(rf"^def {h}\(.*?^    return reload_timeout\(", source, re.M | re.S) for h in helpers)
+
+
 @pytest.mark.parametrize("caller", RELOAD_CALLERS)
 def test_the_reload_wait_leaves_its_503_time_to_arrive(caller):
     """POST /reload must refuse while its caller is still listening, or its 503 is unreachable."""
@@ -54,9 +91,7 @@ def test_the_reload_wait_leaves_its_503_time_to_arrive(caller):
     declared = re.search(r"^RELOAD_TIMEOUT = \(\d+, (\d+)\)$", source, re.M)
     assert declared, f"{caller} no longer declares RELOAD_TIMEOUT as a (connect, read) literal"
     read_budget = int(declared.group(1))
-    # Declaring it is not using it: drop the argument and the caller silently falls back to
-    # send_to_apis' own 10 s default, which is the defect this module exists to catch.
-    assert "timeout=RELOAD_TIMEOUT" in source, f"{caller} declares a reload budget it no longer passes"
+    assert not _reload_budget_flaws(source), f"{caller} declares a reload budget it no longer uses: {_reload_budget_flaws(source)}"
     wait = _lua_seconds("SWAP_WAIT_TIMEOUT")
 
     assert wait < read_budget, f"{caller} stops reading after {read_budget}s, so a {wait}s wait can never deliver its 503"
@@ -64,6 +99,23 @@ def test_the_reload_wait_leaves_its_503_time_to_arrive(caller):
         f"{caller} leaves only {read_budget - wait}s for the refusal to be logged and written; "
         f"a busy instance would be reported as a failed reload instead of retried"
     )
+
+
+def _mutants(source: str):
+    """The three ways a caller loses the contract: the floor, the budget it reads with, the budget it declares."""
+    yield "floor dropped", re.sub(r"(\breload_timeout\([^\n]*?)\bRELOAD_TIMEOUT\b", r"\1(5, 30)", source)
+    yield "send reads another budget", re.sub(r"(&read_timeout=\{int\((\w+)\[1\]\)\}\", timeout=)\w+", r"\1RELOAD_TIMEOUT", source)
+    yield "send declares another budget", re.sub(r"(&read_timeout=\{int\()\w+(\[1\]\)\}\", timeout=)", r"\1RELOAD_TIMEOUT\2", source)
+    yield "send drops timeout=", re.sub(r'(&read_timeout=\{int\(\w+\[1\]\)\}")(, timeout=\w+)', r"\1", source)
+
+
+@pytest.mark.parametrize("caller", RELOAD_CALLERS)
+def test_a_caller_that_loses_the_reload_budget_is_caught(caller):
+    source = (ROOT / caller).read_text(encoding="utf-8")
+    assert not _reload_budget_flaws(source)
+    for label, mutant in _mutants(source):
+        assert mutant != source, f"{caller}: the `{label}` mutation changed nothing"
+        assert _reload_budget_flaws(mutant), f"{caller}: `{label}` went unnoticed"
 
 
 def test_a_push_never_queues_longer_than_the_reload_it_must_not_overlap():
@@ -96,3 +148,15 @@ def test_the_confirmation_wait_fits_the_callers_read_budget():
 
 def test_the_confirmation_wait_covers_a_slow_but_healthy_reload():
     assert _lua_seconds("RELOAD_CONFIRM_TIMEOUT") >= SLOWEST_READINESS_TO_COVER
+
+
+def test_a_declared_read_timeout_keeps_the_response_margin_and_the_default_stays_25():
+    """The instance answers inside `declared - RELOAD_RESPONSE_MARGIN` for every value it accepts, and the floor is today's 25 s."""
+    floor = int(re.search(r"^RELOAD_TIMEOUT = \(\d+, (\d+)\)$", (ROOT / "src/worker/tasks.py").read_text(encoding="utf-8"), re.M).group(1))
+    margin = _lua_seconds("RELOAD_RESPONSE_MARGIN")
+    low, high = _lua_seconds("RELOAD_READ_TIMEOUT_MIN"), _lua_seconds("RELOAD_READ_TIMEOUT_MAX")
+    assert margin >= RELOAD_ANSWER_MARGIN
+    assert low == floor and _lua_seconds("RELOAD_ANSWER_BUDGET") == floor - margin == 25
+    assert _lua_seconds("RELOAD_CONFIRM_TIMEOUT") <= low - margin - RELOAD_ANSWER_MARGIN
+    assert _lua_seconds("RELOAD_CONFIRM_RESERVE") < low - margin
+    assert high == int(re.search(r"^MAX_RELOAD_READ_TIMEOUT = (\d+)", (ROOT / "src/common/utils/job_env.py").read_text(encoding="utf-8"), re.M).group(1))

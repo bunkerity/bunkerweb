@@ -178,6 +178,8 @@ def _run_main_flow(responses, *, became_ready=False, restore_ok=True, restore_de
         states={},
         capture_dir=Path("."),
         status=0,
+        unreached_instances=[],
+        _tolerated_push_failures=lambda instances: [],
         sys_exit=lambda code: (_ for _ in ()).throw(SystemExit(code)),
     )
     calls.restore.return_value = [] if restore_ok else [{"hostname": "bw-1"}]
@@ -338,6 +340,8 @@ def test_the_main_flow_stops_before_any_work_when_the_bound_is_reached():
         FULL_PUSH_RETRY_TTL=1800,
         note_deferral=calls.defer,
         LOGGER=Mock(),
+        unreached_instances=[],
+        _tolerated_push_failures=lambda instances: [],
         sys_exit=lambda code: (_ for _ in ()).throw(SystemExit(code)),
     )
     with pytest.raises(SystemExit) as exit_info:

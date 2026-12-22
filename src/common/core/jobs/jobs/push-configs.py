@@ -10,7 +10,7 @@ from contextlib import ExitStack, nullcontext, suppress
 from errno import EINVAL
 from hashlib import sha256
 from io import BytesIO
-from os import close as os_close, getenv, sep
+from os import close as os_close, environ, getenv, sep
 from os.path import join
 from pathlib import Path
 from shutil import copytree, rmtree
@@ -31,6 +31,7 @@ import redis  # type: ignore
 from API import API  # type: ignore
 from ApiCaller import ApiCaller  # type: ignore
 from env_file import ENV_FORMAT_MARKER, format_env_line  # type: ignore
+from job_env import reload_timeout  # type: ignore
 from Database import Database  # type: ignore
 from custom_configs_drift import (  # type: ignore
     DRIFT_SETTING,
@@ -53,6 +54,10 @@ except Exception:
     le_cache_write_lock = None  # type: ignore
 
 LOGGER = setup_logger("JOBS.PUSH-CONFIGS")
+
+# `yes`: an instance that does not receive a push is named and left out of it, and the others are reloaded as usual, instead of the whole run failing and every instance
+# being put back. It is read from THIS process' environment, the worker's: a variable set on the scheduler container alone never reaches a job (see `_tolerated_push_failures`).
+IGNORE_FAIL_SENDING_CONFIG = getenv("IGNORE_FAIL_SENDING_CONFIG", "no").strip().lower() == "yes"
 
 BUNKERWEB_PATH = Path(sep, "usr", "share", "bunkerweb")
 CONFIG_PATH = Path(sep, "etc", "nginx")
@@ -96,6 +101,7 @@ CUSTOM_CONFIGS_DIRS = (
 LOCK_KEY = "bw:push_configs_inflight"
 LOCK_TTL = 1800  # matches Celery task_time_limit
 INSTANCE_PUSH_TIMEOUT = (5, 60)
+# The floor of the reload budget (kept in step with src/worker/tasks.py); `_trigger_reload` sizes the wait with `reload_timeout`.
 RELOAD_TIMEOUT = (5, 30)
 # After a reload that only failed to CONFIRM, how long to keep asking the instance whether that generation became ready on
 # its own, and how often (one implementation, shared with the worker's job-driven cache push): see `reload_confirmation`.
@@ -617,6 +623,23 @@ def _build_api_caller(instances, *, hostnames=None) -> ApiCaller:
     return ApiCaller(apis)
 
 
+def _sent(api_caller: ApiCaller, result) -> bool:
+    """The verdict of a `send_files` made with `response=IGNORE_FAIL_SENDING_CONFIG`; with the setting on, a failed send also records which instances it did not reach (`_UNREACHED`)."""
+    if not IGNORE_FAIL_SENDING_CONFIG:
+        return bool(result)
+    sent, answers = result
+    if not sent:
+        answers = answers or {}
+        missed = {
+            host
+            for host in (_host_of(api) for api in api_caller.apis)
+            if not (isinstance(answers.get(host), dict) and answers[host].get("status") == "success")
+        }
+        # A send that failed with every answer a success is not explained by any instance: it stays a failure of the whole push.
+        _UNREACHED.update(missed or {None})
+    return bool(sent)
+
+
 def _push_one_kind(api_caller: ApiCaller, src: Path, endpoint: str, capture_to: Path | None = None) -> bool:
     """Ship one directory. With `capture_to`, the directory is first copied there and the copy is what is sent (through the open capture it is in, when there is one)."""
     if not src.exists():
@@ -627,7 +650,12 @@ def _push_one_kind(api_caller: ApiCaller, src: Path, endpoint: str, capture_to: 
     # name something else by now. Nothing is passed for a plain path, so every other push is the call it always was.
     if endpoint != "/cache":
         source = _captured_source(src, capture_to)
-        return bool(api_caller.send_files(source.as_posix(), endpoint, timeout=INSTANCE_PUSH_TIMEOUT, **instance_state.archive_kwargs(source)))
+        return _sent(
+            api_caller,
+            api_caller.send_files(
+                source.as_posix(), endpoint, timeout=INSTANCE_PUSH_TIMEOUT, response=IGNORE_FAIL_SENDING_CONFIG, **instance_state.archive_kwargs(source)
+            ),
+        )
     # A co-located instance (all-in-one, Linux) swaps THIS host's /var/cache/bunkerweb, so a job's
     # `cache_file` landing between the tar and the swap is deleted: see `jobs.cache_publication_lock`. The capture is taken
     # and sent under the SAME hold of that lock: what was captured is what the instance receives and what it swapped in.
@@ -640,16 +668,19 @@ def _push_one_kind(api_caller: ApiCaller, src: Path, endpoint: str, capture_to: 
 
                 repair_interrupted_sets(db, LOGGER)
             source = _captured_source(src, capture_to)
-            return bool(
+            return _sent(
+                api_caller,
                 api_caller.send_files(
                     source.as_posix(),
                     endpoint,
                     timeout=INSTANCE_PUSH_TIMEOUT,
+                    response=IGNORE_FAIL_SENDING_CONFIG,
                     skip=instance_state.is_internal_cache_name,
                     **instance_state.archive_kwargs(source),
-                )
+                ),
             )
     except CachePublicationLockError:  # also a set that could not be made whole (`CacheRepairError`): nothing is copied, nothing is sent
+        _UNREACHED.add(None)
         return False
 
 
@@ -694,6 +725,8 @@ def _prepare_failed(hostname, exc) -> None:
     LOGGER.error(f"Failed to prepare instance-specific configuration for {hostname}: {exc}")
     # The row never carries the message of the exception (a path, any text): its type and errno name, or a cause the code recognises (`instance_state.row_cause`).
     instance_state.note_refusal(f"Failed to prepare instance-specific configuration for {hostname}: {instance_state.row_cause(exc)}")
+    if IGNORE_FAIL_SENDING_CONFIG:
+        _UNREACHED.add(str(hostname).lower())
 
 
 def _push_configs(instances, src: Path = CONFIG_PATH) -> bool:
@@ -755,6 +788,7 @@ def _push_captured(api_caller: ApiCaller, instances, rendered: Path, capture: Pa
     """
     ok = True
     trees = {}
+    _UNREACHED.clear()
     for instance in instances:
         hostname = instance.get("hostname", "unknown")
         try:
@@ -778,12 +812,14 @@ def _push_captured(api_caller: ApiCaller, instances, rendered: Path, capture: Pa
     opened = _open_capture(capture)
     if opened is None:
         LOGGER.error(f"Not pushing: the capture {capture} is no longer a directory of the state (a link, or gone). Nothing was sent")
+        _UNREACHED.add(None)
         return False
     configurations = {hostname: opened.below("nginx", path.name, kind="nginx") for hostname, path in trees.items()}
     shared = {kind: opened.below("shared", kind, kind=kind) for kind in present}
     gone = [name for name, pinned in (*configurations.items(), *shared.items()) if pinned is None]
     if gone:
         LOGGER.error(f"Not pushing: {', '.join(gone)} of the capture {capture} is no longer a directory (a link, or gone). Nothing was sent")
+        _UNREACHED.add(None)
         return False
 
     # The instance's own `variables.env` is read from the open directory (never a link, never by path), adjusted in memory, and those bytes are what `/confs` carries
@@ -814,15 +850,29 @@ def _push_captured(api_caller: ApiCaller, instances, rendered: Path, capture: Pa
     if opened.refused:
         LOGGER.warning(instance_state.refused_warning("this push", opened.refused))
         instance_state.note_refusal(instance_state.refused_notice("this push", opened.refused))
+        _UNREACHED.add(None)
         ok = False
     return ok
+
+
+def _service_count() -> int:
+    """How many services the reload covers: the database first, `SERVER_NAME` as the fallback (the worker has none of its own on a split deployment)."""
+    try:
+        services = db.get_services(with_drafts=True) if db is not None else None
+        if services:
+            return len(services)
+    except Exception as exc:
+        LOGGER.debug(f"Sizing the reload from SERVER_NAME: the database could not be read ({exc})")
+    return len(getenv("SERVER_NAME", "").split())
 
 
 def _trigger_reload(api_caller: ApiCaller) -> tuple[bool, dict]:
     """Reload every instance. Returns ``(all_ok, {host: answer})``; an unreachable instance has no answer."""
     test = "no" if getenv("DISABLE_CONFIGURATION_TESTING", "no").lower() == "yes" else "yes"
     LOGGER.info(f"Reloading {len(api_caller.apis)} instance(s) (test={test}) ...")
-    sent, responses = api_caller.send_to_apis("POST", f"/reload?test={test}", timeout=RELOAD_TIMEOUT, response=True)
+    # The read timeout is also declared to the instance, which sizes its own answer budget from it.
+    read_timeout = reload_timeout(_service_count(), environ, RELOAD_TIMEOUT, LOGGER)
+    sent, responses = api_caller.send_to_apis("POST", f"/reload?test={test}&read_timeout={int(read_timeout[1])}", timeout=read_timeout, response=True)
     return bool(sent), responses or {}
 
 
@@ -1098,6 +1148,11 @@ _PUBLICATION_OWNER = None
 # The hostnames a reload was requested of in this run (set by the main block right before the first `POST /reload`). From then on a host may already run the candidate: a put-back of its files
 # (`_undo_partial_push`) is disk only and does not return its record to plain (Rule A: only a definite refusal, or a put-back followed by a confirmed reload, does).
 _RELOAD_ISSUED = set()
+
+# With IGNORE_FAIL_SENDING_CONFIG: the instances the publication of this run did not reach, by lower-cased host (the key `send_to_apis` files an answer under), as the senders note them
+# (`_sent`, `_prepare_failed`). `None` is a failure of the push that no instance explains (a capture that was refused, a lock that was not free, an exception): such a
+# push is never tolerated, because nothing says who still has to be sent what. Cleared by `_push_captured`, read once by `_tolerated_push_failures`.
+_UNREACHED = set()
 
 
 def _begin_publications(instances, owner=None) -> None:
@@ -1477,7 +1532,22 @@ def _publish(api_caller: ApiCaller, instances, rendered: Path, capture: Path) ->
     except Exception as exc:
         LOGGER.error(f"Publishing the configuration raised {type(exc).__name__}: {exc}")
         instance_state.note_refusal(f"Publishing the configuration failed: {instance_state.row_cause(exc)}")
+        _UNREACHED.add(None)
         return False
+
+
+def _tolerated_push_failures(instances) -> list:
+    """With IGNORE_FAIL_SENDING_CONFIG, the instances a failed push is blamed on, when the rest of the fleet can go on without them; `[]` keeps the failure whole.
+
+    Tolerated only when every failure of the push was explained by a named instance of this run and at least one instance took the whole push. Anything else (the flag off, a failure
+    no instance explains, an unknown host, nobody left) stays what it always was: the accepted files go back everywhere and the run fails.
+    """
+    if not IGNORE_FAIL_SENDING_CONFIG or not _UNREACHED or None in _UNREACHED:
+        return []
+    named = {str(instance.get("hostname")).lower() for instance in instances}
+    if not _UNREACHED <= named or _UNREACHED == named:
+        return []
+    return [instance for instance in instances if str(instance.get("hostname")).lower() in _UNREACHED]
 
 
 def _roll_back_after_crash(db: Database, states: dict, instances) -> None:
@@ -1518,6 +1588,8 @@ unrestored = False
 db = None
 states: dict = {}
 instances: list = []
+# The instances IGNORE_FAIL_SENDING_CONFIG left out of this run after a push they did not take: `instances` is narrowed to the others, and the end of the run still accounts for these.
+unreached_instances = []
 # Holds `instance_state.publication_lock` once this run owns a publication; closed by the handler at the end, whichever way it ends.
 publication = ExitStack()
 
@@ -1652,6 +1724,19 @@ try:
     unrestored = True
     push_ok = _publish(api_caller, instances, rendered_path, capture_dir)
     if not push_ok:
+        unreached_instances = _tolerated_push_failures(instances)
+    if unreached_instances:
+        # The setting is the operator's say-so to go on without them, not to call them up to date: the change flags stay raised (nothing below acknowledges), so the next dispatch pushes to them again.
+        names = ", ".join(str(instance.get("hostname")) for instance in unreached_instances)
+        LOGGER.warning(f"{names} did not receive the configuration (IGNORE_FAIL_SENDING_CONFIG is set): reloading the other instance(s) without it")
+        left_mixed = _undo_partial_push(states, unreached_instances)
+        if left_mixed:
+            LOGGER.error(f"Left with an incomplete tree after the failed push: {', '.join(str(inst.get('hostname')) for inst in left_mixed)}")
+            _mark_failover(db, left_mixed)
+        instances = [instance for instance in instances if instance not in unreached_instances]
+        api_caller = _build_api_caller(instances)
+        push_ok = True
+    if not push_ok:
         LOGGER.error("One or more artifact pushes failed (see per-instance logs above)")
         # A failed install may have left a mixed tree on the instances it reached: put each one's last accepted files back (the
         # old workers keep serving, nothing is reloaded or acknowledged) and retry delivery on the next dispatch.
@@ -1680,7 +1765,7 @@ try:
             reload_ok = not _reload_not_attempted(reload_responses, api_caller)
         else:
             LOGGER.error("The new generation did not become ready; treating the reload as failed")
-    _record_failover(db, reload_responses, fleet=not target_hostnames)
+    _record_failover(db, reload_responses, fleet=not target_hostnames and not unreached_instances)
     if reload_ok:
         unrestored = False
         LOGGER.info("Push and reload completed successfully")
@@ -1698,6 +1783,13 @@ try:
             # the previous disk tree, not the database's. Acknowledging would clear the flag with
             # nothing left to re-raise it; leave it raised so the next run rewrites the cache.
             reason = "the job cache could not be rewritten (cache publication lock unavailable); a re-push is still owed"
+            LOGGER.warning(f"Not acknowledging the changes: {reason}")
+            note_deferral(reason)
+        elif unreached_instances:
+            reason = (
+                f"{', '.join(str(instance.get('hostname')) for instance in unreached_instances)} did not receive the push "
+                "(IGNORE_FAIL_SENDING_CONFIG is set); a re-push is still owed"
+            )
             LOGGER.warning(f"Not acknowledging the changes: {reason}")
             note_deferral(reason)
         elif not custom_configs_materialized:
@@ -1780,7 +1872,7 @@ except BaseException as e:
 finally:
     if _PUBLICATION_OWNER is not None:
         try:
-            _say_unsettled(instances)
+            _say_unsettled([*instances, *unreached_instances])
         except Exception as exc:  # the row loses a sentence, never the exit code
             LOGGER.warning(f"Could not say which hosts may still have an older recovery copy eligible: {exc}")
     publication.close()

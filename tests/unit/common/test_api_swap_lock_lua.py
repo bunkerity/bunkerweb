@@ -253,6 +253,7 @@ SWAP_LOCK_KEY, SWAP_LOCK_TTL, SWAP_WAIT_TIMEOUT = "api_swap_in_progress", 900, %
 
 -- The body under test is the WRAPPER: reload_locked is faked so the assertion is about what the
 -- wrapper holds while the body runs, not about reloading nginx.
+declared_answer_budget = function() return 25 end
 reload_locked = function()
     body_saw_key = key_value ~= nil
     %s

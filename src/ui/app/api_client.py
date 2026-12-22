@@ -2,10 +2,17 @@ from urllib.parse import quote
 
 from requests.exceptions import ConnectionError as RequestsConnectionError, Timeout
 
+from ApiCaller import BUSY_ATTEMPTS, BUSY_RETRY_DELAY  # type: ignore
 from base_api_client import ApiClientError, ApiUnavailableError, BaseApiClient  # type: ignore  # noqa: F401
+from job_env import MAX_RELOAD_READ_TIMEOUT  # type: ignore
 
 # Re-export for backwards compatibility — other UI modules import these from here
 __all__ = ["ApiClient", "ApiClientError", "ApiUnavailableError"]
+
+# The API declares up to MAX_RELOAD_READ_TIMEOUT to the instance and sends the reload through ApiCaller, which sends it again
+# while the instance answers 503 (a preflight refused after its whole budget included): that is the longest a reload can take
+# there. The client waits 5 s longer. Reloads run in the UI's task executor, so no browser request is held for this long.
+RELOAD_READ_TIMEOUT = BUSY_ATTEMPTS * MAX_RELOAD_READ_TIMEOUT + (BUSY_ATTEMPTS - 1) * BUSY_RETRY_DELAY + 5
 
 
 class ApiClient(BaseApiClient):
@@ -127,16 +134,16 @@ class ApiClient(BaseApiClient):
         return self._get("/instances/ping")
 
     def reload_instances(self):
-        return self._post("/instances/reload")
+        return self._post("/instances/reload", timeout=(5, RELOAD_READ_TIMEOUT), retry=False)
 
     def reload_instance(self, hostname, *, test=True):
         """Reload one instance through the API, which records the verdict for the failover banner.
 
         The read budget covers the instance's `nginx -t` + swap and the API's own busy retries
-        (3 x 30s), and the HTTP session never retries it: a reload the API already forwarded must
-        not be sent twice.
+        (`RELOAD_READ_TIMEOUT`), and the HTTP session never retries it: a reload the API already
+        forwarded must not be sent twice.
         """
-        return self._post(f"/instances/{hostname}/reload", params={"test": "true" if test else "false"}, timeout=(5, 100), retry=False)
+        return self._post(f"/instances/{hostname}/reload", params={"test": "true" if test else "false"}, timeout=(5, RELOAD_READ_TIMEOUT), retry=False)
 
     def stop_instances(self):
         return self._post("/instances/stop")

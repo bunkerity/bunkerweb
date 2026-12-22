@@ -1,7 +1,7 @@
 import errno
 import json
 import os
-from contextlib import ExitStack, suppress
+from contextlib import ExitStack, contextmanager, suppress
 from datetime import datetime
 from pathlib import Path
 from shutil import copytree
@@ -189,6 +189,7 @@ def _delivery_attempt(task_id: str, broker_url: str, logger) -> int:
 # Imported rather than duplicated: if the two sides ever named different keys nothing would error --
 # the job would write one key, the worker drain another, and the change flag would stay pinned while
 # the set grew. /usr/share/bunkerweb/utils is on PYTHONPATH in all three worker targets.
+from job_env import accepted_job_env, reload_timeout  # type: ignore # noqa: E402
 from job_queues import queue_for  # type: ignore # noqa: E402
 from instance_state import (  # type: ignore # noqa: E402
     COPY_NOT_USABLE,
@@ -298,7 +299,8 @@ RELOAD_OWED_KEY = "bw:reload_owed"
 RELOAD_OWED_ATTEMPTS_KEY = "bw:reload_owed_attempts"
 RELOAD_OWED_FAST_RETRIES = 3
 RELOAD_OWED_SLOW_RETRY_EVERY = 20
-# Keep aligned with common/core/jobs/jobs/push-configs.py.
+# The floor of the reload budget, aligned with common/core/jobs/jobs/push-configs.py. The wait itself is `reload_timeout(services, os.environ, RELOAD_TIMEOUT)`:
+# `max(30, RELOAD_MIN_TIMEOUT, 3 * services)` seconds of read, as the scheduler sized it on 1.6 (`job_env`).
 RELOAD_TIMEOUT = (5, 30)
 # The job exit-code protocol. Success is 0 (nothing changed) or 1 (changed); 3 is a FAILED run that
 # changed material anyway -- certbot-renew rotating one lineage while another errors -- so it is
@@ -1346,6 +1348,24 @@ def _stand_down_after_send(exc: "ReloadLeaseError", apis, targets, capture, cach
     return failure
 
 
+@contextmanager
+def _forwarded_environment(forwarded_env: dict):
+    """The settings the scheduler forwarded (`job_env`), over this process' own for the length of the block.
+
+    The reload that follows a job runs after the job's environment is restored, and reads `DISABLE_CONFIGURATION_TESTING` like the job does.
+    """
+    previous = {name: os.environ.get(name) for name in forwarded_env}
+    os.environ.update(forwarded_env)
+    try:
+        yield
+    finally:
+        for name, value in previous.items():
+            if value is None:
+                os.environ.pop(name, None)
+            else:
+                os.environ[name] = value
+
+
 def _request_reload_debounced(apis, broker_url: str, logger) -> None:
     """Push the cache tree to every instance and reload them, one reload at a time.
 
@@ -1484,7 +1504,8 @@ def _request_reload_debounced(apis, broker_url: str, logger) -> None:
                             repair_interrupted_sets(get_worker_db(), logger)
                             cache = _copy_cache_for_recovery(captured, logger)
                             # Sizing (a database query) first: it is slow and the lease may change hands meanwhile.
-                            push_timeout = folder_push_timeout(30, _push_service_count(logger))
+                            service_count = _push_service_count(logger)
+                            push_timeout = folder_push_timeout(30, service_count)
                             _begin_round(destinations, owner, logger)  # every destination, BEFORE the first byte is sent
                             attempted = True
                             try:
@@ -1529,7 +1550,11 @@ def _request_reload_debounced(apis, broker_url: str, logger) -> None:
                         # The cache is on the instances and no reload will confirm it: the publication lock this round still holds is
                         # what serializes the writers of the instances, so the last accepted cache goes back before it is let go.
                         raise _stand_down_after_send(exc, apis, targets, captured, cache, logger, locality, owner) from exc
-                    reloaded, reload_responses = apis.send_to_apis("POST", f"/reload?test={test}", timeout=RELOAD_TIMEOUT, response=True)
+                    # The read timeout is also declared to the instance, which sizes its own answer budget from it.
+                    read_timeout = reload_timeout(service_count, os.environ, RELOAD_TIMEOUT, logger)
+                    reloaded, reload_responses = apis.send_to_apis(
+                        "POST", f"/reload?test={test}&read_timeout={int(read_timeout[1])}", timeout=read_timeout, response=True
+                    )
                     if not reloaded:
                         # Decided like a full push decides it: from the generation that became ready, before the copy is dropped.
                         reloaded, reload_responses = _settle_late_reloads(apis, lease, reload_responses, logger)
@@ -1841,6 +1866,8 @@ def execute_job(self, job_data: dict) -> dict:
     take_notice()
     take_owed()
 
+    forwarded_env = accepted_job_env(job_data.get("env"), logger, f"dispatch of {plugin}/{name}")
+
     try:
         os.environ.clear()
         os.environ.update(safe_env)
@@ -1862,9 +1889,9 @@ def execute_job(self, job_data: dict) -> dict:
         # precondition can tell "not ready yet" from "not ready after N tries" and stop waiting.
         os.environ[JOB_REQUEUE_COUNT_ENV] = str(int(job_data.get("requeue_count") or 0))
 
-        job_env = job_data.get("env")
-        if isinstance(job_env, dict):
-            os.environ.update(job_env)
+        # What the scheduler forwarded (`job_env`): its settings that jobs read here, in another container. Over the worker's own value, which
+        # stays when nothing is forwarded. Nothing else is applied: the dispatch is not a way to set an arbitrary variable in a job.
+        os.environ.update(forwarded_env)
 
         ret = executor.run(job_data)
         success = ret in SUCCESS_CODES
@@ -2013,7 +2040,8 @@ def execute_job(self, job_data: dict) -> dict:
                     else f"[{run_id}] Carrying a cache push an earlier job could not deliver"
                 )
             )
-            _request_reload_debounced(apis, broker_url, logger)
+            with _forwarded_environment(forwarded_env):
+                _request_reload_debounced(apis, broker_url, logger)
         except Exception as exc:
             logger.error(f"[{run_id}] Cache/reload failed: {exc}")
             # The push is owed and retried: said on the row of the job that asked for it, as the refusal of a round is.

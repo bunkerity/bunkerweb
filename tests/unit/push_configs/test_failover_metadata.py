@@ -95,7 +95,7 @@ def test_a_metadata_write_error_is_logged_not_raised():
 def test_the_main_flow_tells_a_targeted_push_from_a_fleet_one():
     """A push to a subset must not be able to end a fleet-wide legacy refusal."""
     source = JOB_PATH.read_text(encoding="utf-8")
-    assert "_record_failover(db, reload_responses, fleet=not target_hostnames)" in source
+    assert "_record_failover(db, reload_responses, fleet=not target_hostnames and not unreached_instances)" in source
 
 
 def test_the_reload_keeps_the_instance_answers():

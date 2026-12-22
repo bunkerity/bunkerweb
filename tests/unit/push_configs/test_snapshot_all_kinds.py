@@ -612,6 +612,8 @@ def _after_reload(responses, *, instances, states, restore_answers=None, push=No
         target_hostnames=[],
         states=states,
         status=0,
+        unreached_instances=[],
+        _tolerated_push_failures=lambda instances: [],
         sys_exit=lambda code: (_ for _ in ()).throw(SystemExit(code)),
     )
     if not real:
@@ -837,6 +839,8 @@ def _push_phase(push_ok, mixed):
         instances=["one", "two"],
         states={"one": "state"},
         rendered_path=Path("."),
+        unreached_instances=[],
+        _tolerated_push_failures=lambda instances: [],
         sys_exit=lambda code: (_ for _ in ()).throw(SystemExit(code)),
     )
     with pytest.raises(SystemExit) as exit_info:

@@ -96,6 +96,14 @@ local PUSH_LOCK_WAIT = 10
 local RELOAD_CONFIRM_TIMEOUT = 20
 local RELOAD_ANSWER_BUDGET = 25
 local RELOAD_CONFIRM_RESERVE = 10
+-- A caller may declare its read timeout with `?read_timeout=<seconds>` and the answer budget becomes that minus
+-- RELOAD_RESPONSE_MARGIN, so a slow `nginx -t` (31 to 35 s at 200 services with ModSecurity) is not refused
+-- while the caller is still willing to wait. The range is the worker's own: its floor is the 30 s of
+-- RELOAD_TIMEOUT and its ceiling is MAX_RELOAD_READ_TIMEOUT (120). Anything else, or no argument, is the default.
+-- The reserve and the confirmation wait do not scale: the extra time goes to the preflight.
+local RELOAD_RESPONSE_MARGIN = 5
+local RELOAD_READ_TIMEOUT_MIN = 30
+local RELOAD_READ_TIMEOUT_MAX = 120
 -- A preflight command is killed this long after its budget ends (`timeout -k`).
 local PREFLIGHT_KILL_GRACE = 1
 -- The FreeBSD service fallback only signals the master, which takes well under a second; it gets at most this long.
@@ -332,11 +340,11 @@ end
 -- `started` is when the request began (before the swap lock queue). The wait ends when RELOAD_CONFIRM_TIMEOUT is
 -- spent or when the answer budget (started + RELOAD_ANSWER_BUDGET) is, whichever comes first, so the answer still
 -- fits the caller's read budget. Without `started` the wait is the full RELOAD_CONFIRM_TIMEOUT.
-local function confirm_reload(token, started)
+local function confirm_reload(token, started, answer_budget)
 	ngx.update_time()
 	local limit = RELOAD_CONFIRM_TIMEOUT
 	if started then
-		limit = math.min(limit, started + RELOAD_ANSWER_BUDGET - ngx.now())
+		limit = math.min(limit, started + (answer_budget or RELOAD_ANSWER_BUDGET) - ngx.now())
 	end
 	limit = math.max(limit, 0)
 	local deadline = ngx.now() + limit
@@ -703,13 +711,14 @@ end
 -- minus RELOAD_CONFIRM_RESERVE, and a preflight that does not finish in that time is killed and answers 503
 -- ("reload not attempted"): nothing was signalled, the instance still runs its old generation, and the caller
 -- treats the answer as "busy" (no verdict, retry) instead of restoring a snapshot over it.
-local function reload_locked(test_arg, started)
+local function reload_locked(test_arg, started, answer_budget)
+	answer_budget = answer_budget or RELOAD_ANSWER_BUDGET
 	local function preflight_seconds()
 		if not started then
 			return nil
 		end
 		ngx.update_time()
-		return started + RELOAD_ANSWER_BUDGET - RELOAD_CONFIRM_RESERVE - ngx.now()
+		return started + answer_budget - RELOAD_CONFIRM_RESERVE - ngx.now()
 	end
 	local function not_attempted(reason)
 		logger:log(ERR, "reload not attempted : " .. reason)
@@ -718,9 +727,7 @@ local function reload_locked(test_arg, started)
 
 	local seconds = preflight_seconds()
 	if seconds and seconds < 1 then
-		return not_attempted(
-			"the swap lock wait left no time for the preflight (" .. RELOAD_ANSWER_BUDGET .. "s budget)"
-		)
+		return not_attempted("the swap lock wait left no time for the preflight (" .. answer_budget .. "s budget)")
 	end
 	-- Every command before the signal has to be bounded. Without `timeout` none can be, and running them anyway
 	-- is what the deadline exists to prevent: answer that nothing was attempted instead.
@@ -730,7 +737,7 @@ local function reload_locked(test_arg, started)
 	local valid, validation_error, audit_timed_out = check_audit_storage(VARIABLES_PATH, seconds)
 	if audit_timed_out then
 		return not_attempted(
-			"the ModSecurity audit preflight did not finish inside the " .. RELOAD_ANSWER_BUDGET .. "s budget"
+			"the ModSecurity audit preflight did not finish inside the " .. answer_budget .. "s budget"
 		)
 	end
 	if not valid then
@@ -742,12 +749,12 @@ local function reload_locked(test_arg, started)
 		seconds = preflight_seconds()
 		if seconds and seconds < 1 then
 			return not_attempted(
-				"the ModSecurity audit preflight left no time for nginx -t (" .. RELOAD_ANSWER_BUDGET .. "s budget)"
+				"the ModSecurity audit preflight left no time for nginx -t (" .. answer_budget .. "s budget)"
 			)
 		end
 		local ok, result, test_timed_out = test_nginx_conf(seconds)
 		if test_timed_out then
-			return not_attempted("nginx -t did not finish inside the " .. RELOAD_ANSWER_BUDGET .. "s budget")
+			return not_attempted("nginx -t did not finish inside the " .. answer_budget .. "s budget")
 		end
 		if not ok then
 			return HTTP_INTERNAL_SERVER_ERROR, "error", "config check failed: " .. result
@@ -783,7 +790,7 @@ local function reload_locked(test_arg, started)
 			local limit = SIGNAL_FALLBACK_LIMIT
 			if started then
 				ngx.update_time()
-				limit = math.min(limit, started + RELOAD_ANSWER_BUDGET - ngx.now() - PREFLIGHT_KILL_GRACE)
+				limit = math.min(limit, started + answer_budget - ngx.now() - PREFLIGHT_KILL_GRACE)
 			end
 			if limit < 1 then
 				signal_timed_out = true
@@ -798,14 +805,14 @@ local function reload_locked(test_arg, started)
 			if signal_timed_out then
 				return HTTP_INTERNAL_SERVER_ERROR,
 					"error",
-					"reload failed: the service reload did not finish inside the " .. RELOAD_ANSWER_BUDGET .. "s budget"
+					"reload failed: the service reload did not finish inside the " .. answer_budget .. "s budget"
 			end
 			return HTTP_INTERNAL_SERVER_ERROR, "error", "err = " .. tostring(err)
 		end
 	end
 
 	-- The signal landing says nothing about the reload succeeding : see confirm_reload().
-	local reloaded, detail = confirm_reload(token, started)
+	local reloaded, detail = confirm_reload(token, started, answer_budget)
 	if not reloaded then
 		clear_reload_marker(token)
 		logger:log(ERR, "Nginx reload was not confirmed : " .. detail)
@@ -816,10 +823,25 @@ local function reload_locked(test_arg, started)
 	return HTTP_OK, "success", "reload successful", token
 end
 
+-- The answer budget a caller's `?read_timeout=` declares: its value minus RELOAD_RESPONSE_MARGIN. `raw` is what
+-- ngx.req.get_uri_args() gave (a string, or a table when the argument is repeated): only a plain decimal integer
+-- inside [RELOAD_READ_TIMEOUT_MIN, RELOAD_READ_TIMEOUT_MAX] counts, anything else is the default budget.
+local function declared_answer_budget(raw)
+	local declared = type(raw) == "string" and raw:match("^%d+$") and tonumber(raw)
+	if declared and declared >= RELOAD_READ_TIMEOUT_MIN and declared <= RELOAD_READ_TIMEOUT_MAX then
+		return declared - RELOAD_RESPONSE_MARGIN, declared
+	end
+	return RELOAD_ANSWER_BUDGET, nil
+end
+
 api.global.POST["^/reload"] = function(self)
 	-- Get test argument
 	local args = ngx.req.get_uri_args()
 	local test_arg = args.test or "yes"
+	local answer_budget, declared = declared_answer_budget(args.read_timeout)
+	if declared then
+		logger:log(NOTICE, "reload answer budget " .. answer_budget .. "s (caller read timeout " .. declared .. "s)")
+	end
 
 	-- Never reload on top of a half-replaced configuration. A push writes the tree file by file,
 	-- so a reload that overlaps it either fails its own `nginx -t` or, worse, succeeds and runs
@@ -854,7 +876,7 @@ api.global.POST["^/reload"] = function(self)
 
 	-- pcall so an error inside the section still releases the key: leaving it held costs every
 	-- later push and reload until the TTL expires, which is now 15 minutes.
-	local ran, status, level, message, generation = pcall(reload_locked, test_arg, started)
+	local ran, status, level, message, generation = pcall(reload_locked, test_arg, started, answer_budget)
 	release_swap_lock(token)
 	if not ran then
 		logger:log(ERR, "the reload raised: " .. tostring(status))
