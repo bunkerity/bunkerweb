@@ -379,7 +379,7 @@ $(document).ready(function () {
           // The chip is display-only: filtering, sorting and the pane keep the plain plugin id.
           render: (data, type) =>
             type === "display"
-              ? `<span class="tag-chip plugin-chip"><i class="bx bx-plug" aria-hidden="true"></i>${data}</span>`
+              ? `<span class="tag-chip plugin-chip"><i class="bx bx-plug" aria-hidden="true"></i>${$("<div>").text(data).html()}</span>`
               : data,
           searchPanes: {
             show: true,
@@ -538,7 +538,9 @@ $(document).ready(function () {
     const job = $(this).attr("data-job");
     const plugin = $(this).attr("data-plugin");
 
-    const history = $(`#job-${job}-${plugin}-history`).clone();
+    const history = $(
+      document.getElementById(`job-${job}-${plugin}-history`),
+    ).clone();
     const historyCount = history.find("ul").length - 1;
     historyModal
       .find(".modal-title")
@@ -548,10 +550,10 @@ $(document).ready(function () {
             "modal.title.job_history_count",
             "Last{{count}} execution(s) of Job",
             { count: historyCount > 1 ? " " + historyCount : "" },
-          )} <span class="fw-bold fst-italic">${job}</span> ${t(
+          )} <span class="fw-bold fst-italic">${$("<div>").text(job).html()}</span> ${t(
             "modal.title.from_plugin",
             "from plugin",
-          )} <span class="fw-bold fst-italic">${plugin}</span>`,
+          )} <span class="fw-bold fst-italic">${$("<div>").text(plugin).html()}</span>`,
       );
     history.removeClass("visually-hidden");
     historyModal.find(".modal-body").html(history);
