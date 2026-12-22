@@ -1,0 +1,19 @@
+.gitattributes
+  s_b69e1baba16d8c::t_3d920839d3b387 6-7,9-17,20-28
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "f99fdf098bb5239670fe95477b59881383230717",
+  "prompts": {},
+  "sessions": {
+    "s_b69e1baba16d8c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "25888a28-6d58-4c19-b37e-135ab549c044",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
