@@ -33,7 +33,7 @@ from service_classification import MODE_REDIRECT_ONLY, MODE_STANDARD, SERVICE_MO
 from app.dependencies import API_CLIENT, BW_CONFIG, CORE_PLUGINS_PATH, DATA
 from app.api_client import ApiClientError, ApiUnavailableError
 from app.i18n import plugin_text, translated
-from app.models.config import ORIGINAL_NAME_MISSING
+from app.models.config import is_service_exists_refusal, original_name_missing
 from app.models.plugin_activation import is_plugin_active_for_service
 from app.models.secret_settings import redact_secrets, restore_secrets, secret_setting_names
 from app.models.save_scope import control_keys, restore_unowned_settings, templates_unchanged
@@ -160,7 +160,7 @@ def refuse_edit_without_original_name(service: str, variables: Dict[str, str]) -
     would be keyed on a name that does not exist.
     """
     if service != "new" and not variables.get("OLD_SERVER_NAME", "").split():
-        return handle_error(ORIGINAL_NAME_MISSING, "services")
+        return handle_error(original_name_missing(), "services")
     return None
 
 
@@ -2159,10 +2159,9 @@ def update_service(
         # refusal is flashed below in its own words and says nothing was saved.
         skipped_config_changes = submitted_config_changes and bool(error) and bool(renamed_service)
 
-    if operation.endswith("already exists."):
-        # `models/config.py` builds this refusal in English ("Service <name> already exists."): translate it here.
-        clash = operation.removeprefix("Service ").removesuffix(" already exists.")
-        flash_from_task(DATA, {"content": translated("services.flash.service_already_exists", service=clash) or operation, "type": "warning"})
+    if is_service_exists_refusal(operation):
+        # `models/config.py` words this refusal itself, in the language of the request: only its kind (a warning) is decided here.
+        flash_from_task(DATA, {"content": operation, "type": "warning"})
         operation = None
     elif config_save_failed and not error:
         # The error is flashed already. The service edit stands, but its custom configs did not land: neither

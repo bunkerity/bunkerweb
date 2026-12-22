@@ -81,9 +81,10 @@ def test_instances_hostname_help_has_no_english_tail():
     assert "are allowed in protocol/port" not in source
 
 
-def test_duplicate_service_refusal_is_translated_at_the_route():
-    source = _read(UI / "routes" / "services.py")
-    assert 'translated("services.flash.service_already_exists", service=clash)' in source
+def test_duplicate_service_refusal_is_translated_in_the_model():
+    model = _read(UI / "models" / "config.py")
+    assert 'translated("services.flash.service_already_exists", service=name)' in model
+    assert 'removesuffix(" already exists.")' not in _read(UI / "routes" / "services.py")
     assert _key("services.flash.service_already_exists") == "Service {{service}} already exists."
 
 

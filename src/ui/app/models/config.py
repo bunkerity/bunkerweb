@@ -12,10 +12,27 @@ from resource_group_resolver import value_for_validation  # type: ignore
 from unit_parser import normalize_unit  # type: ignore
 
 from app.api_client import ApiClientError, ApiUnavailableError
+from app.i18n import translated
 from app.utils import flash, get_blacklisted_settings, is_editable_method
 
-# Refused by `Config.edit_service`, and by the service routes before the save is queued: an edit that does not say which service it edits.
-ORIGINAL_NAME_MISSING = "The service was not saved because its original name was not provided."
+
+def original_name_missing() -> str:
+    """Refused by `Config.edit_service`, and by the service routes before the save is queued: an edit that does not say which service it edits."""
+    return translated("services.flash.original_name_missing") or "The service was not saved because its original name was not provided."
+
+
+def service_exists_message(name: str) -> str:
+    return translated("services.flash.service_already_exists", service=name) or f"Service {name} already exists."
+
+
+def is_service_exists_refusal(message: str) -> bool:
+    """Whether `message` is `service_exists_message` for some name, in whatever language it was worded.
+
+    `update_service` flashes that refusal as a warning rather than an error, and only the text says which refusal it is: the name is
+    swapped for a marker to learn the sentence's frame in the current language, then the message has to fit it.
+    """
+    prefix, _, suffix = service_exists_message("\0").partition("\0")
+    return len(message) > len(prefix) + len(suffix) and message.startswith(prefix) and message.endswith(suffix)
 
 
 def server_name_conflict(services: list[dict], server_name: str, ignore: Optional[str] = None) -> Optional[str]:
@@ -26,7 +43,7 @@ def server_name_conflict(services: list[dict], server_name: str, ignore: Optiona
         if not used or used[0] == ignore:
             continue
         if any(name in used for name in names):
-            return f"Service {used[0]} already exists."
+            return service_exists_message(used[0])
     return None
 
 
@@ -38,7 +55,7 @@ def service_prefix_conflict(services: list[dict], server_name: str) -> Optional[
     for service in services:
         other = next(iter(service["SERVER_NAME"].split()), "")
         if other and other != name and (name.startswith(f"{other}_") or other.startswith(f"{name}_")):
-            return f"Service IDs {name} and {other} share a settings prefix"
+            return translated("services.flash.service_prefix_conflict", name=name, other=other) or f"Service IDs {name} and {other} share a settings prefix"
     return None
 
 
@@ -293,13 +310,17 @@ class Config:
                     known_templates = False
             if known_templates is False:
                 return []
-            return [f'"{layer}" at position {position}' for position, layer in enumerate(layers, start=1) if layer not in known_templates]
+            return [
+                translated("config_check.flash.template_layer_position", layer=layer, position=position) or f'"{layer}" at position {position}'
+                for position, layer in enumerate(layers, start=1)
+                if layer not in known_templates
+            ]
 
         # Iterate over a copy of the items to safely modify the dictionary.
         for key, value in to_check.items():
             # Remove blacklisted variables.
             if key in blacklisted_settings:
-                report_error(f"Variable {key} is not editable, ignoring it.")
+                report_error(translated("config_check.flash.variable_not_editable_ignored", key=key) or f"Variable {key} is not editable, ignoring it.")
                 variables.pop(key, None)
                 continue
 
@@ -307,13 +328,13 @@ class Config:
             setting = key
             if key not in plugins_settings:
                 if "_" not in key:
-                    report_error(f"Variable {key} is not valid.")
+                    report_error(translated("config_check.flash.variable_not_valid", key=key) or f"Variable {key} is not valid.")
                     variables.pop(key, None)
                     continue
 
                 setting, suffix = key.rsplit("_", 1)
                 if setting not in plugins_settings or "multiple" not in plugins_settings[setting] or not suffix.isdigit():
-                    report_error(f"Variable {key} is not valid.")
+                    report_error(translated("config_check.flash.variable_not_valid", key=key) or f"Variable {key} is not valid.")
                     variables.pop(key, None)
                     continue
 
@@ -324,14 +345,17 @@ class Config:
                 and key in config
                 and ((global_config or not config[key].get("global", False)) and not is_editable_method(config[key].get("method"), allow_default=True))
             ):
-                report_error(f"Variable {key} is not editable as it is managed by the {config[key]['method']}, ignoring it.")
+                report_error(
+                    translated("config_check.flash.variable_managed_by", key=key, method=config[key]["method"])
+                    or f"Variable {key} is not editable as it is managed by the {config[key]['method']}, ignoring it."
+                )
                 variables.pop(key, None)
                 continue
 
             # Only the global SERVER_NAME may be empty (no service yet): a service always needs a name, and an
             # empty one renders `server_name ;`, which makes nginx refuse the whole configuration.
             if setting == "SERVER_NAME" and not global_config and not str(value).strip():
-                report_error("The server name of a service can't be empty.")
+                report_error(translated("config_check.flash.server_name_empty") or "The server name of a service can't be empty.")
                 variables.pop(key, None)
                 continue
 
@@ -351,7 +375,7 @@ class Config:
                 canonical = normalize_unit(stype, value)
                 if canonical is None:
                     if not self.__ignore_regex_check:
-                        report_error(f"Variable {key} is not valid.")
+                        report_error(translated("config_check.flash.variable_not_valid", key=key) or f"Variable {key} is not valid.")
                         reject_value(key)
                         continue
                 else:
@@ -376,7 +400,10 @@ class Config:
             if key == "USE_TEMPLATE":
                 unknown = unknown_template_layers(value)
                 if unknown:
-                    report_error(f"Variable {key} names unknown template(s): {', '.join(unknown)}, ignoring the change.")
+                    report_error(
+                        translated("config_check.flash.template_unknown", key=key, templates=", ".join(unknown))
+                        or f"Variable {key} names unknown templates: {', '.join(unknown)}, ignoring the change."
+                    )
                     reject_value(key)
                     continue
 
@@ -390,7 +417,7 @@ class Config:
             if plugins_settings[setting].get("type") != "file":
                 stripped_value = value.rstrip("\r\n")
                 if "\n" in stripped_value or "\r" in stripped_value:
-                    report_error(f"Value of {key} contains a newline.")
+                    report_error(translated("config_check.flash.value_has_newline", key=key) or f"Value of {key} contains a newline.")
                     reject_value(key)
                     continue
 
@@ -403,10 +430,14 @@ class Config:
             try:
                 regex_flags = DOTALL if plugins_settings[setting].get("type") == "file" else 0
                 if not self.__ignore_regex_check and re_search(plugins_settings[setting]["regex"], value_for_validation(setting, value), regex_flags) is None:
-                    report_error(f"Variable {key} is not valid.")
+                    report_error(translated("config_check.flash.variable_not_valid", key=key) or f"Variable {key} is not valid.")
                     reject_value(key)
             except RegexError as e:
-                report_error(f"Invalid regex for setting {setting}: {plugins_settings[setting]['regex']}. Ignoring regex check: {e}")
+                regex = plugins_settings[setting]["regex"]
+                report_error(
+                    translated("config_check.flash.invalid_regex", setting=setting, regex=regex, error=e)
+                    or f"Invalid regex for setting {setting}: {regex}. Ignoring regex check: {e}"
+                )
                 reject_value(key)
 
         # Cross-key rule, so it runs once after the per-key loop, on the save's complete desired
@@ -427,10 +458,13 @@ class Config:
             # An entry stored on the scope counts even when this save does not post it.
             if entry_keys and not any(str(variables.get(k, config.get(k, {}).get("value", "")) or "").strip() for k in entry_keys):
                 report_error(
-                    "USE_GREYLIST was not enabled: a greylist with no entries denies every request, "
-                    "including yours. Add at least one GREYLIST_IP, GREYLIST_RDNS, GREYLIST_ASN, "
-                    "GREYLIST_USER_AGENT or GREYLIST_URI value (or a *_URLS source to download one) "
-                    "and save, then enable the greylist."
+                    translated("config_check.flash.greylist_without_entries")
+                    or (
+                        "USE_GREYLIST was not enabled: a greylist with no entries denies every request, "
+                        "including yours. Add at least one GREYLIST_IP, GREYLIST_RDNS, GREYLIST_ASN, "
+                        "GREYLIST_USER_AGENT or GREYLIST_URI value (or a *_URLS source to download one) "
+                        "and save, then enable the greylist."
+                    )
                 )
                 reject_value("USE_GREYLIST")
 
@@ -514,22 +548,26 @@ class Config:
             the confirmation message
         """
         if not old_server_name.split():
-            return ORIGINAL_NAME_MISSING, 1
+            return original_name_missing(), 1
         if config_token is None:
             config_token = self.__api_client.get_config_token()
         services = self.get_services(methods=False, with_drafts=True)
-        changed_server_name = old_server_name != variables["SERVER_NAME"]
         server_name_splitted = variables["SERVER_NAME"].split()
         old_server_name_splitted = old_server_name.split()
+        renamed = server_name_splitted[0] != old_server_name_splitted[0]
         conflict = server_name_conflict(services, variables["SERVER_NAME"], ignore=old_server_name_splitted[0])
         if conflict:
             return conflict, 1
         services = [service for service in services if service["SERVER_NAME"].split()[0] != old_server_name_splitted[0]]
+        if renamed:
+            conflict = service_prefix_conflict(services, variables["SERVER_NAME"])
+            if conflict:
+                return conflict, 1
 
         services.append(variables | {"IS_DRAFT": "yes" if is_draft else "no"})
         config = self.get_config(global_only=True, methods=False)
 
-        if changed_server_name and server_name_splitted[0] != old_server_name_splitted[0]:
+        if renamed:
             for k in config.copy():
                 if k.startswith(f"{old_server_name_splitted[0]}_"):
                     config.pop(k)
