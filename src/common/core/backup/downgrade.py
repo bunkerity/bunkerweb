@@ -26,8 +26,9 @@ from json import JSONDecodeError, dumps, loads
 from os import getenv, sep
 from os.path import join
 from pathlib import Path
-from shutil import disk_usage
+from shutil import disk_usage, rmtree
 from sys import path as sys_path
+from tempfile import mkdtemp
 from time import monotonic, sleep
 from typing import Any, Dict, List, Optional, Tuple
 from uuid import uuid4
@@ -1288,8 +1289,19 @@ def execute_downgrade(
     if failure:
         _step(result, "downgrade", False, f"{failure}\n{log[-2000:]}")
         raised = ""
+        # MariaDB/MySQL commit DDL: a restore that dies partway leaves the database cleared. `restore_database`
+        # replays `rollback_file` when that happens, as `bwcli restore` relies on, so dump what stands now.
+        # Kept out of the backup directory: a half-downgraded dump must never be the "latest backup".
+        # The replay is optional and the restore is not, so creating the directory is guarded with the dump.
+        rollback_dir = rollback_file = None
         try:
-            restore_database(Path(result["safety_backup"]), db)
+            rollback_dir = Path(mkdtemp(prefix="bunkerweb-downgrade-rollback-"))
+            saved = backup_database(datetime.now().astimezone(), db=db, backup_dir=rollback_dir)
+            rollback_file = saved[1] if isinstance(saved, tuple) else None
+        except BaseException as e:  # a failed dump exits the process; a full or read-only temp directory raises
+            LOGGER.warning(f"Could not dump the half-downgraded database before the fallback restore, it has no replay: {type(e).__name__}: {e}")
+        try:
+            restore_database(Path(result["safety_backup"]), db, rollback_file=rollback_file)
         except BaseException as e:
             raised = f"{type(e).__name__}: {e}"
 
@@ -1308,14 +1320,18 @@ def execute_downgrade(
         with suppress(BaseException):
             stamp_after, version_after = read_alembic_revision(db), read_metadata_version(db)
             landed = bool(stamp_before) and stamp_after == stamp_before and version_after == version_before
-        if not landed:
+        if landed:
+            if rollback_dir:
+                rmtree(rollback_dir, ignore_errors=True)
+        else:
             result["end_state"] = MANUAL
             _step(
                 result,
                 "fallback",
                 False,
                 f"The fallback restore did not put the database back{f' ({raised})' if raised else ''}. It is half-downgraded and this cannot be fixed from here. "
-                f"Restore {result['safety_backup']} by hand -- `bwcli plugin backup restore {result['safety_backup']}` -- before starting anything.",
+                f"Restore {result['safety_backup']} by hand -- `bwcli plugin backup restore {result['safety_backup']}` -- before starting anything."
+                + (f" The database as the failed downgrade left it was dumped to {rollback_file}." if rollback_file else ""),
             )
             return result
         result["end_state"] = RESTORED

@@ -7,8 +7,10 @@ Each gate is tested by making every OTHER gate pass, so a test that goes green i
 gate it names rather than an earlier refusal standing in for it.
 """
 
+import errno
 import sqlite3
 import sys
+import tempfile
 from contextlib import nullcontext
 from datetime import datetime
 from pathlib import Path
@@ -92,7 +94,7 @@ class FakeReadOnly(FakeDb):
 @pytest.fixture
 def rig(monkeypatch, tmp_path):
     """Every gate open and every side effect recorded. Each test then shuts exactly one."""
-    calls = {"alembic": [], "backup": [], "restore": [], "opened": []}
+    calls = {"alembic": [], "backup": [], "restore": [], "rollback": [], "rollback_present": [], "opened": []}
     # The database's own state, so "did the fallback land?" is a question the rig can answer
     # wrongly. A constant stub would make `execute_downgrade`'s post-restore check pass for free,
     # which is exactly the check the MANUAL verdict rests on.
@@ -126,12 +128,15 @@ def rig(monkeypatch, tmp_path):
 
     def fake_backup(current_time, db=None, backup_dir=None):
         calls["backup"].append(backup_dir)
-        path = tmp_path / "backup-sqlite-2026-09-06_12-00-00.zip"
+        # The first dump is the safety backup; a later one is the fallback's replay file, in the directory it was given.
+        path = tmp_path / "backup-sqlite-2026-09-06_12-00-00.zip" if len(calls["backup"]) == 1 else Path(backup_dir) / "backup-sqlite-half-downgraded.zip"
         path.write_bytes(b"safety")
         return FakeDb(), path
 
-    def fake_restore(backup_file, db=None):
+    def fake_restore(backup_file, db=None, rollback_file=None):
         calls["restore"].append(Path(backup_file))
+        calls["rollback"].append(rollback_file)
+        calls["rollback_present"].append(bool(rollback_file and rollback_file.is_file()))
         state.update(stamp=HEAD, version="1.7.0~alpha")
         return db
 
@@ -142,6 +147,7 @@ def rig(monkeypatch, tmp_path):
 
     monkeypatch.setattr(backup_module, "backup_database", fake_backup)
     monkeypatch.setattr(backup_module, "restore_database", fake_restore)
+    monkeypatch.setattr(downgrade, "mkdtemp", lambda prefix: tempfile.mkdtemp(prefix=prefix, dir=tmp_path), raising=False)
     monkeypatch.setattr(downgrade, "run_alembic_downgrade", fake_alembic)
     return calls
 
@@ -424,6 +430,81 @@ class TestEveryFailureLeavesSomethingStartable:
         assert rig["restore"] == [Path(result["safety_backup"])]
         assert "1553" in result["alembic_log"]
 
+    def test_the_fallback_restore_can_replay_the_state_it_found(self, rig, monkeypatch):
+        """On MariaDB/MySQL a restore that dies partway leaves the database cleared. `restore_database` replays its
+        `rollback_file` then, so the fallback must hand it a dump of the half-downgraded state, taken before it."""
+        monkeypatch.setattr(downgrade, "run_alembic_downgrade", lambda e, u, r, **k: (rig["state"].update(stamp="half-way"), (1, "boom"))[1])
+        result = run()
+        (rollback,) = rig["rollback"]
+        assert rollback is not None and rig["rollback_present"] == [True], "the dump must exist when the restore starts"
+        assert rollback != Path(result["safety_backup"]), "replaying the file that just failed is a retry, not a rollback"
+        assert rollback.parent != Path(result["safety_backup"]).parent
+        assert rollback.parent != backup_module.BACKUP_DIR, "a half-downgraded dump must not become the latest backup"
+        assert result["end_state"] == RESTORED
+        assert not rollback.parent.exists(), "the dump of the half-downgraded state is not kept once the database is back"
+
+    def test_the_fallback_still_restores_when_the_replay_dump_cannot_be_taken(self, rig, monkeypatch):
+        monkeypatch.setattr(downgrade, "run_alembic_downgrade", lambda e, u, r, **k: (rig["state"].update(stamp="half-way"), (1, "boom"))[1])
+        first = backup_module.backup_database
+
+        def second_dump_fails(current_time, db=None, backup_dir=None):
+            if rig["backup"]:
+                rig["backup"].append(backup_dir)
+                raise SystemExit(1)
+            return first(current_time, db=db, backup_dir=backup_dir)
+
+        monkeypatch.setattr(backup_module, "backup_database", second_dump_fails)
+        result = run()
+        assert rig["rollback"] == [None]
+        assert result["end_state"] == RESTORED
+
+    def test_the_fallback_still_restores_when_the_replay_directory_cannot_be_created(self, rig, monkeypatch):
+        """The replay is optional, the restore is not: a full or read-only temp directory must not leave the database half-downgraded."""
+        monkeypatch.setattr(downgrade, "run_alembic_downgrade", lambda e, u, r, **k: (rig["state"].update(stamp="half-way"), (1, "boom"))[1])
+        first = backup_module.backup_database
+
+        def dump_fails(current_time, db=None, backup_dir=None):
+            if rig["backup"]:
+                raise SystemExit(1)
+            return first(current_time, db=db, backup_dir=backup_dir)
+
+        monkeypatch.setattr(backup_module, "backup_database", dump_fails)
+        reference = run()
+        assert rig["rollback"] == [None]
+        rig["backup"].clear()
+        rig["restore"].clear()
+        rig["rollback"].clear()
+        rig["state"].update(stamp=HEAD, version="1.7.0~alpha")
+
+        def no_space(prefix):
+            raise OSError(errno.ENOSPC, "No space left on device")
+
+        monkeypatch.setattr(downgrade, "mkdtemp", no_space)
+        monkeypatch.setattr(backup_module, "backup_database", first)
+        result = run()
+        assert len(rig["restore"]) == 1 and rig["restore"][0] == Path(result["safety_backup"])
+        assert rig["rollback"] == [None]
+        assert result["end_state"] == reference["end_state"] == RESTORED
+        assert [(s["step"], s["ok"]) for s in result["steps"]] == [(s["step"], s["ok"]) for s in reference["steps"]]
+
+    def test_a_fallback_that_did_not_land_is_still_reported_when_the_replay_directory_cannot_be_created(self, rig, monkeypatch):
+        monkeypatch.setattr(downgrade, "run_alembic_downgrade", lambda e, u, r, **k: (rig["state"].update(stamp="half-way"), (1, "boom"))[1])
+        monkeypatch.setattr(downgrade, "mkdtemp", lambda prefix: (_ for _ in ()).throw(PermissionError(errno.EROFS, "Read-only file system")))
+        monkeypatch.setattr(backup_module, "restore_database", lambda backup_file, db=None, rollback_file=None: rig["rollback"].append(rollback_file))
+        result = run()
+        assert rig["rollback"] == [None], "the restore must be attempted"
+        assert result["end_state"] == MANUAL
+        detail = step(result, "fallback")["detail"]
+        assert result["safety_backup"] in detail and "bwcli plugin backup restore" in detail
+        assert "dumped to" not in detail
+
+    def test_the_replay_dump_is_kept_when_the_fallback_did_not_land(self, rig, monkeypatch):
+        monkeypatch.setattr(downgrade, "run_alembic_downgrade", lambda e, u, r, **k: (rig["state"].update(stamp="half-way"), (1, "boom"))[1])
+        monkeypatch.setattr(backup_module, "restore_database", lambda backup_file, db=None, rollback_file=None: rig["rollback"].append(rollback_file))
+        result = run()
+        assert result["end_state"] == MANUAL
+        assert rig["rollback"][0].is_file(), "a manual recovery may still need the dump of the state the fallback found"
+
     def test_a_success_that_did_not_land_on_the_revision_counts_as_a_failure(self, rig, monkeypatch):
         """The half-finished state the preflight refuses to start from. Reporting rc=0 does not make it fine."""
         monkeypatch.setattr(
@@ -445,7 +526,7 @@ class TestEveryFailureLeavesSomethingStartable:
         and telling an operator to restore by hand when it is already done is a wrong instruction."""
         monkeypatch.setattr(downgrade, "run_alembic_downgrade", lambda *a, **k: (1, "boom"))
 
-        def noisy(backup_file, db=None):
+        def noisy(backup_file, db=None, rollback_file=None):
             rig["state"].update(stamp=HEAD, version="1.7.0~alpha")
             raise RuntimeError("Unknown column 'bw_metadata.certificates_changed' in 'field list'")
 
@@ -457,7 +538,7 @@ class TestEveryFailureLeavesSomethingStartable:
     def test_a_failed_fallback_names_the_backup_and_the_command_to_finish_by_hand(self, rig, monkeypatch):
         monkeypatch.setattr(downgrade, "run_alembic_downgrade", lambda e, u, r, **k: (rig["state"].update(stamp="half-way"), (1, "boom"))[1])
 
-        def boom(backup_file, db=None):
+        def boom(backup_file, db=None, rollback_file=None):
             raise RuntimeError("the dump is truncated")
 
         monkeypatch.setattr(backup_module, "restore_database", boom)
@@ -472,7 +553,7 @@ class TestEveryFailureLeavesSomethingStartable:
         emptied, a `None == None` comparison would call that a successful rollback."""
         monkeypatch.setattr(downgrade, "run_alembic_downgrade", lambda e, u, r, **k: (rig["state"].update(stamp="half-way"), (1, "boom"))[1])
 
-        def wipes_it(backup_file, db=None):
+        def wipes_it(backup_file, db=None, rollback_file=None):
             rig["state"].update(stamp=None, version=None)
             raise SystemExit(1)
 
@@ -487,13 +568,13 @@ class TestEveryFailureLeavesSomethingStartable:
         bw_metadata.version already committed to 1.6.16~rc1. Comparing the stamp alone calls that
         hybrid schema "restored" before any restore has run."""
         monkeypatch.setattr(downgrade, "run_alembic_downgrade", lambda e, u, r, **k: (rig["state"].update(version="1.6.16~rc1"), (1, "1553"))[1])
-        monkeypatch.setattr(backup_module, "restore_database", lambda backup_file, db=None: db)
+        monkeypatch.setattr(backup_module, "restore_database", lambda backup_file, db=None, rollback_file=None: db)
         result = run()
         assert result["end_state"] == MANUAL, "the stamp was unchanged, but bw_metadata says a version that never ran"
 
     def test_a_restore_that_returns_quietly_without_moving_the_stamp_is_a_manual_recovery(self, rig, monkeypatch):
         monkeypatch.setattr(downgrade, "run_alembic_downgrade", lambda e, u, r, **k: (rig["state"].update(stamp="half-way"), (1, "boom"))[1])
-        monkeypatch.setattr(backup_module, "restore_database", lambda backup_file, db=None: db)
+        monkeypatch.setattr(backup_module, "restore_database", lambda backup_file, db=None, rollback_file=None: db)
         result = run()
         assert result["end_state"] == MANUAL
 
