@@ -1,0 +1,21 @@
+tests/scripts/build.sh
+  s_3dbe9f21db4115::t_2ce5b3c8427539 274-277
+tests/unit/tests_framework/test_syslog_sink_always_up.py
+  s_3dbe9f21db4115::t_ff9d546749de38 1-31
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "6da41475d6d8447709019af98b40b68fe659c22c",
+  "prompts": {},
+  "sessions": {
+    "s_3dbe9f21db4115": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5d30b1f3-b23b-408b-b895-acaa52c809a0",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
