@@ -39,6 +39,42 @@ SSL 插件为您的 BunkerWeb 保护的网站提供强大的 SSL/TLS 加密功�
 !!! warning "协议选择"
     由于已知的漏洞，默认情况下有意禁用了对 SSLv3、TLSv1.0 和 TLSv1.1 等旧协议的支持。只有在您绝对需要支持旧版客户端并了解这样做的安全隐患时，才启用这些协议。
 
+### 后量子密钥交换
+
+在默认的 `SSL_ECDH_CURVE=auto` 下，只要生成配置的 OpenSSL 接受，BunkerWeb 就会把混合组 `X25519MLKEM768`（X25519 加 ML-KEM-768）排在经典组之前提供。混合交换保留 X25519 的保护，并增加后量子部分，因此被记录的流量在未来量子计算机面前依然受到保护。它只在 TLS 1.3 下、且仅与提供该组的客户端协商；其他客户端会回退到经典组。
+
+`auto` 的选择方式：
+
+- 生成配置时，BunkerWeb 使用与 NGINX 应用 `ssl_ecdh_curve` 相同的调用，询问本地 OpenSSL 接受 `X25519MLKEM768`、`X25519`、`prime256v1`、`secp384r1`、`secp521r1` 和 `X448` 中的哪些，并按此顺序写入被接受的组。拒绝 X25519 和 X448 的 FIPS OpenSSL 最终只会得到 NIST 组。
+- 如果没有任何组被接受，则写入 `prime256v1:secp384r1` 并记录一条警告。
+- 除 `auto` 之外的任何值都会原样写入。
+
+该检测在生成配置的主机（Scheduler）上运行，而不是在提供流量的主机上运行，生成的值会发送给所有实例。在 Docker 镜像中两者都使用 OpenSSL 3.5。使用 Linux 软件包时，较新发行版上的 Scheduler 可能生成较旧发行版上的实例不认识的组，此时 NGINX 会拒绝该配置。请让 Scheduler 及其实例使用同一代 OpenSSL，或自行设置 `SSL_ECDH_CURVE`。
+
+| 目标 | OpenSSL | `auto` 是否提供 `X25519MLKEM768` |
+| --- | --- | --- |
+| BunkerWeb、Scheduler 和 all-in-one 镜像（Debian 13 基础） | 3.5.x | 是 |
+| Debian 13 | 3.5.x | 是 |
+| Debian 12 | 3.0.x | 否 |
+| Ubuntu 26.04 | 3.5.x | 是 |
+| Ubuntu 24.04 | 3.0.x | 否 |
+| Ubuntu 22.04 | 3.0.x | 否 |
+| Fedora 44 | 3.5.x | 是 |
+| RHEL 10 | 3.5.x | 是 |
+| RHEL 9 | 3.5.x | 需检查 |
+| RHEL 8 | 1.1.1 | 否 |
+
+RHEL 9 自 9.7 起提供 OpenSSL 3.5，但 Red Hat 在系统加密策略中将混合组设为可选（`update-crypto-policies --set DEFAULT:PQ`）。请按下文方法检查实际协商的组。Linux 软件包使用主机自带的 OpenSSL。
+
+!!! warning "固定取值会移除混合组"
+    诸如 `SSL_ECDH_CURVE=X25519:prime256v1:secp384r1` 这样在加固指南中常见的值会被原样写入，因此不再提供 `X25519MLKEM768`。若要固定自己的列表并保留混合组，请以 `X25519MLKEM768` 开头，且仅限 OpenSSL 接受它的主机。
+
+要检查服务器协商的结果，请在装有 OpenSSL 3.5 或更新版本的机器上运行以下命令。出现 `Negotiated TLS1.3 group: X25519MLKEM768` 一行即表示使用了混合交换：
+
+```bash
+openssl s_client -connect example.com:443 -tls1_3 -groups X25519MLKEM768 </dev/null 2>&1 | grep 'Negotiated TLS1.3 group'
+```
+
 ### 配置示例
 
 === "现代安全（默认）"

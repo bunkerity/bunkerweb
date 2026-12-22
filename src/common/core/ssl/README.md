@@ -39,6 +39,42 @@ Follow these steps to configure and use the SSL feature:
 !!! warning "Protocol Selection"
     Support for older protocols like SSLv3, TLSv1.0, and TLSv1.1 is intentionally disabled by default due to known vulnerabilities. Only enable these protocols if you absolutely need to support legacy clients and understand the security implications of doing so.
 
+### Post-quantum key exchange
+
+With the default `SSL_ECDH_CURVE=auto`, BunkerWeb offers the hybrid group `X25519MLKEM768` (X25519 plus ML-KEM-768) before the classical groups, as long as the OpenSSL that renders the configuration accepts it. A hybrid exchange keeps the protection of X25519 and adds a post-quantum part, so recorded traffic stays protected against a future quantum computer. It is negotiated only over TLS 1.3 and only with clients that offer it; every other client falls back to a classical group.
+
+How `auto` chooses:
+
+- When the configuration is rendered, BunkerWeb asks the local OpenSSL, with the same call NGINX uses to apply `ssl_ecdh_curve`, which of `X25519MLKEM768`, `X25519`, `prime256v1`, `secp384r1`, `secp521r1` and `X448` it accepts, and writes the accepted groups in that order. A FIPS OpenSSL that rejects X25519 and X448 ends up with the NIST groups only.
+- If no group is accepted, `prime256v1:secp384r1` is written and a warning is logged.
+- Any value other than `auto` is written unchanged.
+
+The probe runs on the host that renders the configuration (the scheduler), not on the host that serves the traffic, and the rendered value is sent to every instance. In the Docker images both run OpenSSL 3.5. With the Linux packages, a scheduler on a newer distribution can render a group that an instance on an older distribution does not know, and NGINX then refuses the configuration. Keep the scheduler and its instances on the same OpenSSL generation, or set `SSL_ECDH_CURVE` yourself.
+
+| Target | OpenSSL | `X25519MLKEM768` offered by `auto` |
+| --- | --- | --- |
+| BunkerWeb, scheduler and all-in-one images (Debian 13 base) | 3.5.x | Yes |
+| Debian 13 | 3.5.x | Yes |
+| Debian 12 | 3.0.x | No |
+| Ubuntu 26.04 | 3.5.x | Yes |
+| Ubuntu 24.04 | 3.0.x | No |
+| Ubuntu 22.04 | 3.0.x | No |
+| Fedora 44 | 3.5.x | Yes |
+| RHEL 10 | 3.5.x | Yes |
+| RHEL 9 | 3.5.x | Check |
+| RHEL 8 | 1.1.1 | No |
+
+RHEL 9 ships OpenSSL 3.5 since 9.7, but Red Hat keeps the hybrid groups opt-in in the system crypto policy (`update-crypto-policies --set DEFAULT:PQ`). Check the negotiated group as shown below. Linux packages use the OpenSSL of the host.
+
+!!! warning "Pinning a value removes the hybrid group"
+    A value such as `SSL_ECDH_CURVE=X25519:prime256v1:secp384r1`, common in hardening guides, is written as is, so `X25519MLKEM768` is no longer offered. To pin your own list and keep the hybrid group, start it with `X25519MLKEM768`, only on hosts whose OpenSSL accepts it.
+
+To check what a server negotiates, run this from a machine with OpenSSL 3.5 or later. The line `Negotiated TLS1.3 group: X25519MLKEM768` confirms the hybrid exchange:
+
+```bash
+openssl s_client -connect example.com:443 -tls1_3 -groups X25519MLKEM768 </dev/null 2>&1 | grep 'Negotiated TLS1.3 group'
+```
+
 ### Example Configurations
 
 === "Modern Security (Default)"
