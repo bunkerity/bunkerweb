@@ -159,17 +159,32 @@
 
     设置了 `WHITELIST_COUNTRY` 时，无法解析国家的请求（GeoIP 数据库不可读、地址未知）现在会被拒绝，而不是通过允许列表，且该结果不会被缓存。只使用 `BLACKLIST_COUNTRY` 的服务不变。在依赖允许列表之前，请检查 GeoIP 数据库能否加载（参见 [GeoIP](features.md#geoip) 插件）。
 
+!!! warning "ModSecurity 升级到 v3.0.18，并在 access 阶段检查请求"
+
+    BunkerWeb 附带 ModSecurity v3.0.18 和连接器 ModSecurity-nginx v1.0.5。连接器现在在 access 阶段（位于 Lua 插件之后）而不是 rewrite 阶段检查请求。在依赖自定义规则或 location 之前，请先检查这些变化：
+
+    - rewrite 阶段中直接作出响应的 `return` 不会被检查。NGINX 在 access 阶段之前拒绝的请求，在 NGINX 为其提供 `error_page` 时会被检查。
+    - 内部重定向（`try_files`、`index`、`X-Accel-Redirect`）会在新的事务中，使用其目标 location 的规则重新检查。两个 location 都继承的规则会运行两次，因此持久集合中的计数器会更新两次，审计日志会得到两条记录。
+    - BunkerWeb 提供的静态文件和缓存响应会忽略 `Range` 和 `If-Range`，并去掉 `Accept-Ranges`：客户端得到完整响应（200 而不是 206）。未缓存的代理请求仍会把 `Range` 转发给后端。如果某个路径需要字节范围，请参见 [Range 请求](features.md#modsecurity)。
+    - 带有格式错误或重复的部分头的 multipart 上传会被拒绝并返回 400（`REQBODY_ERROR`，规则 200002），这类请求体的任何部分都不会进入 `ARGS`、`ARGS_POST` 或 `FILES`。
+    - 在自定义规则中，正则排除（`!ARGS:/re/`）只移除它所指集合的目标，并且即使设置了 `SecRequestBodyAccess Off`，阶段 2 的规则也会运行：此前关闭了请求体访问的服务会第一次看到 CRS 异常评分拦截（规则 949110）。
+
 !!! info "1.7 系列的其他行为变化"
 
     - 当 `USE_LIMIT_REQ_GLOBAL=yes` 时，`USE_LIMIT_REQ=no` 也会生效：全局默认 URL 规则不再限制已关闭它的服务。仍然适用的只有 `USE_LIMIT_REQ_GLOBAL` 的总量上限。
     - `COOKIE_AUTO_SECURE_FLAG` 会给仅在名称、值、`Path` 或 `Domain` 中提到 "secure" 的 Cookie 添加 `Secure`，并且不再重复添加大写的 `SECURE` 属性。
     - `LETS_ENCRYPT_PASSTHROUGH` 只豁免不带查询字符串的、精确的 `/.well-known/acme-challenge/<token>` 请求。带查询字符串的请求会经过常规的访问检查。
     - 在读取令牌之后配置发生变化的保存会返回 `409` 且不保存任何内容。API 的 services 路由（`POST`、`PATCH`、`DELETE`、`convert`）自行读取令牌，并先最多尝试三次（即重试两次）；`PUT /global_settings/config` 仅在客户端发送 `config_token` 时才会检查，因此不发送该令牌的客户端不受保护。Web UI 的服务表单、批量转换和批量删除在保存请求开始时读取令牌，因此在另一次保存之前打开的页面不会因此被拒绝。请重复调用或重新保存。参见 [API](api.md#api-surface-capability-map)。
-    - 与另一个服务共享设置前缀的服务 ID（`app` 和 `app_api`）在创建时会被拒绝。
+    - 与另一个服务共享设置前缀的服务 ID（`app` 和 `app_api`）在创建时、重命名服务时（`PATCH /services/{id}` 或 Web UI）以及配置保存将其加入时（`PUT /global_settings/config`）都会被拒绝。Autoconf 只记录该冲突。已经冲突的一对仍可继续保存。
     - 在 Web UI 中上传的插件现在按管理员登录分别保存。留在旧的共享上传文件夹中的归档不会被拾取：请重新上传。打开 `/plugins` 不再清空待处理的上传。
     - 强制的 Let's Encrypt 续订会在新证书安装完成之前继续提供当前证书。
     - 在 all-in-one 镜像中，当 `CROWDSEC_APPSEC_URL` 为空或不是 `http://127.0.0.1…` 或 `http://localhost…` 时，CrowdSec 会在不带 AppSec 的情况下启动。打包的采集配置会被搁置为 `/etc/crowdsec/acquis.d/appsec.yaml.bw-disabled`，并在再次设置本地 URL 时恢复。
     - 升级后本地缓存会冷启动一次：lua-resty-mlcache 2.8.0 以不同的方式命名其共享内存键，因此旧版本存储的条目不会被找到，并会按需重建。
+    - 选择了挑战提供商（reCAPTCHA、hCaptcha、Turnstile、mCaptcha 或 Cap.js）但缺少其密钥的服务无法保存：API 会拒绝保存，Web UI 会显示其消息。antibot 设置没有变化的服务仍可保存，到达不完整提供商的请求会被拒绝。
+    - `IGNORE_FAIL_SENDING_CONFIG=yes` 在 `push-configs` 中重新生效，但遗漏了某个实例的运行不再把更改标记为已应用：该实例恢复后，下一次推送会送达它，只有送达每个实例的运行才会结束该更改。已收到推送却拒绝重载的实例仍会使该次运行失败。
+    - `CROWDSEC_USAGE_METRICS` 默认为 `yes`：每个带有 Local API 的服务每 15 分钟向 CrowdSec API 发送一次使用指标。设为 `no` 则不发送任何内容。
+    - `limit` 计数器以及 `blacklist`、`greylist` 和 `country` 的判定缓存使用新的键：升级后计数器从零开始，每个客户端会再次与列表进行匹配。
+    - 启动时，scheduler 在保存配置之前最多等待 60 秒，让 API 说明数据库是否只读。若始终没有回答，它会带着错误退出，因此重启策略会再次启动它，而不是跳过保存。
 
 !!! info "`BISCUIT_PUBLIC_KEY` 和 `BISCUIT_PRIVATE_KEY` 在 Web UI 中同样具有权威性"
 
@@ -179,7 +194,7 @@
 
 !!! warning "不再支持 Fedora 43，NGINX 升级到 1.30.9"
 
-    BunkerWeb 1.7 不再为 Fedora 43 提供软件包：其软件仓库不提供 NGINX 1.30.8 或更高版本。升级前请先迁移到 Fedora 44。镜像以及 Debian、Ubuntu 和 RHEL 的 Linux 软件包中的 NGINX 为 1.30.9，Fedora 44 上为 1.30.8，该软件包要求使用 Fedora 软件仓库中的 NGINX。因此，从更早的版本升级会替换 NGINX 并重启它。
+    BunkerWeb 1.7 不再为 Fedora 43 提供软件包：其软件仓库不提供 NGINX 1.30.8 或更高版本。升级前请先迁移到 Fedora 44。镜像和所有 Linux 软件包中的 NGINX 均为 1.30.9。在 Fedora 44 上，该软件包要求使用 Fedora 软件仓库中的 NGINX。因此，从更早的版本升级会替换 NGINX 并重启它。
 
     | BunkerWeb 版本 | NGINX  | Fedora 上的 NGINX |
     | -------------- | ------ | ----------------- |
@@ -187,7 +202,7 @@
     | 1.6.18         | 1.30.7 | 1.30.6            |
     | 1.6.19         | 1.30.8 | 1.30.7            |
     | 1.6.20         | 1.30.9 | 1.30.8            |
-    | 1.7.0          | 1.30.9 | 1.30.8            |
+    | 1.7.0          | 1.30.9 | 1.30.9            |
 
 !!! warning "Linux 软件包：符号链接检查与移动的升级标记"
 
@@ -584,7 +599,7 @@ Encrypt 状态以及备份归档在两个版本之间保持不变。需要 1.7 �
             5.  移除软件包锁定
                 *   临时移除 `bunkerweb` 和 `nginx` 上的 `apt-mark hold` / `dnf versionlock`，以便可以安装目标版本。
             6.  执行升级
-                *   安装新的 BunkerWeb 软件包版本。只有当目标 BunkerWeb 固定了不同的 NGINX 版本时才会重新安装 NGINX：1.6.13 和 1.6.14 固定 NGINX 1.30.4，1.6.15 和 1.6.16 固定 1.30.5，1.6.17 固定 1.30.6，1.6.18 固定 1.30.7，1.6.19 固定 1.30.8，而 1.7.0 要求 1.30.9（Fedora 44 上为 1.30.8）。因此，从这些版本升级时会提升 NGINX 并重启它。
+                *   安装新的 BunkerWeb 软件包版本。只有当目标 BunkerWeb 固定了不同的 NGINX 版本时才会重新安装 NGINX：1.6.13 和 1.6.14 固定 NGINX 1.30.4，1.6.15 和 1.6.16 固定 1.30.5，1.6.17 固定 1.30.6，1.6.18 固定 1.30.7，1.6.19 固定 1.30.8，而 1.7.0 要求 1.30.9。因此，从这些版本升级时会提升 NGINX 并重启它。
                 *   重新应用锁定/版本锁定以冻结升级后的版本。
             7.  完成与状态
                 *   显示核心服务的 systemd 状态和后续步骤。

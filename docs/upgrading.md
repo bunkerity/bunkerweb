@@ -248,17 +248,32 @@
 
     With `WHITELIST_COUNTRY` set, a request whose country cannot be resolved (unreadable GeoIP database, unknown address) is now denied instead of passing the allowlist, and the answer is not cached. A service that only uses `BLACKLIST_COUNTRY` is unchanged. Check that the GeoIP databases load (see the [GeoIP](features.md#geoip) plugin) before you rely on an allowlist.
 
+!!! warning "ModSecurity moves to v3.0.18 and inspects in the access phase"
+
+    BunkerWeb ships ModSecurity v3.0.18 with the ModSecurity-nginx connector v1.0.5. The connector inspects a request in the access phase, after the Lua plugins, instead of the rewrite phase. Check these changes before you rely on custom rules or locations:
+
+    - A `return` in the rewrite phase that answers directly is not inspected. A request that NGINX rejects before the access phase is inspected when NGINX serves an `error_page` for it.
+    - An internal redirect (`try_files`, `index`, `X-Accel-Redirect`) is inspected again, in a new transaction, with the rules of its target location. Rules that both locations inherit run twice, so counters in persistent collections are updated twice and the audit log gets two records.
+    - The static files and cached responses that BunkerWeb serves ignore `Range` and `If-Range` and lose `Accept-Ranges`: the client gets the whole response (200 instead of 206). An uncached proxied request still forwards `Range` to the backend. For a path that needs byte ranges, see [Range requests](features.md#modsecurity).
+    - A multipart upload with a malformed or duplicated part header is rejected with 400 (`REQBODY_ERROR`, rule 200002), and no part of such a body reaches `ARGS`, `ARGS_POST` or `FILES`.
+    - In custom rules, a regex exclusion (`!ARGS:/re/`) removes only targets of the collection it names, and phase 2 rules run even when `SecRequestBodyAccess` is `Off`: a service that turned body access off sees CRS anomaly blocking (rule 949110) for the first time.
+
 !!! info "Other behaviour changes of the 1.7 line"
 
     - `USE_LIMIT_REQ=no` is honoured when `USE_LIMIT_REQ_GLOBAL=yes`: the global default URL rules no longer limit a service that turned them off. Only the aggregate cap of `USE_LIMIT_REQ_GLOBAL` still applies.
     - `COOKIE_AUTO_SECURE_FLAG` adds `Secure` to a cookie that only mentions "secure" in its name, value, `Path` or `Domain`, and no longer doubles an upper-case `SECURE` attribute.
     - `LETS_ENCRYPT_PASSTHROUGH` exempts only an exact `/.well-known/acme-challenge/<token>` request without a query string. A request with a query string reaches the usual access checks.
     - A save whose configuration changed after its token was read answers `409` and saves nothing. The services routes of the API (`POST`, `PATCH`, `DELETE`, `convert`) read the token themselves and make up to three attempts (two retries) first; `PUT /global_settings/config` checks only when the client sends `config_token`, so a client that sends none is not protected. The web UI service form, bulk convert and bulk delete read the token when the save request starts, so a page opened before another save is not refused for that reason. Repeat the call or the save. See [API](api.md#api-surface-capability-map).
-    - A service ID that shares a settings prefix with another one (`app` and `app_api`) is refused when it is created.
+    - A service ID that shares a settings prefix with another one (`app` and `app_api`) is refused when it is created, when a service is renamed (`PATCH /services/{id}` or the web UI) and when a configuration save adds it (`PUT /global_settings/config`). Autoconf only logs the conflict. A pair that already clashes keeps saving.
     - Plugins uploaded in the web UI are now kept per administrator login. An archive left in the old shared upload folder is not picked up: upload it again. Opening `/plugins` no longer empties the pending uploads.
     - A forced Let's Encrypt renewal keeps serving the current certificate until the new one is installed.
     - In the all-in-one image, CrowdSec starts without AppSec when `CROWDSEC_APPSEC_URL` is empty or is not `http://127.0.0.1…` or `http://localhost…`. The packaged acquisition is parked as `/etc/crowdsec/acquis.d/appsec.yaml.bw-disabled` and restored when a local URL is set again.
     - The local cache starts cold once after the upgrade: lua-resty-mlcache 2.8.0 names its shared memory keys differently, so the entries stored by the previous version are not found and are rebuilt on demand.
+    - A service cannot be saved with a challenge provider (reCAPTCHA, hCaptcha, Turnstile, mCaptcha or Cap.js) selected and its keys missing: the API refuses the save, and the web UI shows its message. A service whose antibot settings do not change keeps saving, and a request that reaches an incomplete provider is denied.
+    - `IGNORE_FAIL_SENDING_CONFIG=yes` works again in `push-configs`, but a run that left an instance out no longer marks the change as applied: the next push reaches the missed instance once it is back, and only a run that reaches every instance clears the change. An instance that received the push and refuses its reload still fails the run.
+    - `CROWDSEC_USAGE_METRICS` defaults to `yes`: each service with a Local API sends usage metrics to the CrowdSec API every 15 minutes. Set it to `no` to send nothing.
+    - The `limit` counters and the `blacklist`, `greylist` and `country` verdict caches use new keys: the counters restart at zero and each client is matched against the lists once more after the upgrade.
+    - At startup the scheduler waits up to 60 seconds for the API to say whether the database is read-only before it saves the configuration. If no answer comes, it stops with an error, so a restart policy starts it again, instead of skipping the save.
 
 !!! info "`BISCUIT_PUBLIC_KEY` and `BISCUIT_PRIVATE_KEY` are authoritative in the web UI too"
 
@@ -268,7 +283,7 @@
 
 !!! warning "Fedora 43 is no longer supported, and NGINX moves to 1.30.9"
 
-    BunkerWeb 1.7 ships no package for Fedora 43: its repositories do not provide NGINX 1.30.8 or later. Move to Fedora 44 before you upgrade. NGINX is 1.30.9 in the images and in the Linux packages of Debian, Ubuntu and RHEL, and 1.30.8 on Fedora 44, where the package requires the NGINX of Fedora's repositories. An upgrade from an earlier release therefore replaces NGINX and restarts it.
+    BunkerWeb 1.7 ships no package for Fedora 43: its repositories do not provide NGINX 1.30.8 or later. Move to Fedora 44 before you upgrade. NGINX is 1.30.9 in the images and in every Linux package. On Fedora 44 the package requires the NGINX of Fedora's repositories. An upgrade from an earlier release therefore replaces NGINX and restarts it.
 
     | BunkerWeb release | NGINX | NGINX on Fedora |
     | ----------------- | ----- | --------------- |
@@ -276,7 +291,7 @@
     | 1.6.18            | 1.30.7 | 1.30.6         |
     | 1.6.19            | 1.30.8 | 1.30.7         |
     | 1.6.20            | 1.30.9 | 1.30.8         |
-    | 1.7.0             | 1.30.9 | 1.30.8         |
+    | 1.7.0             | 1.30.9 | 1.30.9         |
 
 !!! warning "Linux packages: link checks and moved upgrade markers"
 
@@ -697,7 +712,7 @@ Before starting, stop or firewall anything that writes to the API directly. The 
             5. Package locks removal
                 * Temporarily removes `apt-mark hold` / `dnf versionlock` on `bunkerweb` and `nginx` so the targeted version can be installed.
             6. Upgrade execution
-                * Installs the new BunkerWeb package version. NGINX is reinstalled only when the target BunkerWeb pins a different version: 1.6.13 and 1.6.14 pin NGINX 1.30.4, 1.6.15 and 1.6.16 pin 1.30.5, 1.6.17 pins 1.30.6, 1.6.18 pins 1.30.7 and 1.6.19 pins 1.30.8, while 1.7.0 requires 1.30.9 (1.30.8 on Fedora 44). Upgrading from any of those releases therefore bumps NGINX and restarts it.
+                * Installs the new BunkerWeb package version. NGINX is reinstalled only when the target BunkerWeb pins a different version: 1.6.13 and 1.6.14 pin NGINX 1.30.4, 1.6.15 and 1.6.16 pin 1.30.5, 1.6.17 pins 1.30.6, 1.6.18 pins 1.30.7 and 1.6.19 pins 1.30.8, while 1.7.0 requires 1.30.9. Upgrading from any of those releases therefore bumps NGINX and restarts it.
                 * Re‑applies holds/versionlocks to freeze the upgraded versions.
             7. Finalization & status
                 * Displays systemd status for core services and next steps.

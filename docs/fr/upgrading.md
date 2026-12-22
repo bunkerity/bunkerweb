@@ -192,17 +192,32 @@ Si l'une des deux est absente ou inactive, consultez [Les jobs ne s'exécutent j
 
     Avec `WHITELIST_COUNTRY` défini, une requête dont le pays ne peut pas être déterminé (base GeoIP illisible, adresse inconnue) est désormais refusée au lieu de passer la liste d'autorisation, et la réponse n'est pas mise en cache. Un service qui n'utilise que `BLACKLIST_COUNTRY` reste inchangé. Vérifiez que les bases GeoIP se chargent (voir le plugin [GeoIP](features.md#geoip)) avant de vous appuyer sur une liste d'autorisation.
 
+!!! warning "ModSecurity passe en v3.0.18 et inspecte dans la phase d'accès"
+
+    BunkerWeb fournit ModSecurity v3.0.18 avec le connecteur ModSecurity-nginx v1.0.5. Le connecteur inspecte une requête dans la phase d'accès, après les plugins Lua, au lieu de la phase de réécriture. Vérifiez ces changements avant de vous appuyer sur des règles ou des locations personnalisées :
+
+    - Un `return` de la phase de réécriture qui répond directement n'est pas inspecté. Une requête que NGINX rejette avant la phase d'accès est inspectée lorsque NGINX sert une `error_page` pour elle.
+    - Une redirection interne (`try_files`, `index`, `X-Accel-Redirect`) est de nouveau inspectée, dans une nouvelle transaction, avec les règles de sa location cible. Les règles que les deux locations héritent s'exécutent deux fois : les compteurs des collections persistantes sont mis à jour deux fois et le journal d'audit reçoit deux enregistrements.
+    - Les fichiers statiques et les réponses en cache que sert BunkerWeb ignorent `Range` et `If-Range` et perdent `Accept-Ranges` : le client reçoit la réponse complète (200 au lieu de 206). Une requête proxifiée non mise en cache transmet toujours `Range` au backend. Pour un chemin qui a besoin de plages d'octets, voir [Requêtes Range](features.md#modsecurity).
+    - Un téléversement multipart dont un en-tête de partie est mal formé ou dupliqué est rejeté avec un code 400 (`REQBODY_ERROR`, règle 200002), et aucune partie d'un tel corps n'atteint `ARGS`, `ARGS_POST` ni `FILES`.
+    - Dans les règles personnalisées, une exclusion par regex (`!ARGS:/re/`) ne retire que les cibles de la collection qu'elle nomme, et les règles de la phase 2 s'exécutent même avec `SecRequestBodyAccess Off` : un service qui avait désactivé l'accès au corps voit pour la première fois le blocage par score d'anomalie du CRS (règle 949110).
+
 !!! info "Autres changements de comportement de la ligne 1.7"
 
     - `USE_LIMIT_REQ=no` est respecté lorsque `USE_LIMIT_REQ_GLOBAL=yes` : les règles d'URL globales par défaut ne limitent plus un service qui les a désactivées. Seul le plafond agrégé de `USE_LIMIT_REQ_GLOBAL` s'applique encore.
     - `COOKIE_AUTO_SECURE_FLAG` ajoute `Secure` à un cookie qui mentionne seulement « secure » dans son nom, sa valeur, son `Path` ou son `Domain`, et ne double plus un attribut `SECURE` en majuscules.
     - `LETS_ENCRYPT_PASSTHROUGH` n'exempte qu'une requête exacte `/.well-known/acme-challenge/<token>` sans chaîne de requête. Une requête avec chaîne de requête passe par les contrôles d'accès habituels.
     - Un enregistrement dont la configuration a changé après la lecture de son jeton répond `409` et n'enregistre rien. Les routes de services de l'API (`POST`, `PATCH`, `DELETE`, `convert`) lisent elles-mêmes le jeton et font d'abord jusqu'à trois tentatives (deux nouvelles tentatives) ; `PUT /global_settings/config` ne vérifie que si le client envoie `config_token`, donc un client qui n'en envoie pas n'est pas protégé. Le formulaire de service de l'interface web, la conversion en masse et la suppression en masse lisent le jeton au début de la requête d'enregistrement : une page ouverte avant un autre enregistrement n'est donc pas refusée pour cette raison. Répétez l'appel ou l'enregistrement. Voir [API](api.md#api-surface-capability-map).
-    - Un identifiant de service qui partage un préfixe de paramètres avec un autre (`app` et `app_api`) est refusé à sa création.
+    - Un identifiant de service qui partage un préfixe de paramètres avec un autre (`app` et `app_api`) est refusé à sa création, lors du renommage d'un service (`PATCH /services/{id}` ou l'interface web) et lorsqu'un enregistrement de configuration l'ajoute (`PUT /global_settings/config`). Autoconf se contente de journaliser le conflit. Une paire qui entre déjà en conflit continue de s'enregistrer.
     - Les plugins téléversés dans l'interface web sont désormais conservés par identifiant d'administrateur. Une archive laissée dans l'ancien dossier de téléversement partagé n'est pas reprise : téléversez-la de nouveau. L'ouverture de `/plugins` ne vide plus les téléversements en attente.
     - Un renouvellement Let's Encrypt forcé continue de servir le certificat actuel jusqu'à l'installation du nouveau.
     - Dans l'image all-in-one, CrowdSec démarre sans AppSec lorsque `CROWDSEC_APPSEC_URL` est vide ou ne commence pas par `http://127.0.0.1…` ou `http://localhost…`. L'acquisition fournie dans le paquet est mise de côté sous `/etc/crowdsec/acquis.d/appsec.yaml.bw-disabled` et restaurée lorsqu'une URL locale est de nouveau définie.
     - Le cache local démarre à froid une fois après la mise à niveau : lua-resty-mlcache 2.8.0 nomme autrement ses clés de mémoire partagée, donc les entrées stockées par la version précédente ne sont pas retrouvées et sont reconstruites à la demande.
+    - Un service ne peut plus être enregistré avec un fournisseur de défi (reCAPTCHA, hCaptcha, Turnstile, mCaptcha ou Cap.js) sélectionné et ses clés manquantes : l'API refuse l'enregistrement et l'interface web affiche son message. Un service dont les paramètres antibot ne changent pas continue de s'enregistrer, et une requête qui atteint un fournisseur incomplet est refusée.
+    - `IGNORE_FAIL_SENDING_CONFIG=yes` fonctionne de nouveau dans `push-configs`, mais une exécution qui a laissé une instance de côté ne marque plus le changement comme appliqué : le prochain envoi atteint l'instance manquée dès son retour, et seule une exécution qui atteint chaque instance clôt le changement. Une instance qui a reçu l'envoi et refuse son rechargement fait toujours échouer l'exécution.
+    - `CROWDSEC_USAGE_METRICS` vaut `yes` par défaut : chaque service doté d'une Local API envoie des métriques d'usage à l'API CrowdSec toutes les 15 minutes. Définissez-le sur `no` pour ne rien envoyer.
+    - Les compteurs de `limit` et les caches de verdicts de `blacklist`, `greylist` et `country` utilisent de nouvelles clés : après la mise à niveau, les compteurs repartent de zéro et chaque client est de nouveau comparé aux listes.
+    - Au démarrage, le scheduler attend jusqu'à 60 secondes que l'API indique si la base de données est en lecture seule avant d'enregistrer la configuration. Si aucune réponse n'arrive, il s'arrête avec une erreur, de sorte qu'une politique de redémarrage le relance, au lieu d'ignorer l'enregistrement.
 
 !!! info "`BISCUIT_PUBLIC_KEY` et `BISCUIT_PRIVATE_KEY` font aussi autorité dans l'interface web"
 
@@ -212,7 +227,7 @@ Si l'une des deux est absente ou inactive, consultez [Les jobs ne s'exécutent j
 
 !!! warning "Fedora 43 n'est plus prise en charge, et NGINX passe à 1.30.9"
 
-    BunkerWeb 1.7 ne fournit aucun paquet pour Fedora 43 : ses dépôts ne proposent pas NGINX 1.30.8 ou une version ultérieure. Passez à Fedora 44 avant de mettre à niveau. NGINX est en 1.30.9 dans les images et dans les paquets Linux de Debian, Ubuntu et RHEL, et en 1.30.8 sur Fedora 44, où le paquet exige le NGINX des dépôts de Fedora. Une mise à niveau depuis une version antérieure remplace donc NGINX et le redémarre.
+    BunkerWeb 1.7 ne fournit aucun paquet pour Fedora 43 : ses dépôts ne proposent pas NGINX 1.30.8 ou une version ultérieure. Passez à Fedora 44 avant de mettre à niveau. NGINX est en 1.30.9 dans les images et dans tous les paquets Linux. Sur Fedora 44, le paquet exige le NGINX des dépôts de Fedora. Une mise à niveau depuis une version antérieure remplace donc NGINX et le redémarre.
 
     | Version de BunkerWeb | NGINX | NGINX sur Fedora |
     | -------------------- | ----- | ---------------- |
@@ -220,7 +235,7 @@ Si l'une des deux est absente ou inactive, consultez [Les jobs ne s'exécutent j
     | 1.6.18               | 1.30.7 | 1.30.6          |
     | 1.6.19               | 1.30.8 | 1.30.7          |
     | 1.6.20               | 1.30.9 | 1.30.8          |
-    | 1.7.0                | 1.30.9 | 1.30.8          |
+    | 1.7.0                | 1.30.9 | 1.30.9          |
 
 !!! warning "Paquets Linux : contrôle des liens et marqueurs de mise à niveau déplacés"
 
@@ -643,7 +658,7 @@ aussi.
             5. Suppression des verrous de colis
                 * Supprime temporairement `apt-mark hold` / `dnf versionlock` active `bunkerweb` et `nginx` permet ainsi d'installer la version ciblée.
             6. Exécution de la mise à niveau
-                * Installe la nouvelle version du package BunkerWeb. NGINX n'est réinstallé que si la version de BunkerWeb visée épingle une version différente : 1.6.13 et 1.6.14 épinglent NGINX 1.30.4, 1.6.15 et 1.6.16 épinglent 1.30.5, 1.6.17 épingle 1.30.6, 1.6.18 épingle 1.30.7 et 1.6.19 épingle 1.30.8, alors que 1.7.0 exige 1.30.9 (1.30.8 sur Fedora 44). Depuis chacune de ces versions, la mise à niveau fait donc évoluer NGINX et le redémarre.
+                * Installe la nouvelle version du package BunkerWeb. NGINX n'est réinstallé que si la version de BunkerWeb visée épingle une version différente : 1.6.13 et 1.6.14 épinglent NGINX 1.30.4, 1.6.15 et 1.6.16 épinglent 1.30.5, 1.6.17 épingle 1.30.6, 1.6.18 épingle 1.30.7 et 1.6.19 épingle 1.30.8, alors que 1.7.0 exige 1.30.9. Depuis chacune de ces versions, la mise à niveau fait donc évoluer NGINX et le redémarre.
                 * Réapplique les blocages/verrous de version pour geler les versions mises à niveau.
             7. Finalisation et état d'avancement
                 * Affiche l'état de systemd pour les services principaux et les étapes suivantes.
