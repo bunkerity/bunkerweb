@@ -130,7 +130,7 @@ function start() {
         setcap 'CAP_NET_BIND_SERVICE=+eip' "$NGINX_BIN" || true
     fi
     if [ -d "$NGINX_CONF_DIR" ]; then
-        chown -R nginx:nginx "$NGINX_CONF_DIR"
+        bw_chown_tree nginx:nginx "$NGINX_CONF_DIR"
     fi
 
     # Create dummy variables.env

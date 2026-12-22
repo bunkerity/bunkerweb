@@ -51,8 +51,14 @@ function remove() {
     if [ -d /var/backups/bunkerweb ]; then
         do_and_check_cmd find /var/backups/bunkerweb -maxdepth 1 -type f -exec chmod 0600 {} +
     fi
-    chmod 0600 /var/tmp/variables.env /var/tmp/ui.env /var/tmp/scheduler.env \
-               /var/tmp/api.env /var/tmp/api.yml /var/tmp/db.sqlite3 2>/dev/null || true
+    # /var/tmp is world-writable and chmod follows links: a link left under one of these names would make root change
+    # its target. Only a regular file root owns is touched; the sticky bit keeps anyone else from swapping it between
+    # the test and the chmod. safe-fs.sh is not sourced here: the package manager has already removed it.
+    for legacy_name in variables.env ui.env scheduler.env api.env api.yml db.sqlite3; do
+        if [ ! -L "/var/tmp/$legacy_name" ] && [ -f "/var/tmp/$legacy_name" ] && [ -O "/var/tmp/$legacy_name" ]; then
+            chmod 0600 "/var/tmp/$legacy_name" 2>/dev/null || true
+        fi
+    done
 
     # Units were stopped by prerm/%preun; vendor files belong to the package manager.
     reload_systemd

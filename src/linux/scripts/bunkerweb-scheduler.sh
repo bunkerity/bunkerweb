@@ -31,7 +31,7 @@ function start() {
     log "SYSTEMCTL" "ℹ️" "Starting BunkerWeb Scheduler service ..."
 
     if [ -d "$NGINX_CONF_DIR" ]; then
-        chown -R nginx:nginx "$NGINX_CONF_DIR"
+        bw_chown_tree nginx:nginx "$NGINX_CONF_DIR"
     fi
 
     # Check if the scheduler is already running
@@ -46,7 +46,7 @@ function start() {
             echo "# in seconds"
             echo "HEALTHCHECK_INTERVAL=30"
             echo ""
-            echo "# in seconds (the minimum is calculated by the formula and whichever is greater: RELOAD_MIN_TIMEOUT or count(SERVERS) * 2))"
+            echo "# in seconds (how long a reload waits for an instance to answer: the greatest of 30, RELOAD_MIN_TIMEOUT and 3 * the number of services, at most 120)"
             echo "RELOAD_MIN_TIMEOUT=5"
         } | bw_create_file /etc/bunkerweb/scheduler.env 660 root:nginx
     fi
@@ -104,15 +104,16 @@ function start() {
     : "${LOG_SYSLOG_ADDRESS:=}"
     : "${HEALTHCHECK_INTERVAL:=30}"
     : "${RELOAD_MIN_TIMEOUT:=5}"
-    : "${DISABLE_CONFIGURATION_TESTING:=no}"
-    : "${IGNORE_FAIL_SENDING_CONFIG:=no}"
     : "${IGNORE_REGEX_CHECK:=no}"
     : "${DATABASE_URI:=sqlite:////var/lib/bunkerweb/db.sqlite3}"
     : "${DATABASE_RETRY_TIMEOUT:=60}"
     : "${DATABASE_LOG_LEVEL:=WARNING}"
 
     export LOG_LEVEL CUSTOM_LOG_LEVEL LOG_TYPES LOG_FILE_PATH LOG_SYSLOG_TAG LOG_SYSLOG_ADDRESS
-    export HEALTHCHECK_INTERVAL RELOAD_MIN_TIMEOUT DISABLE_CONFIGURATION_TESTING IGNORE_FAIL_SENDING_CONFIG IGNORE_REGEX_CHECK
+    # DISABLE_CONFIGURATION_TESTING and IGNORE_FAIL_SENDING_CONFIG get no default here: the scheduler forwards them to the worker with each
+    # dispatch (`job_env`) when they are set, and a forced "no" would override a value the operator set in worker.env.
+    export HEALTHCHECK_INTERVAL RELOAD_MIN_TIMEOUT IGNORE_REGEX_CHECK
+    export DISABLE_CONFIGURATION_TESTING IGNORE_FAIL_SENDING_CONFIG
     export DATABASE_URI DATABASE_RETRY_TIMEOUT DATABASE_LOG_LEVEL
 
     # Database migration section

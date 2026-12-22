@@ -30,6 +30,17 @@ function bw_not_links() {
     done
 }
 
+# bw_chown_tree <owner:group> <dir>: the recursive chown for a tree nginx can write in. Every entry that is not a link is
+# re-owned without following anything; a symbolic link is left alone (re-owning one would make it nginx's, and a link
+# is trusted only while root owns it), and so is a file with more than one hard link: nginx can hard-link any file it
+# may read and write into its own tree, and chown -R would hand that file's inode to nginx. -execdir runs chown from
+# the directory find is traversing, so a directory swapped for a link during the walk is not entered by name.
+function bw_chown_tree() {
+    local owner="$1" dir="$2"
+    [ -d "$dir" ] || return 0
+    find "$dir" \( -type d -o \( ! -type l -links 1 \) \) -execdir chown -h "$owner" -- {} +
+}
+
 # bw_write_file <dest> <mode> <owner:group>: content on stdin. Replaces <dest> whatever it is, symlink included.
 function bw_write_file() {
     local dest="$1" mode="$2" owner="$3" parent stage rc=1

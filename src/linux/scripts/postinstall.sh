@@ -336,9 +336,11 @@ do_and_check_cmd chown -R root:nginx /usr/share/bunkerweb
 # a link (an administrator moving the data elsewhere) only while it belongs to root. The target is the administrator's
 # layout: it is not re-owned here (1.6.19 did not either), the wrappers only check that nginx owns it.
 mapfile -t nginx_chown_paths < <(bw_not_links /var/cache/bunkerweb /var/lib/bunkerweb /etc/bunkerweb /var/tmp/bunkerweb /var/run/bunkerweb /var/log/bunkerweb)
-if (( ${#nginx_chown_paths[@]} )); then
-    do_and_check_cmd chown -R nginx:nginx "${nginx_chown_paths[@]}"
-fi
+# bw_chown_tree (not chown -R) also skips a file with several hard links: nginx can hard-link a file it can read into these
+# directories, and chown -R would hand that file's inode to nginx.
+for nginx_chown_path in "${nginx_chown_paths[@]}"; do
+    do_and_check_cmd bw_chown_tree nginx:nginx "$nginx_chown_path"
+done
 
 # The modes below are set as nginx (bw_nginx_chmod): chown -R above made nginx the owner of everything it names, and
 # nginx can swap any of these entries for a link between a check and a chmod. A chmod run with nginx's own credentials

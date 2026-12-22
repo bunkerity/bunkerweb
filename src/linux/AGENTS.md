@@ -66,6 +66,10 @@ Six units, all `Type=simple` with `Restart=always` (the heavy worker adds `Resta
 - `scripts/afterRemoveDEB.sh` — remove vs purge vs upgrade; backs up env files and the database during upgrades.
 - `scripts/afterRemoveRPM.sh` — the same logic under RPM's `$1` convention (`0` = remove, `1` = upgrade).
 
+### `scripts/safe-fs.sh`
+
+Sourced as root by `postinstall.sh` and the service wrappers (`start.sh`, `bunkerweb-scheduler.sh`, `bunkerweb-ui.sh`, `bunkerweb-api.sh`, `bunkerweb-worker.sh`). `/etc/bunkerweb`, `/var/tmp/bunkerweb`, `/var/run/bunkerweb`, `/var/log/bunkerweb`, `/var/cache/bunkerweb`, `/var/lib/bunkerweb` and `/etc/nginx` belong to `nginx`, which can plant a link in any of them, so a root `>`, `touch`, `chown` or `chmod` aimed there acts on whatever the link names. A script that creates, re-owns or re-modes anything under those paths uses the helpers (`bw_write_file`, `bw_create_file`, `bw_copy_file`, `bw_ensure_dir`, `bw_nginx_chmod`, `bw_chown_tree`, `bw_not_links`) instead of the bare command. `/var/tmp` is world-writable, so a path directly under it is not trusted either: move the file into a root-only directory before changing its mode. `afterRemoveDEB.sh` and `afterRemoveRPM.sh` cannot source it (the package manager has already deleted it) and inline the same checks. Tests: `tests/unit/linux/test_linux_wrapper_symlink_hardening.py`, `tests/unit/linux/test_rootfs_link_hardening.py`.
+
 ### Service modes (postinstall)
 
 - **Standalone** (default, neither mode set): BunkerWeb + Scheduler + Worker + API + UI.

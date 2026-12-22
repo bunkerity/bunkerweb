@@ -572,12 +572,29 @@ def test_postinstall_chmods_a_replaced_runtime_directory_only_as_nginx(host, nam
 RUNTIME_DIRS = ("var/cache/bunkerweb", "var/lib/bunkerweb", "etc/bunkerweb", "var/tmp/bunkerweb", "var/run/bunkerweb", "var/log/bunkerweb")
 
 
+def _record_owners(host):
+    """The runtime directories are re-owned by bw_chown_tree, which runs chown through find -execdir: each call names its entries
+    relative to the directory it ran in, so the stub records that directory as well."""
+    host.stub("chown", 'echo "chown $* @ $PWD" >> "$CALLS"\n[ "$1" != -R ] || shift\n[ "$#" -ge 2 ]')
+
+
+def _reowned(host):
+    """Absolute paths handed to nginx by the runtime-directory step (see _record_owners)."""
+    owned = set()
+    for line in host.calls_text().splitlines():
+        if line.startswith("chown -h nginx:nginx -- ") and " @ " in line:
+            names, cwd = line.removeprefix("chown -h nginx:nginx -- ").split(" @ ")
+            owned.update(Path(cwd, name) for name in names.split())
+    return owned
+
+
 @pytest.mark.parametrize("name", RUNTIME_DIRS)
 def test_postinstall_leaves_a_runtime_link_and_its_target_alone(host, name):
     """An administrator's link (root-owned) must come out of an upgrade still root-owned.
 
     `chown -R nginx:nginx <link>` re-owns the link itself, and the wrappers trust a link only while root owns it: the
     upgrade made a valid link refuse to start. The target is the administrator's layout and is not re-owned either."""
+    _record_owners(host)
     target = host.root / "admin-target"
     target.mkdir()
     link = host.root / name
@@ -586,16 +603,17 @@ def test_postinstall_leaves_a_runtime_link_and_its_target_alone(host, name):
 
     result = host.ok("postinstall.sh", "configure", "1.6.18~rc3")
 
-    owned = [line for line in host.calls_text().splitlines() if line.startswith("chown -R nginx:nginx ")]
-    assert not [line for line in owned if str(link) in line or str(target) in line], f"the link or its target was re-owned: {owned}"
+    owned = _reowned(host)
+    assert not {path for path in owned if link in (path, *path.parents) or target in (path, *path.parents)}, f"the link or its target was re-owned: {owned}"
     assert link.is_symlink() and link.resolve() == target.resolve()
     assert "is a symbolic link, leaving it" in result.stdout + result.stderr
     for other in RUNTIME_DIRS:
         if other != name:
-            assert any(f" {host.root}/{other}" in line for line in owned), f"anti-vacuity: {other} is no longer re-owned: {owned}"
+            assert host.root / other in owned, f"anti-vacuity: {other} is no longer re-owned: {owned}"
 
 
 def test_postinstall_succeeds_when_all_runtime_paths_are_links(host):
+    _record_owners(host)
     protected = set()
     for name in RUNTIME_DIRS:
         link = host.root / name
@@ -606,9 +624,7 @@ def test_postinstall_succeeds_when_all_runtime_paths_are_links(host):
 
     host.ok("postinstall.sh", "configure", "1.6.18~rc3")
 
-    for line in host.calls_text().splitlines():
-        if line.startswith("chown "):
-            assert protected.isdisjoint(line.split()), line
+    assert protected.isdisjoint(str(path) for path in _reowned(host))
 
 
 @pytest.mark.skipif(os.geteuid() == 0, reason="needs a runner that does not own /usr/share")
