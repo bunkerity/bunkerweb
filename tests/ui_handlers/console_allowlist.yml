@@ -1,0 +1,7 @@
+# Browser console errors the ui specs (tests/ui) tolerate. Read by tests/ui.py, see "Browser console errors" in tests/README.md.
+#
+# Only `error` entries are matched (console.error and uncaught exceptions). Each entry:
+#   pattern: regex, searched (not full-matched) in the message text
+#   page:    optional regex searched in the page URL the error was seen on; leave out to allow it everywhere
+#   reason:  required, why the error is expected on a healthy stack
+allow: []

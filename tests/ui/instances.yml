@@ -18,6 +18,13 @@ actions:
         next_page: "instances"
         username: "admin"
         password: "P@ssw0rd"
+
+      # The instances table is filled
+      assert_instances_rows:
+        type: access
+        page: "instances"
+        expect_rows: "instances"
+        sleep: 1.0
       # Regression guard for the onboarding drawer occlusion (fixed in src/ui/main.py by
       # pinning `onboarding_autoopen` to False). The drawer is `offcanvas-end`: 400 px of
       # fixed overlay with no backdrop, and when it auto-opened on the first page a session
@@ -107,6 +114,18 @@ actions:
           selector: '//td[@id="method-bunkerweb" and contains(text(), "autoconf")]'
         Kubernetes:
           selector: '//td[contains(@id, "method-") and  contains(@id, ".bunkerweb.pod") and contains(text(), "autoconf")]'
+      # The last reload error column: shown by default, and empty while the last reload was accepted.
+      # The header is matched on its English text, so a raw key rendered in its place (`table.header.…`) reds.
+      verify_last_reload_error_header:
+        type: find
+        selector: '//th//span[normalize-space()="Last reload error"]'
+      verify_last_reload_error_empty:
+        type: find
+        selector: '//td[@id="last-reload-error-bunkerweb" and normalize-space(.)=""]'
+        Linux:
+          selector: '//td[@id="last-reload-error-127.0.0.1" and normalize-space(.)=""]'
+        Kubernetes:
+          selector: '//td[contains(@id, "last-reload-error-") and contains(@id, ".bunkerweb.pod") and normalize-space(.)=""]'
       check_security:
         type: find
         selector: '//button[@data-instance="bunkerweb" and contains(@class, "delete-instance disabled")]'

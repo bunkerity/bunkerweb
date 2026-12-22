@@ -20,6 +20,13 @@ actions:
         username: "admin"
         password: "P@ssw0rd"
 
+      # The wizard's service is listed
+      assert_services_rows:
+        type: access
+        page: "services"
+        expect_rows: "services"
+        sleep: 1.0
+
       # Regression guard for the onboarding drawer occlusion (fixed in src/ui/main.py by
       # pinning `onboarding_autoopen` to False). The drawer is `offcanvas-end`: 400 px of
       # fixed overlay with no backdrop, and when it auto-opened on the first page a session

@@ -4,6 +4,7 @@
 from logging import Logger
 from typing import Any
 
+from ui_handlers.page_checks import assert_expected_rows
 from utils.ui import access_page, assert_button_click, safe_get_element
 
 
@@ -15,6 +16,7 @@ def handle_click(LOGGER: Logger, ctx, step_data: Any) -> None:
 def handle_access_page(LOGGER: Logger, ctx, step_data: Any) -> None:
     access_page(LOGGER, ctx.driver, step_data.selector, step_data.page)
     LOGGER.info(f"🦊 Got redirected to the {step_data.page} page ✅")
+    assert_expected_rows(LOGGER, ctx.driver, step_data)
 
 
 def handle_send_keys(LOGGER: Logger, ctx, step_data: Any) -> None:
