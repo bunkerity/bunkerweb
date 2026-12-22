@@ -183,7 +183,7 @@ class TestBlacklistIgnoreHeaderBeatsTheCache:
         out = run(
             "blacklist",
             BLACKLIST_VARS + r"""
-CACHE["plugin_blacklist_www.example.comip1.2.3.4"] = "ip"
+CACHE["plugin_blacklist:www.example.com/ip1.2.3.4"] = "ip"
 IGNORE_HEADER_RULES = { { name = "x-bypass", value = "^s3cr3t$" } }
 HEADERS = { ["x-bypass"] = "s3cr3t" }
 local result = instance():access()
@@ -198,7 +198,7 @@ print(tostring(result.status), result.msg)
         out = run(
             "blacklist",
             BLACKLIST_VARS + r"""
-CACHE["plugin_blacklist_www.example.comip1.2.3.4"] = "ip"
+CACHE["plugin_blacklist:www.example.com/ip1.2.3.4"] = "ip"
 IGNORE_HEADER_RULES = { { name = "x-bypass", value = "^s3cr3t$" } }
 HEADERS = {}
 local result = instance():access()
@@ -211,7 +211,7 @@ print(tostring(result.status))
         out = run(
             "blacklist",
             BLACKLIST_VARS + r"""
-CACHE["plugin_blacklist_www.example.comip1.2.3.4"] = "ip"
+CACHE["plugin_blacklist:www.example.com/ip1.2.3.4"] = "ip"
 IGNORE_HEADER_RULES = { { name = "x-bypass", value = "^s3cr3t$" } }
 HEADERS = { ["x-bypass"] = "guess" }
 local result = instance():access()

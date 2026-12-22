@@ -428,8 +428,14 @@ function greylist:is_greylisted_ua()
 	return false, "ko"
 end
 
+-- A service name cannot hold "/" (SERVER_NAME regex), so the first "/" ends it and the element, user agent
+-- and URI included, can never be read as part of another service's name.
+function greylist:cache_key(ele)
+	return "plugin_greylist:" .. self.ctx.bw.server_name .. "/" .. ele
+end
+
 function greylist:is_in_cache(ele)
-	local ok, data = self.cachestore_local:get("plugin_greylist_" .. self.ctx.bw.server_name .. ele)
+	local ok, data = self.cachestore_local:get(self:cache_key(ele))
 	if not ok then
 		return false, data
 	end
@@ -437,7 +443,7 @@ function greylist:is_in_cache(ele)
 end
 
 function greylist:add_to_cache(ele, value)
-	local ok, err = self.cachestore_local:set("plugin_greylist_" .. self.ctx.bw.server_name .. ele, value, 86400)
+	local ok, err = self.cachestore_local:set(self:cache_key(ele), value, 86400)
 	if not ok then
 		return false, err
 	end

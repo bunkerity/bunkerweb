@@ -25,7 +25,7 @@ p.cachestore_local = {{
     get = function() return true, nil end,
     set = function(_, key, value, ttl)
         writes = writes + 1
-        assert(key == 'plugin_country_example.com1.2.3.4' and ttl == 86400)
+        assert(key == 'plugin_country_example.com/1.2.3.4' and ttl == 86400)
         local verdict = require('cjson').decode(value)
         assert(verdict.result == '{'ko' if denied else 'ok'}')
         assert(verdict.country == '{'unknown' if policy == 'local_allow' else 'FR'}')

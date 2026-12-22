@@ -431,14 +431,11 @@ function limit:limit_req(rate_max, rate_time)
 			timestamps = redis_timestamps
 			-- Save the new timestamps. The TTL used to be a bare `delay`, a global that
 			-- nothing in the tree ever assigned : it was always nil, datastore mapped
-			-- nil to "no expiry", and every plugin_limit_<service><ip><uri> mirror key
+			-- nil to "no expiry", and every plugin_limit_<service>/<ip>/<uri> mirror key
 			-- lived forever until the shared dict ran out of memory.
 			-- luacheck: ignore 421
-			local ok, err = self.datastore:set_with_retries(
-				"plugin_limit_" .. self.ctx.bw.server_name .. self.ctx.bw.remote_addr .. self.ctx.bw.uri,
-				encode(timestamps),
-				limit_global_delay(rate_time)
-			)
+			local ok, err =
+				self.datastore:set_with_retries(self:counter_key(), encode(timestamps), limit_global_delay(rate_time))
 			if not ok then
 				return nil, "can't update timestamps : " .. err
 			end
@@ -458,8 +455,10 @@ function limit:limit_req(rate_max, rate_time)
 	return false, "success - not limited", #timestamps
 end
 
+-- Neither a service name nor an address can hold "/", so the three parts stay apart: ("a", 12.3.4.5) and
+-- ("a1", 2.3.4.5) used to share one counter, and the URI is client data.
 function limit:counter_key()
-	return "plugin_limit_" .. self.ctx.bw.server_name .. self.ctx.bw.remote_addr .. self.ctx.bw.uri
+	return "plugin_limit_" .. self.ctx.bw.server_name .. "/" .. self.ctx.bw.remote_addr .. "/" .. self.ctx.bw.uri
 end
 
 function limit:limit_req_local(rate_max, rate_time)
@@ -552,11 +551,7 @@ function limit:limit_req_redis(rate_max, rate_time)
 		"eval",
 		redis_script,
 		1,
-		rediskeys.cluster_mode()
-				and rediskeys.escape(
-					"plugin_limit_" .. self.ctx.bw.server_name .. self.ctx.bw.remote_addr .. self.ctx.bw.uri
-				)
-			or ("plugin_limit_" .. self.ctx.bw.server_name .. self.ctx.bw.remote_addr .. self.ctx.bw.uri),
+		rediskeys.cluster_mode() and rediskeys.escape(self:counter_key()) or self:counter_key(),
 		rate_max,
 		rate_time,
 		time(date("!*t"))

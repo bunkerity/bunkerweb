@@ -430,7 +430,7 @@ function blacklist:match_rules()
 		-- No forward confirmation, mirroring the flat BLACKLIST_RDNS pass : spoofing a PTR
 		-- into a deny list is not an attack, and requiring the forward lookup would let an
 		-- IP with no A record out of the rule. Safe to differ from greylist/whitelist because
-		-- is_in_cache/add_to_cache prefix every key with "plugin_blacklist_<server>", so this
+		-- is_in_cache/add_to_cache prefix every key with "plugin_blacklist:<server>/", so this
 		-- looser rDNS answer can never land in a slot they read.
 		rdns_forward_confirm = false,
 		cache_get = function(key)
@@ -568,8 +568,14 @@ function blacklist:kind_to_ele(kind)
 	end
 end
 
+-- A service name cannot hold "/" (SERVER_NAME regex), so the first "/" ends it and the element, user agent
+-- and URI included, can never be read as part of another service's name.
+function blacklist:cache_key(ele)
+	return "plugin_blacklist:" .. self.ctx.bw.server_name .. "/" .. ele
+end
+
 function blacklist:is_in_cache(ele)
-	local ok, data = self.cachestore_local:get("plugin_blacklist_" .. self.ctx.bw.server_name .. ele)
+	local ok, data = self.cachestore_local:get(self:cache_key(ele))
 	if not ok then
 		return false, data
 	end
@@ -577,7 +583,7 @@ function blacklist:is_in_cache(ele)
 end
 
 function blacklist:add_to_cache(ele, value)
-	local ok, err = self.cachestore_local:set("plugin_blacklist_" .. self.ctx.bw.server_name .. ele, value, 86400)
+	local ok, err = self.cachestore_local:set(self:cache_key(ele), value, 86400)
 	if not ok then
 		return false, err
 	end
