@@ -1,6 +1,9 @@
 """A restore that fails leaves the live database as it was; one that succeeds replaces all of it."""
 
+import os
 import runpy
+import shlex
+import shutil
 import sys
 import tempfile
 from contextlib import closing
@@ -202,7 +205,39 @@ def test_restore_removes_objects_the_backup_does_not_have(restore, db, db_engine
     assert "plugin_leftover" not in inspect(db.sql_engine).get_table_names()
 
 
-def test_sqlite_restore_keeps_nondefault_wal_page_size(tmp_path):
+@pytest.fixture
+def sqlite_without_stdin_after_cmd(tmp_path, monkeypatch):
+    """A `sqlite3` that, like 3.53.x, reads no stdin when -bail and -cmd are both given, and exits 0."""
+    real = shutil.which("sqlite3")
+    if not real:
+        pytest.skip("sqlite3 CLI not installed")
+    shim = tmp_path / "bin/sqlite3"
+    shim.parent.mkdir()
+    shim.write_text(f"""#!/bin/sh
+case " $* " in
+    *" -bail "*) case " $* " in *" -cmd "*) exit 0 ;; esac ;;
+esac
+exec {shlex.quote(real)} "$@"
+""")
+    shim.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{shim.parent}:{os.environ['PATH']}")
+
+
+def test_sqlite_restore_of_a_full_dump_reads_it_from_stdin(restore, db, db_engine, tmp_path, sqlite_without_stdin_after_cmd):
+    if db_engine != "sqlite":
+        pytest.skip("SQLite restore path")
+    assert db.add_instance("backed-up", 5001, "bwapi", "manual") == ""
+    saved = backup.backup_database(datetime.now().astimezone(), db, tmp_path)
+    assert isinstance(saved, tuple)
+    _, archive = saved
+    assert db.delete_instance("backed-up") == ""
+
+    assert restore(archive) == 0
+
+    assert db.get_instance("backed-up")["port"] == 5001
+
+
+def test_sqlite_restore_keeps_nondefault_wal_page_size(tmp_path, sqlite_without_stdin_after_cmd):
     path = tmp_path / "live.sqlite3"
     with closing(connect(path)) as reader:
         reader.execute("PRAGMA page_size=8192")
@@ -215,6 +250,7 @@ def test_sqlite_restore_keeps_nondefault_wal_page_size(tmp_path):
 
         assert reader.execute("SELECT value FROM restored").fetchall() == [("backup",)]
         assert reader.execute("PRAGMA page_size").fetchone() == (8192,)
+        assert reader.execute("PRAGMA journal_mode").fetchone() == ("wal",)
 
 
 def test_recovery_survives_a_child_table_whose_parent_was_never_created(restore, db, db_engine, tmp_path):
