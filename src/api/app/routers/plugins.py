@@ -1,12 +1,13 @@
 from base64 import b64decode, b64encode
 from binascii import Error as BinasciiError
-from contextlib import suppress
 from io import BytesIO
 from json import JSONDecodeError, loads as json_loads
 from os import sep
 from pathlib import Path
 from re import compile as re_compile
+from shutil import rmtree
 from tarfile import TarFile, open as tar_open
+from tempfile import mkdtemp
 from typing import Any, Dict, List, Optional
 from zipfile import ZipFile, BadZipFile
 
@@ -290,6 +291,14 @@ def _replace_refusal(pid: str, existing: Dict[str, Dict[str, Any]], replace: boo
     return None
 
 
+def _new_scratch(scratches: List[Path]) -> Path:
+    """A fresh 0700 directory under ``TMP_UI_ROOT``, recorded in ``scratches`` so the caller removes it on every exit path."""
+    TMP_UI_ROOT.mkdir(parents=True, exist_ok=True)
+    scratch = Path(mkdtemp(dir=TMP_UI_ROOT, prefix=".bw-api-"))
+    scratches.append(scratch)
+    return scratch
+
+
 @router.post("/upload", dependencies=[Depends(guard)])
 def upload_plugins(files: List[UploadFile] = File(...), method: str = Form("ui"), replace: bool = Form(False)) -> JSONResponse:
     """Upload and install UI plugins from archive files.
@@ -305,6 +314,16 @@ def upload_plugins(files: List[UploadFile] = File(...), method: str = Form("ui")
             existing id answers 409. The DB prunes the settings the new plugin.json no longer
             declares, together with their values. This is how the catalogue updates a plugin.
     """
+    scratches: List[Path] = []
+    try:
+        return _upload_plugins(files, method, replace, scratches)
+    finally:
+        for scratch in scratches:
+            rmtree(scratch, ignore_errors=True)
+
+
+def _upload_plugins(files: List[UploadFile], method: str, replace: bool, scratches: List[Path]) -> JSONResponse:
+    """Body of ``upload_plugins``; every scratch directory it creates is appended to ``scratches`` for the caller to remove."""
     if method != "ui":
         return JSONResponse(status_code=422, content={"status": "error", "message": "Only method=ui is supported"})
 
@@ -325,8 +344,6 @@ def upload_plugins(files: List[UploadFile] = File(...), method: str = Form("ui")
     # id -> checksum written, for the ids this request replaced (confirmed at the end).
     replaced: Dict[str, str] = {}
     refused = 0
-
-    TMP_UI_ROOT.mkdir(parents=True, exist_ok=True)
 
     for up in files:
         try:
@@ -370,20 +387,12 @@ def upload_plugins(files: List[UploadFile] = File(...), method: str = Form("ui")
                                 errors.append({"file": filename, "error": refusal})
                                 continue
 
-                            # Extract to /var/tmp/bunkerweb/ui/<id>
-                            dest = TMP_UI_ROOT / pid
-                            if dest.exists():
-                                # Clean previous tmp content
-                                for p in sorted(dest.rglob("*"), reverse=True):
-                                    with suppress(Exception):
-                                        p.unlink() if p.is_file() else p.rmdir()
-                                with suppress(Exception):
-                                    dest.rmdir()
-                            dest.mkdir(parents=True, exist_ok=True)
+                            # Extract to a scratch directory of this request alone (0700): two uploads of one id never share it
+                            dest = _new_scratch(scratches)
                             _extract_plugin_from_zip(zipf, root, dest)
 
                             # Package full plugin dir to tar.gz bytes
-                            buf = create_plugin_tar_gz(dest, arc_root=dest.name)
+                            buf = create_plugin_tar_gz(dest, arc_root=pid)
                             blob = buf.getvalue()
                             checksum = bytes_hash(BytesIO(blob), algorithm="sha256")
 
@@ -432,17 +441,10 @@ def upload_plugins(files: List[UploadFile] = File(...), method: str = Form("ui")
                             errors.append({"file": filename, "error": refusal})
                             continue
 
-                        dest = TMP_UI_ROOT / pid
-                        if dest.exists():
-                            for p in sorted(dest.rglob("*"), reverse=True):
-                                with suppress(Exception):
-                                    p.unlink() if p.is_file() else p.rmdir()
-                            with suppress(Exception):
-                                dest.rmdir()
-                        dest.mkdir(parents=True, exist_ok=True)
+                        dest = _new_scratch(scratches)
                         _extract_plugin_from_tar(tarf, root, dest)
 
-                        buf = create_plugin_tar_gz(dest, arc_root=dest.name)
+                        buf = create_plugin_tar_gz(dest, arc_root=pid)
                         blob = buf.getvalue()
                         checksum = bytes_hash(BytesIO(blob), algorithm="sha256")
 

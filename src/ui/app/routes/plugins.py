@@ -6,6 +6,7 @@ from json import JSONDecodeError, loads as json_loads
 from os import listdir
 from os.path import basename, dirname, join, sep
 from pathlib import Path
+from re import compile as re_compile
 from shutil import move, rmtree
 from sys import modules as sys_modules, path as sys_path
 from tarfile import CompressionError, HeaderError, ReadError, TarError, open as tar_open
@@ -57,6 +58,10 @@ from app.utils import LOGGER, PLUGIN_NAME_RX, TMP_DIR, get_activation_map, is_pl
 from app.routes.utils import flash_from_task, PLUGIN_KEYS, error_message, handle_error, verify_data_in_form, wait_applying, submit_config_task
 
 plugins = Blueprint("plugins", __name__)
+
+# An owner folder is the sha256 hex of "<login>:<session id>" (`_pending_upload_dir`).
+PENDING_OWNER_RX = re_compile(r"[0-9a-f]{64}")
+PENDING_UPLOAD_TTL = 24 * 3600
 
 # Only a master USE_* toggle may be flipped through /plugins/enable's core path.
 
@@ -489,6 +494,30 @@ def _pending_upload_dir() -> Path:
     return TMP_DIR / "ui" / ".bw-uploads" / owner
 
 
+def _sweep_stale_uploads(own: Path) -> None:
+    """Remove the pending-upload folders of administrators who never refreshed, older than `PENDING_UPLOAD_TTL`.
+
+    Called by the next upload: nothing else empties a folder whose owner walked away. A folder counts as in use
+    until its newest entry (a refresh's scratch directory included) is older than the bound; the caller's own
+    folder, a symlink and any name that is not an owner digest are never touched.
+    """
+    root = own.parent
+    cutoff = time() - PENDING_UPLOAD_TTL
+    try:
+        entries = list(root.iterdir())
+    except OSError:
+        return
+    for entry in entries:
+        if entry == own or not PENDING_OWNER_RX.fullmatch(entry.name) or entry.is_symlink() or not entry.is_dir():
+            continue
+        try:
+            newest = max([entry.stat().st_mtime, *(child.lstat().st_mtime for child in entry.iterdir())])
+            if newest < cutoff:
+                rmtree(entry, ignore_errors=True)
+        except OSError:
+            continue
+
+
 @plugins.route("/plugins/refresh", methods=["POST"])
 @login_required
 def plugins_refresh():
@@ -820,6 +849,7 @@ def upload_plugin():
 
     tmp_ui_path = _pending_upload_dir()
     tmp_ui_path.mkdir(parents=True, exist_ok=True)
+    _sweep_stale_uploads(tmp_ui_path)
 
     # Bundles are unpacked and files are written here first, then moved into the pending folder whole.
     with TemporaryDirectory(dir=tmp_ui_path) as scratch:
