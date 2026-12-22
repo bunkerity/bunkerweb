@@ -1,0 +1,29 @@
+src/ui/app/static/js/pages/jobs.js
+  s_f4ec6c3ba72132::t_53470abfb58ada 382,541-543,553,556
+tests/unit/ui/test_jobs_escaping.py
+  s_5254f84879dff0::t_c32e6466cf4021 1-51
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "09c337cc174fd3ba5aa0ba97618d43fb274e5dd7",
+  "prompts": {},
+  "sessions": {
+    "s_5254f84879dff0": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a297b4-ed90-7d70-86f1-a7b7b4685d00",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    },
+    "s_f4ec6c3ba72132": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ee16fde1-cce5-4b04-a136-1e7b327864f8",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "TheophileDiot <tdiot@bunkerity.com>"
+    }
+  }
+}
